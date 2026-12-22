@@ -7791,8 +7791,78 @@ pub(crate) mod tests {
     use rondata::free::FreeRunner;
     use rondata::script;
 
+    /// Memoised `.rcx` reader for the corpus-wide test loops (30+ loops reading
+    /// the same ~50 recordings). Keyed by `(canonical_path, len, modified)` and
+    /// disabled when `RON_LOAD_MEMO=off`.
+    fn read_recgame(
+        path: &std::path::Path,
+    ) -> Result<std::sync::Arc<rondata::recgame::RecGame>, rondata::Error> {
+        use std::collections::HashMap;
+        use std::sync::{Arc, Mutex, OnceLock};
+        use std::time::SystemTime;
+        type RecKey = (std::path::PathBuf, u64, Option<SystemTime>);
+
+        let root = crate::driven::install_path();
+        if !rondata::load::memo_serves(&root) {
+            return rondata::recgame::read(&path.to_string_lossy()).map(Arc::new);
+        }
+        let meta = std::fs::metadata(path).ok();
+        let key: RecKey = (
+            rondata::load::memo_canonical(path),
+            meta.as_ref().map_or(0, std::fs::Metadata::len),
+            meta.and_then(|m| m.modified().ok()),
+        );
+        static CACHE: OnceLock<Mutex<HashMap<RecKey, Arc<rondata::recgame::RecGame>>>> =
+            OnceLock::new();
+        let map = CACHE.get_or_init(|| Mutex::new(HashMap::new()));
+        if let Some(hit) = map
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .get(&key)
+            .cloned()
+        {
+            return Ok(hit);
+        }
+        let rec = Arc::new(rondata::recgame::read(&path.to_string_lossy())?);
+        let mut guard = map
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        Ok(guard.entry(key).or_insert(rec).clone())
+    }
+
     /// The script's lobby, built from its choices, or why not.
     pub(crate) fn lobby() -> Result<FreeRunner, String> {
+        let root = crate::driven::install_path();
+        if !rondata::load::memo_serves(&root) {
+            return lobby_fresh();
+        }
+        use std::collections::HashMap;
+        use std::sync::{Mutex, OnceLock};
+        let path = crate::world::gamelog_dir().join(script::LOBBY_DUMP);
+        let key = (
+            rondata::load::memo_canonical(&root),
+            rondata::load::memo_canonical(&path),
+        );
+        static CACHE: OnceLock<
+            Mutex<HashMap<(std::path::PathBuf, std::path::PathBuf), FreeRunner>>,
+        > = OnceLock::new();
+        let map = CACHE.get_or_init(|| Mutex::new(HashMap::new()));
+        if let Some(hit) = map
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .get(&key)
+            .cloned()
+        {
+            return Ok(hit);
+        }
+        let built = lobby_fresh()?;
+        let mut guard = map
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        Ok(guard.entry(key).or_insert(built).clone())
+    }
+
+    fn lobby_fresh() -> Result<FreeRunner, String> {
         let root = crate::driven::install_path();
         let install = rondata::Install::new(&root);
         if !install.looks_valid() {
@@ -9638,7 +9708,7 @@ pub(crate) mod tests {
         let c = crate::pinned_camera();
         let (mut whole, mut all) = (0, 0);
         for f in &files {
-            let rec = rondata::recgame::read(&f.display().to_string()).unwrap();
+            let rec = read_recgame(f).unwrap();
             for p in &rec.packages {
                 let Ok(cmds) = rondata::commands::decode(&p.data) else {
                     continue;
@@ -9864,7 +9934,7 @@ pub(crate) mod tests {
         let c = crate::pinned_camera();
         let (mut whole, mut all) = (0, 0);
         for f in &files {
-            let rec = rondata::recgame::read(&f.display().to_string()).unwrap();
+            let rec = read_recgame(f).unwrap();
             let mut last = LastSent::new();
             for p in &rec.packages {
                 let Ok(cmds) = rondata::commands::decode(&p.data) else {
@@ -9951,7 +10021,7 @@ pub(crate) mod tests {
         let c = crate::pinned_camera();
         let (mut whole, mut all) = (0, 0);
         for f in &files {
-            let rec = rondata::recgame::read(&f.display().to_string()).unwrap();
+            let rec = read_recgame(f).unwrap();
             let mut last = LastSent::new();
             for p in &rec.packages {
                 let Ok(cmds) = rondata::commands::decode(&p.data) else {
@@ -10325,7 +10395,7 @@ pub(crate) mod tests {
         let c = crate::pinned_camera();
         let (mut whole, mut all) = (0, 0);
         for f in &files {
-            let rec = rondata::recgame::read(&f.display().to_string()).unwrap();
+            let rec = read_recgame(f).unwrap();
             let mut last = LastSent::new();
             for p in &rec.packages {
                 let Ok(cmds) = rondata::commands::decode(&p.data) else {
@@ -10507,7 +10577,7 @@ pub(crate) mod tests {
         let c = crate::pinned_camera();
         let (mut whole, mut all) = (0, 0);
         for f in &files {
-            let rec = rondata::recgame::read(&f.display().to_string()).unwrap();
+            let rec = read_recgame(f).unwrap();
             for it in rondata::input::input(&rec) {
                 let (who, good, buy) = match it.cmd {
                     Command::Sell { who, good, .. } => (who, good, false),
@@ -10775,7 +10845,7 @@ pub(crate) mod tests {
         let v = view(&c, &scene, &terrain);
         let (mut whole, mut all) = (0, 0);
         for f in &files {
-            let rec = rondata::recgame::read(&f.display().to_string()).unwrap();
+            let rec = read_recgame(f).unwrap();
             for it in rondata::input::input(&rec) {
                 let Command::Chat { text, .. } = &it.cmd else {
                     continue;
@@ -14234,7 +14304,7 @@ pub(crate) mod tests {
         let c = crate::pinned_camera();
         let (mut whole, mut all) = (0, 0);
         for f in &files {
-            let rec = rondata::recgame::read(&f.display().to_string()).unwrap();
+            let rec = read_recgame(f).unwrap();
             let mut last = LastSent::new();
             for p in &rec.packages {
                 let Ok(cmds) = rondata::commands::decode(&p.data) else {
@@ -14412,7 +14482,7 @@ pub(crate) mod tests {
         let c = crate::pinned_camera();
         let (mut whole, mut all) = (0, 0);
         for f in &files {
-            let rec = rondata::recgame::read(&f.display().to_string()).unwrap();
+            let rec = read_recgame(f).unwrap();
             for p in &rec.packages {
                 let Ok(cmds) = rondata::commands::decode(&p.data) else {
                     continue;
@@ -14516,7 +14586,7 @@ pub(crate) mod tests {
         let c = crate::pinned_camera();
         let (mut whole, mut all) = (0, 0);
         for f in &files {
-            let rec = rondata::recgame::read(&f.display().to_string()).unwrap();
+            let rec = read_recgame(f).unwrap();
             for p in &rec.packages {
                 let Ok(cmds) = rondata::commands::decode(&p.data) else {
                     continue;
@@ -14785,7 +14855,7 @@ pub(crate) mod tests {
         let c = crate::pinned_camera();
         let (mut whole, mut all) = (0, 0);
         for f in &files {
-            let rec = rondata::recgame::read(&f.display().to_string()).unwrap();
+            let rec = read_recgame(f).unwrap();
             let mut last = LastSent::new();
             for p in &rec.packages {
                 let Ok(cmds) = rondata::commands::decode(&p.data) else {
@@ -14849,7 +14919,7 @@ pub(crate) mod tests {
         let c = crate::pinned_camera();
         let (mut whole, mut all) = (0, 0);
         for f in &files {
-            let rec = rondata::recgame::read(&f.display().to_string()).unwrap();
+            let rec = read_recgame(f).unwrap();
             for p in &rec.packages {
                 let Ok(cmds) = rondata::commands::decode(&p.data) else {
                     continue;
@@ -15159,7 +15229,7 @@ pub(crate) mod tests {
         let c = crate::pinned_camera();
         let (mut whole, mut all) = (0, 0);
         for f in &files {
-            let rec = rondata::recgame::read(&f.display().to_string()).unwrap();
+            let rec = read_recgame(f).unwrap();
             let mut last = LastSent::new();
             for p in &rec.packages {
                 let Ok(cmds) = rondata::commands::decode(&p.data) else {
@@ -15415,7 +15485,7 @@ pub(crate) mod tests {
         let v = view(&c, &scene, &terrain);
         let (mut whole, mut all) = (0, 0);
         for f in &files {
-            let rec = rondata::recgame::read(&f.display().to_string()).unwrap();
+            let rec = read_recgame(f).unwrap();
             for p in &rec.packages {
                 let Ok(cmds) = rondata::commands::decode(&p.data) else {
                     continue;
@@ -15684,7 +15754,7 @@ pub(crate) mod tests {
         let c = crate::pinned_camera();
         let (mut whole, mut all) = (0, 0);
         for f in &files {
-            let rec = rondata::recgame::read(&f.display().to_string()).unwrap();
+            let rec = read_recgame(f).unwrap();
             let mut last = LastSent::new();
             for p in &rec.packages {
                 let Ok(cmds) = rondata::commands::decode(&p.data) else {
@@ -16219,7 +16289,7 @@ pub(crate) mod tests {
         let (mut minted, mut of) = (0, 0);
         let mut by: std::collections::BTreeMap<&str, usize> = Default::default();
         for f in &files {
-            let rec = rondata::recgame::read(&f.display().to_string()).unwrap();
+            let rec = read_recgame(f).unwrap();
             let who = console_who(&rec);
             for p in &rec.packages {
                 let Ok(cmds) = rondata::commands::decode(&p.data) else {
@@ -16291,7 +16361,7 @@ pub(crate) mod tests {
         let mut by_pin: std::collections::BTreeMap<&str, usize> = Default::default();
         let mut arms: std::collections::BTreeMap<(&str, Reach), usize> = Default::default();
         for f in &files {
-            let rec = rondata::recgame::read(&f.display().to_string()).unwrap();
+            let rec = read_recgame(f).unwrap();
             let who = console_who(&rec);
             let mut pauser = Input::new(0);
             let (mut s, mut fo, mut m) = (0, 0, 0);
@@ -16614,7 +16684,7 @@ pub(crate) mod tests {
         let terrain = TerrainScene::default();
         let (mut minted, mut all) = (0, 0);
         for f in &files {
-            let rec = rondata::recgame::read(&f.display().to_string()).unwrap();
+            let rec = read_recgame(f).unwrap();
             for (frame, kept, who, objects, before) in recorded_issues(&rec) {
                 let Some(&Command::MoveTo {
                     to_x,
@@ -16702,7 +16772,7 @@ pub(crate) mod tests {
         let terrain = TerrainScene::default();
         let (mut minted, mut all) = (0, 0);
         for f in &files {
-            let rec = rondata::recgame::read(&f.display().to_string()).unwrap();
+            let rec = read_recgame(f).unwrap();
             let me = console_who(&rec);
             for (frame, kept, who, objects, before) in recorded_issues(&rec) {
                 let Some(&Command::GatherPoint { x, y, action, .. }) =
@@ -16903,7 +16973,7 @@ pub(crate) mod tests {
         let (mut minted, mut all) = (0, 0);
         let mut by: std::collections::BTreeMap<&str, (usize, usize)> = Default::default();
         for f in &files {
-            let rec = rondata::recgame::read(&f.display().to_string()).unwrap();
+            let rec = read_recgame(f).unwrap();
             for (frame, kept, who, objects, before) in recorded_issues(&rec) {
                 let Some(
                     head @ &Command::MoveTo {
@@ -17024,7 +17094,7 @@ pub(crate) mod tests {
         let (mut minted, mut all) = (0, 0);
         let mut by: std::collections::BTreeMap<&str, (usize, usize)> = Default::default();
         for f in &files {
-            let rec = rondata::recgame::read(&f.display().to_string()).unwrap();
+            let rec = read_recgame(f).unwrap();
             for (frame, kept, who, objects, before) in recorded_issues(&rec) {
                 let Some(head) = one_head(&kept).filter(|c| is_hand_object_order(c)) else {
                     continue;
@@ -17209,7 +17279,7 @@ pub(crate) mod tests {
         let (mut minted, mut all) = (0, 0);
         let mut by: std::collections::BTreeMap<&str, (usize, usize)> = Default::default();
         for f in &files {
-            let rec = rondata::recgame::read(&f.display().to_string()).unwrap();
+            let rec = read_recgame(f).unwrap();
             for (frame, kept, who, objects, before) in recorded_issues(&rec) {
                 let Some(
                     head @ &Command::Build {
@@ -17676,6 +17746,37 @@ pub(crate) mod tests {
     /// Caravan 26 where the original's do, and answers `verify_trade` from
     /// its own routes. `None` when the captures are not on this machine.
     pub(crate) fn run1164_walk() -> Option<FreeRunner> {
+        let root = crate::driven::install_path();
+        if !rondata::load::memo_serves(&root) {
+            return run1164_walk_fresh();
+        }
+        use std::collections::HashMap;
+        use std::sync::{Mutex, OnceLock};
+        let logs = crate::world::gamelog_dir();
+        let key = (
+            rondata::load::memo_canonical(&root),
+            rondata::load::memo_canonical(&logs),
+        );
+        static CACHE: OnceLock<
+            Mutex<HashMap<(std::path::PathBuf, std::path::PathBuf), FreeRunner>>,
+        > = OnceLock::new();
+        let map = CACHE.get_or_init(|| Mutex::new(HashMap::new()));
+        if let Some(hit) = map
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .get(&key)
+            .cloned()
+        {
+            return Some(hit);
+        }
+        let built = run1164_walk_fresh()?;
+        let mut guard = map
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        Some(guard.entry(key).or_insert(built).clone())
+    }
+
+    fn run1164_walk_fresh() -> Option<FreeRunner> {
         let root = crate::driven::install_path();
         let install = rondata::Install::new(&root);
         let logs = crate::world::gamelog_dir();
@@ -18855,6 +18956,38 @@ pub(crate) mod tests {
     /// [`run2538_walk`] says.
     fn recorded_walk(rcx: &str, frame: i64) -> Option<FreeRunner> {
         let root = crate::driven::install_path();
+        if !rondata::load::memo_serves(&root) {
+            return recorded_walk_fresh(rcx, frame);
+        }
+        use std::collections::HashMap;
+        use std::sync::{Mutex, OnceLock};
+        let home = std::env::var_os("HOME").unwrap_or_default();
+        let path = std::path::Path::new(&home).join(rcx);
+        type WalkKey = (std::path::PathBuf, std::path::PathBuf, i64);
+        let key: WalkKey = (
+            rondata::load::memo_canonical(&root),
+            rondata::load::memo_canonical(&path),
+            frame,
+        );
+        static CACHE: OnceLock<Mutex<HashMap<WalkKey, FreeRunner>>> = OnceLock::new();
+        let map = CACHE.get_or_init(|| Mutex::new(HashMap::new()));
+        if let Some(hit) = map
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .get(&key)
+            .cloned()
+        {
+            return Some(hit);
+        }
+        let built = recorded_walk_fresh(rcx, frame)?;
+        let mut guard = map
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        Some(guard.entry(key).or_insert(built).clone())
+    }
+
+    fn recorded_walk_fresh(rcx: &str, frame: i64) -> Option<FreeRunner> {
+        let root = crate::driven::install_path();
         let install = rondata::Install::new(&root);
         let home = std::env::var_os("HOME").unwrap_or_default();
         let path = std::path::Path::new(&home).join(rcx);
@@ -18869,7 +19002,7 @@ pub(crate) mod tests {
             return None;
         }
         // Both stand, so nothing past here skips (item 5503, parked 5489b).
-        let rec = rondata::recgame::read(&path.to_string_lossy()).expect("the recording reads");
+        let rec = read_recgame(&path).expect("the recording reads");
         let roster = rondata::lobby::Roster::read(&root).expect("the install's roster");
         let choices = crate::recording::choices_of(&rec, &roster).expect("the header's lobby");
         let loaded = rondata::load::load(&install).expect("the install loads");
@@ -22349,7 +22482,7 @@ pub(crate) mod tests {
         let mut kinds: std::collections::BTreeMap<(&str, usize), usize> = Default::default();
         let mut written = 0;
         for f in &files {
-            let rec = rondata::recgame::read(&f.display().to_string()).unwrap();
+            let rec = read_recgame(f).unwrap();
             let mut last = LastSent::new();
             // The minted turns, and the recorded package each stands for.
             let mut ours: Vec<(Order, Vec<u8>)> = Vec::new();
@@ -22512,7 +22645,7 @@ pub(crate) mod tests {
                 script.push(o.clone());
             }
             let lastf = rec.packages.last().unwrap().frame;
-            let mut w = rec.clone();
+            let mut w = (*rec).clone();
             w.packages = rondata::recgame::minted_packages(
                 Input::default().leader_options(0),
                 &script,
@@ -22571,7 +22704,7 @@ pub(crate) mod tests {
         let mut by: std::collections::BTreeMap<(i32, usize), usize> = Default::default();
         let (mut minted, mut all) = (0, 0);
         for f in &files {
-            let rec = rondata::recgame::read(&f.display().to_string()).unwrap();
+            let rec = read_recgame(f).unwrap();
             let who = console_who(&rec);
             for p in &rec.packages {
                 let Ok(cmds) = rondata::commands::decode(&p.data) else {
@@ -23093,7 +23226,7 @@ pub(crate) mod tests {
         let v = view(&c, &scene, &terrain);
         let mut by: std::collections::BTreeMap<(&str, i32, &str), usize> = Default::default();
         for f in &files {
-            let rec = rondata::recgame::read(&f.display().to_string()).unwrap();
+            let rec = read_recgame(f).unwrap();
             let who = console_who(&rec);
             let mut pauser = Input::new(0);
             for p in &rec.packages {
@@ -23198,7 +23331,7 @@ pub(crate) mod tests {
         let (mut image, mut south, mut all) = (0, 0, 0);
         let mut files_with = std::collections::BTreeSet::new();
         for f in &files {
-            let rec = rondata::recgame::read(&f.display().to_string()).unwrap();
+            let rec = read_recgame(f).unwrap();
             for p in &rec.packages {
                 let Ok(cmds) = rondata::commands::decode(&p.data) else {
                     continue;
@@ -23307,7 +23440,7 @@ pub(crate) mod tests {
         let mut groups: std::collections::BTreeMap<usize, usize> = Default::default();
         let mut files_with = std::collections::BTreeSet::new();
         for f in &files {
-            let rec = rondata::recgame::read(&f.display().to_string()).unwrap();
+            let rec = read_recgame(f).unwrap();
             for p in &rec.packages {
                 let Ok(cmds) = rondata::commands::decode(&p.data) else {
                     continue;
@@ -23403,6 +23536,31 @@ pub(crate) mod tests {
     /// The install's [`Roster`], or `None` with no install.
     pub(crate) fn install_roster() -> Option<Roster> {
         let root = crate::driven::install_path();
+        if !rondata::load::memo_serves(&root) {
+            return install_roster_fresh();
+        }
+        use std::collections::HashMap;
+        use std::sync::{Mutex, OnceLock};
+        let key = rondata::load::memo_canonical(&root);
+        static CACHE: OnceLock<Mutex<HashMap<std::path::PathBuf, Roster>>> = OnceLock::new();
+        let map = CACHE.get_or_init(|| Mutex::new(HashMap::new()));
+        if let Some(hit) = map
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .get(&key)
+            .cloned()
+        {
+            return Some(hit);
+        }
+        let built = install_roster_fresh()?;
+        let mut guard = map
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        Some(guard.entry(key).or_insert(built).clone())
+    }
+
+    fn install_roster_fresh() -> Option<Roster> {
+        let root = crate::driven::install_path();
         let install = rondata::Install::new(&root);
         if !install.looks_valid() {
             return None;
@@ -23452,7 +23610,7 @@ pub(crate) mod tests {
         let v = view(&c, &scene, &terrain);
         let mut by: std::collections::BTreeMap<(&str, i32), usize> = Default::default();
         for f in &files {
-            let rec = rondata::recgame::read(&f.display().to_string()).unwrap();
+            let rec = read_recgame(f).unwrap();
             let who = console_who(&rec);
             let mut pauser = Input::new(0);
             for p in &rec.packages {
@@ -25295,7 +25453,7 @@ pub(crate) mod tests {
         let (mut whole, mut all) = (0, 0);
         let mut parted: std::collections::BTreeMap<i32, usize> = Default::default();
         for f in &files {
-            let rec = rondata::recgame::read(&f.display().to_string()).unwrap();
+            let rec = read_recgame(f).unwrap();
             let mut last = LastSent::new();
             for p in &rec.packages {
                 let Ok(cmds) = rondata::commands::decode(&p.data) else {
@@ -25373,7 +25531,7 @@ pub(crate) mod tests {
         let c = crate::pinned_camera();
         let (mut whole, mut all) = (0, 0);
         for f in &files {
-            let rec = rondata::recgame::read(&f.display().to_string()).unwrap();
+            let rec = read_recgame(f).unwrap();
             let mut last = LastSent::new();
             for p in &rec.packages {
                 let Ok(cmds) = rondata::commands::decode(&p.data) else {
@@ -26415,7 +26573,7 @@ pub(crate) mod tests {
         let v = view(&c, &scene, &terrain);
         let mut got = Vec::new();
         for f in &files {
-            let rec = rondata::recgame::read(&f.display().to_string()).unwrap();
+            let rec = read_recgame(f).unwrap();
             let who = console_who(&rec);
             let mut pauser = Input::new(0);
             for p in &rec.packages {
@@ -26772,5 +26930,58 @@ pub(crate) mod tests {
         );
         assert_eq!(panels.len() + pages.len(), 2711, "the Hud: line's buttons");
         assert_eq!(count, INPUT_HELP);
+    }
+
+    /// Differential check for the test-only fixture memos in `input::tests`:
+    /// memoised `lobby()`, `install_roster()`, `run1164_walk()`,
+    /// `recorded_walk(...)`, and `read_recgame(...)` match fresh unmemoised
+    /// reads and stay isolated under mutation.
+    #[test]
+    fn memoized_input_fixtures_equal_fresh_reads() {
+        if let Ok(mut a) = lobby() {
+            a.run_to(10, None, |_| {});
+            let b = lobby().expect("second memoised lobby");
+            let fresh = lobby_fresh().expect("fresh lobby");
+            assert_eq!(b.frame(), 0, "memoised lobby is isolated");
+            assert!(b.scene(None) == fresh.scene(None), "lobby frame 0");
+        }
+        if let Some(memo_roster) = install_roster() {
+            let again = install_roster().expect("second memoised roster");
+            let fresh = install_roster_fresh().expect("fresh roster");
+            assert_eq!(memo_roster, fresh, "first roster equals fresh");
+            assert_eq!(again, fresh, "second roster equals fresh");
+        }
+        if let Some(mut r1) = run1164_walk() {
+            let f0 = r1.frame();
+            r1.run_to(f0 + 5, None, |_| {});
+            let r2 = run1164_walk().expect("second memoised run1164_walk");
+            let rf = run1164_walk_fresh().expect("fresh run1164_walk");
+            assert_eq!(r2.frame(), f0, "memoised run1164_walk is isolated");
+            assert!(r2.scene(None) == rf.scene(None), "run1164_walk scene");
+        }
+        let home = std::env::var_os("HOME").unwrap_or_default();
+        let rcx_path = std::path::Path::new(&home).join(ROW19_RCX);
+        if rcx_path.is_file() {
+            let m1 = read_recgame(&rcx_path).expect("first memoised recgame");
+            let m2 = read_recgame(&rcx_path).expect("second memoised recgame");
+            let rf = rondata::recgame::read(&rcx_path.to_string_lossy()).expect("fresh recgame");
+            assert!(
+                std::sync::Arc::ptr_eq(&m1, &m2)
+                    || !rondata::load::memo_serves(&crate::driven::install_path())
+            );
+            assert_eq!(m1.packages.len(), rf.packages.len(), "recgame packages len");
+            assert_eq!(m1.seed, rf.seed, "recgame seed");
+            assert_eq!(m1.checksum, rf.checksum, "recgame checksum");
+        }
+        if let Some(mut w1) = recorded_walk(ROW19_RCX, RUN2538_PACKET_FRAME) {
+            let f0 = w1.frame();
+            w1.run_to(f0 + 5, None, |_| {});
+            let w2 = recorded_walk(ROW19_RCX, RUN2538_PACKET_FRAME)
+                .expect("second memoised recorded_walk");
+            let wf =
+                recorded_walk_fresh(ROW19_RCX, RUN2538_PACKET_FRAME).expect("fresh recorded_walk");
+            assert_eq!(w2.frame(), f0, "memoised recorded_walk is isolated");
+            assert!(w2.scene(None) == wf.scene(None), "recorded_walk scene");
+        }
     }
 }

@@ -23,5 +23,8 @@ sim = { path = "../sim" }
 wgpu = "30"
 winit = "0.30"
 
+[dev-dependencies]
+rondata = { path = "../rondata", features = ["test-load-memo"] }
+
 [lints]
 workspace = true

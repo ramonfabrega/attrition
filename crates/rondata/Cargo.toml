@@ -31,6 +31,11 @@ sim = { path = "../sim" }
 # Item 4580: the held-out walks with the sim's `seam!` hooks counting
 # (`diff::held_out::seams`). A test's switch, never a default.
 seam-count = ["sim/seam-count"]
+# Memoise the canonical install's `load::load` and `lobby::Roster::read`
+# for dependent crates' test binaries (`crates/client`), as `rondata`'s own
+# `#[cfg(test)]` tests already do (item 4216). A dev-dependency switch,
+# never a default.
+test-load-memo = []
 
 [dev-dependencies]
 serde_json = "1"

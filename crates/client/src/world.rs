@@ -135,11 +135,11 @@ pub struct World {
     pub minimap: Option<crate::minimap::Background>,
     /// The install's names, for the HUD (item 4197).
     pub names: crate::hud::Names,
-    look: BuildLook,
-    tribes: Vec<TribeDef>,
+    look: std::sync::Arc<BuildLook>,
+    tribes: std::sync::Arc<Vec<TribeDef>>,
     /// Each piece's mesh, `None` where it resolves to nothing that decodes.
     meshes: BTreeMap<i32, Option<std::sync::Arc<Mesh>>>,
-    unit_models: BTreeMap<i32, UnitModel>,
+    unit_models: std::sync::Arc<BTreeMap<i32, UnitModel>>,
     /// Each unit piece's `<BOUNDINGVOLUMES>` (item 5345,
     /// `docs/CLIENT_INPUT.md` §60), what a left click is scored against;
     /// the session's [`crate::input::Input::volumes`] is a copy.
@@ -158,9 +158,9 @@ pub struct World {
     /// [`crate::input::Input::item_volumes`] is a copy.
     pub item_volumes: std::sync::Arc<Vec<rondata::artdata::Volume>>,
     /// Each unit piece's `<UNIT>` `texture=` (item 4099), where it names one.
-    unit_textures: BTreeMap<i32, String>,
+    unit_textures: std::sync::Arc<BTreeMap<i32, String>>,
     /// The shadows' art (item 4182).
-    shadow_art: ShadowArt,
+    shadow_art: std::sync::Arc<ShadowArt>,
     /// Draw the shadows (item 4182). On by default; the row's count as
     /// drawn before turns it off.
     pub shadows: bool,
@@ -183,10 +183,10 @@ pub struct World {
     install: Install,
     /// The cities' plates' art (item 4410, `docs/HUD.md` §3), `None`
     /// where the install's interface files do not give it.
-    pub(crate) scroll_art: Option<crate::selection::ScrollArt>,
+    pub(crate) scroll_art: Option<std::sync::Arc<crate::selection::ScrollArt>>,
     /// The HUD's frame (item 4694, `docs/RENDERER.md` §6.10), `None`
     /// where interface.xml does not lay the minimap's window.
-    pub(crate) frame_art: Option<crate::frame::FrameArt>,
+    pub(crate) frame_art: Option<std::sync::Arc<crate::frame::FrameArt>>,
     /// The game's speed, an index into `rules.xml`'s `gamespeeds`
     /// ([`crate::pace::speed_of`]); the bar's clock names it (item 4727).
     pub(crate) speed: u8,
@@ -201,11 +201,11 @@ pub struct World {
     pub(crate) graphic_tick: i64,
     /// The minimap's blips' atlas (item 4601, `docs/RENDERER.md` §3.33),
     /// `None` where `effects_graphics.xml` names no `<BLIPMAP>`.
-    pub(crate) blip_atlas: Option<crate::minimap::blips::Atlas>,
+    pub(crate) blip_atlas: Option<std::sync::Arc<crate::minimap::blips::Atlas>>,
     /// The minimap's pings' definitions and textures (item 4603,
     /// `docs/RENDERER.md` §3.34), `None` where `effects_graphics.xml`
     /// holds no `<MINIMAP>`.
-    pub(crate) ping_set: Option<crate::minimap::pings::Set>,
+    pub(crate) ping_set: Option<std::sync::Arc<crate::minimap::pings::Set>>,
     /// The message window's entries the minimap pings, and the
     /// `graphic_tick` it draws them at: the sim's alert stream, laid by
     /// [`World::run_to`] (item 4605).
@@ -279,18 +279,22 @@ pub struct World {
     last: Vec<Placed>,
     /// Each unit type's `CAT` (`UnitTypeData +0x14`, an index into
     /// `rules.xml`'s `unit_cats`), by type index.
-    cats: Vec<i32>,
+    cats: std::sync::Arc<Vec<i32>>,
     /// [`Tilt::Eased`]'s `GuyData::last_norm` per figure, eased once a
     /// frame from [`EASE_FROM`] on.
     eased: BTreeMap<(u8, i16, u16), [f32; 3]>,
     /// The lobby's tileset's trees: `tree_scale` and each model at rest,
     /// `None` where it does not decode; `None` whole where the tileset's
     /// trees do not read.
-    tree_art: Option<TreeMeshes>,
+    tree_art: Option<std::sync::Arc<TreeMeshes>>,
     /// The lobby's tileset's `BASELAND` textures (item 4127,
     /// `crate::ground`); `None` where they do not read, and the ground is
     /// drawn in its debug colour.
-    ground: Option<GroundDraw>,
+    ground: Option<std::sync::Arc<GroundDraw>>,
+    /// The transition patch's art (item 4139); `None` where the alphas,
+    /// the tileset's numbers or the start dump's seed do not read, and no
+    /// patch is laid.
+    ground_patch: Option<PatchArt>,
     /// Draw the ground in its land kind's debug colour, the row's floor
     /// (item 4127); off by default, `--debug-ground` turns it on.
     pub debug_ground: bool,
@@ -358,7 +362,7 @@ pub struct World {
     surf_version: u32,
     /// The building types, which the footprint weathering's rule reads
     /// (item 4190, [`crate::weathering::footprint`]).
-    build_types: Vec<sim::cities::build::BuildType>,
+    build_types: std::sync::Arc<Vec<sim::cities::build::BuildType>>,
     /// Draw the footprint weathering (item 4190, §3.17). On by default; the
     /// row's count as drawn before turns it off.
     pub weathering: bool,
@@ -401,11 +405,11 @@ pub struct World {
     /// both; the quads laid at the frame they were laid at; and the land's
     /// N·L per tile corner (its stride and values) the drawn terrain was
     /// last built with, which they take as the snowcap does.
-    farm_underlays: Option<crate::farms::UnderlayArt>,
+    farm_underlays: Option<std::sync::Arc<crate::farms::UnderlayArt>>,
     farm_laid: (i64, (Vec<crate::oil::Quad>, Vec<crate::oil::Quad>), bool),
     land_nl: (usize, Vec<f32>),
     /// The wheat boxes' art (item 4650, §6.1), where it reads.
-    wheat_art: Option<crate::farms::WheatArt>,
+    wheat_art: Option<std::sync::Arc<crate::farms::WheatArt>>,
     /// Draw the farms' underlays, then the wheat boxes (item 4650). Both
     /// on by default; the row's count as drawn before turns them off.
     pub farms: (bool, bool),
@@ -450,7 +454,7 @@ pub struct World {
     pub edge: bool,
     /// `<BORDERTEX>`'s two textures, tinted; `None` where they do not read,
     /// and no edge is laid.
-    edge_art: Option<crate::edge::EdgeArt>,
+    edge_art: Option<std::sync::Arc<crate::edge::EdgeArt>>,
     /// The tileset's minimap colours (item 4582; `minimap::background`);
     /// `None` where `tilesets.xml` does not read them.
     pub minimap_colors: Option<rondata::artdata::MinimapColors>,
@@ -675,10 +679,6 @@ struct GroundDraw {
     textures: crate::ground::GroundTextures,
     /// [`crate::ground::GroundTextures::flat`], shared with each mesh.
     flat: Vec<std::sync::Arc<render::silhouette::Mips>>,
-    /// The transition patch's art (item 4139); `None` where the alphas,
-    /// the tileset's numbers or the start dump's seed do not read, and no
-    /// patch is laid.
-    patch: Option<PatchArt>,
     /// A mountain's own art (item 4141); `None` where it does not read,
     /// and the mountains keep the debug grey.
     mountains: Option<MountainDraw>,
@@ -845,8 +845,8 @@ pub const WEATHER_BUCKET: i32 = 2;
 /// What [`crate::ground::our_patches`] and the patch's draw take.
 struct PatchArt {
     /// The 14 alphas in name order, each its own level 0.
-    alphas: Vec<std::sync::Arc<render::silhouette::Mips>>,
-    codes: Vec<[u32; 8]>,
+    alphas: std::sync::Arc<Vec<std::sync::Arc<render::silhouette::Mips>>>,
+    codes: std::sync::Arc<Vec<[u32; 8]>>,
     tileset: String,
     root: PathBuf,
     /// `World.seed`, the texture fractal's (`TerrainData::texture_fractal`).
@@ -1110,12 +1110,589 @@ pub struct SpriteDrawing {
     pub image: std::sync::Arc<SpriteImage>,
 }
 
+type PatchAlphas = (
+    std::sync::Arc<Vec<std::sync::Arc<render::silhouette::Mips>>>,
+    std::sync::Arc<Vec<[u32; 8]>>,
+);
+
+/// Install-wide static art loaded once per install (and memoised across
+/// tests on the canonical install).
+struct InstallArt {
+    names: crate::hud::Names,
+    look: std::sync::Arc<BuildLook>,
+    tribes: std::sync::Arc<Vec<TribeDef>>,
+    unit_models: std::sync::Arc<BTreeMap<i32, UnitModel>>,
+    volumes: std::sync::Arc<BTreeMap<i32, Vec<rondata::artdata::Volume>>>,
+    build_volumes: std::sync::Arc<BTreeMap<i32, Vec<rondata::artdata::Volume>>>,
+    good_volumes: std::sync::Arc<BTreeMap<i32, Vec<rondata::artdata::Volume>>>,
+    item_volumes: std::sync::Arc<Vec<rondata::artdata::Volume>>,
+    unit_textures: std::sync::Arc<BTreeMap<i32, String>>,
+    shadow_art: std::sync::Arc<ShadowArt>,
+    scroll_art: Option<std::sync::Arc<crate::selection::ScrollArt>>,
+    frame_art: Option<std::sync::Arc<crate::frame::FrameArt>>,
+    blip_atlas: Option<std::sync::Arc<crate::minimap::blips::Atlas>>,
+    ping_set: Option<std::sync::Arc<crate::minimap::pings::Set>>,
+    cats: std::sync::Arc<Vec<i32>>,
+    build_types: std::sync::Arc<Vec<sim::cities::build::BuildType>>,
+    patch_alphas: Option<PatchAlphas>,
+    road_base: Option<(
+        crate::roads::Pieces,
+        std::sync::Arc<render::silhouette::Mips>,
+        Option<std::sync::Arc<render::silhouette::Mips>>,
+    )>,
+    surf_template: Option<(
+        rondata::artdata::SurfClass,
+        crate::surf::mesh::SurfArt,
+        Vec<Option<SurfSlot>>,
+    )>,
+}
+
+/// Tileset-wide static art (independent of `World.seed`), memoised across
+/// tests on the canonical install.
+struct TilesetArt {
+    tint: [u8; 3],
+    edge_art: Option<std::sync::Arc<crate::edge::EdgeArt>>,
+    minimap_colors: Option<rondata::artdata::MinimapColors>,
+    fog_ramp: Option<std::sync::Arc<render::silhouette::Mips>>,
+    ground: Option<std::sync::Arc<GroundDraw>>,
+    farm_underlays: Option<std::sync::Arc<crate::farms::UnderlayArt>>,
+    wheat_art: Option<std::sync::Arc<crate::farms::WheatArt>>,
+    tree_art: Option<std::sync::Arc<TreeMeshes>>,
+    weather_mips: Option<std::sync::Arc<render::silhouette::Mips>>,
+    road_plate_page: Option<std::sync::Arc<render::silhouette::Mips>>,
+}
+
+fn load_install_art(
+    install: &Install,
+    loaded: &rondata::load::Loaded,
+) -> Result<InstallArt, String> {
+    let rules = install.rules().map_err(|e| e.to_string())?;
+    let tribes = install.tribe_defs(&rules).map_err(|e| e.to_string())?;
+    let graphs: Vec<String> = install
+        .units()
+        .map_err(|e| e.to_string())?
+        .records
+        .iter()
+        .map(|r| r.text("GRAPH").unwrap_or_default().trim().to_string())
+        .collect();
+    let mut unit_models = BTreeMap::new();
+    let mut unit_textures = BTreeMap::new();
+    let shadow_files = rondata::artdata::shadow_files(install);
+    let mut shadow_art = ShadowArt {
+        textures: shadow_files
+            .iter()
+            .map(|(_, f)| {
+                let bytes = std::fs::read(resolve_art(install.root(), f)?).ok()?;
+                let image = render::tga::decode(&bytes).ok()?;
+                Some(std::sync::Arc::new(render::silhouette::Mips {
+                    levels: vec![image],
+                }))
+            })
+            .collect(),
+        units: BTreeMap::new(),
+    };
+    let art = unit_art(install, &graphs);
+    let volumes = unit_volumes(&art);
+    for e in art {
+        let [ty, w, h] = &e.shadow;
+        let shadow = shadow_files
+            .iter()
+            .position(|(n, _)| n.eq_ignore_ascii_case(ty))
+            .zip(w.parse::<f32>().ok())
+            .zip(h.parse::<f32>().ok())
+            .map(|((k, w), h)| (w, h, k));
+        for p in &e.pieces {
+            if let Some(sh) = shadow {
+                shadow_art.units.entry(*p).or_insert(sh);
+            }
+            if !e.texture.is_empty() {
+                unit_textures.entry(*p).or_insert_with(|| e.texture.clone());
+            }
+            unit_models.entry(*p).or_insert_with(|| {
+                let files = e
+                    .anims
+                    .iter()
+                    .filter_map(|(slot, _, f)| Some((*slot, f.clone()?)))
+                    .collect();
+                (e.model.clone(), e.scale.clone(), files)
+            });
+        }
+    }
+    let patch_alphas = crate::ground::load_alphas(install.root())
+        .ok()
+        .map(|loaded| {
+            let codes = std::sync::Arc::new(loaded.iter().map(|a| a.1).collect());
+            let alphas = std::sync::Arc::new(
+                loaded
+                    .into_iter()
+                    .map(|a| std::sync::Arc::new(a.0))
+                    .collect(),
+            );
+            (alphas, codes)
+        });
+    let road_base = (|| {
+        let art = rondata::artdata::road_art(install).ok()?;
+        let (_, file) = art
+            .pages
+            .get(usize::from(ROAD_PAGE))?
+            .iter()
+            .find(|t| t.0 == ROAD_BUCKET)?;
+        let bytes = std::fs::read(resolve_art(install.root(), file)?).ok()?;
+        // Item 4212 (§3.21): `roads.xml`'s pages are not the tileset's
+        // `<ROADTEX>`, and their loader sets no tint.
+        let img = render::tga::decode(&bytes).ok()?;
+        let plate_alpha = (|| {
+            let (_, file) = art
+                .pages
+                .get(usize::from(ROAD_PAGE))?
+                .iter()
+                .find(|t| t.0 == PLATE_BUCKET)?;
+            let alpha =
+                render::tga::decode(&std::fs::read(resolve_art(install.root(), file)?).ok()?)
+                    .ok()?;
+            Some(std::sync::Arc::new(render::silhouette::Mips::new(alpha)))
+        })();
+        Some((
+            crate::roads::Pieces::new(&art),
+            std::sync::Arc::new(render::silhouette::Mips::new(img)),
+            plate_alpha,
+        ))
+    })();
+    // Item 4239 (§3.27): the surf's class, its models and its textures.
+    let surf_template = crate::surf::SurfLayer::new(install).ok().map(|layer| {
+        let open = |p: &std::path::Path| -> Option<std::sync::Arc<render::silhouette::Mips>> {
+            let img = render::tga::decode(&std::fs::read(p).ok()?).ok()?;
+            Some(std::sync::Arc::new(render::silhouette::Mips::new(img)))
+        };
+        let textures: Vec<_> = layer.class.textures.iter().map(|t| open(&t.1)).collect();
+        let slots = layer
+            .masks()
+            .into_iter()
+            .enumerate()
+            .map(|(k, m)| {
+                let m = m?;
+                Some((textures[k].clone()?, m, textures[m].clone()?))
+            })
+            .collect();
+        (layer.class, layer.art, slots)
+    });
+    let cats = loaded.unit_types.iter().map(|t| t.cols.cat).collect();
+    Ok(InstallArt {
+        names: crate::hud::Names::new(loaded),
+        look: std::sync::Arc::new(BuildLook::new(install).with_types(&loaded.build_types)),
+        tribes: std::sync::Arc::new(tribes),
+        unit_models: std::sync::Arc::new(unit_models),
+        volumes: std::sync::Arc::new(volumes),
+        build_volumes: std::sync::Arc::new(rondata::artdata::build_volumes(install)),
+        good_volumes: std::sync::Arc::new(rondata::artdata::good_volumes(install)),
+        item_volumes: std::sync::Arc::new(rondata::artdata::item_volumes(install)),
+        unit_textures: std::sync::Arc::new(unit_textures),
+        shadow_art: std::sync::Arc::new(shadow_art),
+        scroll_art: crate::selection::ScrollArt::load(install.root())
+            .ok()
+            .map(std::sync::Arc::new),
+        frame_art: crate::frame::FrameArt::load(install.root())
+            .ok()
+            .map(std::sync::Arc::new),
+        blip_atlas: crate::minimap::blips::Atlas::load(install.root()).map(std::sync::Arc::new),
+        ping_set: crate::minimap::pings::Set::load(install.root()).map(std::sync::Arc::new),
+        cats: std::sync::Arc::new(cats),
+        build_types: std::sync::Arc::new(loaded.build_types.clone()),
+        patch_alphas,
+        road_base,
+        surf_template,
+    })
+}
+
+fn load_tileset_art(install: &Install, tileset: Option<&str>) -> TilesetArt {
+    let tint = tileset.map_or([0; 3], |t| crate::tint::of(install.root(), t));
+    // Item 4311 (§3.15): the edge border's textures, tinted at load.
+    let edge_art = tileset
+        .and_then(|t| crate::edge::EdgeArt::load(install, t, tint))
+        .map(std::sync::Arc::new);
+    let minimap_colors = tileset.and_then(|t| rondata::artdata::minimap_colors(install, t).ok());
+    let fog_ramp = tileset.and_then(|t| {
+        let path = rondata::artdata::fog_texture(install, t).ok()?;
+        let img = render::tga::decode(&std::fs::read(path).ok()?).ok()?;
+        Some(std::sync::Arc::new(render::silhouette::Mips::new(img)))
+    });
+    let ground = tileset.and_then(|t| {
+        let textures = crate::ground::GroundTextures::load(install.root(), t).ok()?;
+        let flat = textures
+            .flat()
+            .into_iter()
+            .map(std::sync::Arc::new)
+            .collect();
+        let mountains = crate::ground::MountainArt::load(install.root(), t)
+            .ok()
+            .map(|art| MountainDraw {
+                mtrl: art.mtrl.clone().map(std::sync::Arc::new),
+                plain: std::sync::Arc::new(art.plain.clone()),
+                blend: std::sync::Arc::new(art.blend.clone()),
+                alphas: art
+                    .templates
+                    .iter()
+                    .map(|tp| {
+                        tp.as_ref().map(|tp| {
+                            [
+                                std::sync::Arc::new(tp.main.clone()),
+                                std::sync::Arc::new(tp.ring.clone()),
+                            ]
+                        })
+                    })
+                    .collect(),
+                art,
+                snowcap: crate::snowcap::SnowcapArt::load(install, t, tint),
+            });
+        Some(std::sync::Arc::new(GroundDraw {
+            textures,
+            flat,
+            mountains,
+            oil: crate::goods::OilArt::load(install.root(), tint),
+            land_oil: crate::oil::OilArt::load(install, t, tint),
+        }))
+    });
+    // Item 4650 (§6.1): the farms' underlays and the wheat boxes' art.
+    let farm_underlays = tileset
+        .and_then(|t| crate::farms::UnderlayArt::load(install, t, tint))
+        .map(std::sync::Arc::new);
+    let wheat_art = tileset
+        .and_then(|t| crate::farms::WheatArt::load(install, t))
+        .map(std::sync::Arc::new);
+    let tree_art = tileset
+        .and_then(|t| rondata::artdata::tree_art(install, t).ok())
+        .map(|art| {
+            let root = install.root().to_path_buf();
+            let textures: Vec<Option<render::tga::Image>> = art
+                .textures
+                .iter()
+                .map(|t| {
+                    let bytes = std::fs::read(resolve_art(&root, t)?).ok()?;
+                    let mut img = render::tga::decode(&bytes).ok()?;
+                    // Item 4221 (§3.23): `TreeTransformMethod::load@00921aa0`
+                    // hands each of the seven `GraphicPieces::tint_color`
+                    // (`TintColor`, `init_tree_data@008eeb30`) through
+                    // `ImageIO::set_tint`: the tileset's tint, 12 12 00 on
+                    // run1559b's and run1564's packets.
+                    img.tint(tint);
+                    Some(img)
+                })
+                .collect();
+            // Item 4173: each texture on its one level, as
+            // `RTreeData::tree_textures` holds it (§3.7), for the GPU.
+            let leaf_mips = textures
+                .iter()
+                .map(|t| {
+                    t.as_ref().map(|i| {
+                        std::sync::Arc::new(render::silhouette::Mips {
+                            levels: vec![i.clone()],
+                        })
+                    })
+                })
+                .collect();
+            let shadow = art.shadow.as_ref().and_then(|t| {
+                let bytes = std::fs::read(resolve_art(&root, t)?).ok()?;
+                let image = render::tga::decode(&bytes).ok()?;
+                Some(std::sync::Arc::new(render::silhouette::Mips {
+                    levels: vec![image],
+                }))
+            });
+            let mut models = Vec::with_capacity(art.models.len());
+            let mut leaves = Vec::with_capacity(art.models.len());
+            let mut slots = Vec::with_capacity(art.models.len());
+            for m in &art.models {
+                let decoded = resolve_art(&root, m)
+                    .and_then(|p| std::fs::read(p).ok())
+                    .and_then(|b| bh3::decode(&b).ok());
+                if let Some(model) = decoded {
+                    models.push(Some((rest_pose(&model), model.faces.clone())));
+                    let face_tex = render::trees::face_textures(&model);
+                    let sl = render::trees::slots(&model);
+                    leaves.push(Some((model.texcoords, face_tex)));
+                    slots.push(Some(sl));
+                } else {
+                    models.push(None);
+                    leaves.push(None);
+                    slots.push(None);
+                }
+            }
+            std::sync::Arc::new(TreeMeshes {
+                leaf_mips,
+                shadow,
+                scale: art.treescale * render::trees::TREESCALE_FACTOR,
+                models,
+                leaves,
+                slots,
+                textures,
+            })
+        });
+    // Item 4190 (§3.17): the weathering's base past the age gate, the
+    // bucket `add_weathering` takes for every age it lets through.
+    let weather_mips = rondata::artdata::weathering_art(install)
+        .ok()
+        .and_then(|w| {
+            let (_, _, file2) = w.into_iter().find(|e| e.0 == WEATHER_BUCKET)?;
+            let bytes = std::fs::read(resolve_art(install.root(), &file2)?).ok()?;
+            let mut img = render::tga::decode(&bytes).ok()?;
+            // Item 4212 (§3.21): `load_weathering_data@00875a60` tints it.
+            img.tint(tint);
+            Some(std::sync::Arc::new(render::silhouette::Mips::new(img)))
+        });
+    // Item 4653 (§6.2): the plates' page. `TileSet::init` tints the
+    // `<ROADTEX>` entries; `roads.xml`'s alpha is not.
+    let road_plate_page = tileset.and_then(|t| {
+        let list = rondata::artdata::road_textures(install, t).ok()?;
+        let page_file = list.get(PLATE_BUCKET as usize)?;
+        let mut page =
+            render::tga::decode(&std::fs::read(resolve_art(install.root(), page_file)?).ok()?)
+                .ok()?;
+        page.tint(tint);
+        Some(std::sync::Arc::new(render::silhouette::Mips::new(page)))
+    });
+    TilesetArt {
+        tint,
+        edge_art,
+        minimap_colors,
+        fog_ramp,
+        ground,
+        farm_underlays,
+        wheat_art,
+        tree_art,
+        weather_mips,
+        road_plate_page,
+    }
+}
+
+type OpenedRunner = (FreeRunner, Option<String>, Option<u32>);
+
+fn open_runner_fresh(
+    install_root: &Path,
+    loaded: &rondata::load::Loaded,
+    logs: &Path,
+    game: &Game,
+) -> Result<OpenedRunner, String> {
+    // Item 4780: `logs` is read for the pair's game (and the tests'
+    // `Lobby`) alone. A page's game is built from the install and its
+    // choices, and its ground is its own composed map's, never the
+    // pair's start dump: `--logs` on an empty directory starts it.
+    let mut pair_start = None;
+    let runner = match game {
+        Game::Pair => {
+            let start = logs.join(START_DUMP);
+            let long = logs.join(LONG_DUMP);
+            let trace = rondata::trace::Trace::read(&logs.join(LONG_TRACE))
+                .map_err(|e| format!("{LONG_TRACE}: {e}"))?;
+            let runner = FreeRunner::from_captures(
+                loaded,
+                &long,
+                &[start.as_path()],
+                trace.as_ref(),
+                sim::Tuning::RON,
+            )
+            .map_err(|e| format!("{}: {e}", long.display()))?;
+            pair_start = Some(start);
+            runner
+        }
+        #[cfg(test)]
+        Game::Lobby => {
+            let lobby = logs.join(rondata::script::LOBBY_DUMP);
+            FreeRunner::from_lobby(loaded, &lobby, sim::Tuning::RON)
+                .map_err(|e| format!("{}: {e}", lobby.display()))?
+        }
+        Game::Page(choices) => {
+            let (runner, notes) = FreeRunner::from_choices(loaded, choices, sim::Tuning::RON);
+            for n in notes {
+                println!("the start: {n}");
+            }
+            runner
+        }
+    };
+    // A built start's ground is its own composed map's (item 4215):
+    // the tileset it drew and `World.seed`. The pair's game reads both
+    // off the pair's start dump; a built start whose chain refused
+    // draws no ground art rather than the pair's (item 4780).
+    let (tileset, seed) = match (runner.ground(), &pair_start) {
+        (Some((t, s)), _) => (Some(t.to_string()), Some(s)),
+        (None, Some(start)) => (
+            lobby_tileset(install_root, start),
+            rondata::mapgen::start_head(start)
+                .ok()
+                .flatten()
+                .map(|h| rondata::mapgen::start_grid(&h).seed as u32),
+        ),
+        (None, None) => (None, None),
+    };
+    Ok((runner, tileset, seed))
+}
+
+/// Test-only process memo for immutable install/tileset art and initial
+/// runners on the canonical install. Honours `RON_LOAD_MEMO=off` via
+/// [`rondata::load::memo_serves`] and never caches synthetic test installs.
+#[cfg(test)]
+mod memo {
+    use super::*;
+    use std::collections::HashMap;
+    use std::sync::{Arc, Mutex, OnceLock};
+
+    type PairKey = (PathBuf, PathBuf);
+    type PageKey = (PathBuf, rondata::lobby::Choices);
+    type TilesetKey = (PathBuf, Option<String>);
+
+    /// Cap cached `Game::Page` starts so whole-corpus lobby sweeps do not
+    /// pin 45 one-shot `Sim`s in RAM while keeping `Choices::harness` hot.
+    const PAGE_CACHE_LIMIT: usize = 16;
+
+    pub(super) fn install_art(
+        install: &Install,
+        loaded: &rondata::load::Loaded,
+    ) -> Result<Arc<InstallArt>, String> {
+        if !rondata::load::memo_serves(install.root()) {
+            return load_install_art(install, loaded).map(Arc::new);
+        }
+        static CACHE: OnceLock<Mutex<HashMap<PathBuf, Arc<InstallArt>>>> = OnceLock::new();
+        let key = rondata::load::memo_canonical(install.root());
+        let map = CACHE.get_or_init(|| Mutex::new(HashMap::new()));
+        if let Some(hit) = map
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .get(&key)
+            .cloned()
+        {
+            return Ok(hit);
+        }
+        let built = Arc::new(load_install_art(install, loaded)?);
+        let mut guard = map
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        Ok(guard.entry(key).or_insert(built).clone())
+    }
+
+    pub(super) fn tileset_art(install: &Install, tileset: Option<&str>) -> Arc<TilesetArt> {
+        if !rondata::load::memo_serves(install.root())
+            || crate::tint::UNTINTED.with(std::cell::Cell::get)
+        {
+            return Arc::new(load_tileset_art(install, tileset));
+        }
+        static CACHE: OnceLock<Mutex<HashMap<TilesetKey, Arc<TilesetArt>>>> = OnceLock::new();
+        let key = (
+            rondata::load::memo_canonical(install.root()),
+            tileset.map(str::to_string),
+        );
+        let map = CACHE.get_or_init(|| Mutex::new(HashMap::new()));
+        if let Some(hit) = map
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .get(&key)
+            .cloned()
+        {
+            return hit;
+        }
+        let built = Arc::new(load_tileset_art(install, tileset));
+        let mut guard = map
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        guard.entry(key).or_insert(built).clone()
+    }
+
+    pub(super) fn open_runner(
+        install_root: &Path,
+        loaded: &rondata::load::Loaded,
+        logs: &Path,
+        game: &Game,
+    ) -> Result<OpenedRunner, String> {
+        if !rondata::load::memo_serves(install_root) {
+            return open_runner_fresh(install_root, loaded, logs, game);
+        }
+        let canon_install = rondata::load::memo_canonical(install_root);
+        match game {
+            Game::Pair => {
+                static CACHE: OnceLock<Mutex<HashMap<PairKey, OpenedRunner>>> = OnceLock::new();
+                let key = (canon_install, rondata::load::memo_canonical(logs));
+                let map = CACHE.get_or_init(|| Mutex::new(HashMap::new()));
+                if let Some(hit) = map
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .get(&key)
+                    .cloned()
+                {
+                    return Ok(hit);
+                }
+                let built = open_runner_fresh(install_root, loaded, logs, game)?;
+                let mut guard = map
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner);
+                Ok(guard.entry(key).or_insert(built).clone())
+            }
+            Game::Lobby => {
+                static CACHE: OnceLock<Mutex<HashMap<PairKey, OpenedRunner>>> = OnceLock::new();
+                let key = (canon_install, rondata::load::memo_canonical(logs));
+                let map = CACHE.get_or_init(|| Mutex::new(HashMap::new()));
+                if let Some(hit) = map
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .get(&key)
+                    .cloned()
+                {
+                    return Ok(hit);
+                }
+                let built = open_runner_fresh(install_root, loaded, logs, game)?;
+                let mut guard = map
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner);
+                Ok(guard.entry(key).or_insert(built).clone())
+            }
+            Game::Page(choices) => {
+                type PageEntry = (FreeRunner, Vec<String>);
+                static CACHE: OnceLock<Mutex<HashMap<PageKey, PageEntry>>> = OnceLock::new();
+                let key = (canon_install, (**choices).clone());
+                let map = CACHE.get_or_init(|| Mutex::new(HashMap::new()));
+                let (runner, notes) = if let Some(hit) = map
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .get(&key)
+                    .cloned()
+                {
+                    hit
+                } else {
+                    let built = FreeRunner::from_choices(loaded, choices, sim::Tuning::RON);
+                    let mut guard = map
+                        .lock()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner);
+                    if guard.len() < PAGE_CACHE_LIMIT {
+                        guard.entry(key).or_insert(built).clone()
+                    } else {
+                        built
+                    }
+                };
+                for n in notes {
+                    println!("the start: {n}");
+                }
+                let (tileset, seed) = match runner.ground() {
+                    Some((t, s)) => (Some(t.to_string()), Some(s)),
+                    None => (None, None),
+                };
+                Ok((runner, tileset, seed))
+            }
+        }
+    }
+}
+
 impl World {
     /// Open the install and the pair's captures, and stand the game up at
     /// frame zero (the tests' door; the binary names its game).
     #[cfg(test)]
     pub fn open(install_root: &Path, logs: &Path) -> Result<World, String> {
         Self::open_game(install_root, logs, Game::Pair)
+    }
+
+    /// Open bypassing the test-only art/runner memo (for differential checks).
+    #[cfg(test)]
+    pub(crate) fn open_game_fresh(
+        install_root: &Path,
+        logs: &Path,
+        game: Game,
+    ) -> Result<World, String> {
+        Self::open_game_inner(install_root, logs, game, false)
     }
 
     /// Open the install and stand up the game `game` names at frame zero.
@@ -1126,354 +1703,108 @@ impl World {
     /// start's own composed map's — its tileset and `World.seed`
     /// ([`FreeRunner::ground`]) — for the lobby and the page (item 4215).
     pub fn open_game(install_root: &Path, logs: &Path, game: Game) -> Result<World, String> {
+        Self::open_game_inner(install_root, logs, game, true)
+    }
+
+    fn open_game_inner(
+        install_root: &Path,
+        logs: &Path,
+        game: Game,
+        #[allow(unused_variables)] use_memo: bool,
+    ) -> Result<World, String> {
         let install = Install::new(install_root);
         if !install.looks_valid() {
             return Err(format!("no install at {}", install_root.display()));
         }
         let loaded = rondata::load::load(&install).map_err(|e| e.to_string())?;
-        // Item 4780: `logs` is read for the pair's game (and the tests'
-        // `Lobby`) alone. A page's game is built from the install and its
-        // choices, and its ground is its own composed map's, never the
-        // pair's start dump: `--logs` on an empty directory starts it.
-        let mut pair_start = None;
-        let runner = match game {
-            Game::Pair => {
-                let start = logs.join(START_DUMP);
-                let long = logs.join(LONG_DUMP);
-                let trace = rondata::trace::Trace::read(&logs.join(LONG_TRACE))
-                    .map_err(|e| format!("{LONG_TRACE}: {e}"))?;
-                let runner = FreeRunner::from_captures(
-                    &loaded,
-                    &long,
-                    &[start.as_path()],
-                    trace.as_ref(),
-                    sim::Tuning::RON,
-                )
-                .map_err(|e| format!("{}: {e}", long.display()))?;
-                pair_start = Some(start);
-                runner
-            }
-            #[cfg(test)]
-            Game::Lobby => {
-                let lobby = logs.join(rondata::script::LOBBY_DUMP);
-                FreeRunner::from_lobby(&loaded, &lobby, sim::Tuning::RON)
-                    .map_err(|e| format!("{}: {e}", lobby.display()))?
-            }
-            Game::Page(choices) => {
-                let (runner, notes) = FreeRunner::from_choices(&loaded, &choices, sim::Tuning::RON);
-                for n in notes {
-                    println!("the start: {n}");
-                }
-                runner
-            }
+        #[cfg(test)]
+        let (runner, tileset, seed) = if use_memo {
+            memo::open_runner(install_root, &loaded, logs, &game)?
+        } else {
+            open_runner_fresh(install_root, &loaded, logs, &game)?
         };
-        let rules = install.rules().map_err(|e| e.to_string())?;
-        let tribes = install.tribe_defs(&rules).map_err(|e| e.to_string())?;
-        let graphs: Vec<String> = install
-            .units()
-            .map_err(|e| e.to_string())?
-            .records
-            .iter()
-            .map(|r| r.text("GRAPH").unwrap_or_default().trim().to_string())
-            .collect();
-        let mut unit_models = BTreeMap::new();
-        let mut unit_textures = BTreeMap::new();
-        let shadow_files = rondata::artdata::shadow_files(&install);
-        let mut shadow_art = ShadowArt {
-            textures: shadow_files
-                .iter()
-                .map(|(_, f)| {
-                    let bytes = std::fs::read(resolve_art(install.root(), f)?).ok()?;
-                    let image = render::tga::decode(&bytes).ok()?;
-                    Some(std::sync::Arc::new(render::silhouette::Mips {
-                        levels: vec![image],
-                    }))
-                })
-                .collect(),
-            units: BTreeMap::new(),
+        #[cfg(not(test))]
+        let (runner, tileset, seed) = open_runner_fresh(install_root, &loaded, logs, &game)?;
+
+        #[cfg(test)]
+        let install_art = if use_memo {
+            memo::install_art(&install, &loaded)?
+        } else {
+            std::sync::Arc::new(load_install_art(&install, &loaded)?)
         };
-        let art = unit_art(&install, &graphs);
-        let volumes = unit_volumes(&art);
-        for e in art {
-            let [ty, w, h] = &e.shadow;
-            let shadow = shadow_files
-                .iter()
-                .position(|(n, _)| n.eq_ignore_ascii_case(ty))
-                .zip(w.parse::<f32>().ok())
-                .zip(h.parse::<f32>().ok())
-                .map(|((k, w), h)| (w, h, k));
-            for p in &e.pieces {
-                if let Some(sh) = shadow {
-                    shadow_art.units.entry(*p).or_insert(sh);
-                }
-                if !e.texture.is_empty() {
-                    unit_textures.entry(*p).or_insert_with(|| e.texture.clone());
-                }
-                unit_models.entry(*p).or_insert_with(|| {
-                    let files = e
-                        .anims
-                        .iter()
-                        .filter_map(|(slot, _, f)| Some((*slot, f.clone()?)))
-                        .collect();
-                    (e.model.clone(), e.scale.clone(), files)
-                });
-            }
-        }
-        // A built start's ground is its own composed map's (item 4215):
-        // the tileset it drew and `World.seed`. The pair's game reads both
-        // off the pair's start dump; a built start whose chain refused
-        // draws no ground art rather than the pair's (item 4780).
-        let (tileset, seed) = match (runner.ground(), &pair_start) {
-            (Some((t, s)), _) => (Some(t.to_string()), Some(s)),
-            (None, Some(start)) => (
-                lobby_tileset(install_root, start),
-                rondata::mapgen::start_head(start)
-                    .ok()
-                    .flatten()
-                    .map(|h| rondata::mapgen::start_grid(&h).seed as u32),
-            ),
-            (None, None) => (None, None),
+        #[cfg(not(test))]
+        let install_art = std::sync::Arc::new(load_install_art(&install, &loaded)?);
+
+        #[cfg(test)]
+        let tileset_art = if use_memo {
+            memo::tileset_art(&install, tileset.as_deref())
+        } else {
+            std::sync::Arc::new(load_tileset_art(&install, tileset.as_deref()))
         };
-        let tint = tileset
-            .as_deref()
-            .map_or([0; 3], |t| crate::tint::of(install.root(), t));
-        // Item 4311 (§3.15): the edge border's textures, tinted at load.
-        let edge_art = tileset
-            .as_deref()
-            .and_then(|t| crate::edge::EdgeArt::load(&install, t, tint));
-        let minimap_colors = tileset
-            .as_deref()
-            .and_then(|t| rondata::artdata::minimap_colors(&install, t).ok());
-        let fog_ramp = tileset.as_deref().and_then(|t| {
-            let path = rondata::artdata::fog_texture(&install, t).ok()?;
-            let img = render::tga::decode(&std::fs::read(path).ok()?).ok()?;
-            Some(std::sync::Arc::new(render::silhouette::Mips::new(img)))
-        });
-        let ground = tileset.as_deref().and_then(|t| {
-            let textures = crate::ground::GroundTextures::load(install.root(), t).ok()?;
-            let flat = textures
-                .flat()
-                .into_iter()
-                .map(std::sync::Arc::new)
-                .collect();
-            let patch = seed.and_then(|seed| {
-                let loaded = crate::ground::load_alphas(install.root()).ok()?;
-                Some(PatchArt {
-                    codes: loaded.iter().map(|a| a.1).collect(),
-                    alphas: loaded
-                        .into_iter()
-                        .map(|a| std::sync::Arc::new(a.0))
-                        .collect(),
-                    tileset: t.to_string(),
-                    root: install.root().to_path_buf(),
-                    seed,
-                })
-            });
-            let mountains = crate::ground::MountainArt::load(install.root(), t)
-                .ok()
-                .map(|art| MountainDraw {
-                    mtrl: art.mtrl.clone().map(std::sync::Arc::new),
-                    plain: std::sync::Arc::new(art.plain.clone()),
-                    blend: std::sync::Arc::new(art.blend.clone()),
-                    alphas: art
-                        .templates
-                        .iter()
-                        .map(|tp| {
-                            tp.as_ref().map(|tp| {
-                                [
-                                    std::sync::Arc::new(tp.main.clone()),
-                                    std::sync::Arc::new(tp.ring.clone()),
-                                ]
-                            })
-                        })
-                        .collect(),
-                    art,
-                    snowcap: crate::snowcap::SnowcapArt::load(&install, t, tint),
-                });
-            Some(GroundDraw {
-                textures,
-                flat,
-                patch,
-                mountains,
-                oil: crate::goods::OilArt::load(install.root(), tint),
-                land_oil: crate::oil::OilArt::load(&install, t, tint),
-            })
-        });
-        // Item 4650 (§6.1): the farms' underlays and the wheat boxes' art.
-        let farm_underlays = tileset
-            .as_deref()
-            .and_then(|t| crate::farms::UnderlayArt::load(&install, t, tint));
-        let wheat_art = tileset
-            .as_deref()
-            .and_then(|t| crate::farms::WheatArt::load(&install, t));
-        let tree_art = tileset
-            .as_deref()
-            .and_then(|t| rondata::artdata::tree_art(&install, t).ok())
-            .map(|art| {
-                let root = install.root().to_path_buf();
-                let textures: Vec<Option<render::tga::Image>> = art
-                    .textures
-                    .iter()
-                    .map(|t| {
-                        let bytes = std::fs::read(resolve_art(&root, t)?).ok()?;
-                        let mut img = render::tga::decode(&bytes).ok()?;
-                        // Item 4221 (§3.23): `TreeTransformMethod::load@00921aa0`
-                        // hands each of the seven `GraphicPieces::tint_color`
-                        // (`TintColor`, `init_tree_data@008eeb30`) through
-                        // `ImageIO::set_tint`: the tileset's tint, 12 12 00 on
-                        // run1559b's and run1564's packets.
-                        img.tint(tint);
-                        Some(img)
-                    })
-                    .collect();
-                // Item 4173: each texture on its one level, as
-                // `RTreeData::tree_textures` holds it (§3.7), for the GPU.
-                let leaf_mips = textures
-                    .iter()
-                    .map(|t| {
-                        t.as_ref().map(|i| {
-                            std::sync::Arc::new(render::silhouette::Mips {
-                                levels: vec![i.clone()],
-                            })
-                        })
-                    })
-                    .collect();
-                let shadow = art.shadow.as_ref().and_then(|t| {
-                    let bytes = std::fs::read(resolve_art(&root, t)?).ok()?;
-                    let image = render::tga::decode(&bytes).ok()?;
-                    Some(std::sync::Arc::new(render::silhouette::Mips {
-                        levels: vec![image],
-                    }))
-                });
-                TreeMeshes {
-                    leaf_mips,
-                    shadow,
-                    scale: art.treescale * render::trees::TREESCALE_FACTOR,
-                    models: art
-                        .models
-                        .iter()
-                        .map(|m| {
-                            let bytes = std::fs::read(resolve_art(&root, m)?).ok()?;
-                            let model = bh3::decode(&bytes).ok()?;
-                            Some((rest_pose(&model), model.faces.clone()))
-                        })
-                        .collect(),
-                    leaves: art
-                        .models
-                        .iter()
-                        .map(|m| {
-                            let bytes = std::fs::read(resolve_art(&root, m)?).ok()?;
-                            let model = bh3::decode(&bytes).ok()?;
-                            let faces = render::trees::face_textures(&model);
-                            Some((model.texcoords, faces))
-                        })
-                        .collect(),
-                    slots: art
-                        .models
-                        .iter()
-                        .map(|m| {
-                            let bytes = std::fs::read(resolve_art(&root, m)?).ok()?;
-                            Some(render::trees::slots(&bh3::decode(&bytes).ok()?))
-                        })
-                        .collect(),
-                    textures,
-                }
-            });
-        let cats = loaded.unit_types.iter().map(|t| t.cols.cat).collect();
-        // Item 4190 (§3.17): the weathering's base past the age gate, the
-        // bucket `add_weathering` takes for every age it lets through.
-        let weather_mips = rondata::artdata::weathering_art(&install)
-            .ok()
-            .and_then(|w| {
-                let (_, _, file2) = w.into_iter().find(|e| e.0 == WEATHER_BUCKET)?;
-                let bytes = std::fs::read(resolve_art(install.root(), &file2)?).ok()?;
-                let mut img = render::tga::decode(&bytes).ok()?;
-                // Item 4212 (§3.21): `load_weathering_data@00875a60` tints it.
-                img.tint(tint);
-                Some(std::sync::Arc::new(render::silhouette::Mips::new(img)))
-            });
+        #[cfg(not(test))]
+        let tileset_art = std::sync::Arc::new(load_tileset_art(&install, tileset.as_deref()));
+
+        let ground_patch = match (
+            &tileset_art.ground,
+            &tileset,
+            seed,
+            &install_art.patch_alphas,
+        ) {
+            (Some(_), Some(t), Some(seed), Some((alphas, codes))) => Some(PatchArt {
+                alphas: alphas.clone(),
+                codes: codes.clone(),
+                tileset: t.clone(),
+                root: install.root().to_path_buf(),
+                seed,
+            }),
+            _ => None,
+        };
         // Item 4199 (§3.19): the road pieces, page 0's modern texture and
         // the texture fractal's seed.
         let road_art = seed.and_then(|seed| {
-            let art = rondata::artdata::road_art(&install).ok()?;
-            let (_, file) = art
-                .pages
-                .get(usize::from(ROAD_PAGE))?
-                .iter()
-                .find(|t| t.0 == ROAD_BUCKET)?;
-            let bytes = std::fs::read(resolve_art(install.root(), file)?).ok()?;
-            // Item 4212 (§3.21): `roads.xml`'s pages are not the tileset's
-            // `<ROADTEX>`, and their loader sets no tint.
-            let img = render::tga::decode(&bytes).ok()?;
-            // Item 4653 (§6.2): the plates' page. `TileSet::init` tints the
-            // `<ROADTEX>` entries; `roads.xml`'s alpha is not.
-            let plates = (|| {
-                let (_, file) = art
-                    .pages
-                    .get(usize::from(ROAD_PAGE))?
-                    .iter()
-                    .find(|t| t.0 == PLATE_BUCKET)?;
-                let alpha =
-                    render::tga::decode(&std::fs::read(resolve_art(install.root(), file)?).ok()?)
-                        .ok()?;
-                let list = rondata::artdata::road_textures(&install, tileset.as_deref()?).ok()?;
-                let page_file = list.get(PLATE_BUCKET as usize)?;
-                let mut page = render::tga::decode(
-                    &std::fs::read(resolve_art(install.root(), page_file)?).ok()?,
-                )
-                .ok()?;
-                page.tint(tint);
-                Some(PlateArt {
-                    alpha: std::sync::Arc::new(render::silhouette::Mips::new(alpha)),
-                    page: std::sync::Arc::new(render::silhouette::Mips::new(page)),
-                })
-            })();
+            let (pieces, mips, plate_alpha) = install_art.road_base.as_ref()?;
+            let plates = plate_alpha
+                .as_ref()
+                .zip(tileset_art.road_plate_page.as_ref())
+                .map(|(alpha, page)| PlateArt {
+                    alpha: alpha.clone(),
+                    page: page.clone(),
+                });
             Some(RoadArt {
-                pieces: crate::roads::Pieces::new(&art),
-                mips: std::sync::Arc::new(render::silhouette::Mips::new(img)),
+                pieces: pieces.clone(),
+                mips: mips.clone(),
                 seed,
                 fractal: None,
                 plates,
             })
         });
-        // Item 4239 (§3.27): the surf's class, its models and its textures.
-        let surf_art = crate::surf::SurfLayer::new(&install).ok().map(|layer| {
-            let open = |p: &std::path::Path| -> Option<std::sync::Arc<render::silhouette::Mips>> {
-                let img = render::tga::decode(&std::fs::read(p).ok()?).ok()?;
-                Some(std::sync::Arc::new(render::silhouette::Mips::new(img)))
-            };
-            let textures: Vec<_> = layer.class.textures.iter().map(|t| open(&t.1)).collect();
-            let slots = layer
-                .masks()
-                .into_iter()
-                .enumerate()
-                .map(|(k, m)| {
-                    let m = m?;
-                    Some((textures[k].clone()?, m, textures[m].clone()?))
-                })
-                .collect();
-            SurfArt { layer, slots }
-        });
+        let surf_art = install_art
+            .surf_template
+            .as_ref()
+            .map(|(class, art, slots)| SurfArt {
+                layer: crate::surf::SurfLayer::from_loaded(class.clone(), art.clone()),
+                slots: slots.clone(),
+            });
         Ok(World {
             minimap: None,
-            names: crate::hud::Names::new(&loaded),
-            look: BuildLook::new(&install).with_types(&loaded.build_types),
-            tribes,
+            names: install_art.names.clone(),
+            look: install_art.look.clone(),
+            tribes: install_art.tribes.clone(),
             meshes: BTreeMap::new(),
-            unit_models,
-            volumes: std::sync::Arc::new(volumes),
-            build_volumes: std::sync::Arc::new(rondata::artdata::build_volumes(&install)),
-            good_volumes: std::sync::Arc::new(rondata::artdata::good_volumes(&install)),
-            item_volumes: std::sync::Arc::new(rondata::artdata::item_volumes(&install)),
-            unit_textures,
-            shadow_art,
-            scroll_art: crate::selection::ScrollArt::load(install.root()).ok(),
-            frame_art: crate::frame::FrameArt::load(install.root()).ok(),
+            unit_models: install_art.unit_models.clone(),
+            volumes: install_art.volumes.clone(),
+            build_volumes: install_art.build_volumes.clone(),
+            good_volumes: install_art.good_volumes.clone(),
+            item_volumes: install_art.item_volumes.clone(),
+            unit_textures: install_art.unit_textures.clone(),
+            shadow_art: install_art.shadow_art.clone(),
+            scroll_art: install_art.scroll_art.clone(),
+            frame_art: install_art.frame_art.clone(),
             speed: crate::pace::NORMAL,
             pause: None,
             graphic_tick: 0,
-            blip_atlas: crate::minimap::blips::Atlas::load(install.root()),
-            ping_set: crate::minimap::pings::Set::load(install.root()),
+            blip_atlas: install_art.blip_atlas.clone(),
+            ping_set: install_art.ping_set.clone(),
             pings: Default::default(),
             shadows: true,
             shadow_mirror: false,
@@ -1488,7 +1819,7 @@ impl World {
             sprite_zoom: crate::PINNED_SPRITE_ZOOM,
             sprite_images: BTreeMap::new(),
             team_sprites: BTreeMap::new(),
-            sprite_tint: tint,
+            sprite_tint: tileset_art.tint,
             construction: None,
             scaffolds: None,
             addon_art: BTreeMap::new(),
@@ -1507,10 +1838,11 @@ impl World {
             tilt: Tilt::Target,
             blend: Blend::Current,
             last: Vec::new(),
-            cats,
+            cats: install_art.cats.clone(),
             eased: BTreeMap::new(),
-            tree_art,
-            ground,
+            tree_art: tileset_art.tree_art.clone(),
+            ground: tileset_art.ground.clone(),
+            ground_patch,
             debug_ground: false,
             debug_lines: false,
             land_light: true,
@@ -1532,7 +1864,7 @@ impl World {
             screen_layers: (None, None),
             patch_version: 0,
             surf_version: 0,
-            build_types: loaded.build_types.clone(),
+            build_types: install_art.build_types.clone(),
             weathering: true,
             weathering_shift: (0, 0),
             corpses: true,
@@ -1543,12 +1875,12 @@ impl World {
             band_alphas: Default::default(),
             particles_given: None,
             dust_given: None,
-            weather_mips,
+            weather_mips: tileset_art.weather_mips.clone(),
             weather_laid: (-1, false, (0, 0), Vec::new()),
-            farm_underlays,
+            farm_underlays: tileset_art.farm_underlays.clone(),
             farm_laid: (-1, (Vec::new(), Vec::new()), true),
             land_nl: (0, Vec::new()),
-            wheat_art,
+            wheat_art: tileset_art.wheat_art.clone(),
             farms: (true, true),
             land_oil: (None, false),
             roads: true,
@@ -1563,10 +1895,10 @@ impl World {
             borders_shift: (0, 0),
             borders_laid: (Vec::new(), false, (0, 0), false),
             edge: true,
-            edge_art,
-            minimap_colors,
+            edge_art: tileset_art.edge_art.clone(),
+            minimap_colors: tileset_art.minimap_colors,
             fog: None,
-            fog_ramp,
+            fog_ramp: tileset_art.fog_ramp.clone(),
             fog_laid: None,
             fog_read: std::sync::Mutex::new(None),
             fog_version: 0,
@@ -1620,7 +1952,7 @@ impl World {
     /// holds them: what a test checks a built start's ground against.
     #[cfg(test)]
     pub fn ground_art(&self) -> Option<(&str, u32)> {
-        let p = self.ground.as_ref()?.patch.as_ref()?;
+        let p = self.ground_patch.as_ref()?;
         Some((p.tileset.as_str(), p.seed))
     }
 
@@ -1989,7 +2321,7 @@ impl World {
                 .coral
                 .as_ref()
                 .map(|c| std::sync::Arc::new(c.clone()));
-            let choice = g.patch.as_ref().and_then(|a| {
+            let choice = self.ground_patch.as_ref().and_then(|a| {
                 let c = crate::ground::our_patches(&t, &a.root, &a.tileset, a.seed, &a.codes)?;
                 Some((a, c))
             });
@@ -2907,7 +3239,7 @@ impl World {
     /// The wheat boxes' art, a test's (item 4650).
     #[cfg(test)]
     pub fn wheat_art(&self) -> Option<&crate::farms::WheatArt> {
-        self.wheat_art.as_ref()
+        self.wheat_art.as_deref()
     }
 
     /// **The frame's wheat boxes** (item 4650, §6.1; [`crate::farms::wheat`]),
@@ -2940,7 +3272,7 @@ impl World {
     /// The tileset's tree models, where they read.
     #[cfg(test)]
     pub fn tree_meshes(&self) -> Option<&TreeMeshes> {
-        self.tree_art.as_ref()
+        self.tree_art.as_deref()
     }
 
     /// Item 4221: tree texture `k` of `tileset` as its file decodes, beside
@@ -4620,5 +4952,130 @@ mod tests {
         assert_eq!(SCAFFOLD_SCALE, 3.0);
         assert_eq!((t[1], t[0]), CLIENT_FOUNDATIONS_DRAWN, "foundations drawn");
         assert_eq!((t[3], t[2]), CLIENT_SCAFFOLDS_DRAWN, "scaffolds drawn");
+    }
+
+    /// Differential check for `world::memo`: a memoised `World::open_game`
+    /// matches a fresh unmemoised open on both `Game::Page(Choices::harness)`
+    /// and `Game::Pair`, and mutating one memoised `World` does not leak into
+    /// another.
+    #[test]
+    fn memoized_world_open_equals_fresh_open() {
+        use super::{Game, LONG_DUMP, START_DUMP};
+        let Some(root) = crate::driven::install() else {
+            eprintln!("skipping: no install (set RON_INSTALL)");
+            return;
+        };
+        let logs = gamelog_dir();
+        let roster = rondata::lobby::Roster::read(&root).expect("the roster");
+        let choices = rondata::lobby::Choices::harness(&roster).expect("the harness choices");
+        let empty = std::env::temp_dir().join(format!("attrition-memo-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&empty);
+        std::fs::create_dir_all(&empty).unwrap();
+
+        let assert_worlds_match = |label: &str, mut a: World, mut b: World| {
+            assert_eq!(a.ground_art(), b.ground_art(), "{label}: ground_art");
+            assert_eq!(a.sprite_tint, b.sprite_tint, "{label}: sprite_tint");
+            assert_eq!(
+                a.minimap_colors, b.minimap_colors,
+                "{label}: minimap_colors"
+            );
+            assert_eq!(a.names.units, b.names.units, "{label}: unit names");
+            assert_eq!(a.names.builds, b.names.builds, "{label}: build names");
+            assert_eq!(a.names.techs, b.names.techs, "{label}: tech names");
+            assert_eq!(*a.cats, *b.cats, "{label}: cats");
+            assert_eq!(
+                a.build_types.len(),
+                b.build_types.len(),
+                "{label}: build_types"
+            );
+            assert_eq!(a.volumes.len(), b.volumes.len(), "{label}: volumes");
+            assert_eq!(
+                a.build_volumes.len(),
+                b.build_volumes.len(),
+                "{label}: build_volumes"
+            );
+            assert_eq!(
+                a.good_volumes.len(),
+                b.good_volumes.len(),
+                "{label}: good_volumes"
+            );
+            assert_eq!(
+                a.item_volumes.len(),
+                b.item_volumes.len(),
+                "{label}: item_volumes"
+            );
+            assert_eq!(
+                a.tree_meshes().map(|t| (t.scale, t.models.len())),
+                b.tree_meshes().map(|t| (t.scale, t.models.len())),
+                "{label}: tree_meshes"
+            );
+            assert_eq!(
+                a.wheat_art().is_some(),
+                b.wheat_art().is_some(),
+                "{label}: wheat_art"
+            );
+            assert_eq!(
+                a.scroll_art.is_some(),
+                b.scroll_art.is_some(),
+                "{label}: scroll_art"
+            );
+            assert_eq!(
+                a.frame_art.is_some(),
+                b.frame_art.is_some(),
+                "{label}: frame_art"
+            );
+            assert_eq!(
+                a.blip_atlas.is_some(),
+                b.blip_atlas.is_some(),
+                "{label}: blip_atlas"
+            );
+            assert_eq!(
+                a.ping_set.is_some(),
+                b.ping_set.is_some(),
+                "{label}: ping_set"
+            );
+            assert_eq!(
+                a.road_art.is_some(),
+                b.road_art.is_some(),
+                "{label}: road_art"
+            );
+            assert_eq!(
+                a.surf_art.is_some(),
+                b.surf_art.is_some(),
+                "{label}: surf_art"
+            );
+            assert!(
+                a.runner.scene(None) == b.runner.scene(None),
+                "{label}: frame 0"
+            );
+            a.run_to(10);
+            b.run_to(10);
+            assert!(
+                a.runner.scene(None) == b.runner.scene(None),
+                "{label}: frame 10"
+            );
+        };
+
+        // First memoised call populates cache; mutate it and verify a second
+        // memoised call still starts at frame 0 and matches a fresh open.
+        let mut first =
+            World::open_game(&root, &empty, Game::Page(Box::new(choices.clone()))).unwrap();
+        first.run_to(25);
+        assert_eq!(first.runner.frame(), 25);
+        let second =
+            World::open_game(&root, &empty, Game::Page(Box::new(choices.clone()))).unwrap();
+        assert_eq!(second.runner.frame(), 0, "memoised runner is isolated");
+        let fresh = World::open_game_fresh(&root, &empty, Game::Page(Box::new(choices))).unwrap();
+        assert_worlds_match("Game::Page", second, fresh);
+        let _ = std::fs::remove_dir_all(&empty);
+
+        if logs.join(START_DUMP).is_file() && logs.join(LONG_DUMP).is_file() {
+            let mut p1 = World::open(&root, &logs).unwrap();
+            p1.run_to(15);
+            let p2 = World::open(&root, &logs).unwrap();
+            assert_eq!(p2.runner.frame(), 0, "memoised pair runner is isolated");
+            let pf = World::open_game_fresh(&root, &logs, Game::Pair).unwrap();
+            assert_worlds_match("Game::Pair", p2, pf);
+        }
     }
 }
