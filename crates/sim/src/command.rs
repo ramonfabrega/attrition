@@ -220,6 +220,19 @@ impl Command<'_> {
         self.sim.group_action_form(g, form, rotate, queue)
     }
 
+    /// [`Sim::group_action_attack_ground_buildings`]
+    /// (`groups/attack_ground_view.rs`).
+    pub fn group_action_attack_ground_buildings(
+        &mut self,
+        who: crate::world::Player,
+        buildings: &[usize],
+        at: Pos,
+        queue: QueuePos,
+    ) {
+        self.sim
+            .group_action_attack_ground_buildings(who, buildings, at, queue)
+    }
+
     /// [`Sim::group_action_attack_ground`] (`groups/attack_ground_view.rs`).
     pub fn group_action_attack_ground(&mut self, g: &Group, at: Pos, queue: QueuePos) {
         self.sim.group_action_attack_ground(g, at, queue)
