@@ -18288,12 +18288,80 @@ So the ceiling of what a mint can add without a new arm is **19**, 31 to 50, and
   whether a single-player game reaches them is open.
 - "Neither" says the stream has no arm for the package. Whether the simulation has the action under it was not read.
 
-## 215. Reserved for the next item on the parity track
+## 215. The human who gives every order
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+*Item 5522, 2026-12-22. A mint and a prediction: no take of the original's exists, and every effect here is our own
+walk's. The rule and its pins are `diff::held_orders`.*
+
+**One file carries the eighteen kinds of §214.4 that a mint can add beside `resign`, and each changes our state.**
+`item5522-orders-24000.rcx` (67,014 bytes, SHA-256 `02c54870…4214c41`): 802 packages, the building human's, the war's
+from the first round, and these. Our game is not over at 24,000.
+
+### 215.1 The lobby is a draft
+
+Row 109's file (item 5377: eight seats, `DIFFICULTY` 0, `STARTING_TECHNOLOGY` 7) with one option changed, `TEAM_STYLE`
+1 to 0. The recording's borrowed sections do not depend on it. At style 1 every seat outside slot 0's team starts at
+war, which leaves nobody to declare it on; at style 0 slot 0 starts allied to slot 2 and at peace with the other
+six, so a declaration, a peace and an ally's attack each have somebody to be asked of. **It is no declared row**: the
+lobbies are the pass's.
+
+### 215.2 How an effect is read
+
+The file is played against a twin forked ahead of a kind's first package, in whose packages that kind's command alone is
+replaced; the first state whose twelve lines part is the effect. **The twin keeps the group and pushes it.** In ours each
+arm pushes its own group into the pool, where the original does it in `process_group`, so a twin that dropped the command
+would part on `groups` for an order that did nothing. The replacement is an `attack` on object −1 for units and a
+`buildmask` of no bit for buildings; a diplomacy order names no group and is left out whole.
+
+### 215.3 The eighteen
+
+"First" is the first package's frame, "parts" the first state apart. Values are ours with the order, then without.
+
+| kind | packages | first | parts | the record |
+|---|---|---|---|---|
+| `patrol` | 35 | 2500 | 2501 | `groups` 2, the march's word 0, −1 |
+| `form` | 35 | 2560 | 2561 | `groups` 2, the same word 1, 0 |
+| `halt` | 35 | 2620 | 2621 | `groups` 2, the same word −1, 1 |
+| `attack_ground` | 36 | 2100 | 2101 | `units` 21 (a Flamethrower), `flags` 1, 9 |
+| `alarm` | 7 | 3440 | 3441 | `cities` 2, `city_flags` 18513, 18449 |
+| `recall` | 7 | 3540 | 3541 | `builds` 2000 (the capital), `gather.length` 0, 1 |
+| `trade` | 4 | 21080 | 21081 | `units` 16 (a Caravan), its place |
+| `launch_patrol` | 32 | 4540 | 5741 | `units` 60 up from the Airbase, 32 without |
+| `flight` | 32 | 4600 | 6401 | `units` 30 up from the Airbase, 32 without |
+| `treaty` | 28 | 844 | 845 | `leaders` 0, `dip.treaty` 2, −1 |
+| `tribute` | 9 | 2642 | 2643 | `leaders` 0, `dip.offers` 100, 0 |
+| `accept` | 27 | 2644 | 2645 | `leaders` 0, the diplomacy toward the foe 1, 0: the peace is made |
+| `demand_tribute` | 10 | 840 | 841 | `leaders` 0, `dip.offers` −50, 0 |
+| `clear_tributes` | 10 | 842 | 843 | the same word 0, −50 |
+| `clear_all` | 10 | 846 | 847 | `leaders` 0, `dip.treaty` −1, 2 |
+| `propose_attack` | 9 | 3840 | 3841 | `leaders` 0, `dip` +0x48 1, 0 |
+| `reject` | 9 | 3848 | 3849 | `leaders` 0, `dip.treaty` −1, 1 |
+| `declare` | 9 | 2040 | 2041 | `leaders` 0, the diplomacy toward the calm slot 0, 1 |
+
+**Three part and are level again 100 frames on**: `treaty`, `demand_tribute` and `clear_tributes`, whose rounds end in a
+`clear_all`. The other fifteen are still apart.
+
+### 215.4 What the rule had to learn
+
+- **`accept` and `reject` need no computer's proposal.** `accept` on one's own proposal is its commit
+  (`Leader::action_respond` with 1), and `reject` on a committed one withdraws it. Of the 13 lobbies
+  walked to 20,000 or their end, eight as filed and five with the style opened, no seat ever had a proposal to slot 0
+  standing (`agree` 1).
+- **A trade the window would refuse is not sent.** The rule asks `Sim::verify_trade` first. With one city there is no far
+  end, with an ally's city the player wants the technology of `BASE_BONUSTYPES`, and a free Caravan takes an open pair
+  by itself; so four rounds of 39 carry one, the first on 21,080.
+- **At this start the siege works is the Factory.** The Siege Factory reads as not available with its three
+  prerequisites held. `attack_ground` acts before the Factory stands, on a Flamethrower: `can_attack_ground` is wider
+  than siege.
+- An Airbase's orders do nothing until a plane inside is ready: the first two launches and the first three flights.
+
+### 215.5 What is not established
+
+- **What the original does with any of these orders on this file.** That is the take's.
+- Whether the window offers each order on the state it is sent on, `trade` excepted.
+- `reject`'s other arm, a computer's own proposal refused (code 2 on one it made), and `accept` of one: neither is entered
+  by this file as far as the rule asks.
+- Why the Siege Factory is refused was not read at `type_eligible`; that the Factory replaces it is the supposition.
 
 ## 216. Reserved for the next item on the parity track
 
