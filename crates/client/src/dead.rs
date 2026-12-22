@@ -97,9 +97,7 @@ mod tests {
     /// each anchor to its mover's projected point.
     #[test]
     fn run1570_s_photograph_shows_frame_3327() {
-        let install = std::env::var_os("RON_INSTALL")
-            .map(PathBuf::from)
-            .unwrap_or_else(|| PathBuf::from("../../game"));
+        let install = crate::driven::install_path();
         let mut world = match World::open(&install, &crate::world::gamelog_dir()) {
             Ok(w) => w,
             Err(e) => {

@@ -181,16 +181,19 @@ class Rig:
         import step4
         from difftest import EmuMachine, load_into_unicorn
         from image import Image
+        from snapshot import seat_page
         from unicorn import UC_HOOK_CODE, UC_HOOK_MEM_WRITE
 
         self.s, self.step4 = s, step4
         exe = os.path.join(s.install, "riseofnations.exe")
         self.m = EmuMachine(callfn.Image(exe), Image(exe).imports())
-        load_into_unicorn(self.m, callfn.Image(exe), s.snap)
+        skipped = load_into_unicorn(self.m, callfn.Image(exe), s.snap)
         self.m.patch_iat()
         self.uc = uc = self.m.uc
         (teb, _, _), _ = step4.find_teb(s.snap, s.snap.thread)
         step4.set_fs(uc, teb)
+        # The thread's own page, as `step4.py` seats it: a function's static reads `fs:0x2c`.
+        seat_page(uc, s.snap, teb, skipped)
         uc.hook_del(self.m.stub_hook)
         uc.mem_map(step4.FRAME_STACK, step4.FRAME_STACK_SIZE)
         self.undo, self.stop = [], None

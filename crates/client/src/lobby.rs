@@ -602,7 +602,7 @@ mod tests {
     use std::path::PathBuf;
 
     fn install() -> Option<PathBuf> {
-        let root = PathBuf::from(std::env::var_os("RON_INSTALL")?);
+        let root = crate::driven::install()?;
         root.join("Data/rules.xml").is_file().then_some(root)
     }
 

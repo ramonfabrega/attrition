@@ -3529,9 +3529,7 @@ pub(crate) mod tests {
     ];
 
     pub(crate) fn probe_at(shot: Photo) -> Option<Probe> {
-        let root = std::env::var_os("RON_INSTALL")
-            .map(PathBuf::from)
-            .unwrap_or_else(|| PathBuf::from("../../game"));
+        let root = crate::driven::install_path();
         let path = shot.path;
         let Ok(bytes) = std::fs::read(&path) else {
             println!("skipping: no photograph at {}", path.display());

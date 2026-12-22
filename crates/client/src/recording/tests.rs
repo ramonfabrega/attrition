@@ -50,8 +50,7 @@ fn a_full_turn_refuses_the_next_command_without_changing_it() {
 
 #[test]
 fn the_window_recording_rebuilds_byte_for_byte() {
-    let Some(root) = std::env::var_os("RON_INSTALL") else {
-        eprintln!("skipping window recording: set RON_INSTALL");
+    let Some(root) = crate::driven::install() else {
         return;
     };
     let file = PathBuf::from(std::env::var_os("HOME").unwrap())
@@ -131,8 +130,7 @@ fn the_window_recording_rebuilds_byte_for_byte() {
 /// the install's. Seen red on `30972eb6`: "no finished donor recording".
 #[test]
 fn the_window_records_from_the_install_alone() {
-    let Some(root) = std::env::var_os("RON_INSTALL") else {
-        eprintln!("skipping: set RON_INSTALL");
+    let Some(root) = crate::driven::install() else {
         return;
     };
     let tmp = std::env::temp_dir().join(format!("attrition-4834-{}", std::process::id()));
@@ -177,8 +175,7 @@ fn state(world: &crate::world::World) -> (i64, sim::observe::Scene, [u32; 3]) {
 /// the state; the loaded game saved again is the same file byte for byte.
 #[test]
 fn a_game_saved_and_loaded_is_the_live_game_on_its_frame() {
-    let Some(root) = std::env::var_os("RON_INSTALL") else {
-        eprintln!("skipping: set RON_INSTALL");
+    let Some(root) = crate::driven::install() else {
         return;
     };
     let root = PathBuf::from(root);

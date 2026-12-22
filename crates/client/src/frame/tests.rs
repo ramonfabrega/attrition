@@ -269,9 +269,7 @@ fn the_banner_lays_out() {
 /// one for the buttons' 17 rows, and the buttons first.
 #[test]
 fn the_cap_chrome_lays_out() {
-    let root = std::env::var_os("RON_INSTALL")
-        .map(std::path::PathBuf::from)
-        .unwrap_or_else(|| std::path::PathBuf::from("../../game"));
+    let root = crate::driven::install_path();
     let (Ok(xml), Ok(txt)) = (
         std::fs::read_to_string(root.join("Data/interface.xml")),
         std::fs::read_to_string(root.join("interface.txt")),
@@ -474,9 +472,7 @@ fn the_minimap_frame_on_run1814b() {
         return;
     };
     let photo = render::tga::decode(&bytes).expect("the photograph decodes");
-    let root = std::env::var_os("RON_INSTALL")
-        .map(std::path::PathBuf::from)
-        .unwrap_or_else(|| std::path::PathBuf::from("../../game"));
+    let root = crate::driven::install_path();
     let mut world = match crate::world::World::open_game(
         &root,
         &crate::world::gamelog_dir(),
@@ -1039,9 +1035,7 @@ const RUN1947_NOTE: [usize; 3] = [7_200, 5_440, 6_945];
 fn the_cells_take_the_boxes_press_on_run1814b() {
     use crate::hud::{self, Cell};
     use crate::input::{Event, Input, OPTION_GATHER, View};
-    let root = std::env::var_os("RON_INSTALL")
-        .map(std::path::PathBuf::from)
-        .unwrap_or_else(|| std::path::PathBuf::from("../../game"));
+    let root = crate::driven::install_path();
     let mut world = match crate::world::World::open_game(
         &root,
         &crate::world::gamelog_dir(),
@@ -1503,9 +1497,7 @@ const RUN1935_DISBAND_CELL: crate::hud::Rect = crate::hud::Rect {
 fn a_citizen_lays_its_standard_cells() {
     use crate::hud;
     use crate::input::{Input, OPTION_BUILD, OPTION_BUILD_WONDER};
-    let root = std::env::var_os("RON_INSTALL")
-        .map(std::path::PathBuf::from)
-        .unwrap_or_else(|| std::path::PathBuf::from("../../game"));
+    let root = crate::driven::install_path();
     let mut world = match crate::world::World::open_game(
         &root,
         &crate::world::gamelog_dir(),
@@ -1826,9 +1818,7 @@ const RUN1936_BARS: [(i32, i32, i32, i32); 5] = [
 /// (692, 967, 743, 969), (+29, +18) from theirs.
 #[test]
 fn a_group_s_member_bars_are_run1936_s() {
-    let root = std::env::var_os("RON_INSTALL")
-        .map(std::path::PathBuf::from)
-        .unwrap_or_else(|| std::path::PathBuf::from("../../game"));
+    let root = crate::driven::install_path();
     let art = match FrameArt::load(&root) {
         Ok(a) => a,
         Err(e) => {
@@ -1946,9 +1936,7 @@ fn a_group_s_member_pictures_are_run1936_s() {
     let Some(photo) = photo_4939("run1936") else {
         return;
     };
-    let root = std::env::var_os("RON_INSTALL")
-        .map(std::path::PathBuf::from)
-        .unwrap_or_else(|| std::path::PathBuf::from("../../game"));
+    let root = crate::driven::install_path();
     let art = match FrameArt::load(&root) {
         Ok(a) => a,
         Err(e) => {
@@ -2021,9 +2009,7 @@ fn a_unit_s_object_picture_is_run1913_s() {
     let Some(photo) = photo_in("2026-12-02-item-4981", "run1913") else {
         return;
     };
-    let root = std::env::var_os("RON_INSTALL")
-        .map(std::path::PathBuf::from)
-        .unwrap_or_else(|| std::path::PathBuf::from("../../game"));
+    let root = crate::driven::install_path();
     let art = match FrameArt::load(&root) {
         Ok(a) => a,
         Err(e) => {
@@ -2132,9 +2118,7 @@ fn the_library_s_pictures_are_run1935_s() {
     let Some(photo) = photo_4939("run1935") else {
         return;
     };
-    let root = std::env::var_os("RON_INSTALL")
-        .map(std::path::PathBuf::from)
-        .unwrap_or_else(|| std::path::PathBuf::from("../../game"));
+    let root = crate::driven::install_path();
     let art = match FrameArt::load(&root) {
         Ok(a) => a,
         Err(e) => {
@@ -2197,9 +2181,7 @@ fn the_library_s_overlays_are_under_its_pictures() {
     let Some(photo) = photo_4939("run1935") else {
         return;
     };
-    let root = std::env::var_os("RON_INSTALL")
-        .map(std::path::PathBuf::from)
-        .unwrap_or_else(|| std::path::PathBuf::from("../../game"));
+    let root = crate::driven::install_path();
     let art = match FrameArt::load(&root) {
         Ok(a) => a,
         Err(e) => {
@@ -2279,9 +2261,7 @@ fn the_library_s_back_is_the_nubians_on_run1935() {
     let Some(photo) = photo_4939("run1935") else {
         return;
     };
-    let root = std::env::var_os("RON_INSTALL")
-        .map(std::path::PathBuf::from)
-        .unwrap_or_else(|| std::path::PathBuf::from("../../game"));
+    let root = crate::driven::install_path();
     let art = match FrameArt::load(&root) {
         Ok(a) => a,
         Err(e) => {
@@ -2356,9 +2336,7 @@ fn the_library_s_categories_are_run1935_s() {
     let Some(photo) = photo_4939("run1935") else {
         return;
     };
-    let root = std::env::var_os("RON_INSTALL")
-        .map(std::path::PathBuf::from)
-        .unwrap_or_else(|| std::path::PathBuf::from("../../game"));
+    let root = crate::driven::install_path();
     let art = match FrameArt::load(&root) {
         Ok(a) => a,
         Err(e) => {
@@ -2418,9 +2396,7 @@ fn the_library_s_skull_is_run1935_s() {
     let Some(photo) = photo_4939("run1935") else {
         return;
     };
-    let root = std::env::var_os("RON_INSTALL")
-        .map(std::path::PathBuf::from)
-        .unwrap_or_else(|| std::path::PathBuf::from("../../game"));
+    let root = crate::driven::install_path();
     let art = match FrameArt::load(&root) {
         Ok(a) => a,
         Err(e) => {
@@ -2484,9 +2460,7 @@ const RUN1936_CLOCK: [usize; 3] = [3_800, 2_807, 3_579];
 /// photograph's own half agrees.
 #[test]
 fn the_paused_clock_is_run1935_s_and_run1936_s() {
-    let root = std::env::var_os("RON_INSTALL")
-        .map(std::path::PathBuf::from)
-        .unwrap_or_else(|| std::path::PathBuf::from("../../game"));
+    let root = crate::driven::install_path();
     let art = match FrameArt::load(&root) {
         Ok(a) => a,
         Err(e) => {
@@ -2574,9 +2548,7 @@ fn the_paused_line_blinks_on_the_graphic_tick() {
 fn a_group_s_dropped_add_lays_no_box() {
     use crate::hud;
     use crate::input::{Input, OPTION_BUILD, OPTION_SPELL};
-    let root = std::env::var_os("RON_INSTALL")
-        .map(std::path::PathBuf::from)
-        .unwrap_or_else(|| std::path::PathBuf::from("../../game"));
+    let root = crate::driven::install_path();
     let mut world = match crate::world::World::open_game(
         &root,
         &crate::world::gamelog_dir(),
@@ -2661,9 +2633,7 @@ const RUN1935_NOTE: [usize; 3] = [7_200, 7_200, 6_099];
 #[test]
 fn the_panel_s_notes_blink_on_its_clock() {
     use super::selected::{AGE_NOTE, CARAVAN_NOTE, CARAVANS_NOTE, Note};
-    let root = std::env::var_os("RON_INSTALL")
-        .map(std::path::PathBuf::from)
-        .unwrap_or_else(|| std::path::PathBuf::from("../../game"));
+    let root = crate::driven::install_path();
     let mut world = match crate::world::World::open_game(
         &root,
         &crate::world::gamelog_dir(),
@@ -2799,9 +2769,7 @@ fn the_panel_s_notes_blink_on_its_clock() {
 #[test]
 fn an_unfinished_building_draws_its_progress_line_and_bar() {
     use super::selected::Progress;
-    let root = std::env::var_os("RON_INSTALL")
-        .map(std::path::PathBuf::from)
-        .unwrap_or_else(|| std::path::PathBuf::from("../../game"));
+    let root = crate::driven::install_path();
     let mut world = match crate::world::World::open_game(
         &root,
         &crate::world::gamelog_dir(),

@@ -109,9 +109,7 @@ mod tests {
     /// capital projected at the opening camera, against the screen.
     #[test]
     fn the_capital_in_the_opening_frame() {
-        let root = std::env::var_os("RON_INSTALL")
-            .map(std::path::PathBuf::from)
-            .unwrap_or_else(|| "../../game".into());
+        let root = crate::driven::install_path();
         let install = rondata::Install::new(&root);
         if !install.looks_valid() {
             println!("skipping: no install at {}", root.display());

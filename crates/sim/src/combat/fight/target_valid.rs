@@ -754,6 +754,60 @@ impl Sim {
                 || self.sees_every_unit(who))
     }
 
+    /// **`BuildData::is_now_seen@0062e130`**, a building's vslot `+0x17c`:
+    /// does `who` see it on this frame (item 5503, `docs/CLIENT_INPUT.md`
+    /// §112.8). Not [`Sim::build_is_seen`], which remembers.
+    ///
+    /// ```text
+    /// if visible & (1 << who):                               return 1
+    /// if who != owner && infiltrated & (1 << who):           return 1
+    /// WallData::is_now_seen@00642ca0(who):
+    ///     if who == owner:                                   return 1
+    ///     if !started && !(ally_mask[who] & (1 << owner)):   return 0
+    ///     if reveal_map == 3:                                return 1
+    ///     if flags & 0x20 && !(semaphore[0] & 4)
+    ///        && leader_flags[owner] & 4:                     return 1
+    ///     return WorldData::is_seen(its half-cell, who)
+    /// ```
+    ///
+    /// The `0x20` arm is a person's city centre in a game that is not
+    /// multiplayer, whose semaphore bit this crate reads as clear
+    /// everywhere. `ally_mask` is the stored byte
+    /// ([`Sim::stored_ally_mask`]).
+    pub fn build_is_now_seen(&self, b: usize, who: crate::Player) -> bool {
+        let bd = &self.buildings[b];
+        let bit = Self::who_bit(who);
+        if bd.owner == who || (bd.visible | bd.infiltrated) & bit != 0 {
+            return true;
+        }
+        if !bd.started && self.stored_ally_mask(who) & Self::who_bit(bd.owner) == 0 {
+            return false;
+        }
+        let centre = bd
+            .ty
+            .is_some_and(|t| crate::cities::build::is_city(&self.tables.build_types, t));
+        let person = self
+            .cities
+            .nation
+            .get(bd.owner as usize)
+            .is_some_and(|n| n.human);
+        self.ai.lobby.reveal_map == 3 || (centre && person) || self.world_sees(bd.pos, who)
+    }
+
+    /// **`WallOut::is_force_construction@0063e220`** for `seat`: the
+    /// building is shown, boxed and scored as a construction site, finished
+    /// or not, because the seat does not see it now and has never seen it
+    /// finished (`ever_seen_completed` under the seat's stored ally mask;
+    /// item 5503, `docs/CLIENT_INPUT.md` §112.8). `None` is the observer,
+    /// whom the original answers 0 outside a tournament. The display reveal
+    /// (`semaphore[0] & 0x42`), its other exit, is the client's to ask.
+    pub fn is_force_construction(&self, b: usize, seat: Option<crate::Player>) -> bool {
+        seat.is_some_and(|who| {
+            !self.build_is_now_seen(b, who)
+                && self.buildings[b].ever_seen_completed & self.stored_ally_mask(who) == 0
+        })
+    }
+
     /// `WorldData::is_seen@006b55c0` at one object's position: does `who`'s
     /// alliance currently light the half-cell it stands on?
     pub fn world_sees(&self, p: Pos, who: crate::Player) -> bool {

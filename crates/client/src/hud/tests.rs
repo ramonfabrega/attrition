@@ -335,9 +335,7 @@ fn theirs(f: &rondata::gamelog::Frame, id: ObjId) -> Option<Vec<i64>> {
 /// one frame late parts too.
 #[test]
 fn the_panel_s_values_are_the_dump_s() {
-    let root = std::env::var_os("RON_INSTALL")
-        .map(std::path::PathBuf::from)
-        .unwrap_or_else(|| "../../game".into());
+    let root = crate::driven::install_path();
     let install = rondata::Install::new(&root);
     let path = crate::world::gamelog_dir().join(RIGHT_PRESSED_DUMP);
     if !install.looks_valid() || !path.is_file() {
@@ -953,9 +951,7 @@ const ATTACKED_DUMP: &str = "gamelog-run1571-greatlakes-playback-of-attacked-690
 /// wounded frame; the dump read one frame late parts on each blow.
 #[test]
 fn the_panel_s_damage_half_is_the_dump_s() {
-    let root = std::env::var_os("RON_INSTALL")
-        .map(std::path::PathBuf::from)
-        .unwrap_or_else(|| "../../game".into());
+    let root = crate::driven::install_path();
     let install = rondata::Install::new(&root);
     let path = crate::world::gamelog_dir().join(ATTACKED_DUMP);
     if !install.looks_valid() || !path.is_file() {
@@ -1071,9 +1067,7 @@ fn the_panel_s_damage_half_is_the_dump_s() {
 /// quads in the owner's colour.
 #[test]
 fn the_selection_s_rings() {
-    let root = std::env::var_os("RON_INSTALL")
-        .map(std::path::PathBuf::from)
-        .unwrap_or_else(|| "../../game".into());
+    let root = crate::driven::install_path();
     let install = rondata::Install::new(&root);
     let Ok(mut r) = lobby() else {
         println!("skipping: no install or no lobby");

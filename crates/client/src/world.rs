@@ -4113,9 +4113,7 @@ mod tests {
             surf.end <= MOUNTAIN_ALPHA,
             "the surf's masks reach the templates'"
         );
-        let root = std::env::var_os("RON_INSTALL")
-            .map(PathBuf::from)
-            .unwrap_or_else(|| PathBuf::from("../../game"));
+        let root = crate::driven::install_path();
         let install = rondata::Install::new(root);
         if !install.looks_valid() {
             println!("skipping: no install (set RON_INSTALL)");
@@ -4180,9 +4178,7 @@ mod tests {
             println!("skipping: no tree oracle on disk");
             return;
         };
-        let install = std::env::var_os("RON_INSTALL")
-            .map(PathBuf::from)
-            .unwrap_or_else(|| PathBuf::from("../../game"));
+        let install = crate::driven::install_path();
         let mut world = match World::open(&install, &gamelog_dir()) {
             Ok(w) => w,
             Err(e) => {
@@ -4271,9 +4267,7 @@ mod tests {
             })
             .collect();
         assert_eq!(cache.len(), 12, "the packet's cache entries");
-        let install = std::env::var_os("RON_INSTALL")
-            .map(PathBuf::from)
-            .unwrap_or_else(|| PathBuf::from("../../game"));
+        let install = crate::driven::install_path();
         let mut world = match World::open(&install, &gamelog_dir()) {
             Ok(w) => w,
             Err(e) => {
@@ -4343,9 +4337,7 @@ mod tests {
             packet.entry((w[0] as i32, w[1] as i32)).or_default()[w[2] as usize] = (w[3], w[5]);
         }
         assert_eq!(packet.len(), 12, "the packet's cached cells");
-        let install = std::env::var_os("RON_INSTALL")
-            .map(PathBuf::from)
-            .unwrap_or_else(|| PathBuf::from("../../game"));
+        let install = crate::driven::install_path();
         let mut world = match World::open(&install, &gamelog_dir()) {
             Ok(w) => w,
             Err(e) => {
@@ -4467,9 +4459,7 @@ mod tests {
     fn the_client_draws_each_foundation_and_scaffold_with_its_own_piece() {
         use super::{SCAFFOLD_SCALE, foundation_key, scaffold_key};
         use render::draw::Pose;
-        let install = std::env::var_os("RON_INSTALL")
-            .map(PathBuf::from)
-            .unwrap_or_else(|| PathBuf::from("../../game"));
+        let install = crate::driven::install_path();
         let logs = gamelog_dir();
         let names = [super::START_DUMP, super::LONG_DUMP, RUN1429B];
         if let Some(n) = names.iter().find(|n| !logs.join(n).exists()) {

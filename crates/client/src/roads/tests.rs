@@ -120,9 +120,7 @@ fn packet(run: &str) -> Option<Packet> {
 }
 
 fn art() -> Option<RoadArt> {
-    let root = std::env::var_os("RON_INSTALL")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from("../../game"));
+    let root = crate::driven::install_path();
     let install = rondata::Install::new(&root);
     match rondata::artdata::road_art(&install) {
         Ok(a) => Some(a),

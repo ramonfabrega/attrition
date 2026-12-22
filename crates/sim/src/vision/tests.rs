@@ -975,6 +975,65 @@ fn a_building_target_is_seen_through_its_ever_seen_byte() {
     assert!(!s.build_is_seen(b, 1), "unstarted, and not an ally's");
 }
 
+/// **A seat takes a building for a site until it has seen it finished, and
+/// never while it sees it now** (`WallOut::is_force_construction@0063e220`
+/// over `BuildData::is_now_seen@0062e130`; item 5503): each exit alone, on
+/// a finished building of who=0's that who=1 has no other sight of.
+///
+/// **Made to fail on purpose**: with the cell's fog the only question, the
+/// `visible`, the `infiltrated` (an Informer's building), the owner's, the
+/// person's city centre and the reveal rows each answer a site.
+#[test]
+fn a_seat_s_site_has_each_of_the_original_s_exits() {
+    let (mut s, b) = fog_build(4, 0, 2);
+    (s.buildings[b].started, s.buildings[b].active) = (true, true);
+    s.buildings[b].ever_seen = 0b10;
+    let base = s.buildings[b].clone();
+    let site = |s: &crate::Sim| s.is_force_construction(b, Some(1));
+    assert!(site(&s), "seen once, never finished, not now");
+    assert!(!s.is_force_construction(b, Some(0)), "the owner");
+    assert!(!s.is_force_construction(b, None), "the observer");
+
+    s.buildings[b].ever_seen_completed = 0b10;
+    assert!(!site(&s), "seen finished once");
+    s.buildings[b].ever_seen_completed = 0b01;
+    assert!(site(&s), "seen finished by another side");
+    s.buildings[b] = base.clone();
+
+    s.buildings[b].visible = 0b10;
+    assert!(!site(&s), "it fired on who=1");
+    s.buildings[b] = base.clone();
+
+    s.buildings[b].infiltrated = 0b10;
+    assert!(!site(&s), "who=1's Informer is in it");
+    s.buildings[b].infiltrated = 0b01;
+    assert!(site(&s), "another's Informer");
+    s.buildings[b] = base.clone();
+
+    s.ai.lobby.reveal_map = 3;
+    assert!(!site(&s), "the lobby's reveal");
+    s.buildings[b].started = false;
+    assert!(site(&s), "the reveal does not reach an unstarted one");
+    s.ai.lobby.reveal_map = 0;
+    s.buildings[b] = base.clone();
+
+    let (fx, fy) = (
+        s.buildings[b].pos.x / UNITS_PER_FOG,
+        s.buildings[b].pos.y / UNITS_PER_FOG,
+    );
+    s.world.set_seen(fx, fy, 0b10);
+    assert!(!site(&s), "its half-cell is lit");
+    s.world.clear_seen();
+    assert!(site(&s), "and dark again");
+
+    let t = s.buildings[b].ty.expect("a type");
+    s.tables.build_types[t].ident = crate::cities::build::Ident::Village;
+    s.cities.nation[0].human = false;
+    assert!(site(&s), "a computer's city centre");
+    s.cities.nation[0].human = true;
+    assert!(!site(&s), "a person's city centre, in a game of one person");
+}
+
 /// **The unpack lights the whole disc** (`SpellType::cast_unpack
 /// @006709c0`, `docs/COMBAT.md` §56): the packed bit clears, and the
 /// next call is `update_seen(0)` at the new line of sight. A siege

@@ -137,6 +137,10 @@ pub struct PlacedBuilding {
     /// The foundation `WallOut::draw_underlays@006410a0` draws, or `None`
     /// for the farm, which it never draws one for (item 4061).
     pub foundation: Option<Foundation>,
+    /// `GraphicPieces::get_construct_gpiece@00907840`'s slot for its type and
+    /// piece, whether it is finished or not, and for the farm too, which
+    /// draws no foundation (item 5503, `docs/CLIENT_INPUT.md` §112.8).
+    pub construct_slot: Option<u8>,
     /// The `<SCAFFOLD_TIMING>` table `draw_scaffold` reads, by index
     /// ([`ScaffoldTiming::tables`]), or `None` for the farm and a building
     /// of the water domain, which it skips (item 4061).
@@ -767,6 +771,7 @@ mod tests {
                 slot: 3,
                 back: half,
             }),
+            construct_slot: Some(3),
             scaffold: (type_index != FARM).then_some(3),
             age: 0,
             health: 1000,

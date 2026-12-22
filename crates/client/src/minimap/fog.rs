@@ -450,9 +450,7 @@ pub(crate) mod tests {
             return;
         };
         let photo = render::tga::decode(&bytes).expect("the photograph decodes");
-        let root = std::env::var_os("RON_INSTALL")
-            .map(std::path::PathBuf::from)
-            .unwrap_or_else(|| std::path::PathBuf::from("../../game"));
+        let root = crate::driven::install_path();
         let mut world = match crate::world::World::open_game(
             &root,
             &crate::world::gamelog_dir(),
