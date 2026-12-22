@@ -2996,6 +2996,41 @@ fn a_repair_takes_twice_the_build_time_and_costs_the_price_again() {
     );
 }
 
+/// **An ally's repairer pays for a good the owner cannot use** (item 5534):
+/// `Unit::do_repair@005ee420:233` asks `type_avail` of the repairer's leader
+/// and the price of the site's owner's, and `get_cost` prices an unavailable
+/// good beside its redirect. The owner here has no timber: its Barracks is
+/// 100 timber still, and 150 wealth for the redirect.
+#[test]
+fn an_ally_s_repair_charges_the_good_its_owner_cannot_use() {
+    let mut sim = world_sim();
+    sim.tables.tuning.city_gather = [0; 6];
+    let t = install_types(&mut sim);
+    let _ = city_at(&mut sim, &t, 1, 32, 32);
+    let citizen = sim.add_unit_type(citizen_type(t.village));
+    let b = sim.place_building(1, t.barracks, tile_pos(40, 40)).unwrap();
+    finish(&mut sim, b);
+    sim.leaders.allied[0][1] = true;
+    sim.leaders.allied[1][0] = true;
+    sim.economy.holdings[1].available[1] = false;
+    sim.economy.holdings[1].discovered[1] = false;
+    assert_eq!(sim.building_price(1, t.barracks)[1..3], [0, 150]);
+    assert_eq!(sim.building_costs(1, t.barracks)[1..3], [100, 150]);
+    sim.buildings[b].damage = 600;
+    sim.buildings[b].sync_health();
+    let u = spawn(&mut sim, 0, citizen, tile_pos(40, 40));
+    sim.order_repair(u, b);
+    let before = sim.economy.ledgers[0].bucket;
+    let mut frames = 0;
+    while sim.buildings[b].damage > 0 {
+        sim.tick();
+        frames += 1;
+        assert!(frames < 2000);
+    }
+    let paid = |g: usize| before[g] - sim.economy.ledgers[0].bucket[g];
+    assert_eq!((paid(1), paid(2)), (50, 75), "half the hits, half of each");
+}
+
 /// **A repair prices the hits it mends against `hits_left`, which is never
 /// below 0** (item 5098, `docs/ORDERS.md` §5.6): `Unit::do_repair@005ee420`
 /// asks the site's vslot `+0x114`, `ObjectData::hits_left@006535c0`, which

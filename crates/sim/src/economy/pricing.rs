@@ -18,6 +18,15 @@ impl Sim {
     /// to produce it. Until then it is the undiscounted price, which is
     /// exactly what a stock game with no bonuses charges.
     pub fn price_of(&self, who: Player, ty: usize) -> [i32; economy::RESOURCES] {
+        crate::economy::cost::payable(
+            self.unit_costs(who, ty),
+            &self.economy.holdings[who as usize].available,
+        )
+    }
+
+    /// [`Sim::price_of`] with an unavailable good's own price standing
+    /// ([`cost::costs`](crate::economy::cost::costs)).
+    pub fn unit_costs(&self, who: Player, ty: usize) -> [i32; economy::RESOURCES] {
         let stable_rares = self.stable_rare_discounts(who, ty);
         let discount = self.nation_unit_discount(who, ty);
         let russian_spy = self.russian_spy_discount(who, ty);
@@ -85,7 +94,7 @@ impl Sim {
                 ..crate::economy::cost::Modifiers::default()
             },
         };
-        self.price_with(who, ty, &m)
+        self.unit_costs_with(who, ty, &m)
     }
 
     /// `TypeData::get_cost@00664090`'s **Salt arm** (`:208`–`213`, the head
@@ -992,6 +1001,19 @@ impl Sim {
         ty: usize,
         m: &crate::economy::cost::Modifiers,
     ) -> [i32; economy::RESOURCES] {
+        crate::economy::cost::payable(
+            self.unit_costs_with(who, ty, m),
+            &self.economy.holdings[who as usize].available,
+        )
+    }
+
+    /// [`Sim::unit_costs`], with the discount tail supplied.
+    fn unit_costs_with(
+        &self,
+        who: Player,
+        ty: usize,
+        m: &crate::economy::cost::Modifiers,
+    ) -> [i32; economy::RESOURCES] {
         let muster = &self.roster.muster[who as usize];
         let holdings = &self.economy.holdings[who as usize];
         let unit = &self.tables.unit_types[ty];
@@ -1025,7 +1047,7 @@ impl Sim {
             bumped = p;
             &bumped
         };
-        crate::economy::cost::charges(
+        crate::economy::cost::costs(
             &self.tables.tuning,
             price,
             counts,

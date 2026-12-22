@@ -1029,6 +1029,27 @@ fn the_knowledge_stockpile_gates_an_epoch() {
     assert!(value(&mut sim, 1, t.science1).is_some());
 }
 
+/// **"Knowledge comfortably in hand" reads the price of a knowledge the
+/// leader cannot use** (item 5534): `research_techs@006c6ba0:320` asks for the
+/// cost with no `type_avail`, so 120 in the bucket against a price of 140 is
+/// not a hundred to spare, whether or not the good is available.
+#[test]
+fn a_knowledge_price_counts_before_knowledge_does() {
+    let (mut sim, t) = sim();
+    city(&mut sim, &t, 1, 5, 5);
+    building(&mut sim, 1, t.library, 12, 5);
+    sim.ai.lobby.difficulty = 3;
+    sim.tables.tech_tree.types[t.science1].cost[KNOWLEDGE] = 140;
+    sim.economy.ledgers[1].bucket[KNOWLEDGE] = 120;
+    let usable = value(&mut sim, 1, t.science1).expect("valued");
+    sim.economy.holdings[1].available[KNOWLEDGE] = false;
+    assert_eq!(sim.tech_price(1, t.science1)[KNOWLEDGE], 0, "not charged");
+    assert_eq!(value(&mut sim, 1, t.science1), Some(usable));
+    // And a price that leaves the hundred is still worth ten times.
+    sim.tables.tech_tree.types[t.science1].cost[KNOWLEDGE] = 10;
+    assert_ne!(value(&mut sim, 1, t.science1), Some(usable));
+}
+
 #[test]
 fn no_shortage_doubles_the_value() {
     let (mut sim, t) = sim();

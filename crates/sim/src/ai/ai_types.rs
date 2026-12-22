@@ -113,6 +113,17 @@ impl Sim {
         }
     }
 
+    /// [`Sim::type_price`] with an unavailable good's own price standing, as
+    /// `TypeData::get_cost` answers it ([`cost::costs`]).
+    pub fn type_costs(&self, who: Player, t: TypeId) -> Option<[i32; economy::RESOURCES]> {
+        match self.type_class(t) {
+            Class::Unit => self.unit_record(t).map(|r| self.unit_costs(who, r)),
+            Class::Build => self.build_record(t).map(|r| self.building_costs(who, r)),
+            Class::Tech => Some(self.tech_costs(who, t)),
+            Class::Good => None,
+        }
+    }
+
     /// `TypeData::can_pay_cost(who, −1, −1, escrow, …)`: how many of `t`
     /// the leader can pay for; [`cost::PLENTY`] when nothing is costed.
     /// `escrow_ignored` is the original's fourth argument as the readers
