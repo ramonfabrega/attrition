@@ -11688,7 +11688,39 @@ One reading each, no record behind any; the arms of each are its function's comm
   changes nothing, so the case is another's. `Sim::process_leader_options` pushes what changed (`@009441d0`).
 - **A route or a ground attack behind an inserted order is laid again** (`finish_insert@0070e620`, `0xf`, `0x17`).
 
-Not established: a refused strike's feedback; a far end that is open and no city; a Silo's `attack_ground` (5516a).
+Not established: a refused strike's feedback; a far end that is open and no city.
+
+**A Silo's `attack_ground`** (item 5520), one reading at the address, no record behind it.
+
+The hand-off, `Group::action_attack_ground@00704520`, after its head (the clamp, and the cell's owner at peace, which ends the
+call for a group of any kind):
+
+- A group of buildings (`+0x49`), or one whose leader `can_carry(AIR)`: each member with `flags & 1` is walked down its
+  `inside_down` chain, every link into a stack group (`Group::add(o, who, 0, 0)`, 128 at most). No test of the building's
+  type or of the occupant's: an Airbase's planes go over as a Silo's missiles do.
+- The group itself is cleared (`Group::clear(−1)`) and takes the stack's members (`70496c`), so **the pushed slot holds the
+  missiles from then on, not the Silo**. An empty stack leaves it empty.
+- Then `action_air_attack_ground(x, y, queue)` on it.
+
+`Group::action_air_attack_ground@00703d80`, each member in the list's order:
+
+| step | at | rule |
+|---|---|---|
+| 1 | `703ebb` | a unit of domain 2 that is no helicopter |
+| 2 | `703f14` | a missile whose host's `launching` holds it is passed over |
+| 3 | `703fd5` | busy: passed over |
+| 4 | `704010` | with a member of the Nuclear Missile's line (`is(0x13b, 0)`) in the group, only that line is asked |
+| 5 | `70404e` | once a missile has been sent, no later member is asked, **a plane included** |
+| 6 | `704058` | the home: a front air order's, else `get_inside`; none, nothing |
+| 7 | `704180` | a missile alone: `Game::war_allowed`, whoever owns the point |
+| 8 | `7041ae` | the owner: the cell's; on an ocean cell the first of `move_x/y[1..=120]` (11 × 11) that is on the map, no ocean and owned; none, −1 |
+| 9 | `704294` | an owner other than the sender that `has_preq(0x2b5)`, the Missile Shield: refused |
+| 10 | `704307` | an owner other than the sender at peace with it: refused |
+| 11 | `70436a` | `vector_dist(home − point) <= mana × get_speed(its own point, 1)`, no `mana_burn` in it: else refused |
+| 12 | `704494` | `add_air_attack_ground_order(point, home, queue, 1)`; a missile sets step 5's word |
+
+A refused missile does not set step 5's word, so the next is asked. The launch is `Object::do_launch`'s own, as after a strike.
+**There is no `can_nuke` here**: item 5516's row named it from the strike's arm (`action_flight`). It is asked before the order.
 
 ## 111. The end window's whole keys, and the focus a console's key clears (item 5492, `docs/CLIENT_FIDELITY.md` F38)
 
