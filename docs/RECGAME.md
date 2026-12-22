@@ -18281,7 +18281,7 @@ of eight (`the_thirty_eighth_s_files_end_in_ours_as_predicted`).
 `tools/trace/handlers.py` and pinned by `diff::handlers`. The sort of §214.4 is a reading of this crate's code and
 of `docs/COMMANDS.md`, once.*
 
-**31 of the original's 83 `CommandPackage::process_*` handlers are entered by a game scored on the twelve state
+**32 (31 as read, then `process_resign` by run2865) of the original's 83 `CommandPackage::process_*` handlers are entered by a game scored on the twelve state
 checksums; 30 by a game of the headline.** The other is `process_set_transport`, on an order file alone.
 
 ### 214.1 The takes
