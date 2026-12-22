@@ -827,8 +827,10 @@ pub struct PlayerTech {
     pub tribe: usize,
     /// The nation power this player holds, by roster index, if any.
     pub power: Option<usize>,
-    /// `get_team()`; in Barbarians at the Gates, team 0 defends.
-    pub team: i32,
+    /// `get_team() == 0`, the defenders of Barbarians at the Gates, as
+    /// `Leader::init` reads it ([`crate::Sim::set_team`]). The team is
+    /// `leaders.team`, and in play [`crate::Sim::get_team`] is asked.
+    pub defender: bool,
     /// Whether the player holds a city now (`city_num != 0`). With the
     /// lobby's starting town it is no gate at all: `has_tribe_bonus` asks
     /// `starting_town || city_num`, [`Setup::starting_town`] being the first
@@ -884,7 +886,7 @@ impl PlayerTech {
             age_stamp: [None; LEVELS],
             tribe: 0,
             power: None,
-            team: 0,
+            defender: false,
             has_city: true,
             wonders: Vec::new(),
             no_patriots: false,
@@ -1527,7 +1529,7 @@ impl TechTree {
 
     /// `LeaderData::starting_age`.
     pub fn starting_age(&self, setup: &Setup, p: &PlayerTech) -> i32 {
-        if setup.rules == Rules::BarbariansAtTheGates && p.team == 0 {
+        if setup.rules == Rules::BarbariansAtTheGates && p.defender {
             let a = setup.starting_age.min(7);
             let b = setup.starting_age2.min(7);
             return (a + b).min(setup.ending);
@@ -1537,7 +1539,7 @@ impl TechTree {
 
     /// `LeaderData::all_techs`: the "All Technologies" starting setting.
     pub fn all_techs(&self, setup: &Setup, p: &PlayerTech) -> bool {
-        if setup.rules == Rules::BarbariansAtTheGates && p.team == 0 {
+        if setup.rules == Rules::BarbariansAtTheGates && p.defender {
             return setup.starting_age == 8 || setup.starting_age2 == 8;
         }
         setup.starting_age == 8
@@ -2441,7 +2443,7 @@ impl TechTree {
                 match kind {
                     Kind::Epoch { .. } => {
                         if setup.rules != Rules::BarbariansAtTheGates
-                            || p.team != 0
+                            || !p.defender
                             || start_age < self.tech_age(t)
                         {
                             continue;

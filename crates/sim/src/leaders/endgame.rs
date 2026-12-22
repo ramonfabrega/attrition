@@ -34,6 +34,11 @@ pub const DEFEAT_CASCADE: i32 = 5;
 pub const DEFEAT_ELIMINATION: i32 = 1;
 /// `defeat_type` of `Leader::lost_a_city`'s last-city arm (§10.2).
 pub const DEFEAT_CONQUEST: i32 = 0;
+/// `defeat_type` of a lost capital under `ELIMINATION` 2 (§10.2).
+pub const DEFEAT_SUDDEN_DEATH_CAPITAL: i32 = 2;
+/// `defeat_type` of a lost city of one's own race under `ELIMINATION` 3
+/// (§10.2).
+pub const DEFEAT_SUDDEN_DEATH: i32 = 3;
 /// `defeat_type` of the world's end, `Game::defeat_all@00592aa0`'s
 /// `Leader::defeat(8, -1, 0)` (item 5249, `docs/RECGAME.md` §128).
 pub const DEFEAT_ARMAGEDDON: i32 = 8;
@@ -44,6 +49,9 @@ pub const VICTORY_CONQUEST: i32 = 0;
 pub const VICTORY_WONDER: i32 = 1;
 /// `victory_type` of the territory arm (§10.2).
 pub const VICTORY_TERRITORY: i32 = 2;
+/// `victory_type` of the Tech Race, `Leader::gain_tech@006dcb60:1246`
+/// (`docs/TECH.md` step 9).
+pub const VICTORY_TECH_RACE: i32 = 3;
 /// `victory_type` of the score goal's arm (`docs/RECGAME.md` §209).
 pub const VICTORY_SCORE: i32 = 4;
 /// `victory_type` of the income goal's arm (`docs/RECGAME.md` §209).

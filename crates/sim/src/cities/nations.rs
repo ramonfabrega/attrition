@@ -210,6 +210,9 @@ impl Sim {
         self.tables.setup.starting_age = self.ai.lobby.starting_technology;
         self.tables.setup.starting_age2 = self.ai.lobby.starting_technology2;
         self.tables.setup.ending = self.ai.lobby.ending_technology;
+        // `Leader::gain_tech@006dcb60:1242`: `VICTORY` 9 outside Conquer the
+        // World (`semaphore` bit `0x11`).
+        self.tables.setup.tech_race = self.ai.lobby.victory == 9 && !self.ai.lobby.conquest;
         // The rule set every `Rules` arm of the tree reads (item 5405,
         // `docs/RECGAME.md` §196): unwritten, Barbarians at the Gates'
         // defenders opened in `starting_technology` where the original's

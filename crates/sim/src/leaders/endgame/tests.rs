@@ -656,3 +656,47 @@ fn the_teams_after_the_deciding_defeat_still_lose_a_seat() {
     assert!(s.game_over());
     assert!((0..6).all(|j| !s.leaders.endgame[j].won));
 }
+
+/// **`LeaderData::get_team@006ec040` from frame 0, off one field** (item
+/// 5510, 5485a and 5489a): beside two teamed seats a seat on none reads 8, not
+/// its slot, so slot 0 is no defender; in a game with no teams it reads its
+/// slot. [`Sim::set_team`] writes the field every reader asks.
+#[test]
+fn a_seat_on_no_team_beside_a_team_is_no_defender() {
+    let open = |teams: [i32; 3]| {
+        let mut s = Sim::new(crate::Tuning::RON, World::new(60, 60), 3);
+        s.ai.lobby.game_rules = 8;
+        s.ai.lobby.starting_technology2 = 1;
+        s.sync_setup_from_lobby();
+        for (w, &t) in teams.iter().enumerate() {
+            s.set_team(w as Player, 1, t);
+        }
+        let ages: Vec<i32> = s
+            .tech
+            .iter()
+            .map(|p| s.tables.tech_tree.starting_age(&s.tables.setup, p))
+            .collect();
+        ((0..3).map(|w| s.get_team(w)).collect::<Vec<_>>(), ages)
+    };
+    assert_eq!(open([8, 1, 1]), (vec![8, 1, 1], vec![0, 0, 0]));
+    assert_eq!(open([8, 8, 8]), (vec![0, 1, 2], vec![1, 0, 0]));
+    assert_eq!(open([0, 0, 1]), (vec![0, 0, 1], vec![1, 1, 0]));
+    assert_eq!(open([1, 8, 0]), (vec![1, 1, 0], vec![0, 0, 1]));
+}
+
+/// The lobby's `VICTORY` 9 is what arms the Tech Race, outside Conquer the
+/// World (`Leader::gain_tech@006dcb60:1242`).
+#[test]
+fn the_lobby_s_victory_nine_arms_the_tech_race() {
+    let armed = |victory: i32, conquest: bool| {
+        let mut s = sim();
+        s.ai.lobby.victory = victory;
+        s.ai.lobby.conquest = conquest;
+        s.sync_setup_from_lobby();
+        s.tables.setup.tech_race
+    };
+    assert_eq!(
+        [armed(9, false), armed(9, true), armed(0, false)],
+        [true, false, false]
+    );
+}

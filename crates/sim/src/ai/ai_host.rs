@@ -398,7 +398,7 @@ impl Host for ScriptHost<'_> {
                     .sim
                     .ai
                     .lobby
-                    .starting_resources_for(self.sim.tech[w as usize].team)),
+                    .starting_resources_for(self.sim.get_team(w as Player))),
                 None => BAD,
             },
 
