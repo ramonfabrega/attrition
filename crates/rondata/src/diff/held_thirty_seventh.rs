@@ -2056,6 +2056,10 @@ pub(crate) mod tests {
         /// cannot say it: `defeat_by` takes the loser's other cities first,
         /// and the last one's `lost_a_city` writes type 0 (item 5518).
         pub(crate) run_out: Vec<usize>,
+        /// Every seat's score at each 600th frame and every unit's place,
+        /// digested: two games whose trails agree to the shorter's end are
+        /// one game as far as the shorter goes.
+        pub(crate) trail: Vec<u64>,
     }
 
     /// What a walk keeps of each state it shows, for its [`Close`].
@@ -2065,6 +2069,7 @@ pub(crate) mod tests {
         scores: Vec<i32>,
         clocks: Vec<(i32, usize)>,
         run_out: Vec<usize>,
+        trail: Vec<u64>,
         /// The frame each running clock is out on, off the state before.
         due: [Option<i64>; 8],
     }
@@ -2097,6 +2102,15 @@ pub(crate) mod tests {
                     runs.then(|| e.lost_capital_stamp + s.retake_capital(who as sim::Player));
             }
             self.scores = (0..8).map(|p| s.leader_score(p).score).collect();
+            if frame % 600 == 0 {
+                let mut h: u64 = 0xcbf29ce484222325;
+                let mut add = |v: i32| h = (h ^ u64::from(v as u32)).wrapping_mul(0x100000001b3);
+                self.scores.iter().for_each(|&v| add(v));
+                for u in s.units.iter().filter(|u| u.alive()) {
+                    [i32::from(u.owner), i32::from(u.index), u.pos.x, u.pos.y].map(&mut add);
+                }
+                self.trail.push(h);
+            }
             !s.game_over()
         }
 
@@ -2108,6 +2122,7 @@ pub(crate) mod tests {
                 orders: war_digest(orders),
                 clocks: self.clocks,
                 run_out: self.run_out,
+                trail: self.trail,
             }
         }
     }
@@ -2144,7 +2159,7 @@ pub(crate) mod tests {
 
     /// **Game `k`'s page, as the client builds it** for its draft:
     /// [`page_with`] on its `VICTORY`, its settings and [`way_fours`].
-    fn way_page(d: &Desk, k: usize) -> Result<crate::lobby::Choices, String> {
+    pub(crate) fn way_page(d: &Desk, k: usize) -> Result<crate::lobby::Choices, String> {
         page_with(d, THIRTY_SEVENTH_GAMES[k].victory, &moved(k), &way_fours(k))
     }
 
