@@ -81,6 +81,7 @@ mod goods;
 mod gpu;
 mod ground;
 mod hilite;
+mod hotkeys;
 mod hud;
 mod input;
 mod kept;
@@ -2155,29 +2156,12 @@ impl App {
                 wholekey::Action::Window => {}
             }
         }
-        // The hot keys (item 4270, `docs/CLIENT_INPUT.md` §22): ctrl and
-        // `0`..`9`, or F1..F8 as 10..17, as `Console::on_key_down` numbers
-        // them.
+        // The hot keys (items 4270 and 5509, `docs/CLIENT_INPUT.md` §22,
+        // §116): `0`..`9` and F1..F8, plain, shift, ctrl and both.
+        if self.hot_key(key) {
+            return;
+        }
         if self.ctrl {
-            let hot = match key {
-                Key::Character(c) => c
-                    .chars()
-                    .next()
-                    .and_then(|d| d.to_digit(10))
-                    .and_then(|d| u8::try_from(d).ok()),
-                Key::Named(NamedKey::F1) => Some(10),
-                Key::Named(NamedKey::F2) => Some(11),
-                Key::Named(NamedKey::F3) => Some(12),
-                Key::Named(NamedKey::F4) => Some(13),
-                Key::Named(NamedKey::F5) => Some(14),
-                Key::Named(NamedKey::F6) => Some(15),
-                Key::Named(NamedKey::F7) => Some(16),
-                Key::Named(NamedKey::F8) => Some(17),
-                _ => None,
-            };
-            if let Some(k) = hot {
-                return self.input(input::Event::Hotkey(k));
-            }
             // Ctrl Q is `KEYMAP_OPTION_QUIT` (106, option 88): the
             // original asks (`Popup` 4) before `issue_quit` leaves the
             // game (`Options::exec@007188c0`). Item 5298, P6.
@@ -2241,8 +2225,8 @@ impl App {
         match key {
             Key::Named(NamedKey::Enter) => self.input(input::Event::Enter),
             // The pause key (item 4252, `docs/CLIENT_INPUT.md` §13): an
-            // order, not the viewer's Space; ours, Pause and F3.
-            Key::Named(NamedKey::Pause | NamedKey::F3) => self.input(input::Event::Pause),
+            // order, not the viewer's Space. F3 is a hot key (§116.4).
+            Key::Named(NamedKey::Pause) => self.input(input::Event::Pause),
             // Escape cancels, or opens the menu (item 4696, §40). Q quits
             // nothing: the original binds it to no quit, only to a
             // selection's entries (`OPTION_INFINITE` on a building, item
@@ -3042,6 +3026,12 @@ impl App {
             let allow_edge =
                 self.feel.gate.edges() && !self.minimap_held && self.feel.middle_drag.is_none();
             let ext = self.world.minimap.as_ref().map(|b| b.extent);
+            // A hot key's pan, a step a drawn frame (§116.3).
+            if let Some(to) = self.feel.pan_to
+                && hotkeys::pan_step(&mut self.camera, to)
+            {
+                self.feel.pan_to = None;
+            }
             self.feel
                 .advance(&mut self.camera, now, self.cursor, size, allow_edge, ext);
         }

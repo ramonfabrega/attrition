@@ -252,9 +252,9 @@ pub const WINDOW_ENTRIES: [(usize, i32); 16] = [
 ];
 
 /// **The keys that are ours**, each a virtual key the client answers with a
-/// meaning the original gives it no entry for, or another entry's: F3 for
-/// the pause, where the original recalls hot-key group 12 (§113.3; item
-/// 5509's). B is no longer ours (item 5506, §113.4): `OPTION_BUILD` (387)
+/// meaning the original gives it no entry for, or another entry's: none.
+/// F3 is no longer ours (item 5509, §116.4): it recalls hot-key group 12,
+/// and the pause is P's and the Pause key's. B is no longer ours (item 5506, §113.4): `OPTION_BUILD` (387)
 /// opens the economic page; nor the arrows, the original's own
 /// (`Camera::check_scroll@008440f0`), with no entry. `~` is no longer ours (item 5472, §106): the original's
 /// entries 2 and 3, behind ours' `cheat_keys`. F is no longer ours (item 5411,
@@ -262,7 +262,7 @@ pub const WINDOW_ENTRIES: [(usize, i32); 16] = [
 /// (item 5307): the original's are V, W and G, typed. Q is no longer ours (item 5298): it quits nothing;
 /// nor `=`, `-` and Home (item 5299): the speed and `_ALL_CURRENT`; nor
 /// Space (item 5369): `OPTION_NEXT_MESSAGE`, but in a stopped viewer.
-pub const OURS: [i32; 1] = [0x72];
+pub const OURS: [i32; 0] = [];
 
 /// The key the console opens on, `` ` `` (`VK_OEM_3`): the original's
 /// `SYSTEM_TOGGLE_DEBUG_CONSOLE` (entries 2 and 3, plain and shift), behind

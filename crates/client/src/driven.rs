@@ -373,7 +373,7 @@ fn play_a_while(d: &mut Driver) {
 }
 
 /// **P3**: a second game from the menu opens unpaused, with nothing
-/// selected. Paused by F3, a unit selected, RETURN TO LOBBY, Start on the
+/// selected. Paused by P, a unit selected, RETURN TO LOBBY, Start on the
 /// same choices: the game is a new one at its first frame, not the old one
 /// resumed, its pause is the sim's, and its selection is empty.
 #[test]
@@ -384,8 +384,8 @@ fn a_second_game_from_the_menu_opens_fresh() {
     play_a_while(&mut d);
     let played = d.app.world.runner.frame();
     assert!(played > 1);
-    d.key(named(NamedKey::F3));
-    assert!(d.app.input.paused, "F3 pauses");
+    d.key(ch("p"));
+    assert!(d.app.input.paused, "P pauses");
     d.open_menu();
     let own = d
         .app
@@ -416,14 +416,14 @@ fn a_second_game_from_the_menu_opens_fresh() {
     play_a_while(&mut d);
     let f = d.app.world.runner.frame();
     assert!(f > 1, "the second game is frozen at {f}");
-    // F3 now pauses both the client and the sim.
-    d.key(named(NamedKey::F3));
+    // P now pauses both the client and the sim.
+    d.key(ch("p"));
     assert!(d.app.input.paused);
     play_a_while(&mut d);
     play_a_while(&mut d);
     let held = d.app.world.runner.frame();
     play_a_while(&mut d);
-    assert_eq!(d.app.world.runner.frame(), held, "F3 left the sim running");
+    assert_eq!(d.app.world.runner.frame(), held, "P left the sim running");
 }
 
 /// **P3**: a recording is closed before another is opened. Under
@@ -438,7 +438,7 @@ fn a_recording_is_closed_at_the_lobby() {
     d.start();
     assert!(d.app.recording.is_some(), "Start under --record records");
     play_a_while(&mut d);
-    d.key(named(NamedKey::F3));
+    d.key(ch("p"));
     d.open_menu();
     let (x, y) = d.menu_button(playfeel::MenuAction::Lobby);
     d.click(MouseButton::Left, x, y);

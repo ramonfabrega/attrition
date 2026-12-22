@@ -18,22 +18,7 @@ const NONE: u32 = 0xbf80_0000;
 
 /// The cases the build has not reached: each is red on some key, and a case
 /// that is whole may not stay in it.
-const OWED: &[&str] = &[
-    "ctrl, nothing selected",
-    "ctrl shift",
-    "ctrl alt",
-    "ctrl on the keypad",
-    "plain, a group",
-    "plain, squads",
-    "plain, an empty slot",
-    "plain, a screen",
-    "plain, the group selected",
-    "shift, a group of the kind",
-    "shift, a screen",
-    "shift, an empty slot",
-    "shift, the other kind",
-    "F1 at the start",
-];
+const OWED: &[&str] = &["F1 at the start"];
 
 /// What stands after a press, and the orders it minted.
 #[derive(Clone, Debug, PartialEq)]
@@ -43,6 +28,9 @@ struct After {
     armed: bool,
     page: Option<i32>,
     camera: (i32, i32),
+    /// `parallel_distance`, whole.
+    zoom: i32,
+    pan: Option<(i32, i32)>,
     paused: bool,
     minted: Vec<Vec<Command>>,
 }
@@ -94,6 +82,8 @@ impl Stage {
         a.input.paused = false;
         a.camera.loc_x = 9000.0;
         a.camera.loc_y = 9000.0;
+        a.camera.parallel_distance = 13_905.87;
+        a.feel.pan_to = None;
     }
 
     fn clear(&mut self, group: i32, screen: Option<(f32, f32)>) {
@@ -167,6 +157,8 @@ impl Stage {
             armed: i.picking.is_some(),
             page: i.page,
             camera: (a.camera.loc_x as i32, a.camera.loc_y as i32),
+            zoom: a.camera.parallel_distance as i32,
+            pan: a.feel.pan_to,
             paused: i.paused,
             minted: a.minted[n..].iter().map(|o| o.2.clone()).collect(),
         }
@@ -202,6 +194,9 @@ fn a_hot_key_does_by_a_press_what_the_original_s_table_says() {
     };
     let [a, b, c] = s.units;
     let capital = s.capital;
+    let sim = s.d.app.world.runner.sim();
+    let at = sim.buildings[sim.building_by_o(0, capital).expect("it stands")].pos;
+    let capital_at = (at.x, at.y);
     // The capital stands in F1's slot before the first frame.
     s.set(&[a], false);
     let n = s.d.app.minted.len();
@@ -248,7 +243,7 @@ fn a_hot_key_does_by_a_press_what_the_original_s_table_says() {
             (ctrl, false),
             &|w| {
                 let at = 9000f32.to_bits();
-                w.minted = vec![vec![hot(group, 1, 1, at, at, 5)]];
+                w.minted = vec![vec![hot(group, 1, 1, at, at, 4)]];
             },
         );
         case(
@@ -270,8 +265,9 @@ fn a_hot_key_does_by_a_press_what_the_original_s_table_says() {
                 &|_| {},
             );
         }
-        // The keypad's 0 is Insert to `lookup` (5519b): not asked here.
-        if (1..10).contains(&key) {
+        // No digit to `on_key_down`; the 0 is ctrl Insert to `lookup`
+        // (5519b), which no entry holds.
+        if key < 10 {
             case(
                 &mut s,
                 "ctrl on the keypad",
@@ -287,8 +283,15 @@ fn a_hot_key_does_by_a_press_what_the_original_s_table_says() {
             (&[a], false),
             (none, false),
             &|w| {
-                reset(w);
-                w.selection.clear();
+                // F1's own arm, the person at leader 0: the capital, with
+                // no reset.
+                if key == 10 {
+                    (w.selection, w.building) = (vec![capital], true);
+                    w.camera = capital_at;
+                } else {
+                    reset(w);
+                    w.selection.clear();
+                }
             },
         );
         case(
@@ -299,7 +302,7 @@ fn a_hot_key_does_by_a_press_what_the_original_s_table_says() {
             &|_| {},
         );
         s.clear(group, Some((4000.0, 5000.0)));
-        let there = |w: &mut After| w.camera = (4000, 5000);
+        let there = |w: &mut After| (w.camera, w.zoom) = ((4000, 5000), 10_429);
         case(
             &mut s,
             "plain, a screen",
@@ -315,7 +318,10 @@ fn a_hot_key_does_by_a_press_what_the_original_s_table_says() {
             &there,
         );
         s.store(key, s.squads, 6);
-        let squads = s.squads.to_vec();
+        // The slot holds each captain's whole squad, and so does a box.
+        let sim = s.d.app.world.runner.sim();
+        let squads = sim.hotkey_slot(key.into()).expect("stored").list.clone();
+        assert_eq!(squads.len(), 6);
         case(
             &mut s,
             "plain, squads",
@@ -353,20 +359,31 @@ fn a_hot_key_does_by_a_press_what_the_original_s_table_says() {
             (shift, false),
             &|_| {},
         );
-        // The camera, a pixel inside `0x480` of the leader, goes to it.
-        s.set(&[a, b], false);
-        let pos = {
+        // The camera on the leader, at `0x480` of it, one unit past that,
+        // and past it with a pan under way (§116.3's rows).
+        for (case, off, pan) in [
+            ("plain again, on the point", 0, false),
+            ("plain again, near", 0x480, false),
+            ("plain again, far", 0x481, false),
+            ("plain again, a pan under way", 0x481, true),
+        ] {
+            s.set(&[a, b], false);
             let sim = s.d.app.world.runner.sim();
-            let u = sim.units.iter().find(|u| u.owner == 0 && u.index == a);
-            u.expect("the leader").pos
-        };
-        s.d.app.camera.loc_x = (pos.x + 0x400) as f32;
-        s.d.app.camera.loc_y = pos.y as f32;
-        let mut want = s.after(s.d.app.minted.len());
-        reset(&mut want);
-        want.camera = (pos.x, pos.y);
-        let got = s.press(key, none, false);
-        judge("plain, the group selected", key, &got, &want);
+            let pos = sim.units[sim.unit_by_o_open(0, a).expect("the leader")].pos;
+            let to = (pos.x, pos.y);
+            s.d.app.camera.loc_x = (pos.x + off) as f32;
+            s.d.app.camera.loc_y = pos.y as f32;
+            s.d.app.feel.pan_to = pan.then_some((1, 1));
+            let mut want = s.after(s.d.app.minted.len());
+            reset(&mut want);
+            match case {
+                "plain again, on the point" => want.zoom = 6_952,
+                "plain again, far" => want.pan = Some(to),
+                _ => want.camera = to,
+            }
+            let got = s.press(key, none, false);
+            judge(case, key, &got, &want);
+        }
     }
     for (case, lines) in &red {
         println!("RED {case}: {} keys, {}", lines.len(), lines[0]);
