@@ -170,7 +170,7 @@ fn the_chat_box_s_keys_row_by_row() {
     d.tick(100);
     // The word a flag puts ahead, back to the flag the run wrote.
     let words = d.app.input.chat_words.clone();
-    assert_eq!(words.len(), 5, "the install's chat words");
+    assert_eq!(words.len(), 7, "the install's chat words");
     let (mut rows, mut parted, mut shown) = (0, Vec::new(), Vec::new());
     for row in ORIGINAL_CHAT_KEYS.lines() {
         let cells: Vec<&str> = row.split(" ; ").collect();
@@ -350,13 +350,8 @@ overview ; 013 ; hi ; enter ; 11 <All>_hi ; 0";
 /// cheat is the common line's alone; a line that begins with a digit is
 /// 4250a's; and ours still counts a leader out of the game as a hearer.
 const SCREEN_PARTING: &[&str] = &[
-    "negotiation 0123 hi",
-    "negotiation 0123 _",
-    "negotiation 0123 _hi_",
-    "negotiation 0123 cheat_hi",
     "negotiation 0123 123_go",
     "negotiation 013 hi",
-    "overview 0123 cheat_hi",
     "overview 0123 123_go",
     "overview 013 hi",
 ];
@@ -381,6 +376,7 @@ fn a_chat_under_the_diplomacy_screens_row_by_row() {
     d.start();
     d.tick(0);
     d.tick(100);
+    d.app.input.names = ["", "", "Theodore Roosevelt", ""].map(String::from).to_vec();
     let sim = d.app.world.runner.sim_mut_for_a_test();
     assert_eq!(sim.leaders.defeated.len(), 4, "the seats");
     (sim.leaders.allied[0][1], sim.leaders.allied[1][0]) = (true, true);

@@ -427,6 +427,16 @@ pub fn origin(size: (i32, i32)) -> (i32, i32) {
 }
 
 impl Diplomacy {
+    /// Which screen a chat line is typed under (item 5545, §117.6).
+    pub fn chat_screen(&self) -> crate::input::ChatScreen {
+        use crate::input::ChatScreen;
+        match (self.open, self.whom) {
+            (false, _) => ChatScreen::Shut,
+            (true, None) => ChatScreen::Overview,
+            (true, Some(whom)) => ChatScreen::Negotiation(whom),
+        }
+    }
+
     /// The screen's buttons, ours: the confirmation's yes and no while it
     /// is open; else the overview's negotiate and declaration per other
     /// leader, or the negotiation screen's checks, goods, attacks, answers

@@ -1789,6 +1789,9 @@ impl App {
             cells: &[],
             bar: false,
         };
+        // What becomes of a line open under a diplomacy screen as the game
+        // ends was not run (§117.6): it goes as `ChatBox`'s does.
+        self.input.chat_screen = input::ChatScreen::Shut;
         let sent = self.input.release(frame, &view);
         if let Some(order) = sent {
             self.issue_minted(order);
@@ -2643,6 +2646,7 @@ impl App {
     fn input(&mut self, ev: input::Event) {
         #[cfg(test)]
         self.fed.push(ev);
+        self.input.chat_screen = self.diplomacy.chat_screen();
         let size = self.size();
         let frame = self.world.runner.frame() as i32;
         // The session's own sight: what the fog hides is no target (item
