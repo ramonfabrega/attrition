@@ -1826,10 +1826,20 @@ impl App {
         }
     }
 
-    /// A left press on the open end window: an enabled button's act.
-    fn end_press(&mut self, at: (i32, i32)) {
-        if let Some(size) = self.size()
-            && let Some(b) = endwin::hit(size, at.0, at.1)
+    /// A mouse button on the open end window (item 5497, §117.4): a left
+    /// press holds the button under it (`Window::internal_capture`), and
+    /// the release over that same button is its click. Any other button's
+    /// press or release drops the hold.
+    fn end_mouse(&mut self, left: bool, down: bool, at: (i32, i32)) {
+        let over = self
+            .size()
+            .and_then(|size| endwin::hit(size, at.0, at.1))
+            .filter(|_| left);
+        let held = std::mem::replace(&mut self.end.held, over.filter(|_| down));
+        if !down
+            && over.is_some()
+            && held == over
+            && let Some(b) = over
             && let Some(act) = self.end.press(b)
         {
             self.end_act(act);
@@ -3139,7 +3149,9 @@ impl App {
         // A modal window takes every one, writes no holder and ends no
         // stroke begun before it (items 5505 and 5517, §115.4, §115.8).
         if let Some(modal) = self.modal() {
-            if button == MouseButton::Left && down {
+            if modal == Modal::End {
+                self.end_mouse(button == MouseButton::Left, down, (x, y));
+            } else if button == MouseButton::Left && down {
                 self.modal_press(modal, (x, y));
                 self.menu_press = self.modal() != Some(modal);
             }
@@ -3285,14 +3297,13 @@ impl App {
     }
 
     /// A left press on a modal window: its own button under the pixel,
-    /// which in ours acts at the press (items 5333, 5416 and 4696). The
-    /// question and the chat box have none of ours' to press.
+    /// which in ours acts at the press (items 5333 and 4696); the end
+    /// window's act at the release ([`Self::end_mouse`]). The question and the chat box have none of ours' to press.
     fn modal_press(&mut self, modal: Modal, (x, y): (i32, i32)) {
         match modal {
-            Modal::End => self.end_press((x, y)),
             Modal::Menu => self.menu_act((x, y)),
             Modal::Diplomacy => self.diplomacy_press((x, y)),
-            Modal::Quit | Modal::Chat => {}
+            Modal::End | Modal::Quit | Modal::Chat => {}
         }
     }
 

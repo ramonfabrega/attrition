@@ -12724,6 +12724,52 @@ and muted slots, exit 0 (`~/ron-data/chat-release/run1164-5497-send.tsv`).*
 **Not built**: one hearer of three nations or more whose kind has a muted member, where the original writes `<To`, the
 leader's name and `>`; ours mints nothing. A line that begins with a digit or a sign (4250a).
 
+### 117.2 A decided game's F10 and Escape open the end window again
+
+*Reader C's C7. A reading: `Options::exec@007188c0`'s `OPTION_MENU`, :312 to :323.*
+
+`EndGameWin::exec` in place of `MainMenu::go`, once `semaphore[0] & 0x40` stands (the game decided) or the console's
+leader has the defeated bit (`leader_flags & 0x40`). F10 is the option's key; Escape with nothing selected becomes it.
+`exec` is whole: the modal stack released again, the focus on Examine Map. So Quit and View Playback are back after
+Examine Map, as often as asked, and a decided game has no RESUME and no SAVE GAME. Ours: `App::option_menu`,
+`EndWin::exec`. Seen red: `(end window, game menu)` was `(false, true)`, now `(true, false)`, for both keys and for a
+person beaten while the rest play on. The test sets that last bit by hand: a resignation alone in a solo game ends it.
+
+### 117.3 The title reads the defeated bit first
+
+*Reader C's C8. A reading: `EndGameWin::exec@0083bcc0`, :115 to :198.* The armageddon's count first (mode 2), then the
+console's leader's defeated bit (mode 1), then mode 0, the win. Ours read the win first, and `defeated_by`, which is the
+captor and not the bit. A leader beaten whose team then wins reads DEFEAT now. **Mode 2's own title is not built**: ours
+says GAME OVER there.
+
+### 117.4 The buttons act on the release, over the button pressed
+
+*Reader C's C15, run: `tools/recomp/end_focus.py`'s fifteen mouse chains on run1164's packet, the message handlers whole
+(`SysMessageHandler::OnLButtonDown@00549600` and its siblings). Exit 0, `~/ron-data/end-focus/run1164-mouse.tsv`; its 68
+key rows are §111's.*
+
+| chain | the original | ours before |
+| --- | --- | --- |
+| a click on Examine Map, Quit, View Playback, Game Stats | its arm, at the release | at the press |
+| pressed, let go off the button, with a move or without | nothing | acted |
+| pressed, moved off and back, let go on it | its arm | acted at the press |
+| pressed on one, let go on another | nothing | the first acted |
+| pressed off the buttons, let go on one | nothing | nothing |
+| pressed, a right click on the map, let go on it | nothing | acted |
+
+It is §115.9's rule on another window: `Window::on_l_button_up@00a54d40` clicks when the release's window is
+`internal_capture`. **Overturned**: the reader's `+0x298` is `on_button_up`; the click is `+0x2a8`. Ours:
+`App::end_mouse`, `EndWin::held`; `driven::endwin` types the fifteen into ours, 0 part. The game menu's and the
+diplomacy screen's buttons still act at the press (5497b).
+
+**Answered, not run**: the button's repeat timer, the tip's text (`HelpBoxWin::on_button_move@0083f1b0`), the host's
+clock. The rectangles are poked from the element's `POSITIONING`. A right click on a button stopped the rig and is not
+a row.
+
+### 117.5 View Playback: not begun
+
+The button is still refused by name (`Act::NoViewer`). Item 5497's first three steps took its context.
+
 ## 118. Reserved for the next item on the client track
 
 A stub the pass lands so two client items' sections never touch adjacent

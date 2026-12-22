@@ -703,3 +703,69 @@ fn f10_and_escape_reopen_the_end_window_of_a_decided_game() {
         assert_eq!((d.app.end.open, d.app.input.menu), want, "{defeated}");
     }
 }
+
+/// What `tools/recomp/end_focus.py`'s mouse rows printed on run1164's packet
+/// (item 5497, `docs/CLIENT_INPUT.md` §117.4): a chain, and the arm each step
+/// ran (`0` none). `x` Examine Map, `s` Game Stats, `p` View Playback, `q`
+/// Quit, `o` the map, `w` the window off its buttons.
+const ORIGINAL_END_MOUSE: &str = "\
+L+x L-x=0x ; L+q L-q=0q ; L+p L-p=0p ; L+x L-o=00 ; L+x ~o L-o=000 ;
+L+x ~w L-w=000 ; L+x ~o ~x L-x=000x ; L+x ~q L-q=000 ; L+x L-q=00 ;
+L+w L-x=00 ; L+w ~x L-x=000 ; L+o ~x L-x=000 ; L+x R+o R-o L-x=0000 ;
+L+s L-s=0s ; ~x L-x=00";
+
+/// **C15 (item 5497, §117.4)**: a button of the end window acts at the
+/// release over the button the press went down on, and at no other.
+#[test]
+fn the_end_window_s_buttons_act_on_the_release() {
+    use crate::endwin::{Act, Button, EndWin};
+    let Some(mut d) = over() else {
+        return;
+    };
+    d.tick(200);
+    let opened: EndWin = d.app.end;
+    let size = d.app.size().unwrap();
+    let f = crate::endwin::frame(size);
+    for row in ORIGINAL_END_MOUSE.split(';') {
+        let (chain, theirs) = row.trim().split_once('=').unwrap();
+        d.app.end = opened;
+        let mut ours = String::new();
+        for step in chain.split(' ') {
+            let (what, at) = step.split_at(step.len() - 1);
+            let button = match at {
+                "x" => Some(Button::ExamineMap),
+                "s" => Some(Button::GameStats),
+                "p" => Some(Button::ViewPlayback),
+                "q" => Some(Button::Quit),
+                _ => None,
+            };
+            let (x, y) = match (at, button) {
+                (_, Some(b)) => centre(&d, b),
+                ("w", _) => (f.x + 10, f.y + 10),
+                _ => (20, 20),
+            };
+            d.move_to(x, y);
+            let before = d.app.end.open;
+            match what {
+                "L+" => d.press(MouseButton::Left),
+                "L-" => d.release(MouseButton::Left),
+                "R+" => d.press(MouseButton::Right),
+                "R-" => d.release(MouseButton::Right),
+                _ => {}
+            }
+            // Quit leaves for the page; the row wants the game's screen.
+            let left = d.app.page.take().is_some();
+            ours.push(match (before && !d.app.end.open, left) {
+                (_, true) => 'q',
+                (true, _) => 'x',
+                _ => '0',
+            });
+        }
+        // Ours' Game Stats opens nothing and View Playback is refused by
+        // name: their arms are asked of the window itself, below.
+        let theirs = theirs.replace(['s', 'p'], "0");
+        assert_eq!(ours, theirs, "{chain}");
+    }
+    d.app.end = opened;
+    assert_eq!(d.app.end.press(Button::ViewPlayback), Some(Act::NoViewer));
+}
