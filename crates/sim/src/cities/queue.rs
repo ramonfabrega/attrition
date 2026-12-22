@@ -2096,7 +2096,12 @@ impl Sim {
                     continue;
                 }
                 if self.units[unit].orders.is_empty() {
-                    self.add_air_patrol_order(unit, q.pos, Some(at), true);
+                    self.add_air_patrol_order(
+                        unit,
+                        q.pos,
+                        Some(crate::combat::Obj::Building(at)),
+                        true,
+                    );
                 } else if let Some(orders::Body::AirPatrol(ap)) =
                     self.units[unit].orders.front_mut().map(|o| &mut o.body)
                 {

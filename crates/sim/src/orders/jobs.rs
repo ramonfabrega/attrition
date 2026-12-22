@@ -931,7 +931,14 @@ impl Sim {
         if self.is_helicopter(u) && self.building_ident(b) == crate::cities::build::Ident::Airbase {
             self.kill_current_order(u);
             if self.base_can_carry(b, u) {
-                self.add_strafe_order(u, None, Some(b), true, QueuePos::First, true);
+                self.add_strafe_order(
+                    u,
+                    None,
+                    Some(crate::combat::Obj::Building(b)),
+                    true,
+                    QueuePos::First,
+                    true,
+                );
                 self.update_action(u);
             } else {
                 let at = self.buildings[b].pos;

@@ -870,7 +870,7 @@ impl Sim {
         &mut self,
         u: usize,
         target: Option<Obj>,
-        home: Option<usize>,
+        home: Option<Obj>,
         mandatory: bool,
         pos: QueuePos,
         action: bool,
@@ -950,7 +950,7 @@ impl Sim {
         &mut self,
         u: usize,
         at: Pos,
-        home: Option<usize>,
+        home: Option<Obj>,
         pos: QueuePos,
         action: bool,
     ) {
@@ -1026,7 +1026,7 @@ impl Sim {
         &mut self,
         u: usize,
         point: Pos,
-        home: Option<usize>,
+        home: Option<Obj>,
         action: bool,
     ) {
         add_air_patrol_steps(

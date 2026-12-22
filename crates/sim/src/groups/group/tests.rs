@@ -114,7 +114,7 @@ fn a_flight_home_is_one_strafe_with_no_target_going_home() {
     assert_eq!(sf.target, None);
     assert_eq!(sf.at, None);
     assert!(sf.returning && sf.mandatory);
-    assert_eq!(sf.home, Some(base));
+    assert_eq!(sf.home, Some(crate::combat::Obj::Building(base)));
     assert_eq!(sf.cruising_alt, 0x640);
 }
 
@@ -156,7 +156,7 @@ fn a_strike_re_points_a_flying_strafe() {
     assert_eq!(sf.target, Some(Obj::Building(target)));
     assert_eq!(sf.at, Some(Pos::new(21120, 16512)));
     assert!(!sf.returning && sf.mandatory);
-    assert_eq!(sf.home, Some(base));
+    assert_eq!(sf.home, Some(crate::combat::Obj::Building(base)));
 }
 
 /// A plane on run223's numbers: `MOVES 75`, air domain, its figure
@@ -249,7 +249,7 @@ fn a_plane_on_top_of_a_flying_target_banks_the_plus_way() {
         s.add_strafe_order(
             u,
             Some(Obj::Unit(h)),
-            Some(base),
+            Some(crate::combat::Obj::Building(base)),
             false,
             crate::orders::QueuePos::New,
             true,
@@ -461,7 +461,10 @@ fn a_strike_it_may_not_take_is_a_patrol_flown_the_same_frame() {
         panic!("an air patrol")
     };
     assert_eq!(p.live(), [Pos::new(21120, 16512)], "the strike's xx/yy");
-    assert_eq!((p.home, p.waypoint, p.returning), (Some(base), 0, false));
+    assert_eq!(
+        (p.home, p.waypoint, p.returning),
+        (Some(crate::combat::Obj::Building(base)), 0, false)
+    );
     assert_eq!(p.cruising_alt, 0x640);
     assert_eq!(s.units[u].pos, Pos::new(10319, 16351), "run223's 666");
     assert_eq!(s.units[u].movement.heading, Angle(1_315_604_981));
@@ -490,7 +493,12 @@ fn the_patrol_s_search_pushes_its_strike_first_without_update_action() {
     live_barracks(&mut s, target);
     let u = bomber(&mut s, Pos::new(18803, 16729), Angle(1_014_693_888));
     s.units[u].airframe.z = 1656;
-    s.add_air_patrol_order(u, Pos::new(21120, 16512), Some(base), false);
+    s.add_air_patrol_order(
+        u,
+        Pos::new(21120, 16512),
+        Some(crate::combat::Obj::Building(base)),
+        false,
+    );
     // `o` 0: its sixteenth frames are `frame & 15 == 0`, 784 where
     // run223's `0/8` searched on 776.
     assert_eq!(s.units[u].index, 0);
@@ -508,7 +516,7 @@ fn the_patrol_s_search_pushes_its_strike_first_without_update_action() {
     };
     assert_eq!(sf.target, Some(Obj::Building(target)));
     assert!(!sf.mandatory && !sf.returning);
-    assert_eq!(sf.home, Some(base));
+    assert_eq!(sf.home, Some(crate::combat::Obj::Building(base)));
     assert_eq!(o[1].index(), index::AIR_PATROL);
     // `work`'s own `update_action` ran before the step, so the point
     // is the frame's first; the push after the step leaves it.
@@ -544,7 +552,7 @@ fn a_bomber_releases_in_range_and_on_its_nose() {
         s.add_strafe_order(
             u,
             Some(Obj::Building(target)),
-            Some(base),
+            Some(crate::combat::Obj::Building(base)),
             true,
             crate::orders::QueuePos::New,
             false,
@@ -617,7 +625,7 @@ fn a_strafe_releases_a_bomb_that_falls_a_tile_ahead() {
     s.add_strafe_order(
         u,
         Some(Obj::Building(target)),
-        Some(base),
+        Some(crate::combat::Obj::Building(base)),
         true,
         crate::orders::QueuePos::New,
         false,
@@ -699,7 +707,12 @@ fn a_flying_plane_lights_the_fog_it_crosses() {
     s.units[u].movement.turning = crate::turning_of(&s.tables.unit_types[ty]);
     s.units[u].movement.heading = Angle::EAST;
     s.init_guys(u, Some(ty));
-    s.add_air_patrol_order(u, Pos::new(30000, 16000), Some(base), false);
+    s.add_air_patrol_order(
+        u,
+        Pos::new(30000, 16000),
+        Some(crate::combat::Obj::Building(base)),
+        false,
+    );
     let lit = |s: &Sim| {
         (0..s.world.fog_ys())
             .flat_map(|y| (0..s.world.fog_xs()).map(move |x| (x, y)))
@@ -5580,7 +5593,10 @@ fn a_flight_home_is_refused_by_ten_homed_planes_none_of_them_inside() {
         .map(|i| spawn(&mut s, 0, t, Pos::new(11616 + 96 * i, 16224)))
         .collect();
     s.group_action_flight(&group_of(0, &ten), Obj::Building(base), Flight::Home);
-    assert!(ten.iter().all(|&u| s.home_base(u) == Some(base)));
+    assert!(
+        ten.iter()
+            .all(|&u| s.home_base(u) == Some(crate::combat::Obj::Building(base)))
+    );
     assert!(s.buildings[base].garrison.is_empty(), "none inside");
     assert_eq!(s.aircraft_homed(base), 10);
     let late = spawn(&mut s, 0, t, Pos::new(10104, 16248));
@@ -5592,7 +5608,7 @@ fn a_flight_home_is_refused_by_ten_homed_planes_none_of_them_inside() {
     assert!(s.units[late].orders.is_empty(), "the eleventh is refused");
     assert!(
         matches!(s.units[ten[0]].orders.front().map(|o| o.body),
-            Some(Body::Strafe(sf)) if sf.home == Some(base) && sf.returning),
+            Some(Body::Strafe(sf)) if sf.home == Some(crate::combat::Obj::Building(base)) && sf.returning),
         "its own home still takes it"
     );
 }

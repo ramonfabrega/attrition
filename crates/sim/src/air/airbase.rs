@@ -57,16 +57,30 @@ pub struct Keys {
 }
 
 impl Sim {
-    /// The planes standing in the group's buildings, each with the base it
+    /// [`Self::planes_inside`] of a group of buildings.
+    fn planes_in_buildings(&self, buildings: &[usize]) -> Vec<(usize, usize)> {
+        let hosts: Vec<Obj> = buildings.iter().map(|&b| Obj::Building(b)).collect();
+        let v = self.planes_inside(&hosts).into_iter();
+        v.filter_map(|(h, u)| Some((h.building()?, u))).collect()
+    }
+
+    /// The planes standing in the group's members, each with the base it
     /// stands in: every member's `inside_down` chain (`+0x28`/`+0x3e`),
-    /// member by member (`703634`..`703a7c`, `6fc240`..`6fc724`).
-    fn planes_inside(&self, buildings: &[usize]) -> Vec<(usize, usize)> {
+    /// member by member (`703634`..`703a7c`, `6fc240`..`6fc724`). The walk
+    /// asks nothing of the member, so a Carrier's planes are met as an
+    /// Airbase's are (item 5515).
+    fn planes_inside(&self, hosts: &[Obj]) -> Vec<(Obj, usize)> {
         let mut v = Vec::new();
-        for &b in buildings {
-            for &u in &self.buildings[b].garrison {
-                if self.units[u].inside == Some(b) && self.units[u].alive() {
-                    v.push((b, u));
+        for &h in hosts {
+            match h {
+                Obj::Building(b) => {
+                    for &u in &self.buildings[b].garrison {
+                        if self.units[u].inside == Some(b) && self.units[u].alive() {
+                            v.push((h, u));
+                        }
+                    }
                 }
+                Obj::Unit(c) => v.extend(self.cargo_chain(c).into_iter().map(|u| (h, u))),
             }
         }
         v
@@ -138,16 +152,34 @@ impl Sim {
         queue: QueuePos,
         keys: Keys,
     ) {
+        let hosts: Vec<Obj> = buildings.iter().map(|&b| Obj::Building(b)).collect();
+        self.launch_patrol_off(&hosts, at, queue, keys);
+    }
+
+    /// [`Self::group_action_launch_patrol`] on a group of units: a Carrier
+    /// selected (item 5515, `docs/CLIENT_INPUT.md` §110.6).
+    pub fn group_action_launch_patrol_units(
+        &mut self,
+        units: &[usize],
+        at: Pos,
+        queue: QueuePos,
+        keys: Keys,
+    ) {
+        let hosts: Vec<Obj> = units.iter().map(|&u| Obj::Unit(u)).collect();
+        self.launch_patrol_off(&hosts, at, queue, keys);
+    }
+
+    fn launch_patrol_off(&mut self, hosts: &[Obj], at: Pos, queue: QueuePos, keys: Keys) {
         let all = queue == QueuePos::Last || keys.shift;
-        let mut best: Option<(i32, usize, usize)> = None;
-        for (b, u) in self.planes_inside(buildings) {
+        let mut best: Option<(i32, Obj, usize)> = None;
+        for (b, u) in self.planes_inside(hosts) {
             if !self.is_air_unit(u) || self.is_missile(u) || !self.keys_admit(u, keys) {
                 continue;
             }
             if !keys.shift && self.units[u].mana_burn != 0 {
                 continue;
             }
-            let p = self.buildings[b].pos;
+            let p = self.pos_of(b);
             let mut d = vector_dist(p.x - at.x, p.y - at.y);
             if self.air_line_is(u, BIPLANE) {
                 d /= 10;
@@ -179,7 +211,7 @@ impl Sim {
     /// `clear_partial_path`, `update_action`, then a `MoveOrder` to the
     /// point's 48-unit cell centre, facing `find_angle(point − here)`, with
     /// the action bit (`703a22`), appended.
-    fn launch_one(&mut self, u: usize, at: Pos, b: usize) {
+    fn launch_one(&mut self, u: usize, at: Pos, b: Obj) {
         if self.is_helicopter(u) {
             self.close_orders(u);
             self.clear_partial_path(u);
@@ -235,12 +267,13 @@ impl Sim {
             }
             match self.units[u].inside {
                 None => {
-                    let Some(home) = self.current_air(u).and_then(|a| a.home) else {
+                    let Some(home) = self
+                        .current_air(u)
+                        .and_then(|a| a.home)
+                        .filter(|h| h.building().is_some_and(|b| buildings.contains(&b)))
+                    else {
                         continue;
                     };
-                    if !buildings.contains(&home) {
-                        continue;
-                    }
                     let heights = self.air_order_heights(u);
                     self.add_strafe_order(u, None, Some(home), false, QueuePos::New, false);
                     if let Some((alt, sharp)) = heights {
@@ -276,12 +309,12 @@ impl Sim {
     /// [`Sim::group_action_launch_patrol`] — a plane inside holds no pack
     /// or unpack and is never entering or exiting here.
     pub fn group_action_scramble(&mut self, buildings: &[usize]) {
-        for (b, u) in self.planes_inside(buildings) {
+        for (b, u) in self.planes_in_buildings(buildings) {
             if !self.is_air_unit(u) || self.units[u].mana_burn != 0 || self.is_missile(u) {
                 continue;
             }
             let at = self.buildings[b].pos;
-            self.launch_one(u, at, b);
+            self.launch_one(u, at, Obj::Building(b));
         }
     }
 
@@ -332,7 +365,7 @@ impl Sim {
                 self.add_strafe_order(
                     u,
                     Some(Obj::Building(b)),
-                    Some(base),
+                    Some(Obj::Building(base)),
                     true,
                     QueuePos::New,
                     true,
@@ -340,12 +373,12 @@ impl Sim {
                 return;
             }
             if !missile && self.base_can_carry(b, u) && self.active(Obj::Building(b)) {
-                self.add_strafe_order(u, None, Some(b), true, QueuePos::New, true);
+                self.add_strafe_order(u, None, Some(Obj::Building(b)), true, QueuePos::New, true);
                 return;
             }
         }
         if !missile {
-            self.add_air_patrol_order(u, q.pos, Some(base), true);
+            self.add_air_patrol_order(u, q.pos, Some(Obj::Building(base)), true);
         }
     }
 
@@ -387,7 +420,7 @@ impl Sim {
                 && un.ty.is_some_and(missile)
                 && (un.inside == Some(b)
                     || matches!(un.orders.front().map(|o| o.body),
-                        Some(crate::orders::Body::Strafe(sf)) if sf.home == Some(b)))
+                        Some(crate::orders::Body::Strafe(sf)) if sf.home == Some(Obj::Building(b))))
         })
     }
 
@@ -402,7 +435,7 @@ impl Sim {
                 self.units[u].alive()
                     && self.units[u].owner == who
                     && self.is_air_unit(u)
-                    && self.home_base(u) == Some(base)
+                    && self.home_base(u) == Some(Obj::Building(base))
             })
             .count()
     }
@@ -448,7 +481,11 @@ impl Sim {
         if ident == crate::cities::build::Ident::MissileSilo {
             return false;
         }
-        if self.home_base(u) == Some(base) {
+        // `006483c0`'s `is(0x134)`: that line lands on a carrier alone.
+        if self.is_carrier_plane(u) {
+            return false;
+        }
+        if self.home_base(u) == Some(Obj::Building(base)) {
             return true;
         }
         // `num_aircraft_here(0) < num_aircraft_limit` (`006483c0:137`):
@@ -550,7 +587,7 @@ impl Sim {
         let missiles = any_nuke || any_v2;
         let mut chosen = Group::stack(who);
         let mut best: Option<(i32, usize)> = None;
-        for (b, u) in self.planes_inside(buildings) {
+        for (b, u) in self.planes_in_buildings(buildings) {
             if !self.is_air_unit(u) {
                 continue;
             }
@@ -631,7 +668,7 @@ impl Sim {
         let t = self.pos_of(target);
         let mut chosen = Group::stack(who);
         let mut best: Option<(i32, usize)> = None;
-        for (b, u) in self.planes_inside(buildings) {
+        for (b, u) in self.planes_in_buildings(buildings) {
             if !self.is_air_unit(u) {
                 continue;
             }

@@ -373,6 +373,18 @@ impl Command<'_> {
             .group_action_launch_patrol(buildings, at, queue, keys)
     }
 
+    /// [`Sim::group_action_launch_patrol_units`] (`air/airbase.rs`).
+    pub fn group_action_launch_patrol_units(
+        &mut self,
+        units: &[usize],
+        at: Pos,
+        queue: QueuePos,
+        keys: Keys,
+    ) {
+        self.sim
+            .group_action_launch_patrol_units(units, at, queue, keys)
+    }
+
     /// [`Sim::group_action_recall_buildings`] (`air/airbase.rs`).
     pub fn group_action_recall_buildings(&mut self, who: Player, buildings: &[usize]) {
         self.sim.group_action_recall_buildings(who, buildings)

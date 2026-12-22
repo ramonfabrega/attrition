@@ -2272,7 +2272,8 @@ fn run1066_s_carrier_window_is_widened_whole() {
     // `gather_stamp` on 601 ours 600 -> 496, theirs 496.
     // Item 5515, the first act: 69 -> 111 with the end carried from 830 to 885. Block 832, `0/15`'s
     // orders: ours none, theirs `STRAFE` on `1/2025` homed on `0/14`.
-    pin_eq!(w.firsts.len(), 111, "initial run1066 baseline");
+    // Steps 1 and 2: 111 -> 110, the strafe laid on 832 with its home, `0/14`.
+    pin_eq!(w.firsts.len(), 110, "initial run1066 baseline");
 }
 
 /// run1075, item 3455: the coverage pair's lobby with eleven human

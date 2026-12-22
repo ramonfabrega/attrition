@@ -60,7 +60,7 @@ fn strafe(target: Option<Obj>, home: Option<usize>, returning: bool) -> Order {
         body: Body::Strafe(StrafeOrder {
             target,
             mandatory: false,
-            home,
+            home: home.map(crate::combat::Obj::Building),
             cruising_alt: crate::orders::CRUISING_ALT,
             sharp_turn: 0,
             returning,

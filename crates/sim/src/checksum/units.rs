@@ -739,6 +739,15 @@ impl Sim {
             .map_or(-1, |n| i64::from(self.units[n].index))
     }
 
+    /// `AirOrder::oxx/whose` as the walk hands them: the home's `(o, who)`,
+    /// −1 twice for none.
+    fn home_ids(&self, home: Option<Obj>) -> (i64, i64) {
+        home.map_or((-1, -1), |h| {
+            let (who, o) = self.object_ids(h);
+            (o, who)
+        })
+    }
+
     /// The `uid` (`ObjectData +0x30`) of a combat object.
     pub(crate) fn obj_uid(&self, o: Obj) -> u16 {
         match o {
@@ -1064,10 +1073,7 @@ impl Sim {
                 sink.byte(record, "order.flags", o.flags);
                 let mut b = [0u8; 0x1c - 0x4];
                 debug_assert_eq!(AIR_FIELDS.len(), 6);
-                let (oxx, whose) = g.home.map_or((-1, -1), |h| {
-                    let bd = &self.buildings[h];
-                    (i64::from(bd.index), i64::from(bd.owner))
-                });
+                let (oxx, whose) = self.home_ids(g.home);
                 let mut p = |at: usize, w, x: i64| put_raw(&mut b, at - 0x4, w, x);
                 p(0x4, 4, oxx);
                 p(0x8, 4, whose);
@@ -1120,10 +1126,7 @@ impl Sim {
                 sink.range(record, "order.attack", &fields);
                 sink.byte(record, "order.flags", o.flags);
                 let mut b = [0u8; 0x1c - 0x4];
-                let (oxx, whose) = st.home.map_or((-1, -1), |h| {
-                    let bd = &self.buildings[h];
-                    (i64::from(bd.index), i64::from(bd.owner))
-                });
+                let (oxx, whose) = self.home_ids(st.home);
                 let mut p = |at: usize, w, x: i64| put_raw(&mut b, at - 0x4, w, x);
                 p(0x4, 4, oxx);
                 p(0x8, 4, whose);
@@ -1174,10 +1177,7 @@ impl Sim {
                 }
                 sink.byte(record, "order.flags", o.flags);
                 let mut b = [0u8; 0x1c - 0x4];
-                let (oxx, whose) = ap.home.map_or((-1, -1), |h| {
-                    let bd = &self.buildings[h];
-                    (i64::from(bd.index), i64::from(bd.owner))
-                });
+                let (oxx, whose) = self.home_ids(ap.home);
                 let mut p = |at: usize, w, x: i64| put_raw(&mut b, at - 0x4, w, x);
                 p(0x4, 4, oxx);
                 p(0x8, 4, whose);

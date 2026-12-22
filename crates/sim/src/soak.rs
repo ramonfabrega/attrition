@@ -117,7 +117,7 @@ fn sample(sim: &Sim) -> Sample {
                     (p.id * 4 + p.waypoint as i64) * 65_536 + p.leader as i64 + p.form_id as i64
                 }
                 orders::Body::Strafe(sf) => {
-                    (sf.home.map_or(-1, |b| b as i64) * 4
+                    (sf.home.map_or(-1, crate::combat::Obj::digest) * 4
                         + i64::from(sf.returning) * 2
                         + i64::from(sf.mandatory))
                         * 65_536
@@ -125,7 +125,8 @@ fn sample(sim: &Sim) -> Sample {
                             .map_or(-1, |p| i64::from(p.x) * 65_536 + i64::from(p.y))
                 }
                 orders::Body::AirPatrol(p) => {
-                    (p.home.map_or(-1, |b| b as i64) * 4 + i64::from(p.returning) * 2) * 65_536
+                    (p.home.map_or(-1, crate::combat::Obj::digest) * 4 + i64::from(p.returning) * 2)
+                        * 65_536
                         + p.live().iter().fold(0i64, |h, q| {
                             h.wrapping_mul(31)
                                 .wrapping_add(i64::from(q.x) * 65_536 + i64::from(q.y))
@@ -133,7 +134,8 @@ fn sample(sim: &Sim) -> Sample {
                         + p.waypoint as i64
                 }
                 orders::Body::AirAttackGround(g) => {
-                    (g.home.map_or(-1, |b| b as i64) * 4 + i64::from(g.returning) * 2) * 65_536
+                    (g.home.map_or(-1, crate::combat::Obj::digest) * 4 + i64::from(g.returning) * 2)
+                        * 65_536
                         + i64::from(g.at.x) * 65_536
                         + i64::from(g.at.y)
                 }
