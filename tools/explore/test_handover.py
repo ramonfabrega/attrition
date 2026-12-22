@@ -1,10 +1,14 @@
 """tools/handover.py's rules, on authored rosters and a repository made here: no ccc, no row."""
+import contextlib
+import io
+import json
 import os
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import handover  # noqa: E402
@@ -88,7 +92,7 @@ class DriverLineTests(unittest.TestCase):
         ok, line = handover.brief_line(20)
         self.assertFalse(ok)
         self.assertIn('20 landings since the last pass', line)
-        self.assertIn('handover.py to steer', line)
+        self.assertIn("handover.py push <the gate's log> --then steer", line)
 
     def test_a_scoped_gate_is_refused_past_what_the_seats_held(self):
         ok, line = handover.landings_line(19, scoped=True)
@@ -424,6 +428,223 @@ class PathTests(unittest.TestCase):
         path = handover.tool_path('/usr/bin:/bin', '/Users/x')
         self.assertEqual(path, '/opt/homebrew/bin:/Users/x/.local/bin:/Users/x/.bun/bin:/Users/x/.cargo/bin:/usr/bin:/bin')
         self.assertEqual(handover.tool_path(path, '/Users/x'), path)
+
+
+class PushThenTests(unittest.TestCase):
+    """The pass of 2026-12-21, third: the driver fd6f00ab pushed its drain,
+    wrote "I'm handing over to the pass now" and ended its turn with no
+    `to`; the loop stood a hundred minutes. These run `main` on a repository
+    made here with every call to the host answered by `host`: no ccc, no
+    row, no watcher."""
+
+    ME = 'aaaa0001'
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.dir = os.path.realpath(tmp.name)
+        origin, self.work = os.path.join(self.dir, 'origin.git'), os.path.join(self.dir, 'work')
+        subprocess.run(['git', 'init', '-q', '--bare', '-b', 'main', origin], check=True, capture_output=True)
+        subprocess.run(['git', 'init', '-q', '-b', 'main', self.work], check=True, capture_output=True)
+        self.git('remote', 'add', 'origin', origin)
+        self.commit('docs/audit/2026-01-01-fable-pass-first.md')
+        self.git('push', '-q', 'origin', 'main')
+        self.git('checkout', '-q', '-b', handover.INTEGRATION)
+        self.git('push', '-q', 'origin', handover.INTEGRATION)
+        self.opener = os.path.join(self.dir, 'opener.md')
+        Path(self.opener).write_text('The opener of the other row.')
+        self.me, self.lanes, self.spawned, self.children, self.landed = 'commander', [], [], '', 0
+        cwd = os.getcwd()
+        self.addCleanup(os.chdir, cwd)
+        os.chdir(self.work)
+        env = {'CLAUDE_JOB_DIR': f'/jobs/{self.ME}'}
+        for patch in (mock.patch.object(handover, 'run', self.host), mock.patch.dict(os.environ, env)):
+            patch.start()
+            self.addCleanup(patch.stop)
+        os.environ.pop(handover.WAIVER, None)
+
+    def git(self, *a):
+        return subprocess.run(['git', '-c', 'user.name=t', '-c', 'user.email=t@t', *a], cwd=self.work,
+                              check=True, capture_output=True, text=True).stdout.strip()
+
+    def host(self, argv, stdin=None):
+        """`handover.run`, with git real and everything else authored."""
+        if argv[0] == 'git':
+            return subprocess.run(argv, capture_output=True, text=True)
+        answer = None
+        if argv[:2] == ['ccc', 'list']:
+            answer = json.dumps([row(self.me, self.ME, 'working', cwd=self.work)] + self.lanes)
+        elif argv[:2] == ['ccc', 'spawn']:
+            self.spawned.append((argv[argv.index('--name') + 1], stdin))
+            answer = json.dumps({'ref': 'bbbb0002'})
+        elif argv[0] == 'ps':
+            answer = self.children
+        elif argv[1:] and argv[1].endswith('driver_watch.py') and argv[2:] == ['start', 'bbbb0002']:
+            answer = 'watching'
+        if answer is None:
+            raise AssertionError(f'a call to the host these tests do not answer: {argv}')
+        return subprocess.CompletedProcess(argv, 0, answer, '')
+
+    def commit(self, path, text='x'):
+        full = Path(self.work) / path
+        full.parent.mkdir(parents=True, exist_ok=True)
+        full.write_text(text)
+        self.git('add', path)
+        self.git('commit', '-q', '-m', f'write {path}')
+
+    def land(self, n):
+        for _ in range(n):
+            self.landed += 1
+            self.commit(f'docs/journal/2026-01-01-item-{self.landed}.md')
+
+    def queue(self, name):
+        self.commit('docs/QUEUE.md', f'# Queue\n\n**Opener: the next (`{name}`), off the last (`other` x).** Act.\n\nEnd.\n')
+
+    def log(self, scoped=False, last='gate exit 0'):
+        path = os.path.join(self.dir, 'gate-drain.log')
+        Path(path).write_text(
+            f"Gate tree: /gate at {self.git('rev-parse', 'HEAD')}\nGate start: 1 x\nGate pid: 7\n"
+            + ('Booking gate scoped to abc (tier 1): 9 closed held-out score tests left\n' if scoped else '')
+            + f'Gate steps: 9 of 9 ran (pins, release)\n{last}\n')
+        return path
+
+    def push(self, log, *then):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+            try:
+                code = handover.main(['push', log, *then])
+            except SystemExit as e:
+                code = e.code
+        return code, out.getvalue()
+
+    def then(self, name):
+        return '--then', name, '--opener-file', self.opener
+
+    def assertPushed(self):
+        for ref in ('main', handover.INTEGRATION):
+            self.assertEqual(self.git('ls-remote', 'origin', f'refs/heads/{ref}').split()[0],
+                             self.git('rev-parse', 'HEAD'))
+
+    def test_a_drain_s_push_spawns_the_pass_in_the_same_command(self):
+        self.land(20)
+        code, out = self.push(self.log(), *self.then('steer'))
+        self.assertEqual(code, 0, out)
+        self.assertPushed()
+        self.assertEqual([name for name, _ in self.spawned], ['steer'])
+        self.assertIn(f'handover.py reap {self.ME}', self.spawned[0][1])
+        self.assertIn('The opener of the other row.', self.spawned[0][1])
+
+    def test_a_pass_s_push_spawns_the_commander_the_same_way(self):
+        self.me = 'steer'
+        self.queue('commander')
+        code, out = self.push(self.log(), *self.then('commander'))
+        self.assertEqual(code, 0, out)
+        self.assertPushed()
+        self.assertEqual([name for name, _ in self.spawned], ['commander'])
+
+    def test_a_whole_gate_at_the_backstop_with_no_then_pushes_and_names_the_command(self):
+        self.land(20)
+        log = self.log()
+        code, out = self.push(log)
+        self.assertEqual(code, handover.OWED, out)
+        self.assertPushed()
+        self.assertEqual(self.spawned, [])
+        self.assertIn('20 landings since the last pass', out)
+        self.assertIn(f'python3 tools/handover.py push {log} --then steer --opener-file <file>', out)
+        # The command it names is one that runs: the push again is a no-op.
+        code, out = self.push(log, *self.then('steer'))
+        self.assertEqual(code, 0, out)
+        self.assertEqual([name for name, _ in self.spawned], ['steer'])
+
+    def test_a_push_mid_tranche_and_a_scoped_one_owe_nothing(self):
+        self.queue('commander')
+        self.land(19)
+        self.assertEqual(self.push(self.log())[0], 0)              # whole, under the backstop
+        self.queue('steer')
+        self.assertEqual(self.push(self.log(scoped=True))[0], 0)   # scoped, whatever the opener names
+        self.land(21)
+        self.assertEqual(self.push(self.log(scoped=True))[0], 0)   # the drain's bookings, before its whole gate
+        self.assertPushed()
+        self.assertEqual(self.spawned, [])
+
+    def test_the_queue_s_opener_naming_the_other_row_owes_it_under_the_backstop(self):
+        self.land(3)
+        self.queue('steer')
+        code, out = self.push(self.log())
+        self.assertEqual(code, handover.OWED, out)
+        self.assertIn("the queue's opener is `steer`'s", out)
+        self.assertIn('--then steer', out)
+        self.me = 'steer'                                          # the pass, opening on that same queue
+        self.assertEqual(self.push(self.log())[0], 0)
+        self.queue('commander')                                    # and handing back
+        code, out = self.push(self.log())
+        self.assertEqual(code, handover.OWED, out)
+        self.assertIn('--then commander', out)
+
+    def test_a_lane_still_out_keeps_the_opener_from_owing(self):
+        self.queue('steer')
+        self.git('branch', 'worktree-att-9')
+        lane = row('lane-9', 'cccc0003', cwd='/lane')
+        lane['worktree'] = {'branch': 'worktree-att-9'}
+        self.lanes = [lane]
+        self.assertEqual(self.push(self.log())[0], handover.OWED)   # merged, its row not yet reaped
+        lane['job']['tempo'] = 'active'
+        self.assertEqual(self.push(self.log())[0], 0)
+        lane['job']['tempo'] = 'idle'
+        self.git('checkout', '-q', 'worktree-att-9')
+        self.commit('work.txt')
+        self.git('checkout', '-q', handover.INTEGRATION)
+        self.assertEqual(self.push(self.log())[0], 0)
+
+    def test_a_pass_past_the_backstop_and_a_waived_one_are_not_sent_to_the_pass(self):
+        self.land(20)
+        with mock.patch.dict(os.environ, {handover.WAIVER: "Fable's week reads 91 %"}):
+            self.assertEqual(self.push(self.log())[0], 0)
+        self.me = 'steer'       # its record is not written yet
+        self.assertEqual(self.push(self.log())[0], 0)
+
+    def refused(self, word, *then):
+        code, out = self.push(self.log(), *(then or self.then('steer')))
+        self.assertEqual(code, handover.OWED, out)
+        self.assertIn(word, out)
+        self.assertIn('the push above stands', out)
+        self.assertLess(out.index('Pushed:'), out.index(word))
+        self.assertIn('--then steer --opener-file', out)
+        self.assertEqual(self.spawned, [])
+
+    def test_what_to_refuses_is_refused_after_the_push_and_the_push_is_said(self):
+        Path(self.work, 'stray.txt').write_text('x')
+        self.refused('the tree is dirty')
+        self.assertPushed()
+        os.remove(os.path.join(self.work, 'stray.txt'))
+        self.children = '  40     1 /bin/zsh -c zsh tools/gate_run.sh abc gate.log\n'
+        self.refused('a command is still running under this row')
+        self.children = ''
+        self.refused('opener', '--then', 'steer', '--opener-file', os.path.join(self.dir, 'none.md'))
+        log = self.log()
+        self.commit('late.txt')
+        code, out = self.push(log, *self.then('steer'))
+        self.assertEqual(code, handover.OWED, out)
+        self.assertIn('push the gated tip first', out)
+
+    def test_a_missing_opener_is_refused_before_another_row_is_reaped(self):
+        self.lanes = [row('steer', 'dddd0004', cwd=self.work)]     # a reap of it would call the host
+        self.refused('opener', '--then', 'steer', '--opener-file', os.path.join(self.dir, 'none.md'))
+
+    def test_a_red_gate_pushes_nothing_and_hands_nothing_over(self):
+        self.land(20)
+        code, out = self.push(self.log(last='gate exit 1'), *self.then('steer'))
+        self.assertEqual(code, 1)
+        self.assertIn('nothing pushed', out)
+        self.assertIn('no handover', out)
+        self.assertEqual(self.spawned, [])
+
+    def test_one_flag_without_the_other_pushes_nothing(self):
+        before = self.git('rev-parse', 'origin/main')
+        self.land(1)
+        for flags in (('--then', 'steer'), ('--opener-file', self.opener)):
+            self.assertEqual(self.push(self.log(), *flags)[0], 2)
+        self.assertEqual(self.git('ls-remote', 'origin', 'refs/heads/main').split()[0], before)
 
 
 class LandingsTests(unittest.TestCase):

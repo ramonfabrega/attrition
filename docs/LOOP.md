@@ -28,11 +28,12 @@ merges, gates and pushes, holds the direction of the track it is driving
 and spawns the workers; "the driver" below is that row. **Exactly one row
 exists in the tree, and a handover is a spawn and a reap**:
 
-- The row that hands over banks, writes the other's opener to a file and
-  runs `python3 tools/handover.py to <commander|steer> --opener-file <file>`
-  as its last act. The tool refuses an unpushed tree and a background
-  command still running under the row, reaps any other driver row, spawns the new one with the opener as its prompt and
-  starts its watcher.
+- The row that hands over commits, writes the other's opener to a file and,
+  as its last act on its whole gate's exit, runs `python3 tools/handover.py
+  push <log> --then <commander|steer> --opener-file <file>`: the push and
+  the handover (`to`) in one command. It refuses a tip past the gate and a
+  command still running, reaps any other driver row, spawns the new one and
+  its watcher. **Exit 6: pushed, and the handover it prints is owed.**
 - The new row's first act is `python3 tools/handover.py reap <the old ref>`:
   stop, then forget, never `ccc rm`, which reaches the tree.
 - **No prompt is typed into a pane and no row rests on its context.**
@@ -93,8 +94,8 @@ as a backstop. **The backstop is counted and refused** (DECISIONS 135 §1,
 182 §2): a landing is an item whose journal was added after the commit that
 added the newest pass record; `tools/brief.py` composes no brief at twenty
 and the gate refuses a scoped run past it. The driver books what is out,
-gates whole and hands over to `steer`. **The whole gate runs once, after
-the last lane out is booked** (DECISIONS 170 §9). When Fable's week reads
+gates whole and hands over to `steer` with that gate's push. **The whole
+gate runs once, after the last lane out is booked** (DECISIONS 170 §9). When Fable's week reads
 at its stop the driver exports `ATTRITION_BACKSTOP_WAIVED="<the reading>"`
 and the handoff says so. The pass is a fresh context by construction, and
 the clear before it is what makes its scoring a second look.
@@ -335,6 +336,7 @@ authority.
    §5), which sends the commit the log's green verdict stands on to the
    branch and to `main` and refuses a red log, a lane's and a commit off
    HEAD's line; never `ccc push`, never a bare `git push`.
+   **The drain's and the pass's says `--then` and runs last, after step 7.**
 7. **`python3 tools/handover.py rm <ref> <the gate's log>`**, never a bare
    `ccc rm` and never a hand-rolled reap (DECISIONS 201 §6): it removes a
    lane's row only on the log of a booking gate that ended green on a

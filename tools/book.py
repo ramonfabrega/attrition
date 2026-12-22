@@ -1009,7 +1009,8 @@ def run_refusals(text, tree):
 GATE_PY = 'tools/release_gate.py'
 GATE_TEST = 'tools/explore/test_release_gate.py'
 ROWS_GUARD = 'test_every_open_row_in_the_queue_is_a_merge_pin'
-ROWS_RULE = 'any(row in pin for pin in gate.MERGE_PINS)'
+# The test's rule as it stands, and as a tree before 2026-12-21 wrote it.
+ROWS_RULES = ('gate.unpinned_rows(queue)', 'any(row in pin for pin in gate.MERGE_PINS)')
 CLOSED_GUARD = 'test_every_row_s_merge_pin_is_an_open_row_in_the_queue'
 DECISIONS_MD = 'docs/DECISIONS.md'
 DECISIONS_GUARD = 'every_decision_has_an_index_row'
@@ -1069,16 +1070,17 @@ def item_texts(text):
 
 def merge_pin_refusals(text, tree):
     """`test_release_gate.py`'s `test_every_open_row_in_the_queue_is_a_merge_pin`:
-    each name `release_gate.open_row_pins` reads from the queue stands in an
-    entry of `MERGE_PINS`. The function and the tuple are the tree's own,
+    each name `release_gate.open_row_pins` reads from the queue is an entry of
+    `MERGE_PINS`, by the pin's whole last segment as `unpinned_rows` asks it
+    (row 10 is no part of row 1059's pin). The function and the tuple are the tree's own,
     compiled and evaluated from its source; the test's rule is checked to
     stand in its file."""
     src = tree.read(GATE_PY)
     test = tree.read(GATE_TEST)
     test_at = re.search(r'def ' + ROWS_GUARD + r'\(', test)
-    if test_at is None or ROWS_RULE not in test:
+    if test_at is None or not any(rule in test for rule in ROWS_RULES):
         raise Refused(f'cannot read {ROWS_GUARD} from {GATE_TEST}{tree.where()}: the test or its rule '
-                      f'`{ROWS_RULE}` is not there; the guard changed, and this reading with it')
+                      f'`{ROWS_RULES[0]}` is not there; the guard changed, and this reading with it')
     test_at = f'{GATE_TEST}:{test.count(chr(10), 0, test_at.start()) + 1}'
     try:
         mod = ast.parse(src)
@@ -1097,7 +1099,8 @@ def merge_pin_refusals(text, tree):
         space = {'re': re}
         exec(compile(ast.Module(body=reads, type_ignores=[]), GATE_PY, 'exec'), space)
         reading = space['open_row_pins']
-        missing = [row for row in reading(text) if not any(row in pin for pin in pins)]
+        named = {pin.rsplit('::', 1)[-1] for pin in pins}
+        missing = [row for row in reading(text) if row not in named]
         where = {}
         for n, item, i in item_texts(text):
             for row in reading(item):
@@ -1119,7 +1122,7 @@ def merge_pin_refusals(text, tree):
         out += [f'`{pin}` stands in MERGE_PINS ({pins_at}{tree.where()}) and no queue item holds its row open: '
                 f'{CLOSED_GUARD} ({GATE_TEST}) reds the gate on it. Drop the pin in the commit that closes the row'
                 for pin in pins if re.search(r'_score_as_pinned_row_\d+$', pin)
-                and not any(row in pin for row in held)]
+                and pin.rsplit('::', 1)[-1] not in held]
     return out
 
 

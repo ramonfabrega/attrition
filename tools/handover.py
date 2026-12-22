@@ -38,7 +38,7 @@ act reaps the old one. No pane is typed into and no row rests.
       `--gates`, a `Pushed:` line says whether the tip on origin is one a
       green gate under that directory ran on; it refuses nothing, since
       the way out of an ungated tip is this gate.
-  handover.py push <gate log>
+  handover.py push <gate log> [--then <commander|steer> --opener-file <file>]
       The driver's push, and the only one: the commit the log's green
       verdict stands on goes to the integration branch and to `main` on
       origin, and both are read back. It refuses a log that does not end
@@ -46,7 +46,12 @@ act reaps the old one. No pane is typed into and no row rests.
       HEAD's line. HEAD may be past the gated commit; what is past it
       stays here until its own gate. Then the lanes' branches the trunk
       now holds are deleted on origin (`Pruned:`, `tools/prune_origin.py`).
-
+      `--then` makes the handover, `to`'s own, in the same process once the
+      push is read back: the push that ends a tranche or a pass is said with
+      it, last, after the lanes' `rm`. Exit 6 says the push stands and a
+      handover is owed: `to` refused, or a whole gate's push came without
+      `--then` where one is due (`handover_owed`), and the command owed is
+      printed.
   handover.py rm <ref> <gate log>
       The chain's last act (DECISIONS 201 §6): `ccc rm <ref>` for a lane's
       row, and only on the log of a booking gate that ended green on a
@@ -66,6 +71,7 @@ import argparse
 import json
 import os
 import re
+import shlex
 import subprocess
 import sys
 import time
@@ -107,6 +113,8 @@ PASS_RECORDS = 'docs/audit/*-fable-pass-*.md'
 JOURNALS = 'docs/journal'
 ITEM_JOURNAL = re.compile(r'-item-(\d+)\.md$')
 WAIVER = 'ATTRITION_BACKSTOP_WAIVED'
+# `push`'s exit where the push stands and a handover is still owed.
+OWED = 6
 
 
 def run(argv, stdin=None):
@@ -189,8 +197,8 @@ def brief_line(count, waiver=None):
     if count is None or count < BACKSTOP or waiver:
         return True, ''
     return False, (f'{count} landings since the last pass, and the backstop is {BACKSTOP}: no lane is '
-                   'refilled. Book what is out, gate whole, and hand over: python3 tools/handover.py '
-                   'to steer --opener-file <file> (docs/LOOP.md, "Supply calls the pass")')
+                   'refilled. Book what is out, gate whole, and hand over with the push: python3 tools/handover.py '
+                   "push <the gate's log> --then steer --opener-file <file> (docs/LOOP.md, 'Supply calls the pass')")
 
 
 INTEGRATION = 'worktree-replan-pdb'
@@ -307,6 +315,95 @@ def pruned_line(cwd=None):
     return f"Pruned: {len(gone)} merged lane branch(es) deleted on origin{tail}"
 
 
+def lanes_out(rows, sha, cwd=None):
+    """The lane rows whose work `sha` does not hold: one at work, or one
+    whose branch is not in it. A lane merged and not yet reaped is in."""
+    out = []
+    for row in rows:
+        session = row.get('session') or {}
+        if not (session.get('name') or '').startswith('lane-') or row.get('archived'):
+            continue
+        branch = (row.get('worktree') or {}).get('branch') or ''
+        merged = branch and subprocess.run(['git', 'merge-base', '--is-ancestor', f'refs/heads/{branch}', sha],
+                                           cwd=cwd, capture_output=True).returncode == 0
+        if not merged or (row.get('job') or {}).get('tempo') == 'active':
+            out.append(session['name'])
+    return out
+
+
+def opener_row(text):
+    """The row the queue's opener is written to, `(`steer`)` or
+    `(`commander`)` at its head, or None."""
+    try:
+        m = re.match(r'\*\*Opener: [^(]*\(`([a-z]+)`', queue_opener(text))
+    except ValueError:
+        return None
+    return m.group(1) if m and m.group(1) in DRIVERS else None
+
+
+def handover_owed(log, cwd=None, waiver=None):
+    """`(row, why)`: the row a push of `log`'s commit owes a handover to, or
+    `(None, '')`. On 2026-12-21 the driver pushed its drain, wrote that it
+    was handing over and ended its turn without `to`: the loop stood a
+    hundred minutes. Only a **whole** gate can owe one, by two readings of
+    the commit it gated: the landings are at the backstop, which owes the
+    pass; or the queue's opener is the other row's, and from the
+    `commander`, no lane is out. A pass before its record is written owes
+    nothing by the first, and under the backstop's waiver no pass is owed."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import gates
+    if gates.row(log)['scope'] != 'whole':
+        return None, ''
+    sha = gated_tip(log)[0]
+    count, _ = landings_since_pass(cwd, tip=sha)
+    out = subprocess.run(['git', 'show', f'{sha}:docs/QUEUE.md'], cwd=cwd, capture_output=True, text=True)
+    named = opener_row(out.stdout) if out.returncode == 0 else None
+    full = count is not None and count >= BACKSTOP
+    if not full and named is None:
+        return None, ''
+    try:
+        rows = roster()
+    except (SystemExit, OSError, ValueError):
+        rows = []
+    me = next((r['session'].get('name') for r in rows if (r.get('session') or {}).get('id') == own_ref()), None)
+    if full and me != 'steer' and not waiver:
+        return 'steer', f'{count} landings since the last pass (backstop {BACKSTOP})'
+    if me not in DRIVERS or named in (None, me) or (named == 'steer' and (waiver or lanes_out(rows, sha, cwd))):
+        return None, ''
+    return named, f"the queue's opener is `{named}`'s, and this row is `{me}`"
+
+
+def then_command(log, name, opener_file=None):
+    """The one command that makes a handover owed: the push again, which
+    moves nothing, and the spawn behind it."""
+    return (f'python3 tools/handover.py push {shlex.quote(str(log))} --then {name} --opener-file '
+            + (shlex.quote(str(opener_file)) if opener_file else '<file>'))
+
+
+def push(log, then=None, opener_file=None):
+    """The `push` verb: the push, its prune, and the handover it owes."""
+    code, lines = push_gated(log)
+    if code:
+        print('\n'.join(lines + ([f'handover: no handover to {then}: the push above did not go through']
+                                 if then else [])))
+        return code
+    print('\n'.join(lines + [pruned_line()]), flush=True)
+    if then:
+        try:
+            return hand_to(then, opener_file)
+        except SystemExit as e:
+            print(e)
+            print(f'handover: the push above stands, and the handover to {then} did not complete. '
+                  f'Mend what it names, then:\n  {then_command(log, then, opener_file)}')
+            return OWED
+    name, why = handover_owed(log, waiver=os.environ.get(WAIVER))
+    if name is None:
+        return 0
+    print(f'handover: the push above stands, and this row owes a handover to {name}: {why}. '
+          f"Write {name}'s opener to a file and run, as this turn's last act:\n  {then_command(log, name)}")
+    return OWED
+
+
 def pushed_line(tip, greens, branch):
     """The `Pushed:` line of a gate log: whether the tip on origin is a
     commit a green gate ran on. It refuses nothing: a tip pushed ahead of
@@ -376,7 +473,8 @@ def landings_line(count, scoped, waiver=None):
         return True, f'{said}, waived: {waiver}'
     if scoped and count > BACKSTOP + SEATS:
         return False, (f'{said}: past the backstop and the {SEATS} seats it could find out. No scoped '
-                       'gate: gate whole (no --scope) and hand over with python3 tools/handover.py to steer')
+                       'gate: gate whole (no --scope) and hand over with the push: python3 tools/handover.py push '
+                       "<the gate's log> --then steer --opener-file <file>")
     return True, f'{said}: backstop reached — refill nothing, book what is out, gate whole, hand to steer'
 
 
@@ -602,6 +700,16 @@ def hand_to(name, opener_file, ungated=False, opener=None):
     me = own_ref()
     if me is None:
         raise SystemExit('handover: CLAUDE_JOB_DIR is not set; `to` is a row\'s own act')
+    if opener is None:
+        # Read first: past the reaps below, a missing file would leave no
+        # other row standing and none spawned.
+        try:
+            with open(opener_file) as f:
+                opener = f.read().strip()
+        except OSError as e:
+            raise SystemExit(f'handover: the opener cannot be read: {opener_file}: {e.strerror}')
+        if not opener:
+            raise SystemExit(f'handover: the opener is empty: {opener_file}')
     dirty = run(['git', 'status', '--porcelain']).stdout.strip()
     if dirty:
         raise SystemExit(f'handover: the tree is dirty; bank first:\n{dirty}')
@@ -628,8 +736,6 @@ def hand_to(name, opener_file, ungated=False, opener=None):
         if ref != me and reap(ref) != 0:
             raise SystemExit(f'handover: could not reap {describe(row)}')
     model = DRIVERS[name][0]
-    if opener is None:
-        opener = open(opener_file).read().strip()
     if ungated and head != pushed:
         opener = ungated_opener(head[:9], opener)
     prompt = (f'Your first act, before anything else: `python3 tools/handover.py reap {me}` '
@@ -662,7 +768,10 @@ def main(argv=None):
     check.add_argument('--scoped', action='store_true')
     check.add_argument('--tip', default='HEAD')
     check.add_argument('--gates')
-    sub.add_parser('push').add_argument('log')
+    pushes = sub.add_parser('push')
+    pushes.add_argument('log')
+    pushes.add_argument('--then', choices=sorted(DRIVERS))
+    pushes.add_argument('--opener-file')
     rm = sub.add_parser('rm')
     rm.add_argument('ref')
     rm.add_argument('log')
@@ -670,11 +779,9 @@ def main(argv=None):
     if args.verb == 'rm':
         return lane_rm(args.ref, args.log)
     if args.verb == 'push':
-        code, lines = push_gated(args.log)
-        if code == 0:
-            lines.append(pruned_line())
-        print('\n'.join(lines))
-        return code
+        if bool(args.then) != bool(args.opener_file):
+            parser.error('push: --then and --opener-file go together; nothing pushed')
+        return push(args.log, args.then, args.opener_file)
     if args.verb == 'check':
         ok, line = check_line(roster(), tree())
         print(line)
