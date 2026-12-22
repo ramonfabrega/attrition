@@ -332,7 +332,9 @@ impl Cell {
             crate::input::OPTION_SPELL => Event::Spell(s.ty),
             OPTION_SELL if (0..6).contains(&s.ty) => Event::Sell(s.ty as usize),
             OPTION_BUY if (0..6).contains(&s.ty) => Event::Buy(s.ty as usize),
-            OPTION_DISBAND => Event::Disband,
+            OPTION_DISBAND => Event::Disband {
+                all: crate::input::DISBAND_ONE,
+            },
             _ if s.ty >= 0 => Event::Train(s.ty),
             _ => return None,
         })
@@ -1170,7 +1172,9 @@ pub fn event(
             .or_else(|| {
                 disband_button(input, view.scene, size)
                     .filter(|r| keyed_boxes(view.bar) && r.contains(x, y))
-                    .map(|_| Event::Disband)
+                    .map(|_| Event::Disband {
+                        all: crate::input::DISBAND_ONE,
+                    })
             })
             .or_else(|| {
                 auto_explore_button(input, view.scene, size)

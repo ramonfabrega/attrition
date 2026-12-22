@@ -17515,3 +17515,36 @@ fn a_repairer_struck_by_a_capturing_blow_asks_for_its_city_before_the_capture() 
         sim.units[hand].orders
     );
 }
+
+/// **`validate_disband`'s arms on a city, the presser's** (item 5506,
+/// `docs/CLIENT_INPUT.md` §113.4): the capital refuses; a city with a
+/// member that is not `NO_CITY` refuses, and one whose members all are does
+/// not; a city another leader still in the game once held as its capital
+/// refuses, until that leader falls. The pump's `disband_refused` answers
+/// none of them.
+#[test]
+fn a_city_refuses_the_presser_s_disband() {
+    let mut sim = world_sim();
+    let t = install_types(&mut sim);
+    let (b, c) = city_at(&mut sim, &t, 0, 20, 20);
+    let other = sim.add_building(0, tile_pos(24, 20), 20);
+    sim.buildings[other].ty = Some(t.farm);
+    sim.cities.cities[c].members.clear();
+    sim.cities.cities[c].was_capital = 0;
+    sim.cities.cities[c].capital = true;
+    assert!(sim.city_disband_refused(b), "the capital");
+    assert!(!sim.disband_refused(&[b]), "the pump asks no such arm");
+    sim.cities.cities[c].capital = false;
+    assert!(!sim.city_disband_refused(b), "a bare city goes");
+    sim.cities.cities[c].members.push(other);
+    assert!(sim.city_disband_refused(b), "a Farm stands in it");
+    sim.tables.build_types[t.farm].flags |= flags::NO_CITY;
+    assert!(!sim.city_disband_refused(b), "no city's building counts");
+    sim.cities.cities[c].was_capital = 1;
+    assert!(!sim.city_disband_refused(b), "its own old capital");
+    sim.cities.cities[c].was_capital = 2;
+    assert!(sim.city_disband_refused(b), "slot 1's old capital");
+    sim.leaders.defeated[1] = true;
+    assert!(!sim.city_disband_refused(b), "slot 1 is out");
+    assert!(!sim.city_disband_refused(other), "a Farm is no city");
+}

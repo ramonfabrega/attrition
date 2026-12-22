@@ -656,3 +656,66 @@ fn ctrl_up_is_a_unit_selection_s_alone_here() {
         "ctrl Up's and ctrl Down's reach"
     );
 }
+
+/// **The panel's keys through the window's own path** (item 5506,
+/// `docs/CLIENT_INPUT.md` §113.4), on a citizen: alt Z, which a platform
+/// hands over composed, ctrl Delete and ctrl E, their orders; and B, the
+/// economic page, with nothing placed.
+#[test]
+fn the_panel_s_keys_reach_the_layer() {
+    let Some(mut d) = Driver::game() else {
+        return;
+    };
+    d.tick(0);
+    d.tick(100);
+    let sim = d.app.world.runner.sim();
+    let own = sim
+        .units
+        .iter()
+        .filter(|u| u.owner == 0)
+        .map(|u| ObjId { who: 0, o: u.index })
+        .find(|&id| input::citizen_of(sim, 0, id).is_some())
+        .expect("slot 0 has a citizen");
+    for (key, bare, ctrl, want) in [
+        (ch("Ω"), Some('z'), false, Command::Alarm),
+        (
+            named(NamedKey::Delete),
+            None,
+            true,
+            Command::Disband { all: 1 },
+        ),
+        (
+            ch("\u{5}"),
+            Some('e'),
+            true,
+            Command::Unitmask {
+                mask: 0x100,
+                set: -1,
+            },
+        ),
+    ] {
+        d.app.input.selection = vec![own];
+        d.app.input.building = false;
+        let before = d.app.minted.len();
+        d.app.input.mods.ctrl = ctrl;
+        d.app.input.mods.alt = !ctrl;
+        d.app.ctrl = ctrl;
+        d.app.bare_key = bare;
+        d.key(key);
+        d.app.bare_key = None;
+        d.app.ctrl = false;
+        d.app.input.mods = input::Mods::default();
+        let got: Vec<&Command> = d.app.minted[before..]
+            .iter()
+            .filter_map(|o| o.2.last())
+            .collect();
+        assert_eq!(got, [&want], "{bare:?}");
+    }
+    d.app.input.selection = vec![own];
+    d.key(ch("b"));
+    assert_eq!(
+        (d.app.input.page, d.app.input.placing),
+        (Some(input::OPTION_BUILD), None),
+        "B opens the economic page"
+    );
+}

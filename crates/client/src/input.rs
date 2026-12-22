@@ -227,10 +227,11 @@ pub const PAGE_KEYS: [(char, bool, i32, i32); 25] = [
 /// entries for a selection holding a citizen (`default_types` 50, which
 /// `lookup` counts as `COUNT_PEASANTS` for options 0 to 3), each `(key,
 /// shift, ctrl, option)` with no type, so `Options::exec`'s cases 0 to 2
-/// open that page: Y and shift B the military page, W and ctrl B the
-/// wonders'. B itself (387, the economic page) is ours' Barracks
-/// ([`BUILD_KEYS`]), and V (392, `OPTION_REPAIR`) is not built.
-pub const PAGE_OPENERS: [(char, bool, bool, i32); 4] = [
+/// open that page: B the economic page (387, item 5506, §113.4), Y and
+/// shift B the military, W and ctrl B the wonders'. V (392,
+/// `OPTION_REPAIR`) is [`Input::repair_reach`]'s.
+pub const PAGE_OPENERS: [(char, bool, bool, i32); 5] = [
+    ('b', false, false, OPTION_BUILD),
     ('y', false, false, OPTION_BUILD_MILITARY),
     ('b', true, false, OPTION_BUILD_MILITARY),
     ('w', false, false, OPTION_BUILD_WONDER),
@@ -589,13 +590,49 @@ pub fn trained_as(sim: Option<&sim::Sim>, who: usize, ti: i32) -> i32 {
     })();
     resolved.unwrap_or(ti)
 }
-/// The keys that choose a building to place: the Farm (`TypeIndex` 417)
-/// and the Barracks (427, item 4195). Ours, not the original's hotkeys.
-///
-/// The HUD's two buttons are laid from it, labelled by the key. Since item
-/// 5411 (§80.6) F reaches `OPTION_FORWARD` first on every unit selection,
-/// so the Farm's row is the button's alone.
-pub const BUILD_KEYS: &[(char, i32)] = &[('f', 417), ('b', 427)];
+/// The HUD's build button, `(its label, the type it places)`: the Farm
+/// (`TypeIndex` 417). Ours, and a button's alone: F is `OPTION_FORWARD`
+/// (item 5411, §80.6), and since item 5506 (§113.4) B opens the economic
+/// page ([`PAGE_OPENERS`]) where ours placed a Barracks.
+pub const BUILD_KEYS: &[(char, i32)] = &[('f', 417)];
+
+/// **The panel's keys** (item 5506, `docs/CLIENT_INPUT.md` §113), each
+/// `(entry, key, ctrl, alt, kind, event)`: the mode-0 entries whose arm the
+/// layer already had for a button and no key reached. `kind` is the entry's
+/// `default_types`, which [`Input::kind_holds`] reads; no row takes shift.
+/// Entry 387 is [`PAGE_OPENERS`]'.
+pub const PANEL_KEYS: [(usize, char, bool, bool, i32, Event); 12] = [
+    (
+        148,
+        DELETE,
+        true,
+        false,
+        -1,
+        Event::Disband { all: DISBAND_ALL },
+    ),
+    (149, 'g', false, false, -6, Event::Garrison),
+    (150, 't', false, false, -6, Event::Transport),
+    (151, 'e', true, false, -3, Event::AutoExplore),
+    (154, 'm', false, false, -3, Event::Pick(OPTION_MOVE_TO)),
+    (155, 'a', false, false, -6, Event::Pick(OPTION_ATTACK_TO)),
+    (158, 'h', false, false, -3, Event::Halt),
+    (191, 'r', false, false, -2, Event::Pick(OPTION_GATHER)),
+    (274, 'y', false, false, CITY_TYPE, Event::Alarm),
+    (275, 'z', false, false, CITY_TYPE, Event::Alarm),
+    (276, 'e', false, false, CITY_TYPE, Event::Rename),
+    (393, 'z', false, true, CITIZEN_TYPE, Event::Alarm),
+];
+
+/// The two types [`PANEL_KEYS`] counts: the city (`VILLAGE`) and the
+/// Citizen (`PEASANTS`).
+const CITY_TYPE: i32 = 0x19e;
+const CITIZEN_TYPE: i32 = 0x32;
+
+/// Whether alt and `k` are a [`PANEL_KEYS`] row's: the window hands such a
+/// key over bare, as [`form_row`]'s, since a platform composes it.
+pub fn panel_alt_key(k: char, shift: bool) -> bool {
+    !shift && PANEL_KEYS.iter().any(|r| r.3 && r.1 == k)
+}
 
 /// **How far `OPTION_ADVANCE` steps** (`Options::exec@007188c0`'s
 /// `case 0x18`, `local_34 = 0x480`; item 5411, §80.6): one and a half
@@ -955,9 +992,12 @@ pub const AUTO_EXPLORE_SET: i32 = -1;
 /// **The disband button's `all`**: `Options::exec@007188c0` case `0xf`,
 /// `Options::do_disband@0071df20(0)`, so `Group::action_disband@0070e260`
 /// stops after the first member it disbands (item 4287,
-/// `docs/CLIENT_INPUT.md` §29). Case `0x10` (`OPTION_DISBAND_ALL`) passes 1;
-/// it is not minted.
+/// `docs/CLIENT_INPUT.md` §29).
 pub const DISBAND_ONE: i32 = 0;
+
+/// **Ctrl Delete's `all`** (item 5506, §113): case `0x10`,
+/// `OPTION_DISBAND_ALL`, is `do_disband(1)`: every member.
+pub const DISBAND_ALL: i32 = 1;
 
 /// **The stance button's option**: `Options::do_stance@00721480`'s −1, the
 /// cycle, which `Group::action_stance@0070d440` steps one option forward
@@ -1215,12 +1255,14 @@ pub enum Event {
     /// keys held at the press: shift `QUEUE_LAST`, else alt `QUEUE_FIRST`,
     /// else `QUEUE_NEW`.
     Form(i32),
-    /// A press on the selection's disband button (item 4287,
-    /// `docs/CLIENT_INPUT.md` §29): `Options::exec@007188c0` case `0xf`,
-    /// `Options::do_disband@0071df20(0)`, which writes the selection's
-    /// `group` and `disband(0)` (`CommandManager::issue_disband@00941ad0`).
-    /// The HUD's alone.
-    Disband,
+    /// The disband button's press and Delete's (item 4287,
+    /// `docs/CLIENT_INPUT.md` §29), `all` 0, `Options::exec@007188c0` case
+    /// `0xf`; and ctrl Delete's (item 5506, §113), `all` 1, case `0x10`:
+    /// `Options::do_disband@0071df20(all)`, which writes the selection's
+    /// `group` and `disband(all)` (`CommandManager::issue_disband@00941ad0`).
+    Disband {
+        all: i32,
+    },
     /// A press on the selection's auto-explore button (item 4288,
     /// `docs/CLIENT_INPUT.md` §31): `Options::exec@007188c0` case `0x21`,
     /// `Options::do_auto_explore@0071cbf0(−1)`, which writes the
@@ -5017,8 +5059,7 @@ impl Input {
     /// `docs/CLIENT_INPUT.md` §80.9): plain A with no ctrl, alt or shift
     /// on a selection of units. Entry 155 (`OPTION_ATTACK_TO`, kind −6)
     /// comes first and takes a group holding a land or sea unit, else one
-    /// holding a helicopter (`0x136`); ours does not build it, and A then
-    /// does nothing. Entry 160 (kind −5) takes what is left: a group whose
+    /// holding a helicopter (`0x136`): [`PANEL_KEYS`]' row. Entry 160 (kind −5) takes what is left: a group whose
     /// air units less its helicopters are not zero, which is a group of
     /// planes alone. `GroupData::count` asks every live member, a plane in
     /// its Airport included.
@@ -5064,6 +5105,84 @@ impl Input {
             }
         }
         (surface, helicopters, planes)
+    }
+
+    /// **Whether the selection passes an entry's kind** (item 5506,
+    /// `docs/CLIENT_INPUT.md` §113.4), `KeyMap::lookup@007d4780` on its
+    /// `default_types`: −1 any selection, none included; −2 buildings; −3
+    /// units; −6 units holding one of land or sea or a helicopter; else the
+    /// type counted, by a building or by one of the slot's own units.
+    fn kind_holds(&self, kind: i32, view: &View) -> bool {
+        match kind {
+            -1 => true,
+            -2 => self.building && !self.selection.is_empty(),
+            -3 => self.units_selected(),
+            -6 => {
+                let (surface, helicopters, _) = self.air_counts(view.sim);
+                self.units_selected() && surface + helicopters > 0
+            }
+            CITY_TYPE => holds_type(view.scene, &self.selection, kind),
+            _ => !self.building && self.counts_type(kind, view.scene, view.sim),
+        }
+    }
+
+    /// **The [`PANEL_KEYS`] row a key reaches**, `(entry, event)`: the whole
+    /// key, no shift, whose kind the selection passes.
+    fn panel_key(&self, k: char, view: &View) -> Option<(usize, Event)> {
+        let Mods { shift, ctrl, alt } = self.mods;
+        if shift {
+            return None;
+        }
+        PANEL_KEYS
+            .iter()
+            .find(|r| (r.1, r.2, r.3) == (k, ctrl, alt) && self.kind_holds(r.4, view))
+            .map(|r| (r.0, r.5))
+    }
+
+    /// **Whether the panel holds `OPTION_TRANSPORT` greyed**, the one button
+    /// of [`PANEL_KEYS`]' that ours greys: with no build page open, every
+    /// unit of the selection that offers it (a captain, in a group) offers
+    /// it greyed, as `Options::add@0072c290` joins a group's adds.
+    fn transport_greyed(&self, sim: Option<&sim::Sim>) -> bool {
+        let Some(sim) = sim.filter(|_| self.page.is_none()) else {
+            return false;
+        };
+        let group = self.selection.len() > 1;
+        let captain = |id: ObjId| {
+            sim.unit_by_o(id.who, id.o)
+                .is_some_and(|u| sim.units[u].captain)
+        };
+        let mut offered = self
+            .selection
+            .iter()
+            .filter(|&&id| !group || captain(id))
+            .flat_map(|&id| -> Vec<Button> {
+                match citizen_of(sim, self.player, id) {
+                    Some(u) => standard_adds(sim, u).into_iter().map(|a| a.1).collect(),
+                    None => other_unit_adds(sim, self.player, id)
+                        .into_iter()
+                        .map(|a| a.0)
+                        .collect(),
+                }
+            })
+            .filter(|b| b.option == OPTION_TRANSPORT)
+            .peekable();
+        offered.peek().is_some() && offered.all(|b| b.disable != 0)
+    }
+
+    /// **A panel key's press** (item 5506, §113.4), `Options::exec@007188c0`:
+    /// a button the panel holds greyed returns ahead of everything, so an
+    /// armed pick stands; else the common block, and the event where
+    /// `Group::can_activate(0, −1)` holds, every member the slot's own.
+    fn panel_press(&mut self, frame: i32, ev: Event, view: &View) -> Option<Order> {
+        if ev == Event::Transport && self.transport_greyed(view.sim) {
+            return None;
+        }
+        self.exec_no_option();
+        if self.foreign() {
+            return None;
+        }
+        self.event(frame, ev, view)
     }
 
     /// **Y's and E's reach on the air** (item 5442,
@@ -6125,7 +6244,7 @@ impl Input {
             return None;
         }
         Some(match k {
-            DELETE => Event::Disband,
+            DELETE => Event::Disband { all: DISBAND_ONE },
             't' => Event::Stance,
             'q' => Event::Infinite,
             'f' => Event::CityGather(CITY_GATHER_TYPES[0]),
@@ -6625,17 +6744,31 @@ impl Input {
                 let cmd = Command::Stance { stance };
                 Some((frame, play, vec![self.group(view.scene), cmd]))
             }
-            Event::Disband => {
-                // `do_disband(0)`: a selection that `can_activate`, in a
+            Event::Disband { all } => {
+                // `do_disband(all)`: a selection that `can_activate`, in a
                 // game whose semaphore's `0x10` bit is clear, writes its
                 // `group` and `disband(0)` unless `validate_disband`
                 // refuses — never for a unit group; for buildings, the
-                // walk's `disband_refused`, which the layer leaves to the
-                // walk as `action_disband` re-asks it.
+                // walk's `disband_refused` and, the presser's own arms on
+                // a city, `city_disband_refused` (item 5506, §113.4).
                 if self.selection.is_empty() || self.line.is_some() {
                     return None;
                 }
-                let cmd = Command::Disband { all: DISBAND_ONE };
+                if self.building
+                    && let Some(sim) = view.sim
+                {
+                    let list: Vec<usize> = self
+                        .selection
+                        .iter()
+                        .filter_map(|id| sim.building_by_o(id.who, id.o))
+                        .collect();
+                    if sim.disband_refused(&list)
+                        || list.iter().any(|&b| sim.city_disband_refused(b))
+                    {
+                        return None;
+                    }
+                }
+                let cmd = Command::Disband { all };
                 Some((frame, play, vec![self.group(view.scene), cmd]))
             }
             Event::AutoExplore => {
@@ -7177,6 +7310,11 @@ impl Input {
             }
             Event::Key(k) => {
                 if self.selection.is_empty() {
+                    // Ctrl Delete alone is for any selection, none
+                    // included: its common block runs, its arm does not.
+                    if self.panel_key(k, view).is_some() {
+                        self.exec_no_option();
+                    }
                     return None;
                 }
                 // The keymap's defaults first (item 4868): `KeyMap::lookup`
@@ -7205,6 +7343,13 @@ impl Input {
                         .into_iter()
                         .filter(|r| r.1 == k && r.2 == ctrl && !alt)
                         .find(|r| holds_type(view.scene, &self.selection, r.3));
+                    // The panel's keys (item 5506, §113.4): 148, 191 and
+                    // 274 to 276, yielding to a typed row of a lower entry.
+                    if let Some((entry, ev)) = self.panel_key(k, view)
+                        && typed.is_none_or(|r| entry < r.0)
+                    {
+                        return self.panel_press(frame, ev, view);
+                    }
                     // The Airport's Y and E (item 5442, §90.4): 324 and 325,
                     // in the same walk, ahead of the Market's rows.
                     if let Some(entry) = self.air_key(k, view)
@@ -7258,17 +7403,22 @@ impl Input {
                         }
                         return None;
                     }
+                    // The panel's keys (item 5506, §113.4): 148 to 158, and
+                    // 393, the one entry on alt Z.
+                    if let Some((_, ev)) = self.panel_key(k, view) {
+                        return self.panel_press(frame, ev, view);
+                    }
                     // `OPTION_ATTACK_GROUND` (item 5417, §80.8): entry 159,
                     // the first mode-0 entry on plain B, where the leader
-                    // attacks the ground; ahead of the spell rows and ours'
-                    // Barracks key.
+                    // attacks the ground; ahead of the spell rows and the
+                    // economic page's opener.
                     if self.attack_ground_reach(k, view, None) {
                         self.arm_attack_ground();
                         return None;
                     }
                     // `OPTION_AIRSTRIKE` (item 5421, §80.9): entry 160,
-                    // plain A on a group of planes alone, once 155 (not
-                    // built) has failed.
+                    // plain A on a group of planes alone, once 155 has
+                    // failed.
                     if self.airstrike_reach(k, view) {
                         self.arm_airstrike();
                         return None;
@@ -7288,7 +7438,7 @@ impl Input {
                     }
                     // The spell keys (item 5372, §73): entries 377 to 386
                     // and 394 to 396, after the page's mode 1 and before
-                    // the openers (388 to 391) but for To Arms and the
+                    // the openers (387 to 391) but for To Arms and the
                     // Militia's, whose Q no opener holds.
                     if let Some(t) = self.spell_key(k, view.scene, view.sim) {
                         return self.event(frame, Event::Spell(t), view);
@@ -7303,19 +7453,7 @@ impl Input {
                     if let Some(option) = self.page_opener(k, view.sim) {
                         let n = view.sim.map_or(3, pages_of);
                         self.page = turn(option, self.page, n);
-                        return None;
                     }
-                    let Mods { ctrl, alt, .. } = self.mods;
-                    if ctrl || alt {
-                        return None;
-                    }
-                    let &(_, ty) = BUILD_KEYS.iter().find(|(c, _)| *c == k)?;
-                    if !self.may_place(ty, view.sim) {
-                        return None;
-                    }
-                    self.garrisoning = false;
-                    self.picking = None;
-                    self.placing = Some(ty);
                     None
                 }
             }
@@ -8219,7 +8357,8 @@ pub(crate) mod tests {
             press(0),
             (script::ATTACK_RESEARCH_FRAME, None, Event::Key('w')),
             press(1),
-            (script::BARRACKS_FRAME, None, Event::Key('b')),
+            (script::BARRACKS_FRAME, None, Event::Key('y')),
+            (script::BARRACKS_FRAME, None, Event::Key('k')),
             (
                 script::BARRACKS_FRAME,
                 None,
@@ -11992,7 +12131,7 @@ pub(crate) mod tests {
         let mut i = Input::new(0);
         i.selection = vec![ObjId { who: 0, o: 7 }];
         let got = |i: &Input, k| i.keymapped(k, &scene);
-        assert_eq!(got(&i, DELETE), Some(Event::Disband));
+        assert_eq!(got(&i, DELETE), Some(Event::Disband { all: DISBAND_ONE }));
         assert_eq!(got(&i, 't'), None, "T unshifted");
         for k in ['q', 'f', 'w', 'm', 'a'] {
             assert_eq!(got(&i, k), None, "{k:?} is the buildings'");
@@ -12010,7 +12149,11 @@ pub(crate) mod tests {
         assert_eq!(got(&i, DELETE), None, "not the slot's own");
         i.building = true;
         i.selection = vec![ObjId { who: 0, o: 9 }];
-        assert_eq!(got(&i, DELETE), Some(Event::Disband), "any selection");
+        assert_eq!(
+            got(&i, DELETE),
+            Some(Event::Disband { all: DISBAND_ONE }),
+            "any selection"
+        );
         assert_eq!(got(&i, 'q'), Some(Event::Infinite), "buildings, no Library");
         assert_eq!(got(&i, 'f'), None, "no city in the scene");
         i.mods.shift = false;
@@ -12221,8 +12364,8 @@ pub(crate) mod tests {
     /// `docs/CLIENT_INPUT.md` §63), with no sim: on a unit selection with
     /// a page open (`BUILD_OPTIONS`, mode 1), each [`PAGE_KEYS`] building
     /// row arms its param; B turns the page forward and shift B back. With
-    /// the page shut, Y and shift B open the military page and W and ctrl
-    /// B the wonders'; F and B stay ours ([`BUILD_KEYS`]).
+    /// the page shut, B opens the economic page (item 5506), Y and shift B
+    /// the military and W and ctrl B the wonders'.
     #[test]
     fn the_original_s_build_keys_arm_the_page_s_placement() {
         let terrain = TerrainScene::default();
@@ -12275,7 +12418,7 @@ pub(crate) mod tests {
             (None, Some(2)),
             "shift B, _BACK"
         );
-        // Mode 0: the openers; B and F ours.
+        // Mode 0: the openers.
         assert_eq!(
             press(None, 'y', false, false),
             (None, Some(1)),
@@ -12298,8 +12441,8 @@ pub(crate) mod tests {
         );
         assert_eq!(
             press(None, 'b', false, false),
-            (Some(427), None),
-            "B is ours"
+            (None, Some(0)),
+            "B, economic"
         );
         // F with the page shut is `OPTION_FORWARD` (156, item 5411): no
         // placement, no page.
@@ -15268,11 +15411,19 @@ pub(crate) mod tests {
         let mut typing = sel(&[(0, 2)], false);
         typing.line = Some(String::new());
         assert!(button(&typing).is_none(), "the entry line open");
-        assert_eq!(typing.event(9, Event::Disband, &v), None);
-        assert_eq!(Input::new(0).event(9, Event::Disband, &v), None);
+        assert_eq!(
+            typing.event(9, Event::Disband { all: DISBAND_ONE }, &v),
+            None
+        );
+        assert_eq!(
+            Input::new(0).event(9, Event::Disband { all: DISBAND_ONE }, &v),
+            None
+        );
         let disband = Command::Disband { all: DISBAND_ONE };
         let mut input = sel(&[(0, 2)], false);
-        let got = input.event(9, Event::Disband, &v).unwrap();
+        let got = input
+            .event(9, Event::Disband { all: DISBAND_ONE }, &v)
+            .unwrap();
         assert_eq!(
             got.2,
             vec![
@@ -15283,7 +15434,9 @@ pub(crate) mod tests {
                 disband.clone()
             ]
         );
-        let again = input.event(10, Event::Disband, &v).unwrap();
+        let again = input
+            .event(10, Event::Disband { all: DISBAND_ONE }, &v)
+            .unwrap();
         assert_eq!(
             again.2,
             vec![
@@ -20138,10 +20291,16 @@ pub(crate) mod tests {
         ("city_airport", 1, &[2000, 2022], [ (148, ""), (329, ""), (-1, ""), (-1, ""), (279, ""), (280, ""), (322, ""), (191, "pick 51"), (274, "000201d007e6071b"), (275, "000201d007e6071b"), (276, "popup"), (-1, ""), (320, "") ]),
     ];
     /// **Ours' presses that do what the original's do**, of the rows whose
-    /// entry is one of [`PANEL_ENTRIES`] or none. As item 5491's first act
-    /// found it, with no panel key built: the 90 are the rows the original
-    /// does nothing on, and the 65 parted are every row it acts on.
-    const PANEL_AGREED: (usize, usize) = (90, 155);
+    /// entry is one of [`PANEL_ENTRIES`] or none. Item 5491 found 90 with no
+    /// panel key built, the rows the original does nothing on; item 5506's
+    /// table answers the 65 it acts on.
+    const PANEL_AGREED: (usize, usize) = (155, 155);
+    /// **The rows whose panel, on ours' walk, holds Transport greyed**. The
+    /// packet's panel was empty, so [`PANEL_ROWS`] has their order as a
+    /// clear button's; `panel_keys.py`'s `button` probe ran each with the
+    /// button on the panel, and at `disable` 1 the original writes nothing
+    /// and an armed pick stands (at 0, the row's own order).
+    const PANEL_GREYED: &[&str] = &["citizen", "u88", "plane_u88", "citizen_u88"];
 
     /// **The panel keys against the original's packet** (item 5491,
     /// §113.2): each of [`PANEL_ROWS`]' selections on ours' walk of
@@ -20160,7 +20319,7 @@ pub(crate) mod tests {
             sim: Some(r.sim()),
             ..view(&c, &scene, &terrain)
         };
-        let (mut agreed, mut parted) = (0, Vec::new());
+        let (mut agreed, mut parted, mut greyed) = (0, Vec::new(), Vec::new());
         for (case, who, members, keys) in PANEL_ROWS {
             for ((k, ctrl, alt), (entry, want)) in PANEL_PRESSES.into_iter().zip(keys) {
                 if entry != -1 && !PANEL_ENTRIES.contains(&entry) {
@@ -20177,6 +20336,12 @@ pub(crate) mod tests {
                     },
                     ..Input::new(1)
                 };
+                let mut want = want;
+                if entry == 150 && input.transport_greyed(v.sim) {
+                    greyed.push(case);
+                    input.picking = Some(OPTION_MOVE_TO);
+                    want = "pick 9";
+                }
                 let order = input.event(1, Event::Key(k), &v);
                 let got = if let Some(o) = order {
                     let b = rondata::commands::encode(&o.2);
@@ -20201,6 +20366,7 @@ pub(crate) mod tests {
                 }
             }
         }
+        assert_eq!(greyed, PANEL_GREYED, "the rows held greyed");
         let n = agreed + parted.len();
         assert_eq!((agreed, n), PANEL_AGREED, "parted: {parted:#?}");
     }
@@ -22688,7 +22854,9 @@ pub(crate) mod tests {
     /// "a type no key of ours binds", (`queue_up` types on a panel, of
     /// them; `build` types on the citizen's pages, of them). Seen red
     /// pinned (0, 0, 0, 0).
-    const PANEL_ROSTER: (usize, usize, usize, usize) = (82, 82, 16, 16);
+    /// Item 5506 (§113.4) takes ours' `b` off [`BUILD_KEYS`], so the
+    /// Barracks is a seventeenth type and its four placements the page's.
+    const PANEL_ROSTER: (usize, usize, usize, usize) = (82, 82, 17, 17);
     /// And their orders, the package's `group` counted with its order:
     /// (`queue_up` orders on a panel, of them; `build`, of them). Item 4293
     /// adds the one shifted `build` package of a type no key binds, which
@@ -22698,7 +22866,8 @@ pub(crate) mod tests {
     /// Item 4304 adds the five dragged placements (§38), all of types no
     /// key binds, which the dragged line's miss hid: builds 44 → 54, and
     /// the Temple (437), placed only by a drag, a sixteenth type, 15 → 16.
-    const PANEL_ROSTER_ORDERS: (usize, usize, usize, usize) = (398, 398, 54, 54);
+    /// Item 5506: the Barracks' four, 54 → 58.
+    const PANEL_ROSTER_ORDERS: (usize, usize, usize, usize) = (398, 398, 58, 58);
     /// The types on no panel, by `TypeIndex`.
     const PANEL_ROSTER_OFF: &[i32] = &[];
 

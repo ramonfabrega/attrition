@@ -24,8 +24,9 @@ pub const ALT: i32 = 0x4_0000;
 
 /// **The entries whose arm is the switch's epilogue** (§67.1's Nothing,
 /// item 5358), `(entry, key)`: the press does nothing in the original.
-/// 27 and 61 share alt F3; `lookup` finds 27.
-pub const DOES_NOTHING: [(usize, i32); 36] = [
+/// 27 and 61 share alt F3; `lookup` finds 27. 85, ctrl alt T, is the one
+/// with an option, 3275, which no `OptionIndex` names (item 5506, §113.1).
+pub const DOES_NOTHING: [(usize, i32); 37] = [
     (6, 0x6002d),
     (12, 0x50057),
     (13, 0x40021),
@@ -62,6 +63,7 @@ pub const DOES_NOTHING: [(usize, i32); 36] = [
     (76, 0x70044),
     (78, 0x60079),
     (79, 0x60078),
+    (85, 0x60054),
 ];
 
 /// **The entries behind `Console::cheat_keys`** (§67.1's Cheat), off in a

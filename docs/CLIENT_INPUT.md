@@ -35,7 +35,8 @@ Each event does one thing:
   world point rather than a pixel.
 - **A key** trains or chooses:
   - With a building selected, a key in `TRAIN_KEYS` trains: `c` gives a `queue_up` of the Citizen (50), `num` 1.
-  - With units selected, a key in `BUILD_KEYS` chooses the building the next press places: `f` chooses the Farm (417).
+  - ~~With units selected, a key in `BUILD_KEYS` chooses the building the next press places: `f` chooses the Farm
+    (417).~~ The build page's keys choose it (§63); F is the original's step (§80.6), B its economic page (§113.4).
 
 **The orders reach the walk through the script's door.** `FreeRunner::issue` hands the order to the turn pump. It
 goes through `Stream::push`, which encodes and decodes the commands as a recording stores them, and then
@@ -549,7 +550,8 @@ Library. Until it is researched, `group_action_build` places nothing.
   Farm `0/2003` beside `0/3`.
 - Under the right press, `View::target` finds `1/0` and no other slot's unit within the pick.
 
-The keys are ours: `a` and `s` in `TRAIN_KEYS`, `b` in `BUILD_KEYS`. The HUD's menu grows to match
+~~The keys are ours: `a` and `s` in `TRAIN_KEYS`, `b` in `BUILD_KEYS`.~~ They are the original's: W and G (§41), and
+for the Barracks Y then K, the military page and its key (§63; ours' `b` is gone since item 5506, §113.4). The HUD's menu grows to match
 (`docs/HUD.md` §2), and its labels name the technology through `BASE_TECHTYPES`.
 
 `INPUT_ATTACKED`: **10 of 10** (`minted_attacked_at_the_opening_camera`, `ATTACK_ANCHORS`, `BARRACKS_DROP`). The boxed
@@ -7026,8 +7028,9 @@ with the page open K is the Barracks and never the Barracks' cycle.
 
 ### 63.5 Ours, not the original's
 
-- **B on a citizen with the page shut is ours, the Barracks** (`BUILD_KEYS`), and so is F (the original's
-  `_FORWARD`, 156, for units). The original's B there is 387, the economic page, and it stays unanswered.
+- ~~**B on a citizen with the page shut is ours, the Barracks** (`BUILD_KEYS`), and so is F (the original's
+  `_FORWARD`, 156, for units). The original's B there is 387, the economic page, and it stays unanswered.~~ Both are
+  the original's: F since item 5411 (§80.6), B since item 5506 (§113.4).
   With the page open, B is the original's `_NEXT`. Ctrl and alt now reach no ours' build key, because ctrl B is
   the original's wonders page.
 - A key's placement is admitted by `may_place`, the page's own test (the page offers the type, clear). That is not
@@ -11848,10 +11851,10 @@ owner byte are cleared where the original's `add` or `clear` runs, so a shift bo
 Two arms have no counterpart: a slot's leader in use (every slot the sim carries is seated) and kind 2, the walls.
 Without a walk at hand (a scene built by hand) the cull judges by the type's index alone.
 
-## 113. The keys that need no new window, run on the packet: the first act (item 5491, `docs/PLAY.md` P21)
+## 113. The keys that need no new window, run on the packet and built (items 5491 and 5506, `docs/PLAY.md` P21)
 
 *Item 5491, 2026-12-21, the first act. The thirteen panel keys' reach and arm were run on run1164's packet, and ours is
-counted against them as found. **Nothing is built: P21 stands at 294 of 360.** §113.4 is the build, 294 to 310.*
+counted against them as found, 90 of 155. **Item 5506 built them: `PANEL_AGREED` 155 of 155, P21 310 of 360** (§113.4).*
 
 ### 113.1 The sixteen entries
 
@@ -11878,9 +11881,8 @@ So of the thirteen, seven mint at the press, four arm a pick whose next press mi
 `tools/recomp/panel_keys.py` runs two probes on 16 selections of run1164's packet (frame 4528), 416 runs, every one an
 answer: `KeyMap::lookup@007d4780(0, key, 0)`, and `Options::exec@0072c4b0(option, −1, 0)` with the panel empty. The
 packet holds no cursor library and no message font, so those two calls are a `ret`, and a popup is stopped at its init.
-The table is `input::tests::PANEL_ROWS`. **Ours, as found, agrees on 90 of 155 rows** (`PANEL_AGREED`), and the 90 are
-the presses the original does nothing on. Ours does nothing on 64 of the 65 it acts on, and on the last places a Barracks
-(B on the citizen). The other 53 of the 208 belong to another key's entry and are not compared. What it settles past the scout's reading:
+The table is `input::tests::PANEL_ROWS`. **Ours, as found, agreed on 90 of 155 rows** (`PANEL_AGREED`; 155 since
+§113.4), and the 90 were the presses the original does nothing on. The other 53 of the 208 belong to another key's entry and are not compared. What it settles past the scout's reading:
 
 - **On units**, G, T and A are 149, 150 and 155 for any group with a land or sea unit or a helicopter. Planes alone
   give G none, T 161 (the transfer) and A 160. H, M and ctrl E take planes too.
@@ -11891,42 +11893,51 @@ the presses the original does nothing on. Ours does nothing on 64 of the 65 it a
 - **Ctrl Delete on a city writes nothing**: `do_disband@0071df20` asks `GroupOut::validate_disband` first.
 - **A on a plane with a helicopter** goes through `do_airstrike`, and leaves the pick armed under option 10.
 - **Another slot's selection** reaches every entry, and no arm acts.
-- **A greyed button's key does nothing at all** (read, not run): `Options::exec@007188c0` returns on `disable` ahead of
-  its common block, so an armed pick stands. Transport is the one of the thirteen ours greys.
+- **A greyed button's key does nothing at all**: `Options::exec@007188c0` returns on `disable` ahead of its common block,
+  so an armed pick stands. Run since item 5506, the probe's `button` rows: Transport's own button on the panel (the
+  `Array<Option>`'s list is `Options + 0x10`) and a spot armed. At `disable` 0 each selection writes its row's order; at
+  1 none writes, and the spot stands. Transport is the one of the thirteen ours greys.
 
-### 113.3 The two keys `keys::OURS` still lists beside B
+### 113.3 The keys `keys::OURS` listed beside B
 
 - **The arrows are the original's**: `Camera::check_scroll@008440f0` pans on the held `keystate[0x25]` to `[0x28]`
-  (§71.1). They have no key-map entry, so P21 never counts them. The list's two are stale.
+  (§71.1). They have no key-map entry, so P21 never counts them, and the list has them no longer.
 - **F3 is taken.** No entry a game reaches is on it (418 is the script editor's). `Console::on_key_down@007cc210` then
-  recalls hot-key group 12 on plain F3, as F1 to F8 do 10 to 17 (§67). Ours stores a group (§22) and has no recall on
-  any key, so this is a word of its own, with no entry number: the recall, digits and F1 to F8, F3's pause going with it.
+  recalls hot-key group 12 on plain F3, as F1 to F8 do 10 to 17 (§67). It is the list's last key, and item 5509's
+  (§116.5).
 
-### 113.4 The build
+### 113.4 The build (item 5506)
 
-1. `wholekey::DOES_NOTHING` takes `(85, 0x60054)`; `NO_OPTION_ARMS`' test filters by option −1 and 85 holds 3275, so it
-   is named there.
-2. `keys::WINDOW_ENTRIES` takes `(143, 0x63)` and `(144, 0x69)`; `App::on_pad` steps the zoom on 3 and 9, no modifier.
-3. One table in `input.rs`, twelve rows of `(entry, key, modifiers, kind, event)`, and one reader of the kinds −1, −2,
-   −3, −6, 414 and 50, from `units_selected`, `air_counts`, `holds_type` and `counts_type`. On buildings it stands ahead
-   of `air_key` and yields to a typed row of a lower entry. On units it stands after `page_key`, ahead of
-   `attack_ground_reach`.
-4. The press runs `exec_no_option`, and then the event only where every member is the slot's own. A greyed Transport
-   returns before both.
-5. `Event::Disband` carries `all`. `Sim::disband_refused` answers the city.
-6. 387 is `PAGE_OPENERS`' row `('b', false, false, OPTION_BUILD)`, after the spell rows, as its number has it.
-   `BUILD_KEYS` loses `b`, `OURS` loses 0x42, 0x25 and 0x27, and §8's sentence is struck.
-7. Alt Z reaches the layer in `App::game_key` where the form keys do, since a platform hands it over composed.
-8. The lister of §110.3 has every kind here, but `disband(1)` wants its case.
+- **`input::PANEL_KEYS`**: twelve rows of `(entry, key, ctrl, alt, kind, event)`. `Input::kind_holds` reads the six kinds.
+  On buildings the table yields to a typed row of a lower entry; on units it stands after the open page's keys and ahead
+  of 159. `play::keys` holds each row's key, kind, mode and option to the install's tables.
+- **The press** (`Input::panel_press`) runs the common block, then the event where every member is the slot's own. A
+  greyed Transport returns before both. It is greyed when every unit offering it offers it greyed, as `Options::add`
+  joins a group's adds (`Input::transport_greyed`): four of the packet's rows on ours' walk (`PANEL_GREYED`), each
+  compared with the `button` run at `disable` 1.
+- **387 is `PAGE_OPENERS`' first row.** `BUILD_KEYS` lost `b`: it is the HUD's Farm button alone. The attacked script
+  (§8) places its Barracks by Y then K.
+- **`disband(1)`**, and a city's refusal. `Sim::disband_refused` is the pump's and never asked a city's own arms, so ours
+  minted a Delete on a capital that the original drops. `Sim::city_disband_refused` is those arms of
+  `GroupOut::validate_disband@0070a4a0`: the capital (`city_flags & 0x10`), another live leader's old capital
+  (`was_capital_flags`), or a member that is not `NO_CITY`. The first and the third refuse the console's own slot alone,
+  so the presser asks them, for Delete, ctrl Delete and the box alike, and the pump does not.
+- **85** is `wholekey::DOES_NOTHING`'s, the one row of it with an option. **143 and 144** are PageDown's and PageUp's
+  press off the keypad's 3 and 9 (`App::on_pad`), and the digit then reaches no typed key's arm.
+- **Alt Z** is handed over bare, as the form keys are, since a platform composes it.
 
-The numbers: `PANEL_AGREED` to 155 of 155, `ORIGINAL_KEYS` to (310, 360), `UNANSWERED` to 50.
+The numbers: `PANEL_AGREED` 155 of 155, `ORIGINAL_KEYS` (310, 360), `UNANSWERED` 50. The order's effect is
+`driven::effects`' `disband, all` beside the kinds it had.
 
 ### 113.5 What is not established
 
-- That the panel's `disable` is ever set on the other twelve. The run's panel was empty.
-- What `do_airstrike` leaves to the next press under option 10 on a mixed air group.
+- ~~That the panel's `disable` is ever set on the other twelve.~~ What a set `disable` does is run (§113.2); that the
+  original ever sets it on the other twelve is not read, and ours greys none of them.
+- What `do_airstrike` leaves to the next press under option 10 on a mixed air group: ours arms the pick alone.
 - The keys with a build page open. `lookup` was run in mode 0 alone; §63 has the page's keys first.
 - The zoom twins' and entry 85's arms are read, not run.
+- Of a city's three refusals the packet runs one, a capital's (the `city` row). The other two are read.
+- Alt Z on another slot's citizen reaches 393 and clears an armed pick; ours counts the slot's own and leaves it.
 
 ## 114. A person's game is kept (item 5500, `docs/PLAY.md` P31)
 
