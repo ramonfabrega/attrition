@@ -262,6 +262,46 @@ pub fn group_halt(built: &mut Built, who: i32, objects: &[i16]) -> usize {
     g.list.len()
 }
 
+/// A `group` command (0x00) and the `trade` behind it (item 5499,
+/// `docs/CLIENT_INPUT.md` §110.5): [`group_move_to`]'s group, then
+/// `Group::action_trade@00701cc0` ([`sim::Sim::group_action_trade`]) on the
+/// building `near`, an `(object, player)` pair, its far end `far` or, at
+/// `(-1, -1)`, the route's own pick.
+///
+/// Returns the group's size, 0 when no listed object is a live unit of
+/// `who` in the simulation; a building this simulation cannot name gives
+/// no order, and the group is still pushed.
+pub fn group_trade(
+    built: &mut Built,
+    who: i32,
+    objects: &[i16],
+    near: (i32, i32),
+    far: (i32, i32),
+    queued: i32,
+) -> usize {
+    let mut g = sim::groups::group::Group::stack(who as sim::Player);
+    for &o in objects {
+        if let Some(u) = listed_unit(built, who, o) {
+            built.sim.group_add(&mut g, u);
+        }
+    }
+    if g.list.is_empty() || !built.sim.command().push_group(&mut g, true) {
+        return 0;
+    }
+    let named = |(o, p): (i32, i32)| {
+        let p = sim::Player::try_from(p).ok()?;
+        built.sim.building_by_o(p, i16::try_from(o).ok()?)
+    };
+    if let Some(b) = named(near) {
+        let far = named(far);
+        built
+            .sim
+            .command()
+            .group_action_trade(&g, b, far, queue_pos(queued));
+    }
+    g.list.len()
+}
+
 /// A `group` command (0x00) and the `patrol` (0x0a) behind it, into the
 /// simulation the way the turn pump walks them (`docs/COMMANDS.md` §3;
 /// `docs/ORDERS.md` §27) — [`group_move_to`]'s group, then
@@ -294,37 +334,34 @@ pub fn group_patrol(built: &mut Built, who: i32, objects: &[i16], to: Pos, queue
 /// A `group` command (0x00) and the `attack_ground` behind it, for a group
 /// whose leader is a plane (item 3911, `docs/GOLDEN.md` §158):
 /// `CommandPackage::process_attack_ground@009494a0` →
-/// `Group::action_attack_ground`'s air arm,
-/// [`sim::Sim::group_action_air_attack_ground`]. `None` for any other
-/// group: the ground arm is walked (`sim::groups::attack_ground_view`) and not
-/// wired (parked 3425a).
-pub fn group_air_attack_ground(
+/// `Group::action_attack_ground`, whose air arm is
+/// [`sim::Sim::group_action_air_attack_ground`]; and since item 5499 any
+/// other group of units, whose ground arm gives each member that can
+/// attack ground its order ([`sim::Sim::group_action_attack_ground`]).
+///
+/// Returns the group's size, 0 when no listed object is a live unit of
+/// `who` in the simulation.
+pub fn group_attack_ground(
     built: &mut Built,
     who: i32,
     objects: &[i16],
     to: Pos,
     queued: i32,
-) -> Option<usize> {
-    let player = who as sim::Player;
-    let mut g = sim::groups::group::Group::stack(player);
+) -> usize {
+    let mut g = sim::groups::group::Group::stack(who as sim::Player);
     for &o in objects {
-        let unit = listed_unit(built, who, o);
-        if let Some(u) = unit {
+        if let Some(u) = listed_unit(built, who, o) {
             built.sim.group_add(&mut g, u);
         }
     }
-    let leader = built.sim.group_find_leader(&g)?;
-    if !built.sim.is_plane(leader) {
-        return None;
-    }
-    if !built.sim.command().push_group(&mut g, true) {
-        return Some(0);
+    if g.list.is_empty() || !built.sim.command().push_group(&mut g, true) {
+        return 0;
     }
     built
         .sim
         .command()
-        .group_action_air_attack_ground(&g, to, queue_pos(queued));
-    Some(g.list.len())
+        .group_action_attack_ground(&g, to, queue_pos(queued));
+    g.list.len()
 }
 
 /// A `group` command (0x00) and the `recall` (0x23) behind it (item 3911,
@@ -1841,9 +1878,6 @@ impl Stream {
             Command::SpeedUp | Command::SpeedDown => {
                 done.skip(&it.cmd, "the window's clock, not the simulation's");
             }
-            Command::Trade { .. } => {
-                done.skip(&it.cmd, "no entry: `trade_view` is walked and not wired");
-            }
             _ => done.skip(&it.cmd, "not mapped"),
         }
     }
@@ -1946,6 +1980,17 @@ impl Stream {
                 group_guard(built, it.who, &objects, *ox, *whom, *queued)
             }
             Command::Halt => group_halt(built, it.who, &objects),
+            // Item 5499 (`docs/CLIENT_INPUT.md` §110.5).
+            Command::Trade {
+                ox,
+                whom,
+                oxx,
+                whose,
+                queued,
+            } => {
+                let (near, far) = ((*ox, *whom), (*oxx, *whose));
+                group_trade(built, it.who, &objects, near, far, *queued)
+            }
             // **The kinds of item 5498** (`docs/CLIENT_INPUT.md` §110.3).
             // `Group::action_*` splits on the group's kind (`+0x49`), which
             // its first object fixes ([`led_by_a_building`]).
@@ -2010,15 +2055,14 @@ impl Stream {
             Command::AttackGround { to_x, to_y, queued } => {
                 let to = Pos::new(*to_x, *to_y);
                 let queued = i32::from(*queued);
-                match group_air_attack_ground(built, it.who, &objects, to, queued) {
-                    Some(n) => n,
-                    None => {
-                        // The ground arm and a Silo's: walked, not wired
-                        // (`attack_ground_view`, parked 3425a).
-                        done.skip(&it.cmd, "only a plane's attack_ground has an entry");
-                        return true;
-                    }
+                if led_by_a_building(built, it.who, &objects) {
+                    // A Silo's: `Group::action_attack_ground`'s building arm
+                    // hands the missiles inside to `action_air_attack_ground`,
+                    // whose missile arms are its SEAM (5499a).
+                    done.skip(&it.cmd, "a building's attack_ground has no entry");
+                    return true;
                 }
+                group_attack_ground(built, it.who, &objects, to, queued)
             }
             _ => return false,
         };

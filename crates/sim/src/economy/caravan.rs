@@ -211,7 +211,7 @@ impl Sim {
         let Some(home) = self.find_trade_city(self.units[u].owner, self.units[u].pos) else {
             return false;
         };
-        self.add_trade_order(u, home);
+        self.add_trade_order(u, home, None, QueuePos::New, false);
         true
     }
 
@@ -430,26 +430,58 @@ impl Sim {
         }
     }
 
-    /// `Unit::add_trade_order@005e4dc0` with `QUEUE_NEW` and no far city:
-    /// the order list is cleared and one `TRADE_ROUTE` put on it.
-    fn add_trade_order(&mut self, u: usize, home: usize) {
+    /// **`Unit::add_trade_order@005e4dc0(home, who, far, whose, queue,
+    /// action)`**: `unit_masks & 0x200` cleared, one `TRADE_ROUTE` on the
+    /// list, its `started` and `loaded` 0. `think_caravan` passes
+    /// `QUEUE_NEW`, no far city and 0; a person's trade order its own queue
+    /// and 1 (`Group::action_trade@00701cc0`, item 5499).
+    ///
+    /// **A home in another region than the unit's** (`5e4ef0` on) turns
+    /// `unit_masks & 0x800000` on for a unit its leader's transport level
+    /// carries and that can ever transport.
+    pub(crate) fn add_trade_order(
+        &mut self,
+        u: usize,
+        home: usize,
+        dest: Option<usize>,
+        queue: QueuePos,
+        action: bool,
+    ) {
         // `005e4dc0:29`: every trade order starts with `unit_masks & 0x200`
         // clear (item 4234).
         self.units[u].trade_unloaded = false;
+        let at = self.world.tregion_alt(self.units[u].pos.tile());
+        let home_at = self.world.tregion_alt(self.cities.cities[home].pos.tile());
+        if at != home_at {
+            let level = self
+                .ai
+                .transport
+                .get(self.units[u].owner as usize)
+                .map(|t| t.level());
+            if level.is_some_and(|l| self.unit_transport_type(u) <= l)
+                && self.unit_can_ever_transport(u)
+            {
+                self.units[u].auto_transport = true;
+            }
+        }
         // `think_caravan` passes 0 as `add_trade_order`'s last argument,
         // which clears the order's bit 4 (`005e4dc0`); run357's block 5773
         // prints `flags 0`. A trade order is never a transit move, so
         // `get_action` finds it either way.
         let order = crate::orders::Order {
-            flags: 0,
+            flags: if action {
+                crate::orders::flag::ACTION
+            } else {
+                0
+            },
             body: Body::Trade(TradeOrder {
                 home,
-                dest: None,
+                dest,
                 started: false,
                 loaded: false,
             }),
         };
-        self.enqueue_order(u, order, QueuePos::New);
+        self.enqueue_order(u, order, queue);
     }
 
     // ------------------------------------------------------------------

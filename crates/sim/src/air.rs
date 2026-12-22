@@ -2128,9 +2128,14 @@ impl Sim {
     /// else within `[min_range × 0xc0 − 6, max_range × 0xc0 + 6]`.
     /// run1505b's Bomber releases from 922 off the point on 846.
     pub(crate) fn point_in_range(&self, u: usize, at: Pos) -> bool {
+        self.point_in_range_from(u, self.units[u].pos, at)
+    }
+
+    /// [`Self::point_in_range`] asked from another point than the unit's
+    /// own (`do_attack_ground`'s spot, item 5499).
+    pub(crate) fn point_in_range_from(&self, u: usize, here: Pos, at: Pos) -> bool {
         let me = crate::combat::Obj::Unit(u);
         let p = self.profile(me);
-        let here = self.units[u].pos;
         let d = (vector_dist(at.x - here.x, at.y - here.y) - p.big_radius).max(0);
         if p.max_range == 0 {
             return d <= 0x66;
