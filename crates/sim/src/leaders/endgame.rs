@@ -34,6 +34,11 @@ pub const DEFEAT_CASCADE: i32 = 5;
 pub const DEFEAT_ELIMINATION: i32 = 1;
 /// `defeat_type` of `Leader::lost_a_city`'s last-city arm (§10.2).
 pub const DEFEAT_CONQUEST: i32 = 0;
+/// `defeat_type` of a lost capital under `ELIMINATION` 2 (§10.2).
+pub const DEFEAT_SUDDEN_DEATH_CAPITAL: i32 = 2;
+/// `defeat_type` of a lost city of one's own race under `ELIMINATION` 3
+/// (§10.2).
+pub const DEFEAT_SUDDEN_DEATH: i32 = 3;
 /// `defeat_type` of the world's end, `Game::defeat_all@00592aa0`'s
 /// `Leader::defeat(8, -1, 0)` (item 5249, `docs/RECGAME.md` §128).
 pub const DEFEAT_ARMAGEDDON: i32 = 8;
@@ -44,6 +49,9 @@ pub const VICTORY_CONQUEST: i32 = 0;
 pub const VICTORY_WONDER: i32 = 1;
 /// `victory_type` of the territory arm (§10.2).
 pub const VICTORY_TERRITORY: i32 = 2;
+/// `victory_type` of the Tech Race, `Leader::gain_tech@006dcb60:1246`
+/// (`docs/TECH.md` step 9).
+pub const VICTORY_TECH_RACE: i32 = 3;
 /// `victory_type` of the score goal's arm (`docs/RECGAME.md` §209).
 pub const VICTORY_SCORE: i32 = 4;
 /// `victory_type` of the income goal's arm (`docs/RECGAME.md` §209).
@@ -179,6 +187,64 @@ impl Sim {
             e.defeated_by = i32::from(by);
         }
         true
+    }
+
+    /// **`Leader::lost_a_city@006dc6d0`** by the lobby's `ELIMINATION`
+    /// (`docs/LEADERS.md` §10.2; `docs/RECGAME.md` §213):
+    ///
+    /// - 2, Sudden Death Capital: a lost capital is the defeat, type 2,
+    ///   unless a Persian (tribe bonus `0x17`) still holds one of its own;
+    ///   any other city goes to the last arm;
+    /// - 3, Sudden Death: a lost city of the loser's own race (`own`) is the
+    ///   defeat, type 3. Any other is nothing, the last one too;
+    /// - 0 and 1: a leader with no city left is defeated, type 0.
+    ///
+    /// The arms of 2 and 3 are one reading: no game against the original has
+    /// closed on them.
+    ///
+    /// SEAM: the Global Government arm ahead of them (type 1 at once under
+    /// `ELIMINATION` 1, a holder of `GLOBAL_GOVERNMENT_BONUS` on the captor's
+    /// side) is not built, and `leader_flags2 & 1`, which keeps a leader with
+    /// no city in, is the scenario loader's alone.
+    pub(crate) fn lost_a_city(
+        &mut self,
+        who: Player,
+        was_capital: bool,
+        own: bool,
+        captor: Option<Player>,
+    ) {
+        let ty = match self.ai.lobby.elimination {
+            2 if was_capital => {
+                let persian = self.tables.tech_tree.has_tribe_bonus(
+                    &self.tables.setup,
+                    &self.tech[usize::from(who)],
+                    0x17,
+                );
+                (!persian || !self.holds_own_capital(who, None))
+                    .then_some(DEFEAT_SUDDEN_DEATH_CAPITAL)
+            }
+            3 => own.then_some(DEFEAT_SUDDEN_DEATH),
+            _ => (self.city_num(who) == 0).then_some(DEFEAT_CONQUEST),
+        };
+        if let Some(ty) = ty {
+            self.defeat(who, ty, captor);
+        }
+    }
+
+    /// **`Unit::close@0060ee50:246`**: a counted unit's close, once the count
+    /// is down, defeats an owner left with no unit (`+0x93c`, the census's
+    /// `active`) and no city, type 0 and no captor. It asks nothing of a
+    /// leader already defeated, so a later close re-stamps one no captor took
+    /// ([`Sim::defeat_by_stamp`]). A decoy's close asks it too: the decoy bit
+    /// gates the count and not this.
+    pub(crate) fn last_unit_closed(&mut self, who: Player) {
+        let w = usize::from(who);
+        if w < self.leaders.endgame.len().min(8)
+            && self.ai.ai.get(w).is_some_and(|a| a.census.active == 0)
+            && self.city_num(who) == 0
+        {
+            self.defeat(who, DEFEAT_CONQUEST, None);
+        }
     }
 
     /// `Leader::defeat`'s two stores past its guards (`:68`–`:69`):

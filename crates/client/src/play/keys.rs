@@ -48,6 +48,8 @@ pub const SHIFT: i32 = 0x1_0000;
 /// map whose key the client answers as the original does, of every bound
 /// entry. The row's cell in `docs/PLAY.md` is this, K of M. M was 403 to
 /// item 5379, which took [`LEFT_OUT`]'s 43 out of it (DECISIONS 198 §5).
+/// It compares two tables; what the window does on each key is
+/// `driven::press`'s count (item 5512).
 pub const ORIGINAL_KEYS: (usize, usize) = (310, 360);
 
 /// **The bound entries that leave M** (item 5379, `docs/CLIENT_INPUT.md`

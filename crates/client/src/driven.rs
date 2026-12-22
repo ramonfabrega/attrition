@@ -1555,6 +1555,7 @@ mod endwin;
 mod keys;
 mod map_right;
 mod orders;
+mod press;
 mod scroll;
 mod spells;
 mod windows;

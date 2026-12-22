@@ -21,8 +21,7 @@ impl Sim {
     pub(crate) fn seen_ally_reach(&self, who: crate::Player) -> u8 {
         let n = self.territory.players.len().min(8);
         let human = |p: usize| self.cities.nation.get(p).is_some_and(|x| x.human);
-        let defender = self.ai.lobby.game_rules == 8
-            && self.tech.get(who as usize).is_some_and(|p| p.team == 0);
+        let defender = self.ai.lobby.game_rules == 8 && self.get_team(who) == 0;
         let mut m = 0u8;
         for u in 0..n {
             let w = who as usize;

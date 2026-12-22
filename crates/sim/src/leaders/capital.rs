@@ -211,22 +211,34 @@ impl Sim {
 
     /// E2, `Build::close@00628980`'s Forbidden City arm (`62912e`, §11): an
     /// active one closing while another leader holds the owner's former
-    /// capital is the capital's loss, then `lost_a_city(O, 1, 1, A)`.
+    /// capital is the capital's loss, then `lost_a_city(O, 1, 1, A)`. Under
+    /// `ELIMINATION` 3 (`:395`-`:424`) it is `lost_a_city(O, 0, 1, j)` instead
+    /// for every live city `O` founded, `j` its holder, slot by slot.
     ///
     /// SEAM: tribe bonus `0x17`'s second `find_capital` and
     /// `semaphore[1] & 8` are not carried.
     pub(crate) fn forbidden_city_close(&mut self, b: usize) {
         let who = self.buildings[b].owner;
-        if !self.buildings[b].active
-            || !self.is_forbidden_city(b)
-            || self.ai.lobby.elimination == 3
-            || self.capital_holder(who) == who
-        {
+        if !self.buildings[b].active || !self.is_forbidden_city(b) {
+            return;
+        }
+        if self.ai.lobby.elimination == 3 {
+            for j in 0..self.leaders.endgame.len().min(8) as Player {
+                for c in 0..self.cities.cities.len() {
+                    let city = &self.cities.cities[c];
+                    if city.alive && city.owner == j && city.founder == who {
+                        self.lost_a_city(who, false, true, Some(j));
+                    }
+                }
+            }
+            return;
+        }
+        if self.capital_holder(who) == who {
             return;
         }
         let holder = self.capital_holder(who);
         self.lost_capital(who, holder);
-        self.lost_a_city(who, true, Some(holder));
+        self.lost_a_city(who, true, true, Some(holder));
     }
 
     /// **The countdown, `Leader::process_elimination@006b8a20`** (§11):

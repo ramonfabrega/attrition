@@ -1697,11 +1697,12 @@ impl Sim {
             self.replace_gather(i);
         }
         let u = &self.units[i];
-        if u.decoy {
-            return;
-        }
         let Some(ty) = u.ty else { return };
         if self.tables.unit_types[ty].price.pop == 0 && !self.type_is_hero(ty) {
+            return;
+        }
+        if u.decoy {
+            self.last_unit_closed(u.owner);
             return;
         }
         // Gaia's animals carry population in some rows and hold no muster
@@ -1710,6 +1711,7 @@ impl Sim {
         if (who as usize) < self.roster.muster.len() && (who as usize) < self.ai.ai.len() {
             self.track_unit_type(who, ty, -1);
         }
+        self.last_unit_closed(who);
     }
 
     /// **`Unit::close@0060ee50`'s squad relink** (`docs/COMBAT.md` §47.2),

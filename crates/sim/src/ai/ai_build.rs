@@ -1412,12 +1412,13 @@ impl Sim {
             .sum()
     }
 
-    /// The leaders the three sums walk: the slots whose `flags & 1` is set,
-    /// read as every player not defeated.
+    /// The leaders the four sums walk: the slots whose `flags & 1` is set,
+    /// a bit `Leader::defeat@006ecb00` leaves, so **a fallen seat's standing
+    /// wonder still counts** (`get_team_wonder_value@006da990:23`,
+    /// `get_wonder_net@006ebb10:19`, `get_enemy_wonder_value@006da8f0:23`,
+    /// `get_enemy_unbuilt_wonder_value@006d5e40:23`; item 5510).
     fn wonder_leaders(&self) -> impl Iterator<Item = Player> + '_ {
-        (0..self.territory.players.len())
-            .filter(|&p| !self.leaders.defeated.get(p).copied().unwrap_or(true))
-            .map(|p| p as Player)
+        (0..self.territory.players.len()).map(|p| p as Player)
     }
 
     /// `LeaderData::get_team_wonder_value@006da990`: `who`'s points and
@@ -1467,7 +1468,9 @@ impl Sim {
     pub fn wonder_winning(&self) -> i32 {
         wonder_lead(
             self.ai.lobby.wonder_win_points,
-            self.wonder_leaders(),
+            // `:21`: `flags & 3 == 3`, a live one.
+            self.wonder_leaders()
+                .filter(|&p| !self.leaders.defeated[usize::from(p)]),
             |p| self.wonder_net(p),
             |p, q| self.is_ally(p, q),
             |p| self.wonder_points(p),
