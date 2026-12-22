@@ -1552,6 +1552,7 @@ mod controls;
 mod drag_form;
 mod effects;
 mod endwin;
+mod hotkeys;
 mod keys;
 mod map_right;
 mod orders;
