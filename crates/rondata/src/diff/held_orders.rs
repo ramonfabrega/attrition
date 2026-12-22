@@ -31,6 +31,9 @@ const FORM: i32 = 1;
 /// `queued` 2, `QUEUE_NEW`: the unshifted click's.
 const QUEUE_NEW: i8 = 2;
 
+/// `TEAM_STYLE`'s place in [`RecGame::options`](crate::recgame::RecGame).
+const TEAM_STYLE: usize = 0;
+
 /// **What replaces a kind's command in its twin**: a command of the same
 /// group that is pushed and orders nothing. On units an `attack` on object
 /// −1, which `Group::action_attack` drops on its `o < 0` gate; on
@@ -245,5 +248,91 @@ mod tests {
         }
         assert_eq!(got.len(), kinds.len(), "every kind is carried");
         assert!(got.iter().all(|e| e.parted.is_some()), "every kind acts");
+    }
+
+    /// A probe, not a pin: every filed recording's lobby, and with
+    /// `RON_ORDERS_WALK=<part of a name>` each computer's standing proposal
+    /// to slot 0 on the file's own walk.
+    #[test]
+    fn probe_the_lobbies() {
+        let Ok(want) = std::env::var("RON_ORDERS_WALK") else {
+            return;
+        };
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let dir = std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default())
+            .join("ron-golden/recordings");
+        let mut names: Vec<String> = std::fs::read_dir(&dir)
+            .unwrap()
+            .filter_map(|e| e.ok()?.file_name().into_string().ok())
+            .filter(|n| n.ends_with("-24000.rcx"))
+            .collect();
+        names.sort();
+        let loaded = crate::load::load(&inst).unwrap();
+        let mut walks = Vec::new();
+        for n in names {
+            let Ok(rec) = crate::recgame::read(&dir.join(&n).to_string_lossy()) else {
+                continue;
+            };
+            if want.is_empty() {
+                let (info, players) = crate::diff::sample::header_lobby(&rec);
+                eprintln!("LOBBY {n} {info:?} {}", players.len());
+                continue;
+            }
+            for w in want.split(',') {
+                let (w, style) = w.split_once('@').unwrap_or((w, "1"));
+                if n.starts_with(w) {
+                    let mut rec = rec.clone();
+                    rec.options[TEAM_STYLE] = style.parse().unwrap();
+                    walks.push((format!("{}@{style}", &n[4..15]), rec));
+                }
+            }
+        }
+        std::thread::scope(|scope| {
+            for (n, rec) in &walks {
+                let loaded = &loaded;
+                scope.spawn(move || walk(loaded, n, rec));
+            }
+        });
+    }
+
+    fn walk(loaded: &crate::load::Loaded, n: &str, rec: &crate::recgame::RecGame) {
+        let mut built = crate::checksum::playback::recording_start(loaded, rec);
+        let mut stream = crate::input::Stream::pump(rec);
+        let mut last = String::new();
+        for f in 0..=20_000 {
+            let s = &built.sim;
+            let t = &s.leaders.tribute;
+            let now: String = (1..t.len())
+                .filter(|&p| t[p].dip[0].agree == 1)
+                .map(|p| format!(" {p}: {:?}", t[p].dip[0]))
+                .collect();
+            if now != last {
+                eprintln!("PROPOSAL {n} {f}{now}");
+                last = now;
+            }
+            if f % 6000 == 1 {
+                let dip: Vec<i32> = (0..t.len()).map(|p| p as u8).map(|p| if s.is_enemy(0, p) { 0 } else { 1 + i32::from(s.is_ally(0, p)) }).collect();
+                let mut held = std::collections::BTreeMap::new();
+                for u in s.units.iter().filter(|u| u.owner == 0 && u.alive()) {
+                    if let Some(t) = u.ty {
+                        *held.entry(s.tables.unit_types[t].type_index).or_insert(0) += 1;
+                    }
+                }
+                for b in s.buildings.iter().filter(|b| b.owner == 0 && b.alive) {
+                    if let Some(t) = b.ty {
+                        *held.entry(t as i32 + crate::load::BASE_BUILDTYPES).or_insert(0) += 1;
+                    }
+                }
+                eprintln!("HELD {n} {f} diplos {dip:?} {held:?}");
+            }
+            if s.game_over() {
+                eprintln!("OVER {n} {f}");
+                break;
+            }
+            stream.apply(f, &mut built);
+            built.sim.command().tick();
+        }
     }
 }
