@@ -21,6 +21,7 @@ use crate::selection::{Texels, attr, layers_of};
 
 pub mod banner;
 pub mod caps;
+pub mod column;
 pub mod left;
 pub mod library;
 pub mod market;
@@ -1047,7 +1048,8 @@ fn mini_library_button(size: (i32, i32)) -> crate::hud::Rect {
 /// idle citizens' dark or lit (item 5540: dark it is disabled and draws
 /// nothing, and the hit test still answers it), the pause button, the right side's five and
 /// `display`; the help and the menu; the strip's three; the mini
-/// library's; and the selected panel's, one for its object or one a member.
+/// library's; the queue column's ([`column`], item 5542), which ours does
+/// not draw; and the selected panel's, one for its object or one a member.
 /// A press on one is the button's, and never the world's.
 pub fn drawn_buttons(
     world: &crate::world::World,
@@ -1076,6 +1078,8 @@ pub fn drawn_buttons(
         v.extend(three.map(|s| at_bar((0, 0), s)));
     }
     v.push(mini_library_button(size));
+    let column = column::laid(world.runner.sim(), who, input.prefs.prefs, size.0);
+    v.extend(column.into_iter().map(|(_, r)| r));
     if let (Some(l), Some(w), Some(p)) = (
         &frame.selected,
         right.window(size.0),

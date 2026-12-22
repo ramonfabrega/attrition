@@ -308,32 +308,21 @@ fn cells(rows: &[Row]) -> usize {
 /// What still parts on both packets: the minimap's edge.
 const BOTH: [Row; 1] = [("IFaceMiniMap", "Minimap", 16)];
 
-/// The queue column's two, whose loop is not read.
-const CITY: [Row; 2] = [
-    ("IFaceButton 1847,135,1908,174", "Console", 150),
-    ("IFaceButton 1847,180,1908,219", "Console", 150),
-];
-
-/// Two of the queue column over a Market's game.
-const MARKET: [Row; 2] = [
-    ("IFaceButton 1847,45,1908,84", "Console", 135),
-    ("IFaceButton 1847,90,1908,129", "Console", 150),
-];
-
 /// The cells that part a packet, of 129,600 each: 2,304 and 16,191 as found
 /// (item 5527), before item 5538's build; the last three 148, 2,096 and 148
-/// (item 5540), before the dark button was laid.
+/// (item 5540), before the dark button was laid. Run1164's and run1900's
+/// queue column was 300 and 285 more until item 5542 laid it.
 const PARTING: [(&str, usize); 5] = [
-    ("run1164", 316),
+    ("run1164", 16),
     ("run1575", 16),
     ("run1936", 16),
-    ("run1900", 301),
+    ("run1900", 16),
     ("run1923", 16),
 ];
 
 #[test]
 fn a_city_selected_as_found() {
-    as_found(&RUN1164, &[&BOTH[..], &CITY].concat(), &[]);
+    as_found(&RUN1164, &BOTH, &[]);
 }
 
 #[test]
@@ -348,7 +337,7 @@ fn a_citizen_as_found() {
 
 #[test]
 fn a_market_as_found() {
-    as_found(&RUN1900, &[&BOTH[..], &MARKET].concat(), &[]);
+    as_found(&RUN1900, &BOTH, &[]);
 }
 
 #[test]
@@ -359,6 +348,107 @@ fn a_farm_as_found() {
 #[test]
 fn the_count_is_the_rows() {
     let both = cells(&BOTH);
-    let sums = [both + cells(&CITY), both, both, both + cells(&MARKET), both];
-    assert_eq!(PARTING.map(|p| p.1), sums);
+    assert_eq!(PARTING.map(|p| p.1), [both; 5]);
+}
+
+/// The four longest columns the packets hold between them (item 5542,
+/// `tools/recomp/column.py`'s table): the wrap, the timers' top, the
+/// sites and the Libraries' finals.
+static COLUMNS: [Packet; 4] = [
+    column_of("2268", "map-18", 3152),
+    column_of("2230", "map-7", 2636),
+    column_of("1852", "map-7", 4582),
+    column_of("854", "map-18", 3301),
+];
+
+const fn column_of(run: &'static str, map: &'static str, frame: i64) -> Packet {
+    Packet {
+        run,
+        map,
+        frame,
+        selected: None,
+    }
+}
+
+/// A button of the column: its corners, and (whose, the building, the
+/// type; -1 for a site).
+type Laid = (Corners, (i64, i64, i64));
+
+/// The original's column on a packet, off `column.tsv`.
+fn columns_table(run: &str) -> Result<Vec<Laid>, String> {
+    let home = std::env::var_os("HOME").unwrap_or_default();
+    let path = std::path::Path::new(&home).join("ron-data/mouse-capture/column.tsv");
+    let text = std::fs::read_to_string(&path).map_err(|e| {
+        format!(
+            "{}: {e}; `tools/recomp/column.py` writes it",
+            path.display()
+        )
+    })?;
+    let mut lines = text.lines();
+    let head: Vec<&str> = lines.next().unwrap_or_default().split('\t').collect();
+    let col = |n: &str| head.iter().position(|h| *h == n).expect("a column");
+    let at = ["left", "top", "right", "bottom", "who", "object", "type"].map(col);
+    let name = format!("run{run}");
+    Ok(lines
+        .map(|l| l.split('\t').collect::<Vec<_>>())
+        .filter(|f| f[0] == name)
+        .map(|f| {
+            let [l, t, r, b, who, o, ty] = at.map(|i| f[i].parse::<i64>().expect("a number"));
+            let corner = |v: i64| v as i32;
+            ((corner(l), corner(t), corner(r), corner(b)), (who, o, ty))
+        })
+        .collect())
+}
+
+/// A leader's sites in one order on both sides: the original's list is in
+/// its own (§118.6), and ours goes by index.
+fn by_index(v: &[Laid]) -> Vec<(i64, i64, i64)> {
+    let mut v: Vec<_> = v.iter().map(|l| l.1).collect();
+    for run in v.chunk_by_mut(|a, b| a.0 == b.0 && a.2 == -1 && b.2 == -1) {
+        run.sort_unstable();
+    }
+    v
+}
+
+fn the_column_of(p: &'static Packet) {
+    let theirs = match columns_table(p.run) {
+        Ok(t) => t,
+        Err(e) => return println!("skipping: {e}"),
+    };
+    let Some(d) = stood(p) else {
+        return;
+    };
+    assert!(!theirs.is_empty(), "run{} has a column", p.run);
+    let (input, sim) = (&d.app.input, d.app.world.runner.sim());
+    let ours: Vec<Laid> = frame::column::laid(sim, input.player, input.prefs.prefs, 1920)
+        .into_iter()
+        .map(|(e, r)| {
+            let ty = e.ty.map_or(-1, |t| t as i64);
+            (corners(r), (e.who.into(), e.o.into(), ty))
+        })
+        .collect();
+    let who = (by_index(&theirs), by_index(&ours));
+    assert_eq!(who.0, who.1, "run{}: who is in it", p.run);
+    let at = |v: &[Laid]| v.iter().map(|l| l.0).collect::<Vec<_>>();
+    assert_eq!(at(&theirs), at(&ours), "run{}: where", p.run);
+}
+
+#[test]
+fn a_column_of_thirty_four() {
+    the_column_of(&COLUMNS[0]);
+}
+
+#[test]
+fn a_column_of_sixteen() {
+    the_column_of(&COLUMNS[1]);
+}
+
+#[test]
+fn a_column_under_timers() {
+    the_column_of(&COLUMNS[2]);
+}
+
+#[test]
+fn a_column_under_the_rush_rules_line() {
+    the_column_of(&COLUMNS[3]);
 }
