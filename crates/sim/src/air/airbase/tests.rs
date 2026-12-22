@@ -1674,3 +1674,187 @@ fn a_re_typed_aircraft_s_figure_copies_its_height_into_last_z() {
         "a helicopter climbs once"
     );
 }
+
+/// Two V2s in run371's silo, and the point the ground attack names.
+fn silo_with_two() -> (Sim, usize, [usize; 2], Pos) {
+    let (mut s, silo, first, _) = silo_with_a_v2();
+    air_type(&mut s, silo, 0x139, false, true);
+    let second = s.units.len() - 1;
+    (s, silo, [first, second], Pos::new(13824, 14976))
+}
+
+/// The Silo's `attack_ground` as the pump plays it, and how many air ground
+/// attacks each of `of` then holds.
+fn ground_attack(s: &mut Sim, silo: usize, of: &[usize], at: Pos) -> Vec<usize> {
+    s.push_command_buildings(0, &[silo]);
+    s.group_action_attack_ground_buildings(0, &[silo], at, QueuePos::New);
+    let laid = |&u: &usize| {
+        let ground =
+            |o: &&crate::orders::Order| o.index() == crate::orders::index::AIR_ATTACK_GROUND;
+        s.units[u].orders.iter().filter(ground).count()
+    };
+    of.iter().map(laid).collect()
+}
+
+/// **A Silo's ground attack sends its first missile** (item 5520,
+/// `Group::action_attack_ground@00704520`'s hand-off and
+/// `Group::action_air_attack_ground@00703d80`, `docs/CLIENT_INPUT.md`
+/// §110.7): one order at the point, home the silo, with the action bit; one
+/// missile a call; and the slot pushed for the silo holds the missiles
+/// until its next normalize, no member's `+0x80` naming it.
+#[test]
+fn a_silo_s_ground_attack_sends_its_first_missile() {
+    let (mut s, silo, v2, at) = silo_with_two();
+    assert_eq!(ground_attack(&mut s, silo, &v2, at), [1, 0]);
+    let o = s.units[v2[0]].orders[0];
+    assert_eq!(o.flags, crate::orders::flag::ACTION);
+    let crate::orders::Body::AirAttackGround(g) = o.body else {
+        panic!("an air attack on the ground")
+    };
+    assert_eq!((g.at, g.home), (at, Some(Obj::Building(silo))));
+
+    let last = s.orders.last_group[0];
+    let slot = |s: &Sim| {
+        let i = |p: &crate::groups::group::Pushed| p.who == 0 && p.state.pool == Some(last);
+        s.orders.pushed.iter().position(i).expect("the slot")
+    };
+    let i = slot(&s);
+    let p = &s.orders.pushed[i];
+    assert_eq!((&p.list[..], &p.builds[..]), (&v2[..], &[][..]));
+    assert!(!p.state.buildings && !p.state.who_zero);
+    assert_eq!((p.state.form, p.state.off.len()), (-1, 2));
+    assert!(p.state.speed > 0, "compute_speed ran");
+    assert!(v2.iter().all(|&u| s.units[u].group_ptr.is_none()));
+    s.seat_normalize(crate::groups::group::Seat::Pushed(i));
+    assert!(s.orders.pushed[slot(&s)].list.is_empty(), "they leave");
+}
+
+/// A missile in the silo's `launching` is passed over (`703f14`): the
+/// second press sends the second missile.
+#[test]
+fn a_second_ground_attack_sends_the_second_missile() {
+    let (mut s, silo, v2, at) = silo_with_two();
+    ground_attack(&mut s, silo, &v2, at);
+    s.buildings[silo].launching.push(v2[0]);
+    let there = Pos::new(13824, 12288);
+    assert_eq!(ground_attack(&mut s, silo, &v2, there), [1, 1]);
+    let point = |u: usize| match s.units[u].orders[0].body {
+        crate::orders::Body::AirAttackGround(g) => g.at,
+        _ => panic!("an air attack on the ground"),
+    };
+    assert_eq!([point(v2[0]), point(v2[1])], [at, there]);
+}
+
+/// With a nuke in the silo only the nuke's line is asked (`704010`).
+#[test]
+fn a_silo_with_a_nuke_sends_the_nuke() {
+    let (mut s, silo, v2, at) = silo_with_two();
+    let ty = s.units[v2[1]].ty.unwrap();
+    assert_ne!(s.units[v2[0]].ty, Some(ty), "each its own type");
+    s.tables.unit_types[ty].tree = Some(NUCLEARMISSILE);
+    assert_eq!(ground_attack(&mut s, silo, &v2, at), [0, 1]);
+}
+
+/// Once a missile is sent no later member is asked, a plane included, and
+/// a plane ahead of it goes too (`70404e`): an Airbase's planes are handed
+/// over as a Silo's missiles are, the walk asking no type of the building.
+#[test]
+fn a_plane_behind_the_missile_is_not_asked() {
+    let (mut s, silo, v2, at) = silo_with_two();
+    let behind = plane(&mut s, silo, BIPLANE);
+    let all = [v2[0], v2[1], behind];
+    assert_eq!(ground_attack(&mut s, silo, &all, at), [1, 0, 0]);
+    let (mut s, silo, v2, at) = silo_with_two();
+    let ahead = plane(&mut s, silo, BIPLANE);
+    s.buildings[silo].garrison.rotate_right(1);
+    let all = [ahead, v2[0], v2[1]];
+    assert_eq!(ground_attack(&mut s, silo, &all, at), [1, 1, 0]);
+}
+
+/// The reach (`70436a`): `mana × speed` from the silo, and one out of it
+/// ends nothing, so the next missile is asked.
+#[test]
+fn a_missile_out_of_reach_leaves_it_to_the_next() {
+    let (mut s, silo, v2, at) = silo_with_two();
+    let ty = s.units[v2[0]].ty.unwrap();
+    let d = crate::world::vector_dist(at.x - 9984, at.y - 12288);
+    let speed = s.get_speed(v2[0], 1);
+    s.tables.unit_types[ty].mana = d / speed;
+    assert!(d % speed != 0, "one tick short");
+    assert_eq!(ground_attack(&mut s, silo, &v2, at), [0, 1]);
+    s.units[v2[1]].orders.clear();
+    s.tables.unit_types[ty].mana += 1;
+    assert_eq!(ground_attack(&mut s, silo, &v2, at), [1, 0]);
+    // What the tank has burnt is not asked.
+    s.units[v2[0]].orders.clear();
+    s.units[v2[0]].mana_burn = 1;
+    assert_eq!(ground_attack(&mut s, silo, &v2, at), [1, 0]);
+}
+
+/// The war rule holds a missile on anyone's ground (`704180`), and holds
+/// no plane.
+#[test]
+fn the_war_rule_holds_a_missile_and_no_plane() {
+    let (mut s, silo, v2, at) = silo_with_two();
+    let p = plane(&mut s, silo, BIPLANE);
+    let all = [v2[0], v2[1], p];
+    s.ai.lobby.rush_rules = 7;
+    assert_eq!(ground_attack(&mut s, silo, &all, at), [0, 0, 1]);
+}
+
+/// Whose ground it is (`7041ae`..`704307`): another's under a Missile
+/// Shield, or at peace, is refused, the sender's own is not; and an ocean
+/// cell's is the first owned land of the 11 × 11 round it.
+#[test]
+fn the_shield_and_the_peace_are_the_ground_s_owner_s() {
+    use crate::Owner;
+    let (mut s, silo, v2, at) = silo_with_two();
+    let mut tree = s.tables.tech_tree.clone();
+    let shield = tree.types.len();
+    let def = crate::tech::TypeDef::new("Missile Shield", crate::tech::Kind::Final);
+    tree.types.push(def);
+    tree.roles.missile_defense_preq = Some(shield);
+    s.set_tech_tree(tree);
+    for p in &mut s.tech {
+        p.tech.resize(shield + 1, false);
+        p.tech[shield] = true;
+    }
+    let c = at.cell();
+    let near = |dx, dy| crate::world::Cell::new(c.x + dx, c.y + dy);
+    let fire = |s: &Sim| {
+        let mut s = s.clone();
+        ground_attack(&mut s, silo, &v2, at) == [1, 0]
+    };
+    let own = |s: &mut Sim, c, p| s.world.set_owner(c, Owner::Player(p), Owner::None);
+    assert!(fire(&s), "nobody's ground");
+    own(&mut s, c, 0);
+    assert!(fire(&s), "the sender's own, its shield not asked");
+    own(&mut s, c, 1);
+    assert!(!fire(&s), "under a shield");
+    s.tech[1].tech[shield] = false;
+    assert!(fire(&s), "no shield, at war");
+    s.leaders.at_war[0][1] = false;
+    s.leaders.at_war[1][0] = false;
+    assert!(!fire(&s), "at peace");
+
+    // The ocean: the point's own owner is not read, the land's is. The
+    // corner (5, 5) is the walk's last ring, (6, 0) is outside it.
+    let mut d = s.world.cell_data(c);
+    d.land = 2;
+    s.world.set_cell_data(c, d);
+    s.world.set_owner(c, Owner::None, Owner::None);
+    assert!(fire(&s), "nobody's ocean");
+    own(&mut s, near(6, 0), 1);
+    assert!(fire(&s), "past the walk");
+    own(&mut s, near(5, 5), 1);
+    assert!(!fire(&s), "a neighbour at peace");
+    own(&mut s, near(1, 0), 0);
+    assert!(fire(&s), "the nearer land is the sender's");
+    s.world.set_cell_data(near(1, 0), d);
+    assert!(!fire(&s), "a cell of ocean is passed over");
+    s.leaders.at_war[0][1] = true;
+    s.leaders.at_war[1][0] = true;
+    assert!(fire(&s), "at war");
+    s.tech[1].tech[shield] = true;
+    assert!(!fire(&s), "under the neighbour's shield");
+}
