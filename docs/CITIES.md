@@ -2525,11 +2525,11 @@ heal, ejection), then the sites' `construct_hits` refresh.
 - ~~**`Build::activate`'s Chinese arm's `Wall::mask_me(1, REGEN_NONE)`** (item 5000, parked 5000a): the
   conversion to the Town re-types the building and ours' `SimHead::mask_me` re-masks nothing;
   `City::check_upgrade`'s same call is built (`docs/RECGAME.md` §19.6). No diff reaches the Chinese arm yet.~~
-  Built by item 5188 (`docs/RECGAME.md` §70); @@DIFF@@
+  Built by item 5188 (`docs/RECGAME.md` §70); diff-backed by row 2021's world line on 1348 (item 5533).
 - **A nomad's first city searches at the radius without the Indians' bonus** (parked 5533a): `Build::activate` raises
   `city_num` for good only after `City::find_buildings` (`:483`), whose `LeaderData::get_radius` (`:49`) asks
-  `has_tribe_bonus(0x15)` at a count of 0. Ours' `init_city` opens the gate before the search. Read, not built: no
-  capture on disk holds an Indian nomad's first city.
+  `has_tribe_bonus(0x15)` at a count of 0. Ours' `init_city` opens the gate before the search. Read, not built: row
+  2021 seats an Indian nomad (who 3), and its `cities` and `builds` agree to 9533, so nothing there tells the two.
 - **`Build::finished@00628490`'s city arm counts a nested upgrade twice too** (item 5179, parked 5179a): it
   reads `get_pop_value` before its `set_type`, calls `find_buildings` (which ends in `check_upgrade`) and adds
   the difference after, as `City::check_upgrade` does (`docs/RECGAME.md` §65). This crate ports no queued city

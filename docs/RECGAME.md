@@ -3807,7 +3807,7 @@ footprint walk, the road arms and `mask_city` with the city's own radius, and no
 The killer is `rondata::diff::held_out::tests::row_96_s_town_upgrade_remasks_its_footprint` (the type on 2488 and
 2489, no Chinese seat, the two values on 2489); the mutation back to the circle alone turns it red on `(0x4107, 15)`.
 *Diff-backed* by run1966's packet. `Build::activate`'s Chinese arm calls the same `Wall::mask_me(1, REGEN_NONE)` and
-ours' `SimHead::mask_me` is still empty: no diff of this item reaches it (5000a).
+ours' `SimHead::mask_me` is still empty: no diff of this item reaches it (5000a). (Built by item 5188, §70.)
 
 **The score.** Row 96's world line agrees 2,489 → 5,345 states (`SCORES_TENTH[4].moved`); the row's first parting
 moves 2489 (world) → 3604 (ammo, the line that already parted there as found). No other battery's row moved under
@@ -9782,7 +9782,8 @@ no disk is read off the export's callers of `mask_city`, and the dump agrees: th
 
 **Not established.**
 - Which unmask cleared the lens before 6285. Both sides agree on it, so it parts nothing.
-- The Chinese arm's `mask_me` is built from the reading alone. No row has a Chinese city founded since this build.
+- ~~The Chinese arm's `mask_me` is built from the reading alone. No row has a Chinese city founded since this build.~~
+  Row 2021's `6/2000` is one (§213, item 5533): without the call the world line parts on 1348.
 
 **A named regression: `GAME_END` (78, 79) → (77, 79).** Row 30 was over on its tick, 13715, won by team 3 (§66).
 That end came on a game parted from 6286. With the parting at 7138, ours is not over by the original's close on
@@ -18248,6 +18249,17 @@ against their `ELIMINATION` value's. A page names a dropdown's entry;
 
 **Each minted file, played back in ours, ends as the pages' table says**, eight
 of eight (`the_thirty_eighth_s_files_end_in_ours_as_predicted`).
+
+**Row 2021 from 1348: a nomad's first city is a Large City** (item 5533). Who 6 is Chinese and its first city `6/2000`
+completes on 1348 (run2871): `type` 415 in the original and 414 in ours, `myhits` 2500 and 1200, `mylos` 17 and 15,
+leader 6's `pop` 3 and 1. **The original acted**: `Build::activate@00623e20`'s head raises `city_num` before it asks for
+bonus `0xe` (`:134`) and lowers it after (`:151`), so `has_tribe_bonus@006e1370`'s gate (`starting_town` 0 and
+`city_num` 0) is open for the city that is finishing. Ours asked a cache of the powers that no city had opened yet.
+Built in `SimHead::cities_add`: the raise opens the gate and the cached powers, the lowering puts back what it changed.
+The other fields follow from the type with no line of their own. **Diff-backed**: every line of the twelve on 1348.
+Tests: `a_nomad_chinese_first_city_is_a_large_city`, `the_activation_head_s_city_count_is_lowered_again`.
+
+@@NEXT@@
 
 ## 214. The order arms a scored game enters
 
