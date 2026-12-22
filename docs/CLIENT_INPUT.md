@@ -5343,7 +5343,7 @@ line (red with the arm's Escape clearing the selection).
   zoom.~~ Answered by item 5299, §40.2.
 - **Not established**: whether `do_all_current`'s pass over the three object lists matches a building to a unit
   type of the same index; ours matches each kind to its own. The keypad's `3` and `9` (`_ZOOM_IN2`, `_ZOOM_OUT2`)
-  are not bound: the key arms see a keypad digit as a digit.
+  are not bound: the key arms see a keypad digit as a digit, as the original's do (§113.6).
 - **Not established**: whether the original's `draw_unit_circles` and its picks read a guy's point blended by
   `graphic_percent` or the frame's own. Ours draws the rings at the blended point and picks at the frame's own,
   which can miss a moving figure by up to a tick's travel (item 5296, parked 5296a).
@@ -8221,9 +8221,8 @@ contradicted the listing, which is how it was caught; the stub now reads its poi
   chat box's and the diplomacy screen's, §77.9 every caller; ~~whether ours' page, standing for the original's
   options window, should hold the keys off and not the edges is still open, parked 5384b~~: it stands for none, §77.9). Which of the original's windows take `key_capture`, its chat entry among them: no writer of it is cited here,
   because none is traced (parked 5384d). Who writes
-  `keystate[0x11]` and `[0x12]`, so whether either ctrl key and AltGr set them. What a keypad digit does besides
-  panning: ours feeds it as the top row's digit (ctrl and keypad 6 set hot key 6), where the original's key is
-  `0x60` and the digit (parked 5384a). The right, top and bottom edges were not swept, and the listing's edge
+  `keystate[0x11]` and `[0x12]`, so whether either ctrl key and AltGr set them. ~~What a keypad digit does besides
+  panning (parked 5384a)~~: it is the top row's digit in both, §113.6 (item 5525). The right, top and bottom edges were not swept, and the listing's edge
   conditions under a drag (the console `dragging` passes an edge at once, ours holds every edge off while the
   left button is down; parked 5384c). ~~The minimap's plane patrol (5373a) is not built.~~ Built, §77.7.
 
@@ -11551,11 +11550,13 @@ packet, `Console::on_key_down` to `Options::exec` whole, into `~/ron-data/chat-r
   open none. Ours keeps the flag and mints nothing for a plain line at 1 to 3, where it minted the plain chat. The
   cheat arm ignores the flag on both sides. ~~These are the three cells that part~~: built, §117.1 (item 5497).
 - **The edit box** (`crate::editbox`): a caret, a selection, Left, Right, Home, End, Delete, ctrl A, C, V, X, 128
-  characters. Backspace and Delete with shift or ctrl do nothing. Three of its answers are odd and are ours too:
+  characters. Backspace and Delete with shift or ctrl do nothing. Two of its answers are odd and are ours too:
   - ctrl Left looks for a space from a place counted from the text's end, so it can land past the caret (`words_1`:
     from 1 to 6 in `a bc d ef`).
   - Typing over two or more characters selected backwards takes one character past them (`edit_shift_home_type`).
-  - The keypad's 4 and 6 move the caret and type nothing (`edit_pad`).
+  - ~~The keypad's 4 and 6 move the caret and type nothing (`edit_pad`).~~ **They type `4` and `6`** (item 5525): the
+    box's arms on `0x64` and `0x66` are dead, since the keys arrive folded (§113.6, `docs/GOLDEN.md`'s run1057). The row is re-run on the packet with
+    the key as `OnKey` has it: `ab cd` then 4, 4, 6, 5 is `ab cd4465`, the caret 9 (`ab c5d` and 5 on the raw keys).
 
 **The value diff**, before the build and after: 211 cells of 119 rows, then 3 of 121. Among them, the original against
 ours before:
@@ -12091,7 +12092,7 @@ counted against them as found, 90 of 155. **Item 5506 built them: `PANEL_AGREED`
 | entry | key | kind | option | what the press does |
 |---|---|---|---|---|
 | 85 | ctrl alt T | −1 | 3275, no `OptionIndex` | nothing: `exec_keymap`'s empty arm |
-| 143, 144 | keypad 3, keypad 9 | −1 | 148, 149 | the zoom step of 141 and 142 |
+| 143, 144 | keypad 3, keypad 9: no press reaches either (§113.6) | −1 | 148, 149 | the zoom step of 141 and 142 |
 | 148 | ctrl Delete | −1 | 16 | mints `disband(1)` |
 | 150 | T | −6 | 14 | mints `set_transport` |
 | 151 | ctrl E | −3 | 33 | mints `unitmask(0x100, −1)` |
@@ -12152,8 +12153,9 @@ The table is `input::tests::PANEL_ROWS`. **Ours, as found, agreed on 90 of 155 r
   `GroupOut::validate_disband@0070a4a0`: the capital (`city_flags & 0x10`), another live leader's old capital
   (`was_capital_flags`), or a member that is not `NO_CITY`. The first and the third refuse the console's own slot alone,
   so the presser asks them, for Delete, ctrl Delete and the box alike, and the pump does not.
-- **85** is `wholekey::DOES_NOTHING`'s, the one row of it with an option. **143 and 144** are PageDown's and PageUp's
-  press off the keypad's 3 and 9 (`App::on_pad`), and the digit then reaches no typed key's arm.
+- **85** is `wholekey::DOES_NOTHING`'s, the one row of it with an option. ~~**143 and 144** are PageDown's and PageUp's
+  press off the keypad's 3 and 9 (`App::on_pad`), and the digit then reaches no typed key's arm.~~ Out since item 5525:
+  the keypad's 3 and 9 are hot keys 3 and 9 (§113.6), and the two entries are in `ORIGINAL_KEYS` on keys no press gives.
 - **Alt Z** is handed over bare, as the form keys are, since a platform composes it.
 
 The numbers: `PANEL_AGREED` 155 of 155, `ORIGINAL_KEYS` (310, 360), `UNANSWERED` 50. The order's effect is
@@ -12181,12 +12183,12 @@ and mode from the install, through the option's arm as this document reads it.
 
 | pressed | agree | red |
 |---|---|---|
-| the 310 rows | 310 (309 before item 5519) | 0 |
+| the 310 rows | 308; 143 and 144 no press reaches, in the original either (item 5525) | 0 |
 | the 167 of them a decided game stops, the game decided | 167 (0) | 0 |
-| 141 of the 143 it does not stop, the game decided | 141 | 0 |
+| 139 of the 143 it does not stop, the game decided | 139 | 0 |
 | four states no row holds | 4 (0 of three) | 0 |
 
-**So P21 by a press is 310 of 360.** All 310 were reached. What each red is or was:
+**So P21 by a press is 308 of 360**, ~~310~~ (item 5525). What each red is or was:
 
 - **Ctrl M, built (item 5519)** (301, a Stable's ctrl `_UPGRADE` with param 261, the War Elephants) queues 261 in the
   original. A mute of ours took the key, and ctrl shift M with it, ahead of the layer. The original has no mute key, so
@@ -12201,18 +12203,28 @@ and mode from the install, through the option's arm as this document reads it.
   switch's, still turn it (`a_decided_game_s_panel_answers_no_button`). Entries 157 and 169 play the feedback there.
 - **Ctrl E with a build page open** orders the exploring in both, and `Options::do_auto_explore@0071cbf0` ends in
   `Options::reset`, which shuts the page. Built (item 5519), in the event both the key and the panel's button send.
-- **The keypad's `.`** is Delete to `KeyMap::lookup@007d4780` (`0x6e` read as `0x2e`): entry 147 plain, 148 with ctrl.
-  Built (item 5519): the window names the key by its place on the keyboard (`NumpadDecimal`), under any modifier; with a
-  line open it types. The keypad's 0 is Insert there (`0x60` read as `0x2d`), and plain Insert is entry 101, option 86,
-  one of the 50 ours does not answer: neither key does anything in ours, and the build of 101 owes both.
+- ~~**The keypad's `.`** is Delete to `KeyMap::lookup@007d4780` (`0x6e` read as `0x2e`): entry 147 plain, 148 with ctrl.~~
+  **The keypad arrives folded (item 5525).** `d3dgl.dll`'s window procedure turns `0x60` to `0x69` into `0x30` to `0x39`
+  and `0x6e` into `0xbe`, on the press and the release, before `SysMessageHandler::OnKey@00549450`; the keypad's `+` and
+  `-` (`0x6b`, `0x6d`) and Delete pass. Run on the install's DLL (reader C's C1 of 2026-12-22, `0x10012750`; run again
+  here), and `docs/GOLDEN.md`'s reading of run1057 ("folds the numpad digits onto '0'–'9'") had said it. So the keypad's
+  `.` is entry 255, the next idle Citizen, and nothing with ctrl; its digits are hot keys (§116.2); and `lookup`'s own
+  arms on `0x6e` and `0x60` are dead. Item 5519 had built Delete, and a Citizen was disbanded by it.
+  - Ours folds once, at `App::deliver` (`wholekey::folded`), by the key's place on the keyboard, whatever character a
+    layout puts on the point. The table is `driven::press::FOLD`, and each key is held to what its twin does under five
+    sets of modifiers and in an open line (`a_keypad_key_does_what_the_key_it_arrives_as_does`; 25 cells red before).
+  - **The key's state is not the message**: `Camera::check_scroll` reads `keystate[0x64]` and its three, so a held keypad
+    4 pans (§77) and its press is hot key 4's besides.
+  - Ours: Windows sends the paging keys for a keypad digit under shift with NumLock on; a Mac has no NumLock, and ours
+    takes shift and the digit. Not checked: whether an entry with a modifier tells `0x6b` and `0x6d` from the row's keys.
 
 **A ctrl key with shift held is no typed entry (item 5519).** Ours took a ctrl research key bare and dropped shift, so
 ctrl shift M queued 261 once the mute was off it, as every ctrl `_UPGRADE` key did. None does now.
 
 What is not established here: an event that is a key on no entry clears an armed pick in a decided game of ours, where
 the original's `lookup` finds nothing and runs no common block; what a left press does with a pick armed before the game
-was decided (`Options::picked_spot` under the bit is unread, and ours still issues it); and ctrl with the keypad's 0,
-which ours takes as hot key 0.
+was decided (`Options::picked_spot` under the bit is unread, and ours still issues it). ~~And ctrl with the keypad's 0,
+which ours takes as hot key 0~~: it is hot key 0 in the original too (item 5525).
 
 **Four rows of §113.2 took their expected side from ours' greying** (`PANEL_GREYED`). `UnitOut::make_options@00615fc0`, run
 on the same packet in the standard mode, adds Transport with `disable` 1 for the citizen (object 1) and for unit 88, and
@@ -12448,19 +12460,20 @@ each way read 100 and 0), and no `map_click` runs. It asks `is_dragging_formatio
 
 | keys | the anchor moves (x, y) |
 | --- | --- |
-| PageUp, keypad 9 | (0, −96) |
-| PageDown, Right, keypad 3 and 6 | (96, 0) |
-| Down, keypad 2 | (68, 69) |
-| End, keypad 1 | (0, 96) |
-| Left, keypad 4 | (−69, 69) |
-| Home, keypad 7 | (−96, 0) |
-| Up, keypad 5 and 8 | (−69, −68) |
+| PageUp, pad 9 | (0, −96) |
+| PageDown, Right, pad 3 and 6 | (96, 0) |
+| Down, pad 2 | (68, 69) |
+| End, pad 1 | (0, 96) |
+| Left, pad 4 | (−69, 69) |
+| Home, pad 7 | (−96, 0) |
+| Up, pad 5 and 8 | (−69, −68) |
 
-Right shares PageDown's step and 5 shares Up's; both are the switch's own arms (`7ccee8`, `7ccf08`). The key is
+**No press reaches the nine `pad` arms** (§113.6, `docs/GOLDEN.md`'s run1057): the digit is a hot key's, and on an
+empty slot the release sends nothing (item 5525). The key is
 taken and the release's `move_to` goes to the moved point. Before it moves, the anchor's **old** point is
 projected into `select_x`/`select_y` (`world_to_screen`, `7cc350`): the drag's screen origin trails the ground's
 by one key. A point off the map moves nothing and is still taken. The compare is on the whole key, so one with
-shift, ctrl or alt is none of these (a reading); the 192 unit step under shift is then never reached.
+a modifier is none of these (a reading).
 
 ### 115.6 Built: the seven rows in ours' `App` (item 5505)
 
@@ -12633,8 +12646,10 @@ The slot is `who × 18 + key`, the digits 0 to 9 and F1 to F8 10 to 17. Every ro
   @00716220` runs `Options::reset@0072c040`, and the second press runs it again, so a build page shuts and an armed pick
   or placement goes. A plain press on an empty slot over a selection does too; over no selection the two empty groups
   are equal and nothing runs. **Shift, a screen group and the three ctrl forms do not reset.**
-- **A shifted digit arrives as its symbol** (C5), so the key is read off the bare one. **A keypad digit is no digit** to
-  the handler (`VK_NUMPAD0` is `0x60`), so ctrl with one stores nothing, its 0 among them (5519b).
+- **A shifted digit arrives as its symbol** (C5), so the key is read off the bare one. ~~**A keypad digit is no digit** to
+  the handler (`VK_NUMPAD0` is `0x60`), so ctrl with one stores nothing, its 0 among them (5519b).~~ **A keypad digit is
+  the digit** (item 5525): the window's procedure folds it before `OnKey` (§113.6, `docs/GOLDEN.md`'s run1057), so ctrl
+  with one stores the group, its 0 among them, and plain recalls. Ten of P32's 293 rows had the other side.
 - **A recall mints nothing**; the three ctrl forms are the only packages.
 - **A dead member** is copied by the plain press with the rest (`1,68`) and left out by shift. In a game the slot has
   lost it already (`HotKeyGroups::kill@00714e30`, §22.5).
