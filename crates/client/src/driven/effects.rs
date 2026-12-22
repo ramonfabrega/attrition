@@ -355,6 +355,8 @@ fn stage() -> Option<Stage> {
         ("plane aboard", 0x134, 0),
         ("plane", ty::BOMBER as i32, 0),
         ("plane in", ty::BOMBER as i32, 0),
+        ("missile", ty::CRUISE as i32, 0),
+        ("missile, the second", ty::CRUISE as i32, 0),
     ] {
         let u = sim.init_unit(
             0,
@@ -375,6 +377,7 @@ fn stage() -> Option<Stage> {
         b
     };
     let airbase = stand(sim, "airbase", ty::AIRBASE as i32, 3_000, 0);
+    let silo = stand(sim, "silo", crate::input::MISSILE_SILO, 3_000, 3_000);
     let farm = ty::FARM as i32;
     stand(sim, "farm", farm, 1_500, 2_500);
     let site = sim.setup().init_build(
@@ -393,6 +396,8 @@ fn stage() -> Option<Stage> {
     sim.go_inside(handle["plane"], airbase);
     sim.go_inside(handle["plane in"], airbase);
     sim.go_inside(handle["citizen in"], city);
+    sim.go_inside(handle["missile"], silo);
+    sim.go_inside(handle["missile, the second"], silo);
     sim.setup().board(handle["plane aboard"], handle["carrier"]);
     // One plane out on a patrol of its own, the other still inside.
     let out = sim::Pos::new(at.x + inward * 15_000, at.y);
@@ -590,6 +595,8 @@ fn cases(s: &Stage) -> Vec<Case> {
     add("attack", no(), on(&["catapult"]), attack);
     let ground = attack_ground.clone();
     add("attack_ground, a Catapult", no(), on(&["catapult"]), ground);
+    let ground = attack_ground.clone();
+    add("attack_ground, a Silo", no(), on(&["silo"]), ground);
     add(
         "attack_ground, a plane",
         no(),
@@ -1152,4 +1159,36 @@ fn an_attack_ground_minted_sends_the_plane_to_bomb() {
         s.queued("plane", "plane", cmd),
         [vec![AIR_PATROL], vec![AIR_ATTACK_GROUND]]
     );
+}
+
+/// Item 5520 (`docs/CLIENT_INPUT.md` §110.7): the Silo's first missile takes
+/// the point, its second nothing, and the slot pushed for the Silo holds the
+/// missiles. `Group::action_attack_ground@00704520` clears the group and fills
+/// it off the members' `inside_down`.
+#[test]
+fn an_attack_ground_minted_sends_a_silo_s_first_missile() {
+    let Some(s) = stage() else {
+        return;
+    };
+    let cmd = s.order_of("attack_ground, a Silo");
+    let got = s.at_the_point("silo", "missile", cmd.clone());
+    assert_eq!(got, [false, true]);
+    assert_eq!(
+        s.queued("silo", "missile", cmd.clone()),
+        [vec![], vec![AIR_ATTACK_GROUND]]
+    );
+    assert_eq!(
+        s.queued("silo", "missile, the second", cmd.clone()),
+        [vec![], vec![]]
+    );
+    // The launch: `Object::do_launch` counts the Silo's recharge down and the
+    // missile goes; the second stays.
+    let (mut built, skipped) = s.after(vec![group_of(&[s.own["silo"]]), cmd]);
+    assert_eq!(skipped, Vec::<&str>::new());
+    for _ in 0..60 {
+        built.sim.command().tick();
+    }
+    let gone = |n: &str| built.sim.unit_by_o(0, s.own[n]).is_none();
+    assert!(gone("missile"), "the first is fired");
+    assert!(!gone("missile, the second"), "the second waits");
 }
