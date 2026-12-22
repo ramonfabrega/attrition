@@ -1229,6 +1229,18 @@ pub fn event(
     }
 }
 
+/// **Whether a decided game stops an event** (item 5519): a press on a
+/// button as the event it sends, every other as itself
+/// ([`Input::stopped`]). The window's gate, asked ahead of [`event`].
+pub fn stopped(input: &Input, size: (i32, i32), ev: Event, view: &View) -> bool {
+    match ev {
+        Event::Press { x, y } => button_at(input, size, view, (x, y))
+            .and_then(|b| b.ev)
+            .is_some_and(|ev| input.stopped(ev)),
+        _ => input.stopped(ev),
+    }
+}
+
 /// **One turn through the HUD** (item 4302, `docs/CLIENT_INPUT.md` §36):
 /// each of the turn's events through [`event`], in order, and what they
 /// minted as one package ([`crate::input::one_package`]).

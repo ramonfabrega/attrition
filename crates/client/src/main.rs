@@ -2167,15 +2167,6 @@ impl App {
         // `0`..`9`, or F1..F8 as 10..17, as `Console::on_key_down` numbers
         // them.
         if self.ctrl {
-            if let Key::Character(c) = key
-                && c.eq_ignore_ascii_case("m")
-            {
-                if let Some(a) = &mut self.audio {
-                    let muted = a.toggle_mute();
-                    println!("AUDIO {}", if muted { "muted" } else { "unmuted" });
-                }
-                return;
-            }
             let hot = match key {
                 Key::Character(c) => c
                     .chars()
@@ -2639,6 +2630,12 @@ impl App {
             && !self.input.mods.ctrl;
         let double = matches!(ev, input::Event::Press { .. }) && self.double_click.take_left();
         self.input.picked = None;
+        // A decided game's one gate (item 5519, `docs/CLIENT_INPUT.md`
+        // §113.6): the option's common block runs, and its arm does not.
+        if self.decided() && hud::stopped(&self.input, screen, ev, &view) {
+            self.input.exec_no_option();
+            return;
+        }
         let order = match &mut self.recording {
             Some(rec) => match rec.event(&mut self.input, screen, frame, ev, &view) {
                 Ok(order) => order,
@@ -2865,6 +2862,9 @@ impl App {
     /// the arrows' own rule of who takes a press. 3 and 9 are
     /// `KEYMAP_OPTION_ZOOM_IN2` and `_OUT2` (143, 144, options 148 and 149;
     /// item 5506, §113.4): PageDown's and PageUp's press, no modifier held.
+    /// The `.` is Delete, whatever is held (`KeyMap::lookup@007d4780` reads
+    /// `VK_DECIMAL`, `0x6e`, as `0x2e`; item 5519, §113.6), and a typed `.`
+    /// while a line is open.
     /// Whether the digit was the keypad's own, and no typed one's.
     fn on_pad(&mut self, digit: u8, down: bool) -> bool {
         let free = self.page.is_none() && self.input.line.is_none();
@@ -2879,6 +2879,11 @@ impl App {
                     NamedKey::PageUp
                 }));
             }
+            return true;
+        }
+        if digit == PAD_POINT && free {
+            self.pad_key = None;
+            self.on_key(&Key::Named(NamedKey::Delete), down);
             return true;
         }
         let held = match digit {
@@ -3715,24 +3720,38 @@ impl ApplicationHandler for App {
     }
 }
 
-/// **What the window delivers, as the client reads it** (item 5389,
-/// `docs/CLIENT_INPUT.md` §78): a winit event with its fields taken off.
-/// `window_event` makes one and a drive's line makes one, and
-/// [`App::deliver`] is all either does with it.
-/// The keypad's digit of a physical key, whatever NumLock makes of it.
+/// The keypad's `.` in [`Delivered::Key`]'s `pad`, past its ten digits.
+const PAD_POINT: u8 = 10;
+
+/// The keypad's digit of a physical key, whatever NumLock makes of it, or
+/// its `.` ([`PAD_POINT`]).
 fn pad_digit(key: winit::keyboard::PhysicalKey) -> Option<u8> {
     use winit::keyboard::{KeyCode::*, PhysicalKey};
     let PhysicalKey::Code(code) = key else {
         return None;
     };
     [
-        Numpad0, Numpad1, Numpad2, Numpad3, Numpad4, Numpad5, Numpad6, Numpad7, Numpad8, Numpad9,
+        Numpad0,
+        Numpad1,
+        Numpad2,
+        Numpad3,
+        Numpad4,
+        Numpad5,
+        Numpad6,
+        Numpad7,
+        Numpad8,
+        Numpad9,
+        NumpadDecimal,
     ]
     .iter()
     .position(|c| *c == code)
     .map(|d| d as u8)
 }
 
+/// **What the window delivers, as the client reads it** (item 5389,
+/// `docs/CLIENT_INPUT.md` §78): a winit event with its fields taken off.
+/// `window_event` makes one and a drive's line makes one, and
+/// [`App::deliver`] is all either does with it.
 #[derive(Clone, Debug, PartialEq)]
 enum Delivered {
     Resized(u32, u32),
@@ -3742,7 +3761,7 @@ enum Delivered {
     Wheel(MouseScrollDelta),
     /// `key` as winit names it under the modifiers held, `bare` its
     /// character without them (`key_without_modifiers`), `pad` its digit
-    /// when the key is one of the keypad's ten.
+    /// when the key is one of the keypad's ten, [`PAD_POINT`] its `.`.
     Key {
         key: Key,
         bare: Option<char>,
