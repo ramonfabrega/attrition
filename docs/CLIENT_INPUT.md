@@ -12460,25 +12460,20 @@ each way read 100 and 0), and no `map_click` runs. It asks `is_dragging_formatio
 
 | keys | the anchor moves (x, y) |
 | --- | --- |
-| PageUp, keypad 9 | (0, −96) |
-| PageDown, Right, keypad 3 and 6 | (96, 0) |
-| Down, keypad 2 | (68, 69) |
-| End, keypad 1 | (0, 96) |
-| Left, keypad 4 | (−69, 69) |
-| Home, keypad 7 | (−96, 0) |
-| Up, keypad 5 and 8 | (−69, −68) |
+| PageUp, pad 9 | (0, −96) |
+| PageDown, Right, pad 3 and 6 | (96, 0) |
+| Down, pad 2 | (68, 69) |
+| End, pad 1 | (0, 96) |
+| Left, pad 4 | (−69, 69) |
+| Home, pad 7 | (−96, 0) |
+| Up, pad 5 and 8 | (−69, −68) |
 
-**The nine keypad rows are the switch's and no press's** (item 5525): the keys arrive as digits (§113.6, `docs/GOLDEN.md`'s run1057). The chains
-re-run with the key as `OnKey` has it: the console takes the digit as a hot key's plain press, an empty slot empties the
-group, and the release sends no order (`R+cc V61c=1c R-c- 0/0/0 w50 0,0`, all nine alike, where the raw key gave
-`0/27/0` and a moved anchor). Ours agrees, and `input::anchor_step` holds the eight that arrive; with NumLock off the
-keypad sends those.
-
-Right shares PageDown's step and 5 shares Up's; both are the switch's own arms (`7ccee8`, `7ccf08`). The key is
+**No press reaches the nine `pad` arms** (§113.6, `docs/GOLDEN.md`'s run1057): the digit is a hot key's, and on an
+empty slot the release sends nothing (item 5525). The key is
 taken and the release's `move_to` goes to the moved point. Before it moves, the anchor's **old** point is
 projected into `select_x`/`select_y` (`world_to_screen`, `7cc350`): the drag's screen origin trails the ground's
 by one key. A point off the map moves nothing and is still taken. The compare is on the whole key, so one with
-shift, ctrl or alt is none of these (a reading); the 192 unit step under shift is then never reached.
+a modifier is none of these (a reading).
 
 ### 115.6 Built: the seven rows in ours' `App` (item 5505)
 
@@ -12489,7 +12484,7 @@ shift, ctrl or alt is none of these (a reading); the 192 unit step under shift i
 | 3 | a decided game: `is_dragging_formation` 0; no right release issues, on the main view or the minimap | `Input::cycles_form` and `App::decided` ask `leaders.victory_checked`, the bit itself (`game_over` is `semaphore[2]`'s) |
 | 4 | the diplomacy screen takes every press, release and notch; `set_modal` at its opening; `dragging` and `moving_cam` stand | `MouseWindow::Modal` (item 5517), and `App::modal_opened` at the opening |
 | 5 | the wheel goes to the window that `get_mouse_window` names | `App::on_wheel`: `Input::widen` under a drag, the zoom on the console, nothing on the minimap or with the middle held |
-| 6 | the seventeen keys (eight of them reach it, §115.5) move the drag's ground anchor and are taken | `App::anchor_key` ahead of the keymap, `Input::nudge` by `input::anchor_step` |
+| 6 | the seventeen keys move the drag's ground anchor and are taken | `App::anchor_key` ahead of the keymap, `Input::nudge` by `input::anchor_step` |
 | 7 | the menu's opening writes `moving_cam` 0 (a reading) | `App::modal_opened` |
 
 **The press is written at the press** (5494a closed). `Input::right_down` keeps `drag_form`/`drag_form_mod` off the
