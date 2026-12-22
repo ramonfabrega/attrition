@@ -452,6 +452,19 @@ impl Sim {
             if self.top_scorer_alliance(me, t) || aggression != 0 {
                 return;
             }
+            if std::env::var_os("RON_OWN_PROPOSALS").is_some() {
+                let rank = self.score_rank(me);
+                eprintln!(
+                    "OWNPROP {frame} me {me} t {t} diplos {}/{} aggr {aggression} agenda {:#x} last {} war_allowed {} forced? strong {} weak {} blacken {} scores {:?} rank {rank:?} allies {}/{} human {} rivals {:?}/{:?} seed {} gate {}",
+                    self.diplos(me, t), self.diplos(t, me), self.leaders.agendas[me][t],
+                    self.ai.ai[t].got_diplo_message, self.war_allowed(),
+                    self.ai.ai[me].strong[t], self.ai.ai[me].weak[t], self.leaders.declare[t].blacken,
+                    self.leaders.score.iter().map(|x| x.score).collect::<Vec<_>>(),
+                    self.num_allies(me), self.num_allies(t), self.cities.nation[t].human,
+                    rivals.capital, rivals.racer, self.info_seed(),
+                    ((me as i32 * 7 + self.info_seed() as i32) % 15 + 15) * 900,
+                );
+            }
             // SEAM: the computer's own proposals (`6c0a3f` on).
             crate::seam!("own_proposals");
             return;
