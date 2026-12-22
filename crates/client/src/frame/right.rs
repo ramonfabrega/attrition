@@ -134,6 +134,13 @@ impl RightLayout {
         resolve(&self.right_window, (width, self.height))
     }
 
+    /// Item 5517: the five buttons' rectangles, in the bar's coordinates.
+    pub fn button_spans(&self, width: i32) -> Vec<Span> {
+        let tags = self.buttons.iter();
+        tags.filter_map(|(tag, _)| resolve(tag, (width, self.height)))
+            .collect()
+    }
+
     /// The pieces on a frame `width` wide, in the bar's coordinates.
     pub fn pieces(&self, width: i32) -> Vec<Piece> {
         let parent = (width, self.height);

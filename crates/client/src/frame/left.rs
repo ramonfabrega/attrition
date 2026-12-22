@@ -69,6 +69,11 @@ pub struct LeftLayout {
     /// Item 4731: the grid's buttons in the bar, row-major, the slots
     /// [`super::slots::draw`] fills.
     pub slots: Vec<Span>,
+    /// Item 5517: `IFaceOptions`' own rectangle, `left_window`'s corner
+    /// plus `<IFACEOPTIONS name="main">`'s, and the pause button's: what
+    /// the mouse's hit test asks.
+    pub options: Span,
+    pub pause: Span,
 }
 
 pub(super) fn num(tag: &str, name: &str) -> Option<i32> {
@@ -232,6 +237,7 @@ impl LeftLayout {
             .find(|t| t.starts_with("IFACETEX ") && attr(t, "name") == Some("tex"))
             .and_then(|t| crop_of(t))
             .ok_or("pause: no tex")?;
+        let pause = span;
         pieces.push(Piece {
             crop,
             span,
@@ -270,6 +276,8 @@ impl LeftLayout {
             clock,
             pieces,
             slots,
+            options: (grid.0, grid.1, grid.0 + gsize.0, grid.1 + gsize.1),
+            pause,
         })
     }
 }

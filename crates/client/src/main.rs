@@ -1136,15 +1136,36 @@ fn write_screenshot(dir: &Path, rgba: &[u8], size: (u32, u32)) -> Result<PathBuf
 }
 
 /// **A window the mouse's capture can name** (item 5482,
-/// `docs/CLIENT_INPUT.md` §107): ours' two of the original's, the main
-/// view's `Console` and the minimap's `WorldMap`, and the diplomacy
-/// screen, which is modal and takes the mouse whole while it is open (item
-/// 5505, §115.4). The menu and the end window are asked ahead of them
-/// (§107.1 row 14, cut).
+/// `docs/CLIENT_INPUT.md` §107): the main view's `Console`, the minimap's
+/// `WorldMap`, the bar's windows and buttons, and a modal window, which
+/// takes the mouse whole while it is open (items 5505 and 5517,
+/// §115.4, §115.8).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum MouseWindow {
     Console,
     Minimap,
+    /// A window of the bar's or the resources strip (item 5517, §115.8).
+    Bar(frame::BarWindow),
+    /// A button, by its rectangle: a cell of the bar's, a box of ours', or
+    /// one the bar draws and ours does not press (§115.9).
+    Button(hud::Rect),
+    Modal(Modal),
+}
+
+/// **`Window::modal`** (item 5517, §115.8): the windows ours opens over a
+/// game that end their opening in `Window::set_modal@00a55460`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Modal {
+    /// `EndGameWin::exec` (§81).
+    End,
+    /// `MainMenuBase::exec@0059ac80` (§77.9).
+    Menu,
+    /// Ctrl Q's question, `Popup` 4 (`BasePop::exec`, §85).
+    Quit,
+    /// `ChatBox::exec` (§77.8); never ours' `~` line, `ConsoleWin`'s,
+    /// which is a key capture alone (item 5445).
+    Chat,
+    /// `IFaceDiploBase::update_visibility@00801d00` (§77.8).
     Diplomacy,
 }
 
@@ -1260,8 +1281,9 @@ struct App {
     /// No window, and a drive's stills to draw (item 5389): the device
     /// the window would hold, on no surface.
     off: Option<gpu::Gpu>,
-    /// The left button went down on the menu: its release is the menu's
-    /// (`docs/PLAY.md` P4); and on the diplomacy screen's panel.
+    /// A left press shut the modal window it went down on: its release is
+    /// that window's too (`docs/PLAY.md` P4). Ours', whose buttons there
+    /// act at the press.
     menu_press: bool,
     /// The diplomacy screen (item 5333, `docs/CLIENT_INPUT.md` §54): F9
     /// opens it, a press on its lines is its buttons.
@@ -1288,6 +1310,10 @@ struct App {
     /// The codes `Console::map_click@007c3b30` was handed: a test's.
     #[cfg(test)]
     map_clicks: Vec<i32>,
+    /// A button's clicks by its button, 1 the left's and 2 the right's: a
+    /// test's (item 5517).
+    #[cfg(test)]
+    button_clicks: Vec<u8>,
     /// **The scene's `SCREENSHOT` flag** (item 5376, §75): ctrl alt S
     /// toggles it, as `exec_keymap`'s entry 9 toggles bit `0x12`; the next
     /// drawn frame is written by [`write_screenshot`] and toggles it back,
@@ -1408,6 +1434,8 @@ impl App {
             pointer_poke: None,
             #[cfg(test)]
             map_clicks: Vec::new(),
+            #[cfg(test)]
+            button_clicks: Vec::new(),
             shot_owed: false,
             #[cfg(test)]
             feedback: 0,
@@ -1775,27 +1803,13 @@ impl App {
         }
     }
 
-    /// A button under the open end window: a left press on an enabled
-    /// button is the button's; every press and release is the window's,
-    /// and a release ends what its press began under it.
-    fn end_mouse(&mut self, button: MouseButton, down: bool, at: (i32, i32)) {
-        if !down {
-            match button {
-                MouseButton::Left => self.left_down = None,
-                MouseButton::Right => self.right_down = None,
-                MouseButton::Middle => self.feel.middle_drag = None,
-                _ => {}
-            }
-            return;
-        }
-        if button == MouseButton::Left {
-            self.menu_press = true;
-            if let Some(size) = self.size()
-                && let Some(b) = endwin::hit(size, at.0, at.1)
-                && let Some(act) = self.end.press(b)
-            {
-                self.end_act(act);
-            }
+    /// A left press on the open end window: an enabled button's act.
+    fn end_press(&mut self, at: (i32, i32)) {
+        if let Some(size) = self.size()
+            && let Some(b) = endwin::hit(size, at.0, at.1)
+            && let Some(act) = self.end.press(b)
+        {
+            self.end_act(act);
         }
     }
 
@@ -2019,11 +2033,7 @@ impl App {
         let Some(step) = step else {
             return false;
         };
-        if self.input.menu
-            || self.input.quitting
-            || self.diplomacy.open
-            || self.dragging_formation().is_none()
-        {
+        if self.modal().is_some() || self.dragging_formation().is_none() {
             return false;
         }
         let from = self.under_view(|input, view| input.nudge(view, step));
@@ -2797,33 +2807,48 @@ impl App {
             *held = down;
         }
         if down {
-            let stood = self.modals();
+            let stood = self.modal();
             self.key(key);
-            self.modals_opened(stood);
+            self.modal_opened(stood);
         }
     }
 
-    /// The two windows a key or a press opens over the game: the menu and
-    /// the diplomacy screen.
-    fn modals(&self) -> (bool, bool) {
-        (self.input.menu, self.diplomacy.open)
+    /// **`Window::modal`**: the modal window over the game, the last
+    /// opened, which every press, release, move and notch is given ahead
+    /// of the holders and the hit test (`get_mouse_window@00a4ede0`; item
+    /// 5517, §115.8).
+    fn modal(&self) -> Option<Modal> {
+        if self.end.open {
+            Some(Modal::End)
+        } else if self.input.menu {
+            Some(Modal::Menu)
+        } else if self.input.quitting {
+            Some(Modal::Quit)
+        } else if self.input.line.is_some() && !self.input.console {
+            Some(Modal::Chat)
+        } else if self.diplomacy.open {
+            Some(Modal::Diplomacy)
+        } else {
+            None
+        }
     }
 
-    /// **A modal window opened since `stood`** (item 5505): each ends its
-    /// opening with `set_modal`, which drops the mouse's holders
-    /// (`MainMenuBase::exec@0059ac80`, `IFaceDiploBase::update_visibility@
-    /// 00801d00` :40); the menu's writes `moving_cam` 0 first (:24-26, a
-    /// reading), and the diplomacy screen's leaves it and `dragging`
-    /// (§115.4). The middle button's pan is ours, and stops.
-    fn modals_opened(&mut self, stood: (bool, bool)) {
-        let now = self.modals();
-        if now.0 && !stood.0 {
+    /// **A modal window opened since `stood`** (items 5505 and 5517): each
+    /// ends its opening with `set_modal`, which drops the mouse's holders
+    /// and leaves `dragging`; the menu's alone writes `moving_cam` 0 first
+    /// (`MainMenuBase::exec@0059ac80` :24-26, a reading; the diplomacy
+    /// screen's and the chat box's leave it, §115.4, §115.8). The middle
+    /// button's pan is ours, and stops.
+    fn modal_opened(&mut self, stood: Option<Modal>) {
+        let now = self.modal();
+        if now.is_none() || now == stood {
+            return;
+        }
+        if now == Some(Modal::Menu) {
             self.minimap_held = false;
         }
-        if now.0 && !stood.0 || now.1 && !stood.1 {
-            self.modal_holds_mouse();
-            self.feel.middle_drag = None;
-        }
+        self.modal_holds_mouse();
+        self.feel.middle_drag = None;
     }
 
     /// A keypad digit went down or up: 4, 6, 8 and 2 are held as the
@@ -2903,10 +2928,14 @@ impl App {
         self.cursor = at;
         self.feel.cursor_inside = true;
         self.input.hover = Some(self.cursor);
-        // A move under the diplomacy screen is the screen's (item 5505).
-        if self.page.is_none() && !self.input.menu && !self.diplomacy.open {
+        // A move under a modal window is that window's (items 5505, 5517).
+        if self.page.is_none() && self.modal().is_none() {
             let tick = frame::left::graphic_tick(self.now_ms());
-            if let Some(right) = &mut self.right_down {
+            // Only the console's own moves measure a stroke (item 5517): its
+            // holder's wherever they are, and with none those over it.
+            let measures = (self.left_down.is_some() || self.right_down.is_some())
+                && self.mouse_window(false, at) == MouseWindow::Console;
+            if let Some(right) = self.right_down.as_mut().filter(|_| measures) {
                 right.move_right(at);
             }
             // `on_mouse_move@007cef20` measures one `clicking`: the left
@@ -2914,22 +2943,19 @@ impl App {
             // bit 2 does too (§87.3, §95.1 row 31).
             if let Some(left) = &mut self.left_down
                 && self.dragging & 1 != 0
+                && measures
             {
                 left.move_left(at, tick);
             }
         }
         // A move asks `mouse_capture`, then the hit test, which asks the
         // minimap (§115.2); a modal window answers ahead of it.
-        if self.page.is_none()
-            && !self.input.menu
-            && !self.end.open
-            && self.held_window(false).is_none()
-        {
+        if self.page.is_none() && self.held_window(false).is_none() {
             self.map_refuses(self.cursor);
         }
         if self.minimap_held {
             self.minimap_look(self.cursor);
-        } else if self.feel.middle_drag.is_some() && self.page.is_none() && !self.input.menu {
+        } else if self.feel.middle_drag.is_some() && self.page.is_none() && self.modal().is_none() {
             let h = self.size().map_or(1080, |(_, h)| h);
             let ext = self.map_extent();
             self.feel
@@ -3002,17 +3028,14 @@ impl App {
             self.feel.gate = playfeel::KeyScroll {
                 ctrl: self.input.mods.ctrl,
                 alt: self.input.mods.alt,
-                modal: (self.input.line.is_some() && !self.input.console)
-                    || self.diplomacy.open
-                    || self.input.menu
-                    || self.end.open
-                    || self.input.quitting,
+                modal: self.modal().is_some(),
                 captured: self.input.line.is_some(),
             };
-            let allow_edge = self.feel.gate.edges()
-                && !self.minimap_held
-                && self.feel.middle_drag.is_none()
-                && self.left_down.is_none();
+            // It scrolls at an edge whatever `dragging` is (§95.1 row 34;
+            // item 5517): a box drawn to the edge goes on past it, and a
+            // stroke whose release a modal window took holds nothing off.
+            let allow_edge =
+                self.feel.gate.edges() && !self.minimap_held && self.feel.middle_drag.is_none();
             let ext = self.world.minimap.as_ref().map(|b| b.extent);
             self.feel
                 .advance(&mut self.camera, now, self.cursor, size, allow_edge, ext);
@@ -3027,9 +3050,9 @@ impl App {
                 self.feel.middle_drag = None;
             }
         }
-        let stood = self.modals();
+        let stood = self.modal();
         self.button(button, down);
-        self.modals_opened(stood);
+        self.modal_opened(stood);
     }
 
     /// [`App::on_mouse`]'s routing: who takes the press or the release.
@@ -3061,65 +3084,18 @@ impl App {
             return;
         }
         let (x, y) = self.cursor;
-        // The release of a press the menu took is the menu's too
+        // The release of a press that shut its window is that window's too
         // (`docs/PLAY.md` P4): a button that closes the menu on its press
         // leaves no click for the game under it.
         if !down && button == MouseButton::Left && std::mem::take(&mut self.menu_press) {
-            self.left_down = None;
             return;
         }
-        if self.end.open {
-            self.modal_holds_mouse();
-            self.end_mouse(button, down, (x, y));
-            return;
-        }
-        if self.input.menu {
-            self.modal_holds_mouse();
-            // A button let go under the menu ends what its press began: no
-            // marquee's anchor, no right drag, no middle pan after.
-            if !down {
-                match button {
-                    MouseButton::Left => {
-                        self.left_down = None;
-                        self.dragging &= !1;
-                    }
-                    MouseButton::Right => {
-                        self.right_down = None;
-                        self.dragging &= !2;
-                    }
-                    MouseButton::Middle => self.feel.middle_drag = None,
-                    _ => {}
-                }
-            }
+        // A modal window takes every one, writes no holder and ends no
+        // stroke begun before it (items 5505 and 5517, §115.4, §115.8).
+        if let Some(modal) = self.modal() {
             if button == MouseButton::Left && down {
-                self.menu_press = true;
-            }
-            if button == MouseButton::Left
-                && down
-                && let Some(size) = self.size()
-                && let Some(action) = playfeel::escape_menu_hit(size, self.input.paused, x, y)
-            {
-                match action {
-                    playfeel::MenuAction::Resume => self.input.menu = false,
-                    playfeel::MenuAction::TogglePause => {
-                        self.input.menu = false;
-                        self.input(input::Event::Pause);
-                    }
-                    playfeel::MenuAction::Save => {
-                        self.input.menu = false;
-                        if let Err(e) = self.save_game() {
-                            eprintln!("save: {e}");
-                        }
-                    }
-                    playfeel::MenuAction::Load => {
-                        self.input.menu = false;
-                        if let Err(e) = self.load_game() {
-                            eprintln!("load: {e}");
-                        }
-                    }
-                    playfeel::MenuAction::Lobby => self.return_to_lobby(),
-                    playfeel::MenuAction::Quit => self.quit = true,
-                }
+                self.modal_press(modal, (x, y));
+                self.menu_press = self.modal() != Some(modal);
             }
             return;
         }
@@ -3134,20 +3110,13 @@ impl App {
         // the middle's `00a54cb0` and the extras' `00a549e0`), and every
         // release clears it, whoever's it was (item 5505, §115.3).
         let pressed = self.internal_capture;
-        self.internal_capture = down.then_some(win).filter(|w| *w != MouseWindow::Diplomacy);
-        if win == MouseWindow::Diplomacy {
-            // The screen takes every one (item 5505, §115.4): a left press
-            // on a line is the line's button (item 5333), and when that
-            // shuts the screen its release is the screen's too.
-            if button == MouseButton::Left && down {
-                self.diplomacy_press((x, y));
-                self.menu_press = !self.diplomacy.open;
-            }
-            return;
-        }
+        self.internal_capture = down.then_some(win);
         match (button, win, down) {
             (MouseButton::Left, MouseWindow::Minimap, true) => self.map_left_down((x, y)),
             (MouseButton::Left, MouseWindow::Minimap, false) => self.map_left_up(),
+            (_, MouseWindow::Button(rect), _) => self.on_button(button, down, rect, pressed),
+            // A window of the bar's takes its own and issues nothing.
+            (_, MouseWindow::Bar(_), _) => {}
             (MouseButton::Left, _, true) => self.console_down(false),
             (MouseButton::Left, _, false) => self.console_left_up(),
             (MouseButton::Right, MouseWindow::Minimap, true) => self.map_right_down((x, y)),
@@ -3179,6 +3148,139 @@ impl App {
         }
     }
 
+    /// **A button's press or release** (item 5517, §115.9), `rect` its own
+    /// and `pressed` the `internal_capture` a release found. A clear one's
+    /// left or right press takes `mouse_capture`
+    /// (`Button::on_left_down`), and its release clicks it when it is still
+    /// the last press's window and the pixel is in it
+    /// (`Window::on_l_button_up@00a54d40`): never at the leave. A greyed
+    /// one returns ahead of the capture, and `get_mouse_window@00a4ede0`
+    /// drops an `internal_capture` that is not enabled.
+    fn on_button(
+        &mut self,
+        button: MouseButton,
+        down: bool,
+        rect: hud::Rect,
+        pressed: Option<MouseWindow>,
+    ) {
+        let at = self.cursor;
+        let win = MouseWindow::Button(rect);
+        let clicks = matches!(button, MouseButton::Left | MouseButton::Right);
+        if down {
+            let over = rect.contains(at.0, at.1);
+            if over && self.button_under(at).is_some_and(|b| b.greyed) {
+                self.internal_capture = None;
+            } else if clicks {
+                self.take_capture(win);
+            }
+            return;
+        }
+        if !clicks {
+            return;
+        }
+        self.drop_capture(win);
+        if pressed != Some(win) || !rect.contains(at.0, at.1) {
+            return;
+        }
+        #[cfg(test)]
+        self.button_clicks
+            .push(if button == MouseButton::Left { 1 } else { 2 });
+        // A right click's own effect is not built (§115.9), nor is a click
+        // on the ten the bar draws and `hud` lays no event for.
+        if button == MouseButton::Left && self.button_under(at).is_some() {
+            self.input(input::Event::Press { x: at.0, y: at.1 });
+        }
+    }
+
+    /// The button `hud` lays at a pixel ([`hud::button_at`]), under the
+    /// view [`App::input`] hands a press.
+    fn button_under(&self, at: (i32, i32)) -> Option<hud::Under> {
+        let size = self.size();
+        let screen = size.unwrap_or((pinned_screen().scaled_xs, pinned_screen().scaled_ys));
+        let viewer = Some(self.input.player);
+        let (scene, terrain) = (self.world.runner.scene(viewer), self.world.runner.terrain());
+        let cells = frame::laid_cells(&self.world, &self.input, screen);
+        let view = input::View {
+            matrix: self.camera.to_screen_matrix(),
+            screen: pinned_screen(),
+            size,
+            scene: &scene,
+            terrain: &terrain,
+            sim: Some(self.world.runner.sim()),
+            cells: &cells,
+            bar: frame::bar_laid(&self.world, self.input.player),
+        };
+        hud::button_at(&self.input, screen, &view, at)
+    }
+
+    /// **The hit test** (`Window::get_mouse_window@00a4ede0`'s walk; item
+    /// 5517, §115.8): the buttons, which lie over the windows; the
+    /// minimap's quad; the bar's windows; and the console, which has what
+    /// they leave.
+    fn hit_test(&self, at: (i32, i32)) -> MouseWindow {
+        if let Some(b) = self.button_under(at) {
+            return MouseWindow::Button(b.rect);
+        }
+        let screen = self
+            .size()
+            .unwrap_or((pinned_screen().scaled_xs, pinned_screen().scaled_ys));
+        let who = self.input.player;
+        let buttons = frame::drawn_buttons(&self.world, who, screen);
+        if let Some(r) = buttons.into_iter().find(|r| r.contains(at.0, at.1)) {
+            return MouseWindow::Button(r);
+        }
+        if self.minimap_point(at.0, at.1).is_some() {
+            return MouseWindow::Minimap;
+        }
+        frame::bar_windows(&self.world, who, screen)
+            .into_iter()
+            .find(|(_, r)| r.contains(at.0, at.1))
+            .map_or(MouseWindow::Console, |(w, _)| MouseWindow::Bar(w))
+    }
+
+    /// A left press on a modal window: its own button under the pixel,
+    /// which in ours acts at the press (items 5333, 5416 and 4696). The
+    /// question and the chat box have none of ours' to press.
+    fn modal_press(&mut self, modal: Modal, (x, y): (i32, i32)) {
+        match modal {
+            Modal::End => self.end_press((x, y)),
+            Modal::Menu => self.menu_act((x, y)),
+            Modal::Diplomacy => self.diplomacy_press((x, y)),
+            Modal::Quit | Modal::Chat => {}
+        }
+    }
+
+    /// The escape menu's button under `(x, y)`, and what it does.
+    fn menu_act(&mut self, (x, y): (i32, i32)) {
+        let Some(size) = self.size() else {
+            return;
+        };
+        let Some(action) = playfeel::escape_menu_hit(size, self.input.paused, x, y) else {
+            return;
+        };
+        match action {
+            playfeel::MenuAction::Resume => self.input.menu = false,
+            playfeel::MenuAction::TogglePause => {
+                self.input.menu = false;
+                self.input(input::Event::Pause);
+            }
+            playfeel::MenuAction::Save => {
+                self.input.menu = false;
+                if let Err(e) = self.save_game() {
+                    eprintln!("save: {e}");
+                }
+            }
+            playfeel::MenuAction::Load => {
+                self.input.menu = false;
+                if let Err(e) = self.load_game() {
+                    eprintln!("load: {e}");
+                }
+            }
+            playfeel::MenuAction::Lobby => self.return_to_lobby(),
+            playfeel::MenuAction::Quit => self.quit = true,
+        }
+    }
+
     /// **`Console::map_click@007c3b30`**, a button's code looked up in the
     /// keymap: 1 and 2, the wheel's, are ours' zoom ([`App::on_wheel`]);
     /// what 3, the middle button's, and the extra buttons' look up is not
@@ -3196,10 +3298,7 @@ impl App {
     /// (`on_mouse_wheel@007ccfa0`) is the middle click with that button
     /// held, the width under a formation drag, and else the zoom.
     fn on_wheel(&mut self, lines: f32) {
-        if self.input.menu
-            || self.end.open
-            || self.mouse_window(false, self.cursor) != MouseWindow::Console
-        {
+        if self.mouse_window(false, self.cursor) != MouseWindow::Console {
             return;
         }
         if self.middle_held {
@@ -3234,19 +3333,14 @@ impl App {
     }
 
     /// **The window a press or a release at `(x, y)` reaches** (§107.3):
-    /// the open diplomacy screen, whose opening dropped both holders
-    /// (§115.4); else its holder; else the hit test's, the minimap over
-    /// its quad and the main view's console everywhere else.
+    /// the open modal window, whose opening dropped both holders (§115.4,
+    /// §115.8); else its holder; else [`App::hit_test`]'s.
     fn mouse_window(&self, press: bool, (x, y): (i32, i32)) -> MouseWindow {
-        if self.diplomacy.open {
-            return MouseWindow::Diplomacy;
+        if let Some(modal) = self.modal() {
+            return MouseWindow::Modal(modal);
         }
         self.held_window(press)
-            .unwrap_or(if self.minimap_point(x, y).is_some() {
-                MouseWindow::Minimap
-            } else {
-                MouseWindow::Console
-            })
+            .unwrap_or_else(|| self.hit_test((x, y)))
     }
 
     /// **The hit test asks the minimap's `check_mouse_accept@008c7cb0`**
@@ -3262,7 +3356,7 @@ impl App {
         let inside = |p: i32, corner: fn(&(i32, i32)) -> i32| {
             quad.iter().any(|c| corner(c) <= p) && quad.iter().any(|c| p < corner(c))
         };
-        if !self.diplomacy.open
+        if self.modal().is_none()
             && inside(x, |c| c.0)
             && inside(y, |c| c.1)
             && self.minimap_point(x, y).is_none()
@@ -3285,8 +3379,7 @@ impl App {
         }
     }
 
-    /// A modal window opened over ours (the menu, the end window, the
-    /// diplomacy screen):
+    /// A modal window opened over ours ([`Modal`]):
     /// `Window::set_modal@00a55460` :47-49 drops any other holder, and
     /// the modal window's own presses and releases write
     /// `internal_capture` (§107.1 row 10, a reading).
@@ -3674,6 +3767,12 @@ impl App {
             Delivered::Focused(focused) => {
                 self.feel.set_focused(focused);
                 self.middle_held &= focused;
+                // `SysMessageHandler::OnActivate@00549b30` calls
+                // `release_internal_capture` (parked 5511b, a reading): a
+                // button held as the window loses the focus never clicks.
+                if !focused {
+                    self.internal_capture = None;
+                }
             }
             Delivered::CursorEntered => self.feel.cursor_inside = true,
             Delivered::CursorLeft => self.feel.cursor_inside = false,

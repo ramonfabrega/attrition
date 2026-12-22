@@ -382,19 +382,25 @@ impl ResourceLayout {
         v
     }
 
+    fn shown(goods: &Goods) -> Vec<usize> {
+        let order = GOOD_ORDER.into_iter();
+        order.filter(|&g| goods.shown[g].is_some()).collect()
+    }
+
+    /// [`Self::adjust`] for the goods the box shows (item 5517: the
+    /// mouse's hit test asks what the box is drawn in).
+    pub fn rects_of(&self, goods: &Goods, flags: u32) -> Rects {
+        let shown = Self::shown(goods);
+        let market = shown.iter().filter(|&&g| g != WEALTH && g != KNOWLEDGE);
+        self.adjust(shown.len() as i32, market.count() as i32, flags)
+    }
+
     /// **The box's layers** for `goods` under `flags`, in the box's
     /// coordinates, in drawing order, and the box's rectangle.
     pub fn layers(&self, goods: &Goods, flags: u32) -> (Span, Vec<Layer>) {
-        let shown: Vec<usize> = GOOD_ORDER
-            .into_iter()
-            .filter(|&g| goods.shown[g].is_some())
-            .collect();
+        let shown = Self::shown(goods);
         let n = shown.len() as i32;
-        let m = shown
-            .iter()
-            .filter(|&&g| g != WEALTH && g != KNOWLEDGE)
-            .count() as i32;
-        let r = self.adjust(n, m, flags);
+        let r = self.rects_of(goods, flags);
         let civ = |pieces: Vec<Piece>| Layer {
             atlas: Atlas::Civ,
             tint: Tint::White,

@@ -353,3 +353,29 @@ fn every_window_of_ours_holds_the_keys_as_the_original_s_and_no_edge() {
     );
     assert!(d.app.issued.is_empty(), "issued {:?}", d.app.issued);
 }
+
+/// **A stroke whose release a modal window took holds no edge off** (item
+/// 5517, §115.8): the original leaves `dragging` 1 when the menu takes the
+/// left's release, and `Camera::check_scroll@008440f0` scrolls at an edge
+/// whatever it is. **Seen red** with `left_down.is_none()` back in `tick`.
+#[test]
+fn a_stroke_the_menu_ate_holds_no_edge_off() {
+    let Some(mut d) = Driver::game() else {
+        return;
+    };
+    d.tick(0);
+    d.move_to(500, 500);
+    d.press(MouseButton::Left);
+    d.key(named(NamedKey::F10));
+    assert!(d.app.input.menu, "F10 did not open the menu");
+    d.release(MouseButton::Left);
+    d.key(named(NamedKey::Escape));
+    assert!(!d.app.input.menu, "Escape left the menu open");
+    assert_eq!(d.app.dragging, 1, "the menu's release ended the stroke");
+    let (_, h) = d.app.size().expect("the driver has a size");
+    d.move_to(0, h / 2);
+    d.tick(100);
+    let at = d.app.camera;
+    d.tick(200);
+    assert_ne!(d.app.camera, at, "the edge did not scroll");
+}

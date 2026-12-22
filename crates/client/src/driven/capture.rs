@@ -17,8 +17,8 @@
 //! its corner and its frame by the instrument's offsets from the quad's
 //! box. The bar's windows, a button of it and the chat box (items 5511
 //! and 5514) are at the instrument's own pixels, the greyed button at one
-//! of ours' own; ours names none of them yet, and [`OWED`] is
-//! what that parts.
+//! of ours' own, and the options' at a slot this unit's panel lays
+//! nothing in, as the instrument's is on its own unit's.
 use super::*;
 use input::Event;
 
@@ -1079,99 +1079,6 @@ const CHAINS: [Chain; 183] = [
     ),
 ];
 
-/// **The chains ours still parts on, owed to the build of items 5511
-/// and 5514** (§115.8, §115.9):
-/// ours' hit test names the minimap and calls everything else the
-/// console's. Two are §115's own, whose `IFaceMiniMap` this test read as
-/// the console's until item 5511's first act. The test holds the list both
-/// ways: a chain that parts beside it is red, and so is one of these that
-/// agrees, which leaves the list with the build that mends it.
-const OWED: [&str; 83] = [
-    "follow_frame",
-    "follow_corner",
-    "sel_right_click",
-    "sel_right_to_main",
-    "sel_right_left_main",
-    "sel_left_click",
-    "sel_left_to_main",
-    "sel_left_right_main",
-    "sel_mid_click",
-    "sel_mid_left_main",
-    "sel_extra_click",
-    "sel_wheel",
-    "drag_cycle_to_sel",
-    "gar_right_click",
-    "gar_right_to_main",
-    "gar_right_left_main",
-    "gar_left_click",
-    "gar_left_to_main",
-    "gar_left_right_main",
-    "gar_mid_click",
-    "gar_mid_left_main",
-    "gar_extra_click",
-    "gar_wheel",
-    "drag_cycle_to_gar",
-    "opt_right_click",
-    "opt_right_to_main",
-    "opt_right_left_main",
-    "opt_left_click",
-    "opt_left_to_main",
-    "opt_left_right_main",
-    "opt_mid_click",
-    "opt_mid_left_main",
-    "opt_extra_click",
-    "opt_wheel",
-    "drag_cycle_to_opt",
-    "res_right_click",
-    "res_right_to_main",
-    "res_right_left_main",
-    "res_left_click",
-    "res_left_to_main",
-    "res_left_right_main",
-    "res_mid_click",
-    "res_mid_left_main",
-    "res_extra_click",
-    "res_wheel",
-    "drag_cycle_to_res",
-    "frame_right_click",
-    "frame_right_to_main",
-    "frame_right_left_main",
-    "frame_left_click",
-    "frame_left_to_main",
-    "frame_left_right_main",
-    "frame_mid_click",
-    "frame_mid_left_main",
-    "frame_extra_click",
-    "frame_wheel",
-    "drag_cycle_to_frame",
-    "chat_main",
-    "chat_map",
-    "chat_panel",
-    "chat_mid",
-    "chat_under_drag",
-    "chat_under_left",
-    "chat_under_left_moved",
-    "chat_under_map_left",
-    "btn_click",
-    "btn_to_main",
-    "btn_to_main_no_move",
-    "btn_to_panel",
-    "btn_leave_return",
-    "btn_right_click",
-    "btn_right_to_main",
-    "btn_left_right_main",
-    "btn_mid_click",
-    "btn_extra_click",
-    "btn_wheel",
-    "btn_chat",
-    "panel_left_to_btn",
-    "greyed_click",
-    "greyed_right_click",
-    "greyed_to_main",
-    "greyed_right_to_main",
-    "greyed_left_right_main",
-];
-
 /// The instrument's pixels, by name, as ours lays them.
 type Pixels = [(&'static str, (i32, i32)); 12];
 
@@ -1180,7 +1087,22 @@ fn code(w: Option<MouseWindow>) -> &'static str {
         None => "-",
         Some(MouseWindow::Console) => "c",
         Some(MouseWindow::Minimap) => "m",
-        Some(MouseWindow::Diplomacy) => "IFaceDiplo",
+        Some(MouseWindow::Button(_)) => "IFaceButton",
+        Some(MouseWindow::Bar(w)) => match w {
+            frame::BarWindow::Options => "IFaceOptions",
+            frame::BarWindow::MiniMap => "IFaceMiniMap",
+            frame::BarWindow::Selected => "IFaceSelected",
+            frame::BarWindow::Garrison => "IFaceGarrison",
+            frame::BarWindow::Right => "IFaceWindow",
+            frame::BarWindow::Resources => "IFaceResources",
+        },
+        Some(MouseWindow::Modal(m)) => match m {
+            Modal::End => "EndGameWin",
+            Modal::Menu => "MainMenu",
+            Modal::Quit => "Popup",
+            Modal::Chat => "ChatBox",
+            Modal::Diplomacy => "IFaceDiplo",
+        },
     }
 }
 
@@ -1232,7 +1154,9 @@ fn game() -> Option<(Driver, sim::observe::ObjId, Pixels)> {
         // The instrument's `PANELS`, on the same 1920 x 1080.
         ("sel", (840, 1000)),
         ("gar", (1240, 1000)),
-        ("opt", (120, 1000)),
+        // An unlaid slot of the options' grid, as the instrument's (120,
+        // 1000) is on its own unit's panel; this unit's lays a cell there.
+        ("opt", (200, 1000)),
         ("res", (60, 60)),
         // Its `BUTTON`, and one of ours' own greyed cells for its `GREYED`.
         ("btn", (32, 936)),
@@ -1256,6 +1180,11 @@ fn game() -> Option<(Driver, sim::observe::ObjId, Pixels)> {
         let c = cells.iter().find(|c| c.rect.contains(p.0, p.1));
         assert_eq!(c.map(|c| c.slot.disable), Some(disable), "{name} at {p:?}");
     }
+    let opt = at.iter().find(|a| a.0 == "opt").expect("a named pixel").1;
+    assert!(
+        !cells.iter().any(|c| c.rect.contains(opt.0, opt.1)),
+        "a cell is laid at {opt:?}"
+    );
     d.app.input.selection.clear();
     Some((d, unit, at))
 }
@@ -1381,6 +1310,7 @@ fn run(
         let look = (d.app.camera.loc_x, d.app.camera.loc_y);
         let zoom = d.app.camera.parallel_distance;
         let (fed, maps) = (d.app.fed.len(), d.app.map_clicks.len());
+        let clicks = d.app.button_clicks.len();
         let mut calls = String::new();
         let receiver = match ev.split_at(1) {
             ("O" | "C", _) => {
@@ -1434,12 +1364,20 @@ fn run(
                 Some(w)
             }
         };
-        if d.app.fed[fed..].iter().any(|e| {
-            matches!(
-                e,
-                Event::Press { .. } | Event::Click { .. } | Event::Drag { .. }
-            )
-        }) {
+        // The instrument records a button's click and runs none of it.
+        let clicked = d.app.button_clicks[clicks..].to_vec();
+        for b in &clicked {
+            calls += if *b == 1 { "press" } else { "rpress" };
+            d.app.input.selection = selection.clone();
+        }
+        if clicked.is_empty()
+            && d.app.fed[fed..].iter().any(|e| {
+                matches!(
+                    e,
+                    Event::Press { .. } | Event::Click { .. } | Event::Drag { .. }
+                )
+            })
+        {
             calls += "click";
             d.app.input.selection = selection.clone();
         }
@@ -1488,10 +1426,9 @@ fn run(
 /// to the holder of `mouse_capture`, and a release no window holds to the
 /// window under it; the camera's follow, the middle and extra buttons, a
 /// decided game, the diplomacy screen, the wheel and the seventeen keys;
-/// the bar's windows, the resources strip and the chat box. All but
-/// [`OWED`]'s agree. **Seen red** before item 5482 on six of the first
-/// ten, before item 5505 on 62 of the first 82, and on 83 of the 183
-/// with that list empty.
+/// the bar's windows and buttons, the resources strip and the chat box.
+/// **Seen red** before item 5482 on six of the first ten, before item
+/// 5505 on 62 of the first 82, and before item 5517 on 83 of the 183.
 #[test]
 fn the_chains_route_as_the_original_s() {
     let Some((mut d, unit, at)) = game() else {
@@ -1501,20 +1438,13 @@ fn the_chains_route_as_the_original_s() {
     for (name, counted, events, pin) in CHAINS {
         let got = run(&mut d, unit, &at, (counted, events, pin));
         println!("{name}: {got}");
-        match (got == pin, OWED.contains(&name)) {
-            (false, false) => wrong.push(format!("{name}: {got:?} against the pin {pin:?}")),
-            (true, true) => wrong.push(format!("{name}: agrees now; strike it from OWED")),
-            _ => {}
-        }
-    }
-    for name in OWED {
-        if !CHAINS.iter().any(|c| c.0 == name) {
-            wrong.push(format!("{name}: owed and no chain"));
+        if got != pin {
+            wrong.push(format!("{name}: {got:?} against the pin {pin:?}"));
         }
     }
     assert!(
         wrong.is_empty(),
-        "{} of {} chains are not as declared:\n{}",
+        "{} of {} chains part:\n{}",
         wrong.len(),
         CHAINS.len(),
         wrong.join("\n")
@@ -1719,4 +1649,113 @@ fn a_cell_s_click_orders() {
         "the cell's order is no halt: {order:?}"
     );
     assert_eq!(d.app.input.selection, [unit], "the cell's click selected");
+}
+
+/// **A cell's click needs the last press to be its own** (items 5514 and
+/// 5511b, §115.9): pressed and dragged off, or with the window's focus
+/// lost while it is held (`SysMessageHandler::OnActivate@00549b30` calls
+/// `release_internal_capture`), the halt's cell orders nothing, and boxes
+/// nothing. **Seen red** on the focus with `Delivered::Focused` leaving
+/// `internal_capture`.
+#[test]
+fn a_cell_let_go_of_orders_nothing() {
+    let Some((mut d, unit, at)) = game() else {
+        return;
+    };
+    let (_, main) = at[0];
+    d.app.input.selection = vec![unit];
+    let size = d.app.size().expect("a size");
+    let (x, y) = frame::laid_cells(&d.app.world, &d.app.input, size)
+        .iter()
+        .find(|c| c.event() == Some(Event::Halt))
+        .expect("a unit's panel lays the halt")
+        .rect
+        .centre();
+    let (minted, fed) = (d.app.minted.len(), d.app.fed.len());
+    d.move_to(x, y);
+    d.press(MouseButton::Left);
+    d.move_to(main.0, main.1);
+    d.release(MouseButton::Left);
+    assert_eq!(d.app.fed[fed..], [], "dragged off, it reached the game");
+    d.move_to(x, y);
+    d.press(MouseButton::Left);
+    d.app.deliver(Delivered::Focused(false));
+    d.app.deliver(Delivered::Focused(true));
+    d.release(MouseButton::Left);
+    assert_eq!(d.app.fed[fed..], [], "the focus lost, it still clicked");
+    d.click(MouseButton::Left, x, y);
+    assert_eq!(d.app.minted.len(), minted + 1, "and then it clicks no more");
+}
+
+/// **Every window ours opens over a game takes the mouse** (item 5517,
+/// §115.8): under the menu, ctrl Q's question and the chat box a right
+/// click on the ground orders nothing, a left one selects nothing and a
+/// notch does not zoom. The chat box's is the original's, run (the `chat`
+/// chains); the other two are readings of the same `set_modal`. **Seen
+/// red** on the question with [`Modal::Quit`] off [`App::modal`].
+#[test]
+fn a_modal_window_takes_the_mouse() {
+    let Some((mut d, unit, at)) = game() else {
+        return;
+    };
+    let (_, (x, y)) = at[0];
+    for modal in [Modal::Menu, Modal::Quit, Modal::Chat] {
+        d.app.input.selection = vec![unit];
+        match modal {
+            Modal::Menu => d.key(named(NamedKey::F10)),
+            Modal::Quit => {
+                d.app.ctrl = true;
+                d.key(ch("q"));
+                d.app.ctrl = false;
+            }
+            _ => d.key(named(NamedKey::Enter)),
+        }
+        assert_eq!(d.app.modal(), Some(modal));
+        let (fed, camera) = (d.app.fed.len(), d.app.camera);
+        d.click(MouseButton::Right, x, y);
+        d.click(MouseButton::Left, x, y);
+        d.app
+            .deliver(Delivered::Wheel(MouseScrollDelta::LineDelta(0.0, 1.0)));
+        assert_eq!(d.app.fed[fed..], [], "{modal:?} let one through");
+        assert_eq!(d.app.camera, camera, "{modal:?} let a notch through");
+        if d.app.modal() == Some(modal) {
+            d.key(named(NamedKey::Escape));
+        }
+        assert_eq!(d.app.modal(), None, "{modal:?} stands");
+    }
+}
+
+/// **The bar's windows stand where the original's do** (item 5517): its
+/// `rect_client`s at 1920 x 1080, off run1164's packet (§115.8's table),
+/// the strip's with its six goods, which the harness's opening does not
+/// show yet.
+#[test]
+fn the_bar_s_windows_are_the_original_s() {
+    let Some((d, ..)) = game() else {
+        return;
+    };
+    let size = d.app.size().expect("a size");
+    let laid = frame::bar_windows(&d.app.world, d.app.input.player, size);
+    let corners = |w| {
+        laid.iter()
+            .filter(|(k, _)| *k == w)
+            .map(|(_, r)| (r.x, r.y, r.x + r.w, r.y + r.h))
+            .reduce(|a, b| (a.0.min(b.0), a.1.min(b.1), a.2.max(b.2), a.3.max(b.3)))
+            .expect("laid")
+    };
+    use frame::BarWindow::*;
+    let got = [Options, MiniMap, Selected, Garrison, Right].map(corners);
+    let original = [
+        (3, 917, 316, 1078),
+        (316, 884, 648, 1080),
+        (655, 917, 949, 1075),
+        (953, 917, 1891, 1078),
+        (655, 917, 1906, 1078),
+    ];
+    assert_eq!(got, original);
+    let frame = frame::console_frame(&d.app.world, d.app.input.player).expect("the art");
+    let strip = &frame.caps.as_ref().expect("the strip's art").resources;
+    let flags = frame::resources::PHOTOGRAPH_FLAGS;
+    assert_eq!(strip.adjust(6, 4, flags).main, (0, 0, 147, 146));
+    assert_eq!((corners(Resources).0, corners(Resources).2), (0, 147));
 }
