@@ -171,18 +171,8 @@ pub fn print_ranges(
     let mut sites = Sites::default();
     for state in w.lo..=w.hi {
         while built.sim.frame < i64::from(state) {
-            // PROBE 5532
-            let probe = std::env::var_os("RON_PROBE_5532").is_some();
-            built.sim.trace.trace_phases = probe && built.sim.frame >= i64::from(w.lo) - 1;
-            let (f, seed) = (built.sim.frame, built.sim.rng.seed);
             stream.apply(built.sim.frame as i32, &mut built);
             built.sim.command().tick();
-            if built.sim.trace.trace_phases {
-                println!("WORD {f} {seed:#x}");
-                for (m, s) in &built.sim.trace.phase_marks {
-                    println!("MARK {f} {s:#x} {m}");
-                }
-            }
         }
         // The original tags a state's set with the frame that just ran.
         let Some(set) = record.first_of(i64::from(state) - 1).cloned() else {
