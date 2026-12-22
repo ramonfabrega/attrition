@@ -61,6 +61,14 @@ packet's stands), `Window::show` (the shown bit alone), `flush_input` and
 `H` is the hit test a move runs (`get_mouse_window`, `param_3` 1). One
 machine serves every chain, its stores undone between them.
 
+**Item 5511's chains** (`panels()`, `docs/CLIENT_INPUT.md` §115.8): the bar's
+windows, the resources strip and the chat box, reader D's D1 to D5 and D10.
+`N` is `Window::set_modal(2)` run whole on `chat_box`, its visible bit set by
+hand (`ChatBox::exec@0093cf80` ends in it), and `n` its closing, `modal` and
+its count poked to 0. `S` prints where the left stroke's `select_x` stands,
+from `MAIN`. A panel's own children that are buttons are `IFaceButton`: their
+presses take `mouse_capture` and are not in a chain.
+
 `--scan` prints the hit test's window over a grid of pixels instead, with
 every capture clear: the layout the chains' pixels are chosen from.
 """
@@ -83,6 +91,8 @@ GET_KEY_WINDOW, ON_KEY = 0xA4F5B0, 0xA54EF0
 MAP_VIRTUAL_KEY = 0xC8DC78  # the lazily found `MapVirtualKeyW`, answered 0
 # The diplomacy screen: its class's vtable, its opening, its closing.
 DIPLO_VTABLE, DIPLO_UPDATE, DIPLO_OPEN = 0xB29BF8, 0x801D00, 0x468
+# The chat box: `?chat_box@@3VChatBox@@A`, `Window::set_modal`, its count.
+CHAT_BOX, SET_MODAL, MODAL_COUNT = 0xEB0900, 0xA55460, 0xE33380
 STUBS = {
     0x97F770: ("SoundGlobal::play", 1, 0),
     0xA502E0: ("Window::update_cursor", 0, 0),
@@ -422,6 +432,86 @@ PINNED = {
     "key_67": "R+cc V67c=1c R-c- 0/27/0 w50 -96,0",
     "key_68": "R+cc V68c=1c R-c- 0/27/0 w50 -69,-68",
     "key_69": "R+cc V69c=1c R-c- 0/27/0 w50 0,-96",
+    "sel_right_click": "R+IFaceSelected- R-IFaceSelected- 0/0/0",
+    "sel_right_to_main": "R+IFaceSelected- R-c- 0/0/0",
+    "sel_right_left_main": "R+IFaceSelected- L+IFaceSelected- L-c- R-c- 0/0/0",
+    "sel_left_click": "L+IFaceSelected- L-IFaceSelected- 0/0/0",
+    "sel_left_to_main": "L+IFaceSelected- L-c- 0/0/0",
+    "sel_left_right_main": "L+IFaceSelected- R+IFaceSelected- R-c- L-IFaceSelected- 0/0/0",
+    "sel_mid_click": "M+IFaceSelected- M-IFaceSelected- 0/0/0",
+    "sel_mid_left_main": "M+IFaceSelected- L+IFaceSelected- L-c- M-IFaceSelected- 0/0/0",
+    "sel_extra_click": "X+IFaceSelected- X-IFaceSelected- 0/0/0",
+    "sel_wheel": "W--- 0/0/0",
+    "main_left_to_sel": "L+cc L-cclick- 0/0/0",
+    "drag_to_sel": "R+cc R-c- 0/27/0",
+    "drag_click_sel": "R+cc L+cc L-c- R-c- 0/27/0",
+    "drag_cycle_to_sel": "R+cc L+cc L-c- R-IFaceSelected- L+cc L-c- 2/0/0",
+    "gar_right_click": "R+IFaceGarrison- R-IFaceGarrison- 0/0/0",
+    "gar_right_to_main": "R+IFaceGarrison- R-c- 0/0/0",
+    "gar_right_left_main": "R+IFaceGarrison- L+IFaceGarrison- L-c- R-c- 0/0/0",
+    "gar_left_click": "L+IFaceGarrison- L-IFaceGarrison- 0/0/0",
+    "gar_left_to_main": "L+IFaceGarrison- L-c- 0/0/0",
+    "gar_left_right_main": "L+IFaceGarrison- R+IFaceGarrison- R-c- L-IFaceGarrison- 0/0/0",
+    "gar_mid_click": "M+IFaceGarrison- M-IFaceGarrison- 0/0/0",
+    "gar_mid_left_main": "M+IFaceGarrison- L+IFaceGarrison- L-c- M-IFaceGarrison- 0/0/0",
+    "gar_extra_click": "X+IFaceGarrison- X-IFaceGarrison- 0/0/0",
+    "gar_wheel": "W--- 0/0/0",
+    "main_left_to_gar": "L+cc L-cclick- 0/0/0",
+    "drag_to_gar": "R+cc R-c- 0/27/0",
+    "drag_click_gar": "R+cc L+cc L-c- R-c- 0/27/0",
+    "drag_cycle_to_gar": "R+cc L+cc L-c- R-IFaceGarrison- L+cc L-c- 2/0/0",
+    "opt_right_click": "R+IFaceOptions- R-IFaceOptions- 0/0/0",
+    "opt_right_to_main": "R+IFaceOptions- R-c- 0/0/0",
+    "opt_right_left_main": "R+IFaceOptions- L+IFaceOptions- L-c- R-c- 0/0/0",
+    "opt_left_click": "L+IFaceOptions- L-IFaceOptions- 0/0/0",
+    "opt_left_to_main": "L+IFaceOptions- L-c- 0/0/0",
+    "opt_left_right_main": "L+IFaceOptions- R+IFaceOptions- R-c- L-IFaceOptions- 0/0/0",
+    "opt_mid_click": "M+IFaceOptions- M-IFaceOptions- 0/0/0",
+    "opt_mid_left_main": "M+IFaceOptions- L+IFaceOptions- L-c- M-IFaceOptions- 0/0/0",
+    "opt_extra_click": "X+IFaceOptions- X-IFaceOptions- 0/0/0",
+    "opt_wheel": "W--- 0/0/0",
+    "main_left_to_opt": "L+cc L-cclick- 0/0/0",
+    "drag_to_opt": "R+cc R-c- 0/27/0",
+    "drag_click_opt": "R+cc L+cc L-c- R-c- 0/27/0",
+    "drag_cycle_to_opt": "R+cc L+cc L-c- R-IFaceOptions- L+cc L-c- 2/0/0",
+    "res_right_click": "R+IFaceResources- R-IFaceResources- 0/0/0",
+    "res_right_to_main": "R+IFaceResources- R-c- 0/0/0",
+    "res_right_left_main": "R+IFaceResources- L+IFaceResources- L-c- R-c- 0/0/0",
+    "res_left_click": "L+IFaceResources- L-IFaceResources- 0/0/0",
+    "res_left_to_main": "L+IFaceResources- L-c- 0/0/0",
+    "res_left_right_main": "L+IFaceResources- R+IFaceResources- R-c- L-IFaceResources- 0/0/0",
+    "res_mid_click": "M+IFaceResources- M-IFaceResources- 0/0/0",
+    "res_mid_left_main": "M+IFaceResources- L+IFaceResources- L-c- M-IFaceResources- 0/0/0",
+    "res_extra_click": "X+IFaceResources- X-IFaceResources- 0/0/0",
+    "res_wheel": "W--- 0/0/0",
+    "main_left_to_res": "L+cc L-cclick- 0/0/0",
+    "drag_to_res": "R+cc R-c- 0/27/0",
+    "drag_click_res": "R+cc L+cc L-c- R-c- 0/27/0",
+    "drag_cycle_to_res": "R+cc L+cc L-c- R-IFaceResources- L+cc L-c- 2/0/0",
+    "frame_right_click": "R+IFaceMiniMap- R-IFaceMiniMap- 0/0/0",
+    "frame_right_to_main": "R+IFaceMiniMap- R-c- 0/0/0",
+    "frame_right_left_main": "R+IFaceMiniMap- L+IFaceMiniMap- L-c- R-c- 0/0/0",
+    "frame_left_click": "L+IFaceMiniMap- L-IFaceMiniMap- 0/0/0",
+    "frame_left_to_main": "L+IFaceMiniMap- L-c- 0/0/0",
+    "frame_left_right_main": "L+IFaceMiniMap- R+IFaceMiniMap- R-c- L-IFaceMiniMap- 0/0/0",
+    "frame_mid_click": "M+IFaceMiniMap- M-IFaceMiniMap- 0/0/0",
+    "frame_mid_left_main": "M+IFaceMiniMap- L+IFaceMiniMap- L-c- M-IFaceMiniMap- 0/0/0",
+    "frame_extra_click": "X+IFaceMiniMap- X-IFaceMiniMap- 0/0/0",
+    "frame_wheel": "W--- 0/0/0",
+    "main_left_to_frame": "L+cc L-cclick- 0/0/0",
+    "drag_to_frame": "R+cc R-c- 0/27/0",
+    "drag_click_frame": "R+cc L+cc L-c- R-c- 0/27/0",
+    "drag_cycle_to_frame": "R+cc L+cc L-c- R-IFaceMiniMap- L+cc L-c- 2/0/0",
+    "chat_main": "N-- R+ChatBox- R-ChatBox- L+ChatBox- L-ChatBox- W--- 0/0/0",
+    "chat_map": "N-- L+ChatBox- L-ChatBox- R+ChatBox- R-ChatBox- W--- 0/0/0",
+    "chat_panel": "N-- L+ChatBox- L-ChatBox- R+ChatBox- R-ChatBox- 0/0/0",
+    "chat_mid": "N-- M+ChatBox- M-ChatBox- X+ChatBox- X-ChatBox- 0/0/0",
+    "chat_under_drag": "R+cc N-- R-ChatBox- L+cc L-c- R+cc R-c- 0/27/0",
+    "chat_under_left": "L+cc N-- L-ChatBox- L+cc L-cclick- 0/0/0",
+    "chat_under_left_moved": "L+cc N-- L-ChatBox- L+cc 1/0/0 s0,0",
+    "chat_under_map_left": "L+mcamm N-- L-ChatBox- Hm- 0/0/1",
+    "map_left_wheel": "L+mcamm W--m W+-m 0/0/1",
+    "drag_cycle_map_left": "R+cc L+cc L-c- L+mcamm L-m- R-c- 0/27/0",
 }
 ENTRY = {"L+": ON_L_DOWN, "L-": ON_L_UP, "R+": ON_R_DOWN, "R-": ON_R_UP, "~": ON_MOVE,
          "M+": ON_M_DOWN, "M-": ON_M_UP, "X+": ON_X_DOWN, "X-": ON_X_UP}
@@ -503,6 +593,54 @@ MORE = (
     ("wheel_over_map", 1, (("W-", MAP),)),
     ("wheel_decided", 1, DRAG + (("G", MAIN2), ("W-", MAIN2), ("R-", MAIN3))),
 ) + tuple((f"key_{k:02x}", 1, DRAG + ((f"V{k:02x}", MAIN2), ("R-", MAIN3))) for k in KEYPAD)
+# A pixel of each window over the main view, off its buttons (`--scan`).
+PANELS = (("sel", (840, 1000)), ("gar", (1240, 1000)), ("opt", (120, 1000)), ("res", (60, 60)),
+          ("frame", FRAME))
+
+
+def panels():
+    """Item 5511's chains: each window's own presses, releases and notches,
+    a drag that starts or ends on it, and the chat box over all of them."""
+    out = []
+    for n, at in PANELS:
+        out += [
+            (f"{n}_right_click", 1, (("R+", at), ("R-", at))),
+            (f"{n}_right_to_main", 1, (("R+", at), ("D", MAIN), ("R-", MAIN))),
+            (f"{n}_right_left_main", 1, (("R+", at), ("D", MAIN), ("L+", MAIN), ("L-", MAIN), ("R-", MAIN))),
+            (f"{n}_left_click", 1, (("L+", at), ("L-", at))),
+            (f"{n}_left_to_main", 1, (("L+", at), ("D", MAIN), ("L-", MAIN))),
+            (f"{n}_left_right_main", 1, (("L+", at), ("R+", MAIN), ("R-", MAIN), ("L-", at))),
+            (f"{n}_mid_click", 1, (("M+", at), ("M-", at))),
+            (f"{n}_mid_left_main", 1, (("M+", at), ("L+", MAIN), ("L-", MAIN), ("M-", at))),
+            (f"{n}_extra_click", 1, (("X+", at), ("X-", at))),
+            (f"{n}_wheel", 1, (("W-", at),)),
+            (f"main_left_to_{n}", 1, (("L+", MAIN), ("L-", at))),
+            (f"drag_to_{n}", 1, DRAG + (("R-", at),)),
+            (f"drag_click_{n}", 1, DRAG + (("L+", at), ("L-", at), ("R-", MAIN3))),
+            (f"drag_cycle_to_{n}", 1, DRAG + (("L+", MAIN2), ("L-", MAIN2), ("R-", at), ("L+", MAIN),
+                                              ("L-", MAIN))),
+        ]
+    out += [
+        ("chat_main", 1, (("N", MAIN), ("R+", MAIN), ("R-", MAIN), ("L+", MAIN), ("L-", MAIN), ("W-", MAIN))),
+        ("chat_map", 1, (("N", MAIN), ("L+", MAP), ("L-", MAP), ("R+", MAP), ("R-", MAP), ("W-", MAP))),
+        ("chat_panel", 1, (("N", MAIN), ("L+", PANELS[2][1]), ("L-", PANELS[2][1]), ("R+", PANELS[0][1]),
+                           ("R-", PANELS[0][1]))),
+        ("chat_mid", 1, (("N", MAIN), ("M+", MAIN), ("M-", MAIN), ("X+", MAIN), ("X-", MAIN))),
+        ("chat_under_drag", 1, DRAG + (("N", MAIN2), ("R-", MAIN), ("n", MAIN), ("L+", MAIN), ("L-", MAIN),
+                                       ("R+", MAIN), ("R-", MAIN))),
+        ("chat_under_left", 1, (("L+", MAIN), ("N", MAIN), ("L-", MAIN), ("n", MAIN), ("L+", MAIN),
+                                ("L-", MAIN))),
+        # The next press elsewhere: the old press's `select_x` stands.
+        ("chat_under_left_moved", 1, (("L+", MAIN), ("N", MAIN), ("L-", MAIN), ("n", MAIN), ("L+", MAIN2),
+                                      ("S", MAIN2))),
+        ("chat_under_map_left", 1, (("L+", MAP), ("N", MAP), ("L-", MAP), ("n", MAP), ("H", MAP))),
+        ("map_left_wheel", 1, (("L+", MAP), ("W-", MAIN), ("W+", MAP))),
+        ("drag_cycle_map_left", 1, DRAG + (("L+", MAIN2), ("L-", MAIN2), ("L+", MAP), ("L-", MAP),
+                                           ("R-", MAIN3))),
+    ]
+    return tuple(out)
+
+
 WHEEL_STEP = 1  # a notch: `mouse_wheel_sensitivity` is 1 on the packet
 MAP_DRAGGING, MAP_MOVING_CAM = 0x1324, 0x1320
 RETURNED = "returned"
@@ -552,7 +690,7 @@ def chain(rig, s, member, counted, events, more=False):
     if more:
         rig.w32(MAP_VIRTUAL_KEY, rig.vk_stub)
         rig.w32(GLOBALS["modal"], 0)
-        rig.w32(0xE33380, 0)
+        rig.w32(MODAL_COUNT, 0)
     for ev, (x, y) in events:
         rig.received.clear()
         rig.calls.clear()
@@ -572,6 +710,12 @@ def chain(rig, s, member, counted, events, more=False):
                 rig.w32(rig.console + DRAG_X, ANCHOR[0])
                 rig.w32(rig.console + DRAG_X + 4, ANCHOR[1])
             continue
+        if ev == "S":
+            continue
+        if ev == "n":
+            rig.w32(GLOBALS["modal"], 0)
+            rig.w32(MODAL_COUNT, 0)
+            continue
         if ev == "G":
             rig.w32(game + SEMAPHORE, rig.u32(game + SEMAPHORE) | 0x40)
             continue
@@ -581,10 +725,15 @@ def chain(rig, s, member, counted, events, more=False):
         if ev in "OC":
             entry, this = DIPLO_UPDATE, rig.find_diplo(s.snap)
             rig.w32(this + DIPLO_OPEN, int(ev == "O"))
+        elif ev == "N":
+            entry, this = SET_MODAL, CHAT_BOX
+            rig.w32(this + 8, rig.u32(this + 8) | 1)
         elif ev[0] == "W":
             entry = ON_WHEEL
         if ev in "OC":
             args = ()
+        elif ev == "N":
+            args = (2,) + (0,) * 11
         elif ev[0] == "W":
             args = (WHEEL_STEP if ev == "W+" else -WHEEL_STEP, x, y)
         elif ev[0] == "X":
@@ -635,7 +784,7 @@ def main(argv):
     print(f"packet {packet}: frame {s.snap.frame}, who {who}, member {member} type {land[0][1]:#x}", flush=True)
     lines, pin, bad = [], [], 0
     rig = Rig(install, packet)
-    for table, more in ((CHAINS, False), (MORE, True)):
+    for table, more in ((CHAINS, False), (MORE, True), (panels(), True)):
         for name, counted, events in table:
             rows = chain(rig, s, member, counted, events, more)
             trail = []
@@ -653,6 +802,8 @@ def main(argv):
             if more and any(e[0] == "D" for e in events) and any(e[0][0] in "WV" for e in events):
                 w = [q for q in rows if q[0][0] in "WV"][-1][10]
                 got += f" w{w[1]} {w[2] - ANCHOR[0]},{w[3] - ANCHOR[1]}"
+            if events[-1][0] == "S":
+                got += f" s{last[10][4] - MAIN[0]},{last[10][5] - MAIN[1]}"
             # A chain is an answer only when every run in it returned.
             if any(q[8] != RETURNED for q in rows) or PINNED.get(name) != got:
                 bad += 1
