@@ -12600,7 +12600,7 @@ release; ours' boxes are buttons to the mouse wherever they stand.
 ## 116. The hot-key group's keys, run on the packet and built (items 5507 and 5509, `docs/PLAY.md` P32)
 
 *Item 5507, 2026-12-21, ran it; item 5509, 2026-12-22, amended it by the pass's reader C (C2 to C6) and built it, §116.5:
-P32, 293 of 293 presses. `tools/recomp/recall_keys.py` ran the handler whole on run1164's packet (map 7, frame 4528), 255 rows,
+P32, 293 of 293 presses. Item 5523 added alt and a nation's digit, 353 of 353 (§116.7), and ran the F keys' last arm (§116.8). `tools/recomp/recall_keys.py` ran the handler whole on run1164's packet (map 7, frame 4528), 255 rows,
 every run returned, in about a second. It prints the table again on demand, so the table is not committed.*
 
 ### 116.1 How it was run
@@ -12703,8 +12703,8 @@ rule, and the same recall. The camera is held inside the map. No voice answers a
 
 ### 116.6 What is not established
 
-- **Not built**: alt with a nation's digit (C3), the F keys after the person's game is over (C6), and
-  `Game::solo_init@005883e0`'s slot, which shows only on shift F(w + 1) for a person at leader w above 0.
+- **Not built**: ~~alt with a nation's digit (C3)~~ (built, §116.7), the F keys in a decided or revealed game (C6, run:
+  §116.8), and `Game::solo_init@005883e0`'s slot, which shows only on shift F(w + 1) for a person at leader w above 0.
 - The join's two other refusals and one addition (a unit entering or leaving a building; the unit's attached object,
   C6) are read and not built.
 - A pan under way when a hand moves the camera goes on, in ours; whether the original's scroll ends it is not read.
@@ -12715,6 +12715,57 @@ rule, and the same recall. The camera is held inside the map. No voice answers a
 - What `solo_init@005883e0` adds: in a solo game each human's `F(10 + i)` slot also takes human `i`'s object, which is
   F1 again for a person at leader 0.
 - The numbers 136 to 139 are `SoundGlobal::play`'s arguments; which file each plays was not looked up.
+
+### 116.7 Alt and a nation's digit, run and built (item 5523)
+
+`tools/recomp/seat_keys.py`, a sibling of `recall_keys.py`: the handler whole, the person at slot 1 with a pick armed, on
+three packets (run1164 of two leaders, run2538 and run2821 of eight), every run returned. What alt and each digit did:
+
+| the world | alt 1 to alt 7, eight leaders seated | `mode` |
+|---|---|---|
+| all met | leaders 0, 2, 3, 4, 5, 6, 7 | 20, `mode_data` the leader, sound 320, **the armed pick dropped** |
+| leader 0 not met, or out of the game | alt 1 nothing; the rest as above | the same |
+| slot 0 not seated | leaders 2 to 7 on alt 1 to 6 | the same |
+| a team game, leader 3 the person's teammate | leaders 3, 0, 2, 4, 5, 6, 7 | the same |
+| the game decided, or revealed | as all met; a leader out of the game nothing | the same |
+
+- **The digit is not the slot**: one's own leader is 0, and the rest count from 1 over the seated slots, one's own passed
+  over, a team game's teammates first. A leader out of the game keeps its digit.
+- Alt 0, a digit past the last leader, and one with nothing to open do and play nothing, and the pick stands. Alt shift
+  and ctrl alt are the map's own keys (§116.1's table), or nothing.
+- **A leader a person plays takes the console** in place of the negotiation. A lobby of ours seats one person, so ours
+  has no such leader.
+- With the diplomacy screen up the digit goes to that leader's negotiation (`IFaceDiploBase::on_key_click@008017f0`, read).
+
+**The build**: `App::nation_key` and `hotkeys::nation_id` (`crates/client/src/hotkeys.rs`). The key is no entry of the map, so it
+is asked **ahead of the gate on unbound keys** (§119.3, `wholekey::BOUND`), where the original asks it once `lookup` has found
+none; one that opens nothing goes on to the gate and stops there. The menu, ctrl Q's question and a declaration's
+confirmation hold the keys ahead of it. **The test**: P32's `alt` rows, six worlds on ten digits in a game of four, and the
+digit of each slot from slot 1, the table's own seat.
+
+### 116.8 An F key in a decided or revealed game, run and not built (item 5523)
+
+The same instrument, `F1` to `F8` with `semaphore[0]`'s reveal (2) or decided (`0x40`) bit, on the same three packets:
+
+- **`Fn` seats the console on leader n − 1**, a computer or not, in the game or out of it: `Console::who` and `play` are both
+  n − 1, that leader's own select group is its object 2000 alone, the camera is on it, the armed pick is dropped, and
+  nothing plays. A slot nobody sits in is the plain press's empty slot. Shift does nothing.
+- **It opens where the slot of that key among leader 0's is empty, or is not the console's leader's** (§116.2). So a person at
+  leader 0 whose F1 holds the capital gets the group on F1, and F1 is the way back from another leader's console.
+- With neither bit, `Fn` on another leader is the plain press on an empty slot. The arm opens on
+  `Player::is_over` too, outside a tournament (read, not run).
+- **On a computer's console every hot key is `ArmiesOut::select_army`'s**, ctrl's too: 0 to 2, plain and ctrl, from
+  leader 0's console emptied its selection, stored nothing and sent nothing (that the call takes the army of that number is
+  read).
+- **The original sends an order under that leader's name.** `GroupOut::issue_halt` run with the console on each of the eight
+  leaders wrote a package whose group names leader n, in a live game, a revealed one and a decided one alike:
+  `CommandManager::check_accept_issue@00940a70` asks nothing of a game that is not multiplayer.
+- **What else reads `Console::who`** (a grep of its readers, not run): the bar's stock, population and age
+  (`IFaceMainBase`), the panels and the selection's box, the diplomacy screen's own side, and the fog, which the arm marks
+  for a redraw.
+
+What the build owes: ours keeps one field, `Input::player`, for the leader looked at and the leader an order is issued for.
+They must part first, so that no order leaves under another leader's name, which is ours' rule and not the original's.
 
 ## 117. The three chats, the end window's keys and its buttons, and View Playback (item 5497)
 
