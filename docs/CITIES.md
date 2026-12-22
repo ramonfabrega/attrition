@@ -2158,11 +2158,12 @@ the next library or cleared, `decrement_stats` unless `e`, `city_down = −1`,
 and a surviving non-city member **re-finds its city**; `calc_pop_cap`;
 caravans re-path. `Cities::close_city` trims `city_mark`.
 
-`Leader::lost_a_city`, keyed on the lobby's `elimination` byte (the mapping to
-the lobby's strings is not established; read as numbers): `1` with a captor
+`Leader::lost_a_city`, keyed on the lobby's `elimination` byte (0
+Conquest, 1 Capital, 2 Sudden Death Capital, 3 Sudden Death): `1` with a captor
 — a `GLOBAL_GOVERNMENT_BONUS` holder among the captor and its allies →
-`defeat(1, captor)`; `2` — `defeat(2, captor)` unless a Persian still holds a
-capital; `3` — `defeat(3, captor)` under a condition the decompiler lost;
+`defeat(1, captor)`; `2` — a lost capital is `defeat(2, captor)` unless a Persian
+still holds a capital, any other city the default's; `3` — `defeat(3, captor)`
+when the lost city's `race` is its owner (`docs/RECGAME.md` §213), else nothing;
 **default (`0`): survive iff `leader_flags2 & 1` or `city_num != 0`, else
 `defeat(0, captor)` — losing the last city is elimination.**
 

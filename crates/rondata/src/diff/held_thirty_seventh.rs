@@ -1521,6 +1521,7 @@ pub(crate) mod tests {
     struct Finished {
         victory: u8,
         rules: u8,
+        elimination: u8,
         style: u8,
         /// The arm's clock in frames: `TIME_LIMIT`'s or `CHAIRS`' minutes.
         limit: i32,
@@ -1574,6 +1575,8 @@ pub(crate) mod tests {
         Fired,
         /// [`THIRTY_SEVENTH_GAMES`]' game of this place fires it.
         Game(usize),
+        /// No game yet, and ours has the arm: the thirty-eighth's supply.
+        Next,
         /// Neither, and why.
         Out(&'static str),
     }
@@ -1593,7 +1596,7 @@ pub(crate) mod tests {
     const TERRITORY_WIN: &str = "Leader::victory((Leader *)pGVar12[0x124d].on_team,2,";
 
     /// **Every way of every arm**, in the function's order.
-    const WAYS: [Way; 22] = [
+    const WAYS: [Way; 23] = [
         Way {
             arm: "armageddon",
             name: "the world's end, everybody defeated",
@@ -1760,31 +1763,221 @@ pub(crate) mod tests {
         },
         Way {
             arm: "economy",
-            name: "the income",
+            name: "a team's mean income at the goal",
             lines: &[
                 (713, "LeaderData::get_team_economic("),
                 (724, "Leader::victory(leaders.list + (int)pLVar16,5,0)"),
             ],
-            fired: |g| g.won_by(8, 5),
+            fired: |g| g.won_by(8, 5) && g.team_game(),
             reach: Reach::Fired,
+        },
+        Way {
+            arm: "economy",
+            name: "a leader's own income at the goal, no teams",
+            lines: &[(713, "LeaderData::get_team_economic(")],
+            fired: |g| g.won_by(8, 5) && !g.team_game(),
+            reach: Reach::Next,
         },
     ];
 
-    /// **The two chairs' outcomes a finished game cannot be asked for by its
-    /// end**: named here so the list is whole, each with why no game is given.
-    /// Twenty candidate walks of the chairs over `CHAIRS` 0, 1, 3 and 5 and the
-    /// four `ELIMINATION`s hold neither.
-    const UNFIRED: [(&str, usize, &str); 2] = [
+    /// **The branches a finished game cannot be asked for by its end**: named
+    /// here so the list is whole. Twenty candidate walks of the chairs over
+    /// `CHAIRS` 0, 1, 3 and 5 and the four `ELIMINATION`s hold neither of the
+    /// seat way's two; a later round by teams is in game 7's own walk, whose
+    /// last round alone closes it.
+    const UNFIRED: [(&str, usize, &str); 8] = [
         (
-            "a tie at the bottom, nobody falls",
+            "wonder: at once under VICTORY 0 with one nation, no multiplayer",
+            141,
+            "(1 < GameAccess::game->num_nations)) && (iVar6 == 0)",
+        ),
+        (
+            "score: a tie for the best, the lowest slot keeps it",
+            447,
+            "(int)local_30 < (int)pLVar9)",
+        ),
+        (
+            "time limit: a tie for the best, the lowest slot keeps it",
+            558,
+            "iVar6 < iVar7)",
+        ),
+        (
+            "chairs: a tie at the bottom of all, nobody falls",
             642,
             "if ((iVar7 == iVar6) && (local_30 != (Leaders *)iVar14)) {",
         ),
         (
-            "a round put off by another defeat",
+            "chairs: a tie at the bottom of a team, nobody of it falls",
+            680,
+            "if ((iVar4 == iVar7) && (local_20 != iVar17)) {",
+        ),
+        (
+            "chairs: a round put off by another defeat",
             573,
             "iVar6 - pGVar12->musical_chairs",
         ),
+        (
+            "chairs: a later round, the lowest of each team",
+            698,
+            "Leader::defeat(leaders.list + iVar6,4,-1,0)",
+        ),
+        (
+            "economy: a tie for the best, the lowest slot keeps it",
+            714,
+            "iVar6 < iVar7)",
+        ),
+    ];
+
+    /// **An end of a game outside `process_victory`** (item 5510): the
+    /// export's file, the line that gives the verdict, a predicate, and where
+    /// it stands.
+    struct Elsewhere {
+        name: &'static str,
+        file: &'static str,
+        line: (usize, &'static str),
+        fired: fn(&Finished) -> bool,
+        reach: Reach,
+    }
+
+    const LOST_A_CITY: &str = "Leader/lost_a_city@006dc6d0.c";
+    const GAIN_TECH: &str = "Leader/gain_tech@006dcb60.c";
+    const LEAVE_GAME: &str = "Player/leave_game@006ee010.c";
+    const NO_GOVERNMENT: &str = "ours keeps no GLOBAL_GOVERNMENT_BONUS (a named SEAM)";
+    const NO_PAGE: &str = "no single-player page reaches it";
+
+    /// **Every other caller of `Leader::defeat`, `Leader::victory` and
+    /// `Game::check_victory` a game can enter.** Conquer the World's and the
+    /// console's are left out by name: `ConquestLeader::defeat`,
+    /// `ConquestNode::transfer_to`, `gain_tech`'s `:1273`, `ConsoleWin::run_cmd`.
+    const ELSEWHERE: [Elsewhere; 16] = [
+        Elsewhere {
+            name: "the last city lost under ELIMINATION 1, Capital",
+            file: LOST_A_CITY,
+            line: (70, "defeat(this,iVar4,iVar3,0);"),
+            fired: |g| g.elimination == 1 && g.defeat_type == 0,
+            reach: Reach::Fired,
+        },
+        Elsewhere {
+            name: "the last city lost under ELIMINATION 0, Conquest",
+            file: LOST_A_CITY,
+            line: (68, "iVar4 = 0;"),
+            fired: |g| g.elimination == 0 && g.defeat_type == 0,
+            reach: Reach::Next,
+        },
+        Elsewhere {
+            name: "the capital lost under ELIMINATION 2, Sudden Death Capital",
+            file: LOST_A_CITY,
+            line: (59, "iVar4 = 2;"),
+            fired: |g| g.elimination == 2 && g.defeat_type == 2,
+            reach: Reach::Next,
+        },
+        Elsewhere {
+            name: "a city of its own race lost under ELIMINATION 3, Sudden Death",
+            file: LOST_A_CITY,
+            line: (63, "iVar4 = 3;"),
+            fired: |g| g.elimination == 3 && g.defeat_type == 3,
+            reach: Reach::Next,
+        },
+        Elsewhere {
+            name: "a capital lost to a Global Government",
+            file: LOST_A_CITY,
+            line: (45, "defeat(this,1,iVar3,1);"),
+            fired: |_| false,
+            reach: Reach::Out(NO_GOVERNMENT),
+        },
+        Elsewhere {
+            name: "the capital's countdown run out",
+            file: "Leader/process_elimination@006b8a20.c",
+            line: (25, "defeat(this,1,local_8,0);"),
+            fired: |g| g.defeat_type == 1,
+            reach: Reach::Next,
+        },
+        // Under 3 `lost_a_city` gives no type 0, so a type 0 there is this
+        // arm's; under the rest the end cannot tell the two apart.
+        Elsewhere {
+            name: "the last unit closed with no city",
+            file: "Unit/close@0060ee50.c",
+            line: (246, "Leader::defeat(leaders.list + bVar2,0,-1,0);"),
+            fired: |g| g.elimination == 3 && g.defeat_type == 0,
+            reach: Reach::Next,
+        },
+        Elsewhere {
+            name: "the Tech Race, the ending age gained under VICTORY 9",
+            file: GAIN_TECH,
+            line: (1246, "victory(this,3,0);"),
+            fired: |g| g.won_by(9, 3),
+            reach: Reach::Next,
+        },
+        Elsewhere {
+            name: "Global Government gained over a rival whose capital is held",
+            file: GAIN_TECH,
+            line: (499, "defeat(pLVar39->list,1,"),
+            fired: |_| false,
+            reach: Reach::Out(NO_GOVERNMENT),
+        },
+        Elsewhere {
+            name: "a resignation",
+            file: LEAVE_GAME,
+            line: (47, "Leader::defeat(this_00,param_1,-1,0);"),
+            fired: |g| g.defeat_type == 6,
+            reach: Reach::Next,
+        },
+        Elsewhere {
+            name: "a resignation while the capital's clock runs",
+            file: LEAVE_GAME,
+            line: (41, "Leader::defeat(this_00,1,param_1,0);"),
+            fired: |_| false,
+            reach: Reach::Next,
+        },
+        Elsewhere {
+            name: "a dropped player",
+            file: "CommandPackage/end_process@0094c800.c",
+            line: (336, "Leader::defeat(this_02->list,7,-1,0);"),
+            fired: |g| g.defeat_type == 7,
+            reach: Reach::Out(NO_PAGE),
+        },
+        Elsewhere {
+            name: "a scenario's victory",
+            file: "ScenarioFuncSet/victory@009f3fa0.c",
+            line: (16, "Leader::victory("),
+            fired: |_| false,
+            reach: Reach::Out(NO_PAGE),
+        },
+        Elsewhere {
+            name: "a scenario's defeat",
+            file: "ScenarioFuncSet/defeat@009f3f50.c",
+            line: (13, "Leader::defeat("),
+            fired: |g| g.defeat_type == 9,
+            reach: Reach::Out(NO_PAGE),
+        },
+        Elsewhere {
+            name: "the balance test's check",
+            file: "Leaders/strategy_all@006ed430.c",
+            line: (23, "Game::check_victory((Game *)this);"),
+            fired: |_| false,
+            reach: Reach::Out(NO_PAGE),
+        },
+        Elsewhere {
+            name: "the balance test's win",
+            file: "TurnControl/toggle_pause@00957ab0.c",
+            line: (149, "Leader::victory(this_01->list,0,0);"),
+            fired: |_| false,
+            reach: Reach::Out(NO_PAGE),
+        },
+    ];
+
+    /// **How many ways there are**, by arm and outside them (item 5510): the
+    /// list was printed and never asserted, so deleting a way passed. A way's
+    /// place in [`UNFIRED`] is its name's, up to the colon.
+    const WAY_COUNTS: [(&str, usize); 8] = [
+        ("armageddon", 1),
+        ("wonder", 5),
+        ("territory", 4),
+        ("score", 3),
+        ("time limit", 7),
+        ("chairs", 8),
+        ("economy", 3),
+        ("elsewhere", 16),
     ];
 
     /// The entry `key` of a settings table in frames, 0 past its end.
@@ -1820,6 +2013,7 @@ pub(crate) mod tests {
                     Finished {
                         victory: int("VICTORY"),
                         rules: int("GAME_RULES"),
+                        elimination: int("ELIMINATION"),
                         style: int("TEAM_STYLE"),
                         limit: frames(&loaded.time_limits, int("TIME_LIMIT")),
                         period: frames(&loaded.chairs, int("CHAIRS")),
@@ -2010,6 +2204,36 @@ pub(crate) mod tests {
         for a in &END_ARMS {
             assert!(WAYS.iter().any(|w| w.arm == a.name), "{} has a way", a.name);
         }
+        for e in &ELSEWHERE {
+            let path = format!("{home}/ghidra-projects/decomp/funcs/{}", e.file);
+            let text = std::fs::read_to_string(&path).expect("the export holds the file");
+            let (n, frag) = e.line;
+            let held = text.lines().nth(n - 1).is_some_and(|l| l.contains(frag));
+            assert!(held, "{}: {} :{n} does not hold {frag:?}", e.name, e.file);
+        }
+    }
+
+    /// **The list is whole**: [`WAY_COUNTS`] arm by arm, and no two ways of
+    /// one name.
+    #[test]
+    fn the_ways_to_an_end_are_counted() {
+        let mut names: Vec<(&str, &str)> = WAYS.iter().map(|w| (w.arm, w.name)).collect();
+        names.extend(
+            UNFIRED
+                .iter()
+                .map(|u| u.0.split_once(": ").expect("an arm")),
+        );
+        names.extend(ELSEWHERE.iter().map(|e| ("elsewhere", e.name)));
+        let counts: Vec<(&str, usize)> = WAY_COUNTS
+            .iter()
+            .map(|c| (c.0, names.iter().filter(|n| n.0 == c.0).count()))
+            .collect();
+        assert_eq!(counts, WAY_COUNTS);
+        let total: usize = WAY_COUNTS.iter().map(|c| c.1).sum();
+        assert_eq!((names.len(), total), (47, 47), "every way is of an arm");
+        names.sort_unstable();
+        names.dedup();
+        assert_eq!(names.len(), total, "two ways share a name");
     }
 
     /// **The lister** (item 5487's first act). Every way of every arm against
@@ -2025,8 +2249,9 @@ pub(crate) mod tests {
         let Some(d) = desk() else { return };
         let games = closed(&d.loaded);
         let mut print = vec![format!(
-            "The thirty-seventh's lister: {} ways of {} arms over {} closed games",
-            WAYS.len() + UNFIRED.len(),
+            "The thirty-seventh's lister: {} ways, {} of them outside {} arms, over {} closed games",
+            WAYS.len() + UNFIRED.len() + ELSEWHERE.len(),
+            ELSEWHERE.len(),
             END_ARMS.len() + 1,
             games.len()
         )];
@@ -2040,6 +2265,7 @@ pub(crate) mod tests {
                     given.push(k);
                     format!("game {k}, {:?}", THIRTY_SEVENTH_GAMES[k])
                 }
+                Reach::Next => "no game yet, the thirty-eighth's".to_string(),
                 Reach::Out(why) => format!("no game: {why}"),
             };
             print.push(format!(
@@ -2063,6 +2289,21 @@ pub(crate) mod tests {
                     by.iter().all(|g| g.2 != "0"),
                     "no game from an Ancient start reaches the world's end"
                 );
+            }
+        }
+        for e in &ELSEWHERE {
+            let by: Vec<_> = games.iter().filter(|g| (e.fired)(&g.3)).collect();
+            print.push(format!(
+                "elsewhere | {} | {} closed{} | {:?}",
+                e.name,
+                by.len(),
+                by.first()
+                    .map(|g| format!(", first row {} run{}", g.0, g.1))
+                    .unwrap_or_default(),
+                e.reach
+            ));
+            if (e.reach == Reach::Fired) == by.is_empty() {
+                wrong.push(format!("elsewhere, {}: {} closed games", e.name, by.len()));
             }
         }
         assert_eq!(given, (0..8).collect::<Vec<_>>(), "the eight, in order");
@@ -2100,6 +2341,7 @@ pub(crate) mod tests {
             let f = Finished {
                 victory: g.victory,
                 rules: at("GAME_RULES"),
+                elimination: at("ELIMINATION"),
                 style: at("TEAM_STYLE"),
                 limit: frames(&d.loaded.time_limits, at("TIME_LIMIT")),
                 period: frames(&d.loaded.chairs, at("CHAIRS")),
@@ -2141,6 +2383,72 @@ pub(crate) mod tests {
         let print = print.join("\n");
         println!("{print}");
         assert!(wrong.is_empty(), "{}\n{print}", wrong.join("\n"));
+    }
+
+    /// The frame a seat of rows 10 and 130 first holds Global Government
+    /// (`0x244`), who 0 the human whose Library's second order it is, on the
+    /// files the original played: `None` where the game ends without it.
+    const GOVERNMENT_GAINED: [(usize, Option<(i32, usize)>); 2] = [(10, None), (130, None)];
+
+    /// **Whether a declared game completes Global Government** (reader B's
+    /// B3): rows 10 and 130, whose human orders it on 1210, replayed in ours,
+    /// where both agree with their takes on the twelve state checksums. No
+    /// seat ever holds it. The order never reaches the queue, and why is not
+    /// established (5510a): the Library stands, makes it, and has room.
+    #[test]
+    fn the_recipe_s_global_government_is_gained_where_pinned() {
+        const GLOBAL_GOVERNMENT: usize = 0x244;
+        let Some(inst) = crate::testenv::install() else {
+            eprintln!("skipping: no install");
+            return;
+        };
+        let loaded = crate::load::load(&inst).unwrap();
+        let got = eight_at_a_time(&GOVERNMENT_GAINED, |&(row, _)| {
+            let (b, k) = BATTERIES
+                .iter()
+                .filter(|b| b.label == "Parity held out, twentieth")
+                .find_map(|b| Some((b, b.table.iter().position(|h| h.row == row)?)))
+                .expect("a declared row");
+            let last = b.scores[k].as_ref().and_then(|s| s.last).unwrap_or(24_000);
+            let rcx = crate::diff::held_out::tests::paths(b, k).0?;
+            let rec = crate::recgame::read(&rcx.to_string_lossy()).ok()?;
+            let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+            let mut stream = crate::input::Stream::pump(&rec);
+            assert!(
+                built.sim.tables.tech_tree.types[GLOBAL_GOVERNMENT]
+                    .name
+                    .contains("Global"),
+                "{}",
+                built.sim.tables.tech_tree.types[GLOBAL_GOVERNMENT].name
+            );
+            // `queue_up` (24) of `0x244` at `0/2005`, one of it.
+            let ordered = rec
+                .packages
+                .iter()
+                .any(|o| o.data.ends_with(&[213, 7, 24, 0x44, 2, 0, 0, 1, 0, 0, 0]));
+            assert!(ordered, "row {row}'s human orders it");
+            let mut gained = None;
+            for frame in 0..=last {
+                gained = (0..built.sim.tech.len())
+                    .find(|&w| built.sim.tech[w].tech[GLOBAL_GOVERNMENT])
+                    .map(|w| (frame, w));
+                if gained.is_some() || built.sim.game_over() {
+                    break;
+                }
+                stream.apply(frame, &mut built);
+                built.sim.command().tick();
+            }
+            Some((row, gained))
+        });
+        for (got, want) in got.iter().zip(GOVERNMENT_GAINED) {
+            match got {
+                Some(got) => println!("Global Government: {got:?}"),
+                None => eprintln!("skipping: no file of row {}", want.0),
+            }
+        }
+        for (got, want) in got.iter().zip(GOVERNMENT_GAINED) {
+            assert!(got.is_none_or(|g| g == want), "{got:?}, pinned {want:?}");
+        }
     }
 
     /// **Candidate drafts walked** (item 5487): opt-in by

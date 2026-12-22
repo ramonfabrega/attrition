@@ -16,23 +16,21 @@ pub struct Seat {
 }
 
 impl Sim {
-    /// **`LeaderData::get_team@006ec040`**, written where the tree reads it
-    /// ([`crate::tech::PlayerTech::team`]): the seat's `PLAYER` row's
-    /// `team`, 8 for a row with no `flags & 1`, and for a team of 8 (none)
-    /// the lowest leader `is_team` pairs it with, which with no team is
-    /// its own `who`. Item 5405 (`docs/RECGAME.md` §196): unwritten, every
-    /// player read team 0, so under Barbarians at the Gates every seat
-    /// opened as a defender.
+    /// **A seat's lobby team**: `team` of the `PLAYER` row
+    /// `LeaderData::get_team@006ec040` picks for `who`, 8 (none) for a row
+    /// with no `flags & 1`. This is the one field that holds it, and
+    /// [`Sim::get_team`] its reading (item 5510; until then a copy of the
+    /// reading was kept beside it, and slot 0 on no team beside teamed seats
+    /// opened as a defender). `Leader::init`'s readers in the tree ask
+    /// [`crate::tech::PlayerTech::defender`], set here on every seat because a
+    /// seat's team moves what a seat on none reads.
     pub fn set_team(&mut self, who: Player, flags: u32, team: i32) {
-        let t = if flags & 1 == 0 {
-            8
-        } else if team == 8 {
-            i32::from(who)
-        } else {
-            team
+        let Some(t) = self.leaders.team.get_mut(usize::from(who)) else {
+            return;
         };
-        if let Some(p) = self.tech.get_mut(who as usize) {
-            p.team = t;
+        *t = if flags & 1 == 0 { 8 } else { team };
+        for w in 0..self.tech.len() {
+            self.tech[w].defender = self.get_team(w as Player) == 0;
         }
     }
 
@@ -40,7 +38,7 @@ impl Sim {
     /// lobby team, and for a seat on team 8 (none) in a game with no teams
     /// ([`Sim::is_team_game`]) the lowest seated leader [`Sim::is_team`]
     /// pairs it with, itself among them. In a game with teams a seat on none
-    /// reads 8. [`Sim::set_team`] is the setup's reading of it.
+    /// reads 8.
     pub(crate) fn get_team(&self, who: Player) -> i32 {
         let w = usize::from(who);
         let team = self.leaders.team.get(w).copied().unwrap_or(8);
@@ -237,11 +235,6 @@ impl Sim {
     pub fn init_diplos(&mut self, who: Player, seats: &[Seat]) {
         let w = who as usize;
         let seat = |p: usize| seats.iter().find(|s| s.who as usize == p);
-        // The seat's team, kept for `LeaderData::is_team`'s readers in play
-        // (`num_team_members`, item 4159's step VII-d).
-        if let (Some(t), Some(s)) = (self.leaders.team.get_mut(w), seat(w)) {
-            *t = s.team;
-        }
         // `Leader::init@006e3930:178`: `ally_mask` (`+0x6929`) is the
         // leader's own bit, whatever the game, before the diplomacy row
         // (item 4340: run1578's setup `check_all` reads 1 and 2 on leaders

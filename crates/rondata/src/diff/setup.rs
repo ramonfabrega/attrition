@@ -240,7 +240,7 @@ fn player_int(p: &[(&str, &str)], key: &str) -> Option<i64> {
         .and_then(|(_, v)| v.trim().parse().ok())
 }
 
-/// Each seat's `get_team` into the tree's `PlayerTech::team`
+/// Each seat's lobby team into the one field that holds it
 /// ([`sim::Sim::set_team`]), off the row [`team_row`] picks. A builder that
 /// leaves it out opens every seat as a defender under `GAME_RULES` 8, the
 /// team being 0 (item 5405).
@@ -2560,13 +2560,10 @@ mod tests {
         let want: Vec<i32> = (0..built.sim.tech.len() as i64)
             .map(|w| {
                 let p = team_row(&init.players, w).expect("a row");
-                match player_int(p, "team").expect("a team") as i32 {
-                    8 => w as i32,
-                    t => t,
-                }
+                player_int(p, "team").expect("a team") as i32
             })
             .collect();
-        let teams: Vec<i32> = built.sim.tech.iter().map(|p| p.team).collect();
+        let teams: Vec<i32> = built.sim.leaders.team.clone();
         assert!(want.iter().any(|t| *t != 0), "the dump has teams: {want:?}");
         assert_eq!(teams, want);
     }

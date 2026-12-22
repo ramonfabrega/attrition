@@ -1750,6 +1750,7 @@ impl Sim {
         {
             let who = self.units[boat].owner;
             self.track_unit_type(who, ty, -1);
+            self.last_unit_closed(who);
         }
         // `Object::die(boat, 0, −1, 0)`: `close`, whose `close_orders`
         // (`60fa1c`, after the count) takes what the passengers were not

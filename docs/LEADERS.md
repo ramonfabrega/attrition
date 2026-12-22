@@ -3018,7 +3018,9 @@ landed:
 - **Step 1, the captor stamp**, is `Sim::defeat_by_stamp`, called by
   `Sim::defeat(who, type, by)` (`cities/city.rs`) and `Sim::resign` ahead
   of their defeated guard; `defeat_type` is written past the guard
-  (`note_defeat_type`). `lost_a_city` passes type 0. The captor arm (the
+  (`note_defeat_type`). `lost_a_city` passes type 0, 2 or 3 by `elimination`,
+  and `last_unit_closed` type 0 (item 5510, `docs/RECGAME.md` §213; its GG arm
+  is still a SEAM). The captor arm (the
   cities and the building walk) runs only with a captor, as `defeat_by`'s
   does: with none the loser's buildings stand. ~~SEAM: the arm still waits
   behind the guard, where the original's runs before it~~ — **the arm runs

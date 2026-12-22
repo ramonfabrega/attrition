@@ -971,6 +971,19 @@ impl Sim {
     ) -> Result<usize, crate::cities::production::QueueFail> {
         let at = self.queue_home(at);
         let who = self.buildings[at].owner;
+        // **The Tech Race's last age in peace** (`Build::queue_up@00620f40`
+        // `:163`-`:173`, item 5510): while the rush rules bar war, the age
+        // that would be the ending one is gained at once. It is ahead of the
+        // price and of `could_queue`, so nothing is asked, paid or queued.
+        // One reading, no game on it.
+        if self.tables.setup.tech_race
+            && matches!(self.tables.tech_tree.kind(t), tech::Kind::Age(_))
+            && self.tech[who as usize].ages + 1 == self.tables.setup.ending
+            && !self.war_allowed()
+        {
+            self.gain_tech(who, t);
+            return Ok(0);
+        }
         if !self.buildings[at].active
             || !self.buildings[at].alive
             || self.building_unassimilated(at)
