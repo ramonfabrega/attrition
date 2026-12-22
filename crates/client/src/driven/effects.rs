@@ -921,6 +921,54 @@ fn a_trade_minted_sends_the_caravan() {
     assert_eq!(got, [vec![], vec![]]);
 }
 
+/// **A far end that is named and closed is no order** (item 5516, §110.5):
+/// `CommandPackage::process_trade@00948b20` calls `action_trade` only when
+/// each named end is open, so a drag onto a city razed before its turn
+/// changes nothing, where `(-1, -1)` lets the route pick.
+#[test]
+fn a_trade_whose_named_far_end_is_closed_is_no_order() {
+    let Some(mut s) = stage() else {
+        return;
+    };
+    let near = s.built.sim.building_by_o(0, s.own["city"]).expect("staged");
+    let ty = s.built.sim.buildings[near].ty.expect("a city's type");
+    let at = sim::Pos::new(s.at.x, s.at.y + 9_000);
+    let mut setup = s.built.sim.setup();
+    let far = setup.init_build(0, ty, at, false);
+    setup.activate(far, false, true);
+    let sim = &s.built.sim;
+    let (o, city) = (sim.buildings[far].index, sim.buildings[far].city);
+    assert!(city.is_some(), "a second city");
+    let Command::Trade {
+        ox, whom, queued, ..
+    } = s.order_of("trade")
+    else {
+        panic!("the trade case is a trade");
+    };
+    let to = Command::Trade {
+        ox,
+        whom,
+        oxx: i32::from(o),
+        whose: 0,
+        queued,
+    };
+    let dest = |s: &Stage| {
+        s.both(&["caravan"], to.clone(), |sim| {
+            let u = sim.unit_by_o(0, s.own["caravan"]).expect("staged");
+            sim.units[u].orders.front().map(|o| match &o.body {
+                sim::orders::Body::Trade(t) => t.dest,
+                other => panic!("{other:?}"),
+            })
+        })
+    };
+    assert_eq!(dest(&s), [None, Some(city)], "open: its far end");
+    s.built.sim.buildings[far].alive = false;
+    assert_eq!(dest(&s), [None, None], "closed: no order");
+    // The end left to the route is still an order.
+    let got = s.queued("caravan", "caravan", s.order_of("trade"));
+    assert_eq!(got, [vec![], vec![TRADE_ROUTE]]);
+}
+
 #[test]
 fn an_air_repeat_minted_turns_the_plane_s_bit() {
     let Some(s) = stage() else {
