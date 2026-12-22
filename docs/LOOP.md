@@ -255,9 +255,11 @@ driver holds a lane to it:
   merge` is what the classifier denies.
 - **A `Base moved:` whose every shared path is a row list on the base's
   side lands on the gate's verdict**: the line names them (a row list's
-  added rows, a document, a capture's row, the census pin, and the held-out
-  pins where git merges them clean: `held_out.rs` and each battery's own
-  `held_<ordinal>.rs`, DECISIONS 180 §2). The lane updates with
+  added rows, a document, a capture's row, the census pin, the blind list
+  where `NEVER` only gained rows, which `guard.sh` measures again on the
+  merged tree, and the held-out pins where git merges them clean:
+  `held_out.rs` and each battery's own `held_<ordinal>.rs`, DECISIONS 180
+  §2). The lane updates with
   `--keep-conflicts`, keeps both sides' rows, re-pins, runs
   `tools/guard.sh` and lands, saying which base the gate ran on. A removed
   row or any other path is still an update and a second gate.
