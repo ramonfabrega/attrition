@@ -9530,7 +9530,8 @@ fn an_indian_nomad_s_first_city_is_worn_without_the_bonus() {
             }
         }
         let b = sim.init_build(0, t.village, tile_pos(40, 40), false);
-        finish(&mut sim, b);
+        sim.activate(b, false, true);
+        assert!(sim.buildings[b].active, "the city completes");
         assert_eq!(sim.cities.nation[0].indians, tribe == 21, "open after it");
         (0..16)
             .flat_map(|y| (0..16).map(move |x| Cell::new(x, y)))
