@@ -336,7 +336,6 @@ fn the_peace_s_message_waits_675_frames_and_goes_once() {
     assert!(!say(&|s| s.leaders.agendas[1][2] = 8));
     assert!(say(&|s| s.leaders.agendas[1][2] = 0x10), "0x48 alone");
     assert!(!say(&|s| s.ai.ai[1].aggression[2] = 1));
-    assert!(!say(&|s| s.set_diplo(1, 2, 0)), "at war");
     assert!(!say(&|s| s.set_diplo(1, 2, 2)), "allied");
     assert!(
         say(&|s| s.leaders.allied[1][2] = true),
@@ -385,4 +384,38 @@ fn past_its_gate_an_alliance_wanted_keeps_the_message() {
         })
     };
     assert!(human(12_345) && !human(12_344));
+}
+
+/// **A computer at war with a leader it wants no war with asks it for
+/// peace** (item 5537, run2866: seat 1 to seat 2 on 2,480, both computers;
+/// `6c0fa1`–`6c1299`): the deal cleared, a peace asked and committed to by
+/// the asker alone, `agendas[t] |= 8`, the receiver stamped. It draws
+/// nothing, does not wait on the last message, and says no more: the pair
+/// is still at war at the message's own test.
+#[test]
+fn a_computer_at_war_without_aggression_asks_for_peace() {
+    let ask = |last: i64| {
+        let mut sim = at_peace();
+        sim.set_diplo(1, 2, 0);
+        sim.ai.ai[2].got_diplo_message = last;
+        let seed = sim.rng.seed;
+        sim.offers_arm(1, 2, false, Rivals::default());
+        assert_eq!(sim.rng.seed, seed, "no draw before the gift's frame");
+        sim
+    };
+    for last in [0, 1_455] {
+        let sim = ask(last);
+        let (mine, its) = (sim.leaders.tribute[1].dip[2], sim.leaders.tribute[2].dip[1]);
+        assert_eq!((mine.treaty, its.treaty), (1, 1));
+        assert_eq!((mine.agree, its.agree), (1, 0), "it waits on an answer");
+        assert_eq!(sim.leaders.agendas[1][2], 8);
+        assert_eq!(sim.leaders.agendas[2][1] & 4, 4, "the commit's");
+        assert_eq!(sim.ai.ai[2].got_diplo_message, 1_456);
+        assert_eq!((sim.diplos(1, 2), sim.diplos(2, 1)), (0, 0));
+    }
+    // A proposal standing is not asked again.
+    let mut sim = ask(0);
+    sim.frame += 512;
+    sim.offers_arm(1, 2, false, Rivals::default());
+    assert_eq!(sim.ai.ai[2].got_diplo_message, 1_456);
 }

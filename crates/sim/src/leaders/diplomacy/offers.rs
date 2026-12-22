@@ -601,21 +601,36 @@ impl Sim {
     /// (`6c0a3f`–`6c15e8`; item 5537, `docs/LEADERS.md` §8.2): nothing
     /// committed to me, no proposal standing, `aggression[t]` 0.
     ///
-    /// SEAM: the two proposals before the message are not carried: the
-    /// alliance at peace ([`Sim::own_alliance_wanted`] is its gate; its
-    /// third party's weight, the treaty and the attack asked of `t` are
-    /// `6c0d8b`–`6c0f45`), and the peace at war (`6c0fa1`–`6c13a5`: the
-    /// treaty asked and committed to, with a gift past frame 8,999 while
-    /// `weak[t]`, which draws). The second runs on into the message, whose
-    /// own tests then refuse it, the pair being still at war.
+    /// 1. The alliance at peace, where its gate ([`Sim::own_alliance_wanted`])
+    ///    lets it.
+    /// 2. **The peace at war** (`6c0fa1`–`6c1299`): the deal is cleared
+    ///    both ways and a peace asked; `t.got_diplo_message` is this frame,
+    ///    `agendas[t] |= 8`, and I commit, so `t` answers on its next pass.
+    /// 3. The message at peace ([`Sim::say_no_war`]). The peace runs on into
+    ///    it (`6c12a9`, `6c13a5`), where the pair, still at war, is refused.
+    ///
+    /// SEAM: the alliance itself is not carried: its third party's weight,
+    /// the treaty and the attack asked of `t` (`6c0d8b`–`6c0f45`). Nor is
+    /// the peace's gift past frame 8,999 while `weak[t]` (`6c0fdb`–
+    /// `6c10f5`): it draws the game's random (`6c1009`, the good its walk
+    /// starts from) and offers `t` goods, so a game that enters it parts on
+    /// the stream.
     fn own_proposals(&mut self, me: usize, t: usize, rivals: Rivals) {
         if self.own_alliance_wanted(me, t, rivals) {
             crate::seam!("own_alliance");
             return;
         }
         if !self.not_at_war(me, t) {
-            crate::seam!("own_peace");
-            return;
+            let (mp, tp) = (me as Player, t as Player);
+            self.action_clear_all(mp, tp);
+            self.action_treaty(mp, tp, 1);
+            crate::seam!(
+                "own_peace_gift",
+                self.ai.ai[me].weak[t] != 0 && self.frame >= MIDDLE_GAME
+            );
+            self.ai.ai[t].got_diplo_message = self.frame;
+            self.leaders.agendas[me][t] |= 8;
+            self.action_respond(mp, tp, 1);
         }
         self.say_no_war(me, t);
     }
