@@ -1337,7 +1337,16 @@ pub(crate) const THIRTY_EIGHTH_HUMANS: [PageHuman; 8] = [
 /// ([`war_digest`](super::held_fought::war_digest)), pinned off the mint's
 /// walk and held against each file. The resignation is one of row 2023's, and
 /// row 2021's are its three disbandings, since it builds nothing.
-pub(crate) const THIRTY_EIGHTH_WARS: [Option<(usize, u64)>; 8] = [None; 8];
+pub(crate) const THIRTY_EIGHTH_WARS: [Option<(usize, u64)>; 8] = [
+    Some((118, 0x16114d30dad06f45)), // row 2016
+    Some((136, 0x768ed0ac8ae4fb8e)), // row 2017
+    Some((127, 0xd08162a0593a9c67)), // row 2018
+    Some((109, 0x57747e0a6e279fd5)), // row 2019
+    Some((124, 0x0131fc818ac7c92f)), // row 2020
+    Some((3, 0x3700d91044e9bc10)),   // row 2021
+    Some((125, 0x7987131cf21bad97)), // row 2022
+    Some((58, 0x3997f738e0e8fcf4)),  // row 2023
+];
 
 /// **The thirty-eighth's pins**, row for row with [`THIRTY_EIGHTH_ROWS`]:
 /// `None` while a row is untaken (item 5521's declaration; the takes are the
@@ -1997,7 +2006,8 @@ pub(crate) mod tests {
     /// **The two new humans are read in the packages' bytes**, spelled here
     /// from `docs/COMMANDS.md` and not by the writer: page 5's three `group`s
     /// of one unit with a `disband`, page 7's `resign` of play 0 alone in the
-    /// last package before the close.
+    /// last package before the close. That form is the original's own: a
+    /// person's recorded resignation reads so (`docs/RECGAME.md` §213).
     #[test]
     fn the_thirty_eighth_s_files_carry_the_declared_lobby_and_orders() {
         let slots = |rec: &crate::recgame::RecGame| -> Vec<[i64; 6]> {
@@ -2091,16 +2101,13 @@ pub(crate) mod tests {
             );
             let bytes: Vec<(i32, &[u8])> = inner.iter().map(|p| (p.frame, &p.data[..])).collect();
             match human {
-                PageHuman::Fights(_) => {
-                    let ends = orders.iter().flat_map(|o| &o.2).any(|c| {
-                        use crate::commands::Command as C;
-                        matches!(c, C::Resign { .. } | C::Disband { .. })
-                    });
-                    assert!(
-                        !ends,
-                        "row {row}: a fighting human neither resigns nor disbands"
-                    );
-                }
+                PageHuman::Fights(_) => assert!(
+                    orders
+                        .iter()
+                        .flat_map(|o| &o.2)
+                        .all(|c| !matches!(c, crate::commands::Command::Resign { .. })),
+                    "row {row}: a fighting human does not resign"
+                ),
                 PageHuman::Resigns(_) => assert_eq!(
                     bytes.last(),
                     Some(&(12_000, &[0x46, 0, 0, 0, 0][..])),

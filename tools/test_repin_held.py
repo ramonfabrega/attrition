@@ -11,7 +11,7 @@ A two-entry table in a temporary file, rows 13 and 33 of a sixth battery, and lo
 (e) a log with no `HELD OUT row` line is refused, exit 2;
 (f) a row the log does not score is refused;
 (g) the real table parses: 56 entries, each under a comment that names its row, and each
-    `moved` read back as the values it holds; only the newest battery may hold a row no take
+    `moved` read back as the values it holds; only a battery named untaken may hold a row no take
     has scored (the tenth's six, the pass of 2026-12-01, third);
 (h) residue 7 is the sixteenth's, in its own file and spelling its types by path: a row's
     `moved` is written there as `super::held_out::Score` (item 5093);
@@ -349,8 +349,8 @@ class RepinHeld(unittest.TestCase):
                     self.assertEqual(len(got[1]), 12)
                 seen += 1
         self.assertGreaterEqual(seen, 56)
-        # Only the newest battery may hold a row no take has scored.
-        self.assertLessEqual({c for c, _ in untaken}, {rh.NEWEST})
+        # Only a battery named untaken may hold a row no take has scored.
+        self.assertLessEqual({c for c, _ in untaken}, set(rh.UNTAKEN))
         # And a battery none of whose eight rows is found under its residue is keyed to the
         # wrong one, unless no take has scored any: the fourteenth was declared on residue
         # 19, taken on 14, and every row's re-pin was refused until the pass of 2026-12-05.

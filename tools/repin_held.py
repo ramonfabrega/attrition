@@ -164,8 +164,10 @@ REPLAYED = {'NINETEENTH_SCORES': (residue_rows(0), range(2258, 2266)),
             'THIRTY_SIXTH_SCORES': (tuple(range(END_ROW0, END_ROW0 + 8)), range(2841, 2849)),
             'THIRTY_SEVENTH_SCORES': (tuple(range(WAY_ROW0, WAY_ROW0 + 8)), range(2850, 2858)),
             'THIRTY_EIGHTH_SCORES': (tuple(range(PAGE_ROW0, PAGE_ROW0 + 8)), range(2858, 2866))}
-# The newest battery's table: the only one that may hold a row no take has scored.
-NEWEST = 'THIRTY_EIGHTH_SCORES'
+# The declared batteries' tables no take has scored whole: the only ones that may hold an
+# untaken row. Two since item 5521, the original not starting (`docs/ORACLE.md`, "A stall
+# before the window"); a battery leaves when its eight are taken.
+UNTAKEN = ('THIRTY_SEVENTH_SCORES', 'THIRTY_EIGHTH_SCORES')
 # How a table outside `held_out.rs` spells the types: by path.
 QUAL = r'(?:super::held_out::)?'
 LINES = ('units', 'builds', 'walls', 'ammo', 'deaths', 'groups', 'guys', 'leaders', 'cities',
