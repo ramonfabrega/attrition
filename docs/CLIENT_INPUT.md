@@ -12701,27 +12701,6 @@ rule, and the same recall. The camera is held inside the map. No voice answers a
   F1 again for a person at leader 0.
 - The numbers 136 to 139 are `SoundGlobal::play`'s arguments; which file each plays was not looked up.
 
-## 117. Reserved for the next item on the client track
-
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
-
-## 118. Reserved for the next item on the client track
-
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
-
-## 119. Reserved for the next item on the client track
-
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
-
 ## 117. The three chats, the end window's keys and its buttons, and View Playback (item 5497)
 
 ### 117.1 A line to all, to allies, to enemies
@@ -12744,6 +12723,20 @@ and muted slots, exit 0 (`~/ron-data/chat-release/run1164-5497-send.tsv`).*
 
 **Not built**: one hearer of three nations or more whose kind has a muted member, where the original writes `<To`, the
 leader's name and `>`; ours mints nothing. A line that begins with a digit or a sign (4250a).
+
+## 118. Reserved for the next item on the client track
+
+A stub the pass lands so two client items' sections never touch adjacent
+lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
+own words and edits nothing here; the item's worker renames the heading
+and writes the section in the stub's place.
+
+## 119. Reserved for the next item on the client track
+
+A stub the pass lands so two client items' sections never touch adjacent
+lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
+own words and edits nothing here; the item's worker renames the heading
+and writes the section in the stub's place.
 
 ## 120. Reserved for the next item on the client track
 

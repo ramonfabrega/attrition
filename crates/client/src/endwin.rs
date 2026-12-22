@@ -165,10 +165,16 @@ impl EndWin {
     pub fn watch(&mut self, game_over: bool, prefs: u32) -> bool {
         if game_over && !self.shown {
             self.shown = true;
-            self.opened(Button::ALL.map(|b| b.focusable(prefs)));
+            self.exec(prefs);
             return true;
         }
         false
+    }
+
+    /// `EndGameWin::exec@0083bcc0`, which the menu's option also runs, as
+    /// often as it is asked (item 5497, §117.2).
+    pub fn exec(&mut self, prefs: u32) {
+        self.opened(Button::ALL.map(|b| b.focusable(prefs)));
     }
 
     /// `set_modal`'s focus (`Window::set_modal@00a55460` :57–59): the

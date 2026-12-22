@@ -777,17 +777,23 @@ pub fn paint_rally_points(
 }
 
 /// What the end of a game says to `player`, and in what colour: nothing
-/// while it is live.
+/// while it is live. **`EndGameWin::exec@0083bcc0`'s order** (:115 to :198;
+/// item 5497, `docs/CLIENT_INPUT.md` §117.3): the armageddon's count
+/// reached is its mode 2, whose title is not built and is ours' GAME OVER;
+/// then the leader's defeated bit, mode 1, whatever it won; then a win.
 pub fn endgame_headline(sim: &sim::Sim, player: sim::Player) -> Option<(&'static str, [f32; 3])> {
-    let end = sim.leader_endgame(player);
-    let over = sim.game_over() || end.won || end.defeated_by >= 0;
-    if !over {
+    let won = sim.leader_endgame(player).won;
+    let defeated = &sim.leaders.defeated;
+    let defeated = defeated.get(usize::from(player)).copied().unwrap_or(false);
+    if !(sim.game_over() || won || defeated) {
         return None;
     }
-    Some(if end.won {
-        ("VICTORY", [0.98, 0.85, 0.30])
-    } else if end.defeated_by >= 0 {
+    Some(if sim.armageddon_reached() {
+        ("GAME OVER", overlay::INK)
+    } else if defeated {
         ("DEFEAT", [0.98, 0.35, 0.32])
+    } else if won {
+        ("VICTORY", [0.98, 0.85, 0.30])
     } else {
         ("GAME OVER", overlay::INK)
     })
@@ -3061,7 +3067,7 @@ mod tests {
             !end.watch(sim.game_over(), rondata::prefs::DEFAULT_PREFS),
             "opened on a live game"
         );
-        sim.leaders.endgame[1].defeated_by = 0;
+        sim.leaders.defeated[1] = true;
         let (said, colour) = endgame_headline(&sim, 1).expect("defeat");
         assert_eq!(said, "DEFEAT");
         let mut p = Painter::new((1920, 1080));
@@ -3070,6 +3076,12 @@ mod tests {
         assert!(p.col.contains(&colour), "drawn in its colour");
         sim.victory(0, 1);
         assert_eq!(endgame_headline(&sim, 0).map(|h| h.0), Some("VICTORY"));
+        // The defeated bit is read ahead of the win (reader C's C8), and
+        // the armageddon ahead of both.
+        sim.leaders.defeated[0] = true;
+        assert_eq!(endgame_headline(&sim, 0).map(|h| h.0), Some("DEFEAT"));
+        sim.combat.nukes.armageddon = sim.get_armageddon();
+        assert_eq!(endgame_headline(&sim, 0).map(|h| h.0), Some("GAME OVER"));
     }
 
     /// **P19, a busy Citizen is not idle, and C finds the city**: a

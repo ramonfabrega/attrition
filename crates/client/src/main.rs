@@ -1800,6 +1800,19 @@ impl App {
         self.diplomacy.close();
     }
 
+    /// **`Options::exec@007188c0`'s `OPTION_MENU`** (:312 to :323; item
+    /// 5497, §117.2): `EndGameWin::exec` once the game is decided or the
+    /// console's leader has the defeated bit, else the game menu.
+    fn option_menu(&mut self) {
+        let defeated = &self.world.runner.sim().leaders.defeated;
+        let beaten = defeated.get(usize::from(self.input.player));
+        self.input.menu = true;
+        if self.decided() || beaten.copied().unwrap_or(false) {
+            self.end.exec(self.input.prefs.prefs);
+            self.end_opened();
+        }
+    }
+
     /// What the end window's button or key asks: Examine Map shuts it,
     /// Quit leaves the game for the page, and View Playback is refused by
     /// name (F40).
@@ -2265,11 +2278,15 @@ impl App {
             // nothing: the original binds it to no quit, only to a
             // selection's entries (`OPTION_INFINITE` on a building, item
             // 4868); its quit is ctrl Q, above (item 5298, P6).
-            Key::Named(NamedKey::Escape) => self.input(input::Event::Escape),
-            // F10 is `KEYMAP_OPTION_MENU` (86, option 89): the menu opens.
-            Key::Named(NamedKey::F10) => {
-                self.input.menu = true;
+            Key::Named(NamedKey::Escape) => {
+                let was = self.input.menu;
+                self.input(input::Event::Escape);
+                if self.input.menu && !was {
+                    self.option_menu();
+                }
             }
+            // F10 is `KEYMAP_OPTION_MENU` (86, option 89).
+            Key::Named(NamedKey::F10) => self.option_menu(),
             // P is `KEYMAP_OPTION_PAUSE2` (90): option 153, the Pause key's
             // own `issue_toggle_pause`.
             Key::Character(c) if c.as_str() == "p" => self.input(input::Event::Pause),

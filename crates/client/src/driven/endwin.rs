@@ -105,7 +105,6 @@ fn the_game_s_end_opens_the_window_once_over_every_other() {
     d.tick(300);
     d.tick(400);
     assert!(!d.app.end.open, "the window opened twice on one game");
-    d.open_menu();
     assert!(d.app.issued.is_empty(), "issued {:?}", d.app.issued);
 }
 
@@ -658,4 +657,49 @@ fn the_end_window_s_whole_keys_and_the_console_s_clear_walk_as_the_original_s() 
         parted.len(),
         ORIGINAL_WHOLE_KEYS.len()
     );
+}
+
+/// **C7 (item 5497, `docs/CLIENT_INPUT.md` §117.2)**: `Options::exec
+/// @007188c0`'s `OPTION_MENU` runs `EndGameWin::exec` in place of
+/// `MainMenu::go` once the game is decided or the console's leader has the
+/// defeated bit, for F10 and for Escape with nothing selected.
+#[test]
+fn f10_and_escape_reopen_the_end_window_of_a_decided_game() {
+    for (name, key) in [("F10", NamedKey::F10), ("Escape", NamedKey::Escape)] {
+        let Some(mut d) = over() else {
+            return;
+        };
+        d.tick(200);
+        assert!(d.app.end.open);
+        let (x, y) = centre(&d, crate::endwin::Button::ExamineMap);
+        d.click(MouseButton::Left, x, y);
+        d.tick(300);
+        assert!(!d.app.end.open && !d.app.input.menu, "Examine Map");
+        d.app.input.selection.clear();
+        for round in 0..2 {
+            d.down(named(key));
+            d.up(named(key));
+            assert_eq!(
+                (d.app.end.open, d.app.input.menu),
+                (true, false),
+                "{name} {round}: the end window, the game menu"
+            );
+            assert_eq!(d.app.end.focus, Some(crate::endwin::Button::ExamineMap));
+            d.down(named(NamedKey::Escape));
+            d.up(named(NamedKey::Escape));
+            assert!(!d.app.end.open);
+        }
+    }
+    // The person defeated while the rest play on; then a live game's menu.
+    for (defeated, want) in [(true, (true, false)), (false, (false, true))] {
+        let Some(mut d) = Driver::game() else {
+            return;
+        };
+        d.tick(0);
+        d.tick(100);
+        d.app.world.runner.sim_mut_for_a_test().leaders.defeated[0] = defeated;
+        d.down(named(NamedKey::F10));
+        d.up(named(NamedKey::F10));
+        assert_eq!((d.app.end.open, d.app.input.menu), want, "{defeated}");
+    }
 }
