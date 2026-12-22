@@ -19996,6 +19996,71 @@ pub(crate) mod tests {
         assert_eq!(theirs, want, "theirs' AttackOrder row");
     }
 
+    /// **Row 2015's two leaves** (item 5532), every range of the twelve
+    /// lines on the twenty-nine states from the first to the second.
+    /// On 1801 who 4 is defeated with Citizens at 31 and 32 queued at its
+    /// record 2000, and `Build::clean_queue@00620b60` takes them off from
+    /// the end: `queue[0].cost[0]` stays 31 (red from the head: ours 32).
+    /// On tick 1828 who 2's scout `2/0` walks no ring round the cities who
+    /// 5, defeated on 1801 too, still holds (`leader_flags & 2`,
+    /// `think_scout@005f6010`; red with a live city read for the flag: two
+    /// draws too many, and who 3's Citizen `3/4` is sent to (20664, 3576)
+    /// on 1829 where theirs goes to (20088, 3768)).
+    #[test]
+    fn row_2015_s_defeated_leaders_leave_their_queue_and_no_scout_ring_on_run2867_s_ranges() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let home = std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default());
+        let (Some(rcx), _) = paths(&super::super::held_thirty_seventh::THIRTY_SEVENTH, 7) else {
+            eprintln!("skipping: row 2015's recording is missing");
+            return;
+        };
+        let Some(ranges) =
+            crate::testenv::experiment(&home.join("ron-golden/run2867/map-14"), "rontrace.ranges")
+        else {
+            eprintln!("skipping: run2867's ranges record is missing");
+            return;
+        };
+        let mut said = Vec::new();
+        let window = crate::checksum::playback::Window {
+            lo: 1801,
+            hi: 1829,
+            record: Some(("builds", 2000)),
+            all: false,
+        };
+        let differing = crate::checksum::playback::print_ranges(
+            inst.root(),
+            &rcx,
+            &ranges,
+            &window,
+            &mut |line| said.push(line),
+        )
+        .expect("the window is walked");
+        let parted: Vec<_> = said.iter().filter(|l| l.contains(" range ")).collect();
+        assert_eq!(differing, 0, "{parted:#?}");
+        assert!(
+            !said
+                .iter()
+                .any(|l| l.contains("holds no set") || l.contains("overflowed")),
+            "a state of the window has no set"
+        );
+        // Theirs' slots 0 and 1 of who 4's record 2000 (every leader has a
+        // 2000): the two Citizens, each its own price.
+        let mut who = false;
+        let mut slots = Vec::new();
+        for l in &said {
+            if l.starts_with("1801 builds record 2000, who..y_internal, original:") {
+                who = l.contains("(\"who\", 4)");
+            }
+            if who && l.starts_with("1801 builds record 2000, queue[k], original:") {
+                slots.push(l);
+            }
+        }
+        assert!(slots[0].contains("(\"cost[0]\", 31)"), "{}", slots[0]);
+        assert!(slots[1].contains("(\"cost[0]\", 32)"), "{}", slots[1]);
+    }
+
     /// Game `k`'s units line on `state`, ours against the ranges take
     /// `run`'s, every range byte for byte; returns theirs' range `range`.
     fn units_ranges_agree(k: usize, run: &str, state: i64, range: usize) -> Option<Vec<u8>> {
@@ -24155,6 +24220,12 @@ pub(crate) const FIFTH: Battery = Battery {
 /// joined when item 5464 made row 1169 whole (a bribe's copy of a closed
 /// figure is a closed slot with hits left: who 5's `5/111` and `5/112`,
 /// 22 hits of 132, on 18,410), all eight pinned as found by item 5425.
+/// The thirty-seventh joined when item 5532 made row 2015 whole by two
+/// rules (a defeated leader's queue is cleaned from its end, so who 4's
+/// record 2000 keeps `queue[0].cost[0]` 31 on 1801; and `leader_flags & 2`
+/// is the scout's test of a rival, so who 2's scout walks no ring round
+/// defeated who 5's cities on tick 1828), all eight pinned as found by the
+/// pass of 2026-12-22.
 #[cfg(test)]
 pub(crate) const SPENT: &[&Battery] = &[
     &FIRST,
@@ -24191,6 +24262,7 @@ pub(crate) const SPENT: &[&Battery] = &[
     &super::held_thirty_third::THIRTY_THIRD,
     &super::held_thirty_fourth::THIRTY_FOURTH,
     &super::held_thirty_fifth::THIRTY_FIFTH,
+    &super::held_thirty_seventh::THIRTY_SEVENTH,
 ];
 
 /// **The batteries whole as found** (the pass of 2026-12-06, DECISIONS 176

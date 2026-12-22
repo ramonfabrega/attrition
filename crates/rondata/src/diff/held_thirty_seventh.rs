@@ -1583,7 +1583,15 @@ pub(crate) const THIRTY_SEVENTH_SCORES: [Option<super::held_out::FirstScore>; 8]
             ],
             over: None,
         },
-        moved: None,
+        // Item 5532: whole to its close. The queue cleaned from its end moved
+        // the first parting from builds 1801 to units 1829; `leader_flags & 2`
+        // for the scout's rivals moved the rest.
+        moved: Some(super::held_out::Score {
+            states: 5401,
+            agreed: [5401; 12],
+            first: &[],
+            over: None,
+        }),
     }),
 ];
 
