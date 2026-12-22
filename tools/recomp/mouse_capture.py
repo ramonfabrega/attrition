@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """mouse_capture.py — who holds the mouse: the original's window routing run whole, on a packet.
 
-    uv run --locked --project tools/emu python tools/recomp/mouse_capture.py <install> <frame-snapshot.bin> <out.tsv> [--scan]
+    uv run --locked --project tools/emu python tools/recomp/mouse_capture.py <install> <frame-snapshot.bin> <out.tsv> [--scan | --grid <step>]
 
 Item 5474's oracle (`docs/CLIENT_INPUT.md` §107, `docs/CLIENT_FIDELITY.md`
 F09). `tools/recomp/drag_form.py` calls `Console::down`, `on_left_up` and
@@ -71,6 +71,19 @@ presses take `mouse_capture` and are not in a chain.
 
 `--scan` prints the hit test's window over a grid of pixels instead, with
 every capture clear: the layout the chains' pixels are chosen from.
+
+`--grid <step>` (item 5527, `docs/CLIENT_INPUT.md` §118) asks the same hit
+test at every `step`th pixel both ways over 1920 x 1080, from (0, 0), and
+writes `<out.tsv>`: a row a rectangle of cells that one window takes, with
+the window's class, its parent's, its own rectangle on the screen (left,
+top, right, bottom, the last two not in), its `id`, and a button's
+`option`, `index` and `flags`. Every capture is clear and every hit is asked
+of the packet as loaded. The rectangles are disjoint and cover the grid, so
+`cells` sums to it. Nothing is named ahead of the run. The output is
+`~/ron-data/mouse-capture/grid-<run>.tsv`, generated on demand, never in git:
+
+    ... mouse_capture.py <install> ~/ron-golden/run1164/map-7/frame-snapshot.bin \
+        ~/ron-data/mouse-capture/grid-1164.tsv --grid 4
 """
 import os
 import struct
@@ -215,7 +228,8 @@ class Rig:
             self.undo.append((at, bytes(uc.mem_read(at, size))))
 
         self.write, uc.mem_write = write, logged
-        uc.hook_add(UC_HOOK_MEM_WRITE, on_store)
+        self.on_store = on_store
+        self.store_hook = uc.hook_add(UC_HOOK_MEM_WRITE, on_store)
         self.diplo = None
         # `mov eax, 0; ret 8`, past the stack's own use of its page.
         self.vk_stub = step4.FRAME_STACK + 0x200
@@ -336,6 +350,81 @@ def scan(rig, step=40):
         rows.append(f"{y:5d} " + "".join(line))
     print("\n".join(rows))
     print(" ".join(f"{v}={k}" for k, v in legend.items()))
+
+
+# `Window::parent`, `rect_client` (left, right, top, bottom, in the parent's),
+# `id`; `IFaceButton::option`, `index` and `flags` (the export's `types.txt`).
+PARENT, RECT_CLIENT, WINDOW_ID = 0x74, 0x126, 0xC
+BUTTON_OPTION, BUTTON_INDEX, BUTTON_FLAGS = 0x330, 0x358, 0x3BC
+SCREEN = (1920, 1080)
+GRID_COLUMNS = ("x0", "y0", "x1", "y1", "cells", "class", "parent", "left", "top", "right", "bottom",
+                "id", "option", "index", "flags", "window")
+
+
+def window_row(rig, w):
+    """What the table says of a window: read off the packet, never named here."""
+    if w == 0:
+        return ("-",) + ("",) * 10
+    left, right, top, bottom = struct.unpack("<4h", rig.uc.mem_read(w + RECT_CLIENT, 8))
+    parent = up = rig.u32(w + PARENT)
+    while up:
+        dx, _, dy, _ = struct.unpack("<4h", rig.uc.mem_read(up + RECT_CLIENT, 8))
+        left, right, top, bottom = left + dx, right + dx, top + dy, bottom + dy
+        up = rig.u32(up + PARENT)
+    # The two whose vtable the map's plain names do not hold, as `code`.
+    names = {rig.console: "Console", rig.worldmap: "WorldMap", 0: "-"}
+    cls, over = (names.get(a) or rig.names.get(rig.u32(a), "?") for a in (w, parent))
+    button = ("", "", "")
+    if cls == "IFaceButton":
+        flags = struct.unpack("<H", rig.uc.mem_read(w + BUTTON_FLAGS, 2))[0]
+        button = (rig.i32(w + BUTTON_OPTION), rig.i32(w + BUTTON_INDEX), f"{flags:#x}")
+    return (cls, over, left, top, right, bottom,
+            rig.i32(w + WINDOW_ID), *button, f"{w:08x}")
+
+
+def grid(rig, step, out):
+    from unicorn import UC_HOOK_MEM_WRITE
+
+    import callfn
+    for k in ("mouse_capture", "nc_mouse_capture", "internal_capture", "nc_internal_capture"):
+        rig.w32(GLOBALS[k], 0)
+    rig.undo.clear()
+    # The stack's stores need no undoing, and are all but a few of a hit's.
+    rig.uc.hook_del(rig.store_hook)
+    for lo, hi in ((0, callfn.STACK_BASE - 1), (callfn.STACK_BASE + callfn.STACK_SIZE, 0xFFFFFFFF)):
+        rig.uc.hook_add(UC_HOOK_MEM_WRITE, rig.on_store, begin=lo, end=hi)
+    done, open_ = [], {}  # (x0, x1, window) -> [y0, y1]
+    for y in range(0, SCREEN[1], step):
+        runs = []
+        for x in range(0, SCREEN[0], step):
+            w = rig.hit(x, y)
+            rig.reset()
+            if runs and runs[-1][2] == w:
+                runs[-1][1] = x
+            else:
+                runs.append([x, x, w])
+        now = {}
+        for x0, x1, w in runs:
+            now[(x0, x1, w)] = [open_.pop((x0, x1, w), [y])[0], y]
+        done += [(k, v) for k, v in open_.items()]
+        open_ = now
+    done += list(open_.items())
+    done.sort(key=lambda r: (r[1][0], r[0][0]))
+    told, total, by = {}, 0, {}
+    with open(out, "w") as f:
+        f.write("\t".join(GRID_COLUMNS) + "\n")
+        for (x0, x1, w), (y0, y1) in done:
+            row = told.setdefault(w, window_row(rig, w))
+            cells = ((x1 - x0) // step + 1) * ((y1 - y0) // step + 1)
+            total += cells
+            by[w] = by.get(w, 0) + cells
+            f.write("\t".join(map(str, (x0, y0, x1, y1, cells) + row)) + "\n")
+    want = len(range(0, SCREEN[0], step)) * len(range(0, SCREEN[1], step))
+    print(f"grid {step} px: {total} cells of {want}, {len(done)} rectangles, {len(by)} windows, "
+          f"modal {rig.u32(GLOBALS['modal']):08x} -> {out}")
+    for w, n in sorted(by.items(), key=lambda t: -t[1]):
+        print(f"{n:7d} " + " ".join(map(str, told[w])))
+    return 0 if total == want else 1
 
 
 # The main view's pixels and the minimap's, off `--scan` on run1164's packet
@@ -860,6 +949,8 @@ def main(argv):
     if "--scan" in argv:
         scan(Rig(install, packet))
         return 0
+    if "--grid" in argv:
+        return grid(Rig(install, packet), int(argv[argv.index("--grid") + 1]), out)
     from right_drag import PLANES, CARAVAN, Seat, objects_of
     who = int(argv[argv.index("--who") + 1]) if "--who" in argv else 1
     s = Seat(install, packet, who)

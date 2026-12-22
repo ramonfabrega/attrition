@@ -12593,7 +12593,7 @@ click's `+0x2a8`. The other button's release clears `internal_capture`, which ca
 **Readings**: the menu's, ctrl Q's and the end window's `set_modal`; the focus; the right side's buttons route as the
 grid's. **Not run**: a double press on a button, its timed repeat; another size than 1920 x 1080 (`IFaceSelected`'s
 height and `IFaceGarrison`'s insets are the measured ones); a hidden options or garrison window. **Cut**: a right
-click's effect on a button; the ten drawn buttons ours does not press (the minimap's four, the bar's six), which take
+click's effect on a button; the ten drawn buttons ours does not press (the bar's six; the minimap's four: §118.2), which take
 their press and do nothing. **Ours**: a modal's own buttons act at the press, so one that shuts its window keeps its
 release; ours' boxes are buttons to the mouse wherever they stand.
 
@@ -12785,12 +12785,81 @@ a row.
 
 The button is still refused by name (`Act::NoViewer`). Item 5497's first three steps took its context.
 
-## 118. Reserved for the next item on the client track
+## 118. The hit test as a grid, and the cells that part (item 5527, `docs/CLIENT_FIDELITY.md` F09)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+An instrument and no build. **Of 129,600 cells, 2,304 part with a city selected and 16,191 with nobody.** Every row
+below is a run on both sides; none was named ahead of it.
+
+### 118.1 The two halves
+
+- **The original's**: `tools/recomp/mouse_capture.py <install> <packet> <out.tsv> --grid 4` asks
+  `Window::get_mouse_window@00a4ede0`, whole, at every fourth pixel of 1920 x 1080 with every capture clear, and writes
+  a row a rectangle of cells one window takes: its class, its parent's, its own rectangle, its `id`, and a button's
+  `option`, `index` and `flags`. 39 s for the two packets side by side. The tables are
+  `~/ron-data/mouse-capture/grid-1164.tsv` (33 windows) and `grid-1575.tsv` (22), never in git.
+- **Ours**: `driven::grid` plays each packet's own game (the lobby of its log's `GAME INFO`) to the packet's frame,
+  puts its selection up and asks `App::hit_test` at the same cells. A class with no window of ours parts by its name.
+- **It can fail**: `IFaceGarrison` moved right by one cell in ours, `run1164 part: found and not pinned
+  [("IFaceGarrison", "Right", 40)]`. The pins hold both ways: a build that mends a row goes red until it is pinned again.
+
+**run1164's packet has a city selected, not a unit**: slot 0's building 2000, type `0x19e`. §115's chains poke a unit into
+the select group, and the panel on the screen is the city's. It stands at 1,200 damage of 1,200, waiting for a capture,
+in both.
+
+### 118.2 The cells that part, as found
+
+| the original's window | ours | run1164 | run1575 |
+| --- | --- | --- | --- |
+| the help button, option id 126, (1873, 4) to (1894, 21) | the console | 25 | 25 |
+| the menu button, 89, (1894, 4) to (1916, 21) | the console | 25 | 25 |
+| `display`, 317, (1906, 917) to (1917, 1078) | the console | 120 | 120 |
+| the mini library's button, (911, 25) to (1010, 36) | the console | 50 | 50 |
+| the minimap's four, 97, 98, 93 and 95 | the minimap's frame | 404 | 404 |
+| the resources strip's three, (3, 3), (20, 4) and (133, 24) | the strip | 185 | 185 |
+| the minimap's frame, on the quad's edge | the minimap | 16 | 16 |
+| two of the queue column, (1847, 135) and (1847, 180) | the console | 300 | |
+| the city's five cells | the options' panel | 500 | |
+| the selected panel's button, (688, 939) to (748, 974) | that panel | 135 | |
+| the options' panel | two boxes of ours' own | 544 | |
+| the console, where the options' panel is hidden | the options' panel | | 3,120 |
+| the right parent, where its two panels are hidden | the garrison's | | 9,360 |
+| | the selected | | 2,886 |
+| **all** | | **2,304** | **16,191** |
+
+Beside them, 224 cells of run1164's are a button on both sides and not the same one: two of the city's cells under one of
+ours' boxes. They are pinned apart and not counted.
+
+What each is, for the build:
+
+- **The minimap's four buttons are laid by nobody in ours.** `frame::drawn_buttons` hands `frame.buttons`, kept as
+  (x, y, width, height), to `at_bar`, which reads corners: each comes out with a height under 0 and contains no pixel.
+  §115.10 counted them as laid. The six of the bar's that agree are `pause` and the right side's five.
+- **A city at no hits loses its cells in ours.** `slots::selected` asks `health > 0`, and the original's panel keeps its
+  five; ours' own boxes then stand over the panel.
+- **The hidden panels** are reader D's D2: `bar_windows` lays them whatever is selected. Over the right parent the two
+  sides differ in name alone, both taking the mouse and doing nothing (§115.8); over the options' 3,120 cells a click is
+  the world's in the original.
+- **The queue column's two** hold slot 1's buildings 2033 and 2039, types `0x214` and `0x20f`, and not an entry of the
+  seat's queue; which loop of `setup_progress_buttons@0080db10` lays them is not read.
+
+### 118.3 What the two packets cannot show
+
+| the state | what would put it on the grid |
+| --- | --- |
+| the score list at `stat_mode` 0 (D4) | a packet under a profile at 0; both here are at 1, which lays no spot |
+| the `~` console's rectangle (D5) | a packet with it open; `console_win` is null on run1164's |
+| a modal window open | no capture: the instrument's `N` (`set_modal(2)` run whole), then the grid; ours would ask `mouse_window`, since `hit_test` is under the modal |
+| a citizen's panel; five citizens' | no capture: run1893's packet; run1936's |
+| the Library's; four other buildings' | no capture: run1935's packet; run870's (`0x1ab`), run1900's (`0x1b4`), run1923's (`0x1a1`), run2821's (`0x1a0`) |
+| an open build page; the diplomacy screen | not found among the 208 packets whose selection was read |
+
+A packet's selection was read, and not whether its game stands up in ours: the packets with orders need their orders.
+
+### 118.4 What is not established
+
+- run1575's human sent diplomacy orders that ours' game here does not play; no window of the 22 shows one.
+- Another size than 1920 x 1080, and what lies between the fourth pixels.
+- That the original's answer over a button of the bar is the same with a stroke held: every capture is clear.
 
 ## 119. Reserved for the next item on the client track
 

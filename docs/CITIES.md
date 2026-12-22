@@ -902,7 +902,8 @@ city) → `increment_stats` (§4.2); `num_queued[type]--`; dirty flags.
 **`Build::activate`**, before it: `LIBRARY` → `new_library`
 (`docs/PRODUCTION.md`); `recharging = 0`; **a city, Chinese with
 `CHINESE_LARGE_CITIES`, built not captured, not the Forbidden City →
-`set_type(TOWN)`** — Chinese cities are founded as Large Cities; `counted` →
+`set_type(TOWN)`** — Chinese cities are founded as Large Cities, **the first of a Nomad start with them**:
+`city_num` is one up while `has_tribe_bonus(0xe)` is asked (`SimHead::cities_add`, item 5533); `counted` →
 `last_building_finished[type] = o`. After it, the side effects that are
 gameplay ("G") rather than message/sound/AI:
 
@@ -2521,9 +2522,16 @@ heal, ejection), then the sites' `construct_hits` refresh.
   open on the tile's mask (`& 3 == 3 || & 0x80`), which ours does not read. No capture on disk parts on either.
   `Wall::kill_at_tile`'s form, `who` −1, now asks the original's predicates and the tile's gate
   (`Sim::building_placed_at_any`, item 5170, §9.4); `place.rs`'s `who`-exact form does not.
-- **`Build::activate`'s Chinese arm's `Wall::mask_me(1, REGEN_NONE)`** (item 5000, parked 5000a): the
+- ~~**`Build::activate`'s Chinese arm's `Wall::mask_me(1, REGEN_NONE)`** (item 5000, parked 5000a): the
   conversion to the Town re-types the building and ours' `SimHead::mask_me` re-masks nothing;
-  `City::check_upgrade`'s same call is built (`docs/RECGAME.md` §19.6). No diff reaches the Chinese arm yet.
+  `City::check_upgrade`'s same call is built (`docs/RECGAME.md` §19.6). No diff reaches the Chinese arm yet.~~
+  Built by item 5188 (`docs/RECGAME.md` §70); diff-backed by row 2021's world line on 1348 (item 5533).
+- **An Indian nomad's first city is worn and searched at the radius without the bonus** (parked 5533a):
+  `Build::activate` raises `city_num` for good (`:503`) only after `Cities::init_city` and `City::find_buildings`
+  (`:482`), so `LeaderData::get_radius`'s `has_tribe_bonus(0x15)` answers 0 in both `City::fix_world_vals@00735aa0`
+  (`City::init`'s last call) and the search. Ours' `init_city` opens the gate before either. **The dump shows the
+  first**: row 2021's `world` on 1683 (run2873), 81 cells in two rings round `3/2000`, each `val` ours half the
+  original's. The search's half is read; nothing parts on it. Not built.
 - **`Build::finished@00628490`'s city arm counts a nested upgrade twice too** (item 5179, parked 5179a): it
   reads `get_pop_value` before its `set_type`, calls `find_buildings` (which ends in `check_upgrade`) and adds
   the difference after, as `City::check_upgrade` does (`docs/RECGAME.md` §65). This crate ports no queued city
