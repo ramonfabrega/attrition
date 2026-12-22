@@ -1838,7 +1838,7 @@ the clock and offline steps, which run through their own wrappers.
 **What it is.** `RON_INSTALL=<install> zsh tools/guard.sh --pregate [filter …]` runs `release_gate.before_release`, the
 list every gate takes its steps before the release step from, with two cuts: the offline step leaves out
 `offline_tests.HEAVY_SUITES` (15 suites, `test_book` new among them at 21 s) and the guard step leaves the sim's debug
-library. So it runs the source pins, the other 75 or so offline suites, clippy, the format, the survey and `guard.sh
+library. So it runs the source pins, the other 88 offline suites, clippy, the format, the survey and `guard.sh
 --built` with a lane's own pins, on the release profile. It runs every step and names each red one, though `guard.sh`
 itself still stops at its first. `test_guard_reflex.BeforeTheGate` reads a mock lane gate's steps and holds the two
 lists equal. With no `RON_INSTALL` it refuses. With no release build of the two libraries it runs the rest, names the
