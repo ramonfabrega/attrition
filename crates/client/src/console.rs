@@ -117,7 +117,7 @@ impl Clipboard {
         }
     }
 
-    fn copy(&mut self, text: &str) {
+    pub fn copy(&mut self, text: &str) {
         match self {
             Clipboard::Own(s) => *s = text.to_string(),
             Clipboard::System => {
@@ -136,7 +136,7 @@ impl Clipboard {
         }
     }
 
-    fn paste(&self) -> String {
+    pub fn paste(&self) -> String {
         match self {
             Clipboard::Own(s) => s.clone(),
             Clipboard::System => std::process::Command::new("pbpaste")

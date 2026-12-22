@@ -71,6 +71,7 @@ mod diplomacy;
 // events read off a file, a still at each name.
 mod drive;
 mod edge;
+mod editbox;
 mod endwin;
 mod event_walk;
 mod expose;
@@ -81,6 +82,7 @@ mod goods;
 mod gpu;
 mod ground;
 mod hilite;
+mod hotkeys;
 mod hud;
 mod input;
 mod kept;
@@ -1462,6 +1464,8 @@ impl App {
             // `semaphore & 0x42`, under which A's search sees all.
             reveal: self.world.fog.is_none(),
             mods: self.input.mods,
+            // The chat box is one window for the program's life (§109.7).
+            chat_result: self.input.chat_result,
             ..input::Input::new(self.input.player)
         };
         self.left_down = None;
@@ -1926,16 +1930,23 @@ impl App {
             if console {
                 return self.console_key(key);
             }
-            // `ChatBox::on_key_click@0093d760`: the whole key F10
-            // (`0x79`, no modifier) is Escape's arm, `result` −1 and the
-            // line closed (item 5480, §109.6); the rename popup is
-            // another window.
-            let bare = !self.input.mods.shift && !self.input.mods.ctrl && !self.input.mods.alt;
-            let f10_closes = bare && self.input.renaming.is_none();
+            // `ChatBox::on_key_click@0093d760` compares Enter, Escape and
+            // F10 whole, F10 in Escape's arm; every other key is the edit
+            // box's (item 5496, §109.7). The rename popup is another window.
+            if self.input.renaming.is_none() {
+                let (ch, vk) = self.typed(key);
+                match vk {
+                    0x0d => self.input(input::Event::Enter),
+                    0x1b | 0x79 => self.input(input::Event::Escape),
+                    // A character's key that sends no `WM_CHAR`.
+                    _ if ch == 0 && matches!(key, Key::Character(_)) => {}
+                    _ => self.input.edit(ch, vk, &mut self.console_win.clipboard),
+                }
+                return;
+            }
             let ev = match key {
                 Key::Named(NamedKey::Enter) => Some(input::Event::Enter),
                 Key::Named(NamedKey::Escape) => Some(input::Event::Escape),
-                Key::Named(NamedKey::F10) if f10_closes => Some(input::Event::Escape),
                 Key::Named(NamedKey::Backspace) => Some(input::Event::Backspace),
                 Key::Named(NamedKey::Space) => Some(input::Event::Key(' ')),
                 Key::Character(c) => c.chars().next().map(input::Event::Key),
@@ -1956,31 +1967,10 @@ impl App {
     /// [`input::Input::console_line`]) and opens a new empty line, the
     /// console kept; a key the window declines is ours' game key.
     fn console_key(&mut self, key: &Key) {
-        let mods = self.input.mods;
-        // `~` is shift's character on the `` ` `` key (`VK_OEM_3`), and a
-        // press with no bare key beside it names the key all the same.
-        let vk = match (key, self.bare_key) {
-            (Key::Character(c), None) if c.as_str() == "~" => 0xc0,
-            _ => wholekey::virtual_key(key, self.bare_key).unwrap_or(0),
-        };
-        let vk = wholekey::whole(vk, mods);
-        let named = match key {
-            Key::Named(NamedKey::Space) => Some(0x20),
-            Key::Named(NamedKey::Enter) => Some(0x0d),
-            Key::Named(NamedKey::Backspace) => Some(console::back(mods.ctrl)),
-            Key::Named(NamedKey::Tab) => Some(0x09),
-            Key::Named(NamedKey::Escape) => Some(0x1b),
-            Key::Named(_) => Some(0),
-            _ => None,
-        };
-        let text = match key {
-            Key::Character(c) => self.bare_key.filter(|_| mods.ctrl).or(c.chars().next()),
-            _ => None,
-        };
-        let ch = console::char_of(named, text, mods.ctrl);
+        let (ch, vk) = self.typed(key);
         // A character's key that sends no `WM_CHAR` (ctrl and a digit) is
         // `on_key_down`'s alone, which declines it: nothing (§104.5).
-        if ch == 0 && text.is_some() {
+        if ch == 0 && matches!(key, Key::Character(_)) {
             return;
         }
         let mut line = self.input.line.clone().unwrap_or_default();
@@ -1999,6 +1989,10 @@ impl App {
                 // with no line open. The console is a key capture, so its
                 // line stands whatever the game key did with the lines, and
                 // a line the key opened stands under it (item 5495, §104.5).
+                // A chat key over an open box closes it (§109.7).
+                if vk & 0xffff == 0x0d && self.input.chat_again() {
+                    return;
+                }
                 let held = self.input.line.take();
                 self.input.console = false;
                 self.game_key(key);
@@ -2015,6 +2009,36 @@ impl App {
                 self.input.console = true;
             }
         }
+    }
+
+    /// The character a key types into an entry line (0 for none), as its
+    /// `WM_CHAR`, and its whole virtual key.
+    fn typed(&self, key: &Key) -> (u32, i32) {
+        let mods = self.input.mods;
+        // `~` is shift's character on the `` ` `` key (`VK_OEM_3`), and a
+        // press with no bare key beside it names the key all the same.
+        let vk = match (key, self.bare_key) {
+            (Key::Character(_), _) if self.pad_key.is_some_and(|d| d < 10) => {
+                0x60 + i32::from(self.pad_key.unwrap_or(0))
+            }
+            (Key::Character(c), None) if c.as_str() == "~" => 0xc0,
+            _ => wholekey::virtual_key(key, self.bare_key).unwrap_or(0),
+        };
+        let vk = wholekey::whole(vk, mods);
+        let named = match key {
+            Key::Named(NamedKey::Space) => Some(0x20),
+            Key::Named(NamedKey::Enter) => Some(0x0d),
+            Key::Named(NamedKey::Backspace) => Some(console::back(mods.ctrl)),
+            Key::Named(NamedKey::Tab) => Some(0x09),
+            Key::Named(NamedKey::Escape) => Some(0x1b),
+            Key::Named(_) => Some(0),
+            _ => None,
+        };
+        let text = match key {
+            Key::Character(c) => self.bare_key.filter(|_| mods.ctrl).or(c.chars().next()),
+            _ => None,
+        };
+        (console::char_of(named, text, mods.ctrl), vk)
     }
 
     /// **Whether a formation drag stands now**
@@ -2163,29 +2187,12 @@ impl App {
                 wholekey::Action::Window => {}
             }
         }
-        // The hot keys (item 4270, `docs/CLIENT_INPUT.md` §22): ctrl and
-        // `0`..`9`, or F1..F8 as 10..17, as `Console::on_key_down` numbers
-        // them.
+        // The hot keys (items 4270 and 5509, `docs/CLIENT_INPUT.md` §22,
+        // §116): `0`..`9` and F1..F8, plain, shift, ctrl and both.
+        if self.hot_key(key) {
+            return;
+        }
         if self.ctrl {
-            let hot = match key {
-                Key::Character(c) => c
-                    .chars()
-                    .next()
-                    .and_then(|d| d.to_digit(10))
-                    .and_then(|d| u8::try_from(d).ok()),
-                Key::Named(NamedKey::F1) => Some(10),
-                Key::Named(NamedKey::F2) => Some(11),
-                Key::Named(NamedKey::F3) => Some(12),
-                Key::Named(NamedKey::F4) => Some(13),
-                Key::Named(NamedKey::F5) => Some(14),
-                Key::Named(NamedKey::F6) => Some(15),
-                Key::Named(NamedKey::F7) => Some(16),
-                Key::Named(NamedKey::F8) => Some(17),
-                _ => None,
-            };
-            if let Some(k) = hot {
-                return self.input(input::Event::Hotkey(k));
-            }
             // Ctrl Q is `KEYMAP_OPTION_QUIT` (106, option 88): the
             // original asks (`Popup` 4) before `issue_quit` leaves the
             // game (`Options::exec@007188c0`). Item 5298, P6.
@@ -2249,8 +2256,8 @@ impl App {
         match key {
             Key::Named(NamedKey::Enter) => self.input(input::Event::Enter),
             // The pause key (item 4252, `docs/CLIENT_INPUT.md` §13): an
-            // order, not the viewer's Space; ours, Pause and F3.
-            Key::Named(NamedKey::Pause | NamedKey::F3) => self.input(input::Event::Pause),
+            // order, not the viewer's Space. F3 is a hot key (§116.4).
+            Key::Named(NamedKey::Pause) => self.input(input::Event::Pause),
             // Escape cancels, or opens the menu (item 4696, §40). Q quits
             // nothing: the original binds it to no quit, only to a
             // selection's entries (`OPTION_INFINITE` on a building, item
@@ -3050,6 +3057,12 @@ impl App {
             let allow_edge =
                 self.feel.gate.edges() && !self.minimap_held && self.feel.middle_drag.is_none();
             let ext = self.world.minimap.as_ref().map(|b| b.extent);
+            // A hot key's pan, a step a drawn frame (§116.3).
+            if let Some(to) = self.feel.pan_to
+                && hotkeys::pan_step(&mut self.camera, to)
+            {
+                self.feel.pan_to = None;
+            }
             self.feel
                 .advance(&mut self.camera, now, self.cursor, size, allow_edge, ext);
         }

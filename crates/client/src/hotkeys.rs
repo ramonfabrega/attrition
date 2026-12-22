@@ -1,0 +1,259 @@
+//! **The hot-key group's keys** (item 5509, `docs/CLIENT_INPUT.md` §116):
+//! `Console::on_key_down@007cc210`'s arm for `0` to `9` and F1 to F8, past
+//! the key map. Ctrl stores (an order each, [`crate::input::Event`]); plain
+//! and shift recall what the simulation's slot holds and mint nothing.
+use super::*;
+use sim::groups::hotkey::HotKeySlot;
+use sim::observe::ObjId;
+
+/// `CAPITAL_O`: the object an F key selects (`on_key_down`'s 2000).
+const FIRST_BUILDING: i16 = 2000;
+/// The second press jumps when the camera is this near on both axes.
+const JUMP: i32 = 0x480;
+/// `Camera::check_zoom@00843c30`'s least step of a pan.
+const PAN_STEP: f32 = 768.0;
+/// `Camera::fixed_zooms` 4, 5 and 6, halved to `parallel_distance` (the
+/// parallel camera's, `docs/RENDERER.md`), off run1164's packet: the levels
+/// `Camera::set_zoom_to@00843ba0` clamps a stored screen's to.
+const LEVELS: [f32; 3] = [13_905.87, 10_429.402, 6_952.935];
+/// The nearest, `Camera::set_in@00844930`'s.
+const NEAREST: i32 = 6;
+
+/// The `parallel_distance` of a zoom level, clamped to 4 to 6.
+fn distance_of(level: i32) -> f32 {
+    LEVELS[(level.clamp(4, NEAREST) - 4) as usize]
+}
+
+/// The level nearest a `parallel_distance`. Ours: the window's zoom moves
+/// between the original's levels, and an order carries a level.
+fn level_of(distance: f32) -> i32 {
+    let apart = |level: &i32| (distance_of(*level) - distance).abs();
+    (4..=NEAREST)
+        .min_by(|a, b| apart(a).total_cmp(&apart(b)))
+        .expect("three levels")
+}
+
+/// One drawn frame of a pan (`Camera::check_zoom@00843c30`): each axis by
+/// the larger of half the way left and [`PAN_STEP`], one nearer than that
+/// left alone, and the point itself when both are. Whether it is over.
+pub fn pan_step(camera: &mut render::Camera, to: (i32, i32)) -> bool {
+    let (dx, dy) = (to.0 as f32 - camera.loc_x, to.1 as f32 - camera.loc_y);
+    let step = |d: f32| {
+        if d.abs() < PAN_STEP {
+            0.0
+        } else {
+            (d.abs() / 2.0).max(PAN_STEP).copysign(d)
+        }
+    };
+    let (sx, sy) = (step(dx), step(dy));
+    if sx == 0.0 && sy == 0.0 {
+        (camera.loc_x, camera.loc_y) = (to.0 as f32, to.1 as f32);
+        return true;
+    }
+    camera.loc_x += sx;
+    camera.loc_y += sy;
+    false
+}
+
+impl App {
+    /// The hot-key arm; whether it took the key. A modal window has the
+    /// keys ahead of the console.
+    pub(crate) fn hot_key(&mut self, key: &Key) -> bool {
+        // A keypad digit is `VK_NUMPAD0` on, no digit to `on_key_down`.
+        if self.pad_key.is_some() && matches!(key, Key::Character(_)) {
+            return self.input.mods.ctrl;
+        }
+        // The virtual key: a shifted digit arrives as its symbol.
+        let k = match wholekey::virtual_key(key, self.bare_key) {
+            Some(vk @ 0x30..=0x39) => vk - 0x30,
+            Some(vk @ 0x70..=0x77) => vk - 0x70 + 10,
+            _ => return false,
+        };
+        let mods = self.input.mods;
+        if self.modal().is_some() {
+            return false;
+        }
+        if mods.alt {
+            // The key map has had its own; ctrl alt with the rest is no
+            // hot key. Alt alone goes on to the form keys.
+            return mods.ctrl;
+        }
+        let key = k as u8;
+        match (mods.ctrl, mods.shift) {
+            (true, true) => self.input(input::Event::HotkeyEmpty(key)),
+            (true, false) if self.input.selection.is_empty() => {
+                // Ours: the point is cut to an integer here, as `set_loc
+                // @00844a60` cuts it on the recall, so the order carries
+                // no fraction of the camera's (§1).
+                let ev = input::Event::HotkeyScreen {
+                    key,
+                    x: self.camera.loc_x as i32,
+                    y: self.camera.loc_y as i32,
+                    zoom: level_of(self.camera.parallel_distance),
+                };
+                self.input(ev);
+                self.play_hot("SCREEN_GROUP_FORMED");
+            }
+            (true, false) => {
+                self.input(input::Event::Hotkey(key));
+                self.play_hot("CONTROL_GROUP_FORMED");
+            }
+            (false, shift) => self.recall(key, shift),
+        }
+        true
+    }
+
+    fn play_hot(&mut self, sound: &str) {
+        if let Some(a) = &mut self.audio {
+            a.play_key(sound);
+        }
+    }
+
+    /// A plain or a shift press on `key`: §116.2's rows.
+    fn recall(&mut self, key: u8, shift: bool) {
+        let who = self.input.player;
+        let sim = self.world.runner.sim();
+        // An F key's own arm (§116.2): leader `n − 1` the person, and the
+        // slot tested `key`'s, leader 0's, which is empty or another's.
+        if !shift && key >= 10 && key - 10 == who {
+            let held = sim.hotkey_slot(key.into());
+            if !held.is_some_and(|s| s.who == who && (s.num > 0 || s.valid != 0)) {
+                return self.recall_first_building();
+            }
+        }
+        let slot = sim
+            .hotkey_slot(u16::from(who) * u16::from(input::HOTKEY_SLOTS) + u16::from(key))
+            .cloned()
+            .unwrap_or_default();
+        if slot.valid != 0 {
+            let at = (f32::from_bits(slot.loc.0), f32::from_bits(slot.loc.1));
+            self.look_at((at.0 as i32, at.1 as i32));
+            self.camera.parallel_distance = distance_of(slot.zoom);
+            return self.play_hot("SCREEN_GROUP_ACTIVATED");
+        }
+        if shift {
+            return self.under_view(|input, view| input.join(view, &slot));
+        }
+        let list = members(&slot);
+        let same = list == self.input.selection
+            && (list.is_empty() || slot.buildings == self.input.building);
+        if list.is_empty() && same {
+            return;
+        }
+        // `Options::reset@0072c040`: the page shuts and an armed pick goes.
+        self.input.exec_no_option();
+        self.input.page = None;
+        if same {
+            self.look_again();
+        } else {
+            self.input.take(list, slot.buildings);
+        }
+        if slot.num > 0 {
+            self.play_hot("CONTROL_GROUP_ACTIVATED");
+        }
+    }
+
+    /// The person's object 2000 selected and looked at, if it stands. No
+    /// sound and no reset: the arm runs `SelectGroup::clear` and `add`.
+    fn recall_first_building(&mut self) {
+        let who = self.input.player;
+        let sim = self.world.runner.sim();
+        let at = sim
+            .building_by_o(who, FIRST_BUILDING)
+            .filter(|&b| sim.buildings[b].alive)
+            .map(|b| sim.buildings[b].pos);
+        let list = at.map(|_| ObjId {
+            who,
+            o: FIRST_BUILDING,
+        });
+        self.input.take(list.into_iter().collect(), at.is_some());
+        if let Some(p) = at {
+            self.look_at((p.x, p.y));
+        }
+    }
+
+    /// **The second press's camera** (§116.3): on the point exactly, the
+    /// nearest zoom; near it, or while a pan runs, a jump; else a pan.
+    fn look_again(&mut self) {
+        let Some(to) = self.group_loc() else {
+            return;
+        };
+        let (dx, dy) = (
+            self.camera.loc_x - to.0 as f32,
+            self.camera.loc_y - to.1 as f32,
+        );
+        if dx == 0.0 && dy == 0.0 {
+            self.camera.parallel_distance = distance_of(NEAREST);
+        } else if self.feel.pan_to.is_some() || dx.abs().max(dy.abs()) <= JUMP as f32 {
+            self.look_at(to);
+        } else {
+            self.feel.pan_to = Some(to);
+        }
+    }
+
+    /// `GroupData::get_loc@0070e030` of the selection: the building's own
+    /// point, or the leader's.
+    fn group_loc(&self) -> Option<(i32, i32)> {
+        let sim = self.world.runner.sim();
+        let all = &self.input.selection;
+        let first = all.first()?;
+        let pos = if self.input.building {
+            sim.buildings[sim.building_by_o(first.who, first.o)?].pos
+        } else {
+            let mut group = sim::groups::group::Group::stack(first.who);
+            let units = all.iter().filter_map(|id| sim.unit_by_o_open(id.who, id.o));
+            group.list = units.collect();
+            sim.units[sim.group_find_leader(&group)?].pos
+        };
+        Some((pos.x, pos.y))
+    }
+
+    fn look_at(&mut self, (x, y): (i32, i32)) {
+        (self.camera.loc_x, self.camera.loc_y) = (x as f32, y as f32);
+        if let Some(ext) = self.map_extent() {
+            playfeel::CameraFeel::clamp_to_map(&mut self.camera, ext);
+        }
+    }
+}
+
+/// A slot's members, in its order.
+pub fn members(slot: &HotKeySlot) -> Vec<ObjId> {
+    let num = slot.num.max(0) as usize;
+    let of = |&o| ObjId { who: slot.who, o };
+    slot.list.iter().take(num).map(of).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// §116.3's pan: a half, the least step, an axis left alone, the point.
+    #[test]
+    fn a_pan_steps_by_half_the_way_and_no_less_than_768() {
+        let mut c = pinned_camera();
+        (c.loc_x, c.loc_y) = (0.0, 0.0);
+        let mut at = vec![];
+        for _ in 0..4 {
+            let over = pan_step(&mut c, (4000, 900));
+            at.push((c.loc_x, c.loc_y, over));
+        }
+        assert_eq!(
+            at,
+            [
+                (2000.0, 768.0, false),
+                (3000.0, 768.0, false),
+                (3768.0, 768.0, false),
+                (4000.0, 900.0, true),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_level_is_its_own_nearest() {
+        for level in 4..=6 {
+            assert_eq!(level_of(distance_of(level)), level);
+        }
+        assert_eq!((level_of(28_000.0), level_of(3_200.0)), (4, 6));
+        assert_eq!((distance_of(0), distance_of(9)), (LEVELS[0], LEVELS[2]));
+    }
+}

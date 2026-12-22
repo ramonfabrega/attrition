@@ -1721,6 +1721,8 @@ pub fn built_from_lobby(loaded: &Loaded, built: FromLobby) -> (Built, Vec<String
         .filter(|(_, b)| b.alive)
         .map(|(i, b)| (i, i64::from(b.index)))
         .collect();
+    // Before the first frame, on a start that is not a load.
+    sim.store_capitals();
     let built = Built {
         gaia_reseat_skip: None,
         correction_audit: None,

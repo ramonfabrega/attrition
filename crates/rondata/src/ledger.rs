@@ -236,7 +236,7 @@ const NOT_A_DIFFER: &[(&str, &str)] = &[
     ),
     (
         "diff/held_thirty_eighth.rs",
-        "parity held out's thirty-eighth (item 5518): the pages of eight ways a game ends that item 5510 built an arm for and no closed game fired, each walked in ours to its close, where it fires its own way, and compared by a digest a round with the other pages and the thirty-seventh's; nothing is declared and it reads no dumped record's fields",
+        "parity held out's thirty-eighth (items 5518 and 5521): the pages of eight ways a game ends that item 5510 built an arm for and no closed game fired, each walked in ours to its close, where it fires its own way, and compared by a digest a round with the other pages and the thirty-seventh's; each page declared as a sweep page with only the named settings and the teams moved, and its mint, two of its humans new (a Nomad start disbanded, a resignation), played back in ours to its predicted end, a battery of held_out's scored by checksum::playback's twelve state checksums; it reads the rule lobbies' GAMEINFO blocks and no dumped record's fields",
     ),
     (
         "diff/held_thirty_seventh.rs",

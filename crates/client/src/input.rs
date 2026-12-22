@@ -1213,9 +1213,19 @@ pub enum Event {
     /// 10..17 (`Console::on_key_down@007cc210`; item 4270,
     /// `docs/CLIENT_INPUT.md` §22). With a selection it is
     /// `GroupOut::issue_hotkey@00708800`: the selection's `group` and
-    /// `hotkey(who × 18 + key, 0, 0, −1.0, −1.0, 0)`. Ours: with none, the
-    /// original's screen group (the camera's floats) is not sent.
+    /// `hotkey(who × 18 + key, 0, 0, −1.0, −1.0, 0)`; with none, nothing.
     Hotkey(u8),
+    /// Ctrl, shift and a hot key (§116.2): the slot emptied, whatever is
+    /// selected.
+    HotkeyEmpty(u8),
+    /// Ctrl and a hot key over no selection: the screen stored, the
+    /// camera's point cut to an integer and its zoom level.
+    HotkeyScreen {
+        key: u8,
+        x: i32,
+        y: i32,
+        zoom: i32,
+    },
     /// A press on a unit's garrison button (`OPTION_GARRISON`,
     /// `Options::exec@007188c0`'s `Options::do_garrison@0071d6b0`; item
     /// 4273, `docs/CLIENT_INPUT.md` §23): with a selection of units it
@@ -2391,18 +2401,7 @@ impl View<'_> {
                     }
                     touched = true;
                     building = kind;
-                    let added = if kind { vec![id] } else { self.squad(id) };
-                    for m in added {
-                        if group.len() >= SELECT_CAP {
-                            break;
-                        }
-                        if group.iter().any(|&(g, _)| g == m) {
-                            continue;
-                        }
-                        let ty = self.order_type(m, kind);
-                        let at = group.iter().position(|&(_, t)| ty < t);
-                        group.insert(at.unwrap_or(group.len()), (m, ty));
-                    }
+                    self.add(&mut group, id, kind);
                 }
             }
         }
@@ -2415,6 +2414,24 @@ impl View<'_> {
             building: building && !group.is_empty(),
             group: group.into_iter().map(|(id, _)| id).collect(),
             touched,
+        }
+    }
+
+    /// **`SelectGroup::add@00716c10`**: `id` with its squad put in before
+    /// the first member of a greater type, while the group is under
+    /// [`SELECT_CAP`].
+    fn add(&self, group: &mut Vec<(ObjId, i32)>, id: ObjId, building: bool) {
+        let added = if building { vec![id] } else { self.squad(id) };
+        for m in added {
+            if group.len() >= SELECT_CAP {
+                break;
+            }
+            if group.iter().any(|&(g, _)| g == m) {
+                continue;
+            }
+            let ty = self.order_type(m, building);
+            let at = group.iter().position(|&(_, t)| ty < t);
+            group.insert(at.unwrap_or(group.len()), (m, ty));
         }
     }
 
@@ -3349,11 +3366,21 @@ pub struct Input {
     pub line: Option<String>,
     /// **`ChatBox::result`** (`+0x590`, item 5480, `docs/CLIENT_INPUT.md`
     /// §109): how the chat line last closed. `ChatBox::on_key_click
-    /// @0093d760` is its only writer, 0 on Enter and −1 on Escape; the
-    /// constructor and `ChatBox::exec` leave it alone, so it is 0 before
-    /// any line closes (§109.1). The rename popup and the `~` console are
-    /// other windows and never write it. [`Input::release`] reads it.
+    /// @0093d760` writes 0 on Enter and −1 on Escape and F10, and
+    /// `Options::exec@007188c0` −1 when a chat key finds the box open
+    /// ([`Input::chat_again`]); the constructor and `ChatBox::exec` leave it
+    /// alone, so it is 0 before any line closes (§109.1) and **stands from
+    /// one game to the next** (item 5496, §109.7). The rename popup and the
+    /// `~` console are other windows and never write it. [`Input::release`]
+    /// reads it.
     pub chat_result: i32,
+    /// `ChatBox::special_flags` (`+0x594`): the key that opened the line, 0
+    /// for Enter, 1, 2 and 3 for shift, ctrl and alt Enter (chat to all, to
+    /// allies, to enemies; the packet's `shut_*` rows). [`Input::chat`]
+    /// mints a plain line for 0 alone.
+    pub chat_flags: i32,
+    /// The chat line's caret and selection (item 5496, §109.7).
+    pub caret: crate::editbox::Caret,
     /// Whether the slot's own pause stands (item 4252): the turn control's
     /// bit, as the layer last set it. While it stands the window steps no
     /// frame, and every order is minted on the frame it stopped on.
@@ -5917,6 +5944,11 @@ impl Input {
                 text,
             }
         } else {
+            // The three targeted boxes prefix the install's own strings
+            // (§12.1), which are not built: nothing, never a plain chat.
+            if self.chat_flags != 0 {
+                return None;
+            }
             let first = line.chars().next()?;
             let starts_taunt = text
                 .chars()
@@ -5960,6 +5992,27 @@ impl Input {
             (Some(line), None) if self.chat_result == 0 => self.chat(frame, &line, view),
             _ => None,
         }
+    }
+
+    /// A key on the open chat line's edit box ([`crate::editbox::key`]).
+    pub fn edit(&mut self, ch: u32, vk: i32, clipboard: &mut crate::console::Clipboard) {
+        if let Some(line) = &mut self.line {
+            crate::editbox::key(line, &mut self.caret, CHAT_LIMIT, ch, vk, clipboard);
+        }
+    }
+
+    /// **`Options::exec@007188c0`'s chat arm on an open box** (options 0x52
+    /// to 0x55, item 5496): `result` −1 and the box closed, nothing sent.
+    /// Only the `~` console brings a chat key here with the box open: its
+    /// capture is asked ahead of the modal window, and it forwards shift,
+    /// ctrl and alt Enter. Whether a box stood open under it.
+    pub fn chat_again(&mut self) -> bool {
+        let open = matches!(self.under, Some((_, None)));
+        if open {
+            self.under = None;
+            self.chat_result = -1;
+        }
+        open
     }
 
     /// The console hides (`ConsoleWin::hide@007d6450` drops the capture):
@@ -6578,6 +6631,8 @@ impl Input {
             | Event::Escape
             | Event::Pause
             | Event::Hotkey(_)
+            | Event::HotkeyEmpty(_)
+            | Event::HotkeyScreen { .. }
             | Event::Console => false,
         }
     }
@@ -6617,13 +6672,64 @@ impl Input {
         self.selection.iter().any(|id| id.who != self.player)
     }
 
+    /// The select group replaced whole, as a hot key's recall does it.
+    pub fn take(&mut self, group: Vec<ObjId>, building: bool) {
+        self.building = building && !group.is_empty();
+        self.group_who = group.last().map_or(0, |id| id.who);
+        self.selection = group;
+        self.good = None;
+        self.item = None;
+    }
+
+    /// **A shift recall** (§116.2): the slot's live members join a
+    /// selection of its kind, or none, as [`View::add`] puts them in. The
+    /// page and an armed pick stand (C2).
+    pub fn join(&mut self, view: &View, slot: &sim::groups::hotkey::HotKeySlot) {
+        let empty = self.selection.is_empty();
+        let list = crate::hotkeys::members(slot);
+        if list.is_empty()
+            || !empty && (self.building != slot.buildings || self.selection[0].who != slot.who)
+        {
+            return;
+        }
+        let of = |&id| (id, view.order_type(id, slot.buildings));
+        let mut group: Vec<_> = self.selection.iter().map(of).collect();
+        for id in list {
+            let live = view.sim.is_none_or(|s| {
+                if slot.buildings {
+                    s.building_by_o(id.who, id.o)
+                        .is_some_and(|b| s.buildings[b].alive)
+                } else {
+                    s.unit_by_o_open(id.who, id.o).is_some()
+                }
+            });
+            if live {
+                view.add(&mut group, id, slot.buildings);
+            }
+        }
+        self.take(
+            group.into_iter().map(|(id, _)| id).collect(),
+            slot.buildings,
+        );
+    }
+
     /// [`Input::event`] for a selection of the slot's own, or none.
     fn event_own(&mut self, frame: i32, ev: Event, view: &View) -> Option<Order> {
         let play = i32::from(self.player);
         match ev {
             Event::Enter => match (self.line.take(), self.renaming.take()) {
                 (None, _) => {
+                    // Entries 96 to 99, each key whole; two modifiers name
+                    // no entry.
+                    self.chat_flags = match (self.mods.shift, self.mods.ctrl, self.mods.alt) {
+                        (false, false, false) => 0,
+                        (true, false, false) => 1,
+                        (false, true, false) => 2,
+                        (false, false, true) => 3,
+                        _ => return None,
+                    };
                     self.line = Some(String::new());
+                    self.caret = Default::default();
                     None
                 }
                 (Some(line), Some(o)) => Some((frame, play, vec![rename(self.player, o, &line)?])),
@@ -6647,7 +6753,9 @@ impl Input {
                 None
             }
             Event::Backspace => {
-                if let Some(line) = &mut self.line {
+                if self.renaming.is_none() && !self.console {
+                    self.edit(8, 8, &mut crate::console::Clipboard::Own(String::new()));
+                } else if let Some(line) = &mut self.line {
                     line.pop();
                 }
                 None
@@ -6727,6 +6835,28 @@ impl Input {
                     zoom: 0,
                 };
                 Some((frame, play, vec![self.group(view.scene), cmd]))
+            }
+            Event::HotkeyEmpty(key) | Event::HotkeyScreen { key, .. } => {
+                // `CommandManager::issue_hotkey` with no group: `clear` 1,
+                // and with the camera flag `valid` 1 and the camera's.
+                if key >= HOTKEY_SLOTS || self.line.is_some() {
+                    return None;
+                }
+                let (valid, x, y, zoom) = match ev {
+                    Event::HotkeyScreen { x, y, zoom, .. } => {
+                        (1, (x as f32).to_bits(), (y as f32).to_bits(), zoom)
+                    }
+                    _ => (0, HOTKEY_NO_CAMERA, HOTKEY_NO_CAMERA, 0),
+                };
+                let cmd = Command::Hotkey {
+                    group: i32::from(self.player) * i32::from(HOTKEY_SLOTS) + i32::from(key),
+                    clear: 1,
+                    valid,
+                    x,
+                    y,
+                    zoom,
+                };
+                Some((frame, play, vec![cmd]))
             }
             Event::Pause => {
                 // `issue_toggle_pause`: `pause(state)`, the bit's complement,
@@ -7022,6 +7152,11 @@ impl Input {
                     play,
                     vec![self.group(view.scene), spell(t, -1, -1, Pos { x: 0, y: 0 })],
                 ))
+            }
+            Event::Key(k) if self.line.is_some() && self.renaming.is_none() && !self.console => {
+                let none = &mut crate::console::Clipboard::Own(String::new());
+                self.edit(u32::from(k), 0, none);
+                None
             }
             Event::Key(k) if self.line.is_some() => {
                 let limit = if self.renaming.is_some() {
