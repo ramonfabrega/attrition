@@ -308,3 +308,136 @@ fn the_next_game_s_line_is_held_after_an_escape() {
         assert_eq!(d.app.issued.len(), sends, "{close}: {:?}", d.app.issued);
     }
 }
+
+/// **Enter on the diplomacy screens** (item 5541, `docs/CLIENT_INPUT.md`
+/// §117.6): what `tools/recomp/chat_send.py --screen` printed on run2821's
+/// packet, its `key` rows with nobody muted. `the screen ; who is in the
+/// game ; the line ; the key ; the bits and the text sent ; the box's length
+/// after`. The person is leader 0, leader 1 an ally, and the negotiation is
+/// with leader 2. A `_` is a space, `-` nothing.
+const ORIGINAL_SCREEN_CHATS: &str = "\
+negotiation ; 0123 ; hi ; enter ; 5 <To_Theodore_Roosevelt>_hi ; 0
+negotiation ; 0123 ; hi ; shift+enter ; - ; 2
+negotiation ; 0123 ; hi ; ctrl+enter ; - ; 2
+negotiation ; 0123 ; hi ; alt+enter ; - ; 2
+negotiation ; 0123 ; - ; enter ; - ; 0
+negotiation ; 0123 ; _ ; enter ; 5 <To_Theodore_Roosevelt> ; 0
+negotiation ; 0123 ; _hi_ ; enter ; 5 <To_Theodore_Roosevelt>__hi ; 0
+negotiation ; 0123 ; *hi ; enter ; 15 <All>_hi ; 0
+negotiation ; 0123 ; ;hi ; enter ; 3 <Allies>_hi ; 0
+negotiation ; 0123 ; :hi ; enter ; 13 <Enemies>_hi ; 0
+negotiation ; 0123 ; @hi ; enter ; 15 <Twitch>_hi ; 0
+negotiation ; 0123 ; cheat_hi ; enter ; 5 <To_Theodore_Roosevelt>_cheat_hi ; 0
+negotiation ; 0123 ; 123_go ; enter ; 5 <To_Theodore_Roosevelt>_123_go ; 0
+negotiation ; 013 ; hi ; enter ; 1 <To_Theodore_Roosevelt>_hi ; 0
+overview ; 0123 ; hi ; enter ; 15 <All>_hi ; 0
+overview ; 0123 ; hi ; shift+enter ; - ; 2
+overview ; 0123 ; hi ; ctrl+enter ; - ; 2
+overview ; 0123 ; hi ; alt+enter ; - ; 2
+overview ; 0123 ; - ; enter ; - ; 0
+overview ; 0123 ; _ ; enter ; 15 <All> ; 0
+overview ; 0123 ; _hi_ ; enter ; 15 <All>__hi ; 0
+overview ; 0123 ; *hi ; enter ; 15 <All>_hi ; 0
+overview ; 0123 ; ;hi ; enter ; 3 <Allies>_hi ; 0
+overview ; 0123 ; :hi ; enter ; 13 <Enemies>_hi ; 0
+overview ; 0123 ; @hi ; enter ; 15 <Twitch>_hi ; 0
+overview ; 0123 ; cheat_hi ; enter ; 15 <All>_cheat_hi ; 0
+overview ; 0123 ; 123_go ; enter ; 15 <All>_123_go ; 0
+overview ; 013 ; hi ; enter ; 11 <All>_hi ; 0";
+
+/// The rows ours parts on, for the build to clear: ours' Enter under either
+/// screen is the common chat line, which asks nothing of the screen. The
+/// cheat is the common line's alone; a line that begins with a digit is
+/// 4250a's; and ours still counts a leader out of the game as a hearer.
+const SCREEN_PARTING: &[&str] = &[
+    "negotiation 0123 hi",
+    "negotiation 0123 _",
+    "negotiation 0123 _hi_",
+    "negotiation 0123 cheat_hi",
+    "negotiation 0123 123_go",
+    "negotiation 013 hi",
+    "overview 0123 cheat_hi",
+    "overview 0123 123_go",
+    "overview 013 hi",
+];
+
+#[test]
+fn a_chat_under_the_diplomacy_screens_row_by_row() {
+    use rondata::commands::Command;
+    use rondata::lobby::Event;
+    let Some(mut d) = Driver::page() else {
+        return;
+    };
+    // run2821's first four seats and its seed, which name its leaders.
+    let roster = rondata::lobby::Roster::read(&d.app.args.install).expect("the roster");
+    let page = d.app.page.as_mut().expect("the page");
+    let mut events = vec![Event::Seed(12345), Event::AddSeat, Event::AddSeat];
+    for (seat, tribe) in [(0, 4), (1, 20), (2, 20), (3, 21)] {
+        events.push(Event::Nation { seat, tribe });
+    }
+    for e in &events {
+        page.choices.apply(e, &roster).expect("the lobby's event");
+    }
+    d.start();
+    d.tick(0);
+    d.tick(100);
+    let sim = d.app.world.runner.sim_mut_for_a_test();
+    assert_eq!(sim.leaders.defeated.len(), 4, "the seats");
+    (sim.leaders.allied[0][1], sim.leaders.allied[1][0]) = (true, true);
+    let (mut rows, mut parted, mut shown) = (0u64, Vec::new(), Vec::new());
+    for row in ORIGINAL_SCREEN_CHATS.lines() {
+        let cells: Vec<&str> = row.split(" ; ").collect();
+        let [screen, live, line, key, sent, held] = cells.as_slice() else {
+            panic!("a row of other columns: {row}");
+        };
+        rows += 1;
+        // A turn of its own: one package holds 512 bytes.
+        d.tick(100 + 200 * rows);
+        d.app.input.line = None;
+        d.app.issued.clear();
+        d.app.minted.clear();
+        d.app.world.runner.sim_mut_for_a_test().leaders.defeated[2] = !live.contains('2');
+        d.app.diplomacy.open();
+        if *screen == "negotiation" {
+            d.app.diplomacy.negotiate(2);
+        }
+        let stood = d.app.diplomacy.clone();
+        press(&mut d, "enter");
+        for c in line.trim_matches('-').chars() {
+            let name = if c == '_' {
+                "space".into()
+            } else {
+                c.to_string()
+            };
+            press(&mut d, &name);
+        }
+        press(&mut d, key);
+        assert_eq!(d.app.diplomacy, stood, "{row}: the screen after");
+        let ours: Vec<String> = d
+            .app
+            .minted
+            .iter()
+            .chain(&d.app.issued)
+            .flat_map(|(_, _, cmds)| cmds)
+            .filter_map(|c| match c {
+                Command::Chat { bits, text, .. } => {
+                    Some(format!("{bits} {}", text.replace(' ', "_")))
+                }
+                _ => None,
+            })
+            .collect();
+        let ours = if ours.is_empty() {
+            "-".to_string()
+        } else {
+            ours.join(" ")
+        };
+        let len = d.app.input.line.as_ref().map_or(0, |l| l.chars().count());
+        if (ours.as_str(), len.to_string().as_str()) != (*sent, *held) {
+            parted.push(format!("{screen} {live} {line}"));
+            shown.push(format!("{row}: ours {ours} ; {len}"));
+        }
+    }
+    println!("{rows} rows, {} part\n{}", shown.len(), shown.join("\n"));
+    assert_eq!(rows, 28);
+    assert_eq!(parted, SCREEN_PARTING, "{}", shown.join("\n"));
+}

@@ -12788,7 +12788,8 @@ and muted slots, exit 0 (`~/ron-data/chat-release/run1164-5497-send.tsv`).*
   `Sim::chat_status`, the checksum's own formula of `Game::init_teams`.
 
 **Not built**: one hearer of three nations or more whose kind has a muted member, where the original writes `<To`, the
-leader's name and `>`; ours mints nothing. A line that begins with a digit or a sign (4250a).
+leader's name and `>`; ours mints nothing (5497a; the name is §117.6's). A line that begins with a digit or a sign
+(4250a). A fifth arm, the negotiation's, is run in §117.6 and not built.
 
 ### 117.2 A decided game's F10 and Escape open the end window again
 
@@ -12836,10 +12837,53 @@ a row.
 
 The button is still refused by name (`Act::NoViewer`). Item 5497's first three steps took its context.
 
+### 117.6 A chat under the diplomacy screens, and the leader's name: run, not built (item 5541)
+
+*2026-12-22. `tools/recomp/chat_send.py --screen` on run2821's packet of eight leaders: 139 rows, every run returned
+(`~/ron-data/chat-release/run2821-5541-screen.tsv`). `issue_chat` with `Options::mode` and `mode_data` poked, and
+`IFaceDiploBase::on_key_click@008017f0` on the packet's own two screens, the line put in their edit box.*
+
+| `hi` from leader 0; 1 to 3 in the game, 1 an ally | bits | text |
+| --- | --- | --- |
+| modes 0 to 19, 19 the overview | 15 | `<All> hi` |
+| mode 20, the negotiation, with leader 1, 2, 3 | 3, 5, 9 | `<To` the leader's name `> hi` |
+| the same, the leader muted, or the others muted | the same | the same |
+| the same, the leader out of the game | 1 | the same, the name still theirs |
+| flag 4 in any mode | the same as mode 20 | the same |
+| mode 20 with flags 1, 2, 3, 5, 6, or a line's own `*` `!` `;` `:` `@` | as §117.1 | as §117.1 |
+
+- **The arm is asked last but one**: after the five flags, before the plain box. The words are slots 2291 and 2292.
+- **Enter on the screen's box** sends with flag 4 in the negotiation and 0 in the overview, empties the box and leaves
+  the screen up. An empty box sends nothing; a blank one sends the word alone. Shift, ctrl and alt Enter do nothing.
+- **The screen's box has no cheat**: `cheat hi` is a chat, to the one leader or to all. The cheat is `ChatBox`'s.
+- **5497a's arm** is run beside it, five tables: the one hearer's bit and the same words, an ally or an enemy alike.
+
+**The name** is `LeaderData::get_name@006daa70`: the seat's `Player::name`, player 0's for a slot no seat holds. A
+computer's is `Player::generate_name@006ee3c0`'s: of its nation's `<LEADER>`s, the one at (the game's seed + the
+computers of that nation in the seats before) modulo their count. `tools/recomp/player_names.py` holds that to every
+packet on disk: 208 read (5 are cut short), 392 seats of 23 nations, 0 part. They hold two
+seeds only, and 5 seats that are not their nation's first, so the seed's term rests on those two. `Game::init_rules_and_teams`
+calls it as a game starts, for each seat no person holds (a reading), so a name chosen on ours' page would not stand. Ours has the parts:
+`rondata::lobby::Choices::seed` and `seats`, `Roster::nations[..].leaders`, held by the window as `App::opened`.
+
+**Ours, before any build**: `driven::chat` types the 28 key rows with nobody muted into the window, on run2821's first
+four seats: **9 part** (`SCREEN_PARTING`).
+
+| rows | the original | ours |
+| --- | --- | --- |
+| 3, the negotiation: `hi`, a blank, ` hi ` | the one leader, named | everyone, `<All>` |
+| 2, `cheat hi` on either screen | a chat | the cheat |
+| 2, a leader out of the game, on either screen | not a hearer | still a hearer |
+| 2, `123 go` on either screen | sent as typed | nothing (4250a) |
+
+**What is not established**: which window the keys reach first when a person types there (`on_key_click` was entered
+itself); Escape and F9 on the screens; the flood guard. That a leader out of the game is still heard in ours was seen
+with `Leaders::defeated` set by hand, and is the chat's own reach, not the screen's.
+
 ## 118. The hit test as a grid, and the cells that part (item 5527, `docs/CLIENT_FIDELITY.md` F09)
 
 Of 129,600 cells, 2,304 parted with a city selected and 16,191 with nobody, as item 5527 found them; **since item 5538's
-build (§118.5) 316 and 16 part.** Every row below is a run on both sides; none was named ahead of it.
+build (§118.5) 316 and 16 part, and since item 5542's (§118.6) 16 and 16.** Every row below is a run on both sides; none was named ahead of it.
 
 ### 118.1 The two halves
 
@@ -12972,7 +13016,7 @@ library is shut in every packet read; opened, its window and its five buttons ar
 | the packet, all three on 3,294 | its panel | as found | now | what parted |
 | --- | --- | --- | --- | --- |
 | run1936 | a citizen's | 148 | 16 | the idle citizens' button, dark: 132 |
-| run1900 | a Market's | 2,096 | 301 | the window's name, 1,795; two of the queue column, 285 |
+| run1900 | a Market's | 2,096 | ~~301~~ 16 (item 5542) | the window's name, 1,795; two of the queue column, 285 |
 | run1923 | a Farm's: no cell | 148 | 16 | the idle citizens' button, dark: 132 |
 
 The minimap's edge is 16 of each. Each game is ours' own, stood up on the packet's frame, with no order in it.
@@ -12986,7 +13030,7 @@ The minimap's edge is 16 of each. Each game is ours' own, stood up on the packet
   packets on 3,294 hold the new group and the old panel, and the photographs of 3,295's draw show the Library and the
   five citizens (`docs/RUNS.md`). run1936's grid is so one citizen's, the first key's.
 
-**The queue column, read and not built.** `IFaceMainBase::setup_progress_buttons@0080db10`, on every rendered frame
+**The queue column, read (item 5540) and laid (item 5542, `client/src/frame/column.rs`).** `IFaceMainBase::setup_progress_buttons@0080db10`, on every rendered frame
 after `free_all_buttons`, so nothing else empties it. `tools/recomp/column.py` reads what it laid off each packet
 (`~/ron-data/mouse-capture/column.tsv`): **208 packets, 101 with a column, 420 buttons, 1 to 34 a column, 0 off the rule
 below in rectangle, top or order.** Seen red: seven in the first column parts 90.
@@ -13021,10 +13065,29 @@ offer to the seat and one blank after them, and the `scene` flags' debug lines. 
    from `0x243`, always; an age only when the seat has infiltrated a Library of theirs, or while the rush rules
    bar war. An observer's arm shows more and is not read out here.
 
-run1164's and run1900's two are arm 2. Diff-backed: the rectangles, the five timers of the table, the order of the three
-arms. **Not diffed**: each arm's own predicates against a game of ours, which is the build's count: `column.tsv` has
-the owner, the object and the type of every button, and run2268 (34), run2230 (16), run1852 (8, top 179) and run854
-(4, top 77) between them hold every arm but an infiltrated age.
+run1164's and run1900's two are arm 2. **An entry of a queue is a tree id in ours and a `TypeIndex` in `column.tsv`**
+(579 is 578): the two are not compared raw.
+
+**Built: a button to the mouse, and nothing drawn.** `frame::drawn_buttons` lays the rectangles; ours paints neither the
+buttons nor the timers over them (parked 5540a), and a press on one is the button's and does nothing. run1164 316 → 16
+and run1900 301 → 16, the minimap's edge. **Four more columns, each in the packet's own game stood up in ours, 62
+buttons of 62** in owner, object, type and rectangle (`driven::grid`'s four `a_column_*`; a leader's sites compared as a
+set, for the list's order is the original's own):
+
+| the packet | buttons | what it holds |
+| --- | --- | --- |
+| run2268, 3,152, eight seats | 34, five columns | the seat's own final, 26 sites of seven rivals, seven Libraries' finals |
+| run2230, 2,636 | 16, three columns | 16 sites of seven rivals |
+| run1852, 4,582 | 8, two columns, the top at 179 | sites under the timers |
+| run854, 3,301 | 4, the top at 77 | three sites and a Library's final, under the rush rules' line |
+
+The first three are recordings' playbacks: their games stand up only with the recording's orders given to the runner
+(without them every site parts), and their log is `gamelog_p.txt`.
+
+Red: seven in the first column parts three of the four, a rival's unstarted site shown parts run2230. **Not diffed, one reading**:
+the ages of a rival's Library (infiltrated, or under the rush rules), a unit's upgrade and a spell in the seat's queue,
+the seat's own site before it starts, the territory clock's share (ours asks the timer alone, which the victory check stops
+on the frame the share fails), another width than 1920. **Not built**: an observer's arm.
 
 ## 119. Five arms the readers ran (item 5526, `docs/CLIENT_FIDELITY.md` F38, F41, F06; `docs/PLAY.md` P21)
 
