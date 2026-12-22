@@ -90,14 +90,6 @@ held by the live game against its own playback, state for state, red on one pert
 armageddon title named) and C15 (the end window's buttons act on the release). Its count is F40 off Missing at a pass,
 and the ledger, − 1.
 
-5515. **A Carrier's launch, the build** (a rules item, scoped; CLIENT_INPUT §110.6; a parity seat). Item 5508 found the
-game on disk: run1066 flies a plane off a Carrier, and its widening stops at 830, on the order's own frame. The first
-parting is block 832, `0/15`'s orders: ours none, theirs `STRAFE` on `1/2025` homed on `0/14`; then 861, ours aboard at
-(1272, 7224), theirs out at (1528, 7382). The home's type is needed and not enough: on a unit host the plane leaves in
-the deck animation's event (`<PLANERELEASE>`), never by `come_out`, so a home alone passes the lister and never flies.
-The build order is its journal's, five steps. Its count is run1066's widening, 830 → 1300 as far as it agrees, with the
-lister, 43 → 44 of 48.
-
 5516. **The order seams the readers named** (a rules item, scoped; CLIENT_INPUT §110.5; the next parity seat). Apart from
 the Carrier, each red first: a trade whose named far end is closed is no order (A3, B8); a strike and a ground attack
 ask `war_allowed` (A4, with `UnitTypeData::can_attack_ground`'s first gate); `leader_options` is a 49th minted kind
