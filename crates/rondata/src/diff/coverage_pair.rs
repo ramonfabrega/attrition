@@ -2223,9 +2223,9 @@ fn carrier_staging_walk() {
     assert_eq!(st.applied.ran, 14, "the script's lines through 830");
 }
 
-/// run1066's window, 594..830: the six blocks before the staging's first
+/// run1066's window, 594..885 (830 to item 5515): the six blocks before the staging's first
 /// line (600) and the plane's launch order on 830 (item 3981).
-pub(crate) const WIDENING_CARRIER_1066: (i64, i64) = (594, 830);
+pub(crate) const WIDENING_CARRIER_1066: (i64, i64) = (594, 885);
 
 /// run1066 walked from run651's start with `carrier3446.cmd` staged by the
 /// harness's own tick (item 3981): the carrier's two presses, the cancel
@@ -2265,12 +2265,14 @@ fn run1066_s_carrier_window_is_widened_whole() {
         .map(|(k, v)| format!("{k:?} {v:?}"))
         .collect();
     eprintln!("run1066 queue rows: {queue:#?}");
-    pin_eq!(w.blocks, 237, "every captured block");
+    pin_eq!(w.blocks, 292, "every captured block");
     pin_eq!(queue.len(), 0, "the carrier's queue parts nowhere");
     // Item 4435: 72 -> 70, a transport's birth `form` 0, `Unit::init`'s (`transport_boat`).
     // Item 4907: 70 -> 69, the `resource` cheat raises no economy flag: who 0's
     // `gather_stamp` on 601 ours 600 -> 496, theirs 496.
-    pin_eq!(w.firsts.len(), 69, "initial run1066 baseline");
+    // Item 5515, the first act: 69 -> 111 with the end carried from 830 to 885. Block 832, `0/15`'s
+    // orders: ours none, theirs `STRAFE` on `1/2025` homed on `0/14`.
+    pin_eq!(w.firsts.len(), 111, "initial run1066 baseline");
 }
 
 /// run1075, item 3455: the coverage pair's lobby with eleven human
