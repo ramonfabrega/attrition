@@ -216,7 +216,8 @@ class Rig:
         uc.hook_add(UC_HOOK_MEM_WRITE, on_store)
 
     def run(self, entry, this, args, pokes, dump, keys=""):
-        """`(stop line, the dumped bytes)`; the machine is the packet's again after."""
+        """`(stop line, the dumped bytes)`, a list of them for a list of
+        dumps; the machine is the packet's again after."""
         from unicorn import UcError
         from unicorn.x86_const import UC_X86_REG_ECX, UC_X86_REG_EIP, UC_X86_REG_ESP
         st, uc = self.step4, self.uc
@@ -241,7 +242,7 @@ class Rig:
         except UcError as e:
             f = self.m.fault
             self.stop = f"{e}" if f is None else f"{e}: access {f[0]} at {f[1]:08x} from eip {f[3]:08x}"
-        raw = bytes(uc.mem_read(*dump))
+        raw = [bytes(uc.mem_read(*d)) for d in dump] if isinstance(dump, list) else bytes(uc.mem_read(*dump))
         for at, old in reversed(self.undo):
             self.write(at, old)
         return f"stopped: {self.stop}", raw
