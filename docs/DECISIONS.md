@@ -25747,7 +25747,8 @@ table; about 114 at entry 207 §1's rates, 6.0 a landing), a session
 minutes, none red; six sessions deep, one at 443 k. No capture, by
 entry 208 §5. The inventory reads 232.8 GiB of 220 with 140 free over
 a floor of 100: every class is inside its own budget and the four
-Codex trees hold 22.6, which is Ramon's to say.
+Codex trees held 22.6; on Ramon's word at 11:45 their build directories
+were removed, the trees and branches kept, and 160 GB is free.
 
 **Not established.** Why the original stalled. Whether Screen Sharing
 locks a Mac it found unlocked. What `Unit::close`'s last-unit test does

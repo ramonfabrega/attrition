@@ -11,7 +11,7 @@ it by items (18 at 8 lines, the handoff 34). **A finding that names no
 score stays in its item's journal**: only the headline's frame, a floor, or a takes-chain books here.
 
 ## Where things stand
-*2026-12-22, **the pass (`steer` 4d1447b1, Fable 5.2), off a tranche of nineteen landings: the original starts again, seventeen games are taken, and parity has rows.** **The capture lane is up**: the probe went at 10:10 −05:00 under the lock and sixteen games followed; what the stall of 2026-12-21 was is not established (`docs/ORACLE.md`, "A stall before the window": Ramon had logged in at the console and given the Documents consent; a stall is sampled before it is relaunched). **The thirty-seventh is 7 of 8 whole as found and the thirty-eighth 4 of 8**, five rows open (2015, 2017, 2019, 2020, 2021), each with its leaf in its item (5532 to 5536), and ours ends 164 of the 166 games the original closes. **The one game whose human gives eighteen kinds of order is not whole** (run2866: `leaders` on 1721, `units` on 2501, item 5537); 342 of the 652 scored takes have a human who orders nothing, so a battery's page names its human's rule from here and the thirty-ninth is that rule on eight declared rows (5531; DECISIONS 209 §4). **The keypad arrives folded**: the window's procedure turns keypad digits and its point into the digits and the `.` key, four sites of the last tranche were built on the other side (keypad `.` disbands a Citizen), and **`PRESSED` 310 is 308 by the original's route and ten of P32's 293 rows hold the wrong expected side until item 5525 re-pins them**. F42 is Provisional; F09 fell a sixth time, on buttons ours draws and no chain named, and its instrument is the hit test over the whole frame (5527); the ledger holds 18 open rows, seventeen of them A-17's. The booking tool makes its own commit, the brief reads the week, a lane lands over the blind list's added rows. **Ramon plays `Attrition.app` at the end of 2026-12-22, on the build from 481b08811, which is not rebuilt**: at his word that the game is done, `python3 tools/against_original.py --app-commit 481b08811`. The record is `docs/audit/2026-12-22-fable-pass-forty-second.md`. WEEK-LINE The next mint is 5538, the next run 2873.* **The headline is parity: 296 of 296 games agree on the twelve state checksums, 291 of 291 distinct, thirty-six batteries closed and two open, and ours ends 164 of the 166 games the original closes** (DECISIONS 132 §10, 206 §4; which row closed which battery, at which item, is `docs/audit/2026-12-18-queue-history.md`). **What stands closed is `docs/TRACKS.md`, "What stands closed"** (DECISIONS 186 §6): the milestone, the rules track, the start track and the renderer's rows, each one's count on its line below. **The stop is 99 % of the window** (`docs/LOOP.md`, the roster; DECISIONS 121). **The blind list: open 40** (never 377 · residue 337); lower map first — closed. Pools: AI §417–§419; GOLDEN §195–§198; MAPGEN none; RECGAME §98–§219, §98 to §215 assigned; CLIENT_INPUT §45–§120, §45 to §117 assigned.
+*2026-12-22, **the pass (`steer` 4d1447b1, Fable 5.2), off a tranche of nineteen landings: the original starts again, seventeen games are taken, and parity has rows.** **The capture lane is up**: the probe went at 10:10 −05:00 under the lock and sixteen games followed; what the stall of 2026-12-21 was is not established (`docs/ORACLE.md`, "A stall before the window": Ramon had logged in at the console and given the Documents consent; a stall is sampled before it is relaunched). **The thirty-seventh is 7 of 8 whole as found and the thirty-eighth 4 of 8**, five rows open (2015, 2017, 2019, 2020, 2021), each with its leaf in its item (5532 to 5536), and ours ends 164 of the 166 games the original closes. **The one game whose human gives eighteen kinds of order is not whole** (run2866: `leaders` on 1721, `units` on 2501, item 5537); 342 of the 652 scored takes have a human who orders nothing, so a battery's page names its human's rule from here and the thirty-ninth is that rule on eight declared rows (5531; DECISIONS 209 §4). **The keypad arrives folded**: the window's procedure turns keypad digits and its point into the digits and the `.` key, four sites of the last tranche were built on the other side (keypad `.` disbands a Citizen), and **`PRESSED` 310 is 308 by the original's route and ten of P32's 293 rows hold the wrong expected side until item 5525 re-pins them**. F42 is Provisional; F09 fell a sixth time, on buttons ours draws and no chain named, and its instrument is the hit test over the whole frame (5527); the ledger holds 18 open rows, seventeen of them A-17's. The booking tool makes its own commit, the brief reads the week, a lane lands over the blind list's added rows. **Ramon plays `Attrition.app` at the end of 2026-12-22, on the build from 481b08811, which is not rebuilt**: at his word that the game is done, `python3 tools/against_original.py --app-commit 481b08811`. The record is `docs/audit/2026-12-22-fable-pass-forty-second.md`. The week reads 45 % and Fable's 29 at 11:59 −05:00, the day's line 56, both resetting 2026-12-26 11:00Z. The next mint is 5538, the next run 2873.* **The headline is parity: 296 of 296 games agree on the twelve state checksums, 291 of 291 distinct, thirty-six batteries closed and two open, and ours ends 164 of the 166 games the original closes** (DECISIONS 132 §10, 206 §4; which row closed which battery, at which item, is `docs/audit/2026-12-18-queue-history.md`). **What stands closed is `docs/TRACKS.md`, "What stands closed"** (DECISIONS 186 §6): the milestone, the rules track, the start track and the renderer's rows, each one's count on its line below. **The stop is 99 % of the window** (`docs/LOOP.md`, the roster; DECISIONS 121). **The blind list: open 40** (never 377 · residue 337); lower map first — closed. Pools: AI §417–§419; GOLDEN §195–§198; MAPGEN none; RECGAME §98–§219, §98 to §215 assigned; CLIENT_INPUT §45–§120, §45 to §117 assigned.
 Scoreboard: EastIndies 1851/1850 w1850 · GreatLakes 1772/1772 w1850 · GreatSahara 1850/1850 w1850
 Long captures: every word whole · 2
 Second pair: every word whole · 2
@@ -56,7 +56,50 @@ parenthesis: a `structure` item (`docs/STRUCTURE.md` §1), a `render` item (`doc
 lane's gate reads (DECISIONS 133 §2). A residue or chapter item books only when another track's frame needs one.
 **The lanes** (who is seated and what a freed seat takes; the standing rules are `docs/LOOP.md`, "The lanes" and "The chain"; this line as it stood to 2026-12-18, forty-one clauses with their decisions' numbers, is `docs/audit/2026-11-09-loop-retired-clauses.md`, "Retired 2026-12-18: the queue's lanes line"): none is out: the pass of 2026-12-22 handed over with every seat free (the last tranche's briefs and notes are `handover/seat-1222/`). **Parity's two seats take the open rows first, 5532 and 5533, then 5534 to 5537, then 5528 to 5530, and 5531 once 5529 has landed**; the client's take 5525, which owns `main.rs`, and 5527, then 5526, 5523 and 5524, one owner of `main.rs` at a time. **The capture lane is up and a row's item may take**; a stall before the window is sampled before it is relaunched (`docs/ORACLE.md`). `brief.py` reads the week and composes no brief at or past the day's line; **a booking is `book.py --message`, which makes the commit** (DECISIONS 209 §5); a drain's last act is `handover.py push <log> --then steer --opener-file <file>` (DECISIONS 208 §1). **Neon and Astra are out on Ramon's word of 2026-12-22**, each on its own branch and on no seat's files (the handoff paragraph below). **A fidelity item strikes ledger rows and leaves its row's state to the pass** (DECISIONS 206 §3). **Before a merge the driver asks `python3 tools/gates.py ~/Library/Caches/attrition/gates --ungated`** (DECISIONS 202 §5), **before a booking `python3 tools/book.py --check`** (203 §5), **and at each gate it reads `Host creations:`: `STORM` or `RESTART` goes to Ramon at once** (206 §2). **A fix-after stands in an item, never on this line** (206 §5). The fifth seat, the gate lane's, stands empty with no item, Ramon's (DECISIONS 198 §6). **A lane's row is reaped by `python3 tools/handover.py rm <ref> <the gate's log>`** (DECISIONS 201 §6).
 
-ROWS-ITEMS
+5532. **Row 2015: a defeated leader's queue is cleared from its end** (a rules item, whole; the thirty-seventh; a
+parity seat, first). One range parts, `builds` on 1801 (run2867): who 4's record 2000, `queue[0].cost[0]`, ours 32,
+theirs 31. Leader 4 is defeated on that tick and its two queued Citizens (31, 32) are cleared. A hypothesis, read:
+`Build::clean_queue@00620b60` removes the last entry each time and ours the first (`cities/city.rs:2703`,
+`unqueue(0, …)`), so ours shifts 32 down into the vacated slot. Its count is row 2015 whole, the thirty-seventh 7 → 8
+of 8, and the battery folds.
+
+5533. **Row 2021: a nation's first city is a Large City** (a rules item, whole; the thirty-eighth; a parity seat).
+`builds` on 1348 (run2871): who 6's record 2000, `type`, ours 414 (Small City), theirs 415 (Large City); `myhits`
+1200 and 2500, `mylos` 15 and 17 and leader 6's `pop` 1 and 3 go with it. Seat 6 is Chinese with no city yet. A
+hypothesis, read: the original raises the city count around `has_tribe_bonus(0xe)` where ours reads the cached
+`nation.chinese` and leaves the bump a SEAM (`cities/activate.rs:110`, `:115`; `set_type` at `:66` is not reached).
+Its count is row 2021's first parting, 1348 → whole or the next leaf.
+
+5534. **Row 2017: a computer buys a Farm two timber short in ours** (a rules item, whole; the thirty-eighth; a parity
+seat). `leaders` on 2733 (run2868): record 3, `make_list[2].val`, ours 304000, theirs 3040: their leader 3 buys a
+Farm (type 417, city 1; timber 136 to 96, building `3/2015`) and ours does not; the other six lines look like that
+Farm and its builder, untraced. Ours' gate refuses by 2 timber (`ai/ai_make.rs:284`: 136 against head 60, farm 40
+and need 38; `make_this`'s `val /= 100` at `:397` is not reached). **Which term the original holds lower is not
+found**: a packet at 2732 and the original's own gate run on it is the first act. Its count is row 2017's first
+parting, 2733; its end (theirs 11587) follows.
+
+5535. **Row 2019: an army's target, leader 7 in theirs and leader 2 in ours** (a rules item, whole; the
+thirty-eighth; a parity seat). `leaders` on 14587 (run2869): record 2, `frame_attacked` and `attacked_by`, ours 14586
+and 1, theirs 0 and −1; record 7, ours 14066 and 3, theirs 14586 and 1. Leader 1's army goes for leader 2 in ours
+and for leader 7 in theirs, and a Despot's path (`1/60`) fits the choice. The writers are `mark_attacked`
+(`ai/army/target_score.rs:600`) and `ai/army.rs:2035`; which fired is unread, and **the cause is not found**: a
+packet at 14586 and the original's target score run for both leaders is the first act. Its count is row 2019's first
+parting, 14587; its end (theirs 21309, ours 20807) follows.
+
+5536. **Row 2020: a unit's production value counts a defeated leader's units** (a rules item, whole; the
+thirty-eighth; a parity seat). `leaders` alone on 13855 to 13858 (run2870): record 6, `make_list[k].val`: type 97,
+ours 484096, theirs 479680; type 172, 431616 and 422400; type 135, 248576 and 259584. A hypothesis, read: ours skips
+defeated leaders (`ai/ai_units.rs:2540`) and `Leader::unit_prod_value@006cc580` has no such test; leader 7 is
+defeated and still holds units in `num_units`. `callfn` on the function settles it before the build. Its count is row
+2020's first parting, 13855; the original never ends this game and ours ends on 14631.
+
+5537. **The human's file: a computer's own proposals** (a rules item, whole; RECGAME §215; a parity seat). The
+original's game of item 5522's file (run2866) parts on `leaders` at 1721, before any order of the human's is near
+(run2872): record 5, `agendas[1]`, ours 0, theirs 0x40; record 1, `got_diplo_message`, ours 0, theirs 1720: seat 5
+to seat 1, and slot 0's is 0 on both sides. Ours stops at `seam!("own_proposals")` (`leaders/diplomacy/offers.rs:456`);
+a hypothesis, read: with `aggression[1]` 0 the original goes on to a second message in `Leader::diplomacy@006bc950`.
+Then `units` on 2501, the first `patrol`. Its count is run2866's first parting, 1721 → the next, and the file's take
+pinned beside `every_order_acts`.
 
 5528. **Three arms of the simulation the reader ran** (a rules item, whole; a parity seat). Each red first on the
 original's function (`uv run pass-1232/ra_arms.py <exe> tools/emu 0 32`): a strike launched from an Airbase or a Silo
@@ -98,7 +141,7 @@ a sixth time on windows nobody had named: the help, menu and `display` buttons o
 mini library's button, the score list's lines at `stat_mode` 0, and the options panel the original hides with nobody
 selected (reader D's D1 to D4; `gates/pass-1232-reader-d.md`, rigs `pass-1232/d/`). No more named pixels: the original's
 hit test over the whole frame, every 4 px, on run1164's packet (a unit selected) and run1575's (nobody), against
-`App::hit_test`, each cell the window that takes it. Its count is the cells that part, as found; the build is minted at
+ours' hit test (`client/src/main.rs`), each cell the window that takes it. Its count is the cells that part, as found; the build is minted at
 its booking with them.
 
 5526. **Six arms the readers ran** (an input item, scoped; a client seat, after 5525: `main.rs`). Each red first against
