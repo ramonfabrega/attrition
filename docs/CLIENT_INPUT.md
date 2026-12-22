@@ -10256,7 +10256,7 @@ question; **out** is another row's or cut from v1 (the editor, the scenario, CtW
 | 31 | `on_mouse_move` :142-167: not 0: the right threshold under bit 2, else the left's by `drag_stamp`; past it, `clicking` 0 | 1 the left's (F01, F04), 2 the right's (F02), 3 from the right anchored (156 rows, §87.3); **3 from the left froze the left stroke: parts** (C1) | the stroke bit 1 owns moves while bit 1 stands |
 | 32 | `on_mouse_move` :169-181: bit 1 clear and (`0x400` clear or alt): `execute_at_cursor`; else the cursor −1 | `pointer_number` | the same (row 13 reads it only under 2 with `0x400` clear, where both are the target's) |
 | 33 | `on_mouse_move` :338-341: not 0: returns before the mouseover | the hover follows the cursor | the same; not this row's (the mouseover's) |
-| 34 | `Camera::check_scroll@008440f0` :86, :118, :126: under not 0 the left and right edges pass at once; the top and bottom ask nothing of it | every edge held off under a left stroke (`allow_edge`) | the same: F12's (D2, §92.3), named in its cell |
+| 34 | `Camera::check_scroll@008440f0` :86, :118, :126: under not 0 the left and right edges pass at once; the top and bottom ask nothing of it | ~~every edge held off under a left stroke (`allow_edge`)~~ asks nothing of it (item 5517, §115.10) | the same: F12's (D2, §92.3), named in its cell |
 | 35 | `Camera::update_transforms@008430a0` :73: under `& 3`, outside a spot, `drag_x` projected back to the screen as the camera moves | the box's origin a pixel | the same; not run (the camera under a stroke) |
 | 36 | `MouseOver::describe@007d09b0` :124, :148: 1: the drag's tip after 15 ticks; 2: the editor's | none | none; the mouseover's row |
 | 37 | `Options::mouse_move@007238c0` :60, `Options::picked_spot@00721c40` :308, :316: a spot's drag, the editor, the ping | the armed pick | the same |
@@ -12185,7 +12185,7 @@ What is printed, by what becomes of the game:
 A-16's six rows were readings. `tools/recomp/mouse_capture.py` now runs five of them whole on run1164's packet
 (frame 4528, slot 1); the menu's stays a reading. **Built in ours by item 5505** (§115.6): the 82 chains run through
 ours' window, 82 of 82 on the original's pins, 62 red on the base. Item 5511 runs 80 more, on the
-windows §107.4 cut: 65 of the 162 part (§115.8).
+windows §107.4 cut, and item 5514 21 on a button (§115.8, §115.9). **Built by item 5517** (§115.10): 183 of 183.
 
 ### 115.1 The run
 
@@ -12289,10 +12289,10 @@ shift, ctrl or alt is none of these (a reading); the 192 unit step under shift i
 | 1 | a hit test writes `moving_cam` 0 only inside the quad's bounding box and off the quad | `App::map_refuses` asks the quad's box, then the quad |
 | 2 | every button's press writes `internal_capture` and its release clears it; the minimap's middle click drops its `mouse_capture` | `App::button` routes all of them; a middle release in the window of its press, and any extra release, is `App::map_click` |
 | 3 | a decided game: `is_dragging_formation` 0; no right release issues, on the main view or the minimap | `Input::cycles_form` and `App::decided` ask `leaders.victory_checked`, the bit itself (`game_over` is `semaphore[2]`'s) |
-| 4 | the diplomacy screen takes every press, release and notch; `set_modal` at its opening; `dragging` and `moving_cam` stand | `MouseWindow::Diplomacy`, and `App::modals_opened` at the opening |
+| 4 | the diplomacy screen takes every press, release and notch; `set_modal` at its opening; `dragging` and `moving_cam` stand | `MouseWindow::Modal` (item 5517), and `App::modal_opened` at the opening |
 | 5 | the wheel goes to the window that `get_mouse_window` names | `App::on_wheel`: `Input::widen` under a drag, the zoom on the console, nothing on the minimap or with the middle held |
 | 6 | the seventeen keys move the drag's ground anchor and are taken | `App::anchor_key` ahead of the keymap, `Input::nudge` by `input::anchor_step` |
-| 7 | the menu's opening writes `moving_cam` 0 (a reading) | `App::modals_opened` |
+| 7 | the menu's opening writes `moving_cam` 0 (a reading) | `App::modal_opened` |
 
 **The press is written at the press** (5494a closed). `Input::right_down` keeps `drag_form`/`drag_form_mod` off the
 group on every main-view right press, and `drag_at`, the ground under it, from `dragging` 0; the release reads them.
@@ -12328,12 +12328,12 @@ taken, so it selects no type. That last arm was read and not run (§115.5): it s
 - **Cut**: what `map_click`'s 3, 4 and 5 look up in the keymap (§47.5), so a middle or an extra click still does
   nothing; the bar's Diplomacy button, which the original answers under its screen and ours draws and does not press.
 
-### 115.8 The bar's windows, the resources strip and the chat box: run, and not built (item 5511, the first act)
+### 115.8 The bar's windows, the resources strip and the chat box, run (item 5511, the first act; built, §115.10)
 
 80 chains join the 82 (`panels()`; then 162 chains, 565 events, 0 off their pins;
 `~/ron-data/mouse-capture/routes-1164-5511.tsv`): fourteen on each of five windows, and ten on the chat box and the
 minimap's capture. **Each window takes its own presses and releases and issues nothing; a notch over it does nothing.**
-Ours, driven, agrees on 97 and parts on 65, named in `driven::capture::OWED`:
+Ours, driven, agreed on 97 and parted on 65 until item 5517 (§115.10); the third column is ours as it was:
 
 | chain, on any of the five | the original | ours |
 | --- | --- | --- |
@@ -12398,6 +12398,31 @@ click's `+0x2a8`. The other button's release clears `internal_capture`, which ca
 **A reading**: that the right side's buttons route as the grid's (all `IFaceButton`). **Not run**: a double press; the
 timed repeat. **Cut**: a right click's effect; the ten drawn buttons ours does not press (the minimap's four, the bar's
 six).
+
+### 115.10 Built: the list of windows, one modal and the buttons (item 5517)
+
+183 of 183 chains through ours' window, 83 red on the base; the owed list is gone, so any that parts is red.
+
+| the original's rule | ours |
+| --- | --- |
+| a modal window takes every press, release, move and notch, writes no holder and ends no stroke | `App::modal()`: the end window, the menu, ctrl Q's question, the chat box, the diplomacy screen; every path asks it, and `App::button` returns there |
+| the hit test: the buttons, the minimap's quad, the bar's windows, the console | `App::hit_test`, off `frame::bar_windows` (the original's six rectangles, `the_bar_s_windows_are_the_original_s`) and `frame::drawn_buttons` |
+| a window of the bar's takes its own and issues nothing | `MouseWindow::Bar` |
+| a button clicks at the release, inside it, when the last press was its own; a greyed one holds nothing | `App::on_button`; `hud::button_at` is the one finder that the hit test and `hud::event` both ask |
+| losing the focus clears `internal_capture` (`OnActivate@00549b30`, a reading; 5511b) | `Delivered::Focused` |
+| `check_scroll` passes the edges whatever `dragging` is (§95.1 row 34) | `App::tick`'s `allow_edge` drops `left_down` |
+
+A stroke is measured only by a move the console receives. The harness's pixel on the options is (200, 1000) and the
+instrument's (120, 1000): each is a slot its own unit's panel lays nothing in, which the harness asserts.
+
+**The three questions** (DECISIONS 201 §5). **Readings**: the menu's, ctrl Q's and the end window's `set_modal`; the
+focus; the right side's buttons route as the grid's. **Not run**: a double press on a button and its timed repeat;
+another size than 1920 x 1080, where `IFaceSelected`'s height (158) and `IFaceGarrison`'s insets (298, 15) are the
+measured ones; `IFaceOptions` or `IFaceGarrison` hidden. **Cut**: a right click's own effect on a button; the ten drawn buttons, which take their
+press and do nothing.
+
+**Ours, not the original's**: a modal window's own buttons act at the press, so a press that shuts its window keeps its
+release; ours' boxes (the roster, the queue, the come-out) are buttons to the mouse wherever they stand.
 
 ## 116. The hot-key group's keys, run on the packet: the first act (item 5507)
 
