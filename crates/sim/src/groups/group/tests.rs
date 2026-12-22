@@ -5734,6 +5734,13 @@ fn action_unitmask_toggles_on_the_first_member_s_bit() {
     let g = group_of(1, &[a, b]);
     assert_eq!(s.group_action_unitmask(&g, 0x40000), 0, "not carried");
     assert!(!s.units[a].auto_explore && !s.units[a].cant_reach);
+    // The air repeat's bit (item 5499): the same toggle, and nothing else.
+    assert_eq!(s.group_action_unitmask(&g, 0x20_0000), 2);
+    assert!(s.unit_repeats_air(a) && s.unit_repeats_air(b));
+    assert!(s.unit_masks_word(a) & 0x20_0000 != 0 && !s.units[a].cant_reach);
+    s.units[b].repeat_toggled = false;
+    s.group_action_unitmask(&g, 0x20_0000);
+    assert!(!s.unit_repeats_air(a) && !s.unit_repeats_air(b), "mixed");
     assert_eq!(s.group_action_unitmask(&g, 0x100), 2);
     assert!(
         s.units[a].auto_explore && s.units[b].auto_explore,

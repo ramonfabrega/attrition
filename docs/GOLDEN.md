@@ -13719,9 +13719,8 @@ gates. The three accepted `RESIDUE` rows GOLDEN cites (`MoveOrder::is_fleeing`, 
 ## 145. Two `@` lines, `@attackground` and `@comeout`, staged at `cover=1` in chapters three's and thirteen's lobbies (item 3425, run1029, run1030)
 
 **What it is.** Two issuer verbs the DLL lacked (§144.3's last two `CommandManager` rows), and one coverage staging each.
-Neither staging is a chapter: no word is pinned on it. The walk parses both lines and skips them by name, because
-`Group::action_attack_ground`'s ground arm (`sim::attack_ground_view`) is walked but not wired, and
-`Unit::action_come_out@005e20b0` has no port (parked 3425a).
+Neither staging is a chapter. The walk acts on `@attackground` since item 5499 and holds run1029 whole, 900 of 900
+(`docs/CLIENT_INPUT.md` §110.5). It skips `@comeout`: `Unit::action_come_out@005e20b0` has no port (parked 3425a).
 
 - **`@attackground <who> <x> <y> <o>…`** calls `CommandManager::issue_attack_ground@009417a0(group, x, y, QUEUE_NEW)`:
   a 5-byte `group` and a 10-byte `attack_ground` (0x09, `[to_x][to_y][queued i8]`). The prologue is `sub esp, 0x10`
@@ -13755,7 +13754,7 @@ and nothing in the image references either (`what_only_the_dll_enters_is_off_the
 
 **Coverage.** Diff-backed on both takes: the two issuers' bytes (`I_ISSUE` package growth) and the two `process_*`
 lines and the order or exit on the following block, each read off the dump. What is reading-only: the issuers' argument
-semantics beyond what those blocks print. And the walk does not yet act on either line (3425a).
+semantics beyond what those blocks print. The walk does not yet act on `@comeout` (3425a).
 
 ## 146. The pool's keystroke: `@key`, and chapter fourteen's formation keys (item 3442)
 

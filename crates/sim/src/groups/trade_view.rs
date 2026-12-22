@@ -12,14 +12,11 @@
 //! the garrison order's, instruction for instruction
 //! ([`crate::groups::garrison_view::garrison_head`]).
 //!
-//! **Not wired.** The crate has no `Group::action_trade`: `group.rs`'s
-//! `FinishInsertView::action_trade` is an empty stub, and the callee at the
-//! walk's end, `Unit::add_trade_order@005e4dc0` with its far-city arguments,
-//! is not the crate's `caravan.rs` `add_trade_order(u, home)` (the AI's
-//! `QUEUE_NEW` reduction). A `SimTrade` adapter would be dead code until that
-//! callee has its own sweep, and wiring the stub would add trade orders to
-//! every capture whose human clicks a caravan onto a market, so it is parked
-//! rather than done here.
+//! [`SimTrade`] is the view over this crate's simulation, and
+//! [`crate::Sim::group_action_trade`] the entry (item 5499,
+//! `docs/CLIENT_INPUT.md` §110.5). `group.rs`'s
+//! `FinishInsertView::action_trade` is still an empty stub: a route behind
+//! an inserted order is not laid again.
 
 pub use crate::groups::garrison_view::{GarrisonHead, garrison_head};
 
@@ -142,4 +139,164 @@ fn trade_member<V: TradeView>(v: &mut V, p: i32, m: i32, args: [i32; 4], queue: 
     // Neither: any member goes (`00702064`).
     let q = if queue == 1 { 1 } else { 2 };
     v.add_trade_order(p, m, args, q);
+}
+
+/// This crate's [`TradeView`]: a member is a unit index and the trade
+/// building a building index, told apart by the method that asks.
+/// `is_trade` is `is(0x19e, 0)`, the City's lineage
+/// (`WallData::is_trade@006424e0`), and `is_sea_trade` the Dock's
+/// (`@004722f0`, `is(0x1b0, 0)`). **The head asks `is_trade` of the
+/// building** (`00701dd3`), so a Dock is refused before the walk and its
+/// `is_sea_trade` arm is dead: only a caravan is ever sent.
+///
+/// SEAM: the scenario's ignore-orders sweep and the group's refresh.
+struct SimTrade<'a> {
+    sim: &'a mut crate::Sim,
+    g: &'a crate::groups::group::Group,
+    insert: Option<crate::groups::group::Insert>,
+}
+
+impl SimTrade<'_> {
+    fn city(&self, o: i32) -> Option<usize> {
+        let b = usize::try_from(o).ok()?;
+        let c = self.sim.buildings.get(b)?.city?;
+        self.sim.building_is_city(b).then_some(c)
+    }
+}
+
+impl GarrisonHead for SimTrade<'_> {
+    fn who(&self) -> i32 {
+        i32::from(self.g.who)
+    }
+    fn ignore_orders(&self) -> bool {
+        false
+    }
+    fn ignoring_count(&self, _who: i32) -> i32 {
+        0
+    }
+    fn ignoring_at(&self, _who: i32, _i: i32) -> i32 {
+        -1
+    }
+    fn drop_ignored(&mut self, _o: i32, _who: i32) {}
+    fn refresh(&mut self) {}
+}
+
+impl TradeView for SimTrade<'_> {
+    fn set_up_insert(&mut self) {
+        self.insert = Some(self.sim.group_set_up_insert(self.g));
+    }
+    fn action_halt(&mut self) {
+        self.sim.group_action_halt(self.g, 0);
+    }
+    fn finish_insert(&mut self) {
+        if let Some(i) = self.insert.take() {
+            self.sim.group_finish_insert(self.g, i);
+        }
+    }
+    fn list_clear(&mut self) {}
+    fn set_form(&mut self) {
+        if let Some(st) = self.sim.gstate_mut(self.g) {
+            st.form = -1;
+        }
+    }
+    fn obj_slot0c(&mut self, _p: i32, o: i32) -> bool {
+        self.sim.buildings[o as usize].alive
+    }
+    /// `WallData::is_active@00472350`, `flags & 4`: construction finished.
+    fn obj_slot4c(&mut self, _p: i32, o: i32) -> bool {
+        self.sim.buildings[o as usize].active
+    }
+    fn data_is_trade(&mut self, _p: i32, o: i32) -> bool {
+        self.city(o).is_some()
+    }
+    fn count_type(&mut self, _kind: i32, ty: i32) -> i32 {
+        let t = ty as crate::tech::TypeId;
+        let of = |&&u: &&usize| self.sim.units[u].open() && self.sim.unit_line_is(u, t);
+        self.g.list.iter().filter(of).count() as i32
+    }
+    fn count(&self) -> i32 {
+        self.g.list.len() as i32
+    }
+    fn member(&self, i: i32) -> i32 {
+        self.g.list[i as usize] as i32
+    }
+    fn target_tregion(&mut self, _p: i32, o: i32) -> i32 {
+        let at = self.sim.buildings[o as usize].pos.tile();
+        self.sim.world.tregion_alt(at).map_or(-1, i32::from)
+    }
+    fn member_tregion(&mut self, _p: i32, m: i32) -> i32 {
+        let at = self.sim.units[m as usize].pos.tile();
+        self.sim.world.tregion_alt(at).map_or(-1, i32::from)
+    }
+    fn obj_alive(&mut self, _p: i32, o: i32) -> bool {
+        self.sim.units[o as usize].open()
+    }
+    fn obj_bc(&mut self, _p: i32, o: i32) -> bool {
+        self.sim.units[o as usize].on_map
+    }
+    fn obj_is_trade(&mut self, _p: i32, o: i32) -> bool {
+        self.city(o).is_some()
+    }
+    fn obj_is_sea_trade(&mut self, _p: i32, _o: i32) -> bool {
+        false
+    }
+    fn unit_is_caravan(&mut self, _p: i32, u: i32) -> bool {
+        self.sim.units[u as usize].ty.is_some_and(|t| {
+            self.sim.tables.unit_types[t]
+                .cols
+                .flag2(crate::ai::ai_load::uflags2::FLAG2_CARAVAN)
+        })
+    }
+    fn unit_is_ship(&mut self, _p: i32, u: i32) -> bool {
+        self.sim
+            .unit_line_is(u as usize, TYPE_TRADE_SHIP as crate::tech::TypeId)
+    }
+    fn is_coast(&mut self, a: i32, b: i32) -> bool {
+        match (u16::try_from(a), u16::try_from(b)) {
+            (Ok(a), Ok(b)) => self.sim.world.is_coast(a, b),
+            _ => false,
+        }
+    }
+    fn add_trade_order(&mut self, _p: i32, u: i32, args: [i32; 4], queue: i32) {
+        let Some(home) = self.city(args[0]) else {
+            return;
+        };
+        let queue = if queue == 1 {
+            crate::orders::QueuePos::Last
+        } else {
+            crate::orders::QueuePos::New
+        };
+        let dest = self.city(args[2]);
+        self.sim
+            .add_trade_order(u as usize, home, dest, queue, true);
+    }
+}
+
+impl crate::Sim {
+    /// **`Group::action_trade@00701cc0`** (item 5499, `docs/CLIENT_INPUT.md`
+    /// §110.5), `CommandPackage::process_trade`'s call: every caravan of
+    /// the group takes a trade route homed on the city `b`, its far end
+    /// `far` or `do_trade`'s own pick.
+    pub fn group_action_trade(
+        &mut self,
+        g: &crate::groups::group::Group,
+        b: usize,
+        far: Option<usize>,
+        queue: crate::orders::QueuePos,
+    ) {
+        let whose = |b: usize| i32::from(self.buildings[b].owner);
+        let (who, whose) = (whose(b), far.map_or(-1, whose));
+        let queue = match queue {
+            crate::orders::QueuePos::First => 0,
+            crate::orders::QueuePos::Last => 1,
+            crate::orders::QueuePos::New => 2,
+        };
+        let far = far.map_or(-1, |b| b as i32);
+        let mut v = SimTrade {
+            sim: self,
+            g,
+            insert: None,
+        };
+        action_trade_steps(&mut v, b as i32, who, far, whose, queue);
+    }
 }

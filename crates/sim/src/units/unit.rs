@@ -395,6 +395,12 @@ pub struct Unit {
     /// calls `think_scout(this, 0)`, and `think_scout` sends it down the
     /// city loop whatever its type.
     pub auto_explore: bool,
+    /// `unit_masks & 0x200000` (`has_repeat_air`) as a person's air repeat
+    /// left it, **kept as its difference from `Unit::init`'s value**
+    /// ([`crate::Sim::unit_can_carry_air`]): true when
+    /// `Group::action_unitmask(0x200000)` has turned it (item 5499).
+    /// Read through [`crate::Sim::unit_repeats_air`].
+    pub repeat_toggled: bool,
     /// `unit_masks & 0x4000000`: a scout's shift-queued move made an
     /// explore (item 4351). `Unit::add_move_facing_order@005e55c0` sets it
     /// as it turns a `QUEUE_LAST` `MOVE_TO` of a `role & 0x10` type into an
@@ -1174,6 +1180,7 @@ impl Unit {
             open_past_hits: false,
             closed_with_hits: false,
             auto_explore: false,
+            repeat_toggled: false,
             explore_queued: false,
             ai_bit_cleared: false,
             jam_shown: false,

@@ -16,9 +16,23 @@ pub(super) const MACHINEGUN: crate::tech::TypeId = 0x7b;
 /// and, in `crates/sim/tests/sweep/unit_do_attack_ground.rs`, over the emulated
 /// original's stubs. The attack-unit-0 arm (a player's ground click: the
 /// peace test, the range test, the nearby-spot search, the walk-in) is the
-/// SEAM the steps keep as a kill.
+/// three methods with a body: the sweep's rows hold the shots word to 1 and
+/// more, so its view never answers them (item 5499).
 pub trait AttackGroundView {
     fn can_attack_ground(&mut self) -> bool;
+    /// The point's cell is owned, and its owner at peace with the unit's.
+    fn point_at_peace(&mut self) -> bool {
+        false
+    }
+    /// `ObjectData::is_in_range@0064e4a0` of the point.
+    fn point_in_range(&mut self) -> bool {
+        true
+    }
+    /// The walk to a spot in range, facing as asked; false when there is
+    /// none.
+    fn walk_in(&mut self, _facing: i32) -> bool {
+        false
+    }
     fn kill_current_order(&mut self);
     /// The order's point (`+4`, `+8`).
     fn at(&self) -> (i32, i32);
@@ -59,7 +73,8 @@ pub trait AttackGroundView {
 /// **`Unit::do_attack_ground@005f1410`** over a view (`docs/COMBAT.md` §57.3,
 /// `docs/ORDERS.md` §26), in the original's order; see [`Sim::do_attack_ground`].
 pub fn do_attack_ground_steps<V: AttackGroundView>(v: &mut V) {
-    if !v.can_attack_ground() || v.attack_unit() == 0 {
+    let shots = v.attack_unit();
+    if !v.can_attack_ground() || (shots == 0 && v.point_at_peace()) {
         v.kill_current_order();
         return;
     }
@@ -79,6 +94,12 @@ pub fn do_attack_ground_steps<V: AttackGroundView>(v: &mut V) {
         let plus = direct.wrapping_add(QUARTER);
         facing = if off(minus) < off(plus) { minus } else { plus };
     }
+    if shots == 0 && !v.point_in_range() {
+        if !v.walk_in(facing) {
+            v.kill_current_order();
+        }
+        return;
+    }
     if v.recharging() != 0 {
         if v.fired() {
             return;
@@ -90,13 +111,16 @@ pub fn do_attack_ground_steps<V: AttackGroundView>(v: &mut V) {
         v.set_anim(anim::DEFAULT, true, true);
         return;
     }
-    let shots = v.attack_unit();
     if shots == 1 {
         v.kill_current_order();
         v.work();
         return;
     }
-    v.set_attack_unit(1);
+    // A person's order (0) is never counted down: it fires until it is
+    // replaced.
+    if shots > 1 {
+        v.set_attack_unit(1);
+    }
     v.clear_attack();
     if v.packs_and_packed() {
         v.unpack();
@@ -136,6 +160,52 @@ pub(super) struct SimAttackGround<'a> {
 impl AttackGroundView for SimAttackGround<'_> {
     fn can_attack_ground(&mut self) -> bool {
         self.s.can_attack_ground(self.u)
+    }
+    fn point_at_peace(&mut self) -> bool {
+        let who = self.s.units[self.u].owner;
+        crate::Player::try_from(self.s.owner_of_point(self.g.at))
+            .is_ok_and(|owner| self.s.is_peace(who, owner))
+    }
+    fn point_in_range(&mut self) -> bool {
+        self.s.point_in_range(self.u, self.g.at)
+    }
+    /// `5f154d`..`5f16ed`: the ring of `find_nearby_spot` round the point
+    /// is the unit's own distance less its `big_radius`, brought inside
+    /// its range (`min × 0xc0 + 0x90` under it, `max × 0xc0 − 0x30` past
+    /// it); the first bearing is behind the facing (`5f167d`, half a
+    /// turn). A spot in range itself is walked to at `QUEUE_FIRST`, the
+    /// order left behind the move.
+    fn walk_in(&mut self, facing: i32) -> bool {
+        let me = Obj::Unit(self.u);
+        let (at, here) = (self.g.at, self.s.units[self.u].pos);
+        let p = self.s.profile(me);
+        let (min, max) = (p.min_range, self.s.max_range_of(me));
+        let d = crate::world::vector_dist(at.x - here.x, at.y - here.y) - p.big_radius;
+        let ring = if d < min * 0xc0 - 6 {
+            min * 0xc0 + 0x90
+        } else if d > max * 0xc0 - 6 {
+            max * 0xc0 - 0x30
+        } else {
+            d
+        };
+        let behind = crate::movement::Angle(facing.wrapping_add(i32::MIN));
+        let spot = self
+            .s
+            .find_nearby_spot(self.u, at, ring, -1, 0, behind, None);
+        let Some(spot) = spot.filter(|&s| self.s.point_in_range_from(self.u, s, at)) else {
+            return false;
+        };
+        self.s.add_move_facing_order(
+            self.u,
+            spot,
+            MoveKind::MoveTo,
+            QueuePos::First,
+            false,
+            crate::movement::Angle(facing),
+            None,
+            false,
+        );
+        true
     }
     fn kill_current_order(&mut self) {
         self.s.kill_current_order(self.u);
@@ -1449,8 +1519,7 @@ impl Sim {
     ///
     /// 1. `can_attack_ground`, else kill. A player's order (`attack_unit
     ///    0`) is also killed on a point at peace with the owner, and walks
-    ///    into range; SEAM: no command here issues one, so both arms are
-    ///    the kill.
+    ///    into range after 2 (item 5499, `docs/CLIENT_INPUT.md` §110.5).
     /// 2. The facing, `find_angle` to the point, a quarter turn off for a
     ///    broadside type (`unit_flags & 0x40`).
     /// 3. **Reloading**: a fired order holds the unit still (`flags &
@@ -1508,6 +1577,21 @@ impl Sim {
             |m| p.has(m),
             || self.unit_line_is(u, MACHINEGUN),
         )
+    }
+
+    /// **`Unit::add_attack_ground_order(x, y, queue, 1, 0, 0)@005e4290`**
+    /// (item 5499), a person's: the point, `accuracy` and `attack_unit` 0,
+    /// the fired bit clear and the action bit set, queued as any order.
+    pub(crate) fn add_attack_ground_order(&mut self, u: usize, at: Pos, queue: QueuePos) {
+        let order = Order {
+            flags: flag::ACTION,
+            body: Body::AttackGround(AttackGroundOrder {
+                at,
+                sea: false,
+                attack_unit: 0,
+            }),
+        };
+        self.enqueue(u, order, queue);
     }
 
     pub(super) fn store_attack(&mut self, u: usize, a: AttackOrder) {
