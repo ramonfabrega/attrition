@@ -4,8 +4,9 @@ successors stand where they are told, a scoreboard line's words change, and
 no other item's paragraph moves by a byte.
 
     python3 tools/book.py 4728 --with next.md --after 4693 \\
-        --line '4288 whole 3690 whole now' '4288 whole 3739 whole now'
-    python3 tools/book.py 4690                  # the item leaves, nothing takes its place
+        --line '4288 whole 3690 whole now' '4288 whole 3739 whole now' \\
+        --message 'Book 4728: row 133 to 3739' --message 'Co-Authored-By: …'
+    python3 tools/book.py 4690 4691 -m 'Book 4690 and 4691: …'   # they leave, nothing takes their place
     python3 tools/book.py 4728 --with next.md --dry-run
 
 `next.md` holds the successors as the queue will carry them: one paragraph
@@ -111,7 +112,21 @@ still read those. A slip written somewhere other than the queue,
 `docs/DECISIONS.md` or the fidelity table (a lane's brief, a journal:
 `View::boxed_item` stood in no committed queue) is not its to see.
 
-It does not commit, mint a number, or know the seats' order: the guard
+**A booking is its commit, and this makes it** (the pass of 2026-12-22,
+second). The driver ran this into `| tail`; it refused, the pipe's exit was
+0, and the `git commit` that came next claimed item 5521's booking over the
+seats' words alone (`f24d3bfdd`; the booking is `571386e81`). So a queue git
+tracks is written only with `--message` (repeated, a paragraph each, as
+git's `-m`), and the write and the commit are one act: on a refusal, git's
+own included, the file is as it was found and HEAD has not moved, whatever
+reads the exit. The subject's `Book …` numbers, by `tranche.py`'s reading,
+are exactly the items that leave; several leave in one commit, the
+successors standing in the first one's place. The commit holds the queue as
+it stands, the driver's hand edits of the handoff and the lanes line with
+it, and each `--also <path>`; any other changed file is named and left out.
+A queue git does not track (a copy) is written with no commit.
+
+It does not mint a number, or know the seats' order: the guard
 (`the_handoff_s_unseated_rows_stand_in_the_seats_order`) and
 `queueledger.py` still read the file, and `tools/guard.sh the_handoff_s`
 is the reflex after it.
@@ -1330,9 +1345,49 @@ def refusals(text, tree):
             + decision_refusals(tree) + capture_refusals(text, tree) + export_refusals(text, tree))
 
 
+def git(cwd, *argv):
+    return subprocess.run(['git', *argv], cwd=cwd, capture_output=True, text=True)
+
+
+def tracked(queue):
+    """Whether git tracks the queue file: a booking of it is a commit."""
+    return git(queue.parent, 'ls-files', '--error-unmatch', '--', queue.name).returncode == 0
+
+
+def claim_refusal(message, leaving):
+    """Why a commit's subject does not claim exactly the items that leave,
+    or None. The subject is read as `tranche.py` and `gates.py` read it."""
+    import tranche
+    subject = message.split('\n', 1)[0]
+    claimed = sorted(set(tranche.booked_items([subject])))
+    if not subject.startswith('Book ') or claimed != sorted(leaving):
+        return f'the subject {subject!r} claims {claimed}, and the items that leave are {sorted(leaving)}'
+    return None
+
+
+def commit(queue, out, message, also=()):
+    """Write the queue and commit it with `also`, or leave both as they
+    were. Returns the lines to print; raises `Refused`."""
+    was, cwd = queue.read_text(), queue.parent
+    paths = [str(queue.resolve()), *(str(p.resolve()) for p in also)]
+    queue.write_text(out)
+    steps = ([['add', '--', *paths[1:]]] if also else []) + [['commit', '-q', '-m', message, '--only', '--', *paths]]
+    for step in steps:
+        done = git(cwd, *step)
+        if done.returncode != 0:
+            queue.write_text(was)
+            raise Refused(f'`git {step[0]}` exited {done.returncode}, the queue put back: '
+                          f'{(done.stderr or done.stdout).strip()}')
+    lines = ['committed ' + git(cwd, 'log', '-1', '--format=%h %s').stdout.strip()]
+    left = git(cwd, 'diff', '--name-only', 'HEAD').stdout.split('\n')
+    if any(left):
+        lines.append('changed and not in it: ' + ', '.join(p for p in left if p))
+    return lines
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
-    ap.add_argument('old', type=int, nargs='?', help='the item that leaves')
+    ap.add_argument('old', type=int, nargs='*', help='the item that leaves, or several in one commit')
     ap.add_argument('--with', dest='successors', type=Path, help='a file of the items that take its place')
     where = ap.add_mutually_exclusive_group()
     where.add_argument('--after', type=int, help='stand the successors after this item')
@@ -1341,12 +1396,16 @@ def main(argv=None):
                     help='replace words that stand exactly once in the file')
     ap.add_argument('--queue', type=Path, help="the queue (default docs/QUEUE.md; under --rev, the commit's)")
     ap.add_argument('--tree', type=Path, default=ROOT, help='the tree whose Rust holds the bounds and pins')
+    ap.add_argument('--message', '-m', action='append', default=[],
+                    help="the booking commit's message, a paragraph each: `Book <the items that leave>: …`")
+    ap.add_argument('--also', type=Path, action='append', default=[],
+                    help='another file of the booking, committed with the queue')
     ap.add_argument('--dry-run', action='store_true')
     ap.add_argument('--check', action='store_true',
                     help='book nothing: hold the queue as it stands to the bounds and the pins')
     ap.add_argument('--rev', help='with --check: read the tree, and the queue unless --queue, at this commit')
     args = ap.parse_args(argv)
-    if args.check == (args.old is not None):
+    if args.check == bool(args.old):
         ap.error('name the item that leaves, or --check, and not both')
     if args.rev and not args.check:
         ap.error('--rev reads a commit, which is never booked into: it goes with --check')
@@ -1357,19 +1416,33 @@ def main(argv=None):
         else:
             args.queue = args.queue or args.tree / 'docs' / 'QUEUE.md'
             text = args.queue.read_text()
-        out = text if args.check else book(
-            text, args.old, args.successors.read_text() if args.successors else '',
-            args.after, args.before, args.line)
+        out, message = text, '\n\n'.join(args.message)
+        commits = not args.check and not args.dry_run and tracked(args.queue)
+        if not args.check:
+            if commits and not message:
+                raise Refused(f'{args.queue} is tracked, and a booking is its commit: give --message '
+                              f"'Book {' and '.join(map(str, args.old))}: …' (--dry-run shows the edit alone)")
+            if (message or args.also) and not commits and not args.dry_run:
+                raise Refused(f'git does not track {args.queue}, so there is no commit for --message or --also')
+            if message and (why := claim_refusal(message, args.old)):
+                raise Refused(why)
+            for n in args.old[1:]:
+                out = book(out, n)
+            out = book(out, args.old[0], args.successors.read_text() if args.successors else '',
+                       args.after, args.before, args.line)
         problems = refusals(out, tree)
     except (Refused, OSError) as e:
         print(f'book.py refuses: {e}', file=sys.stderr)
+        if not args.check:
+            print('nothing written, nothing committed', file=sys.stderr)
         return 2
     for note in tree.notes:
         print(f'book.py: {note}', file=sys.stderr)
     if problems:
         for p in problems:
             print(f'book.py refuses: {p}', file=sys.stderr)
-        print('the queue as it stands would be refused' if args.check else 'nothing written', file=sys.stderr)
+        print('the queue as it stands would be refused' if args.check
+              else 'nothing written, nothing committed', file=sys.stderr)
         return 2
     if args.check:
         print(f'{len(numbers(text))} items; the bounds, the pins and the guards\' readings hold{tree.where()} '
@@ -1377,11 +1450,20 @@ def main(argv=None):
               f'the decisions\' index, the captures and the export\'s names held'
               f'{" but the last" if tree.notes else ""})')
         return 0
-    if not args.dry_run:
+    said = []
+    if commits:
+        try:
+            said = commit(args.queue, out, message, args.also)
+        except (Refused, OSError) as e:
+            print(f'book.py refuses: {e}\nnothing written, nothing committed', file=sys.stderr)
+            return 2
+    elif not args.dry_run:
         args.queue.write_text(out)
     for n, a, _ in spans(out):
         print(out[a:out.find('\n', a)][:96])
     print(f'{len(numbers(text))} items before, {len(numbers(out))} after' + (' (dry run)' if args.dry_run else ''))
+    for line in said:
+        print(line)
     return 0
 
 

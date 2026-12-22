@@ -312,11 +312,13 @@ authority.
    §5). Its 1 is answered by a gate, a red's fix or a line to Ramon,
    never by a third booking.
 3. **The booking commit, its queue edit made by `python3 tools/book.py
-   <item> --with <the next word's file> --line <old> <new>`** (DECISIONS
-   159 §3): a booking that would touch any other item is refused, **and so
-   is one whose queue holds an item over its lines, a score line off the
-   tree's pin or a section over its bytes** (`book.py --check` asks without
-   booking; DECISIONS 203 §5). **A booking that closes a battery moves its
+   <item> --with <the next word's file> --line <old> <new> --message 'Book
+   <item>: …'`** (DECISIONS 159 §3), **which makes the commit itself, the
+   seats' hand edits in it (another file by `--also`), so no `git commit`
+   follows it and a refusal leaves none**: a booking that would touch any
+   other item is refused, **and so is one whose queue holds an item over
+   its lines, a score line off the tree's pin or a section over its bytes**
+   (`book.py --check` asks without booking; DECISIONS 203 §5). **A booking that closes a battery moves its
    prefix to the gate's closed list, and its own gate still runs the
    battery**: tier 1 leaves a prefix to tier 2 once the pushed tree lists
    it (203 §4). **No
