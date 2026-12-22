@@ -6937,8 +6937,8 @@ reads `-128`.
 siege packer in range of a unit. It is pushed `QUEUE_FIRST` with the fired
 and action bits clear, at the target's own position, with `attack_unit 2`,
 and `Unit::work` runs it on the same frame. A player's ground click
-(`CommandPackage::process_attack_ground@009494a0`, `attack_unit 0`) and
-the air variant (24) are not carried.
+(`CommandPackage::process_attack_ground@009494a0`, `attack_unit 0`) is
+carried since item 5499 (`docs/CLIENT_INPUT.md` §110.5).
 
 **Its life** is `do_attack_ground`'s (§7.3, corrected there). It fires on
 its first frame, so `attack_unit` becomes 1, and sets `flags |= 0x80` and
@@ -7435,7 +7435,7 @@ original it flies through `Unit::do_air_physics@005e86d0`:
 - a strike's non-air members split into `action_attack`;
 - the `NUCLEARMISSILE` arm and the missile arm of each gate;
 - the `FIGHTERBOMBER` `home_base` gate, and a carrier as the base;
-- an air patrol's home as the "inside";
+- ~~an air patrol's home as the "inside"~~ (item 5499);
 - ~~**a strike from inside a base**, whose `valid_target`,
   `MISSILE_DEFENSE_BONUS`, reach (`dist ≤ mana · vslot 0x17c`) and war
   tests are not built: such a member takes no order here.~~ Built by

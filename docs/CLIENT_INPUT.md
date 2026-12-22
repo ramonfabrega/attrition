@@ -11477,7 +11477,8 @@ frame 3's package. After an Escape, and after an F10, the next line sends nothin
 ## 110. An order the window mints reaches the game: the halt (item 5490, `docs/PLAY.md` P30)
 
 *Item 5490, 2026-12-21, the first act. Run, not read: the panel's HALT was clicked in the window on a walking unit
-and the unit walked on. The halt and the resignation are built. Item 5498 the same day: the lister and seven more arms, §110.3.*
+and the unit walked on. The halt and the resignation are built. Item 5498 the same day: the lister and seven more arms, §110.3.
+Item 5499 the same day: four of the five kinds the simulation dropped, §110.5.*
 
 ### 110.1 The drive, and what it found
 
@@ -11520,6 +11521,7 @@ group pushed with nothing behind it, because every entry pushes first and a push
 | as item 5498 found it | **34 of 47** (35 by hand: the air repeat was read as answered) | 35 of 56 |
 | built | **38 of 47** | 47 of 56 |
 | with `resign`, a `--drive` line of item 5492 | **39 of 48** | 48 of 57 |
+| with item 5499's four (§110.5) | **43 of 48** | 52 of 57 |
 
 | built | entry |
 |---|---|
@@ -11529,19 +11531,20 @@ group pushed with nothing behind it, because every entry pushes first and a push
 | `recall` | `group_recall` on buildings, `group_recall_units` on units |
 | `flight` | `group_launch_flight` on buildings with the order's shift, ctrl and alt; `group_flight` on units |
 | `launch_patrol` | on buildings, the order's queue and its shift each its own (the airstrike's pick writes shift 0 whatever the queue, §80.9) |
-| `attack_ground` | `group_air_attack_ground`, a plane leader's |
+| `attack_ground` | `group_attack_ground`, any group of units' (a plane leader's alone until item 5499) |
+| `trade` | `group_trade` (item 5499) |
 
 Which arm a group takes is its first kept object's kind (`led_by_a_building`, `Group::add@00714350`'s gate).
 
-The nine cases that act on nothing are the test's `DROPPED`, each with its reason:
+The cases that act on nothing are the test's `DROPPED`, each with its reason. Nine as item 5498 left it, five now:
 
 | case | what it lacks |
 |---|---|
-| `attack_ground`, a ground unit's or a Silo's | a sim entry: `attack_ground_view.rs` is walked and not wired (3425a) |
-| `launch_patrol`, a Carrier's | a sim entry for a unit's own planes inside (`action_launch_patrol@00703580`) |
-| `flight`, a plane on patrol | `Sim::group_action_flight` strikes from a base or re-points a strafe; a patrol's home as the "inside" is its named SEAM (5498a) |
-| `trade` | a sim entry: `trade_view.rs` is walked and not wired |
-| `unitmask(0x200000)`, the air repeat | `Sim::group_action_unitmask` carries mask `0x100` alone (5490a) |
+| ~~`attack_ground`, a ground unit's~~ | built, §110.5 |
+| `launch_patrol`, a Carrier's | a unit as an air order's home, and a launch off one (5499a, §110.5) |
+| ~~`flight`, a plane on patrol~~ | built, §110.5 |
+| ~~`trade`~~ | built, §110.5 |
+| ~~`unitmask(0x200000)`, the air repeat~~ | built, §110.5 |
 | `pause`, `speed_up`, `speed_down` | nothing: the window's own clock |
 | `chat` | a cheat's effect, `ConsoleWin::run_cmd`'s |
 
@@ -11555,10 +11558,44 @@ the pump wants one.
   every case it has acts. A flight home, a missile's orders, and a mixed group have none.
 - That the effect is the original's. The lister asks whether the simulation moved. What each entry does is its own
   document's (`docs/ORDERS.md` §27; `docs/GOLDEN.md` §22, §25, §42, §49, §158, §159, §163), and no playback carries a client's.
-- A plane on patrol ordered to strike flies on (5498a), run and not read past the SEAM's own words.
+- ~~A plane on patrol ordered to strike flies on (5498a), run and not read past the SEAM's own words.~~ Built, §110.5.
+- **A Silo's `attack_ground`** (option 34 on a building): the pump skips it by name. `Group::action_attack_ground`'s
+  building arm hands the missiles inside to `action_air_attack_ground`, whose missile arms are that entry's SEAM (5499b).
+- **A Catapult's walk into range** (§110.5): one reading, run in ours alone. run1029's point is in range.
 - The scan does not see a `Command` built by a function of another crate, or under a renamed import.
 - `Player::resign`'s `flags | 0x40`, its message and its sound; a `resign` naming another slot than its issuer's.
 - The original has not played a client's `halt`: no playback carries one.
+
+### 110.5 Four of the five the simulation dropped (item 5499)
+
+Read at the address, and each red on the lister's own case first. **Two of the four have a record of the original's on
+disk**, which the booking had as none: run1029 was staged for coverage with an `@attackground`, and run1060 with a
+person's right-click of a Caravan onto a city.
+
+| order | predicate, at the address | built | backed by |
+|---|---|---|---|
+| `flight`, a plane on patrol | `Group::action_flight@006fb260`: `is_air` of the member's order (`STRAFE`, `AIR_PATROL`, `AIR_ATTACK_GROUND`). A missile then takes nothing; another plane's "inside" is that order's home, and a strike needs one | `Sim::group_action_flight` | a reading |
+| `unitmask(0x200000)` | `Group::action_unitmask@006fcb90`: the toggle of the AUTO EXPLORE mask, every live member, planes too, and the bit alone | `Sim::group_action_unitmask`, `Unit::repeat_toggled` | a reading |
+| `attack_ground`, ground units | `Group::action_attack_ground@00704520` (`attack_ground_view.rs`), then `Unit::do_attack_ground@005f1410`'s `attack_unit 0` arm | `Sim::group_action_attack_ground` | **run1029**, the range arm; the walk is a reading |
+| `trade` | `Group::action_trade@00701cc0` (`trade_view.rs`), then `Unit::add_trade_order@005e4dc0` | `Sim::group_action_trade` | **run1060** |
+
+- **The air repeat's bit on a plane has no reader in the simulation.** `has_repeat_air` (vslot `+0xf0`) is asked of the
+  *host* by `Object::do_launch@0064f3b0` and `Unit::land_plane@005e9950`, and of a group by the button. So on a plane it
+  is the `unit_masks` word the checksum walks and the button's light, and on a Carrier it waits for the Carrier's launch.
+  `Unit::init` sets it on a type that carries `AIR`, and the crate keeps the difference from that.
+- **A person's ground attack never ends itself.** `attack_unit` 0 is not counted down, so the order fires at each reload
+  until it is replaced. `fight`'s own order (2, then 1) is what ends. Before this item the step killed a 0 at its head, so
+  wiring the group's walk alone would have laid an order that died on the next tick.
+- **Out of range it walks** (`5f1523`..`5f16ed`): the ring round the point is the unit's distance less its `big_radius`,
+  brought inside its range (`min × 0xc0 + 0x90`, `max × 0xc0 − 0x30`); the first bearing is the far side of the facing
+  (`add eax, 0x80000000`, `5f167d`); a spot itself in range takes a `MOVE_TO` at `QUEUE_FIRST` over the order, and none
+  kills it. A point on the land of a player at peace kills it too.
+- **Only a caravan is ever sent to trade.** The head asks `is_trade` of the building, `is(0x19e, 0)`, the City's lineage,
+  so a Dock is refused before the walk's sea arm can be reached.
+- **The Carrier's launch is not built** (5499a). `Group::action_launch_patrol@00703580` walks a member's `inside_down`
+  whatever the member is, and its order's home is then a unit. In this crate `AirPatrolOrder::home`, `StrafeOrder::home`
+  and `AirAttackGroundOrder::home` are building indices, and `do_launch`, `come_out`, `land_plane`, `check_fuel` and the
+  re-home take a building. An order laid with no home would part the simulation, count as an effect and never fly.
 
 ## 111. The end window's whole keys, and the focus a console's key clears (item 5492, `docs/CLIENT_FIDELITY.md` F38)
 

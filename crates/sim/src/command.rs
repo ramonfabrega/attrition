@@ -220,6 +220,16 @@ impl Command<'_> {
         self.sim.group_action_form(g, form, rotate, queue)
     }
 
+    /// [`Sim::group_action_attack_ground`] (`groups/attack_ground_view.rs`).
+    pub fn group_action_attack_ground(&mut self, g: &Group, at: Pos, queue: QueuePos) {
+        self.sim.group_action_attack_ground(g, at, queue)
+    }
+
+    /// [`Sim::group_action_trade`] (`groups/trade_view.rs`).
+    pub fn group_action_trade(&mut self, g: &Group, b: usize, far: Option<usize>, queue: QueuePos) {
+        self.sim.group_action_trade(g, b, far, queue)
+    }
+
     /// [`Sim::group_action_unitmask`] (`groups/group/actions.rs`).
     pub fn group_action_unitmask(&mut self, g: &Group, mask: i32) -> usize {
         self.sim.group_action_unitmask(g, mask)

@@ -526,7 +526,8 @@ impl Sim {
     /// [`crate::Unit::ignores_supply`] (item 4514, run1739's `1/6` on 3771;
     /// `docs/CHECKSUM.md` §18.3). `0x200000` is `Unit::init@00612100:572`'s
     /// `can_carry(AIR)`, [`Sim::unit_can_carry_air`] (item 4907, the sea
-    /// melee's carriers `1/18` and `2/18`; §23.16).
+    /// melee's carriers `1/18` and `2/18`; §23.16), and a person's air
+    /// repeat after it ([`Sim::unit_repeats_air`], item 5499).
     pub(crate) fn unit_masks_word(&self, u: usize) -> u32 {
         let un = &self.units[u];
         let bits = [
@@ -551,7 +552,7 @@ impl Sim {
             (0x40000, self.unit_ai_bit(u)),
             (0x80000, un.combat.packed),
             (0x100000, un.half_step),
-            (0x200000, self.unit_can_carry_air(u)),
+            (0x200000, self.unit_repeats_air(u)),
             (0x400000, un.ignores_supply),
             (0x800000, un.auto_transport),
             (0x2000000, un.combat.entrenched),
@@ -565,8 +566,9 @@ impl Sim {
 
     /// `unit_masks & 0x200000`, which `Unit::init@00612100:572`–`575` sets
     /// when `ObjectData::can_carry@00646c40(this, AIR)` answers, and which
-    /// nothing in the executable clears (no `0xffdfffff` beside a
-    /// `unit_masks` store in the export). `can_carry(AIR)` is
+    /// nothing in the executable clears by name (no `0xffdfffff` beside a
+    /// `unit_masks` store in the export); `Group::action_unitmask@006fcb90`
+    /// turns it by its argument ([`Self::unit_repeats_air`]). `can_carry(AIR)` is
     /// `is(AIRBASE, 1) || is(AIRCRAFTCARRIER, 1) || is(MISSILESILO, 1)`;
     /// the strict arm answers a unit type alone (`TechTree::is`), so on a
     /// unit it is the Aircraft Carrier and its grafts. Read off the unit's
@@ -586,6 +588,12 @@ impl Sim {
                     .iter()
                     .any(|&x| tt.is(tr, x, true))
             })
+    }
+
+    /// `UnitData::has_repeat_air@0046cec0`: the bit as it stands, `init`'s
+    /// value and what a person's air repeat has turned (item 5499).
+    pub(crate) fn unit_repeats_air(&self, u: usize) -> bool {
+        self.unit_can_carry_air(u) != self.units[u].repeat_toggled
     }
 
     /// `UnitData::+0x86`, the union: a caravan's slot, an animal's herd, a

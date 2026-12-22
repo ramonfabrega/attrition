@@ -1745,11 +1745,8 @@ fn issue(line: &Staged, play: i32, built: &mut Built, done: &mut Applied) {
             stance,
             objects,
         }) => crate::input::group_stance(built, who, &objects, stance),
-        // `@attackground` and `@comeout` (item 3425, `docs/GOLDEN.md` §145)
-        // are staged for the original's coverage and have no entry here:
-        // `Group::action_attack_ground@00704520`'s ground arm is walked
-        // (`sim::groups::attack_ground_view`) and not wired, and
-        // `Unit::action_come_out@005e20b0` has no port (parked 3425a).
+        // `@comeout` (item 3425, `docs/GOLDEN.md` §145) is staged for the
+        // original's coverage and has no entry here (parked 3425a).
         // `@unqueueunit` is `issue_unqueue@00942ce0` once per unit, an
         // `unqueue` with no `group`, whose entry is
         // [`crate::input::unqueue_unit`] (item 3981).
@@ -1762,13 +1759,12 @@ fn issue(line: &Staged, play: i32, built: &mut Built, done: &mut Applied) {
         Some(Issued::Recall { who, objects }) => {
             crate::input::group_recall_units(built, who, &objects)
         }
-        // A plane leader's `@attackground` is the air arm (item 3911).
-        Some(Issued::AttackGround { who, to, objects })
-            if crate::input::group_air_attack_ground(built, who, &objects, to, 2).is_some() =>
-        {
-            objects.len()
+        // `@attackground`: a plane leader's is the air arm (item 3911), any
+        // other's the ground arm (item 5499, run1029).
+        Some(Issued::AttackGround { who, to, objects }) => {
+            crate::input::group_attack_ground(built, who, &objects, to, 2)
         }
-        Some(Issued::AttackGround { .. } | Issued::ComeOut { .. }) => {
+        Some(Issued::ComeOut { .. }) => {
             done.skip(&word, "an issuer this crate does not act on (parked 3425a)");
             return;
         }
