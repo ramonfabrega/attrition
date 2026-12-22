@@ -32,10 +32,9 @@ fn bench(tag: &str) -> Option<Bench> {
         eprintln!("skipping: RON_INSTALL is not set");
         return None;
     };
-    if !install.join("riseofnations.exe").is_file() {
-        eprintln!("skipping: {} holds no riseofnations.exe", install.display());
-        return None;
-    }
+    // A named install that is not there is a red (item 5503, parked 5489b).
+    let exe = install.join("riseofnations.exe");
+    assert!(exe.is_file(), "RON_INSTALL holds no {}", exe.display());
     let root = std::env::temp_dir().join(format!("attrition-{tag}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&root);
     let home = root.join("home");

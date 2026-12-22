@@ -1,5 +1,5 @@
 //! **Who holds the mouse, through the window** (items 5482 and 5505,
-//! `docs/CLIENT_INPUT.md` §107.3 and §115, F09): the 82 chains
+//! `docs/CLIENT_INPUT.md` §107.3 and §115, F09): the 162 chains
 //! `tools/recomp/mouse_capture.py` ran through the original's routing on
 //! run1164's packet, run through `App::on_mouse`, `App::on_moved` and
 //! `App::deliver`, each event's receiver, the calls it made and the mouse
@@ -15,8 +15,9 @@
 //! and its selection put back, as the instrument answers it. The pixels
 //! are ours: the main view's on bare ground, the minimap's at its middle,
 //! its corner and its frame by the instrument's offsets from the quad's
-//! box. Where the original's hit test names the minimap's own frame,
-//! `IFaceMiniMap`, ours has no such window and names the console.
+//! box. The bar's windows and the chat box (item 5511) are at the
+//! instrument's own pixels; ours names none of them yet, and [`OWED`] is
+//! what that parts.
 use super::*;
 use input::Event;
 
@@ -25,13 +26,13 @@ use input::Event;
 type Chain = (&'static str, bool, &'static str, &'static str);
 
 /// The original's chains and their pins, `tools/recomp/mouse_capture.py`'s
-/// `CHAINS`, `MORE` and `PINNED` (run1164, frame 4528, slot 1), written
+/// `CHAINS`, `MORE`, `panels()` and `PINNED` (run1164, frame 4528, slot 1), written
 /// from that file. A pin is each event, its receiver (`c` the console, `m`
 /// the minimap), its calls (`cam` the minimap's camera, `click` the
 /// console's click, `map<n>` its `map_click`, `=1` a key taken) and the
 /// holder after it; then `dragging/bytes/moving_cam`, and `w` the width
 /// with the anchor's move.
-const CHAINS: [Chain; 82] = [
+const CHAINS: [Chain; 162] = [
     (
         "cycle_release_on_map",
         true,
@@ -499,10 +500,539 @@ const CHAINS: [Chain; 82] = [
         "R+@main D@main2 V69@main2 R-@main3",
         "R+cc V69c=1c R-c- 0/27/0 w50 0,-96",
     ),
+    (
+        "sel_right_click",
+        true,
+        "R+@sel R-@sel",
+        "R+IFaceSelected- R-IFaceSelected- 0/0/0",
+    ),
+    (
+        "sel_right_to_main",
+        true,
+        "R+@sel D@main R-@main",
+        "R+IFaceSelected- R-c- 0/0/0",
+    ),
+    (
+        "sel_right_left_main",
+        true,
+        "R+@sel D@main L+@main L-@main R-@main",
+        "R+IFaceSelected- L+IFaceSelected- L-c- R-c- 0/0/0",
+    ),
+    (
+        "sel_left_click",
+        true,
+        "L+@sel L-@sel",
+        "L+IFaceSelected- L-IFaceSelected- 0/0/0",
+    ),
+    (
+        "sel_left_to_main",
+        true,
+        "L+@sel D@main L-@main",
+        "L+IFaceSelected- L-c- 0/0/0",
+    ),
+    (
+        "sel_left_right_main",
+        true,
+        "L+@sel R+@main R-@main L-@sel",
+        "L+IFaceSelected- R+IFaceSelected- R-c- L-IFaceSelected- 0/0/0",
+    ),
+    (
+        "sel_mid_click",
+        true,
+        "M+@sel M-@sel",
+        "M+IFaceSelected- M-IFaceSelected- 0/0/0",
+    ),
+    (
+        "sel_mid_left_main",
+        true,
+        "M+@sel L+@main L-@main M-@sel",
+        "M+IFaceSelected- L+IFaceSelected- L-c- M-IFaceSelected- 0/0/0",
+    ),
+    (
+        "sel_extra_click",
+        true,
+        "X+@sel X-@sel",
+        "X+IFaceSelected- X-IFaceSelected- 0/0/0",
+    ),
+    ("sel_wheel", true, "W-@sel", "W--- 0/0/0"),
+    (
+        "main_left_to_sel",
+        true,
+        "L+@main L-@sel",
+        "L+cc L-cclick- 0/0/0",
+    ),
+    (
+        "drag_to_sel",
+        true,
+        "R+@main D@main2 R-@sel",
+        "R+cc R-c- 0/27/0",
+    ),
+    (
+        "drag_click_sel",
+        true,
+        "R+@main D@main2 L+@sel L-@sel R-@main3",
+        "R+cc L+cc L-c- R-c- 0/27/0",
+    ),
+    (
+        "drag_cycle_to_sel",
+        true,
+        "R+@main D@main2 L+@main2 L-@main2 R-@sel L+@main L-@main",
+        "R+cc L+cc L-c- R-IFaceSelected- L+cc L-c- 2/0/0",
+    ),
+    (
+        "gar_right_click",
+        true,
+        "R+@gar R-@gar",
+        "R+IFaceGarrison- R-IFaceGarrison- 0/0/0",
+    ),
+    (
+        "gar_right_to_main",
+        true,
+        "R+@gar D@main R-@main",
+        "R+IFaceGarrison- R-c- 0/0/0",
+    ),
+    (
+        "gar_right_left_main",
+        true,
+        "R+@gar D@main L+@main L-@main R-@main",
+        "R+IFaceGarrison- L+IFaceGarrison- L-c- R-c- 0/0/0",
+    ),
+    (
+        "gar_left_click",
+        true,
+        "L+@gar L-@gar",
+        "L+IFaceGarrison- L-IFaceGarrison- 0/0/0",
+    ),
+    (
+        "gar_left_to_main",
+        true,
+        "L+@gar D@main L-@main",
+        "L+IFaceGarrison- L-c- 0/0/0",
+    ),
+    (
+        "gar_left_right_main",
+        true,
+        "L+@gar R+@main R-@main L-@gar",
+        "L+IFaceGarrison- R+IFaceGarrison- R-c- L-IFaceGarrison- 0/0/0",
+    ),
+    (
+        "gar_mid_click",
+        true,
+        "M+@gar M-@gar",
+        "M+IFaceGarrison- M-IFaceGarrison- 0/0/0",
+    ),
+    (
+        "gar_mid_left_main",
+        true,
+        "M+@gar L+@main L-@main M-@gar",
+        "M+IFaceGarrison- L+IFaceGarrison- L-c- M-IFaceGarrison- 0/0/0",
+    ),
+    (
+        "gar_extra_click",
+        true,
+        "X+@gar X-@gar",
+        "X+IFaceGarrison- X-IFaceGarrison- 0/0/0",
+    ),
+    ("gar_wheel", true, "W-@gar", "W--- 0/0/0"),
+    (
+        "main_left_to_gar",
+        true,
+        "L+@main L-@gar",
+        "L+cc L-cclick- 0/0/0",
+    ),
+    (
+        "drag_to_gar",
+        true,
+        "R+@main D@main2 R-@gar",
+        "R+cc R-c- 0/27/0",
+    ),
+    (
+        "drag_click_gar",
+        true,
+        "R+@main D@main2 L+@gar L-@gar R-@main3",
+        "R+cc L+cc L-c- R-c- 0/27/0",
+    ),
+    (
+        "drag_cycle_to_gar",
+        true,
+        "R+@main D@main2 L+@main2 L-@main2 R-@gar L+@main L-@main",
+        "R+cc L+cc L-c- R-IFaceGarrison- L+cc L-c- 2/0/0",
+    ),
+    (
+        "opt_right_click",
+        true,
+        "R+@opt R-@opt",
+        "R+IFaceOptions- R-IFaceOptions- 0/0/0",
+    ),
+    (
+        "opt_right_to_main",
+        true,
+        "R+@opt D@main R-@main",
+        "R+IFaceOptions- R-c- 0/0/0",
+    ),
+    (
+        "opt_right_left_main",
+        true,
+        "R+@opt D@main L+@main L-@main R-@main",
+        "R+IFaceOptions- L+IFaceOptions- L-c- R-c- 0/0/0",
+    ),
+    (
+        "opt_left_click",
+        true,
+        "L+@opt L-@opt",
+        "L+IFaceOptions- L-IFaceOptions- 0/0/0",
+    ),
+    (
+        "opt_left_to_main",
+        true,
+        "L+@opt D@main L-@main",
+        "L+IFaceOptions- L-c- 0/0/0",
+    ),
+    (
+        "opt_left_right_main",
+        true,
+        "L+@opt R+@main R-@main L-@opt",
+        "L+IFaceOptions- R+IFaceOptions- R-c- L-IFaceOptions- 0/0/0",
+    ),
+    (
+        "opt_mid_click",
+        true,
+        "M+@opt M-@opt",
+        "M+IFaceOptions- M-IFaceOptions- 0/0/0",
+    ),
+    (
+        "opt_mid_left_main",
+        true,
+        "M+@opt L+@main L-@main M-@opt",
+        "M+IFaceOptions- L+IFaceOptions- L-c- M-IFaceOptions- 0/0/0",
+    ),
+    (
+        "opt_extra_click",
+        true,
+        "X+@opt X-@opt",
+        "X+IFaceOptions- X-IFaceOptions- 0/0/0",
+    ),
+    ("opt_wheel", true, "W-@opt", "W--- 0/0/0"),
+    (
+        "main_left_to_opt",
+        true,
+        "L+@main L-@opt",
+        "L+cc L-cclick- 0/0/0",
+    ),
+    (
+        "drag_to_opt",
+        true,
+        "R+@main D@main2 R-@opt",
+        "R+cc R-c- 0/27/0",
+    ),
+    (
+        "drag_click_opt",
+        true,
+        "R+@main D@main2 L+@opt L-@opt R-@main3",
+        "R+cc L+cc L-c- R-c- 0/27/0",
+    ),
+    (
+        "drag_cycle_to_opt",
+        true,
+        "R+@main D@main2 L+@main2 L-@main2 R-@opt L+@main L-@main",
+        "R+cc L+cc L-c- R-IFaceOptions- L+cc L-c- 2/0/0",
+    ),
+    (
+        "res_right_click",
+        true,
+        "R+@res R-@res",
+        "R+IFaceResources- R-IFaceResources- 0/0/0",
+    ),
+    (
+        "res_right_to_main",
+        true,
+        "R+@res D@main R-@main",
+        "R+IFaceResources- R-c- 0/0/0",
+    ),
+    (
+        "res_right_left_main",
+        true,
+        "R+@res D@main L+@main L-@main R-@main",
+        "R+IFaceResources- L+IFaceResources- L-c- R-c- 0/0/0",
+    ),
+    (
+        "res_left_click",
+        true,
+        "L+@res L-@res",
+        "L+IFaceResources- L-IFaceResources- 0/0/0",
+    ),
+    (
+        "res_left_to_main",
+        true,
+        "L+@res D@main L-@main",
+        "L+IFaceResources- L-c- 0/0/0",
+    ),
+    (
+        "res_left_right_main",
+        true,
+        "L+@res R+@main R-@main L-@res",
+        "L+IFaceResources- R+IFaceResources- R-c- L-IFaceResources- 0/0/0",
+    ),
+    (
+        "res_mid_click",
+        true,
+        "M+@res M-@res",
+        "M+IFaceResources- M-IFaceResources- 0/0/0",
+    ),
+    (
+        "res_mid_left_main",
+        true,
+        "M+@res L+@main L-@main M-@res",
+        "M+IFaceResources- L+IFaceResources- L-c- M-IFaceResources- 0/0/0",
+    ),
+    (
+        "res_extra_click",
+        true,
+        "X+@res X-@res",
+        "X+IFaceResources- X-IFaceResources- 0/0/0",
+    ),
+    ("res_wheel", true, "W-@res", "W--- 0/0/0"),
+    (
+        "main_left_to_res",
+        true,
+        "L+@main L-@res",
+        "L+cc L-cclick- 0/0/0",
+    ),
+    (
+        "drag_to_res",
+        true,
+        "R+@main D@main2 R-@res",
+        "R+cc R-c- 0/27/0",
+    ),
+    (
+        "drag_click_res",
+        true,
+        "R+@main D@main2 L+@res L-@res R-@main3",
+        "R+cc L+cc L-c- R-c- 0/27/0",
+    ),
+    (
+        "drag_cycle_to_res",
+        true,
+        "R+@main D@main2 L+@main2 L-@main2 R-@res L+@main L-@main",
+        "R+cc L+cc L-c- R-IFaceResources- L+cc L-c- 2/0/0",
+    ),
+    (
+        "frame_right_click",
+        true,
+        "R+@frame R-@frame",
+        "R+IFaceMiniMap- R-IFaceMiniMap- 0/0/0",
+    ),
+    (
+        "frame_right_to_main",
+        true,
+        "R+@frame D@main R-@main",
+        "R+IFaceMiniMap- R-c- 0/0/0",
+    ),
+    (
+        "frame_right_left_main",
+        true,
+        "R+@frame D@main L+@main L-@main R-@main",
+        "R+IFaceMiniMap- L+IFaceMiniMap- L-c- R-c- 0/0/0",
+    ),
+    (
+        "frame_left_click",
+        true,
+        "L+@frame L-@frame",
+        "L+IFaceMiniMap- L-IFaceMiniMap- 0/0/0",
+    ),
+    (
+        "frame_left_to_main",
+        true,
+        "L+@frame D@main L-@main",
+        "L+IFaceMiniMap- L-c- 0/0/0",
+    ),
+    (
+        "frame_left_right_main",
+        true,
+        "L+@frame R+@main R-@main L-@frame",
+        "L+IFaceMiniMap- R+IFaceMiniMap- R-c- L-IFaceMiniMap- 0/0/0",
+    ),
+    (
+        "frame_mid_click",
+        true,
+        "M+@frame M-@frame",
+        "M+IFaceMiniMap- M-IFaceMiniMap- 0/0/0",
+    ),
+    (
+        "frame_mid_left_main",
+        true,
+        "M+@frame L+@main L-@main M-@frame",
+        "M+IFaceMiniMap- L+IFaceMiniMap- L-c- M-IFaceMiniMap- 0/0/0",
+    ),
+    (
+        "frame_extra_click",
+        true,
+        "X+@frame X-@frame",
+        "X+IFaceMiniMap- X-IFaceMiniMap- 0/0/0",
+    ),
+    ("frame_wheel", true, "W-@frame", "W--- 0/0/0"),
+    (
+        "main_left_to_frame",
+        true,
+        "L+@main L-@frame",
+        "L+cc L-cclick- 0/0/0",
+    ),
+    (
+        "drag_to_frame",
+        true,
+        "R+@main D@main2 R-@frame",
+        "R+cc R-c- 0/27/0",
+    ),
+    (
+        "drag_click_frame",
+        true,
+        "R+@main D@main2 L+@frame L-@frame R-@main3",
+        "R+cc L+cc L-c- R-c- 0/27/0",
+    ),
+    (
+        "drag_cycle_to_frame",
+        true,
+        "R+@main D@main2 L+@main2 L-@main2 R-@frame L+@main L-@main",
+        "R+cc L+cc L-c- R-IFaceMiniMap- L+cc L-c- 2/0/0",
+    ),
+    (
+        "chat_main",
+        true,
+        "N@main R+@main R-@main L+@main L-@main W-@main",
+        "N-- R+ChatBox- R-ChatBox- L+ChatBox- L-ChatBox- W--- 0/0/0",
+    ),
+    (
+        "chat_map",
+        true,
+        "N@main L+@map L-@map R+@map R-@map W-@map",
+        "N-- L+ChatBox- L-ChatBox- R+ChatBox- R-ChatBox- W--- 0/0/0",
+    ),
+    (
+        "chat_panel",
+        true,
+        "N@main L+@opt L-@opt R+@sel R-@sel",
+        "N-- L+ChatBox- L-ChatBox- R+ChatBox- R-ChatBox- 0/0/0",
+    ),
+    (
+        "chat_mid",
+        true,
+        "N@main M+@main M-@main X+@main X-@main",
+        "N-- M+ChatBox- M-ChatBox- X+ChatBox- X-ChatBox- 0/0/0",
+    ),
+    (
+        "chat_under_drag",
+        true,
+        "R+@main D@main2 N@main2 R-@main n@main L+@main L-@main R+@main R-@main",
+        "R+cc N-- R-ChatBox- L+cc L-c- R+cc R-c- 0/27/0",
+    ),
+    (
+        "chat_under_left",
+        true,
+        "L+@main N@main L-@main n@main L+@main L-@main",
+        "L+cc N-- L-ChatBox- L+cc L-cclick- 0/0/0",
+    ),
+    (
+        "chat_under_left_moved",
+        true,
+        "L+@main N@main L-@main n@main L+@main2 S@main2",
+        "L+cc N-- L-ChatBox- L+cc 1/0/0 s0,0",
+    ),
+    (
+        "chat_under_map_left",
+        true,
+        "L+@map N@map L-@map n@map H@map",
+        "L+mcamm N-- L-ChatBox- Hm- 0/0/1",
+    ),
+    (
+        "map_left_wheel",
+        true,
+        "L+@map W-@main W+@map",
+        "L+mcamm W--m W+-m 0/0/1",
+    ),
+    (
+        "drag_cycle_map_left",
+        true,
+        "R+@main D@main2 L+@main2 L-@main2 L+@map L-@map R-@main3",
+        "R+cc L+cc L-c- L+mcamm L-m- R-c- 0/27/0",
+    ),
+];
+
+/// **The chains ours still parts on, owed to item 5511's build** (§115.8):
+/// ours' hit test names the minimap and calls everything else the
+/// console's. Two are §115's own, whose `IFaceMiniMap` this test read as
+/// the console's until item 5511's first act. The test holds the list both
+/// ways: a chain that parts beside it is red, and so is one of these that
+/// agrees, which leaves the list with the build that mends it.
+const OWED: [&str; 65] = [
+    "follow_frame",
+    "follow_corner",
+    "sel_right_click",
+    "sel_right_to_main",
+    "sel_right_left_main",
+    "sel_left_click",
+    "sel_left_to_main",
+    "sel_left_right_main",
+    "sel_mid_click",
+    "sel_mid_left_main",
+    "sel_extra_click",
+    "sel_wheel",
+    "drag_cycle_to_sel",
+    "gar_right_click",
+    "gar_right_to_main",
+    "gar_right_left_main",
+    "gar_left_click",
+    "gar_left_to_main",
+    "gar_left_right_main",
+    "gar_mid_click",
+    "gar_mid_left_main",
+    "gar_extra_click",
+    "gar_wheel",
+    "drag_cycle_to_gar",
+    "opt_right_click",
+    "opt_right_to_main",
+    "opt_right_left_main",
+    "opt_left_click",
+    "opt_left_to_main",
+    "opt_left_right_main",
+    "opt_mid_click",
+    "opt_mid_left_main",
+    "opt_extra_click",
+    "opt_wheel",
+    "drag_cycle_to_opt",
+    "res_right_click",
+    "res_right_to_main",
+    "res_right_left_main",
+    "res_left_click",
+    "res_left_to_main",
+    "res_left_right_main",
+    "res_mid_click",
+    "res_mid_left_main",
+    "res_extra_click",
+    "res_wheel",
+    "drag_cycle_to_res",
+    "frame_right_click",
+    "frame_right_to_main",
+    "frame_right_left_main",
+    "frame_left_click",
+    "frame_left_to_main",
+    "frame_left_right_main",
+    "frame_mid_click",
+    "frame_mid_left_main",
+    "frame_extra_click",
+    "frame_wheel",
+    "drag_cycle_to_frame",
+    "chat_main",
+    "chat_map",
+    "chat_panel",
+    "chat_mid",
+    "chat_under_drag",
+    "chat_under_left",
+    "chat_under_left_moved",
+    "chat_under_map_left",
 ];
 
 /// The instrument's pixels, by name, as ours lays them.
-type Pixels = [(&'static str, (i32, i32)); 6];
+type Pixels = [(&'static str, (i32, i32)); 10];
 
 fn code(w: Option<MouseWindow>) -> &'static str {
     match w {
@@ -546,6 +1076,7 @@ fn game() -> Option<(Driver, sim::observe::ObjId, Pixels)> {
         })
     });
     let size = d.app.size().expect("the driver has a size");
+    assert_eq!(size, minimap::QUAD_FRAME, "the packet's own frame");
     let (mx, my) = minimap::to_screen(size, extent, extent.0 / 2, extent.1 / 2);
     let quad = minimap::quad(size);
     let left = quad.iter().map(|p| p.0).min().expect("four corners");
@@ -557,6 +1088,11 @@ fn game() -> Option<(Driver, sim::observe::ObjId, Pixels)> {
         ("map", (mx.floor() as i32, my.floor() as i32)),
         ("corner", (left + 4, top + 4)),
         ("frame", (left - 8, top - 24)),
+        // The instrument's `PANELS`, on the same 1920 x 1080.
+        ("sel", (840, 1000)),
+        ("gar", (1240, 1000)),
+        ("opt", (120, 1000)),
+        ("res", (60, 60)),
     ];
     for (name, p) in at {
         assert_eq!(
@@ -623,6 +1159,7 @@ fn run(
     decide(d, false);
     let a = &mut d.app;
     a.diplomacy.close();
+    a.input.line = None;
     a.mouse_capture = None;
     a.internal_capture = None;
     a.map_down = None;
@@ -666,6 +1203,13 @@ fn run(
                 decide(d, true);
                 continue;
             }
+            // The chat box shut; the instrument pokes `modal`.
+            "n" => {
+                d.key(named(NamedKey::Escape));
+                assert_eq!(d.app.input.line, None, "Escape left the line open");
+                continue;
+            }
+            "S" => continue,
             _ => {}
         }
         d.app.cursor = p;
@@ -678,6 +1222,11 @@ fn run(
                 assert_eq!(d.app.diplomacy.open, ev == "C");
                 d.key(named(NamedKey::F9));
                 assert_eq!(d.app.diplomacy.open, ev == "O");
+                None
+            }
+            ("N", _) => {
+                d.key(named(NamedKey::Enter));
+                assert!(d.app.input.line.is_some(), "Enter opened no line");
                 None
             }
             ("H", _) => {
@@ -756,41 +1305,54 @@ fn run(
         };
         got += &format!(" w{width} {dx},{dy}");
     }
+    if pin.contains(" s") {
+        let (main, left) = (at[0].1, d.app.left_down.map_or((-1, -1), |l| l.origin));
+        got += &format!(" s{},{}", left.0 - main.0, left.1 - main.1);
+    }
     decide(d, false);
     d.app.diplomacy.close();
+    d.app.input.line = None;
     d.app.camera = camera;
     d.app.input.selection = before;
     got
 }
 
-/// **The 82 chains route as the original's** (§107.2's table and
-/// §115.2 to §115.5's): a second button's press goes to the first's window
-/// wherever the pointer is (`internal_capture`), a release to the holder
-/// of `mouse_capture`, and a release no window holds to the window under
-/// it; the camera's follow, the middle and extra buttons, a decided game,
-/// the diplomacy screen, the wheel and the seventeen keys. **Seen red**
-/// before item 5482 on six of the first ten, and before item 5505 on
-/// RED_COUNT of the 82.
+/// **The 162 chains against the original's routing** (§107.2's table,
+/// §115.2 to §115.5's and §115.8's): a second button's press goes to the
+/// first's window wherever the pointer is (`internal_capture`), a release
+/// to the holder of `mouse_capture`, and a release no window holds to the
+/// window under it; the camera's follow, the middle and extra buttons, a
+/// decided game, the diplomacy screen, the wheel and the seventeen keys;
+/// the bar's windows, the resources strip and the chat box. All but
+/// [`OWED`]'s agree. **Seen red** before item 5482 on six of the first
+/// ten, before item 5505 on 62 of the first 82, and on 65 of the 162 with
+/// that list empty.
 #[test]
 fn the_chains_route_as_the_original_s() {
     let Some((mut d, unit, at)) = game() else {
         return;
     };
-    let mut parted = Vec::new();
+    let mut wrong = Vec::new();
     for (name, counted, events, pin) in CHAINS {
         let got = run(&mut d, unit, &at, (counted, events, pin));
         println!("{name}: {got}");
-        // Ours has no `IFaceMiniMap`: its frame is the console's.
-        if got != pin.replace("IFaceMiniMap", "c") {
-            parted.push(format!("{name}: {got:?} against the pin {pin:?}"));
+        match (got == pin, OWED.contains(&name)) {
+            (false, false) => wrong.push(format!("{name}: {got:?} against the pin {pin:?}")),
+            (true, true) => wrong.push(format!("{name}: agrees now; strike it from OWED")),
+            _ => {}
+        }
+    }
+    for name in OWED {
+        if !CHAINS.iter().any(|c| c.0 == name) {
+            wrong.push(format!("{name}: owed and no chain"));
         }
     }
     assert!(
-        parted.is_empty(),
-        "{} of {} chains part:\n{}",
-        parted.len(),
+        wrong.is_empty(),
+        "{} of {} chains are not as declared:\n{}",
+        wrong.len(),
         CHAINS.len(),
-        parted.join("\n")
+        wrong.join("\n")
     );
 }
 

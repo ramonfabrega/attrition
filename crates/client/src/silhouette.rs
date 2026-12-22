@@ -1110,9 +1110,7 @@ mod tests {
 
     #[test]
     fn silhouette_frame_3294_against_run1559b_s_photograph() {
-        let install = std::env::var_os("RON_INSTALL")
-            .map(PathBuf::from)
-            .unwrap_or_else(|| PathBuf::from("../../game"));
+        let install = crate::driven::install_path();
         let path = photo_path();
         let Ok(bytes) = std::fs::read(&path) else {
             println!("skipping: no photograph at {}", path.display());
@@ -1476,9 +1474,7 @@ mod tests {
     /// buildings as their sprites, every figure posed.
     #[test]
     fn the_traced_reader_scores_frame_3279_on_the_default_draw() {
-        let install = std::env::var_os("RON_INSTALL")
-            .map(PathBuf::from)
-            .unwrap_or_else(|| PathBuf::from("../../game"));
+        let install = crate::driven::install_path();
         let path = photo_path();
         let Ok(bytes) = std::fs::read(&path) else {
             println!("skipping: no photograph at {}", path.display());
@@ -1874,9 +1870,7 @@ mod tests {
     fn the_rows_on_the_client_s_still() {
         use crate::gpu::SilhouetteOrder;
         use render::silhouette::HUE;
-        let install = std::env::var_os("RON_INSTALL")
-            .map(PathBuf::from)
-            .unwrap_or_else(|| PathBuf::from("../../game"));
+        let install = crate::driven::install_path();
         let path = photo_path();
         let Ok(bytes) = std::fs::read(&path) else {
             println!("skipping: no photograph at {}", path.display());
@@ -2050,9 +2044,7 @@ mod tests {
     fn the_buildings_team_colour_on_the_still() {
         use crate::gpu::SilhouetteOrder;
         use render::silhouette::{HUE, Rect, chromaticity};
-        let install = std::env::var_os("RON_INSTALL")
-            .map(PathBuf::from)
-            .unwrap_or_else(|| PathBuf::from("../../game"));
+        let install = crate::driven::install_path();
         let path = photo_path();
         let Ok(bytes) = std::fs::read(&path) else {
             println!("skipping: no photograph at {}", path.display());
@@ -2209,9 +2201,7 @@ mod tests {
         use render::silhouette::{
             HUE, LUMA_READER, RUN1559B_3279_TANKS_HAZE, chromaticity, luminance,
         };
-        let install = std::env::var_os("RON_INSTALL")
-            .map(PathBuf::from)
-            .unwrap_or_else(|| PathBuf::from("../../game"));
+        let install = crate::driven::install_path();
         let path = photo_path();
         let Ok(bytes) = std::fs::read(&path) else {
             println!("skipping: no photograph at {}", path.display());
@@ -2335,9 +2325,7 @@ mod tests {
     #[test]
     fn the_figures_colours_on_the_photograph() {
         use render::silhouette::{HUE, score};
-        let install = std::env::var_os("RON_INSTALL")
-            .map(PathBuf::from)
-            .unwrap_or_else(|| PathBuf::from("../../game"));
+        let install = crate::driven::install_path();
         let path = photo_path();
         let Ok(bytes) = std::fs::read(&path) else {
             println!("skipping: no photograph at {}", path.display());
@@ -2569,9 +2557,7 @@ mod tests {
     #[test]
     fn the_figures_brightness_on_the_photograph() {
         use render::silhouette::{HUE, LUMA_READER};
-        let install = std::env::var_os("RON_INSTALL")
-            .map(PathBuf::from)
-            .unwrap_or_else(|| PathBuf::from("../../game"));
+        let install = crate::driven::install_path();
         let path = photo_path();
         let Ok(bytes) = std::fs::read(&path) else {
             println!("skipping: no photograph at {}", path.display());
@@ -2708,9 +2694,7 @@ mod tests {
     #[test]
     fn the_rifleman_s_texel_at_a_triangle_s_corner() {
         use render::silhouette::{HUE, Paint, chromaticity, paint, read_colours, traced_theirs};
-        let install = std::env::var_os("RON_INSTALL")
-            .map(PathBuf::from)
-            .unwrap_or_else(|| PathBuf::from("../../game"));
+        let install = crate::driven::install_path();
         let path = photo_path();
         let Ok(bytes) = std::fs::read(&path) else {
             println!("skipping: no photograph at {}", path.display());
@@ -2953,9 +2937,7 @@ mod tests {
     /// `set_to_time` run on run1559b's packet (`tree_points.py --pose`).
     #[test]
     fn the_riflemen_s_pose_against_the_packet() {
-        let install = std::env::var_os("RON_INSTALL")
-            .map(PathBuf::from)
-            .unwrap_or_else(|| PathBuf::from("../../game"));
+        let install = crate::driven::install_path();
         let mut world = match World::open(&install, &crate::world::gamelog_dir()) {
             Ok(w) => w,
             Err(e) => {
@@ -3227,9 +3209,7 @@ mod tests {
     /// asserts only that the five are drawn.
     #[test]
     fn the_figures_the_trees_cover_by_triangle_and_by_texel() {
-        let install = std::env::var_os("RON_INSTALL")
-            .map(PathBuf::from)
-            .unwrap_or_else(|| PathBuf::from("../../game"));
+        let install = crate::driven::install_path();
         let path = photo_path();
         let Ok(bytes) = std::fs::read(&path) else {
             println!("skipping: no photograph at {}", path.display());
@@ -3357,9 +3337,7 @@ mod tests {
 
     #[test]
     fn the_photograph_on_the_pixels_the_pine_covers() {
-        let install = std::env::var_os("RON_INSTALL")
-            .map(PathBuf::from)
-            .unwrap_or_else(|| PathBuf::from("../../game"));
+        let install = crate::driven::install_path();
         let path = photo_path();
         let Ok(bytes) = std::fs::read(&path) else {
             println!("skipping: no photograph at {}", path.display());
@@ -3658,9 +3636,7 @@ mod tests {
 
     #[test]
     fn the_woodcutter_s_right_edge_is_the_sprite_s_own() {
-        let install = std::env::var_os("RON_INSTALL")
-            .map(PathBuf::from)
-            .unwrap_or_else(|| PathBuf::from("../../game"));
+        let install = crate::driven::install_path();
         let mut world = match World::open(&install, &crate::world::gamelog_dir()) {
             Ok(w) => w,
             Err(e) => {
@@ -3755,9 +3731,7 @@ mod tests {
     /// map. Shifted ten pixels, our figure no longer stands on theirs.
     #[test]
     fn the_riflemen_by_the_tank_by_row() {
-        let install = std::env::var_os("RON_INSTALL")
-            .map(PathBuf::from)
-            .unwrap_or_else(|| PathBuf::from("../../game"));
+        let install = crate::driven::install_path();
         let path = photo_path();
         let Ok(bytes) = std::fs::read(&path) else {
             println!("skipping: no photograph at {}", path.display());
@@ -4161,9 +4135,7 @@ mod tests {
     /// the overlap and its margin over 3279.
     #[test]
     fn the_frame_each_rifleman_shows() {
-        let install = std::env::var_os("RON_INSTALL")
-            .map(PathBuf::from)
-            .unwrap_or_else(|| PathBuf::from("../../game"));
+        let install = crate::driven::install_path();
         let path = photo_path();
         let Ok(bytes) = std::fs::read(&path) else {
             println!("skipping: no photograph at {}", path.display());
@@ -4552,9 +4524,7 @@ mod tests {
     /// top" where the photograph agrees.
     #[test]
     fn the_rifleman_and_the_hull_by_depth() {
-        let install = std::env::var_os("RON_INSTALL")
-            .map(PathBuf::from)
-            .unwrap_or_else(|| PathBuf::from("../../game"));
+        let install = crate::driven::install_path();
         let path = photo_path();
         let Ok(bytes) = std::fs::read(&path) else {
             println!("skipping: no photograph at {}", path.display());
@@ -4847,9 +4817,7 @@ mod tests {
     /// draws a frame, against the packet's `last_norm`, the angle between.
     #[test]
     fn the_tanks_slope_normals_against_the_packet() {
-        let install = std::env::var_os("RON_INSTALL")
-            .map(PathBuf::from)
-            .unwrap_or_else(|| PathBuf::from("../../game"));
+        let install = crate::driven::install_path();
         let mut world = match World::open(&install, &crate::world::gamelog_dir()) {
             Ok(w) => w,
             Err(e) => {
@@ -5023,9 +4991,7 @@ mod tests {
     #[test]
     fn the_masked_texels_against_the_owner_s_colour() {
         use render::silhouette::{HUE, chromaticity, traced_theirs};
-        let install = std::env::var_os("RON_INSTALL")
-            .map(PathBuf::from)
-            .unwrap_or_else(|| PathBuf::from("../../game"));
+        let install = crate::driven::install_path();
         let path = photo_path();
         let Ok(bytes) = std::fs::read(&path) else {
             println!("skipping: no photograph at {}", path.display());
@@ -5230,9 +5196,7 @@ mod tests {
     #[test]
     fn the_silhouette_s_pixels_against_the_owner_s_record() {
         use render::silhouette::{HUE, chromaticity, traced_theirs};
-        let install = std::env::var_os("RON_INSTALL")
-            .map(PathBuf::from)
-            .unwrap_or_else(|| PathBuf::from("../../game"));
+        let install = crate::driven::install_path();
         let path = photo_path();
         let Ok(bytes) = std::fs::read(&path) else {
             println!("skipping: no photograph at {}", path.display());
@@ -5481,9 +5445,7 @@ mod tests {
     #[allow(clippy::needless_range_loop)]
     fn the_light_on_the_figures_texel() {
         use render::silhouette::{HUE, chromaticity, traced_theirs};
-        let install = std::env::var_os("RON_INSTALL")
-            .map(PathBuf::from)
-            .unwrap_or_else(|| PathBuf::from("../../game"));
+        let install = crate::driven::install_path();
         let path = photo_path();
         let Ok(bytes) = std::fs::read(&path) else {
             println!("skipping: no photograph at {}", path.display());
@@ -5834,9 +5796,7 @@ mod tests {
     #[allow(clippy::needless_range_loop)]
     fn the_peasants_alpha() {
         use render::silhouette::{HUE, chromaticity, team_blend, team_unit, traced_theirs};
-        let install = std::env::var_os("RON_INSTALL")
-            .map(PathBuf::from)
-            .unwrap_or_else(|| PathBuf::from("../../game"));
+        let install = crate::driven::install_path();
         let path = photo_path();
         let Ok(bytes) = std::fs::read(&path) else {
             println!("skipping: no photograph at {}", path.display());
@@ -6132,9 +6092,7 @@ mod tests {
     #[allow(clippy::needless_range_loop)]
     fn the_implied_colour() {
         use render::silhouette::{HUE, chromaticity, team_blend, team_unit, traced_theirs};
-        let install = std::env::var_os("RON_INSTALL")
-            .map(PathBuf::from)
-            .unwrap_or_else(|| PathBuf::from("../../game"));
+        let install = crate::driven::install_path();
         let path = photo_path();
         let Ok(bytes) = std::fs::read(&path) else {
             println!("skipping: no photograph at {}", path.display());
@@ -6450,9 +6408,7 @@ mod tests {
     #[allow(clippy::needless_range_loop)]
     fn the_level_the_card_samples() {
         use render::silhouette::{HUE, chromaticity, team_blend, team_unit, traced_theirs};
-        let install = std::env::var_os("RON_INSTALL")
-            .map(PathBuf::from)
-            .unwrap_or_else(|| PathBuf::from("../../game"));
+        let install = crate::driven::install_path();
         let path = photo_path();
         let Ok(bytes) = std::fs::read(&path) else {
             println!("skipping: no photograph at {}", path.display());
@@ -6773,9 +6729,7 @@ mod tests {
             HUE, MIN_LUMINANCE, WHITE_POINT, chromaticity, filmic, lit_pipeline, team_blend,
             team_unit, traced_theirs,
         };
-        let install = std::env::var_os("RON_INSTALL")
-            .map(PathBuf::from)
-            .unwrap_or_else(|| PathBuf::from("../../game"));
+        let install = crate::driven::install_path();
         let path = photo_path();
         let Ok(bytes) = std::fs::read(&path) else {
             println!("skipping: no photograph at {}", path.display());
@@ -7378,9 +7332,7 @@ mod tests {
     #[test]
     fn the_tanks_texel() {
         use render::silhouette::{HUE, chromaticity, traced_theirs};
-        let install = std::env::var_os("RON_INSTALL")
-            .map(PathBuf::from)
-            .unwrap_or_else(|| PathBuf::from("../../game"));
+        let install = crate::driven::install_path();
         let path = photo_path();
         let Ok(bytes) = std::fs::read(&path) else {
             println!("skipping: no photograph at {}", path.display());
@@ -7794,9 +7746,7 @@ mod tests {
         use render::silhouette::{
             HUE, chromaticity, lit_pipeline, team_blend, team_unit, traced_theirs,
         };
-        let install = std::env::var_os("RON_INSTALL")
-            .map(PathBuf::from)
-            .unwrap_or_else(|| PathBuf::from("../../game"));
+        let install = crate::driven::install_path();
         let path = photo_path();
         let Ok(bytes) = std::fs::read(&path) else {
             println!("skipping: no photograph at {}", path.display());
@@ -8279,9 +8229,7 @@ mod tests {
             println!("skipping: no card trace at {}", tpath.display());
             return;
         };
-        let install = std::env::var_os("RON_INSTALL")
-            .map(PathBuf::from)
-            .unwrap_or_else(|| PathBuf::from("../../game"));
+        let install = crate::driven::install_path();
         let path = photo_path();
         let Ok(bytes) = std::fs::read(&path) else {
             println!("skipping: no photograph at {}", path.display());

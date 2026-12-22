@@ -251,9 +251,7 @@ mod tests {
     use sim::observe::{Scene, TerrainScene};
 
     fn install() -> std::path::PathBuf {
-        std::env::var_os("RON_INSTALL")
-            .map(std::path::PathBuf::from)
-            .unwrap_or_else(|| std::path::PathBuf::from("../../game"))
+        crate::driven::install_path()
     }
 
     /// **The pointer's cursor is the original's, K of M** (P22): over the

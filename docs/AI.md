@@ -41435,7 +41435,8 @@ The `cant_reach` tally of the window is 4 (607 and 742, rows of
 - `go_inside`'s selection and cast branches, beyond `Sim::board`.
 - A plane flying off a carrier, homed on it by its air order (item 5479):
   this crate's air orders hold a building home alone, so the count takes a
-  carrier's planes riding it and its queue. No game on disk flies one.
+  carrier's planes riding it and its queue. ~~No game on disk flies one.~~ run1066 does, from 861
+  (`docs/CLIENT_INPUT.md` §110.6).
 
 **Coverage.** Diff-backed on run1066: the arm's increment and its trigger
 (614, 616), the cancel's decrement and its kept clock (622), the tick's

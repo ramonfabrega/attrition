@@ -35,6 +35,13 @@ pub(crate) fn install() -> Option<PathBuf> {
     found
 }
 
+/// [`install`] as a path, for the tests that open it and skip by what does
+/// not read (item 5503, parked 5489b): the same refusal, and the checkout's
+/// own `game/`, which is not there, on a machine that has none.
+pub(crate) fn install_path() -> PathBuf {
+    install().unwrap_or_else(|| PathBuf::from("../../game"))
+}
+
 /// [`install`]'s rule: the named install or a refusal, else the first of
 /// `beside` that holds one, else a refusal under the `audited` run.
 fn install_of(

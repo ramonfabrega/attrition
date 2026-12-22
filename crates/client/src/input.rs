@@ -1986,6 +1986,34 @@ pub enum BuildKey {
     Construction(u8),
 }
 
+/// **What each building is tested against, for the seat** (item 5503,
+/// `docs/CLIENT_INPUT.md` §112.8): the pieces the draw resolves and the
+/// display reveal, which is what `WallOut::around_bounding_volume@0063d920`
+/// and `distance_to_bounding_volume@0063dab0` choose a packet by.
+#[derive(Clone, Copy)]
+pub struct Keys<'a> {
+    /// [`Input::buildings`].
+    pub built: &'a std::collections::BTreeMap<ObjId, BuildKey>,
+    /// [`Input::sites`].
+    pub sites: &'a std::collections::BTreeMap<ObjId, u8>,
+    /// [`Input::reveal`].
+    pub reveal: bool,
+}
+
+impl Keys<'_> {
+    /// The building's [`BuildKey`]: its own, or, for a finished one the
+    /// viewer takes for a site (`WallOut::is_force_construction@0063e220`,
+    /// the scene's `site`; never under the reveal), its construction slot.
+    pub fn of(&self, b: &sim::observe::BuildingScene) -> Option<BuildKey> {
+        let key = *self.built.get(&b.id)?;
+        let site = b.site && !self.reveal && matches!(key, BuildKey::Piece(_));
+        Some(match self.sites.get(&b.id) {
+            Some(&slot) if site => BuildKey::Construction(slot),
+            _ => key,
+        })
+    }
+}
+
 /// **The box `GraphicPieces::init_construct_data@008ee2e0` gives
 /// construction slot `slot`** (item 5349, §62.1): no XML, a centre 25.0 over
 /// the point and a height of 50.0 (`0xb6967c`), its widths `(slot + 1) ×
@@ -2129,8 +2157,8 @@ pub struct Volumes<'a> {
     pub units: &'a std::collections::BTreeMap<i32, Vec<rondata::artdata::Volume>>,
     /// [`Input::build_volumes`].
     pub builds: &'a std::collections::BTreeMap<i32, Vec<rondata::artdata::Volume>>,
-    /// [`Input::buildings`].
-    pub keys: &'a std::collections::BTreeMap<ObjId, BuildKey>,
+    /// [`Input::keys`].
+    pub keys: Keys<'a>,
 }
 
 /// `ObjectData::is_worker@0046fa10`: the type is `0x32`..`0x35`, the
@@ -2590,7 +2618,7 @@ impl View<'_> {
                 .iter()
                 .filter(|b| b.id.who == who && (own || b.seen))
                 .filter(|bd| {
-                    let key = volumes.keys.get(&bd.id).copied();
+                    let key = volumes.keys.of(bd);
                     // No key or no volume: `WallOut` answers false (item
                     // 5457, §97.3); the anchor only where no volume is
                     // loaded at all, a scene built by hand (ours).
@@ -3427,6 +3455,11 @@ pub struct Input {
     /// [`Input::set_buildings`]: a building with none is picked by its
     /// anchor (ours, §62.3).
     pub buildings: std::collections::BTreeMap<ObjId, BuildKey>,
+    /// Each building's construction slot, finished or not
+    /// (`GraphicPieces::get_construct_gpiece@00907840`), set with
+    /// [`Input::buildings`]: what a finished building the seat takes for a
+    /// site is tested against ([`Keys::of`]; item 5503, §112.8).
+    pub sites: std::collections::BTreeMap<ObjId, u8>,
     /// **The display reveal** (item 5437, `docs/CLIENT_INPUT.md` §88.4):
     /// `gamec->semaphore & 0x42`, which every pool lane's `StartReveal=1`
     /// sets and under which the window draws no fog (`World::fog` `None`).
@@ -4714,8 +4747,9 @@ impl Input {
     }
 
     /// **Each building's [`BuildKey`]** (item 5349, §62.1), from the pieces
-    /// the draw resolves: its piece while it is active, its foundation's
-    /// slot while it is not. A building with neither keeps none.
+    /// the draw resolves: its piece while it is active, its construction
+    /// slot while it is not. A building with neither keeps none. Every
+    /// building's slot is kept beside it ([`Input::sites`], item 5503).
     pub fn set_buildings(&mut self, placed: &[render::draw::PlacedBuilding]) {
         self.buildings = placed
             .iter()
@@ -4723,11 +4757,32 @@ impl Input {
                 let key = if b.active {
                     BuildKey::Piece((b.piece >= 0).then_some(b.piece)?)
                 } else {
-                    BuildKey::Construction(b.foundation?.slot)
+                    BuildKey::Construction(b.construct_slot?)
                 };
                 Some((ObjId { who: b.who, o: b.o }, key))
             })
             .collect();
+        self.sites = placed
+            .iter()
+            .filter_map(|b| Some((ObjId { who: b.who, o: b.o }, b.construct_slot?)))
+            .collect();
+    }
+
+    /// What the seat's searches and boxes test each building against.
+    fn keys(&self) -> Keys<'_> {
+        Keys {
+            built: &self.buildings,
+            sites: &self.sites,
+            reveal: self.reveal,
+        }
+    }
+
+    /// [`Keys::of`], where it has a volume to be scored by.
+    fn scored_key(&self, b: &sim::observe::BuildingScene) -> Option<BuildKey> {
+        self.keys().of(b).filter(|k| match k {
+            BuildKey::Piece(p) => self.build_volumes.get(p).is_some_and(|v| !v.is_empty()),
+            BuildKey::Construction(slot) => construction_box(*slot).is_some(),
+        })
     }
 
     /// **The walks of a left press** (item 5446, §93): the scored pick
@@ -4761,12 +4816,6 @@ impl Input {
         owner: bool,
     ) -> Option<(ObjId, bool)> {
         let units = &view.scene.units;
-        let key = |id: ObjId| {
-            self.buildings.get(&id).copied().filter(|k| match k {
-                BuildKey::Piece(p) => self.build_volumes.get(p).is_some_and(|v| !v.is_empty()),
-                BuildKey::Construction(slot) => construction_box(*slot).is_some(),
-            })
-        };
         // The gate (§93.1): its own, a seen object, or any under `reveal`.
         let admit = |who: u8, seen: bool| who == self.player || seen || reveal;
         view.sight(rx, ry).and_then(|s| {
@@ -4783,7 +4832,8 @@ impl Input {
                 .collect();
             builds.sort_by_key(|b| (b.pos.x + b.pos.y, b.id));
             let scored_builds = builds.into_iter().map(|b| {
-                let d = key(b.id)
+                let d = self
+                    .scored_key(b)
                     .and_then(|k| building_score(view, &s, b, k, &self.build_volumes, x, y));
                 (d, b.id, true)
             });
@@ -4829,16 +4879,12 @@ impl Input {
     /// the point.
     fn press_select_at(&mut self, view: &View, ray: (i32, i32), (x, y): (i32, i32)) {
         let units = &view.scene.units;
-        let key = |id: ObjId| {
-            self.buildings.get(&id).copied().filter(|k| match k {
-                BuildKey::Piece(p) => self.build_volumes.get(p).is_some_and(|v| !v.is_empty()),
-                BuildKey::Construction(slot) => construction_box(*slot).is_some(),
-            })
-        };
         let figure = self.walk_pick_at(view, ray, (x, y), false, true);
         let anchored = |id: ObjId, b: bool| {
             if b {
-                key(id).is_none()
+                let mut all = view.scene.buildings.iter();
+                all.find(|b| b.id == id)
+                    .is_none_or(|b| self.scored_key(b).is_none())
             } else {
                 !units.iter().any(|u| u.id == id && scored(u, &self.volumes))
             }
@@ -4908,12 +4954,6 @@ impl Input {
             .iter()
             .find(|l| l.who == who)
             .map_or(&[][..], |l| &l.enemies[..]);
-        let key = |id: ObjId| {
-            self.buildings.get(&id).copied().filter(|k| match k {
-                BuildKey::Piece(p) => self.build_volumes.get(p).is_some_and(|v| !v.is_empty()),
-                BuildKey::Construction(slot) => construction_box(*slot).is_some(),
-            })
-        };
         let s = view.sight(x, y)?;
         view.scene
             .buildings
@@ -4925,7 +4965,8 @@ impl Input {
                     && (b.owner == who || !enemies.contains(&b.owner))
             })
             .filter_map(|b| {
-                let d = building_score(view, &s, b, key(b.id)?, &self.build_volumes, x, y)?;
+                let d =
+                    building_score(view, &s, b, self.scored_key(b)?, &self.build_volumes, x, y)?;
                 Some((d, (b.id.who.wrapping_sub(who) & 7, b.id.o), b.id))
             })
             .min_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)))
@@ -4964,12 +5005,6 @@ impl Input {
         let who = self.player;
         let order = |id: ObjId, class: u8| (class, id.who.wrapping_sub(who) & 7, id.o);
         let gate = |id: ObjId, seen: bool| admit(id.who) && (self.reveal || id.who == who || seen);
-        let key = |id: ObjId| {
-            self.buildings.get(&id).copied().filter(|k| match k {
-                BuildKey::Piece(p) => self.build_volumes.get(p).is_some_and(|v| !v.is_empty()),
-                BuildKey::Construction(slot) => construction_box(*slot).is_some(),
-            })
-        };
         let units = || {
             view.scene
                 .units
@@ -4988,7 +5023,8 @@ impl Input {
                 Some((d, order(u.id, 0), u.id))
             });
             let b = builds().filter_map(|b| {
-                let d = building_score(view, &s, b, key(b.id)?, &self.build_volumes, x, y)?;
+                let d =
+                    building_score(view, &s, b, self.scored_key(b)?, &self.build_volumes, x, y)?;
                 Some((d, order(b.id, 1), b.id))
             });
             u.chain(b)
@@ -5000,7 +5036,7 @@ impl Input {
                 .filter(|u| !scored(u, &self.volumes))
                 .map(|u| (u.id, u.pos, u.z, 0));
             let b = builds()
-                .filter(|b| key(b.id).is_none())
+                .filter(|b| self.scored_key(b).is_none())
                 .map(|b| (b.id, b.pos, b.z, 1));
             u.chain(b)
                 .filter_map(|(id, p, z, class)| {
@@ -6964,7 +7000,7 @@ impl Input {
                     volumes: Volumes {
                         units: &self.volumes,
                         builds: &self.build_volumes,
-                        keys: &self.buildings,
+                        keys: self.keys(),
                     },
                 };
                 let boxed = view.boxed(&self.selection, self.building, drag);
@@ -7469,9 +7505,7 @@ pub(crate) mod tests {
 
     /// The script's lobby, built from its choices, or why not.
     pub(crate) fn lobby() -> Result<FreeRunner, String> {
-        let root = std::env::var_os("RON_INSTALL")
-            .map(std::path::PathBuf::from)
-            .unwrap_or_else(|| "../../game".into());
+        let root = crate::driven::install_path();
         let install = rondata::Install::new(&root);
         if !install.looks_valid() {
             return Err(format!("no install at {}", root.display()));
@@ -10418,9 +10452,7 @@ pub(crate) mod tests {
             .unwrap_or_else(|_| {
                 format!("{home}/ron-data/AppData/Roaming/Microsoft Games/Rise of Nations/Logs")
             });
-        let install = std::env::var_os("RON_INSTALL")
-            .map(std::path::PathBuf::from)
-            .unwrap_or_else(|| "../../game".into());
+        let install = crate::driven::install_path();
         let mut out: Vec<std::path::PathBuf> = [logs.into(), install.join("external-recgames")]
             .iter()
             .filter_map(|d: &std::path::PathBuf| std::fs::read_dir(d).ok())
@@ -13362,10 +13394,15 @@ pub(crate) mod tests {
             std::collections::BTreeMap::new();
         static KEYS: std::collections::BTreeMap<ObjId, BuildKey> =
             std::collections::BTreeMap::new();
+        static SITES: std::collections::BTreeMap<ObjId, u8> = std::collections::BTreeMap::new();
         Volumes {
             units: &EMPTY,
             builds: &EMPTY,
-            keys: &KEYS,
+            keys: Keys {
+                built: &KEYS,
+                sites: &SITES,
+                reveal: false,
+            },
         }
     }
 
@@ -17308,9 +17345,7 @@ pub(crate) mod tests {
     /// Caravan 26 where the original's do, and answers `verify_trade` from
     /// its own routes. `None` when the captures are not on this machine.
     pub(crate) fn run1164_walk() -> Option<FreeRunner> {
-        let root = std::env::var_os("RON_INSTALL")
-            .map(std::path::PathBuf::from)
-            .unwrap_or_else(|| "../../game".into());
+        let root = crate::driven::install_path();
         let install = rondata::Install::new(&root);
         let logs = crate::world::gamelog_dir();
         let start = logs.join("gamelog-run1150-greatsahara-american-modern-start.txt");
@@ -17543,9 +17578,7 @@ pub(crate) mod tests {
     /// install's `<BUILD>` volumes and each building's piece as the window
     /// gives them ([`Input::set_buildings`] of `placed_buildings`).
     fn keyed_input(scene: &Scene, player: u8) -> Option<Input> {
-        let root = std::env::var_os("RON_INSTALL")
-            .map(std::path::PathBuf::from)
-            .unwrap_or_else(|| "../../game".into());
+        let root = crate::driven::install_path();
         let install = rondata::Install::new(&root);
         let loaded = rondata::load::load(&install).ok()?;
         let rules = install.rules().ok()?;
@@ -17560,9 +17593,7 @@ pub(crate) mod tests {
     /// **The window's unit volumes from the install** (item 5437):
     /// `crate::world::World`'s own loader, [`crate::world::unit_volumes`].
     fn unit_volumes() -> Option<std::collections::BTreeMap<i32, Vec<rondata::artdata::Volume>>> {
-        let root = std::env::var_os("RON_INSTALL")
-            .map(std::path::PathBuf::from)
-            .unwrap_or_else(|| "../../game".into());
+        let root = crate::driven::install_path();
         let install = rondata::Install::new(&root);
         let graphs: Vec<String> = install
             .units()
@@ -18382,18 +18413,14 @@ pub(crate) mod tests {
     /// **Ours' good volumes from the install** (item 5465), keyed by the
     /// good's `TypeIndex` ([`rondata::artdata::good_volumes`]).
     fn good_volumes() -> std::collections::BTreeMap<i32, Vec<rondata::artdata::Volume>> {
-        let root = std::env::var_os("RON_INSTALL")
-            .map(std::path::PathBuf::from)
-            .unwrap_or_else(|| "../../game".into());
+        let root = crate::driven::install_path();
         rondata::artdata::good_volumes(&rondata::Install::new(&root))
     }
 
     /// **Ours' goody box volumes from the install** (item 5471,
     /// [`rondata::artdata::item_volumes`]).
     fn item_volumes() -> Vec<rondata::artdata::Volume> {
-        let root = std::env::var_os("RON_INSTALL")
-            .map(std::path::PathBuf::from)
-            .unwrap_or_else(|| "../../game".into());
+        let root = crate::driven::install_path();
         rondata::artdata::item_volumes(&rondata::Install::new(&root))
     }
 
@@ -18496,20 +18523,25 @@ pub(crate) mod tests {
     /// A recording under the home folder, walked to `frame` as
     /// [`run2538_walk`] says.
     fn recorded_walk(rcx: &str, frame: i64) -> Option<FreeRunner> {
-        let root = std::env::var_os("RON_INSTALL")
-            .map(std::path::PathBuf::from)
-            .unwrap_or_else(|| "../../game".into());
+        let root = crate::driven::install_path();
         let install = rondata::Install::new(&root);
         let home = std::env::var_os("HOME").unwrap_or_default();
         let path = std::path::Path::new(&home).join(rcx);
         if !install.looks_valid() || !path.is_file() {
+            let audited = std::env::var_os("RON_FIXTURE_AUDIT_DIR").is_some();
+            assert!(
+                !audited,
+                "no install or no {} under the gate",
+                path.display()
+            );
             println!("skipping: no install or no {}", path.display());
             return None;
         }
-        let rec = rondata::recgame::read(&path.to_string_lossy()).ok()?;
-        let roster = rondata::lobby::Roster::read(&root).ok()?;
-        let choices = crate::recording::choices_of(&rec, &roster).ok()?;
-        let loaded = rondata::load::load(&install).ok()?;
+        // Both stand, so nothing past here skips (item 5503, parked 5489b).
+        let rec = rondata::recgame::read(&path.to_string_lossy()).expect("the recording reads");
+        let roster = rondata::lobby::Roster::read(&root).expect("the install's roster");
+        let choices = crate::recording::choices_of(&rec, &roster).expect("the header's lobby");
+        let loaded = rondata::load::load(&install).expect("the install loads");
         let (r, _) = FreeRunner::from_choices(&loaded, &choices, sim::Tuning::RON);
         let mut r = r.with_stream(rondata::input::Stream::pump(&rec));
         r.run_to(frame, None, |_| {});
@@ -18559,7 +18591,7 @@ pub(crate) mod tests {
     /// under the packet's display reveal, no modifier held.
     #[test]
     fn a_box_s_three_walks_against_the_original_s_on_run2538() {
-        box_walks_agree(BOX_WALK_RUN2538, true, None, BOX_WALK_RUN2538_AGREED);
+        box_walks_agree(BOX_WALK_RUN2538, true, BOX_WALK_RUN2538_AGREED);
     }
 
     /// **The same boxes with the display reveal off** (item 5501, §112.7):
@@ -18568,20 +18600,193 @@ pub(crate) mod tests {
     const BOX_WALK_FOG_RUN2538: &str = include_str!("box_walk_fog_run2538.tsv");
 
     /// **The empty box's walks in a game with fog, against the
-    /// original's** (item 5501, §112.7). The 12 boxes that part are one
-    /// building's, `6/2005`, which slot 0 has seen under construction and
-    /// never finished (`ever_seen` `0x41`, `ever_seen_completed` `0x50`):
-    /// `WallOut::is_force_construction@0063e220` gives it its construction
-    /// piece's volume, and ours has no such arm (parked 5501a). With that
-    /// volume put in by hand every box agrees.
+    /// original's** (items 5501 and 5503, §112.7, §112.8). Twelve boxes are
+    /// over `6/2005`, which slot 0 has seen under construction and never
+    /// finished (`ever_seen` `0x41`, `ever_seen_completed` `0x50`): 2,998
+    /// of 3,010 before [`Keys::of`] gave it its construction slot's box.
     #[test]
     fn a_box_s_three_walks_in_fog_against_the_original_s_on_run2538() {
         let all = 3010;
-        let red = (2998, all, all, 2998, all, 0);
-        box_walks_agree(BOX_WALK_FOG_RUN2538, false, None, red);
-        let forced = Some((ObjId { who: 6, o: 2005 }, BuildKey::Construction(0)));
-        let green = (all, all, all, all, all, 0);
-        box_walks_agree(BOX_WALK_FOG_RUN2538, false, forced, green);
+        let agreed = (all, all, all, all, all, 0);
+        box_walks_agree(BOX_WALK_FOG_RUN2538, false, agreed);
+    }
+
+    /// **`FORCE_SITE_AGREED`** (item 5503, §112.8): per packet, the
+    /// answers of `tools/recomp/force_site.py`'s table ours gives, the
+    /// answers in all (eight cases a building and seat), then the
+    /// construction slots, agreed and in all.
+    const FORCE_SITE_AGREED: [(usize, usize, usize, usize); 2] =
+        [(3712, 3712, 464, 464), (3456, 3456, 432, 432)];
+
+    /// **The door a site is judged by, against the original's own
+    /// function** (item 5503, §112.8): `WallOut::is_force_construction
+    /// @0063e220` run on every building of run2538's and run1992's packets
+    /// from each seat, as the packet stands and with one word poked for
+    /// each exit (`visible`, `infiltrated`, not started, `reveal_map` 3,
+    /// the observer, the display reveal), beside
+    /// [`sim::Sim::is_force_construction`] under the same writes; and
+    /// `GraphicPieces::get_construct_gpiece@00907840`'s slot beside
+    /// [`Input::sites`], finished buildings and farms with the rest.
+    #[test]
+    fn a_seat_s_sites_against_the_original_s_on_two_packets() {
+        let packets = [
+            (
+                include_str!("force_site_run2538.tsv"),
+                ROW19_RCX,
+                RUN2538_PACKET_FRAME,
+            ),
+            (
+                include_str!("force_site_run1992.tsv"),
+                RUN1992_RCX,
+                RUN1992_PACKET_FRAME,
+            ),
+        ];
+        for ((table, rcx, frame), want) in packets.into_iter().zip(FORCE_SITE_AGREED) {
+            let Some(r) = recorded_walk(rcx, frame) else {
+                return;
+            };
+            let input = keyed_input(&r.scene(None), 0).expect("the install's volumes");
+            let mut s = r.sim().clone();
+            let (mut agreed, mut all, mut slots, mut of) = (0, 0, 0, 0);
+            let mut parted = Vec::new();
+            for line in table.lines().filter(|l| !l.starts_with('#')) {
+                let f: Vec<&str> = line.split('\t').collect();
+                let n = |i: usize| f[i].parse::<i32>().expect("a number");
+                let (seat, who, o) = (n(0) as u8, n(1) as u8, n(2) as i16);
+                let b = s
+                    .buildings
+                    .iter()
+                    .position(|b| b.alive && (b.owner, b.index) == (who, o))
+                    .unwrap_or_else(|| panic!("frame {frame}: no building {who}/{o}"));
+                for (case, theirs) in "-cvisroR".chars().zip(f[3].chars()) {
+                    let kept = s.buildings[b].clone();
+                    let reveal_map = s.ai.lobby.reveal_map;
+                    let bd = &mut s.buildings[b];
+                    if case != '-' {
+                        bd.ever_seen_completed = 0;
+                    }
+                    match case {
+                        'v' => bd.visible |= 1 << seat,
+                        'i' => bd.infiltrated |= 1 << seat,
+                        's' => bd.started = false,
+                        'r' => s.ai.lobby.reveal_map = 3,
+                        _ => {}
+                    }
+                    let viewer = (case != 'o').then_some(seat);
+                    // The display reveal is the client's exit: `Keys::of`.
+                    let mut b_scene = s.observe(viewer).buildings;
+                    b_scene.retain(|x| (x.id.who, x.id.o) == (who, o));
+                    b_scene[0].active = true;
+                    let piece = [(b_scene[0].id, BuildKey::Piece(1))].into();
+                    let keys = Keys {
+                        built: &piece,
+                        sites: &input.sites,
+                        reveal: case == 'R',
+                    };
+                    let ours = matches!(keys.of(&b_scene[0]), Some(BuildKey::Construction(_)));
+                    (s.buildings[b], s.ai.lobby.reveal_map) = (kept, reveal_map);
+                    all += 1;
+                    if ours == (theirs == '1') {
+                        agreed += 1;
+                    } else {
+                        parted.push(format!(
+                            "seat {seat} {who}/{o} {case}: {theirs}, ours {ours}"
+                        ));
+                    }
+                }
+                of += 1;
+                let slot = input.sites.get(&ObjId { who, o }).copied();
+                if slot.map(i32::from) == Some(n(4)) {
+                    slots += 1;
+                } else {
+                    parted.push(format!("{who}/{o}: slot {}, ours {slot:?}", n(4)));
+                }
+            }
+            println!("SITES frame {frame}: {agreed} of {all}, slots {slots} of {of}");
+            assert_eq!((agreed, all, slots, of), want, "{parted:#?}");
+        }
+    }
+
+    /// **`PRESS_FOG_AGREED`** (item 5503, §112.8): of the 888 pixels of
+    /// `force_site.py --press`'s grid, those where ours' press selects what
+    /// the original's click keeps, then the pixels it keeps `6/2005` at
+    /// where [`building_score`] is within [`SIGHT_DRIFT`] of its score, and
+    /// those pixels in all. Two part: (1640, 1010), where the site's box
+    /// ends some two units inside its radius, and (1480, 840), a unit of
+    /// ours before the original's building.
+    const PRESS_FOG_AGREED: (usize, usize, usize) = (886, 168, 169);
+
+    /// What ours' line of sight costs a score low on run2538's screen, in
+    /// world units: the same buildings taken as finished on the same
+    /// pixels stand as far off (§112.8), and the finished piece's score is
+    /// some 80 away from the site's there.
+    const SIGHT_DRIFT: f64 = 5.0;
+
+    /// **The press over a building the seat takes for a site, against the
+    /// original's** (item 5503, §112.8): `Console::left_click@007c3bc0`
+    /// from seat 0 in fog at every tenth pixel around run2538's `6/2005`,
+    /// scored by `WallOut::distance_to_bounding_volume@0063dab0` on its
+    /// construction slot's box.
+    #[test]
+    fn a_press_in_fog_against_the_original_s_on_run2538() {
+        let Some(r) = run2538_walk() else {
+            return;
+        };
+        let mut want = std::collections::BTreeMap::<(i32, i32), (ObjId, f32)>::new();
+        for line in include_str!("press_fog_run2538.tsv")
+            .lines()
+            .filter(|l| !l.starts_with('#'))
+        {
+            let f: Vec<&str> = line.split('\t').collect();
+            let n = |i: usize| f[i].parse::<i32>().expect("a number");
+            let id = ObjId {
+                who: n(3) as u8,
+                o: n(4) as i16,
+            };
+            let bits = u32::from_str_radix(f[5], 16).expect("the score's bits");
+            want.insert((n(1), n(2)), (id, f32::from_bits(bits)));
+        }
+        let (terrain, c, scene) = (r.terrain(), run2538_camera(), r.scene(Some(0)));
+        let v = View {
+            sim: Some(r.sim()),
+            ..view(&c, &scene, &terrain)
+        };
+        let mut input = Input {
+            volumes: std::sync::Arc::new(unit_volumes().expect("the install's volumes")),
+            ..keyed_input(&r.scene(None), 0).expect("the install's volumes")
+        };
+        let site = ObjId { who: 6, o: 2005 };
+        let b = scene.buildings.iter().find(|b| b.id == site);
+        let b = b.expect("the building");
+        let (mut agreed, mut scores, mut over) = (0, 0, 0);
+        let mut parted = Vec::new();
+        for y in (840..=1070).step_by(10) {
+            for x in (1400..=1760).step_by(10) {
+                let theirs = want.get(&(x, y)).copied();
+                input.group_who = 0;
+                input.press_select(&v, x, y);
+                let got = input.selection.first().copied();
+                if got == theirs.map(|(id, _)| id) {
+                    agreed += 1;
+                } else {
+                    parted.push(format!("({x}, {y}): the original {theirs:?}, ours {got:?}"));
+                }
+                if let Some((_, score)) = theirs.filter(|(id, _)| *id == site) {
+                    over += 1;
+                    let ours = v.sight(x, y).and_then(|s| {
+                        let key = input.scored_key(b)?;
+                        building_score(&v, &s, b, key, &input.build_volumes, x, y)
+                    });
+                    if ours.is_some_and(|d| (d - f64::from(score)).abs() < SIGHT_DRIFT) {
+                        scores += 1;
+                    } else {
+                        parted.push(format!("({x}, {y}): the score {score}, ours {ours:?}"));
+                    }
+                }
+            }
+        }
+        println!("PRESS FOG: {agreed} of 888, scores {scores} of {over}");
+        assert_eq!((agreed, scores, over), PRESS_FOG_AGREED, "{parted:#?}");
     }
 
     /// Every box of [`BOX_WALK_GRIDS`] from seats 0 and 1 against `table`,
@@ -18589,7 +18794,6 @@ pub(crate) mod tests {
     fn box_walks_agree(
         table: &str,
         reveal: bool,
-        forced: Option<(ObjId, BuildKey)>,
         agreed: (usize, usize, usize, usize, usize, usize),
     ) {
         let Some(r) = run2538_walk() else {
@@ -18638,7 +18842,6 @@ pub(crate) mod tests {
                 reveal,
                 ..keyed_input(&r.scene(None), seat).expect("the install's volumes")
             };
-            input.buildings.extend(forced);
             for &(gx0, gy0, gx1, gy1, step, w, h) in &BOX_WALK_GRIDS {
                 for y0 in (gy0..=gy1).step_by(step as usize) {
                     for x0 in (gx0..=gx1).step_by(step as usize) {
@@ -18832,6 +19035,34 @@ pub(crate) mod tests {
         let clear = rondata::prefs::DEFAULT_PREFS & !0x20_0000;
         let got = box_cases_agree(BOX_UNFILTERED_RUN1992, clear, &r, &run1992_camera());
         assert_eq!(got, (180, 180), "run1992's rows, the filter off");
+    }
+
+    /// **A transport that carries a worker is one, in the box's cull**
+    /// (items 5493a and 5503, §112.8): `box_walk.py --aboard 0x32` over
+    /// run1992's transports, the first unit aboard each made a Citizen on
+    /// both sides. `GroupData::count@00711720`'s `COUNT_WORKERS(1)` and
+    /// mode 5 both read it. Ours without `ferries` in either agrees on
+    /// fewer; 22 of the 68 rows' groups move with the one word.
+    #[test]
+    fn a_box_over_a_transport_with_a_worker_aboard_against_the_original_s() {
+        let Some(mut r) = recorded_walk(RUN1992_RCX, RUN1992_PACKET_FRAME) else {
+            return;
+        };
+        let s = r.sim_mut_for_a_test();
+        let first: Vec<usize> = (0..s.units.len())
+            .filter(|&u| s.units[u].open())
+            .filter_map(|u| s.cargo_chain(u).first().copied())
+            .collect();
+        for u in first {
+            s.units[u].type_index = 0x32;
+        }
+        let got = box_cases_agree(
+            include_str!("box_aboard_run1992.tsv"),
+            rondata::prefs::DEFAULT_PREFS,
+            &r,
+            &run1992_camera(),
+        );
+        assert_eq!(got, (68, 68), "run1992's transports, a Citizen aboard");
     }
 
     /// The same over run1164's aircraft: mode 4 keeps the air domain.
@@ -22840,9 +23071,7 @@ pub(crate) mod tests {
 
     /// The install's [`Roster`], or `None` with no install.
     pub(crate) fn install_roster() -> Option<Roster> {
-        let root = std::env::var_os("RON_INSTALL")
-            .map(std::path::PathBuf::from)
-            .unwrap_or_else(|| "../../game".into());
+        let root = crate::driven::install_path();
         let install = rondata::Install::new(&root);
         if !install.looks_valid() {
             return None;
@@ -22877,9 +23106,7 @@ pub(crate) mod tests {
     #[test]
     fn the_panel_roster_of_the_recordings_on_disk() {
         let files = recordings_on_disk();
-        let root = std::env::var_os("RON_INSTALL")
-            .map(std::path::PathBuf::from)
-            .unwrap_or_else(|| "../../game".into());
+        let root = crate::driven::install_path();
         let install = rondata::Install::new(&root);
         if files.is_empty() || lobby().is_err() || !install.looks_valid() {
             println!("skipping: no .rcx on disk, no lobby or no install");
@@ -23396,9 +23623,7 @@ pub(crate) mod tests {
             println!("skipping: no panels on disk (RON_PANELS_DIR, ~/ron-data/panels)");
             return;
         }
-        let root = std::env::var_os("RON_INSTALL")
-            .map(std::path::PathBuf::from)
-            .unwrap_or_else(|| "../../game".into());
+        let root = crate::driven::install_path();
         let art = crate::frame::slots::SlotArt::load(&root).expect("the slots' art");
         let frame_of = |f: &str| -> i64 { f.rsplit('-').next().unwrap().parse().unwrap() };
         // Per held file, its frame and the original's boxed adds by
@@ -23591,9 +23816,7 @@ pub(crate) mod tests {
             println!("skipping: no panels on disk (RON_PANELS_DIR, ~/ron-data/panels)");
             return;
         }
-        let root = std::env::var_os("RON_INSTALL")
-            .map(std::path::PathBuf::from)
-            .unwrap_or_else(|| "../../game".into());
+        let root = crate::driven::install_path();
         let art = crate::frame::slots::SlotArt::load(&root).expect("the slots' art");
         let frame_of = |f: &str| -> i64 { f.rsplit('-').next().unwrap().parse().unwrap() };
         type Adds = std::collections::BTreeMap<(i32, i32), (i32, Vec<Slot>)>;
@@ -23752,9 +23975,7 @@ pub(crate) mod tests {
                     .join("ron-data/pages")
             });
         let files = tsvs_in_tree(&dir).unwrap_or_default();
-        let root = std::env::var_os("RON_INSTALL")
-            .map(std::path::PathBuf::from)
-            .unwrap_or_else(|| "../../game".into());
+        let root = crate::driven::install_path();
         if files.is_empty() || !root.join("data").is_dir() {
             println!("skipping: no pages on disk (RON_PAGES_DIR, ~/ron-data/pages) or no install");
             return;
@@ -24138,9 +24359,7 @@ pub(crate) mod tests {
         let unit_cells = unit_cells_on_disk();
         let group_cells = group_cells_on_disk();
         let spell_cells = spell_cells_on_disk();
-        let root = std::env::var_os("RON_INSTALL")
-            .map(std::path::PathBuf::from)
-            .unwrap_or_else(|| "../../game".into());
+        let root = crate::driven::install_path();
         let art = crate::frame::slots::SlotArt::load(&root).expect("the slots' art");
         let mut spell_row = (0, 0, 0, 0, 0);
         // Item 4911: one object's spells, as laid, against the original's.
@@ -26091,9 +26310,7 @@ pub(crate) mod tests {
     #[test]
     fn a_button_s_help_is_the_original_s_text_k_of_m() {
         use rondata::load::{BASE_BUILDTYPES, BASE_TECHTYPES, BASE_UNITTYPES};
-        let root = std::env::var_os("RON_INSTALL")
-            .map(std::path::PathBuf::from)
-            .unwrap_or_else(|| std::path::PathBuf::from("../../game"));
+        let root = crate::driven::install_path();
         let (Ok(strings), Ok(xml)) = (
             std::fs::read_to_string(root.join("Data/internal_strings.xml")),
             std::fs::read_to_string(root.join("Data/help.xml")),
