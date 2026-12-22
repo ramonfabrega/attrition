@@ -108,7 +108,9 @@ pub(crate) const THIRTY_EIGHTH_PAGES: [EndPage; 8] = [
 /// the winners' and losers' slot masks, the two types. A prediction.
 pub(crate) const THIRTY_EIGHTH_PREDICTED: [(i32, u8, u8, i32, i32); 8] = [
     (8_153, 0b1000_0000, 0b0111_1111, 5, 5),
-    (12_362, 0b1010_0000, 0b0101_1111, 3, 5),
+    // Item 5534: 12_362 and slots 5 and 7 -> the original's own frame, with
+    // row 2017 whole to its close.
+    (11_587, 0b0101_0000, 0b1010_1111, 3, 5),
     (18_519, 0b1111_1101, 0b0000_0010, 0, 0),
     (20_807, 0b0000_0000, 0b0001_0001, -1, 2),
     // Item 5532: 14_631 -> 14_602, a defeated leader's cities off the
