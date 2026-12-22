@@ -11056,8 +11056,8 @@ Three residues past the word. The first two are pinned in the value test:
   entrenched engine's better spot). No capture on this disk reaches it
   with a human's engine. run44's AI engines do (`CASTORDER` over an
   attack on 245), and that is not a golden window.
-- **A player's ground order** (`attack_unit 0`): the peace test and the
-  walk into range. No command here issues one.
+- ~~**A player's ground order** (`attack_unit 0`)~~: item 5499,
+  `docs/CLIENT_INPUT.md` §110.5; its walk into range is one reading.
 - **`unit_masks |= 0x11000`** is not kept by this crate, which is the
   same as its strike.
 - **The rush-rules gate** in `can_attack_ground`.

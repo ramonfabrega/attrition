@@ -174,7 +174,9 @@ impl Sim {
 
     /// **`Group::action_unitmask@006fcb90(mask, set)`** for the one mask a
     /// recording carries, `0x100` (item 4291, `docs/CLIENT_INPUT.md` §31.1,
-    /// `docs/SCOUT.md` §13 item 8); returns the members it toggled, and 0
+    /// `docs/SCOUT.md` §13 item 8), and the air repeat's `0x200000` (item
+    /// 5499, §110.5), which walks every live member, a plane too, and
+    /// writes the bit alone; returns the members it toggled, and 0
     /// for any other mask, which this crate does not carry. `set` is never
     /// read. Over the live members, a plane (vslot `+0xc0`) skipped: the
     /// first member's bit decides (clear, it is set; set, it is cleared),
@@ -185,11 +187,23 @@ impl Sim {
     /// went. SEAM: `unit_masks &= ~0x4000000`, the human block's
     /// scout-idle message bit, is the console's and is not carried.
     pub fn group_action_unitmask(&mut self, g: &Group, mask: i32) -> usize {
+        let mut set = true;
+        let mut n = 0;
+        if mask == 0x20_0000 {
+            for &u in &g.list {
+                // `:24`-`:26`: vslot `+8`, the slot's bit.
+                if !self.units[u].open() {
+                    continue;
+                }
+                set = set && !self.unit_repeats_air(u);
+                self.units[u].repeat_toggled = set != self.unit_can_carry_air(u);
+                n += 1;
+            }
+            return n;
+        }
         if mask != 0x100 {
             return 0;
         }
-        let mut set = true;
-        let mut n = 0;
         for &u in &g.list {
             if !self.units[u].alive() || self.is_plane(u) {
                 continue;
@@ -1987,8 +2001,10 @@ impl Sim {
     ///   `returning 0`, `mandatory 1` and the action bit; a flight home
     ///   writes the base as its home, no target, `returning 1`,
     ///   `mandatory 1` and the action bit;
-    /// - **any other member**'s "inside" is its `inside_up`. A strike
-    ///   needs it; a flight home gives `add_strafe_order(−1, −1, base,
+    /// - **any other member**'s "inside" is its `inside_up`, or under an
+    ///   `AIR_PATROL` or an `AIR_ATTACK_GROUND` that order's home, where a
+    ///   missile takes nothing (item 5499, `docs/CLIENT_INPUT.md` §110.5).
+    ///   A strike needs it; a flight home gives `add_strafe_order(−1, −1, base,
     ///   who, 1, QUEUE_NEW, 1)` unless the member already stands in that
     ///   base.
     ///
@@ -2003,9 +2019,8 @@ impl Sim {
     ///
     /// SEAMs, none reached by run223: the `NUCLEARMISSILE` arm, the missile arm of each gate, the empty-tank
     /// arms (this crate carries no fuel, so a tank is never empty), the
-    /// `FIGHTERBOMBER` `home_base` gate, a carrier as the base, the
-    /// `AIR_PATROL`/`AIR_ATTACK_GROUND` home as the "inside" (no member
-    /// holds either), and the war test (always allowed). A strike from
+    /// `FIGHTERBOMBER` `home_base` gate, a carrier as the base,
+    /// and the war test (always allowed). A strike from
     /// inside a base is [`Sim::strike_from_inside`]: a missile's three
     /// gates, a plane's none (item 3968).
     pub fn group_action_flight(&mut self, g: &Group, target: Obj, kind: Flight) {
@@ -2105,11 +2120,19 @@ impl Sim {
                 continue;
             }
             let inside = self.units[u].inside;
+            // `6fba3b`'s `is_air` of the member's order: under an
+            // `AIR_PATROL` or an `AIR_ATTACK_GROUND` a missile takes
+            // nothing, and any other plane's "inside" is that order's home
+            // (item 5499). A `STRAFE` was re-pointed above.
+            let air = self.current_air(u);
+            if air.is_some() && self.profile(Obj::Unit(u)).has(crate::combat::mask::MISSILE) {
+                continue;
+            }
             match kind {
                 // A strike from inside a base: `crate::air`'s inside arm
                 // (`docs/ORDERS.md` §38.2, item 836).
                 Flight::Strike => {
-                    if let Some(b) = inside {
+                    if let Some(b) = air.map_or(inside, |a| a.home) {
                         self.strike_from_inside(u, b, target);
                     }
                 }

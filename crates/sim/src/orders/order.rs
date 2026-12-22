@@ -850,8 +850,8 @@ pub struct AttackGroundOrder {
     pub sea: bool,
     /// `+0x10` — the shots left to count: 2 on `fight`'s push, 1 once
     /// `do_attack_ground` has fired, and the ready frame at 1 ends the
-    /// order. A player's ground click would carry 0, which this crate has
-    /// no command for.
+    /// order. A player's ground click carries 0 and is never counted (item
+    /// 5499).
     pub attack_unit: u8,
 }
 
