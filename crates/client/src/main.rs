@@ -1137,13 +1137,15 @@ fn write_screenshot(dir: &Path, rgba: &[u8], size: (u32, u32)) -> Result<PathBuf
 
 /// **A window the mouse's capture can name** (item 5482,
 /// `docs/CLIENT_INPUT.md` §107): ours' two of the original's, the main
-/// view's `Console` and the minimap's `WorldMap`. The menu, the end
-/// window and the diplomacy panel are asked ahead of them (§107.1 row 14,
-/// cut).
+/// view's `Console` and the minimap's `WorldMap`, and the diplomacy
+/// screen, which is modal and takes the mouse whole while it is open (item
+/// 5505, §115.4). The menu and the end window are asked ahead of them
+/// (§107.1 row 14, cut).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum MouseWindow {
     Console,
     Minimap,
+    Diplomacy,
 }
 
 struct App {
@@ -1273,6 +1275,9 @@ struct App {
     /// with none on the harness's opening screen.
     #[cfg(test)]
     pointer_poke: Option<i32>,
+    /// The codes `Console::map_click@007c3b30` was handed: a test's.
+    #[cfg(test)]
+    map_clicks: Vec<i32>,
     /// **The scene's `SCREENSHOT` flag** (item 5376, §75): ctrl alt S
     /// toggles it, as `exec_keymap`'s entry 9 toggles bit `0x12`; the next
     /// drawn frame is written by [`write_screenshot`] and toggles it back,
@@ -1388,6 +1393,8 @@ impl App {
             minted: Vec::new(),
             #[cfg(test)]
             pointer_poke: None,
+            #[cfg(test)]
+            map_clicks: Vec::new(),
             shot_owed: false,
             #[cfg(test)]
             feedback: 0,
@@ -3015,6 +3022,7 @@ impl App {
             (MouseWindow::Minimap, false, false) => self.map_left_up(),
             (MouseWindow::Minimap, true, true) => self.map_right_down((x, y)),
             (MouseWindow::Minimap, false, true) => self.map_right_up((x, y)),
+            (MouseWindow::Diplomacy, ..) => {}
         }
     }
 

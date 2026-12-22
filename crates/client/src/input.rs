@@ -3296,6 +3296,11 @@ pub struct Input {
     /// `None` is `Console::clear@007cbc50`'s (0, −1), which
     /// `Game::init_console` runs.
     pub drag_form: Option<(i8, i8)>,
+    /// **`Console::drag_x`/`drag_y`** (item 5505, §115.5): the ground
+    /// under the right press, converted at the press
+    /// (`Console::down@007cd8f0` :69-83) and moved by the seventeen keys
+    /// under the drag. `None` before any, or off the ground.
+    pub drag_at: Option<Pos>,
     /// The left presses that cycled `drag_form` since the right press
     /// (item 5418, §82): `Console::down@007cd8f0`'s `(drag_form + 1) % 5`
     /// each, applied by [`Input::press_form`] at the release.
