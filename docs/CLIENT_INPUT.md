@@ -12184,8 +12184,8 @@ What is printed, by what becomes of the game:
 
 A-16's six rows were readings. `tools/recomp/mouse_capture.py` now runs five of them whole on run1164's packet
 (frame 4528, slot 1); the menu's stays a reading. **Built in ours by item 5505** (§115.6): the 82 chains run through
-ours' window, 82 of 82 on the original's pins, 62 red on the base. Item 5511 runs 80 more, on the
-windows §107.4 cut, and item 5514 21 on a button (§115.8, §115.9). **Built by item 5517** (§115.10): 183 of 183.
+ours' window. Items 5511 and 5514 run 101 more, on the windows §107.4 cut and a button (§115.8, §115.9). **Built by
+item 5517** (§115.10): 183 of 183.
 
 ### 115.1 The run
 
@@ -12330,7 +12330,7 @@ taken, so it selects no type. That last arm was read and not run (§115.5): it s
 80 chains join the 82 (`panels()`; then 162 chains, 565 events, 0 off their pins;
 `~/ron-data/mouse-capture/routes-1164-5511.tsv`): fourteen on each of five windows, and ten on the chat box and the
 minimap's capture. **Each window takes its own presses and releases and issues nothing; a notch over it does nothing.**
-Ours parted on 65 until item 5517 (§115.10):
+Built, §115.10:
 
 | chain, on any of the five | the original |
 | --- | --- |
@@ -12357,8 +12357,6 @@ With the chat box open the original gives it every press and release, wherever t
 
 Between and above them the bar is the console's: the parents of the left two carry style 2, which passes a pixel
 through. The buttons are windows of their own, over these.
-
-What is not run is §115.10's.
 
 ### 115.9 A button of the bar, run: its click is the release's, never the leave's (item 5514)
 
@@ -12389,7 +12387,7 @@ click's `+0x2a8`. The other button's release clears `internal_capture`, which ca
 
 ### 115.10 Built: the list of windows, one modal and the buttons (item 5517)
 
-183 of 183 chains through ours' window, 83 red on the base; any that parts is red.
+183 of 183 chains, 83 red on the base.
 
 - `App::modal()` names the end window, the menu, ctrl Q's question, the chat box and the diplomacy screen. It takes
   every press, release, move and notch, writes no holder and ends no stroke.
@@ -12397,7 +12395,7 @@ click's `+0x2a8`. The other button's release clears `internal_capture`, which ca
   `the_bar_s_windows_are_the_original_s`), the console. A stroke is measured by the console's moves alone.
 - `App::on_button` clicks at the release. `hud::button_at` is the finder that the hit test and `hud::event` both ask.
 - Losing the focus clears `internal_capture` (`OnActivate@00549b30`; 5511b).
-- The edge scroll asks nothing of the left stroke (§95.1 row 34).
+- The edge scroll ignores a left stroke (§95.1 row 34).
 
 **Readings**: the menu's, ctrl Q's and the end window's `set_modal`; the focus; the right side's buttons route as the
 grid's. **Not run**: a double press on a button, its timed repeat; another size than 1920 x 1080 (`IFaceSelected`'s
