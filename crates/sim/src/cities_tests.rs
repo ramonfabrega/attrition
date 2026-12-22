@@ -2452,7 +2452,7 @@ fn an_inca_unit_killed_by_an_enemy_refunds_a_quarter_of_its_price() {
         sim.economy.ledgers[0].bucket, start,
         "not the Inca, no refund"
     );
-    sim.economy.holdings[0].inca = true;
+    sim.cities.nation[0].inca = true;
     sim.inca_refund(victim, Obj::Unit(mate));
     assert_eq!(sim.economy.ledgers[0].bucket, start, "its own side's kill");
     let price = sim.price_of(0, foot);
@@ -9471,6 +9471,126 @@ fn the_activation_head_s_city_count_is_lowered_again() {
     assert_eq!(sim.buildings[b].ty, Some(t.town), "converted");
     assert!(!sim.tech[0].has_city, "no record yet: the count is 0 again");
     assert!(!sim.cities.nation[0].chinese, "and the gate is shut");
+}
+
+/// **The caps ask the nation's bonus every frame** (item 5539, row 2021 of
+/// the thirty-eighth on 1663, `docs/RECGAME.md` §70):
+/// `Leader::gather@006ce280:58` runs `calc_resource_caps@006ce900` outside
+/// the reassembly gate, and its four nation arms call `has_tribe_bonus`
+/// themselves. A nomad's first city completes and the very next frame caps
+/// by the bonus, whatever frame its rate is next assembled on.
+#[test]
+fn a_nomad_s_first_city_opens_its_nation_s_cap_on_the_next_frame() {
+    use crate::economy::Resource;
+    let caps = |tribe: i64| {
+        let mut sim = world_sim();
+        let t = install_types(&mut sim);
+        sim.ai.lobby.starting_town = 0;
+        sim.sync_setup_from_lobby();
+        sim.set_tribe(0, tribe);
+        let b = sim
+            .place_building(0, t.village, tile_pos(32, 32))
+            .expect("the first city is a foothold");
+        while !sim.holdings_due(0, sim.frame) {
+            sim.tick();
+        }
+        sim.tick();
+        let before = sim.economy.ledgers[0].cap;
+        finish(&mut sim, b);
+        // The frame under test is not a reassembly's: the copy is stale.
+        sim.economy.ledgers[0].dirty = false;
+        assert!(!sim.holdings_due(0, sim.frame));
+        sim.tick();
+        (before, sim.economy.ledgers[0].cap)
+    };
+    let t = Tuning::RON;
+    for (tribe, good, percent) in [
+        (7, Resource::Food, t.egyptian_food_commerce),
+        (10, Resource::Timber, t.french_timber_commerce),
+        (2, Resource::Wealth, t.inca_wealth_cap),
+        (11, Resource::Metal, t.british_commerce),
+    ] {
+        let (before, after) = caps(tribe);
+        let (i, base) = (good.index(), t.commerce_cap[0]);
+        assert_eq!(before[i], base * 16, "tribe {tribe}: no city, no bonus");
+        assert_eq!(
+            after[i],
+            base * (100 + percent) / 100 * 16,
+            "tribe {tribe}: the city stands"
+        );
+    }
+}
+
+/// **The Dutch interest asks every frame too**: `do_gather@006ce450:117`
+/// calls `has_tribe_bonus(0x16)` itself, so a Dutch nomad's stockpile earns
+/// from the frame after its first city completes.
+#[test]
+fn a_dutch_nomad_s_interest_starts_the_frame_after_its_first_city() {
+    let i = crate::economy::Resource::Timber.index();
+    let earned = |tribe: i64| {
+        let mut sim = world_sim();
+        let t = install_types(&mut sim);
+        sim.ai.lobby.starting_town = 0;
+        sim.sync_setup_from_lobby();
+        sim.set_tribe(0, tribe);
+        let b = sim
+            .place_building(0, t.village, tile_pos(32, 32))
+            .expect("the first city is a foothold");
+        while !sim.holdings_due(0, sim.frame) {
+            sim.tick();
+        }
+        sim.tick();
+        let before = sim.economy.ledgers[0].income[i];
+        finish(&mut sim, b);
+        sim.economy.ledgers[0].dirty = false;
+        assert!(!sim.holdings_due(0, sim.frame));
+        sim.tick();
+        sim.economy.ledgers[0].income[i] - before
+    };
+    assert_eq!(earned(11), 0, "the British earn no interest");
+    assert!(earned(22) > 0, "the Dutch do, from the next frame");
+}
+
+/// **A first city is worn before its nation's bonus opens** (item 5539, row
+/// 2021 on 1683, `docs/RECGAME.md` §70): `Build::activate@00623e20` counts
+/// the city (`:503`) after `Cities::init_city` and `City::find_buildings`
+/// (`:479`, `:482`), so an Indian nomad's first city wears its site values
+/// at the radius without `INDIANS_CITY_RADIUS`, and a second city, or a
+/// first one in a lobby with a starting town, at the radius with it.
+#[test]
+fn an_indian_nomad_s_first_city_is_worn_without_the_bonus() {
+    let worn = |town: i32, tribe: i64, first: bool| {
+        let mut sim = world_sim();
+        let t = install_types(&mut sim);
+        sim.ai.lobby.starting_town = town;
+        sim.sync_setup_from_lobby();
+        // Four tiles are one cell's ring.
+        sim.tables.tuning.indians_city_radius = 4;
+        sim.set_tribe(0, tribe);
+        if !first {
+            let _ = city_at(&mut sim, &t, 0, 8, 8);
+        }
+        for y in 0..16 {
+            for x in 0..16 {
+                let cell = Cell::new(x, y);
+                let mut d = sim.world.cell_data(cell);
+                d.val = 64;
+                sim.world.set_cell_data(cell, d);
+            }
+        }
+        let b = sim.init_build(0, t.village, tile_pos(40, 40), false);
+        sim.activate(b, false, true);
+        assert!(sim.buildings[b].active, "the city completes");
+        assert_eq!(sim.cities.nation[0].indians, tribe == 21, "open after it");
+        (0..16)
+            .flat_map(|y| (0..16).map(move |x| Cell::new(x, y)))
+            .map(|c| i32::from(sim.world.cell_data(c).val))
+            .sum::<i32>()
+    };
+    let (plain, wide) = (worn(2, 11, true), worn(2, 21, true));
+    assert!(wide < plain, "a wider disk wears more: {wide} {plain}");
+    assert_eq!(worn(0, 21, true), plain, "a nomad's first");
+    assert_eq!(worn(0, 21, false), wide, "a nomad's second");
 }
 
 /// **A Barracks-trained unit garrisons in a Siege Factory or a Factory**

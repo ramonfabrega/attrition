@@ -24226,6 +24226,11 @@ pub(crate) const FIFTH: Battery = Battery {
 /// is the scout's test of a rival, so who 2's scout walks no ring round
 /// defeated who 5's cities on tick 1828), all eight pinned as found by the
 /// pass of 2026-12-22.
+/// The thirty-eighth joined when items 5533 and 5539 made row 2021 whole
+/// (a Nomad start's first city opens its nation's bonus where the original
+/// counts it: who 6's `6/2000` a Large City on 1348, who 7's food cap 1232
+/// on 1663, the world's cells round `3/2000` on 1683), all eight pinned as
+/// found by the pass of 2026-12-22.
 #[cfg(test)]
 pub(crate) const SPENT: &[&Battery] = &[
     &FIRST,
@@ -24263,6 +24268,7 @@ pub(crate) const SPENT: &[&Battery] = &[
     &super::held_thirty_fourth::THIRTY_FOURTH,
     &super::held_thirty_fifth::THIRTY_FIFTH,
     &super::held_thirty_seventh::THIRTY_SEVENTH,
+    &super::held_thirty_eighth::THIRTY_EIGHTH,
 ];
 
 /// **The batteries whole as found** (the pass of 2026-12-06, DECISIONS 176

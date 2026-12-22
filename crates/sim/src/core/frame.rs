@@ -163,6 +163,17 @@ impl Sim {
                 // (item 5172, run2246).
                 self.economy.holdings[who].virtual_reality =
                     self.holds_virtual_reality_bonus(player);
+                // And the nation's bonus, which the caps' four arms (the
+                // British, Egyptians, French and Inca) and `do_gather@
+                // 006ce450:117`'s Dutch interest each ask `has_tribe_bonus`
+                // for there: row 2021's `7/2000`, an Egyptian nomad's first
+                // city, completes on 1662 and theirs' food cap is 1232 on
+                // 1663, where the flags read at the last reassembly held
+                // ours at 1120 to 1665 (item 5539, run2873). The British
+                // taxation asks inside the reassembly
+                // (`calc_gather@006ceee0:368`), so it reads the copy made
+                // on its own frame and this moves nothing there.
+                self.refresh_nation_income_flags(player);
                 // `do_gather`'s escrow arm reads `escrow_rate` on every frame,
                 // and a human never escrows (`docs/AI.md` §98).
                 self.economy.holdings[who].escrow_rate = if self.cities.nation[who].human {
