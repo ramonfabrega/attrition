@@ -18122,7 +18122,7 @@ ours' prediction, `PREDICTED`, for the takes to score:
 | 4 | `VICTORY` 4, `TIME_LIMIT` 0 | none | 13,500 | slot 7 wins alone, type 6 |
 | 5 | `VICTORY` 4, `TIME_LIMIT` 0, `GAME_RULES` 8 | 1 2 3 1 2 3 1 2 | 14,883 | the limit passes on 13,500; the human is conquered, type 0 |
 | 6 | `VICTORY` 5, `CHAIRS` 0, `TEAM_STYLE` 0 | 0 0 1 1 0 0 1 1 | 1,800 | the human falls alone, type 4 |
-| 7 | `VICTORY` 5, `CHAIRS` 0 | none, then 0 0 0 0 1 1 1 | 5,400 | slots 4 and 5 on 1,800, 1 and 6 on 3,600 (2 and 6 until item 5532), the human on 5,400 |
+| 7 | `VICTORY` 5, `CHAIRS` 0 | none, then 0 0 0 0 1 1 1 | 5,400 | slots 4 and 5 on 1,800, 1 and 6 on 3,600, the human on 5,400 |
 
 **Three choices the walks made.**
 
