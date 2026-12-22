@@ -8359,7 +8359,7 @@ refuses the file with its number (`drive::parse`, `drive::line`).
 
 | line | what is delivered |
 |---|---|
-| `key K [C]` | K down, then K up. K is a name (`Enter`, `Escape`, `Space`, `Tab`, `Backspace`, `Delete`, `Insert`, `Home`, `End`, `PageUp`, `PageDown`, `Up`, `Down`, `Left`, `Right`, `F1` to `F12`, `Shift`, `Control`, `Alt`; `Numpad0` to `Numpad9`, the keypad's digit, delivered as its character with the digit beside it, §77) or one character, as winit names the key under the modifiers held. C is its character without them (winit's `key_without_modifiers`, which the unit cycles key on, §55): `key > .`. Left out, it is K's own character in lower case, and none for a named key |
+| `key K [C]` | K down, then K up. K is a name (`Enter`, `Escape`, `Space`, `Tab`, `Backspace`, `Delete`, `Insert`, `Home`, `End`, `PageUp`, `PageDown`, `Up`, `Down`, `Left`, `Right`, `F1` to `F12`, `Shift`, `Control`, `Alt`; `Numpad0` to `Numpad9`, `NumpadDecimal`, the keypad's digit, delivered as its character with the digit beside it, §77) or one character, as winit names the key under the modifiers held. C is its character without them (winit's `key_without_modifiers`, which the unit cycles key on, §55): `key > .`. Left out, it is K's own character in lower case, and none for a named key |
 | `down K [C]`, `up K [C]` | one half of it |
 | `mods [shift] [ctrl] [alt]` | the modifiers held from here on, the window's `ModifiersChanged`; `mods` alone lets them go. It presses no key: a drive that wants the Shift key's own event writes `down Shift` |
 | `move X Y` | the pointer at a pixel of the window |
