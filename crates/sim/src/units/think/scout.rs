@@ -538,11 +538,6 @@ impl Sim {
             }
             let list = self.cities_of(leader);
             let n = list.len() as i32;
-            if self.trace.trace_phases {
-                let d: Vec<String> = list.iter().map(|&c| { let k = &self.cities.cities[c]; format!("[{c} alive {} at {:?} reg {:?} scouted {:#x}]", k.alive, k.pos.cell(), k.reg, k.scouted) }).collect();
-                let l = format!("PROBE leader {leader} u {who}/{} defeated {} region {region} near {near} {}", self.units[u].index, self.leaders.defeated[leader as usize], d.join(" "));
-                self.mark(&l);
-            }
             if n <= 0 {
                 continue;
             }
