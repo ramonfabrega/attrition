@@ -165,11 +165,6 @@ impl CameraFeel {
         camera.parallel_distance = next.clamp(ZOOM_MIN_PDIST.min(now), ZOOM_MAX_PDIST.max(now));
     }
 
-    /// Zoom by smooth trackpad pixel scroll delta (positive zooms in).
-    pub fn zoom_pixels(camera: &mut render::Camera, pixels: f32) {
-        Self::zoom_lines(camera, pixels / ZOOM_PIXEL_DIVISOR);
-    }
-
     /// Pan the camera along screen right/down axes (rotated by `dir_angle`)
     /// and clamp to the map's world extent when known.
     pub fn pan(camera: &mut render::Camera, right: f32, down: f32, extent: Option<(i32, i32)>) {
@@ -1935,7 +1930,7 @@ mod tests {
         assert_eq!(cam.parallel_distance, ZOOM_MAX_PDIST);
 
         let before_px = cam.parallel_distance;
-        CameraFeel::zoom_pixels(&mut cam, 120.0);
+        CameraFeel::zoom_lines(&mut cam, 120.0 / ZOOM_PIXEL_DIVISOR);
         assert!(
             cam.parallel_distance < before_px,
             "trackpad pixel scroll zooms in"

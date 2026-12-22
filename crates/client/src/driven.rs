@@ -533,11 +533,20 @@ fn own_unit(d: &Driver) -> sim::observe::ObjId {
 
 /// A pixel `(x, y)` of the opening screen a press selects nothing at.
 fn bare_ground(d: &mut Driver) -> (i32, i32) {
+    bare_ground_where(d, |_, _| true)
+}
+
+/// [`bare_ground`]'s first pixel that `holds`: the first of all is off the
+/// map.
+fn bare_ground_where(
+    d: &mut Driver,
+    holds: impl Fn(&mut Driver, (i32, i32)) -> bool,
+) -> (i32, i32) {
     for y in (200..700).step_by(37) {
         for x in (200..1700).step_by(41) {
             d.app.input.selection.clear();
             d.click(MouseButton::Left, x, y);
-            if d.app.input.selection.is_empty() {
+            if d.app.input.selection.is_empty() && holds(d, (x, y)) {
                 return (x, y);
             }
         }

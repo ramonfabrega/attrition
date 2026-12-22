@@ -17986,12 +17986,12 @@ track starts its body's speeds at 0.
 
 ## 213. The ways of the end arms, and the eight no game has fired
 
-*Item 5487's first act: the lister of the thirty-seventh battery
-(`rondata::diff::held_thirty_seventh`). The lines are reading-backed, held
-against the decompile export. Which ways have fired is read off ours' end of
-each closed game (`game_end::ENDS`), whose tick the original's receipt
-confirms and whose winner it does not. The eight are not declared: no row, run
-or file is pinned (DECISIONS 197 §4).*
+*Item 5487, the lister of the thirty-seventh battery
+(`rondata::diff::held_thirty_seventh`), and item 5504, its declaration with its
+mint. The lines are reading-backed, held against the decompile export. Which
+ways have fired is read off ours' end of each closed game (`game_end::ENDS`),
+whose tick the original's receipt confirms and whose winner it does not. The
+declaration is held against the value sweep's own files. No game is taken yet.*
 
 **The ways** (`GameDaemon::process_victory@00730ef0`, over the 151 closed games
 of the thirty-six batteries):
@@ -18055,6 +18055,38 @@ ours' prediction, `PREDICTED`, for the takes to score:
   the human sits out two rounds. The second leaves team 1 with one seat, and
   the third goes the seat way.
 
+**The declaration** (item 5504). Game `k` is row `WAY_ROW0 + k`, rows 2008 to
+2015: the eight after the thirty-sixth's block, and a base of their own because
+`row - END_ROW0` is a place in that battery's eight. Its run is `run2850 + k`,
+reserved until the pass takes it. Its page is its `VICTORY` value's sweep page
+with only the named settings and the teams moved, held twice. In the crate,
+each page equals `value_page` with those moves. On disk, each minted file's
+option bytes and slots equal the sweep file's with those moves, each moved byte
+off the sweep's. `TEAM_STYLE` is no sweep value, so row 2014 is held to
+`VICTORY` 5's file with that byte named beside `CHAIRS`.
+
+| row | game | sweep file | moved off it, beside the teams | war (packages) | marches (soldiers) |
+|---|---|---|---|---|---|
+| 2008 | 0 | v079 | `WONDERWIN` 5 → 0 (the teams stand) | 123 | 18 (104) |
+| 2009 | 1 | v085 | `POPWIN` 8 → 0 | 113 | 6 (48) |
+| 2010 | 2 | v079 | `POPWIN` 8 → 0 | 109 | 2 (6) |
+| 2011 | 3 | v081 | `SCORE_GOAL` 4 → 0 | 113 | 6 (39) |
+| 2012 | 4 | v082 | `TIME_LIMIT` 1 → 0 | 122 | 15 (92) |
+| 2013 | 5 | v082 | `TIME_LIMIT` 1 → 0, `GAME_RULES` 1 → 8 | 72 | 14 (75) |
+| 2014 | 6 | v083 | `CHAIRS` 3 → 0, `TEAM_STYLE` 1 → 0 | 39 | none |
+| 2015 | 7 | v083 | `CHAIRS` 3 → 0 | 111 | 6 (41) |
+
+**Each minted file, played back in ours, ends as the table above says**
+(`the_thirty_seventh_s_files_end_in_ours_as_predicted`): the file's own
+packages through the game-end walk, so the prediction stands on what the
+original will be given and not on the lister's walk alone.
+
+**Past ours' close a file holds little fighting.** The mint's walk goes on to
+24,000 over a game ours has decided. Since items 5484 to 5486 ours has every
+arm, so the human marches no more after it; row 2014's falls on 1,800 and never
+marches. If the original plays past ours' close, the take still scores every
+frame, on a quieter game than the thirty-sixth's files gave.
+
 **The ways with no game:**
 
 - **Global Government** under `VICTORY` 0: ours keeps no
@@ -18074,8 +18106,9 @@ ours' prediction, `PREDICTED`, for the takes to score:
   one reading walked by ours.
 - **What else `TEAM_STYLE` 0 (Diplomacy) moves in the original.** Ours reads it
   in few places, and no declared game has set it with this arm.
-- **The declaration**: the rows, the runs (2850 to 2857), the files and the
-  wars.
+- ~~**The declaration**: the rows, the runs (2850 to 2857), the files and the
+  wars.~~ Declared with its mint, item 5504 (above). The runs are reserved and
+  not made.
 
 ## 214. Reserved for the next item on the parity track
 

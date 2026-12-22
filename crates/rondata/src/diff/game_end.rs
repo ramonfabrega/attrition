@@ -489,14 +489,14 @@ pub(crate) const ENDS: &[(usize, u8, u8, i32, i32)] = &[
 ];
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::{ENDS, GAME_END};
     use crate::diff::held_out::tests::paths;
     use crate::diff::held_out::{BATTERIES, Battery};
 
     /// One closed row, as both sides end it.
     #[derive(Clone, Debug)]
-    struct End {
+    pub(crate) struct End {
         row: usize,
         run: usize,
         /// The pin's `last`: theirs' last state, and its last frame entered.
@@ -505,11 +505,11 @@ mod tests {
         receipt: Option<(bool, i32)>,
         /// The first state our walk holds `game_over` on, walked to `last + 1`
         /// and at most [`SLACK`] past it.
-        over: Option<i32>,
-        won: u8,
-        defeated: u8,
-        victory_type: i32,
-        defeat_type: i32,
+        pub(crate) over: Option<i32>,
+        pub(crate) won: u8,
+        pub(crate) defeated: u8,
+        pub(crate) victory_type: i32,
+        pub(crate) defeat_type: i32,
         /// Whether a defeated seat of ours holds an army.
         armed: bool,
     }
@@ -555,7 +555,14 @@ mod tests {
         ))
     }
 
-    fn walk(loaded: &crate::load::Loaded, b: &Battery, k: usize, last: i32) -> Option<End> {
+    /// Battery `b`'s row `k`, its file played back in ours to its end or to
+    /// [`SLACK`] past `last`; `None` with no file.
+    pub(crate) fn walk(
+        loaded: &crate::load::Loaded,
+        b: &Battery,
+        k: usize,
+        last: i32,
+    ) -> Option<End> {
         let (Some(rcx), _) = paths(b, k) else {
             return None;
         };

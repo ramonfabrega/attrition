@@ -2101,7 +2101,9 @@ carry. The hot-keyed script mints 24 of 24 and the recorded hot keys 8 of 8. The
   the key map and the nation hot keys (alt) have declined it. A computer leader's console (`leader_flags & 4` clear)
   selects an army instead. With ctrl (`0x20000`) and no shift (`0x10000`), and a selection, it calls
   `GroupOut::issue_hotkey@00708800(who × 0x12 + key)`; with an empty selection it adds a screen group itself (`clear`
-  1, `valid` 1, the camera's point and zoom). With ctrl and shift it is `Group::action_hotkey`, which issues nothing.
+  1, `valid` 1, the camera's point and zoom). ~~With ctrl and shift it is `Group::action_hotkey`, which issues nothing.~~
+  With ctrl and shift it issues `hotkey` with `clear` 1 and `valid` 0, which empties the slot (§116.2, run on a packet);
+  `action_hotkey` is an observer's arm.
 - **The issuer**: `GroupOut::issue_hotkey` issues nothing in a playback (`semaphore & 0x10`). Otherwise
   `CommandManager::issue_hotkey@00941fd0(group, key, 0)` writes the package's group (`add_group`) and the command:
   byte `0x22`, `[group][clear][valid][x f32][y f32][zoom]`, `0x19` bytes. With a group, `clear` is 0; with the camera
@@ -2213,8 +2215,9 @@ the slot the command names (§22.4).
 - **The slot's remaining writers** include `find_group` (a rename, `docs/GROUPS.md`), and whatever puts the capital in
   F1 before the first frame. A slot no hot key wrote reads as `HotKeyGroups::clear` left it.
 - **The screen group** (ctrl and a key with nothing selected) is not minted: its `x` and `y` are the camera's floats.
-- **The ctrl-and-shift arm** (`Group::action_hotkey`) and the plain key's recall of a group are the interface's and
-  issue nothing; they are not built.
+- ~~**The ctrl-and-shift arm** (`Group::action_hotkey`) and the plain key's recall of a group are the interface's and
+  issue nothing; they are not built.~~ Read wrong for ctrl and shift, which empties the slot by an order; the recall
+  issues nothing. Both are run in §116 and not built.
 
 - **Entered by a capture** (item 4378, run1671b; `rondata::blind::TRACES`): ctrl and 1 over the selected capital in a live game enter `GroupOut::issue_hotkey`,
   `CommandManager::issue_hotkey` and `process_hotkey` on 724.
@@ -11230,9 +11233,11 @@ quad and the console everywhere else. `on_mouse` writes `internal_capture` as `W
 - **The hit test asks the minimap's `check_mouse_accept`** (§107.4, a reading). A press, a release or a move
   that no holder takes, over a pixel off the minimap's quad, writes `moving_cam` 0. ~~So in the last chain the
   camera stops following once the left is let go over the main view.~~ **Refuted by the run** (§115.2):
-  the minimap is asked only inside its own window's rect, so the original's goes on following.
+  the minimap is asked only inside its own window's rect, so the original's goes on following, and so does ours
+  (item 5505).
 
-**The driven test** (`driven::capture::the_ten_chains_route_as_the_original_s`) runs the instrument's ten
+**The driven test** (`driven::capture::the_ten_chains_route_as_the_original_s`; since item 5505
+`the_chains_route_as_the_original_s`, these ten and §115's 72) runs the instrument's ten
 chains through `App::on_mouse`. It records each event's receiver, its calls (`cam` when the camera moved,
 `click` when the console fed a press, a click or a box) and the holder after it. It then records `dragging`
 and the minted orders' bytes (`rondata::commands::encode`). The minimap's pixel is its middle and the main
@@ -11898,7 +11903,8 @@ The table is `input::tests::PANEL_ROWS`. **Ours, as found, agreed on 90 of 155 r
 - **The arrows are the original's**: `Camera::check_scroll@008440f0` pans on the held `keystate[0x25]` to `[0x28]`
   (§71.1). They have no key-map entry, so P21 never counts them, and the list has them no longer.
 - **F3 is taken.** No entry a game reaches is on it (418 is the script editor's). `Console::on_key_down@007cc210` then
-  recalls hot-key group 12 on plain F3, as F1 to F8 do 10 to 17 (§67). It is the list's last key, and item 5507's.
+  recalls hot-key group 12 on plain F3, as F1 to F8 do 10 to 17 (§67). It is the list's last key, and item 5509's
+  (§116.5).
 
 ### 113.4 The build (item 5506)
 
@@ -12042,7 +12048,8 @@ What is printed, by what becomes of the game:
 ## 115. The minimap's follow, the other buttons, the wheel, a decided game and the diplomacy screen, run on the routing (item 5494, `docs/CLIENT_FIDELITY.md` F09)
 
 A-16's six rows were readings. `tools/recomp/mouse_capture.py` now runs five of them whole on run1164's packet
-(frame 4528, slot 1); the menu's stays a reading. **Nothing here is built in ours yet**: §115.6 is the build.
+(frame 4528, slot 1); the menu's stays a reading. **Built in ours by item 5505** (§115.6): the 82 chains run through
+ours' window, 82 of 82 on the original's pins, 62 red on the base.
 
 ### 115.1 The run
 
@@ -12146,43 +12153,147 @@ projected into `select_x`/`select_y` (`world_to_screen`, `7cc350`): the drag's s
 by one key. A point off the map moves nothing and is still taken. The compare is on the whole key, so one with
 shift, ctrl or alt is none of these (a reading); the 192 unit step under shift is then never reached.
 
-### 115.6 The build, in ours
+### 115.6 Built: the seven rows in ours' `App` (item 5505)
 
-Ours' column is **read** from `crates/client` at the base, not run.
-
-| # | the original's rule | ours at the base |
+| # | the original's rule | ours |
 | --- | --- | --- |
-| 1 | a hit test writes `moving_cam` 0 only inside the quad's bounding box and off the quad | `App::map_refuses`: any pixel off the quad |
-| 2 | every button's press writes `internal_capture` and its release clears it; the minimap's middle click drops its `mouse_capture` | `on_mouse` returns on the middle and the extras ahead of the routing |
-| 3 | a decided game: `is_dragging_formation` 0; no right release issues, on the main view or the minimap | `Input::cycles_form`, `console_right_up` and `map_right_up` never ask `Sim::game_over` |
-| 4 | the diplomacy screen takes every press, release and notch; `set_modal` at its opening; `dragging` and `moving_cam` stand | `diplomacy_press` takes a left press on a line; the rest reaches the game |
-| 5 | the wheel goes to the window that `get_mouse_window` names: the width under a drag, the zoom on the console, nothing on the minimap or with the middle held | `Delivered::Wheel` zooms always; the width is `press_form`'s at the release |
-| 6 | the seventeen keys move the drag's ground anchor and are taken | no arm; the anchor is a pixel, unprojected at the release |
-| 7 | the menu's opening writes `moving_cam` 0 (`MainMenuBase::exec` :24-26, a reading) | `minimap_held` stands under the menu |
+| 1 | a hit test writes `moving_cam` 0 only inside the quad's bounding box and off the quad | `App::map_refuses` asks the quad's box, then the quad |
+| 2 | every button's press writes `internal_capture` and its release clears it; the minimap's middle click drops its `mouse_capture` | `App::button` routes all of them; a middle release in the window of its press, and any extra release, is `App::map_click` |
+| 3 | a decided game: `is_dragging_formation` 0; no right release issues, on the main view or the minimap | `Input::cycles_form` and `App::decided` ask `leaders.victory_checked`, the bit itself (`game_over` is `semaphore[2]`'s) |
+| 4 | the diplomacy screen takes every press, release and notch; `set_modal` at its opening; `dragging` and `moving_cam` stand | `MouseWindow::Diplomacy`, and `App::modals_opened` at the opening |
+| 5 | the wheel goes to the window that `get_mouse_window` names | `App::on_wheel`: `Input::widen` under a drag, the zoom on the console, nothing on the minimap or with the middle held |
+| 6 | the seventeen keys move the drag's ground anchor and are taken | `App::anchor_key` ahead of the keymap, `Input::nudge` by `input::anchor_step` |
+| 7 | the menu's opening writes `moving_cam` 0 (a reading) | `App::modals_opened` |
 
-Row 6 needs the anchor kept as the press's ground point, as `drag_x`/`drag_y` are (§115.7, 5494a). The test is
-`driven::capture`'s, its ten pins given their third number and the 72 beside them, red first on the base.
+**The press is written at the press** (5494a closed). `Input::right_down` keeps `drag_form`/`drag_form_mod` off the
+group on every main-view right press, and `drag_at`, the ground under it, from `dragging` 0; the release reads them.
+Before, ours converted the press's pixel, and read the group's formation, at the release. An order a script mints
+feeds the release alone, and still reads its own view (`Input::drag_live`).
+
+**The test** is `driven::capture::the_chains_route_as_the_original_s`: `mouse_capture.py`'s 82 chains, written from that
+file and held to it by `the_pins_are_the_instrument_s`. Each event's receiver, its calls and the holder after it; then
+`dragging`, the order's bytes and `moving_cam`; and the width and the anchor's move where a pin has them. **82 of 82.
+Red on the base: 62 of 82.** The twenty that were right already: nine of the first ten (all but the last, whose third
+number was 0), and `mid_main_release_map`, `right_held_mid_map_left_main`, `map_right`, `decided_left`,
+`decided_map_left`, `follow_corner`, `wheel`, `wheel_still_target`, `wheel_empty`, `wheel_left` and `wheel_both`. The
+second of them is the ratified row's refuted counterexample (§115.3): both sides cycle.
+
+**The order's fields** are `the_wheel_and_the_keys_reach_the_order`'s, since the chains count bytes alone: a move after a
+camera that moved 700 units under the drag goes to the press's ground; one notch in two halves, then Right and PageUp,
+mint width 55 at (+96, −96); shift Right moves nothing; Home at 50 units from the west edge moves nothing and is
+taken, so it selects no type. That last arm was read and not run (§115.5): it stays a reading of
+`WorldData::is_valid`.
 
 ### 115.7 The three questions (DECISIONS 201 §5), and what is not established
 
-- **Readings**: ours' column; row 7; the whole-key compare; that the window procedure hands `OnMouseWheel` one a
-  notch (`mouse_wheel_sensitivity` is 1 on the packet; the caller was not found by name in the export).
+- **Readings**: row 7; the whole-key compare; a key whose moved point is off the map; that the window procedure hands
+  `OnMouseWheel` one a notch (`mouse_wheel_sensitivity` is 1 on the packet; the caller was not found by name in the
+  export); a left press under a standing 1 keeps `select_x` and `drag_stamp` (`Console::down` :69-87), run at one
+  pixel only (`diplo_under_left`).
 - **Not run**: a move whole (`H` is its hit test); the end window and the menu under a chord; the wheel under the
   minimap's own capture; the diplomacy button's own click, and the clicks inside the screen; a double middle
-  click; a key whose moved point is off the map.
-- **The orders' bytes** are counted (27), not compared field for field: the width and the anchor are read off the
-  console, not off the package.
-- **Cut**: what `map_click`'s five codes do. `docs/CLIENT_INPUT.md` §47.5's three entries name codes 1, 2 and 5.
-- **5494a, a reading**: the original's anchor is the ground under the press **at the press**. Ours converts the
-  press's pixel at the release (`Event::RightDrag`, `ground_at(view, x0, y0)`), so a camera that moved during the
-  drag moves the order's point.
+  click.
+- **The orders' bytes** in the instrument are counted (27), not compared field for field: the width and the anchor are
+  read off the console there, and off the order in ours.
+- **Ours, not the original's**: the middle button's pan, begun only on the main view and stopped by a modal window; a
+  trackpad's parts of a notch, added up to whole ones for the width by `wheel_accum`'s rule (a second's rest or a
+  turn starts afresh) and passed whole to the zoom; the diplomacy panel's lines, which act on the press, so the press
+  that shuts it keeps its release; the minimap's own frame, which is the console's; the anchor's rounding (§1).
+- **Cut**: what `map_click`'s 3, 4 and 5 look up in the keymap (§47.5), so a middle or an extra click still does
+  nothing; the bar's Diplomacy button, which the original answers under its screen and ours draws and does not press.
+- ~~**5494a, a reading**: the original's anchor is the ground under the press **at the press**.~~ Built (item 5505,
+  §115.6).
 
-## 116. Reserved for the next item on the client track
+## 116. The hot-key group's keys, run on the packet: the first act (item 5507)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+*Item 5507, 2026-12-21. No score moved and nothing of ours is built: `docs/PLAY.md` has no row for this yet. The build
+is §116.5's. `tools/recomp/recall_keys.py` ran the handler whole on run1164's packet (map 7, frame 4528), 255 rows,
+every run returned, in about a second. It prints the table again on demand, so the table is not committed.*
+
+### 116.1 How it was run
+
+`Console::on_key_down@007cc210(key)`, unstubbed but for what a packet lacks: the sounds (their numbers are recorded),
+the message line, the log line, and `Camera::update_transforms@008430a0`, which writes no `loc`, zoom or pan. The seat
+is slot 1's, poked the game's one human in a lobby's own game (no playback, multiplayer or reveal bit). The named
+slot of `HotKeyGroups`, the select group and the camera are poked. **The packet holds one stored group a leader**: F1's,
+its capital (`own` rows: `1:2000`). It holds no dead unit of the seat's, so plane 68's live bit is poked clear.
+
+**The key map goes first** (`KeyMap::lookup@007d4780`, no selection, a citizen, the capital: one answer each):
+
+| modifiers | keys an entry takes |
+|---|---|
+| none, shift, ctrl, ctrl shift | none: all eighteen reach the hot-key arm |
+| alt | F1 (4), F2 (26), F3 (27), F5 (63), F6 (64), F7 (65), F8 (68) |
+| ctrl alt | 1, 2, 3 (116 to 118), F2 (60), F5 (62), F7 (66) |
+| shift alt | 0 to 9 (130, 121 to 129) |
+
+Alt with a key no entry holds runs `exec_keymap` with no entry: the feedback sound (320) and nothing else.
+
+### 116.2 What each press does
+
+The slot is `who × 18 + key`, the digits 0 to 9 and F1 to F8 10 to 17. Every row below is the packet's.
+
+| press | the slot | what happens | package | sound |
+|---|---|---|---|---|
+| plain | a group, not the one selected | the select group becomes the slot's, members in its order; the camera stays | none | 136, then the voice |
+| plain | empty | **the select group is emptied** | none | the voice's call, on nobody |
+| plain | the group already selected | the camera goes to the group (§116.3) | none | 136, then the voice |
+| plain or shift | a screen group (`valid` 1) | the camera to its point and zoom; the selection stays | none | 137 |
+| shift | a group of the same kind, or nothing selected | its live members join the selection (`1,88` and `45` give `1,88,45`) | none | none |
+| shift | a group of the other kind, or empty | nothing | none | none |
+| ctrl | any, something selected | the group is stored (§22) | the `group`, then `hotkey(slot, 0, 0, −1.0, −1.0, 0)` | 138 |
+| ctrl | any, nothing selected | the screen is stored | `hotkey(slot, 1, 1, x, y, zoom)`, no `group` | 139, a message |
+| ctrl shift | any | **the slot is emptied**, whatever is selected | `hotkey(slot, 1, 0, −1.0, −1.0, 0)`, no `group` | none |
+
+- **A recall mints nothing**; the three ctrl forms are the only packages.
+- **A dead member** is copied by the plain press with the rest (`1,68`) and left out by shift. In a game the slot has
+  lost it already (`HotKeyGroups::kill@00714e30`, §22.5).
+- **An `F` key on an empty slot** has an arm of its own: where leader `n − 1` is a human in a game of one person, `Fn`
+  selects that leader's object 2000 and moves the camera to it, with no sound (F2's rows, slot 1 the human). The test
+  for "empty" reads slot `key` and not `who × 18 + key`: leader 0's slots, whoever sits. So F2 did this over a stored
+  group too, slot 11 being empty. In a game whose person is leader 0 it is F1 with its group lost.
+
+### 116.3 The second press's camera
+
+`GroupData::get_loc@0070e030` names the point: the building's own, or the group's leader's. With the camera at it
+exactly, the zoom goes to its nearest, level 6 (`Camera::set_in@00844930`). Within `0x480` on both axes, or while a pan
+runs, the camera jumps to it. Farther on either axis it pans: `panning` 1 and `pan_to` the point. Rows at offsets 0, 1,
+`0x480`, one unit past it on either side and mid-pan, over a unit and the capital, all agree with that.
+
+The pan itself is read, not run: `Camera::check_zoom@00843c30`, once a drawn frame from `Scene::render@008b3270`, steps
+each axis by the larger of half the distance left and `0x300`, leaves an axis nearer than `0x300` alone, and sets the
+point when both are.
+
+### 116.4 The pause, and ours as found
+
+**The original's pause is on two keys**, both to `TurnControl::issue_toggle_pause@00956b40` (§13): `KEYMAP_OPTION_PAUSE` (89, the Pause key) and `KEYMAP_OPTION_PAUSE2` (90, P).
+Ours answers both already (`App::game_key`). A Mac's keyboard has no Pause key, so **a person presses P**. F3 is
+hot-key slot 12 and nothing else, so ours' F3 goes, and nothing has to take its place.
+
+Ours was read against the table and not run on it. It agrees on ctrl over a selection. It parts on every plain recall,
+on shift where a member joins, on ctrl with nothing selected (nothing sent), and on **ctrl shift, where ours stores
+the group and the original empties the slot**. Our simulation also starts with F1's slot empty.
+
+### 116.5 The build
+
+1. The simulation's F1 slot: `Game::run@00584590` stores each leader's capital in it before the first frame, on a
+   start that is not a load. `hotkey.rs`'s SEAM names it. Run1562's whole dump and this packet are the two oracles.
+2. `Event::Hotkey` with the modifiers: ctrl shift's empty and ctrl's screen group, both forms `Sim::process_hotkey`
+   already takes. The screen group's `x` and `y` are the camera's floats, so §1's rounding rule has to be met or amended.
+3. The recall, plain and shift, from `Sim::hotkey_slot`; the shift join sorts by type as `SelectGroup::add@00716c10`.
+4. The second press's three camera arms and the pan (§116.3).
+5. F3 out of the pause arm and of `play::keys::OURS`; the Escape menu's two labels read `(F3)` and should read `(P)`;
+   `driven.rs` presses F3 for a pause in three places.
+6. The row in `docs/PLAY.md`, its test driven through the window's routing on this table's rows.
+
+### 116.6 What is not established
+
+- The seat is a poked one. The rows of a leader's own computer console (`ArmiesOut::select_army`), of an observer and
+  of a multiplayer game were not run.
+- `get_loc`'s order arm (a group whose stored origin is over `0x180` from its leader) was not entered.
+- What `solo_init@005883e0` adds: in a solo game each human's `F(10 + i)` slot also takes human `i`'s object, which is
+  F1 again for a person at leader 0.
+- The numbers 136 to 139 are `SoundGlobal::play`'s arguments; which file each plays was not looked up.
 
 ## 117. Reserved for the next item on the client track
 

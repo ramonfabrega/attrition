@@ -228,7 +228,7 @@ const NOT_A_DIFFER: &[(&str, &str)] = &[
     ),
     (
         "diff/held_thirty_seventh.rs",
-        "the thirty-seventh's lister (item 5487): every way of process_victory's end arms at the decompile export's lines, asked of each closed game's end, and the eight pages that fire the unfired ones, each walked in ours to its close; it reads no dumped record's fields until its declaration lands with its mint",
+        "parity held out's thirty-seventh (items 5487 and 5504): the lister of every way of process_victory's end arms at the decompile export's lines, asked of each closed game's end, and the eight pages that fire the unfired ones, each walked in ours to its close; each page declared on the Huge map with eight seats as its VICTORY value's sweep page with only the named settings and the teams moved, and its mint, its human fighting from round 1, played back in ours to its predicted end, a battery of held_out's scored by checksum::playback's twelve state checksums; it reads the rule lobbies' GAMEINFO blocks, the export's one function and no dumped record's fields",
     ),
     (
         "diff/held_thirty_sixth.rs",

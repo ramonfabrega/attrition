@@ -1137,13 +1137,15 @@ fn write_screenshot(dir: &Path, rgba: &[u8], size: (u32, u32)) -> Result<PathBuf
 
 /// **A window the mouse's capture can name** (item 5482,
 /// `docs/CLIENT_INPUT.md` §107): ours' two of the original's, the main
-/// view's `Console` and the minimap's `WorldMap`. The menu, the end
-/// window and the diplomacy panel are asked ahead of them (§107.1 row 14,
-/// cut).
+/// view's `Console` and the minimap's `WorldMap`, and the diplomacy
+/// screen, which is modal and takes the mouse whole while it is open (item
+/// 5505, §115.4). The menu and the end window are asked ahead of them
+/// (§107.1 row 14, cut).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum MouseWindow {
     Console,
     Minimap,
+    Diplomacy,
 }
 
 struct App {
@@ -1174,6 +1176,16 @@ struct App {
     /// `key_without_modifiers`): shift `.` is `>` and alt `.` another
     /// glyph, and the unit cycles key on the bare key (item 5324).
     bare_key: Option<char>,
+    /// The keypad's digit of the key now delivered (item 5505): its
+    /// virtual key is not the digit row's.
+    pad_key: Option<u8>,
+    /// `GetKeyState(4)`, the middle button held (item 5505, §115.5): the
+    /// console's wheel is then its middle click.
+    middle_held: bool,
+    /// `Camera::wheel_accum` under a formation drag, in notches, and when
+    /// the last came (`Console::on_mouse_wheel@007ccfa0` :31-47): a
+    /// trackpad's parts of a notch add up to one.
+    wheel_accum: (f32, u64),
     /// The `~` console's window (item 5470, §104): its history,
     /// `previous` and ours' clipboard, kept across its lines.
     console_win: console::ConsoleWin,
@@ -1273,6 +1285,9 @@ struct App {
     /// with none on the harness's opening screen.
     #[cfg(test)]
     pointer_poke: Option<i32>,
+    /// The codes `Console::map_click@007c3b30` was handed: a test's.
+    #[cfg(test)]
+    map_clicks: Vec<i32>,
     /// **The scene's `SCREENSHOT` flag** (item 5376, §75): ctrl alt S
     /// toggles it, as `exec_keymap`'s entry 9 toggles bit `0x12`; the next
     /// drawn frame is written by [`write_screenshot`] and toggles it back,
@@ -1339,6 +1354,9 @@ impl App {
             epoch: Instant::now(),
             cycle_clock: playfeel::CycleClock::default(),
             bare_key: None,
+            pad_key: None,
+            middle_held: false,
+            wheel_accum: (0.0, 0),
             console_win: console::ConsoleWin::with(console::Clipboard::for_app()),
             running: false,
             recording: None,
@@ -1388,6 +1406,8 @@ impl App {
             minted: Vec::new(),
             #[cfg(test)]
             pointer_poke: None,
+            #[cfg(test)]
+            map_clicks: Vec::new(),
             shot_owed: false,
             #[cfg(test)]
             feedback: 0,
@@ -1721,6 +1741,7 @@ impl App {
     fn end_opened(&mut self) {
         self.input.menu = false;
         self.input.quitting = false;
+        self.modal_holds_mouse();
         let frame = self.world.runner.frame() as i32;
         let viewer = Some(self.input.player);
         let (scene, terrain) = (self.world.runner.scene(viewer), self.world.runner.terrain());
@@ -1974,8 +1995,68 @@ impl App {
         }
     }
 
+    /// **Whether a formation drag stands now**
+    /// (`Console::is_dragging_formation@007c62c0`): `dragging` exactly 2,
+    /// and [`input::Input::cycles_form`]'s tests of the group and the
+    /// stroke. The left press, the wheel and the seventeen keys ask it.
+    fn dragging_formation(&self) -> Option<(bool, i32)> {
+        let dragged = self.right_down.filter(|_| self.dragging == 2)?.dragged;
+        let cursor = self.pointer_number();
+        self.input
+            .cycles_form(dragged, cursor, Some(self.world.runner.sim()))
+            .then_some((dragged, cursor))
+    }
+
+    /// A key of the seventeen under a formation drag (item 5505, §115.5):
+    /// taken, and the drag's anchor moved. A modal window has the keys
+    /// ahead of the console (`Window::get_key_window@00a4f5b0`).
+    fn anchor_key(&mut self, key: &Key) -> bool {
+        let vk = match (self.pad_key, key) {
+            (Some(d), Key::Character(_)) => Some(0x60 + i32::from(d)),
+            _ => wholekey::virtual_key(key, self.bare_key),
+        };
+        let step = vk.and_then(|vk| input::anchor_step(wholekey::whole(vk, self.input.mods)));
+        let Some(step) = step else {
+            return false;
+        };
+        if self.input.menu
+            || self.input.quitting
+            || self.diplomacy.open
+            || self.dragging_formation().is_none()
+        {
+            return false;
+        }
+        let from = self.under_view(|input, view| input.nudge(view, step));
+        if let (Some(right), Some(from)) = (&mut self.right_down, from) {
+            right.origin = from;
+        }
+        true
+    }
+
+    /// The input layer's own step under the view a press is minted with.
+    fn under_view<T>(&mut self, f: impl FnOnce(&mut input::Input, &input::View) -> T) -> T {
+        let viewer = Some(self.input.player);
+        let size = self.size();
+        let (scene, terrain) = (self.world.runner.scene(viewer), self.world.runner.terrain());
+        let view = input::View {
+            matrix: self.camera.to_screen_matrix(),
+            screen: pinned_screen(),
+            size,
+            scene: &scene,
+            terrain: &terrain,
+            sim: Some(self.world.runner.sim()),
+            cells: &[],
+            bar: false,
+        };
+        f(&mut self.input, &view)
+    }
+
     /// The keys with no entry line open: the game's (`Console::on_key_down`).
     fn game_key(&mut self, key: &Key) {
+        // Ahead of the keymap (`Console::on_key_down@007cc210` :89).
+        if self.anchor_key(key) {
+            return;
+        }
         // The whole key first (item 5366, `docs/CLIENT_INPUT.md` §70): the
         // original's entries that do nothing in a retail game take their
         // key before any arm below reads the logical key without its
@@ -2615,14 +2696,14 @@ impl App {
 
     /// **A press on the diplomacy screen** (item 5333, `docs/CLIENT_INPUT.md`
     /// §54): the line under `(x, y)` of the panel drawn, and its button's
-    /// act, with the press's shift and alt; `false` off the panel or with
+    /// act, with the press's shift and alt; nothing off the panel or with
     /// the screen shut.
-    fn diplomacy_press(&mut self, at: (i32, i32)) -> bool {
+    fn diplomacy_press(&mut self, at: (i32, i32)) {
         if !self.diplomacy.open {
-            return false;
+            return;
         }
         let Some(size) = self.size() else {
-            return false;
+            return;
         };
         let me = self.input.player;
         let frame = self.world.runner.frame() as i32;
@@ -2631,7 +2712,7 @@ impl App {
         let labels: Vec<String> = drawn.iter().map(|(l, _)| l.clone()).collect();
         let Some(row) = overlay::line_at(&labels, DIPLOMACY_SCALE, diplomacy::origin(size), at)
         else {
-            return false;
+            return;
         };
         let mods = diplomacy::Mods {
             shift: self.input.mods.shift,
@@ -2643,7 +2724,6 @@ impl App {
         if let Some(order) = order {
             self.issue_minted(order);
         }
-        true
     }
 
     /// An order the window minted outside the input layer, issued as an
@@ -2717,7 +2797,32 @@ impl App {
             *held = down;
         }
         if down {
+            let stood = self.modals();
             self.key(key);
+            self.modals_opened(stood);
+        }
+    }
+
+    /// The two windows a key or a press opens over the game: the menu and
+    /// the diplomacy screen.
+    fn modals(&self) -> (bool, bool) {
+        (self.input.menu, self.diplomacy.open)
+    }
+
+    /// **A modal window opened since `stood`** (item 5505): each ends its
+    /// opening with `set_modal`, which drops the mouse's holders
+    /// (`MainMenuBase::exec@0059ac80`, `IFaceDiploBase::update_visibility@
+    /// 00801d00` :40); the menu's writes `moving_cam` 0 first (:24-26, a
+    /// reading), and the diplomacy screen's leaves it and `dragging`
+    /// (§115.4). The middle button's pan is ours, and stops.
+    fn modals_opened(&mut self, stood: (bool, bool)) {
+        let now = self.modals();
+        if now.0 && !stood.0 {
+            self.minimap_held = false;
+        }
+        if now.0 && !stood.0 || now.1 && !stood.1 {
+            self.modal_holds_mouse();
+            self.feel.middle_drag = None;
         }
     }
 
@@ -2798,7 +2903,8 @@ impl App {
         self.cursor = at;
         self.feel.cursor_inside = true;
         self.input.hover = Some(self.cursor);
-        if self.page.is_none() && !self.input.menu {
+        // A move under the diplomacy screen is the screen's (item 5505).
+        if self.page.is_none() && !self.input.menu && !self.diplomacy.open {
             let tick = frame::left::graphic_tick(self.now_ms());
             if let Some(right) = &mut self.right_down {
                 right.move_right(at);
@@ -2812,11 +2918,13 @@ impl App {
                 left.move_left(at, tick);
             }
         }
-        // A move asks `mouse_capture`, then the hit test, whose minimap
-        // refuses a pixel off its quad and writes `moving_cam` 0 when it
-        // does not hold the capture (`WorldMap::check_mouse_accept@008c7cb0`
-        // :16-25, :118; §107.4, a reading).
-        if self.page.is_none() && !self.input.menu && self.mouse_capture.is_none() {
+        // A move asks `mouse_capture`, then the hit test, which asks the
+        // minimap (§115.2); a modal window answers ahead of it.
+        if self.page.is_none()
+            && !self.input.menu
+            && !self.end.open
+            && self.held_window(false).is_none()
+        {
             self.map_refuses(self.cursor);
         }
         if self.minimap_held {
@@ -2913,6 +3021,19 @@ impl App {
 
     /// A mouse button went down or up at the cursor.
     fn on_mouse(&mut self, button: MouseButton, down: bool) {
+        if button == MouseButton::Middle {
+            self.middle_held = down;
+            if !down {
+                self.feel.middle_drag = None;
+            }
+        }
+        let stood = self.modals();
+        self.button(button, down);
+        self.modals_opened(stood);
+    }
+
+    /// [`App::on_mouse`]'s routing: who takes the press or the release.
+    fn button(&mut self, button: MouseButton, down: bool) {
         // The host sees every press, whatever takes it (§66.2).
         let host = match button {
             MouseButton::Left => playfeel::HostButton::Left,
@@ -3002,40 +3123,101 @@ impl App {
             }
             return;
         }
-        // A press on the diplomacy screen's panel is its own, and so is
-        // its release (item 5333).
-        if button == MouseButton::Left && down && self.diplomacy_press((x, y)) {
-            self.menu_press = true;
-            return;
-        }
-        let right = match button {
-            MouseButton::Left => false,
-            MouseButton::Right => true,
-            MouseButton::Middle => {
-                self.feel.middle_drag = down.then_some((x, y));
-                return;
-            }
-            _ => return,
-        };
         // Item 5482 (§107): `Window::get_mouse_window@00a4ede0` names the
         // receiver, and a hit test it runs asks the minimap first.
         if self.held_window(down).is_none() {
             self.map_refuses((x, y));
         }
         let win = self.mouse_window(down, (x, y));
-        // `Window::on_l_button_down@00a54e20` and its right sibling write
-        // `internal_capture` before the handler; `on_l_button_up` and
-        // `on_r_button_up@00a54a60` clear it, whoever's it was.
-        self.internal_capture = down.then_some(win);
-        match (win, down, right) {
-            (MouseWindow::Console, true, _) => self.console_down(right),
-            (MouseWindow::Console, false, false) => self.console_left_up(),
-            (MouseWindow::Console, false, true) => self.console_right_up(),
-            (MouseWindow::Minimap, true, false) => self.map_left_down((x, y)),
-            (MouseWindow::Minimap, false, false) => self.map_left_up(),
-            (MouseWindow::Minimap, true, true) => self.map_right_down((x, y)),
-            (MouseWindow::Minimap, false, true) => self.map_right_up((x, y)),
+        // Every button's press writes `internal_capture` before the
+        // handler (`Window::on_l_button_down@00a54e20` and its siblings,
+        // the middle's `00a54cb0` and the extras' `00a549e0`), and every
+        // release clears it, whoever's it was (item 5505, §115.3).
+        let pressed = self.internal_capture;
+        self.internal_capture = down.then_some(win).filter(|w| *w != MouseWindow::Diplomacy);
+        if win == MouseWindow::Diplomacy {
+            // The screen takes every one (item 5505, §115.4): a left press
+            // on a line is the line's button (item 5333), and when that
+            // shuts the screen its release is the screen's too.
+            if button == MouseButton::Left && down {
+                self.diplomacy_press((x, y));
+                self.menu_press = !self.diplomacy.open;
+            }
+            return;
         }
+        match (button, win, down) {
+            (MouseButton::Left, MouseWindow::Minimap, true) => self.map_left_down((x, y)),
+            (MouseButton::Left, MouseWindow::Minimap, false) => self.map_left_up(),
+            (MouseButton::Left, _, true) => self.console_down(false),
+            (MouseButton::Left, _, false) => self.console_left_up(),
+            (MouseButton::Right, MouseWindow::Minimap, true) => self.map_right_down((x, y)),
+            (MouseButton::Right, MouseWindow::Minimap, false) => self.map_right_up((x, y)),
+            (MouseButton::Right, _, true) => self.console_down(true),
+            (MouseButton::Right, _, false) => self.console_right_up(),
+            // The pan is ours, on the main view alone.
+            (MouseButton::Middle, _, true) => {
+                self.feel.middle_drag = (win == MouseWindow::Console).then_some((x, y));
+            }
+            // A middle release in the window that took its press is a
+            // click; the minimap's drops its own capture
+            // (`WorldMap::on_middle_click` :32-38).
+            (MouseButton::Middle, _, false) => {
+                if pressed == Some(win) {
+                    if win == MouseWindow::Minimap {
+                        self.drop_capture(win);
+                    }
+                    self.map_click(3);
+                }
+            }
+            // `on_extra_up`: with or without its press.
+            (_, _, false) => {
+                if let playfeel::HostButton::Extra(n) = host {
+                    self.map_click(3 + i32::from(n));
+                }
+            }
+            (_, _, true) => {}
+        }
+    }
+
+    /// **`Console::map_click@007c3b30`**, a button's code looked up in the
+    /// keymap: 1 and 2, the wheel's, are ours' zoom ([`App::on_wheel`]);
+    /// what 3, the middle button's, and the extra buttons' look up is not
+    /// built (`docs/CLIENT_INPUT.md` §47.5, §115.7).
+    fn map_click(&mut self, code: i32) {
+        #[cfg(test)]
+        self.map_clicks.push(code);
+        let _ = code;
+    }
+
+    /// **The wheel over the game** (`OnMouseWheel@005493e0`; item 5505,
+    /// §115.5), `lines` notches, above 0 away from the person: the window
+    /// `get_mouse_window` names takes it, as it does a release's. A modal
+    /// window and the minimap do nothing with it. The console's
+    /// (`on_mouse_wheel@007ccfa0`) is the middle click with that button
+    /// held, the width under a formation drag, and else the zoom.
+    fn on_wheel(&mut self, lines: f32) {
+        if self.input.menu
+            || self.end.open
+            || self.mouse_window(false, self.cursor) != MouseWindow::Console
+        {
+            return;
+        }
+        if self.middle_held {
+            return self.map_click(3);
+        }
+        if self.dragging_formation().is_none() {
+            return playfeel::CameraFeel::zoom_lines(&mut self.camera, lines);
+        }
+        // `wheel_accum` (:31-47): a turn the other way, or a second's
+        // rest, starts it afresh; each whole notch is a step
+        // (`mouse_wheel_sensitivity` 1).
+        let now = self.now_ms();
+        let (stood, last) = self.wheel_accum;
+        let goes_on = now.saturating_sub(last) <= 1_000 && stood * lines > 0.0;
+        let sum = if goes_on { stood + lines } else { lines };
+        let notches = if sum.is_finite() { sum.trunc() } else { 0.0 };
+        self.wheel_accum = (sum - notches, now);
+        self.input.widen(notches as i32);
     }
 
     /// The window holding the mouse for a press or a release
@@ -3052,9 +3234,13 @@ impl App {
     }
 
     /// **The window a press or a release at `(x, y)` reaches** (§107.3):
-    /// its holder, else the hit test's, the minimap over its quad and the
-    /// main view's console everywhere else.
+    /// the open diplomacy screen, whose opening dropped both holders
+    /// (§115.4); else its holder; else the hit test's, the minimap over
+    /// its quad and the main view's console everywhere else.
     fn mouse_window(&self, press: bool, (x, y): (i32, i32)) -> MouseWindow {
+        if self.diplomacy.open {
+            return MouseWindow::Diplomacy;
+        }
         self.held_window(press)
             .unwrap_or(if self.minimap_point(x, y).is_some() {
                 MouseWindow::Minimap
@@ -3063,12 +3249,24 @@ impl App {
             })
     }
 
-    /// The hit test asks the minimap's `check_mouse_accept@008c7cb0`: not
-    /// holding the capture, it refuses a pixel off its quad and writes
-    /// `moving_cam` 0 (:118). A reading (§107.4): the run poked
-    /// `moving_cam` and never read it after.
+    /// **The hit test asks the minimap's `check_mouse_accept@008c7cb0`**
+    /// (run, item 5494, §115.2), which writes `moving_cam` 0 for a pixel
+    /// off its quad (:118); the walk reaches it only inside the minimap
+    /// window's rect, the quad's bounding box, so a pixel of the main view
+    /// leaves the follow standing.
     fn map_refuses(&mut self, (x, y): (i32, i32)) {
-        if self.mouse_capture != Some(MouseWindow::Minimap) && self.minimap_point(x, y).is_none() {
+        let Some(size) = self.size() else {
+            return;
+        };
+        let quad = minimap::quad(size);
+        let inside = |p: i32, corner: fn(&(i32, i32)) -> i32| {
+            quad.iter().any(|c| corner(c) <= p) && quad.iter().any(|c| p < corner(c))
+        };
+        if !self.diplomacy.open
+            && inside(x, |c| c.0)
+            && inside(y, |c| c.1)
+            && self.minimap_point(x, y).is_none()
+        {
             self.minimap_held = false;
         }
     }
@@ -3087,7 +3285,8 @@ impl App {
         }
     }
 
-    /// A modal window opened over ours (the menu, the end window):
+    /// A modal window opened over ours (the menu, the end window, the
+    /// diplomacy screen):
     /// `Window::set_modal@00a55460` :47-49 drops any other holder, and
     /// the modal window's own presses and releases write
     /// `internal_capture` (§107.1 row 10, a reading).
@@ -3101,9 +3300,6 @@ impl App {
     fn console_down(&mut self, right: bool) {
         self.take_capture(MouseWindow::Console);
         if right {
-            // `Console::down` with `param_3` 1 writes `drag_form` afresh
-            // (item 5418, §82).
-            self.input.form_presses = 0;
             // Over a counted select group the console's press ORs 2
             // (§95.1 row 5); over an empty one it leaves `dragging` (item
             // 5448, run1164's packet). Under a held left (1 → 3)
@@ -3114,6 +3310,10 @@ impl App {
             let kept = self.right_down.filter(|_| self.dragging & 2 != 0);
             let counted = !self.input.selection.is_empty();
             if counted {
+                // `drag_form` off the group, `drag_x` from `dragging` 0
+                // (item 5505).
+                let (fresh, at) = (self.dragging == 0, self.cursor);
+                self.under_view(|input, view| input.right_down(view, at, fresh));
                 if self.dragging & 1 != 0
                     && let Some(left) = &mut self.left_down
                 {
@@ -3137,24 +3337,24 @@ impl App {
         // Item 5418 (§82): a left press on `dragging` 2 cycles the
         // formation and returns, `dragging` kept, or ORs 1 below (item
         // 5455, §95.1 row 6).
-        if self.dragging == 2
-            && let Some(right) = &self.right_down
-        {
-            let dragged = right.dragged;
-            let cursor = self.pointer_number();
-            if self
-                .input
-                .cycles_form(dragged, cursor, Some(self.world.runner.sim()))
-            {
-                self.input(input::Event::FormPress { dragged, cursor });
-                return;
-            }
+        if let Some((dragged, cursor)) = self.dragging_formation() {
+            self.input(input::Event::FormPress { dragged, cursor });
+            return;
         }
         // From 0 the press's own stroke; from 2 (a press that did not
         // cycle, §87.3) measured from the right press, whose `select_x`
         // stands. Then `dragging |= 1`.
         let held = self.right_down.filter(|_| self.dragging == 2);
+        // A 1 still standing, whose release the diplomacy screen took,
+        // keeps `select_x` and `drag_stamp`, written only from 0
+        // (:69-87); `clicking` is 1 again (item 5505).
+        let stands = self.left_down.filter(|_| self.dragging & 1 != 0);
         self.dragging |= 1;
+        if let Some(mut left) = stands {
+            left.dragged = false;
+            self.left_down = Some(left);
+            return;
+        }
         self.left_down = Some(input::Stroke::left_press(
             self.cursor,
             frame::left::graphic_tick(self.now_ms()),
@@ -3221,11 +3421,13 @@ impl App {
             .take()
             .unwrap_or_else(|| input::Stroke::new(self.cursor, 0));
         let (x0, y0) = stroke.origin;
-        let issues = self.dragging == 2;
+        // Nor once the game is decided (`semaphore[0] & 0x40`; item 5505,
+        // §115.4).
+        let issues = self.dragging == 2 && !self.decided();
         self.dragging = 0;
         self.left_down = None;
         if !issues {
-            self.input.form_presses = 0;
+            self.input.right_spent();
             return;
         }
         self.input(if stroke.dragged {
@@ -3238,6 +3440,12 @@ impl App {
         } else {
             input::Event::RightPress { x, y }
         });
+    }
+
+    /// `Game::semaphore[0] & 0x40`: `Game::check_victory@005926b0` has
+    /// decided the game.
+    fn decided(&self) -> bool {
+        self.world.runner.sim().leaders.victory_checked
     }
 
     /// **`WorldMap::on_left_down@008c79b0`** :54-60: `moving_cam` 1, the
@@ -3269,8 +3477,13 @@ impl App {
     /// §77.10); the trader's search at the press's, `down_x`/`down_y`,
     /// which is its last right press wherever the pointer was. A press
     /// pixel off the quad, or none yet, searches at −1/−1 (ours, §107.4).
+    /// Nothing once the game is decided: it asks `can_activate` (item
+    /// 5505, §115.4).
     fn map_right_up(&mut self, (x, y): (i32, i32)) {
         self.drop_capture(MouseWindow::Minimap);
+        if self.decided() {
+            return;
+        }
         let Some((mx, my)) = self.minimap_point(x, y) else {
             return;
         };
@@ -3458,7 +3671,10 @@ impl App {
                     }
                 }
             },
-            Delivered::Focused(focused) => self.feel.set_focused(focused),
+            Delivered::Focused(focused) => {
+                self.feel.set_focused(focused);
+                self.middle_held &= focused;
+            }
             Delivered::CursorEntered => self.feel.cursor_inside = true,
             Delivered::CursorLeft => self.feel.cursor_inside = false,
             Delivered::Wheel(delta) => {
@@ -3476,14 +3692,12 @@ impl App {
                         page.scroll(lobby::room(h), by);
                     }
                 } else {
-                    match delta {
-                        MouseScrollDelta::LineDelta(_, y) => {
-                            playfeel::CameraFeel::zoom_lines(&mut self.camera, y);
-                        }
+                    self.on_wheel(match delta {
+                        MouseScrollDelta::LineDelta(_, y) => y,
                         MouseScrollDelta::PixelDelta(pos) => {
-                            playfeel::CameraFeel::zoom_pixels(&mut self.camera, pos.y as f32);
+                            pos.y as f32 / playfeel::ZOOM_PIXEL_DIVISOR
                         }
-                    }
+                    });
                 }
             }
             Delivered::Key {
@@ -3493,6 +3707,7 @@ impl App {
                 down,
             } => {
                 self.bare_key = bare;
+                self.pad_key = pad;
                 if !pad.is_some_and(|digit| self.on_pad(digit, down)) {
                     self.on_key(&key, down)
                 }
@@ -3531,9 +3746,9 @@ impl App {
         if let Some(page) = &self.page {
             return draw_page(gpu, target, page, size);
         }
-        let marquee = (!self.minimap_held)
-            .then(|| playfeel::Marquee::active(self.left_down, self.cursor))
-            .flatten();
+        // The minimap's press starts no stroke, and its follow may stand
+        // under one of the main view's (item 5505, §115.2).
+        let marquee = playfeel::Marquee::active(self.left_down, self.cursor);
         let diplomacy = self.diplomacy_lines();
         let live = LiveOverlay {
             marquee,
