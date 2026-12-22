@@ -10,7 +10,6 @@
 //! which is right for exactly one of the five arms.
 
 use crate::Player;
-use crate::Sim;
 
 /// `StanceTypes` — the PDB's enum, values and all
 /// (`rise.pdb`, `LF_ENUM StanceTypes`, field list `0x1DE9`).
@@ -44,7 +43,7 @@ pub enum StanceType {
 /// game for all ten slots: `peasants` 0, `peasants_wait` 2, `buildings` 0,
 /// and a bitmask cleared and then given bits **1 and 3**. Nothing else
 /// writes them without a player command — `CommandPackage::process_leader_options`
-/// ([`Sim::process_leader_options`]) and
+/// ([`crate::Sim::process_leader_options`]) and
 /// `ScenarioFuncSet::set_auto_peasant_level` are the two writers. Every
 /// recording opens with the first, at these values but for the 2017
 /// sample's bit 5 (`docs/CLIENT_INPUT.md` §26.1).
