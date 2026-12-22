@@ -1715,7 +1715,7 @@ fn a_cell_s_click_orders() {
         panic!("not one order off the cell: {orders:?}");
     };
     assert!(
-        matches!(order.2[..], [.., rondata::commands::Command::Halt { .. }]),
+        matches!(order.2[..], [.., rondata::commands::Command::Halt]),
         "the cell's order is no halt: {order:?}"
     );
     assert_eq!(d.app.input.selection, [unit], "the cell's click selected");
