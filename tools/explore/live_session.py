@@ -21,6 +21,8 @@ import shutil
 import subprocess
 import time
 
+from autostart_receipt import MAX_END_FRAME
+
 NAMES = ('rise.ini', 'rise2.ini', 'gamelog.ini')
 # setlog.py's section spelling, so one vocabulary covers both lanes.
 SECTIONS = {'end': '[End Frame]', 'start': '[Start Game]', 'misc': '[Misc Logging]',
@@ -218,8 +220,8 @@ def stage(args):
                          'and optionally ,MASK: the sites installed, hex (dumptime.h)')
     if cursor is not None and not re.fullmatch(r'\d+,\d+', cursor):
         raise ValueError('--cursor takes X,Y in client pixels')
-    if not 36 <= end <= 24000 or (fast and end <= 37):
-        raise ValueError('end-frame must be 36..24000; fast-forward requires at least 38')
+    if not 36 <= end <= MAX_END_FRAME or (fast and end <= 37):
+        raise ValueError(f'end-frame must be 36..{MAX_END_FRAME}; fast-forward requires at least 38')
     if args.hide_scene and end != 36:
         raise ValueError('render-suppression experiment requires end-frame 36')
     # The window is [start, end) in the engine's own keys; a capture that asks for

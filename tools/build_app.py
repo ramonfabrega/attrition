@@ -9,6 +9,12 @@ Item 5463 (`docs/CLIENT_INPUT.md` §100, `docs/DECISIONS.md` entry 204).
     python3 tools/build_app.py --binary PATH    # bundle a client already built
                                                 # (the P29 test's way), no cargo
 
+It leaves the commit it was built from in the bundle
+(`Contents/Resources/commit.txt`, `-dirty` after it when the tree was not
+clean), which `tools/against_original.py` reads to score a person's game on
+the build it was played on. A `--binary` bundle carries none: nothing here
+says what that binary was built from.
+
 The bundle is the release binary, a launcher, an `Info.plist` and an icon
 drawn here. Opened, it starts the client with no argument: the install is
 found (remembered, a Steam library, a Wine prefix) or asked for, and the
@@ -34,6 +40,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 IDENTIFIER = 'local.attrition.client'
 NAME = 'Attrition'
+STAMP = 'Contents/Resources/commit.txt'
 
 INFO_PLIST = """<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -87,6 +94,18 @@ def version():
         if line.startswith('version'):
             return line.split('"')[1]
     raise SystemExit('build_app: no version in crates/client/Cargo.toml')
+
+
+def commit_of(root):
+    """The commit `root`'s tree stands on, `-dirty` after it when the tree is
+    not clean; None outside a repository."""
+    def git(*args):
+        return subprocess.run(['git', *args], cwd=root, capture_output=True, text=True)
+    head = git('rev-parse', 'HEAD')
+    if head.returncode:
+        return None
+    status = git('status', '--porcelain')
+    return head.stdout.strip() + ('-dirty' if status.returncode or status.stdout.strip() else '')
 
 
 def png(size, pixel):
@@ -169,8 +188,9 @@ def is_our_bundle(path):
     return plist.is_file() and IDENTIFIER in plist.read_text(errors='replace')
 
 
-def assemble(binary, out):
-    """`out` (an `.app`) holding `binary`, replacing a bundle of ours there."""
+def assemble(binary, out, commit=None):
+    """`out` (an `.app`) holding `binary`, replacing a bundle of ours there,
+    stamped with the `commit` it was built from when that is known."""
     if out.suffix != '.app':
         raise SystemExit(f'build_app: {out} does not end in .app')
     if out.exists() and not is_our_bundle(out):
@@ -190,6 +210,8 @@ def assemble(binary, out):
     launcher.write_text(LAUNCHER)
     launcher.chmod(0o755)
     (resources / f'{NAME}.icns').write_bytes(icns())
+    if commit:
+        (work / STAMP).write_text(f'{commit}\n')
     if out.exists():
         shutil.rmtree(out)
     work.rename(out)
@@ -203,14 +225,17 @@ def main():
     p.add_argument('--out', type=Path, help='the bundle (default: <target>/Attrition.app)')
     a = p.parse_args()
     target = Path(os.environ.get('CARGO_TARGET_DIR', ROOT / 'target'))
-    binary = a.binary
+    binary, commit = a.binary, None
     if binary is None:
+        commit = commit_of(ROOT)
         subprocess.run(['cargo', 'build', '--release', '-p', 'client'], cwd=ROOT, check=True)
+        if commit and commit != commit_of(ROOT):
+            commit = commit.removesuffix('-dirty') + '-dirty'  # the tree moved under the build
         binary = target / 'release/client'
     if not binary.is_file():
         raise SystemExit(f'build_app: no binary at {binary}')
-    out = assemble(binary, (a.out or target / f'{NAME}.app').resolve())
-    print(f'app: {out}')
+    out = assemble(binary, (a.out or target / f'{NAME}.app').resolve(), commit)
+    print(f'app: {out} ({commit or "no commit stamp: a binary built elsewhere"})')
     if a.binary is None:
         print(f'open it: open "{out}"   (or drag it to /Applications)')
     return 0

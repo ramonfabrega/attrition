@@ -10674,7 +10674,9 @@ every line of it is ours. Its row is `docs/PLAY.md` P29.*
   `Contents/MacOS/client` (the release binary), `Contents/MacOS/Attrition` (a launcher), `Info.plist`
   (`local.attrition.client`, the crate's version) and `Resources/Attrition.icns`. The icon is drawn by the script
   itself, a ring on dark ground with three figures inside it and one outside it, so nothing from an install is in
-  the bundle. `--binary PATH` bundles a client that has already been built and does not run cargo; this is how the
+  the bundle. `Resources/commit.txt` is the commit it was built from, `-dirty` after it when the tree was not clean
+  (§114.5 reads it); a `--binary` bundle has none, because nothing says what that binary was built from.
+  `--binary PATH` bundles a client that has already been built and does not run cargo; this is how the
   P29 test calls it. The bundle is not signed or notarized, and it has no updater. To put it on another Mac,
   `rsync` the app and the install.
 - **The launcher** runs the client with the arguments the system gives it. Its output goes to
@@ -12013,12 +12015,38 @@ it whatever was pressed. The menu's SAVE GAME was the only file a person's game 
     python3 tools/against_original.py                      # the newest game the app kept
     python3 tools/against_original.py FILE [--out DIR]
     python3 tools/against_original.py FILE --take DIR      # score a take that stands
+    python3 tools/against_original.py FILE --app-commit SHA   # the build the game was played on
 
-It copies the file to `~/ron-golden/recordings`, waits while a person is at the console (`tools/gamelog/away.sh`),
-has the original play it on the click-free lane with its state checksums written every frame (the battery's defines),
+It lists the kept games, each with its time and closing frame and the newest last, and says which one it reads; one
+that is not whole is listed as such. It copies the file to `~/ron-golden/recordings`, waits for a free capture lane and
+then for nobody at the console (`tools/gamelog/away.sh`), has the original play it on the click-free lane with its state checksums written every frame (the battery's defines),
 plays the same orders through ours with `score_recording`, and prints each of the twelve lines' first parting, the
 earliest first: the frame, the bar's clock at it (fifteen frames a second) and both values; or that no line parts.
-Exit 0, 1 and 2: none parts, one parts, no verdict with the reason. One take, never a retry.
+One take, never a retry.
+
+- **Two builds are read, each under its name.** The tree's simulation is not the app's: at 481b08811 the app drops a
+  caravan's trade, a ground unit's attack-ground, a patrolling plane's strike and the air repeat, which the tree obeys.
+  So the take is scored again by a `score_recording` built at the app's commit, from a `git archive` under
+  `~/Library/Caches/attrition/scorer-<sha>/`, built once (half a minute on a free host, 650 MB). The commit is
+  `--app-commit`, else `Contents/Resources/commit.txt` in `~/Applications/Attrition.app`, then in
+  `/Applications/Attrition.app`. With neither, the first line says the app's build is not known and the reading is the
+  tree's simulation alone.
+- **Where the two disagree, one sentence dates it**: the earliest frame on which a line parts in one build and not, or
+  with another value, in the other. By then the game the person saw had left the game the tree replays.
+- **The ends are compared**, by the relation `GAME_END` asserts (`crates/rondata/src/diff/game_end.rs:703`): a game the
+  original closes on frame `l`, its receipt's `last_frame`, is over in ours on state `l + 1`. `score_recording` prints
+  the state (`ours is over: …`), and runs one tick past a capture that stops short of the file's close to see it. A
+  scorer older than that line is said to print no end.
+- **A parting comes with what books it**: the scorer's own next-take line, and the order nearest before the first
+  parting with its frame, slot, kind and arguments (`rondata::input::nearest_before`). Nearest is not cause.
+- **Nobody is launched over**: the console is asked after a lane is free and right before the launch, and the runner
+  does not wait on a lane itself (`--lane-wait 0`). `away.sh` with no reading three times running is no verdict.
+- **Exit 0**: in every build read no line parts and the ends are alike. **1**: a parting, or ends that differ, in
+  either. **2**: no verdict on the take or on one of the builds; a reading made before it is printed. An app's build
+  that prints no end moves no exit, and neither does an app whose build is not known.
+
+**What the app's reading cannot say.** The scorer at the app's commit replays the file through the pump the client uses
+(`rondata::input::Stream`). It is not the client itself: nothing the client did that is not an order of the file shows.
 
 **One game is read end to end** (run2849b, `docs/RUNS.md`): `tools/drives/kept-game.drive` trains, builds and fights
 through the window, `client::kept` writes its file, and the original plays it to its close on frame 6,318. All twelve
@@ -12030,8 +12058,10 @@ What is printed, by what becomes of the game:
 
 | the game | what is printed | exit |
 |---|---|---|
+| the two builds disagree (run2593, with the commit before item 5453 given as the app's) | the tree whole, `11 of 12 lines part` under the app's, the next take, the order of frame 4820, and `By frame 5349 (0:05:56) the game the person saw had left the game the tree replays.` | 1 |
+| ours and the original end the game on different frames | `The ends differ: …`, with both frames | 1 |
 | a line parts (the driven game, the move of frame 621 with one field changed) | `11 of 12 lines part, of 6319 frames`, then a row a line: `units first parts on frame 622 (0:00:41): ours …, original …` | 1 |
-| the original ends the game sooner, by its rules (run2846) | `The original ended the game on frame 20453 (0:22:43); the file goes on to 24000 (0:26:40). Every line is read to that frame.`, then the lines | 0 or 1 |
+| the original ends the game sooner, by its rules (run2846) | `The original ended the game on frame 20453 (0:22:43); the file goes on to 24000 (0:26:40). Every line is read to that frame.`, then the lines, and `… ends the game on the same frame, 20453.` | 0 or 1 |
 | the original dies, or stands on a package it cannot take (an opcode nothing has, given to it on frame 621) | `NO VERDICT: the take failed with the original on frame 620 (0:00:41): … the game stood on frame 620 for 120 s`, and the runner's log | 2 |
 | the original crashes on a damaged file (5,000 bytes of its header overwritten) | `NO VERDICT: the original crashed on the file before frame 0`, 20 s after the launch | 2 |
 | the original never starts the game | `NO VERDICT: the original never reached frame 0`, after two launches of five minutes | 2 |
@@ -12044,6 +12074,9 @@ What is printed, by what becomes of the game:
   three minutes**: 75 to 130 s of playing, 20 s to start and close, 10 s to score. A tree that has not built the
   scorer builds it first, some minutes. Outside that are the wait for the console (15 minutes untouched), and for a
   slot on a busy host. An hour of play is 54,000 frames, 8 to 13 minutes.
+- **A game past 24,000 frames (26:40) was refused by the runner** until 2026-12-21: `--end-frame` stopped there, in
+  three places. The bound is 216,000 now (`autostart_receipt.MAX_END_FRAME`), four hours. No take that long has been
+  made yet.
 
 ## 115. The minimap's follow, the other buttons, the wheel, a decided game and the diplomacy screen, run on the routing (item 5494, `docs/CLIENT_FIDELITY.md` F09)
 

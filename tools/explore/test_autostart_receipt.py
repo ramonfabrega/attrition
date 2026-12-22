@@ -53,6 +53,14 @@ class ReceiptTest(unittest.TestCase):
         rows = self.rows + [(5,14,0,0,0,0,0,0)]
         self.assertEqual(receipt(self.pack(rows),2,0), receipt(self.pack(self.rows),2,0))
 
+    def test_a_game_longer_than_a_battery_s_is_a_receipt(self):
+        # A person's game of an hour closes on frame 54000; the bound was
+        # 24000 and refused it after it had played.
+        with self.assertRaisesRegex(ValueError, 'missing, repeated'):
+            receipt(self.pack(self.rows), 54000, 0)
+        with self.assertRaisesRegex(ValueError, 'invalid endpoint'):
+            receipt(self.pack(self.rows), 10 ** 6, 0)
+
     def test_a_game_that_ended_itself_is_a_receipt_only_when_allowed(self):
         # A coverage long ends itself before its endpoint (run676 at 4340 of
         # 24000) and the lifecycle is whole; the receipt refuses by default

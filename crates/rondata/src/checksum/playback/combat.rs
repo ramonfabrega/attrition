@@ -165,3 +165,25 @@ fn the_kept_driven_game_matches_every_line_through_closing() {
         6319,
     );
 }
+
+/// **A capture the original closed early is over in ours on the state its
+/// last tick makes** (`docs/CLIENT_INPUT.md` §114.5): run2844's receipt
+/// closes on 1800, whose tick the original never dumped, and ours is over
+/// on 1801 as `GAME_END` holds. Seen red (`None`) with the tick left out.
+#[test]
+fn a_capture_closed_early_is_over_on_the_state_after() {
+    let Some(install) = crate::testenv::install_root() else {
+        eprintln!("skipping: no install");
+        return;
+    };
+    let golden = PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join("ron-golden");
+    let game = crate::testenv::experiment(&golden, "recordings/item5476-row2003-24000.rcx");
+    let trace = crate::testenv::experiment(&golden, "run2844/map-14/rontrace.log");
+    let (Some(game), Some(trace)) = (game, trace) else {
+        eprintln!("skipping: run2844's file or trace is missing");
+        return;
+    };
+    let score = super::diagnose_capture(install.as_ref(), &game, &trace, 1800, None).unwrap();
+    assert_eq!((score.states, score.over), (1801, Some(1801)));
+    assert_eq!(score.agreed, [1801; 12]);
+}
