@@ -19,7 +19,6 @@ import os
 import re
 import struct
 import sys
-from concurrent.futures import ProcessPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -74,8 +73,7 @@ def packet(job):
 def main(argv):
     if len(argv) < 2:
         sys.exit(__doc__)
-    with ProcessPoolExecutor(4) as pool:
-        got = list(pool.map(packet, [(argv[0], p) for p in argv[1:]]))
+    got = [packet((argv[0], p)) for p in argv[1:]]
     torn = [g for g in got if isinstance(g, str)]
     rows = [r for g in got if not isinstance(g, str) for r in g]
     for t in torn:
