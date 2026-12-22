@@ -269,7 +269,7 @@ OVERRIDES = {
     "BuildTypeData::blocked_tcoord@00636db0": ("modelled at place.rs", "dutch_fort_placement"),
     "BuildData::construct_time@0062d5c0": ("modelled at build.rs", "iroquois_quick_senate"),
     "Build::plunder@00623660": ("modelled at city.rs", "russian_plunder_steal"),
-    "Leader::lost_a_city@006dc6d0": ("carried at city.rs", "fn lost_a_city"),
+    "Leader::lost_a_city@006dc6d0": ("carried at endgame.rs", "fn lost_a_city"),
     # Its walk view left city.rs at item 4031; the sweep file cites the
     # address more often, and the census names the live module.
     "City::assimilate@00738e90": ("carried at city_views.rs", "00738e90"),
