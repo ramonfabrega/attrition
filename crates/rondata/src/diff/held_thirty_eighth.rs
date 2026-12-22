@@ -112,7 +112,9 @@ pub(crate) const THIRTY_EIGHTH_PREDICTED: [(i32, u8, u8, i32, i32); 8] = [
     // file ends apart, on the original's own frame: [`file_end`].
     (11_787, 0b0101_0000, 0b1010_1111, 3, 5),
     (18_519, 0b1111_1101, 0b0000_0010, 0, 0),
-    (20_807, 0b0000_0000, 0b0001_0001, -1, 2),
+    // Item 5535: 20_807 -> 20_385, an army's target counts no decoy wagon. Its
+    // file ends apart, on the original's own frame: [`file_end`].
+    (20_385, 0b0000_0000, 0b0000_0001, -1, 2),
     // Item 5532: 14_631 -> 14_602, a defeated leader's cities off the
     // scout's walk. Its file ends apart: [`file_end`].
     (14_602, 0b0000_0000, 0b1000_0001, -1, 3),
@@ -122,16 +124,19 @@ pub(crate) const THIRTY_EIGHTH_PREDICTED: [(i32, u8, u8, i32, i32); 8] = [
 ];
 
 /// **How ours ends minted file `k`**: [`THIRTY_EIGHTH_PREDICTED`]'s, but for
-/// rows 2017's and 2020's. Row 2020's file holds the orders the page's rule gave under the rules
+/// rows 2017's, 2019's and 2020's. Row 2020's file holds the orders the page's rule gave under the rules
 /// of its mint (item 5521), and the page walked today gives others: since item
 /// 5532 the file ends on 14,597 and the page on 14,602, both on 14,631 before.
 /// Row 2017's the same since item 5534: the file on 11,587, where the
 /// original closes it, and the page on 11,787, both on 12,362 before.
+/// Row 2019's since item 5535: the file on 21,309, where the original closes
+/// it, slots 0 and 4 down, and the page on 20,385, both on 20,807 before.
 #[cfg(test)]
 fn file_end(k: usize) -> (i32, u8, u8, i32, i32) {
     let mut end = THIRTY_EIGHTH_PREDICTED[k];
     match THIRTY_EIGHTH_ROWS[k] {
         2017 => end.0 = 11_587,
+        2019 => end = (21_309, 0b0000_0000, 0b0001_0001, -1, 2),
         2020 => end.0 = 14_597,
         _ => {}
     }
@@ -1456,7 +1461,17 @@ pub(crate) const THIRTY_EIGHTH_SCORES: [Option<super::held_out::FirstScore>; 8] 
             ],
             over: Some(20808),
         },
-        moved: None,
+        // Item 5535: 14,587 -> 20,734 on `leaders` alone, the other eleven
+        // lines whole and ours over with the original on 21,309: a decoy of a
+        // supply wagon is no wagon to `Army::find_target`.
+        moved: Some(super::held_out::Score {
+            states: 21310,
+            agreed: [
+                21310, 21310, 21310, 21310, 21310, 21310, 21310, 20734, 21310, 21310, 21310, 21310,
+            ],
+            first: &[("leaders", (20734, Some(372945840), 1955836806))],
+            over: None,
+        }),
     }),
     // run2862: row 2020
     Some(super::held_out::FirstScore {

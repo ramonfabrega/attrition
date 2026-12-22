@@ -326,9 +326,10 @@
 /// (2733, 14587, 13855), so none of the three says an end arm is wrong.
 /// Item 5534 made row 2017 whole: (164, 166) -> (165, 166). Ours is over on
 /// 11588 with the original, a Tech Race (`victory_type` 3) won by the team of
-/// slots 4 and 6. Row 2019 is the one closed row left.
+/// slots 4 and 6. Item 5535 closed the last: (165, 166) -> (166, 166), row
+/// 2019 over with the original on 21309 (20807 before), slots 0 and 4 down.
 #[cfg(test)]
-pub(crate) const GAME_END: (usize, usize) = (165, 166);
+pub(crate) const GAME_END: (usize, usize) = (166, 166);
 
 /// How ours ends each closed row, run for run: `(run, won, defeated,
 /// victory_type, defeat_type)`, the two slot masks and the types of the

@@ -18217,7 +18217,7 @@ The last two columns are ours' prediction, `THIRTY_EIGHTH_PREDICTED`.
 | 0 | a leader's own income | 8, `ECONWIN` 0 | none | 8,153 | slot 7 wins alone, type 5 |
 | 1 | the Tech Race | 9, `ENDING_TECHNOLOGY` entry 0 (byte 1) | 0 1 0 1 2 3 2 3 | 11,787 | slots 4 and 6 win, type 3 |
 | 2 | the last city, `ELIMINATION` 0 | 2 | 0 1 0 0 0 0 0 0 | 18,519 | slot 1 falls, type 0 |
-| 3 | the capital, `ELIMINATION` 2 | 0 | 0 0 1 1 2 2 3 3 | 20,807 | slot 4 on 19,558 by type 0, the human by type 2 |
+| 3 | the capital, `ELIMINATION` 2 | 0 | 0 0 1 1 2 2 3 3 | 20,385 (item 5535) | the human falls, type 2 |
 | 4 | a city of its own race, `ELIMINATION` 3 | 0 | 0 1 1 0 0 1 1 0 | 14,602 | slot 7 on 13,817, the human, both type 3 |
 | 5 | the last unit, `ELIMINATION` 3 | 0, `STARTING_TOWN` 0 | 0 1 0 1 2 3 2 3 | 12,004 | the human falls, type 0 |
 | 6 | the capital's countdown, `ELIMINATION` 1 | 2 | 0 1 0 0 0 0 0 0 | 16,416 | slot 1's clock runs out, type 0 |

@@ -1011,7 +1011,11 @@ count(CATAPHRACT 0xe3) >= 4` — hoplite-line and cataphract-line counted
 by lineage, siege double — and, when `age > 2`, `type_avail(SUPPLYWAGON)`
 and no supply wagon in the army (`count(NON_DECOY_TYPE, SUPPLYWAGON) ==
 0`) **also** blocks; `weak_army = !strong || (that)`. A navy is never
-weak. `supply = count(NON_DECOY_TYPE, SUPPLYWAGON)` is kept for later.
+weak. `supply = count(NON_DECOY_TYPE, SUPPLYWAGON)` is kept for later: a
+decoy of a wagon is no wagon here and is one to the joiner's caps (§15,
+`COUNT_TYPE`). Diff-backed by row 2019's 14,586 (item 5535): army `1/1`
+holds one of each, the score's `supply < 2` clause divides every assimilated
+enemy city by ten, and leader 7's unassimilated city wins at 3,513.
 
 **The capital.** `LeaderData::find_capital(&city, &who, −1, −1)`; mine
 (`who == me`) → `(cap_x, cap_y)` its cell and `have_capital = 1`.
