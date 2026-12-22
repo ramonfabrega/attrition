@@ -679,10 +679,6 @@ impl Sim {
             return;
         }
         let owner = self.world.owner(c).player().unwrap_or(who);
-        if self.trace.trace_phases {
-            let l = format!("PROBE seen u {who}/{} ring {ring} at {c:?} seen {} owner {owner} flags {:#x}", self.units[u].index, self.was_really_seen(c, who), self.world.cell_data(c).flags);
-            self.mark(&l);
-        }
         if self.was_really_seen(c, who) {
             if owner != who {
                 return;
@@ -697,11 +693,6 @@ impl Sim {
             }
         }
         let tile = Pos::new(c.x * 4 + 2, c.y * 4 + 2);
-        if self.trace.trace_phases {
-            let inv = self.invalid_loc(u, tile, false, false, false, false, false);
-            let l = format!("PROBE cell u {who}/{} ring {ring} at {c:?} leader {} owner {owner} flags {:#x} goods {:#x} inv {inv} best {} cap {}", self.units[u].index, scan.leader, self.world.cell_data(c).flags, self.world.cell_data(c).goods, scan.score, scan.ring);
-            self.mark(&l);
-        }
         if self.invalid_loc(u, tile, false, false, false, false, false) != 0 {
             return;
         }
