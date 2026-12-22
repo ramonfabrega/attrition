@@ -215,7 +215,11 @@ kinds and their gates are `tools/brief.py`'s header.** **A need for the
 queue lane again is a steer, never a lane's redirect** (DECISIONS 89).
 **A brief carries the tranche's own `For the Loop` lines** (DECISIONS 180
 §4), which the tool reads from the journals added since the newest pass
-record.
+record. **The note of an item that builds names the files of each step
+and the context its first commit is owed at** (DECISIONS 209 §5): three
+build lanes ended near 200 k with nothing built, and the four briefed so
+each built, first commits at 100 k to 130 k. **An item holds one build**:
+a second folded into it at its seating is minted as its own item instead.
 
 **A builder's brief is not composed from the frame.** The driver writes it:
 the goal, the score, what is ruled out, where to read, the machine facts,
@@ -859,7 +863,7 @@ reason, 168 §3):
    2026-12-18).
 14. **Landings that reached the tree with no reader are read** (DECISIONS
    200 §4): Opus readers by crate, a charter each, reading only, their
-   reports beside the gate logs. A code-changing row the pass has read
+   reports beside the gate logs and their frame `tools/brief/reader-frame.md`. A code-changing row the pass has read
    again at the address goes on the ledger as `RATIFIED`, a `FABLE:` row
    as written, and a test fix-after is written into the item that will
    touch its file, never onto the queue's lanes line (DECISIONS 206 §5). Such landings count against the

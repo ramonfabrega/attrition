@@ -13,7 +13,9 @@ const STATES: [&str; 5] = [
 // moved one row from Divergent to Provisional on its own branch; the driver re-pins on the merged tree.
 // [6, 13, 7, 13, 3] → [6, 10, 10, 13, 3] at the pass of 2026-12-21, second: F09, F41 and F42 back to Divergent,
 // each on a ledger row read at the address inside its question (DECISIONS 206 §3).
-const COUNTS: [usize; 5] = [6, 10, 10, 13, 3];
+// [6, 10, 10, 13, 3] → [6, 11, 9, 13, 3] at the pass of 2026-12-22: F42 up to Provisional on its reader's run
+// (DECISIONS 209 §2); F09, F06, F38 and F41 stay Divergent, each on an arm run in the original.
+const COUNTS: [usize; 5] = [6, 11, 9, 13, 3];
 
 fn inventory(text: &str) -> Result<[usize; 5], String> {
     let mut counts = [0; 5];
