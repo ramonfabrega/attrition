@@ -362,8 +362,8 @@ fn a_hot_key_does_by_a_press_what_the_original_s_table_says() {
         for (case, off, pan) in [
             ("plain again, on the point", 0, false),
             ("plain again, near", 0x480, false),
-            ("plain again, far", 0x481, false),
-            ("plain again, a pan under way", 0x481, true),
+            ("plain again, far", 0x480 + 1, false),
+            ("plain again, a pan under way", 0x480 + 1, true),
         ] {
             s.set(&[a, b], false);
             let sim = s.d.app.world.runner.sim();
