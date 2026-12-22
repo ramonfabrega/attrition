@@ -286,21 +286,74 @@ fn standing(s: &sim::Sim, ident: Ident) -> Vec<i16> {
     v
 }
 
-/// **The works**: the Siege Factory, then the Airbase. The first that does
+/// The first technology on `id`'s chain of prerequisites that may be
+/// queued, at slot 0's lowest-numbered building that queues it.
+fn research(s: &sim::Sim, frame: i32, id: usize, type_index: &[i32]) -> Vec<Order> {
+    let tree = &s.tables.tech_tree;
+    let held = |q| tree.has_tech(&s.tables.setup, &s.tech[0], q);
+    let (mut next, mut seen) = (vec![id], vec![id]);
+    while let Some(at) = next.pop() {
+        if at != id && held(at) {
+            continue;
+        }
+        let hall = s
+            .buildings
+            .iter()
+            .filter(|b| b.owner == 0 && b.alive && b.active)
+            .filter(|b| {
+                b.ty.and_then(|t| s.tables.build_types[t].tree)
+                    .is_some_and(|here| tree.queue_here(here, at))
+            })
+            .map(|b| b.index)
+            .min();
+        if let Some(hall) = hall
+            && s.type_avail(0, at) == sim::tech::AVAILABLE
+            && !s.researching(0, at)
+        {
+            let unit = type_index[at];
+            return package(frame, vec![hall], Command::QueueUp { unit, num: 1 });
+        }
+        for i in 0..3 {
+            if let Preq::Of(q) = tree.get_preq(&s.tables.setup, Some(&s.tech[0]), at, i)
+                && !seen.contains(&q)
+            {
+                seen.push(q);
+                next.push(q);
+            }
+        }
+    }
+    Vec::new()
+}
+
+/// **The works**: the technology a trade with an ally asks for
+/// (`ally_caravan_preq`), the Factory (the Siege Factory's successor at the
+/// draft's age), the Airbase, then a second city. The first that does
 /// not stand, built or building, is placed as the war's trainer is
 /// ([`site_order`](super::held_fought::site_order)) once it is available;
 /// until then the first technology on its chain of prerequisites that may
 /// be queued is, at slot 0's lowest-numbered building that queues it.
 fn works(s: &sim::Sim, frame: i32, capital: sim::Pos, type_index: &[i32]) -> Vec<Order> {
     let tree = &s.tables.tech_tree;
-    for ident in [Ident::Factory, Ident::Airbase] {
+    if let Some(id) = tree.roles.ally_caravan_preq
+        && !tree.has_tech(&s.tables.setup, &s.tech[0], id)
+    {
+        let order = research(s, frame, id, type_index);
+        if !order.is_empty() {
+            return order;
+        }
+    }
+    for ident in [Ident::Factory, Ident::Airbase, Ident::Village] {
         let Some(t) = s.tables.build_types.iter().position(|b| b.ident == ident) else {
             continue;
         };
-        if s.buildings
+        let same = |x: usize| x == t || ident == Ident::Village && is_city(s, x);
+        let stand = s
+            .buildings
             .iter()
-            .any(|b| b.owner == 0 && b.alive && b.ty == Some(t))
-        {
+            .filter(|b| b.owner == 0 && b.alive && b.ty.is_some_and(same))
+            .count();
+        // A trade wants two ends, so a second city; one of each works.
+        if stand > usize::from(ident == Ident::Village) {
             continue;
         }
         let Some(id) = s.tables.build_types[t].tree else {
@@ -308,39 +361,14 @@ fn works(s: &sim::Sim, frame: i32, capital: sim::Pos, type_index: &[i32]) -> Vec
         };
         if s.type_avail(0, id) == sim::tech::AVAILABLE {
             let ti = t as i32 + crate::load::BASE_BUILDTYPES;
-            return super::held_fought::site_order(s, frame, capital, ti)
-                .into_iter()
-                .collect();
+            let Some(site) = super::held_fought::site_order(s, frame, capital, ti) else {
+                continue;
+            };
+            return vec![site];
         }
-        let (mut next, mut seen) = (vec![id], vec![id]);
-        while let Some(at) = next.pop() {
-            for i in 0..3 {
-                let Preq::Of(q) = tree.get_preq(&s.tables.setup, Some(&s.tech[0]), at, i) else {
-                    continue;
-                };
-                if seen.contains(&q) || tree.has_tech(&s.tables.setup, &s.tech[0], q) {
-                    continue;
-                }
-                seen.push(q);
-                next.push(q);
-                if s.type_avail(0, q) != sim::tech::AVAILABLE || s.researching(0, q) {
-                    continue;
-                }
-                let hall = s
-                    .buildings
-                    .iter()
-                    .filter(|b| b.owner == 0 && b.alive && b.active)
-                    .filter(|b| {
-                        b.ty.and_then(|t| s.tables.build_types[t].tree)
-                            .is_some_and(|here| tree.queue_here(here, q))
-                    })
-                    .map(|b| b.index)
-                    .min();
-                if let Some(hall) = hall {
-                    let unit = type_index[q];
-                    return package(frame, vec![hall], Command::QueueUp { unit, num: 1 });
-                }
-            }
+        let order = research(s, frame, id, type_index);
+        if !order.is_empty() {
+            return order;
         }
     }
     Vec::new()
@@ -604,7 +632,7 @@ mod tests {
     use crate::diff::held_out::Toggle;
     use crate::diff::held_twenty_seventh::TWENTY_SEVENTH_ROUND_LAST;
 
-    /// **The draft's lobby**: the thirtieth-odd's row 109 (item 5377), with
+    /// **The draft's lobby**: a declared row's (109, item 5377's file), with
     /// its teams open (`TEAM_STYLE` 0), so slot 0 starts allied to slot 2
     /// and at peace with the rest.
     fn draft() -> Option<crate::recgame::RecGame> {
@@ -616,13 +644,47 @@ mod tests {
         Some(rec)
     }
 
-    /// **Every kind acts in ours.**
+    /// **What the rule sends on the draft**, pinned: the packages (the
+    /// building human's and the war's with them) and their
+    /// [`war_digest`](crate::diff::held_fought::war_digest).
+    const SENT: (usize, u64) = (802, 0x5e3d41d2455b038c);
+
+    /// **Each kind's effect in ours**, pinned: its packages, the first's
+    /// frame, and the first state its twin parts on.
+    const ACTS: [(&str, usize, i32, i32); 18] = [
+        ("patrol", 35, 2500, 2501),
+        ("form", 35, 2560, 2561),
+        ("halt", 35, 2620, 2621),
+        ("attack_ground", 36, 2100, 2101),
+        ("alarm", 7, 3440, 3441),
+        ("recall", 7, 3540, 3541),
+        ("trade", 4, 21080, 21081),
+        ("launch_patrol", 32, 4540, 5741),
+        ("flight", 32, 4600, 6401),
+        ("treaty", 28, 844, 845),
+        ("tribute", 9, 2642, 2643),
+        ("accept", 27, 2644, 2645),
+        ("demand_tribute", 10, 840, 841),
+        ("clear_tributes", 10, 842, 843),
+        ("clear_all", 10, 846, 847),
+        ("propose_attack", 9, 3840, 3841),
+        ("reject", 9, 3848, 3849),
+        ("declare", 9, 2040, 2041),
+    ];
+
+    /// The file's name under `~/ron-golden/recordings`.
+    const FILE: &str = "item5522-orders-24000.rcx";
+    const FRAMES: i32 = 24_000;
+
+    /// **Every kind acts in ours** ([`ACTS`]), and the minted file carries
+    /// them ([`SENT`]). `RON_ORDERS_OUT=<dir>` mints the file there, never
+    /// over one.
     #[test]
     fn every_order_acts() {
         let Some(inst) = crate::testenv::install() else {
             return;
         };
-        let Some(rec) = draft() else {
+        let Some(mut rec) = draft() else {
             eprintln!("skipping: no row 109 file");
             return;
         };
@@ -631,8 +693,6 @@ mod tests {
         let last = TWENTY_SEVENTH_ROUND_LAST;
         let human = crate::diff::held_out::building_rule(&built, last).expect("the human");
         let capital = human.kinded.ordering.first.capital;
-        let ti = built.type_index.clone();
-        let mut held = String::new();
         let w = fought_walk_also(
             &loaded,
             &rec,
@@ -641,133 +701,48 @@ mod tests {
             WAR_FROM_START,
             Toggle::Pair,
             |_, _| true,
-            |f, s| {
-                if f % 3000 == 1 {
-                    let n = |i| standing(s, i).len();
-                    held += &format!(
-                        "HELD {f}: army {} siege {} base {} over {}\n",
-                        crate::diff::held_fought::soldiers(s).len(),
-                        n(Ident::Factory),
-                        n(Ident::Airbase),
-                        s.game_over()
-                    );
-                }
-                every_order(s, f, capital, &ti)
-            },
+            |f, s| every_order(s, f, capital, &built.type_index),
         );
-        eprint!("{held}");
-        for (f, _, c) in w.orders.iter().filter(|o| o.0 % 600 == WORKS_AFTER) {
-            eprintln!("WORKS {f} {:?}", c.last());
-        }
-        let got = effects(&inst, &loaded, &rec, &w.orders, &KINDS, 24_000);
+        assert_eq!(w.over, None, "our game runs to the file's end");
+        let got = effects(&inst, &loaded, &rec, &w.orders, &KINDS, FRAMES);
+        let mut acts = Vec::new();
         for kind in KINDS {
-            match got.iter().find(|e| e.kind == kind) {
-                Some(e) => eprintln!("ORDER EFFECT {e:?}"),
-                None => eprintln!("ORDER EFFECT {kind}: not carried"),
-            }
+            let e = got.iter().find(|e| e.kind == kind);
+            let e = e.unwrap_or_else(|| panic!("{kind}: not carried"));
+            eprintln!("ORDER EFFECT {e:?}");
+            let parted = e.parted.as_ref().map(|p| p.0);
+            acts.push((kind, e.packages, e.first, parted.unwrap_or(-1)));
         }
-        eprintln!("OVER {:?}", w.over);
-        assert_eq!(
-            got.iter().filter(|e| e.parted.is_some()).count(),
-            KINDS.len(),
-            "every kind acts"
+        let sent = (
+            w.orders.len(),
+            crate::diff::held_fought::war_digest(&w.orders),
         );
-    }
+        for a in &acts {
+            eprintln!("ACT {a:?},");
+        }
+        eprintln!("SENT ({}, {:#018x})", sent.0, sent.1);
+        assert_eq!(acts, ACTS, "each kind's effect");
+        assert_eq!(sent, SENT, "the rule's packages");
 
-    /// A probe, not a pin: every filed recording's lobby, and with
-    /// `RON_ORDERS_WALK=<part of a name>` each computer's standing proposal
-    /// to slot 0 on the file's own walk.
-    #[test]
-    fn probe_the_lobbies() {
-        let Ok(want) = std::env::var("RON_ORDERS_WALK") else {
-            return;
-        };
-        let Some(inst) = crate::testenv::install() else {
-            return;
-        };
+        let leader = crate::commands::decode(&rec.packages[0].data).expect("frame 0")[0].clone();
+        rec.packages = crate::recgame::minted_packages(leader, &w.orders, FRAMES).expect("mints");
+        let bytes = crate::recgame::write(&rec);
+        if let Some(out) = std::env::var_os("RON_ORDERS_OUT") {
+            let path = std::path::Path::new(&out).join(FILE);
+            let mut f = std::fs::File::create_new(&path).expect("an unused path");
+            std::io::Write::write_all(&mut f, &crate::recgame::write_gz(&rec)).unwrap();
+            eprintln!("wrote {}", path.display());
+        }
         let dir = std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default())
             .join("ron-golden/recordings");
-        let mut names: Vec<String> = std::fs::read_dir(&dir)
-            .unwrap()
-            .filter_map(|e| e.ok()?.file_name().into_string().ok())
-            .filter(|n| n.ends_with("-24000.rcx"))
-            .collect();
-        names.sort();
-        let loaded = crate::load::load(&inst).unwrap();
-        let mut walks = Vec::new();
-        for n in names {
-            let Ok(rec) = crate::recgame::read(&dir.join(&n).to_string_lossy()) else {
-                continue;
-            };
-            if want.is_empty() {
-                let (info, players) = crate::diff::sample::header_lobby(&rec);
-                eprintln!("LOBBY {n} {info:?} {}", players.len());
-                continue;
-            }
-            for w in want.split(',') {
-                let (w, style) = w.split_once('@').unwrap_or((w, "1"));
-                if n.starts_with(w) {
-                    let mut rec = rec.clone();
-                    rec.options[TEAM_STYLE] = style.parse().unwrap();
-                    walks.push((format!("{}@{style}", &n[4..15]), rec));
-                }
-            }
-        }
-        std::thread::scope(|scope| {
-            for (n, rec) in &walks {
-                let loaded = &loaded;
-                scope.spawn(move || walk(loaded, n, rec));
-            }
-        });
-    }
-
-    fn walk(loaded: &crate::load::Loaded, n: &str, rec: &crate::recgame::RecGame) {
-        let mut built = crate::checksum::playback::recording_start(loaded, rec);
-        let mut stream = crate::input::Stream::pump(rec);
-        let mut last = String::new();
-        for f in 0..=20_000 {
-            let s = &built.sim;
-            let t = &s.leaders.tribute;
-            let now: String = (1..t.len())
-                .filter(|&p| t[p].dip[0].agree == 1)
-                .map(|p| format!(" {p}: {:?}", t[p].dip[0]))
-                .collect();
-            if now != last {
-                eprintln!("PROPOSAL {n} {f}{now}");
-                last = now;
-            }
-            if f % 6000 == 1 {
-                let dip: Vec<i32> = (0..t.len())
-                    .map(|p| p as u8)
-                    .map(|p| {
-                        if s.is_enemy(0, p) {
-                            0
-                        } else {
-                            1 + i32::from(s.is_ally(0, p))
-                        }
-                    })
-                    .collect();
-                let mut held = std::collections::BTreeMap::new();
-                for u in s.units.iter().filter(|u| u.owner == 0 && u.alive()) {
-                    if let Some(t) = u.ty {
-                        *held.entry(s.tables.unit_types[t].type_index).or_insert(0) += 1;
-                    }
-                }
-                for b in s.buildings.iter().filter(|b| b.owner == 0 && b.alive) {
-                    if let Some(t) = b.ty {
-                        *held
-                            .entry(t as i32 + crate::load::BASE_BUILDTYPES)
-                            .or_insert(0) += 1;
-                    }
-                }
-                eprintln!("HELD {n} {f} diplos {dip:?} {held:?}");
-            }
-            if s.game_over() {
-                eprintln!("OVER {n} {f}");
-                break;
-            }
-            stream.apply(f, &mut built);
-            built.sim.command().tick();
-        }
+        let Some(file) = crate::testenv::experiment(&dir, FILE) else {
+            eprintln!("skipping the file: no {FILE}");
+            return;
+        };
+        let filed = crate::recgame::read(&file.to_string_lossy()).expect("the filed mint");
+        assert!(
+            crate::recgame::write(&filed) == bytes,
+            "{FILE} is the rule's, byte for byte"
+        );
     }
 }
