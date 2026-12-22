@@ -223,6 +223,10 @@ fn sales(sim: &sim::Sim, roster: &Roster, who: sim::Player) -> Vec<Slot> {
 /// ([`super::library::window`], item 4934); empty for any other building.
 ///
 /// Its predicates, as the export reads them, and where ours stand in:
+/// - the building: `SelectGroup::make_options` asks the group's member and
+///   no hits, and what ends it is `Object::close@00647160`, whose last write
+///   zeroes its flags (`+8`): `alive` here. A city at no hits waiting for a
+///   capture keeps its cells, a razed one loses them (item 5538);
 /// - the rename: the building `is(VILLAGE)`, the selection holds one
 ///   (`get_num_cap_const == 1`), the game is no scenario (a lobby game is
 ///   not), and the building is not the Forbidden City;
@@ -258,7 +262,7 @@ pub fn selected(
         .buildings
         .iter()
         .enumerate()
-        .find(|(_, b)| b.owner == id.who && b.index == id.o && b.health > 0)
+        .find(|(_, b)| b.owner == id.who && b.index == id.o && b.alive)
     else {
         return Vec::new();
     };
@@ -644,7 +648,7 @@ pub fn group_arm(
             if sim
                 .buildings
                 .iter()
-                .any(|b| b.owner == who && b.index == id.o && b.health > 0)
+                .any(|b| b.owner == who && b.index == id.o && b.alive)
             {
                 return Vec::new();
             }

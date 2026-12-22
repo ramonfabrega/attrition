@@ -73,6 +73,8 @@ pub struct LeftLayout {
     /// plus `<IFACEOPTIONS name="main">`'s, and the pause button's: what
     /// the mouse's hit test asks.
     pub options: Span,
+    /// Item 5538: `left_window` itself, the Library's window's.
+    pub left_window: Span,
     pub pause: Span,
 }
 
@@ -203,7 +205,8 @@ impl LeftLayout {
         // The bar's width is the frame's (`percent_width="1000"`); the left
         // window's pieces are all at its left, so its own width serves.
         let height = num(base[0], "height").ok_or("IFACEMAINBASE: no height")?;
-        let (lx0, ly0, lx1, _) = named_rect(&base, "left_window", (0, height))?;
+        let left_window = named_rect(&base, "left_window", (0, height))?;
+        let (lx0, ly0, lx1, _) = left_window;
         let width = lx1;
         let parent = (width, height);
         let (mx0, my0, _, _) = named_rect(&base, "mid_window", parent)?;
@@ -276,6 +279,7 @@ impl LeftLayout {
             clock,
             pieces,
             slots,
+            left_window,
             options: (grid.0, grid.1, grid.0 + gsize.0, grid.1 + gsize.1),
             pause,
         })

@@ -1043,3 +1043,209 @@ fn a_decided_game_s_panel_answers_no_button() {
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
     assert_eq!(acted, PANEL_ACTED, "the cells an open game answers");
 }
+
+/// The keys [`press_of`] can press, one a virtual key as the window hears it
+/// (the keypad's digits and point arrive as the row's, [`FOLD`]).
+fn whole_keys() -> Vec<i32> {
+    let vks = [0x08, 0x0d, 0x13, 0x1b, 0x26, 0x28, 0x2d, 0x2e]
+        .into_iter()
+        .chain(0x20..=0x24)
+        .chain(0x30..=0x39)
+        .chain(0x41..=0x5a)
+        .chain(0x70..=0x7b)
+        .chain(0xba..=0xc0)
+        .chain([0xdb, 0xdd, 0xde]);
+    vks.flat_map(|vk| (0..8).map(move |m| vk | m << 16))
+        .collect()
+}
+
+/// **A key the map holds no entry for does nothing** (item 5526, reader C's
+/// C6, `docs/CLIENT_INPUT.md` §119.3): `KeyMap::lookup@007d4780` compares
+/// the whole key, and `exec_keymap(KEYMAP_NONE)` is no arm. Every whole key
+/// the install's `default_keys` leaves out is pressed in a live game, in a
+/// decided one and under the menu, and moves no field of [`state`]. The hot
+/// keys (0 to 9 and F1 to F8 without alt) are `Console::on_key_down`'s own,
+/// ahead of no entry, and are left out here; alt with a digit is its
+/// `check_nation_hotkey`.
+#[test]
+fn a_key_with_no_entry_does_nothing() {
+    use crate::wholekey::ALT;
+    let Some(mut s) = stage(false) else {
+        return;
+    };
+    let install = install_path();
+    let (map, _) = keys::default_tables(&install).expect("the key map");
+    let modes = keys::default_modes(&install).expect("the modes");
+    let ide = keys::script_ide(&modes);
+    let (mut pressed, mut wrong) = (0, Vec::new());
+    for key in whole_keys() {
+        let vk = key & 0xffff;
+        let hot = matches!(vk, 0x30..=0x39) || (matches!(vk, 0x70..=0x77) && key & ALT == 0);
+        // An entry of the script editor's mode is one no game's press finds.
+        let bound = |(e, m): (usize, &(i32, i32))| m.0 == key && !ide.contains(&e);
+        if hot || map.iter().enumerate().any(bound) {
+            continue;
+        }
+        for sel in [Sel::Empty, Sel::Unit(CITIZEN)] {
+            let n = Needs {
+                sel,
+                page: None,
+                learned: false,
+                armed: true,
+                upgrade: None,
+            };
+            for at in ["live", "decided", "menu"] {
+                s.set(&n, at == "decided");
+                s.d.app.input.menu = at == "menu";
+                let before = state(&s.d, &s.saves);
+                let minted = s.d.app.minted.len();
+                let (press, mods) = press_of(key);
+                s.d.app.deliver(crate::Delivered::Modifiers(mods));
+                s.d.app.deliver(press);
+                s.d.app
+                    .deliver(crate::Delivered::Modifiers(Default::default()));
+                let got = did(&before, &state(&s.d, &s.saves), &s.d.app.minted[minted..]);
+                pressed += 1;
+                if !got.is_empty() {
+                    wrong.push(format!("{key:#x} {sel:?} {at}: {got:?}"));
+                }
+            }
+        }
+    }
+    let _ = std::fs::remove_dir_all(&s.saves);
+    println!("{pressed} presses, {} act", wrong.len());
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    assert_eq!(pressed, NO_ENTRY, "the presses with no entry");
+}
+
+/// The presses of [`a_key_with_no_entry_does_nothing`].
+const NO_ENTRY: usize = 1476;
+
+/// **[`wholekey::BOUND`](crate::wholekey::BOUND) is the install's**: every
+/// whole key of `default_keys` outside the script editor's mode, no other.
+#[test]
+fn the_bound_keys_are_the_install_s() {
+    let Some(install) = install() else {
+        return;
+    };
+    let (map, _) = keys::default_tables(&install).expect("the key map");
+    let ide = keys::script_ide(&keys::default_modes(&install).expect("the modes"));
+    let mut by: BTreeMap<i32, u8> = BTreeMap::new();
+    for (e, m) in map.iter().enumerate() {
+        if keys::pressable(m.0) && !ide.contains(&e) {
+            *by.entry(m.0 & 0xffff).or_default() |= 1 << (m.0 >> 16);
+        }
+    }
+    let theirs: Vec<(i32, u8)> = by.into_iter().collect();
+    assert_eq!(crate::wholekey::BOUND.as_slice(), theirs);
+}
+
+/// **C10 (item 5526, `docs/CLIENT_INPUT.md` §119.4)**: a pick armed before
+/// the game was decided orders nothing, and stands:
+/// `Options::picked_spot@00721c40` :399 returns under `semaphore[0] & 0x40`
+/// ahead of every arm and of every `reset`. **Red first**: the move went.
+#[test]
+fn a_pick_let_go_in_a_decided_game_orders_nothing() {
+    let Some(mut s) = stage(false) else {
+        return;
+    };
+    let mut got = Vec::new();
+    s.d.app.camera = s.camera;
+    let ground = bare_ground(&mut s.d);
+    for decided in [false, true] {
+        for arm in ["move", "place", "garrison"] {
+            let n = Needs {
+                sel: Sel::Unit(CITIZEN),
+                page: None,
+                learned: false,
+                armed: arm == "move",
+                upgrade: None,
+            };
+            s.set(&n, decided);
+            s.d.app.camera = s.camera;
+            s.d.app.input.garrisoning = arm == "garrison";
+            if arm == "place" {
+                s.d.app.input.placing = Some((BARRACKS - BUILD0) as _);
+            }
+            let (x, y) = ground;
+            let armed = |d: &Driver| {
+                let i = &d.app.input;
+                (i.picking, i.garrisoning, i.placing.is_some())
+            };
+            let before = armed(&s.d);
+            let minted = s.d.app.minted.len();
+            s.d.click(MouseButton::Left, x, y);
+            let sent = s.d.app.minted.len() - minted;
+            got.push((decided, arm, sent, armed(&s.d) == before));
+        }
+    }
+    let _ = std::fs::remove_dir_all(&s.saves);
+    assert_eq!(
+        got,
+        [
+            (false, "move", 1, false),
+            (false, "place", 1, false),
+            // No building under it: the pick stands in a live game too.
+            (false, "garrison", 0, true),
+            (true, "move", 0, true),
+            (true, "place", 0, true),
+            (true, "garrison", 0, true),
+        ]
+    );
+}
+
+/// **D7 (item 5526, `docs/CLIENT_INPUT.md` §119.5)**: the display reveal is
+/// `semaphore[0] & 0x42` read at each call, and `0x40` is the decided bit:
+/// a box over another seat's units the fog hides takes none in a live game,
+/// and takes them once the game is decided. **Red first**: none either way.
+#[test]
+fn a_box_in_a_decided_game_takes_what_the_fog_hid() {
+    let Some(mut s) = stage(false) else {
+        return;
+    };
+    let sim = s.d.app.world.runner.sim();
+    let theirs = sim
+        .units
+        .iter()
+        .find(|u| u.owner == 1 && u.health > 0 && u.on_map && u.inside.is_none())
+        .expect("a unit of slot 1");
+    let (x, y) = (theirs.pos.x, theirs.pos.y);
+    // The driver's game starts revealed; this one draws slot 0's fog.
+    s.d.app.world.fog = Some(0);
+    s.d.app.input.reveal = false;
+    let n = Needs {
+        sel: Sel::Empty,
+        page: None,
+        learned: false,
+        armed: false,
+        upgrade: None,
+    };
+    // Each box from its own pixel: a second press on one is a double click.
+    let mut boxed = |decided: bool, x0: i32| {
+        s.set(&n, decided);
+        s.d.app.camera.loc_x = x as f32;
+        s.d.app.camera.loc_y = y as f32;
+        // The driver's mouse enters below `App::deliver`, which reads the bit.
+        s.d.app
+            .deliver(crate::Delivered::Modifiers(Default::default()));
+        s.d.move_to(x0, 240);
+        s.d.press(MouseButton::Left);
+        s.d.move_to(900, 500);
+        s.d.move_to(1360, 760);
+        s.d.release(MouseButton::Left);
+        let i = &s.d.app.input;
+        (i.reveal, i.selection.iter().filter(|o| o.who == 1).count())
+    };
+    assert_eq!(
+        boxed(false, 560),
+        (false, 0),
+        "a live game's box in the fog"
+    );
+    let (reveal, taken) = boxed(true, 500);
+    assert!(
+        reveal && taken > 0,
+        "a decided game's box took {taken}, the reveal {reveal}"
+    );
+    assert_eq!(boxed(false, 440), (false, 0), "the bit is read live");
+    let _ = std::fs::remove_dir_all(&s.saves);
+}

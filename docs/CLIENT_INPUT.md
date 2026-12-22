@@ -12592,8 +12592,8 @@ click's `+0x2a8`. The other button's release clears `internal_capture`, which ca
 
 **Readings**: the menu's, ctrl Q's and the end window's `set_modal`; the focus; the right side's buttons route as the
 grid's. **Not run**: a double press on a button, its timed repeat; another size than 1920 x 1080 (`IFaceSelected`'s
-height and `IFaceGarrison`'s insets are the measured ones); a hidden options or garrison window. **Cut**: a right
-click's effect on a button; the ten drawn buttons ours does not press (the bar's six; the minimap's four: §118.2), which take
+height and `IFaceGarrison`'s insets are the measured ones). A hidden panel: §118.5. **Cut**: a right
+click's effect on a button; the drawn buttons ours does not press (§118.5's table and the bar's six), which take
 their press and do nothing. **Ours**: a modal's own buttons act at the press, so one that shuts its window keeps its
 release; ours' boxes are buttons to the mouse wherever they stand.
 
@@ -12787,8 +12787,8 @@ The button is still refused by name (`Act::NoViewer`). Item 5497's first three s
 
 ## 118. The hit test as a grid, and the cells that part (item 5527, `docs/CLIENT_FIDELITY.md` F09)
 
-An instrument and no build. **Of 129,600 cells, 2,304 part with a city selected and 16,191 with nobody.** Every row
-below is a run on both sides; none was named ahead of it.
+Of 129,600 cells, 2,304 parted with a city selected and 16,191 with nobody, as item 5527 found them; **since item 5538's
+build (§118.5) 316 and 16 part.** Every row below is a run on both sides; none was named ahead of it.
 
 ### 118.1 The two halves
 
@@ -12806,7 +12806,7 @@ below is a run on both sides; none was named ahead of it.
 the select group, and the panel on the screen is the city's. It stands at 1,200 damage of 1,200, waiting for a capture,
 in both.
 
-### 118.2 The cells that part, as found
+### 118.2 The cells that parted, as found (before §118.5)
 
 | the original's window | ours | run1164 | run1575 |
 | --- | --- | --- | --- |
@@ -12849,8 +12849,9 @@ What each is, for the build:
 | the score list at `stat_mode` 0 (D4) | a packet under a profile at 0; both here are at 1, which lays no spot |
 | the `~` console's rectangle (D5) | a packet with it open; `console_win` is null on run1164's |
 | a modal window open | no capture: the instrument's `N` (`set_modal(2)` run whole), then the grid; ours would ask `mouse_window`, since `hit_test` is under the modal |
-| a citizen's panel; five citizens' | no capture: run1893's packet; run1936's |
-| the Library's; four other buildings' | no capture: run1935's packet; run870's (`0x1ab`), run1900's (`0x1b4`), run1923's (`0x1a1`), run2821's (`0x1a0`) |
+| a citizen's panel; a Market's | run, the original's half (item 5538): run1936's packet, six cells in the options' window; run1900's, `IFaceMarket` on the options' rectangle |
+| the Library's; the buildings' (`0x1ab`) | **not found where §118 looked**: run1935's, run870's and run1893's packets show a city's five cells in `IFaceOptions`, not the window their group's type names. run1923's (`0x1a1`) and run2821's (`0x1a0`) are not run |
+| two units or more | none found; `position_windows` is a reading (§118.5) |
 | an open build page; the diplomacy screen | not found among the 208 packets whose selection was read |
 
 A packet's selection was read, and not whether its game stands up in ours: the packets with orders need their orders.
@@ -12860,15 +12861,130 @@ A packet's selection was read, and not whether its game stands up in ours: the p
 - run1575's human sent diplomacy orders that ours' game here does not play; no window of the 22 shows one.
 - Another size than 1920 x 1080, and what lies between the fourth pixels.
 - That the original's answer over a button of the bar is the same with a stroke held: every capture is clear.
+- Which loop lays the queue column's two; the 16 cells of the minimap's edge (the quad against the original's shape).
+- §118.5's readings, listed there.
 
-## 119. Reserved for the next item on the client track
+### 118.5 Built: the panels the selection shows, and the buttons nobody laid (item 5538)
+
+**2,304 to 316, and 16,191 to 16**: the queue column's two (300) and the minimap's edge (16 a packet). The 224 cells that
+were a button on both sides and not the same one are 0.
+
+**The panels.** `IFaceMain::update_visibility@00809980` hides every one, then asks the console's select group
+(`frame::panels`; `the_panels_follow_the_selection`):
+
+| the selection | shown |
+| --- | --- |
+| nothing | none; a good or an item of the map's (`good_ox`, `item_ox`): the options' and the selected |
+| anything | the options' and the selected |
+| one object, the console's, an ally's, or a building it has infiltrated; a building finished | the garrison's too |
+| two captains or more | no garrison's: `position_windows@00809250` hides it |
+| a Library (`0x1b3`), finished, in a city | its own window in the options' place, no garrison's |
+| a Market (`0x1b4`), `0x1ab` to `0x1b2` | their own window, on the options' rectangle |
+
+Diff-backed: nothing, and one city. The original's half alone was run for one citizen and one Market, and both have the
+rectangles above (`grid-1936.tsv`, `grid-1900.tsv`). **The rest is one reading**: a group, a good, another's, an
+unfinished building, the Library's window (laid here as `left_window`, (0, 917) to (316, 1080)). **Not built**: the
+display's reveal (`semaphore & 0x50`); a group of Libraries alone; two captains' selected window, which
+`position_windows` makes as wide as the parent, so there ours answers the parent, which does the same (nothing); the air
+garrison's (`0x15f`, `0x1bf`), which is the garrison's in ours.
+
+With nobody selected, a click, a box and a notch at (120, 1000) are the world's
+(`nobody_selected_the_hidden_panel_is_the_world_s`).
+
+**A city at no hits.** `SelectGroup::make_options@00716320` asks its group's member and no hits. A razed building goes
+by `Object::close@00647160`, whose last write zeroes its flags (`+8`), so ours asks `alive` for `health > 0`, in
+`slots::selected` and in the selected panel's four readers. **So both the drawing and the click move**: a city waiting
+for a capture draws and presses its five cells and its panel, and ours' two boxes no longer stand over them. A razed one
+draws and presses nothing.
+
+**The first row is cut.** The options' first cells stand at y 916 and their window at 917: the row above is the console's
+(46 cells, hidden until the cells were laid). A cell's press rectangle is cut by its window; its picture is not.
+
+**The buttons**, each a button to the mouse and with no act built (`frame::drawn_buttons`):
+
+| button | its rectangle | drawn in ours |
+| --- | --- | --- |
+| the minimap's four | as before, read as x, y, width, height | yes |
+| help, menu | `interface.xml`'s, off the screen's right | yes |
+| `display` | `interface.xml`'s, off the bar's right | yes |
+| the strip's three | `adjust_rects`' own, with the strip | yes |
+| the selected panel's `object`; one a member for a group | `interface.xml`'s, off `right_window`'s corner | yes |
+| the mini library's | 99 by 11, at y 25, centred; **the half pixel's rounding is pinned at 1920 wide alone** | **no** |
+
+Fourteen chains join the 183 (`laid()`; 197 chains, 0 off their pins): on seven of the buttons, a right click is the
+button's, runs its parent's right click (vslot `+0x2d8`, recorded and not run) and orders nothing, and a cycling right drag let go there leaves `dragging` 2 and orders nothing. The mini
+library is shut in every packet read; opened, its window and its five buttons are not built (`toggle@00813860`).
+
+## 119. Five arms the readers ran (item 5526, `docs/CLIENT_FIDELITY.md` F38, F41, F06; `docs/PLAY.md` P21)
+
+Found by the pass's readers C and D (2026-12-22), each red first by a press at `App::deliver`. The sixth, a chat under
+the negotiation screen (C12), is neither run nor built.
+
+### 119.1 The end window asked for while it is open
+
+`EndGameWin::exec@0083bcc0` :70 returns while `Window::modal == &end_game_win`. **Run** (`pass-1232/c/endmenu.py`,
+run1164): F10 from the `~` console goes the whole route, `exec` is entered, the focus stays 0. Ours ran the opening again
+and put the focus back on Examine Map, so F10, Escape, Space examined the map: trail `xx--` against `x---`. Now
+`App::option_menu` returns there. The test is on the top modal window: with a chat box or the diplomacy screen opened
+over the end window, `exec` runs again (a reading of the same line).
+
+### 119.2 A box under the console is released
+
+`exec`'s loop (:71 to :73) releases every modal window, a chat box under the `~` console with them (**run**,
+`pass-1232/c/under.py`). In ours the console clears `Input::console` for the key it forwards, so `Input::release` took
+its other branch and left `Input::under`. It asks `under` first now; the console's own line stands.
+
+### 119.3 A key the map holds no entry for does nothing
+
+`KeyMap::lookup@007d4780` compares the whole key, and `exec_keymap(KEYMAP_NONE)` has no arm. **Run** on shift F10, shift
+Escape and ctrl Escape. In ours an arm matched the named key or the character alone. `wholekey::BOUND` is the 78 virtual
+keys the install's `default_keys` binds in a mode a game's panel reaches, each with its modifiers, checked against the
+install; `App::game_key` returns on any other.
+
+**The count**: every whole key with no entry, with nothing and with a Citizen selected, live, decided and under the
+menu: 1,476 presses, 0 act. **Before the build 391 of the first 1,416 acted**; the other 60 are the ten whole keys only
+the script editor's mode binds, added to the sweep with the build, their red not counted. What acted: Pause under every modifier (an order), `=` and `-` under shift or ctrl (a speed
+order), ctrl P (the pause), Escape, PageUp, PageDown and Home under modifiers, ctrl shift Q (the quit question), and any
+unbound letter in a decided game, which cleared the armed pick.
+
+**The other F keys under a modifier**: F1 to F8 are the hot keys plain, shift, ctrl and both, and nothing under alt but
+their debug entries. F9 is the diplomacy screen plain alone; shift F9 and ctrl F9 are bound only in the script editor's
+mode, which no game's panel reaches. F10 is the menu plain alone; ctrl F10 is another entry, the objectives (88, option
+93), whose run left the packet: it opened the menu in ours and does nothing now, the window not being built.
+
+### 119.4 A pick let go in a decided game
+
+`Options::picked_spot@00721c40` :399 returns under `semaphore[0] & 0x40`, ahead of every arm and every `reset`, so **the
+pick stays armed**. A reading. Ours issued the move and the building; `Input::picked_spot` returns there now, for the
+pick, the garrison, the craft and the placement alike.
+
+### 119.5 The reveal is read live
+
+The display reveal is `semaphore[0] & 0x42` at each call (`Console::find_good@007c54c0` :48 and :96;
+`Console::on_left_up@007cde90` :317, :547, :594, :636), and `0x40` is the decided bit. Ours read the fog once, as the game
+started. `App::read_reveal` writes `Input::reveal` ahead of each event and each present: no fog drawn, or the game decided.
+
+`WallOut::is_force_construction@0063e220` exits besides on the seat's `flags & 0xd0`, the seat out: `Input::out`, off
+`leaders.defeated`. **Run**: `force_site.py`'s two new cases, `G` (`semaphore[0] | 0x40`) and `x` (the seat's
+`flags | 0x40`), on run2538's 464 rows and run1992's 432: no building is a site under either, the eight older answers
+unmoved, and ours gives all 8,960 (4,640 and 4,320).
+
+### 119.6 What is not established
+
+- C12: a chat sent with the negotiation screen up (`LeaderOut::issue_chat@006d2c50`'s arm for
+  `DIPLO_NEGOTIATE_OPTIONS`), read and never run.
+- Whether the fog is still drawn over a decided game: the drawing readers of the bit were not asked, and ours draws it.
+- `flags & 0xd0` holds `leave_game`'s `0x10` as well; ours has the defeated leader alone. A tournament is not carried.
+- Entries bound and not built whose key runs a neighbour's arm in ours (parked 5526a).
+
+## 120. Reserved for the next item on the client track
 
 A stub the pass lands so two client items' sections never touch adjacent
 lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
 own words and edits nothing here; the item's worker renames the heading
 and writes the section in the stub's place.
 
-## 120. Reserved for the next item on the client track
+## 121. Reserved for the next item on the client track
 
 A stub the pass lands so two client items' sections never touch adjacent
 lines (DECISIONS 192 §3): the booking assigns it by number in the queue's

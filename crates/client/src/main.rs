@@ -1798,8 +1798,15 @@ impl App {
 
     /// **`Options::exec@007188c0`'s `OPTION_MENU`** (:312 to :323; item
     /// 5497, §117.2): `EndGameWin::exec` once the game is decided or the
-    /// console's leader has the defeated bit, else the game menu.
+    /// console's leader has the defeated bit, else the game menu. `exec`'s
+    /// first test is `Window::modal == &end_game_win`, then out (item 5526,
+    /// §119.1): the window open with nothing over it is left as it stands. A
+    /// chat box or the diplomacy screen opened over it from the `~` console
+    /// is `modal` in its place, and `exec` runs again.
     fn option_menu(&mut self) {
+        if self.end.open && self.input.under.is_none() && !self.diplomacy.open {
+            return;
+        }
         let defeated = &self.world.runner.sim().leaders.defeated;
         let beaten = defeated.get(usize::from(self.input.player));
         self.input.menu = true;
@@ -2208,6 +2215,14 @@ impl App {
         if self.hot_key(key) {
             return;
         }
+        // A key the map holds no entry for is `exec_keymap(KEYMAP_NONE)`:
+        // nothing (item 5526, §119.3). The arms below match a named key or
+        // a character, without its modifiers.
+        if wholekey::virtual_key(key, self.bare_key)
+            .is_some_and(|vk| !wholekey::bound(wholekey::whole(vk, self.input.mods)))
+        {
+            return;
+        }
         if self.ctrl {
             // Ctrl Q is `KEYMAP_OPTION_QUIT` (106, option 88): the
             // original asks (`Popup` 4) before `issue_quit` leaves the
@@ -2285,8 +2300,9 @@ impl App {
                     self.option_menu();
                 }
             }
-            // F10 is `KEYMAP_OPTION_MENU` (86, option 89).
-            Key::Named(NamedKey::F10) => self.option_menu(),
+            // F10 is `KEYMAP_OPTION_MENU` (86, option 89). Ctrl F10 is
+            // another entry, the objectives' (88, option 93), not built.
+            Key::Named(NamedKey::F10) if !self.input.mods.ctrl => self.option_menu(),
             // P is `KEYMAP_OPTION_PAUSE2` (90): option 153, the Pause key's
             // own `issue_toggle_pause`.
             Key::Character(c) if c.as_str() == "p" => self.input(input::Event::Pause),
@@ -3017,6 +3033,7 @@ impl App {
                 listener,
             );
         }
+        self.read_reveal();
         if self.page.is_none()
             && self
                 .end
@@ -3247,15 +3264,14 @@ impl App {
         let screen = self
             .size()
             .unwrap_or((pinned_screen().scaled_xs, pinned_screen().scaled_ys));
-        let who = self.input.player;
-        let buttons = frame::drawn_buttons(&self.world, who, screen);
+        let buttons = frame::drawn_buttons(&self.world, &self.input, screen);
         if let Some(r) = buttons.into_iter().find(|r| r.contains(at.0, at.1)) {
             return MouseWindow::Button(r);
         }
         if self.minimap_point(at.0, at.1).is_some() {
             return MouseWindow::Minimap;
         }
-        frame::bar_windows(&self.world, who, screen)
+        frame::bar_windows(&self.world, &self.input, screen)
             .into_iter()
             .find(|(_, r)| r.contains(at.0, at.1))
             .map_or(MouseWindow::Console, |(w, _)| MouseWindow::Bar(w))
@@ -3557,6 +3573,18 @@ impl App {
         });
     }
 
+    /// **The display reveal, read live** (item 5526, `docs/CLIENT_INPUT.md`
+    /// §119.5): `semaphore[0] & 0x42`, the start's reveal (no fog drawn) or
+    /// the decided game, and whether the seat is out. The simulation writes
+    /// both, so the window reads them ahead of each event and present.
+    fn read_reveal(&mut self) {
+        let beaten = &self.world.runner.sim().leaders.defeated;
+        self.input.out = beaten
+            .get(usize::from(self.input.player))
+            .is_some_and(|&b| b);
+        self.input.reveal = self.world.fog.is_none() || self.decided();
+    }
+
     /// `Game::semaphore[0] & 0x40`: `Game::check_victory@005926b0` has
     /// decided the game.
     fn decided(&self) -> bool {
@@ -3791,6 +3819,7 @@ impl App {
     /// had but the three that need the event loop (the close, the
     /// pointer's image, the present's surface).
     fn deliver(&mut self, ev: Delivered) {
+        self.read_reveal();
         match ev {
             Delivered::Resized(w, h) => match &self.window {
                 Some((_, surface, gpu)) => self.configure(surface, gpu, (w, h)),

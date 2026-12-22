@@ -192,6 +192,15 @@ struct Tally {
     other: BTreeMap<(String, String), usize>,
 }
 
+/// A button's rectangle less what its own window cuts off it (item 5538):
+/// the options' first row stands one above the options' window.
+fn cut(who: &Theirs, theirs: &[Theirs]) -> Corners {
+    let (l, t, r, b) = who.rect;
+    let window = theirs.iter().find(|w| w.class == who.parent);
+    let (wl, wt, wr, wb) = window.map_or(who.rect, |w| w.rect);
+    (l.max(wl), t.max(wt), r.min(wr), b.min(wb))
+}
+
 fn tally(theirs: &[Theirs], ours: &[MouseWindow]) -> Tally {
     assert_eq!((theirs.len(), ours.len()), (CELLS, CELLS));
     let mut t = Tally::default();
@@ -200,7 +209,7 @@ fn tally(theirs: &[Theirs], ours: &[MouseWindow]) -> Tally {
         if !ours_for(&who.class).is_some_and(|same| same(w)) {
             *t.part.entry(key()).or_default() += 1;
         } else if let MouseWindow::Button(r) = w
-            && corners(r) != who.rect
+            && corners(r) != cut(who, theirs)
         {
             *t.other.entry(key()).or_default() += 1;
         }
@@ -266,72 +275,32 @@ fn cells(rows: &[Row]) -> usize {
     rows.iter().map(|r| r.2).sum()
 }
 
-/// Buttons of both packets' that ours has as another window or none: the
-/// strip's three, the help and the menu, the bar's `display`, the
-/// minimap's four and the mini library's; and the minimap's edge.
-const BOTH: [Row; 12] = [
-    ("IFaceButton 133,24,144,143", "Resources", 60),
-    ("IFaceButton 1873,4,1894,21", "Console", 25),
-    ("IFaceButton 1894,4,1916,21", "Console", 25),
-    ("IFaceButton 1906,917,1917,1078", "Console", 120),
-    ("IFaceButton 20,4,59,21", "Resources", 50),
-    ("IFaceButton 3,3,14,103", "Resources", 75),
-    ("IFaceButton 327,1022,374,1069", "MiniMap", 144),
-    ("IFaceButton 378,1040,410,1072", "MiniMap", 64),
-    ("IFaceButton 561,1040,593,1072", "MiniMap", 64),
-    ("IFaceButton 597,1022,644,1069", "MiniMap", 132),
-    ("IFaceButton 911,25,1010,36", "Console", 50),
-    ("IFaceMiniMap", "Minimap", 16),
-];
+/// What still parts on both packets: the minimap's edge.
+const BOTH: [Row; 1] = [("IFaceMiniMap", "Minimap", 16)];
 
-/// The queue column's two, the options' five cells, the selected panel's
-/// one, and ours' own boxes over the options.
-const CITY: [Row; 10] = [
+/// The queue column's two, whose loop is not read.
+const CITY: [Row; 2] = [
     ("IFaceButton 1847,135,1908,174", "Console", 150),
     ("IFaceButton 1847,180,1908,219", "Console", 150),
-    ("IFaceButton 192,1039,253,1078", "Options", 48),
-    ("IFaceButton 192,916,253,955", "Options", 144),
-    ("IFaceButton 255,916,316,955", "Options", 135),
-    ("IFaceButton 3,1039,64,1078", "Options", 38),
-    ("IFaceButton 3,916,64,955", "Options", 135),
-    ("IFaceButton 688,939,748,974", "Selected", 135),
-    ("IFaceOptions", "Button 8,1000,158,1024", 228),
-    ("IFaceOptions", "Button 8,1036,248,1072", 316),
 ];
 
-/// A button on both sides, and not the same one.
-const CITY_OTHER: [Row; 2] = [
-    (
-        "IFaceButton 192,1039,253,1078",
-        "Button 8,1036,248,1072",
-        112,
-    ),
-    ("IFaceButton 3,1039,64,1078", "Button 8,1036,248,1072", 112),
-];
-
-/// The three panels the original hides.
-const NOBODY: [Row; 3] = [
-    ("Console", "Options", 3120),
-    ("IFaceWindow", "Garrison", 9360),
-    ("IFaceWindow", "Selected", 2886),
-];
-
-/// The cells that part a packet, of 129,600 each.
-const PARTING: [(&str, usize); 2] = [("run1164", 2304), ("run1575", 16191)];
+/// The cells that part a packet, of 129,600 each: 2,304 and 16,191 as found
+/// (item 5527), before item 5538's build.
+const PARTING: [(&str, usize); 2] = [("run1164", 316), ("run1575", 16)];
 
 #[test]
 fn a_city_selected_as_found() {
-    as_found(&RUN1164, &[&BOTH[..], &CITY].concat(), &CITY_OTHER);
+    as_found(&RUN1164, &[&BOTH[..], &CITY].concat(), &[]);
 }
 
 #[test]
 fn nobody_selected_as_found() {
-    as_found(&RUN1575, &[&BOTH[..], &NOBODY].concat(), &[]);
+    as_found(&RUN1575, &BOTH, &[]);
 }
 
 #[test]
 fn the_count_is_the_rows() {
     let both = cells(&BOTH);
-    let sums = [both + cells(&CITY), both + cells(&NOBODY)];
+    let sums = [both + cells(&CITY), both];
     assert_eq!(PARTING.map(|p| p.1), sums);
 }

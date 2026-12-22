@@ -521,7 +521,7 @@ fn space_clicks_the_end_window_s_focused_button() {
 /// `0` none). First the fifteen of §108.2's second line, then item 5492's
 /// (`docs/CLIENT_INPUT.md` §111.2): thirteen whole keys, and ten with the
 /// console's line holding the keys as the window opens.
-const ORIGINAL_WHOLE_KEYS: [(bool, &str, &str); 38] = [
+const ORIGINAL_WHOLE_KEYS: [(bool, &str, &str); 39] = [
     (false, "space", "xx=x"),
     (false, "enter", "xx=q"),
     (false, "escape", "xx=x"),
@@ -560,6 +560,9 @@ const ORIGINAL_WHOLE_KEYS: [(bool, &str, &str); 38] = [
     (true, "tilde space", "x--=0"),
     (true, "f1 escape space", "x---=0"),
     (true, "escape f1 tab tab space", "x-----=0"),
+    // Item 5526, §119.1: the pass's `endmenu.py`, F10 run through
+    // `Options::exec` into `EndGameWin::exec` under the open window.
+    (true, "f10 escape space", "x---=0"),
 ];
 
 /// **A key the console takes clears the end window's focus, and the
@@ -626,6 +629,7 @@ fn the_end_window_s_whole_keys_and_the_console_s_clear_walk_as_the_original_s() 
                 "escape" => named(NamedKey::Escape),
                 "tab" => named(NamedKey::Tab),
                 "f1" => named(NamedKey::F1),
+                "f10" => named(NamedKey::F10),
                 "tilde" => ch("~"),
                 _ => ch(name),
             };
@@ -701,6 +705,55 @@ fn f10_and_escape_reopen_the_end_window_of_a_decided_game() {
         d.down(named(NamedKey::F10));
         d.up(named(NamedKey::F10));
         assert_eq!((d.app.end.open, d.app.input.menu), want, "{defeated}");
+    }
+}
+
+/// **C4 (item 5526, `docs/CLIENT_INPUT.md` §119.2)**: a decided game, the
+/// `~` console up, a chat box opened under it, and F10, which the console
+/// forwards to `EndGameWin::exec@0083bcc0`: its loop (:71 to :73) releases
+/// the box, the console's line kept (`pass-1232/c/under.py`). The console
+/// and the end window shut, no line stands. **Red first**: the box was back.
+#[test]
+fn the_end_window_f10_opens_releases_the_box_under_the_console() {
+    for opener in ["shift", "ctrl", "alt"] {
+        let Some(mut d) = Driver::game_with(&["--cheat-keys"]) else {
+            return;
+        };
+        d.tick(0);
+        d.tick(100);
+        d.app.world.runner.sim_mut_for_a_test().resign(0);
+        d.tick(200);
+        d.key(named(NamedKey::Escape));
+        assert!(!d.app.end.open, "Examine Map");
+        d.key(ch("~"));
+        mods(&mut d, opener == "ctrl", opener == "alt", opener == "shift");
+        d.key(named(NamedKey::Enter));
+        mods(&mut d, false, false, false);
+        assert!(d.app.input.under.is_some(), "{opener} Enter opened no box");
+        d.key(named(NamedKey::F10));
+        assert!(d.app.end.open && !d.app.input.menu, "{opener}: F10");
+        assert!(d.app.input.under.is_none(), "{opener}: the box stands");
+        assert!(
+            d.app.input.console && d.app.input.line.is_some(),
+            "{opener}: the console's line went with the box"
+        );
+        d.key(named(NamedKey::Escape));
+        d.key(named(NamedKey::Escape));
+        assert!(!d.app.end.open && !d.app.input.console);
+        assert_eq!(d.app.input.line, None, "{opener}: the box is back");
+        // Over the open end window the box is `Window::modal`, so F10 runs
+        // `exec` again: the box released, the focus the opening's.
+        d.key(ch("~"));
+        d.key(named(NamedKey::F10));
+        mods(&mut d, opener == "ctrl", opener == "alt", opener == "shift");
+        d.key(named(NamedKey::Enter));
+        mods(&mut d, false, false, false);
+        assert!(d.app.end.open && d.app.end.focus.is_none());
+        assert!(d.app.input.under.is_some(), "{opener}: no box over it");
+        d.key(named(NamedKey::F10));
+        assert!(d.app.end.open && d.app.input.under.is_none(), "{opener}");
+        assert_eq!(d.app.end.focus, Some(crate::endwin::Button::ExamineMap));
+        assert!(d.app.issued.is_empty(), "issued {:?}", d.app.issued);
     }
 }
 

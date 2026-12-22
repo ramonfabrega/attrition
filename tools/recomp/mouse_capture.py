@@ -135,6 +135,9 @@ STUBS = {
     # What a button's click and right click run, recorded (item 5514).
     0x8164F0: ("IFaceOptions::on_button_clicked", 1, 0),
     0x8164A0: ("IFaceOptions::on_button_right_clicked", 1, 0),
+    # The right click's of the other parents, vslot +0x2d8 (item 5538).
+    0x811320: ("IFaceMainBase::on_button_right_clicked", 1, 0),
+    0x41D760: ("Window::on_button_right_clicked", 1, 0),
 }
 # `Button::on_mouse_move` :23, the button's picture asked its rectangle
 # (left, right, top, bottom), renderer state: answered with a grid cell's.
@@ -279,7 +282,7 @@ class Rig:
             self.calls.append("click")
         elif name == "IFaceOptions::on_button_clicked":
             self.calls.append("press")
-        elif name == "IFaceOptions::on_button_right_clicked":
+        elif name.endswith("::on_button_right_clicked"):
             self.calls.append("rpress")
         esp = uc.reg_read(UC_X86_REG_ESP)
         if name == "Console::map_click":
@@ -649,6 +652,20 @@ PINNED = {
     "greyed_to_main": "L+IFaceButton- L-c- 0/0/0",
     "greyed_right_to_main": "R+IFaceButton- R-c- 0/0/0",
     "greyed_left_right_main": "L+IFaceButton- R+cc R-c- L-IFaceButton- 0/27/0",
+    "help_right_click": "R+IFaceButtonIFaceButton R-IFaceButtonrpress- 0/0/0",
+    "drag_cycle_to_help": "R+cc L+cc L-c- R-IFaceButton- L+cc L-c- 2/0/0",
+    "menu_right_click": "R+IFaceButtonIFaceButton R-IFaceButtonrpress- 0/0/0",
+    "drag_cycle_to_menu": "R+cc L+cc L-c- R-IFaceButton- L+cc L-c- 2/0/0",
+    "display_right_click": "R+IFaceButtonIFaceButton R-IFaceButtonrpress- 0/0/0",
+    "drag_cycle_to_display": "R+cc L+cc L-c- R-IFaceButton- L+cc L-c- 2/0/0",
+    "minilib_right_click": "R+IFaceButtonIFaceButton R-IFaceButtonrpress- 0/0/0",
+    "drag_cycle_to_minilib": "R+cc L+cc L-c- R-IFaceButton- L+cc L-c- 2/0/0",
+    "strip_right_click": "R+IFaceButtonIFaceButton R-IFaceButtonrpress- 0/0/0",
+    "drag_cycle_to_strip": "R+cc L+cc L-c- R-IFaceButton- L+cc L-c- 2/0/0",
+    "mapbtn_right_click": "R+IFaceButtonIFaceButton R-IFaceButtonrpress- 0/0/0",
+    "drag_cycle_to_mapbtn": "R+cc L+cc L-c- R-IFaceButton- L+cc L-c- 2/0/0",
+    "object_right_click": "R+IFaceButtonIFaceButton R-IFaceButtonrpress- 0/0/0",
+    "drag_cycle_to_object": "R+cc L+cc L-c- R-IFaceButton- L+cc L-c- 2/0/0",
 }
 ENTRY = {"L+": ON_L_DOWN, "L-": ON_L_UP, "R+": ON_R_DOWN, "R-": ON_R_UP, "~": ON_MOVE,
          "M+": ON_M_DOWN, "M-": ON_M_UP, "X+": ON_X_DOWN, "X-": ON_X_UP,
@@ -816,6 +833,25 @@ def buttons():
     )
 
 
+# Item 5538: a pixel of each button §118.2's grid found ours without, but
+# the queue column's; `strip` is the resources strip's first of three.
+LAID = (("help", (1883, 12)), ("menu", (1905, 12)), ("display", (1910, 960)), ("minilib", (960, 30)),
+        ("strip", (8, 50)), ("mapbtn", (350, 1045)), ("object", (718, 955)))
+
+
+def laid():
+    """Item 5538's chains: a right click on each, and the cycling right drag
+    let go there."""
+    out = []
+    for n, at in LAID:
+        out += [
+            (f"{n}_right_click", 1, (("R+", at), ("R-", at))),
+            (f"drag_cycle_to_{n}", 1, DRAG + (("L+", MAIN2), ("L-", MAIN2), ("R-", at), ("L+", MAIN),
+                                              ("L-", MAIN))),
+        ]
+    return tuple(out)
+
+
 WHEEL_STEP = 1  # a notch: `mouse_wheel_sensitivity` is 1 on the packet
 MAP_DRAGGING, MAP_MOVING_CAM = 0x1324, 0x1320
 RETURNED = "returned"
@@ -962,7 +998,7 @@ def main(argv):
     print(f"packet {packet}: frame {s.snap.frame}, who {who}, member {member} type {land[0][1]:#x}", flush=True)
     lines, pin, bad = [], [], 0
     rig = Rig(install, packet)
-    for table, more in ((CHAINS, False), (MORE, True), (panels(), True), (buttons(), True)):
+    for table, more in ((CHAINS, False), (MORE, True), (panels(), True), (buttons(), True), (laid(), True)):
         for name, counted, events in table:
             rows = chain(rig, s, member, counted, events, more)
             trail = []

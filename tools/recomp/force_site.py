@@ -8,15 +8,16 @@
 
 Item 5503's oracle (`docs/CLIENT_INPUT.md` §112.8). `WallOut::is_force_construction@0063e220` is run on every
 building of the packet from each seat of `--who` (the console's `who` and `play` poked, `right_drag.Seat.seat`), once a
-case, the display reveal and the playback bit cleared (`semaphore[0] & 0x52`) unless the case is `R`:
+case, the display reveal and the playback bit cleared (`semaphore[0] & 0x52`) unless the case is `R` or `G`:
 
     -  the packet as it stands
     c  `ever_seen_completed` (`+0x63`) 0, and with it, one more word each:
     v  the seat's bit in `visible` (`+0x40`)        i  the seat's bit in `infiltrated` (`+0x3a`)
     s  not started (`flags & 2` clear)              r  `reveal_map` 3
     o  the seat an observer (its `flags | 0x100`)   R  the display reveal (`semaphore[0] | 2`)
+    G  the decided game (`semaphore[0] | 0x40`)     x  the seat out (its `flags | 0x40`, `Player::resign`'s)
 
-One row a building and seat: the seat, the owner, `o`, then the eight answers as one word in the order `-cvisroR`, then
+One row a building and seat: the seat, the owner, `o`, then the ten answers as one word in the order `-cvisroRGx`, then
 the slot `GraphicPieces::get_construct_gpiece@00907840` answers for its type and `render_gpiece` (`+0x68`), less
 `first_construct_piece`.
 `--press` writes a row a pixel of the grid instead: `Console::left_click@007c3bc0`'s pick from the
@@ -38,7 +39,7 @@ IS_FORCE_CONSTRUCTION, GET_CONSTRUCT_GPIECE = 0x63E220, 0x907840
 GRAPHIC_PIECES, FIRST_CONSTRUCT_PIECE, RENDER_GPIECE = 0xC06214, 0xDA0, 0x68
 FLAGS, INFILTRATED, VISIBLE, COMPLETED = 0x8, 0x3A, 0x40, 0x63
 REVEAL_MAP_AT = 0x30  # `Game::info`'s byte, `WallData::is_now_seen@00642ca0` reads it off `gamec`
-CASES = "-cvisroR"
+CASES = "-cvisroRGx"
 ANSWER = 0x7D000000  # the foot of `step4.py`'s stack, which no run reaches
 THUNK = ANSWER + 0x10
 
@@ -62,7 +63,7 @@ def construct_slot(rig, p):
 def force(rig, who, p, case):
     """`is_force_construction` of the building at `p` from `who`'s seat under `case`."""
     s, m = rig.s, rig.s.mem
-    sem = s.held_semaphore & ~0x52 | (2 if case == "R" else 0)
+    sem = s.held_semaphore & ~0x52 | {"R": 2, "G": 0x40}.get(case, 0)
     pokes = s.seat(who) + [(s.semaphore, bytes([sem]))]
     if case != "-":
         pokes.append((p + COMPLETED, b"\0"))
@@ -73,10 +74,10 @@ def force(rig, who, p, case):
         pokes.append((p + FLAGS, bytes([m.u8(p + FLAGS) & ~2])))
     if case == "r":
         pokes.append((s.game + REVEAL_MAP_AT, b"\3"))
-    if case == "o":
+    if case in "ox":
         at = s.game + PLAYERS_AT + who * PLAYER_SIZE + FLAGS_AT
         flags = m.u32(s.game + PLAYERS_AT + FLAGS_AT) & 0xFFFF
-        pokes.append((at, struct.pack("<H", flags | 0x100)))
+        pokes.append((at, struct.pack("<H", flags | (0x100 if case == "o" else 0x40))))
     got = answer(rig, IS_FORCE_CONSTRUCTION, p, (), pokes)
     return "?" if got is None else str(got)
 
