@@ -112,6 +112,11 @@ Each seen red first; the reds are quoted in the builders' notes
   24,000 frames.
 - `crates/rondata/src/diff/game_end.rs`: the test judges the rows it
   walked.
+- `tools/guard.sh --pregate` (`tools/pregate.py`): a lane's reflex
+  before a gate runs the gate's own cheap list, one list and a test
+  that holds the two equal; 45 s built, 17 of the tranche's 20 stopped
+  lane gates by their logs' reds, 10 of them the old reflex already
+  held and no lane ran. `tools/brief/frame.md` names it, one sentence.
 - The pass's own: this record; entry 208; the queue; `docs/LOOP.md`'s
   clause; `docs/ORACLE.md`'s paragraph; `docs/TRACKS.md`.
 

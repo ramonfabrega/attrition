@@ -25580,6 +25580,13 @@ different mix of items decides nothing of the model; the roster is
 Ramon's. `GAME_END`'s test asserted nothing once one recording did not
 read (reader B's B7): it judges the rows it walked. The merge-pin guards
 matched a row as a substring (B15): they match the pin's last segment.
+**A lane's reflex before a gate is the gate's own cheap list**: `zsh
+tools/guard.sh --pregate` reads `release_gate.before_release`, less the
+slow suites, and a test holds the two lists equal; by their logs' reds it
+stops on 17 of the tranche's 20 stopped lane gates, 67.5 minutes of them,
+which is a count and not a saving measured. That a game is replayed in a
+lane's gate and again in the booking's stands: it changes what a gate
+proves and is Ramon's.
 **The supply**: parity takes 5508, the thirty-eighth's lister on the
 ends outside `process_victory` (5510: `ELIMINATION` 0, 2 and 3, a
 resignation, the Tech Race, the income with no teams) and an instrument
