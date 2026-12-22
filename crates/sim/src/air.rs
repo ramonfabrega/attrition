@@ -1100,43 +1100,6 @@ impl Sim {
         });
     }
 
-    /// **`UnitData::home_base@00609dc0`**: the building a unit is inside,
-    /// or else its front air order's home (`get_air_order`'s `oxx/whose`)
-    /// when that is alive and can carry it; `None` (−1) otherwise.
-    ///
-    /// SEAM: the arm for an order of type `0x19` (the tail's order when
-    /// its count is 1); no plane here holds one.
-    ///
-    /// **A carrier answers as a building does** (item 5515): the unit it
-    /// rides, or the order's home when that is an open Aircraft Carrier and
-    /// the plane is of the Fighter-Bomber line, `ObjectData::can_carry(type)@
-    /// 00645e00`'s one type there.
-    pub(crate) fn home_base(&self, u: usize) -> Option<crate::combat::Obj> {
-        if let Some(h) = self.host_of(u) {
-            return Some(h);
-        }
-        let home = self.current_air(u)?.home?;
-        match home {
-            crate::combat::Obj::Building(b) => {
-                let bd = &self.buildings[b];
-                bd.alive && bd.ty.is_some_and(|t| self.is_hangar(t))
-            }
-            crate::combat::Obj::Unit(c) => {
-                self.units[c].open() && self.is_carrier(c) && self.is_carrier_plane(u)
-            }
-        }
-        .then_some(home)
-    }
-
-    /// `ObjectData::get_inside@00651a80`: the building or the unit `u` is
-    /// inside.
-    pub(crate) fn host_of(&self, u: usize) -> Option<crate::combat::Obj> {
-        let un = &self.units[u];
-        un.inside
-            .map(crate::combat::Obj::Building)
-            .or(un.inside_unit.map(crate::combat::Obj::Unit))
-    }
-
     /// The front air order's `cruising_alt` and `sharp_turn`
     /// (`get_order()->is_air()`, then `update_order()->get_air_order()`'s
     /// `+0xc`/`+0x10`), for `Build::add_gather_point`'s hangar loop.

@@ -93,6 +93,14 @@ fn one_plane_leaves_on_the_thirtieth_frame_and_the_clock_ends_after_the_animatio
         assert_eq!(s.units[c].launching.len(), usize::from(k == 16), "call {k}");
     }
     assert_eq!(s.units[c].launch_frames, 0);
+    // Asked again past the wait, a listed plane zeroes the clock and is listed
+    // once (run1066's 848).
+    for _ in 0..16 {
+        s.do_launch_deck(c);
+    }
+    assert_eq!(s.units[c].launch_frames, 0);
+    assert_eq!(*s.units[c].launching, p[..]);
+    s.units[c].airframe.z = 4;
     for k in 1..=29u32 {
         step(&mut s, c);
         assert_eq!(s.units[c].combat.trench_angle.0 as u32, ONE_PLANE | k);
@@ -123,6 +131,9 @@ fn two_planes_leave_on_the_two_launch_s_own_events() {
         s.do_launch_deck(c);
     }
     assert_eq!(*s.units[c].launching, p[..], "both on one call");
+    for &u in &p {
+        s.units[u].airframe.pitch = Single::from_i32(3);
+    }
     let mut out = Vec::new();
     for k in 1..=60 {
         step(&mut s, c);
@@ -133,6 +144,76 @@ fn two_planes_leave_on_the_two_launch_s_own_events() {
     }
     let first = |n| out.iter().find(|r| r.1 == n).map(|r| r.0);
     assert_eq!((first(1), first(2)), (Some(30), Some(39)));
+    // Each turned to its event's angle, 0 and 330, plus the Carrier's own.
+    let turned = |d| {
+        Angle(
+            crate::movement::degrees_to_angle(d)
+                .0
+                .wrapping_add(FACING.0),
+        )
+    };
+    for (&u, d) in p.iter().zip([0, 330]) {
+        assert_eq!(s.units[u].movement.heading, turned(d), "{d}");
+        let af = &s.units[u].airframe;
+        assert_eq!(
+            (af.last_pitch, af.pitch),
+            (Single::from_i32(3), Single::ZERO)
+        );
+    }
+}
+
+#[test]
+fn a_plane_gone_from_the_list_spends_its_event_and_a_refuelling_one_waits() {
+    let (mut s, c, p) = deck(2);
+    for &u in &p {
+        s.add_air_patrol_order(u, Pos::new(9000, 9000), Some(Obj::Unit(c)), true);
+    }
+    s.units[p[1]].mana_burn = 1;
+    for _ in 0..16 {
+        s.do_launch_deck(c);
+    }
+    assert_eq!(
+        *s.units[c].launching,
+        p[..1],
+        "the refuelling one passed over"
+    );
+    assert_eq!(s.units[p[1]].orders.len(), 1, "its order kept");
+    s.units[p[0]].closed_with_hits = true;
+    for _ in 1..=30 {
+        step(&mut s, c);
+    }
+    assert!(s.units[c].launching.is_empty(), "the event took it off");
+    assert_eq!(s.host_of(p[0]), Some(Obj::Unit(c)), "and put nothing out");
+}
+
+#[test]
+fn a_carrier_aboard_another_ship_launches_nothing() {
+    let (mut s, c, p) = deck(1);
+    s.add_air_patrol_order(p[0], Pos::new(9000, 9000), Some(Obj::Unit(c)), true);
+    s.units[c].inside_unit = Some(p[0]);
+    for _ in 0..16 {
+        s.do_launch_deck(c);
+    }
+    assert_eq!(s.units[c].launch_frames, 0, "no clock");
+    assert!(s.units[c].launching.is_empty());
+}
+
+#[test]
+fn a_carrier_gone_touches_no_other_carrier_s_patrol() {
+    let (mut s, c, p) = deck(2);
+    let other = put(&mut s, CARRIER, Domain::Sea, Pos::new(2000, 2000));
+    s.add_air_patrol_order(p[0], Pos::new(9000, 9100), Some(Obj::Unit(other)), true);
+    s.add_air_patrol_order(p[1], Pos::new(9000, 9100), Some(Obj::Unit(c)), true);
+    s.units[p[1]].owner = 1;
+    let points = |s: &Sim| {
+        [0, 1].map(|k| match s.units[p[k]].orders.front().map(|o| o.body) {
+            Some(Body::AirPatrol(q)) => q.points[0],
+            other => panic!("{other:?}"),
+        })
+    };
+    let before = points(&s);
+    s.close_carrier(c);
+    assert_eq!(points(&s), before, "another's home, another's plane");
 }
 
 #[test]
@@ -147,6 +228,15 @@ fn an_order_without_the_action_bit_goes_up_only_under_the_carrier_s_repeat() {
         }
         assert_eq!(s.units[c].launching.len(), usize::from(repeat));
         assert_eq!(s.units[p[0]].orders.len(), usize::from(repeat));
+        // The bit gone, the listed plane's order dies and it is off the list.
+        if repeat {
+            s.units[c].repeat_toggled = !s.units[c].repeat_toggled;
+            for _ in 0..16 {
+                s.do_launch_deck(c);
+            }
+            assert!(s.units[c].launching.is_empty());
+            assert!(s.units[p[0]].orders.is_empty());
+        }
     }
 }
 
@@ -163,6 +253,15 @@ fn a_patrol_off_a_carrier_is_relative_until_the_carrier_goes() {
         unreachable!()
     };
     assert_eq!(s.patrol_last(p[0], &q), Pos::new(9000, 9100));
+    // Clamped into the world while the home is open, and raw once it is not.
+    let mut far = q;
+    far.points[0] = Pos::new(200_000, 3100);
+    let edge = s.restrict_pos(Pos::new(206_000, 9100));
+    assert_ne!(edge, Pos::new(206_000, 9100));
+    assert_eq!(s.patrol_last(p[0], &far), edge);
+    s.units[c].closed_with_hits = true;
+    assert_eq!(s.patrol_last(p[0], &q), Pos::new(3000, 3100));
+    s.units[c].closed_with_hits = false;
     s.close_carrier(c);
     assert_eq!(at(&s), Pos::new(9000, 9100), "its own point given back");
 }
@@ -192,4 +291,46 @@ fn a_fighter_bomber_lands_on_a_carrier_and_on_no_airbase() {
     let late = put(&mut s, FIGHTERBOMBER, Domain::Air, Pos::new(5990, 6000));
     assert!(!s.carrier_can_carry(c, late));
     assert!(s.carrier_can_carry(c, p[0]));
+}
+
+#[test]
+fn an_idle_deck_s_clock_stands_at_the_wait() {
+    let (mut s, c, _) = deck(1);
+    for _ in 0..20 {
+        s.do_launch_deck(c);
+    }
+    let wait = crate::air::FRAMES_BETWEEN_LAUNCHES;
+    assert_eq!(s.units[c].launch_frames, wait, "no order, no plane");
+    assert!(s.units[c].launching.is_empty());
+}
+
+#[test]
+fn a_wrap_of_the_figure_s_clock_on_the_event_s_frame_fires_nothing() {
+    let (mut s, c, p) = deck(1);
+    s.units[c].launching.push(p[0]);
+    for k in 1..=50 {
+        if k == 30 {
+            let g = &mut s.units[c].guys[0];
+            g.last_time = g.cur_time as i32;
+            g.cur_time = 0;
+            s.deck_events(c);
+        } else {
+            step(&mut s, c);
+        }
+    }
+    assert_eq!(s.host_of(p[0]), Some(Obj::Unit(c)), "the event was passed");
+    assert_eq!(
+        *s.units[c].launching,
+        p[..],
+        "and it waits for the next run"
+    );
+}
+
+#[test]
+fn an_entrenched_unit_s_angle_is_no_deck_clock() {
+    let (mut s, _, _) = deck(0);
+    let man = put(&mut s, 0x32, Domain::Land, Pos::new(3000, 3000));
+    s.units[man].combat.trench_angle = Angle(0x4000_0123);
+    s.deck_events(man);
+    assert_eq!(s.units[man].combat.trench_angle, Angle(0x4000_0123));
 }
