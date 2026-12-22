@@ -451,55 +451,55 @@ const CHAINS: [Chain; 183] = [
         "key_61",
         true,
         "R+@main D@main2 V61@main2 R-@main3",
-        "R+cc V61c=1c R-c- 0/27/0 w50 0,96",
+        "R+cc V61c=1c R-c- 0/0/0 w50 0,0",
     ),
     (
         "key_62",
         true,
         "R+@main D@main2 V62@main2 R-@main3",
-        "R+cc V62c=1c R-c- 0/27/0 w50 68,69",
+        "R+cc V62c=1c R-c- 0/0/0 w50 0,0",
     ),
     (
         "key_63",
         true,
         "R+@main D@main2 V63@main2 R-@main3",
-        "R+cc V63c=1c R-c- 0/27/0 w50 96,0",
+        "R+cc V63c=1c R-c- 0/0/0 w50 0,0",
     ),
     (
         "key_64",
         true,
         "R+@main D@main2 V64@main2 R-@main3",
-        "R+cc V64c=1c R-c- 0/27/0 w50 -69,69",
+        "R+cc V64c=1c R-c- 0/0/0 w50 0,0",
     ),
     (
         "key_65",
         true,
         "R+@main D@main2 V65@main2 R-@main3",
-        "R+cc V65c=1c R-c- 0/27/0 w50 -69,-68",
+        "R+cc V65c=1c R-c- 0/0/0 w50 0,0",
     ),
     (
         "key_66",
         true,
         "R+@main D@main2 V66@main2 R-@main3",
-        "R+cc V66c=1c R-c- 0/27/0 w50 96,0",
+        "R+cc V66c=1c R-c- 0/0/0 w50 0,0",
     ),
     (
         "key_67",
         true,
         "R+@main D@main2 V67@main2 R-@main3",
-        "R+cc V67c=1c R-c- 0/27/0 w50 -96,0",
+        "R+cc V67c=1c R-c- 0/0/0 w50 0,0",
     ),
     (
         "key_68",
         true,
         "R+@main D@main2 V68@main2 R-@main3",
-        "R+cc V68c=1c R-c- 0/27/0 w50 -69,-68",
+        "R+cc V68c=1c R-c- 0/0/0 w50 0,0",
     ),
     (
         "key_69",
         true,
         "R+@main D@main2 V69@main2 R-@main3",
-        "R+cc V69c=1c R-c- 0/27/0 w50 0,-96",
+        "R+cc V69c=1c R-c- 0/0/0 w50 0,0",
     ),
     (
         "sel_right_click",
@@ -1342,10 +1342,13 @@ fn run(
             }
             ("V", vk) => {
                 let vk = i32::from_str_radix(vk, 16).expect("a virtual key");
-                let was = d.app.input.drag_at;
+                // The console took it: the anchor moved, or a digit (the
+                // keypad's folded onto it, item 5525) recalled its slot.
+                let held = |d: &Driver| (d.app.input.drag_at, d.app.input.selection.clone());
+                let was = held(d);
                 d.app.deliver(delivered(vk, true));
                 d.app.deliver(delivered(vk, false));
-                calls += &format!("c={}", i32::from(d.app.input.drag_at != was));
+                calls += &format!("c={}", i32::from(held(d) != was));
                 None
             }
             (b, way) => {
