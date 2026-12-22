@@ -10022,8 +10022,8 @@ Artillery both ways). So 5442a was ours agreeing. No value moved.
   and on.
 - **Reader D's D2, D3, D7 and D8**, each pointed at from its row's cell
   (`docs/CLIENT_FIDELITY.md` F12, F38, F39, F34), all readings:
-  - D2 (F12): ours holds every edge off while the left button, the
-    minimap or a middle drag is held (`main.rs`, `allow_edge`).
+  - D2 (F12): ours holds every edge off while ~~the left button,~~ (gone,
+    item 5517, §115.10) the minimap or a middle drag is held (`main.rs`, `allow_edge`).
     `Camera::check_scroll@008440f0` reads none of the three, and passes
     the left and right edges at once under the console's `dragging`
     (parked 5384c).
