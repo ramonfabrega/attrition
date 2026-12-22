@@ -1,4 +1,4 @@
-# Every rondata release test's peak resident set alone, 2026-12-21, tools/suite_timings.py (tree dae18f4a).
+# Every rondata release test's peak resident set alone, 2026-12-21, tools/suite_timings.py (tree ded2ad39).
 # /usr/bin/time -l, one test per process, --test-threads 1; MiB then the test; -1 when unread.
 5189	free::ages::the_draw_list_across_the_ages_resolves
 4480	diff::coverage::every_parsed_field_is_compared_by_the_instrument_or_pinned
@@ -1152,6 +1152,7 @@
 428	diff::second::tests::run373_s_word_frame_is_widened_whole
 428	diff::second::tests::run396_s_word_frame_is_widened_whole
 428	mapgen::tests::mediterranean_s_zero_draw_passes_are_7835_to_7854
+427	diff::golden::run1060_s_trade_is_the_original_s
 427	diff::british_industrial_pair::british_industrial_pair_run1355b_s_word_frame_is_widened_whole
 427	diff::leader::tests::run107_s_window_is_the_leader_record_at_the_word
 427	diff::russian_medieval_pair::russian_medieval_pair_run1258b_s_word_frame_is_widened_whole
@@ -1248,6 +1249,7 @@
 414	diff::golden::chapter_twelve_holds_to_the_golden_word
 414	diff::roman_gunpowder_pair::roman_gunpowder_pair_run1357c_s_closing_window_is_widened_whole
 414	diff::world::tests::run20_s_ai_scout_draws_ten_at_frame_0_in_four_rings
+413	diff::golden::chapter_three_s_attack_ground_is_widened_whole
 413	diff::british_industrial_pair::british_industrial_pair_run1336b_s_word_frame_is_widened_whole
 413	diff::chinese_enlightenment_pair::chinese_enlightenment_pair_run1350b_s_word_frame_is_widened_whole
 413	diff::golden::chapter_eleven_holds_to_the_golden_word
@@ -1259,6 +1261,7 @@
 413	diff::lakota_gunpowder_pair::lakota_gunpowder_pair_run1289b_s_word_frame_is_widened_whole
 413	diff::persian_word::run979b_persian_closing_state
 413	diff::world::tests::run33_s_scout_re_targets_at_482_on_the_original_s_ring
+412	diff::golden::chapter_three_s_attack_ground_holds_to_the_golden_word
 412	diff::british_industrial_pair::british_industrial_pair_run1336c_s_leaders_stride_is_widened_whole
 412	diff::british_industrial_pair::british_industrial_pair_run1336d_s_gap_is_widened_whole
 412	diff::checksum_lines::packets::bantu_ancient_pair_packets
@@ -1777,6 +1780,7 @@
 284	diff::second::tests::run421_s_gap_is_walked_whole
 283	diff::american_modern_pair::american_modern_pair_an_american_airbase_pays_a_bomber_in_the_modern_age
 283	diff::leader::tests::the_marks_follow_activation_and_close
+283	diff::setup::tests::a_game_built_from_a_dump_seats_its_teams
 282	diff::checksum_lines::packets::indian_sahara_word_packets
 282	diff::second::tests::run414_s_word_frame_is_widened_whole
 282	diff::second::tests::run419_s_word_frame_is_widened_whole
@@ -1889,6 +1893,7 @@
 234	diff::checksum_lines::packets::egyptian_gunpowder_pair_packets
 234	diff::unit::tests::run89_says_great_lakes_7675_is_the_word_s_own_block
 232	diff::minted::a_pushed_group_s_member_answers_no_army_on_both_sides
+231	diff::held_thirty_seventh::tests::the_thirty_seventh_s_eight_each_fire_a_way_no_game_has
 230	diff::held_thirty_fourth::tests::the_thirty_fourth_held_out_games_score_as_pinned_row_139
 230	diff::minted::the_followed_script_against_the_gathered_playback_parts
 229	diff::minted::what_the_auto_explore_does_on_both_sides
@@ -2013,6 +2018,7 @@
 152	diff::held_thirty_second::tests::the_thirty_second_held_out_games_score_as_pinned_row_19
 151	diff::start::by_size::tests::the_big_huge_size_s_takes_score_as_pinned
 149	diff::held_thirty_second::tests::the_thirty_second_held_out_games_score_as_pinned_row_14
+147	diff::held_thirty_seventh::tests::the_thirty_seventh_s_files_end_in_ours_as_predicted
 145	diff::held_thirty_second::tests::the_thirty_second_held_out_games_score_as_pinned_row_142
 143	diff::japanese_ancient_pair::japanese_ancient_pair_is_no_other_lobby
 143	diff::minted::the_transport_minted_packages_round_trip
@@ -2092,6 +2098,7 @@
 112	diff::start_walk::recording::the_lobby_s_recording_is_written_and_reads_back
 110	diff::held_thirty_first::tests::the_thirty_first_held_out_games_score_as_pinned_row_77
 110	diff::held_twentieth::tests::the_twentieth_held_out_games_score_as_pinned_row_110
+108	diff::game_end::tests::the_chairs_rows_lose_who_the_original_s_coverage_says
 108	diff::held_twenty_eighth::tests::the_twenty_eighth_held_out_games_score_as_pinned_row_56
 108	diff::held_twenty_first::tests::the_twenty_first_held_out_games_score_as_pinned_row_85
 108	diff::held_twenty_seventh::tests::the_twenty_seventh_held_out_games_score_as_pinned_row_66
@@ -2269,6 +2276,7 @@
 79	diff::sample::tests::the_sample_s_ranges_from_11501_to_19001_name_each_first_parting
 79	input::tests::the_order_kinds_on_disk
 79	diff::held_thirty_sixth::tests::the_thirty_sixth_rows_are_each_end_arm_on_the_huge_map_with_eight_seats
+79	diff::held_thirty_seventh::tests::the_thirty_seventh_rows_are_each_unfired_way_on_the_huge_map_with_eight_seats
 78	diff::held_thirty_fifth::tests::the_thirty_fifth_rows_are_the_rule_s_on_the_huge_map_with_eight_seats
 78	diff::held_eighteenth::tests::the_eighteenth_rows_are_the_rule_s_on_the_huge_map_with_eight_seats
 78	diff::held_thirty_second::tests::the_thirty_second_rows_are_the_rule_s_on_the_huge_map_with_eight_seats
@@ -2279,6 +2287,7 @@
 77	diff::held_out::tests::row_93_s_howitzer_takes_its_new_attack_with_an_empty_path_on_run1799_s_ranges
 77	diff::sample::tests::the_sample_s_decoy_uses_the_stored_ally_mask_at_the_detector_boundary
 77	rules_section::tests::the_types_stretch_walks_by_index
+76	checksum::playback::combat::the_kept_driven_game_matches_every_line_through_closing
 76	diff::held_out::tests::row_28_s_bazookas_drop_their_chase_of_a_citizen_on_run1813_s_ranges
 76	diff::held_out::tests::the_second_held_out_games_score_as_pinned
 76	diff::sample::tests::the_sample_s_captured_buildings_keep_their_resource_tiles
@@ -2690,6 +2699,7 @@
 12	gamelog::tests::constants_group_array_entries_under_one_name
 12	gamelog::tests::frames_are_typed_and_per_frame_guys_are_empty
 12	gamelog::tests::initial_state_is_typed
+11	diff::held_thirty_seventh::tests::the_thirty_seventh_s_files_carry_the_declared_lobby_and_orders
 11	diff::held_thirty_sixth::tests::the_thirty_sixth_held_out_games_score_as_pinned_row_2000
 11	diff::held_thirty_sixth::tests::the_thirty_sixth_s_files_carry_the_declared_lobby_and_orders
 11	artdata::tests::the_foundation_s_and_the_scaffold_s_pieces_decode
@@ -2859,7 +2869,22 @@
 7	diff::held_thirty_sixth::tests::the_thirty_sixth_held_out_games_score_as_pinned_row_2005
 7	diff::held_thirty_sixth::tests::the_thirty_sixth_held_out_games_score_as_pinned_row_2006
 7	diff::held_thirty_sixth::tests::the_thirty_sixth_held_out_games_score_as_pinned_row_2007
-6	diff::sample::tests::the_count_by_games_is_the_rows_less_the_twins
+7	diff::sample::tests::the_count_by_games_is_the_distinct_roots_of_the_folded_rows
+7	diff::held_thirty_seventh::tests::the_thirty_seventh_held_out_games_score_as_pinned_row_2008
+7	diff::held_thirty_seventh::tests::the_thirty_seventh_held_out_games_score_as_pinned_row_2009
+7	diff::held_thirty_seventh::tests::the_thirty_seventh_held_out_games_score_as_pinned_row_2011
+7	diff::held_thirty_seventh::tests::the_thirty_seventh_held_out_games_score_as_pinned_row_2012
+7	diff::held_thirty_seventh::tests::the_thirty_seventh_held_out_games_score_as_pinned_row_2013
+7	diff::held_thirty_seventh::tests::the_thirty_seventh_held_out_games_score_as_pinned_row_2015
+7	diff::held_thirty_seventh::tests::the_thirty_seventh_held_out_games_score_as_pinned_row_2010
+7	diff::held_thirty_seventh::tests::the_thirty_seventh_held_out_games_score_as_pinned_row_2014
+7	diff::held_thirty_seventh::tests::every_way_of_an_end_arm_sits_on_its_line
+7	diff::setup::tests::a_seat_s_team_is_the_row_get_team_reads
+7	diff::game_end::tests::the_handoff_s_game_end_line_is_the_pin
+6	diff::held_thirty_seventh::tests::a_candidate_page_is_walked_to_its_close_in_ours
+6	diff::held_thirty_seventh::tests::the_thirty_seventh_held_out_line_reads_as_pinned
+6	diff::held_thirty_seventh::tests::the_thirty_seventh_s_war_is_measured_on_the_drafts
+6	diff::held_thirty_seventh::tests::the_thirty_seventh_s_files_are_minted
 6	diff::twins::tests::every_named_twin_is_a_declared_row
 6	diff::held_thirty_sixth::tests::the_thirty_sixth_s_files_are_minted
 6	diff::twins::tests::a_twin_group_counts_one_game_whole_when_every_row_is

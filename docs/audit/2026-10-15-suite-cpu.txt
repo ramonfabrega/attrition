@@ -1,6 +1,6 @@
-# Every rondata release test's CPU alone, 2026-12-21, tools/suite_timings.py (tree dae18f4a).
+# Every rondata release test's CPU alone, 2026-12-21, tools/suite_timings.py (tree ded2ad39).
 # /usr/bin/time -l, one test per process, --test-threads 1; CPU seconds (user + sys), instructions retired (1e9), the test; -1 when unread.
-# Sum 8,425 CPU-seconds and 148.22e12 instructions over 3335 tests; the host's load 2.7 at the start and 3.3 at the end.
+# Sum 8,459 CPU-seconds and 148.90e12 instructions over 3360 tests; the host's load 3.4 at the start and 3.3 at the end.
 590.01	8802.37	diff::game_end::tests::every_game_the_original_closes_ends_on_its_tick_in_ours
 302.91	5041.87	diff::coverage::every_parsed_field_is_compared_by_the_instrument_or_pinned
 92.97	1737.27	free::ages::the_draw_list_across_the_ages_resolves
@@ -92,6 +92,7 @@
 15.42	298.64	diff::held_thirty_second::tests::the_thirty_second_held_out_games_score_as_pinned_row_159
 15.41	237.64	diff::held_twenty_eighth::tests::the_twenty_eighth_held_out_games_score_as_pinned_row_56
 15.37	242.54	diff::held_thirtieth::tests::the_thirtieth_held_out_games_score_as_pinned_row_91
+15.15	297.31	diff::held_thirty_seventh::tests::the_thirty_seventh_s_eight_each_fire_a_way_no_game_has
 15.01	233.72	diff::held_thirtieth::tests::the_thirtieth_held_out_games_score_as_pinned_row_71
 14.45	274.42	diff::held_thirty_fourth::tests::the_thirty_fourth_held_out_games_score_as_pinned_row_102
 14.35	312.23	diff::held_thirty_fourth::tests::the_thirty_fourth_held_out_games_score_as_pinned_row_139
@@ -146,6 +147,7 @@
 11.32	199.23	mapgen::tests::great_lakes_s_terrain_init_is_734_to_706_and_its_gate
 11.31	199.53	mapgen::tests::african_watering_hole_s_resources_are_7877_to_7927
 11.31	204.31	mapgen::tests::mediterranean_s_values_and_make_stream_are_the_trace_s
+11.31	218.72	diff::held_thirty_seventh::tests::the_thirty_seventh_s_files_end_in_ours_as_predicted
 11.30	199.51	mapgen::tests::australian_outback_s_values_and_make_stream_are_the_trace_s
 11.30	200.19	mapgen::tests::east_west::east_meets_west_on_its_first_take
 11.30	204.10	mapgen::tests::mediterranean_s_rivers_are_5012_to_5118
@@ -399,6 +401,7 @@
 3.73	67.32	diff::start::by_size::tests::the_big_huge_size_s_takes_score_as_pinned
 3.70	77.78	diff::held_twenty_third::tests::the_twenty_third_rows_are_the_rule_s_on_the_huge_map_with_eight_seats
 3.66	77.91	diff::held_twenty_sixth::tests::the_twenty_sixth_rows_are_the_rule_s_on_the_huge_map_with_eight_seats
+3.64	82.05	diff::held_thirty_seventh::tests::the_thirty_seventh_rows_are_each_unfired_way_on_the_huge_map_with_eight_seats
 3.59	70.80	diff::harness::tests::run97_s_build_queues_are_the_original_s
 3.57	75.79	diff::build::tests::run56_s_buildings_stand_where_the_original_s_do
 3.55	75.80	diff::unit::tests::run56_s_collision_block_agrees_past_the_scored_length
@@ -1528,6 +1531,7 @@
 0.87	15.57	diff::russian_medieval_pair::russian_medieval_pair_run1258b_s_word_frame_is_widened_whole
 0.87	16.47	diff::second::tests::run357_s_word_frame_is_widened_whole
 0.87	17.11	diff::spanish_industrial_pair::spanish_industrial_pair_first_parting
+0.86	19.11	checksum::playback::combat::the_kept_driven_game_matches_every_line_through_closing
 0.86	15.15	diff::audit::bantu_modern_pair_corrections_change_nothing
 0.86	16.50	diff::held_out::tests::row_110_s_losing_wonder_site_closes_without_the_unit_stats_bit_on_run1742_s_ranges
 0.86	15.66	diff::held_out::tests::row_133_s_bribed_infantry_keep_the_old_squad_s_marks_on_run1797
@@ -1739,6 +1743,7 @@
 0.76	13.84	diff::lakota_pair::run849_s_word_frame_is_widened_whole
 0.76	13.87	diff::sahara_coverage::run683_s_road_searches_hold_node_for_node
 0.76	14.90	diff::second::tests::run373_s_word_frame_is_widened_whole
+0.76	16.44	diff::game_end::tests::the_chairs_rows_lose_who_the_original_s_coverage_says
 0.75	14.40	diff::army::tests::run26_s_navy_targets_its_own_attacked_capital_with_three_draws
 0.75	13.50	diff::audit::egyptian_gunpowder_pair_corrections_change_nothing
 0.75	14.34	diff::aztec_modern_pair::aztec_modern_pair_run1429_s_closing_state
@@ -1979,6 +1984,7 @@
 0.62	11.47	diff::indian_word::run970_s_word_frame_is_widened_whole
 0.62	11.47	diff::iroquois_word::run922_s_word_frame_is_widened_whole
 0.62	12.18	diff::start_walk::recording::the_demand_s_ammo_parts_by_range_on_run1698
+0.62	14.19	diff::golden::chapter_three_s_attack_ground_is_widened_whole
 0.61	11.81	diff::held_out::tests::row_103_s_armored_scout_car_fires_from_its_turret_on_run1783_s_ranges
 0.61	11.74	diff::held_out::tests::row_93_s_dead_squad_s_round_strikes_under_its_own_number_on_run1799_s_ranges
 0.61	11.86	diff::start_walk::recording::the_demand_s_game_ends_on_the_tick_the_original_stops_on
@@ -2219,6 +2225,7 @@
 0.52	10.12	diff::russian_medieval_pair::russian_medieval_pair_the_long_s_stride_walks_back_from_3149
 0.52	11.34	diff::setup::tests::the_install_s_gaia_lengths_match_the_dump_s
 0.52	10.02	diff::spanish_gunpowder_pair::spanish_gunpowder_pair_the_long_s_stride_walks_back_from_2168
+0.52	11.74	diff::golden::run1060_s_trade_is_the_original_s
 0.51	9.27	diff::checksum_lines::packets::minted_packet
 0.51	10.92	diff::classical_melee::classical_melee_staging_walk
 0.51	10.54	diff::egyptian_classical_pair::egyptian_classical_pair_captures_say_their_lobby
@@ -2390,6 +2397,7 @@
 0.43	8.44	diff::start_walk::recording::the_demand_s_ranges_name_each_first_parting
 0.43	8.18	diff::third_pair::run602_s_word_frame_is_widened_whole
 0.43	8.25	diff::turkish_information_pair::turkish_information_pair_captures_say_their_lobby
+0.42	9.51	diff::golden::chapter_three_s_attack_ground_holds_to_the_golden_word
 0.42	9.41	diff::russian_modern_pair::russian_modern_pair_captures_say_their_lobby
 0.42	8.01	diff::army::tests::run31_s_anchor_marches_to_a_point_its_own_offset_says_is_the_click
 0.42	8.40	diff::french_enlightenment_pair::french_enlightenment_pair_captures_say_their_lobby
@@ -2436,6 +2444,7 @@
 0.37	6.94	diff::held_out::tests::row_10_s_sam_finishes_with_the_air_defense_counter_on_run1739_s_ranges
 0.37	7.27	diff::iroquois_word::run923_s_food_row_is_widened_whole
 0.37	7.22	diff::sample::tests::the_sample_s_start_is_the_playback_s
+0.37	8.83	diff::setup::tests::a_game_built_from_a_dump_seats_its_teams
 0.36	7.44	diff::city::tests::run8_s_frame_2_income_is_the_city_and_nothing_the_citizens_have_reached
 0.36	6.80	diff::held_out::tests::the_kinded_rule_adds_one_kind_a_round_on_run53_s_start
 0.36	6.50	diff::build::tests::run9_s_camps_get_the_original_s_gatherer_counts
@@ -2688,6 +2697,7 @@
 0.03	0.45	diff::world::tests::run61_s_birds_fly_where_the_original_s_do
 0.03	0.56	diff::held_thirty_fifth::tests::the_thirty_fifth_s_files_carry_the_declared_lobby_and_orders
 0.03	0.56	diff::held_thirty_sixth::tests::the_thirty_sixth_s_files_carry_the_declared_lobby_and_orders
+0.03	0.56	diff::held_thirty_seventh::tests::the_thirty_seventh_s_files_carry_the_declared_lobby_and_orders
 0.02	0.28	artdata::tests::every_surf_section_model_the_install_ships_decodes
 0.02	0.47	diff::ammo::tests::run100_and_run109_agree_on_where_the_bow_hand_is_off_the_ground
 0.02	0.17	diff::floors::tests::a_golden_widening_s_window_reaches_its_trace_s_end
@@ -3333,6 +3343,21 @@
 0.00	0.10	diff::held_thirty_sixth::tests::the_thirty_sixth_s_eight_are_each_end_arm_under_its_own_victory
 0.00	0.03	diff::held_thirty_sixth::tests::the_thirty_sixth_s_files_are_minted
 0.00	0.03	diff::held_thirty_sixth::tests::the_thirty_sixth_s_war_is_measured_on_the_drafts
-0.00	0.03	diff::sample::tests::the_count_by_games_is_the_rows_less_the_twins
 0.00	0.03	diff::twins::tests::a_twin_group_counts_one_game_whole_when_every_row_is
 0.00	0.03	diff::twins::tests::every_named_twin_is_a_declared_row
+0.00	0.03	diff::game_end::tests::the_handoff_s_game_end_line_is_the_pin
+0.00	0.03	diff::held_thirty_seventh::tests::a_candidate_page_is_walked_to_its_close_in_ours
+0.00	0.03	diff::held_thirty_seventh::tests::every_way_of_an_end_arm_sits_on_its_line
+0.00	0.03	diff::held_thirty_seventh::tests::the_thirty_seventh_held_out_games_score_as_pinned_row_2008
+0.00	0.03	diff::held_thirty_seventh::tests::the_thirty_seventh_held_out_games_score_as_pinned_row_2009
+0.00	0.03	diff::held_thirty_seventh::tests::the_thirty_seventh_held_out_games_score_as_pinned_row_2010
+0.00	0.03	diff::held_thirty_seventh::tests::the_thirty_seventh_held_out_games_score_as_pinned_row_2011
+0.00	0.03	diff::held_thirty_seventh::tests::the_thirty_seventh_held_out_games_score_as_pinned_row_2012
+0.00	0.03	diff::held_thirty_seventh::tests::the_thirty_seventh_held_out_games_score_as_pinned_row_2013
+0.00	0.03	diff::held_thirty_seventh::tests::the_thirty_seventh_held_out_games_score_as_pinned_row_2014
+0.00	0.03	diff::held_thirty_seventh::tests::the_thirty_seventh_held_out_games_score_as_pinned_row_2015
+0.00	0.03	diff::held_thirty_seventh::tests::the_thirty_seventh_held_out_line_reads_as_pinned
+0.00	0.03	diff::held_thirty_seventh::tests::the_thirty_seventh_s_files_are_minted
+0.00	0.03	diff::held_thirty_seventh::tests::the_thirty_seventh_s_war_is_measured_on_the_drafts
+0.00	0.03	diff::sample::tests::the_count_by_games_is_the_distinct_roots_of_the_folded_rows
+0.00	0.03	diff::setup::tests::a_seat_s_team_is_the_row_get_team_reads
