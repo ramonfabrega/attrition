@@ -1273,7 +1273,7 @@ fn sites() -> impl Iterator<Item = &'static Site> {
 /// total (rows; a row is one function's lines of one family). 131 of 136
 /// at item 5062's tree; item 5454 adds the 237 rows of [`Family::Alive`],
 /// every one read, and item 5489 its 15 of the call by path.
-const READ_AT_ADDRESS: (usize, usize) = (383, 388);
+const READ_AT_ADDRESS: (usize, usize) = (386, 391);
 
 /// [`Family::Alive`]'s count (item 5454): the rows that agree with the
 /// original, of the family's 237. 0 at the lister's first act, with
@@ -1297,8 +1297,9 @@ const ALIVE_AGREE: (usize, usize) = (174, 252);
 /// read by its number; 116 with item 5432's `do_cast_targeted`, the
 /// liveness kill on the slot's bit after the pair; 285 of 373 with item
 /// 5454's 237 rows of `Unit::alive`'s callers, 169 built by its flip; 290
-/// of 388 with item 5489's 15, 5 built by the same flip.
-const AGREE: (usize, usize) = (290, 388);
+/// of 388 with item 5489's 15, 5 built by the same flip; 293 of 391 with
+/// item 5499's three `tregion_alt` rows, the trade order's.
+const AGREE: (usize, usize) = (293, 391);
 
 /// The production lines of `text` up to an inline `#[cfg(test)] mod`, each
 /// with its 1-based number and its enclosing function's name.
