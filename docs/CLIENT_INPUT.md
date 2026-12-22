@@ -12788,7 +12788,8 @@ and muted slots, exit 0 (`~/ron-data/chat-release/run1164-5497-send.tsv`).*
   `Sim::chat_status`, the checksum's own formula of `Game::init_teams`.
 
 **Not built**: one hearer of three nations or more whose kind has a muted member, where the original writes `<To`, the
-leader's name and `>`; ours mints nothing. A line that begins with a digit or a sign (4250a).
+leader's name and `>`; ours mints nothing (5497a; the name is §117.6's). A line that begins with a digit or a sign
+(4250a). A fifth arm, the negotiation's, is run in §117.6 and not built.
 
 ### 117.2 A decided game's F10 and Escape open the end window again
 
@@ -12835,6 +12836,49 @@ a row.
 ### 117.5 View Playback: not begun
 
 The button is still refused by name (`Act::NoViewer`). Item 5497's first three steps took its context.
+
+### 117.6 A chat under the diplomacy screens, and the leader's name: run, not built (item 5541)
+
+*2026-12-22. `tools/recomp/chat_send.py --screen` on run2821's packet of eight leaders: 139 rows, every run returned
+(`~/ron-data/chat-release/run2821-5541-screen.tsv`). `issue_chat` with `Options::mode` and `mode_data` poked, and
+`IFaceDiploBase::on_key_click@008017f0` on the packet's own two screens, the line put in their edit box.*
+
+| `hi` from leader 0; 1 to 3 in the game, 1 an ally | bits | text |
+| --- | --- | --- |
+| modes 0 to 19, 19 the overview | 15 | `<All> hi` |
+| mode 20, the negotiation, with leader 1, 2, 3 | 3, 5, 9 | `<To` the leader's name `> hi` |
+| the same, the leader muted, or the others muted | the same | the same |
+| the same, the leader out of the game | 1 | the same, the name still theirs |
+| flag 4 in any mode | the same as mode 20 | the same |
+| mode 20 with flags 1, 2, 3, 5, 6, or a line's own `*` `!` `;` `:` `@` | as §117.1 | as §117.1 |
+
+- **The arm is asked last but one**: after the five flags, before the plain box. The words are slots 2291 and 2292.
+- **Enter on the screen's box** sends with flag 4 in the negotiation and 0 in the overview, empties the box and leaves
+  the screen up. An empty box sends nothing; a blank one sends the word alone. Shift, ctrl and alt Enter do nothing.
+- **The screen's box has no cheat**: `cheat hi` is a chat, to the one leader or to all. The cheat is `ChatBox`'s.
+- **5497a's arm** is run beside it, five tables: the one hearer's bit and the same words, an ally or an enemy alike.
+
+**The name** is `LeaderData::get_name@006daa70`: the seat's `Player::name`, player 0's for a slot no seat holds. A
+computer's is `Player::generate_name@006ee3c0`'s: of its nation's `<LEADER>`s, the one at (the game's seed + the
+computers of that nation in the seats before) modulo their count. `tools/recomp/player_names.py` holds that to every
+packet on disk: 208 read (5 are cut short), 392 seats of 23 nations, 0 part. They hold two
+seeds only, and 5 seats that are not their nation's first, so the seed's term rests on those two. `Game::init_rules_and_teams`
+calls it as a game starts, for each seat no person holds (a reading), so a name chosen on ours' page would not stand. Ours has the parts:
+`rondata::lobby::Choices::seed` and `seats`, `Roster::nations[..].leaders`, held by the window as `App::opened`.
+
+**Ours, before any build**: `driven::chat` types the 28 key rows with nobody muted into the window, on run2821's first
+four seats: **9 part** (`SCREEN_PARTING`).
+
+| rows | the original | ours |
+| --- | --- | --- |
+| 3, the negotiation: `hi`, a blank, ` hi ` | the one leader, named | everyone, `<All>` |
+| 2, `cheat hi` on either screen | a chat | the cheat |
+| 2, a leader out of the game, on either screen | not a hearer | still a hearer |
+| 2, `123 go` on either screen | sent as typed | nothing (4250a) |
+
+**What is not established**: which window the keys reach first when a person types there (`on_key_click` was entered
+itself); Escape and F9 on the screens; the flood guard. That a leader out of the game is still heard in ours was seen
+with `Leaders::defeated` set by hand, and is the chat's own reach, not the screen's.
 
 ## 118. The hit test as a grid, and the cells that part (item 5527, `docs/CLIENT_FIDELITY.md` F09)
 
