@@ -902,7 +902,8 @@ city) → `increment_stats` (§4.2); `num_queued[type]--`; dirty flags.
 **`Build::activate`**, before it: `LIBRARY` → `new_library`
 (`docs/PRODUCTION.md`); `recharging = 0`; **a city, Chinese with
 `CHINESE_LARGE_CITIES`, built not captured, not the Forbidden City →
-`set_type(TOWN)`** — Chinese cities are founded as Large Cities; `counted` →
+`set_type(TOWN)`** — Chinese cities are founded as Large Cities, **the first of a Nomad start with them**:
+`city_num` is one up while `has_tribe_bonus(0xe)` is asked (`SimHead::cities_add`, item 5533); `counted` →
 `last_building_finished[type] = o`. After it, the side effects that are
 gameplay ("G") rather than message/sound/AI:
 
@@ -2203,7 +2204,7 @@ tributed to allies.
 
 `Build::close(reason)` (`5` = silent transfer): `attack != 0 → defense--`; if
 alive: a LIBRARY remembers whether it was first, else `clean_queue(refund)`
-(`docs/PRODUCTION.md`); **active** → `decrement_stats` (when `e` or in a
+(from the queue's end, `docs/PRODUCTION.md`); **active** → `decrement_stats` (when `e` or in a
 city), a gather type's `gather_slots −= gather_max`, the dock/market/temple
 count down; a rubble tile bit; **`Wall::close`** — `mark_behind_tiles(0)`,
 `start_me(0)` (release the footprint reservation: a tile without `0x40` clears `0x80`; a tile with it clears both only when `find_building_placed_at(t, −1, o, who)` finds no other building over it, and otherwise keeps both, item 4778, `crates/sim/src/cities/city.rs`), started → **`mask_me(0,
@@ -2521,9 +2522,16 @@ heal, ejection), then the sites' `construct_hits` refresh.
   open on the tile's mask (`& 3 == 3 || & 0x80`), which ours does not read. No capture on disk parts on either.
   `Wall::kill_at_tile`'s form, `who` −1, now asks the original's predicates and the tile's gate
   (`Sim::building_placed_at_any`, item 5170, §9.4); `place.rs`'s `who`-exact form does not.
-- **`Build::activate`'s Chinese arm's `Wall::mask_me(1, REGEN_NONE)`** (item 5000, parked 5000a): the
+- ~~**`Build::activate`'s Chinese arm's `Wall::mask_me(1, REGEN_NONE)`** (item 5000, parked 5000a): the
   conversion to the Town re-types the building and ours' `SimHead::mask_me` re-masks nothing;
-  `City::check_upgrade`'s same call is built (`docs/RECGAME.md` §19.6). No diff reaches the Chinese arm yet.
+  `City::check_upgrade`'s same call is built (`docs/RECGAME.md` §19.6). No diff reaches the Chinese arm yet.~~
+  Built by item 5188 (`docs/RECGAME.md` §70); diff-backed by row 2021's world line on 1348 (item 5533).
+- ~~**An Indian nomad's first city is worn and searched at the radius without the bonus** (parked 5533a)~~ Built by
+  item 5539 (`docs/RECGAME.md` §70): `Sim::activate` opens the nation's gate after `init_city` and `find_buildings`,
+  where `Build::activate` raises `city_num` (`:503`). The wear is diff-backed by row 2021's `world` from 1683; the
+  search's half rests on the reading.
+- **A Spanish nomad's sight of every cell is a latch in the original** (parked 5539a): `Build::activate@00623e20:509`
+  raises `leader_flags & 0x1000` for bonus 9; ours' `sees_every_cell_bit` asks the bonus live and shuts with the last city.
 - **`Build::finished@00628490`'s city arm counts a nested upgrade twice too** (item 5179, parked 5179a): it
   reads `get_pop_value` before its `set_type`, calls `find_buildings` (which ends in `check_upgrade`) and adds
   the difference after, as `City::check_upgrade` does (`docs/RECGAME.md` §65). This crate ports no queued city

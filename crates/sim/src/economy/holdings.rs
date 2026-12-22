@@ -965,6 +965,22 @@ impl Sim {
         h.starting = starting;
     }
 
+    /// The five flags of the nation's bonus that `Leader::gather@006ce280`
+    /// reads outside the reassembly gate, off the live powers (item 5539):
+    /// `calc_resource_caps@006ce900` asks `has_tribe_bonus` for 0xb, 2, 10
+    /// and 7, `do_gather@006ce450` for 0x16, every frame. The answer moves
+    /// between two reassemblies only where a nomad's first city completes or
+    /// its last one falls.
+    pub(crate) fn refresh_nation_income_flags(&mut self, who: Player) {
+        let w = who as usize;
+        let (n, h) = (&self.cities.nation[w], &mut self.economy.holdings[w]);
+        h.british = n.british;
+        h.egyptians = n.egyptians;
+        h.french = n.french;
+        h.inca = n.inca;
+        h.dutch = n.dutch;
+    }
+
     /// `has_preq(CAPITALISM_1)` (`0x325`, `calc_gather`'s `006cf454`): the
     /// first Capitalism bonus, whose prerequisites are
     /// `gov_bonuses`' second row — `get_gov`'s own order, Socialism,

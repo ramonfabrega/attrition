@@ -513,7 +513,9 @@ impl Sim {
             e.resize(e.len().max(c + 1), None);
             e[c] = Some([0; 3]);
         }
-        self.sync_has_city(self.cities.cities[c].owner);
+        // The nation's city gate does not open here: the original's
+        // `city_num` rises in `Build::activate`, after this and the search
+        // (item 5539; [`Sim::activate`]'s city arm).
         self.buildings[b].city = Some(c);
         // **The AI half of the record, as `City::init` leaves it** (item
         // 2106): `free`, `busy`, `gatherers`, `peasant_dist`, `in_port`,
@@ -2371,7 +2373,7 @@ impl Sim {
         // hand-down and the Chinese Large City founding (`crate::cities::activate`,
         // item 3364). `Wall::activate` is the rest of this function.
         crate::cities::activate::activate_head_steps(
-            &mut crate::cities::activate::SimHead { sim: self, b, who },
+            &mut crate::cities::activate::SimHead::new(self, b, who),
             i32::from(captured),
             0,
             i32::from(counted),
@@ -2458,6 +2460,13 @@ impl Sim {
             // who 1's city `1/2044` on run2348's 6286 (item 5188,
             // `docs/RECGAME.md` §70).
             self.find_buildings(c);
+            // `city_num += 1` (`00623e20:503`), after `Cities::init_city`
+            // (`:479`) and `City::find_buildings` (`:482`) and before
+            // `calc_pop_cap`: a nomad's first city is worn
+            // (`City::fix_world_vals`) and searched at the radius without
+            // the Indian bonus. Row 2021's `3/2000` on 1683, 81 cells' `val`
+            // (item 5539, run2873).
+            self.sync_has_city(who);
             self.sync_pop_cities();
             self.sync_territory();
         } else {
@@ -2696,14 +2705,22 @@ impl Sim {
     /// off, each refunded when `refund` is set, and each one's queued count
     /// taken down — a technology's under its own type
     /// ([`Sim::untrack_item`]; item 3969).
+    ///
+    /// **From the end** (item 5532): each round takes entry `queued - 1`, so
+    /// the refund's skip-forward has nothing to skip, no entry is copied down
+    /// and every vacated slot keeps its own type and price, its `job_counter`
+    /// zeroed as [`Queue::unqueue`](crate::cities::production::Queue::unqueue)
+    /// zeroes a removed last entry's. `build_masks & 0x40` clears on the way
+    /// out whether or not anything was queued.
     pub(crate) fn clean_queue(&mut self, b: usize, refund: bool) {
         let who = self.buildings[b].owner;
         let mut ledger = std::mem::take(&mut self.economy.ledgers[who as usize]);
-        while !self.buildings[b].queue.items.is_empty() {
-            if let Some(item) = self.buildings[b].queue.unqueue(0, refund, &mut ledger) {
+        while let Some(last) = self.buildings[b].queue.items.len().checked_sub(1) {
+            if let Some(item) = self.buildings[b].queue.unqueue(last, refund, &mut ledger) {
                 self.untrack_item(who, &item);
             }
         }
+        self.buildings[b].queue.infinite = false;
         self.economy.ledgers[who as usize] = ledger;
     }
 

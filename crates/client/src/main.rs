@@ -1199,9 +1199,6 @@ struct App {
     /// `key_without_modifiers`): shift `.` is `>` and alt `.` another
     /// glyph, and the unit cycles key on the bare key (item 5324).
     bare_key: Option<char>,
-    /// The keypad's digit of the key now delivered (item 5505): its
-    /// virtual key is not the digit row's.
-    pad_key: Option<u8>,
     /// `GetKeyState(4)`, the middle button held (item 5505, §115.5): the
     /// console's wheel is then its middle click.
     middle_held: bool,
@@ -1383,7 +1380,6 @@ impl App {
             epoch: Instant::now(),
             cycle_clock: playfeel::CycleClock::default(),
             bare_key: None,
-            pad_key: None,
             middle_held: false,
             wheel_accum: (0.0, 0),
             console_win: console::ConsoleWin::new(
@@ -1802,8 +1798,15 @@ impl App {
 
     /// **`Options::exec@007188c0`'s `OPTION_MENU`** (:312 to :323; item
     /// 5497, §117.2): `EndGameWin::exec` once the game is decided or the
-    /// console's leader has the defeated bit, else the game menu.
+    /// console's leader has the defeated bit, else the game menu. `exec`'s
+    /// first test is `Window::modal == &end_game_win`, then out (item 5526,
+    /// §119.1): the window open with nothing over it is left as it stands. A
+    /// chat box or the diplomacy screen opened over it from the `~` console
+    /// is `modal` in its place, and `exec` runs again.
     fn option_menu(&mut self) {
+        if self.end.open && self.input.under.is_none() && !self.diplomacy.open {
+            return;
+        }
         let defeated = &self.world.runner.sim().leaders.defeated;
         let beaten = defeated.get(usize::from(self.input.player));
         self.input.menu = true;
@@ -2044,9 +2047,6 @@ impl App {
         // `~` is shift's character on the `` ` `` key (`VK_OEM_3`), and a
         // press with no bare key beside it names the key all the same.
         let vk = match (key, self.bare_key) {
-            (Key::Character(_), _) if self.pad_key.is_some_and(|d| d < 10) => {
-                0x60 + i32::from(self.pad_key.unwrap_or(0))
-            }
             (Key::Character(c), None) if c.as_str() == "~" => 0xc0,
             _ => wholekey::virtual_key(key, self.bare_key).unwrap_or(0),
         };
@@ -2070,7 +2070,7 @@ impl App {
     /// **Whether a formation drag stands now**
     /// (`Console::is_dragging_formation@007c62c0`): `dragging` exactly 2,
     /// and [`input::Input::cycles_form`]'s tests of the group and the
-    /// stroke. The left press, the wheel and the seventeen keys ask it.
+    /// stroke. The left press, the wheel and the anchor's keys ask it.
     fn dragging_formation(&self) -> Option<(bool, i32)> {
         let dragged = self.right_down.filter(|_| self.dragging == 2)?.dragged;
         let cursor = self.pointer_number();
@@ -2079,14 +2079,11 @@ impl App {
             .then_some((dragged, cursor))
     }
 
-    /// A key of the seventeen under a formation drag (item 5505, §115.5):
+    /// A key of [`input::anchor_step`]'s under a formation drag (item 5505, §115.5):
     /// taken, and the drag's anchor moved. A modal window has the keys
     /// ahead of the console (`Window::get_key_window@00a4f5b0`).
     fn anchor_key(&mut self, key: &Key) -> bool {
-        let vk = match (self.pad_key, key) {
-            (Some(d), Key::Character(_)) => Some(0x60 + i32::from(d)),
-            _ => wholekey::virtual_key(key, self.bare_key),
-        };
+        let vk = wholekey::virtual_key(key, self.bare_key);
         let step = vk.and_then(|vk| input::anchor_step(wholekey::whole(vk, self.input.mods)));
         let Some(step) = step else {
             return false;
@@ -2215,7 +2212,15 @@ impl App {
         }
         // The hot keys (items 4270 and 5509, `docs/CLIENT_INPUT.md` §22,
         // §116): `0`..`9` and F1..F8, plain, shift, ctrl and both.
-        if self.hot_key(key) {
+        if self.nation_key(key) || self.hot_key(key) {
+            return;
+        }
+        // A key the map holds no entry for is `exec_keymap(KEYMAP_NONE)`:
+        // nothing (item 5526, §119.3). The arms below match a named key or
+        // a character, without its modifiers.
+        if wholekey::virtual_key(key, self.bare_key)
+            .is_some_and(|vk| !wholekey::bound(wholekey::whole(vk, self.input.mods)))
+        {
             return;
         }
         if self.ctrl {
@@ -2295,8 +2300,9 @@ impl App {
                     self.option_menu();
                 }
             }
-            // F10 is `KEYMAP_OPTION_MENU` (86, option 89).
-            Key::Named(NamedKey::F10) => self.option_menu(),
+            // F10 is `KEYMAP_OPTION_MENU` (86, option 89). Ctrl F10 is
+            // another entry, the objectives' (88, option 93), not built.
+            Key::Named(NamedKey::F10) if !self.input.mods.ctrl => self.option_menu(),
             // P is `KEYMAP_OPTION_PAUSE2` (90): option 153, the Pause key's
             // own `issue_toggle_pause`.
             Key::Character(c) if c.as_str() == "p" => self.input(input::Event::Pause),
@@ -2895,45 +2901,20 @@ impl App {
 
     /// A keypad digit went down or up: 4, 6, 8 and 2 are held as the
     /// arrows are (`Camera::check_scroll@008440f0` reads `keystate[0x64]`,
-    /// `[0x66]`, `[0x68]` and `[0x62]` beside them; item 5384), and under
-    /// the arrows' own rule of who takes a press. 3 and 9 are
-    /// `KEYMAP_OPTION_ZOOM_IN2` and `_OUT2` (143, 144, options 148 and 149;
-    /// item 5506, §113.4): PageDown's and PageUp's press, no modifier held.
-    /// The `.` is Delete, whatever is held (`KeyMap::lookup@007d4780` reads
-    /// `VK_DECIMAL`, `0x6e`, as `0x2e`; item 5519, §113.6), and a typed `.`
-    /// while a line is open.
-    /// Whether the digit was the keypad's own, and no typed one's.
-    fn on_pad(&mut self, digit: u8, down: bool) -> bool {
-        let free = self.page.is_none() && self.input.line.is_none();
-        if let 3 | 9 = digit
-            && free
-            && self.input.mods == input::Mods::default()
-        {
-            if down {
-                self.key(&Key::Named(if digit == 3 {
-                    NamedKey::PageDown
-                } else {
-                    NamedKey::PageUp
-                }));
-            }
-            return true;
-        }
-        if digit == PAD_POINT && free {
-            self.pad_key = None;
-            self.on_key(&Key::Named(NamedKey::Delete), down);
-            return true;
-        }
+    /// `[0x66]`, `[0x68]` and `[0x62]` beside them; item 5384), under the
+    /// arrows' own rule of who takes a press. The key's state, not its
+    /// message: that is the digit's ([`wholekey::folded`]).
+    fn hold_pad(&mut self, digit: u8, down: bool) {
         let held = match digit {
             4 => &mut self.feel.keypad.left,
             6 => &mut self.feel.keypad.right,
             8 => &mut self.feel.keypad.up,
             2 => &mut self.feel.keypad.down,
-            _ => return false,
+            _ => return,
         };
-        if !down || free {
+        if !down || (self.page.is_none() && self.input.line.is_none()) {
             *held = down;
         }
-        false
     }
 
     /// The original's cursor for what the pointer is over (P22): the
@@ -3052,6 +3033,7 @@ impl App {
                 listener,
             );
         }
+        self.read_reveal();
         if self.page.is_none()
             && self
                 .end
@@ -3282,15 +3264,14 @@ impl App {
         let screen = self
             .size()
             .unwrap_or((pinned_screen().scaled_xs, pinned_screen().scaled_ys));
-        let who = self.input.player;
-        let buttons = frame::drawn_buttons(&self.world, who, screen);
+        let buttons = frame::drawn_buttons(&self.world, &self.input, screen);
         if let Some(r) = buttons.into_iter().find(|r| r.contains(at.0, at.1)) {
             return MouseWindow::Button(r);
         }
         if self.minimap_point(at.0, at.1).is_some() {
             return MouseWindow::Minimap;
         }
-        frame::bar_windows(&self.world, who, screen)
+        frame::bar_windows(&self.world, &self.input, screen)
             .into_iter()
             .find(|(_, r)| r.contains(at.0, at.1))
             .map_or(MouseWindow::Console, |(w, _)| MouseWindow::Bar(w))
@@ -3592,6 +3573,18 @@ impl App {
         });
     }
 
+    /// **The display reveal, read live** (item 5526, `docs/CLIENT_INPUT.md`
+    /// §119.5): `semaphore[0] & 0x42`, the start's reveal (no fog drawn) or
+    /// the decided game, and whether the seat is out. The simulation writes
+    /// both, so the window reads them ahead of each event and present.
+    fn read_reveal(&mut self) {
+        let beaten = &self.world.runner.sim().leaders.defeated;
+        self.input.out = beaten
+            .get(usize::from(self.input.player))
+            .is_some_and(|&b| b);
+        self.input.reveal = self.world.fog.is_none() || self.decided();
+    }
+
     /// `Game::semaphore[0] & 0x40`: `Game::check_victory@005926b0` has
     /// decided the game.
     fn decided(&self) -> bool {
@@ -3826,6 +3819,7 @@ impl App {
     /// had but the three that need the event loop (the close, the
     /// pointer's image, the present's surface).
     fn deliver(&mut self, ev: Delivered) {
+        self.read_reveal();
         match ev {
             Delivered::Resized(w, h) => match &self.window {
                 Some((_, surface, gpu)) => self.configure(surface, gpu, (w, h)),
@@ -3876,11 +3870,16 @@ impl App {
                 pad,
                 down,
             } => {
-                self.bare_key = bare;
-                self.pad_key = pad;
-                if !pad.is_some_and(|digit| self.on_pad(digit, down)) {
-                    self.on_key(&key, down)
+                // The one place a keypad key is told from its twin (item
+                // 5525): past here it is the digit's or the `.` key.
+                self.bare_key = match (&key, pad) {
+                    (Key::Character(_), Some(pad)) => Some(wholekey::folded(pad)),
+                    _ => bare,
+                };
+                if let Some(digit) = pad {
+                    self.hold_pad(digit, down);
                 }
+                self.on_key(&key, down);
             }
             Delivered::Modifiers(m) => {
                 self.ctrl = m.control_key();

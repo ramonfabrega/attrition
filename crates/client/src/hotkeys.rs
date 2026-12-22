@@ -55,15 +55,66 @@ pub fn pan_step(camera: &mut render::Camera, to: (i32, i32)) -> bool {
     false
 }
 
+/// **`Console::get_nation_id@007c6070`**: the digit alt opens leader `l`'s
+/// negotiation with, from `me`'s console. One's own is 0; the rest count
+/// from 1 over the seated leaders in slot order (`leader_flags & 1`, so a
+/// defeated one keeps its digit), one's own passed over, and in a team game
+/// (`semaphore[0] & 0x80`) the teammates ahead of the others. `None` for a
+/// slot nobody sits in.
+pub fn nation_id(sim: &sim::Sim, me: u8, l: u8) -> Option<u8> {
+    let seats = sim.leaders.endgame.len().min(8) as u8;
+    if l == me {
+        return Some(0);
+    }
+    let mate = |i: &u8| sim.is_team_game() && sim.is_team(me.into(), usize::from(*i), true);
+    let others = || (0..seats).filter(|&i| i != me);
+    let mut order = others().filter(mate).chain(others().filter(|i| !mate(i)));
+    order.position(|i| i == l).map(|n| n as u8 + 1)
+}
+
 impl App {
+    /// **Alt and a nation's digit** (`Console::check_nation_hotkey
+    /// @007c5e30`, item 5523, §116.7): `OPTION_DIRECT_DIPLO`, the
+    /// negotiation with a leader met and in the game; whether it opened.
+    /// The key is no entry of the map ([`wholekey::BOUND`]), so it is asked
+    /// ahead of that gate, as the original asks it once `lookup` has found
+    /// none. The diplomacy screen has it too (`IFaceDiploBase::on_key_click
+    /// @008017f0`), an open confirmation and every other modal window not.
+    pub(crate) fn nation_key(&mut self, key: &Key) -> bool {
+        let digit = match wholekey::virtual_key(key, self.bare_key) {
+            Some(vk @ 0x30..=0x39) => (vk - 0x30) as u8,
+            _ => return false,
+        };
+        let mods = self.input.mods;
+        if !mods.alt || mods.ctrl || mods.shift {
+            return false;
+        }
+        match self.modal() {
+            None => {}
+            Some(Modal::Diplomacy) if self.diplomacy.confirm.is_none() => {}
+            _ => return false,
+        }
+        let (sim, me) = (self.world.runner.sim(), self.input.player);
+        let whom = (0..8).find(|&l| {
+            l != me && nation_id(sim, me, l) == Some(digit) && sim.has_met(me, l.into())
+        });
+        let Some(whom) = whom else {
+            return false;
+        };
+        // `exec` drops the armed pick, and mode 20 stands where a build
+        // page's mode did.
+        self.input.exec_no_option();
+        self.input.page = None;
+        self.diplomacy.negotiate(whom);
+        self.play_hot("DIPLOMACY_OPEN");
+        true
+    }
+
     /// The hot-key arm; whether it took the key. A modal window has the
     /// keys ahead of the console.
     pub(crate) fn hot_key(&mut self, key: &Key) -> bool {
-        // A keypad digit is `VK_NUMPAD0` on, no digit to `on_key_down`.
-        if self.pad_key.is_some() && matches!(key, Key::Character(_)) {
-            return self.input.mods.ctrl;
-        }
-        // The virtual key: a shifted digit arrives as its symbol.
+        // The virtual key: a shifted digit arrives as its symbol, and a
+        // keypad digit as the digit ([`wholekey::folded`]).
         let k = match wholekey::virtual_key(key, self.bare_key) {
             Some(vk @ 0x30..=0x39) => vk - 0x30,
             Some(vk @ 0x70..=0x77) => vk - 0x70 + 10,

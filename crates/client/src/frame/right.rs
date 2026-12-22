@@ -141,6 +141,11 @@ impl RightLayout {
             .collect()
     }
 
+    /// Item 5538: the display button's rectangle, in the bar's coordinates.
+    pub fn display_span(&self, width: i32) -> Option<Span> {
+        resolve(&self.display.0, (width, self.height))
+    }
+
     /// The pieces on a frame `width` wide, in the bar's coordinates.
     pub fn pieces(&self, width: i32) -> Vec<Piece> {
         let parent = (width, self.height);

@@ -1,0 +1,364 @@
+//! **The hit test as a grid** (item 5527, `docs/CLIENT_INPUT.md` §118,
+//! F09): who takes each fourth pixel of the frame, the original's answer
+//! beside ours. The original's is `tools/recomp/mouse_capture.py --grid 4`
+//! on five packets, `Window::get_mouse_window@00a4ede0` run whole a cell;
+//! ours is [`App::hit_test`] with the packet's own game stood up: its
+//! lobby off the capture's `GAME INFO` block, played to the packet's frame,
+//! with the packet's selection.
+//!
+//! An instrument and no build: the cells that part are pinned as found,
+//! both ways, so what mends one goes red here until it is pinned again.
+//! Nothing is named ahead of the run: a window of the original's that
+//! [`ours_for`] does not hold parts, whatever ours answers.
+use super::*;
+use frame::BarWindow;
+use std::collections::BTreeMap;
+
+/// The grid's step, and its cells a packet.
+const STEP: i32 = 4;
+const CELLS: usize = 480 * 270;
+
+/// A packet: its run, its map's directory, its frame, and what slot 0 has
+/// selected on it (`select_groups`' group 0).
+struct Packet {
+    run: &'static str,
+    map: &'static str,
+    frame: i64,
+    selected: Option<i16>,
+}
+
+/// A city is selected: slot 0's building 2000, type `0x19e`, standing at
+/// 1,200 damage of its 1,200 on both sides, for a capture to take.
+static RUN1164: Packet = Packet {
+    run: "1164",
+    map: "map-7",
+    frame: 4528,
+    selected: Some(2000),
+};
+/// Nobody is.
+static RUN1575: Packet = Packet {
+    run: "1575",
+    map: "map-18",
+    frame: 1090,
+    selected: None,
+};
+/// A citizen's panel (item 5540). The packet's group is five, by a key two
+/// frames before, and the panel on its screen is the one the first key drew.
+static RUN1936: Packet = Packet {
+    run: "1936",
+    map: "map-14",
+    frame: 3294,
+    selected: Some(1),
+};
+/// A Market's: the building under a click, type `0x1b4`.
+static RUN1900: Packet = Packet {
+    run: "1900",
+    map: "map-14",
+    frame: 3294,
+    selected: Some(2006),
+};
+/// A Farm's: a finished building that makes nothing, so no cell.
+static RUN1923: Packet = Packet {
+    run: "1923",
+    map: "map-14",
+    frame: 3294,
+    selected: Some(2004),
+};
+
+/// What takes a cell in the original: the window's class, its parent's and
+/// its rectangle on the screen, right and bottom not in.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+struct Theirs {
+    class: String,
+    parent: String,
+    rect: (i32, i32, i32, i32),
+}
+
+/// `MouseWindow`'s of the original's classes. `None` is a class ours has
+/// no window for, whose every cell parts. A button is any button here;
+/// which one is [`Tally::other`]'s.
+fn ours_for(class: &str) -> Option<fn(MouseWindow) -> bool> {
+    use MouseWindow::*;
+    Some(match class {
+        "Console" => |w| w == Console,
+        "WorldMap" => |w| w == Minimap,
+        // The Market's own window stands on the options' rectangle, and its
+        // table is `IFaceOptions`' but for what paints it and sets it up:
+        // every mouse handler is the same function (item 5540).
+        "IFaceOptions" | "IFaceMarket" => |w| w == Bar(BarWindow::Options),
+        "IFaceMiniMap" => |w| w == Bar(BarWindow::MiniMap),
+        "IFaceSelected" => |w| w == Bar(BarWindow::Selected),
+        "IFaceGarrison" => |w| w == Bar(BarWindow::Garrison),
+        "IFaceWindow" => |w| w == Bar(BarWindow::Right),
+        "IFaceResources" => |w| w == Bar(BarWindow::Resources),
+        "IFaceButton" => |w| matches!(w, Button(_)),
+        _ => return None,
+    })
+}
+
+type Corners = (i32, i32, i32, i32);
+
+fn corners(r: hud::Rect) -> Corners {
+    (r.x, r.y, r.x + r.w, r.y + r.h)
+}
+
+fn label(class: &str, rect: Option<Corners>) -> String {
+    match rect {
+        Some((x0, y0, x1, y1)) => format!("{class} {x0},{y0},{x1},{y1}"),
+        None => class.to_string(),
+    }
+}
+
+fn theirs_label(t: &Theirs) -> String {
+    let button = t.class == "IFaceButton";
+    label(&t.class, button.then_some(t.rect))
+}
+
+fn ours_label(w: MouseWindow) -> String {
+    match w {
+        MouseWindow::Button(r) => label("Button", Some(corners(r))),
+        MouseWindow::Bar(b) => format!("{b:?}"),
+        w => format!("{w:?}"),
+    }
+}
+
+/// The original's table, a window a cell, or what is missing.
+fn table(run: &str) -> Result<Vec<Theirs>, String> {
+    let home = std::env::var_os("HOME").unwrap_or_default();
+    let path = std::path::Path::new(&home).join(format!("ron-data/mouse-capture/grid-{run}.tsv"));
+    let text = std::fs::read_to_string(&path).map_err(|e| {
+        format!(
+            "{}: {e}; `tools/recomp/mouse_capture.py --grid 4` writes it",
+            path.display()
+        )
+    })?;
+    let mut lines = text.lines();
+    let head: Vec<&str> = lines.next().unwrap_or_default().split('\t').collect();
+    let col = |n: &str| head.iter().position(|h| *h == n).expect("a column");
+    let at = ["x0", "y0", "x1", "y1", "left", "top", "right", "bottom"].map(col);
+    let (class, parent) = (col("class"), col("parent"));
+    let mut cells = vec![None; CELLS];
+    for l in lines {
+        let f: Vec<&str> = l.split('\t').collect();
+        let [x0, y0, x1, y1, l, t, r, b] = at.map(|i| f[i].parse::<i32>().expect("a number"));
+        let who = Theirs {
+            class: f[class].to_string(),
+            parent: f[parent].to_string(),
+            rect: (l, t, r, b),
+        };
+        for y in (y0..=y1).step_by(STEP as usize) {
+            for x in (x0..=x1).step_by(STEP as usize) {
+                let had = cells[(y / STEP * 480 + x / STEP) as usize].replace(who.clone());
+                assert_eq!(had, None, "two rectangles hold ({x}, {y})");
+            }
+        }
+    }
+    Ok(cells
+        .into_iter()
+        .map(|c| c.expect("the rectangles cover the grid"))
+        .collect())
+}
+
+/// Ours on the packet's game, frame and selection. `None` without the
+/// install or the capture.
+fn stood(p: &Packet) -> Option<Driver> {
+    let home = std::env::var_os("HOME").unwrap_or_default();
+    let log =
+        std::path::Path::new(&home).join(format!("ron-golden/run{}/{}/gamelog.txt", p.run, p.map));
+    let Ok(file) = std::fs::File::open(&log) else {
+        println!("skipping: no log at {}", log.display());
+        return None;
+    };
+    // The block is the log's first page; the rest can be gigabytes.
+    let mut head = Vec::new();
+    std::io::Read::read_to_end(&mut std::io::Read::take(file, 1 << 16), &mut head)
+        .expect("the log's head");
+    let head = String::from_utf8_lossy(&head).replace('\r', "");
+    let (block, _) = head.split_once("\nBEGIN GAME\n").expect("the block's end");
+    let lobby = rondata::lobby::Lobby::parse(block).expect("a GAME INFO block");
+    let mut d = Driver::page()?;
+    let roster = rondata::lobby::Roster::read(&install()?).expect("the roster");
+    let mut choices = rondata::lobby::Choices::blank();
+    for e in rondata::lobby::events_for(&lobby, &roster) {
+        choices
+            .apply(&e, &roster)
+            .expect("the page takes the lobby");
+    }
+    d.app.page.as_mut().expect("the page").choices = choices;
+    d.start();
+    d.app.world.run_to(p.frame);
+    assert_eq!(d.app.world.runner.frame(), p.frame);
+    let t = d.app.world.runner.terrain();
+    d.app.world.minimap = Some(minimap::Background {
+        rgba: Vec::new(),
+        extent: (
+            t.width * input::TILES_PER_CELL * input::TILE,
+            t.height * input::TILES_PER_CELL * input::TILE,
+        ),
+    });
+    if let Some(o) = p.selected {
+        let id = sim::observe::ObjId { who: 0, o };
+        let scene = d.app.world.runner.scene(Some(0));
+        let building = o >= 2000;
+        let stands = if building {
+            scene.buildings.iter().any(|b| b.id == id && b.active)
+        } else {
+            scene.units.iter().any(|u| u.id == id)
+        };
+        assert!(stands, "slot 0's {o} stands");
+        d.app.input.selection = vec![id];
+        d.app.input.building = building;
+    }
+    assert_eq!(d.app.size(), Some((1920, 1080)));
+    assert!(d.app.modal().is_none());
+    Some(d)
+}
+
+/// The cells counted: who takes a parting one, theirs and ours; and the
+/// buttons of both that are not one rectangle.
+#[derive(Default)]
+struct Tally {
+    part: BTreeMap<(String, String), usize>,
+    other: BTreeMap<(String, String), usize>,
+}
+
+/// A button's rectangle less what its own window cuts off it (item 5538):
+/// the options' first row stands one above the options' window.
+fn cut(who: &Theirs, theirs: &[Theirs]) -> Corners {
+    let (l, t, r, b) = who.rect;
+    let window = theirs.iter().find(|w| w.class == who.parent);
+    let (wl, wt, wr, wb) = window.map_or(who.rect, |w| w.rect);
+    (l.max(wl), t.max(wt), r.min(wr), b.min(wb))
+}
+
+fn tally(theirs: &[Theirs], ours: &[MouseWindow]) -> Tally {
+    assert_eq!((theirs.len(), ours.len()), (CELLS, CELLS));
+    let mut t = Tally::default();
+    for (who, &w) in theirs.iter().zip(ours) {
+        let key = || (theirs_label(who), ours_label(w));
+        if !ours_for(&who.class).is_some_and(|same| same(w)) {
+            *t.part.entry(key()).or_default() += 1;
+        } else if let MouseWindow::Button(r) = w
+            && corners(r) != cut(who, theirs)
+        {
+            *t.other.entry(key()).or_default() += 1;
+        }
+    }
+    t
+}
+
+/// [`App::hit_test`] at every cell, in three bands at once: an `App` is no
+/// `Sync`, so each band stands its own game up.
+fn walk(p: &'static Packet) -> Option<Vec<MouseWindow>> {
+    let band = CELLS.div_ceil(3);
+    let bands: Vec<_> = (0..CELLS)
+        .step_by(band)
+        .map(|from| {
+            std::thread::spawn(move || {
+                let d = stood(p)?;
+                let cells = from..(from + band).min(CELLS);
+                let at = |i: usize| (i as i32 % 480 * STEP, i as i32 / 480 * STEP);
+                Some(cells.map(|i| d.app.hit_test(at(i))).collect::<Vec<_>>())
+            })
+        })
+        .collect();
+    let mut all = Vec::with_capacity(CELLS);
+    for b in bands {
+        all.extend(b.join().expect("a band")?);
+    }
+    Some(all)
+}
+
+/// (the original's, ours', cells): one line a pair of windows.
+type Row = (&'static str, &'static str, usize);
+
+/// The pins hold both ways: a pair not in them, or one of theirs that no
+/// longer parts, is red until it is pinned again.
+fn as_found(p: &'static Packet, part: &[Row], other: &[Row]) {
+    let theirs = match table(p.run) {
+        Ok(t) => t,
+        Err(e) => return println!("skipping: {e}"),
+    };
+    let Some(ours) = walk(p) else {
+        return;
+    };
+    let t = tally(&theirs, &ours);
+    for (name, got, pin) in [("part", &t.part, part), ("other", &t.other, other)] {
+        let lines = |m: Vec<(&str, &str, usize)>| -> Vec<String> {
+            m.iter()
+                .map(|(a, b, n)| format!("(\"{a}\", \"{b}\", {n}),"))
+                .collect()
+        };
+        let got = got.iter().map(|((a, b), n)| (a.as_str(), b.as_str(), *n));
+        let (got, pin) = (lines(got.collect()), lines(pin.to_vec()));
+        let new: Vec<_> = got.iter().filter(|l| !pin.contains(l)).collect();
+        let gone: Vec<_> = pin.iter().filter(|l| !got.contains(l)).collect();
+        assert!(
+            new.is_empty() && gone.is_empty(),
+            "run{} {name}: found and not pinned {new:#?}, pinned and not found {gone:#?}",
+            p.run
+        );
+    }
+}
+
+fn cells(rows: &[Row]) -> usize {
+    rows.iter().map(|r| r.2).sum()
+}
+
+/// What still parts on both packets: the minimap's edge.
+const BOTH: [Row; 1] = [("IFaceMiniMap", "Minimap", 16)];
+
+/// The queue column's two, whose loop is not read.
+const CITY: [Row; 2] = [
+    ("IFaceButton 1847,135,1908,174", "Console", 150),
+    ("IFaceButton 1847,180,1908,219", "Console", 150),
+];
+
+/// Two of the queue column over a Market's game.
+const MARKET: [Row; 2] = [
+    ("IFaceButton 1847,45,1908,84", "Console", 135),
+    ("IFaceButton 1847,90,1908,129", "Console", 150),
+];
+
+/// The cells that part a packet, of 129,600 each: 2,304 and 16,191 as found
+/// (item 5527), before item 5538's build; the last three 148, 2,096 and 148
+/// (item 5540), before the dark button was laid.
+const PARTING: [(&str, usize); 5] = [
+    ("run1164", 316),
+    ("run1575", 16),
+    ("run1936", 16),
+    ("run1900", 301),
+    ("run1923", 16),
+];
+
+#[test]
+fn a_city_selected_as_found() {
+    as_found(&RUN1164, &[&BOTH[..], &CITY].concat(), &[]);
+}
+
+#[test]
+fn nobody_selected_as_found() {
+    as_found(&RUN1575, &BOTH, &[]);
+}
+
+#[test]
+fn a_citizen_as_found() {
+    as_found(&RUN1936, &BOTH, &[]);
+}
+
+#[test]
+fn a_market_as_found() {
+    as_found(&RUN1900, &[&BOTH[..], &MARKET].concat(), &[]);
+}
+
+#[test]
+fn a_farm_as_found() {
+    as_found(&RUN1923, &BOTH, &[]);
+}
+
+#[test]
+fn the_count_is_the_rows() {
+    let both = cells(&BOTH);
+    let sums = [both + cells(&CITY), both, both, both + cells(&MARKET), both];
+    assert_eq!(PARTING.map(|p| p.1), sums);
+}

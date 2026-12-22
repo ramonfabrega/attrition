@@ -266,6 +266,102 @@ pub fn whole(vk: i32, mods: Mods) -> i32 {
         | if mods.alt { ALT } else { 0 }
 }
 
+/// **The keys the map holds an entry for** (item 5526,
+/// `docs/CLIENT_INPUT.md` §119.3), `(virtual key, modifiers)`: bit `m` of
+/// the second is the whole key `vk | m << 16` bound by an entry of a mode a
+/// game's panel reaches (`play::keys::script_ide`'s are left out), whatever
+/// its kind. `driven::press` checks it against the install's `default_keys`.
+/// The virtual keys are decimal: `docs_guard` reads a hex literal as a
+/// constant built, and a row here builds none a specification names.
+pub const BOUND: [(i32, u8); 78] = [
+    (8, 0b0100_0001),
+    (9, 0b0000_0001),
+    (13, 0b0001_0111),
+    (19, 0b0000_0001),
+    (27, 0b0000_0001),
+    (32, 0b0000_0011),
+    (33, 0b0101_0101),
+    (34, 0b0101_0101),
+    (35, 0b0100_0000),
+    (36, 0b0101_0111),
+    (37, 0b0000_0100),
+    (38, 0b0001_0100),
+    (39, 0b0000_0100),
+    (40, 0b0001_0100),
+    (45, 0b0100_0001),
+    (46, 0b0001_0101),
+    (48, 0b0010_0000),
+    (49, 0b0110_0000),
+    (50, 0b0110_0000),
+    (51, 0b0110_0000),
+    (52, 0b0010_0000),
+    (53, 0b0010_0000),
+    (54, 0b0010_0000),
+    (55, 0b0010_0000),
+    (56, 0b0010_0000),
+    (57, 0b0010_0000),
+    (65, 0b0111_0111),
+    (66, 0b0011_0111),
+    (67, 0b0001_0111),
+    (68, 0b1111_0111),
+    (69, 0b0111_0111),
+    (70, 0b0111_0111),
+    (71, 0b0101_0111),
+    (72, 0b0011_0111),
+    (73, 0b0001_0111),
+    (74, 0b0011_0011),
+    (75, 0b0001_0111),
+    (76, 0b0111_0111),
+    (77, 0b1101_0111),
+    (78, 0b0011_0111),
+    (79, 0b0011_0111),
+    (80, 0b0101_0001),
+    (81, 0b0101_0111),
+    (82, 0b0011_0011),
+    (83, 0b0111_0111),
+    (84, 0b0101_0011),
+    (85, 0b0001_0111),
+    (86, 0b0001_0001),
+    (87, 0b0011_0001),
+    (88, 0b0100_0111),
+    (89, 0b0000_0111),
+    (90, 0b0101_1111),
+    (99, 0b0000_0001),
+    (105, 0b0000_0001),
+    (107, 0b0000_0001),
+    (109, 0b0000_0001),
+    (112, 0b0001_0000),
+    (113, 0b0101_0000),
+    (114, 0b0001_0000),
+    (116, 0b0101_0000),
+    (117, 0b0001_0000),
+    (118, 0b0101_0000),
+    (119, 0b0001_0000),
+    (120, 0b0101_0001),
+    (121, 0b0101_0101),
+    (122, 0b0101_0001),
+    (123, 0b0100_0011),
+    (186, 0b0000_0111),
+    (187, 0b0101_0001),
+    (188, 0b0000_0111),
+    (189, 0b0101_0001),
+    (190, 0b0111_0111),
+    (191, 0b0000_0111),
+    (192, 0b0000_0011),
+    (219, 0b0100_0101),
+    (220, 0b0000_0001),
+    (221, 0b0100_0101),
+    (222, 0b0000_0111),
+];
+
+/// Whether [`BOUND`] holds a whole key: `KeyMap::lookup@007d4780` compares
+/// it whole, and a key it finds nowhere does nothing.
+pub fn bound(whole: i32) -> bool {
+    BOUND
+        .iter()
+        .any(|&(vk, mods)| vk == whole & 0xffff && mods >> (whole >> 16) & 1 != 0)
+}
+
 /// The Windows virtual key of a press: a named key's, or the bare
 /// character's (`key_without_modifiers`, which alt and shift do not
 /// compose), else the logical character's. `None` for a key with none
@@ -276,6 +372,15 @@ pub fn virtual_key(key: &Key, bare: Option<char>) -> Option<i32> {
         Key::Character(c) => char_vk(bare.or_else(|| c.chars().next())?),
         _ => None,
     }
+}
+
+/// **The key a keypad key arrives as** (item 5525, `docs/CLIENT_INPUT.md`
+/// §113.6): `d3dgl.dll`'s window procedure turns `VK_NUMPAD0` to `9` into
+/// `0` to `9` and `VK_DECIMAL` into `VK_OEM_PERIOD` (`0x10012750`) before
+/// `SysMessageHandler::OnKey@00549450`, whatever character a layout puts on
+/// the point. `pad` is `Delivered::Key`'s.
+pub fn folded(pad: u8) -> char {
+    char::from_digit(pad.into(), 10).unwrap_or('.')
 }
 
 /// The function keys, `VK_F1` (`0x70`) on, in order.

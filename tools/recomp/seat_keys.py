@@ -1,0 +1,146 @@
+#!/usr/bin/env python3
+# /// script
+# requires-python = ">=3.10"
+# dependencies = ["unicorn==2.1.4", "capstone==5.0.3"]
+# ///
+"""seat_keys.py — alt and a nation's digit, and an F key in a revealed game, on a packet.
+
+    uv run tools/recomp/seat_keys.py <install> <frame-snapshot.bin> <out.tsv>
+
+Item 5523's oracle (`docs/CLIENT_INPUT.md` §116.7): `Console::on_key_down@
+007cc210(key)` run whole, as `recall_keys.py` runs it, for the two arms its table
+did not reach. The seat is slot 1's, the game's one human, a pick armed.
+
+- **nation**: alt and each digit, under each of [`WORLDS`]: who is met, seated
+  (`leader_flags & 1`), active (2), human (4), and `semaphore[0]`;
+- **seat**: F1 to F8 on empty slots with `semaphore[0]`'s reveal (2) or decided
+  (`0x40`) bit, and with neither;
+- **order**: with the console on leader n and its object 2000 selected,
+  `GroupOut::issue_halt@0070ad70`: the package it writes, and who it names.
+
+    case world key | who play mode mode_data spot group(who:members) camera sounds package stop
+
+A reading instrument: nothing here is a source, and neither the packet nor the
+TSV enters the repository.
+"""
+import os
+import struct
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+from advance_keys import symbol  # noqa: E402
+from attack_ground_keys import OPTIONS  # noqa: E402
+from box_walk import RET4, SELECTION_SOUND, SOUND_GLOBAL_PLAY, Rig  # noqa: E402
+from panel_keys import MODE, NUM, SPOT, STUBS  # noqa: E402
+from panels import GROUP_SIZE, PLAY_AT, WHO_AT  # noqa: E402
+from recall_keys import (A, ADD_MESSAGE, CAMERA, C, DRAGGING, HOT, HOT_SIZE, LEADER_SIZE, LEADERS, LOC, LOG_SAY,  # noqa: E402
+                         ON_KEY_DOWN, S, STRING_CLOSE, STRING_NEW, UPDATE_TRANSFORMS)
+from right_drag import INIT_THREAD_NOTIFY, RET, SOUND_PLAY, SOUND_STUB, Seat  # noqa: E402
+
+WHO, MET, ISSUE_HALT, OPT = 1, 0x94, 0x70AD70, 0x7C
+MEMBERS, OWNER = 0x8CC, 0x4A
+
+
+def main(argv):
+    if len(argv) != 3:
+        sys.exit(__doc__)
+    install, packet, out = argv
+    from unicorn import UC_HOOK_CODE
+    from unicorn.x86_const import UC_X86_REG_ESP
+    s = Seat(install, packet, WHO)
+    rig, m = Rig(s), s.mem
+    options, camera = m.u32(symbol(install, OPTIONS)), m.u32(symbol(install, CAMERA))
+    hot, leaders = m.u32(symbol(install, HOT) + 0x10), m.u32(symbol(install, LEADERS))
+    sounds = []
+
+    def heard(uc, at, _size, _):
+        sounds.append("sel" if at == SELECTION_SOUND else
+                      str(struct.unpack("<i", uc.mem_read(uc.reg_read(UC_X86_REG_ESP) + 4, 4))[0]))
+
+    for at in (SELECTION_SOUND, SOUND_GLOBAL_PLAY):
+        rig.uc.hook_add(UC_HOOK_CODE, heard, begin=at, end=at)
+    flags = [m.u32(leaders + w * LEADER_SIZE) for w in range(8)]
+    met = [m.u32(leaders + WHO * LEADER_SIZE + MET + 4 * w) for w in range(8)]
+    print("leader_flags", [hex(f) for f in flags], "met", met, "semaphore", hex(s.held_semaphore))
+
+    def world(sem=0, flag=None, unmet=(), seat=WHO):
+        """The pokes of one world: `flag` `{leader: flags' low three bits}`."""
+        low = {w: (7 if w == WHO else 3) if flags[w] & 1 else 0 for w in range(8)} | (flag or {})
+        return s.seat(seat) + STUBS + [
+            (SOUND_PLAY, SOUND_STUB), (INIT_THREAD_NOTIFY, RET), (SELECTION_SOUND, RET), (SOUND_GLOBAL_PLAY, RET4),
+            (s.semaphore, bytes([s.held_semaphore & ~0xD6 | sem])), (s.console + DRAGGING, struct.pack("<I", 0)),
+            (options + NUM, struct.pack("<ii", 0, 1)), (options + MODE, struct.pack("<i", 0)),
+            (options + OPT, struct.pack("<i", 9)), (s.package + 0x10, struct.pack("<h", 0)),
+            (UPDATE_TRANSFORMS, RET), (STRING_NEW, b"\x89\xC8" + RET4), (STRING_CLOSE, RET),
+            (symbol(install, LOG_SAY), bytes([0xC2, 0x28, 0])), (symbol(install, ADD_MESSAGE), bytes([0xC2, 0x28, 0])),
+            (camera + LOC, struct.pack("<ff", 8000, 8000))] + [
+            (leaders + w * LEADER_SIZE, struct.pack("<I", flags[w] & ~7 | low[w])) for w in range(8)] + [
+            (leaders + WHO * LEADER_SIZE + MET + 4 * w, struct.pack("<I", met[w] & ~1 | (w not in unmet))) for w in range(8)]
+
+    rows, bad = [], 0
+
+    def body(who, members):
+        g = s.groups + who * GROUP_SIZE
+        return [(g + 0xC, struct.pack("<i", len(members))), (g + 0x18, struct.pack("<ii", 0, 0)),
+                (g + 0x49, bytes([int(bool(members) and members[0] >= 2000), who]))] + (
+                    [(g + MEMBERS, struct.pack(f"<{len(members)}h", *members))] if members else [])
+
+    def run(case, name, key, entry, this, args, pokes):
+        nonlocal bad
+        sounds.clear()
+        stop, (who, play, mode, spot, groups, cam, pack) = rig.run(entry, this, args, pokes, [
+            (s.console + WHO_AT, 4), (s.console + PLAY_AT, 4), (options + MODE, 8), (options + SPOT, 4),
+            (s.groups, 8 * GROUP_SIZE), (camera + LOC, 8), (s.package + 0x10, 0x100)])
+        bad += "returned" not in stop
+        one = lambda b: struct.unpack("<i", b[:4])[0]  # noqa: E731
+        p = one(play)
+        g = groups[p * GROUP_SIZE:(p + 1) * GROUP_SIZE]
+        n = struct.unpack_from("<i", g, 0xC)[0]
+        held = f"{g[OWNER]}:" + ",".join(map(str, struct.unpack_from(f"<{n}h", g, MEMBERS))) if n > 0 else "-"
+        size = struct.unpack("<h", pack[:2])[0]
+        rows.append("\t".join(map(str, (
+            case, name, key, "|", one(who), p, *struct.unpack("<ii", mode), one(spot), held,
+            "%g,%g" % struct.unpack("<ff", cam), " ".join(sounds) or "-", pack[2:2 + size].hex() or "-",
+            "" if "the frame returned" in stop else stop))))
+
+    seated = [w for w in range(8) if flags[w] & 1]
+    other = next(w for w in seated if w != WHO)
+    last = seated[-1]
+    worlds = {
+        "plain": {}, "unmet": {"unmet": (other,)}, "inactive": {"flag": {other: 1}},
+        "unseated": {"flag": {other: 0}}, "human": {"flag": {other: 7}}, "last human": {"flag": {last: 7}},
+        "decided": {"sem": 0x40}, "decided, inactive": {"sem": 0x40, "flag": {other: 1}},
+        "reveal": {"sem": 2}, "teams": {"sem": 0x80}}
+    empty = body(WHO, [1])
+    for name, w in worlds.items():
+        for d in range(10):
+            run("nation", name, f"alt {d}", ON_KEY_DOWN, s.console, [0x30 + d | A], world(**w) + empty)
+    for mod, bits in (("alt shift", A | S), ("alt ctrl", A | C)):
+        run("nation", "plain", f"{mod} 1", ON_KEY_DOWN, s.console, [0x31 | bits], world() + empty)
+    no_slots = [(hot + i * HOT_SIZE + 0xC, struct.pack("<i", 0)) for i in range(144)]
+    no_slots += [(hot + i * HOT_SIZE + 0x9D8, struct.pack("<i", 0)) for i in range(144)]
+    for name, w in (("plain", {}), ("reveal", {"sem": 2}), ("decided", {"sem": 0x40}),
+                    ("reveal, inactive", {"sem": 2, "flag": {other: 1}})):
+        for held, slots in (("empty slots", no_slots), ("own slots", [])):
+            for k in range(8):
+                run("seat", f"{name}, {held}", f"F{k + 1}", ON_KEY_DOWN, s.console, [0x70 + k], world(**w) + empty + slots)
+    for k in range(8):
+        run("seat", "reveal, shift", f"F{k + 1}", ON_KEY_DOWN, s.console, [0x70 + k | S], world(sem=2) + empty + no_slots)
+    # Back from a computer's console: the digits and F keys pressed there.
+    for k in range(8):
+        run("back", f"reveal, on {other}", f"F{k + 1}", ON_KEY_DOWN, s.console, [0x70 + k], world(sem=2, seat=other) + body(other, [2000]))
+    for d in range(3):
+        run("back", f"reveal, on {other}", f"{d}", ON_KEY_DOWN, s.console, [0x30 + d], world(sem=2, seat=other) + body(other, [2000]))
+        run("back", f"reveal, on {other}", f"ctrl {d}", ON_KEY_DOWN, s.console, [0x30 + d | C], world(sem=2, seat=other) + body(other, [2000]))
+    for sem in (0, 2, 0x40):
+        for w in seated:
+            run("order", f"sem {sem:#x}", f"halt on {w}", ISSUE_HALT, s.groups + w * GROUP_SIZE, [], world(sem=sem, seat=w) + body(w, [2000]))
+    with open(out, "w") as f:
+        f.write("\n".join(rows) + "\n")
+    print(f"{len(rows)} rows to {out}; {bad} run(s) that did not return")
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

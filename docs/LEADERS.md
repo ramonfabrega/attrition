@@ -5288,7 +5288,9 @@ writer.
   to `ScenarioData::last_build_built_o[who]`, which is not this leaf.
 - **The type is read after the Chinese Large City branch.** The branch needs
   `flags & 0x20`, tribe bonus 0xe, `captured == 0`, `chinese_large_cities`,
-  and a type other than 0x213. When it fires it calls `set_type(0x19f)`,
+  and a type other than 0x213. The bonus is asked with `city_num` one up, so
+  the city that is finishing opens `has_tribe_bonus`' own city gate and a
+  Nomad start's first city takes the branch (item 5533). When it fires it calls `set_type(0x19f)`,
   and the store re-reads the type afterwards, so such a city records at
   index 1.
 - **Dispatch**: vtable slot +0x1a8 is `Build::activate` only in

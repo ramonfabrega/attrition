@@ -246,8 +246,9 @@ def sequences():
         rows.append((f"words_{k}_ctrl_left", [ENTER] + word("a bc d ef") + [HOME] + [RIGHT] * k + [c_left]))
         rows.append((f"words_{k}_ctrl_right", [ENTER] + word("a bc d ef") + [HOME] + [RIGHT] * k + [c_right]))
     rows.append(("edit_right_held", [ENTER] + t + [HOME, s_end, RIGHT]))
-    rows.append(("edit_pad", [ENTER] + t + [("pad4", 0x64, 0x34), ("pad4", 0x64, 0x34), ("pad6", 0x66, 0x36),
-                                            ("pad5", 0x65, 0x35)]))
+    # A keypad digit reaches `OnKey` as the digit (`d3dgl.dll` `0x10012750`, item 5525).
+    rows.append(("edit_pad", [ENTER] + t + [("pad4", 0x34, 0x34), ("pad4", 0x34, 0x34), ("pad6", 0x36, 0x36),
+                                            ("pad5", 0x35, 0x35)]))
     rows.append(("edit_empty", [ENTER, LEFT, RIGHT, HOME, LAST, BACK, DELETE]))
     rows.append(("edit_space", [ENTER, SPACE]))
     return rows

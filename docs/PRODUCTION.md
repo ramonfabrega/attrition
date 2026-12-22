@@ -106,6 +106,15 @@ and 27 with `queued` 2. In the crate the slots are `Queue::vacated`, every
 lay goes through `Queue::lay`, and `Sim::checksum_builds` walks them
 (`docs/CHECKSUM.md` §24.3).
 
+**A cleaned queue copies nothing down** (item 5532). `Build::clean_queue@00620b60`
+is a body of its own: each round it takes entry `queued − 1`, zeroes that
+slot's `job_counter`, takes the counts down, repays the price when asked and
+lowers `queued`. Its `memcpy` wants an entry above the one removed, and there is
+none, so every slot keeps its own type and price. Nor can the refund's
+skip-forward move, since it starts at `queued`. `build_masks & 0x40` clears on the
+way out, an empty queue's too. Diff-backed by run2867: who 4, defeated on 1801 with
+Citizens at 31 and 32 queued at `4/2000`, leaves 31 in slot 0 and 32 in slot 1.
+
 ---
 
 ## Queueing charges the price

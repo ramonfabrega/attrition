@@ -521,6 +521,7 @@ TIER1_CLOSED_HELD_OUT_PREFIXES = (
     'diff::held_twenty_seventh::tests::',
     'diff::held_thirty_third::tests::',  # closed at item 5452 (row 29 whole)
     'diff::held_thirty_fourth::tests::',  # closed at item 5453 (row 42 whole)
+    'diff::held_thirty_seventh::tests::',  # closed at item 5532 (row 2015 whole)
 )
 
 TIER1_CORE_HELD_OUT = (
@@ -548,7 +549,6 @@ TIER1_KEPT_HELD_OUT_MODULES = (
     'held_thirty_second',  # open: declared (item 5350), the lister's eight
     'held_thirty_fifth',   # open: declared (item 5425), eight swept values to 24,000
     'held_thirty_sixth',   # open: declared (item 5476), each end arm under its own VICTORY
-    'held_thirty_seventh',  # open: declared (item 5504), the end arms' unfired ways
     'held_thirty_eighth',  # open: declared (item 5521), the ends no closed game had fired
 )
 

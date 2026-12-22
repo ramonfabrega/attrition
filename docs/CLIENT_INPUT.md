@@ -5343,7 +5343,7 @@ line (red with the arm's Escape clearing the selection).
   zoom.~~ Answered by item 5299, §40.2.
 - **Not established**: whether `do_all_current`'s pass over the three object lists matches a building to a unit
   type of the same index; ours matches each kind to its own. The keypad's `3` and `9` (`_ZOOM_IN2`, `_ZOOM_OUT2`)
-  are not bound: the key arms see a keypad digit as a digit.
+  are not bound: the key arms see a keypad digit as a digit, as the original's do (§113.6).
 - **Not established**: whether the original's `draw_unit_circles` and its picks read a guy's point blended by
   `graphic_percent` or the frame's own. Ours draws the rings at the blended point and picks at the frame's own,
   which can miss a moving figure by up to a tick's travel (item 5296, parked 5296a).
@@ -8221,9 +8221,8 @@ contradicted the listing, which is how it was caught; the stub now reads its poi
   chat box's and the diplomacy screen's, §77.9 every caller; ~~whether ours' page, standing for the original's
   options window, should hold the keys off and not the edges is still open, parked 5384b~~: it stands for none, §77.9). Which of the original's windows take `key_capture`, its chat entry among them: no writer of it is cited here,
   because none is traced (parked 5384d). Who writes
-  `keystate[0x11]` and `[0x12]`, so whether either ctrl key and AltGr set them. What a keypad digit does besides
-  panning: ours feeds it as the top row's digit (ctrl and keypad 6 set hot key 6), where the original's key is
-  `0x60` and the digit (parked 5384a). The right, top and bottom edges were not swept, and the listing's edge
+  `keystate[0x11]` and `[0x12]`, so whether either ctrl key and AltGr set them. ~~What a keypad digit does besides
+  panning (parked 5384a)~~: it is the top row's digit in both, §113.6 (item 5525). The right, top and bottom edges were not swept, and the listing's edge
   conditions under a drag (the console `dragging` passes an edge at once, ours holds every edge off while the
   left button is down; parked 5384c). ~~The minimap's plane patrol (5373a) is not built.~~ Built, §77.7.
 
@@ -11551,11 +11550,13 @@ packet, `Console::on_key_down` to `Options::exec` whole, into `~/ron-data/chat-r
   open none. Ours keeps the flag and mints nothing for a plain line at 1 to 3, where it minted the plain chat. The
   cheat arm ignores the flag on both sides. ~~These are the three cells that part~~: built, §117.1 (item 5497).
 - **The edit box** (`crate::editbox`): a caret, a selection, Left, Right, Home, End, Delete, ctrl A, C, V, X, 128
-  characters. Backspace and Delete with shift or ctrl do nothing. Three of its answers are odd and are ours too:
+  characters. Backspace and Delete with shift or ctrl do nothing. Two of its answers are odd and are ours too:
   - ctrl Left looks for a space from a place counted from the text's end, so it can land past the caret (`words_1`:
     from 1 to 6 in `a bc d ef`).
   - Typing over two or more characters selected backwards takes one character past them (`edit_shift_home_type`).
-  - The keypad's 4 and 6 move the caret and type nothing (`edit_pad`).
+  - ~~The keypad's 4 and 6 move the caret and type nothing (`edit_pad`).~~ **They type `4` and `6`** (item 5525): the
+    box's arms on `0x64` and `0x66` are dead, since the keys arrive folded (§113.6, `docs/GOLDEN.md`'s run1057). The row is re-run on the packet with
+    the key as `OnKey` has it: `ab cd` then 4, 4, 6, 5 is `ab cd4465`, the caret 9 (`ab c5d` and 5 on the raw keys).
 
 **The value diff**, before the build and after: 211 cells of 119 rows, then 3 of 121. Among them, the original against
 ours before:
@@ -12091,7 +12092,7 @@ counted against them as found, 90 of 155. **Item 5506 built them: `PANEL_AGREED`
 | entry | key | kind | option | what the press does |
 |---|---|---|---|---|
 | 85 | ctrl alt T | −1 | 3275, no `OptionIndex` | nothing: `exec_keymap`'s empty arm |
-| 143, 144 | keypad 3, keypad 9 | −1 | 148, 149 | the zoom step of 141 and 142 |
+| 143, 144 | keypad 3, keypad 9: no press reaches either (§113.6) | −1 | 148, 149 | the zoom step of 141 and 142 |
 | 148 | ctrl Delete | −1 | 16 | mints `disband(1)` |
 | 150 | T | −6 | 14 | mints `set_transport` |
 | 151 | ctrl E | −3 | 33 | mints `unitmask(0x100, −1)` |
@@ -12152,8 +12153,9 @@ The table is `input::tests::PANEL_ROWS`. **Ours, as found, agreed on 90 of 155 r
   `GroupOut::validate_disband@0070a4a0`: the capital (`city_flags & 0x10`), another live leader's old capital
   (`was_capital_flags`), or a member that is not `NO_CITY`. The first and the third refuse the console's own slot alone,
   so the presser asks them, for Delete, ctrl Delete and the box alike, and the pump does not.
-- **85** is `wholekey::DOES_NOTHING`'s, the one row of it with an option. **143 and 144** are PageDown's and PageUp's
-  press off the keypad's 3 and 9 (`App::on_pad`), and the digit then reaches no typed key's arm.
+- **85** is `wholekey::DOES_NOTHING`'s, the one row of it with an option. ~~**143 and 144** are PageDown's and PageUp's
+  press off the keypad's 3 and 9 (`App::on_pad`), and the digit then reaches no typed key's arm.~~ Out since item 5525:
+  the keypad's 3 and 9 are hot keys 3 and 9 (§113.6), and the two entries are in `ORIGINAL_KEYS` on keys no press gives.
 - **Alt Z** is handed over bare, as the form keys are, since a platform composes it.
 
 The numbers: `PANEL_AGREED` 155 of 155, `ORIGINAL_KEYS` (310, 360), `UNANSWERED` 50. The order's effect is
@@ -12181,12 +12183,12 @@ and mode from the install, through the option's arm as this document reads it.
 
 | pressed | agree | red |
 |---|---|---|
-| the 310 rows | 310 (309 before item 5519) | 0 |
+| the 310 rows | 308; 143 and 144 no press reaches, in the original either (item 5525) | 0 |
 | the 167 of them a decided game stops, the game decided | 167 (0) | 0 |
-| 141 of the 143 it does not stop, the game decided | 141 | 0 |
+| 139 of the 143 it does not stop, the game decided | 139 | 0 |
 | four states no row holds | 4 (0 of three) | 0 |
 
-**So P21 by a press is 310 of 360.** All 310 were reached. What each red is or was:
+**So P21 by a press is 308 of 360**, ~~310~~ (item 5525). What each red is or was:
 
 - **Ctrl M, built (item 5519)** (301, a Stable's ctrl `_UPGRADE` with param 261, the War Elephants) queues 261 in the
   original. A mute of ours took the key, and ctrl shift M with it, ahead of the layer. The original has no mute key, so
@@ -12201,18 +12203,28 @@ and mode from the install, through the option's arm as this document reads it.
   switch's, still turn it (`a_decided_game_s_panel_answers_no_button`). Entries 157 and 169 play the feedback there.
 - **Ctrl E with a build page open** orders the exploring in both, and `Options::do_auto_explore@0071cbf0` ends in
   `Options::reset`, which shuts the page. Built (item 5519), in the event both the key and the panel's button send.
-- **The keypad's `.`** is Delete to `KeyMap::lookup@007d4780` (`0x6e` read as `0x2e`): entry 147 plain, 148 with ctrl.
-  Built (item 5519): the window names the key by its place on the keyboard (`NumpadDecimal`), under any modifier; with a
-  line open it types. The keypad's 0 is Insert there (`0x60` read as `0x2d`), and plain Insert is entry 101, option 86,
-  one of the 50 ours does not answer: neither key does anything in ours, and the build of 101 owes both.
+- ~~**The keypad's `.`** is Delete to `KeyMap::lookup@007d4780` (`0x6e` read as `0x2e`): entry 147 plain, 148 with ctrl.~~
+  **The keypad arrives folded (item 5525).** `d3dgl.dll`'s window procedure turns `0x60` to `0x69` into `0x30` to `0x39`
+  and `0x6e` into `0xbe`, on the press and the release, before `SysMessageHandler::OnKey@00549450`; the keypad's `+` and
+  `-` (`0x6b`, `0x6d`) and Delete pass. Run on the install's DLL (reader C's C1 of 2026-12-22, `0x10012750`; run again
+  here), and `docs/GOLDEN.md`'s reading of run1057 ("folds the numpad digits onto '0'–'9'") had said it. So the keypad's
+  `.` is entry 255, the next idle Citizen, and nothing with ctrl; its digits are hot keys (§116.2); and `lookup`'s own
+  arms on `0x6e` and `0x60` are dead. Item 5519 had built Delete, and a Citizen was disbanded by it.
+  - Ours folds once, at `App::deliver` (`wholekey::folded`), by the key's place on the keyboard, whatever character a
+    layout puts on the point. The table is `driven::press::FOLD`, and each key is held to what its twin does under five
+    sets of modifiers and in an open line (`a_keypad_key_does_what_the_key_it_arrives_as_does`; 25 cells red before).
+  - **The key's state is not the message**: `Camera::check_scroll` reads `keystate[0x64]` and its three, so a held keypad
+    4 pans (§77) and its press is hot key 4's besides.
+  - Ours: Windows sends the paging keys for a keypad digit under shift with NumLock on; a Mac has no NumLock, and ours
+    takes shift and the digit. Not checked: whether an entry with a modifier tells `0x6b` and `0x6d` from the row's keys.
 
 **A ctrl key with shift held is no typed entry (item 5519).** Ours took a ctrl research key bare and dropped shift, so
 ctrl shift M queued 261 once the mute was off it, as every ctrl `_UPGRADE` key did. None does now.
 
 What is not established here: an event that is a key on no entry clears an armed pick in a decided game of ours, where
 the original's `lookup` finds nothing and runs no common block; what a left press does with a pick armed before the game
-was decided (`Options::picked_spot` under the bit is unread, and ours still issues it); and ctrl with the keypad's 0,
-which ours takes as hot key 0.
+was decided (`Options::picked_spot` under the bit is unread, and ours still issues it). ~~And ctrl with the keypad's 0,
+which ours takes as hot key 0~~: it is hot key 0 in the original too (item 5525).
 
 **Four rows of §113.2 took their expected side from ours' greying** (`PANEL_GREYED`). `UnitOut::make_options@00615fc0`, run
 on the same packet in the standard mode, adds Transport with `disable` 1 for the citizen (object 1) and for unit 88, and
@@ -12448,19 +12460,20 @@ each way read 100 and 0), and no `map_click` runs. It asks `is_dragging_formatio
 
 | keys | the anchor moves (x, y) |
 | --- | --- |
-| PageUp, keypad 9 | (0, −96) |
-| PageDown, Right, keypad 3 and 6 | (96, 0) |
-| Down, keypad 2 | (68, 69) |
-| End, keypad 1 | (0, 96) |
-| Left, keypad 4 | (−69, 69) |
-| Home, keypad 7 | (−96, 0) |
-| Up, keypad 5 and 8 | (−69, −68) |
+| PageUp, pad 9 | (0, −96) |
+| PageDown, Right, pad 3 and 6 | (96, 0) |
+| Down, pad 2 | (68, 69) |
+| End, pad 1 | (0, 96) |
+| Left, pad 4 | (−69, 69) |
+| Home, pad 7 | (−96, 0) |
+| Up, pad 5 and 8 | (−69, −68) |
 
-Right shares PageDown's step and 5 shares Up's; both are the switch's own arms (`7ccee8`, `7ccf08`). The key is
+**No press reaches the nine `pad` arms** (§113.6, `docs/GOLDEN.md`'s run1057): the digit is a hot key's, and on an
+empty slot the release sends nothing (item 5525). The key is
 taken and the release's `move_to` goes to the moved point. Before it moves, the anchor's **old** point is
 projected into `select_x`/`select_y` (`world_to_screen`, `7cc350`): the drag's screen origin trails the ground's
 by one key. A point off the map moves nothing and is still taken. The compare is on the whole key, so one with
-shift, ctrl or alt is none of these (a reading); the 192 unit step under shift is then never reached.
+a modifier is none of these (a reading).
 
 ### 115.6 Built: the seven rows in ours' `App` (item 5505)
 
@@ -12579,15 +12592,15 @@ click's `+0x2a8`. The other button's release clears `internal_capture`, which ca
 
 **Readings**: the menu's, ctrl Q's and the end window's `set_modal`; the focus; the right side's buttons route as the
 grid's. **Not run**: a double press on a button, its timed repeat; another size than 1920 x 1080 (`IFaceSelected`'s
-height and `IFaceGarrison`'s insets are the measured ones); a hidden options or garrison window. **Cut**: a right
-click's effect on a button; the ten drawn buttons ours does not press (the minimap's four, the bar's six), which take
+height and `IFaceGarrison`'s insets are the measured ones). A hidden panel: §118.5. **Cut**: a right
+click's effect on a button; the drawn buttons ours does not press (§118.5's table and the bar's six), which take
 their press and do nothing. **Ours**: a modal's own buttons act at the press, so one that shuts its window keeps its
 release; ours' boxes are buttons to the mouse wherever they stand.
 
 ## 116. The hot-key group's keys, run on the packet and built (items 5507 and 5509, `docs/PLAY.md` P32)
 
 *Item 5507, 2026-12-21, ran it; item 5509, 2026-12-22, amended it by the pass's reader C (C2 to C6) and built it, §116.5:
-P32, 293 of 293 presses. `tools/recomp/recall_keys.py` ran the handler whole on run1164's packet (map 7, frame 4528), 255 rows,
+P32, 293 of 293 presses. Item 5523 added alt and a nation's digit, 353 of 353 (§116.7), and ran the F keys' last arm (§116.8). `tools/recomp/recall_keys.py` ran the handler whole on run1164's packet (map 7, frame 4528), 255 rows,
 every run returned, in about a second. It prints the table again on demand, so the table is not committed.*
 
 ### 116.1 How it was run
@@ -12633,8 +12646,10 @@ The slot is `who × 18 + key`, the digits 0 to 9 and F1 to F8 10 to 17. Every ro
   @00716220` runs `Options::reset@0072c040`, and the second press runs it again, so a build page shuts and an armed pick
   or placement goes. A plain press on an empty slot over a selection does too; over no selection the two empty groups
   are equal and nothing runs. **Shift, a screen group and the three ctrl forms do not reset.**
-- **A shifted digit arrives as its symbol** (C5), so the key is read off the bare one. **A keypad digit is no digit** to
-  the handler (`VK_NUMPAD0` is `0x60`), so ctrl with one stores nothing, its 0 among them (5519b).
+- **A shifted digit arrives as its symbol** (C5), so the key is read off the bare one. ~~**A keypad digit is no digit** to
+  the handler (`VK_NUMPAD0` is `0x60`), so ctrl with one stores nothing, its 0 among them (5519b).~~ **A keypad digit is
+  the digit** (item 5525): the window's procedure folds it before `OnKey` (§113.6, `docs/GOLDEN.md`'s run1057), so ctrl
+  with one stores the group, its 0 among them, and plain recalls. Ten of P32's 293 rows had the other side.
 - **A recall mints nothing**; the three ctrl forms are the only packages.
 - **A dead member** is copied by the plain press with the rest (`1,68`) and left out by shift. In a game the slot has
   lost it already (`HotKeyGroups::kill@00714e30`, §22.5).
@@ -12688,8 +12703,8 @@ rule, and the same recall. The camera is held inside the map. No voice answers a
 
 ### 116.6 What is not established
 
-- **Not built**: alt with a nation's digit (C3), the F keys after the person's game is over (C6), and
-  `Game::solo_init@005883e0`'s slot, which shows only on shift F(w + 1) for a person at leader w above 0.
+- **Not built**: ~~alt with a nation's digit (C3)~~ (built, §116.7), the F keys in a decided or revealed game (C6, run:
+  §116.8), and `Game::solo_init@005883e0`'s slot, which shows only on shift F(w + 1) for a person at leader w above 0.
 - The join's two other refusals and one addition (a unit entering or leaving a building; the unit's attached object,
   C6) are read and not built.
 - A pan under way when a hand moves the camera goes on, in ours; whether the original's scroll ends it is not read.
@@ -12700,6 +12715,57 @@ rule, and the same recall. The camera is held inside the map. No voice answers a
 - What `solo_init@005883e0` adds: in a solo game each human's `F(10 + i)` slot also takes human `i`'s object, which is
   F1 again for a person at leader 0.
 - The numbers 136 to 139 are `SoundGlobal::play`'s arguments; which file each plays was not looked up.
+
+### 116.7 Alt and a nation's digit, run and built (item 5523)
+
+`tools/recomp/seat_keys.py`, a sibling of `recall_keys.py`: the handler whole, the person at slot 1 with a pick armed, on
+three packets (run1164 of two leaders, run2538 and run2821 of eight), every run returned. What alt and each digit did:
+
+| the world | alt 1 to alt 7, eight leaders seated | `mode` |
+|---|---|---|
+| all met | leaders 0, 2, 3, 4, 5, 6, 7 | 20, `mode_data` the leader, sound 320, **the armed pick dropped** |
+| leader 0 not met, or out of the game | alt 1 nothing; the rest as above | the same |
+| slot 0 not seated | leaders 2 to 7 on alt 1 to 6 | the same |
+| a team game, leader 3 the person's teammate | leaders 3, 0, 2, 4, 5, 6, 7 | the same |
+| the game decided, or revealed | as all met; a leader out of the game nothing | the same |
+
+- **The digit is not the slot**: one's own leader is 0, and the rest count from 1 over the seated slots, one's own passed
+  over, a team game's teammates first. A leader out of the game keeps its digit.
+- Alt 0, a digit past the last leader, and one with nothing to open do and play nothing, and the pick stands. Alt shift
+  and ctrl alt are the map's own keys (§116.1's table), or nothing.
+- **A leader a person plays takes the console** in place of the negotiation. A lobby of ours seats one person, so ours
+  has no such leader.
+- With the diplomacy screen up the digit goes to that leader's negotiation (`IFaceDiploBase::on_key_click@008017f0`, read).
+
+**The build**: `App::nation_key` and `hotkeys::nation_id` (`crates/client/src/hotkeys.rs`). The key is no entry of the map, so it
+is asked **ahead of the gate on unbound keys** (§119.3, `wholekey::BOUND`), where the original asks it once `lookup` has found
+none; one that opens nothing goes on to the gate and stops there. The menu, ctrl Q's question and a declaration's
+confirmation hold the keys ahead of it. **The test**: P32's `alt` rows, six worlds on ten digits in a game of four, and the
+digit of each slot from slot 1, the table's own seat.
+
+### 116.8 An F key in a decided or revealed game, run and not built (item 5523)
+
+The same instrument, `F1` to `F8` with `semaphore[0]`'s reveal (2) or decided (`0x40`) bit, on the same three packets:
+
+- **`Fn` seats the console on leader n − 1**, a computer or not, in the game or out of it: `Console::who` and `play` are both
+  n − 1, that leader's own select group is its object 2000 alone, the camera is on it, the armed pick is dropped, and
+  nothing plays. A slot nobody sits in is the plain press's empty slot. Shift does nothing.
+- **It opens where the slot of that key among leader 0's is empty, or is not the console's leader's** (§116.2). So a person at
+  leader 0 whose F1 holds the capital gets the group on F1, and F1 is the way back from another leader's console.
+- With neither bit, `Fn` on another leader is the plain press on an empty slot. The arm opens on
+  `Player::is_over` too, outside a tournament (read, not run).
+- **On a computer's console every hot key is `ArmiesOut::select_army`'s**, ctrl's too: 0 to 2, plain and ctrl, from
+  leader 0's console emptied its selection, stored nothing and sent nothing (that the call takes the army of that number is
+  read).
+- **The original sends an order under that leader's name.** `GroupOut::issue_halt` run with the console on each of the eight
+  leaders wrote a package whose group names leader n, in a live game, a revealed one and a decided one alike:
+  `CommandManager::check_accept_issue@00940a70` asks nothing of a game that is not multiplayer.
+- **What else reads `Console::who`** (a grep of its readers, not run): the bar's stock, population and age
+  (`IFaceMainBase`), the panels and the selection's box, the diplomacy screen's own side, and the fog, which the arm marks
+  for a redraw.
+
+What the build owes: ours keeps one field, `Input::player`, for the leader looked at and the leader an order is issued for.
+They must part first, so that no order leaves under another leader's name, which is ours' rule and not the original's.
 
 ## 117. The three chats, the end window's keys and its buttons, and View Playback (item 5497)
 
@@ -12770,21 +12836,266 @@ a row.
 
 The button is still refused by name (`Act::NoViewer`). Item 5497's first three steps took its context.
 
-## 118. Reserved for the next item on the client track
+## 118. The hit test as a grid, and the cells that part (item 5527, `docs/CLIENT_FIDELITY.md` F09)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+Of 129,600 cells, 2,304 parted with a city selected and 16,191 with nobody, as item 5527 found them; **since item 5538's
+build (§118.5) 316 and 16 part.** Every row below is a run on both sides; none was named ahead of it.
 
-## 119. Reserved for the next item on the client track
+### 118.1 The two halves
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+- **The original's**: `tools/recomp/mouse_capture.py <install> <packet> <out.tsv> --grid 4` asks
+  `Window::get_mouse_window@00a4ede0`, whole, at every fourth pixel of 1920 x 1080 with every capture clear, and writes
+  a row a rectangle of cells one window takes: its class, its parent's, its own rectangle, its `id`, and a button's
+  `option`, `index` and `flags`. 39 s for the two packets side by side. The tables are
+  `~/ron-data/mouse-capture/grid-1164.tsv` (33 windows) and `grid-1575.tsv` (22), never in git.
+- **Ours**: `driven::grid` plays each packet's own game (the lobby of its log's `GAME INFO`) to the packet's frame,
+  puts its selection up and asks `App::hit_test` at the same cells. A class with no window of ours parts by its name.
+- **It can fail**: `IFaceGarrison` moved right by one cell in ours, `run1164 part: found and not pinned
+  [("IFaceGarrison", "Right", 40)]`. The pins hold both ways: a build that mends a row goes red until it is pinned again.
+
+**run1164's packet has a city selected, not a unit**: slot 0's building 2000, type `0x19e`. §115's chains poke a unit into
+the select group, and the panel on the screen is the city's. It stands at 1,200 damage of 1,200, waiting for a capture,
+in both.
+
+### 118.2 The cells that parted, as found (before §118.5)
+
+| the original's window | ours | run1164 | run1575 |
+| --- | --- | --- | --- |
+| the help button, option id 126, (1873, 4) to (1894, 21) | the console | 25 | 25 |
+| the menu button, 89, (1894, 4) to (1916, 21) | the console | 25 | 25 |
+| `display`, 317, (1906, 917) to (1917, 1078) | the console | 120 | 120 |
+| the mini library's button, (911, 25) to (1010, 36) | the console | 50 | 50 |
+| the minimap's four, 97, 98, 93 and 95 | the minimap's frame | 404 | 404 |
+| the resources strip's three, (3, 3), (20, 4) and (133, 24) | the strip | 185 | 185 |
+| the minimap's frame, on the quad's edge | the minimap | 16 | 16 |
+| two of the queue column, (1847, 135) and (1847, 180) | the console | 300 | |
+| the city's five cells | the options' panel | 500 | |
+| the selected panel's button, (688, 939) to (748, 974) | that panel | 135 | |
+| the options' panel | two boxes of ours' own | 544 | |
+| the console, where the options' panel is hidden | the options' panel | | 3,120 |
+| the right parent, where its two panels are hidden | the garrison's | | 9,360 |
+| | the selected | | 2,886 |
+| **all** | | **2,304** | **16,191** |
+
+Beside them, 224 cells of run1164's are a button on both sides and not the same one: two of the city's cells under one of
+ours' boxes. They are pinned apart and not counted.
+
+What each is, for the build:
+
+- **The minimap's four buttons are laid by nobody in ours.** `frame::drawn_buttons` hands `frame.buttons`, kept as
+  (x, y, width, height), to `at_bar`, which reads corners: each comes out with a height under 0 and contains no pixel.
+  §115.10 counted them as laid. The six of the bar's that agree are `pause` and the right side's five.
+- **A city at no hits loses its cells in ours.** `slots::selected` asks `health > 0`, and the original's panel keeps its
+  five; ours' own boxes then stand over the panel.
+- **The hidden panels** are reader D's D2: `bar_windows` lays them whatever is selected. Over the right parent the two
+  sides differ in name alone, both taking the mouse and doing nothing (§115.8); over the options' 3,120 cells a click is
+  the world's in the original.
+- **The queue column's two** hold slot 1's buildings 2033 and 2039, types `0x214` and `0x20f`, and not an entry of the
+  seat's queue: ~~which loop lays them is not read~~ the second, the rivals' wonder sites (§118.6).
+
+### 118.3 What the two packets cannot show
+
+| the state | what would put it on the grid |
+| --- | --- |
+| the score list at `stat_mode` 0 (D4) | a packet under a profile at 0; both here are at 1, which lays no spot |
+| the `~` console's rectangle (D5) | a packet with it open; `console_win` is null on run1164's |
+| a modal window open | no capture: the instrument's `N` (`set_modal(2)` run whole), then the grid; ours would ask `mouse_window`, since `hit_test` is under the modal |
+| a citizen's panel; a Market's; a Farm's | run on both sides (item 5540, §118.6): run1936, run1900, run1923 |
+| the Library's; the buildings' (`0x1ab`) | **not found where §118 looked**: run1935's, run870's and run1893's packets show a city's five cells in `IFaceOptions`, not the window their group's type names: the window is the stale one (§118.6). run2821's is a city's too, nine more buttons in its selected panel |
+| two units or more; an unfinished building; another player's | none of the 208 packets shows one (item 5540, their panels' shown words): a reading (§118.5) |
+| an open build page; the diplomacy screen | no build page found; run1923b's packet has the diplomacy screen, modal, its rectangle still below the screen (`grid-1923b.tsv`) |
+
+A packet's selection was read, and not whether its game stands up in ours: the packets with orders need their orders.
+
+### 118.4 What is not established
+
+- run1575's human sent diplomacy orders that ours' game here does not play; no window of the 22 shows one.
+- Another size than 1920 x 1080, and what lies between the fourth pixels.
+- That the original's answer over a button of the bar is the same with a stroke held: every capture is clear.
+- ~~Which loop lays the queue column's two~~ (§118.6); the 16 cells of the minimap's edge (the quad against the original's shape).
+- §118.5's readings and §118.6's, listed there.
+
+### 118.5 Built: the panels the selection shows, and the buttons nobody laid (item 5538)
+
+**2,304 to 316, and 16,191 to 16**: the queue column's two (300) and the minimap's edge (16 a packet). The 224 cells that
+were a button on both sides and not the same one are 0.
+
+**The panels.** `IFaceMain::update_visibility@00809980` hides every one, then asks the console's select group
+(`frame::panels`; `the_panels_follow_the_selection`):
+
+| the selection | shown |
+| --- | --- |
+| nothing | none; a good or an item of the map's (`good_ox`, `item_ox`): the options' and the selected |
+| anything | the options' and the selected |
+| one object, the console's, an ally's, or a building it has infiltrated; a building finished | the garrison's too |
+| two captains or more | no garrison's: `position_windows@00809250` hides it |
+| a Library (`0x1b3`), finished, in a city | its own window in the options' place, no garrison's |
+| a Market (`0x1b4`), `0x1ab` to `0x1b2` | their own window, on the options' rectangle |
+
+Diff-backed: nothing, one city, and since item 5540 one citizen, one Market and one Farm (§118.6). **The rest is one reading**: a group, a good, another's, an
+unfinished building, the Library's window (laid here as `left_window`, (0, 917) to (316, 1080)). **Not built**: the
+display's reveal (`semaphore & 0x50`); a group of Libraries alone; two captains' selected window, which
+`position_windows` makes as wide as the parent, so there ours answers the parent, which does the same (nothing); the air
+garrison's (`0x15f`, `0x1bf`), which is the garrison's in ours.
+
+With nobody selected, a click, a box and a notch at (120, 1000) are the world's
+(`nobody_selected_the_hidden_panel_is_the_world_s`).
+
+**A city at no hits.** `SelectGroup::make_options@00716320` asks its group's member and no hits. A razed building goes
+by `Object::close@00647160`, whose last write zeroes its flags (`+8`), so ours asks `alive` for `health > 0`, in
+`slots::selected` and in the selected panel's four readers. **So both the drawing and the click move**: a city waiting
+for a capture draws and presses its five cells and its panel, and ours' two boxes no longer stand over them. A razed one
+draws and presses nothing.
+
+**The first row is cut.** The options' first cells stand at y 916 and their window at 917: the row above is the console's
+(46 cells, hidden until the cells were laid). A cell's press rectangle is cut by its window; its picture is not.
+
+**The buttons**, each a button to the mouse and with no act built (`frame::drawn_buttons`):
+
+| button | its rectangle | drawn in ours |
+| --- | --- | --- |
+| the minimap's four | as before, read as x, y, width, height | yes |
+| help, menu | `interface.xml`'s, off the screen's right | yes |
+| `display` | `interface.xml`'s, off the bar's right | yes |
+| the strip's three | `adjust_rects`' own, with the strip | yes |
+| the selected panel's `object`; one a member for a group | `interface.xml`'s, off `right_window`'s corner | yes |
+| the mini library's | 99 by 11, at y 25, centred; **the half pixel's rounding is pinned at 1920 wide alone** | **no** |
+
+Fourteen chains join the 183 (`laid()`; 197 chains, 0 off their pins): on seven of the buttons, a right click is the
+button's, runs its parent's right click (vslot `+0x2d8`, recorded and not run) and orders nothing, and a cycling right drag let go there leaves `dragging` 2 and orders nothing. The mini
+library is shut in every packet read; opened, its window and its five buttons are not built (`toggle@00813860`).
+
+### 118.6 Three more selections, and the queue column read (item 5540)
+
+**§118.5's rule holds on five selections, two before.** No panel parted. The cells that part, of 129,600:
+
+| the packet, all three on 3,294 | its panel | as found | now | what parted |
+| --- | --- | --- | --- | --- |
+| run1936 | a citizen's | 148 | 16 | the idle citizens' button, dark: 132 |
+| run1900 | a Market's | 2,096 | 301 | the window's name, 1,795; two of the queue column, 285 |
+| run1923 | a Farm's: no cell | 148 | 16 | the idle citizens' button, dark: 132 |
+
+The minimap's edge is 16 of each. Each game is ours' own, stood up on the packet's frame, with no order in it.
+
+- **The dark button takes the mouse.** `IFaceMiniMap::update_visibility@008154c0` disables it and sets its `flags & 8`,
+  which `on_redraw` draws nothing on; it stays shown, and the hit test answers it (`flags` 0x9 in both tables, 0x1 where
+  it is lit). `frame::drawn_buttons` lays all four now.
+- **`IFaceMarket` is the options' window to the mouse**: its table is `IFaceOptions`' but for the deleting destructor,
+  `on_redraw`, `on_button_redraw`, `init`, `setup_selected` and `setup_sizes`. The grid names the two as one.
+- **Of a packet's group and its panel, the panel is the stale one**: run1935's and run1936's keys came on 3,292, the
+  packets on 3,294 hold the new group and the old panel, and the photographs of 3,295's draw show the Library and the
+  five citizens (`docs/RUNS.md`). run1936's grid is so one citizen's, the first key's.
+
+**The queue column, read and not built.** `IFaceMainBase::setup_progress_buttons@0080db10`, on every rendered frame
+after `free_all_buttons`, so nothing else empties it. `tools/recomp/column.py` reads what it laid off each packet
+(`~/ron-data/mouse-capture/column.tsv`): **208 packets, 101 with a column, 420 buttons, 1 to 34 a column, 0 off the rule
+below in rectangle, top or order.** Seen red: seven in the first column parts 90.
+
+*The rectangles*, at 1920 wide: 61 by 39, the first at x 1847, 45 px a button down, 67 px a column to the left. **The
+first column holds six and every later one seven**: the count is raised before it is asked, and a new column starts at
+0 with its first button laid.
+
+*The top* is `draw_timers@0080b060`'s answer, and that runs first: 45, and more for each timer over it.
+
+| the timer | px | the condition | ours has it as |
+| --- | --- | --- | --- |
+| the rush rules' line | 32 | `rush_rules` past 8 and war still barred | `war_allowed`, `lobby.rush_rules` |
+| a capital's clock, one a living leader | 44 | `elimination` 1, `lost_capital_timer` | `leaders.endgame` |
+| the Armageddon clock | 90 | `Game::armageddon` not 0 | `combat.nukes.armageddon` |
+| the wonders' clock | 44 | `victory` 0, `wonder_winning` answers one | `Sim::wonder_winning` |
+| the territory clock, the first leader's | 44 | `victory` 0, `popwin_timer`, and its team's share stands | `ai.ai[i].popwin_timer` |
+
+In no packet, and so one reading: the time limit's and the musical chairs' (44 each, `victory` 4 and 5), an alliance
+broken (44; `ALLY_TO_WAR_DELAY` is −1, so never), the assassin's target line (`team_style` 2), a line a leader with an
+offer to the seat and one blank after them, and the `scene` flags' debug lines. Ours draws none of these timers.
+
+*Who is in it*, in this order, all of it under `prefs & 0x40` (set in the 208 packets, as in `prefs::DEFAULT_PREFS`):
+
+1. **The seat's own queues**: its active buildings by index, each queue from its head. An entry is left out when it is a
+   unit or a building the leader already has (`tech` bit set: plain training), or a spell past the head. What shows is
+   research: ages, techs, a unit's upgrade.
+2. **Every living leader's unfinished wonders**, from the seat round: its own from the placement, another's once
+   started. Within a leader the order is `unbuilt_wonders`' list, which appends and fills a hole with its last; ours
+   keeps no list, and a count off the buildings gives the same rectangles.
+3. **The rivals' Libraries**, from the seat's next round, each rival's first active one in a city: the four final techs,
+   from `0x243`, always; an age only when the seat has infiltrated a Library of theirs, or while the rush rules
+   bar war. An observer's arm shows more and is not read out here.
+
+run1164's and run1900's two are arm 2. Diff-backed: the rectangles, the five timers of the table, the order of the three
+arms. **Not diffed**: each arm's own predicates against a game of ours, which is the build's count: `column.tsv` has
+the owner, the object and the type of every button, and run2268 (34), run2230 (16), run1852 (8, top 179) and run854
+(4, top 77) between them hold every arm but an infiltrated age.
+
+## 119. Five arms the readers ran (item 5526, `docs/CLIENT_FIDELITY.md` F38, F41, F06; `docs/PLAY.md` P21)
+
+Found by the pass's readers C and D (2026-12-22), each red first by a press at `App::deliver`. The sixth, a chat under
+the negotiation screen (C12), is neither run nor built.
+
+### 119.1 The end window asked for while it is open
+
+`EndGameWin::exec@0083bcc0` :70 returns while `Window::modal == &end_game_win`. **Run** (`pass-1232/c/endmenu.py`,
+run1164): F10 from the `~` console goes the whole route, `exec` is entered, the focus stays 0. Ours ran the opening again
+and put the focus back on Examine Map, so F10, Escape, Space examined the map: trail `xx--` against `x---`. Now
+`App::option_menu` returns there. The test is on the top modal window: with a chat box or the diplomacy screen opened
+over the end window, `exec` runs again (a reading of the same line).
+
+### 119.2 A box under the console is released
+
+`exec`'s loop (:71 to :73) releases every modal window, a chat box under the `~` console with them (**run**,
+`pass-1232/c/under.py`). In ours the console clears `Input::console` for the key it forwards, so `Input::release` took
+its other branch and left `Input::under`. It asks `under` first now; the console's own line stands.
+
+### 119.3 A key the map holds no entry for does nothing
+
+`KeyMap::lookup@007d4780` compares the whole key, and `exec_keymap(KEYMAP_NONE)` has no arm. **Run** on shift F10, shift
+Escape and ctrl Escape. In ours an arm matched the named key or the character alone. `wholekey::BOUND` is the 78 virtual
+keys the install's `default_keys` binds in a mode a game's panel reaches, each with its modifiers, checked against the
+install; `App::game_key` returns on any other.
+
+**The count**: every whole key with no entry, with nothing and with a Citizen selected, live, decided and under the
+menu: 1,476 presses, 0 act. **Before the build 391 of the first 1,416 acted**; the other 60 are the ten whole keys only
+the script editor's mode binds, added to the sweep with the build, their red not counted. What acted: Pause under every modifier (an order), `=` and `-` under shift or ctrl (a speed
+order), ctrl P (the pause), Escape, PageUp, PageDown and Home under modifiers, ctrl shift Q (the quit question), and any
+unbound letter in a decided game, which cleared the armed pick.
+
+**The other F keys under a modifier**: F1 to F8 are the hot keys plain, shift, ctrl and both, and nothing under alt but
+their debug entries. F9 is the diplomacy screen plain alone; shift F9 and ctrl F9 are bound only in the script editor's
+mode, which no game's panel reaches. F10 is the menu plain alone; ctrl F10 is another entry, the objectives (88, option
+93), whose run left the packet: it opened the menu in ours and does nothing now, the window not being built.
+
+### 119.4 A pick let go in a decided game
+
+`Options::picked_spot@00721c40` :399 returns under `semaphore[0] & 0x40`, ahead of every arm and every `reset`, so **the
+pick stays armed**. A reading. Ours issued the move and the building; `Input::picked_spot` returns there now, for the
+pick, the garrison, the craft and the placement alike.
+
+### 119.5 The reveal is read live
+
+The display reveal is `semaphore[0] & 0x42` at each call (`Console::find_good@007c54c0` :48 and :96;
+`Console::on_left_up@007cde90` :317, :547, :594, :636), and `0x40` is the decided bit. Ours read the fog once, as the game
+started. `App::read_reveal` writes `Input::reveal` ahead of each event and each present: no fog drawn, or the game decided.
+
+`WallOut::is_force_construction@0063e220` exits besides on the seat's `flags & 0xd0`, the seat out: `Input::out`, off
+`leaders.defeated`. **Run**: `force_site.py`'s two new cases, `G` (`semaphore[0] | 0x40`) and `x` (the seat's
+`flags | 0x40`), on run2538's 464 rows and run1992's 432: no building is a site under either, the eight older answers
+unmoved, and ours gives all 8,960 (4,640 and 4,320).
+
+### 119.6 What is not established
+
+- C12: a chat sent with the negotiation screen up (`LeaderOut::issue_chat@006d2c50`'s arm for
+  `DIPLO_NEGOTIATE_OPTIONS`), read and never run.
+- Whether the fog is still drawn over a decided game: the drawing readers of the bit were not asked, and ours draws it.
+- `flags & 0xd0` holds `leave_game`'s `0x10` as well; ours has the defeated leader alone. A tournament is not carried.
+- Entries bound and not built whose key runs a neighbour's arm in ours (parked 5526a).
 
 ## 120. Reserved for the next item on the client track
+
+A stub the pass lands so two client items' sections never touch adjacent
+lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
+own words and edits nothing here; the item's worker renames the heading
+and writes the section in the stub's place.
+
+## 121. Reserved for the next item on the client track
 
 A stub the pass lands so two client items' sections never touch adjacent
 lines (DECISIONS 192 §3): the booking assigns it by number in the queue's

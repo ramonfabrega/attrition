@@ -527,7 +527,7 @@ impl Sim {
 
         for i in 0..8u8 {
             let leader = (who + i) & 7;
-            if !self.scout_leader_in_play(leader) {
+            if !self.leader_in_play(leader) {
                 continue;
             }
             if self.reg_cities(leader, region) == 0 {
@@ -862,14 +862,6 @@ impl Sim {
             }
         }
         best.1.max(0)
-    }
-
-    /// `leader_flags & 2` — the leader is in play. The simulation keeps no
-    /// flag word; a leader with a live city or a live unit is the standing
-    /// answer everywhere else.
-    fn scout_leader_in_play(&self, who: Player) -> bool {
-        who < 8
-            && (self.city_num(who) > 0 || self.units.iter().any(|u| u.owner == who && u.alive()))
     }
 
     /// §11 — the region fallback, whole.
