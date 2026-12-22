@@ -3053,8 +3053,11 @@ def _run_step(command, *, run, env, audit_dir, report_dir, require_fixtures, rea
         child_env['RON_FIXTURE_AUDIT_DIR'] = str(audit_dir)
     else:
         child_env.pop('RON_GATE_SHADOW_FROM', None)
-    if lane and step_name(command) == 'guard':
-        child_env['RON_LANE'] = '1'
+    if step_name(command) == 'guard':
+        if lane:
+            child_env['RON_LANE'] = '1'
+        if {'pins', 'offline', 'fmt'} <= {step_name(c) for c in reached}:
+            child_env['RON_GUARD_PRIOR_STEPS_DONE'] = '1'
     extra = {'log': str(report_dir / ('release-tests.log' if is_release
                                       else step_name(command).replace(' ', '-') + '.log'))}
     try:

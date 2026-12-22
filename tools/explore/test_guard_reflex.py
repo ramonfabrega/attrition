@@ -156,6 +156,19 @@ class TheGuardStep(unittest.TestCase):
         dropped = '\n'.join(l for l in text.splitlines() if 'cargo test -q -p sim --lib' not in l)
         self.assertEqual(debug_library_lines(dropped), [])
 
+    def test_built_sim_debug_uses_reserved_budget_cpu_threads(self):
+        lines = debug_library_lines()
+        self.assertIn('${RON_GUARD_SIM_THREADS:-${RON_BUDGET_CPU:-2}}', lines[0][0])
+
+    def test_prior_steps_done_skips_only_pins_fmt_and_python_unittest(self):
+        text = code(GUARD.read_text())
+        self.assertIn('if [ "$RON_GUARD_PRIOR_STEPS_DONE" != "1" ]; then', text)
+        block = text.split('if [ "$RON_GUARD_PRIOR_STEPS_DONE" != "1" ]; then', 1)[1].split('\nfi', 1)[0]
+        self.assertIn('sh tools/source_pins.sh', block)
+        self.assertIn('cargo fmt --check', block)
+        self.assertIn('python3 -m unittest', block)
+        self.assertNotIn('cargo test', block)
+
 
 class TheGuardStepOffTheSim(unittest.TestCase):
     """DECISIONS 197 §2 (item 5363): `--built --sim-left`, which a lane

@@ -4360,6 +4360,33 @@ class TheGuardStepOnALane(unittest.TestCase):
             self.assertTrue(path.startswith(gate.SIM_BUILD_INPUTS), path)
             self.assertFalse(gate.sim_crate_left([path], lane=True, whole=False), path)
 
+    def test_guard_receives_prior_steps_done_only_after_pins_offline_and_fmt(self):
+        seen = []
+
+        def run(command, **kwargs):
+            seen.append((gate.step_name(command), kwargs['env'].get('RON_GUARD_PRIOR_STEPS_DONE')))
+            if gate.step_name(command) == 'offline':
+                Path(kwargs['log']).write_text(offline_log())
+
+        with tempfile.TemporaryDirectory() as tmp, \
+                patch.object(offline_tests, 'SUITES', ('alpha',)), \
+                patch.object(offline_tests, 'HEAVY_SUITES', set()), \
+                patch.object(gate, 'host_load', return_value=1.0):
+            gate._run_steps([
+                ['sh', 'tools/source_pins.sh'],
+                [sys.executable, 'tools/offline_tests.py', '--jobs', '6'],
+                ['cargo', 'fmt', '--check'],
+                ['zsh', 'tools/guard.sh', '--built'],
+            ], run=run, env={}, audit_dir=None, report_dir=Path(tmp), require_fixtures=False, reached=[])
+            self.assertEqual(seen[-1], ('guard', '1'))
+            seen.clear()
+            gate._run_steps([
+                ['sh', 'tools/source_pins.sh'],
+                [sys.executable, 'tools/offline_tests.py', '--jobs', '6'],
+                ['zsh', 'tools/guard.sh', '--built'],
+            ], run=run, env={}, audit_dir=None, report_dir=Path(tmp), require_fixtures=False, reached=[])
+            self.assertEqual(seen[-1], ('guard', None))
+
 
 class Tier1Gate(unittest.TestCase):
     """Opt-in `--tier 1` scoped booking gate: defers closed historical held-out
