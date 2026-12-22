@@ -19037,6 +19037,34 @@ pub(crate) mod tests {
         assert_eq!(got, (180, 180), "run1992's rows, the filter off");
     }
 
+    /// **A transport that carries a worker is one, in the box's cull**
+    /// (items 5493a and 5503, §112.8): `box_walk.py --aboard 0x32` over
+    /// run1992's transports, the first unit aboard each made a Citizen on
+    /// both sides. `GroupData::count@00711720`'s `COUNT_WORKERS(1)` and
+    /// mode 5 both read it. Ours without `ferries` in either agrees on
+    /// fewer; 22 of the 68 rows' groups move with the one word.
+    #[test]
+    fn a_box_over_a_transport_with_a_worker_aboard_against_the_original_s() {
+        let Some(mut r) = recorded_walk(RUN1992_RCX, RUN1992_PACKET_FRAME) else {
+            return;
+        };
+        let s = r.sim_mut_for_a_test();
+        let first: Vec<usize> = (0..s.units.len())
+            .filter(|&u| s.units[u].open())
+            .filter_map(|u| s.cargo_chain(u).first().copied())
+            .collect();
+        for u in first {
+            s.units[u].type_index = 0x32;
+        }
+        let got = box_cases_agree(
+            include_str!("box_aboard_run1992.tsv"),
+            rondata::prefs::DEFAULT_PREFS,
+            &r,
+            &run1992_camera(),
+        );
+        assert_eq!(got, (68, 68), "run1992's transports, a Citizen aboard");
+    }
+
     /// The same over run1164's aircraft: mode 4 keeps the air domain.
     #[test]
     fn a_box_under_each_modifier_against_the_original_s_on_run1164() {
