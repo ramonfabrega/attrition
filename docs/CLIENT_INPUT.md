@@ -12580,7 +12580,7 @@ click's `+0x2a8`. The other button's release clears `internal_capture`, which ca
 **Readings**: the menu's, ctrl Q's and the end window's `set_modal`; the focus; the right side's buttons route as the
 grid's. **Not run**: a double press on a button, its timed repeat; another size than 1920 x 1080 (`IFaceSelected`'s
 height and `IFaceGarrison`'s insets are the measured ones); a hidden options or garrison window. **Cut**: a right
-click's effect on a button; the ten drawn buttons ours does not press (the bar's six; the minimap's four, never hit: §118.2), which take
+click's effect on a button; the ten drawn buttons ours does not press (the bar's six; the minimap's four: §118.2), which take
 their press and do nothing. **Ours**: a modal's own buttons act at the press, so one that shuts its window keeps its
 release; ours' boxes are buttons to the mouse wherever they stand.
 
