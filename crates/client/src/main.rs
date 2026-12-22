@@ -1136,14 +1136,19 @@ fn write_screenshot(dir: &Path, rgba: &[u8], size: (u32, u32)) -> Result<PathBuf
 }
 
 /// **A window the mouse's capture can name** (item 5482,
-/// `docs/CLIENT_INPUT.md` §107): ours' two of the original's, the main
-/// view's `Console` and the minimap's `WorldMap`, and a modal window,
-/// which takes the mouse whole while it is open (items 5505 and 5517,
+/// `docs/CLIENT_INPUT.md` §107): the main view's `Console`, the minimap's
+/// `WorldMap`, the bar's windows and buttons, and a modal window, which
+/// takes the mouse whole while it is open (items 5505 and 5517,
 /// §115.4, §115.8).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum MouseWindow {
     Console,
     Minimap,
+    /// A window of the bar's or the resources strip (item 5517, §115.8).
+    Bar(frame::BarWindow),
+    /// A button, by its rectangle: a cell of the bar's, a box of ours', or
+    /// one the bar draws and ours does not press (§115.9).
+    Button(hud::Rect),
     Modal(Modal),
 }
 
@@ -1305,6 +1310,10 @@ struct App {
     /// The codes `Console::map_click@007c3b30` was handed: a test's.
     #[cfg(test)]
     map_clicks: Vec<i32>,
+    /// A button's clicks by its button, 1 the left's and 2 the right's: a
+    /// test's (item 5517).
+    #[cfg(test)]
+    button_clicks: Vec<u8>,
     /// **The scene's `SCREENSHOT` flag** (item 5376, §75): ctrl alt S
     /// toggles it, as `exec_keymap`'s entry 9 toggles bit `0x12`; the next
     /// drawn frame is written by [`write_screenshot`] and toggles it back,
@@ -1425,6 +1434,8 @@ impl App {
             pointer_poke: None,
             #[cfg(test)]
             map_clicks: Vec::new(),
+            #[cfg(test)]
+            button_clicks: Vec::new(),
             shot_owed: false,
             #[cfg(test)]
             feedback: 0,
@@ -2920,7 +2931,11 @@ impl App {
         // A move under a modal window is that window's (items 5505, 5517).
         if self.page.is_none() && self.modal().is_none() {
             let tick = frame::left::graphic_tick(self.now_ms());
-            if let Some(right) = &mut self.right_down {
+            // Only the console's own moves measure a stroke (item 5517): its
+            // holder's wherever they are, and with none those over it.
+            let measures = (self.left_down.is_some() || self.right_down.is_some())
+                && self.mouse_window(false, at) == MouseWindow::Console;
+            if let Some(right) = self.right_down.as_mut().filter(|_| measures) {
                 right.move_right(at);
             }
             // `on_mouse_move@007cef20` measures one `clicking`: the left
@@ -2928,6 +2943,7 @@ impl App {
             // bit 2 does too (§87.3, §95.1 row 31).
             if let Some(left) = &mut self.left_down
                 && self.dragging & 1 != 0
+                && measures
             {
                 left.move_left(at, tick);
             }
@@ -3098,6 +3114,9 @@ impl App {
         match (button, win, down) {
             (MouseButton::Left, MouseWindow::Minimap, true) => self.map_left_down((x, y)),
             (MouseButton::Left, MouseWindow::Minimap, false) => self.map_left_up(),
+            (_, MouseWindow::Button(rect), _) => self.on_button(button, down, rect, pressed),
+            // A window of the bar's takes its own and issues nothing.
+            (_, MouseWindow::Bar(_), _) => {}
             (MouseButton::Left, _, true) => self.console_down(false),
             (MouseButton::Left, _, false) => self.console_left_up(),
             (MouseButton::Right, MouseWindow::Minimap, true) => self.map_right_down((x, y)),
@@ -3127,6 +3146,96 @@ impl App {
             }
             (_, _, true) => {}
         }
+    }
+
+    /// **A button's press or release** (item 5517, §115.9), `rect` its own
+    /// and `pressed` the `internal_capture` a release found. A clear one's
+    /// left or right press takes `mouse_capture`
+    /// (`Button::on_left_down`), and its release clicks it when it is still
+    /// the last press's window and the pixel is in it
+    /// (`Window::on_l_button_up@00a54d40`): never at the leave. A greyed
+    /// one returns ahead of the capture, and `get_mouse_window@00a4ede0`
+    /// drops an `internal_capture` that is not enabled.
+    fn on_button(
+        &mut self,
+        button: MouseButton,
+        down: bool,
+        rect: hud::Rect,
+        pressed: Option<MouseWindow>,
+    ) {
+        let at = self.cursor;
+        let win = MouseWindow::Button(rect);
+        let clicks = matches!(button, MouseButton::Left | MouseButton::Right);
+        if down {
+            let over = rect.contains(at.0, at.1);
+            if over && self.button_under(at).is_some_and(|b| b.greyed) {
+                self.internal_capture = None;
+            } else if clicks {
+                self.take_capture(win);
+            }
+            return;
+        }
+        if !clicks {
+            return;
+        }
+        self.drop_capture(win);
+        if pressed != Some(win) || !rect.contains(at.0, at.1) {
+            return;
+        }
+        #[cfg(test)]
+        self.button_clicks
+            .push(if button == MouseButton::Left { 1 } else { 2 });
+        // A right click's own effect is not built (§115.9), nor is a click
+        // on the ten the bar draws and `hud` lays no event for.
+        if button == MouseButton::Left && self.button_under(at).is_some() {
+            self.input(input::Event::Press { x: at.0, y: at.1 });
+        }
+    }
+
+    /// The button `hud` lays at a pixel ([`hud::button_at`]), under the
+    /// view [`App::input`] hands a press.
+    fn button_under(&self, at: (i32, i32)) -> Option<hud::Under> {
+        let size = self.size();
+        let screen = size.unwrap_or((pinned_screen().scaled_xs, pinned_screen().scaled_ys));
+        let viewer = Some(self.input.player);
+        let (scene, terrain) = (self.world.runner.scene(viewer), self.world.runner.terrain());
+        let cells = frame::laid_cells(&self.world, &self.input, screen);
+        let view = input::View {
+            matrix: self.camera.to_screen_matrix(),
+            screen: pinned_screen(),
+            size,
+            scene: &scene,
+            terrain: &terrain,
+            sim: Some(self.world.runner.sim()),
+            cells: &cells,
+            bar: frame::bar_laid(&self.world, self.input.player),
+        };
+        hud::button_at(&self.input, screen, &view, at)
+    }
+
+    /// **The hit test** (`Window::get_mouse_window@00a4ede0`'s walk; item
+    /// 5517, §115.8): the buttons, which lie over the windows; the
+    /// minimap's quad; the bar's windows; and the console, which has what
+    /// they leave.
+    fn hit_test(&self, at: (i32, i32)) -> MouseWindow {
+        if let Some(b) = self.button_under(at) {
+            return MouseWindow::Button(b.rect);
+        }
+        let screen = self
+            .size()
+            .unwrap_or((pinned_screen().scaled_xs, pinned_screen().scaled_ys));
+        let who = self.input.player;
+        let buttons = frame::drawn_buttons(&self.world, who, screen);
+        if let Some(r) = buttons.into_iter().find(|r| r.contains(at.0, at.1)) {
+            return MouseWindow::Button(r);
+        }
+        if self.minimap_point(at.0, at.1).is_some() {
+            return MouseWindow::Minimap;
+        }
+        frame::bar_windows(&self.world, who, screen)
+            .into_iter()
+            .find(|(_, r)| r.contains(at.0, at.1))
+            .map_or(MouseWindow::Console, |(w, _)| MouseWindow::Bar(w))
     }
 
     /// A left press on a modal window: its own button under the pixel,
@@ -3225,18 +3334,13 @@ impl App {
 
     /// **The window a press or a release at `(x, y)` reaches** (§107.3):
     /// the open modal window, whose opening dropped both holders (§115.4,
-    /// §115.8); else its holder; else the hit test's, the minimap over
-    /// its quad and the main view's console everywhere else.
+    /// §115.8); else its holder; else [`App::hit_test`]'s.
     fn mouse_window(&self, press: bool, (x, y): (i32, i32)) -> MouseWindow {
         if let Some(modal) = self.modal() {
             return MouseWindow::Modal(modal);
         }
         self.held_window(press)
-            .unwrap_or(if self.minimap_point(x, y).is_some() {
-                MouseWindow::Minimap
-            } else {
-                MouseWindow::Console
-            })
+            .unwrap_or_else(|| self.hit_test((x, y)))
     }
 
     /// **The hit test asks the minimap's `check_mouse_accept@008c7cb0`**

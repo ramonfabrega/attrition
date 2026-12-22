@@ -169,6 +169,9 @@ pub struct MinimapFrame {
     /// Item 4731: the grid's buttons in the bar, and the slots' art.
     pub slot_spans: Vec<left::Span>,
     pub slot_art: Option<std::sync::Arc<slots::SlotArt>>,
+    /// Item 5517: [`left::LeftLayout::options`] and `pause`.
+    pub options: left::Span,
+    pub pause: left::Span,
     /// Item 4737: the banner at the screen's top ([`banner`]), composed,
     /// and its layout.
     pub banner: Texels,
@@ -413,6 +416,8 @@ impl FrameArt {
             face: self.face.clone(),
             slot_spans: self.left.slots.clone(),
             slot_art: self.slot_art.clone(),
+            options: self.left.options,
+            pause: self.left.pause,
             banner: self.banner.compose(&atlas)?,
             banner_layout: self.banner.clone(),
             caps: self.caps.clone(),
@@ -853,6 +858,103 @@ pub fn bar_sales(
 /// profile), not one whose boxes must stand in.
 pub fn bar_laid(world: &crate::world::World, who: sim::Player) -> bool {
     console_frame(world, who).is_some_and(|f| f.slot_art.is_some())
+}
+
+/// **A window of the bar's that takes the mouse** (item 5517,
+/// `docs/CLIENT_INPUT.md` §115.8): each takes its own presses and releases
+/// and issues nothing.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum BarWindow {
+    Options,
+    MiniMap,
+    Selected,
+    Garrison,
+    /// `IFaceWindow`, the parent of the two above: what they leave of it.
+    Right,
+    Resources,
+}
+
+/// `IFaceSelected`'s width and height at `right_window`'s corner, and
+/// `IFaceGarrison`'s left and right insets in it, as the original's
+/// `rect_client` has them at 1920 x 1080 (§115.8; another size not run).
+const SELECTED_SIZE: (i32, i32) = (294, 158);
+const GARRISON_INSET: (i32, i32) = (298, 15);
+
+fn at_bar((bx, by): (i32, i32), (x0, y0, x1, y1): left::Span) -> crate::hud::Rect {
+    crate::hud::Rect {
+        x: bx + x0,
+        y: by + y0,
+        w: x1 - x0,
+        h: y1 - y0,
+    }
+}
+
+/// **The bar's windows on a `size` screen**, a child ahead of its parent
+/// (item 5517, §115.8): the first that contains a pixel has it, and where
+/// none does the console has it, for the left two's parents pass a pixel
+/// through. Empty with no frame art, where no bar is drawn.
+pub fn bar_windows(
+    world: &crate::world::World,
+    who: sim::Player,
+    size: (i32, i32),
+) -> Vec<(BarWindow, crate::hud::Rect)> {
+    let Some(frame) = console_frame(world, who) else {
+        return Vec::new();
+    };
+    let b = frame.bar_origin(size);
+    let o = frame.origin(size);
+    let back = (0, 0, frame.back.w as i32, frame.back.h as i32);
+    let mut v = vec![
+        (BarWindow::Options, at_bar(b, frame.options)),
+        (BarWindow::MiniMap, at_bar(o, back)),
+    ];
+    if let Some(right) = frame.right.window(size.0) {
+        let (x0, y0, x1, y1) = right;
+        let selected = (x0, y0, x0 + SELECTED_SIZE.0, y0 + SELECTED_SIZE.1);
+        let garrison = (x0 + GARRISON_INSET.0, y0, x1 - GARRISON_INSET.1, y1);
+        v.extend([
+            (BarWindow::Selected, at_bar(b, selected)),
+            (BarWindow::Garrison, at_bar(b, garrison)),
+            (BarWindow::Right, at_bar(b, right)),
+        ]);
+    }
+    if let (Some(art), Some(f)) = (&frame.caps, cap_figures(world, who)) {
+        let r = art
+            .resources
+            .rects_of(&f.goods, resources::PHOTOGRAPH_FLAGS);
+        v.extend(
+            [r.market, r.resource, r.infra].map(|s| (BarWindow::Resources, at_bar((0, 0), s))),
+        );
+    }
+    v
+}
+
+/// **The buttons the bar draws and ours does not press** (item 5517,
+/// §115.9), on a `size` screen: the minimap's, the idle citizens' while it
+/// is lit, the pause button and the right side's five. A press on one is
+/// the button's, and never the world's.
+pub fn drawn_buttons(
+    world: &crate::world::World,
+    who: sim::Player,
+    size: (i32, i32),
+) -> Vec<crate::hud::Rect> {
+    let Some(frame) = console_frame(world, who) else {
+        return Vec::new();
+    };
+    let (b, o) = (frame.bar_origin(size), frame.origin(size));
+    let idle = idle_lit(world, who);
+    let map = frame.buttons.iter().enumerate();
+    map.filter(|(k, _)| idle || frame.peasant != Some(*k))
+        .map(|(_, (r, _))| at_bar(o, *r))
+        .chain([at_bar(b, frame.pause)])
+        .chain(
+            frame
+                .right
+                .button_spans(size.0)
+                .into_iter()
+                .map(|s| at_bar(b, s)),
+        )
+        .collect()
 }
 
 /// **The slots the window lays for `input`** (item 5392,

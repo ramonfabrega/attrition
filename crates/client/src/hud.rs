@@ -561,39 +561,29 @@ pub fn menu(input: &Input, size: (i32, i32)) -> Vec<Button> {
         .collect()
 }
 
-/// **The window asks the HUD first**: a press inside a button is that
-/// button's key; every other event is the layer's, unchanged.
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "the window routes beside the bar's cells")
-)]
-pub fn route(input: &Input, size: (i32, i32), ev: Event) -> Event {
-    route_beside(input, &Scene::default(), None, size, ev, &[])
+impl Button {
+    /// What a press on it sends: a unit's build button places its type
+    /// (item 5411, §80.6: F is `OPTION_FORWARD`'s); a building's is its
+    /// train key.
+    fn event(&self, input: &Input) -> Event {
+        if input.building {
+            Event::Key(self.key)
+        } else {
+            Event::Place(self.ty)
+        }
+    }
 }
 
-/// [`route`] with the bar's `cells` drawn (item 4845): the rows they
-/// take are not there to press ([`menu_beside`]).
-fn route_beside(
-    input: &Input,
-    scene: &Scene,
-    sim: Option<&sim::Sim>,
-    size: (i32, i32),
-    ev: Event,
-    cells: &[Cell],
-) -> Event {
+/// [`menu`]'s part of [`button_at`] alone, no scene and no cell laid: a
+/// press inside a button is that button's key; every other event is the
+/// layer's, unchanged.
+#[cfg(test)]
+pub fn route(input: &Input, size: (i32, i32), ev: Event) -> Event {
     match ev {
-        Event::Press { x, y } => menu_beside(input, scene, sim, size, cells)
+        Event::Press { x, y } => menu_beside(input, &Scene::default(), None, size, &[])
             .into_iter()
             .find(|b| b.rect.contains(x, y))
-            // A unit's build button places its type (item 5411, §80.6:
-            // F is `OPTION_FORWARD`'s); a building's is its train key.
-            .map_or(ev, |b| {
-                if input.building {
-                    Event::Key(b.key)
-                } else {
-                    Event::Place(b.ty)
-                }
-            }),
+            .map_or(ev, |b| b.event(input)),
         _ => ev,
     }
 }
@@ -1098,10 +1088,130 @@ pub fn spell_menu(input: &Input, scene: &Scene, size: (i32, i32)) -> Vec<SpellBu
         .collect()
 }
 
+/// **A button under a pixel** (item 5517, `docs/CLIENT_INPUT.md` §115.9).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Under {
+    pub rect: Rect,
+    /// The original's `flags & 8`: it is hit, and takes no capture.
+    pub greyed: bool,
+    /// What its click sends; `None` for a greyed one, and for a cell whose
+    /// option ours does not run.
+    pub ev: Option<Event>,
+}
+
+/// **The button at `(x, y)`**: the bar's cells first (item 4845), then
+/// ours' boxes in the order they were drawn for, the roster's clear ones
+/// ahead of its greyed (item 4334), and the menu's last. The one finder
+/// [`event`] and the mouse's hit test both ask (item 5517), so a pixel is
+/// never a button to one and the world's to the other.
+pub fn button_at(
+    input: &Input,
+    size: (i32, i32),
+    view: &View,
+    (x, y): (i32, i32),
+) -> Option<Under> {
+    let cells = view.cells;
+    if let Some(c) = cells.iter().find(|c| c.rect.contains(x, y)) {
+        return Some(Under {
+            rect: c.rect,
+            greyed: c.slot.disable != 0,
+            ev: c.event(),
+        });
+    }
+    let hit = |r: &Rect| r.contains(x, y);
+    let clear = |rect: Rect, ev: Event| Under {
+        rect,
+        greyed: false,
+        ev: Some(ev),
+    };
+    let keyed = keyed_boxes(view.bar);
+    let offered = |option: i32| !cell_lays(cells, option) && !build_page_laid(cells);
+    let scene = view.scene;
+    market_menu(input, scene, size)
+        .into_iter()
+        .find(|b| keyed && hit(&b.rect))
+        .map(|b| clear(b.rect, b.event()))
+        .or_else(|| {
+            city_menu(input, scene, size)
+                .into_iter()
+                .find(|b| keyed && hit(&b.rect))
+                .map(|b| clear(b.rect, Event::CityGather(b.t)))
+        })
+        .or_else(|| {
+            spell_menu(input, scene, size)
+                .into_iter()
+                .find(|b| !cell_lays_spell(cells, b.t) && hit(&b.rect))
+                .map(|b| clear(b.rect, Event::Spell(b.t)))
+        })
+        .or_else(|| {
+            queue_menu(input, scene, size)
+                .into_iter()
+                .find(|b| hit(&b.rect))
+                .map(|b| clear(b.rect, Event::Unqueue(b.slot)))
+        })
+        .or_else(|| {
+            rename_beside(input, scene, size, view.bar)
+                .filter(hit)
+                .map(|r| clear(r, Event::Rename))
+        })
+        .or_else(|| {
+            garrison_button(input, scene, size)
+                .filter(|r| offered(OPTION_GARRISON) && hit(r))
+                .map(|r| clear(r, Event::Garrison))
+        })
+        .or_else(|| {
+            infinite_button(input, scene, size)
+                .filter(|r| keyed && hit(r))
+                .map(|r| clear(r, Event::Infinite))
+        })
+        .or_else(|| {
+            stance_button(input, scene, size)
+                .filter(|r| keyed && hit(r))
+                .map(|r| clear(r, Event::Stance))
+        })
+        .or_else(|| {
+            let all = crate::input::DISBAND_ONE;
+            disband_button(input, scene, size)
+                .filter(|r| keyed && hit(r))
+                .map(|r| clear(r, Event::Disband { all }))
+        })
+        .or_else(|| {
+            auto_explore_button(input, scene, size)
+                .filter(|r| offered(OPTION_AUTO_EXPLORE) && hit(r))
+                .map(|r| clear(r, Event::AutoExplore))
+        })
+        .or_else(|| {
+            come_out_menu(input, scene, size)
+                .into_iter()
+                .find(|(_, r)| hit(r))
+                .map(|(k, r)| clear(r, Event::ComeOut(k)))
+        })
+        .or_else(|| {
+            let roster = roster_beside(input, scene, view.sim, size, cells);
+            let under = || roster.iter().filter(|b| hit(&b.rect));
+            under()
+                .find(|b| !b.greyed())
+                .map(|b| clear(b.rect, b.ev))
+                .or_else(|| {
+                    under().next().map(|b| Under {
+                        rect: b.rect,
+                        greyed: true,
+                        ev: None,
+                    })
+                })
+        })
+        .or_else(|| {
+            menu_beside(input, scene, view.sim, size, cells)
+                .into_iter()
+                .find(|b| hit(&b.rect))
+                .map(|b| clear(b.rect, b.event(input)))
+        })
+}
+
 /// One event through the HUD and then the layer: the window's own path
-/// (`App::input`), and the one the tests mint through. A press on one of
-/// the market's or the city's buttons is that button's event; anything
-/// else goes through [`route`].
+/// (`App::input`), and the one the tests mint through. A press on a button
+/// is that button's event, or nothing for a greyed one, and never the
+/// world's ([`button_at`]); every other event is the layer's.
 pub fn event(
     input: &mut Input,
     size: (i32, i32),
@@ -1109,107 +1219,14 @@ pub fn event(
     ev: Event,
     view: &View,
 ) -> Option<Order> {
-    // Item 4845: a press on the bar's cells is the option the cell lays,
-    // or nothing for a greyed one; either way never the world's.
-    let cell = match ev {
-        Event::Press { x, y } => view.cells.iter().find(|c| c.rect.contains(x, y)),
+    let under = match ev {
+        Event::Press { x, y } => button_at(input, size, view, (x, y)),
         _ => None,
     };
-    if let Some(c) = cell {
-        return c.event().and_then(|ev| input.event(frame, ev, view));
+    match under {
+        Some(b) => b.ev.and_then(|ev| input.event(frame, ev, view)),
+        None => input.event(frame, ev, view),
     }
-    let cells = view.cells;
-    let market = match ev {
-        Event::Press { x, y } => market_menu(input, view.scene, size)
-            .into_iter()
-            .filter(|_| keyed_boxes(view.bar))
-            .find(|b| b.rect.contains(x, y))
-            .map(|b| b.event())
-            .or_else(|| {
-                city_menu(input, view.scene, size)
-                    .into_iter()
-                    .filter(|_| keyed_boxes(view.bar))
-                    .find(|b| b.rect.contains(x, y))
-                    .map(|b| Event::CityGather(b.t))
-            })
-            .or_else(|| {
-                spell_menu(input, view.scene, size)
-                    .into_iter()
-                    .filter(|b| !cell_lays_spell(cells, b.t))
-                    .find(|b| b.rect.contains(x, y))
-                    .map(|b| Event::Spell(b.t))
-            })
-            .or_else(|| {
-                queue_menu(input, view.scene, size)
-                    .into_iter()
-                    .find(|b| b.rect.contains(x, y))
-                    .map(|b| Event::Unqueue(b.slot))
-            })
-            .or_else(|| {
-                rename_beside(input, view.scene, size, view.bar)
-                    .filter(|r| r.contains(x, y))
-                    .map(|_| Event::Rename)
-            })
-            .or_else(|| {
-                garrison_button(input, view.scene, size)
-                    .filter(|r| {
-                        !cell_lays(cells, OPTION_GARRISON)
-                            && !build_page_laid(cells)
-                            && r.contains(x, y)
-                    })
-                    .map(|_| Event::Garrison)
-            })
-            .or_else(|| {
-                infinite_button(input, view.scene, size)
-                    .filter(|r| keyed_boxes(view.bar) && r.contains(x, y))
-                    .map(|_| Event::Infinite)
-            })
-            .or_else(|| {
-                stance_button(input, view.scene, size)
-                    .filter(|r| keyed_boxes(view.bar) && r.contains(x, y))
-                    .map(|_| Event::Stance)
-            })
-            .or_else(|| {
-                disband_button(input, view.scene, size)
-                    .filter(|r| keyed_boxes(view.bar) && r.contains(x, y))
-                    .map(|_| Event::Disband {
-                        all: crate::input::DISBAND_ONE,
-                    })
-            })
-            .or_else(|| {
-                auto_explore_button(input, view.scene, size)
-                    .filter(|r| {
-                        !cell_lays(cells, OPTION_AUTO_EXPLORE)
-                            && !build_page_laid(cells)
-                            && r.contains(x, y)
-                    })
-                    .map(|_| Event::AutoExplore)
-            })
-            .or_else(|| {
-                come_out_menu(input, view.scene, size)
-                    .into_iter()
-                    .find(|(_, r)| r.contains(x, y))
-                    .map(|(k, _)| Event::ComeOut(k))
-            })
-            .or_else(|| {
-                roster_beside(input, view.scene, view.sim, size, cells)
-                    .into_iter()
-                    .find(|b| b.rect.contains(x, y) && !b.greyed())
-                    .map(|b| b.ev)
-            }),
-        _ => None,
-    };
-    // A press on a greyed button of the roster orders nothing (item 4334):
-    // the clear ones were taken above.
-    if let (None, Event::Press { x, y }) = (market, ev)
-        && roster_beside(input, view.scene, view.sim, size, cells)
-            .iter()
-            .any(|b| b.rect.contains(x, y))
-    {
-        return None;
-    }
-    let ev = market.unwrap_or_else(|| route_beside(input, view.scene, view.sim, size, ev, cells));
-    input.event(frame, ev, view)
 }
 
 /// **One turn through the HUD** (item 4302, `docs/CLIENT_INPUT.md` §36):

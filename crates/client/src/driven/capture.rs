@@ -1086,31 +1086,7 @@ const CHAINS: [Chain; 183] = [
 /// the console's until item 5511's first act. The test holds the list both
 /// ways: a chain that parts beside it is red, and so is one of these that
 /// agrees, which leaves the list with the build that mends it.
-const OWED: [&str; 75] = [
-    "follow_frame",
-    "follow_corner",
-    "sel_right_click",
-    "sel_right_to_main",
-    "sel_right_left_main",
-    "sel_left_click",
-    "sel_left_to_main",
-    "sel_left_right_main",
-    "sel_mid_click",
-    "sel_mid_left_main",
-    "sel_extra_click",
-    "sel_wheel",
-    "drag_cycle_to_sel",
-    "gar_right_click",
-    "gar_right_to_main",
-    "gar_right_left_main",
-    "gar_left_click",
-    "gar_left_to_main",
-    "gar_left_right_main",
-    "gar_mid_click",
-    "gar_mid_left_main",
-    "gar_extra_click",
-    "gar_wheel",
-    "drag_cycle_to_gar",
+const OWED: [&str; 11] = [
     "opt_right_click",
     "opt_right_to_main",
     "opt_right_left_main",
@@ -1120,48 +1096,8 @@ const OWED: [&str; 75] = [
     "opt_mid_click",
     "opt_mid_left_main",
     "opt_extra_click",
-    "opt_wheel",
     "drag_cycle_to_opt",
-    "res_right_click",
-    "res_right_to_main",
-    "res_right_left_main",
-    "res_left_click",
-    "res_left_to_main",
-    "res_left_right_main",
-    "res_mid_click",
-    "res_mid_left_main",
-    "res_extra_click",
-    "res_wheel",
-    "drag_cycle_to_res",
-    "frame_right_click",
-    "frame_right_to_main",
-    "frame_right_left_main",
-    "frame_left_click",
-    "frame_left_to_main",
-    "frame_left_right_main",
-    "frame_mid_click",
-    "frame_mid_left_main",
-    "frame_extra_click",
-    "frame_wheel",
-    "drag_cycle_to_frame",
-    "btn_click",
-    "btn_to_main",
-    "btn_to_main_no_move",
-    "btn_to_panel",
-    "btn_leave_return",
-    "btn_right_click",
-    "btn_right_to_main",
-    "btn_left_right_main",
-    "btn_mid_click",
-    "btn_extra_click",
-    "btn_wheel",
-    "btn_chat",
     "panel_left_to_btn",
-    "greyed_click",
-    "greyed_right_click",
-    "greyed_to_main",
-    "greyed_right_to_main",
-    "greyed_left_right_main",
 ];
 
 /// The instrument's pixels, by name, as ours lays them.
@@ -1172,6 +1108,15 @@ fn code(w: Option<MouseWindow>) -> &'static str {
         None => "-",
         Some(MouseWindow::Console) => "c",
         Some(MouseWindow::Minimap) => "m",
+        Some(MouseWindow::Button(_)) => "IFaceButton",
+        Some(MouseWindow::Bar(w)) => match w {
+            frame::BarWindow::Options => "IFaceOptions",
+            frame::BarWindow::MiniMap => "IFaceMiniMap",
+            frame::BarWindow::Selected => "IFaceSelected",
+            frame::BarWindow::Garrison => "IFaceGarrison",
+            frame::BarWindow::Right => "IFaceWindow",
+            frame::BarWindow::Resources => "IFaceResources",
+        },
         Some(MouseWindow::Modal(m)) => match m {
             Modal::End => "EndGameWin",
             Modal::Menu => "MainMenu",
@@ -1379,6 +1324,7 @@ fn run(
         let look = (d.app.camera.loc_x, d.app.camera.loc_y);
         let zoom = d.app.camera.parallel_distance;
         let (fed, maps) = (d.app.fed.len(), d.app.map_clicks.len());
+        let clicks = d.app.button_clicks.len();
         let mut calls = String::new();
         let receiver = match ev.split_at(1) {
             ("O" | "C", _) => {
@@ -1432,12 +1378,20 @@ fn run(
                 Some(w)
             }
         };
-        if d.app.fed[fed..].iter().any(|e| {
-            matches!(
-                e,
-                Event::Press { .. } | Event::Click { .. } | Event::Drag { .. }
-            )
-        }) {
+        // The instrument records a button's click and runs none of it.
+        let clicked = d.app.button_clicks[clicks..].to_vec();
+        for b in &clicked {
+            calls += if *b == 1 { "press" } else { "rpress" };
+            d.app.input.selection = selection.clone();
+        }
+        if clicked.is_empty()
+            && d.app.fed[fed..].iter().any(|e| {
+                matches!(
+                    e,
+                    Event::Press { .. } | Event::Click { .. } | Event::Drag { .. }
+                )
+            })
+        {
             calls += "click";
             d.app.input.selection = selection.clone();
         }
