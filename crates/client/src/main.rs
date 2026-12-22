@@ -2622,6 +2622,12 @@ impl App {
             && !self.input.mods.ctrl;
         let double = matches!(ev, input::Event::Press { .. }) && self.double_click.take_left();
         self.input.picked = None;
+        // A decided game's one gate (item 5519, `docs/CLIENT_INPUT.md`
+        // §113.6): the option's common block runs, and its arm does not.
+        if self.decided() && hud::stopped(&self.input, screen, ev, &view) {
+            self.input.exec_no_option();
+            return;
+        }
         let order = match &mut self.recording {
             Some(rec) => match rec.event(&mut self.input, screen, frame, ev, &view) {
                 Ok(order) => order,

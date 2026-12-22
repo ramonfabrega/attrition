@@ -6514,6 +6514,60 @@ impl Input {
         self.picking = None;
     }
 
+    /// **Whether a decided game stops the option an event runs** (item
+    /// 5519, `docs/CLIENT_INPUT.md` §113.6): `Options::exec@007188c0`
+    /// returns under `semaphore[0] & 0x40` past its common block and its
+    /// first switch, so every arm behind them does nothing. The first
+    /// switch's own (a page's next, back and cancel, Escape, the pause, the
+    /// chat) go on, but for a page's opener, whose `can_activate(1)` is 0
+    /// there. A typed character, the hot keys and the mouse on the world
+    /// are no option of `exec`'s.
+    pub fn stopped(&self, ev: Event) -> bool {
+        match ev {
+            Event::Key(k) => {
+                self.line.is_none()
+                    && !matches!(self.page_key(k), Some((OPTION_NEXT | OPTION_BACK, _)))
+            }
+            Event::Page(option) => ![OPTION_NEXT, OPTION_BACK, OPTION_CANCEL].contains(&option),
+            Event::SpeedUp
+            | Event::SpeedDown
+            | Event::Sell(_)
+            | Event::Buy(_)
+            | Event::CityGather(_)
+            | Event::Spell(_)
+            | Event::Advance { .. }
+            | Event::Unqueue(_)
+            | Event::Rename
+            | Event::Garrison
+            | Event::Infinite
+            | Event::ComeOut(_)
+            | Event::Stance
+            | Event::StanceTo(_)
+            | Event::Form(_)
+            | Event::Disband { .. }
+            | Event::AutoExplore
+            | Event::Halt
+            | Event::Alarm
+            | Event::Transport
+            | Event::Pick(_)
+            | Event::Train(_)
+            | Event::Place(_) => true,
+            Event::Press { .. }
+            | Event::Click { .. }
+            | Event::Drag { .. }
+            | Event::RightPress { .. }
+            | Event::RightDrag { .. }
+            | Event::FormPress { .. }
+            | Event::MapRightPress { .. }
+            | Event::Enter
+            | Event::Backspace
+            | Event::Escape
+            | Event::Pause
+            | Event::Hotkey(_)
+            | Event::Console => false,
+        }
+    }
+
     /// An armed spot consumes both endpoints before selection is considered.
     pub fn armed(&self) -> bool {
         self.placing.is_some()
