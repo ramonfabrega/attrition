@@ -21,7 +21,7 @@ import time
 from types import SimpleNamespace
 
 import live_session
-from autostart_receipt import receipt_file
+from autostart_receipt import MAX_END_FRAME, receipt_file
 
 ROOT = Path(__file__).resolve().parents[2]
 LAUNCH_ARGS = ['-automation', '+skipIntro']
@@ -1854,7 +1854,7 @@ def main():
     if pool:
         args.install=args.profile=Path('/nonexistent-pool-lane')
     args.install,args.profile,args.output=(p.resolve() for p in (args.install,args.profile,args.output))
-    if not 36<=args.end_frame<=24000 or args.timeout<=0 or not 1<=args.seed<=0x7fffffff:
+    if not 36<=args.end_frame<=MAX_END_FRAME or args.timeout<=0 or not 1<=args.seed<=0x7fffffff:
         ap.error('invalid frame, timeout, or seed bound')
     if args.output.is_relative_to(args.install) or args.output.is_relative_to(args.profile):
         ap.error('output must be outside install and profile')

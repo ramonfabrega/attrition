@@ -25,8 +25,15 @@ def receipt_file(path, end_frame, exit_code, allow_early_end=False, playback=Fal
     return receipt_records(records(), end_frame, exit_code, allow_early_end, playback)
 
 
+# The longest take asked for: four hours at the game's fifteen frames a second.
+# It stood at 24000, the batteries' length, and refused every kept game of a
+# person's past 26:40 (`tools/against_original.py`). Nothing in the tracer or
+# the scorer counts to it; no take past 24000 has been made yet.
+MAX_END_FRAME = 216000
+
+
 def receipt_records(records, end_frame, exit_code, allow_early_end=False, playback=False):
-    if not 0 <= end_frame <= 24000:
+    if not 0 <= end_frame <= MAX_END_FRAME:
         raise ValueError('invalid endpoint')
     rows = iter(records)
     header = next(rows, ())

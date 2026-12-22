@@ -999,6 +999,16 @@ class RunnerTest(unittest.TestCase):
         self.assertIn('640',r.stderr)
         self.assertIn('--end-frame',r.stderr)
 
+    def test_an_hour_s_game_is_no_invalid_frame(self):
+        # `tools/against_original.py` asks for a kept game's own close. An
+        # unreadable command file refuses each one before any lane is taken.
+        def refusal(end):
+            return subprocess.run([sys.executable,runner.__file__,'-',str(self.root/'out'),'-','--end-frame',
+                                   str(end),'--cmd-file',str(self.root/'none.cmd')],
+                                  capture_output=True,text=True).stderr
+        self.assertIn('no such command file',refusal(54000))
+        self.assertIn('invalid frame',refusal(10**6))
+
     def test_starting_groups_do_not_satisfy_a_later_window(self):
         log=self.root/'game.log'
         text=(' MAP_STYLE 18\n BEGIN GROUPDATA\n END GROUPDATA\n'
