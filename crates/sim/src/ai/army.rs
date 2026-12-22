@@ -356,7 +356,7 @@ impl Sim {
     }
 
     /// `is(SUPPLYWAGON)` as the sim can test it (see [`seams`]).
-    pub(crate) fn is_supply_wagon(&self, u: usize) -> bool {
+    fn is_supply_wagon(&self, u: usize) -> bool {
         self.units[u].ty.is_some_and(|t| {
             let c = self.tables.unit_types[t].cols;
             c.flag2(uflags2::SUPPLY_OR_HERO) && !c.flag2(uflags2::FLAG2_GENERAL)
@@ -1800,7 +1800,6 @@ impl Sim {
             who,
             slot,
         });
-        SimGate { sim: &mut *self, who, slot }.probe_5535();
         if head.stop {
             return;
         }
