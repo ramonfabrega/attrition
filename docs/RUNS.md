@@ -54768,3 +54768,139 @@ Item 5502 gave the original the file `client::kept` wrote for `tools/drives/kept
 The file is run2849b's byte for byte (`~/ron-golden/recordings/run2849.rcx`). Lane 1, launched 17:45:40 −05:00, exited 17:46:45, exit 0, 6,319 frames, last frame 6,318, `lifecycle_verified` and `map_verified` true, 95.5 frames a second at its pace line.
 
 **What it holds**: its receipt says `success` false, so `score_recording` refuses its directory and it is **not filed**: Wine's loader exited before the game's own process had gone, and the runner's clean-up refused on its own game (`cleanup_error`), the profile left staged. It was restored from the take's own `settings-backup`, compared byte for byte. The runner waits for its own game since (`wait_closed`, up to 30 s; run2849b's receipt reads `game_closed_after_seconds` 0.6). Scored by its `rontrace.log`, all twelve lines agree on 6,319 of 6,319. In place, `~/ron-golden/run2849/map-14/`.
+
+## run2850 — parity held out, thirty-seventh, row 2008 (`VICTORY` 1, `WONDERWIN` 0) on the Huge map with eight seats: the human building and fighting, to 24,000, fast (2026-12-22, the pass)
+
+Item 5504 declared eight games, each for a way of an end arm no closed game had fired, with their mint (`docs/RECGAME.md` §213): the file is the client's draft of the page, re-minted with the recipe's building orders and the war `THIRTY_SEVENTH_WARS` pins. The file: `~/ron-golden/recordings/item5504-row2008-24000.rcx`, 62,450 bytes, SHA-256 `381713cd86fb64d5a13c685ac97d55ba3f747d7ffc6afc3216a174d360326c1d`. The take: two chains side by side on the pool, `zsh tools/battery_takes.sh` for a battery's rows and its one pair spelled out for run2866 (`pass-1232/take-5522.sh`), `--end-frame 24000`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 10:10:36 −05:00, exited 10:12:34 (117 s launch to exit, 105.0 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 12,295 frames, closed by the original on 12,294. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2850/map-14/`: `gamelog_p.txt`, 5,053 bytes, SHA-256 `3a0454d52ee128fe934dd02fa1317c354f45339fa16844f2c66a61dfa982762d`; `rontrace.log`, 75,982,880 bytes.
+
+**What it holds**: Scored by `held_thirty_seventh::`, pinned as found by the pass of 2026-12-22, and its end by `game_end::ENDS`.
+
+## run2851 — parity held out, thirty-seventh, row 2009 (`VICTORY` 7, `POPWIN` 0, two teams of four) on the Huge map with eight seats: the human building and fighting, to 24,000, fast (2026-12-22, the pass)
+
+Item 5504 declared eight games, each for a way of an end arm no closed game had fired, with their mint (`docs/RECGAME.md` §213): the file is the client's draft of the page, re-minted with the recipe's building orders and the war `THIRTY_SEVENTH_WARS` pins. The file: `~/ron-golden/recordings/item5504-row2009-24000.rcx`, 62,283 bytes, SHA-256 `1a0a31dc152e687b67b860fe716360cfdf5b0f96aa5303afc72093f63a914ea8`. The take: two chains side by side on the pool, `zsh tools/battery_takes.sh` for a battery's rows and its one pair spelled out for run2866 (`pass-1232/take-5522.sh`), `--end-frame 24000`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 10:28:23 −05:00, exited 10:29:27 (63 s launch to exit, 97.4 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 6,184 frames, closed by the original on 6,183. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2851/map-14/`: `gamelog_p.txt`, 5,052 bytes, SHA-256 `ba653004716783bef71dc481a9afb438fe3b99f64d3522f86ae2f6724d7f52f0`; `rontrace.log`, 36,401,376 bytes.
+
+**What it holds**: Scored by `held_thirty_seventh::`, pinned as found by the pass of 2026-12-22, and its end by `game_end::ENDS`.
+
+## run2852 — parity held out, thirty-seventh, row 2010 (`VICTORY` 1, `POPWIN` 0, two teams of four) on the Huge map with eight seats: the human building and fighting, to 24,000, fast (2026-12-22, the pass)
+
+Item 5504 declared eight games, each for a way of an end arm no closed game had fired, with their mint (`docs/RECGAME.md` §213): the file is the client's draft of the page, re-minted with the recipe's building orders and the war `THIRTY_SEVENTH_WARS` pins. The file: `~/ron-golden/recordings/item5504-row2010-24000.rcx`, 62,228 bytes, SHA-256 `0e2b2fa5253daa80cca0aee0225dcc315553cb24f940ceb6516a4578b2536acf`. The take: two chains side by side on the pool, `zsh tools/battery_takes.sh` for a battery's rows and its one pair spelled out for run2866 (`pass-1232/take-5522.sh`), `--end-frame 24000`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 10:29:43 −05:00, exited 10:30:21 (38 s launch to exit, 94.6 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 3,585 frames, closed by the original on 3,584. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2852/map-14/`: `gamelog_p.txt`, 5,053 bytes, SHA-256 `139cffce9f72eba087acab8569c2a895ca45fa80c4f33779acac7fdf88135cd5`; `rontrace.log`, 27,925,696 bytes.
+
+**What it holds**: Scored by `held_thirty_seventh::`, pinned as found by the pass of 2026-12-22, and its end by `game_end::ENDS`.
+
+## run2853 — parity held out, thirty-seventh, row 2011 (`VICTORY` 3, `SCORE_GOAL` 0, no teams) on the Huge map with eight seats: the human building and fighting, to 24,000, fast (2026-12-22, the pass)
+
+Item 5504 declared eight games, each for a way of an end arm no closed game had fired, with their mint (`docs/RECGAME.md` §213): the file is the client's draft of the page, re-minted with the recipe's building orders and the war `THIRTY_SEVENTH_WARS` pins. The file: `~/ron-golden/recordings/item5504-row2011-24000.rcx`, 62,298 bytes, SHA-256 `fcd109c208abae991b371fd307b6524286a0854b559d289659d5baeda0e5a44a`. The take: two chains side by side on the pool, `zsh tools/battery_takes.sh` for a battery's rows and its one pair spelled out for run2866 (`pass-1232/take-5522.sh`), `--end-frame 24000`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 2, launched 10:30:43 −05:00, exited 10:31:37 (55 s launch to exit, 94.1 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 5,135 frames, closed by the original on 5,134. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2853/map-14/`: `gamelog_p.txt`, 5,053 bytes, SHA-256 `1b71ea72c198ea09a7a7e15149008b3b227ea677e88bfd282e29c899dadc9183`; `rontrace.log`, 32,721,984 bytes.
+
+**What it holds**: Scored by `held_thirty_seventh::`, pinned as found by the pass of 2026-12-22, and its end by `game_end::ENDS`.
+
+## run2854 — parity held out, thirty-seventh, row 2012 (`VICTORY` 4, `TIME_LIMIT` 0, no teams) on the Huge map with eight seats: the human building and fighting, to 24,000, fast (2026-12-22, the pass)
+
+Item 5504 declared eight games, each for a way of an end arm no closed game had fired, with their mint (`docs/RECGAME.md` §213): the file is the client's draft of the page, re-minted with the recipe's building orders and the war `THIRTY_SEVENTH_WARS` pins. The file: `~/ron-golden/recordings/item5504-row2012-24000.rcx`, 62,439 bytes, SHA-256 `623abcbd78e26961bbf7e59c6cfb0c09274a2292c340227a9dbffb0f0a9f6c57`. The take: two chains side by side on the pool, `zsh tools/battery_takes.sh` for a battery's rows and its one pair spelled out for run2866 (`pass-1232/take-5522.sh`), `--end-frame 24000`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 2, launched 10:28:23 −05:00, exited 10:30:31 (128 s launch to exit, 105.4 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 13,501 frames, closed by the original on 13,500. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2854/map-14/`: `gamelog_p.txt`, 5,053 bytes, SHA-256 `5553be6f8515a9649e34b694b13bf0a0dd7b1ef66119ddd1c7e971e38c0e421d`; `rontrace.log`, 74,865,600 bytes.
+
+**What it holds**: Scored by `held_thirty_seventh::`, pinned as found by the pass of 2026-12-22, and its end by `game_end::ENDS`.
+
+## run2855 — parity held out, thirty-seventh, row 2013 (`VICTORY` 4, `TIME_LIMIT` 0, `GAME_RULES` 8, three teams) on the Huge map with eight seats: the human building and fighting, to 24,000, fast (2026-12-22, the pass)
+
+Item 5504 declared eight games, each for a way of an end arm no closed game had fired, with their mint (`docs/RECGAME.md` §213): the file is the client's draft of the page, re-minted with the recipe's building orders and the war `THIRTY_SEVENTH_WARS` pins. The file: `~/ron-golden/recordings/item5504-row2013-24000.rcx`, 62,143 bytes, SHA-256 `e14cc4ef62d4ebe391f748a036af73be86e8f6b169fcf8c24ede9a1e11b7fdf0`. The take: two chains side by side on the pool, `zsh tools/battery_takes.sh` for a battery's rows and its one pair spelled out for run2866 (`pass-1232/take-5522.sh`), `--end-frame 24000`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 10:30:43 −05:00, exited 10:33:01 (139 s launch to exit, 107.3 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 14,884 frames, closed by the original on 14,883. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2855/map-14/`: `gamelog_p.txt`, 5,054 bytes, SHA-256 `bf9cf1a4b33d13023b383ae9d1d7981a77c3d3a4c10807d5186ccd61a2fa3982`; `rontrace.log`, 92,096,032 bytes.
+
+**What it holds**: Scored by `held_thirty_seventh::`, pinned as found by the pass of 2026-12-22, and its end by `game_end::ENDS`.
+
+## run2856 — parity held out, thirty-seventh, row 2014 (`VICTORY` 5, `CHAIRS` 0, `TEAM_STYLE` 0) on the Huge map with eight seats: the human building and fighting, to 24,000, fast (2026-12-22, the pass)
+
+Item 5504 declared eight games, each for a way of an end arm no closed game had fired, with their mint (`docs/RECGAME.md` §213): the file is the client's draft of the page, re-minted with the recipe's building orders and the war `THIRTY_SEVENTH_WARS` pins. The file: `~/ron-golden/recordings/item5504-row2014-24000.rcx`, 61,757 bytes, SHA-256 `fb15b5371b82b36da529e423b5dbbb1fa9cbe7e2802774e130dd27a5e4d100fb`. The take: two chains side by side on the pool, `zsh tools/battery_takes.sh` for a battery's rows and its one pair spelled out for run2866 (`pass-1232/take-5522.sh`), `--end-frame 24000`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 10:33:24 −05:00, exited 10:33:48 (24 s launch to exit, 74.2 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 1,801 frames, closed by the original on 1,800. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2856/map-14/`: `gamelog_p.txt`, 5,053 bytes, SHA-256 `7d78ea0cfdc002e5f53b4c3418dc95f3fdfcc8c7b2cedda452b65e28f435c42b`; `rontrace.log`, 22,336,256 bytes.
+
+**What it holds**: Scored by `held_thirty_seventh::`, pinned as found by the pass of 2026-12-22, and its end by `game_end::ENDS`.
+
+## run2857 — parity held out, thirty-seventh, row 2015 (`VICTORY` 5, `CHAIRS` 0, the human on no team) on the Huge map with eight seats: the human building and fighting, to 24,000, fast (2026-12-22, the pass)
+
+Item 5504 declared eight games, each for a way of an end arm no closed game had fired, with their mint (`docs/RECGAME.md` §213): the file is the client's draft of the page, re-minted with the recipe's building orders and the war `THIRTY_SEVENTH_WARS` pins. The file: `~/ron-golden/recordings/item5504-row2015-24000.rcx`, 62,332 bytes, SHA-256 `74485ed4484ce39825e24267a87872906b39cf4f60afd38a8a5ceafcc0cb9aca`. The take: two chains side by side on the pool, `zsh tools/battery_takes.sh` for a battery's rows and its one pair spelled out for run2866 (`pass-1232/take-5522.sh`), `--end-frame 24000`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 10:34:04 −05:00, exited 10:34:53 (49 s launch to exit, 111.0 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 5,401 frames, closed by the original on 5,400. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2857/map-14/`: `gamelog_p.txt`, 5,052 bytes, SHA-256 `e79c735752ba75e791c382af96e5b47fa4aaa868ce05fff267140e1c83d6df90`; `rontrace.log`, 30,450,528 bytes.
+
+**What it holds**: Scored by `held_thirty_seventh::`, pinned as found by the pass of 2026-12-22, and its end by `game_end::ENDS`.
+
+## run2858 — parity held out, thirty-eighth, row 2016 (`VICTORY` 8, `ECONWIN` 0, no teams) on the Huge map with eight seats: the human building and fighting, to 24,000, fast (2026-12-22, the pass)
+
+Item 5521 declared eight games, each for an end no closed game had fired, with their mint (`docs/RECGAME.md` §213, "The pages' declaration"): the file is the client's draft of the page, re-minted with its human's orders and the war `THIRTY_EIGHTH_WARS` pins. The file: `~/ron-golden/recordings/item5521-row2016-24000.rcx`, 62,369 bytes, SHA-256 `e377ce73853b0a3aa4c9df9577e89834fe3325206cb40b679bd57b4160a6fe07`. The take: two chains side by side on the pool, `zsh tools/battery_takes.sh` for a battery's rows and its one pair spelled out for run2866 (`pass-1232/take-5522.sh`), `--end-frame 24000`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 2, launched 10:32:03 −05:00, exited 10:33:16 (73 s launch to exit, 111.8 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 8,154 frames, closed by the original on 8,153. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2858/map-14/`: `gamelog_p.txt`, 5,052 bytes, SHA-256 `815ae2b3241af9f29bacf60f438069a079c076274eeb8e8374562f1dee9a6873`; `rontrace.log`, 48,487,392 bytes.
+
+**What it holds**: Scored by `held_thirty_eighth::`, pinned as found by the pass of 2026-12-22, and its end by `game_end::ENDS`.
+
+## run2859 — parity held out, thirty-eighth, row 2017 (`VICTORY` 9, `ENDING_TECHNOLOGY` 0) on the Huge map with eight seats: the human building and fighting, to 24,000, fast (2026-12-22, the pass)
+
+Item 5521 declared eight games, each for an end no closed game had fired, with their mint (`docs/RECGAME.md` §213, "The pages' declaration"): the file is the client's draft of the page, re-minted with its human's orders and the war `THIRTY_EIGHTH_WARS` pins. The file: `~/ron-golden/recordings/item5521-row2017-24000.rcx`, 62,153 bytes, SHA-256 `c0f1f7f51ebbb90860f5afdd7f235cdc4cc3672ca1d8dac22fa2d2039595242b`. The take: two chains side by side on the pool, `zsh tools/battery_takes.sh` for a battery's rows and its one pair spelled out for run2866 (`pass-1232/take-5522.sh`), `--end-frame 24000`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 2, launched 10:33:24 −05:00, exited 10:35:03 (99 s launch to exit, 116.8 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 11,588 frames, closed by the original on 11,587. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2859/map-14/`: `gamelog_p.txt`, 5,053 bytes, SHA-256 `b7608fc4ca9eb4ecf4e58614856fddbb71598c6ee529cba3d8876e04da4b1912`; `rontrace.log`, 76,189,632 bytes.
+
+**What it holds**: Scored by `held_thirty_eighth::`, pinned as found by the pass of 2026-12-22, and its end by `game_end::ENDS`.
+
+## run2860 — parity held out, thirty-eighth, row 2018 (`VICTORY` 2, `ELIMINATION` 0) on the Huge map with eight seats: the human building and fighting, to 24,000, fast (2026-12-22, the pass)
+
+Item 5521 declared eight games, each for an end no closed game had fired, with their mint (`docs/RECGAME.md` §213, "The pages' declaration"): the file is the client's draft of the page, re-minted with its human's orders and the war `THIRTY_EIGHTH_WARS` pins. The file: `~/ron-golden/recordings/item5521-row2018-24000.rcx`, 62,531 bytes, SHA-256 `70ea536f057239a1a2ab4a2d250dffb2527145e1218820473ddaa805f671a5e1`. The take: two chains side by side on the pool, `zsh tools/battery_takes.sh` for a battery's rows and its one pair spelled out for run2866 (`pass-1232/take-5522.sh`), `--end-frame 24000`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 2, launched 10:35:25 −05:00, exited 10:38:14 (169 s launch to exit, 109.6 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 18,520 frames, closed by the original on 18,519. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2860/map-14/`: `gamelog_p.txt`, 5,053 bytes, SHA-256 `b87d1ba2cb777b8ce932c81f901578e08a30e4a1e45d41d4572e5ac935b8af1d`; `rontrace.log`, 212,691,168 bytes.
+
+**What it holds**: Scored by `held_thirty_eighth::`, pinned as found by the pass of 2026-12-22, and its end by `game_end::ENDS`.
+
+## run2861 — parity held out, thirty-eighth, row 2019 (`ELIMINATION` 2) on the Huge map with eight seats: the human building and fighting, to 24,000, fast (2026-12-22, the pass)
+
+Item 5521 declared eight games, each for an end no closed game had fired, with their mint (`docs/RECGAME.md` §213, "The pages' declaration"): the file is the client's draft of the page, re-minted with its human's orders and the war `THIRTY_EIGHTH_WARS` pins. The file: `~/ron-golden/recordings/item5521-row2019-24000.rcx`, 62,431 bytes, SHA-256 `b220fa178d700cc7ffbf0585082693bbc2ceb912236510ac15a95a47db5760f7`. The take: two chains side by side on the pool, `zsh tools/battery_takes.sh` for a battery's rows and its one pair spelled out for run2866 (`pass-1232/take-5522.sh`), `--end-frame 24000`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 2, launched 10:38:27 −05:00, exited 10:41:32 (186 s launch to exit, 114.8 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 21,310 frames, closed by the original on 21,309. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2861/map-14/`: `gamelog_p.txt`, 5,053 bytes, SHA-256 `f459b783492c10ff7fd1cd732235a6b012d51d74a071209f422fb849e62a8c51`; `rontrace.log`, 146,016,288 bytes.
+
+**What it holds**: Scored by `held_thirty_eighth::`, pinned as found by the pass of 2026-12-22, and its end by `game_end::ENDS`.
+
+## run2862 — parity held out, thirty-eighth, row 2020 (`ELIMINATION` 3) on the Huge map with eight seats: the human building and fighting, to 24,000, fast (2026-12-22, the pass)
+
+Item 5521 declared eight games, each for an end no closed game had fired, with their mint (`docs/RECGAME.md` §213, "The pages' declaration"): the file is the client's draft of the page, re-minted with its human's orders and the war `THIRTY_EIGHTH_WARS` pins. The file: `~/ron-golden/recordings/item5521-row2020-24000.rcx`, 62,524 bytes, SHA-256 `061a7a900a8c0adca5cbf354542eace613390fe922c79f0f405e42082ac24785`. The take: two chains side by side on the pool, `zsh tools/battery_takes.sh` for a battery's rows and its one pair spelled out for run2866 (`pass-1232/take-5522.sh`), `--end-frame 24000`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 10:35:05 −05:00, exited 10:38:49 (224 s launch to exit, 107.0 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 24,001 frames, last frame 24,000, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2862/map-14/`: `gamelog_p.txt`, 5,073 bytes, SHA-256 `0fedb1ce4e0cdfba1c39ea10ef89034e569d3c4d097a434d44275703ec0aca19`; `rontrace.log`, 134,693,280 bytes.
+
+**What it holds**: Scored by `held_thirty_eighth::`, pinned as found by the pass of 2026-12-22, and its end by `game_end::ENDS`.
+
+## run2863 — parity held out, thirty-eighth, row 2021 (`ELIMINATION` 3, `STARTING_TOWN` 0: the human disbanding its Nomad start) on the Huge map with eight seats, to 24,000, fast (2026-12-22, the pass)
+
+Item 5521 declared eight games, each for an end no closed game had fired, with their mint (`docs/RECGAME.md` §213, "The pages' declaration"): the file is the client's draft of the page, re-minted with its human's orders and the war `THIRTY_EIGHTH_WARS` pins. The file: `~/ron-golden/recordings/item5521-row2021-24000.rcx`, 59,306 bytes, SHA-256 `2aa1e63c26973b1a40d36cd9115c8f648849f426faa0a48933c3a477a564708a`. The take: two chains side by side on the pool, `zsh tools/battery_takes.sh` for a battery's rows and its one pair spelled out for run2866 (`pass-1232/take-5522.sh`), `--end-frame 24000`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 10:39:06 −05:00, exited 10:40:42 (96 s launch to exit, 125.5 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 12,005 frames, closed by the original on 12,004. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2863/map-14/`: `gamelog_p.txt`, 5,054 bytes, SHA-256 `ccf56eae6bad39ca508ed26e16b8312356ce99fd939256a3fa37567b944ad155`; `rontrace.log`, 49,959,424 bytes.
+
+**What it holds**: Scored by `held_thirty_eighth::`, pinned as found by the pass of 2026-12-22, and its end by `game_end::ENDS`.
+
+## run2864 — parity held out, thirty-eighth, row 2022 (`VICTORY` 2, `ELIMINATION` 1) on the Huge map with eight seats: the human building and fighting, to 24,000, fast (2026-12-22, the pass)
+
+Item 5521 declared eight games, each for an end no closed game had fired, with their mint (`docs/RECGAME.md` §213, "The pages' declaration"): the file is the client's draft of the page, re-minted with its human's orders and the war `THIRTY_EIGHTH_WARS` pins. The file: `~/ron-golden/recordings/item5521-row2022-24000.rcx`, 62,516 bytes, SHA-256 `05f1a040882d238ae7a71260fbe815f0bbb6d3edac0bcd95af5022a3eb06f49d`. The take: two chains side by side on the pool, `zsh tools/battery_takes.sh` for a battery's rows and its one pair spelled out for run2866 (`pass-1232/take-5522.sh`), `--end-frame 24000`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 10:41:07 −05:00, exited 10:43:31 (144 s launch to exit, 114.2 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 16,417 frames, closed by the original on 16,416. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2864/map-14/`: `gamelog_p.txt`, 5,054 bytes, SHA-256 `e7375387d318a895eb9fcb9368ca6dfd200b37deb3863e05a50b82f3b2c9b59b`; `rontrace.log`, 159,060,960 bytes.
+
+**What it holds**: Scored by `held_thirty_eighth::`, pinned as found by the pass of 2026-12-22, and its end by `game_end::ENDS`.
+
+## run2865 — parity held out, thirty-eighth, row 2023 (`VICTORY` 2: the human resigning on 12,000) on the Huge map with eight seats, to 24,000, fast (2026-12-22, the pass)
+
+Item 5521 declared eight games, each for an end no closed game had fired, with their mint (`docs/RECGAME.md` §213, "The pages' declaration"): the file is the client's draft of the page, re-minted with its human's orders and the war `THIRTY_EIGHTH_WARS` pins. The file: `~/ron-golden/recordings/item5521-row2023-24000.rcx`, 61,033 bytes, SHA-256 `b025885033f03ef5a3aeba0ce6c13b56a776fe44c9f6cbf6864d4293bd485d16`. The take: two chains side by side on the pool, `zsh tools/battery_takes.sh` for a battery's rows and its one pair spelled out for run2866 (`pass-1232/take-5522.sh`), `--end-frame 24000`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 10:43:48 −05:00, exited 10:45:34 (105 s launch to exit, 113.8 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 12,001 frames, closed by the original on 12,000. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2865/map-14/`: `gamelog_p.txt`, 5,053 bytes, SHA-256 `f077a6f0533eb8109d9adbf7087dd206ecf9c1aa1f4baf199b687ae69dd524cb`; `rontrace.log`, 87,465,888 bytes.
+
+**What it holds**: Scored by `held_thirty_eighth::`, pinned as found by the pass of 2026-12-22, and its end by `game_end::ENDS`.
+
+## run2866 — item 5522's file, the human who gives eighteen kinds of order: row 109's lobby with `TEAM_STYLE` 0, to 24,000, fast (2026-12-22, the pass)
+
+Item 5522 minted one file whose human gives eighteen kinds of order with an effect in ours (`docs/RECGAME.md` §215). It is no declared row. The file: `~/ron-golden/recordings/item5522-orders-24000.rcx`, 67,014 bytes, SHA-256 `02c548700441cd480584fa11c0e56ae64dd97ddbcd9062f01f057e5694214c41`. The take: two chains side by side on the pool, `zsh tools/battery_takes.sh` for a battery's rows and its one pair spelled out for run2866 (`pass-1232/take-5522.sh`), `--end-frame 24000`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 2, launched 10:41:48 −05:00, exited 10:45:33 (225 s launch to exit, 106.5 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 24,001 frames, last frame 24,000, `ended_early` false. Map 7. The seats' tribes: 4, 10, 13, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2866/map-7/`: `gamelog_p.txt`, 5,067 bytes, SHA-256 `67cbf775bbea0351d61f69bd5785714fa0f181deacb4e0fdb960c77c1873329f`; `rontrace.log`, 242,139,744 bytes.
+
+**What it holds**: The original plays it to 24,000 and is not over there, as the item predicted. Its score is not pinned: no page declares the file.
