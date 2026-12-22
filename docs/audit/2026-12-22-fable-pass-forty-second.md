@@ -55,7 +55,7 @@ outside both archives. The pass before it is
 | act 8's scan (`pass-1232/blind-refs.txt`) | `report.py <exe> refs -` over the 40 open rows: 0 dead; the four the tranche cited are `Console::check_nation_hotkey`, `Console::tell_no_war` and `Camera::set_zoom_to`, each called, and `ConsoleWin::on_key_down`, pointed at alone; none goes to the residue |
 | the rubric (`docs/audit/rubric.tsv`) | unmoved: ported 748, replaced 331, open 561 |
 | the inventory (`pass-1232/acts.log`) | exit 1: the project 232.8 GiB of 220, every class inside its own budget (the archives 135.1 of 140, the build trees 28.8 of 40, the caches 22.3 of 23), four Codex trees 22.6; 140.6 GB free against a floor of 100 |
-| the windows (`lore limits`) | the week 44 % and Fable's 28 at 09:50; 45 % and Fable's 29 at 11:59 |
+| the windows (`lore limits`) | the week 44 % and Fable's 28 at 09:50; 45 % and Fable's 29 at 10:19 |
 
 ## The readers
 
