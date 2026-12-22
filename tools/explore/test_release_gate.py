@@ -3771,6 +3771,21 @@ class MergePinsHoldTheOpenRows(unittest.TestCase):
         missing = [row for row in rows if not any(row in pin for pin in gate.MERGE_PINS)]
         self.assertEqual(missing, [], 'an open row item whose score test is no merge pin: add it to MERGE_PINS')
 
+    def test_every_row_s_merge_pin_is_an_open_row_in_the_queue(self):
+        # Row 1169 closed at item 5464 and row 1059 at 5469, and both stood
+        # as merge pins at the tip: the guard above reads one way only.
+        queue = (Path(gate.__file__).resolve().parent.parent / 'docs' / 'QUEUE.md').read_text()
+        self.assertEqual(gate.closed_row_pins(queue), [],
+                         'a row no queue item holds open: its score test leaves MERGE_PINS with its item')
+
+    def test_a_closed_row_s_pin_is_named_and_an_open_one_s_and_a_family_s_are_not(self):
+        pins = ('diff::floors::', 'held_out_line_reads_as_pinned',
+                'the_thirty_third_held_out_games_score_as_pinned_row_29',
+                'the_thirty_fourth_held_out_games_score_as_pinned_row_42')
+        queue = "5444. **Parity held out, thirty-third: row 29 from 14,573, units past the ranges** (a rules\n"
+        self.assertEqual(gate.closed_row_pins(queue, pins),
+                         ['the_thirty_fourth_held_out_games_score_as_pinned_row_42'])
+
 
 class MergePinEvidence(unittest.TestCase):
     def test_each_filter_needs_a_passing_name_even_when_the_other_filters_ran(self):

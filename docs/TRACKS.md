@@ -131,7 +131,7 @@ asked for, the booking tool refuses before it writes, and the tests of elapsed t
 
 **At the pass of 2026-12-21** (entry 205): **checksum** — parity 287 of 288, held out 279 of 280, and 284 of 285 by
 games: three of the thirty-fifth's whole rows are the thirty-third's row 9 on every frame of the original's own sums,
-values the base page's `VICTORY` never reads; row 1169 whole, row 1059 from 7,719 to 21,876, and the pass's take puts
+each game's one swept value moving no state (`docs/RECGAME.md` §208); row 1169 whole, row 1059 from 7,719 to 21,876, and the pass's take puts
 its leaf on one guy's `avg_speed`; the thirty-sixth is each end condition under the `VICTORY` that reads it, eight
 games, and ours has no arm for the score, the time limit, the chairs or the economy; **the client** — an app that
 finds the install, `Play:` 28 of 29; fidelity 6, 10, 10, 13, 3: F09 falls a third time, on the mouse's capture beside

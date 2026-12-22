@@ -43,9 +43,14 @@ pub(crate) struct Twin {
 ///   (entry 144 §2).
 /// - **Rows 1021, 1111 and 1112 (run2825, run2830, run2831, the
 ///   thirty-fifth) are row 9 (run2582, the thirty-third)**, on all 17,053
-///   frames. The values they set, `GAME_RULES` 11, `SCORE_GOAL` 11 and
-///   `POPWIN` 0, the original never reads under the page's `VICTORY` 0
-///   (entry 205 §2, §3), so their files differ and their takes do not.
+///   frames: the files differ and the takes do not. Of the values they
+///   set, only `SCORE_GOAL` 11 goes unread under the page's `VICTORY` 0
+///   (the score arm's alone, entry 205 §2). `GAME_RULES` 11 is read
+///   whatever the `VICTORY` (`LeaderData::type_eligible@006dbd10:95`,
+///   `:217`, which bars the nuclear types; `Leader::init@006e3930:503`),
+///   and `POPWIN` 0 by the territory arm
+///   (`GameDaemon::process_victory:254`); nothing either decides reaches a
+///   state line in this game (item 5489; `docs/RECGAME.md` §208).
 /// - **Row 2006 (run2847, the thirty-sixth) is row 9 too**, on all 17,053
 ///   frames (the pass of 2026-12-21, second; `tools/twins.py` on 290
 ///   takes, 285 distinct). Its page sets `VICTORY` 7 with `POPWIN` at
@@ -285,6 +290,8 @@ mod tests {
             "TWINS: {} takes ({missing} not on disk), {distinct} distinct",
             digested.len()
         );
+        // The count's own oracle (item 5489): the games are the distinct
+        // digests of the original's takes, whatever `games` subtracts.
         let held: std::collections::BTreeSet<usize> = digested.iter().map(|x| x.1).collect();
         let want: Vec<Twin> = TWINS
             .iter()
@@ -296,6 +303,11 @@ mod tests {
             want,
             "the declared takes' equal groups against diff::twins::TWINS; \
              `python3 tools/twins.py` prints each and its digest"
+        );
+        assert_eq!(
+            games(digested.len(), digested.len(), &want, |_, _| true),
+            (distinct, distinct),
+            "the takes' distinct digests against the count by games"
         );
     }
 

@@ -8945,7 +8945,9 @@ at the press, then the console's `drag_form` and `dragging` after the presses, t
 | one, the left release, then the right | 1 | 0/50 | 0 | −1 | 0 | 1, 2 | 1, 1, 50, alone; the group still 1 |
 | one, the right release, then the left | 1 | 0/50 | 0 | −1 | 0 | 1, 2 | 1, 1, 50, alone; the group still 1 |
 
-Every run returned. The package is `group(1: 0)` and the `move_to`, the form byte its third from last.
+Every run returned. The package is `group(1: 0)` and the `move_to`, the form byte its third from last. The fifteen
+rows are the tool's pins since item 5489 (`FORM_ROWS`): a run whose form, `dragging`, size or package parts exits 1,
+where before only a run with no dump did, and `tools/explore/test_drag_form_pins.py` holds the pins to this table.
 
 ### 82.3 What is built, and its red
 
@@ -11223,8 +11225,9 @@ quad and the console everywhere else. `on_mouse` writes `internal_capture` as `W
   the right release, as in C-1.
 - **A modal window drops both fields**: the menu and the end window (row 10, a reading).
 - **The hit test asks the minimap's `check_mouse_accept`** (§107.4, a reading). A press, a release or a move
-  that no holder takes, over a pixel off the minimap's quad, writes `moving_cam` 0. So in the last chain the
-  camera stops following once the left is let go over the main view.
+  that no holder takes, over a pixel off the minimap's quad, writes `moving_cam` 0. ~~So in the last chain the
+  camera stops following once the left is let go over the main view.~~ **Refuted by the run** (§115.2):
+  the minimap is asked only inside its own window's rect, so the original's goes on following.
 
 **The driven test** (`driven::capture::the_ten_chains_route_as_the_original_s`) runs the instrument's ten
 chains through `App::on_mouse`. It records each event's receiver, its calls (`cam` when the camera moved,
@@ -11989,12 +11992,143 @@ What is printed, by what becomes of the game:
   scorer builds it first, some minutes. Outside that are the wait for the console (15 minutes untouched), and for a
   slot on a busy host. An hour of play is 54,000 frames, 8 to 13 minutes.
 
-## 115. Reserved for the next item on the client track
+## 115. The minimap's follow, the other buttons, the wheel, a decided game and the diplomacy screen, run on the routing (item 5494, `docs/CLIENT_FIDELITY.md` F09)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+A-16's six rows were readings. `tools/recomp/mouse_capture.py` now runs five of them whole on run1164's packet
+(frame 4528, slot 1); the menu's stays a reading. **Nothing here is built in ours yet**: §115.6 is the build.
+
+### 115.1 The run
+
+The instrument reads `WorldMap::moving_cam` after every event, so each of §107.2's ten pins ends in a third number,
+and 72 chains join the ten: 82 chains, 319 events, every run returned, 0 off their pins; two pins perturbed read
+5 bad and exit 1. It takes 3 seconds: one machine serves every chain, its stores undone between them.
+`~/ron-data/mouse-capture/routes-1164-5494.tsv`.
+
+New events: `M` the middle button and `X` the first extra one, through `OnMButtonDown`, `OnMButtonUp`,
+`OnExtraButtonDown` and `OnExtraButtonUp`; `W+`/`W-` one notch of the wheel away from the person or toward them,
+through `OnMouseWheel`; `V` a key, through `get_key_window` and `Window::on_key`; `H` the hit test a move runs;
+`G` the store `Game::check_victory` makes when a game is decided (`semaphore[0] |= 0x40`, poked); `O`/`C` the
+diplomacy screen opened and closed by `IFaceDiploBase::update_visibility`, its `set_modal` and `find_button`
+running. Answered: `Console::map_click` (recorded `map` and its button code), the terrain under a pixel, the
+screen's layout, `Window::show` past its bit. The ground anchor `drag_x`/`drag_y` is poked to (12000, 12000).
+
+### 115.2 Where the minimap lets go of the camera
+
+After chain 10 (left pressed on the minimap, right clicked and left released over the main view) `moving_cam` is
+**1**: the ratified row stands. What clears it, each after that chain:
+
+| then | `moving_cam` |
+| --- | --- |
+| the pointer over the main view, or over the minimap's own frame outside its window | 1 |
+| the pointer on the quad | 1 |
+| **the pointer in the minimap window's rect, off the quad** | **0** |
+| a left click, then a right click, on the main view | 1 |
+| a left press on the main view, released over the minimap (the console holds the capture and takes it) | 1 |
+| the diplomacy screen opened, and a click under it | 1 |
+
+The minimap window's rect on this packet is (326, 910) to (643, 1069), 317 by 159, **the bounding box of its quad**
+(vertices (159, 0), (317, 80), (158, 159), (0, 80)); so the row's unread XML numbers are the quad's own box, and
+ours can use its quad's box.
+
+### 115.3 The middle and the extra buttons
+
+| chain | the original |
+| --- | --- |
+| middle held on the minimap, a left click on the main view | `M+m- L+mcamm L-m-`: the minimap's |
+| middle held on the minimap, a right click on the main view | `M+m- R+mm R-m-`: the minimap's |
+| middle held on the main view, a left click on the minimap | `M+c- L+cc L-cclick-`: the console's click |
+| an extra button in each of the two left places | the same |
+| **the row's counterexample**: right drag, middle held over the minimap, left press on the main view | `R+cc M+cc L+cc L-c-`: **the console cycles**, as ours |
+| the same after a left click has cleared both fields | `… M+m- L+mcamm L-m- … R-c-`: the minimap's |
+| left held on the minimap, a middle click on it, left released on the main view | `L+mcamm M+mm M-mmap3- L-c-`: the click drops `mouse_capture`; the follow stands |
+| the same with an extra button | `… X-mmap4m L-m-`: an extra button's release drops no `mouse_capture` |
+
+**The rule is right and its counterexample is refuted.** Every press asks `internal_capture`, then
+`mouse_capture`, the middle's too: under a right drag the console holds both, so the middle's press over the
+minimap is the console's. The chord parts from ours only when no field stands at the middle's press: it comes
+first, or a left click under the drag has cleared both. A press writes `internal_capture`, a release clears it,
+and neither button's press takes `mouse_capture`. A middle release inside the window that took its press is a
+click, `map_click(3)`; the minimap's drops its own `mouse_capture` (`WorldMap::on_middle_click` :32-38). Any
+extra release is `map_click(3 + n)`, with or without its press (`on_extra_up`).
+
+### 115.4 A decided game, and the diplomacy screen
+
+**Decided** (`semaphore[0] & 0x40`): a left press under a right drag is a selection click and does not cycle; the
+right release issues nothing, dragged or still, decided before the press or under it. Two arms the row did not
+name: **a right click on the minimap issues nothing** (27 bytes without the bit), since `on_right_up` asks
+`can_activate`, and **the wheel zooms under the drag**, since `is_dragging_formation` does. A left click selects
+and a minimap press moves the camera, as before.
+
+**The diplomacy screen is modal**: with it open every left, right, middle and extra press and release, on the main
+view and on the minimap, is `IFaceDiplo`'s, no package grows, and the wheel does nothing. The row's 20 %, the
+co-modal window, is **the button named `diplo`**, the bar's own Diplomacy button at (1810, 893) to (1858, 912):
+over the whole of a 40 pixel scan the screen's tree takes every other pixel. Three things follow:
+
+- A right drag held while it opens: the release issues nothing and **`dragging` stays 2 after it closes**. The
+  next left press cycles the formation and its release selects nothing; the next right click issues its move and
+  writes 0.
+- A left stroke held while it opens leaves `dragging` 1, and the next left click after it is a click as usual.
+- `moving_cam` stands under it: `set_modal` drops the capture and does not write the follow.
+
+### 115.5 The wheel and the keys under a drag
+
+A notch toward the person adds 5 to `drag_form_mod`, one away takes 5, held to 0 and 100 (from 50, twelve notches
+each way read 100 and 0), and no `map_click` runs. It asks `is_dragging_formation`, so:
+
+- a right button pressed and still with the pointer showing −1 widens too; with a target under it, it zooms;
+- an empty selection, a left stroke, both buttons, and a decided game all zoom (`map_click` 1 away, 2 toward);
+- over the minimap under the drag it widens, the console holding the capture; **over the minimap with nothing
+  held it does nothing**, neither zoom nor width;
+- with the middle button held it is `map_click(3)`, neither (`GetKeyState(4)`, :25-29).
+
+**Seventeen keys, not fifteen**, move the anchor, 96 units each (a quarter turn is `0x40000000`, by `project`):
+
+| keys | the anchor moves (x, y) |
+| --- | --- |
+| PageUp, keypad 9 | (0, −96) |
+| PageDown, Right, keypad 3 and 6 | (96, 0) |
+| Down, keypad 2 | (68, 69) |
+| End, keypad 1 | (0, 96) |
+| Left, keypad 4 | (−69, 69) |
+| Home, keypad 7 | (−96, 0) |
+| Up, keypad 5 and 8 | (−69, −68) |
+
+Right shares PageDown's step and 5 shares Up's; both are the switch's own arms (`7ccee8`, `7ccf08`). The key is
+taken and the release's `move_to` goes to the moved point. Before it moves, the anchor's **old** point is
+projected into `select_x`/`select_y` (`world_to_screen`, `7cc350`): the drag's screen origin trails the ground's
+by one key. A point off the map moves nothing and is still taken. The compare is on the whole key, so one with
+shift, ctrl or alt is none of these (a reading); the 192 unit step under shift is then never reached.
+
+### 115.6 The build, in ours
+
+Ours' column is **read** from `crates/client` at the base, not run.
+
+| # | the original's rule | ours at the base |
+| --- | --- | --- |
+| 1 | a hit test writes `moving_cam` 0 only inside the quad's bounding box and off the quad | `App::map_refuses`: any pixel off the quad |
+| 2 | every button's press writes `internal_capture` and its release clears it; the minimap's middle click drops its `mouse_capture` | `on_mouse` returns on the middle and the extras ahead of the routing |
+| 3 | a decided game: `is_dragging_formation` 0; no right release issues, on the main view or the minimap | `Input::cycles_form`, `console_right_up` and `map_right_up` never ask `Sim::game_over` |
+| 4 | the diplomacy screen takes every press, release and notch; `set_modal` at its opening; `dragging` and `moving_cam` stand | `diplomacy_press` takes a left press on a line; the rest reaches the game |
+| 5 | the wheel goes to the window that `get_mouse_window` names: the width under a drag, the zoom on the console, nothing on the minimap or with the middle held | `Delivered::Wheel` zooms always; the width is `press_form`'s at the release |
+| 6 | the seventeen keys move the drag's ground anchor and are taken | no arm; the anchor is a pixel, unprojected at the release |
+| 7 | the menu's opening writes `moving_cam` 0 (`MainMenuBase::exec` :24-26, a reading) | `minimap_held` stands under the menu |
+
+Row 6 needs the anchor kept as the press's ground point, as `drag_x`/`drag_y` are (§115.7, 5494a). The test is
+`driven::capture`'s, its ten pins given their third number and the 72 beside them, red first on the base.
+
+### 115.7 The three questions (DECISIONS 201 §5), and what is not established
+
+- **Readings**: ours' column; row 7; the whole-key compare; that the window procedure hands `OnMouseWheel` one a
+  notch (`mouse_wheel_sensitivity` is 1 on the packet; the caller was not found by name in the export).
+- **Not run**: a move whole (`H` is its hit test); the end window and the menu under a chord; the wheel under the
+  minimap's own capture; the diplomacy button's own click, and the clicks inside the screen; a double middle
+  click; a key whose moved point is off the map.
+- **The orders' bytes** are counted (27), not compared field for field: the width and the anchor are read off the
+  console, not off the package.
+- **Cut**: what `map_click`'s five codes do. `docs/CLIENT_INPUT.md` §47.5's three entries name codes 1, 2 and 5.
+- **5494a, a reading**: the original's anchor is the ground under the press **at the press**. Ours converts the
+  press's pixel at the release (`Event::RightDrag`, `ground_at(view, x0, y0)`), so a camera that moved during the
+  drag moves the order's point.
 
 ## 116. Reserved for the next item on the client track
 

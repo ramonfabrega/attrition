@@ -304,6 +304,20 @@ class Liveness(LockFixture):
         self.assertEqual(run.stdout.strip().split('\n')[-1], 'free')
         self.assertFalse(self.lock.exists())
 
+    def test_a_take_and_a_release_answer_for_the_lock_not_the_log_line(self):
+        # 5492b: `ron_lane_take` ended on its `.lane.log` append, so an
+        # append that failed answered 1 with the lane held by the pid it was
+        # taken for. A directory at the log's path refuses every append.
+        (self.root / '.lane.log').mkdir()
+        run = self.shell('ron_lane_take; echo "take=$?"; ron_lane_state > /dev/null; echo "held=$?"; '
+                         'ron_lane_release; echo "release=$?"; ron_lane_state')
+        self.assertEqual(run.stdout.strip().split('\n'), ['take=0', 'held=1', 'release=0', 'free'], run.stderr)
+
+    def test_a_take_whose_lock_was_not_written_is_no_take(self):
+        run = self.shell(f'RON_LANE_LOCK={self.root}/gone/.lane.lock; ron_lane_take; echo "take=$?"')
+        self.assertIn('take=1', run.stdout, run.stderr)
+        self.assertIn('could not write', run.stderr)
+
     def test_a_release_by_another_pid_leaves_the_lock(self):
         pid = self.hold(20)
         run = self.shell(f'ron_lane_release {pid + 100000}; echo "rc=$?"; ron_lane_state')

@@ -487,6 +487,7 @@ mod tests {
         let mut sim = loaded.sim(Tuning::RON, world, players);
         sim.ai.lobby = lobby_of(&init.game_info, loaded);
         sim.setup().sync_setup_from_lobby();
+        crate::diff::setup::set_teams(&mut sim, &init.players, players);
         // Block `n` is the state sim-frame `n` begins on (`docs/SYNC.md`
         // §1): the frame the stamps are compared against, and the sync
         // stream's word its `say_checksum` record carries — what the

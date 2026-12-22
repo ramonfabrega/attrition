@@ -213,6 +213,50 @@ pub(crate) fn pos_of(p: LogPos) -> Pos {
 /// Each player's tribe comes from `LEADERDATA`. The city each player starts
 /// with is placed by type at the `CITIES` position when the placement rules
 /// allow it, and as an untyped building otherwise — with a note.
+/// **The `PLAYER` row `LeaderData::get_team@006ec040:17`-`:21` reads for
+/// `who`** (item 5489, 5454a): of the eight rows, the first that names
+/// `who` with `flags & 1` set and `flags & 0x50` clear, else the last that
+/// names it with `flags & 1`, else row 0.
+pub(crate) fn team_row<'a, 'b>(
+    rows: &'a [Vec<(&'b str, &'b str)>],
+    who: i64,
+) -> Option<&'a Vec<(&'b str, &'b str)>> {
+    let flags = |p: &Vec<(&str, &str)>| player_int(p, "flags").unwrap_or(0);
+    let named = || {
+        rows.iter()
+            .take(8)
+            .filter(|p| player_int(p, "who") == Some(who) && flags(p) & 1 != 0)
+    };
+    named()
+        .find(|p| flags(p) & 0x50 == 0)
+        .or_else(|| named().next_back())
+        .or(rows.first())
+}
+
+/// A `PLAYER` row's integer field.
+fn player_int(p: &[(&str, &str)], key: &str) -> Option<i64> {
+    p.iter()
+        .find(|(k, _)| *k == key)
+        .and_then(|(_, v)| v.trim().parse().ok())
+}
+
+/// Each seat's `get_team` into the tree's `PlayerTech::team`
+/// ([`sim::Sim::set_team`]), off the row [`team_row`] picks. A builder that
+/// leaves it out opens every seat as a defender under `GAME_RULES` 8, the
+/// team being 0 (item 5405).
+pub(crate) fn set_teams(sim: &mut Sim, rows: &[Vec<(&str, &str)>], players: usize) {
+    for who in 0..players {
+        let Some(p) = team_row(rows, who as i64) else {
+            continue;
+        };
+        sim.setup().set_team(
+            who as sim::Player,
+            player_int(p, "flags").unwrap_or(0) as u32,
+            player_int(p, "team").unwrap_or(8) as i32,
+        );
+    }
+}
+
 /// The lobby, from the dump's `GAMEINFO` block — every `GameInfo` option
 /// field is logged under its own upper-case name (`docs/AI.md` §12.1). A
 /// field the block lacks keeps the run7 default.
@@ -768,6 +812,7 @@ pub fn build_sim(loaded: &Loaded, init: &Initial, tuning: Tuning) -> Built {
     // `get_is_no_nation_powers` reads the lobby, `has_tribe_bonus` reads the
     // tech tree's `Setup` — and it is one bit, so they are kept the same.
     sim.setup().sync_setup_from_lobby();
+    set_teams(&mut sim, &init.players, players);
     // The map seed, which picks a gaia guy's piece (`docs/ANIM.md` §3).
     sim.game_seed = get("seed").unwrap_or(0) as i32;
     // The animation art: the lengths a `DUMP_ALL` dump (or a sibling)
@@ -2470,6 +2515,60 @@ pub fn borrow_from_siblings<'a, 'b: 'a>(init: &mut Initial<'a>, siblings: &[&Ini
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// **`get_team`'s row** (item 5489; `LeaderData::get_team@006ec040:17`):
+    /// a seat with a dropped row (`flags & 0x10`) and a live one after it
+    /// reads the live one, and so with the live one first; with none live
+    /// the last active row; with none active row 0. Then the team each
+    /// seat's tree reads. Seen red with the last row naming the seat, as it
+    /// stood, and `build_sim`'s half with its call left out.
+    #[test]
+    fn a_seat_s_team_is_the_row_get_team_reads() {
+        let row = |who, flags, team| vec![("who", who), ("flags", flags), ("team", team)];
+        let rows = [
+            row("0", "7", "2"),
+            row("1", "1", "1"),
+            row("1", "17", "3"),
+            row("2", "17", "3"),
+            row("2", "65", "0"),
+            row("3", "0", "1"),
+        ];
+        let team = |who| team_row(&rows, who).and_then(|p| player_int(p, "team"));
+        assert_eq!([0, 1, 2, 3].map(team), [Some(2), Some(1), Some(0), Some(2)]);
+        assert_eq!(team_row(&[], 0), None);
+    }
+
+    /// **A game built from a dump's start block gives each seat its team**
+    /// (item 5489, 5454a): `build_sim` never wrote it, so a `GAME_RULES` 8
+    /// dump opened every seat as a defender.
+    #[test]
+    fn a_game_built_from_a_dump_seats_its_teams() {
+        let Some(i) = install() else {
+            println!("skipping: no install (set RON_INSTALL)");
+            return;
+        };
+        let Some(path) = dump("gamelog-run1012-greatlakes-dutch-diff4-start.txt") else {
+            println!("skipping: no run1012 dump");
+            return;
+        };
+        let loaded = crate::load::load(&i).expect("the install loads");
+        let text = crate::capture::read(&path);
+        let log = Log::parse(&text);
+        let init = log.initial().expect("the start block");
+        let built = build_sim(&loaded, &init, Tuning::RON);
+        let want: Vec<i32> = (0..built.sim.tech.len() as i64)
+            .map(|w| {
+                let p = team_row(&init.players, w).expect("a row");
+                match player_int(p, "team").expect("a team") as i32 {
+                    8 => w as i32,
+                    t => t,
+                }
+            })
+            .collect();
+        let teams: Vec<i32> = built.sim.tech.iter().map(|p| p.team).collect();
+        assert!(want.iter().any(|t| *t != 0), "the dump has teams: {want:?}");
+        assert_eq!(teams, want);
+    }
 
     use crate::diff::testkit::*;
     use crate::gamelog::LeaderDump;

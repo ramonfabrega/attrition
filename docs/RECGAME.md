@@ -17208,6 +17208,13 @@ production `.alive()` with its reader's class and address, and goes red on a sit
 `produce_city`'s two rows dropped, `Alive ai/ai_sites.rs produce_city: 2 line(s) [1283, 1343], the lister names 1`).
 The family agrees at 169 of 237 (B, built); the lister at 285 of 373; read 368 of 373.
 
+**The call by path** (item 5489). The spelling was `.alive()`, so it missed `Sim::unit_by_o`, which hands
+`Unit::alive` over as a path, and the 14 callers behind it. The family now greps `Unit::alive)` and `unit_by_o(` too,
+and 15 rows joined, each caller read at its address. The original asks the bit at 5 (`valid_unit_o`, `find_unit`,
+`find_idle_citizen`, `process_come_out`, `find_leader`). It asks nothing at 8: `Build::replace_gather`'s two captains,
+`Unit::come_out`'s rally target (three), and `World::reveal_fog@006b3d30:154`'s three, whose vslot `+0x18` is a
+constant 1 on a unit. Two are lookups. The family agrees at 174 of 252, the lister at 290 of 388, read 383 of 388.
+
 **The six unit tests the pass's probe failed** (`pass-1228/probe-sim.log`): `an_open_boat_past_its_hits_is_counted_by_the_census`,
 `a_rescale_under_a_captain_s_damage_leaves_its_slot_open_and_walked`, `an_open_slot_past_its_hits_is_processed_and_never_reused`,
 `an_open_boat_past_its_hits_still_fishes_its_rare`, `an_open_boat_past_its_hits_still_sees_on_the_resync` and
@@ -17540,6 +17547,18 @@ since our walk reads none of `SCORE_GOAL`, `TIME_LIMIT`, `CHAIRS` or
 `POPWIN`. Row 2002 walks 166 packages and is never over in our walk; 2004
 is over on 17,111, 2005 on 20,454, 2007 on 16,293.
 
+**Row 2002 is Barbarians at the Gates from its first state, not row 2001
+with another verdict at the limit** (item 5489; diff-backed). The takes
+part before the first frame: `takes_agree.py` on run2842 and run2843 reads
+units, builds, leaders and world apart on frame −1, and all 13,501 frames
+differ. `GAME_RULES` 8 is read well past the time arm's `:536`. Team 0
+starts with `STARTING_RESOURCES2` + 1 times the resources
+(`Leader::init@006e3930:886`) and `STARTING_TECHNOLOGY2` ages later
+(`LeaderData::starting_age@006d7320:15`), here double and one age. The rule
+also stands in `LeaderData::all_techs`, `techs_per_age`,
+`Leader::do_gather`, `Leader::gain_tech`, `Object::update_seen_ally`,
+`Type::find_preq`, `TypeData::get_preq` and `TechType::is_ultimate_preq`.
+
 **Not established**:
 
 - ~~**The declaration.** No row, page, file or war is pinned yet.~~
@@ -17576,7 +17595,7 @@ earliest of its group):
 | twin | its root | frames | why one game |
 |---|---|---|---|
 | row 118, run2452 (twenty-sixth) | row 90, run2351 (twentieth) | 24,001 | one recording: `item5145-row090` and `item5241-row118` share SHA-256 `a8baa757…`; the lobbies differ in the human seat's name alone (`Player`, `Player 1`) |
-| row 1021, run2825 (thirty-fifth) | row 9, run2582 (thirty-third) | 17,053 | `GAME_RULES` 11, unread under `VICTORY` 0 (§207) |
+| row 1021, run2825 (thirty-fifth) | row 9, run2582 (thirty-third) | 17,053 | `GAME_RULES` 11: read whatever the `VICTORY`, by `LeaderData::type_eligible@006dbd10:95` and `:217`, which bars the nuclear types, and `Leader::init@006e3930:503`; yet the take is row 9's on every frame |
 | row 1111, run2830 (thirty-fifth) | row 9 | 17,053 | `SCORE_GOAL` 11, read by the score arm alone (§207) |
 | row 1112, run2831 (thirty-fifth) | row 9 | 17,053 | `POPWIN` 0: the territory arm reads it under `VICTORY` 0 (§207), yet the take is row 9's on every frame |
 
@@ -17599,8 +17618,10 @@ rows less the twins, and a group of twins counts as whole when every row
 of it is (`sample::games_count`, `twins::games`).
 
 **A twin's row is still a test.** Ours plays each row from its own file.
-For rows 1021, 1111 and 1112 that file carries the value the original
-ignores, so the row can fail if ours reads the value. Row 118's file is
+For rows 1021, 1111 and 1112 that file carries a value that changes no state
+line in the original's game, so the row can fail if ours lets it change one.
+(This said the original never reads the three under `VICTORY` 0. That is so
+of `SCORE_GOAL` 11 alone; item 5489.) Row 118's file is
 byte for byte row 90's, so it tests nothing row 90 does not. No found
 column is re-pinned (DECISIONS 144 §2).
 
@@ -17610,6 +17631,9 @@ column is re-pinned (DECISIONS 144 §2).
   game, Codex's four windows, the demand's game) are not digested. Their
   takes are not run directories of the batteries' recipe. Each is a
   distinct lobby by its own pins, but no take of theirs was compared.
+- **Why `GAME_RULES` 11 changes nothing in row 1021.** Its readers are in
+  the table; that no seat's nuclear types and no starting unit's
+  prerequisite came to matter by 17,053 is the take's word, not a reading.
 - **Why `POPWIN` 0 never binds in row 1112.** The territory arm admits
   `VICTORY` 0 and reads `POPWIN` at `:254`, and the take still equals
   row 9's. Whether the arm's other conditions refuse or the entry's
@@ -17781,13 +17805,15 @@ the last team of row 2001 and is not asked for on row 2002.
 - **Who won in theirs.** The checksum sets stop one state short of the
   decision, and `Player::win`'s coverage carries no seat (`docs/LEADERS.md`
   §10.7).
-- **The custom scenario's limit**, entry 8 and past: 5487's. The arm reads
+- **The custom scenario's limit**, entry 8 and past: given no game, and why
+  (§213). The arm reads
   `ScenarioData::custom_time_limit` (300 where it is 0) when
   `semaphore[1] & 0x10` or `semaphore[2] & 2`; without either the limit is
   -1, which is past on frame 0. Ours refuses the entry and ends nothing
   (`custom_time_limit`, a named `SEAM`).
 - **A tie, a game with no positive score, and a limit with no defender
-  living**: unit tests hold the reading, and no game has reached them.
+  living**: unit tests hold the reading, and no game has reached them. The
+  last is §213's game 5.
 
 ## 211. Musical chairs: a round defeats the lowest score, one a team or one of all
 
@@ -17880,7 +17906,8 @@ its close, so ours' deal (`docs/START.md` §10) is the original's.
   more did, not which.
 - **A second round, a tie, a round restarted by another defeat, and
   `team_style` 0, 8 and 11**: the listing and unit tests alone. No game
-  reaches them; item 5487's.
+  reaches them. A second round and `TEAM_STYLE` 0 are §213's games 7 and 6;
+  the other two have none, and why is there.
 - **The multiplayer arm.** Under `semaphore[0] & 4` and this `VICTORY`,
   `Leader::defeat_by@006d1c80` blows up the loser's buildings and units
   (`:65`-`:70`) while the game goes on. The crate keeps no such bit (a named
@@ -17957,12 +17984,98 @@ its animation takes the standing arm, though its speeds and its point are
 its own (parked 5488a). §206's 5469a stands: a figure that regains its
 track starts its body's speeds at 0.
 
-## 213. Reserved for the next item on the parity track
+## 213. The ways of the end arms, and the eight no game has fired
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+*Item 5487's first act: the lister of the thirty-seventh battery
+(`rondata::diff::held_thirty_seventh`). The lines are reading-backed, held
+against the decompile export. Which ways have fired is read off ours' end of
+each closed game (`game_end::ENDS`), whose tick the original's receipt
+confirms and whose winner it does not. The eight are not declared: no row, run
+or file is pinned (DECISIONS 197 §4).*
+
+**The ways** (`GameDaemon::process_victory@00730ef0`, over the 151 closed games
+of the thirty-six batteries):
+
+| arm | way | line | fired by |
+|---|---|---|---|
+| armageddon | everybody defeated | `:75` | 2 (rows 93 and 97) |
+| wonder | the clock run out, `VICTORY` 0 | `:193` | 13 |
+| wonder | at once, `VICTORY` 0 with Global Government | `:139` | none, no game |
+| wonder | at once, `VICTORY` 1 | `:234` | none: **game 0** |
+| wonder | at once, `VICTORY` 6 | `:234` | row 2005 |
+| territory | the clock run out, `VICTORY` 0 | `:388` | run1951 |
+| territory | at once, `VICTORY` 0 with Global Government | `:339` | none, no game |
+| territory | at once, `VICTORY` 7 | `:433` | none: **game 1** |
+| territory | at once, `VICTORY` 1 | `:433` | none: **game 2** |
+| score | a team's mean | `:457` | row 2000 |
+| score | a leader's own, no teams | `:446` | none: **game 3** |
+| time limit | the best team's mean | `:566` | row 2001 |
+| time limit | the best leader's own, no teams | `:557` | none: **game 4** |
+| time limit | the first live defender, `GAME_RULES` 8 | `:542` | row 2002 |
+| time limit | no defender, the game plays on | `:541` | none: **game 5** |
+| time limit | entry 8 outside a scenario, a limit of -1 | `:468` | none, no game |
+| time limit | entry 8 in a scenario | `:471` | none, no game |
+| chairs | the first round, one of each team | `:698` | row 2003 |
+| chairs | the first round, one of all, a team under two | `:659` | row 2004 |
+| chairs | one of all by `TEAM_STYLE` 0, 8 or 11 | `:632` | none: **game 6** |
+| chairs | a later round, on the period | `:573` | none: **game 7** |
+| chairs | a tie at the bottom | `:642` | not found, no game |
+| chairs | a round put off by another defeat | `:573` | not found, no game |
+| economy | the income | `:724` | row 2007 |
+
+The world's end is reached from late starts only: both its games start in
+`STARTING_TECHNOLOGY` 6. The eight below start Ancient, so it is unreachable
+for them, and it is not absent.
+
+**The eight**, each the thirty-sixth's recipe (the sweep's base row, the Huge
+map, eight seats) with the arm's setting at entry 0. **Each was walked in ours
+to its close, where it fires its own way and no other.** The last column is
+ours' prediction, `PREDICTED`, for the takes to score:
+
+| game | page | teams, by seat | ours' last frame | ours' end |
+|---|---|---|---|---|
+| 0 | `VICTORY` 1, `WONDERWIN` 0 | 0 1 0 1 2 3 2 3 | 12,294 | slots 1 and 3 win, type 1 |
+| 1 | `VICTORY` 7, `POPWIN` 0 | 0 0 0 0 1 1 1 1 | 6,183 | slots 4 to 7 win, type 2 |
+| 2 | `VICTORY` 1, `POPWIN` 0 | 0 1 0 1 0 1 0 1 | 3,584 | slots 1, 3, 5 and 7 win, type 2 |
+| 3 | `VICTORY` 3, `SCORE_GOAL` 0 | none | 5,134 | slot 6 wins alone, type 4 |
+| 4 | `VICTORY` 4, `TIME_LIMIT` 0 | none | 13,500 | slot 7 wins alone, type 6 |
+| 5 | `VICTORY` 4, `TIME_LIMIT` 0, `GAME_RULES` 8 | 1 2 3 1 2 3 1 2 | 14,883 | the limit passes on 13,500; the human is conquered, type 0 |
+| 6 | `VICTORY` 5, `CHAIRS` 0, `TEAM_STYLE` 0 | 0 0 1 1 0 0 1 1 | 1,800 | the human falls alone, type 4 |
+| 7 | `VICTORY` 5, `CHAIRS` 0 | none, then 0 0 0 0 1 1 1 | 5,400 | slots 4 and 5 on 1,800, 2 and 6 on 3,600, the human on 5,400 |
+
+**Three choices the walks made.**
+
+- **Games 1 and 2 take different splits.** On one split of four and four they
+  close on the same frame with the same winners, scores and orders: one game.
+- **Game 6 takes a split of its own.** On the recipe's pairs its scores on the
+  close are row 2003's, seat for seat, so its take would be that row's twin.
+  `TEAM_STYLE` 0, 8 and 11 are one game in ours, so one of the three is
+  given.
+- **Game 7's human is on no team.** The team way asks teams 0 to 3 alone, so
+  the human sits out two rounds. The second leaves team 1 with one seat, and
+  the third goes the seat way.
+
+**The ways with no game:**
+
+- **Global Government** under `VICTORY` 0: ours keeps no
+  `GLOBAL_GOVERNMENT_BONUS` (a named `SEAM`), and a page cannot set it.
+- **`TIME_LIMIT` entry 8**: `rules.xml` names it "Custom Scenario". Outside a
+  scenario the limit is -1, past on frame 0, so a take holds no state to
+  compare. Ours refuses the entry by name (`custom_time_limit`). In a scenario
+  it is `custom_time_limit`, and a page is none.
+- **A tie, and a round put off by a conquest**: twenty candidate walks of the
+  chairs, over `CHAIRS` 0, 1, 3 and 5 and the four `ELIMINATION`s, hold
+  neither. No computer is conquered in any of them, and the human's conquest
+  ends the game.
+
+**Not established**:
+
+- **What the original does on the eight.** Nothing is taken. Each row above is
+  one reading walked by ours.
+- **What else `TEAM_STYLE` 0 (Diplomacy) moves in the original.** Ours reads it
+  in few places, and no declared game has set it with this arm.
+- **The declaration**: the rows, the runs (2850 to 2857), the files and the
+  wars.
 
 ## 214. Reserved for the next item on the parity track
 

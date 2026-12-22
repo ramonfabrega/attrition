@@ -1395,26 +1395,61 @@ pub(in crate::diff) mod tests {
         })
     }
 
-    /// **The count by games is the rows less the twins** (item 5473): on
-    /// the folded set every twin's rows are declared, so the games are the
-    /// rows less [`crate::diff::twins::TWINS`]' length, and a fold that
-    /// drops a twin's battery leaves its twin counted as a row not whole.
-    /// Seen red with `games_count` answering `(whole, of)`.
+    /// **The count by games is the count of distinct roots** (item 5489):
+    /// each declared row stands for its [`crate::diff::twins::TWINS`] root,
+    /// or for itself, the games are the distinct ones, and one is whole
+    /// when every row that stands for it is. Counted here off the folded
+    /// rows, never by [`crate::diff::twins::games`]' subtraction, which
+    /// this test repeated to itself before. A twin listed twice, or one no
+    /// folded battery declares, parts the two. That the roots are the
+    /// original's is the takes' own to say (`twins::tests`). Seen red with
+    /// row 2006's entry doubled, and with a parted twin's group left whole.
     #[test]
-    fn the_count_by_games_is_the_rows_less_the_twins() {
+    fn the_count_by_games_is_the_distinct_roots_of_the_folded_rows() {
         use crate::diff::twins::TWINS;
+        use std::collections::BTreeMap;
         let folded = folded();
-        let (whole, of) = parity_count(&folded);
-        let (gw, g) = games_count(&folded, whole, of);
-        assert_eq!(g, of - TWINS.len(), "one game a twin group");
-        assert!(
-            gw <= g && gw <= whole,
-            "{gw} whole of {g}, {whole} rows whole"
-        );
-        if whole == of {
-            assert_eq!(gw, g, "every row whole: every game whole");
+        let rows: Vec<((usize, usize), bool)> = folded
+            .iter()
+            .flat_map(|b| {
+                (0..b.table.len()).map(|k| {
+                    let whole = b.scores[k]
+                        .as_ref()
+                        .is_some_and(crate::diff::held_out::whole_now);
+                    ((b.table[k].row, b.run_of(k)), whole)
+                })
+            })
+            .collect();
+        // Every declared row, and every one but a twin's root parted.
+        for part in [None, Some((1021, 2825)), Some((9, 2582))] {
+            let whole_at = |id: (usize, usize)| {
+                Some(id) != part && rows.iter().any(|(r, whole)| *r == id && *whole)
+            };
+            let mut games: BTreeMap<(usize, usize), bool> = BTreeMap::new();
+            for (id, _) in &rows {
+                let root = TWINS
+                    .iter()
+                    .find(|t| (t.row, t.run) == *id)
+                    .map_or(*id, |t| (t.of_row, t.of_run));
+                *games.entry(root).or_insert(true) &= whole_at(*id);
+            }
+            let want = (games.values().filter(|w| **w).count(), games.len());
+            let rows_whole = rows.iter().filter(|(id, _)| whole_at(*id)).count();
+            assert_eq!(
+                crate::diff::twins::games(rows_whole, rows.len(), TWINS, |row, run| {
+                    whole_at((row, run))
+                }),
+                want,
+                "parted: {part:?}"
+            );
         }
-        assert_eq!(games_count(&folded, 10, 10).1, 10 - TWINS.len());
+        // The headline's count is that one, with the games no battery holds.
+        let (whole, of) = parity_count(&folded);
+        let (held, held_of) = held_out_count(&folded);
+        assert_eq!(held_of, rows.len());
+        let (gw, g) = games_count(&folded, whole, of);
+        let (hw, h) = games_count(&folded, held, held_of);
+        assert_eq!((gw - hw, g - h), (whole - held, of - held_of));
     }
 
     /// **The handoff's parity line is the pinned sample** (the pass of

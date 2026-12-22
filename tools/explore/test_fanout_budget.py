@@ -8,6 +8,7 @@ host reached load 346 and the booking gate's guard step was killed at
 door a pool's width comes through; the scan below keeps it the only one.
 """
 import ast
+import fcntl
 import io
 import os
 from pathlib import Path
@@ -125,6 +126,37 @@ class Fanout(unittest.TestCase):
             self.assertFalse(worker.is_alive())
             self.assertEqual(got, [4])
             self.assertEqual(refused_while_full, [], 'a full budget was scanned')
+
+    def test_a_lease_closes_its_slots_under_the_admission_lock(self):
+        # The pass of 2026-12-21, second, reader B's F9: `close` let its
+        # slots go one at a time outside `admission.lock`, so the one read
+        # `fanout` takes of the free slots could land half way through and
+        # admit a waiting pool narrow. While a reader or an admission holds
+        # the lock, not one slot goes.
+        with tempfile.TemporaryDirectory() as d:
+            lease = budget.Lease(d, 4, 1024)
+            self.assertTrue(lease.try_acquire())
+            with (Path(d) / 'admission.lock').open('r') as mutex:
+                fcntl.flock(mutex, fcntl.LOCK_SH)
+                closer = threading.Thread(target=lease.close)
+                closer.start()
+                time.sleep(0.2)
+                during = len(budget._status(d))
+            closer.join(10)
+            self.assertFalse(closer.is_alive())
+            self.assertEqual(during, 4, 'slots were let go under a reader of the budget')
+            self.assertEqual(held(d), 0)
+            lease.close()
+
+    def test_a_lease_whose_directory_is_gone_still_closes(self):
+        with tempfile.TemporaryDirectory() as d:
+            lease = budget.Lease(d, 2, 1024)
+            self.assertTrue(lease.try_acquire())
+        fds = list(lease.fds)
+        lease.close()
+        for fd in fds:
+            with self.assertRaises(OSError):
+                os.fstat(fd)
 
     def test_two_seats_side_by_side_share_the_budget_rather_than_add(self):
         with tempfile.TemporaryDirectory() as d:

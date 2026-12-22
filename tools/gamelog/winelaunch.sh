@@ -197,7 +197,15 @@ ron_lane_take () {
   _ron_lane_free || return 75
   RON_LANE_TAKEN=${1:-$$}
   _ron_lane_write "$RON_LANE_TAKEN" "$RON_LANE_TAKEN"
+  # The exit is the lock's: read back, the take holds the lane or it does
+  # not. It was the log line's, so an append that failed answered 1 with the
+  # lane held by the pid it was taken for (5492b, item 5489).
+  if [[ ! -r "$RON_LANE_LOCK" || "$(sed -n 1p "$RON_LANE_LOCK")" != "$RON_LANE_TAKEN" ]]; then
+    print -u2 "ron_wine: could not write the lane's lock ($RON_LANE_LOCK); the lane is not taken."
+    return 1
+  fi
   _ron_lane_log take "$RON_LANE_TAKEN" "${${RON_LANE_POOL:+pool}:-hand}"
+  return 0
 }
 
 ron_lane_release () {
@@ -218,8 +226,9 @@ ron_lane_release () {
       return 1
     fi
   done
-  command rm -f -- "$RON_LANE_LOCK"
+  command rm -f -- "$RON_LANE_LOCK" || return 1
   _ron_lane_log release "$mine"
+  return 0
 }
 
 # **The display is held awake for the game's life** (2026-12-21). After the

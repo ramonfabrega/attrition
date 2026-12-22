@@ -96,7 +96,12 @@ impl Family {
             ),
             Family::CellChain => (&["cell_chain("], &["fn cell_chain("]),
             Family::Tregion => (&["tregion_alt("], &["fn tregion_alt("]),
-            Family::Alive => (&[".alive()"], &["fn alive("]),
+            // `Unit::alive)` is the call by path (item 5489): `unit_by_o`
+            // hands the predicate over, so its own callers are the sites.
+            Family::Alive => (
+                &[".alive()", "Unit::alive)", "unit_by_o("],
+                &["fn alive(", "fn unit_by_o("],
+            ),
             Family::ObjectNumber | Family::ActionOrder => return None,
         })
     }
@@ -1243,16 +1248,18 @@ fn sites() -> impl Iterator<Item = &'static Site> {
 /// The item's count: the sites read at their address, of the lister's
 /// total (rows; a row is one function's lines of one family). 131 of 136
 /// at item 5062's tree; item 5454 adds the 237 rows of [`Family::Alive`],
-/// every one read.
-const READ_AT_ADDRESS: (usize, usize) = (368, 373);
+/// every one read, and item 5489 its 15 of the call by path.
+const READ_AT_ADDRESS: (usize, usize) = (383, 388);
 
 /// [`Family::Alive`]'s count (item 5454): the rows that agree with the
 /// original, of the family's 237. 0 at the lister's first act, with
 /// `Unit::alive` asking hit points where the readers found the original
 /// asking the slot's bit at 169, nothing at 41, the map at 11 and another
 /// field at 5 (11 have no counterpart). 169 with the flip: `Unit::alive`
-/// answers the slot's bit, and every B row is built.
-const ALIVE_AGREE: (usize, usize) = (169, 237);
+/// answers the slot's bit, and every B row is built. 174 of 252 with the
+/// 15 rows the spelling had missed (item 5489): `unit_by_o` and its callers,
+/// 5 of them asking the bit, 8 nothing, 2 lookups.
+const ALIVE_AGREE: (usize, usize) = (174, 252);
 
 /// The build's count (item 5082): the sites that agree with the original —
 /// [`Verdict::Agrees`] and [`Verdict::Built`] — of the lister's total.
@@ -1265,8 +1272,9 @@ const ALIVE_AGREE: (usize, usize) = (169, 237);
 /// case 10 alone; 115 with item 5203's `do_move` captain retarget, `near`
 /// read by its number; 116 with item 5432's `do_cast_targeted`, the
 /// liveness kill on the slot's bit after the pair; 285 of 373 with item
-/// 5454's 237 rows of `Unit::alive`'s callers, 169 built by its flip.
-const AGREE: (usize, usize) = (285, 373);
+/// 5454's 237 rows of `Unit::alive`'s callers, 169 built by its flip; 290
+/// of 388 with item 5489's 15, 5 built by the same flip.
+const AGREE: (usize, usize) = (290, 388);
 
 /// The production lines of `text` up to an inline `#[cfg(test)] mod`, each
 /// with its 1-based number and its enclosing function's name.
