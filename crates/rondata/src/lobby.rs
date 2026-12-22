@@ -1340,7 +1340,7 @@ mod tests {
         for name in &files.kept {
             // The block is the file's head, some 6 KB for eight seats.
             let mut raw = Vec::new();
-            let file = crate::capture::open(&dir.join(name)).expect("a capture");
+            let file = crate::capture::open(dir.join(name)).expect("a capture");
             file.take(1 << 16).read_to_end(&mut raw).expect("a head");
             let text: String = raw
                 .iter()
