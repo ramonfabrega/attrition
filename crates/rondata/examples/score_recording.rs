@@ -1,4 +1,5 @@
 //! Score a recording against a checksum log or a verified native capture directory.
+//! `--orders-before STATE GAME.rcx` prints the recording's orders nearest before a state instead.
 use rondata::checksum::{CHECKSUM_LINES, playback};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
@@ -56,8 +57,21 @@ impl Capture {
 fn run() -> Result<bool, String> {
     let args: Vec<_> = std::env::args_os().skip(1).collect();
     let [install, recording, take] = args.as_slice() else {
-        return Err("usage: score_recording INSTALL GAME.rcx TAKE_DIRECTORY|rontrace.log".into());
+        return Err(
+            "usage: score_recording INSTALL GAME.rcx TAKE_DIRECTORY|rontrace.log\n       \
+                    score_recording --orders-before STATE GAME.rcx"
+                .into(),
+        );
     };
+    if install == "--orders-before" {
+        let state = recording.to_str().and_then(|s| s.parse().ok());
+        let state = state.ok_or("--orders-before takes a state's number")?;
+        let rec = rondata::recgame::read(&take.to_string_lossy()).map_err(|e| format!("{e}"))?;
+        for order in rondata::input::nearest_before(&rec, state) {
+            println!("{}", rondata::input::told(&order));
+        }
+        return Ok(true);
+    }
     let (install, recording, take) = (Path::new(install), Path::new(recording), Path::new(take));
     let mut sums_only = None;
     let score = if take.is_dir() {
@@ -111,6 +125,12 @@ fn run() -> Result<bool, String> {
             print!("\n  {detail}");
         }
         println!();
+    }
+    // The original's close is the receipt's `last_frame`; a game it ends on
+    // state `l` is over in ours on `l + 1` (`rondata::diff::game_end`).
+    match score.over {
+        Some(f) => println!("ours is over: state {f}"),
+        None => println!("ours is over: on no state"),
     }
     // A take that holds sums names no leaf: one take keeps every parted
     // line's ranges to the game's end, and no line that is whole.

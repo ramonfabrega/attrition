@@ -15,7 +15,11 @@ pub struct Score {
     /// First differing state, our Adler (None for an unimplemented record)
     /// and the Adler in the original's trace, for each state line.
     pub first: [Option<(i32, Option<u32>, u32)>; 12],
-    /// The first state our walk holds `Sim::game_over` on, if any.
+    /// The first state our walk holds `Sim::game_over` on, if any. A
+    /// capture that stops short of the file's close runs one tick more for
+    /// it: the original prints no set after the tick that ends its game, so
+    /// a game closed on state `l` is over in ours on `l + 1`
+    /// (`diff::game_end`).
     pub over: Option<i32>,
     /// True when the final scored state is the file's explicit closing package.
     pub through_closing: bool,
@@ -195,6 +199,11 @@ fn score(
             stream.apply(frame, &mut built);
             built.sim.command().tick();
         }
+    }
+    if over.is_none() && matches!(end, Endpoint::Capture(_)) && closing.is_none_or(|c| last < c) {
+        stream.apply(last, &mut built);
+        built.sim.command().tick();
+        over = built.sim.game_over().then_some(last + 1);
     }
     Ok(Score {
         states: last as u32 + 1,

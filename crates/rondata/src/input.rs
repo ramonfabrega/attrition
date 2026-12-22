@@ -95,6 +95,33 @@ pub fn input(rec: &RecGame) -> Vec<Input> {
     out
 }
 
+/// **The orders nearest before a state** (item 5502's reading, `docs/CLIENT_INPUT.md`
+/// §114.5): every input of the last frame that has one before `state`, in
+/// the file's order. The orders of frame `f` are first seen on state
+/// `f + 1`, so an order on `state` itself is not before it. Empty when none is.
+pub fn nearest_before(rec: &RecGame, state: i32) -> Vec<Input> {
+    let mut all = input(rec);
+    all.retain(|i| i.frame < state);
+    let last = all.last().map(|i| i.frame);
+    all.retain(|i| Some(i.frame) == last);
+    all
+}
+
+/// One order as a line reads it: the frame, the slot, the kind under the
+/// engine's own name, and the arguments as [`Command`] holds them.
+pub fn told(i: &Input) -> String {
+    let all = format!("{:?}", i.cmd);
+    let args = all.split_once(' ').map_or("", |(_, a)| a);
+    format!(
+        "frame {}, slot {}: {} {args}",
+        i.frame,
+        i.play,
+        i.cmd.name()
+    )
+    .trim_end()
+    .to_owned()
+}
+
 /// The wire's `queued` field, as the simulation's enqueue mode.
 ///
 /// `docs/ORDERS.md` §1.5: 0 ctrl-click, 1 shift-click, 2 plain click. The
@@ -2584,6 +2611,44 @@ mod tests {
     /// minted and held out under `~/ron-golden/recordings`: none. A file
     /// that arrives with one turns this red, and that is the day the
     /// selection write moves under the test.
+    /// The orders of frame `f` make state `f + 1`: one on the parted state
+    /// is not before it, a paused frame's packages are all told, and the
+    /// camera's are no orders.
+    #[test]
+    fn the_nearest_orders_before_a_state_are_the_last_frame_s() {
+        let pack = |frame, play, cmds: &[Command]| crate::recgame::Package {
+            frame,
+            play,
+            valid: 0,
+            stamp: 0,
+            data: crate::commands::encode(cmds),
+        };
+        let group = Command::Group {
+            who: 0,
+            objects: vec![7, 9],
+        };
+        let rec = RecGame {
+            packages: vec![
+                pack(30, 0, &[group, Command::Stance { stance: 2 }]),
+                pack(30, 1, &[Command::Halt]),
+                pack(60, 0, &[Command::PlayerSpeed { accum: [0; 8] }]),
+                pack(90, 0, &[Command::Halt]),
+            ],
+            ..Default::default()
+        };
+        let at = |state| -> Vec<String> { nearest_before(&rec, state).iter().map(told).collect() };
+        assert_eq!(
+            at(90),
+            [
+                "frame 30, slot 0: group { who: 0, objects: [7, 9] }",
+                "frame 30, slot 0: stance { stance: 2 }",
+                "frame 30, slot 1: halt",
+            ]
+        );
+        assert_eq!(at(91), ["frame 90, slot 0: halt"]);
+        assert!(at(30).is_empty());
+    }
+
     #[test]
     fn no_group_on_disk_names_another_who() {
         let g = |who: i8, leader: i32| Input {
