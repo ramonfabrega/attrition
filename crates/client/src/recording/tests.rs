@@ -178,7 +178,6 @@ fn a_game_saved_and_loaded_is_the_live_game_on_its_frame() {
     let Some(root) = crate::driven::install() else {
         return;
     };
-    let root = PathBuf::from(root);
     let tmp = std::env::temp_dir().join(format!("attrition-5318-{}", std::process::id()));
     let logs = tmp.join("empty-logs");
     std::fs::create_dir_all(&logs).unwrap();
