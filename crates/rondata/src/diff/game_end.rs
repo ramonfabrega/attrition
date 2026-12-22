@@ -317,13 +317,13 @@
 /// The pass of 2026-12-22, the thirty-seventh (runs 2850 to 2857) and the
 /// thirty-eighth (runs 2858 to 2865): (151, 151) -> (164, 166). The original
 /// closes fifteen of the sixteen, thirteen on the frame `PREDICTED` and
-/// `THIRTY_EIGHTH_PREDICTED` name. **Three parted games end otherwise in
+/// `THIRTY_EIGHTH_PREDICTED` name. **Two parted games end otherwise in
 /// ours**: row 2017 (run2859, the Tech Race) closes on 11587, a `Leader::victory`, and
 /// ours is not over there (predicted 12362); row 2019 (run2861,
-/// `ELIMINATION` 2) closes on 21309 and ours is over on 20807; row 2020
-/// (run2862, `ELIMINATION` 3) is not over at 24000, so it is no closed row,
-/// and ours is over on 14597 (14631 until item 5532). Each parts its lines long before its end
-/// (2733, 14587, 13855), so none of the three says an end arm is wrong.
+/// `ELIMINATION` 2) closes on 21309 and ours is over on 20807. Each parts its
+/// lines long before its end (2733, 14587), so neither says an end arm is
+/// wrong. Row 2020 (run2862, `ELIMINATION` 3) is not over at 24000 on either
+/// side since item 5536 (ours was over on 14597), so it is no closed row.
 /// Item 5534 made row 2017 whole: (164, 166) -> (165, 166). Ours is over on
 /// 11588 with the original, a Tech Race (`victory_type` 3) won by the team of
 /// slots 4 and 6. Item 5535 closed the last: (165, 166) -> (166, 166), row

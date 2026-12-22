@@ -1457,6 +1457,22 @@ fn the_script_s_repair_order_swarms_a_pushed_record_of_each_citizen() {
     }
 }
 
+/// **A defeated ally's embargo still binds** (item 5536):
+/// `get_nuke_embargo@006d52c0:23` walks the allies on `leader_flags & 1`,
+/// which a defeat keeps.
+#[test]
+fn a_defeated_ally_s_nuke_embargo_still_binds() {
+    let mut sim = fx().sim;
+    sim.make_allies(0, 1);
+    sim.combat.nukes.stamp = vec![0, 100];
+    sim.frame = 100;
+    let base = sim.tables.tuning.nuke_embargo_base;
+    assert_ne!(base, 0);
+    assert_eq!(sim.nuke_embargo(0), base);
+    sim.leaders.defeated[1] = true;
+    assert_eq!(sim.nuke_embargo(0), base);
+}
+
 /// **The knowledge override asks no `type_avail`** (item 5534, row 2017's
 /// 2733): `make_stuff@006c8af0`'s `0x6c8c1c` compares the head's own
 /// knowledge cost, and `get_cost` prices a good the leader cannot use beside

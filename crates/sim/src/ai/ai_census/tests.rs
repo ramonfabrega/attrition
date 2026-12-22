@@ -1290,3 +1290,38 @@ fn an_ally_lends_its_sight_only_from_its_own_turn_in_the_meeting_loop() {
     assert!(sim.has_met(2, 3), "the met bit is set both ways");
     assert!(sim.has_met(3, 0), "seat 0's building holds 3's own bit");
 }
+
+/// **A defeated leader's cities still fill a region** (item 5536):
+/// `plan_strategy@006b9620:1540` sums `reg_cities` over `leader_flags & 1`,
+/// which a defeat keeps, so three of its cities and one of mine are the
+/// four that take the thin bit off 192 cells.
+#[test]
+fn a_defeated_leader_s_cities_still_fill_the_region() {
+    let mut f = fix();
+    f.sim.world.set_sea_map(1);
+    build(&mut f.sim, 1, f.village, 20, 20);
+    force_build(&mut f.sim, 0, f.village, 40, 20);
+    force_build(&mut f.sim, 0, f.village, 20, 40);
+    force_build(&mut f.sim, 0, f.village, 40, 40);
+    f.sim.leaders.defeated[0] = true;
+    f.sim.census(1);
+    let r = f.sim.world.region_of(Cell::new(5, 5)).unwrap() as usize;
+    assert_eq!(f.sim.ai.ai[1].census.strategy[r] & 1, 0);
+}
+
+/// **A defeated leader's city keeps a resource region from being empty**
+/// (item 5536): `plan_strategy@006b9620:1623` asks `leader_flags & 1` and
+/// the leader's cities there.
+#[test]
+fn a_defeated_leader_s_city_holds_a_resource_region() {
+    let mut f = fix();
+    build(&mut f.sim, 0, f.village, 20, 20);
+    let r = f.sim.world.region_of(Cell::new(5, 5)).unwrap();
+    f.sim
+        .world
+        .or_region_flags(r, crate::world::analyze::REGION_RESOURCE);
+    f.sim.ai.ai[1].census.reg_cities = vec![0; 64];
+    assert!(!f.sim.empty_resource_region(1, usize::from(r) + 1, r));
+    f.sim.leaders.defeated[0] = true;
+    assert!(!f.sim.empty_resource_region(1, usize::from(r) + 1, r));
+}
