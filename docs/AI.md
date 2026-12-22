@@ -1194,7 +1194,7 @@ has a claim to compare against. The derivation is
    | `Army::find_besieged_city@006f58b0:33` | `& 1` | counts |
    | `Army::find_target@006f69b0:117`, the two sea averages | `& 1` | counts |
    | `Army::find_target@006f69b0:162`, the cities | `& 2` | skipped |
-   | `Leaders::max_age@006b8370`, `max_enemy_age@006b8300` | `& 2` | skipped |
+   | `Leaders::max_age@006b8370` | `& 2` | skipped |
    | `Leaders::max_human_age@006b8470`, `max_human_cities@006b8580` | `& 6` | skipped |
    | `Leaders::best_human_age_stamp@006b81e0` | `& 7` | skipped |
    | `compute_site_stats@006cd040:464`, the enemy capitals | `& 2` | skipped |
