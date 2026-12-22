@@ -2159,15 +2159,6 @@ impl App {
         // `0`..`9`, or F1..F8 as 10..17, as `Console::on_key_down` numbers
         // them.
         if self.ctrl {
-            if let Key::Character(c) = key
-                && c.eq_ignore_ascii_case("m")
-            {
-                if let Some(a) = &mut self.audio {
-                    let muted = a.toggle_mute();
-                    println!("AUDIO {}", if muted { "muted" } else { "unmuted" });
-                }
-                return;
-            }
             let hot = match key {
                 Key::Character(c) => c
                     .chars()

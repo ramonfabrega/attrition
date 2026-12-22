@@ -578,7 +578,6 @@ pub struct MixerState {
     music: Option<Voice>,
     pub sfx_gain_q8: i32,
     pub music_gain_q8: i32,
-    pub muted: bool,
 }
 
 impl Default for MixerState {
@@ -588,7 +587,6 @@ impl Default for MixerState {
             music: None,
             sfx_gain_q8: 200,  // ~0.78
             music_gain_q8: 90, // ~0.35 background bed
-            muted: false,
         }
     }
 }
@@ -623,13 +621,6 @@ impl MixerState {
     /// Mix all active voices and music into interleaved stereo `out`.
     pub fn mix_into(&mut self, out: &mut [i16]) {
         out.fill(0);
-        if self.muted {
-            if let Some(m) = &mut self.music {
-                m.cursor = (m.cursor + out.len()).min(m.clip.samples.len());
-            }
-            self.voices.clear();
-            return;
-        }
         let mut accum = vec![0i32; out.len()];
         if let Some(m) = &mut self.music {
             let avail = m.clip.samples.len().saturating_sub(m.cursor);
@@ -809,7 +800,6 @@ struct AfplaySink {
     track: Arc<(Mutex<SupervisorState>, Condvar)>,
     music_gen: u64,
     last_query: Option<Instant>,
-    muted: bool,
 }
 
 impl AfplaySink {
@@ -882,7 +872,6 @@ impl AfplaySink {
             track,
             music_gen: 0,
             last_query: None,
-            muted: false,
         })
     }
 
@@ -899,17 +888,7 @@ impl AfplaySink {
         (!s.is_empty() && !s.contains(['\n', '\r', '\0'])).then_some(s)
     }
 
-    fn stop_all(&mut self) {
-        if let Ok(mut st) = self.track.0.lock() {
-            st.music_done_gen = st.music_done_gen.max(self.music_gen);
-        }
-        self.send("X\n");
-    }
-
     fn play_sfx(&mut self, path: &Path) {
-        if self.muted {
-            return;
-        }
         let Some(p) = Self::clean_path(path) else {
             return;
         };
@@ -917,10 +896,6 @@ impl AfplaySink {
     }
 
     fn set_music(&mut self, path: &Path) {
-        if self.muted {
-            self.stop_all();
-            return;
-        }
         let Some(p) = Self::clean_path(path) else {
             return;
         };
@@ -948,14 +923,6 @@ impl AfplaySink {
             self.send("Q\n");
         }
         false
-    }
-
-    fn toggle_mute(&mut self) -> bool {
-        self.muted = !self.muted;
-        if self.muted {
-            self.stop_all();
-        }
-        self.muted
     }
 
     #[cfg(test)]
@@ -1348,11 +1315,6 @@ impl AudioEngine {
         }
     }
 
-    /// Toggle mute and return the new mute state.
-    pub fn toggle_mute(&mut self) -> bool {
-        self.sink.toggle_mute()
-    }
-
     fn combat_tags_for_obj(
         &self,
         sim: &sim::Sim,
@@ -1506,11 +1468,7 @@ impl AudioEngine {
             }
             self.last_ages = Some(tech.ages);
         }
-        if playing
-            && !self.sink.muted
-            && !self.bank.music_tracks.is_empty()
-            && self.sink.music_finished()
-        {
+        if playing && !self.bank.music_tracks.is_empty() && self.sink.music_finished() {
             let rel = self.bank.music_tracks[self.track_idx % self.bank.music_tracks.len()].clone();
             self.track_idx = self.track_idx.wrapping_add(1);
             if let Some(path) = self.bank.resolve_track(&rel) {
@@ -1607,13 +1565,6 @@ mod tests {
         assert_eq!(buf, [i16::MAX, i16::MIN, i16::MAX, i16::MIN]);
         assert!(mixer.voices.is_empty(), "finished voices pruned");
         assert!(mixer.music_finished(), "music reached end");
-
-        mixer.muted = true;
-        mixer.set_music(bed);
-        mixer.play_sfx(loud);
-        mixer.mix_into(&mut buf);
-        assert_eq!(buf, [0, 0, 0, 0]);
-        assert!(mixer.music_finished(), "muted music still advances cursor");
     }
 
     #[test]

@@ -7373,11 +7373,12 @@ impl Input {
                 if self.building {
                     // `KeyMap::lookup`'s walk: the first entry on the whole
                     // key, ctrl and all, whose type the selection holds, in
-                    // enum order (item 5347). Alt is on no typed entry.
-                    let Mods { ctrl, alt, .. } = self.mods;
+                    // enum order (item 5347). Alt is on no typed entry, nor
+                    // shift on a ctrl one, whose key comes bare (item 5519).
+                    let Mods { shift, ctrl, alt } = self.mods;
                     let typed = typed_rows()
                         .into_iter()
-                        .filter(|r| r.1 == k && r.2 == ctrl && !alt)
+                        .filter(|r| r.1 == k && r.2 == ctrl && !alt && !(ctrl && shift))
                         .find(|r| holds_type(view.scene, &self.selection, r.3));
                     // The panel's keys (item 5506, §113.4): 148, 191 and
                     // 274 to 276, yielding to a typed row of a lower entry.

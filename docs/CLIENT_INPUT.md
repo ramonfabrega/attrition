@@ -12084,19 +12084,19 @@ and mode from the install, through the option's arm as this document reads it.
 
 | pressed | agree | red |
 |---|---|---|
-| the 310 rows | 309 | 1: ctrl M (301) |
-| the 167 of them a decided game stops, the game decided | 1 | 166 |
+| the 310 rows | 310 (309 before item 5519) | 0 |
+| the 167 of them a decided game stops, the game decided | 0 | 167 |
 | three states no row holds | 0 | 3 |
 
-**So P21 by a press is 309 of 360.** All 310 were reached. What each red is:
+**So P21 by a press is 310 of 360.** All 310 were reached. What each red is or was:
 
-- **Ctrl M** (301, a Stable's ctrl `_UPGRADE` with param 261, the War Elephants) queues 261 in the original. Ours'
-  mute takes the key in `App::game_key` ahead of the layer. The original has no mute key. Only the line's own nation is
-  offered it, so the row is pressed with slot 0 of that nation.
+- **Ctrl M, built (item 5519)** (301, a Stable's ctrl `_UPGRADE` with param 261, the War Elephants) queues 261 in the
+  original. A mute of ours took the key, and ctrl shift M with it, ahead of the layer. The original has no mute key, so
+  the mute is gone and no other key has it (DECISIONS 207 §2); ctrl shift M does nothing, as there. Only the line's own
+  nation is offered 301, so the row is pressed with slot 0 of that nation.
 - **A decided game** (`semaphore[0] & 0x40`): `Options::exec@007188c0` returns at `caseD_3`, ahead of its second and third
   switches, so every order, pick, craft, train, research and placement does nothing. A page's opener comes before it and asks
-  `Group::can_activate(1)`, 0 under the same bit. Ours asks `App::decided` on none of these keys. The one row that
-  agrees is 301, for the wrong reason: the mute has it.
+  `Group::can_activate(1)`, 0 under the same bit. Ours asks `App::decided` on none of these keys.
 - **Ctrl E with a build page open** orders the exploring in both, and `Options::do_auto_explore@0071cbf0` ends in
   `Options::reset`, which shuts the page. Ours leaves it up.
 - **The keypad's `.`** is Delete to `KeyMap::lookup@007d4780` (`0x6e` read as `0x2e`): entry 147 plain, 148 with ctrl.

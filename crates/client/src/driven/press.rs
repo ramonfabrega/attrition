@@ -1,6 +1,6 @@
 //! **P21 counted by a press** (item 5512, `docs/CLIENT_INPUT.md` §113.6).
 //! `play::keys::count` compares two tables' rows and never the window's
-//! path, so ctrl M counted while the window's mute took it. Here every row
+//! path, so ctrl M counted while a mute of ours took it. Here every row
 //! of [`keys::answered`] is a key delivered to the window
 //! ([`App::deliver`], the door `window_event` uses) on a started game, with
 //! what its entry needs selected ([`needs`]), and the press's whole effect
@@ -749,7 +749,7 @@ fn gated(r: &Row) -> bool {
 /// reads as Delete), the page open, and what the original does.
 /// `Options::do_auto_explore@0071cbf0` ends in `Options::reset`, the mode
 /// back to standard.
-fn states() -> [(&'static str, usize, i32, Option<i32>, Want); 3] {
+fn states() -> [(&'static str, usize, i32, Option<i32>, Want); 4] {
     let explore = Command::Unitmask {
         mask: 0x100,
         set: -1,
@@ -776,35 +776,31 @@ fn states() -> [(&'static str, usize, i32, Option<i32>, Want); 3] {
             None,
             order(Command::Disband { all: 1 }),
         ),
+        // No entry is on it: the mute of ours went with ctrl M's.
+        ("ctrl shift M at a Stable", 301, 0x3_004d, None, Ok(vec![])),
     ]
 }
 
 /// **P21 by a press**: `(agree, red, unreached)` of [`keys::answered`]'s
 /// rows. The K of `play::keys::ORIGINAL_KEYS` is the three's sum; what the
 /// window does is the first alone.
-const PRESSED: (usize, usize, usize) = (309, 1, 0);
+const PRESSED: (usize, usize, usize) = (310, 0, 0);
 
-/// **The rows red by a press, owed to the build after item 5512**: ctrl M,
-/// the War Elephants' research at a Stable, which the window's mute takes
-/// first (`App::game_key`). This list and the two below are held both ways:
-/// a parting beside one is red, and so is a listed row that agrees.
-const OWED: [usize; 1] = [301];
-
-/// The [`states`] ours parts on.
+/// The [`states`] ours parts on, held both ways: a parting beside one is
+/// red, and so is a listed one that agrees.
 const OWED_STATES: [&str; 3] = ["ctrl E, a build page open", "keypad .", "ctrl keypad ."];
 
 /// **The decided game's**: of the rows [`gated`] names, those ours still
-/// answers there. All of them but 301, whose key the mute has.
-const DECIDED_AGREES: [usize; 1] = [301];
+/// answers there. All of them.
+const DECIDED_AGREES: [usize; 0] = [];
 
 /// `(red, pressed)` in a decided game.
-const DECIDED: (usize, usize) = (166, 167);
+const DECIDED: (usize, usize) = (167, 167);
 
 /// **P21 by a press, as found**: every [`keys::answered`] row pressed once
 /// on [`needs`]' state, its whole effect against [`want`]'s, and pressed
 /// again in a decided game where [`gated`] says it does nothing; then
-/// [`states`]. **Seen red** both ways with [`OWED`]
-/// naming 302 for 301.
+/// [`states`]. **Seen red** on ctrl M under the mute item 5519 took out.
 #[test]
 fn every_answered_row_does_by_a_press_what_its_entry_does() {
     let Some(mut start) = stage(false) else {
@@ -853,7 +849,7 @@ fn every_answered_row_does_by_a_press_what_its_entry_does() {
                 println!("UNREACHED {what}: {why}");
                 count.2 += 1;
             }
-            Ok(want) if judge(what.clone(), &got, &want, OWED.contains(&r.entry)) => count.0 += 1,
+            Ok(want) if judge(what.clone(), &got, &want, false) => count.0 += 1,
             Ok(_) => count.1 += 1,
         }
         if gated(r) {
