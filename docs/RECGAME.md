@@ -17988,7 +17988,8 @@ track starts its body's speeds at 0.
 
 *Item 5487, the lister of the thirty-seventh battery
 (`rondata::diff::held_thirty_seventh`), and item 5504, its declaration with its
-mint. The lines are reading-backed, held against the decompile export. Which
+mint; the thirty-eighth's pages are items 5518 and 5521. The lines are
+reading-backed, held against the decompile export. Which
 ways have fired is read off ours' end of each closed game (`game_end::ENDS`),
 whose tick the original's receipt confirms and whose winner it does not. The
 declaration is held against the value sweep's own files. No game is taken yet.*
@@ -18169,8 +18170,8 @@ frame, on a quieter game than the thirty-sixth's files gave.
 **Not established**:
 
 - **What the original does on any arm item 5510 built**: nine ways above have an
-  arm in ours and no game (`Reach::Next`). Eight have a page (below), walked in
-  ours alone.
+  arm in ours and no game (`Reach::Next`). Eight have a page and a minted file
+  (below), walked in ours alone.
 - **What the original does on the eight.** Nothing is taken. Each row above is
   one reading walked by ours.
 - **What else `TEAM_STYLE` 0 (Diplomacy) moves in the original.** Ours reads it
@@ -18182,13 +18183,12 @@ frame, on a quieter game than the thirty-sixth's files gave.
 **The pages** (item 5518, `rondata::diff::held_thirty_eighth`). Eight of the
 nine ways, each a page on the recipe (the sweep's base row, the Huge map, eight
 seats), walked in ours to its close, where it fires its own way and no other.
-The last two columns are ours' prediction, `THIRTY_EIGHTH_PREDICTED`. No row,
-run or file is declared.
+The last two columns are ours' prediction, `THIRTY_EIGHTH_PREDICTED`.
 
 | page | way | `VICTORY` and settings | teams, by seat | last frame | ours' end |
 |---|---|---|---|---|---|
 | 0 | a leader's own income | 8, `ECONWIN` 0 | none | 8,153 | slot 7 wins alone, type 5 |
-| 1 | the Tech Race | 9, `ENDING_TECHNOLOGY` 0 | 0 1 0 1 2 3 2 3 | 12,362 | slots 5 and 7 win, type 3 |
+| 1 | the Tech Race | 9, `ENDING_TECHNOLOGY` entry 0 (byte 1) | 0 1 0 1 2 3 2 3 | 12,362 | slots 5 and 7 win, type 3 |
 | 2 | the last city, `ELIMINATION` 0 | 2 | 0 1 0 0 0 0 0 0 | 18,519 | slot 1 falls, type 0 |
 | 3 | the capital, `ELIMINATION` 2 | 0 | 0 0 1 1 2 2 3 3 | 20,807 | slot 4 on 19,558 by type 0, the human by type 2 |
 | 4 | a city of its own race, `ELIMINATION` 3 | 0 | 0 1 1 0 0 1 1 0 | 14,631 | slot 7 on 13,817, the human, both type 3 |
@@ -18215,6 +18215,38 @@ run or file is declared.
   none yet.
 - **The ninth has no page**: a resignation while the capital's clock runs. `Sim::resign`
   does not carry the captor's arm there (a named `SEAM`).
+
+**The pages' declaration** (item 5521). Page `k` is row `PAGE_ROW0 + k`, rows
+2016 to 2023, run `run2858 + k`, reserved until the pass takes it. Each is a
+sweep page with only the named settings and the teams moved, held as the
+thirty-seventh's are, in the crate and against the sweep's file. `VICTORY` 0 is
+the base page's own value and has no sweep file, so pages 3 to 5 are held
+against their `ELIMINATION` value's. A page names a dropdown's entry;
+`ENDING_TECHNOLOGY`'s byte is its entry plus one. The wars are the journal's.
+
+| row | page | sweep file | moved off it, beside the teams |
+|---|---|---|---|
+| 2016 | 0 | v086 | `ECONWIN` 2 → 0 |
+| 2017 | 1 | v087 | `ENDING_TECHNOLOGY` 7 → 1 |
+| 2018 | 2 | v080 | `ELIMINATION` 1 → 0 |
+| 2019 | 3 | v077 | none |
+| 2020 | 4 | v078 | none |
+| 2021 | 5 | v078 | `STARTING_TOWN` 2 → 0 |
+| 2022, 2023 | 6, 7 | v080 | none |
+
+**Two humans are not the recipe's** (`PageHuman`):
+
+- **Row 2021's** is `nomad_rule`'s, beside `building_rule`: a start with no
+  building and three units. Each rule refuses the other's starts. Its three
+  packages are a `group` of one unit and a `disband`, on 12,000, 12,002, 12,004.
+- **Row 2023's** is the recipe's to 12,000, then `46 00 00 00 00`, `resign` of
+  play 0. **The form is the original's own**: heavengames 2135 (five persons,
+  build 03.02.12.0800) ends play 4's stream with `46 04 00 00 00`. Its payloads
+  are XORed with `e4 9d`, and this crate's reader refuses it, so no test holds
+  the find.
+
+**Each minted file, played back in ours, ends as the pages' table says**, eight
+of eight (`the_thirty_eighth_s_files_end_in_ours_as_predicted`).
 
 ## 214. The order arms a scored game enters
 
