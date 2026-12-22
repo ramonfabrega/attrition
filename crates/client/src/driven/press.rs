@@ -803,7 +803,8 @@ const DECIDED: (usize, usize) = (166, 167);
 /// **P21 by a press, as found**: every [`keys::answered`] row pressed once
 /// on [`needs`]' state, its whole effect against [`want`]'s, and pressed
 /// again in a decided game where [`gated`] says it does nothing; then
-/// [`states`]. **Seen red** on ctrl M with [`OWED`] empty.
+/// [`states`]. **Seen red** both ways with [`OWED`]
+/// naming 302 for 301.
 #[test]
 fn every_answered_row_does_by_a_press_what_its_entry_does() {
     let Some(mut start) = stage(false) else {
