@@ -68,6 +68,7 @@ refuses a brief at BACKSTOP, and a scoped gate is refused once the count
 passes what the seats could still hold. The depth is `tools/ctx.py`'s.
 """
 import argparse
+import datetime
 import json
 import os
 import re
@@ -459,6 +460,55 @@ def astra_line(ahead, waiver=None):
                    'Fast-forward where HEAD is its ancestor (git merge --ff-only <branch>), merge otherwise, '
                    f'gate whole, then brief; its item numbers are taken. {ASTRA_WAIVER}=<why> waives a branch '
                    'that is not to be merged')
+
+
+# The day's line (DECISIONS 134 §1, 135 §5; docs/LOOP.md, "The driver"):
+# fourteen points of the week a day, cumulative. The reading before each
+# spawn was prose, and on 2026-12-22 the driver seated a lane with the week
+# at 43 against a line of 42 and stopped it a minute later.
+DAY_POINTS = 14
+
+
+def week_reading(run=subprocess.run, now=None):
+    """`{pct, ts, days}` of the weekly window open now, by `lore limits`:
+    the percent used, when it was read, and the days begun since the reset
+    (the window's own, or one on demand inside it). `{why}` when it cannot
+    be read: lore's database locked, no such window, a boundary passed."""
+    now = now or datetime.datetime.now(datetime.timezone.utc)
+
+    def instant(text):
+        return datetime.datetime.fromisoformat(text.replace('Z', '+00:00'))
+    try:
+        out = run(['lore', 'limits', '--kind', 'seven_day', '--json'], capture_output=True, text=True, timeout=60)
+        if out.returncode != 0:
+            return {'why': f'`lore limits` exited {out.returncode}: {(out.stderr or out.stdout).strip()[:300]}'}
+        week = next((w for w in json.loads(out.stdout)['windows'] if w['kind'] == 'seven_day'), None)
+        if week is None:
+            return {'why': '`lore limits` lists no open seven_day window'}
+        since = instant((week.get('reset') or {}).get('at') or week['from'])
+        if not since <= now < instant(week['resetsAt']):
+            return {'why': f"`lore limits`' week ends {week['resetsAt']}, and it is {now.isoformat()}"}
+        return {'pct': float(week['pct']), 'ts': week['ts'], 'days': (now - since).days + 1}
+    except (OSError, subprocess.TimeoutExpired, ValueError, KeyError, TypeError, AttributeError) as e:
+        return {'why': f'`lore limits`: {type(e).__name__}: {e}'}
+
+
+def week_line(reading, waiver=None):
+    """`(ok, line)` for a lane's brief: none is composed with the week at or
+    past the day's line, or unread."""
+    if 'why' in reading:
+        ok, line = False, f"the week could not be read ({reading['why']})"
+    else:
+        line_at = DAY_POINTS * reading['days']
+        ok = reading['pct'] < line_at
+        line = (f"the week reads {reading['pct']:g} % (at {reading['ts']}), against the day's line of {line_at} "
+                f"({DAY_POINTS} a day, day {reading['days']})")
+    if ok:
+        return True, line
+    if waiver:
+        return True, f'{line}; overridden: {waiver}'
+    return False, (f"{line}: no lane is seated (docs/LOOP.md, 'The driver', the day's budget). "
+                   '`--past-line <why>` overrides it, for the pass')
 
 
 def landings_line(count, scoped, waiver=None):

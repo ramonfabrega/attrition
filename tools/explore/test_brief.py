@@ -943,6 +943,62 @@ class TheFrameNamesRowsTheWayCccDoes(unittest.TestCase):
         self.assertNotIn('ccc update att-', text)
 
 
+class TheWeekIsReadBeforeABrief(unittest.TestCase):
+    """The command itself, over a `lore` of the test's own on the PATH
+    (the pass of 2026-12-22, second). Item 99999 is booked nowhere, so the
+    refusal that names it is the one after the week's."""
+
+    def brief(self, lore, *argv):
+        import os
+        import subprocess
+        import tempfile
+        with tempfile.TemporaryDirectory() as home:
+            tool = Path(home) / '.local/bin/lore'
+            tool.parent.mkdir(parents=True)
+            tool.write_text('#!/bin/sh\n' + lore)
+            tool.chmod(0o755)
+            env = {k: v for k, v in os.environ.items() if k != 'CLAUDE_JOB_DIR'}
+            env.update(HOME=home, PATH=':'.join([str(tool.parent), '/opt/homebrew/bin', f'{home}/.bun/bin',
+                                                 f'{home}/.cargo/bin', env['PATH']]),
+                       ATTRITION_BACKSTOP_WAIVED='a test', ATTRITION_ASTRA_WAIVED='a test')
+            out = subprocess.run([sys.executable, str(ROOT / 'tools/brief.py'), '99999', '--kind', 'reading', *argv],
+                                 env=env, capture_output=True, text=True)
+        self.assertEqual((out.returncode, out.stdout), (2, ''), out.stderr)
+        return out.stderr
+
+    @staticmethod
+    def reading(pct):
+        import datetime
+        import json
+        now = datetime.datetime.now(datetime.timezone.utc)
+        def iso(hours):
+            return (now + datetime.timedelta(hours=hours)).isoformat().replace('+00:00', 'Z')
+        return "cat <<'EOF'\n" + json.dumps({'windows': [{
+            'kind': 'seven_day', 'pct': pct, 'ts': iso(-1), 'from': iso(-60), 'resetsAt': iso(108),
+            'reset': None}]}) + '\nEOF\n'
+
+    def test_a_week_past_the_line_composes_no_brief(self):
+        said = self.brief(self.reading(43))
+        self.assertIn('43 %', said)
+        self.assertIn("day's line of 42", said)
+        self.assertNotIn('99999', said)
+
+    def test_a_week_under_the_line_goes_on(self):
+        self.assertIn('books no item 99999', self.brief(self.reading(41)))
+
+    def test_a_locked_lore_composes_no_brief(self):
+        said = self.brief('echo "database is locked" >&2\nexit 1\n')
+        self.assertIn('could not be read', said)
+        self.assertIn('database is locked', said)
+        self.assertNotIn('99999', said)
+
+    def test_the_override_goes_on_and_an_empty_one_does_not(self):
+        said = self.brief(self.reading(43), '--past-line', 'the pass')
+        self.assertIn('overridden: the pass', said)
+        self.assertIn('books no item 99999', said)
+        self.assertNotIn('99999', self.brief(self.reading(43), '--past-line', ' '))
+
+
 class TheReflexReadsTheQueue(unittest.TestCase):
     def test_the_reflex_runs_the_suites_that_read_the_queue(self):
         # Parked 1188: `tools/guard.sh` ran no offline test, so a queue

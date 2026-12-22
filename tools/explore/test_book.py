@@ -806,5 +806,133 @@ class Structs(unittest.TestCase):
             s['nothing']
 
 
+# --- The hidden exit (the pass of 2026-12-22, second) ---
+#
+# `f24d3bfdd` claims item 5521's booking and holds only the seats' words: the
+# driver ran `book.py ... | tail`, the tool refused, the pipe hid its exit and
+# the next command committed the hand edits (`571386e81` is the booking). The
+# tool now makes the booking's commit itself, so no command depends on its
+# exit.
+
+class TheBookingIsItsCommit(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.dir.cleanup)
+        self.d = Path(self.dir.name)
+        self.repo = self.d / 'repo'
+        write_tree(self.repo)
+        self.queue = self.repo / 'docs' / 'QUEUE.md'
+        self.queue.parent.mkdir(exist_ok=True)
+        base = QUEUE.replace('Other: 3690 stands here too\n',
+                             'Other: 3690 stands here too\n' + CHECKSUM_LINE.format(194) + '\n')
+        self.queue.write_text(base.replace('## The queue\n\n', f'## The queue\n\n{LANES}\n\n'))
+        self.new = self.d / 'new.md'
+        self.new.write_text(NEW)
+        self.env = {'HOME': str(self.d), 'GIT_CONFIG_NOSYSTEM': '1',
+                    'GIT_AUTHOR_NAME': 't', 'GIT_AUTHOR_EMAIL': 't@t',
+                    'GIT_COMMITTER_NAME': 't', 'GIT_COMMITTER_EMAIL': 't@t'}
+        home = mock.patch.dict(os.environ, self.env)
+        home.start()
+        self.addCleanup(home.stop)
+        self.git('init', '-q', '-b', 'main')
+        self.git('add', '-A')
+        self.git('commit', '-q', '-m', 'base')
+        self.base = self.git('rev-parse', 'HEAD')
+
+    def git(self, *argv):
+        return subprocess.run(['git', *argv], cwd=self.repo, check=True, capture_output=True, text=True).stdout.strip()
+
+    def run_book(self, *argv):
+        err, out = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stderr(err), contextlib.redirect_stdout(out):
+            code = book.main(['--tree', str(self.repo), *argv])
+        return code, err.getvalue() + out.getvalue()
+
+    def seat(self):
+        """The driver's hand edit that `f24d3bfdd` committed alone."""
+        self.queue.write_text(self.queue.read_text().replace('every seat free', 'two are out'))
+
+    def test_a_refused_booking_behind_a_pipe_leaves_no_commit(self):
+        # The driver's own shape: the exit is the pipe's, 0, and the chain
+        # goes on. The next step (docs/LOOP.md, "The chain", 4) commits
+        # nothing, so HEAD stays where the refusal found it.
+        self.seat()
+        dirty = self.queue.read_text()
+        cmd = ' '.join(shlex.quote(a) for a in (
+            sys.executable, str(book.ROOT / 'tools' / 'book.py'), '4723', '--tree', str(self.repo), '--with',
+            str(self.new), '--line', 'no such words', 'x', '--message', 'Book 4723: the refusal'))
+        out = subprocess.run(['sh', '-c', f'{cmd} 2>&1 | tail -5'], capture_output=True, text=True)
+        self.assertEqual(out.returncode, 0)
+        self.assertIn('book.py refuses', out.stdout)
+        self.assertIn('nothing committed', out.stdout)
+        self.assertEqual(self.git('rev-parse', 'HEAD'), self.base)
+        self.assertEqual(self.queue.read_text(), dirty)
+
+    def test_a_booking_s_commit_holds_the_booking_and_the_seats_words(self):
+        self.seat()
+        code, said = self.run_book('4723', '--with', str(self.new), '-m', 'Book 4723: the refusal', '-m', 'A trailer.')
+        self.assertEqual(code, 0, said)
+        self.assertEqual(self.git('log', '-1', '--format=%B'), 'Book 4723: the refusal\n\nA trailer.')
+        self.assertEqual(self.git('rev-parse', 'HEAD^'), self.base)
+        held = self.git('show', 'HEAD:docs/QUEUE.md')
+        self.assertEqual(book.numbers(held), [4728, 4726, 4671])
+        self.assertIn('two are out', held)
+        self.assertEqual(self.git('status', '--porcelain'), '')
+        self.assertIn(self.git('rev-parse', '--short', 'HEAD'), said)
+
+    def test_a_queue_git_tracks_is_never_written_without_its_commit(self):
+        before = self.queue.read_text()
+        code, said = self.run_book('4723', '--with', str(self.new))
+        self.assertEqual(code, 2)
+        self.assertIn('--message', said)
+        self.assertEqual(self.queue.read_text(), before)
+        self.assertEqual(self.run_book('4723', '--with', str(self.new), '--dry-run')[0], 0)
+
+    def test_a_message_claims_exactly_the_items_that_leave(self):
+        before = self.queue.read_text()
+        for message in ('Book 4726: another', 'Book 4723 and 4726: two', 'The handoff', 'Queue: 4723'):
+            code, said = self.run_book('4723', '--with', str(self.new), '-m', message)
+            self.assertEqual(code, 2, message)
+            self.assertIn('claims', said)
+        self.assertEqual(self.queue.read_text(), before)
+        self.assertEqual(self.git('rev-parse', 'HEAD'), self.base)
+
+    def test_two_landings_are_one_commit(self):
+        # `Book 5504, 5505 and 5507` was one commit: `gates.py --ungated`
+        # counts `Book` commits, and the bound is two.
+        code, said = self.run_book('4723', '4671', '--with', str(self.new), '-m', 'Book 4723 and 4671: two')
+        self.assertEqual(code, 0, said)
+        self.assertEqual(book.numbers(self.git('show', 'HEAD:docs/QUEUE.md')), [4728, 4726])
+        self.assertEqual(self.git('rev-parse', 'HEAD^'), self.base)
+
+    def test_another_file_joins_by_name_and_no_other_way(self):
+        (self.repo / 'docs' / 'STUBS.md').write_text('new\n')
+        (self.repo / 'tools' / 'gamelog' / 'captures.txt').write_text('edited\n' + CAPTURES)
+        code, said = self.run_book('4723', '--with', str(self.new), '-m', 'Book 4723: x',
+                                   '--also', str(self.repo / 'docs' / 'STUBS.md'))
+        self.assertEqual(code, 0, said)
+        self.assertEqual(self.git('show', '--format=', '--name-only', 'HEAD').split(),
+                         ['docs/QUEUE.md', 'docs/STUBS.md'])
+        self.assertIn('not in it: tools/gamelog/captures.txt', said)
+
+    def test_a_commit_git_refuses_puts_the_queue_back(self):
+        self.seat()
+        dirty = self.queue.read_text()
+        hook = self.repo / '.git' / 'hooks' / 'pre-commit'
+        hook.parent.mkdir(exist_ok=True)
+        hook.write_text('#!/bin/sh\necho no >&2\nexit 1\n')
+        hook.chmod(0o755)
+        code, said = self.run_book('4723', '--with', str(self.new), '-m', 'Book 4723: x')
+        self.assertEqual(code, 2)
+        self.assertIn('nothing committed', said)
+        self.assertEqual(self.queue.read_text(), dirty)
+        self.assertEqual(self.git('rev-parse', 'HEAD'), self.base)
+
+    def test_the_loop_s_booking_step_commits_through_the_tool(self):
+        loop = (book.ROOT / 'docs' / 'LOOP.md').read_text()
+        step = loop[loop.index('3. **The booking commit'):loop.index('4. **The spawn that refills')]
+        self.assertIn('--message', step)
+
+
 if __name__ == '__main__':
     unittest.main()

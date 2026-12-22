@@ -143,13 +143,14 @@ GREEN_LOG = (RELEASE_LOG.partition('failures:')[0].replace(' ... FAILED', ' ... 
 WORD = ['the_gate_has_a_bounded_test_width']
 
 
-def git_fixture(commits=(), theirs=(), ours=(), theirs_diff=None, conflicts=None):
+def git_fixture(commits=(), theirs=(), ours=(), theirs_diff=None, conflicts=None, shows=None):
     """A `git` runner for the gate's own reads (`branch_paths`,
     `base_moved`), so no case reads the real tree. Item 3366: 3360's lane
     gate refused for a moved base, and seven of these cases failed above
     the refusal because they read the tree the gate ran in. `theirs_diff`
     (Loop 3694) is the base side's `-U0` hunk text by path; `conflicts`
-    (item 4598) the paths `git merge-tree` names conflicted."""
+    (item 4598) the paths `git merge-tree` names conflicted; `shows` a file's
+    text by `<rev>:<path>`."""
     def run(args, **kwargs):
         if args[:2] == ['git', 'merge-tree']:
             if conflicts is None:
@@ -167,7 +168,8 @@ def git_fixture(commits=(), theirs=(), ours=(), theirs_diff=None, conflicts=None
         elif args[:3] in (['git', 'diff', '--name-status'], ['git', 'diff', '-U0']):
             out = ''  # `row_only_edits` (Loop 3608): no row-list edit in these cases
         elif args[:2] == ['git', 'show']:
-            out = ''  # `closed_rows_moved` (item 5375): a battery module with no row entries
+            # `closed_rows_moved` (item 5375): a battery module with no row entries
+            out = (shows or {}).get(args[-1], '')
         else:
             raise AssertionError(f'the gate ran an unexpected git: {args}')
         return SimpleNamespace(stdout=out, returncode=0)
@@ -2382,6 +2384,71 @@ garbage
                               git=git_fixture(commits=commits, theirs=[path_], ours=[path_], conflicts=[]))
                 self.assertEqual(calls, [])
                 self.assertIn(f'{other}.rs', str(refused.exception))
+
+    BLIND = 'crates/rondata/src/blind.rs'
+    BLIND_RS = ('pub const TRACES: &[&str] = &[\n    "rontrace-run29.log",\n];\n'
+                '/// **372 → 373** with item 5493.\n#[rustfmt::skip]\npub const NEVER: &[u32] = &[\n'
+                '    0x0045_2730, 0x007a_a560, 0x007c_d1d0,\n    0x0084_2050,\n];\n\n'
+                'pub const RESIDUE: &[(u32, &str)] = &[\n    (0x0045_2730, "crossplay"),\n];\n')
+
+    def blind_gate(self, theirs_text, beside=()):
+        """A lane gate whose base moved under the blind list: the calls the
+        gate made, what it printed, and its refusal or None."""
+        base = 'worktree-replan-pdb'
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp);(path/'Data').mkdir();(path/'Data/rules.xml').touch()
+            calls, run = self.lane_run(RELEASE_LOG)
+            refused = None
+            with patch('builtins.print') as printed:
+                try:
+                    gate.gate(path, report_dir=path/'report', run=run, lane=True, tests=WORD,
+                              git=git_fixture(commits=['e83982b23 Book 5495', '66a270109 Merge worktree-att-5495'],
+                                              theirs=[self.BLIND, *beside], ours=[self.BLIND, *beside],
+                                              shows={f'f0rk:{self.BLIND}': self.BLIND_RS,
+                                                     f'{base}:{self.BLIND}': theirs_text}))
+                except ValueError as e:
+                    refused = str(e)
+            return calls, '\n'.join(str(c.args[0]) for c in printed.call_args_list if c.args), refused
+
+    def test_a_moved_base_that_only_added_to_the_blind_list_gates_and_lands(self):
+        # Item 5509's lane gated three times: 5495 and 5520 each added a row
+        # to `blind::NEVER` while it was out. The rows are packed many to a
+        # line, so an added one is a removed line and an added line, and no
+        # `ROW_LISTS` regex can read it: the two lists are compared instead.
+        added = (self.BLIND_RS.replace('0x007a_a560, ', '0x007a_a560, 0x007c_b6e0, ')
+                 .replace('#[rustfmt', '/// **373 → 374** with item 5520.\n#[rustfmt'))
+        calls, said, refused = self.blind_gate(added)
+        self.assertIsNone(refused)
+        self.assertEqual(len(calls), 7)
+        self.assertIn('land on this verdict', said)
+        self.assertIn('blind::NEVER', said)
+
+    def test_a_blind_list_edit_that_is_no_added_row_still_refuses(self):
+        for name, text in {
+                'a row removed': self.BLIND_RS.replace('0x007a_a560, ', ''),
+                'a row swapped': self.BLIND_RS.replace('0x007a_a560', '0x007a_a570'),
+                'a trace joined': self.BLIND_RS.replace('log",\n]', 'log",\n    "rontrace-run2848.log",\n]'),
+                'a residue row': self.BLIND_RS.replace('"crossplay"', '"multiplayer"'),
+                'a list it cannot read': self.BLIND_RS.replace('0x0084_2050', 'OTHER'),
+                'no list': 'pub const TRACES: &[&str] = &[];\n'}.items():
+            calls, said, refused = self.blind_gate(text)
+            self.assertEqual(calls, [], name)
+            self.assertIn('blind.rs', refused or '', name)
+        # A sim path beside an added row refuses for the sim path alone.
+        added = self.BLIND_RS.replace('0x007a_a560, ', '0x007a_a560, 0x007c_b6e0, ')
+        calls, said, refused = self.blind_gate(added, beside=['crates/sim/src/data/launch.rs'])
+        self.assertEqual(calls, [])
+        self.assertIn('launch.rs', refused)
+        self.assertNotIn('blind.rs', refused)
+
+    def test_the_reflex_a_lane_runs_after_the_update_measures_the_merged_blind_list(self):
+        # What makes the landing sound: `guard.sh`, which the `Base moved:`
+        # line asks for after the update, runs the list's own measurement on
+        # the merged tree. Without it the class above has no proof.
+        guard = (gate.ROOT / 'tools/guard.sh').read_text()
+        code = [l for l in guard.split('\n') if not l.lstrip().startswith('#')]
+        self.assertTrue(any('blind::tests::the_blind_list_is_the_pinned_residue' in l and 'RON_DIFF_DEBUG=1' in l
+                            for l in code))
 
     # Item 3373: `writers::a_field_the_sim_writes_is_read_by_something` timed
     # at 1.08 s, over the lane budget, so `--lane --no-widen` left it to the

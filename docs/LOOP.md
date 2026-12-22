@@ -155,7 +155,10 @@ pushed. On it Ramon is told at once.
   ahead of the day's line and drains and banks as at the stop, until the
   next day begins. The line carries no margin and is cumulative: the
   driver refills while the week reads under it, and what is out when it is
-  reached lands over it.
+  reached lands over it. `tools/brief.py` reads the week itself and
+  composes no brief at or past the line, or with the week unread
+  (`--past-line <why>`, the pass's); an in-session builder, which has no
+  brief of the frame, is still the driver's own reading.
 - **A wake is a spawn** (DECISIONS 135 §4, 136 §1): a driver ahead of the
   line banks and clears itself with `ccc clear <own ref> --then` a prompt
   that does one thing, `CronCreate` a one-shot for the next 06:07 −05:00
@@ -256,9 +259,11 @@ driver holds a lane to it:
   merge` is what the classifier denies.
 - **A `Base moved:` whose every shared path is a row list on the base's
   side lands on the gate's verdict**: the line names them (a row list's
-  added rows, a document, a capture's row, the census pin, and the held-out
-  pins where git merges them clean: `held_out.rs` and each battery's own
-  `held_<ordinal>.rs`, DECISIONS 180 §2). The lane updates with
+  added rows, a document, a capture's row, the census pin, the blind list
+  where `NEVER` only gained rows, which `guard.sh` measures again on the
+  merged tree, and the held-out pins where git merges them clean:
+  `held_out.rs` and each battery's own `held_<ordinal>.rs`, DECISIONS 180
+  §2). The lane updates with
   `--keep-conflicts`, keeps both sides' rows, re-pins, runs
   `tools/guard.sh` and lands, saying which base the gate ran on. A removed
   row or any other path is still an update and a second gate.
@@ -316,11 +321,13 @@ authority.
    §5). Its 1 is answered by a gate, a red's fix or a line to Ramon,
    never by a third booking.
 3. **The booking commit, its queue edit made by `python3 tools/book.py
-   <item> --with <the next word's file> --line <old> <new>`** (DECISIONS
-   159 §3): a booking that would touch any other item is refused, **and so
-   is one whose queue holds an item over its lines, a score line off the
-   tree's pin or a section over its bytes** (`book.py --check` asks without
-   booking; DECISIONS 203 §5). **A booking that closes a battery moves its
+   <item> --with <the next word's file> --line <old> <new> --message 'Book
+   <item>: …'`** (DECISIONS 159 §3), **which makes the commit itself, the
+   seats' hand edits in it (another file by `--also`), so no `git commit`
+   follows it and a refusal leaves none**: a booking that would touch any
+   other item is refused, **and so is one whose queue holds an item over
+   its lines, a score line off the tree's pin or a section over its bytes**
+   (`book.py --check` asks without booking; DECISIONS 203 §5). **A booking that closes a battery moves its
    prefix to the gate's closed list, and its own gate still runs the
    battery**: tier 1 leaves a prefix to tier 2 once the pushed tree lists
    it (203 §4). **No

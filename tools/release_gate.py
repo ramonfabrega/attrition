@@ -1512,6 +1512,44 @@ def merges_clean(base, path, run=subprocess.run):
     if merged.returncode not in (0, 1):
         return False
     return path not in merged.stdout.splitlines()[1:]
+# The blind list (the pass of 2026-12-22, second): item 5509's lane gated
+# three times because 5495 and 5520 each added a row to `blind::NEVER` while
+# it was out. Its rows are packed many to a line, so an added row is a
+# removed line and an added one, and the two lists are compared, not their
+# hunks. The list is a measurement, the functions `docs/` cites less those
+# `blind::TRACES` enter: with the traces as they were, what each side's
+# documents added to it is added on the merged tree too, so the merged list
+# is the two sides' union, and `guard.sh`, which the lane runs after the
+# update, measures exactly that (`the_blind_list_is_the_pinned_residue`)
+# before it lands. No count is pinned beside it but the queue's `Blind:`
+# line, the driver's. A row that left, a trace that joined, a residue row or
+# any other edit is still a second gate.
+ROW_LIST_BLIND = 'crates/rondata/src/blind.rs'
+BLIND_NEVER = re.compile(r'^pub const NEVER: &\[u32\] = &\[\n((?:[ \t]*(?:0x[0-9a-f_]+,[ \t]*)*\n)*)\];$', re.M)
+
+
+def blind_list(text):
+    """`(NEVER's rows as a set, the file without them and its `///` lines)`,
+    or None where the list cannot be read."""
+    found = BLIND_NEVER.findall(text)
+    if len(found) != 1:
+        return None
+    rest = BLIND_NEVER.sub('NEVER', text)
+    return (set(re.findall(r'0x[0-9a-f_]+', found[0])),
+            [l for l in rest.splitlines() if not l.lstrip().startswith('///')])
+
+
+def blind_rows_added(fork, base, run=subprocess.run):
+    """Whether `base` did nothing to the blind list since `fork` but add
+    rows to `NEVER` and write its doc comment."""
+    try:
+        was, now = (blind_list(run(['git', 'show', f'{rev}:{ROW_LIST_BLIND}'], capture_output=True, text=True,
+                                   cwd=ROOT, check=True).stdout) for rev in (fork, base))
+    except subprocess.CalledProcessError:
+        return False
+    return was is not None and now is not None and was[1] == now[1] and was[0] <= now[0]
+
+
 CENSUS_PIN_LINES = re.compile(r'^\s*///.*$|^pub const RUBRIC_UNIT_TYPES_SEEN: usize = \d+;$|^\s*$')
 ANY_ROW = re.compile(r'^.*$')
 
@@ -1521,7 +1559,9 @@ def row_list_overlap(base, overlap, run=subprocess.run):
     left it, are rows a merge keeps both of (Loop 3694): a document under
     `docs/`, a `ROW_LISTS` file or the captures file whose hunks only add
     rows, the census file whose changed lines are the rubric pin and its
-    comment, and the held-out pins where git merges them clean (item 4598).
+    comment, the blind list where rows of `NEVER` were only added
+    (`blind_rows_added`), and the held-out pins where git merges them clean
+    (item 4598).
     Empty when `base` is not a ref this tree knows."""
     overlap = [p for p in (overlap or []) if p not in COMMANDER_PAPERWORK]
     if not overlap:
@@ -1538,6 +1578,10 @@ def row_list_overlap(base, overlap, run=subprocess.run):
             continue
         if HELD_OUT_PINS.match(path):
             if merges_clean(base, path, run=run):
+                found.append(path)
+            continue
+        if path == ROW_LIST_BLIND:
+            if blind_rows_added(fork, base, run=run):
                 found.append(path)
             continue
         row = ROW_LISTS.get(path)
@@ -1608,7 +1652,10 @@ def base_line(base, commits, overlap, row_lists=()):
                        f"({', '.join(row_lists)})"
                        + (f" and the commander's paperwork ({', '.join(paperwork)})" if paperwork else '')
                        + ": take `ccc update <your ref> --keep-conflicts` at this gate's exit, keep both "
-                       "sides' rows, re-pin `census::RUBRIC_UNIT_TYPES_SEEN` where it conflicted, run "
+                       "sides' rows, re-pin `census::RUBRIC_UNIT_TYPES_SEEN` where it conflicted, "
+                       + ("keep the union of both sides' `blind::NEVER`, ascending, and count its note again, "
+                          if ROW_LIST_BLIND in row_lists else '')
+                       + "run "
                        "`tools/guard.sh`, and land on this verdict saying which base the gate ran on — the "
                        "booking gate is the check on every merge (Loop 3694)")
     if paperwork:

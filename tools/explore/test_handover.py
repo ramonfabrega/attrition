@@ -133,6 +133,76 @@ class DriverLineTests(unittest.TestCase):
         ok, line = handover.astra_line([('codex/old', 4)], waiver='abandoned, Ramon 11-18')
         self.assertTrue(ok)
 
+    # The driver seated a lane at 02:0x on 2026-12-22 with the week at 43 %
+    # against a day's line of 42 and stopped it a minute later: the reading
+    # before each spawn was prose (the pass of 2026-12-22, second).
+    WEEK = {'windows': [
+        {'kind': 'seven_day_fable', 'pct': 28, 'ts': '2026-12-22T06:50:00.000Z',
+         'from': '2026-12-19T11:00:00.000Z', 'resetsAt': '2026-12-26T11:00:00.000Z', 'reset': None},
+        {'kind': 'seven_day', 'pct': 43, 'ts': '2026-12-22T06:58:00.000Z',
+         'from': '2026-12-19T11:00:00.000Z', 'resetsAt': '2026-12-26T11:00:00.000Z', 'reset': None}]}
+
+    @staticmethod
+    def at(text):
+        import datetime
+        return datetime.datetime.fromisoformat(text)
+
+    def lore(self, answer, code=0, err=''):
+        def run(argv, **kwargs):
+            self.assertEqual(argv[:2], ['lore', 'limits'])
+            return subprocess.CompletedProcess(argv, code, answer if isinstance(answer, str) else json.dumps(answer), err)
+        return run
+
+    def week(self, answer, now, waiver=None, **kwargs):
+        return handover.week_line(handover.week_reading(run=self.lore(answer, **kwargs), now=self.at(now)), waiver)
+
+    def test_a_week_past_the_day_s_line_refuses_a_brief_with_both_numbers(self):
+        ok, line = self.week(self.WEEK, '2026-12-22T07:05:00+00:00')
+        self.assertFalse(ok)
+        self.assertIn('43 %', line)
+        self.assertIn("day's line of 42", line)
+        # 06:00 -05:00, the fourth day begins and the line is 56.
+        ok, line = self.week(self.WEEK, '2026-12-22T11:00:00+00:00')
+        self.assertTrue(ok, line)
+        self.assertIn("day's line of 56", line)
+
+    def test_a_week_at_the_line_is_refused_and_one_point_under_is_not(self):
+        for pct, want in ((41, True), (42, False)):
+            answer = json.loads(json.dumps(self.WEEK))
+            answer['windows'][1]['pct'] = pct
+            self.assertEqual(self.week(answer, '2026-12-22T07:05:00+00:00')[0], want, pct)
+
+    def test_a_week_reset_on_demand_counts_its_days_from_that_reset(self):
+        answer = json.loads(json.dumps(self.WEEK))
+        answer['windows'][1].update(pct=15, reset={'at': '2026-12-22T01:00:00.000Z', 'pct': 0})
+        ok, line = self.week(answer, '2026-12-22T07:05:00+00:00')
+        self.assertFalse(ok)
+        self.assertIn("day's line of 14", line)
+
+    def test_a_week_that_cannot_be_read_refuses_and_says_so(self):
+        # 09:20 on 2026-12-22: lore's database was locked.
+        now = '2026-12-22T14:20:00+00:00'
+        old = json.loads(json.dumps(self.WEEK))
+        old['windows'][1]['resetsAt'] = '2026-12-19T11:00:00.000Z'
+        cases = [self.week('', now, code=1, err='SQLiteError: database is locked'),
+                 self.week('no json', now), self.week({'windows': []}, now), self.week({'windows': None}, now),
+                 self.week([], now), self.week(old, now)]
+        def gone(argv, **kwargs):
+            raise FileNotFoundError('lore')
+        def slow(argv, **kwargs):
+            raise subprocess.TimeoutExpired(argv, 60)
+        cases += [handover.week_line(handover.week_reading(run=r, now=self.at(now))) for r in (gone, slow)]
+        for ok, line in cases:
+            self.assertFalse(ok, line)
+            self.assertIn('could not be read', line)
+        self.assertIn('database is locked', cases[0][1])
+
+    def test_the_week_s_override_passes_both_and_prints_its_reason(self):
+        for answer, code in ((self.WEEK, 0), ('', 1)):
+            ok, line = self.week(answer, '2026-12-22T07:05:00+00:00', waiver='the pass', code=code)
+            self.assertTrue(ok)
+            self.assertIn('overridden: the pass', line)
+
     def test_the_codex_branches_ahead_are_read_from_a_repository(self):
         with tempfile.TemporaryDirectory() as d:
             def git(*a):
