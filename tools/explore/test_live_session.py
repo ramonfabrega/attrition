@@ -168,7 +168,7 @@ class SessionTest(unittest.TestCase):
             self.assert_restored()
 
     def test_invalid_long_run_never_changes_settings(self):
-        for end, fast, hide in [(35, False, False), (24001, False, False),
+        for end, fast, hide in [(35, False, False), (module.MAX_END_FRAME + 1, False, False),
                                  (36, True, False), (37, True, False), (8000, True, True)]:
             self.args.end_frame, self.args.fast_forward, self.args.hide_scene = end, fast, hide
             with self.assertRaises(ValueError):
