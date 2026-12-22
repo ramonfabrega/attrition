@@ -290,9 +290,7 @@ fn a_defeated_leader_s_carrier_queue_stands_still() {
             },
             ..crate::UnitType::default()
         });
-        for r in &mut sim.roster.muster[0].researched {
-            *r = true;
-        }
+        sim.roster.muster[0].researched.fill(true);
         let c = carrier_put(&mut sim, 0, ship);
         sim.units[c].num_queued = 1;
         sim.leaders.defeated[0] = defeated;
