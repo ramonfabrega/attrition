@@ -9361,6 +9361,69 @@ fn a_nomad_has_no_power_between_its_cities() {
     assert!(sim.cities.nation[0].british);
 }
 
+/// **A nation's first city is a Large City in a Nomad start** (item 5533,
+/// row 2021 of the thirty-eighth, `docs/RECGAME.md`):
+/// `Build::activate@00623e20` raises `city_num` by one before it asks for
+/// bonus `0xe` and lowers it after, so `has_tribe_bonus`' city gate is open
+/// for the city that is finishing. run2871's `6/2000` reads `type` 415 on
+/// 1348 with no city before it. "No Nation Powers" and a capture keep the
+/// Small City, and the raise does not outlive the head.
+#[test]
+fn a_nomad_chinese_first_city_is_a_large_city() {
+    let first = |powers: bool, captured: bool, tribe: i64| {
+        let mut sim = world_sim();
+        let t = install_types(&mut sim);
+        sim.ai.lobby.starting_town = 0;
+        sim.ai.lobby.no_nation_powers = !powers;
+        sim.sync_setup_from_lobby();
+        sim.tables.tuning.chinese_large_cities = 1;
+        sim.set_tribe(0, tribe);
+        assert!(!sim.cities.nation[0].chinese, "no city, no power");
+        let b = sim
+            .place_building(0, t.village, tile_pos(32, 32))
+            .expect("the first city is a foothold");
+        if captured {
+            sim.activate(b, true, false);
+        } else {
+            finish(&mut sim, b);
+        }
+        assert_eq!(sim.city_num(0), 1);
+        assert_eq!(
+            sim.cities.nation[0].chinese,
+            powers && tribe == 14,
+            "the city stands: the cache is the tree's answer"
+        );
+        let large = sim.buildings[b].ty == Some(t.town);
+        assert!(large || sim.buildings[b].ty == Some(t.village));
+        sim.calc_wall_stats(0);
+        (large, sim.buildings[b].hits, sim.ai.ai[0].census.pop)
+    };
+    assert_eq!(first(true, false, 14), (true, 2500, 3), "a Large City");
+    assert_eq!(first(false, false, 14), (false, 1200, 1), "no powers");
+    assert_eq!(first(true, true, 14), (false, 1200, 1), "captured");
+    assert_eq!(first(true, false, 11), (false, 1200, 1), "the British");
+}
+
+/// The head's raise is taken back whole: a building that is no city, or a
+/// city's own head before its record is made, leaves a nomad's gate shut.
+#[test]
+fn the_activation_head_s_city_count_is_lowered_again() {
+    use crate::cities::activate::{SimHead, activate_head_steps};
+    let mut sim = world_sim();
+    let t = install_types(&mut sim);
+    sim.ai.lobby.starting_town = 0;
+    sim.sync_setup_from_lobby();
+    sim.tables.tuning.chinese_large_cities = 1;
+    sim.set_tribe(0, 14);
+    let b = sim
+        .place_building(0, t.village, tile_pos(32, 32))
+        .expect("the first city is a foothold");
+    activate_head_steps(&mut SimHead::new(&mut sim, b, 0), 0, 0, 1);
+    assert_eq!(sim.buildings[b].ty, Some(t.town), "converted");
+    assert!(!sim.tech[0].has_city, "no record yet: the count is 0 again");
+    assert!(!sim.cities.nation[0].chinese, "and the gate is shut");
+}
+
 /// **A Barracks-trained unit garrisons in a Siege Factory or a Factory**
 /// (twenty-fourth pass, group 3): above patch version 3 the `WHERE ==
 /// BARRACKS` arm of `can_garrison` admits Barracks, Stable, Auto Plant, Siege

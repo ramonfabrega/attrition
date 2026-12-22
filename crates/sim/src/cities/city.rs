@@ -2371,7 +2371,7 @@ impl Sim {
         // hand-down and the Chinese Large City founding (`crate::cities::activate`,
         // item 3364). `Wall::activate` is the rest of this function.
         crate::cities::activate::activate_head_steps(
-            &mut crate::cities::activate::SimHead { sim: self, b, who },
+            &mut crate::cities::activate::SimHead::new(self, b, who),
             i32::from(captured),
             0,
             i32::from(counted),
