@@ -65,6 +65,10 @@ pub struct ConsoleWin {
     pub previous: String,
     /// The clipboard ctrl C, X and V reach ([`Clipboard`]).
     pub clipboard: Clipboard,
+    /// What the window called out to, in `console_keys.py`'s words: the
+    /// run's `calls` column (`driven::console`).
+    #[cfg(test)]
+    pub calls: Vec<String>,
 }
 
 /// **Ours, not the original's** (§104.3): the clipboard's mechanism. The
@@ -143,6 +147,8 @@ impl ConsoleWin {
             at: 0,
             previous: String::new(),
             clipboard,
+            #[cfg(test)]
+            calls: Vec::new(),
         }
     }
 
@@ -150,6 +156,24 @@ impl ConsoleWin {
     /// types (0 for none) and the virtual key `key` with its modifier
     /// bits, on the entry `line`.
     pub fn key(&mut self, line: &mut String, ch: u32, key: i32) -> Outcome {
+        #[cfg(test)]
+        let entered = line.clone();
+        let outcome = self.answer(line, ch, key);
+        #[cfg(test)]
+        match outcome {
+            Outcome::Kept => {}
+            Outcome::Entered => {
+                if let Some((index, arg)) = command(&entered) {
+                    self.calls.push(format!("run({index},'{arg}')"));
+                }
+            }
+            Outcome::Hide => self.calls.push("hide".into()),
+            Outcome::Forward => self.calls.push(format!("fwd({key:x})")),
+        }
+        outcome
+    }
+
+    fn answer(&mut self, line: &mut String, ch: u32, key: i32) -> Outcome {
         if key > VK_F2 {
             match key {
                 CTRL_C => {
@@ -242,7 +266,7 @@ impl ConsoleWin {
         self.history.insert(0, String::new());
         self.history.truncate(HISTORY_NODES);
         self.at = 0;
-        if matches(line) {
+        if command(line).is_some() {
             self.previous = line.to_string();
         }
     }
@@ -252,17 +276,31 @@ impl ConsoleWin {
     pub fn nodes(&self) -> &[String] {
         &self.history
     }
+
+    /// The node the history stands on, `None` with no history.
+    #[cfg(test)]
+    pub fn at(&self) -> Option<usize> {
+        (!self.history.is_empty()).then_some(self.at)
+    }
 }
 
-/// **`ConsoleWin::parse_cmd@007d6470`'s writes of `previous`**: a line
-/// whose first character is `?` (:69), or whose first token equals one of
-/// the words without case (:109). The whole line is kept.
-pub fn matches(line: &str) -> bool {
-    line.starts_with('?')
-        || line
-            .split(' ')
-            .find(|w| !w.is_empty())
-            .is_some_and(|w| WORDS.iter().any(|c| c.eq_ignore_ascii_case(w)))
+/// **`ConsoleWin::parse_cmd@007d6470`'s match**, which writes `previous`: a
+/// line whose first character is `?` (:69), or whose first token equals one
+/// of the words without case (:109). The word's index and the line past the
+/// word's length and one more, as `run_cmd` is handed them.
+pub fn command(line: &str) -> Option<(usize, String)> {
+    let index = if line.starts_with('?') {
+        0
+    } else {
+        let token = line.split(' ').find(|w| !w.is_empty())?;
+        WORDS.iter().position(|c| c.eq_ignore_ascii_case(token))?
+    };
+    let past = if line.starts_with('?') {
+        1
+    } else {
+        WORDS[index].len()
+    };
+    Some((index, line.chars().skip(past + 1).collect()))
 }
 
 /// The character a press types, as the window's `WM_CHAR` would carry it:
@@ -326,11 +364,11 @@ mod tests {
     /// case and kept whole; an unknown word leaves `previous`.
     #[test]
     fn previous_is_the_last_matched_line() {
-        assert!(matches("ai"));
-        assert!(matches("AI on"));
-        assert!(matches("?zz"));
-        assert!(!matches("zz"));
-        assert!(!matches(""));
+        assert!(command("ai").is_some());
+        assert!(command("AI on").is_some());
+        assert!(command("?zz").is_some());
+        assert!(command("zz").is_none());
+        assert!(command("").is_none());
         let mut c = ConsoleWin::new();
         let mut line = String::new();
         enter(&mut c, &mut line, "Ai on");
