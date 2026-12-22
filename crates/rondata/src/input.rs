@@ -1169,6 +1169,34 @@ fn launch_patrol(
     list.len()
 }
 
+/// [`launch_patrol`] on a group of units: a Carrier's planes (item 5515,
+/// `docs/CLIENT_INPUT.md` §110.6).
+fn launch_patrol_units(
+    built: &mut Built,
+    who: i32,
+    units: &[i16],
+    at: Pos,
+    queue: QueuePos,
+    keys: sim::air::airbase::Keys,
+) -> usize {
+    let player = who as sim::Player;
+    let mut g = sim::groups::group::Group::stack(player);
+    for &o in units {
+        let unit = listed_unit(built, who, o);
+        if let Some(u) = unit {
+            built.sim.group_add(&mut g, u);
+        }
+    }
+    if g.list.is_empty() || !built.sim.command().push_group(&mut g, true) {
+        return 0;
+    }
+    built
+        .sim
+        .command()
+        .group_action_launch_patrol_units(&g.list, at, queue, keys);
+    g.list.len()
+}
+
 /// **`CommandPackage::process_recall@00947bd0`** on the player's own
 /// buildings: `OPTION_AIRBASE_RECALL` with an Airbase selected, the
 /// selection's `group` and a `recall` (0x23), whose `Group::action_recall`
@@ -2064,13 +2092,15 @@ impl Stream {
                 ctrl,
                 alt,
             } => {
-                if !led_by_a_building(built, it.who, &objects) {
-                    // `action_launch_patrol@00703580` walks each member's
-                    // planes inside, a Carrier's: the entry takes buildings.
-                    done.skip(&it.cmd, "a unit group's planes have no launch entry");
-                    return true;
-                }
-                launch_patrol(
+                // `action_launch_patrol@00703580` walks each member's planes
+                // inside whatever the member is, so a Carrier's go up as an
+                // Airbase's do (item 5515).
+                let launch = if led_by_a_building(built, it.who, &objects) {
+                    launch_patrol
+                } else {
+                    launch_patrol_units
+                };
+                launch(
                     built,
                     it.who,
                     &objects,

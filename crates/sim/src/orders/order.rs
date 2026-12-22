@@ -725,8 +725,9 @@ pub struct StrafeOrder {
     pub target: Option<Obj>,
     /// `AttackOrder::mandatory` (`+0x1c`).
     pub mandatory: bool,
-    /// `AirOrder::oxx/whose` (`+0x28/+0x2c`): the home base.
-    pub home: Option<usize>,
+    /// `AirOrder::oxx/whose` (`+0x28/+0x2c`): the home base, a building or
+    /// an Aircraft Carrier (item 5515).
+    pub home: Option<Obj>,
     /// `AirOrder::cruising_alt` (`+0x30`), [`CRUISING_ALT`] when added;
     /// a non-bomber redraws it every eighth frame of its flight.
     pub cruising_alt: i32,
@@ -762,9 +763,9 @@ pub struct StrafeOrder {
 ///
 /// SEAM: the original's arrays grow without bound; this crate holds
 /// [`PATROL_POINTS`] and passes over a point past them.
-/// `Group::action_air_patrol`'s `QUEUE_LAST` append is not entered, and a
-/// home that is a unit (a carrier) stores the point relative to it, which
-/// no capture reaches.
+/// `Group::action_air_patrol`'s `QUEUE_LAST` append is not entered. **Homed
+/// on an Aircraft Carrier the points are relative to it** (item 5515,
+/// `docs/CLIENT_INPUT.md` §110.6).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct AirPatrolOrder {
     /// `x_pos`/`y_pos` (`+0x4..+0x14` and `+0x20..+0x30`): the points
@@ -775,8 +776,9 @@ pub struct AirPatrolOrder {
     pub len: u8,
     /// `PatrolOrder::waypoint` (`+0x3c`).
     pub waypoint: usize,
-    /// `AirOrder::oxx/whose` (`+0x44/+0x48`): the home base.
-    pub home: Option<usize>,
+    /// `AirOrder::oxx/whose` (`+0x44/+0x48`): the home base, a building or
+    /// an Aircraft Carrier (item 5515).
+    pub home: Option<Obj>,
     /// `AirOrder::cruising_alt` (`+0x4c`), [`CRUISING_ALT`] when added.
     pub cruising_alt: i32,
     /// `AirOrder::sharp_turn` (`+0x50`), the edge coin's ±1.
@@ -791,7 +793,7 @@ pub const PATROL_POINTS: usize = 8;
 
 impl AirPatrolOrder {
     /// One point: what `add_air_patrol_order` lays.
-    pub fn over(point: Pos, home: Option<usize>) -> Self {
+    pub fn over(point: Pos, home: Option<Obj>) -> Self {
         let mut points = [Pos::new(0, 0); PATROL_POINTS];
         points[0] = point;
         AirPatrolOrder {
@@ -867,8 +869,8 @@ pub struct AttackGroundOrder {
 pub struct AirAttackGroundOrder {
     /// `att_x`/`att_y`: the target's point when the order was laid.
     pub at: Pos,
-    /// `AirOrder::oxx/whose`: the silo it waits in.
-    pub home: Option<usize>,
+    /// `AirOrder::oxx/whose`: the silo it waits in, or a plane's base.
+    pub home: Option<Obj>,
     /// `AirOrder::cruising_alt`, [`CRUISING_ALT`] when added.
     pub cruising_alt: i32,
     /// `AirOrder::sharp_turn`, the edge coin's ±1.

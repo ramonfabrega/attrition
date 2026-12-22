@@ -842,10 +842,7 @@ pub(crate) fn compare_orders(
         if i64::from(ours.index()) != theirs.index {
             continue;
         }
-        let home = g.home.map(|b| {
-            let b = &built.sim.buildings[b];
-            (i64::from(b.owner), i64::from(b.index))
-        });
+        let home = g.home.map(|h| built.sim.object_ids(h));
         for (field, mine, logged, key) in [
             ("att_x", i64::from(g.at.x), theirs.ag_att_x, "ag_att_x"),
             ("att_y", i64::from(g.at.y), theirs.ag_att_y, "ag_att_y"),
@@ -916,10 +913,7 @@ pub(crate) fn compare_orders(
         if i64::from(ours.index()) != theirs.index {
             continue;
         }
-        let home = p.home.map(|b| {
-            let b = &built.sim.buildings[b];
-            (i64::from(b.owner), i64::from(b.index))
-        });
+        let home = p.home.map(|h| built.sim.object_ids(h));
         // The arrays whole (item 947): every point either side holds, the
         // first a side lacks reported as −1 on that side.
         let live = p.live();
@@ -1044,10 +1038,7 @@ pub(crate) fn compare_orders(
         // object's `who`/`o`: `build_ids` names no building staged after
         // `BEGIN GAME` (parked 681), and an Airbase a chapter stages is
         // exactly that.
-        let home = sf.home.map(|b| {
-            let b = &built.sim.buildings[b];
-            (i64::from(b.owner), i64::from(b.index))
-        });
+        let home = sf.home.map(|h| built.sim.object_ids(h));
         let (xx, yy) = sf.at.map_or((-1, -1), |p| (i64::from(p.x), i64::from(p.y)));
         for (field, mine, logged) in [
             ("mandatory", Some(i64::from(sf.mandatory)), theirs.mandatory),

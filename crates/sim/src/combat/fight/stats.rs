@@ -63,6 +63,21 @@ impl Sim {
         }
     }
 
+    /// `ObjectData +0x9` and `+0xa`, `(who, o)`: the object as a dump and an
+    /// order name it.
+    pub fn object_ids(&self, o: Obj) -> (i64, i64) {
+        match o {
+            Obj::Unit(i) => (
+                i64::from(self.units[i].owner),
+                i64::from(self.units[i].index),
+            ),
+            Obj::Building(b) => (
+                i64::from(self.buildings[b].owner),
+                i64::from(self.buildings[b].index),
+            ),
+        }
+    }
+
     pub(crate) fn pos_of(&self, o: Obj) -> Pos {
         match o {
             Obj::Unit(i) => self.units[i].pos,

@@ -824,7 +824,7 @@ fn a_missile_s_strike_walks_its_point_its_air_row_and_its_own_three() {
             flags: flag::ACTION,
             body: Body::AirAttackGround(AirAttackGroundOrder {
                 at: Pos::new(3168, 30816),
-                home,
+                home: home.map(crate::combat::Obj::Building),
                 cruising_alt: alt,
                 sharp_turn: turn,
                 returning,

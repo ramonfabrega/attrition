@@ -11528,7 +11528,8 @@ group pushed with nothing behind it, because every entry pushes first and a push
 | as item 5498 found it | **34 of 47** (35 by hand: the air repeat was read as answered) | 35 of 56 |
 | built | **38 of 47** | 47 of 56 |
 | with `resign`, a `--drive` line of item 5492 | **39 of 48** | 48 of 57 |
-| with item 5499's four (§110.5) | **43 of 48** | 52 of 57 |
+| with item 5499's four (§110.5) | 43 of 48 | 52 of 57 |
+| with item 5515's Carrier (§110.6) | **44 of 48** | 53 of 57 |
 
 | built | entry |
 |---|---|
@@ -11543,12 +11544,12 @@ group pushed with nothing behind it, because every entry pushes first and a push
 
 Which arm a group takes is its first kept object's kind (`led_by_a_building`, `Group::add@00714350`'s gate).
 
-The cases that act on nothing are the test's `DROPPED`, each with its reason. Nine as item 5498 left it, five now:
+The cases that act on nothing are the test's `DROPPED`, each with its reason. Nine as item 5498 left it, four now:
 
 | case | what it lacks |
 |---|---|
 | ~~`attack_ground`, a ground unit's~~ | built, §110.5 |
-| `launch_patrol`, a Carrier's | a unit as an air order's home, and a launch off one (5499a, §110.5) |
+| ~~`launch_patrol`, a Carrier's~~ | built, §110.6 |
 | ~~`flight`, a plane on patrol~~ | built, §110.5 |
 | ~~`trade`~~ | built, §110.5 |
 | ~~`unitmask(0x200000)`, the air repeat~~ | built, §110.5 |
@@ -11599,7 +11600,7 @@ person's right-click of a Caravan onto a city.
   kills it. A point on the land of a player at peace kills it too.
 - **Only a caravan is ever sent to trade.** The head asks `is_trade` of the building, `is(0x19e, 0)`, the City's lineage,
   so a Dock is refused before the walk's sea arm can be reached.
-- **The Carrier's launch is not built** (5499a). `Group::action_launch_patrol@00703580` walks a member's `inside_down`
+- ~~**The Carrier's launch is not built** (5499a).~~ Built, §110.6. What this item left: `Group::action_launch_patrol@00703580` walks a member's `inside_down`
   whatever the member is, and its order's home is then a unit. In this crate `AirPatrolOrder::home`, `StrafeOrder::home`
   and `AirAttackGroundOrder::home` are building indices, and `do_launch`, `come_out`, `land_plane`, `check_fuel` and the
   re-home take a building. An order laid with no home would part the simulation, count as an effect and never fly.
@@ -11607,8 +11608,9 @@ person's right-click of a Caravan onto a city.
 
 ### 110.6 The Carrier's launch is a deck animation, and run1066 holds it whole (item 5508, the first act)
 
-*Item 5508, 2026-12-22. Read at the address and diffed against run1066's dump; **nothing is built**. §110.5's last bullet
-named a home type and five readers. That is needed and is not enough: a unit host's `do_launch` puts nothing out.*
+*Item 5508, 2026-12-22, read at the address and diffed against run1066's dump. §110.5's last bullet named a home type
+and five readers. That is needed and is not enough: a unit host's `do_launch` puts nothing out. **Built by item 5515 the
+same day**, below.*
 
 **run1066 (`docs/GOLDEN.md` §147) flies `0/15`, a Jet Fighter Bomber (309), off the Carrier `0/14` (351).** Its widening
 (`run1066_s_carrier_window_is_widened_whole`) stops at 830, the frame of the strike's order. Run to 885 it goes from 69
@@ -11651,12 +11653,39 @@ The mechanism, in the order it runs:
   of cells. Its re-home walks the owner's units after its buildings. The landing is `Unit::do_spec_anim@005e5880`'s kind
   0, whose host is a building or `is(0x15f)`.
 
+**What is built (item 5515).** `AirPatrolOrder`, `StrafeOrder` and `AirAttackGroundOrder` name a home that is a building or
+a unit; `air/deck.rs` is the launch, `air/carrier_queue.rs` what a Carrier carries; `launch_patrol` on a group of units
+walks each member's planes, so the lister's Carrier case acts.
+
+| run1066, block | record | before | built | theirs |
+|---|---|---|---|---|
+| 832 | `0/15` orders | none | `STRAFE`, home `0/14` | the same |
+| 817..885 | `0/14` `launch_frames`, `launching`, `trench_angle` | not carried | every block | the same |
+| 861 | `0/15` point, `z` | (1272, 7224), 0 | (1528, 7382), 135 | the same |
+| 883 | `1/2025` `damage` | 64 | 327 | the same |
+| 1042.. | `0/15` patrol's point | (3840, 8448) | (2568, 1224) | the same |
+
+The widening ends on 885, its firsts 111 to 92, and one of them is the plane's: `cruising_alt` on 882, ours 1500 and
+theirs 1400, a roll of a random stream already parted. `0/5` parts on 850 and the Dock Carrier `0/16` holds seven planes on
+828 that ours does not make, and neither is this mechanism's. Past it a test holds what the patrol says, not when it is laid.
+
+`can_carry@006483c0` on a Carrier, a reading: the Fighter-Bomber line (`0x134`) alone lands there and lands nowhere
+else, its own plane always and another under `num_aircraft_limit`.
+
 **What is not established.**
 
+- **Readings alone**: the re-home on a Carrier, the approach along its heading, the outer ring, the landing, the two-plane
+  launch, and `Unit::close`'s points made absolute. Each has a test of ours and no dump.
+
 - **The deck node's vector at any facing but one**: (+256, +158), `z` 135, at 120° (`0x55555555`), animation 11, node 1.
+  Ours turns that one point rigidly with the figure. The second node of the two-plane launch (animation 12, node 0) has
+  no row, and its plane stands on the figure.
   `get_position.py` cannot give it from run1579's packet, whose pieces 858 to 861 answer an error; 859 is the Carrier.
   It wants a packet of a game with a Carrier, and no capture runs while the stall stands (`docs/ORACLE.md`).
 - The two-plane launch (animation 12) and a landing on a carrier: run1066 has neither by 1300.
+- **A Carrier struck** (`Object::attempt_launch@00643a10` on a unit) is not built: run1066's `0/16`, wounded on 968,
+  holds seven planes in `launching` on 978. Nor is a strike off a selected Carrier (`action_launch_flight`), nor a
+  flight home that names one.
 - Whether a computer's Carrier sorties: `do_launch`'s computer arm asks the host only whether it is a silo. No game was walked for it.
 
 ## 111. The end window's whole keys, and the focus a console's key clears (item 5492, `docs/CLIENT_FIDELITY.md` F38)

@@ -602,7 +602,7 @@ struct Approach {
 /// `bank_aircraft` and `pitch_aircraft` read through `get_air_order`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct AirBase {
-    pub(crate) home: Option<usize>,
+    pub(crate) home: Option<crate::combat::Obj>,
     pub(crate) cruising_alt: i32,
     pub(crate) sharp_turn: i32,
     pub(crate) returning: bool,
@@ -806,16 +806,34 @@ impl Sim {
     /// round it chases one `0xc00` behind it plus `0x300`; inside `0xc0`,
     /// or more than 120° round, it flies at the point itself. The
     /// altitude is the base's ground plus half the push.
-    fn home_approach(&self, u: usize, home: usize) -> Approach {
-        let b = &self.buildings[home];
-        let (tx, ty) = (b.pos.x - 0xc0, b.pos.y);
+    ///
+    /// **A carrier's** (item 5515, a reading): the point is the carrier's own,
+    /// the `0xc0` given back, and the approach its heading (`+0x50`) in place
+    /// of the map's half. A carrier in the map's outer ring of cells is flown
+    /// at straight, at its own height with no push.
+    fn home_approach(&self, u: usize, home: crate::combat::Obj) -> Approach {
+        let base = self.pos_of(home);
+        let carrier = home.unit();
+        let (tx, ty) = (base.x - if carrier.is_some() { 0 } else { 0xc0 }, base.y);
         // `+0xc`, the base's `z_internal`: `find_tcoord_z` of its tile as
         // `SubObject::init@00662300` and `set_new_location@00662680` ask
         // it, with the fourth argument 1 (`662369`, `66269b`), which
         // answers 0 for a height under 0 — item 1009's `0/2008`, whose
         // tile is −42 here and whose `z_internal` run362 prints 0.
-        let tz = self.world.tile_z(b.pos.tile()).max(0);
-        let approach: u32 = if b.pos.y <= self.world.height() * 0x240 {
+        let tz = self.world.tile_z(base.tile()).max(0);
+        if carrier.is_some() {
+            let c = base.cell();
+            if c.x == 0
+                || c.y == 0
+                || c.x == self.world.width() - 1
+                || c.y == self.world.height() - 1
+            {
+                return Approach { at: base, z: tz };
+            }
+        }
+        let approach: u32 = if let Some(c) = carrier {
+            self.units[c].movement.heading.0 as u32
+        } else if base.y <= self.world.height() * 0x240 {
             0
         } else {
             0x8000_0000
@@ -922,7 +940,7 @@ impl Sim {
                 // `check_fuel:192`–`:236`: no approach for a helicopter; the
                 // base's point less `0xc0`, at the base's height.
                 Some(b) if heli => {
-                    let p = self.buildings[b].pos;
+                    let p = self.pos_of(b);
                     Some(Approach {
                         at: Pos::new(p.x - 0xc0, p.y),
                         z: self.world.tile_z(p.tile()).max(0),
@@ -1067,8 +1085,7 @@ impl Sim {
     ///   seen is pushed the same way with `mandatory 1`.
     ///
     /// SEAM: the `semaphore & 2` fallback between the two searches (the
-    /// unit-balance mode's), a
-    /// `FIGHTERBOMBER`'s carrier-relative point.
+    /// unit-balance mode's).
     pub(crate) fn do_air_patrol(&mut self, u: usize, frame: i64) {
         if !matches!(
             self.current_order(u).map(|o| &o.body),
@@ -1081,21 +1098,6 @@ impl Sim {
             u,
             frame,
         });
-    }
-
-    /// **`UnitData::home_base@00609dc0`**: the building a unit is inside,
-    /// or else its front air order's home (`get_air_order`'s `oxx/whose`)
-    /// when that is alive and can carry it; `None` (−1) otherwise.
-    ///
-    /// SEAM: the arm for an order of type `0x19` (the tail's order when
-    /// its count is 1); no plane here holds one.
-    pub(crate) fn home_base(&self, u: usize) -> Option<usize> {
-        if let Some(b) = self.units[u].inside {
-            return Some(b);
-        }
-        let home = self.current_air(u)?.home?;
-        let bd = &self.buildings[home];
-        (bd.alive && bd.ty.is_some_and(|t| self.is_hangar(t))).then_some(home)
     }
 
     /// The front air order's `cruising_alt` and `sharp_turn`
@@ -1364,7 +1366,12 @@ impl Sim {
     /// (always allowed here), `Object::valid_target`'s capture arm, and an
     /// air patrol's home standing for the "inside"; no capture reaches
     /// any of them.
-    pub(crate) fn strike_from_inside(&mut self, u: usize, base: usize, target: crate::combat::Obj) {
+    pub(crate) fn strike_from_inside(
+        &mut self,
+        u: usize,
+        base: crate::combat::Obj,
+        target: crate::combat::Obj,
+    ) {
         let me = crate::combat::Obj::Unit(u);
         // `6fbba8`: `testl $0x8000000, 0x1e4; je 6fbf6c` — a type without
         // the missile bit jumps past all three gates to `6fbe61`'s war
@@ -1377,7 +1384,7 @@ impl Sim {
             if whom != self.units[u].owner && self.missile_defense_held(whom) {
                 return;
             }
-            let (b, t) = (self.buildings[base].pos, self.pos_of(target));
+            let (b, t) = (self.pos_of(base), self.pos_of(target));
             let reach = self.unit_mana(u) * self.get_speed(u, 1);
             if vector_dist(b.x - t.x, b.y - t.y) > reach {
                 return;
@@ -1492,7 +1499,10 @@ impl Sim {
     /// SEAM: a strafe home to another, full base turned `AirPatrolOrder`,
     /// and the chain's order, which is the garrison list's here (one plane
     /// in every capture).
+    ///
+    /// A Carrier's is [`Sim::do_launch_deck`] (item 5515).
     pub(crate) fn do_launch(&mut self, b: usize) {
+        use crate::air::deck::Readied;
         if self.buildings[b].garrison.is_empty() {
             return;
         }
@@ -1511,38 +1521,15 @@ impl Sim {
             if self.units[u].inside != Some(b) || !self.units[u].alive() {
                 continue;
             }
-            let Some(front) = self.units[u].orders.front().copied() else {
-                continue;
-            };
-            if self.units[u].mana_burn != 0 {
-                continue;
-            }
-            // `0064f4b0`: the base's vslot `0xf0` ([`Building::repeat_air`]
-            // (crate::Building)) or the action bit keeps the order;
-            // neither kills it. run281's `0/6` on 1585: its unflagged
-            // patrol, kept by `land_plane` under the bit, is killed once
-            // the bit is gone (`docs/GOLDEN.md` §32).
-            if !self.buildings[b].repeat_air && front.flags & crate::orders::flag::ACTION == 0 {
-                self.kill_current_order(u);
-                self.buildings[b].launching.retain(|&x| x != u);
-                continue;
-            }
-            match front.body {
-                crate::orders::Body::Strafe(sf) => {
-                    if let Some(t) = sf.target
-                        && !self.buildings[b].launching.contains(&u)
-                        && !self.valid_target(crate::combat::Obj::Unit(u), t)
-                        && sf.at.is_none_or(|p| !self.in_world(p))
-                    {
-                        self.kill_current_order(u);
-                        continue;
-                    }
+            let repeats = self.buildings[b].repeat_air;
+            let listed = self.buildings[b].launching.contains(&u);
+            match self.ready_to_launch(u, repeats, listed) {
+                Readied::Pass | Readied::Dropped => continue,
+                Readied::Killed => {
+                    self.buildings[b].launching.retain(|&x| x != u);
+                    continue;
                 }
-                // `64f6a0`: the patrol's `waypoint` (`+0x3c`, the PDB's
-                // `PatrolOrder` field list) is set 0 — not `returning`
-                // (`+0x58`), which `land_plane` has cleared (item 947).
-                crate::orders::Body::AirPatrol(_) => self.set_waypoint(u, 0),
-                _ => {}
+                Readied::Goes => {}
             }
             if !self.buildings[b].launching.contains(&u) {
                 self.buildings[b].launching.push(u);
@@ -1619,7 +1606,7 @@ impl Sim {
             }
         }
         if let Some(u) = pick {
-            self.add_air_patrol_order(u, at, Some(b), true);
+            self.add_air_patrol_order(u, at, Some(crate::combat::Obj::Building(b)), true);
         }
     }
 
@@ -1771,7 +1758,7 @@ impl Sim {
             if self.is_ally(l, owner) && !self.air_line_is(u, crate::air::airbase::BIPLANE) {
                 continue;
             }
-            self.add_air_patrol_order(u, at, Some(b), false);
+            self.add_air_patrol_order(u, at, Some(crate::combat::Obj::Building(b)), false);
         }
     }
 
@@ -2349,9 +2336,14 @@ impl Sim {
     /// vslot `+0x4c` — for a `Build` `0x472350`, `WallData::is_active`,
     /// `flags & 4`, construction finished (item 5091) — and `can_carry`s
     /// the plane. `alive` stands for the object's place in the array.
-    fn home_carries(&self, b: usize, u: usize) -> bool {
-        let bd = &self.buildings[b];
-        bd.alive && bd.active && self.base_can_carry(b, u)
+    fn home_carries(&self, home: crate::combat::Obj, u: usize) -> bool {
+        match home {
+            crate::combat::Obj::Building(b) => {
+                let bd = &self.buildings[b];
+                bd.alive && bd.active && self.base_can_carry(b, u)
+            }
+            crate::combat::Obj::Unit(c) => self.units[c].open() && self.carrier_can_carry(c, u),
+        }
     }
 
     /// **`Unit::check_fuel@005e9be0`'s re-home** (`:60`–`:136`, item 3990,
@@ -2359,18 +2351,28 @@ impl Sim {
     /// not take it searches its owner's buildings in object order (from
     /// 2000) for one finished that `can_carry`s it, the nearest by
     /// `vector_dist` from the plane (a tie keeps the first), and writes it
-    /// into the order's `oxx`/`whose`. SEAM: the second loop, over the
-    /// owner's units (a carrier home), which this crate keeps no hangar for.
-    fn rehome(&mut self, u: usize) -> Option<usize> {
+    /// into the order's `oxx`/`whose`. The second loop is the owner's units
+    /// in object order against the best the buildings left (item 5515, a
+    /// reading): a carrier takes the Fighter-Bomber line alone.
+    fn rehome(&mut self, u: usize) -> Option<crate::combat::Obj> {
+        use crate::combat::Obj;
         let who = self.units[u].owner;
         let at = self.units[u].pos;
-        let mut bases: Vec<usize> = (0..self.buildings.len())
-            .filter(|&b| self.buildings[b].owner == who && self.home_carries(b, u))
+        let mut bases: Vec<Obj> = (0..self.buildings.len())
+            .filter(|&b| self.buildings[b].owner == who)
+            .map(Obj::Building)
+            .filter(|&h| self.home_carries(h, u))
             .collect();
-        bases.sort_by_key(|&b| self.buildings[b].index);
-        let mut best: Option<(i32, usize)> = None;
-        for b in bases {
-            let p = self.buildings[b].pos;
+        bases.sort_by_key(|&h| self.object_ids(h).1);
+        let mut decks: Vec<Obj> = (0..self.units.len())
+            .filter(|&c| self.units[c].owner == who)
+            .map(Obj::Unit)
+            .filter(|&h| self.home_carries(h, u))
+            .collect();
+        decks.sort_by_key(|&h| self.object_ids(h).1);
+        let mut best: Option<(i32, Obj)> = None;
+        for b in bases.into_iter().chain(decks) {
+            let p = self.pos_of(b);
             let d = vector_dist(p.x - at.x, p.y - at.y);
             if best.is_none_or(|(bd, _)| d < bd) {
                 best = Some((d, b));
@@ -2744,7 +2746,7 @@ struct SimLand<'a> {
 }
 
 impl crate::air::land_plane_view::LandPlaneView for SimLand<'_> {
-    type Home = usize;
+    type Home = crate::combat::Obj;
 
     fn is_animal(&mut self) -> bool {
         false
@@ -2755,7 +2757,7 @@ impl crate::air::land_plane_view::LandPlaneView for SimLand<'_> {
     fn object_die(&mut self) {}
     fn call_die_slot(&mut self) {}
 
-    fn air_home(&mut self) -> Option<usize> {
+    fn air_home(&mut self) -> Option<Self::Home> {
         self.sim.current_air(self.u).and_then(|a| a.home)
     }
     fn clear_returning(&mut self) {
@@ -2780,8 +2782,8 @@ impl crate::air::land_plane_view::LandPlaneView for SimLand<'_> {
     fn kill_current_order(&mut self) {
         self.sim.kill_current_order(self.u);
     }
-    fn repeat_air(&mut self, home: usize) -> bool {
-        self.sim.buildings[home].repeat_air
+    fn repeat_air(&mut self, home: Self::Home) -> bool {
+        self.sim.host_repeats(home)
     }
     fn clear_order_action_bit(&mut self) {
         if let Some(o) = self.sim.units[self.u].orders.front_mut() {
@@ -2803,17 +2805,20 @@ impl crate::air::land_plane_view::LandPlaneView for SimLand<'_> {
     fn is_helicopter(&mut self) -> bool {
         false
     }
-    fn home_slot_34(&mut self, _home: usize) -> i32 {
+    fn home_slot_34(&mut self, _home: Self::Home) -> i32 {
         0
     }
-    fn add_spec_anim_order(&mut self, _home: usize, _data1: i32, _data2: i32) {}
-    fn set_special_home(&mut self, _home: usize) {}
-    fn home_visible(&mut self, _home: usize) -> bool {
+    fn add_spec_anim_order(&mut self, _home: Self::Home, _data1: i32, _data2: i32) {}
+    fn set_special_home(&mut self, _home: Self::Home) {}
+    fn home_visible(&mut self, _home: Self::Home) -> bool {
         false
     }
-    fn play_landing_sound(&mut self, _home: usize) {}
-    fn go_inside(&mut self, home: usize) {
-        self.sim.go_inside(self.u, home);
+    fn play_landing_sound(&mut self, _home: Self::Home) {}
+    fn go_inside(&mut self, home: Self::Home) {
+        match home {
+            crate::combat::Obj::Building(b) => self.sim.go_inside(self.u, b),
+            crate::combat::Obj::Unit(c) => self.sim.board(self.u, c),
+        }
     }
 }
 
@@ -3116,8 +3121,8 @@ impl Sim {
                 self.current_air(u)
                     .filter(|a| a.returning)
                     .and_then(|a| a.home)
-                    .filter(|&b| self.buildings[b].alive)
-                    .map(|b| self.buildings[b].pos)
+                    .filter(|&h| self.slot_live(h))
+                    .map(|h| self.pos_of(h))
             },
         )
     }
@@ -3569,9 +3574,8 @@ pub(crate) fn air_patrol_steps<V: PatrolView>(v: &mut V) {
 /// [`PatrolView`] over the simulation: a plane's patrol.
 ///
 /// SEAM: the animal arms (`is_animal`, the `+0x180` think and the
-/// `spell_time` latch: a bird is `do_idle`'s, `crate::gaia`), the home as a
-/// carrier unit (`carrier`, `home_flagged`: a hangar is a building, whose
-/// `vtable[8]` answers false), and `game->semaphore & 2`.
+/// `spell_time` latch: a bird is `do_idle`'s, `crate::gaia`), and
+/// `game->semaphore & 2`.
 struct SimPatrol<'a> {
     sim: &'a mut Sim,
     u: usize,
@@ -3630,11 +3634,20 @@ impl PatrolView for SimPatrol<'_> {
     }
 
     fn carrier(&mut self) -> Option<(i32, i32)> {
-        None
+        let c = self.patrol().home?.unit()?;
+        let un = &self.sim.units[c];
+        un.open().then_some((un.pos.x, un.pos.y))
     }
 
     fn home_flagged(&mut self) -> Home {
-        Home::Absent
+        match self.patrol().home {
+            None => Home::Absent,
+            Some(h) if self.sim.slot_live(h) => {
+                let at = self.sim.pos_of(h);
+                Home::At(at.x, at.y)
+            }
+            Some(_) => Home::Plain,
+        }
     }
 
     fn restrict(&mut self, x: i32, y: i32) -> (i32, i32) {
@@ -3666,7 +3679,7 @@ impl PatrolView for SimPatrol<'_> {
     }
 
     fn fighter_bomber(&mut self) -> bool {
-        false
+        self.sim.is_carrier_plane(self.u)
     }
 
     fn bomber(&mut self) -> bool {
@@ -3742,4 +3755,5 @@ mod infantry_step_tests;
 pub mod airbase;
 mod bank;
 pub mod carrier_queue;
+pub mod deck;
 pub mod land_plane_view;

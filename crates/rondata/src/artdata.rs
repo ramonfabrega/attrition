@@ -532,6 +532,9 @@ pub fn piece_lengths(install: &Install, graphs: &[String], packed: &BTreeSet<i32
 /// reads on the round's blow to kill with `dtype` 4.
 pub type PieceReleases = BTreeMap<i32, BTreeMap<i8, Vec<sim::units::anim::Release>>>;
 
+/// [`plane_releases`]' table.
+pub type PlaneReleases = BTreeMap<i32, BTreeMap<i8, Vec<sim::air::deck::PlaneRelease>>>;
+
 /// The `<AMMO>` names of `effects_graphics.xml` whose `do_damage` is 0.
 ///
 /// `init_ammo_piece_ranges` reads the attribute with a default of **1**
@@ -1027,6 +1030,50 @@ pub fn piece_releases(
         }
         for &piece in &pieces {
             out.insert(piece, rows.clone());
+        }
+    }
+    out
+}
+
+/// `gpiece → (slot → its `<PLANERELEASE>` rows)`: event kind 5, an Aircraft
+/// Carrier's planes leaving its deck ([`sim::air::deck`], item 5515). The walk
+/// is [`piece_releases`]'; each row is `(frame, node, angle)` in the file's
+/// order, `angle` 0 when the row has none.
+pub fn plane_releases(
+    install: &Install,
+    graphs: &[String],
+    packed: &BTreeSet<i32>,
+) -> PlaneReleases {
+    let upath = install.data("unit_graphics.xml");
+    let Ok(utext) = crate::read(&upath) else {
+        return PlaneReleases::new();
+    };
+    let Ok(udoc) = crate::parse(&upath, &utext) else {
+        return PlaneReleases::new();
+    };
+    let by_graph = graph_types(graphs);
+    let mut out = PlaneReleases::new();
+    for u in udoc.descendants().filter(|n| n.has_tag_name("UNIT")) {
+        let mut rows: BTreeMap<i8, Vec<sim::air::deck::PlaneRelease>> = BTreeMap::new();
+        for e in u.children().filter(|n| n.has_tag_name("PLANERELEASE")) {
+            let num = |k: &str| e.attribute(k).and_then(|v| v.trim().parse::<i32>().ok());
+            let slot = e
+                .attribute("anim")
+                .and_then(|a| SLOTS.iter().find(|(s, _)| *s == a.trim()));
+            let (Some(&(_, slot)), Some(ms)) = (slot, num("starttime")) else {
+                continue;
+            };
+            rows.entry(slot).or_default().push((
+                release_frame(ms.max(0) as u32),
+                num("node").unwrap_or(-1) as i8,
+                num("angle").unwrap_or(0),
+            ));
+        }
+        let name = u.attribute("name").map(str::trim);
+        if let Some(pieces) = name.and_then(|n| entry_pieces(n, &by_graph, Some(packed)))
+            && !rows.is_empty()
+        {
+            out.extend(pieces.into_iter().map(|p| (p, rows.clone())));
         }
     }
     out

@@ -339,7 +339,10 @@ pub fn compare(built: &Built, frame: &Frame, players: usize) -> FrameResult {
                     "trench_angle",
                     i64::from(un.combat.trench_angle.0),
                     u.trench_angle.filter(|_| {
-                        un.combat.entrenched || u.unit_masks.is_some_and(|m| m & 0x200_0000 != 0)
+                        // A Carrier's deck clock is the same word (item 5515).
+                        un.combat.entrenched
+                            || u.unit_masks.is_some_and(|m| m & 0x200_0000 != 0)
+                            || built.sim.is_carrier(link.unit)
                     }),
                 ),
                 ("damage_frame", un.combat.damage_frame, u.damage_frame),
@@ -2287,6 +2290,29 @@ fn widen_block_rows(
                 // run1066, the one capture that holds a carrier's queue.
                 ("num_queued", i64::from(un.num_queued), them.num_queued),
                 ("queue_time", i64::from(un.queue_time), them.queue_time),
+                // **A Carrier's launch** (item 5515, `docs/CLIENT_INPUT.md`
+                // §110.6): the wait, and the planes its deck is putting out.
+                (
+                    "launch_frames",
+                    i64::from(un.launch_frames),
+                    them.launch_frames,
+                ),
+                (
+                    "launching",
+                    if un.launching.allocated() {
+                        un.launching.len() as i64
+                    } else {
+                        -1
+                    },
+                    them.launching,
+                ),
+                (
+                    "launching_first",
+                    un.launching
+                        .first()
+                        .map_or(-1, |&p| i64::from(built.sim.units[p].index)),
+                    them.launching_first,
+                ),
                 ("mylos", i64::from(built.sim.units[u].mylos), them.mylos),
                 (
                     "half_step",
@@ -2611,6 +2637,9 @@ fn widened_field(label: &str) -> Option<(&'static str, &'static str)> {
         "good_obj" => ("UnitDump", "good_obj"),
         "num_queued" => ("UnitDump", "num_queued"),
         "queue_time" => ("UnitDump", "queue_time"),
+        "launch_frames" => ("UnitDump", "launch_frames"),
+        "launching" => ("UnitDump", "launching"),
+        "launching_first" => ("UnitDump", "launching_first"),
         "healing" => ("UnitDump", "healing"),
         "play" => ("UnitDump", "play"),
         "mylos" => ("UnitDump", "mylos"),

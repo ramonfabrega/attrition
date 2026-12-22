@@ -130,7 +130,7 @@ impl GatherPointView for GatherSim<'_> {
                 self.sim.profile(crate::combat::Obj::Unit(u)).domain,
                 crate::territory::attrition::Domain::Air
             )
-            && self.sim.home_base(u) == Some(self.b)
+            && self.sim.home_base(u) == Some(crate::combat::Obj::Building(self.b))
     }
     fn heights(&mut self, i: usize) -> Option<(i32, i32)> {
         self.sim.air_order_heights(self.planes[i])
@@ -140,13 +140,14 @@ impl GatherPointView for GatherSim<'_> {
     }
     fn strafe(&mut self, i: usize, q: GatherPoint) {
         let target = self.sim.gather_object(q.pos);
-        let b = Some(self.b);
+        let b = Some(crate::combat::Obj::Building(self.b));
         self.sim
             .add_strafe_order(self.planes[i], target, b, true, QueuePos::New, false);
     }
     fn air_patrol(&mut self, i: usize, q: GatherPoint) -> bool {
         let u = self.planes[i];
-        self.sim.add_air_patrol_order(u, q.pos, Some(self.b), true);
+        self.sim
+            .add_air_patrol_order(u, q.pos, Some(crate::combat::Obj::Building(self.b)), true);
         matches!(
             self.sim.units[u].orders.front().map(|o| &o.body),
             Some(crate::orders::Body::AirPatrol(_))
@@ -281,7 +282,14 @@ impl Sim {
         }
         for u in self.homed_planes(b) {
             if self.units[u].inside.is_none() {
-                self.add_strafe_order(u, None, Some(b), false, QueuePos::New, false);
+                self.add_strafe_order(
+                    u,
+                    None,
+                    Some(crate::combat::Obj::Building(b)),
+                    false,
+                    QueuePos::New,
+                    false,
+                );
             } else {
                 self.clear_orders(u);
                 self.buildings[b].launching.retain(|&x| x != u);
@@ -365,7 +373,7 @@ impl Sim {
                         self.profile(crate::combat::Obj::Unit(u)).domain,
                         crate::territory::attrition::Domain::Air
                     )
-                    && self.home_base(u) == Some(b)
+                    && self.home_base(u) == Some(crate::combat::Obj::Building(b))
             })
             .collect();
         v.sort_by_key(|&u| self.units[u].index);

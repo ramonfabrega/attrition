@@ -32,7 +32,8 @@
 //! run1066 holds all three on the carrier `0/14`: the two presses on 612 and
 //! 614 (`num_queued` 1 on 614, 2 on 616), the cancel on 620 (1 on 622, the
 //! clock kept at 900), and the plane out of the clock on 817 (20400 against
-//! the Persians' Fighter-Bomber line's `train_time`).
+//! the Persians' Fighter-Bomber line's `train_time`). The plane flies off it
+//! from 861 ([`crate::air::deck`], item 5515).
 //!
 //! SEAMS: the arm's two refusals' messages (the console's feedback, no
 //! state); `ai_speed` above 1 (a lobby setting); the pop
@@ -42,7 +43,7 @@
 //! and the trainer's President (`train_time`'s reach clause, read off a
 //! building).
 
-use crate::{Player, Sim, cities::unit_unqueue_view, territory::attrition};
+use crate::{Player, Sim, cities::unit_unqueue_view, combat::Obj, territory::attrition};
 
 /// `LeaderData::current_upgrade`'s argument, the Fighter-Bomber line.
 const FIGHTERBOMBER: i32 = unit_unqueue_view::FIGHTERBOMBER;
@@ -116,26 +117,57 @@ impl Sim {
     /// on any other), return that count plus the carrier's `num_queued`
     /// (`+0xa0`).
     ///
-    /// SEAM: `home_base`'s flying arm, the air order's `oxx/whose` naming
-    /// the carrier: this crate's air orders hold a building home alone
-    /// ([`crate::orders::AirPatrolOrder`]'s SEAM), so a carrier's plane is
-    /// homed on it only riding it (`get_inside`, `inside_unit`). No game on
-    /// disk flies a plane off a carrier.
+    /// `home_base` counts a plane riding the carrier and one flying with an
+    /// air order homed on it (item 5515): run1066 flies `0/15` off `0/14`
+    /// from 861.
     pub(crate) fn num_aircraft_here(&self, carrier: usize) -> i32 {
         let who = self.units[carrier].owner;
-        let homed = self
-            .units
-            .iter()
-            .filter(|p| {
+        let homed = (0..self.units.len())
+            .filter(|&u| {
+                let p = &self.units[u];
                 p.owner == who
                     && p.alive()
                     && p.ty.is_some_and(|t| {
                         self.tables.unit_types[t].combat.domain == attrition::Domain::Air
                     })
-                    && p.inside_unit == Some(carrier)
+                    && self.home_base(u) == Some(Obj::Unit(carrier))
             })
             .count() as i32;
         homed + i32::from(self.units[carrier].num_queued)
+    }
+
+    /// `is(0x15f)`: an Aircraft Carrier or a later type of its line.
+    pub fn is_carrier(&self, u: usize) -> bool {
+        self.units[u]
+            .ty
+            .is_some_and(|t| self.tables.unit_types[t].combat.domain == attrition::Domain::Sea)
+            && self.air_line_is(u, AIRCRAFTCARRIER)
+    }
+
+    /// `is(0x134)`: the Fighter-Bomber line, the one a carrier carries and the
+    /// one no Airbase does.
+    pub(crate) fn is_carrier_plane(&self, u: usize) -> bool {
+        self.air_line_is(u, FIGHTERBOMBER as usize)
+    }
+
+    /// `ObjectData::can_carry(o, who)@006483c0` on a carrier: a plane of its
+    /// owner's, of the Fighter-Bomber line, already homed on it or with room
+    /// under `num_aircraft_limit`.
+    pub(crate) fn carrier_can_carry(&self, c: usize, u: usize) -> bool {
+        self.is_carrier(c)
+            && self.units[c].owner == self.units[u].owner
+            && self.is_carrier_plane(u)
+            && (self.home_base(u) == Some(Obj::Unit(c))
+                || self.num_aircraft_here(c) < self.unit_aircraft_limit(c))
+    }
+
+    /// The host's vslot `+0xf0`, `has_repeat_air`: a building's bit, or a
+    /// unit's `unit_masks & 0x200000`.
+    pub(crate) fn host_repeats(&self, host: Obj) -> bool {
+        match host {
+            Obj::Building(b) => self.buildings[b].repeat_air,
+            Obj::Unit(c) => self.unit_repeats_air(c),
+        }
     }
 
     /// `ObjectData::num_aircraft_limit@006454a0` on a unit: a carrier's

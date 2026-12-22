@@ -760,6 +760,7 @@ pub(crate) fn install_art(sim: &mut Sim, loaded: &Loaded, notes: &mut Vec<String
     // gameplay data the original's own simulation reads, resolved to
     // integer frames at load.
     sim.roster.art.releases = loaded.piece_releases.clone();
+    sim.roster.art.plane_releases = loaded.plane_releases.clone();
     // And which types aim a pivot rather than turn to shoot
     // (`docs/COMBAT.md` §52).
     sim.roster.art.pivots = loaded.pivot_restrictions.clone();

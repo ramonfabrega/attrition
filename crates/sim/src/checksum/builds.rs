@@ -447,6 +447,36 @@ impl Sim {
         }
     }
 
+    /// `ObjectData::launching` (`+0x44`): the pointer, then `SimpleArray<int>::
+    /// walk_data@00473120` — the length; with elements the size, `increment`
+    /// −1 and the flags (`& 0xbf`, 0), then the elements, each the unit's `o`,
+    /// in one range (item 4465, [`crate::cities::building::Launching`]). A
+    /// hangar's or a Carrier's.
+    pub(super) fn walk_launching(
+        &self,
+        sink: &mut impl ChecksumSink,
+        record: i16,
+        launching: &crate::cities::building::Launching,
+        buf: &mut Vec<u8>,
+    ) {
+        sink.byte(record, "launching", u8::from(launching.allocated()));
+        if !launching.allocated() {
+            return;
+        }
+        let n = launching.len();
+        sink.i32_le(record, "launching.length", n as i32);
+        if n > 0 {
+            sink.range(record, "launching.size", &launching.size().to_le_bytes());
+            sink.i16_le(record, "launching.increment", -1);
+            sink.byte(record, "launching.flags", 0);
+            buf.clear();
+            for &u in launching.iter() {
+                buf.extend_from_slice(&i32::from(self.units[u].index).to_le_bytes());
+            }
+            sink.range(record, "launching[k]", buf);
+        }
+    }
+
     /// One building's ranges, in `BuildData::walk_data@0062f270`'s order.
     fn checksum_build_record(
         &self,
@@ -476,25 +506,7 @@ impl Sim {
         sink.byte(record, "must_walk", 1);
         let obj = self.object_bytes(b);
         sink.range(record, "myhits..launch_frames", &obj);
-        // `launching` (`+0x44`): the pointer, then `SimpleArray<int>::walk_data@00473120`
-        // — the length; with elements the size, `increment` −1 and the
-        // flags (`& 0xbf`, 0), then the elements, each the unit's `o`, in
-        // one range (item 4465, [`crate::cities::building::Launching`]).
-        sink.byte(record, "launching", u8::from(bd.launching.allocated()));
-        if bd.launching.allocated() {
-            let n = bd.launching.len();
-            sink.i32_le(record, "launching.length", n as i32);
-            if n > 0 {
-                sink.range(record, "launching.size", &bd.launching.size().to_le_bytes());
-                sink.i16_le(record, "launching.increment", -1);
-                sink.byte(record, "launching.flags", 0);
-                launch_buf.clear();
-                for &u in bd.launching.iter() {
-                    launch_buf.extend_from_slice(&i32::from(self.units[u].index).to_le_bytes());
-                }
-                sink.range(record, "launching[k]", launch_buf);
-            }
-        }
+        self.walk_launching(sink, record, &bd.launching, launch_buf);
         // `WallData::walk_data@00642510`.
         sink.byte(record, "must_walk", 1);
         let wall = self.wall_bytes(b, gpiece);

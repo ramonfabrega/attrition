@@ -325,9 +325,8 @@ impl Sim {
         sink.byte(record, "must_walk", 1);
         let obj = self.unit_object_bytes(u, cargo);
         sink.range(record, "myhits..launch_frames", &obj);
-        // `Object::walk_data`'s own local: `launching` (`+0x44`) is not
-        // null — a building's launcher; never a unit's here.
-        sink.byte(record, "launching", 0);
+        // `launching` (`+0x44`), a Carrier's (item 5515).
+        self.walk_launching(sink, record, &unit.launching, &mut Vec::new());
         // `Unit::walk_data`'s inlined `must_walk`.
         sink.byte(record, "must_walk", 1);
         let rec = self.unit_record_bytes_with(u, Some(cargo));
@@ -504,9 +503,9 @@ impl Sim {
         p(0x3e, 1, inside.map_or(i64::from(un.owner), |x| x.1));
         p(0x3f, 1, i64::from(up_who));
         p(0x40, 1, i64::from(un.visible));
-        // `launch_frames`: a launcher's clock (`Object::do_launch`); 0 on a
-        // unit (`Object::Object`).
-        p(0x41, 1, 0);
+        // `launch_frames`: a launcher's clock (`Object::do_launch`), a
+        // Carrier's (item 5515); 0 on any other unit (`Object::Object`).
+        p(0x41, 1, i64::from(un.launch_frames));
         v
     }
 
@@ -737,6 +736,15 @@ impl Sim {
         self.units[u]
             .gather_down
             .map_or(-1, |n| i64::from(self.units[n].index))
+    }
+
+    /// `AirOrder::oxx/whose` as the walk hands them: the home's `(o, who)`,
+    /// −1 twice for none.
+    fn home_ids(&self, home: Option<Obj>) -> (i64, i64) {
+        home.map_or((-1, -1), |h| {
+            let (who, o) = self.object_ids(h);
+            (o, who)
+        })
     }
 
     /// The `uid` (`ObjectData +0x30`) of a combat object.
@@ -1064,10 +1072,7 @@ impl Sim {
                 sink.byte(record, "order.flags", o.flags);
                 let mut b = [0u8; 0x1c - 0x4];
                 debug_assert_eq!(AIR_FIELDS.len(), 6);
-                let (oxx, whose) = g.home.map_or((-1, -1), |h| {
-                    let bd = &self.buildings[h];
-                    (i64::from(bd.index), i64::from(bd.owner))
-                });
+                let (oxx, whose) = self.home_ids(g.home);
                 let mut p = |at: usize, w, x: i64| put_raw(&mut b, at - 0x4, w, x);
                 p(0x4, 4, oxx);
                 p(0x8, 4, whose);
@@ -1120,10 +1125,7 @@ impl Sim {
                 sink.range(record, "order.attack", &fields);
                 sink.byte(record, "order.flags", o.flags);
                 let mut b = [0u8; 0x1c - 0x4];
-                let (oxx, whose) = st.home.map_or((-1, -1), |h| {
-                    let bd = &self.buildings[h];
-                    (i64::from(bd.index), i64::from(bd.owner))
-                });
+                let (oxx, whose) = self.home_ids(st.home);
                 let mut p = |at: usize, w, x: i64| put_raw(&mut b, at - 0x4, w, x);
                 p(0x4, 4, oxx);
                 p(0x8, 4, whose);
@@ -1174,10 +1176,7 @@ impl Sim {
                 }
                 sink.byte(record, "order.flags", o.flags);
                 let mut b = [0u8; 0x1c - 0x4];
-                let (oxx, whose) = ap.home.map_or((-1, -1), |h| {
-                    let bd = &self.buildings[h];
-                    (i64::from(bd.index), i64::from(bd.owner))
-                });
+                let (oxx, whose) = self.home_ids(ap.home);
                 let mut p = |at: usize, w, x: i64| put_raw(&mut b, at - 0x4, w, x);
                 p(0x4, 4, oxx);
                 p(0x8, 4, whose);

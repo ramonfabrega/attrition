@@ -88,12 +88,16 @@ fn the_approach_home_reads_a_base_on_low_ground_as_height_zero() {
     s.units[u].pos = Pos::new(8936, 16261);
     let t = s.buildings[base].pos.tile();
     s.world.set_tile_z(t, 0);
-    let level = s.home_approach(u, base).z;
+    let level = s.home_approach(u, crate::combat::Obj::Building(base)).z;
     s.world.set_tile_z(t, -42);
-    assert_eq!(s.home_approach(u, base).z, level, "clamped at 0");
+    assert_eq!(
+        s.home_approach(u, crate::combat::Obj::Building(base)).z,
+        level,
+        "clamped at 0"
+    );
     s.world.set_tile_z(t, 157);
     assert_eq!(
-        s.home_approach(u, base).z,
+        s.home_approach(u, crate::combat::Obj::Building(base)).z,
         level + 157,
         "above 0 it is read"
     );
@@ -193,7 +197,7 @@ fn a_strike_on_a_plane_inside_its_base_is_a_strafe_home_to_it() {
         panic!("a strafe")
     };
     assert_eq!(sf.target, Some(Obj::Building(target)));
-    assert_eq!(sf.home, Some(base));
+    assert_eq!(sf.home, Some(crate::combat::Obj::Building(base)));
     assert!(sf.mandatory && !sf.returning);
     assert_eq!(sf.at, Some(Pos::new(21120, 16512)));
     assert_eq!(s.units[u].inside, Some(base), "it waits in the base");
@@ -249,7 +253,12 @@ fn a_plane_landing_at_a_repeating_base_keeps_its_order_unflagged() {
         s.buildings[base].repeat_air = repeat;
         let u = fighter_inside(&mut s, base, 400);
         s.come_out(u);
-        s.add_air_patrol_order(u, Pos::new(21120, 16512), Some(base), true);
+        s.add_air_patrol_order(
+            u,
+            Pos::new(21120, 16512),
+            Some(crate::combat::Obj::Building(base)),
+            true,
+        );
         s.set_returning(u, true);
         s.land_plane(u);
         assert_eq!(s.units[u].inside, Some(base), "{repeat}: inside");
@@ -280,11 +289,16 @@ fn a_targetless_strafe_goes_by_its_mandatory_byte() {
         s.buildings[base].repeat_air = true;
         let u = fighter_inside(&mut s, base, 400);
         s.come_out(u);
-        s.add_air_patrol_order(u, Pos::new(21120, 16512), Some(base), true);
+        s.add_air_patrol_order(
+            u,
+            Pos::new(21120, 16512),
+            Some(crate::combat::Obj::Building(base)),
+            true,
+        );
         s.add_strafe_order(
             u,
             None,
-            Some(base),
+            Some(crate::combat::Obj::Building(base)),
             mandatory,
             crate::orders::QueuePos::First,
             true,
@@ -301,7 +315,12 @@ fn a_targetless_strafe_goes_by_its_mandatory_byte() {
     let (base, _) = base_and_target(&mut s);
     let u = fighter_inside(&mut s, base, 400);
     s.come_out(u);
-    s.add_air_patrol_order(u, Pos::new(21120, 16512), Some(base), true);
+    s.add_air_patrol_order(
+        u,
+        Pos::new(21120, 16512),
+        Some(crate::combat::Obj::Building(base)),
+        true,
+    );
     s.units[u].path.push(crate::orders::PathData {
         to: Pos::new(0, 0),
         tolerance: 0,
@@ -394,7 +413,12 @@ fn a_full_tank_launches_an_unflagged_patrol_only_under_the_bit() {
         let (base, _) = base_and_target(&mut s);
         let u = fighter_inside(&mut s, base, 400);
         s.come_out(u);
-        s.add_air_patrol_order(u, Pos::new(21120, 16512), Some(base), true);
+        s.add_air_patrol_order(
+            u,
+            Pos::new(21120, 16512),
+            Some(crate::combat::Obj::Building(base)),
+            true,
+        );
         s.buildings[base].repeat_air = true;
         s.land_plane(u);
         s.buildings[base].repeat_air = repeat;
@@ -427,7 +451,12 @@ fn a_launch_ends_the_walk_along_the_base_s_chain() {
     for _ in 0..2 {
         let u = fighter_inside(&mut s, base, 400);
         s.come_out(u);
-        s.add_air_patrol_order(u, Pos::new(21120, 16512), Some(base), true);
+        s.add_air_patrol_order(
+            u,
+            Pos::new(21120, 16512),
+            Some(crate::combat::Obj::Building(base)),
+            true,
+        );
         s.land_plane(u);
         s.units[u].mana_burn = 0;
         planes.push(u);
@@ -502,8 +531,18 @@ fn an_airbase_s_gather_point_re_orders_every_plane_homed_there() {
     let inside = fighter_inside(&mut s, base, 400);
     let flying = fighter_inside(&mut s, base, 400);
     s.come_out(flying);
-    s.add_air_patrol_order(inside, Pos::new(21120, 16512), Some(base), false);
-    s.add_air_patrol_order(flying, Pos::new(21120, 16512), Some(base), false);
+    s.add_air_patrol_order(
+        inside,
+        Pos::new(21120, 16512),
+        Some(crate::combat::Obj::Building(base)),
+        false,
+    );
+    s.add_air_patrol_order(
+        flying,
+        Pos::new(21120, 16512),
+        Some(crate::combat::Obj::Building(base)),
+        false,
+    );
     let (p1, p2) = (Pos::new(11520, 7680), Pos::new(5760, 5760));
     let point = |pos| crate::cities::rally::GatherPoint { pos, action: 0 };
     s.add_gather_point(base, point(p1), true);
@@ -544,7 +583,12 @@ fn the_clear_at_an_airbase_sends_a_flying_plane_home_and_empties_one_inside() {
     let flying = fighter_inside(&mut s, base, 400);
     s.come_out(flying);
     // A plane on the map is homed by its air order's home.
-    s.add_air_patrol_order(flying, Pos::new(21120, 16512), Some(base), false);
+    s.add_air_patrol_order(
+        flying,
+        Pos::new(21120, 16512),
+        Some(crate::combat::Obj::Building(base)),
+        false,
+    );
     let p1 = crate::cities::rally::GatherPoint {
         pos: Pos::new(11520, 7680),
         action: 0,
@@ -564,7 +608,13 @@ fn the_clear_at_an_airbase_sends_a_flying_plane_home_and_empties_one_inside() {
     };
     assert_eq!(
         (sf.target, sf.home, sf.returning, sf.mandatory, o.flags),
-        (None, Some(base), true, false, 0)
+        (
+            None,
+            Some(crate::combat::Obj::Building(base)),
+            true,
+            false,
+            0
+        )
     );
     assert_eq!(s.units[flying].orders.len(), 1);
 }
@@ -590,7 +640,7 @@ fn a_plane_trained_under_an_airbase_s_list_takes_a_patrol_over_it() {
     assert_eq!(p.live(), [p1, p2]);
     assert_eq!(
         (flags & flag::ACTION, p.home, p.waypoint),
-        (flag::ACTION, Some(base), 0)
+        (flag::ACTION, Some(crate::combat::Obj::Building(base)), 0)
     );
 }
 
@@ -605,7 +655,7 @@ fn a_patrol_steps_its_waypoint_on_at_each_point_and_stays_on_the_last() {
     let u = fighter_inside(&mut s, base, 400);
     s.come_out(u);
     let (p1, p2) = (Pos::new(11520, 7680), Pos::new(5760, 5760));
-    s.add_air_patrol_order(u, p1, Some(base), true);
+    s.add_air_patrol_order(u, p1, Some(crate::combat::Obj::Building(base)), true);
     if let Some(Body::AirPatrol(p)) = s.units[u].orders.front_mut().map(|o| &mut o.body) {
         p.push(p2);
     }
@@ -627,7 +677,12 @@ fn a_launch_starts_a_patrol_at_its_first_point() {
     let mut s = sim();
     let (base, _) = base_and_target(&mut s);
     let u = fighter_inside(&mut s, base, 400);
-    s.add_air_patrol_order(u, Pos::new(11520, 7680), Some(base), true);
+    s.add_air_patrol_order(
+        u,
+        Pos::new(11520, 7680),
+        Some(crate::combat::Obj::Building(base)),
+        true,
+    );
     if let Some(Body::AirPatrol(p)) = s.units[u].orders.front_mut().map(|o| &mut o.body) {
         p.push(Pos::new(5760, 5760));
         p.waypoint = 1;
@@ -687,11 +742,16 @@ fn a_killed_strafe_home_leaves_the_order_behind_it_flagged() {
     s.buildings[base].repeat_air = true;
     let u = fighter_inside(&mut s, base, 400);
     s.come_out(u);
-    s.add_air_patrol_order(u, Pos::new(21120, 16512), Some(base), true);
+    s.add_air_patrol_order(
+        u,
+        Pos::new(21120, 16512),
+        Some(crate::combat::Obj::Building(base)),
+        true,
+    );
     s.add_strafe_order(
         u,
         None,
-        Some(base),
+        Some(crate::combat::Obj::Building(base)),
         false,
         crate::orders::QueuePos::First,
         true,
@@ -951,11 +1011,11 @@ fn a_dry_strike_with_a_patrol_behind_it_dies_in_the_tail() {
     let u = fighter_inside(&mut s, base, 400);
     s.come_out(u);
     let point = s.buildings[target].pos;
-    s.add_air_patrol_order(u, point, Some(base), false);
+    s.add_air_patrol_order(u, point, Some(crate::combat::Obj::Building(base)), false);
     s.add_strafe_order(
         u,
         Some(Obj::Building(target)),
-        Some(base),
+        Some(crate::combat::Obj::Building(base)),
         false,
         crate::orders::QueuePos::First,
         false,
@@ -1178,12 +1238,15 @@ fn a_blow_on_a_base_sends_its_last_full_biplane_at_the_striker() {
     let Body::AirPatrol(p) = o.body else {
         panic!("an air patrol")
     };
-    assert_eq!((p.points[0], p.home), (at, Some(base)));
+    assert_eq!(
+        (p.points[0], p.home),
+        (at, Some(crate::combat::Obj::Building(base)))
+    );
     assert_eq!(s.units[b].inside, Some(base), "out on the next launch");
     s.units[a].mana_burn = 0;
     s.units[c].mana_burn = 0;
     s.units[b].orders.clear();
-    s.add_air_patrol_order(a, at, Some(base), true);
+    s.add_air_patrol_order(a, at, Some(crate::combat::Obj::Building(base)), true);
     s.attempt_launch(base, at);
     assert!(
         s.units[b].orders.is_empty() && s.units[c].orders.is_empty(),
@@ -1197,7 +1260,12 @@ fn returning_from(s: &mut Sim, base: usize, at: Pos) -> usize {
     let u = fighter_inside(s, base, 400);
     s.come_out(u);
     s.units[u].pos = at;
-    s.add_air_patrol_order(u, Pos::new(21120, 16512), Some(base), true);
+    s.add_air_patrol_order(
+        u,
+        Pos::new(21120, 16512),
+        Some(crate::combat::Obj::Building(base)),
+        true,
+    );
     if let Some(Body::AirPatrol(p)) = s.units[u].orders.front_mut().map(|o| &mut o.body) {
         p.returning = true;
     }
@@ -1207,7 +1275,7 @@ fn returning_from(s: &mut Sim, base: usize, at: Pos) -> usize {
 
 fn patrol_home(s: &Sim, u: usize) -> Option<usize> {
     match s.units[u].orders.front().map(|o| o.body) {
-        Some(Body::AirPatrol(p)) => p.home,
+        Some(Body::AirPatrol(p)) => p.home.and_then(crate::combat::Obj::building),
         _ => None,
     }
 }
@@ -1328,7 +1396,7 @@ fn a_plane_s_step_snaps_its_figure_s_last_angle_with_its_angle() {
     let (base, _) = base_and_target(&mut s);
     let u = fighter_inside(&mut s, base, 400);
     let goal = Pos::new(21120, 16512);
-    s.add_air_patrol_order(u, goal, Some(base), true);
+    s.add_air_patrol_order(u, goal, Some(crate::combat::Obj::Building(base)), true);
     s.units[u].mana_burn = 0;
     s.do_launch(base);
     assert_eq!(s.units[u].inside, None, "launched");

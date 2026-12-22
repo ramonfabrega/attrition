@@ -89,6 +89,12 @@ impl Setup<'_> {
         self.sim.add_building(owner, pos, capacity)
     }
 
+    /// [`Sim::board`] (`ai/transport.rs`): a unit put aboard a boat, or a plane
+    /// on its Carrier.
+    pub fn board(&mut self, u: usize, boat: usize) {
+        self.sim.board(u, boat)
+    }
+
     /// [`Sim::stand_build`] (`cities/city.rs`): a building stood up where
     /// the caller says, with the plain snap and not the owner's.
     pub fn init_build(&mut self, who: Player, ty: usize, pos: Pos, restore: bool) -> usize {

@@ -1915,6 +1915,7 @@ impl Sim {
         // `angle` 165478400 on the same block says `set_angle` comes
         // after — which is step 1's value, kept below.
         if !self.cities.nation[usize::from(self.units[r].owner)].human
+            && !self.is_plane(r)
             && !(0x32..=0x35).contains(&self.units[r].type_index)
         {
             self.units[r].orders_pos = at;

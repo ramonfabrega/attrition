@@ -427,6 +427,33 @@ pub enum Obj {
     Building(usize),
 }
 
+impl Obj {
+    /// The building's index, `None` for a unit.
+    pub const fn building(self) -> Option<usize> {
+        match self {
+            Obj::Building(b) => Some(b),
+            Obj::Unit(_) => None,
+        }
+    }
+
+    /// The unit's index, `None` for a building.
+    pub const fn unit(self) -> Option<usize> {
+        match self {
+            Obj::Unit(u) => Some(u),
+            Obj::Building(_) => None,
+        }
+    }
+
+    /// One number a digest can eat: a building's index as it stands, a
+    /// unit's below −1 (which is an absent object's).
+    pub const fn digest(self) -> i64 {
+        match self {
+            Obj::Building(b) => b as i64,
+            Obj::Unit(u) => -2 - (u as i64),
+        }
+    }
+}
+
 /// `CombatStanceIndex`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Stance {

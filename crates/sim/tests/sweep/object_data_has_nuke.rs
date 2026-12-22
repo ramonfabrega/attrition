@@ -74,7 +74,9 @@ impl Lay {
             body: Body::Strafe(StrafeOrder {
                 target: None,
                 mandatory: false,
-                home: home.map(|h| usize::try_from(h).expect("home")),
+                home: home
+                    .map(|h| usize::try_from(h).expect("home"))
+                    .map(sim::combat::Obj::Building),
                 cruising_alt: 0,
                 sharp_turn: 0,
                 returning: true,

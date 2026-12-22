@@ -62,7 +62,10 @@ fn a_helicopter_ordered_into_an_airbase_takes_a_strafe_home_to_it() {
     let Body::Strafe(sf) = o.body else {
         panic!("a strafe, not {:?}", o.body)
     };
-    assert_eq!((sf.target, sf.home), (None, Some(base)));
+    assert_eq!(
+        (sf.target, sf.home),
+        (None, Some(crate::combat::Obj::Building(base)))
+    );
     assert!(sf.mandatory && sf.returning, "mandatory and returning");
 }
 

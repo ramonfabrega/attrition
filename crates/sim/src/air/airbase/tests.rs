@@ -189,17 +189,32 @@ fn the_recall_sends_every_plane_homed_at_the_base_home() {
     s.add_strafe_order(
         b8,
         Some(Obj::Building(target)),
-        Some(b),
+        Some(crate::combat::Obj::Building(b)),
         true,
         QueuePos::New,
         true,
     );
     s.come_out(f9);
-    s.add_air_patrol_order(f9, Pos::new(13440, 9600), Some(b), true);
+    s.add_air_patrol_order(
+        f9,
+        Pos::new(13440, 9600),
+        Some(crate::combat::Obj::Building(b)),
+        true,
+    );
     s.set_cruising_alt(f9, 1800);
     s.come_out(f6);
-    s.add_air_patrol_order(f6, Pos::new(13440, 9600), Some(other), true);
-    s.add_air_patrol_order(b7, Pos::new(13440, 9600), Some(b), true);
+    s.add_air_patrol_order(
+        f6,
+        Pos::new(13440, 9600),
+        Some(crate::combat::Obj::Building(other)),
+        true,
+    );
+    s.add_air_patrol_order(
+        b7,
+        Pos::new(13440, 9600),
+        Some(crate::combat::Obj::Building(b)),
+        true,
+    );
     s.group_action_recall_buildings(0, &[b]);
     for u in [b8, f9] {
         assert_eq!(
@@ -209,7 +224,10 @@ fn the_recall_sends_every_plane_homed_at_the_base_home() {
             s.units[u].index
         );
         let a = s.current_air(u).expect("an air order");
-        assert_eq!((a.home, a.returning), (Some(b), true));
+        assert_eq!(
+            (a.home, a.returning),
+            (Some(crate::combat::Obj::Building(b)), true)
+        );
         assert_eq!(a.cruising_alt, 0x640, "the strafe home's own heights");
         assert_eq!(s.units[u].orders.len(), 1);
     }
@@ -321,7 +339,14 @@ fn a_strike_on_one_s_own_unit_is_flown_at_the_unit() {
     let (mut s, b, [_, _, f6, _]) = hangar([0, 0, 0, 0]);
     let c = friend(&mut s, Pos::new(4104, 28392));
     s.come_out(f6);
-    s.add_strafe_order(f6, Some(Obj::Unit(c)), Some(b), true, QueuePos::New, true);
+    s.add_strafe_order(
+        f6,
+        Some(Obj::Unit(c)),
+        Some(crate::combat::Obj::Building(b)),
+        true,
+        QueuePos::New,
+        true,
+    );
     s.units[c].pos = Pos::new(4296, 28392);
     // How far the heading is off the bearing to the unit.
     let off = |s: &Sim| {
@@ -490,7 +515,11 @@ fn a_right_click_on_another_base_sends_the_first_fuelled_plane_to_it() {
     };
     assert_eq!(
         home(&s, b7),
-        Some((Some(b2), true, crate::orders::flag::ACTION)),
+        Some((
+            Some(crate::combat::Obj::Building(b2)),
+            true,
+            crate::orders::flag::ACTION
+        )),
         "0/7, the first full"
     );
     assert!([b8, f6, f9].iter().all(|&u| s.units[u].orders.is_empty()));
@@ -646,7 +675,7 @@ fn a_missile_or_a_helicopter_under_a_point_reads_the_first_point_alone() {
         panic!("an AIRATTACKGROUNDORDER, not {:?}", o.body);
     };
     assert_eq!(g.at, Pos::new(13824, 14976));
-    assert_eq!(g.home, Some(b));
+    assert_eq!(g.home, Some(crate::combat::Obj::Building(b)));
     assert!(o.flags & crate::orders::flag::ACTION != 0);
     // A base of one's own: a Helicopter flies home to it, a missile stays.
     let other = second_base(&mut s, b, Pos::new(8544, 14688));
@@ -666,7 +695,7 @@ fn a_missile_or_a_helicopter_under_a_point_reads_the_first_point_alone() {
     };
     assert_eq!(
         (sf.target, sf.home, sf.returning),
-        (None, Some(other), true)
+        (None, Some(crate::combat::Obj::Building(other)), true)
     );
     let m = s.build_train(b, v2).unit;
     assert!(s.units[m].orders.is_empty(), "a missile to a base: nothing");
@@ -826,7 +855,7 @@ fn a_helicopter_on_an_air_order_is_not_set_apart() {
     s.add_strafe_order(
         me,
         None,
-        Some(b),
+        Some(crate::combat::Obj::Building(b)),
         false,
         crate::orders::QueuePos::New,
         false,
@@ -1050,7 +1079,11 @@ fn a_missile_s_strike_from_its_silo_is_an_air_attack_on_the_point() {
         Pos::new(13824, 14976),
         "att_x/att_y: the target's point"
     );
-    assert_eq!(g.home, Some(silo), "oxx: the silo");
+    assert_eq!(
+        g.home,
+        Some(crate::combat::Obj::Building(silo)),
+        "oxx: the silo"
+    );
     assert_eq!(g.cruising_alt, crate::orders::CRUISING_ALT);
     assert!(!g.returning);
     assert_eq!(s.units[v2].inside, Some(silo), "the missile waits inside");

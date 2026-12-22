@@ -297,6 +297,8 @@ fn stage() -> Option<Stage> {
         ("general", ty::GENERAL as i32, 600),
         ("caravan", ty::CARAVAN as i32, 800),
         ("carrier", ty::AIRCRAFTCARRIER as i32, 0),
+        // `FIGHTERBOMBER`, the one line a Carrier carries.
+        ("plane aboard", 0x134, 0),
         ("plane", ty::BOMBER as i32, 0),
         ("plane in", ty::BOMBER as i32, 0),
     ] {
@@ -337,6 +339,7 @@ fn stage() -> Option<Stage> {
     sim.go_inside(handle["plane"], airbase);
     sim.go_inside(handle["plane in"], airbase);
     sim.go_inside(handle["citizen in"], city);
+    sim.setup().board(handle["plane aboard"], handle["carrier"]);
     // One plane out on a patrol of its own, the other still inside.
     let out = sim::Pos::new(at.x + inward * 15_000, at.y);
     let u = handle["plane"];
@@ -729,19 +732,14 @@ fn cases(s: &Stage) -> Vec<Case> {
 
 /// The kinds every case of which acts, of the kinds minted: 34 of 47 as
 /// item 5498 found the pump, 38 of 47 with its arms, `resign` since (a
-/// `--drive` line of item 5492 mints it), and the four of item 5499.
-const EFFECTS: (usize, usize) = (43, 48);
+/// `--drive` line of item 5492 mints it), the four of item 5499 and the Carrier's
+/// launch of item 5515.
+const EFFECTS: (usize, usize) = (44, 48);
 
 /// **The cases that act on nothing, each with what it lacks**, the reason
 /// as `Applied` gives it, or `""` for one the pump calls answered and the
 /// simulation drops.
-const DROPPED: [(&str, &str); 5] = [
-    // `Group::action_launch_patrol@00703580`'s walk of a member's own
-    // planes inside: an air order's home is a building here (5499a).
-    (
-        "launch_patrol, a Carrier",
-        "a unit group's planes have no launch entry",
-    ),
+const DROPPED: [(&str, &str); 4] = [
     // The window's own, and a cheat's line: nothing is owed.
     ("pause", "the turn control's, not the simulation's"),
     ("speed_up", "the window's clock, not the simulation's"),
@@ -895,7 +893,11 @@ fn a_flight_minted_strikes() {
     assert_eq!(got, [[vec![], vec![STRAFE]], [vec![], vec![STRAFE]]]);
     // A plane on patrol strikes from its patrol's home (item 5499), and
     // the strafe is homed there.
-    let home = s.built.sim.building_by_o(0, s.own["airbase"]);
+    let home = s
+        .built
+        .sim
+        .building_by_o(0, s.own["airbase"])
+        .map(sim::combat::Obj::Building);
     let got = s.both(&["plane"], cmd, |sim| {
         let u = sim.unit_by_o(0, s.own["plane"]).expect("staged");
         match sim.units[u].orders.front().map(|o| o.body) {

@@ -401,6 +401,11 @@ pub struct Unit {
     /// `Group::action_unitmask(0x200000)` has turned it (item 5499).
     /// Read through [`crate::Sim::unit_repeats_air`].
     pub repeat_toggled: bool,
+    /// `ObjectData::launching` (`+0x44`) on a Carrier: the planes its deck is
+    /// about to put out ([`crate::air::deck`], item 5515).
+    pub launching: crate::cities::building::Launching,
+    /// `ObjectData::launch_frames` (`+0x41`) on a Carrier.
+    pub launch_frames: i32,
     /// `unit_masks & 0x4000000`: a scout's shift-queued move made an
     /// explore (item 4351). `Unit::add_move_facing_order@005e55c0` sets it
     /// as it turns a `QUEUE_LAST` `MOVE_TO` of a `role & 0x10` type into an
@@ -1181,6 +1186,8 @@ impl Unit {
             closed_with_hits: false,
             auto_explore: false,
             repeat_toggled: false,
+            launching: Default::default(),
+            launch_frames: 0,
             explore_queued: false,
             ai_bit_cleared: false,
             jam_shown: false,

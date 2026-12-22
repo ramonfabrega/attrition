@@ -1792,7 +1792,7 @@ impl Sim {
             }
             let home = match self.current_air(m) {
                 Some(a) => a.home,
-                None => self.units[m].inside,
+                None => self.host_of(m),
             };
             if home.is_some() {
                 self.add_air_patrol_order(m, to, home, true);
@@ -1881,7 +1881,7 @@ impl Sim {
             }
             let home = match self.current_air(m) {
                 Some(a) => a.home,
-                None => self.units[m].inside,
+                None => self.host_of(m),
             };
             if home.is_some() {
                 self.add_air_attack_ground_order(m, at, home, queue, true);
@@ -1931,7 +1931,7 @@ impl Sim {
             if self.profile(Obj::Unit(m)).has(crate::combat::mask::MISSILE) {
                 continue;
             }
-            if self.units[m].inside.is_some() {
+            if self.host_of(m).is_some() {
                 continue;
             }
             let Some(air) = self.current_air(m) else {
@@ -2109,7 +2109,7 @@ impl Sim {
                         sf.returning = false;
                     }
                     Flight::Home => {
-                        sf.home = base;
+                        sf.home = base.map(Obj::Building);
                         sf.target = None;
                         sf.at = None;
                         sf.returning = true;
@@ -2119,7 +2119,8 @@ impl Sim {
                 o.flags |= flag::ACTION;
                 continue;
             }
-            let inside = self.units[u].inside;
+            // A building, or the Carrier it rides (item 5515).
+            let inside = self.host_of(u);
             // `6fba3b`'s `is_air` of the member's order: under an
             // `AIR_PATROL` or an `AIR_ATTACK_GROUND` a missile takes
             // nothing, and any other plane's "inside" is that order's home
@@ -2137,6 +2138,7 @@ impl Sim {
                     }
                 }
                 Flight::Home => {
+                    let base = base.map(Obj::Building);
                     if inside != base {
                         self.add_strafe_order(u, None, base, true, QueuePos::New, true);
                     }

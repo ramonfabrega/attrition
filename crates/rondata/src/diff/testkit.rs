@@ -7689,6 +7689,8 @@ pub(crate) const WIDENING_CHAPTER_THREE_RESTAGE: (i64, i64) = (605, 1001);
 /// `ez` one either side as well (measured, item 770's journal); 17 holds
 /// for any drop in 1516–1698. So the reads are counted, and pinned.
 pub(crate) const GROUND_INEXACT: &[(&str, u32)] = &[
+    // Item 5515: `0/15`'s flight round the Barracks, past run1066's window.
+    ("run1066_s_plane_patrols_a_point_relative_to_its_carrier", 4),
     // Item 4766: a rival's running wonder clock counts one builder more at a
     // computer's wonder site (`Sim::rival_wonders`); on recon4300-2 at
     // difficulty 4 the walk to the word, 4801 -> 5110, reads 24 inexact
