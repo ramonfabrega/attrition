@@ -227,7 +227,7 @@ impl Sim {
     ///
     /// SEAM: the pivot gate (`node_flags & 1 << node + 4`), which a Carrier's
     /// piece has no restriction to ask.
-    fn release_plane(&mut self, c: usize, event: (i32, i8, u32, i8), degrees: i32) {
+    fn release_plane(&mut self, c: usize, event: DeckEvent, degrees: i32) {
         let Some(&u) = self.units[c].launching.first() else {
             return;
         };
@@ -262,8 +262,11 @@ impl Sim {
     }
 }
 
-/// `(piece, animation, start, node)` and the node in the figure's own frame.
-const DECK: &[((i32, i8, u32, i8), Bay)] = &[(
+/// `(piece, animation, start, node)`, the event a plane leaves in.
+type DeckEvent = (i32, i8, u32, i8);
+
+/// Each event's node in the figure's own frame.
+const DECK: &[(DeckEvent, Bay)] = &[(
     (301, LAUNCH_ONE, 30, 1),
     Bay {
         right: 9_000,
