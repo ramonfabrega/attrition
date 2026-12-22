@@ -701,16 +701,125 @@ pub(crate) mod tests {
             .collect();
         eprintln!("ENDS paste: {got:?}");
         let whole = ends.iter().filter(|e| e.over == Some(e.last + 1)).count();
-        if ends.len() == closed {
-            assert_eq!((whole, closed), GAME_END, "GAME_END");
-            assert_eq!(got, ENDS, "ENDS");
-        } else {
+        if ends.len() != closed {
             eprintln!(
                 "GAME END: {} of {closed} closed rows have a file here, {whole} end on the tick",
                 ends.len()
             );
         }
+        let walked: Vec<Walked> = ends
+            .iter()
+            .map(|e| {
+                (
+                    e.run,
+                    e.over == Some(e.last + 1),
+                    (e.won, e.defeated, e.victory_type, e.defeat_type),
+                )
+            })
+            .collect();
+        wrong.extend(end_faults(closed, &walked, GAME_END, ENDS));
         assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    }
+
+    /// A walked row: its run, whether ours is over on the tick, and how
+    /// ours ends it.
+    type Walked = (usize, bool, (u8, u8, i32, i32));
+
+    /// **What the walked rows say against the pins, however many were
+    /// walked** (the pass of 2026-12-21, third; `docs/DECISIONS.md` entry
+    /// 208). Both assertions stood under `ends.len() == closed`, so one
+    /// recording that did not read turned the whole comparison into a line
+    /// on stderr: with every end arm broken the test passed. Each walked
+    /// row is held to its own [`ENDS`] entry, and the rows off their tick
+    /// to what [`GAME_END`] leaves room for; the count itself is asserted
+    /// when every row was walked.
+    fn end_faults(
+        closed: usize,
+        walked: &[Walked],
+        game_end: (usize, usize),
+        pins: &[(usize, u8, u8, i32, i32)],
+    ) -> Vec<String> {
+        let mut faults = Vec::new();
+        for &(run, _, how) in walked {
+            match pins.iter().find(|p| p.0 == run) {
+                Some(&(_, w, d, v, t)) if (w, d, v, t) == how => {}
+                Some(p) => faults.push(format!(
+                    "ENDS: run{run} ends {how:?} in ours, the pin {p:?}"
+                )),
+                None => faults.push(format!("ENDS: run{run} is walked and has no pin")),
+            }
+        }
+        let whole = walked.iter().filter(|w| w.1).count();
+        let off = walked.len() - whole;
+        if game_end.1 != closed {
+            faults.push(format!(
+                "GAME_END: {closed} rows are closed, the pin says {}",
+                game_end.1
+            ));
+        } else if off > closed - game_end.0 {
+            let runs: Vec<usize> = walked.iter().filter(|w| !w.1).map(|w| w.0).collect();
+            faults.push(format!(
+                "GAME_END: {off} walked rows are off their tick ({runs:?}), and {game_end:?} leaves room for {}",
+                closed - game_end.0
+            ));
+        }
+        if walked.len() == closed {
+            if (whole, closed) != game_end {
+                faults.push(format!(
+                    "GAME_END: {:?} walked, the pin {game_end:?}",
+                    (whole, closed)
+                ));
+            }
+            if walked.len() != pins.len() {
+                faults.push(format!(
+                    "ENDS: {} rows walked, {} pinned",
+                    walked.len(),
+                    pins.len()
+                ));
+            }
+        }
+        faults
+    }
+
+    /// The comparison with rows missing: seen red on the shape it replaces,
+    /// where a row short of `closed` asserted nothing.
+    #[test]
+    fn a_missing_recording_does_not_switch_the_game_end_off() {
+        let pins = &[(10, 2, 1, 0, 0), (11, 4, 3, 6, 6), (12, 0, 1, 0, 0)];
+        let right: Vec<Walked> = vec![(10, true, (2, 1, 0, 0)), (12, true, (0, 1, 0, 0))];
+        assert!(
+            end_faults(3, &right, (3, 3), pins).is_empty(),
+            "two of three walked, both right"
+        );
+        // One file absent and an end arm broken: run 12 never over.
+        let unended = vec![(10, true, (2, 1, 0, 0)), (12, false, (0, 0, 0, 0))];
+        let said = end_faults(3, &unended, (3, 3), pins);
+        assert!(
+            said.iter().any(|f| f.starts_with("ENDS: run12")),
+            "{said:?}"
+        );
+        assert!(
+            said.iter()
+                .any(|f| f.starts_with("GAME_END: 1 walked rows are off")),
+            "{said:?}"
+        );
+        // A pin that admits one row off its tick admits one, not two.
+        assert!(end_faults(3, &unended[1..], (2, 3), &pins[2..]).len() == 1);
+        // Whole, and the counts are asserted.
+        let all = vec![
+            (10, true, (2, 1, 0, 0)),
+            (11, true, (4, 3, 6, 6)),
+            (12, true, (0, 1, 0, 0)),
+        ];
+        assert!(end_faults(3, &all, (3, 3), pins).is_empty());
+        assert!(
+            !end_faults(3, &all, (2, 3), pins).is_empty(),
+            "a count the walk does not give"
+        );
+        assert!(
+            !end_faults(3, &all, (3, 3), &pins[..2]).is_empty(),
+            "a walked row with no pin"
+        );
     }
 
     /// **Which way each chairs row takes, by the original's own coverage**
