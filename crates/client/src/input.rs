@@ -3405,6 +3405,10 @@ pub struct Input {
     /// Whether the open entry line is the console's (item 4283): its
     /// Return runs a console word instead of sending a chat.
     pub console: bool,
+    /// The line a forwarded key opened under the console's, and the rename
+    /// box's building: the chat box or the rename box stands, the console's
+    /// capture keeping the keys until it hides (item 5495, §104.5).
+    pub under: Option<(String, Option<i16>)>,
     /// Whether the menu is open (item 4696, §40): Escape with nothing
     /// selected opens it, as `KEYMAP_OPTION_MENU` does, and so does F10,
     /// that entry's own key (item 5298); Escape again closes it.
@@ -5946,15 +5950,25 @@ impl Input {
     /// closed with Escape. The line, the rename box and their state shut;
     /// the `~` console's line is not modal and stays (item 5458, §98).
     pub fn release(&mut self, frame: i32, view: &View) -> Option<Order> {
-        if self.console {
-            return None;
-        }
-        let line = self.line.take();
-        let renaming = self.renaming.take();
+        let (line, renaming) = if self.console {
+            let (line, renaming) = self.under.take()?;
+            (Some(line), renaming)
+        } else {
+            (self.line.take(), self.renaming.take())
+        };
         match (line, renaming) {
             (Some(line), None) if self.chat_result == 0 => self.chat(frame, &line, view),
             _ => None,
         }
+    }
+
+    /// The console hides (`ConsoleWin::hide@007d6450` drops the capture):
+    /// the keys are the line's that stood under it, or the game's.
+    pub fn hide_console(&mut self) {
+        let under = self.under.take();
+        self.console = false;
+        self.renaming = under.as_ref().and_then(|(_, o)| *o);
+        self.line = under.map(|(line, _)| line);
     }
 
     /// **The console's line, sent** (item 4283, `docs/CLIENT_INPUT.md`

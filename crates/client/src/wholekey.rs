@@ -96,11 +96,11 @@ pub const CHEAT_OFF: [(usize, i32); 21] = [
     (82, 0x60041),
 ];
 
-/// **`SYSTEM_TOGGLE_DEBUG_CONSOLE`'s two** of [`CHEAT_OFF`] (item 5472,
-/// §106): under ours' `cheat_keys` (`--cheat-keys`, or `CheatKeys=1` in the
+/// **The debug console's three** of [`CHEAT_OFF`] (item 5472, §106; entry 4,
+/// alt F1, item 5495, `exec_keymap`'s same case, run on the packet): under ours' `cheat_keys` (`--cheat-keys`, or `CheatKeys=1` in the
 /// app's settings file) the window toggles the console on them; at 0 they
 /// do nothing, as the original's retail game.
-pub const CONSOLE: [usize; 2] = [2, 3];
+pub const CONSOLE: [usize; 3] = [2, 3, 4];
 
 /// **The entries of `exec_keymap`'s acting arms the window builds**
 /// (item 5369, §71), `(entry, key, action)`: `SYSTEM_END_SCENARIO_TEST`

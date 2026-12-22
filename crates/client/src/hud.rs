@@ -1704,6 +1704,16 @@ pub fn paint(
         p.rect(r.x, r.y, r.w, r.h, overlay::PANEL);
         p.rect(r.x, r.y, r.w, SCALE, overlay::INK);
         p.text(r.x + 2 * SCALE, r.y + 2 * SCALE, &text, SCALE, overlay::INK);
+        // The line under the console's (item 5495), drawn over it: ours'
+        // place.
+        if let Some((line, _)) = &input.under {
+            let text = line_text(line);
+            let u = line_rect(&text, size);
+            let y = r.y - u.h;
+            p.rect(u.x, y, u.w, u.h, overlay::PANEL);
+            p.rect(u.x, y, u.w, SCALE, overlay::INK);
+            p.text(u.x + 2 * SCALE, y + 2 * SCALE, &text, SCALE, overlay::INK);
+        }
     }
     if input.paused {
         let r = pause_rect(size);

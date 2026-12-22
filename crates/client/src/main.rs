@@ -1383,7 +1383,10 @@ impl App {
             pad_key: None,
             middle_held: false,
             wheel_accum: (0.0, 0),
-            console_win: console::ConsoleWin::with(console::Clipboard::for_app()),
+            console_win: console::ConsoleWin::new(
+                console::Clipboard::for_app(),
+                console::words(&args.install),
+            ),
             running: false,
             recording: None,
             kept: None,
@@ -1920,18 +1923,6 @@ impl App {
         // The chat entry line (item 4250, `docs/CLIENT_INPUT.md` §12): open,
         // it takes every typed key, Return sends it and Escape closes it.
         if self.input.line.is_some() {
-            // `ConsoleWin::on_key_down@007d5f50`: `~` and shift `~`
-            // (`0xc0`, `0x100c0`) hide the console; with ctrl or alt the
-            // key is not its (item 5458, §98).
-            if console
-                && matches!(key, Key::Character(c) if c.as_str() == "~" || c.as_str() == "`")
-                && !self.input.mods.ctrl
-                && !self.input.mods.alt
-            {
-                self.input.line = None;
-                self.input.console = false;
-                return;
-            }
             if console {
                 return self.console_key(key);
             }
@@ -1966,11 +1957,17 @@ impl App {
     /// console kept; a key the window declines is ours' game key.
     fn console_key(&mut self, key: &Key) {
         let mods = self.input.mods;
-        let vk = wholekey::whole(wholekey::virtual_key(key, self.bare_key).unwrap_or(0), mods);
+        // `~` is shift's character on the `` ` `` key (`VK_OEM_3`), and a
+        // press with no bare key beside it names the key all the same.
+        let vk = match (key, self.bare_key) {
+            (Key::Character(c), None) if c.as_str() == "~" => 0xc0,
+            _ => wholekey::virtual_key(key, self.bare_key).unwrap_or(0),
+        };
+        let vk = wholekey::whole(vk, mods);
         let named = match key {
             Key::Named(NamedKey::Space) => Some(0x20),
             Key::Named(NamedKey::Enter) => Some(0x0d),
-            Key::Named(NamedKey::Backspace) => Some(0x08),
+            Key::Named(NamedKey::Backspace) => Some(console::back(mods.ctrl)),
             Key::Named(NamedKey::Tab) => Some(0x09),
             Key::Named(NamedKey::Escape) => Some(0x1b),
             Key::Named(_) => Some(0),
@@ -1981,6 +1978,11 @@ impl App {
             _ => None,
         };
         let ch = console::char_of(named, text, mods.ctrl);
+        // A character's key that sends no `WM_CHAR` (ctrl and a digit) is
+        // `on_key_down`'s alone, which declines it: nothing (§104.5).
+        if ch == 0 && text.is_some() {
+            return;
+        }
         let mut line = self.input.line.clone().unwrap_or_default();
         match self.console_win.key(&mut line, ch, vk) {
             console::Outcome::Kept => self.input.line = Some(line),
@@ -1991,20 +1993,26 @@ impl App {
                 self.input.line = Some(String::new());
                 self.input.console = true;
             }
-            console::Outcome::Hide => {
-                self.input.line = None;
-                self.input.console = false;
-            }
+            console::Outcome::Hide => self.input.hide_console(),
             console::Outcome::Forward => {
                 // `MiscAccess::console->on_key_down`: ours' game keys, as
                 // with no line open. The console is a key capture, so its
-                // line stands whatever the game key did with the lines.
+                // line stands whatever the game key did with the lines, and
+                // a line the key opened stands under it (item 5495, §104.5).
                 let held = self.input.line.take();
                 self.input.console = false;
                 self.game_key(key);
+                if self.input.console {
+                    // `Console::exec_keymap@007c2ce0`'s toggle (entry 4, alt
+                    // F1): the window is up, so it hides.
+                    self.input.hide_console();
+                    return;
+                }
+                if let Some(opened) = self.input.line.take() {
+                    self.input.under = Some((opened, self.input.renaming.take()));
+                }
                 self.input.line = held;
                 self.input.console = true;
-                self.input.renaming = None;
             }
         }
     }
@@ -2824,7 +2832,7 @@ impl App {
             Some(Modal::Menu)
         } else if self.input.quitting {
             Some(Modal::Quit)
-        } else if self.input.line.is_some() && !self.input.console {
+        } else if self.input.under.is_some() || (self.input.line.is_some() && !self.input.console) {
             Some(Modal::Chat)
         } else if self.diplomacy.open {
             Some(Modal::Diplomacy)

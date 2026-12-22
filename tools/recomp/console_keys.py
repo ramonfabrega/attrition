@@ -34,6 +34,11 @@ itself, another question), `Window::hide@00a54780` (`hide`), and
 `TerrainOut::get_mouse_coords@00864270` (`parse_cmd`'s first act, the
 cursor's tile for a word that takes one; unrecorded).
 
+A row whose name ends `_through` (item 5495) lets the game console's
+`on_key_down` run to its `Console::exec_keymap@007c2ce0`, recorded as
+`keymap(<entry>)`; entries 2 to 4, the debug console's toggle, run on, with
+`Console::cheat_keys` 1 where the row's name holds `cheat` and 0 elsewhere.
+
 Every byte a row writes is logged before the write and put back after the
 row, so each row starts on the packet as taken.
 
@@ -70,12 +75,15 @@ STUBS = {
     0x7D6A70: ("run", 4, 0),
     0xA54780: ("hide", 0, 0),
     0x864270: ("mouse", 2, 0),
+    0x7C2CE0: ("keymap", 2, 0),
 }
+CHEAT_KEYS = 0x1CF0  # `Console::cheat_keys`
 SYMBOLS = {
     "key_capture": "?key_capture@Window@@2PAV1@A",
     "modal": "?modal@Window@@2PAV1@A",
     "focus": "?focus@Window@@2PAV1@A",
     "current_popup": "?current_popup@BasePop@@2PAV1@A",
+    "console": "?console@MiscAccess@@2AAVConsole@@A",
     "console_win": "?console_win@MiscAccess@@2PAVConsoleWin@@A",
 }
 
@@ -111,6 +119,8 @@ SHIFT_UP = ("shift+up", 0x26 | SHIFT, 0)
 CTRL_F2 = ("ctrl+f2", 0x71 | CTRL, 0)
 SHIFT_BACK = ("shift+back", 0x08 | SHIFT, 0x08)
 TAB = ("tab", 0x09, 0x09)
+CTRL_BACK = ("ctrl+back", 0x08 | CTRL, 0x7F)
+ALT_F1 = ("alt+f1", 0x70 | ALT, 0)
 
 # (row, the clipboard before, keys)
 ROWS = (
@@ -151,6 +161,22 @@ ROWS = (
     ("space", "", word("a") + [SPACE]),
     ("forwarded", "", word("a") + [F1, F10, RIGHT, LEFT, HOME, END, DELETE, TAB]),
     ("escape", "", word("ab") + [ESCAPE]),
+    # Item 5495: `previous` over other words, ctrl Backspace, the keys that
+    # could hide the window, and a character key that sends no `WM_CHAR`.
+    ("f2_first", "", [F2]),
+    ("f2_word", "", word("ai") + [ENTER] + word("WAR x") + [ENTER, F2]),
+    ("f2_claimed", "", word("ai") + [ENTER] + word("wireframe") + [ENTER, F2]),
+    ("ctrl_back", "", word("ab") + [CTRL_BACK]),
+    ("ctrl_back_empty", "", [CTRL_BACK]),
+    ("f1", "", word("a") + [F1]),
+    ("shift_f1", "", word("a") + [("shift+f1", 0x70 | SHIFT, 0)]),
+    ("alt_f1", "", word("a") + [ALT_F1]),
+    ("tilde", "", word("a") + [("~", 0xC0, 0x60)]),
+    ("shift_tilde", "", word("a") + [("shift+~", 0xC0 | SHIFT, 0x7E)]),
+    ("ctrl_tilde", "", word("a") + [("ctrl+~", 0xC0 | CTRL, 0)]),
+    ("ctrl_digit", "", word("a") + [("ctrl+1", 0x31 | CTRL, 0)]),
+    ("alt_f1_through", "", word("a") + [ALT_F1]),
+    ("alt_f1_cheat_through", "", word("a") + [ALT_F1]),
     ("history_cap", "", sum((word(f"w{i:02d}") + [ENTER] for i in range(22)), []) + [UP]),
 )
 
@@ -301,6 +327,8 @@ def main(argv):
 
     def on_stub(uc, address, size, _):
         name, nargs, answer = STUBS[address]
+        if name == "fwd" and cur_row[0].endswith("_through"):
+            return
         esp = uc.reg_read(UC_X86_REG_ESP)
         ret = u32(esp)
         args = struct.unpack(f"<{nargs}I", uc.mem_read(esp + 4, 4 * nargs)) if nargs else ()
@@ -310,6 +338,10 @@ def main(argv):
             calls.append("hide")
         elif name == "mouse":
             pass
+        elif name == "keymap":
+            calls.append(f"keymap({args[0]})")
+            if args[0] in (2, 3, 4):
+                return
         else:
             calls.append(f"{name}({','.join(f'{x:x}' for x in args)})")
         uc.reg_write(UC_X86_REG_EAX, answer)
@@ -338,6 +370,9 @@ def main(argv):
             eip = uc.reg_read(UC_X86_REG_EIP)
             raise SystemExit(f"console_keys.py: {cur_row[0]}: {e} at eip {eip:08x}; calls {calls}")
 
+    # `ConsoleWin::init@007e6550` leaves `previous` empty; the packet's six
+    # characters are the capture's own line (`tracer.c`'s `parse_cmd`).
+    uc.mem_write(PREVIOUS, b"\0" * 11)
     held_flags = u32(console + FLAGS)
     lines = []
     cur_row = [""]
@@ -348,6 +383,7 @@ def main(argv):
         clip["text"] = before or None
         w32(console + FLAGS, (held_flags & ~0x19) | 1)
         w32(g["key_capture"], console)
+        w32(u32(g["console"]) + CHEAT_KEYS, int("cheat" in row))
         for k in ("modal", "focus", "current_popup"):
             w32(g[k], 0)
         for _name, vk, ch in keys:
