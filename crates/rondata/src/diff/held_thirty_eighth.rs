@@ -1452,7 +1452,28 @@ pub(crate) const THIRTY_EIGHTH_SCORES: [Option<super::held_out::FirstScore>; 8] 
             ],
             over: Some(14632),
         },
-        moved: None,
+        // Item 5532: past the first parting alone. A defeated leader's cities
+        // draw no scout ring and its queue is cleaned from its end.
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [
+                13884, 13883, 24001, 14213, 13897, 13901, 13884, 13855, 13904, 13939, 14275, 13889,
+            ],
+            first: &[
+                ("units", (13884, Some(2518933985), 3246252522)),
+                ("builds", (13883, Some(4200174037), 1262195196)),
+                ("ammo", (13884, Some(3006051521), 1411233132)),
+                ("deaths", (13897, Some(96069903), 164358416)),
+                ("groups", (13901, Some(718330275), 43243938)),
+                ("guys", (13884, Some(3883132516), 205514349)),
+                ("leaders", (13855, Some(2978537229), 1082974320)),
+                ("cities", (13904, Some(3868780857), 3126716591)),
+                ("items", (13939, Some(2791186190), 3068010286)),
+                ("goods", (14089, Some(705847638), 1585668374)),
+                ("world", (13889, Some(1895563876), 945422990)),
+            ],
+            over: Some(14598),
+        }),
     }),
     // run2863: row 2021
     Some(super::held_out::FirstScore {
