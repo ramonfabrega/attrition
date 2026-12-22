@@ -150,8 +150,8 @@ impl App {
         }
     }
 
-    /// The person's object 2000 selected and looked at, if it stands. No
-    /// sound and no reset: the arm runs `SelectGroup::clear` and `add`.
+    /// The person's object 2000 selected and looked at, if it stands. The empty
+    /// F1 slot reaches Options::reset even here (§116.2, run1164).
     fn recall_first_building(&mut self) {
         let who = self.input.player;
         let sim = self.world.runner.sim();
@@ -163,6 +163,8 @@ impl App {
             who,
             o: FIRST_BUILDING,
         });
+        self.input.exec_no_option();
+        self.input.page = None;
         self.input.take(list.into_iter().collect(), at.is_some());
         if let Some(p) = at {
             self.look_at((p.x, p.y));

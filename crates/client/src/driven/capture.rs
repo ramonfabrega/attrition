@@ -1763,3 +1763,75 @@ fn the_bar_s_windows_are_the_original_s() {
     assert_eq!(strip.adjust(6, 4, flags).main, (0, 0, 147, 146));
     assert_eq!((corners(Resources).0, corners(Resources).2), (0, 147));
 }
+
+/// Message-level negative controls on the four paths from DECISIONS 209 §2.
+#[test]
+fn keypad_message_paths() {
+    use super::console::press;
+    let Some((mut d, unit, at)) = game() else {
+        return;
+    };
+    let expected = |vk: i32| key_oracle::key("live", vk);
+    let mut errors = vec![];
+    let pad = |d: &mut Driver, vk: i32| {
+        d.app.deliver(delivered(vk, true));
+        d.app.deliver(delivered(vk, false));
+    };
+    d.app.input.selection = vec![unit];
+    drag(&mut d, at[0].1);
+    let anchor = d.app.input.drag_at.unwrap();
+    assert_eq!(expected(0x64).whole, 0x34);
+    pad(&mut d, 0x64);
+    if d.app.input.drag_at != Some(anchor) {
+        errors.push(format!("drag 4: {anchor:?} -> {:?}", d.app.input.drag_at));
+    }
+    d.release(MouseButton::Right);
+    press(&mut d, "enter");
+    for key in ["a", "b", "pad4", "pad6"] {
+        press(&mut d, key);
+    }
+    let want = format!(
+        "ab{}{}",
+        char::from(expected(0x64).whole as u8),
+        char::from(expected(0x66).whole as u8)
+    );
+    if d.app.input.line.as_ref() != Some(&want) {
+        errors.push(format!("chat: {:?} for {want}", d.app.input.line));
+    }
+    d.app.input.line = None;
+    d.app.input.selection = vec![unit];
+    d.app.input.sent = input::Sent::default();
+    let n = d.app.minted.len();
+    d.app.deliver(Delivered::Modifiers(
+        winit::keyboard::ModifiersState::CONTROL,
+    ));
+    pad(&mut d, 0x61);
+    d.app.deliver(Delivered::Modifiers(
+        winit::keyboard::ModifiersState::empty(),
+    ));
+    let store = expected(0x20061);
+    assert!(store.returned && !store.package.is_empty());
+    if d.app.minted.len() != n + 1 || d.app.minted[n].2.last() != store.package.last() {
+        errors.push(format!(
+            "ctrl 1: {:?} for {:?}",
+            &d.app.minted[n..],
+            store.package
+        ));
+    }
+    let n = d.app.minted.len();
+    let decimal = expected(0x6e);
+    assert_eq!(decimal.entry, 255);
+    assert!(decimal.package.is_empty());
+    for down in [true, false] {
+        d.app.deliver(Delivered::Key {
+            key: ch("."),
+            bare: Some('.'),
+            pad: Some(PAD_POINT),
+            down,
+        });
+    }
+    if d.app.minted.len() != n {
+        errors.push(format!("decimal: {:?} for entry 255", &d.app.minted[n..]));
+    }
+    assert!(errors.is_empty(), "{errors:?}");
+}

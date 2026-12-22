@@ -12178,8 +12178,7 @@ The numbers: `PANEL_AGREED` 155 of 155, `ORIGINAL_KEYS` (310, 360), `UNANSWERED`
 
 `ORIGINAL_KEYS` compares the client's table with the install's, and never asks the window. `driven::press` delivers each
 of the 310 keys through `App::deliver`, on a started game with what the entry needs selected, and compares the whole
-effect: the last command minted, and 25 fields of the window. The expected side is the entry's `(option, param)`, kind
-and mode from the install, through the option's arm as this document reads it.
+effect: the last command minted, and 25 fields of the window. The expected side is now the window run in §113.7.
 
 | pressed | agree | red |
 |---|---|---|
@@ -12208,10 +12207,10 @@ and mode from the install, through the option's arm as this document reads it.
   and `0x6e` into `0xbe`, on the press and the release, before `SysMessageHandler::OnKey@00549450`; the keypad's `+` and
   `-` (`0x6b`, `0x6d`) and Delete pass. Run on the install's DLL (reader C's C1 of 2026-12-22, `0x10012750`; run again
   here), and `docs/GOLDEN.md`'s reading of run1057 ("folds the numpad digits onto '0'–'9'") had said it. So the keypad's
-  `.` is entry 255, the next idle Citizen, and nothing with ctrl; its digits are hot keys (§116.2); and `lookup`'s own
+  `.` is entry 255, the next idle Citizen, and 256 (option 110) with ctrl; its digits are hot keys (§116.2); and `lookup`'s own
   arms on `0x6e` and `0x60` are dead. Item 5519 had built Delete, and a Citizen was disbanded by it.
   - Ours folds once, at `App::deliver` (`wholekey::folded`), by the key's place on the keyboard, whatever character a
-    layout puts on the point. The table is `driven::press::FOLD`, and each key is held to what its twin does under five
+    layout puts on the point. The packet supplies the fold, and each key is held to what its twin does under eight
     sets of modifiers and in an open line (`a_keypad_key_does_what_the_key_it_arrives_as_does`; 25 cells red before).
   - **The key's state is not the message**: `Camera::check_scroll` reads `keystate[0x64]` and its three, so a held keypad
     4 pans (§77) and its press is hot key 4's besides.
@@ -12230,10 +12229,35 @@ which ours takes as hot key 0~~: it is hot key 0 in the original too (item 5525)
 on the same packet in the standard mode, adds Transport with `disable` 1 for the citizen (object 1) and for unit 88, and
 adds none for the plane (45). So the grey is the original's on every member of the four.
 
-Where the count still leans on ours: the type a train or research param resolves to (`input::key_type`), whether a craft
-takes a target (the scene's), and which units the military and general cycles walk. The feedback sound is compared only
-where ours counts it. Every press is a first press, so a cycle's second and third levels are not here. A key's logical
-form under ctrl is the letter, as winit gives it on a Mac.
+### 113.7 The expected side at the window (direct branch, 2026-12-22)
+
+`tools/recomp/window_keys.py` runs the installed DLL's window procedure at `0x100120b0` to the handler's virtual
+call for both key-down messages. It hands the emitted argument to the executable's `SysMessageHandler::OnKey` on
+run1164, map 7, frame 4528. The packet is restored between presses. The probe records the whole key at
+`Window::on_key`, lookup, entry, option and arguments, first calls, ordered selection, camera, panel, package,
+capture and stop. Over the console a character, when supplied, follows through `OnChar` on the same packet.
+The table stays beside the local evidence. [Generation and checks](journal/2026-12-22-window-keys.md).
+
+- The matrix covers all 256 input bytes × eight modifier combinations × live, decided and console, with a
+  citizen selected. Respectively 16, 15 and 14 run as far as a stop, recorded with its reason. These are
+  synthetic messages, including reserved codes. The host prefilter passes, system Tab activation is answered,
+  the keyboard and clipboard are supplied (§104.5, US keys, empty clipboard), and UI, sound, logging and
+  renderer calls are answered as in the probe. This measures neither host delivery nor text composition.
+- For each of the 310 counted rows the probe also takes a matching precondition in each state. The client
+  exports the key, selection type, panel mode, age, nation, epoch, technology bits, offered upgrade types
+  and move inputs. The packet resolves the answer. A change to those inputs requires a fresh comparison.
+  The casts are matched by type and count for the first cycle. Further presses and panel construction are
+  outside this test. Only the feedback the client records is compared.
+- **308 reachable presses, 307 distinct entries.** Keypad 3 and 9 recall groups in place of 143 and 144.
+  Alt F3 takes 27 ahead of 61. Of 308 live presses 301 return. Entries 86, 96, 103, 104, 106, 141 and
+  276 reach their dispatch before a stop. The expected UI effect after a stop is a **reading**, provisional.
+  The 71 queue comparisons use the actual request before validation. Ten also have packet order bytes.
+  A request alone says nothing about whether the packet's two buildings could carry it out.
+- The decided check compares 167 suppressed and 139 continuing effects. Save and load run separately in
+  live and console games. The console check covers all 310, including 123 reaching an entry and three
+  dropping capture. It compares window changes and orders. §104 owns text editing. Five decided and five
+  console routes stop after dispatch. The field translations, including zoom levels, help and feedback,
+  remain **readings** where the recorded call alone supplies the effect. Blind review remains open.
 
 ## 114. A person's game is kept (item 5500, `docs/PLAY.md` P31)
 
@@ -12657,7 +12681,9 @@ The slot is `who × 18 + key`, the digits 0 to 9 and F1 to F8 10 to 17. Every ro
   selects that leader's object 2000 and moves the camera to it, with no sound (F2's rows, slot 1 the human). The test
   for "empty" reads slot `key` and not `who × 18 + key`: leader 0's slots, whoever sits. So F2 did this over a stored
   group too, slot 11 being empty. In a game whose person is leader 0 it is F1 with its group lost. The arm is plain's
-  alone, and it runs `SelectGroup::clear` and the group's add, so it resets nothing (read). It also opens on
+  alone. **Correction by execution (§113.7)**. With slot 10 empty at leader 0, F1 reaches `Options::reset`
+  before the camera call. It clears the pick and closes the build page. Shift F1 keeps both. The earlier
+  inference from clear and add missed this reset. The arm also opens on
   `Player::is_over` outside a tournament: after the person's game, `Fn` takes the console to leader n − 1 (C6, read).
 - **The stored zoom is clamped to 4 to 6** (`Camera::set_zoom_to@00843ba0`) and the stored point cut to an integer
   (`set_loc@00844a60`) as the camera takes them (C6, read).
@@ -12695,6 +12721,10 @@ menu's label reads `(P)`.
 - **The test**: `a_hot_key_does_by_a_press_what_the_original_s_table_says` presses each case on each of the eighteen keys
   through the window's door, 293 rows, and reads back the selection, the page, the pick, the camera, the zoom, the pan,
   the pause and the orders. Seen red before the build on 14 of its 15 cases.
+  The expected fields now come from §113.7's packet, seat 0. Of 299 presses six ctrl alt presses hit the key
+  map first. All 299 return. The other 293 compare the ordered members and every command, mapping the packet's
+  object numbers and camera origin onto the staged units. Six citizens stand for the six stored members of
+  two squads. This tests their recall order. It does not test how a captain acquires its followers.
 
 **Ours, not the original's.** The window's zoom moves between the original's levels, so a stored screen carries the
 nearest of 4, 5 and 6, and its recall goes to that level's own distance (`fixed_zooms` off run1164's packet, halved). The
