@@ -751,6 +751,8 @@ def main():
     ap.add_argument('--briefs', type=Path, default=Path(os.environ['CLAUDE_JOB_DIR']) / 'tmp' if os.environ.get('CLAUDE_JOB_DIR') else None,
                     help="the directory of the other lanes' briefs (brief*.md), whose run numbers are taken (Loop 3176); "
                          "$CLAUDE_JOB_DIR/tmp when set")
+    ap.add_argument('--past-line', default='', metavar='WHY',
+                    help="compose with the week at or past the day's line, or unread; for the pass, and the reason is printed")
     args = ap.parse_args()
     # The backstop (DECISIONS 135): no lane is refilled at twenty landings
     # since the last pass. A refusal is exit 2 with nothing on stdout, which
@@ -766,6 +768,12 @@ def main():
     ok, line = handover.astra_line(handover.astra_ahead(cwd=ROOT), os.environ.get(handover.ASTRA_WAIVER))
     if not ok:
         print(f'brief.py: {line}', file=sys.stderr)
+        sys.exit(2)
+    # The week, read here and not by the driver's memory (the pass of
+    # 2026-12-22, second): every ccc lane's brief is composed by this.
+    ok, line = handover.week_line(handover.week_reading(), args.past_line.strip())
+    print(f'brief.py: {line}', file=sys.stderr)
+    if not ok:
         sys.exit(2)
     briefs = {f.name: f.read_text() for f in sorted(args.briefs.glob('brief*.md'))} if args.briefs and args.briefs.is_dir() else {}
     briefs = standing(briefs, landed_items(f.name for f in (ROOT / 'docs/journal').glob('*-item-*.md')))

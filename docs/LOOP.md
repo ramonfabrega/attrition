@@ -155,7 +155,10 @@ pushed. On it Ramon is told at once.
   ahead of the day's line and drains and banks as at the stop, until the
   next day begins. The line carries no margin and is cumulative: the
   driver refills while the week reads under it, and what is out when it is
-  reached lands over it.
+  reached lands over it. `tools/brief.py` reads the week itself and
+  composes no brief at or past the line, or with the week unread
+  (`--past-line <why>`, the pass's); an in-session builder, which has no
+  brief of the frame, is still the driver's own reading.
 - **A wake is a spawn** (DECISIONS 135 §4, 136 §1): a driver ahead of the
   line banks and clears itself with `ccc clear <own ref> --then` a prompt
   that does one thing, `CronCreate` a one-shot for the next 06:07 −05:00
