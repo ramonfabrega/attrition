@@ -18076,6 +18076,15 @@ type 0 there is the last unit's.
 
 The eight declared games still close as `PREDICTED` says.
 
+**A countdown's end does not show in the type** (item 5518). `Leader::defeat`
+calls `defeat_by@006d1c80` ahead of its own guard, and that hands the loser's
+other cities to the captor; the last one's `lost_a_city` defeats it by type 0,
+and the outer call returns at the guard. A clock that runs means a city is still
+held, so with a captor the seat reads type 0, not 1. Likewise a capital lost
+under 2 by a seat that holds another city. So "none" on the countdown's row is
+what the type can say, not a count: the walk reads the clock itself
+(`Close::run_out`), and the 128 were not walked for it (5518a).
+
 The world's end is reached from late starts only: both its games start in
 `STARTING_TECHNOLOGY` 6. The eight below start Ancient, so it is unreachable
 for them, and it is not absent.
@@ -18159,9 +18168,9 @@ frame, on a quieter game than the thirty-sixth's files gave.
 
 **Not established**:
 
-- **What the original does on any arm item 5510 built**, and the thirty-eighth's
-  eight pages: nine ways above have an arm in ours and no game (`Reach::Next`),
-  and no page of theirs has been walked.
+- **What the original does on any arm item 5510 built**: nine ways above have an
+  arm in ours and no game (`Reach::Next`). Eight have a page (below), walked in
+  ours alone.
 - **What the original does on the eight.** Nothing is taken. Each row above is
   one reading walked by ours.
 - **What else `TEAM_STYLE` 0 (Diplomacy) moves in the original.** Ours reads it
@@ -18169,6 +18178,43 @@ frame, on a quieter game than the thirty-sixth's files gave.
 - ~~**The declaration**: the rows, the runs (2850 to 2857), the files and the
   wars.~~ Declared with its mint, item 5504 (above). The runs are reserved and
   not made.
+
+**The pages** (item 5518, `rondata::diff::held_thirty_eighth`). Eight of the
+nine ways, each a page on the recipe (the sweep's base row, the Huge map, eight
+seats), walked in ours to its close, where it fires its own way and no other.
+The last two columns are ours' prediction, `THIRTY_EIGHTH_PREDICTED`. No row,
+run or file is declared.
+
+| page | way | `VICTORY` and settings | teams, by seat | last frame | ours' end |
+|---|---|---|---|---|---|
+| 0 | a leader's own income | 8, `ECONWIN` 0 | none | 8,153 | slot 7 wins alone, type 5 |
+| 1 | the Tech Race | 9, `ENDING_TECHNOLOGY` 0 | 0 1 0 1 2 3 2 3 | 12,362 | slots 5 and 7 win, type 3 |
+| 2 | the last city, `ELIMINATION` 0 | 2 | 0 1 0 0 0 0 0 0 | 18,519 | slot 1 falls, type 0 |
+| 3 | the capital, `ELIMINATION` 2 | 0 | 0 0 1 1 2 2 3 3 | 20,807 | slot 4 on 19,558 by type 0, the human by type 2 |
+| 4 | a city of its own race, `ELIMINATION` 3 | 0 | 0 1 1 0 0 1 1 0 | 14,631 | slot 7 on 13,817, the human, both type 3 |
+| 5 | the last unit, `ELIMINATION` 3 | 0, `STARTING_TOWN` 0 | 0 1 0 1 2 3 2 3 | 12,004 | the human falls, type 0 |
+| 6 | the capital's countdown, `ELIMINATION` 1 | 2 | 0 1 0 0 0 0 0 0 | 16,416 | slot 1's clock runs out, type 0 |
+| 7 | a resignation | 2 | 0 0 0 1 1 0 1 0 | 12,000 | the human resigns, type 6 |
+
+- **The four eliminations take a split each, but for 0 and the countdown.** On
+  the recipe's pairs 0, 1, 2 and 3 all close on 17,052 with the same scores and
+  orders: the human's one city is its capital. Page 4's split closes nowhere
+  under 1. Pages 2 and 6 share theirs on purpose: seat 1 loses its capital by
+  14,103, and 0 lets it live 2,103 frames past the frame 1 ends it on.
+- **Page 5's human starts with no city** (Nomad). Under 3 the loss of a founded
+  city is already the defeat, so no other start reaches the last unit. The
+  recipe's human is read off its capital, so this one stands idle and disbands
+  its three Citizens from 12,000. Left idle it falls to a raid on 13,425.
+- **Page 7's order is the client's own `resign`** (item 5492), the recipe's
+  human playing until it.
+- **No page is another's game as far as the shorter goes**, nor one of the
+  thirty-seventh's eight: every seat's score and every unit's place at each
+  600th frame. The resignation on 0 0 0 0 1 1 1 1 was that battery's game 1 to
+  its close, and moved. Against the closed games only the teams and the last
+  frame are compared. `takes_agree.py` and `twins.py` read takes, and there are
+  none yet.
+- **The ninth has no page**: a resignation while the capital's clock runs. `Sim::resign`
+  does not carry the captor's arm there (a named `SEAM`).
 
 ## 214. Reserved for the next item on the parity track
 

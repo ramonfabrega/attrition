@@ -1885,6 +1885,8 @@ pub(crate) mod tests {
             fired: |_| false,
             reach: Reach::Out(NO_GOVERNMENT),
         },
+        // With a captor the type reads 0: `defeat_by` hands the seat's other
+        // cities over first (item 5518; `Close::run_out` reads the clock).
         Elsewhere {
             name: "the capital's countdown run out",
             file: "Leader/process_elimination@006b8a20.c",
