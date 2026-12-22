@@ -812,6 +812,36 @@ fn a_strike_from_inside_waits_for_the_tank_and_leaves_on_the_exit() {
     let _ = Angle(0);
 }
 
+/// **A strike asks `Game::war_allowed`** (item 5516, `Group::action_flight@
+/// 006fb260:511`, `6fbe61`): under rush rule 7 with every leader below age
+/// 7 a plane inside takes no strike on a player it is not allied with, takes
+/// one on an ally's, and takes the first at the seventh age. Made to fail
+/// first on the unasked gate.
+#[test]
+fn a_strike_from_inside_waits_for_the_war_to_be_allowed() {
+    let struck = |ages: i32, allied: bool| {
+        let mut s = sim();
+        let (base, target) = base_and_target(&mut s);
+        let u = fighter_inside(&mut s, base, 400);
+        s.ai.lobby.rush_rules = 7;
+        s.tech[0].ages = ages;
+        if allied {
+            s.set_diplo(0, 1, 2);
+            s.set_diplo(1, 0, 2);
+            assert!(s.is_ally(0, 1));
+        }
+        s.group_action_flight(&group_of(0, &[u]), Obj::Building(target), Flight::Strike);
+        matches!(
+            s.units[u].orders.front().map(|o| o.body),
+            Some(Body::Strafe(_))
+        )
+    };
+    assert_eq!(
+        [struck(6, false), struck(6, true), struck(7, false)],
+        [false, true, true]
+    );
+}
+
 /// A Fighter out of `base` on a strike at `target`, its type flagged
 /// `w` when `strafes`, heading straight at the Barracks.
 fn striking_fighter(s: &mut Sim, strafes: bool) -> (usize, usize, i32, i32) {

@@ -1561,11 +1561,14 @@ impl Sim {
     }
 
     /// **`UnitTypeData::can_attack_ground@0061db20`**, from the listing
-    /// (`61db20`–`61dc13`): the rush-rules age gate (SEAM: this crate
-    /// plays without rush rules), a `max_range` (`+0x1fc`), neither of
-    /// `unit_flags & 0x102000`, and then any of `obj_masks` EXPLOSIVE,
-    /// SIEGE, NAVAL or BOMBARD, or the machine-gun lineage.
+    /// (`61db20`–`61dc13`): [`Sim::war_allowed`], inlined there (item 5516),
+    /// a `max_range` (`+0x1fc`), neither of `unit_flags & 0x102000`, and
+    /// then any of `obj_masks` EXPLOSIVE, SIEGE, NAVAL or BOMBARD, or the
+    /// machine-gun lineage.
     pub fn can_attack_ground(&self, u: usize) -> bool {
+        if !self.war_allowed() {
+            return false;
+        }
         let Some(t) = self.units[u].ty else {
             return false;
         };

@@ -56,7 +56,7 @@ impl Insert {
 /// holds as one index (`docs/GROUPS.md` §12).
 ///
 /// SEAM: `finish_insert`'s other cases — gather, garrison, board, follow,
-/// trade, spell, form, attack-ground — reach no action here. No capture
+/// spell, form — reach no action here. No capture
 /// reaches a group `QUEUE_FIRST` carrying one.
 pub(super) struct SimInsert<'a> {
     pub(super) sim: &'a mut Sim,
@@ -239,7 +239,21 @@ impl crate::groups::finish_insert_view::FinishInsertView for SimInsert<'_> {
 
     fn action_spell(&mut self, _a: [i32; 5]) {}
 
-    fn action_trade(&mut self, _a: [i32; 5]) {}
+    /// Case 15 (`finish_insert@0070e620:146`): the copy's own two ends,
+    /// a far end the route has picked included. This crate's order holds
+    /// the ends as cities (item 5516).
+    fn action_trade(&mut self, _a: [i32; 5]) {
+        let Some(Body::Trade(t)) = self.cur.map(|o| o.body) else {
+            return;
+        };
+        let cities = &self.sim.cities.cities;
+        let (Some(home), far) = (cities.get(t.home), t.dest.and_then(|c| cities.get(c))) else {
+            return;
+        };
+        let (home, far) = (home.building, far.map(|c| c.building));
+        self.sim
+            .group_action_trade(&self.g, home, far, QueuePos::Last);
+    }
 
     fn action_form(&mut self, a: [i32; 5]) {
         // `a[3]` is the leftover `ecx` (parked 3372f): the listing never reads it.
@@ -253,7 +267,13 @@ impl crate::groups::finish_insert_view::FinishInsertView for SimInsert<'_> {
         }
     }
 
-    fn action_attack_ground(&mut self, _a: [i32; 3]) {}
+    /// Case 23 (`:190`): the copy's own point (item 5516).
+    fn action_attack_ground(&mut self, _a: [i32; 3]) {
+        if let Some(Body::AttackGround(a)) = self.cur.map(|o| o.body) {
+            self.sim
+                .group_action_attack_ground(&self.g, a.at, QueuePos::Last);
+        }
+    }
 
     fn action_garrison(&mut self, _a: [i32; 4]) {}
 }
