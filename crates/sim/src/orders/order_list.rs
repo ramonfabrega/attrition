@@ -449,6 +449,7 @@ impl Sim {
     /// `gather_down` 2 on block 1488, the block after the who=1 Citizen
     /// `1/6` died at its head (`docs/GOLDEN.md` §52, item 1248).
     pub(crate) fn close_dead_orders(&mut self, u: usize) {
+        self.close_carrier(u);
         while !self.units[u].orders.is_empty() {
             self.kill_order(u, true);
         }
@@ -1020,8 +1021,9 @@ impl Sim {
     /// under `0/2008`'s point: `ATTACKTOORDER` type 2 to (5784, 12312),
     /// flags 4, on 2659.
     ///
-    /// SEAM: a home that is a unit stores the point relative to it; not
-    /// reached.
+    /// **A home that is a Carrier has the point stored relative to it** (item
+    /// 5515, `docs/CLIENT_INPUT.md` §110.6): run1066's `0/15` on 1021, (3840,
+    /// 8448) less `0/14`'s (1272, 7224), (2568, 1224).
     pub(crate) fn add_air_patrol_order(
         &mut self,
         u: usize,
@@ -1059,10 +1061,14 @@ impl Sim {
                 flags: 0,
                 body: Body::AirPatrol(AirPatrolOrder::over(Pos::new(0, 0), home)),
             },
-            // SEAM: a home here is a building, whose `is_active` slot
-            // (`Window::get_button`, 0) never answers; a unit home (a
-            // carrier) would store the point relative to it.
-            |_| None,
+            // The home's vslot `+8`: a building's (`Window::get_button`, 0)
+            // never answers; an open Carrier's does, and the point is stored
+            // relative to it (item 5515, run1066's 1021).
+            |s| {
+                home.and_then(Obj::unit)
+                    .filter(|&c| s.units[c].open())
+                    .map(|c| s.units[c].pos)
+            },
             |_, o, at| {
                 if let Body::AirPatrol(ap) = &mut o.body {
                     ap.points[0] = at;
@@ -1258,7 +1264,7 @@ impl Sim {
             && let Some(Body::AirPatrol(p)) = self.units[u].orders.get(1).map(|o| o.body)
         {
             let at = self.pos_of(t);
-            let last = p.last();
+            let last = self.patrol_last(u, &p);
             let d = crate::world::vector_dist(at.x - last.x, at.y - last.y);
             if d > self.tables.tuning.aircraft_respond_range * 0x100 {
                 self.kill_current_order(u);
@@ -1351,10 +1357,11 @@ impl Sim {
         // (`0x5eb7a3`, item 1200) — the patrol's own search, at its last
         // point: chapter forty-one's Biplane re-points from `0/8` to
         // `0/7` on 852 (`docs/GOLDEN.md` §50).
+        let last = self.patrol_last(u, &p);
         let found = if self.is_bomber(u) {
-            self.find_new_bomber_target(u, p.last())
+            self.find_new_bomber_target(u, last)
         } else {
-            self.find_new_air_target(u, p.last())
+            self.find_new_air_target(u, last)
         };
         let me = crate::combat::Obj::Unit(u);
         match found.filter(|&t| self.valid_target(me, t)) {

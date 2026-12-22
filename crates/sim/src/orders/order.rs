@@ -763,9 +763,9 @@ pub struct StrafeOrder {
 ///
 /// SEAM: the original's arrays grow without bound; this crate holds
 /// [`PATROL_POINTS`] and passes over a point past them.
-/// `Group::action_air_patrol`'s `QUEUE_LAST` append is not entered, and a
-/// home that is a unit (a carrier) stores the point relative to it, which
-/// no capture reaches.
+/// `Group::action_air_patrol`'s `QUEUE_LAST` append is not entered. **Homed
+/// on an Aircraft Carrier the points are relative to it** (item 5515,
+/// `docs/CLIENT_INPUT.md` §110.6).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct AirPatrolOrder {
     /// `x_pos`/`y_pos` (`+0x4..+0x14` and `+0x20..+0x30`): the points

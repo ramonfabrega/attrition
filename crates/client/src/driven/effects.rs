@@ -297,6 +297,8 @@ fn stage() -> Option<Stage> {
         ("general", ty::GENERAL as i32, 600),
         ("caravan", ty::CARAVAN as i32, 800),
         ("carrier", ty::AIRCRAFTCARRIER as i32, 0),
+        // `FIGHTERBOMBER`, the one line a Carrier carries.
+        ("plane aboard", 0x134, 0),
         ("plane", ty::BOMBER as i32, 0),
         ("plane in", ty::BOMBER as i32, 0),
     ] {
@@ -337,6 +339,7 @@ fn stage() -> Option<Stage> {
     sim.go_inside(handle["plane"], airbase);
     sim.go_inside(handle["plane in"], airbase);
     sim.go_inside(handle["citizen in"], city);
+    sim.setup().board(handle["plane aboard"], handle["carrier"]);
     // One plane out on a patrol of its own, the other still inside.
     let out = sim::Pos::new(at.x + inward * 15_000, at.y);
     let u = handle["plane"];

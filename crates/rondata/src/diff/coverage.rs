@@ -182,7 +182,7 @@ const UNREAD: &[(&str, &str)] = &[
     ),
     (
         "GAME/FRAME/ANIMALDATA/UNITDATA/OBJECT",
-        "healing inside_down inside_down_who launch_frames near_o near_who",
+        "healing inside_down inside_down_who near_o near_who",
     ),
     (
         "GAME/FRAME/ANIMALDATA/UNITDATA/STACK<TYPE>",
@@ -466,7 +466,7 @@ const UNREAD: &[(&str, &str)] = &[
     ),
     (
         "GAME/FRAME/UNITDATA/OBJECT",
-        "healing inside_down inside_down_who launch_frames near_o near_who",
+        "healing inside_down inside_down_who near_o near_who",
     ),
     ("GAME/FRAME/UNITDATA/STACK<TYPE>", "increment length size"),
     (

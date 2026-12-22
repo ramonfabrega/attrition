@@ -141,13 +141,13 @@ impl Sim {
         self.units[u]
             .ty
             .is_some_and(|t| self.tables.unit_types[t].combat.domain == attrition::Domain::Sea)
-            && self.unit_line_is(u, AIRCRAFTCARRIER)
+            && self.air_line_is(u, AIRCRAFTCARRIER)
     }
 
     /// `is(0x134)`: the Fighter-Bomber line, the one a carrier carries and the
     /// one no Airbase does.
     pub(crate) fn is_carrier_plane(&self, u: usize) -> bool {
-        self.unit_line_is(u, FIGHTERBOMBER as usize)
+        self.air_line_is(u, FIGHTERBOMBER as usize)
     }
 
     /// `ObjectData::can_carry(o, who)@006483c0` on a carrier: a plane of its

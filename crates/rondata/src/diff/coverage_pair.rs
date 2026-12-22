@@ -2223,6 +2223,81 @@ fn carrier_staging_walk() {
     assert_eq!(st.applied.ran, 14, "the script's lines through 830");
 }
 
+/// **A patrol homed on a Carrier holds its points relative to it** (item 5515,
+/// `docs/CLIENT_INPUT.md` §110.6): run1066 walked to 1060, and on every dumped
+/// block from 1021 on which both sides hold a patrol on the plane `0/15`, its
+/// one point and its home. Past the window's end the random stream has parted
+/// (`0/5` from 850, the Dock Carrier's seven planes from 828), so the frame the
+/// patrol is laid on is not compared, only what it holds.
+#[test]
+fn run1066_s_plane_patrols_a_point_relative_to_its_carrier() {
+    let Some(inst) = crate::testenv::install() else {
+        return;
+    };
+    let (Some(start), Some(path)) = (dump(COVERAGE.start), dump(RUN1066)) else {
+        return;
+    };
+    let mut ix = crate::capture::indexed::IndexedCapture::open(&path).unwrap();
+    let loaded = crate::load::load(&inst).unwrap();
+    let mut built = crate::diff::testkit::with_named_sibling_initials(&[COVERAGE.start], |refs| {
+        let mut source = crate::capture::indexed::IndexedCapture::open(&start).unwrap();
+        let text = source.read_replay_setup().unwrap();
+        let log = Log::parse(&text);
+        let mut init = log.replay_initial().unwrap();
+        borrow_from_siblings(&mut init, refs);
+        if let Some(t) = trace(COVERAGE.long.1) {
+            borrow_pasture(&mut init, &t);
+        }
+        crate::diff::setup::with_staged_script(carrier_script(), || {
+            build_sim(&loaded, &init, Tuning::RON)
+        })
+    });
+    let mut both = 0;
+    while built.sim.frame < 1060 {
+        built.tick();
+        let n = built.sim.frame;
+        let Some(at) = ix.frames().iter().position(|f| f.number == n) else {
+            continue;
+        };
+        if n < 1021 {
+            continue;
+        }
+        let frame = ix.frame_state(at).unwrap();
+        let plane = frame.units.iter().find(|u| (u.who, u.o) == (0, 15));
+        let theirs = plane
+            .expect("the dump's 0/15")
+            .orders
+            .iter()
+            .find(|o| o.index == i64::from(sim::orders::index::AIR_PATROL));
+        let u = built.sim.unit_by_o(0, 15).expect("ours");
+        let ours = built.sim.units[u].orders.iter().find_map(|o| match o.body {
+            sim::orders::Body::AirPatrol(p) => Some(p),
+            _ => None,
+        });
+        if let (Some(t), Some(p)) = (theirs, ours) {
+            both += 1;
+            let home = p.home.map(|h| built.sim.object_ids(h));
+            assert_eq!(home, t.air_whose.zip(t.air_oxx), "the home on {n}");
+            let live: Vec<(i64, i64)> = p
+                .live()
+                .iter()
+                .map(|q| (i64::from(q.x), i64::from(q.y)))
+                .collect();
+            assert_eq!(t.patrol_x.len(), t.patrol_y.len());
+            let dumped: Vec<(i64, i64)> = t
+                .patrol_x
+                .iter()
+                .copied()
+                .zip(t.patrol_y.iter().copied())
+                .collect();
+            assert_eq!(live, dumped, "the points on {n}");
+            assert_eq!(live, [(2568, 1224)], "(3840, 8448) less (1272, 7224)");
+        }
+    }
+    eprintln!("run1066: a patrol on both sides on {both} blocks");
+    assert!(both > 0, "no block holds a patrol on both sides");
+}
+
 /// run1066's window, 594..885 (830 to item 5515): the six blocks before the staging's first
 /// line (600) and the plane's launch order on 830 (item 3981).
 pub(crate) const WIDENING_CARRIER_1066: (i64, i64) = (594, 885);

@@ -1085,8 +1085,7 @@ impl Sim {
     ///   seen is pushed the same way with `mandatory 1`.
     ///
     /// SEAM: the `semaphore & 2` fallback between the two searches (the
-    /// unit-balance mode's), a
-    /// `FIGHTERBOMBER`'s carrier-relative point.
+    /// unit-balance mode's).
     pub(crate) fn do_air_patrol(&mut self, u: usize, frame: i64) {
         if !matches!(
             self.current_order(u).map(|o| &o.body),
@@ -3612,9 +3611,8 @@ pub(crate) fn air_patrol_steps<V: PatrolView>(v: &mut V) {
 /// [`PatrolView`] over the simulation: a plane's patrol.
 ///
 /// SEAM: the animal arms (`is_animal`, the `+0x180` think and the
-/// `spell_time` latch: a bird is `do_idle`'s, `crate::gaia`), the home as a
-/// carrier unit (`carrier`, `home_flagged`: a hangar is a building, whose
-/// `vtable[8]` answers false), and `game->semaphore & 2`.
+/// `spell_time` latch: a bird is `do_idle`'s, `crate::gaia`), and
+/// `game->semaphore & 2`.
 struct SimPatrol<'a> {
     sim: &'a mut Sim,
     u: usize,
@@ -3673,11 +3671,20 @@ impl PatrolView for SimPatrol<'_> {
     }
 
     fn carrier(&mut self) -> Option<(i32, i32)> {
-        None
+        let c = self.patrol().home?.unit()?;
+        let un = &self.sim.units[c];
+        un.open().then_some((un.pos.x, un.pos.y))
     }
 
     fn home_flagged(&mut self) -> Home {
-        Home::Absent
+        match self.patrol().home {
+            None => Home::Absent,
+            Some(h) if self.sim.slot_live(h) => {
+                let at = self.sim.pos_of(h);
+                Home::At(at.x, at.y)
+            }
+            Some(_) => Home::Plain,
+        }
     }
 
     fn restrict(&mut self, x: i32, y: i32) -> (i32, i32) {
@@ -3709,7 +3716,7 @@ impl PatrolView for SimPatrol<'_> {
     }
 
     fn fighter_bomber(&mut self) -> bool {
-        false
+        self.sim.is_carrier_plane(self.u)
     }
 
     fn bomber(&mut self) -> bool {

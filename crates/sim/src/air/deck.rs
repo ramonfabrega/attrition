@@ -184,6 +184,45 @@ impl Sim {
         }
     }
 
+    /// The last point of a plane's patrol as its searches read it
+    /// (`do_air_patrol@005ea620`, `do_strafe@005eab00:302`-`:319` and
+    /// `:494`-`:515`): a Fighter-Bomber's is relative to its home, whose point
+    /// is given back while the home is open, clamped into the world.
+    pub(crate) fn patrol_last(&self, u: usize, p: &crate::orders::AirPatrolOrder) -> Pos {
+        let last = p.last();
+        match p.home {
+            Some(h) if self.is_carrier_plane(u) && self.slot_live(h) => {
+                let at = self.pos_of(h);
+                self.restrict_pos(Pos::new(last.x + at.x, last.y + at.y))
+            }
+            _ => last,
+        }
+    }
+
+    /// **`Unit::close@0060ee50`'s Carrier arm** (`:402`-`:450`): every open
+    /// plane of its owner's whose front order is a patrol homed on it has the
+    /// patrol's points made absolute, the Carrier's own point added to each.
+    pub(crate) fn close_carrier(&mut self, c: usize) {
+        if !self.is_carrier(c) {
+            return;
+        }
+        let (who, at) = (self.units[c].owner, self.units[c].pos);
+        for u in 0..self.units.len() {
+            if self.units[u].owner != who || !self.units[u].open() || !self.is_plane(u) {
+                continue;
+            }
+            if let Some(crate::orders::Body::AirPatrol(p)) =
+                self.units[u].orders.front_mut().map(|o| &mut o.body)
+                && p.home == Some(Obj::Unit(c))
+            {
+                let n = usize::from(p.len);
+                for q in &mut p.points[..n] {
+                    *q = Pos::new(q.x + at.x, q.y + at.y);
+                }
+            }
+        }
+    }
+
     /// `execute_game_events@008e48e0`'s kind 5 on one event.
     ///
     /// SEAM: the pivot gate (`node_flags & 1 << node + 4`), which a Carrier's
@@ -262,3 +301,6 @@ fn deck_point(
     let (x, y) = bay.offset(i64::from((rotation + 180) % 360));
     (Pos::new(figure.x + x as i32, figure.y + y as i32), bay.dz)
 }
+
+#[cfg(test)]
+mod tests;

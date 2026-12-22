@@ -361,8 +361,24 @@ pub(crate) const SITES: &[Site] = &[
     site(
         SlotLive,
         "air.rs",
-        "is_flying_low",
+        "home_flagged",
         1,
+        "Unit::do_air_patrol@005ea620",
+        Agrees,
+    ),
+    site(
+        SlotLive,
+        "air/deck.rs",
+        "patrol_last",
+        1,
+        "Unit::do_strafe@005eab00",
+        Agrees,
+    ),
+    site(
+        SlotLive,
+        "air.rs",
+        "is_flying_low",
+        2,
         "UnitData::is_flying_low@0060a140",
         Agrees,
     ),
@@ -1273,7 +1289,7 @@ fn sites() -> impl Iterator<Item = &'static Site> {
 /// total (rows; a row is one function's lines of one family). 131 of 136
 /// at item 5062's tree; item 5454 adds the 237 rows of [`Family::Alive`],
 /// every one read, and item 5489 its 15 of the call by path.
-const READ_AT_ADDRESS: (usize, usize) = (386, 391);
+const READ_AT_ADDRESS: (usize, usize) = (388, 393);
 
 /// [`Family::Alive`]'s count (item 5454): the rows that agree with the
 /// original, of the family's 237. 0 at the lister's first act, with
@@ -1299,7 +1315,7 @@ const ALIVE_AGREE: (usize, usize) = (174, 252);
 /// 5454's 237 rows of `Unit::alive`'s callers, 169 built by its flip; 290
 /// of 388 with item 5489's 15, 5 built by the same flip; 293 of 391 with
 /// item 5499's three `tregion_alt` rows, the trade order's.
-const AGREE: (usize, usize) = (293, 391);
+const AGREE: (usize, usize) = (295, 393);
 
 /// The production lines of `text` up to an inline `#[cfg(test)] mod`, each
 /// with its 1-based number and its enclosing function's name.
