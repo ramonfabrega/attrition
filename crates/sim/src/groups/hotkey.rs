@@ -28,7 +28,7 @@
 //! reads `None`.
 
 use crate::groups::group::{Group, GroupState};
-use crate::{Player, Sim};
+use crate::{Player, Pos, Sim};
 
 /// One hot-key group as a hot key last wrote it: `copy_group`'s fields,
 /// and the camera fields `process_hotkey` writes itself.
@@ -144,7 +144,11 @@ impl Sim {
                 .hotkeys
                 .entry(u16::from(who) * 18 + 10)
                 .or_default();
-            let group = GroupState::default();
+            // `Group::clear(-1)`'s origin is 0; a pool slot's default is not.
+            let group = GroupState {
+                o: Pos::new(0, 0),
+                ..Default::default()
+            };
             copy_group(slot, who, &group, list, true, self.frame);
             slot.valid = 0;
         }
