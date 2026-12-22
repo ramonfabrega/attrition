@@ -1829,6 +1829,39 @@ def check_whole(*, lane, tests, whole, no_widen):
                          'skip them (Loop 3489)')
 
 
+def before_release(install, sim_left=False):
+    """Every gate's steps before its merge pins or its release step, in order.
+    `tools/pregate.py` runs this same list before a lane's gate."""
+    # **The pins that read the tree go first** (Loop 4070): 4063's inline
+    # test tail was red on the structure pin at minute 49.5 of a whole gate,
+    # a comparison that takes a second. `pins` is that comparison with
+    # nothing built (`tools/source_pins.sh`, never forgiven, a worker's
+    # half), and the guard step — the blind list, the paperwork guards, the
+    # structure pin itself — runs before the release step, where `--lib`
+    # builds the release `sim` and `rondata` library test binaries (the
+    # remaining integration/client binaries build in the release step's
+    # `--no-run`, measured 3,693 MiB on `gate-drain-1219.log`). A pin that
+    # only the release step held was a pin only minute 49 held. The release
+    # step still runs every one of them.
+    return [
+        ['sh', 'tools/source_pins.sh'],
+        [sys.executable, 'tools/offline_tests.py', '--jobs', '6'],
+        ['cargo', 'clippy', '--all-targets', '--', '-D', 'warnings'],
+        ['cargo', 'fmt', '--check'],
+        ['cargo', 'run', '-p', 'rondata', '--', str(install)],
+        # The reflex script on the release profile (the thirty-fifth steer: a
+        # debug build a gate was three minutes, forty-four gates a tranche);
+        # before the release step since Loop 4070, so its library build is
+        # reused by the release step and its reds come before the suite's
+        # release run. It also runs the sim's library in debug (item 5096,
+        # DECISIONS 177 §6), the one place a `debug_assert` a fixture trips is
+        # a red.
+        # A lane that leaves the sim crate's release binaries leaves its debug
+        # library too (`--sim-left`, DECISIONS 197 §2): no path it builds from moved.
+        ['zsh', 'tools/guard.sh', '--built'] + (['--sim-left'] if sim_left else []),
+    ]
+
+
 def gate(install, *, report_dir=None, require_fixtures=False, test_threads=2, run=None,
          lane=False, tests=None, item=None, base='worktree-replan-pdb', scope=None, isolated=None,
          no_widen=False, whole=False, git=subprocess.run, whole_lock=None, gate_lock=None,
@@ -2043,34 +2076,9 @@ def gate(install, *, report_dir=None, require_fixtures=False, test_threads=2, ru
     # said everything it can about the code; and the steps line at the
     # end says which steps ran, so "red only on X" is read off the gate
     # and never inferred.
-    # **The pins that read the tree go first** (Loop 4070): 4063's inline
-    # test tail was red on the structure pin at minute 49.5 of a whole gate,
-    # a comparison that takes a second. `pins` is that comparison with
-    # nothing built (`tools/source_pins.sh`, never forgiven, a worker's
-    # half), and the guard step — the blind list, the paperwork guards, the
-    # structure pin itself — runs before the release step, where `--lib`
-    # builds the release `sim` and `rondata` library test binaries (the
-    # remaining integration/client binaries build in the release step's
-    # `--no-run`, measured 3,693 MiB on `gate-drain-1219.log`). A pin that
-    # only the release step held was a pin only minute 49 held. The release
-    # step still runs every one of them.
-    commands = [
-        ['sh', 'tools/source_pins.sh'],
-        [sys.executable, 'tools/offline_tests.py', '--jobs', '6'],
-        ['cargo', 'clippy', '--all-targets', '--', '-D', 'warnings'],
-        ['cargo', 'fmt', '--check'],
-        ['cargo', 'run', '-p', 'rondata', '--', str(install)],
-        # The reflex script on the release profile (the thirty-fifth steer: a
-        # debug build a gate was three minutes, forty-four gates a tranche);
-        # before the release step since Loop 4070, so its library build is
-        # reused by the release step and its reds come before the suite's
-        # release run. It also runs the sim's library in debug (item 5096,
-        # DECISIONS 177 §6), the one place a `debug_assert` a fixture trips is
-        # a red.
-        # A lane that leaves the sim crate's release binaries leaves its debug
-        # library too (`--sim-left`, DECISIONS 197 §2): no path it builds from moved.
-        ['zsh', 'tools/guard.sh', '--built'] + (['--sim-left'] if sim_left else []),
-    ]
+    # The steps before the release step are `before_release`'s, the list the
+    # lane's reflex before a gate reads too (`tools/pregate.py`).
+    commands = before_release(install, sim_left)
     # The booking gate's two (the pass of 2026-11-15): the pins a merge moves
     # before its release step (`MERGE_PINS`), and the clock after it
     # (`clock_command`; beside load first, alone under a drained lease only

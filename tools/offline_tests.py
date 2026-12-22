@@ -159,6 +159,7 @@ HEAVY_SUITES = PROCESS_SUITES | {
     'test_viadriver', 'test_waitwin', 'test_unattended_capture',
     'test_release_gate', 'test_disk', 'test_census', 'test_pass_takes',
     'test_lane_lock', 'test_sweep_gen', 'test_driver_watch',
+    'test_book',  # 21 s alone (2026-12-21); no other light suite is over 5
 }
 
 
@@ -211,8 +212,9 @@ def worker_counts(path, names):
         return None
 
 
-def worker_batches(jobs):
-    """Dispatch order is also the order of the combined log."""
+def worker_batches(jobs, light_only=False):
+    """Dispatch order is also the order of the combined log. `light_only` leaves
+    the `HEAVY_SUITES` out: `tools/pregate.py`'s half of the gate's list."""
     process = [name for name in SUITES if name in PROCESS_SUITES]
     other = [name for name in SUITES if name not in PROCESS_SUITES]
     if jobs == 2:
@@ -220,16 +222,16 @@ def worker_batches(jobs):
     else:
         heavy = [name for name in SUITES if name in HEAVY_SUITES]
         light = [name for name in SUITES if name not in HEAVY_SUITES]
-        batches = [[name] for name in heavy]
+        batches = [] if light_only else [[name] for name in heavy]
         for i in range(0, len(light), 4):
             batches.append(light[i:i + 4])
     return batches
 
 
-def run_workers(jobs):
+def run_workers(jobs, light_only=False):
     from concurrent.futures import ThreadPoolExecutor
     start = time.monotonic()
-    batches = worker_batches(jobs)
+    batches = worker_batches(jobs, light_only)
     if len(batches) <= 1:
         return int(not run_modules(batches[0] if batches else ())['success'])
     if jobs == 2:
@@ -296,6 +298,8 @@ def run_workers(jobs):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--jobs', type=int, choices=range(1, 9), default=1)
+    parser.add_argument('--light', action='store_true',
+                        help='leave out HEAVY_SUITES, the ones over a few seconds; wants --jobs 3 or more')
     parser.add_argument('--process-worker', type=Path, help=argparse.SUPPRESS)
     parser.add_argument('--worker-summary', type=Path, help=argparse.SUPPRESS)
     parser.add_argument('suites', nargs='*', help=argparse.SUPPRESS)
@@ -306,8 +310,10 @@ def main():
         with (args.process_worker or args.worker_summary).open('x') as summary:
             json.dump(result, summary)
         return int(not result['success'])
+    if args.light and args.jobs < 3:
+        parser.error('--light wants --jobs 3 or more')
     if args.jobs > 1:
-        return run_workers(args.jobs)
+        return run_workers(args.jobs, args.light)
     return int(not run_modules(SUITES)['success'])
 
 

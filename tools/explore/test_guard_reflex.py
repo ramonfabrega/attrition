@@ -9,11 +9,22 @@ guard step, minutes in, runs `tools/guard.sh`, whose `rondata` filter was
 matched by a filter of the reflex's, or stands in `LEFT` with what it
 needs that the reflex has not.
 """
+import contextlib
+import io
 import re
+import sys
+import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / 'tools'))
+import offline_tests  # noqa: E402
+import pregate  # noqa: E402
+import release_gate  # noqa: E402
+
 SRC = ROOT / 'crates/rondata/src'
 # The crates whose tests read the queue, each with a line of the reflex's.
 CRATES = ('rondata', 'client')
@@ -205,6 +216,129 @@ class ALaneSOwnPins(unittest.TestCase):
         ungated = text.replace('if [ -n "$BUILT" ] && [ -n "$RON_LANE" ]; then cargo test -q --release',
                                'if [ -n "$BUILT" ]; then cargo test -q --release')
         self.assertEqual(lane_pin_lines(ungated), [])
+
+
+class BeforeTheGate(unittest.TestCase):
+    """The pass of 2026-12-21, third: `guard.sh --pregate`. Item 5484's green
+    reflex had not run the gate's `--built` pins, and its gate was stopped on
+    one. The reflex reads the gate's own list, less two named cuts."""
+
+    def install(self):
+        path = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        (path / 'Data').mkdir()
+        (path / 'Data/rules.xml').touch()
+        return path
+
+    def deps(self, *built):
+        """A release `deps/` with a library test binary of each crate named."""
+        path = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        for crate in built:
+            (path / f'{crate}-0123abcd').touch()
+            (path / f'{crate}-0123abcd.d').write_text(f'/t/{crate}-0123abcd: crates/{crate}/src/lib.rs\n')
+        return path
+
+    def gate_s_steps(self, install):
+        """What a lane gate runs before its release step, off a whole mock gate."""
+        calls = []
+
+        class Release(Exception):
+            pass
+
+        def run(command, **kwargs):
+            if release_gate.step_name(command) == 'release':
+                raise Release
+            calls.append(command)
+
+        unmoved = lambda *a, **k: SimpleNamespace(returncode=0, stdout='', stderr='')
+        with contextlib.redirect_stdout(io.StringIO()), self.assertRaises(Release), \
+                patch.object(release_gate, 'branch_paths', return_value=['tools/brief.py']), \
+                patch.object(release_gate, '_check_offline_result'):
+            release_gate.gate(install, report_dir=install / 'report', run=run, lane=True, tests=['blind::'],
+                              git=unmoved)
+        return calls
+
+    def pregate(self, *filters, red=(), deps=None, environ=None):
+        calls = []
+
+        def run(command, **kwargs):
+            calls.append((command, kwargs['env']))
+            return SimpleNamespace(returncode=int(release_gate.step_name(command) in red))
+
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = pregate.main(list(filters), run=run, deps=deps or self.deps('sim', 'rondata'),
+                                environ=environ if environ is not None else {'RON_INSTALL': str(self.install())})
+        return code, calls, out.getvalue().splitlines()
+
+    def test_the_reflex_runs_the_gate_s_list_less_the_two_slow_parts(self):
+        install = self.install()
+        gate = self.gate_s_steps(install)
+        self.assertGreaterEqual(len(gate), 6)
+        code, calls, _ = self.pregate(environ={'RON_INSTALL': str(install)})
+        self.assertEqual(code, 0)
+        self.assertEqual([[a for a in c if a != '--light'] for c, _ in calls], gate)
+        self.assertEqual([release_gate.step_name(c) for c, _ in calls if '--light' in c], ['offline'])
+        # The guard step runs as a lane's gate runs it, so `LANE_PINS` run.
+        self.assertTrue(all(env['RON_LANE'] == '1' for _, env in calls))
+
+    def test_the_light_offline_suites_are_the_gate_s_less_the_heavy_ones(self):
+        whole = [s for b in offline_tests.worker_batches(6) for s in b]
+        light = [s for b in offline_tests.worker_batches(6, light_only=True) for s in b]
+        self.assertEqual(sorted(whole), sorted(offline_tests.SUITES))
+        self.assertEqual(set(light), set(whole) - offline_tests.HEAVY_SUITES)
+        # Each stopped a lane gate of the tranche of 2026-12-21.
+        for suite in ('test_seams', 'test_recomp_flags', 'test_offline_tests'):
+            self.assertIn(suite, light)
+
+    def test_a_red_step_does_not_hide_the_next(self):
+        code, calls, out = self.pregate(red=('offline', 'guard'))
+        self.assertEqual((code, len(calls)), (1, 6))
+        self.assertIn('red on offline, guard', out[-1])
+
+    def test_the_last_line_says_what_ran_and_what_is_the_gate_s(self):
+        code, _, out = self.pregate()
+        self.assertEqual(code, 0)
+        self.assertIn('Ran pins, offline, clippy, fmt, survey, guard. Left to the gate:', out[-1])
+        for left in ('slow offline suites', "sim's debug library", 'release step', 'clock', 'no verdict'):
+            self.assertIn(left, out[-1])
+        # `docs_guard` takes a journal's quoted verdict: this must not read as one.
+        self.assertNotIn('Lane verdict:', '\n'.join(out))
+
+    def test_without_the_release_build_the_guard_step_is_named_and_not_run(self):
+        for deps, missing in ((self.deps(), 'sim or rondata'), (self.deps('sim'), 'rondata')):
+            code, calls, out = self.pregate(deps=deps)
+            self.assertEqual(code, 2)
+            self.assertNotIn('guard', [release_gate.step_name(c) for c, _ in calls])
+            self.assertIn(f'no release test build of {missing}', out[-2])
+            self.assertIn(pregate.BUILD, out[-2])
+            self.assertIn('NOT run: guard', out[-1])
+            self.assertNotIn('green', out[-1])
+        # The `rondata` program's binary has the library's name and is not it.
+        deps = self.deps('sim')
+        (deps / 'rondata-ff').touch()
+        (deps / 'rondata-ff.d').write_text('/t/rondata-ff: crates/rondata/src/bin/rondata.rs\n')
+        self.assertEqual(pregate.unbuilt(deps), ['rondata'])
+
+    def test_no_install_is_refused_and_not_green(self):
+        for environ in ({}, {'RON_INSTALL': '/nowhere'}):
+            code, calls, out = self.pregate(environ=environ)
+            self.assertEqual((code, calls), (2, []))
+            self.assertIn('nothing ran', out[-1])
+
+    def test_the_filters_reach_the_guard_step_alone(self):
+        _, calls, _ = self.pregate('blind::')
+        self.assertEqual([release_gate.step_name(c) for c, _ in calls if 'blind::' in c], ['guard'])
+
+    def test_the_script_hands_over_before_its_admission(self):
+        text = code(GUARD.read_text())
+        line = 'if [ "$1" = "--pregate" ]; then shift; exec python3 tools/pregate.py "$@"; fi'
+        self.assertIn(line, text)
+        self.assertLess(text.index(line), text.index('resource_budget.py'))
+
+    def test_the_reflex_between_edits_ends_on_what_it_left(self):
+        last = [l for l in code(GUARD.read_text()).splitlines() if l.strip()][-3:]
+        self.assertEqual(last[0], 'if [ -z "$BUILT" ]; then')
+        self.assertIn('--pregate', last[1])
 
 
 if __name__ == '__main__':

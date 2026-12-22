@@ -6,6 +6,9 @@
 # after a document rewrite. This script is the loop, not the definition of
 # done.
 #
+# `guard.sh --pregate [filter …]` is a lane's before its gate: every step of
+# the gate that takes seconds, from the gate's own list (`tools/pregate.py`).
+#
 # `RON_LANE=1` is a worker's: the tests that read the queue's handoff
 # against a pin are the commander's to turn green at the merge
 # (`tools/release_gate.py`, `COMMANDERS_LINES`), so a lane skips them here
@@ -27,6 +30,8 @@ cd "$(dirname "$0")/.."
 # first. This is a cooperative marker, not a security boundary.
 export CARGO_BUILD_JOBS=8
 export RUST_TEST_THREADS=2
+# Before the admission: each of its steps takes its own.
+if [ "$1" = "--pregate" ]; then shift; exec python3 tools/pregate.py "$@"; fi
 if [ "$RON_GUARD_ADMITTED" != "1" ]; then
   exec python3 tools/resource_budget.py --cpu 2 --memory-mib 4096 --limit-mib 16384 -- \
     env RON_GUARD_ADMITTED=1 zsh tools/guard.sh "$@"
@@ -137,4 +142,7 @@ done
 if [ ${#unmatched} -gt 0 ]; then
   echo "guard.sh: the filter(s) matched no test in sim or rondata: ${unmatched[*]}" >&2
   exit 1
+fi
+if [ -z "$BUILT" ]; then
+  echo "guard.sh: green on the source pins, the format, the paperwork guards and ${#@} filter(s), in debug. Left out: what \`zsh tools/guard.sh --pregate\` runs before a gate, and the gate."
 fi
