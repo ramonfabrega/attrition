@@ -1547,6 +1547,7 @@ fn the_tick_s_listener_is_the_window_s_camera() {
 
 mod acts;
 mod capture;
+mod chat;
 mod console;
 mod controls;
 mod drag_form;

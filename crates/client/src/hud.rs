@@ -1587,6 +1587,31 @@ pub fn line_text(line: &str) -> String {
     format!("SAY: {line}_")
 }
 
+/// The chat line's caret, a bar before its character, and a rule under the
+/// selected ones (item 5496): ours' drawing, where the original's edit box
+/// blinks the bar and fills the selection.
+fn caret_marks(p: &mut overlay::Painter, caret: crate::editbox::Caret, r: Rect) {
+    let x = |i: usize| {
+        let n = "SAY: ".len() + i;
+        r.x + 2 * SCALE + n as i32 * overlay::advance(SCALE)
+    };
+    let (lo, hi) = caret.span();
+    p.rect(
+        x(caret.at) - SCALE,
+        r.y + SCALE,
+        SCALE,
+        r.h - 2 * SCALE,
+        overlay::INK,
+    );
+    p.rect(
+        x(lo),
+        r.y + r.h - 2 * SCALE,
+        x(hi) - x(lo),
+        SCALE,
+        overlay::INK,
+    );
+}
+
 /// **Where the entry line stands** on a `size` window: one row above the
 /// menu's, from the left margin, as wide as the panel at least and as its
 /// text needs.
@@ -1709,13 +1734,19 @@ pub fn paint(
     if let Some(line) = &input.line {
         let text = if input.console {
             console_text(line)
-        } else {
+        } else if input.renaming.is_some() {
             line_text(line)
+        } else {
+            // The caret is drawn below, where the edit box has it.
+            format!("SAY: {line}")
         };
         let r = line_rect(&text, size);
         p.rect(r.x, r.y, r.w, r.h, overlay::PANEL);
         p.rect(r.x, r.y, r.w, SCALE, overlay::INK);
         p.text(r.x + 2 * SCALE, r.y + 2 * SCALE, &text, SCALE, overlay::INK);
+        if !input.console && input.renaming.is_none() {
+            caret_marks(p, input.caret.within(line.chars().count()), r);
+        }
         // The line under the console's (item 5495), drawn over it: ours'
         // place.
         if let Some((line, _)) = &input.under {

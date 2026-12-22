@@ -108,7 +108,7 @@ fn mods(d: &mut Driver, ctrl: bool, alt: bool, shift: bool) {
 }
 
 /// One of the run's key names as winit delivers it, with its modifiers.
-fn press(d: &mut Driver, name: &str) {
+pub(super) fn press(d: &mut Driver, name: &str) {
     let (mut ctrl, mut alt, mut shift) = (false, false, false);
     let mut key = name;
     while let Some((m, rest)) = key.split_once('+') {
@@ -120,7 +120,9 @@ fn press(d: &mut Driver, name: &str) {
         }
         key = rest;
     }
-    let k = match key {
+    // A keypad digit: its character, and the key it is.
+    let pad = key.strip_prefix("pad").and_then(|n| n.parse().ok());
+    let k = match key.strip_prefix("pad").unwrap_or(key) {
         "space" => named(NamedKey::Space),
         "enter" => named(NamedKey::Enter),
         "back" => named(NamedKey::Backspace),
@@ -147,7 +149,9 @@ fn press(d: &mut Driver, name: &str) {
         other => panic!("key {other}"),
     };
     mods(d, ctrl, alt, shift);
+    d.app.pad_key = pad;
     d.key(k);
+    d.app.pad_key = None;
     mods(d, false, false, false);
 }
 
