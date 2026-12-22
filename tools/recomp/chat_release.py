@@ -58,8 +58,31 @@ Rows:
 
 `sent` is what the release phase alone sends (`-` none), `result` the
 field after the row, `modal` `Window::modal` after (`0`, `chat`, or the
-address). The last line printed is the pin, one code a row: the release's
-send (`c` a chat, `k` the cheat arm, `p` parse, `0` none). A reading
+address). The last line printed for them is the pin, one code a row: the release's
+send (`c` a chat, `k` the cheat arm, `p` parse, `0` none).
+
+**The sequences** (item 5496, §109.7), after those rows in the same file: a
+row is a list of steps and nothing is put back between them, so what one
+game leaves the next one meets. Here `Console::on_key_down` runs, through
+`KeyMap::lookup` and `Console::exec_keymap@007c2ce0` into
+`Options::exec@007188c0`, whole; `SoundGlobal::play@0097f770` alone is
+answered besides. A step is a key (delivered as above, its virtual key
+carrying shift `0x10000`, ctrl `0x20000` and alt `0x40000`; its `WM_CHAR` is
+dropped when its key-down called `flush_input@005388d0`, `set_modal`'s, which
+empties the queue the character waits in), or
+
+- `END`: the end window's release loop, as the row `end`;
+- `CONSOLE`: the `~` console shown with `Window::key_capture`, as
+  `console_keys.py` stands it; `HIDE`: the capture 0 and the window hidden.
+
+Two games are two `END`s with nothing between: the executable's one write of
+`0xeb0e90` (`chat_box.result`) by address is `Options::exec`'s at `0x719142`,
+and the others are `ChatBox::on_key_click`'s two through `this`.
+
+    name  steps  sent  results  text  caret  selected  modal  clip  calls
+
+`results` is `result` after each step, `caret` and `selected`
+`EditBox::caret_position` and `selected_position` (the anchor). A reading
 instrument: nothing here is a source, and neither the packet nor the TSV
 enters the repository.
 """
@@ -94,6 +117,7 @@ SYMBOLS = {
     "chat_box": "?chat_box@@3VChatBox@@A",
     "end_game_win": "?end_game_win@@3VEndGameWin@@A",
     "console": "?console@MiscAccess@@2AAVConsole@@A",
+    "console_win": "?console_win@MiscAccess@@2PAVConsoleWin@@A",
     "quit": "?quit@@3HA",
     "graphsys": "?graphsys@@3PAVGraphSys@@A",
 }
@@ -119,11 +143,104 @@ ENTER, ESCAPE = ("enter", 0x0D, 0x0D), ("escape", 0x1B, 0x1B)
 RELEASES = ("end", "close", "enter", "escape")
 EARLIER = ("none", "enter", "escape")
 TEXTS = ("hi", "", "cheat hi")
+SHIFT, CTRL, ALT = 0x10000, 0x20000, 0x40000
+PLAY = 0x97F770  # `SoundGlobal::play(cat)`
+EDIT = 0x290  # `ChatBox::editbox`
+BUFFER, SELECTED, CARET = EDIT + 0x284, EDIT + 0x2E4, EDIT + 0x2F0
+GET_CLIPBOARD_DATA, IS_FORMAT = 0xC8DC6C, 0xC8DC74
+LIVE = (0x7CC210, 0x7CCF60)  # the game console's own handlers, run in a sequence
 CODE = {"chat": "c", "cheat": "k", "parse": "p"}
 
 
 def word(s):
     return [("space" if c == " " else c, 0x20 if c == " " else ord(c.upper()), ord(c)) for c in s]
+
+
+def ctrl(c):
+    return (f"ctrl+{c}", ord(c.upper()) | CTRL, ord(c.upper()) - 0x40)
+
+
+LEFT, RIGHT, UP, DOWN = ("left", 0x25, 0), ("right", 0x27, 0), ("up", 0x26, 0), ("down", 0x28, 0)
+HOME, LAST, DELETE, BACK = ("home", 0x24, 0), ("end", 0x23, 0), ("delete", 0x2E, 0), ("back", 8, 8)
+F10, TAB, SPACE = ("f10", 0x79, 0), ("tab", 9, 9), ("space", 0x20, 0x20)
+MODS = (("shift", SHIFT), ("ctrl", CTRL), ("alt", ALT))
+
+
+def mod(key, *names):
+    """A key under modifiers: ctrl Enter's `WM_CHAR` is 0x0a, ctrl Backspace's 0x7f."""
+    name, vk, ch = key
+    for n in names:
+        vk |= dict(MODS)[n]
+    if "ctrl" in names:
+        ch = {0x0D: 0x0A, 8: 0x7F, 0x20: 0x20, 0x1B: 0x1B}.get(ch, 0)
+    return ("+".join(names) + "+" + name, vk, ch)
+
+
+def sequences():
+    a, hi = word("a"), word("hi")
+    rows = []
+    # Two games: how the first's last line closed, then the second's first.
+    for name, close in (("enter", ENTER), ("escape", ESCAPE), ("f10", F10)):
+        rows.append((f"two_games_{name}", [ENTER] + a + [close, "END", ENTER] + hi + ["END"]))
+    rows.append(("three_games", [ENTER] + a + [ESCAPE, "END", ENTER] + hi + ["END", ENTER] + hi + ["END"]))
+    rows.append(("escape_then_sent", [ENTER] + a + [ESCAPE, "END", ENTER] + hi + [ENTER, ENTER] + hi + ["END"]))
+    # Entries 96 to 99: the box shut, the box open, and the box open under the console.
+    for names in ((), ("shift",), ("ctrl",), ("alt",)):
+        k = mod(ENTER, *names) if names else ENTER
+        tag = "_".join(names) or "bare"
+        rows.append((f"shut_{tag}", [k]))
+        rows.append((f"shut_{tag}_sent", [k] + hi + [ENTER]))
+        rows.append((f"open_{tag}", [ENTER] + hi + [k]))
+        if names:
+            rows.append((f"under_{tag}_opens", ["CONSOLE", k]))
+            rows.append((f"under_{tag}", [ENTER] + hi + ["CONSOLE", k, "HIDE", ENTER] + hi + ["END"]))
+            rows.append((f"under_{tag}_twice", ["CONSOLE", k, k, "HIDE", ENTER] + hi + ["END"]))
+    for k in (ESCAPE, F10):
+        for m_, _ in MODS:
+            rows.append((f"open_{m_}_{k[0]}", [ENTER] + hi + [mod(k, m_)]))
+    # The edit box.
+    t = word("ab cd")
+    s_left, s_home, s_end = mod(LEFT, "shift"), mod(HOME, "shift"), mod(LAST, "shift")
+    s_right, c_left, c_right = mod(RIGHT, "shift"), mod(LEFT, "ctrl"), mod(RIGHT, "ctrl")
+    for name, keys in (
+        ("type", []), ("left", [LEFT]), ("left_type", [LEFT] + word("x")), ("left_back", [LEFT, BACK]),
+        ("left_delete", [LEFT, DELETE]), ("home", [HOME]), ("home_type", [HOME] + word("x")),
+        ("home_left", [HOME, LEFT]), ("home_back", [HOME, BACK]), ("home_delete", [HOME, DELETE]),
+        ("home_end", [HOME, LAST]), ("right_at_end", [RIGHT]), ("home_right", [HOME, RIGHT]),
+        ("delete_at_end", [DELETE]), ("back", [BACK]),
+        ("shift_back", [mod(BACK, "shift")]), ("ctrl_back", [mod(BACK, "ctrl")]), ("alt_back", [mod(BACK, "alt")]),
+        ("ctrl_left", [c_left]), ("ctrl_left_2", [c_left] * 2), ("ctrl_left_3", [c_left] * 3),
+        ("ctrl_right", [HOME, c_right]), ("ctrl_right_2", [HOME] + [c_right] * 2),
+        ("ctrl_right_space", [HOME, RIGHT, RIGHT, c_right]),
+        ("ctrl_home", [mod(HOME, "ctrl")]), ("ctrl_end", [HOME, mod(LAST, "ctrl")]),
+        ("shift_left", [s_left, s_left]), ("shift_left_type", [s_left, s_left] + word("x")),
+        ("shift_left_back", [s_left, s_left, BACK]), ("shift_left_delete", [s_left, s_left, DELETE]),
+        ("shift_left_s_back", [s_left, s_left, mod(BACK, "shift")]),
+        ("shift_left_c_back", [s_left, s_left, mod(BACK, "ctrl")]),
+        ("shift_left_left", [s_left, s_left, LEFT]), ("shift_left_right", [s_left, s_left, RIGHT]),
+        ("shift_right_type", [HOME, s_right, s_right] + word("x")), ("shift_right_back", [HOME, s_right, s_right, BACK]),
+        ("shift_right_delete", [HOME, s_right, s_right, DELETE]),
+        ("shift_right_end_right", [HOME, s_right, s_right, RIGHT]),
+        ("shift_home", [LEFT, s_home]), ("shift_home_type", [LEFT, s_home] + word("x")),
+        ("shift_home_left", [LEFT, s_home, LEFT]), ("shift_end", [HOME, RIGHT, s_end]),
+        ("ctrl_shift_left", [mod(LEFT, "shift", "ctrl")]),
+        ("ctrl_a", [ctrl("a")]), ("ctrl_a_type", [ctrl("a")] + word("x")), ("ctrl_a_delete", [ctrl("a"), DELETE]),
+        ("ctrl_c", [ctrl("c")]), ("ctrl_a_c", [ctrl("a"), ctrl("c")]), ("ctrl_a_x", [ctrl("a"), ctrl("x")]),
+        ("ctrl_x", [ctrl("x")]), ("select_x_v", [s_left, s_left, ctrl("x"), HOME, ctrl("v")]),
+        ("select_v", [s_left, s_left, ctrl("c"), HOME, s_right, ctrl("v")]), ("ctrl_v_none", [ctrl("v")]),
+        ("up", [UP]), ("down", [DOWN]), ("tab", [TAB]), ("ctrl_z", [ctrl("z")]),
+        ("f1", [("f1", 0x70, 0)]), ("alt_letter", [("alt+x", 0x58 | ALT, 0x78)]),
+        ("shift_letter", [("shift+x", 0x58 | SHIFT, 0x58)]),
+        ("delete_shift", [HOME, mod(DELETE, "shift")]), ("delete_ctrl", [HOME, mod(DELETE, "ctrl")]),
+    ):
+        rows.append((f"edit_{name}", [ENTER] + t + keys))
+    rows.append(("edit_limit", [ENTER] + word("abcdefgh" * 16) + word("x") + [LEFT] + word("y")))
+    rows.append(("edit_limit_select", [ENTER] + word("abcdefgh" * 16) + [s_left] + word("y")))
+    rows.append(("edit_limit_paste", [ENTER] + word("abcd") + [ctrl("a"), ctrl("c")] + word("abcdefgh" * 15)
+                 + word("abcdef") + [ctrl("v")]))
+    rows.append(("edit_empty", [ENTER, LEFT, RIGHT, HOME, LAST, BACK, DELETE]))
+    rows.append(("edit_space", [ENTER, SPACE]))
+    return rows
 
 
 def map_vk(vk):
@@ -173,10 +290,34 @@ def main(argv):
             out += c
         return out.decode("utf-16-le")
 
+    clip = [None]
+
     class Stubs(step4.Stubs):
         def handle(self, name):
             if name == "GetKeyState":
                 self.ret(4, 0)
+                return True
+            if name == "MessageBeep":
+                calls.append("beep")
+                self.ret(4, 1)
+                return True
+            if name in ("OpenClipboard", "GlobalUnlock"):
+                self.ret(4, 1)
+                return True
+            if name in ("EmptyClipboard", "CloseClipboard"):
+                if name == "EmptyClipboard":
+                    clip[0] = None
+                self.ret(0, 1)
+                return True
+            if name == "GlobalAlloc":
+                self.ret(8, self.alloc(self.arg(1)))
+                return True
+            if name == "GlobalLock":
+                self.ret(4, self.arg(0))
+                return True
+            if name == "SetClipboardData":
+                clip[0] = wide(self.arg(1)) if self.arg(0) == 0xD else f"<format {self.arg(0)}>"
+                self.ret(8, self.arg(1))
                 return True
             if name == "wcsstr":  # cdecl (haystack, needle) -> the first match or 0
                 hay, needle = wide(self.arg(0)), wide(self.arg(1))
@@ -212,6 +353,16 @@ def main(argv):
         if a == PTRS:  # MapVirtualKeyW(vk, map), stdcall
             stubs.ret(8, map_vk(stubs.arg(0)))
             return
+        if a == PTRS + 0x20:  # IsClipboardFormatAvailable(format)
+            stubs.ret(4, 1 if clip[0] is not None and stubs.arg(0) == 0xD else 0)
+            return
+        if a == PTRS + 0x30:  # GetClipboardData(format)
+            h = 0
+            if clip[0] is not None:
+                h = stubs.alloc(2 * len(clip[0]) + 2)
+                uc.mem_write(h, clip[0].encode("utf-16-le") + b"\0\0")
+            stubs.ret(4, h)
+            return
         # MultiByteToWideChar(page, flags, src, n, dst, cap), stdcall: n −1
         # counts the terminator; a zero `cap` asks the length alone.
         src, n, dst, cap = stubs.arg(2), stubs.arg(3), stubs.arg(4), stubs.arg(5)
@@ -228,7 +379,9 @@ def main(argv):
 
     w32(MAP_VIRTUAL_KEY, PTRS)
     w32(MULTI_BYTE_TO_WIDE, PTRS + 0x10)
-    uc.hook_add(UC_HOOK_CODE, on_ptr, begin=PTRS, end=PTRS + 0x10)
+    w32(IS_FORMAT, PTRS + 0x20)
+    w32(GET_CLIPBOARD_DATA, PTRS + 0x30)
+    uc.hook_add(UC_HOOK_CODE, on_ptr, begin=PTRS, end=PTRS + 0x30)
 
     # `graphsys`'s vtable lives in a module the packet did not take, and so
     # does the surface its `+0x98` makes: a table of our own for each, one
@@ -273,10 +426,12 @@ def main(argv):
         except Exception:
             return f"<unread:{n}>"
 
-    calls, sent = [], []
+    calls, sent, live = [], [], [False]
 
     def on_stub(uc, address, size, _):
-        name, nargs, answer = STUBS[address]
+        if live[0] and address in LIVE:
+            return
+        name, nargs, answer = STUBS.get(address) or ("sound", 1, 0)
         esp = uc.reg_read(UC_X86_REG_ESP)
         ret = u32(esp)
         args = struct.unpack(f"<{nargs}I", uc.mem_read(esp + 4, 4 * nargs)) if nargs else ()
@@ -297,7 +452,7 @@ def main(argv):
         uc.reg_write(UC_X86_REG_ESP, esp + 4 + 4 * nargs)
         uc.reg_write(UC_X86_REG_EIP, ret)
 
-    for a in STUBS:
+    for a in (*STUBS, PLAY):
         uc.hook_add(UC_HOOK_CODE, on_stub, begin=a, end=a)
 
     # `EndGameWin::exec`'s release loop, entered at its head and stopped
@@ -334,14 +489,18 @@ def main(argv):
         except RuntimeError as e:
             eip = uc.reg_read(UC_X86_REG_EIP)
             back = u32(uc.reg_read(UC_X86_REG_ESP))
-            raise SystemExit(f"chat_release.py: {cur_row[0]}: {e} at eip {eip:08x} "
+            shown = [c for c in calls if c.split(".")[0] not in ("graphsys", "surface", "ime", "cursor", "flush")]
+            raise SystemExit(f"chat_release.py: {cur_row[0]}: {shown} {e} at eip {eip:08x} "
                              f"(the stack's top {back:08x}); calls {calls}")
 
     def key(_name, vk, ch):
         first = call(GET_KEY_WINDOW, (), 0)
+        at = len(calls)
         if first:
             call(ON_KEY, (vk, 1), first)
-        if ch:
+        # `set_modal`'s `flush_input` empties the queue the key's `WM_CHAR`
+        # waits in: a key that opens the box types nothing into it.
+        if ch and "flush" not in calls[at:]:
             second = call(GET_KEY_WINDOW, (), 0)
             if second:
                 call(ON_CHAR, (ch,), second)
@@ -389,13 +548,58 @@ def main(argv):
                 pin.append("".join(CODE[n] for n, _ in sent) or "0")
                 for a, b in undo.items():
                     uc.mem_write(a, b)
+    live[0] = True
+    console_win = u32(g["console_win"])
+    seqs = []
+    for name, steps in sequences():
+        cur_row[0] = name
+        undo.clear()
+        calls.clear()
+        sent.clear()
+        clip[0] = None
+        for k in ("modal", "modal_count", "focus", "key_capture", "current_popup"):
+            w32(g[k], 0)
+        results = []
+        for step in steps:
+            calls.append("|")
+            if step == "END":
+                call(END_LOOP, (), g["end_game_win"])
+            elif step == "CONSOLE":
+                w32(console_win + FLAGS, (u32(console_win + FLAGS) & ~0x19) | 1)
+                w32(g["key_capture"], console_win)
+            elif step == "HIDE":
+                w32(console_win + FLAGS, u32(console_win + FLAGS) & ~1)
+                w32(g["key_capture"], 0)
+            else:
+                key(*step)
+            results.append(struct.unpack("<i", uc.mem_read(chat + RESULT, 4))[0])
+        modal = u32(g["modal"])
+        seqs.append("\t".join([
+            name,
+            " ".join(k if isinstance(k, str) else k[0] for k in steps),
+            " ".join(w for _, w in sent) or "-",
+            " ".join(map(str, results)),
+            repr(string(chat + BUFFER)),
+            str(u32(chat + CARET)),
+            str(u32(chat + SELECTED)),
+            "chat" if modal == chat else f"{modal:x}",
+            repr(clip[0]) if clip[0] is not None else "-",
+            " ".join(c for c in calls if c.split("(")[0].split(".")[0] in
+                     ("beep", "chat", "cheat", "parse", "sound", "|")),
+        ]))
+        for a, b in undo.items():
+            uc.mem_write(a, b)
     with open(out, "w") as f:
         f.write("release\tearlier\ttext\tsent\tresult\tmodal\tcalls\n" + "\n".join(lines) + "\n")
+        f.write("name\tsteps\tsent\tresults\ttext\tcaret\tselected\tmodal\tclip\tcalls\n"
+                + "\n".join(seqs) + "\n")
     print("found: " + " ".join(f"{k} {v:#x}" for k, v in found.items()))
     for line in lines:
         print(line)
-    print(f"{len(lines)} rows -> {out}")
     print(" ".join(pin))
+    for line in seqs:
+        print(line)
+    print(f"{len(lines)} rows and {len(seqs)} sequences -> {out}")
     return 0
 
 
