@@ -1531,7 +1531,7 @@ pub(crate) mod tests {
         pub(crate) last: i32,
         won: u8,
         defeated: u8,
-        victory_type: i32,
+        pub(crate) victory_type: i32,
         defeat_type: i32,
     }
 
@@ -2050,15 +2050,77 @@ pub(crate) mod tests {
         pub(crate) scores: Vec<i32>,
         /// [`war_digest`] of the orders walked.
         pub(crate) orders: u64,
+        /// Each start of a capital's clock: the state it shows on, the slot.
+        pub(crate) clocks: Vec<(i32, usize)>,
+        /// The seats that fell with their capital's clock run out. The type
+        /// cannot say it: `defeat_by` takes the loser's other cities first,
+        /// and the last one's `lost_a_city` writes type 0 (item 5518).
+        pub(crate) run_out: Vec<usize>,
+    }
+
+    /// What a walk keeps of each state it shows, for its [`Close`].
+    #[derive(Default)]
+    pub(crate) struct Watch {
+        fates: Vec<(i32, usize, bool, i32)>,
+        scores: Vec<i32>,
+        clocks: Vec<(i32, usize)>,
+        run_out: Vec<usize>,
+        /// The frame each running clock is out on, off the state before.
+        due: [Option<i64>; 8],
+    }
+
+    impl Watch {
+        /// Read the state `frame` opens on; `false` where the game is over.
+        pub(crate) fn see(&mut self, frame: i32, s: &sim::Sim) -> bool {
+            for who in 0..8usize {
+                if self.fates.iter().any(|f| f.1 == who) {
+                    continue;
+                }
+                let e = s.leader_endgame(who as sim::Player);
+                if e.won {
+                    self.fates.push((frame, who, true, e.victory_type));
+                } else if s.leaders.defeated.get(who).copied().unwrap_or(false) {
+                    self.fates.push((frame, who, false, e.defeat_type));
+                    // `process_elimination` reads the clock under 1 alone; it
+                    // runs under the other three too.
+                    if s.ai.lobby.elimination == 1
+                        && self.due[who].is_some_and(|d| d < i64::from(frame))
+                    {
+                        self.run_out.push(who);
+                    }
+                }
+                let runs = e.lost_capital_timer != 0;
+                if runs && self.due[who].is_none() {
+                    self.clocks.push((frame, who));
+                }
+                self.due[who] =
+                    runs.then(|| e.lost_capital_stamp + s.retake_capital(who as sim::Player));
+            }
+            self.scores = (0..8).map(|p| s.leader_score(p).score).collect();
+            !s.game_over()
+        }
+
+        pub(crate) fn close(self, over: Option<i32>, orders: &[crate::recgame::Order]) -> Close {
+            Close {
+                over,
+                fates: self.fates,
+                scores: self.scores,
+                orders: war_digest(orders),
+                clocks: self.clocks,
+                run_out: self.run_out,
+            }
+        }
     }
 
     /// Walk `rec`'s start as the recipe plays it (the war from round 1, the
     /// `ai off` toggle a pair), stopping where it closes.
-    pub(crate) fn walk(loaded: &crate::load::Loaded, rec: &crate::recgame::RecGame) -> Result<Close, String> {
+    pub(crate) fn walk(
+        loaded: &crate::load::Loaded,
+        rec: &crate::recgame::RecGame,
+    ) -> Result<Close, String> {
         let start = crate::checksum::playback::recording_start(loaded, rec);
         let b = crate::diff::held_out::building_rule(&start, SIXTEENTH_ROUND_LAST)?;
-        let mut fates: Vec<(i32, usize, bool, i32)> = Vec::new();
-        let mut scores = Vec::new();
+        let mut watch = Watch::default();
         let w = fought_walk_with(
             loaded,
             rec,
@@ -2066,28 +2128,9 @@ pub(crate) mod tests {
             SIXTEENTH_ROUND_LAST,
             WAR_FROM_START,
             Toggle::Pair,
-            |frame, s| {
-                for who in 0..8usize {
-                    if fates.iter().any(|f| f.1 == who) {
-                        continue;
-                    }
-                    let e = s.leader_endgame(who as sim::Player);
-                    if e.won {
-                        fates.push((frame, who, true, e.victory_type));
-                    } else if s.leaders.defeated.get(who).copied().unwrap_or(false) {
-                        fates.push((frame, who, false, e.defeat_type));
-                    }
-                }
-                scores = (0..8).map(|p| s.leader_score(p).score).collect();
-                !s.game_over()
-            },
+            |frame, s| watch.see(frame, s),
         );
-        Ok(Close {
-            over: w.over,
-            fates,
-            scores,
-            orders: war_digest(&w.orders),
-        })
+        Ok(watch.close(w.over, &w.orders))
     }
 
     /// The settings game `k` moves beside `VICTORY`, as `(setting, value)`.
@@ -2169,7 +2212,10 @@ pub(crate) mod tests {
     }
 
     /// Run `f` over `items`, up to eight at a time, in order.
-    pub(crate) fn eight_at_a_time<T: Sync, R: Send>(items: &[T], f: impl Fn(&T) -> R + Sync) -> Vec<R> {
+    pub(crate) fn eight_at_a_time<T: Sync, R: Send>(
+        items: &[T],
+        f: impl Fn(&T) -> R + Sync,
+    ) -> Vec<R> {
         let next = std::sync::atomic::AtomicUsize::new(0);
         let out = std::sync::Mutex::new(Vec::new());
         std::thread::scope(|s| {

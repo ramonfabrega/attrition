@@ -21,27 +21,90 @@ pub(crate) struct EndPage {
     pub(crate) teams: &'static [i32],
 }
 
-/// **The pages chosen**, in item 5510's order.
-pub(crate) const THIRTY_EIGHTH_PAGES: [EndPage; 1] = [EndPage {
-    way: "a leader's own income at the goal, no teams",
-    victory: 8,
-    sets: &[("ECONWIN", 0)],
-    teams: &[8; 8],
-}];
+/// The list's name for the capital's countdown, which
+/// [`Close::run_out`](super::held_thirty_seventh::tests::Close) judges.
+const COUNTDOWN: &str = "the capital's countdown run out";
+
+/// **The pages chosen**, in item 5510's order. The four eliminations take
+/// four splits: on one split 0, 2 and 3 are one game in ours to its last
+/// state wherever the human falls with its capital its only city.
+///
+/// - `ELIMINATION` 0 is the countdown's page with no countdown: seat 1 lives
+///   past the frame its clock would be out on, to its last city.
+/// - `ELIMINATION` 2: seat 4 falls first, with other cities, so by type 0
+///   (the re-entered `lost_a_city`), and the human with its capital alone.
+/// - `ELIMINATION` 3: the human still holds a city, and under 1 the same page
+///   closes nowhere.
+pub(crate) const THIRTY_EIGHTH_PAGES: [EndPage; 7] = [
+    EndPage {
+        way: "a leader's own income at the goal, no teams",
+        victory: 8,
+        sets: &[("ECONWIN", 0)],
+        teams: &[8; 8],
+    },
+    EndPage {
+        way: "the Tech Race, the ending age gained under VICTORY 9",
+        victory: 9,
+        sets: &[("ENDING_TECHNOLOGY", 0)],
+        teams: &[0, 1, 0, 1, 2, 3, 2, 3],
+    },
+    EndPage {
+        way: "the last city lost under ELIMINATION 0, Conquest",
+        victory: 2,
+        sets: &[("ELIMINATION", 0)],
+        teams: &[0, 1, 0, 0, 0, 0, 0, 0],
+    },
+    EndPage {
+        way: "the capital lost under ELIMINATION 2, Sudden Death Capital",
+        victory: 0,
+        sets: &[("ELIMINATION", 2)],
+        teams: &[0, 0, 1, 1, 2, 2, 3, 3],
+    },
+    EndPage {
+        way: "a city of its own race lost under ELIMINATION 3, Sudden Death",
+        victory: 0,
+        sets: &[("ELIMINATION", 3)],
+        teams: &[0, 1, 1, 0, 0, 1, 1, 0],
+    },
+    EndPage {
+        way: "the last unit closed with no city",
+        victory: 0,
+        sets: &[("ELIMINATION", 3), ("STARTING_TOWN", 0)],
+        teams: &[0, 1, 0, 1, 2, 3, 2, 3],
+    },
+    EndPage {
+        way: COUNTDOWN,
+        victory: 2,
+        sets: &[("ELIMINATION", 1)],
+        teams: &[0, 1, 0, 0, 0, 0, 0, 0],
+    },
+];
 
 /// **How ours ends each of [`THIRTY_EIGHTH_PAGES`]**, spelled as
 /// [`PREDICTED`](super::held_thirty_seventh::PREDICTED) is: the last frame,
 /// the winners' and losers' slot masks, the two types. A prediction.
-pub(crate) const THIRTY_EIGHTH_PREDICTED: [(i32, u8, u8, i32, i32); 1] = [(8_153, 0b1000_0000, 0b0111_1111, 5, 5)];
+pub(crate) const THIRTY_EIGHTH_PREDICTED: [(i32, u8, u8, i32, i32); 7] = [
+    (8_153, 0b1000_0000, 0b0111_1111, 5, 5),
+    (12_362, 0b1010_0000, 0b0101_1111, 3, 5),
+    (18_519, 0b1111_1101, 0b0000_0010, 0, 0),
+    (20_807, 0b0000_0000, 0b0001_0001, -1, 2),
+    (14_631, 0b0000_0000, 0b1000_0001, -1, 3),
+    (12_004, 0b0000_0000, 0b0000_0001, -1, 0),
+    (16_416, 0b1111_1101, 0b0000_0010, 0, 0),
+];
+
+/// The frame the Nomad human disbands from. Left idle it falls to a raid,
+/// on 13,425, by the same way.
+const DISBANDS_ON: i32 = 12_000;
 
 mod tests {
     use super::*;
     use crate::diff::held_eighteenth::EIGHTEENTH_EIGHTS;
-    use crate::diff::held_sixteenth::Fours;
     use crate::diff::held_sixteenth::tests::{Desk, desk};
+    use crate::diff::held_sixteenth::{Fours, SIXTEENTH_FRAMES};
     use crate::diff::held_thirty_seventh::tests::{
-        Close, ELSEWHERE, Finished, Reach, WAYS, closed, draft, eight_at_a_time, end_of, finished,
-        lent_of, walk,
+        Close, ELSEWHERE, Finished, Reach, WAYS, Watch, closed, draft, eight_at_a_time, end_of,
+        finished, lent_of, walk,
     };
     use crate::diff::held_thirty_sixth::tests::{page_with, setting};
     use crate::lobby::Choices;
@@ -62,8 +125,18 @@ mod tests {
         page_with(d, victory, &sets, &fours)
     }
 
-    /// Every way of the list a finished game fired, with where it stands.
-    fn fires(f: &Finished) -> Vec<(&'static str, Reach)> {
+    /// Every way of the list a finished game fired, with where it stands. A
+    /// close by the lowest fallen seat's run-out clock is the countdown's
+    /// alone, whatever type the seat's last city wrote.
+    fn fires(f: &Finished, c: &Close) -> Vec<(&'static str, Reach)> {
+        let lowest = c.fates.iter().filter(|x| !x.2).map(|x| x.1).min();
+        if f.victory_type < 1 && lowest.is_some_and(|w| c.run_out.contains(&w)) {
+            return ELSEWHERE
+                .iter()
+                .filter(|e| e.name == COUNTDOWN)
+                .map(|e| (e.name, e.reach))
+                .collect();
+        }
         let arms = WAYS
             .iter()
             .filter(|w| (w.fired)(f))
@@ -83,7 +156,57 @@ mod tests {
             .iter()
             .map(|c| draft(c, &lent).expect("the draft"))
             .collect();
-        eight_at_a_time(&recs, |r| walk(&d.loaded, r))
+        let nomad = |k: usize| pages[k].settings[setting("STARTING_TOWN")] == 0;
+        let recs: Vec<_> = recs.iter().enumerate().collect();
+        eight_at_a_time(&recs, |&(k, r)| {
+            if nomad(k) {
+                Ok(disbanding_walk(&d.loaded, r))
+            } else {
+                walk(&d.loaded, r)
+            }
+        })
+    }
+
+    /// **The Nomad human's walk**: the recipe's human is read off its capital
+    /// and a Nomad start has none, so this one stands idle to [`DISBANDS_ON`]
+    /// and then disbands its units, the lowest first and one every second
+    /// frame, each by the recipe's own `Group` and `Disband`.
+    fn disbanding_walk(loaded: &crate::load::Loaded, rec: &crate::recgame::RecGame) -> Close {
+        use crate::commands::Command;
+        let mut built = crate::checksum::playback::recording_start(loaded, rec);
+        built.sim.trace.trace_phases = false;
+        let mut head = rec.clone();
+        head.packages.truncate(1);
+        let mut stream = crate::input::Stream::pump(&head);
+        let (mut watch, mut orders, mut over) = (Watch::default(), Vec::new(), None);
+        for frame in 0..=SIXTEENTH_FRAMES {
+            if !watch.see(frame, &built.sim) {
+                over = Some(frame);
+                break;
+            }
+            let mine = built.sim.units.iter().filter(|u| u.owner == 0 && u.alive());
+            let first = mine.map(|u| u.index).min();
+            if let (true, Some(o)) = (frame >= DISBANDS_ON && frame % 2 == 0, first) {
+                let o = (
+                    frame,
+                    0,
+                    vec![
+                        Command::Group {
+                            who: 0,
+                            objects: vec![o],
+                        },
+                        Command::Disband {
+                            all: crate::script::DISBAND_ALL,
+                        },
+                    ],
+                );
+                stream.push(&o);
+                orders.push(o);
+            }
+            stream.apply(frame, &mut built);
+            built.sim.command().tick();
+        }
+        watch.close(over, &orders)
     }
 
     /// **The lister**: each page walked in ours to its close, where it fires
@@ -107,7 +230,7 @@ mod tests {
                 .unwrap_or_else(|why| panic!("page {k}: the human: {why}"));
             let end = end_of(c);
             let f = finished(&d, &pages[k], end);
-            let took = fires(&f);
+            let took = fires(&f, c);
             print.push(format!("page {k}: {end:?} by {took:?}; {c:?}"));
             if c.over.is_none() {
                 wrong.push(format!("page {k} does not close"));
@@ -165,7 +288,7 @@ mod tests {
             })
             .collect();
         for ((one, p), c) in list.split(';').zip(&pages).zip(walks(&d, &pages)) {
-            let took = c.as_ref().map(|c| fires(&finished(&d, p, end_of(c))));
+            let took = c.as_ref().map(|c| fires(&finished(&d, p, end_of(c)), c));
             eprintln!(
                 "CLOSE {one}: {:?} by {took:?}; {c:?}",
                 c.as_ref().ok().map(end_of)
