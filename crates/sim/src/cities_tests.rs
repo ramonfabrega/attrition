@@ -17705,3 +17705,28 @@ fn the_ending_age_wins_the_tech_race() {
     assert_eq!(queued(3), (1, true), "peace grants it, unpaid");
     assert_eq!(queued(0), (0, false), "war does not");
 }
+
+/// **A Forbidden City closed under Sudden Death** (`Build::close@00628980`
+/// `:395`-`:424`, item 5510): its owner loses every live city it founded, so
+/// it falls, type 3, by the city's holder. One that founded none stays in,
+/// and under Sudden Death Capital an owner that holds its capital does too.
+#[test]
+fn a_forbidden_city_closed_under_sudden_death_defeats_a_founder() {
+    let fate = |mode: i32, holder: Player, founder: Player| {
+        let mut sim = world_sim();
+        let t = install_types(&mut sim);
+        sim.ai.lobby.elimination = mode;
+        let (_, c) = city_at(&mut sim, &t, holder, 8, 8);
+        sim.cities.cities[c].founder = founder;
+        let b = sim.add_building(1, tile_pos(40, 40), 20);
+        sim.buildings[b].ty = Some(t.farm);
+        sim.buildings[b].active = true;
+        sim.tables.build_types[t.farm].tree = Some(0x213);
+        sim.forbidden_city_close(b);
+        let e = sim.leader_endgame(1);
+        sim.leaders.defeated[1].then_some((e.defeat_type, e.defeated_by))
+    };
+    assert_eq!(fate(3, 0, 1), Some((3, 0)), "a founded city, taken");
+    assert_eq!(fate(3, 0, 0), None, "it founded none");
+    assert_eq!(fate(2, 1, 1), None, "Sudden Death Capital");
+}
