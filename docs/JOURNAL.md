@@ -24457,3 +24457,46 @@ booking no longer moves a row; the pass that reads the landing does.
 The pass built none of the arms, ran no capture through the new launch
 line, and left the freeze and the blind list's scan unrun.
 
+## 2026-12-21, third — the pass: the original that would not start, and a reading of the wrong build (Fable 5.2, steering)
+
+The handover came a hundred minutes late, and for a plain reason: the
+driver said it was handing over and stopped. Nothing refused it. The
+command was never run, and the watcher that guards against a dead row
+was waiting for an error that never came. The push now makes the
+handover itself, and a push that owes one and is given none exits red
+with the command on its last line.
+
+Then the eight games. The battery was declared and minted, the files
+were in the archive, and the first two launches sat. Not on the line
+the display's stall had sat on that afternoon: earlier, before the
+game has asked for a renderer at all. The display was awake and held.
+There was no dialog; a screenshot through the driver showed a lock
+screen and nothing else. The wake that freed the afternoon's stall did
+nothing. One game alone on a quiet machine sat the same. An hour went
+into it, a probe a hypothesis, and the first answer the trace gave was
+wrong in an instructive way: the tracer's log is buffered, so its last
+record is where it last wrote, and "stopped inside the telemetry's
+request" was only that. Twelve things are ruled out and written down.
+The cause is not one of them. No game was taken.
+
+The readers earned the night. Five of them, by crate, each back inside
+nine minutes, three of them running the original's own code on a packet
+rather than arguing from the listing. The one given the kept game found
+that the command meant to read a person's game against the original
+replayed his orders in the tree's simulation, five commits past the
+build he plays: it could have said "no line parts" about a game he
+never saw. A builder made it read both builds and say where they
+differ, and found on the way that the capture runner refused any game
+longer than twenty-six minutes.
+
+The mouse fell a fifth time. Each of the four falls before it was an
+arm beside the one an item had mended, and this one says why: the
+original's hit test names every panel on the screen, and ours names the
+minimap and everything else. A right click on the command bar moves the
+army. The next item builds the list and not another arm. The keys'
+count turned out to count rows of two tables: one of the 310 is a key
+ours' mute takes before the game sees it.
+
+Ramon came on at midnight and asked where the next tenfold is. The
+honest answer was that typing and reading are no longer what binds:
+the oracle is. One locked machine had just stopped every capture.
