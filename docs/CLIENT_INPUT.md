@@ -12883,7 +12883,7 @@ with `Leaders::defeated` set by hand, and is the chat's own reach, not the scree
 ## 118. The hit test as a grid, and the cells that part (item 5527, `docs/CLIENT_FIDELITY.md` F09)
 
 Of 129,600 cells, 2,304 parted with a city selected and 16,191 with nobody, as item 5527 found them; **since item 5538's
-build (§118.5) 316 and 16 part.** Every row below is a run on both sides; none was named ahead of it.
+build (§118.5) 316 and 16 part, and since item 5542's (§118.6) 16 and 16.** Every row below is a run on both sides; none was named ahead of it.
 
 ### 118.1 The two halves
 
@@ -13016,7 +13016,7 @@ library is shut in every packet read; opened, its window and its five buttons ar
 | the packet, all three on 3,294 | its panel | as found | now | what parted |
 | --- | --- | --- | --- | --- |
 | run1936 | a citizen's | 148 | 16 | the idle citizens' button, dark: 132 |
-| run1900 | a Market's | 2,096 | 301 | the window's name, 1,795; two of the queue column, 285 |
+| run1900 | a Market's | 2,096 | ~~301~~ 16 (item 5542) | the window's name, 1,795; two of the queue column, 285 |
 | run1923 | a Farm's: no cell | 148 | 16 | the idle citizens' button, dark: 132 |
 
 The minimap's edge is 16 of each. Each game is ours' own, stood up on the packet's frame, with no order in it.
@@ -13030,7 +13030,7 @@ The minimap's edge is 16 of each. Each game is ours' own, stood up on the packet
   packets on 3,294 hold the new group and the old panel, and the photographs of 3,295's draw show the Library and the
   five citizens (`docs/RUNS.md`). run1936's grid is so one citizen's, the first key's.
 
-**The queue column, read and not built.** `IFaceMainBase::setup_progress_buttons@0080db10`, on every rendered frame
+**The queue column, read (item 5540) and laid (item 5542, `client/src/frame/column.rs`).** `IFaceMainBase::setup_progress_buttons@0080db10`, on every rendered frame
 after `free_all_buttons`, so nothing else empties it. `tools/recomp/column.py` reads what it laid off each packet
 (`~/ron-data/mouse-capture/column.tsv`): **208 packets, 101 with a column, 420 buttons, 1 to 34 a column, 0 off the rule
 below in rectangle, top or order.** Seen red: seven in the first column parts 90.
@@ -13065,10 +13065,29 @@ offer to the seat and one blank after them, and the `scene` flags' debug lines. 
    from `0x243`, always; an age only when the seat has infiltrated a Library of theirs, or while the rush rules
    bar war. An observer's arm shows more and is not read out here.
 
-run1164's and run1900's two are arm 2. Diff-backed: the rectangles, the five timers of the table, the order of the three
-arms. **Not diffed**: each arm's own predicates against a game of ours, which is the build's count: `column.tsv` has
-the owner, the object and the type of every button, and run2268 (34), run2230 (16), run1852 (8, top 179) and run854
-(4, top 77) between them hold every arm but an infiltrated age.
+run1164's and run1900's two are arm 2. **An entry of a queue is a tree id in ours and a `TypeIndex` in `column.tsv`**
+(579 is 578): the two are not compared raw.
+
+**Built: a button to the mouse, and nothing drawn.** `frame::drawn_buttons` lays the rectangles; ours paints neither the
+buttons nor the timers over them (parked 5540a), and a press on one is the button's and does nothing. run1164 316 → 16
+and run1900 301 → 16, the minimap's edge. **Four more columns, each in the packet's own game stood up in ours, 62
+buttons of 62** in owner, object, type and rectangle (`driven::grid`'s four `a_column_*`; a leader's sites compared as a
+set, for the list's order is the original's own):
+
+| the packet | buttons | what it holds |
+| --- | --- | --- |
+| run2268, 3,152, eight seats | 34, five columns | the seat's own final, 26 sites of seven rivals, seven Libraries' finals |
+| run2230, 2,636 | 16, three columns | 16 sites of seven rivals |
+| run1852, 4,582 | 8, two columns, the top at 179 | sites under the timers |
+| run854, 3,301 | 4, the top at 77 | three sites and a Library's final, under the rush rules' line |
+
+The first three are recordings' playbacks: their games stand up only with the recording's orders given to the runner
+(without them every site parts), and their log is `gamelog_p.txt`.
+
+Red: seven in the first column parts three of the four, a rival's unstarted site shown parts run2230. **Not diffed, one reading**:
+the ages of a rival's Library (infiltrated, or under the rush rules), a unit's upgrade and a spell in the seat's queue,
+the seat's own site before it starts, the territory clock's share (ours asks the timer alone, which the victory check stops
+on the frame the share fails), another width than 1920. **Not built**: an observer's arm.
 
 ## 119. Five arms the readers ran (item 5526, `docs/CLIENT_FIDELITY.md` F38, F41, F06; `docs/PLAY.md` P21)
 
