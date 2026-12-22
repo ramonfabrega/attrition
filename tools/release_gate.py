@@ -548,6 +548,7 @@ TIER1_KEPT_HELD_OUT_MODULES = (
     'held_thirty_second',  # open: declared (item 5350), the lister's eight
     'held_thirty_fifth',   # open: declared (item 5425), eight swept values to 24,000
     'held_thirty_sixth',   # open: declared (item 5476), each end arm under its own VICTORY
+    'held_thirty_seventh',  # open: declared (item 5504), the end arms' unfired ways
 )
 
 
