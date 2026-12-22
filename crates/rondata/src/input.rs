@@ -2058,7 +2058,7 @@ impl Stream {
                 if led_by_a_building(built, it.who, &objects) {
                     // A Silo's: `Group::action_attack_ground`'s building arm
                     // hands the missiles inside to `action_air_attack_ground`,
-                    // whose missile arms are its SEAM (5499a).
+                    // whose missile arms are its SEAM (5499b).
                     done.skip(&it.cmd, "a building's attack_ground has no entry");
                     return true;
                 }

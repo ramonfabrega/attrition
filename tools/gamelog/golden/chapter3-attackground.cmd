@@ -1,6 +1,6 @@
 # Chapter three's lobby, plus one `@attackground` line (item 3425,
-# docs/GOLDEN.md §145). A coverage staging, not a chapter: no word is pinned
-# on it, and the walk skips the line by name (parked 3425a).
+# docs/GOLDEN.md §145). Staged for coverage; since item 5499 the walk acts on
+# the line and holds the capture whole, 900 of 900.
 #
 # `chapter3.cmd`'s six lines verbatim, then `630 @attackground 0 2328 9480 9`:
 # `CommandManager::issue_attack_ground@009417a0(group 0/9, 2328, 9480,

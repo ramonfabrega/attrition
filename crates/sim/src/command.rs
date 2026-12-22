@@ -226,13 +226,7 @@ impl Command<'_> {
     }
 
     /// [`Sim::group_action_trade`] (`groups/trade_view.rs`).
-    pub fn group_action_trade(
-        &mut self,
-        g: &Group,
-        b: usize,
-        far: Option<usize>,
-        queue: QueuePos,
-    ) {
+    pub fn group_action_trade(&mut self, g: &Group, b: usize, far: Option<usize>, queue: QueuePos) {
         self.sim.group_action_trade(g, b, far, queue)
     }
 

@@ -451,8 +451,10 @@ impl Sim {
         // clear (item 4234).
         self.units[u].trade_unloaded = false;
         let at = self.world.tregion_alt(self.units[u].pos.tile());
-        let home_at = self.world.tregion_alt(self.cities.cities[home].pos.tile());
-        if at != home_at {
+        // A fixture's order may name no city; the original's always does.
+        let city = self.cities.cities.get(home).map(|c| c.pos.tile());
+        let home_at = city.map(|t| self.world.tregion_alt(t));
+        if home_at.is_some_and(|h| h != at) {
             let level = self
                 .ai
                 .transport
