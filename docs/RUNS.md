@@ -54904,3 +54904,57 @@ Item 5522 minted one file whose human gives eighteen kinds of order with an effe
 - In place, `~/ron-golden/run2866/map-7/`: `gamelog_p.txt`, 5,067 bytes, SHA-256 `67cbf775bbea0351d61f69bd5785714fa0f181deacb4e0fdb960c77c1873329f`; `rontrace.log`, 242,139,744 bytes.
 
 **What it holds**: The original plays it to 24,000 and is not over there, as the item predicted, and ours is not either. Against its sums ours parts first on `leaders`, state 1,721, then `units` on 2,501 (the first `patrol`); `walls` alone is whole. No page declares the file, so its score is not pinned.
+
+## run2867 — parity held out, thirty-seventh, row 2015 (`VICTORY` 5, `CHAIRS` 0): every line's ranges from 1,797, to 2,051, fast (2026-12-22, the pass)
+
+The pass's ranges take for a first parting (`docs/LOOP.md`, act 9). Here `builds` parts on 1,801. The file: `~/ron-golden/recordings/item5504-row2015-24000.rcx`, 62,332 bytes, SHA-256 `74485ed4484ce39825e24267a87872906b39cf4f60afd38a8a5ceafcc0cb9aca`. The take: `zsh tools/pass_takes.sh` (`pass-1232/takes.tsv`), one game at a time, `--end-frame 2051`, the defines `RON_CHECKSUMS`, `RON_RANGES`, `RNG_MASK=0xfff`, `RNG_FROM=1797`, `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 11:38:05 −05:00, exited 11:38:39 (34 s launch to exit, 60.0 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 2,052 frames, last frame 2,051, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- **Against its file's other takes** (`takes_agree.py --of`): against run2857, 2052 frames shared, to 2050: agree on every one.
+- In place, `~/ron-golden/run2867/map-14/`: `gamelog_p.txt`, 5,071 bytes, SHA-256 `89437db94f5824123aea1761da476f2466b2d992415b9a9c5111b74d5c32d95d`; `rontrace.ranges`, 419,786,644 bytes in 1 piece(s); `rontrace.log`, 22,828,544 bytes.
+
+**What it holds**: row 2015's leaf. **Printed** (`print_ranges`, the three states before and the parting): 1,798 to 1,800 agree; on 1,801 one range differs, `builds` range 1760, who 4's record 2000, `queue[0].cost[0]` ours 32, the original's 31. Leader 4 is defeated on that tick (flags' first byte 3, then 65) and its queue of two Citizens (31, 32) is emptied; the bytes are the vacated slot's.
+
+## run2868 — parity held out, thirty-eighth, row 2017 (`ENDING_TECHNOLOGY` 1): every line's ranges from 2,729, to 2,983, fast (2026-12-22, the pass)
+
+The pass's ranges take for a first parting (`docs/LOOP.md`, act 9). Here seven lines part on 2,733. The file: `~/ron-golden/recordings/item5521-row2017-24000.rcx`, 62,153 bytes, SHA-256 `c0f1f7f51ebbb90860f5afdd7f235cdc4cc3672ca1d8dac22fa2d2039595242b`. The take: `zsh tools/pass_takes.sh` (`pass-1232/takes.tsv`), one game at a time, `--end-frame 2983`, the defines `RON_CHECKSUMS`, `RON_RANGES`, `RNG_MASK=0xfff`, `RNG_FROM=2729`, `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 11:39:06 −05:00, exited 11:39:40 (34 s launch to exit, 87.0 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 2,984 frames, last frame 2,983, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- **Against its file's other takes** (`takes_agree.py --of`): against run2859, 2984 frames shared, to 2982: agree on every one.
+- In place, `~/ron-golden/run2868/map-14/`: `gamelog_p.txt`, 5,071 bytes, SHA-256 `0f07d94520cdfcd923edb94703586baa66fc41b29fcb93b4960e588adc9913ff`; `rontrace.ranges`, 430,138,656 bytes in 1 piece(s); `rontrace.log`, 27,790,112 bytes.
+
+**What it holds**: row 2017's leaf. **Printed** (`print_ranges`, the three states before and the parting): 2,730 to 2,732 agree; on 2,733, 172 ranges differ. The original's leader 3 buys its make list's slot 2, a Farm (type 417, city 1), and ours does not: `leaders` range 437, `make_list[2].val` ours 304,000, the original's 3,040 (divided by 100 on the purchase); timber ours 136, the original's 96; building `3/2015` stands in the original alone.
+
+## run2869 — parity held out, thirty-eighth, row 2019: every line's ranges from 14,583, to 14,837, fast (2026-12-22, the pass)
+
+The pass's ranges take for a first parting (`docs/LOOP.md`, act 9). Here five lines part on 14,587. The file: `~/ron-golden/recordings/item5521-row2019-24000.rcx`, 62,431 bytes, SHA-256 `b220fa178d700cc7ffbf0585082693bbc2ceb912236510ac15a95a47db5760f7`. The take: `zsh tools/pass_takes.sh` (`pass-1232/takes.tsv`), one game at a time, `--end-frame 14837`, the defines `RON_CHECKSUMS`, `RON_RANGES`, `RNG_MASK=0xfff`, `RNG_FROM=14583`, `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 11:40:06 −05:00, exited 11:42:41 (155 s launch to exit, 96.0 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 14,838 frames, last frame 14,837, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- **Against its file's other takes** (`takes_agree.py --of`): against run2861, 14838 frames shared, to 14836: agree on every one.
+- In place, `~/ron-golden/run2869/map-14/`: `gamelog_p.txt`, 5,073 bytes, SHA-256 `c349024dfaa0354cdb5bea114fe1ed5e075e269fd108eeed1be1c842f64fbeba`; `rontrace.ranges`, 713,513,412 bytes in 1 piece(s); `rontrace.log`, 95,446,656 bytes.
+
+**What it holds**: row 2019's leaf. **Printed** (`print_ranges`, the three states before and the parting): 14,584 to 14,586 agree; on 14,587, 293 ranges differ. Leader 1's army takes another nation's city: `leaders` range 270, record 2, `frame_attacked` ours 14,586, the original's 0, and `attacked_by` ours 1, the original's -1; range 955, record 7, `frame_attacked` ours 14,066, the original's 14,586, and `attacked_by` ours 3, the original's 1.
+
+## run2870 — parity held out, thirty-eighth, row 2020 (`ELIMINATION` 3): every line's ranges from 13,851, to 14,105, fast (2026-12-22, the pass)
+
+The pass's ranges take for a first parting (`docs/LOOP.md`, act 9). Here `leaders` parts on 13,855. The file: `~/ron-golden/recordings/item5521-row2020-24000.rcx`, 62,524 bytes, SHA-256 `061a7a900a8c0adca5cbf354542eace613390fe922c79f0f405e42082ac24785`. The take: `zsh tools/pass_takes.sh` (`pass-1232/takes.tsv`), one game at a time, `--end-frame 14105`, the defines `RON_CHECKSUMS`, `RON_RANGES`, `RNG_MASK=0xfff`, `RNG_FROM=13851`, `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 11:43:07 −05:00, exited 11:45:55 (168 s launch to exit, 84.1 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 14,106 frames, last frame 14,105, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- **Against its file's other takes** (`takes_agree.py --of`): against run2862, 14106 frames shared, to 14104: agree on every one.
+- In place, `~/ron-golden/run2870/map-14/`: `gamelog_p.txt`, 5,073 bytes, SHA-256 `5ab199ca4abce094867da0b89dcb388480f6d17c696c32d30e92ebcfde72791c`; `rontrace.ranges`, 734,346,032 bytes in 1 piece(s); `rontrace.log`, 84,939,968 bytes.
+
+**What it holds**: row 2020's leaf. **Printed** (`print_ranges`, the three states before and the parting): 13,852 to 13,854 agree; on 13,855 four ranges differ, all leader 6's `make_list[k].val`: slot 1 (type 97) and its copy in slot 7 ours 484,096, the original's 479,680; slot 2 (type 172) 431,616 and 422,400; slot 3 (type 135) 248,576 and 259,584. Leader 7 is defeated by then and still counts units in `num_units`.
+
+## run2871 — parity held out, thirty-eighth, row 2021 (`STARTING_TOWN` 0): every line's ranges from 1,344, to 1,598, fast (2026-12-22, the pass)
+
+The pass's ranges take for a first parting (`docs/LOOP.md`, act 9). Here `builds`, `leaders` and `world` part on 1,348. The file: `~/ron-golden/recordings/item5521-row2021-24000.rcx`, 59,306 bytes, SHA-256 `2aa1e63c26973b1a40d36cd9115c8f648849f426faa0a48933c3a477a564708a`. The take: `zsh tools/pass_takes.sh` (`pass-1232/takes.tsv`), one game at a time, `--end-frame 1598`, the defines `RON_CHECKSUMS`, `RON_RANGES`, `RNG_MASK=0xfff`, `RNG_FROM=1344`, `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 11:46:09 −05:00, exited 11:46:35 (26 s launch to exit, 61.2 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 1,599 frames, last frame 1,598, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- **Against its file's other takes** (`takes_agree.py --of`): against run2863, 1599 frames shared, to 1597: agree on every one.
+- In place, `~/ron-golden/run2871/map-14/`: `gamelog_p.txt`, 5,072 bytes, SHA-256 `2f040511b1e65a775e3ebe1f0a9e59c0364f88e565e81bd4887ac7fd74c22b3a`; `rontrace.ranges`, 360,105,748 bytes in 1 piece(s); `rontrace.log`, 19,893,728 bytes.
+
+**What it holds**: row 2021's leaf. **Printed** (`print_ranges`, the three states before and the parting): 1,345 to 1,347 agree; on 1,348, 67 ranges differ. Seat 6's first city completes: `builds` range 195, who 6's record 2000, `type` ours 414 (Small City), the original's 415 (Large City), with `myhits` 1,200 and 2,500, `mylos` 15 and 17, and `leaders` record 6's `pop` 1 and 3.
+
+## run2872 — item 5522's file (the human's eighteen kinds of order): every line's ranges from 1,717, to 1,971, fast (2026-12-22, the pass)
+
+The pass's ranges take for a first parting (`docs/LOOP.md`, act 9). Here `leaders` parts on 1,721. The file: `~/ron-golden/recordings/item5522-orders-24000.rcx`, 67,014 bytes, SHA-256 `02c548700441cd480584fa11c0e56ae64dd97ddbcd9062f01f057e5694214c41`. The take: `zsh tools/pass_takes.sh` (`pass-1232/takes.tsv`), one game at a time, `--end-frame 1971`, the defines `RON_CHECKSUMS`, `RON_RANGES`, `RNG_MASK=0xfff`, `RNG_FROM=1717`, `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 11:46:50 −05:00, exited 11:47:19 (29 s launch to exit, 67.3 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 1,972 frames, last frame 1,971, `ended_early` false. Map 7. The seats' tribes: 4, 10, 13, 21, 12, 10, 14, 7 (`who` 0 the human).
+- **Against its file's other takes** (`takes_agree.py --of`): against run2866, 1972 frames shared, to 1970: agree on every one.
+- In place, `~/ron-golden/run2872/map-7/`: `gamelog_p.txt`, 5,065 bytes, SHA-256 `9706fbe4a7814b26e4bc033aa3d9a18d9b2749572c4a1df26bdb780f0c941d59`; `rontrace.ranges`, 520,178,180 bytes in 1 piece(s); `rontrace.log`, 35,374,464 bytes.
+
+**What it holds**: the orders file's first leaf. **Printed** (`print_ranges`, the three states before and the parting): 1,718 to 1,720 agree; on 1,721 two ranges differ: `leaders` range 681, record 5, `agendas[1]` ours 0, the original's 0x40, and range 133, record 1, `got_diplo_message` ours 0, the original's 1,720. The message is seat 5's to seat 1; slot 0's `got_diplo_message` is 0 on both sides.
