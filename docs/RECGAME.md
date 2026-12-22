@@ -3778,8 +3778,8 @@ functions that touch `+0x138` test the bit and store none. The callers of `set_b
 **The term, by reading: `Build::activate@00623e20`'s Chinese arm** (`:131`–`:151`). A city of a leader with tribe
 bonus `0xe`, not captured, with `chinese_large_cities` set and not the Forbidden City, takes type `0x19f` (the Town)
 and `Wall::mask_me(1, REGEN_NONE)`. The bonus is asked with the leader's `city_num` raised by one (`:134`) and lowered
-after (`:151`), so a Nomad start's **first** city converts too (item 5533, §213's row 2021). That re-runs the footprint's `set_blocked_at(…, 1)`, which re-sets each re-blocked
-tile's neighbours' `BAD_PATH`. Ours' arm (`crates/sim/src/cities/activate.rs`, `activate_head_steps`) converts the type
+after (`:151`), so a Nomad start's **first** city converts too (item 5533, §70).
+That re-runs the footprint's `set_blocked_at(…, 1)`, which re-sets each re-blocked tile's neighbours' `BAD_PATH`. Ours' arm (`crates/sim/src/cities/activate.rs`, `activate_head_steps`) converts the type
 and calls `SimHead::mask_me`, which is empty under the SEAM "the city arm's `mask_city` masks the converted centre".
 `mask_city` is idempotent, but the footprint's re-block is not: a tile the placement left last in its block order
 (no later blocked neighbour, so no `BAD_PATH`) takes it from a Town tile re-blocked after it.
@@ -9783,7 +9783,18 @@ no disk is read off the export's callers of `mask_city`, and the dump agrees: th
 **Not established.**
 - Which unmask cleared the lens before 6285. Both sides agree on it, so it parts nothing.
 - ~~The Chinese arm's `mask_me` is built from the reading alone. No row has a Chinese city founded since this build.~~
-  Row 2021's `6/2000` is one (§213, item 5533): without the call the world line parts on 1348.
+  Row 2021's `6/2000` is one (item 5533, below): without the call the world line parts on 1348.
+
+**A nomad's first city takes the arm: row 2021 from 1348** (item 5533; the thirty-eighth, §213).
+Who 6 is Chinese and its first city `6/2000` completes on 1348 (run2871): `type` 415 in the original and 414 in ours, `myhits` 2500 and 1200, `mylos` 17 and 15,
+leader 6's `pop` 3 and 1. **The original acted**: `Build::activate@00623e20`'s head raises `city_num` before it asks for
+bonus `0xe` (`:134`) and lowers it after (`:151`), so `has_tribe_bonus@006e1370`'s gate (`starting_town` 0 and
+`city_num` 0) is open for the city that is finishing. Ours asked a cache of the powers that no city had opened yet.
+Built in `SimHead::cities_add`: the raise opens the gate and the cached powers, the lowering puts back what it changed.
+The other fields follow from the type with no line of their own. **Diff-backed**: every line of the twelve on 1348.
+Tests: `a_nomad_chinese_first_city_is_a_large_city`, `the_activation_head_s_city_count_is_lowered_again`.
+
+@@NEXT@@
 
 **A named regression: `GAME_END` (78, 79) → (77, 79).** Row 30 was over on its tick, 13715, won by team 3 (§66).
 That end came on a game parted from 6286. With the parting at 7138, ours is not over by the original's close on
@@ -18249,17 +18260,6 @@ against their `ELIMINATION` value's. A page names a dropdown's entry;
 
 **Each minted file, played back in ours, ends as the pages' table says**, eight
 of eight (`the_thirty_eighth_s_files_end_in_ours_as_predicted`).
-
-**Row 2021 from 1348: a nomad's first city is a Large City** (item 5533). Who 6 is Chinese and its first city `6/2000`
-completes on 1348 (run2871): `type` 415 in the original and 414 in ours, `myhits` 2500 and 1200, `mylos` 17 and 15,
-leader 6's `pop` 3 and 1. **The original acted**: `Build::activate@00623e20`'s head raises `city_num` before it asks for
-bonus `0xe` (`:134`) and lowers it after (`:151`), so `has_tribe_bonus@006e1370`'s gate (`starting_town` 0 and
-`city_num` 0) is open for the city that is finishing. Ours asked a cache of the powers that no city had opened yet.
-Built in `SimHead::cities_add`: the raise opens the gate and the cached powers, the lowering puts back what it changed.
-The other fields follow from the type with no line of their own. **Diff-backed**: every line of the twelve on 1348.
-Tests: `a_nomad_chinese_first_city_is_a_large_city`, `the_activation_head_s_city_count_is_lowered_again`.
-
-@@NEXT@@
 
 ## 214. The order arms a scored game enters
 
