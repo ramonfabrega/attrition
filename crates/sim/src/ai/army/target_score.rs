@@ -584,6 +584,21 @@ impl TargetScoreView for SimGate<'_> {
     }
 }
 
+impl SimGate<'_> {
+    pub(crate) fn probe_5535(&self) {
+        if std::env::var("RON_PROBE_5535").is_ok_and(|f| f == self.sim.frame.to_string()) {
+            for &u in &self.sim.ai.armies[self.who as usize].list[self.slot].units {
+                let un = &self.sim.units[u];
+                eprintln!(
+                    "P5535U army {}/{} unit {}/{} ty {:?} name {:?} pos {:?} health {} decoy {} sup {} st {:?}",
+                    self.who, self.slot, un.owner, un.index, un.ty,
+                    un.ty.map(|t| self.sim.tables.unit_types[t].tree), un.pos, un.health, un.decoy, self.sim.is_supply_wagon(u), un.stance,
+                );
+            }
+        }
+    }
+}
+
 impl TargetTailView for SimGate<'_> {
     fn target_is(&self, city: i32, _leader: usize) -> bool {
         let t = crate::combat::Obj::Building(city as usize);
