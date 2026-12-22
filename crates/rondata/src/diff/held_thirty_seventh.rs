@@ -1470,14 +1470,121 @@ pub(crate) const THIRTY_SEVENTH_WARS: [Option<(usize, u64)>; 8] = [
 /// `pin_found.py` and `repin_held.py` key on.
 pub(crate) const THIRTY_SEVENTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
     // run2850: row 2008
-    None, // run2851: row 2009
-    None, // run2852: row 2010
-    None, // run2853: row 2011
-    None, // run2854: row 2012
-    None, // run2855: row 2013
-    None, // run2856: row 2014
-    None, // run2857: row 2015
-    None,
+    Some(super::held_out::FirstScore {
+        last: Some(12294),
+        found: super::held_out::Score {
+            states: 12295,
+            agreed: [
+                12295, 12295, 12295, 12295, 12295, 12295, 12295, 12295, 12295, 12295, 12295, 12295,
+            ],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
+    // run2851: row 2009
+    Some(super::held_out::FirstScore {
+        last: Some(6183),
+        found: super::held_out::Score {
+            states: 6184,
+            agreed: [
+                6184, 6184, 6184, 6184, 6184, 6184, 6184, 6184, 6184, 6184, 6184, 6184,
+            ],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
+    // run2852: row 2010
+    Some(super::held_out::FirstScore {
+        last: Some(3584),
+        found: super::held_out::Score {
+            states: 3585,
+            agreed: [
+                3585, 3585, 3585, 3585, 3585, 3585, 3585, 3585, 3585, 3585, 3585, 3585,
+            ],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
+    // run2853: row 2011
+    Some(super::held_out::FirstScore {
+        last: Some(5134),
+        found: super::held_out::Score {
+            states: 5135,
+            agreed: [
+                5135, 5135, 5135, 5135, 5135, 5135, 5135, 5135, 5135, 5135, 5135, 5135,
+            ],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
+    // run2854: row 2012
+    Some(super::held_out::FirstScore {
+        last: Some(13500),
+        found: super::held_out::Score {
+            states: 13501,
+            agreed: [
+                13501, 13501, 13501, 13501, 13501, 13501, 13501, 13501, 13501, 13501, 13501, 13501,
+            ],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
+    // run2855: row 2013
+    Some(super::held_out::FirstScore {
+        last: Some(14883),
+        found: super::held_out::Score {
+            states: 14884,
+            agreed: [
+                14884, 14884, 14884, 14884, 14884, 14884, 14884, 14884, 14884, 14884, 14884, 14884,
+            ],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
+    // run2856: row 2014
+    Some(super::held_out::FirstScore {
+        last: Some(1800),
+        found: super::held_out::Score {
+            states: 1801,
+            agreed: [
+                1801, 1801, 1801, 1801, 1801, 1801, 1801, 1801, 1801, 1801, 1801, 1801,
+            ],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
+    // run2857: row 2015
+    Some(super::held_out::FirstScore {
+        last: Some(5400),
+        found: super::held_out::Score {
+            states: 5401,
+            agreed: [
+                1829, 1801, 5401, 5335, 4974, 1911, 1830, 1851, 2151, 2576, 2722, 1831,
+            ],
+            first: &[
+                ("units", (1829, Some(1816205206), 2771719530)),
+                ("builds", (1801, Some(3606034085), 2655958692)),
+                ("ammo", (4518, Some(1), 1821444360)),
+                ("deaths", (4974, Some(1), 3459784083)),
+                ("groups", (1911, Some(2968522322), 2934836679)),
+                ("guys", (1830, Some(2432440445), 45554118)),
+                ("leaders", (1851, Some(2258621412), 1910232679)),
+                ("cities", (2151, Some(4156644531), 4156185779)),
+                ("items", (2201, Some(1949539364), 196320228)),
+                ("goods", (2722, Some(3922808927), 1926058303)),
+                ("world", (1831, Some(2662404460), 2814185836)),
+            ],
+            over: None,
+        },
+        moved: None,
+    }),
 ];
 
 /// **The thirty-seventh's line**: the games whole of those taken, and the

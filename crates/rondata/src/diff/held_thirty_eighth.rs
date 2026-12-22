@@ -1354,14 +1354,156 @@ pub(crate) const THIRTY_EIGHTH_WARS: [Option<(usize, u64)>; 8] = [
 /// `pin_found.py` and `repin_held.py` key on.
 pub(crate) const THIRTY_EIGHTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
     // run2858: row 2016
-    None, // run2859: row 2017
-    None, // run2860: row 2018
-    None, // run2861: row 2019
-    None, // run2862: row 2020
-    None, // run2863: row 2021
-    None, // run2864: row 2022
-    None, // run2865: row 2023
-    None,
+    Some(super::held_out::FirstScore {
+        last: Some(8153),
+        found: super::held_out::Score {
+            states: 8154,
+            agreed: [
+                8154, 8154, 8154, 8154, 8154, 8154, 8154, 8154, 8154, 8154, 8154, 8154,
+            ],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
+    // run2859: row 2017
+    Some(super::held_out::FirstScore {
+        last: Some(11587),
+        found: super::held_out::Score {
+            states: 11588,
+            agreed: [
+                2733, 2733, 11588, 7342, 5014, 2833, 2733, 2733, 2733, 3234, 3279, 2733,
+            ],
+            first: &[
+                ("units", (2733, Some(2750747776), 999960132)),
+                ("builds", (2733, Some(3276698127), 1768133688)),
+                ("ammo", (3815, Some(2997750313), 1)),
+                ("deaths", (4242, Some(1), 726342037)),
+                ("groups", (2833, Some(1665205832), 2594309755)),
+                ("guys", (2733, Some(1734802553), 4034460903)),
+                ("leaders", (2733, Some(1192472680), 2580328454)),
+                ("cities", (2733, Some(4154550834), 3957615151)),
+                ("items", (3234, Some(3618668652), 1034977324)),
+                ("goods", (2963, Some(1969312113), 842158369)),
+                ("world", (2733, Some(1370104591), 4131138378)),
+            ],
+            over: None,
+        },
+        moved: None,
+    }),
+    // run2860: row 2018
+    Some(super::held_out::FirstScore {
+        last: Some(18519),
+        found: super::held_out::Score {
+            states: 18520,
+            agreed: [
+                18520, 18520, 18520, 18520, 18520, 18520, 18520, 18520, 18520, 18520, 18520, 18520,
+            ],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
+    // run2861: row 2019
+    Some(super::held_out::FirstScore {
+        last: Some(21309),
+        found: super::held_out::Score {
+            states: 21310,
+            agreed: [
+                14587, 14594, 21310, 14594, 14588, 14587, 14587, 14587, 14626, 14960, 14968, 14587,
+            ],
+            first: &[
+                ("units", (14587, Some(1874907214), 1380758597)),
+                ("builds", (14590, Some(1350059102), 420627100)),
+                ("ammo", (14594, Some(90127525), 2016822998)),
+                ("deaths", (14588, Some(2547738582), 2680514388)),
+                ("groups", (14587, Some(169170063), 2601014416)),
+                ("guys", (14587, Some(1139661737), 2767905942)),
+                ("leaders", (14587, Some(2784791442), 605261411)),
+                ("cities", (14626, Some(1837370662), 1801981221)),
+                ("items", (14960, Some(4193065463), 3357611364)),
+                ("goods", (14968, Some(2299681761), 3430046705)),
+                ("world", (14587, Some(4078987723), 1604872993)),
+            ],
+            over: Some(20808),
+        },
+        moved: None,
+    }),
+    // run2862: row 2020
+    Some(super::held_out::FirstScore {
+        last: None,
+        found: super::held_out::Score {
+            states: 24001,
+            agreed: [
+                13884, 13883, 24001, 13905, 13897, 13901, 13884, 13855, 13904, 15276, 14275, 13889,
+            ],
+            first: &[
+                ("units", (13884, Some(2518933985), 3246252522)),
+                ("builds", (13883, Some(4200174037), 1262195196)),
+                ("ammo", (13884, Some(3006051521), 1411233132)),
+                ("deaths", (13897, Some(96069903), 164358416)),
+                ("groups", (13901, Some(718330275), 43243938)),
+                ("guys", (13884, Some(3883132516), 205514349)),
+                ("leaders", (13855, Some(2978537229), 1082974320)),
+                ("cities", (13904, Some(3868780857), 3126716591)),
+                ("items", (13939, Some(2791186190), 3068010286)),
+                ("goods", (14089, Some(705847638), 1585668374)),
+                ("world", (13889, Some(1895563876), 945422990)),
+            ],
+            over: Some(14632),
+        },
+        moved: None,
+    }),
+    // run2863: row 2021
+    Some(super::held_out::FirstScore {
+        last: Some(12004),
+        found: super::held_out::Score {
+            states: 12005,
+            agreed: [
+                1452, 1348, 12005, 12005, 12001, 1514, 1452, 1348, 1451, 5594, 4428, 1348,
+            ],
+            first: &[
+                ("units", (1452, Some(2106550326), 2339002912)),
+                ("builds", (1348, Some(3345221225), 2355496607)),
+                ("deaths", (12001, Some(3162901993), 3167292906)),
+                ("groups", (1474, Some(2411467048), 3015840041)),
+                ("guys", (1452, Some(1369568855), 3319132929)),
+                ("leaders", (1348, Some(301053139), 2119349463)),
+                ("cities", (1451, Some(4095609890), 4157475936)),
+                ("items", (1575, Some(3437802122), 545631870)),
+                ("goods", (2176, Some(3854782176), 4013379298)),
+                ("world", (1348, Some(1142448325), 4245979427)),
+            ],
+            over: None,
+        },
+        moved: None,
+    }),
+    // run2864: row 2022
+    Some(super::held_out::FirstScore {
+        last: Some(16416),
+        found: super::held_out::Score {
+            states: 16417,
+            agreed: [
+                16417, 16417, 16417, 16417, 16417, 16417, 16417, 16417, 16417, 16417, 16417, 16417,
+            ],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
+    // run2865: row 2023
+    Some(super::held_out::FirstScore {
+        last: Some(12000),
+        found: super::held_out::Score {
+            states: 12001,
+            agreed: [
+                12001, 12001, 12001, 12001, 12001, 12001, 12001, 12001, 12001, 12001, 12001, 12001,
+            ],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
 ];
 
 /// **The thirty-eighth's line**: the games whole of those taken, and the
