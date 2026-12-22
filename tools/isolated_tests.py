@@ -591,6 +591,11 @@ def target_budget(target, test_threads):
         return 1, 512, 32768
     if target['kind'] == ['test'] and target['name'] == 'clock':
         return 1, 512, 4096
+    if target['kind'] == ['test'] and target['name'] == 'app':
+        # Two tests in crates/client/tests/app.rs; measured peak across 12
+        # booking gates on 2026-12-22: 379–509 MiB, 3.8 s run (was falling
+        # through to 8 CPU / 32,768 MiB and waiting 21.8 min across 30 runs).
+        return min(test_threads, 2), 1024, 4096
     if target['kind'] == ['bin'] and target['name'] == 'rondata':
         return 1, 512, 4096
     if target['kind'] == ['lib'] and target['name'] == 'fixed':
@@ -609,6 +614,16 @@ def target_budget(target, test_threads):
         # well inside the library's wall clock.
         return min(test_threads, 4), 4096, None
     return 8, 32768, None
+
+
+def doctest_budget(test_threads):
+    """CPU slots, reservation MiB and RSS ceiling for workspace `--doc`.
+
+    Measured across 12 booking gates on 2026-12-22: 3 doctests total, 1.9 s
+    run, 18–356 MiB peak RSS; reserving 8 CPU / 32,768 MiB waited 9.2 min
+    across 35 runs (including the tranche's longest single wait, 188.3 s).
+    """
+    return min(test_threads, 2), 1024, 8192
 
 
 def package_name(manifest_path, read=lambda path: Path(path).read_text()):
@@ -818,10 +833,11 @@ def release(output, directory, slots, test_threads, skips=(), exclude_packages=(
         return 125
     exits = [exits_by[executable] for executable, _ in targets]
     # --no-run does not discover doctests. Keep Cargo responsible for them.
-    exits.append(subprocess.run(wrapper(directory, 32768, 8) +
+    doc_cpu, doc_mem, doc_limit = doctest_budget(test_threads)
+    exits.append(subprocess.run(wrapper(directory, doc_mem, doc_cpu, limit=doc_limit) +
                  ['cargo', 'test', '--workspace', '--release', '--doc', '--no-fail-fast']
                  + [arg for package in exclude_packages for arg in ('--exclude', package)]
-                 + ['--', f'--test-threads={test_threads}', *selection], cwd=ROOT, env=env).returncode)
+                 + ['--', f'--test-threads={min(test_threads, doc_cpu)}', *selection], cwd=ROOT, env=env).returncode)
     (output / 'exit-codes.json').write_text(json.dumps(exits)+'\n')
     # Only a test failure (101) can be forgiven by a lane. Preserve the
     # first infrastructure failure even if a test failed earlier.
