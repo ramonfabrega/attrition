@@ -1869,7 +1869,7 @@ so each time, and a lane with several faults in the guard step meets them one ru
 
 **Not established**: its seconds beside four lanes, and the tranche's count of stopped gates with it in the frame.
 
-## Tranche 1232 landing audit and four proof-preserving cuts (2026-12-22)
+## Tranche 1232 landing audit and five proof-preserving cuts (2026-12-22)
 
 **Audit.** Across tranche 1232's 12 booking gates (`gate-book-*.log`, 219.2 min wall; 7 tier-1 at 22.0 min mean, 5
 scoped at 13.0 min mean) and 27 lane gates (`gates/item-{5495..5522}/`, 251.5 min wall), plus 12,647 leases in
@@ -1879,7 +1879,9 @@ scoped at 13.0 min mean) and 27 lane gates (`gates/item-{5495..5522}/`, 251.5 mi
   parallel `rondata` workers) and 5,852.6 s on lane gates. Two short binaries that lacked specific budgets in
   `tools/isolated_tests.py` fell through to the 8-slot / 32 GiB fallback: `bin:app` (3.8 s run, 379–509 MiB peak RSS;
   21.8 min wait across 30 runs) and `doctests` (1.9 s run, 18–356 MiB peak RSS; 9.2 min wait across 35 runs, including
-  the tranche's single longest wait of 188.3 s).
+  the tranche's single longest wait of 188.3 s). Additionally, 3,265 of 11,257 `rondata-isolated` leases reserved
+  `UNKNOWN_MIB` (8,192 MiB) because 192 solo tests in `gate-pass-1232` (+1 added in `gate-5532`, primarily batteries
+  30–38) were absent from `docs/audit/2026-10-16-isolated-profile.json`.
 - **`bin:client`** (4 slots / 6 GiB) sat on the critical path of 17 of 22 lane gates and all 5 scoped booking gates
   (93.4 min across 29 runs, 200.6 s mean on booking gates). `rondata::load::memo` was gated on `#[cfg(test)]` inside
   `crates/rondata`, so `crates/client`'s ~600 tests re-parsed the install XMLs on every call, re-decoded all tileset
@@ -1895,7 +1897,7 @@ scoped at 13.0 min mean) and 27 lane gates (`gates/item-{5495..5522}/`, 251.5 mi
   `source_pins.sh`, `cargo fmt --check`, and 5 Python unittest modules (~11 s) already checked by steps 1, 2, and 4 of
   the same gate.
 
-**Four proof-preserving cuts landed** (zero assertions dropped or weakened; same-commit paired measurements):
+**Five proof-preserving cuts landed** (zero assertions dropped or weakened; same-commit paired measurements):
 
 1. **Bounded `app` and `doctests` budgets (`tools/isolated_tests.py`, `49f241670`):** `app` now reserves
    `(min(test_threads, 2), 1024 MiB, 4096 MiB ceiling)` and `doctest_budget(test_threads)` reserves
@@ -1929,6 +1931,12 @@ scoped at 13.0 min mean) and 27 lane gates (`gates/item-{5495..5522}/`, 251.5 mi
    - After (`a0f86daa2`, load `15.77 -> 13.51`, wait 9.61 s): 601 passed, 1 ignored; **62.47 s** real (**−113.98 s,
      2.82×**), **270.5 CPU s** (256.8 u + 13.7 s, **−494.0 CPU s**), **5,594 G** instructions retired (**−60.2 %**),
      3,001 MiB sampled peak RSS.
+5. **Isolated profile refresh (`docs/audit/2026-10-16-isolated-profile.json`, `54b11e197`):** Added all 193 unprofiled
+   solo tests (`1,116 → 1,309`) from `gate-pass-1232` (`d04576e9b`) through `gate-5534` (`7e927b6a7`)
+   `isolated/rondata/measurements.jsonl` (max measured RSS and elapsed time with a 256 MiB floor where peak < 256 MiB).
+   Eliminates all 193 `UNKNOWN_MIB` (8,192 MiB) fallback reservations (summed reservation across those 193 tests:
+   **1,581,056 MiB → 51,584 MiB**, **30.7×** reduction) and restores longest-first `elapsed` weights (28 tests take
+   15–61.5 s) with zero process-grouping changes.
 
 **Not established / left for ruling.** Whole-tranche booking/lane savings under live contention are extrapolated from
 the paired measurements above rather than measured across a full tranche yet. Changes that would alter what a gate
