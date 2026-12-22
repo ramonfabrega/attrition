@@ -3465,7 +3465,7 @@ pub struct Input {
     pub chat_words: Vec<String>,
     /// The diplomacy screen that is up, as the window last fed an event.
     pub chat_screen: ChatScreen,
-    /// Each slot's `Player::name` (`docs/CLIENT_INPUT.md` §117.6),
+    /// Each slot's `Player::name` ([`rondata::lobby::Choices::names`]),
     /// which a line to one leader spells; a slot it has not mints none.
     pub names: Vec<String>,
     /// The chat line's caret and selection (item 5496, §109.7).
@@ -6032,8 +6032,9 @@ impl Input {
     ///   [`Self::leader_chat`] (item 5497, §117.1).
     ///
     /// Ours, and none minted: a line that begins with a digit or a sign (a
-    /// taunt, parked as 4250a). Every leader the scene carries is taken as
-    /// live and seated.
+    /// taunt, parked as 4250a). Every leader the scene carries is seated, the
+    /// one bit the original asks (`leader_flags & 1`): a defeat leaves it, so
+    /// a defeated leader hears (item 5545, §117.6).
     pub fn chat(&self, frame: i32, line: &str, view: &View) -> Option<Order> {
         let own = 1i32 << self.player;
         let text = line.trim_matches(' ').to_string();
@@ -10969,7 +10970,8 @@ pub(crate) mod tests {
 
     /// What `tools/recomp/chat_send.py` printed on run1164's packet for the
     /// line `hi` (item 5497, `docs/CLIENT_INPUT.md` §117.1): `who live allies
-    /// muted flags bits word`, the word [`CHAT_WORD_SLOTS`]'s index, `-` none.
+    /// muted flags bits word`, the word [`CHAT_WORD_SLOTS`]'s index, `-` none,
+    /// `name1` slot 1's name between the last two.
     const ORIGINAL_CHAT_REACH: &str = "\
 0 01 - - 0 3 - ; 0 01 - - 1 3 0 ; 0 01 - - 2 1 1 ; 0 01 - - 3 3 2 ;
 1 01 - - 0 3 - ; 1 01 - - 1 3 0 ; 1 01 - - 2 2 1 ; 1 01 - - 3 3 2 ;
@@ -10981,7 +10983,7 @@ pub(crate) mod tests {
 0 0123 1 23 0 3 1 ; 0 0123 1 23 1 15 0 ; 0 0123 1 23 2 3 1 ; 0 0123 1 23 3 13 2 ;
 0 0123 1 1 0 13 2 ; 0 0123 1 1 1 15 0 ; 0 0123 1 1 2 3 1 ; 0 0123 1 1 3 13 2 ;
 0 0123 1 2 0 11 - ; 0 0123 1 2 1 15 0 ; 0 0123 1 2 2 3 1 ; 0 0123 1 2 3 13 2 ;
-0 0123 12 23 0 3 name ; 0 0123 12 23 1 15 0 ; 0 0123 12 23 2 7 1 ; 0 0123 12 23 3 9 2 ;
+0 0123 12 23 0 3 name1 ; 0 0123 12 23 1 15 0 ; 0 0123 12 23 2 7 1 ; 0 0123 12 23 3 9 2 ;
 0 01 - 1 0 1 3 ; 0 01 - 1 1 3 0 ; 0 01 - 1 2 1 1 ; 0 01 - 1 3 3 2";
 
     /// Each row of the run through [`chat_reach`].
@@ -11000,15 +11002,50 @@ pub(crate) mod tests {
             let word = match word {
                 ChatWord::Bare => "-".to_string(),
                 ChatWord::Slot(k) => k.to_string(),
-                // The one hearer the bits hold beside the sender.
-                ChatWord::Name(who) if bits == 1 << me | 1 << who => "name".to_string(),
-                ChatWord::Name(who) => format!("name {who}"),
+                ChatWord::Name(who) => format!("name{who}"),
             };
             let ours = (bits.to_string(), word);
             assert_eq!(ours, (c[5].to_string(), c[6].to_string()), "{row}");
             rows += 1;
         }
         assert_eq!(rows, 48);
+    }
+
+    /// What the same tool's `--screen` printed on run2821's packet where a
+    /// name is spelled (items 5541 and 5545, §117.6): `who whom seated
+    /// allies muted flags bits name`, flag 4 the negotiation's arm with
+    /// `whom`, flag 0 the plain box's one hearer. The name's slot is the
+    /// seat's own; an empty seat is named and hears nothing.
+    const ORIGINAL_NAMED_REACH: &str = "\
+0 1 0123 1 - 4 3 1 ; 0 2 0123 1 - 4 5 2 ; 0 3 0123 1 - 4 9 3 ;
+0 2 0123 1 2 4 5 2 ; 0 2 0123 1 13 4 5 2 ; 0 2 013 1 - 4 1 2 ;
+1 2 0123 2 - 4 6 2 ; 0 5 025 - - 4 33 5 ; 0 1 01 - - 4 3 1 ; 0 0 0123 1 - 4 1 0 ;
+0 - 0123 12 23 0 3 1 ; 0 - 0123 1 12 0 9 3 ; 0 - 0123 12 13 0 5 2 ;
+0 - 0123 - 13 0 5 2 ; 0 - 0123 - 12 0 9 3";
+
+    /// Each of [`ORIGINAL_NAMED_REACH`]'s rows through [`chat_reach`].
+    #[test]
+    fn a_chat_names_the_one_leader_the_original_does() {
+        let mut rows = 0;
+        for row in ORIGINAL_NAMED_REACH.split(';') {
+            let c: Vec<&str> = row.split_whitespace().collect();
+            let me: u8 = c[0].parse().unwrap();
+            let on = |s: &str, k: u8| s.contains(char::from(b'0' + k));
+            let others: Vec<_> = (0..8)
+                .filter(|&k| k != me && on(c[2], k))
+                .map(|k| (k, on(c[3], k), on(c[4], k)))
+                .collect();
+            let ours = chat_reach(
+                me,
+                c[5].parse().unwrap(),
+                c[1].parse().unwrap_or(me),
+                &others,
+            );
+            let theirs = (c[6].parse().unwrap(), ChatWord::Name(c[7].parse().unwrap()));
+            assert_eq!(ours, theirs, "{row}");
+            rows += 1;
+        }
+        assert_eq!(rows, 15);
     }
 
     /// What `tools/recomp/chat_release.py` printed on run1164's packet

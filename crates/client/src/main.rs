@@ -1344,6 +1344,14 @@ struct Bare {
     ms: u64,
 }
 
+/// The leaders' names in the game `choices` open (item 5545, §117.6), none
+/// without an install's roster.
+fn names_of(install: &std::path::Path, choices: &rondata::lobby::Choices) -> Vec<String> {
+    rondata::lobby::Roster::read(install)
+        .map(|r| choices.names(&r))
+        .unwrap_or_default()
+}
+
 impl App {
     /// The window's client over `world`, opened on `page` when there is
     /// one: `main`'s, and the headless driver's (item 5292).
@@ -1365,6 +1373,7 @@ impl App {
         let item_volumes = world.item_volumes.clone();
         let reveal = world.fog.is_none();
         let chat_words = input::Input::words_of(&args.install);
+        let names = opened.as_ref().map(|c| names_of(&args.install, c));
         let click_drag = args
             .prefs
             .as_deref()
@@ -1404,6 +1413,7 @@ impl App {
                 item_volumes,
                 reveal,
                 chat_words,
+                names: names.unwrap_or_default(),
                 ..input::Input::new(0)
             },
             cursor: (0, 0),
@@ -1710,6 +1720,7 @@ impl App {
 
     /// The window handed to the game at its lobby's speed, the page down.
     fn play_from(&mut self, choices: &rondata::lobby::Choices) {
+        self.input.names = names_of(&self.args.install, choices);
         self.world.speed = pace::speed_of(Some(choices));
         self.clock = pace::PlayClock::new(self.world.speed, 0);
         self.playing = true;
