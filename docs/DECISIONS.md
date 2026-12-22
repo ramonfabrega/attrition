@@ -235,6 +235,7 @@ is append-only and amended in place, as it always was.
 - 206 standing — the pass of 2026-12-21, second: the thirty-sixth folds 8 of 8 and ours ends two of its eight games (`GAME_END` 145 of 151); a fidelity row moves up at a pass; the client tests' process storm ended, `Host creations:` on every gate; a launch holds the display awake; a fix-after is written into an item
 - 207 standing — Ramon's word of 2026-12-21: the driver and the lanes on Opus 5.6 with nothing else moved; the original always wins where ours stands in its place
 - 208 standing — the pass of 2026-12-21, third: a drain's push makes its handover in the same command; a person's game is read against the build that played it; an instrument and its build are two items; the mouse's hit test is a list of windows and P21 is counted by a press; the original did not start on the capture lane and the thirty-seventh is untaken; the first Opus 5.6 tranche measured
+- 209 standing — the pass of 2026-12-22: the original starts again, after a consent given at the console, and the thirty-seventh, the thirty-eighth and the orders file are taken; the keypad arrives folded and four sites of the tranche are built on the other side; F42 up, F09 down a sixth time and its instrument a grid; the next batteries' human orders; the booking tool commits, the brief reads the week, a lane lands over the blind list
 
 ## 1. Fidelity before divergence
 
@@ -25604,3 +25605,133 @@ state short of the verdict. The readers' rows are written into their
 items as readings, run where the report says so; the pass read D1, D2,
 E1, E2 and B7 again at ours' source and ratified none at the address,
 so the ledger stands at 6.
+
+## 209. The original starts again, the keypad arrives folded, the hit test is diffed as a grid, and the next batteries' human orders (2026-12-22)
+
+*The pass of 2026-12-22, the `steer` row (4d1447b1) on Fable 5.2, from
+09:48 −05:00, off the tranche of 2026-12-22 (`commander` 1c6a7f61, then
+65377b73, Opus 5.6, nineteen landings), drained whole at `c0671636f`
+(`gate-drain-1232.log`). The record is
+`docs/audit/2026-12-22-fable-pass-forty-second.md`. Ramon was on the row
+from 10:05: the Mac kept locking, and he said the probe could go.*
+
+**§1. The original starts again.** The probe take the last pass left
+(run2850, row 2008) launched at 10:10:29 and its `wine.log` reached DXVK's
+`info: Game:` thirteen seconds later, where three launches of 2026-12-21
+ended; it ran to its end and was filed at 10:12:49. The screen was
+locked and the pass's seam walk held the host, so neither the lock nor
+load was the stall. What changed between: Ramon logged in at the console
+at about 09:30 and gave the consent for the Documents folder, which a
+lane's listing of the recorded games had hung on for fifteen seconds
+(item 5521). **Not established: that the consent was the cause.** The
+game was never sampled in a stall, and a login changes more than one
+thing. **Ruled: a stall before the window is sampled before it is
+relaunched** (`sample` and `lsof` on the game's process, kept beside the
+take; the watcher the pass ran is in its directory and is not yet the
+runner's), and `docs/ORACLE.md`, "A stall before the window", carries
+the end of the story. **The lock is Screen Sharing's**: at each of the
+morning's three locks `ScreensharingAgent` asks `loginwindow` for it
+within a second of the viewer's detach (`/usr/bin/log`, 10:09:37), no
+timer of the Mac's. A take runs under it.
+
+**§2. The keypad arrives folded, and a rig enters at the window's
+procedure.** `d3dgl.dll`'s window procedure turns keypad 0 to 9 into the
+digits and keypad `.` into `0xbe` before `OnKey` (reader C's C1, run on
+the install's DLL under unicorn and run again by the pass;
+`docs/GOLDEN.md` has said so since run1057). Four sites of the tranche
+were built on keys the game cannot receive: keypad `.` now disbands a
+Citizen where the original takes the next idle one (5519), ctrl with a
+keypad digit stores no group (5509), keypad 4 and 6 move the chat box's
+caret (5496), and the formation drag's anchors (5505). Each item's rig
+entered at a handler. **`PRESSED` 310 is 308 by the original's own
+route, and ten of P32's 293 rows hold the wrong expected side**; the
+numbers stand as booked until item 5525 re-pins them, and the queue
+says so beside them. **Ruled**: a rig of keys or of the mouse enters at
+the window's procedure or names the step it skipped; the readers' frame
+says it (`tools/brief/reader-frame.md`, kept in the tree at this pass).
+108 of the 310 rows take their expected side from ours' own tables
+(C9), the same fault one layer up.
+
+**§3. The rows.** **F42 moves up to Provisional**: its reader made the
+original's table first, ran 52 rows on the packet and read the five
+handlers whole against `console.rs`; four cells part that no key
+reaches, which is why it is not Verified. **F09 stays Divergent, the
+sixth pass running**: on the instrument's own packet the help, menu and
+`display` buttons, which ours draws, two of the queue's column, the mini
+library's button and the score list's lines take the mouse, and with
+nobody selected the original hides the panels ours always holds (reader
+D's D1 to D4; D1 to D3 run again by the pass's fork). Six falls on
+windows nobody had named is the method's fault and not the lanes':
+**F09's instrument is the original's hit test over the whole frame, on
+a grid, against `App::hit_test`**, on a packet with a unit selected and
+one with nobody (item 5527); a named chain stays as a regression and is
+no longer how a window is found. F06 stays on the same windows, F38 on
+F10 over an open end window and F41 on a chat box under the console
+(C3, C4, one line each, item 5526). `Client fidelity:` reads 6, 11, 9,
+13, 3. **The ledger takes A-17, nineteen rows, seventeen ratified at
+the address** (six run again on the original, eleven read on both
+sides) and two `FABLE:`; it stands at 18 open.
+
+**§4. The next batteries' human orders.** Parity's 296 of 296 is the
+computer's half: of 652 scored takes 342 have a human who orders
+nothing (299 of them short sweep and start takes), and a scored game
+enters 31 of the original's 83 order handlers (item 5513; 30 of 82 by
+command kind). Reader B sorted the 52: 28 can be reached by a person's
+recorded order in a solo game, 25 without a cheat key; item 5522's file
+carries 18, row 2023's `resign`, and six have no arm in our stream
+(`chat_set`, which writes a word of the `leaders` checksum from the
+diplomacy window's button, `ping`, which sends an allied computer's
+army, `siege_attack`, `eject_all`, `scramble`, `stop_spell`). The rest
+are multiplayer's, move nothing, or are issued by nothing in the
+executable (14, where RECGAME §214.4 says 6). **Ruled**: 5522's file is
+taken as it stands (its lobby is row 109's under `TEAM_STYLE` 0, which
+rewrites none of the other fields, and run1683 is a played precedent);
+its rule, mended (the `reject` runs code 2 and six of nine name another
+slot than the `accept` before them), goes on eight declared rows as the
+thirty-ninth; and **a battery's declared page names its human's rule
+from here on**, a human who orders nothing being a rule to choose and
+not the default. The count is the handlers a scored game enters. Items
+5529 to 5531. **The driver minted two parity items of its own design
+when the supply ran dry (5520, 5522)**; both stand as read (5520 with
+no finding over sixteen rows run), and a driver in that place mints
+from the last record's named supply and says so in its note, as these
+did.
+
+**§5. The simulation's three rows, and the loop's tools.** Reader A ran
+the original's functions rather than read them: a strike launched from
+a building asks the war test of every target, the Forbidden City's walk
+is bounded by the holder's city count, and a spent missile's close asks
+for the last unit (A3 and A2 run twice, A1 read on both sides); the
+Silo of 5520 and `lost_a_city` came back as ours over 37 rows. Item
+5528. The 47 ways a game ends leave out an alliance that leaves nobody
+outside it, and their test compares two hand lists (B1): it is held to
+the export's callers, item 5529. **The booking tool makes the booking's
+commit** (`book.py --message`), so a refusal behind a pipe leaves none
+(`f24d3bfdd` was one). **`brief.py` reads the week and composes no
+brief at or past the day's line**, or with the week unread, but for
+`--past-line <why>`. **A lane lands over the blind list where the base
+only added rows to `NEVER`**, the merged list being the union and the
+guard measuring it again. **A build's note names the files of each
+step and the context its first commit is owed at, and an item holds
+one build** (three lanes ended near 200 k with nothing built; the four
+briefed so each built; 5497 held two builds and a fold, and landed
+four steps of five). The clock that read red beside load at four
+booking gates and green alone each time calls itself unmeasured and is
+left as it is.
+
+**§6. The takes.** TAKES-PLACEHOLDER
+
+**§7. The tranche, measured.** Nineteen landings on four seats from
+01:09 to 09:20, 21 sessions, 205.85 USD by `lore` (the older Opus's
+table; about 114 at entry 207 §1's rates, 6.0 a landing), a session
+43 minutes on the clock and 13 at work; twelve booking gates, 219
+minutes, none red; six sessions deep, one at 443 k. No capture, by
+entry 208 §5. The inventory reads 232.8 GiB of 220 with 140 free over
+a floor of 100: every class is inside its own budget and the four
+Codex trees hold 22.6, which is Ramon's to say.
+
+**Not established.** Why the original stalled. Whether Screen Sharing
+locks a Mac it found unlocked. What `Unit::close`'s last-unit test does
+for a missile when run. Whether a computer proposes to slot 0 in the
+original's game of 5522's file. The score list's rectangles at
+`stat_mode` 0, which no packet holds. C12 and D5, as marked.

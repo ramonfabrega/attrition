@@ -2271,6 +2271,25 @@ ask: `lsof` and `sample` again with the screen unlocked; one launch with
 `WINEDEBUG=+winsock,+winhttp,+module` in the launching shell; the tracer
 with its buffer flushed on every record.
 
+**It ended without being found** (2026-12-22, the pass; `docs/DECISIONS.md`
+entry 209 §1). run2850 launched at 10:10:29 −05:00 and its `wine.log`
+reached `info: Game:` by 10:10:42, 812 lines, `gamespy.txt` beside
+`steam_output.txt`; sixteen more takes followed it. The screen was locked
+and a `cargo test` of six threads held the host, so the lock and load are
+ruled out a second time. Between the last stall and this launch Ramon
+logged in at the console (about 09:30) and gave the consent for the
+Documents folder, on which a listing of `My Games/Rise of Nations/Recorded
+Games` had hung for fifteen seconds that morning: a consent dialog nobody
+can see under a lock, holding the game inside an `open`, fits every
+observation above and was never sampled. **So a stall before the window is
+sampled before it is relaunched**: `sample <pid> 5` and `lsof -p <pid>` on
+`riseofnations_trace.exe`, and `ls` of the recorded games' folder from the
+driver's bundle with a five-second limit; a listing that hangs is the
+consent, and it is given at the console. **The Mac's lock is Screen
+Sharing's**: `ScreensharingAgent` asks `loginwindow` for it within a second
+of the viewer's detach (`/usr/bin/log show`, never the shell's `log`), so a
+person who looks in and leaves has locked it, and a take runs under it.
+
 ### What runs, established by running it
 
 - **The prefix boots and the paths need no re-plumbing.**
