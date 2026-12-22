@@ -12861,12 +12861,67 @@ A packet's selection was read, and not whether its game stands up in ours: the p
 - Another size than 1920 x 1080, and what lies between the fourth pixels.
 - That the original's answer over a button of the bar is the same with a stroke held: every capture is clear.
 
-## 119. Reserved for the next item on the client track
+## 119. Five arms the readers ran (item 5526, `docs/CLIENT_FIDELITY.md` F38, F41, F06; `docs/PLAY.md` P21)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+Found by the pass's readers C and D (2026-12-22), each red first by a press at `App::deliver`. The sixth, a chat under
+the negotiation screen (C12), is neither run nor built.
+
+### 119.1 The end window asked for while it is open
+
+`EndGameWin::exec@0083bcc0` :70 returns while `Window::modal == &end_game_win`. **Run** (`pass-1232/c/endmenu.py`,
+run1164): F10 from the `~` console goes the whole route, `exec` is entered, the focus stays 0. Ours ran the opening again
+and put the focus back on Examine Map, so F10, Escape, Space examined the map: trail `xx--` against `x---`. Now
+`App::option_menu` returns there. The test is on the top modal window: with a chat box or the diplomacy screen opened
+over the end window, `exec` runs again (a reading of the same line).
+
+### 119.2 A box under the console is released
+
+`exec`'s loop (:71 to :73) releases every modal window, a chat box under the `~` console with them (**run**,
+`pass-1232/c/under.py`). In ours the console clears `Input::console` for the key it forwards, so `Input::release` took
+its other branch and left `Input::under`. It asks `under` first now; the console's own line stands.
+
+### 119.3 A key the map holds no entry for does nothing
+
+`KeyMap::lookup@007d4780` compares the whole key, and `exec_keymap(KEYMAP_NONE)` has no arm. **Run** on shift F10, shift
+Escape and ctrl Escape. In ours an arm matched the named key or the character alone. `wholekey::BOUND` is the 78 virtual
+keys the install's `default_keys` binds in a mode a game's panel reaches, each with its modifiers, checked against the
+install; `App::game_key` returns on any other.
+
+**The count**: every whole key with no entry, with nothing and with a Citizen selected, live, decided and under the
+menu: 1,476 presses, 0 act. **Before the build 391 of the first 1,416 acted**; the other 60 are the ten whole keys only
+the script editor's mode binds, added to the sweep with the build, their red not counted. What acted: Pause under every modifier (an order), `=` and `-` under shift or ctrl (a speed
+order), ctrl P (the pause), Escape, PageUp, PageDown and Home under modifiers, ctrl shift Q (the quit question), and any
+unbound letter in a decided game, which cleared the armed pick.
+
+**The other F keys under a modifier**: F1 to F8 are the hot keys plain, shift, ctrl and both, and nothing under alt but
+their debug entries. F9 is the diplomacy screen plain alone; shift F9 and ctrl F9 are bound only in the script editor's
+mode, which no game's panel reaches. F10 is the menu plain alone; ctrl F10 is another entry, the objectives (88, option
+93), whose run left the packet: it opened the menu in ours and does nothing now, the window not being built.
+
+### 119.4 A pick let go in a decided game
+
+`Options::picked_spot@00721c40` :399 returns under `semaphore[0] & 0x40`, ahead of every arm and every `reset`, so **the
+pick stays armed**. A reading. Ours issued the move and the building; `Input::picked_spot` returns there now, for the
+pick, the garrison, the craft and the placement alike.
+
+### 119.5 The reveal is read live
+
+The display reveal is `semaphore[0] & 0x42` at each call (`Console::find_good@007c54c0` :48 and :96;
+`Console::on_left_up@007cde90` :317, :547, :594, :636), and `0x40` is the decided bit. Ours read the fog once, as the game
+started. `App::read_reveal` writes `Input::reveal` ahead of each event and each present: no fog drawn, or the game decided.
+
+`WallOut::is_force_construction@0063e220` exits besides on the seat's `flags & 0xd0`, the seat out: `Input::out`, off
+`leaders.defeated`. **Run**: `force_site.py`'s two new cases, `G` (`semaphore[0] | 0x40`) and `x` (the seat's
+`flags | 0x40`), on run2538's 464 rows and run1992's 432: no building is a site under either, the eight older answers
+unmoved, and ours gives all 8,960 (4,640 and 4,320).
+
+### 119.6 What is not established
+
+- C12: a chat sent with the negotiation screen up (`LeaderOut::issue_chat@006d2c50`'s arm for
+  `DIPLO_NEGOTIATE_OPTIONS`), read and never run.
+- Whether the fog is still drawn over a decided game: the drawing readers of the bit were not asked, and ours draws it.
+- `flags & 0xd0` holds `leave_game`'s `0x10` as well; ours has the defeated leader alone. A tournament is not carried.
+- Entries bound and not built whose key runs a neighbour's arm in ours (parked 5526a).
 
 ## 120. Reserved for the next item on the client track
 
