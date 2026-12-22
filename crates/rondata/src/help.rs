@@ -60,9 +60,17 @@ const AGES: std::ops::Range<i32> = 0x220..0x227;
 /// `internal_strings.xml` by slot: every `STRING` in file order, an empty
 /// `<STRING/>` taking its slot (the loader is positional).
 pub fn internal_strings(install: &Path) -> Option<Vec<String>> {
-    let path = install.join("Data/internal_strings.xml");
-    let text = crate::read(&path).ok()?;
-    let doc = crate::parse(&path, &text).ok()?;
+    strings(&install.join("Data/internal_strings.xml"))
+}
+
+/// `translated_strings.xml` by slot (`loc_str_array`), read the same way.
+pub fn translated_strings(install: &Path) -> Option<Vec<String>> {
+    strings(&install.join("Data/translated_strings.xml"))
+}
+
+fn strings(path: &Path) -> Option<Vec<String>> {
+    let text = crate::read(path).ok()?;
+    let doc = crate::parse(path, &text).ok()?;
     Some(
         doc.descendants()
             .filter(|n| n.has_tag_name("STRING"))

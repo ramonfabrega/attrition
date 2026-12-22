@@ -1868,6 +1868,19 @@ impl Sim {
         sink.out
     }
 
+    /// `LeaderData::chat_status[j]` (`+0x54`) of leader `w`, as `Game::init_teams` leaves it: 0 for a seated slot in
+    /// a game without teams or of `w`'s own team in one with them, else 1. No order that rewrites it is modelled.
+    pub fn chat_status(&self, w: Player, j: Player) -> i32 {
+        let sided = self.is_team_game() || matches!(self.ai.lobby.team_style, 8..=10);
+        self.chat_status_of(w as usize, j as usize, sided)
+    }
+
+    fn chat_status_of(&self, w: usize, j: usize, sided: bool) -> i32 {
+        let team = |p: usize| self.leaders.team.get(p).copied().unwrap_or(8);
+        let same = w == j || ((0..4).contains(&team(w)) && team(w) == team(j));
+        i32::from(!(j < self.leader_seats() && (!sided || same)))
+    }
+
     fn walk_leader(&self, who: Player, pre: &LeadersPrecomp, sink: &mut impl LeaderSink) {
         let record = i16::from(who);
         let (f1, f2) = self.leader_flag_words(who);
@@ -2366,14 +2379,9 @@ impl Sim {
             // `Game::init_rules_and_teams` writes the slot's own number.
             arm::F_TEAM_COLOR => sink.leaf_scalar(name, width, Some(w as i64)),
             arm::F_CHAT_STATUS => {
-                let team = |p: usize| self.leaders.team.get(p).copied().unwrap_or(8);
-                let is_team = |a: usize, b: usize| {
-                    a == b || ((0..4).contains(&team(a)) && team(a) == team(b))
-                };
                 let mut buf = [0i32; 8];
                 for (j, slot) in buf[..count.min(8)].iter_mut().enumerate() {
-                    *slot =
-                        i32::from(!(j < players && ((!pre.teams && !pre.coop) || is_team(w, j))));
+                    *slot = self.chat_status_of(w, j, pre.teams || pre.coop);
                 }
                 sink.leaf_slice_i32(name, width, count, &buf[..count.min(8)]);
             }

@@ -1367,6 +1367,7 @@ impl App {
         let good_volumes = world.good_volumes.clone();
         let item_volumes = world.item_volumes.clone();
         let reveal = world.fog.is_none();
+        let chat_words = input::Input::words_of(&args.install);
         let click_drag = args
             .prefs
             .as_deref()
@@ -1406,6 +1407,7 @@ impl App {
                 good_volumes,
                 item_volumes,
                 reveal,
+                chat_words,
                 ..input::Input::new(0)
             },
             cursor: (0, 0),
@@ -1466,6 +1468,7 @@ impl App {
             mods: self.input.mods,
             // The chat box is one window for the program's life (§109.7).
             chat_result: self.input.chat_result,
+            chat_words: std::mem::take(&mut self.input.chat_words),
             ..input::Input::new(self.input.player)
         };
         self.left_down = None;

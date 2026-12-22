@@ -11549,7 +11549,7 @@ packet, `Console::on_key_down` to `Options::exec` whole, into `~/ron-data/chat-r
 - **Enter, Escape and F10 are whole keys.** A modifier leaves the box open and the line as it is.
 - **The four keys open four boxes**: `special_flags` 0, and 1, 2, 3 for shift, ctrl and alt; shift and ctrl together
   open none. Ours keeps the flag and mints nothing for a plain line at 1 to 3, where it minted the plain chat. The
-  cheat arm ignores the flag on both sides. **These are the three cells that part**: the prefixes are not built (5496a).
+  cheat arm ignores the flag on both sides. ~~These are the three cells that part~~: built, §117.1 (item 5497).
 - **The edit box** (`crate::editbox`): a caret, a selection, Left, Right, Home, End, Delete, ctrl A, C, V, X, 128
   characters. Backspace and Delete with shift or ctrl do nothing. Three of its answers are odd and are ours too:
   - ctrl Left looks for a space from a place counted from the text's end, so it can land past the caret (`words_1`:
@@ -12721,6 +12721,29 @@ A stub the pass lands so two client items' sections never touch adjacent
 lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
 own words and edits nothing here; the item's worker renames the heading
 and writes the section in the stub's place.
+
+## 117. The three chats, the end window's keys and its buttons, and View Playback (item 5497)
+
+### 117.1 A line to all, to allies, to enemies
+
+*Item 5497, 2026-12-22. `tools/recomp/chat_send.py` runs `LeaderOut::issue_chat@006d2c50` whole on run1164's packet, the
+`CommandManager::issue_chat` under it too, and decodes the package: 312 rows over twelve tables of live leaders, allies
+and muted slots, exit 0 (`~/ron-data/chat-release/run1164-5497-send.tsv`).*
+
+- **The arm** is the box's flag, or the line's first character over it: `*` and `!` to all, `;` to allies, `:` to
+  enemies, `@` a fifth word and everyone. The character is dropped, one only (`*;hi` keeps its `;`).
+- **Each arm puts a word ahead**, `translated_strings.xml`'s slots 2288, 2289, 2290, 2293 and 3911
+  (`input::CHAT_WORD_SLOTS`, read from the install). The spaces are trimmed after the word is on, so a blank line to all
+  sends the word alone.
+- **Who hears it**: the sender always; all, the allies both ways, or the rest. A mute does not count.
+- **The plain box**: everyone whose `chat_status` toward the sender is 0. Of two nations, the line as typed. Of three
+  or more, the word its hearers spell: to all where none is muted; to allies or to enemies where they are exactly the
+  hearers; else none. No hearer at all is slot 2293's, at any count.
+- **Ours**: `input::chat_reach` gives all 48 rows of the line `hi`; `driven::chat` 3 cells parting → 0. `chat_status` is
+  `Sim::chat_status`, the checksum's own formula of `Game::init_teams`.
+
+**Not built**: one hearer of three nations or more whose kind has a muted member, where the original writes `<To`, the
+leader's name and `>`; ours mints nothing. A line that begins with a digit or a sign (4250a).
 
 ## 120. Reserved for the next item on the client track
 
