@@ -1934,6 +1934,27 @@ impl Stream {
                     done.skip(&it.cmd, why);
                 }
             }
+            // **The profile's options** (item 5516): the order names its
+            // leader. The mask is a `BitMask<8>`, its bits the last four
+            // bytes, and `init`'s record reads the first of those alone.
+            Command::LeaderOptions {
+                who,
+                peasants,
+                peasants_wait,
+                buildings,
+                mask,
+            } => match sim::Player::try_from(*who) {
+                Ok(who) => built.sim.command().process_leader_options(
+                    who,
+                    sim::units::stance::LeaderOptions {
+                        peasants: *peasants,
+                        peasants_wait: *peasants_wait,
+                        buildings: *buildings,
+                        flags: mask[12],
+                    },
+                ),
+                Err(_) => done.skip(&it.cmd, "who out of range"),
+            },
             // The window's own clock (`App::input`), as `pause` is the turn
             // control's: nothing the simulation keeps.
             Command::SpeedUp | Command::SpeedDown => {

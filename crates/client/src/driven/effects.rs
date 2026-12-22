@@ -176,17 +176,60 @@ fn constructed(s: &str, into: &mut BTreeSet<String>) {
     }
 }
 
+/// The kinds the functions of one of `rondata`'s files hand out: a `pub fn`
+/// whose signature answers a `Command`, by its name and what its own body
+/// constructs. The decoder's builds none itself, so it names nothing.
+fn handed(s: &str, into: &mut Vec<(String, BTreeSet<String>)>) {
+    for (at, _) in s.match_indices("pub fn ") {
+        let sig = &s[at + 7..];
+        let Some(open) = sig.find(['{', ';']).filter(|&i| sig[i..].starts_with('{')) else {
+            continue;
+        };
+        let answers = sig[..open].rsplit_once("->").map_or("", |r| r.1);
+        if !answers.contains("Command") {
+            continue;
+        }
+        let name = sig.split(['(', '<']).next().unwrap_or("").to_string();
+        let mut kinds = BTreeSet::new();
+        constructed(&sig[open..past(sig.as_bytes(), open)], &mut kinds);
+        if !kinds.is_empty() {
+            into.push((name, kinds));
+        }
+    }
+}
+
 /// **The kinds the client mints**, by variant name: every file `main.rs`
-/// reaches by its `mod` lines, what `#[cfg(test)]` covers left out.
+/// reaches by its `mod` lines, what `#[cfg(test)]` covers left out, and
+/// what a function of `rondata`'s that one of them calls hands it (item
+/// 5516: `leader_options` is built in `rondata::prefs`).
 fn minted_kinds() -> BTreeSet<String> {
     let src = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("src");
+    let ours = sources(src.join("main.rs"), src.clone());
+    let lib = src.join("../../rondata/src");
+    let mut handed_out = Vec::new();
+    for s in sources(lib.join("lib.rs"), lib) {
+        handed(&s, &mut handed_out);
+    }
     let mut kinds = BTreeSet::new();
-    let mut open = vec![(src.join("main.rs"), src)];
+    for s in &ours {
+        constructed(s, &mut kinds);
+        for (name, built) in &handed_out {
+            if s.contains(&format!("{name}(")) {
+                kinds.extend(built.iter().cloned());
+            }
+        }
+    }
+    kinds
+}
+
+/// The text of every file `root` reaches by its `mod` lines, tests out.
+fn sources(root: PathBuf, src: PathBuf) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut open = vec![(root, src)];
     while let Some((file, dir)) = open.pop() {
         let text =
             std::fs::read_to_string(&file).unwrap_or_else(|e| panic!("{}: {e}", file.display()));
         let s = without_tests(code(&text));
-        constructed(&s, &mut kinds);
         for line in s.lines() {
             let line = line.trim();
             let line = line.strip_prefix("pub ").unwrap_or(line);
@@ -195,8 +238,9 @@ fn minted_kinds() -> BTreeSet<String> {
                 open.push((dir.join(format!("{m}.rs")), dir.join(m)));
             }
         }
+        out.push(s);
     }
-    kinds
+    out
 }
 
 /// The scan reads constructions and not patterns, and nothing of a test's.
@@ -219,6 +263,16 @@ fn the_scan_reads_what_is_constructed() {
     constructed(&without_tests(code(s)), &mut got);
     let got: Vec<&str> = got.iter().map(String::as_str).collect();
     assert_eq!(got, ["Halt", "Patrol", "Sell"]);
+    let lib = r"
+        pub fn issue(&self, who: i32) -> Command { Command::Halt }
+        pub fn read(c: &mut Cur) -> Result<Command, Error> { one(c) }
+        fn one(c: &mut Cur) -> Result<Command, Error> { Ok(Command::Alarm) }
+        pub fn skip(c: &Command) { f(Command::Recall) }
+    ";
+    let mut got = Vec::new();
+    handed(&without_tests(code(lib)), &mut got);
+    let halt = BTreeSet::from(["Halt".to_string()]);
+    assert_eq!(got, [("issue".to_string(), halt)]);
 }
 
 /// A hash of everything the simulation prints of itself.
@@ -727,14 +781,22 @@ fn cases(s: &Stage) -> Vec<Case> {
         text: "hello".into(),
     };
     add("chat", no(), None, chat);
+    // A profile that is not the fresh one: the fresh one's record is
+    // `init`'s own, and changes nothing (`docs/CLIENT_INPUT.md` §26.1).
+    let prefs = rondata::prefs::Prefs {
+        peasants: 1,
+        ..rondata::prefs::Prefs::FRESH
+    };
+    add("leader_options", no(), None, prefs.issue_leader_option(0));
     all
 }
 
 /// The kinds every case of which acts, of the kinds minted: 34 of 47 as
 /// item 5498 found the pump, 38 of 47 with its arms, `resign` since (a
 /// `--drive` line of item 5492 mints it), the four of item 5499 and the Carrier's
-/// launch of item 5515.
-const EFFECTS: (usize, usize) = (44, 48);
+/// launch of item 5515. The 49th is item 5516's: the scan read the client's
+/// files alone, and `leader_options` is built in `rondata::prefs`.
+const EFFECTS: (usize, usize) = (45, 49);
 
 /// **The cases that act on nothing, each with what it lacks**, the reason
 /// as `Applied` gives it, or `""` for one the pump calls answered and the
