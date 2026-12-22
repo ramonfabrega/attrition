@@ -1116,14 +1116,15 @@ pub(crate) const fn apply_rate(cost: i32, rate: i32) -> i32 {
     (scaled + ((scaled >> 31) & 0xff)) >> 8
 }
 
-/// What a player is actually charged, per resource.
+/// `TypeData::get_cost` asked for each of the six goods.
 ///
-/// Unavailable resources come back as zero — `Type::pay_cost` charges only the
-/// available ones — and their prices are redirected into whatever the tables
-/// name, through [`redirected_cost`]. The redirected amount is the source
-/// resource's own full price, added after the target's own discounts, which is
-/// where the original adds it.
-pub fn charges(
+/// **A good the player cannot use keeps its own price here**, beside the
+/// redirect that charges it elsewhere: the original's `get_cost` tests nothing
+/// of the good it is asked for, and it is each caller that asks `type_avail`
+/// first. A caller that does not, or that asks it of another leader, reads
+/// this one: a Coinage before the Classical Age is 210 food, 60 timber **and
+/// 140 knowledge** (item 5534). [`payable`] is the rest's.
+pub fn costs(
     t: &Tuning,
     price: &Price,
     counts: Counts,
@@ -1137,14 +1138,37 @@ pub fn charges(
         discovered,
         redirects,
     };
-    let mut out = [0; RESOURCES];
-    for r in Resource::ALL {
-        if !available[r.index()] {
-            continue;
+    Resource::ALL.map(|r| redirected_cost(t, price, r, counts, m, goods, 0))
+}
+
+/// [`costs`] with the goods the player cannot use at zero: what a player is
+/// actually charged, since `Type::pay_cost` charges only the available ones.
+/// The price of an unavailable good has gone into whatever the tables name,
+/// through [`redirected_cost`]: the source resource's own full price, added
+/// after the target's own discounts, which is where the original adds it.
+pub fn payable(mut costs: [i32; RESOURCES], available: &[bool; RESOURCES]) -> [i32; RESOURCES] {
+    for (c, &a) in costs.iter_mut().zip(available) {
+        if !a {
+            *c = 0;
         }
-        out[r.index()] = redirected_cost(t, price, r, counts, m, goods, 0);
     }
-    out
+    costs
+}
+
+/// What a player is actually charged, per resource: [`payable`] of [`costs`].
+pub fn charges(
+    t: &Tuning,
+    price: &Price,
+    counts: Counts,
+    m: &Modifiers,
+    available: &[bool; RESOURCES],
+    discovered: &[bool; RESOURCES],
+    redirects: &Redirects,
+) -> [i32; RESOURCES] {
+    payable(
+        costs(t, price, counts, m, available, discovered, redirects),
+        available,
+    )
 }
 
 /// The sentinel `TypeData::can_pay_cost` returns when nothing constrains the

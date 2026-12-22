@@ -1128,7 +1128,7 @@ impl Sim {
     /// other building reads its own type's pair (`0x665966`). A Small City
     /// offered beside two Large Cities is priced as the third city, not the
     /// first Small one.
-    pub fn building_price(&self, who: Player, ty: usize) -> [i32; RESOURCES] {
+    pub fn building_costs(&self, who: Player, ty: usize) -> [i32; RESOURCES] {
         if self.iroquois_free_senate(who, ty) {
             return [0; RESOURCES];
         }
@@ -1176,7 +1176,7 @@ impl Sim {
         let holdings = &self.economy.holdings[who as usize];
         let (rare_goods, gypsum) = self.rare_goods_discounts(who);
         let (marble, egyptian_wonders) = self.wonder_tail_discounts(who, wonder);
-        cost::charges(
+        cost::costs(
             &self.tables.tuning,
             &self.tables.build_types[ty].price,
             cost::Counts {
