@@ -278,6 +278,15 @@ pub fn virtual_key(key: &Key, bare: Option<char>) -> Option<i32> {
     }
 }
 
+/// **The key a keypad key arrives as** (item 5525, `docs/CLIENT_INPUT.md`
+/// §113.6): `d3dgl.dll`'s window procedure turns `VK_NUMPAD0` to `9` into
+/// `0` to `9` and `VK_DECIMAL` into `VK_OEM_PERIOD` (`0x10012750`) before
+/// `SysMessageHandler::OnKey@00549450`, whatever character a layout puts on
+/// the point. `pad` is `Delivered::Key`'s.
+pub fn folded(pad: u8) -> char {
+    char::from_digit(pad.into(), 10).unwrap_or('.')
+}
+
 /// The function keys, `VK_F1` (`0x70`) on, in order.
 pub const F_KEYS: [NamedKey; 12] = [
     NamedKey::F1,

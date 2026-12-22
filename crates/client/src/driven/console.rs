@@ -121,7 +121,7 @@ pub(super) fn press(d: &mut Driver, name: &str) {
         key = rest;
     }
     // A keypad digit: its character, and the key it is.
-    let pad = key.strip_prefix("pad").and_then(|n| n.parse().ok());
+    let pad: Option<u8> = key.strip_prefix("pad").and_then(|n| n.parse().ok());
     let k = match key.strip_prefix("pad").unwrap_or(key) {
         "space" => named(NamedKey::Space),
         "enter" => named(NamedKey::Enter),
@@ -149,9 +149,19 @@ pub(super) fn press(d: &mut Driver, name: &str) {
         other => panic!("key {other}"),
     };
     mods(d, ctrl, alt, shift);
-    d.app.pad_key = pad;
-    d.key(k);
-    d.app.pad_key = None;
+    match pad {
+        Some(digit) => {
+            for down in [true, false] {
+                d.app.deliver(crate::Delivered::Key {
+                    key: k.clone(),
+                    bare: char::from_digit(u32::from(digit), 10),
+                    pad,
+                    down,
+                });
+            }
+        }
+        None => d.key(k),
+    }
     mods(d, false, false, false);
 }
 

@@ -58,23 +58,12 @@ fn the_keypad_pans_and_a_capture_holds_the_keys_and_no_edge() {
         pad(&mut d, digit, false);
         assert_eq!(d.app.camera, at, "keypad {digit} panned");
     }
-    // 3 and 9 are the zoom's twins (143, 144; item 5506, §113.4): a press
-    // is PageDown's and PageUp's step, held it pans nothing, and with a
-    // modifier it is no entry.
-    for (digit, page) in [(3, NamedKey::PageDown), (9, NamedKey::PageUp)] {
-        d.key(named(page));
-        let by_page = d.app.camera;
-        assert_ne!(by_page, at, "{page:?} did not zoom");
-        d.app.camera = at;
+    // 3 and 9 are the digits to the console (item 5525), so entries 143
+    // and 144, the zoom's twins, are on no key a press reaches.
+    for digit in [3, 9] {
         pad(&mut d, digit, true);
         pad(&mut d, digit, false);
-        assert_eq!(d.app.camera, by_page, "keypad {digit} and {page:?}");
-        d.app.camera = at;
-        d.app.input.mods.shift = true;
-        pad(&mut d, digit, true);
-        pad(&mut d, digit, false);
-        d.app.input.mods.shift = false;
-        assert_eq!(d.app.camera, at, "keypad {digit} zoomed under shift");
+        assert_eq!(d.app.camera, at, "keypad {digit} zoomed");
     }
     // Under ctrl the keypad pans nothing.
     d.app.input.mods.ctrl = true;
@@ -132,8 +121,8 @@ fn the_keypad_pans_and_a_capture_holds_the_keys_and_no_edge() {
         "the arrow did not pan with the screen shut"
     );
 
-    // No order of the window's. What a keypad digit feeds beside its pan
-    // is the top row's digit still (parked 5384a).
+    // No order of the window's: beside its pan a keypad digit is the top
+    // row's (item 5525), a recall, which mints nothing.
     assert!(d.app.issued.is_empty(), "issued {:?}", d.app.issued);
 }
 

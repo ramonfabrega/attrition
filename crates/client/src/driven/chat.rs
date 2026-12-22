@@ -131,7 +131,7 @@ words_7_ctrl_right ; enter =a_bc_d_ef home right right right right right right r
 words_8_ctrl_left ; enter =a_bc_d_ef home right right right right right right right right ctrl+left ; - ; 0 ; a_bc_d_ef ; 1 ; 1 ; open ; -
 words_8_ctrl_right ; enter =a_bc_d_ef home right right right right right right right right ctrl+right ; - ; 0 ; a_bc_d_ef ; 9 ; 9 ; open ; -
 edit_right_held ; enter =ab_cd home shift+end right ; - ; 0 ; ab_cd ; 5 ; 0 ; open ; -
-edit_pad ; enter =ab_cd pad4 pad4 pad6 pad5 ; - ; 0 ; ab_c5d ; 5 ; 5 ; open ; -
+edit_pad ; enter =ab_cd pad4 pad4 pad6 pad5 ; - ; 0 ; ab_cd4465 ; 9 ; 9 ; open ; -
 edit_empty ; enter left right home end back delete ; - ; 0 ; - ; 0 ; 0 ; open ; -
 edit_space ; enter =_ ; - ; 0 ; _ ; 1 ; 1 ; open ; -";
 
