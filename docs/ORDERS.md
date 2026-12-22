@@ -8171,7 +8171,7 @@ out of its reach (run1539's `0/6` on 742, the Barracks unseen until
 - not a `NUCLEARMISSILE`, or `can_nuke` (once a call).
 
 Then every member that came through, missile or plane: `is_ally ||
-war_allowed` (SEAM: always).
+war_allowed` (built, item 5516).
 
 It gives `add_strafe_order(target, base, 1, QUEUE_NEW, 1)`: a strafe on
 the target, home the base, `mandatory 1`, the action bit, `returning 0`,
@@ -8229,7 +8229,7 @@ and `last_pitch` 0.0, `avg_speed` 25, the unit one step north at (11424,
   so `do_strafe` plays `CHAR_ATTACK2` and the release events fire, as a
   Bomber's do. Its round is exact (§39.2). Its second gun and the
   landing's walk are §39.3, parked.
-- SEAMs: `MISSILE_DEFENSE_BONUS`, `war_allowed`, the `NUCLEARMISSILE`
+- SEAMs: `MISSILE_DEFENSE_BONUS`, ~~`war_allowed`~~ (item 5516), the `NUCLEARMISSILE`
   arm and a missile silo's `do_missile_launch`; the base's vslot `0xf0`
   in `do_launch` (in `land_plane` it is built, §40);
   a strafe home to another, full base turned `AirPatrolOrder`; ~~two planes

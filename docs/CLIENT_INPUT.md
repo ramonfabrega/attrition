@@ -2599,7 +2599,7 @@ zero. `peasants_wait` becomes 2 when the prefs' own is nonzero, and 0 otherwise.
 Our lobby page holds what the `GAMEINFO` block prints, and nothing of the profile's. So it cannot mint the order as
 it stands. Every file of ours carries a recording's value, `lo[0]`. That value changes nothing in the original:
 `process_leader_options@009441d0` pushes onto units and buildings only the fields that differ from `init`'s. A minted
-value other than that one would need the sim to carry `process_leader_options`, the SEAM `Sim::build_stance` names.
+value other than that one reaches `Sim::process_leader_options` since item 5516 (§110.7).
 
 **Item 4289: the layer mints it from its own prefs** (DECISIONS 136 §4). `rondata::prefs::Prefs` is the profile's
 four fields the order reads (`prefs`, `peasants`, `peasants_wait`, `buildings`, the PDB's `PlayerPrefs_u_0_s_0`
@@ -2729,7 +2729,7 @@ farm `0/2007`, at the point it stood on before the garrison (§23.4's 6750 row).
   `process_leader_options`. A page row for the auto-manage prefs would mint the 50 through `synch_with_prefs`, but a
   file carrying any other value than the recordings' needs that processor first (parked 4280b).~~ Minted from the
   layer's own prefs, the fresh profile's, with no control (item 4289, §26.1). A value other than the fresh profile's
-  still needs `process_leader_options` (parked 4280b). The sample's prefs word is known only in the five bits the
+  is carried since item 5516 (§110.7). The sample's prefs word is known only in the five bits the
   order reads.
 - ~~**`stance`'s issuer**: `GroupOut::issue_stance@0070b100` has no direct caller in the export. Its caller, and what
   `stance(−1)` on a building does, are not read.~~ Read in §27.1: `Options::do_stance@00721480` writes the order
@@ -11529,7 +11529,8 @@ group pushed with nothing behind it, because every entry pushes first and a push
 | built | **38 of 47** | 47 of 56 |
 | with `resign`, a `--drive` line of item 5492 | **39 of 48** | 48 of 57 |
 | with item 5499's four (§110.5) | 43 of 48 | 52 of 57 |
-| with item 5515's Carrier (§110.6) | **44 of 48** | 53 of 57 |
+| with item 5515's Carrier (§110.6) | 44 of 48 | 53 of 57 |
+| with `leader_options`, the 49th (§110.7) | **45 of 49** | 55 of 59 |
 
 | built | entry |
 |---|---|
@@ -11568,9 +11569,10 @@ the pump wants one.
   document's (`docs/ORDERS.md` §27; `docs/GOLDEN.md` §22, §25, §42, §49, §158, §159, §163), and no playback carries a client's.
 - ~~A plane on patrol ordered to strike flies on (5498a), run and not read past the SEAM's own words.~~ Built, §110.5.
 - **A Silo's `attack_ground`** (option 34 on a building): the pump skips it by name. `Group::action_attack_ground`'s
-  building arm hands the missiles inside to `action_air_attack_ground`, whose missile arms are that entry's SEAM (5499b).
+  building arm hands the missiles inside to `action_air_attack_ground`, whose missile arms are that entry's SEAM (5499b, 5516a).
 - **A Catapult's walk into range** (§110.5): one reading, run in ours alone. run1029's point is in range.
-- The scan does not see a `Command` built by a function of another crate, or under a renamed import.
+- The scan sees a `Command` built in `rondata` only in the body of a `pub fn` that answers one and that the client
+  calls by name (§110.7), and none under a renamed import.
 - `Player::resign`'s `flags | 0x40`, its message and its sound; a `resign` naming another slot than its issuer's.
 - The original has not played a client's `halt`: no playback carries one.
 
@@ -11687,6 +11689,30 @@ else, its own plane always and another under `num_aircraft_limit`.
   holds seven planes in `launching` on 978. Nor is a strike off a selected Carrier (`action_launch_flight`), nor a
   flight home that names one.
 - Whether a computer's Carrier sorties: `do_launch`'s computer arm asks the host only whether it is a silo. No game was walked for it.
+
+### 110.7 The seams the readers of 2026-12-21 named (item 5516)
+
+Each is one reading at the address, built red first; no record of the original's reaches any of them.
+
+| seam | at the address | built |
+|---|---|---|
+| a trade's far end, named and closed | `CommandPackage::process_trade@00948b20:54-:59`: an end is open (`+8 & 1`) or not named (a negative half), else there is no `action_trade` | `input::group_trade` |
+| a strike before the war is allowed | `Group::action_flight@006fb260:511` (`6fbe61`): the target's owner an ally, or `Game::war_allowed`; a missile and a plane both end there | `Sim::strike_from_inside` |
+| a ground attack before it | `UnitTypeData::can_attack_ground@0061db20`'s head inlines `war_allowed`: no order is laid, and a standing one is killed on its next step | `Sim::can_attack_ground` |
+| `leader_options` | `CommandPackage::process_leader_options@009441d0`, below | `Sim::process_leader_options` |
+| a route or a ground attack behind an inserted order | `Group::finish_insert@0070e620`, cases `0xf` and `0x17`: `action_trade` on the copy's two ends and `action_attack_ground` on its point, at `QUEUE_LAST` | `SimInsert` |
+
+- **`process_leader_options` takes the record whole and pushes only what changed.** `peasants` goes to the types `0x32`
+  and `0x33` by `Unit::set_stance` (the captain and its chain) and to every worker building's `+0x7e`. `buildings` goes to
+  every combat unit's own `+0xb1`, no chain walked, and to every combat building. Mask bit 1 is a Scout's `unit_masks &
+  0x800000`: cleared with the bit, set again only for a leader of some transport level. Bits 3 and 4 are the packers' and
+  the casters', 0 with the bit set and 1 with it clear. `peasants_wait`, bit 0 and bit 5 are read where they are used.
+- **It is the 49th kind the client mints.** `rondata::prefs` builds it, where the scan did not look. The client mints the
+  fresh profile's, which is `init`'s own record and changes nothing, so the lister's case is a profile with `peasants` 1.
+  The denominator is what our client's source builds, not what the original's stream carries (68 `issue_*` functions).
+
+**Not established.** The feedback a refused strike gives (`say_no_war`) is not built. A far end that is open and is no city is
+no far end here, where the original stores its number. A Silo's `attack_ground` stands as §110.4 has it (5516a).
 
 ## 111. The end window's whole keys, and the focus a console's key clears (item 5492, `docs/CLIENT_FIDELITY.md` F38)
 

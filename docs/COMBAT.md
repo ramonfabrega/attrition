@@ -11060,7 +11060,7 @@ Three residues past the word. The first two are pinned in the value test:
   `docs/CLIENT_INPUT.md` §110.5; its walk into range is one reading.
 - **`unit_masks |= 0x11000`** is not kept by this crate, which is the
   same as its strike.
-- **The rush-rules gate** in `can_attack_ground`.
+- ~~**The rush-rules gate** in `can_attack_ground`.~~ Built (item 5516).
 
 ### 57.8 Coverage
 
