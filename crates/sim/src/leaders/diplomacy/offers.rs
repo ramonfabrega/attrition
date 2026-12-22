@@ -615,26 +615,6 @@ impl Sim {
         }
         if !self.not_at_war(me, t) {
             crate::seam!("own_peace");
-            if std::env::var_os("RON_OWN_PEACE").is_some() {
-                let (mp, tp) = (me as Player, t as Player);
-                if self.frame < 2_600 {
-                    eprintln!(
-                        "OWNPEACE {} {me}->{t} weak {} agenda {:#x} last {} dip {:?} / {:?}",
-                        self.frame,
-                        self.ai.ai[me].weak[t],
-                        self.leaders.agendas[me][t],
-                        self.ai.ai[t].got_diplo_message,
-                        self.leaders.tribute[me].dip[t],
-                        self.leaders.tribute[t].dip[me]
-                    );
-                }
-                self.action_clear_all(mp, tp);
-                self.action_treaty(mp, tp, 1);
-                self.ai.ai[t].got_diplo_message = self.frame;
-                self.leaders.agendas[me][t] |= 8;
-                self.action_respond(mp, tp, 1);
-                self.say_no_war(me, t);
-            }
             return;
         }
         self.say_no_war(me, t);
