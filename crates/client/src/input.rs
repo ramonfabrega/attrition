@@ -3349,11 +3349,21 @@ pub struct Input {
     pub line: Option<String>,
     /// **`ChatBox::result`** (`+0x590`, item 5480, `docs/CLIENT_INPUT.md`
     /// §109): how the chat line last closed. `ChatBox::on_key_click
-    /// @0093d760` is its only writer, 0 on Enter and −1 on Escape; the
-    /// constructor and `ChatBox::exec` leave it alone, so it is 0 before
-    /// any line closes (§109.1). The rename popup and the `~` console are
-    /// other windows and never write it. [`Input::release`] reads it.
+    /// @0093d760` writes 0 on Enter and −1 on Escape and F10, and
+    /// `Options::exec@007188c0` −1 when a chat key finds the box open
+    /// ([`Input::chat_again`]); the constructor and `ChatBox::exec` leave it
+    /// alone, so it is 0 before any line closes (§109.1) and **stands from
+    /// one game to the next** (item 5496, §109.7). The rename popup and the
+    /// `~` console are other windows and never write it. [`Input::release`]
+    /// reads it.
     pub chat_result: i32,
+    /// `ChatBox::special_flags` (`+0x594`): the key that opened the line, 0
+    /// for Enter, 1, 2 and 3 for shift, ctrl and alt Enter (chat to all, to
+    /// allies, to enemies; the packet's `shut_*` rows). [`Input::chat`]
+    /// mints a plain line for 0 alone.
+    pub chat_flags: i32,
+    /// The chat line's caret and selection (item 5496, §109.7).
+    pub caret: crate::editbox::Caret,
     /// Whether the slot's own pause stands (item 4252): the turn control's
     /// bit, as the layer last set it. While it stands the window steps no
     /// frame, and every order is minted on the frame it stopped on.
@@ -5917,6 +5927,11 @@ impl Input {
                 text,
             }
         } else {
+            // The three targeted boxes prefix the install's own strings
+            // (§12.1), which are not built: nothing, never a plain chat.
+            if self.chat_flags != 0 {
+                return None;
+            }
             let first = line.chars().next()?;
             let starts_taunt = text
                 .chars()
@@ -5960,6 +5975,27 @@ impl Input {
             (Some(line), None) if self.chat_result == 0 => self.chat(frame, &line, view),
             _ => None,
         }
+    }
+
+    /// A key on the open chat line's edit box ([`crate::editbox::key`]).
+    pub fn edit(&mut self, ch: u32, vk: i32, clipboard: &mut crate::console::Clipboard) {
+        if let Some(line) = &mut self.line {
+            crate::editbox::key(line, &mut self.caret, CHAT_LIMIT, ch, vk, clipboard);
+        }
+    }
+
+    /// **`Options::exec@007188c0`'s chat arm on an open box** (options 0x52
+    /// to 0x55, item 5496): `result` −1 and the box closed, nothing sent.
+    /// Only the `~` console brings a chat key here with the box open: its
+    /// capture is asked ahead of the modal window, and it forwards shift,
+    /// ctrl and alt Enter. Whether a box stood open under it.
+    pub fn chat_again(&mut self) -> bool {
+        let open = matches!(self.under, Some((_, None)));
+        if open {
+            self.under = None;
+            self.chat_result = -1;
+        }
+        open
     }
 
     /// The console hides (`ConsoleWin::hide@007d6450` drops the capture):
@@ -6623,7 +6659,17 @@ impl Input {
         match ev {
             Event::Enter => match (self.line.take(), self.renaming.take()) {
                 (None, _) => {
+                    // Entries 96 to 99, each key whole; two modifiers name
+                    // no entry.
+                    self.chat_flags = match (self.mods.shift, self.mods.ctrl, self.mods.alt) {
+                        (false, false, false) => 0,
+                        (true, false, false) => 1,
+                        (false, true, false) => 2,
+                        (false, false, true) => 3,
+                        _ => return None,
+                    };
                     self.line = Some(String::new());
+                    self.caret = Default::default();
                     None
                 }
                 (Some(line), Some(o)) => Some((frame, play, vec![rename(self.player, o, &line)?])),
@@ -6647,7 +6693,9 @@ impl Input {
                 None
             }
             Event::Backspace => {
-                if let Some(line) = &mut self.line {
+                if self.renaming.is_none() && !self.console {
+                    self.edit(8, 8, &mut crate::console::Clipboard::Own(String::new()));
+                } else if let Some(line) = &mut self.line {
                     line.pop();
                 }
                 None
@@ -7022,6 +7070,11 @@ impl Input {
                     play,
                     vec![self.group(view.scene), spell(t, -1, -1, Pos { x: 0, y: 0 })],
                 ))
+            }
+            Event::Key(k) if self.line.is_some() && self.renaming.is_none() && !self.console => {
+                let none = &mut crate::console::Clipboard::Own(String::new());
+                self.edit(u32::from(k), 0, none);
+                None
             }
             Event::Key(k) if self.line.is_some() => {
                 let limit = if self.renaming.is_some() {

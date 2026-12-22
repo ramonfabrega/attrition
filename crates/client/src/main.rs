@@ -71,6 +71,7 @@ mod diplomacy;
 // events read off a file, a still at each name.
 mod drive;
 mod edge;
+mod editbox;
 mod endwin;
 mod event_walk;
 mod expose;
@@ -1462,6 +1463,8 @@ impl App {
             // `semaphore & 0x42`, under which A's search sees all.
             reveal: self.world.fog.is_none(),
             mods: self.input.mods,
+            // The chat box is one window for the program's life (§109.7).
+            chat_result: self.input.chat_result,
             ..input::Input::new(self.input.player)
         };
         self.left_down = None;
@@ -1926,16 +1929,23 @@ impl App {
             if console {
                 return self.console_key(key);
             }
-            // `ChatBox::on_key_click@0093d760`: the whole key F10
-            // (`0x79`, no modifier) is Escape's arm, `result` −1 and the
-            // line closed (item 5480, §109.6); the rename popup is
-            // another window.
-            let bare = !self.input.mods.shift && !self.input.mods.ctrl && !self.input.mods.alt;
-            let f10_closes = bare && self.input.renaming.is_none();
+            // `ChatBox::on_key_click@0093d760` compares Enter, Escape and
+            // F10 whole, F10 in Escape's arm; every other key is the edit
+            // box's (item 5496, §109.7). The rename popup is another window.
+            if self.input.renaming.is_none() {
+                let (ch, vk) = self.typed(key);
+                match vk {
+                    0x0d => self.input(input::Event::Enter),
+                    0x1b | 0x79 => self.input(input::Event::Escape),
+                    // A character's key that sends no `WM_CHAR`.
+                    _ if ch == 0 && matches!(key, Key::Character(_)) => {}
+                    _ => self.input.edit(ch, vk, &mut self.console_win.clipboard),
+                }
+                return;
+            }
             let ev = match key {
                 Key::Named(NamedKey::Enter) => Some(input::Event::Enter),
                 Key::Named(NamedKey::Escape) => Some(input::Event::Escape),
-                Key::Named(NamedKey::F10) if f10_closes => Some(input::Event::Escape),
                 Key::Named(NamedKey::Backspace) => Some(input::Event::Backspace),
                 Key::Named(NamedKey::Space) => Some(input::Event::Key(' ')),
                 Key::Character(c) => c.chars().next().map(input::Event::Key),
@@ -1956,31 +1966,10 @@ impl App {
     /// [`input::Input::console_line`]) and opens a new empty line, the
     /// console kept; a key the window declines is ours' game key.
     fn console_key(&mut self, key: &Key) {
-        let mods = self.input.mods;
-        // `~` is shift's character on the `` ` `` key (`VK_OEM_3`), and a
-        // press with no bare key beside it names the key all the same.
-        let vk = match (key, self.bare_key) {
-            (Key::Character(c), None) if c.as_str() == "~" => 0xc0,
-            _ => wholekey::virtual_key(key, self.bare_key).unwrap_or(0),
-        };
-        let vk = wholekey::whole(vk, mods);
-        let named = match key {
-            Key::Named(NamedKey::Space) => Some(0x20),
-            Key::Named(NamedKey::Enter) => Some(0x0d),
-            Key::Named(NamedKey::Backspace) => Some(console::back(mods.ctrl)),
-            Key::Named(NamedKey::Tab) => Some(0x09),
-            Key::Named(NamedKey::Escape) => Some(0x1b),
-            Key::Named(_) => Some(0),
-            _ => None,
-        };
-        let text = match key {
-            Key::Character(c) => self.bare_key.filter(|_| mods.ctrl).or(c.chars().next()),
-            _ => None,
-        };
-        let ch = console::char_of(named, text, mods.ctrl);
+        let (ch, vk) = self.typed(key);
         // A character's key that sends no `WM_CHAR` (ctrl and a digit) is
         // `on_key_down`'s alone, which declines it: nothing (§104.5).
-        if ch == 0 && text.is_some() {
+        if ch == 0 && matches!(key, Key::Character(_)) {
             return;
         }
         let mut line = self.input.line.clone().unwrap_or_default();
@@ -1999,6 +1988,10 @@ impl App {
                 // with no line open. The console is a key capture, so its
                 // line stands whatever the game key did with the lines, and
                 // a line the key opened stands under it (item 5495, §104.5).
+                // A chat key over an open box closes it (§109.7).
+                if vk & 0xffff == 0x0d && self.input.chat_again() {
+                    return;
+                }
                 let held = self.input.line.take();
                 self.input.console = false;
                 self.game_key(key);
@@ -2015,6 +2008,36 @@ impl App {
                 self.input.console = true;
             }
         }
+    }
+
+    /// The character a key types into an entry line (0 for none), as its
+    /// `WM_CHAR`, and its whole virtual key.
+    fn typed(&self, key: &Key) -> (u32, i32) {
+        let mods = self.input.mods;
+        // `~` is shift's character on the `` ` `` key (`VK_OEM_3`), and a
+        // press with no bare key beside it names the key all the same.
+        let vk = match (key, self.bare_key) {
+            (Key::Character(_), _) if self.pad_key.is_some_and(|d| d < 10) => {
+                0x60 + i32::from(self.pad_key.unwrap_or(0))
+            }
+            (Key::Character(c), None) if c.as_str() == "~" => 0xc0,
+            _ => wholekey::virtual_key(key, self.bare_key).unwrap_or(0),
+        };
+        let vk = wholekey::whole(vk, mods);
+        let named = match key {
+            Key::Named(NamedKey::Space) => Some(0x20),
+            Key::Named(NamedKey::Enter) => Some(0x0d),
+            Key::Named(NamedKey::Backspace) => Some(console::back(mods.ctrl)),
+            Key::Named(NamedKey::Tab) => Some(0x09),
+            Key::Named(NamedKey::Escape) => Some(0x1b),
+            Key::Named(_) => Some(0),
+            _ => None,
+        };
+        let text = match key {
+            Key::Character(c) => self.bare_key.filter(|_| mods.ctrl).or(c.chars().next()),
+            _ => None,
+        };
+        (console::char_of(named, text, mods.ctrl), vk)
     }
 
     /// **Whether a formation drag stands now**

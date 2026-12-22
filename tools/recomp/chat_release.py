@@ -195,6 +195,8 @@ def sequences():
             rows.append((f"under_{tag}_opens", ["CONSOLE", k]))
             rows.append((f"under_{tag}", [ENTER] + hi + ["CONSOLE", k, "HIDE", ENTER] + hi + ["END"]))
             rows.append((f"under_{tag}_twice", ["CONSOLE", k, k, "HIDE", ENTER] + hi + ["END"]))
+    rows.append(("shut_shift_ctrl", [mod(ENTER, "shift", "ctrl")]))
+    rows.append(("shut_shift_cheat", [mod(ENTER, "shift")] + word("cheat hi") + [ENTER]))
     for k in (ESCAPE, F10):
         for m_, _ in MODS:
             rows.append((f"open_{m_}_{k[0]}", [ENTER] + hi + [mod(k, m_)]))
@@ -238,6 +240,14 @@ def sequences():
     rows.append(("edit_limit_select", [ENTER] + word("abcdefgh" * 16) + [s_left] + word("y")))
     rows.append(("edit_limit_paste", [ENTER] + word("abcd") + [ctrl("a"), ctrl("c")] + word("abcdefgh" * 15)
                  + word("abcdef") + [ctrl("v")]))
+    # Ctrl Left from every place: `String::find_index_reverse@00a167d0`'s
+    # start is counted from the text's end.
+    for k in range(9):
+        rows.append((f"words_{k}_ctrl_left", [ENTER] + word("a bc d ef") + [HOME] + [RIGHT] * k + [c_left]))
+        rows.append((f"words_{k}_ctrl_right", [ENTER] + word("a bc d ef") + [HOME] + [RIGHT] * k + [c_right]))
+    rows.append(("edit_right_held", [ENTER] + t + [HOME, s_end, RIGHT]))
+    rows.append(("edit_pad", [ENTER] + t + [("pad4", 0x64, 0x34), ("pad4", 0x64, 0x34), ("pad6", 0x66, 0x36),
+                                            ("pad5", 0x65, 0x35)]))
     rows.append(("edit_empty", [ENTER, LEFT, RIGHT, HOME, LAST, BACK, DELETE]))
     rows.append(("edit_space", [ENTER, SPACE]))
     return rows
@@ -247,6 +257,8 @@ def map_vk(vk):
     vk &= 0xFFF8FFFF
     if 0x41 <= vk <= 0x5A or 0x30 <= vk <= 0x39 or vk in (0x08, 0x09, 0x0D, 0x1B, 0x20):
         return vk
+    if 0x60 <= vk <= 0x69:
+        return vk - 0x30
     return 0
 
 

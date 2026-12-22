@@ -11430,7 +11430,8 @@ The send is not built yet: F41 stays **Divergent**, now on a comparison.*
   the quit popup (`Popup` 5) instead. Its yes (`Popup::on_modal_end@007c13f0` case 5) sets `quit` and asks the
   console again. Those are the only two loops over `Window::modal` with slot `+0x3c4` in the export.
   `Window::set_modal` releases only its own window, and `Window::hide` only a hidden window that is `modal`.
-- `ChatBox::result` (`+0x590`) is written only by `ChatBox::on_key_click@0093d760`: Enter 0, Escape and F10 −1.
+- `ChatBox::result` (`+0x590`) is written by `ChatBox::on_key_click@0093d760`: Enter 0, Escape and F10 −1.
+  ~~Only there.~~ `Options::exec` is a second writer (§109.7).
   The constructor and `ChatBox::exec` leave it alone. The packet holds 0 (`chat_box` never opened, `flags` 0), so a
   first line is sent too. This answers §85.5's question about `result` before any line is closed.
 
@@ -11507,7 +11508,7 @@ runs the 27 rows of `end`, `enter` and `escape` against the pin above.~~ Built b
 ### 109.6 The send, built (item 5480)
 
 *Item 5480, 2026-12-21. F41 moves from **Divergent** to **Provisional**. The comparison agrees on all 27 rows. Two
-parts of the row stay readings: F10, and `result` having one writer.*
+parts of the row stay readings: F10, and `result` having one writer.* ~~Both~~: F10 is run, and there are two writers (§109.7).
 
 - **`Input::chat_result`** is `ChatBox::result`. It is 0 at the start. The chat line's own Enter writes 0 and its
   Escape writes −1, in `Input::event`. The rename box's and the `~` console's keys never write it, because those
@@ -11528,6 +11529,46 @@ It is now 0 of 27. `driven::endwin::the_end_window_s_opening_sends_the_open_line
 which issued nothing. It runs `hi` typed into the window's line, the game resigned, and the end window's opening
 issuing `chat('hi')` with bits 3 and `taunt` −1 on frame 3. The saved file, read back, carries that order alone in
 frame 3's package. After an Escape, and after an F10, the next line sends nothing.
+
+### 109.7 Two games, the second writer and the edit box (item 5496)
+
+*Item 5496, 2026-12-22. A-16's row on F41 and reader C's C10. `chat_release.py` runs 121 sequences more on run1164's
+packet, `Console::on_key_down` to `Options::exec` whole, into `~/ron-data/chat-release/run1164-5496.tsv` (exit 0; the
+36 rows come out the same). `driven::chat` types each into ours' window over seven columns.*
+
+- **`result` outlives a game.** A first game's last line closed with Escape or F10, the second game's line released by
+  its end window: nothing sent, and nothing in a third game. Enter's 0 sends again. The executable holds one write of
+  `0xeb0e90` by address, `0x719142`; `on_key_click`'s two are the others. Ours keeps the field in
+  `forget_the_last_game`; `the_next_game_s_line_is_held_after_an_escape` goes through the end window and the page.
+- **The second writer is reached with the box open**, against the reading that no key does. The `~` console's capture is
+  asked ahead of the modal window, and it forwards shift, ctrl and alt Enter to the keymap. The first opens the box
+  under the console; the next finds it visible: `result` −1, the box closed, nothing sent (`under_*`). With no console
+  the keys are the edit box's and do nothing (`open_*`). With the box shut nothing is written. `Input::chat_again`.
+- **Enter, Escape and F10 are whole keys.** A modifier leaves the box open and the line as it is.
+- **The four keys open four boxes**: `special_flags` 0, and 1, 2, 3 for shift, ctrl and alt; shift and ctrl together
+  open none. Ours keeps the flag and mints nothing for a plain line at 1 to 3, where it minted the plain chat. The
+  cheat arm ignores the flag on both sides. **These are the three cells that part**: the prefixes are not built (5496a).
+- **The edit box** (`crate::editbox`): a caret, a selection, Left, Right, Home, End, Delete, ctrl A, C, V, X, 128
+  characters. Backspace and Delete with shift or ctrl do nothing. Three of its answers are odd and are ours too:
+  - ctrl Left looks for a space from a place counted from the text's end, so it can land past the caret (`words_1`:
+    from 1 to 6 in `a bc d ef`).
+  - Typing over two or more characters selected backwards takes one character past them (`edit_shift_home_type`).
+  - The keypad's 4 and 6 move the caret and type nothing (`edit_pad`).
+
+**The value diff**, before the build and after: 211 cells of 119 rows, then 3 of 121. Among them, the original against
+ours before:
+
+| sequence | the original | ours before |
+|---|---|---|
+| `two_games_escape` | nothing sent, `result` −1 | `chat('hi',0)`, 0 |
+| `under_shift` | `result` −1 | 0 |
+| `open_shift` | the box open on `hi` | `chat('hi',0)`, shut |
+| `edit_left_type` | `ab cxd` | `ab cdx` |
+
+**Not established.** The key's `WM_CHAR` is dropped when `set_modal` calls `flush_input`: a reading, the instrument's.
+Alt Enter reaching the window procedure at all (5495a). A character too wide for the box (`text_fits` is answered 1).
+The original's beeps, which ours has not. The rename box's own keys: ours still appends and pops there. The caret's
+drawing is ours'.
 
 ## 110. An order the window mints reaches the game: the halt (item 5490, `docs/PLAY.md` P30)
 

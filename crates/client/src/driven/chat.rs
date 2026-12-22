@@ -39,6 +39,8 @@ open_alt ; enter =hi alt+enter ; - ; 0 ; hi ; 2 ; 2 ; open ; -
 under_alt_opens ; CONSOLE alt+enter ; - ; 0 ; - ; 0 ; 0 ; open ; -
 under_alt ; enter =hi CONSOLE alt+enter HIDE enter =hi END ; - ; -1 ; - ; 0 ; 0 ; shut ; -
 under_alt_twice ; CONSOLE alt+enter alt+enter HIDE enter =hi END ; - ; -1 ; - ; 0 ; 0 ; shut ; -
+shut_shift_ctrl ; shift+ctrl+enter ; - ; 0 ; - ; 0 ; 0 ; shut ; -
+shut_shift_cheat ; shift+enter =cheat_hi enter ; cheat('cheat hi') ; 0 ; - ; 0 ; 0 ; shut ; -
 open_shift_escape ; enter =hi shift+escape ; - ; 0 ; hi ; 2 ; 2 ; open ; -
 open_ctrl_escape ; enter =hi ctrl+escape ; - ; 0 ; hi ; 2 ; 2 ; open ; -
 open_alt_escape ; enter =hi alt+escape ; - ; 0 ; hi ; 2 ; 2 ; open ; -
@@ -136,13 +138,20 @@ edit_space ; enter =_ ; - ; 0 ; _ ; 1 ; 1 ; open ; -";
 /// The columns after the steps.
 const COLUMNS: [&str; 7] = ["sent", "result", "text", "caret", "selected", "box", "clip"];
 
-/// The cells ours parts on, `row.column`.
-const PARTING: &[&str] = &[];
+/// The cells ours parts on, `row.column`: the three targeted boxes, whose
+/// prefixes are not built, send nothing (§109.7).
+const PARTING: &[&str] = &[
+    "shut_shift_sent.sent",
+    "shut_ctrl_sent.sent",
+    "shut_alt_sent.sent",
+];
 
-/// Ours' caret and selection's other end.
+/// Ours' caret and selection's other end; a shut box's are 0, as `EditBox::
+/// set_text("")` leaves them.
 fn caret(d: &Driver) -> (usize, usize) {
-    let n = d.app.input.line.as_ref().map_or(0, |l| l.chars().count());
-    (n, n)
+    let len = d.app.input.line.as_ref().map_or(0, |l| l.chars().count());
+    let c = d.app.input.caret.within(len);
+    (c.at, c.from)
 }
 
 /// A text cell written out.
@@ -218,6 +227,7 @@ fn the_chat_box_s_keys_row_by_row() {
             .chain(&d.app.issued)
             .flat_map(|(_, _, cmds)| cmds)
             .filter_map(|c| match c {
+                Command::Chat { text, taunt: 0, .. } => Some(format!("cheat('{text}')")),
                 Command::Chat { text, .. } => Some(format!("chat('{text}',0)")),
                 _ => None,
             })
