@@ -252,7 +252,10 @@ fn corpse_melee_run1542_s_word_window_is_widened_whole() {
     //   24470 (was 24408) theirs 24424 — its target, the walker, stood still.
     pin_eq!(w.firsts.len(), 248, "run1542's word window");
     pin_eq!(w.rounds_read, (30, 30), "the rounds read");
-    // Item 5532: 5 -> 0, every round read agrees whole.
+    // Item 5532: 5 -> 0. Who 0's quit defeats it on 2600's frame, and its
+    //   cities left the scouts' walk (`leader_flags & 2`), so the landings'
+    //   draws are theirs: `2/159` `ammo[12]` (2656, 24424) = theirs (was ours
+    //   (2590, 24470)), `2/160` `ammo[13].ey` 24406 = theirs (was 24399).
     pin_eq!(w.rounds.len(), 0, "the rounds that part");
 }
 
