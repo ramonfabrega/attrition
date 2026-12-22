@@ -83,11 +83,18 @@ pub(crate) struct SimHead<'a> {
     sim: &'a mut Sim,
     b: usize,
     who: Player,
+    /// The raise opened `has_tribe_bonus`' city gate: the lowering shuts it.
+    opened: bool,
 }
 
 impl<'a> SimHead<'a> {
     pub(crate) fn new(sim: &'a mut Sim, b: usize, who: Player) -> Self {
-        SimHead { sim, b, who }
+        SimHead {
+            sim,
+            b,
+            who,
+            opened: false,
+        }
     }
 }
 
@@ -113,9 +120,22 @@ impl ActivateHeadView for SimHead<'_> {
     fn city_flag(&mut self) -> bool {
         self.sim.building_is_city(self.b)
     }
-    /// SEAM: the count is bumped and dropped again around the conversion;
-    /// nothing between reads it here (`mask_me` is the city arm's).
-    fn cities_add(&mut self, _d: i32) {}
+    /// The city that is finishing counts while the head asks for the bonus,
+    /// so a Nomad start's first city finds `has_tribe_bonus@006e1370`'s city
+    /// gate open (item 5533). This crate's count is the live records', and
+    /// the one thing the conversion reads of it is `city_num != 0`: the
+    /// raise opens that half and the powers cached from it, and the lowering
+    /// puts back what the raise changed.
+    fn cities_add(&mut self, d: i32) {
+        let w = self.who as usize;
+        if d > 0 {
+            self.opened = !self.sim.tech[w].has_city;
+        }
+        if self.opened {
+            self.sim.tech[w].has_city = d > 0;
+            self.sim.refresh_nation_powers(self.who);
+        }
+    }
     fn tribe_bonus(&mut self, bonus: i32) -> bool {
         debug_assert_eq!(bonus, 0xe, "the head asks the Chinese bonus only");
         self.sim.cities.nation[self.who as usize].chinese
