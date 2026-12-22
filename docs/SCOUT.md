@@ -248,8 +248,16 @@ for (i = 0; i < 8; i++) {
 }
 ```
 
-Three things there are worth naming.
+Four things there are worth naming.
 
+- **`leaders[L].leader_flags & 2`** is the leader in play, and a defeat clears
+  it (`Leader::defeat@006ecb00`) whatever cities the leader still holds: a
+  defeated leader's cities get no ring and no draw. This crate asked for a live
+  city or a live unit until item 5532. Diff-backed by run2867's draws on tick
+  1828, where who 2's scout `2/0` walks the rings of 6, 7 and 0 and passes who
+  5, defeated on 1801 with two cities standing. `Sim::leader_in_play` is the
+  one spelling, and `Unit::process@00610bc0:289`'s carrier queue asks it too
+  (one reading, and a unit test).
 - **`leaders[L].reg_cities[region]`** (`LeaderData +0x125e`, `ushort[64]`)
   is the leader's city count *in the scout's own region*. A leader with
   nothing on this landmass is skipped whole.
