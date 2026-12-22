@@ -596,6 +596,9 @@ impl Sim {
         let building = self.cities.cities[c].building;
         self.armies_city_closed(c, building);
         let was_capital = self.cities.cities[c].capital;
+        // `:89`: `race` (`+0x5f`) is `who` (`+0x5e`), a city assimilated to
+        // its owner; a taken one is not until it assimilates.
+        let own = self.cities.cities[c].race == Some(owner);
         // `City::close@00737550`'s `reg_cities[reg] − 1`, the region of the
         // city building's cell as `City::init` counted it.
         let reg = self.world.region_of(self.buildings[building].pos.cell());
@@ -613,7 +616,7 @@ impl Sim {
         // a city", `docs/ROADS.md` §3) takes its widened ring away (row 103's
         // 15424: who 7's fall strips 14 cells' `ROAD` in theirs). The walk
         // below re-homes what the defeat left attached.
-        self.lost_a_city(owner, was_capital, captor);
+        self.lost_a_city(owner, was_capital, own, captor);
         let members = std::mem::take(&mut self.cities.cities[c].members);
         for m in members {
             self.buildings[m].city = None;
@@ -624,15 +627,6 @@ impl Sim {
         self.close_city_caravans(c);
         self.sync_pop_cities();
         self.sync_territory();
-    }
-
-    /// `Leader::lost_a_city` in the default elimination mode: a player with no
-    /// city left is defeated, type 0 (`docs/LEADERS.md` §10.2; its GG arm
-    /// and the elimination 2 and 3 arms are SEAMs, §10.4).
-    pub(crate) fn lost_a_city(&mut self, who: Player, _was_capital: bool, captor: Option<Player>) {
-        if self.city_num(who) == 0 {
-            self.defeat(who, crate::leaders::endgame::DEFEAT_CONQUEST, captor);
-        }
     }
 
     /// `Leader::defeat(type, by, 0)@006ecb00` → `defeat_by@006d1c80`: the

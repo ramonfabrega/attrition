@@ -48,7 +48,7 @@ impl Sim {
             .tables
             .tech_tree
             .has_tribe_bonus(&self.tables.setup, &self.tech[w], 0x13);
-        let team = self.tech[w].team;
+        let team = self.get_team(who);
         let team_style = self.ai.lobby.team_style;
         let leader = &mut self.ai.ai[w];
         // `Leader::init`'s diplos loop stored `aggression` and `ally_mask`

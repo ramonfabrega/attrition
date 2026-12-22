@@ -1414,3 +1414,29 @@ fn gaining_the_keep_turns_the_leader_s_standing_tower_into_one() {
     assert_eq!(sim.num_buildings_of(0, keep), 1);
     assert_eq!(sim.buildings_of_line(0, t.tower), 1);
 }
+
+/// **A fallen seat's standing wonder still counts** (item 5510):
+/// `get_team_wonder_value@006da990:23`, `get_wonder_net@006ebb10:19` and
+/// `get_enemy_wonder_value@006da8f0:23` ask `flags & 1`, which a defeat
+/// leaves; `Game::wonder_winning@005948a0:21` alone asks for a live one.
+#[test]
+fn a_fallen_seat_s_wonder_counts_for_its_ally_and_against_its_rivals() {
+    let (mut sim, t) = sim();
+    let _a = city(&mut sim, &t, 0, 40, 40);
+    let _b = city(&mut sim, &t, 1, 80, 40);
+    sim.set_diplo(0, 1, 2);
+    sim.tables.build_types[t.wonder].wonder_val = 8;
+    let b = sim
+        .place_building(1, t.wonder, tile_pos(88, 40))
+        .expect("the ally's wonder places");
+    finish(&mut sim, b);
+    sim.leaders.defeated[1] = true;
+    assert_eq!((sim.wonder_net(0), sim.wonder_winning()), (8, 0));
+    sim.set_diplo(0, 1, 0);
+    assert_eq!((sim.enemy_wonder_points(0), sim.wonder_net(0)), (8, 0));
+    assert_eq!(
+        sim.wonder_winning(),
+        -1,
+        "the fallen seat itself wins nothing"
+    );
+}

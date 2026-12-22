@@ -1001,10 +1001,10 @@ fn barbarians_defenders_start_with_both_settings() {
         ..Setup::STANDARD
     };
     let mut d = PlayerTech::new(&f.tree);
-    d.team = 0;
+    d.defender = true;
     assert_eq!(f.tree.starting_age(&s, &d), 4);
     let mut a = PlayerTech::new(&f.tree);
-    a.team = 1;
+    a.defender = false;
     assert_eq!(f.tree.starting_age(&s, &a), 2);
     // The defenders' epochs are pre-owned in this mode alone.
     f.tree.start(&s, &Tuning::RON, &mut d);

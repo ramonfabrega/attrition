@@ -167,7 +167,7 @@ fn barbarians_at_the_gates_opens_the_defenders_one_age_up_and_revealed() {
         sim.set_team(s.who, s.flags, s.team);
         sim.cities.nation[s.who as usize].human = false;
     }
-    let teams: Vec<i32> = sim.tech.iter().map(|p| p.team).collect();
+    let teams: Vec<i32> = (0..3).map(|w| sim.get_team(w)).collect();
     assert_eq!(teams, [0, 1, 2]);
     let ages: Vec<i32> = (0..3)
         .map(|w| {

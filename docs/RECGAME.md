@@ -18021,7 +18021,60 @@ of the thirty-six batteries):
 | chairs | a later round, on the period | `:573` | none: **game 7** |
 | chairs | a tie at the bottom | `:642` | not found, no game |
 | chairs | a round put off by another defeat | `:573` | not found, no game |
-| economy | the income | `:724` | row 2007 |
+| economy | a team's mean income | `:724` | row 2007 |
+| economy | a leader's own income, no teams | `:713` | none: the thirty-eighth's |
+
+**The list is counted** (item 5510, `the_ways_to_an_end_are_counted`): 47 ways,
+31 of `process_victory` and 16 outside it. The 24 this section opened with was
+printed and never asserted, so deleting a way passed. Eight of the 31 are
+branches a finished game's end cannot tell (`UNFIRED`): the ties, a round put
+off, a later round by teams, and the wonder at once with one nation (`:141`).
+
+**The ends outside `process_victory`** (item 5510, `ELSEWHERE`). Closed games
+are the same 151, each read by the type of its lowest fallen slot at the close,
+so a computer that fell earlier another way is not counted:
+
+| end | at | type | closed games |
+|---|---|---|---|
+| the last city, `ELIMINATION` 1 | `Leader::lost_a_city@006dc6d0:70` | 0 | 128 |
+| the last city, `ELIMINATION` 0 | the same | 0 | none |
+| the capital, `ELIMINATION` 2 | `:59` | 2 | none |
+| a city of its own race, `ELIMINATION` 3 | `:63` | 3 | none |
+| the capital's countdown, `ELIMINATION` 1 | `Leader::process_elimination@006b8a20:25` | 1 | none |
+| the last unit, with no city | `Unit::close@0060ee50:246` | 0 | none |
+| the Tech Race, `VICTORY` 9 | `Leader::gain_tech@006dcb60:1246` | won 3 | none |
+| a resignation | `Player::leave_game@006ee010:47` | 6 | none |
+| a resignation while the capital's clock runs | `:41` | 1 | none |
+| Global Government, two arms | `lost_a_city:45`, `gain_tech:499` | 1 | none, a `SEAM` |
+| a drop, a scenario's two, the balance test's two | by name in the list | | none, no page |
+
+`ELIMINATION` is Conquest, Capital, Sudden Death Capital and Sudden Death, 0 to
+3 (`rules.xml`, `eliminations`). Under 3 `lost_a_city` gives no type 0, so a
+type 0 there is the last unit's.
+
+**The arms item 5510 built, each resting on one reading** until a game is taken:
+
+- **`lost_a_city` under 2 and 3** (`0x6dc79d`-`0x6dc819`, off the listing: the
+  decompiler loses which argument each arm asks). Under 2 the flag is the
+  closed city's capital bit, and a Persian holding another capital of its own
+  stays in; any other city goes to the last-city arm. Under 3 the flag is
+  `race == who` at `City::close@00737550:89`, a city *assimilated* to its owner:
+  one taken and not yet assimilated costs nothing, the last one too.
+- **A Forbidden City closed under 3** (`Build::close@00628980:395`-`:424`): the
+  owner loses every live city it founded, holder by holder.
+- **The last unit**: `+0x93c` and the city count at 0, no captor. It asks
+  nothing of a leader already defeated, and a decoy's close asks it too.
+- **The Tech Race**, with its grant in peace (`Build::queue_up@00620f40:163`-
+  `:173`): while the rush rules bar war the ending age is gained as it is
+  queued, ahead of the price and of `could_queue`.
+- **A fallen seat's wonder**: the four wonder sums ask `flags & 1`, which a
+  defeat leaves; `Game::wonder_winning@005948a0:21` alone asks for a live seat.
+- **One field holds a team**: `Sim::set_team` writes `leaders.team`, and every
+  reader in play asks `Sim::get_team`. Beside two teamed seats a seat on none
+  now reads 8 from frame 0, so slot 0 there is no defender under `GAME_RULES` 8
+  (closes 5485a and 5489a). `build_sim` and the army harness seat their teams.
+
+The eight declared games still close as `PREDICTED` says.
 
 The world's end is reached from late starts only: both its games start in
 `STARTING_TECHNOLOGY` 6. The eight below start Ancient, so it is unreachable
@@ -18090,7 +18143,11 @@ frame, on a quieter game than the thirty-sixth's files gave.
 **The ways with no game:**
 
 - **Global Government** under `VICTORY` 0: ours keeps no
-  `GLOBAL_GOVERNMENT_BONUS` (a named `SEAM`), and a page cannot set it.
+  `GLOBAL_GOVERNMENT_BONUS` (a named `SEAM`), ~~and a page cannot set it~~. Rows
+  10 and 130 order it (`0x244`) at the Library on 1,210, and in ours, which
+  agrees with both takes on the twelve state checksums, the order never reaches
+  the queue and no seat ever holds it (item 5510). Why it is refused is not
+  established, so neither is what a page could do.
 - **`TIME_LIMIT` entry 8**: `rules.xml` names it "Custom Scenario". Outside a
   scenario the limit is -1, past on frame 0, so a take holds no state to
   compare. Ours refuses the entry by name (`custom_time_limit`). In a scenario
@@ -18102,6 +18159,9 @@ frame, on a quieter game than the thirty-sixth's files gave.
 
 **Not established**:
 
+- **What the original does on any arm item 5510 built**, and the thirty-eighth's
+  eight pages: nine ways above have an arm in ours and no game (`Reach::Next`),
+  and no page of theirs has been walked.
 - **What the original does on the eight.** Nothing is taken. Each row above is
   one reading walked by ours.
 - **What else `TEAM_STYLE` 0 (Diplomacy) moves in the original.** Ours reads it
