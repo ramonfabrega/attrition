@@ -19988,6 +19988,123 @@ pub(crate) mod tests {
         );
     }
 
+    /// The panel keys [`PANEL_ROWS`] presses, in its columns' order: the
+    /// character and its modifiers.
+    const PANEL_PRESSES: [(char, bool, bool); 13] = [
+        (DELETE, true, false),
+        ('g', false, false),
+        ('t', false, false),
+        ('e', true, false),
+        ('m', false, false),
+        ('a', false, false),
+        ('h', false, false),
+        ('r', false, false),
+        ('y', false, false),
+        ('z', false, false),
+        ('e', false, false),
+        ('z', false, true),
+        ('b', false, false),
+    ];
+    /// The entries of item 5491's panel keys (`docs/CLIENT_INPUT.md` §113).
+    const PANEL_ENTRIES: [i32; 13] = [
+        148, 149, 150, 151, 154, 155, 158, 191, 274, 275, 276, 387, 393,
+    ];
+    /// **The panel keys' reach and arm, the original's** (item 5491,
+    /// `docs/CLIENT_INPUT.md` §113.2), `tools/recomp/panel_keys.py` on
+    /// run1164's packet (frame 4528): `(case, who, members, one (entry,
+    /// what it did) a key of [`PANEL_PRESSES`])`. The entry is
+    /// `KeyMap::lookup@007d4780(0, key, 0)`'s; for one of
+    /// [`PANEL_ENTRIES`] the second is `Options::exec@0072c4b0(option, -1,
+    /// 0)`'s package, or the pick it armed, the page it opened or the
+    /// popup it reached; another key's entry is named and its arm not run.
+    type PanelRow = (&'static str, u8, &'static [i16], [(i32, &'static str); 13]);
+    #[rustfmt::skip]
+    const PANEL_ROWS: [PanelRow; 16] = [
+        ("empty", 1, &[], [ (148, ""), (-1, ""), (-1, ""), (-1, ""), (-1, ""), (-1, ""), (-1, ""), (-1, ""), (-1, ""), (-1, ""), (-1, ""), (-1, ""), (-1, "") ]),
+        ("citizen", 1, &[1], [ (148, "00010101001501000000"), (149, "pick 26"), (150, "00010101000e01000000"), (151, "00010101002000010000ffffffff"), (154, "pick 9"), (155, "pick 10"), (158, "00010101000c"), (152, ""), (388, ""), (153, ""), (-1, ""), (393, "00010101001b"), (387, "page 0") ]),
+        ("u88", 1, &[88], [ (148, "00010158001501000000"), (149, "pick 26"), (150, "00010158000e01000000"), (151, "00010158002000010000ffffffff"), (154, "pick 9"), (155, "pick 10"), (158, "00010158000c"), (152, ""), (-1, ""), (153, ""), (-1, ""), (-1, ""), (159, "") ]),
+        ("plane", 1, &[45], [ (148, "0001012d001501000000"), (-1, ""), (161, ""), (151, "0001012d002000010000ffffffff"), (154, "pick 9"), (160, ""), (158, "0001012d000c"), (-1, ""), (162, ""), (153, ""), (-1, ""), (-1, ""), (159, "") ]),
+        ("heli", 1, &[156], [ (148, "0001019c001501000000"), (149, "pick 26"), (150, "0001019c000e01000000"), (151, "0001019c002000010000ffffffff"), (154, "pick 9"), (155, "pick 10"), (158, "0001019c000c"), (152, ""), (-1, ""), (153, ""), (-1, ""), (-1, ""), (-1, "") ]),
+        ("plane_heli", 1, &[45, 156], [ (148, "0002012d009c001501000000"), (149, "pick 26"), (150, "0002012d009c000e01000000"), (151, "0002012d009c002000010000ffffffff"), (154, "pick 9"), (155, "pick 10"), (158, "0002012d009c000c"), (152, ""), (162, ""), (153, ""), (-1, ""), (-1, ""), (-1, "") ]),
+        ("plane_u88", 1, &[45, 88], [ (148, "0002012d0058001501000000"), (149, "pick 26"), (150, "0002012d0058000e01000000"), (151, "0002012d0058002000010000ffffffff"), (154, "pick 9"), (155, "pick 10"), (158, "0002012d0058000c"), (152, ""), (162, ""), (153, ""), (-1, ""), (-1, ""), (159, "") ]),
+        ("citizen_u88", 1, &[1, 88], [ (148, "000201010058001501000000"), (149, "pick 26"), (150, "000201010058000e01000000"), (151, "000201010058002000010000ffffffff"), (154, "pick 9"), (155, "pick 10"), (158, "000201010058000c"), (152, ""), (388, ""), (153, ""), (-1, ""), (393, "000201010058001b"), (159, "") ]),
+        ("airport", 1, &[2022], [ (148, "000101e6071501000000"), (329, ""), (-1, ""), (-1, ""), (-1, ""), (-1, ""), (322, ""), (191, "pick 51"), (324, ""), (-1, ""), (325, ""), (-1, ""), (320, "") ]),
+        ("foreign", 0, &[1], [ (148, ""), (149, ""), (150, ""), (151, ""), (154, ""), (155, ""), (158, ""), (152, ""), (388, ""), (153, ""), (-1, ""), (393, ""), (387, "") ]),
+        ("city", 1, &[2000], [ (148, ""), (-1, ""), (-1, ""), (-1, ""), (279, ""), (280, ""), (-1, ""), (191, "pick 51"), (274, "000101d0071b"), (275, "000101d0071b"), (276, "popup"), (-1, ""), (-1, "") ]),
+        ("farm", 1, &[2002], [ (148, "000101d2071501000000"), (-1, ""), (-1, ""), (-1, ""), (-1, ""), (-1, ""), (-1, ""), (191, ""), (-1, ""), (-1, ""), (-1, ""), (-1, ""), (-1, "") ]),
+        ("barracks", 1, &[2013], [ (148, "000101dd071501000000"), (283, ""), (-1, ""), (293, ""), (291, ""), (287, ""), (285, ""), (191, "pick 51"), (-1, ""), (-1, ""), (292, ""), (-1, ""), (-1, "") ]),
+        ("library", 1, &[2005], [ (148, "000101d5071501000000"), (-1, ""), (187, ""), (-1, ""), (-1, ""), (-1, ""), (-1, ""), (186, ""), (-1, ""), (-1, ""), (185, ""), (-1, ""), (-1, "") ]),
+        ("city_library", 1, &[2000, 2005], [ (148, ""), (-1, ""), (187, ""), (-1, ""), (279, ""), (280, ""), (-1, ""), (186, ""), (274, "000201d007d5071b"), (275, "000201d007d5071b"), (185, ""), (-1, ""), (-1, "") ]),
+        ("city_airport", 1, &[2000, 2022], [ (148, ""), (329, ""), (-1, ""), (-1, ""), (279, ""), (280, ""), (322, ""), (191, "pick 51"), (274, "000201d007e6071b"), (275, "000201d007e6071b"), (276, "popup"), (-1, ""), (320, "") ]),
+    ];
+    /// **Ours' presses that do what the original's do**, of the rows whose
+    /// entry is one of [`PANEL_ENTRIES`] or none. As item 5491's first act
+    /// found it, with no panel key built: the 90 are the rows the original
+    /// does nothing on, and the 65 parted are every row it acts on.
+    const PANEL_AGREED: (usize, usize) = (90, 155);
+
+    /// **The panel keys against the original's packet** (item 5491,
+    /// §113.2): each of [`PANEL_ROWS`]' selections on ours' walk of
+    /// run1164's game, each key pressed through [`Event::Key`], what it
+    /// minted, armed or opened against the original's. A row another
+    /// key's entry takes is not compared.
+    #[test]
+    fn the_panel_keys_against_the_original_s_packet() {
+        let Some(r) = run1164_walk() else {
+            return;
+        };
+        let terrain = r.terrain();
+        let scene = r.scene(None);
+        let c = crate::pinned_camera();
+        let v = View {
+            sim: Some(r.sim()),
+            ..view(&c, &scene, &terrain)
+        };
+        let (mut agreed, mut parted) = (0, Vec::new());
+        for (case, who, members, keys) in PANEL_ROWS {
+            for ((k, ctrl, alt), (entry, want)) in PANEL_PRESSES.into_iter().zip(keys) {
+                if entry != -1 && !PANEL_ENTRIES.contains(&entry) {
+                    continue;
+                }
+                // The console's seat is slot 1's on every row.
+                let mut input = Input {
+                    selection: members.iter().map(|&o| ObjId { who, o }).collect(),
+                    building: members.first().is_some_and(|&o| o >= 2000),
+                    mods: Mods {
+                        ctrl,
+                        alt,
+                        ..Mods::default()
+                    },
+                    ..Input::new(1)
+                };
+                let order = input.event(1, Event::Key(k), &v);
+                let got = if let Some(o) = order {
+                    let b = rondata::commands::encode(&o.2);
+                    b.iter().map(|x| format!("{x:02x}")).collect()
+                } else if input.garrisoning {
+                    format!("pick {OPTION_GARRISON}")
+                } else if let Some(o) = input.picking {
+                    format!("pick {o}")
+                } else if let Some(o) = input.page {
+                    format!("page {o}")
+                } else if let Some(t) = input.placing {
+                    format!("place {t}")
+                } else if input.renaming.is_some() {
+                    "popup".to_string()
+                } else {
+                    String::new()
+                };
+                if got == want {
+                    agreed += 1;
+                } else {
+                    parted.push(format!("{case} {entry}: {want:?}, ours {got:?}"));
+                }
+            }
+        }
+        let n = agreed + parted.len();
+        assert_eq!((agreed, n), PANEL_AGREED, "parted: {parted:#?}");
+    }
+
     /// **Shift E's reach and arm, the original's** (item 5445, §92.2):
     /// `KeyMap::lookup@007d4780(0, 0x10045, 0)` and
     /// `Options::exec@0072c4b0(0x11, 1, 0)` (`OPTION_STANCE`, entry 180's
