@@ -27,13 +27,21 @@ const INSET: i32 = 12;
 /// The leaders' ring, `& 7`.
 const LEADERS: usize = 8;
 
-/// A button of the column: whose, the building's index, and the type in its
-/// queue; `None` for a wonder's site.
+/// A button of the column: whose, the building's index, and what it shows.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Entry {
     pub who: Player,
     pub o: i16,
-    pub ty: Option<TypeId>,
+    pub what: What,
+}
+
+/// What a button shows: a wonder's site, or an entry of the building's
+/// queue, a type by its tree id (never a `TypeIndex`) or the disband.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum What {
+    Site,
+    Type(TypeId),
+    Disband,
 }
 
 /// **The column's buttons** for `seat` on a screen `width` wide, in the
@@ -119,7 +127,7 @@ fn entries(sim: &Sim, seat: Player) -> Vec<Entry> {
     let mut v = Vec::new();
     for b in buildings(sim, seat.into()) {
         if b.active {
-            v.extend(queued(sim, b, |k, ty| researched(sim, b.owner, k, ty)));
+            v.extend(queued(sim, b, |k, what| researched(sim, seat, k, what)));
         }
     }
     let ring = || (0..LEADERS).map(|i| (usize::from(seat) + i) % LEADERS);
@@ -131,7 +139,7 @@ fn entries(sim: &Sim, seat: Player) -> Vec<Entry> {
         v.extend(buildings(sim, who).into_iter().filter(site).map(|b| Entry {
             who: b.owner,
             o: b.index,
-            ty: None,
+            what: What::Site,
         }));
     }
     let barred = !sim.war_allowed();
@@ -141,10 +149,13 @@ fn entries(sim: &Sim, seat: Player) -> Vec<Entry> {
         let bit = 1u8.checked_shl(seat.into()).unwrap_or(0);
         let ages = barred || libraries.iter().any(|b| b.infiltrated & bit != 0);
         if let Some(b) = libraries.iter().find(|b| b.city.is_some()) {
-            let kind = |ty: Option<TypeId>| ty.map(|t| sim.tables.tech_tree.kind(t));
-            v.extend(queued(sim, b, |_, ty| match kind(ty) {
-                Some(Kind::Final) => true,
-                Some(Kind::Age(_)) => ages,
+            let tree = &sim.tables.tech_tree;
+            v.extend(queued(sim, b, |_, what| match what {
+                What::Type(t) => match tree.kind(t) {
+                    Kind::Final => true,
+                    Kind::Age(_) => ages,
+                    _ => false,
+                },
                 _ => false,
             }));
         }
@@ -156,33 +167,35 @@ fn is_library(b: &Building) -> bool {
     b.ty.is_some_and(|t| t as i32 + rondata::load::BASE_BUILDTYPES == super::slots::LIBRARY)
 }
 
-/// `b`'s queue from its head, less what `shown` leaves out: its place and
-/// its type, `None` for a spell (the disband).
-fn queued(sim: &Sim, b: &Building, shown: impl Fn(usize, Option<TypeId>) -> bool) -> Vec<Entry> {
-    let ty = |i: &sim::cities::production::Item| match i.tech {
-        _ if i.disband => None,
-        None => sim.tables.unit_types.get(i.ty).and_then(|u| u.tree),
-        t => t,
+/// `b`'s queue from its head, less what `shown` leaves out by its place.
+fn queued(sim: &Sim, b: &Building, shown: impl Fn(usize, What) -> bool) -> Vec<Entry> {
+    let what = |i: &sim::cities::production::Item| {
+        if i.disband {
+            return Some(What::Disband);
+        }
+        let unit = || sim.tables.unit_types.get(i.ty).and_then(|u| u.tree);
+        i.tech.or_else(unit).map(What::Type)
     };
-    let items = b.queue.items.iter().map(ty).enumerate();
+    let items = b.queue.items.iter().enumerate();
     items
-        .filter(|&(k, ty)| shown(k, ty))
-        .map(|(_, ty)| Entry {
+        .filter_map(|(k, i)| what(i).map(|w| (k, w)))
+        .filter(|&(k, w)| shown(k, w))
+        .map(|(_, what)| Entry {
             who: b.owner,
             o: b.index,
-            ty: ty.or(Some(sim::cities::queue_disband::DISBAND as usize)),
+            what,
         })
         .collect()
 }
 
 /// The seat's own entry `k` is shown: not a unit or a building it already
 /// has the bit of, which is plain training, and no spell past the head.
-fn researched(sim: &Sim, who: Player, k: usize, ty: Option<TypeId>) -> bool {
-    let Some(t) = ty else {
+fn researched(sim: &Sim, seat: Player, k: usize, what: What) -> bool {
+    let What::Type(t) = what else {
         return k == 0;
     };
     let kind = sim.tables.tech_tree.kind(t);
-    let had = || sim.tech[usize::from(who)].tech[t];
+    let had = || sim.tech[usize::from(seat)].tech[t];
     !((kind.is_unit() || kind.is_building()) && had())
 }
 

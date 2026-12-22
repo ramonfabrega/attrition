@@ -25,6 +25,8 @@ struct Packet {
     map: &'static str,
     frame: i64,
     selected: Option<i16>,
+    /// The recording the run plays, whose orders ours is given (item 5542).
+    recording: Option<&'static str>,
 }
 
 /// A city is selected: slot 0's building 2000, type `0x19e`, standing at
@@ -34,6 +36,7 @@ static RUN1164: Packet = Packet {
     map: "map-7",
     frame: 4528,
     selected: Some(2000),
+    recording: None,
 };
 /// Nobody is.
 static RUN1575: Packet = Packet {
@@ -41,6 +44,7 @@ static RUN1575: Packet = Packet {
     map: "map-18",
     frame: 1090,
     selected: None,
+    recording: None,
 };
 /// A citizen's panel (item 5540). The packet's group is five, by a key two
 /// frames before, and the panel on its screen is the one the first key drew.
@@ -49,6 +53,7 @@ static RUN1936: Packet = Packet {
     map: "map-14",
     frame: 3294,
     selected: Some(1),
+    recording: None,
 };
 /// A Market's: the building under a click, type `0x1b4`.
 static RUN1900: Packet = Packet {
@@ -56,6 +61,7 @@ static RUN1900: Packet = Packet {
     map: "map-14",
     frame: 3294,
     selected: Some(2006),
+    recording: None,
 };
 /// A Farm's: a finished building that makes nothing, so no cell.
 static RUN1923: Packet = Packet {
@@ -63,6 +69,7 @@ static RUN1923: Packet = Packet {
     map: "map-14",
     frame: 3294,
     selected: Some(2004),
+    recording: None,
 };
 
 /// What takes a cell in the original: the window's class, its parent's and
@@ -160,15 +167,16 @@ fn table(run: &str) -> Result<Vec<Theirs>, String> {
 }
 
 /// Ours on the packet's game, frame and selection. `None` without the
-/// install or the capture.
+/// install. A run with a table and no log is red, never skipped (item
+/// 5542: three of the columns passed so, their games never stood up).
 fn stood(p: &Packet) -> Option<Driver> {
     let home = std::env::var_os("HOME").unwrap_or_default();
-    let log =
-        std::path::Path::new(&home).join(format!("ron-golden/run{}/{}/gamelog.txt", p.run, p.map));
-    let Ok(file) = std::fs::File::open(&log) else {
-        println!("skipping: no log at {}", log.display());
-        return None;
-    };
+    let dir = std::path::Path::new(&home).join(format!("ron-golden/run{}/{}", p.run, p.map));
+    // A recording's playback writes its log under the second name.
+    let file = ["gamelog.txt", "gamelog_p.txt"]
+        .iter()
+        .find_map(|n| std::fs::File::open(dir.join(n)).ok())
+        .unwrap_or_else(|| panic!("no log under {}", dir.display()));
     // The block is the log's first page; the rest can be gigabytes.
     let mut head = Vec::new();
     std::io::Read::read_to_end(&mut std::io::Read::take(file, 1 << 16), &mut head)
@@ -186,6 +194,14 @@ fn stood(p: &Packet) -> Option<Driver> {
     }
     d.app.page.as_mut().expect("the page").choices = choices;
     d.start();
+    if let Some(name) = p.recording {
+        let path = std::path::Path::new(&home).join(format!("ron-golden/recordings/{name}.rcx"));
+        let rec = rondata::recgame::read(&path.to_string_lossy()).expect("the recording");
+        for g in &rec.packages {
+            let cmds = rondata::commands::decode(&g.data).expect("a package decodes");
+            d.app.world.runner.issue(&(g.frame, g.play, cmds));
+        }
+    }
     d.app.world.run_to(p.frame);
     assert_eq!(d.app.world.runner.frame(), p.frame);
     let t = d.app.world.runner.terrain();
@@ -355,24 +371,34 @@ fn the_count_is_the_rows() {
 /// `tools/recomp/column.py`'s table): the wrap, the timers' top, the
 /// sites and the Libraries' finals.
 static COLUMNS: [Packet; 4] = [
-    column_of("2268", "map-18", 3152),
-    column_of("2230", "map-7", 2636),
-    column_of("1852", "map-7", 4582),
-    column_of("854", "map-18", 3301),
+    column_of("2268", "map-18", 3152, Some("item5103-row132-24000")),
+    column_of("2230", "map-7", 2636, Some("item5103-row052-24000")),
+    column_of("1852", "map-7", 4582, Some("item4566-row133-12000")),
+    column_of("854", "map-18", 3301, None),
 ];
 
-const fn column_of(run: &'static str, map: &'static str, frame: i64) -> Packet {
+const fn column_of(
+    run: &'static str,
+    map: &'static str,
+    frame: i64,
+    recording: Option<&'static str>,
+) -> Packet {
     Packet {
         run,
         map,
         frame,
         selected: None,
+        recording,
     }
 }
 
 /// A button of the column: its corners, and (whose, the building, the
-/// type; -1 for a site).
+/// type; -1 for a site), the type a `TypeIndex` in the table and a tree
+/// id once compared.
 type Laid = (Corners, (i64, i64, i64));
+
+/// A disband's type in [`Laid`], for it has no tree id.
+const DISBAND: i64 = -2;
 
 /// The original's column on a packet, off `column.tsv`.
 fn columns_table(run: &str) -> Result<Vec<Laid>, String> {
@@ -411,7 +437,7 @@ fn by_index(v: &[Laid]) -> Vec<(i64, i64, i64)> {
 }
 
 fn the_column_of(p: &'static Packet) {
-    let theirs = match columns_table(p.run) {
+    let mut theirs = match columns_table(p.run) {
         Ok(t) => t,
         Err(e) => return println!("skipping: {e}"),
     };
@@ -419,11 +445,23 @@ fn the_column_of(p: &'static Packet) {
         return;
     };
     assert!(!theirs.is_empty(), "run{} has a column", p.run);
-    let (input, sim) = (&d.app.input, d.app.world.runner.sim());
-    let ours: Vec<Laid> = frame::column::laid(sim, input.player, input.prefs.prefs, 1920)
+    let (input, game) = (&d.app.input, d.app.world.runner.sim());
+    for (_, (_, _, ty)) in theirs.iter_mut().filter(|l| l.1.2 != -1) {
+        let index = *ty as i32;
+        *ty = match d.app.world.names.tree_id_of_type_index(index) {
+            _ if index == sim::cities::queue_disband::DISBAND => DISBAND,
+            Some(t) => t as i64,
+            None => panic!("run{}: no tree id for type {index}", p.run),
+        };
+    }
+    let ours: Vec<Laid> = frame::column::laid(game, input.player, input.prefs.prefs, 1920)
         .into_iter()
         .map(|(e, r)| {
-            let ty = e.ty.map_or(-1, |t| t as i64);
+            let ty = match e.what {
+                frame::column::What::Site => -1,
+                frame::column::What::Type(t) => t as i64,
+                frame::column::What::Disband => DISBAND,
+            };
             (corners(r), (e.who.into(), e.o.into(), ty))
         })
         .collect();
