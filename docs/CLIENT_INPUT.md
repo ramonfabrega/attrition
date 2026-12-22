@@ -2099,7 +2099,9 @@ carry. The hot-keyed script mints 24 of 24 and the recorded hot keys 8 of 8. The
   the key map and the nation hot keys (alt) have declined it. A computer leader's console (`leader_flags & 4` clear)
   selects an army instead. With ctrl (`0x20000`) and no shift (`0x10000`), and a selection, it calls
   `GroupOut::issue_hotkey@00708800(who × 0x12 + key)`; with an empty selection it adds a screen group itself (`clear`
-  1, `valid` 1, the camera's point and zoom). With ctrl and shift it is `Group::action_hotkey`, which issues nothing.
+  1, `valid` 1, the camera's point and zoom). ~~With ctrl and shift it is `Group::action_hotkey`, which issues nothing.~~
+  With ctrl and shift it issues `hotkey` with `clear` 1 and `valid` 0, which empties the slot (§116.2, run on a packet);
+  `action_hotkey` is an observer's arm.
 - **The issuer**: `GroupOut::issue_hotkey` issues nothing in a playback (`semaphore & 0x10`). Otherwise
   `CommandManager::issue_hotkey@00941fd0(group, key, 0)` writes the package's group (`add_group`) and the command:
   byte `0x22`, `[group][clear][valid][x f32][y f32][zoom]`, `0x19` bytes. With a group, `clear` is 0; with the camera
@@ -2211,8 +2213,9 @@ the slot the command names (§22.4).
 - **The slot's remaining writers** include `find_group` (a rename, `docs/GROUPS.md`), and whatever puts the capital in
   F1 before the first frame. A slot no hot key wrote reads as `HotKeyGroups::clear` left it.
 - **The screen group** (ctrl and a key with nothing selected) is not minted: its `x` and `y` are the camera's floats.
-- **The ctrl-and-shift arm** (`Group::action_hotkey`) and the plain key's recall of a group are the interface's and
-  issue nothing; they are not built.
+- ~~**The ctrl-and-shift arm** (`Group::action_hotkey`) and the plain key's recall of a group are the interface's and
+  issue nothing; they are not built.~~ Read wrong for ctrl and shift, which empties the slot by an order; the recall
+  issues nothing. Both are run in §116 and not built.
 
 - **Entered by a capture** (item 4378, run1671b; `rondata::blind::TRACES`): ctrl and 1 over the selected capital in a live game enter `GroupOut::issue_hotkey`,
   `CommandManager::issue_hotkey` and `process_hotkey` on 724.
@@ -12167,12 +12170,96 @@ Row 6 needs the anchor kept as the press's ground point, as `drag_x`/`drag_y` ar
   press's pixel at the release (`Event::RightDrag`, `ground_at(view, x0, y0)`), so a camera that moved during the
   drag moves the order's point.
 
-## 116. Reserved for the next item on the client track
+## 116. The hot-key group's keys, run on the packet: the first act (item 5507)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+*Item 5507, 2026-12-21. No score moved and nothing of ours is built: `docs/PLAY.md` has no row for this yet. The build
+is §116.5's. `tools/recomp/recall_keys.py` ran the handler whole on run1164's packet (map 7, frame 4528), 255 rows,
+every run returned, in about a second. It prints the table again on demand, so the table is not committed.*
+
+### 116.1 How it was run
+
+`Console::on_key_down@007cc210(key)`, unstubbed but for what a packet lacks: the sounds (their numbers are recorded),
+the message line, the log line, and `Camera::update_transforms@008430a0`, which writes no `loc`, zoom or pan. The seat
+is slot 1's, poked the game's one human in a lobby's own game (no playback, multiplayer or reveal bit). The named
+slot of `HotKeyGroups`, the select group and the camera are poked. **The packet holds one stored group a leader**: F1's,
+its capital (`own` rows: `1:2000`). It holds no dead unit of the seat's, so plane 68's live bit is poked clear.
+
+**The key map goes first** (`KeyMap::lookup@007d4780`, no selection, a citizen, the capital: one answer each):
+
+| modifiers | keys an entry takes |
+|---|---|
+| none, shift, ctrl, ctrl shift | none: all eighteen reach the hot-key arm |
+| alt | F1 (4), F2 (26), F3 (27), F5 (63), F6 (64), F7 (65), F8 (68) |
+| ctrl alt | 1, 2, 3 (116 to 118), F2 (60), F5 (62), F7 (66) |
+| shift alt | 0 to 9 (130, 121 to 129) |
+
+Alt with a key no entry holds runs `exec_keymap` with no entry: the feedback sound (320) and nothing else.
+
+### 116.2 What each press does
+
+The slot is `who × 18 + key`, the digits 0 to 9 and F1 to F8 10 to 17. Every row below is the packet's.
+
+| press | the slot | what happens | package | sound |
+|---|---|---|---|---|
+| plain | a group, not the one selected | the select group becomes the slot's, members in its order; the camera stays | none | 136, then the voice |
+| plain | empty | **the select group is emptied** | none | the voice's call, on nobody |
+| plain | the group already selected | the camera goes to the group (§116.3) | none | 136, then the voice |
+| plain or shift | a screen group (`valid` 1) | the camera to its point and zoom; the selection stays | none | 137 |
+| shift | a group of the same kind, or nothing selected | its live members join the selection (`1,88` and `45` give `1,88,45`) | none | none |
+| shift | a group of the other kind, or empty | nothing | none | none |
+| ctrl | any, something selected | the group is stored (§22) | the `group`, then `hotkey(slot, 0, 0, −1.0, −1.0, 0)` | 138 |
+| ctrl | any, nothing selected | the screen is stored | `hotkey(slot, 1, 1, x, y, zoom)`, no `group` | 139, a message |
+| ctrl shift | any | **the slot is emptied**, whatever is selected | `hotkey(slot, 1, 0, −1.0, −1.0, 0)`, no `group` | none |
+
+- **A recall mints nothing**; the three ctrl forms are the only packages.
+- **A dead member** is copied by the plain press with the rest (`1,68`) and left out by shift. In a game the slot has
+  lost it already (`HotKeyGroups::kill@00714e30`, §22.5).
+- **An `F` key on an empty slot** has an arm of its own: where leader `n − 1` is a human in a game of one person, `Fn`
+  selects that leader's object 2000 and moves the camera to it, with no sound (F2's rows, slot 1 the human). The test
+  for "empty" reads slot `key` and not `who × 18 + key`: leader 0's slots, whoever sits. So F2 did this over a stored
+  group too, slot 11 being empty. In a game whose person is leader 0 it is F1 with its group lost.
+
+### 116.3 The second press's camera
+
+`GroupData::get_loc@0070e030` names the point: the building's own, or the group's leader's. With the camera at it
+exactly, the zoom goes to its nearest, level 6 (`Camera::set_in@00844930`). Within `0x480` on both axes, or while a pan
+runs, the camera jumps to it. Farther on either axis it pans: `panning` 1 and `pan_to` the point. Rows at offsets 0, 1,
+`0x480`, `0x481`, `−0x481` and mid-pan, over a unit and the capital, all agree with that.
+
+The pan itself is read, not run: `Camera::check_zoom@00843c30`, once a drawn frame from `Scene::render@008b3270`, steps
+each axis by the larger of half the distance left and `0x300`, leaves an axis nearer than `0x300` alone, and sets the
+point when both are.
+
+### 116.4 The pause, and ours as found
+
+**The original's pause is on two keys**, both to `TurnControl::issue_toggle_pause@00956b40` (§13): `KEYMAP_OPTION_PAUSE` (89, the Pause key) and `KEYMAP_OPTION_PAUSE2` (90, P).
+Ours answers both already (`App::game_key`). A Mac's keyboard has no Pause key, so **a person presses P**. F3 is
+hot-key slot 12 and nothing else, so ours' F3 goes, and nothing has to take its place.
+
+Ours was read against the table and not run on it. It agrees on ctrl over a selection. It parts on every plain recall,
+on shift where a member joins, on ctrl with nothing selected (nothing sent), and on **ctrl shift, where ours stores
+the group and the original empties the slot**. Our simulation also starts with F1's slot empty.
+
+### 116.5 The build
+
+1. The simulation's F1 slot: `Game::run@00584590` stores each leader's capital in it before the first frame, on a
+   start that is not a load. `hotkey.rs`'s SEAM names it. Run1562's whole dump and this packet are the two oracles.
+2. `Event::Hotkey` with the modifiers: ctrl shift's empty and ctrl's screen group, both forms `Sim::process_hotkey`
+   already takes. The screen group's `x` and `y` are the camera's floats, so §1's rounding rule has to be met or amended.
+3. The recall, plain and shift, from `Sim::hotkey_slot`; the shift join sorts by type as `SelectGroup::add@00716c10`.
+4. The second press's three camera arms and the pan (§116.3).
+5. F3 out of the pause arm and of `play::keys::OURS`; the Escape menu's two labels read `(F3)` and should read `(P)`;
+   `driven.rs` presses F3 for a pause in three places.
+6. The row in `docs/PLAY.md`, its test driven through the window's routing on this table's rows.
+
+### 116.6 What is not established
+
+- The seat is a poked one. The rows of a leader's own computer console (`ArmiesOut::select_army`), of an observer and
+  of a multiplayer game were not run.
+- `get_loc`'s order arm (a group whose stored origin is over `0x180` from its leader) was not entered.
+- What `solo_init@005883e0` adds: in a solo game each human's `F(10 + i)` slot also takes human `i`'s object, which is
+  F1 again for a person at leader 0.
+- The numbers 136 to 139 are `SoundGlobal::play`'s arguments; which file each plays was not looked up.
 
 ## 117. Reserved for the next item on the client track
 

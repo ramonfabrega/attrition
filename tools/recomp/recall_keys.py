@@ -38,6 +38,14 @@ from panel_keys import MODE, NUM, SPOT, STUBS  # noqa: E402
 from right_drag import INIT_THREAD_NOTIFY, RET, SOUND_PLAY, SOUND_STUB, Seat, objects_of  # noqa: E402
 
 ON_KEY_DOWN, ADD_MESSAGE = 0x7CC210, "?add_message@MessageWin@@QAEXABVString@@VCoord@@1HAAVColor@@HHHPAVTextBubble@@H@Z"
+# `Camera::update_transforms@008430a0`, the camera's vslot `+8` under `set_loc`:
+# renderer state (a D3D resource the packet does not hold).
+UPDATE_TRANSFORMS = 0x8430A0
+# The arm that moves the console's seat names its source file to the log:
+# `String::String(const char *)@00a1d660` reaches the host's kernel32, so it, its
+# `close` and `Log::say` are each a return of their arguments.
+STRING_NEW, STRING_CLOSE = 0xA1D660, 0xA1CF40
+LOG_SAY = "?say@Log@@UAEXABVString@@0HHHHHHHH@Z"
 HOT, HOT_SIZE = "?hotkey_groups@@3VHotKeyGroups@@A", 0x9FC
 CAMERA, LEADERS = "?camera@MiscAccess@@2AAVCamera@@A", "?leadersc@GameAccessConst@@2ABVLeaders@@B"
 LEADER_SIZE, DRAGGING, WHO = 0x6EEC, 0x2DC, 1
@@ -81,6 +89,7 @@ def main(argv):
         (s.semaphore, bytes([s.held_semaphore & ~0x56])), (s.console + DRAGGING, struct.pack("<I", 0)),
         (options + NUM, struct.pack("<ii", 0, 0)), (options + MODE, struct.pack("<i", 0)),
         (s.package + 0x10, struct.pack("<h", 0))] + [
+        (UPDATE_TRANSFORMS, RET), (STRING_NEW, b"\x89\xC8" + RET4), (STRING_CLOSE, RET), (symbol(install, LOG_SAY), bytes([0xC2, 0x28, 0])),
         (symbol(install, ADD_MESSAGE), bytes([0xC2, 0x28, 0])), (mine[dead][2] + 8, bytes([m.u8(mine[dead][2] + 8) & ~1]))]
     base += [(leaders + w * LEADER_SIZE, struct.pack("<I", m.u32(leaders + w * LEADER_SIZE) & ~4 | (4 if w == WHO else 0)))
              for w in range(8)]
