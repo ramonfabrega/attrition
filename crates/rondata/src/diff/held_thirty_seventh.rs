@@ -2109,7 +2109,9 @@ pub(crate) mod tests {
                 let mut add = |v: i32| h = (h ^ u64::from(v as u32)).wrapping_mul(0x100000001b3);
                 self.scores.iter().for_each(|&v| add(v));
                 for u in s.units.iter().filter(|u| u.alive()) {
-                    [i32::from(u.owner), i32::from(u.index), u.pos.x, u.pos.y].map(&mut add);
+                    [i32::from(u.owner), i32::from(u.index), u.pos.x, u.pos.y]
+                        .into_iter()
+                        .for_each(&mut add);
                 }
                 self.trail.push(h);
             }
