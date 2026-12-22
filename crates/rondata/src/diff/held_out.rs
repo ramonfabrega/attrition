@@ -20061,6 +20061,69 @@ pub(crate) mod tests {
         assert!(slots[1].contains("(\"cost[0]\", 32)"), "{}", slots[1]);
     }
 
+    /// **Row 2020's three military offers weigh a defeated leader's units**
+    /// (item 5536, `docs/AI.md` §2.18): on 13,855 leader 6's `make_list` reads
+    /// 479,680, 422,400 and 259,584 for types 97, 172 and 135, leader 7
+    /// defeated with its units standing. Every line of run2870's ranges to
+    /// 14,105: red with the defeated leader skipped, at 484,096, 431,616 and
+    /// 248,576.
+    #[test]
+    fn row_2020_s_offers_count_a_defeated_leader_s_units_on_run2870_s_ranges() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let home = std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default());
+        let (Some(rcx), _) = paths(&super::super::held_thirty_eighth::THIRTY_EIGHTH, 4) else {
+            eprintln!("skipping: row 2020's recording is missing");
+            return;
+        };
+        let Some(ranges) =
+            crate::testenv::experiment(&home.join("ron-golden/run2870/map-14"), "rontrace.ranges")
+        else {
+            eprintln!("skipping: run2870's ranges record is missing");
+            return;
+        };
+        let mut said = Vec::new();
+        let window = crate::checksum::playback::Window {
+            lo: 13_855,
+            hi: 14_105,
+            record: Some(("leaders", 6)),
+            all: false,
+        };
+        let differing = crate::checksum::playback::print_ranges(
+            inst.root(),
+            &rcx,
+            &ranges,
+            &window,
+            &mut |line| said.push(line),
+        )
+        .expect("the window is walked");
+        let parted: Vec<_> = said.iter().filter(|l| l.contains(" range ")).collect();
+        assert_eq!(differing, 0, "{parted:#?}");
+        assert!(
+            !said
+                .iter()
+                .any(|l| l.contains("holds no set") || l.contains("overflowed")),
+            "a state of the window has no set"
+        );
+        // `MakeObject`'s first two words, `t` and `val`, in theirs.
+        for (t, val) in [(97, 479_680), (172, 422_400), (135, 259_584)] {
+            let bytes: Vec<String> = [i32::to_le_bytes(t), i32::to_le_bytes(val)]
+                .concat()
+                .iter()
+                .map(u8::to_string)
+                .collect();
+            let want = format!(
+                "13855 leaders record 6, make_list[k], original: [{},",
+                bytes.join(", ")
+            );
+            assert!(
+                said.iter().any(|l| l.starts_with(&want)),
+                "type {t}: {want}"
+            );
+        }
+    }
+
     /// Game `k`'s units line on `state`, ours against the ranges take
     /// `run`'s, every range byte for byte; returns theirs' range `range`.
     fn units_ranges_agree(k: usize, run: &str, state: i64, range: usize) -> Option<Vec<u8>> {

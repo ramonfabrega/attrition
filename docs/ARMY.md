@@ -1016,7 +1016,7 @@ weak. `supply = count(NON_DECOY_TYPE, SUPPLYWAGON)` is kept for later.
 **The capital.** `LeaderData::find_capital(&city, &who, −1, −1)`; mine
 (`who == me`) → `(cap_x, cap_y)` its cell and `have_capital = 1`.
 
-**The two averages.** Over active leaders: mine and my allies'
+**The two averages.** Over active leaders (`leader_flags & 1`, a defeated one too: item 5536): mine and my allies'
 **`sea_combat`** (`LeaderData +0x94c`) summed and divided by their count →
 `ours`; every leader at war with me → `theirs`. The decompiler's
 `puVar16[0x251]` is `+0x94c` from a base the loop keeps at the leader
