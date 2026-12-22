@@ -266,6 +266,100 @@ pub fn whole(vk: i32, mods: Mods) -> i32 {
         | if mods.alt { ALT } else { 0 }
 }
 
+/// **The keys the map holds an entry for** (item 5526,
+/// `docs/CLIENT_INPUT.md` §119.3), `(virtual key, modifiers)`: bit `m` of
+/// the second is the whole key `vk | m << 16` bound by an entry of a mode a
+/// game's panel reaches (`play::keys::script_ide`'s are left out), whatever
+/// its kind. `play::keys` checks it against the install's `default_keys`.
+pub const BOUND: [(i32, u8); 78] = [
+    (0x08, 0b0100_0001),
+    (0x09, 0b0000_0001),
+    (0x0d, 0b0001_0111),
+    (0x13, 0b0000_0001),
+    (0x1b, 0b0000_0001),
+    (0x20, 0b0000_0011),
+    (0x21, 0b0101_0101),
+    (0x22, 0b0101_0101),
+    (0x23, 0b0100_0000),
+    (0x24, 0b0101_0111),
+    (0x25, 0b0000_0100),
+    (0x26, 0b0001_0100),
+    (0x27, 0b0000_0100),
+    (0x28, 0b0001_0100),
+    (0x2d, 0b0100_0001),
+    (0x2e, 0b0001_0101),
+    (0x30, 0b0010_0000),
+    (0x31, 0b0110_0000),
+    (0x32, 0b0110_0000),
+    (0x33, 0b0110_0000),
+    (0x34, 0b0010_0000),
+    (0x35, 0b0010_0000),
+    (0x36, 0b0010_0000),
+    (0x37, 0b0010_0000),
+    (0x38, 0b0010_0000),
+    (0x39, 0b0010_0000),
+    (0x41, 0b0111_0111),
+    (0x42, 0b0011_0111),
+    (0x43, 0b0001_0111),
+    (0x44, 0b1111_0111),
+    (0x45, 0b0111_0111),
+    (0x46, 0b0111_0111),
+    (0x47, 0b0101_0111),
+    (0x48, 0b0011_0111),
+    (0x49, 0b0001_0111),
+    (0x4a, 0b0011_0011),
+    (0x4b, 0b0001_0111),
+    (0x4c, 0b0111_0111),
+    (0x4d, 0b1101_0111),
+    (0x4e, 0b0011_0111),
+    (0x4f, 0b0011_0111),
+    (0x50, 0b0101_0001),
+    (0x51, 0b0101_0111),
+    (0x52, 0b0011_0011),
+    (0x53, 0b0111_0111),
+    (0x54, 0b0101_0011),
+    (0x55, 0b0001_0111),
+    (0x56, 0b0001_0001),
+    (0x57, 0b0011_0001),
+    (0x58, 0b0100_0111),
+    (0x59, 0b0000_0111),
+    (0x5a, 0b0101_1111),
+    (0x63, 0b0000_0001),
+    (0x69, 0b0000_0001),
+    (0x6b, 0b0000_0001),
+    (0x6d, 0b0000_0001),
+    (0x70, 0b0001_0000),
+    (0x71, 0b0101_0000),
+    (0x72, 0b0001_0000),
+    (0x74, 0b0101_0000),
+    (0x75, 0b0001_0000),
+    (0x76, 0b0101_0000),
+    (0x77, 0b0001_0000),
+    (0x78, 0b0101_0001),
+    (0x79, 0b0101_0101),
+    (0x7a, 0b0101_0001),
+    (0x7b, 0b0100_0011),
+    (0xba, 0b0000_0111),
+    (0xbb, 0b0101_0001),
+    (0xbc, 0b0000_0111),
+    (0xbd, 0b0101_0001),
+    (0xbe, 0b0111_0111),
+    (0xbf, 0b0000_0111),
+    (0xc0, 0b0000_0011),
+    (0xdb, 0b0100_0101),
+    (0xdc, 0b0000_0001),
+    (0xdd, 0b0100_0101),
+    (0xde, 0b0000_0111),
+];
+
+/// Whether [`BOUND`] holds a whole key: `KeyMap::lookup@007d4780` compares
+/// it whole, and a key it finds nowhere does nothing.
+pub fn bound(whole: i32) -> bool {
+    BOUND
+        .iter()
+        .any(|&(vk, mods)| vk == whole & 0xffff && mods >> (whole >> 16) & 1 != 0)
+}
+
 /// The Windows virtual key of a press: a named key's, or the bare
 /// character's (`key_without_modifiers`, which alt and shift do not
 /// compose), else the logical character's. `None` for a key with none

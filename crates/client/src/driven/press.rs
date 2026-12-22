@@ -1043,3 +1043,99 @@ fn a_decided_game_s_panel_answers_no_button() {
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
     assert_eq!(acted, PANEL_ACTED, "the cells an open game answers");
 }
+
+/// The keys [`press_of`] can press, one a virtual key as the window hears it
+/// (the keypad's digits and point arrive as the row's, [`FOLD`]).
+fn whole_keys() -> Vec<i32> {
+    let vks = [0x08, 0x0d, 0x13, 0x1b, 0x26, 0x28, 0x2d, 0x2e]
+        .into_iter()
+        .chain(0x20..=0x24)
+        .chain(0x30..=0x39)
+        .chain(0x41..=0x5a)
+        .chain(0x70..=0x7b)
+        .chain(0xba..=0xc0)
+        .chain([0xdb, 0xdd, 0xde]);
+    vks.flat_map(|vk| (0..8).map(move |m| vk | m << 16))
+        .collect()
+}
+
+/// **A key the map holds no entry for does nothing** (item 5526, reader C's
+/// C6, `docs/CLIENT_INPUT.md` §119.3): `KeyMap::lookup@007d4780` compares
+/// the whole key, and `exec_keymap(KEYMAP_NONE)` is no arm. Every whole key
+/// the install's `default_keys` leaves out is pressed in a live game, in a
+/// decided one and under the menu, and moves no field of [`state`]. The hot
+/// keys (0 to 9 and F1 to F8 without alt) are `Console::on_key_down`'s own,
+/// ahead of no entry, and are left out here; alt with a digit is its
+/// `check_nation_hotkey`.
+#[test]
+fn a_key_with_no_entry_does_nothing() {
+    use crate::wholekey::ALT;
+    let Some(mut s) = stage(false) else {
+        return;
+    };
+    let install = install_path();
+    let (map, _) = keys::default_tables(&install).expect("the key map");
+    let modes = keys::default_modes(&install).expect("the modes");
+    let ide = keys::script_ide(&modes);
+    let (mut pressed, mut wrong) = (0, Vec::new());
+    for key in whole_keys() {
+        let vk = key & 0xffff;
+        let hot = matches!(vk, 0x30..=0x39) || (matches!(vk, 0x70..=0x77) && key & ALT == 0);
+        // An entry of the script editor's mode is one no game's press finds.
+        let bound = |(e, m): (usize, &(i32, i32))| m.0 == key && !ide.contains(&e);
+        if hot || map.iter().enumerate().any(bound) {
+            continue;
+        }
+        for sel in [Sel::Empty, Sel::Unit(CITIZEN)] {
+            let n = Needs {
+                sel,
+                page: None,
+                learned: false,
+                armed: true,
+                upgrade: None,
+            };
+            for at in ["live", "decided", "menu"] {
+                s.set(&n, at == "decided");
+                s.d.app.input.menu = at == "menu";
+                let before = state(&s.d, &s.saves);
+                let minted = s.d.app.minted.len();
+                let (press, mods) = press_of(key);
+                s.d.app.deliver(crate::Delivered::Modifiers(mods));
+                s.d.app.deliver(press);
+                s.d.app
+                    .deliver(crate::Delivered::Modifiers(Default::default()));
+                let got = did(&before, &state(&s.d, &s.saves), &s.d.app.minted[minted..]);
+                pressed += 1;
+                if !got.is_empty() {
+                    wrong.push(format!("{key:#x} {sel:?} {at}: {got:?}"));
+                }
+            }
+        }
+    }
+    let _ = std::fs::remove_dir_all(&s.saves);
+    println!("{pressed} presses, {} act", wrong.len());
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    assert_eq!(pressed, NO_ENTRY, "the presses with no entry");
+}
+
+/// The presses of [`a_key_with_no_entry_does_nothing`].
+const NO_ENTRY: usize = 1476;
+
+/// **[`wholekey::BOUND`](crate::wholekey::BOUND) is the install's**: every
+/// whole key of `default_keys` outside the script editor's mode, no other.
+#[test]
+fn the_bound_keys_are_the_install_s() {
+    let Some(install) = install() else {
+        return;
+    };
+    let (map, _) = keys::default_tables(&install).expect("the key map");
+    let ide = keys::script_ide(&keys::default_modes(&install).expect("the modes"));
+    let mut by: BTreeMap<i32, u8> = BTreeMap::new();
+    for (e, m) in map.iter().enumerate() {
+        if keys::pressable(m.0) && !ide.contains(&e) {
+            *by.entry(m.0 & 0xffff).or_default() |= 1 << (m.0 >> 16);
+        }
+    }
+    let theirs: Vec<(i32, u8)> = by.into_iter().collect();
+    assert_eq!(crate::wholekey::BOUND.as_slice(), theirs);
+}

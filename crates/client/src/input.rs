@@ -6063,13 +6063,14 @@ impl Input {
     /// every modal window from the top, and the line's `on_modal_end` sends
     /// what it holds unless [`Input::chat_result`] says the last line
     /// closed with Escape. The line, the rename box and their state shut;
-    /// the `~` console's line is not modal and stays (item 5458, §98).
+    /// the `~` console's line is not modal and stays (item 5458, §98). A
+    /// box under the console is asked first (item 5526, §119.2): the key
+    /// the console forwards runs with `console` clear and its line held.
     pub fn release(&mut self, frame: i32, view: &View) -> Option<Order> {
-        let (line, renaming) = if self.console {
-            let (line, renaming) = self.under.take()?;
-            (Some(line), renaming)
-        } else {
-            (self.line.take(), self.renaming.take())
+        let (line, renaming) = match self.under.take() {
+            Some((line, renaming)) => (Some(line), renaming),
+            None if self.console => return None,
+            None => (self.line.take(), self.renaming.take()),
         };
         match (line, renaming) {
             (Some(line), None) if self.chat_result == 0 => self.chat(frame, &line, view),
