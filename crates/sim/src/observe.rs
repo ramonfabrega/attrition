@@ -348,6 +348,12 @@ pub struct BuildingScene {
     /// [`Sim::build_is_seen`] ports it; `true` when there is no viewer
     /// (item 4202, [`UnitScene::seen`]).
     pub seen: bool,
+    /// `WallOut::is_force_construction@0063e220` of the viewer, as
+    /// [`Sim::is_force_construction`] ports it: not seen now and never seen
+    /// finished, so the viewer's console takes it for a construction site.
+    /// `false` when there is no viewer, and to be read as `false` under the
+    /// display reveal (item 5503, `docs/CLIENT_INPUT.md` §112.8).
+    pub site: bool,
     /// `BuildTypeData::is_training_building@00639de0` of its type, as
     /// [`crate::cities::build::is_training_building`] ports it: the arm of
     /// `GroupData::count`'s `COUNT_GATHER_POINT` the client's gather point
@@ -803,6 +809,7 @@ impl Sim {
                     })
                     .map(|_| (self.gather_chain(i).len() as i32, b.gather_max)),
                 seen: viewer.is_none_or(|p| self.build_is_seen(i, p)),
+                site: self.is_force_construction(i, viewer),
                 trains: b.ty.is_some_and(|t| {
                     crate::cities::build::is_training_building(&self.tables.build_types, t)
                 }),

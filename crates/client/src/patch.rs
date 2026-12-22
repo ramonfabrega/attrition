@@ -969,9 +969,7 @@ pub(crate) mod tests {
     /// Our own cells at the start, `(land, land_sub)` row-major, from the
     /// world the client opens (our mapgen's, before any land change).
     fn our_cells() -> Option<Cells> {
-        let root = std::env::var_os("RON_INSTALL")
-            .map(PathBuf::from)
-            .unwrap_or_else(|| PathBuf::from("../../game"));
+        let root = crate::driven::install_path();
         let world = match crate::world::World::open(&root, &crate::world::gamelog_dir()) {
             Ok(w) => w,
             Err(e) => {

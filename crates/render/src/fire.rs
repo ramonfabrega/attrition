@@ -314,6 +314,7 @@ mod tests {
             field: None,
             started: true,
             foundation: None,
+            construct_slot: None,
             scaffold: None,
             age: 0,
             health: 93,

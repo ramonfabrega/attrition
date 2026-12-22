@@ -1593,6 +1593,7 @@ fn the_draw_list_s_buildings_are_in_register() {
             field: None,
             started: d.started,
             foundation: None,
+            construct_slot: None,
             scaffold: None,
             age: 0,
             health: 0,

@@ -362,6 +362,7 @@ pub fn placed_buildings(
                 }),
                 started: b.started,
                 foundation: look.foundation(type_index, piece),
+                construct_slot: look.construct_slot(type_index, piece),
                 scaffold: look.scaffold_table(type_index),
                 age: b.age,
                 health: b.health,

@@ -277,9 +277,7 @@ pub(crate) mod tests {
     /// speed, drag, texture coordinates, wind and hold alpha.
     #[test]
     fn the_systems_are_the_packets() {
-        let root = std::env::var_os("RON_INSTALL")
-            .map(std::path::PathBuf::from)
-            .unwrap_or_else(|| std::path::PathBuf::from("../../game"));
+        let root = crate::driven::install_path();
         let Some(art) = ParticleArt::load(&root) else {
             println!("skipping: no install at {}", root.display());
             return;
@@ -375,9 +373,7 @@ pub(crate) mod tests {
     #[test]
     fn the_starts_are_the_packets() {
         use render::particle::{BUILD_RANDOM, seed, start, wind};
-        let root = std::env::var_os("RON_INSTALL")
-            .map(std::path::PathBuf::from)
-            .unwrap_or_else(|| std::path::PathBuf::from("../../game"));
+        let root = crate::driven::install_path();
         let Some(art) = ParticleArt::load(&root) else {
             println!("skipping: no install at {}", root.display());
             return;
@@ -503,9 +499,7 @@ pub(crate) mod tests {
     #[test]
     fn the_dust_births_are_the_packets() {
         use render::particle::back_calc;
-        let root = std::env::var_os("RON_INSTALL")
-            .map(std::path::PathBuf::from)
-            .unwrap_or_else(|| std::path::PathBuf::from("../../game"));
+        let root = crate::driven::install_path();
         let Some(art) = ParticleArt::load(&root) else {
             println!("skipping: no install at {}", root.display());
             return;

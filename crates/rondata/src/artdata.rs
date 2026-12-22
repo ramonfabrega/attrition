@@ -2148,10 +2148,8 @@ impl BuildLook {
     /// **The foundation `WallOut::draw_underlays@006410a0` draws under a
     /// building of `type_index` showing `piece`**, or `None` for the farm
     /// (`!= 0x1a1` at `0064154c`) and a type [`BuildLook::with_types`] did
-    /// not see. The slot is `GraphicPieces::get_construct_gpiece
-    /// @00907840`'s: 9 for the water domain, 10 for the Senate's lineage,
-    /// else the piece's `constructsize`, or the footprint's `y` where that
-    /// is 0, less one. The point is moved back the piece's `halfoffset`
+    /// not see. The slot is [`BuildLook::construct_slot`]'s. The point is
+    /// moved back the piece's `halfoffset`
     /// half tiles, or, where its `constructsize` is not 0, the footprint's
     /// `x` less it (`draw_underlays`' reads of the piece's `BuildRData
     /// +0x28` and `+0x2c`).
@@ -2160,6 +2158,26 @@ impl BuildLook {
         if k.farm {
             return None;
         }
+        let construct = self.construct_size(piece);
+        let back = if construct != 0 {
+            k.x_size - construct
+        } else {
+            self.half_offset(type_index)
+        };
+        Some(render::draw::Foundation {
+            slot: self.construct_slot(type_index, piece)?,
+            back,
+        })
+    }
+
+    /// **`GraphicPieces::get_construct_gpiece@00907840`'s slot** for a
+    /// building of `type_index` whose finished piece is `piece`: 9 for the
+    /// water domain, 10 for the Senate's lineage, else the piece's
+    /// `constructsize`, or the footprint's `y` where that is 0, less one.
+    /// Nothing of how far it is built, and no exception for the farm.
+    /// `None` for a type [`BuildLook::with_types`] did not see.
+    pub fn construct_slot(&self, type_index: i32, piece: i32) -> Option<u8> {
+        let k = self.kinds.get(&type_index)?;
         let construct = self.construct_size(piece);
         let slot = if k.water {
             9
@@ -2170,15 +2188,7 @@ impl BuildLook {
         } else {
             k.y_size - 1
         };
-        let back = if construct != 0 {
-            k.x_size - construct
-        } else {
-            self.half_offset(type_index)
-        };
-        Some(render::draw::Foundation {
-            slot: u8::try_from(slot).ok()?,
-            back,
-        })
+        u8::try_from(slot).ok()
     }
 
     /// **The `<SCAFFOLD_TIMING>` table `GraphicPieces::draw_scaffold
