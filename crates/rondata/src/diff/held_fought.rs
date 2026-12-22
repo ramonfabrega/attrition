@@ -445,7 +445,26 @@ pub(crate) fn fought_walk_with(
     round_last: i32,
     war: War,
     toggle: Toggle,
+    each: impl FnMut(i32, &sim::Sim) -> bool,
+) -> Fought {
+    fought_walk_also(loaded, rec, b, round_last, war, toggle, each, |_, _| {
+        Vec::new()
+    })
+}
+
+/// [`fought_walk_with`], and `also`: the orders another rule reads on the
+/// state ahead of a frame's packages, sent on that frame after the war's
+/// (item 5522, [`super::held_orders`]).
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn fought_walk_also(
+    loaded: &crate::load::Loaded,
+    rec: &crate::recgame::RecGame,
+    b: &Builds,
+    round_last: i32,
+    war: War,
+    toggle: Toggle,
     mut each: impl FnMut(i32, &sim::Sim) -> bool,
+    mut also: impl FnMut(i32, &sim::Sim) -> Vec<crate::recgame::Order>,
 ) -> Fought {
     let base = building_orders_with(b, round_last, toggle);
     let rounds = war_rounds(war, round_last);
@@ -505,6 +524,10 @@ pub(crate) fn fought_walk_with(
                 }
                 None => idle.push(frame),
             }
+        }
+        for o in also(frame, &built.sim) {
+            stream.push(&o);
+            out.push(o);
         }
         stream.apply(frame, &mut built);
         built.sim.command().tick();
