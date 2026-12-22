@@ -189,6 +189,64 @@ impl Sim {
         true
     }
 
+    /// **`Leader::lost_a_city@006dc6d0`** by the lobby's `ELIMINATION`
+    /// (`docs/LEADERS.md` §10.2; `docs/RECGAME.md` §213):
+    ///
+    /// - 2, Sudden Death Capital: a lost capital is the defeat, type 2,
+    ///   unless a Persian (tribe bonus `0x17`) still holds one of its own;
+    ///   any other city goes to the last arm;
+    /// - 3, Sudden Death: a lost city of the loser's own race (`own`) is the
+    ///   defeat, type 3. Any other is nothing, the last one too;
+    /// - 0 and 1: a leader with no city left is defeated, type 0.
+    ///
+    /// The arms of 2 and 3 are one reading: no game against the original has
+    /// closed on them.
+    ///
+    /// SEAM: the Global Government arm ahead of them (type 1 at once under
+    /// `ELIMINATION` 1, a holder of `GLOBAL_GOVERNMENT_BONUS` on the captor's
+    /// side) is not built, and `leader_flags2 & 1`, which keeps a leader with
+    /// no city in, is the scenario loader's alone.
+    pub(crate) fn lost_a_city(
+        &mut self,
+        who: Player,
+        was_capital: bool,
+        own: bool,
+        captor: Option<Player>,
+    ) {
+        let ty = match self.ai.lobby.elimination {
+            2 if was_capital => {
+                let persian = self.tables.tech_tree.has_tribe_bonus(
+                    &self.tables.setup,
+                    &self.tech[usize::from(who)],
+                    0x17,
+                );
+                (!persian || !self.holds_own_capital(who, None))
+                    .then_some(DEFEAT_SUDDEN_DEATH_CAPITAL)
+            }
+            3 => own.then_some(DEFEAT_SUDDEN_DEATH),
+            _ => (self.city_num(who) == 0).then_some(DEFEAT_CONQUEST),
+        };
+        if let Some(ty) = ty {
+            self.defeat(who, ty, captor);
+        }
+    }
+
+    /// **`Unit::close@0060ee50:246`**: a counted unit's close, once the count
+    /// is down, defeats an owner left with no unit (`+0x93c`, the census's
+    /// `active`) and no city, type 0 and no captor. It asks nothing of a
+    /// leader already defeated, so a later close re-stamps one no captor took
+    /// ([`Sim::defeat_by_stamp`]). A decoy's close asks it too: the decoy bit
+    /// gates the count and not this.
+    pub(crate) fn last_unit_closed(&mut self, who: Player) {
+        let w = usize::from(who);
+        if w < self.leaders.endgame.len().min(8)
+            && self.ai.ai.get(w).is_some_and(|a| a.census.active == 0)
+            && self.city_num(who) == 0
+        {
+            self.defeat(who, DEFEAT_CONQUEST, None);
+        }
+    }
+
     /// `Leader::defeat`'s two stores past its guards (`:68`–`:69`):
     /// `Game::musical_chairs = frame`, so **every defeat restarts the
     /// chairs' round**, whatever its type; and `defeat_type = type`.
