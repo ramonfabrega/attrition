@@ -6940,7 +6940,7 @@ From the decompile, with the listing or the PE wherever the decompiler loses a f
   By the reading the original returns a miss for both. An object that declares no volume loses to any scored one.
 - Goods, herds and items are not candidates. The client has no selection for a resource, so this is a missing
   path, not a scorer.
-- `is_force_construction` and `WallOut`'s `is_on_screen` are not read. As before, only the issuing slot's objects
+- ~~`is_force_construction`~~ (built, §112.8) and `WallOut`'s `is_on_screen` are not read. As before, only the issuing slot's objects
   are candidates. A tie goes to the lower object id.
 - The corners are turned with `f64` trigonometry, not the original's half-degree tables.
 
@@ -11809,8 +11809,9 @@ is not read.
 
 ### 112.6 What is not established
 
-- **`is_force_construction`**: read, and held by one building's 12 boxes; not built (5501a, §112.7).
-- Mode 5's transport arm and `COUNT_WORKERS`'s second count: no transport on either packet carries a worker. One reading.
+- ~~**`is_force_construction`**: read, and held by one building's 12 boxes; not built (5501a, §112.7).~~ Built, §112.8.
+- ~~Mode 5's transport arm and `COUNT_WORKERS`'s second count: no transport on either packet carries a worker.~~ Run
+  with a Citizen poked aboard, §112.8.
 - ~~Mode 1 under ctrl, and the no-key box with the profile's `0x200000` clear~~: run with the bit poked clear, §112.7.
 - A box that takes a wall (kind 2), and a unit entering or leaving a building, which `SelectGroup::add` refuses.
 - The item and good walks after a cull that emptied the group: the rows stop at `0x7cea13`, before them.
@@ -11838,7 +11839,7 @@ owner byte are cleared where the original's `add` or `clear` runs, so a shift bo
   2,985 of 3,010. On the cases' 1,072 rows the reveal moves nothing. On run2538 the original
   takes none of the 78 items and 16 goods it takes under the reveal, and ours takes none (5462b; no unseen good or item
   that a seat does see has been boxed).
-- **The 12 boxes that part are one building's, and an arm ours has not** (parked 5501a). `6/2005`'s point, `z` and piece
+- **The 12 boxes that parted were one building's, by an arm ours had not** (parked 5501a; built, §112.8). `6/2005`'s point, `z` and piece
   are equal on both sides, and slot 0 has seen it (`ever_seen` `0x41`) but never finished (`ever_seen_completed` `0x50`).
   `WallOut::is_force_construction@0063e220` then answers 1, and the walk uses the construction piece's volume, centre 25
   over the ground, where ours uses the finished piece's: the original takes it on 9 boxes ours leaves, and leaves 3 ours
@@ -11852,6 +11853,52 @@ owner byte are cleared where the original's `add` or `clear` runs, so a shift bo
 
 Two arms have no counterpart: a slot's leader in use (every slot the sim carries is seated) and kind 2, the walls.
 Without a walk at hand (a scene built by hand) the cull judges by the type's index alone.
+
+### 112.8 A building the seat takes for a site, built (item 5503)
+
+*2026-12-22. run2538's fog table **2,998 → 3,010 of 3,010**. No capture; three tables of the original's own answers.*
+
+**The rule.** `WallOut::is_force_construction@0063e220` answers 1, and the finished building is boxed and scored as a
+construction site, when none of these holds for the console's seat:
+
+1. it is seen now, `BuildData::is_now_seen@0062e130`: the seat's bit in `visible` (`+0x40`) or, for another's building,
+   in `infiltrated` (`+0x3a`), and then `WallData::is_now_seen@00642ca0`: the owner; never an unstarted one whose owner
+   is not in the seat's ally mask; `reveal_map` 3; **a person's city centre in a game that is not multiplayer**
+   (`flags & 0x20`, `semaphore[0] & 4` clear, the owner's `leader_flags & 4`); the half-cell's current fog;
+2. the seat's side has seen it finished: `ever_seen_completed` (`+0x63`) under the stored ally mask (`+0x6929`);
+3. the display reveal, `semaphore[0] & 0x42`;
+4. the seat is an observer (its `flags & 0x100` or `& 0xd0`) outside a tournament.
+
+**The piece** is `GraphicPieces::get_construct_gpiece@00907840`'s, one scaffold a building: by the type (9 the water
+domain, 10 the Senate's lineage), else by the finished piece's size. How far the seat saw it built is not asked.
+
+**Ours.** `Sim::build_is_now_seen` and `Sim::is_force_construction` hold 1, 2 and 4 (`None`, the observer), and the
+scene carries the answer (`BuildingScene::site`). The reveal is the client's: `Keys::of` (`input.rs`) is the one place a
+building's volume is chosen, for the box, the left click, the trader's search and `find_target`. The slot is
+`BuildLook::construct_slot`, on every placed building. It has no exception for the farm, whose unfinished one had no
+key before and was picked by its anchor.
+
+| the original's answers | ours | with the arm off |
+|---|---|---|
+| the box in fog, run2538 (`box_walk_fog_run2538.tsv`) | 3,010 of 3,010 | 2,998 |
+| the function on every building, seat and exit, run2538 (`force_site.py`) | 3,712 of 3,712 | 2,642; 2,964 on the fog alone |
+| the same, run1992 | 3,456 of 3,456 | |
+| the construction slot, run2538 and run1992 | 464 of 464, 432 of 432 | |
+| the click in fog around `6/2005` (`force_site.py --press`) | 886 of 888 | 642 |
+| its score at those pixels, within 5 units | 168 of 169 | 7 |
+| the box over a transport, a Citizen poked aboard, run1992 (`box_walk.py --aboard 0x32`) | 68 of 68 | 46 |
+
+- `force_site.py` runs eight cases a row: the packet as it stands, and `ever_seen_completed` cleared with one more word
+  for each exit. A door that asked the fog alone would take an infiltrated building for a site.
+- **The value diff**, `6/2005` from seat 0 at (1540, 980): the original 81.38 on the site's box, ours 85.26; the
+  finished piece's score there is 353.70 on the original.
+- **The two pixels that part**: (1640, 1010), 484.63 on the original, a miss in ours at the box's radius; and
+  (1480, 840), `0/2001` on the original, the unit `0/2` in ours.
+- **The scores stand up to 4.5 units off, and the finished piece's do too** on the same pixels, growing down the screen.
+  So it is ours' line of sight and not the site's box (parked 5503b).
+
+**Not established.** The four readers that draw are not built (parked 5503a). The observer inside a tournament, and the
+centre arm in a multiplayer game: this crate carries neither bit. The game's walls (`o` 3000 on) were not run.
 
 ## 113. The keys that need no new window, run on the packet and built (items 5491 and 5506, `docs/PLAY.md` P21)
 

@@ -980,9 +980,9 @@ fn a_building_target_is_seen_through_its_ever_seen_byte() {
 /// over `BuildData::is_now_seen@0062e130`; item 5503): each exit alone, on
 /// a finished building of who=0's that who=1 has no other sight of.
 ///
-/// **Made to fail on purpose**: with the cell's fog the only question, the
-/// `visible`, the `infiltrated` (an Informer's building), the owner's, the
-/// person's city centre and the reveal rows each answer a site.
+/// **Made to fail on purpose**: with the cell's fog the only question it
+/// stops at the owner's row, and the same mutation leaves the client's
+/// table of the original's own answers at 2,964 of 3,712.
 #[test]
 fn a_seat_s_site_has_each_of_the_original_s_exits() {
     let (mut s, b) = fog_build(4, 0, 2);
