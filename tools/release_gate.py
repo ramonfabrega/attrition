@@ -1321,7 +1321,7 @@ MERGE_PINS = (
     # to one red): two lanes each moved row 29 on a tree that had not the
     # other's code, and no path both touched said so. An open row's score
     # test stands here, `the_<ordinal>_held_out_games_score_as_pinned_row_<n>`,
-    # and leaves with the row's item: `open_row_pins` and `closed_row_pins`
+    # and leaves with the row's item: `unpinned_rows` and `closed_row_pins`
     # hold the list to the queue both ways. None is open since item 5469.
 )
 
@@ -1335,13 +1335,22 @@ def open_row_pins(queue_text):
                                            queue_text, re.M)]
 
 
+def unpinned_rows(queue_text, pins=MERGE_PINS):
+    """The open rows' score tests that no entry of `pins` names. A row's pin
+    is its test's name, bare or behind its module's path, so the row is the
+    pin's whole last segment: asked as a substring, row 10 stood in row
+    1059's pin (the pass of 2026-12-21, third)."""
+    named = {pin.rsplit('::', 1)[-1] for pin in pins}
+    return [row for row in open_row_pins(queue_text) if row not in named]
+
+
 def closed_row_pins(queue_text, pins=MERGE_PINS):
     """The rows' score tests in `pins` whose row no queue item holds open
     (item 5489): each costs every booking gate 12 to 24 s for a row the
     release step scores anyway."""
     held = open_row_pins(queue_text)
     return [pin for pin in pins if re.search(r'_score_as_pinned_row_\d+$', pin)
-            and not any(row in pin for row in held)]
+            and pin.rsplit('::', 1)[-1] not in held]
 
 
 def merge_pins_command():

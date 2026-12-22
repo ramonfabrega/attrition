@@ -3767,9 +3767,8 @@ class MergePinsHoldTheOpenRows(unittest.TestCase):
 
     def test_every_open_row_in_the_queue_is_a_merge_pin(self):
         queue = (Path(gate.__file__).resolve().parent.parent / 'docs' / 'QUEUE.md').read_text()
-        rows = gate.open_row_pins(queue)
-        missing = [row for row in rows if not any(row in pin for pin in gate.MERGE_PINS)]
-        self.assertEqual(missing, [], 'an open row item whose score test is no merge pin: add it to MERGE_PINS')
+        self.assertEqual(gate.unpinned_rows(queue), [],
+                         'an open row item whose score test is no merge pin: add it to MERGE_PINS')
 
     def test_every_row_s_merge_pin_is_an_open_row_in_the_queue(self):
         # Row 1169 closed at item 5464 and row 1059 at 5469, and both stood
@@ -3785,6 +3784,20 @@ class MergePinsHoldTheOpenRows(unittest.TestCase):
         queue = "5444. **Parity held out, thirty-third: row 29 from 14,573, units past the ranges** (a rules\n"
         self.assertEqual(gate.closed_row_pins(queue, pins),
                          ['the_thirty_fourth_held_out_games_score_as_pinned_row_42'])
+
+    def test_a_row_is_its_pin_s_whole_name_and_never_a_part_of_it(self):
+        # Row 1059's name begins with row 10's, so while each side asked
+        # `row in pin` the closed pin hid behind the open row, and the open
+        # row read as pinned (the pass of 2026-12-21, third).
+        queue = "5444. **Parity held out, thirty-third: row 10 from 14,573** (a rules item\n"
+        ten = 'the_thirty_third_held_out_games_score_as_pinned_row_10'
+        long = 'the_thirty_third_held_out_games_score_as_pinned_row_1059'
+        self.assertEqual(gate.closed_row_pins(queue, (long,)), [long])
+        self.assertEqual(gate.unpinned_rows(queue, (long,)), [ten])
+        # A pin is a libtest filter: the bare name, or its module's path before it.
+        for pin in (ten, f'diff::held_out::tests::{ten}'):
+            self.assertEqual(gate.closed_row_pins(queue, (pin,)), [])
+            self.assertEqual(gate.unpinned_rows(queue, (pin, long)), [])
 
 
 class MergePinEvidence(unittest.TestCase):

@@ -492,6 +492,13 @@ class TrancheOf1221(unittest.TestCase):
         self.assertIn('`the_thirty_fifth_held_out_games_score_as_pinned_row_1169` stands in MERGE_PINS', err)
         self.assertIn('no queue item holds its row open', err)
 
+    def test_a_longer_row_s_pin_neither_pins_the_open_row_nor_hides_behind_it(self):
+        self.pin_row(1059)
+        code, err = self.book_with(ROW_ITEM.format(row=10))
+        self.assertEqual(code, 2, err)
+        self.assertIn("item 5459's open row 10 ", err)
+        self.assertIn('`the_thirty_fifth_held_out_games_score_as_pinned_row_1059` stands in MERGE_PINS', err)
+
     def test_the_pins_and_the_reading_are_the_tree_s(self):
         gate = self.tree / 'tools' / 'release_gate.py'
         code, err = self.book_with(ROW_ITEM.format(row=1169))
