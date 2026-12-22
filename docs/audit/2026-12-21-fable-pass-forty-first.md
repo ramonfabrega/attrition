@@ -122,6 +122,10 @@ Each seen red first; the reds are quoted in the builders' notes
 
 ## Not done, and said
 
+- **The pass did not gate its own tip.** `gate_run.sh` refused the row at
+  511 k of context against a ceiling of 450 k, an hour of it the stall's;
+  the pass handed over ungated and the commander's first work is the
+  whole gate. The guards and the new reflex ran green on the tip.
 - **No game was taken.** Rows 2008 to 2015 stand untaken, `ENDS` holds
   none of them, and row 2014 is not in the chairs' coverage test.
 - **The stall's cause is not found**, and the lane was left as it was
