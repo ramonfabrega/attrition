@@ -151,6 +151,8 @@ const ENTERED: &[(&str, &str)] = &[
     ("process_player_speed", "run1662"),
     ("process_queue_up", "run1578"),
     ("process_rename_city", "run1901"),
+    // The thirty-eighth folded (item 5539; pinned by 5532): row 2023 resigns.
+    ("process_resign", "run2865"),
     ("process_sell", "run1662"),
     ("process_set_transport", "run1886"),
     ("process_spell", "run1662"),
@@ -202,7 +204,6 @@ const NEVER: &[&str] = &[
     "process_recall",
     "process_reject",
     "process_repair",
-    "process_resign",
     "process_scramble",
     "process_siege_attack",
     "process_speed_down",
@@ -304,5 +305,5 @@ fn the_handlers_a_scored_game_enters_are_the_pinned_ones() {
         .collect();
     both.sort_unstable();
     assert_eq!(both, all, "a handler on neither list, on both or misnamed");
-    assert_eq!((ENTERED.len(), all.len()), (31, 83));
+    assert_eq!((ENTERED.len(), all.len()), (32, 83));
 }
