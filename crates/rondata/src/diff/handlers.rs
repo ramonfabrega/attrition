@@ -8,7 +8,7 @@
 
 use super::held_fought::FOUGHT_RUN;
 use super::held_out::{Battery, folded};
-use super::held_thirty_fourth::{VALUE_FOUND, VALUE_SWEEP, value_run};
+use super::held_thirty_fourth::{VALUE_FOUND, value_run};
 use super::held_thirty_third::{SWEEP_FOUND, SWEEP_ROWS, sweep_run};
 use super::recording_orders::ORDERS;
 use super::start::by_size::takes_of;
@@ -79,8 +79,8 @@ fn scored_takes() -> Vec<Take> {
     for k in (0..SWEEP_ROWS.len()).filter(|&k| SWEEP_FOUND[k].is_some()) {
         out.push(Take::run("row sweep", sweep_run(k)));
     }
-    for k in 0..VALUE_SWEEP.len() {
-        if VALUE_FOUND[k].is_some_and(|f| !f.contains("refused")) {
+    for (k, found) in VALUE_FOUND.iter().enumerate() {
+        if found.is_some_and(|f| !f.contains("refused")) {
             out.push(Take::run("value sweep", value_run(k)));
         }
     }
