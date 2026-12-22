@@ -12819,7 +12819,7 @@ What each is, for the build:
 
 - **The minimap's four buttons are laid by nobody in ours.** `frame::drawn_buttons` hands `frame.buttons`, kept as
   (x, y, width, height), to `at_bar`, which reads corners: each comes out with a height under 0 and contains no pixel.
-  §115.10 counted them as laid. The seven of the bar's that agree are `pause` and the right side's.
+  §115.10 counted them as laid. The six of the bar's that agree are `pause` and the right side's five.
 - **A city at no hits loses its cells in ours.** `slots::selected` asks `health > 0`, and the original's panel keeps its
   five; ours' own boxes then stand over the panel.
 - **The hidden panels** are reader D's D2: `bar_windows` lays them whatever is selected. Over the right parent the two
@@ -12836,7 +12836,7 @@ What each is, for the build:
 | the `~` console's rectangle (D5) | a packet with it open; `console_win` is null on run1164's |
 | a modal window open | no capture: the instrument's `N` (`set_modal(2)` run whole), then the grid; ours would ask `mouse_window`, since `hit_test` is under the modal |
 | a citizen's panel; five citizens' | no capture: run1893's packet; run1936's |
-| the Library's; three other buildings' | no capture: run1935's packet; run1900's (`0x1b4`), run1923's (`0x1a1`), run2821's (`0x1a0`) |
+| the Library's; four other buildings' | no capture: run1935's packet; run870's (`0x1ab`), run1900's (`0x1b4`), run1923's (`0x1a1`), run2821's (`0x1a0`) |
 | an open build page; the diplomacy screen | not found among the 208 packets whose selection was read |
 
 A packet's selection was read, and not whether its game stands up in ours: the packets with orders need their orders.
