@@ -102,8 +102,10 @@ pub fn key(
                     caret.from = caret.at;
                 }
             }
-            // Left, and the keypad's 4.
-            0x25 | 0x64 => {
+            // Left. The original's arm is the keypad's 4 too (`0x64`), and
+            // Right's its 6: dead, since neither key arrives as itself
+            // ([`crate::wholekey::folded`]).
+            0x25 => {
                 if at > 0 {
                     caret.at = if ctrl && text[at - 1] != ' ' {
                         // `String::find_index_reverse` counts its start from
@@ -119,9 +121,8 @@ pub fn key(
                     caret.from = caret.at;
                 }
             }
-            // Right, and the keypad's 6: at the end nothing moves, a
-            // selection kept.
-            0x27 | 0x66 => {
+            // Right: at the end nothing moves, a selection kept.
+            0x27 => {
                 if at == len {
                     return;
                 }

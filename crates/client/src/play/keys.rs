@@ -231,7 +231,8 @@ pub const OPTION_TOGGLE_HELP: i16 = 126;
 /// types, `Options::do_all_current@00721190`); and, item 5333, `_DIPLO`
 /// on F9 (the diplomacy screen, `docs/CLIENT_INPUT.md` §54), counted
 /// since item 5335; and, item 5506, `_ZOOM_IN2` and `_ZOOM_OUT2` on the
-/// keypad's 3 and 9 (143, 144, §113.4).
+/// keypad's 3 and 9 (143, 144, §113.4), keys no press hands the console in
+/// either (item 5525, §113.6).
 pub const WINDOW_ENTRIES: [(usize, i32); 16] = [
     (107, 0x1b),
     (89, 0x13),

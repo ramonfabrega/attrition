@@ -750,9 +750,10 @@ fn gated(r: &Row) -> bool {
         | 51 | 53..=57 | 60 | 64 | 91 | 92 | 279)
 }
 
-/// **The states no row holds**: a name, the row whose entry it is, the key
-/// pressed (the keypad's `.` is `VK_DECIMAL`, which `KeyMap::lookup@007d4780`
-/// reads as Delete), the page open, and what the original does.
+/// **The states no row holds**: a name, the row whose state it is, the key
+/// pressed (the keypad's `.` arrives as the `.` key, [`FOLD`]: entry 255
+/// plain, and no entry under ctrl), the page open, and what the original
+/// does.
 /// `Options::do_auto_explore@0071cbf0` ends in `Options::reset`, the mode
 /// back to standard.
 fn states() -> [(&'static str, usize, i32, Option<i32>, Want); 4] {
@@ -768,29 +769,94 @@ fn states() -> [(&'static str, usize, i32, Option<i32>, Want); 4] {
             Some(0),
             Ok(vec![format!("order {explore:?}"), "page None".into()]),
         ),
-        (
-            "keypad .",
-            147,
-            0x6e,
-            None,
-            order(Command::Disband { all: 0 }),
-        ),
-        (
-            "ctrl keypad .",
-            148,
-            0x2_006e,
-            None,
-            order(Command::Disband { all: 1 }),
-        ),
+        // Entry 255, the next idle Citizen: the one selected is the only one.
+        ("keypad .", 147, 0x6e, None, one("camera")),
+        ("ctrl keypad .", 147, 0x2_006e, None, Ok(vec![])),
         // No entry is on it: the mute of ours went with ctrl M's.
         ("ctrl shift M at a Stable", 301, 0x3_004d, None, Ok(vec![])),
     ]
 }
 
+/// **The keypad at the message** (item 5525): a virtual key of `WM_KEYDOWN`
+/// and the one `SysMessageHandler::OnKey@00549450` is handed for it.
+/// `d3dgl.dll`'s window procedure folds it at `0x10012750`, on the press and
+/// the release, run under unicorn on the install's own DLL (the pass of
+/// 2026-12-22, reader C's C1; `docs/GOLDEN.md`'s run1057 read the same). The
+/// last three pass as they are.
+const FOLD: [(i32, i32); 14] = [
+    (0x60, 0x30),
+    (0x61, 0x31),
+    (0x62, 0x32),
+    (0x63, 0x33),
+    (0x64, 0x34),
+    (0x65, 0x35),
+    (0x66, 0x36),
+    (0x67, 0x37),
+    (0x68, 0x38),
+    (0x69, 0x39),
+    (0x6e, 0xbe),
+    (0x6b, 0x6b),
+    (0x6d, 0x6d),
+    (0x2e, 0x2e),
+];
+
+/// **Every keypad key does what the key it arrives as does**: each of
+/// [`FOLD`]'s taken eleven pressed at the window's door, plain and under
+/// shift, ctrl, alt and ctrl alt, on a selected Citizen, against its folded
+/// key's press on the same state; then typed into an open line. That the
+/// folded key does something is held for the ten digits and the `.`: two
+/// silences would agree. **Seen red** before item 5525's build.
+#[test]
+fn a_keypad_key_does_what_the_key_it_arrives_as_does() {
+    use crate::wholekey::{ALT, CTRL, SHIFT};
+    let Some(mut s) = stage(false) else {
+        return;
+    };
+    let rows = rows(&install().expect("the install"));
+    let citizen = needs(rows.iter().find(|r| r.entry == 147).expect("a row"));
+    let mut wrong = Vec::new();
+    for (vk, on_key) in FOLD.into_iter().filter(|f| f.0 != f.1) {
+        for mods in [0, SHIFT, CTRL, ALT, CTRL | ALT] {
+            s.set(&citizen, false);
+            let want = s.press(on_key | mods);
+            s.set(&citizen, false);
+            let got = s.press(vk | mods);
+            if got != want {
+                wrong.push(format!("{:#x}: {got:?} for {want:?}", vk | mods));
+            }
+            if mods == 0 || (mods == CTRL && on_key != 0xbe) {
+                assert!(!want.is_empty(), "{:#x} does nothing", on_key | mods);
+            }
+        }
+        for vk in [on_key, vk] {
+            s.d.app.input.line = Some(String::new());
+            s.press(vk);
+            let typed = s.d.app.input.line.take();
+            let c = if on_key == 0xbe {
+                '.'
+            } else {
+                on_key as u8 as char
+            };
+            if typed != Some(c.to_string()) {
+                wrong.push(format!("{vk:#x} typed {typed:?} for {c:?}"));
+            }
+        }
+    }
+    let _ = std::fs::remove_dir_all(&s.saves);
+    assert!(
+        wrong.is_empty(),
+        "{} part:\n{}",
+        wrong.len(),
+        wrong.join("\n")
+    );
+}
+
 /// **P21 by a press**: `(agree, red, unreached)` of [`keys::answered`]'s
 /// rows. The K of `play::keys::ORIGINAL_KEYS` is the three's sum; what the
-/// window does is the first alone.
-const PRESSED: (usize, usize, usize) = (310, 0, 0);
+/// window does is the first alone. The two unreached are 143 and 144, the
+/// zoom's twins on the keypad's 3 and 9, which no press reaches in the
+/// original either ([`FOLD`]).
+const PRESSED: (usize, usize, usize) = (308, 0, 2);
 
 /// `(red, pressed)` in a decided game, of the rows [`gated`] names (166 of
 /// 167 before item 5519's one gate, `App::input`'s).
@@ -799,7 +865,7 @@ const DECIDED: (usize, usize) = (0, 167);
 /// The rows [`gated`] does not name, pressed in a decided game and doing
 /// there what they do in an open one: all but the save and load screens'
 /// two, whose files the first round's press has made.
-const DECIDED_OPEN: usize = 141;
+const DECIDED_OPEN: usize = 139;
 
 /// The panel's cells an open game answers over the five selections of
 /// [`a_decided_game_s_panel_answers_no_button`].
@@ -826,18 +892,14 @@ fn every_answered_row_does_by_a_press_what_its_entry_does() {
         }
         agrees
     };
-    // The keypad's 0 is `VK_INSERT` to `lookup` (`0x60` read as `0x2d`):
-    // entry 101, option 86, which ours answers on neither key. The build
-    // of 101 owes the keypad's too.
+    // Insert is entry 101, option 86, which ours does not answer.
     let (map, options) = keys::default_tables(&install().expect("the install")).expect("the map");
     let insert: Vec<usize> = (0..map.len()).filter(|&e| map[e].0 == 0x2d).collect();
     assert_eq!((&insert[..], options[101]), (&[101][..], (86, -1)));
     assert!(rows.iter().all(|r| r.entry != 101), "101 is answered");
     let citizen = needs(rows.iter().find(|r| r.entry == 147).expect("a row"));
-    for key in [0x2d, 0x60] {
-        start.set(&citizen, false);
-        judge(format!("101 on {key:#x}"), &start.press(key), &[]);
-    }
+    start.set(&citizen, false);
+    judge("101 on 0x2d".into(), &start.press(0x2d), &[]);
     for (name, entry, key, page, want) in states() {
         let r = rows.iter().find(|r| r.entry == entry).expect("a row");
         start.set(&Needs { page, ..needs(r) }, false);
@@ -858,7 +920,13 @@ fn every_answered_row_does_by_a_press_what_its_entry_does() {
         if files {
             s.d.app.recording = s.recording.take();
         }
-        let want = want(&s.d, r, &n);
+        // The key the console is handed is the folded one, so no press
+        // reaches an entry on a key the fold takes.
+        let want = match FOLD.iter().find(|f| f.0 == r.key && f.1 != r.key) {
+            Some(_) => Err("the window hands its key over as another"),
+            None => want(&s.d, r, &n),
+        };
+        let reached = want.is_ok();
         let got = s.press(r.key);
         if files {
             s.recording = s.d.app.recording.take();
@@ -871,6 +939,9 @@ fn every_answered_row_does_by_a_press_what_its_entry_does() {
             }
             Ok(want) if judge(what.clone(), &got, &want) => count.0 += 1,
             Ok(_) => count.1 += 1,
+        }
+        if !reached {
+            continue;
         }
         if gated(r) {
             s.set(&n, true);

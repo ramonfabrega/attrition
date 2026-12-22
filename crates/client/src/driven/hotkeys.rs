@@ -78,6 +78,8 @@ impl Stage {
         a.input.line = None;
         a.input.menu = false;
         a.input.paused = false;
+        // No group sent yet: a group ordered twice running rides empty.
+        a.input.sent = input::Sent::default();
         a.camera.loc_x = 9000.0;
         a.camera.loc_y = 9000.0;
         a.camera.parallel_distance = 13_905.87;
@@ -263,15 +265,21 @@ fn a_hot_key_does_by_a_press_what_the_original_s_table_says() {
                 &|_| {},
             );
         }
-        // No digit to `on_key_down`; the 0 is ctrl Insert to `lookup`
-        // (5519b), which no entry holds.
+        // The window's procedure hands a keypad digit over as the digit
+        // (`driven::press::FOLD`, item 5525): the group is stored.
         if key < 10 {
             case(
                 &mut s,
                 "ctrl on the keypad",
                 (&[a], false),
                 (ctrl, true),
-                &|_| {},
+                &|w| {
+                    let ride = Command::Group {
+                        who: 0,
+                        objects: vec![a],
+                    };
+                    w.minted = vec![vec![ride, hot(group, 0, 0, NONE, NONE, 0)]];
+                },
             );
         }
         s.clear(group, None);

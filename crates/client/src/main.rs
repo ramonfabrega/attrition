@@ -1199,9 +1199,6 @@ struct App {
     /// `key_without_modifiers`): shift `.` is `>` and alt `.` another
     /// glyph, and the unit cycles key on the bare key (item 5324).
     bare_key: Option<char>,
-    /// The keypad's digit of the key now delivered (item 5505): its
-    /// virtual key is not the digit row's.
-    pad_key: Option<u8>,
     /// `GetKeyState(4)`, the middle button held (item 5505, §115.5): the
     /// console's wheel is then its middle click.
     middle_held: bool,
@@ -1383,7 +1380,6 @@ impl App {
             epoch: Instant::now(),
             cycle_clock: playfeel::CycleClock::default(),
             bare_key: None,
-            pad_key: None,
             middle_held: false,
             wheel_accum: (0.0, 0),
             console_win: console::ConsoleWin::new(
@@ -2044,9 +2040,6 @@ impl App {
         // `~` is shift's character on the `` ` `` key (`VK_OEM_3`), and a
         // press with no bare key beside it names the key all the same.
         let vk = match (key, self.bare_key) {
-            (Key::Character(_), _) if self.pad_key.is_some_and(|d| d < 10) => {
-                0x60 + i32::from(self.pad_key.unwrap_or(0))
-            }
             (Key::Character(c), None) if c.as_str() == "~" => 0xc0,
             _ => wholekey::virtual_key(key, self.bare_key).unwrap_or(0),
         };
@@ -2070,7 +2063,7 @@ impl App {
     /// **Whether a formation drag stands now**
     /// (`Console::is_dragging_formation@007c62c0`): `dragging` exactly 2,
     /// and [`input::Input::cycles_form`]'s tests of the group and the
-    /// stroke. The left press, the wheel and the seventeen keys ask it.
+    /// stroke. The left press, the wheel and the anchor's keys ask it.
     fn dragging_formation(&self) -> Option<(bool, i32)> {
         let dragged = self.right_down.filter(|_| self.dragging == 2)?.dragged;
         let cursor = self.pointer_number();
@@ -2079,14 +2072,11 @@ impl App {
             .then_some((dragged, cursor))
     }
 
-    /// A key of the seventeen under a formation drag (item 5505, §115.5):
+    /// A key of [`input::anchor_step`]'s under a formation drag (item 5505, §115.5):
     /// taken, and the drag's anchor moved. A modal window has the keys
     /// ahead of the console (`Window::get_key_window@00a4f5b0`).
     fn anchor_key(&mut self, key: &Key) -> bool {
-        let vk = match (self.pad_key, key) {
-            (Some(d), Key::Character(_)) => Some(0x60 + i32::from(d)),
-            _ => wholekey::virtual_key(key, self.bare_key),
-        };
+        let vk = wholekey::virtual_key(key, self.bare_key);
         let step = vk.and_then(|vk| input::anchor_step(wholekey::whole(vk, self.input.mods)));
         let Some(step) = step else {
             return false;
@@ -2895,45 +2885,20 @@ impl App {
 
     /// A keypad digit went down or up: 4, 6, 8 and 2 are held as the
     /// arrows are (`Camera::check_scroll@008440f0` reads `keystate[0x64]`,
-    /// `[0x66]`, `[0x68]` and `[0x62]` beside them; item 5384), and under
-    /// the arrows' own rule of who takes a press. 3 and 9 are
-    /// `KEYMAP_OPTION_ZOOM_IN2` and `_OUT2` (143, 144, options 148 and 149;
-    /// item 5506, §113.4): PageDown's and PageUp's press, no modifier held.
-    /// The `.` is Delete, whatever is held (`KeyMap::lookup@007d4780` reads
-    /// `VK_DECIMAL`, `0x6e`, as `0x2e`; item 5519, §113.6), and a typed `.`
-    /// while a line is open.
-    /// Whether the digit was the keypad's own, and no typed one's.
-    fn on_pad(&mut self, digit: u8, down: bool) -> bool {
-        let free = self.page.is_none() && self.input.line.is_none();
-        if let 3 | 9 = digit
-            && free
-            && self.input.mods == input::Mods::default()
-        {
-            if down {
-                self.key(&Key::Named(if digit == 3 {
-                    NamedKey::PageDown
-                } else {
-                    NamedKey::PageUp
-                }));
-            }
-            return true;
-        }
-        if digit == PAD_POINT && free {
-            self.pad_key = None;
-            self.on_key(&Key::Named(NamedKey::Delete), down);
-            return true;
-        }
+    /// `[0x66]`, `[0x68]` and `[0x62]` beside them; item 5384), under the
+    /// arrows' own rule of who takes a press. The key's state, not its
+    /// message: that is the digit's ([`wholekey::folded`]).
+    fn hold_pad(&mut self, digit: u8, down: bool) {
         let held = match digit {
             4 => &mut self.feel.keypad.left,
             6 => &mut self.feel.keypad.right,
             8 => &mut self.feel.keypad.up,
             2 => &mut self.feel.keypad.down,
-            _ => return false,
+            _ => return,
         };
-        if !down || free {
+        if !down || (self.page.is_none() && self.input.line.is_none()) {
             *held = down;
         }
-        false
     }
 
     /// The original's cursor for what the pointer is over (P22): the
@@ -3876,11 +3841,16 @@ impl App {
                 pad,
                 down,
             } => {
-                self.bare_key = bare;
-                self.pad_key = pad;
-                if !pad.is_some_and(|digit| self.on_pad(digit, down)) {
-                    self.on_key(&key, down)
+                // The one place a keypad key is told from its twin (item
+                // 5525): past here it is the digit's or the `.` key.
+                self.bare_key = match (&key, pad) {
+                    (Key::Character(_), Some(pad)) => Some(wholekey::folded(pad)),
+                    _ => bare,
+                };
+                if let Some(digit) = pad {
+                    self.hold_pad(digit, down);
                 }
+                self.on_key(&key, down);
             }
             Delivered::Modifiers(m) => {
                 self.ctrl = m.control_key();
