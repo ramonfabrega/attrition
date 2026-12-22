@@ -3033,6 +3033,7 @@ impl App {
                 listener,
             );
         }
+        self.read_reveal();
         if self.page.is_none()
             && self
                 .end
@@ -3573,6 +3574,18 @@ impl App {
         });
     }
 
+    /// **The display reveal, read live** (item 5526, `docs/CLIENT_INPUT.md`
+    /// §119.5): `semaphore[0] & 0x42`, the start's reveal (no fog drawn) or
+    /// the decided game, and whether the seat is out. The simulation writes
+    /// both, so the window reads them ahead of each event and present.
+    fn read_reveal(&mut self) {
+        let beaten = &self.world.runner.sim().leaders.defeated;
+        self.input.out = beaten
+            .get(usize::from(self.input.player))
+            .is_some_and(|&b| b);
+        self.input.reveal = self.world.fog.is_none() || self.decided();
+    }
+
     /// `Game::semaphore[0] & 0x40`: `Game::check_victory@005926b0` has
     /// decided the game.
     fn decided(&self) -> bool {
@@ -3807,6 +3820,7 @@ impl App {
     /// had but the three that need the event loop (the close, the
     /// pointer's image, the present's surface).
     fn deliver(&mut self, ev: Delivered) {
+        self.read_reveal();
         match ev {
             Delivered::Resized(w, h) => match &self.window {
                 Some((_, surface, gpu)) => self.configure(surface, gpu, (w, h)),

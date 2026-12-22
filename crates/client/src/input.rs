@@ -2050,7 +2050,7 @@ pub struct Keys<'a> {
     pub built: &'a std::collections::BTreeMap<ObjId, BuildKey>,
     /// [`Input::sites`].
     pub sites: &'a std::collections::BTreeMap<ObjId, u8>,
-    /// [`Input::reveal`].
+    /// [`Input::reveal`], or [`Input::out`].
     pub reveal: bool,
 }
 
@@ -3544,8 +3544,13 @@ pub struct Input {
     /// `gamec->semaphore & 0x42`, which every pool lane's `StartReveal=1`
     /// sets and under which the window draws no fog (`World::fog` `None`).
     /// While it holds, `Console::find_target_daemon@007c5930` admits an
-    /// object the seat does not see ([`Input::find_target`]).
+    /// object the seat does not see ([`Input::find_target`]). `0x40` is the
+    /// decided game, so the window reads it live (item 5526, §119.5).
     pub reveal: bool,
+    /// The seat is out: `Player::flags & 0xd0`, under which
+    /// `WallOut::is_force_construction@0063e220` takes nothing for a site
+    /// (item 5526, §119.5).
+    pub out: bool,
     /// The panel's roster (item 4290, `docs/CLIENT_INPUT.md` §32): what
     /// each building type's panel trains and researches and what the
     /// citizen's build pages offer. Empty until the window sets it from
@@ -4862,7 +4867,7 @@ impl Input {
         Keys {
             built: &self.buildings,
             sites: &self.sites,
-            reveal: self.reveal,
+            reveal: self.reveal || self.out,
         }
     }
 
@@ -6158,6 +6163,16 @@ impl Input {
         press: (i32, i32),
     ) -> Option<Option<Order>> {
         let play = i32::from(self.player);
+        // :399, ahead of every arm and of every `reset`: under
+        // `semaphore[0] & 0x40` an armed pick orders nothing and stands
+        // (item 5526, §119.4).
+        let armed = self.picking.is_some()
+            || self.garrisoning
+            || self.casting.is_some()
+            || self.placing.is_some();
+        if armed && view.sim.is_some_and(|s| s.leaders.victory_checked) {
+            return Some(None);
+        }
         if let Some(option) = self.picking {
             return Some(self.picked_pick(frame, view, (x, y), option));
         }
@@ -18947,17 +18962,18 @@ pub(crate) mod tests {
 
     /// **`FORCE_SITE_AGREED`** (item 5503, §112.8): per packet, the
     /// answers of `tools/recomp/force_site.py`'s table ours gives, the
-    /// answers in all (eight cases a building and seat), then the
+    /// answers in all (ten cases a building and seat), then the
     /// construction slots, agreed and in all.
     const FORCE_SITE_AGREED: [(usize, usize, usize, usize); 2] =
-        [(3712, 3712, 464, 464), (3456, 3456, 432, 432)];
+        [(4640, 4640, 464, 464), (4320, 4320, 432, 432)];
 
     /// **The door a site is judged by, against the original's own
     /// function** (item 5503, §112.8): `WallOut::is_force_construction
     /// @0063e220` run on every building of run2538's and run1992's packets
     /// from each seat, as the packet stands and with one word poked for
     /// each exit (`visible`, `infiltrated`, not started, `reveal_map` 3,
-    /// the observer, the display reveal), beside
+    /// the observer, the display reveal, the decided game, the seat out),
+    /// beside
     /// [`sim::Sim::is_force_construction`] under the same writes; and
     /// `GraphicPieces::get_construct_gpiece@00907840`'s slot beside
     /// [`Input::sites`], finished buildings and farms with the rest.
@@ -18992,7 +19008,7 @@ pub(crate) mod tests {
                     .iter()
                     .position(|b| b.alive && (b.owner, b.index) == (who, o))
                     .unwrap_or_else(|| panic!("frame {frame}: no building {who}/{o}"));
-                for (case, theirs) in "-cvisroR".chars().zip(f[3].chars()) {
+                for (case, theirs) in "-cvisroRGx".chars().zip(f[3].chars()) {
                     let kept = s.buildings[b].clone();
                     let reveal_map = s.ai.lobby.reveal_map;
                     let bd = &mut s.buildings[b];
@@ -19012,11 +19028,14 @@ pub(crate) mod tests {
                     b_scene.retain(|x| (x.id.who, x.id.o) == (who, o));
                     b_scene[0].active = true;
                     let piece = [(b_scene[0].id, BuildKey::Piece(1))].into();
-                    let keys = Keys {
-                        built: &piece,
-                        sites: &input.sites,
-                        reveal: case == 'R',
+                    let seated = Input {
+                        buildings: piece,
+                        sites: input.sites.clone(),
+                        reveal: matches!(case, 'R' | 'G'),
+                        out: case == 'x',
+                        ..Input::new(seat)
                     };
+                    let keys = seated.keys();
                     let ours = matches!(keys.of(&b_scene[0]), Some(BuildKey::Construction(_)));
                     (s.buildings[b], s.ai.lobby.reveal_map) = (kept, reveal_map);
                     all += 1;

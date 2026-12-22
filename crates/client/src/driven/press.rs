@@ -1139,3 +1139,113 @@ fn the_bound_keys_are_the_install_s() {
     let theirs: Vec<(i32, u8)> = by.into_iter().collect();
     assert_eq!(crate::wholekey::BOUND.as_slice(), theirs);
 }
+
+/// **C10 (item 5526, `docs/CLIENT_INPUT.md` §119.4)**: a pick armed before
+/// the game was decided orders nothing, and stands:
+/// `Options::picked_spot@00721c40` :399 returns under `semaphore[0] & 0x40`
+/// ahead of every arm and of every `reset`. **Red first**: the move went.
+#[test]
+fn a_pick_let_go_in_a_decided_game_orders_nothing() {
+    let Some(mut s) = stage(false) else {
+        return;
+    };
+    let mut got = Vec::new();
+    s.d.app.camera = s.camera;
+    let ground = bare_ground(&mut s.d);
+    for decided in [false, true] {
+        for arm in ["move", "place", "garrison"] {
+            let n = Needs {
+                sel: Sel::Unit(CITIZEN),
+                page: None,
+                learned: false,
+                armed: arm == "move",
+                upgrade: None,
+            };
+            s.set(&n, decided);
+            s.d.app.camera = s.camera;
+            s.d.app.input.garrisoning = arm == "garrison";
+            if arm == "place" {
+                s.d.app.input.placing = Some((BARRACKS - BUILD0) as _);
+            }
+            let (x, y) = ground;
+            let armed = |d: &Driver| {
+                let i = &d.app.input;
+                (i.picking, i.garrisoning, i.placing.is_some())
+            };
+            let before = armed(&s.d);
+            let minted = s.d.app.minted.len();
+            s.d.click(MouseButton::Left, x, y);
+            let sent = s.d.app.minted.len() - minted;
+            got.push((decided, arm, sent, armed(&s.d) == before));
+        }
+    }
+    let _ = std::fs::remove_dir_all(&s.saves);
+    assert_eq!(
+        got,
+        [
+            (false, "move", 1, false),
+            (false, "place", 1, false),
+            // No building under it: the pick stands in a live game too.
+            (false, "garrison", 0, true),
+            (true, "move", 0, true),
+            (true, "place", 0, true),
+            (true, "garrison", 0, true),
+        ]
+    );
+}
+
+/// **D7 (item 5526, `docs/CLIENT_INPUT.md` §119.5)**: the display reveal is
+/// `semaphore[0] & 0x42` read at each call, and `0x40` is the decided bit:
+/// a box over another seat's units the fog hides takes none in a live game,
+/// and takes them once the game is decided. **Red first**: none either way.
+#[test]
+fn a_box_in_a_decided_game_takes_what_the_fog_hid() {
+    let Some(mut s) = stage(false) else {
+        return;
+    };
+    let sim = s.d.app.world.runner.sim();
+    let theirs = sim
+        .units
+        .iter()
+        .find(|u| u.owner == 1 && u.health > 0 && u.on_map && u.inside.is_none())
+        .expect("a unit of slot 1");
+    let (x, y) = (theirs.pos.x, theirs.pos.y);
+    // The driver's game starts revealed; this one draws slot 0's fog.
+    s.d.app.world.fog = Some(0);
+    s.d.app.input.reveal = false;
+    let n = Needs {
+        sel: Sel::Empty,
+        page: None,
+        learned: false,
+        armed: false,
+        upgrade: None,
+    };
+    // Each box from its own pixel: a second press on one is a double click.
+    let mut boxed = |decided: bool, x0: i32| {
+        s.set(&n, decided);
+        s.d.app.camera.loc_x = x as f32;
+        s.d.app.camera.loc_y = y as f32;
+        // The driver's mouse enters below `App::deliver`, which reads the bit.
+        s.d.app
+            .deliver(crate::Delivered::Modifiers(Default::default()));
+        s.d.move_to(x0, 240);
+        s.d.press(MouseButton::Left);
+        s.d.move_to(900, 500);
+        s.d.move_to(1360, 760);
+        s.d.release(MouseButton::Left);
+        let i = &s.d.app.input;
+        (i.reveal, i.selection.iter().filter(|o| o.who == 1).count())
+    };
+    assert_eq!(
+        boxed(false, 560),
+        (false, 0),
+        "a live game's box in the fog"
+    );
+    let (reveal, taken) = boxed(true, 500);
+    assert!(
+        reveal && taken > 0,
+        "a decided game's box took {taken}, the reveal {reveal}"
+    );
+    assert_eq!(boxed(false, 440), (false, 0), "the bit is read live");
+    let _ = std::fs::remove_dir_all(&s.saves);
+}
