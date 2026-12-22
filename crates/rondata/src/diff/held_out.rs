@@ -24155,6 +24155,11 @@ pub(crate) const FIFTH: Battery = Battery {
 /// joined when item 5464 made row 1169 whole (a bribe's copy of a closed
 /// figure is a closed slot with hits left: who 5's `5/111` and `5/112`,
 /// 22 hits of 132, on 18,410), all eight pinned as found by item 5425.
+/// The thirty-eighth joined when items 5533 and 5539 made row 2021 whole
+/// (a Nomad start's first city opens its nation's bonus where the original
+/// counts it: who 6's `6/2000` a Large City on 1348, who 7's food cap 1232
+/// on 1663, the world's cells round `3/2000` on 1683), all eight pinned as
+/// found by the pass of 2026-12-22.
 #[cfg(test)]
 pub(crate) const SPENT: &[&Battery] = &[
     &FIRST,
@@ -24191,6 +24196,7 @@ pub(crate) const SPENT: &[&Battery] = &[
     &super::held_thirty_third::THIRTY_THIRD,
     &super::held_thirty_fourth::THIRTY_FOURTH,
     &super::held_thirty_fifth::THIRTY_FIFTH,
+    &super::held_thirty_eighth::THIRTY_EIGHTH,
 ];
 
 /// **The batteries whole as found** (the pass of 2026-12-06, DECISIONS 176

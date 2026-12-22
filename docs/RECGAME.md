@@ -9794,12 +9794,21 @@ Built in `SimHead::cities_add`: the raise opens the gate and the cached powers, 
 The other fields follow from the type with no line of their own. **Diff-backed**: every line of the twelve on 1348.
 Tests: `a_nomad_chinese_first_city_is_a_large_city`, `the_activation_head_s_city_count_is_lowered_again`.
 
-**The next leaf, 1663** (run2873, not built): `leaders` record 7's `resource_cap[0]` (Food), ours 1120 and the
-original's 1232, for three states. Who 7 is Egyptian and its first city completes on 1662. `Leader::gather@006ce280:58`
-runs `calc_resource_caps@006ce900` every frame, and its `EGYPTIAN_FOOD_COMMERCE` arm (10 percent) asks
-`has_tribe_bonus(7)` there; ours caps by `Holdings::egyptians`, read at the last reassembly. **After it, 1683**: `world`,
-81 cells' `val` round the Indian who 3's first city `3/2000`, ours half the original's: the radius of `docs/CITIES.md`
-§12's 5533a.
+**The bonus is asked live, and the row is whole** (item 5539; run2873): 1663 → the row's last state, 12,005 of 12,005
+on every line. Two leaves of one cause, a nation's bonus read off a copy that the first city's completion makes stale.
+- **1663 to 1665**, `leaders` record 7's `resource_cap[0]` (Food), ours 1120 and the original's 1232. Who 7 is Egyptian
+  and its first city completes on 1662. `Leader::gather@006ce280:58` runs `calc_resource_caps@006ce900` every frame and
+  its four nation arms (0xb, 2, 10, 7) ask `has_tribe_bonus` there, as `do_gather@006ce450:117` asks for the Dutch
+  interest (0x16). Ours read all five from the last reassembly's `Holdings`. Built: `Sim::refresh_nation_income_flags`,
+  every frame. The British taxation asks inside the reassembly (`calc_gather@006ceee0:368`) and did not move.
+- **1683 on**, `world`, 81 cells' `val` round the Indian who 3's first city `3/2000`, ours half the original's.
+  `Build::activate@00623e20` counts the city (`:503`) after `Cities::init_city` (`:479`), whose last call is
+  `City::fix_world_vals@00735aa0`, and after `City::find_buildings` (`:482`). Ours opened the gate inside `init_city`.
+  Built: the sync stands where the `+1` does, before `calc_pop_cap`.
+
+**Diff-backed**: the Egyptian cap and the Indian radius, by the row. The British, French, Inca and Dutch arms rest on the
+reading and the unit tests: `a_nomad_s_first_city_opens_its_nation_s_cap_on_the_next_frame`,
+`a_dutch_nomad_s_interest_starts_the_frame_after_its_first_city`, `an_indian_nomad_s_first_city_is_worn_without_the_bonus`.
 
 **A named regression: `GAME_END` (78, 79) → (77, 79).** Row 30 was over on its tick, 13715, won by team 3 (§66).
 That end came on a game parted from 6286. With the parting at 7138, ours is not over by the original's close on

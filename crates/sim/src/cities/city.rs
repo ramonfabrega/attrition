@@ -513,7 +513,9 @@ impl Sim {
             e.resize(e.len().max(c + 1), None);
             e[c] = Some([0; 3]);
         }
-        self.sync_has_city(self.cities.cities[c].owner);
+        // The nation's city gate does not open here: the original's
+        // `city_num` rises in `Build::activate`, after this and the search
+        // (item 5539; [`Sim::activate`]'s city arm).
         self.buildings[b].city = Some(c);
         // **The AI half of the record, as `City::init` leaves it** (item
         // 2106): `free`, `busy`, `gatherers`, `peasant_dist`, `in_port`,
@@ -2458,6 +2460,13 @@ impl Sim {
             // who 1's city `1/2044` on run2348's 6286 (item 5188,
             // `docs/RECGAME.md` §70).
             self.find_buildings(c);
+            // `city_num += 1` (`00623e20:503`), after `Cities::init_city`
+            // (`:479`) and `City::find_buildings` (`:482`) and before
+            // `calc_pop_cap`: a nomad's first city is worn
+            // (`City::fix_world_vals`) and searched at the radius without
+            // the Indian bonus. Row 2021's `3/2000` on 1683, 81 cells' `val`
+            // (item 5539, run2873).
+            self.sync_has_city(who);
             self.sync_pop_cities();
             self.sync_territory();
         } else {
