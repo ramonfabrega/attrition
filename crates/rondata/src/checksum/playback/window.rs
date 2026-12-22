@@ -174,6 +174,9 @@ pub fn print_ranges(
             stream.apply(built.sim.frame as i32, &mut built);
             built.sim.command().tick();
         }
+        if std::env::var_os("RON_P5544").is_some() {
+            probe_5544(&built.sim, state);
+        }
         // The original tags a state's set with the frame that just ran.
         let Some(set) = record.first_of(i64::from(state) - 1).cloned() else {
             out(format!("{state}: the record holds no set"));
@@ -428,5 +431,48 @@ mod tests {
                 .any(|l| l.contains("units record 1,") && l.contains("ours")),
             "the asked record is printed on both sides: {lines:#?}"
         );
+    }
+}
+
+fn probe_5544(sim: &sim::Sim, state: i32) {
+    let ty = sim
+        .tables
+        .build_types
+        .iter()
+        .position(|t| t.tree == Some(445))
+        .expect("445");
+    eprintln!("P ty {ty} {:?} {}x{}", sim.tables.build_types[ty].ident, sim.tables.build_types[ty].x_size, sim.tables.build_types[ty].y_size);
+    let t = |b: &sim::Building| (b.pos.x / 192, b.pos.y / 192);
+    eprintln!("P {state} defeated {:?}", sim.leaders.defeated);
+    if state == 17_957 {
+        for c in sim.cities.cities.iter().filter(|c| c.alive) {
+            let b = &sim.buildings[c.building];
+            let (x, y) = t(b);
+            if (x - 10).abs() < 60 && (y - 194).abs() < 60 {
+                eprintln!("P city owner {} at tile ({x}, {y}) built {}", c.owner, b.active);
+            }
+        }
+        for (i, b) in sim.buildings.iter().enumerate().filter(|(_, b)| b.alive) {
+            let tree = b.ty.and_then(|k| sim.tables.build_types[k].tree);
+            if tree.is_some_and(|k| (443..=449).contains(&k)) {
+                eprintln!("P fort {i} {tree:?} owner {} tile {:?} started {} active {}", b.owner, t(b), b.started, b.active);
+            }
+        }
+        for seated in [false, true] {
+            let mut s = sim.clone();
+            if seated {
+                s.leaders.defeated.iter_mut().for_each(|d| *d = false);
+            }
+            for (x, y) in [(2016, 37344), (2016, 37536), (2208, 37344), (2208, 37536)] {
+                let at = sim::Pos::new(x, y);
+                eprintln!("P seated {seated} ({x}, {y}) {:?}", s.blocked_site(Some(2), ty, at, None));
+            }
+        }
+    }
+    if state >= 17_957 {
+        for (i, b) in sim.buildings.iter().enumerate().filter(|(_, b)| b.alive && b.owner == 2 && !b.started) {
+            let tree = b.ty.and_then(|k| sim.tables.build_types[k].tree);
+            eprintln!("P site {i} tree {tree:?} pos ({}, {})", b.pos.x, b.pos.y);
+        }
     }
 }
