@@ -1,7 +1,7 @@
 //! **The hit test as a grid** (item 5527, `docs/CLIENT_INPUT.md` §118,
 //! F09): who takes each fourth pixel of the frame, the original's answer
 //! beside ours. The original's is `tools/recomp/mouse_capture.py --grid 4`
-//! on two packets, `Window::get_mouse_window@00a4ede0` run whole a cell;
+//! on five packets, `Window::get_mouse_window@00a4ede0` run whole a cell;
 //! ours is [`App::hit_test`] with the packet's own game stood up: its
 //! lobby off the capture's `GAME INFO` block, played to the packet's frame,
 //! with the packet's selection.
@@ -42,6 +42,28 @@ static RUN1575: Packet = Packet {
     frame: 1090,
     selected: None,
 };
+/// A citizen's panel (item 5540). The packet's group is five, by a key two
+/// frames before, and the panel on its screen is the one the first key drew.
+static RUN1936: Packet = Packet {
+    run: "1936",
+    map: "map-14",
+    frame: 3294,
+    selected: Some(1),
+};
+/// A Market's: the building under a click, type `0x1b4`.
+static RUN1900: Packet = Packet {
+    run: "1900",
+    map: "map-14",
+    frame: 3294,
+    selected: Some(2006),
+};
+/// A Farm's: a finished building that makes nothing, so no cell.
+static RUN1923: Packet = Packet {
+    run: "1923",
+    map: "map-14",
+    frame: 3294,
+    selected: Some(2004),
+};
 
 /// What takes a cell in the original: the window's class, its parent's and
 /// its rectangle on the screen, right and bottom not in.
@@ -60,7 +82,10 @@ fn ours_for(class: &str) -> Option<fn(MouseWindow) -> bool> {
     Some(match class {
         "Console" => |w| w == Console,
         "WorldMap" => |w| w == Minimap,
-        "IFaceOptions" => |w| w == Bar(BarWindow::Options),
+        // The Market's own window stands on the options' rectangle, and its
+        // table is `IFaceOptions`' but for what paints it and sets it up:
+        // every mouse handler is the same function (item 5540).
+        "IFaceOptions" | "IFaceMarket" => |w| w == Bar(BarWindow::Options),
         "IFaceMiniMap" => |w| w == Bar(BarWindow::MiniMap),
         "IFaceSelected" => |w| w == Bar(BarWindow::Selected),
         "IFaceGarrison" => |w| w == Bar(BarWindow::Garrison),
@@ -174,10 +199,15 @@ fn stood(p: &Packet) -> Option<Driver> {
     if let Some(o) = p.selected {
         let id = sim::observe::ObjId { who: 0, o };
         let scene = d.app.world.runner.scene(Some(0));
-        let city = scene.buildings.iter().find(|b| b.id == id);
-        assert!(city.is_some_and(|b| b.active), "slot 0's {o} stands");
+        let building = o >= 2000;
+        let stands = if building {
+            scene.buildings.iter().any(|b| b.id == id && b.active)
+        } else {
+            scene.units.iter().any(|u| u.id == id)
+        };
+        assert!(stands, "slot 0's {o} stands");
         d.app.input.selection = vec![id];
-        d.app.input.building = true;
+        d.app.input.building = building;
     }
     assert_eq!(d.app.size(), Some((1920, 1080)));
     assert!(d.app.modal().is_none());
@@ -284,9 +314,22 @@ const CITY: [Row; 2] = [
     ("IFaceButton 1847,180,1908,219", "Console", 150),
 ];
 
+/// Two of the queue column over a Market's game.
+const MARKET: [Row; 2] = [
+    ("IFaceButton 1847,45,1908,84", "Console", 135),
+    ("IFaceButton 1847,90,1908,129", "Console", 150),
+];
+
 /// The cells that part a packet, of 129,600 each: 2,304 and 16,191 as found
-/// (item 5527), before item 5538's build.
-const PARTING: [(&str, usize); 2] = [("run1164", 316), ("run1575", 16)];
+/// (item 5527), before item 5538's build; the last three 148, 2,096 and 148
+/// (item 5540), before the dark button was laid.
+const PARTING: [(&str, usize); 5] = [
+    ("run1164", 316),
+    ("run1575", 16),
+    ("run1936", 16),
+    ("run1900", 301),
+    ("run1923", 16),
+];
 
 #[test]
 fn a_city_selected_as_found() {
@@ -299,8 +342,23 @@ fn nobody_selected_as_found() {
 }
 
 #[test]
+fn a_citizen_as_found() {
+    as_found(&RUN1936, &BOTH, &[]);
+}
+
+#[test]
+fn a_market_as_found() {
+    as_found(&RUN1900, &[&BOTH[..], &MARKET].concat(), &[]);
+}
+
+#[test]
+fn a_farm_as_found() {
+    as_found(&RUN1923, &BOTH, &[]);
+}
+
+#[test]
 fn the_count_is_the_rows() {
     let both = cells(&BOTH);
-    let sums = [both + cells(&CITY), both];
+    let sums = [both + cells(&CITY), both, both, both + cells(&MARKET), both];
     assert_eq!(PARTING.map(|p| p.1), sums);
 }
