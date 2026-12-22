@@ -10885,9 +10885,10 @@ original's" when built. Row 1's limit is ours' and goes with it.
 
 ### 102.4 What is not established
 
-- What lines the two `command_objects` parsers claim, which decides `previous` for those lines.
-- The 101 words ours does not run: F2 after one recalls it in the original. Ours runs none of them, so ours'
-  `previous` can hold only `ai` lines until a word is built.
+- ~~What lines the two `command_objects` parsers claim, which decides `previous` for those lines.~~ Three words,
+  none the table's (§104.5).
+- ~~The 101 words ours does not run: F2 after one recalls it in the original.~~ Ours still runs none of them, and
+  F2 recalls each (§104.5).
 - Whether the game's window procedure delivers alt and a letter as `WM_CHAR` (row 14 sends it so).
 - The reply lines ours does not draw: the console's scrollback (`text`) is the window's drawing, not its keys.
 
@@ -11004,10 +11005,12 @@ unknown word, the clipboard's three keys, and a line past `CHAT_LIMIT`.
   the system's through `pbcopy` and `pbpaste` on macOS and keeps the window's own text elsewhere and under test
   (`console::Clipboard`).
 - **The character of a key under ctrl**: ours takes a letter's control code, as Windows' `WM_CHAR` gives it,
-  and gives a ctrl key that is not a letter no character, so it is forwarded.
-- **`previous` before any matched line**: ours' is empty; the packet's was a constant string of 6 characters.
-- **The console's line after a forward that opened another line** (the chat line under shift Enter's game key,
-  say): ours keeps the console's line and drops the other.
+  `0x7f` for Backspace, and no character to any other key, which then does nothing (§104.5; ~~so it is
+  forwarded~~).
+- ~~**`previous` before any matched line**: ours' is empty; the packet's was a constant string of 6 characters.~~
+  Both are empty: `ConsoleWin::init@007e6550` writes it, and the packet's six were the capture's own line.
+- ~~**The console's line after a forward that opened another line**: ours keeps the console's line and drops the
+  other.~~ Both stand (§104.5). Where the other is drawn, over the console's line, is ours'.
 
 ### 104.4 What is not established
 
@@ -11017,7 +11020,52 @@ unknown word, the clipboard's three keys, and a line past `CHAT_LIMIT`.
   Each takes the arm the decompile gives it.
 - Whether the history and `previous` outlive a hide and a show in the original: ours keeps them in the window,
   which outlives its lines.
-- §102.4's four still stand.
+- §102.4's last two still stand.
+
+### 104.5 Every column compared, and A-16's four rows built (item 5495)
+
+*2026-12-22. The ledger 6 → 2. F42 stays Divergent, the pass's to move. `crates/sim` is not touched.*
+
+**The comparison** reads all eight columns the original answers, where it read two (`driven::console`). **Red**: 17
+of 38 rows part, sixteen on `calls` (the matched word's index, 12 in the original's table and 0 in ours' of one
+word) and `escape` on `text`. The `lines` column has no field of ours and is said unread (`UNREAD`).
+
+**The run** is `console_keys.py` with fourteen more rows, on the same packet, into
+`~/ron-data/console-keys/run1164-5495.tsv`: 52 rows, exit 0, item 5467's 38 unchanged but for `previous`, which the
+tool now starts empty as `ConsoleWin::init` leaves it.
+
+| row | keys | the original | ours before | ours now |
+|---|---|---|---|---|
+| `f2_word` | `ai`, `WAR x`, F2 | `WAR x` | `ai` | `WAR x` |
+| `f2_claimed` | `ai`, `wireframe`, F2 | `ai` | `ai` | `ai` |
+| `f2_first` | F2 | empty | empty | empty |
+| `ctrl_back`, `_empty` | ctrl Backspace | `0x7f` appended | forwarded | `0x7f` appended |
+| `f1`, `shift_f1`, `alt_f1` | | forwarded, the console kept | the same | the same |
+| `alt_f1_through` | the game's own handler run, `cheat_keys` 0 | entry 4, nothing | nothing | nothing |
+| `alt_f1_cheat_through` | the same, `cheat_keys` 1 | entry 4, hidden | nothing | hidden |
+| `tilde`, `shift_tilde` | | hidden | hidden | hidden |
+| `ctrl_tilde`, `ctrl_digit` | no `WM_CHAR` | nothing | forwarded | nothing |
+
+- **Plain F1 does not hide the console.** Reader C's C11 read `ConsoleWin::on_key_down@007d5f50`'s `0x70` arm as a
+  fourth way out. `Window::key_down_event@00a50920` hands a key whose `MapVirtualKeyW` is 0 to `on_key_click` first,
+  which forwards it, and the forward answers 1, so neither F1 arm is reached (§98.1 row 12, run again here). F1 under
+  the console is the game's F1, whatever that is; ours forwards it.
+- **`previous`** is written for each of the table's 102 words. `ConsoleWin::init_cmds@007e1340` takes them from
+  `int_str_array` by slot, so ours reads them from the install's `internal_strings.xml` (`console::words`); they
+  equal the packet's 102.
+- **`command_objects`** are `GraphicPieces` and `Cliffs` on the packet. `GraphicPieces::parse_cmd@008fe640` takes
+  two words and `Cliffs::parse_cmd@008a98d0` one, when its file opens. None is in the table, so being asked first
+  decides no write of `previous`. The scenario editor registers a third (`ScenarioEditor::init`), cut from v1.
+- **A line a forward opens** stands under the console (`Input::under`): the box is modal and holds the mouse, the
+  console's capture keeps the keys, and the console hidden, the keys are the box's.
+- **A character's key with no `WM_CHAR`** is `on_key_down`'s alone and does nothing. No ledger row named it.
+
+What parts still, declared (`PARTING`): a hidden console's line is kept in the original's text list, and `show`
+opens a new empty one under it.
+
+Not established: what the original draws with the chat box and the console both up; whether a second shift Enter
+empties the box under the console (ours replaces it); `Cliffs`' word and `GraphicPieces`' second on the packet (read,
+not run).
 
 ## 105. The empty box's item walk, 2,754 of 2,754 on run2538 (item 5471, `docs/CLIENT_FIDELITY.md` F06)
 
@@ -11100,7 +11148,7 @@ not 0 and `semaphore[0] & 4` is clear; at 0 the case breaks and the key does not
 `System::init@00599700` reads it over the default 0). The window comes otherwise from `Game::solo_checks@00588110`,
 which, outside a scenario test (`semaphore[0] & 4` clear), reads `StartConsole` from `rise2.ini` and calls the
 window's show slot (`+0x18`) when it is not 0. Once the window is open, `ConsoleWin::on_key_down` takes `` ` ``
-itself (§102, §104).
+itself (§102, §104). Entry 4, alt F1, is the same case; ours answers it since item 5495 (§104.5).
 
 ### 106.2 What was built
 
