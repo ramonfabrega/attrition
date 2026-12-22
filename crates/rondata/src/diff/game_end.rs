@@ -314,8 +314,18 @@
 /// slot 0 alone (274 to the next 333). The takes tell the two apart:
 /// `Army::stop` is entered on 1800 in run2844 and never in run2845, and
 /// every computer holds two armies there and the human none.
+/// The pass of 2026-12-22, the thirty-seventh (runs 2850 to 2857) and the
+/// thirty-eighth (runs 2858 to 2865): (151, 151) -> (164, 166). The original
+/// closes fifteen of the sixteen, thirteen on the frame `PREDICTED` and
+/// `THIRTY_EIGHTH_PREDICTED` name. **Three parted games end otherwise in
+/// ours**: row 2017 (run2859, the Tech Race) closes on 11587, a `Leader::victory`, and
+/// ours is not over there (predicted 12362); row 2019 (run2861,
+/// `ELIMINATION` 2) closes on 21309 and ours is over on 20807; row 2020
+/// (run2862, `ELIMINATION` 3) is not over at 24000, so it is no closed row,
+/// and ours is over on 14631. Each parts its lines long before its end
+/// (2733, 14587, 13855), so none of the three says an end arm is wrong.
 #[cfg(test)]
-pub(crate) const GAME_END: (usize, usize) = (151, 151);
+pub(crate) const GAME_END: (usize, usize) = (164, 166);
 
 /// How ours ends each closed row, run for run: `(run, won, defeated,
 /// victory_type, defeat_type)`, the two slot masks and the types of the
@@ -486,6 +496,25 @@ pub(crate) const ENDS: &[(usize, u8, u8, i32, i32)] = &[
     (2846, 160, 95, 1, 5),
     (2847, 0, 1, -1, 0),
     (2848, 0xa0, 0x5f, 5, 5),
+    // The pass of 2026-12-22: the thirty-seventh, then the thirty-eighth.
+    // Row 2020 (run2862) is not closed by the original, so it has no line.
+    (2850, 0x0a, 0xf5, 1, 5),
+    (2851, 0xf0, 0x0f, 2, 5),
+    (2852, 0xaa, 0x55, 2, 5),
+    (2853, 64, 191, 4, 5),
+    (2854, 128, 127, 6, 5),
+    (2855, 0, 1, -1, 0),
+    (2856, 0, 1, -1, 4),
+    (2857, 0, 117, -1, 4),
+    (2858, 128, 127, 5, 5),
+    // Not over in ours on the original's tick; theirs is won.
+    (2859, 0, 0, -1, -1),
+    (2860, 253, 2, 0, 0),
+    // Over in ours 502 frames before the original's.
+    (2861, 0, 17, -1, 2),
+    (2863, 0, 1, -1, 0),
+    (2864, 253, 2, 0, 0),
+    (2865, 0, 1, -1, 6),
 ];
 
 #[cfg(test)]

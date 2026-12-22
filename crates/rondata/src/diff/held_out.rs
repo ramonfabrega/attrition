@@ -21178,7 +21178,11 @@ pub(crate) mod tests {
     /// eight whole to the original's close (5316, 13500, 13500, 1800, 1800,
     /// 20453, 17052, 8481); ours is over on two of those closes
     /// (`game_end::GAME_END`).
-    const AS_FOUND_BY_START_AGE: [(usize, usize); 2] = [(89, 121), (47, 111)];
+    /// The pass of 2026-12-22, the thirty-seventh and the thirty-eighth (runs
+    /// 2850 to 2865), every page on the base page's first age: (89, 121) ->
+    /// (100, 137), seven of eight and four of eight whole; rows 2015, 2017,
+    /// 2019, 2020 and 2021 part, on 1801, 2733, 14587, 13855 and 1348.
+    const AS_FOUND_BY_START_AGE: [(usize, usize); 2] = [(100, 137), (47, 111)];
 
     #[test]
     fn as_found_reads_by_start_age() {
