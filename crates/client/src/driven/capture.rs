@@ -1,5 +1,5 @@
 //! **Who holds the mouse, through the window** (items 5482 and 5505,
-//! `docs/CLIENT_INPUT.md` §107.3 and §115, F09): the 162 chains
+//! `docs/CLIENT_INPUT.md` §107.3 and §115, F09): the 183 chains
 //! `tools/recomp/mouse_capture.py` ran through the original's routing on
 //! run1164's packet, run through `App::on_mouse`, `App::on_moved` and
 //! `App::deliver`, each event's receiver, the calls it made and the mouse
@@ -15,8 +15,9 @@
 //! and its selection put back, as the instrument answers it. The pixels
 //! are ours: the main view's on bare ground, the minimap's at its middle,
 //! its corner and its frame by the instrument's offsets from the quad's
-//! box. The bar's windows and the chat box (item 5511) are at the
-//! instrument's own pixels; ours names none of them yet, and [`OWED`] is
+//! box. The bar's windows, a button of it and the chat box (items 5511
+//! and 5514) are at the instrument's own pixels, the greyed button at one
+//! of ours' own; ours names none of them yet, and [`OWED`] is
 //! what that parts.
 use super::*;
 use input::Event;
@@ -26,13 +27,13 @@ use input::Event;
 type Chain = (&'static str, bool, &'static str, &'static str);
 
 /// The original's chains and their pins, `tools/recomp/mouse_capture.py`'s
-/// `CHAINS`, `MORE`, `panels()` and `PINNED` (run1164, frame 4528, slot 1), written
+/// `CHAINS`, `MORE`, `panels()`, `buttons()` and `PINNED` (run1164, frame 4528, slot 1), written
 /// from that file. A pin is each event, its receiver (`c` the console, `m`
 /// the minimap), its calls (`cam` the minimap's camera, `click` the
 /// console's click, `map<n>` its `map_click`, `=1` a key taken) and the
 /// holder after it; then `dragging/bytes/moving_cam`, and `w` the width
 /// with the anchor's move.
-const CHAINS: [Chain; 162] = [
+const CHAINS: [Chain; 183] = [
     (
         "cycle_release_on_map",
         true,
@@ -955,15 +956,137 @@ const CHAINS: [Chain; 162] = [
         "R+@main D@main2 L+@main2 L-@main2 L+@map L-@map R-@main3",
         "R+cc L+cc L-c- L+mcamm L-m- R-c- 0/27/0",
     ),
+    (
+        "btn_click",
+        true,
+        "L+@btn L-@btn",
+        "L+IFaceButtonIFaceButton L-IFaceButtonpress- 0/0/0",
+    ),
+    (
+        "btn_to_main",
+        true,
+        "L+@btn m@main L-@main",
+        "L+IFaceButtonIFaceButton m-IFaceButton L-IFaceButton- 0/0/0",
+    ),
+    (
+        "btn_to_main_no_move",
+        true,
+        "L+@btn L-@main",
+        "L+IFaceButtonIFaceButton L-IFaceButton- 0/0/0",
+    ),
+    (
+        "btn_to_panel",
+        true,
+        "L+@btn m@opt L-@opt",
+        "L+IFaceButtonIFaceButton m-IFaceButton L-IFaceButton- 0/0/0",
+    ),
+    (
+        "btn_leave_return",
+        true,
+        "L+@btn m@main m@btn L-@btn",
+        "L+IFaceButtonIFaceButton m-IFaceButton m-IFaceButton L-IFaceButtonpress- 0/0/0",
+    ),
+    (
+        "btn_right_click",
+        true,
+        "R+@btn R-@btn",
+        "R+IFaceButtonIFaceButton R-IFaceButtonrpress- 0/0/0",
+    ),
+    (
+        "btn_right_to_main",
+        true,
+        "R+@btn m@main R-@main",
+        "R+IFaceButtonIFaceButton m-IFaceButton R-IFaceButton- 0/0/0",
+    ),
+    (
+        "btn_left_right_main",
+        true,
+        "L+@btn R+@main R-@main L-@btn",
+        "L+IFaceButtonIFaceButton R+IFaceButtonIFaceButton R-IFaceButton- L-IFaceButton- 0/0/0",
+    ),
+    (
+        "btn_mid_click",
+        true,
+        "M+@btn M-@btn",
+        "M+IFaceButton- M-IFaceButton- 0/0/0",
+    ),
+    (
+        "btn_extra_click",
+        true,
+        "X+@btn X-@btn",
+        "X+IFaceButton- X-IFaceButton- 0/0/0",
+    ),
+    ("btn_wheel", true, "W-@btn", "W--- 0/0/0"),
+    (
+        "btn_chat",
+        true,
+        "L+@btn N@btn L-@btn n@btn L+@main L-@main",
+        "L+IFaceButtonIFaceButton N-- L-ChatBox- L+cc L-cclick- 0/0/0",
+    ),
+    (
+        "panel_left_to_btn",
+        true,
+        "L+@opt L-@btn",
+        "L+IFaceOptions- L-IFaceButton- 0/0/0",
+    ),
+    (
+        "main_left_to_btn",
+        true,
+        "L+@main L-@btn",
+        "L+cc L-cclick- 0/0/0",
+    ),
+    (
+        "drag_to_btn",
+        true,
+        "R+@main D@main2 R-@btn",
+        "R+cc R-c- 0/27/0",
+    ),
+    (
+        "drag_click_btn",
+        true,
+        "R+@main D@main2 L+@btn L-@btn R-@main3",
+        "R+cc L+cc L-c- R-c- 0/27/0",
+    ),
+    (
+        "greyed_click",
+        true,
+        "L+@greyed L-@greyed",
+        "L+IFaceButton- L-IFaceButton- 0/0/0",
+    ),
+    (
+        "greyed_right_click",
+        true,
+        "R+@greyed R-@greyed",
+        "R+IFaceButton- R-IFaceButton- 0/0/0",
+    ),
+    (
+        "greyed_to_main",
+        true,
+        "L+@greyed L-@main",
+        "L+IFaceButton- L-c- 0/0/0",
+    ),
+    (
+        "greyed_right_to_main",
+        true,
+        "R+@greyed R-@main",
+        "R+IFaceButton- R-c- 0/0/0",
+    ),
+    (
+        "greyed_left_right_main",
+        true,
+        "L+@greyed R+@main R-@main L-@greyed",
+        "L+IFaceButton- R+cc R-c- L-IFaceButton- 0/27/0",
+    ),
 ];
 
-/// **The chains ours still parts on, owed to item 5511's build** (§115.8):
+/// **The chains ours still parts on, owed to the build of items 5511
+/// and 5514** (§115.8, §115.9):
 /// ours' hit test names the minimap and calls everything else the
 /// console's. Two are §115's own, whose `IFaceMiniMap` this test read as
 /// the console's until item 5511's first act. The test holds the list both
 /// ways: a chain that parts beside it is red, and so is one of these that
 /// agrees, which leaves the list with the build that mends it.
-const OWED: [&str; 65] = [
+const OWED: [&str; 83] = [
     "follow_frame",
     "follow_corner",
     "sel_right_click",
@@ -1029,10 +1152,28 @@ const OWED: [&str; 65] = [
     "chat_under_left",
     "chat_under_left_moved",
     "chat_under_map_left",
+    "btn_click",
+    "btn_to_main",
+    "btn_to_main_no_move",
+    "btn_to_panel",
+    "btn_leave_return",
+    "btn_right_click",
+    "btn_right_to_main",
+    "btn_left_right_main",
+    "btn_mid_click",
+    "btn_extra_click",
+    "btn_wheel",
+    "btn_chat",
+    "panel_left_to_btn",
+    "greyed_click",
+    "greyed_right_click",
+    "greyed_to_main",
+    "greyed_right_to_main",
+    "greyed_left_right_main",
 ];
 
 /// The instrument's pixels, by name, as ours lays them.
-type Pixels = [(&'static str, (i32, i32)); 10];
+type Pixels = [(&'static str, (i32, i32)); 12];
 
 fn code(w: Option<MouseWindow>) -> &'static str {
     match w {
@@ -1093,6 +1234,9 @@ fn game() -> Option<(Driver, sim::observe::ObjId, Pixels)> {
         ("gar", (1240, 1000)),
         ("opt", (120, 1000)),
         ("res", (60, 60)),
+        // Its `BUTTON`, and one of ours' own greyed cells for its `GREYED`.
+        ("btn", (32, 936)),
+        ("greyed", (96, 1017)),
     ];
     for (name, p) in at {
         assert_eq!(
@@ -1104,6 +1248,15 @@ fn game() -> Option<(Driver, sim::observe::ObjId, Pixels)> {
     // The search for bare ground clicked buildings on its way.
     d.app.input.building = false;
     let unit = own_unit(&d);
+    // The two buttons stand where the chains press them, clear and greyed.
+    d.app.input.selection = vec![unit];
+    let cells = frame::laid_cells(&d.app.world, &d.app.input, size);
+    for (name, disable) in [("btn", 0), ("greyed", 1)] {
+        let p = at.iter().find(|a| a.0 == name).expect("a named pixel").1;
+        let c = cells.iter().find(|c| c.rect.contains(p.0, p.1));
+        assert_eq!(c.map(|c| c.slot.disable), Some(disable), "{name} at {p:?}");
+    }
+    d.app.input.selection.clear();
     Some((d, unit, at))
 }
 
@@ -1171,6 +1324,12 @@ fn run(
     a.input.right_spent();
     a.input.drag_form = None;
     a.input.building = false;
+    // A cell's click arms a pick or turns a page: none is the next chain's.
+    a.input.placing = None;
+    a.input.casting = None;
+    a.input.garrisoning = false;
+    a.input.picking = None;
+    a.input.page = None;
     a.pointer_poke = None;
     // A fresh packet's last group, as the instrument pokes `+0x49`: the
     // order's group goes out in full.
@@ -1210,6 +1369,12 @@ fn run(
                 continue;
             }
             "S" => continue,
+            // A move run whole: under a button's capture, the button's.
+            "m" => {
+                d.move_to(p.0, p.1);
+                trail.push(format!("m-{}", code(d.app.mouse_capture)));
+                continue;
+            }
             _ => {}
         }
         d.app.cursor = p;
@@ -1317,16 +1482,16 @@ fn run(
     got
 }
 
-/// **The 162 chains against the original's routing** (§107.2's table,
-/// §115.2 to §115.5's and §115.8's): a second button's press goes to the
+/// **The 183 chains against the original's routing** (§107.2's table,
+/// §115.2 to §115.5's, §115.8's and §115.9's): a second button's press goes to the
 /// first's window wherever the pointer is (`internal_capture`), a release
 /// to the holder of `mouse_capture`, and a release no window holds to the
 /// window under it; the camera's follow, the middle and extra buttons, a
 /// decided game, the diplomacy screen, the wheel and the seventeen keys;
 /// the bar's windows, the resources strip and the chat box. All but
 /// [`OWED`]'s agree. **Seen red** before item 5482 on six of the first
-/// ten, before item 5505 on 62 of the first 82, and on 65 of the 162 with
-/// that list empty.
+/// ten, before item 5505 on 62 of the first 82, and on 83 of the 183
+/// with that list empty.
 #[test]
 fn the_chains_route_as_the_original_s() {
     let Some((mut d, unit, at)) = game() else {
@@ -1520,4 +1685,38 @@ fn the_press_that_shuts_the_screen_keeps_its_release() {
     assert!(!d.app.diplomacy.open, "the close line left the screen open");
     assert_eq!(d.app.fed[fed..], [], "the release was the console's");
     assert_eq!(d.app.dragging, 1);
+}
+
+/// **A click on a cell of the bar orders** (item 5514): the press alone
+/// orders nothing, and the release on the cell is the one order it lays,
+/// here `OPTION_HALT`'s. Landed ahead of the build that takes the cells off
+/// the console, whose release feeds them today: a cell that lost its own
+/// would take every command button with it.
+#[test]
+fn a_cell_s_click_orders() {
+    let Some((mut d, unit, _)) = game() else {
+        return;
+    };
+    d.app.input.selection = vec![unit];
+    let size = d.app.size().expect("a size");
+    let cells = frame::laid_cells(&d.app.world, &d.app.input, size);
+    let halt = cells
+        .iter()
+        .find(|c| c.event() == Some(Event::Halt))
+        .expect("a unit's panel lays the halt");
+    let (x, y) = halt.rect.centre();
+    let minted = d.app.minted.len();
+    d.move_to(x, y);
+    d.press(MouseButton::Left);
+    assert_eq!(d.app.minted.len(), minted, "the press alone ordered");
+    d.release(MouseButton::Left);
+    let orders = &d.app.minted[minted..];
+    let [order] = orders else {
+        panic!("not one order off the cell: {orders:?}");
+    };
+    assert!(
+        matches!(order.2[..], [.., rondata::commands::Command::Halt { .. }]),
+        "the cell's order is no halt: {order:?}"
+    );
+    assert_eq!(d.app.input.selection, [unit], "the cell's click selected");
 }
