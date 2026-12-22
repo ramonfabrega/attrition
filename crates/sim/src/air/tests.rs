@@ -262,6 +262,45 @@ fn carrier_put(sim: &mut Sim, who: crate::Player, ty: usize) -> usize {
     sim.add_unit(u)
 }
 
+/// **A defeated leader's carrier queue stands still** (item 5532):
+/// `Unit::process@00610bc0:288`-`:289` steps the clock under
+/// `leader_flags & 2`, which `Leader::defeat@006ecb00` clears, though the
+/// carrier itself still floats.
+#[test]
+fn a_defeated_leader_s_carrier_queue_stands_still() {
+    let clock = |defeated: bool| {
+        let mut sim = Sim::new(
+            crate::core::tuning::Tuning::RON,
+            crate::world::World::new(40, 40),
+            2,
+        );
+        let mut tree = crate::tech::TechTree::new();
+        let id = tree.add(crate::tech::TypeDef::plain("Fighter-Bomber", 0));
+        sim.set_tech_tree(tree);
+        let ship = sim.add_unit_type(crate::UnitType {
+            hits: 100,
+            ..crate::UnitType::default()
+        });
+        sim.add_unit_type(crate::UnitType {
+            tree: Some(id),
+            type_index: crate::cities::unit_unqueue_view::FIGHTERBOMBER,
+            times: crate::cities::production::Times {
+                job_time: 100,
+                ..Default::default()
+            },
+            ..crate::UnitType::default()
+        });
+        sim.roster.muster[0].researched.fill(true);
+        let c = carrier_put(&mut sim, 0, ship);
+        sim.units[c].num_queued = 1;
+        sim.leaders.defeated[0] = defeated;
+        sim.carrier_queue_tick(c);
+        sim.units[c].queue_time
+    };
+    assert_eq!(clock(false), 100, "`ACCEL_TRAIN`, a call");
+    assert_eq!(clock(true), 0, "a defeated leader's call returns");
+}
+
 /// **A carrier's count is of the planes homed on it, plus its queue**
 /// (item 5479, the ledger's A-14; `ObjectData::num_aircraft_here@
 /// 00645330`): `:24`-`:26` count the owner's units open on the slot's

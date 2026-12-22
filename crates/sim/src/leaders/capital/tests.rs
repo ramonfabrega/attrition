@@ -141,3 +141,47 @@ fn no_countdown_outside_elimination_one() {
     s.process_elimination(0);
     assert!(!s.leaders.defeated[0]);
 }
+
+/// **A defeated leader's capital has no other holder** (item 5532):
+/// `LeaderData::find_capital@006eb930` walks the other slots only while the
+/// asker's own `leader_flags & 3` is 3, and answers the asker otherwise.
+#[test]
+fn a_defeated_leader_s_capital_has_no_other_holder() {
+    let mut s = sim();
+    let centre = crate::world::Pos::new(20 * 768 + 384, 20 * 768 + 384);
+    let bldg = s.add_building(1, centre, 4);
+    s.cities.cities.push(crate::cities::city::City {
+        alive: true,
+        owner: 1,
+        race: Some(1),
+        founder: 1,
+        building: bldg,
+        members: Vec::new(),
+        reg: None,
+        pos: centre,
+        capital: false,
+        founding_capital: false,
+        was_founding_capital: false,
+        unassimilated: false,
+        no_heal: false,
+        attacking: false,
+        ever_attacked: false,
+        alarm: false,
+        no_muster: false,
+        was_capital: 1 << 0,
+        capture_stamp: 0,
+        assimilation_timer: 0,
+        attack_stamp: 0,
+        reduce_stamp: 0,
+        raid_stamp: 0,
+        scouted: 0,
+        capture_strength: 0,
+        pop: 1,
+        source: None,
+        trade_val: 0,
+        traded_with: [0; 8],
+    });
+    assert_eq!(s.capital_holder(0), 1, "slot 1 stands in slot 0's capital");
+    s.leaders.defeated[0] = true;
+    assert_eq!(s.capital_holder(0), 0, "a defeated slot 0 asks nobody");
+}

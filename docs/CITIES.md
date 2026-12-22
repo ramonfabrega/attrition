@@ -2204,7 +2204,7 @@ tributed to allies.
 
 `Build::close(reason)` (`5` = silent transfer): `attack != 0 → defense--`; if
 alive: a LIBRARY remembers whether it was first, else `clean_queue(refund)`
-(`docs/PRODUCTION.md`); **active** → `decrement_stats` (when `e` or in a
+(from the queue's end, `docs/PRODUCTION.md`); **active** → `decrement_stats` (when `e` or in a
 city), a gather type's `gather_slots −= gather_max`, the dock/market/temple
 count down; a rubble tile bit; **`Wall::close`** — `mark_behind_tiles(0)`,
 `start_me(0)` (release the footprint reservation: a tile without `0x40` clears `0x80`; a tile with it clears both only when `find_building_placed_at(t, −1, o, who)` finds no other building over it, and otherwise keeps both, item 4778, `crates/sim/src/cities/city.rs`), started → **`mask_me(0,
