@@ -9794,7 +9794,12 @@ Built in `SimHead::cities_add`: the raise opens the gate and the cached powers, 
 The other fields follow from the type with no line of their own. **Diff-backed**: every line of the twelve on 1348.
 Tests: `a_nomad_chinese_first_city_is_a_large_city`, `the_activation_head_s_city_count_is_lowered_again`.
 
-@@NEXT@@
+**The next leaf, 1663** (run2873, not built): `leaders` record 7's `resource_cap[0]` (Food), ours 1120 and the
+original's 1232, for three states. Who 7 is Egyptian and its first city completes on 1662. `Leader::gather@006ce280:58`
+runs `calc_resource_caps@006ce900` every frame, and its `EGYPTIAN_FOOD_COMMERCE` arm (10 percent) asks
+`has_tribe_bonus(7)` there; ours caps by `Holdings::egyptians`, read at the last reassembly. **After it, 1683**: `world`,
+81 cells' `val` round the Indian who 3's first city `3/2000`, ours half the original's: the radius of `docs/CITIES.md`
+§12's 5533a.
 
 **A named regression: `GAME_END` (78, 79) → (77, 79).** Row 30 was over on its tick, 13715, won by team 3 (§66).
 That end came on a game parted from 6286. With the parting at 7138, ours is not over by the original's close on
