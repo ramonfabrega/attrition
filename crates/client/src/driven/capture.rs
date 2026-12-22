@@ -1086,7 +1086,7 @@ const CHAINS: [Chain; 183] = [
 /// the console's until item 5511's first act. The test holds the list both
 /// ways: a chain that parts beside it is red, and so is one of these that
 /// agrees, which leaves the list with the build that mends it.
-const OWED: [&str; 83] = [
+const OWED: [&str; 75] = [
     "follow_frame",
     "follow_corner",
     "sel_right_click",
@@ -1144,14 +1144,6 @@ const OWED: [&str; 83] = [
     "frame_extra_click",
     "frame_wheel",
     "drag_cycle_to_frame",
-    "chat_main",
-    "chat_map",
-    "chat_panel",
-    "chat_mid",
-    "chat_under_drag",
-    "chat_under_left",
-    "chat_under_left_moved",
-    "chat_under_map_left",
     "btn_click",
     "btn_to_main",
     "btn_to_main_no_move",
@@ -1180,7 +1172,13 @@ fn code(w: Option<MouseWindow>) -> &'static str {
         None => "-",
         Some(MouseWindow::Console) => "c",
         Some(MouseWindow::Minimap) => "m",
-        Some(MouseWindow::Diplomacy) => "IFaceDiplo",
+        Some(MouseWindow::Modal(m)) => match m {
+            Modal::End => "EndGameWin",
+            Modal::Menu => "MainMenu",
+            Modal::Quit => "Popup",
+            Modal::Chat => "ChatBox",
+            Modal::Diplomacy => "IFaceDiplo",
+        },
     }
 }
 
