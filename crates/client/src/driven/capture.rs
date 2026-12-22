@@ -116,18 +116,8 @@ const CHAINS: [Chain; 82] = [
         "M+@main M-@map",
         "M+c- M-m- 0/0/0",
     ),
-    (
-        "mid_main",
-        true,
-        "M+@main M-@main",
-        "M+c- M-cmap3- 0/0/0",
-    ),
-    (
-        "mid_map",
-        true,
-        "M+@map M-@map",
-        "M+m- M-mmap3- 0/0/0",
-    ),
+    ("mid_main", true, "M+@main M-@main", "M+c- M-cmap3- 0/0/0"),
+    ("mid_map", true, "M+@map M-@map", "M+m- M-mmap3- 0/0/0"),
     (
         "right_held_mid_map_left_main",
         true,
@@ -218,12 +208,7 @@ const CHAINS: [Chain; 82] = [
         "G@main R+@map R-@map",
         "R+mm R-m- 0/0/0",
     ),
-    (
-        "map_right",
-        true,
-        "R+@map R-@map",
-        "R+mm R-m- 0/27/0",
-    ),
+    ("map_right", true, "R+@map R-@map", "R+mm R-m- 0/27/0"),
     (
         "decided_left",
         true,
@@ -350,12 +335,7 @@ const CHAINS: [Chain; 82] = [
         "M+@main W-@main M-@main",
         "M+c- W-map3- M-cmap3- 0/0/0",
     ),
-    (
-        "wheel",
-        true,
-        "W+@main W-@main",
-        "W+map1- W-map2- 0/0/0",
-    ),
+    ("wheel", true, "W+@main W-@main", "W+map1- W-map2- 0/0/0"),
     (
         "wheel_drag",
         true,
@@ -410,12 +390,7 @@ const CHAINS: [Chain; 82] = [
         "R+@main D@main2 W-@map R-@main3",
         "R+cc W--c R-c- 0/27/0 w55 0,0",
     ),
-    (
-        "wheel_over_map",
-        true,
-        "W-@map",
-        "W--- 0/0/0",
-    ),
+    ("wheel_over_map", true, "W-@map", "W--- 0/0/0"),
     (
         "wheel_decided",
         true,
@@ -554,7 +529,22 @@ fn game() -> Option<(Driver, sim::observe::ObjId, Pixels)> {
         rgba: Vec::new(),
         extent,
     });
-    let main = bare_ground(&mut d);
+    // The keys move the anchor up to 96 units and a point off the map
+    // moves nothing, so the press is well inside it, as the instrument's
+    // poked anchor is; and off the diplomacy panel's lines, whose close
+    // line shuts it.
+    let main = bare_ground_where(&mut d, |d, p| {
+        d.app.diplomacy.open();
+        let (lines, size) = (d.app.diplomacy_lines(), d.app.size().expect("a size"));
+        d.app.diplomacy.close();
+        if overlay::line_at(&lines, DIPLOMACY_SCALE, diplomacy::origin(size), p).is_some() {
+            return false;
+        }
+        ground(d, p).is_some_and(|g| {
+            let room = 400..extent.0 - 400;
+            room.contains(&g.x) && (400..extent.1 - 400).contains(&g.y)
+        })
+    });
     let size = d.app.size().expect("the driver has a size");
     let (mx, my) = minimap::to_screen(size, extent, extent.0 / 2, extent.1 / 2);
     let quad = minimap::quad(size);
@@ -575,8 +565,15 @@ fn game() -> Option<(Driver, sim::observe::ObjId, Pixels)> {
             "{name} {p:?} on the wrong window"
         );
     }
+    // The search for bare ground clicked buildings on its way.
+    d.app.input.building = false;
     let unit = own_unit(&d);
     Some((d, unit, at))
+}
+
+/// The ground under a pixel, under the view a press is minted with.
+fn ground(d: &mut Driver, (x, y): (i32, i32)) -> Option<sim::Pos> {
+    d.app.under_view(|_, view| input::ground_at(view, x, y))
 }
 
 /// The bit the instrument pokes at `G`, `semaphore[0] & 0x40`.
@@ -634,7 +631,7 @@ fn run(
     a.left_down = None;
     a.right_down = None;
     a.feel.middle_drag = None;
-    a.input.form_presses = 0;
+    a.input.right_spent();
     a.input.drag_form = None;
     a.input.building = false;
     a.pointer_poke = None;
@@ -813,4 +810,152 @@ fn the_pins_are_the_instrument_s() {
     a.sort_unstable();
     b.sort_unstable();
     assert_eq!(a, b);
+}
+
+/// The one order minted since `n`: a facing move's point and its width.
+#[track_caller]
+fn moved(d: &Driver, n: usize) -> (i32, i32, i8) {
+    let [order] = &d.app.minted[n..] else {
+        panic!("not one order: {:?}", &d.app.minted[n..]);
+    };
+    order
+        .2
+        .iter()
+        .find_map(|c| match c {
+            rondata::commands::Command::MoveTo {
+                to_x,
+                to_y,
+                set_angle: 1,
+                width,
+                ..
+            } => Some((*to_x, *to_y, *width)),
+            _ => None,
+        })
+        .expect("a facing move")
+}
+
+/// A right press at `p`, dragged 60 pixels right and 40 down, and held.
+fn drag(d: &mut Driver, p: (i32, i32)) {
+    d.move_to(p.0, p.1);
+    d.press(MouseButton::Right);
+    for k in 1..=4 {
+        d.move_to(p.0 + 15 * k, p.1 + 10 * k);
+    }
+}
+
+/// **The order carries what the drag holds** (item 5505, §115.5, §115.6
+/// rows 5 and 6, parked 5494a): the chains count the package's bytes, and
+/// this reads the fields. The move goes to the ground under the press **at
+/// the press**, whatever the camera did after; the wheel's width and the
+/// keys' steps are in it; half a notch twice is one; a key that would
+/// leave the map moves nothing and is taken; and after a key the drag's
+/// screen origin is the anchor's point before it.
+#[test]
+fn the_wheel_and_the_keys_reach_the_order() {
+    let Some((mut d, unit, at)) = game() else {
+        return;
+    };
+    let main = at[0].1;
+    d.app.input.selection = vec![unit];
+    let press = ground(&mut d, main).expect("ground");
+    // The camera moved under the drag.
+    let camera = d.app.camera;
+    let n = d.app.minted.len();
+    drag(&mut d, main);
+    d.app.camera.loc_x += 700.0;
+    assert_ne!(ground(&mut d, main), Some(press), "the camera stood");
+    d.release(MouseButton::Right);
+    assert_eq!(moved(&d, n), (press.x, press.y, 50));
+    d.app.camera = camera;
+    // A notch toward the person, in two halves; then Right and PageUp.
+    let n = d.app.minted.len();
+    drag(&mut d, main);
+    for _ in 0..2 {
+        d.app
+            .deliver(Delivered::Wheel(MouseScrollDelta::LineDelta(0.0, -0.5)));
+    }
+    assert_eq!(d.app.camera.parallel_distance, camera.parallel_distance);
+    for vk in [0x27, 0x21] {
+        d.app.deliver(delivered(vk, true));
+        d.app.deliver(delivered(vk, false));
+    }
+    let one = sim::Pos {
+        x: press.x + 96,
+        y: press.y,
+    };
+    let pixel = d
+        .app
+        .under_view(|_, v| v.pixel(one.x, one.y, v.ground_z(one.x, one.y)));
+    assert_eq!(d.app.right_down.expect("held").origin, pixel);
+    d.release(MouseButton::Right);
+    assert_eq!(moved(&d, n), (press.x + 96, press.y - 96, 55));
+    // The same key with shift is the console's own: no step.
+    d.app.input.selection = vec![unit];
+    let n = d.app.minted.len();
+    drag(&mut d, main);
+    d.app.input.mods.shift = true;
+    d.app.deliver(delivered(0x27, true));
+    d.app.input.mods.shift = false;
+    d.app.deliver(delivered(0x27, false));
+    d.release(MouseButton::Right);
+    assert_eq!(moved(&d, n), (press.x, press.y, 50));
+    // An anchor 50 units inside the west edge: Home (−96) is taken and
+    // moves nothing, and does not select every unit of the type.
+    let n = d.app.minted.len();
+    drag(&mut d, main);
+    let edge = sim::Pos { x: 50, y: press.y };
+    d.app.input.drag_at = Some(edge);
+    d.app.deliver(delivered(0x24, true));
+    assert_eq!(d.app.input.drag_at, Some(edge));
+    assert_eq!(d.app.input.selection, [unit], "Home was the keymap's");
+    d.release(MouseButton::Right);
+    assert_eq!(moved(&d, n), (edge.x, edge.y, 50));
+}
+
+/// **The menu's opening drops the camera's follow, and the diplomacy
+/// screen's does not** (item 5505, §115.6 rows 4 and 7; the menu's a
+/// reading of `MainMenuBase::exec@0059ac80` :24-26). A left press held on
+/// the minimap, the window opened by its key, the pointer moved.
+#[test]
+fn the_menu_drops_the_follow_and_the_diplomacy_screen_keeps_it() {
+    let Some((mut d, _, at)) = game() else {
+        return;
+    };
+    let map = at[3].1;
+    for (key, follows) in [(NamedKey::F10, false), (NamedKey::F9, true)] {
+        d.move_to(map.0, map.1);
+        d.press(MouseButton::Left);
+        assert!(d.app.minimap_held);
+        d.key(named(key));
+        let look = d.app.camera.loc_x;
+        d.move_to(map.0 + 30, map.1);
+        assert_eq!(d.app.minimap_held, follows, "{key:?}");
+        assert_eq!(d.app.camera.loc_x != look, follows, "{key:?}");
+        assert_eq!(d.app.mouse_capture, None, "{key:?}");
+        d.release(MouseButton::Left);
+        d.app.input.menu = false;
+        d.app.minimap_held = false;
+    }
+}
+
+/// **The press that shuts the diplomacy screen keeps its release** (item
+/// 5505): ours' panel acts on the press, so its release finds no screen;
+/// under a 1 the screen left standing it was the console's click. **Seen
+/// red** on `diplo_left`, whose first pixel lay on the close line.
+#[test]
+fn the_press_that_shuts_the_screen_keeps_its_release() {
+    let Some((mut d, _, at)) = game() else {
+        return;
+    };
+    let main = at[0].1;
+    d.move_to(main.0, main.1);
+    d.press(MouseButton::Left);
+    d.key(named(NamedKey::F9));
+    d.release(MouseButton::Left);
+    assert_eq!(d.app.dragging, 1, "the screen took the release");
+    let fed = d.app.fed.len();
+    press_line(&mut d, diplomacy::Act::Close);
+    assert!(!d.app.diplomacy.open, "the close line left the screen open");
+    assert_eq!(d.app.fed[fed..], [], "the release was the console's");
+    assert_eq!(d.app.dragging, 1);
 }

@@ -3108,6 +3108,28 @@ fn continuous(view: &View, px: i32, py: i32) -> Option<(f64, f64)> {
     at
 }
 
+/// What a notch of the wheel adds to a formation drag's width
+/// (`Console::on_mouse_wheel@007ccfa0` :60, :91).
+const WIDTH_STEP: i32 = 5;
+
+/// **The seventeen keys that move a formation drag's anchor**, and each
+/// one's step in world units (`Console::on_key_down@007cc210` :91-127, 96
+/// units along one of seven headings through `project`; run on run1164's
+/// packet, item 5494, `docs/CLIENT_INPUT.md` §115.5). The compare is on
+/// the whole key: one with shift, ctrl or alt is none of these.
+pub fn anchor_step(whole: i32) -> Option<(i32, i32)> {
+    Some(match whole {
+        0x21 | 0x69 => (0, -96),
+        0x22 | 0x27 | 0x63 | 0x66 => (96, 0),
+        0x28 | 0x62 => (68, 69),
+        0x23 | 0x61 => (0, 96),
+        0x25 | 0x64 => (-69, 69),
+        0x24 | 0x67 => (-96, 0),
+        0x26 | 0x65 | 0x68 => (-69, -68),
+        _ => return None,
+    })
+}
+
 /// **The ground under a pixel**, as an integer point the forward
 /// projection takes back to that pixel (the module note).
 pub fn ground_at(view: &View, px: i32, py: i32) -> Option<Pos> {
@@ -3301,6 +3323,11 @@ pub struct Input {
     /// (`Console::down@007cd8f0` :69-83) and moved by the seventeen keys
     /// under the drag. `None` before any, or off the ground.
     pub drag_at: Option<Pos>,
+    /// Whether the window wrote [`Input::drag_form`] and
+    /// [`Input::drag_at`] at a right press whose release is to come
+    /// ([`Input::right_down`]): the release reads them. A script feeds the
+    /// release alone, which then reads its own view.
+    pub drag_live: bool,
     /// The left presses that cycled `drag_form` since the right press
     /// (item 5418, §82): `Console::down@007cd8f0`'s `(drag_form + 1) % 5`
     /// each, applied by [`Input::press_form`] at the release.
@@ -4353,21 +4380,23 @@ impl Input {
     /// slot's, or a team's, answers 0), and not every member off the map
     /// with none of the air (`COUNT_ON_MAP`, `COUNT_DOMAIN` 2), read as
     /// [`Input::picked_attack_ground`] reads it. Without a simulation the
-    /// members are taken as on the map. `semaphore[0] & 0x40` is not ours.
+    /// members are taken as on the map. A decided game (`semaphore[0] &
+    /// 0x40`, `leaders.victory_checked`) answers 0 (:46; item 5505, §115.4).
     pub fn cycles_form(&self, dragged: bool, cursor: i32, sim: Option<&sim::Sim>) -> bool {
         self.prefs.prefs & 0x400 == 0
             && !self.selection.is_empty()
             && !self.building
             && !self.foreign()
             && sim.is_none_or(|sim| {
-                self.selection.iter().any(|id| {
-                    sim.units
-                        .iter()
-                        .rposition(|u| u.owner == id.who && u.index == id.o)
-                        .is_some_and(|u| {
-                            sim.units[u].alive() && (sim.units[u].on_map || sim.unit_is_air(u))
-                        })
-                })
+                !sim.leaders.victory_checked
+                    && self.selection.iter().any(|id| {
+                        sim.units
+                            .iter()
+                            .rposition(|u| u.owner == id.who && u.index == id.o)
+                            .is_some_and(|u| {
+                                sim.units[u].alive() && (sim.units[u].on_map || sim.unit_is_air(u))
+                            })
+                    })
             })
             && (dragged || cursor == crate::cursor::MAIN)
     }
@@ -4377,13 +4406,71 @@ impl Input {
     /// the form cycled `(drag_form + 1) % 5` once for each left press
     /// that cycled it; the width is kept. The count is spent, and the
     /// pair is `drag_form`, which the Move pick's ground arm reads after.
+    /// A press the window wrote ([`Input::right_down`]) is read as it
+    /// stands, its width the wheel's too (item 5505, §115.5).
     fn press_form(&mut self, view: &View) -> (i8, i8) {
-        let (mut form, width) = view.formation(&self.selection);
+        let (mut form, width) = self
+            .drag_form
+            .filter(|_| self.drag_live)
+            .unwrap_or_else(|| view.formation(&self.selection));
         for _ in 0..std::mem::take(&mut self.form_presses) {
             form = (form + 1) % 5;
         }
         self.drag_form = Some((form, width));
         (form, width)
+    }
+
+    /// **The main view's right press over a counted select group**
+    /// (`Console::down@007cd8f0`, `param_3` 1; item 5505): `drag_form` and
+    /// `drag_form_mod` off the group on every press, and, from `dragging`
+    /// 0 (`fresh`, :69-83), `drag_x`/`drag_y` the ground under the press,
+    /// converted now and not at the release (parked 5494a).
+    pub fn right_down(&mut self, view: &View, (x, y): (i32, i32), fresh: bool) {
+        self.form_presses = 0;
+        self.drag_form = Some(view.formation(&self.selection));
+        if fresh {
+            self.drag_at = ground_at(view, x, y);
+        }
+        self.drag_live = true;
+    }
+
+    /// A right release that issued nothing (`on_right_up@007cd3c0`'s
+    /// tail): the press is spent, `drag_form` and `drag_at` stand.
+    pub fn right_spent(&mut self) {
+        self.form_presses = 0;
+        self.drag_live = false;
+    }
+
+    /// **`n` notches of the wheel under a formation drag**
+    /// (`Console::on_mouse_wheel@007ccfa0` :59-70, :91-100; item 5505,
+    /// §115.5): `drag_form_mod` by 5 a notch, more toward the person
+    /// (`n` below 0), held to 0 and 100 at each.
+    pub fn widen(&mut self, n: i32) {
+        if let Some((_, width)) = &mut self.drag_form {
+            for _ in 0..n.abs() {
+                let w = i32::from(*width) - WIDTH_STEP * n.signum();
+                *width = w.clamp(0, 100) as i8;
+            }
+        }
+    }
+
+    /// **A key of the seventeen under a formation drag**
+    /// (`Console::on_key_down@007cc210` :89-127; item 5505, §115.5): the
+    /// anchor moved by the key's step, unless that leaves the map. The
+    /// answer is the pixel of the anchor's **old** point, which
+    /// `select_x`/`select_y` take whether or not it moved, so the drag's
+    /// origin on the screen trails the ground's by one key.
+    pub fn nudge(&mut self, view: &View, (dx, dy): (i32, i32)) -> Option<(i32, i32)> {
+        let at = self.drag_at?;
+        let (w, h) = view.map_extent();
+        let to = Pos {
+            x: at.x + dx,
+            y: at.y + dy,
+        };
+        if (0..w).contains(&to.x) && (0..h).contains(&to.y) {
+            self.drag_at = Some(to);
+        }
+        Some(view.pixel(at.x, at.y, view.ground_z(at.x, at.y)))
     }
 
     /// **The selection the bar lays cells for** (item 4887): the
@@ -6795,6 +6882,7 @@ impl Input {
                 // Move pick's ground arm reads (item 4349, §32.10), cycled
                 // by the left presses since (item 5418, §82).
                 let (form, width) = self.press_form(view);
+                self.drag_live = false;
                 if self.selection.is_empty() {
                     return None;
                 }
@@ -6904,6 +6992,7 @@ impl Input {
                 self.garrisoning = false;
                 self.picking = None;
                 let (form, width) = self.press_form(view);
+                let live = std::mem::take(&mut self.drag_live);
                 // `Console::on_right_up@007cd3c0` with `dragging` 2 (item
                 // 4295, §34.1): a selection that can act; a building's
                 // leader moves nothing. Ctrl is not read.
@@ -6935,8 +7024,14 @@ impl Input {
                 }
                 // `drag_x`/`drag_y` are the press's ground point
                 // (`Console::down@007cd8f0`), `drag_x2`/`drag_y2` the
-                // release's, each `convert_mouse_to_terrain`'s.
-                let at = ground_at(view, x0, y0)?;
+                // release's, each `convert_mouse_to_terrain`'s: the
+                // window's press converted its own, and the keys moved it
+                // (item 5505); a script's is converted here.
+                let at = if live {
+                    self.drag_at?
+                } else {
+                    ground_at(view, x0, y0)?
+                };
                 // A selection with a plane (`count(COUNT_DOMAIN, 4)`)
                 // patrols to the press's point; the angle is not read
                 // (`issue_patrol(drag_x, drag_y, queue)`; item 5373).
