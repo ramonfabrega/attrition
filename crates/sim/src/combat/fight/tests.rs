@@ -3824,6 +3824,48 @@ fn an_unpacked_siege_engine_fires_on_the_ground_under_its_target() {
     assert_eq!(pushes, 1, "the ready frame re-entered work and fired again");
 }
 
+/// **`UnitTypeData::can_attack_ground@0061db20` asks the rush rules first**
+/// (item 5516): before the war is allowed a group's ground attack lays no
+/// order and a standing one is killed where it would fire. Made to fail
+/// first on the unasked gate, both halves.
+#[test]
+fn a_ground_attack_waits_for_the_war_to_be_allowed() {
+    use crate::orders::QueuePos;
+    let (mut sim, _) = at_war();
+    let ty = sim.add_unit_type(crate::UnitType {
+        hits: 100,
+        combat: Profile {
+            attack: 40,
+            max_range: 15,
+            recharge: 30,
+            uber_size: 1,
+            obj_masks: mask::SIEGE,
+            siege: true,
+            combat_role: true,
+            ..Profile::default()
+        },
+        ..crate::UnitType::default()
+    });
+    let me = put(&mut sim, 0, ty, Pos::new(0x4000 + 24, 0x4000 + 24));
+    let at = Pos::new(0x4000 + 6 * 192 + 24, 0x4000 + 24);
+    let mut g = crate::groups::group::Group::stack(0);
+    sim.group_add(&mut g, me);
+    // The orders after the group's order under one rule and a frame's work
+    // under the other.
+    let mut held = |laid: i32, worked: i32| {
+        sim.units[me].orders.clear();
+        sim.ai.lobby.rush_rules = laid;
+        sim.group_action_attack_ground(&g, at, QueuePos::New);
+        let n = sim.units[me].orders.len();
+        sim.ai.lobby.rush_rules = worked;
+        sim.do_attack_ground(me, 1);
+        (n, sim.units[me].orders.len())
+    };
+    assert_eq!(held(0, 0), (1, 1), "no rule");
+    assert_eq!(held(7, 7), (0, 0), "no order before the seventh age");
+    assert_eq!(held(0, 7), (1, 0), "a standing one is killed");
+}
+
 /// **A building is struck square to its side** (item 1040,
 /// `docs/COMBAT.md` §70.6): `Unit::fight@005fd4d0`'s `5fe8a7`–`5feb4c`.
 /// Great Lakes' Hoplites on the human's city face due south from the

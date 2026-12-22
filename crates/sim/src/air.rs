@@ -1362,10 +1362,11 @@ impl Sim {
     /// 3080, ten frames after `tech who=1 missile_shield on`: no order, and
     /// no launch.
     ///
-    /// SEAM: the `NUCLEARMISSILE` arm (`can_nuke`, once a call), `Game::war_allowed`
-    /// (always allowed here), `Object::valid_target`'s capture arm, and an
-    /// air patrol's home standing for the "inside"; no capture reaches
-    /// any of them.
+    /// **Both end at the war test** (`6fbe61`, item 5516): a target that is
+    /// no ally's is struck only once [`Sim::war_allowed`] answers.
+    ///
+    /// SEAM: the `NUCLEARMISSILE` arm (`can_nuke`, once a call) and
+    /// `Object::valid_target`'s capture arm; no capture reaches either.
     pub(crate) fn strike_from_inside(
         &mut self,
         u: usize,
@@ -1389,6 +1390,9 @@ impl Sim {
             if vector_dist(b.x - t.x, b.y - t.y) > reach {
                 return;
             }
+        }
+        if !self.is_ally(self.units[u].owner, self.owner_of(target)) && !self.war_allowed() {
+            return;
         }
         self.add_strafe_order(
             u,
