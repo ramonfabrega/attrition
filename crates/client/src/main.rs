@@ -3767,6 +3767,12 @@ impl App {
             Delivered::Focused(focused) => {
                 self.feel.set_focused(focused);
                 self.middle_held &= focused;
+                // `SysMessageHandler::OnActivate@00549b30` calls
+                // `release_internal_capture` (parked 5511b, a reading): a
+                // button held as the window loses the focus never clicks.
+                if !focused {
+                    self.internal_capture = None;
+                }
             }
             Delivered::CursorEntered => self.feel.cursor_inside = true,
             Delivered::CursorLeft => self.feel.cursor_inside = false,

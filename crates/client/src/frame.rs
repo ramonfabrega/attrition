@@ -152,6 +152,9 @@ impl MinimapLayout {
 /// **The minimap's window drawn**: the back and its buttons, cut from one
 /// nation's atlas.
 pub struct MinimapFrame {
+    /// Item 5517: the window's own width and height, which `back`'s crop
+    /// is wider than.
+    pub size: (i32, i32),
     pub map: Rect,
     pub back: Texels,
     pub buttons: Vec<(Rect, Texels)>,
@@ -406,6 +409,7 @@ impl FrameArt {
             .collect::<Option<Vec<_>>>()
             .ok_or("a button is off the atlas")?;
         Ok(MinimapFrame {
+            size: l.size,
             map: l.map,
             back,
             buttons,
@@ -903,10 +907,10 @@ pub fn bar_windows(
     };
     let b = frame.bar_origin(size);
     let o = frame.origin(size);
-    let back = (0, 0, frame.back.w as i32, frame.back.h as i32);
+    let map = (0, 0, frame.size.0, frame.size.1);
     let mut v = vec![
         (BarWindow::Options, at_bar(b, frame.options)),
-        (BarWindow::MiniMap, at_bar(o, back)),
+        (BarWindow::MiniMap, at_bar(o, map)),
     ];
     if let Some(right) = frame.right.window(size.0) {
         let (x0, y0, x1, y1) = right;
