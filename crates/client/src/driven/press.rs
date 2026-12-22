@@ -494,7 +494,7 @@ fn press_of(whole: i32) -> (Delivered, winit::keyboard::ModifiersState) {
                 }
                 0x6b => ('+', '+', None),
                 0x6d => ('-', '-', None),
-                0x6e => ('.', '.', None),
+                0x6e => ('.', '.', Some(PAD_POINT)),
                 0xba => (';', ':', None),
                 0xbb => ('=', '+', None),
                 0xbc => (',', '<', None),
@@ -787,10 +787,6 @@ fn states() -> [(&'static str, usize, i32, Option<i32>, Want); 4] {
 /// window does is the first alone.
 const PRESSED: (usize, usize, usize) = (310, 0, 0);
 
-/// The [`states`] ours parts on, held both ways: a parting beside one is
-/// red, and so is a listed one that agrees.
-const OWED_STATES: [&str; 3] = ["ctrl E, a build page open", "keypad .", "ctrl keypad ."];
-
 /// `(red, pressed)` in a decided game, of the rows [`gated`] names (166 of
 /// 167 before item 5519's one gate, `App::input`'s).
 const DECIDED: (usize, usize) = (0, 167);
@@ -816,26 +812,38 @@ fn every_answered_row_does_by_a_press_what_its_entry_does() {
     let mut learned = stage(true).expect("the same install");
     let rows = rows(&install().expect("the install"));
     let mut wrong = Vec::new();
-    // One press judged: whether it agrees, held against its list.
-    let mut judge = |what: String, got: &[String], want: &[String], owed: bool| {
+    // One press judged: whether it agrees.
+    let mut judge = |what: String, got: &[String], want: &[String]| {
         let agrees = got == want;
         if !agrees {
             println!("RED {what}: {got:?} for {want:?}");
-        }
-        match (agrees, owed) {
-            (false, false) => wrong.push(format!("{what}: {got:?} for {want:?}")),
-            (true, true) => wrong.push(format!("{what}: agrees now; strike it from its list")),
-            _ => {}
+            wrong.push(format!("{what}: {got:?} for {want:?}"));
         }
         agrees
     };
+    // The keypad's 0 is `VK_INSERT` to `lookup` (`0x60` read as `0x2d`):
+    // entry 101, option 86, which ours answers on neither key. The build
+    // of 101 owes the keypad's too.
+    let (map, options) = keys::default_tables(&install().expect("the install")).expect("the map");
+    let insert: Vec<usize> = (0..map.len()).filter(|&e| map[e].0 == 0x2d).collect();
+    assert_eq!((&insert[..], options[101]), (&[101][..], (86, -1)));
+    assert!(rows.iter().all(|r| r.entry != 101), "101 is answered");
+    let citizen = needs(rows.iter().find(|r| r.entry == 147).expect("a row"));
+    for key in [0x2d, 0x60] {
+        start.set(&citizen, false);
+        judge(format!("101 on {key:#x}"), &start.press(key), &[]);
+    }
     for (name, entry, key, page, want) in states() {
         let r = rows.iter().find(|r| r.entry == entry).expect("a row");
         start.set(&Needs { page, ..needs(r) }, false);
         let got = start.press(key);
         let want = want.expect("a state says its effect");
-        judge(name.into(), &got, &want, OWED_STATES.contains(&name));
+        judge(name.into(), &got, &want);
     }
+    // Under an open line the keypad's `.` is a typed one.
+    start.d.app.input.line = Some(String::new());
+    start.press(0x6e);
+    assert_eq!(start.d.app.input.line.take().as_deref(), Some("."));
     let (mut count, mut decided, mut open) = ((0, 0, 0), (0, 0), 0);
     for r in &rows {
         let n = needs(r);
@@ -856,7 +864,7 @@ fn every_answered_row_does_by_a_press_what_its_entry_does() {
                 println!("UNREACHED {what}: {why}");
                 count.2 += 1;
             }
-            Ok(want) if judge(what.clone(), &got, &want, false) => count.0 += 1,
+            Ok(want) if judge(what.clone(), &got, &want) => count.0 += 1,
             Ok(_) => count.1 += 1,
         }
         if gated(r) {
@@ -865,18 +873,13 @@ fn every_answered_row_does_by_a_press_what_its_entry_does() {
             let heard = matches!(r.entry, 157 | 169).then(|| "feedback".to_string());
             let want: Vec<String> = heard.into_iter().collect();
             let got = s.press(r.key);
-            let agrees = judge(format!("{what}, the game decided"), &got, &want, false);
+            let agrees = judge(format!("{what}, the game decided"), &got, &want);
             decided = (decided.0 + usize::from(!agrees), decided.1 + 1);
         } else if !files {
             s.set(&n, true);
             let want = self::want(&s.d, r, &n).expect("reached above");
             let got = s.press(r.key);
-            open += usize::from(judge(
-                format!("{what}, decided, no gate"),
-                &got,
-                &want,
-                false,
-            ));
+            open += usize::from(judge(format!("{what}, decided, no gate"), &got, &want));
         }
     }
     for s in [&start, &learned] {
@@ -888,7 +891,7 @@ fn every_answered_row_does_by_a_press_what_its_entry_does() {
     );
     assert!(
         wrong.is_empty(),
-        "{} not as declared:\n{}",
+        "{} part:\n{}",
         wrong.len(),
         wrong.join("\n")
     );

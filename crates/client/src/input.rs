@@ -6866,7 +6866,10 @@ impl Input {
                 // in a game whose semaphore's `0x10` bit is clear
                 // (`issue_unitmask`'s own test), writes its `group` and
                 // `unitmask(0x100, −1)`. The flash and the two sounds are
-                // the console's.
+                // the console's. Both its arms end in `Options::reset`,
+                // the panel's standard mode: a build page shuts, the order
+                // written or not (item 5519).
+                self.page = None;
                 if self.selection.is_empty() || self.line.is_some() || self.building {
                     return None;
                 }

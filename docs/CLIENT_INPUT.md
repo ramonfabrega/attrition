@@ -12068,7 +12068,7 @@ The numbers: `PANEL_AGREED` 155 of 155, `ORIGINAL_KEYS` (310, 360), `UNANSWERED`
   original ever sets it on the other twelve is not read, and ours greys none of them.
 - What `do_airstrike` leaves to the next press under option 10 on a mixed air group: ours arms the pick alone.
 - The keys with a build page open. `lookup` was run in mode 0 alone; §63 has the page's keys first. One was found since
-  to differ: ctrl E leaves the page up in ours (§113.6).
+  to differ, ctrl E, and is built (§113.6).
 - A group's join of a greyed Transport (`Options::add`), for the two rows of two units, is read; each member's grey is run
   (§113.6).
 - The zoom twins' and entry 85's arms are read, not run.
@@ -12085,8 +12085,9 @@ and mode from the install, through the option's arm as this document reads it.
 | pressed | agree | red |
 |---|---|---|
 | the 310 rows | 310 (309 before item 5519) | 0 |
-| the 167 of them a decided game stops, the game decided | 0 | 167 |
-| three states no row holds | 0 | 3 |
+| the 167 of them a decided game stops, the game decided | 167 (0) | 0 |
+| 141 of the 143 it does not stop, the game decided | 141 | 0 |
+| four states no row holds | 4 (0 of three) | 0 |
 
 **So P21 by a press is 310 of 360.** All 310 were reached. What each red is or was:
 
@@ -12096,11 +12097,25 @@ and mode from the install, through the option's arm as this document reads it.
   nation is offered 301, so the row is pressed with slot 0 of that nation.
 - **A decided game** (`semaphore[0] & 0x40`): `Options::exec@007188c0` returns at `caseD_3`, ahead of its second and third
   switches, so every order, pick, craft, train, research and placement does nothing. A page's opener comes before it and asks
-  `Group::can_activate(1)`, 0 under the same bit. Ours asks `App::decided` on none of these keys.
+  `Group::can_activate(1)`, 0 under the same bit. **Built (item 5519)**:
+  `App::input` asks `App::decided` once, by the option the event runs (`Input::stopped`), so a panel's button goes the
+  way of its key. The option's common block still runs, so an armed pick goes. Of the 26 cells the panel lays on five
+  selections that act in an open game, 23 do nothing in a decided one, and a page's next, back and cancel, the first
+  switch's, still turn it (`a_decided_game_s_panel_answers_no_button`). Entries 157 and 169 play the feedback there.
 - **Ctrl E with a build page open** orders the exploring in both, and `Options::do_auto_explore@0071cbf0` ends in
-  `Options::reset`, which shuts the page. Ours leaves it up.
+  `Options::reset`, which shuts the page. Built (item 5519), in the event both the key and the panel's button send.
 - **The keypad's `.`** is Delete to `KeyMap::lookup@007d4780` (`0x6e` read as `0x2e`): entry 147 plain, 148 with ctrl.
-  Ours cycles the Citizens on the plain one, and does nothing on the other.
+  Built (item 5519): the window names the key by its place on the keyboard (`NumpadDecimal`), under any modifier; with a
+  line open it types. The keypad's 0 is Insert there (`0x60` read as `0x2d`), and plain Insert is entry 101, option 86,
+  one of the 50 ours does not answer: neither key does anything in ours, and the build of 101 owes both.
+
+**A ctrl key with shift held is no typed entry (item 5519).** Ours took a ctrl research key bare and dropped shift, so
+ctrl shift M queued 261 once the mute was off it, as every ctrl `_UPGRADE` key did. None does now.
+
+What is not established here: an event that is a key on no entry clears an armed pick in a decided game of ours, where
+the original's `lookup` finds nothing and runs no common block; what a left press does with a pick armed before the game
+was decided (`Options::picked_spot` under the bit is unread, and ours still issues it); and ctrl with the keypad's 0,
+which ours takes as hot key 0.
 
 **Four rows of §113.2 took their expected side from ours' greying** (`PANEL_GREYED`). `UnitOut::make_options@00615fc0`, run
 on the same packet in the standard mode, adds Transport with `disable` 1 for the citizen (object 1) and for unit 88, and
