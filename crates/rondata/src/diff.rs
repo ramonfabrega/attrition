@@ -171,6 +171,9 @@ mod held_eighteenth;
 mod held_fought;
 #[cfg(test)]
 mod held_nineteenth;
+/// The human who gives every order (item 5522).
+#[cfg(test)]
+mod held_orders;
 #[cfg(test)]
 mod held_out;
 #[cfg(test)]

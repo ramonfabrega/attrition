@@ -215,6 +215,10 @@ const NOT_A_DIFFER: &[(&str, &str)] = &[
         "the batteries' human who fights (item 5266): a war rule walked on the twenty-seventh's row 6 and that one game scored by checksum::playback's twelve state checksums; it reads no dumped record's fields",
     ),
     (
+        "diff/held_orders.rs",
+        "the human who gives every order (item 5522): eighteen order kinds minted on our own walk and each played against a twin without it, ours on both sides; it reads no dumped record's fields",
+    ),
+    (
         "diff/held_twenty_eighth.rs",
         "parity held out's twenty-eighth (item 5256): eight rows of residue 16 declared again on the Huge map with eight seats, its human fighting by held_fought's war rule, a battery of held_out's, each client-recorded game scored by checksum::playback's twelve state checksums; it reads no dumped record's fields",
     ),
@@ -232,7 +236,7 @@ const NOT_A_DIFFER: &[(&str, &str)] = &[
     ),
     (
         "diff/held_thirty_eighth.rs",
-        "parity held out's thirty-eighth (item 5518): the pages of eight ways a game ends that item 5510 built an arm for and no closed game fired, each walked in ours to its close, where it fires its own way, and compared by a digest a round with the other pages and the thirty-seventh's; nothing is declared and it reads no dumped record's fields",
+        "parity held out's thirty-eighth (items 5518 and 5521): the pages of eight ways a game ends that item 5510 built an arm for and no closed game fired, each walked in ours to its close, where it fires its own way, and compared by a digest a round with the other pages and the thirty-seventh's; each page declared as a sweep page with only the named settings and the teams moved, and its mint, two of its humans new (a Nomad start disbanded, a resignation), played back in ours to its predicted end, a battery of held_out's scored by checksum::playback's twelve state checksums; it reads the rule lobbies' GAMEINFO blocks and no dumped record's fields",
     ),
     (
         "diff/held_thirty_seventh.rs",

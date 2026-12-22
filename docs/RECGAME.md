@@ -17988,7 +17988,8 @@ track starts its body's speeds at 0.
 
 *Item 5487, the lister of the thirty-seventh battery
 (`rondata::diff::held_thirty_seventh`), and item 5504, its declaration with its
-mint. The lines are reading-backed, held against the decompile export. Which
+mint; the thirty-eighth's pages are items 5518 and 5521. The lines are
+reading-backed, held against the decompile export. Which
 ways have fired is read off ours' end of each closed game (`game_end::ENDS`),
 whose tick the original's receipt confirms and whose winner it does not. The
 declaration is held against the value sweep's own files. No game is taken yet.*
@@ -18169,8 +18170,8 @@ frame, on a quieter game than the thirty-sixth's files gave.
 **Not established**:
 
 - **What the original does on any arm item 5510 built**: nine ways above have an
-  arm in ours and no game (`Reach::Next`). Eight have a page (below), walked in
-  ours alone.
+  arm in ours and no game (`Reach::Next`). Eight have a page and a minted file
+  (below), walked in ours alone.
 - **What the original does on the eight.** Nothing is taken. Each row above is
   one reading walked by ours.
 - **What else `TEAM_STYLE` 0 (Diplomacy) moves in the original.** Ours reads it
@@ -18182,13 +18183,12 @@ frame, on a quieter game than the thirty-sixth's files gave.
 **The pages** (item 5518, `rondata::diff::held_thirty_eighth`). Eight of the
 nine ways, each a page on the recipe (the sweep's base row, the Huge map, eight
 seats), walked in ours to its close, where it fires its own way and no other.
-The last two columns are ours' prediction, `THIRTY_EIGHTH_PREDICTED`. No row,
-run or file is declared.
+The last two columns are ours' prediction, `THIRTY_EIGHTH_PREDICTED`.
 
 | page | way | `VICTORY` and settings | teams, by seat | last frame | ours' end |
 |---|---|---|---|---|---|
 | 0 | a leader's own income | 8, `ECONWIN` 0 | none | 8,153 | slot 7 wins alone, type 5 |
-| 1 | the Tech Race | 9, `ENDING_TECHNOLOGY` 0 | 0 1 0 1 2 3 2 3 | 12,362 | slots 5 and 7 win, type 3 |
+| 1 | the Tech Race | 9, `ENDING_TECHNOLOGY` entry 0 (byte 1) | 0 1 0 1 2 3 2 3 | 12,362 | slots 5 and 7 win, type 3 |
 | 2 | the last city, `ELIMINATION` 0 | 2 | 0 1 0 0 0 0 0 0 | 18,519 | slot 1 falls, type 0 |
 | 3 | the capital, `ELIMINATION` 2 | 0 | 0 0 1 1 2 2 3 3 | 20,807 | slot 4 on 19,558 by type 0, the human by type 2 |
 | 4 | a city of its own race, `ELIMINATION` 3 | 0 | 0 1 1 0 0 1 1 0 | 14,631 | slot 7 on 13,817, the human, both type 3 |
@@ -18215,6 +18215,38 @@ run or file is declared.
   none yet.
 - **The ninth has no page**: a resignation while the capital's clock runs. `Sim::resign`
   does not carry the captor's arm there (a named `SEAM`).
+
+**The pages' declaration** (item 5521). Page `k` is row `PAGE_ROW0 + k`, rows
+2016 to 2023, run `run2858 + k`, reserved until the pass takes it. Each is a
+sweep page with only the named settings and the teams moved, held as the
+thirty-seventh's are, in the crate and against the sweep's file. `VICTORY` 0 is
+the base page's own value and has no sweep file, so pages 3 to 5 are held
+against their `ELIMINATION` value's. A page names a dropdown's entry;
+`ENDING_TECHNOLOGY`'s byte is its entry plus one. The wars are the journal's.
+
+| row | page | sweep file | moved off it, beside the teams |
+|---|---|---|---|
+| 2016 | 0 | v086 | `ECONWIN` 2 → 0 |
+| 2017 | 1 | v087 | `ENDING_TECHNOLOGY` 7 → 1 |
+| 2018 | 2 | v080 | `ELIMINATION` 1 → 0 |
+| 2019 | 3 | v077 | none |
+| 2020 | 4 | v078 | none |
+| 2021 | 5 | v078 | `STARTING_TOWN` 2 → 0 |
+| 2022, 2023 | 6, 7 | v080 | none |
+
+**Two humans are not the recipe's** (`PageHuman`):
+
+- **Row 2021's** is `nomad_rule`'s, beside `building_rule`: a start with no
+  building and three units. Each rule refuses the other's starts. Its three
+  packages are a `group` of one unit and a `disband`, on 12,000, 12,002, 12,004.
+- **Row 2023's** is the recipe's to 12,000, then `46 00 00 00 00`, `resign` of
+  play 0. **The form is the original's own**: heavengames 2135 (five persons,
+  build 03.02.12.0800) ends play 4's stream with `46 04 00 00 00`. Its payloads
+  are XORed with `e4 9d`, and this crate's reader refuses it, so no test holds
+  the find.
+
+**Each minted file, played back in ours, ends as the pages' table says**, eight
+of eight (`the_thirty_eighth_s_files_end_in_ours_as_predicted`).
 
 ## 214. The order arms a scored game enters
 
@@ -18288,12 +18320,80 @@ So the ceiling of what a mint can add without a new arm is **19**, 31 to 50, and
   whether a single-player game reaches them is open.
 - "Neither" says the stream has no arm for the package. Whether the simulation has the action under it was not read.
 
-## 215. Reserved for the next item on the parity track
+## 215. The human who gives every order
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+*Item 5522, 2026-12-22. A mint and a prediction: no take of the original's exists, and every effect here is our own
+walk's. The rule and its pins are `diff::held_orders`.*
+
+**One file carries the eighteen kinds of §214.4 that a mint can add beside `resign`, and each changes our state.**
+`item5522-orders-24000.rcx` (67,014 bytes, SHA-256 `02c54870…4214c41`): 802 packages, the building human's, the war's
+from the first round, and these. Our game is not over at 24,000.
+
+### 215.1 The lobby is a draft
+
+Row 109's file (item 5377: eight seats, `DIFFICULTY` 0, `STARTING_TECHNOLOGY` 7) with one option changed, `TEAM_STYLE`
+1 to 0. The recording's borrowed sections do not depend on it. At style 1 every seat outside slot 0's team starts at
+war, which leaves nobody to declare it on; at style 0 slot 0 starts allied to slot 2 and at peace with the other
+six, so a declaration, a peace and an ally's attack each have somebody to be asked of. **It is no declared row**: the
+lobbies are the pass's.
+
+### 215.2 How an effect is read
+
+The file is played against a twin forked ahead of a kind's first package, in whose packages that kind's command alone is
+replaced; the first state whose twelve lines part is the effect. **The twin keeps the group and pushes it.** In ours each
+arm pushes its own group into the pool, where the original does it in `process_group`, so a twin that dropped the command
+would part on `groups` for an order that did nothing. The replacement is an `attack` on object −1 for units and a
+`buildmask` of no bit for buildings; a diplomacy order names no group and is left out whole.
+
+### 215.3 The eighteen
+
+"First" is the first package's frame, "parts" the first state apart. Values are ours with the order, then without.
+
+| kind | packages | first | parts | the record |
+|---|---|---|---|---|
+| `patrol` | 35 | 2500 | 2501 | `groups` 2, the march's word 0, −1 |
+| `form` | 35 | 2560 | 2561 | `groups` 2, the same word 1, 0 |
+| `halt` | 35 | 2620 | 2621 | `groups` 2, the same word −1, 1 |
+| `attack_ground` | 36 | 2100 | 2101 | `units` 21 (a Flamethrower), `flags` 1, 9 |
+| `alarm` | 7 | 3440 | 3441 | `cities` 2, `city_flags` 18513, 18449 |
+| `recall` | 7 | 3540 | 3541 | `builds` 2000 (the capital), `gather.length` 0, 1 |
+| `trade` | 4 | 21080 | 21081 | `units` 16 (a Caravan), its place |
+| `launch_patrol` | 32 | 4540 | 5741 | `units` 60 up from the Airbase, 32 without |
+| `flight` | 32 | 4600 | 6401 | `units` 30 up from the Airbase, 32 without |
+| `treaty` | 28 | 844 | 845 | `leaders` 0, `dip.treaty` 2, −1 |
+| `tribute` | 9 | 2642 | 2643 | `leaders` 0, `dip.offers` 100, 0 |
+| `accept` | 27 | 2644 | 2645 | `leaders` 0, the diplomacy toward the foe 1, 0: the peace is made |
+| `demand_tribute` | 10 | 840 | 841 | `leaders` 0, `dip.offers` −50, 0 |
+| `clear_tributes` | 10 | 842 | 843 | the same word 0, −50 |
+| `clear_all` | 10 | 846 | 847 | `leaders` 0, `dip.treaty` −1, 2 |
+| `propose_attack` | 9 | 3840 | 3841 | `leaders` 0, `dip` +0x48 1, 0 |
+| `reject` | 9 | 3848 | 3849 | `leaders` 0, `dip.treaty` −1, 1 |
+| `declare` | 9 | 2040 | 2041 | `leaders` 0, the diplomacy toward the calm slot 0, 1 |
+
+**Three part and are level again 100 frames on**: `treaty`, `demand_tribute` and `clear_tributes`, whose rounds end in a
+`clear_all`. The other fifteen are still apart.
+
+### 215.4 What the rule had to learn
+
+- **`accept` and `reject` need no computer's proposal.** `accept` on one's own proposal is its commit
+  (`Leader::action_respond` with 1), and `reject` on a committed one withdraws it. Of the 13 lobbies
+  walked to 20,000 or their end, eight as filed and five with the style opened, no seat ever had a proposal to slot 0
+  standing (`agree` 1).
+- **A trade the window would refuse is not sent.** The rule asks `Sim::verify_trade` first. With one city there is no far
+  end, with an ally's city the player wants the technology of `BASE_BONUSTYPES`, and a free Caravan takes an open pair
+  by itself; so four rounds of 39 carry one, the first on 21,080.
+- **At this start the siege works is the Factory.** The Siege Factory reads as not available with its three
+  prerequisites held. `attack_ground` acts before the Factory stands, on a Flamethrower: `can_attack_ground` is wider
+  than siege.
+- An Airbase's orders do nothing until a plane inside is ready: the first two launches and the first three flights.
+
+### 215.5 What is not established
+
+- **What the original does with any of these orders on this file.** That is the take's.
+- Whether the window offers each order on the state it is sent on, `trade` excepted.
+- `reject`'s other arm, a computer's own proposal refused (code 2 on one it made), and `accept` of one: neither is entered
+  by this file as far as the rule asks.
+- Why the Siege Factory is refused was not read at `type_eligible`; that the Factory replaces it is the supposition.
 
 ## 216. Reserved for the next item on the parity track
 
