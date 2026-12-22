@@ -397,6 +397,38 @@ pub fn group_attack_ground(
     g.list.len()
 }
 
+/// [`group_attack_ground`] on the player's own buildings, a Silo's
+/// (option 34): `Group::action_attack_ground`'s building arm hands what is
+/// inside to `action_air_attack_ground`
+/// ([`sim::Sim::group_action_attack_ground_buildings`], item 5520,
+/// `docs/CLIENT_INPUT.md` §110.7).
+///
+/// Returns the number of the player's live buildings named.
+fn building_attack_ground(
+    built: &mut Built,
+    who: i32,
+    buildings: &[i16],
+    to: Pos,
+    queued: i32,
+) -> usize {
+    let player = who as sim::Player;
+    let mut list: Vec<usize> = Vec::new();
+    for &o in buildings {
+        if let Some(b) = built.sim.building_by_o(player, o)
+            && !list.contains(&b)
+        {
+            list.push(b);
+        }
+    }
+    if list.is_empty() {
+        return 0;
+    }
+    let mut cmd = built.sim.command();
+    cmd.push_command_buildings(player, &list);
+    cmd.group_action_attack_ground_buildings(player, &list, to, queue_pos(queued));
+    list.len()
+}
+
 /// A `group` command (0x00) and the `recall` (0x23) behind it (item 3911,
 /// `docs/GOLDEN.md` §158): [`group_patrol`]'s group, then
 /// `CommandPackage::process_recall@00947bd0`'s one call,
@@ -2140,13 +2172,10 @@ impl Stream {
                 let to = Pos::new(*to_x, *to_y);
                 let queued = i32::from(*queued);
                 if led_by_a_building(built, it.who, &objects) {
-                    // A Silo's: `Group::action_attack_ground`'s building arm
-                    // hands the missiles inside to `action_air_attack_ground`,
-                    // whose missile arms are its SEAM (5499b).
-                    done.skip(&it.cmd, "a building's attack_ground has no entry");
-                    return true;
+                    building_attack_ground(built, it.who, &objects, to, queued)
+                } else {
+                    group_attack_ground(built, it.who, &objects, to, queued)
                 }
-                group_attack_ground(built, it.who, &objects, to, queued)
             }
             _ => return false,
         };

@@ -1192,3 +1192,16 @@ fn an_attack_ground_minted_sends_a_silo_s_first_missile() {
     assert!(gone("missile"), "the first is fired");
     assert!(!gone("missile, the second"), "the second waits");
 }
+
+/// The same hand-off off a leader that `can_carry(AIR)` (`00704520`): the
+/// Carrier takes no order and its plane takes the point (item 5520).
+#[test]
+fn an_attack_ground_minted_sends_a_carrier_s_plane() {
+    let Some(s) = stage() else {
+        return;
+    };
+    let cmd = s.order_of("attack_ground, a Silo");
+    let got = s.queued("carrier", "plane aboard", cmd.clone());
+    assert_eq!(got, [vec![], vec![AIR_ATTACK_GROUND]]);
+    assert_eq!(s.queued("carrier", "carrier", cmd), [vec![], vec![]]);
+}
