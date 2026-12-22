@@ -286,6 +286,15 @@ impl Command<'_> {
         self.sim.group_action_recall(g)
     }
 
+    /// [`Sim::process_leader_options`] (`units/stance.rs`).
+    pub fn process_leader_options(
+        &mut self,
+        who: Player,
+        options: crate::units::stance::LeaderOptions,
+    ) {
+        self.sim.process_leader_options(who, options)
+    }
+
     /// [`Sim::process_sell`] (`ai/ai_make.rs`).
     pub fn process_sell(&mut self, who: Player, g: usize, flags: i32) {
         self.sim.process_sell(who, g, flags)

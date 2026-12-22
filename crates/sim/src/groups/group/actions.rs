@@ -2019,10 +2019,9 @@ impl Sim {
     ///
     /// SEAMs, none reached by run223: the `NUCLEARMISSILE` arm, the missile arm of each gate, the empty-tank
     /// arms (this crate carries no fuel, so a tank is never empty), the
-    /// `FIGHTERBOMBER` `home_base` gate, a carrier as the base,
-    /// and the war test (always allowed). A strike from
-    /// inside a base is [`Sim::strike_from_inside`]: a missile's three
-    /// gates, a plane's none (item 3968).
+    /// `FIGHTERBOMBER` `home_base` gate and a carrier as the base. A strike
+    /// from inside a base is [`Sim::strike_from_inside`]: a missile's three
+    /// gates, a plane's none (item 3968), and the war test of both.
     pub fn group_action_flight(&mut self, g: &Group, target: Obj, kind: Flight) {
         let live = match target {
             // `action_flight@006fb260:103`-`:104`, `+8 & 1` (item 5431,
