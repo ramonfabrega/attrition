@@ -282,10 +282,11 @@ class BeforeTheGate(unittest.TestCase):
         self.assertTrue(all(env['RON_LANE'] == '1' for _, env in calls))
 
     def test_the_light_offline_suites_are_the_gate_s_less_the_heavy_ones(self):
-        whole = [s for b in offline_tests.worker_batches(6) for s in b]
+        whole_entries = [s for b in offline_tests.worker_batches(6) for s in b]
+        whole = {offline_tests.suite_name(s) for s in whole_entries}
         light = [s for b in offline_tests.worker_batches(6, light_only=True) for s in b]
-        self.assertEqual(sorted(whole), sorted(offline_tests.SUITES))
-        self.assertEqual(set(light), set(whole) - offline_tests.HEAVY_SUITES)
+        self.assertEqual(whole, set(offline_tests.SUITES))
+        self.assertEqual(set(light), whole - offline_tests.HEAVY_SUITES)
         # Each stopped a lane gate of the tranche of 2026-12-21.
         for suite in ('test_seams', 'test_recomp_flags', 'test_offline_tests'):
             self.assertIn(suite, light)

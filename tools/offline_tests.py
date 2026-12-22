@@ -18,6 +18,7 @@ import time
 import unittest
 
 SUITES = (
+    'test_handover',  # 20.8 s quiet / 35.6 s loaded; first light batch so it never trails at the end
     'test_autostart_receipt',
     'test_replay_capture',
     'test_compare_unattended',
@@ -52,7 +53,6 @@ SUITES = (
     'test_killguard',  # the forty-seventh pass, Loop 3392/3394
     'test_reap_agents',
     'test_memcap',
-    'test_handover',  # the pass of 2026-11-13, DECISIONS 131 §8
     'test_guard_reflex',  # the pass of 2026-12-06, second: the reflex runs every test that reads the queue
     'test_corpus_pins',  # the pass of 2026-12-07: a lane gate runs every test that counts the shared corpus
     'test_driver_watch',  # the same pass, DECISIONS 178 §9: a driver row stopped on an API error is spawned fresh
@@ -162,6 +162,43 @@ HEAVY_SUITES = PROCESS_SUITES | {
     'test_book',  # 21 s alone (2026-12-21); no other light suite is over 5
 }
 
+# Heavy suites whose single-worker tail dominated `offline_tests.py --jobs 6`
+# across tranche 1232 (2026-12-22): test_release_gate took 65–167 s solo while
+# 5 other workers sat idle after 33–49 s, and test_isolated_tests took 33–39 s.
+# Sharded round-robin by canonical test id across wide (`--jobs > 2`) runs.
+SHARDED_SUITES = {
+    'test_release_gate': 4,
+    'test_isolated_tests': 2,
+}
+
+
+def suite_name(entry):
+    """Module name of a batch entry (`mod` or `mod#k/n`)."""
+    return entry.split('#', 1)[0]
+
+
+def parse_shard(entry):
+    """Parse `mod#k/n` into `(mod, k, n)`, or `(entry, None, None)` if unsharded."""
+    if '#' not in entry:
+        return entry, None, None
+    mod, spec = entry.split('#', 1)
+    idx_s, sep, total_s = spec.partition('/')
+    if not mod or not sep or not idx_s.isdigit() or not total_s.isdigit():
+        raise ValueError(f'invalid shard spec: {entry}')
+    idx, total = int(idx_s), int(total_s)
+    if total < 2 or not (1 <= idx <= total):
+        raise ValueError(f'shard index out of range: {entry}')
+    return mod, idx, total
+
+
+def iter_cases(suite):
+    """Yield leaf unittest.TestCase instances in discovery order."""
+    for item in suite:
+        if isinstance(item, unittest.TestSuite):
+            yield from iter_cases(item)
+        else:
+            yield item
+
 
 class SuiteLoader(unittest.TestLoader):
     """Record each nonempty selection during unittest's normal load."""
@@ -171,7 +208,17 @@ class SuiteLoader(unittest.TestLoader):
         self.loaded = []
 
     def loadTestsFromName(self, name, module=None):
-        suite = super().loadTestsFromName(name, module)
+        if module is None and '#' in name:
+            mod, idx, total = parse_shard(name)
+            full = super().loadTestsFromName(mod, module=None)
+            cases = sorted(iter_cases(full), key=lambda c: c.id())
+            if len(cases) < total:
+                print(f'Offline shard {name} has only {len(cases)} tests', file=sys.stderr)
+                return unittest.TestSuite()
+            selected = [case for i, case in enumerate(cases) if i % total == idx - 1]
+            suite = unittest.TestSuite(selected)
+        else:
+            suite = super().loadTestsFromName(name, module)
         if suite.countTestCases():
             self.loaded.append(name)
         else:
@@ -222,7 +269,16 @@ def worker_batches(jobs, light_only=False):
     else:
         heavy = [name for name in SUITES if name in HEAVY_SUITES]
         light = [name for name in SUITES if name not in HEAVY_SUITES]
-        batches = [] if light_only else [[name] for name in heavy]
+        if light_only:
+            batches = []
+        else:
+            sharded = [
+                [f'{name}#{k}/{SHARDED_SUITES[name]}']
+                for name in heavy if name in SHARDED_SUITES
+                for k in range(1, SHARDED_SUITES[name] + 1)
+            ]
+            solo = [[name] for name in heavy if name not in SHARDED_SUITES]
+            batches = sharded + solo
         for i in range(0, len(light), 4):
             batches.append(light[i:i + 4])
     return batches
