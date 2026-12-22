@@ -51,9 +51,11 @@ impl Sim {
     /// `LeaderData::find_capital(−1, −1)@006eb930`'s holder: `who` while it
     /// holds a live capital of its own, else the first other slot holding a
     /// live city whose `was_capital` (`+0x68`) carries `who`'s bit, else
-    /// `who`.
+    /// `who`. The other slots are walked only while `who`'s own
+    /// `leader_flags & 3` is 3, so a defeated `who` answers itself (item
+    /// 5532).
     pub(crate) fn capital_holder(&self, who: Player) -> Player {
-        if self.holds_own_capital(who, None) {
+        if self.holds_own_capital(who, None) || !self.leader_in_play(who) {
             return who;
         }
         let bit = 1u64 << u32::from(who);

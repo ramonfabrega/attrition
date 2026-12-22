@@ -148,6 +148,37 @@ fn an_ai_scout_takes_every_other_ring_and_the_phase_draw_from_ring_four() {
     assert!(s.units[ai].orders.is_empty(), "and no order is issued");
 }
 
+/// **A defeated leader's cities are walked past** (item 5532,
+/// `docs/SCOUT.md` §5): the leader loop asks `leader_flags & 2`, which
+/// `Leader::defeat@006ecb00` clears, and asks nothing of the cities and
+/// units the leader still holds. Row 2015's tick 1828: who 2's scout
+/// `2/0` walks the rings of 6, 7 and 0, and who 5, defeated on 1801 with
+/// two cities standing, spends no draw.
+#[test]
+fn a_defeated_leader_s_standing_city_is_no_ring_for_the_scout() {
+    let spent = |rival: Option<bool>| {
+        let (mut s, ai, _) = scout_sim(false);
+        if let Some(defeated) = rival {
+            let at = Pos::new(8 * 768 + 384, 8 * 768 + 384);
+            let centre = s.add_building(0, at, 4);
+            let mut c = s.cities.cities[0].clone();
+            c.owner = 0;
+            c.race = Some(0);
+            c.founder = 0;
+            c.building = centre;
+            c.pos = at;
+            s.cities.cities.push(c);
+            s.leaders.defeated[0] = defeated;
+        }
+        let before = s.rng.seed;
+        assert!(!s.think_scout(ai), "everything is seen");
+        draws(before, s.rng.seed)
+    };
+    assert_eq!(spent(None), 11, "its own city alone");
+    assert_eq!(spent(Some(false)), 13, "a rival's two rings, no phase draw");
+    assert_eq!(spent(Some(true)), 11, "a defeated rival's none");
+}
+
 /// **`think_scout+0x7c`, the caster's turn** (`docs/AI.md` §80.5): a
 /// computer's caster scout is offered `think_spellcaster` before the
 /// walk, whose coin is thrown from difficulty 2 up. The same walk costs

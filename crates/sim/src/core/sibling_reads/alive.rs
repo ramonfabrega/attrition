@@ -109,7 +109,6 @@ pub(super) const ALIVE: &[Site] = &[
     a("air/airbase.rs", "group_action_launch_flight", "Group::action_flight@006fb260 :103-104", B), // :517 s3
     a("air/carrier_queue.rs", "carrier_action_spell", "Group::action_spell@006fe1a0 :183-184", B), // :71 s3
     a("air/carrier_queue.rs", "num_aircraft_here", "ObjectData::num_aircraft_here@00645330 :24-26,:56-57", B), // :116 s3
-    a("air/carrier_queue.rs", "leader_in_play", "Unit::process@00610bc0 :288-289 (caller carrier_queue_tick)", X), // :198 s3
     a("checksum/leaders.rs", "leaders_precomp", "Leader::track_unit_type@006e0dd0 :81 (LeaderData +0x9f0; -1 only at Unit::close@0060ee50 :237)", B), // :1644 s4
     a("checksum/units.rs", "occupant_links", "(checksum writer reconstructing the inside chain: ObjectData +0x28 inside_down / +0x2a up links; unlinked by Object::remove_from_inside@006480f0 from Object::close@00647160)", M), // :451 s4
     a("cities/capture.rs", "new", "Build::check_capture@006276a0 :152-162", M), // :377 s4
@@ -290,7 +289,6 @@ pub(super) const ALIVE: &[Site] = &[
     a("units/think/merchant.rs", "merchant_refused", "Unit::think_merchant@005f4740 :77, :84 -> ObjectsData::find_unit@0065ca80 :64-71 and find_unit_ordered@0065bc40 :43", B), // :211 s1
     a("units/think/merchant.rs", "merchant_enemy_near", "Unit::think_merchant@005f4740 :90 -> ObjectsData::find_unit@0065ca80 :64-71, :149-152", B), // :235 s1
     a("units/think/scout.rs", "scout_unit_near", "ObjectsData::find_unit_ordered@0065bc40 :43", B), // :820 s1
-    a("units/think/scout.rs", "scout_leader_in_play", "Unit::think_scout@005f6010 :335-336", X), // :872 s1
     a("units/think/spellcaster.rs", "alive", "Unit::think_spellcaster@005f27a0 :176-179", B), // :417 s1
     a("units/think/spellcaster.rs", "caster_find", "ObjectsData::find@0065c6b0 :55-56 (chain), :92 (list)", B), // :514 s1
     a("units/think/spellcaster.rs", "caster_find_unit", "ObjectsData::find_unit@0065ca80 :64-71", B), // :585 s1

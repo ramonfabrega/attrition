@@ -2705,14 +2705,22 @@ impl Sim {
     /// off, each refunded when `refund` is set, and each one's queued count
     /// taken down — a technology's under its own type
     /// ([`Sim::untrack_item`]; item 3969).
+    ///
+    /// **From the end** (item 5532): each round takes entry `queued - 1`, so
+    /// the refund's skip-forward has nothing to skip, no entry is copied down
+    /// and every vacated slot keeps its own type and price, its `job_counter`
+    /// zeroed as [`Queue::unqueue`](crate::cities::production::Queue::unqueue)
+    /// zeroes a removed last entry's. `build_masks & 0x40` clears on the way
+    /// out whether or not anything was queued.
     pub(crate) fn clean_queue(&mut self, b: usize, refund: bool) {
         let who = self.buildings[b].owner;
         let mut ledger = std::mem::take(&mut self.economy.ledgers[who as usize]);
-        while !self.buildings[b].queue.items.is_empty() {
-            if let Some(item) = self.buildings[b].queue.unqueue(0, refund, &mut ledger) {
+        while let Some(last) = self.buildings[b].queue.items.len().checked_sub(1) {
+            if let Some(item) = self.buildings[b].queue.unqueue(last, refund, &mut ledger) {
                 self.untrack_item(who, &item);
             }
         }
+        self.buildings[b].queue.infinite = false;
         self.economy.ledgers[who as usize] = ledger;
     }
 

@@ -97,7 +97,9 @@ pub(crate) const PREDICTED: [(i32, u8, u8, i32, i32); 8] = [
     (13_500, 0b1000_0000, 0b0111_1111, 6, 5),
     (14_883, 0b0000_0000, 0b0000_0001, -1, 0),
     (1_800, 0b0000_0000, 0b0000_0001, -1, 4),
-    (5_400, 0b0000_0000, 0b0111_0101, -1, 4),
+    // Item 5532: the losers 0b0111_0101 -> 0b0111_0011, seat 1 for seat 2,
+    // with row 2015 whole to its close.
+    (5_400, 0b0000_0000, 0b0111_0011, -1, 4),
 ];
 
 /// **A way game's row is `WAY_ROW0 + k`**, `k` its place in
@@ -1583,7 +1585,15 @@ pub(crate) const THIRTY_SEVENTH_SCORES: [Option<super::held_out::FirstScore>; 8]
             ],
             over: None,
         },
-        moved: None,
+        // Item 5532: whole to its close. The queue cleaned from its end moved
+        // the first parting from builds 1801 to units 1829; `leader_flags & 2`
+        // for the scout's rivals moved the rest.
+        moved: Some(super::held_out::Score {
+            states: 5401,
+            agreed: [5401; 12],
+            first: &[],
+            over: None,
+        }),
     }),
 ];
 

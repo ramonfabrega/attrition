@@ -1289,7 +1289,7 @@ fn sites() -> impl Iterator<Item = &'static Site> {
 /// total (rows; a row is one function's lines of one family). 131 of 136
 /// at item 5062's tree; item 5454 adds the 237 rows of [`Family::Alive`],
 /// every one read, and item 5489 its 15 of the call by path.
-const READ_AT_ADDRESS: (usize, usize) = (388, 393);
+const READ_AT_ADDRESS: (usize, usize) = (386, 391);
 
 /// [`Family::Alive`]'s count (item 5454): the rows that agree with the
 /// original, of the family's 237. 0 at the lister's first act, with
@@ -1298,8 +1298,10 @@ const READ_AT_ADDRESS: (usize, usize) = (388, 393);
 /// field at 5 (11 have no counterpart). 169 with the flip: `Unit::alive`
 /// answers the slot's bit, and every B row is built. 174 of 252 with the
 /// 15 rows the spelling had missed (item 5489): `unit_by_o` and its callers,
-/// 5 of them asking the bit, 8 nothing, 2 lookups.
-const ALIVE_AGREE: (usize, usize) = (174, 252);
+/// 5 of them asking the bit, 8 nothing, 2 lookups. 174 of 250 with item
+/// 5532, whose [`Sim::leader_in_play`](crate::Sim) reads the leader's flag
+/// where two rows of the class X read its units.
+const ALIVE_AGREE: (usize, usize) = (174, 250);
 
 /// The build's count (item 5082): the sites that agree with the original —
 /// [`Verdict::Agrees`] and [`Verdict::Built`] — of the lister's total.
@@ -1315,7 +1317,7 @@ const ALIVE_AGREE: (usize, usize) = (174, 252);
 /// 5454's 237 rows of `Unit::alive`'s callers, 169 built by its flip; 290
 /// of 388 with item 5489's 15, 5 built by the same flip; 293 of 391 with
 /// item 5499's three `tregion_alt` rows, the trade order's.
-const AGREE: (usize, usize) = (295, 393);
+const AGREE: (usize, usize) = (295, 391);
 
 /// The production lines of `text` up to an inline `#[cfg(test)] mod`, each
 /// with its 1-based number and its enclosing function's name.
