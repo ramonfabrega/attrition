@@ -114,7 +114,8 @@ place and the label are ours. What it mints is `docs/CLIENT_INPUT.md` §21.
   labelled the Riflemen for the Citizen it trains (seen on the still,
   then made a test's red).
 
-The menu offers what the layer can mint: two rows today. Widening
+The menu offers what the layer can mint: two rows today, the Farm alone
+on units since item 5506 (`docs/CLIENT_INPUT.md` §113.4). Widening
 `BUILD_KEYS` and `TRAIN_KEYS` widens it; **what the original's own menu
 would offer** a selection at its age and with its research is not read
 and not claimed (§6).

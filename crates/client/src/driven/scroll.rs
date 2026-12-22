@@ -52,11 +52,29 @@ fn the_keypad_pans_and_a_capture_holds_the_keys_and_no_edge() {
         assert_eq!(d.app.camera, at, "keypad {digit} let go still pans");
     }
     // The keypad's other digits pan nothing.
-    for digit in [1, 3, 5, 7, 9] {
+    for digit in [1, 5, 7] {
         pad(&mut d, digit, true);
         present(&mut d);
         pad(&mut d, digit, false);
         assert_eq!(d.app.camera, at, "keypad {digit} panned");
+    }
+    // 3 and 9 are the zoom's twins (143, 144; item 5506, §113.4): a press
+    // is PageDown's and PageUp's step, held it pans nothing, and with a
+    // modifier it is no entry.
+    for (digit, page) in [(3, NamedKey::PageDown), (9, NamedKey::PageUp)] {
+        d.key(named(page));
+        let by_page = d.app.camera;
+        assert_ne!(by_page, at, "{page:?} did not zoom");
+        d.app.camera = at;
+        pad(&mut d, digit, true);
+        pad(&mut d, digit, false);
+        assert_eq!(d.app.camera, by_page, "keypad {digit} and {page:?}");
+        d.app.camera = at;
+        d.app.input.mods.shift = true;
+        pad(&mut d, digit, true);
+        pad(&mut d, digit, false);
+        d.app.input.mods.shift = false;
+        assert_eq!(d.app.camera, at, "keypad {digit} zoomed under shift");
     }
     // Under ctrl the keypad pans nothing.
     d.app.input.mods.ctrl = true;

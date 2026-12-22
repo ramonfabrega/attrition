@@ -15,7 +15,9 @@ of run1164's packet, on `box_walk.py`'s one-load rig:
   original takes for the whole key in the standard panel (−1 for none);
 - **exec**: `Options::exec@0072c4b0(option, -1, 0)`, the key's arm with its
   panel empty (`Options::num` 0, so no button's `disable` is read): the package
-  it wrote, and `selecting_spot`, `mode` and `opt.option` after it; a rename's is `popup`, stopped at `Popup::init`.
+  it wrote, and `selecting_spot`, `mode` and `opt.option` after it; a rename's is `popup`, stopped at `Popup::init`;
+- **button** (item 5506): the transport's exec again with that one button on the panel, its `disable` 0 and 1, a spot
+  armed before it, so what a greyed button's key does is run.
 
     frame  who  case  probe  key-or-option  members  answer  size  data  stop
 
@@ -44,7 +46,7 @@ CASES = [("empty", 1, [], 0), ("citizen", 1, [1], 0), ("u88", 1, [88], 0), ("pla
          ("heli", 1, [156], 0), ("plane_heli", 1, [45, 156], 0), ("plane_u88", 1, [45, 88], 0),
          ("citizen_u88", 1, [1, 88], 0), ("airport", 1, [2022], 1), ("foreign", 0, [1], 0)]
 BUILDINGS = {"city": (0x19E, 0x19F, 0x1A0), "farm": (0x1A1,), "barracks": (427,), "library": (435,)}
-NUM, SPOT, MODE, OPT = 0x20, 0x24, 0x74, 0x7C
+PANEL, NUM, SPOT, MODE, OPT = 0x10, 0x20, 0x24, 0x74, 0x7C
 # The packet holds no cursor library and no message font. `Cursors::set@007d06e0(n)`
 # and `MessageWin::add_instructions@007e9850(String)` are each a `ret` of their
 # arguments; `Popup::init@007c1c10` is `ud2`, so a stop there is the popup reached.
@@ -72,6 +74,7 @@ def main(argv):
     if {"city", "library"} <= set(held):
         cases.append(("city_library", 1, [held["city"], held["library"]], 1))
         cases.append(("city_airport", 1, [held["city"], 2022], 1))
+    panel = rig.step4.FRAME_STACK + 0x100
     rows, bad = [], 0
     for name, who, members, b in cases:
         seat = 1 if name == "foreign" else who
@@ -103,6 +106,16 @@ def main(argv):
             popup = POPUP in stop and label == "rename"
             bad += "returned" not in stop and not popup
             emit("exec", label, f"spot={at(SPOT)} mode={at(MODE)} opt={at(OPT)}{' popup' if popup else ''}", size, raw[2:2 + size].hex(), stop)
+        for disable in (0, 1):
+            one = [(panel, struct.pack("<5i", OPTION["transport"], -1, 0, disable, -1)),
+                   (options + PANEL, struct.pack("<I", panel)), (options + NUM, struct.pack("<ii", 1, 1))]
+            args = (EXEC, options, [OPTION["transport"], -1, 0], pokes + one)
+            stop, raw = rig.run(*args, (s.package + 0x10, 0x100))
+            _, state = rig.run(*args, (options, 0x90))
+            size = struct.unpack("<h", raw[:2])[0]
+            bad += "returned" not in stop
+            emit("button", f"transport disable={disable}", f"spot={struct.unpack_from('<i', state, SPOT)[0]}", size,
+                 raw[2:2 + size].hex(), stop)
     with open(out, "w") as f:
         f.write("# frame\twho\tcase\tprobe\tkey\tmembers\tanswer\tsize\tdata\tstop\n" + "\n".join(rows) + "\n")
     print(f"{len(rows)} rows to {out}; {bad} run(s) that did not return")

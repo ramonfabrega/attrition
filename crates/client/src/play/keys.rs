@@ -28,8 +28,9 @@
 
 use crate::input::{
     AIRSTRIKE_KEY, ATTACK_GROUND_ENTRIES, ATTACK_GROUND_KEY, DELETE, FORM_KEYS, FORWARD_KEY,
-    KEYMAP_DEFAULTS, MARKET_KEYS, OPTION_FORM, OPTION_STANCE, PAGE_KEYS, PAGE_OPENERS, REPAIR_KEY,
-    SPELL_KEYS, STANCE_KEYS, TRAIN_KEY_TYPES, TRAIN_KEYS, TYPED_RESEARCHES, TYPED_TRAINS,
+    KEYMAP_DEFAULTS, MARKET_KEYS, OPTION_FORM, OPTION_STANCE, PAGE_KEYS, PAGE_OPENERS, PANEL_KEYS,
+    REPAIR_KEY, SPELL_KEYS, STANCE_KEYS, TRAIN_KEY_TYPES, TRAIN_KEYS, TYPED_RESEARCHES,
+    TYPED_TRAINS,
 };
 use crate::playfeel::{
     CYCLE_KEYS, GENERAL_CYCLES, MILITARY_CYCLES, OPTION_CYCLE_ALL, OPTION_CYCLE_BUILDTYPE,
@@ -47,7 +48,7 @@ pub const SHIFT: i32 = 0x1_0000;
 /// map whose key the client answers as the original does, of every bound
 /// entry. The row's cell in `docs/PLAY.md` is this, K of M. M was 403 to
 /// item 5379, which took [`LEFT_OUT`]'s 43 out of it (DECISIONS 198 §5).
-pub const ORIGINAL_KEYS: (usize, usize) = (294, 360);
+pub const ORIGINAL_KEYS: (usize, usize) = (310, 360);
 
 /// **The bound entries that leave M** (item 5379, `docs/CLIENT_INPUT.md`
 /// §76; DECISIONS 198 §5), `(the script editor's, the cut screens')`:
@@ -107,7 +108,7 @@ pub const PAGE_KEY_ENTRIES: [usize; 25] = [
 ];
 
 /// The entries [`PAGE_OPENERS`](crate::input::PAGE_OPENERS) answers, in its order.
-pub const PAGE_OPENER_ENTRIES: [usize; 4] = [388, 389, 390, 391];
+pub const PAGE_OPENER_ENTRIES: [usize; 5] = [387, 388, 389, 390, 391];
 
 /// The alt bit of a key in the map.
 pub const ALT: i32 = 0x4_0000;
@@ -164,7 +165,7 @@ pub const CTRL: i32 = 0x2_0000;
 /// `Options::exec@007188c0`, `GroupOut::issue_queue_up`.
 /// Since item 5347 (§61) no `OPTION_RESEARCH` entry is among them, and
 /// since item 5351 (§63) of `OPTION_BUILD` and `_BUILD_MILITARY` only
-/// 387, B on a citizen, which is ours ([`OURS`]); and no `_BUILD_WONDER`.
+/// 387, B on a citizen; and no `_BUILD_WONDER`.
 ///
 /// Since item 5366 (§70) the 36 no-option entries that do nothing and
 /// 19 of the 21 behind the cheat switch are answered
@@ -188,7 +189,10 @@ pub const CTRL: i32 = 0x2_0000;
 /// Since item 5442 (§90.4) options 44 and 46's two each and option 45's
 /// one, Y and E on the air: 68. Since item 5472 (§106) option −1's two,
 /// the console's key under ours' `cheat_keys`: option −1 holds none, 66.
-pub const UNANSWERED: ([(i16, usize); 5], usize) = ([(0, 1), (6, 1), (8, 1), (9, 1), (10, 1)], 66);
+/// Since item 5506 (§113.4) the panel's twelve ([`PANEL_KEYS`]), 387, and
+/// 85, 143 and 144: 50.
+pub const UNANSWERED: ([(i16, usize); 5], usize) =
+    ([(6, 1), (8, 1), (21, 1), (22, 1), (30, 1)], 50);
 
 /// `KEYMAP_OPTION_FORWARD`, plain F, option 24 (item 5411, §80.6): the
 /// layer answers it for every selection of units
@@ -224,8 +228,9 @@ pub const OPTION_TOGGLE_HELP: i16 = 126;
 /// clamps it), and `_ALL_CURRENT` on Home (every one of the selection's
 /// types, `Options::do_all_current@00721190`); and, item 5333, `_DIPLO`
 /// on F9 (the diplomacy screen, `docs/CLIENT_INPUT.md` §54), counted
-/// since item 5335.
-pub const WINDOW_ENTRIES: [(usize, i32); 14] = [
+/// since item 5335; and, item 5506, `_ZOOM_IN2` and `_ZOOM_OUT2` on the
+/// keypad's 3 and 9 (143, 144, §113.4).
+pub const WINDOW_ENTRIES: [(usize, i32); 16] = [
     (107, 0x1b),
     (89, 0x13),
     (96, 0x0d),
@@ -234,6 +239,8 @@ pub const WINDOW_ENTRIES: [(usize, i32); 14] = [
     (90, 0x50),
     (141, 0x22),
     (142, 0x21),
+    (143, 0x63),
+    (144, 0x69),
     (93, 0xbb),
     (94, 0x6b),
     (91, 0xbd),
@@ -243,15 +250,17 @@ pub const WINDOW_ENTRIES: [(usize, i32); 14] = [
 ];
 
 /// **The keys that are ours**, each a virtual key the client answers with a
-/// meaning the original gives it no entry for, or another entry's: the
-/// build key (`docs/CLIENT_INPUT.md` §8: `b`), F3 for the pause, the arrows for
-/// the camera. `~` is no longer ours (item 5472, §106): the original's
+/// meaning the original gives it no entry for, or another entry's: F3 for
+/// the pause, where the original recalls hot-key group 12 (§113.3; item
+/// 5507's). B is no longer ours (item 5506, §113.4): `OPTION_BUILD` (387)
+/// opens the economic page; nor the arrows, the original's own
+/// (`Camera::check_scroll@008440f0`), with no entry. `~` is no longer ours (item 5472, §106): the original's
 /// entries 2 and 3, behind ours' `cheat_keys`. F is no longer ours (item 5411,
 /// §80.6): `OPTION_FORWARD` (156) takes it for every unit selection. The train keys `c`, `a` and `s` are no longer ours
 /// (item 5307): the original's are V, W and G, typed. Q is no longer ours (item 5298): it quits nothing;
 /// nor `=`, `-` and Home (item 5299): the speed and `_ALL_CURRENT`; nor
 /// Space (item 5369): `OPTION_NEXT_MESSAGE`, but in a stopped viewer.
-pub const OURS: [i32; 4] = [0x42, 0x72, 0x25, 0x27];
+pub const OURS: [i32; 1] = [0x72];
 
 /// The key the console opens on, `` ` `` (`VK_OEM_3`): the original's
 /// `SYSTEM_TOGGLE_DEBUG_CONSOLE` (entries 2 and 3, plain and shift), behind
@@ -427,6 +436,12 @@ pub const NO_OPTION_ARMS: [(Arm, usize); 5] = [
     (Arm::Default, 6),
     (Arm::ScriptIde, 40),
 ];
+
+/// The one entry of the switch's empty arm that holds an option, `(entry,
+/// key, option)`: ctrl alt T's 3275, which no `OptionIndex` names (item
+/// 5506, `docs/CLIENT_INPUT.md` §113.1).
+#[cfg_attr(not(test), expect(dead_code, reason = "the arms' test reads it"))]
+pub const EMPTY_WITH_OPTION: (usize, i32, i16) = (85, 0x6_0054, 3275);
 
 /// `exec_keymap`'s epilogue: `mov ecx, [ebp−0xc]`, `pop edi`, `mov
 /// fs:[0], ecx`, `pop esi`, `mov esp, ebp`, `pop ebp`, `ret 8`.
@@ -649,6 +664,10 @@ pub fn answered() -> Vec<(usize, i32)> {
         .chain(ATTACK_GROUND_ENTRIES.map(|e| (e, virtual_key(ATTACK_GROUND_KEY, false))))
         .chain([(AIRSTRIKE_ENTRY, virtual_key(AIRSTRIKE_KEY, false))])
         .chain([(REPAIR_ENTRY, virtual_key(REPAIR_KEY, false))])
+        .chain(PANEL_KEYS.iter().map(|&(e, key, ctrl, alt, ..)| {
+            let mods = if ctrl { CTRL } else { 0 } | if alt { ALT } else { 0 };
+            (e, virtual_key(key, false) | mods)
+        }))
         .chain(AIR_KEY_ENTRIES.map(|(e, k)| (e, virtual_key(k, false))))
         .chain(
             SPELL_KEYS
@@ -832,7 +851,12 @@ mod tests {
             );
             for e in 0..entry {
                 assert!(
-                    map[e].0 != map[entry].0 || modes[e] != 0 || ![-1, -3, 50].contains(&map[e].1),
+                    map[e].0 != map[entry].0
+                        || modes[e] != 0
+                        || ![-1, -3, 50].contains(&map[e].1)
+                        // B's 159 asks its leader too (`can_attack_ground`),
+                        // and the layer asks it first (item 5417, §80.8).
+                        || (e, entry) == (ATTACK_GROUND_ENTRIES[0], 387),
                     "entry {e} comes before opener {entry} for a citizen"
                 );
             }
@@ -914,6 +938,25 @@ mod tests {
             ATTACK_GROUND_ENTRIES.map(|e| (map[e].0, map[e].1, modes[e], options[e])),
             [(0x42, -3, 0, (34, -1)), (0x42, 0x208, 0, (34, -1))],
             "attack ground on units, on the Missile Silo"
+        );
+        // The panel's twelve, the zoom's twins and the empty 85 (item
+        // 5506, §113.1): the install's key, kind and mode, and the option
+        // whose arm each event is.
+        let rows = PANEL_KEYS
+            .iter()
+            .zip([16, 26, 14, 33, 9, 10, 25, 51, 29, 28, 279, 27]);
+        for (&(e, key, ctrl, alt, kind, _), option) in rows {
+            let mods = if ctrl { CTRL } else { 0 } | if alt { ALT } else { 0 };
+            assert_eq!(
+                (map[e], modes[e], options[e].0),
+                ((virtual_key(key, false) | mods, kind), 0, option),
+                "panel entry {e}"
+            );
+        }
+        assert_eq!(
+            [141, 142, 143, 144].map(|e| (map[e].1, modes[e], options[e].0)),
+            [148, 149, 148, 149].map(|o| (-1, 0, o)),
+            "the zoom's keys and their twins"
         );
         // F, ctrl Up and ctrl Down (item 5427, §84.3): 156 and 157 are
         // kind −3 (`crate::input::Input::units_selected`), 169 is −1;
@@ -1054,9 +1097,7 @@ mod tests {
         }
         // A key ours in one selection may be the original's in another (a
         // city's A gathers, a building's a trains); never on an entry the
-        // original binds for every selection in the standard panel. F and
-        // B are ours with the page shut, and the page's (mode 1) open
-        // (item 5351).
+        // original binds for every selection in the standard panel.
         for vk in OURS {
             for &(entry, _) in answered().iter().filter(|&&(_, k)| k == vk) {
                 assert!(
@@ -1320,7 +1361,12 @@ mod tests {
             .iter()
             .chain(&crate::wholekey::CHEAT_OFF)
             .copied()
+            .filter(|w| w.0 != EMPTY_WITH_OPTION.0)
             .collect();
+        // Entry 85 (item 5506, §113.1) runs the empty arm and names an
+        // option all the same, so the no-option count is not its.
+        let (e, k, option) = EMPTY_WITH_OPTION;
+        assert_eq!((map[e].0, options[e].0, arms[e]), (k, option, Arm::Nothing));
         let mut none = left.clone();
         none.extend(&gone);
         none.extend(whole.iter().map(|w| w.0));
@@ -1407,7 +1453,10 @@ mod tests {
         // the two on the console's key among them, under ours' switch.
         let keyed =
             |arm: Arm| -> Vec<(usize, i32)> { by[&arm].iter().map(|&e| (e, map[e].0)).collect() };
-        assert_eq!(keyed(Arm::Nothing), crate::wholekey::DOES_NOTHING.to_vec());
+        let mut empty = keyed(Arm::Nothing);
+        empty.push((e, k));
+        empty.sort_unstable();
+        assert_eq!(empty, crate::wholekey::DOES_NOTHING.to_vec());
         let cheat = keyed(Arm::Cheat);
         assert_eq!(cheat, crate::wholekey::CHEAT_OFF.to_vec());
         let console: Vec<(usize, i32)> = cheat

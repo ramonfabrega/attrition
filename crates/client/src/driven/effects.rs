@@ -607,6 +607,8 @@ fn cases(s: &Stage) -> Vec<Case> {
     add("build", no(), on(&["citizen"]), build);
     let cmd = C::Disband { all: 0 };
     add("disband", no(), on(&["catapult"]), cmd);
+    let cmd = C::Disband { all: 1 };
+    add("disband, all", no(), on(&["catapult", "scout"]), cmd);
     let cmd = C::Stance { stance: -1 };
     add("stance", no(), on(&["catapult"]), cmd);
     let cmd = C::SetTransport { flag: carried };

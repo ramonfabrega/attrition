@@ -1363,18 +1363,17 @@ fn the_cells_take_the_boxes_press_on_run1814b() {
     // Item 4868: the keymap's defaults give the seven boxes' orders. Each
     // box with no cells, then its key with the cells laid, byte for byte.
     let centre = |r: crate::hud::Rect| (r.x + r.w / 2, r.y + r.h / 2);
-    let mut pairs: Vec<(crate::hud::Rect, char, bool)> = vec![
-        (
-            hud::disband_button(&input, &scene, size).unwrap(),
-            crate::input::DELETE,
-            false,
-        ),
-        (
-            hud::infinite_button(&input, &scene, size).unwrap(),
-            'q',
-            false,
-        ),
-    ];
+    // Delete's is neither's on a capital: `validate_disband` refuses it
+    // (item 5506, §113.4), as the original lays no skull on one.
+    let r = hud::disband_button(&input, &scene, size).unwrap();
+    assert_eq!(press(&mut fresh(), &boxes, centre(r)), None, "the box");
+    let delete = Event::Key(crate::input::DELETE);
+    assert_eq!(hud::event(&mut fresh(), size, frame, delete, &art), None);
+    let mut pairs: Vec<(crate::hud::Rect, char, bool)> = vec![(
+        hud::infinite_button(&input, &scene, size).unwrap(),
+        'q',
+        false,
+    )];
     for (b, k) in hud::city_menu(&input, &scene, size)
         .into_iter()
         .zip(['f', 'w', 'm', 'a'])
@@ -1461,7 +1460,7 @@ fn the_cells_take_the_boxes_press_on_run1814b() {
     }
     println!("sold: {sold:?}");
     let disband = at_market()
-        .event(frame, Event::Disband, &boxes)
+        .event(frame, Event::Disband { all: 0 }, &boxes)
         .expect("the Market disbands");
     let by_box = hud::disband_button(&at_market(), &scene, size).expect("the DISBAND box");
     let by_box = press(&mut at_market(), &boxes, centre(by_box)).expect("the box disbands");
@@ -1591,22 +1590,14 @@ fn a_citizen_lays_its_standard_cells() {
             .collect()
     };
     // Item 4890: the page cells are the farm's and the barracks' way in,
-    // so the menu's `F` and `B` boxes stand down beside them; with no
-    // cells they stand (made to fail), and each type is a page's row.
-    assert_eq!(
-        keys(&input),
-        Vec::<char>::new(),
-        "the page cells lay F and B"
-    );
+    // so the menu's `F` box stands down beside them; with no
+    // cells it stands (made to fail), and its type is a page's row.
+    assert_eq!(keys(&input), Vec::<char>::new(), "the page cells lay F");
     let bare: Vec<char> = hud::menu_beside(&input, &scene, Some(sim), size, &[])
         .iter()
         .map(|b| b.key)
         .collect();
-    assert_eq!(
-        bare,
-        vec!['f', 'b'],
-        "made to fail: no cells, the boxes stand"
-    );
+    assert_eq!(bare, vec!['f'], "made to fail: no cells, the box stands");
     let mut paged_types: Vec<i32> = Vec::new();
     for page in [
         OPTION_BUILD,
@@ -1758,7 +1749,7 @@ fn a_citizen_lays_its_standard_cells() {
         .iter()
         .map(|b| b.key)
         .collect();
-    assert_eq!(without, vec!['f', 'b'], "without the walk, any unit");
+    assert_eq!(without, vec!['f'], "without the walk, any unit");
     // Item 4913: the Scout's figures, run1913's photograph's: the armor,
     // then the craft's `mana_left/mana` on row 1's `stat_long`.
     let panel = super::selected_panel(&world, &[other]).expect("the Scout");

@@ -137,10 +137,10 @@ impl Sim {
     /// ([`Sim::disband_castable`]), and refuses on 0. An empty group
     /// passes.
     ///
-    /// SEAM: an active city's own arms (`cities[c] + 4 & 0x10`, other
-    /// players' claims on `+0x68`, `num_city_buildings`), which no staging
-    /// reaches; this crate goes on to the castable test there. A wall
-    /// (vslot `0x20` answering 0) is not a building here.
+    /// SEAM: an active city's own arms, which the presser asks
+    /// ([`Sim::city_disband_refused`]) and no staging reaches in the pump;
+    /// this crate goes on to the castable test there. A wall (vslot `0x20`
+    /// answering 0) is not a building here.
     pub fn disband_refused(&self, list: &[usize]) -> bool {
         let b = match list {
             [] => return false,
@@ -161,6 +161,30 @@ impl Sim {
             }
         }
         !self.disband_castable(b, false)
+    }
+
+    /// **`GroupOut::validate_disband@0070a4a0`'s arms on one active city**
+    /// (item 5506, `docs/CLIENT_INPUT.md` §113.4), true when it refuses the
+    /// console's own press: the capital (`city_flags & 0x10`); another
+    /// leader still in the game (`leader_flags & 2`) whose capital it was
+    /// (`was_capital_flags`); or a member that is not `NO_CITY`
+    /// (`CityData::num_city_buildings@00737ae0`, the city's own type being
+    /// one). The first and third refuse the console's own slot alone, so
+    /// the presser asks them and [`Sim::disband_refused`], the pump's, does
+    /// not.
+    pub fn city_disband_refused(&self, b: usize) -> bool {
+        let bd = &self.buildings[b];
+        if !bd.active || !self.building_is_city(b) {
+            return false;
+        }
+        let Some(c) = bd.city.map(|c| &self.cities.cities[c]) else {
+            return false;
+        };
+        let claimed = (0..self.leaders.defeated.len()).any(|p| {
+            p != usize::from(c.owner) && c.was_capital >> p & 1 != 0 && !self.leaders.defeated[p]
+        });
+        let members = c.members.iter().map(|&m| self.buildings[m].ty);
+        c.capital || claimed || members.into_iter().any(|t| !self.no_city(t))
     }
 
     /// **`Build::queue_up@00620f40(DISBAND, 1)`**: no library forward;

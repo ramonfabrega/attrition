@@ -103,7 +103,7 @@ fn the_original_s_spell_keys_cast_here() {
     assert_eq!(wrong, [], "the spell keys that cast nothing, or another");
     // The walk takes the first row the selection holds: the Spy's
     // Informer (379) before the General's Decoy (382) on Y, and the Spy's
-    // Bribe (377) before a citizen's B (ours: the Barracks).
+    // Bribe (377) before a citizen's B (387, the economic page).
     let (spy, general) = (of(0x3a), of(0x36));
     assert_eq!(
         press(&mut d, &[general, spy], 'y').1,
@@ -116,8 +116,8 @@ fn the_original_s_spell_keys_cast_here() {
         "B on a citizen and a Spy"
     );
     assert_eq!(
-        d.app.input.placing, None,
-        "B armed ours' Barracks over the Bribe"
+        d.app.input.page, None,
+        "B opened the economic page over the Bribe"
     );
     d.app.input.casting = None;
     // A modifier is another entry: shift Q is no spell key.

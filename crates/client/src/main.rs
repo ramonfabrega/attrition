@@ -2146,11 +2146,13 @@ impl App {
         // The form keys (item 5354, `docs/CLIENT_INPUT.md` §65): alt on a
         // letter, which a platform may hand over composed (alt F as `ƒ`)
         // or as a dead key (alt N); the map's key is the bare one, so the
-        // layer takes it before any arm below reads the composed key.
+        // layer takes it before any arm below reads the composed key. Alt Z
+        // is a citizen's alarm (393, item 5506, §113.4).
         if self.input.mods.alt
             && !self.input.mods.ctrl
             && let Some(b) = self.bare_key
-            && input::form_row(b, self.input.mods.shift).is_some()
+            && (input::form_row(b, self.input.mods.shift).is_some()
+                || input::panel_alt_key(b, self.input.mods.shift))
         {
             return self.input(input::Event::Key(b));
         }
@@ -2722,18 +2724,36 @@ impl App {
     /// A keypad digit went down or up: 4, 6, 8 and 2 are held as the
     /// arrows are (`Camera::check_scroll@008440f0` reads `keystate[0x64]`,
     /// `[0x66]`, `[0x68]` and `[0x62]` beside them; item 5384), and under
-    /// the arrows' own rule of who takes a press.
-    fn on_pad(&mut self, digit: u8, down: bool) {
+    /// the arrows' own rule of who takes a press. 3 and 9 are
+    /// `KEYMAP_OPTION_ZOOM_IN2` and `_OUT2` (143, 144, options 148 and 149;
+    /// item 5506, §113.4): PageDown's and PageUp's press, no modifier held.
+    /// Whether the digit was the keypad's own, and no typed one's.
+    fn on_pad(&mut self, digit: u8, down: bool) -> bool {
+        let free = self.page.is_none() && self.input.line.is_none();
+        if let 3 | 9 = digit
+            && free
+            && self.input.mods == input::Mods::default()
+        {
+            if down {
+                self.key(&Key::Named(if digit == 3 {
+                    NamedKey::PageDown
+                } else {
+                    NamedKey::PageUp
+                }));
+            }
+            return true;
+        }
         let held = match digit {
             4 => &mut self.feel.keypad.left,
             6 => &mut self.feel.keypad.right,
             8 => &mut self.feel.keypad.up,
             2 => &mut self.feel.keypad.down,
-            _ => return,
+            _ => return false,
         };
-        if !down || (self.page.is_none() && self.input.line.is_none()) {
+        if !down || free {
             *held = down;
         }
+        false
     }
 
     /// The original's cursor for what the pointer is over (P22): the
@@ -3473,10 +3493,9 @@ impl App {
                 down,
             } => {
                 self.bare_key = bare;
-                if let Some(digit) = pad {
-                    self.on_pad(digit, down);
+                if !pad.is_some_and(|digit| self.on_pad(digit, down)) {
+                    self.on_key(&key, down)
                 }
-                self.on_key(&key, down)
             }
             Delivered::Modifiers(m) => {
                 self.ctrl = m.control_key();
