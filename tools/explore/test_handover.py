@@ -135,7 +135,7 @@ class DriverLineTests(unittest.TestCase):
 
     # The driver seated a lane at 02:0x on 2026-12-22 with the week at 43 %
     # against a day's line of 42 and stopped it a minute later: the reading
-    # before each spawn was prose (the pass of 2026-12-22, second).
+    # before each spawn was prose (the pass of 2026-12-22).
     WEEK = {'windows': [
         {'kind': 'seven_day_fable', 'pct': 28, 'ts': '2026-12-22T06:50:00.000Z',
          'from': '2026-12-19T11:00:00.000Z', 'resetsAt': '2026-12-26T11:00:00.000Z', 'reset': None},

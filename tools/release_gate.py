@@ -1512,7 +1512,7 @@ def merges_clean(base, path, run=subprocess.run):
     if merged.returncode not in (0, 1):
         return False
     return path not in merged.stdout.splitlines()[1:]
-# The blind list (the pass of 2026-12-22, second): item 5509's lane gated
+# The blind list (the pass of 2026-12-22): item 5509's lane gated
 # three times because 5495 and 5520 each added a row to `blind::NEVER` while
 # it was out. Its rows are packed many to a line, so an added row is a
 # removed line and an added one, and the two lists are compared, not their

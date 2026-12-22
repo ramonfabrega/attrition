@@ -770,7 +770,7 @@ def main():
         print(f'brief.py: {line}', file=sys.stderr)
         sys.exit(2)
     # The week, read here and not by the driver's memory (the pass of
-    # 2026-12-22, second): every ccc lane's brief is composed by this.
+    # 2026-12-22): every ccc lane's brief is composed by this.
     ok, line = handover.week_line(handover.week_reading(), args.past_line.strip())
     print(f'brief.py: {line}', file=sys.stderr)
     if not ok:

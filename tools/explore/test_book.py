@@ -806,7 +806,7 @@ class Structs(unittest.TestCase):
             s['nothing']
 
 
-# --- The hidden exit (the pass of 2026-12-22, second) ---
+# --- The hidden exit (the pass of 2026-12-22) ---
 #
 # `f24d3bfdd` claims item 5521's booking and holds only the seats' words: the
 # driver ran `book.py ... | tail`, the tool refused, the pipe hid its exit and

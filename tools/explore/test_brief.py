@@ -945,7 +945,7 @@ class TheFrameNamesRowsTheWayCccDoes(unittest.TestCase):
 
 class TheWeekIsReadBeforeABrief(unittest.TestCase):
     """The command itself, over a `lore` of the test's own on the PATH
-    (the pass of 2026-12-22, second). Item 99999 is booked nowhere, so the
+    (the pass of 2026-12-22). Item 99999 is booked nowhere, so the
     refusal that names it is the one after the week's."""
 
     def brief(self, lore, *argv):
