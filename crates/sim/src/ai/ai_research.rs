@@ -363,9 +363,11 @@ impl Sim {
         }
     }
 
-    /// `get_cost(KNOWLEDGE, who, …)` for a technology.
+    /// `get_cost(KNOWLEDGE, who, …)` for a technology, a leader without
+    /// knowledge included: `research_techs@006c6ba0:320` asks no `type_avail`
+    /// (item 5534).
     fn knowledge_cost(&self, who: Player, t: TypeId) -> i32 {
-        self.tech_price(who, t)[KNOWLEDGE]
+        self.tech_costs(who, t)[KNOWLEDGE]
     }
 
     /// The gate both the age and the epoch branches open with: a technology

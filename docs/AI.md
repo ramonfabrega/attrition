@@ -470,7 +470,11 @@ head:
    who, head.o, head.city, 0, 1, −1)` for the six goods.
 3. If `paid`: `make_this(0)` (§ below) and remember whether it succeeded;
    else if `resources[3] < cost[3]` — knowledge short — treat as `paid`
-   for the rest (do not save up for it).
+   for the rest (do not save up for it). **No `type_avail` is asked here**
+   (`0x6c8c1c`), and `get_cost` prices a good the leader cannot use: before
+   the Classical Age a Coinage head is 210 food, 60 timber and 140 knowledge,
+   so step 5's `need` is 0. **Diff-backed** (item 5534, row 2017's 2733: who 3
+   buys a Farm at timber 136 against 60 + 40; run2868's 252 states agree).
 4. **Expiry of the head** (and every duplicate of its type in the list):
    each slot whose `t == head.t` is cleared with probability **1/3** —
    `Random::get(game_random, 0, 0xffff) % 3 == 0` — **or unconditionally**
@@ -930,7 +934,8 @@ type_avail`):
   landmass and `types[0x2ae]->find_preq(t)` (§304) → `×30`; `t` in
   `{0x22f, 0x236}` with `has_tech(CLASSICAL_AGE)` → `×20`.
 - Everything: knowledge cost `< bucket[3] − 100` → `base ×= 10` (the
-  stockpile again).
+  stockpile again; `:320` asks no `type_avail`, so the price stands for a
+  leader without knowledge too — a reading, item 5534).
 - **Weights** (`TechType.ai[0..10]`): `w = 1 + ai[0]/10 + Σ ai[1..10]`;
   `± ai[10]` by team style (+ for 0/8/0xb); `full_cities > (cities +
   villages)/2` → `+ 2·ai[5]`, else `full_cities` → `+ ai[5]`;
