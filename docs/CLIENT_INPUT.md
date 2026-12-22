@@ -11484,19 +11484,15 @@ frame 3's package. After an Escape, and after an F10, the next line sends nothin
 ## 110. An order the window mints reaches the game: the halt (item 5490, `docs/PLAY.md` P30)
 
 *Item 5490, 2026-12-21, the first act. Run, not read: the panel's HALT was clicked in the window on a walking unit
-and the unit walked on. The halt and the resignation are built. Item 5498 the same day: the lister and seven more arms, §110.3.
-Item 5499 the same day: four of the five kinds the simulation dropped, §110.5. Item 5508: how a Carrier launches, §110.6.*
+and the unit walked on. The halt and the resignation are built. Items 5498 (§110.3), 5499 (§110.5), 5508 and 5515 (§110.6)
+and 5516 (§110.7) follow.*
 
 ### 110.1 The drive, and what it found
 
 `driven::orders::a_halt_pressed_stops_the_unit_that_walks` puts a Catapult on the harness game, orders it 6,000
-east, clicks the panel's HALT cell after 40 frames, and reads the unit's place in the sim 2 and 42 frames later:
+east, clicks the panel's HALT cell after 40 frames, and reads the unit's place in the sim 2 and 42 frames later.
 
-| run | at the click | 2 frames on | 42 frames on |
-|---|---|---|---|
-| no click | (44903, 17326) | (44939, 17326) | (45659, 17326) |
-| HALT, as found | (44903, 17326) | (44939, 17326) | (45659, 17326) |
-| HALT, built | (44903, 17326) | (44903, 17326) | (44903, 17326) |
+It walked on to (45659, 17326), as with no click; built, it stands at (44903, 17326) from the click on.
 
 The window minted `group` and `halt` in both HALT runs. `Stream::one` answered "not mapped", and `FreeRunner::step`
 throws away the `Applied` that counts it, so nothing said so.
@@ -11525,7 +11521,7 @@ group pushed with nothing behind it, because every entry pushes first and a push
 
 | pump | kinds every case of which acts | cases that act |
 |---|---|---|
-| as item 5498 found it | **34 of 47** (35 by hand: the air repeat was read as answered) | 35 of 56 |
+| as item 5498 found it | **34 of 47** | 35 of 56 |
 | built | **38 of 47** | 47 of 56 |
 | with `resign`, a `--drive` line of item 5492 | **39 of 48** | 48 of 57 |
 | with item 5499's four (§110.5) | 43 of 48 | 52 of 57 |
@@ -11545,15 +11541,10 @@ group pushed with nothing behind it, because every entry pushes first and a push
 
 Which arm a group takes is its first kept object's kind (`led_by_a_building`, `Group::add@00714350`'s gate).
 
-The cases that act on nothing are the test's `DROPPED`, each with its reason. Nine as item 5498 left it, four now:
+The cases that act on nothing are the test's `DROPPED`, each with its reason, four of the nine item 5498 left:
 
 | case | what it lacks |
 |---|---|
-| ~~`attack_ground`, a ground unit's~~ | built, §110.5 |
-| ~~`launch_patrol`, a Carrier's~~ | built, §110.6 |
-| ~~`flight`, a plane on patrol~~ | built, §110.5 |
-| ~~`trade`~~ | built, §110.5 |
-| ~~`unitmask(0x200000)`, the air repeat~~ | built, §110.5 |
 | `pause`, `speed_up`, `speed_down` | nothing: the window's own clock |
 | `chat` | a cheat's effect, `ConsoleWin::run_cmd`'s |
 
@@ -11567,7 +11558,6 @@ the pump wants one.
   every case it has acts. A flight home, a missile's orders, and a mixed group have none.
 - That the effect is the original's. The lister asks whether the simulation moved. What each entry does is its own
   document's (`docs/ORDERS.md` §27; `docs/GOLDEN.md` §22, §25, §42, §49, §158, §159, §163), and no playback carries a client's.
-- ~~A plane on patrol ordered to strike flies on (5498a), run and not read past the SEAM's own words.~~ Built, §110.5.
 - **A Silo's `attack_ground`** (option 34 on a building): the pump skips it by name. `Group::action_attack_ground`'s
   building arm hands the missiles inside to `action_air_attack_ground`, whose missile arms are that entry's SEAM (5499b, 5516a).
 - **A Catapult's walk into range** (§110.5): one reading, run in ours alone. run1029's point is in range.
@@ -11578,9 +11568,8 @@ the pump wants one.
 
 ### 110.5 Four of the five the simulation dropped (item 5499)
 
-Read at the address, and each red on the lister's own case first. **Two of the four have a record of the original's on
-disk**, which the booking had as none: run1029 was staged for coverage with an `@attackground`, and run1060 with a
-person's right-click of a Caravan onto a city.
+Read at the address, and each red on the lister's own case first.
+**Two of the four have a record of the original's on disk**, run1029 and run1060.
 
 | order | predicate, at the address | built | backed by |
 |---|---|---|---|
@@ -11594,8 +11583,7 @@ person's right-click of a Caravan onto a city.
   is the `unit_masks` word the checksum walks and the button's light, and on a Carrier it waits for the Carrier's launch.
   `Unit::init` sets it on a type that carries `AIR`, and the crate keeps the difference from that.
 - **A person's ground attack never ends itself.** `attack_unit` 0 is not counted down, so the order fires at each reload
-  until it is replaced. `fight`'s own order (2, then 1) is what ends. Before this item the step killed a 0 at its head, so
-  wiring the group's walk alone would have laid an order that died on the next tick.
+  until it is replaced. `fight`'s own order (2, then 1) is what ends.
 - **Out of range it walks** (`5f1523`..`5f16ed`): the ring round the point is the unit's distance less its `big_radius`,
   brought inside its range (`min × 0xc0 + 0x90`, `max × 0xc0 − 0x30`); the first bearing is the far side of the facing
   (`add eax, 0x80000000`, `5f167d`); a spot itself in range takes a `MOVE_TO` at `QUEUE_FIRST` over the order, and none
@@ -11610,9 +11598,8 @@ person's right-click of a Caravan onto a city.
 
 ### 110.6 The Carrier's launch is a deck animation, and run1066 holds it whole (item 5508, the first act)
 
-*Item 5508, 2026-12-22, read at the address and diffed against run1066's dump. §110.5's last bullet named a home type
-and five readers. That is needed and is not enough: a unit host's `do_launch` puts nothing out. **Built by item 5515 the
-same day**, below.*
+*Item 5508, 2026-12-22, read at the address and diffed against run1066's dump. A unit host's `do_launch` puts nothing
+out. **Built by item 5515 the same day**, below.*
 
 **run1066 (`docs/GOLDEN.md` §147) flies `0/15`, a Jet Fighter Bomber (309), off the Carrier `0/14` (351).** Its widening
 (`run1066_s_carrier_window_is_widened_whole`) stops at 830, the frame of the strike's order. Run to 885 it goes from 69
@@ -11692,27 +11679,16 @@ else, its own plane always and another under `num_aircraft_limit`.
 
 ### 110.7 The seams the readers of 2026-12-21 named (item 5516)
 
-Each is one reading at the address, built red first; no record of the original's reaches any of them.
+One reading each, no record behind any; the arms of each are its function's comment.
 
-| seam | at the address | built |
-|---|---|---|
-| a trade's far end, named and closed | `CommandPackage::process_trade@00948b20:54-:59`: an end is open (`+8 & 1`) or not named (a negative half), else there is no `action_trade` | `input::group_trade` |
-| a strike before the war is allowed | `Group::action_flight@006fb260:511` (`6fbe61`): the target's owner an ally, or `Game::war_allowed`; a missile and a plane both end there | `Sim::strike_from_inside` |
-| a ground attack before it | `UnitTypeData::can_attack_ground@0061db20`'s head inlines `war_allowed`: no order is laid, and a standing one is killed on its next step | `Sim::can_attack_ground` |
-| `leader_options` | `CommandPackage::process_leader_options@009441d0`, below | `Sim::process_leader_options` |
-| a route or a ground attack behind an inserted order | `Group::finish_insert@0070e620`, cases `0xf` and `0x17`: `action_trade` on the copy's two ends and `action_attack_ground` on its point, at `QUEUE_LAST` | `SimInsert` |
+- **A trade's end, near or far, is open or not named**, else no order (`process_trade@00948b20:54`): `input::group_trade`.
+- **A strike on a non-ally** (`action_flight`, `6fbe61`) and **`can_attack_ground@0061db20`** ask `Game::war_allowed`. The
+  second lays no order before it and kills a standing one.
+- **`leader_options` is the 49th kind**: `rondata::prefs` builds it, where the scan did not look. The fresh profile's
+  changes nothing, so the case is another's. `Sim::process_leader_options` pushes what changed (`@009441d0`).
+- **A route or a ground attack behind an inserted order is laid again** (`finish_insert@0070e620`, `0xf`, `0x17`).
 
-- **`process_leader_options` takes the record whole and pushes only what changed.** `peasants` goes to the types `0x32`
-  and `0x33` by `Unit::set_stance` (the captain and its chain) and to every worker building's `+0x7e`. `buildings` goes to
-  every combat unit's own `+0xb1`, no chain walked, and to every combat building. Mask bit 1 is a Scout's `unit_masks &
-  0x800000`: cleared with the bit, set again only for a leader of some transport level. Bits 3 and 4 are the packers' and
-  the casters', 0 with the bit set and 1 with it clear. `peasants_wait`, bit 0 and bit 5 are read where they are used.
-- **It is the 49th kind the client mints.** `rondata::prefs` builds it, where the scan did not look. The client mints the
-  fresh profile's, which is `init`'s own record and changes nothing, so the lister's case is a profile with `peasants` 1.
-  The denominator is what our client's source builds, not what the original's stream carries (68 `issue_*` functions).
-
-**Not established.** The feedback a refused strike gives (`say_no_war`) is not built. A far end that is open and is no city is
-no far end here, where the original stores its number. A Silo's `attack_ground` stands as §110.4 has it (5516a).
+Not established: a refused strike's feedback; a far end that is open and no city; a Silo's `attack_ground` (5516a).
 
 ## 111. The end window's whole keys, and the focus a console's key clears (item 5492, `docs/CLIENT_FIDELITY.md` F38)
 
