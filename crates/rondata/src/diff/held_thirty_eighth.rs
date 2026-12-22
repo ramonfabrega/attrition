@@ -1389,7 +1389,15 @@ pub(crate) const THIRTY_EIGHTH_SCORES: [Option<super::held_out::FirstScore>; 8] 
             ],
             over: None,
         },
-        moved: None,
+        // Item 5534: 2733 -> none. `get_cost` prices a good the leader cannot
+        // use, so an Ancient leader's Coinage head clears `make_stuff`'s
+        // `need` and who 3 buys its Farm.
+        moved: Some(super::held_out::Score {
+            states: 11588,
+            agreed: [11588; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run2860: row 2018
     Some(super::held_out::FirstScore {

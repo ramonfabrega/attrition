@@ -1475,8 +1475,8 @@ fn an_unusable_knowledge_price_still_lifts_the_saving() {
         );
         s.economy.holdings[1].available[kn] = usable;
         s.economy.holdings[1].discovered[kn] = usable;
-        s.tables.tech_tree.types[f.tech].cost[kn] = 140;
-        s.tables.tech_tree.types[f.tech].cost[ti] = 1000;
+        s.tables.tech_tree.types[f.tech].cost[kn] = 14;
+        s.tables.tech_tree.types[f.tech].cost[ti] = 100;
         let costs = s.type_costs(1, f.tech).expect("a price");
         let price = s.type_price(1, f.tech).expect("a price");
         let food = if usable { 0 } else { 210 };
