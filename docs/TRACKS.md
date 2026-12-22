@@ -161,6 +161,19 @@ against the original by one command, which now reads the build that played it; *
 build; a drain's push makes its handover, an instrument and its build are two items, and a lane's reflex before a gate
 reads the gate's own list.
 
+**At the pass of 2026-12-22** (entry 209): **checksum** — parity 296 of 296 over the closed batteries, and rows again:
+the original started on the capture lane after a login at the console, the cause of the stall not found, and seventeen
+games were taken; the thirty-seventh is 7 of 8 whole as found and the thirty-eighth 4 of 8, `GAME_END` 164 of 166; the
+one game whose human gives eighteen kinds of order parts on `leaders` at 1721 and on `units` at its first `patrol`, where
+342 of the 652 scored takes have a human who orders nothing, so a battery's page names its human's rule from here and
+the thirty-ninth is that rule on eight declared rows; **the client** — `Play:` 31 of 32; the keypad arrives folded by
+the window's procedure and four sites of the tranche were built on the other side, `PRESSED` 308 by the original's
+route; fidelity 6, 11, 9, 13, 3: F42 up on its reader's run, F09 down a sixth time on buttons nobody had named, and its
+instrument is now the hit test over the whole frame; **renderer** — no seat; the stills at rest are the last drawn set's
+to the byte and a drive shows a right click on the help button moving the Scout; **the loop** — nineteen landings in 8.2
+hours, twelve gates and none red; the booking tool makes its commit, the brief reads the week, a lane lands over the
+blind list's added rows, the readers' frame is kept, and the ledger holds 18 open rows.
+
 **The order of play** (the seventy-sixth pass, entry 116). The milestone
 first, one lobby deep, on the driver's own builders; the renderer beside it
 on one lane, taking textures and team colours next; then the lobby screen

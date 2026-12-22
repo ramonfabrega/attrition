@@ -24500,3 +24500,28 @@ ours' mute takes before the game sees it.
 Ramon came on at midnight and asked where the next tenfold is. The
 honest answer was that typing and reading are no longer what binds:
 the oracle is. One locked machine had just stopped every capture.
+
+## 2026-12-22 — the pass: the original starts again, and a keypad built backwards (Fable 5.2, steering)
+
+The driver handed over at 09:48 with the capture lane down since 23:19 and one question left with Ramon: might the
+game's window open. He came on the row because the Mac kept locking. The lock turned out to be Screen Sharing's, asked
+for within a second of his viewer closing, and it did not matter: on his word the probe went at 10:10 under the lock,
+beside a seam walk, and the game was at its graphics in thirteen seconds. Nothing I did mended it. He had logged in at
+the console and given the Documents consent an hour before, a listing had hung on that folder at dawn, and a dialog
+nobody can see under a lock would hold a game inside an `open` exactly so; but the game was never sampled in a stall,
+so the runbook says what fits and what to sample next time, and not what it was.
+
+Sixteen more games followed in seventeen minutes, two side by side. The thirty-seventh came 7 of 8 whole as found and
+the thirty-eighth 4 of 8; thirteen of sixteen end in ours on the original's tick. The file whose human gives eighteen
+kinds of order parts on `leaders` at 1721 and on `units` at the first `patrol`. Item 5513 had said the 296 were the
+computer's half; the first game with a human who orders said it again in the original's own sums.
+
+Four Opus readers read the nineteen landings while the acts ran. Three ran the original instead of reading it, and the
+finding of the pass is one of theirs: the window's procedure folds the keypad's digits and its point before the game
+sees a key, the golden document had said so since run1057, and four items of the tranche each built the other side,
+every rig entering at a handler. The mouse's row fell a sixth time, on buttons ours draws and no chain had named, and
+the reader's proposal is the ruling: a grid over the whole frame, and no more named pixels. A drive of the pass's own
+then showed it in ours, a right click on the help button and the Scout walking off.
+
+What I would tell the next pass: ask what changed at the console before reading a log; and a fork of the row ratified
+nineteen rows at the address in four minutes for less than reading two of them here would have cost.

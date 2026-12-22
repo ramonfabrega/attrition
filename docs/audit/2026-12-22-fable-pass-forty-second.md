@@ -27,7 +27,9 @@ outside both archives. The pass before it is
   be cleaned?
 - **The tranche**: nineteen landings in 8.2 hours, 205.85 USD at
   `lore`'s table (about 114 at Opus 5.6's own), no gate red.
-- **What the pass changed**: TAKES-LINE
+- **What the pass changed**: parity has rows again. The two batteries
+  are 7 of 8 and 4 of 8 as found, and the game whose human gives orders
+  parts from the original at state 1721. F42 up; F09 down a sixth time.
 - Stills: https://cdn.ramonfabrega.com/attrition/pass-1232/ (eleven; the
   three `drive-*` show a right click on the help button moving the Scout).
 
@@ -41,7 +43,7 @@ outside both archives. The pass before it is
 | the acts (`pass-1232/acts.log`) | 09:53 to 10:28: 0 damaged, 0 standing; held score 199 tests, nothing moved; the draws battery as pinned; 3,385 tests re-timed, 6,918 s; the seam walk's one red read a battery with seven takes not yet made |
 | the probe (`pass-1232/chain-probe.log`) | run2850, launched 10:10:29 with the screen locked and six test threads on the host; `wine.log` at DXVK's `info: Game:` by 10:10:42; filed 10:12:49 |
 | the takes (`pass-1232/chain-{a,b}.log`) | sixteen more, 10:28:15 to 10:45:43, two side by side, every one filed: run2851 to run2857 (the thirty-seventh), run2858 to run2865 (the thirty-eighth), run2866 (item 5522's file) |
-| the scores (`gates/pass-1232-builder-takes.md`) | SCORES-ROW |
+| the scores (`gates/pass-1232-builder-takes.md`) | the thirty-seventh 7 of 8 whole as found (row 2015: `builds` on 1801); the thirty-eighth 4 of 8 (2017 on 2733, 2019 on 14587, 2020 on 13855, 2021 on 1348); `GAME_END` 151 of 151 → 164 of 166; run2866: `leaders` on 1721, `units` on 2501, neither side over at 24,000; the seam walk 38 of 38, no hook only an open row enters |
 | the readers (`gates/pass-1232-reader-{a,b,c,d}.md`) | 5 findings that block a row's move or a booked number as written, 17 fix-afters, 2 unsettled; one booked number wrong: `PRESSED` 310 is 308 |
 | the ratification (`gates/pass-1232-ratify.md`) | 19 rows: 17 ratified at the address (6 run again on the original), 2 `FABLE:`; the ledger 1 → 18 open |
 | the lock (`/usr/bin/log show`, 10:09:25 to 10:09:40) | `screensharingd` detaches the viewer at 10:09:37.128; `loginwindow` logs `SACLockScreenImmediate`, sent by `ScreensharingAgent`, at 10:09:37.341 |
@@ -103,7 +105,10 @@ Each seen red first; the reds are quoted in the builders' notes
 - `tools/brief/reader-frame.md`: the readers' frame, written in three
   passes' directories before it was kept.
 - `docs/audit/2026-11-28-readings-1128.md`: section A-17.
-- The takes' filing: BUILT-TAKES
+- The takes' filing: `docs/RUNS.md`'s seventeen sections, the as-found
+  pins of both batteries, `ENDS` 151 → 166 rows, `UNTAKEN` emptied, and
+  the thirty-seventh's lister mended where the thirty-eighth's ends
+  turned it red.
 - The pass's own: this record; entry 209; the queue; `docs/LOOP.md`'s
   clauses on a build's note; `docs/ORACLE.md`, the stall's end; the
   tracks' paragraph; the journal's entry.

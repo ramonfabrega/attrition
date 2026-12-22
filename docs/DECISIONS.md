@@ -25719,7 +25719,26 @@ four steps of five). The clock that read red beside load at four
 booking gates and green alone each time calls itself unmeasured and is
 left as it is.
 
-**§6. The takes.** TAKES-PLACEHOLDER
+**§6. The takes: seventeen games, five rows open, and a human's orders
+part.** Two chains side by side took the rest between 10:28 and 10:45,
+every one filed (run2850 to run2866). **The thirty-seventh is 7 of 8
+whole as found**: row 2015 parts on `builds` at 1801, one byte of the
+capital's queue. **The thirty-eighth is 4 of 8**: rows 2017, 2019, 2020
+and 2021 part on 2733, 14587, 13855 and 1348. **`GAME_END` reads 164 of
+166**: thirteen of the sixteen end in ours on the original's tick, as
+each was predicted; row 2017's original ends on 11587 where ours runs
+on, row 2019's on 21309 where ours ended on 20807, and row 2020's never
+ends where ours does on 14631, each of the three parting its lines long
+before its end. **The file of item 5522, a human who gives eighteen
+kinds of order, is not whole**: `leaders` parts on 1721, before any
+order of the human's is near, and `units` on 2501, the first `patrol`;
+neither side is over at 24,000, and the original enters all eighteen
+kinds. So the first game whose human orders found two partings the 296
+could not, which is §4's point made by the instrument. The headline
+stands at 296 of 296 over the closed batteries and the two open ones
+are on their own lines. Handlers: 31 of 83 until a battery folds, 32
+with row 2023's `resign`. The pass took each parting's ranges (run2867
+to run2872) and the leaves are in the rows' items.
 
 **§7. The tranche, measured.** Nineteen landings on four seats from
 01:09 to 09:20, 21 sessions, 205.85 USD by `lore` (the older Opus's
