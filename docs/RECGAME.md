@@ -14756,9 +14756,9 @@ re-pinned with `repin_held.py --row 21 --write`).
 **Confidence**: backed by a diff on 13,952 to 14,206 (run2505's ranges) and
 by the row's score to its end. The seat-test reading rests on the decompile
 and on who 3's dumped flags. A capture shows it only through this row.
-**Not established**: the nuke arm's loop (`Sim::nuke_standing`,
+**Not established**: ~~the nuke arm's loop (`Sim::nuke_standing`,
 `create_units:540`) has the same seat test, and ours still reads it as not
-defeated (its `SEAM`). Built, it would count a defeated leader as an
+defeated (its `SEAM`)~~ (built by item 5536, `docs/AI.md` §2.18 item 7). It does count a defeated leader as an
 unshielded enemy and open the nuke arm against it. No capture on disk has
 been read for that case (parked 5297a, `docs/journal/2026-12-17-item-5297.md`).
 

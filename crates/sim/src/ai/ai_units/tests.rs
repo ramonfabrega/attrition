@@ -1198,7 +1198,7 @@ fn a_defeated_enemy_s_army_is_in_the_upgrade_s_enemy_combat() {
     assert_eq!(sim.enemy_combat(0), 5, "an active war first");
 }
 
-/// **A defeated enemy is a target the nuke arm can see** (item 5536, 5297a):
+/// **A defeated enemy is a target the nuke arm can see** (item 5536):
 /// `create_units@006c40a0:540` enters a slot on `leader_flags & 1`, which a
 /// defeat keeps. Its missiles count and it is a leader with no shield.
 #[test]
