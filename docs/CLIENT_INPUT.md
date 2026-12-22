@@ -11640,7 +11640,7 @@ The mechanism, in the order it runs:
   67, so 2031 is 30 (`CHAR_ATTACK1` and `2`, node 1) and 2631 is 39 (`CHAR_ATTACK2`, node 0, `angle` 330).
   `launching`'s first is dropped when it is gone, else it takes `Unit::come_out(0)`, leaves the list, and is put at the
   carrier's figure plus `get_position`'s node vector (`set_new_location(·, ·, 1, 1)`, the figure's `z` with it). It is turned to
-  the event's angle plus the carrier's facing, and `last_bank` takes the bank, which is zeroed. The clock
+  the event's angle plus the carrier's facing, and `last_pitch` takes the pitch, which is zeroed. The clock
   reads 1 on block 832 and 30 on block 861, the block the plane is out on.
 - **A patrol homed on a unit holds its points relative to it.** `Unit::add_air_patrol_order@005e4350` subtracts the
   home's point when the home answers vslot `+8` (`flags & 1` on a unit, 0 on a building): (3840, 8448) − (1272, 7224) is
