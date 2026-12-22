@@ -2140,10 +2140,9 @@ pub(crate) mod tests {
                 ));
             }
         }
-        // This battery's own ends join `ENDS` when it is taken, and are not
-        // the lister's to count.
-        let own = THIRTY_SEVENTH.run..THIRTY_SEVENTH.run + 8;
-        let ends = ENDS.iter().filter(|e| !own.contains(&e.0)).count();
+        // This battery's own ends and every later battery's join `ENDS` as
+        // each is taken, and are not the lister's to count.
+        let ends = ENDS.iter().filter(|e| e.0 < THIRTY_SEVENTH.run).count();
         assert_eq!(out.len(), ends, "every closed game is a battery's");
         out
     }

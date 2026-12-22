@@ -54903,4 +54903,4 @@ Item 5522 minted one file whose human gives eighteen kinds of order with an effe
 - **The run**: lane 2, launched 10:41:48 −05:00, exited 10:45:33 (225 s launch to exit, 106.5 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 24,001 frames, last frame 24,000, `ended_early` false. Map 7. The seats' tribes: 4, 10, 13, 21, 12, 10, 14, 7 (`who` 0 the human).
 - In place, `~/ron-golden/run2866/map-7/`: `gamelog_p.txt`, 5,067 bytes, SHA-256 `67cbf775bbea0351d61f69bd5785714fa0f181deacb4e0fdb960c77c1873329f`; `rontrace.log`, 242,139,744 bytes.
 
-**What it holds**: The original plays it to 24,000 and is not over there, as the item predicted. Its score is not pinned: no page declares the file.
+**What it holds**: The original plays it to 24,000 and is not over there, as the item predicted, and ours is not either. Against its sums ours parts first on `leaders`, state 1,721, then `units` on 2,501 (the first `patrol`); `walls` alone is whole. No page declares the file, so its score is not pinned.
