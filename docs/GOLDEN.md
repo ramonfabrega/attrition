@@ -13893,8 +13893,8 @@ No part comes before 600.
 
 **What is not established.**
 - The carrier's landing arm (3446a).
-- Whether `do_launch` is the 831 caller rather than another vslot-`0xf0` site entered that frame. Only the frame and
-  the slot back it.
+- ~~Whether `do_launch` is the 831 caller rather than another vslot-`0xf0` site entered that frame.~~ It is: the carrier's
+  `launching` takes 15 and its `launch_frames` goes 15 → 0 on block 832 (`docs/CLIENT_INPUT.md` §110.6).
 - The refund's value: the buckets move on 622, but gathering moves them on every block.
 - Why a console-added carrier carries `0x200000` set.
 

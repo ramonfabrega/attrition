@@ -11485,7 +11485,7 @@ frame 3's package. After an Escape, and after an F10, the next line sends nothin
 
 *Item 5490, 2026-12-21, the first act. Run, not read: the panel's HALT was clicked in the window on a walking unit
 and the unit walked on. The halt and the resignation are built. Item 5498 the same day: the lister and seven more arms, §110.3.
-Item 5499 the same day: four of the five kinds the simulation dropped, §110.5.*
+Item 5499 the same day: four of the five kinds the simulation dropped, §110.5. Item 5508: how a Carrier launches, §110.6.*
 
 ### 110.1 The drive, and what it found
 
@@ -11603,6 +11603,61 @@ person's right-click of a Caravan onto a city.
   whatever the member is, and its order's home is then a unit. In this crate `AirPatrolOrder::home`, `StrafeOrder::home`
   and `AirAttackGroundOrder::home` are building indices, and `do_launch`, `come_out`, `land_plane`, `check_fuel` and the
   re-home take a building. An order laid with no home would part the simulation, count as an effect and never fly.
+  **The home is not the whole of it: §110.6.**
+
+### 110.6 The Carrier's launch is a deck animation, and run1066 holds it whole (item 5508, the first act)
+
+*Item 5508, 2026-12-22. Read at the address and diffed against run1066's dump; **nothing is built**. §110.5's last bullet
+named a home type and five readers. That is needed and is not enough: a unit host's `do_launch` puts nothing out.*
+
+**run1066 (`docs/GOLDEN.md` §147) flies `0/15`, a Jet Fighter Bomber (309), off the Carrier `0/14` (351).** Its widening
+(`run1066_s_carrier_window_is_widened_whole`) stops at 830, the frame of the strike's order. Run to 885 it goes from 69
+firsts to 111, ours laying no order:
+
+| frame | record | ours | theirs |
+|---|---|---|---|
+| 817..831 | `0/14` `launch_frames` (no reader on a unit, so no row) | not carried | 1 to 15 |
+| 832 | `0/15` orders | none | `STRAFE`, target `1/2025`, home **`0/14`**, `mandatory` 1 |
+| 832 | `0/14` `launching`, `launch_frames`, `trench_angle` | not carried | `[15]`, 0, `0x40000001` |
+| 832..881 | `0/14` `trench_angle` | not diffed | + 1 a frame, `0x4000001e` on 861, `0x40000032` on 881, 0 on 882 |
+| 861 | `0/15` `inside`, point, figure's `z` | 14, (1272, 7224), 0 | −1, (1528, 7382), 135 |
+| 862 | `0/15` point | the same | (1606, 7428), the strike's first step |
+| 883 | `1/2025` `damage` | 64 | 327 |
+| 1021 | `0/15`'s patrol: the point, the home | not walked | **(2568, 1224)**, `0/14` |
+
+The mechanism, in the order it runs:
+
+- **`Unit::work@0060d180`** calls `Object::do_launch` on a unit that holds something (`+0x28`), rides nothing (`+0x82`) and
+  `can_carry(AIR)`, ahead of `do_job`.
+- **`Object::do_launch@0064f3b0` on a unit does not call `come_out`**: `64f7d6` asks its own vslot `+0x18` (1 on a `Unit`,
+  0 on a `Build`) and `64f7db` jumps past the call. The plane joins `launching` and `launch_frames` is zeroed. The next
+  call past the wait does the same again (0 on 848), the plane being in the list already.
+- **`Guy::execute_events@005d99c0`**, a figure whose type is of domain 1 and `is(0x15f, 0)`: with `+0x5c`
+  (`trench_angle`, reused) clear of `0xc0000000` and `launching` not empty, it is set to `0x40000000` for one plane and
+  `0xc0000000` for more. While set it counts 1 a frame, and the package carries animation 11 (`CHAR_ATTACK1`), or 12 when
+  bit 31 is set, at that time. Past the animation's `get_game_frames` it is 0. The figure's own animation does not change.
+- **`GraphicEvents::execute_game_events@008e48e0`, event kind 5**, is `unit_graphics.xml`'s `<PLANERELEASE>`: `starttime` /
+  67, so 2031 is 30 (`CHAR_ATTACK1` and `2`, node 1) and 2631 is 39 (`CHAR_ATTACK2`, node 0, `angle` 330).
+  `launching`'s first is dropped when it is gone, else it takes `Unit::come_out(0)`, leaves the list, and is put at the
+  carrier's figure plus `get_position`'s node vector (`set_new_location(·, ·, 1, 1)`, the figure's `z` with it). It is turned to
+  the event's angle plus the carrier's facing, and `last_pitch` takes the pitch, which is zeroed. The clock
+  reads 1 on block 832 and 30 on block 861, the block the plane is out on.
+- **A patrol homed on a unit holds its points relative to it.** `Unit::add_air_patrol_order@005e4350` subtracts the
+  home's point when the home answers vslot `+8` (`flags & 1` on a unit, 0 on a building): (3840, 8448) − (1272, 7224) is
+  (2568, 1224). `Unit::do_air_patrol@005ea620` adds it back each frame, and `Unit::close@0060ee50` makes the points
+  absolute when the carrier goes.
+- **Going home**: `Unit::check_fuel@005e9be0` aims at a unit's own point with no `0xc0`, along its facing (`+0x50`)
+  and not by the map's half, and flies straight at the point when the carrier stands in the map's outer ring
+  of cells. Its re-home walks the owner's units after its buildings. The landing is `Unit::do_spec_anim@005e5880`'s kind
+  0, whose host is a building or `is(0x15f)`.
+
+**What is not established.**
+
+- **The deck node's vector at any facing but one**: (+256, +158), `z` 135, at 120° (`0x55555555`), animation 11, node 1.
+  `get_position.py` cannot give it from run1579's packet, whose pieces 858 to 861 answer an error; 859 is the Carrier.
+  It wants a packet of a game with a Carrier, and no capture runs while the stall stands (`docs/ORACLE.md`).
+- The two-plane launch (animation 12) and a landing on a carrier: run1066 has neither by 1300.
+- Whether a computer's Carrier sorties: `do_launch`'s computer arm asks the host only whether it is a silo. No game was walked for it.
 
 ## 111. The end window's whole keys, and the focus a console's key clears (item 5492, `docs/CLIENT_FIDELITY.md` F38)
 
