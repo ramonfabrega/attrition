@@ -12229,17 +12229,11 @@ windows §107.4 cut: 65 of the 162 part (§115.8).
 ### 115.1 The run
 
 The instrument reads `WorldMap::moving_cam` after every event, so each of §107.2's ten pins ends in a third number,
-and 72 chains join the ten: 82 chains, 319 events, every run returned, 0 off their pins; two pins perturbed read
-5 bad and exit 1. It takes 3 seconds: one machine serves every chain, its stores undone between them.
+and 72 chains join the ten: 82 chains, 319 events, every run returned, 0 off their pins; two pins perturbed read 5 bad.
 `~/ron-data/mouse-capture/routes-1164-5494.tsv`.
 
-New events: `M` the middle button and `X` the first extra one, through `OnMButtonDown`, `OnMButtonUp`,
-`OnExtraButtonDown` and `OnExtraButtonUp`; `W+`/`W-` one notch of the wheel away from the person or toward them,
-through `OnMouseWheel`; `V` a key, through `get_key_window` and `Window::on_key`; `H` the hit test a move runs;
-`G` the store `Game::check_victory` makes when a game is decided (`semaphore[0] |= 0x40`, poked); `O`/`C` the
-diplomacy screen opened and closed by `IFaceDiploBase::update_visibility`, its `set_modal` and `find_button`
-running. Answered: `Console::map_click` (recorded `map` and its button code), the terrain under a pixel, the
-screen's layout, `Window::show` past its bit. The ground anchor `drag_x`/`drag_y` is poked to (12000, 12000).
+The new events, and what is answered for each, are the tool's header's. The ground anchor `drag_x`/`drag_y` is poked to
+(12000, 12000).
 
 ### 115.2 Where the minimap lets go of the camera
 
@@ -12256,8 +12250,7 @@ After chain 10 (left pressed on the minimap, right clicked and left released ove
 | the diplomacy screen opened, and a click under it | 1 |
 
 The minimap window's rect on this packet is (326, 910) to (643, 1069), 317 by 159, **the bounding box of its quad**
-(vertices (159, 0), (317, 80), (158, 159), (0, 80)); so the row's unread XML numbers are the quad's own box, and
-ours can use its quad's box.
+(vertices (159, 0), (317, 80), (158, 159), (0, 80)): the row's unread XML numbers.
 
 ### 115.3 The middle and the extra buttons
 
@@ -12342,16 +12335,12 @@ shift, ctrl or alt is none of these (a reading); the 192 unit step under shift i
 
 **The press is written at the press** (5494a closed). `Input::right_down` keeps `drag_form`/`drag_form_mod` off the
 group on every main-view right press, and `drag_at`, the ground under it, from `dragging` 0; the release reads them.
-Before, ours converted the press's pixel, and read the group's formation, at the release. An order a script mints
-feeds the release alone, and still reads its own view (`Input::drag_live`).
+An order a script mints feeds the release alone, and still reads its own view (`Input::drag_live`).
 
-**The test** is `driven::capture::the_chains_route_as_the_original_s`: `mouse_capture.py`'s 82 chains, written from that
-file and held to it by `the_pins_are_the_instrument_s`. Each event's receiver, its calls and the holder after it; then
-`dragging`, the order's bytes and `moving_cam`; and the width and the anchor's move where a pin has them. **82 of 82.
-Red on the base: 62 of 82.** The twenty that were right already: nine of the first ten (all but the last, whose third
-number was 0), and `mid_main_release_map`, `right_held_mid_map_left_main`, `map_right`, `decided_left`,
-`decided_map_left`, `follow_corner`, `wheel`, `wheel_still_target`, `wheel_empty`, `wheel_left` and `wheel_both`. The
-second of them is the ratified row's refuted counterexample (§115.3): both sides cycle.
+**The test** is `driven::capture::the_chains_route_as_the_original_s`, written from `mouse_capture.py` and held to it by
+`the_pins_are_the_instrument_s`: each event's receiver, its calls and the holder after it; then `dragging`, the order's
+bytes and `moving_cam`; and the width and the anchor's move where a pin has them. 82 of 82; red on the base, 62 of 82
+(the twenty that were right are named in item 5514's journal).
 
 **The order's fields** are `the_wheel_and_the_keys_reach_the_order`'s, since the chains count bytes alone: a move after a
 camera that moved 700 units under the drag goes to the press's ground; one notch in two halves, then Right and PageUp,
@@ -12377,12 +12366,10 @@ taken, so it selects no type. That last arm was read and not run (§115.5): it s
   anchor's rounding (§1).
 - **Cut**: what `map_click`'s 3, 4 and 5 look up in the keymap (§47.5), so a middle or an extra click still does
   nothing; the bar's Diplomacy button, which the original answers under its screen and ours draws and does not press.
-- ~~**5494a, a reading**: the original's anchor is the ground under the press **at the press**.~~ Built (item 5505,
-  §115.6).
 
 ### 115.8 The bar's windows, the resources strip and the chat box: run, and not built (item 5511, the first act)
 
-80 chains join the 82 (`panels()`; 162 chains, 565 events, 0 off their pins;
+80 chains join the 82 (`panels()`; then 162 chains, 565 events, 0 off their pins;
 `~/ron-data/mouse-capture/routes-1164-5511.tsv`): fourteen on each of five windows, and ten on the chat box and the
 minimap's capture. **Each window takes its own presses and releases and issues nothing; a notch over it does nothing.**
 Ours, driven, agrees on 97 and parts on 65, named in `driven::capture::OWED`:
@@ -12396,9 +12383,9 @@ Ours, driven, agrees on 97 and parts on 65, named in `driven::capture::OWED`:
 | a middle or an extra click on it | no `map_click` | `map_click` |
 | a notch | nothing | a zoom |
 
-With the chat box open the original gives it every press and release, on the main view, the minimap and the bar, and
-ours gives them to the game: 27 bytes for a right click on each. A stroke held as it opens keeps `dragging` (1 or 2),
-and the next left press after it keeps the old press's `select_x` (`s0,0`, where ours starts afresh). The follow stands.
+With the chat box open the original gives it every press and release, wherever the pointer is; ours gives them to the
+game, 27 bytes for a right click. A stroke held as it opens keeps `dragging` (1 or 2), and the next left press after it
+keeps the old press's `select_x`, where ours starts afresh. The follow stands.
 A press on the main view let go over a window is the console's on both sides.
 
 **The windows** (`rect_client` up the parents, 1920 × 1080; the bar's origin is (0, 883)), right and bottom not in:
@@ -12415,11 +12402,41 @@ A press on the main view let go over a window is the console's on both sides.
 Between and above them the bar is the console's: the parents of the left two carry style 2, which passes a pixel
 through. The buttons are windows of their own, over these.
 
-**A button** (a reading, `Button::on_left_down@00525cc0`, `on_mouse_move@00525610`, `on_up@00525330`): its press takes
-`mouse_capture`; its click runs at the release, or as the pointer leaves it held; `on_right_click` is another call.
+A button of the bar is §115.9, which refutes this section's reading of its leave.
 
 **Not run**: ctrl Q's popup, the menu and the end window (readings: each ends in the `set_modal` run here on the chat
-box); a button's own press; `IFaceOptions` or `IFaceGarrison` hidden; another size.
+box); ~~a button's own press~~ (§115.9); `IFaceOptions` or `IFaceGarrison` hidden; another size.
+
+### 115.9 A button of the bar, run: its click is the release's, never the leave's (item 5514)
+
+21 chains join the 162 (`buttons()`; 183 chains, 620 events, 0 off their pins; `routes-1164-5514.tsv`), on two buttons
+of the options' grid: its first cell, clear, and one greyed. The moves are run whole, since under a button's capture
+they are the button's. Its two click handlers are recorded and not run.
+
+| chain | the original | ours |
+| --- | --- | --- |
+| a click on it | its click, **once, at the release** | the console's press |
+| pressed and let go on the main view, with a move or without | the button's; **no click, at the leave or after** | the console's |
+| pressed, moved off and back, let go on it | one click, at the release | the console's |
+| pressed, a right click on the main view, let go on it | all four the button's; **no click** | the console's |
+| a right click on it | `on_button_right_clicked`, 0 bytes | the move, 27 |
+| a right press on it, let go on the main view | nothing | the move, 27 |
+| a middle or an extra click; a notch | nothing, no capture | `map_click`; a zoom |
+| pressed, the chat box opens, let go | the box's; no click | the console's click |
+| pressed on the panel, let go on the button | the button's; no click | the console's click |
+| pressed on the main view, or a right drag, let go on it | the console's | the same |
+| greyed: a click, a right click | its own, **no capture**, nothing runs | the right's move, 27 |
+| greyed and held, a right click on the main view | **the console's, 27 bytes** | 0 bytes |
+
+**The rule.** `Window::on_l_button_up@00a54d40` runs the click when the release's window is `internal_capture` and the
+pixel is in it. The leave (`Button::on_mouse_move@00525610` :52) calls `on_button_up`, vslot `+0x298`, and not the
+click's `+0x2a8`. The other button's release clears `internal_capture`, which cancels the click. A greyed button
+(`flags & 8`) is hit, but `Button::on_left_down` returns before the capture and `get_mouse_window@00a4ede0` drops an
+`internal_capture` that is not enabled, so its press holds nothing.
+
+**A reading**: that the right side's buttons route as the grid's (all `IFaceButton`). **Not run**: a double press; the
+timed repeat. **Cut**: a right click's effect; the ten drawn buttons ours does not press (the minimap's four, the bar's
+six).
 
 ## 116. The hot-key group's keys, run on the packet: the first act (item 5507)
 

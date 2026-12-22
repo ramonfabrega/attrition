@@ -22,11 +22,11 @@ impl Sim {
         tree.roles.aircraft_carrier_len = tree.types.len();
         self.tables.tech_tree = tree;
         for t in &mut self.tech {
-            let (tribe, power, team) = (t.tribe, t.power, t.team);
+            let (tribe, power, defender) = (t.tribe, t.power, t.defender);
             *t = tech::PlayerTech::new(&self.tables.tech_tree);
             t.tribe = tribe;
             t.power = power;
-            t.team = team;
+            t.defender = defender;
         }
         self.sync_researched();
         // Availability is a fact about the tree, so it is wrong until there
@@ -207,7 +207,7 @@ impl Sim {
         let amount = self.starting_good_unscaled(g);
         // Barbarians at the Gates pays the defending team the *other* row's
         // index as a multiplier, which is what both callers write.
-        if self.ai.lobby.game_rules == 8 && self.tech[who as usize].team == 0 {
+        if self.ai.lobby.game_rules == 8 && self.get_team(who) == 0 {
             return (self.ai.lobby.starting_resources2 + 1) * amount;
         }
         amount
@@ -468,6 +468,15 @@ impl Sim {
             }
         ) {
             self.civic_epoch_sweep(who);
+        }
+        // **The Tech Race** (`:1242`-`:1247`, item 5510): the ending age's
+        // gain wins, type 3, ahead of the city arm (`:1384`). One reading: no
+        // game against the original has closed on it.
+        if events
+            .iter()
+            .any(|e| matches!(e, tech::Gained::TechRaceWon))
+        {
+            self.victory(who, crate::leaders::endgame::VICTORY_TECH_RACE);
         }
         // Step 11's city arm: a gain that is a prerequisite of the city line
         // (Medieval for the Large City, Industrial for the Major) runs

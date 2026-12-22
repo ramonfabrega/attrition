@@ -17548,3 +17548,185 @@ fn a_city_refuses_the_presser_s_disband() {
     assert!(!sim.city_disband_refused(b), "slot 1 is out");
     assert!(!sim.city_disband_refused(other), "a Farm is no city");
 }
+
+/// **`Leader::lost_a_city@006dc6d0` by `ELIMINATION`** (item 5510): under 2
+/// a capital's loss is the defeat, type 2, whatever stands, and any other
+/// city falls to the no-city arm; under 3 a city assimilated to the loser is,
+/// type 3, and one that is not is nothing, its last one too; under 0 and 1 the last
+/// city's loss is, type 0.
+#[test]
+fn a_lost_city_defeats_by_the_elimination_setting() {
+    let fate = |mode: i32, cities: i32, capital: bool, own: bool| {
+        let mut sim = world_sim();
+        let t = install_types(&mut sim);
+        sim.ai.lobby.elimination = mode;
+        sim.tech[1].epoch[tech::Line::Civic as usize] = 1;
+        for k in 0..cities {
+            let _ = city_at(&mut sim, &t, 1, 8 + 24 * k, 8);
+        }
+        sim.lost_a_city(1, capital, own, Some(0));
+        let e = sim.leader_endgame(1);
+        sim.leaders.defeated[1].then_some((e.defeat_type, e.defeated_by))
+    };
+    for mode in [0, 1] {
+        assert_eq!(fate(mode, 1, true, true), None, "mode {mode}: one stands");
+        assert_eq!(fate(mode, 0, false, false), Some((0, 0)), "mode {mode}");
+    }
+    assert_eq!(fate(2, 1, true, false), Some((2, 0)), "the capital");
+    assert_eq!(fate(2, 1, false, true), None, "no capital, one stands");
+    assert_eq!(fate(2, 0, false, true), Some((0, 0)), "no capital, none");
+    assert_eq!(fate(3, 1, false, true), Some((3, 0)), "its own city");
+    assert_eq!(fate(3, 1, true, false), None, "a taken one");
+    assert_eq!(fate(3, 0, true, false), None, "a taken one, and none stand");
+}
+
+/// Under `ELIMINATION` 2 the Persians' other capital keeps them in
+/// (`has_tribe_bonus(0x17)` and `find_capital` answering the loser).
+#[test]
+fn a_persian_s_other_capital_keeps_it_in_the_sudden_death() {
+    let fate = |persians: bool, other: bool| {
+        let mut sim = world_sim();
+        let t = install_types(&mut sim);
+        sim.ai.lobby.elimination = 2;
+        sim.set_tribe(1, if persians { 23 } else { 11 });
+        let (_, c) = city_at(&mut sim, &t, 1, 8, 8);
+        sim.cities.cities[c].capital = other;
+        sim.lost_a_city(1, true, true, Some(0));
+        sim.leaders.defeated[1]
+    };
+    assert!(!fate(true, true));
+    assert!(fate(true, false), "no other capital");
+    assert!(fate(false, true), "another nation");
+}
+
+/// **A captured city under Sudden Death closes the loser**: the race and the
+/// owner are read off the record `City::close` closes, not off the
+/// caller's word.
+#[test]
+fn a_capture_under_sudden_death_defeats_an_assimilated_owner_alone() {
+    let fate = |mode: i32, race: Player| {
+        let mut sim = world_sim();
+        let t = install_types(&mut sim);
+        let (b, c) = city_at(&mut sim, &t, 1, 32, 32);
+        sim.tech[1].epoch[tech::Line::Civic as usize] = 1;
+        let _ = city_at(&mut sim, &t, 1, 8, 8);
+        sim.cities.cities[c].race = Some(race);
+        sim.ai.lobby.elimination = mode;
+        let hoplite = sim.add_unit_type(hoplite_type(t.barracks));
+        let bd = &mut sim.buildings[b];
+        bd.damage = bd.hits;
+        bd.sync_health();
+        sim.frame = 1000;
+        let hs: Vec<usize> = (0..3)
+            .map(|i| spawn(&mut sim, 0, hoplite, tile_pos(36, 32 + i)))
+            .collect();
+        assert!(sim.check_capture(b, hs[2]));
+        sim.leaders.defeated[1].then(|| sim.leader_endgame(1).defeat_type)
+    };
+    assert_eq!(fate(1, 1), None);
+    assert_eq!(fate(3, 1), Some(3));
+    assert_eq!(fate(3, 0), None);
+}
+
+/// **`Unit::close@0060ee50:246`**: the last counted unit of a leader with no
+/// city takes the leader with it, type 0 and no captor. A city, another
+/// unit, or a slot past the leaders keeps it in.
+#[test]
+fn the_last_unit_of_a_leader_with_no_city_defeats_it() {
+    let fate = |cities: i32, units: i32| {
+        let mut sim = world_sim();
+        let t = install_types(&mut sim);
+        for k in 0..cities {
+            let _ = city_at(&mut sim, &t, 1, 8 + 24 * k, 8);
+        }
+        let ty = sim.add_unit_type(hoplite_type(t.barracks));
+        sim.tables.unit_types[ty].price.pop = 1;
+        let us: Vec<usize> = (0..units)
+            .map(|i| {
+                sim.track_unit_type(1, ty, 1);
+                spawn(&mut sim, 1, ty, tile_pos(36, 32 + i))
+            })
+            .collect();
+        sim.frame = 700;
+        sim.die_with(us[0], 0);
+        let e = sim.leader_endgame(1);
+        sim.leaders.defeated[1].then_some((e.defeat_type, e.defeated_by, e.defeat_stamp))
+    };
+    assert_eq!(fate(0, 1), Some((0, -1, 700)));
+    assert_eq!(fate(0, 2), None, "a unit stands");
+    assert_eq!(fate(1, 1), None, "a city stands");
+}
+
+/// **The Tech Race's win** (`Leader::gain_tech@006dcb60:1246`): the gain of
+/// the ending age under `VICTORY` 9 ends the game for its owner, type 3, and
+/// the rest fall by the cascade; the age before it and another `VICTORY` do
+/// not. In peace the ending age is gained as it is queued, unpaid
+/// (`Build::queue_up@00620f40:168`).
+#[test]
+fn the_ending_age_wins_the_tech_race() {
+    let open = |victory: i32, ending: i32| {
+        let mut sim = world_sim();
+        let t = install_types(&mut sim);
+        let mut tree = sim.tables.tech_tree.clone();
+        tree.add(tech::TypeDef::age("Classical", 0));
+        sim.set_tech_tree(tree);
+        sim.ai.lobby.victory = victory;
+        sim.ai.lobby.ending_technology = ending;
+        sim.sync_setup_from_lobby();
+        let (b, _) = city_at(&mut sim, &t, 0, 8, 8);
+        (sim, b)
+    };
+    let fate = |victory: i32, ending: i32| {
+        let (mut sim, _) = open(victory, ending);
+        let age = sim.tables.tech_tree.ages[0].expect("an age");
+        sim.gain_tech(0, age);
+        let (a, b) = (sim.leader_endgame(0), sim.leader_endgame(1));
+        (
+            a.won,
+            a.victory_type,
+            sim.leaders.defeated[1],
+            b.defeat_type,
+        )
+    };
+    assert_eq!(fate(9, 1), (true, 3, true, 5));
+    assert_eq!(fate(9, 2), (false, 0, false, 0), "an age short");
+    assert_eq!(fate(0, 1), (false, 0, false, 0), "no race");
+
+    let queued = |rush: i32| {
+        let (mut sim, b) = open(9, 1);
+        sim.ai.lobby.rush_rules = rush;
+        let age = sim.tables.tech_tree.ages[0].expect("an age");
+        for l in &mut sim.economy.ledgers {
+            l.bucket = [0; economy::RESOURCES];
+        }
+        let _ = sim.queue_tech(b, age);
+        (sim.tech[0].ages, sim.leader_endgame(0).won)
+    };
+    assert_eq!(queued(3), (1, true), "peace grants it, unpaid");
+    assert_eq!(queued(0), (0, false), "war does not");
+}
+
+/// **A Forbidden City closed under Sudden Death** (`Build::close@00628980`
+/// `:395`-`:424`, item 5510): its owner loses every live city it founded, so
+/// it falls, type 3, by the city's holder. One that founded none stays in,
+/// and under Sudden Death Capital an owner that holds its capital does too.
+#[test]
+fn a_forbidden_city_closed_under_sudden_death_defeats_a_founder() {
+    let fate = |mode: i32, holder: Player, founder: Player| {
+        let mut sim = world_sim();
+        let t = install_types(&mut sim);
+        sim.ai.lobby.elimination = mode;
+        let (_, c) = city_at(&mut sim, &t, holder, 8, 8);
+        sim.cities.cities[c].founder = founder;
+        let b = sim.add_building(1, tile_pos(40, 40), 20);
+        sim.buildings[b].ty = Some(t.farm);
+        sim.buildings[b].active = true;
+        sim.tables.build_types[t.farm].tree = Some(0x213);
+        sim.forbidden_city_close(b);
+        let e = sim.leader_endgame(1);
+        sim.leaders.defeated[1].then_some((e.defeat_type, e.defeated_by))
+    };
+    assert_eq!(fate(3, 0, 1), Some((3, 0)), "a founded city, taken");
+    assert_eq!(fate(3, 0, 0), None, "it founded none");
+    assert_eq!(fate(2, 1, 1), None, "Sudden Death Capital");
+}
