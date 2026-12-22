@@ -228,10 +228,8 @@ pub(crate) fn muster_order(
     capital: sim::Pos,
     art_of_war: sim::tech::TypeId,
 ) -> Option<crate::recgame::Order> {
-    use super::held_out::{PLACE_REACH, PLACE_SPACING};
     use crate::commands::Command;
     use crate::load::BASE_BUILDTYPES;
-    use sim::ids::scale::{HALF_TILE, UNITS_PER_TILE};
     let types = trainer_types(s);
     let mine: Vec<&sim::cities::building::Building> = s
         .buildings
@@ -274,7 +272,27 @@ pub(crate) fn muster_order(
             ],
         ));
     }
-    let ti = *types.first()?;
+    site_order(s, f + LEVY_AFTER[0], capital, *types.first()?)
+}
+
+/// **One building placed as [`muster_order`] places its trainer**: `ti` by
+/// slot 0's highest-numbered live Citizen in no building, on the clear tile
+/// centre nearest the capital, sent on `frame`.
+pub(crate) fn site_order(
+    s: &sim::Sim,
+    frame: i32,
+    capital: sim::Pos,
+    ti: i32,
+) -> Option<crate::recgame::Order> {
+    use super::held_out::{PLACE_REACH, PLACE_SPACING};
+    use crate::commands::Command;
+    use crate::load::BASE_BUILDTYPES;
+    use sim::ids::scale::{HALF_TILE, UNITS_PER_TILE};
+    let mine: Vec<&sim::cities::building::Building> = s
+        .buildings
+        .iter()
+        .filter(|b| b.owner == 0 && b.alive)
+        .collect();
     let citizen = s
         .units
         .iter()
@@ -305,7 +323,7 @@ pub(crate) fn muster_order(
             }) && s.blocked_site(Some(0), ty, p, None) == sim::cities::place::Blocked::Clear
         })?;
     Some((
-        f + LEVY_AFTER[0],
+        frame,
         0,
         vec![
             Command::Group {

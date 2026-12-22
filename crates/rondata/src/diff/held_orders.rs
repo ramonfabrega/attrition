@@ -17,6 +17,8 @@
 
 use crate::commands::Command;
 use crate::recgame::Order;
+use sim::cities::build::Ident;
+use sim::tech::Preq;
 
 /// The frame of a round the first of these orders is sent on, after the
 /// march's [`FIGHT_AFTER`](super::held_fought::FIGHT_AFTER).
@@ -159,9 +161,24 @@ fn effects(
                 let (a, z) = (at(&built.sim), at(&b.sim));
                 let row = a.iter().zip(&z).find(|(a, z)| a != z);
                 rows.push(match row {
+                    Some((a, z)) if (a.record, a.field) == (z.record, z.field) => {
+                        let at = a.bytes.iter().zip(&z.bytes).position(|(a, z)| a != z);
+                        let at = at.unwrap_or_default() & !3;
+                        let word = |b: &[u8]| {
+                            let w = b.get(at..at + 4).and_then(|b| b.try_into().ok());
+                            w.map_or(0, i32::from_le_bytes)
+                        };
+                        format!(
+                            "{name} {}/{}+{at:#x} {} without {}",
+                            a.record,
+                            a.field,
+                            word(&a.bytes),
+                            word(&z.bytes)
+                        )
+                    }
                     Some((a, z)) => format!(
-                        "{name} {}/{} {:x?} without {}/{} {:x?}",
-                        a.record, a.field, a.bytes, z.record, z.field, z.bytes
+                        "{name} {}/{} without {}/{}",
+                        a.record, a.field, z.record, z.field
                     ),
                     None => format!("{name} {} ranges without {}", a.len(), z.len()),
                 });
@@ -173,81 +190,439 @@ fn effects(
     out
 }
 
-/// **The army's three** (`patrol`, `form`, `halt`), each on the round's
-/// [`soldiers`](super::held_fought::soldiers): a patrol from where they
-/// stand to the capital, a formation while they walk it, and a halt.
-fn army_orders(s: &sim::Sim, frame: i32, at: i32, capital: sim::Pos) -> Vec<Order> {
-    let army: Vec<i16> = super::held_fought::soldiers(s)
-        .into_iter()
-        .map(|(o, _)| o)
-        .collect();
-    if army.is_empty() {
+/// **The eighteen kinds** (`docs/RECGAME.md` §214.4): minted by our client,
+/// with an arm in the stream, and entered by no scored game. `resign`, the
+/// nineteenth, is the thirty-eighth battery's.
+const KINDS: [&str; 18] = [
+    "patrol",
+    "form",
+    "halt",
+    "attack_ground",
+    "alarm",
+    "recall",
+    "trade",
+    "launch_patrol",
+    "flight",
+    "treaty",
+    "tribute",
+    "accept",
+    "demand_tribute",
+    "clear_tributes",
+    "clear_all",
+    "propose_attack",
+    "reject",
+    "declare",
+];
+
+/// The works' order in a round: one building placed or one technology.
+const WORKS_AFTER: i32 = 40;
+/// The siege's and the planes' trains.
+const ARM_AFTER: i32 = 60;
+/// A Caravan's route.
+const TRADE_AFTER: i32 = 80;
+/// The siege on the ground at the enemy's city.
+const GROUND_AFTER: i32 = 300;
+/// The Airbase's two.
+const LAUNCH_AFTER: i32 = 340;
+const FLIGHT_AFTER: i32 = 400;
+/// The capital's alarm, every fifth round, and its recall.
+const ALARM_AFTER: i32 = 440;
+const RECALL_AFTER: i32 = 540;
+/// The diplomacy's first order of a round; the rest follow it.
+const TALK_AFTER: i32 = 240;
+
+/// The most of one good a round offers, and what it demands.
+const GIFT: i32 = 100;
+const DEMAND: i32 = 50;
+/// `orders` 10, `ATTACK`: a flight on an enemy.
+const FLIGHT_ATTACK: i32 = 10;
+
+/// One package of slot 0's.
+fn package(frame: i32, objects: Vec<i16>, cmd: Command) -> Vec<Order> {
+    if objects.is_empty() {
         return Vec::new();
     }
-    let cmd = match at {
-        PATROL_AFTER => Command::Patrol {
-            to_x: capital.x,
-            to_y: capital.y,
-            queued: QUEUE_NEW,
-        },
-        FORM_AFTER => Command::Form {
-            form: FORM,
-            rotate: 0,
-            queued: i32::from(QUEUE_NEW),
-        },
-        HALT_AFTER => Command::Halt,
-        _ => return Vec::new(),
+    vec![(frame, 0, vec![Command::Group { who: 0, objects }, cmd])]
+}
+
+/// Slot 0's live, finished buildings of `ident`, by object number.
+fn standing(s: &sim::Sim, ident: Ident) -> Vec<i16> {
+    let mut v: Vec<i16> = s
+        .buildings
+        .iter()
+        .filter(|b| b.owner == 0 && b.alive && b.active)
+        .filter(|b| b.ty.is_some_and(|t| s.tables.build_types[t].ident == ident))
+        .map(|b| b.index)
+        .collect();
+    v.sort_unstable();
+    v
+}
+
+/// **The works**: the Siege Factory, then the Airbase. The first that does
+/// not stand, built or building, is placed as the war's trainer is
+/// ([`site_order`](super::held_fought::site_order)) once it is available;
+/// until then the first technology on its chain of prerequisites that may
+/// be queued is, at slot 0's lowest-numbered building that queues it.
+fn works(s: &sim::Sim, frame: i32, capital: sim::Pos, type_index: &[i32]) -> Vec<Order> {
+    let tree = &s.tables.tech_tree;
+    for ident in [Ident::SiegeFactory, Ident::Airbase] {
+        let Some(t) = s.tables.build_types.iter().position(|b| b.ident == ident) else {
+            continue;
+        };
+        if s.buildings
+            .iter()
+            .any(|b| b.owner == 0 && b.alive && b.ty == Some(t))
+        {
+            continue;
+        }
+        let Some(id) = s.tables.build_types[t].tree else {
+            continue;
+        };
+        if s.type_avail(0, id) == sim::tech::AVAILABLE {
+            let ti = t as i32 + crate::load::BASE_BUILDTYPES;
+            return super::held_fought::site_order(s, frame, capital, ti)
+                .into_iter()
+                .collect();
+        }
+        let (mut next, mut seen) = (vec![id], vec![id]);
+        while let Some(at) = next.pop() {
+            for i in 0..3 {
+                let Preq::Of(q) = tree.get_preq(&s.tables.setup, Some(&s.tech[0]), at, i) else {
+                    continue;
+                };
+                if seen.contains(&q) || tree.has_tech(&s.tables.setup, &s.tech[0], q) {
+                    continue;
+                }
+                seen.push(q);
+                next.push(q);
+                if s.type_avail(0, q) != sim::tech::AVAILABLE || s.researching(0, q) {
+                    continue;
+                }
+                let hall = s
+                    .buildings
+                    .iter()
+                    .filter(|b| b.owner == 0 && b.alive && b.active)
+                    .filter(|b| {
+                        b.ty.and_then(|t| s.tables.build_types[t].tree)
+                            .is_some_and(|here| tree.queue_here(here, q))
+                    })
+                    .map(|b| b.index)
+                    .min();
+                if let Some(hall) = hall {
+                    let unit = type_index[q];
+                    return package(frame, vec![hall], Command::QueueUp { unit, num: 1 });
+                }
+            }
+        }
+    }
+    Vec::new()
+}
+
+/// **The siege's and the planes' trains**: one of the types each standing
+/// works queues, the `r`-th by `TypeIndex`, wrapping; a second Caravan is
+/// the building human's own.
+fn arms(s: &sim::Sim, frame: i32, r: usize) -> Vec<Order> {
+    use sim::territory::attrition::Domain;
+    let tree = &s.tables.tech_tree;
+    let mut out = Vec::new();
+    for (k, (ident, domain)) in [
+        (Ident::SiegeFactory, Domain::Land),
+        (Ident::Airbase, Domain::Air),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let Some(&hall) = standing(s, ident).first() else {
+            continue;
+        };
+        let here = s.tables.build_types.iter().find(|b| b.ident == ident);
+        let Some(here) = here.and_then(|b| b.tree) else {
+            continue;
+        };
+        let mut can: Vec<i32> = s
+            .tables
+            .unit_types
+            .iter()
+            .filter(|t| t.kind.domain == domain && t.combat.attack > 0)
+            .filter(|t| {
+                t.tree.is_some_and(|id| {
+                    s.type_avail(0, id) == sim::tech::AVAILABLE && tree.queue_here(here, id)
+                })
+            })
+            .map(|t| t.type_index)
+            .collect();
+        can.sort_unstable();
+        if !can.is_empty() {
+            let unit = can[r % can.len()];
+            let at = frame + 2 * k as i32;
+            out.extend(package(at, vec![hall], Command::QueueUp { unit, num: 2 }));
+        }
+    }
+    out
+}
+
+/// **A round's talk**, by the round's place in a cycle of four, one order
+/// a frame from [`TALK_AFTER`] on. `foe` is the lowest slot at war with
+/// slot 0, `ally` its lowest ally, `calm` the lowest slot at peace, each
+/// undefeated.
+///
+/// 1. Peace asked of the foe with a gift, and accepted: `accept` on one's
+///    own proposal is its commit, the window's Propose.
+/// 2. A good demanded of the calm slot and the tributes cleared, then an
+///    alliance asked of it and everything cleared.
+/// 3. The ally asked to attack the foe, and committed; then peace asked of
+///    the foe, committed and withdrawn (`reject`).
+/// 4. War declared on the calm slot, while another is at peace.
+fn talk(s: &sim::Sim, frame: i32, r: i32, step: i32) -> Vec<Order> {
+    let slots: Vec<i32> = (1..s.leaders.defeated.len())
+        .filter(|&p| !s.leaders.defeated[p])
+        .map(|p| p as i32)
+        .collect();
+    let foes = |p: &&i32| s.is_enemy(0, **p as u8);
+    let allies = |p: &&i32| s.is_ally(0, **p as u8);
+    let foe = slots.iter().find(foes).copied();
+    let ally = slots.iter().find(allies).copied();
+    let calm: Vec<i32> = slots
+        .iter()
+        .filter(|p| !foes(p) && !allies(p))
+        .copied()
+        .collect();
+    let peace = calm.first().copied();
+    let who = 0;
+    let cmd = match (r % 4, step) {
+        (0, 0) => foe.map(|whom| Command::Treaty {
+            who,
+            whom,
+            treaty: 1,
+        }),
+        (0, 1) => {
+            let stock = &s.economy.ledgers[0].bucket[..4];
+            let good = (0..4).max_by_key(|&g| (stock[g], -(g as i32))).unwrap_or(0);
+            let amount = stock[good].min(GIFT);
+            foe.filter(|_| amount > 0).map(|whom| Command::Tribute {
+                who,
+                whom,
+                good: good as i32,
+                amount,
+            })
+        }
+        (0, 2) => foe.map(|whom| Command::Accept { who, whom }),
+        (1, 0) => peace.map(|whom| Command::DemandTribute {
+            who,
+            whom,
+            good: 0,
+            amount: DEMAND,
+        }),
+        (1, 1) => peace.map(|whom| Command::ClearTributes { who, whom }),
+        (1, 2) => peace.map(|whom| Command::Treaty {
+            who,
+            whom,
+            treaty: 2,
+        }),
+        (1, 3) => peace.map(|whom| Command::ClearAll { who, whom }),
+        (2, 0) => ally.zip(foe).map(|(whom, whose)| Command::ProposeAttack {
+            who,
+            whom,
+            whose,
+            onoff: 1,
+        }),
+        (2, 1) => ally.zip(foe).map(|(whom, _)| Command::Accept { who, whom }),
+        (2, 2) => foe.map(|whom| Command::Treaty {
+            who,
+            whom,
+            treaty: 1,
+        }),
+        (2, 3) => foe.map(|whom| Command::Accept { who, whom }),
+        (2, 4) => foe.map(|whom| Command::Reject { who, whom }),
+        (3, 0) if calm.len() > 1 => peace.map(|whom| Command::Declare {
+            who,
+            whom,
+            treaty: 0,
+        }),
+        _ => None,
     };
-    let group = Command::Group {
-        who: 0,
-        objects: army,
+    cmd.map(|c| (frame, 0, vec![c])).into_iter().collect()
+}
+
+/// **What the human who gives every order sends on `frame`**, read off the
+/// state the package lands on; `capital` is slot 0's first capital's
+/// object, `type_index` the tree ids' `TypeIndex`es.
+fn every_order(s: &sim::Sim, frame: i32, capital: i16, type_index: &[i32]) -> Vec<Order> {
+    use super::held_fought::{nearest_enemy_city, soldiers};
+    use super::held_out::ROUND_EVERY;
+    let (r, at) = (frame / ROUND_EVERY, frame % ROUND_EVERY);
+    let Some(home) = s.building_by_o(0, capital).map(|b| s.buildings[b].pos) else {
+        return Vec::new();
     };
-    vec![(frame, 0, vec![group, cmd])]
+    if r == 0 {
+        return Vec::new();
+    }
+    let army = || soldiers(s).into_iter().map(|(o, _)| o).collect::<Vec<_>>();
+    let foe = nearest_enemy_city(s, home);
+    match at {
+        WORKS_AFTER => works(s, frame, home, type_index),
+        ARM_AFTER => arms(s, frame, r as usize),
+        TRADE_AFTER => {
+            let caravan = s
+                .units
+                .iter()
+                .filter(|u| u.owner == 0 && u.alive() && u.inside.is_none())
+                .filter(|u| u.ty.is_some_and(|t| s.tables.unit_types[t].kind.trader))
+                .map(|u| u.index)
+                .min();
+            let route = Command::Trade {
+                ox: i32::from(capital),
+                whom: 0,
+                oxx: -1,
+                whose: -1,
+                queued: i32::from(QUEUE_NEW),
+            };
+            package(frame, caravan.into_iter().collect(), route)
+        }
+        PATROL_AFTER => {
+            let (to_x, to_y, queued) = (home.x, home.y, QUEUE_NEW);
+            package(frame, army(), Command::Patrol { to_x, to_y, queued })
+        }
+        FORM_AFTER => {
+            let (form, rotate, queued) = (FORM, 0, i32::from(QUEUE_NEW));
+            package(
+                frame,
+                army(),
+                Command::Form {
+                    form,
+                    rotate,
+                    queued,
+                },
+            )
+        }
+        HALT_AFTER => package(frame, army(), Command::Halt),
+        GROUND_AFTER => {
+            let siege = s
+                .units
+                .iter()
+                .enumerate()
+                .filter(|(_, u)| u.owner == 0 && u.alive() && u.inside.is_none())
+                .filter(|(_, u)| {
+                    u.ty.is_some_and(|t| super::held_fought::is_soldier(&s.tables.unit_types[t]))
+                })
+                .filter(|&(k, _)| s.can_attack_ground(k))
+                .map(|(_, u)| u.index)
+                .collect();
+            foe.map_or_else(Vec::new, |p| {
+                let (to_x, to_y, queued) = (p.x, p.y, QUEUE_NEW);
+                package(frame, siege, Command::AttackGround { to_x, to_y, queued })
+            })
+        }
+        LAUNCH_AFTER => foe.map_or_else(Vec::new, |p| {
+            let launch = Command::LaunchPatrol {
+                to_x: p.x,
+                to_y: p.y,
+                queued: i32::from(QUEUE_NEW),
+                shift: 0,
+                ctrl: 0,
+                alt: 0,
+            };
+            package(frame, standing(s, Ident::Airbase), launch)
+        }),
+        FLIGHT_AFTER => {
+            let target = foe.and_then(|p| {
+                s.buildings
+                    .iter()
+                    .find(|b| b.alive && b.pos == p && s.is_enemy(0, b.owner))
+            });
+            target.map_or_else(Vec::new, |b| {
+                let flight = Command::Flight {
+                    ox: i32::from(b.index),
+                    whom: i32::from(b.owner),
+                    shift: 0,
+                    ctrl: 0,
+                    alt: 0,
+                    orders: FLIGHT_ATTACK,
+                };
+                package(frame, standing(s, Ident::Airbase), flight)
+            })
+        }
+        ALARM_AFTER if r % 5 == 0 => package(frame, vec![capital], Command::Alarm),
+        RECALL_AFTER if r % 5 == 0 => package(frame, vec![capital], Command::Recall),
+        _ if (TALK_AFTER..TALK_AFTER + 10).contains(&at) && at % 2 == 0 => {
+            talk(s, frame, r, (at - TALK_AFTER) / 2)
+        }
+        _ => Vec::new(),
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::diff::held_fought::{WAR_AT_HALF, fought_walk_also};
-    use crate::diff::held_out::{ROUND_EVERY, Toggle};
-    use crate::diff::held_twenty_seventh::{TWENTY_SEVENTH_HUMANS, TWENTY_SEVENTH_ROUND_LAST};
+    use crate::diff::held_fought::{WAR_FROM_START, fought_walk_also};
+    use crate::diff::held_out::Toggle;
+    use crate::diff::held_twenty_seventh::TWENTY_SEVENTH_ROUND_LAST;
 
-    /// **The army's three on row 6's war**, the fought game's own lobby.
+    /// **The draft's lobby**: the thirtieth-odd's row 109 (item 5377), with
+    /// its teams open (`TEAM_STYLE` 0), so slot 0 starts allied to slot 2
+    /// and at peace with the rest.
+    fn draft() -> Option<crate::recgame::RecGame> {
+        let dir = std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default())
+            .join("ron-golden/recordings");
+        let p = crate::testenv::experiment(&dir, "item5377-row109-24000.rcx")?;
+        let mut rec = crate::recgame::read(&p.to_string_lossy()).expect("row 109's file");
+        rec.options[TEAM_STYLE] = 0;
+        Some(rec)
+    }
+
+    /// **Every kind acts in ours.**
     #[test]
-    fn the_army_s_orders_act() {
+    fn every_order_acts() {
         let Some(inst) = crate::testenv::install() else {
             return;
         };
-        let dir = std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default())
-            .join("ron-golden/recordings");
-        let Some(p) = crate::testenv::experiment(&dir, "item5245-row006-24000.rcx") else {
-            eprintln!("skipping: no row 6 file");
+        let Some(rec) = draft() else {
+            eprintln!("skipping: no row 109 file");
             return;
         };
-        let rec = crate::recgame::read(&p.to_string_lossy()).expect("row 6's file");
         let loaded = crate::load::load(&inst).unwrap();
-        let human = &TWENTY_SEVENTH_HUMANS[0];
-        let o = human.kinded.ordering.first.capital;
+        let built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let last = TWENTY_SEVENTH_ROUND_LAST;
+        let human = crate::diff::held_out::building_rule(&built, last).expect("the human");
+        let capital = human.kinded.ordering.first.capital;
+        let ti = built.type_index.clone();
+        let mut held = String::new();
         let w = fought_walk_also(
             &loaded,
             &rec,
-            human,
-            TWENTY_SEVENTH_ROUND_LAST,
-            WAR_AT_HALF,
-            Toggle::Once,
+            &human,
+            last,
+            WAR_FROM_START,
+            Toggle::Pair,
             |_, _| true,
             |f, s| {
-                let at = s.building_by_o(0, o).map(|b| s.buildings[b].pos);
-                at.map_or_else(Vec::new, |c| army_orders(s, f, f % ROUND_EVERY, c))
+                if f % 3000 == 1 {
+                    let n = |i| standing(s, i).len();
+                    held += &format!(
+                        "HELD {f}: army {} siege {} base {} over {}\n",
+                        crate::diff::held_fought::soldiers(s).len(),
+                        n(Ident::SiegeFactory),
+                        n(Ident::Airbase),
+                        s.game_over()
+                    );
+                }
+                every_order(s, f, capital, &ti)
             },
         );
-        let kinds = ["patrol", "form", "halt"];
-        let got = effects(&inst, &loaded, &rec, &w.orders, &kinds, 24_000);
-        for e in &got {
-            eprintln!("ORDER EFFECT {e:?}");
+        eprint!("{held}");
+        let got = effects(&inst, &loaded, &rec, &w.orders, &KINDS, 24_000);
+        for kind in KINDS {
+            match got.iter().find(|e| e.kind == kind) {
+                Some(e) => eprintln!("ORDER EFFECT {e:?}"),
+                None => eprintln!("ORDER EFFECT {kind}: not carried"),
+            }
         }
-        assert_eq!(got.len(), kinds.len(), "every kind is carried");
-        assert!(got.iter().all(|e| e.parted.is_some()), "every kind acts");
+        eprintln!("OVER {:?}", w.over);
+        assert_eq!(
+            got.iter().filter(|e| e.parted.is_some()).count(),
+            KINDS.len(),
+            "every kind acts"
+        );
     }
 
     /// A probe, not a pin: every filed recording's lobby, and with
@@ -313,7 +688,16 @@ mod tests {
                 last = now;
             }
             if f % 6000 == 1 {
-                let dip: Vec<i32> = (0..t.len()).map(|p| p as u8).map(|p| if s.is_enemy(0, p) { 0 } else { 1 + i32::from(s.is_ally(0, p)) }).collect();
+                let dip: Vec<i32> = (0..t.len())
+                    .map(|p| p as u8)
+                    .map(|p| {
+                        if s.is_enemy(0, p) {
+                            0
+                        } else {
+                            1 + i32::from(s.is_ally(0, p))
+                        }
+                    })
+                    .collect();
                 let mut held = std::collections::BTreeMap::new();
                 for u in s.units.iter().filter(|u| u.owner == 0 && u.alive()) {
                     if let Some(t) = u.ty {
@@ -322,7 +706,9 @@ mod tests {
                 }
                 for b in s.buildings.iter().filter(|b| b.owner == 0 && b.alive) {
                     if let Some(t) = b.ty {
-                        *held.entry(t as i32 + crate::load::BASE_BUILDTYPES).or_insert(0) += 1;
+                        *held
+                            .entry(t as i32 + crate::load::BASE_BUILDTYPES)
+                            .or_insert(0) += 1;
                     }
                 }
                 eprintln!("HELD {n} {f} diplos {dip:?} {held:?}");
