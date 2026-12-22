@@ -78,6 +78,8 @@ impl Stage {
         a.input.line = None;
         a.input.menu = false;
         a.input.paused = false;
+        // No group sent yet: a group ordered twice running rides empty.
+        a.input.sent = input::Sent::default();
         a.camera.loc_x = 9000.0;
         a.camera.loc_y = 9000.0;
         a.camera.parallel_distance = 13_905.87;

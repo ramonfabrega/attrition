@@ -770,7 +770,7 @@ fn states() -> [(&'static str, usize, i32, Option<i32>, Want); 4] {
             Ok(vec![format!("order {explore:?}"), "page None".into()]),
         ),
         // Entry 255, the next idle Citizen: the one selected is the only one.
-        ("keypad .", 147, 0x6e, None, one("camera".into())),
+        ("keypad .", 147, 0x6e, None, one("camera")),
         ("ctrl keypad .", 147, 0x2_006e, None, Ok(vec![])),
         // No entry is on it: the mute of ours went with ctrl M's.
         ("ctrl shift M at a Stable", 301, 0x3_004d, None, Ok(vec![])),

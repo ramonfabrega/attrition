@@ -59,11 +59,8 @@ impl App {
     /// The hot-key arm; whether it took the key. A modal window has the
     /// keys ahead of the console.
     pub(crate) fn hot_key(&mut self, key: &Key) -> bool {
-        // A keypad digit is `VK_NUMPAD0` on, no digit to `on_key_down`.
-        if self.pad_key.is_some() && matches!(key, Key::Character(_)) {
-            return self.input.mods.ctrl;
-        }
-        // The virtual key: a shifted digit arrives as its symbol.
+        // The virtual key: a shifted digit arrives as its symbol, and a
+        // keypad digit as the digit ([`wholekey::folded`]).
         let k = match wholekey::virtual_key(key, self.bare_key) {
             Some(vk @ 0x30..=0x39) => vk - 0x30,
             Some(vk @ 0x70..=0x77) => vk - 0x70 + 10,

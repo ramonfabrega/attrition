@@ -1428,7 +1428,8 @@ fn run(
 /// first's window wherever the pointer is (`internal_capture`), a release
 /// to the holder of `mouse_capture`, and a release no window holds to the
 /// window under it; the camera's follow, the middle and extra buttons, a
-/// decided game, the diplomacy screen, the wheel and the seventeen keys;
+/// decided game, the diplomacy screen, the wheel and the seventeen keys,
+/// the keypad's nine as the digits they arrive as (item 5525);
 /// the bar's windows and buttons, the resources strip and the chat box.
 /// **Seen red** before item 5482 on six of the first ten, before item
 /// 5505 on 62 of the first 82, and before item 5517 on 83 of the 183.

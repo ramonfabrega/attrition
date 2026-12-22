@@ -3243,20 +3243,22 @@ fn continuous(view: &View, px: i32, py: i32) -> Option<(f64, f64)> {
 /// (`Console::on_mouse_wheel@007ccfa0` :60, :91).
 const WIDTH_STEP: i32 = 5;
 
-/// **The seventeen keys that move a formation drag's anchor**, and each
-/// one's step in world units (`Console::on_key_down@007cc210` :91-127, 96
-/// units along one of seven headings through `project`; run on run1164's
-/// packet, item 5494, `docs/CLIENT_INPUT.md` §115.5). The compare is on
-/// the whole key: one with shift, ctrl or alt is none of these.
+/// **The keys that move a formation drag's anchor**, and each one's step
+/// in world units (`Console::on_key_down@007cc210` :91-127, 96 units along
+/// one of seven headings through `project`; run on run1164's packet, item
+/// 5494, `docs/CLIENT_INPUT.md` §115.5). The compare is on the whole key:
+/// one with shift, ctrl or alt is none of these. The original's switch
+/// holds seventeen, nine of them the keypad's `0x61` to `0x69`, which no
+/// press hands it ([`crate::wholekey::folded`], item 5525).
 pub fn anchor_step(whole: i32) -> Option<(i32, i32)> {
     Some(match whole {
-        0x21 | 0x69 => (0, -96),
-        0x22 | 0x27 | 0x63 | 0x66 => (96, 0),
-        0x28 | 0x62 => (68, 69),
-        0x23 | 0x61 => (0, 96),
-        0x25 | 0x64 => (-69, 69),
-        0x24 | 0x67 => (-96, 0),
-        0x26 | 0x65 | 0x68 => (-69, -68),
+        0x21 => (0, -96),
+        0x22 | 0x27 => (96, 0),
+        0x28 => (68, 69),
+        0x23 => (0, 96),
+        0x25 => (-69, 69),
+        0x24 => (-96, 0),
+        0x26 => (-69, -68),
         _ => return None,
     })
 }
@@ -3464,7 +3466,7 @@ pub struct Input {
     pub drag_form: Option<(i8, i8)>,
     /// **`Console::drag_x`/`drag_y`** (item 5505, §115.5): the ground
     /// under the right press, converted at the press
-    /// (`Console::down@007cd8f0` :69-83) and moved by the seventeen keys
+    /// (`Console::down@007cd8f0` :69-83) and moved by the anchor's keys
     /// under the drag. `None` before any, or off the ground.
     pub drag_at: Option<Pos>,
     /// Whether the window wrote [`Input::drag_form`] and
@@ -4616,7 +4618,7 @@ impl Input {
         }
     }
 
-    /// **A key of the seventeen under a formation drag**
+    /// **A key of [`anchor_step`]'s under a formation drag**
     /// (`Console::on_key_down@007cc210` :89-127; item 5505, §115.5): the
     /// anchor moved by the key's step, unless that leaves the map. The
     /// answer is the pixel of the anchor's **old** point, which
