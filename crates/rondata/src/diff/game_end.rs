@@ -585,34 +585,6 @@ pub(crate) mod tests {
         ))
     }
 
-    #[test]
-    fn probe_5536_marks() {
-        if std::env::var("RON_PROBE_5536").is_err() {
-            return;
-        }
-        let inst = crate::testenv::install().unwrap();
-        let loaded = crate::load::load(&inst).unwrap();
-        let (Some(rcx), _) = paths(&super::super::held_thirty_eighth::THIRTY_EIGHTH, 4) else {
-            panic!()
-        };
-        let rec = crate::recgame::read(&rcx.to_string_lossy()).unwrap();
-        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
-        built.sim.trace.trace_phases = false;
-        let mut stream = crate::input::Stream::pump(&rec);
-        for frame in 0..=17958 {
-            stream.apply(frame, &mut built);
-            built.sim.trace.trace_phases = frame >= 17956;
-            built.sim.trace.phase_marks.clear();
-            built.sim.command().tick();
-            if frame >= 17956 {
-                for (n, w) in &built.sim.trace.phase_marks {
-                    println!("P{frame} {w:08x} {n}");
-                }
-                println!("P{frame} {:08x} END", built.sim.rng.seed);
-            }
-        }
-    }
-
     /// Battery `b`'s row `k`, its file played back in ours to its end or to
     /// [`SLACK`] past `last`; `None` with no file.
     pub(crate) fn walk(
