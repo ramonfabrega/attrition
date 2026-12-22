@@ -24,6 +24,15 @@ impl Sim {
         )
     }
 
+    /// What a player would be charged for one of a building type, per
+    /// resource: [`Sim::building_costs`] with the unavailable goods at zero.
+    pub fn building_price(&self, who: Player, ty: usize) -> [i32; economy::RESOURCES] {
+        crate::economy::cost::payable(
+            self.building_costs(who, ty),
+            &self.economy.holdings[who as usize].available,
+        )
+    }
+
     /// [`Sim::price_of`] with an unavailable good's own price standing
     /// ([`cost::costs`](crate::economy::cost::costs)).
     pub fn unit_costs(&self, who: Player, ty: usize) -> [i32; economy::RESOURCES] {

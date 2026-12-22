@@ -1128,15 +1128,6 @@ impl Sim {
     /// other building reads its own type's pair (`0x665966`). A Small City
     /// offered beside two Large Cities is priced as the third city, not the
     /// first Small one.
-    pub fn building_price(&self, who: Player, ty: usize) -> [i32; RESOURCES] {
-        cost::payable(
-            self.building_costs(who, ty),
-            &self.economy.holdings[who as usize].available,
-        )
-    }
-
-    /// [`Sim::building_price`] with an unavailable good's own price standing
-    /// ([`cost::costs`]).
     pub fn building_costs(&self, who: Player, ty: usize) -> [i32; RESOURCES] {
         if self.iroquois_free_senate(who, ty) {
             return [0; RESOURCES];
