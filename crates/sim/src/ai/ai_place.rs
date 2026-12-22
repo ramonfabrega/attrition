@@ -1175,6 +1175,13 @@ impl Sim {
                             ((corner.x + dx) * 2 + bt.x_size) * (UNITS_PER_TILE / 2),
                             ((corner.y + dy) * 2 + bt.y_size) * (UNITS_PER_TILE / 2),
                         );
+                        if std::env::var("RON_PROBE_5536").is_ok() && self.frame > 17950 {
+                            println!(
+                                "J frame {} who {who} ident {ident:?} rec {rec} tree {:?} size {}x{} corner {corner:?} dx {dx} dy {dy} centre {c:?} {:?}",
+                                self.frame, bt.tree, bt.x_size, bt.y_size,
+                                self.blocked_site(Some(who), rec, c, None)
+                            );
+                        }
                         if self.blocked_site(Some(who), rec, c, None)
                             == crate::cities::place::Blocked::Clear
                         {
