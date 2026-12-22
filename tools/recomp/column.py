@@ -36,7 +36,6 @@ import glob
 import os
 import struct
 import sys
-from multiprocessing import Pool
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from snapshot import Snapshot  # noqa: E402
@@ -110,8 +109,7 @@ def column_top(m, g):
     return top
 
 
-def one(job):
-    path, g, fields = job
+def one(path, g, fields):
     run, where = path.split(os.sep)[-3:-1]
     try:
         m = Mem(path)
@@ -160,9 +158,9 @@ def main(argv):
     packets = argv[3:] or sorted(glob.glob(os.path.expanduser("~/ron-golden/*/map-*/frame-snapshot*.bin")))
     g, fields = symbols(install), button_fields()
     lengths, parts, unread = collections.Counter(), [], []
-    with Pool(8) as pool, open(out, "w") as f:
+    with open(out, "w") as f:
         f.write("\t".join(COLUMNS) + "\n")
-        for _, rows, bad in pool.imap(one, [(p, g, fields) for p in packets]):
+        for _, rows, bad in (one(p, g, fields) for p in packets):
             if rows is None:
                 unread += bad
                 continue

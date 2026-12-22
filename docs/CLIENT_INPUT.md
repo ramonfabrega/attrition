@@ -12966,8 +12966,8 @@ offer to the seat and one blank after them, and the `scene` flags' debug lines. 
 2. **Every living leader's unfinished wonders**, from the seat round: its own from the placement, another's once
    started. Within a leader the order is `unbuilt_wonders`' list, which appends and fills a hole with its last; ours
    keeps no list, and a count off the buildings gives the same rectangles.
-3. **The rivals' Libraries**, from the seat's next round, each rival's first active one in a city: the four final techs
-   (`0x243` to `0x246`) always; an age only when the seat has infiltrated a Library of theirs, or while the rush rules
+3. **The rivals' Libraries**, from the seat's next round, each rival's first active one in a city: the four final techs,
+   from `0x243`, always; an age only when the seat has infiltrated a Library of theirs, or while the rush rules
    bar war. An observer's arm shows more and is not read out here.
 
 run1164's and run1900's two are arm 2. Diff-backed: the rectangles, the five timers of the table, the order of the three
