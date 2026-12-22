@@ -4359,10 +4359,13 @@ pub(super) fn run1060_s_trade_is_the_original_s() {
         .iter()
         .find(|(f, ours)| *f < LAST && *ours != trace.labels(*f))
         .map(|(f, ours)| (*f, ours.clone(), trace.labels(*f)));
+    // A frame `mark_sites` cannot count has no entry, so a walk that marked
+    // nothing would find nothing parted: the entries are held too.
+    let counted = s.built.frame_sites.iter().filter(|(f, _)| *f < LAST);
     assert_eq!(
-        (blocks, parted),
-        (306, None),
-        "blocks, the first draw to part"
+        (blocks, counted.count(), parted),
+        (306, 910, None),
+        "blocks, frames whose draws were counted, the first draw to part"
     );
     // `UnitData::play`, which this crate does not carry, is all that parts
     // past the standing `form`: the Caravan's route, its road and its walk
