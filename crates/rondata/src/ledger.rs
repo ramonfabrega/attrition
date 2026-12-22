@@ -227,6 +227,10 @@ const NOT_A_DIFFER: &[(&str, &str)] = &[
         "parity held out's thirty-second (items 5317 and 5350): the lister of what the 248 declared games' lobbies cover, by map, the ages, the difficulty, the rules and the nations, and the eight rule lobbies least covered at the Huge size, declared on the Huge map with eight seats, its human fighting from round 1 by held_fought's war rule with the AI toggle a pair, a battery of held_out's, each client-recorded game scored by checksum::playback's twelve state checksums; it reads the rule lobbies' GAMEINFO blocks and no dumped record's fields",
     ),
     (
+        "diff/held_thirty_eighth.rs",
+        "parity held out's thirty-eighth (item 5518): the pages of eight ways a game ends that item 5510 built an arm for and no closed game fired, each walked in ours to its close, where it fires its own way, and compared by a digest a round with the other pages and the thirty-seventh's; nothing is declared and it reads no dumped record's fields",
+    ),
+    (
         "diff/held_thirty_seventh.rs",
         "parity held out's thirty-seventh (items 5487 and 5504): the lister of every way of process_victory's end arms at the decompile export's lines, asked of each closed game's end, and the eight pages that fire the unfired ones, each walked in ours to its close; each page declared on the Huge map with eight seats as its VICTORY value's sweep page with only the named settings and the teams moved, and its mint, its human fighting from round 1, played back in ours to its predicted end, a battery of held_out's scored by checksum::playback's twelve state checksums; it reads the rule lobbies' GAMEINFO blocks, the export's one function and no dumped record's fields",
     ),
