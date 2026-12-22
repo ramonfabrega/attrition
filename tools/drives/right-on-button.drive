@@ -1,0 +1,31 @@
+# right-on-button.drive (the pass of 2026-12-22, docs/CLIENT_FIDELITY.md F09,
+# DECISIONS 209 §3): the tranche rebuilt the mouse's hit test as a list of
+# windows and the pass's eight stills came out the last drawn set's to the
+# byte. Reader D ran the original on run1164's packet: a right click on the
+# help button (1883, 12) or on the bar's collapse button (1910, 960) is no
+# order there, and `App::hit_test` names neither, so in ours the selection
+# is sent to the world under the button. The harness lobby to Start; a box
+# over the three Citizens on the farms and the Scout (a press at the
+# screen's corner is the resources panel's and boxes nothing); `where` and a still; a right click on each of
+# the two buttons with a wait after it; `where` and a still again. A
+# selection that has moved between the stills is the fault, and the
+# drive's own lines carry the order's bytes where a still cannot.
+#
+#   client --install <install> --lobby --frame 1 --no-audio --logs <empty dir> \
+#       --saves <dir> --drive tools/drives/right-on-button.drive --drive-out <dir>
+click left 400 975
+focus on
+enter
+tick 1000
+drag left 500 340 900 560
+tick 200
+where
+still 01-boxed
+click right 1883 12
+tick 4000
+where
+still 02-right-on-help
+click right 1910 960
+tick 4000
+where
+still 03-right-on-display
