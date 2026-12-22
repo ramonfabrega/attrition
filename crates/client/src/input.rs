@@ -15570,12 +15570,14 @@ pub(crate) mod tests {
         assert_eq!(input.event(9, Event::Escape, &v), None);
         assert!(input.line.is_none() && !input.console, "Escape closes it");
         let mut chat = Input::new(0);
+        // Nobody else is in the scene, whose word is the fourth (§117.1).
+        chat.chat_words = CHAT_WORD_SLOTS.map(|s| format!("{s} ")).to_vec();
         for ev in [Event::Enter, Event::Key('a'), Event::Key('i')] {
             assert_eq!(chat.event(9, ev, &v), None);
         }
         let said = chat.event(9, Event::Enter, &v).unwrap();
         assert!(
-            matches!(said.2[0], Command::Chat { .. }),
+            matches!(&said.2[0], Command::Chat { text, .. } if text == "2293 ai"),
             "Return's line is chat's"
         );
     }
