@@ -382,6 +382,19 @@ pub(crate) fn target_score<V: TargetScoreView>(
             s = div(s, 4);
         }
     }
+    if std::env::var("RON_PROBE_5535").is_ok_and(|f| f == v.frame().to_string()) {
+        let ds = (draw % 200) + 900;
+        let sup = c.supply;
+        let armies: Vec<_> = (0..16).map(|j| v.army_open(j)).enumerate().filter(|(_, a)| a.is_some()).collect();
+        eprintln!(
+            "P5535 who {who} army {} pass {} | {i}/{k} id {} cell {:?} v {s} | draw {draw} base {ds} bits {:#x} kind {:#x} lvl {} unas {} found {} bord {:#x} wascap {:#x} stamp {} fa {} by {} dmg {} reg {} areg {} | strong {} cap {:?} sup {sup} about {} f7e8 {} raid {} mil {} diff {diff} capt {} std {} siege {} navy {navy} ours {} theirs {} tr {} armies {armies:?}",
+            v.slot(), c.pass, v.city_id(i, k), v.city_cell(i, k), v.city_bits(i, k), v.city_kind(i, k),
+            v.city_level(i, k), v.unassimilated(i, k), v.city_founder(i, k), v.city_bordering(i, k),
+            v.city_was_capital(i, k), v.city_stamp(i, k), v.frame_attacked(i), v.attacked_by(i),
+            v.building_damage(i, k), v.city_reg(i, k), v.region(), c.strong, c.cap, c.about, v.f7e8(who),
+            v.raid(who), v.military(who), captains, v.standard(), v.count(4, 0), c.ours, c.theirs, v.transport(who),
+        );
+    }
     Some(if s < 0 { 1_000_000 } else { s })
 }
 
