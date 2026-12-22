@@ -240,9 +240,7 @@ mod tests {
     /// luminance reader, and made to fail at run1441's camera.
     #[test]
     fn the_trees_own_colour_on_the_photograph() {
-        let install = std::env::var_os("RON_INSTALL")
-            .map(PathBuf::from)
-            .unwrap_or_else(|| PathBuf::from("../../game"));
+        let install = crate::driven::install_path();
         let path = photo_path();
         let Ok(bytes) = std::fs::read(&path) else {
             println!("skipping: no photograph at {}", path.display());
@@ -451,9 +449,7 @@ mod tests {
     /// the files' texels with it added. Made to fail: untinted.
     #[test]
     fn the_trees_take_the_tileset_s_tint() {
-        let install = std::env::var_os("RON_INSTALL")
-            .map(PathBuf::from)
-            .unwrap_or_else(|| PathBuf::from("../../game"));
+        let install = crate::driven::install_path();
         let dir = std::env::var_os("RON_TREE_TINT_DIR")
             .map(PathBuf::from)
             .unwrap_or_else(|| {
@@ -548,9 +544,7 @@ mod tests {
             return;
         };
         let photo = render::tga::decode(&bytes).expect("the photograph decodes");
-        let root = std::env::var_os("RON_INSTALL")
-            .map(PathBuf::from)
-            .unwrap_or_else(|| PathBuf::from("../../game"));
+        let root = crate::driven::install_path();
         let mut world = match World::open_game(
             &root,
             &crate::world::gamelog_dir(),
@@ -685,9 +679,7 @@ mod tests {
             theirs.insert(cell, n);
         }
         assert_eq!(theirs.len(), 12, "the packet's cached cells");
-        let root = std::env::var_os("RON_INSTALL")
-            .map(PathBuf::from)
-            .unwrap_or_else(|| PathBuf::from("../../game"));
+        let root = crate::driven::install_path();
         let mut world = match World::open_game(
             &root,
             &crate::world::gamelog_dir(),

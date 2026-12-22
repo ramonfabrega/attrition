@@ -1257,9 +1257,7 @@ mod tests {
     /// 16, rising to it and falling after it.
     #[test]
     fn the_band_s_texture_is_a_tent_peaking_at_mid_band() {
-        let root = std::env::var_os("RON_INSTALL")
-            .map(std::path::PathBuf::from)
-            .unwrap_or_else(|| std::path::PathBuf::from("../../game"));
+        let root = crate::driven::install_path();
         let Some(BandAlphas(a)) = BandAlphas::load(&root) else {
             println!("skipping: no effects_graphics.xml under {}", root.display());
             return;
@@ -1924,8 +1922,7 @@ mod tests {
 
     #[test]
     fn the_plate_s_face_is_the_packets_font() {
-        let Some(root) = std::env::var_os("RON_INSTALL").map(std::path::PathBuf::from) else {
-            println!("skipping: no RON_INSTALL for the plate's face");
+        let Some(root) = crate::driven::install() else {
             return;
         };
         let Some(packets) = packet_fonts() else {

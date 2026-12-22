@@ -116,7 +116,16 @@ STUBS = {
     0x800CA0: ("IFaceDiplo::init", 1, 0),
     0xA55B30: ("Window::show", 1, 0),
     0x5388D0: ("flush_input", 0, 0),
+    # A button's timer stopped: it asks `graphsys`, whose vtable is a
+    # library's no packet holds (item 5514).
+    0x5382E0: ("Time::stop", 0, 0),
+    # What a button's click and right click run, recorded (item 5514).
+    0x8164F0: ("IFaceOptions::on_button_clicked", 1, 0),
+    0x8164A0: ("IFaceOptions::on_button_right_clicked", 1, 0),
 }
+# `Button::on_mouse_move` :23, the button's picture asked its rectangle
+# (left, right, top, bottom), renderer state: answered with a grid cell's.
+PICTURE_RECT, PICTURE_RECT_AFTER, CELL_RECT = 0x52562B, 0x525631, (0, 60, 0, 40)
 GET_MOUSE_LOC = 0x8D26A0  # `WorldMap::get_mouse_loc`, thiscall, two pointers, `ret 8`
 # The world point `get_mouse_loc` answers over the minimap's pixels, and
 # off them a point off the map (§77.10's reading, not this tool's).
@@ -171,7 +180,13 @@ class Rig:
 
         def on_import(uc, a, _s, _):
             n = self.m.stubs.get(a, "?")
-            if not stubs.handle(n):
+            if n.split("!")[-1] == "Sleep":
+                # `Button::on_up` holds a press down for its `timing`.
+                from unicorn.x86_const import UC_X86_REG_EIP, UC_X86_REG_ESP
+                esp = uc.reg_read(UC_X86_REG_ESP)
+                uc.reg_write(UC_X86_REG_EIP, self.u32(esp))
+                uc.reg_write(UC_X86_REG_ESP, esp + 8)
+            elif not stubs.handle(n):
                 self.unstubbed.append(n)
                 uc.emu_stop()
 
@@ -185,6 +200,7 @@ class Rig:
         for a in (WIN_L_DOWN, WIN_L_UP, WIN_R_DOWN, WIN_R_UP, WIN_M_DOWN, WIN_M_UP, WIN_X_DOWN, WIN_X_UP):
             self.uc.hook_add(UC_HOOK_CODE, self._receive, begin=a, end=a)
         self.uc.hook_add(UC_HOOK_CODE, self._mouse_loc, begin=GET_MOUSE_LOC, end=GET_MOUSE_LOC)
+        self.uc.hook_add(UC_HOOK_CODE, self._picture_rect, begin=PICTURE_RECT, end=PICTURE_RECT)
         self.pointer = (0, 0)
         self.calls = []
         # Every store after this line is undone by `reset`: one machine
@@ -247,6 +263,10 @@ class Rig:
             self.calls.append("cam")
         elif name == "Console::left_click":
             self.calls.append("click")
+        elif name == "IFaceOptions::on_button_clicked":
+            self.calls.append("press")
+        elif name == "IFaceOptions::on_button_right_clicked":
+            self.calls.append("rpress")
         esp = uc.reg_read(UC_X86_REG_ESP)
         if name == "Console::map_click":
             self.calls.append(f"map{self.u32(esp + 4)}")
@@ -258,6 +278,13 @@ class Rig:
         uc.reg_write(UC_X86_REG_EAX, answer)
         uc.reg_write(UC_X86_REG_ESP, esp + 4 + 4 * nargs)
         uc.reg_write(UC_X86_REG_EIP, ret)
+
+    def _picture_rect(self, uc, address, size, _):
+        from unicorn.x86_const import UC_X86_REG_EIP, UC_X86_REG_ESP
+        esp = uc.reg_read(UC_X86_REG_ESP)
+        uc.mem_write(self.u32(esp), struct.pack("<4h", *CELL_RECT))
+        uc.reg_write(UC_X86_REG_ESP, esp + 4)
+        uc.reg_write(UC_X86_REG_EIP, PICTURE_RECT_AFTER)
 
     def _mouse_loc(self, uc, address, size, _):
         from unicorn.x86_const import UC_X86_REG_EAX, UC_X86_REG_EIP, UC_X86_REG_ESP
@@ -512,9 +539,31 @@ PINNED = {
     "chat_under_map_left": "L+mcamm N-- L-ChatBox- Hm- 0/0/1",
     "map_left_wheel": "L+mcamm W--m W+-m 0/0/1",
     "drag_cycle_map_left": "R+cc L+cc L-c- L+mcamm L-m- R-c- 0/27/0",
+    "btn_click": "L+IFaceButtonIFaceButton L-IFaceButtonpress- 0/0/0",
+    "btn_to_main": "L+IFaceButtonIFaceButton m-IFaceButton L-IFaceButton- 0/0/0",
+    "btn_to_main_no_move": "L+IFaceButtonIFaceButton L-IFaceButton- 0/0/0",
+    "btn_to_panel": "L+IFaceButtonIFaceButton m-IFaceButton L-IFaceButton- 0/0/0",
+    "btn_leave_return": "L+IFaceButtonIFaceButton m-IFaceButton m-IFaceButton L-IFaceButtonpress- 0/0/0",
+    "btn_right_click": "R+IFaceButtonIFaceButton R-IFaceButtonrpress- 0/0/0",
+    "btn_right_to_main": "R+IFaceButtonIFaceButton m-IFaceButton R-IFaceButton- 0/0/0",
+    "btn_left_right_main": "L+IFaceButtonIFaceButton R+IFaceButtonIFaceButton R-IFaceButton- L-IFaceButton- 0/0/0",
+    "btn_mid_click": "M+IFaceButton- M-IFaceButton- 0/0/0",
+    "btn_extra_click": "X+IFaceButton- X-IFaceButton- 0/0/0",
+    "btn_wheel": "W--- 0/0/0",
+    "btn_chat": "L+IFaceButtonIFaceButton N-- L-ChatBox- L+cc L-cclick- 0/0/0",
+    "panel_left_to_btn": "L+IFaceOptions- L-IFaceButton- 0/0/0",
+    "main_left_to_btn": "L+cc L-cclick- 0/0/0",
+    "drag_to_btn": "R+cc R-c- 0/27/0",
+    "drag_click_btn": "R+cc L+cc L-c- R-c- 0/27/0",
+    "greyed_click": "L+IFaceButton- L-IFaceButton- 0/0/0",
+    "greyed_right_click": "R+IFaceButton- R-IFaceButton- 0/0/0",
+    "greyed_to_main": "L+IFaceButton- L-c- 0/0/0",
+    "greyed_right_to_main": "R+IFaceButton- R-c- 0/0/0",
+    "greyed_left_right_main": "L+IFaceButton- R+cc R-c- L-IFaceButton- 0/27/0",
 }
 ENTRY = {"L+": ON_L_DOWN, "L-": ON_L_UP, "R+": ON_R_DOWN, "R-": ON_R_UP, "~": ON_MOVE,
-         "M+": ON_M_DOWN, "M-": ON_M_UP, "X+": ON_X_DOWN, "X-": ON_X_UP}
+         "M+": ON_M_DOWN, "M-": ON_M_UP, "X+": ON_X_DOWN, "X-": ON_X_UP,
+         "m": ON_MOVE}
 KEYPAD = (0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28,
           0x61, 0x62, 0x63, 0x64, 0x65, 0x66, 0x67, 0x68, 0x69)
 DRAG = (("R+", MAIN), ("D", MAIN2))
@@ -641,6 +690,40 @@ def panels():
     return tuple(out)
 
 
+# Two buttons of the options' grid: its first cell, clear, and its first
+# column's last, greyed (`flags & 8`, `Window::is_enabled` 0).
+BUTTON, GREYED = (32, 936), (32, 1058)
+
+
+def buttons():
+    """Item 5514's chains: a button of the bar pressed, left, come back to
+    and let go, `m` a move run whole (the button's own, under its capture)."""
+    b, g, opt = BUTTON, GREYED, PANELS[2][1]
+    return (
+        ("btn_click", 1, (("L+", b), ("L-", b))),
+        ("btn_to_main", 1, (("L+", b), ("m", MAIN), ("L-", MAIN))),
+        ("btn_to_main_no_move", 1, (("L+", b), ("L-", MAIN))),
+        ("btn_to_panel", 1, (("L+", b), ("m", opt), ("L-", opt))),
+        ("btn_leave_return", 1, (("L+", b), ("m", MAIN), ("m", b), ("L-", b))),
+        ("btn_right_click", 1, (("R+", b), ("R-", b))),
+        ("btn_right_to_main", 1, (("R+", b), ("m", MAIN), ("R-", MAIN))),
+        ("btn_left_right_main", 1, (("L+", b), ("R+", MAIN), ("R-", MAIN), ("L-", b))),
+        ("btn_mid_click", 1, (("M+", b), ("M-", b))),
+        ("btn_extra_click", 1, (("X+", b), ("X-", b))),
+        ("btn_wheel", 1, (("W-", b),)),
+        ("btn_chat", 1, (("L+", b), ("N", b), ("L-", b), ("n", b), ("L+", MAIN), ("L-", MAIN))),
+        ("panel_left_to_btn", 1, (("L+", opt), ("L-", b))),
+        ("main_left_to_btn", 1, (("L+", MAIN), ("L-", b))),
+        ("drag_to_btn", 1, DRAG + (("R-", b),)),
+        ("drag_click_btn", 1, DRAG + (("L+", b), ("L-", b), ("R-", MAIN3))),
+        ("greyed_click", 1, (("L+", g), ("L-", g))),
+        ("greyed_right_click", 1, (("R+", g), ("R-", g))),
+        ("greyed_to_main", 1, (("L+", g), ("L-", MAIN))),
+        ("greyed_right_to_main", 1, (("R+", g), ("R-", MAIN))),
+        ("greyed_left_right_main", 1, (("L+", g), ("R+", MAIN), ("R-", MAIN), ("L-", g))),
+    )
+
+
 WHEEL_STEP = 1  # a notch: `mouse_wheel_sensitivity` is 1 on the packet
 MAP_DRAGGING, MAP_MOVING_CAM = 0x1324, 0x1320
 RETURNED = "returned"
@@ -739,7 +822,7 @@ def chain(rig, s, member, counted, events, more=False):
         elif ev[0] == "X":
             args = (1, x, y)  # the first extra button, `map_click(1 + 3)`
         else:
-            args = (x, y) if ev in ("L-", "R-", "M-", "~") else (0, x, y)
+            args = (x, y) if ev in ("L-", "R-", "M-", "~", "m") else (0, x, y)
         try:
             if ev == "H":
                 rig.received.append(rig.hit(x, y))
@@ -784,7 +867,7 @@ def main(argv):
     print(f"packet {packet}: frame {s.snap.frame}, who {who}, member {member} type {land[0][1]:#x}", flush=True)
     lines, pin, bad = [], [], 0
     rig = Rig(install, packet)
-    for table, more in ((CHAINS, False), (MORE, True), (panels(), True)):
+    for table, more in ((CHAINS, False), (MORE, True), (panels(), True), (buttons(), True)):
         for name, counted, events in table:
             rows = chain(rig, s, member, counted, events, more)
             trail = []

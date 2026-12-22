@@ -2,7 +2,7 @@
 """box_walk.py — which objects the original's box takes, on a packet.
 
     uv run tools/recomp/box_walk.py <install> <frame-snapshot.bin> <out> --boxes X0,Y0,X1,Y1,STEP,W,H[;...] [--who N[,N]] [--walks [--donor <packet>]] [--table]
-    uv run tools/recomp/box_walk.py <install> <frame-snapshot.bin> <out> --cases <file> [--walks] [--live] [--on-screen] [--fog] [--unfiltered]
+    uv run tools/recomp/box_walk.py <install> <frame-snapshot.bin> <out> --cases <file> [--walks] [--live] [--on-screen] [--fog] [--unfiltered] [--aboard TYPE]
 
 Item 5457's oracle (`docs/CLIENT_INPUT.md` §97, `docs/CLIENT_FIDELITY.md`
 F06). A drag's release runs `Console::on_left_up@007cde90(x, y)`; with
@@ -55,6 +55,10 @@ reveal (`semaphore[0] & 0x42`), so the walk asks `is_seen`, a lobby's game
 building's on-screen byte (`+0x1c`), so a box off the packet's own view
 walks the buildings the renderer's cull left out of that view;
 `UnitOut::around_bounding_volume` asks no such byte.
+
+**`--aboard TYPE`** (item 5503, §112.8) gives the first unit aboard every
+unit that carries one the type `TYPE`: `0x32`, a Citizen, for the cull's
+worker-carrying transport, which no packet holds.
 
 **`--walks`** (item 5462, §99): the run goes on past the meet, through
 `SelectGroup::selection_sound@007162c0` (answered `ret`), and, with no
@@ -116,6 +120,7 @@ RET4 = bytes([0xC2, 4, 0])
 ITEM_OX_AT, GOOD_OX_AT = 0x9DC, 0x9E0
 BUILDINGS_AT = 0x49  # `GroupData::buildings`, its owner byte after it
 PREFS = 0xECD030 + 0x34  # `?player_profile@@3UPlayerProfile@@A` `+0x34`, read at `7ce6e8`
+INSIDE_DOWN, INSIDE_DOWN_WHO = 0x28, 0x3E  # `ObjectData`'s first object aboard
 ON_SCREEN_AT = 0x1C  # `SubObjectOut::is_on_screen@+0x70`'s byte
 KEYS = {"s": "10", "c": "11", "a": "12"}  # `shift_key`, `ctrl_key`, `alt_key`'s virtual keys
 # `--donor`: `MiscAccess::graphic_pieces`, its `data_pieces` (`+0x718`, a
@@ -181,16 +186,19 @@ class Rig:
         import step4
         from difftest import EmuMachine, load_into_unicorn
         from image import Image
+        from snapshot import seat_page
         from unicorn import UC_HOOK_CODE, UC_HOOK_MEM_WRITE
 
         self.s, self.step4 = s, step4
         exe = os.path.join(s.install, "riseofnations.exe")
         self.m = EmuMachine(callfn.Image(exe), Image(exe).imports())
-        load_into_unicorn(self.m, callfn.Image(exe), s.snap)
+        skipped = load_into_unicorn(self.m, callfn.Image(exe), s.snap)
         self.m.patch_iat()
         self.uc = uc = self.m.uc
         (teb, _, _), _ = step4.find_teb(s.snap, s.snap.thread)
         step4.set_fs(uc, teb)
+        # The thread's own page, as `step4.py` seats it: a function's static reads `fs:0x2c`.
+        seat_page(uc, s.snap, teb, skipped)
         uc.hook_del(self.m.stub_hook)
         uc.mem_map(step4.FRAME_STACK, step4.FRAME_STACK_SIZE)
         self.undo, self.stop = [], None
@@ -302,9 +310,22 @@ def cases(path):
                (0, []) if held == "-" else (int(owner), [int(o) for o in members.split(",")]), tuple(int(v) for v in box[:4]))
 
 
+def aboard(s, want):
+    """The pokes that give the first unit aboard each unit that carries one the type `want` (`--aboard`): its type
+    pointer (`+0x18`) is the first of that type's on the packet."""
+    units = {who: {o: p for o, _t, p, _x, _y in objects_of(s.mem, s.g["objects"], who) if o < 2000} for who in range(8)}
+    held = [p for by_o in units.values() for p in by_o.values()]
+    types = {s.mem.u32(s.mem.u32(p + 0x18) + 4): s.mem.u32(p + 0x18) for p in held}
+    if want not in types:
+        sys.exit(f"box_walk.py --aboard: no unit of type {want:#x} on the packet")
+    first = [units.get(s.mem.u8(p + INSIDE_DOWN_WHO), {}).get(s.mem.s16(p + INSIDE_DOWN)) for p in held
+             if s.mem.s16(p + INSIDE_DOWN) >= 0]
+    return [(p + 0x18, struct.pack("<I", types[want])) for p in first if p]
+
+
 def worker(job):
     """One process's share of the rows, on one machine: `[(row, answer, stop), ...]`."""
-    install, packet, donor, walks, live, on_screen, fog, unfiltered, rows = job
+    install, packet, donor, walks, live, on_screen, fog, unfiltered, ferried, rows = job
     s = Seat(install, packet, 0)
     extra, grafted = graft(s, donor) if donor else ([], [])
     if live or fog:
@@ -312,6 +333,8 @@ def worker(job):
         extra = extra + [(s.semaphore, bytes([s.held_semaphore & ~off]))]
     if unfiltered:
         extra = extra + [(PREFS, struct.pack("<I", s.mem.u32(PREFS) & ~0x200000))]
+    if ferried:
+        extra = extra + aboard(s, int(ferried, 0))
     if on_screen:
         extra = extra + [(p + ON_SCREEN_AT, b"\x01") for who in range(8)
                          for o, _t, p, _x, _y in objects_of(s.mem, s.g["objects"], who) if o >= 2000]
@@ -345,7 +368,7 @@ def main(argv):
     with resource_budget.fanout(min(8, 1 + len(todo) // 8), label=f"box_walk {packet}", memory_mib_each=3072) as width:
         numbered = list(enumerate(todo))
         jobs = [(install, packet, opt("--donor"), walks, "--live" in argv, "--on-screen" in argv, "--fog" in argv,
-                 "--unfiltered" in argv, numbered[k::width])
+                 "--unfiltered" in argv, opt("--aboard"), numbered[k::width])
                 for k in range(width)]
         with ProcessPoolExecutor(width) as ex:
             shares = list(ex.map(worker, jobs))
@@ -372,6 +395,8 @@ def main(argv):
         elif a is None or a[1] or any(v != -1 for v in a[2:]):
             rows.append([str(who)] + box + answer)
     flags = " ".join(f for f in ("--walks", "--live", "--on-screen", "--fog", "--unfiltered") if f in argv)
+    if opt("--aboard"):
+        flags += f" --aboard {opt('--aboard')}"
     if table:
         head = (f"# box_walk.py's print: {'/'.join(os.path.abspath(packet).split('/')[-3:-1])}, frame {frame}, "
                 + (f"--cases {flags}".rstrip() if by_case else f"--boxes {opt('--boxes')} --who {opt('--who') or 0} {flags}".rstrip())

@@ -898,9 +898,7 @@ pub(crate) mod init_tests {
     const SURF_INIT_AGREE: [usize; 5] = [1193, 1205, 1204, 1205, 1205];
 
     pub(crate) fn install() -> Option<rondata::Install> {
-        let root = std::env::var_os("RON_INSTALL")
-            .map(PathBuf::from)
-            .unwrap_or_else(|| PathBuf::from("../../game"));
+        let root = crate::driven::install_path();
         let inst = rondata::Install::new(root);
         inst.looks_valid().then_some(inst)
     }
