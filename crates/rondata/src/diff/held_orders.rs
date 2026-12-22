@@ -81,7 +81,12 @@ struct Effect {
     packages: usize,
     first: i32,
     parted: Option<(i32, Vec<String>)>,
+    /// The lines still apart [`LASTING`] frames on.
+    lasting: Vec<&'static str>,
 }
+
+/// The frames past its first parting a twin is walked on.
+const LASTING: i32 = 100;
 
 /// **Each kind's effect on our walk of `orders`' file.**
 fn effects(
@@ -121,6 +126,7 @@ fn effects(
                     packages: n(orders),
                     first: frame,
                     parted: None,
+                    lasting: Vec::new(),
                 });
             }
         }
@@ -147,6 +153,16 @@ fn effects(
         let ours = state::adlers(&built.sim, &look, &tribes);
         twins.retain(|(k, b, _)| {
             let theirs = state::adlers(&b.sim, &look, &tribes);
+            if let Some((f, _)) = out[*k].parted {
+                if frame + 1 < f + LASTING {
+                    return true;
+                }
+                out[*k].lasting = (0..12)
+                    .filter(|&i| ours[i] != theirs[i])
+                    .map(|i| crate::checksum::CHECKSUM_LINES[i].0)
+                    .collect();
+                return false;
+            }
             if ours == theirs {
                 return true;
             }
@@ -165,8 +181,11 @@ fn effects(
                         let at = a.bytes.iter().zip(&z.bytes).position(|(a, z)| a != z);
                         let at = at.unwrap_or_default() & !3;
                         let word = |b: &[u8]| {
-                            let w = b.get(at..at + 4).and_then(|b| b.try_into().ok());
-                            w.map_or(0, i32::from_le_bytes)
+                            let mut w = [0; 4];
+                            for (w, b) in w.iter_mut().zip(&b[at..]) {
+                                *w = *b;
+                            }
+                            i32::from_le_bytes(w)
                         };
                         format!(
                             "{name} {}/{}+{at:#x} {} without {}",
@@ -184,7 +203,7 @@ fn effects(
                 });
             }
             out[*k].parted = Some((frame + 1, rows));
-            false
+            true
         });
     }
     out
@@ -220,6 +239,9 @@ const WORKS_AFTER: i32 = 40;
 const ARM_AFTER: i32 = 60;
 /// A Caravan's route.
 const TRADE_AFTER: i32 = 80;
+/// The Caravan's `TypeIndex`, the one unit a trade is given to
+/// (`Group::action_trade@00701cc0`'s `is(CARAVAN)`).
+const CARAVAN: i32 = sim::groups::trade_view::TYPE_CARAVAN;
 /// The siege on the ground at the enemy's city.
 const GROUND_AFTER: i32 = 300;
 /// The Airbase's two.
@@ -245,6 +267,12 @@ fn package(frame: i32, objects: Vec<i16>, cmd: Command) -> Vec<Order> {
     vec![(frame, 0, vec![Command::Group { who: 0, objects }, cmd])]
 }
 
+/// Whether a building type is a city's.
+fn is_city(s: &sim::Sim, t: usize) -> bool {
+    let ident = s.tables.build_types[t].ident;
+    matches!(ident, Ident::Village | Ident::Town | Ident::Metropolis)
+}
+
 /// Slot 0's live, finished buildings of `ident`, by object number.
 fn standing(s: &sim::Sim, ident: Ident) -> Vec<i16> {
     let mut v: Vec<i16> = s
@@ -265,7 +293,7 @@ fn standing(s: &sim::Sim, ident: Ident) -> Vec<i16> {
 /// be queued is, at slot 0's lowest-numbered building that queues it.
 fn works(s: &sim::Sim, frame: i32, capital: sim::Pos, type_index: &[i32]) -> Vec<Order> {
     let tree = &s.tables.tech_tree;
-    for ident in [Ident::SiegeFactory, Ident::Airbase] {
+    for ident in [Ident::Factory, Ident::Airbase] {
         let Some(t) = s.tables.build_types.iter().position(|b| b.ident == ident) else {
             continue;
         };
@@ -326,7 +354,7 @@ fn arms(s: &sim::Sim, frame: i32, r: usize) -> Vec<Order> {
     let tree = &s.tables.tech_tree;
     let mut out = Vec::new();
     for (k, (ident, domain)) in [
-        (Ident::SiegeFactory, Domain::Land),
+        (Ident::Factory, Domain::Land),
         (Ident::Airbase, Domain::Air),
     ]
     .into_iter()
@@ -467,14 +495,32 @@ fn every_order(s: &sim::Sim, frame: i32, capital: i16, type_index: &[i32]) -> Ve
                 .units
                 .iter()
                 .filter(|u| u.owner == 0 && u.alive() && u.inside.is_none())
-                .filter(|u| u.ty.is_some_and(|t| s.tables.unit_types[t].kind.trader))
+                .filter(|u| {
+                    u.ty.is_some_and(|t| s.tables.unit_types[t].type_index == CARAVAN)
+                })
                 .map(|u| u.index)
                 .min();
+            let near = (0, capital);
+            let ends = |mine: bool| {
+                s.buildings
+                    .iter()
+                    .filter(move |b| b.alive && (b.owner == 0) == mine && s.is_ally(0, b.owner))
+                    .filter(move |b| (b.owner, b.index) != near)
+                    .filter(|b| b.city.is_some() && b.ty.is_some_and(|t| is_city(s, t)))
+                    .map(|b| Some((b.owner, b.index)))
+            };
+            let far = ends(true)
+                .chain(ends(false))
+                .chain([None])
+                .find(|&far| !s.verify_trade(0, near, far));
+            let Some(far) = far else {
+                return Vec::new();
+            };
             let route = Command::Trade {
                 ox: i32::from(capital),
                 whom: 0,
-                oxx: -1,
-                whose: -1,
+                oxx: far.map_or(-1, |(_, o)| i32::from(o)),
+                whose: far.map_or(-1, |(p, _)| i32::from(p)),
                 queued: i32::from(QUEUE_NEW),
             };
             package(frame, caravan.into_iter().collect(), route)
@@ -601,7 +647,7 @@ mod tests {
                     held += &format!(
                         "HELD {f}: army {} siege {} base {} over {}\n",
                         crate::diff::held_fought::soldiers(s).len(),
-                        n(Ident::SiegeFactory),
+                        n(Ident::Factory),
                         n(Ident::Airbase),
                         s.game_over()
                     );
@@ -610,6 +656,9 @@ mod tests {
             },
         );
         eprint!("{held}");
+        for (f, _, c) in w.orders.iter().filter(|o| o.0 % 600 == WORKS_AFTER) {
+            eprintln!("WORKS {f} {:?}", c.last());
+        }
         let got = effects(&inst, &loaded, &rec, &w.orders, &KINDS, 24_000);
         for kind in KINDS {
             match got.iter().find(|e| e.kind == kind) {
