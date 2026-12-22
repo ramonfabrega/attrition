@@ -1476,9 +1476,16 @@ pub(crate) const THIRTY_EIGHTH_SCORES: [Option<super::held_out::FirstScore>; 8] 
             ],
             over: None,
         },
+        // Item 5533: `Build::activate`'s head asks for the Chinese bonus with
+        // the city count one up, so who 6's first city `6/2000` is a Large
+        // City on 1348 (`type` 415, `myhits` 2500, `mylos` 17, `pop` 3).
+        // `builds`, `leaders` and `world` part there no more; the next is
+        // `leaders` alone on 1663.
         moved: Some(super::held_out::Score {
             states: 12005,
-            agreed: [9533, 9533, 12005, 12005, 12001, 9603, 9533, 1923, 9533, 9818, 10771, 1683],
+            agreed: [
+                9533, 9533, 12005, 12005, 12001, 9603, 9533, 1923, 9533, 9818, 10771, 1683,
+            ],
             first: &[
                 ("units", (9533, Some(191364761), 1462307153)),
                 ("builds", (9533, Some(181363310), 1934385704)),
