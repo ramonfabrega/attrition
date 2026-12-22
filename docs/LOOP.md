@@ -502,7 +502,9 @@ a term with both sides' values is not one of the two, the item after it
 builds before it reads, and three landings running with no build end the
 line. **The count of games whole is never the number** (DECISIONS 151 §1):
 a landing that moves its row's first parting has moved one. **A measure an
-item carries beside its build, left unbegun by two landings, is minted as an item of its own** (DECISIONS 169 §6). **A
+item carries beside its build, left unbegun by two landings, is minted as an item of its own** (DECISIONS 169 §6). **An
+instrument that is not on disk at an item's minting is the whole item, its count the table as found, and its build is
+minted at its booking** (DECISIONS 208 §3). **A
 fidelity item names in its first act the comparison that moves its row**
 (DECISIONS 197 §6), **and a row's state is its weakest claim inside its
 question** (DECISIONS 200 §5; `docs/CLIENT_FIDELITY.md` §1). **A landing

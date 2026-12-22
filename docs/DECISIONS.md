@@ -234,6 +234,7 @@ is append-only and amended in place, as it always was.
 
 - 206 standing — the pass of 2026-12-21, second: the thirty-sixth folds 8 of 8 and ours ends two of its eight games (`GAME_END` 145 of 151); a fidelity row moves up at a pass; the client tests' process storm ended, `Host creations:` on every gate; a launch holds the display awake; a fix-after is written into an item
 - 207 standing — Ramon's word of 2026-12-21: the driver and the lanes on Opus 5.6 with nothing else moved; the original always wins where ours stands in its place
+- 208 standing — the pass of 2026-12-21, third: a drain's push makes its handover in the same command; a person's game is read against the build that played it; an instrument and its build are two items; the mouse's hit test is a list of windows and P21 is counted by a press; the original did not start on the capture lane and the thirty-seventh is untaken; the first Opus 5.6 tranche measured
 
 ## 1. Fidelity before divergence
 
@@ -25477,3 +25478,122 @@ for it and its longest-prefix match hands it to `claude-opus-5` (5 and
 added, and the pass that measures the first 5.6 tranche reads `lore
 usage --by model` before it quotes a price. What the original binds
 where `keys::OURS` still lists F3 and the arrows: 5491's lane reads it.
+
+## 208. A drain's push makes its handover, a person's game is read against the build that played it, an instrument and its build are two items, and a stall before the window (2026-12-21, third)
+
+*The pass of 2026-12-21, third, the `steer` row (eca7ec98) on Fable 5.2,
+from 23:07 −05:00, off the tranche of 2026-12-21 (`commander` fd6f00ab,
+the first on Opus 5.6, twenty landings), drained whole at `1002cd0de`
+(`gate-drain-1231.log`) and handed over at `ded2ad393`. The record is
+`docs/audit/2026-12-21-fable-pass-forty-first.md`. Ramon came on the row
+at midnight with a question about where the project goes; its answer is
+in the record's "For Ramon" and decides nothing here.*
+
+**§1. A drain's push makes its handover in the same command.** At 21:24
+the driver pushed its drain, reaped its lanes, wrote "I'm handing over to
+the pass now" and ended its turn; `handover.py to` was never called, the
+watcher waited by design (it wakes a conversation that ends on an API
+error), and the loop stood until Ramon cleared the row at 23:03.
+`handover.py push <gate log> --then <row> --opener-file <file>` now calls
+`to`'s own function once the push is read back, with no model turn
+between. **Its tooth**: a whole gate's push with no `--then`, where the
+gated commit's landings are at the backstop or its queue's opener names
+the other row, pushes and then exits 6 with the command owed printed
+(`handover_owed`; read on the logs of 2026-12-20 to 21, every green drain
+names `steer` and every green pass `commander`, where the backstop alone
+misses four drains and every pass). `to` reads its opener before it reaps
+anything. The watcher was the second choice: no rule it can read tells a
+row a person is typing in from an idle one. Not built: the tooth does not
+see a builder of the row's own still out.
+
+**§2. A person's game is read against the build that played it.**
+`against_original.py` built the scorer in the tree and scored with it,
+and the app Ramon plays on 2026-12-22 is 481b08811, five simulation
+commits behind: its simulation drops a Caravan's trade and a ground
+attack that the tree and the original obey, so "No line parts" could
+print for a game he did not see (reader E's E1, confirmed at the
+source). The command takes `--app-commit`, builds that commit's scorer
+once under `~/Library/Caches/attrition/scorer-<sha>/`, scores the take
+with both and says where they differ; `build_app.py` stamps the bundle
+from here on, and a bundle with no stamp and no flag is said in the
+print's first line. It lists every kept game, sets ours' end beside the
+original's by `game_end.rs`'s own relation, prints the scorer's next
+take and the order nearest a parting, and asks the console again when
+the lane comes free. **The runner refused any `--end-frame` past 24,000**,
+26:40 of play; it takes 216,000. No take past 24,000 has been made.
+The app is not rebuilt: that is Ramon's to ask.
+
+**§3. An instrument and its build are two items.** Six of the tranche's
+twenty landings (5487, 5490, 5491, 5493, 5494, 5507) ended at their
+first act near 200 k with no build begun, and each build booked after
+(5498, 5501, 5505, 5506) landed whole in one context. An input or
+fidelity item whose first act is a table the original's own function
+prints, and which is not on disk at its minting, is booked as the
+instrument alone, its count the table's rows as found; the build is
+minted at its booking with the red rows as its count. An item whose
+instrument is on disk (5511's chains) is one item. 5512 and 5513 are
+minted so.
+
+**§4. The mouse's hit test is a list of windows, and P21 is counted by a
+press.** F09 stays Divergent, a fifth time in five passes: with the
+right released over a panel after a cycle the original issues nothing
+and keeps `dragging` 2 (run on run1164's packet by reader D), and ours
+issues the formation's move, because `App::mouse_window` names the
+minimap and "everywhere else". What ends the series is the original's
+list (the console, the minimap and its frame, the bar's three panels,
+the resources strip, the modal window on top), item 5511, which takes
+5505a with it. F06 stays Divergent on the same list (a left press on a
+panel dragged out boxes) and F38 on F10 in a decided game. **P21's 310
+compares rows of two tables**: ctrl M is entry 301 and ours' mute takes
+the key before the layer sees it. The number stands as the table's
+until item 5512 presses each row through the window; by entry 207 §2
+the mute gives up the key in item 5509. No fidelity row moved, and
+`Client fidelity:` reads 6, 10, 10, 13, 3.
+
+**§5. The original did not start, and the thirty-seventh is untaken.**
+From 23:19 the capture lane stalled before frame 0 on both pool lanes:
+run2850 and run2854 side by side, each relaunched once at 600 s, then
+run2850 alone on a quiet host and its relaunch. The game's process
+lives at a tenth of a per cent of a core, makes no window, and its
+`wine.log` ends ahead of DXVK's `info: Game:`, earlier than the stall
+of entry 206 §2. Ruled out by a probe each, and written in
+`docs/ORACLE.md`, "A stall before the window": the display (awake and
+held), a dialog, a wake and a `set frontmost` mid-stall, DNS and the
+service hosts, load and a second game, the five settings files the
+pass's compressor had compressed on lane 1, the install and the run
+directory. **The cause is not established.** No capture is booked
+until the probe take runs (the queue's handoff names it), and a pass
+or a driver that finds it running takes rows 2008 to 2015 on run2850
+to run2857. Reader A's A7 goes with them: row 2014 joins the chairs'
+coverage test, and rows 2012 and 2014 close on ticks that do not say
+which way they ended.
+
+**§6. The tranche, measured, and the supply.** Twenty landings on four
+seats in 5.8 hours; eleven booking gates and none red, where the last
+five tranches had two to five; a landing 54 requests against 83, a peak
+of 318 k against 210 k, nine sessions deep and two past the clear at
+400 k, 57 minutes on the clock against 66, 10 at work. `lore` prices
+`claude-opus-5-6` by its longest prefix, the older Opus's table (checked
+against the row's own tokens), so the tranche's 210.92 USD is about 117
+at entry 207 §1's rates, 6.2 a landing against 5.1. One tranche on a
+different mix of items decides nothing of the model; the roster is
+Ramon's. `GAME_END`'s test asserted nothing once one recording did not
+read (reader B's B7): it judges the rows it walked. The merge-pin guards
+matched a row as a substring (B15): they match the pin's last segment.
+**The supply**: parity takes 5508, the thirty-eighth's lister on the
+ends outside `process_victory` (5510: `ELIMINATION` 0, 2 and 3, a
+resignation, the Tech Race, the income with no teams) and an instrument
+of the order handlers a scored game enters (5513; the pinned traces
+enter 50 of 83). The client takes 5511, 5503, 5509, 5512, then 5495 to
+5497, each amended by its reader's rows.
+
+**Not established.** Why the original stalls, and whether it is this
+host's state tonight or a fault that will stand tomorrow. That the
+window's own `exiting` closes a kept game: the app's copy quit cleanly
+on an Apple Event, and no game could be started in it under the lock
+screen. Whether a declared game's Global Government research completes
+(B3). The winners of rows 2008 to 2013: the checksum sets stop one
+state short of the verdict. The readers' rows are written into their
+items as readings, run where the report says so; the pass read D1, D2,
+E1, E2 and B7 again at ours' source and ratified none at the address,
+so the ledger stands at 6.

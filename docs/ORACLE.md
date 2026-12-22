@@ -2230,6 +2230,47 @@ turned` line and the `PreventUserIdleDisplaySleep` count, per relaunch and in
 not move `tools/gamelog/away.sh`'s HID idle reading: it read 5165 right after
 the 13:31:08 wake.
 
+**A stall before the window** (2026-12-21 23:19 to 2026-12-22 00:10 −05:00,
+the pass; `docs/DECISIONS.md` entry 208 §5). A second stall, and not the
+display's: the launch line woke and held the display (`pmset -g log`: on at
+23:19:11; `CGDisplayIsAsleep` 0) and three launches still stalled, each
+relaunched once at 600 s: run2850 on lane 2 and run2854 on lane 1 side by
+side, then run2850 alone on lane 1 on a quiet host. Every `wine.log` ends on
+its line 173, MoltenVK's first `Created VkInstance`, where a good run's line
+174 is DXVK's `info: Game:`, so the game never reaches `System::init_graphics`
+(the display's stall sat later, on `Using 10 compiler threads`). The process
+lives at 0.1 to 0.2 % of a core; System Events lists two `wine` processes,
+not visible, with no window; the run's `Logs/` holds `steam_output.txt` alone,
+where a good run adds `gamespy.txt`; `lsof` at the stall shows that file
+open, a `com.apple.netsrc` control socket, one unix socket, one unbound UDP
+socket and no TCP. A good run's first entries between the string tables and
+the graphics are `SyncLogger::initialize`, `Game::load_steam_net_lib`,
+`NetSys::init_system` and `MultiplayerManager::Instance`, which is where the
+stall most likely sits and is not shown: **the tracer's log is buffered, and
+its last record on disk is where it last flushed, never where the game
+stopped** (the first reading here, "inside the telemetry's HTTP request",
+was that mistake).
+
+Ruled out, a probe each (`~/Library/Caches/attrition/pass-1231/STATE.md`
+has the commands): a sleeping display; a dialog (no window but
+`loginwindow`'s, and a screenshot through the driver shows the lock screen
+alone); `caffeinate -u -t 5` mid-stall, which freed the display's stall and
+did nothing here; `set frontmost` of the `wine` processes, ignored; DNS for
+every host name in the executable and its networking libraries, and TCP 443
+to each that resolves; a proxy in the launching session's environment (`open`
+hands the driver the caller's); load and a second game at once; the five
+settings files the pass's compressor had compressed on lane 1 an hour
+before (`autostart.ini`, `synclogger.ini`, `LoadTiming.xml`,
+`StateBackup/state.dat`, `check.ini`: decompressed in place before a
+relaunch, which stalled the same, and lane 2's were never compressed); the
+install (no file changed since 18:05) and the run directory (the files of
+run2849b's). The screen was locked from 11:51:03, under every good take of
+the day (13:31 to 13:40, 17:45, 18:02), and no real capture ran between
+18:04 and 23:19. **Not established: the cause.** What a next probe would
+ask: `lsof` and `sample` again with the screen unlocked; one launch with
+`WINEDEBUG=+winsock,+winhttp,+module` in the launching shell; the tracer
+with its buffer flushed on every record.
+
 ### What runs, established by running it
 
 - **The prefix boots and the paths need no re-plumbing.**

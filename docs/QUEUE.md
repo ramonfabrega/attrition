@@ -11,7 +11,7 @@ it by items (18 at 8 lines, the handoff 34). **A finding that names no
 score stays in its item's journal**: only the headline's frame, a floor, or a takes-chain books here.
 
 ## Where things stand
-*2026-12-21, **the tranche (`commander` fd6f00ab, the first on Opus 5.6), off the second pass of 2026-12-21: twenty landings, 5484 to 5507, and drained.** **Ours ends every game the original closes**: `GAME_END` 145 → 151 of 151 (5484 the score goal and the income, 5485 the time limit, 5486 the chairs). Parity stands 296 of 296, and no floor fell. **The thirty-seventh is declared** (5487's lister of 24 ways, 5504's mint): rows 2008 to 2015, its eight takes the pass's (run2850 reserved, with the seven after it). **The ledger 19 → 6**, the six the items below hold. The order kinds that act in the simulation 34 of 47 as found, 43 of 48 now (5498, 5499; run1029 and run1060 back two). The client: P21 294 → 310 of 360 (5491, 5506); the box 992 of 992 and 80 of 80 (5493, 5501); the mouse's 82 chains 62 → 82, F09's six rows built (5494, 5505); a person's game is kept and read against the original by one command (5500, 5502), `Play:` 30 of 31; the hot-key group's keys run on the packet, not built (5507). No fidelity row was moved: F09 is the pass's to read. The fix-afters 13 → 0 (5489). Six lanes ended at their first act with no build, near 200 k. The gates: `gates/tranche-1231-gates.txt`; the lanes: `gates/tranche-1231-landings.txt`. **The windows**: the week 40 %, Fable's 26 %, at 20:11 −05:00; both reset 2026-12-26 11:00Z. The next mint is 5510, the next run 2858.* **The headline is parity: 296 of 296 games agree on the twelve state checksums, 291 of 291 distinct, thirty-six batteries closed, and ours ends all 151 of the games the original closes** (DECISIONS 132 §10, 206 §4; which row closed which battery, at which item, is `docs/audit/2026-12-18-queue-history.md`). **What stands closed is `docs/TRACKS.md`, "What stands closed"** (DECISIONS 186 §6): the milestone, the rules track, the start track and the renderer's rows, each one's count on its line below. **The stop is 99 % of the window** (`docs/LOOP.md`, the roster; DECISIONS 121). **The blind list: open 36** (never 373 · residue 337); lower map first — closed. Pools: AI §417–§419; GOLDEN §195–§198; MAPGEN none; RECGAME §98–§215, §98 to §213 assigned; CLIENT_INPUT §45–§120, §45 to §116 assigned.
+*2026-12-22, **the pass of 2026-12-21, third (`steer` eca7ec98, Fable 5.2), off the first tranche on Opus 5.6: no score moved, and the thirty-seventh's eight takes are still owed.** **The original has not started on this Mac since 23:19 −05:00 on 2026-12-21**: three launches on both pool lanes, each relaunched once, stalled before frame 0 with no window, `wine.log` ending ahead of DXVK's `info: Game:`; what was ruled out is `docs/ORACLE.md`, "A stall before the window", and the cause is not established. **No capture is booked until one take runs**: `zsh tools/battery_takes.sh <dir> item5504 heldout37 2850:2008` is the probe, and Ramon's game of 2026-12-22 is read on the same lane. Five Opus 5.6 readers read the twenty landings by crate (`gates/pass-1231-reader-{a,b,c,d,e}.md`): no booked score, pin or declared row is wrong as written; F09 (a fifth time, on the panels), F06 and F38 stay Divergent; P21's 310 counts ctrl M, which ours' mute takes first. Built: a drain's push makes its handover (`handover.py push --then`), a person's game is read against the build that played it (`against_original.py --app-commit`; the runner takes a game past 24,000 frames), `GAME_END`'s test judges the rows it walked, a merge pin matches a whole row. Minted: 5510 to 5513. The tranche: twenty landings in 5.8 hours, 11 gates and none red, 210.92 USD by `lore`, whose table prices the new id as the older Opus, about 117 at entry 207's rates. **The windows**: the week 41 %, Fable's 27 %, at 00:03 −05:00; both reset 2026-12-26 11:00Z. The next mint is 5514, the next run 2858.* **The headline is parity: 296 of 296 games agree on the twelve state checksums, 291 of 291 distinct, thirty-six batteries closed, and ours ends all 151 of the games the original closes** (DECISIONS 132 §10, 206 §4; which row closed which battery, at which item, is `docs/audit/2026-12-18-queue-history.md`). **What stands closed is `docs/TRACKS.md`, "What stands closed"** (DECISIONS 186 §6): the milestone, the rules track, the start track and the renderer's rows, each one's count on its line below. **The stop is 99 % of the window** (`docs/LOOP.md`, the roster; DECISIONS 121). **The blind list: open 36** (never 373 · residue 337); lower map first — closed. Pools: AI §417–§419; GOLDEN §195–§198; MAPGEN none; RECGAME §98–§215, §98 to §213 assigned; CLIENT_INPUT §45–§120, §45 to §116 assigned.
 Scoreboard: EastIndies 1851/1850 w1850 · GreatLakes 1772/1772 w1850 · GreatSahara 1850/1850 w1850
 Long captures: every word whole · 2
 Second pair: every word whole · 2
@@ -45,7 +45,7 @@ Play: 30 of 31 rows held by a test
 Recording: 50 of 50 round-tripped · the original plays ours: GreatLakes 24,000 of 24,000 frames in lockstep (run1560) · with a person's orders (move_to, queue_up, build): 24,000 of 24,000 frames in lockstep, 299 records whole, each order's effect equal on both sides (run1561, run1561a) · right presses: 300 of 300 frames, each effect equal (run1568) · a box: 300 of 300 (run1569) · an attack: 6,900 of 6,900 frames, 210 records whole, the blow's hits equal (run1571) · a follow: 6,900 of 6,900 (run1573) · a gather point: 7,000 of 7,000 frames, 300 records whole (run1598) · a chat: 7,000 of 7,000 (run1599) · a pause: 7,000 of 7,000 draws, 300 of 300 records whole (run1601) · sell and buy: 7,000 of 7,000 draws, 300 of 300 records whole (run1604) · a city's gather: 7,000 of 7,000, 300 of 300 (run1605) · an unqueue: 7,000 of 7,000, 300 of 300, the capital's queue equal (run1606) · a repeated group: 7,000 of 7,000, 300 of 300 (run1607) · a city's rename: 7,000 of 7,000, 300 of 300 (run1609) · a hot key: 7,000 of 7,000, 300 of 300, slot 0's group 1 equal before and after (run1610, run1611) · a garrison: draws 7,000 of 7,000, the Citizen inside `0/2000` on 6767 on both sides, 300 of 300 records (run1613; 4277) · a buildmask: draws 7,000 of 7,000, the capital's mask and re-queue equal, 300 of 300 records (run1614; 4277) · a come_out: 7,000 of 7,000 frames, 300 of 300 records, the Citizen's exit equal on 6781 (run1616) · a stance: 7,000 of 7,000, 300 of 300 (run1617) · the console's ai off: 7,000 of 7,000, 300 of 300, slot 1's Citizens' retarget equal on 6982 (run1618) · a disband: draws 7,000 of 7,000, 300 of 300 records, the corpse equal (run1623) · an auto-explore: draws 7,500 of 7,500, 700 of 700 records whole, the Scout's path equal from 6819 (run1627) · the picks (follow, gather, attack): 7,500 of 7,500, 700 of 700, each effect equal (run1656) · the picks' other arms (the Move pick's ground order, the guard, the ground `ATTACK_TO`, `BUILD_AT` on a Farm site): 7,500 of 7,500, 700 of 700, 40 of 40 effects (run1663) · a minted `set_transport`: 7,500 of 7,500, 700 of 700, no effect at level 0 on both sides (run1668) · a repair after an attack: 8,500 of 8,500, each effect equal (run1679)
 Checksum: instrument 15 of 15 lines (run1562 f91) · state 9 of 12 lines, 425,499 of 425,499 bytes · packets 107 of 195 · lines 1,053 of 1,053
 
-**Opener: the pass (`steer`), off the tranche of 2026-12-21 (`commander` fd6f00ab), whose tip is gated whole and pushed.** First act: `python3 tools/handover.py reap fd6f00ab`; the note is `~/Library/Caches/attrition/handover/opener-steer-1231.md`, with `for-the-pass-1221.md` beside it. **Ramon plays `Attrition.app` on 2026-12-22**: the app stays as built from 481b08811, and `python3 tools/against_original.py` reads his newest kept game once he says he is done. The next mint is 5510, the next run 2858.
+**Opener: the tranche (`commander`), off the pass of 2026-12-21, third (`steer` eca7ec98), whose tip is gated whole and pushed.** First act: `python3 tools/handover.py reap eca7ec98`; the note is `~/Library/Caches/attrition/handover/opener-commander-1231.md`. **Ramon plays `Attrition.app` on 2026-12-22**: the app stays as built from 481b08811, and when he says he is done `python3 tools/against_original.py --app-commit 481b08811` lists his kept games and reads the newest; it needs the capture lane, which is down (the line above). The next mint is 5514, the next run 2858.
 
 ## The queue
 
@@ -53,50 +53,83 @@ In dependency order; **the roster is Ramon's** (DECISIONS 116, 128 §4). An item
 parenthesis: a `structure` item (`docs/STRUCTURE.md` §1), a `render` item (`docs/RENDERER.md` §6), a `start` item
 (`docs/START.md` §5), an `input` item (`docs/CLIENT_INPUT.md`) or a rules item, and **whole** or scoped, which is what its
 lane's gate reads (DECISIONS 133 §2). A residue or chapter item books only when another track's frame needs one.
-**The lanes** (who is seated and what a freed seat takes; the standing rules are `docs/LOOP.md`, "The lanes" and "The chain"; this line as it stood to 2026-12-18, forty-one clauses with their decisions' numbers, is `docs/audit/2026-11-09-loop-retired-clauses.md`, "Retired 2026-12-18: the queue's lanes line"): no lane is out. After the pass a parity seat takes 5508; the client's seats take 5509, 5503, then 5495 to 5497, the second updating on the first's landings. **A fidelity item strikes ledger rows and leaves its row's state to the pass** (DECISIONS 206 §3). **Before a merge the driver asks `python3 tools/gates.py ~/Library/Caches/attrition/gates --ungated`** (DECISIONS 202 §5), **before a booking `python3 tools/book.py --check`** (203 §5), **and at each gate it reads `Host creations:`: `STORM` or `RESTART` goes to Ramon at once** (206 §2). **A fix-after stands in an item, never on this line** (206 §5). The fifth seat, the gate lane's, stands empty with no item, Ramon's (DECISIONS 198 §6). **A lane's row is reaped by `python3 tools/handover.py rm <ref> <the gate's log>`** (DECISIONS 201 §6).
+**The lanes** (who is seated and what a freed seat takes; the standing rules are `docs/LOOP.md`, "The lanes" and "The chain"; this line as it stood to 2026-12-18, forty-one clauses with their decisions' numbers, is `docs/audit/2026-11-09-loop-retired-clauses.md`, "Retired 2026-12-18: the queue's lanes line"): no lane is out. After the pass the parity seats take 5508 and 5510, a freed one 5513; the client's seats take 5511 and 5503, then 5509, 5512 and 5495 to 5497, the second updating on the first's landings (5511 and 5509 hold `main.rs` in turn). **No item books a capture while the stall of 2026-12-21 stands** (`docs/ORACLE.md`), and a drain's last act is `handover.py push <log> --then steer --opener-file <file>` (DECISIONS 208 §1). **A fidelity item strikes ledger rows and leaves its row's state to the pass** (DECISIONS 206 §3). **Before a merge the driver asks `python3 tools/gates.py ~/Library/Caches/attrition/gates --ungated`** (DECISIONS 202 §5), **before a booking `python3 tools/book.py --check`** (203 §5), **and at each gate it reads `Host creations:`: `STORM` or `RESTART` goes to Ramon at once** (206 §2). **A fix-after stands in an item, never on this line** (206 §5). The fifth seat, the gate lane's, stands empty with no item, Ramon's (DECISIONS 198 §6). **A lane's row is reaped by `python3 tools/handover.py rm <ref> <the gate's log>`** (DECISIONS 201 §6).
 
-5509. **The build of the hot-key group's keys** (an input item, scoped; CLIENT_INPUT §116.5; the client's first freed
-seat). Item 5507 ran the handler whole on run1164's packet (`tools/recomp/recall_keys.py`, 255 rows) and built none.
-§116.5 is the plan, six steps: each leader's capital in F1's slot before the first frame (`crates/sim`), ctrl shift's
-empty and ctrl's screen group, the plain and the shift recall, the second press's camera and its pan, F3 out of the
-pause (P has it in the original and in ours), and the row. The screen group's order carries the camera's floats: §1's
-rounding rule is met or amended, said in the journal. Its count is the row it mints in `docs/PLAY.md`, 30 of 31 →
-31 of 32.
+5511. **The mouse's hit test is the original's list of windows** (an input item, scoped; CLIENT_INPUT §107, §115; the
+client's first seat). F09 fell a fifth time, on the panels: ours' `App::mouse_window` names the minimap and
+"everywhere else", and the original's names the bar's three panels, the resources strip and the modal window on top
+(the chat box, a popup, the game menu), each taking its presses, releases and notches. First act: reader D's chains
+(`gates/pass-1231-reader-d-scratch/x.py`; D1 to D5 and D10 of `pass-1231-reader-d.md`, 5505a with them) as rows of
+`mouse_capture.py` and pins of `driven::capture`, red; then the build. A right click on the bar moves the army today
+(D2) and a left press on a panel dragged out boxes (D10, F06's). Its count is the chains, 82 of 82 with the new rows.
 
 5503. **A building seen only under construction is boxed by its construction volume** (an input item, scoped;
-CLIENT_INPUT §112; a freed client seat). In a game with fog a seat that saw a building only half built gets, in the
-original, that stage's volume (`WallOut::is_force_construction@0063e220`); ours always takes the finished piece's.
-As found: run2538's fog table agrees on 2,998 of 3,010 boxes, all twelve misses on building 6/2005, and with that
-volume put in by hand on 3,010. It wants one door of the sim (`BuildData::is_now_seen`, and the seat's
-`ever_seen_completed` under the stored ally mask). By its callers the press's score and the drawing ask the same
-function, and neither is compared: both are in it. Its count is 2,998 → 3,010.
+CLIENT_INPUT §112; the client's second seat). As found: run2538's fog table agrees on 2,998 of 3,010 boxes, all twelve
+misses on building 6/2005. **Read D13 first** (`gates/pass-1231-reader-d.md`): the piece is one scaffold by the type
+and the finished piece's size (`GraphicPieces::get_construct_gpiece`), never "that stage's"; `BuildData::is_now_seen`
+takes `visible` and `infiltrated` ahead of the fog; an observer is a fourth exit; the function has seven readers, four
+of them drawing. It wants one door of the sim. With it 5489b (`run2538_walk` and about 75 client tests pass on a named
+install that is missing) and 5493a. Its count is 2,998 → 3,010.
 
-5495. **F42: the console's `previous`, a forwarded key's line, ctrl Backspace** (an input item, scoped; a freed
-client seat). A-16's three rows (`ConsoleWin::parse_cmd` :109 writes `previous` for every matched word), and
-entry 4, the console's third toggle. First act: `driven::console` compares all nine of `console_keys.py`'s
-columns, where it compares two, red on what that shows. Its count is the ledger, − 4.
+5509. **The build of the hot-key group's keys** (an input item, scoped; CLIENT_INPUT §116.5; a freed client seat,
+after 5511). Item 5507 ran the handler on run1164's packet (`recall_keys.py`, 255 rows) and built none. §116.5's six
+steps, **amended first by reader C's C2 to C6 and C11** (`gates/pass-1231-reader-c.md`; C2 and C3 run): a plain recall
+runs `Options::reset` and a shift or screen recall does not; alt with a nation's digit opens the diplomacy screen,
+whose sound §116.1's 320 is; ctrl alt with a digit stores nothing; a shifted digit arrives as its symbol; the F keys
+after the person's game is over; F1 under the `~` console hides it. **Ctrl M is entry 301, and ours' mute leaves the
+key** (C1; DECISIONS 207 §2). Its count is the row it mints in `docs/PLAY.md`, 30 of 31 → 31 of 32.
 
-5496. **F41: the chat box's `result` outlives a game** (an input item, scoped; a freed client seat). A-16's row:
-a second writer at `Options::exec` :719, and a box that is never built again, where ours resets each game. First
-act: `chat_release.py` over two games, the first's last line closed with Escape; and the default key map's
-entries for options 0x52 to 0x55 read, which settles whether a key reaches the second writer with the box open.
-Its count is the ledger, − 1.
+5512. **P21 counted by a press** (an input item, scoped, an instrument; a freed client seat). The keys' 310 of 360
+compares two tables' rows and never the window's path, so ctrl M counted while the mute took it (reader C's C1). A
+driven test presses every `answered()` row through `App::key` with its kind selected and reads the order minted or the
+page opened; the rows red there are the build, minted at its booking. With it C12 (ctrl E leaves a build page up), C13
+(the panel's keys still mint in a decided game), C14 (four of the 155 rows take their expected side from ours'
+greying) and C16. Its count is P21 by a press, as found, of 310.
 
-5497. **F40: View Playback replays the game just played** (an input item, scoped; a freed client seat). The
-original's button sets a quit that runs the playback of the file just recorded, with its viewer window; ours
-records every window game in memory and has no viewer. The smallest step: the button replays that recording from
-frame 0 through the pump with order mints off, and A-16's row on a playback's box rides it. Held by the live game
-against its own playback, state for state, seen red on one perturbed package. Game Stats, about 6,400 lines of
-window and a recorder the sim does not keep, is not this item. With it 5492a: a player who resigned reads the
-defeat's title, as the original's `exec` sets it, never ours' GAME OVER. Its count is F40 off Missing at a pass,
+5495. **F42: the console's `previous`, a forwarded key's line, ctrl Backspace** (an input item, scoped; a freed client
+seat). A-16's three rows (`ConsoleWin::parse_cmd` :109 writes `previous` for every matched word), and entry 4, the
+console's third toggle. With reader C's C11: plain F1 hides the console too, and a word `command_objects` takes leaves
+`previous` alone. First act: `driven::console` compares all nine of `console_keys.py`'s columns, where it compares
+two, red on what that shows. Its count is the ledger, − 4.
+
+5496. **F41: the chat box's `result` outlives a game** (an input item, scoped; a freed client seat). A-16's row: a
+second writer at `Options::exec` :719, and a box that is never built again, where ours resets each game. First act:
+`chat_release.py` over two games, the first's last line closed with Escape. By reader C's reading no key reaches the
+second writer with the box open (entries 96 to 99; unrun). With it C10: shift, ctrl or alt Enter sends the line in
+ours and not in the original, and the edit box has a caret. Its count is the ledger, − 1.
+
+5497. **F40: View Playback replays the game just played** (an input item, scoped; a freed client seat). The original's
+button sets a quit that runs the playback of the file just recorded; ours records every window game in memory and has
+no viewer. The smallest step: the button replays that recording from frame 0 through the pump with order mints off,
+held by the live game against its own playback, state for state, red on one perturbed package. With it reader C's C7
+(in a decided game F10 and Escape reopen the end window, ours the game menu), C8 (5492a: the defeated bit first, the
+armageddon title named) and C15 (the end window's buttons act on the release). Its count is F40 off Missing at a pass,
 and the ledger, − 1.
 
-5508. **A Carrier launches its planes, and two order seams beside it** (a rules item, scoped; CLIENT_INPUT §110.5; a
-freed parity seat). An air order's home is a building index in ours, and the original's `Group::action_launch_patrol`
-walks the planes inside whatever the member is (5499a): one type for a home that is a building or a unit, in the
-three air orders and their five readers, with no word moved. With it a Silo's `attack_ground` (5499b,
-the missile arms) and the two empty stubs of `FinishInsertView`, `action_trade` and `action_attack_ground`
-(5499c). Each red first. Its count is the lister, 43 → 44 of 48.
+5508. **A Carrier launches its planes, and the order seams beside it** (a rules item, scoped; CLIENT_INPUT §110.5; a
+parity seat). An air order's home is a building index in ours, and the original's `Group::action_launch_patrol` walks
+the planes inside whatever the member is (5499a): one type for a home that is a building or a unit, in the three air
+orders and their five readers. With it a Silo's `attack_ground` (5499b), `FinishInsertView`'s two stubs (5499c), and
+from the pass's readers, each red first: a trade whose named far end is closed is no order (A3, B8), a strike and a
+ground attack ask `war_allowed` (A4), `leader_options` is a 49th minted kind (B9), run1060's draws assert their 910
+entries (B12), 5490a and 5498a. Its count is the lister, 43 → 44 of 48.
+
+5510. **The thirty-eighth's lister: the ends outside `process_victory`** (a rules item, scoped; RECGAME §213; a parity
+seat). Every declared game holds `ELIMINATION` 1 (reader B's B4): 0, 2 and 3 of `Leader::lost_a_city`, the last unit
+with no city and a resignation have never closed a game against the original. With them the income with no teams (B1),
+the Tech Race under `VICTORY` 9, which ends nothing in ours (reader A's A5), a seat on no team beside teamed seats
+under `GAME_RULES` 8 (A2, A6, 5485a, 5489a: two fields hold a team), a fallen seat's standing wonder (A1), and Global
+Government if row 10's take says its research completes (B3). As 5487: each page walked in ours first, twins named,
+the ways' count pinned (B1), eight chosen; the declaration and mint are the item after. Its count is the lister's
+ways, 24 → the count it pins.
+
+5513. **The order arms a scored game enters** (a rules item, scoped, an instrument; a freed parity seat). Of the
+original's 83 `CommandPackage::process_*` handlers the blind list's pinned traces enter 50
+(`pass-1231/process-all.txt` against `process-entered-names.txt`, an upper bound on the unentered: run1668 and run1679
+are not pinned). The union over the `cover=1` log of every take a state score reads (`report.py <log> functions`) is a
+table of 83 by the first scored take that enters each; the orders a person issues that none carries (a tribute, a
+speed change, a resignation, a transport, a repair) are then minted into games as `fought_orders` mints a war, the
+item after. Its count is the handlers a scored game enters, of 83.
 
 ## Direct branch handoff
 
