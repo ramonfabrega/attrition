@@ -1358,7 +1358,9 @@ impl Sim {
         }
         for i in 0..self.territory.players.len() {
             let ip = i as Player;
-            if self.leaders.defeated[i] || !self.is_ally(who, ip) {
+            // `006f87c0:41`: `leader_flags & 1`, so a defeated ally's city
+            // counts (item 5536).
+            if !self.is_ally(who, ip) {
                 continue;
             }
             for c in self.cities_of(ip) {

@@ -1131,3 +1131,96 @@ fn the_highest_age_of_no_standing_leader_is_minus_one() {
     s.leaders.defeated[..n].fill(true);
     assert_eq!(s.leaders_max_age(), -1);
 }
+
+/// **A defeated leader's units are still counted** (item 5536):
+/// `unit_prod_value@006cc580`'s walk asks who the leader is, the alliance and
+/// the difficulty, and never `leader_flags & 2`. Row 2020's 13,855: leader 7,
+/// defeated, holds units in `num_units`, and leader 6's three military offers
+/// read 479,680, 422,400 and 259,584 where the skip gave 484,096, 431,616 and
+/// 248,576. Here a horse is worth `(128 − 0) × 3` against the defeated
+/// leader's three light foot and nothing against the live one's horse.
+#[test]
+fn a_defeated_leader_s_units_weigh_in_the_production_value() {
+    use crate::ai::relative_value::{Facts, relative_value};
+    use crate::combat::mask;
+    let (mut sim, ids) = barracks_sim(false);
+    sim.ai.lobby.difficulty = 2;
+    let horse = Facts {
+        masks: mask::LIGHT_CAV,
+        melee: true,
+        combat_role: true,
+        ..Facts::default()
+    };
+    let foot = Facts {
+        masks: mask::LIGHT_INF,
+        ..horse
+    };
+    assert_eq!(
+        relative_value(&horse, &foot) - relative_value(&foot, &horse),
+        128
+    );
+    sim.tables.unit_types[ids.rec].rel = horse;
+    let mut ty = sim.tables.unit_types[ids.rec].clone();
+    ty.tree = None;
+    ty.rel = foot;
+    let foot_rec = sim.add_unit_type(ty);
+    sim.territory.players = vec![Default::default(); 3];
+    sim.leaders.defeated = vec![false, false, true];
+    sim.leaders.allied = vec![vec![false; 3]; 3];
+    sim.roster.muster.resize(3, sim.roster.muster[0].clone());
+    for m in &mut sim.roster.muster {
+        m.by_type.fill(0);
+    }
+    sim.roster.muster[1].by_type[ids.rec] = 1;
+    sim.roster.muster[2].by_type[foot_rec] = 3;
+    assert_eq!(sim.unit_prod_value(0, ids.unit), 128 * 3 / 4);
+    // A defeated ally is an ally still.
+    sim.leaders.allied[0][2] = true;
+    sim.leaders.allied[2][0] = true;
+    assert_eq!(sim.unit_prod_value(0, ids.unit), 0);
+}
+
+/// **A defeated enemy's army still measures an upgrade** (item 5536):
+/// `upgrade_units@006c6430:47` asks only `i != who` and a war either way. The
+/// `combat` a defeated leader's last census left stands.
+#[test]
+fn a_defeated_enemy_s_army_is_in_the_upgrade_s_enemy_combat() {
+    let mut sim = Sim::new(crate::Tuning::RON, crate::world::World::new(16, 16), 3);
+    sim.leaders.at_war = vec![vec![false; 3]; 3];
+    sim.leaders.at_war[0][1] = true;
+    sim.leaders.at_war[2][0] = true;
+    sim.ai.ai[1].census.combat = 5;
+    sim.ai.ai[2].census.combat = 9;
+    assert_eq!(sim.enemy_combat(0), 9);
+    sim.leaders.defeated[2] = true;
+    assert_eq!(sim.enemy_combat(0), 9, "defeated, and at war as before");
+    sim.ai.ai[0].census.active_wars_with = 1 << 1;
+    assert_eq!(sim.enemy_combat(0), 5, "an active war first");
+}
+
+/// **A defeated enemy is a target the nuke arm can see** (item 5536, 5297a):
+/// `create_units@006c40a0:540` enters a slot on `leader_flags & 1`, which a
+/// defeat keeps. Its missiles count and it is a leader with no shield.
+#[test]
+fn a_defeated_enemy_is_in_the_nuke_arm_s_loop() {
+    let mut sim = bare();
+    let mut tree = tech::TechTree::new();
+    let nuke = tree.add(tech::TypeDef::unit(
+        "Nuclear Missile",
+        tech::UnitTraits::default(),
+    ));
+    tree.roles.nuclearmissile = Some(nuke);
+    tree.finalize();
+    sim.set_tech_tree(tree);
+    let n = sim.add_unit_type(crate::UnitType {
+        tree: Some(nuke),
+        ..crate::UnitType::default()
+    });
+    sim.territory.players = vec![Default::default(); 2];
+    sim.leaders.defeated = vec![false, true];
+    sim.tech.push(sim.tech[0].clone());
+    sim.roster.muster.push(sim.roster.muster[0].clone());
+    sim.tech[1].tech[nuke] = true;
+    sim.roster.muster[1].by_type[n] = 4;
+    assert_eq!(sim.nuke_standing(0), (0, 4, true));
+}

@@ -221,7 +221,8 @@ impl BesiegedView for BesiegedSim<'_> {
         self.army().pos
     }
     fn leader_active(&mut self, j: i32) -> bool {
-        !self.sim.leaders.defeated[j as usize]
+        // `006f58b0:33`: `leader_flags & 1`, which a defeat keeps (item 5536).
+        (j as usize) < self.sim.territory.players.len()
     }
     fn friendly(&mut self, j: i32) -> bool {
         self.sim.is_ally(self.who, j as Player)
