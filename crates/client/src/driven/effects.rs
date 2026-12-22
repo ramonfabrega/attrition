@@ -176,17 +176,60 @@ fn constructed(s: &str, into: &mut BTreeSet<String>) {
     }
 }
 
+/// The kinds the functions of one of `rondata`'s files hand out: a `pub fn`
+/// whose signature answers a `Command`, by its name and what its own body
+/// constructs. The decoder's builds none itself, so it names nothing.
+fn handed(s: &str, into: &mut Vec<(String, BTreeSet<String>)>) {
+    for (at, _) in s.match_indices("pub fn ") {
+        let sig = &s[at + 7..];
+        let Some(open) = sig.find(['{', ';']).filter(|&i| sig[i..].starts_with('{')) else {
+            continue;
+        };
+        let answers = sig[..open].rsplit_once("->").map_or("", |r| r.1);
+        if !answers.contains("Command") {
+            continue;
+        }
+        let name = sig.split(['(', '<']).next().unwrap_or("").to_string();
+        let mut kinds = BTreeSet::new();
+        constructed(&sig[open..past(sig.as_bytes(), open)], &mut kinds);
+        if !kinds.is_empty() {
+            into.push((name, kinds));
+        }
+    }
+}
+
 /// **The kinds the client mints**, by variant name: every file `main.rs`
-/// reaches by its `mod` lines, what `#[cfg(test)]` covers left out.
+/// reaches by its `mod` lines, what `#[cfg(test)]` covers left out, and
+/// what a function of `rondata`'s that one of them calls hands it (item
+/// 5516: `leader_options` is built in `rondata::prefs`).
 fn minted_kinds() -> BTreeSet<String> {
     let src = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("src");
+    let ours = sources(src.join("main.rs"), src.clone());
+    let lib = src.join("../../rondata/src");
+    let mut handed_out = Vec::new();
+    for s in sources(lib.join("lib.rs"), lib) {
+        handed(&s, &mut handed_out);
+    }
     let mut kinds = BTreeSet::new();
-    let mut open = vec![(src.join("main.rs"), src)];
+    for s in &ours {
+        constructed(s, &mut kinds);
+        for (name, built) in &handed_out {
+            if s.contains(&format!("{name}(")) {
+                kinds.extend(built.iter().cloned());
+            }
+        }
+    }
+    kinds
+}
+
+/// The text of every file `root` reaches by its `mod` lines, tests out.
+fn sources(root: PathBuf, src: PathBuf) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut open = vec![(root, src)];
     while let Some((file, dir)) = open.pop() {
         let text =
             std::fs::read_to_string(&file).unwrap_or_else(|e| panic!("{}: {e}", file.display()));
         let s = without_tests(code(&text));
-        constructed(&s, &mut kinds);
         for line in s.lines() {
             let line = line.trim();
             let line = line.strip_prefix("pub ").unwrap_or(line);
@@ -195,8 +238,9 @@ fn minted_kinds() -> BTreeSet<String> {
                 open.push((dir.join(format!("{m}.rs")), dir.join(m)));
             }
         }
+        out.push(s);
     }
-    kinds
+    out
 }
 
 /// The scan reads constructions and not patterns, and nothing of a test's.
@@ -219,6 +263,16 @@ fn the_scan_reads_what_is_constructed() {
     constructed(&without_tests(code(s)), &mut got);
     let got: Vec<&str> = got.iter().map(String::as_str).collect();
     assert_eq!(got, ["Halt", "Patrol", "Sell"]);
+    let lib = r"
+        pub fn issue(&self, who: i32) -> Command { Command::Halt }
+        pub fn read(c: &mut Cur) -> Result<Command, Error> { one(c) }
+        fn one(c: &mut Cur) -> Result<Command, Error> { Ok(Command::Alarm) }
+        pub fn skip(c: &Command) { f(Command::Recall) }
+    ";
+    let mut got = Vec::new();
+    handed(&without_tests(code(lib)), &mut got);
+    let halt = BTreeSet::from(["Halt".to_string()]);
+    assert_eq!(got, [("issue".to_string(), halt)]);
 }
 
 /// A hash of everything the simulation prints of itself.
@@ -727,14 +781,22 @@ fn cases(s: &Stage) -> Vec<Case> {
         text: "hello".into(),
     };
     add("chat", no(), None, chat);
+    // A profile that is not the fresh one: the fresh one's record is
+    // `init`'s own, and changes nothing (`docs/CLIENT_INPUT.md` §26.1).
+    let prefs = rondata::prefs::Prefs {
+        peasants: 1,
+        ..rondata::prefs::Prefs::FRESH
+    };
+    add("leader_options", no(), None, prefs.issue_leader_option(0));
     all
 }
 
 /// The kinds every case of which acts, of the kinds minted: 34 of 47 as
 /// item 5498 found the pump, 38 of 47 with its arms, `resign` since (a
 /// `--drive` line of item 5492 mints it), the four of item 5499 and the Carrier's
-/// launch of item 5515.
-const EFFECTS: (usize, usize) = (44, 48);
+/// launch of item 5515. The 49th is item 5516's: the scan read the client's
+/// files alone, and `leader_options` is built in `rondata::prefs`.
+const EFFECTS: (usize, usize) = (45, 49);
 
 /// **The cases that act on nothing, each with what it lacks**, the reason
 /// as `Applied` gives it, or `""` for one the pump calls answered and the
@@ -919,6 +981,95 @@ fn a_trade_minted_sends_the_caravan() {
     // A unit that is no caravan takes none.
     let got = s.queued("scout", "scout", s.order_of("trade"));
     assert_eq!(got, [vec![], vec![]]);
+}
+
+/// **A far end that is named and closed is no order** (item 5516, §110.5):
+/// `CommandPackage::process_trade@00948b20` calls `action_trade` only when
+/// each named end is open, so a drag onto a city razed before its turn
+/// changes nothing, where `(-1, -1)` lets the route pick.
+#[test]
+fn a_trade_whose_named_far_end_is_closed_is_no_order() {
+    let Some(mut s) = stage() else {
+        return;
+    };
+    let near = s.built.sim.building_by_o(0, s.own["city"]).expect("staged");
+    let ty = s.built.sim.buildings[near].ty.expect("a city's type");
+    let at = sim::Pos::new(s.at.x, s.at.y + 9_000);
+    let mut setup = s.built.sim.setup();
+    let far = setup.init_build(0, ty, at, false);
+    setup.activate(far, false, true);
+    let sim = &s.built.sim;
+    let (o, city) = (sim.buildings[far].index, sim.buildings[far].city);
+    assert!(city.is_some(), "a second city");
+    let Command::Trade {
+        ox, whom, queued, ..
+    } = s.order_of("trade")
+    else {
+        panic!("the trade case is a trade");
+    };
+    let to = Command::Trade {
+        ox,
+        whom,
+        oxx: i32::from(o),
+        whose: 0,
+        queued,
+    };
+    let dest = |s: &Stage| {
+        s.both(&["caravan"], to.clone(), |sim| {
+            let u = sim.unit_by_o(0, s.own["caravan"]).expect("staged");
+            sim.units[u].orders.front().map(|o| match &o.body {
+                sim::orders::Body::Trade(t) => t.dest,
+                other => panic!("{other:?}"),
+            })
+        })
+    };
+    assert_eq!(dest(&s), [None, Some(city)], "open: its far end");
+    s.built.sim.buildings[far].alive = false;
+    assert_eq!(dest(&s), [None, None], "closed: no order");
+    // The end left to the route is still an order.
+    let got = s.queued("caravan", "caravan", s.order_of("trade"));
+    assert_eq!(got, [vec![], vec![TRADE_ROUTE]]);
+}
+
+/// **What an inserted order was laid over is laid again behind it** (item
+/// 5516): `Group::finish_insert@0070e620`'s cases `0xf` and `0x17` hand a
+/// route and a ground attack back to `action_trade` and
+/// `action_attack_ground` at `QUEUE_LAST`.
+#[test]
+fn a_move_inserted_leaves_the_route_and_the_ground_attack_behind_it() {
+    let Some(mut s) = stage() else {
+        return;
+    };
+    s.built.sim.set_diplo(0, 1, 1);
+    let Command::MoveTo { .. } = s.order_of("move_to") else {
+        panic!("the move case is a move");
+    };
+    let behind = |unit: &'static str, case: &str| {
+        let mut first = s.order_of("move_to");
+        if let Command::MoveTo { queued, .. } = &mut first {
+            *queued = 0;
+        }
+        let laid = s.order_of(case);
+        let (built, _) = s.after(vec![group_of(&[s.own[unit]]), laid, first]);
+        let u = built.sim.unit_by_o(0, s.own[unit]).expect("staged");
+        let last = built.sim.units[u].orders.back().map(|o| o.body);
+        (s.orders(&built.sim, unit), last)
+    };
+    let (kinds, last) = behind("caravan", "trade");
+    assert_eq!(kinds, [MOVE_TO, TRADE_ROUTE]);
+    let city = s.built.sim.building_by_o(0, s.own["city"]).expect("staged");
+    let home = match last {
+        Some(sim::orders::Body::Trade(t)) => Some(t.home),
+        _ => None,
+    };
+    assert_eq!(home, s.built.sim.buildings[city].city, "its own home");
+    let (kinds, last) = behind("catapult", "attack_ground, a Catapult");
+    assert_eq!(kinds, [MOVE_TO, ATTACK_GROUND]);
+    let at = match last {
+        Some(sim::orders::Body::AttackGround(a)) => Some(a.at),
+        _ => None,
+    };
+    assert_eq!(at, Some(s.to), "its own point");
 }
 
 #[test]

@@ -1518,7 +1518,7 @@ pub(crate) mod tests {
 
     /// A finished game, as a way's predicate reads it.
     #[derive(Clone, Debug)]
-    struct Finished {
+    pub(crate) struct Finished {
         victory: u8,
         rules: u8,
         elimination: u8,
@@ -1526,12 +1526,12 @@ pub(crate) mod tests {
         /// The arm's clock in frames: `TIME_LIMIT`'s or `CHAIRS`' minutes.
         limit: i32,
         period: i32,
-        teams: Vec<i32>,
+        pub(crate) teams: Vec<i32>,
         /// The last frame played.
-        last: i32,
+        pub(crate) last: i32,
         won: u8,
         defeated: u8,
-        victory_type: i32,
+        pub(crate) victory_type: i32,
         defeat_type: i32,
     }
 
@@ -1570,7 +1570,7 @@ pub(crate) mod tests {
 
     /// What a way has to show.
     #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-    enum Reach {
+    pub(crate) enum Reach {
         /// Closed games fired it before this battery.
         Fired,
         /// [`THIRTY_SEVENTH_GAMES`]' game of this place fires it.
@@ -1584,19 +1584,19 @@ pub(crate) mod tests {
     /// **One way through `process_victory`**: its arm, the lines that make
     /// it with a fragment of each, the predicate of a game that took it, and
     /// where it stands.
-    struct Way {
-        arm: &'static str,
-        name: &'static str,
+    pub(crate) struct Way {
+        pub(crate) arm: &'static str,
+        pub(crate) name: &'static str,
         lines: &'static [(usize, &'static str)],
-        fired: fn(&Finished) -> bool,
-        reach: Reach,
+        pub(crate) fired: fn(&Finished) -> bool,
+        pub(crate) reach: Reach,
     }
 
     const NO_GOVERNMENT_PREQ: &str = "ours keeps no GLOBAL_GOVERNMENT_BONUS (a named SEAM), and a computer's research of it is not a page's to set; every page seats eight, so `num_nations` never opens it";
     const TERRITORY_WIN: &str = "Leader::victory((Leader *)pGVar12[0x124d].on_team,2,";
 
     /// **Every way of every arm**, in the function's order.
-    const WAYS: [Way; 23] = [
+    pub(crate) const WAYS: [Way; 23] = [
         Way {
             arm: "armageddon",
             name: "the world's end, everybody defeated",
@@ -1831,12 +1831,12 @@ pub(crate) mod tests {
     /// **An end of a game outside `process_victory`** (item 5510): the
     /// export's file, the line that gives the verdict, a predicate, and where
     /// it stands.
-    struct Elsewhere {
-        name: &'static str,
+    pub(crate) struct Elsewhere {
+        pub(crate) name: &'static str,
         file: &'static str,
         line: (usize, &'static str),
-        fired: fn(&Finished) -> bool,
-        reach: Reach,
+        pub(crate) fired: fn(&Finished) -> bool,
+        pub(crate) reach: Reach,
     }
 
     const LOST_A_CITY: &str = "Leader/lost_a_city@006dc6d0.c";
@@ -1849,7 +1849,7 @@ pub(crate) mod tests {
     /// `Game::check_victory` a game can enter.** Conquer the World's and the
     /// console's are left out by name: `ConquestLeader::defeat`,
     /// `ConquestNode::transfer_to`, `gain_tech`'s `:1273`, `ConsoleWin::run_cmd`.
-    const ELSEWHERE: [Elsewhere; 16] = [
+    pub(crate) const ELSEWHERE: [Elsewhere; 16] = [
         Elsewhere {
             name: "the last city lost under ELIMINATION 1, Capital",
             file: LOST_A_CITY,
@@ -1885,6 +1885,8 @@ pub(crate) mod tests {
             fired: |_| false,
             reach: Reach::Out(NO_GOVERNMENT),
         },
+        // With a captor the type reads 0: `defeat_by` hands the seat's other
+        // cities over first (item 5518; `Close::run_out` reads the clock).
         Elsewhere {
             name: "the capital's countdown run out",
             file: "Leader/process_elimination@006b8a20.c",
@@ -1987,7 +1989,7 @@ pub(crate) mod tests {
 
     /// The games the original closes and ours ends on its tick, of the
     /// batteries before this one, each as `(row, run, start age, game)`.
-    fn closed(loaded: &crate::load::Loaded) -> Vec<(usize, usize, String, Finished)> {
+    pub(crate) fn closed(loaded: &crate::load::Loaded) -> Vec<(usize, usize, String, Finished)> {
         let mut out = Vec::new();
         for b in BATTERIES
             .iter()
@@ -2041,24 +2043,103 @@ pub(crate) mod tests {
 
     /// One page walked in ours to its close, or to the last round's march.
     #[derive(Clone, Debug, PartialEq, Eq)]
-    struct Close {
-        over: Option<i32>,
+    pub(crate) struct Close {
+        pub(crate) over: Option<i32>,
         /// Each verdict in the order it fell: the state it shows on, the
         /// slot, whether it won, and its type.
-        fates: Vec<(i32, usize, bool, i32)>,
+        pub(crate) fates: Vec<(i32, usize, bool, i32)>,
         /// Each slot's own score on the last state walked.
-        scores: Vec<i32>,
+        pub(crate) scores: Vec<i32>,
         /// [`war_digest`] of the orders walked.
-        orders: u64,
+        pub(crate) orders: u64,
+        /// Each start of a capital's clock: the state it shows on, the slot.
+        pub(crate) clocks: Vec<(i32, usize)>,
+        /// The seats that fell with their capital's clock run out. The type
+        /// cannot say it: `defeat_by` takes the loser's other cities first,
+        /// and the last one's `lost_a_city` writes type 0 (item 5518).
+        pub(crate) run_out: Vec<usize>,
+        /// Every seat's score at each 600th frame and every unit's place,
+        /// digested: two games whose trails agree to the shorter's end are
+        /// one game as far as the shorter goes.
+        pub(crate) trail: Vec<u64>,
+    }
+
+    /// What a walk keeps of each state it shows, for its [`Close`].
+    #[derive(Default)]
+    pub(crate) struct Watch {
+        fates: Vec<(i32, usize, bool, i32)>,
+        scores: Vec<i32>,
+        clocks: Vec<(i32, usize)>,
+        run_out: Vec<usize>,
+        trail: Vec<u64>,
+        /// The frame each running clock is out on, off the state before.
+        due: [Option<i64>; 8],
+    }
+
+    impl Watch {
+        /// Read the state `frame` opens on; `false` where the game is over.
+        pub(crate) fn see(&mut self, frame: i32, s: &sim::Sim) -> bool {
+            for who in 0..8usize {
+                if self.fates.iter().any(|f| f.1 == who) {
+                    continue;
+                }
+                let e = s.leader_endgame(who as sim::Player);
+                if e.won {
+                    self.fates.push((frame, who, true, e.victory_type));
+                } else if s.leaders.defeated.get(who).copied().unwrap_or(false) {
+                    self.fates.push((frame, who, false, e.defeat_type));
+                    // `process_elimination` reads the clock under 1 alone; it
+                    // runs under the other three too.
+                    if s.ai.lobby.elimination == 1
+                        && self.due[who].is_some_and(|d| d < i64::from(frame))
+                    {
+                        self.run_out.push(who);
+                    }
+                }
+                let runs = e.lost_capital_timer != 0;
+                if runs && self.due[who].is_none() {
+                    self.clocks.push((frame, who));
+                }
+                self.due[who] =
+                    runs.then(|| e.lost_capital_stamp + s.retake_capital(who as sim::Player));
+            }
+            self.scores = (0..8).map(|p| s.leader_score(p).score).collect();
+            if frame % 600 == 0 {
+                let mut h: u64 = 0xcbf29ce484222325;
+                let mut add = |v: i32| h = (h ^ u64::from(v as u32)).wrapping_mul(0x100000001b3);
+                self.scores.iter().for_each(|&v| add(v));
+                for u in s.units.iter().filter(|u| u.alive()) {
+                    [i32::from(u.owner), i32::from(u.index), u.pos.x, u.pos.y]
+                        .into_iter()
+                        .for_each(&mut add);
+                }
+                self.trail.push(h);
+            }
+            !s.game_over()
+        }
+
+        pub(crate) fn close(self, over: Option<i32>, orders: &[crate::recgame::Order]) -> Close {
+            Close {
+                over,
+                fates: self.fates,
+                scores: self.scores,
+                orders: war_digest(orders),
+                clocks: self.clocks,
+                run_out: self.run_out,
+                trail: self.trail,
+            }
+        }
     }
 
     /// Walk `rec`'s start as the recipe plays it (the war from round 1, the
     /// `ai off` toggle a pair), stopping where it closes.
-    fn walk(loaded: &crate::load::Loaded, rec: &crate::recgame::RecGame) -> Result<Close, String> {
+    pub(crate) fn walk(
+        loaded: &crate::load::Loaded,
+        rec: &crate::recgame::RecGame,
+    ) -> Result<Close, String> {
         let start = crate::checksum::playback::recording_start(loaded, rec);
         let b = crate::diff::held_out::building_rule(&start, SIXTEENTH_ROUND_LAST)?;
-        let mut fates: Vec<(i32, usize, bool, i32)> = Vec::new();
-        let mut scores = Vec::new();
+        let mut watch = Watch::default();
         let w = fought_walk_with(
             loaded,
             rec,
@@ -2066,28 +2147,9 @@ pub(crate) mod tests {
             SIXTEENTH_ROUND_LAST,
             WAR_FROM_START,
             Toggle::Pair,
-            |frame, s| {
-                for who in 0..8usize {
-                    if fates.iter().any(|f| f.1 == who) {
-                        continue;
-                    }
-                    let e = s.leader_endgame(who as sim::Player);
-                    if e.won {
-                        fates.push((frame, who, true, e.victory_type));
-                    } else if s.leaders.defeated.get(who).copied().unwrap_or(false) {
-                        fates.push((frame, who, false, e.defeat_type));
-                    }
-                }
-                scores = (0..8).map(|p| s.leader_score(p).score).collect();
-                !s.game_over()
-            },
+            |frame, s| watch.see(frame, s),
         );
-        Ok(Close {
-            over: w.over,
-            fates,
-            scores,
-            orders: war_digest(&w.orders),
-        })
+        Ok(watch.close(w.over, &w.orders))
     }
 
     /// The settings game `k` moves beside `VICTORY`, as `(setting, value)`.
@@ -2101,13 +2163,59 @@ pub(crate) mod tests {
 
     /// **Game `k`'s page, as the client builds it** for its draft:
     /// [`page_with`] on its `VICTORY`, its settings and [`way_fours`].
-    fn way_page(d: &Desk, k: usize) -> Result<crate::lobby::Choices, String> {
+    pub(crate) fn way_page(d: &Desk, k: usize) -> Result<crate::lobby::Choices, String> {
         page_with(d, THIRTY_SEVENTH_GAMES[k].victory, &moved(k), &way_fours(k))
+    }
+
+    /// The rules sections an install lends a header, built once off `c`.
+    pub(crate) fn lent_of(
+        d: &Desk,
+        inst: &crate::Install,
+        c: &crate::lobby::Choices,
+    ) -> crate::rules_section::Lent {
+        let page = c.lobby();
+        let (info, players) = page.borrowed();
+        let mut kept = None;
+        crate::recgame::from_built(
+            &info,
+            &players,
+            &mut |setup| {
+                let l = crate::rules_section::lent_from_install(inst, &d.loaded, setup)?;
+                kept = Some(l.clone());
+                Ok(l)
+            },
+            Vec::new(),
+        )
+        .expect("a header");
+        kept.expect("the lent sections")
+    }
+
+    /// The page `c` closed as `end` ([`end_of`]), as a way's predicate reads it.
+    pub(crate) fn finished(
+        d: &Desk,
+        c: &crate::lobby::Choices,
+        end: (i32, u8, u8, i32, i32),
+    ) -> Finished {
+        let at = |key: &str| c.settings[setting(key)];
+        Finished {
+            victory: at("VICTORY"),
+            rules: at("GAME_RULES"),
+            elimination: at("ELIMINATION"),
+            style: at("TEAM_STYLE"),
+            limit: frames(&d.loaded.time_limits, at("TIME_LIMIT")),
+            period: frames(&d.loaded.chairs, at("CHAIRS")),
+            teams: c.seats.iter().map(|s| s.team).collect(),
+            last: end.0,
+            won: end.1,
+            defeated: end.2,
+            victory_type: end.3,
+            defeat_type: end.4,
+        }
     }
 
     /// `c`'s recording with no order past the frame-0 package, as the
     /// client's idle draft is.
-    fn draft(
+    pub(crate) fn draft(
         c: &crate::lobby::Choices,
         lent: &crate::rules_section::Lent,
     ) -> Result<crate::recgame::RecGame, String> {
@@ -2123,7 +2231,10 @@ pub(crate) mod tests {
     }
 
     /// Run `f` over `items`, up to eight at a time, in order.
-    fn eight_at_a_time<T: Sync, R: Send>(items: &[T], f: impl Fn(&T) -> R + Sync) -> Vec<R> {
+    pub(crate) fn eight_at_a_time<T: Sync, R: Send>(
+        items: &[T],
+        f: impl Fn(&T) -> R + Sync,
+    ) -> Vec<R> {
         let next = std::sync::atomic::AtomicUsize::new(0);
         let out = std::sync::Mutex::new(Vec::new());
         std::thread::scope(|s| {
@@ -2144,7 +2255,7 @@ pub(crate) mod tests {
     }
 
     /// The masks and types of a close, as [`ENDS`] spells them.
-    fn end_of(c: &Close) -> (i32, u8, u8, i32, i32) {
+    pub(crate) fn end_of(c: &Close) -> (i32, u8, u8, i32, i32) {
         let mask = |won| {
             c.fates
                 .iter()
@@ -2312,21 +2423,7 @@ pub(crate) mod tests {
         let pages: Vec<crate::lobby::Choices> = (0..THIRTY_SEVENTH_GAMES.len())
             .map(|k| way_page(&d, k).expect("the page"))
             .collect();
-        let first = pages[0].lobby();
-        let (info, players) = first.borrowed();
-        let mut kept = None;
-        crate::recgame::from_built(
-            &info,
-            &players,
-            &mut |setup| {
-                let l = crate::rules_section::lent_from_install(&inst, &d.loaded, setup)?;
-                kept = Some(l.clone());
-                Ok(l)
-            },
-            Vec::new(),
-        )
-        .expect("a header");
-        let lent = kept.expect("the lent sections");
+        let lent = lent_of(&d, &inst, &pages[0]);
         let recs: Vec<_> = pages
             .iter()
             .map(|c| draft(c, &lent).expect("the draft"))
@@ -2337,21 +2434,8 @@ pub(crate) mod tests {
                 .as_ref()
                 .unwrap_or_else(|why| panic!("game {k}: the human: {why}"));
             let end = end_of(c);
-            let at = |key: &str| pages[k].settings[setting(key)];
-            let f = Finished {
-                victory: g.victory,
-                rules: at("GAME_RULES"),
-                elimination: at("ELIMINATION"),
-                style: at("TEAM_STYLE"),
-                limit: frames(&d.loaded.time_limits, at("TIME_LIMIT")),
-                period: frames(&d.loaded.chairs, at("CHAIRS")),
-                teams: pages[k].seats.iter().map(|s| s.team).collect(),
-                last: end.0,
-                won: end.1,
-                defeated: end.2,
-                victory_type: end.3,
-                defeat_type: end.4,
-            };
+            let f = finished(&d, &pages[k], end);
+            assert_eq!(f.victory, g.victory, "game {k}'s page");
             let takes: Vec<&Way> = WAYS.iter().filter(|w| (w.fired)(&f)).collect();
             print.push(format!(
                 "game {k}: closes on {} in ours, won {:#04x}, defeated {:#04x}, types {} and {}, by {:?}; {:?}",

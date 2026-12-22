@@ -43,9 +43,10 @@ pub enum StanceType {
 /// game for all ten slots: `peasants` 0, `peasants_wait` 2, `buildings` 0,
 /// and a bitmask cleared and then given bits **1 and 3**. Nothing else
 /// writes them without a player command — `CommandPackage::process_leader_options`
-/// and `ScenarioFuncSet::set_auto_peasant_level` are the two writers, and no
-/// capture on disk issues either — so for every run measured so far these
-/// values *are* the options.
+/// ([`crate::Sim::process_leader_options`]) and
+/// `ScenarioFuncSet::set_auto_peasant_level` are the two writers. Every
+/// recording opens with the first, at these values but for the 2017
+/// sample's bit 5 (`docs/CLIENT_INPUT.md` §26.1).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct LeaderOptions {
     /// `+0x4` — the auto-peasant level, 0..3, which
@@ -311,8 +312,9 @@ impl crate::Sim {
     /// press ([`Sim::action_stance_buildings`], item 4282), and
     /// `CommandPackage::process_leader_options@009441d0` and
     /// `ScenarioFuncSet::set_auto_peasant_level@009ff620`, the profile's
-    /// prefs and a scenario call. **SEAM**: the last two are not modelled
-    /// (`docs/CLIENT_INPUT.md` §26.1, parked 4280b); either would write
+    /// prefs ([`Sim::process_leader_options`]) and a scenario call.
+    /// **SEAM**: the last is not modelled (`docs/CLIENT_INPUT.md` §26.1,
+    /// parked 4280b); it would write
     /// [`crate::cities::building::Building::stance_set`].
     #[must_use]
     pub fn build_stance(&self, b: usize) -> u8 {
@@ -438,6 +440,119 @@ impl crate::Sim {
         let t = self.buildings[b].ty?;
         (self.type_stance_type(ty) == build_stance_type(&self.tables.build_types, t))
             .then(|| self.build_stance(b))
+    }
+
+    /// `Unit::set_stance@00605310(s, 0)`: the byte on the unit's captain
+    /// and down its chain while the next figure is open. A combat unit's
+    /// byte is this crate's [`crate::combat::Stance`] too.
+    fn set_squad_stance(&mut self, u: usize, s: u8) {
+        let mut at = u;
+        while let Some(up) = self.units[at].o_up {
+            at = up;
+        }
+        loop {
+            self.set_stance_byte(at, s);
+            match self.units[at].o_down {
+                Some(d) if self.units[d].open() => at = d,
+                _ => return,
+            }
+        }
+    }
+
+    /// `UnitData::get_stance_type` of a unit, [`stance_type`] of its type.
+    fn stance_kind(&self, u: usize) -> StanceType {
+        self.units[u]
+            .ty
+            .map_or(StanceType::None, |t| self.type_stance_type(t))
+    }
+
+    /// `Unit +0xb1` of one figure.
+    fn set_stance_byte(&mut self, u: usize, s: u8) {
+        self.units[u].stance = s;
+        if self.stance_kind(u) == StanceType::Combat
+            && let Some(st) = crate::groups::group::combat_stance_of(s)
+        {
+            self.units[u].combat.stance = st;
+        }
+    }
+
+    /// `Build +0x7e` of every open building of `who`'s of one kind.
+    fn restamp_buildings(&mut self, who: Player, kind: StanceType, s: u8) {
+        for b in 0..self.buildings.len() {
+            let bl = &self.buildings[b];
+            if bl.owner == who && bl.alive && self.building_stance_type(b) == kind {
+                self.buildings[b].stance_set = Some(s);
+            }
+        }
+    }
+
+    /// **`CommandPackage::process_leader_options@009441d0`** (item 5516,
+    /// `docs/CLIENT_INPUT.md` §110.5): the leader's record taken whole, and
+    /// each field that **changed** pushed onto what is open:
+    ///
+    /// - `peasants`: `Unit::set_stance` on the types `0x32` and `0x33`, and
+    ///   the byte of every worker building;
+    /// - `buildings`: the unit's own byte on every combat unit, no chain
+    ///   walked, and the byte of every combat building;
+    /// - mask bit 1: a Scout's `unit_masks & 0x800000`, cleared with the
+    ///   bit clear, set with it set for a leader of any transport level;
+    /// - mask bits 3 and 4: `Unit::set_stance` and the byte on the packers
+    ///   and the casters, 0 with the bit set and 1 with it clear.
+    ///
+    /// `peasants_wait` and the other bits are read where they are used. A
+    /// leader outside the table takes nothing.
+    pub fn process_leader_options(&mut self, who: Player, new: LeaderOptions) {
+        let w = who as usize;
+        let Some(slot) = self.roster.leader_options.get_mut(w) else {
+            return;
+        };
+        let old = std::mem::replace(slot, new);
+        let mine: Vec<usize> = (0..self.units.len())
+            .filter(|&u| self.units[u].owner == who && self.units[u].open())
+            .collect();
+        if old.peasants != new.peasants {
+            let s = new.peasants as u8;
+            for &u in &mine {
+                let t = self.units[u].ty;
+                if t.is_some_and(|t| matches!(self.tables.unit_types[t].type_index, 0x32 | 0x33)) {
+                    self.set_squad_stance(u, s);
+                }
+            }
+            self.restamp_buildings(who, StanceType::Worker, s);
+        }
+        if old.buildings != new.buildings {
+            let s = new.buildings as u8;
+            for &u in &mine {
+                if self.stance_kind(u) == StanceType::Combat {
+                    self.set_stance_byte(u, s);
+                }
+            }
+            self.restamp_buildings(who, StanceType::Combat, s);
+        }
+        if old.bit(1) != new.bit(1) {
+            let mut carries = false;
+            if let Some(t) = self.ai.transport.get_mut(w) {
+                t.scouts_option = new.bit(1);
+                carries = t.level() != crate::ai::transport::TransportType::None;
+            }
+            for &u in &mine {
+                if self.unit_line_is(u, crate::ids::ty::SCOUT) && (carries || !new.bit(1)) {
+                    self.units[u].auto_transport = new.bit(1);
+                }
+            }
+        }
+        for (n, kind) in [(3, StanceType::Packer), (4, StanceType::Caster)] {
+            if old.bit(n) == new.bit(n) {
+                continue;
+            }
+            let s = u8::from(!new.bit(n));
+            for &u in &mine {
+                if self.stance_kind(u) == kind {
+                    self.set_squad_stance(u, s);
+                }
+            }
+            self.restamp_buildings(who, kind, s);
+        }
     }
 
     /// `GameAccess::leader_options->list[who]`, or `LeaderOptions::init`'s

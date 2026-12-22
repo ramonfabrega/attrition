@@ -242,3 +242,99 @@ fn a_stance_press_on_buildings_writes_their_byte_and_their_trainees_take_it() {
     let u = s.build_train(a, ty).unit;
     assert_eq!(s.units[u].stance, 4, "the trainee takes the written byte");
 }
+
+/// **`CommandPackage::process_leader_options@009441d0`** (item 5516): each
+/// changed field restamps its own kind, a field that did not change
+/// restamps nothing, and another player's are left alone. Each arm was made
+/// to fail by its own mutation.
+#[test]
+fn a_leader_s_options_restamp_what_changed_and_no_more() {
+    let mut s = crate::Sim::new(
+        crate::core::tuning::Tuning::RON,
+        crate::world::World::new(40, 40),
+        2,
+    );
+    let mut ty = |index: i32, role: u32, packs: bool| {
+        let mut t = crate::UnitType {
+            hits: 10,
+            type_index: index,
+            ..crate::UnitType::default()
+        };
+        t.cols.role = role;
+        if packs {
+            t.cols.unit_flags2 |= crate::ai::ai_load::uflags2::PACKS;
+        }
+        s.add_unit_type(t)
+    };
+    let (citizen, soldier, packer, scout) = (
+        ty(0x32, 0, false),
+        ty(0x50, role::ROLE_MILITARY, false),
+        ty(0x51, role::ROLE_MILITARY, true),
+        ty(0x45, 0, false),
+    );
+    s.tables.unit_types[scout].tree = Some(crate::ids::ty::SCOUT);
+    let barracks = s.add_build_type(crate::cities::build::BuildType {
+        ident: crate::cities::build::Ident::Barracks,
+        flags: crate::cities::build::flags::TRAINS,
+        ..crate::cities::build::BuildType::default()
+    });
+    let b = s.add_building(0, crate::Pos::new(5000, 5000), 0);
+    s.buildings[b].ty = Some(barracks);
+    let mut put = |who, t| {
+        let at = crate::Pos::new(6000, 6000);
+        let u = s.add_unit(crate::Unit::new(who, s.units.len() as i16, at, 10));
+        s.units[u].ty = Some(t);
+        s.units[u].stance = 5;
+        u
+    };
+    let mine = [citizen, soldier, packer, scout].map(|t| put(0, t));
+    let theirs = put(1, soldier);
+    let [_, sol, _, sc] = mine;
+    s.ai.transport[0].scout = true;
+    let bytes = |s: &crate::Sim| mine.map(|u| s.units[u].stance);
+
+    // The opening order at `init`'s own values writes nothing.
+    let mut o = LeaderOptions::default();
+    s.process_leader_options(0, o);
+    assert_eq!((bytes(&s), s.buildings[b].stance_set), ([5; 4], None));
+
+    o.peasants = 2;
+    s.process_leader_options(0, o);
+    assert_eq!((bytes(&s), s.buildings[b].stance_set), ([2, 5, 5, 5], None));
+
+    o.buildings = 1;
+    s.process_leader_options(0, o);
+    assert_eq!(bytes(&s), [2, 1, 5, 5]);
+    assert_eq!(s.buildings[b].stance_set, Some(1));
+    assert_eq!(
+        Some(s.units[sol].combat.stance),
+        crate::groups::group::combat_stance_of(1)
+    );
+    assert_eq!(s.units[theirs].stance, 5, "another leader's");
+
+    // Bit 3 clear is a packer's 1, set its 0.
+    o.flags &= !8;
+    s.process_leader_options(0, o);
+    assert_eq!(bytes(&s), [2, 1, 1, 5]);
+    o.flags |= 8;
+    s.process_leader_options(0, o);
+    assert_eq!(bytes(&s), [2, 1, 0, 5]);
+
+    // Bit 1 is a Scout's auto-transport, given only by a leader who can.
+    s.units[sc].auto_transport = true;
+    o.flags &= !2;
+    s.process_leader_options(0, o);
+    assert!(!s.units[sc].auto_transport && !s.ai.transport[0].scouts_option);
+    s.ai.transport[0].scout = false;
+    o.flags |= 2;
+    s.process_leader_options(0, o);
+    assert!(!s.units[sc].auto_transport, "no transport level");
+    s.ai.transport[0].scouts_option = false;
+    o.flags &= !2;
+    s.process_leader_options(0, o);
+    s.ai.transport[0].scout = true;
+    o.flags |= 2;
+    s.process_leader_options(0, o);
+    assert!(s.units[sc].auto_transport && s.ai.transport[0].scouts_option);
+    assert_eq!(s.leader_options(0), o);
+}
