@@ -111,11 +111,26 @@ pub(crate) const THIRTY_EIGHTH_PREDICTED: [(i32, u8, u8, i32, i32); 8] = [
     (12_362, 0b1010_0000, 0b0101_1111, 3, 5),
     (18_519, 0b1111_1101, 0b0000_0010, 0, 0),
     (20_807, 0b0000_0000, 0b0001_0001, -1, 2),
-    (14_631, 0b0000_0000, 0b1000_0001, -1, 3),
+    // Item 5532: 14_631 -> 14_602, a defeated leader's cities off the
+    // scout's walk. Its file ends apart: [`file_end`].
+    (14_602, 0b0000_0000, 0b1000_0001, -1, 3),
     (12_004, 0b0000_0000, 0b0000_0001, -1, 0),
     (16_416, 0b1111_1101, 0b0000_0010, 0, 0),
     (12_000, 0b0000_0000, 0b0000_0001, -1, 6),
 ];
+
+/// **How ours ends minted file `k`**: [`THIRTY_EIGHTH_PREDICTED`]'s, but for
+/// row 2020's. Its file holds the orders the page's rule gave under the rules
+/// of its mint (item 5521), and the page walked today gives others: since item
+/// 5532 the file ends on 14,597 and the page on 14,602, both on 14,631 before.
+#[cfg(test)]
+fn file_end(k: usize) -> (i32, u8, u8, i32, i32) {
+    let mut end = THIRTY_EIGHTH_PREDICTED[k];
+    if THIRTY_EIGHTH_ROWS[k] == 2020 {
+        end.0 = 14_597;
+    }
+    end
+}
 
 /// The frame the Nomad human disbands from. Left idle it falls to a raid,
 /// on 13,425, by the same way.
@@ -2318,8 +2333,8 @@ pub(crate) mod tests {
         }
     }
 
-    /// **Each minted file, played back in ours, ends as
-    /// [`THIRTY_EIGHTH_PREDICTED`]** (item 5521): the lister's walks issue
+    /// **Each minted file, played back in ours, ends as [`file_end`]
+    /// says** (item 5521): the lister's walks issue
     /// their orders as they go, so the file's own packages are played through
     /// the game-end walk ([`walk`](crate::diff::game_end::tests::walk)) and
     /// must close on the same frame with the same winners, losers and types.
@@ -2331,7 +2346,7 @@ pub(crate) mod tests {
         let loaded = crate::load::load(&inst).unwrap();
         let rows: Vec<usize> = (0..THIRTY_EIGHTH_ROWS.len()).collect();
         let ends = eight_at_a_time(&rows, |&k| {
-            let last = THIRTY_EIGHTH_PREDICTED[k].0;
+            let last = file_end(k).0;
             crate::diff::game_end::tests::walk(&loaded, &THIRTY_EIGHTH, k, last)
         });
         let mut wrong = Vec::new();
@@ -2344,11 +2359,8 @@ pub(crate) mod tests {
             let last = e.over.map_or(-1, |o| o - 1);
             let got = (last, e.won, e.defeated, e.victory_type, e.defeat_type);
             println!("row {row} ends in ours as {got:?}");
-            if got != THIRTY_EIGHTH_PREDICTED[k] {
-                wrong.push(format!(
-                    "row {row}: {got:?}, not {:?}",
-                    THIRTY_EIGHTH_PREDICTED[k]
-                ));
+            if got != file_end(k) {
+                wrong.push(format!("row {row}: {got:?}, not {:?}", file_end(k)));
             }
         }
         assert!(wrong.is_empty(), "{}", wrong.join("\n"));

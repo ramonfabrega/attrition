@@ -252,7 +252,8 @@ fn corpse_melee_run1542_s_word_window_is_widened_whole() {
     //   24470 (was 24408) theirs 24424 — its target, the walker, stood still.
     pin_eq!(w.firsts.len(), 248, "run1542's word window");
     pin_eq!(w.rounds_read, (30, 30), "the rounds read");
-    pin_eq!(w.rounds.len(), 5, "the rounds that part");
+    // Item 5532: 5 -> 0, every round read agrees whole.
+    pin_eq!(w.rounds.len(), 0, "the rounds that part");
 }
 
 /// **Every seat's leader** (the shape item 3791 gave the first two,
