@@ -1043,8 +1043,9 @@ fn mini_library_button(size: (i32, i32)) -> crate::hud::Rect {
 }
 
 /// **The buttons the original lays and ours does not press** (items 5517
-/// and 5538, §115.9, §118.5), on a `size` screen: the minimap's, the idle
-/// citizens' while it is lit, the pause button, the right side's five and
+/// and 5538, §115.9, §118.5), on a `size` screen: the minimap's four, the
+/// idle citizens' dark or lit (item 5540: dark it is disabled and draws
+/// nothing, and the hit test still answers it), the pause button, the right side's five and
 /// `display`; the help and the menu; the strip's three; the mini
 /// library's; and the selected panel's, one for its object or one a member.
 /// A press on one is the button's, and never the world's.
@@ -1058,11 +1059,10 @@ pub fn drawn_buttons(
         return Vec::new();
     };
     let (b, o) = (frame.bar_origin(size), frame.origin(size));
-    let idle = idle_lit(world, who);
-    let map = frame.buttons.iter().enumerate();
-    let mut v: Vec<_> = map
-        .filter(|(k, _)| idle || frame.peasant != Some(*k))
-        .map(|(_, ((x, y, w, h), _))| at_bar(o, (*x, *y, x + w, y + h)))
+    let mut v: Vec<_> = frame
+        .buttons
+        .iter()
+        .map(|((x, y, w, h), _)| at_bar(o, (*x, *y, x + w, y + h)))
         .chain([at_bar(b, frame.pause)])
         .collect();
     let right = &frame.right;
