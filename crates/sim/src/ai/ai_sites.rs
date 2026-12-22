@@ -1143,12 +1143,10 @@ impl Sim {
         }
 
         // Any live city — mine, or any leader's who holds one in this
-        // region — within five cells drops the site.
+        // region — within five cells drops the site. `found_cities@006c7a60
+        // :114` asks `leader_flags & 1`: a defeated leader's too (item 5536).
         for l in 0..self.territory.players.len() {
             let other = l as Player;
-            if self.leaders.defeated[l] {
-                continue;
-            }
             if !(other == who || self.reg_cities(other, reg) != 0) {
                 continue;
             }
