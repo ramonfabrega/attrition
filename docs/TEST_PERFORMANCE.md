@@ -995,8 +995,8 @@ worker and scoped gates default to isolated test execution. `--combined` keeps
 an executable reference; its wide-run ceiling is now32 GiB under the shared
 budget rather than the historical40 GiB. Gate selection, widening, missing
 fixture rejection and lane failure classification are unchanged. Compiler jobs
-are capped at8. Standalone `tools/guard.sh` joins the same budget; a gate marks
-its already-admitted guard child to prevent double acquisition.
+are capped at8. Standalone `tools/guard.sh` joins the same budget, and a gate marks
+its admitted guard child. `guard.sh --pregate` is a lane's before its gate (the last section).
 
 Use `zsh tools/check.sh test -p sim FILTER` (or `build`, `check`, `clippy`, `run`)
 for standalone Cargo work. It preserves Cargo arguments, sets2 default test
@@ -1832,3 +1832,39 @@ the step once more; a second failure is the step's verdict. A real compile or li
 release step that recorded a fixture request (it ran tests). Chosen over a marker a killed step leaves because it
 needs no state across gates and covers a build killed by any hand, not only the gate's own timeout. Not covered:
 the clock and offline steps, which run through their own wrappers.
+
+## The reflex before a gate (the pass of 2026-12-21, third)
+
+**What it is.** `RON_INSTALL=<install> zsh tools/guard.sh --pregate [filter …]` runs `release_gate.before_release`, the
+list every gate takes its steps before the release step from, with two cuts: the offline step leaves out
+`offline_tests.HEAVY_SUITES` (15 suites, `test_book` new among them at 21 s) and the guard step leaves the sim's debug
+library. So it runs the source pins, the other 88 offline suites, clippy, the format, the survey and `guard.sh
+--built` with a lane's own pins, on the release profile. It runs every step and names each red one, though `guard.sh`
+itself still stops at its first. `test_guard_reflex.BeforeTheGate` reads a mock lane gate's steps and holds the two
+lists equal. With no `RON_INSTALL` it refuses. With no release build of the two libraries it runs the rest, names the
+build and exits 2. The plain reflex between edits stays in debug, and its last line says what it left.
+
+**What it takes**, on a quiet host (load 3 to 5, 16 cores), on this tree:
+
+| the tree | seconds |
+|---|---|
+| built, nothing edited | 45 (pins 2, offline 8, clippy 0.2, format 4, survey 2.5, guard 28) |
+| one `rondata` file edited, red in the guard step | 75 |
+| one `sim` file edited | 73 and 95 |
+| no release build: everything but the guard step | 17, then the build it names, 82 from nothing |
+
+The build is the gate's own and the gate reuses it. The tranche's gates ran on a busier host.
+
+**What it would have caught.** The tranche's lanes left 44 gate logs, and 20 of them ended before the release step's
+verdict. By each log's red, 17 of the 20 are this reflex's: `docs_guard` 5, the blind list 4, the offline
+suites 3 (`test_seams`, `test_recomp_flags`, `test_offline_tests`), clippy 2, the lister of raw opens 2, the structure
+pin 1. Two of the 17 were stopped by hand on a fault the lane had just learned of (5484's fourth, 5493's third). The
+other three are not: a base that moved, a load flake in `test_lane_lock`, and a gate relaunched with no red.
+
+**Ten of the 17 the old reflex already held** (`docs_guard`, the blind list, the structure pin), and no lane's
+transcript shows it run before that gate: the brief's frame said "commit, then gate, no suite first". The frame now
+names this reflex between the two. The other seven no reflex held, and two of those lanes had run it green first (5484,
+5488). The 17 gates ran 67.5 minutes of wall between them. That is not the saving: a reflex costs its own minute or
+so each time, and a lane with several faults in the guard step meets them one run at a time here too.
+
+**Not established**: its seconds beside four lanes, and the tranche's count of stopped gates with it in the frame.

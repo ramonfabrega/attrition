@@ -233,8 +233,12 @@ driver holds a lane to it:
   <base>..<branch>` is non-empty (or, for a capture or a reading, where the
   product is), and then sends its commander a one-line done message. A
   session's state is not a signal.
-- **It commits before it gates**: the gate's verdict is a second commit or
-  an amend, so a lane that dies mid-gate has its work on its branch.
+- **It commits before it gates**: the verdict is a second commit or an
+  amend, so a lane that dies mid-gate has its work on its branch.
+- **Between the two, `RON_INSTALL=<install> zsh tools/guard.sh --pregate`
+  is green**: the gate's steps that take seconds, from the gate's own list,
+  every red step named. Exit 2 names a build to run first. It is no verdict
+  (`docs/TEST_PERFORMANCE.md`, "The reflex before a gate").
 - **A gate's exit is read before anything says pushed**: the gate is a
   background task whose exit ends the wait, and a wrapper that echoes the
   exit has hidden it.

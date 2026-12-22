@@ -549,9 +549,9 @@ lane gate carries every lobby's `first_parting`** (1910, 2000).
   has run once, its exit in the journal** (3954).
 - **`python3 tools/ctx.py` after the first act**: past 200 k, no build
   begun: land the first act, end done (134 §9).
-- **Documents and journal by the file tool, never in a backgrounded `&&`
-  chain (1781); commit, then gate, no suite first (2409, 2415).** Parks:
-  your journal (1812). The gate: `python3
+- **Documents by the file tool, not a backgrounded `&&` (1781);
+  commit, `zsh tools/guard.sh --pregate` green, gate; no suite (2409,
+  2415).** Parks: your journal (1812). The gate: `python3
   tools/release_gate.py ~/code/fun/attrition/game --test-threads 4
   --lane --item {item} --tests {tests}{widen}` (1567, 1623, 3313), to a
   file, backgrounded; read its exit; quote `Lane verdict:`, `Gate
