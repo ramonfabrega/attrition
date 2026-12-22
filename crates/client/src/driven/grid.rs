@@ -82,7 +82,10 @@ fn ours_for(class: &str) -> Option<fn(MouseWindow) -> bool> {
     Some(match class {
         "Console" => |w| w == Console,
         "WorldMap" => |w| w == Minimap,
-        "IFaceOptions" => |w| w == Bar(BarWindow::Options),
+        // The Market's own window stands on the options' rectangle, and its
+        // table is `IFaceOptions`' but for what paints it and sets it up:
+        // every mouse handler is the same function (item 5540).
+        "IFaceOptions" | "IFaceMarket" => |w| w == Bar(BarWindow::Options),
         "IFaceMiniMap" => |w| w == Bar(BarWindow::MiniMap),
         "IFaceSelected" => |w| w == Bar(BarWindow::Selected),
         "IFaceGarrison" => |w| w == Bar(BarWindow::Garrison),
@@ -311,24 +314,21 @@ const CITY: [Row; 2] = [
     ("IFaceButton 1847,180,1908,219", "Console", 150),
 ];
 
-/// The idle citizens' button while it is dark (item 5540).
-const DARK: [Row; 1] = [("IFaceButton 597,1022,644,1069", "MiniMap", 132)];
-
-/// The Market's own window and the two of the queue column.
-const MARKET: [Row; 3] = [
+/// Two of the queue column over a Market's game.
+const MARKET: [Row; 2] = [
     ("IFaceButton 1847,45,1908,84", "Console", 135),
     ("IFaceButton 1847,90,1908,129", "Console", 150),
-    ("IFaceMarket", "Options", 1795),
 ];
 
 /// The cells that part a packet, of 129,600 each: 2,304 and 16,191 as found
-/// (item 5527), before item 5538's build.
+/// (item 5527), before item 5538's build; the last three 148, 2,096 and 148
+/// (item 5540), before the dark button was laid.
 const PARTING: [(&str, usize); 5] = [
     ("run1164", 316),
     ("run1575", 16),
-    ("run1936", 148),
-    ("run1900", 2096),
-    ("run1923", 148),
+    ("run1936", 16),
+    ("run1900", 301),
+    ("run1923", 16),
 ];
 
 #[test]
@@ -343,7 +343,7 @@ fn nobody_selected_as_found() {
 
 #[test]
 fn a_citizen_as_found() {
-    as_found(&RUN1936, &[&BOTH[..], &DARK].concat(), &[]);
+    as_found(&RUN1936, &BOTH, &[]);
 }
 
 #[test]
@@ -353,18 +353,12 @@ fn a_market_as_found() {
 
 #[test]
 fn a_farm_as_found() {
-    as_found(&RUN1923, &[&BOTH[..], &DARK].concat(), &[]);
+    as_found(&RUN1923, &BOTH, &[]);
 }
 
 #[test]
 fn the_count_is_the_rows() {
     let both = cells(&BOTH);
-    let sums = [
-        both + cells(&CITY),
-        both,
-        both + cells(&DARK),
-        both + cells(&MARKET),
-        both + cells(&DARK),
-    ];
+    let sums = [both + cells(&CITY), both, both, both + cells(&MARKET), both];
     assert_eq!(PARTING.map(|p| p.1), sums);
 }
