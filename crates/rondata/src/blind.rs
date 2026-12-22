@@ -1647,7 +1647,10 @@ pub const ENTERED_BY_THE_DLL_ONLY: &[(u32, &str)] = &[
 /// **372 → 373** with item 5493: `docs/CLIENT_INPUT.md` §112 cites `alt_key`, the box's third
 /// modifier, run on a packet (`box_walk.py --cases`); no trace enters it (no coverage capture has
 /// dragged a box). It is open: a run that drags one takes it off.
-/// **373 → 374** with item 5520: its journal cites `Console::tell_no_war`, what a missile refused at peace
+/// **373 → 374** with item 5495: `docs/CLIENT_INPUT.md` §104.5 cites `ConsoleWin::on_key_down`, run on
+/// a packet (`tools/recomp/console_keys.py`); no trace enters it (no capture has opened the console).
+/// It is open: a run that hides the console with `~` takes it off.
+/// **374 → 375** with item 5520: its journal cites `Console::tell_no_war`, what a missile refused at peace
 /// tells the console's own player (5516b). A capture that enters it: a Silo's ground attack on ocean by a
 /// peaceful neighbour's shore.
 #[rustfmt::skip]
@@ -1673,7 +1676,7 @@ pub const NEVER: &[u32] = &[
     0x006b_88b0, 0x006c_dc80, 0x006d_1690, 0x006d_5230, 0x006d_6660, 0x006d_6740, 0x006d_6e80, 0x006d_a740,
     0x006e_c170, 0x006e_de80, 0x006e_fb20, 0x006e_fb50, 0x006e_fda0, 0x006e_ff70, 0x006f_0230, 0x006f_a090, 0x0070_0010, 0x0070_20c0, 0x0070_7aa0, 0x0070_7b50, 0x0070_aa20, 0x0070_ce70, 0x0070_f8a0, 0x0071_0aa0, 0x0071_37f0, 0x0071_3bb0, 0x0071_6120, 0x0071_6220, 0x0071_cf20, 0x0071_ede0, 0x0071_f8a0, 0x0071_fde0, 0x0072_1190, 0x0072_ff60, 0x0073_3310, 0x0073_6470, 0x0073_69c0, 0x0073_8180, 0x0073_9ab0, 0x0073_9e20, 0x0073_b540, 0x0073_b5d0, 0x0073_b880, 0x0073_bb20, 0x0073_c1b0,
     0x0073_c5d0, 0x0073_c5e0, 0x0073_c780, 0x0073_e000, 0x0073_ebc0, 0x0073_f650, 0x0074_0030, 0x0074_0060, 0x0074_1a40, 0x0074_1d50,
-    0x0078_be90, 0x0079_6140, 0x0079_7200, 0x0079_7c40, 0x0079_8880, 0x0079_99e0, 0x0079_ea80, 0x007a_a400, 0x007a_a560, 0x007c_b6e0, 0x007c_d1d0, 0x007d_5fb0, 0x007d_6350, 0x0081_2d20, 0x0081_31e0, 0x0081_34d0, 0x0084_2050,
+    0x0078_be90, 0x0079_6140, 0x0079_7200, 0x0079_7c40, 0x0079_8880, 0x0079_99e0, 0x0079_ea80, 0x007a_a400, 0x007a_a560, 0x007c_b6e0, 0x007c_d1d0, 0x007d_5f50, 0x007d_5fb0, 0x007d_6350, 0x0081_2d20, 0x0081_31e0, 0x0081_34d0, 0x0084_2050,
     0x0084_2060, 0x0084_2070, 0x0084_b8d0, 0x0086_1960, 0x0087_80e0, 0x0087_a770, 0x0089_0060, 0x0089_4060, 0x0089_41b0, 0x0089_7a50, 0x0089_7a60, 0x0089_7bc0, 0x0089_7e20, 0x0089_8920,
     0x0089_8cf0, 0x0089_8f10, 0x0089_be90, 0x0089_bea0, 0x0089_beb0, 0x0089_d3a0, 0x0089_ddc0, 0x008a_4040, 0x008a_4060, 0x008a_60c0, 0x008a_60e0,
     0x008b_0060, 0x008b_13b0, 0x008b_2a80, 0x008c_6db0, 0x008c_7810, 0x008d_1830, 0x008d_9190, 0x008d_92d0, 0x0091_8860, 0x0092_8f30, 0x0092_d0b0, 0x0092_fc50, 0x0093_43b0,
