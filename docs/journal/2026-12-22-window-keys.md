@@ -106,3 +106,10 @@ then passed. The other failure was 5525 still live alongside its journal. Took t
 commander's booking at `2babc5ad8` by fast-forward. No change to the pins or guards.
 The standalone `zsh tools/guard.sh --built` passed on the booked base (exit 0,
 `guard-booked.log`). Required-fixture branch gate pending on this commit.
+
+While the first branch gate waited for the shared lock, the commander's own gate
+failed the ledger count format. Reproduced with
+`cd tools/explore && python3 -m unittest test_ledger.Ledger.test_the_repository_s_ledger_states_the_count_the_tool_parses`.
+Interrupted only the waiting branch process (exit 130, zero steps run,
+`gate-7c72-window-keys-1222.log`). Merged the commander's one-line ledger fix
+`e63dd7d8a`. The same test passed. No client or comparison changes.
