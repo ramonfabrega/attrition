@@ -3777,7 +3777,8 @@ functions that touch `+0x138` test the bit and store none. The callers of `set_b
 
 **The term, by reading: `Build::activate@00623e20`'s Chinese arm** (`:131`–`:151`). A city of a leader with tribe
 bonus `0xe`, not captured, with `chinese_large_cities` set and not the Forbidden City, takes type `0x19f` (the Town)
-and `Wall::mask_me(1, REGEN_NONE)`. That re-runs the footprint's `set_blocked_at(…, 1)`, which re-sets each re-blocked
+and `Wall::mask_me(1, REGEN_NONE)`. The bonus is asked with the leader's `city_num` raised by one (`:134`) and lowered
+after (`:151`), so a Nomad start's **first** city converts too (item 5533, §213's row 2021). That re-runs the footprint's `set_blocked_at(…, 1)`, which re-sets each re-blocked
 tile's neighbours' `BAD_PATH`. Ours' arm (`crates/sim/src/cities/activate.rs`, `activate_head_steps`) converts the type
 and calls `SimHead::mask_me`, which is empty under the SEAM "the city arm's `mask_city` masks the converted centre".
 `mask_city` is idempotent, but the footprint's re-block is not: a tile the placement left last in its block order
