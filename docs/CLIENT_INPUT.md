@@ -11527,6 +11527,7 @@ group pushed with nothing behind it, because every entry pushes first and a push
 | with item 5499's four (§110.5) | 43 of 48 | 52 of 57 |
 | with item 5515's Carrier (§110.6) | 44 of 48 | 53 of 57 |
 | with `leader_options`, the 49th (§110.7) | **45 of 49** | 55 of 59 |
+| with item 5520's Silo (§110.7) | **45 of 49** | 56 of 60 |
 
 | built | entry |
 |---|---|
@@ -11536,7 +11537,7 @@ group pushed with nothing behind it, because every entry pushes first and a push
 | `recall` | `group_recall` on buildings, `group_recall_units` on units |
 | `flight` | `group_launch_flight` on buildings with the order's shift, ctrl and alt; `group_flight` on units |
 | `launch_patrol` | on buildings, the order's queue and its shift each its own (the airstrike's pick writes shift 0 whatever the queue, §80.9) |
-| `attack_ground` | `group_attack_ground`, any group of units' (a plane leader's alone until item 5499) |
+| `attack_ground` | `group_attack_ground`, any group of units' (a plane leader's alone until item 5499); `building_attack_ground` on buildings (item 5520) |
 | `trade` | `group_trade` (item 5499) |
 
 Which arm a group takes is its first kept object's kind (`led_by_a_building`, `Group::add@00714350`'s gate).
@@ -11558,8 +11559,7 @@ the pump wants one.
   every case it has acts. A flight home, a missile's orders, and a mixed group have none.
 - That the effect is the original's. The lister asks whether the simulation moved. What each entry does is its own
   document's (`docs/ORDERS.md` §27; `docs/GOLDEN.md` §22, §25, §42, §49, §158, §159, §163), and no playback carries a client's.
-- **A Silo's `attack_ground`** (option 34 on a building): the pump skips it by name. `Group::action_attack_ground`'s
-  building arm hands the missiles inside to `action_air_attack_ground`, whose missile arms are that entry's SEAM (5499b, 5516a).
+- ~~A Silo's `attack_ground` (option 34 on a building).~~ Built, §110.7 (item 5520).
 - **A Catapult's walk into range** (§110.5): one reading, run in ours alone. run1029's point is in range.
 - The scan sees a `Command` built in `rondata` only in the body of a `pub fn` that answers one and that the client
   calls by name (§110.7), and none under a renamed import.
@@ -11720,7 +11720,17 @@ call for a group of any kind):
 | 12 | `704494` | `add_air_attack_ground_order(point, home, queue, 1)`; a missile sets step 5's word |
 
 A refused missile does not set step 5's word, so the next is asked. The launch is `Object::do_launch`'s own, as after a strike.
-**There is no `can_nuke` here**: item 5516's row named it from the strike's arm (`action_flight`). It is asked before the order.
+**There is no `can_nuke` here**: item 5516's row named it from the strike's arm (`action_flight`).
+The refill passes `Group::add` a `const` of 1, which skips the prune, and `action_begin` (`+0x14`) prunes nothing either. So the
+missiles, whose `+0x80` names no slot, stay for the call, and leave at the slot's next `normalize`.
+
+Built: `Sim::group_action_attack_ground_buildings` over the same steps the ground arm runs, the pushed slot refilled, and the
+missile's arms in `group_action_air_attack_ground`. A Carrier's planes go by the same hand-off. In the driven game a Silo of two
+V2s fires the first and keeps the second; before, the pump skipped the order.
+
+Not established for it: every arm is one reading. `UnitData::mana` for a domain-2 type under the Space Program (`has_wonder(0x21e)`,
+`space_air_range`) is not in `Sim::unit_mana`, so step 11's reach is short by it (5520a), here and in a strike.
+What a refusal tells the console's own player is 5516b.
 
 ## 111. The end window's whole keys, and the focus a console's key clears (item 5492, `docs/CLIENT_FIDELITY.md` F38)
 
