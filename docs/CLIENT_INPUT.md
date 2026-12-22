@@ -11274,8 +11274,8 @@ original:
   armed spot's minimap press, which takes no capture; the moves between events, poked (`clicking` 0,
   `cursor` 14); another seat's packet; the diplomacy panel's press, which ours asks ahead of the routing
   and which leaves both fields.
-- **Cut**: the other windows' captures (row 14), the menu's and the diplomacy panel's, which ours asks
-  first (§82.4). The wheel and the keys under a formation drag (C-2) are another row's.
+- ~~**Cut**: the other windows' captures (row 14)~~ run, §115.8. **Cut**: the menu's and the diplomacy panel's, which
+  ours asks first (§82.4). The wheel and the keys under a formation drag (C-2) are another row's.
 
 ## 108. The end window's focus, and Space on its button (item 5475, `docs/CLIENT_FIDELITY.md` F38)
 
@@ -12082,7 +12082,8 @@ What is printed, by what becomes of the game:
 
 A-16's six rows were readings. `tools/recomp/mouse_capture.py` now runs five of them whole on run1164's packet
 (frame 4528, slot 1); the menu's stays a reading. **Built in ours by item 5505** (§115.6): the 82 chains run through
-ours' window, 82 of 82 on the original's pins, 62 red on the base.
+ours' window, 82 of 82 on the original's pins, 62 red on the base. Item 5511 runs 80 more, on the
+windows §107.4 cut: 65 of the 162 part (§115.8).
 
 ### 115.1 The run
 
@@ -12231,11 +12232,53 @@ taken, so it selects no type. That last arm was read and not run (§115.5): it s
 - **Ours, not the original's**: the middle button's pan, begun only on the main view and stopped by a modal window; a
   trackpad's parts of a notch, added up to whole ones for the width by `wheel_accum`'s rule (a second's rest or a
   turn starts afresh) and passed whole to the zoom; the diplomacy panel's lines, which act on the press, so the press
-  that shuts it keeps its release; the minimap's own frame, which is the console's; the anchor's rounding (§1).
+  that shuts it keeps its release; ~~the minimap's own frame, which is the console's~~ (a parting, §115.8); the
+  anchor's rounding (§1).
 - **Cut**: what `map_click`'s 3, 4 and 5 look up in the keymap (§47.5), so a middle or an extra click still does
   nothing; the bar's Diplomacy button, which the original answers under its screen and ours draws and does not press.
 - ~~**5494a, a reading**: the original's anchor is the ground under the press **at the press**.~~ Built (item 5505,
   §115.6).
+
+### 115.8 The bar's windows, the resources strip and the chat box: run, and not built (item 5511, the first act)
+
+80 chains join the 82 (`panels()`; 162 chains, 565 events, 0 off their pins;
+`~/ron-data/mouse-capture/routes-1164-5511.tsv`): fourteen on each of five windows, and ten on the chat box and the
+minimap's capture. **Each window takes its own presses and releases and issues nothing; a notch over it does nothing.**
+Ours, driven, agrees on 97 and parts on 65, named in `driven::capture::OWED`:
+
+| chain, on any of the five | the original | ours |
+| --- | --- | --- |
+| a right click on it | the window's, 0 bytes | **the army moves, 27** |
+| a right press on it, let go on the main view | 0 bytes | 27 |
+| a left press on it, dragged out | `dragging` 0, nothing | **a box** |
+| a right drag, a left click that cycles, the right let go over it | the window's, 0 bytes, `dragging` 2 | the move, 27, 0 |
+| a middle or an extra click on it | no `map_click` | `map_click` |
+| a notch | nothing | a zoom |
+
+With the chat box open the original gives it every press and release, on the main view, the minimap and the bar, and
+ours gives them to the game: 27 bytes for a right click on each. A stroke held as it opens keeps `dragging` (1 or 2),
+and the next left press after it keeps the old press's `select_x` (`s0,0`, where ours starts afresh). The follow stands.
+A press on the main view let go over a window is the console's on both sides.
+
+**The windows** (`rect_client` up the parents, 1920 × 1080; the bar's origin is (0, 883)), right and bottom not in:
+
+| window | the rectangle | in `interface.xml` |
+| --- | --- | --- |
+| `IFaceOptions` | (3, 917) to (316, 1078) | `left_window`'s corner, `IFACEOPTIONS main` |
+| `IFaceMiniMap` | (316, 884) to (648, 1080) | `mid_window`'s corner, `IFACEMINIMAP main` |
+| `IFaceSelected` | (655, 917) to (949, 1075) | `right_window`'s corner; 158 high here, the file's 161 |
+| `IFaceGarrison` | (953, 917) to (1891, 1078) | 298 from `right_window`'s corner |
+| `IFaceWindow`, the right two's parent | (655, 917) to (1906, 1078) | `right_window` |
+| `IFaceResources` | (0, 0) to (147, 146), less what `check_mouse_accept@0081b8c0` refuses | its three rectangles |
+
+Between and above them the bar is the console's: the parents of the left two carry style 2, which passes a pixel
+through. The buttons are windows of their own, over these.
+
+**A button** (a reading, `Button::on_left_down@00525cc0`, `on_mouse_move@00525610`, `on_up@00525330`): its press takes
+`mouse_capture`; its click runs at the release, or as the pointer leaves it held; `on_right_click` is another call.
+
+**Not run**: ctrl Q's popup, the menu and the end window (readings: each ends in the `set_modal` run here on the chat
+box); a button's own press; `IFaceOptions` or `IFaceGarrison` hidden; another size.
 
 ## 116. The hot-key group's keys, run on the packet: the first act (item 5507)
 
