@@ -4472,6 +4472,27 @@ fn hotkey_effects_ours(orders: &[Order], at: &[i64]) -> Vec<HotKeyEffect> {
     ours
 }
 
+/// One `HOTKEYGROUPDATA` wrapper's fields, as [`hotkey_effects_theirs`]
+/// states them.
+fn hotkey_fields(w: &crate::gamelog::Block) -> Vec<(String, String)> {
+    let mut fields = Vec::new();
+    let mut scan: std::collections::BTreeMap<String, usize> = Default::default();
+    for (k, v) in w.kid("GROUPDATA").unwrap().fields() {
+        let k = match k.strip_suffix("[scan]") {
+            Some(name) => {
+                let i = scan.entry(name.to_string()).or_default();
+                *i += 1;
+                format!("{name}[{}]", *i - 1)
+            }
+            None => k.to_string(),
+        };
+        if k != "END" {
+            fields.push((k, v.trim().to_string()));
+        }
+    }
+    fields
+}
+
 /// The original's, off the take's whole dumps in the `FRAME` blocks
 /// (the first `HOTKEYGROUPS` of each). Each pair maps a printed block
 /// to the simulation state that includes the same writes. A package can
@@ -4502,21 +4523,7 @@ fn hotkey_effects_theirs(take: &str, blocks: &[(i64, i64)], key: i64) -> Option<
         else {
             continue;
         };
-        let mut fields = Vec::new();
-        let mut scan: std::collections::BTreeMap<String, usize> = Default::default();
-        for (k, v) in w.kid("GROUPDATA").unwrap().fields() {
-            let k = match k.strip_suffix("[scan]") {
-                Some(name) => {
-                    let i = scan.entry(name.to_string()).or_default();
-                    *i += 1;
-                    format!("{name}[{}]", *i - 1)
-                }
-                None => k.to_string(),
-            };
-            if k != "END" {
-                fields.push((k, v.trim().to_string()));
-            }
-        }
+        let fields = hotkey_fields(&w);
         theirs.push(HotKeyEffect {
             frame: state,
             fields,
@@ -4556,6 +4563,45 @@ fn hotkeyed_effects_ours() -> Vec<HotKeyEffect> {
             fields: hotkey_record(key, Some(&capital)),
         },
     ]
+}
+
+/// **Every hot-key slot at the start is the original's** (item 5509,
+/// `docs/CLIENT_INPUT.md` §116.5): the built start's 162 against the first
+/// whole dump of run1562, the same lobby's playback, before any hot key:
+/// each leader's capital in its F1 slot, and the rest empty. **Seen red**
+/// with `Sim::store_capitals` out: slots 10 and 28.
+#[test]
+fn every_hot_key_slot_at_the_start_is_the_original_s() {
+    let take = "gamelog-run1562-greatlakes-playback-of-minted-packet-91.txt";
+    let (Some((_, built, _)), Some(path)) = (built_start(), dump(take)) else {
+        eprintln!("skipping: no install, no lobby or no run1562");
+        return;
+    };
+    let mut source = crate::capture::indexed::IndexedCapture::open(&path).unwrap();
+    let (mut slots, mut filled, mut wrong) = (0, vec![], vec![]);
+    for index in 0..source.frames().len() {
+        let text = source.read_frame(index).unwrap();
+        if !text.contains("HOTKEYGROUPS") {
+            continue;
+        }
+        let log = crate::gamelog::Log::parse(&text);
+        let (_, frame) = log.frames().into_iter().next().expect("indexed frame");
+        let hk = frame.find("HOTKEYGROUPS").expect("the array");
+        for (id, w) in (0i64..).zip(hk.kids("HOTKEYGROUPDATA")) {
+            let theirs = hotkey_fields(&w);
+            let ours = hotkey_record(id, built.sim.hotkey_slot(id as u16));
+            slots += 1;
+            if w.kid("GROUPDATA").and_then(|g| g.int("num")) != Some(0) {
+                filled.push(id);
+            }
+            if theirs != ours {
+                wrong.push(format!("slot {id}: {ours:?} for {theirs:?}"));
+            }
+        }
+        break;
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    assert_eq!((slots, filled), (162, vec![10, 28]));
 }
 
 /// **What the hot key does on our walk** (item 4270), on

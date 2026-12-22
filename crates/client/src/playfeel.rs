@@ -120,6 +120,8 @@ pub struct CameraFeel {
     pub focused: bool,
     pub cursor_inside: bool,
     pub edge_scroll: bool,
+    /// Where a hot key's second press pans to (`Camera::pan_to_x`, `_y`).
+    pub pan_to: Option<(i32, i32)>,
     last_ms: Option<u64>,
 }
 
@@ -133,6 +135,7 @@ impl Default for CameraFeel {
             focused: true,
             cursor_inside: false,
             edge_scroll: true,
+            pan_to: None,
             last_ms: None,
         }
     }
@@ -1750,11 +1753,7 @@ pub fn escape_menu_buttons(size: (i32, i32), paused: bool) -> [MenuButton; 6] {
         (MenuAction::Resume, "RESUME  (ESC)"),
         (
             MenuAction::TogglePause,
-            if paused {
-                "UNPAUSE  (F3)"
-            } else {
-                "PAUSE  (F3)"
-            },
+            if paused { "UNPAUSE  (P)" } else { "PAUSE  (P)" },
         ),
         (MenuAction::Save, "SAVE GAME"),
         (MenuAction::Load, "LOAD GAME"),
