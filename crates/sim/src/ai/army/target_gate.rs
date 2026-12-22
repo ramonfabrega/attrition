@@ -514,7 +514,11 @@ impl TargetGateView for SimGate<'_> {
     fn count(&mut self, kind: i32, arg: i32) -> i32 {
         let (w, s) = (self.who, self.slot);
         match (kind, arg) {
-            (0x13, 0x3f) => self.sim.army_count_supply(w, s),
+            // `COUNT_NON_DECOY_TYPE`: row 2019's army `1/1` holds a wagon and a
+            // decoy of one, and the score's wagon clause turns on two (5535).
+            (0x13, 0x3f) => self
+                .sim
+                .army_count(w, s, |sim, u| !sim.units[u].decoy && sim.is_supply_wagon(u)),
             (4, 0) => self.sim.army_count_siege(w, s),
             (0x13, 0xe3) => self.sim.army_count_cataphracts(w, s),
             (0x13, 0x84) => self.sim.army_count_hoplites(w, s),
