@@ -124,12 +124,14 @@ fn key_event(fields: &[&str], down: bool) -> Result<Delivered, String> {
         }
         _ => return Err("a key line is `K [C]`".into()),
     };
-    // `Numpad4`: the keypad's digit, its character as the key.
-    let pad = name
-        .strip_prefix("Numpad")
-        .and_then(|d| d.parse::<u8>().ok())
-        .filter(|d| *d < 10);
+    // `Numpad4`: the keypad's digit, its character as the key;
+    // `NumpadDecimal`, its `.`.
+    let pad = name.strip_prefix("Numpad").and_then(|d| match d {
+        "Decimal" => Some(crate::PAD_POINT),
+        _ => d.parse::<u8>().ok().filter(|d| *d < 10),
+    });
     let key = match pad {
+        Some(crate::PAD_POINT) => Key::Character(SmolStr::new(".")),
         Some(d) => Key::Character(SmolStr::new(d.to_string())),
         None => key_of(name)?,
     };

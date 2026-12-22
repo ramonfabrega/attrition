@@ -1,6 +1,6 @@
 //! **P21 counted by a press** (item 5512, `docs/CLIENT_INPUT.md` §113.6).
 //! `play::keys::count` compares two tables' rows and never the window's
-//! path, so ctrl M counted while the window's mute took it. Here every row
+//! path, so ctrl M counted while a mute of ours took it. Here every row
 //! of [`keys::answered`] is a key delivered to the window
 //! ([`App::deliver`], the door `window_event` uses) on a started game, with
 //! what its entry needs selected ([`needs`]), and the press's whole effect
@@ -494,7 +494,7 @@ fn press_of(whole: i32) -> (Delivered, winit::keyboard::ModifiersState) {
                 }
                 0x6b => ('+', '+', None),
                 0x6d => ('-', '-', None),
-                0x6e => ('.', '.', None),
+                0x6e => ('.', '.', Some(PAD_POINT)),
                 0xba => (';', ':', None),
                 0xbb => ('=', '+', None),
                 0xbc => (',', '<', None),
@@ -641,6 +641,7 @@ impl Stage {
         a.page = None;
         a.quit = false;
         a.playing = true;
+        a.shot_owed = false;
         a.cycle_clock = Default::default();
         a.verbosity = rondata::help::DEFAULT_VERBOSITY;
         a.camera = self.camera;
@@ -749,7 +750,7 @@ fn gated(r: &Row) -> bool {
 /// reads as Delete), the page open, and what the original does.
 /// `Options::do_auto_explore@0071cbf0` ends in `Options::reset`, the mode
 /// back to standard.
-fn states() -> [(&'static str, usize, i32, Option<i32>, Want); 3] {
+fn states() -> [(&'static str, usize, i32, Option<i32>, Want); 4] {
     let explore = Command::Unitmask {
         mask: 0x100,
         set: -1,
@@ -776,35 +777,33 @@ fn states() -> [(&'static str, usize, i32, Option<i32>, Want); 3] {
             None,
             order(Command::Disband { all: 1 }),
         ),
+        // No entry is on it: the mute of ours went with ctrl M's.
+        ("ctrl shift M at a Stable", 301, 0x3_004d, None, Ok(vec![])),
     ]
 }
 
 /// **P21 by a press**: `(agree, red, unreached)` of [`keys::answered`]'s
 /// rows. The K of `play::keys::ORIGINAL_KEYS` is the three's sum; what the
 /// window does is the first alone.
-const PRESSED: (usize, usize, usize) = (309, 1, 0);
+const PRESSED: (usize, usize, usize) = (310, 0, 0);
 
-/// **The rows red by a press, owed to the build after item 5512**: ctrl M,
-/// the War Elephants' research at a Stable, which the window's mute takes
-/// first (`App::game_key`). This list and the two below are held both ways:
-/// a parting beside one is red, and so is a listed row that agrees.
-const OWED: [usize; 1] = [301];
+/// `(red, pressed)` in a decided game, of the rows [`gated`] names (166 of
+/// 167 before item 5519's one gate, `App::input`'s).
+const DECIDED: (usize, usize) = (0, 167);
 
-/// The [`states`] ours parts on.
-const OWED_STATES: [&str; 3] = ["ctrl E, a build page open", "keypad .", "ctrl keypad ."];
+/// The rows [`gated`] does not name, pressed in a decided game and doing
+/// there what they do in an open one: all but the save and load screens'
+/// two, whose files the first round's press has made.
+const DECIDED_OPEN: usize = 141;
 
-/// **The decided game's**: of the rows [`gated`] names, those ours still
-/// answers there. All of them but 301, whose key the mute has.
-const DECIDED_AGREES: [usize; 1] = [301];
-
-/// `(red, pressed)` in a decided game.
-const DECIDED: (usize, usize) = (166, 167);
+/// The panel's cells an open game answers over the five selections of
+/// [`a_decided_game_s_panel_answers_no_button`].
+const PANEL_ACTED: usize = 26;
 
 /// **P21 by a press, as found**: every [`keys::answered`] row pressed once
 /// on [`needs`]' state, its whole effect against [`want`]'s, and pressed
 /// again in a decided game where [`gated`] says it does nothing; then
-/// [`states`]. **Seen red** both ways with [`OWED`]
-/// naming 302 for 301.
+/// [`states`]. **Seen red** on ctrl M under the mute item 5519 took out.
 #[test]
 fn every_answered_row_does_by_a_press_what_its_entry_does() {
     let Some(mut start) = stage(false) else {
@@ -813,27 +812,39 @@ fn every_answered_row_does_by_a_press_what_its_entry_does() {
     let mut learned = stage(true).expect("the same install");
     let rows = rows(&install().expect("the install"));
     let mut wrong = Vec::new();
-    // One press judged: whether it agrees, held against its list.
-    let mut judge = |what: String, got: &[String], want: &[String], owed: bool| {
+    // One press judged: whether it agrees.
+    let mut judge = |what: String, got: &[String], want: &[String]| {
         let agrees = got == want;
         if !agrees {
             println!("RED {what}: {got:?} for {want:?}");
-        }
-        match (agrees, owed) {
-            (false, false) => wrong.push(format!("{what}: {got:?} for {want:?}")),
-            (true, true) => wrong.push(format!("{what}: agrees now; strike it from its list")),
-            _ => {}
+            wrong.push(format!("{what}: {got:?} for {want:?}"));
         }
         agrees
     };
+    // The keypad's 0 is `VK_INSERT` to `lookup` (`0x60` read as `0x2d`):
+    // entry 101, option 86, which ours answers on neither key. The build
+    // of 101 owes the keypad's too.
+    let (map, options) = keys::default_tables(&install().expect("the install")).expect("the map");
+    let insert: Vec<usize> = (0..map.len()).filter(|&e| map[e].0 == 0x2d).collect();
+    assert_eq!((&insert[..], options[101]), (&[101][..], (86, -1)));
+    assert!(rows.iter().all(|r| r.entry != 101), "101 is answered");
+    let citizen = needs(rows.iter().find(|r| r.entry == 147).expect("a row"));
+    for key in [0x2d, 0x60] {
+        start.set(&citizen, false);
+        judge(format!("101 on {key:#x}"), &start.press(key), &[]);
+    }
     for (name, entry, key, page, want) in states() {
         let r = rows.iter().find(|r| r.entry == entry).expect("a row");
         start.set(&Needs { page, ..needs(r) }, false);
         let got = start.press(key);
         let want = want.expect("a state says its effect");
-        judge(name.into(), &got, &want, OWED_STATES.contains(&name));
+        judge(name.into(), &got, &want);
     }
-    let (mut count, mut decided) = ((0, 0, 0), (0, 0));
+    // Under an open line the keypad's `.` is a typed one.
+    start.d.app.input.line = Some(String::new());
+    start.press(0x6e);
+    assert_eq!(start.d.app.input.line.take().as_deref(), Some("."));
+    let (mut count, mut decided, mut open) = ((0, 0, 0), (0, 0), 0);
     for r in &rows {
         let n = needs(r);
         let s = if n.learned { &mut learned } else { &mut start };
@@ -853,7 +864,7 @@ fn every_answered_row_does_by_a_press_what_its_entry_does() {
                 println!("UNREACHED {what}: {why}");
                 count.2 += 1;
             }
-            Ok(want) if judge(what.clone(), &got, &want, OWED.contains(&r.entry)) => count.0 += 1,
+            Ok(want) if judge(what.clone(), &got, &want) => count.0 += 1,
             Ok(_) => count.1 += 1,
         }
         if gated(r) {
@@ -862,28 +873,97 @@ fn every_answered_row_does_by_a_press_what_its_entry_does() {
             let heard = matches!(r.entry, 157 | 169).then(|| "feedback".to_string());
             let want: Vec<String> = heard.into_iter().collect();
             let got = s.press(r.key);
-            let owed = !DECIDED_AGREES.contains(&r.entry);
-            let agrees = judge(format!("{what}, the game decided"), &got, &want, owed);
+            let agrees = judge(format!("{what}, the game decided"), &got, &want);
             decided = (decided.0 + usize::from(!agrees), decided.1 + 1);
+        } else if !files {
+            s.set(&n, true);
+            let want = self::want(&s.d, r, &n).expect("reached above");
+            let got = s.press(r.key);
+            open += usize::from(judge(format!("{what}, decided, no gate"), &got, &want));
         }
     }
     for s in [&start, &learned] {
         let _ = std::fs::remove_dir_all(&s.saves);
     }
     println!(
-        "P21 by a press: {count:?} of {}; decided: {decided:?} red",
+        "P21 by a press: {count:?} of {}; decided: {decided:?} red, {open} ungated",
         rows.len()
     );
     assert!(
         wrong.is_empty(),
-        "{} not as declared:\n{}",
+        "{} part:\n{}",
         wrong.len(),
         wrong.join("\n")
     );
-    assert_eq!((count, decided), (PRESSED, DECIDED));
+    assert_eq!((count, decided, open), (PRESSED, DECIDED, DECIDED_OPEN));
     assert_eq!(
         rows.len(),
         keys::ORIGINAL_KEYS.0,
         "a row a press for each of K"
     );
+}
+
+/// **A decided game's panel answers no button** (item 5519): every cell the
+/// bar lays for each selection, clicked in an open game, and each one that
+/// did something clicked again in a decided one. C13 has the buttons go as
+/// the keys do. A page's next, back and cancel are the first switch's.
+/// **Seen red** with the gate out: 23 of the 26 act.
+#[test]
+fn a_decided_game_s_panel_answers_no_button() {
+    let Some(mut s) = stage(false) else {
+        return;
+    };
+    let size = s.d.app.size().unwrap_or((1920, 1080));
+    let (mut acted, mut wrong) = (0, Vec::new());
+    for (sel, page) in [
+        (Sel::Unit(CITIZEN), None),
+        (Sel::Unit(CITIZEN), Some(0)),
+        (Sel::Unit(SOLDIER), None),
+        (Sel::Building(BARRACKS), None),
+        (Sel::City, None),
+    ] {
+        let n = Needs {
+            sel,
+            page,
+            learned: false,
+            armed: false,
+            upgrade: None,
+        };
+        s.set(&n, false);
+        let cells = frame::laid_cells(&s.d.app.world, &s.d.app.input, size);
+        for c in cells {
+            let at = (c.rect.x + c.rect.w / 2, c.rect.y + c.rect.h / 2);
+            let mut click = |decided| {
+                s.set(&n, decided);
+                let before = state(&s.d, &s.saves);
+                let minted = s.d.app.minted.len();
+                s.d.click(MouseButton::Left, at.0, at.1);
+                did(&before, &state(&s.d, &s.saves), &s.d.app.minted[minted..])
+            };
+            let open = click(false);
+            if open.is_empty() {
+                continue;
+            }
+            acted += 1;
+            let first = matches!(
+                c.slot.option,
+                input::OPTION_NEXT | input::OPTION_BACK | input::OPTION_CANCEL
+            );
+            let want = if first { open.clone() } else { vec![] };
+            let got = click(true);
+            println!(
+                "{sel:?} {page:?} option {}: {open:?}, decided {got:?}",
+                c.slot.option
+            );
+            if got != want {
+                wrong.push(format!(
+                    "{sel:?} option {}: {got:?} for {want:?}",
+                    c.slot.option
+                ));
+            }
+        }
+    }
+    let _ = std::fs::remove_dir_all(&s.saves);
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    assert_eq!(acted, PANEL_ACTED, "the cells an open game answers");
 }
