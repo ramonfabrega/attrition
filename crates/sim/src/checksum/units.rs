@@ -325,9 +325,8 @@ impl Sim {
         sink.byte(record, "must_walk", 1);
         let obj = self.unit_object_bytes(u, cargo);
         sink.range(record, "myhits..launch_frames", &obj);
-        // `Object::walk_data`'s own local: `launching` (`+0x44`) is not
-        // null — a building's launcher; never a unit's here.
-        sink.byte(record, "launching", 0);
+        // `launching` (`+0x44`), a Carrier's (item 5515).
+        self.walk_launching(sink, record, &unit.launching, &mut Vec::new());
         // `Unit::walk_data`'s inlined `must_walk`.
         sink.byte(record, "must_walk", 1);
         let rec = self.unit_record_bytes_with(u, Some(cargo));
@@ -504,9 +503,9 @@ impl Sim {
         p(0x3e, 1, inside.map_or(i64::from(un.owner), |x| x.1));
         p(0x3f, 1, i64::from(up_who));
         p(0x40, 1, i64::from(un.visible));
-        // `launch_frames`: a launcher's clock (`Object::do_launch`); 0 on a
-        // unit (`Object::Object`).
-        p(0x41, 1, 0);
+        // `launch_frames`: a launcher's clock (`Object::do_launch`), a
+        // Carrier's (item 5515); 0 on any other unit (`Object::Object`).
+        p(0x41, 1, i64::from(un.launch_frames));
         v
     }
 

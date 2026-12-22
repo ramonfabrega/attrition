@@ -248,7 +248,7 @@ impl Bay {
     }
 
     /// The vector turned by the whole degree `d`, each axis truncated.
-    fn offset(self, d: i64) -> (i64, i64) {
+    pub(crate) fn offset(self, d: i64) -> (i64, i64) {
         let (c, s) = cos_sin(d);
         let den = 1000i64 << 30;
         (

@@ -2273,7 +2273,9 @@ fn run1066_s_carrier_window_is_widened_whole() {
     // Item 5515, the first act: 69 -> 111 with the end carried from 830 to 885. Block 832, `0/15`'s
     // orders: ours none, theirs `STRAFE` on `1/2025` homed on `0/14`.
     // Steps 1 and 2: 111 -> 110, the strafe laid on 832 with its home, `0/14`.
-    pin_eq!(w.firsts.len(), 110, "initial run1066 baseline");
+    // Step 3: 110 -> 92, the deck's launch. `0/15` out on 861 at (1528, 7382), `z` 135, its strike on
+    // 883 (`1/2025` at 327), and `0/14`'s `launching`, `launch_frames` and `trench_angle` on every block.
+    pin_eq!(w.firsts.len(), 92, "initial run1066 baseline");
 }
 
 /// run1075, item 3455: the coverage pair's lobby with eleven human

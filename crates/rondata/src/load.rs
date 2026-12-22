@@ -226,6 +226,9 @@ pub struct Loaded {
     /// simulation brings an arrow into existence, and a unit that does not
     /// reach one of these frames does not shoot (`docs/COMBAT.md` §9.0).
     pub piece_releases: crate::artdata::PieceReleases,
+    /// The Carrier's `<PLANERELEASE>` rows (`crate::artdata::plane_releases`,
+    /// item 5515).
+    pub plane_releases: crate::artdata::PlaneReleases,
     /// The unit types that aim a pivot rather than turn to shoot,
     /// `TypeIndex → (node → (minangle, maxangle))`, from
     /// `unit_graphics.xml`'s `<RESTRICTION>` rows
@@ -653,6 +656,7 @@ fn read_install(install: &Install) -> Result<Loaded, crate::Error> {
     loaded.piece_scorches = crate::artdata::piece_scorches(install, &graphs, &loaded.gender_packed);
     loaded.piece_tracks = crate::artdata::piece_tracks(install, &graphs, &loaded.gender_packed);
     loaded.piece_releases = crate::artdata::piece_releases(install, &graphs, &loaded.gender_packed);
+    loaded.plane_releases = crate::artdata::plane_releases(install, &graphs, &loaded.gender_packed);
     loaded.pivot_restrictions = crate::artdata::pivot_restrictions(install, &graphs);
     loaded.instant_hits = crate::artdata::instant_hits(install, &graphs);
     // An anti-air building's packet: the three `verify_load` draws as a
@@ -2446,6 +2450,7 @@ pub fn load_tables(
         casualty_attachments: Default::default(),
         piece_tracks: Default::default(),
         piece_releases: Default::default(),
+        plane_releases: Default::default(),
         pivot_restrictions: Default::default(),
         instant_hits: Default::default(),
         mountain_templates: Vec::new(),
@@ -3311,6 +3316,7 @@ mod tests {
             casualty_attachments: Default::default(),
             piece_tracks: Default::default(),
             piece_releases: Default::default(),
+            plane_releases: Default::default(),
             pivot_restrictions: Default::default(),
             instant_hits: Default::default(),
             mountain_templates: Vec::new(),

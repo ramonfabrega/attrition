@@ -85,6 +85,9 @@ record!(UnitDump {
     down_who: Option<i64>,
     up: Option<i64>,
     up_who: Option<i64>,
+    launch_frames: Option<i64>,
+    launching: Option<i64>,
+    launching_first: Option<i64>,
 });
 record!(BuildDump {
     flags: i64,

@@ -863,6 +863,10 @@ pub struct Art {
     /// and a strafer's landing are taken from; and `harmless` is the
     /// ammo's `do_damage="0"`, a round that lands without damage.
     pub releases: BTreeMap<i32, BTreeMap<i8, Vec<Release>>>,
+    /// `gpiece → (slot → its `<PLANERELEASE>` rows)`: the event kind 5 that
+    /// puts a plane out of an Aircraft Carrier ([`crate::air::deck`],
+    /// `rondata::artdata::plane_releases`, item 5515).
+    pub plane_releases: BTreeMap<i32, BTreeMap<i8, Vec<crate::air::deck::PlaneRelease>>>,
     /// `TypeIndex → (node → (minangle, maxangle))` — the unit types whose
     /// figure carries a **pivot**, read from `unit_graphics.xml`'s
     /// `<RESTRICTION>` rows (`rondata::artdata::pivot_restrictions`,
@@ -2549,6 +2553,7 @@ impl Sim {
             // which is where run53 puts its two `Ammo::init` draws on
             // frame 9425, between the wraps and `Farms::inc_time`.
             self.guy_release_events(u);
+            self.deck_events(u);
         }
     }
 

@@ -32,7 +32,8 @@
 //! run1066 holds all three on the carrier `0/14`: the two presses on 612 and
 //! 614 (`num_queued` 1 on 614, 2 on 616), the cancel on 620 (1 on 622, the
 //! clock kept at 900), and the plane out of the clock on 817 (20400 against
-//! the Persians' Fighter-Bomber line's `train_time`).
+//! the Persians' Fighter-Bomber line's `train_time`). The plane flies off it
+//! from 861 ([`crate::air::deck`], item 5515).
 //!
 //! SEAMS: the arm's two refusals' messages (the console's feedback, no
 //! state); `ai_speed` above 1 (a lobby setting); the pop
@@ -136,8 +137,11 @@ impl Sim {
     }
 
     /// `is(0x15f)`: an Aircraft Carrier or a later type of its line.
-    pub(crate) fn is_carrier(&self, u: usize) -> bool {
-        self.unit_line_is(u, AIRCRAFTCARRIER)
+    pub fn is_carrier(&self, u: usize) -> bool {
+        self.units[u]
+            .ty
+            .is_some_and(|t| self.tables.unit_types[t].combat.domain == attrition::Domain::Sea)
+            && self.unit_line_is(u, AIRCRAFTCARRIER)
     }
 
     /// `is(0x134)`: the Fighter-Bomber line, the one a carrier carries and the

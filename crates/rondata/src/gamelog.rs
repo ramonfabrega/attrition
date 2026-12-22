@@ -2638,6 +2638,15 @@ pub struct UnitDump {
     pub down_who: Option<i64>,
     pub up: Option<i64>,
     pub up_who: Option<i64>,
+    /// `ObjectData::launch_frames` (`+0x41`), on the `OBJECT` level: a
+    /// launcher's clock, 0 on every unit but an Aircraft Carrier holding a
+    /// plane (item 5515, `docs/CLIENT_INPUT.md` §110.6).
+    pub launch_frames: Option<i64>,
+    /// `ObjectData::launching` (`+0x44`), printed as `SimpleArray<int>`'s
+    /// `length` and `list[scan]` when the pointer is set: how many planes it
+    /// holds, −1 for no array, and the first one's `o`, −1 for none.
+    pub launching: Option<i64>,
+    pub launching_first: Option<i64>,
 }
 
 impl UnitDump {
@@ -4004,8 +4013,11 @@ fn unit_of(b: Block<'_>) -> Option<UnitDump> {
             down,
             down_who,
             up,
-            up_who
+            up_who,
+            launch_frames
         );
+        unit.launching = Some(object.int("length").unwrap_or(-1));
+        unit.launching_first = Some(object.int("list[scan]").unwrap_or(-1));
     }
     Some(unit)
 }

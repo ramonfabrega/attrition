@@ -251,6 +251,9 @@ impl Sim {
                 return;
             }
         }
+        // `:373`-`:375`, ahead of the counters: a Carrier's launch
+        // ([`crate::air::deck`], item 5515).
+        self.do_launch_deck(u);
         // `Unit::work@0060d180:377`–`:386`, **after the uid test's return**
         // and before the boat arm: the collision cooldown a failed 48-grid
         // search bought counts down (`docs/COLLISION.md` §4.1), an order

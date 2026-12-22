@@ -1537,7 +1537,10 @@ impl Sim {
     /// SEAM: a strafe home to another, full base turned `AirPatrolOrder`,
     /// and the chain's order, which is the garrison list's here (one plane
     /// in every capture).
+    ///
+    /// A Carrier's is [`Sim::do_launch_deck`] (item 5515).
     pub(crate) fn do_launch(&mut self, b: usize) {
+        use crate::air::deck::Readied;
         if self.buildings[b].garrison.is_empty() {
             return;
         }
@@ -1556,38 +1559,15 @@ impl Sim {
             if self.units[u].inside != Some(b) || !self.units[u].alive() {
                 continue;
             }
-            let Some(front) = self.units[u].orders.front().copied() else {
-                continue;
-            };
-            if self.units[u].mana_burn != 0 {
-                continue;
-            }
-            // `0064f4b0`: the base's vslot `0xf0` ([`Building::repeat_air`]
-            // (crate::Building)) or the action bit keeps the order;
-            // neither kills it. run281's `0/6` on 1585: its unflagged
-            // patrol, kept by `land_plane` under the bit, is killed once
-            // the bit is gone (`docs/GOLDEN.md` §32).
-            if !self.buildings[b].repeat_air && front.flags & crate::orders::flag::ACTION == 0 {
-                self.kill_current_order(u);
-                self.buildings[b].launching.retain(|&x| x != u);
-                continue;
-            }
-            match front.body {
-                crate::orders::Body::Strafe(sf) => {
-                    if let Some(t) = sf.target
-                        && !self.buildings[b].launching.contains(&u)
-                        && !self.valid_target(crate::combat::Obj::Unit(u), t)
-                        && sf.at.is_none_or(|p| !self.in_world(p))
-                    {
-                        self.kill_current_order(u);
-                        continue;
-                    }
+            let repeats = self.buildings[b].repeat_air;
+            let listed = self.buildings[b].launching.contains(&u);
+            match self.ready_to_launch(u, repeats, listed) {
+                Readied::Pass | Readied::Dropped => continue,
+                Readied::Killed => {
+                    self.buildings[b].launching.retain(|&x| x != u);
+                    continue;
                 }
-                // `64f6a0`: the patrol's `waypoint` (`+0x3c`, the PDB's
-                // `PatrolOrder` field list) is set 0 — not `returning`
-                // (`+0x58`), which `land_plane` has cleared (item 947).
-                crate::orders::Body::AirPatrol(_) => self.set_waypoint(u, 0),
-                _ => {}
+                Readied::Goes => {}
             }
             if !self.buildings[b].launching.contains(&u) {
                 self.buildings[b].launching.push(u);
@@ -3805,4 +3785,5 @@ mod infantry_step_tests;
 pub mod airbase;
 mod bank;
 pub mod carrier_queue;
+pub mod deck;
 pub mod land_plane_view;
