@@ -12224,7 +12224,7 @@ The slot is `who × 18 + key`, the digits 0 to 9 and F1 to F8 10 to 17. Every ro
 `GroupData::get_loc@0070e030` names the point: the building's own, or the group's leader's. With the camera at it
 exactly, the zoom goes to its nearest, level 6 (`Camera::set_in@00844930`). Within `0x480` on both axes, or while a pan
 runs, the camera jumps to it. Farther on either axis it pans: `panning` 1 and `pan_to` the point. Rows at offsets 0, 1,
-`0x480`, `0x481`, `−0x481` and mid-pan, over a unit and the capital, all agree with that.
+`0x480`, one unit past it on either side and mid-pan, over a unit and the capital, all agree with that.
 
 The pan itself is read, not run: `Camera::check_zoom@00843c30`, once a drawn frame from `Scene::render@008b3270`, steps
 each axis by the larger of half the distance left and `0x300`, leaves an axis nearer than `0x300` alone, and sets the
