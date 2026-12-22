@@ -33,7 +33,7 @@ type Chain = (&'static str, bool, &'static str, &'static str);
 /// console's click, `map<n>` its `map_click`, `=1` a key taken) and the
 /// holder after it; then `dragging/bytes/moving_cam`, and `w` the width
 /// with the anchor's move.
-const CHAINS: [Chain; 183] = [
+const CHAINS: [Chain; 197] = [
     (
         "cycle_release_on_map",
         true,
@@ -1077,10 +1077,94 @@ const CHAINS: [Chain; 183] = [
         "L+@greyed R+@main R-@main L-@greyed",
         "L+IFaceButton- R+cc R-c- L-IFaceButton- 0/27/0",
     ),
+    (
+        "help_right_click",
+        true,
+        "R+@help R-@help",
+        "R+IFaceButtonIFaceButton R-IFaceButtonrpress- 0/0/0",
+    ),
+    (
+        "drag_cycle_to_help",
+        true,
+        "R+@main D@main2 L+@main2 L-@main2 R-@help L+@main L-@main",
+        "R+cc L+cc L-c- R-IFaceButton- L+cc L-c- 2/0/0",
+    ),
+    (
+        "menu_right_click",
+        true,
+        "R+@menu R-@menu",
+        "R+IFaceButtonIFaceButton R-IFaceButtonrpress- 0/0/0",
+    ),
+    (
+        "drag_cycle_to_menu",
+        true,
+        "R+@main D@main2 L+@main2 L-@main2 R-@menu L+@main L-@main",
+        "R+cc L+cc L-c- R-IFaceButton- L+cc L-c- 2/0/0",
+    ),
+    (
+        "display_right_click",
+        true,
+        "R+@display R-@display",
+        "R+IFaceButtonIFaceButton R-IFaceButtonrpress- 0/0/0",
+    ),
+    (
+        "drag_cycle_to_display",
+        true,
+        "R+@main D@main2 L+@main2 L-@main2 R-@display L+@main L-@main",
+        "R+cc L+cc L-c- R-IFaceButton- L+cc L-c- 2/0/0",
+    ),
+    (
+        "minilib_right_click",
+        true,
+        "R+@minilib R-@minilib",
+        "R+IFaceButtonIFaceButton R-IFaceButtonrpress- 0/0/0",
+    ),
+    (
+        "drag_cycle_to_minilib",
+        true,
+        "R+@main D@main2 L+@main2 L-@main2 R-@minilib L+@main L-@main",
+        "R+cc L+cc L-c- R-IFaceButton- L+cc L-c- 2/0/0",
+    ),
+    (
+        "strip_right_click",
+        true,
+        "R+@strip R-@strip",
+        "R+IFaceButtonIFaceButton R-IFaceButtonrpress- 0/0/0",
+    ),
+    (
+        "drag_cycle_to_strip",
+        true,
+        "R+@main D@main2 L+@main2 L-@main2 R-@strip L+@main L-@main",
+        "R+cc L+cc L-c- R-IFaceButton- L+cc L-c- 2/0/0",
+    ),
+    (
+        "mapbtn_right_click",
+        true,
+        "R+@mapbtn R-@mapbtn",
+        "R+IFaceButtonIFaceButton R-IFaceButtonrpress- 0/0/0",
+    ),
+    (
+        "drag_cycle_to_mapbtn",
+        true,
+        "R+@main D@main2 L+@main2 L-@main2 R-@mapbtn L+@main L-@main",
+        "R+cc L+cc L-c- R-IFaceButton- L+cc L-c- 2/0/0",
+    ),
+    (
+        "object_right_click",
+        true,
+        "R+@object R-@object",
+        "R+IFaceButtonIFaceButton R-IFaceButtonrpress- 0/0/0",
+    ),
+    (
+        "drag_cycle_to_object",
+        true,
+        "R+@main D@main2 L+@main2 L-@main2 R-@object L+@main L-@main",
+        "R+cc L+cc L-c- R-IFaceButton- L+cc L-c- 2/0/0",
+    ),
 ];
 
 /// The instrument's pixels, by name, as ours lays them.
-type Pixels = [(&'static str, (i32, i32)); 12];
+type Pixels = [(&'static str, (i32, i32)); 20];
 
 fn code(w: Option<MouseWindow>) -> &'static str {
     match w {
@@ -1161,6 +1245,16 @@ fn game() -> Option<(Driver, sim::observe::ObjId, Pixels)> {
         // Its `BUTTON`, and one of ours' own greyed cells for its `GREYED`.
         ("btn", (32, 936)),
         ("greyed", (96, 1017)),
+        // Its `LAID` (item 5538).
+        ("help", (1883, 12)),
+        ("menu", (1905, 12)),
+        ("display", (1910, 960)),
+        ("minilib", (960, 30)),
+        ("strip", (8, 50)),
+        ("mapbtn", (350, 1045)),
+        ("object", (718, 955)),
+        // Reader D's pixel of the hidden options' panel, on run1575's.
+        ("nobody", (120, 1000)),
     ];
     for (name, p) in at {
         assert_eq!(
@@ -1428,7 +1522,8 @@ fn run(
 /// decided game, the diplomacy screen, the wheel and the seventeen keys;
 /// the bar's windows and buttons, the resources strip and the chat box.
 /// **Seen red** before item 5482 on six of the first ten, before item
-/// 5505 on 62 of the first 82, and before item 5517 on 83 of the 183.
+/// 5505 on 62 of the first 82, and before item 5517 on 83 of the 183;
+/// item 5538's fourteen before it.
 #[test]
 fn the_chains_route_as_the_original_s() {
     let Some((mut d, unit, at)) = game() else {
@@ -1449,6 +1544,115 @@ fn the_chains_route_as_the_original_s() {
         CHAINS.len(),
         wrong.join("\n")
     );
+}
+
+/// **With nobody selected the options' panel is the world's** (item 5538,
+/// §118.5): a click there picks, a box begins there and a notch zooms, as
+/// run1575's packet has it (the run is the pass reader's, at this pixel).
+#[test]
+fn nobody_selected_the_hidden_panel_is_the_world_s() {
+    let Some((mut d, unit, at)) = game() else {
+        return;
+    };
+    for (events, pin) in [
+        ("L+@nobody L-@nobody", "L+cc L-cclick- 0/0/0"),
+        ("W-@nobody", "W-map2- 0/0/0"),
+    ] {
+        assert_eq!(run(&mut d, unit, &at, (false, events, pin)), pin);
+        // The same with a unit up: the panel's.
+        let shown = run(&mut d, unit, &at, (true, events, pin));
+        assert!(
+            !shown.contains("click") && !shown.contains("map2"),
+            "{shown}"
+        );
+    }
+    let fed = d.app.fed.len();
+    let got = run(&mut d, unit, &at, (false, "L+@nobody D@main L-@main", ""));
+    println!("{got} {:?}", &d.app.fed[fed..]);
+    let boxed = |e: &input::Event| matches!(e, input::Event::Drag { .. });
+    assert!(d.app.fed[fed..].iter().any(boxed), "no box");
+}
+
+/// **Which panels a selection shows** (item 5538, §118.5), arm by arm of
+/// `update_visibility@00809980`.
+#[test]
+fn the_panels_follow_the_selection() {
+    let Some((mut d, unit, _)) = game() else {
+        return;
+    };
+    let shown = |d: &Driver| {
+        let p = frame::panels(&d.app.world, &d.app.input);
+        (p.options, p.library, p.selected, p.garrison)
+    };
+    let all = (true, false, true, true);
+    let no_garrison = (true, false, true, false);
+    let hidden = (false, false, false, false);
+    d.app.input.selection.clear();
+    assert_eq!(shown(&d), hidden);
+    d.app.input.good = Some(0);
+    assert_eq!(shown(&d), no_garrison, "a good of the map's");
+    d.app.input.good = None;
+    d.app.input.selection = vec![unit];
+    assert_eq!(shown(&d), all, "one unit");
+    let sim = d.app.world.runner.sim();
+    let captains: Vec<_> = sim
+        .units
+        .iter()
+        .filter(|u| u.alive() && u.captain)
+        .collect();
+    let id = |who, o| sim::observe::ObjId { who, o };
+    let of = |who: u8| {
+        let mine = captains.iter().filter(|u| u.owner == who);
+        mine.map(|u| id(who, u.index)).collect::<Vec<_>>()
+    };
+    let two = of(unit.who)[..2].to_vec();
+    let enemy = (0..8u8)
+        .filter(|w| *w != unit.who && !sim.is_ally(unit.who, *w))
+        .find_map(|w| of(w).first().copied())
+        .expect("another's unit");
+    let city = sim
+        .buildings
+        .iter()
+        .position(|b| b.alive && b.active && b.owner == unit.who)
+        .expect("the first city");
+    let theirs = sim
+        .buildings
+        .iter()
+        .find(|b| b.alive && b.active && b.owner == enemy.who)
+        .map(|b| id(b.owner, b.index));
+    let b = &sim.buildings[city];
+    let own = id(b.owner, b.index);
+    for (what, sel, want) in [
+        ("two units", two, no_garrison),
+        ("another's unit", vec![enemy], no_garrison),
+        ("the city", vec![own], all),
+        ("nothing that stands", vec![id(unit.who, 1999)], hidden),
+    ] {
+        d.app.input.selection = sel;
+        assert_eq!(shown(&d), want, "{what}");
+    }
+    if let Some(theirs) = theirs {
+        d.app.input.selection = vec![theirs];
+        assert_eq!(shown(&d), no_garrison, "another's city");
+        let at = |b: &sim::cities::building::Building| (b.owner, b.index) == (theirs.who, theirs.o);
+        let sim = d.app.world.runner.sim_mut_for_a_test();
+        let b = sim.buildings.iter_mut().find(|b| at(b)).expect("it");
+        b.infiltrated |= 1 << unit.who;
+        assert_eq!(shown(&d), all, "another's city, infiltrated");
+    }
+    // At no hits it stands; unfinished it holds nobody; razed it is gone.
+    d.app.input.selection = vec![own];
+    let size = d.app.size().expect("a size");
+    let cells = |d: &Driver| frame::laid_cells(&d.app.world, &d.app.input, size).len();
+    let laid = cells(&d);
+    d.app.world.runner.sim_mut_for_a_test().buildings[city].health = 0;
+    assert_eq!((shown(&d), cells(&d)), (all, laid), "at no hits");
+    assert!(laid > 0);
+    d.app.world.runner.sim_mut_for_a_test().buildings[city].active = false;
+    assert_eq!(shown(&d), no_garrison, "unfinished");
+    d.app.world.runner.sim_mut_for_a_test().buildings[city].active = true;
+    d.app.world.runner.sim_mut_for_a_test().buildings[city].alive = false;
+    assert_eq!((shown(&d), cells(&d)), (hidden, 0), "razed");
 }
 
 /// **The table is the instrument's**: every pin above stands in
@@ -1731,11 +1935,12 @@ fn a_modal_window_takes_the_mouse() {
 /// show yet.
 #[test]
 fn the_bar_s_windows_are_the_original_s() {
-    let Some((d, ..)) = game() else {
+    let Some((mut d, unit, _)) = game() else {
         return;
     };
+    d.app.input.selection = vec![unit];
     let size = d.app.size().expect("a size");
-    let laid = frame::bar_windows(&d.app.world, d.app.input.player, size);
+    let laid = frame::bar_windows(&d.app.world, &d.app.input, size);
     let corners = |w| {
         laid.iter()
             .filter(|(k, _)| *k == w)

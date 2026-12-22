@@ -3282,15 +3282,14 @@ impl App {
         let screen = self
             .size()
             .unwrap_or((pinned_screen().scaled_xs, pinned_screen().scaled_ys));
-        let who = self.input.player;
-        let buttons = frame::drawn_buttons(&self.world, who, screen);
+        let buttons = frame::drawn_buttons(&self.world, &self.input, screen);
         if let Some(r) = buttons.into_iter().find(|r| r.contains(at.0, at.1)) {
             return MouseWindow::Button(r);
         }
         if self.minimap_point(at.0, at.1).is_some() {
             return MouseWindow::Minimap;
         }
-        frame::bar_windows(&self.world, who, screen)
+        frame::bar_windows(&self.world, &self.input, screen)
             .into_iter()
             .find(|(_, r)| r.contains(at.0, at.1))
             .map_or(MouseWindow::Console, |(w, _)| MouseWindow::Bar(w))

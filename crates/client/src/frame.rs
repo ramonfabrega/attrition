@@ -175,6 +175,8 @@ pub struct MinimapFrame {
     /// Item 5517: [`left::LeftLayout::options`] and `pause`.
     pub options: left::Span,
     pub pause: left::Span,
+    /// Item 5538: `left_window`, the Library's window's.
+    pub left_window: left::Span,
     /// Item 4737: the banner at the screen's top ([`banner`]), composed,
     /// and its layout.
     pub banner: Texels,
@@ -421,6 +423,7 @@ impl FrameArt {
             slot_spans: self.left.slots.clone(),
             slot_art: self.slot_art.clone(),
             options: self.left.options,
+            left_window: self.left.left_window,
             pause: self.left.pause,
             banner: self.banner.compose(&atlas)?,
             banner_layout: self.banner.clone(),
@@ -893,39 +896,122 @@ fn at_bar((bx, by): (i32, i32), (x0, y0, x1, y1): left::Span) -> crate::hud::Rec
     }
 }
 
+/// **Which of the bar's panels the selection shows** (item 5538, §118.5;
+/// `IFaceMain::update_visibility@00809980` :38-:236).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Panels {
+    /// The left window's one, whichever: the options', the buildings' and
+    /// the Market's stand on one rectangle.
+    pub options: bool,
+    /// The Library's, over the whole of `left_window`, in its place.
+    pub library: bool,
+    pub selected: bool,
+    /// The garrison's, or the air garrison's in its place.
+    pub garrison: bool,
+}
+
+/// **`update_visibility`'s rule for `input`'s selection.** Nothing standing
+/// is selected: every panel is hidden, unless a good or an item of the map's
+/// is (`good_ox`, `item_ox`). Else the selected panel and the options'
+/// show. The garrison's shows for one object alone (`position_windows
+/// @00809250` hides it under two captains or more) that is the console's,
+/// an ally's or a building it has infiltrated, and a building only
+/// finished; never for the Library (`0x1b3`), whose own window takes the
+/// options' place while it stands in a city.
+///
+/// Not built: the display's reveal (`semaphore & 0x50`), which shows any
+/// player's; and the group of Libraries alone, read and not run.
+pub fn panels(world: &crate::world::World, input: &crate::input::Input) -> Panels {
+    let sim = world.runner.sim();
+    let who = input.player;
+    let mut p = Panels::default();
+    // Who owns it, and the building.
+    let mut captains = Vec::new();
+    for o in &input.selection {
+        let unit = sim
+            .units
+            .iter()
+            .find(|u| u.alive() && u.owner == o.who && u.index == o.o);
+        if let Some(u) = unit {
+            p.selected = true;
+            if u.captain {
+                captains.push((o.who, None));
+            }
+        } else if let Some(b) = sim
+            .buildings
+            .iter()
+            .find(|b| b.owner == o.who && b.index == o.o && b.alive)
+        {
+            p.selected = true;
+            captains.push((o.who, Some(b)));
+        }
+    }
+    if !p.selected {
+        p.selected = input.good.is_some() || input.item.is_some();
+        p.options = p.selected;
+        return p;
+    }
+    p.options = true;
+    let [(owner, building)] = captains[..] else {
+        return p;
+    };
+    let ours = owner == who || sim.is_ally(who, owner);
+    let Some(b) = building else {
+        p.garrison = ours;
+        return p;
+    };
+    let shown = ours || b.infiltrated & 1u8.checked_shl(who.into()).unwrap_or(0) != 0;
+    if !shown || !b.active {
+        return p;
+    }
+    let library =
+        b.ty.is_some_and(|t| t as i32 + rondata::load::BASE_BUILDTYPES == slots::LIBRARY);
+    p.garrison = !library;
+    p.library = library && b.city.is_some();
+    p.options = !p.library;
+    p
+}
+
 /// **The bar's windows on a `size` screen**, a child ahead of its parent
 /// (item 5517, §115.8): the first that contains a pixel has it, and where
 /// none does the console has it, for the left two's parents pass a pixel
-/// through. Empty with no frame art, where no bar is drawn.
+/// through. Those the selection hides are not among them ([`panels`], item
+/// 5538): over the left window the world is behind, over the right one its
+/// parent. Empty with no frame art, where no bar is drawn.
 pub fn bar_windows(
     world: &crate::world::World,
-    who: sim::Player,
+    input: &crate::input::Input,
     size: (i32, i32),
 ) -> Vec<(BarWindow, crate::hud::Rect)> {
+    let who = input.player;
     let Some(frame) = console_frame(world, who) else {
         return Vec::new();
     };
+    let shown = panels(world, input);
     let b = frame.bar_origin(size);
     let o = frame.origin(size);
     let map = (0, 0, frame.size.0, frame.size.1);
-    let mut v = vec![
-        (BarWindow::Options, at_bar(b, frame.options)),
-        (BarWindow::MiniMap, at_bar(o, map)),
-    ];
+    let mut v = Vec::new();
+    if shown.options {
+        v.push((BarWindow::Options, at_bar(b, frame.options)));
+    }
+    if shown.library {
+        v.push((BarWindow::Options, at_bar(b, frame.left_window)));
+    }
+    v.push((BarWindow::MiniMap, at_bar(o, map)));
     if let Some(right) = frame.right.window(size.0) {
         let (x0, y0, x1, y1) = right;
-        let selected = (x0, y0, x0 + SELECTED_SIZE.0, y0 + SELECTED_SIZE.1);
-        let garrison = (x0 + GARRISON_INSET.0, y0, x1 - GARRISON_INSET.1, y1);
-        v.extend([
-            (BarWindow::Selected, at_bar(b, selected)),
-            (BarWindow::Garrison, at_bar(b, garrison)),
-            (BarWindow::Right, at_bar(b, right)),
-        ]);
+        if shown.selected {
+            let selected = (x0, y0, x0 + SELECTED_SIZE.0, y0 + SELECTED_SIZE.1);
+            v.push((BarWindow::Selected, at_bar(b, selected)));
+        }
+        if shown.garrison {
+            let garrison = (x0 + GARRISON_INSET.0, y0, x1 - GARRISON_INSET.1, y1);
+            v.push((BarWindow::Garrison, at_bar(b, garrison)));
+        }
+        v.push((BarWindow::Right, at_bar(b, right)));
     }
-    if let (Some(art), Some(f)) = (&frame.caps, cap_figures(world, who)) {
-        let r = art
-            .resources
-            .rects_of(&f.goods, resources::PHOTOGRAPH_FLAGS);
+    if let Some(r) = strip_rects(world, who, &frame) {
         v.extend(
             [r.market, r.resource, r.infra].map(|s| (BarWindow::Resources, at_bar((0, 0), s))),
         );
@@ -933,32 +1019,76 @@ pub fn bar_windows(
     v
 }
 
-/// **The buttons the bar draws and ours does not press** (item 5517,
-/// §115.9), on a `size` screen: the minimap's, the idle citizens' while it
-/// is lit, the pause button and the right side's five. A press on one is
-/// the button's, and never the world's.
-pub fn drawn_buttons(
+fn strip_rects(
     world: &crate::world::World,
     who: sim::Player,
+    frame: &MinimapFrame,
+) -> Option<resources::Rects> {
+    let (art, f) = (frame.caps.as_ref()?, cap_figures(world, who)?);
+    let flags = resources::PHOTOGRAPH_FLAGS;
+    Some(art.resources.rects_of(&f.goods, flags))
+}
+
+/// **The mini library's button** while the window is shut, as every packet
+/// has it (item 5538, §118.5): interface.xml's `toggle`, 99 by 11, at
+/// `IFACEMINILIBRARY`'s top, 25, centred on the screen. The half pixel's
+/// rounding is pinned at 1920 wide alone. Ours draws nothing there.
+fn mini_library_button(size: (i32, i32)) -> crate::hud::Rect {
+    crate::hud::Rect {
+        x: (size.0 - 99 + 1) / 2,
+        y: 25,
+        w: 99,
+        h: 11,
+    }
+}
+
+/// **The buttons the original lays and ours does not press** (items 5517
+/// and 5538, §115.9, §118.5), on a `size` screen: the minimap's, the idle
+/// citizens' while it is lit, the pause button, the right side's five and
+/// `display`; the help and the menu; the strip's three; the mini
+/// library's; and the selected panel's, one for its object or one a member.
+/// A press on one is the button's, and never the world's.
+pub fn drawn_buttons(
+    world: &crate::world::World,
+    input: &crate::input::Input,
     size: (i32, i32),
 ) -> Vec<crate::hud::Rect> {
+    let who = input.player;
     let Some(frame) = console_frame(world, who) else {
         return Vec::new();
     };
     let (b, o) = (frame.bar_origin(size), frame.origin(size));
     let idle = idle_lit(world, who);
     let map = frame.buttons.iter().enumerate();
-    map.filter(|(k, _)| idle || frame.peasant != Some(*k))
-        .map(|(_, (r, _))| at_bar(o, *r))
+    let mut v: Vec<_> = map
+        .filter(|(k, _)| idle || frame.peasant != Some(*k))
+        .map(|(_, ((x, y, w, h), _))| at_bar(o, (*x, *y, x + w, y + h)))
         .chain([at_bar(b, frame.pause)])
-        .chain(
-            frame
-                .right
-                .button_spans(size.0)
-                .into_iter()
-                .map(|s| at_bar(b, s)),
-        )
-        .collect()
+        .collect();
+    let right = &frame.right;
+    let bar = right.button_spans(size.0).into_iter();
+    v.extend(bar.chain(right.display_span(size.0)).map(|s| at_bar(b, s)));
+    if let Some(two) = frame.caps.as_ref().and_then(|c| c.layout.buttons(size)) {
+        v.extend(two.map(|s| at_bar((0, 0), s)));
+    }
+    if let Some(r) = strip_rects(world, who, &frame) {
+        let three = [r.market_button, r.resource_button, r.infra_button];
+        v.extend(three.map(|s| at_bar((0, 0), s)));
+    }
+    v.push(mini_library_button(size));
+    if let (Some(l), Some(w), Some(p)) = (
+        &frame.selected,
+        right.window(size.0),
+        selected_panel(world, &input.selection),
+    ) {
+        let spans = match p.group.len() {
+            0 => vec![l.object],
+            n => l.multi_buttons(n),
+        };
+        let at = (b.0 + w.0, b.1 + w.1);
+        v.extend(spans.into_iter().map(|s| at_bar(at, s)));
+    }
+    v
 }
 
 /// **The slots the window lays for `input`** (item 5392,
@@ -1024,15 +1154,12 @@ fn cells_of(
             }
             let i = usize::try_from(slot.grid.1 * art.cells.0 + slot.grid.0).ok()?;
             let &(x0, y0, x1, y1) = frame.slot_spans.get(i)?;
-            Some(crate::hud::Cell {
-                slot,
-                rect: crate::hud::Rect {
-                    x: bx + x0,
-                    y: by + y0,
-                    w: x1 - x0,
-                    h: y1 - y0,
-                },
-            })
+            // Item 5538: the options' window cuts its buttons (their first
+            // row stands one above it), and that row is the world's.
+            let (l, t, r, b) = frame.options;
+            let span = (x0.max(l), y0.max(t), x1.min(r), y1.min(b));
+            let rect = at_bar((bx, by), span);
+            Some(crate::hud::Cell { slot, rect })
         })
         .collect()
 }
@@ -1109,7 +1236,7 @@ pub fn selected_panel(
     let b = sim
         .buildings
         .iter()
-        .find(|b| b.owner == o.who && b.index == o.o && b.health > 0);
+        .find(|b| b.owner == o.who && b.index == o.o && b.alive);
     if b.is_none() {
         return unit_panel(world, o);
     }
@@ -1275,7 +1402,7 @@ fn group_panel(
             let b = sim
                 .buildings
                 .iter()
-                .find(|b| b.owner == o.who && b.index == o.o && b.health > 0)?;
+                .find(|b| b.owner == o.who && b.index == o.o && b.alive)?;
             Some(selected::Member {
                 picture: b.ty.map(selected::Face::Building),
                 health: Some((b.health, b.hits)),
@@ -1483,7 +1610,7 @@ pub fn building_stats(sim: &sim::Sim, o: &sim::observe::ObjId) -> Vec<selected::
         .buildings
         .iter()
         .enumerate()
-        .find(|(_, b)| b.owner == o.who && b.index == o.o && b.health > 0)
+        .find(|(_, b)| b.owner == o.who && b.index == o.o && b.alive)
     else {
         return Vec::new();
     };
