@@ -73,6 +73,17 @@ whose arms allocate. A whole key is composed as `OnKey` composes it:
 bare key's, the case that asks most of the window: a key Windows gives no
 character reaches no `on_char`.
 
+**The mouse's rows** (item 5497, §117.4). [`MOUSE`]'s chains run under the
+default profile's enabled set, through the message handlers whole
+(`SysMessageHandler::OnLButtonDown@00549600`, `OnLButtonUp@00549730`,
+`OnMouseMove@00549540`, the right button's two), which ask
+`Window::get_mouse_window@00a4ede0` for the window. The window stands at
+(100, 100), 248 by 308, its buttons at the element's `POSITIONING`. A step
+is `L+`, `L-`, `R+`, `R-` or `~` at a letter: a button's middle, `o` the
+map off the window, `w` the window off its buttons. The row's arms are
+written by the step that ran them: `L+x L-x` with `0x` ran `x`'s arm at the
+release.
+
 `focus` is the focused button after the opening and after each key
 (`-` none, `e` the end window itself). The last line printed is the pin
 (`crates/client/src/driven/endwin.rs`, `ORIGINAL_END_FOCUS`): one code a
@@ -110,6 +121,11 @@ STUBS = {
     0xA502E0: ("Window::update_cursor", 0, 0),
     0x83AC70: ("EndGameWin::on_button_clicked", 1, 0),
     0x97F770: ("SoundGlobal::play", 1, 0),
+    0x83F1B0: ("HelpBoxWin::on_button_move", 1, 0),  # the tip's text
+    0x5382E0: ("Time::stop", 0, 0),  # the button's repeat timer, the host's
+    0x538110: ("Time::init", 5, 0),
+    0x538190: ("Time::pulse", 0, 0),
+    0x538250: ("Time::pulse", 0, 0),
     0x7CC210: ("Console::on_key_down", 1, 1),
     0x7CCF60: ("Console::on_key_click", 2, 1),
 }
@@ -143,6 +159,15 @@ WHOLE_KEYS = ("shift_space space", "ctrl_space space", "alt_space space", "ctrl_
 CONSOLE_KEYS = ("escape space", "escape tab space", "escape shift_tab space", "escape shift_space",
                 "escape ctrl_tab space", "escape enter", "escape escape", "tilde space", "f1 escape space",
                 "escape f1 tab tab space")
+ON_L_DOWN, ON_L_UP, ON_R_DOWN, ON_R_UP, ON_MOVE = 0x549600, 0x549730, 0x5498F0, 0x549970, 0x549540
+# A step's handler, and whether it takes the double click's flag first.
+MOUSE_ENTRY = {"L+": (ON_L_DOWN, 1), "L-": (ON_L_UP, 0), "R+": (ON_R_DOWN, 1), "R-": (ON_R_UP, 0), "~": (ON_MOVE, 0)}
+# Off the map's edge, on the window above its buttons, and each button's middle.
+POINTS = {"o": (20, 20), "w": (110, 110), **{c: (225, 284 + 35 * i) for i, (c, _, _) in enumerate(BUTTONS)}}
+# `RectTemplate<short>`: x0, x1, y0, y1.
+RECT_CLIENT, RECT_NONCLIENT, ORDER = 0x126, 0x12E, 0x80
+MOUSE = ("L+x L-x", "L+q L-q", "L+p L-p", "L+x L-o", "L+x ~o L-o", "L+x ~w L-w", "L+x ~o ~x L-x", "L+x ~q L-q",
+         "L+x L-q", "L+w L-x", "L+w ~x L-x", "L+o ~x L-x", "L+x R+o R-o L-x", "L+s L-s", "~x L-x")
 # (Game Stats enabled, View Playback enabled): `record_games` off, on, and
 # Game Stats off under `semaphore[2] & 0x88`.
 ENABLED = ((1, 0), (1, 1), (0, 0))
@@ -221,6 +246,23 @@ def main(argv):
     uc.mem_write(stub, bytes([0xA1]) + struct.pack("<I", cell) + bytes([0xC2, 0x08, 0x00]))
     w32(MAP_VIRTUAL_KEY, stub)
 
+    # `timeGetTime`, the import `Button::on_up@00525330` calls at 0x52537c
+    # (and `on_mouse_move`): answered 1000. A zeroed `timing` never sleeps.
+    page_in(0x525000, 0x1000)
+    uc.mem_write(stub + 0x10, bytes([0xB8]) + struct.pack("<I", 1000) + bytes([0xC3]))
+    w32(struct.unpack("<I", uc.mem_read(0x52537E, 4))[0], stub + 0x10)
+
+    # `memmove`, the import `Window::bring_to_top` moves its parent's
+    # children with (the call before 0xa4f8a0).
+    def on_move(uc, _a, _s, _):
+        dst, src, n = struct.unpack("<3I", uc.mem_read(uc.reg_read(UC_X86_REG_ESP) + 4, 12))
+        uc.mem_write(dst, bytes(uc.mem_read(src, n)))
+
+    page_in(0xA4F000, 0x1000)
+    uc.mem_write(stub + 0x20, bytes([0xC3]))
+    uc.hook_add(UC_HOOK_CODE, on_move, begin=stub + 0x20, end=stub + 0x20)
+    w32(struct.unpack("<I", uc.mem_read(0xA4F89C, 4))[0], stub + 0x20)
+
     console = u32(g["console_win"])
     if not console or u32(console + PARENT):
         sys.exit("end_focus.py: the packet has no top-level console window")
@@ -239,7 +281,7 @@ def main(argv):
             arm = arm_of.get(args[0], "?")
             arms.append(arm)
             calls.append(f"{name}({arm})")
-        elif name != "SoundGlobal::play":
+        elif name not in ("SoundGlobal::play", "Time::stop", "Time::init", "Time::pulse", "HelpBoxWin::on_button_move"):
             calls.append(name)
         uc.reg_write(UC_X86_REG_EAX, answer)
         uc.reg_write(UC_X86_REG_ESP, esp + 4 + 4 * nargs)
@@ -253,16 +295,12 @@ def main(argv):
             return m.call(entry, args, ecx=ecx, max_insns=400_000)
         except RuntimeError as e:
             eip = uc.reg_read(UC_X86_REG_EIP)
-            sys.exit(f"end_focus.py: {row}: {e} at eip {eip:08x}; calls {calls}")
+            sys.exit(f"end_focus.py: {row}: {e} at eip {eip:08x}; calls {calls}; stack {uc.mem_read(uc.reg_read(UC_X86_REG_ESP), 32).hex(" ", 4)}")
 
     def focus():
         return letter.get(u32(g["focus"]), "?")
 
-    lines, pin, whole = [], [], []
-    sets = [(ENABLED, 0, SEQUENCES, pin), (((1, 1),), 0, WHOLE_KEYS, whole), (((1, 1),), 1, CONSOLE_KEYS, whole)]
-    rows = [(s, p, held_by, seq, to) for sets_, held_by, seqs, to in sets for s, p in sets_ for seq in seqs]
-    for stats, playback, by_console, seq, to in rows:
-        row = f"{stats}/{playback}/{by_console}/{seq}"
+    def opened(stats, playback, by_console):
         for a, n, data in held:
             uc.mem_write(a, data)
         uc.mem_write(BUTTONS_AT, bytes(0x2000))
@@ -283,8 +321,23 @@ def main(argv):
         if by_console:
             w32(console + FLAGS, (u32(console + FLAGS) & ~0x19) | 1)
         w32(g["current_popup"], 0)
+        w32(end + ORDER + 0x4, len(buttons))
+        w32(end + ORDER + 0x10, list_at)
+        for w, r in [(end, (100, 348, 100, 408))] + [
+                (b, (0, 250, 168 + 35 * i, 200 + 35 * i)) for i, b in enumerate(buttons)]:
+            # `Window::screen_to_client@00a539c0` takes off both origins: the
+            # border's is 0, and the window's own is in its parent.
+            uc.mem_write(w + RECT_NONCLIENT, bytes(8))
+            uc.mem_write(w + RECT_CLIENT, struct.pack("<4h", *r))
         calls.clear()
         arms.clear()
+
+    lines, pin, whole = [], [], []
+    sets = [(ENABLED, 0, SEQUENCES, pin), (((1, 1),), 0, WHOLE_KEYS, whole), (((1, 1),), 1, CONSOLE_KEYS, whole)]
+    rows = [(s, p, held_by, seq, to) for sets_, held_by, seqs, to in sets for s, p in sets_ for seq in seqs]
+    for stats, playback, by_console, seq, to in rows:
+        row = f"{stats}/{playback}/{by_console}/{seq}"
+        opened(stats, playback, by_console)
         # `set_modal(2, std::function<int()>{}, 0)`: the function's 0x28
         # bytes by value, empty (its `_Impl` at +0x24 is 0).
         run(SET_MODAL, (2,) + (0,) * 10 + (0,), end, row)
@@ -306,6 +359,20 @@ def main(argv):
         lines.append("\t".join([str(stats), str(playback), str(by_console), seq, "".join(trail), arm,
                                 " ".join(calls) or "-"]))
         to.append("".join(trail) + "=" + arm)
+    # The mouse's chains, each on the window opened anew.
+    mouse = []
+    for chain in MOUSE:
+        opened(1, 1, 0)
+        run(SET_MODAL, (2,) + (0,) * 10 + (0,), end, chain)
+        got = []
+        for step in chain.split():
+            arms.clear()
+            x, y = POINTS[step[-1]]
+            entry, state = MOUSE_ENTRY[step[:-1]]
+            run(entry, (0, x, y) if state else (x, y), 0, chain)
+            got.append("".join(arms) or "0")
+        mouse.append("".join(got))
+        lines.append("\t".join(["1", "1", "0", chain, "-", "".join(got), " ".join(calls) or "-"]))
     for a, n, data in held:
         uc.mem_write(a, data)
     with open(out, "w") as f:
@@ -314,6 +381,7 @@ def main(argv):
     print(f"{len(lines)} rows -> {out}")
     print(" ".join(pin))
     print(" ".join(whole))
+    print(" ".join(mouse))
     return 0
 
 

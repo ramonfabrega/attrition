@@ -138,13 +138,9 @@ edit_space ; enter =_ ; - ; 0 ; _ ; 1 ; 1 ; open ; -";
 /// The columns after the steps.
 const COLUMNS: [&str; 7] = ["sent", "result", "text", "caret", "selected", "box", "clip"];
 
-/// The cells ours parts on, `row.column`: the three targeted boxes, whose
-/// prefixes are not built, send nothing (§109.7).
-const PARTING: &[&str] = &[
-    "shut_shift_sent.sent",
-    "shut_ctrl_sent.sent",
-    "shut_alt_sent.sent",
-];
+/// The cells ours parts on, `row.column`: none since the targeted boxes put
+/// the install's words ahead (item 5497, §117.1).
+const PARTING: &[&str] = &[];
 
 /// Ours' caret and selection's other end; a shut box's are 0, as `EditBox::
 /// set_text("")` leaves them.
@@ -172,6 +168,9 @@ fn the_chat_box_s_keys_row_by_row() {
     };
     d.tick(0);
     d.tick(100);
+    // The word a flag puts ahead, back to the flag the run wrote.
+    let words = d.app.input.chat_words.clone();
+    assert_eq!(words.len(), 5, "the install's chat words");
     let (mut rows, mut parted, mut shown) = (0, Vec::new(), Vec::new());
     for row in ORIGINAL_CHAT_KEYS.lines() {
         let cells: Vec<&str> = row.split(" ; ").collect();
@@ -228,7 +227,11 @@ fn the_chat_box_s_keys_row_by_row() {
             .flat_map(|(_, _, cmds)| cmds)
             .filter_map(|c| match c {
                 Command::Chat { text, taunt: 0, .. } => Some(format!("cheat('{text}')")),
-                Command::Chat { text, .. } => Some(format!("chat('{text}',0)")),
+                Command::Chat { text, .. } => {
+                    let of = |f: &usize| text.strip_prefix(&words[f - 1]).map(|t| (*f, t));
+                    let (flag, said) = (1..=3).find_map(|f| of(&f)).unwrap_or((0, text));
+                    Some(format!("chat('{said}',{flag})"))
+                }
                 _ => None,
             })
             .collect();

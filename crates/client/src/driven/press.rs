@@ -302,6 +302,9 @@ fn want(d: &Driver, r: &Row, n: &Needs) -> Want {
         65 => one("page Some(2)"),
         66 => one("page Some(0)"),
         88 => one("quitting"),
+        // The end window in the menu's place once the game is decided (item
+        // 5497, §117.2).
+        89 if d.app.world.runner.sim().leaders.victory_checked => one("end"),
         89 => one("menu"),
         95 | 96 | 99 | 103 | 104 | 107 | 110 | 111 | 114 | 117..=119 => {
             let ty = match r.option {
@@ -397,6 +400,7 @@ fn state(d: &Driver, saves: &std::path::Path) -> Vec<(&'static str, String)> {
         ("selection", picked),
         ("paused", i.paused.to_string()),
         ("menu", i.menu.to_string()),
+        ("end", a.end.open.to_string()),
         ("quitting", i.quitting.to_string()),
         ("diplomacy", a.diplomacy.open.to_string()),
         ("line", i.line.is_some().to_string()),
@@ -638,6 +642,7 @@ impl Stage {
         i.console = false;
         i.renaming = None;
         a.diplomacy.close();
+        a.end.open = false;
         a.page = None;
         a.quit = false;
         a.playing = true;

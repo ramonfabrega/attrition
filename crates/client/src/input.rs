@@ -1061,6 +1061,10 @@ pub const HOTKEY_NO_CAMERA: u32 = 0xbf80_0000;
 /// **The entry line's text limit**, in UTF-16 units: `ChatBox::exec
 /// @0093cf80` sets the edit box's `text_limit` to `0x80`.
 pub const CHAT_LIMIT: usize = 0x80;
+/// `translated_strings.xml`'s slots of the words ahead of a chat line
+/// (`loc_str_array +0xb2c0`, `+0xb2d4`, `+0xb2e8`, `+0xb324`, `+0x1318c`,
+/// 20 bytes a `String`): to all, to allies, to enemies, to none, and `@`'s.
+pub const CHAT_WORD_SLOTS: [usize; 5] = [2288, 2289, 2290, 2293, 3911];
 /// **The rename box's text limit**, in UTF-16 units: `Options::exec
 /// @007188c0`'s `0x117` arm opens the city's name in `BasePop::edit` with
 /// `0x15` (item 4268, `docs/CLIENT_INPUT.md` §21).
@@ -1074,6 +1078,46 @@ pub const RENAME_SENT: usize = 0x14;
 /// its length). Every chat the recordings on disk carry begins with it
 /// (`docs/CLIENT_INPUT.md` §12).
 pub const CHEAT_PREFIX: &str = "CHEAT ";
+
+/// **Who a chat reaches and which word goes ahead of it**, by
+/// [`CHAT_WORD_SLOTS`]'s index: `LeaderOut::issue_chat@006d2c50`'s arms over
+/// the other live leaders, each `(slot, an ally, chat_status not 0)` (item
+/// 5497, `docs/CLIENT_INPUT.md` §117.1). `None` where the original names the
+/// one leader it reaches, whose name the scene has not.
+fn chat_reach(me: u8, flags: i32, others: &[(u8, bool, bool)]) -> Option<(i32, Option<usize>)> {
+    let reach = |to: &dyn Fn(bool, bool) -> bool| {
+        others
+            .iter()
+            .filter(|&&(_, ally, muted)| to(ally, muted))
+            .fold(1i32 << me, |b, &(w, ..)| b | 1 << w)
+    };
+    let count = |ally, muted| {
+        others
+            .iter()
+            .filter(|&&(_, a, m)| (a, m) == (ally, muted))
+            .count()
+    };
+    Some(match flags {
+        1 => (reach(&|_, _| true), Some(0)),
+        5 => (reach(&|_, _| true), Some(4)),
+        2 => (reach(&|ally, _| ally), Some(1)),
+        3 => (reach(&|ally, _| !ally), Some(2)),
+        _ => {
+            let (allies, enemies) = (count(true, false), count(false, false));
+            let (deaf_allies, deaf_enemies) = (count(true, true), count(false, true));
+            let word = match (allies, enemies) {
+                (0, 0) => Some(3),
+                _ if others.len() < 2 => None,
+                _ if deaf_allies + deaf_enemies == 0 => Some(0),
+                (1.., 0) if deaf_allies == 0 => Some(1),
+                (0, 1..) if deaf_enemies == 0 => Some(2),
+                (1, 0) | (0, 1) => return None,
+                _ => None,
+            };
+            (reach(&|_, muted| !muted), word)
+        }
+    })
+}
 
 /// One input event, at a screen pixel where it has one.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -3376,9 +3420,12 @@ pub struct Input {
     pub chat_result: i32,
     /// `ChatBox::special_flags` (`+0x594`): the key that opened the line, 0
     /// for Enter, 1, 2 and 3 for shift, ctrl and alt Enter (chat to all, to
-    /// allies, to enemies; the packet's `shut_*` rows). [`Input::chat`]
-    /// mints a plain line for 0 alone.
+    /// allies, to enemies; the packet's `shut_*` rows).
     pub chat_flags: i32,
+    /// The install's words `LeaderOut::issue_chat` puts ahead of a line, by
+    /// [`CHAT_WORD_SLOTS`]; empty without an install, and then no line that
+    /// needs one is minted.
+    pub chat_words: Vec<String>,
     /// The chat line's caret and selection (item 5496, §109.7).
     pub caret: crate::editbox::Caret,
     /// Whether the slot's own pause stands (item 4252): the turn control's
@@ -4465,6 +4512,15 @@ pub fn selection_craft(
 }
 
 impl Input {
+    /// The words of [`CHAT_WORD_SLOTS`], read from an install.
+    pub fn words_of(install: &std::path::Path) -> Vec<String> {
+        let all = rondata::help::translated_strings(install).unwrap_or_default();
+        CHAT_WORD_SLOTS
+            .iter()
+            .map_while(|&s| all.get(s).cloned())
+            .collect()
+    }
+
     pub fn new(player: u8) -> Input {
         Input {
             player,
@@ -5925,11 +5981,12 @@ impl Input {
     /// - `CommandManager::issue_chat@00942b10` trims the spaces at both ends
     ///   and adds nothing for a line left empty.
     ///
-    /// Ours, and none minted: a line whose first character picks the
-    /// targeted arms (`*`, `!`, `;`, `:`, `@`), a game of three nations or
-    /// more (the prefixes are localised strings not read), and a line that
-    /// begins with a digit or a sign (a taunt, parked as 4250a). Every
-    /// leader the scene carries is taken as live and seated.
+    /// - The targeted boxes and characters, and three nations or more:
+    ///   [`Self::leader_chat`] (item 5497, §117.1).
+    ///
+    /// Ours, and none minted: a line that begins with a digit or a sign (a
+    /// taunt, parked as 4250a). Every leader the scene carries is taken as
+    /// live and seated.
     pub fn chat(&self, frame: i32, line: &str, view: &View) -> Option<Order> {
         let own = 1i32 << self.player;
         let text = line.trim_matches(' ').to_string();
@@ -5944,35 +6001,59 @@ impl Input {
                 text,
             }
         } else {
-            // The three targeted boxes prefix the install's own strings
-            // (§12.1), which are not built: nothing, never a plain chat.
-            if self.chat_flags != 0 {
-                return None;
-            }
-            let first = line.chars().next()?;
-            let starts_taunt = text
-                .chars()
-                .next()
-                .is_some_and(|c| c.is_ascii_digit() || c == '-' || c == '+');
-            if "*!;:@".contains(first) || view.scene.leaders.len() >= 3 || starts_taunt {
-                return None;
-            }
-            let bits = view
-                .scene
-                .leaders
-                .iter()
-                .fold(own, |b, l| b | 1i32 << l.who);
-            Command::Chat {
-                bits,
-                taunt: -1,
-                taunt_num: 0,
-                text,
-            }
+            self.leader_chat(line, view)?
         };
         if matches!(&cmd, Command::Chat { text, .. } if text.is_empty()) {
             return None;
         }
         Some((frame, i32::from(self.player), vec![cmd]))
+    }
+
+    /// **`LeaderOut::issue_chat@006d2c50`** (item 5497, `docs/CLIENT_INPUT.md`
+    /// §117.1): what a line that is no cheat becomes. The box's flag, or the
+    /// line's own first character, picks the arm; each arm but the plain one
+    /// of two nations puts an install string ahead ([`Self::chat_words`]).
+    fn leader_chat(&self, line: &str, view: &View) -> Option<Command> {
+        let (flags, said) = match line.chars().next()? {
+            '*' | '!' => (1, &line[1..]),
+            ';' => (2, &line[1..]),
+            ':' => (3, &line[1..]),
+            '@' => (5, &line[1..]),
+            _ => (self.chat_flags, line),
+        };
+        // A taunt's number is 4250a's.
+        if said
+            .trim_matches(' ')
+            .starts_with(|c: char| c.is_ascii_digit() || c == '-' || c == '+')
+        {
+            return None;
+        }
+        let me = self.player;
+        let heard: Vec<(u8, bool, bool)> = view
+            .scene
+            .leaders
+            .iter()
+            .filter(|l| l.who != me)
+            .map(|l| {
+                let of = |f: &dyn Fn(&sim::Sim) -> bool| view.sim.is_some_and(f);
+                (
+                    l.who,
+                    of(&|s| s.is_ally(me, l.who)),
+                    of(&|s| s.chat_status(me, l.who) != 0),
+                )
+            })
+            .collect();
+        let (bits, word) = chat_reach(me, flags, &heard)?;
+        let ahead = match word {
+            Some(slot) => self.chat_words.get(slot)?,
+            None => "",
+        };
+        Some(Command::Chat {
+            bits,
+            taunt: -1,
+            taunt_num: 0,
+            text: format!("{ahead}{said}").trim_matches(' ').to_string(),
+        })
     }
 
     /// **The chat line released by the end window** (item 5480,
@@ -10812,6 +10893,47 @@ pub(crate) mod tests {
         assert_eq!((got, input.line.as_deref()), (None, Some("")));
     }
 
+    /// What `tools/recomp/chat_send.py` printed on run1164's packet for the
+    /// line `hi` (item 5497, `docs/CLIENT_INPUT.md` §117.1): `who live allies
+    /// muted flags bits word`, the word [`CHAT_WORD_SLOTS`]'s index, `-` none.
+    const ORIGINAL_CHAT_REACH: &str = "\
+0 01 - - 0 3 - ; 0 01 - - 1 3 0 ; 0 01 - - 2 1 1 ; 0 01 - - 3 3 2 ;
+1 01 - - 0 3 - ; 1 01 - - 1 3 0 ; 1 01 - - 2 2 1 ; 1 01 - - 3 3 2 ;
+0 01 1 - 0 3 - ; 0 01 1 - 1 3 0 ; 0 01 1 - 2 3 1 ; 0 01 1 - 3 1 2 ;
+0 0123 - - 0 15 0 ; 0 0123 - - 1 15 0 ; 0 0123 - - 2 1 1 ; 0 0123 - - 3 15 2 ;
+1 0123 2 - 0 15 0 ; 1 0123 2 - 1 15 0 ; 1 0123 2 - 2 6 1 ; 1 0123 2 - 3 11 2 ;
+1 0123 023 - 0 15 0 ; 1 0123 023 - 1 15 0 ; 1 0123 023 - 2 15 1 ; 1 0123 023 - 3 2 2 ;
+0 025 5 - 0 37 0 ; 0 025 5 - 1 37 0 ; 0 025 5 - 2 33 1 ; 0 025 5 - 3 5 2 ;
+0 0123 1 23 0 3 1 ; 0 0123 1 23 1 15 0 ; 0 0123 1 23 2 3 1 ; 0 0123 1 23 3 13 2 ;
+0 0123 1 1 0 13 2 ; 0 0123 1 1 1 15 0 ; 0 0123 1 1 2 3 1 ; 0 0123 1 1 3 13 2 ;
+0 0123 1 2 0 11 - ; 0 0123 1 2 1 15 0 ; 0 0123 1 2 2 3 1 ; 0 0123 1 2 3 13 2 ;
+0 0123 12 23 0 3 name ; 0 0123 12 23 1 15 0 ; 0 0123 12 23 2 7 1 ; 0 0123 12 23 3 9 2 ;
+0 01 - 1 0 1 3 ; 0 01 - 1 1 3 0 ; 0 01 - 1 2 1 1 ; 0 01 - 1 3 3 2";
+
+    /// Each row of the run through [`chat_reach`].
+    #[test]
+    fn a_chat_reaches_who_the_original_s_does() {
+        let mut rows = 0;
+        for row in ORIGINAL_CHAT_REACH.split(';') {
+            let c: Vec<&str> = row.split_whitespace().collect();
+            let me: u8 = c[0].parse().unwrap();
+            let on = |s: &str, k: u8| s.contains(char::from(b'0' + k));
+            let others: Vec<_> = (0..8)
+                .filter(|&k| k != me && on(c[1], k))
+                .map(|k| (k, on(c[2], k), on(c[3], k)))
+                .collect();
+            let ours = match chat_reach(me, c[4].parse().unwrap(), &others) {
+                Some((bits, word)) => {
+                    (bits.to_string(), word.map_or("-".into(), |w| w.to_string()))
+                }
+                None => (c[5].to_string(), "name".to_string()),
+            };
+            assert_eq!(ours, (c[5].to_string(), c[6].to_string()), "{row}");
+            rows += 1;
+        }
+        assert_eq!(rows, 48);
+    }
+
     /// What `tools/recomp/chat_release.py` printed on run1164's packet
     /// (item 5477, `docs/CLIENT_INPUT.md` §109.2), one line a releasing
     /// window: the end window's loop, the line's own Enter, its Escape.
@@ -15448,12 +15570,14 @@ pub(crate) mod tests {
         assert_eq!(input.event(9, Event::Escape, &v), None);
         assert!(input.line.is_none() && !input.console, "Escape closes it");
         let mut chat = Input::new(0);
+        // Nobody else is in the scene, whose word is the fourth (§117.1).
+        chat.chat_words = CHAT_WORD_SLOTS.map(|s| format!("{s} ")).to_vec();
         for ev in [Event::Enter, Event::Key('a'), Event::Key('i')] {
             assert_eq!(chat.event(9, ev, &v), None);
         }
         let said = chat.event(9, Event::Enter, &v).unwrap();
         assert!(
-            matches!(said.2[0], Command::Chat { .. }),
+            matches!(&said.2[0], Command::Chat { text, .. } if text == "2293 ai"),
             "Return's line is chat's"
         );
     }

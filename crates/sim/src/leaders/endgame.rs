@@ -383,7 +383,7 @@ impl Sim {
     /// `Game::get_armageddon() <= game.armageddon`: the world's count has
     /// reached its end (`GameDaemon::process_victory@00730ef0`'s head,
     /// `Leader::compute_score@006ec560`, `check_victory`'s gate).
-    pub(crate) fn armageddon_reached(&self) -> bool {
+    pub fn armageddon_reached(&self) -> bool {
         self.get_armageddon() <= self.combat.nukes.armageddon
     }
 

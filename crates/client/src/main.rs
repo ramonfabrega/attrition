@@ -1367,6 +1367,7 @@ impl App {
         let good_volumes = world.good_volumes.clone();
         let item_volumes = world.item_volumes.clone();
         let reveal = world.fog.is_none();
+        let chat_words = input::Input::words_of(&args.install);
         let click_drag = args
             .prefs
             .as_deref()
@@ -1406,6 +1407,7 @@ impl App {
                 good_volumes,
                 item_volumes,
                 reveal,
+                chat_words,
                 ..input::Input::new(0)
             },
             cursor: (0, 0),
@@ -1466,6 +1468,7 @@ impl App {
             mods: self.input.mods,
             // The chat box is one window for the program's life (§109.7).
             chat_result: self.input.chat_result,
+            chat_words: std::mem::take(&mut self.input.chat_words),
             ..input::Input::new(self.input.player)
         };
         self.left_down = None;
@@ -1797,6 +1800,19 @@ impl App {
         self.diplomacy.close();
     }
 
+    /// **`Options::exec@007188c0`'s `OPTION_MENU`** (:312 to :323; item
+    /// 5497, §117.2): `EndGameWin::exec` once the game is decided or the
+    /// console's leader has the defeated bit, else the game menu.
+    fn option_menu(&mut self) {
+        let defeated = &self.world.runner.sim().leaders.defeated;
+        let beaten = defeated.get(usize::from(self.input.player));
+        self.input.menu = true;
+        if self.decided() || beaten.copied().unwrap_or(false) {
+            self.end.exec(self.input.prefs.prefs);
+            self.end_opened();
+        }
+    }
+
     /// What the end window's button or key asks: Examine Map shuts it,
     /// Quit leaves the game for the page, and View Playback is refused by
     /// name (F40).
@@ -1810,10 +1826,20 @@ impl App {
         }
     }
 
-    /// A left press on the open end window: an enabled button's act.
-    fn end_press(&mut self, at: (i32, i32)) {
-        if let Some(size) = self.size()
-            && let Some(b) = endwin::hit(size, at.0, at.1)
+    /// A mouse button on the open end window (item 5497, §117.4): a left
+    /// press holds the button under it (`Window::internal_capture`), and
+    /// the release over that same button is its click. Any other button's
+    /// press or release drops the hold.
+    fn end_mouse(&mut self, left: bool, down: bool, at: (i32, i32)) {
+        let over = self
+            .size()
+            .and_then(|size| endwin::hit(size, at.0, at.1))
+            .filter(|_| left);
+        let held = std::mem::replace(&mut self.end.held, over.filter(|_| down));
+        if !down
+            && over.is_some()
+            && held == over
+            && let Some(b) = over
             && let Some(act) = self.end.press(b)
         {
             self.end_act(act);
@@ -2262,11 +2288,15 @@ impl App {
             // nothing: the original binds it to no quit, only to a
             // selection's entries (`OPTION_INFINITE` on a building, item
             // 4868); its quit is ctrl Q, above (item 5298, P6).
-            Key::Named(NamedKey::Escape) => self.input(input::Event::Escape),
-            // F10 is `KEYMAP_OPTION_MENU` (86, option 89): the menu opens.
-            Key::Named(NamedKey::F10) => {
-                self.input.menu = true;
+            Key::Named(NamedKey::Escape) => {
+                let was = self.input.menu;
+                self.input(input::Event::Escape);
+                if self.input.menu && !was {
+                    self.option_menu();
+                }
             }
+            // F10 is `KEYMAP_OPTION_MENU` (86, option 89).
+            Key::Named(NamedKey::F10) => self.option_menu(),
             // P is `KEYMAP_OPTION_PAUSE2` (90): option 153, the Pause key's
             // own `issue_toggle_pause`.
             Key::Character(c) if c.as_str() == "p" => self.input(input::Event::Pause),
@@ -3119,7 +3149,9 @@ impl App {
         // A modal window takes every one, writes no holder and ends no
         // stroke begun before it (items 5505 and 5517, §115.4, §115.8).
         if let Some(modal) = self.modal() {
-            if button == MouseButton::Left && down {
+            if modal == Modal::End {
+                self.end_mouse(button == MouseButton::Left, down, (x, y));
+            } else if button == MouseButton::Left && down {
                 self.modal_press(modal, (x, y));
                 self.menu_press = self.modal() != Some(modal);
             }
@@ -3265,14 +3297,13 @@ impl App {
     }
 
     /// A left press on a modal window: its own button under the pixel,
-    /// which in ours acts at the press (items 5333, 5416 and 4696). The
-    /// question and the chat box have none of ours' to press.
+    /// which in ours acts at the press (items 5333 and 4696); the end
+    /// window's act at the release ([`Self::end_mouse`]). The question and the chat box have none of ours' to press.
     fn modal_press(&mut self, modal: Modal, (x, y): (i32, i32)) {
         match modal {
-            Modal::End => self.end_press((x, y)),
             Modal::Menu => self.menu_act((x, y)),
             Modal::Diplomacy => self.diplomacy_press((x, y)),
-            Modal::Quit | Modal::Chat => {}
+            Modal::End | Modal::Quit | Modal::Chat => {}
         }
     }
 
