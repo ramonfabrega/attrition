@@ -1136,7 +1136,7 @@ impl Sim {
         let vw = self.units[r].owner;
         if self.tables.tuning.inca_refund == 0
             || self.is_ally(vw, self.owner_of(by))
-            || !self.economy.holdings[vw as usize].inca
+            || !self.cities.nation[vw as usize].inca
         {
             return;
         }
