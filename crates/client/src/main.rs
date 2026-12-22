@@ -2212,7 +2212,7 @@ impl App {
         }
         // The hot keys (items 4270 and 5509, `docs/CLIENT_INPUT.md` §22,
         // §116): `0`..`9` and F1..F8, plain, shift, ctrl and both.
-        if self.hot_key(key) {
+        if self.nation_key(key) || self.hot_key(key) {
             return;
         }
         // A key the map holds no entry for is `exec_keymap(KEYMAP_NONE)`:
