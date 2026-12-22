@@ -18131,7 +18131,7 @@ ours' prediction, `PREDICTED`, for the takes to score:
 | 4 | `VICTORY` 4, `TIME_LIMIT` 0 | none | 13,500 | slot 7 wins alone, type 6 |
 | 5 | `VICTORY` 4, `TIME_LIMIT` 0, `GAME_RULES` 8 | 1 2 3 1 2 3 1 2 | 14,883 | the limit passes on 13,500; the human is conquered, type 0 |
 | 6 | `VICTORY` 5, `CHAIRS` 0, `TEAM_STYLE` 0 | 0 0 1 1 0 0 1 1 | 1,800 | the human falls alone, type 4 |
-| 7 | `VICTORY` 5, `CHAIRS` 0 | none, then 0 0 0 0 1 1 1 | 5,400 | slots 4 and 5 on 1,800, 2 and 6 on 3,600, the human on 5,400 |
+| 7 | `VICTORY` 5, `CHAIRS` 0 | none, then 0 0 0 0 1 1 1 | 5,400 | slots 4 and 5 on 1,800, 1 and 6 on 3,600, the human on 5,400 |
 
 **Three choices the walks made.**
 
@@ -18218,7 +18218,7 @@ The last two columns are ours' prediction, `THIRTY_EIGHTH_PREDICTED`.
 | 1 | the Tech Race | 9, `ENDING_TECHNOLOGY` entry 0 (byte 1) | 0 1 0 1 2 3 2 3 | 12,362 | slots 5 and 7 win, type 3 |
 | 2 | the last city, `ELIMINATION` 0 | 2 | 0 1 0 0 0 0 0 0 | 18,519 | slot 1 falls, type 0 |
 | 3 | the capital, `ELIMINATION` 2 | 0 | 0 0 1 1 2 2 3 3 | 20,807 | slot 4 on 19,558 by type 0, the human by type 2 |
-| 4 | a city of its own race, `ELIMINATION` 3 | 0 | 0 1 1 0 0 1 1 0 | 14,631 | slot 7 on 13,817, the human, both type 3 |
+| 4 | a city of its own race, `ELIMINATION` 3 | 0 | 0 1 1 0 0 1 1 0 | 14,602 | slot 7 on 13,817, the human, both type 3 |
 | 5 | the last unit, `ELIMINATION` 3 | 0, `STARTING_TOWN` 0 | 0 1 0 1 2 3 2 3 | 12,004 | the human falls, type 0 |
 | 6 | the capital's countdown, `ELIMINATION` 1 | 2 | 0 1 0 0 0 0 0 0 | 16,416 | slot 1's clock runs out, type 0 |
 | 7 | a resignation | 2 | 0 0 0 1 1 0 1 0 | 12,000 | the human resigns, type 6 |

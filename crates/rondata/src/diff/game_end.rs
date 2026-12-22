@@ -322,7 +322,7 @@
 /// ours is not over there (predicted 12362); row 2019 (run2861,
 /// `ELIMINATION` 2) closes on 21309 and ours is over on 20807; row 2020
 /// (run2862, `ELIMINATION` 3) is not over at 24000, so it is no closed row,
-/// and ours is over on 14631. Each parts its lines long before its end
+/// and ours is over on 14597 (14631 until item 5532). Each parts its lines long before its end
 /// (2733, 14587, 13855), so none of the three says an end arm is wrong.
 /// Item 5534 made row 2017 whole: (164, 166) -> (165, 166). Ours is over on
 /// 11588 with the original, a Tech Race (`victory_type` 3) won by the team of
@@ -508,7 +508,8 @@ pub(crate) const ENDS: &[(usize, u8, u8, i32, i32)] = &[
     (2854, 128, 127, 6, 5),
     (2855, 0, 1, -1, 0),
     (2856, 0, 1, -1, 4),
-    (2857, 0, 117, -1, 4),
+    // Item 5532: the losers 117 -> 115, with row 2015 whole.
+    (2857, 0, 115, -1, 4),
     (2858, 128, 127, 5, 5),
     (2859, 80, 175, 3, 5),
     (2860, 253, 2, 0, 0),

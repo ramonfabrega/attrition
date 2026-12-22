@@ -50,6 +50,18 @@ impl Sim {
             .map_or(i32::from(who), |l| l as i32)
     }
 
+    /// **`leader_flags & 2`, the leader in play**: a seated leader that
+    /// `Leader::defeat@006ecb00` has not cleared it on. A defeated leader
+    /// answers no whatever cities and units it still holds, which a live
+    /// city or a live unit, the answer here before item 5532, said yes to:
+    /// row 2015's who 5 on 1828.
+    pub(crate) fn leader_in_play(&self, who: Player) -> bool {
+        self.leaders
+            .defeated
+            .get(usize::from(who))
+            .is_some_and(|defeated| !defeated)
+    }
+
     /// Whether `who` is at war with `p` — false for an owner outside the
     /// player table (gaia's units path through territory too).
     pub fn at_war_with(&self, who: Player, p: Player) -> bool {

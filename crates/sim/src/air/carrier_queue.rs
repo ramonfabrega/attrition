@@ -43,7 +43,7 @@
 //! and the trainer's President (`train_time`'s reach clause, read off a
 //! building).
 
-use crate::{Player, Sim, cities::unit_unqueue_view, combat::Obj, territory::attrition};
+use crate::{Sim, cities::unit_unqueue_view, combat::Obj, territory::attrition};
 
 /// `LeaderData::current_upgrade`'s argument, the Fighter-Bomber line.
 const FIGHTERBOMBER: i32 = unit_unqueue_view::FIGHTERBOMBER;
@@ -237,12 +237,5 @@ impl Sim {
                 *b += c;
             }
         }
-    }
-
-    /// `leader_flags & 2`, the leader in play: a live city or a live unit,
-    /// the standing answer ([`Sim::scout_leader_in_play`]'s).
-    fn leader_in_play(&self, who: Player) -> bool {
-        who < 8
-            && (self.city_num(who) > 0 || self.units.iter().any(|u| u.owner == who && u.alive()))
     }
 }

@@ -5036,6 +5036,55 @@ fn a_defeat_cleans_the_loser_s_queues_with_no_refund() {
     assert_eq!(run(true), run(false), "the queue repays nothing");
 }
 
+/// **A cleaned queue goes from its end, so no slot is copied down** (item
+/// 5532, `docs/PRODUCTION.md`): `Build::clean_queue@00620b60` takes entry
+/// `queued - 1` each time round, zeroes its `job_counter` and lowers
+/// `queued`, and its `memcpy` wants an entry above the one it removes. Every
+/// slot keeps its own type and price. Row 2015's who 4 is defeated on 1801
+/// with Citizens at 31 and 32 queued at its record 2000: the original's
+/// slot 0 reads 31 and slot 1 32, where a clean from the head left 32 in
+/// both. The mask's `0x40` clears on every way out, an empty queue's too.
+#[test]
+fn a_cleaned_queue_leaves_every_slot_its_own_bytes() {
+    for refund in [false, true] {
+        let mut sim = world_sim();
+        let t = install_types(&mut sim);
+        let citizen = sim.add_unit_type(hoplite_type(t.barracks));
+        let barracks = sim.init_build(0, t.barracks, tile_pos(6, 14), false);
+        finish(&mut sim, barracks);
+        let q = &mut sim.buildings[barracks].queue;
+        q.capacity = 20;
+        for food in [31, 32] {
+            let mut price = [0; 6];
+            price[0] = food;
+            q.push(citizen, &price);
+        }
+        q.items[0].job_counter = 700;
+        q.items[1].job_counter = 9;
+        q.infinite = true;
+        let mut left = q.items.clone();
+        for item in &mut left {
+            item.job_counter = 0;
+        }
+        assert_ne!(left[0], left[1], "two prices");
+        sim.economy.ledgers[0].bucket = [4000; 6];
+        sim.clean_queue(barracks, refund);
+        let q = &sim.buildings[barracks].queue;
+        assert!(q.items.is_empty());
+        assert_eq!(q.vacated, left, "refund {refund}: each slot its own");
+        assert!(!q.infinite);
+        let back = if refund { 63 } else { 0 };
+        assert_eq!(sim.economy.ledgers[0].bucket[0], 4000 + back);
+
+        sim.buildings[barracks].queue.infinite = true;
+        sim.clean_queue(barracks, refund);
+        assert!(
+            !sim.buildings[barracks].queue.infinite,
+            "an empty queue's bit clears too"
+        );
+    }
+}
+
 /// **A city born in play reads zero enhancer bytes until its reassembly**
 /// (item 4875): `City::init@00737050:104` zeroes `+0x56..=+0x59`. The 2017
 /// sample's city 20, captured from leader 0 on 18138 with its Granary and
