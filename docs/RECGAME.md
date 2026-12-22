@@ -18248,12 +18248,77 @@ against their `ELIMINATION` value's. A page names a dropdown's entry;
 **Each minted file, played back in ours, ends as the pages' table says**, eight
 of eight (`the_thirty_eighth_s_files_end_in_ours_as_predicted`).
 
-## 214. Reserved for the next item on the parity track
+## 214. The order arms a scored game enters
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+*Item 5513, 2026-12-22. An instrument: every number here is a coverage record of the original's, read by
+`tools/trace/handlers.py` and pinned by `diff::handlers`. The sort of §214.4 is a reading of this crate's code and
+of `docs/COMMANDS.md`, once.*
+
+**31 of the original's 83 `CommandPackage::process_*` handlers are entered by a game scored on the twelve state
+checksums; 30 by a game of the headline.** The other is `process_set_transport`, on an order file alone.
+
+### 214.1 The takes
+
+A scored game is one `checksum::playback` compares. `handlers::scored_takes` lists them off the constants that pin the
+scores: 652 takes, every one made with `cover=1`, so none is unseen.
+
+| set | takes | handlers entered |
+|---|---|---|
+| the headline outside the batteries (the sample, the Mesa game, six others) | 8 | 26 |
+| the folded batteries | 288 | 24 |
+| the kept game, the fought game, the demand's first file | 3 | 7, 24, 2 |
+| the row sweep, the value sweep, the starts by size | 41, 168, 90 | 2 each |
+| the order files' sums takes, and their lockstep takes | 27, 27 | 28 each |
+
+The 2 are `process_all` and `process_leader_options`, the file's frame-0 package. **342 of the 652 takes
+enter those two alone**: the sweeps' and the starts' 299, the demand's file and 42 of the batteries' rows.
+**A computer's orders do not travel as packages**: with an idle human no other handler is entered, so this table is
+the person's half of the game only.
+
+The digest is `~/ron-golden/order-handlers.tsv`, a line a take with each handler's first frame. The test reads it and
+not the logs, most of which are cold. A take scored after it was written is red, with the command that adds it.
+
+### 214.2 Two suppositions of the booking, killed
+
+- **The blind list's 50 is not a lower bound of this count.** Nineteen of the 50 are entered only by captures no state
+  score reads (the issuer chapters, the window's own takes): §214.4's first two rows and `ping`.
+- **run1679's repair is not `process_repair@00948cb0`.** Its log holds no record of it, and does hold `Unit::do_repair`
+  and `RepairOrder`'s constructor. A person's repair is `swarm_around` with `orders` `REPAIR`, and nothing in the image
+  issues `0x10` (`docs/COMMANDS.md` §6). The reader's known positive is run1668's `process_set_transport@00948f60`.
+
+### 214.3 The entered
+
+`all`, `attack`, `build`, `buildmask`, `buy`, `camera`, `chat`, `cheat_ai_toggle`, `city_gather`, `come_out`,
+`disband`, `follow`, `garrison`, `gather`, `gather_point`, `group`, `guard`, `hotkey`, `leader_options`, `move_to`,
+`pause`, `player_speed`, `queue_up`, `rename_city`, `sell`, `set_transport`, `spell`, `stance`, `swarm_around`,
+`unitmask`, `unqueue`. **Three stand on the sample alone** (`camera`, `player_speed`, `spell`), and `guard` on 7 takes.
+
+### 214.4 The 52 no scored game enters
+
+"Arm" is `input::Stream`'s: whether a package of the kind reaches the simulation. "Mints" is the client's.
+
+| sort | handlers | in ours |
+|---|---|---|
+| a person's, entered by an unscored capture (14) | `accept`, `alarm`, `attack_ground`, `declare`, `flight`, `form`, `halt`, `launch_patrol`, `patrol`, `propose_attack`, `recall`, `trade`, `treaty`, `tribute` | mints and arm |
+| a person's, entered by an unscored capture (4) | `eject_all`, `scramble`, `siege_attack`, `stop_spell` | neither |
+| a person's, entered by no trace read (5) | `clear_all`, `clear_tributes`, `demand_tribute`, `reject`, `resign` | mints and arm |
+| the window's clock (2) | `speed_up`, `speed_down` | mints; skipped, since the simulation keeps nothing of it |
+| a person's or the lobby's, not minted (5) | `transport`, `quit`, `speed_set`, `cannon_time`, `chat_set` | neither |
+| the minimap's ping (2) | `ping` (entered by an unscored capture), `spline` | neither |
+| nothing issues it (6) | `begin`, `board_ship`, `cheat_init_unit`, `move_near`, `repair`, and `console_cmd`, whose append always fails | `docs/COMMANDS.md` §4, §6 |
+| cheats (7) | `cheat_ai_speed_increase`, `cheat_ai_speed_normal`, `cheat_give_techs`, `cheat_increase_buckets`, `cheat_view_all`, `cheat_zero_buckets`, `cheat_zero_techs` | neither |
+| the net layer's and the log's (6) | `check_random`, `check_sums`, `mp_log`, `next_check_sum`, `turn_data`, `ungraceful_player_drop` | neither |
+| unread (1) | `marwan` | neither |
+
+So the ceiling of what a mint can add without a new arm is **19**, 31 to 50, and
+21 with the clock's two, which test nothing of the simulation.
+
+### 214.5 What is not established
+
+- **Entered is not covered.** A handler entered once has run one of its arms; which arms is not asked here.
+- The sort's issuers for `transport`, `speed_set`, `cannon_time` and `chat_set` were not read at their call sites, and
+  whether a single-player game reaches them is open.
+- "Neither" says the stream has no arm for the package. Whether the simulation has the action under it was not read.
 
 ## 215. Reserved for the next item on the parity track
 

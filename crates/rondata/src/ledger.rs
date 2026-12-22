@@ -143,6 +143,10 @@ const NOT_A_DIFFER: &[(&str, &str)] = &[
         "the start by size (item 5095): a census of from_lobby's steps at the six sizes and state 0's twelve checksums of the Standard takes; it reads no dumped record's fields",
     ),
     (
+        "diff/handlers.rs",
+        "the order handlers a scored game enters (item 5513): coverage records off a kept digest; it reads no dumped record's fields",
+    ),
+    (
         "diff/game_end.rs",
         "the end of a game the original closes (item 5035): our walk's first game_over against the take's receipt, one tick past its last set; it reads no dumped record's fields",
     ),
