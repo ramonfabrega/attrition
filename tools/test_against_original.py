@@ -241,7 +241,7 @@ class TheCommand(unittest.TestCase):
         self.receipt(700, True)
         self.tree, self.app = tree + 'state 701', printed({})
         rc, said = self.main(self.game, '--app-commit', HEAD)
-        self.assertIn(f"the app's build ({HEAD[:9]}) prints no end", said)
+        self.assertIn(f"The app's build ({HEAD[:9]}) prints no end", said)
         self.assertEqual(rc, 0)
 
     def test_a_parting_comes_with_its_next_take_and_its_order(self):

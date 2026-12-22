@@ -462,6 +462,7 @@ def reading(r, d, last, game, logs):
     """One build's reading: its lines, and whether it is anything but whole
     with the ends alike."""
     lines, differ = ends(d, last, r)
+    lines = [line[0].upper() + line[1:] for line in lines]
     out = told(r.rows) + lines
     first = parting(r.rows)
     if first is not None:
@@ -528,8 +529,10 @@ def main(argv=None):
                 lines.append(f'The app was built from a tree with changes of its own over {commit[:9]}: those are '
                              'not in this reading.')
             print('\n'.join(['', f'== The app\'s build, {short(commit)} ==', *lines, '',
-                             *(disagreement(tree, app) or ['The two builds agree: every line is whole in both, or '
-                                                           'parts first on the same frame with the same value.'])]))
+                             *(disagreement(tree, app) or [
+                                 'The two builds agree: ' + ('every line is whole in both.' if parting(tree.rows) is None
+                                                             else 'each line parts on the same frame, with the same '
+                                                             'value, in both.')])]))
         else:
             print('This is the tree\'s simulation alone: the app\'s build is not known, and may read otherwise.')
     except NoVerdict as e:
