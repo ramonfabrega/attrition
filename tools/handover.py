@@ -436,6 +436,7 @@ def own_ref():
 
 
 SHELLS = ('zsh', 'bash', 'sh')
+HARNESS_WATCHER = ['fsmonitor--daemon', 'run']
 
 
 def strays(pid, table, me):
@@ -444,7 +445,11 @@ def strays(pid, table, me):
     command runs under a shell the row started, so a stray is a shell that
     is the row's direct child and not this script's own ancestor. The
     row's other children are the harness's own — its MCP servers, its
-    `caffeinate` — and die with it by design."""
+    `caffeinate` — and die with it by design. One of those is a shell too:
+    the git file watcher Claude Code 2.1.354 starts beside a row, which
+    lives as long as the row and refused every handover from fd6f00ab on
+    2026-12-21. It is known by the words its command ends on, which no tool
+    call's does."""
     lineage = set()
     walk = me
     while walk in table and walk not in lineage:
@@ -455,6 +460,8 @@ def strays(pid, table, me):
         if parent != pid or child in lineage:
             continue
         words = command.split()
+        if words[-2:] == HARNESS_WATCHER:
+            continue
         if words and os.path.basename(words[0]).lstrip('-') in SHELLS:
             found.append((child, command))
     return sorted(found)

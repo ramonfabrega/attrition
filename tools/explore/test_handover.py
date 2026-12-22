@@ -67,6 +67,13 @@ class StrayTests(unittest.TestCase):
         self.assertEqual([pid for pid, _ in found], [40])
         self.assertIn('gate_run.sh', found[0][1])
 
+    def test_the_harness_s_file_watcher_is_not_a_stray_and_no_other_git_is_excused(self):
+        # As `ps` printed it under fd6f00ab on 2026-12-21, its options cut.
+        wrap = '/bin/sh -c exec 3<&0; "$@" & watcher=$!; wait $watcher; kill $stopper sh /usr/bin/git -c core.fsmonitor= '
+        table = {10: self.TABLE[10], 90: (10, wrap + 'fsmonitor--daemon run'), 91: (10, wrap + 'push origin main'),
+                 92: (10, "/bin/zsh -c eval 'git fsmonitor--daemon run' && pwd -P >| /tmp/cwd")}
+        self.assertEqual([pid for pid, _ in handover.strays(10, table, 30)], [91, 92])
+
 
 class DriverLineTests(unittest.TestCase):
     """The pass of 2026-11-15 (DECISIONS 135). The tranche before it booked
