@@ -162,6 +162,9 @@ mod greek_word;
 #[cfg(test)]
 mod gunpowder_melee;
 mod harness;
+/// The order arms a scored game enters (item 5513).
+#[cfg(test)]
+mod handlers;
 #[cfg(test)]
 mod held_eighteenth;
 #[cfg(test)]
