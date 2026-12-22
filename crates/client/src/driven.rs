@@ -7,26 +7,78 @@
 //!
 //! The game is the harness lobby's (`Choices::harness`), opened on the page
 //! as `--lobby` opens it and started by the page's own keys at frame 1, so
-//! a test reads nothing under `--logs`. Without an install every test here
-//! prints `skipping:` and passes (set `RON_INSTALL`).
+//! a test reads nothing under `--logs`. On a machine with no install every
+//! test here prints `skipping:` and passes; where one is named or the gate
+//! audits, a missing one is a red ([`install`]).
 
 use super::*;
 use winit::keyboard::SmolStr;
 
-/// The install the tests read, or `None` with a `skipping:` line.
-fn install() -> Option<PathBuf> {
-    let root = std::env::var_os("RON_INSTALL")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from("../../game"));
-    if root.join("data").is_dir() {
-        Some(root)
-    } else {
-        println!(
-            "skipping: no install at {} (set RON_INSTALL)",
-            root.display()
-        );
-        None
+/// **The install the driven tests read** (item 5489). `RON_INSTALL` names it,
+/// else the checkout's `game/`, else the main checkout's from a worktree
+/// under `.claude/worktrees/<name>/`, as `rondata`'s own test kit looks.
+/// `None`, with a `skipping:` line, only on a machine that has none and was
+/// told of none: a named install that is not there, or none under the gate's
+/// fixture audit, is a red. Every driven test returned green on both.
+pub(crate) fn install() -> Option<PathBuf> {
+    let named = std::env::var_os("RON_INSTALL").map(PathBuf::from);
+    let here = env!("CARGO_MANIFEST_DIR");
+    let beside = [
+        PathBuf::from(format!("{here}/../../game")),
+        PathBuf::from(format!("{here}/../../../../../game")),
+    ];
+    let audited = std::env::var_os("RON_FIXTURE_AUDIT_DIR").is_some();
+    let found = install_of(named, &beside, audited).unwrap_or_else(|e| panic!("{e}"));
+    if found.is_none() {
+        println!("skipping: no install beside the checkout (set RON_INSTALL)");
     }
+    found
+}
+
+/// [`install`]'s rule: the named install or a refusal, else the first of
+/// `beside` that holds one, else a refusal under the `audited` run.
+fn install_of(
+    named: Option<PathBuf>,
+    beside: &[PathBuf],
+    audited: bool,
+) -> Result<Option<PathBuf>, String> {
+    let holds = |p: &PathBuf| p.join("data").is_dir();
+    if let Some(root) = named {
+        return if holds(&root) {
+            Ok(Some(root))
+        } else {
+            Err(format!(
+                "RON_INSTALL names {} and no install is there",
+                root.display()
+            ))
+        };
+    }
+    match beside.iter().find(|p| holds(p)) {
+        Some(root) => Ok(Some(root.clone())),
+        None if audited => Err("no install under the gate's fixture audit".into()),
+        None => Ok(None),
+    }
+}
+
+/// **A missing install is a red wherever one was promised** (item 5489, the
+/// readers' C-4, C10 and D-T-1): the driven tests answered `None` and passed
+/// with `RON_INSTALL` naming nothing. Seen red with the named arm falling
+/// through to `Ok(None)`, as it stood.
+#[test]
+fn a_promised_install_that_is_missing_is_refused() {
+    let base = std::env::temp_dir().join(format!("driven-install-{}", std::process::id()));
+    let (real, gone) = (base.join("real"), base.join("gone"));
+    std::fs::create_dir_all(real.join("data")).expect("a directory");
+    let beside = [gone.clone(), real.clone()];
+    assert!(install_of(Some(gone.clone()), &beside, false).is_err());
+    assert_eq!(
+        install_of(Some(real.clone()), &[], true),
+        Ok(Some(real.clone()))
+    );
+    assert_eq!(install_of(None, &beside, false), Ok(Some(real.clone())));
+    assert!(install_of(None, std::slice::from_ref(&gone), true).is_err());
+    assert_eq!(install_of(None, &[gone], false), Ok(None));
+    std::fs::remove_dir_all(&base).expect("removed");
 }
 
 /// A key by its character, as winit names it.

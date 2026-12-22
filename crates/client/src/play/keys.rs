@@ -685,10 +685,17 @@ pub fn cycle_answered() -> Vec<(usize, i32, (u16, i32))> {
 mod tests {
     use super::*;
 
+    /// The driven tests' install ([`crate::driven::install`]), or a path
+    /// that holds none.
     fn install() -> std::path::PathBuf {
-        std::env::var_os("RON_INSTALL")
-            .map(std::path::PathBuf::from)
-            .unwrap_or_else(|| std::path::PathBuf::from("../../game"))
+        crate::driven::install().unwrap_or_else(|| std::path::PathBuf::from("../../game"))
+    }
+
+    /// The skip, on a machine with no install alone: tables that do not
+    /// read off an install that stands are a red (item 5489).
+    fn skip(e: impl std::fmt::Display) {
+        assert!(!install().join("data").is_dir(), "{e}");
+        println!("skipping: {e}");
     }
 
     /// **The original's keys do here what they do there, K of M** (P21):
@@ -701,7 +708,7 @@ mod tests {
         let (map, options) = match default_tables(&install()) {
             Ok(m) => m,
             Err(e) => {
-                println!("skipping: {e}");
+                skip(e);
                 return;
             }
         };
@@ -1109,7 +1116,7 @@ mod tests {
         let (map, options) = match default_tables(&install()) {
             Ok(m) => m,
             Err(e) => {
-                println!("skipping: {e}");
+                skip(e);
                 return;
             }
         };
@@ -1180,7 +1187,7 @@ mod tests {
         let (map, options) = match default_tables(&install()) {
             Ok(m) => m,
             Err(e) => {
-                println!("skipping: {e}");
+                skip(e);
                 return;
             }
         };
@@ -1264,7 +1271,7 @@ mod tests {
         let (map, options) = match default_tables(&install()) {
             Ok(m) => m,
             Err(e) => {
-                println!("skipping: {e}");
+                skip(e);
                 return;
             }
         };

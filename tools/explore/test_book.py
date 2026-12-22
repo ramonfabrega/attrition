@@ -474,13 +474,26 @@ class TrancheOf1221(unittest.TestCase):
         self.assertEqual(self.queue.read_text(), self.base)
 
     def test_an_open_row_with_its_merge_pin_books(self):
-        # Row 1169's pin is in the real `MERGE_PINS` (`62368cc8f`).
+        self.pin_row(1169)
         self.assertEqual(self.book_with(ROW_ITEM.format(row=1169))[0], 0)
+
+    def pin_row(self, row):
+        """`row`'s score test into the tree's own `MERGE_PINS`."""
+        gate = self.tree / 'tools' / 'release_gate.py'
+        text = gate.read_text()
+        self.assertEqual(text.count('\nMERGE_PINS = (\n'), 1)
+        gate.write_text(text.replace('\nMERGE_PINS = (\n', '\nMERGE_PINS = (\n    '
+                                     f"'the_thirty_fifth_held_out_games_score_as_pinned_row_{row}',\n"))
+
+    def test_a_merge_pin_whose_row_is_closed_is_refused(self):
+        self.pin_row(1169)
+        code, err = self.book_with(ROW_ITEM.format(row=1169).replace('row 1169', 'the rows whole'))
+        self.assertEqual(code, 2, err)
+        self.assertIn('`the_thirty_fifth_held_out_games_score_as_pinned_row_1169` stands in MERGE_PINS', err)
+        self.assertIn('no queue item holds its row open', err)
 
     def test_the_pins_and_the_reading_are_the_tree_s(self):
         gate = self.tree / 'tools' / 'release_gate.py'
-        gate.write_text(gate.read_text().replace(
-            "    'the_thirty_fifth_held_out_games_score_as_pinned_row_1169',\n", ''))
         code, err = self.book_with(ROW_ITEM.format(row=1169))
         self.assertEqual(code, 2, err)
         self.assertIn('row_1169`', err)

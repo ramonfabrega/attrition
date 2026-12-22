@@ -1749,7 +1749,6 @@ impl Sim {
                         f.body.last_speed = 0;
                         f.body.avg_speed = 0;
                     }
-                    g.own_speed = None;
                     if n == 0 {
                         // Guy 0's body is the unit's own
                         // (`Movement::body`).

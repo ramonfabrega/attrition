@@ -1318,15 +1318,10 @@ MERGE_PINS = (
     'diff::sample::tests::the_handoff_s_',
     # gate-book-5431 (the pass of 2026-12-20, second; release 24.5 minutes
     # to one red): two lanes each moved row 29 on a tree that had not the
-    # other's code, and no path both touched said so. The open rows' score
-    # tests, 23.9 and 12.6 s by `TIMINGS`; `open_row_pins` holds this list
-    # to the queue's row items, and a row that closes leaves it with its
-    # item.
-    # gate-book-5425-5457 (red at the offline step): book 5425 minted the
-    # thirty-fifth's two open rows, 5459 and 5460, and their pins were not
-    # here.
-    'the_thirty_fifth_held_out_games_score_as_pinned_row_1169',
-    'the_thirty_fifth_held_out_games_score_as_pinned_row_1059',
+    # other's code, and no path both touched said so. An open row's score
+    # test stands here, `the_<ordinal>_held_out_games_score_as_pinned_row_<n>`,
+    # and leaves with the row's item: `open_row_pins` and `closed_row_pins`
+    # hold the list to the queue both ways. None is open since item 5469.
 )
 
 
@@ -1337,6 +1332,15 @@ def open_row_pins(queue_text):
     return [f"the_{ordinal.replace('-', '_')}_held_out_games_score_as_pinned_row_{row}"
             for ordinal, row in re.findall(r'^\d+\. \*\*Parity held out, ([a-z-]+): row (\d+)\b',
                                            queue_text, re.M)]
+
+
+def closed_row_pins(queue_text, pins=MERGE_PINS):
+    """The rows' score tests in `pins` whose row no queue item holds open
+    (item 5489): each costs every booking gate 12 to 24 s for a row the
+    release step scores anyway."""
+    held = open_row_pins(queue_text)
+    return [pin for pin in pins if re.search(r'_score_as_pinned_row_\d+$', pin)
+            and not any(row in pin for row in held)]
 
 
 def merge_pins_command():

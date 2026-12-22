@@ -17208,6 +17208,13 @@ production `.alive()` with its reader's class and address, and goes red on a sit
 `produce_city`'s two rows dropped, `Alive ai/ai_sites.rs produce_city: 2 line(s) [1283, 1343], the lister names 1`).
 The family agrees at 169 of 237 (B, built); the lister at 285 of 373; read 368 of 373.
 
+**The call by path** (item 5489). The spelling was `.alive()`, so it missed `Sim::unit_by_o`, which hands
+`Unit::alive` over as a path, and the 14 callers behind it. The family now greps `Unit::alive)` and `unit_by_o(` too,
+and 15 rows joined, each caller read at its address. The original asks the bit at 5 (`valid_unit_o`, `find_unit`,
+`find_idle_citizen`, `process_come_out`, `find_leader`). It asks nothing at 8: `Build::replace_gather`'s two captains,
+`Unit::come_out`'s rally target (three), and `World::reveal_fog@006b3d30:154`'s three, whose vslot `+0x18` is a
+constant 1 on a unit. Two are lookups. The family agrees at 174 of 252, the lister at 290 of 388, read 383 of 388.
+
 **The six unit tests the pass's probe failed** (`pass-1228/probe-sim.log`): `an_open_boat_past_its_hits_is_counted_by_the_census`,
 `a_rescale_under_a_captain_s_damage_leaves_its_slot_open_and_walked`, `an_open_slot_past_its_hits_is_processed_and_never_reused`,
 `an_open_boat_past_its_hits_still_fishes_its_rare`, `an_open_boat_past_its_hits_still_sees_on_the_resync` and
@@ -17540,6 +17547,18 @@ since our walk reads none of `SCORE_GOAL`, `TIME_LIMIT`, `CHAIRS` or
 `POPWIN`. Row 2002 walks 166 packages and is never over in our walk; 2004
 is over on 17,111, 2005 on 20,454, 2007 on 16,293.
 
+**Row 2002 is Barbarians at the Gates from its first state, not row 2001
+with another verdict at the limit** (item 5489; diff-backed). The takes
+part before the first frame: `takes_agree.py` on run2842 and run2843 reads
+units, builds, leaders and world apart on frame −1, and all 13,501 frames
+differ. `GAME_RULES` 8 is read well past the time arm's `:536`. Team 0
+starts with `STARTING_RESOURCES2` + 1 times the resources
+(`Leader::init@006e3930:886`) and `STARTING_TECHNOLOGY2` ages later
+(`LeaderData::starting_age@006d7320:15`), here double and one age. The rule
+also stands in `LeaderData::all_techs`, `techs_per_age`,
+`Leader::do_gather`, `Leader::gain_tech`, `Object::update_seen_ally`,
+`Type::find_preq`, `TypeData::get_preq` and `TechType::is_ultimate_preq`.
+
 **Not established**:
 
 - ~~**The declaration.** No row, page, file or war is pinned yet.~~
@@ -17576,7 +17595,7 @@ earliest of its group):
 | twin | its root | frames | why one game |
 |---|---|---|---|
 | row 118, run2452 (twenty-sixth) | row 90, run2351 (twentieth) | 24,001 | one recording: `item5145-row090` and `item5241-row118` share SHA-256 `a8baa757…`; the lobbies differ in the human seat's name alone (`Player`, `Player 1`) |
-| row 1021, run2825 (thirty-fifth) | row 9, run2582 (thirty-third) | 17,053 | `GAME_RULES` 11, unread under `VICTORY` 0 (§207) |
+| row 1021, run2825 (thirty-fifth) | row 9, run2582 (thirty-third) | 17,053 | `GAME_RULES` 11: read whatever the `VICTORY`, by `LeaderData::type_eligible@006dbd10:95` and `:217`, which bars the nuclear types, and `Leader::init@006e3930:503`; yet the take is row 9's on every frame |
 | row 1111, run2830 (thirty-fifth) | row 9 | 17,053 | `SCORE_GOAL` 11, read by the score arm alone (§207) |
 | row 1112, run2831 (thirty-fifth) | row 9 | 17,053 | `POPWIN` 0: the territory arm reads it under `VICTORY` 0 (§207), yet the take is row 9's on every frame |
 
@@ -17599,8 +17618,10 @@ rows less the twins, and a group of twins counts as whole when every row
 of it is (`sample::games_count`, `twins::games`).
 
 **A twin's row is still a test.** Ours plays each row from its own file.
-For rows 1021, 1111 and 1112 that file carries the value the original
-ignores, so the row can fail if ours reads the value. Row 118's file is
+For rows 1021, 1111 and 1112 that file carries a value that changes no state
+line in the original's game, so the row can fail if ours lets it change one.
+(This said the original never reads the three under `VICTORY` 0. That is so
+of `SCORE_GOAL` 11 alone; item 5489.) Row 118's file is
 byte for byte row 90's, so it tests nothing row 90 does not. No found
 column is re-pinned (DECISIONS 144 §2).
 
@@ -17610,6 +17631,9 @@ column is re-pinned (DECISIONS 144 §2).
   game, Codex's four windows, the demand's game) are not digested. Their
   takes are not run directories of the batteries' recipe. Each is a
   distinct lobby by its own pins, but no take of theirs was compared.
+- **Why `GAME_RULES` 11 changes nothing in row 1021.** Its readers are in
+  the table; that no seat's nuclear types and no starting unit's
+  prerequisite came to matter by 17,053 is the take's word, not a reading.
 - **Why `POPWIN` 0 never binds in row 1112.** The territory arm admits
   `VICTORY` 0 and reads `POPWIN` at `:254`, and the take still equals
   row 9's. Whether the arm's other conditions refuse or the entry's

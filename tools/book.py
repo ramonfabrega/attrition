@@ -55,7 +55,8 @@ ours' `Unit::open` as the export's (`873445d6a`). So it also holds:
 - `test_release_gate.py`'s `test_every_open_row_in_the_queue_is_a_merge_pin`:
   `release_gate.open_row_pins`, compiled from the tree's own source, reads
   the open rows, and each one's score test stands in `MERGE_PINS` (the
-  tree's tuple, evaluated); the refusal names the item, the row and the pin;
+  tree's tuple, evaluated); the refusal names the item, the row and the pin,
+  and the other way a pin whose row no item holds open;
 - `docs_guard.rs`' `every_decision_has_an_index_row` on the tree's
   `docs/DECISIONS.md`, the index heading, the row's separator and the
   statuses read from the guard's literals;
@@ -1009,6 +1010,7 @@ GATE_PY = 'tools/release_gate.py'
 GATE_TEST = 'tools/explore/test_release_gate.py'
 ROWS_GUARD = 'test_every_open_row_in_the_queue_is_a_merge_pin'
 ROWS_RULE = 'any(row in pin for pin in gate.MERGE_PINS)'
+CLOSED_GUARD = 'test_every_row_s_merge_pin_is_an_open_row_in_the_queue'
 DECISIONS_MD = 'docs/DECISIONS.md'
 DECISIONS_GUARD = 'every_decision_has_an_index_row'
 CAPTURE_GUARD = 'a_capture_booked_on_a_map_cites_the_window_the_disk_holds'
@@ -1111,6 +1113,13 @@ def merge_pin_refusals(text, tree):
                    f'pin: its score test `{row}` stands in no entry of MERGE_PINS ({pins_at}{tree.where()}), and '
                    f'{ROWS_GUARD} ({test_at}) reds the gate on it. Add the pin to MERGE_PINS in the commit that '
                    'mints the row')
+    # The other way, where the tree holds the guard (item 5489).
+    if f'def {CLOSED_GUARD}(' in test:
+        held = reading(text)
+        out += [f'`{pin}` stands in MERGE_PINS ({pins_at}{tree.where()}) and no queue item holds its row open: '
+                f'{CLOSED_GUARD} ({GATE_TEST}) reds the gate on it. Drop the pin in the commit that closes the row'
+                for pin in pins if re.search(r'_score_as_pinned_row_\d+$', pin)
+                and not any(row in pin for row in held)]
     return out
 
 

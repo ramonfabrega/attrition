@@ -342,8 +342,10 @@ impl Sim {
     /// [`Self::unit_by_o`] on the slot's bit, `+8 & 1` ([`Unit::open`]),
     /// not hit points: `CommandPackage::process_group@0094a0c0`'s record
     /// (`:195`), its replay's keep test (`:144`-`:146`) and the hot key
-    /// that rebuilds a selection (item 5431, the ledger's A-12). The other
-    /// callers of `unit_by_o` are left until each is read.
+    /// that rebuilds a selection (item 5431, the ledger's A-12). Since item
+    /// 5454 [`Unit::alive`] is that bit and the two answer alike; the
+    /// callers of `unit_by_o` are read, a row each (item 5489,
+    /// `core::sibling_reads`).
     pub fn unit_by_o_open(&self, who: Player, o: i16) -> Option<usize> {
         self.unit_by_o_where(who, o, Unit::open)
     }

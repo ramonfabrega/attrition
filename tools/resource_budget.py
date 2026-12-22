@@ -196,7 +196,7 @@ class Lease:
                     if found == needed:
                         break
                 if found != needed:
-                    self.close()
+                    self._close()
                     return False
             self._describe()
         return True
@@ -256,6 +256,25 @@ class Lease:
         return found
 
     def close(self):
+        """Every slot let go in one step under `admission.lock`, as they were
+        taken: a reader of the free slots (`status`, `fanout`'s one read a
+        poll) sees all of the lease or none of it (item 5489). A lease that
+        holds nothing takes no lock, and one whose directory is gone still
+        closes. `_close` is for a caller that holds the lock already."""
+        if not self.fds and self.drain_fd is None and self.whole_drain is None:
+            return
+        try:
+            mutex = (self.directory / 'admission.lock').open('a')
+        except OSError:
+            self._close()
+            return
+        with mutex:
+            try:
+                fcntl.flock(mutex, fcntl.LOCK_EX)
+            finally:
+                self._close()
+
+    def _close(self):
         # Do not LOCK_UN: an inheriting child may still be using the reservation.
         for fd in self.fds:
             os.close(fd)
