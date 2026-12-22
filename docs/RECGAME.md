@@ -18218,7 +18218,7 @@ The last two columns are ours' prediction, `THIRTY_EIGHTH_PREDICTED`.
 | 1 | the Tech Race | 9, `ENDING_TECHNOLOGY` entry 0 (byte 1) | 0 1 0 1 2 3 2 3 | 12,362 | slots 5 and 7 win, type 3 |
 | 2 | the last city, `ELIMINATION` 0 | 2 | 0 1 0 0 0 0 0 0 | 18,519 | slot 1 falls, type 0 |
 | 3 | the capital, `ELIMINATION` 2 | 0 | 0 0 1 1 2 2 3 3 | 20,807 | slot 4 on 19,558 by type 0, the human by type 2 |
-| 4 | a city of its own race, `ELIMINATION` 3 | 0 | 0 1 1 0 0 1 1 0 | 20,889 (14,602 until item 5536; the minted file is over on no frame, as in the original) | slot 7 on 13,817, the human, both type 3 |
+| 4 | a city of its own race, `ELIMINATION` 3 | 0 | 0 1 1 0 0 1 1 0 | 20,889 (item 5536) | slot 7 on 13,817, the human, both type 3 |
 | 5 | the last unit, `ELIMINATION` 3 | 0, `STARTING_TOWN` 0 | 0 1 0 1 2 3 2 3 | 12,004 | the human falls, type 0 |
 | 6 | the capital's countdown, `ELIMINATION` 1 | 2 | 0 1 0 0 0 0 0 0 | 16,416 | slot 1's clock runs out, type 0 |
 | 7 | a resignation | 2 | 0 0 0 1 1 0 1 0 | 12,000 | the human resigns, type 6 |
