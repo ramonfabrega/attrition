@@ -104,7 +104,7 @@ impl Sim {
     /// member by member (`703634`..`703a7c`, `6fc240`..`6fc724`). The walk
     /// asks nothing of the member, so a Carrier's planes are met as an
     /// Airbase's are (item 5515).
-    fn planes_inside(&self, hosts: &[Obj]) -> Vec<(Obj, usize)> {
+    pub(crate) fn planes_inside(&self, hosts: &[Obj]) -> Vec<(Obj, usize)> {
         let mut v = Vec::new();
         for &h in hosts {
             match h {

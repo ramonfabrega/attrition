@@ -386,7 +386,9 @@ pub struct GroupState {
     /// `+0x34 role`: **`Group::find_role@007081f0`'s word** — zeroed, then,
     /// for a group of units (`buildings` clear), the OR of every member's
     /// type `role` (`UnitType +0x2c8`, [`crate::ai::ai_load::UnitCols::role`])
-    /// that is still in use (`docs/GROUPS.md` §3.4). Its only writers are
+    /// that is still in use (`docs/GROUPS.md` §3.4). Its writers are
+    /// `Group::add`'s OR of the joiner's (`714350:84`, seen on a seated slot
+    /// in the ground attack's hand-off alone, `Sim::refill_pushed`),
     /// `find_role` — run by `Group::normalize@00711540` and by
     /// `Groups::process@006fa210` on the cursor's slot — and
     /// `Group::clear@00713e80`'s zero; `copy_group` leaves it, so a pushed

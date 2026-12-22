@@ -6,7 +6,7 @@
 //! windows. [`SimAttackGround`]
 //! is the view over this crate's simulation and
 //! [`crate::Sim::group_action_attack_ground`] the entry (item 5499,
-//! `docs/CLIENT_INPUT.md` §110.5); the [`crate::groups::group`] adapter's
+//! `docs/CLIENT_INPUT.md` §110.5, and a group of buildings' §110.7); the [`crate::groups::group`] adapter's
 //! `action_attack_ground`, `finish_insert`'s, is still an empty arm.
 //!
 //! ```text
@@ -194,15 +194,31 @@ pub fn action_attack_ground_steps<V: AttackGroundView>(v: &mut V, a: [i32; 3]) {
     v.air_attack_ground(x, y, queue);
 }
 
-/// This crate's [`AttackGroundView`]: a group of units. SEAMs: the
-/// scenario's ignore-orders sweep, the refresh, the console's refusal, a
-/// group of buildings (the entry takes units), and a leader that carries
-/// `AIR`, a Carrier, whose planes have no unit for a home here
-/// ([`crate::orders::AirPatrolOrder`]): its scratch group is empty.
+/// This crate's [`AttackGroundView`]. An object is its index in
+/// [`crate::Sim::units`], or [`BUILT`] and its index in
+/// [`crate::Sim::buildings`]. SEAMs: the scenario's ignore-orders sweep, the
+/// refresh (`action_begin`, `disband` alone) and the console's refusal.
 struct SimAttackGround<'a> {
     sim: &'a mut crate::Sim,
-    g: &'a crate::groups::group::Group,
-    cleared: bool,
+    /// `this` when it is a group of units, and what the hand-off refills.
+    g: crate::groups::group::Group,
+    /// `this`'s members when `+0x49` is set.
+    builds: Vec<usize>,
+    /// The hand-off's stack group.
+    scratch: crate::groups::group::Group,
+    /// The hand-off's `clear` has run.
+    handed: bool,
+}
+
+/// What a building's index is offset by in [`SimAttackGround`].
+const BUILT: i32 = 1 << 24;
+
+impl SimAttackGround<'_> {
+    /// The `inside_down` chain `h` heads.
+    fn chain(&self, h: crate::combat::Obj) -> Vec<usize> {
+        let inside = self.sim.planes_inside(&[h]);
+        inside.into_iter().map(|(_, u)| u).collect()
+    }
 }
 
 impl AttackGroundView for SimAttackGround<'_> {
@@ -221,8 +237,8 @@ impl AttackGroundView for SimAttackGround<'_> {
     }
     fn drop_ignored(&mut self, _o: i32, _who: i32) {}
     fn count(&self) -> i32 {
-        if self.cleared {
-            0
+        if self.flagged() {
+            self.builds.len() as i32
         } else {
             self.g.list.len() as i32
         }
@@ -242,13 +258,17 @@ impl AttackGroundView for SimAttackGround<'_> {
     }
     fn refuse(&mut self) {}
     fn flagged(&self) -> bool {
-        false
+        !self.builds.is_empty()
     }
     fn member(&self, i: i32) -> i32 {
-        self.g.list[i as usize] as i32
+        if self.flagged() {
+            BUILT + self.builds[i as usize] as i32
+        } else {
+            self.g.list[i as usize] as i32
+        }
     }
     fn find_leader(&mut self) -> i32 {
-        self.sim.group_find_leader(self.g).map_or(-1, |u| u as i32)
+        self.sim.group_find_leader(&self.g).map_or(-1, |u| u as i32)
     }
     fn can_carry_air(&mut self, _who: i32, o: i32) -> bool {
         self.sim.unit_can_carry_air(o as usize)
@@ -257,7 +277,7 @@ impl AttackGroundView for SimAttackGround<'_> {
         self.sim.is_plane(o as usize)
     }
     fn is_on_map(&mut self) -> bool {
-        self.sim.group_is_on_map(self.g)
+        self.sim.group_is_on_map(&self.g)
     }
     fn obj_slot8(&mut self, _who: i32, o: i32) -> bool {
         self.sim.units[o as usize].open()
@@ -277,32 +297,65 @@ impl AttackGroundView for SimAttackGround<'_> {
             .add_attack_ground_order(o as usize, at, queue_of(queue));
     }
     fn obj_flag1(&self, _who: i32, o: i32) -> bool {
-        self.sim.units[o as usize].open()
+        if o >= BUILT {
+            self.sim.buildings[(o - BUILT) as usize].alive
+        } else {
+            self.sim.units[o as usize].open()
+        }
     }
-    fn obj_link(&self, _who: i32, _o: i32) -> i32 {
-        -1
+    /// `+0x28`: a host's first occupant, else an occupant's next.
+    fn obj_link(&self, _who: i32, o: i32) -> i32 {
+        use crate::combat::Obj;
+        let first = |v: &[usize]| v.first().map_or(-1, |&u| u as i32);
+        if o >= BUILT {
+            return first(&self.chain(Obj::Building((o - BUILT) as usize)));
+        }
+        let u = o as usize;
+        let held = self.chain(Obj::Unit(u));
+        if !held.is_empty() {
+            return first(&held);
+        }
+        let Some(h) = self.sim.host_of(u) else {
+            return -1;
+        };
+        let v = self.chain(h);
+        let at = v.iter().position(|&x| x == u);
+        at.map_or(-1, |i| first(&v[i + 1..]))
     }
-    fn obj_link_who(&self, _who: i32, _o: i32) -> i32 {
-        -1
+    /// `+0x3e`: an occupant is its host's player's.
+    fn obj_link_who(&self, who: i32, _o: i32) -> i32 {
+        who
     }
-    fn scratch_clear(&mut self) {}
-    fn scratch_add(&mut self, _id: i32, _who: i32) {}
+    fn scratch_clear(&mut self) {
+        self.scratch.list.clear();
+    }
+    fn scratch_add(&mut self, id: i32, _who: i32) {
+        self.sim.group_add(&mut self.scratch, id as usize);
+    }
     fn scratch_count(&self) -> i32 {
-        0
+        self.scratch.num()
     }
-    fn scratch_member(&self, _k: i32) -> (i32, i32) {
-        (-1, -1)
+    fn scratch_member(&self, k: i32) -> (i32, i32) {
+        (
+            self.scratch.list[k as usize] as i32,
+            i32::from(self.scratch.who),
+        )
     }
     fn clear(&mut self) {
-        self.cleared = true;
+        self.g.list.clear();
+        self.builds.clear();
+        self.handed = true;
     }
-    fn add_member(&mut self, _id: i32, _who: i32) {}
+    fn add_member(&mut self, id: i32, _who: i32) {
+        self.sim.group_add_keeping(&mut self.g, id as usize, true);
+    }
     fn air_attack_ground(&mut self, x: i32, y: i32, queue: i32) {
-        if !self.cleared {
-            let at = crate::world::Pos::new(x, y);
-            self.sim
-                .group_action_air_attack_ground(self.g, at, queue_of(queue));
+        if self.handed {
+            self.sim.refill_pushed(&self.g);
         }
+        let at = crate::world::Pos::new(x, y);
+        self.sim
+            .group_action_air_attack_ground(&self.g, at, queue_of(queue));
     }
 }
 
@@ -324,6 +377,38 @@ impl crate::Sim {
         at: crate::world::Pos,
         queue: crate::orders::QueuePos,
     ) {
+        self.attack_ground_of(g.clone(), Vec::new(), at, queue);
+    }
+
+    /// [`Self::group_action_attack_ground`] on the group of buildings just
+    /// pushed ([`Self::push_command_buildings`]): a Silo's missiles, or an
+    /// Airbase's planes, are handed to
+    /// [`Self::group_action_air_attack_ground`] (item 5520,
+    /// `docs/CLIENT_INPUT.md` §110.7).
+    pub fn group_action_attack_ground_buildings(
+        &mut self,
+        who: crate::Player,
+        buildings: &[usize],
+        at: crate::world::Pos,
+        queue: crate::orders::QueuePos,
+    ) {
+        let last = self.orders.last_group[who as usize];
+        let mut g = crate::groups::group::Group::stack(who);
+        g.pushed = self
+            .orders
+            .pushed
+            .iter()
+            .position(|p| p.who == who && p.state.pool == Some(last) && p.builds == buildings);
+        self.attack_ground_of(g, buildings.to_vec(), at, queue);
+    }
+
+    fn attack_ground_of(
+        &mut self,
+        g: crate::groups::group::Group,
+        builds: Vec<usize>,
+        at: crate::world::Pos,
+        queue: crate::orders::QueuePos,
+    ) {
         let queue = match queue {
             crate::orders::QueuePos::First => 0,
             crate::orders::QueuePos::Last => 1,
@@ -331,10 +416,37 @@ impl crate::Sim {
         };
         let mut v = SimAttackGround {
             sim: self,
+            scratch: crate::groups::group::Group::stack(g.who),
             g,
-            cleared: false,
+            builds,
+            handed: false,
         };
         action_attack_ground_steps(&mut v, [at.x, at.y, queue]);
+    }
+
+    /// The pushed slot after the hand-off's `Group::clear(−1)@00713e80` and
+    /// its `Group::add(o, who, 1, 1)@00714350` of each member: the list, a
+    /// zero in every array, the OR of the members' roles (`+0x34`,
+    /// `714350:84`) and `compute_speed`'s pair. **No member's `+0x80` is
+    /// written**, and the `const` 1 spares the list the prune, so the
+    /// members stay for this call and leave at the slot's next normalize.
+    fn refill_pushed(&mut self, g: &crate::groups::group::Group) {
+        let Some(i) = g.pushed else {
+            return;
+        };
+        let (n, frame) = (g.list.len(), self.frame);
+        let (role, speed) = (self.group_find_role(&g.list), self.group_compute_speed(g));
+        let p = &mut self.orders.pushed[i];
+        p.list.clone_from(&g.list);
+        p.builds.clear();
+        p.state.emptied(frame);
+        p.state.who_zero = n == 0;
+        p.state.off = vec![(0, 0); n];
+        p.state.curr = vec![crate::world::Pos::new(0, 0); n];
+        p.state.angles = vec![0; n];
+        p.state.role = role;
+        p.state.speed = speed;
+        p.state.new_speed = speed;
     }
 
     /// The owner of the cell a point stands in, `wdata +0xf` read signed:
