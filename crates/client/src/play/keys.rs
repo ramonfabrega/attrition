@@ -264,12 +264,6 @@ pub const WINDOW_ENTRIES: [(usize, i32); 16] = [
 /// Space (item 5369): `OPTION_NEXT_MESSAGE`, but in a stopped viewer.
 pub const OURS: [i32; 1] = [0x72];
 
-/// The key the console opens on, `` ` `` (`VK_OEM_3`): the original's
-/// `SYSTEM_TOGGLE_DEBUG_CONSOLE` (entries 2 and 3, plain and shift), behind
-/// its cheat switch (item 5366, §70); ours' since item 5472 (§106), and no
-/// longer in [`OURS`].
-pub const CONSOLE_KEY: i32 = 0xc0;
-
 /// The virtual key of a [`KEYMAP_DEFAULTS`] key: a letter's capital,
 /// [`DELETE`] the Delete key's `0x2e`, and `[` `VK_OEM_4`, `0xdb` (the
 /// Senate's, item 5351).
@@ -1452,7 +1446,7 @@ mod tests {
         // entries and the Cheat arm's, each on the install's key; and each
         // key's first entry in `lookup`'s walk is one of them, in every
         // mode a game reaches. Since item 5472 (§106) the Cheat arm's 21,
-        // the two on the console's key among them, under ours' switch.
+        // the console's three among them, under ours' switch.
         let keyed =
             |arm: Arm| -> Vec<(usize, i32)> { by[&arm].iter().map(|&e| (e, map[e].0)).collect() };
         let mut empty = keyed(Arm::Nothing);
@@ -1463,14 +1457,14 @@ mod tests {
         assert_eq!(cheat, crate::wholekey::CHEAT_OFF.to_vec());
         let console: Vec<(usize, i32)> = cheat
             .into_iter()
-            .filter(|&(_, k)| k & 0xffff == CONSOLE_KEY)
+            .filter(|(e, _)| crate::wholekey::CONSOLE.contains(e))
             .collect();
+        // `exec_keymap`'s case 2, 3 and 4 (item 5495, §104.5: alt F1 too).
         assert_eq!(
-            console.iter().map(|c| c.0).collect::<Vec<_>>(),
-            crate::wholekey::CONSOLE.to_vec(),
-            "the console's key"
+            console,
+            vec![(2, 0xc0), (3, 0x100c0), (4, 0x40070)],
+            "the console's keys"
         );
-        assert_eq!(console, vec![(2, 0xc0), (3, 0x100c0)], "the console's key");
         // The acting arms built (item 5369, §71): each of the install's
         // Acts arm on its key, and the first mode-0 entry there.
         let acts = keyed(Arm::Acts);
