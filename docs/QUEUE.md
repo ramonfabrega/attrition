@@ -55,14 +55,6 @@ parenthesis: a `structure` item (`docs/STRUCTURE.md` §1), a `render` item (`doc
 lane's gate reads (DECISIONS 133 §2). A residue or chapter item books only when another track's frame needs one.
 **The lanes** (who is seated and what a freed seat takes; the standing rules are `docs/LOOP.md`, "The lanes" and "The chain"; this line as it stood to 2026-12-18, forty-one clauses with their decisions' numbers, is `docs/audit/2026-11-09-loop-retired-clauses.md`, "Retired 2026-12-18: the queue's lanes line"): out on 2026-12-22 are 5515 on parity and 5517 on the client; the week read 43 % at 01:56 −05:00, past the day's line, so no seat is filled before 06:00. The free parity seat takes 5516 (its brief is `handover/brief-5516.md`, its base to be redone), the next 5518, then 5513; the client's take 5519 and then 5509 once 5517 has landed (the three hold `main.rs` in turn), with 5495 to 5497 beside them, the second updating on the first's landings. **No item books a capture while the stall of 2026-12-21 stands** (`docs/ORACLE.md`), and a drain's last act is `handover.py push <log> --then steer --opener-file <file>` (DECISIONS 208 §1). **A fidelity item strikes ledger rows and leaves its row's state to the pass** (DECISIONS 206 §3). **Before a merge the driver asks `python3 tools/gates.py ~/Library/Caches/attrition/gates --ungated`** (DECISIONS 202 §5), **before a booking `python3 tools/book.py --check`** (203 §5), **and at each gate it reads `Host creations:`: `STORM` or `RESTART` goes to Ramon at once** (206 §2). **A fix-after stands in an item, never on this line** (206 §5). The fifth seat, the gate lane's, stands empty with no item, Ramon's (DECISIONS 198 §6). **A lane's row is reaped by `python3 tools/handover.py rm <ref> <the gate's log>`** (DECISIONS 201 §6).
 
-5517. **The mouse's list of windows, built** (an input item, scoped; CLIENT_INPUT §115.8, §115.9; the client's first
-seat). Items 5511 and 5514 ran the bar's windows, the chat box and the bar's buttons and built none: 183 chains, 0 off
-their pins in the original, and ours parts on 83, `driven::capture`'s `OWED`, held both ways. A right click on the bar
-still moves the army. **It builds before it reads**: 5514's journal settles every step's rectangle, function and rule,
-the export has nothing left to say, and a third landing with no build ends the line (DECISIONS 157 §3). A button clicks
-at the release inside it, and `a_cell_s_click_orders` guards step 4. With it 5511b. Its count is `OWED`, 83 → 0, 183 of
-183.
-
 5509. **The build of the hot-key group's keys** (an input item, scoped; CLIENT_INPUT §116.5; a freed client seat,
 after 5511). Item 5507 ran the handler on run1164's packet (`recall_keys.py`, 255 rows) and built none. §116.5's six
 steps, **amended first by reader C's C2 to C6 and C11** (`gates/pass-1231-reader-c.md`; C2 and C3 run): a plain recall
