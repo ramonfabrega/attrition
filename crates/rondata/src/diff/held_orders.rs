@@ -966,8 +966,8 @@ mod tests {
     /// the alliance's victory built: every kind enters the arm it is sent
     /// for. Its `reject`s are two a round, the commit withdrawn in the
     /// package that makes it (code 0) and the proposal that is left refused
-    /// on the next frame (code 2). The original has not played it; **the
-    /// prediction is a game not over at 24,000**.
+    /// on the next frame (code 2). The original's game of it is run2877
+    /// ([`SECOND_TAKE`]), not over at 24,000, as predicted.
     const SECOND: Filed = Filed {
         name: "item5529-orders-24000.rcx",
         sent: (797, 0x1ea5639d185c2404),
@@ -1033,22 +1033,25 @@ mod tests {
     /// 2026-12-22): ours parted first on `leaders`, 1,721.
     const FOUND: (i32, &str) = (1_721, "leaders");
 
-    /// **The file against the original now** (item 5537). `leaders` 1,721 ->
+    /// **Item 5522's file against the original now.** `leaders` 1,721 ->
     /// 2,481 with the peace's one message (seat 5 to seat 1 on 1,720:
     /// `agendas[1]` ours 0, theirs 0x40; seat 1's `got_diplo_message` ours 0,
     /// theirs 1,720), then 2,481 -> 3,843 with a computer's own peace at war
-    /// (seat 1 to seat 2 on 2,480), then 3,843 -> 5,682 (item 5547) with the
-    /// pass that goes on past an ally (slot 2 to slot 0 on 3,842:
-    /// `counteroffer[0]` ours 0, theirs 1; slot 0's `dip[2].agree` ours 1,
-    /// theirs 0). The first parting is `units` on 2,501, the state after the
-    /// human's first `patrol`.
+    /// (seat 1 to seat 2 on 2,480; item 5537). `units` 2,501 -> 6,337 with
+    /// the body of the human's `patrol` (item 5546: units `0/21` to `0/27`,
+    /// order 22, ours no range, theirs 14 each: `waypoint` 1, x 38,808 and
+    /// 46,968, y 10,680 and 10,104, the group row 21, 0, 2,500,200, 0, 0).
+    /// `leaders` 3,843 -> 5,682 with the pass that goes on past an ally (item
+    /// 5547: slot 2 to slot 0 on 3,842, `counteroffer[0]` ours 0, theirs 1;
+    /// slot 0's `dip[2].agree` ours 1, theirs 0). The first parting is
+    /// `leaders` on 5,682.
     const TAKE: crate::diff::held_out::Score = crate::diff::held_out::Score {
         states: 24_001,
         agreed: [
-            4849, 6342, 24001, 9997, 6702, 6337, 6337, 5682, 6438, 16816, 6580, 6337,
+            6337, 6342, 24001, 9997, 6702, 6337, 6337, 5682, 6438, 16816, 6580, 6337,
         ],
         first: &[
-            ("units", (2501, Some(1067990240), 2782886348)),
+            ("units", (6337, Some(2800956879), 3858229866)),
             ("builds", (6342, Some(1944486056), 3538125475)),
             ("ammo", (6378, Some(2269843286), 1)),
             ("deaths", (6416, Some(2885566884), 3135320744)),
@@ -1063,16 +1066,17 @@ mod tests {
         over: None,
     };
 
-    /// **Item 5529's file against the original** (run2877, item 5547): the
-    /// same two leaves as item 5522's, `leaders` 3,843 -> 5,682 by the same
-    /// pass; run2878's ranges agree whole on 3,840 to 4,093.
-    const TAKE_SECOND: crate::diff::held_out::Score = crate::diff::held_out::Score {
+    /// **Item 5529's file against the original** (run2877; pinned by item
+    /// 5546). It parted first on `units`, 2,501, by the same body, then on
+    /// `leaders`, 3,843, by the same pass (item 5547); now on `leaders`,
+    /// 5,682, where [`TAKE`] does.
+    const SECOND_TAKE: crate::diff::held_out::Score = crate::diff::held_out::Score {
         states: 24_001,
         agreed: [
-            5557, 6372, 24001, 9519, 7230, 6337, 6337, 5682, 6481, 13464, 6838, 6337,
+            6337, 6372, 24001, 9519, 7230, 6337, 6337, 5682, 6481, 13464, 6838, 6337,
         ],
         first: &[
-            ("units", (2501, Some(1067990240), 2782886348)),
+            ("units", (6337, Some(602354899), 1988416276)),
             ("builds", (6358, Some(1478776911), 137779726)),
             ("ammo", (6392, Some(1844054793), 1)),
             ("deaths", (6404, Some(2154003318), 4268649737)),
@@ -1087,24 +1091,11 @@ mod tests {
         over: None,
     };
 
-    /// **Item 5522's file scores as pinned** (run2866), held as a
+    /// **A file of the rule scores as pinned** against `run`, held as a
     /// battery's row is ([`held_verdict`](crate::diff::held_out::held_verdict)):
     /// the whole lines and the first parting are asserted, the later
     /// partings printed.
-    #[test]
-    fn the_orders_file_scores_as_pinned() {
-        file_scores(FILE, "run2866", &TAKE);
-        let parts = TAKE.first.iter().map(|f| f.1.0).min();
-        assert!(parts > Some(FOUND.0), "past {FOUND:?}, as found");
-    }
-
-    /// **Item 5529's file scores as pinned** (run2877).
-    #[test]
-    fn the_second_orders_file_scores_as_pinned() {
-        file_scores(SECOND.name, "run2877", &TAKE_SECOND);
-    }
-
-    fn file_scores(name: &str, run: &str, want: &crate::diff::held_out::Score) {
+    fn scores_as_pinned(name: &str, run: &str, pin: &crate::diff::held_out::Score) {
         use crate::diff::held_out::{First, held_verdict};
         let Some(inst) = crate::testenv::install() else {
             return;
@@ -1126,11 +1117,26 @@ mod tests {
             .collect();
         let got = (score.states, score.agreed, first, score.over);
         eprintln!("ORDERS FILE {run}: {got:?}");
-        let (fails, drift) = held_verdict(want, &got);
+        let (fails, drift) = held_verdict(pin, &got);
         for d in &drift {
             eprintln!("ORDERS FILE {run} DRIFT: {d} (printed, not held)");
         }
         assert!(fails.is_empty(), "{run}: {}", fails.join("; "));
+        let parts = pin.first.iter().map(|f| f.1.0).min();
+        assert!(parts > Some(FOUND.0), "past {FOUND:?}, as found");
+    }
+
+    /// [`scores_as_pinned`] on item 5522's file (run2866).
+    #[test]
+    fn the_orders_file_scores_as_pinned() {
+        scores_as_pinned(FILE, "run2866", &TAKE);
+    }
+
+    /// [`scores_as_pinned`] on item 5529's file (run2877), the rule's
+    /// package that takes an `accept` and its `reject` together.
+    #[test]
+    fn the_second_orders_file_scores_as_pinned() {
+        scores_as_pinned(SECOND.name, "run2877", &SECOND_TAKE);
     }
 
     /// The file's name under `~/ron-golden/recordings`.
