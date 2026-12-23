@@ -2,6 +2,9 @@
 under the harness's names (Loop 2933, the thirty-ninth pass: a hand step
 in every journal of the AI word)."""
 import io
+import json
+import os
+import re
 import sys
 import tempfile
 import unittest
@@ -73,6 +76,50 @@ class FileRun(unittest.TestCase):
             self.assertNotEqual(src.stat().st_ino, dst.stat().st_ino)
             self.assertEqual(src.read_bytes(), dst.read_bytes())
         self.assertIn('copied', out.getvalue())
+
+    def receipt(self, style, where='run'):
+        d = self.golden / 'run893c'
+        row = {'map_requested': style, 'map_style': style}
+        if where == 'run':
+            (d / 'receipt.json').write_text(json.dumps([row]))
+        else:
+            (d / 'map-18' / 'receipt.json').write_text(json.dumps(row))
+
+    def test_a_tag_that_names_another_map_than_the_receipt_s_is_refused(self):
+        # run2880b, 2026-12-23: a game on map 7 filed `greatlakes`, and four
+        # `mapgen::great_lakes_s_*` tests read a trace's map off the name.
+        for where in ('run', 'map'):
+            with self.subTest(where=where):
+                self.receipt(18, where)
+                with self.assertRaises(filerun.Refused) as raised:
+                    filerun.file_run(self.golden, self.logs, 'run893c', 'greatlakes-modern-packet-4528',
+                                     force=True, out=io.StringIO())
+                self.assertIn('greatlakes', str(raised.exception))
+                self.assertIn('map 14', str(raised.exception))
+                self.assertIn('map 18 (eastindies)', str(raised.exception))
+                self.assertEqual(list(self.logs.iterdir()), [], 'nothing was filed')
+                (self.golden / 'run893c' / 'receipt.json').unlink(missing_ok=True)
+
+    def test_a_tag_that_agrees_or_names_no_map_is_filed(self):
+        self.receipt(18)
+        for tag in ('eastindies-german', 'heldout38-row077-24000', 'item5529-orders-24000', 'lakes-made'):
+            with self.subTest(tag=tag):
+                filerun.file_run(self.golden, self.logs, 'run893c', tag, dry_run=True, out=io.StringIO())
+
+    def test_a_take_with_no_receipt_is_filed_under_the_tag_it_is_given(self):
+        filerun.file_run(self.golden, self.logs, 'run893c', 'greatlakes-hand', dry_run=True, out=io.StringIO())
+
+    def test_the_map_words_are_the_categories_of_the_install_s_rules(self):
+        install = Path(os.environ.get('RON_INSTALL', ''))
+        rules = install / 'Data/rules.xml'
+        if not os.environ.get('RON_INSTALL') or not rules.is_file():
+            self.skipTest('no RON_INSTALL')
+        text = rules.read_bytes().decode('utf-8', 'replace')
+        block = re.search(r'<CATEGORIES id="mapstyles".*?</CATEGORIES>', text, re.S).group(0)
+        names = [re.sub(r'^#ICON\d+', '', n).replace(' ', '').lower()
+                 for n in re.findall(r'<CATEGORY name="([^"]*)"', block)]
+        self.assertEqual({w: names.index(w) for w in filerun.MAP_WORDS}, filerun.MAP_WORDS)
+        self.assertEqual(sorted(filerun.MAP_WORDS.values()), list(range(6, len(names))))
 
     def test_a_run_with_two_maps_wants_map_and_a_missing_run_refuses(self):
         (self.golden / 'run893c' / 'map-14').mkdir()

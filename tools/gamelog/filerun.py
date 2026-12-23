@@ -22,8 +22,17 @@ compression keeps a link, and nothing rewrites a filed capture in place. The map
 A ranges take's `rontrace.ranges` past a gigabyte is split in place into
 pieces and compressed (`tools/trace/split.py`), and the line it prints
 carries the record's bytes and SHA-256 for the ledger.
+
+**A tag that names a map names the take's own.** A word of the tag that is a
+map (`MAP_WORDS`: `eastindies`, `greatlakes`) is read against the map style
+in the take's `receipt.json`, and another map's word is refused with both
+named: run2880b, a game on map 7, was filed `greatlakes`, and four `mapgen`
+tests that read a trace's map off its name turned a booking gate red
+(2026-12-23). A tag with no such word, or a take with no receipt, is filed
+as it is given.
 """
 import argparse
+import json
 import os
 import shutil
 import sys
@@ -38,8 +47,52 @@ LOGS = Path(os.environ.get('RON_GAMELOG_DIR', os.path.expanduser(
     '~/ron-data/AppData/Roaming/Microsoft Games/Rise of Nations/Logs')))
 
 
+# The map styles a tag may name, by their index in the install's `rules.xml`
+# (`mapstyles`), spelled as the archive does: the name closed up, in lower
+# case. The random styles, 0 to 5, are not places and are left out.
+MAP_WORDS = {
+    'oldworld': 6, 'greatsahara': 7, 'amazonrainforest': 8, 'himalayas': 9, 'southwestmesa': 10,
+    'africanwateringhole': 11, 'mediterranean': 12, 'australianoutback': 13, 'greatlakes': 14,
+    'warringstates': 15, 'newworld': 16, 'colonialpowers': 17, 'eastindies': 18, 'eastmeetswest': 19,
+    'atlanticseapower': 20, 'niledelta': 21, 'britishisles': 22,
+}
+
+
 class Refused(Exception):
     pass
+
+
+def receipt_style(directory):
+    """`(style, receipt)` for a take's `map-<N>` directory: the style its
+    dump read (`map_style`), or the one it asked for where a take that ended
+    early has none; `(None, None)` where no receipt says."""
+    for path in (directory / 'receipt.json', directory.parent / 'receipt.json'):
+        try:
+            rows = json.loads(path.read_text())
+        except (OSError, ValueError):
+            continue
+        rows = [r for r in (rows if isinstance(rows, list) else [rows]) if isinstance(r, dict)]
+        # A run of several maps has a row for each; the directory says which.
+        mine = [r for r in rows if f"map-{r.get('map_requested')}" == directory.name] or rows
+        if len(mine) == 1:
+            style = mine[0].get('map_style')
+            style = mine[0].get('map_requested') if style is None else style
+            if style is not None:
+                return style, path
+    return None, None
+
+
+def check_tag(directory, tag):
+    """Refuse a tag one of whose words names another map than the receipt's."""
+    named = [w for w in tag.split('-') if w in MAP_WORDS]
+    if not named:
+        return
+    style, path = receipt_style(directory)
+    wrong = [w for w in named if style is not None and MAP_WORDS[w] != style]
+    if wrong:
+        word = {n: w for w, n in MAP_WORDS.items()}.get(style, 'a random style')
+        raise Refused(f"the tag names {wrong[0]}, map {MAP_WORDS[wrong[0]]}, and {path} says "
+                      f"map {style} ({word})")
 
 
 def map_dir(golden, run, style=None):
@@ -61,6 +114,7 @@ def map_dir(golden, run, style=None):
 def plan(golden, logs, run, tag, style=None):
     """`[(source, destination)]` for the dump and the trace."""
     d = map_dir(golden, run, style)
+    check_tag(d, tag)
     # A recorded game's playback writes `gamelog_p.txt` (`GameLog::init`;
     # `docs/RECGAME.md` §7), and a run holds one or the other (item 3428).
     dump = d / 'gamelog.txt'
