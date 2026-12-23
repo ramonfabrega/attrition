@@ -89,7 +89,7 @@ impl App {
         if !mods.alt || mods.ctrl || mods.shift {
             return false;
         }
-        match self.modal() {
+        match self.modal_with_keys() {
             None => {}
             Some(Modal::Diplomacy) if self.diplomacy.confirm.is_none() => {}
             _ => return false,
@@ -120,7 +120,8 @@ impl App {
     }
 
     /// The hot-key arm; whether it took the key. A modal window has the
-    /// keys ahead of the console.
+    /// keys ahead of the game, but not ahead of the `~` console, whose
+    /// forwarded key is the game's (item 5552, §122.3).
     pub(crate) fn hot_key(&mut self, key: &Key) -> bool {
         // The virtual key: a shifted digit arrives as its symbol, and a
         // keypad digit as the digit ([`wholekey::folded`]).
@@ -130,7 +131,7 @@ impl App {
             _ => return false,
         };
         let mods = self.input.mods;
-        if self.modal().is_some() {
+        if self.modal_with_keys().is_some() {
             return false;
         }
         if mods.alt {

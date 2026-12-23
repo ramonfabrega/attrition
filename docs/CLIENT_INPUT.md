@@ -11868,8 +11868,8 @@ window as it opens, Tab's walk, ctrl keys doing nothing, the refused press, and 
 
 ### 111.6 What is not established
 
-- The window's title: the original's is the defeat's for any defeated console leader, and ours says GAME OVER to
-  one who resigned (one reading of `EndGameWin::exec@0083bcc0`; the journal's 5492a).
+- ~~The window's title: the original's is the defeat's for any defeated console leader, and ours says GAME OVER to
+  one who resigned~~ (§117.3 built it, and §122.2 the leader with neither bit).
 - Whether a mouse press on a button takes the focus (item 5475's 5475a).
 - What `semaphore[2] & 10` and `(semaphore[0] & 0x44) == 4` are over ours' own games: ours enables View Playback on
   the profile's bit alone.
@@ -12985,8 +12985,8 @@ the 28 key rows with nobody muted into the window, on run2821's first four seats
 | 2, `123 go` on either screen | sent as typed | nothing | open (4250a) |
 
 **What is not established**: which window the keys reach first when a person types there (`on_key_click` was entered
-itself); Escape and F9 on the screens; the flood guard; what becomes of an open line when the game ends under a screen,
-where ours sends it as the common line (`App::end_opened`); a seed of 2^31 or more in the names' rule. An empty seat between two
+itself); Escape and F9 on the screens; the flood guard; ~~what becomes of an open line when the game ends under a
+screen~~ (it is dropped, run, §122.1); a seed of 2^31 or more in the names' rule. An empty seat between two
 seated ones is a row of `chat_reach`'s test and no game of ours: the page's seats have no gap.
 
 ## 118. The hit test as a grid, and the cells that part (item 5527, `docs/CLIENT_FIDELITY.md` F09)
@@ -13330,12 +13330,86 @@ lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
 own words and edits nothing here; the item's worker renames the heading
 and writes the section in the stub's place.
 
-## 122. Reserved for the next item on the client track
+## 122. Four arms of a game's end (item 5552, `docs/CLIENT_FIDELITY.md` F38, F41, F42; `docs/PLAY.md` P32)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+*2026-12-23. The pass's reader C found the four (`pass-1233-reader-c.md`, C4, C9, C5, C8). Three stand on a run of the
+original and the fourth on a run and a reading, said in its section. Each was red in ours first.*
+
+| the arm | the original | ours before | rows red |
+| --- | --- | --- | --- |
+| `hi` in the overview or the negotiation as the game ends | nothing sent | a chat to everyone | 2 of 2 |
+| the title for a leader neither winner nor beaten | VICTORY | GAME OVER | 1 state |
+| a hot key or alt and a digit, the console over a modal window | the game's | dead | 75 of 150 |
+| ctrl Q's question over the end window | has the keys | the end window had them | 6 chains of 6 |
+
+### 122.1 A line in a diplomacy screen is dropped
+
+`EndGameWin::exec@0083bcc0` :70 to :74 releases every modal window through its `on_modal_end`. `ChatBox`'s sends
+(`@0093d560`); the two screens' is the empty function. **Run** (`pass-1233/c/screen_end.py`, run2821's packet, twice):
+`issue_chat` is never entered on either screen, and Enter on the same box sends. `App::end_opened` drops the line when a
+screen is up. The plain box's line still goes out, and so does each screen's own Enter.
+
+### 122.2 The title is the victory's for every leader not beaten
+
+`exec` writes mode 1 on the console leader's `0x40` alone, and `on_redraw@0083b160` :110 draws `title_victory` on mode
+0. **Run** for the mode (`pass-1233/c/seat_end.py`, run1164's packet); what each mode draws is a reading. An F key to a
+leader with neither bit in a decided game, then F10, shows it (§116.9). `playfeel::endgame_headline` says GAME OVER for
+the armageddon alone.
+
+### 122.3 Under the console a hot key is the game's, whatever is modal
+
+`Window::get_key_window@00a4f5b0` asks the key capture ahead of the modal window, and `Console::on_key_down@007cc210`,
+which gets what the console declines, asks for no modal window. **Run**: `tools/recomp/seat_keys.py --under <seat>` on
+run2821's packet from slots 0 and 1, 84 rows each, every one returned (`~/ron-data/end-focus/run2821-5552-under-0.tsv`
+and `-1.tsv`). The end window is modal, no slot is stored, and slot 0's rows are:
+
+| the key, the console up | live | decided or revealed |
+| --- | --- | --- |
+| F1 | the capital, the pick dropped | the same |
+| **F2** | **nothing: the game's console is never asked** | the same |
+| F3, F4 | the selection emptied | the console on leaders 2 and 3 |
+| ctrl F2 | the slot stored, its package sent | the same |
+| shift F3, on an empty slot | nothing | the same |
+| alt 1, 2, 3 | the negotiation with that leader | the same |
+| any of them, no console | nothing | the same |
+
+**F2 is the console window's own key**: `ConsoleWin::on_key_click@007d5fb0`'s case `0x71` puts the last command on the
+line (§104, the `f2` rows). It is so from either slot, so the seat was never the reason. This answers the pass's
+`FABLE:` on F2.
+
+**What moved in ours, and what did not.** `App::modal` answers several questions. The two callers that ask *who has the
+keys* on a hot key, `App::hot_key` and `App::nation_key`, ask `App::modal_with_keys` now, which is none for a key the
+console forwards. `driven::hotkeys` presses the 60 cells over the end window and the 30 console cells over the menu, the
+question and the diplomacy screen, whose hold is the same one test. The callers that ask who has the *mouse*, the
+present's count of modal windows, and `App::anchor_key` were left alone.
+
+### 122.4 Ctrl Q's question has the keys over the end window
+
+**Half a run, half a reading.** Run (`pass-1233/c/ctrlq_end.py`, run2821's packet): ctrl Q under the console reaches
+`Options::exec@007188c0`, live and decided alike, where the run stops. Read: `OPTION_QUIT` does not test the decided bit
+and opens `Popup` 4 (:210 to :262), and `get_key_window` :13 to :26 gives the keys to `BasePop::current_popup` ahead of
+the modal window. **No instrument has pressed a key on that popup over the end window**, so these chains are ours held
+to a reading:
+
+| the chain | what stands after |
+| --- | --- |
+| `~`, ctrl Q, Escape, Escape, Escape | the console and the question; the question; the end window; the map |
+| `~`, ctrl Q, F10, Space | the question released by `exec`'s loop, the end window; the same, Space being the console's |
+| `~`, ctrl Q, Escape, Enter | the page |
+
+`App::key` asks the question first, unless the console has the keys. Its answers are whole keys, as
+`Popup::on_key_click@007c1960` compares them: shift Escape and shift Enter do nothing. `App::option_menu` runs `exec`
+again under the question. A key the console forwards is no longer the question's.
+
+### 122.5 What is not established
+
+- **The mouse over the end window under the question**: `App::modal` still names the end window first (parked 5552a).
+- A chat box or a diplomacy screen opened over the end window from the console, once the console hides: ours gives the
+  end window the keys (parked 5552b).
+- A plain chat box and a diplomacy screen open together, which only the console allows: ours has one line and drops it,
+  where the original has a box for each and would send the plain one's.
+- What a diplomacy screen's box holds when it is next opened after the end: the original's still held its two characters.
+- Which button of the question has the focus where no console cleared it, and so what Space does there.
 
 ## 123. The queue column on a queue that holds something to leave out (item 5553)
 

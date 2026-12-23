@@ -780,7 +780,9 @@ pub fn paint_rally_points(
 /// while it is live. **`EndGameWin::exec@0083bcc0`'s order** (:115 to :198;
 /// item 5497, `docs/CLIENT_INPUT.md` §117.3): the armageddon's count
 /// reached is its mode 2, whose title is not built and is ours' GAME OVER;
-/// then the leader's defeated bit, mode 1, whatever it won; then a win.
+/// then the leader's defeated bit, mode 1, whatever it won; then mode 0,
+/// the win's title, for every other leader (`on_redraw@0083b160` :110),
+/// one that won nothing too (item 5552, §122.2).
 pub fn endgame_headline(sim: &sim::Sim, player: sim::Player) -> Option<(&'static str, [f32; 3])> {
     let won = sim.leader_endgame(player).won;
     let defeated = &sim.leaders.defeated;
@@ -792,10 +794,8 @@ pub fn endgame_headline(sim: &sim::Sim, player: sim::Player) -> Option<(&'static
         ("GAME OVER", overlay::INK)
     } else if defeated {
         ("DEFEAT", [0.98, 0.35, 0.32])
-    } else if won {
-        ("VICTORY", [0.98, 0.85, 0.30])
     } else {
-        ("GAME OVER", overlay::INK)
+        ("VICTORY", [0.98, 0.85, 0.30])
     })
 }
 
