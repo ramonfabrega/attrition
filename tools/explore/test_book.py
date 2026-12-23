@@ -766,6 +766,8 @@ class Runs(unittest.TestCase):
     def test_a_run_said_to_come_or_filed_books(self):
         for line in ('4728. **Row 2000 on run2841 reserved** (a rules item).\n',
                      '4728. **Row 2000 on the next run 2841** (a rules item).\n',
+                     '4728. **Row 2000, run2841 to 2848 reserved** (a rules item).\n',
+                     '4728. **Row 2000, runs 2841 to 2848 reserved** (a rules item).\n',
                      '4728. **Row 2000 past run999** (a rules item).\n'):
             code, err = self.book_with(line)
             self.assertEqual(code, 0, (line, err))

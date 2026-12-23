@@ -167,10 +167,6 @@ class HistoricalBlobs(unittest.TestCase):
                     self.assertEqual(result(), passed)
 
 
-if __name__ == '__main__':
-    unittest.main()
-
-
 class ARunTheQueueNamesIsFiled(unittest.TestCase):
     """The pass of 2026-12-17, second: three passes took their open rows'
     ranges and filed none (run2490 to run2492, run2502 to run2507), and
@@ -192,6 +188,16 @@ class ARunTheQueueNamesIsFiled(unittest.TestCase):
         self.assertEqual(queueledger.named_runs(queue), {2508: True, 2509: True})
         self.assertEqual(queueledger.unfiled_runs(queue, self.RUNS), ([], []))
         self.assertEqual(queueledger.unfiled_runs(queue, self.RUNS, lambda n: False), ([], []))
+
+    def test_a_range_said_reserved_says_it_of_each_run(self):
+        for said in ('run2880 to 2883', 'run2880 to run2883', 'runs 2880 to 2883', 'run 2880\nto 2883'):
+            with self.subTest(said=said):
+                queue = f'5553. **the column** ({said} reserved).'
+                self.assertEqual(queueledger.named_runs(queue), dict.fromkeys(range(2880, 2884), True))
+                self.assertEqual(queueledger.unfiled_runs(queue, self.RUNS), ([], []))
+                self.assertEqual(queueledger.unfiled_runs(queue, self.RUNS, lambda n: n == 2882), ([], [2882]))
+        # A range named as made is still owed its first run's section.
+        self.assertEqual(queueledger.unfiled_runs('run2880 to 2883 taken', self.RUNS), ([2880], []))
 
     def test_a_reserved_run_that_stands_on_disk_is_a_note(self):
         # A lane out on its item has made its take and files it at its
@@ -228,3 +234,6 @@ class ARunTheQueueNamesIsFiled(unittest.TestCase):
         self.assertNotIn('does not file them', out.getvalue())
         self.assertEqual(code, 0, out.getvalue())
 
+
+if __name__ == '__main__':
+    unittest.main()
