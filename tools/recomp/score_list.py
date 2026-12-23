@@ -42,8 +42,10 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.dirname(HERE))
 from box_walk import PREFS, Rig  # noqa: E402
 import column  # noqa: E402
+from resource_budget import fanout  # noqa: E402
 from player_names import NAME  # noqa: E402
 from right_drag import FLAGS_AT, PLAYERS_AT, PLAYER_SIZE, Seat  # noqa: E402
 
@@ -51,6 +53,7 @@ column.SYMBOLS["?worldc@GameAccessConst@@2ABVWorld@@B"] = "world"
 symbols = column.symbols
 LEADER, RESEARCHING = 0x6EEC, 0x6DB510
 
+RETURNED = "stopped: the frame returned"
 STAT_WIN = 0xE8F270  # `stat_win`, off `StatWin::init`'s `main_rect` (`+0x4a0`, 0xe8f710)
 ON_REDRAW = 0x7F0E70
 RAW, CENT, SPOT, ART, VISIBLE = 0x50F390, 0x50F780, 0x526470, 0x51B700, 0xA54740
@@ -118,7 +121,7 @@ def inputs(rig):
 
     def call(entry, this, *args):
         stop, _ = rig.run(entry, this, args, [], (STAT_WIN, 4))
-        if "returned" not in stop:
+        if stop != RETURNED:
             raise ValueError(f"{entry:08x}: {stop}")
         v = rig.uc.reg_read(UC_X86_REG_EAX)
         return v - (1 << 32) if v >> 31 else v
@@ -179,9 +182,9 @@ def main(argv):
     if len(argv) < 3:
         sys.exit(__doc__)
     bad = 0
-    with open(argv[1], "w") as f, multiprocessing.Pool(4) as pool:
+    with open(argv[1], "w") as f, fanout(4, label="score_list", memory_mib_each=3072) as width, multiprocessing.Pool(width) as pool:
         for run, stop, out in pool.imap(packet, [(argv[0], p) for p in argv[2:]]):
-            if "returned" not in stop:
+            if stop != RETURNED:
                 bad += 1
                 print(f"{run}: {stop}")
             for r in out:

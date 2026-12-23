@@ -192,6 +192,9 @@ pub struct Line {
     pub items: Vec<Item>,
 }
 
+/// An entry's string for one column.
+type Column = fn(&Entry) -> &str;
+
 /// **`draw_normal_stats`' layout** in a window `h` high, the lowest line
 /// first. `width` is `Buffer::text_width`, `face` the face's height and
 /// `pointer` the pointer's size. `teamed` is `LeaderData::is_team` of a
@@ -204,10 +207,10 @@ pub fn lay(
     pointer: (i32, i32),
     teamed: &dyn Fn(usize, usize) -> bool,
 ) -> Vec<Line> {
-    let widest = |f: fn(&Entry) -> &str| entries.iter().map(|e| width(f(e))).max().unwrap_or(0);
+    let widest = |f: Column| entries.iter().map(|e| width(f(e))).max().unwrap_or(0);
     let names = widest(|e| &e.name);
     let (score, team) = (widest(|e| &e.score), widest(|e| &e.team_score));
-    let columns: [(i32, fn(&Entry) -> &str); 3] = [
+    let columns: [(i32, Column); 3] = [
         (widest(|e| &e.land), |e| &e.land),
         (widest(|e| &e.techs), |e| &e.techs),
         (widest(|e| &e.age), |e| &e.age),
