@@ -493,14 +493,13 @@ impl Sim {
         let b = &self.tables.build_types[ty];
         let corner = self.tile_corner(ty, pos);
         // A human who, or whose ally, lost a city in the last 75 frames may
-        // not place a city.
+        // not place a city; a defeated ally too (`:57`, `leader_flags & 1`).
         if build::is_city(&self.tables.build_types, ty)
             && let Some(w) = who
             && self.cities.nation[w as usize].human
         {
             for i in self.players() {
                 if (i == w || self.is_ally(w, i))
-                    && self.player_alive(i)
                     && self.cities.lost_city_stamp[i as usize].is_some_and(|s| self.frame - 75 < s)
                 {
                     return (Blocked::LostCity, 0);

@@ -20124,6 +20124,52 @@ pub(crate) mod tests {
         }
     }
 
+    /// **Row 2020's Fortress keeps its distance from a defeated leader's
+    /// city** (item 5544, `docs/CITIES.md` §2.6.3): on tick 17,957 who 2's
+    /// Fortress draws at `produce_building+0x1805` for one of its four centres,
+    /// leader 7's city at tile (32, 216) refusing three. Every line of
+    /// run2875's ranges to 18,208: red with the defeated leader skipped, on
+    /// 17,958, a Scholar's `cur_anim` 29 against 31.
+    #[test]
+    fn row_2020_s_fortress_is_spaced_from_a_defeated_leader_s_city_on_run2875_s_ranges() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let home = std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default());
+        let (Some(rcx), _) = paths(&super::super::held_thirty_eighth::THIRTY_EIGHTH, 4) else {
+            eprintln!("skipping: row 2020's recording is missing");
+            return;
+        };
+        let Some(ranges) =
+            crate::testenv::experiment(&home.join("ron-golden/run2875/map-14"), "rontrace.ranges")
+        else {
+            eprintln!("skipping: run2875's ranges record is missing");
+            return;
+        };
+        let mut said = Vec::new();
+        let window = crate::checksum::playback::Window {
+            lo: 17_957,
+            hi: 18_208,
+            record: None,
+            all: false,
+        };
+        let differing = crate::checksum::playback::print_ranges(
+            inst.root(),
+            &rcx,
+            &ranges,
+            &window,
+            &mut |line| said.push(line),
+        )
+        .expect("the window is walked");
+        assert_eq!(differing, 0, "{said:#?}");
+        assert!(
+            !said
+                .iter()
+                .any(|l| l.contains("holds no set") || l.contains("overflowed")),
+            "a state of the window has no set"
+        );
+    }
+
     /// Game `k`'s units line on `state`, ours against the ranges take
     /// `run`'s, every range byte for byte; returns theirs' range `range`.
     fn units_ranges_agree(k: usize, run: &str, state: i64, range: usize) -> Option<Vec<u8>> {

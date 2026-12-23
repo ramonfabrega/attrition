@@ -1198,6 +1198,7 @@ has a claim to compare against. The derivation is
    | `Army::release_mustering@006f87c0:41` | `& 1` | counts |
    | `Army::find_besieged_city@006f58b0:33` | `& 1` | counts |
    | `Army::find_target@006f69b0:117`, the two sea averages | `& 1` | counts |
+   | `blocked_location@006375b0:180`, `:283`, a city's and a Fort's spacing (item 5544) | `& 1` | counts |
    | `Army::find_target@006f69b0:162`, the cities | `& 2` | skipped |
    | `Leaders::max_age@006b8370` | `& 2` | skipped |
    | `Leaders::max_human_age@006b8470`, `max_human_cities@006b8580` | `& 6` | skipped |
