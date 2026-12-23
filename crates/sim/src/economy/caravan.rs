@@ -572,6 +572,14 @@ impl Sim {
             self.trade_give_up(u);
             return;
         }
+        // **A pair of cities carries one route** (`5eda62`, `5eda82`: the two
+        // `get_empty_trade_routes@007395c0`, item 5584): either answering 0
+        // is `LAB_005eda11`. The partner search never picks such a pair; a
+        // person's order names one (rows 2027 and 2030 of the thirty-ninth).
+        if self.trade_route_exists(ord.home, dest) {
+            self.trade_give_up(u);
+            return;
+        }
         // The nearer city becomes the route's `city2` — the search's start —
         // and the further its `city3`.
         let here = self.units[u].pos;

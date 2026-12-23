@@ -12115,6 +12115,67 @@ fn a_caravan_homed_on_an_ally_s_city_links_only_under_trade() {
     );
 }
 
+/// **A pair of cities carries one route, and an order for a second is
+/// refused at the link** (`do_trade@005ed270` `5eda62`, `5eda82`, item
+/// 5584, `docs/CARAVAN.md` §4): `get_empty_trade_routes@007395c0` 0 is
+/// `LAB_005eda11`, so the order dies and `think_caravan(1)` gives the
+/// nearest city that can still pair, with no far end, or nothing. Row 2027
+/// of the thirty-ninth on 7,299 is the first, row 2030 on 19,881 the second.
+#[test]
+fn a_second_route_between_two_cities_is_refused_at_the_link() {
+    let build = |third: bool| {
+        let mut w = World::new(40, 40);
+        w.fill_region(Terrain::Land, Cell::new(0, 0), Cell::new(39, 39));
+        let mut sim = Sim::new(Tuning::RON, w, 2);
+        for l in &mut sim.economy.ledgers {
+            l.bucket = [10_000; economy::RESOURCES];
+        }
+        let t = install_types(&mut sim);
+        sim.tech[1].epoch[tech::Line::Civic as usize] = 2;
+        let (_, home) = city_at(&mut sim, &t, 1, 32, 32);
+        let (_, far) = city_at(&mut sim, &t, 1, 56, 56);
+        let other = third.then(|| city_at(&mut sim, &t, 1, 6, 6).1);
+        let ty = sim.add_unit_type(citizen_type(t.village));
+        let mut van = |x: i32, y: i32| {
+            let u = spawn(&mut sim, 1, ty, tile_pos(x, y));
+            let v = sim.init_caravan(1, u).expect("a slot");
+            sim.units[u].caravan = Some(v);
+            sim.economy.caravans[1].slots[v].unit = Some(u);
+            (u, v)
+        };
+        let (first, second) = (van(38, 30), van(38, 34));
+        let order = |sim: &mut Sim, u: usize, to: usize| {
+            sim.add_trade_order(u, home, Some(to), orders::QueuePos::New, true);
+            sim.do_trade(u);
+        };
+        order(&mut sim, first.0, far);
+        assert!(sim.economy.caravans[1].slots[first.1].linked, "the first");
+        // The second holds a route of its own where there is a third city.
+        if let Some(c) = other {
+            order(&mut sim, second.0, c);
+            assert!(sim.economy.caravans[1].slots[second.1].linked, "its own");
+            // Its road is planned: the slot's search would hold the step.
+            sim.economy.caravans[1].slots[second.1].making_road = false;
+        }
+        order(&mut sim, second.0, far);
+        let van = &sim.economy.caravans[1].slots[second.1];
+        assert!(!van.linked, "no second route on one pair");
+        let left: Vec<_> = sim.units[second.0].orders.iter().map(|o| o.body).collect();
+        (left, home)
+    };
+    let (left, home) = build(true);
+    let [orders::Body::Trade(o)] = left[..] else {
+        panic!("one trade order: {left:?}");
+    };
+    assert_eq!(
+        (o.home, o.dest, o.started),
+        (home, None, false),
+        "the nearest city that can pair, and no far end"
+    );
+    let (left, _) = build(false);
+    assert!(left.is_empty(), "no pair is free: {left:?}");
+}
+
 /// **A trader's right drag asks `Console::verify_trade@007c4fa0`** (item
 /// 5373, `docs/CLIENT_INPUT.md` §74). From its own city alone it is
 /// accepted when the city can still pair (`FILTER_CAN_TRADE`, here with an
