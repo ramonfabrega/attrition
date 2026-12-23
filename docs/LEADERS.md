@@ -2548,6 +2548,9 @@ left at 0, refused by its bucket clause (11,057 ≥ 3,000). The four tributes ar
   attack asked is diff-backed (`docs/RECGAME.md` §216). The victory clock,
   the last other leader, the top scorer and the hire an ally left are one
   reading of the listing and fixtures: no walk is known to turn on them.
+  `6be004`'s own top-scorer test (a human from difficulty 3, past
+  `(seed % 10 + 25)·900`, under three leaders over me) is read as false
+  (parked 5547a).
 - **The nuke ring's order inside one cell** (item 4377): the chain head
   first, its next link read after the strike, as the listing walks it;
   no capture strikes two buildings in one cell. The silo strike's wonder
