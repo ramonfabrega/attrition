@@ -321,19 +321,21 @@ fn cells(rows: &[Row]) -> usize {
     rows.iter().map(|r| r.2).sum()
 }
 
-/// What still parts on both packets: the minimap's edge.
-const BOTH: [Row; 1] = [("IFaceMiniMap", "Minimap", 16)];
+/// What still parts on the five packets: nothing. The minimap's edge was the
+/// last, 16 cells a packet, until item 5550 asked the quad the pixel itself.
+const BOTH: [Row; 0] = [];
 
 /// The cells that part a packet, of 129,600 each: 2,304 and 16,191 as found
 /// (item 5527), before item 5538's build; the last three 148, 2,096 and 148
 /// (item 5540), before the dark button was laid. Run1164's and run1900's
-/// queue column was 300 and 285 more until item 5542 laid it.
+/// queue column was 300 and 285 more until item 5542 laid it, and each
+/// packet's last 16 were the hit test's half pixel (item 5550).
 const PARTING: [(&str, usize); 5] = [
-    ("run1164", 16),
-    ("run1575", 16),
-    ("run1936", 16),
-    ("run1900", 16),
-    ("run1923", 16),
+    ("run1164", 0),
+    ("run1575", 0),
+    ("run1936", 0),
+    ("run1900", 0),
+    ("run1923", 0),
 ];
 
 #[test]
