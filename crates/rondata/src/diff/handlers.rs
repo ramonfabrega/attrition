@@ -238,11 +238,14 @@ fn parse(text: &str) -> Digest {
 }
 
 /// `(the first take of each entered handler, the takes the digest lacks)`.
+/// **A take with no coverage is owed too** (item 5529): its log is gone or
+/// was made without `cover=1`, and the 0 records it has say nothing about
+/// what it enters.
 fn table(takes: &[Take], digest: &Digest) -> (Vec<(String, String)>, Vec<String>) {
     let mut first = std::collections::BTreeMap::new();
     let mut owed = Vec::new();
     for t in takes {
-        let Some((_, names)) = digest.get(&t.name) else {
+        let Some((_, names)) = digest.get(&t.name).filter(|d| d.0 > 0) else {
             owed.push(t.name.clone());
             continue;
         };
@@ -277,7 +280,7 @@ fn the_handlers_a_scored_game_enters_are_the_pinned_ones() {
     let (entered, owed) = table(&scored_takes(), &digest);
     assert!(
         owed.is_empty(),
-        "{} scored takes have no digest ({}): write the list with RON_SCORED_TAKES=<file> on \
+        "{} scored takes have no digest or no coverage in it ({}): write the list with RON_SCORED_TAKES=<file> on \
          `the_scored_takes_are_the_pins_own`, then `python3 tools/trace/handlers.py <file> --out \
          ~/ron-golden/order-handlers.tsv`",
         owed.len(),
@@ -306,4 +309,17 @@ fn the_handlers_a_scored_game_enters_are_the_pinned_ones() {
     both.sort_unstable();
     assert_eq!(both, all, "a handler on neither list, on both or misnamed");
     assert_eq!((ENTERED.len(), all.len()), (32, 83));
+}
+
+/// A take the digest holds without coverage, `-` for no log and `0` for a
+/// log made at `cover=0`, is owed; one with it is not.
+#[test]
+fn a_take_without_coverage_is_owed() {
+    let takes = ["1", "2", "3", "4"].map(|r| Take::run("a set", r));
+    let row = |run: &str, n: &str, h: &str| format!("a set\t{run}\t{n}\t-\t{h}\n");
+    let text =
+        row("run1", "12", "process_halt@00949140") + &row("run2", "0", "") + &row("run3", "-", "");
+    let (entered, owed) = table(&takes, &parse(&text));
+    assert_eq!(entered, [("process_halt".into(), "run1".into())]);
+    assert_eq!(owed, ["run2", "run3", "run4"]);
 }
