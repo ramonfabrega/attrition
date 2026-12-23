@@ -18051,7 +18051,7 @@ fn a_dead_low_slot_hides_a_holder_s_high_city_from_the_forbidden_city_s_close() 
         // Another leader's record first, and one between the holder's two; neither its own founding,
         // which the walk would ask of it as a holder.
         let (_, o0) = city_at(&mut sim, &t, 1, 8, 40);
-        let (_, c0) = city_at(&mut sim, &t, 0, 8, 8);
+        let (b0, c0) = city_at(&mut sim, &t, 0, 8, 8);
         let (_, o1) = city_at(&mut sim, &t, 1, 40, 40);
         let (_, c1) = city_at(&mut sim, &t, 0, 40, 8);
         sim.cities.cities[c1].founder = 1;
@@ -18062,7 +18062,7 @@ fn a_dead_low_slot_hides_a_holder_s_high_city_from_the_forbidden_city_s_close() 
             sim.cities.cities[c0].alive = false;
         }
         if refounded {
-            let (_, c) = city_at(&mut sim, &t, 0, 8, 24);
+            let c = sim.init_city(0, b0, false, false);
             assert_eq!(c, c0, "the owner's first dead slot");
         }
         let b = sim.add_building(1, tile_pos(56, 56), 20);

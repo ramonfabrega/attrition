@@ -2362,7 +2362,11 @@ fn run1066_s_carrier_window_is_widened_whole() {
             .collect()
     };
     assert_eq!(on(0, 14), [""; 0], "the carrier parts on nothing");
-    assert_eq!(on(0, 15), ["cruising_alt"], "its plane on one field");
+    assert_eq!(
+        on(0, 15),
+        ["order:air.cruising_alt"],
+        "its plane on one field"
+    );
     let mut late: Vec<String> = w
         .firsts
         .iter()
