@@ -43,6 +43,9 @@ pub const SITE_DEMAND_PICK: &str = "Leader::diplomacy+0x1e3f";
 /// The refusal's coin (`006c03e1`): a demand I would pay for, from a
 /// leader at peace I want war with; odd declares ([`Sim::refuse_or_declare`]).
 pub const SITE_REFUSAL_COIN: &str = "Leader::diplomacy+0x3a96";
+/// The peace's gift (`006c1009`): the good its walk starts from, `% 6`
+/// ([`Sim::own_peace_gift`]).
+pub const SITE_GIFT_START: &str = "Leader::diplomacy+0x46be";
 
 /// The four building lines `strong` counts one each for when I have one
 /// standing and the target has none — `buildtypes[BARRACKS]`, `[STABLE]`,

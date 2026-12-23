@@ -19030,12 +19030,45 @@ among them.
 on disk. Which of `Ammo::init`'s refusals leaves row 2029's caravan with no round is not read. The 19 walk keys left (340, 489,
 492, and 1576's and 1737's eight each; parked 5007b) are asked by no scored game.
 
-## 225. Reserved for the next item on the parity track
+## 225. A computer's peace brings goods: rows 2030 and 2024 and run2877's file
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+*Item 5571, 2026-12-23. Diff-backed: the three ranges windows print no difference to their ends, and each file was then scored
+on every state of its full take. The rule is `docs/LEADERS.md` §8.2, "What a computer says of its own", its peace;
+`Sim::own_peace_gift`.*
+
+A computer that asks a peace from frame 9,000 on of a leader it is `weak` against offers goods with it. The arm is one draw
+(`Leader::diplomacy+0x46be`), and the original's draw trace has it on each file's parting frame and on none of the four before
+it. The start is the draw `% 6`; the goods given are the ranges':
+
+| file, frame | who, to whom | draw | starts at | given | the other's answer |
+|---|---|---|---|---|---|
+| row 2030, 10,656 | 1 to 4 | 35,242 | Metal | Food 300 | a counteroffer in the same pass: `agree` is 0 again |
+| row 2030, 10,656 | 6 to 3 | 50,144 | Wealth | Wealth 100, Metal 100 | none yet: 3's pass is behind |
+| row 2024, 11,520 | 3 to 0 | 63,392 | Wealth | Wealth 800 | the human's, never given |
+| run2877's, 11,456 | 5 to 0 | 53,981 | Oil | Oil 800 | the same |
+
+- **The walk** goes over the six goods once round from the start, passing KNOWLEDGE, a good either of the two cannot use and one
+  the giver holds under 100 of. A stock that covers what is left gives it and ends the walk; any other gives its whole hundreds.
+- **6 to 3 is a split**: its Wealth did not cover the 200.
+- **1 to 4's `agree` is why the booking read a second branch.** Its treaty stood in both games; ours had asked it with no
+  goods. The peace from 6 to 3, which ours never asked, is downstream: 6's quiet coin (`+0x1b12`,
+  9,225, a multiple of three) comes after 1's draw, and ours' stream was one draw behind it. No other branch was built for it.
+- **The answer is the offers arm's, unchanged**: it already took a good asked of the other side off the need.
+
+| file | first parting | next | on |
+|---|---|---|---|
+| row 2030 | 10,657 | 19,881 | `units`, `guys`, `cities` |
+| row 2024 | 11,521 | 15,161 | `units` |
+| run2877's | 11,457 | 18,541 | `groups` |
+
+run2866's file stands at its first parting, `leaders` on 7,809; ten of its lines are now whole, where `walls` and `items` were.
+
+**The size was asked of the original's own code**: its instructions run alone (`6bcb2c`–`6bcb5d`, `6c0fdb`–`6c1006`,
+`6c100e`–`6c1027`) under unicorn, on both leaders' ages 0 to 7, the target's Commerce 0 to 7 and the giver's 0 and 5: 1,024
+inputs, none differs from ours. No game backs the age term: with it halved the three files score the same.
+
+**What is not established**: that the orders are the cause of the three next partings. Each stands on the state after one of
+slot 0's (`trade`, `form`, `recall`); that is a lead.
 
 ## 226. Reserved for the next item on the parity track
 
