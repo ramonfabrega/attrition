@@ -19065,12 +19065,54 @@ A stub the pass lands so two rows' sections never touch adjacent lines
 words and edits nothing here; the item's worker renames the heading and
 writes the section in the stub's place.
 
-## 230. Reserved for the next item on the parity track
+## 230. An age seats its aircraft's heights: rows 2028 and 2029 of the thirty-ninth
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+*Item 5582, 2026-12-23. Diff-backed: run2900's and run2914's ranges read no difference on 5,436 to 5,439 and on 8,979 to
+8,983, where 10 and 42 ranges parted.*
+
+**One write, not two leaves.** On the state each row parts, and on no other, both sides have the aircraft's `last_x` and
+`last_y` on its `x` and `y`, which a flight step never leaves, and one leader's `ages` goes 6 → 7: slot 4's on 5,438, slot 0's
+on 8,981. So the writer is the age's re-placement, `Leader::gain_tech@006dcb60:2366` (`docs/TECH.md`, "An age snaps every
+figure"), and what was left out is its air arm, which `docs/CHECKSUM.md` §24.4 had listed since item 4238.
+
+**The rule**, `Guy::set_new_location@005d86f0` on figure 0 of a type of domain 2, called with the unit's own point:
+
+1. `:41`–`:54`, a type with `+0x2b4 & 0x20` alone, a helicopter: `z += clamp(ground − z + 1000, −30, 30)`.
+2. `:66`–`:70`, `param_3`: `last_z = z`, for every aircraft. A plane's `z` is not written.
+
+`Leader::gain_tech`'s loop asks only that the unit is alive, and `Unit::set_new_location@005f8d20` reaches its figures whether
+or not the unit is on the map, so **a helicopter that stands parked climbs 30 at each age as well**.
+
+| row, state | unit | ours, as found (`z`, `last_z`) | the original, and ours now |
+|---|---|---|---|
+| 2028, 5,438 | `4/68`, ME109 (TI 292) | 1633, 1670 | 1633, 1633 |
+| | `4/69` | 1944, 1961 | 1944, 1944 |
+| | `4/73` | 966, 993 | 966, 966 |
+| | `4/74` | 1500, 1547 | 1500, 1500 |
+| | `4/80` | 711, 736 | 711, 711 |
+| 2029, 8,981 | `0/27`, TI 304 | 1760, 1767 | 1760, 1760 |
+| | `0/35`, TI 291 | 1939, 1941 | 1939, 1939 |
+| | `0/56`, `0/58`, TI 310 | 763, 763 | 793, 793 |
+| | `0/74`, TI 304 | 1827, 1829 | 1827, 1827 |
+| | `0/78`, TI 304 | 1837, 1835 | 1837, 1837 |
+| | `0/82`, TI 310 | 913, 913 | 943, 943 |
+| | `0/86`, TI 310 | 613, 613 | 643, 643 |
+| | `0/92`, TI 291 | 1635, 1655 | 1635, 1635 |
+
+A plane that climbs or sinks writes `last_z` again on the next step, which is why row 2028 agreed whole on 5,439; `0/74` and
+`0/78` fly level and kept the difference.
+
+- **Built**: `Sim::seat_air_height` (`crates/sim/src/air.rs`), called from `Sim::age_snap_units` and from the re-type's
+  `seat_guy`, which had held the same three lines since item 5233 (§112).
+- **The first partings now**: row 2028 5,438 → **5,848**, row 2029 8,981 → **11,150**, `leaders` alone on both. Row 2028's units
+  and guys agree on 11,545 states, 11,539 before; row 2029's on 17,819 and 17,961, 8,981 before.
+- Tests: `an_age_climbs_a_helicopter_once_and_copies_every_aircraft_s_z` (sim), and in rondata
+  `row_2028_s_age_copies_its_planes_heights_on_run2900` and `row_2029_s_age_climbs_its_helicopters_on_run2914`, which hold the
+  table's values and the original's `units` and `guys` sums.
+
+**Not established**: the same copy on a plane that `Sim::set_location_with` seats with its figures. That arm gives it to a
+helicopter alone, where the original gives it to every aircraft; a launch and an exit write their own after it, and no scored
+row parts on another (parked 5582a). A helicopter above its 1000, which sinks by 30 at the age, is the unit test's alone.
 
 ## 231. Reserved for the next item on the parity track
 
