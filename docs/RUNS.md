@@ -55261,6 +55261,8 @@ The pass's ranges take for the row's first parting (`docs/LOOP.md`, act 9; `docs
 
 **The leaf, as the pass printed it**: on 7,828, `units` range 5407, record 22, `who` 2, unit slot 1577, type 311, at (35071, 55071): `damage` ours 5, the original 8. One range differs.
 
+**What it answered** (item 5572, `docs/RECGAME.md` §226): `get_damage` step 14's double on a marked aircraft. Past it the whole window, 7,826 to 8,078, prints no difference.
+
 ## run2904 — parity held out, thirty-ninth, row 2024: every line's ranges from 9,064, to 9,318, fast (2026-12-23, the pass)
 
 The pass's ranges take for the row's first parting (`docs/LOOP.md`, act 9; `docs/RECGAME.md` §223.5). The file: `~/ron-golden/recordings/item5531-row2024-24000.rcx`, 68,883 bytes, SHA-256 `3405ad24ce516b52e9ae36dd8ac3753db6be0c0daab76fe87e83cd7351ba71be`. The take: `zsh tools/pass_takes.sh` (`pass-1234/takes.tsv`), one game of eight, `--end-frame 9318`, the defines `RON_CHECKSUMS`, `RON_RANGES`, `RNG_MASK=0xfff`, `RNG_FROM=9064`, `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
