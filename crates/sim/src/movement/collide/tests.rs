@@ -2523,6 +2523,7 @@ fn two_caravans_on_their_legs_pass_through_each_other() {
             body: Body::Trade(crate::orders::TradeOrder {
                 home: 0,
                 dest: None,
+                far: None,
                 started: true,
                 loaded: false,
             }),
@@ -3118,6 +3119,7 @@ fn a_trade_walk_onto_a_parked_unit_is_killed_where_it_stands() {
             body: Body::Trade(crate::orders::TradeOrder {
                 home: 0,
                 dest: Some(1),
+                far: None,
                 started: true,
                 loaded: false,
             }),

@@ -55261,6 +55261,8 @@ The pass's ranges take for the row's first parting (`docs/LOOP.md`, act 9; `docs
 
 **The leaf, as the pass printed it**: on 7,828, `units` range 5407, record 22, `who` 2, unit slot 1577, type 311, at (35071, 55071): `damage` ours 5, the original 8. One range differs.
 
+**What it answered** (item 5572, `docs/RECGAME.md` §226): `get_damage` step 14's double on a marked aircraft. Past it the whole window, 7,826 to 8,078, prints no difference.
+
 ## run2904 — parity held out, thirty-ninth, row 2024: every line's ranges from 9,064, to 9,318, fast (2026-12-23, the pass)
 
 The pass's ranges take for the row's first parting (`docs/LOOP.md`, act 9; `docs/RECGAME.md` §223.5). The file: `~/ron-golden/recordings/item5531-row2024-24000.rcx`, 68,883 bytes, SHA-256 `3405ad24ce516b52e9ae36dd8ac3753db6be0c0daab76fe87e83cd7351ba71be`. The take: `zsh tools/pass_takes.sh` (`pass-1234/takes.tsv`), one game of eight, `--end-frame 9318`, the defines `RON_CHECKSUMS`, `RON_RANGES`, `RNG_MASK=0xfff`, `RNG_FROM=9064`, `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
@@ -55384,3 +55386,21 @@ The driver's ranges take for the file's next leaf once item 5571 is built. The f
 - In place, `~/ron-golden/run2919/map-7/`: `gamelog_p.txt`, 5,070 bytes, SHA-256 `d4a4d695ee8800de5f3b59a3e8d5e90415eaaeb5bbd98c53cb3fbad0b724ce67`; `rontrace.ranges`, 771,618,028 bytes in 1 piece(s); `rontrace.log`, 197,244,960 bytes.
 
 **What it holds**: the leaf, for item 5586. **Printed** (`print_ranges`, on item 5571's build, states 18,539 to 18,543): one field, from 18,541 on: `form` of group record 5, ours 0, the original's -1, after slot 0's `recall` of building 2000 on frame 18,540.
+
+## run2920 — parity held out, thirty-ninth, row 2025: every line's ranges from 9,177, to 9,431, fast (2026-12-23, `commander`)
+
+The driver's ranges take for the row's next leaf once item 5572 is built. A first launch at 11:46 stalled before frame 0 twice, beside run2921's, at a host load of 87 to 123; this is the second. The file: `~/ron-golden/recordings/item5531-row2025-24000.rcx`, 68,235 bytes, SHA-256 `f14e683ab60022c043bbe8f101cd050971aff9e890008247fd49003bae30f373`. The take: the driver's takes for the thirty-ninth's next leaves, one at a time at a host load under 30, by `tools/pass_takes.sh`, `--end-frame 9431`, the defines `RON_CHECKSUMS`, `RON_RANGES`, `RNG_MASK=0xfff`, `RNG_FROM=9177`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 11:55:26 −05:00, exited 11:59:08 (223 s launch to exit, 42.3 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 9,432 frames, last frame 9,431, `ended_early` false. Map 18. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- **Against its file's other takes** (`takes_agree.py --of`): against run2891, 9432 frames shared, to 9430: agree on every one; against run2903, 8079 frames shared, to 8077: agree on every one.
+- In place, `~/ron-golden/run2920/map-18/`: `gamelog_p.txt`, 5,071 bytes, SHA-256 `ec298e25b64ce896d05f00214f25ac005bf538394f18e8172d72f02d5c161bc2`; `rontrace.ranges`, 823,801,864 bytes in 1 piece(s); `rontrace.log`, 179,877,888 bytes.
+
+**What it holds**: the leaf, for item 5590. **Printed** (`print_ranges`, on item 5572's build, states 9,178 to 9,182): `units` on 9,181, slot 0's unit 1773 (record 101, type 322): on 9,180 one order of type 22, `waypoint` 0 of two, on both sides; on 9,181 a move to (21624, 62328) above it in the original and none in ours. Slot 0's last order is a `form` on 9,160.
+
+## run2921 — parity held out, thirty-ninth, row 2027: every line's ranges from 7,551, to 7,805, fast (2026-12-23, `commander`)
+
+The driver's ranges take for the row's next leaf once item 5584 is built. A first launch at 11:47 stalled before frame 0 twice, beside run2920's, at a host load of 87 to 123; this is the second. The file: `~/ron-golden/recordings/item5531-row2027-24000.rcx`, 68,578 bytes, SHA-256 `05f2ea851777d598d8769bd18107269835df46c931c54b1d622e1f84598d2f70`. The take: the driver's takes for the thirty-ninth's next leaves, one at a time at a host load under 30, by `tools/pass_takes.sh`, `--end-frame 7805`, the defines `RON_CHECKSUMS`, `RON_RANGES`, `RNG_MASK=0xfff`, `RNG_FROM=7551`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 11:59:27 −05:00, exited 12:02:23 (175 s launch to exit, 44.5 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 7,806 frames, last frame 7,805, `ended_early` false. Map 12. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- **Against its file's other takes** (`takes_agree.py --of`): against run2893, 7806 frames shared, to 7804: agree on every one; against run2901, 6159 frames shared, to 6157: agree on every one; against run2913, 7550 frames shared, to 7548: agree on every one.
+- In place, `~/ron-golden/run2921/map-12/`: `gamelog_p.txt`, 5,072 bytes, SHA-256 `6f01e09c49969936e6d1f02f3fad72669e24eadd657c918dd748a54e3135f851`; `rontrace.ranges`, 864,419,208 bytes in 1 piece(s); `rontrace.log`, 188,971,264 bytes.
+
+**What it holds**: the leaf, for item 5591. **Printed** (`print_ranges`, on item 5584's build, states 7,552 to 7,557): `units` and `guys` on 7,555, slot 5's unit 1278 (record 48, type 310): one defensive attack on building 2061 of slot 3 on both sides on 7,554, and on 7,555 a move above it to (50568, 11112) in ours and (50520, 11112) in the original.

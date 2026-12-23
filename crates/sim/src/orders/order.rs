@@ -611,6 +611,10 @@ pub struct TradeOrder {
     pub home: usize,
     /// `+0x14`/`+0x18` — the far city, `-1` until `do_trade` picks one.
     pub dest: Option<usize>,
+    /// The building `+0x14`/`+0x18` names when it is not a city's own: a
+    /// person's far end, which `do_trade` refuses (item 5584). `dest` is
+    /// then the city it belongs to.
+    pub far: Option<usize>,
     /// `+0x1c` — the route has been established, so the selection loop is
     /// not run again.
     pub started: bool,

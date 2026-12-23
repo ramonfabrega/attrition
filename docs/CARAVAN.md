@@ -236,6 +236,20 @@ takes `jne 5eda11` at `5ed9b9` after `has_preq` answers 0, and calls
 `kill_current_order` from `5eda15`. Rows 73, 33 and 113 move with it
 (`docs/RECGAME.md` §13).
 
+**A person's far end** (item 5584, `docs/RECGAME.md` §232). `Group::action_trade`
+writes the object named into `+0x14`/`+0x18` whatever it is, and the step
+refuses it, each time by `LAB_005eda11`:
+
+- not finished (`WallData::is_active`, `:297`–`:306`), in no city
+  (`BuildData +0x72` negative), or in a dead one (`:310`–`:316`). *Diff-backed*
+  for the first: row 2027;
+- a pair of cities that carries a route already: after the link's gate, either
+  `get_empty_trade_routes` answers 0 (`5eda62`, `5eda82`). The search never
+  picks such a pair. *Diff-backed*: row 2030;
+- a finished building that is no city links **its city**, takes the road, and
+  is refused at the arrival test, which asks the building `is_trade`
+  (`:591`–`:600`). One reading; no capture sends one.
+
 Then the two cities are ordered by **distance from the caravan** — the
 nearer becomes `city2`, the search's start — both cities gain a
 `CaravanLink`, `caravan_flags |= 3`, both `City::compute_trade`, and
@@ -998,6 +1012,9 @@ changed.
 
 ### 11.4 What is not established
 
+- **`Unit::work`'s `uid2` arm** (`0060d180:357`–`:368`, parked 5584a): a trade
+  order whose far object's number names another object now is killed by
+  `work`, with no think. This crate holds the far city by index.
 - **The 38 cell-keyed region reads `tools/region_reads.py` leaves unread** (§7.4; parked 4974a).
 - **The failure arm's `go_to_city`** (§11.1).
 - **`find_nearby_spot`'s sweep angle** in §7.1's no-road arm, which the
