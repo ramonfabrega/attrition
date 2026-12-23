@@ -18344,8 +18344,9 @@ So the ceiling of what a mint can add without a new arm is **19**, 31 to 50, and
 
 ### 214.6 The six arms of item 5530
 
-*Item 5530, 2026-12-23. The stream carries all six; ~~none is minted by our client or by the rule of §215 yet~~ the rule
-sends all six (§214.7). No scored game holds one yet, so the count of §214 does not move.*
+*Item 5530, 2026-12-23. The stream carries all six; ~~none is minted by our client or by the rule of §215 yet~~ our client
+mints `eject_all`, `scramble` and `stop_spell` since item 5564 (`docs/CLIENT_INPUT.md` §128), and the rule sends all six
+(§214.7). No scored game holds one yet, so the count of §214 does not move.*
 
 | kind | the action | what backs it |
 |---|---|---|

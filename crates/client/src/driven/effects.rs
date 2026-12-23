@@ -619,6 +619,15 @@ fn cases(s: &Stage) -> Vec<Case> {
     add("flight, a plane on patrol", no(), on(&["plane"]), flight);
     add("recall, an Airbase", no(), on(&["airbase"]), C::Recall);
     add("recall, a plane", no(), on(&["plane"]), C::Recall);
+    // Item 5564 (`docs/CLIENT_INPUT.md` §128.1).
+    let eject = C::EjectAll {
+        back_to_work: 0,
+        who: -1,
+        eject_o: -1,
+        eject_who: -1,
+    };
+    add("eject_all, the city", no(), on(&["city"]), eject);
+    add("scramble, an Airbase", no(), on(&["airbase"]), C::Scramble);
     add("form, a button", no(), on(&["catapult", "scout"]), form(2));
     add(
         "form, the cycle",
@@ -681,6 +690,13 @@ fn cases(s: &Stage) -> Vec<Case> {
     let cmd = C::SetTransport { flag: carried };
     add("set_transport", no(), on(&["catapult"]), cmd);
     let cmd = input::spell(sim::ids::spell::ENTRENCH, -1, -1, sim::Pos::new(0, 0));
+    let cast = vec![group_of(&[s.own["general"]]), cmd.clone()];
+    add(
+        "stop_spell, a General",
+        cast,
+        on(&["general"]),
+        C::StopSpell,
+    );
     add("spell, a General entrenches", no(), on(&["general"]), cmd);
     let explore = C::Unitmask {
         mask: 0x100,
@@ -803,7 +819,7 @@ fn cases(s: &Stage) -> Vec<Case> {
 /// `--drive` line of item 5492 mints it), the four of item 5499 and the Carrier's
 /// launch of item 5515. The 49th is item 5516's: the scan read the client's
 /// files alone, and `leader_options` is built in `rondata::prefs`.
-const EFFECTS: (usize, usize) = (45, 49);
+const EFFECTS: (usize, usize) = (48, 52);
 
 /// **The cases that act on nothing, each with what it lacks**, the reason
 /// as `Applied` gives it, or `""` for one the pump calls answered and the

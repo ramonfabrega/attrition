@@ -327,6 +327,7 @@ impl Cell {
             OPTION_RENAME_CITY => Event::Rename,
             OPTION_ALARM_PEASANT | OPTION_ALARM | OPTION_ALL_CLEAR => Event::Alarm,
             OPTION_GATHER => Event::Pick(OPTION_GATHER),
+            crate::input::OPTION_EJECT_ALL => Event::EjectAll,
             // Item 4911: a spell's cell is the craft, `do_spell` on the
             // selection, as its roster button was.
             crate::input::OPTION_SPELL => Event::Spell(s.ty),

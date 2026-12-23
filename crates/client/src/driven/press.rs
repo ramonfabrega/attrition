@@ -389,6 +389,7 @@ fn press_of(whole: i32) -> (Delivered, winit::keyboard::ModifiersState) {
                 0xbf => ('/', '?', None),
                 0xc0 => ('`', '~', None),
                 0xdb => ('[', '{', None),
+                0xdc => ('\\', '|', None),
                 0xdd => (']', '}', None),
                 0xde => ('\'', '"', None),
                 _ => panic!("no press for {whole:#x}"),
@@ -591,12 +592,14 @@ impl Stage {
     }
 }
 
-/// The rows of [`keys::answered`] with their install columns, by entry.
+/// The rows of [`keys::answered`] with their install columns, by entry, but
+/// for [`six::ENTRIES`], which the filed table was made before.
 fn rows(install: &std::path::Path) -> Vec<Row> {
     let (map, options) = keys::default_tables(install).expect("the key map");
     let modes = keys::default_modes(install).expect("the modes");
     let mut out: Vec<Row> = keys::answered()
         .into_iter()
+        .filter(|r| !six::ENTRIES.contains(&r.0))
         .map(|(entry, key)| Row {
             entry,
             key,
@@ -1017,9 +1020,9 @@ fn every_answered_row_does_by_a_press_what_its_entry_does() {
     );
     assert_eq!((count, decided, open), (PRESSED, DECIDED, DECIDED_OPEN));
     assert_eq!(
-        rows.len(),
+        rows.len() + six::ENTRIES.len(),
         keys::ORIGINAL_KEYS.0,
-        "a row a press for each of K"
+        "a row a press for each of K, three of them in `six`"
     );
 }
 
@@ -1295,6 +1298,10 @@ fn a_pick_let_go_in_a_decided_game_orders_nothing() {
 /// `semaphore[0] & 0x42` read at each call, and `0x40` is the decided bit:
 /// a box over another seat's units the fog hides takes none in a live game,
 /// and takes them once the game is decided. **Red first**: none either way.
+///
+/// The seat out of a game that goes on (item 5556, §126.2) is the arm
+/// beside it, `Player::is_over && !is_tournament`: the box takes the same.
+/// **Red first**: none. Another leader's defeat opens nothing.
 #[test]
 fn a_box_in_a_decided_game_takes_what_the_fog_hid() {
     let Some(mut s) = stage(false) else {
@@ -1318,8 +1325,13 @@ fn a_box_in_a_decided_game_takes_what_the_fog_hid() {
         upgrade: None,
     };
     // Each box from its own pixel: a second press on one is a double click.
-    let mut boxed = |decided: bool, x0: i32| {
+    let mut boxed = |decided: bool, beaten: Option<usize>, x0: i32| {
         s.set(&n, decided);
+        let leaders = &mut s.d.app.world.runner.sim_mut_for_a_test().leaders;
+        leaders.defeated.fill(false);
+        if let Some(b) = beaten {
+            leaders.defeated[b] = true;
+        }
         s.d.app.camera.loc_x = x as f32;
         s.d.app.camera.loc_y = y as f32;
         // The driver's mouse enters below `App::deliver`, which reads the bit.
@@ -1334,16 +1346,23 @@ fn a_box_in_a_decided_game_takes_what_the_fog_hid() {
         (i.reveal, i.selection.iter().filter(|o| o.who == 1).count())
     };
     assert_eq!(
-        boxed(false, 560),
+        boxed(false, None, 560),
         (false, 0),
         "a live game's box in the fog"
     );
-    let (reveal, taken) = boxed(true, 500);
+    let (reveal, taken) = boxed(true, None, 500);
     assert!(
         reveal && taken > 0,
         "a decided game's box took {taken}, the reveal {reveal}"
     );
-    assert_eq!(boxed(false, 440), (false, 0), "the bit is read live");
+    assert_eq!(boxed(false, None, 440), (false, 0), "the bit is read live");
+    assert_eq!(
+        boxed(false, Some(0), 380),
+        (false, taken),
+        "the person out: the reveal's word unmoved, what it hid taken"
+    );
+    assert_eq!(boxed(false, Some(1), 320), (false, 0), "leader 1 out");
+    assert_eq!(boxed(false, None, 260), (false, 0), "and nobody out");
     let _ = std::fs::remove_dir_all(&s.saves);
 }
 
@@ -1511,3 +1530,5 @@ fn the_library_s_w_queues_the_line_s_next() {
     let one = |unit| vec![format!("order QueueUp {{ unit: {unit}, num: 1 }}")];
     assert_eq!(got, [one(572), one(573), vec![]]);
 }
+
+mod six;
