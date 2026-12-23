@@ -1973,6 +1973,7 @@ fn a_trade_walker_s_region_push_carries_the_stripped_road_flag() {
         body: Body::Trade(TradeOrder {
             home: 0,
             dest: None,
+            far: None,
             started: true,
             loaded: false,
         }),

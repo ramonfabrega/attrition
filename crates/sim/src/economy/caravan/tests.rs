@@ -423,7 +423,7 @@ fn a_trade_order_and_a_route_s_end_clear_the_unloaded_bit() {
         clear | 0x200,
         "run1585's 262664 against 262152"
     );
-    sim.add_trade_order(u, 0, None, crate::orders::QueuePos::New, false);
+    sim.add_trade_order(u, 0, (None, None), crate::orders::QueuePos::New, false);
     assert!(!sim.units[u].trade_unloaded, "a trade order starts clear");
     sim.units[u].trade_unloaded = true;
     sim.end_trade_route(u);
@@ -439,7 +439,7 @@ fn a_trade_order_and_a_route_s_end_clear_the_unloaded_bit() {
 fn killing_a_trade_order_ends_the_route_at_once() {
     let mut sim = bare();
     let u = sim.add_unit(crate::Unit::new(1, 14, Pos::new(960, 960), 10));
-    sim.add_trade_order(u, 0, None, crate::orders::QueuePos::New, false);
+    sim.add_trade_order(u, 0, (None, None), crate::orders::QueuePos::New, false);
     sim.units[u].trade_unloaded = true;
     sim.kill_current_order(u);
     assert!(sim.units[u].orders.is_empty());

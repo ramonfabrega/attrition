@@ -179,6 +179,7 @@ pub(crate) const THIRTY_NINTH_ARMS: [Arms; 8] = [
     // Item 5570: the walk moved with piece 4234's walk rounds; past the row's parting a
     // package can name a unit our walk no longer holds.
     // Item 5571: the walk moved with the peace's gift.
+    // Item 5584: a trade the original refuses is refused.
     &[
         ("patrol", &[("a patrol given", 21), ("the air arm", 14)]),
         (
@@ -189,7 +190,7 @@ pub(crate) const THIRTY_NINTH_ARMS: [Arms; 8] = [
                 ("not formed", 11),
             ],
         ),
-        ("halt", &[("every order dropped", 35)]),
+        ("halt", &[("every order dropped", 33), ("an order kept", 2)]),
         (
             "attack_ground",
             &[("the ground arm", 32), ("nobody ordered", 4)],
@@ -234,9 +235,10 @@ pub(crate) const THIRTY_NINTH_ARMS: [Arms; 8] = [
     // row 2025
     // Item 5570: the walk moved with piece 4234's walk rounds; past the row's parting a
     // package can name a unit our walk no longer holds.
+    // Item 5572: and again with the doubled blow, on 7,828.
     &[
         ("patrol", &[("a patrol given", 14)]),
-        ("form", &[("formed, the patrol kept", 14)]),
+        ("form", &[("formed, the patrol kept", 13), ("formed", 1)]),
         ("halt", &[("every order dropped", 14)]),
         ("attack_ground", &[("the ground arm", 15)]),
         ("alarm", &[("the bell", 2), ("the all-clear", 1)]),
@@ -244,7 +246,7 @@ pub(crate) const THIRTY_NINTH_ARMS: [Arms; 8] = [
         ("trade", &[("a route given", 3)]),
         (
             "launch_patrol",
-            &[("no plane ready", 9), ("a plane sent", 2)],
+            &[("no plane ready", 8), ("a plane sent", 3)],
         ),
         ("flight", &[("no plane ready", 9), ("a plane sent", 2)]),
         ("treaty", &[("asked", 12)]),
@@ -263,11 +265,14 @@ pub(crate) const THIRTY_NINTH_ARMS: [Arms; 8] = [
         ("ping", &[("an ally's army sent", 15)]),
         ("eject_all", &[("the garrison sent out", 3)]),
         ("scramble", &[("a plane sent", 3)]),
+        ("stop_spell", &[("a cast stopped", 17)]),
         (
-            "stop_spell",
-            &[("a cast stopped", 16), ("no cast stopped", 1)],
+            "siege_attack",
+            &[
+                ("the siege attacks, the rest guards", 3),
+                ("the whole group attacks", 3),
+            ],
         ),
-        ("siege_attack", &[("the siege attacks, the rest guards", 6)]),
     ],
     // row 2026
     // Item 5570: the walk moved with piece 4234's walk rounds; past the row's parting a
@@ -320,27 +325,32 @@ pub(crate) const THIRTY_NINTH_ARMS: [Arms; 8] = [
     // row 2027
     // Item 5570: the walk moved with piece 4234's walk rounds; past the row's parting a
     // package can name a unit our walk no longer holds.
+    // Item 5584: a trade the original refuses is refused.
     &[
-        ("patrol", &[("a patrol given", 22), ("the air arm", 13)]),
+        ("patrol", &[("a patrol given", 24), ("the air arm", 11)]),
         (
             "form",
             &[
-                ("formed, the patrol kept", 22),
-                ("not formed", 10),
-                ("formed", 3),
+                ("formed, the patrol kept", 24),
+                ("not formed", 9),
+                ("formed", 2),
             ],
         ),
         ("halt", &[("every order dropped", 35)]),
         (
             "attack_ground",
-            &[("the ground arm", 29), ("nobody ordered", 7)],
+            &[
+                ("the ground arm", 28),
+                ("nobody ordered", 5),
+                ("the air arm", 3),
+            ],
         ),
         ("alarm", &[("the bell", 5), ("the all-clear", 2)]),
         ("recall", &[("the rally cleared", 7)]),
-        ("trade", &[("a route given", 24), ("nobody ordered", 2)]),
+        ("trade", &[("a route given", 26)]),
         (
             "launch_patrol",
-            &[("no plane ready", 28), ("a plane sent", 4)],
+            &[("no plane ready", 27), ("a plane sent", 5)],
         ),
         ("flight", &[("no plane ready", 32)]),
         ("treaty", &[("asked", 28)]),
@@ -358,7 +368,7 @@ pub(crate) const THIRTY_NINTH_ARMS: [Arms; 8] = [
         ("chat_set", &[("a status changed", 38)]),
         ("ping", &[("an ally's army sent", 36)]),
         ("eject_all", &[("the garrison sent out", 6)]),
-        ("scramble", &[("a plane sent", 4), ("no plane ready", 1)]),
+        ("scramble", &[("a plane sent", 3), ("no plane ready", 2)]),
         (
             "stop_spell",
             &[("a cast stopped", 37), ("no cast stopped", 1)],
@@ -366,22 +376,22 @@ pub(crate) const THIRTY_NINTH_ARMS: [Arms; 8] = [
         (
             "siege_attack",
             &[
-                ("the siege attacks, the rest guards", 5),
-                ("nobody ordered", 4),
-                ("the siege walks up, the rest guards", 6),
+                ("the siege attacks, the rest guards", 14),
+                ("the whole group attacks", 1),
             ],
         ),
     ],
     // row 2028
     // Item 5570: the walk moved with piece 4234's walk rounds; past the row's parting a
     // package can name a unit our walk no longer holds.
+    // Item 5572: the walk moved with the doubled blow, past the row's parting.
     &[
         ("patrol", &[("a patrol given", 34), ("nobody ordered", 1)]),
         ("form", &[("formed, the patrol kept", 34)]),
-        ("halt", &[("every order dropped", 33), ("an order kept", 1)]),
+        ("halt", &[("every order dropped", 34)]),
         (
             "attack_ground",
-            &[("the ground arm", 23), ("nobody ordered", 12)],
+            &[("the ground arm", 27), ("nobody ordered", 8)],
         ),
         ("alarm", &[("the bell", 6), ("the all-clear", 1)]),
         ("recall", &[("the rally cleared", 7)]),
@@ -408,6 +418,7 @@ pub(crate) const THIRTY_NINTH_ARMS: [Arms; 8] = [
     ],
     // row 2029
     // Item 5568: the walk moved past 6919, and three packages with it.
+    // Item 5572: the walk moved with the doubled blow, past the row's parting.
     &[
         ("patrol", &[("a patrol given", 35)]),
         ("form", &[("formed, the patrol kept", 35)]),
@@ -440,7 +451,10 @@ pub(crate) const THIRTY_NINTH_ARMS: [Arms; 8] = [
             &[("the garrison sent out", 3), ("nobody inside", 1)],
         ),
         ("scramble", &[("a plane sent", 7)]),
-        ("stop_spell", &[("a cast stopped", 38)]),
+        (
+            "stop_spell",
+            &[("a cast stopped", 31), ("no cast stopped", 7)],
+        ),
         (
             "siege_attack",
             &[
@@ -451,6 +465,7 @@ pub(crate) const THIRTY_NINTH_ARMS: [Arms; 8] = [
     ],
     // row 2030
     // Item 5571: the walk moved with the peace's gift.
+    // Item 5584: a trade the original refuses is refused.
     &[
         ("patrol", &[("a patrol given", 23)]),
         ("form", &[("formed, the patrol kept", 23)]),
@@ -477,10 +492,7 @@ pub(crate) const THIRTY_NINTH_ARMS: [Arms; 8] = [
         ("chat_set", &[("a status changed", 38)]),
         ("ping", &[("nobody sent", 3), ("an ally's army sent", 24)]),
         ("eject_all", &[("the garrison sent out", 6)]),
-        (
-            "stop_spell",
-            &[("a cast stopped", 36), ("no cast stopped", 2)],
-        ),
+        ("stop_spell", &[("a cast stopped", 38)]),
     ],
     // row 2031
     &[
@@ -517,33 +529,34 @@ pub(crate) const THIRTY_NINTH_MLRS: [&[i32]; 8] = [
         7760, 8360, 8960, 9560, 10160, 10760, 11360, 11960, 12560, 16160, 16760, 17360, 17960,
         18560, 19160, 19760, 20360, 20960, 21560, 22160, 22760,
     ], // row 2024
-    &[7760, 8360, 8960, 9560, 10160, 10760], // row 2025
-    &[7760, 8360, 8960, 9560],               // row 2026
-    &[],                                     // row 2027
-    &[],                                     // row 2028
-    &[],                                     // row 2029
-    &[],                                     // row 2030
-    &[],                                     // row 2031
+    &[7760, 8360, 8960, 9560], // row 2025
+    &[7760, 8360, 8960, 9560], // row 2026
+    &[],                       // row 2027
+    &[],                       // row 2028
+    &[],                       // row 2029
+    &[],                       // row 2030
+    &[],                       // row 2031
 ];
 
 /// The packages our stream cannot act on, by kind, a row (item 5570). The
 /// files were minted off our walks of 2026-12-22, and their orders name
 /// units by number; a rule that moves a walk leaves a late package naming
 /// units our walk no longer holds ("the selection acted on nothing"). Row
-/// 2028's eleven stand on 11,882 and after, past its parting on 5,848. Row
+/// 2028's eight stand past its parting on 5,848, and row 2029's five on 11,882
+/// and after, past its own on 11,150 (item 5572 moved both walks). Row
 /// 2024's one, on 14,700, is the original's too: every line agrees for 460
 /// states after it (item 5571). Any other
 /// skip on a state the walk shares with the original is a defect of ours.
 #[cfg(test)]
 const THIRTY_NINTH_SKIPS: [&[(&str, usize)]; 8] = [
-    &[("attack_ground", 1)],                                   // row 2024
-    &[],                                                       // row 2025
-    &[],                                                       // row 2026
-    &[],                                                       // row 2027
-    &[("patrol", 1), ("attack_ground", 3), ("stop_spell", 7)], // row 2028
-    &[],                                                       // row 2029
-    &[],                                                       // row 2030
-    &[],                                                       // row 2031
+    &[("attack_ground", 1)],             // row 2024
+    &[],                                 // row 2025
+    &[],                                 // row 2026
+    &[],                                 // row 2027
+    &[("patrol", 1), ("stop_spell", 7)], // row 2028
+    &[("stop_spell", 5)],                // row 2029
+    &[],                                 // row 2030
+    &[],                                 // row 2031
 ];
 
 /// **The thirty-ninth's rows, as declared** (item 5531, before any file): each
@@ -1940,22 +1953,23 @@ pub(crate) const THIRTY_NINTH_SCORES: [Option<super::held_out::FirstScore>; 8] =
         },
         // Row 2025, items 5568 and 5570: 7828 stands; guys 7851 -> 7961 and goods 9359 -> 9407, off piece 4234's
         // turret node and walk rows (docs/RECGAME.md §224).
+        // Item 5572: 7828 -> 9181, a land blow on a marked helicopter doubled (docs/RECGAME.md §226).
         moved: Some(super::held_out::Score {
             states: 10894,
             agreed: [
-                7828, 7981, 10894, 7961, 7968, 7991, 7961, 7977, 8032, 10894, 9407, 7967,
+                9181, 9212, 10894, 9186, 9190, 9201, 9182, 9200, 9260, 10894, 9867, 9183,
             ],
             first: &[
-                ("units", (7828, Some(3859194532), 2328994471)),
-                ("builds", (7978, Some(281868394), 1416951907)),
-                ("ammo", (7961, Some(240818783), 3748636444)),
-                ("deaths", (7968, Some(4012818490), 3947282488)),
-                ("groups", (7991, Some(2921558520), 4042224120)),
-                ("guys", (7961, Some(3313884579), 1338499072)),
-                ("leaders", (7965, Some(103976565), 1153666675)),
-                ("cities", (8028, Some(4269844107), 1763812899)),
-                ("goods", (9407, Some(2083417024), 3022220064)),
-                ("world", (7967, Some(267425710), 278435758)),
+                ("units", (9181, Some(3122598186), 1105734470)),
+                ("builds", (9210, Some(3696947189), 3663327223)),
+                ("ammo", (9186, Some(2431333258), 60636361)),
+                ("deaths", (9190, Some(1607705438), 1621926751)),
+                ("groups", (9201, Some(10328256), 2176936878)),
+                ("guys", (9182, Some(181792435), 55897856)),
+                ("leaders", (9184, Some(3817188267), 519679019)),
+                ("cities", (9260, Some(233154512), 1558358054)),
+                ("goods", (9462, Some(112356138), 3022220064)),
+                ("world", (9183, Some(2166069027), 3401029664)),
             ],
             over: None,
         }),
@@ -2029,23 +2043,24 @@ pub(crate) const THIRTY_NINTH_SCORES: [Option<super::held_out::FirstScore>; 8] =
         },
         // Row 2027, item 5568: 5908 -> 5916, the age-2 Armed Caravan bears from its turret (docs/RECGAME.md §222).
         // Item 5570: 5916 -> 7299, piece 4234's walk rounds leave its turret (docs/RECGAME.md §224).
+        // Item 5584: 7299 -> 7555, a trade sent to an unfinished building is refused (docs/RECGAME.md §232).
         moved: Some(super::held_out::Score {
             states: 24001,
             agreed: [
-                7299, 7307, 24001, 7358, 7310, 7321, 7299, 7300, 7311, 20959, 7425, 7301,
+                7555, 7570, 24001, 7662, 7562, 7574, 7555, 7568, 7581, 20964, 7704, 7566,
             ],
             first: &[
-                ("units", (7299, Some(1233417026), 3354812694)),
-                ("builds", (7300, Some(1382579454), 4235427076)),
-                ("ammo", (7299, Some(3654734779), 4124890121)),
-                ("deaths", (7310, Some(188672788), 186444564)),
-                ("groups", (7301, Some(907276339), 2403594290)),
-                ("guys", (7299, Some(164909784), 484201374)),
-                ("leaders", (7300, Some(3850164449), 2608781539)),
-                ("cities", (7299, Some(2176361181), 3628049115)),
-                ("items", (7963, Some(162795742), 3135575510)),
-                ("goods", (7425, Some(3517768142), 3488932300)),
-                ("world", (7301, Some(1752940743), 550158125)),
+                ("units", (7555, Some(1976729081), 3808263349)),
+                ("builds", (7561, Some(4107104327), 1813344328)),
+                ("ammo", (7561, Some(2399508706), 4254570540)),
+                ("deaths", (7562, Some(166984177), 333576690)),
+                ("groups", (7574, Some(2005371363), 4255877574)),
+                ("guys", (7555, Some(2586472701), 443248845)),
+                ("leaders", (7568, Some(2149817336), 7838714)),
+                ("cities", (7581, Some(1500947587), 1750246534)),
+                ("items", (7958, Some(162795742), 3135575510)),
+                ("goods", (7704, Some(1693246231), 1580786453)),
+                ("world", (7566, Some(1614380269), 1562868973)),
             ],
             over: None,
         }),
@@ -2167,24 +2182,11 @@ pub(crate) const THIRTY_NINTH_SCORES: [Option<super::held_out::FirstScore>; 8] =
         },
         // Row 2030, item 5571: 10657 -> 19881, a computer's peace brings goods (seat 1 to 4, 300 Food; seat 6 to 3,
         // 100 Wealth and 100 Metal; docs/RECGAME.md §225).
+        // Item 5584: 19881 -> whole, a second route on one pair of cities is refused (docs/RECGAME.md §232).
         moved: Some(super::held_out::Score {
             states: 24001,
-            agreed: [
-                19881, 19925, 24001, 20408, 20117, 19882, 19881, 19901, 19881, 23122, 21177, 19885,
-            ],
-            first: &[
-                ("units", (19881, Some(3835776619), 998782211)),
-                ("builds", (19925, Some(768523310), 3463364137)),
-                ("ammo", (19900, Some(1093209347), 1096486161)),
-                ("deaths", (20117, Some(2205056369), 2243853682)),
-                ("groups", (19882, Some(1227131977), 2975501384)),
-                ("guys", (19881, Some(2607943252), 2898726521)),
-                ("leaders", (19901, Some(2854788820), 2944901153)),
-                ("cities", (19881, Some(1147836782), 276994412)),
-                ("items", (23122, Some(3674605715), 3651537027)),
-                ("goods", (21177, Some(880590932), 696041540)),
-                ("world", (19885, Some(1565222190), 2051171537)),
-            ],
+            agreed: [24001; 12],
+            first: &[],
             over: None,
         }),
     }),

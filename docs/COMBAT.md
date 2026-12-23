@@ -744,7 +744,10 @@ tmask  = T.type.obj_masks
 14. **Double damage**: if (A is Build-proper, or A's domain is land (0) and
     T's is not) and T is a unit and (`T.unit_masks & 0x400000`, or T's domain
     is sea (1) and the game's `team_style == 2` and the leader of T's owner's
-    `get_target()` is not A's owner): `base *= 2`.
+    `get_target()` is not A's owner): `base *= 2`. `0x400000` is the peace
+    or assassin arm of attrition's mark. ~~This crate never set it~~ (item
+    5572); the land-on-air case is diff-backed by row 2025's 7,828
+    (`docs/RECGAME.md` §226). The `team_style` 2 arm is a seam.
 15. **Splash** (the `splash` argument): if T is a unit: `base /=
     T.type.uber_size`. `base = A.type.splash_percent * base / 100`. If T is a
     unit: if T's type `is_siege`, packs, and is not packed: `base *= 3`; if
@@ -2125,8 +2128,9 @@ members, which `Unit::do_attack` uses to stand an unarmed group member off at
    (§53.1, item 601).
 3. ~~`unit_masks & 0x10`~~ — **settled by item 3567**: `Unit::target_opportunity`
    sets it at `6002c8` and `Unit::work` clears it, `docs/AI.md` §309.
-   **`0x400000`** (the ×2 in `get_damage` step 14) is still read but not
-   named here, and nothing this reading covered sets it.
+   ~~**`0x400000`** (the ×2 in `get_damage` step 14) is still read but not
+   named here, and nothing this reading covered sets it.~~ The mark of
+   attrition's peace and assassin arms (item 5572, `docs/RECGAME.md` §226).
 4. **The flight-time float.** `(int)(sqrtf(n) / (float)d)` is emulated by
    exact integer rounding of each IEEE operation. If the original's
    `sqrtf` is not the correctly-rounded one (x87 `fsqrt` is; an SSE

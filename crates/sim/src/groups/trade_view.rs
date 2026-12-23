@@ -265,9 +265,13 @@ impl TradeView for SimTrade<'_> {
         } else {
             crate::orders::QueuePos::New
         };
+        // A far end that is no city stays the building it names, which
+        // `do_trade` refuses (item 5584); only `-1` is the route's own pick.
         let dest = self.city(args[2]);
+        let far = usize::try_from(args[2]).ok().filter(|_| dest.is_none());
+        let dest = dest.or_else(|| self.sim.buildings.get(far?)?.city);
         self.sim
-            .add_trade_order(u as usize, home, dest, queue, true);
+            .add_trade_order(u as usize, home, (dest, far), queue, true);
     }
 }
 

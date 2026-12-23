@@ -12,7 +12,7 @@
 //! [`ours_for`] does not hold parts, whatever ours answers.
 use super::*;
 use frame::BarWindow;
-use frame::resources::Area;
+use frame::resources::{Area, Button, Goods};
 use std::collections::BTreeMap;
 
 /// The grid's step, and its cells a packet.
@@ -420,18 +420,6 @@ fn cells(rows: &[Row]) -> usize {
 /// last, 16 cells a packet, until item 5550 asked the quad the pixel itself.
 const BOTH: [Row; 0] = [];
 
-/// The market open (`flags` 3): its eight buttons to sell and buy.
-const MARKET_OPEN: [Row; 8] = [
-    ("IFaceButton 17,25,65,42", "Resources", 48),
-    ("IFaceButton 17,45,65,62", "Resources", 48),
-    ("IFaceButton 17,65,65,82", "Resources", 48),
-    ("IFaceButton 17,85,65,102", "Resources", 48),
-    ("IFaceButton 68,25,116,42", "Resources", 48),
-    ("IFaceButton 68,45,116,62", "Resources", 48),
-    ("IFaceButton 68,65,116,82", "Resources", 48),
-    ("IFaceButton 68,85,116,102", "Resources", 48),
-];
-
 /// The bar closed, nobody selected: the minimap alone, at the screen's right.
 const BAR_CLOSED: [Row; 20] = [
     ("Console", "Button 1754,893,1779,912", 9),
@@ -507,11 +495,12 @@ const PARTING: [(&str, usize); 5] = [
 const MODES: [(&str, usize); 2] = [("run2886", 0), ("run2887", 0)];
 
 /// The same under the four layout options (item 5554, §124): the strip's
-/// three were 963, 1,726 and 587 until item 5560 held its flags; the closed
+/// three were 963, 1,726 and 587 until item 5560 held its flags, and the
+/// market's 384 more until item 5561 laid its eight buttons; the closed
 /// bar's two are as found.
 const LAYOUTS: [(&str, usize); 5] = [
     ("run2880", 0),
-    ("run2881", 384),
+    ("run2881", 0),
     ("run2882", 0),
     ("run2883", 16934),
     ("run2883b", 10894),
@@ -549,7 +538,7 @@ fn the_strip_closed_as_found() {
 
 #[test]
 fn the_market_open_as_found() {
-    as_found(&RUN2881, &MARKET_OPEN, &[]);
+    as_found(&RUN2881, &BOTH, &[]);
 }
 
 #[test]
@@ -580,7 +569,7 @@ fn the_time_limit_s_clock_as_found() {
 /// **The strip's arithmetic is right at the layouts ours never asks for**
 /// (item 5554): `ResourceLayout::adjust` at the packets' `flags` against
 /// each packet's cells and its buttons' rectangles, the closed strip's one
-/// among them. What is left of the strip is the market's eight buttons.
+/// and the market's eight among them.
 #[test]
 fn the_strip_s_rectangles_at_the_other_flags() {
     let mut art = None;
@@ -609,21 +598,25 @@ fn the_strip_s_rectangles_at_the_other_flags() {
             let its = [&who.class, &who.parent].contains(&&"IFaceResources".to_string());
             assert_eq!(ours, its, "flags {flags} at ({x}, {y}): {who:?}");
         }
-        // The market's sell and buy buttons are 48 wide, and ours lays none.
         let mut buttons: Vec<Corners> = theirs
             .iter()
             .filter(|t| t.class == "IFaceButton" && t.parent == "IFaceResources")
             .map(|t| t.rect)
-            .filter(|b| b.2 - b.0 != 48)
             .collect();
         buttons.sort_unstable();
         buttons.dedup();
-        let mut ours: Vec<_> = r.buttons(flags).map(|b| b.1).collect();
+        let goods = Goods {
+            shown: [Some((0, 0)); 6],
+            cap: 0,
+        };
+        let strip = strip.expect("the strip's art");
+        let laid = strip.resources.buttons_of(&goods, flags).into_iter();
+        let mut ours: Vec<_> = laid.map(|b| b.1).collect();
         ours.sort_unstable();
         assert_eq!(ours, buttons, "flags {flags}");
         // Where run2880b's third button was left, hidden, by the click that
         // closed the resources: it had stood under `flags` 7.
-        let all = strip.expect("the strip's art").resources.adjust(6, 4, 7);
+        let all = strip.resources.adjust(6, 4, 7);
         assert_eq!(all.infra_button, (302, 24, 313, 143));
     }
 }
@@ -681,7 +674,7 @@ fn the_score_list_s_rectangles_are_run2886_s() {
 /// The middle of the strip's button for `area`, as it stands.
 fn strip_button(d: &Driver, area: Area) -> Option<(i32, i32)> {
     let laid = frame::strip_buttons(&d.app.world, &d.app.input);
-    let (_, r) = laid.into_iter().find(|b| b.0 == area)?;
+    let (_, r) = laid.into_iter().find(|b| b.0 == Button::Toggle(area))?;
     Some((r.x + r.w / 2, r.y + r.h / 2))
 }
 
@@ -784,7 +777,8 @@ fn the_strip_s_three_keys() {
 
 /// **The picture is where the mouse finds it** (item 5560): under each word,
 /// what the box draws stands inside the strip's three windows and reaches
-/// their right side, and every button that shows is drawn. Closed, the
+/// their right side, and every button that shows is drawn, but for the open
+/// market's sales and purchases (parked 5561a). Closed, the
 /// infrastructure's 16 columns take the mouse and draw nothing, for
 /// `draw_infra_area@00818270` returns there. No pixel is compared with the
 /// original's here.
@@ -799,7 +793,7 @@ fn the_strip_is_drawn_where_it_is_hit() {
     for (flags, right, ink, buttons) in [
         (0, 131, 115, 1),
         (2, 147, 147, 3),
-        (3, 250, 250, 3),
+        (3, 250, 250, 3 + 8),
         (5, 131, 115, 1),
         (6, 213, 213, 3),
     ] {
@@ -833,10 +827,143 @@ fn the_strip_is_drawn_where_it_is_hit() {
         assert_eq!(last, ink, "flags {flags}: the picture's edge");
         for (area, r) in laid {
             let middle = (r.x + r.w / 2, r.y + r.h / 2);
-            assert!(drawn(middle.0, middle.1), "flags {flags}: {area:?}");
+            let toggle = matches!(area, Button::Toggle(_));
+            assert_eq!(drawn(middle.0, middle.1), toggle, "flags {flags}: {area:?}");
             assert_eq!(d.app.hit_test(middle), MouseWindow::Button(r));
         }
     }
+}
+
+/// The strip's sales and purchases as they stand: the good, whether it
+/// buys, its rectangle, and whether it is lit.
+fn trades(d: &Driver) -> Vec<(usize, bool, hud::Rect, bool)> {
+    let who = d.app.input.player;
+    let scene = d.app.world.runner.scene(Some(who));
+    frame::strip_buttons(&d.app.world, &d.app.input)
+        .into_iter()
+        .filter_map(|(b, r)| match b {
+            Button::Trade { good, buy } => {
+                Some((good, buy, r, input::strip_trades(&scene, who, good, buy)))
+            }
+            Button::Toggle(_) => None,
+        })
+        .collect()
+}
+
+/// **The open market's buttons sell and buy** (item 5561, §135), against
+/// `tools/recomp/market_buttons.py` on run1900's packet: its leader has a
+/// Market and three goods to trade, so six buttons. Each one under each
+/// modifier leaves the package the original's handler does; and with the
+/// stockpile set, each is lit or dark as `update_visibility@0081ba60`
+/// leaves it. A click runs `exec`'s common block, and needs no selection.
+#[test]
+fn the_open_market_sells_and_buys() {
+    let Some(mut d) = stood(&RUN1900) else {
+        return;
+    };
+    d.app.input.strip = 3;
+    d.app.input.selection.clear();
+    let who = d.app.input.player as usize;
+    let scene = d.app.world.runner.scene(Some(who as u8));
+    let leader = scene.leaders.iter().find(|l| l.who as usize == who);
+    let leader = leader.expect("the person");
+    assert_eq!(leader.bucket, [20292, 20511, 20073, 10000, 20000, 0]);
+    let offer = [(97, 77), (99, 83), (90, 71)].map(Some);
+    let [food, timber, metal] = offer;
+    assert_eq!(leader.market, [food, timber, None, None, metal, None]);
+    let row = |buy| [0, 1, 4].map(|good| (good, buy));
+    let laid: Vec<_> = trades(&d).iter().map(|t| (t.0, t.1)).collect();
+    assert_eq!(laid, [row(true), row(false)].concat());
+
+    // The package: the option's command, slot 0, the good, the flags.
+    let pressed = [
+        (false, false, 0),
+        (true, false, 1),
+        (false, true, 2),
+        (true, true, 2),
+    ];
+    for (good, buy, r, lit) in trades(&d) {
+        assert!(lit, "{good} {buy}");
+        let at = (r.x + r.w / 2, r.y + r.h / 2);
+        assert_eq!(d.app.hit_test(at), MouseWindow::Button(r));
+        for (shift, alt, flags) in pressed {
+            let (minted, feedback) = (d.app.minted.len(), d.app.feedback);
+            d.app.input.garrisoning = true;
+            d.app.input.mods = input::Mods {
+                shift,
+                alt,
+                ctrl: false,
+            };
+            d.click(MouseButton::Right, at.0, at.1);
+            assert_eq!(d.app.minted.len(), minted, "a right click");
+            d.click(MouseButton::Left, at.0, at.1);
+            d.app.input.mods = input::Mods::default();
+            let [(_, 0, cmds)] = &d.app.minted[minted..] else {
+                panic!("{good} {buy} {flags}: {:?}", &d.app.minted[minted..]);
+            };
+            let mut theirs = vec![if buy { 0x2e } else { 0x2f }];
+            for v in [0, good as i32, flags] {
+                theirs.extend(i32::to_le_bytes(v));
+            }
+            let ours = rondata::commands::encode(cmds);
+            assert_eq!(ours, theirs, "{good} {buy} {flags}");
+            assert_eq!(d.app.feedback, feedback + 1);
+            assert!(!d.app.input.garrisoning, "the common block");
+        }
+    }
+
+    // Lit: (the stockpile, the sales, the purchases) of food, timber, metal.
+    let (all, none) = ([true; 3], [false; 3]);
+    let wealth = |w| [5000, 5000, w, 5000, 5000, 5000];
+    for (stock, sales, purchases) in [
+        ([99; 6], none, all),
+        ([100; 6], all, all),
+        (wealth(89), all, none),
+        (wealth(90), all, [false, false, true]),
+        (wealth(97), all, [true, false, true]),
+        (wealth(98), all, [true, false, true]),
+    ] {
+        d.app.world.runner.sim_mut_for_a_test().economy.ledgers[who].bucket = stock;
+        let lit: Vec<_> = trades(&d).iter().map(|t| t.3).collect();
+        assert_eq!(lit, [purchases, sales].concat(), "{stock:?}");
+    }
+    // Lit at the press and dark at the release is no click.
+    let (_, _, r, _) = trades(&d)[0];
+    let minted = d.app.minted.len();
+    d.move_to(r.x + 1, r.y + 1);
+    d.press(MouseButton::Left);
+    d.app.world.runner.sim_mut_for_a_test().economy.ledgers[who].bucket = wealth(0);
+    d.release(MouseButton::Left);
+    assert_eq!(d.app.minted.len(), minted);
+}
+
+/// **A dark one is a button and does nothing** (item 5561, §135): run2881's
+/// leader has no Market, and `update_visibility` leaves all eight disabled.
+/// The press is the button's, never the world's.
+#[test]
+fn the_open_market_without_a_market_is_dark() {
+    let Some(mut d) = stood(&RUN2881) else {
+        return;
+    };
+    let laid = trades(&d);
+    assert_eq!(laid.len(), 8);
+    let before = (d.app.minted.len(), d.app.feedback, d.app.fed.len());
+    let held = d.app.input.selection.clone();
+    assert!(!held.is_empty());
+    d.app.input.garrisoning = true;
+    for (good, buy, r, lit) in laid {
+        assert!(!lit, "{good} {buy}");
+        let at = (r.x + r.w / 2, r.y + r.h / 2);
+        assert_eq!(d.app.hit_test(at), MouseWindow::Button(r));
+        d.click(MouseButton::Left, at.0, at.1);
+        d.click(MouseButton::Right, at.0, at.1);
+    }
+    assert_eq!(
+        (d.app.minted.len(), d.app.feedback, d.app.fed.len()),
+        before
+    );
+    assert_eq!(d.app.input.selection, held);
+    assert!(d.app.input.garrisoning);
 }
 
 #[test]
@@ -845,7 +972,7 @@ fn the_count_is_the_rows() {
     assert_eq!(PARTING.map(|p| p.1), [both; 5]);
     let layouts = [
         cells(&BOTH),
-        cells(&MARKET_OPEN),
+        cells(&BOTH),
         cells(&BOTH),
         cells(&BAR_CLOSED),
         cells(&BAR_CLOSED_CITY),
