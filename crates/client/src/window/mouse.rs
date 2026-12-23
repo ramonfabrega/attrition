@@ -81,8 +81,12 @@ impl App {
             let tick = frame::left::graphic_tick(self.now_ms());
             // Only the console's own moves measure a stroke (item 5517): its
             // holder's wherever they are, and with none those over it.
-            let measures = (self.left_down.is_some() || self.right_down.is_some())
-                && self.mouse_window(false, at) == MouseWindow::Console;
+            let over = self.mouse_window(false, at) == MouseWindow::Console;
+            if over {
+                // `select_x2`/`select_y2` (:109-110; item 5585, §134.2).
+                self.input.main_at = at;
+            }
+            let measures = over && (self.left_down.is_some() || self.right_down.is_some());
             if let Some(right) = self.right_down.as_mut().filter(|_| measures) {
                 right.move_right(at);
             }

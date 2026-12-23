@@ -13,14 +13,14 @@ const S: i32 = crate::wholekey::SHIFT;
 const C: i32 = crate::wholekey::CTRL;
 const Q: i32 = crate::wholekey::STOP_SPELL_KEY;
 
-fn bytes(hex: &str) -> Vec<u8> {
+pub(super) fn bytes(hex: &str) -> Vec<u8> {
     let pair = |i| u8::from_str_radix(&hex[i..i + 2], 16).expect("hex");
     (0..hex.len()).step_by(2).map(pair).collect()
 }
 
 /// The original's package with its objects renamed: `(the packet's o, the
 /// stage's o, the stage's uid)`.
-fn renamed(hex: &str, names: &[(i16, i16, i16)]) -> Vec<Command> {
+pub(super) fn renamed(hex: &str, names: &[(i16, i16, i16)]) -> Vec<Command> {
     let of = |o: i16| *names.iter().find(|n| n.0 == o).expect("a named object");
     let mut cmds = rondata::commands::decode(&bytes(hex)).expect("the original's package");
     for c in &mut cmds {

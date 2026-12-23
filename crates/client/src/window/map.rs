@@ -50,7 +50,17 @@ impl App {
     /// **`WorldMap::on_left_down@008c79b0`** :54-60: `moving_cam` 1, the
     /// capture taken when none stands, the camera to the press's point
     /// at once (item 4581; `update_world_map@008d2ba0` follows it).
+    ///
+    /// With a pick armed that the map takes (:29-51; item 5585, §134) it
+    /// gives the pick's order at the point instead: no camera, no capture,
+    /// and nothing at all off the map, where the pick stands.
     pub(super) fn map_left_down(&mut self, at: (i32, i32)) {
+        if self.input.map_takes_pick() {
+            if let Some((x, y)) = self.minimap_point(at.0, at.1) {
+                self.input(input::Event::MapPick { x, y });
+            }
+            return;
+        }
         self.minimap_held = true;
         self.take_capture(MouseWindow::Minimap);
         self.minimap_look(at);
