@@ -11868,8 +11868,8 @@ window as it opens, Tab's walk, ctrl keys doing nothing, the refused press, and 
 
 ### 111.6 What is not established
 
-- The window's title: the original's is the defeat's for any defeated console leader, and ours says GAME OVER to
-  one who resigned (one reading of `EndGameWin::exec@0083bcc0`; the journal's 5492a).
+- ~~The window's title: the original's is the defeat's for any defeated console leader, and ours says GAME OVER to
+  one who resigned~~ (§117.3 built it, and §122.2 the leader with neither bit).
 - Whether a mouse press on a button takes the focus (item 5475's 5475a).
 - What `semaphore[2] & 10` and `(semaphore[0] & 0x44) == 4` are over ours' own games: ours enables View Playback on
   the profile's bit alone.
@@ -12985,8 +12985,8 @@ the 28 key rows with nobody muted into the window, on run2821's first four seats
 | 2, `123 go` on either screen | sent as typed | nothing | open (4250a) |
 
 **What is not established**: which window the keys reach first when a person types there (`on_key_click` was entered
-itself); Escape and F9 on the screens; the flood guard; what becomes of an open line when the game ends under a screen,
-where ours sends it as the common line (`App::end_opened`); a seed of 2^31 or more in the names' rule. An empty seat between two
+itself); Escape and F9 on the screens; the flood guard; ~~what becomes of an open line when the game ends under a
+screen~~ (it is dropped, run, §122.1); a seed of 2^31 or more in the names' rule. An empty seat between two
 seated ones is a row of `chat_reach`'s test and no game of ours: the page's seats have no gap.
 
 ## 118. The hit test as a grid, and the cells that part (item 5527, `docs/CLIENT_FIDELITY.md` F09)
@@ -13050,7 +13050,7 @@ What each is, for the build:
 
 | the state | what would put it on the grid |
 | --- | --- |
-| the score list at `stat_mode` 0 (D4) | a packet under a profile at 0; both here are at 1, which lays no spot |
+| ~~the score list at `stat_mode` 0 (D4)~~ | run on both sides (item 5555, §125): run2886, two lines, 315 cells |
 | the `~` console's rectangle (D5) | a packet with it open; `console_win` is null on run1164's |
 | a modal window open | no capture: the instrument's `N` (`set_modal(2)` run whole), then the grid; ours would ask `mouse_window`, since `hit_test` is under the modal |
 | a citizen's panel; a Market's; a Farm's | run on both sides (item 5540, §118.6): run1936, run1900, run1923 |
@@ -13158,7 +13158,8 @@ first column holds six and every later one seven**: the count is raised before i
 | the wonders' clock | 44 | `victory` 0, `wonder_winning` answers one | `Sim::wonder_winning` |
 | the territory clock, the first leader's | 44 | `victory` 0, `popwin_timer`, and its team's share stands | `ai.ai[i].popwin_timer` |
 
-In no packet, and so one reading: the time limit's and the musical chairs' (44 each, `victory` 4 and 5), an alliance
+The time limit's, 44 under `victory` 4 from frame 0, is run2887's (item 5555, §125), and ours lacks it.
+In no packet, and so one reading: the musical chairs' (44, `victory` 5), an alliance
 broken (44; `ALLY_TO_WAR_DELAY` is −1, so never), the assassin's target line (`team_style` 2), a line a leader with an
 offer to the seat and one blank after them, and the `scene` flags' debug lines. Ours draws none of these timers.
 
@@ -13329,12 +13330,86 @@ lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
 own words and edits nothing here; the item's worker renames the heading
 and writes the section in the stub's place.
 
-## 122. Reserved for the next item on the client track
+## 122. Four arms of a game's end (item 5552, `docs/CLIENT_FIDELITY.md` F38, F41, F42; `docs/PLAY.md` P32)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+*2026-12-23. The pass's reader C found the four (`pass-1233-reader-c.md`, C4, C9, C5, C8). Three stand on a run of the
+original and the fourth on a run and a reading, said in its section. Each was red in ours first.*
+
+| the arm | the original | ours before | rows red |
+| --- | --- | --- | --- |
+| `hi` in the overview or the negotiation as the game ends | nothing sent | a chat to everyone | 2 of 2 |
+| the title for a leader neither winner nor beaten | VICTORY | GAME OVER | 1 state |
+| a hot key or alt and a digit, the console over a modal window | the game's | dead | 75 of 150 |
+| ctrl Q's question over the end window | has the keys | the end window had them | 6 chains of 6 |
+
+### 122.1 A line in a diplomacy screen is dropped
+
+`EndGameWin::exec@0083bcc0` :70 to :74 releases every modal window through its `on_modal_end`. `ChatBox`'s sends
+(`@0093d560`); the two screens' is the empty function. **Run** (`pass-1233/c/screen_end.py`, run2821's packet, twice):
+`issue_chat` is never entered on either screen, and Enter on the same box sends. `App::end_opened` drops the line when a
+screen is up. The plain box's line still goes out, and so does each screen's own Enter.
+
+### 122.2 The title is the victory's for every leader not beaten
+
+`exec` writes mode 1 on the console leader's `0x40` alone, and `on_redraw@0083b160` :110 draws `title_victory` on mode
+0. **Run** for the mode (`pass-1233/c/seat_end.py`, run1164's packet); what each mode draws is a reading. An F key to a
+leader with neither bit in a decided game, then F10, shows it (§116.9). `playfeel::endgame_headline` says GAME OVER for
+the armageddon alone.
+
+### 122.3 Under the console a hot key is the game's, whatever is modal
+
+`Window::get_key_window@00a4f5b0` asks the key capture ahead of the modal window, and `Console::on_key_down@007cc210`,
+which gets what the console declines, asks for no modal window. **Run**: `tools/recomp/seat_keys.py --under <seat>` on
+run2821's packet from slots 0 and 1, 84 rows each, every one returned (`~/ron-data/end-focus/run2821-5552-under-0.tsv`
+and `-1.tsv`). The end window is modal, no slot is stored, and slot 0's rows are:
+
+| the key, the console up | live | decided or revealed |
+| --- | --- | --- |
+| F1 | the capital, the pick dropped | the same |
+| **F2** | **nothing: the game's console is never asked** | the same |
+| F3, F4 | the selection emptied | the console on leaders 2 and 3 |
+| ctrl F2 | the slot stored, its package sent | the same |
+| shift F3, on an empty slot | nothing | the same |
+| alt 1, 2, 3 | the negotiation with that leader | the same |
+| any of them, no console | nothing | the same |
+
+**F2 is the console window's own key**: `ConsoleWin::on_key_click@007d5fb0`'s case `0x71` puts the last command on the
+line (§104, the `f2` rows). It is so from either slot, so the seat was never the reason. This answers the pass's
+`FABLE:` on F2.
+
+**What moved in ours, and what did not.** `App::modal` answers several questions. The two callers that ask *who has the
+keys* on a hot key, `App::hot_key` and `App::nation_key`, ask `App::modal_with_keys` now, which is none for a key the
+console forwards. `driven::hotkeys` presses the 60 cells over the end window and the 30 console cells over the menu, the
+question and the diplomacy screen, whose hold is the same one test. The callers that ask who has the *mouse*, the
+present's count of modal windows, and `App::anchor_key` were left alone.
+
+### 122.4 Ctrl Q's question has the keys over the end window
+
+**Half a run, half a reading.** Run (`pass-1233/c/ctrlq_end.py`, run2821's packet): ctrl Q under the console reaches
+`Options::exec@007188c0`, live and decided alike, where the run stops. Read: `OPTION_QUIT` does not test the decided bit
+and opens `Popup` 4 (:210 to :262), and `get_key_window` :13 to :26 gives the keys to `BasePop::current_popup` ahead of
+the modal window. **No instrument has pressed a key on that popup over the end window**, so these chains are ours held
+to a reading:
+
+| the chain | what stands after |
+| --- | --- |
+| `~`, ctrl Q, Escape, Escape, Escape | the console and the question; the question; the end window; the map |
+| `~`, ctrl Q, F10, Space | the question released by `exec`'s loop, the end window; the same, Space being the console's |
+| `~`, ctrl Q, Escape, Enter | the page |
+
+`App::key` asks the question first, unless the console has the keys. Its answers are whole keys, as
+`Popup::on_key_click@007c1960` compares them: shift Escape and shift Enter do nothing. `App::option_menu` runs `exec`
+again under the question. A key the console forwards is no longer the question's.
+
+### 122.5 What is not established
+
+- **The mouse over the end window under the question**: `App::modal` still names the end window first (parked 5552a).
+- A chat box or a diplomacy screen opened over the end window from the console, once the console hides: ours gives the
+  end window the keys (parked 5552b).
+- A plain chat box and a diplomacy screen open together, which only the console allows: ours has one line and drops it,
+  where the original has a box for each and would send the plain one's.
+- What a diplomacy screen's box holds when it is next opened after the end: the original's still held its two characters.
+- Which button of the question has the focus where no console cleared it, and so what Space does there.
 
 ## 123. The queue column on a queue that holds something to leave out (item 5553)
 
@@ -13365,19 +13440,153 @@ out, had or not: run870 alone. **A building never left out passes all eleven**, 
 **What is not established**: of 208 packets on disk **none holds a building or a spell in the seat's queue**, so a building
 already had, and a spell past the head, are one reading each.
 
-## 124. Reserved for the next item on the client track
+## 124. The strip's and the bar's other layouts, on the grid (item 5554)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+Run on both sides, nothing built. **The layouts the grid holds: 1 to 5**, the closed bar under two selections. Four
+options lay them, and each is an ordinary left click on a button §118.5 lays. The profile keeps all four between games
+(`default_profile@005ceca0`: main 1, resources 1, market 0, infrastructure 0), so a game can also open in any of them.
 
-## 125. Reserved for the next item on the client track
+### 124.1 The act
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+| option | its button | the arm of `Options::exec@007188c0` | moved on the packet |
+| --- | --- | --- | --- |
+| 314, `_RESOURCES` | the strip's second | `toggle_resource@00480fa0`: bit 2 | `flags` 2 to 0, `resource_open` 1 to 0 (run2880) |
+| 315, `_MARKET` | the strip's first | `toggle_market@00480f50`: bit 1 | 2 to 3, `market_open` 0 to 1 (run2881) |
+| 316, `_INFRA` | the strip's third | `toggle_infra@00480f00`: bit 4 | 2 to 6, `infra_open` 0 to 1 (run2882) |
+| 317, `_MAIN` | `display` | `opened` flipped | 1 to 0, `main_open` 1 to 0 (run2883, run2883b) |
+
+**Each has a key entry**, shipped with no key, so the takes bind F13 (`--bindkey`) and press it. The key's path,
+`Console::exec_keymap@007c2ce0`, and the button's, `IFaceResources::on_button_clicked@0081b570` and
+`IFaceMainBase::on_button_clicked@008113a0`, end in the same call with the same arguments; both play `S_FEEDBACK` and
+count `accum_clicks`. **The strip's three buttons were clicked too** (run2880b, `cover=1`): the first, the third, then the
+second, each where the click before had left it, took `flags` 2 to 3, 7 and 5. `display` was pressed by its key alone.
+
+### 124.2 The cells that part, as found
+
+Of 129,600 a packet, `driven::grid`'s pins (`LAYOUTS`). The strip's three are run1164's game with a city selected, and so
+is run2883b; run2883 is run1575's, nobody selected. Each take's dump agrees with that run's on every common frame.
+
+| the layout | cells | what they are |
+| --- | --- | --- |
+| the strip closed, `flags` 0 | 963 | the strip is its resources alone, (0, 0) to (131, 146), and hides its first and third buttons: 878 cells the world's in the original and the strip's or a button's in ours; the second button stands at x 4, not 20 |
+| the market open, 3 | 1,726 | the strip is 250 wide: 962 cells past ours' edge; 260 under the market's foot, the world's; its eight buttons to sell and buy, 384 |
+| the infrastructure open, 6 | 587 | 213 wide: 527 past ours' edge, its third button at x 199 |
+| the bar closed, nobody selected | 16,934 | below |
+| the bar closed, a city selected | 10,894 | below |
+
+Counted after item 5550 took the minimap's edge, 16 cells of each strip row. Under `flags` 0 another 45 cells are a button on both sides and
+not the same one, pinned apart as §118.2's 224 were.
+
+**The strip's arithmetic is already right.** `ResourceLayout::adjust` at 0, 3, 5 and 6 gives every cell of the four
+packets and every one of the three buttons' rectangles (`the_strip_s_rectangles_at_the_other_flags`; red with `flags` 2
+asked of run2881). What the strip lacks is the flags, held and passed; the hiding of two buttons at bit 2 clear; and the
+market's buttons.
+
+### 124.3 The closed bar
+
+`IFaceMainBase::update_visibility@00811d40` :105 to :155. **It does not hide the bar: it draws it in to the right.**
+
+| the window | open | closed, nobody | closed, a city |
+| --- | --- | --- | --- |
+| the minimap's | (316, 884) to (648, 1080) | (1574, 884) to (1906, 1080) | the same |
+| the map itself | (326, 910) | (1584, 910) | the same |
+| the options' | (3, 917) to (316, 1078) | hidden | where it was, with its five cells |
+| the selected | (655, 917) to (949, 1075) | hidden | (316, 917) to (942, 1075), 626 wide |
+| the garrison's | (953, 917) to (1891, 1078) | hidden | (946, 917) to (1559, 1078) |
+| the right parent | takes what its panels leave | hidden | takes nothing: its style gains bit 2, and no cell is its |
+| the minimap's four buttons, the bar's own six, help and menu | shown | none takes a cell | none takes a cell |
+| `display` | (1906, 917) | the same | the same |
+| the strip, the mini library's button, the queue column | | as open | as open |
+
+The panels stay while `GroupData::show_interface` answers for the group, and run2883b's city is one that does.
+
+**The selected panel lets the mouse through.** Its own `check_mouse_accept@00826d30` runs only under a closed bar: it
+walks the panel's buttons named `queue_streamlined` and accepts a point inside a **picture's own** rectangle, (0, 0) to
+its size, never moved to where the button stands. So the panel takes 61 by 39 at its top left corner, 144 cells, and the
+other 5,979 it covers are the console's: a click there is the world's. The panel is drawn from
+`main_streamlined`, 626 by 158, whose queue is not the open panel's (`interface.xml`).
+
+The hit test faulted there in the emulator, reader D's stop. The slot it calls is `d3dgl.dll`'s, which no packet holds:
+`0x1000cc80`, `*out = this[+0x28..+0x30]`. `mouse_capture.py` copies those bytes from the packet; run1164's grid is
+the same file with the hook and without.
+
+### 124.4 What is not established
+
+- **The other combinations**: three strip flags and the bar make sixteen, and six states were gridded. A set bit shows
+  nothing while the resources are closed (`(flags & 3) == 3`, `(flags & 6) == 6`): run2880b's grid at 5 is run2880's at
+  0, row for row. At 7 only the third button's place is known, x 302, and ours gives it. The market pressed **while** the
+  resources are closed (a key alone reaches it, its button being hidden) is one reading.
+- A closed bar with units, two or more, or another player's selected: `show_interface`'s other arms, one reading.
+- What the closed bar draws, and where its panel's production buttons stand: no pixel was compared.
+- What a press on the market's eight does (`OPTION_SELL`, `OPTION_BUY` and their 500 and all): read, not run.
+- That `S_COLLAPSE_INTERFACE` is all the arm adds beside the toggle.
+
+## 125. The score list's lines and the time limit's clock, on the grid (item 5555)
+
+Run on both sides, nothing built. Two packets, each run1164's game with one thing changed, and each take's dump agrees
+with run1164's on every common frame: **run2886**, the score list at `stat_mode` 0, and **run2887**, `victory` 4.
+
+### 125.1 What makes each state
+
+- **`stat_mode` 0 is the default and our takes never had it.** `default_profile@005ceca0` writes 0; the three capture
+  lanes' `Player.dat` holds `<STAT_MODE value="1"/>`, the page of the reference photographs, and `prefs & 4`, the list
+  shown. The option `OPTION_STAT_NORMAL` writes 0 (`Options::exec@007188c0`, 135) and has a key entry with no key
+  shipped, so run2886 binds F13 and presses it.
+- **The time limit's clock asks no wonder.** `draw_timers@0080b060` :560 asks `victory` 4 alone and draws from frame 0.
+  A wonder's site is what puts a button in the column, for the clock to push down: run1164's game has two.
+
+### 125.2 The cells that part, as found
+
+Of 129,600 a packet, `driven::grid`'s pins (`MODES`).
+
+| the packet | the original's | ours | cells |
+| --- | --- | --- | --- |
+| run2886 | `StatWin`, the two lines | the console | 315 |
+| run2887 | the console, over the column | the first button, (1847, 135) to (1908, 174) | 150 |
+| | the second button, (1847, 224) to (1908, 263) | the console | 150 |
+
+**On run2887 another 150 cells are a button on both sides and not the same one**: the original's first, (1847, 179) to
+(1908, 218), is where ours has its second, (1847, 180) to (1908, 219). The column is 44 px short of a 45 px pitch, so a
+press on a button reaches its neighbour. `column.py`'s rule parted on both buttons until it was given the clock.
+
+**A line's rectangle**, off `StatWin`'s `Spot` on run2886, two players:
+
+| the line | its spot | wide |
+| --- | --- | --- |
+| leader 1's, above | (1644, 850) to (1920, 864) | 276 |
+| leader 0's, the seat's | (1775, 866) to (1920, 880) | 145 |
+
+The right edge is the window's, the rows are 16 apart and 14 high, and **the left edge is where the line's text
+begins** (`StatWin::draw_normal_stats@007ebd20` :568, the running `x` after the last string): it moves with the name
+and the figures, so a build measures the text. `StatWin::check_mouse_accept@007f0e40` accepts a pixel in a spot and no
+other, and the rest of the window's 500 by 884 is the console's.
+
+**Who takes a right release on a line** (`mouse_capture.py --at 1800,856`, run on the packet, every run returned):
+
+| the events | the release goes to | `dragging` after | the orders' bytes |
+| --- | --- | --- | --- |
+| a right click on the line | `StatWin` | 0 | 0 |
+| a right drag from the map, let go on the line | the console, which holds the mouse | 0 | 27 |
+| the same, cycled by a left click on the way | **`StatWin`** | **2** | **0** |
+| the cycled drag let go on the map | the console | 0 | 27 |
+
+So F09's arm is run: the left release drops `mouse_capture`, the hit test decides, and a cycled drag let go on a line
+orders nothing and leaves `dragging` up, as over the minimap (§107). In ours it orders.
+
+A line's spot is of kind 0, and `StatWin::on_spot_right_click@007f0db0` does nothing for one. A left click,
+`StatWin::on_spot_left_click@007f0cb0`, opens the diplomacy with that leader (`OPTION_DIRECT_DIPLO`) when it is not the
+seat and bit 0 of the seat's word toward it (`+0x94`, a word a leader) is set. run2886b clicks the line both ways, for the coverage of both handlers.
+
+`MessageWin`'s `Spot` is empty on both, and is in every lobby's game: what fills it is a scenario's objectives and Conquer
+the World's.
+
+### 125.3 What is not established
+
+- The chairs' clock (`victory` 5), the assassin's target line (`team_style` 2) and an offer's line: one reading
+  (§118.6), and no packet.
+- `stat_mode` 5, 6 and 7, which lay spots of other kinds, and a list of more than two lines: no packet.
+- The left edge's arithmetic: two widths were read and none computed.
+- What the left click's diplomacy screen does under a line: entered, not compared.
 
 ## 126. Reserved for the next item on the client track
 
@@ -13445,6 +13654,48 @@ own words and edits nothing here; the item's worker renames the heading
 and writes the section in the stub's place.
 
 ## 129. Reserved for the next item on the client track
+
+A stub the pass lands so two client items' sections never touch adjacent
+lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
+own words and edits nothing here; the item's worker renames the heading
+and writes the section in the stub's place.
+
+## 130. Reserved for the next item on the client track
+
+A stub the pass lands so two client items' sections never touch adjacent
+lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
+own words and edits nothing here; the item's worker renames the heading
+and writes the section in the stub's place.
+
+## 131. Reserved for the next item on the client track
+
+A stub the pass lands so two client items' sections never touch adjacent
+lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
+own words and edits nothing here; the item's worker renames the heading
+and writes the section in the stub's place.
+
+## 132. Reserved for the next item on the client track
+
+A stub the pass lands so two client items' sections never touch adjacent
+lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
+own words and edits nothing here; the item's worker renames the heading
+and writes the section in the stub's place.
+
+## 133. Reserved for the next item on the client track
+
+A stub the pass lands so two client items' sections never touch adjacent
+lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
+own words and edits nothing here; the item's worker renames the heading
+and writes the section in the stub's place.
+
+## 134. Reserved for the next item on the client track
+
+A stub the pass lands so two client items' sections never touch adjacent
+lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
+own words and edits nothing here; the item's worker renames the heading
+and writes the section in the stub's place.
+
+## 135. Reserved for the next item on the client track
 
 A stub the pass lands so two client items' sections never touch adjacent
 lines (DECISIONS 192 §3): the booking assigns it by number in the queue's

@@ -12,7 +12,8 @@
 //! (`+0x3f4`).
 
 use crate::economy::Resource;
-use crate::{Player, Sim};
+use crate::orders::MoveKind;
+use crate::{Player, Pos, Sim};
 
 /// `TAUNT_HELP` (`TauntRequest` 16, `rise.pdb`): due on its receiving frame.
 pub const TAUNT_HELP: i32 = 16;
@@ -73,7 +74,21 @@ pub struct Taunts {
     pub incoming_taunt_frame: [i64; RING],
     /// `incoming` (`+0x3f4`): the ring's write cursor, 0..7.
     pub incoming: i32,
+    /// `chat_status` (`+0x54`) as the last `chat_set` wrote it, by the
+    /// other leader; `None` until one does, and the words are
+    /// `Game::init_teams`' own ([`Sim::chat_status`]).
+    pub chat_status: Option<[i32; RING]>,
 }
+
+/// `chat_status` 0: the sender's lines go to this leader.
+const CHAT_ON: i32 = 0;
+/// `chat_status` 2: this leader's lines are not received.
+const CHAT_BLOCKED: i32 = 2;
+/// The frames a help request stands for a ping (`Leader::action_ping`'s
+/// `+ 0xe1`).
+const HELP_WINDOW: i64 = 225;
+/// `Army::human_frame` as a ping sets it (`0xa8c`).
+const PING_HOLD: i32 = 2_700;
 
 impl Sim {
     /// One of [`TAUNT_LEAVES`] as the leaders line prints it: the arrays
@@ -89,6 +104,70 @@ impl Sim {
             "incoming_taunt_frame" => Some(t.incoming_taunt_frame.to_vec()),
             "incoming" => Some(vec![i64::from(t.incoming)]),
             _ => None,
+        }
+    }
+
+    /// **`CommandPackage::process_chat_set@009458e0`**: the package's
+    /// leader takes the command's eight bytes as its `chat_status`, whole
+    /// (item 5530).
+    pub fn process_chat_set(&mut self, who: Player, status: [u8; RING]) {
+        if let Some(t) = self.leaders.taunts.get_mut(who as usize) {
+            t.chat_status = Some(status.map(i32::from));
+        }
+    }
+
+    /// The gate a plain line and a ping of `s` share toward `k`: `s` sends
+    /// to `k` and `k` does not block `s`, or the game is decided
+    /// (`semaphore[0] & 0x40`).
+    fn chat_open(&self, s: Player, k: Player) -> bool {
+        self.leaders.victory_checked
+            || (self.chat_status(s, k) == CHAT_ON && self.chat_status(k, s) != CHAT_BLOCKED)
+    }
+
+    /// **`CommandPackage::process_chat@009454f0`'s taunt** (item 5530,
+    /// `docs/LEADERS.md` §9.2): `s`'s request `taunt` delivered to every
+    /// seat its line reaches. `bits` −1 is the plain line, under
+    /// [`Self::chat_open`]; a masked one asks its bit, and the receiver's
+    /// block alone. The line's text and its cheats are the window's.
+    pub fn process_chat(&mut self, s: Player, bits: i32, taunt: i32) {
+        for k in 0..self.leader_seats().min(RING) as Player {
+            let reached = if bits == -1 {
+                self.chat_open(s, k)
+            } else {
+                self.leaders.victory_checked
+                    || (bits & (1 << k) != 0 && self.chat_status(k, s) != CHAT_BLOCKED)
+            };
+            if reached {
+                self.receive_taunt(k, taunt, s);
+            }
+        }
+    }
+
+    /// **`CommandPackage::process_ping@009453f0`** and the one arm of
+    /// `Leader::action_ping@006d18a0` the simulation keeps (item 5530): a
+    /// human `s` pinging for itself. Each other seated computer allied with
+    /// `s`, whose last request from `s` is a `HELP` not over
+    /// [`HELP_WINDOW`] frames old, sends its useful army to the spot and
+    /// holds it there [`PING_HOLD`] frames. The mark on the map and the
+    /// answer's line are the window's (`internal_random`).
+    pub fn process_ping(&mut self, s: Player, at: Pos) {
+        let (y, seats) = (s as usize, self.leader_seats().min(RING));
+        if y >= seats || !self.chat_open(s, s) || !self.cities.nation[y].human {
+            return;
+        }
+        let at = self.restrict(at);
+        for x in 0..seats {
+            let k = x as Player;
+            let t = &self.leaders.taunts[x];
+            let asked =
+                t.last_taunt[y] == TAUNT_HELP && self.frame <= t.taunt_frame[y] + HELP_WINDOW;
+            if x == y || self.cities.nation[x].human || !self.is_ally(s, k) || !asked {
+                continue;
+            }
+            if let Some(a) = self.find_useful_army(k, at) {
+                self.send_here(k, a, at, MoveKind::MoveTo);
+                self.ai.armies[x].list[a].human_frame = PING_HOLD;
+            }
         }
     }
 
