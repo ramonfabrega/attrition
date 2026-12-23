@@ -584,8 +584,9 @@ pub struct Census {
     /// [`Census::pop_unwritten`] per region (`reg_pop`, `+0xe62`), at the
     /// city building's cell, below `0x40`.
     pub reg_pop_unwritten: Vec<i32>,
-    /// `reg_docks[r]`: kept by `Dock::init` / `Dock::close`
-    /// (`docs/TRANSPORT.md` §5.2–§5.3), never zeroed by the sweep.
+    /// `reg_docks[r]`: the docks ever activated on land region `r`, by
+    /// `Dock::init`; no close takes one off and no sweep zeroes it
+    /// (`docs/TRANSPORT.md` §5.2–§5.3).
     pub reg_docks: Vec<i32>,
     /// `strategy[r]`: bit 1 thin, 2 stronger, 4 weaker, 8 expand.
     pub strategy: Vec<i32>,

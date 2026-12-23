@@ -3947,6 +3947,57 @@ pub(crate) mod tests {
         );
     }
 
+    /// **Row 2029's last dock closes and its region keeps the count** (item
+    /// 5588, `docs/RECGAME.md` §235): slot 0's `0/2014` dies on 11,150, the
+    /// mark walks 1 to 0 and `reg_docks[7]` stays 1. As found ours wrote 0,
+    /// the one byte of `leaders` that parted. Made to fail with the
+    /// subtraction put back into `Sim::dock_close`.
+    #[test]
+    fn row_2029_s_dead_dock_stays_on_its_region_s_count_on_run2916() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let b = &crate::diff::held_thirty_ninth::THIRTY_NINTH;
+        let k = b.table.iter().position(|r| r.row == 2029).expect("the row");
+        let (Some(rcx), _) = paths(b, k) else {
+            eprintln!("skipping: row 2029's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("the row's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let look = crate::artdata::BuildLook::new(&inst).with_types(&loaded.build_types);
+        let rules = inst.rules().expect("rules");
+        let tribes = inst.tribe_defs(&rules).expect("tribes");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        let mut walk = |to: usize| {
+            while (built.sim.frame as usize) < to {
+                stream.apply(built.sim.frame as i32, &mut built);
+                built.sim.command().tick();
+            }
+            let sim = &built.sim;
+            let docks = &sim.ai.docks[0];
+            // The original's region 7 stands at ours' index 8.
+            let seven = (0..sim.world.region_count() as u16)
+                .find(|&r| sim.world.region_number(r) == 7)
+                .expect("region 7");
+            let count = sim.ai.ai[0].census.reg_docks[usize::from(seven)];
+            let lines = crate::checksum::state::ranges(sim, &look, &tribes);
+            (
+                docks.mark,
+                count,
+                lines[7].as_ref().expect("the leaders line").adler(),
+            )
+        };
+        let (mark, count, _) = walk(11_149);
+        assert_eq!((mark, count), (1, 1), "the dock stands on 11,149");
+        assert_eq!(
+            walk(11_150),
+            (0, 1, 3_157_375_203),
+            "the mark, the region's count and theirs' leaders on 11,150"
+        );
+    }
+
     /// A trade order's end: its building's `(object, player)`.
     type End = (i16, u8);
 
