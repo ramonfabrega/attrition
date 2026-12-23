@@ -126,6 +126,13 @@ class Stubs:
         self.heap = (self.heap + max(n, 1) + 15) & ~15
         return p
 
+    def wide(self, a):
+        """The zero-ended UTF-16 string at `a`."""
+        out = b""
+        while (c := bytes(self.uc.mem_read(a + len(out), 2))) != b"\0\0":
+            out += c
+        return out.decode("utf-16-le", "replace")
+
     def handle(self, name):
         """True if handled; False if the run must stop here."""
         self.calls[name] = self.calls.get(name, 0) + 1
@@ -258,6 +265,10 @@ class Stubs:
                     r = (x - y) & 0xFFFF_FFFF
                     break
             self.ret(0, r)
+        elif name == "wcsstr":  # cdecl: (s, t) -> the first t or NULL (item 5566)
+            s, t = (self.wide(self.arg(k)) for k in (0, 1))
+            i = s.find(t)
+            self.ret(0, 0 if i < 0 else self.arg(0) + 2 * i)
         elif name in ("wcslen", "strlen"):  # cdecl: (s) -> its length in characters
             w = 2 if name == "wcslen" else 1
             s, n = self.arg(0), 0
