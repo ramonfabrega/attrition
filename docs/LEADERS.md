@@ -3362,7 +3362,9 @@ is a no-op for all three leaves. Live callers:
   Forbidden City is not active, the arm calls
   `UnbuiltWonders::remove_unbuilt_wonder` instead. Under `elimination` 3 the
   arm walks each holder's slots below its `city_num` instead (`:414`,
-  `:425`; items 5510 and 5528, `docs/RECGAME.md` §213).
+  `:425`; items 5510 and 5528, `docs/RECGAME.md` §213). The city it stood
+  on is closed before the arm (`:175`), so every count here is without it
+  (item 5549, `docs/RECGAME.md` §218).
 
 Within the loss, in order:
 

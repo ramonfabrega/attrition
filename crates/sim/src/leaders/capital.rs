@@ -111,8 +111,9 @@ impl Sim {
     /// ```
     ///
     /// and the stamp `frame + stamp·256 / m`, every division truncating.
-    /// Both `city_num`s count the city changing hands: the caller runs this
-    /// after the taker's new city is recorded and before the old one closes.
+    /// At a capture both `city_num`s count the city changing hands: that caller
+    /// runs this after the taker's new city is recorded and before the old one
+    /// closes. A Forbidden City's close asks it with its own city closed.
     pub(crate) fn lost_capital(&mut self, o: Player, a: Player) {
         let ow = usize::from(o);
         if ow >= self.leaders.endgame.len() || self.leaders.endgame[ow].lost_capital_timer != 0 {
@@ -242,7 +243,8 @@ impl Sim {
         }
         if self.ai.lobby.elimination == 3 {
             for j in 0..self.leaders.endgame.len().min(8) as Player {
-                // Both read afresh each step: a defeat hands `who`'s cities over.
+                // The count is read afresh each step, as `:425` reads it; under this
+                // rule no defeat hands a city over (`defeat_by@006d1c80:80`).
                 let mut slot = 0;
                 while slot < self.city_num(j) as usize {
                     if self.city_in_slot(j, slot).is_some_and(|c| {

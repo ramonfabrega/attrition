@@ -13,6 +13,8 @@ use crate::world::{UNITS_PER_CELL, cell, tile};
 
 #[path = "cities/tests/defeated_ally.rs"]
 mod defeated_ally;
+#[path = "cities/tests/forbidden_city.rs"]
+mod forbidden_city;
 
 const TILE: i32 = world::UNITS_PER_TILE;
 
@@ -9631,6 +9633,46 @@ fn an_indian_nomad_s_first_city_is_worn_without_the_bonus() {
     assert!(wide < plain, "a wider disk wears more: {wide} {plain}");
     assert_eq!(worn(0, 21, true), plain, "a nomad's first");
     assert_eq!(worn(0, 21, false), wide, "a nomad's second");
+}
+
+/// **A first city is searched before its nation's bonus opens** (item 5549;
+/// `Build::activate@00623e20:482` ahead of `:503`): an Indian nomad's first
+/// city takes in a cityless building of its own out to `CITY_CENTER_RADIUS`,
+/// where a second one, or a first in a lobby with a starting town, reaches
+/// `INDIANS_CITY_RADIUS` further. The original run on 20 and 6: 20, 26, 26,
+/// a Briton 20 always (the pass of 2026-12-22, reader B's B9).
+#[test]
+fn an_indian_nomad_s_first_city_is_searched_without_the_bonus() {
+    let reach = |town: i32, tribe: i64, first: bool| {
+        let joins = |tiles: i32| {
+            let mut sim = world_sim();
+            let t = install_types(&mut sim);
+            sim.ai.lobby.starting_town = town;
+            sim.sync_setup_from_lobby();
+            sim.tables.tuning.city_center_radius = 20;
+            sim.tables.tuning.indians_city_radius = 6;
+            sim.set_tribe(0, tribe);
+            if !first {
+                let _ = city_at(&mut sim, &t, 0, 8, 56);
+            }
+            let m = sim.init_build(0, t.market, tile_pos(48 - tiles, 12), false);
+            sim.activate(m, false, true);
+            assert_eq!(sim.buildings[m].city, None, "no city covers it");
+            let b = sim.init_build(0, t.village, tile_pos(48, 12), false);
+            sim.activate(b, false, true);
+            sim.buildings[m].city.is_some()
+        };
+        let far = (15..32)
+            .rev()
+            .find(|&d| joins(d))
+            .expect("a near one joins");
+        assert!((15..far).all(joins), "a disc, not a ring");
+        far
+    };
+    assert_eq!(reach(0, 21, true), 20, "a nomad's first");
+    assert_eq!(reach(0, 21, false), 26, "a nomad's second");
+    assert_eq!(reach(2, 21, true), 26, "a first with a starting town");
+    assert_eq!(reach(0, 11, false), 20, "no Indian");
 }
 
 /// **A Barracks-trained unit garrisons in a Siege Factory or a Factory**
