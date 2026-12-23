@@ -302,9 +302,11 @@ fn arm(was: &sim::Sim, is: &sim::Sim, cmds: &[Command]) -> &'static str {
                 laid(true, |b| matches!(b, Body::Attack(_))),
                 laid(false, |b| matches!(b, Body::Guard(_))),
                 laid(false, |b| matches!(b, Body::Attack(_))),
+                laid(true, |b| matches!(b, Body::Move(_))),
             ) {
-                (true, true, _) => "the siege attacks, the rest guards",
-                (_, false, true) => "the whole group attacks",
+                (true, true, ..) => "the siege attacks, the rest guards",
+                (false, true, _, true) => "the siege walks up, the rest guards",
+                (_, false, true, _) => "the whole group attacks",
                 (true, ..) => "the siege attacks alone",
                 _ => "nobody ordered",
             }
