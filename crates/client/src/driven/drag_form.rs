@@ -467,3 +467,95 @@ fn an_unmoved_click_under_dragging_3_picks_at_the_midpoint() {
     );
     d.release(MouseButton::Right);
 }
+
+/// **F09's arm: a cycled right drag let go on a line of the score list
+/// orders nothing** (item 5566, `docs/CLIENT_INPUT.md` §125.2's four rows,
+/// run on run2886): the left release dropped the capture, so the hit test
+/// names the line, whose window does nothing with a right release, and
+/// `dragging` stays 2. A plain drag's release is the console's, which holds
+/// the mouse wherever it is.
+#[test]
+fn a_cycled_drag_let_go_on_a_score_line_orders_nothing() {
+    // A game a row, as the original's are a packet a row: an order after the
+    // first says its group in two bytes less.
+    let run = |cycled: bool, drag: bool, on_line: bool| {
+        let (mut d, _, ground) = game()?;
+        assert_eq!(d.app.input.stat_mode, 0, "a fresh profile's page");
+        let size = d.app.size().expect("a size");
+        let lines = crate::frame::score_spots(&d.app.world, &d.app.input, size);
+        let (whom, r) = *lines.last().expect("a line");
+        let (x, y) = match on_line {
+            true => (r.x + r.w / 2, r.y + r.h / 2),
+            false => (ground.0 + 60, ground.1),
+        };
+        let n = d.app.minted.len();
+        if drag {
+            held_right_drag(&mut d, ground);
+            if cycled {
+                d.press(MouseButton::Left);
+                d.release(MouseButton::Left);
+            }
+            d.move_to(x, y);
+        } else {
+            d.move_to(x, y);
+            d.press(MouseButton::Right);
+        }
+        let to = d.app.mouse_window(false, (x, y));
+        d.release(MouseButton::Right);
+        let console = to == crate::MouseWindow::Console;
+        assert!(console || to == crate::MouseWindow::Score(whom), "{to:?}");
+        let sent = d.app.minted[n..].iter();
+        let bytes: usize = sent.map(|o| rondata::commands::encode(&o.2).len()).sum();
+        Some((console, d.app.dragging, bytes))
+    };
+    // Cycled, a drag, let go on a line: the console's, `dragging`, bytes.
+    let rows = [
+        ((false, false, true), (false, 0, 0)),
+        ((false, true, true), (true, 0, 27)),
+        ((true, true, true), (false, 2, 0)),
+        ((true, true, false), (true, 0, 27)),
+    ];
+    for ((cycled, drag, on_line), want) in rows {
+        let Some(got) = run(cycled, drag, on_line) else {
+            return;
+        };
+        let row = (cycled, drag, on_line);
+        assert_eq!(got, want, "cycled, a drag, on a line: {row:?}");
+    }
+}
+
+/// **A left click on a line opens its leader's diplomacy** (item 5566,
+/// `StatWin::on_spot_left_click@007f0cb0`): another leader's, once met.
+#[test]
+fn a_left_click_on_a_score_line_opens_that_leader_s_diplomacy() {
+    let Some((mut d, _, ground)) = game() else {
+        return;
+    };
+    let size = d.app.size().expect("a size");
+    let me = d.app.input.player;
+    let lines = crate::frame::score_spots(&d.app.world, &d.app.input, size);
+    let of = |who: usize| {
+        let (_, r) = lines.iter().find(|l| l.0 == who).expect("its line");
+        (r.x + r.w / 2, r.y + r.h / 2)
+    };
+    let (own, other) = (usize::from(me), usize::from(me == 0));
+    // The rows: whether met, the press, the release, whom it opens.
+    let rows = [
+        (true, of(own), of(own), None),
+        (false, of(other), of(other), None),
+        (true, ground, of(other), None),
+        (true, of(own), of(other), Some(other as u8)),
+        (true, of(other), of(other), Some(other as u8)),
+    ];
+    for (k, (met, press, release, want)) in rows.into_iter().enumerate() {
+        d.app.diplomacy.close();
+        let treaties = &mut d.app.world.runner.sim_mut_for_a_test().leaders.treaties;
+        let word = &mut treaties[own][other];
+        *word = *word & !1 | i32::from(met);
+        d.move_to(press.0, press.1);
+        d.press(MouseButton::Left);
+        d.move_to(release.0, release.1);
+        d.release(MouseButton::Left);
+        assert_eq!(d.app.diplomacy.whom, want, "row {k}");
+    }
+}

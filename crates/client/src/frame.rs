@@ -27,6 +27,7 @@ pub mod library;
 pub mod market;
 pub mod resources;
 pub mod right;
+pub mod score;
 pub mod selected;
 pub mod slots;
 pub mod tally;
@@ -230,24 +231,37 @@ pub struct CapArt {
     pub common: render::tga::Image,
     /// Item 4742: the resources box's layout ([`resources`]).
     pub resources: resources::ResourceLayout,
+    /// Item 5566: the score list's pointers, gradient and icon.
+    pub score: Option<score::ScoreArt>,
+}
+
+/// **A page of interface.xml's**: the file its `IFACETEXLOAD` of `id` names.
+pub(crate) fn load_page(
+    root: &std::path::Path,
+    xml: &str,
+    id: &str,
+) -> Result<render::tga::Image, String> {
+    let file = xml
+        .split('<')
+        .filter(|t| t.starts_with("IFACETEXLOAD"))
+        .find(|t| attr(t, "id").map(str::trim) == Some(id))
+        .and_then(|t| attr(t, "file"))
+        .ok_or(format!("interface.xml: no {id}"))?
+        .trim();
+    let path = rondata::artdata::resolve_art(root, file).ok_or(format!("{file}: absent"))?;
+    let bytes = std::fs::read(&path).map_err(|e| format!("{file}: {e}"))?;
+    render::tga::decode(&bytes).map_err(|e| format!("{file}: {e:?}"))
 }
 
 impl CapArt {
     fn load(root: &std::path::Path, xml: &str) -> Result<CapArt, String> {
         let txt = std::fs::read_to_string(root.join("interface.txt"))
             .map_err(|e| format!("interface.txt: {e}"))?;
-        let file = xml
-            .split('<')
-            .filter(|t| t.starts_with("IFACETEXLOAD"))
-            .find(|t| attr(t, "id") == Some("TEX_COMMON"))
-            .and_then(|t| attr(t, "file"))
-            .ok_or("interface.xml: no TEX_COMMON")?;
-        let path = rondata::artdata::resolve_art(root, file).ok_or(format!("{file}: absent"))?;
-        let bytes = std::fs::read(&path).map_err(|e| format!("{file}: {e}"))?;
         Ok(CapArt {
             layout: caps::CapLayout::parse(xml, &txt)?,
             resources: resources::ResourceLayout::parse(xml, &txt)?,
-            common: render::tga::decode(&bytes).map_err(|e| format!("{file}: {e:?}"))?,
+            score: score::ScoreArt::load(root, xml).ok(),
+            common: load_page(root, xml, "TEX_COMMON")?,
         })
     }
 }
@@ -275,6 +289,9 @@ pub struct FrameArt {
     /// Item 4745: `rules.xml`'s `startingtechs`, whose first is the
     /// caption's age with no age type.
     pub start_ages: Vec<String>,
+    /// Item 5566: each nation's `<LEADER>`s, in `rules.xml`'s order, one of
+    /// which names a computer's seat.
+    pub leader_names: Vec<Vec<String>>,
     /// Item 4731: the slots' pictures, `None` where the install has none.
     pub slot_art: Option<std::sync::Arc<slots::SlotArt>>,
     caps: Option<std::sync::Arc<CapArt>>,
@@ -347,6 +364,9 @@ impl FrameArt {
         };
         let speeds = categories("gamespeeds");
         let start_ages = categories("startingtechs");
+        let leader_names = rondata::lobby::Roster::read(root)
+            .map(|r| r.nations.into_iter().map(|n| n.leaders).collect())
+            .unwrap_or_default();
         Ok(FrameArt {
             root: root.to_path_buf(),
             layout,
@@ -363,6 +383,7 @@ impl FrameArt {
             progress_face,
             speeds,
             start_ages,
+            leader_names,
             slot_art: slots::SlotArt::load(root).ok().map(std::sync::Arc::new),
             caps: CapArt::load(root, &xml).ok().map(std::sync::Arc::new),
             cache: Default::default(),
@@ -622,15 +643,23 @@ impl MinimapFrame {
         let Some(face) = &self.caption_face else {
             return Vec::new();
         };
-        let t = tally::compose(size, face, lines);
-        let c = tally::origin(size);
-        let (x1, y1) = (
-            (c.0 + t.w as i32).min(size.0),
-            (c.1 + t.h as i32).min(size.1),
-        );
-        layers_of(size, (c.0.max(0), x1, c.1.max(0), y1), |x, y| {
-            texel_of(&t, c, x, y).filter(|t| t[3] > 0)
-        })
+        window_layers(size, &tally::compose(size, face, lines))
+    }
+
+    /// **The score list's page 0** as layers (item 5566, [`score`]).
+    pub fn page_layers(
+        &self,
+        size: (i32, i32),
+        lines: &[score::Line],
+    ) -> Vec<crate::gpu::ScreenLayer> {
+        let art = self
+            .caps
+            .as_ref()
+            .and_then(|c| Some((c, c.score.as_ref()?)));
+        let (Some(face), Some((caps, art))) = (&self.caption_face, art) else {
+            return Vec::new();
+        };
+        window_layers(size, &art.compose(size, face, &caps.common, lines))
     }
 
     /// **The banner with its caption** (item 4745, [`banner`]):
@@ -1755,6 +1784,65 @@ pub fn tally_lines(world: &crate::world::World, who: sim::Player) -> Vec<String>
         .count() as i32;
     let scene = world.runner.scene(None);
     tally::military_lines(&scene, &world.names.units, who, cities)
+}
+
+/// `StatWin` composed, as layers at its corner.
+fn window_layers(size: (i32, i32), t: &Texels) -> Vec<crate::gpu::ScreenLayer> {
+    let c = tally::origin(size);
+    let (x1, y1) = (
+        (c.0 + t.w as i32).min(size.0),
+        (c.1 + t.h as i32).min(size.1),
+    );
+    layers_of(size, (c.0.max(0), x1, c.1.max(0), y1), |x, y| {
+        texel_of(t, c, x, y).filter(|t| t[3] > 0)
+    })
+}
+
+/// **The score list's page 0 laid** for `who` on a screen `size` (item 5566,
+/// [`score`]): empty without its art or its face.
+pub fn score_lines(
+    world: &crate::world::World,
+    who: sim::Player,
+    size: (i32, i32),
+) -> Vec<score::Line> {
+    let laid = || {
+        let names = &world.frame_art.as_ref()?.leader_names;
+        let f = console_frame(world, who)?;
+        let (face, art) = (f.caption_face.as_ref()?, f.caps.as_ref()?.score.as_ref()?);
+        let sim = world.runner.sim();
+        Some(score::lines(sim, who, size, names, face, art))
+    };
+    laid().unwrap_or_default()
+}
+
+/// **The score list's lines under the mouse** (item 5566,
+/// `docs/CLIENT_INPUT.md` §136): each line's rectangle on the screen and its
+/// leader, at `stat_mode` 0; the military page lays none.
+pub fn score_spots(
+    world: &crate::world::World,
+    input: &crate::input::Input,
+    size: (i32, i32),
+) -> Vec<(usize, crate::hud::Rect)> {
+    match input.stat_mode {
+        score::DEFAULT_MODE => score::spots(size, &score_lines(world, input.player, size)),
+        _ => Vec::new(),
+    }
+}
+
+/// **`StatWin` as layers** at `stat_mode` `mode`: page 0, or the military
+/// page for 1; the eight others are item 5589's.
+pub fn score_layers(
+    f: &MinimapFrame,
+    world: &crate::world::World,
+    who: sim::Player,
+    mode: u32,
+    size: (i32, i32),
+) -> Vec<crate::gpu::ScreenLayer> {
+    match mode {
+        score::DEFAULT_MODE => f.page_layers(size, &score_lines(world, who, size)),
+        score::PHOTOGRAPH_MODE => f.tally_layers(size, &tally_lines(world, who)),
+        _ => Vec::new(),
+    }
 }
 
 /// **Whether the idle citizens' button is lit** for `who` in `world` (item

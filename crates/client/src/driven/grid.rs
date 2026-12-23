@@ -156,6 +156,7 @@ fn ours_for(class: &str) -> Option<fn(MouseWindow) -> bool> {
         "IFaceWindow" => |w| w == Bar(BarWindow::Right),
         "IFaceResources" => |w| w == Bar(BarWindow::Resources),
         "IFaceButton" => |w| matches!(w, Button(_)),
+        "StatWin" => |w| matches!(w, Score(_)),
         _ => return None,
     })
 }
@@ -283,6 +284,11 @@ fn stood(p: &Packet) -> Option<Driver> {
         d.app.input.building = building;
     }
     d.app.input.strip = p.strip;
+    // The lanes' profile keeps the military page, and run2886 set page 0.
+    d.app.input.stat_mode = match p.run {
+        "2886" => frame::score::DEFAULT_MODE,
+        _ => frame::score::PHOTOGRAPH_MODE,
+    };
     assert_eq!(d.app.size(), Some((1920, 1080)));
     assert!(d.app.modal().is_none());
     Some(d)
@@ -495,12 +501,10 @@ const PARTING: [(&str, usize); 5] = [
     ("run1923", 0),
 ];
 
-/// The score list's two lines at `stat_mode` 0, 207 cells and 108.
-const SCORE_LINES: [Row; 1] = [("StatWin", "Console", 315)];
-
 /// The two packets of item 5555 (§125), and the cells each parts by: run2887
-/// 300 and 150 of a neighbour's until item 5565 gave the column its clock.
-const MODES: [(&str, usize); 2] = [("run2886", 315), ("run2887", 0)];
+/// 300 and 150 of a neighbour's until item 5565 gave the column its clock,
+/// run2886 its two lines' 207 and 108 until item 5566 laid them (§136).
+const MODES: [(&str, usize); 2] = [("run2886", 0), ("run2887", 0)];
 
 /// The same under the four layout options (item 5554, §124): the strip's
 /// three were 963, 1,726 and 587 until item 5560 held its flags; the closed
@@ -565,7 +569,7 @@ fn the_bar_closed_under_a_city_as_found() {
 
 #[test]
 fn the_score_list_s_lines_as_found() {
-    as_found(&RUN2886, &SCORE_LINES, &[]);
+    as_found(&RUN2886, &BOTH, &[]);
 }
 
 #[test]
@@ -622,6 +626,56 @@ fn the_strip_s_rectangles_at_the_other_flags() {
         let all = strip.expect("the strip's art").resources.adjust(6, 4, 7);
         assert_eq!(all.infra_button, (302, 24, 313, 143));
     }
+}
+
+/// The score list's own table (`tools/recomp/score_list.py`), or why it is
+/// not read.
+pub(crate) fn score_table() -> Result<String, String> {
+    let home = std::env::var_os("HOME").unwrap_or_default();
+    let path = std::path::Path::new(&home).join("ron-data/score-list/page0.tsv");
+    let why = |e| {
+        format!(
+            "{}: {e}; `tools/recomp/score_list.py` writes it",
+            path.display()
+        )
+    };
+    std::fs::read_to_string(&path).map_err(why)
+}
+
+/// **Each line's rectangle is the original's to the pixel** (item 5566,
+/// §136): the left edge is the measured text's, the wonder's icon in it.
+/// Theirs is `StatWin`'s `Spot` list as run2886's packet holds it.
+#[test]
+fn the_score_list_s_rectangles_are_run2886_s() {
+    let table = match score_table() {
+        Ok(t) => t,
+        Err(e) => return println!("skipping: {e}"),
+    };
+    let theirs: Vec<(usize, Corners)> = table
+        .lines()
+        .filter_map(|l| l.strip_prefix("run2886\theld\t"))
+        .map(|l| {
+            let n: Vec<i32> = l
+                .split('\t')
+                .map(|v| v.parse().expect("a number"))
+                .collect();
+            (n[0] as usize, (n[2], n[3], n[4], n[5]))
+        })
+        .collect();
+    assert_eq!(theirs.len(), 2, "the table holds run2886's two");
+    let Some(mut d) = stood(&RUN2886) else {
+        return;
+    };
+    let laid = |d: &Driver| -> Vec<(usize, Corners)> {
+        frame::score_spots(&d.app.world, &d.app.input, (1920, 1080))
+            .into_iter()
+            .map(|(who, r)| (who, corners(r)))
+            .collect()
+    };
+    assert_eq!(laid(&d), theirs);
+    // The military page lays none.
+    d.app.input.stat_mode = frame::score::PHOTOGRAPH_MODE;
+    assert_eq!(laid(&d), []);
 }
 
 /// The middle of the strip's button for `area`, as it stands.
@@ -723,6 +777,9 @@ fn the_strip_s_three_keys() {
     d.app.return_to_lobby();
     d.start();
     assert_eq!(d.app.input.strip, 5, "the next game's");
+    // `stat_mode` is the profile's too: the page set here, not a fresh one's.
+    let page = frame::score::PHOTOGRAPH_MODE;
+    assert_eq!(d.app.input.stat_mode, page, "the next game's page");
 }
 
 /// **The picture is where the mouse finds it** (item 5560): under each word,
@@ -794,7 +851,7 @@ fn the_count_is_the_rows() {
         cells(&BAR_CLOSED_CITY),
     ];
     assert_eq!(LAYOUTS.map(|p| p.1), layouts);
-    let modes = [cells(&SCORE_LINES), cells(&BOTH)];
+    let modes = [cells(&BOTH), cells(&BOTH)];
     assert_eq!(MODES.map(|p| p.1), modes);
 }
 
