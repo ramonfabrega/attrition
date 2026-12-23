@@ -19173,12 +19173,39 @@ A plane that climbs or sinks writes `last_z` again on the next step, which is wh
 helicopter alone, where the original gives it to every aircraft; a launch and an exit write their own after it, and no scored
 row parts on another (parked 5582a). A helicopter above its 1000, which sinks by 30 at the age, is the unit test's alone.
 
-## 231. Reserved for the next item on the parity track
+## 231. A person's guard lays out the whole escort: row 2026 of the thirty-ninth (item 5583)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+Slot 0's `siege_attack { ox: 2012, whom: 5, queued: 2 }` on 9,560 lists 24 members. Its siege attacks and the rest guards the
+leader, `0/79`. Two more units stood on guard of `0/79` from before the order and are not of the 24: `0/40` (`TypeIndex` 127) and
+`0/63` (131), both land. `Group::action_guard@006fcd30` (`:137`-`:177`) takes them too. **Under a leader with flag 4, a person,
+it sweeps the player's units by object number, and each open captain that already guards the target, is not of the group and
+passes the domain test goes into the stack group before any member.** So the formation is seven wide where ours was five, and the
+two old guards take new spots. Ours had the sweep written down as a SEAM (`docs/ORDERS.md` §24.7).
+
+`order.guard`'s `dx, dy` on 9,561, by the front's captains (run2912; the figures behind follow theirs):
+
+| unit | `TypeIndex` | of the order | ours, as found | the original, and ours now |
+|---|---|---|---|---|
+| `0/40` | 127 | no | (432, 108), its old spot | (0, 540) |
+| `0/63` | 131 | no | (1296, -756), its old spot | (432, 108) |
+| `0/30` | 104 | yes | (0, 486) | (-432, 108) |
+| `0/57` | 104 | yes | (432, 54) | (864, -324) |
+| `0/64` | 104 | yes | (-432, 54) | (-864, -324) |
+| `0/73` | 141 | yes | (864, -378) | (1296, -756) |
+| `0/84` | 141 | yes | (-864, -378) | (-1296, -756) |
+
+The booking named `0/30`, `0/40` and `0/63` by ours' own slot numbers: 1207, 1327 and 1280.
+
+- **Built**: the sweep, in `Sim::group_action_guard` (`crates/sim/src/groups/group/actions.rs`). A computer's guard is as it was.
+- **Row 2026 is whole**: 9,561 -> 10,381 of 10,381 states on all twelve lines. run2912's window, 9,559 to 9,809, prints no range.
+- **Row 2029 past its parting**: its `leaders` part first (12,916 with §235's rule), and `units` agree to 22,348, 17,961 before. Rows 2024, 2027
+  and 2028 moved on `ammo`, `items` or `goods` past theirs.
+- Tests: `row_2026_s_escort_is_laid_out_with_the_leader_s_guards_on_run2912` holds who guarded before, the spots after and the
+  original's `units` and `guys` sums; `a_person_s_guard_lays_out_the_units_already_guarding_the_target` (sim) holds the order
+  and the three gates.
+
+**Not established**: the sweep's missing tests. It asks neither the map, nor `is_plane`, nor the siege filter, where the member
+loop asks all three; that is one reading of the decompile, and no scored row has such a guard at the order.
 
 ## 232. A `trade` the original refuses: rows 2027 and 2030 of the thirty-ninth (item 5584)
 
@@ -19215,8 +19242,8 @@ writes the section in the stub's place.
 
 ## 234. A Jet Fighter brings the Jet Fighter Bomber: rows 2028 and 2029 of the thirty-ninth (item 5587)
 
-**Row 2028 is whole: 24,001 of 24,001 on every line** (run2894). **Row 2029's first parting moves 12,916 → 17,961**, off
-`leaders` and onto `units`, `guys` and `world` (run2895).
+**Row 2028 is whole: 24,001 of 24,001 on every line** (run2894). **Row 2029's first parting moves 12,916 → 22,348**, off
+`leaders` and onto `units` and `guys` (run2895), on the tree with item 5583's rule; without it the row parted next on 17,961.
 
 **The value diff**, by `TypeIndex`: 297 and 295 are two nations' Jet Fighters, 308 the Fighter Bomber, 309 the Jet
 Fighter Bomber. Theirs is run2915's record 4 and run2922's record 2; the tree as found is "ours".
@@ -19259,7 +19286,7 @@ strict `is` that leaves the Advanced Fighter out, and the missing `has_tech`, wh
 **Not established.**
 - The entry's third product, the type step 7 takes a Carrier's queued planes off: ours counts the case (`carrier_queued`)
   and moves nothing. No walk above has a Carrier standing when 309 or 308 arrives.
-- Row 2029's 17,961, not read: run2922 ends on 13,166.
+- Row 2029's 22,348, not read: run2922 ends on 13,166.
 
 ## 235. A dead dock stays on its region's count: row 2029 of the thirty-ninth
 
