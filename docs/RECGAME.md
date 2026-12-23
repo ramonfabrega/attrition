@@ -18940,6 +18940,10 @@ read. `THIRTY_NINTH_MLRS` names the 36 packages by frame, for the takes.
   168). Both games had parted long before, so who won is ours' word.
 - **The original enters every kind of the rule.** `flight`, `launch_patrol`, `scramble` and `siege_attack` are entered on five
   rows, 2024 to 2027 and 2029.
+- **On five rows the first parting is the state ours first asks a turret for an offset it has no row for**
+  (`sim::data::pivot::offset_at_unpinned`): 2024, 2026, 2027, 2028 and 2029. Row 2025 first asks it 23 states after its
+  parting. On row 2030 the parting is the first `leaders::diplomacy::offers::own_peace_gift`. No whole game enters either
+  hook, and row 2031 enters neither before it parts (`held_seams`, the walk with `seam-count`).
 
 ## 224. Reserved for the next item on the parity track
 
