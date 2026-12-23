@@ -6588,7 +6588,9 @@ and then, in the same frame's unit loop, `Unit::do_guard@005e5c70`.
   (`& 0x10`) beside a land target. The call's last argument drops siege
   (`ptype +0x10c`), and the target itself is left out. A human leader
   also sweeps its other units already guarding the target into the
-  escort.
+  escort, **ahead of the members**: every captain by object number, on
+  the slot's bit and the domain alone (built by item 5583,
+  `docs/RECGAME.md` §231).
 - **A guard cycle is broken** on patch versions above 3: if the target
   holds a `GUARD` on any member, its orders are cleared.
 - **The layout is `compute_form` at the target**: formation
@@ -6683,7 +6685,8 @@ coins agree draw for draw.
   (`attack_dist ≤ 0x600`, the captain's one-unit `move_near`). Nothing
   here guards a building, and the arm returns.
 - **`QUEUE_FIRST`'s insert dance** in `action_guard`, taken as `QUEUE_NEW`.
-- **The human leader's sweep** over the player's other guards.
+- ~~**The human leader's sweep** over the player's other guards.~~ Built,
+  and held by row 2026 (item 5583, `docs/RECGAME.md` §231).
 - **`Group::sort` inside `Form::compute`** on the stack group. A no-op on a
   list `group_add` has just built captain-first, and not run.
 - ~~**The target's `unit_masks & 2`** mirror of `dx`. Not carried: run133's

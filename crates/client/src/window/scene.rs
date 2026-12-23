@@ -24,6 +24,14 @@ pub(crate) struct Built {
     wheat: Option<(farms::WheatMesh, std::sync::Arc<render::silhouette::Mips>)>,
 }
 
+#[cfg(test)]
+impl Built {
+    /// The first of the screen's layers' points: the minimap's background.
+    pub(crate) fn screen_points(&self) -> &[[f32; 3]] {
+        self.screen.first().map_or(&[], |l| &l.pos)
+    }
+}
+
 /// The diplomacy screen's text scale: the lobby page's (item 5333).
 pub(crate) const DIPLOMACY_SCALE: i32 = 2;
 
@@ -213,6 +221,11 @@ fn build_live(
                 &input.selection,
                 blink,
             ));
+            // Item 5562: a closed bar's minimap, moved with its window.
+            let shift = frame::bar_shift(world, input, (size.0 as i32, size.1 as i32));
+            let dx = 2.0 * shift as f32 / size.0 as f32;
+            let points = v.iter_mut().flat_map(|l| &mut l.pos);
+            points.for_each(|p| p[0] += dx);
             v
         })
         .unwrap_or_default();
@@ -236,16 +249,24 @@ fn build_live(
         let figures = hud.and_then(|input| frame::cap_figures(world, input.player, input.strip));
         let panel = hud.and_then(|input| frame::selected_panel(world, &input.selection));
         let caption = hud.and_then(|input| frame::caption(world, input.player));
-        minimap.extend(f.layers(
-            (size.0 as i32, size.1 as i32),
-            line.as_deref(),
-            &slots,
-            &sales,
-            figures,
-            panel,
-            caption.as_deref(),
-            hud.is_some_and(|input| frame::idle_lit(world, input.player)),
-        ));
+        let screen = (size.0 as i32, size.1 as i32);
+        if let Some(input) = hud.filter(|input| input.bar_closed) {
+            let shown = frame::panels(world, input);
+            let left = (shown.options || shown.library)
+                .then(|| f.left_with_sales(line.as_deref(), &slots, &sales));
+            minimap.extend(f.closed_layers(screen, left, figures, caption.as_deref()));
+        } else {
+            minimap.extend(f.layers(
+                screen,
+                line.as_deref(),
+                &slots,
+                &sales,
+                figures,
+                panel,
+                caption.as_deref(),
+                hud.is_some_and(|input| frame::idle_lit(world, input.player)),
+            ));
+        }
         // Item 5566: the score list above the bar's right end.
         if let Some(input) = hud {
             let at = (size.0 as i32, size.1 as i32);

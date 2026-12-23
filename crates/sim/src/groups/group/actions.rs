@@ -1446,11 +1446,17 @@ impl Sim {
     /// slot's `off_x/off_y` as the guard offset: rewritten on a `GUARD`
     /// it already holds on this target, else a fresh `add_guard_order`.
     ///
+    /// **A person's guard re-forms the target's whole escort** (item 5583,
+    /// `docs/RECGAME.md` §231): with the leader's flag 4 up, every captain
+    /// of the player's, by object number, that already guards the target
+    /// and is not of the group is laid out too, ahead of the members, and
+    /// takes its new spot. The sweep asks the slot's bit and the domain
+    /// alone: neither the map, nor `is_plane`, nor the siege filter.
+    ///
     /// SEAM, none reached by a capture on file: `QUEUE_FIRST`'s insert
     /// dance (taken as `QUEUE_NEW`); the building-target arm (every member
-    /// `add_guard_order(o, who, −1, −1)`; this returns instead); the human
-    /// leader's sweep over the player's other units already guarding the
-    /// target; and `Group::sort` inside `Form::compute`, a no-op on a list
+    /// `add_guard_order(o, who, −1, −1)`; this returns instead); and
+    /// `Group::sort` inside `Form::compute`, a no-op on a list
     /// [`Self::group_add`] has just built captain-first.
     pub fn group_action_guard(
         &mut self,
@@ -1483,20 +1489,45 @@ impl Sim {
             scratch: None,
             list: Vec::new(),
         };
+        let admitted = |s: &Self, m: usize| {
+            let flag = |f: u32| {
+                s.units[m]
+                    .ty
+                    .is_some_and(|t| s.tables.unit_types[t].cols.flag(f))
+            };
+            flag(uflags::FLAG_HELICOPTER)
+                || s.group_domain(m) == dom
+                || (flag(uflags::FLAG_TRANSPORT) && dom == Domain::Land)
+        };
+        let human = self
+            .cities
+            .nation
+            .get(g.who as usize)
+            .is_some_and(|n| n.human);
+        if human {
+            // `:137`-`:177`, the loop whose foot is `006fd17c`.
+            let mut held: Vec<usize> = (0..self.units.len())
+                .filter(|&u| {
+                    self.units[u].owner == g.who
+                        && self.units[u].open()
+                        && self.units[u].captain
+                        && u != cap
+                        && self.update_guard_order(u, cap).is_some()
+                        && !g.list.contains(&u)
+                        && admitted(self, u)
+                })
+                .collect();
+            held.sort_unstable_by_key(|&u| self.units[u].index);
+            for u in held {
+                self.group_add(&mut local, u);
+            }
+        }
         for &m in &g.list {
             // `:187`-`:191`: vslot `+8`, `+0xbc`, `+0xc0` (item 5401).
             if !(self.units[m].open() && self.units[m].on_map) || self.is_plane(m) {
                 continue;
             }
-            let flag = |f: u32| {
-                self.units[m]
-                    .ty
-                    .is_some_and(|t| self.tables.unit_types[t].cols.flag(f))
-            };
-            let admitted = flag(uflags::FLAG_HELICOPTER)
-                || self.group_domain(m) == dom
-                || (flag(uflags::FLAG_TRANSPORT) && dom == Domain::Land);
-            if !admitted || (no_siege && self.is_siege_unit(m)) {
+            if !admitted(self, m) || (no_siege && self.is_siege_unit(m)) {
                 continue;
             }
             if m == cap && g.who == whom {
@@ -1529,11 +1560,6 @@ impl Sim {
         // standing, and the guard flag. The stack group's `facing` is the
         // `clear`ed zero, so the mirror is the leader toggle alone; the
         // reverse negation is skipped because the guard flag is set.
-        let human = self
-            .cities
-            .nation
-            .get(g.who as usize)
-            .is_some_and(|n| n.human);
         let form = i32::from(human);
         let tp = self.units[cap].pos;
         let reverse = self.group_leader_faces_away(&local, Angle(0));

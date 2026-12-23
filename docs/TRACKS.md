@@ -162,7 +162,7 @@ are five items once read against the seam walk: five rows part on a turret's ang
 node its table lacks, four more lines on the launch table's fallback, one on a computer's peace gift, one on a blow's
 damage, one on a job a computer queues; the human's two older files went 2,501 → 7,809 and 8,344 in the tranche; the
 order handlers a scored game enters are 56 of 83, from 50 and never from 32, and that count says nothing past a take's
-first parting; **the client** — `Play:` 31 of 32, P21 316 of 360, the gate on bound keys 2,048 of 2,048; fidelity 6, 11,
+first parting; **the client** — `Play:` 31 of 32, P21 317 of 360, the gate on bound keys 2,048 of 2,048; fidelity 6, 11,
 9, 13, 3, unmoved: F38 stays on the end window's release over ctrl Q's question and F41 on a solo game that plays on
 under a modal window, both run; the minimap's quad is one map's; **renderer** — no seat; the stills at rest are the last
 drawn set's to the byte and a drive shows the strip's three keys change its layout and the bar's change nothing; **the

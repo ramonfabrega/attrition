@@ -593,7 +593,7 @@ impl Stage {
 }
 
 /// The rows of [`keys::answered`] with their install columns, by entry, but
-/// for [`six::ENTRIES`] and the strip's three (item 5560, `driven::grid`), which the filed table was made before.
+/// for [`six::ENTRIES`] and the strip's three and the bar's (items 5560 and 5562, `driven::grid`), which the filed table was made before.
 fn rows(install: &std::path::Path) -> Vec<Row> {
     let (map, options) = keys::default_tables(install).expect("the key map");
     let modes = keys::default_modes(install).expect("the modes");
@@ -601,6 +601,7 @@ fn rows(install: &std::path::Path) -> Vec<Row> {
     let mut out: Vec<Row> = keys::answered()
         .into_iter()
         .filter(|r| !six::ENTRIES.contains(&r.0) && !strip.contains(&r.0))
+        .filter(|r| r.0 != wholekey::BAR.0)
         .map(|(entry, key)| Row {
             entry,
             key,
@@ -1021,9 +1022,9 @@ fn every_answered_row_does_by_a_press_what_its_entry_does() {
     );
     assert_eq!((count, decided, open), (PRESSED, DECIDED, DECIDED_OPEN));
     assert_eq!(
-        rows.len() + six::ENTRIES.len() + wholekey::STRIP.len(),
+        rows.len() + six::ENTRIES.len() + wholekey::STRIP.len() + 1,
         keys::ORIGINAL_KEYS.0,
-        "a row a press for each of K, three of them in `six` and three in `grid`"
+        "a row a press for each of K, three of them in `six` and four in `grid`"
     );
 }
 

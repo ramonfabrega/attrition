@@ -3669,6 +3669,11 @@ pub struct Input {
     /// starts at the fresh profile's, and a new game keeps the last one's,
     /// as the original's profile does; ours is forgotten at the exit.
     pub strip: u32,
+    /// **The bar is closed, `IFaceMainBase::opened` 0** (item 5562,
+    /// `docs/CLIENT_INPUT.md` §124.3, §124.6): the minimap stands at the
+    /// screen's right and the panels against it. Open at a fresh profile,
+    /// and kept from game to game as [`Self::strip`] is.
+    pub bar_closed: bool,
     /// **`player_profile.prefs.stat_mode`** (item 5566, §136): which page
     /// the score list is on, [`crate::frame::score::DEFAULT_MODE`] at a
     /// fresh profile. The minimap reads it too (item 5589). Kept from game

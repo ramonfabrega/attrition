@@ -11,9 +11,16 @@ impl App {
     /// point an order takes is [`Self::minimap_point`]'s.
     pub(crate) fn on_minimap(&self, (x, y): (i32, i32)) -> bool {
         self.world.minimap.as_ref().is_some_and(|back| {
-            self.size()
-                .is_some_and(|size| minimap::on_quad(size, back.extent, x, y))
+            self.size().is_some_and(|size| {
+                let x = x - self.map_shift(size);
+                minimap::on_quad(size, back.extent, x, y)
+            })
         })
+    }
+
+    /// [`frame::bar_shift`]: how far right a closed bar moves the map.
+    pub(super) fn map_shift(&self, size: (i32, i32)) -> i32 {
+        frame::bar_shift(&self.world, &self.input, size)
     }
 
     /// The world point under pixel `(x, y)` through the minimap's camera,
@@ -21,7 +28,9 @@ impl App {
     /// `docs/CLIENT_INPUT.md` §127).
     pub(crate) fn minimap_at(&self, (x, y): (i32, i32)) -> Option<(i32, i32)> {
         let back = self.world.minimap.as_ref()?;
-        Some(minimap::to_world(self.size()?, back.extent, x, y))
+        let size = self.size()?;
+        let x = x - self.map_shift(size);
+        Some(minimap::to_world(size, back.extent, x, y))
     }
 
     /// The point an order takes: [`Self::minimap_at`]'s, `None` off the map,

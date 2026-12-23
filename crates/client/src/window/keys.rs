@@ -275,6 +275,8 @@ impl App {
                 }
                 // The strip's three (item 5560, §124.5): alt M, R and E.
                 wholekey::Action::Strip(area) => return self.toggle_strip(area),
+                // `display`'s, alt I (item 5562, §124.6).
+                wholekey::Action::Bar => return self.toggle_bar(),
                 wholekey::Action::Window => {}
             }
         }

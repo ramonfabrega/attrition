@@ -603,6 +603,49 @@ impl MinimapFrame {
         v.extend(layers_of(size, (b.0.max(0), x1, b.1.max(0), y1), |x, y| {
             texel_of(&win, b, x, y)
         }));
+        v.extend(self.top_layers(size, figures, caption));
+        v
+    }
+
+    /// **The layers of a closed bar** (item 5562, `docs/CLIENT_INPUT.md`
+    /// §124.6): `display`, the left window while its panel stands (`left`),
+    /// and the screen's top. The minimap's window draws nothing of its own
+    /// (`IFaceMiniMap::on_redraw@008152e0` asks `opened`). The two panels
+    /// that stand against the minimap are not drawn, and no pixel here was
+    /// compared with the original's.
+    pub fn closed_layers(
+        &self,
+        size: (i32, i32),
+        left: Option<Texels>,
+        figures: Option<caps::Figures>,
+        caption: Option<&str>,
+    ) -> Vec<crate::gpu::ScreenLayer> {
+        let b = self.bar_origin(size);
+        let display = self.right.compose_display(&self.civ, size.0).ok();
+        let display = display.map(|(t, (x, y))| (t, (b.0 + x, b.1 + y)));
+        let mut v = Vec::new();
+        for (t, c) in display.into_iter().chain(left.map(|t| (t, b))) {
+            let (x1, y1) = (
+                (c.0 + t.w as i32).min(size.0),
+                (c.1 + t.h as i32).min(size.1),
+            );
+            v.extend(layers_of(size, (c.0.max(0), x1, c.1.max(0), y1), |x, y| {
+                texel_of(&t, c, x, y).filter(|t| t[3] > 0)
+            }));
+        }
+        v.extend(self.top_layers(size, figures, caption));
+        v
+    }
+
+    /// The banner, the population box and the resources box, which the
+    /// bar's opening does not move.
+    fn top_layers(
+        &self,
+        size: (i32, i32),
+        figures: Option<caps::Figures>,
+        caption: Option<&str>,
+    ) -> Vec<crate::gpu::ScreenLayer> {
+        let mut v = Vec::new();
         // Item 4737: the banner at the screen's top; item 4745, its
         // caption.
         let c = self.banner_layout.origin(size.0);
@@ -912,6 +955,13 @@ pub enum BarWindow {
 const SELECTED_SIZE: (i32, i32) = (294, 158);
 const GARRISON_INSET: (i32, i32) = (298, 15);
 
+/// Under a closed bar (item 5562, §124.3; run2883b's packet): what the
+/// selected panel accepts at its corner, `<BUTTON name="queue_streamlined">`'s
+/// own rectangle from (0, 0) (`IFaceSelected::check_mouse_accept@00826d30`);
+/// and the garrison's left inset, four past `main_streamlined`'s 626.
+const CLOSED_SELECTED_TAKES: (i32, i32) = (61, 39);
+const CLOSED_GARRISON_LEFT: i32 = 630;
+
 fn at_bar((bx, by): (i32, i32), (x0, y0, x1, y1): left::Span) -> crate::hud::Rect {
     crate::hud::Rect {
         x: bx + x0,
@@ -946,7 +996,13 @@ pub struct Panels {
 ///
 /// Not built: the display's reveal (`semaphore & 0x50`), which shows any
 /// player's; and the group of Libraries alone, read and not run.
+///
+/// Under a closed bar the two side windows stand only for a selection
+/// [`interface_shows`] answers for (item 5562, §124.3).
 pub fn panels(world: &crate::world::World, input: &crate::input::Input) -> Panels {
+    if input.bar_closed && !interface_shows(world, input) {
+        return Panels::default();
+    }
     let sim = world.runner.sim();
     let who = input.player;
     let mut p = Panels::default();
@@ -997,6 +1053,79 @@ pub fn panels(world: &crate::world::World, input: &crate::input::Input) -> Panel
     p
 }
 
+/// **`GroupData::show_interface@0070ce70`** (item 5562, §124.6), asked
+/// under a closed bar alone: the console's own group with a captain in it;
+/// another's for a finished building that the console, or a leader in
+/// mutual alliance with it, has infiltrated. Another's unit never: its
+/// slot `+0xdc` returns 0. Not built: the build page with nobody selected
+/// (`BUILD_OPTIONS`). One reading but for a city of the console's own and
+/// nobody (run2883b, run2883).
+fn interface_shows(world: &crate::world::World, input: &crate::input::Input) -> bool {
+    let sim = world.runner.sim();
+    let who = input.player;
+    input.selection.iter().any(|o| {
+        let building = sim
+            .buildings
+            .iter()
+            .find(|b| b.owner == o.who && b.index == o.o && b.alive);
+        if o.who == who {
+            return building.is_some()
+                || sim
+                    .units
+                    .iter()
+                    .any(|u| u.alive() && u.owner == o.who && u.index == o.o && u.captain);
+        }
+        building.is_some_and(|b| {
+            b.active
+                && (0..8u8)
+                    .any(|l| l != o.who && b.infiltrated & (1 << l) != 0 && sim.is_ally(who, l))
+        })
+    })
+}
+
+/// **How far right of its open place the minimap stands** (item 5562,
+/// §124.3): nothing under an open bar; under a closed one
+/// `IFaceMainBase::update_visibility@00811d40` moves `mid_window` until its
+/// right edge is `right_window_rect`'s. The mouse and the picture both take
+/// it from the open bar's place.
+pub fn bar_shift(
+    world: &crate::world::World,
+    input: &crate::input::Input,
+    size: (i32, i32),
+) -> i32 {
+    if !input.bar_closed {
+        return 0;
+    }
+    console_frame(world, input.player)
+        .and_then(|f| Some(f.right.window(size.0)?.2 - f.size.0 - f.mid_window.0))
+        .unwrap_or(0)
+}
+
+/// **Whether a closed minimap's window takes a pixel** (item 5562,
+/// §124.6): `IFaceMiniMap::check_mouse_accept@00815360` hands its own
+/// coordinates to the map's test, so it takes the map's quad laid at the
+/// window's corner, and only inside its own rectangle. `None` with the
+/// bar open, or off the rectangle: the window is not asked.
+pub fn closed_minimap_takes(
+    world: &crate::world::World,
+    input: &crate::input::Input,
+    size: (i32, i32),
+    (x, y): (i32, i32),
+) -> Option<bool> {
+    if !input.bar_closed {
+        return None;
+    }
+    let frame = console_frame(world, input.player)?;
+    let x = x - bar_shift(world, input, size);
+    let window = at_bar(frame.origin(size), (0, 0, frame.size.0, frame.size.1));
+    if !window.contains(x, y) {
+        return None;
+    }
+    let back = world.minimap.as_ref()?;
+    let (x, y) = (x + frame.map.0, y + frame.map.1);
+    Some(crate::minimap::quad_accepts(size, back.extent, x, y))
+}
+
 /// **The bar's windows on a `size` screen**, a child ahead of its parent
 /// (item 5517, §115.8): the first that contains a pixel has it, and where
 /// none does the console has it, for the left two's parents pass a pixel
@@ -1016,6 +1145,7 @@ pub fn bar_windows(
     let b = frame.bar_origin(size);
     let o = frame.origin(size);
     let map = (0, 0, frame.size.0, frame.size.1);
+    let closed = input.bar_closed;
     let mut v = Vec::new();
     if shown.options {
         v.push((BarWindow::Options, at_bar(b, frame.options)));
@@ -1023,8 +1153,23 @@ pub fn bar_windows(
     if shown.library {
         v.push((BarWindow::Options, at_bar(b, frame.left_window)));
     }
-    v.push((BarWindow::MiniMap, at_bar(o, map)));
-    if let Some(right) = frame.right.window(size.0) {
+    // Closed, the minimap's window is no rectangle to the mouse
+    // ([`closed_minimap_takes`]), and the right parent takes nothing.
+    if !closed {
+        v.push((BarWindow::MiniMap, at_bar(o, map)));
+    }
+    if let Some((_, y0, x1, y1)) = frame.right.window(size.0).filter(|_| closed) {
+        let (x0, x1) = (frame.left_window.2, x1 - frame.size.0);
+        if shown.selected {
+            let (w, h) = CLOSED_SELECTED_TAKES;
+            v.push((BarWindow::Selected, at_bar(b, (x0, y0, x0 + w, y0 + h))));
+        }
+        if shown.garrison {
+            let garrison = (x0 + CLOSED_GARRISON_LEFT, y0, x1 - GARRISON_INSET.1, y1);
+            v.push((BarWindow::Garrison, at_bar(b, garrison)));
+        }
+    }
+    if let Some(right) = frame.right.window(size.0).filter(|_| !closed) {
         let (x0, y0, x1, y1) = right;
         if shown.selected {
             let selected = (x0, y0, x0 + SELECTED_SIZE.0, y0 + SELECTED_SIZE.1);
@@ -1094,7 +1239,10 @@ fn mini_library_button(size: (i32, i32)) -> crate::hud::Rect {
 /// ours presses since item 5560); the mini
 /// library's; the queue column's ([`column`], item 5542), which ours does
 /// not draw; and the selected panel's, one for its object or one a member.
-/// A press on one is the button's, and never the world's.
+/// A press on one is the button's, and never the world's. A closed bar
+/// (item 5562, §124.3) keeps `display`, the strip's, the mini library's and
+/// the column's: the rest are hidden, and the selected panel's stand where
+/// it takes no pixel.
 pub fn drawn_buttons(
     world: &crate::world::World,
     input: &crate::input::Input,
@@ -1105,22 +1253,25 @@ pub fn drawn_buttons(
         return Vec::new();
     };
     let (b, o) = (frame.bar_origin(size), frame.origin(size));
-    let mut v: Vec<_> = frame
-        .buttons
-        .iter()
-        .map(|((x, y, w, h), _)| at_bar(o, (*x, *y, x + w, y + h)))
-        .chain([at_bar(b, frame.pause)])
-        .collect();
     let right = &frame.right;
-    let bar = right.button_spans(size.0).into_iter();
-    v.extend(bar.chain(right.display_span(size.0)).map(|s| at_bar(b, s)));
-    if let Some(two) = frame.caps.as_ref().and_then(|c| c.layout.buttons(size)) {
-        v.extend(two.map(|s| at_bar((0, 0), s)));
+    let mut v = Vec::new();
+    if !input.bar_closed {
+        let map = frame.buttons.iter();
+        v.extend(map.map(|((x, y, w, h), _)| at_bar(o, (*x, *y, x + w, y + h))));
+        v.push(at_bar(b, frame.pause));
+        v.extend(right.button_spans(size.0).into_iter().map(|s| at_bar(b, s)));
+        if let Some(two) = frame.caps.as_ref().and_then(|c| c.layout.buttons(size)) {
+            v.extend(two.map(|s| at_bar((0, 0), s)));
+        }
     }
+    v.extend(right.display_span(size.0).map(|s| at_bar(b, s)));
     v.extend(strip_buttons(world, input).into_iter().map(|(_, r)| r));
     v.push(mini_library_button(size));
     let column = column::laid(world.runner.sim(), who, input.prefs.prefs, size.0);
     v.extend(column.into_iter().map(|(_, r)| r));
+    if input.bar_closed {
+        return v;
+    }
     if let (Some(l), Some(w), Some(p)) = (
         &frame.selected,
         right.window(size.0),
@@ -1134,6 +1285,18 @@ pub fn drawn_buttons(
         v.extend(spans.into_iter().map(|s| at_bar(at, s)));
     }
     v
+}
+
+/// **`display`'s rectangle on a `size` screen** (item 5562, §124.6), the
+/// button that closes the bar and opens it; the same either way.
+pub fn display_button(
+    world: &crate::world::World,
+    input: &crate::input::Input,
+    size: (i32, i32),
+) -> Option<crate::hud::Rect> {
+    let frame = console_frame(world, input.player)?;
+    let span = frame.right.display_span(size.0)?;
+    Some(at_bar(frame.bar_origin(size), span))
 }
 
 /// **The slots the window lays for `input`** (item 5392,
@@ -1163,6 +1326,11 @@ pub fn laid_cells(
     size: (i32, i32),
 ) -> Vec<crate::hud::Cell> {
     let who = input.player;
+    // Item 5562: a closed bar's left window is hidden with its panels, and
+    // the skull stands where the selected panel takes no pixel.
+    if input.bar_closed && !interface_shows(world, input) {
+        return Vec::new();
+    }
     let mut cells = match console_frame(world, who) {
         Some(frame) => match &frame.slot_art {
             Some(art) => cells_of(&frame, art, laid_slots(world, input), size),
@@ -1170,7 +1338,9 @@ pub fn laid_cells(
         },
         None => Vec::new(),
     };
-    cells.extend(disband_cell(world, who, &input.selection, size));
+    if !input.bar_closed {
+        cells.extend(disband_cell(world, who, &input.selection, size));
+    }
     cells
 }
 
