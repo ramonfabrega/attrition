@@ -52,19 +52,16 @@ impl App {
     /// **The hit test asks the minimap's `check_mouse_accept@008c7cb0`**
     /// (run, item 5494, §115.2), which writes `moving_cam` 0 for a pixel
     /// off its quad (:118); the walk reaches it only inside the minimap
-    /// window's rect, the quad's bounding box, so a pixel of the main view
+    /// window's rect, so a pixel of the main view
     /// leaves the follow standing.
     pub(super) fn map_refuses(&mut self, (x, y): (i32, i32)) {
         let Some(size) = self.size() else {
             return;
         };
-        let quad = minimap::quad(size);
-        let inside = |p: i32, corner: fn(&(i32, i32)) -> i32| {
-            quad.iter().any(|c| corner(c) <= p) && quad.iter().any(|c| p < corner(c))
-        };
+        let ((left, top), (w, h)) = (minimap::origin(size), minimap::WINDOW);
         if self.modal().is_none()
-            && inside(x, |c| c.0)
-            && inside(y, |c| c.1)
+            && (left..left + w).contains(&x)
+            && (top..top + h).contains(&y)
             && !self.on_minimap((x, y))
         {
             self.minimap_held = false;
