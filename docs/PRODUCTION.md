@@ -1373,6 +1373,16 @@ in the order they came in, and pick **one** plane unless shift (or
   group of the chosen, §31's strike from inside a base or a strike's
   re-point.
 
+**A strike while the rush rules bar war orders nothing, whoever owns the
+target** (item 5528, `action_launch_flight:294`-`:302`): the `ATTACK` arm
+inlines `Game::war_allowed` ahead of `valid_target`, with no `is_ally`
+beside it, so every plane is passed over, for one's own and an ally's unit
+too, with shift or without. `action_flight`'s own test (`6fbe61`), which
+does exempt an ally's, is never reached from a building then. Run on the
+original: `RUSH_RULES` 7 at age 6, the player's own target, shift 0 and 1,
+`action_flight` never; at age 7, or with no rule, once. `MOVE_TO` asks
+nothing.
+
 **Action 3 at an Airbase** (`Group::action_gather_point@006ff1b0`,
 `6ff34d`..`6ffa71`): each member that `is(0x1bf)` takes the point
 `(captain, who)` — `QUEUE_LAST` under shift — and its hangar walk gives

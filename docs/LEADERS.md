@@ -3264,7 +3264,9 @@ is a no-op for all three leaves. Live callers:
   (idx, holder))` runs, and if its hit's flag word is negative, that hit's
   holder becomes `A`. `lost_a_city(O, 1, 1, A)` follows. When the closing
   Forbidden City is not active, the arm calls
-  `UnbuiltWonders::remove_unbuilt_wonder` instead.
+  `UnbuiltWonders::remove_unbuilt_wonder` instead. Under `elimination` 3 the
+  arm walks each holder's slots below its `city_num` instead (`:414`,
+  `:425`; items 5510 and 5528, `docs/RECGAME.md` §213).
 
 Within the loss, in order:
 

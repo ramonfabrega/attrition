@@ -18019,7 +18019,7 @@ mint; the thirty-eighth's pages are items 5518 and 5521. The lines are
 reading-backed, held against the decompile export. Which
 ways have fired is read off ours' end of each closed game (`game_end::ENDS`),
 whose tick the original's receipt confirms and whose winner it does not. The
-declaration is held against the value sweep's own files. No game is taken yet.*
+declaration is held against the value sweep's own files.*
 
 **The ways** (`GameDaemon::process_victory@00730ef0`, over the 151 closed games
 of the thirty-six batteries):
@@ -18053,8 +18053,7 @@ of the thirty-six batteries):
 | economy | a leader's own income, no teams | `:713` | none: the thirty-eighth's |
 
 **The list is counted** (item 5510, `the_ways_to_an_end_are_counted`): 47 ways,
-31 of `process_victory` and 16 outside it. The 24 this section opened with was
-printed and never asserted, so deleting a way passed. Eight of the 31 are
+31 of `process_victory` and 16 outside it. Eight of the 31 are
 branches a finished game's end cannot tell (`UNFIRED`): the ties, a round put
 off, a later round by teams, and the wonder at once with one nation (`:141`).
 
@@ -18089,9 +18088,11 @@ type 0 there is the last unit's.
   `race == who` at `City::close@00737550:89`, a city *assimilated* to its owner:
   one taken and not yet assimilated costs nothing, the last one too.
 - **A Forbidden City closed under 3** (`Build::close@00628980:395`-`:424`): the
-  owner loses every live city it founded, holder by holder.
+  owner loses each live city it founded, holder by holder, **in the slots
+  below its `city_num`** (5528, run): a dead one hides the last.
 - **The last unit**: `+0x93c` and the city count at 0, no captor. It asks
-  nothing of a leader already defeated, and a decoy's close asks it too.
+  nothing of a leader already defeated; a decoy's close asks it too, and a
+  spent missile's (item 5528, run).
 - **The Tech Race**, with its grant in peace (`Build::queue_up@00620f40:163`-
   `:173`): while the rush rules bar war the ending age is gained as it is
   queued, ahead of the price and of `could_queue`.
@@ -18099,8 +18100,7 @@ type 0 there is the last unit's.
   defeat leaves; `Game::wonder_winning@005948a0:21` alone asks for a live seat.
 - **One field holds a team**: `Sim::set_team` writes `leaders.team`, and every
   reader in play asks `Sim::get_team`. Beside two teamed seats a seat on none
-  now reads 8 from frame 0, so slot 0 there is no defender under `GAME_RULES` 8
-  (closes 5485a and 5489a). `build_sim` and the army harness seat their teams.
+  now reads 8 from frame 0, so slot 0 there is no defender under `GAME_RULES` 8. `build_sim` and the army harness seat their teams.
 
 The eight declared games still close as `PREDICTED` says.
 

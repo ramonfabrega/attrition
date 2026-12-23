@@ -70,6 +70,17 @@ impl Sim {
             .unwrap_or(who)
     }
 
+    /// The record in slot `slot` of `who`'s own city list, dead or alive. A
+    /// dead record keeps its owner and `Cities::init_city@007352c0` takes the
+    /// first dead one again, so a slot is the place among `who`'s records.
+    fn city_in_slot(&self, who: Player, slot: usize) -> Option<usize> {
+        let cities = self.cities.cities.iter().enumerate();
+        cities
+            .filter(|(_, c)| c.owner == who)
+            .nth(slot)
+            .map(|(k, _)| k)
+    }
+
     /// Whether `who` holds an active Forbidden City: `has_wonder(who, 0x213)`
     /// is 1 (2 is Conquer the World's bit alone).
     pub(crate) fn holds_forbidden_city(&self, who: Player) -> bool {
@@ -215,7 +226,12 @@ impl Sim {
     /// active one closing while another leader holds the owner's former
     /// capital is the capital's loss, then `lost_a_city(O, 1, 1, A)`. Under
     /// `ELIMINATION` 3 (`:395`-`:424`) it is `lost_a_city(O, 0, 1, j)` instead
-    /// for every live city `O` founded, `j` its holder, slot by slot.
+    /// for a live city `O` founded, `j` its holder, slot by slot.
+    ///
+    /// **That walk is bounded by `j`'s city count** (item 5528, `:414` and
+    /// `:425`): `city_num` (`+0x3f8`), where `find_capital` and `defeat_by`
+    /// walk to `city_mark` (`+0x408`). A dead low slot hides the high ones,
+    /// the original's own defect, kept.
     ///
     /// SEAM: tribe bonus `0x17`'s second `find_capital` and
     /// `semaphore[1] & 8` are not carried.
@@ -226,11 +242,16 @@ impl Sim {
         }
         if self.ai.lobby.elimination == 3 {
             for j in 0..self.leaders.endgame.len().min(8) as Player {
-                for c in 0..self.cities.cities.len() {
-                    let city = &self.cities.cities[c];
-                    if city.alive && city.owner == j && city.founder == who {
+                // Both read afresh each step: a defeat hands `who`'s cities over.
+                let mut slot = 0;
+                while slot < self.city_num(j) as usize {
+                    if self.city_in_slot(j, slot).is_some_and(|c| {
+                        let city = &self.cities.cities[c];
+                        city.alive && city.founder == who
+                    }) {
                         self.lost_a_city(who, false, true, Some(j));
                     }
+                    slot += 1;
                 }
             }
             return;
