@@ -499,12 +499,12 @@ pub(crate) const THIRTY_NINTH_ARMS: [Arms; 8] = [
         ("patrol", &[("a patrol given", 28)]),
         ("form", &[("formed, the patrol kept", 28)]),
         ("halt", &[("every order dropped", 28)]),
-        ("attack_ground", &[("the ground arm", 4)]),
+        ("attack_ground", &[("nobody ordered", 4)]),
         ("alarm", &[("the bell", 5), ("the all-clear", 2)]),
         ("recall", &[("the rally cleared", 7)]),
         ("treaty", &[("asked", 12)]),
         ("tribute", &[("offered", 1)]),
-        ("accept", &[("committed", 3)]),
+        ("accept", &[("committed", 2), ("refused", 1)]),
         ("demand_tribute", &[("offered", 10)]),
         ("clear_tributes", &[("the record cleared", 10)]),
         ("clear_all", &[("the record cleared", 10)]),
@@ -513,11 +513,14 @@ pub(crate) const THIRTY_NINTH_ARMS: [Arms; 8] = [
             "reject",
             &[("withdrawn, code 0", 1), ("refused, code 2", 1)],
         ),
-        ("declare", &[("refused", 8), ("war", 1)]),
+        ("declare", &[("refused", 9)]),
         ("chat_set", &[("a status changed", 38)]),
         ("ping", &[("an ally's army sent", 4)]),
         ("eject_all", &[("the garrison sent out", 6)]),
-        ("stop_spell", &[("a cast stopped", 38)]),
+        (
+            "stop_spell",
+            &[("a cast stopped", 30), ("no cast stopped", 8)],
+        ),
     ],
 ];
 
@@ -546,7 +549,8 @@ pub(crate) const THIRTY_NINTH_MLRS: [&[i32]; 8] = [
 /// and row 2029's five on 19,682 to 22,082, past its units' on 17,961 (item
 /// 5588). Row
 /// 2024's one, on 14,700, is the original's too: every line agrees for 460
-/// states after it (item 5571). Any other
+/// states after it (item 5571), and so are row 2031's two, whose row is
+/// whole (item 5573). Any other
 /// skip on a state the walk shares with the original is a defect of ours.
 #[cfg(test)]
 const THIRTY_NINTH_SKIPS: [&[(&str, usize)]; 8] = [
@@ -557,7 +561,7 @@ const THIRTY_NINTH_SKIPS: [&[(&str, usize)]; 8] = [
     &[("patrol", 1), ("stop_spell", 7)],        // row 2028
     &[],                                        // row 2029
     &[],                                        // row 2030
-    &[],                                        // row 2031
+    &[("stop_spell", 2)],                       // row 2031
 ];
 
 /// **The thirty-ninth's rows, as declared** (item 5531, before any file): each

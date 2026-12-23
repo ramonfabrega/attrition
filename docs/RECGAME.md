@@ -18928,7 +18928,9 @@ never sent there.
 | `stop_spell` | a cast stopped | 38 | 17 | 16 | 38 | 38 | 38 | 38 | 38 |
 | `siege_attack` | the siege attacks, it walks up | 16, 9 | 6, 0 | 5, 0 | 12, 3 | - | 20, 5 | - | - |
 
-**The table is the declaration's walks.** Rows 2024 to 2028 moved again with §224, late packages naming units our walk no
+**The table is the declaration's walks.** Row 2031's moved with §227: its four `attack_ground` order nobody, one of its three
+`accept` and all nine `declare` are refused, eight of its 38 `stop_spell` stop no cast, and the stream skips two of those. Rows
+2024 to 2028 moved again with §224, late packages naming units our walk no
 longer holds; the arms as they stand are `THIRTY_NINTH_ARMS`, and what the stream skips is `THIRTY_NINTH_SKIPS`.
 
 **Every kind acts on three files or more**, `flight` on exactly three. Rows 2024 to 2026 hold all 24 kinds acting.
@@ -18951,7 +18953,7 @@ read. `THIRTY_NINTH_MLRS` names the ~~36~~ packages by frame, for the takes (32 
 - ~~What the original does on any of the eight~~ (§223.5). **What each first parting is**, the styles 8 and 11 first of all.
 - **An alliance ended by an order is reached by no row.** Each lobby holds an ally, but the rule declares war on a seat at
   peace and never on the ally. The next rule's.
-- **Why `declare` is refused** on row 2030 (eight of eight) and on row 2031 (eight of nine). They are the two rows on
+- **Why `declare` is refused** on row 2030 (eight of eight) and on row 2031 (~~eight~~ nine of nine, §227). They are the two rows on
   standard resources, so its price is the guess; it was not read.
 - Why no plane is ready for a `flight` on rows 2027 and 2029, where a `launch_patrol` finds one.
 
