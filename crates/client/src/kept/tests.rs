@@ -1,5 +1,5 @@
 use super::*;
-use crate::driven::{Driver, ch, named};
+use crate::driven::{Driver, named};
 use rondata::recgame;
 use winit::keyboard::NamedKey;
 
