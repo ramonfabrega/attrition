@@ -6518,8 +6518,11 @@ impl Input {
     ///   issues `follow`; else the ground, `move_to(MOVE_TO, drag_form,
     ///   drag_form_mod)`. Mode 1, with a member that attacks, takes
     ///   another slot's unit or building (the attack search, which skips
-    ///   one's own buildings) for `attack(ignore 0)`, then one's own unit
-    ///   for `guard`, else the ground, `move_to(ATTACK_TO, −1, −1)`. Both
+    ///   one's own buildings) for `attack(ignore 0)` where the slot sees it
+    ///   and the press's `move_to(MOVE_TO)` where it does not (:2712), then
+    ///   one's own unit for `guard`, else the ground, `move_to(ATTACK_TO,
+    ///   −1, −1)`; with no member that attacks, another slot's unit takes
+    ///   `follow` and its building the ground's (item 5581, §133). Both
     ///   modes skip the dispatch's ctrl, spy, gather, build, repair and
     ///   garrison arms, each of which asks mode 0.
     /// - **Repair** `reset`s unless ctrl or shift is held, then takes one's
@@ -6588,19 +6591,22 @@ impl Input {
                 }
             }
         } else {
-            match view.look(
-                Eyes {
-                    who: self.player,
-                    all: false,
-                },
-                x,
-                y,
-                false,
-            ) {
-                Some(Hit::Enemy { id, .. }) => Command::Attack {
+            let attacks = view.attacks(&self.selection);
+            match view.look(self.eyes(), x, y, false) {
+                Some(Hit::Enemy { id, .. }) if attacks && view.seen(id) => Command::Attack {
                     ox: i32::from(id.o),
                     whom: i32::from(id.who),
                     ignore: 0,
+                    queued,
+                },
+                // The attack arm's own `is_seen` (:2712): the press's move.
+                Some(Hit::Enemy { .. }) if attacks => {
+                    let (form, width) = self.drag_form.unwrap_or((0, -1));
+                    move_to(ground_at(view, x, y)?, form, width, queued)
+                }
+                Some(Hit::Enemy { id, unit: true }) => Command::Follow {
+                    ox: i32::from(id.o),
+                    whom: i32::from(id.who),
                     queued,
                 },
                 Some(Hit::Friend(id)) => Command::Guard {
@@ -22754,7 +22760,7 @@ barracks 0 0/2001 seen 1130,146 000101dc071680100000806d00000200000000000000 000
     /// **`RIGHT_PRESS_AGREED`**: of [`RIGHT_PRESS_ACTS`], those ours mints
     /// byte for byte on every row; and of [`RIGHT_PRESS`]'s rows under the
     /// reveal, the fog and with the seat beaten, those ours mints.
-    const RIGHT_PRESS_AGREED: (usize, [usize; 3]) = (2, [40, 48, 40]);
+    const RIGHT_PRESS_AGREED: (usize, [usize; 3]) = (3, [50, 52, 50]);
 
     /// **The right press and the picks against the original's packet**
     /// (item 5581, §133), on ours' walk of run1164's game under the
