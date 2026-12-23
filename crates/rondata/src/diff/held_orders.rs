@@ -410,6 +410,39 @@ pub(super) fn effects(
             }
         }
         let done = stream.apply(frame, &mut built);
+        if std::env::var_os("RON_PROBE_SIEGE").is_some() {
+            for o in here {
+                if let [Command::Group { objects, .. }, Command::SiegeAttack { .. }] =
+                    o.2.as_slice()
+                {
+                    let s = &built.sim;
+                    let who: Vec<String> = (0..s.units.len())
+                        .filter(|&u| {
+                            s.units[u].owner == 0
+                                && s.units[u].alive()
+                                && objects.contains(&s.units[u].index)
+                                && s.is_siege_unit(u)
+                        })
+                        .map(|u| {
+                            let ti = s.units[u].ty.map(|t| s.tables.unit_types[t].type_index);
+                            let os: Vec<String> = s.units[u]
+                                .orders
+                                .iter()
+                                .map(|o| {
+                                    format!("{:?}", o.body)
+                                        .split(['(', ' '])
+                                        .next()
+                                        .unwrap()
+                                        .to_string()
+                                })
+                                .collect();
+                            format!("{ti:?}{os:?}")
+                        })
+                        .collect();
+                    println!("SIEGE {} {frame} {who:?}", rec.options[1]);
+                }
+            }
+        }
         for (kind, at) in at {
             let e = out.iter_mut().find(|e| e.kind == kind).expect("a twin");
             match e.arms.iter_mut().find(|a| a.0 == at) {
