@@ -490,6 +490,12 @@ fn a_peace_asked_of_a_stronger_leader_past_frame_9000_brings_goods() {
         sim.economy.holdings[1].available[1] = false;
     });
     assert_eq!(walked, ([0, 0, 300, 0, 200, 0], true));
+    // A stock of exactly a hundred is given; of ninety-nine, not.
+    let edge = gifted(9_000, 1, 0, &|sim: &mut Sim| {
+        sim.tech[2].epoch[COMMERCE] = 1;
+        sim.economy.ledgers[1].bucket = [100, 99, 5_000, 0, 0, 0];
+    });
+    assert_eq!(edge, ([100, 0, 100, 0, 0, 0], true));
     // Nothing to give: the peace is asked with nothing, the draw spent.
     let poor = gifted(9_000, 1, 0, &|sim: &mut Sim| {
         sim.economy.ledgers[1].bucket = [99; 6];
