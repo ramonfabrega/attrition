@@ -577,8 +577,11 @@ impl Sim {
             // `last_z`; `param_4`'s `Guy::set_angle(guy, +0x50, 1)` writes
             // `last_angle` (`+0x1c`) beside `angle`. So a unit walking on the
             // age's tick ends it with `last` on its point, not one step
-            // behind (run1591, frame 6537). An aircraft's figure 0 keeps
-            // `airframe.last_z`: the air arm's climb is not ported here.
+            // behind (run1591, frame 6537). An aircraft's figure 0 keeps its
+            // height in `airframe`: a helicopter climbs once more, inside a
+            // base or out, and every aircraft's `last_z` is its `z` (item
+            // 5582, `docs/RECGAME.md` §230).
+            self.seat_air_height(u, pos);
             let m = self.units[u].movement;
             for g in &mut self.units[u].guys {
                 g.parked = None;

@@ -725,6 +725,21 @@ impl Sim {
         af.z += (ground - af.z + 1000).clamp(-30, 30);
     }
 
+    /// **`Guy::set_new_location(guy 0, x, y, 1)` on an aircraft's height**
+    /// (`005d86f0:40`–`:69`): a helicopter's climb, then `param_3`'s
+    /// `last_z = z`, which a plane takes too though the arm writes it no
+    /// `z`. The two callers that hand a unit its own point reach it here:
+    /// a re-type (item 5233, `docs/RECGAME.md` §112) and an age (item 5582,
+    /// §230). Nothing on a unit of another domain.
+    pub(crate) fn seat_air_height(&mut self, u: usize, at: Pos) {
+        if self.unit_domain_of(u) != crate::territory::attrition::Domain::Air {
+            return;
+        }
+        self.helicopter_climb(u, at);
+        let af = &mut self.units[u].airframe;
+        af.last_z = af.z;
+    }
+
     /// `set_new_location(·, ·, 1, 1)` ([`Sim::set_new_location_turning`]): guy 0
     /// snapped to the heading, `last_angle` too, `dest_angle` left (item 4522,
     /// `docs/PRODUCTION.md`, "The push's angle").
