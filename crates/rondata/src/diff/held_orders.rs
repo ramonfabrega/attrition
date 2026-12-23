@@ -1037,12 +1037,15 @@ mod tests {
     /// 2,481 with the peace's one message (seat 5 to seat 1 on 1,720:
     /// `agendas[1]` ours 0, theirs 0x40; seat 1's `got_diplo_message` ours 0,
     /// theirs 1,720), then 2,481 -> 3,843 with a computer's own peace at war
-    /// (seat 1 to seat 2 on 2,480). The first parting is `units` on 2,501,
-    /// the state after the human's first `patrol`.
+    /// (seat 1 to seat 2 on 2,480), then 3,843 -> 5,682 (item 5547) with the
+    /// pass that goes on past an ally (slot 2 to slot 0 on 3,842:
+    /// `counteroffer[0]` ours 0, theirs 1; slot 0's `dip[2].agree` ours 1,
+    /// theirs 0). The first parting is `units` on 2,501, the state after the
+    /// human's first `patrol`.
     const TAKE: crate::diff::held_out::Score = crate::diff::held_out::Score {
         states: 24_001,
         agreed: [
-            4849, 6342, 24001, 9997, 6702, 6337, 6337, 3843, 6438, 16816, 6580, 6337,
+            4849, 6342, 24001, 9997, 6702, 6337, 6337, 5682, 6438, 16816, 6580, 6337,
         ],
         first: &[
             ("units", (2501, Some(1067990240), 2782886348)),
@@ -1051,11 +1054,35 @@ mod tests {
             ("deaths", (6416, Some(2885566884), 3135320744)),
             ("groups", (6337, Some(3653753444), 2953697890)),
             ("guys", (6337, Some(2244746503), 245441638)),
-            ("leaders", (3843, Some(132536350), 2318817310)),
+            ("leaders", (5682, Some(980322706), 2866513216)),
             ("cities", (6436, Some(1233034360), 3465256034)),
             ("items", (6690, Some(1388127288), 1411195968)),
             ("goods", (6580, Some(498119192), 532722208)),
             ("world", (6337, Some(2395569761), 3726343637)),
+        ],
+        over: None,
+    };
+
+    /// **Item 5529's file against the original** (run2877, item 5547): the
+    /// same two leaves as item 5522's, `leaders` 3,843 -> 5,682 by the same
+    /// pass; run2878's ranges agree whole on 3,840 to 4,093.
+    const TAKE_SECOND: crate::diff::held_out::Score = crate::diff::held_out::Score {
+        states: 24_001,
+        agreed: [
+            5557, 6372, 24001, 9519, 7230, 6337, 6337, 5682, 6481, 13464, 6838, 6337,
+        ],
+        first: &[
+            ("units", (2501, Some(1067990240), 2782886348)),
+            ("builds", (6358, Some(1478776911), 137779726)),
+            ("ammo", (6392, Some(1844054793), 1)),
+            ("deaths", (6404, Some(2154003318), 4268649737)),
+            ("groups", (6337, Some(1305161859), 605106305)),
+            ("guys", (6337, Some(3292461730), 2364146899)),
+            ("leaders", (5682, Some(760777465), 3226830503)),
+            ("cities", (6481, Some(2604702251), 3060111879)),
+            ("items", (6793, Some(2104242676), 2161914364)),
+            ("goods", (6658, Some(1868607801), 478065081)),
+            ("world", (6337, Some(1500276784), 445081508)),
         ],
         over: None,
     };
@@ -1066,16 +1093,28 @@ mod tests {
     /// partings printed.
     #[test]
     fn the_orders_file_scores_as_pinned() {
+        file_scores(FILE, "run2866", &TAKE);
+        let parts = TAKE.first.iter().map(|f| f.1.0).min();
+        assert!(parts > Some(FOUND.0), "past {FOUND:?}, as found");
+    }
+
+    /// **Item 5529's file scores as pinned** (run2877).
+    #[test]
+    fn the_second_orders_file_scores_as_pinned() {
+        file_scores(SECOND.name, "run2877", &TAKE_SECOND);
+    }
+
+    fn file_scores(name: &str, run: &str, want: &crate::diff::held_out::Score) {
         use crate::diff::held_out::{First, held_verdict};
         let Some(inst) = crate::testenv::install() else {
             return;
         };
         let golden =
             std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default()).join("ron-golden");
-        let file = crate::testenv::experiment(&golden.join("recordings"), FILE);
-        let take = crate::testenv::experiment(&golden, "run2866/map-7/rontrace.log");
+        let file = crate::testenv::experiment(&golden.join("recordings"), name);
+        let take = crate::testenv::experiment(&golden, &format!("{run}/map-7/rontrace.log"));
         let (Some(file), Some(take)) = (file, take) else {
-            eprintln!("skipping: no {FILE} or no run2866 take");
+            eprintln!("skipping: no {name} or no {run} take");
             return;
         };
         let score = crate::checksum::playback::compare_until(inst.root(), &file, &take, None)
@@ -1086,14 +1125,12 @@ mod tests {
             .filter_map(|(l, f)| f.map(|f| (l.0, f)))
             .collect();
         let got = (score.states, score.agreed, first, score.over);
-        eprintln!("ORDERS FILE run2866: {got:?}");
-        let (fails, drift) = held_verdict(&TAKE, &got);
+        eprintln!("ORDERS FILE {run}: {got:?}");
+        let (fails, drift) = held_verdict(want, &got);
         for d in &drift {
-            eprintln!("ORDERS FILE DRIFT: {d} (printed, not held)");
+            eprintln!("ORDERS FILE {run} DRIFT: {d} (printed, not held)");
         }
-        assert!(fails.is_empty(), "{}", fails.join("; "));
-        let parts = TAKE.first.iter().map(|f| f.1.0).min();
-        assert!(parts > Some(FOUND.0), "past {FOUND:?}, as found");
+        assert!(fails.is_empty(), "{run}: {}", fails.join("; "));
     }
 
     /// The file's name under `~/ron-golden/recordings`.
