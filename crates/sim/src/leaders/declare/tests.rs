@@ -164,3 +164,26 @@ fn the_allies_tail_takes_one_side_s_ally_only() {
     sim.action_declare(1, 2, 0, true, false);
     assert_eq!(sim.diplos(0, 2), 0, "the declarer's ally");
 }
+
+/// **A defeated ally is pulled in too** (item 5548, `docs/RECGAME.md` §217):
+/// the tail asks the third party's `leader_flags & 1`, the seat, which a
+/// defeat keeps (`Leader::action_declare@006dab50:163`). The declarer's
+/// ally live and defeated is sent to war with the target, unseated it is not.
+#[test]
+fn a_declaration_moves_a_defeated_ally_s_diplomacy() {
+    let got = |defeated: bool, seated: bool| {
+        let mut sim = three();
+        // The table's order puts the third party last, so it can be unseated.
+        sim.set_diplo(0, 1, 1);
+        sim.set_diplo(0, 2, 2);
+        sim.leaders.defeated[2] = defeated;
+        if !seated {
+            sim.territory.players.truncate(2);
+        }
+        sim.action_declare(0, 1, 0, true, false);
+        (sim.diplos(2, 1), sim.diplos(1, 2), sim.diplos(0, 2))
+    };
+    assert_eq!(got(false, true), (0, 0, 2), "live");
+    assert_eq!(got(true, true), (0, 0, 2), "defeated");
+    assert_eq!(got(false, false), (1, 1, 2), "unseated");
+}
