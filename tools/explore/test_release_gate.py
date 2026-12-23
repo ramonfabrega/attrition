@@ -4072,6 +4072,86 @@ class SplitFilter(unittest.TestCase):
                       'the booking gate (DECISIONS 132 §6)\n', out)
 
 
+class DiffOwesOnALane(unittest.TestCase):
+    """The tranche of 2026-12-23: item 5530 reworded one string of
+    `crates/rondata/src/input.rs`, the client's `driven::effects` pins it,
+    and the lane's gate left the client crate whole. `gate-5530-5555-5558`
+    was red on it after 24 minutes."""
+
+    INPUT = 'crates/rondata/src/input.rs'
+    CRATES = {'client': {'driven::effects::every_minted_kind_is_asked_for_its_effect': False,
+                         'driven::grid::the_strip': False, gate.CLOCK_TEST: False, 'shared::a': False},
+              'rondata': {WORD[0]: False, 'shared::a': False}, 'sim': {'ai::a': False}}
+    LOG = 'test driven::effects::every_minted_kind_is_asked_for_its_effect ... ok\n' + GREEN_LOG
+
+    def lane(self, touched, tests=tuple(WORD), log=None, **kw):
+        kw.setdefault('isolated', False)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp); (path/'Data').mkdir(); (path/'Data/rules.xml').touch()
+            calls = []
+            def run(command, **kwargs):
+                write_check_log(gate, command, kwargs)
+                calls.append(command)
+                if '--release' in command:
+                    release_ran(kwargs, log=log or self.LOG)
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out), \
+                    patch.object(gate, 'branch_paths', return_value=touched), \
+                    patch.object(gate, 'row_only_edits', return_value=set()), \
+                    patch.object(gate, 'game_end_moves', return_value=[]), \
+                    patch.object(gate, 'crate_tests', return_value=self.CRATES):
+                gate.gate(path, report_dir=path/'report', run=run, test_threads=4, git=UNMOVED, lane=True,
+                          tests=list(tests), whole_lock=path/'whole-lane.lock', **kw)
+            policy = json.loads((path/'report/gate-policy.json').read_text())
+        return calls, policy, out.getvalue()
+
+    def test_a_path_s_owed_filter_joins_the_word_and_its_crate_runs_that_alone(self):
+        for isolated in (False, True):
+            with self.subTest(isolated=isolated):
+                calls, policy, out = self.lane([self.INPUT, 'docs/RECGAME.md'], isolated=isolated)
+                command = release_of(calls)
+                self.assertIn('Diff owes: driven::effects (crates/rondata/src/input.rs)\n', out)
+                self.assertEqual(policy['lane']['tests'], [*WORD, 'driven::effects'])
+                self.assertEqual(policy['lane']['owes'], {'driven::effects': [self.INPUT]})
+                self.assertEqual(left_packages(command), ['sim'])
+                skipped = skips_of(command)
+                self.assertNotIn('driven::effects::every_minted_kind_is_asked_for_its_effect', skipped)
+                self.assertIn('driven::grid::the_strip', skipped)
+                self.assertIn(gate.CLOCK_TEST, skipped)
+                # A name another crate's tests bear too is skipped in neither.
+                self.assertNotIn('shared::a', skipped)
+                self.assertFalse(any(gate.is_clock(c) for c in calls), 'the clock stays the booking gate\'s')
+                self.assertEqual(policy['lane']['client_crate'], 'driven::effects alone, the rest left to the booking gate')
+                self.assertNotIn('Lane filter dropped', out)
+
+    def test_an_owed_filter_that_is_red_or_never_ran_is_the_lane_s_red(self):
+        with self.assertRaises(Exception) as raised:
+            self.lane([self.INPUT], log=GREEN_LOG)
+        self.assertIn('driven::effects', str(raised.exception))
+
+    def test_a_branch_that_touches_no_such_path_owes_nothing(self):
+        for touched in (['crates/rondata/src/lobby.rs'], None):
+            calls, policy, out = self.lane(touched, log=GREEN_LOG)
+            self.assertNotIn('Diff owes:', out)
+            self.assertEqual(policy['lane']['owes'], {})
+            self.assertEqual(policy['lane']['tests'], WORD)
+        self.assertEqual(gate.diff_owes([self.INPUT], ['driven::effects']), {}, 'the word names it already')
+
+    def test_a_lane_that_keeps_the_client_runs_it_whole(self):
+        calls, policy, out = self.lane([self.INPUT, 'crates/client/src/driven.rs'])
+        self.assertIn('Diff owes: driven::effects', out)
+        self.assertNotIn('driven::grid::the_strip', skips_of(release_of(calls)))
+        self.assertEqual(policy['lane']['client_crate'], 'run')
+
+    def test_every_row_names_a_path_and_a_test_that_stand(self):
+        live = gate.crate_tests()
+        for path, filters in gate.DIFF_OWES.items():
+            self.assertTrue((gate.ROOT / path).exists(), path)
+            for f in filters:
+                self.assertTrue(any(f in n and not ignored for names in live.values()
+                                    for n, ignored in names.items()), f)
+
+
 class GameEndOnALane(unittest.TestCase):
     """DECISIONS 197 §2 (item 5363): a lane's gate runs `game_end::` only
     where its branch can move the pins; the booking gate runs it always."""
