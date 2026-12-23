@@ -15,7 +15,9 @@ use winit::keyboard::ModifiersState as M;
 
 const KEYS: u8 = 18;
 /// The table's rows pressed.
-const P32: usize = 293 + 60;
+const P32: usize = 293 + 60 + SEATS;
+/// [`seats`]' presses.
+const SEATS: usize = 6 * 8 + 3 * 18 + 3 * 10;
 const NONE: u32 = 0xbf80_0000;
 
 /// What stands after a press, and the orders it minted.
@@ -32,6 +34,8 @@ struct After {
     paused: bool,
     /// The diplomacy screen: shut, the overview, or a leader's negotiation.
     screen: Option<Option<u8>>,
+    /// The leader looked at, the one ordered for, and the drawn console.
+    seat: [u8; 3],
     minted: Vec<Vec<Command>>,
 }
 
@@ -69,6 +73,9 @@ fn stage_of(more: usize) -> Option<Stage> {
     let units = [0x32; 3].map(&mut unit);
     let squads = [82; 2].map(&mut unit);
     let own = |b: &&sim::Building| b.owner == 0 && b.alive;
+    // The driver's game starts revealed, and the table's worlds are not.
+    d.app.world.fog = Some(0);
+    let sim = d.app.world.runner.sim();
     let capital = sim.buildings.iter().find(own).expect("a capital").index;
     Some(Stage {
         d,
@@ -175,6 +182,7 @@ impl Stage {
             pan: a.feel.pan_to,
             paused: i.paused,
             screen: a.diplomacy.open.then_some(a.diplomacy.whom),
+            seat: [i.player, i.play, a.world.console],
             minted: a.minted[n..].iter().map(|o| o.2.clone()).collect(),
         }
     }
@@ -304,14 +312,12 @@ fn a_hot_key_does_by_a_press_what_the_original_s_table_says() {
             (&[a], false),
             (none, false),
             &|w| {
-                // F1's own arm, the person at leader 0: the capital, with
-                // no reset.
+                // F1's own arm, the person at leader 0: the capital.
+                reset(w);
+                w.selection.clear();
                 if key == 10 {
                     (w.selection, w.building) = (vec![capital], true);
                     w.camera = capital_at;
-                } else {
-                    reset(w);
-                    w.selection.clear();
                 }
             },
         );
@@ -407,6 +413,7 @@ fn a_hot_key_does_by_a_press_what_the_original_s_table_says() {
         }
     }
     nations(&mut judge);
+    seats(&mut judge);
     for (case, lines) in &red {
         println!("RED {case}: {} keys, {}", lines.len(), lines[0]);
     }
@@ -472,4 +479,147 @@ fn nations(judge: &mut dyn FnMut(&'static str, u8, &After, &After)) {
             judge(case, digit, &got, &want);
         }
     }
+}
+
+/// **An F key on another leader's console, and the way home**
+/// (`seat_keys.py`'s `seat`, `out`, `back` and `home` rows, §116.8 and
+/// §116.9), in a game of four: leader 2 defeated, nobody at 4 to 7.
+fn seats(judge: &mut dyn FnMut(&'static str, u8, &After, &After)) {
+    let Some(mut s) = stage_of(2) else {
+        return;
+    };
+    let a = s.units[0];
+    let sim = s.d.app.world.runner.sim_mut_for_a_test();
+    sim.leaders.defeated[2] = true;
+    for l in 0..4 {
+        for m in 0..4 {
+            sim.leaders.treaties[l][m] |= 1;
+        }
+    }
+    let first: Vec<Option<(i32, i32)>> = (0..4)
+        .map(|l| {
+            let b = sim.building_by_o(l, 2000)?;
+            Some((sim.buildings[b].pos.x, sim.buildings[b].pos.y))
+        })
+        .collect();
+    assert!(first.iter().all(Option::is_some), "each leader's capital");
+    // Each world, and whether an F key opens on a computer's leader.
+    let worlds = [
+        ("F, neither bit", false),
+        ("F, revealed", true),
+        ("F, decided", true),
+        ("F, the person out", true),
+        ("F, revealed, from leader 1", true),
+        ("F, decided, from leader 1", true),
+    ];
+    let world = |s: &mut Stage, case: &str| {
+        let app = &mut s.d.app;
+        app.world.fog = (!case.contains("revealed")).then_some(0);
+        let leaders = &mut app.world.runner.sim_mut_for_a_test().leaders;
+        leaders.victory_checked = case.contains("decided");
+        leaders.defeated[0] = case.contains("person out");
+    };
+    let seat = |s: &mut Stage, l: u8, held: &[i16]| {
+        s.d.app.input.player = l;
+        s.d.app.input.play = l;
+        s.d.app.world.console = l;
+        s.set(held, held == [2000]);
+        for id in &mut s.d.app.input.selection {
+            id.who = l;
+        }
+    };
+    for (case, opens) in worlds {
+        world(&mut s, case);
+        for l in 0..8u8 {
+            let from = u8::from(case.ends_with("leader 1"));
+            s.clear(10 + i32::from(l), None);
+            seat(&mut s, from, &[if from == 1 { 2000 } else { a }]);
+            let mut want = s.after(s.d.app.minted.len());
+            (want.armed, want.page) = (false, None);
+            (want.selection, want.building) = (vec![], false);
+            if l == 0 || (l < 4 && opens) {
+                (want.selection, want.building) = (vec![2000], true);
+                want.camera = first[usize::from(l)].expect("asserted");
+                want.seat = [l; 3];
+            }
+            let got = s.press(10 + l, M::empty(), false);
+            judge(case, 10 + l, &got, &want);
+        }
+    }
+    // Leader 1's console: every hot key empties the selection.
+    for (case, mods) in [
+        ("a computer's console, plain", M::empty()),
+        ("a computer's console, ctrl", M::CONTROL),
+        ("a computer's console, shift", M::SHIFT),
+    ] {
+        world(&mut s, "neither");
+        for key in 0..KEYS {
+            seat(&mut s, 1, &[2000]);
+            let mut want = s.after(s.d.app.minted.len());
+            (want.armed, want.page) = (false, None);
+            (want.selection, want.building) = (vec![], false);
+            // Home, by F1, which opens on the person's own leader.
+            if key == 10 && mods.is_empty() {
+                (want.selection, want.building) = (vec![2000], true);
+                want.camera = first[0].expect("asserted");
+                want.seat = [0; 3];
+            }
+            let got = s.press(key, mods, false);
+            judge(case, key, &got, &want);
+        }
+    }
+    // Home by alt and the person's digit, 1 from leader 1's console: the
+    // camera stands. Leader 3 is 3; leader 2, out of the game, opens none.
+    for case in ["alt home", "alt home, decided", "alt home, the person out"] {
+        world(&mut s, case);
+        for digit in 0..10 {
+            seat(&mut s, 1, &[2000]);
+            let mut want = s.after(s.d.app.minted.len());
+            if digit == 1 && case != "alt home, the person out" {
+                (want.armed, want.page, want.seat) = (false, None, [0; 3]);
+                (want.selection, want.building) = (vec![], false);
+            } else if digit == 3 {
+                (want.armed, want.page, want.screen) = (false, None, Some(Some(3)));
+            }
+            let got = s.press(digit, M::ALT, false);
+            judge(case, digit, &got, &want);
+        }
+    }
+}
+
+/// **An order goes out under the leader the console is on**, in a revealed
+/// live game (§116.8's `issue_halt` rows): the package is leader 1's, its
+/// group names leader 1, and the kept file takes it. The bar follows, and
+/// the next game opens on the person's own seat.
+#[test]
+fn an_order_from_another_leader_s_console_is_that_leader_s() {
+    let Some(mut s) = stage() else {
+        return;
+    };
+    s.d.app.world.fog = None;
+    s.set(&[], false);
+    let bar = |s: &Stage, l| format!("{:?}", frame::tally_lines(&s.d.app.world, l));
+    assert_ne!(bar(&s, 0), "", "a bar");
+    s.press(11, M::empty(), false);
+    assert_eq!(s.d.app.input.player, 1);
+    let sim = s.d.app.world.runner.sim();
+    let own = |u: &&sim::Unit| u.owner == 1 && u.alive() && u.on_map;
+    let unit = sim.units.iter().find(own).expect("leader 1's unit").index;
+    s.d.app.input.take(vec![ObjId { who: 1, o: unit }], false);
+    let n = s.d.app.minted.len();
+    s.d.app.input(input::Event::Halt);
+    let (_, play, cmds) = s.d.app.minted[n..].first().expect("an order").clone();
+    assert_eq!(play, 1, "the package's player");
+    let ride = Command::Group {
+        who: 1,
+        objects: vec![unit],
+    };
+    assert_eq!(cmds, [ride, Command::Halt]);
+    for _ in 0..10 {
+        s.ms += 100;
+        s.d.tick(s.ms);
+    }
+    s.d.app.forget_the_last_game();
+    let i = &s.d.app.input;
+    assert_eq!((i.player, i.play), (0, 0), "the next game's seat");
 }

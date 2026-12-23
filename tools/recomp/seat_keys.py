@@ -16,7 +16,11 @@ did not reach. The seat is slot 1's, the game's one human, a pick armed.
 - **seat**: F1 to F8 on empty slots with `semaphore[0]`'s reveal (2) or decided
   (`0x40`) bit, and with neither;
 - **order**: with the console on leader n and its object 2000 selected,
-  `GroupOut::issue_halt@0070ad70`: the package it writes, and who it names.
+  `GroupOut::issue_halt@0070ad70`: the package it writes, and who it names;
+- **out** (item 5543): F1 to F8 with the seat's `Player::flags` lost (`0x80`)
+  or gone (`0x10`), and a tournament's bits with each;
+- **home**: the seat back from a computer's console: alt and each digit, and an
+  F key whose slot of leader 0's holds that leader's group or is empty.
 
     case world key | who play mode mode_data spot group(who:members) camera sounds package stop
 
@@ -36,10 +40,10 @@ from panel_keys import MODE, NUM, SPOT, STUBS  # noqa: E402
 from panels import GROUP_SIZE, PLAY_AT, WHO_AT  # noqa: E402
 from recall_keys import (A, ADD_MESSAGE, CAMERA, C, DRAGGING, HOT, HOT_SIZE, LEADER_SIZE, LEADERS, LOC, LOG_SAY,  # noqa: E402
                          ON_KEY_DOWN, S, STRING_CLOSE, STRING_NEW, UPDATE_TRANSFORMS)
-from right_drag import INIT_THREAD_NOTIFY, RET, SOUND_PLAY, SOUND_STUB, Seat  # noqa: E402
+from right_drag import FLAGS_AT, INIT_THREAD_NOTIFY, PLAYER_SIZE, PLAYERS_AT, RET, SOUND_PLAY, SOUND_STUB, Seat  # noqa: E402
 
 WHO, MET, ISSUE_HALT, OPT = 1, 0x94, 0x70AD70, 0x7C
-MEMBERS, OWNER = 0x8CC, 0x4A
+MEMBERS, OWNER, INFO_FLAGS = 0x8CC, 0x4A, 0x20
 
 
 def main(argv):
@@ -136,6 +140,22 @@ def main(argv):
     for sem in (0, 2, 0x40):
         for w in seated:
             run("order", f"sem {sem:#x}", f"halt on {w}", ISSUE_HALT, s.groups + w * GROUP_SIZE, [], world(sem=sem, seat=w) + body(w, [2000]))
+    # The seat out of the game (`Player::is_over`), and the same in a tournament.
+    at, info = s.game + PLAYERS_AT + WHO * PLAYER_SIZE + FLAGS_AT, s.game + INFO_FLAGS
+    for name, bits, sem, more in (("over, 0x80", 0x80, 0, 0), ("over, 0x10", 0x10, 0, 0), ("over, 0x100", 0x100, 0, 0),
+                                  ("over, a tournament", 0x80, 4, 0x80), ("over, multiplayer", 0x80, 4, 0)):
+        for k in range(8):
+            pokes = world(sem=sem) + empty + no_slots
+            held = next((struct.unpack("<H", v)[0] for a, v in reversed(pokes) if a == at), m.u32(at) & 0xFFFF)
+            pokes += [(at, struct.pack("<H", held | bits)), (info, struct.pack("<I", m.u32(info) & ~0x80 | more))]
+            run("out", name, f"F{k + 1}", ON_KEY_DOWN, s.console, [0x70 + k], pokes)
+    for sem in (0, 2, 0x40):
+        far = world(sem=sem, seat=other) + body(other, [2000])
+        far += [(leaders + other * LEADER_SIZE + MET + 4 * w, struct.pack("<I", 1)) for w in range(8)]
+        for d in range(10):
+            run("home", f"sem {sem:#x}, on {other}", f"alt {d}", ON_KEY_DOWN, s.console, [0x30 + d | A], far)
+        for k in range(8):
+            run("home", f"sem {sem:#x}, on {other}, empty slots", f"F{k + 1}", ON_KEY_DOWN, s.console, [0x70 + k], far + no_slots)
     with open(out, "w") as f:
         f.write("\n".join(rows) + "\n")
     print(f"{len(rows)} rows to {out}; {bad} run(s) that did not return")
