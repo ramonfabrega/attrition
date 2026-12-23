@@ -55404,3 +55404,12 @@ The driver's ranges take for the row's next leaf once item 5584 is built. A firs
 - In place, `~/ron-golden/run2921/map-12/`: `gamelog_p.txt`, 5,072 bytes, SHA-256 `6f01e09c49969936e6d1f02f3fad72669e24eadd657c918dd748a54e3135f851`; `rontrace.ranges`, 864,419,208 bytes in 1 piece(s); `rontrace.log`, 188,971,264 bytes.
 
 **What it holds**: the leaf, for item 5591. **Printed** (`print_ranges`, on item 5584's build, states 7,552 to 7,557): `units` and `guys` on 7,555, slot 5's unit 1278 (record 48, type 310): one defensive attack on building 2061 of slot 3 on both sides on 7,554, and on 7,555 a move above it to (50568, 11112) in ours and (50520, 11112) in the original.
+
+## run2922 — parity held out, thirty-ninth, row 2029: every line's ranges from 12,912, to 13,166, fast (2026-12-23, `commander`)
+
+The driver's ranges take for the row's next leaf once item 5588 is built. The file: `~/ron-golden/recordings/item5531-row2029-24000.rcx`, 68,661 bytes, SHA-256 `3fc8de1f275a5cbed204ba93939d2609b74e09c53ac820424c8da5512c2cdee2`. The take: the driver's take for row 2029's next leaf, alone at a host load of 25, by `tools/pass_takes.sh`, `--end-frame 13166`, the defines `RON_CHECKSUMS`, `RON_RANGES`, `RNG_MASK=0xfff`, `RNG_FROM=12912`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 13:07:34 −05:00, exited 13:12:14 (280 s launch to exit, 47.0 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 13,167 frames, last frame 13,166, `ended_early` false. Map 22. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- **Against its file's other takes** (`takes_agree.py --of`): against run2895, 13167 frames shared, to 13165: agree on every one; against run2902, 7098 frames shared, to 7096: agree on every one; against run2914, 9232 frames shared, to 9230: agree on every one; against run2916, 11401 frames shared, to 11399: agree on every one.
+- In place, `~/ron-golden/run2922/map-22/`: `gamelog_p.txt`, 5,074 bytes, SHA-256 `182d088795451d730a280940d1530a42875095826558e8939009f84f774f3ca9`; `rontrace.ranges`, 838,590,404 bytes in 1 piece(s); `rontrace.log`, 315,452,768 bytes.
+
+**What it holds**: the leaf, for item 5587, which it shares with row 2028. **Printed** (`print_ranges`, on item 5588's build, states 12,914 to 12,919): `leaders` alone on 12,916, record 2: `tech` byte 38 ours 0x51, theirs 0x71 (type 309), `obs_flags` byte 38 bit 4 (308), `encrypt` one more counted tech. Both sides gain 295 and the Fighters' line on that state.

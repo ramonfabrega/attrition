@@ -542,8 +542,9 @@ pub(crate) const THIRTY_NINTH_MLRS: [&[i32]; 8] = [
 /// files were minted off our walks of 2026-12-22, and their orders name
 /// units by number; a rule that moves a walk leaves a late package naming
 /// units our walk no longer holds ("the selection acted on nothing"). Row
-/// 2028's eight stand past its parting on 5,848, and row 2029's five on 11,882
-/// and after, past its own on 11,150 (item 5572 moved both walks). Row
+/// 2028's eight stand past its parting on 5,848 (item 5572 moved both walks),
+/// and row 2029's five on 19,682 to 22,082, past its units' on 17,961 (item
+/// 5588). Row
 /// 2024's one, on 14,700, is the original's too: every line agrees for 460
 /// states after it (item 5571). Any other
 /// skip on a state the walk shares with the original is a defect of ours.
@@ -2137,19 +2138,20 @@ pub(crate) const THIRTY_NINTH_SCORES: [Option<super::held_out::FirstScore>; 8] =
         // Row 2029, item 5568: 6847 -> 6919, the age-2 Armed Caravan bears from its turret (docs/RECGAME.md §222).
         // Item 5570: 6919 -> 8981, piece 4234's walk rounds leave its turret (docs/RECGAME.md §224).
         // Item 5582: 8981 -> 11150, an age climbs its helicopters once more (docs/RECGAME.md §230).
+        // Item 5588: 11150 -> 12916, a dead dock stays on its region's count (docs/RECGAME.md §235).
         moved: Some(super::held_out::Score {
             states: 24001,
             agreed: [
-                17819, 17971, 24001, 17969, 18081, 17968, 17961, 11150, 18105, 24001, 18145, 17961,
+                17961, 17971, 24001, 17968, 18011, 17968, 17961, 12916, 18105, 24001, 18145, 17961,
             ],
             first: &[
-                ("units", (17819, Some(2326078167), 374612714)),
+                ("units", (17961, Some(2161483262), 1002471810)),
                 ("builds", (17971, Some(3235458987), 3295031720)),
                 ("ammo", (17964, Some(2793547172), 2626168116)),
                 ("deaths", (18011, Some(1380879052), 1342081739)),
                 ("groups", (17968, Some(529244992), 283681717)),
                 ("guys", (17961, Some(2943926499), 3354050780)),
-                ("leaders", (11150, Some(990886114), 3157375203)),
+                ("leaders", (12916, Some(2501136152), 1581272905)),
                 ("cities", (18105, Some(3296249128), 2639578404)),
                 ("goods", (18145, Some(1523163122), 1621204979)),
                 ("world", (17961, Some(4001083346), 1668395292)),
