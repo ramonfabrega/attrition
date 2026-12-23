@@ -2461,7 +2461,23 @@ pub(crate) mod tests {
         )
     }
 
-    /// Run `f` over `items`, up to eight at a time, in order.
+    /// The CPU slots this process was given: `RON_TEST_CPU`, the isolated
+    /// runner's for this test, else `RON_BUDGET_CPU`, the lease's it runs in
+    /// (`tools/resource_budget.py`), else eight.
+    fn reserved() -> usize {
+        ["RON_TEST_CPU", "RON_BUDGET_CPU"]
+            .iter()
+            .find_map(|v| {
+                let n = std::env::var(v).ok()?.parse::<usize>().ok()?;
+                (n > 0).then_some(n)
+            })
+            .unwrap_or(8)
+    }
+
+    /// Run `f` over `items`, up to eight at a time and no wider than the
+    /// slots reserved ([`reserved`]), in order. A caller's profile row says
+    /// `cpu` (`docs/audit/2026-10-16-isolated-profile.json`), or it runs on
+    /// one thread in a gate.
     pub(crate) fn eight_at_a_time<T: Sync, R: Send>(
         items: &[T],
         f: impl Fn(&T) -> R + Sync,
@@ -2469,7 +2485,7 @@ pub(crate) mod tests {
         let next = std::sync::atomic::AtomicUsize::new(0);
         let out = std::sync::Mutex::new(Vec::new());
         std::thread::scope(|s| {
-            for _ in 0..items.len().min(8) {
+            for _ in 0..items.len().min(8).min(reserved()) {
                 s.spawn(|| {
                     loop {
                         let i = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);

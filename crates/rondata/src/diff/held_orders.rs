@@ -1,7 +1,7 @@
 //! **The human who gives every order** (item 5522; `docs/RECGAME.md` §215).
-//! The scored takes enter 31 of the original's 83 order handlers (§214),
-//! and 18 more have a mint in our client, an arm in the stream and no
-//! scored game. The rule here is beside
+//! At its booking the scored takes entered 31 of the original's 83 order
+//! handlers (§214), and 18 more had a mint in our client, an arm in the
+//! stream and no scored game. The rule here is beside
 //! [`fought_orders`](super::held_fought::fought_orders): the war's walk,
 //! and in its rounds, each on the state its package lands on, the orders
 //! no battery's human gives.
@@ -1168,6 +1168,11 @@ pub(super) fn orders_walk(
         },
     )
 }
+
+/// **The original's games of the rule's two files** (items 5522 and 5529),
+/// scored on every checksum by `scores_as_pinned`, so scored takes
+/// (`handlers::scored_takes`).
+pub(super) const RULE_RUNS: [usize; 2] = [2866, 2877];
 
 #[cfg(test)]
 mod tests {

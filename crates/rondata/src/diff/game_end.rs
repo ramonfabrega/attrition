@@ -328,8 +328,14 @@
 /// 11588 with the original, a Tech Race (`victory_type` 3) won by the team of
 /// slots 4 and 6. Item 5535 closed the last: (165, 166) -> (166, 166), row
 /// 2019 over with the original on 21309 (20807 before), slots 0 and 4 down.
+/// The pass of 2026-12-23, the thirty-ninth as found (runs 2890 to 2897;
+/// `docs/RECGAME.md` §223): (166, 166) -> (168, 168). The original closes
+/// two of the eight, each on the frame `THIRTY_NINTH_PREDICTED` names, and
+/// ours is over on each tick by the wonder (type 1): row 2025 (run2891) on
+/// 10894, slots 4 and 6 the winners, and row 2026 (run2892) on 10381, slots
+/// 4 to 7. Both parted long before (7828, 3765), so who won is ours' alone.
 #[cfg(test)]
-pub(crate) const GAME_END: (usize, usize) = (166, 166);
+pub(crate) const GAME_END: (usize, usize) = (168, 168);
 
 /// How ours ends each closed row, run for run: `(run, won, defeated,
 /// victory_type, defeat_type)`, the two slot masks and the types of the
@@ -519,6 +525,9 @@ pub(crate) const ENDS: &[(usize, u8, u8, i32, i32)] = &[
     (2863, 0, 1, -1, 0),
     (2864, 253, 2, 0, 0),
     (2865, 0, 1, -1, 6),
+    // The pass of 2026-12-23: the thirty-ninth as found.
+    (2891, 80, 175, 1, 5),
+    (2892, 240, 15, 1, 5),
 ];
 
 #[cfg(test)]

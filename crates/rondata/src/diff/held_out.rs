@@ -20873,6 +20873,8 @@ pub(crate) mod tests {
     #[test]
     fn every_battery_has_its_seam_walk() {
         let src = include_str!("held_seams.rs");
+        // A row that is not empty is laid out over lines by `cargo fmt`.
+        let packed: String = src.split_whitespace().collect();
         for (k, b) in BATTERIES.iter().enumerate() {
             let ordinal = ORDINALS[k];
             // The const spells a hyphenated ordinal with an underscore
@@ -20886,7 +20888,7 @@ pub(crate) mod tests {
                 b.label
             );
             assert!(
-                src.contains(&format!("(\"{ordinal}\", &[")),
+                packed.contains(&format!("(\"{ordinal}\",&[")),
                 "{}: `held_seams::FALLBACK` has no row for it",
                 b.label
             );
@@ -21416,7 +21418,9 @@ pub(crate) mod tests {
     /// 2850 to 2865), every page on the base page's first age: (89, 121) ->
     /// (100, 137), seven of eight and four of eight whole; rows 2015, 2017,
     /// 2019, 2020 and 2021 part, on 1801, 2733, 14587, 13855 and 1348.
-    const AS_FOUND_BY_START_AGE: [(usize, usize); 2] = [(100, 137), (47, 111)];
+    /// The pass of 2026-12-23, the thirty-ninth (runs 2890 to 2897), every
+    /// lobby on a later age: later-age (47, 111) -> (47, 119), none whole.
+    const AS_FOUND_BY_START_AGE: [(usize, usize); 2] = [(100, 137), (47, 119)];
 
     #[test]
     fn as_found_reads_by_start_age() {

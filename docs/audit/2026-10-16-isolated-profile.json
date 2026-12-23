@@ -2430,12 +2430,14 @@
       "rss_bytes": 268435456
     },
     "diff::held_thirty_eighth::tests::the_thirty_eighth_s_files_end_in_ours_as_predicted": {
-      "elapsed": 14.032073207999929,
-      "rss_bytes": 268435456
+      "elapsed": 8.98,
+      "rss_bytes": 268435456,
+      "cpu": 4
     },
     "diff::held_thirty_eighth::tests::the_thirty_eighth_s_pages_each_fire_their_own_way": {
-      "elapsed": 20.093556625011843,
-      "rss_bytes": 391462912
+      "elapsed": 16.05,
+      "rss_bytes": 391462912,
+      "cpu": 4
     },
     "diff::held_thirty_fifth::tests::the_thirty_fifth_held_out_games_score_as_pinned_row_1021": {
       "elapsed": 14.977162042006967,
@@ -2633,6 +2635,16 @@
       "elapsed": 58.37356849999924,
       "rss_bytes": 268435456
     },
+    "diff::held_thirty_ninth::tests::the_thirty_ninth_s_files_end_in_ours_as_predicted": {
+      "elapsed": 37.28,
+      "rss_bytes": 268435456,
+      "cpu": 4
+    },
+    "diff::held_thirty_ninth::tests::the_thirty_ninth_s_files_enter_each_kind_by_its_arm": {
+      "elapsed": 42.48,
+      "rss_bytes": 536870912,
+      "cpu": 4
+    },
     "diff::held_thirty_second::tests::the_thirty_second_held_out_games_score_as_pinned_row_114": {
       "elapsed": 19.088377666004817,
       "rss_bytes": 268435456
@@ -2698,8 +2710,9 @@
       "rss_bytes": 268435456
     },
     "diff::held_thirty_seventh::tests::the_recipe_s_global_government_is_gained_where_pinned": {
-      "elapsed": 26.419015332998242,
-      "rss_bytes": 268435456
+      "elapsed": 15.55,
+      "rss_bytes": 268435456,
+      "cpu": 4
     },
     "diff::held_thirty_seventh::tests::the_thirty_seventh_held_out_games_score_as_pinned_row_2008": {
       "elapsed": 13.48155520799628,
@@ -2742,8 +2755,9 @@
       "rss_bytes": 268435456
     },
     "diff::held_thirty_seventh::tests::the_thirty_seventh_s_eight_each_fire_a_way_no_game_has": {
-      "elapsed": 7.718264833005378,
-      "rss_bytes": 268435456
+      "elapsed": 5.5,
+      "rss_bytes": 268435456,
+      "cpu": 4
     },
     "diff::held_thirty_seventh::tests::the_thirty_seventh_s_files_are_minted": {
       "elapsed": 0.1511317499971483,
@@ -2754,8 +2768,9 @@
       "rss_bytes": 268435456
     },
     "diff::held_thirty_seventh::tests::the_thirty_seventh_s_files_end_in_ours_as_predicted": {
-      "elapsed": 7.263594499992905,
-      "rss_bytes": 268435456
+      "elapsed": 4.16,
+      "rss_bytes": 268435456,
+      "cpu": 4
     },
     "diff::held_thirty_seventh::tests::the_thirty_seventh_s_war_is_measured_on_the_drafts": {
       "elapsed": 0.33771816700755153,

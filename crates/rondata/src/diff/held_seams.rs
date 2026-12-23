@@ -308,6 +308,11 @@ fn fallback_rows(walks: &[Walk]) -> Vec<(usize, u64)> {
 /// 7, node 0, one of the two keys parked 4559a; run2283's packet (row 80
 /// at logger frame 3562) stores both, and their `pivot::RELEASES` rows
 /// agree with the original on every cell.
+///
+/// **The pass of 2026-12-23, the thirty-ninth as found: six rows fire it**,
+/// 389 rounds. On rows 2026 to 2029 the first is 8 to 72 states past the
+/// first parting; on each of those and on 2024 `pivot::offset_at_unpinned`
+/// is first entered on the parting itself (`docs/RECGAME.md` §223.5).
 const FALLBACK: [(&str, &[(usize, u64)]); 39] = [
     ("first", &[]),
     ("second", &[]),
@@ -347,7 +352,17 @@ const FALLBACK: [(&str, &[(usize, u64)]); 39] = [
     ("thirty-sixth", &[]),
     ("thirty-seventh", &[]),
     ("thirty-eighth", &[]),
-    ("thirty-ninth", &[]),
+    (
+        "thirty-ninth",
+        &[
+            (2024, 90),
+            (2025, 7),
+            (2026, 17),
+            (2027, 160),
+            (2028, 68),
+            (2029, 47),
+        ],
+    ),
 ];
 
 fn fallback_as_pinned(file: &str, walks: &[Walk]) {

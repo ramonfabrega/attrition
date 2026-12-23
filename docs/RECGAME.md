@@ -18277,13 +18277,20 @@ of eight (`the_thirty_eighth_s_files_end_in_ours_as_predicted`).
 `tools/trace/handlers.py` and pinned by `diff::handlers`. The sort of §214.4 is a reading of this crate's code and
 of `docs/COMMANDS.md`, once.*
 
-**32 (31 as read, then `process_resign` by run2865) of the original's 83 `CommandPackage::process_*` handlers are entered by a game scored on the twelve state
-checksums; 30 by a game of the headline.** The other is `process_set_transport`, on an order file alone.
+**56 of the original's 83 `CommandPackage::process_*` handlers are entered by a game scored on the twelve state
+checksums; 31 by a game of the headline.** `process_set_transport` is on order files alone, and 24 on games of the
+human's rule alone (§215, §223).
+
+*The count's record.* 31 as read; ~~32 with `process_resign` by run2865~~. **That 32 was wrong from run2866 on** (the pass of
+2026-12-23): run2866 and run2877, the two files of the human's rule, are scored by `held_orders.rs` through
+`checksum::playback` and stood in no list, and each enters eighteen more. So it was 50, and the thirty-ninth's six make
+56. `every_take_the_orders_files_are_scored_on_is_listed` holds the list to the pins.
 
 ### 214.1 The takes
 
 A scored game is one `checksum::playback` compares. `handlers::scored_takes` lists them off the constants that pin the
-scores: 652 takes, every one made with `cover=1`, so none is unseen.
+scores: 652 takes as read, 678 at the pass of 2026-12-23, every one made with `cover=1`, so none is unseen. The table is as
+read; the twenty-six since are its last two rows and the sixteen of the thirty-seventh and the thirty-eighth, folded.
 
 | set | takes | handlers entered |
 |---|---|---|
@@ -18292,6 +18299,8 @@ scores: 652 takes, every one made with `cover=1`, so none is unseen.
 | the kept game, the fought game, the demand's first file | 3 | 7, 24, 2 |
 | the row sweep, the value sweep, the starts by size | 41, 168, 90 | 2 each |
 | the order files' sums takes, and their lockstep takes | 27, 27 | 28 each |
+| the human's rule: its two files (run2866, run2877) | 2 | 42 each |
+| the batteries scored and not folded: the thirty-ninth | 8 | 24 of the rule's kinds between them |
 
 The 2 are `process_all` and `process_leader_options`, the file's frame-0 package. **342 of the 652 takes
 enter those two alone**: the sweeps' and the starts' 299, the demand's file and 42 of the batteries' rows.
@@ -18316,9 +18325,11 @@ not the logs, most of which are cold. A take scored after it was written is red,
 `pause`, `player_speed`, `queue_up`, `rename_city`, `sell`, `set_transport`, `spell`, `stance`, `swarm_around`,
 `unitmask`, `unqueue`. **Three stand on the sample alone** (`camera`, `player_speed`, `spell`), and `guard` on 7 takes.
 
-### 214.4 The 52 no scored game enters
+### 214.4 The ~~52~~ 27 no scored game enters
 
-*Twenty-four of them stand in the thirty-ninth's files, declared and untaken (§223).*
+*The sort is of the 52 as read. **Twenty-five have left it**: `resign` by run2865, the first row's fourteen with
+`clear_all`, `clear_tributes`, `demand_tribute` and `reject` by run2866, and `chat_set`, `eject_all`, `ping`, `scramble`,
+`siege_attack` and `stop_spell` by run2890 (the pass of 2026-12-23). `handlers::NEVER` names the 27 left.*
 
 "Arm" is `input::Stream`'s: whether a package of the kind reaches the simulation. "Mints" is the client's.
 
@@ -18334,8 +18345,9 @@ not the logs, most of which are cold. A take scored after it was written is red,
 | cheats (3) | `cheat_increase_buckets`, `cheat_view_all`, `cheat_zero_buckets` | neither |
 | the net layer's and the log's (4) | `check_sums`, `mp_log`, `turn_data`, `ungraceful_player_drop` | neither |
 
-So the ceiling of what a mint can add without a new arm is **19**, 31 to 50, and
-21 with the clock's two, which test nothing of the simulation.
+So the ceiling of what a mint can add without a new arm ~~is **19**, 31 to 50, and
+21 with the clock's two, which test nothing of the simulation~~ was 19 as read. All nineteen are entered (the pass of
+2026-12-23), and what is left with a mint is the clock's two.
 
 ### 214.5 What is not established
 
@@ -18348,7 +18360,8 @@ So the ceiling of what a mint can add without a new arm is **19**, 31 to 50, and
 
 *Item 5530, 2026-12-23. The stream carries all six; ~~none is minted by our client or by the rule of §215 yet~~ our client
 mints `eject_all`, `scramble` and `stop_spell` since item 5564 (`docs/CLIENT_INPUT.md` §128), and the rule sends all six
-(§214.7). No scored game holds one yet, so the count of §214 does not move.*
+(§214.7). ~~No scored game holds one yet, so the count of §214 does not move.~~ All six are entered by the thirty-ninth's
+takes (the pass of 2026-12-23).*
 
 | kind | the action | what backs it |
 |---|---|---|
@@ -18812,11 +18825,13 @@ writes the section in the stub's place.
 ## 223. The thirty-ninth: the human who gives every order, on eight lobbies
 
 *Item 5531, 2026-12-23: a declaration, its mint and its predictions. The battery is `diff::held_thirty_ninth`, the rule
-`diff::held_orders` whole (§214.7, §215). **The original has played none of the eight**: every effect here is ours'.*
+`diff::held_orders` whole (§214.7, §215). ~~The original has played none of the eight~~ **The pass of 2026-12-23 took all
+eight** (§223.5); every effect in §223.1 to §223.3 is still ours'.*
 
-**The count: the handlers a scored game enters are 32 of 83, and with these files 56**, by
-`the_thirty_ninth_s_files_enter_each_kind_by_its_arm`. The booking's 31 was read before the thirty-eighth's `resign`
-was scored.
+**The count: the handlers a scored game enters are ~~32~~ 50 of 83, and with these files 56**, by
+`diff::handlers::ENTERED`. The declaration's base omitted run2866 and run2877 (§214; the pass of 2026-12-23), which enter
+eighteen of the rule's 24 kinds. These files add the six of §214.6. In the original each of the 24 is entered by five
+of the eight games or more.
 
 ### 223.1 The lobbies
 
@@ -18897,12 +18912,38 @@ read. `THIRTY_NINTH_MLRS` names the 36 packages by frame, for the takes.
 
 ### 223.4 What is not established
 
-- **What the original does on any of the eight**, the styles 8 and 11 first of all.
+- ~~What the original does on any of the eight~~ (§223.5). **What each first parting is**, the styles 8 and 11 first of all.
 - **An alliance ended by an order is reached by no row.** Each lobby holds an ally, but the rule declares war on a seat at
   peace and never on the ally. The next rule's.
 - **Why `declare` is refused** on row 2030 (eight of eight) and on row 2031 (eight of nine). They are the two rows on
   standard resources, so its price is the guess; it was not read.
 - Why no plane is ready for a `flight` on rows 2027 and 2029, where a `launch_patrol` finds one.
+
+### 223.5 The takes, as found
+
+*The pass of 2026-12-23: run2890 to run2897, `docs/RUNS.md`, each scored on every state by `held_thirty_ninth::`.*
+
+**None of the eight is whole.** Each agrees on all twelve lines up to its first parting.
+
+| row | first parting | on | the original's end | whole lines |
+|---|---|---|---|---|
+| 2024 | 9,068 | `units`, `guys` | not over at 24,000 | `walls`, `items` |
+| 2025 | 7,828 | `units` | closed on 10,893 | `walls`, `items` |
+| 2026 | 3,765 | `units`, `guys` | closed on 10,380 | `walls` |
+| 2027 | 5,908 | `units`, `guys` | not over | `walls` |
+| 2028 | 5,254 | `units`, `guys` | not over | `walls` |
+| 2029 | 6,847 | `units`, `guys` | not over | `walls`, `items` |
+| 2030 | 10,657 | `leaders` | not over | `walls` |
+| 2031 | 3,102 | `builds`, `groups`, `leaders` | not over | `walls` |
+
+- **The two closes are §223.2's**, on the frame predicted, and ours is over on the tick after each (`GAME_END` 168 of
+  168). Both games had parted long before, so who won is ours' word.
+- **The original enters every kind of the rule.** `flight`, `launch_patrol`, `scramble` and `siege_attack` are entered on five
+  rows, 2024 to 2027 and 2029.
+- **On five rows the first parting is the state ours first asks a turret for an offset it has no row for**
+  (`sim::data::pivot::offset_at_unpinned`): 2024, 2026, 2027, 2028 and 2029. Row 2025 first asks it 23 states after its
+  parting. On row 2030 the parting is the first `leaders::diplomacy::offers::own_peace_gift`. No whole game enters either
+  hook, and row 2031 enters neither before it parts (`held_seams`, the walk with `seam-count`).
 
 ## 224. Reserved for the next item on the parity track
 
