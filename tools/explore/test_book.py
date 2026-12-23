@@ -934,5 +934,60 @@ class TheBookingIsItsCommit(unittest.TestCase):
         self.assertIn('--message', step)
 
 
+
+class TheReadingsLedger(unittest.TestCase):
+    """Gate-5525's red: the driver struck a row, reworded the count's
+    sentence, and the ledger's own test read it at the offline step."""
+
+    git, run_book = TheBookingIsItsCommit.git, TheBookingIsItsCommit.run_book
+
+    def setUp(self):
+        TheBookingIsItsCommit.setUp(self)
+        self.ledger = self.repo / book.READINGS[0]
+        self.ledger.parent.mkdir(parents=True)
+        self.ledger.write_text('# L\n\n- **A-1 / a mark** \u2014 RATIFIED. Read at: fight (0x00500100). early.\n\n'
+                               '## Counts\n\n**1 open at the pass of today**\n')
+        for rel in book.READINGS[1:]:
+            (self.repo / rel).write_text((book.ROOT / rel).read_text())
+        self.git('add', '-A')
+        self.git('commit', '-q', '-m', 'Book 4700: the ledger')
+
+    def strike(self, count):
+        text = self.ledger.read_text().replace('RATIFIED', 'BUILT `abc` (4728)')
+        self.ledger.write_text(text.replace('**1 open at the pass of today**', count))
+
+    def test_a_reworded_count_is_refused_and_the_failing_line_quoted(self):
+        self.strike('**none is open since the pass of today**')
+        code, said = self.run_book('--check')
+        self.assertEqual(code, 2, said)
+        self.assertIn('FAIL: test_the_repository_s_ledger_states_the_count_the_tool_parses', said)
+        self.assertIn('AssertionError: unexpectedly None', said)
+
+    def test_a_strike_a_merge_brought_is_the_booking_s_too_and_ends_with_it(self):
+        self.strike('**1 open at the pass of today**')
+        self.git('commit', '-qam', 'Merge a lane')
+        code, said = self.run_book('--check')
+        self.assertEqual(code, 2, said)
+        self.assertIn('AssertionError: 1 != 0', said)
+        self.assertEqual(self.run_book('--check', '--rev', 'HEAD')[0], 2)
+        self.assertEqual(self.run_book('--check', '--rev', 'HEAD^')[0], 0)
+
+    def test_a_right_strike_books_and_a_still_ledger_runs_nothing(self):
+        self.strike('**0 open at the pass of today**')
+        self.assertEqual(self.run_book('--check')[0], 0)
+        self.git('checkout', '-q', '--', '.')
+        (self.repo / book.READINGS[2]).write_text('raise SystemExit(1)\n')
+        self.assertEqual(self.run_book('--check')[0], 0)
+
+    def test_book_5525_as_it_was_committed_is_refused(self):
+        if not git_has('2babc5ad8'):
+            self.skipTest('the tranche of 2026-12-22 is not in this clone')
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err), contextlib.redirect_stdout(io.StringIO()):
+            code = book.main(['--check', '--rev', '2babc5ad8'])
+        self.assertEqual(code, 2, err.getvalue())
+        self.assertIn('states_the_count_the_tool_parses', err.getvalue())
+
+
 if __name__ == '__main__':
     unittest.main()

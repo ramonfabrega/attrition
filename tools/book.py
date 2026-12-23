@@ -88,6 +88,12 @@ also holds:
   reads it: compared whole, or parsed where the guard parses (`Scoreboard:`,
   `Mapgen:`, `Endpoint`, `Play:`, and `Hud:` by its clauses' prefixes).
 
+**And the readings' ledger's own test** (the pass of 2026-12-22, third).
+Book 5525 struck a row of the ledger and reworded its count's sentence, and
+its gate went red at the offline step (`2babc5ad8`, mended by hand). So where
+the ledger moved since the last booking, committed or not, the tree's
+`test_ledger.py` runs on the tree's ledger, and its red refuses.
+
 Every bound and pin is read from the Rust that defines it, by `Tree.const`,
 never copied here, and every guard's word from the guard's own source; one
 that cannot be read refuses the booking rather than falling back to a
@@ -138,6 +144,7 @@ import re
 import shlex
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -428,6 +435,7 @@ class Tree:
     def __init__(self, root=ROOT, rev=None):
         self.root, self.rev = Path(root), rev
         self.texts = {}
+        self.since = False  # `base`, once asked
         self.cited = []  # every constant read, `NAME (file:line)`, the ones it names first
         self.notes = []  # what a check could not read and so did not hold, said on every run
 
@@ -448,6 +456,28 @@ class Tree:
                     raise Refused(f'cannot read {rel}{self.where()}: {got.stderr.strip()}')
                 self.texts[rel] = got.stdout
         return self.texts[rel]
+
+    def base(self):
+        """The commit this booking is read against: the newest `Book …` on
+        the first parents before it (a merge since then is this booking's
+        landing), or the commit before it where there is none; None where
+        `root` is no repository, so nothing says what moved."""
+        if self.since is False:
+            tip = 'HEAD' if self.rev is None else f'{self.rev}^'
+            got = git(self.root, 'log', '--first-parent', '-400', '--format=%H %s', tip)
+            rows = [line.split(' ', 1) for line in got.stdout.splitlines()] if got.returncode == 0 else []
+            self.since = next((sha for sha, subject in rows if subject.startswith('Book ')),
+                              rows[0][0] if rows else None)
+        return self.since
+
+    def moved(self, rel):
+        """Whether `rel` changed since `base`, in a commit or in the tree."""
+        if self.base() is None:
+            return False
+        got = git(self.root, 'diff', '--quiet', self.base(), *([self.rev] if self.rev else []), '--', rel)
+        if got.returncode not in (0, 1):
+            raise Refused(f'cannot diff {rel} against {self.base()[:9]}: {got.stderr.strip()}')
+        return got.returncode == 1
 
     def const(self, rel, name, seen=()):
         """`(value, 'file:line')` of `const NAME` in `rel`, its expression
@@ -1336,13 +1366,40 @@ def export_refusals(text, tree):
             f'`{ours}::…`)' for n, item, i in item_texts(text) for name in unknown_functions(item, known, ours)]
 
 
+# ---- the readings' ledger (the pass of 2026-12-22, third) ----
+
+READINGS = ('docs/audit/2026-11-28-readings-1128.md', 'tools/ledger.py', 'tools/explore/test_ledger.py')
+
+
+def ledger_refusals(tree):
+    """`test_ledger.py` on the tree's own ledger, where the ledger moved
+    since the last booking: its three files are written to a directory of
+    their own, so a commit is tested as itself."""
+    doc, _, test = READINGS
+    if not tree.moved(doc):
+        return []
+    with tempfile.TemporaryDirectory() as d:
+        for rel in READINGS:
+            (Path(d) / rel).parent.mkdir(parents=True, exist_ok=True)
+            (Path(d) / rel).write_text(tree.read(rel))
+        got = subprocess.run([sys.executable, str(Path(d) / test)], capture_output=True, text=True)
+    if got.returncode == 0:
+        return []
+    said = [line for line in got.stderr.splitlines() if line.strip()]
+    names = [line for line in said if line.startswith(('FAIL: ', 'ERROR: '))]
+    why = [line for line in said if re.match(r'[\w.]*(?:Error|Exception)\b', line)] or said[-1:]
+    return [f'{doc}{tree.where()} moved since {tree.base()[:9]} and its own test is red ({test}, the gate\'s offline '
+            f'step): {"; ".join(names)}: {"; ".join(why)}']
+
+
 def refusals(text, tree):
     """What the paperwork guards would refuse in the queue `text`, against
     the bounds and pins `tree` holds: `[]` when nothing. Raises `Refused`
     when a bound or pin cannot be read."""
     return (item_refusals(text, tree) + byte_refusals(text, tree) + line_refusals(text, tree)
             + fidelity_refusals(text, tree) + run_refusals(text, tree) + merge_pin_refusals(text, tree)
-            + decision_refusals(tree) + capture_refusals(text, tree) + export_refusals(text, tree))
+            + decision_refusals(tree) + capture_refusals(text, tree) + export_refusals(text, tree)
+            + ledger_refusals(tree))
 
 
 def git(cwd, *argv):
