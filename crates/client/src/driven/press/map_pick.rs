@@ -4,13 +4,12 @@
 //! packet's objects are named as the stage's.
 use super::six::renamed;
 use super::*;
+use input::{OPTION_PATROL as PATROL, PARADROP};
 
-const PATROL: i32 = 8;
-const PARADROP: i32 = 0x284;
 /// A pixel of the minimap and the world point it names on a map of 46,080
 /// square (`driven::map_right`, §127), the run's `--point`.
-const AT: (i32, i32) = (433, 1021);
-const POINT: (i32, i32) = (24677, 39605);
+const AT: (i32, i32) = (485, 996);
+const POINT: (i32, i32) = (24990, 24845);
 
 /// Where the main view's pointer was left before the minimap's press: the
 /// box `Console::find_target` searches.
@@ -18,10 +17,13 @@ const POINT: (i32, i32) = (24677, 39605);
 enum Left {
     /// Over nothing (the run's `off`).
     Off,
-    /// On another slot's unit the seat sees (`seen`).
+    /// On another slot's unit, which the fog hides and the reveal names
+    /// (`on`).
     Foe,
+    /// The same, the seat's own fog open on it (`seen`).
+    Seen,
 }
-use Left::{Foe, Off};
+use Left::{Foe, Off, Seen};
 
 /// What a left press does: the package (empty: none), whether the pick
 /// stands after, and whether the camera takes the press.
@@ -31,8 +33,11 @@ type Did = (&'static str, bool, bool);
 /// answer)`.
 type Case = (&'static str, i16, Option<i32>, Left, char, Did);
 
-const MOVE: &str = "00010158000765600000b59a00000000000000000000010200ff00";
-const ATTACK_TO: &str = "00010158000765600000b59a000000000000000000000202ffff00";
+const MOVE: &str = "0001015800079e6100000d6100000000000000000000010200ff00";
+const ON_GROUND: &str = "0001015800099e6100000d61000002";
+const FOLLOW: &str = "00010158001e010000000000000002000000";
+const ATTACK_0_1: &str = "00010158000401000000000000000000000002000000";
+const ATTACK_TO: &str = "0001015800079e6100000d61000000000000000000000202ffff00";
 
 /// `~/ron-data/map-pick/run1164.tsv`'s left presses.
 fn table() -> Vec<Case> {
@@ -41,19 +46,26 @@ fn table() -> Vec<Case> {
         OPTION_MOVE_TO as GO, OPTION_REPAIR as REPAIR,
     };
     const GATHER: i32 = frame::slots::OPTION_GATHER;
-    let gather = "000101e6071665600000b59a00000000000000000000";
+    let gather = "000101e607169e6100000d6100000000000000000000";
     vec![
         ("none", 88, None, Off, ' ', ("", false, true)),
         ("none", 88, None, Foe, ' ', ("", false, true)),
         ("repair", 1, Some(REPAIR), Off, ' ', ("", true, true)),
-        ("attack_to", 88, Some(ATTACK), Off, ' ', (ATTACK_TO, false, false)),
+        (
+            "attack_to",
+            88,
+            Some(ATTACK),
+            Off,
+            ' ',
+            (ATTACK_TO, false, false),
+        ),
         (
             "attack_to",
             88,
             Some(ATTACK),
             Foe,
             ' ',
-            ("00010158000401000000000000000000000002000000", false, false),
+            (MOVE, false, false),
         ),
         (
             "attack_to",
@@ -62,12 +74,19 @@ fn table() -> Vec<Case> {
             Off,
             's',
             (
-                "00010158000765600000b59a000000000000000000000201ffff00",
+                "0001015800079e6100000d61000000000000000000000201ffff00",
                 true,
                 false,
             ),
         ),
-        ("attack_to", 88, Some(ATTACK), Off, 'c', (ATTACK_TO, false, false)),
+        (
+            "attack_to",
+            88,
+            Some(ATTACK),
+            Off,
+            'c',
+            (ATTACK_TO, false, false),
+        ),
         ("move_to", 88, Some(GO), Off, ' ', (MOVE, false, false)),
         (
             "move_to",
@@ -84,7 +103,7 @@ fn table() -> Vec<Case> {
             Off,
             's',
             (
-                "00010158000765600000b59a00000000000000000000010100ff00",
+                "0001015800079e6100000d6100000000000000000000010100ff00",
                 true,
                 false,
             ),
@@ -95,7 +114,7 @@ fn table() -> Vec<Case> {
             Some(PATROL),
             Off,
             ' ',
-            ("00010158000a65600000b59a000002", false, false),
+            ("00010158000a9e6100000d61000002", false, false),
         ),
         (
             "patrol",
@@ -103,7 +122,7 @@ fn table() -> Vec<Case> {
             Some(PATROL),
             Foe,
             ' ',
-            ("00010158000a65600000b59a000002", false, false),
+            ("00010158000a9e6100000d61000002", false, false),
         ),
         (
             "patrol",
@@ -111,7 +130,7 @@ fn table() -> Vec<Case> {
             Some(PATROL),
             Off,
             's',
-            ("00010158000a65600000b59a000001", true, false),
+            ("00010158000a9e6100000d61000001", true, false),
         ),
         (
             "attack_ground",
@@ -119,7 +138,7 @@ fn table() -> Vec<Case> {
             Some(GROUND),
             Off,
             ' ',
-            ("00010158000965600000b59a000002", false, false),
+            ("0001015800099e6100000d61000002", false, false),
         ),
         (
             "attack_ground",
@@ -127,7 +146,7 @@ fn table() -> Vec<Case> {
             Some(GROUND),
             Off,
             's',
-            ("00010158000965600000b59a000001", false, false),
+            ("0001015800099e6100000d61000001", false, false),
         ),
         (
             "airstrike",
@@ -136,7 +155,7 @@ fn table() -> Vec<Case> {
             Off,
             ' ',
             (
-                "00010158000b65600000b59a000002000000000000000000000000000000",
+                "00010158000b9e6100000d61000002000000000000000000000000000000",
                 false,
                 false,
             ),
@@ -148,7 +167,7 @@ fn table() -> Vec<Case> {
             Off,
             's',
             (
-                "00010158000b65600000b59a000001000000000000000000000000000000",
+                "00010158000b9e6100000d61000001000000000000000000000000000000",
                 true,
                 false,
             ),
@@ -159,7 +178,7 @@ fn table() -> Vec<Case> {
             Some(AIR),
             Off,
             ' ',
-            ("0001012d000a65600000b59a000002", false, false),
+            ("0001012d000a9e6100000d61000002", false, false),
         ),
         (
             "airstrike",
@@ -173,10 +192,72 @@ fn table() -> Vec<Case> {
                 false,
             ),
         ),
-        ("gather", 2022, Some(GATHER), Off, ' ', (gather, false, false)),
-        ("gather", 2022, Some(GATHER), Off, 's', (gather, true, false)),
-        ("gather", 2022, Some(GATHER), Off, 'c', (gather, true, false)),
-        ("spell", 88, Some(input::OPTION_SPELL), Off, ' ', ("", false, false)),
+        (
+            "gather",
+            2022,
+            Some(GATHER),
+            Off,
+            ' ',
+            (gather, false, false),
+        ),
+        (
+            "gather",
+            2022,
+            Some(GATHER),
+            Off,
+            's',
+            (gather, true, false),
+        ),
+        (
+            "gather",
+            2022,
+            Some(GATHER),
+            Off,
+            'c',
+            (gather, true, false),
+        ),
+        (
+            "spell",
+            88,
+            Some(input::OPTION_SPELL),
+            Off,
+            ' ',
+            ("", false, false),
+        ),
+        (
+            "attack_ground",
+            88,
+            Some(GROUND),
+            Foe,
+            ' ',
+            (ON_GROUND, false, false),
+        ),
+        ("airstrike", 88, Some(AIR), Foe, ' ', (MOVE, false, false)),
+        (
+            "gather",
+            2022,
+            Some(GATHER),
+            Foe,
+            ' ',
+            (gather, false, false),
+        ),
+        (
+            "attack_to",
+            88,
+            Some(ATTACK),
+            Seen,
+            ' ',
+            (ATTACK_0_1, false, false),
+        ),
+        ("move_to", 88, Some(GO), Seen, ' ', (FOLLOW, false, false)),
+        (
+            "airstrike",
+            88,
+            Some(AIR),
+            Seen,
+            ' ',
+            (ATTACK_0_1, false, false),
+        ),
     ]
 }
 
@@ -275,11 +356,20 @@ fn expected(hex: &str, names: &[(i16, i16, i16)], point: (i32, i32)) -> Vec<Vec<
     vec![cmds]
 }
 
+/// Slot 0's bit of `foe`'s `visible`, `UnitData::is_seen@00607a60`'s last
+/// arm: the seat sees it.
+fn open_sight(s: &mut Stage, foe: ObjId) {
+    let sim = s.d.app.world.runner.sim_mut_for_a_test();
+    let u = sim.unit_by_o(foe.who, foe.o).expect("the foe");
+    sim.units[u].visible |= 1;
+}
+
 fn arm(s: &mut Stage, option: Option<i32>) {
-    let i = &mut s.d.app.input;
     match option {
-        Some(input::OPTION_SPELL) => i.casting = Some(PARADROP),
-        o => i.picking = o,
+        Some(input::OPTION_SPELL) => s.d.app.input.casting = Some(PARADROP),
+        // Its own arm, which clears `placing_gather_points` (`do_gather`).
+        Some(o @ frame::slots::OPTION_GATHER) => s.d.app.input(input::Event::Pick(o)),
+        o => s.d.app.input.picking = o,
     }
 }
 
@@ -296,6 +386,9 @@ fn a_left_press_on_the_minimap_gives_the_armed_pick_s_order() {
     let rows = table();
     for &(name, member, option, left, key, (hex, stands, camera)) in &rows {
         let names = select(&mut s, member, foe);
+        if left == Seen {
+            open_sight(&mut s, foe);
+        }
         arm(&mut s, option);
         let a = &mut s.d.app;
         a.input.mods.shift = key == 's';
@@ -304,7 +397,15 @@ fn a_left_press_on_the_minimap_gives_the_armed_pick_s_order() {
             let sim = a.world.runner.sim();
             sim.units[sim.unit_by_o(foe.who, foe.o).expect("the foe")].pos
         };
-        let from = if left == Foe { drawn(a, pos) } else { bare };
+        let from = if left == Off { bare } else { drawn(a, pos) };
+        let hidden = !a
+            .world
+            .runner
+            .scene(Some(0))
+            .units
+            .iter()
+            .any(|u| u.id == foe && u.seen);
+        assert_eq!(hidden, left != Seen, "{name} {left:?}: the foe's sight");
         let point = a.minimap_point(AT.0, AT.1).expect("on the map");
         s.d.move_to(from.0, from.1);
         s.d.move_to(AT.0, AT.1);
@@ -339,7 +440,7 @@ fn a_left_press_on_the_minimap_gives_the_armed_pick_s_order() {
         rows.len(),
         wrong.join("\n")
     );
-    assert_eq!(rows.len(), 23);
+    assert_eq!(rows.len(), 29);
 }
 
 /// **A right release on the minimap with a pick armed**
@@ -365,7 +466,7 @@ fn a_right_release_on_the_minimap_drops_the_armed_pick() {
         let got: Vec<_> = a.minted[n..].iter().map(|o| o.2.clone()).collect();
         let point = a.minimap_point(AT.0, AT.1).expect("on the map");
         // The map's own move writes -1/-1 where the pick's writes the form.
-        let hex = "00010158000765600000b59a000000000000000000000102ffff00";
+        let hex = "0001015800079e6100000d61000000000000000000000102ffff00";
         let want = expected(if option.is_none() { hex } else { "" }, &names, point);
         if got != want || a.input.armed() {
             wrong.push(format!(

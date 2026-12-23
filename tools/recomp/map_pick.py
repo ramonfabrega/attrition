@@ -69,7 +69,7 @@ def main(argv):
     from unicorn import UC_HOOK_CODE
     from unicorn.x86_const import UC_X86_REG_EAX, UC_X86_REG_EIP, UC_X86_REG_ESP
     install, packet, out = argv[:3]
-    point = tuple(int(v) for v in argv[argv.index("--point") + 1].split(",")) if "--point" in argv else (24677, 39605)
+    point = tuple(int(v) for v in argv[argv.index("--point") + 1].split(",")) if "--point" in argv else (24990, 24845)
     s = Seat(install, packet, WHO)
     rig, calls = Rig(s), []
     options, this = s.mem.u32(OPTIONS), s.mem.u32(worldmap_of(install))

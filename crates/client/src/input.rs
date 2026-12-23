@@ -1246,6 +1246,14 @@ pub enum Event {
         x: i32,
         y: i32,
     },
+    /// **A left press on the minimap with a pick armed that it takes**
+    /// ([`Input::map_takes_pick`]; item 5585, `docs/CLIENT_INPUT.md` §134),
+    /// at the world point it names, on the map: `WorldMap::on_left_down
+    /// @008c79b0` :29-51 hands `Options::picked_spot@00721c40` the point.
+    MapPick {
+        x: i32,
+        y: i32,
+    },
     Key(char),
     /// Return: opens the entry line, or sends what it holds
     /// (`OPTION_CHAT`, `Options::exec@007188c0`'s `ChatBox::exec(0)`; item
@@ -3431,6 +3439,30 @@ fn attack_to(at: Pos, queued: i32) -> Command {
     }
 }
 
+/// **Where an armed pick is let go** (item 5585, `docs/CLIENT_INPUT.md`
+/// §134): the pixel its searches look at, `select_x`..`select_y2`
+/// (`Console::find_target@007cba20`), and the point it orders to,
+/// `picked_spot`'s own `(x, y)`. On the main view the point is the pixel's
+/// ground; on the minimap it is the map's, and the pixel is where the main
+/// view's pointer was left ([`Input::main_at`]).
+#[derive(Clone, Copy, Debug)]
+struct Spot {
+    px: (i32, i32),
+    at: Option<Pos>,
+}
+
+impl Spot {
+    fn ground(self, view: &View) -> Option<Pos> {
+        self.at.or_else(|| ground_at(view, self.px.0, self.px.1))
+    }
+}
+
+impl From<(i32, i32)> for Spot {
+    fn from(px: (i32, i32)) -> Spot {
+        Spot { px, at: None }
+    }
+}
+
 /// **The building types whose minimap press launches a patrol** (item
 /// 4302, §36.2): `WorldMap::on_right_up@008c7050` counts the selection's
 /// `TypeIndex` `0x1bf` and `0x208` and issues `launch_patrol` for either,
@@ -3498,6 +3530,11 @@ pub struct Input {
     /// The cursor's pixel, the window's last `CursorMoved`: where the
     /// placement's ghost is drawn ([`Input::ghost`], item 4695).
     pub hover: Option<(i32, i32)>,
+    /// **The pointer's last pixel over the main view**, the console's
+    /// `select_x2`/`select_y2` (`Console::on_mouse_move@007cef20` :109-110),
+    /// which a pick let go on the minimap searches at (item 5585,
+    /// `docs/CLIENT_INPUT.md` §134.2). (0, 0) until the first move (ours).
+    pub main_at: (i32, i32),
     /// The citizen's panel (item 4339, §32.7): `None` is `STANDARD_OPTIONS`,
     /// the page buttons; `Some(k)` is `BUILD_OPTIONS` at `mode_data` `k`,
     /// page `k`'s buildings. A new selection returns it to `None`, as
@@ -3761,6 +3798,11 @@ pub const OPTION_CANCEL: i32 = 67;
 /// `UnitOut::make_options@00615fc0` adds a citizen beside its page buttons.
 pub const OPTION_REPAIR: i32 = 3;
 pub const OPTION_SPELL: i32 = 4;
+/// `OPTION_PATROL`: a pick the fresh profile offers no button for (its add
+/// asks `prefs & 2`); see [`Input::map_takes_pick`].
+pub const OPTION_PATROL: i32 = 8;
+/// Paradrop's `TypeIndex`, the one craft the minimap takes a pick of.
+pub const PARADROP: i32 = 0x284;
 pub const OPTION_MOVE_TO: i32 = 9;
 /// `OPTION_GATHER`, the rally point: the bar's cell (3, 3) for a city
 /// (item 4845), which arms a pick ([`Event::Pick`]).
@@ -5663,12 +5705,7 @@ impl Input {
     ///   command 9, `attack_ground(x, y, queue)` with the minimap's queue
     ///   ([`Self::map_queue`]), behind `CommandPackage::add_group`'s group
     ///   (the members alive, a unit only as its squad's captain).
-    fn picked_attack_ground(
-        &mut self,
-        frame: i32,
-        view: &View,
-        (x, y): (i32, i32),
-    ) -> Option<Order> {
+    fn picked_attack_ground(&mut self, frame: i32, view: &View, spot: Spot) -> Option<Order> {
         let sim = view.sim?;
         let who = self.player;
         if self.selection.is_empty() || self.selection.iter().any(|id| id.who != who) {
@@ -5696,7 +5733,7 @@ impl Input {
         if !activates {
             return None;
         }
-        let at = ground_at(view, x, y)?;
+        let at = spot.ground(view)?;
         let (tw, th) = sim.world.tile_dims();
         if at.x < 0 || at.y < 0 || at.x >= tw * 0xc0 || at.y >= th * 0xc0 {
             return None;
@@ -5776,9 +5813,10 @@ impl Input {
     ///   `find_target(SEARCH_ALL, 1, …)`, units alone: an ally's takes
     ///   `guard(ox, whom, queue)`, another's `follow`. Else `launch_patrol(x,
     ///   y, queue, 0, 0, 0)`; shift adds only sounds.
-    fn picked_airstrike(&mut self, frame: i32, view: &View, (x, y): (i32, i32)) -> Option<Order> {
+    fn picked_airstrike(&mut self, frame: i32, view: &View, spot: Spot) -> Option<Order> {
         let sim = view.sim?;
         let who = self.player;
+        let (x, y) = spot.px;
         if self.selection.is_empty() || self.selection.iter().any(|id| id.who != who) {
             return None;
         }
@@ -5805,9 +5843,9 @@ impl Input {
                 queued: queued as i8,
             };
             match self.find_target(view, x, y, UNITS_AND_BUILDINGS, |_| true) {
-                None => patrol(ground_at(view, x, y)?),
+                None => patrol(spot.ground(view)?),
                 Some(t) if sim.is_ally(who, t.who) && self.counts_missile(sim) => {
-                    patrol(ground_at(view, x, y)?)
+                    patrol(spot.ground(view)?)
                 }
                 Some(t) if sim.is_ally(who, t.who) || sim.is_enemy(who, t.who) => {
                     let (ox, whom) = of(t);
@@ -5835,7 +5873,7 @@ impl Input {
                         }
                     } else {
                         let (form, width) = self.drag_form.unwrap_or((0, -1));
-                        move_to(ground_at(view, x, y)?, form, width, queued)
+                        move_to(spot.ground(view)?, form, width, queued)
                     }
                 }
                 Some(t) if !sim.is_ally(who, t.who) => return None,
@@ -5849,7 +5887,7 @@ impl Input {
                         Command::Follow { ox, whom, queued }
                     }
                     None => {
-                        let at = ground_at(view, x, y)?;
+                        let at = spot.ground(view)?;
                         Command::LaunchPatrol {
                             to_x: at.x,
                             to_y: at.y,
@@ -6348,10 +6386,11 @@ impl Input {
         &mut self,
         frame: i32,
         view: &View,
-        (x, y): (i32, i32),
+        spot: Spot,
         press: (i32, i32),
     ) -> Option<Option<Order>> {
         let play = i32::from(self.play);
+        let (x, y) = spot.px;
         // :399, ahead of every arm and of every `reset`: under
         // `semaphore[0] & 0x40` an armed pick orders nothing and stands
         // (item 5526, §119.4).
@@ -6363,7 +6402,7 @@ impl Input {
             return Some(None);
         }
         if let Some(option) = self.picking {
-            return Some(self.picked_pick(frame, view, (x, y), option));
+            return Some(self.picked_pick(frame, view, spot, option));
         }
         if self.garrisoning {
             // `picked_spot`'s `OPTION_GARRISON` arm: no building under the
@@ -6381,7 +6420,7 @@ impl Input {
             // craft (`& 8`) at the point, else the object
             // `SpellTypeData::find_target` names, at the point.
             let spelled = (|| {
-                let at = ground_at(view, x, y)?;
+                let at = spot.ground(view)?;
                 let craft = selection_craft(view.scene, &self.selection, t)?;
                 let cmd = if craft.ground {
                     spell(t, -1, -1, at)
@@ -6401,8 +6440,7 @@ impl Input {
         // `Group::action_build@00707510`, whose only reads of `x2, y2` are
         // its pushes into `GroupData::validate_build@00708620`, which reads
         // neither (the listing): the press's point is carried, never used.
-        let (Some(at), Some(from)) = (ground_at(view, x, y), ground_at(view, press.0, press.1))
-        else {
+        let (Some(at), Some(from)) = (spot.ground(view), ground_at(view, press.0, press.1)) else {
             return Some(None);
         };
         // A refused site issues nothing and the pick stands (item 5389,
@@ -6466,8 +6504,9 @@ impl Input {
     /// shift was held. None of the right press's refusals (a University,
     /// a selected building under the profile's `prefs & 0x202`) is in
     /// this arm.
-    fn picked_gather(&mut self, frame: i32, view: &View, (x, y): (i32, i32)) -> Option<Order> {
+    fn picked_gather(&mut self, frame: i32, view: &View, spot: Spot) -> Option<Order> {
         let play = i32::from(self.play);
+        let (x, y) = spot.px;
         let held = self.mods.ctrl || self.mods.shift;
         if !held {
             self.picking = None;
@@ -6487,7 +6526,7 @@ impl Input {
                 add_to_end,
             },
             None => {
-                let at = ground_at(view, x, y)?;
+                let at = spot.ground(view)?;
                 Command::GatherPoint {
                     x: at.x,
                     y: at.y,
@@ -6523,22 +6562,17 @@ impl Input {
     ///   naming no ally): unfinished, `swarm_around(BUILD_AT)`; alive and
     ///   damaged, `swarm_around(REPAIR)`; else a built gather building with
     ///   room, `gather`; else nothing. Every arm's queue is `QUEUE_NEW`.
-    fn picked_pick(
-        &mut self,
-        frame: i32,
-        view: &View,
-        (x, y): (i32, i32),
-        option: i32,
-    ) -> Option<Order> {
+    fn picked_pick(&mut self, frame: i32, view: &View, spot: Spot, option: i32) -> Option<Order> {
         let play = i32::from(self.play);
+        let (x, y) = spot.px;
         if option == OPTION_GATHER {
-            return self.picked_gather(frame, view, (x, y));
+            return self.picked_gather(frame, view, spot);
         }
         if option == OPTION_ATTACK_GROUND {
-            return self.picked_attack_ground(frame, view, (x, y));
+            return self.picked_attack_ground(frame, view, spot);
         }
         if option == OPTION_AIRSTRIKE {
-            return self.picked_airstrike(frame, view, (x, y));
+            return self.picked_airstrike(frame, view, spot);
         }
         if option == OPTION_REPAIR {
             if !(self.mods.ctrl || self.mods.shift) {
@@ -6570,6 +6604,15 @@ impl Input {
         if !self.mods.shift {
             self.picking = None;
         }
+        if option == OPTION_PATROL {
+            let at = spot.ground(view)?;
+            let cmd = Command::Patrol {
+                to_x: at.x,
+                to_y: at.y,
+                queued: self.map_queue() as i8,
+            };
+            return Some((frame, play, vec![self.group(view.scene), cmd]));
+        }
         let queued = self.dispatch_queue();
         let cmd = if option == OPTION_MOVE_TO {
             match view.any_unit(self.eyes(), x, y) {
@@ -6580,7 +6623,7 @@ impl Input {
                 },
                 None => {
                     let (form, width) = self.drag_form.unwrap_or((0, -1));
-                    move_to(ground_at(view, x, y)?, form, width, queued)
+                    move_to(spot.ground(view)?, form, width, queued)
                 }
             }
         } else {
@@ -6595,7 +6638,7 @@ impl Input {
                 // The attack arm's own `is_seen` (:2712): the press's move.
                 Some(Hit::Enemy { .. }) if attacks => {
                     let (form, width) = self.drag_form.unwrap_or((0, -1));
-                    move_to(ground_at(view, x, y)?, form, width, queued)
+                    move_to(spot.ground(view)?, form, width, queued)
                 }
                 Some(Hit::Enemy { id, unit: true }) => Command::Follow {
                     ox: i32::from(id.o),
@@ -6607,7 +6650,7 @@ impl Input {
                     whom: i32::from(id.who),
                     queued,
                 },
-                _ => attack_to(ground_at(view, x, y)?, queued),
+                _ => attack_to(spot.ground(view)?, queued),
             }
         };
         Some((frame, play, vec![self.group(view.scene), cmd]))
@@ -6931,6 +6974,7 @@ impl Input {
             | Event::RightDrag { .. }
             | Event::FormPress { .. }
             | Event::MapRightPress { .. }
+            | Event::MapPick { .. }
             | Event::Enter
             | Event::Backspace
             | Event::Escape
@@ -6948,6 +6992,24 @@ impl Input {
             || self.casting.is_some()
             || self.garrisoning
             || self.picking.is_some()
+    }
+
+    /// **Whether the minimap's left press gives the armed pick's order**
+    /// (`WorldMap::on_left_down@008c79b0` :29-34; item 5585, §134): the
+    /// gather, attack, patrol, move, attack-ground and airstrike picks and
+    /// Paradrop's. Under any other the press is the camera's and the pick
+    /// stands. The ping's arm (:17-27), which starts the spline's drag, is
+    /// item 5569's.
+    pub fn map_takes_pick(&self) -> bool {
+        const TAKEN: [i32; 6] = [
+            OPTION_GATHER,
+            OPTION_ATTACK_TO,
+            OPTION_PATROL,
+            OPTION_MOVE_TO,
+            OPTION_ATTACK_GROUND,
+            OPTION_AIRSTRIKE,
+        ];
+        self.picking.is_some_and(|o| TAKEN.contains(&o)) || self.casting == Some(PARADROP)
     }
 
     pub fn event(&mut self, frame: i32, ev: Event, view: &View) -> Option<Order> {
@@ -7549,14 +7611,14 @@ impl Input {
                 None
             }
             Event::Press { x, y } => {
-                if let Some(o) = self.picked_spot(frame, view, (x, y), (x, y)) {
+                if let Some(o) = self.picked_spot(frame, view, (x, y).into(), (x, y)) {
                     return o;
                 }
                 self.press_select(view, x, y);
                 None
             }
             Event::Click { x, y, px, py } => {
-                if let Some(o) = self.picked_spot(frame, view, (x, y), (x, y)) {
+                if let Some(o) = self.picked_spot(frame, view, (x, y).into(), (x, y)) {
                     return o;
                 }
                 self.press_select_at(view, (x, y), (px, py));
@@ -7567,7 +7629,7 @@ impl Input {
                 // release before the box, `picked_spot` at the release with
                 // the press beside it (item 4304, `docs/CLIENT_INPUT.md`
                 // §38), a click's (`left_click`) or a drag's alike.
-                if let Some(o) = self.picked_spot(frame, view, (x1, y1), (x0, y0)) {
+                if let Some(o) = self.picked_spot(frame, view, (x1, y1).into(), (x0, y0)) {
                     return o;
                 }
                 // One walk into one group, then one cull (§112.1). The
@@ -7844,12 +7906,32 @@ impl Input {
                 self.form_presses += 1;
                 None
             }
+            Event::MapPick { x, y } => {
+                if !self.map_takes_pick() {
+                    return None;
+                }
+                // `picked_spot(x, y, −1, −1)`: no press's point beside it.
+                // Its searches read the console's own pixels, which no
+                // handler of the minimap's writes (run, §134.2).
+                let spot = Spot {
+                    px: self.main_at,
+                    at: Some(Pos { x, y }),
+                };
+                self.picked_spot(frame, view, spot, self.main_at).flatten()
+            }
             Event::MapRightPress { x0, y0, x, y } => {
                 // The minimap's arm: the point on the map, the selection
                 // able to act, `MOVE_TO` with −1/−1. With ctrl it is
                 // `ATTACK_TO` in its place, alt or not (item 4297, §35.1).
                 let (w, h) = view.map_extent();
                 if self.selection.is_empty() || !(0..w).contains(&x) || !(0..h).contains(&y) {
+                    return None;
+                }
+                // Any pick armed goes, and nothing is ordered (:71, :254;
+                // item 5585, §134): `Options::reset`, the panel's page too.
+                if self.armed() && !self.foreign() {
+                    self.exec_no_option();
+                    self.page = None;
                     return None;
                 }
                 if self.building {
