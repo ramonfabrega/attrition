@@ -18323,11 +18323,11 @@ not the logs, most of which are cold. A take scored after it was written is red,
 | sort | handlers | in ours |
 |---|---|---|
 | a person's, entered by an unscored capture (14) | `accept`, `alarm`, `attack_ground`, `declare`, `flight`, `form`, `halt`, `launch_patrol`, `patrol`, `propose_attack`, `recall`, `trade`, `treaty`, `tribute` | mints and arm |
-| a person's, entered by an unscored capture (4) | `eject_all`, `scramble`, `siege_attack`, `stop_spell` | neither |
+| a person's, entered by an unscored capture (4) | `eject_all`, `scramble`, `siege_attack`, `stop_spell` | ~~neither~~ arm (§214.6) |
 | a person's, entered by no trace read (5) | `clear_all`, `clear_tributes`, `demand_tribute`, `reject`, `resign` | mints and arm |
 | the window's clock (2) | `speed_up`, `speed_down` | mints; skipped, since the simulation keeps nothing of it |
-| a person's or the lobby's, not minted (4) | `quit`, `speed_set`, `cannon_time`, `chat_set` | neither |
-| the minimap's ping (2) | `ping` (entered by an unscored capture), `spline` | neither |
+| a person's or the lobby's, not minted (4) | `quit`, `speed_set`, `cannon_time`, `chat_set` | neither; `chat_set` has an arm (§214.6) |
+| the minimap's ping (2) | `ping` (entered by an unscored capture), `spline` | neither; `ping` has an arm (§214.6) |
 | nothing issues it (~~6~~ 14, item 5529) | `begin`, `board_ship`, `cheat_init_unit`, `move_near`, `repair`; `transport`, `check_random`, `next_check_sum`, `cheat_give_techs`, `cheat_zero_techs`, `cheat_ai_speed_increase`, `cheat_ai_speed_normal`, `marwan`; and `console_cmd`, whose append always fails | `docs/COMMANDS.md` §4, §6 |
 | cheats (3) | `cheat_increase_buckets`, `cheat_view_all`, `cheat_zero_buckets` | neither |
 | the net layer's and the log's (4) | `check_sums`, `mp_log`, `turn_data`, `ungraceful_player_drop` | neither |
@@ -18341,6 +18341,27 @@ So the ceiling of what a mint can add without a new arm is **19**, 31 to 50, and
 - The sort's issuers for `speed_set`, `cannon_time` and `chat_set` were not read at their call sites, and
   whether a single-player game reaches them is open.
 - "Neither" says the stream has no arm for the package. Whether the simulation has the action under it was not read.
+
+### 214.6 The six arms of item 5530
+
+*Item 5530, 2026-12-23. The stream carries all six; none is minted by our client or by the rule of §215 yet, so the
+count of §214 does not move.*
+
+| kind | the action | what backs it |
+|---|---|---|
+| `chat_set` | `Sim::process_chat_set` | the handler on a packet, 3 rows (`docs/LEADERS.md` §9.7) |
+| `ping` | `Sim::process_ping`; it needs the chat line's `HELP`, which the stream delivers too | the handler on a packet, 13 rows |
+| `siege_attack` | `Sim::group_action_siege_attack`, new | one reading of `Group::action_siege_attack@00706ff0`, and a unit test |
+| `eject_all` | `Sim::action_eject_all`; `Sim::boat_eject_all` for a group of units | `docs/GOLDEN.md` §21 for the buildings |
+| `scramble` | `Sim::group_action_scramble` | `docs/GOLDEN.md` §159 |
+| `stop_spell` | `Sim::group_action_stop_spell`, one command a package | `docs/GOLDEN.md` §160 |
+
+**`siege_attack`**: last member first, each siege unit on the map leaves the group's own record (`Group::kill`) for a
+group on the stack. That one takes `action_attack` with `mandatory` 1, and what is left takes `action_guard` on its
+leader. With no siege the whole group attacks.
+
+**Not established**: `siege_attack` on the original's own state; an `eject_all` with `back_to_work`, or on another
+player's building (the stream skips both by name); a group of units ejecting by a person's order.
 
 ## 215. The human who gives every order
 

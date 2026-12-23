@@ -1951,7 +1951,7 @@ impl Stream {
             Command::Chat { .. } => {
                 done.skip(&it.cmd, "a line that asks nothing, or a cheat");
             }
-            // Item 5530 (`docs/LEADERS.md` §9.4): the two name no group.
+            // Item 5530 (`docs/LEADERS.md` §9.7): the two name no group.
             Command::ChatSet { status } => match sim::Player::try_from(it.who) {
                 Ok(who) => built.sim.command().process_chat_set(who, *status),
                 Err(_) => done.skip(&it.cmd, "who out of range"),
@@ -2493,6 +2493,72 @@ pub fn kinds(recs: &[RecGame]) -> Vec<(&'static str, usize)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// **`chat_set`, a line's request and `ping` through the stream**
+    /// (item 5530): the first writes its leader's `chat_status` on the
+    /// `leaders` line and no other's, the second reaches the ally's ring,
+    /// and the third is mapped. The four on a group are asked for an
+    /// object: a group of none is skipped by name, never as unmapped.
+    #[test]
+    fn the_orders_of_item_5530_have_an_arm() {
+        use Command as C;
+        let mut sim = sim::Sim::new(sim::Tuning::RON, sim::World::new(8, 8), 3);
+        for (k, n) in sim.cities.nation.iter_mut().enumerate() {
+            n.human = k == 0;
+        }
+        for (a, b) in [(0, 1), (1, 0)] {
+            sim.leaders.allied[a][b] = true;
+        }
+        let mut built = bare_built(sim);
+        let mut stream = Stream::pump_empty();
+        let send = |frame: i32, cmds: Vec<C>, stream: &mut Stream, built: &mut Built| {
+            stream.push(&(frame, 0, cmds));
+            stream.apply(frame, built).skipped
+        };
+        let images = |b: &Built| [0, 1].map(|w| b.sim.leader_image(w));
+        let was = images(&built);
+        let status = [0, 0, 2, 0, 0, 0, 0, 0];
+        let skipped = send(1, vec![C::ChatSet { status }], &mut stream, &mut built);
+        assert!(skipped.is_empty(), "{skipped:?}");
+        let is = images(&built);
+        assert_ne!(was[0], is[0], "the sender's words are on the line");
+        assert_eq!(was[1], is[1], "and no other leader's");
+        assert_eq!(built.sim.chat_status(0, 2), 2);
+
+        let help = C::Chat {
+            bits: -1,
+            taunt: 16,
+            taunt_num: 11,
+            text: String::new(),
+        };
+        let both = vec![help, C::Ping { x: 100, y: 100 }];
+        let skipped = send(2, both, &mut stream, &mut built);
+        assert!(skipped.is_empty(), "{skipped:?}");
+        assert_eq!(built.sim.leaders.taunts[1].incoming_taunt[0], 16);
+
+        let eject = C::EjectAll {
+            back_to_work: 0,
+            who: -1,
+            eject_o: -1,
+            eject_who: -1,
+        };
+        let siege = C::SiegeAttack {
+            ox: 0,
+            whom: 1,
+            queued: 2,
+        };
+        for (k, cmd) in [siege, eject, C::Scramble, C::StopSpell]
+            .into_iter()
+            .enumerate()
+        {
+            let skipped = send(3 + k as i32, vec![cmd], &mut stream, &mut built);
+            let told = format!("{skipped:?}");
+            assert!(
+                !told.contains("not mapped") && told.contains("the selection acted on nothing"),
+                "{told}"
+            );
+        }
+    }
 
     /// **The census, against the disk** (item 4249): every recording the
     /// corpus reads decodes whole, and its input commands by kind are

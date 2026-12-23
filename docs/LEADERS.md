@@ -2722,21 +2722,20 @@ the last act of a live slot's step in `Sim::tick`'s per-player loop
 goods arm, whose gift is §8.2's commit and exchange. The fixture tests
 are `leaders::taunt::tests`.
 
-- **The carrier.** `Command::Chat` is still dropped in `Stream::one`
-  (`crates/rondata/src/input.rs:1613`): no walked recording holds a chat.
-  run1575's chat is minted from its script instead
+- **The carrier.** ~~`Command::Chat` is still dropped in `Stream::one`~~: a
+  chat that asks something is delivered since item 5530 (§9.7). run1575's chat is minted from its script instead
   (`diff::diplomacy_take::script_taunts`). The script's `@key 125` (chat
   to allies) and typed text, closed by Return, make one `Chat` from the
   console's seat. The install's `sound.xml` names the text's order string,
   and it is applied one frame after the Return's line, as the take's
   Declares are. It is delivered to every slot, and `receive_taunt`
   refuses all but the sender's live computer allies.
-  `CommandPackage::process_chat`'s delivery gate (`chat_status`,
-  `sem & 0x40`, crossplay) is not carried.
+  ~~`CommandPackage::process_chat`'s delivery gate is not carried~~: §9.7;
+  crossplay's block is not.
 - **SEAMs**: requests 6..15 (`TAUNT_NEED`, the production weights,
   `TAUNT_DEFEND`'s draw) store their head and do nothing else.
   `LeaderData::is_neutral` is false: the crate keeps no lobby team.
-- `Command::Ping` is not mapped, so there is no `action_ping`.
+- ~~`Command::Ping` is not mapped, so there is no `action_ping`.~~ Built: §9.7.
 - **Checksum**: `last_taunt` and `taunt_frame` are emitted
   (`Sim::leader_taunt_leaf`), and since VII-c the ring (`incoming_taunt`,
   `incoming_taunt_frame`, `incoming`), released on the packet at 1090:
@@ -2848,6 +2847,41 @@ diff. These rest on the reading and `leaders::taunt::tests` alone:
 - **The two witnesses become assertions**: a `rondata::diff` check on
   run1077 and run1086 that the leaves hold 16/5411 and 1/661, 2/681 on the
   cited frames. The chain is ported; neither game has a walk.
+
+### 9.7 `chat_set`, the line's gate and the ping (item 5530)
+
+*The three handlers were run whole by the original on run1575's packet
+(`tools/recomp/ally_orders.py`, 16 rows, every one returned); ours answers the
+same rows in `leaders::taunt::tests`. No scored game holds a `chat_set` or a
+`ping`.*
+
+- **`chat_set`** (`CommandPackage::process_chat_set@009458e0`): the package's
+  leader takes the command's eight bytes as `chat_status[0..8]` (+0x54), each
+  widened, none tested. The overview's button cycles one word 0, 1, 2, 0
+  (`IFaceDiplo::on_button_clicked@00800160`), and the order carries all eight.
+  Ours: `Taunts::chat_status`, `None` until the first, read by
+  `Sim::chat_status`, which the `leaders` line and the client's chat ask.
+- **The gate** a plain line and a ping share: `chat_status[S][k]` is 0 and
+  `chat_status[k][S]` is not 2, or the game is decided. A masked line asks its
+  bit and the receiver's word alone (`Sim::process_chat`, a reading).
+- **The ping** (`process_ping@009453f0`, `Leader::action_ping@006d18a0`): only
+  the call on the sender itself moves an army, so the gate there is the
+  sender's word toward itself.
+
+| row, one term bent | the army that goes |
+|---|---|
+| a `HELP` 11 frames old, or 225 | the nearer, `human_frame` 2,700, at the ping |
+| 226 frames old; a food request; none | none |
+| the alliance one way, either way | none |
+| the sender's own word 1, or 2 | none |
+| the sender a computer; the ally a human; no captain | none |
+| the farther army with nine captains to one | the farther |
+
+**Not established**: what an army that holds groups does at the ping in the
+original (the rows' armies hold none; `Army::send_here` has its own sweep);
+the requests 6 to 15, which now reach the ring from a file and whose acts are
+§9.3's SEAM; `chat_status[6]` read past the array as a relation
+(`docs/RECGAME.md` §17.4), which a `chat_set` could make 2.
 
 ## 10. The end of the game
 
