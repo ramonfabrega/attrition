@@ -165,3 +165,147 @@ fn the_press_s_window_owns_the_right_release() {
         "the main view's stroke onto the minimap"
     );
 }
+
+/// **The original's own points** (item 5557, `docs/CLIENT_INPUT.md`
+/// §127): the pixel, and the world point
+/// `RenderWindow::mouse_to_xy_plane@007f16a0` answered for it on run1164's
+/// packet, a map of 46,080 square, item 5550's run. (433, 1021) is also
+/// what run1061's dump prints: `process_move_to 24677 39605`.
+const POINTS: [((i32, i32), (i32, i32)); 19] = [
+    ((475, 979), (18629, 21382)),
+    ((487, 980), (20657, 19932)),
+    ((474, 987), (20795, 23839)),
+    ((486, 988), (22823, 22389)),
+    ((485, 996), (24990, 24845)),
+    ((484, 1004), (27157, 27302)),
+    ((483, 1012), (29323, 29758)),
+    ((482, 1020), (31490, 32215)),
+    ((433, 1021), (24677, 39605)),
+    ((481, 1028), (33657, 34671)),
+    ((493, 1029), (35685, 33221)),
+    ((480, 1036), (35823, 37128)),
+    ((492, 1037), (37852, 35678)),
+    ((479, 1044), (37990, 39584)),
+    ((491, 1045), (40018, 38134)),
+    ((478, 1052), (40157, 42041)),
+    ((490, 1053), (42185, 40591)),
+    ((477, 1060), (42323, 44497)),
+    ((489, 1061), (44351, 43047)),
+];
+
+/// [`game`] with the minimap of a 46,080 square map, the packets' own.
+fn game_46080() -> Option<Driver> {
+    let mut d = game()?;
+    let back = d.app.world.minimap.as_mut().expect("a minimap is laid");
+    back.extent = (46080, 46080);
+    assert_eq!(d.app.size(), Some(minimap::QUAD_FRAME));
+    Some(d)
+}
+
+/// **run1061's right click at (433, 1021) orders the move its dump
+/// prints**, through the window's own press and release.
+#[test]
+fn run1061_s_minimap_click_is_its_printed_order() {
+    let Some(mut d) = game_46080() else {
+        return;
+    };
+    d.click(MouseButton::Right, 433, 1021);
+    let (x, y) = (24677, 39605);
+    assert_eq!(
+        d.app.fed.last(),
+        Some(&Event::MapRightPress { x0: x, y0: y, x, y })
+    );
+}
+
+/// **The order's point and the camera's follow against the original's**:
+/// the worst difference on an axis over [`POINTS`].
+#[test]
+fn a_minimap_pixel_names_the_original_s_point() {
+    let Some(mut d) = game_46080() else {
+        return;
+    };
+    let apart = |a: (i32, i32), b: (i32, i32)| (a.0 - b.0).abs().max((a.1 - b.1).abs());
+    let (mut order, mut look) = (0, 0);
+    for (at, theirs) in POINTS {
+        let ours = d.app.minimap_point(at.0, at.1).expect("on the map");
+        d.app.minimap_look(at);
+        let eye = (d.app.camera.loc_x as i32, d.app.camera.loc_y as i32);
+        println!("{at:?} theirs {theirs:?} order {ours:?} look {eye:?}");
+        order = order.max(apart(ours, theirs));
+        look = look.max(apart(eye, theirs));
+    }
+    assert_eq!((order, look), (0, 0), "world units, the worst on an axis");
+}
+
+/// **The edge** (item 5557, §127.3): the hit test's quad and the camera's
+/// map are not one shape, so a pixel of the minimap can name a point off
+/// the map. `WorldMap::on_right_up@008c7050` :65-67 orders nothing there,
+/// `update_world_map@008d2ba0` holds the follow to the map, and the
+/// trader's press point is held by nothing. A stroke let go of off the
+/// quad and on the map orders there, for the holder takes the release
+/// wherever it is. The counts are ours: [`POINTS`] is what the original
+/// answered.
+#[test]
+fn a_minimap_pixel_off_the_map_orders_nothing() {
+    let Some(mut d) = game_46080() else {
+        return;
+    };
+    let (mut hit, mut off) = (0, Vec::new());
+    let mut beyond = Vec::new();
+    for y in 908..1073 {
+        for x in 324..647 {
+            match (d.app.on_minimap((x, y)), d.app.minimap_point(x, y)) {
+                (true, p) => {
+                    hit += 1;
+                    if p.is_none() {
+                        off.push((x, y));
+                    }
+                }
+                (false, Some(_)) => beyond.push((x, y)),
+                (false, None) => {}
+            }
+        }
+    }
+    let inside = (433, 1021);
+    let edge = off[0];
+    let named = d.app.minimap_at(edge).expect("a minimap is laid");
+    let fed = d.app.fed.len();
+    d.click(MouseButton::Right, edge.0, edge.1);
+    assert_eq!(&d.app.fed[fed..], &[], "{edge:?} names {named:?}");
+    d.app.minimap_look(edge);
+    assert_eq!(
+        (d.app.camera.loc_x as i32, d.app.camera.loc_y as i32),
+        (named.0.clamp(0, 46080), named.1.clamp(0, 46080))
+    );
+    // Pressed at the edge and let go inside: the press's point as it is.
+    d.move_to(edge.0, edge.1);
+    d.press(MouseButton::Right);
+    d.move_to(inside.0, inside.1);
+    d.release(MouseButton::Right);
+    assert_eq!(
+        d.app.fed.last(),
+        Some(&Event::MapRightPress {
+            x0: named.0,
+            y0: named.1,
+            x: 24677,
+            y: 39605,
+        })
+    );
+    // Pressed inside and let go of just off the quad, on the map.
+    let out = beyond[0];
+    let named = d.app.minimap_point(out.0, out.1).expect("on the map");
+    d.move_to(inside.0, inside.1);
+    d.press(MouseButton::Right);
+    d.move_to(out.0, out.1);
+    d.release(MouseButton::Right);
+    assert_eq!(
+        d.app.fed.last(),
+        Some(&Event::MapRightPress {
+            x0: 24677,
+            y0: 39605,
+            x: named.0,
+            y: named.1,
+        })
+    );
+    assert_eq!((hit, off.len(), beyond.len()), (25212, 50, 118));
+}

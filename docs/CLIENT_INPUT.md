@@ -722,7 +722,8 @@ frames, with each effect and the formation bytes equal on both sides.
   No take can play it here: the harness lobby shows slot 0 no enemy until frame 6703 (item 4195).
 - ~~**The minimap's pixel.** Its transform from a minimap pixel to the world is not read, and the client draws no
   minimap.~~ Read off run1564's packet and drawn: `docs/RENDERER.md` §3.32 (item 4581). The window sends
-  `Event::MapRightPress` from a press on the quad at `minimap::to_world`'s point.
+  `Event::MapRightPress` from a press on the quad at `minimap::to_world`'s point, the minimap's camera's since item 5557
+  (§127).
 - **A one-unit `form` other than 0**, and a member whose `form_mod` is set. Neither is played.
 
 ## 10. A press that follows, and the fog's press (item 4202)
@@ -13284,7 +13285,7 @@ The 32 are on the lower left edge, (0, 80) to (158, 159) in the minimap's own wi
 past 1 there and the original refuses them. `on_quad` keeps those operations, and
 `the_hit_test_is_the_original_s_at_every_pixel` pins the 32 by their `x` (red with 0.0001 of tolerance on the sum).
 
-### 120.2 The order's point: no half, and not through the quad. Asked, not built
+### 120.2 The order's point: no half, and not through the quad. Asked here, built in §127
 
 **The original adds no half.** `WorldMap::on_right_up@008c7050` :36 takes `get_mouse_loc@008d26a0`, which hands
 `Window::last_mouse_x` and `last_mouse_y`, whole pixels, to `RenderWindow::mouse_to_xy_plane@007f16a0` under the minimap's
@@ -13315,10 +13316,11 @@ that gives its two numbers.
 ### 120.3 What is not established
 
 - The hit test's rounding at another frame size: the quad's corners are moved whole there, and only 1920 x 1080 was run.
-- An order's point on a map that is not 46,080 square, and the 1 unit the camera's form still parts by on some pixels.
+- An order's point on a map that is not 46,080 square~~, and the 1 unit the camera's form still parts by on some
+  pixels~~ (0 in the original's order of operations, §127.2).
 - ~~That a person's order over the minimap goes where the original's does~~: it does not, by up to 343 units (§120.2,
-  parked 5550a). A pixel now the minimap's whose half falls off the quad, on the right and lower edges, still issues
-  nothing in ours; the original's own bound is the map's (:65 to :67).
+  parked 5550a); since item 5557 it does (§127). ~~A pixel now the minimap's whose half falls off the quad, on the right
+  and lower edges, still issues nothing in ours; the original's own bound is the map's (:65 to :67)~~: ours' too, §127.3.
 
 ## 121. Reserved for the next item on the client track
 
@@ -13384,12 +13386,56 @@ lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
 own words and edits nothing here; the item's worker renames the heading
 and writes the section in the stub's place.
 
-## 127. Reserved for the next item on the client track
+## 127. An order on the minimap goes through the minimap's camera (item 5557, parked 5550a)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+### 127.1 What was built
+
+`Camera::mouse_to_ground` (`crates/render`) is `RenderWindow::mouse_to_xy_plane@007f16a0`'s parallel arm on the plane
+`z = 0`, in its `f32` operations and in the listing's order. `minimap::to_world` calls it on `minimap_camera`, a window
+317 by 159, at the whole pixel. It has no bound; each caller keeps the original's own:
+
+| the caller | what it asks | its bound |
+| --- | --- | --- |
+| `App::minimap_point`, the release's order | `on_right_up@008c7050` :36 | off the map, nothing: :65 to :67 |
+| `App::map_right_up`, the trader's press | :124 (`down_x`, `down_y`) | none |
+| the same, the trader's release (:127) | the release's point again | the order's, met before it |
+| `App::minimap_look`, the press's jump and the follow | `update_world_map@008d2ba0` | held to `[0, extent]` each way |
+| `App::on_minimap`, the hit test | `minimap::on_quad`, unmoved (§120.1) | the quad |
+
+The quad's two inverses (`to_world`'s old form and `to_world_held`) are gone; the quad still draws.
+
+### 127.2 The value diff
+
+The original's side is what `mouse_to_xy_plane` answered on run1164's packet in item 5550's run, the 19 rows that run
+printed whole; it is `driven::map_right`'s `POINTS`. The run's other rows were kept only as their worst difference.
+
+| the pixel | the original | ours before | ours now |
+| --- | --- | --- | --- |
+| (433, 1021), also run1061's printed `move_to` | (24677, 39605) | (24883, 39651) | (24677, 39605) |
+| (489, 1061), the worst before | (44351, 43047) | (44694, 43108) | (44351, 43047) |
+| (492, 1037), §120.2's 1 unit | (37852, 35678) | (38150, 35736) | (37852, 35678) |
+| the worst on an axis, 19 rows, the order | | **343** | **0** |
+| the same, the camera's follow | | **343** | **0** |
+
+§120.2's 1 unit was its closed form's, not the camera's: in the original's order of operations none is left on the 19.
+Both tests were red first, at the middle column.
+
+### 127.3 The edge
+
+The quad and the camera's map are not one shape. Of the 25,212 pixels the hit test gives the minimap, **50 name a point
+off the map**, three corners and 47 of the lower left edge: the original orders nothing there, and neither do we. The
+camera's follow at one is held to the map. **118 pixels on the two upper edges are on the map and not the minimap's**: a
+press there is the main view's, and a stroke that began on the minimap and is let go of there orders, since the holder
+takes the release. The counts are ours' own over the box, pinned by `a_minimap_pixel_off_the_map_orders_nothing`.
+
+### 127.4 What is not established
+
+- A map that is not 46,080 square, where `minimap_camera`'s distances are an assumption, and another frame size.
+- The 19 rows are on rows 979 to 1061. Over the rest of the quad the closed form was within 1 unit of the original
+  (§120.2); the built form was not compared there.
+- That the original orders nothing at the 50 pixels, and that it orders at the 118, are readings of :65 to :67 and of the
+  capture (§107.2), not runs.
+- `y_tan` as `x_tan` by `view_ratio`: the ratio is 1 on this camera, so nothing here tells.
 
 ## 128. Reserved for the next item on the client track
 
