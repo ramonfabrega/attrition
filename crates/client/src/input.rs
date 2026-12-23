@@ -18284,6 +18284,17 @@ pub(crate) mod tests {
             id(5, 2000),
             "unseen under the reveal (run1645, seat 2: 2000 under 0x0a)"
         );
+        // The daemon's other arm, the seat out of the game (item 5556, §126.2).
+        let mut out = keyed(&unseen, false);
+        out.out = true;
+        assert_eq!(pick(&unseen, &out), id(5, 2000), "unseen, the seat out");
+        // A's search is the same daemon (`Console::find_target@007cba20`).
+        let search = |input: &Input| {
+            let v = view(&c, &unseen, &terrain);
+            input.find_target(&v, px, py, UNITS_AND_BUILDINGS, |_| true)
+        };
+        assert_eq!(search(&keyed(&unseen, false)), None, "A's, no reveal");
+        assert_eq!(search(&out), id(5, 2000), "A's, the seat out");
 
         // The order: one score, slots 1 and 5; from seat 3 the daemon meets
         // 3, 4, 5, …, 0, 1, so slot 5's is the first met and kept.
@@ -18901,7 +18912,7 @@ pub(crate) mod tests {
     /// run1164's game at the packet's frame and camera.
     #[test]
     fn a_box_s_take_against_the_original_s_walk() {
-        box_walk_agrees(BOX_WALK_RUN1164, true);
+        box_walk_agrees(BOX_WALK_RUN1164, (true, false));
     }
 
     /// **The same boxes with the display reveal off** (item 5501, §112.7),
@@ -18916,11 +18927,22 @@ pub(crate) mod tests {
     /// 0 it does not see.
     #[test]
     fn a_box_s_take_in_fog_against_the_original_s_walk() {
-        box_walk_agrees(BOX_WALK_FOG_RUN1164, false);
+        box_walk_agrees(BOX_WALK_FOG_RUN1164, (false, false));
     }
 
-    /// Every box of [`BOX_WALK_GRIDS`] from seats 0 and 1 against `table`.
-    fn box_walk_agrees(table: &str, reveal: bool) {
+    /// **The box of a person out of a game that goes on** (item 5556,
+    /// §126.2): `box_walk.py --live --fog --beaten`, the reveal off and the
+    /// seat's `Player::flags & 0x40` set, prints the revealed table's rows,
+    /// every one of the 3,010, so [`BOX_WALK_RUN1164`] is its table.
+    /// **Red first**: seat 1's boxes over what it does not see.
+    #[test]
+    fn a_beaten_person_s_box_against_the_original_s_walk() {
+        box_walk_agrees(BOX_WALK_RUN1164, (false, true));
+    }
+
+    /// Every box of [`BOX_WALK_GRIDS`] from seats 0 and 1 against `table`,
+    /// under `(reveal, out)`, [`Input::reveal`] and [`Input::out`].
+    fn box_walk_agrees(table: &str, (reveal, out): (bool, bool)) {
         let Some(r) = run1164_walk() else {
             return;
         };
@@ -18955,6 +18977,7 @@ pub(crate) mod tests {
             let mut input = Input {
                 volumes: unit_volumes.clone(),
                 reveal,
+                out,
                 ..keyed_input(&r.scene(None), seat).expect("the install's volumes")
             };
             for &(gx0, gy0, gx1, gy1, step, w, h) in &BOX_WALK_GRIDS {
@@ -19238,7 +19261,16 @@ pub(crate) mod tests {
     /// under the packet's display reveal, no modifier held.
     #[test]
     fn a_box_s_three_walks_against_the_original_s_on_run2538() {
-        box_walks_agree(BOX_WALK_RUN2538, true, BOX_WALK_RUN2538_AGREED);
+        box_walks_agree(BOX_WALK_RUN2538, (true, false), BOX_WALK_RUN2538_AGREED);
+    }
+
+    /// **The empty box's walks of a person out of a game that goes on**
+    /// (item 5556, §126.2): `box_walk.py --walks --live --fog --beaten`
+    /// prints the revealed table's rows, the 78 items and 16 goods with
+    /// them. **Red first**: none of either.
+    #[test]
+    fn a_beaten_person_s_three_walks_against_the_original_s_on_run2538() {
+        box_walks_agree(BOX_WALK_RUN2538, (false, true), BOX_WALK_RUN2538_AGREED);
     }
 
     /// **The same boxes with the display reveal off** (item 5501, §112.7):
@@ -19255,7 +19287,7 @@ pub(crate) mod tests {
     fn a_box_s_three_walks_in_fog_against_the_original_s_on_run2538() {
         let all = 3010;
         let agreed = (all, all, all, all, all, 0);
-        box_walks_agree(BOX_WALK_FOG_RUN2538, false, agreed);
+        box_walks_agree(BOX_WALK_FOG_RUN2538, (false, false), agreed);
     }
 
     /// **`FORCE_SITE_AGREED`** (item 5503, §112.8): per packet, the
@@ -19444,7 +19476,7 @@ pub(crate) mod tests {
     /// counted as [`BOX_WALK_RUN2538_AGREED`] says.
     fn box_walks_agree(
         table: &str,
-        reveal: bool,
+        (reveal, out): (bool, bool),
         agreed: (usize, usize, usize, usize, usize, usize),
     ) {
         let Some(r) = run2538_walk() else {
@@ -19491,6 +19523,7 @@ pub(crate) mod tests {
                 good_volumes: good_volumes.clone(),
                 item_volumes: item_volumes.clone(),
                 reveal,
+                out,
                 ..keyed_input(&r.scene(None), seat).expect("the install's volumes")
             };
             for &(gx0, gy0, gx1, gy1, step, w, h) in &BOX_WALK_GRIDS {

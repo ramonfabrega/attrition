@@ -775,6 +775,60 @@ pub(crate) mod tests {
         assert_eq!(fogged_px, RUN1814B_3294_BLIP_PIXELS);
     }
 
+    /// **A decided game's minimap hides nothing, nor a beaten person's**
+    /// (item 5556, `docs/CLIENT_INPUT.md` §126.1): on run1814b's world
+    /// under slot 0's fog, the blips once the game is decided, and once the
+    /// console's player is out of it, are the reveal's, quad for quad, as
+    /// the fog over them is drawn no more ([`World::fog_plane`]). Another
+    /// leader's defeat opens nothing. **Red first**: the fog's two quads
+    /// in both.
+    ///
+    /// [`World::fog_plane`]: crate::world::World::fog_plane
+    #[test]
+    fn a_decided_game_s_blips_are_the_reveal_s() {
+        let root = crate::driven::install_path();
+        let mut world = match crate::world::World::open_game(
+            &root,
+            &crate::world::gamelog_dir(),
+            crate::world::Game::Lobby,
+        ) {
+            Ok(w) => w,
+            Err(e) => {
+                println!("skipping: {e}");
+                return;
+            }
+        };
+        world.run_to(crate::frame::tests::RUN1814B_DRAWN);
+        // `[fog, decided, the leader beaten]`: the quads a layer, and the
+        // quads themselves by their corners and colour.
+        let mut laid = |fog: Option<u8>, decided: bool, beaten: Option<usize>| {
+            world.fog = fog;
+            let leaders = &mut world.runner.sim_mut_for_a_test().leaders;
+            leaders.victory_checked = decided;
+            leaders.defeated.fill(false);
+            if let Some(b) = beaten {
+                leaders.defeated[b] = true;
+            }
+            let quads = build(&world, &[], super::super::QUAD_FRAME, false);
+            let n: [usize; LAYERS] = std::array::from_fn(|l| quads[l].len());
+            let at: Vec<_> = quads.iter().flatten().map(|q| (q.xy, q.colour)).collect();
+            (n, at, world.fog_plane().is_none())
+        };
+        let revealed = laid(None, false, None);
+        let live = laid(Some(0), false, None);
+        let rows = [
+            ("decided", laid(Some(0), true, None)),
+            ("the person beaten", laid(Some(0), false, Some(0))),
+        ];
+        assert_eq!(revealed.0, RUN1814B_3294_BLIPS_REVEALED.map(|r| r[1]));
+        assert_eq!(live.0, RUN1814B_3294_BLIPS.map(|r| r[1]), "a live game's fog");
+        for (case, got) in &rows {
+            assert_eq!(got.0, revealed.0, "{case}: the quads by layer");
+            assert!(*got == revealed, "{case}: the quads, or the fog drawn");
+        }
+        assert!(laid(Some(0), false, Some(1)) == live, "leader 1 beaten");
+    }
+
     /// The packet's phase: three of player 1's attackers at player 0's
     /// capital have no blip there, so `graphic_tick & 8` was set.
     pub(crate) const BLINK_RUN1564: bool = true;
