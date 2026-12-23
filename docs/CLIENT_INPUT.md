@@ -13511,7 +13511,7 @@ already had, and a spell past the head, are one reading each.
 
 ## 124. The strip's and the bar's other layouts, on the grid (item 5554)
 
-Run on both sides, nothing built. **The layouts the grid holds: 1 to 5**, the closed bar under two selections. Four
+Run on both sides; the strip's half is built in §124.5. **The layouts the grid holds: 1 to 5**, the closed bar under two selections. Four
 options lay them, and each is an ordinary left click on a button §118.5 lays. The profile keeps all four between games
 (`default_profile@005ceca0`: main 1, resources 1, market 0, infrastructure 0), so a game can also open in any of them.
 
@@ -13524,7 +13524,8 @@ options lay them, and each is an ordinary left click on a button §118.5 lays. T
 | 316, `_INFRA` | the strip's third | `toggle_infra@00480f00`: bit 4 | 2 to 6, `infra_open` 0 to 1 (run2882) |
 | 317, `_MAIN` | `display` | `opened` flipped | 1 to 0, `main_open` 1 to 0 (run2883, run2883b) |
 
-**Each has a key entry**, shipped with no key, so the takes bind F13 (`--bindkey`) and press it. The key's path,
+**Each has a key entry**, ~~shipped with no key~~: alt R, alt M, alt E and alt I (132, 134, 133, 131; §124.5). The
+takes bound F13 over them (`--bindkey`) and pressed it. The key's path,
 `Console::exec_keymap@007c2ce0`, and the button's, `IFaceResources::on_button_clicked@0081b570` and
 `IFaceMainBase::on_button_clicked@008113a0`, end in the same call with the same arguments; both play `S_FEEDBACK` and
 count `accum_clicks`. **The strip's three buttons were clicked too** (run2880b, `cover=1`): the first, the third, then the
@@ -13546,10 +13547,11 @@ is run2883b; run2883 is run1575's, nobody selected. Each take's dump agrees with
 Counted after item 5550 took the minimap's edge, 16 cells of each strip row. Under `flags` 0 another 45 cells are a button on both sides and
 not the same one, pinned apart as §118.2's 224 were.
 
+**Since §124.5: 0, 384 and 0**, the market's its eight buttons; the bar's two stand.
+
 **The strip's arithmetic is already right.** `ResourceLayout::adjust` at 0, 3, 5 and 6 gives every cell of the four
 packets and every one of the three buttons' rectangles (`the_strip_s_rectangles_at_the_other_flags`; red with `flags` 2
-asked of run2881). What the strip lacks is the flags, held and passed; the hiding of two buttons at bit 2 clear; and the
-market's buttons.
+asked of run2881). What the strip lacks is the market's buttons.
 
 ### 124.3 The closed bar
 
@@ -13583,12 +13585,43 @@ the same file with the hook and without.
 
 - **The other combinations**: three strip flags and the bar make sixteen, and six states were gridded. A set bit shows
   nothing while the resources are closed (`(flags & 3) == 3`, `(flags & 6) == 6`): run2880b's grid at 5 is run2880's at
-  0, row for row. At 7 only the third button's place is known, x 302, and ours gives it. The market pressed **while** the
-  resources are closed (a key alone reaches it, its button being hidden) is one reading.
+  0, row for row. At 7 only the third button's place is known, x 302, and ours gives it. ~~The market pressed **while** the
+  resources are closed is one reading~~: run, §124.5.
 - A closed bar with units, two or more, or another player's selected: `show_interface`'s other arms, one reading.
 - What the closed bar draws, and where its panel's production buttons stand: no pixel was compared.
 - What a press on the market's eight does (`OPTION_SELL`, `OPTION_BUY` and their 500 and all): read, not run.
 - That `S_COLLAPSE_INTERFACE` is all the arm adds beside the toggle.
+
+### 124.5 The strip's word, built (item 5560)
+
+`Input::strip` is `IFaceResources::flags`, 2 at the start as a fresh profile leaves it. **One word, five readers**: the
+strip's three windows (`bar_windows`), its buttons (`strip_buttons`, through `drawn_buttons`), its picture
+(`resource_box`, off `Figures::strip`), and the two acts. `Rects::buttons` hides the first and the third with bit 2
+clear, and the picture leaves both out.
+
+**The act** (`App::toggle_strip`) is `S_FEEDBACK`, the toggle, `S_COLLAPSE_INTERFACE`, then the block every option of
+`Options::exec@007188c0` runs, which clears the armed spot and placement. It mints no order. A left click let go on the
+button reaches it; a right click counts as the button's and does nothing.
+
+**The keys are the original's own.** `default_keys` holds alt R (132), alt E (133) and alt M (134), of kind −1. Pressed
+through the original's window on run1164's packet (`tools/recomp/strip_keys.py`), nobody or a citizen selected, in an
+open game or a decided one, they reach options 314, 316 and 315 and the three toggles. The word each leaves, of 0 to 7:
+
+| the key | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| alt M | 1 | 1 | 3 | 2 | 5 | 5 | 7 | 6 |
+| alt E | 4 | 5 | 6 | 7 | 4 | 5 | 2 | 3 |
+| alt R | 2 | 3 | 0 | 1 | 6 | 7 | 4 | 5 |
+
+An area opens and closes only while the resources are open; pressed under a closed strip its bit is set and stays.
+Ours gives the 24 words through the window (`the_strip_s_three_keys`), and run2880b's three clicks 2, 3, 7, 5
+(`the_strip_s_three_buttons_clicked`).
+
+**Not established.** No pixel of the strip at another word than 2 was compared: `the_strip_is_drawn_where_it_is_hit`
+holds the picture to its own windows, no more. Closed, the infrastructure's 16 columns, x 115 to 130, take the mouse and
+are drawn by nobody, as `draw_infra_area@00818270` returns there: one reading. **An area opened is drawn empty in ours**:
+the infrastructure's rows (parked 5560a) and the market's (item 5561). The word is kept from game to game and forgotten
+at the exit (parked 5560b).
 
 ## 125. The score list's lines and the time limit's clock, on the grid (item 5555)
 

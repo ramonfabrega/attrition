@@ -40,9 +40,60 @@ pub const GREY: [u8; 3] = [0x80, 0x80, 0x80];
 pub const GREEN: [u8; 3] = [0, 255, 0];
 
 /// `IFaceResources::flags` on run1814b's photograph: the resource area
-/// open (`& 2`), the market and infra areas closed. Where the flags start
-/// is not read.
+/// open (`& 2`), the market and infra areas closed. It is also where a fresh
+/// profile starts them (item 5560: `IFaceResources::init@0081ac10` makes
+/// the word of the profile's three `_open` fields, which
+/// `default_profile@005ceca0` leaves at resources 1, market 0 and
+/// infrastructure 0).
 pub const PHOTOGRAPH_FLAGS: u32 = 2;
+
+/// **An area of the strip that opens and closes** (item 5560,
+/// `docs/CLIENT_INPUT.md` §124), in the order of its buttons.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Area {
+    /// The first button, `OPTION_TOGGLE_IFACE_MARKET` (315).
+    Market,
+    /// The second, `OPTION_TOGGLE_IFACE_RESOURCES` (314).
+    Resource,
+    /// The third, `OPTION_TOGGLE_IFACE_INFRA` (316).
+    Infra,
+}
+
+impl Area {
+    pub const ALL: [Area; 3] = [Area::Market, Area::Resource, Area::Infra];
+
+    /// What `flags` holds, whole, while the area shows open: the market and
+    /// the infrastructure stand inside an open resource area alone.
+    fn mask(self) -> u32 {
+        match self {
+            Area::Market => 3,
+            Area::Resource => 2,
+            Area::Infra => 6,
+        }
+    }
+
+    pub fn shows_open(self, flags: u32) -> bool {
+        flags & self.mask() == self.mask()
+    }
+
+    /// **`toggle_market@00480f50`, `toggle_resource@00480fa0` and
+    /// `toggle_infra@00480f00`**: an area that shows open loses its own bit,
+    /// and any other gains it. So a market pressed by its key while the
+    /// resources are closed is left set, whatever it was (run on a packet,
+    /// each key under each word: `driven::grid`).
+    pub fn toggled(self, flags: u32) -> u32 {
+        let own = match self {
+            Area::Market => 1,
+            Area::Resource => 2,
+            Area::Infra => 4,
+        };
+        if self.shows_open(flags) {
+            flags & !own
+        } else {
+            flags | own
+        }
+    }
+}
 
 /// **The goods the box shows**, by `TypeIndex`: each available good's
 /// stockpile and income (`LeaderDataEncrypt::bucket`, `::income` in
@@ -113,6 +164,18 @@ pub struct Rects {
     pub resource_button: Span,
     pub infra: Span,
     pub infra_button: Span,
+}
+
+impl Rects {
+    /// **The strip's buttons that show under `flags`** (item 5560):
+    /// `adjust_buttons@00819660` hides the first and the third while the
+    /// resources are closed.
+    pub fn buttons(&self, flags: u32) -> impl Iterator<Item = (Area, Span)> {
+        let spans = [self.market_button, self.resource_button, self.infra_button];
+        let resource = Area::Resource;
+        let shown = move |a: Area| a == resource || resource.shows_open(flags);
+        Area::ALL.into_iter().zip(spans).filter(move |b| shown(b.0))
+    }
 }
 
 fn n(tag: &str, k: &str) -> Option<i32> {
@@ -494,7 +557,11 @@ impl ResourceLayout {
         }
         // The button windows, over their parent: the market's, the
         // fold's, the infra's.
-        v.push(civ(self.vert_button(r.market_button, flags & 3 == 3)));
+        // Item 5560: the market's and the infra's hidden while the
+        // resources are closed ([`Rects::buttons`]).
+        if flags & 2 != 0 {
+            v.push(civ(self.vert_button(r.market_button, flags & 3 == 3)));
+        }
         let rbt = self.resource_button_tex;
         let arrow = if flags & 2 != 0 {
             self.up_arrow_tex
