@@ -2419,7 +2419,11 @@ pub(crate) mod tests {
     /// read off a state the order did not write, so
     /// [`the_thirty_ninth_s_files_enter_each_kind_by_its_arm`] alone passes a
     /// handler that does nothing. Here each is walked beside a twin that is
-    /// not given it, on row 2026's file, and the two must part.
+    /// not given it, on row 2026's file, and the two must part. Made to fail
+    /// with `recall`, `trade` and `form` each doing nothing. **It cannot see
+    /// `clear_tributes` built as `clear_all`**: no treaty stands on any of
+    /// the eight files when the order lands, so the two leave one state; the
+    /// sim's `clearing_tributes_keeps_the_treaty_and_the_attacks` does.
     #[test]
     fn the_thirty_ninth_s_fall_through_kinds_part_their_twins() {
         const KINDS: [&str; 4] = ["recall", "trade", "form", "clear_tributes"];
