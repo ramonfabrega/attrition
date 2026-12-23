@@ -7670,6 +7670,33 @@ fn a_seated_kill_takes_a_figure_open_past_its_hits() {
     assert_eq!(s.seat_list(seat).clone(), vec![b]);
 }
 
+/// **The split is the original's** (item 5563, run on run1007b's group 65,
+/// `docs/RECGAME.md` §214.7): the siege is taken last member first, so the
+/// last engine of the list leads the attack and is the one the rest guards.
+#[test]
+fn a_siege_attack_takes_its_engines_last_first() {
+    for (first, last) in [(0, 1), (1, 0)] {
+        let mut s = sim();
+        let foot = fighter(&mut s);
+        let siege = siege_type(&mut s);
+        let m = [0x1100, 0x1200].map(|x| spawn(&mut s, 1, siege, Pos::new(x, 0x1000)));
+        let a = spawn(&mut s, 1, foot, Pos::new(0x1000, 0x1000));
+        let foe = spawn(&mut s, 0, foot, Pos::new(0x2000, 0x1000));
+        let mut g = Group::stack(1);
+        for u in [m[first], a, m[last]] {
+            s.group_add(&mut g, u);
+        }
+        assert!(s.push_group(&mut g, true));
+        s.group_action_siege_attack(&g, Obj::Unit(foe), QueuePos::New);
+        assert!(m.iter().all(|&u| s.order_type(u) == index::ATTACK));
+        assert!(
+            matches!(s.units[a].orders[0].body, Body::Guard(g) if g.target == m[last]),
+            "{:?}",
+            s.units[a].orders
+        );
+    }
+}
+
 /// **`Group::action_siege_attack@00706ff0`** (item 5530): the siege leaves
 /// the group's record and attacks, and the rest guards it; a group with no
 /// siege attacks whole.
