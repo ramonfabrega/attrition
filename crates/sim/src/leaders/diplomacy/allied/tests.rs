@@ -174,3 +174,37 @@ fn a_teammate_is_never_wanted_at_war() {
         assert_eq!(sim.ai.ai[1].aggression[0], want, "style {style}");
     }
 }
+
+/// `aggression` toward the human ally as a forced pass of who=1 leaves it.
+fn wanted(sim: &mut Sim) -> i32 {
+    sim.leaders.agendas[1][0] |= 4;
+    sim.diplomacy(1);
+    sim.ai.ai[1].aggression[0]
+}
+
+/// The pass itself reads each arm, and "I have one non-ally" (`6bd9b5`) is
+/// not asked of an ally: at difficulty 2 it alone would want this war.
+#[test]
+fn the_pass_reads_each_arm_that_turns_an_ally() {
+    let mut sim = allies();
+    sim.ai.lobby.difficulty = 2;
+    sim.leaders.defeated[3] = true;
+    assert_eq!(wanted(&mut sim), 0, "one non-ally");
+
+    let mut sim = allies();
+    sim.ai.lobby.difficulty = 2;
+    sim.leaders.score[0].score = 30;
+    sim.frame = 40_500;
+    assert_eq!(wanted(&mut sim), 1, "the top scorer");
+
+    let mut sim = allies();
+    sim.leaders.declare[1].hire_who[2] = 0;
+    sim.leaders.declare[1].hire_stamp[2] = 100;
+    sim.set_diplo(1, 2, 0);
+    assert_eq!(wanted(&mut sim), 1, "the hire it left");
+
+    let mut sim = allies();
+    sim.ai.lobby.difficulty = 4;
+    sim.leaders.defeated[3] = true;
+    assert_eq!(wanted(&mut sim), 1, "the last other leader");
+}
