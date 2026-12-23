@@ -3450,6 +3450,7 @@ fn a_new_route_recomputes_the_trade_its_cities_already_hold() {
             body: Body::Trade(TradeOrder {
                 home: c1,
                 dest: Some(c2),
+                far: None,
                 started: false,
                 loaded: false,
             }),
@@ -12145,7 +12146,7 @@ fn a_second_route_between_two_cities_is_refused_at_the_link() {
         };
         let (first, second) = (van(38, 30), van(38, 34));
         let order = |sim: &mut Sim, u: usize, to: usize| {
-            sim.add_trade_order(u, home, Some(to), orders::QueuePos::New, true);
+            sim.add_trade_order(u, home, (Some(to), None), orders::QueuePos::New, true);
             sim.do_trade(u);
         };
         order(&mut sim, first.0, far);
@@ -12174,6 +12175,65 @@ fn a_second_route_between_two_cities_is_refused_at_the_link() {
     );
     let (left, _) = build(false);
     assert!(left.is_empty(), "no pair is free: {left:?}");
+}
+
+/// **A far end that is no finished city is refused** (`do_trade@005ed270`
+/// `:297`–`:316` and `:591`–`:600`, item 5584, `docs/CARAVAN.md` §4). The
+/// order keeps the building a person named. One going up is refused with no
+/// link made; one finished, a city's Market, links its city and is refused at
+/// the arrival test, which asks the building `is_trade`. Row 2027 of the
+/// thirty-ninth on 7,299 is the first.
+#[test]
+fn a_trade_sent_to_a_building_that_is_no_finished_city_is_refused() {
+    for done in [false, true] {
+        let mut w = World::new(40, 40);
+        w.fill_region(Terrain::Land, Cell::new(0, 0), Cell::new(39, 39));
+        let mut sim = Sim::new(Tuning::RON, w, 2);
+        for l in &mut sim.economy.ledgers {
+            l.bucket = [10_000; economy::RESOURCES];
+        }
+        let t = install_types(&mut sim);
+        sim.tech[1].epoch[tech::Line::Civic as usize] = 1;
+        let (_, home) = city_at(&mut sim, &t, 1, 10, 32);
+        let (_, far) = city_at(&mut sim, &t, 1, 50, 32);
+        let market = sim
+            .place_building(1, t.market, tile_pos(58, 24))
+            .unwrap_or_else(|e| panic!("the market should place: {e:?}"));
+        if done {
+            finish(&mut sim, market);
+        }
+        assert_eq!(sim.buildings[market].city, Some(far), "the far city's");
+        assert_eq!(sim.buildings[market].active, done);
+        let ty = sim.add_unit_type(citizen_type(t.village));
+        let u = spawn(&mut sim, 1, ty, tile_pos(16, 32));
+        let v = sim.init_caravan(1, u).expect("a slot");
+        sim.units[u].caravan = Some(v);
+        sim.economy.caravans[1].slots[v].unit = Some(u);
+        let end = (Some(far), Some(market));
+        sim.add_trade_order(u, home, end, orders::QueuePos::New, true);
+        let trade = |sim: &Sim| match sim.units[u].orders.back().map(|o| o.body) {
+            Some(orders::Body::Trade(o)) => o,
+            o => panic!("a trade order: {o:?}"),
+        };
+        // The step, past the walk and the search a parked road leaves.
+        for _ in 0..200 {
+            sim.do_trade(u);
+            if trade(&sim).far.is_none() {
+                break;
+            }
+            assert!(done, "a building going up is refused at once");
+            while sim.economy.caravans[1].slots[v].making_road {
+                sim.caravan_build_road(1, v);
+            }
+            while sim.units[u].orders.len() > 1 {
+                sim.kill_current_order(u);
+            }
+        }
+        let o = trade(&sim);
+        assert_eq!((o.dest, o.far, o.started), (None, None, false), "{done}");
+        assert_eq!(sim.units[u].orders.len(), 1, "think's own order");
+        assert!(!sim.economy.caravans[1].slots[v].linked, "and no link");
+    }
 }
 
 /// **A trader's right drag asks `Console::verify_trade@007c4fa0`** (item
