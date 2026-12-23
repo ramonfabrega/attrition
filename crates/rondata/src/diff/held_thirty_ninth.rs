@@ -2175,9 +2175,12 @@ pub(crate) mod tests {
         };
         let loaded = crate::load::load(&inst).unwrap();
         let rows: Vec<usize> = (0..8).collect();
-        let ends = eight_at_a_time(&rows, |&k| {
+        let end = |&k: &usize| {
             crate::diff::game_end::tests::walk(&loaded, &THIRTY_NINTH, k, THIRTY_NINTH_FRAMES)
-        });
+        };
+        // Four at a time, as the arms' test.
+        let fours = rows.chunks(4);
+        let ends: Vec<_> = fours.flat_map(|c| eight_at_a_time(c, end)).collect();
         let mut wrong = Vec::new();
         for (k, e) in ends.iter().enumerate() {
             let Some(e) = e else { continue };
