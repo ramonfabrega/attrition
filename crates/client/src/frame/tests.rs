@@ -306,6 +306,7 @@ fn the_cap_chrome_lays_out() {
                     shown: [None; 6],
                     cap: 0,
                 },
+                strip: resources::PHOTOGRAPH_FLAGS,
             },
         )
         .expect("the layers");
@@ -660,7 +661,8 @@ fn the_minimap_frame_on_run1814b() {
     println!("RUN1814B_3294_BANNER: {banner_row:?}");
     // Item 4739: the population box, the figures the packet's leader
     // record holds (`+0x940` / `+0x7e4`, 6/25; one city of one).
-    let figures = super::cap_figures(&world, crate::world::CONSOLE).expect("the figures");
+    let figures = super::cap_figures(&world, crate::world::CONSOLE, resources::PHOTOGRAPH_FLAGS)
+        .expect("the figures");
     assert_eq!(
         (
             figures.pop,

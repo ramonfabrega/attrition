@@ -47,6 +47,8 @@ pub struct Figures {
     pub city_limit: i32,
     /// Item 4742: the resources box's goods ([`super::resources`]).
     pub goods: super::resources::Goods,
+    /// Item 5560: the strip's `flags`, [`crate::input::Input::strip`].
+    pub strip: u32,
 }
 
 /// **The box's layout**: the rectangles' tags, resolved at a frame's

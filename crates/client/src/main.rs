@@ -538,6 +538,8 @@ const DIPLOMACY_SCALE: i32 = 2;
 
 /// `S_FEEDBACK`'s key in `Data/soundglobals.xml` ([`App::play_feedback`]).
 const FEEDBACK_SOUND: &str = "FEEDBACK";
+/// `S_COLLAPSE_INTERFACE`'s key in `Data/soundglobals.xml` ([`App::toggle_strip`]).
+const COLLAPSE_SOUND: &str = "COLLAPSE_INTERFACE";
 /// `S_PREF_CHANGE`'s key in `Data/soundglobals.xml` ([`App::play_pref_change`]).
 const PREF_CHANGE_SOUND: &str = "PREF_CHANGE";
 
@@ -747,7 +749,7 @@ fn build_live(
         let sales = hud.map_or_else(Vec::new, |input| {
             frame::bar_sales(world, input.player, &slots)
         });
-        let figures = hud.and_then(|input| frame::cap_figures(world, input.player));
+        let figures = hud.and_then(|input| frame::cap_figures(world, input.player, input.strip));
         let panel = hud.and_then(|input| frame::selected_panel(world, &input.selection));
         let caption = hud.and_then(|input| frame::caption(world, input.player));
         minimap.extend(f.layers(
@@ -947,7 +949,7 @@ pub(crate) fn still_minimap(
             input.selection = selection.to_vec();
             let slots = frame::laid_slots(world, &input);
             let sales = frame::bar_sales(world, world::CONSOLE, &slots);
-            let figures = frame::cap_figures(world, world::CONSOLE);
+            let figures = frame::cap_figures(world, world::CONSOLE, input.strip);
             let panel = frame::selected_panel(world, selection);
             let caption = frame::caption(world, world::CONSOLE);
             screen.extend(f.layers(
@@ -1316,6 +1318,9 @@ struct App {
     /// test's (item 5517).
     #[cfg(test)]
     button_clicks: Vec<u8>,
+    /// The `S_COLLAPSE_INTERFACE`s asked for (item 5560).
+    #[cfg(test)]
+    collapses: usize,
     /// **The scene's `SCREENSHOT` flag** (item 5376, §75): ctrl alt S
     /// toggles it, as `exec_keymap`'s entry 9 toggles bit `0x12`; the next
     /// drawn frame is written by [`write_screenshot`] and toggles it back,
@@ -1453,6 +1458,8 @@ impl App {
             map_clicks: Vec::new(),
             #[cfg(test)]
             button_clicks: Vec::new(),
+            #[cfg(test)]
+            collapses: 0,
             shot_owed: false,
             #[cfg(test)]
             feedback: 0,
@@ -1479,6 +1486,8 @@ impl App {
             // The chat box is one window for the program's life (§109.7).
             chat_result: self.input.chat_result,
             chat_words: std::mem::take(&mut self.input.chat_words),
+            // The profile's, which the original keeps between games.
+            strip: self.input.strip,
             // The person's own seat: a console on another leader is the last
             // game's (§116.9).
             ..input::Input::new(world::CONSOLE)
@@ -2263,6 +2272,8 @@ impl App {
                     self.input(input::Event::Advance { back });
                     return;
                 }
+                // The strip's three (item 5560, §124.5): alt M, R and E.
+                wholekey::Action::Strip(area) => return self.toggle_strip(area),
                 wholekey::Action::Window => {}
             }
         }
@@ -2558,6 +2569,24 @@ impl App {
         if let Some(a) = &mut self.audio {
             a.play_key(FEEDBACK_SOUND);
         }
+    }
+
+    /// **`Options::exec@007188c0` with option 314, 315 or 316** (item 5560,
+    /// `docs/CLIENT_INPUT.md` §124.5), as the strip's button and the key's
+    /// entry both reach it, their `S_FEEDBACK` first: the area opened or
+    /// closed, `S_COLLAPSE_INTERFACE`, and the block every option runs,
+    /// which clears the armed spot and placement. No order is minted.
+    fn toggle_strip(&mut self, area: frame::resources::Area) {
+        self.play_feedback();
+        self.input.strip = area.toggled(self.input.strip);
+        #[cfg(test)]
+        {
+            self.collapses += 1;
+        }
+        if let Some(a) = &mut self.audio {
+            a.play_key(COLLAPSE_SOUND);
+        }
+        self.input.exec_no_option();
     }
 
     /// **`SoundGlobal::play(S_PREF_CHANGE)`** (item 5400, §80): the global
@@ -3299,9 +3328,17 @@ impl App {
         self.button_clicks
             .push(if button == MouseButton::Left { 1 } else { 2 });
         // A right click's own effect is not built (§115.9), nor is a click
-        // on the ten the bar draws and `hud` lays no event for.
-        if button == MouseButton::Left && self.button_under(at).is_some() {
-            self.input(input::Event::Press { x: at.0, y: at.1 });
+        // on those the bar draws and `hud` lays no event for, but for the
+        // strip's (item 5560).
+        if button != MouseButton::Left {
+            return;
+        }
+        if self.button_under(at).is_some() {
+            return self.input(input::Event::Press { x: at.0, y: at.1 });
+        }
+        let strip = frame::strip_buttons(&self.world, &self.input);
+        if let Some((area, _)) = strip.into_iter().find(|b| b.1 == rect) {
+            self.toggle_strip(area);
         }
     }
 
