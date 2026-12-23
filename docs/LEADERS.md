@@ -1883,7 +1883,7 @@ proposer, committed; read from the listing at VII-c, `6bf143`–`6c08b5`):
   Then `need −= 99` if `counteroffer[me][t] != 0`. The decompile's `+0x19`
   on a `uint *` is `+100` in the listing (`6bfde9`).
 - An over-ask refuses (withdraw if I committed, else reject) unless `need
-  > 0` and I give; that arm (`6c035d`) draws and may declare, not carried.
+  > 0` and I give; that arm (`6c035d`) is §8.2's refusal (item 5558).
 - Accept, on `need <= 0` with the over-ask flag clear: `counteroffer[t] =
   0`; **only if `any_proposals(t)`**: `action_respond(t, 1)`, `need += 50`
   if `weak[t] != 0` and `!is_tribute_period(leaders[t], me)`, then
@@ -1946,7 +1946,8 @@ sim reader.
   carries the rest, §8.2, `Sim::own_proposals`; item 4496 the top scorer's,
   `Sim::top_scorer_alliance` in
   `leaders/diplomacy/alliance.rs`, its draw at 6c0980 and its emitter), the
-  `6c035d` arm, the demand arm, the neutral propagation.
+  ~~`6c035d` arm, the demand arm~~ (`Sim::refuse_or_declare`, item 5558;
+  `Sim::demand_or_declare`, item 4331), the neutral propagation.
 - **The alliance** (VII-d): `leaders/diplomacy/alliance.rs` (the gates,
   `num_allies`, `num_team_members` off `LeadersState::team`,
   `is_victory_timer`, `alliance_open`; tests
@@ -2237,9 +2238,14 @@ these two.
     (`6bfe47`–`6bffea`) stores only through `action_respond`. The arm
     goes to this tail with no draw at `treaty` 2, `aggression[k]` 0, war
     either way, a mutual alliance or `war_allowed` 0; else it draws
-    `game_random` (`6c03e1`) and on an odd draw declares
-    (`action_declare(me, k, 0, 1, 0)`) with no store of its own. Not
-    carried.
+    `game_random` (`6c03e1`) and on an odd draw answers what `k` committed
+    to (0 or 2, as the tail) and declares (`action_declare(me, k, 0, 1,
+    0)`) with no store of its own. **Built by item 5558**
+    (`Sim::refuse_or_declare`); the tail at `aggression[k]` 0 is
+    diff-backed (`docs/RECGAME.md` §219), the other four gates, the coin
+    and the declaration are one reading of the listing and fixtures.
+    **No ordinary game draws the coin** (the same, §219.2): with
+    `aggression[k]` set this arm is reached only at war.
   - At style 0/8/11 (or 7's case), `num_allies == 0`, no victory timer,
     both computers, `aggression[k] == 0`: `counteroffer[k] = 0` (an
     alliance accepted at once; otherwise its price enters `s`, §7.2, and a
@@ -2532,9 +2538,8 @@ left at 0, refused by its bucket clause (11,057 ≥ 3,000). The four tributes ar
   ×100 reads `get_diff` as the game's difficulty.
 
 - ~~**The shortfall formula** (decompile `:2676`–`:2777`) is unread~~ (read
-  from the listing at VII-c, §7.2); the `6c035d` arm (a positive shortfall
-  with a positive give of mine) is not ported: it draws, may declare and
-  ends in §8.2's reject.
+  from the listing at VII-c, §7.2); ~~the `6c035d` arm (a positive shortfall
+  with a positive give of mine) is not ported~~ (item 5558, §8.2).
 - ~~**Unnamed:** the demand's local `-0x30`, the epoch word at
   `data_encrypted + 0xe8` (`epoch[0]`?)~~ (item 4331: `ebp-0x30` is the
   planned war, the decompile's `local_34`, set at `6bd937`; `+0xe8` is
@@ -2769,21 +2774,20 @@ the last act of a live slot's step in `Sim::tick`'s per-player loop
 goods arm, whose gift is §8.2's commit and exchange. The fixture tests
 are `leaders::taunt::tests`.
 
-- **The carrier.** `Command::Chat` is still dropped in `Stream::one`
-  (`crates/rondata/src/input.rs:1613`): no walked recording holds a chat.
-  run1575's chat is minted from its script instead
+- **The carrier.** ~~`Command::Chat` is still dropped in `Stream::one`~~: a
+  chat that asks something is delivered since item 5530 (§9.7). run1575's chat is minted from its script instead
   (`diff::diplomacy_take::script_taunts`). The script's `@key 125` (chat
   to allies) and typed text, closed by Return, make one `Chat` from the
   console's seat. The install's `sound.xml` names the text's order string,
   and it is applied one frame after the Return's line, as the take's
   Declares are. It is delivered to every slot, and `receive_taunt`
   refuses all but the sender's live computer allies.
-  `CommandPackage::process_chat`'s delivery gate (`chat_status`,
-  `sem & 0x40`, crossplay) is not carried.
+  ~~`CommandPackage::process_chat`'s delivery gate is not carried~~: §9.7;
+  crossplay's block is not.
 - **SEAMs**: requests 6..15 (`TAUNT_NEED`, the production weights,
   `TAUNT_DEFEND`'s draw) store their head and do nothing else.
   `LeaderData::is_neutral` is false: the crate keeps no lobby team.
-- `Command::Ping` is not mapped, so there is no `action_ping`.
+- ~~`Command::Ping` is not mapped, so there is no `action_ping`.~~ Built: §9.7.
 - **Checksum**: `last_taunt` and `taunt_frame` are emitted
   (`Sim::leader_taunt_leaf`), and since VII-c the ring (`incoming_taunt`,
   `incoming_taunt_frame`, `incoming`), released on the packet at 1090:
@@ -2895,6 +2899,41 @@ diff. These rest on the reading and `leaders::taunt::tests` alone:
 - **The two witnesses become assertions**: a `rondata::diff` check on
   run1077 and run1086 that the leaves hold 16/5411 and 1/661, 2/681 on the
   cited frames. The chain is ported; neither game has a walk.
+
+### 9.7 `chat_set`, the line's gate and the ping (item 5530)
+
+*The three handlers were run whole by the original on run1575's packet
+(`tools/recomp/ally_orders.py`, 16 rows, every one returned); ours answers the
+same rows in `leaders::taunt::tests`. No scored game holds a `chat_set` or a
+`ping`.*
+
+- **`chat_set`** (`CommandPackage::process_chat_set@009458e0`): the package's
+  leader takes the command's eight bytes as `chat_status[0..8]` (+0x54), each
+  widened, none tested. The overview's button cycles one word 0, 1, 2, 0
+  (`IFaceDiplo::on_button_clicked@00800160`), and the order carries all eight.
+  Ours: `Taunts::chat_status`, `None` until the first, read by
+  `Sim::chat_status`, which the `leaders` line and the client's chat ask.
+- **The gate** a plain line and a ping share: `chat_status[S][k]` is 0 and
+  `chat_status[k][S]` is not 2, or the game is decided. A masked line asks its
+  bit and the receiver's word alone (`Sim::process_chat`, a reading).
+- **The ping** (`process_ping@009453f0`, `Leader::action_ping@006d18a0`): only
+  the call on the sender itself moves an army, so the gate there is the
+  sender's word toward itself.
+
+| row, one term bent | the army that goes |
+|---|---|
+| a `HELP` 11 frames old, or 225 | the nearer, `human_frame` 2,700, at the ping |
+| 226 frames old; a food request; none | none |
+| the alliance one way, either way | none |
+| the sender's own word 1, or 2 | none |
+| the sender a computer; the ally a human; no captain | none |
+| the farther army with nine captains to one | the farther |
+
+**Not established**: what an army that holds groups does at the ping in the
+original (the rows' armies hold none; `Army::send_here` has its own sweep);
+the requests 6 to 15, which now reach the ring from a file and whose acts are
+§9.3's SEAM; `chat_status[6]` read past the array as a relation
+(`docs/RECGAME.md` §17.4), which a `chat_set` could make 2.
 
 ## 10. The end of the game
 

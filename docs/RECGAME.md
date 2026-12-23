@@ -18323,11 +18323,11 @@ not the logs, most of which are cold. A take scored after it was written is red,
 | sort | handlers | in ours |
 |---|---|---|
 | a person's, entered by an unscored capture (14) | `accept`, `alarm`, `attack_ground`, `declare`, `flight`, `form`, `halt`, `launch_patrol`, `patrol`, `propose_attack`, `recall`, `trade`, `treaty`, `tribute` | mints and arm |
-| a person's, entered by an unscored capture (4) | `eject_all`, `scramble`, `siege_attack`, `stop_spell` | neither |
+| a person's, entered by an unscored capture (4) | `eject_all`, `scramble`, `siege_attack`, `stop_spell` | ~~neither~~ arm (§214.6) |
 | a person's, entered by no trace read (5) | `clear_all`, `clear_tributes`, `demand_tribute`, `reject`, `resign` | mints and arm |
 | the window's clock (2) | `speed_up`, `speed_down` | mints; skipped, since the simulation keeps nothing of it |
-| a person's or the lobby's, not minted (4) | `quit`, `speed_set`, `cannon_time`, `chat_set` | neither |
-| the minimap's ping (2) | `ping` (entered by an unscored capture), `spline` | neither |
+| a person's or the lobby's, not minted (4) | `quit`, `speed_set`, `cannon_time`, `chat_set` | neither; `chat_set` has an arm (§214.6) |
+| the minimap's ping (2) | `ping` (entered by an unscored capture), `spline` | neither; `ping` has an arm (§214.6) |
 | nothing issues it (~~6~~ 14, item 5529) | `begin`, `board_ship`, `cheat_init_unit`, `move_near`, `repair`; `transport`, `check_random`, `next_check_sum`, `cheat_give_techs`, `cheat_zero_techs`, `cheat_ai_speed_increase`, `cheat_ai_speed_normal`, `marwan`; and `console_cmd`, whose append always fails | `docs/COMMANDS.md` §4, §6 |
 | cheats (3) | `cheat_increase_buckets`, `cheat_view_all`, `cheat_zero_buckets` | neither |
 | the net layer's and the log's (4) | `check_sums`, `mp_log`, `turn_data`, `ungraceful_player_drop` | neither |
@@ -18341,6 +18341,27 @@ So the ceiling of what a mint can add without a new arm is **19**, 31 to 50, and
 - The sort's issuers for `speed_set`, `cannon_time` and `chat_set` were not read at their call sites, and
   whether a single-player game reaches them is open.
 - "Neither" says the stream has no arm for the package. Whether the simulation has the action under it was not read.
+
+### 214.6 The six arms of item 5530
+
+*Item 5530, 2026-12-23. The stream carries all six; none is minted by our client or by the rule of §215 yet, so the
+count of §214 does not move.*
+
+| kind | the action | what backs it |
+|---|---|---|
+| `chat_set` | `Sim::process_chat_set` | the handler on a packet, 3 rows (`docs/LEADERS.md` §9.7) |
+| `ping` | `Sim::process_ping`; it needs the chat line's `HELP`, which the stream delivers too | the handler on a packet, 13 rows |
+| `siege_attack` | `Sim::group_action_siege_attack`, new | one reading of `Group::action_siege_attack@00706ff0`, and a unit test |
+| `eject_all` | `Sim::action_eject_all`; `Sim::boat_eject_all` for a group of units | `docs/GOLDEN.md` §21 for the buildings |
+| `scramble` | `Sim::group_action_scramble` | `docs/GOLDEN.md` §159 |
+| `stop_spell` | `Sim::group_action_stop_spell`, one command a package | `docs/GOLDEN.md` §160 |
+
+**`siege_attack`**: last member first, each siege unit on the map leaves the group's own record (`Group::kill`) for a
+group on the stack. That one takes `action_attack` with `mandatory` 1, and what is left takes `action_guard` on its
+leader. With no siege the whole group attacks.
+
+**Not established**: `siege_attack` on the original's own state; an `eject_all` with `back_to_work`, or on another
+player's building (the stream skips both by name); a group of units ejecting by a person's order.
 
 ## 215. The human who gives every order
 
@@ -18427,6 +18448,11 @@ the same slot, for the proposal that is left.
 | `clear_tributes`, `clear_all` | the record cleared 10 each |
 | `reject` | withdrawn (code 0) 9, refused (code 2) 9 |
 | `declare` | war 9 |
+
+**The table is the mint's walk.** With item 5558's refusal our game leaves the mint's at 5,681, as the original's does, and
+later packages name other objects (§219.1). Now: `patrol` given 12, the air arm 23; `form` 11 and 6, not formed 18; `halt`
+all dropped 31, an order kept 4; `attack_ground` the ground arm 27, the air arm 4, nobody 3; `launch_patrol` sent 16, none
+ready 16; `flight` 2 and 30. Every kind still enters the arm it was sent for at least once; the pins hold these counts.
 
 `reject` first parts on 3,847: `leaders` 3's `counteroffer[0]`, 0 with it and 1 without. **Prediction: our game is not over
 at 24,000.** The original has not played this file.
@@ -18526,15 +18552,15 @@ original's side that acted.
 
 ### 216.1 The next leaf
 
-`leaders` on 5,682, in both files (ours 760777465, the original 3226830503 in run2877). It is each file's first
-parting. run2879 (5,678 to 6,587) holds its ranges, taken after this item landed.
+~~`leaders` on 5,682, in both files (ours 760777465, the original 3226830503 in run2877). It is each file's first~~
+~~parting~~ (item 5558, §219). run2879 (5,678 to 6,587) holds its ranges, taken after this item landed.
 **Supposition**: on 5,681 slot 2's pass on slot 7 is forced. Slot 7, a computer and no ally, has demanded 600 of good 2
 and committed. A need with a give of mine is `6c035d`, which this crate leaves as the SEAM `need_with_give`
-(`docs/LEADERS.md` §8.2). It may draw. Not built.
+(`docs/LEADERS.md` §8.2). ~~It may draw. Not built.~~ It is that arm, and it draws nothing there (§219).
 
 ### 216.2 What is not established
 
-- Whether 5,682 is that arm: this item printed our own pass, and did not read run2879.
+- ~~Whether 5,682 is that arm: this item printed our own pass, and did not read run2879.~~ It is (§219).
 - The rest of the allied arm on any game: `docs/LEADERS.md` §8.6.
 
 ## 217. Four walks and a defeated leader
@@ -18582,12 +18608,44 @@ A stub the pass lands so two rows' sections never touch adjacent lines
 words and edits nothing here; the item's worker renames the heading and
 writes the section in the stub's place.
 
-## 219. Reserved for the next item on the parity track
+## 219. A computer refuses a demand it would have to pay for
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+*Item 5558, 2026-12-23. Against run2866 (item 5522's file), run2877 and run2879 (item 5529's). Pinned by
+`diff::held_orders`: `the_orders_file_scores_as_pinned`, `the_second_orders_file_scores_as_pinned`.*
+
+**Both files part first later: 5,682 -> 6,701 on run2866 and 5,682 -> 7,901 on run2877.** `leaders` goes to 6,709 and
+7,908. The original's side acted: on 5,681 slot 2 answers slot 7, and ours left the demand standing.
+
+| state | the record | ours, base | ours, built | the original |
+|---|---|---|---|---|
+| 5,682 | `leaders` 7, `got_diplo_message` (byte 744 of `who..ally_mask`) | 5,000 | 5,681 | 5,681 |
+| 5,682 | `leaders` 7, `dip[2]`: `agree`, the offer at byte 20 | 1, −600 | 0, 0 | 0, 0 |
+| 5,682 | `leaders` 2, `dip[7]`, the offer at byte 20 | 600 | 0 | 0 |
+| 6,337 | `leaders`, `diplos` of 0 and 7, 2 and 7, 2 and 5, both ways | 0 | 1 | 1 |
+| 5,678 to 6,586 | every range of the twelve lines (run2879) | parts from 5,682 | 0 | |
+
+- **The arm** (`docs/LEADERS.md` §8.2, `Sim::refuse_or_declare`): slot 7, a computer, demands 600 of a good and commits,
+  which forces slot 2's pass. The need is positive and slot 2 is the one who gives, so `6c035d` refuses.
+- **The gate is `aggression[7]` 0**, read on ours at the arm: `treaty` −1, at peace both ways, war allowed. No draw. Slot 1
+  refuses slot 7 by the same gate on 5,689.
+- **6,337 was not a second leaf.** The three peaces on 6,336, and leader 7's army that stops on them, follow from the
+  refusals alone; nothing else was built. Which pass makes each peace was not traced.
+
+### 219.1 The next leaf
+
+`units`, `groups`, `guys` and `world` together, on 6,701 in run2866 and on 7,901 in run2877: item 5559, off run2885 and
+run2884. In both files the package of the frame before is the human's `patrol` to (46,944, 10,080), `queued` 2, on a group
+of 30 and of 29. This item read no ranges there. In ours 28 of the first file's 35 `patrol`s and 23 of the
+second's take the air arm; whether these two are among them was not read.
+
+### 219.2 What is not established
+
+- The other four gates, the coin and its declaration: one reading of the listing, with fixtures. No file of this
+  rule can back the coin or the declaration (below); the other gates are backed only when a file enters them.
+- **No ordinary game draws the coin.** The offers arm (`6bf0e0`) is entered by one jump, `6bf0d8`, at `aggression` 0, and by
+  falling through from `6bf0da`, the same side, or from `6bf0dd`, which `6be4f0` and `6be508` reach only at war;
+  `aggression` set at peace goes to the demand arm or to `6bed39`. The way round is `6be4d8`, a scenario's fixed diplomacy
+  (`semaphore[1] & 0x10` or `semaphore[2] & 2`, and a setting), not carried.
 
 ## 220. Reserved for the next item on the parity track
 

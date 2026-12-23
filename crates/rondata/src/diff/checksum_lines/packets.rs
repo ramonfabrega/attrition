@@ -1861,6 +1861,18 @@ pub(super) const NOT_HELD: &[(&str, i64, &str)] = &[
         "run1164's line with the bar closed under a city (item 5554): \
          its grid read by driven::grid; no word walks it",
     ),
+    (
+        "run2886",
+        4528,
+        "run1164's line with the score list at stat_mode 0 (item 5555): \
+         its grid read by driven::grid; no word walks it",
+    ),
+    (
+        "run2887",
+        4528,
+        "run1164's line under VICTORY 4, the time limit's clock up (item 5555): \
+         its grid read by driven::grid; no word walks it",
+    ),
 ];
 
 /// **The takes' packets** (item 4159, step VII-b2): held by a take's walk
@@ -1954,7 +1966,8 @@ pub(super) const TAKES_HELD: &[(&str, i64, &str, i64)] = &[
 // Item 5453: run2824's packet at 5347 named, not held, (195, …, 85).
 // Item 5554: run2880's, run2880b's, run2881's, run2882's and run2883b's at 4528 and run2883's
 // at 1090 named, not held, (201, …, 91).
-const CENSUS: (usize, usize, usize, usize, usize, usize, usize) = (201, 87, 7, 12, 1, 3, 91);
+// Item 5555: run2886's and run2887's at 4528 named, not held, (203, …, 93).
+const CENSUS: (usize, usize, usize, usize, usize, usize, usize) = (203, 87, 7, 12, 1, 3, 93);
 
 /// Every held packet's `(run, logger frame, game, the length its walk is
 /// whole to)`: a word's, a chapter's and the minted one.

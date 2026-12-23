@@ -40,6 +40,9 @@ pub const SITE_DEMAND_START: &str = "Leader::diplomacy+0x1da0";
 /// The demand's pick (`006be78a`): past the first good it may ask for, one
 /// draw per such good, kept when `% count == 0`.
 pub const SITE_DEMAND_PICK: &str = "Leader::diplomacy+0x1e3f";
+/// The refusal's coin (`006c03e1`): a demand I would pay for, from a
+/// leader at peace I want war with; odd declares ([`Sim::refuse_or_declare`]).
+pub const SITE_REFUSAL_COIN: &str = "Leader::diplomacy+0x3a96";
 
 /// The four building lines `strong` counts one each for when I have one
 /// standing and the target has none — `buildtypes[BARRACKS]`, `[STABLE]`,

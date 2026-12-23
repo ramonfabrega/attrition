@@ -1498,7 +1498,7 @@ impl Sim {
     ///
     /// The buildings group's arm, from the console's command, is
     /// [`Sim::action_eject_all`].
-    pub(crate) fn boat_eject_all(&mut self, boat: usize) {
+    pub fn boat_eject_all(&mut self, boat: usize) {
         if !self.units[boat].alive() || !self.units[boat].on_map {
             return;
         }
