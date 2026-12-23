@@ -4259,7 +4259,7 @@ pub(crate) mod tests {
             panic!("a leg over the patrol on 9,181: {orders:?}");
         };
         assert_eq!(
-            (leg.kind, leg.dest.x, leg.dest.y, leg.angle.0 as i32),
+            (leg.kind, leg.dest.x, leg.dest.y, leg.angle.0),
             (MoveKind::AttackTo, 21_624, 62_328, -1_173_815_296)
         );
         assert_eq!(after.waypoint, 1);
