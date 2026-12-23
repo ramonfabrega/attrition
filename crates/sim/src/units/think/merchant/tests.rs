@@ -787,7 +787,8 @@ fn a_packed_merchant_is_left_out_of_reg_unpack_merch() {
 /// pass `FILTER_TYPE`, whose arm (`67dbc3`) asks the sibling `is(type, 1)`
 /// — the type, or a unit whose `GRAFT` is it while it is no unique unit.
 /// The Fur Trapper (`TI` 400) and the Armed Merchant (62) graft the
-/// Merchant (61). Made to fail with the two `TypeIndex`es compared.
+/// Merchant (61). A type `FROM` the Merchant answers nothing. Made to fail
+/// with the two `TypeIndex`es compared, and with the line.
 #[test]
 fn a_graft_of_my_type_refuses_the_good_and_my_type_does_not_refuse_the_graft_s() {
     use crate::tech::{TypeDef, UnitTraits};
@@ -799,6 +800,7 @@ fn a_graft_of_my_type_refuses_the_good_and_my_type_does_not_refuse_the_graft_s()
     let trapper = tree.add(TypeDef::unit("Fur Trapper", UnitTraits::default()));
     assert_eq!(trapper, 400, "the fixture's ids are TypeIndex's");
     tree.types[trapper].graft = Some(merchant);
+    let rung = tree.add(TypeDef::unit("a rung", UnitTraits::default()).from(merchant));
     s.tech = (0..2)
         .map(|_| crate::tech::PlayerTech::new(&s.tables.tech_tree))
         .collect();
@@ -809,6 +811,7 @@ fn a_graft_of_my_type_refuses_the_good_and_my_type_does_not_refuse_the_graft_s()
         s.add_unit_type(ty)
     };
     let (m, f) = (typed(&mut s, merchant), typed(&mut s, trapper));
+    let l = (typed(&mut s, rung), rung as i32);
     let good = Pos::new(30 * 768 + 384, 20 * 768 + 384);
     let sib = s.add_unit(crate::Unit::new(1, 20, good, 20));
     let mut refused = |mine: (usize, i32), its: (usize, i32), walking: bool| {
@@ -830,9 +833,10 @@ fn a_graft_of_my_type_refuses_the_good_and_my_type_does_not_refuse_the_graft_s()
                 refused(m, f, walking),
                 refused(f, m, walking),
                 refused(f, f, walking),
+                refused(m, l, walking),
             ],
-            [true, true, false, true],
-            "(asker, sibling): Merchant and Fur Trapper, walking {walking}"
+            [true, true, false, true, false],
+            "(asker, sibling): Merchant, Fur Trapper, a type FROM the Merchant; walking {walking}"
         );
     }
 }

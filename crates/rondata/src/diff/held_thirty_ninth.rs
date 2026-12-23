@@ -2040,23 +2040,11 @@ pub(crate) const THIRTY_NINTH_SCORES: [Option<super::held_out::FirstScore>; 8] =
         // Item 5584: 7299 -> 7555, a trade sent to an unfinished building is refused (docs/RECGAME.md §232).
         // Item 5583: ammo past its parting 7662 -> 7693, a person's guard lays out the old guards too (docs/RECGAME.md §231).
         // Item 5591: 7555 -> 18387, a Helicopter over a building measures its ring from ahead of itself (docs/RECGAME.md §237).
+        // Item 5593: 18387 -> whole, a Helicopter lets an Attack Helicopter pass (docs/RECGAME.md §238).
         moved: Some(super::held_out::Score {
             states: 24001,
-            agreed: [
-                18387, 18408, 24001, 18436, 18476, 18417, 18387, 18394, 18479, 24001, 18851, 18387,
-            ],
-            first: &[
-                ("units", (18387, Some(3434179501), 3285478422)),
-                ("builds", (18397, Some(1526340327), 3435601021)),
-                ("ammo", (18389, Some(2052646354), 2241534383)),
-                ("deaths", (18476, Some(134556852), 3129424244)),
-                ("groups", (18417, Some(3624794298), 3241986902)),
-                ("guys", (18387, Some(4289636326), 420063290)),
-                ("leaders", (18394, Some(521733310), 4031906989)),
-                ("cities", (18479, Some(834654425), 1324863716)),
-                ("goods", (18851, Some(3643074567), 1079240736)),
-                ("world", (18387, Some(2712520549), 3879257853)),
-            ],
+            agreed: [24001; 12],
+            first: &[],
             over: None,
         }),
     }),
@@ -2122,23 +2110,11 @@ pub(crate) const THIRTY_NINTH_SCORES: [Option<super::held_out::FirstScore>; 8] =
         // Item 5583: units past its parting on leaders 17961 -> 22348, a person's guard lays out the old guards too (docs/RECGAME.md §231).
         // Item 5588: 11150 -> 12916, a dead dock stays on its region's count (docs/RECGAME.md §235).
         // Item 5587: 12916 -> 22348, a Jet Fighter brings the Jet Fighter Bomber (docs/RECGAME.md §234).
+        // Item 5593: 22348 -> whole, a Helicopter lets an Attack Helicopter pass (docs/RECGAME.md §238).
         moved: Some(super::held_out::Score {
             states: 24001,
-            agreed: [
-                22348, 22406, 24001, 22384, 22464, 22434, 22348, 22396, 22432, 24001, 23509, 22351,
-            ],
-            first: &[
-                ("units", (22348, Some(3581210439), 3580882714)),
-                ("builds", (22403, Some(2620860936), 2488543735)),
-                ("ammo", (22351, Some(1169231967), 850465220)),
-                ("deaths", (22464, Some(744998323), 803456436)),
-                ("groups", (22434, Some(4084262850), 2705319915)),
-                ("guys", (22348, Some(3692149464), 1825618812)),
-                ("leaders", (22396, Some(1819581434), 3275856896)),
-                ("cities", (22432, Some(1486998136), 1464847024)),
-                ("goods", (23482, Some(2099814947), 857317859)),
-                ("world", (22351, Some(3711035137), 3213353507)),
-            ],
+            agreed: [24001; 12],
+            first: &[],
             over: None,
         }),
     }),

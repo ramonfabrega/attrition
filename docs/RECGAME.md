@@ -19394,12 +19394,66 @@ direction.
 **Not established**: what parts row 2027 on 18,387. By the driver's print of run2926 it is a type 311 of slot 3 and a type 310 of
 slot 4 that ours pushes apart, row 2029's shape (item 5593).
 
-## 238. Reserved for the next item on the parity track
+## 238. A Helicopter and an Attack Helicopter pass: rows 2029 and 2027 of the thirty-ninth whole (item 5593)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**Row 2029 goes 22,348 → whole and row 2027 18,387 → whole**: 24,001 of 24,001 states on all twelve lines, each.
+
+**The value diff**, the four units of the two leaves (`range` 333 apart on row 2029's 22,347):
+
+| row, state | unit | type | field | ours, as found | the original, and ours now |
+|---|---|---|---|---|---|
+| 2029, 22,348 | `0/102` | 310, Helicopter | `x`, `y` | 34511, 52004 | 34488, 52008 |
+| | `2/75` | 311, Attack Helicopter | `x`, `y` | 34186, 52103 | 34233, 52094 |
+| | `2/75` | | `angle` | 1263009792 | 1265238016 |
+| 2027, 18,387 | `3/71` | 311 | `x`, `y` | 24639, 54906 | 24600, 54936 |
+| | `4/124` | 310 | `x`, `y` | 24294, 55173 | 24313, 55158 |
+
+**The rule.** `Unit::work@0060d180`'s tail sets two of one type 48 apart. It asks `find_unit@0065ca80` for the nearest under
+filter 1 (`60db4d`), and `Search::valid_filter@0067dbb0` jumps on the filter less one: entry 0 (`67dbc3`) pushes 1 as `is`'s
+second argument, entry 1 (`67dbf5`) pushes 0. The export prints neither, and ours asked the line. `is(t, 1)`
+(`ObjectTypeData::is@0065f7d0`, then `is_slow@00661ae0`) answers for **the type itself, or a unit whose `GRAFT` is it while it is
+no unique unit**; it never follows `FROM`. For a building it is the type alone.
+
+**Every call that passes filter 1 or 2.** The list is every `call` and `jmp` in the executable's `.text` to the fourteen
+`find_*` searches and to `valid_filter`, each with the filter it pushes, the scenario's own functions left out:
+
+| caller | call | filter, type | ours | asked, as found |
+|---|---|---|---|---|
+| `Unit::work` | `60db5c` | 1, its own | `nearest_of_own_type` | **the line**: built strict |
+| `Unit::think_merchant` | `5f496f`, `5f49a3` | 1, its own | `merchant_refused` | **equality**: built strict, with the graft |
+| `Group::action_gather_point` | `6ff42f` | 1, `0x1a2` or `0x1a3` | `nearest_friendly_building` | **the line**: built strict |
+| `Leader::compute_site_stats` | `6cd822` | 1, `0x32` | `compute_site_stats` | **the line**: built strict |
+| `Unit::think_scout` | `5f677b`, `5f6c12` | 2, its base type | `scout_unit_near` | **the two roots compared**: built `is(base, 0)` |
+| `Build::process`, `Wall::process` | `61feb6`, `640802` | 1, `0x32` | `find_idle_citizen` | strict |
+| `Object::do_launch` | `64f975`, `64faf1`, `64fc75` | 1, `0x20b` | `enemy_air_defense_near` | the type alone |
+| `Leader::produce_building` | `6e226e` | 1, `0x1b7` | `tower_near` | the type alone |
+| `Army::find_target` | `6f8436` | 1, `0x1a1` | `find_probe_farm` | the type alone |
+| `FarmsData::get_nearest_farm_type` | `8d73f1` | 1, `0x1a1` | `nearest_farm_type` | the type alone |
+| `Leader::create_units` | `6c56f5` | 2, `0x1b0` | `find_dock_near` | the line |
+| `Leader::compute_sites` | `6ccc35`, `6ccda3` | 2, `0x32` | `site_reference` | the line |
+| `WorldMap::on_right_up` | `8c7796`, `8c77c9` | 2, `0x19e` | the client's `city_near` | a city, the line |
+| `Console::execute_at_cursor` | `7c8367`, `7c8556`, `7c8626`; `7c8468`, `7c86fd`, `7c8750` | 1, a camp, a Mine or a well | the client's `cursor::resource` | the type alone |
+| `Setup::build_units` | `5ab293` | 1, `0x1a4` | none | inert as shipped |
+| `Console::execute_at_cursor` | `7ca55b` | 1, `0x3d` or `0x13d` | none | the journal's 5593a |
+| `WorldMap::render_blips` | `8ccf60` | 1, `0x13d` | none | the minimap's layer 4 (`docs/RENDERER.md`) |
+
+`ObjectsData::find@0065c6b0` takes a second filter and reads none of it, so `produce_building`'s and `Build::process`'s calls of it
+are under their first filter alone, which is neither 1 nor 2. The callers of `find_nearby_spot`, which hands its own filter on,
+push 0, 3 or 5.
+
+**Which of the four others the shipped data can tell apart.** A Fur Trapper (400) and an Armed Merchant (62) graft the Merchant
+(61), and a Scout (70) grafts the Scout (69): those two sites differ when one leader owns both. No shipped type is `FROM` a
+Citizen, a Woodcutter's Camp or a Mine, so the other two are the rule and move nothing.
+
+- Tests, rondata: `row_2029_s_helicopter_lets_an_attack_helicopter_pass_on_run2923` and
+  `row_2027_s_attack_helicopter_lets_a_helicopter_pass_on_run2926`, with the original's `units` and `guys` sums.
+- Tests, sim: `a_helicopter_and_an_attack_helicopter_are_not_set_apart`,
+  `a_graft_of_my_type_refuses_the_good_and_my_type_does_not_refuse_the_graft_s`,
+  `a_graft_of_the_scout_s_base_blocks_a_cell_and_not_the_other_way`, `a_rally_asks_for_the_camp_itself_and_not_its_line`,
+  `a_nomad_s_site_is_weighed_by_its_citizen_and_not_by_the_line`.
+
+**Not established**: the merchant's and the scout's halves are one reading of the listing, for no capture on disk is known to
+have one leader with both types.
 
 ## 239. Reserved for the next item on the parity track
 
