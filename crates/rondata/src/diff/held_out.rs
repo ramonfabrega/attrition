@@ -3998,6 +3998,75 @@ pub(crate) mod tests {
         );
     }
 
+    /// Row `row`'s slot `who` gains its Jet Fighter (`jet`, by `TypeIndex`)
+    /// on `state`, and the Jet Fighter Bomber (309) with it: `counted` is
+    /// `discovered` before and after, `theirs` the original's `leaders` sum
+    /// there (item 5587, `docs/RECGAME.md` §234).
+    fn jet_fighter_leaf(
+        (row, state): (usize, usize),
+        (who, jet): (usize, i32),
+        counted: (i32, i32),
+        theirs: u32,
+    ) {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let b = &crate::diff::held_thirty_ninth::THIRTY_NINTH;
+        let k = b.table.iter().position(|r| r.row == row).expect("the row");
+        let (Some(rcx), _) = paths(b, k) else {
+            eprintln!("skipping: row {row}'s recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("the row's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let look = crate::artdata::BuildLook::new(&inst).with_types(&loaded.build_types);
+        let rules = inst.rules().expect("rules");
+        let tribes = inst.tribe_defs(&rules).expect("tribes");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        let unit = |ti: i32| loaded.unit_tree[(ti - 0x32) as usize];
+        let mut walk = |to: usize| {
+            while (built.sim.frame as usize) < to {
+                stream.apply(built.sim.frame as i32, &mut built);
+                built.sim.command().tick();
+            }
+            let p = &built.sim.tech[who];
+            let lines = crate::checksum::state::ranges(&built.sim, &look, &tribes);
+            (
+                [jet, 308, 309].map(|ti| (p.tech[unit(ti)], p.obs[unit(ti)])),
+                p.discovered,
+                lines[7].as_ref().expect("the leaders line").adler(),
+            )
+        };
+        let (held, count, _) = walk(state - 1);
+        assert_eq!(
+            (held, count),
+            ([(false, false), (true, false), (false, false)], counted.0),
+            "the Fighter Bomber alone before {state}"
+        );
+        assert_eq!(
+            walk(state),
+            (
+                [(true, false), (true, true), (true, false)],
+                counted.1,
+                theirs
+            ),
+            "both jets, the Fighter Bomber obsolete, and theirs' leaders on {state}"
+        );
+    }
+
+    /// Row 2028, slot 4's Jet Fighter 297 on 5,848 ([`jet_fighter_leaf`]).
+    #[test]
+    fn row_2028_s_jet_fighter_brings_the_jet_fighter_bomber() {
+        jet_fighter_leaf((2028, 5_848), (4, 297), (25, 27), 4_090_075_323);
+    }
+
+    /// Row 2029, slot 2's Jet Fighter 295 on 12,916 ([`jet_fighter_leaf`]).
+    #[test]
+    fn row_2029_s_jet_fighter_brings_the_jet_fighter_bomber() {
+        jet_fighter_leaf((2029, 12_916), (2, 295), (27, 29), 1_581_272_905);
+    }
+
     /// A trade order's end: its building's `(object, player)`.
     type End = (i16, u8);
 

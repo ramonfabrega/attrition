@@ -1120,3 +1120,57 @@ fn the_statue_of_liberty_hands_a_unit_its_gained_prerequisite_opens() {
     assert_eq!(r.discovered, d);
     assert!(r.tech[fighter]);
 }
+
+/// **A Jet Fighter brings the Jet Fighter Bomber** (item 5587,
+/// `gain_tech@006dcb60`, `6dccf4`-`6dcd5f`): the gain that is the nation's
+/// Jet Fighter hands the bomber over first, held prerequisites or not, and
+/// marks the Fighter Bomber obsolete. Neither the Fighter below it, the
+/// Advanced Fighter above it nor the Fighter Bomber itself does.
+#[test]
+fn a_jet_fighter_brings_the_jet_fighter_bomber_ahead_of_its_own_count() {
+    let mut f = fixture();
+    let s = Setup::STANDARD;
+    let t = &mut f.tree;
+    let fighter = t.add(TypeDef::unit("Fighter", J));
+    let jet = t.add(TypeDef::unit("Jet Fighter", J).from(fighter));
+    // Another nation's Jet Fighter, this one's by its graft table.
+    let ours = t.add(TypeDef::unit("Jet Fighter", J).from(fighter));
+    let advanced = t.add(TypeDef::unit("Advanced Fighter", PLAIN).from(ours));
+    let bomber = t.add(TypeDef::unit("Fighter Bomber", H));
+    let jet_bomber = t.add(
+        TypeDef::unit("Jet Fighter Bomber", J)
+            .from(bomber)
+            .needs(0, f.ages[6]),
+    );
+    t.roles.fighter_bombers = Some([bomber, jet, jet_bomber]);
+    t.types[jet].tribe_mask = 0;
+    let mut graft = vec![None; t.types.len()];
+    graft[jet] = Some(ours);
+    let tribe = t.add_tribe(Tribe {
+        graft,
+        ..Tribe::default()
+    });
+    let gained = |u: TypeId| {
+        let mut p = PlayerTech::new(t);
+        p.tribe = tribe;
+        let events = t.gain_tech(&s, &mut p, u, 1);
+        let order: Vec<TypeId> = events
+            .iter()
+            .filter_map(|e| match e {
+                Gained::Type(x) => Some(*x),
+                _ => None,
+            })
+            .collect();
+        (order, p.discovered, p.obs[bomber])
+    };
+    assert_eq!(gained(ours), (vec![jet_bomber, ours], 2, true));
+    for other in [fighter, jet, advanced, bomber] {
+        assert_eq!(gained(other), (vec![other], 1, false), "type {other}");
+    }
+    // Held already, the bomber is gained again and counted once.
+    let mut p = PlayerTech::new(t);
+    p.tribe = tribe;
+    t.gain_tech(&s, &mut p, jet_bomber, 1);
+    t.gain_tech(&s, &mut p, ours, 2);
+    assert_eq!(p.discovered, 2);
+}
