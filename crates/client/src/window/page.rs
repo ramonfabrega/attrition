@@ -51,14 +51,14 @@ pub(crate) fn draw_page(
 
 impl App {
     /// A note under the page's rows.
-    pub(crate) fn page_note(&mut self, note: String) {
+    fn page_note(&mut self, note: String) {
         if let Some(page) = &mut self.page {
             page.note = Some(note);
         }
     }
 
     /// Handle an outcome produced by a lobby key press or mouse click.
-    pub(crate) fn apply_page_outcome(&mut self, outcome: lobby::Outcome) {
+    fn apply_page_outcome(&mut self, outcome: lobby::Outcome) {
         let Some(choices) = self.page.as_ref().map(|p| p.choices.clone()) else {
             return;
         };
@@ -126,7 +126,7 @@ impl App {
 
     /// A key on the lobby page: Escape quits, Enter on its last row starts
     /// the game from its choices; every other key is the page's.
-    pub(crate) fn page_key(&mut self, key: &Key) {
+    pub(super) fn page_key(&mut self, key: &Key) {
         let k = match key {
             Key::Named(NamedKey::Escape) => {
                 self.quit = true;
@@ -154,7 +154,7 @@ impl App {
 
     /// A mouse click on the lobby page: left-click activates or increments a
     /// row (and clicks Start), right-click decrements a setting row.
-    pub(crate) fn page_click(&mut self, y: i32, right: bool) {
+    pub(super) fn page_click(&mut self, y: i32, right: bool) {
         let Some(screen_h) = self.size().map(|(_, h)| h.max(0) as usize) else {
             return;
         };

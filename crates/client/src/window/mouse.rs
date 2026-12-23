@@ -26,7 +26,7 @@ impl App {
     /// (`Console::is_dragging_formation@007c62c0`): `dragging` exactly 2,
     /// and [`input::Input::cycles_form`]'s tests of the group and the
     /// stroke. The left press, the wheel and the anchor's keys ask it.
-    pub(crate) fn dragging_formation(&self) -> Option<(bool, i32)> {
+    pub(super) fn dragging_formation(&self) -> Option<(bool, i32)> {
         let dragged = self.right_down.filter(|_| self.dragging == 2)?.dragged;
         let cursor = self.pointer_number();
         self.input
@@ -125,7 +125,7 @@ impl App {
     }
 
     /// [`App::on_mouse`]'s routing: who takes the press or the release.
-    pub(crate) fn button(&mut self, button: MouseButton, down: bool) {
+    fn button(&mut self, button: MouseButton, down: bool) {
         // The host sees every press, whatever takes it (§66.2).
         let host = match button {
             MouseButton::Left => playfeel::HostButton::Left,
@@ -223,7 +223,7 @@ impl App {
     /// keymap: 1 and 2, the wheel's, are ours' zoom ([`App::on_wheel`]);
     /// what 3, the middle button's, and the extra buttons' look up is not
     /// built (`docs/CLIENT_INPUT.md` §47.5, §115.7).
-    pub(crate) fn map_click(&mut self, code: i32) {
+    fn map_click(&mut self, code: i32) {
         #[cfg(test)]
         self.map_clicks.push(code);
         let _ = code;
@@ -235,7 +235,7 @@ impl App {
     /// window and the minimap do nothing with it. The console's
     /// (`on_mouse_wheel@007ccfa0`) is the middle click with that button
     /// held, the width under a formation drag, and else the zoom.
-    pub(crate) fn on_wheel(&mut self, lines: f32) {
+    pub(super) fn on_wheel(&mut self, lines: f32) {
         if self.mouse_window(false, self.cursor) != MouseWindow::Console {
             return;
         }
@@ -262,7 +262,7 @@ impl App {
     /// `internal_capture`, then `mouse_capture`; a release (and a move)
     /// `mouse_capture` alone. Each holder of ours accepts every pixel
     /// (§107.1 row 12; the console's, run on run1164's packet).
-    pub(crate) fn held_window(&self, press: bool) -> Option<MouseWindow> {
+    fn held_window(&self, press: bool) -> Option<MouseWindow> {
         if press {
             self.internal_capture.or(self.mouse_capture)
         } else {
@@ -282,14 +282,14 @@ impl App {
     }
 
     /// A press's handler takes `mouse_capture` when none stands.
-    pub(crate) fn take_capture(&mut self, w: MouseWindow) {
+    pub(super) fn take_capture(&mut self, w: MouseWindow) {
         if self.mouse_capture.is_none() {
             self.mouse_capture = Some(w);
         }
     }
 
     /// A release's handler drops `mouse_capture` when it is its own.
-    pub(crate) fn drop_capture(&mut self, w: MouseWindow) {
+    pub(super) fn drop_capture(&mut self, w: MouseWindow) {
         if self.mouse_capture == Some(w) {
             self.mouse_capture = None;
         }
@@ -297,7 +297,7 @@ impl App {
 
     /// **`Console::down@007cd8f0`**, the main view's press: it takes the
     /// capture first (:34-37), ahead of the empty selection's return.
-    pub(crate) fn console_down(&mut self, right: bool) {
+    fn console_down(&mut self, right: bool) {
         self.take_capture(MouseWindow::Console);
         if right {
             // Over a counted select group the console's press ORs 2
@@ -365,7 +365,7 @@ impl App {
 
     /// **`Console::on_left_up@007cde90`**: the capture dropped at the head
     /// (:90-102); the selection on the release, a click or a box.
-    pub(crate) fn console_left_up(&mut self) {
+    fn console_left_up(&mut self) {
         self.drop_capture(MouseWindow::Console);
         let (x, y) = self.cursor;
         let stroke = self.left_down.take();
@@ -413,7 +413,7 @@ impl App {
     /// head (:41-52); it issues only from 2 and writes 0 on every path
     /// (§95.1 rows 14, 18): a left stroke still held then loses its
     /// release (`on_left_up` on 0).
-    pub(crate) fn console_right_up(&mut self) {
+    fn console_right_up(&mut self) {
         self.drop_capture(MouseWindow::Console);
         let (x, y) = self.cursor;
         let stroke = self

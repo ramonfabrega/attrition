@@ -69,7 +69,7 @@ impl App {
     /// §119.1): the window open with nothing over it is left as it stands. A
     /// chat box, the diplomacy screen or ctrl Q's question opened over it
     /// from the `~` console is `modal` in its place, and `exec` runs again.
-    pub(crate) fn option_menu(&mut self) {
+    pub(super) fn option_menu(&mut self) {
         let over = self.input.under.is_some() || self.diplomacy.open || self.input.quitting;
         if self.end.open && !over {
             return;
@@ -100,7 +100,7 @@ impl App {
     /// press holds the button under it (`Window::internal_capture`), and
     /// the release over that same button is its click. Any other button's
     /// press or release drops the hold.
-    pub(crate) fn end_mouse(&mut self, left: bool, down: bool, at: (i32, i32)) {
+    pub(super) fn end_mouse(&mut self, left: bool, down: bool, at: (i32, i32)) {
         let over = self
             .size()
             .and_then(|size| endwin::hit(size, at.0, at.1))
@@ -121,7 +121,7 @@ impl App {
     /// whole (`Popup::on_key_click@007c1960`); a key it declines goes no
     /// further, the popup being modal (`Window::key_down_event`). An end
     /// window under it goes with the game.
-    pub(crate) fn question_key(&mut self, key: &Key) {
+    pub(super) fn question_key(&mut self, key: &Key) {
         let vk = wholekey::virtual_key(key, self.bare_key).unwrap_or(0);
         match wholekey::whole(vk, self.input.mods) {
             0x0d => {
@@ -138,7 +138,7 @@ impl App {
     /// §54): the line under `(x, y)` of the panel drawn, and its button's
     /// act, with the press's shift and alt; nothing off the panel or with
     /// the screen shut.
-    pub(crate) fn diplomacy_press(&mut self, at: (i32, i32)) {
+    fn diplomacy_press(&mut self, at: (i32, i32)) {
         if !self.diplomacy.open {
             return;
         }
@@ -211,7 +211,7 @@ impl App {
     /// (`MainMenuBase::exec@0059ac80` :24-26, a reading; the diplomacy
     /// screen's and the chat box's leave it, §115.4, §115.8). The middle
     /// button's pan is ours, and stops.
-    pub(crate) fn modal_opened(&mut self, stood: Option<Modal>) {
+    pub(super) fn modal_opened(&mut self, stood: Option<Modal>) {
         let now = self.modal();
         if now.is_none() || now == stood {
             return;
@@ -226,7 +226,7 @@ impl App {
     /// A left press on a modal window: its own button under the pixel,
     /// which in ours acts at the press (items 5333 and 4696); the end
     /// window's act at the release ([`Self::end_mouse`]). The question and the chat box have none of ours' to press.
-    pub(crate) fn modal_press(&mut self, modal: Modal, (x, y): (i32, i32)) {
+    pub(super) fn modal_press(&mut self, modal: Modal, (x, y): (i32, i32)) {
         match modal {
             Modal::Menu => self.menu_act((x, y)),
             Modal::Diplomacy => self.diplomacy_press((x, y)),
@@ -235,7 +235,7 @@ impl App {
     }
 
     /// The escape menu's button under `(x, y)`, and what it does.
-    pub(crate) fn menu_act(&mut self, (x, y): (i32, i32)) {
+    fn menu_act(&mut self, (x, y): (i32, i32)) {
         let Some(size) = self.size() else {
             return;
         };
@@ -269,7 +269,7 @@ impl App {
     /// `Window::set_modal@00a55460` :47-49 drops any other holder, and
     /// the modal window's own presses and releases write
     /// `internal_capture` (§107.1 row 10, a reading).
-    pub(crate) fn modal_holds_mouse(&mut self) {
+    fn modal_holds_mouse(&mut self) {
         self.mouse_capture = None;
         self.internal_capture = None;
     }

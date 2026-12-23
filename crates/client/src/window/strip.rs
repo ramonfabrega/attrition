@@ -5,7 +5,7 @@
 use super::*;
 
 /// `S_COLLAPSE_INTERFACE`'s key in `Data/soundglobals.xml` ([`App::toggle_strip`]).
-pub(crate) const COLLAPSE_SOUND: &str = "COLLAPSE_INTERFACE";
+const COLLAPSE_SOUND: &str = "COLLAPSE_INTERFACE";
 
 impl App {
     /// **`Options::exec@007188c0` with option 314, 315 or 316** (item 5560,
@@ -13,7 +13,7 @@ impl App {
     /// entry both reach it, their `S_FEEDBACK` first: the area opened or
     /// closed, `S_COLLAPSE_INTERFACE`, and the block every option runs,
     /// which clears the armed spot and placement. No order is minted.
-    pub(crate) fn toggle_strip(&mut self, area: frame::resources::Area) {
+    pub(super) fn toggle_strip(&mut self, area: frame::resources::Area) {
         self.play_feedback();
         self.input.strip = area.toggled(self.input.strip);
         #[cfg(test)]
@@ -34,7 +34,7 @@ impl App {
     /// (`Window::on_l_button_up@00a54d40`): never at the leave. A greyed
     /// one returns ahead of the capture, and `get_mouse_window@00a4ede0`
     /// drops an `internal_capture` that is not enabled.
-    pub(crate) fn on_button(
+    pub(super) fn on_button(
         &mut self,
         button: MouseButton,
         down: bool,

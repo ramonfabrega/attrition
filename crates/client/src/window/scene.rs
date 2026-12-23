@@ -53,7 +53,7 @@ pub(crate) fn build(
     build_live(world, camera, size, frame_ms, hud, None)
 }
 
-pub(crate) fn build_live(
+fn build_live(
     world: &mut World,
     camera: &render::Camera,
     size: (u32, u32),

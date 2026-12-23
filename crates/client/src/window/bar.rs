@@ -6,7 +6,7 @@ use super::*;
 impl App {
     /// The button `hud` lays at a pixel ([`hud::button_at`]), under the
     /// view [`App::input`] hands a press.
-    pub(crate) fn button_under(&self, at: (i32, i32)) -> Option<hud::Under> {
+    pub(super) fn button_under(&self, at: (i32, i32)) -> Option<hud::Under> {
         let size = self.size();
         let screen = size.unwrap_or((pinned_screen().scaled_xs, pinned_screen().scaled_ys));
         let viewer = Some(self.input.player);
@@ -54,7 +54,7 @@ impl App {
     /// off its quad (:118); the walk reaches it only inside the minimap
     /// window's rect, the quad's bounding box, so a pixel of the main view
     /// leaves the follow standing.
-    pub(crate) fn map_refuses(&mut self, (x, y): (i32, i32)) {
+    pub(super) fn map_refuses(&mut self, (x, y): (i32, i32)) {
         let Some(size) = self.size() else {
             return;
         };

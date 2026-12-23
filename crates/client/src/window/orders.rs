@@ -30,7 +30,7 @@ impl App {
     /// 116 and 109 into `Options::do_cycle_buildtype@0071f440`): plain or
     /// ctrl, the press's level ([`playfeel::CycleClock`]); shift, every one.
     /// Whether the key was a cycle's.
-    pub(crate) fn cycle(&mut self, key: &str) -> bool {
+    pub(super) fn cycle(&mut self, key: &str) -> bool {
         let mods = self.input.mods;
         let Some(&(_, _, ty)) = key.chars().next().and_then(|k| {
             playfeel::CYCLE_KEYS
@@ -100,7 +100,7 @@ impl App {
     /// key, and run through `Options::do_cycle_unittype@0071f8a0`'s walk.
     /// A combination the map binds to none does nothing. Whether the key
     /// was one of the three.
-    pub(crate) fn unit_cycle(&mut self) -> bool {
+    pub(super) fn unit_cycle(&mut self) -> bool {
         let vk = match self.bare_key {
             Some('.') => 0xbe,
             Some('\'') => 0xde,
@@ -131,7 +131,7 @@ impl App {
 
     /// A cycle's pick: the selection, and the camera on it when the walk
     /// looks; `None` leaves both.
-    pub(crate) fn take_cycled(&mut self, cycled: Option<playfeel::Cycled>) {
+    fn take_cycled(&mut self, cycled: Option<playfeel::Cycled>) {
         if let Some((selection, look)) = cycled {
             self.input.selection = selection;
             self.input.building = false;
@@ -152,7 +152,7 @@ impl App {
     /// through `Options::do_cycle_general@00720930`'s walk. A combination
     /// the map binds to none does nothing. Whether the key was one of the
     /// two.
-    pub(crate) fn general_cycle(&mut self) -> bool {
+    pub(super) fn general_cycle(&mut self) -> bool {
         let vk = match self.bare_key {
             Some('/') => 0xbf,
             Some(']') => 0xdd,
@@ -190,7 +190,7 @@ impl App {
     /// [`playfeel::MILITARY_CYCLES`], and run through
     /// `Options::do_cycle_military@0071fde0`'s walk. A combination the map
     /// binds to none does nothing. Whether the key was `,`.
-    pub(crate) fn military_cycle(&mut self) -> bool {
+    pub(super) fn military_cycle(&mut self) -> bool {
         if self.bare_key != Some(',') {
             return false;
         }

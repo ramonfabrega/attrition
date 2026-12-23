@@ -5,10 +5,7 @@ use super::*;
 
 /// The leaders' names in the game `choices` open (item 5545, §117.6), none
 /// without an install's roster.
-pub(crate) fn names_of(
-    install: &std::path::Path,
-    choices: &rondata::lobby::Choices,
-) -> Vec<String> {
+fn names_of(install: &std::path::Path, choices: &rondata::lobby::Choices) -> Vec<String> {
     rondata::lobby::Roster::read(install)
         .map(|r| choices.names(&r))
         .unwrap_or_default()
@@ -167,7 +164,7 @@ impl App {
     /// The recording's last tick: an order the person gave on the frame
     /// about to be stepped is stepped into it, unless a standing pause
     /// holds it (the window's exit and the menu's lobby).
-    pub(crate) fn settle_recording(&mut self) {
+    fn settle_recording(&mut self) {
         if let Some(rec) = &self.recording
             && rec.pending(self.world.runner.frame())
         {
@@ -229,7 +226,7 @@ impl App {
     }
 
     /// The running game's file written again when that is due.
-    pub(crate) fn keep_on(&mut self) {
+    pub(super) fn keep_on(&mut self) {
         let frame = self.world.runner.frame();
         if let (Some(kept), Some(rec)) = (&mut self.kept, &self.recording)
             && kept.is_due(frame)
@@ -241,7 +238,7 @@ impl App {
     /// A new world on the window: the old one's display switches, its
     /// minimap, its lights and the start's camera, and the last game's
     /// hold forgotten (the page's Start and the menu's LOAD GAME).
-    pub(crate) fn adopt_world(&mut self, mut w: World) {
+    pub(super) fn adopt_world(&mut self, mut w: World) {
         w.pose = self.world.pose;
         w.sprites = self.world.sprites;
         w.trees = self.world.trees;
@@ -262,7 +259,7 @@ impl App {
     }
 
     /// The window handed to the game at its lobby's speed, the page down.
-    pub(crate) fn play_from(&mut self, choices: &rondata::lobby::Choices) {
+    pub(super) fn play_from(&mut self, choices: &rondata::lobby::Choices) {
         self.input.names = names_of(&self.args.install, choices);
         self.world.speed = pace::speed_of(Some(choices));
         self.clock = pace::PlayClock::new(self.world.speed, 0);

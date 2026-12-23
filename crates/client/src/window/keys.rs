@@ -4,13 +4,13 @@
 use super::*;
 
 /// `S_FEEDBACK`'s key in `Data/soundglobals.xml` ([`App::play_feedback`]).
-pub(crate) const FEEDBACK_SOUND: &str = "FEEDBACK";
+const FEEDBACK_SOUND: &str = "FEEDBACK";
 
 /// `S_PREF_CHANGE`'s key in `Data/soundglobals.xml` ([`App::play_pref_change`]).
-pub(crate) const PREF_CHANGE_SOUND: &str = "PREF_CHANGE";
+const PREF_CHANGE_SOUND: &str = "PREF_CHANGE";
 
 impl App {
-    pub(crate) fn key(&mut self, key: &Key) {
+    fn key(&mut self, key: &Key) {
         if self.page.is_some() {
             return self.page_key(key);
         }
@@ -83,7 +83,7 @@ impl App {
     /// outcome here. Enter runs the line (`parse_cmd`, ours' words through
     /// [`input::Input::console_line`]) and opens a new empty line, the
     /// console kept; a key the window declines is ours' game key.
-    pub(crate) fn console_key(&mut self, key: &Key) {
+    fn console_key(&mut self, key: &Key) {
         let (ch, vk) = self.typed(key);
         // A character's key that sends no `WM_CHAR` (ctrl and a digit) is
         // `on_key_down`'s alone, which declines it: nothing (§104.5).
@@ -132,7 +132,7 @@ impl App {
 
     /// The character a key types into an entry line (0 for none), as its
     /// `WM_CHAR`, and its whole virtual key.
-    pub(crate) fn typed(&self, key: &Key) -> (u32, i32) {
+    fn typed(&self, key: &Key) -> (u32, i32) {
         let mods = self.input.mods;
         // `~` is shift's character on the `` ` `` key (`VK_OEM_3`), and a
         // press with no bare key beside it names the key all the same.
@@ -160,7 +160,7 @@ impl App {
     /// A key of [`input::anchor_step`]'s under a formation drag (item 5505, §115.5):
     /// taken, and the drag's anchor moved. A modal window has the keys
     /// ahead of the console (`Window::get_key_window@00a4f5b0`).
-    pub(crate) fn anchor_key(&mut self, key: &Key) -> bool {
+    fn anchor_key(&mut self, key: &Key) -> bool {
         let vk = wholekey::virtual_key(key, self.bare_key);
         let step = vk.and_then(|vk| input::anchor_step(wholekey::whole(vk, self.input.mods)));
         let Some(step) = step else {
@@ -183,7 +183,7 @@ impl App {
     }
 
     /// The keys with no entry line open: the game's (`Console::on_key_down`).
-    pub(crate) fn game_key(&mut self, key: &Key) {
+    fn game_key(&mut self, key: &Key) {
         // Ahead of the keymap (`Console::on_key_down@007cc210` :89).
         if self.anchor_key(key) {
             return;
@@ -459,7 +459,7 @@ impl App {
     /// global sound 0x25, which `soundglobals.xml` keys by the name the
     /// executable gives that slot, `FEEDBACK`
     /// (`dynamic_initializer_for_'sound_global_cat_names'@00410fc0`).
-    pub(crate) fn play_feedback(&mut self) {
+    pub(super) fn play_feedback(&mut self) {
         #[cfg(test)]
         {
             self.feedback += 1;
@@ -471,7 +471,7 @@ impl App {
 
     /// **`SoundGlobal::play(S_PREF_CHANGE)`** (item 5400, §80): the global
     /// sound 0x60, `PREF_CHANGE` by the same table.
-    pub(crate) fn play_pref_change(&mut self) {
+    fn play_pref_change(&mut self) {
         #[cfg(test)]
         {
             self.pref_changes += 1;
@@ -484,7 +484,7 @@ impl App {
     /// **`MessageWin::next_event@007e9190`** (entries 108 and 109, item
     /// 5369, §71): the events the sim told this console, walked; the
     /// camera on the place found (ours: put there, not panned).
-    pub(crate) fn next_event(&mut self, forward: bool) {
+    fn next_event(&mut self, forward: bool) {
         let alerts = self.world.runner.sim().observe_alerts(0);
         let events = event_walk::events(&alerts, self.input.player);
         let told = alerts.iter().filter(|a| a.tells(self.input.player)).count();
@@ -501,7 +501,7 @@ impl App {
     /// The map's key for a bare virtual key with the held modifiers:
     /// `0x10000` shift, `0x20000` ctrl, `0x40000` alt, as `KeyMap::lookup`
     /// matches the whole key.
-    pub(crate) fn map_key(&self, vk: i32) -> i32 {
+    pub(super) fn map_key(&self, vk: i32) -> i32 {
         wholekey::whole(vk, self.input.mods)
     }
 
@@ -535,7 +535,7 @@ impl App {
     /// `[0x66]`, `[0x68]` and `[0x62]` beside them; item 5384), under the
     /// arrows' own rule of who takes a press. The key's state, not its
     /// message: that is the digit's ([`wholekey::folded`]).
-    pub(crate) fn hold_pad(&mut self, digit: u8, down: bool) {
+    pub(super) fn hold_pad(&mut self, digit: u8, down: bool) {
         let held = match digit {
             4 => &mut self.feel.keypad.left,
             6 => &mut self.feel.keypad.right,

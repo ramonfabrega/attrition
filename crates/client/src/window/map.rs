@@ -47,7 +47,7 @@ impl App {
     /// **`WorldMap::on_left_down@008c79b0`** :54-60: `moving_cam` 1, the
     /// capture taken when none stands, the camera to the press's point
     /// at once (item 4581; `update_world_map@008d2ba0` follows it).
-    pub(crate) fn map_left_down(&mut self, at: (i32, i32)) {
+    pub(super) fn map_left_down(&mut self, at: (i32, i32)) {
         self.minimap_held = true;
         self.take_capture(MouseWindow::Minimap);
         self.minimap_look(at);
@@ -55,7 +55,7 @@ impl App {
 
     /// **`WorldMap::on_left_up@008c7b40`** :18-29: under `moving_cam`, 0
     /// and the capture dropped.
-    pub(crate) fn map_left_up(&mut self) {
+    pub(super) fn map_left_up(&mut self) {
         if std::mem::take(&mut self.minimap_held) {
             self.drop_capture(MouseWindow::Minimap);
         }
@@ -63,7 +63,7 @@ impl App {
 
     /// **`WorldMap::on_right_down@008c7000`**: the capture taken when none
     /// stands, the press's pixel kept as `down_x`/`down_y`.
-    pub(crate) fn map_right_down(&mut self, at: (i32, i32)) {
+    pub(super) fn map_right_down(&mut self, at: (i32, i32)) {
         self.take_capture(MouseWindow::Minimap);
         self.map_down = Some(at);
     }
@@ -76,7 +76,7 @@ impl App {
     /// −1/−1 (ours, §107.4).
     /// Nothing once the game is decided: it asks `can_activate` (item
     /// 5505, §115.4).
-    pub(crate) fn map_right_up(&mut self, (x, y): (i32, i32)) {
+    pub(super) fn map_right_up(&mut self, (x, y): (i32, i32)) {
         self.drop_capture(MouseWindow::Minimap);
         if self.decided() {
             return;
