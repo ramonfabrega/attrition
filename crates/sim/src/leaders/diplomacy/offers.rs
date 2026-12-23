@@ -125,9 +125,9 @@ impl Sim {
     ///   on the same way; else a third party racing a clock is noted
     ///   (`LAB_006be372`).
     ///
-    /// SEAM: the top-scorer arm (`LAB_006be004`'s `bVar33`) needs the score
-    /// count and the top scorer, which this pass takes as never the target
-    /// (the head's own `SEAM`), so it is false; the victory arm's
+    /// SEAM: the top-scorer arm (`LAB_006be004`'s `bVar33`) turns on a
+    /// human top scorer from difficulty 3 and past frame 22,500 at the least;
+    /// it is read as false; the victory arm's
     /// `GLOBAL_GOVERNMENT_BONUS` preq is read as held by no one (the crate
     /// keeps no such preq); the human third party racing a clock that
     /// `LAB_006be372` finds (`local_58`) feeds the attack valuation, which

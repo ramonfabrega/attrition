@@ -2116,8 +2116,12 @@ pub(crate) fn run1646() -> Option<(String, String)> {
 /// Citizen holding its place in its city's bell, so the bell garrisons the
 /// original's set of Citizens. On 6080 ours 126, theirs 127, at index 0 ours
 /// `Guy::set_anim+0x97a < Unit::do_idle+0x7d`, theirs
-/// `Leader::diplomacy+0x1da0`.
-pub(crate) const RUN1646_WORD: i64 = 6080;
+/// `Leader::diplomacy+0x1da0`; **6600, the trace's end** (+520, item 5547,
+/// `docs/LEADERS.md` §8.7) with the pass that goes on past an ally: the
+/// Russians are the one other leader in play and the difficulty is 4, so on
+/// 6080 the French want war on the human, their ally, and demand
+/// (`aggression[0]` and `tribute_demanded[0]` 0 -> 1 on 6081, both sides).
+pub(crate) const RUN1646_WORD: i64 = 6600;
 
 /// **run1646 walks to [`RUN1646_WORD`]**, its head word agreeing on every
 /// frame walked, with the alliance staged off `alliance4316.cmd`. The

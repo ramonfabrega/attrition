@@ -1939,8 +1939,8 @@ sim reader.
 - **The readers** of `dow` and `blacken` in `Leader::diplomacy` (the
   `weak` divisor, the peace arm's clearing gate, the race coin) and the
   two hire readers (6bdc8a, 6bdce2) read the leaves since VII-c.
-  **SEAMs** left: the third parties' hire arms (6bdd57 cannot pass;
-  6bdd87 needs a mutual ally, whose pass ends in the allied arm), style
+  ~~The third parties' hire arms~~ (6bdd57 cannot pass; 6bdd87 is
+  `Sim::ally_left_the_hire`, item 5547). **SEAMs** left: style
   7's alliance gate, ~~the computer's own proposals past the top scorer's~~
   the computer's own alliance at peace and its peace's gift (item 5537
   carries the rest, §8.2, `Sim::own_proposals`; item 4496 the top scorer's,
@@ -2278,6 +2278,8 @@ these two.
   `(int)seed`, 12345 on run1646), which `Setup::build_game` gives
   `game_random` and does not change (`Sim::info_seed`, item 4387).
 
+**The pass at a mutual ally** is no end of it: §8.7 (item 5547).
+
 **What a computer says of its own** (item 5537; `6c0a2e`–`6c15e8`). With
 nothing committed to `me`, no proposal standing and `aggression[k]` (+0x210)
 0, past the top scorer's alliance, in order:
@@ -2495,8 +2497,9 @@ none in recon4300-2, the same lobby without the alliance). Beside it on
 `dip[1].offers[WEALTH]` +700 and `agendas[1]` 4; `diplos` 2 both ways,
 `blacken` 0. Those are the values `step4.py` gave on run1640's packet with
 the alliance poked (item 4300's second act): `D` = 700 = (6 + 1)·(0 +
-1)·100, the gate 6,000 and the cadence's 6080. Our walk holds that game to
-2082 of 6,081 (item 4316), so nothing here is computed yet.
+1)·100, the gate 6,000 and the cadence's 6080. ~~Our walk holds that game to
+2082 of 6,081 (item 4316), so nothing here is computed yet.~~ Our walk holds
+it to its end, 6,600, the demand on 6,080 with it (item 5547).
 
 `tribute_demanded` and `tributes` did not move. ~~One scale reading comes
 off recon4206-4's buckets, a rehearsal that was not filed~~ **Diff-backed
@@ -2513,6 +2516,15 @@ left at 0, refused by its bucket clause (11,057 ≥ 3,000). The four tributes ar
 
 ## 8.6 Not established
 
+- **The pass at an ally** (item 5547): two arms are diff-backed. The offers
+  arm's answer to an attack asked is `docs/RECGAME.md` §216; the last other
+  leader at difficulty 4 is run1646, where the French turn on the human,
+  their ally, on 6,080. The last other leader by score, the victory clock,
+  the top scorer and the hire an ally left are one reading of the listing
+  and fixtures: no walk is known to turn on them.
+  `6be004`'s own top-scorer test (a human from difficulty 3, past
+  `(seed % 10 + 25)·900`, under three leaders over me) is read as false
+  (parked 5547a).
 - **The nuke ring's order inside one cell** (item 4377): the chain head
   first, its next link read after the strike, as the listing walks it;
   no capture strikes two buildings in one cell. The silo strike's wonder
@@ -2531,7 +2543,8 @@ left at 0, refused by its bucket clause (11,057 ≥ 3,000). The four tributes ar
   pinned by fixtures only; no walk reaches it, since run1646's French pass
   on the human waits on `local_40` 7800 here (the world seed) against 6000
   there (`Game::info.seed`). Its draws (`+0x1da0`, `+0x1e3f`) and the
-  goods it picks are unproven until 6080 is walked. Item 4382's sweep
+  goods it picks are ~~unproven until 6080 is walked~~ walked (item 5547:
+  run1646 agrees to its end, 6,600, its demand on 6,080 with it). Item 4382's sweep
   finds ours demanding on a Great Lakes lobby at style 0 (seed 12345,
   difficulty 2: 6081 with the lobby seed, 8129 with the world seed). ~~No
   such game has been played by the original.~~ **Item 4387** mended the
@@ -2603,6 +2616,39 @@ left at 0, refused by its bucket clause (11,057 ≥ 3,000). The four tributes ar
   prints an unset local, and the listing loads `P`'s record into `ecx`
   (`6d0e60`). No capture pays an attack price, so no diff backs it.
 - **`walk_data`** in load mode was not re-read.
+
+## 8.7 The pass at a mutual ally
+
+(Item 5547; `6bd47c`–`6bd6c8`,
+`leaders/diplomacy/allied.rs`.) It is no end of the pass: an ally goes on
+into every arm a stranger's pass runs. In order:
+
+1. `aggression[k] = 0` (`6bd47f`). While any victory clock runs
+   (`Game::is_victory_timer`) the pass ends (`6bd490`).
+2. **The last other leader**, at style 0, 8 or 11 (7's team-8 seats: SEAM):
+   exactly one leader in play besides `me` and `k`. `aggression[k] = 1` at
+   difficulty 4 and up against a human (`6bd68c`–`6bd69c`), or when that
+   leader's `get_team_score` is under mine and `k`'s `score` is under mine
+   (`6bd6b3`–`6bd6c8`). At difficulty 2 and under it is 0 again for a human
+   `k` (`6bdb8f`).
+3. **The top scorer** (`6bd94a`–`6bdc0f`, strangers too), from difficulty 2:
+   `k` is the top scorer, the frame at or past 45·900 (30·900 from
+   difficulty 3), and fewer than 2 leaders score over me (4 for a human
+   `k`; for an ally always 2): `aggression[k] = 1`. The peace arms and "I
+   have one non-ally" (`6bd9b5`) are a stranger's alone.
+4. The two city coins and `hire_stamp`, as a stranger. **The hire an ally
+   left** (`6bdd87`–`6bddec`): a third `l` in play that I am at war with and
+   `k` is not, `hire_who[l] == k`, `frame − hire_stamp[l] <= 9000`:
+   `aggression[k] = 1`.
+5. The style arms: the elimination arm asks nothing about the alliance, the
+   victory arm skips an ally (`6be22f` on), and at a style with teams
+   `aggression[k]` is 0 (`6bdf25`), where a stranger's is 1.
+6. The quiet coin, the clear and the offers arm. So **an ally's committed
+   proposal is answered**: a treaty of 2 is refused (`num_allies`), a peace,
+   goods and an attack are priced, a negative attack term halved. Of what a
+   computer says of its own, every entry refuses an ally.
+
+The arm draws nothing itself; steps 4 and 6 draw where a stranger's would.
 
 ## 9. The taunts
 

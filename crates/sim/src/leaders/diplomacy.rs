@@ -208,13 +208,10 @@ impl Sim {
         let non_allies = (0..players)
             .filter(|&l| !self.leaders.defeated[l] && !self.allied_both(l, me))
             .count();
-        // SEAM: the score count and the top scorer (`local_64`, `local_70`,
-        // [`Sim::score_rank`]) have two readers. The computer's own
-        // alliance proposal (6c094d, 6c0956) reads them, with its draw at
-        // 6c0980 ([`Sim::top_scorer_alliance`], item 4496). The top-scorer
-        // arm, which waits on frame 45 × 900 (30 × 900 at difficulty 3 and
-        // up), does not: it is taken here as "the top scorer is never the
-        // target".
+        // The score count and the top scorer (`local_64`, `local_70`,
+        // [`Sim::score_rank`]) are read by the computer's own alliance
+        // proposal (6c094d, 6c0956; [`Sim::top_scorer_alliance`], item 4496)
+        // and by the top-scorer arm ([`Sim::top_scorer_wanted`], item 5547).
         for t in 0..players {
             if t == me || self.leaders.defeated[t] {
                 continue;
@@ -463,20 +460,21 @@ impl Sim {
             aggression = 0;
             too_many_wars = true;
         }
-        // SEAM: the team-score walk (`get_team_score`) and team style 7's
-        // arms; the target is neither me nor my ally here, so only team
-        // style 7 reads them.
+        // The allied arm (`6bd47c`, item 5547, `allied.rs`): `aggression` is
+        // cleared, a victory clock ends the pass, and the last other leader
+        // may set it again. It then runs into the arms below like a stranger.
+        // SEAM: team style 7's walk of its own scores (`6bd6d4`–`6bd820`).
         if ally {
-            // The allied arm opens by clearing `aggression`; SEAM: the rest
-            // of it (`006bc950:600–700`, `:757`).
-            crate::seam!("allied_arm_rest");
-            self.store_view(me, t, 0, strong, weak);
-            return;
+            if self.is_victory_timer() {
+                self.store_view(me, t, 0, strong, weak);
+                return;
+            }
+            aggression = i32::from(self.ally_wants_war(me, t));
         }
 
         // `006bc950:762–860`: a target at peace with me.
         let mut plan_war = false;
-        if self.diplos(me, t) != 0 && self.diplos(t, me) != 0 && target_human {
+        if !ally && self.diplos(me, t) != 0 && self.diplos(t, me) != 0 && target_human {
             // The clearing arm (6bd871): the human target's `dow` on me
             // under 2 and its `blacken` under 4 (item 4159, step VII-b1's
             // leaves, read since step VII-c).
@@ -523,7 +521,7 @@ impl Sim {
             }
         }
         // `LAB_006bd941`.
-        if diff > 1 && non_allies == 1 {
+        if self.top_scorer_wanted(me, t) || (diff > 1 && !ally && non_allies == 1) {
             aggression = 1;
         }
         // SEAM: `get_diff`'s and this arm's `semaphore[0] & 4`
@@ -553,11 +551,10 @@ impl Sim {
                 aggression = 0;
             }
         }
-        // SEAM: the third parties' hire arms — 6bdd57 compares
-        // `leaders[l].hire_who[me]` with `l` itself, a test no deal can
-        // pass; 6bdd87 needs `t` my mutual ally, whose pass this port ends
-        // in the allied arm above.
-        if self.leaders.agendas[me][t] & 0x20 != 0 {
+        // The third parties' hire arms: 6bdd87 is [`Sim::ally_left_the_hire`];
+        // 6bdd57 compares `leaders[l].hire_who[me]` with `l` itself, a test no
+        // deal can pass.
+        if self.ally_left_the_hire(me, t) || self.leaders.agendas[me][t] & 0x20 != 0 {
             aggression = 1;
         }
         if plan_war && plan_frame <= frame {
@@ -581,7 +578,8 @@ impl Sim {
                 return;
             }
             _ => {
-                aggression = 1;
+                // `6bdf25`: a stranger is wanted at war, an ally never.
+                aggression = i32::from(!ally);
                 self.store_view(me, t, aggression, strong, weak);
             }
         }
@@ -601,6 +599,7 @@ impl Sim {
 }
 
 mod alliance;
+mod allied;
 mod offers;
 
 #[cfg(test)]
