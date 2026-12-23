@@ -258,6 +258,18 @@ fn arm(was: &sim::Sim, is: &sim::Sim, cmds: &[Command]) -> &'static str {
                 false => "a status changed",
             }
         }
+        // `Leader::action_ping@006d18a0` writes the hold on the one army an
+        // ally sends.
+        Command::Ping { .. } => {
+            let held = |s: &sim::Sim| -> Vec<i32> {
+                let all = s.ai.armies.iter().flat_map(|a| &a.list);
+                all.map(|a| a.human_frame).collect()
+            };
+            match held(was) == held(is) {
+                true => "nobody sent",
+                false => "an ally's army sent",
+            }
+        }
         _ => "no arm read",
     }
 }
@@ -435,7 +447,7 @@ const KINDS: [&str; 18] = [
 /// **The six kinds of item 5530** (`docs/RECGAME.md` §214.6), which the
 /// next mint carries beside [`KINDS`]. A list of their own: the two filed
 /// files hold none of them, and their pins are [`KINDS`]' rows.
-const SIX: [&str; 1] = ["chat_set"];
+const SIX: [&str; 2] = ["chat_set", "ping"];
 
 /// The works' order in a round: one building placed or one technology.
 const WORKS_AFTER: i32 = 40;
@@ -896,6 +908,8 @@ fn casters(s: &sim::Sim) -> Vec<i16> {
 /// - `chat_set`: the word toward the lowest slot at peace or at war, stepped
 ///   0, 1, 2, 0 a round as the overview's button steps it. Slot 0's own
 ///   word stays 0, which its ping asks.
+/// - `ping`: at the enemy's city the war goes to, ten frames behind the
+///   chat line that asks an ally for `HELP`.
 fn six_orders(s: &sim::Sim, frame: i32, capital: i16) -> Vec<Order> {
     use super::held_fought::{nearest_enemy_city, soldiers};
     use super::held_out::ROUND_EVERY;
@@ -922,6 +936,22 @@ fn six_orders(s: &sim::Sim, frame: i32, capital: i16) -> Vec<Order> {
             })
             .into_iter()
             .collect(),
+        HELP_AFTER | PING_AFTER => {
+            let Some(p) = foe().filter(|_| slots().any(|p| s.is_ally(0, p as u8))) else {
+                return Vec::new();
+            };
+            let cmd = if at == PING_AFTER {
+                Command::Ping { x: p.x, y: p.y }
+            } else {
+                Command::Chat {
+                    bits: -1,
+                    taunt: sim::leaders::taunt::TAUNT_HELP,
+                    taunt_num: 0,
+                    text: "help".into(),
+                }
+            };
+            vec![(frame, 0, vec![cmd])]
+        }
         _ => Vec::new(),
     }
 }
@@ -1412,7 +1442,10 @@ mod tests {
     }
 
     /// The arm each of [`SIX`] is sent for.
-    const SIX_ARMS: [(&str, &str); 1] = [("chat_set", "a status changed")];
+    const SIX_ARMS: [(&str, &str); 2] = [
+        ("chat_set", "a status changed"),
+        ("ping", "an ally's army sent"),
+    ];
     /// The walk's length.
     const SIX_FRAMES: i32 = 12_000;
 
