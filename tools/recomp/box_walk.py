@@ -2,7 +2,7 @@
 """box_walk.py — which objects the original's box takes, on a packet.
 
     uv run tools/recomp/box_walk.py <install> <frame-snapshot.bin> <out> --boxes X0,Y0,X1,Y1,STEP,W,H[;...] [--who N[,N]] [--walks [--donor <packet>]] [--table]
-    uv run tools/recomp/box_walk.py <install> <frame-snapshot.bin> <out> --cases <file> [--walks] [--live] [--on-screen] [--fog] [--unfiltered] [--aboard TYPE]
+    uv run tools/recomp/box_walk.py <install> <frame-snapshot.bin> <out> --cases <file> [--walks] [--live] [--on-screen] [--fog] [--beaten] [--unfiltered] [--aboard TYPE]
 
 Item 5457's oracle (`docs/CLIENT_INPUT.md` §97, `docs/CLIENT_FIDELITY.md`
 F06). A drag's release runs `Console::on_left_up@007cde90(x, y)`; with
@@ -50,7 +50,9 @@ the seventh field, are not read.
 under it `SelectGroup::add` switches the console's seat on another seat's
 unit (A-16's fourth row, not this tool's). **`--fog`** clears the display
 reveal (`semaphore[0] & 0x42`), so the walk asks `is_seen`, a lobby's game
-(item 5501). **`--unfiltered`** clears the profile's
+(item 5501). **`--beaten`** sets the seat's `Player::flags & 0x40` (item 5556, §126): the
+person out of a game that goes on, `Player::is_over`, the arm beside each
+of the walk's reads of the reveal. **`--unfiltered`** clears the profile's
 `prefs & 0x200000`, the box's filter. **`--on-screen`** sets every
 building's on-screen byte (`+0x1c`), so a box off the packet's own view
 walks the buildings the renderer's cull left out of that view;
@@ -102,8 +104,8 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "..", "emu"))
-from right_drag import (CLICKING, DRAGGING, INIT_THREAD_NOTIFY, RET, SELECT_X, SOUND_PLAY,  # noqa: E402
-                        SOUND_STUB, Seat, objects_of)
+from right_drag import (CLICKING, DRAGGING, FLAGS_AT, INIT_THREAD_NOTIFY, PLAYER_SIZE, PLAYERS_AT, RET, SELECT_X,  # noqa: E402
+                        SOUND_PLAY, SOUND_STUB, Seat, objects_of)
 from panels import GROUP_SIZE  # noqa: E402
 
 ON_LEFT_UP = 0x7CDE90
@@ -325,7 +327,7 @@ def aboard(s, want):
 
 def worker(job):
     """One process's share of the rows, on one machine: `[(row, answer, stop), ...]`."""
-    install, packet, donor, walks, live, on_screen, fog, unfiltered, ferried, rows = job
+    install, packet, donor, walks, live, on_screen, fog, beaten, unfiltered, ferried, rows = job
     s = Seat(install, packet, 0)
     extra, grafted = graft(s, donor) if donor else ([], [])
     if live or fog:
@@ -341,7 +343,10 @@ def worker(job):
     rig = Rig(s)
     out = []
     for k, (who, keys, held, b) in rows:
-        a, stop = take(rig, who, *b, walks=walks, extra=extra, keys=keys, held=held)
+        # After `Seat.seat`'s own poke of the same word: the later one stands.
+        over = [(at, struct.pack("<H", struct.unpack("<H", v)[0] | 0x40)) for at, v in s.seat(who)
+                if beaten and at == s.game + PLAYERS_AT + who * PLAYER_SIZE + FLAGS_AT]
+        a, stop = take(rig, who, *b, walks=walks, extra=extra + over, keys=keys, held=held)
         out.append((k, a, stop))
     return s.snap.frame, grafted, out
 
@@ -368,7 +373,7 @@ def main(argv):
     with resource_budget.fanout(min(8, 1 + len(todo) // 8), label=f"box_walk {packet}", memory_mib_each=3072) as width:
         numbered = list(enumerate(todo))
         jobs = [(install, packet, opt("--donor"), walks, "--live" in argv, "--on-screen" in argv, "--fog" in argv,
-                 "--unfiltered" in argv, opt("--aboard"), numbered[k::width])
+                 "--beaten" in argv, "--unfiltered" in argv, opt("--aboard"), numbered[k::width])
                 for k in range(width)]
         with ProcessPoolExecutor(width) as ex:
             shares = list(ex.map(worker, jobs))
@@ -394,7 +399,7 @@ def main(argv):
             rows.append(["box"] + box + answer)
         elif a is None or a[1] or any(v != -1 for v in a[2:]):
             rows.append([str(who)] + box + answer)
-    flags = " ".join(f for f in ("--walks", "--live", "--on-screen", "--fog", "--unfiltered") if f in argv)
+    flags = " ".join(f for f in ("--walks", "--live", "--on-screen", "--fog", "--beaten", "--unfiltered") if f in argv)
     if opt("--aboard"):
         flags += f" --aboard {opt('--aboard')}"
     if table:

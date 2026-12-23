@@ -1915,18 +1915,24 @@ impl World {
         })
     }
 
+    /// **Does the console see everything?** (items 4601, 5543, 5556,
+    /// `docs/CLIENT_INPUT.md` §126.1): `semaphore[0] & 0x42`, the display
+    /// reveal ([`World::fog`] `None`) or the decided game, or the console's
+    /// player out of it (`Player::is_over@0043e220`; a tournament, which
+    /// closes that arm, is not carried). `WorldMap::render_fog@008cc1f0`
+    /// draws nothing then, and `render_blips@008cc700` skips each
+    /// `is_seen`.
+    pub fn sees_all(&self) -> bool {
+        let leaders = &self.runner.sim().leaders;
+        let out = leaders.defeated.get(usize::from(self.console));
+        self.fog.is_none() || leaders.victory_checked || out.is_some_and(|&d| d)
+    }
+
     /// Step the game to `frame` (the dump's `FRAME frame`).
     /// [`World::fog`]'s plane this frame ([`sim::Sim::observe_fog`]), or
     /// `None` with no fog drawn.
     pub fn fog_plane(&self) -> Option<Vec<u8>> {
-        let who = self.fog?;
-        // `WorldMap::render_fog@008cc1f0` draws none in a decided game
-        // (`semaphore & 0x40`), nor for a player out of it (§116.9).
-        let leaders = &self.runner.sim().leaders;
-        let out = leaders.defeated.get(usize::from(who));
-        if leaders.victory_checked || out.is_some_and(|&d| d) {
-            return None;
-        }
+        let who = self.fog.filter(|_| !self.sees_all())?;
         let frame = self.runner.frame();
         let mut read = self.fog_read.lock().unwrap();
         if let Some((f, p, plane)) = read.as_ref()

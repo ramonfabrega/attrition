@@ -12851,7 +12851,8 @@ returned):
 (`Input::player`, `Input::play`, `World::console`, `World::fog`'s leader), `App::nation_key` the way back by alt. **What follows
 the seat is what reads those words.** `SelectGroup::clear` drops an armed pick on F1's own arm too, as the run has it and
 §116.2's reading had not. **The fog**: `WorldMap::render_fog@008cc1f0` draws none under `semaphore & 0x42` or for a player that is
-over in a one-person game, so `World::fog_plane` is `None` in a decided game and for a leader out of it.
+over in a one-person game, so `World::fog_plane` is `None` in a decided game and for a leader out of it. The blips
+read `World::fog` alone and did not, until item 5556 (§126.1).
 
 **What stays the person's own, and what does not**, each by its reader:
 
@@ -13253,7 +13254,8 @@ The display reveal is `semaphore[0] & 0x42` at each call (`Console::find_good@00
 started. `App::read_reveal` writes `Input::reveal` ahead of each event and each present: no fog drawn, or the game decided.
 
 `WallOut::is_force_construction@0063e220` exits besides on the seat's `flags & 0xd0`, the seat out: `Input::out`, off
-`leaders.defeated`. **Run**: `force_site.py`'s two new cases, `G` (`semaphore[0] | 0x40`) and `x` (the seat's
+`leaders.defeated`. The same arm stands beside each read of the reveal above, which this section did not say (§126.2).
+**Run**: `force_site.py`'s two new cases, `G` (`semaphore[0] | 0x40`) and `x` (the seat's
 `flags | 0x40`), on run2538's 464 rows and run1992's 432: no building is a site under either, the eight older answers
 unmoved, and ours gives all 8,960 (4,640 and 4,320).
 
@@ -13261,7 +13263,7 @@ unmoved, and ours gives all 8,960 (4,640 and 4,320).
 
 - C12: a chat sent with the negotiation screen up (`LeaderOut::issue_chat@006d2c50`'s arm for
   `DIPLO_NEGOTIATE_OPTIONS`), read and never run.
-- Whether the fog is still drawn over a decided game: the drawing readers of the bit were not asked, and ours draws it.
+- ~~Whether the fog is still drawn over a decided game~~: it is not, nor are the blips hidden (§116.9, §126.1).
 - `flags & 0xd0` holds `leave_game`'s `0x10` as well; ours has the defeated leader alone. A tournament is not carried.
 - Entries bound and not built whose key runs a neighbour's arm in ours (parked 5526a).
 
@@ -13690,12 +13692,69 @@ ours either, and a test says so through `action_treaty`.
 **What is not established**: the last two rows' heights and the chairs' on a packet; with no rival living, the blank under
 `team_style` 2 is a line of whatever font was last set, taken as 16; whether any path sends the slot −1.
 
-## 126. Reserved for the next item on the client track
+## 126. A decided game hides nothing, nor does the game of a person out of it (item 5556, `docs/CLIENT_FIDELITY.md` F06, F09)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+The original asks one question wherever the console's sight hides an object: `semaphore[0] & 0x42` (the display reveal, or
+the game decided), or the console's player over (`Player::is_over@0043e220`, `flags & 0x100` or `& 0xd0`) and no tournament,
+or the object's own `is_seen`. Item 5543 gave the fog's plane both words (§116.9) and item 5526 gave the clicks the first
+(§119.5). This section gives the blips both and the clicks the second.
+
+### 126.1 The minimap's blips
+
+`WorldMap::render_blips@008cc700` asks it at each of its walks: the goody boxes (:127), the goods (:192), the units (:388),
+the buildings (:676), the cities (:883) and the buildings again (:1046). **Run** (`tools/recomp/blip_gate.py`, run2538's packet, frame 2, seat 0,
+`add_blip`'s nine arguments a row; the map's surface nulled, which sizes the frame alone):
+
+| the words poked | blips laid |
+|---|---|
+| neither, a live game under fog | 3 |
+| the reveal, `semaphore[0]` `0x02` | 145 |
+| the game decided, `0x40` | the reveal's 145, argument for argument |
+| the seat's `flags` `0x10`, `0x40`, `0x80`, `0x100`, each alone | the reveal's 145 |
+| another player's `flags` `0x40` | the live game's 3 |
+
+**The build**: `World::sees_all` is the question, and `World::fog_plane` and `blips::build` both ask it, so the fog and the
+blips cannot part again. On run1814b's frame, by layer, the original's packet beside ours:
+
+| | boxes | goods | buildings and cities |
+|---|---|---|---|
+| a live game's fog, the packet's own | 0 | 1 | 1 |
+| ours, live | 0 | 1 | 1 |
+| ours, decided or the person beaten, before | 0 | 1 | 1 |
+| ours, the same, now, and under the reveal | 19 | 19 | 3 |
+
+### 126.2 The clicks and the boxes
+
+**Run** (`box_walk.py`'s `--beaten`, the seat's `Player::flags | 0x40`, with `--fog`): run1164's two grids and run2538's, group,
+item and good, from seats 0 and 1. Each print is the revealed table's, row for row, where the live game's fog parts from it on
+39 and 373 lines of a `diff`. So the tests hold ours, the seat out and the reveal off, to the revealed tables:
+**2,985 → 3,010 of 3,010 boxes and 2,660 → 2,754 of 2,754**, the second's 94 being the 78 items and 16 goods the fog hid. The other 256 of run2538's stop where the revealed table's do (§103).
+
+**The build**: `Input::sees_all` is `reveal || out`. Every read of the reveal, and what stands beside it in the original:
+
+| ours | the original's | the seat-out arm |
+|---|---|---|
+| the box's units and buildings (`Event::Drag`, `View::boxed`) | `Console::on_left_up@007cde90` :317 | yes, run |
+| the empty box's item | the same, :547 | yes, run |
+| the empty box's good | the same, :594 | yes, run |
+| the trader's search (`Input::trade_pick`) | `Console::find_target_daemon@007c5930` :80 | yes, read |
+| A's search (`Input::find_target`) | the same function | yes, read |
+| a finished building taken for a site (`Input::keys`) | `WallOut::is_force_construction@0063e220` :14, :18 | yes, run by item 5526 |
+| an F key seating the console on another leader (`App::seats`) | §116.8 | yes, run by item 5543 |
+
+**None of the seven lacks the arm in the original.** `Input::reveal` keeps its meaning, the semaphore's two bits, and `main.rs`
+is not touched.
+
+### 126.3 What is not established
+
+- **The plain left press asks neither word in ours.** `Console::left_click@007c3bc0` reads both (:178, :228, and the goods, herds
+  and items), but on run1164's packet the reveal costs ours 152 pixels (§93.3, 5446a, F05's open question), so the press keeps
+  the seen gate in a decided game too. A person who has won cannot click what the fog hid, and can box it.
+- **The searches that go by `seen` alone** (`View::look`, `View::any_unit`, `View::gather_target`: the right press, the Move
+  pick, the gather point) are `find_target` in the original, which asks both words. They part under the start's reveal as
+  well, and always have (parked 5556a).
+- A tournament is not carried (§119.6), nor are the seat's `0x10`, `0x80` and `0x100`: ours has the defeated leader alone.
+- The herds' walk after an empty box (§105.4) is not ours, and its read (:636) is not either.
 
 ## 127. An order on the minimap goes through the minimap's camera (item 5557, parked 5550a)
 

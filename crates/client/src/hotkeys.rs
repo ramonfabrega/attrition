@@ -193,7 +193,7 @@ impl App {
         let own = |s: &HotKeySlot| s.who == who && (s.num > 0 || s.valid != 0);
         !sim.hotkey_slot(u16::from(l) + 10).is_some_and(own)
             && usize::from(l) < sim.leaders.endgame.len()
-            && (l == world::CONSOLE || self.input.reveal || self.input.out)
+            && (l == world::CONSOLE || self.input.sees_all())
     }
 
     /// **The console on leader `l`** (`Console::who` and `play`): its bar,

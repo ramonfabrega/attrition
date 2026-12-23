@@ -700,7 +700,7 @@ pub(crate) mod tests {
     /// **4601a, read** (item 4603): run1564's profile holds `stat_mode` 1,
     /// [`super::super::blips::STAT_MODE`]; the game's `semaphore` byte 0 is
     /// 0x0a, so `& 0x42` is set and the console sees everything
-    /// ([`super::super::blips::sees_all`], `World::fog` `None`), and byte 1 lacks 8, so a good
+    /// ([`crate::world::World::sees_all`], its `fog` `None`), and byte 1 lacks 8, so a good
     /// still asks `type_avail`. The blink 4601 inferred is the drawn tick's
     /// bit 3: 175 & 8 is set ([`super::super::blips::tests::BLINK_RUN1564`]).
     #[test]
