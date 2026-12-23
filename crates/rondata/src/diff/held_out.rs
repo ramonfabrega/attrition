@@ -20873,6 +20873,8 @@ pub(crate) mod tests {
     #[test]
     fn every_battery_has_its_seam_walk() {
         let src = include_str!("held_seams.rs");
+        // A row that is not empty is laid out over lines by `cargo fmt`.
+        let packed: String = src.split_whitespace().collect();
         for (k, b) in BATTERIES.iter().enumerate() {
             let ordinal = ORDINALS[k];
             // The const spells a hyphenated ordinal with an underscore
@@ -20886,7 +20888,7 @@ pub(crate) mod tests {
                 b.label
             );
             assert!(
-                src.contains(&format!("(\"{ordinal}\", &[")),
+                packed.contains(&format!("(\"{ordinal}\",&[")),
                 "{}: `held_seams::FALLBACK` has no row for it",
                 b.label
             );
