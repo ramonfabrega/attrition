@@ -12785,12 +12785,12 @@ and muted slots, exit 0 (`~/ron-data/chat-release/run1164-5497-send.tsv`).*
 - **The plain box**: everyone whose `chat_status` toward the sender is 0. Of two nations, the line as typed. Of three
   or more, the word its hearers spell: to all where none is muted; to allies or to enemies where they are exactly the
   hearers; else none. No hearer at all is slot 2293's, at any count.
-- **Ours**: `input::chat_reach` gives all 48 rows of the line `hi`; `driven::chat` 3 cells parting → 0. `chat_status` is
+- **Ours**: `input::chat_reach` gives all 48 rows of the line `hi`, the one named among them since item 5545; `driven::chat` 3 cells parting → 0. `chat_status` is
   `Sim::chat_status`, the checksum's own formula of `Game::init_teams`.
 
-**Not built**: one hearer of three nations or more whose kind has a muted member, where the original writes `<To`, the
-leader's name and `>`; ours mints nothing (5497a; the name is §117.6's). A line that begins with a digit or a sign
-(4250a). A fifth arm, the negotiation's, is run in §117.6 and not built.
+**Not built**: a line that begins with a digit or a sign (4250a). ~~One hearer of three nations or more whose kind has a
+muted member, where the original writes `<To`, the leader's name and `>` (5497a), and a fifth arm, the negotiation's~~:
+both built by item 5545, §117.6.
 
 ### 117.2 A decided game's F10 and Escape open the end window again
 
@@ -12838,7 +12838,7 @@ a row.
 
 The button is still refused by name (`Act::NoViewer`). Item 5497's first three steps took its context.
 
-### 117.6 A chat under the diplomacy screens, and the leader's name: run, not built (item 5541)
+### 117.6 A chat under the diplomacy screens, and the leader's name (run by item 5541, built by item 5545)
 
 *2026-12-22. `tools/recomp/chat_send.py --screen` on run2821's packet of eight leaders: 139 rows, every run returned
 (`~/ron-data/chat-release/run2821-5541-screen.tsv`). `issue_chat` with `Options::mode` and `mode_data` poked, and
@@ -12849,7 +12849,8 @@ The button is still refused by name (`Act::NoViewer`). Item 5497's first three s
 | modes 0 to 19, 19 the overview | 15 | `<All> hi` |
 | mode 20, the negotiation, with leader 1, 2, 3 | 3, 5, 9 | `<To` the leader's name `> hi` |
 | the same, the leader muted, or the others muted | the same | the same |
-| the same, the leader out of the game | 1 | the same, the name still theirs |
+| the same, the leader's seat empty (`leader_flags & 1` clear) | 1 | the same, the name still theirs |
+| the same, the leader defeated (item 5545's run) | 5 | the same |
 | flag 4 in any mode | the same as mode 20 | the same |
 | mode 20 with flags 1, 2, 3, 5, 6, or a line's own `*` `!` `;` `:` `@` | as §117.1 | as §117.1 |
 
@@ -12858,28 +12859,34 @@ The button is still refused by name (`Act::NoViewer`). Item 5497's first three s
   the screen up. An empty box sends nothing; a blank one sends the word alone. Shift, ctrl and alt Enter do nothing.
 - **The screen's box has no cheat**: `cheat hi` is a chat, to the one leader or to all. The cheat is `ChatBox`'s.
 - **5497a's arm** is run beside it, five tables: the one hearer's bit and the same words, an ally or an enemy alike.
+- **A defeated leader still hears, on every arm** (item 5545; `chat_send.py --beaten`, 19 rows, every one returned,
+  `~/ron-data/chat-release/run2821-5545-beaten.tsv`): each arm asks `leader_flags & 1`, the seat, and `Leader::defeat
+  @006ecb00` clears 2 and sets 0x40. Item 5541 ran the seat's bit clear and called it "out of the game".
 
 **The name** is `LeaderData::get_name@006daa70`: the seat's `Player::name`, player 0's for a slot no seat holds. A
 computer's is `Player::generate_name@006ee3c0`'s: of its nation's `<LEADER>`s, the one at (the game's seed + the
 computers of that nation in the seats before) modulo their count. `tools/recomp/player_names.py` holds that to every
-packet on disk: 208 read (5 are cut short), 392 seats of 23 nations, 0 part. They hold two
-seeds only, and 5 seats that are not their nation's first, so the seed's term rests on those two. `Game::init_rules_and_teams`
-calls it as a game starts, for each seat no person holds (a reading), so a name chosen on ours' page would not stand. Ours has the parts:
-`rondata::lobby::Choices::seed` and `seats`, `Roster::nations[..].leaders`, held by the window as `App::opened`.
+packet on disk: 208 read (5 are cut short), 392 seats of 23 nations, 0 part, on two seeds. `Game::init_rules_and_teams`
+calls it as a game starts, for each seat no person holds (a reading), so a name chosen on ours' page does not stand.
+**Held to every capture that prints `GAME INFO`** (item 5545, `lobby::tests::the_names_of_every_capture_on_disk`): 1,508
+captures of 709 blocks, 3,215 computers' seats on three seeds, 42 of them not their nation's first, 0 part.
 
-**Ours, before any build**: `driven::chat` types the 28 key rows with nobody muted into the window, on run2821's first
-four seats: **9 part** (`SCREEN_PARTING`).
+**Ours**: `Input::chat_screen` is the screen `App::diplomacy` has up, set as each event is fed; `chat_reach` answers
+nothing, a slot's word or a leader's name; `lobby::Choices::names` is the rule, set as a game opens. `driven::chat` types
+the 28 key rows with nobody muted into the window, on run2821's first four seats: **9 parted before the build and 2 do**
+(`SCREEN_PARTING`), `123 go` on either screen, which is 4250a's.
 
-| rows | the original | ours |
-| --- | --- | --- |
-| 3, the negotiation: `hi`, a blank, ` hi ` | the one leader, named | everyone, `<All>` |
-| 2, `cheat hi` on either screen | a chat | the cheat |
-| 2, a leader out of the game, on either screen | not a hearer | still a hearer |
-| 2, `123 go` on either screen | sent as typed | nothing (4250a) |
+| rows of the 9 | the original | ours before | what mended it |
+| --- | --- | --- | --- |
+| 3, the negotiation: `hi`, a blank, ` hi ` | the one leader, named | everyone, `<All>` | the build |
+| 2, `cheat hi` on either screen | a chat | the cheat | the build |
+| 2, leader 2 defeated in ours | a hearer | a hearer | **the row**: its original side was an empty seat's |
+| 2, `123 go` on either screen | sent as typed | nothing | open (4250a) |
 
 **What is not established**: which window the keys reach first when a person types there (`on_key_click` was entered
-itself); Escape and F9 on the screens; the flood guard. That a leader out of the game is still heard in ours was seen
-with `Leaders::defeated` set by hand, and is the chat's own reach, not the screen's.
+itself); Escape and F9 on the screens; the flood guard; what becomes of an open line when the game ends under a screen,
+where ours sends it as the common line (`App::end_opened`); a seed of 2^31 or more in the names' rule. An empty seat between two
+seated ones is a row of `chat_reach`'s test and no game of ours: the page's seats have no gap.
 
 ## 118. The hit test as a grid, and the cells that part (item 5527, `docs/CLIENT_FIDELITY.md` F09)
 
