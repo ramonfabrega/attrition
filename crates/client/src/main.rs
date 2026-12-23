@@ -2826,6 +2826,14 @@ impl App {
             .collect()
     }
 
+    /// Whether pixel `(x, y)` is the minimap's to the mouse: its own corner
+    /// on the quad, no half added, as `WorldMap::check_mouse_accept@008c7cb0`
+    /// asks it (item 5550, `docs/CLIENT_INPUT.md` §120). The hit alone: the
+    /// point an order takes is [`Self::minimap_point`]'s.
+    fn on_minimap(&self, (x, y): (i32, i32)) -> bool {
+        self.world.minimap.is_some() && self.size().is_some_and(|size| minimap::on_quad(size, x, y))
+    }
+
     /// The world point under pixel `(x, y)` on the minimap, `None` off it
     /// or with no minimap drawn (item 4581).
     fn minimap_point(&self, x: i32, y: i32) -> Option<(i32, i32)> {
@@ -3285,7 +3293,7 @@ impl App {
         if let Some(r) = buttons.into_iter().find(|r| r.contains(at.0, at.1)) {
             return MouseWindow::Button(r);
         }
-        if self.minimap_point(at.0, at.1).is_some() {
+        if self.on_minimap(at) {
             return MouseWindow::Minimap;
         }
         frame::bar_windows(&self.world, &self.input, screen)
@@ -3414,7 +3422,7 @@ impl App {
         if self.modal().is_none()
             && inside(x, |c| c.0)
             && inside(y, |c| c.1)
-            && self.minimap_point(x, y).is_none()
+            && !self.on_minimap((x, y))
         {
             self.minimap_held = false;
         }

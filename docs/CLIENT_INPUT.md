@@ -12991,7 +12991,7 @@ seated ones is a row of `chat_reach`'s test and no game of ours: the page's seat
 ## 118. The hit test as a grid, and the cells that part (item 5527, `docs/CLIENT_FIDELITY.md` F09)
 
 Of 129,600 cells, 2,304 parted with a city selected and 16,191 with nobody, as item 5527 found them; **since item 5538's
-build (§118.5) 316 and 16 part, and since item 5542's (§118.6) 16 and 16.** Every row below is a run on both sides; none was named ahead of it.
+build (§118.5) 316 and 16 part, since item 5542's (§118.6) 16 and 16, and since item 5550's (§120) none.** Every row below is a run on both sides; none was named ahead of it.
 
 ### 118.1 The two halves
 
@@ -13064,7 +13064,7 @@ A packet's selection was read, and not whether its game stands up in ours: the p
 - run1575's human sent diplomacy orders that ours' game here does not play; no window of the 22 shows one.
 - Another size than 1920 x 1080, and what lies between the fourth pixels.
 - That the original's answer over a button of the bar is the same with a stroke held: every capture is clear.
-- ~~Which loop lays the queue column's two~~ (§118.6); the 16 cells of the minimap's edge (the quad against the original's shape).
+- ~~Which loop lays the queue column's two~~ (§118.6); ~~the 16 cells of the minimap's edge (the quad against the original's shape)~~: the half pixel, not the shape, and 0 now (§120.1).
 - §118.5's readings and §118.6's, listed there.
 
 ### 118.5 Built: the panels the selection shows, and the buttons nobody laid (item 5538)
@@ -13127,7 +13127,7 @@ library is shut in every packet read; opened, its window and its five buttons ar
 | run1900 | a Market's | 2,096 | ~~301~~ 16 (item 5542) | the window's name, 1,795; two of the queue column, 285 |
 | run1923 | a Farm's: no cell | 148 | 16 | the idle citizens' button, dark: 132 |
 
-The minimap's edge is 16 of each. Each game is ours' own, stood up on the packet's frame, with no order in it.
+The minimap's edge is 16 of each, ~~pinned~~ 0 since item 5550 (§120.1). Each game is ours' own, stood up on the packet's frame, with no order in it.
 
 - **The dark button takes the mouse.** `IFaceMiniMap::update_visibility@008154c0` disables it and sets its `flags & 8`,
   which `on_redraw` draws nothing on; it stays shown, and the hit test answers it (`flags` 0x9 in both tables, 0x1 where
@@ -13193,7 +13193,8 @@ The first three are recordings' playbacks: their games stand up only with the re
 (without them every site parts), and their log is `gamelog_p.txt`.
 
 Red: seven in the first column parts three of the four, a rival's unstarted site shown parts run2230. **Not diffed, one reading**:
-the ages of a rival's Library (infiltrated, or under the rush rules), a unit's upgrade and a spell in the seat's queue,
+the ages of a rival's Library (infiltrated, or under the rush rules), ~~a unit's upgrade~~ (diffed on run870, §123, with
+the seat's own techs and what it trains) and a spell in the seat's queue, a building the seat already has,
 the seat's own site before it starts, the territory clock's share (ours asks the timer alone, which the victory check stops
 on the frame the share fails), another width than 1920. **Not built**: an observer's arm.
 
@@ -13259,12 +13260,65 @@ unmoved, and ours gives all 8,960 (4,640 and 4,320).
 - `flags & 0xd0` holds `leave_game`'s `0x10` as well; ours has the defeated leader alone. A tournament is not carried.
 - Entries bound and not built whose key runs a neighbour's arm in ours (parked 5526a).
 
-## 120. Reserved for the next item on the client track
+## 120. The minimap's edge: the hit asks the pixel, and so does the order (item 5550, `docs/CLIENT_FIDELITY.md` F09)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+### 120.1 The hit test, built
+
+`WorldMap::check_mouse_accept@008c7cb0` :27 and :31 converts the integer pixel and asks two triangles of
+`mouse_check_verts`; ours asked `x + 0.5, y + 0.5`. `minimap::on_quad` asks the pixel itself now, through
+`App::on_minimap`, for the hit test and for the follow's drop (`App::map_refuses`, the same function's :118). An order's
+point stays `App::minimap_point`'s, so the two questions no longer share an answer.
+
+**§118's grid: 16 parting cells to 0 on each of the five packets**, red at 16 each with the pins taken off first.
+
+**At every pixel, not every fourth**: the original's function run on run1164's packet over the minimap's box and two
+pixels round it, 53,295 pixels.
+
+| ours' question | parting pixels |
+| --- | --- |
+| the half pixel, as it was | 324 |
+| the pixel, on or inside the four edges exactly | 32 |
+| the pixel, in the original's `f32` operations | **0** |
+
+The 32 are on the lower left edge, (0, 80) to (158, 159) in the minimap's own window: the sum of the two weights rounds
+past 1 there and the original refuses them. `on_quad` keeps those operations, and
+`the_hit_test_is_the_original_s_at_every_pixel` pins the 32 by their `x` (red with 0.0001 of tolerance on the sum).
+
+### 120.2 The order's point: no half, and not through the quad. Asked, not built
+
+**The original adds no half.** `WorldMap::on_right_up@008c7050` :36 takes `get_mouse_loc@008d26a0`, which hands
+`Window::last_mouse_x` and `last_mouse_y`, whole pixels, to `RenderWindow::mouse_to_xy_plane@007f16a0` under the minimap's
+own camera; that function's two lines are `(px + px) / render_width - 1` and `1 - (py + py) / render_height`. The trader's
+two points (:124, :127) and the camera's follow (`update_world_map@008d2ba0`) go through the same call.
+
+The value both sides hold is run1061's right click at (433, 1021), whose dump prints `process_move_to 24677 39605`:
+
+| the point at (433, 1021), an extent of 46,080 | x | y |
+| --- | --- | --- |
+| the original's order (run1061) | 24677 | 39605 |
+| `mouse_to_xy_plane` run on run1164's packet | 24677 | 39605 |
+| the minimap's camera at the whole pixel, 317 by 159 | 24677 | 39605 |
+| ours' quad at the whole pixel | 24664 | 39579 |
+| **ours, `App::minimap_point`: the quad and the half** | **24883** | **39651** |
+
+So ours is off by two things. The half is the larger; the quad is the other, for its corners are whole pixels and the
+camera's are not. Over every 97th pixel or so of the quad on run1164's packet, the worst difference on an axis from the
+original's: **343 units for ours, 204 for the quad at the whole pixel, 1 for the camera** (a tile is 192). The mend is
+`minimap::minimap_camera`'s inverse at the whole pixel, for `minimap_point` and for `minimap_look` (parked 5550a).
+
+**How it was run**: `mouse_capture.py`'s `Rig`, `check_mouse_accept` and `mouse_to_xy_plane` called directly (`this` the
+world map, and `+0x270`), `active_camera` poked to the world map's `+0x808` with its updated byte (`+0xb1`) set, and
+`setup_render_window@008cbad0` answered. The packet's `render_width` and `render_height` are 0, so **317 and 159 were
+poked**: run1061's printed order is what says they are right, the only one of nine sizes tried (316 to 318 by 158 to 160)
+that gives its two numbers.
+
+### 120.3 What is not established
+
+- The hit test's rounding at another frame size: the quad's corners are moved whole there, and only 1920 x 1080 was run.
+- An order's point on a map that is not 46,080 square, and the 1 unit the camera's form still parts by on some pixels.
+- ~~That a person's order over the minimap goes where the original's does~~: it does not, by up to 343 units (§120.2,
+  parked 5550a). A pixel now the minimap's whose half falls off the quad, on the right and lower edges, still issues
+  nothing in ours; the original's own bound is the map's (:65 to :67).
 
 ## 121. Reserved for the next item on the client track
 
@@ -13280,12 +13334,34 @@ lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
 own words and edits nothing here; the item's worker renames the heading
 and writes the section in the stub's place.
 
-## 123. Reserved for the next item on the client track
+## 123. The queue column on a queue that holds something to leave out (item 5553)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+**The rule stands, and nothing was built.** §118.6's arm 1 leaves out of the seat's queues a unit or a building the leader
+already has. On the six packets ours' column had been compared on, no queue held one, so a `researched` that always
+answered true passed every test (reader D's D5). Five more packets hold 23 entries, 18 to leave out, and **ours' column is
+the original's on all five, 6 buttons of 6**; with §118.6's, 68 of 68. The packets the column is compared on: 6 → 11.
+
+| the packet | seat | its queues, by `TypeIndex` | the original shows | ours |
+| --- | --- | --- | --- | --- |
+| run870, 901 | 0 | 170 had, then 75, a unit's upgrade, at one Barracks | 75 | the same |
+| run1823, 7,934 | 3 | 553; 50 five times, 52, 227, 187 had | 553 | the same |
+| run1827, 10,206 | 3 | 583, then 58 had behind it; 50 had | 583 | the same |
+| run1844, 11,687 | 3 | 546; 63 had | 546 | the same |
+| run1857b, 17,341 | 3 | 576; 99 twice and 230 four times had | 576, and leader 2's site | the same, the top at 89 |
+
+- **The queues are compared before the column**, entry by entry with the `tech` bit, so a red says which of the two parted.
+  Theirs are `tools/recomp/column.py --queues`, which reads what `IFaceMainBase::setup_progress_buttons@0080db10` reads.
+- **The games.** run870's is a console script, staged as a chapter's walk stages it; the other four are one game, the 2017
+  sample (`docs/RECGAME.md` §7), its recording's packages given to the runner. Both start from the capture's `GAME INFO`
+  block and not through the page: a page seats leader `n` in slot `n`, where the sample's slot 0 is leader 3, and opens on
+  frame 1, past run870's `!ai off` on 0. The rectangles use the page's preferences.
+- **run1857b's packet is whole.** The one cut short is run1857's, which is not counted.
+
+**Seen red**: `researched` always true, on each of the five and on none of the older four. A unit always left
+out, had or not: run870 alone. **A building never left out passes all eleven**, the arm below.
+
+**What is not established**: of 208 packets on disk **none holds a building or a spell in the seat's queue**, so a building
+already had, and a spell past the head, are one reading each.
 
 ## 124. Reserved for the next item on the client track
 
