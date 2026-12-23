@@ -13308,7 +13308,8 @@ original's: **343 units for ours, 204 for the quad at the whole pixel, 1 for the
 **How it was run**: `mouse_capture.py`'s `Rig`, `check_mouse_accept` and `mouse_to_xy_plane` called directly (`this` the
 world map, and `+0x270`), `active_camera` poked to the world map's `+0x808` with its updated byte (`+0xb1`) set, and
 `setup_render_window@008cbad0` answered. The packet's `render_width` and `render_height` are 0, so **317 and 159 were
-poked**: run1061's printed order is what says they are right, no other size giving its two numbers.
+poked**: run1061's printed order is what says they are right, the only one of nine sizes tried (316 to 318 by 158 to 160)
+that gives its two numbers.
 
 ### 120.3 What is not established
 
