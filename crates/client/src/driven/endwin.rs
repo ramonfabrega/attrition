@@ -218,6 +218,54 @@ fn the_end_window_s_opening_sends_the_open_line() {
     assert!(d.app.issued.is_empty(), "issued {:?}", d.app.issued);
 }
 
+/// **A line open in a diplomacy screen as the game ends is dropped**
+/// (item 5552, `docs/CLIENT_INPUT.md` §122.1, F41; reader C's C4).
+/// `EndGameWin::exec@0083bcc0`'s loop (:70 to :74) calls each modal
+/// window's `on_modal_end`, and the two screens' is the empty function:
+/// `ChatBox`'s alone sends. The rows are `pass-1233/c/screen_end.py`'s on
+/// run2821's packet, nothing sent on both screens, and the plain box's
+/// (§109.2) beside them, which sends. The same line's own Enter sends on
+/// all three. **Red first**: both screens sent `hi`.
+#[test]
+fn a_line_in_a_diplomacy_screen_is_dropped_as_the_game_ends() {
+    use rondata::commands::Command;
+    for (screen, by, sent) in [
+        ("the overview", "the end", 0),
+        ("the negotiation", "the end", 0),
+        ("the plain box", "the end", 1),
+        ("the overview", "its Enter", 1),
+        ("the negotiation", "its Enter", 1),
+        ("the plain box", "its Enter", 1),
+    ] {
+        let Some(mut d) = Driver::game() else {
+            return;
+        };
+        d.tick(0);
+        d.tick(100);
+        match screen {
+            "the overview" => d.app.diplomacy.open(),
+            "the negotiation" => d.app.diplomacy.negotiate(1),
+            _ => {}
+        }
+        for k in [named(NamedKey::Enter), ch("h"), ch("i")] {
+            d.key(k);
+        }
+        assert_eq!(d.app.input.line.as_deref(), Some("hi"), "{screen}");
+        if by == "its Enter" {
+            d.key(named(NamedKey::Enter));
+        }
+        d.app.world.runner.sim_mut_for_a_test().resign(0);
+        d.tick(200);
+        assert!(d.app.end.open && !d.app.diplomacy.open, "{screen}, {by}");
+        assert!(d.app.input.line.is_none(), "{screen}, {by}: the line stands");
+        let chats = d.app.minted.iter().chain(&d.app.issued);
+        let chats = chats
+            .flat_map(|(_, _, cmds)| cmds)
+            .filter(|c| matches!(c, Command::Chat { .. }));
+        assert_eq!(chats.count(), sent, "{screen}, {by}: {:?}", d.app.issued);
+    }
+}
+
 /// What `tools/recomp/key_window.py` printed on run1164's packet (item
 /// 5458, `docs/CLIENT_INPUT.md` §98.2): one code a row, in its order —
 /// the states none, the console, the end window, both, each over Escape,

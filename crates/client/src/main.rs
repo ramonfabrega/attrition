@@ -1802,11 +1802,13 @@ impl App {
             cells: &[],
             bar: false,
         };
-        // What becomes of a line open under a diplomacy screen as the game
-        // ends was not run (§117.6): it goes as `ChatBox`'s does.
+        // A diplomacy screen's own line is dropped: the screens'
+        // `on_modal_end` is the empty function, `ChatBox`'s alone sends
+        // (run, item 5552, §122.1).
+        let on_a_screen = self.diplomacy.chat_screen() != input::ChatScreen::Shut;
         self.input.chat_screen = input::ChatScreen::Shut;
         let sent = self.input.release(frame, &view);
-        if let Some(order) = sent {
+        if let Some(order) = sent.filter(|_| !on_a_screen) {
             self.issue_minted(order);
         }
         self.diplomacy.close();
