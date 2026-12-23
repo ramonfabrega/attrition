@@ -524,7 +524,7 @@ lane gate carries every lobby's `first_parting`** (1910, 2000).
 - **A divergence you introduce is built or named a regression, never
   parked** (864).
 - **A command the worktree guard refuses runs from
-  `$CLAUDE_JOB_DIR/tmp/`**, no `timeout` (1537), a pool script guards
+  `${CLAUDE_JOB_DIR:?}/tmp/`** (5578), no `timeout` (1537), a pool script guards
   `__main__` (3886); a `&&`-chain edit is python or `sed -i ''` (2628);
   a human's need: one line (1315).
 

@@ -114,6 +114,13 @@ class TheFrameHoldsTheChecklist(unittest.TestCase):
         frame = row_numbers(brief.FRAME.read_text())
         self.assertEqual(sorted((struck - live) & frame), [])
 
+    def test_a_scratch_path_the_frame_shows_stops_on_an_unset_variable(self):
+        # Item 5578: `rm $D/?.log` raised a permission prompt that held the
+        # lane two minutes; `${D:?}` cannot reach the root, and raises none.
+        shown = re.findall(r'\$\{?\w+[^/`\s]*/', brief.FRAME.read_text())
+        self.assertTrue(shown)
+        self.assertEqual([path for path in shown if not path.endswith(':?}/')], [])
+
     def test_the_frame_is_held_to_its_ceiling(self):
         # Parked 1226: the frame took a dozen rows a pass and shed none —
         # 10,125 characters to 12,959 in the twentieth pass, where a brief's
