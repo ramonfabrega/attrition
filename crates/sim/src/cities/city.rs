@@ -2934,7 +2934,6 @@ impl Sim {
         {
             self.update_all_seen();
         }
-        self.forbidden_city_close(b);
         // `Build::close@00628980:326`–`328`: so does a Colossus closed, in
         // the same `wonder >= 0` arm; `0x20f` is inside the arm's type range,
         // so its slot is its activation alone.
@@ -2997,6 +2996,9 @@ impl Sim {
         if !temple_fixed && self.building_is(b, Ident::Temple) {
             self.sync_territory();
         }
+        // `:404`, past the city's own close at `:175`: the arm counts the
+        // cities without the one that stood here (item 5549, `docs/RECGAME.md` §218).
+        self.forbidden_city_close(b);
         if was_first_library && !self.buildings[b].queue.items.is_empty() {
             self.hand_off_library_queue(b);
         }

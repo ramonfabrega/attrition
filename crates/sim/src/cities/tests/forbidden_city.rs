@@ -58,6 +58,12 @@ fn closed(k: &Case) -> Fate {
     assert!(sim.is_forbidden_city(b) && sim.building_is_city(b));
     sim.cities.cities[c].race = Some(k.of);
     sim.cities.cities[c].founder = k.of;
+    // In play a border fix is the daemon's to walk, so no territory moves under the
+    // close: the clock's modifier is the city counts' alone, as the rig's is.
+    sim.in_play = true;
+    for h in &mut sim.economy.holdings {
+        h.territory = 0;
+    }
     sim.close_building_for(b, 1);
     assert!(!sim.cities.cities[c].alive, "the city closed with it");
     let e = sim.leader_endgame(1);
