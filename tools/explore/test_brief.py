@@ -358,6 +358,24 @@ class ABriefIsComposed(unittest.TestCase):
         text = self.compose(1133, queue=queue, tests=[])
         self.assertIn('--tests held_twentieth:: held_twenty_first:: a_battery_ diplomacy_take:: first_parting', text)
 
+    def test_a_row_s_item_names_the_spent_battery_s_test(self):
+        # Items 5532 and 5539 headed `Row <N>: ...`, not `Parity held out,
+        # ...: row`, so their briefs named no `a_battery_` filter and the
+        # driver found the test red at 5539's merge.
+        spent = 'a_battery_with_a_row_s_leaf_test_is_spent'
+        self.assertIn(spent, {n.rsplit('::', 1)[-1] for n in brief.test_fns()})
+        head = "**Great Sahara's word: frame 8, ours 6 draws against 7**"
+        queue = QUEUE.replace(head, "**Row 2015: a defeated leader's queue is cleared from its end**")
+        text = self.compose(1133, queue=queue, tests=['the_thirty_seventh_held_out', 'cities::'])
+        self.assertRegex(text, rf'--tests the_thirty_seventh_held_out cities:: [^`]*{spent}`')
+        # Named already, by a prefix of it or whole, it is not said twice.
+        text = self.compose(1133, queue=queue, tests=['cities::', 'a_battery_'])
+        self.assertNotIn(spent, text)
+        # It is no word's own filter, and an item that is no row's has none.
+        with self.assertRaisesRegex(ValueError, '--tests'):
+            self.compose(1133, queue=queue, tests=[])
+        self.assertNotIn(spent, self.compose(1133))
+
     def test_coverage_is_always_among_a_word_s_filters(self):
         # Parked 1623: 1611's lane gate ran `sahara_coverage:: floors::
         # coverage_pair::` and its widening had put run718's window in the

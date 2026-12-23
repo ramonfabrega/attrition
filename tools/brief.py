@@ -406,6 +406,13 @@ def only_in(tests, by_crate, crate):
 ROW_ITEM = re.compile(r'\*\*Parity held out, [\w-]+: row')
 OPEN_LINE = re.compile(r'^Parity held out, ([\w-]+): (\d+) of (\d+) whole', re.M)
 ROW_TESTS = ('a_battery_', 'diplomacy_take::')
+# A row's item the driver heads by its row alone (`**Row 2015: a defeated
+# leader's queue ...**`, the tranche of 2026-12-22): its lane lands the leaf
+# test that spends the battery, and items 5532 and 5539 never ran the test
+# that says so. It reads source and costs nothing; the rest of `ROW_TESTS`
+# and the open batteries stay the driver's to name for such an item.
+ROW_HEAD = re.compile(r'^\d+\. \*\*Row \d+\b')
+SPENT_TEST = 'a_battery_with_a_row_s_leaf_test_is_spent'
 # The kind's own filters a row's brief does not add (DECISIONS 197 §2); the
 # residue and chapter kinds keep them for a widening (parked 1623).
 ROW_LEAVES = ('coverage::',)
@@ -619,6 +626,8 @@ def compose(item, kind, *, queue, frame, base, model, runs, sections: list, read
     tests = [t for t in (tests or ()) if t]
     rows = row_filters(items[item], queue)
     tests = filters(kind, tests + [t for t in rows if t not in tests], row=bool(rows))
+    if tests and ROW_HEAD.match(items[item]) and not any(t in SPENT_TEST for t in tests):
+        tests.append(SPENT_TEST)
     body = globals()['sections'](frame)
     missing = [n for n in KINDS[kind] if n not in body]
     if missing:
