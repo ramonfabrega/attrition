@@ -7733,3 +7733,44 @@ fn a_siege_attack_sends_the_siege_and_the_rest_guards_it() {
     assert_eq!(s.order_type(b), index::ATTACK, "no siege: a plain attack");
     assert!(s.units[b].group_ptr.is_some());
 }
+
+/// **`Group::action_guard`'s sweep** (item 5583, `006fcd30`, the loop at
+/// `006fd17c`): under a human leader, a captain that is not of the group
+/// and already guards the target is laid out with it, ahead of the
+/// members; under a computer it keeps the spot it had. Another target's
+/// guard and a figure are never swept.
+#[test]
+fn a_person_s_guard_lays_out_the_units_already_guarding_the_target() {
+    for human in [true, false] {
+        let mut s = sim();
+        s.cities.nation[1].human = human;
+        let foot = fighter(&mut s);
+        let at = |s: &mut Sim, x| spawn(s, 1, foot, Pos::new(x, 0x1000));
+        let [old, w, other, away, a, b] =
+            [0x1000, 0x1100, 0x1200, 0x1300, 0x1400, 0x1500].map(|x| at(&mut s, x));
+        let spot = |s: &Sim, u: usize| {
+            s.units[u].orders.iter().find_map(|o| match o.body {
+                Body::Guard(g) => Some((g.target, g.dx, g.dy)),
+                _ => None,
+            })
+        };
+        s.add_guard_order(old, w, 7, 9, QueuePos::New);
+        s.add_guard_order(away, other, 7, 9, QueuePos::New);
+        let g = group_of(1, &[a, b]);
+        s.group_action_guard(&g, w, QueuePos::New, false);
+
+        // The same layout, asked of a group that lists the three.
+        let mut t = s.clone();
+        t.group_action_guard(&group_of(1, &[old, a, b]), w, QueuePos::New, false);
+        let three = [old, a, b].map(|u| spot(&t, u));
+        let got = [old, a, b].map(|u| spot(&s, u));
+        if human {
+            assert_eq!(got, three, "the guard is laid out first");
+            assert_ne!(got[0], Some((w, 7, 9)));
+        } else {
+            assert_eq!(got[0], Some((w, 7, 9)), "a computer's guard stands");
+            assert_ne!(got[1..], three[1..]);
+        }
+        assert_eq!(spot(&s, away), Some((other, 7, 9)), "another's guard");
+    }
+}

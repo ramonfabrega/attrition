@@ -3947,6 +3947,88 @@ pub(crate) mod tests {
         );
     }
 
+    /// **Row 2026's `siege_attack` lays out the units already guarding the
+    /// leader** (item 5583, `docs/RECGAME.md` §231): slot 0's order on 9,560
+    /// lists 24 members, and its escort guards `0/79`. `0/40` (type 127) and
+    /// `0/63` (type 131) are not of them and hold a guard on `0/79` from
+    /// before: the original takes them into the formation, first. The
+    /// front's seven spots are run2912's `order.guard`; the seven behind
+    /// never parted; the sums are theirs' units and guys.
+    /// Made to fail with `action_guard`'s sweep out.
+    #[test]
+    fn row_2026_s_escort_is_laid_out_with_the_leader_s_guards_on_run2912() {
+        use sim::orders::Body;
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let b = &crate::diff::held_thirty_ninth::THIRTY_NINTH;
+        let k = b.table.iter().position(|r| r.row == 2026).expect("the row");
+        let (Some(rcx), _) = paths(b, k) else {
+            eprintln!("skipping: row 2026's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("the row's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let look = crate::artdata::BuildLook::new(&inst).with_types(&loaded.build_types);
+        let rules = inst.rules().expect("rules");
+        let tribes = inst.tribe_defs(&rules).expect("tribes");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        // The captains of slot 0 that guard `0/79`: `(o, dx, dy)` by `o`.
+        let guards = |sim: &sim::Sim| -> Vec<(i16, i32, i32)> {
+            let leader = sim.unit_by_o(0, 79).expect("the leader");
+            let mut v: Vec<_> = sim
+                .units
+                .iter()
+                .filter(|u| u.owner == 0 && u.open() && u.captain)
+                .filter_map(|u| {
+                    u.orders.iter().find_map(|x| match x.body {
+                        Body::Guard(g) if g.target == leader => Some((u.index, g.dx, g.dy)),
+                        _ => None,
+                    })
+                })
+                .collect();
+            v.sort_unstable();
+            v
+        };
+        let mut held = Vec::new();
+        while (built.sim.frame as usize) < 9561 {
+            if built.sim.frame == 9560 {
+                held = guards(&built.sim);
+            }
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        assert_eq!(
+            held,
+            [(40, 432, 108), (63, 1296, -756)],
+            "who guards the leader before the order"
+        );
+        assert_eq!(
+            guards(&built.sim),
+            [
+                (30, -432, 108),
+                (40, 0, 540),
+                (42, 0, -462),
+                (43, 780, -780),
+                (57, 864, -324),
+                (63, 432, 108),
+                (64, -864, -324),
+                (70, -780, -780),
+                (71, 144, -606),
+                (73, 1296, -756),
+                (78, 1560, -1560),
+                (80, -144, -606),
+                (83, 288, -750),
+                (84, -1296, -756),
+            ],
+            "the escort's spots"
+        );
+        let lines = crate::checksum::state::ranges(&built.sim, &look, &tribes);
+        let sum = |k: usize| lines[k].as_ref().expect("the line").adler();
+        assert_eq!((sum(0), sum(6)), (240_295_767, 3_342_500_137));
+    }
+
     /// A trade order's end: its building's `(object, player)`.
     type End = (i16, u8);
 
