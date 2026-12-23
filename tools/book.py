@@ -94,6 +94,14 @@ its gate went red at the offline step (`2babc5ad8`, mended by hand). So where
 the ledger moved since the last booking, committed or not, the tree's
 `test_ledger.py` runs on the tree's ledger, and its red refuses.
 
+**And a fold's list** (the same pass). Folding a battery onto the headline
+owes a pin in `diff/handlers.rs` that nothing asked for (gate-5539 red). A
+battery that joined `SPENT` or `WHOLE_AS_FOUND` since the last booking
+prints the four places a fold writes, and `--check` on the working tree runs
+the test that reads the last two and refuses on its red (53 s after a merge
+of the simulation, 113 s in a cold tree, and the host budget's wait). A
+booking and `--rev` print the command alone.
+
 Every bound and pin is read from the Rust that defines it, by `Tree.const`,
 never copied here, and every guard's word from the guard's own source; one
 that cannot be read refuses the booking rather than falling back to a
@@ -1392,6 +1400,58 @@ def ledger_refusals(tree):
             f'step): {"; ".join(names)}: {"; ".join(why)}']
 
 
+# ---- a fold's list (the same pass) ----
+
+HELD_OUT_RS = 'crates/rondata/src/diff/held_out.rs'
+HANDLERS_RS = 'crates/rondata/src/diff/handlers.rs'
+HANDLERS_TEST = 'the_handlers_a_scored_game_enters_are_the_pinned_ones'
+HANDLERS_COMMAND = ('zsh', 'tools/check.sh', 'test', '--release', '-p', 'rondata', '--', HANDLERS_TEST, '--nocapture')
+
+
+def folded(tree):
+    """The names on `held_out.rs`' `SPENT` and `WHOLE_AS_FOUND`, which its
+    `folded()` chains: the batteries the headline counts."""
+    text, out = re.sub(r'//[^\n]*', '', tree.read(HELD_OUT_RS)), []
+    for name in ('SPENT', 'WHOLE_AS_FOUND'):
+        found = re.findall(r'\bconst ' + name + r':\s*&\[&Battery\]\s*=\s*&\[([^\]]*)\];', text)
+        if len(found) != 1:
+            raise Refused(f'cannot read {name} from {HELD_OUT_RS}{tree.where()}: {len(found)} found')
+        out += [e.strip().lstrip('&').rsplit('::', 1)[-1] for e in found[0].split(',') if e.strip()]
+    return out
+
+
+def folds(tree):
+    """The batteries that joined the headline since the last booking."""
+    if not tree.moved(HELD_OUT_RS):
+        return []
+    was = folded(Tree(tree.root, tree.base()))
+    return [name for name in folded(tree) if name not in was]
+
+
+def fold_list(names):
+    return (f'{", ".join(names)} folds onto the headline, and a fold is four writes: SPENT (or WHOLE_AS_FOUND) in '
+            f'{HELD_OUT_RS}; the queue\'s `Parity:` line; ~/ron-golden/order-handlers.tsv (tools/trace/handlers.py, '
+            f'where a take is owed); the pin ENTERED in {HANDLERS_RS}, which '
+            f'`{" ".join(HANDLERS_COMMAND)}` reads')
+
+
+def run_handlers(root):
+    """`(exit, output)` of the pin's test in the tree at `root`."""
+    got = subprocess.run(HANDLERS_COMMAND, cwd=root, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    return got.returncode, got.stdout
+
+
+def fold_refusals(tree):
+    code, said = run_handlers(tree.root)
+    lines = [line.strip() for line in said.splitlines() if line.strip()]
+    if code == 0:
+        tree.notes += [line for line in lines if line.startswith('skipping: ')]
+        return []
+    at = next((i for i, line in enumerate(lines) if ' panicked at ' in line), None)
+    why = ' '.join(lines[at:at + 2]) if at is not None else (lines or ['no output'])[-1]
+    return [f'the fold\'s pin is owed: {HANDLERS_TEST} exited {code}: {why[:600]}']
+
+
 def refusals(text, tree):
     """What the paperwork guards would refuse in the queue `text`, against
     the bounds and pins `tree` holds: `[]` when nothing. Raises `Refused`
@@ -1488,6 +1548,11 @@ def main(argv=None):
             out = book(out, args.old[0], args.successors.read_text() if args.successors else '',
                        args.after, args.before, args.line)
         problems = refusals(out, tree)
+        joined = folds(tree)
+        if joined:
+            print(f'book.py: {fold_list(joined)}', file=sys.stderr, flush=True)
+            if args.check and not args.rev:
+                problems += fold_refusals(tree)
     except (Refused, OSError) as e:
         print(f'book.py refuses: {e}', file=sys.stderr)
         if not args.check:
