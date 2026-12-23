@@ -8259,7 +8259,7 @@ ours minting `move_to` (the first: `plane none: the original 0001012d000aea8f000
 0001012d0007ea8f00008b40000000000000000000000102ffff00`). The six land rows agreed before and after.
 
 **Ours, not the original's**: ~~`has_plane` reads the members on the map (§74.3)~~ none (§77.10). **Not established**: ~~the trader's
-arm on the minimap (5399a)~~ (built, §77.10), and every gate before the keys (a picked spot, the `prefs & 0x400` arm, a selection
+arm on the minimap (5399a)~~ (built, §77.10), and every gate before the keys (~~a picked spot~~ (run, §134), the `prefs & 0x400` arm, a selection
 that cannot activate): one reading.
 
 ### 77.8 Which of ours' windows is modal (item 5399, F15)
@@ -14019,7 +14019,7 @@ corner (`minimap::origin`) serves what asked the quad for it: the bar, the blips
 - **A map that is not square**: the distance reads the width alone, and every map on disk is square.
 - **The near and far planes** at another size: ours scale with the width and the packet's do not quite (113,803.6 and
   127,347.4 at 90 cells). They reach depth alone.
-- **The minimap under a pick** (the ledger's other row): not built here.
+- ~~**The minimap under a pick** (the ledger's other row): not built here.~~ Built, §134.
 
 ## 131. Reserved for the next item on the client track
 
@@ -14144,12 +14144,68 @@ the test asserts it is the only one.
 - The Spy's arm on an unseen object: §132.4's reading, no `is_seen` in it. Under the reveal ours' spy arms now take one.
 - `press_select` (F05), a city that attacks (5578a) and Caps Lock are as they were.
 
-## 134. Reserved for the next item on the client track
+## 134. The minimap under a pick (item 5585, ledger A-19)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+*Run on the original: 60 runs of its own two handlers on run1164's packet, and ours held to their bytes.*
+
+**The left press.** `WorldMap::on_left_down@008c79b0` asks the armed pick before it takes the camera. Under gather (51),
+attack-to (10), patrol (8), move-to (9), attack-ground (34), airstrike (36) or a spell pick of `0x284` it hands the map's
+point to `Options::picked_spot@00721c40` and returns: no `moving_cam`, no capture. A point off the map returns with nothing
+done, the pick standing. Under any other pick (repair, garrison, a building's site) the press is the camera's and the pick
+stands. The ping's arm (:17-27) starts the spline's drag and is item 5569's.
+
+**The right release.** `WorldMap::on_right_up@008c7050` :71 with any pick armed runs `Options::reset` and orders nothing. Reset
+sets the panel's standard mode too, so a build page shuts. It asks after the map's bound and `can_activate`, so off the map,
+or in a decided game, the pick stands.
+
+### 134.1 The run
+
+`tools/recomp/map_pick.py` runs both handlers whole, `picked_spot`, `execute_at_cursor` and `find_target` under them, at the
+world point (24990, 24845), which is the pixel (485, 996)'s (§127). Its table is `~/ron-data/map-pick/run1164.tsv`. The left
+press with no key, the console's box over nothing:
+
+| the pick | the package, past its group | the pick after |
+|---|---|---|
+| none; repair | none, the camera moves and the map holds the mouse | none; **stands** |
+| attack-to | `move_to`, `ATTACK_TO`, −1, −1 | gone; stands under shift |
+| move-to | `move_to`, `MOVE_TO`, form 0, width −1 | gone; stands under shift |
+| patrol | `patrol` | gone; stands under shift |
+| attack-ground | `attack_ground` | gone, under shift too |
+| airstrike, the Artillery 88; the plane 45 | `launch_patrol`; `patrol` | gone; stands under shift |
+| gather, the Airport 2022 | `gather_point`, `action` 0 | gone; stands under shift or ctrl |
+| spell `0x284` | none: `validate_spell` refuses it | gone |
+
+**Paradrop has no caster** (`FROM` and `FROM2` None in `craftrules.xml`, its `PREQ0` `disable`), so its arm has no package to
+compare: what is held is that it orders nothing, moves no camera and spends the pick.
+
+### 134.2 The search looks where the main view's pointer was left
+
+`Console::find_target@007cba20` reads the console's `select_x` to `select_y2`, and `Console::on_mouse_move@007cef20` is what
+writes them; no handler of the minimap's does. So a pick let go on the minimap orders to the map's point only where the
+search finds nothing at **the last pixel the pointer had over the main view**. Run with the box on slot 0's Citizen 1:
+
+| the pick | the fog hides it, the reveal names it | the seat sees it |
+|---|---|---|
+| attack-to | `move_to`, `MOVE_TO`, form 0, width −1, at the map's point | `attack` |
+| move-to | `follow` | `follow` |
+| airstrike, the Artillery; the plane | that `move_to`; `flight` | `attack`; `flight` |
+| patrol, attack-ground, gather | §134.1's package | §134.1's package |
+
+**Built.** `Event::MapPick` carries the point; `Input::main_at` is the pointer's last pixel over the main view, and `Spot`
+gives `picked_spot`'s arms the two apart, so the mint is the main view's own. `Input::map_takes_pick` is the list.
+`driven::press::map_pick` presses the window at that pixel, 29 left presses and 10 right releases, each package encoded
+against the run's. **Red first: 20 of 23 left presses and 9 of 10 releases parted**, the camera jumping and the move minted; now
+0 of 29 and 0 of 10.
+
+### 134.3 What is not established
+
+- **How a patrol pick is armed**: no key or button of ours arms option 8. Its button asks `prefs & 2`, clear in the fresh
+  profile. The arm is built and tested with the pick set by hand.
+- **`prefs & 0x20`**, clear in the fresh profile: under it the right release gives the order of every pick on the list but
+  move-to. One reading, not built.
+- **The box after a click**: `Console::left_click@007c3bc0` :143 leaves `select_x2` halfway to the press until the next
+  move, and ours keeps the pointer's own pixel. Before the first move ours searches at (0, 0).
+- **`MessageWin::add_event`'s white ping** at the point: the run records the call, and ours' picture was not compared.
 
 ## 135. The strip's open market sells and buys (item 5561)
 

@@ -55311,7 +55311,7 @@ The driver's ranges take for the file's next leaf once item 5568 is built. The f
 - **Against its file's other takes** (`takes_agree.py --of`): against run2877, 11708 frames shared, to 11706: agree on every one; against run2878, 4094 frames shared, to 4092: agree on every one; against run2879, 6588 frames shared, to 6586: agree on every one; against run2884, 8152 frames shared, to 8150: agree on every one; against run2888, 8595 frames shared, to 8593: agree on every one.
 - In place, `~/ron-golden/run2911/map-7/`: `gamelog_p.txt`, 5,067 bytes, SHA-256 `3315490787d24a02371fd4d9fd659f9832b69d1f3a6cfa9b86e4e3eb2c04c991`; `rontrace.ranges`, 722,519,308 bytes in 1 piece(s); `rontrace.log`, 157,647,296 bytes.
 
-**What it holds**: the leaf, for item 5571. **Printed** (`print_ranges`, on the tables of items 5568 and 5570, states 11,455 to 11,459): the same four lines on 11,457; leader 5 gives slot 0 800 of a good, the same words as run2910's. That this file enters `own_peace_gift` there is not counted.
+**What it holds**: the leaf, for item 5571. **Printed** (`print_ranges`, on the tables of items 5568 and 5570, states 11,455 to 11,459): the same four lines on 11,457; leader 5 gives slot 0 800 of a good, the same words as run2910's. This file enters the peace's gift there: one draw at `Leader::diplomacy+0x46be` on frame 11,456 (item 5571, `docs/RECGAME.md` §225).
 
 ## run2912 — parity held out, thirty-ninth, row 2026: every line's ranges from 9,557, to 9,811, fast (2026-12-23, `commander`)
 

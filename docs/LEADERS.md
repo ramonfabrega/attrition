@@ -1942,8 +1942,8 @@ sim reader.
   ~~The third parties' hire arms~~ (6bdd57 cannot pass; 6bdd87 is
   `Sim::ally_left_the_hire`, item 5547). **SEAMs** left: style
   7's alliance gate, ~~the computer's own proposals past the top scorer's~~
-  the computer's own alliance at peace and its peace's gift (item 5537
-  carries the rest, §8.2, `Sim::own_proposals`; item 4496 the top scorer's,
+  the computer's own alliance at peace (items 5537 and 5571
+  carry the rest, §8.2, `Sim::own_proposals`; item 4496 the top scorer's,
   `Sim::top_scorer_alliance` in
   `leaders/diplomacy/alliance.rs`, its draw at 6c0980 and its emitter), the
   ~~`6c035d` arm, the demand arm~~ (`Sim::refuse_or_declare`, item 5558;
@@ -2301,21 +2301,19 @@ nothing committed to `me`, no proposal standing and `aggression[k]` (+0x210)
    a noted rival or scores at least both. The proposal (`6c0d8b`–
    `6c0f45`) is a SEAM; its gate is `Sim::own_alliance_wanted`.
 2. **A peace**, at war (`6c0fa1`): `action_clear_all`, `action_treaty(me, k,
-   1)`, `k.got_diplo_message = frame`, `agendas[k] |= 8`,
-   `action_respond(me, k, 1)`. SEAM: past frame 8,999 while `weak[k]`
-   (+0x250) it offers goods first (`6c0fdb`–`6c10f5`), and **draws**
-   `game_random` at `6c1009`, so a game that enters it parts on the stream.
+   1)`, **the gift** (`6c0fdb`–`6c10f5`), `k.got_diplo_message = frame`,
+   `agendas[k] |= 8`, `action_respond(me, k, 1)`. The gift, from frame 9,000
+   while `weak[k]` (+0x250), is `max(1, k's Commerce + 1 + 2·the ages me
+   trails k by)·100` of goods from a drawn one on (`6c1009`; `docs/RECGAME.md` §225).
 3. **The peace's one message** (`6c13ad`): not at war, not allied both ways,
    `agendas[k] & 0x48` 0, and `k.got_diplo_message` 0 or at least 0x2a3
    frames old: `agendas[k] |= 0x40`, `k.got_diplo_message = frame`. The text
    goes to the console's own leader alone and draws `0xeb697c`, the
    interface's stream; to anyone else nothing is drawn at all.
 
-**Every way into `6c13ad`**: the fall-through at `6c13a7`, which `6c0f55`
-(`k` is `me`), `6c0f77` (at peace) and `6c0f9b` (the scenario's setting)
-jump to; and the peace's own two ends, `6c12a9` and `6c13a5`, where the pair
-is still at war and the message refuses. At team style 1 none is reached:
-`6bdf25` sets `aggression` on every leader that is not an ally.
+**Into `6c13ad`**: from `6c0f55` (`k` is `me`), `6c0f77` (at peace),
+`6c0f9b` (a scenario's setting), and the peace's ends (`6c12a9`, `6c13a5`),
+where it refuses. None at style 1: `6bdf25` sets `aggression` on non-allies.
 
 **Readers that change a decision.**
 

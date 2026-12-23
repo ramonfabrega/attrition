@@ -11,7 +11,7 @@ it by items (18 at 8 lines, the handoff 34). **A finding that names no
 score stays in its item's journal**: only the headline's frame, a floor, or a takes-chain books here.
 
 ## Where things stand
-*2026-12-23, morning, **the pass of 2026-12-23 (`steer` 4c637937, Fable 5.2), off that night's tranche: the thirty-ninth is taken, 0 of 8 whole as found, and the headline did not move.** Its games parted first on 9,068 7,828 3,765 5,908 5,254 6,847 10,657 and 3,102. **The tranche has moved five of the eight** (5568 and 5570, one unit's two tables off one packet; 5582, an age that re-places aircraft): 2024 → 11,521, 2026 → 9,561, 2027 → 7,299, 2028 → 5,848, 2029 → 11,150, and run2877's file 8,344 → 11,457. Every next leaf is printed (run2910 to run2916): a computer's peace gift on rows 2030 and 2024 and on run2877's file (5571), a computer's upgrade on 2028 (5587), a dock's region on 2029 (5588), a blow's damage on 2025 (5572), a job a computer queues on 2031 (5573), a `siege_attack`'s place on 2026 (5583) and a caravan's new `trade` on 2027 (5584). The battery is folded, so the headline's denominators rise by eight and nothing fell. **`main.rs` is carved by window** (5579, 4,575 → 1,351 lines; each client item below names its file). The original closes rows 2025 and 2026 on the ticks ours predicted. The handlers' count was booked on a wrong base**: a scored game had entered 50 of 83 before the thirty-ninth, never 32 (run2866 and run2877 stood in no list), and 56 with it, now read in the original's own coverage. Four readers read the twenty landings: no booked score fell, seventeen rows went on the ledger as A-19, 5 → 21 open (16 since 5575), and F09, F06, F38 and F41 stay. **Ramon has not played `Attrition.app`, which stands as built from 481b08811**: at their word that a game is done, `python3 tools/against_original.py --app-commit 481b08811`. The week read 53 % at 07:03 −05:00. The next mint is 5589, the next run 2920.* **The headline is parity: 312 of 320 games agree on the twelve state checksums, 307 of 315 distinct, thirty-eight batteries closed and the thirty-ninth open at 0 of 8, and ours ends every one of the 168 games the original closes** (DECISIONS 132 §10, 206 §4; which row closed which battery, at which item, is `docs/audit/2026-12-18-queue-history.md`). **What stands closed is `docs/TRACKS.md`, "What stands closed"** (DECISIONS 186 §6): the milestone, the rules track, the start track and the renderer's rows, each one's count on its line below. **The stop is 99 % of the window** (`docs/LOOP.md`, the roster; DECISIONS 121). **The blind list: open 43** (never 380 · residue 337); lower map first — closed. Pools: AI §417–§419; GOLDEN §195–§198; MAPGEN none; RECGAME §98–§238, §98 to §235 assigned; CLIENT_INPUT §45–§141, §45 to §135 assigned.
+*2026-12-23, morning, **the pass of 2026-12-23 (`steer` 4c637937, Fable 5.2), off that night's tranche: the thirty-ninth is taken, 0 of 8 whole as found, and the headline did not move.** Its games parted first on 9,068 7,828 3,765 5,908 5,254 6,847 10,657 and 3,102. **The tranche has moved six of the eight** (5568 and 5570, one unit's two tables off one packet; 5582, an age that re-places aircraft; 5571, a computer's peace gift): 2024 → 15,161, 2026 → 9,561, 2027 → 7,299, 2028 → 5,848, 2029 → 11,150, 2030 → 19,881, and run2877's file 8,344 → 18,541. Every next leaf is printed (run2912 to run2919): a field `form` and `recall` leave on row 2024 and run2877's file (5586), a computer's upgrade on 2028 (5587), a dock's region on 2029 (5588), a blow's damage on 2025 (5572), a job a computer queues on 2031 (5573), a `siege_attack`'s place on 2026 (5583) and a caravan's new `trade` on 2027 and 2030 (5584). The battery is folded, so the headline's denominators rise by eight and nothing fell. **`main.rs` is carved by window** (5579, 4,575 → 1,351 lines; each client item below names its file). The original closes rows 2025 and 2026 on the ticks ours predicted. The handlers' count was booked on a wrong base**: a scored game had entered 50 of 83 before the thirty-ninth, never 32 (run2866 and run2877 stood in no list), and 56 with it, now read in the original's own coverage. Four readers read the twenty landings: no booked score fell, seventeen rows went on the ledger as A-19, 5 → 21 open (15 since 5585), and F09, F06, F38 and F41 stay. **Ramon has not played `Attrition.app`, which stands as built from 481b08811**: at their word that a game is done, `python3 tools/against_original.py --app-commit 481b08811`. The week read 53 % at 07:03 −05:00. The next mint is 5590, the next run 2920.* **The headline is parity: 312 of 320 games agree on the twelve state checksums, 307 of 315 distinct, thirty-eight batteries closed and the thirty-ninth open at 0 of 8, and ours ends every one of the 168 games the original closes** (DECISIONS 132 §10, 206 §4; which row closed which battery, at which item, is `docs/audit/2026-12-18-queue-history.md`). **What stands closed is `docs/TRACKS.md`, "What stands closed"** (DECISIONS 186 §6): the milestone, the rules track, the start track and the renderer's rows, each one's count on its line below. **The stop is 99 % of the window** (`docs/LOOP.md`, the roster; DECISIONS 121). **The blind list: open 44** (never 381 · residue 337); lower map first — closed. Pools: AI §417–§419; GOLDEN §195–§198; MAPGEN none; RECGAME §98–§238, §98 to §235 assigned; CLIENT_INPUT §45–§141, §45 to §137 assigned.
 Scoreboard: EastIndies 1851/1850 w1850 · GreatLakes 1772/1772 w1850 · GreatSahara 1850/1850 w1850
 Long captures: every word whole · 2
 Second pair: every word whole · 2
@@ -27,12 +27,12 @@ Census: simulation backed 1460 of 3611 · port 750 · layout 710
 Third map: every word whole · 4
 Golden: every chapter closed · 130 closed
 Endpoint 24001: EastIndies 0 off, 0 unlinked · GreatLakes 0 off, 0 unlinked · GreatSahara 0 off, 0 unlinked
-Blind: never 380 · residue 337 · open 43
+Blind: never 381 · residue 337 · open 44
 Rubric: ported 750 · replaced by design 331 · open 560 of 3611 · lockstep bytes 78.1 % · ages held 8 of 8 · unit types seen 296 of 302
 Held-out: 9 of 9 whole · shortest 6147
 Parity: 312 of 320 whole · by games 307 of 315 · held out 304 of 312 · the sample whole
 Parity held out, closed: first, second, third, fourth, fifth, sixth, seventh, eighth, ninth, tenth, eleventh, twelfth, thirteenth, fourteenth, fifteenth, sixteenth, seventeenth, eighteenth, nineteenth, twentieth, twenty-first, twenty-second, twenty-third, twenty-fourth, twenty-fifth, twenty-sixth, twenty-seventh, twenty-eighth, twenty-ninth, thirtieth, thirty-first, thirty-second, thirty-third, thirty-fourth, thirty-fifth, thirty-sixth, thirty-seventh, thirty-eighth · 304 of 304 whole · lines 2442 of 3648 as found, 3648 now · reach 73 % of states as found, 100 % now
-Parity held out, thirty-ninth: 0 of 8 whole · 8 taken · lines 11 of 96 as found, 13 now · first partings 9068 7828 3765 5908 5254 6847 10657 3102 as found, 11521 7828 9561 7299 5848 11150 10657 3102 now · reach 31 % of states as found, 40 % now · reach in the first 6,001 states 87 % as found, 93 % now
+Parity held out, thirty-ninth: 0 of 8 whole · 8 taken · lines 11 of 96 as found, 13 now · first partings 9068 7828 3765 5908 5254 6847 10657 3102 as found, 15161 7828 9561 7299 5848 11150 19881 3102 now · reach 31 % of states as found, 48 % now · reach in the first 6,001 states 87 % as found, 93 % now
 Game end: 168 of 168 closed games end on the original's tick
 Value sweep: 161 of 168 lobbies whole to state 254 as found, 168 now · 168 of 170 taken, 2 refused, 1 left out
 Structure: flat 11 · test-tails 0k · sweep-lines 17.5k · names 15 · fields 22 · largest 3757
@@ -45,7 +45,7 @@ Play: 31 of 32 rows held by a test
 Recording: 50 of 50 round-tripped · the original plays ours: GreatLakes 24,000 of 24,000 frames in lockstep (run1560) · with a person's orders (move_to, queue_up, build): 24,000 of 24,000 frames in lockstep, 299 records whole, each order's effect equal on both sides (run1561, run1561a) · right presses: 300 of 300 frames, each effect equal (run1568) · a box: 300 of 300 (run1569) · an attack: 6,900 of 6,900 frames, 210 records whole, the blow's hits equal (run1571) · a follow: 6,900 of 6,900 (run1573) · a gather point: 7,000 of 7,000 frames, 300 records whole (run1598) · a chat: 7,000 of 7,000 (run1599) · a pause: 7,000 of 7,000 draws, 300 of 300 records whole (run1601) · sell and buy: 7,000 of 7,000 draws, 300 of 300 records whole (run1604) · a city's gather: 7,000 of 7,000, 300 of 300 (run1605) · an unqueue: 7,000 of 7,000, 300 of 300, the capital's queue equal (run1606) · a repeated group: 7,000 of 7,000, 300 of 300 (run1607) · a city's rename: 7,000 of 7,000, 300 of 300 (run1609) · a hot key: 7,000 of 7,000, 300 of 300, slot 0's group 1 equal before and after (run1610, run1611) · a garrison: draws 7,000 of 7,000, the Citizen inside `0/2000` on 6767 on both sides, 300 of 300 records (run1613; 4277) · a buildmask: draws 7,000 of 7,000, the capital's mask and re-queue equal, 300 of 300 records (run1614; 4277) · a come_out: 7,000 of 7,000 frames, 300 of 300 records, the Citizen's exit equal on 6781 (run1616) · a stance: 7,000 of 7,000, 300 of 300 (run1617) · the console's ai off: 7,000 of 7,000, 300 of 300, slot 1's Citizens' retarget equal on 6982 (run1618) · a disband: draws 7,000 of 7,000, 300 of 300 records, the corpse equal (run1623) · an auto-explore: draws 7,500 of 7,500, 700 of 700 records whole, the Scout's path equal from 6819 (run1627) · the picks (follow, gather, attack): 7,500 of 7,500, 700 of 700, each effect equal (run1656) · the picks' other arms (the Move pick's ground order, the guard, the ground `ATTACK_TO`, `BUILD_AT` on a Farm site): 7,500 of 7,500, 700 of 700, 40 of 40 effects (run1663) · a minted `set_transport`: 7,500 of 7,500, 700 of 700, no effect at level 0 on both sides (run1668) · a repair after an attack: 8,500 of 8,500, each effect equal (run1679)
 Checksum: instrument 15 of 15 lines (run1562 f91) · state 9 of 12 lines, 425,499 of 425,499 bytes · packets 107 of 204 · lines 1,053 of 1,053
 
-**Opener: the tranche (`commander`), off the pass of 2026-12-23.** The note is `~/Library/Caches/attrition/handover/opener-commander-1235.md`; the record is `docs/audit/2026-12-23-fable-pass-forty-fourth.md` and the decisions entry 211. **`Attrition.app` stays as built from 481b08811** until Ramon says to rebuild or that a game is done. The next mint is 5589, the next run 2920.
+**Opener: the tranche (`commander`), off the pass of 2026-12-23.** The note is `~/Library/Caches/attrition/handover/opener-commander-1235.md`; the record is `docs/audit/2026-12-23-fable-pass-forty-fourth.md` and the decisions entry 211. **`Attrition.app` stays as built from 481b08811** until Ramon says to rebuild or that a game is done. The next mint is 5590, the next run 2920.
 
 ## The queue
 
@@ -53,18 +53,14 @@ In dependency order; **the roster is Ramon's** (DECISIONS 116, 128 §4). An item
 parenthesis: a `structure` item (`docs/STRUCTURE.md` §1), a `render` item (`docs/RENDERER.md` §6), a `start` item
 (`docs/START.md` §5), an `input` item (`docs/CLIENT_INPUT.md`) or a rules item, and **whole** or scoped, which is what its
 lane's gate reads (DECISIONS 133 §2). A residue or chapter item books only when another track's frame needs one.
-**The lanes** (who is seated and what a freed seat takes; the standing rules are `docs/LOOP.md`, "The lanes" and "The chain"; this line as it stood to 2026-12-18, forty-one clauses with their decisions' numbers, is `docs/audit/2026-11-09-loop-retired-clauses.md`, "Retired 2026-12-18: the queue's lanes line"): **5571 and 5584 (parity), 5561 and 5585 (the client's) are out since the morning of 2026-12-23.** A freed parity seat takes the items in their order below; a freed client seat 5566, then 5562. **The capture lane is up and a row's item may take**; a stall before the window is sampled before it is relaunched (`docs/ORACLE.md`). `brief.py` reads the week and composes no brief at or past the day's line; **a booking is `book.py --message`, which makes the commit** (DECISIONS 209 §5); a drain's last act is `handover.py push <log> --then steer --opener-file <file>` (DECISIONS 208 §1). **Neon's and Astra's branches are settled** (DECISIONS 210 §1); each goes out again on Ramon's pasted line, on its own branch and on no seat's files (the handoff paragraph below). **A fidelity item strikes ledger rows and leaves its row's state to the pass** (DECISIONS 206 §3). **Before a merge the driver asks `python3 tools/gates.py ~/Library/Caches/attrition/gates --ungated`** (DECISIONS 202 §5), **before a booking `python3 tools/book.py --check`** (203 §5), **and at each gate it reads `Host creations:`: `STORM` or `RESTART` goes to Ramon at once** (206 §2). **A fix-after stands in an item, never on this line** (206 §5). The fifth seat, the gate lane's, stands empty with no item, Ramon's (DECISIONS 198 §6). **A lane's row is reaped by `python3 tools/handover.py rm <ref> <the gate's log>`** (DECISIONS 201 §6).
+**The lanes** (who is seated and what a freed seat takes; the standing rules are `docs/LOOP.md`, "The lanes" and "The chain"; this line as it stood to 2026-12-18, forty-one clauses with their decisions' numbers, is `docs/audit/2026-11-09-loop-retired-clauses.md`, "Retired 2026-12-18: the queue's lanes line"): **5572 and 5584 (parity), 5561 and 5566 (the client's) are out since the morning of 2026-12-23.** A freed parity seat takes the items in their order below; a freed client seat 5562, then 5577; 5589 after 5566. **The capture lane is up and a row's item may take**; a stall before the window is sampled before it is relaunched (`docs/ORACLE.md`). `brief.py` reads the week and composes no brief at or past the day's line; **a booking is `book.py --message`, which makes the commit** (DECISIONS 209 §5); a drain's last act is `handover.py push <log> --then steer --opener-file <file>` (DECISIONS 208 §1). **Neon's and Astra's branches are settled** (DECISIONS 210 §1); each goes out again on Ramon's pasted line, on its own branch and on no seat's files (the handoff paragraph below). **A fidelity item strikes ledger rows and leaves its row's state to the pass** (DECISIONS 206 §3). **Before a merge the driver asks `python3 tools/gates.py ~/Library/Caches/attrition/gates --ungated`** (DECISIONS 202 §5), **before a booking `python3 tools/book.py --check`** (203 §5), **and at each gate it reads `Host creations:`: `STORM` or `RESTART` goes to Ramon at once** (206 §2). **A fix-after stands in an item, never on this line** (206 §5). The fifth seat, the gate lane's, stands empty with no item, Ramon's (DECISIONS 198 §6). **A lane's row is reaped by `python3 tools/handover.py rm <ref> <the gate's log>`** (DECISIONS 201 §6).
 
-5571. **Row 2030: a computer's peace gift** (a rules item, scoped; RECGAME §225; a parity seat). `leaders` alone on 10,657
-(run2905's ranges, 10,653 to 10,907), the state ours first enters `offers::own_peace_gift`: records 1, 3, 4 and 6 differ in
-`dip` and `who..ally_mask` (records 3 and 6, `dip` bytes 8 to 11, ours ff ff ff ff, theirs 01 00 00 00;
-`pass-1234/print-row2030.txt`). Row 2024's `leaders` parts on 11,521, the state it first enters the same hook. The first act
-names what the original writes on the offer, and to whom. Its count is row 2030's first parting, 10,657 → the next.
-
-5572. **Row 2025: a blow lands 5 where the original's lands 8** (a rules item, scoped; RECGAME §226; a parity seat). `units`
-alone on 7,828 (run2903's ranges, 7,824 to 8,078), one field: slot 2's record 22, unit slot 1577, type 311 at (35071,
-55071), `damage` ours 5, theirs 8. The first act names the attacker and the term: the type's damage, a bonus against the
-target's class, or the frame the blow lands on. Its count is row 2025's first parting, 7,828 → the next.
+5572. **Row 2025: a blow lands 2 where the original's lands 5** (a rules item, scoped; RECGAME §226; a parity seat). `units`
+alone on 7,828 (run2903's ranges, 7,824 to 8,078), one field, and it stays: slot 2's record 22, unit slot 1577, type 311 at
+(35071, 55071). Its `damage` is a running count, 3 on both sides on 7,827; then 5 in ours and 8 in theirs. Both sides name
+one attacker, `damage_o` 70 of `damage_who` 1, on `damage_frame` 7,827. The first act names that unit's type and the term:
+the type's damage, a bonus against the target's class, the armour, or a second blow. Its count is row 2025's first parting,
+7,828 → the next.
 
 5573. **Row 2031: a computer queues a job the original does not** (a rules item, scoped; RECGAME §227; a parity seat).
 `builds`, `groups` and `leaders` on 3,102 (run2898's ranges, 3,098 to 3,352): build record 2011 holds a job of type 317 in
@@ -100,6 +96,13 @@ ours 0, theirs 1, and it stays. The first act names the building of slot 0 that 
 original finds a dock's region: its own cell's, or the water's beside it. The last order, a `launch_patrol` on 11,140, is no
 cause by its shape. Its count is row 2029's first parting, 11,150 → the next.
 
+5586. **Two of the human's orders leave a field ours does not: `form` a member's flag, `recall` its group's `form`** (a rules item,
+scoped; RECGAME §233; a parity seat). Row 2024 on 15,161, the state after slot 0's `form { form: 1, rotate: 0, queued: 2 }`
+for 14 members: `flags` of unit 1316 (record 70, type 127), ours 1, theirs 9, on that state alone (run2918's ranges, 15,157 to
+15,411, whole after it). Run2877's file on 18,541, the state after its `recall` of building 2000: `form` of group record 5,
+ours 0, theirs -1, and it stays (run2919's, 18,537 to 18,791). The first act names each write in the original's handler. Its
+count is the two first partings, 15,161 and 18,541 → the next.
+
 5567. **The human's file: a computer drops its grudge and offers the person a treaty** (a rules item, scoped; RECGAME §221; a
 parity seat). `leaders` alone on 7,809 of run2866's file (run2889's ranges, 7,805 to 8,059): on 7,808 slot 3's pass clears
 `aggression[0]` and `counteroffer[0]`, both 1 on both sides before it, and offers slot 0 a treaty of 1 (`agree` 1,
@@ -120,14 +123,6 @@ their 35 patrols, 6 and 7 of 32 flights and no `trade` (DECISIONS 211 §2). The 
 scored take holds before its first parting, in the original's own coverage, and pins the table. Its count is the kinds
 entered before a parting on some take, as found → 24 as the rows' leaves land.
 
-5585. **The minimap under a pick** (an input item, scoped; CLIENT_INPUT §134; a client seat; `window/map.rs`, `input.rs`). A row
-of the ledger's A-19, run on the original: with a pick armed a left press on the minimap gives the pick's order at the map's
-point, with no camera move and the mouse not held, and a right release cancels the pick and orders nothing; ours jumps the camera and
-mints a move. The arms are gather, attack-to, patrol, move-to, attack-ground, airstrike and spell 0x284, one question asked
-ahead of both handlers; the ping's is item 5569's. The first act runs `Options::picked_spot` on reader C's rig
-(`pass-1234/reader-c/armed.py`, which stubs it) for the package's bytes. Its count is the arms given byte for byte, 0 → 7, and
-the row struck.
-
 5561. **The market strip's buttons sell and buy** (an input item, scoped; CLIENT_INPUT §135; a client seat;
 `window/strip.rs`). With the market open the original lays two buttons a good the leader can use, a dark one does nothing,
 and a click is one of six options by alt and shift (the ledger's A-19 row; the "eight" this item was booked on is one
@@ -135,11 +130,16 @@ lobby's count); ours lays none. The first act names each button's good and side 
 it writes. Its count is run2881's parting cells, 384 → 0, each button held by a driven press against that package.
 
 5566. **The score list draws the page a new player sees, and its lines take the mouse** (an input item, scoped; CLIENT_INPUT
-§125; a client seat; `window/scene.rs`, `frame/tally.rs`). Ours holds no `stat_mode` and draws page 1; the default is 0. The
-build holds the word, draws `StatWin::draw_normal_stats@007ebd20`'s page, and hands each line's rectangle to the hit test,
-its left edge where the drawn text begins. With it F09's arm: a cycled right drag let go on a line orders nothing. Two rows
-of A-19 ride with it: the ten pages ship under alt shift 1 to 0, and the word draws the minimap's blips and borders too. Its
-count is run2886's parting cells, 315 → 0, and the ledger's A-17 row and those two struck.
+§136; a client seat; `window/scene.rs`, `frame/tally.rs`). Ours holds no `stat_mode` and draws page 1; the default is 0. The
+build holds the word, draws `StatWin::draw_normal_stats@007ebd20`'s page, and hands each line's rectangle to the hit test, its
+left edge where the drawn text begins. With it F09's arm: a cycled right drag let go on a line orders nothing. Its count is
+run2886's parting cells, 315 → 0, and the ledger's A-17 row struck.
+
+5589. **The score list's page is set by ten keys, and the minimap reads it too** (an input item, scoped; CLIENT_INPUT §137; a
+client seat; `minimap/blips.rs`, `minimap.rs`, `window/keys.rs`; after 5566, whose word it reads). Two rows of the ledger's
+A-19: alt shift 1 to 9 and 0 are entries 121 to 130, options 135 to 144, each its own page (run); and the minimap's blips and
+borders are drawn by the same word (`WorldMap::render_blips@008cc700`, `on_redraw@008c81f0`, read), where ours holds page 1's as
+constants. The first act is the ten keys, red on alt shift 2. Its count is the two rows struck.
 
 5562. **The bar closes** (an input item, scoped; CLIENT_INPUT §124.3; a client seat; `window/bar.rs`, `frame.rs`). The word
 `opened` and `display`'s act, which ships under alt I: closed with nobody selected the two side windows go and the minimap
