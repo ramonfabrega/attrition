@@ -1439,6 +1439,11 @@ def left_only_filters(tests, by_crate, left):
 # gate took, never a guess at one.
 DIFF_OWES = {
     'crates/rondata/src/input.rs': ('driven::effects',),
+    # gate-5568: a held-out take's trace filed under a map's word turned six
+    # `great_lakes_s_*` red, and the section that files a take is all of the
+    # branch that says so. The key is the path, so a reworded section owes
+    # them too: 134 tests, 644 test-seconds, about three minutes at four threads.
+    'docs/RUNS.md': ('mapgen::tests',),
 }
 
 
