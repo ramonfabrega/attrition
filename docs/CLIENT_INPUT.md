@@ -6558,9 +6558,10 @@ Options 47, 48 and 50 share one arm of `exec`: `GroupOut::issue_queue_up(selecti
 
 ### 58.5 Ours, not the original's
 
-- Shift with a train key queues one. The original's arm queues five for 47 with shift held. Its lookup matches the
+- ~~Shift with a train key queues one. The original's arm queues five for 47 with shift held. Its lookup matches the
   whole key, so a shifted letter reaches another entry or none, and ours reads the typed character (a shifted
-  letter is a capital, which no row binds).
+  letter is a capital, which no row binds).~~ Wrong: the lookup masks shift on a train entry, and the letter reaches it.
+  Built, §121.2.
 - The selection's building type is matched by index (§41.4), not through `get_graft`.
 
 ### 58.6 Confidence, and what is not established
@@ -13220,7 +13221,8 @@ its other branch and left `Input::under`. It asks `under` first now; the console
 
 ### 119.3 A key the map holds no entry for does nothing
 
-`KeyMap::lookup@007d4780` compares the whole key, and `exec_keymap(KEYMAP_NONE)` has no arm. **Run** on shift F10, shift
+~~`KeyMap::lookup@007d4780` compares the whole key~~ (all but the entries of two options, §121.1), and
+`exec_keymap(KEYMAP_NONE)` has no arm. **Run** on shift F10, shift
 Escape and ctrl Escape. In ours an arm matched the named key or the character alone. `wholekey::BOUND` is the 78 virtual
 keys the install's `default_keys` binds in a mode a game's panel reaches, each with its modifiers, checked against the
 install; `App::game_key` returns on any other.
@@ -13322,12 +13324,76 @@ that gives its two numbers.
   parked 5550a); since item 5557 it does (§127). ~~A pixel now the minimap's whose half falls off the quad, on the right
   and lower edges, still issues nothing in ours; the original's own bound is the map's (:65 to :67)~~: ours' too, §127.3.
 
-## 121. Reserved for the next item on the client track
+## 121. The gate is the original's lookup, and shift with a train key queues five (item 5551, `docs/PLAY.md` P21)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+### 121.1 What `KeyMap::lookup` finds
+
+`KeyMap::lookup@007d4780` walks the panel's mode and then mode 0, in enum order, and answers the first entry on the key
+whose kind the selection passes. **The key is compared whole except on two options** (:162 to :174, :329 to :341):
+
+| the entry's option | masked | the entries |
+|---|---|---|
+| `0x2f`, train | shift | the 30 of `OPTION_TRAIN` |
+| `0xa6` | shift and ctrl | 190, `\` |
+| any other | nothing | |
+
+The kinds are `default_types`: −1 anything, −2 and −4 a building, −3 units (on option 34 a leader that
+`can_attack_ground` besides), −5 planes, −6 a land or sea unit or a helicopter, a type counted in the selection. Item
+5526's gate asked the map alone. `wholekey::finds` asks both: `wholekey::SCOPED` is the 41 whole keys with no mode-0
+entry of kind −1, each with its kinds, and the masks go by option. Both are checked against the install.
+
+**The count** (`driven::press::the_gate_is_the_original_s_lookup`): the generated matrix's 2,048 presses (§113.7), a
+Citizen selected, ours' gate against theirs' `entry >= 0`. **As found 2,032 live and 2,032 decided, now 2,048 and 2,048.**
+
+| the 16 that parted | theirs | ours before |
+|---|---|---|
+| `\` under shift, ctrl, both | entry 190 | refused |
+| virtual key 0, bare, under shift, under ctrl | entries 0, 111, 268 | refused |
+| E; shift F, M; ctrl A, F, G, H, M; alt B, H | none: each needs a building or another unit | let past |
+
+Virtual key 0 is no key of a keyboard: unbound entries hold it, and its row in `BOUND` answers no press.
+The arm `\` runs is another item's (option `0xa6`); here it is let past under the four.
+
+### 121.2 The five
+
+`Options::exec@007188c0`'s arm of options `0x2f`, `0x30` and `0x32` hands `issue_queue_up` 1, and 5 for `0x2f` with
+shift down (`GetKeyState`). **Run**: `tools/recomp/shift_train.py`, the 30 train entries under the eight modifiers, each on
+its own building, run1164's packet.
+
+| the modifiers | theirs, of 30 | ours before | ours now |
+|---|---|---|---|
+| none | its own entry, `num` 1: 30 | 30 | 30 |
+| shift | its own entry, `num` 5: 30 | 0 | 30 |
+| any with ctrl or alt | another entry or none, no train: 180 of 180 | none trains | none trains |
+
+`Input::queue_num` is the number, for the key and for the panel's train button, whose press runs the same arm. **The button
+under shift is a reading**: no click was run. **The Library's W (entry 184) is option 48**, a research. Ours had it as a
+train; it goes through `get_key_type`'s research arm now. With the military line at 0, 1 and 2 theirs queues 572, 573 and 574
+(run), and ours sent 572 at each. Shift W on a Library finds no entry (run).
+
+A decided game's shift V reaches entry 273 and sends nothing (run by the reader), and so does ours.
+
+### 121.3 What the simulation does with five
+
+`Group::action_queue_up@006fdbb0` counts `num` down, calls `Build::queue_up(type, 1)` on each member each time, and reads
+no answer. A refusal stops nothing and costs nothing; `action_queue_up_steps` is that loop already. **Theirs is a reading;
+ours was pressed** (`driven::press::five_fill_a_queue_and_a_purse_as_far_as_they_go`), the capital's shift V:
+
+| room in the queue | the purse pays | laid |
+|---|---|---|
+| 5 | 9 | 5 |
+| 2 | 9 | 2 |
+| 5 | 3 | 3 |
+| 0 | 9 | 0 |
+| 5 | 0 | 0 |
+
+### 121.4 What is not established
+
+- The gate is counted with a Citizen selected; the 30 train keys are the presses made with a building. Kinds −4 to −6
+  and the rest of the types go through predicates the arms already asked, and no matrix was run on those selections.
+- The panel's button under shift: ours sends five, theirs is read.
+- The original on a nearly full queue or a short purse: read, not run.
+- What a refusal says to the person, one line a refused call or one a press: not asked.
 
 ## 122. Four arms of a game's end (item 5552, `docs/CLIENT_FIDELITY.md` F38, F41, F42; `docs/PLAY.md` P32)
 
