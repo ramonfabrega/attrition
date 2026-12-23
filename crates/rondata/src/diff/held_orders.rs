@@ -1569,7 +1569,8 @@ mod tests {
             .ok()
             .and_then(|f| f.parse().ok())
             .unwrap_or(SIX_FRAMES);
-        let Some((_, sent, got)) = walked(frames, frames, &SIX) else {
+        let last = frames.min(TWENTY_SEVENTH_ROUND_LAST);
+        let Some((_, sent, got)) = walked(last, frames, &SIX) else {
             eprintln!("skipping: no install or no draft");
             return;
         };
@@ -1582,12 +1583,20 @@ mod tests {
         for e in &got {
             eprintln!("ORDER EFFECT {e:?}");
         }
+        let mut faults = Vec::new();
         for (kind, arm) in SIX_ARMS {
-            let e = got.iter().find(|e| e.kind == kind);
-            let e = e.unwrap_or_else(|| panic!("{kind}: not carried"));
-            assert!(e.parted.is_some(), "{kind}: its twin never parts");
-            assert!(e.arms.iter().any(|a| a.0 == arm), "{kind}: {:?}", e.arms);
+            match got.iter().find(|e| e.kind == kind) {
+                None => faults.push(format!("{kind}: not carried")),
+                Some(e) if e.parted.is_none() => {
+                    faults.push(format!("{kind}: its twin never parts"));
+                }
+                Some(e) if e.arms.iter().all(|a| a.0 != arm) => {
+                    faults.push(format!("{kind}: {:?}", e.arms));
+                }
+                Some(_) => {}
+            }
         }
+        assert!(faults.is_empty(), "{}", faults.join("; "));
     }
 
     /// The arm each of [`SIX`] is sent for.
@@ -1599,8 +1608,9 @@ mod tests {
         ("stop_spell", "a cast stopped"),
         ("siege_attack", "the siege attacks, the rest guards"),
     ];
-    /// The walk's length.
-    const SIX_FRAMES: i32 = 12_000;
+    /// The walk's length: the file's. At 12,000 a `scramble` rode three
+    /// times, and a break of another kind left the walk with none.
+    const SIX_FRAMES: i32 = FRAMES;
 
     /// **The rule walked on our game now, and minted**: `RON_ORDERS_OUT=<file>`
     /// names it, never over one.

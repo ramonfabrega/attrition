@@ -18381,7 +18381,7 @@ is the twin of §215.2.
 | `stop_spell` | 482, two behind a To Arms of one Citizen | 38 | 1082 | 1083 | a cast stopped 38 |
 | `siege_attack` | 560; the army when it holds siege and others, at that city | 27 | 7760 | 7761 | the siege attacks, the rest guards 17; the siege walks up, the rest guards 10 |
 
-- **`the_six_orders_act_by_the_arm_they_are_sent_for`** walks 12,000 frames and holds each kind's arm and that its twin
+- **`the_six_orders_act_by_the_arm_they_are_sent_for`** walks the 24,000 frames and holds each kind's arm and that its twin
   parts. It pins no frame: a mechanic built later moves them.
 - **To Arms is the craft**, because two chapters hold it against the original (`docs/GOLDEN.md` §48, §49) and its job time
   is 5. The rule's first draft took any untargeted craft and sent packs, which an engine's own orders lay as well.
