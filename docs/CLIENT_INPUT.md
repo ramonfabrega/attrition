@@ -13832,7 +13832,7 @@ Both tests were red first, at the middle column.
 ### 127.3 The edge
 
 The quad and the camera's map are not one shape. Of the 25,210 pixels the hit test gives the minimap (two corners more until §130), **48 name a point
-off the map**, three corners and 47 of the lower left edge: the original orders nothing there, and neither do we. The
+off the map**, one corner and 47 of the lower left edge: the original orders nothing there, and neither do we. The
 camera's follow at one is held to the map. **118 pixels on the two upper edges are on the map and not the minimap's**: a
 press there is the main view's, and a stroke that began on the minimap and is let go of there orders, since the holder
 takes the release. The counts are ours' own over the box, pinned by `a_minimap_pixel_off_the_map_orders_nothing`.
