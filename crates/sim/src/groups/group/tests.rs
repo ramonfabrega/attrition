@@ -7669,3 +7669,38 @@ fn a_seated_kill_takes_a_figure_open_past_its_hits() {
     s.seat_kill(seat, c, false, false);
     assert_eq!(s.seat_list(seat).clone(), vec![b]);
 }
+
+/// **`Group::action_siege_attack@00706ff0`** (item 5530): the siege leaves
+/// the group's record and attacks, and the rest guards it; a group with no
+/// siege attacks whole.
+#[test]
+fn a_siege_attack_sends_the_siege_and_the_rest_guards_it() {
+    let mut s = sim();
+    let foot = fighter(&mut s);
+    let siege = siege_type(&mut s);
+    let a = spawn(&mut s, 1, foot, Pos::new(0x1000, 0x1000));
+    let m = spawn(&mut s, 1, siege, Pos::new(0x1100, 0x1000));
+    let foe = spawn(&mut s, 0, foot, Pos::new(0x2000, 0x1000));
+    let mut g = Group::stack(1);
+    for u in [a, m] {
+        s.group_add(&mut g, u);
+    }
+    assert!(s.push_group(&mut g, true));
+    s.group_action_siege_attack(&g, Obj::Unit(foe), QueuePos::New);
+    assert_eq!(s.order_type(m), index::ATTACK, "the siege attacks");
+    assert!(
+        matches!(s.units[a].orders[0].body, Body::Guard(g) if g.target == m),
+        "the rest guards it: {:?}",
+        s.units[a].orders
+    );
+    assert_eq!(s.units[m].group_ptr, None, "the siege left the record");
+    assert!(s.units[a].group_ptr.is_some(), "the rest did not");
+
+    let b = spawn(&mut s, 1, foot, Pos::new(0x1200, 0x1000));
+    let mut g = Group::stack(1);
+    s.group_add(&mut g, b);
+    assert!(s.push_group(&mut g, true));
+    s.group_action_siege_attack(&g, Obj::Unit(foe), QueuePos::New);
+    assert_eq!(s.order_type(b), index::ATTACK, "no siege: a plain attack");
+    assert!(s.units[b].group_ptr.is_some());
+}

@@ -1663,7 +1663,7 @@ impl Sim {
     }
 
     /// The number of leader slots this game seats (`leader_flags & 1`).
-    fn leader_seats(&self) -> usize {
+    pub(crate) fn leader_seats(&self) -> usize {
         self.economy.ledgers.len().min(LEADER_SLOTS)
     }
 
@@ -1869,13 +1869,17 @@ impl Sim {
     }
 
     /// `LeaderData::chat_status[j]` (`+0x54`) of leader `w`, as `Game::init_teams` leaves it: 0 for a seated slot in
-    /// a game without teams or of `w`'s own team in one with them, else 1. No order that rewrites it is modelled.
+    /// a game without teams or of `w`'s own team in one with them, else 1; or as the leader's last `chat_set` wrote it
+    /// ([`Sim::process_chat_set`]).
     pub fn chat_status(&self, w: Player, j: Player) -> i32 {
         let sided = self.is_team_game() || matches!(self.ai.lobby.team_style, 8..=10);
         self.chat_status_of(w as usize, j as usize, sided)
     }
 
     fn chat_status_of(&self, w: usize, j: usize, sided: bool) -> i32 {
+        if let Some(set) = self.leaders.taunts.get(w).and_then(|t| t.chat_status) {
+            return set[j];
+        }
         let team = |p: usize| self.leaders.team.get(p).copied().unwrap_or(8);
         let same = w == j || ((0..4).contains(&team(w)) && team(w) == team(j));
         i32::from(!(j < self.leader_seats() && (!sided || same)))
