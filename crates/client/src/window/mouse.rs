@@ -104,8 +104,8 @@ impl App {
         }
         // A move asks `mouse_capture`, then the hit test, which asks the
         // minimap (§115.2); a modal window answers ahead of it.
-        if self.page.is_none() && self.held_window(false).is_none() {
-            self.map_refuses(self.cursor);
+        if self.page.is_none() {
+            self.map_refuses(false, self.cursor);
         }
         if self.minimap_held {
             self.minimap_look(self.cursor);
@@ -178,9 +178,7 @@ impl App {
         }
         // Item 5482 (§107): `Window::get_mouse_window@00a4ede0` names the
         // receiver, and a hit test it runs asks the minimap first.
-        if self.held_window(down).is_none() {
-            self.map_refuses((x, y));
-        }
+        self.map_refuses(down, (x, y));
         let win = self.mouse_window(down, (x, y));
         // Every button's press writes `internal_capture` before the
         // handler (`Window::on_l_button_down@00a54e20` and its siblings,
@@ -277,7 +275,7 @@ impl App {
     /// `internal_capture`, then `mouse_capture`; a release (and a move)
     /// `mouse_capture` alone. Each holder of ours accepts every pixel
     /// (§107.1 row 12; the console's, run on run1164's packet).
-    fn held_window(&self, press: bool) -> Option<MouseWindow> {
+    pub(super) fn held_window(&self, press: bool) -> Option<MouseWindow> {
         if press {
             self.internal_capture.or(self.mouse_capture)
         } else {

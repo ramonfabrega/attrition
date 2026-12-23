@@ -180,11 +180,16 @@ pub fn to_world(size: (i32, i32), extent: (i32, i32), x: i32, y: i32) -> (i32, i
 /// it inside the window's rectangle alone, right and bottom not in, so the
 /// quad's right and bottom corners are not the map's (item 5576, §130).
 pub fn on_quad(size: (i32, i32), extent: (i32, i32), x: i32, y: i32) -> bool {
-    let q = quad(size, extent);
     let (left, top) = origin(size);
-    if x >= left + WINDOW.0 || y >= top + WINDOW.1 {
-        return false;
-    }
+    x < left + WINDOW.0 && y < top + WINDOW.1 && quad_accepts(size, extent, x, y)
+}
+
+/// **`WorldMap::check_mouse_accept@008c7cb0`'s two triangles alone**, with
+/// no window's rectangle round them: what the capture's holder is asked
+/// under a closed bar, and what the minimap's window hands its own
+/// coordinates to (item 5562, `docs/CLIENT_INPUT.md` §124.6).
+pub fn quad_accepts(size: (i32, i32), extent: (i32, i32), x: i32, y: i32) -> bool {
+    let q = quad(size, extent);
     let from_top = |p: (i32, i32)| ((p.0 - q[0].0) as f32, (p.1 - q[0].1) as f32);
     let p = from_top((x, y));
     [(q[1], q[2]), (q[2], q[3])].into_iter().any(|(b, c)| {
