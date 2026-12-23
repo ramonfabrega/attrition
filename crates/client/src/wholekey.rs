@@ -138,6 +138,23 @@ pub const STRIP: [(usize, i32, Area); 3] = [
 /// `OPTION_TOGGLE_IFACE_MAIN`, alt I, of kind −1, option 317.
 pub const BAR: (usize, i32) = (131, 0x40049);
 
+/// **The score list's ten entries** (item 5589, `docs/CLIENT_INPUT.md`
+/// §137), `(entry, key, page)`: alt shift 1 to 9 and 0, of kind −1, options
+/// 135 to 144. Nine write `stat_mode`, not in the keys' order, and show the
+/// list; the tenth hides it, `None`, and keeps the page.
+pub const STATS: [(usize, i32, Option<u32>); 10] = [
+    (121, 0x50031, Some(0)),
+    (122, 0x50032, Some(2)),
+    (123, 0x50033, Some(3)),
+    (124, 0x50034, Some(1)),
+    (125, 0x50035, Some(4)),
+    (126, 0x50036, Some(5)),
+    (127, 0x50037, Some(6)),
+    (128, 0x50038, Some(7)),
+    (129, 0x50039, Some(8)),
+    (130, 0x50030, None),
+];
+
 /// **The entries of `exec_keymap`'s default arm with no option** (§67.1's
 /// Default, item 5397, §76.6), `(entry, key)`: `SYSTEM_TOGGLE_GAME_CONSOLE`
 /// (31), `_INCREASE_NET_RATIO` and `_DECREASE_NET_RATIO` (51, 53),
@@ -256,6 +273,8 @@ pub enum Action {
     Strip(Area),
     /// [`BAR`]: the bar opened or closed.
     Bar,
+    /// A [`STATS`] entry: the score list's page, or the list hidden.
+    Stats(Option<u32>),
     /// A [`CUT`] entry: a screen v1 cuts; the window does nothing.
     Cut(usize),
     /// A [`DEFAULT`] entry: the feedback sound, and the armed option
@@ -561,7 +580,7 @@ fn char_vk(c: char) -> Option<i32> {
 
 /// **What the window does with a whole key**: the first entry of
 /// [`DOES_NOTHING`], [`CHEAT_OFF`], [`CUT`], [`DEFAULT`], [`HELP`],
-/// [`ADVANCE`], [`STRIP`], [`BAR`] or [`ACTS`] on it, as `lookup` walks them in enum order, by its action
+/// [`ADVANCE`], [`STRIP`], [`BAR`], [`STATS`] or [`ACTS`] on it, as `lookup` walks them in enum order, by its action
 /// ([`Action::Nothing`] for the first two, [`Action::Cut`] for the third,
 /// [`Action::Default`] for the fourth, [`Action::Help`] for the fifth);
 /// else [`Action::Window`].
@@ -594,6 +613,7 @@ pub fn action(whole: i32) -> Action {
         .chain(advance)
         .chain(STRIP.map(|(e, k, area)| (e, k, Action::Strip(area))))
         .chain([(BAR.0, BAR.1, Action::Bar)])
+        .chain(STATS.map(|(e, k, page)| (e, k, Action::Stats(page))))
         .chain(ACTS)
     {
         if k == whole && taken.is_none_or(|(t, _)| e < t) {

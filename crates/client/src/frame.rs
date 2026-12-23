@@ -1990,28 +1990,31 @@ pub fn score_lines(
 
 /// **The score list's lines under the mouse** (item 5566,
 /// `docs/CLIENT_INPUT.md` §136): each line's rectangle on the screen and its
-/// leader, at `stat_mode` 0; the military page lays none.
+/// leader, at `stat_mode` 0; the military page lays none, nor a hidden list.
 pub fn score_spots(
     world: &crate::world::World,
     input: &crate::input::Input,
     size: (i32, i32),
 ) -> Vec<(usize, crate::hud::Rect)> {
     match input.stat_mode {
+        _ if input.stats_hidden => Vec::new(),
         score::DEFAULT_MODE => score::spots(size, &score_lines(world, input.player, size)),
         _ => Vec::new(),
     }
 }
 
-/// **`StatWin` as layers** at `stat_mode` `mode`: page 0, or the military
-/// page for 1; the eight others are item 5589's.
+/// **`StatWin` as layers** on `input`'s page: page 0, or the military page
+/// for 1; the seven others draw nothing yet (`docs/CLIENT_INPUT.md` §137.3).
+/// A hidden list draws nothing.
 pub fn score_layers(
     f: &MinimapFrame,
     world: &crate::world::World,
-    who: sim::Player,
-    mode: u32,
+    input: &crate::input::Input,
     size: (i32, i32),
 ) -> Vec<crate::gpu::ScreenLayer> {
-    match mode {
+    let who = input.player;
+    match input.stat_mode {
+        _ if input.stats_hidden => Vec::new(),
         score::DEFAULT_MODE => f.page_layers(size, &score_lines(world, who, size)),
         score::PHOTOGRAPH_MODE => f.tally_layers(size, &tally_lines(world, who)),
         _ => Vec::new(),

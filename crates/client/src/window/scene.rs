@@ -270,8 +270,7 @@ fn build_live(
         // Item 5566: the score list above the bar's right end.
         if let Some(input) = hud {
             let at = (size.0 as i32, size.1 as i32);
-            let (who, mode) = (input.player, input.stat_mode);
-            minimap.extend(frame::score_layers(f, world, who, mode, at));
+            minimap.extend(frame::score_layers(f, world, input, at));
         }
     }
     screen.splice(0..0, minimap);
@@ -469,11 +468,9 @@ pub(crate) fn still_minimap(
                 frame::idle_lit(world, world::CONSOLE),
             ));
             // The still is the photographs', whose profile kept page 1.
-            let (at, mode) = (
-                (size.0 as i32, size.1 as i32),
-                frame::score::PHOTOGRAPH_MODE,
-            );
-            screen.extend(frame::score_layers(&f, world, world::CONSOLE, mode, at));
+            input.stat_mode = frame::score::PHOTOGRAPH_MODE;
+            let at = (size.0 as i32, size.1 as i32);
+            screen.extend(frame::score_layers(&f, world, &input, at));
         }
     }
     let version = world.runner.terrain().version;

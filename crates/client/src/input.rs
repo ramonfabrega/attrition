@@ -3679,6 +3679,10 @@ pub struct Input {
     /// fresh profile. The minimap reads it too (item 5589). Kept from game
     /// to game and forgotten at the exit, as [`Input::strip`].
     pub stat_mode: u32,
+    /// **The score list is hidden, the profile's `prefs & 4` clear** (item
+    /// 5589, `docs/CLIENT_INPUT.md` §137): its lines and their spots are
+    /// gone and its page is kept. Kept from game to game as that is.
+    pub stats_hidden: bool,
     /// **Each unit piece's bounding volumes** (item 5345,
     /// `docs/CLIENT_INPUT.md` §60), the window's copy of
     /// `crate::world::World::volumes`: what a left press scores a figure

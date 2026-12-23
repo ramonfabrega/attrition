@@ -733,6 +733,80 @@ fn the_strip_s_three_keys() {
     assert_eq!(d.app.input.stat_mode, page, "the next game's page");
 }
 
+/// **Alt shift 1 to 9 set the score list's page and show it, alt shift 0
+/// hides it and keeps the page** (item 5589, §137.1): the pages are the
+/// original's, run on run1164's packet through its own window
+/// (`tools/recomp/stat_keys.py`), not the keys' order. Each press is the
+/// feedback, the common block and `S_PREF_CHANGE`, and no order, and does
+/// the same in a decided game. A hidden list lays no line and takes no
+/// mouse; the next game opens as this one was left.
+#[test]
+fn the_score_list_s_ten_keys() {
+    let Some(mut d) = stood(&RUN1164) else {
+        return;
+    };
+    let (map, options) =
+        play::keys::default_tables(&install().expect("the install")).expect("the tables");
+    for (option, &(entry, whole, page)) in (135..).zip(&wholekey::STATS) {
+        assert_eq!((map[entry], options[entry]), ((whole, -1), (option, -1)));
+        assert_eq!(wholekey::action(whole), wholekey::Action::Stats(page));
+    }
+    let size = (1920, 1080);
+    let drawn = |d: &Driver| {
+        let f = frame::console_frame(&d.app.world, 0).expect("the console's frame");
+        let layers = frame::score_layers(&f, &d.app.world, &d.app.input, size);
+        let spots = frame::score_spots(&d.app.world, &d.app.input, size);
+        (layers.iter().map(|l| l.pos.len()).sum::<usize>(), spots.len())
+    };
+    let theirs = [
+        ("2", 2),
+        ("3", 3),
+        ("4", 1),
+        ("5", 4),
+        ("6", 5),
+        ("7", 6),
+        ("8", 7),
+        ("9", 8),
+        ("1", 0),
+    ];
+    let sounds = |d: &Driver| (d.app.feedback, d.app.pref_changes, d.app.minted.len());
+    for decided in [false, true] {
+        let sim = d.app.world.runner.sim_mut_for_a_test();
+        sim.leaders.victory_checked = decided;
+        let mut pressed = |key: &str, hidden: bool| {
+            d.app.input.stats_hidden = hidden;
+            d.app.input.garrisoning = true;
+            let from = sounds(&d);
+            (d.app.input.mods.alt, d.app.input.mods.shift) = (true, true);
+            d.key(ch(key));
+            (d.app.input.mods.alt, d.app.input.mods.shift) = (false, false);
+            assert!(!d.app.input.garrisoning, "the common block");
+            assert_eq!(sounds(&d), (from.0 + 1, from.1 + 1, from.2), "{key}");
+            (d.app.input.stat_mode, d.app.input.stats_hidden)
+        };
+        for hidden in [false, true] {
+            let ours = theirs.map(|(key, _)| (key, pressed(key, hidden)));
+            assert_eq!(ours, theirs.map(|(key, page)| (key, (page, false))));
+        }
+        // Page 0's list, then hidden: nothing drawn and nothing under the
+        // mouse, and the page is 0 still; hidden again it stays so.
+        assert_eq!(pressed("0", false), (0, true));
+        assert_eq!(pressed("0", true), (0, true));
+        assert_eq!(drawn(&d), (0, 0), "hidden");
+        d.app.input.stats_hidden = false;
+        let page = drawn(&d);
+        assert!(page.0 > 0 && page.1 == 2, "shown: {page:?}");
+        assert_eq!(d.app.input.stat_mode, 0);
+    }
+    d.app.world.runner.sim_mut_for_a_test().leaders.victory_checked = false;
+    (d.app.input.stat_mode, d.app.input.stats_hidden) = (1, true);
+    assert_eq!(drawn(&d), (0, 0), "the military page hidden");
+    d.app.return_to_lobby();
+    d.start();
+    let kept = (d.app.input.stat_mode, d.app.input.stats_hidden);
+    assert_eq!(kept, (1, true), "the next game's");
+}
+
 /// **`display` and alt I close the bar and open it** (item 5562, §124.6):
 /// each is the feedback, the flip, the collapse sound and the common block,
 /// and no order; a right click, and a press let go off the button, are
