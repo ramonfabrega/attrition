@@ -39,19 +39,6 @@ pub const BLACK: u32 = 0xff00_0000;
 /// triangle, a white texel of the atlas.
 pub const DOT: f32 = 0.1;
 
-/// **Does the console see everything?** (items 4601, 4627):
-/// `render_blips`' arms skip their `is_seen(console)` test under
-/// `semaphore[0] & 0x42` (the display reveal) or the console's player
-/// flags `0x100` or `0xd0`. The client carries the reveal as
-/// [`crate::world::World::fog`] `None`, as the main view's and the
-/// minimap's fog do (item 4624). Run1564's semaphore byte 0 is `0x0a`, the
-/// reveal set, so its packet draws all 15 live goody boxes, all 36 goods
-/// and player 1's units across the map; run1814b's is `0x08`, and its
-/// packet draws two blips, a good and the console's capital (item 4627).
-pub fn sees_all(world: &crate::world::World) -> bool {
-    world.fog.is_none()
-}
-
 /// **The minimap's filter** (item 4601): `player_profile.prefs.stat_mode`,
 /// the profile's minimap mode. Under 1, the one built, `render_blips`
 /// draws a unit only when its type is combat-role (`+0x2c8 & 0x10000`,
@@ -251,7 +238,8 @@ pub fn team(p: sim::Player) -> u32 {
 ///
 /// - *Seen.* Every arm draws what the console's player sees, unless the
 ///   game's `semaphore[0] & 0x42` or the console's player flags `0x100` or
-///   `0xd0` say it sees everything ([`sees_all`]). Each arm asks its own
+///   `0xd0` say it sees everything ([`crate::world::World::sees_all`];
+///   run1564's byte is `0x0a`, the reveal set, and run1814b's `0x08`). Each arm asks its own
 ///   object's `is_seen` (vslot `+0x48`, item 4627): a goody box
 ///   `ItemData::is_seen@00677850` ([`sim::Sim::goody_is_seen`]), a good
 ///   `GoodData::is_seen@0066e4c0` ([`sim::Sim::good_is_seen`]), a unit
@@ -283,7 +271,7 @@ pub fn build(
         win: window(size).map(|v| v as f32),
         layers: empty(),
     };
-    let all_seen = sees_all(world);
+    let all_seen = world.sees_all();
     let colour = |who: sim::Player, id: ObjId| {
         if who == console && selection.contains(&id) {
             WHITE
@@ -608,7 +596,7 @@ pub(crate) mod tests {
             return;
         };
         let sel = capital_selected(&p.world);
-        assert!(sees_all(&p.world), "run1564 plays under the reveal");
+        assert!(p.world.sees_all(), "run1564 plays under the reveal");
         let ours = build(&p.world, &sel, super::super::QUAD_FRAME, BLINK_RUN1564);
         let bad = parting(&ours, &theirs);
         for b in &bad {
@@ -630,7 +618,7 @@ pub(crate) mod tests {
     /// none of them theirs; now 0 / 1 / 1, both theirs.
     pub const RUN1814B_3294_BLIPS: [[usize; 3]; LAYERS] =
         [[0, 0, 0], [1, 1, 1], [1, 1, 1], [0, 0, 0], [0, 0, 0]];
-    /// The same under the reveal ([`sees_all`]), the goods' `type_avail`
+    /// The same under the reveal ([`crate::world::World::sees_all`]), the goods' `type_avail`
     /// kept: the 15 oils' 32 quads are gone, the boxes and the far
     /// buildings stay.
     pub const RUN1814B_3294_BLIPS_REVEALED: [[usize; 3]; LAYERS] =
@@ -709,7 +697,7 @@ pub(crate) mod tests {
         let size = (photo.width as u32, photo.height as u32);
         let side = |world: &mut crate::world::World, fog: bool| {
             world.fog = fog.then_some(crate::world::CONSOLE);
-            assert_eq!(sees_all(world), !fog);
+            assert_eq!(world.sees_all(), !fog);
             let ours = build(world, &sel, super::super::QUAD_FRAME, BLINK_RUN1814B);
             let bad = parting(&ours, &theirs);
             for b in &bad {
@@ -821,7 +809,11 @@ pub(crate) mod tests {
             ("the person beaten", laid(Some(0), false, Some(0))),
         ];
         assert_eq!(revealed.0, RUN1814B_3294_BLIPS_REVEALED.map(|r| r[1]));
-        assert_eq!(live.0, RUN1814B_3294_BLIPS.map(|r| r[1]), "a live game's fog");
+        assert_eq!(
+            live.0,
+            RUN1814B_3294_BLIPS.map(|r| r[1]),
+            "a live game's fog"
+        );
         for (case, got) in &rows {
             assert_eq!(got.0, revealed.0, "{case}: the quads by layer");
             assert!(*got == revealed, "{case}: the quads, or the fog drawn");

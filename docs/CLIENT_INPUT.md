@@ -13666,7 +13666,7 @@ or the object's own `is_seen`. Item 5543 gave the fog's plane both words (§116.
 ### 126.1 The minimap's blips
 
 `WorldMap::render_blips@008cc700` asks it at each of its walks: the goody boxes (:127), the goods (:192), the units (:388),
-the buildings (:676 and :883) and the cities (:1046). **Run** (`tools/recomp/blip_gate.py`, run2538's packet, frame 2, seat 0,
+the buildings (:676), the cities (:883) and the buildings again (:1046). **Run** (`tools/recomp/blip_gate.py`, run2538's packet, frame 2, seat 0,
 `add_blip`'s nine arguments a row; the map's surface nulled, which sizes the frame alone):
 
 | the words poked | blips laid |
@@ -13692,7 +13692,7 @@ blips cannot part again. On run1814b's frame, by layer, the original's packet be
 **Run** (`box_walk.py`'s `--beaten`, the seat's `Player::flags | 0x40`, with `--fog`): run1164's two grids and run2538's, group,
 item and good, from seats 0 and 1. Each print is the revealed table's, row for row, where the live game's fog parts from it on
 39 and 373 lines of a `diff`. So the tests hold ours, the seat out and the reveal off, to the revealed tables:
-3,010 of 3,010 boxes and 2,754 of 2,754. The other 256 of run2538's stop where the revealed table's do (§103).
+**2,985 → 3,010 of 3,010 boxes and 2,660 → 2,754 of 2,754**, the second's 94 being the 78 items and 16 goods the fog hid. The other 256 of run2538's stop where the revealed table's do (§103).
 
 **The build**: `Input::sees_all` is `reveal || out`. Every read of the reveal, and what stands beside it in the original:
 
