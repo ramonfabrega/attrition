@@ -51,7 +51,9 @@ Your final message to the pass is ten lines or fewer: the counts by kind and the
 packets are under `~/ron-golden/`). Three of the last pass's readers settled a row that way rather than by reading.
 **A handler's arm is not the route a key or a click takes to it**: two readers' rows fell when they were run, and a
 tranche built four sites on keys the window's own procedure never delivers. A rig enters at the window's procedure, or
-says which step it skipped. Say for each finding whether you ran it or read it.
+says which step it skipped. **A rig that stubs a callee lists, in the finding, what the stub would have called**:
+two claims of one reader, ratified by a pass, came from a rig with one callee stubbed and died in the next tranche
+when a lane ran it real (the pass of 2026-12-23). Say for each finding whether you ran it or read it.
 
 **A fidelity row's move** (readers of the client only; `docs/CLIENT_FIDELITY.md` holds the rows, `docs/DECISIONS.md`
 entries 201 §5 and 206 §3 the rule): a landing leaves its row's state alone and the pass moves it. For each row your
