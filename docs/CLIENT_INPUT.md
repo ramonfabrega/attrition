@@ -13831,7 +13831,7 @@ Both tests were red first, at the middle column.
 
 ### 127.3 The edge
 
-The quad and the camera's map are not one shape. Of the 25,212 pixels the hit test gives the minimap, **50 name a point
+The quad and the camera's map are not one shape. Of the 25,210 pixels the hit test gives the minimap (two corners more until §130), **48 name a point
 off the map**, three corners and 47 of the lower left edge: the original orders nothing there, and neither do we. The
 camera's follow at one is held to the map. **118 pixels on the two upper edges are on the map and not the minimap's**: a
 press there is the main view's, and a stroke that began on the minimap and is let go of there orders, since the holder
@@ -13842,7 +13842,7 @@ takes the release. The counts are ours' own over the box, pinned by `a_minimap_p
 - A map that is not 46,080 square, where `minimap_camera`'s distances are an assumption, and another frame size.
 - The 19 rows are on rows 979 to 1061. Over the rest of the quad the closed form was within 1 unit of the original
   (§120.2); the built form was not compared there.
-- That the original orders nothing at the 50 pixels, and that it orders at the 118, are readings of :65 to :67 and of the
+- That the original orders nothing at the 48 pixels, and that it orders at the 118, are readings of :65 to :67 and of the
   capture (§107.2), not runs.
 - `y_tan` as `x_tan` by `view_ratio`: the ratio is 1 on this camera, so nothing here tells.
 
