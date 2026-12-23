@@ -1206,9 +1206,9 @@ fn walk_patrol(
         sink.i16_le(record, name, -1);
         sink.byte(record, name, 0);
         let mut buf = [0u8; 4 * crate::orders::PATROL_POINTS];
-        for (b, p) in buf.chunks_exact_mut(4).zip(live) {
+        for (b, p) in buf.as_chunks_mut::<4>().0.iter_mut().zip(live) {
             let v = if axis == 0 { p.x } else { p.y };
-            b.copy_from_slice(&v.to_le_bytes());
+            *b = v.to_le_bytes();
         }
         sink.range(record, name, &buf[..n * 4]);
     }
