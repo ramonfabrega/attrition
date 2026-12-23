@@ -55051,3 +55051,11 @@ The pass's ranges take for a parting (`docs/LOOP.md`, act 9). Here `leaders` par
 - In place, `~/ron-golden/run2883b/map-7/`: `gamelog.txt`, 2,642,978 bytes, SHA-256 `b0ae756e05003ec6bdb9b15cd7deb2aff6b28d11936bd1239d86aa49019d913e`; `frame-snapshot.bin`, 921,895,456 bytes, SHA-256 `ac00a6b699ad0c94ad8383121c4115eee27ba9c1aa5913595e1b18e76d521b25`; `rontrace.log`, 95,366,432 bytes.
 
 **What it holds**: The packet, `frame-snapshot.bin`: `flags` 2, `opened` 0. Its grid is `~/ron-data/mouse-capture/grid-2883b.tsv` (`mouse_capture.py --grid 4`), 10,894 cells parting from ours. `samegame.py` against run1164: 5 (4526..4530) frames in common, 0 differing.
+
+## run2880b — the strip's three buttons clicked, with coverage (2026-12-23, item 5554, `att-5554`)
+
+`docs/CLIENT_INPUT.md` §124.1. **What the disk could not answer**: no trace entered the strip's button handler or its three toggles. run1164's line with `--ffwd-minute 5 --cmd-file tools/gamelog/coverage/layout5554-clicks.cmd --cover cover=1`: the first button on 4504, the third on 4510, the second on 4516; the packet is at 4528, `RON_STATE_PLAN` item 597's. A fresh game, no file played. The take: `viadriver.sh tools/explore/golden_capture.sh`, behind `away.sh`, `--end-frame 4532`, the defines `RON_STATE_FRAME=4528`, `RON_STATE_PLAN="/Users/rf-studio/ron-data/lab-experiments/2026-09-23-item-597/plan/plan.h"`, at the runner's real pace.
+- **The run**: lane 1, launched 00:53:29 −05:00, exited 00:54:06 (38 s launch to exit, 119.7 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 4,533 frames, last frame 4,532, `ended_early` false. Map 7. The seats' tribes: 4, 20 (`who` 0 the human).
+- In place, `~/ron-golden/run2880b/map-7/`: `gamelog.txt`, 2,642,978 bytes, SHA-256 `569b52455c95e6e4b4010f01cacbb46917c4bd803b7f53363d15494eea4da3e4`; `frame-snapshot.bin`, 957,424,392 bytes, SHA-256 `1ad6ebb1c0a332fadcd0d01e2e4fb87d55860dbbbda53fab36eb4ad6c46db1a9`; `rontrace.log`, 94,826,624 bytes.
+
+**What it holds**: `flags` 2 to 3, 7 and 5, the packet's `flags` 5, `opened` 1. Its grid, `~/ron-data/mouse-capture/grid-2880b.tsv`, is run2880's row for row. `samegame.py` against run1164: 5 (4526..4530) frames in common, 0 differing. Filed; `rontrace-run2880b.log` is one of `blind::TRACES`.

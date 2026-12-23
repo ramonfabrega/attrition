@@ -531,7 +531,7 @@ fn the_bar_closed_under_a_city_as_found() {
 #[test]
 fn the_strip_s_rectangles_at_the_other_flags() {
     let mut art = None;
-    for (run, flags) in [("2880", 0), ("2881", 3), ("2882", 6)] {
+    for (run, flags) in [("2880", 0), ("2881", 3), ("2882", 6), ("2880b", 5)] {
         let theirs = match table(run) {
             Ok(t) => t,
             Err(e) => return println!("skipping: {e}"),
@@ -572,6 +572,10 @@ fn the_strip_s_rectangles_at_the_other_flags() {
         }
         ours.sort_unstable();
         assert_eq!(ours, buttons, "flags {flags}");
+        // Where run2880b's third button was left, hidden, by the click that
+        // closed the resources: it had stood under `flags` 7.
+        let all = strip.expect("the strip's art").resources.adjust(6, 4, 7);
+        assert_eq!(all.infra_button, (302, 24, 313, 143));
     }
 }
 

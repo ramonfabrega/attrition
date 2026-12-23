@@ -13381,7 +13381,8 @@ options lay them, and each is an ordinary left click on a button §118.5 lays. T
 **Each has a key entry**, shipped with no key, so the takes bind F13 (`--bindkey`) and press it. The key's path,
 `Console::exec_keymap@007c2ce0`, and the button's, `IFaceResources::on_button_clicked@0081b570` and
 `IFaceMainBase::on_button_clicked@008113a0`, end in the same call with the same arguments; both play `S_FEEDBACK` and
-count `accum_clicks`. The button itself was not pressed in a take.
+count `accum_clicks`. **The strip's three buttons were clicked too** (run2880b, `cover=1`): the first, the third, then the
+second, each where the click before had left it, took `flags` 2 to 3, 7 and 5. `display` was pressed by its key alone.
 
 ### 124.2 The cells that part, as found
 
@@ -13399,7 +13400,7 @@ is run2883b; run2883 is run1575's, nobody selected. Each take's dump agrees with
 Counted after item 5550 took the minimap's edge, 16 cells of each strip row. Under `flags` 0 another 45 cells are a button on both sides and
 not the same one, pinned apart as §118.2's 224 were.
 
-**The strip's arithmetic is already right.** `ResourceLayout::adjust` at 0, 3 and 6 gives every cell of the three
+**The strip's arithmetic is already right.** `ResourceLayout::adjust` at 0, 3, 5 and 6 gives every cell of the four
 packets and every one of the three buttons' rectangles (`the_strip_s_rectangles_at_the_other_flags`; red with `flags` 2
 asked of run2881). What the strip lacks is the flags, held and passed; the hiding of two buttons at bit 2 clear; and the
 market's buttons.
@@ -13434,9 +13435,10 @@ the same file with the hook and without.
 
 ### 124.4 What is not established
 
-- **The other combinations**: three strip flags and the bar make sixteen, and five states were run. By the toggles, the
-  market or the infrastructure pressed while the resources are closed sets its bit and shows nothing until they open
-  (`(flags & 3) == 3`, `(flags & 6) == 6`): one reading.
+- **The other combinations**: three strip flags and the bar make sixteen, and six states were gridded. A set bit shows
+  nothing while the resources are closed (`(flags & 3) == 3`, `(flags & 6) == 6`): run2880b's grid at 5 is run2880's at
+  0, row for row. At 7 only the third button's place is known, x 302, and ours gives it. The market pressed **while** the
+  resources are closed (a key alone reaches it, its button being hidden) is one reading.
 - A closed bar with units, two or more, or another player's selected: `show_interface`'s other arms, one reading.
 - What the closed bar draws, and where its panel's production buttons stand: no pixel was compared.
 - What a press on the market's eight does (`OPTION_SELL`, `OPTION_BUY` and their 500 and all): read, not run.
