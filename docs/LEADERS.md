@@ -1939,8 +1939,8 @@ sim reader.
 - **The readers** of `dow` and `blacken` in `Leader::diplomacy` (the
   `weak` divisor, the peace arm's clearing gate, the race coin) and the
   two hire readers (6bdc8a, 6bdce2) read the leaves since VII-c.
-  **SEAMs** left: the third parties' hire arms (6bdd57 cannot pass;
-  6bdd87 needs a mutual ally, whose pass ends in the allied arm), style
+  ~~The third parties' hire arms~~ (6bdd57 cannot pass; 6bdd87 is
+  `Sim::ally_left_the_hire`, item 5547). **SEAMs** left: style
   7's alliance gate, ~~the computer's own proposals past the top scorer's~~
   the computer's own alliance at peace and its peace's gift (item 5537
   carries the rest, §8.2, `Sim::own_proposals`; item 4496 the top scorer's,
@@ -2278,6 +2278,37 @@ these two.
   `(int)seed`, 12345 on run1646), which `Setup::build_game` gives
   `game_random` and does not change (`Sim::info_seed`, item 4387).
 
+**The pass at a mutual ally** (item 5547; `6bd47c`–`6bd6c8`,
+`leaders/diplomacy/allied.rs`). It is no end of the pass: an ally goes on
+into every arm a stranger's pass runs. In order:
+
+1. `aggression[k] = 0` (`6bd47f`). While any victory clock runs
+   (`Game::is_victory_timer`) the pass ends (`6bd490`).
+2. **The last other leader**, at style 0, 8 or 11 (7's team-8 seats: SEAM):
+   exactly one leader in play besides `me` and `k`. `aggression[k] = 1` at
+   difficulty 4 and up against a human (`6bd68c`–`6bd69c`), or when that
+   leader's `get_team_score` is under mine and `k`'s `score` is under mine
+   (`6bd6b3`–`6bd6c8`). At difficulty 2 and under it is 0 again for a human
+   `k` (`6bdb8f`).
+3. **The top scorer** (`6bd94a`–`6bdc0f`, strangers too), from difficulty 2:
+   `k` is the top scorer, the frame at or past 45·900 (30·900 from
+   difficulty 3), and fewer than 2 leaders score over me (4 for a human
+   `k`; for an ally always 2): `aggression[k] = 1`. The peace arms and "I
+   have one non-ally" (`6bd9b5`) are a stranger's alone.
+4. The two city coins and `hire_stamp`, as a stranger. **The hire an ally
+   left** (`6bdd87`–`6bddec`): a third `l` in play that I am at war with and
+   `k` is not, `hire_who[l] == k`, `frame − hire_stamp[l] <= 9000`:
+   `aggression[k] = 1`.
+5. The style arms: the elimination arm asks nothing about the alliance, the
+   victory arm skips an ally (`6be22f` on), and at a style with teams
+   `aggression[k]` is 0 (`6bdf25`), where a stranger's is 1.
+6. The quiet coin, the clear and the offers arm. So **an ally's committed
+   proposal is answered**: a treaty of 2 is refused (`num_allies`), a peace,
+   goods and an attack are priced, a negative attack term halved. Of what a
+   computer says of its own, every entry refuses an ally.
+
+The arm draws nothing itself; steps 4 and 6 draw where a stranger's would.
+
 **What a computer says of its own** (item 5537; `6c0a2e`–`6c15e8`). With
 nothing committed to `me`, no proposal standing and `aggression[k]` (+0x210)
 0, past the top scorer's alliance, in order:
@@ -2513,6 +2544,10 @@ left at 0, refused by its bucket clause (11,057 ≥ 3,000). The four tributes ar
 
 ## 8.6 Not established
 
+- **The pass at an ally** (item 5547): the offers arm's answer to an
+  attack asked is diff-backed (`docs/RECGAME.md` §216). The victory clock,
+  the last other leader, the top scorer and the hire an ally left are one
+  reading of the listing and fixtures: no walk is known to turn on them.
 - **The nuke ring's order inside one cell** (item 4377): the chain head
   first, its next link read after the strike, as the listing walks it;
   no capture strikes two buildings in one cell. The silo strike's wonder
