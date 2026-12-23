@@ -2515,10 +2515,12 @@ left at 0, refused by its bucket clause (11,057 ≥ 3,000). The four tributes ar
 
 ## 8.6 Not established
 
-- **The pass at an ally** (item 5547): the offers arm's answer to an
-  attack asked is diff-backed (`docs/RECGAME.md` §216). The victory clock,
-  the last other leader, the top scorer and the hire an ally left are one
-  reading of the listing and fixtures: no walk is known to turn on them.
+- **The pass at an ally** (item 5547): two arms are diff-backed. The offers
+  arm's answer to an attack asked is `docs/RECGAME.md` §216; the last other
+  leader at difficulty 4 is run1646, where the French turn on the human,
+  their ally, on 6,080. The last other leader by score, the victory clock,
+  the top scorer and the hire an ally left are one reading of the listing
+  and fixtures: no walk is known to turn on them.
   `6be004`'s own top-scorer test (a human from difficulty 3, past
   `(seed % 10 + 25)·900`, under three leaders over me) is read as false
   (parked 5547a).
@@ -2540,7 +2542,8 @@ left at 0, refused by its bucket clause (11,057 ≥ 3,000). The four tributes ar
   pinned by fixtures only; no walk reaches it, since run1646's French pass
   on the human waits on `local_40` 7800 here (the world seed) against 6000
   there (`Game::info.seed`). Its draws (`+0x1da0`, `+0x1e3f`) and the
-  goods it picks are unproven until 6080 is walked. Item 4382's sweep
+  goods it picks are ~~unproven until 6080 is walked~~ walked (item 5547:
+  run1646 agrees to its end, 6,600, its demand on 6,080 with it). Item 4382's sweep
   finds ours demanding on a Great Lakes lobby at style 0 (seed 12345,
   difficulty 2: 6081 with the lobby seed, 8129 with the world seed). ~~No
   such game has been played by the original.~~ **Item 4387** mended the
