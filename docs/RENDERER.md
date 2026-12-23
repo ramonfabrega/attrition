@@ -5062,8 +5062,9 @@ The harness's `type_avail` (`rondata::free`) answers it. Run1814b's
 capital region holds one oil the console has seen. Its packet draws none,
 and ours is false there.
 
-**The reveal is `World::fog` `None`** (`blips::sees_all`), as the fog's own
-layers take it (§3.32.2). Run1814b's `semaphore[0]` is `0x08`, so there
+**The reveal is `World::fog` `None`**, as the fog's own layers take it
+(§3.32.2), and a decided game or a beaten person's is the same
+(`World::sees_all`, both ask it; `docs/CLIENT_INPUT.md` §126.1). Run1814b's `semaphore[0]` is `0x08`, so there
 the test runs.
 
 **The rows**, on run1814b's frame 3294 under slot 0's fog, the capital
@@ -5305,7 +5306,7 @@ the packet:
   and all 36 goods, where the console's own fog has seen none. Run1564's
   console has player flags 7 (its gamelog's `BEGIN PLAYER`), neither
   `0x100` nor `0xd0`, so `semaphore[0] & 0x42` must be set. The sim does
-  not carry it; `blips::sees_all` reads it off `World::fog` (§3.32.3).
+  not carry it; `World::sees_all` reads it off `World::fog` (§3.32.3).
 - *The chain.* `up`/`up_who` are the cell's object chain
   (`ObjectChain`). Our unit 0/0 holds `up 23`, `up_who 1`, as the dump
   does.

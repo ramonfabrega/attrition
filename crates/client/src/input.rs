@@ -616,7 +616,7 @@ pub const BUILD_KEYS: &[(char, i32)] = &[('f', 417)];
 /// layer already had for a button and no key reached. `kind` is the entry's
 /// `default_types`, which [`Input::kind_holds`] reads; no row takes shift.
 /// Entry 387 is [`PAGE_OPENERS`]'.
-pub const PANEL_KEYS: [(usize, char, bool, bool, i32, Event); 12] = [
+pub const PANEL_KEYS: [(usize, char, bool, bool, i32, Event); 14] = [
     (
         148,
         DELETE,
@@ -631,10 +631,12 @@ pub const PANEL_KEYS: [(usize, char, bool, bool, i32, Event); 12] = [
     (154, 'm', false, false, -3, Event::Pick(OPTION_MOVE_TO)),
     (155, 'a', false, false, -6, Event::Pick(OPTION_ATTACK_TO)),
     (158, 'h', false, false, -3, Event::Halt),
+    (188, 'j', false, false, -1, Event::EjectAll),
     (191, 'r', false, false, -2, Event::Pick(OPTION_GATHER)),
     (274, 'y', false, false, CITY_TYPE, Event::Alarm),
     (275, 'z', false, false, CITY_TYPE, Event::Alarm),
     (276, 'e', false, false, CITY_TYPE, Event::Rename),
+    (329, 'g', false, false, AIRPORT, Event::Scramble),
     (393, 'z', false, true, CITIZEN_TYPE, Event::Alarm),
 ];
 
@@ -992,6 +994,10 @@ pub const MINTS: &[&str] = &[
     "flight",
     // Y on the air (item 5442, §90.6).
     "recall",
+    // J, G and `\\` (item 5564, §128.1).
+    "eject_all",
+    "scramble",
+    "stop_spell",
 ];
 
 /// **The auto-explore button's mask and set** (item 4288,
@@ -1420,6 +1426,14 @@ pub enum Event {
     /// `Options::exec@007188c0`'s cases 0 to 2, 0x41, 0x42 and 0x43 set the
     /// mode. The HUD's alone.
     Page(i32),
+    /// `OPTION_EJECT_ALL` (31; item 5564, `docs/CLIENT_INPUT.md` §128.1):
+    /// J, and the bar's cell of a building that holds a garrison.
+    EjectAll,
+    /// `OPTION_SCRAMBLE` (43), G on an Airbase (item 5564, §128.1).
+    Scramble,
+    /// `OPTION_QUEUE` (166) with no slot, the key `\\` whatever shift and
+    /// ctrl (item 5564, §128.1): a building's cancel, a unit's `stop_spell`.
+    StopSpell,
     /// The console's key (item 4283, `docs/CLIENT_INPUT.md` §28): opens
     /// the entry line as `ConsoleWin`'s, whose Return runs the line's
     /// word through `ConsoleWin::parse_cmd@007d6470` and `run_cmd
@@ -2100,7 +2114,7 @@ pub struct Keys<'a> {
     pub built: &'a std::collections::BTreeMap<ObjId, BuildKey>,
     /// [`Input::sites`].
     pub sites: &'a std::collections::BTreeMap<ObjId, u8>,
-    /// [`Input::reveal`], or [`Input::out`].
+    /// [`Input::sees_all`].
     pub reveal: bool,
 }
 
@@ -2292,7 +2306,7 @@ const BOX_FILTERS: u32 = 0x20_0000;
 #[derive(Clone, Copy)]
 pub struct BoxDrag<'a> {
     pub who: u8,
-    /// [`Input::reveal`].
+    /// [`Input::sees_all`].
     pub reveal: bool,
     /// [`Input::mods`].
     pub keys: Mods,
@@ -3606,9 +3620,8 @@ pub struct Input {
     /// object the seat does not see ([`Input::find_target`]). `0x40` is the
     /// decided game, so the window reads it live (item 5526, §119.5).
     pub reveal: bool,
-    /// The seat is out: `Player::flags & 0xd0`, under which
-    /// `WallOut::is_force_construction@0063e220` takes nothing for a site
-    /// (item 5526, §119.5).
+    /// The seat is out: `Player::flags & 0xd0`, the arm beside each read of
+    /// the reveal ([`Input::sees_all`]; items 5526 and 5556, §119.5, §126.2).
     pub out: bool,
     /// The panel's roster (item 4290, `docs/CLIENT_INPUT.md` §32): what
     /// each building type's panel trains and researches and what the
@@ -3788,6 +3801,15 @@ pub const AIR_KEY_ENTRIES: [(usize, char); 5] = [
     (AIRBASE_RECALL_ENTRY, RECALL_KEY),
     (AIRBASE_REPEAT_ENTRY, REPEAT_KEY),
 ];
+/// The two unit types `Options::do_eject_all@0071c470` counts in a group of
+/// units: the Merchant Fleet and the Transport Barge (item 5564, §128.1).
+pub const EJECTS: [i32; 2] = [0x13e, 0x140];
+/// `Build::action_unqueue`'s selectors of `\\` under shift and under ctrl:
+/// five entries, and all (item 5564, §128.1).
+pub const CANCEL_FIVE: i32 = -5;
+pub const CANCEL_ALL: i32 = -10;
+/// `OPTION_EJECT_ALL`: the bar's cell (item 5564, §128.1).
+pub const OPTION_EJECT_ALL: i32 = 31;
 /// `OPTION_AIRSTRIKE` (item 5421, `docs/CLIENT_INPUT.md` §80.9): A's
 /// option on a group of planes, entries 160 (plain A, kind −5) and 163
 /// (ctrl A, the Aircraft Carrier's, not built).
@@ -4922,12 +4944,20 @@ impl Input {
             .collect();
     }
 
+    /// **Does the seat see everything?** (item 5556, §126.2): the display
+    /// reveal or the decided game ([`Input::reveal`]), or the seat out of a
+    /// game that goes on ([`Input::out`]; `Player::is_over && !is_tournament`),
+    /// which stands beside `semaphore[0] & 0x42` at every read of it.
+    pub fn sees_all(&self) -> bool {
+        self.reveal || self.out
+    }
+
     /// What the seat's searches and boxes test each building against.
     fn keys(&self) -> Keys<'_> {
         Keys {
             built: &self.buildings,
             sites: &self.sites,
-            reveal: self.reveal || self.out,
+            reveal: self.sees_all(),
         }
     }
 
@@ -5082,8 +5112,8 @@ impl Input {
     ///
     /// - **The gate** (:78 to :86): a building the seat sees (vslot
     ///   `+0x48`, `is_seen(who, 0)`, the scene's `seen`; its own always),
-    ///   or any under [`Input::reveal`] (`semaphore & 0x42`). The
-    ///   observer's flags are the third arm; ours seats no observer.
+    ///   or any under [`Input::sees_all`] (`semaphore & 0x42`, or the
+    ///   seat's player over).
     /// - **The slot**: `Search::valid_search(7)`, its own or one not at
     ///   war with `who`.
     /// - **The kind**: `is_trade` (flag `0x800`, `WallData::is_trade
@@ -5113,7 +5143,7 @@ impl Input {
             .buildings
             .iter()
             .filter(|b| {
-                (self.reveal || b.id.who == who || b.seen)
+                (self.sees_all() || b.id.who == who || b.seen)
                     && (b.village || TRADE_SEARCH_FLAGS & 0x800 == 0)
                     && Some(b.id) != except
                     && (b.owner == who || !enemies.contains(&b.owner))
@@ -5139,8 +5169,9 @@ impl Input {
     ///   for the search the caller names.
     /// - **The gate**: an object on the map (vslot `+0xbc`, the scene's
     ///   units) that the seat sees (vslot `+0x48`, `is_seen`, the scene's
-    ///   `seen`; its own always), unless [`Input::reveal`] holds
-    ///   (`semaphore & 0x42`), which admits every object.
+    ///   `seen`; its own always), unless [`Input::sees_all`] holds
+    ///   (`semaphore & 0x42`, or the seat's player over), which admits
+    ///   every object.
     /// - **The score**: a unit's [`unit_score`] (`UnitOut::distance_to
     ///   _bounding_volume`, halved `0.5, 0.5`), a building's
     ///   [`building_score`]; the least wins, and a tie keeps the first met
@@ -5158,7 +5189,8 @@ impl Input {
     ) -> Option<ObjId> {
         let who = self.player;
         let order = |id: ObjId, class: u8| (class, id.who.wrapping_sub(who) & 7, id.o);
-        let gate = |id: ObjId, seen: bool| admit(id.who) && (self.reveal || id.who == who || seen);
+        let all = self.sees_all();
+        let gate = |id: ObjId, seen: bool| admit(id.who) && (all || id.who == who || seen);
         let units = || {
             view.scene
                 .units
@@ -5317,7 +5349,7 @@ impl Input {
                 let (surface, helicopters, _) = self.air_counts(view.sim);
                 self.units_selected() && surface + helicopters > 0
             }
-            CITY_TYPE => holds_type(view.scene, &self.selection, kind),
+            CITY_TYPE | AIRPORT => holds_type(view.scene, &self.selection, kind),
             _ => !self.building && self.counts_type(kind, view.scene, view.sim),
         }
     }
@@ -6827,6 +6859,9 @@ impl Input {
             | Event::AutoExplore
             | Event::Halt
             | Event::Alarm
+            | Event::EjectAll
+            | Event::Scramble
+            | Event::StopSpell
             | Event::Transport
             | Event::Pick(_)
             | Event::Train(_)
@@ -6882,6 +6917,12 @@ impl Input {
     /// §69): what a press or a box on another slot's seen objects leaves.
     pub fn foreign(&self) -> bool {
         self.selection.iter().any(|id| id.who != self.player)
+    }
+
+    /// `Group::can_activate@00708290(0, −1)` with no entry line open: a
+    /// selection with members, the slot's own.
+    fn orders_own(&self) -> bool {
+        !self.selection.is_empty() && !self.foreign() && self.line.is_none()
     }
 
     /// The select group replaced whole, as a hot key's recall does it.
@@ -7253,6 +7294,73 @@ impl Input {
                 }
                 Some((frame, play, vec![self.group(view.scene), Command::Alarm]))
             }
+            Event::EjectAll => {
+                // `do_eject_all(who)`: buildings, or a group of units that
+                // counts a Merchant Fleet or a Transport Barge; else no
+                // order. The three names are `issue_eject_all`'s −1.
+                if !self.orders_own() {
+                    return None;
+                }
+                let holds = |&t: &i32| self.counts_type(t, view.scene, view.sim);
+                if !self.building && !EJECTS.iter().any(holds) {
+                    return None;
+                }
+                let cmd = Command::EjectAll {
+                    back_to_work: 0,
+                    who: -1,
+                    eject_o: -1,
+                    eject_who: -1,
+                };
+                Some((frame, play, vec![self.group(view.scene), cmd]))
+            }
+            Event::Scramble => {
+                // `scramble_aircraft@0071c5d0` asks no kind of the members.
+                if !self.orders_own() {
+                    return None;
+                }
+                Some((frame, play, vec![self.group(view.scene), Command::Scramble]))
+            }
+            Event::StopSpell => {
+                self.exec_no_option();
+                if !self.orders_own() {
+                    return None;
+                }
+                // `Options::exec`'s 0xa6 with no slot: shift first, then
+                // ctrl, turn the −1 into the selector of five or of all.
+                if self.building {
+                    let slot = match (self.mods.shift, self.mods.ctrl) {
+                        (true, _) => CANCEL_FIVE,
+                        (false, true) => CANCEL_ALL,
+                        _ => -1,
+                    };
+                    return self.event(frame, Event::Unqueue(slot), view);
+                }
+                // One order a living member: its queue's, or a `group` of
+                // the whole selection and `stop_spell`.
+                let mut cmds = Vec::new();
+                for id in self.selection.clone() {
+                    let Some(u) = view
+                        .sim
+                        .and_then(|s| s.unit_by_o(id.who, id.o).map(|u| &s.units[u]))
+                    else {
+                        continue;
+                    };
+                    if !u.alive() {
+                        continue;
+                    }
+                    if u.num_queued == 0 {
+                        cmds.extend([self.group(view.scene), Command::StopSpell]);
+                    } else {
+                        cmds.push(Command::Unqueue {
+                            who: i32::from(id.who),
+                            o: i32::from(id.o),
+                            unit: 0,
+                            uid: u.uid as i16,
+                        });
+                    }
+                }
+                (!cmds.is_empty()).then_some((frame, play, cmds))
+            }
             Event::Transport => {
                 // `do_transport`: a unit selection (`buildings` clear) that
                 // `can_activate` writes its `group` and
@@ -7406,11 +7514,11 @@ impl Input {
                 }
                 // One walk into one group, then one cull (§112.1). The
                 // candidate test admits an object the seat does not see
-                // under the display reveal (`semaphore & 0x42`,
-                // [`Input::reveal`]; item 5457, §97).
+                // under the display reveal, or with the seat out of the
+                // game ([`Input::sees_all`]; items 5457 and 5556, §97, §126.2).
                 let drag = BoxDrag {
                     who: self.player,
-                    reveal: self.reveal,
+                    reveal: self.sees_all(),
                     keys: self.mods,
                     prefs: self.prefs.prefs,
                     p0: (x0, y0),
@@ -7444,7 +7552,7 @@ impl Input {
                 {
                     self.item = view.boxed_item(
                         self.player,
-                        self.reveal,
+                        self.sees_all(),
                         (x0, y0),
                         (x1, y1),
                         &self.item_volumes,
@@ -7452,7 +7560,7 @@ impl Input {
                     if self.item.is_none() {
                         self.good = view.boxed_good(
                             self.player,
-                            self.reveal,
+                            self.sees_all(),
                             (x0, y0),
                             (x1, y1),
                             &self.good_volumes,
@@ -18284,6 +18392,17 @@ pub(crate) mod tests {
             id(5, 2000),
             "unseen under the reveal (run1645, seat 2: 2000 under 0x0a)"
         );
+        // The daemon's other arm, the seat out of the game (item 5556, §126.2).
+        let mut out = keyed(&unseen, false);
+        out.out = true;
+        assert_eq!(pick(&unseen, &out), id(5, 2000), "unseen, the seat out");
+        // A's search is the same daemon (`Console::find_target@007cba20`).
+        let search = |input: &Input| {
+            let v = view(&c, &unseen, &terrain);
+            input.find_target(&v, px, py, UNITS_AND_BUILDINGS, |_| true)
+        };
+        assert_eq!(search(&keyed(&unseen, false)), None, "A's, no reveal");
+        assert_eq!(search(&out), id(5, 2000), "A's, the seat out");
 
         // The order: one score, slots 1 and 5; from seat 3 the daemon meets
         // 3, 4, 5, …, 0, 1, so slot 5's is the first met and kept.
@@ -18901,7 +19020,7 @@ pub(crate) mod tests {
     /// run1164's game at the packet's frame and camera.
     #[test]
     fn a_box_s_take_against_the_original_s_walk() {
-        box_walk_agrees(BOX_WALK_RUN1164, true);
+        box_walk_agrees(BOX_WALK_RUN1164, (true, false));
     }
 
     /// **The same boxes with the display reveal off** (item 5501, §112.7),
@@ -18916,11 +19035,22 @@ pub(crate) mod tests {
     /// 0 it does not see.
     #[test]
     fn a_box_s_take_in_fog_against_the_original_s_walk() {
-        box_walk_agrees(BOX_WALK_FOG_RUN1164, false);
+        box_walk_agrees(BOX_WALK_FOG_RUN1164, (false, false));
     }
 
-    /// Every box of [`BOX_WALK_GRIDS`] from seats 0 and 1 against `table`.
-    fn box_walk_agrees(table: &str, reveal: bool) {
+    /// **The box of a person out of a game that goes on** (item 5556,
+    /// §126.2): `box_walk.py --live --fog --beaten`, the reveal off and the
+    /// seat's `Player::flags & 0x40` set, prints the revealed table's rows,
+    /// every one of the 3,010, so [`BOX_WALK_RUN1164`] is its table.
+    /// **Red first**: seat 1's boxes over what it does not see.
+    #[test]
+    fn a_beaten_person_s_box_against_the_original_s_walk() {
+        box_walk_agrees(BOX_WALK_RUN1164, (false, true));
+    }
+
+    /// Every box of [`BOX_WALK_GRIDS`] from seats 0 and 1 against `table`,
+    /// under `(reveal, out)`, [`Input::reveal`] and [`Input::out`].
+    fn box_walk_agrees(table: &str, (reveal, out): (bool, bool)) {
         let Some(r) = run1164_walk() else {
             return;
         };
@@ -18955,6 +19085,7 @@ pub(crate) mod tests {
             let mut input = Input {
                 volumes: unit_volumes.clone(),
                 reveal,
+                out,
                 ..keyed_input(&r.scene(None), seat).expect("the install's volumes")
             };
             for &(gx0, gy0, gx1, gy1, step, w, h) in &BOX_WALK_GRIDS {
@@ -19238,7 +19369,16 @@ pub(crate) mod tests {
     /// under the packet's display reveal, no modifier held.
     #[test]
     fn a_box_s_three_walks_against_the_original_s_on_run2538() {
-        box_walks_agree(BOX_WALK_RUN2538, true, BOX_WALK_RUN2538_AGREED);
+        box_walks_agree(BOX_WALK_RUN2538, (true, false), BOX_WALK_RUN2538_AGREED);
+    }
+
+    /// **The empty box's walks of a person out of a game that goes on**
+    /// (item 5556, §126.2): `box_walk.py --walks --live --fog --beaten`
+    /// prints the revealed table's rows, the 78 items and 16 goods with
+    /// them. **Red first**: none of either.
+    #[test]
+    fn a_beaten_person_s_three_walks_against_the_original_s_on_run2538() {
+        box_walks_agree(BOX_WALK_RUN2538, (false, true), BOX_WALK_RUN2538_AGREED);
     }
 
     /// **The same boxes with the display reveal off** (item 5501, §112.7):
@@ -19255,7 +19395,7 @@ pub(crate) mod tests {
     fn a_box_s_three_walks_in_fog_against_the_original_s_on_run2538() {
         let all = 3010;
         let agreed = (all, all, all, all, all, 0);
-        box_walks_agree(BOX_WALK_FOG_RUN2538, false, agreed);
+        box_walks_agree(BOX_WALK_FOG_RUN2538, (false, false), agreed);
     }
 
     /// **`FORCE_SITE_AGREED`** (item 5503, §112.8): per packet, the
@@ -19444,7 +19584,7 @@ pub(crate) mod tests {
     /// counted as [`BOX_WALK_RUN2538_AGREED`] says.
     fn box_walks_agree(
         table: &str,
-        reveal: bool,
+        (reveal, out): (bool, bool),
         agreed: (usize, usize, usize, usize, usize, usize),
     ) {
         let Some(r) = run2538_walk() else {
@@ -19491,6 +19631,7 @@ pub(crate) mod tests {
                 good_volumes: good_volumes.clone(),
                 item_volumes: item_volumes.clone(),
                 reveal,
+                out,
                 ..keyed_input(&r.scene(None), seat).expect("the install's volumes")
             };
             for &(gx0, gy0, gx1, gy1, step, w, h) in &BOX_WALK_GRIDS {

@@ -2279,6 +2279,14 @@ impl App {
         {
             return;
         }
+        // `\` (entry 190, item 5564, §128.1), whole key and all: shift makes
+        // the character `|`, and ctrl may make it a control character.
+        if wholekey::virtual_key(key, self.bare_key)
+            .is_some_and(|vk| wholekey::stops_spell(wholekey::whole(vk, self.input.mods)))
+        {
+            self.play_feedback();
+            return self.input(input::Event::StopSpell);
+        }
         if self.ctrl {
             // Ctrl Q is `KEYMAP_OPTION_QUIT` (106, option 88): the
             // original asks (`Popup` 4) before `issue_quit` leaves the
