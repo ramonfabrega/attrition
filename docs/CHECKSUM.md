@@ -3752,9 +3752,10 @@ Not established:
   record holds every frame's ranges on the open lines (§25.4, item 4248).
 - A guard of a building: `Group::action_guard`'s building arm is a seam, so the guard walker's `TargetOrder` is always a
   unit's (item 4266); no record holds a building guarded.
-- `GroupPatrolOrder::walk_data@00482c70`'s walk is not ported: the flags byte, four bytes of `PatrolOrder`'s (offset not
-  worked), `x_pos` and `y_pos` (`SimpleArray<Coord>`), then `GroupOrder`'s tail as a grouped move walks it. The emitter hands a
-  `GROUP_PATROL` its type and node byte alone; no packet on the minted game holds one (parked 4243a).
+- ~~`GroupPatrolOrder::walk_data@00482c70`'s walk is not ported~~ (it is since item 5546, `docs/RECGAME.md` §215.6): the flags byte, four bytes of `PatrolOrder`'s (offset not
+  worked), `x_pos` and `y_pos` (`SimpleArray<Coord>`), then `GroupOrder`'s tail as a grouped move walks it. ~~The emitter hands a
+  `GROUP_PATROL` its type and node byte alone; no packet on the minted game holds one (parked 4243a).~~ The four bytes
+  are `waypoint` (`+0x3c`).
 - An aircraft's figure 0 under the age's seating: `Guy::set_new_location`'s air arm climbs `z` toward the ground
   plus 1000, at most 30 a call, before `last_z` takes it. `Sim::age_snap_units` leaves `airframe` alone (item 4238);
   no packet holds an airborne aircraft on an age tick.
