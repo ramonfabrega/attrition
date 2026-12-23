@@ -850,6 +850,10 @@ pub const TRACES: &[&str] = &[
     // here under `VICTORY` 8. It enters `LeaderData::get_team_economic` and
     // `LeaderData::get_economic`, the income goal's value, from frame 0.
     "rontrace-run2848.log",
+    // Item 5554: the resources strip's three buttons clicked (`docs/RUNS.md`
+    // run2880b). It enters `IFaceResources::on_button_clicked` and the three
+    // toggles it calls, `docs/CLIENT_INPUT.md` §124's.
+    "rontrace-run2880b.log",
 ];
 
 /// **Off [`NEVER`], and entered only by the instrument** (item 934; parked

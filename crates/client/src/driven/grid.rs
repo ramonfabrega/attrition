@@ -1,7 +1,7 @@
 //! **The hit test as a grid** (item 5527, `docs/CLIENT_INPUT.md` §118,
 //! F09): who takes each fourth pixel of the frame, the original's answer
 //! beside ours. The original's is `tools/recomp/mouse_capture.py --grid 4`
-//! on five packets, `Window::get_mouse_window@00a4ede0` run whole a cell;
+//! on ten packets, `Window::get_mouse_window@00a4ede0` run whole a cell;
 //! ours is [`App::hit_test`] with the packet's own game stood up: its
 //! lobby off the capture's `GAME INFO` block, played to the packet's frame,
 //! with the packet's selection.
@@ -71,6 +71,34 @@ static RUN1923: Packet = Packet {
     selected: Some(2004),
     recording: None,
 };
+
+/// run1164's line with one layout option pressed on 4510 (item 5554,
+/// §124): the strip with its resources closed, `flags` 0.
+static RUN2880: Packet = layout_of("2880");
+/// The strip with the market open beside them, `flags` 3.
+static RUN2881: Packet = layout_of("2881");
+/// The strip with the infrastructure open, `flags` 6.
+static RUN2882: Packet = layout_of("2882");
+/// The bar closed, `opened` 0, under a city.
+static RUN2883B: Packet = layout_of("2883b");
+/// The bar closed and nobody selected: run1575's line, the press on 1084.
+static RUN2883: Packet = Packet {
+    run: "2883",
+    map: "map-18",
+    frame: 1090,
+    selected: None,
+    recording: None,
+};
+
+const fn layout_of(run: &'static str) -> Packet {
+    Packet {
+        run,
+        map: "map-7",
+        frame: 4528,
+        selected: Some(2000),
+        recording: None,
+    }
+}
 
 /// What takes a cell in the original: the window's class, its parent's and
 /// its rectangle on the screen, right and bottom not in.
@@ -325,6 +353,97 @@ fn cells(rows: &[Row]) -> usize {
 /// last, 16 cells a packet, until item 5550 asked the quad the pixel itself.
 const BOTH: [Row; 0] = [];
 
+/// The strip closed (`flags` 0): 131 wide, its resources' button alone.
+const STRIP_CLOSED: [Row; 5] = [
+    ("Console", "Button 133,24,144,143", 60),
+    ("Console", "Resources", 818),
+    ("IFaceButton 4,4,43,21", "Resources", 5),
+    ("IFaceResources", "Button 20,4,59,21", 20),
+    ("IFaceResources", "Button 3,3,14,103", 60),
+];
+
+/// The market open (`flags` 3): 250 wide, and eight buttons to sell and buy.
+const MARKET_OPEN: [Row; 15] = [
+    ("Console", "Resources", 260),
+    ("IFaceButton 123,4,162,21", "Console", 40),
+    ("IFaceButton 123,4,162,21", "Resources", 10),
+    ("IFaceButton 17,25,65,42", "Resources", 48),
+    ("IFaceButton 17,45,65,62", "Resources", 48),
+    ("IFaceButton 17,65,65,82", "Resources", 48),
+    ("IFaceButton 17,85,65,102", "Resources", 48),
+    ("IFaceButton 236,24,247,143", "Console", 90),
+    ("IFaceButton 68,25,116,42", "Resources", 48),
+    ("IFaceButton 68,45,116,62", "Resources", 48),
+    ("IFaceButton 68,65,116,82", "Resources", 48),
+    ("IFaceButton 68,85,116,102", "Resources", 48),
+    ("IFaceResources", "Button 133,24,144,143", 60),
+    ("IFaceResources", "Button 20,4,59,21", 50),
+    ("IFaceResources", "Console", 832),
+];
+
+/// The infrastructure open (`flags` 6): 213 wide.
+const INFRA_OPEN: [Row; 3] = [
+    ("IFaceButton 199,24,210,143", "Console", 90),
+    ("IFaceResources", "Button 133,24,144,143", 60),
+    ("IFaceResources", "Console", 437),
+];
+
+/// The bar closed, nobody selected: the minimap alone, at the screen's right.
+const BAR_CLOSED: [Row; 20] = [
+    ("Console", "Button 1754,893,1779,912", 9),
+    ("Console", "Button 1782,893,1807,912", 24),
+    ("Console", "Button 1810,893,1858,912", 48),
+    ("Console", "Button 1861,893,1888,912", 24),
+    ("Console", "Button 1873,4,1894,21", 25),
+    ("Console", "Button 1891,893,1916,912", 24),
+    ("Console", "Button 1894,4,1916,21", 25),
+    ("Console", "Button 327,1022,374,1069", 144),
+    ("Console", "Button 378,1040,410,1072", 64),
+    ("Console", "Button 4,893,28,912", 24),
+    ("Console", "Button 561,1040,593,1072", 64),
+    ("Console", "Button 597,1022,644,1069", 132),
+    ("Console", "MiniMap", 2093),
+    ("Console", "Minimap", 1570),
+    ("Console", "Right", 10605),
+    ("IFaceMiniMap", "Button 1754,893,1779,912", 15),
+    ("IFaceMiniMap", "Console", 121),
+    ("IFaceMiniMap", "Right", 331),
+    ("WorldMap", "Console", 8),
+    ("WorldMap", "Right", 1584),
+];
+
+/// The bar closed under a city: the panels stand against the minimap, and
+/// the selected one takes 61 by 39 at its corner and the console the rest.
+const BAR_CLOSED_CITY: [Row; 27] = [
+    ("Console", "Button 1754,893,1779,912", 9),
+    ("Console", "Button 1782,893,1807,912", 24),
+    ("Console", "Button 1810,893,1858,912", 48),
+    ("Console", "Button 1861,893,1888,912", 24),
+    ("Console", "Button 1873,4,1894,21", 25),
+    ("Console", "Button 1891,893,1916,912", 24),
+    ("Console", "Button 1894,4,1916,21", 25),
+    ("Console", "Button 327,1022,374,1069", 144),
+    ("Console", "Button 378,1040,410,1072", 64),
+    ("Console", "Button 4,893,28,912", 24),
+    ("Console", "Button 561,1040,593,1072", 64),
+    ("Console", "Button 597,1022,644,1069", 132),
+    ("Console", "Button 688,939,748,974", 135),
+    ("Console", "Garrison", 1409),
+    ("Console", "MiniMap", 1949),
+    ("Console", "Minimap", 1570),
+    ("Console", "Right", 229),
+    ("Console", "Selected", 2712),
+    ("IFaceGarrison", "Right", 41),
+    ("IFaceGarrison", "Selected", 39),
+    ("IFaceMiniMap", "Button 1754,893,1779,912", 15),
+    ("IFaceMiniMap", "Console", 121),
+    ("IFaceMiniMap", "Garrison", 331),
+    ("IFaceSelected", "MiniMap", 144),
+    ("WorldMap", "Console", 8),
+    ("WorldMap", "Garrison", 1580),
+    ("WorldMap", "Right", 4),
+];
+
 /// The cells that part a packet, of 129,600 each: 2,304 and 16,191 as found
 /// (item 5527), before item 5538's build; the last three 148, 2,096 and 148
 /// (item 5540), before the dark button was laid. Run1164's and run1900's
@@ -336,6 +455,16 @@ const PARTING: [(&str, usize); 5] = [
     ("run1936", 0),
     ("run1900", 0),
     ("run1923", 0),
+];
+
+/// The same under the four layout options, as found (item 5554, §124): ours
+/// lays the one layout, and the build is minted on these.
+const LAYOUTS: [(&str, usize); 5] = [
+    ("run2880", 963),
+    ("run2881", 1726),
+    ("run2882", 587),
+    ("run2883", 16934),
+    ("run2883b", 10894),
 ];
 
 #[test]
@@ -364,9 +493,104 @@ fn a_farm_as_found() {
 }
 
 #[test]
+fn the_strip_closed_as_found() {
+    as_found(
+        &RUN2880,
+        &STRIP_CLOSED,
+        &[
+            ("IFaceButton 4,4,43,21", "Button 20,4,59,21", 30),
+            ("IFaceButton 4,4,43,21", "Button 3,3,14,103", 15),
+        ],
+    );
+}
+
+#[test]
+fn the_market_open_as_found() {
+    as_found(&RUN2881, &MARKET_OPEN, &[]);
+}
+
+#[test]
+fn the_infrastructure_open_as_found() {
+    as_found(&RUN2882, &INFRA_OPEN, &[]);
+}
+
+#[test]
+fn the_bar_closed_as_found() {
+    as_found(&RUN2883, &BAR_CLOSED, &[]);
+}
+
+#[test]
+fn the_bar_closed_under_a_city_as_found() {
+    as_found(&RUN2883B, &BAR_CLOSED_CITY, &[]);
+}
+
+/// **The strip's arithmetic is right at the layouts ours never asks for**
+/// (item 5554): `ResourceLayout::adjust` at the packets' `flags` against
+/// each packet's cells and its buttons' rectangles. What is left of the
+/// strip is to hold the flags, and the market's eight buttons.
+#[test]
+fn the_strip_s_rectangles_at_the_other_flags() {
+    let mut art = None;
+    for (run, flags) in [("2880", 0), ("2881", 3), ("2882", 6), ("2880b", 5)] {
+        let theirs = match table(run) {
+            Ok(t) => t,
+            Err(e) => return println!("skipping: {e}"),
+        };
+        if art.is_none() {
+            let Some(d) = stood(&RUN2880) else {
+                return;
+            };
+            art = frame::console_frame(&d.app.world, d.app.input.player);
+        }
+        let strip = &art.as_ref().expect("the art").caps.as_ref();
+        let r = strip
+            .expect("the strip's art")
+            .resources
+            .adjust(6, 4, flags);
+        let strips = [r.market, r.resource, r.infra];
+        for (i, who) in theirs.iter().enumerate() {
+            let (x, y) = (i as i32 % 480 * STEP, i as i32 / 480 * STEP);
+            let ours = strips
+                .iter()
+                .any(|s| s.0 <= x && x < s.2 && s.1 <= y && y < s.3);
+            let its = [&who.class, &who.parent].contains(&&"IFaceResources".to_string());
+            assert_eq!(ours, its, "flags {flags} at ({x}, {y}): {who:?}");
+        }
+        // The market's sell and buy buttons are 48 wide, and ours lays none.
+        let mut buttons: Vec<Corners> = theirs
+            .iter()
+            .filter(|t| t.class == "IFaceButton" && t.parent == "IFaceResources")
+            .map(|t| t.rect)
+            .filter(|b| b.2 - b.0 != 48)
+            .collect();
+        buttons.sort_unstable();
+        buttons.dedup();
+        let mut ours = vec![r.resource_button];
+        // Closed, the original hides the other two.
+        if flags & 2 != 0 {
+            ours.extend([r.market_button, r.infra_button]);
+        }
+        ours.sort_unstable();
+        assert_eq!(ours, buttons, "flags {flags}");
+        // Where run2880b's third button was left, hidden, by the click that
+        // closed the resources: it had stood under `flags` 7.
+        let all = strip.expect("the strip's art").resources.adjust(6, 4, 7);
+        assert_eq!(all.infra_button, (302, 24, 313, 143));
+    }
+}
+
+#[test]
 fn the_count_is_the_rows() {
     let both = cells(&BOTH);
     assert_eq!(PARTING.map(|p| p.1), [both; 5]);
+    let layouts = [
+        cells(&STRIP_CLOSED),
+        cells(&MARKET_OPEN),
+        cells(&INFRA_OPEN),
+        cells(&BAR_CLOSED),
+        cells(&BAR_CLOSED_CITY),
+    ];
+    assert_eq!(LAYOUTS.map(|p| p.1), layouts);
 }
 
 /// The four longest columns the packets hold between them (item 5542,
