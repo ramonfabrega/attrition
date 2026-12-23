@@ -802,6 +802,30 @@ const NODES: &[(i32, i32, Node)] = &[
             py: -940_000,
         },
     ),
+    // **Piece 4234, the age-2 Armed Caravan, and 575, the Arab MLRS** (item
+    // 5568, unit types 60 and 273; `docs/RECGAME.md` §222): run2906's
+    // packet (logger frame 14001 of the thirty-ninth's row 2024) stores
+    // their `(4, 0, 0)` as `(0.0, 6.99, 36.41)` (`0x40dfae14`), `RData
+    // +0x88` 0.95, and `(0.46, 33.99, 21.77)` (`0x3eeb851e 0x4207f5c2`),
+    // 0.69: 575's is piece 223's, bit for bit. Without the rows five games of
+    // the thirty-ninth and run2877's file part first on a turret that bears
+    // from the unit's point.
+    (
+        4234,
+        4,
+        Node {
+            px: 0,
+            py: 6_990_000,
+        },
+    ),
+    (
+        575,
+        4,
+        Node {
+            px: 460_000,
+            py: 33_989_998,
+        },
+    ),
     // **Piece 212, the Mahout** (item 5057, unit type 262, land;
     // `docs/RECGAME.md` §26.1): run1007b's packet (logger frame 15915, the
     // Indian Great Sahara game item 3555 read the piece's node-1 bays from)
@@ -907,6 +931,8 @@ const RDATA_SCALE: &[(i32, (i64, i64))] = &[
     (520, (19, 20)),
     (522, (7, 10)),
     (525, (7, 10)),
+    // Item 5568: 0.69 on run2906's packet, as 223's.
+    (575, (69, 100)),
     (583, (17, 20)),
     (631, (9, 10)),
     (681, (19, 20)),
