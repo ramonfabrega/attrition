@@ -1209,6 +1209,9 @@ struct App {
     /// The `~` console's window (item 5470, §104): its history,
     /// `previous` and ours' clipboard, kept across its lines.
     console_win: console::ConsoleWin,
+    /// The key at hand is one the `~` console handed to the game
+    /// ([`Self::modal_with_keys`]).
+    forwarded: bool,
     /// Whether the last present stepped under the clock: a resume rebases
     /// it, so a pause or the page is never caught up.
     running: bool,
@@ -1391,6 +1394,7 @@ impl App {
             bare_key: None,
             middle_held: false,
             wheel_accum: (0.0, 0),
+            forwarded: false,
             console_win: console::ConsoleWin::new(
                 console::Clipboard::for_app(),
                 console::words(&args.install),
@@ -2042,7 +2046,9 @@ impl App {
                 }
                 let held = self.input.line.take();
                 self.input.console = false;
+                self.forwarded = true;
                 self.game_key(key);
+                self.forwarded = false;
                 if self.input.console {
                     // `Console::exec_keymap@007c2ce0`'s toggle (entry 4, alt
                     // F1): the window is up, so it hides.
@@ -2910,6 +2916,15 @@ impl App {
         } else {
             None
         }
+    }
+
+    /// The modal window that has the keys: [`Self::modal`], and none for a
+    /// key the `~` console hands to the game. `Window::get_key_window
+    /// @00a4f5b0` asks the key capture ahead of the modal window, and
+    /// `Console::on_key_down@007cc210` asks for no modal window (run, item
+    /// 5552, §122.3).
+    fn modal_with_keys(&self) -> Option<Modal> {
+        self.modal().filter(|_| !self.forwarded)
     }
 
     /// **A modal window opened since `stood`** (items 5505 and 5517): each
