@@ -19391,7 +19391,8 @@ direction.
   on 7,555; `an_asker_inside_its_dead_zone_walks_the_ring_from_a_point_ahead_of_it` (sim).
 - **Row 2029 does not move**, 22,348: another cause (item 5593).
 
-**Not established**: what parts row 2027 on 18,387. No ranges record on disk reaches it.
+**Not established**: what parts row 2027 on 18,387. By the driver's print of run2926 it is a type 311 of slot 3 and a type 310 of
+slot 4 that ours pushes apart, row 2029's shape (item 5593).
 
 ## 238. Reserved for the next item on the parity track
 
