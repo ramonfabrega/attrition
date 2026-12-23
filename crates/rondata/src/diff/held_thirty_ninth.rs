@@ -179,6 +179,7 @@ pub(crate) const THIRTY_NINTH_ARMS: [Arms; 8] = [
     // Item 5570: the walk moved with piece 4234's walk rounds; past the row's parting a
     // package can name a unit our walk no longer holds.
     // Item 5571: the walk moved with the peace's gift.
+    // Item 5584: a trade the original refuses is refused.
     &[
         ("patrol", &[("a patrol given", 21), ("the air arm", 14)]),
         (
@@ -189,7 +190,7 @@ pub(crate) const THIRTY_NINTH_ARMS: [Arms; 8] = [
                 ("not formed", 11),
             ],
         ),
-        ("halt", &[("every order dropped", 35)]),
+        ("halt", &[("every order dropped", 33), ("an order kept", 2)]),
         (
             "attack_ground",
             &[("the ground arm", 32), ("nobody ordered", 4)],
@@ -320,27 +321,32 @@ pub(crate) const THIRTY_NINTH_ARMS: [Arms; 8] = [
     // row 2027
     // Item 5570: the walk moved with piece 4234's walk rounds; past the row's parting a
     // package can name a unit our walk no longer holds.
+    // Item 5584: a trade the original refuses is refused.
     &[
-        ("patrol", &[("a patrol given", 22), ("the air arm", 13)]),
+        ("patrol", &[("a patrol given", 24), ("the air arm", 11)]),
         (
             "form",
             &[
-                ("formed, the patrol kept", 22),
-                ("not formed", 10),
-                ("formed", 3),
+                ("formed, the patrol kept", 24),
+                ("not formed", 9),
+                ("formed", 2),
             ],
         ),
         ("halt", &[("every order dropped", 35)]),
         (
             "attack_ground",
-            &[("the ground arm", 29), ("nobody ordered", 7)],
+            &[
+                ("the ground arm", 28),
+                ("nobody ordered", 5),
+                ("the air arm", 3),
+            ],
         ),
         ("alarm", &[("the bell", 5), ("the all-clear", 2)]),
         ("recall", &[("the rally cleared", 7)]),
-        ("trade", &[("a route given", 24), ("nobody ordered", 2)]),
+        ("trade", &[("a route given", 26)]),
         (
             "launch_patrol",
-            &[("no plane ready", 28), ("a plane sent", 4)],
+            &[("no plane ready", 27), ("a plane sent", 5)],
         ),
         ("flight", &[("no plane ready", 32)]),
         ("treaty", &[("asked", 28)]),
@@ -358,7 +364,7 @@ pub(crate) const THIRTY_NINTH_ARMS: [Arms; 8] = [
         ("chat_set", &[("a status changed", 38)]),
         ("ping", &[("an ally's army sent", 36)]),
         ("eject_all", &[("the garrison sent out", 6)]),
-        ("scramble", &[("a plane sent", 4), ("no plane ready", 1)]),
+        ("scramble", &[("a plane sent", 3), ("no plane ready", 2)]),
         (
             "stop_spell",
             &[("a cast stopped", 37), ("no cast stopped", 1)],
@@ -366,9 +372,8 @@ pub(crate) const THIRTY_NINTH_ARMS: [Arms; 8] = [
         (
             "siege_attack",
             &[
-                ("the siege attacks, the rest guards", 5),
-                ("nobody ordered", 4),
-                ("the siege walks up, the rest guards", 6),
+                ("the siege attacks, the rest guards", 14),
+                ("the whole group attacks", 1),
             ],
         ),
     ],
@@ -451,6 +456,7 @@ pub(crate) const THIRTY_NINTH_ARMS: [Arms; 8] = [
     ],
     // row 2030
     // Item 5571: the walk moved with the peace's gift.
+    // Item 5584: a trade the original refuses is refused.
     &[
         ("patrol", &[("a patrol given", 23)]),
         ("form", &[("formed, the patrol kept", 23)]),
@@ -477,10 +483,7 @@ pub(crate) const THIRTY_NINTH_ARMS: [Arms; 8] = [
         ("chat_set", &[("a status changed", 38)]),
         ("ping", &[("nobody sent", 3), ("an ally's army sent", 24)]),
         ("eject_all", &[("the garrison sent out", 6)]),
-        (
-            "stop_spell",
-            &[("a cast stopped", 36), ("no cast stopped", 2)],
-        ),
+        ("stop_spell", &[("a cast stopped", 38)]),
     ],
     // row 2031
     &[

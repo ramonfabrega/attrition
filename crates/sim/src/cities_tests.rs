@@ -12232,7 +12232,10 @@ fn a_trade_sent_to_a_building_that_is_no_finished_city_is_refused() {
         let o = trade(&sim);
         assert_eq!((o.dest, o.far, o.started), (None, None, false), "{done}");
         assert_eq!(sim.units[u].orders.len(), 1, "think's own order");
-        assert!(!sim.economy.caravans[1].slots[v].linked, "and no link");
+        let van = &sim.economy.caravans[1].slots[v];
+        assert!(!van.linked, "and no link");
+        // A link once made leaves its number behind.
+        assert_eq!(van.linked_at > 0, done, "only the finished one linked");
     }
 }
 

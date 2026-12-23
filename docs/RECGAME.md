@@ -19154,12 +19154,31 @@ A stub the pass lands so two rows' sections never touch adjacent lines
 words and edits nothing here; the item's worker renames the heading and
 writes the section in the stub's place.
 
-## 232. Reserved for the next item on the parity track
+## 232. A `trade` the original refuses: rows 2027 and 2030 of the thirty-ninth (item 5584)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+A person's `trade` names two objects, and `Group::action_trade@00701cc0` hands both to the caravan's order with nothing asked of
+the far one. The refusals are `do_trade@005ed270`'s, on the order's first step, and each ends at `LAB_005eda11`: the order dies
+and `think_caravan(1)` gives the nearest city that can still pair, with no far end, or nothing. Ours had two of them missing.
+The rule is `docs/CARAVAN.md` §4, "A person's far end".
+
+| row, state, caravan | sent to | what refuses it | ours, as found | the original, and ours now |
+|---|---|---|---|---|
+| 2027, 7,299, `0/16` (type 59, land) | 2058 of 3, a building going up in the city of 2012 of 3 | `is_active` (`:297`–`:306`) | 2000 of 0 to 2012 of 3, linked, and a move to (36216, 65400) | one order, home 2012 of 3, `oxx` −1, flags 0 |
+| 2030, 19,881, `0/8` (type 59, land) | 2008 of 4, a finished city | the pair's one route is caravan `0/4`'s (`5eda62`, `5eda82`) | a second route, in both cities' `vans` | no order |
+
+- **Row 2027's was not the route it looked like.** Ours held the order's ends as cities, so a building that is none read as "no far
+  end" and `do_trade` picked 2012 of 3 itself. `TradeOrder::far` keeps the building named.
+- **Row 2030's think finds nothing**: slot 0's one city has a route to each city of its allies 4 and 6, and slot 2 is at peace
+  with it, no ally.
+- **The first partings now**: row 2027 7,299 → **7,555** (`units`, `guys`); row 2030 19,881 → **whole**, 24,001 states on all
+  twelve lines.
+- Tests: `row_2027_s_caravan_is_refused_an_unfinished_far_end_on_run2913` and
+  `row_2030_s_caravan_is_refused_a_second_route_on_run2917` (rondata), which hold the orders and the original's `units` and
+  `cities` sums; `a_trade_sent_to_a_building_that_is_no_finished_city_is_refused` and
+  `a_second_route_between_two_cities_is_refused_at_the_link` (sim).
+
+**Not established**: what parts row 2027 on 7,555, which run2913's record, ending on 7,549, does not reach. A finished building
+that is no city as the far end is one reading and the unit test's: no scored game sends one.
 
 ## 233. Reserved for the next item on the parity track
 
