@@ -634,7 +634,7 @@ impl Sim {
     /// `Leader::defeat(type, by, 0)@006ecb00` → `defeat_by@006d1c80`: the
     /// captor stamp ([`Sim::defeat_by_stamp`], §10.2) and, when it stamped with
     /// a captor under any elimination but 3, the captor arm (cities to the
-    /// captor or a live allied founder, then the building walk: a fort, a
+    /// captor or, while it is in play, its ally the founder, then the building walk: a fort, a
     /// Tower, a Lookout and a city centre stand, a trainer in the captor's
     /// cities is handed over, the rest die) — **all ahead of the defeated
     /// guard** (item 4867, `docs/LEADERS.md` §10.3). So the last city's
