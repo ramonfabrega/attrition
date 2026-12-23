@@ -19259,7 +19259,7 @@ The rule is `docs/CARAVAN.md` §4, "A person's far end".
   `cities` sums; `a_trade_sent_to_a_building_that_is_no_finished_city_is_refused` and
   `a_second_route_between_two_cities_is_refused_at_the_link` (sim).
 
-**Not established**: what parts row 2027 on 7,555, which run2913's record, ending on 7,549, does not reach. A finished building
+**Not established**: ~~what parts row 2027 on 7,555, which run2913's record, ending on 7,549, does not reach~~ (§237). A finished building
 that is no city as the far end is one reading and the unit test's: no scored game sends one.
 
 ## 233. Reserved for the next item on the parity track
