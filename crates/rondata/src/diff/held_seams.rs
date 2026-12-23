@@ -60,6 +60,10 @@ use crate::diff::held_twenty_third::TWENTY_THIRD;
 /// figure's square has its row, so no walk enters it.
 const LAUNCH_FALLBACK: &str = "sim::data::launch::fallback";
 
+/// `pivot::offset_at` on a piece with no node: the turret bears from the
+/// unit's point.
+const NODELESS: &str = "sim::data::pivot::offset_at_unpinned";
+
 /// One game's walk: its first parting (the earliest state any line parts
 /// on, with the lines parting there) and every hook it entered.
 struct Walk {
@@ -158,14 +162,14 @@ fn count_battery(b: &Battery, file: &str) -> Option<Vec<Walk>> {
     Some(walks)
 }
 
-/// The fallback rounds a battery's walks fired, per row that fired any.
-fn fallback_rows(walks: &[Walk]) -> Vec<(usize, u64)> {
+/// How often a battery's walks entered `hook`, per row that entered it.
+fn hook_rows(walks: &[Walk], hook: &str) -> Vec<(usize, u64)> {
     walks
         .iter()
         .filter_map(|w| {
             w.entered
                 .iter()
-                .find(|(n, _)| *n == LAUNCH_FALLBACK)
+                .find(|(n, _)| *n == hook)
                 .map(|(_, e)| (w.row, e.count))
         })
         .collect()
@@ -361,55 +365,70 @@ const FALLBACK: [(&str, &[(usize, u64)]); 39] = [
     ("thirty-ninth", &[]),
 ];
 
-fn fallback_as_pinned(file: &str, walks: &[Walk]) {
-    let want = FALLBACK.iter().find(|(f, _)| *f == file).map(|(_, w)| *w);
-    let got = fallback_rows(walks);
+/// The batteries whose walks bear a turret from a piece with no node, each
+/// `(row, entries)`; a battery not listed enters the hook on no row. **None
+/// on `2f37a6eb2`** (the pass of 2026-12-23, second): the pass before
+/// counted 2,987 on six rows of the thirty-ninth, pieces 575 and 4234, and
+/// item 5568 gave both their nodes.
+const NODELESS_ROWS: &[(&str, &[(usize, u64)])] = &[];
+
+/// Both hooks' rows, as [`FALLBACK`] and [`NODELESS_ROWS`] pin them. A
+/// count that moved is re-pinned from the rows the failure prints.
+fn seams_as_pinned(file: &str, walks: &[Walk]) {
+    let of = |pins: &[(&str, &'static [(usize, u64)])]| {
+        pins.iter().find(|(f, _)| *f == file).map(|(_, w)| *w)
+    };
+    let got = [LAUNCH_FALLBACK, NODELESS].map(|hook| (hook, hook_rows(walks, hook)));
+    let want = [
+        (LAUNCH_FALLBACK, of(&FALLBACK).expect("a pinned battery")),
+        (NODELESS, of(NODELESS_ROWS).unwrap_or_default()),
+    ]
+    .map(|(hook, rows)| (hook, rows.to_vec()));
     assert_eq!(
-        Some(got.as_slice()),
-        want,
-        "{file}: the rows that enter `launch_point`'s fallback (row, rounds)"
+        got, want,
+        "{file}: the rows that enter each hook (row, entries)"
     );
 }
 
 #[test]
 fn the_first_held_out_walks_list_the_seams_they_enter() {
     if let Some(w) = count_battery(&FIRST, "first") {
-        fallback_as_pinned("first", &w);
+        seams_as_pinned("first", &w);
     }
 }
 
 #[test]
 fn the_second_held_out_walks_list_the_seams_they_enter() {
     if let Some(w) = count_battery(&SECOND, "second") {
-        fallback_as_pinned("second", &w);
+        seams_as_pinned("second", &w);
     }
 }
 
 #[test]
 fn the_third_held_out_walks_list_the_seams_they_enter() {
     if let Some(w) = count_battery(&THIRD, "third") {
-        fallback_as_pinned("third", &w);
+        seams_as_pinned("third", &w);
     }
 }
 
 #[test]
 fn the_fourth_held_out_walks_list_the_seams_they_enter() {
     if let Some(w) = count_battery(&FOURTH, "fourth") {
-        fallback_as_pinned("fourth", &w);
+        seams_as_pinned("fourth", &w);
     }
 }
 
 #[test]
 fn the_fifth_held_out_walks_list_the_seams_they_enter() {
     if let Some(w) = count_battery(&FIFTH, "fifth") {
-        fallback_as_pinned("fifth", &w);
+        seams_as_pinned("fifth", &w);
     }
 }
 
 #[test]
 fn the_sixth_held_out_walks_list_the_seams_they_enter() {
     if let Some(w) = count_battery(&SIXTH, "sixth") {
-        fallback_as_pinned("sixth", &w);
+        seams_as_pinned("sixth", &w);
     }
 }
 
@@ -418,7 +437,7 @@ fn the_sixth_held_out_walks_list_the_seams_they_enter() {
 #[test]
 fn the_seventh_held_out_walks_list_the_seams_they_enter() {
     if let Some(w) = count_battery(&SEVENTH, "seventh") {
-        fallback_as_pinned("seventh", &w);
+        seams_as_pinned("seventh", &w);
     }
 }
 
@@ -431,7 +450,7 @@ fn the_seventh_held_out_walks_list_the_seams_they_enter() {
 #[test]
 fn the_eighth_held_out_walks_list_the_seams_they_enter() {
     if let Some(w) = count_battery(&EIGHTH, "eighth") {
-        fallback_as_pinned("eighth", &w);
+        seams_as_pinned("eighth", &w);
     }
 }
 
@@ -440,7 +459,7 @@ fn the_eighth_held_out_walks_list_the_seams_they_enter() {
 #[test]
 fn the_ninth_held_out_walks_list_the_seams_they_enter() {
     if let Some(w) = count_battery(&NINTH, "ninth") {
-        fallback_as_pinned("ninth", &w);
+        seams_as_pinned("ninth", &w);
     }
 }
 
@@ -449,7 +468,7 @@ fn the_ninth_held_out_walks_list_the_seams_they_enter() {
 #[test]
 fn the_tenth_held_out_walks_list_the_seams_they_enter() {
     if let Some(w) = count_battery(&TENTH, "tenth") {
-        fallback_as_pinned("tenth", &w);
+        seams_as_pinned("tenth", &w);
     }
 }
 
@@ -458,7 +477,7 @@ fn the_tenth_held_out_walks_list_the_seams_they_enter() {
 #[test]
 fn the_eleventh_held_out_walks_list_the_seams_they_enter() {
     if let Some(w) = count_battery(&ELEVENTH, "eleventh") {
-        fallback_as_pinned("eleventh", &w);
+        seams_as_pinned("eleventh", &w);
     }
 }
 
@@ -467,7 +486,7 @@ fn the_eleventh_held_out_walks_list_the_seams_they_enter() {
 #[test]
 fn the_twelfth_held_out_walks_list_the_seams_they_enter() {
     if let Some(w) = count_battery(&TWELFTH, "twelfth") {
-        fallback_as_pinned("twelfth", &w);
+        seams_as_pinned("twelfth", &w);
     }
 }
 
@@ -476,7 +495,7 @@ fn the_twelfth_held_out_walks_list_the_seams_they_enter() {
 #[test]
 fn the_thirteenth_held_out_walks_list_the_seams_they_enter() {
     if let Some(w) = count_battery(&THIRTEENTH, "thirteenth") {
-        fallback_as_pinned("thirteenth", &w);
+        seams_as_pinned("thirteenth", &w);
     }
 }
 
@@ -485,7 +504,7 @@ fn the_thirteenth_held_out_walks_list_the_seams_they_enter() {
 #[test]
 fn the_fourteenth_held_out_walks_list_the_seams_they_enter() {
     if let Some(w) = count_battery(&FOURTEENTH, "fourteenth") {
-        fallback_as_pinned("fourteenth", &w);
+        seams_as_pinned("fourteenth", &w);
     }
 }
 
@@ -494,7 +513,7 @@ fn the_fourteenth_held_out_walks_list_the_seams_they_enter() {
 #[test]
 fn the_fifteenth_held_out_walks_list_the_seams_they_enter() {
     if let Some(w) = count_battery(&FIFTEENTH, "fifteenth") {
-        fallback_as_pinned("fifteenth", &w);
+        seams_as_pinned("fifteenth", &w);
     }
 }
 
@@ -504,7 +523,7 @@ fn the_fifteenth_held_out_walks_list_the_seams_they_enter() {
 #[test]
 fn the_sixteenth_held_out_walks_list_the_seams_they_enter() {
     if let Some(w) = count_battery(&SIXTEENTH, "sixteenth") {
-        fallback_as_pinned("sixteenth", &w);
+        seams_as_pinned("sixteenth", &w);
     }
 }
 
@@ -513,7 +532,7 @@ fn the_sixteenth_held_out_walks_list_the_seams_they_enter() {
 #[test]
 fn the_seventeenth_held_out_walks_list_the_seams_they_enter() {
     if let Some(w) = count_battery(&SEVENTEENTH, "seventeenth") {
-        fallback_as_pinned("seventeenth", &w);
+        seams_as_pinned("seventeenth", &w);
     }
 }
 
@@ -522,7 +541,7 @@ fn the_seventeenth_held_out_walks_list_the_seams_they_enter() {
 #[test]
 fn the_eighteenth_held_out_walks_list_the_seams_they_enter() {
     if let Some(w) = count_battery(&EIGHTEENTH, "eighteenth") {
-        fallback_as_pinned("eighteenth", &w);
+        seams_as_pinned("eighteenth", &w);
     }
 }
 
@@ -531,7 +550,7 @@ fn the_eighteenth_held_out_walks_list_the_seams_they_enter() {
 #[test]
 fn the_nineteenth_held_out_walks_list_the_seams_they_enter() {
     if let Some(w) = count_battery(&NINETEENTH, "nineteenth") {
-        fallback_as_pinned("nineteenth", &w);
+        seams_as_pinned("nineteenth", &w);
     }
 }
 
@@ -540,7 +559,7 @@ fn the_nineteenth_held_out_walks_list_the_seams_they_enter() {
 #[test]
 fn the_twentieth_held_out_walks_list_the_seams_they_enter() {
     if let Some(w) = count_battery(&TWENTIETH, "twentieth") {
-        fallback_as_pinned("twentieth", &w);
+        seams_as_pinned("twentieth", &w);
     }
 }
 
@@ -549,7 +568,7 @@ fn the_twentieth_held_out_walks_list_the_seams_they_enter() {
 #[test]
 fn the_twenty_first_held_out_walks_list_the_seams_they_enter() {
     if let Some(w) = count_battery(&TWENTY_FIRST, "twenty-first") {
-        fallback_as_pinned("twenty-first", &w);
+        seams_as_pinned("twenty-first", &w);
     }
 }
 
@@ -558,7 +577,7 @@ fn the_twenty_first_held_out_walks_list_the_seams_they_enter() {
 #[test]
 fn the_twenty_second_held_out_walks_list_the_seams_they_enter() {
     if let Some(w) = count_battery(&TWENTY_SECOND, "twenty-second") {
-        fallback_as_pinned("twenty-second", &w);
+        seams_as_pinned("twenty-second", &w);
     }
 }
 
@@ -567,7 +586,7 @@ fn the_twenty_second_held_out_walks_list_the_seams_they_enter() {
 #[test]
 fn the_twenty_third_held_out_walks_list_the_seams_they_enter() {
     if let Some(w) = count_battery(&TWENTY_THIRD, "twenty-third") {
-        fallback_as_pinned("twenty-third", &w);
+        seams_as_pinned("twenty-third", &w);
     }
 }
 
@@ -576,7 +595,7 @@ fn the_twenty_third_held_out_walks_list_the_seams_they_enter() {
 #[test]
 fn the_twenty_fourth_held_out_walks_list_the_seams_they_enter() {
     if let Some(w) = count_battery(&TWENTY_FOURTH, "twenty-fourth") {
-        fallback_as_pinned("twenty-fourth", &w);
+        seams_as_pinned("twenty-fourth", &w);
     }
 }
 
@@ -585,7 +604,7 @@ fn the_twenty_fourth_held_out_walks_list_the_seams_they_enter() {
 #[test]
 fn the_twenty_fifth_held_out_walks_list_the_seams_they_enter() {
     if let Some(w) = count_battery(&TWENTY_FIFTH, "twenty-fifth") {
-        fallback_as_pinned("twenty-fifth", &w);
+        seams_as_pinned("twenty-fifth", &w);
     }
 }
 
@@ -594,7 +613,7 @@ fn the_twenty_fifth_held_out_walks_list_the_seams_they_enter() {
 #[test]
 fn the_twenty_sixth_held_out_walks_list_the_seams_they_enter() {
     if let Some(w) = count_battery(&TWENTY_SIXTH, "twenty-sixth") {
-        fallback_as_pinned("twenty-sixth", &w);
+        seams_as_pinned("twenty-sixth", &w);
     }
 }
 
@@ -603,7 +622,7 @@ fn the_twenty_sixth_held_out_walks_list_the_seams_they_enter() {
 #[test]
 fn the_twenty_seventh_held_out_walks_list_the_seams_they_enter() {
     if let Some(w) = count_battery(&TWENTY_SEVENTH, "twenty-seventh") {
-        fallback_as_pinned("twenty-seventh", &w);
+        seams_as_pinned("twenty-seventh", &w);
     }
 }
 
@@ -612,7 +631,7 @@ fn the_twenty_seventh_held_out_walks_list_the_seams_they_enter() {
 #[test]
 fn the_twenty_eighth_held_out_walks_list_the_seams_they_enter() {
     if let Some(w) = count_battery(&TWENTY_EIGHTH, "twenty-eighth") {
-        fallback_as_pinned("twenty-eighth", &w);
+        seams_as_pinned("twenty-eighth", &w);
     }
 }
 
@@ -621,7 +640,7 @@ fn the_twenty_eighth_held_out_walks_list_the_seams_they_enter() {
 #[test]
 fn the_twenty_ninth_held_out_walks_list_the_seams_they_enter() {
     if let Some(w) = count_battery(&TWENTY_NINTH, "twenty-ninth") {
-        fallback_as_pinned("twenty-ninth", &w);
+        seams_as_pinned("twenty-ninth", &w);
     }
 }
 
@@ -630,7 +649,7 @@ fn the_twenty_ninth_held_out_walks_list_the_seams_they_enter() {
 #[test]
 fn the_thirtieth_held_out_walks_list_the_seams_they_enter() {
     if let Some(w) = count_battery(&THIRTIETH, "thirtieth") {
-        fallback_as_pinned("thirtieth", &w);
+        seams_as_pinned("thirtieth", &w);
     }
 }
 
@@ -639,7 +658,7 @@ fn the_thirtieth_held_out_walks_list_the_seams_they_enter() {
 #[test]
 fn the_thirty_first_held_out_walks_list_the_seams_they_enter() {
     if let Some(w) = count_battery(&THIRTY_FIRST, "thirty-first") {
-        fallback_as_pinned("thirty-first", &w);
+        seams_as_pinned("thirty-first", &w);
     }
 }
 
@@ -648,7 +667,7 @@ fn the_thirty_first_held_out_walks_list_the_seams_they_enter() {
 #[test]
 fn the_thirty_second_held_out_walks_list_the_seams_they_enter() {
     if let Some(w) = count_battery(&THIRTY_SECOND, "thirty-second") {
-        fallback_as_pinned("thirty-second", &w);
+        seams_as_pinned("thirty-second", &w);
     }
 }
 
@@ -657,7 +676,7 @@ fn the_thirty_second_held_out_walks_list_the_seams_they_enter() {
 #[test]
 fn the_thirty_third_held_out_walks_list_the_seams_they_enter() {
     if let Some(w) = count_battery(&THIRTY_THIRD, "thirty-third") {
-        fallback_as_pinned("thirty-third", &w);
+        seams_as_pinned("thirty-third", &w);
     }
 }
 
@@ -666,7 +685,7 @@ fn the_thirty_third_held_out_walks_list_the_seams_they_enter() {
 #[test]
 fn the_thirty_fourth_held_out_walks_list_the_seams_they_enter() {
     if let Some(w) = count_battery(&THIRTY_FOURTH, "thirty-fourth") {
-        fallback_as_pinned("thirty-fourth", &w);
+        seams_as_pinned("thirty-fourth", &w);
     }
 }
 
@@ -675,7 +694,7 @@ fn the_thirty_fourth_held_out_walks_list_the_seams_they_enter() {
 #[test]
 fn the_thirty_fifth_held_out_walks_list_the_seams_they_enter() {
     if let Some(w) = count_battery(&THIRTY_FIFTH, "thirty-fifth") {
-        fallback_as_pinned("thirty-fifth", &w);
+        seams_as_pinned("thirty-fifth", &w);
     }
 }
 
@@ -685,7 +704,7 @@ fn the_thirty_fifth_held_out_walks_list_the_seams_they_enter() {
 #[test]
 fn the_thirty_sixth_held_out_walks_list_the_seams_they_enter() {
     if let Some(w) = count_battery(&THIRTY_SIXTH, "thirty-sixth") {
-        fallback_as_pinned("thirty-sixth", &w);
+        seams_as_pinned("thirty-sixth", &w);
     }
 }
 
@@ -694,7 +713,7 @@ fn the_thirty_sixth_held_out_walks_list_the_seams_they_enter() {
 #[test]
 fn the_thirty_seventh_held_out_walks_list_the_seams_they_enter() {
     if let Some(w) = count_battery(&THIRTY_SEVENTH, "thirty-seventh") {
-        fallback_as_pinned("thirty-seventh", &w);
+        seams_as_pinned("thirty-seventh", &w);
     }
 }
 
@@ -703,7 +722,7 @@ fn the_thirty_seventh_held_out_walks_list_the_seams_they_enter() {
 #[test]
 fn the_thirty_eighth_held_out_walks_list_the_seams_they_enter() {
     if let Some(w) = count_battery(&THIRTY_EIGHTH, "thirty-eighth") {
-        fallback_as_pinned("thirty-eighth", &w);
+        seams_as_pinned("thirty-eighth", &w);
     }
 }
 
@@ -712,6 +731,6 @@ fn the_thirty_eighth_held_out_walks_list_the_seams_they_enter() {
 #[test]
 fn the_thirty_ninth_held_out_walks_list_the_seams_they_enter() {
     if let Some(w) = count_battery(&THIRTY_NINTH, "thirty-ninth") {
-        fallback_as_pinned("thirty-ninth", &w);
+        seams_as_pinned("thirty-ninth", &w);
     }
 }

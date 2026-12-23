@@ -91,6 +91,7 @@ const READERS: &[(&str, usize, &str)] = &[
     ("diff/held_thirty_sixth.rs", 1, EXPORT),
     ("diff/oracle.rs", 2, CACHE),
     ("diff/oracle/gc.rs", 1, SCRATCH),
+    ("diff/pivot_tables.rs", 1, TABLE),
     ("diff/recording_orders.rs", 2, RECORDING),
     ("diff/sample.rs", 1, OURS),
     ("diff/second.rs", 1, TABLE),
