@@ -284,7 +284,7 @@ const NOT_A_DIFFER: &[(&str, &str)] = &[
     ),
     (
         "diff/held_seams.rs",
-        "the held-out walks' seam counter (item 4580): compiled only under the seam-count feature, it lists the sim's seam! hooks each walk enters and pins launch_point's fallback rounds; it compares no field",
+        "the held-out walks' seam counter (item 4580): compiled only under the seam-count feature, it lists the sim's seam! hooks each walk enters and pins launch_point's fallback rounds and the turrets borne from no node; it compares no field",
     ),
     (
         "diff/transfer.rs",
