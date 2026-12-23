@@ -290,6 +290,25 @@ fn arm(was: &sim::Sim, is: &sim::Sim, cmds: &[Command]) -> &'static str {
             true => "a cast stopped",
             false => "no cast stopped",
         },
+        // Any order, not the head: a siege engine packs ahead of its attack.
+        Command::SiegeAttack { .. } => {
+            let laid = |siege: bool, f: fn(&Body) -> bool| {
+                members(is)
+                    .iter()
+                    .filter(|&&u| is.is_siege_unit(u) == siege)
+                    .any(|&u| is.units[u].orders.iter().any(|o| f(&o.body)))
+            };
+            match (
+                laid(true, |b| matches!(b, Body::Attack(_))),
+                laid(false, |b| matches!(b, Body::Guard(_))),
+                laid(false, |b| matches!(b, Body::Attack(_))),
+            ) {
+                (true, true, _) => "the siege attacks, the rest guards",
+                (_, false, true) => "the whole group attacks",
+                (true, ..) => "the siege attacks alone",
+                _ => "nobody ordered",
+            }
+        }
         _ => "no arm read",
     }
 }
@@ -467,7 +486,14 @@ const KINDS: [&str; 18] = [
 /// **The six kinds of item 5530** (`docs/RECGAME.md` §214.6), which the
 /// next mint carries beside [`KINDS`]. A list of their own: the two filed
 /// files hold none of them, and their pins are [`KINDS`]' rows.
-const SIX: [&str; 5] = ["chat_set", "ping", "eject_all", "scramble", "stop_spell"];
+const SIX: [&str; 6] = [
+    "chat_set",
+    "ping",
+    "eject_all",
+    "scramble",
+    "stop_spell",
+    "siege_attack",
+];
 
 /// The works' order in a round: one building placed or one technology.
 const WORKS_AFTER: i32 = 40;
@@ -938,6 +964,7 @@ fn casters(s: &sim::Sim) -> Vec<i16> {
 ///   frames behind the craft, whose job time is 5. It is the untargeted
 ///   craft two chapters hold against the original (`docs/GOLDEN.md` §48,
 ///   §49); a siege engine's pack is a cast its own order lays as well.
+/// - `siege_attack`: the army with its siege, at the enemy's city.
 fn six_orders(s: &sim::Sim, frame: i32, capital: i16) -> Vec<Order> {
     use super::held_fought::{nearest_enemy_city, soldiers};
     use super::held_out::ROUND_EVERY;
@@ -1032,6 +1059,31 @@ fn six_orders(s: &sim::Sim, frame: i32, capital: i16) -> Vec<Order> {
                 })
             });
             package(frame, bases, Command::Scramble)
+        }
+        SIEGE_AFTER => {
+            let target = foe().and_then(|p| {
+                s.buildings
+                    .iter()
+                    .find(|b| b.alive && b.pos == p && s.is_enemy(0, b.owner))
+            });
+            let army: Vec<i16> = soldiers(s).into_iter().map(|(o, _)| o).collect();
+            let siege = |o: &i16| {
+                let named = |u: &sim::Unit| u.owner == 0 && u.alive() && u.index == *o;
+                s.units
+                    .iter()
+                    .position(named)
+                    .is_some_and(|u| s.is_siege_unit(u))
+            };
+            target
+                .filter(|_| army.iter().any(siege) && !army.iter().all(siege))
+                .map_or_else(Vec::new, |b| {
+                    let attack = Command::SiegeAttack {
+                        ox: i32::from(b.index),
+                        whom: i32::from(b.owner),
+                        queued: i32::from(QUEUE_NEW),
+                    };
+                    package(frame, army.clone(), attack)
+                })
         }
         _ => Vec::new(),
     }
@@ -1523,12 +1575,13 @@ mod tests {
     }
 
     /// The arm each of [`SIX`] is sent for.
-    const SIX_ARMS: [(&str, &str); 5] = [
+    const SIX_ARMS: [(&str, &str); 6] = [
         ("chat_set", "a status changed"),
         ("ping", "an ally's army sent"),
         ("eject_all", "the garrison sent out"),
         ("scramble", "a plane sent"),
         ("stop_spell", "a cast stopped"),
+        ("siege_attack", "the siege attacks, the rest guards"),
     ];
     /// The walk's length.
     const SIX_FRAMES: i32 = 12_000;
