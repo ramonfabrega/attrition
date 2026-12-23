@@ -3511,8 +3511,9 @@ pub struct Input {
     /// `Options::exec@007188c0` −1 when a chat key finds the box open
     /// ([`Input::chat_again`]); the constructor and `ChatBox::exec` leave it
     /// alone, so it is 0 before any line closes (§109.1) and **stands from
-    /// one game to the next** (item 5496, §109.7). The rename popup and the
-    /// `~` console are other windows and never write it. [`Input::release`]
+    /// one game to the next** (item 5496, §109.7). The rename popup, the
+    /// `~` console and the diplomacy screens are other windows and never
+    /// write it ([`Input::chat_closed`]). [`Input::release`]
     /// reads it.
     pub chat_result: i32,
     /// `ChatBox::special_flags` (`+0x594`): the key that opened the line, 0
@@ -6272,6 +6273,16 @@ impl Input {
         }
     }
 
+    /// **`ChatBox::on_key_click@0093d760`'s write of `result`**, the chat
+    /// box's alone: a diplomacy screen's own line closes in
+    /// `IFaceDiploBase::on_key_click@008017f0`, which holds no write of it
+    /// (item 5575, `docs/CLIENT_INPUT.md` §129.4).
+    fn chat_closed(&mut self, result: i32) {
+        if self.chat_screen == ChatScreen::Shut {
+            self.chat_result = result;
+        }
+    }
+
     /// A key on the open chat line's edit box ([`crate::editbox::key`]).
     pub fn edit(&mut self, ch: u32, vk: i32, clipboard: &mut crate::console::Clipboard) {
         if let Some(line) = &mut self.line {
@@ -7049,7 +7060,7 @@ impl Input {
                 }
                 (Some(line), None) => {
                     // `ChatBox::on_key_click`: Enter writes `result` 0.
-                    self.chat_result = 0;
+                    self.chat_closed(0);
                     self.chat(frame, &line, view)
                 }
             },
@@ -7077,7 +7088,7 @@ impl Input {
                     // `ChatBox::on_key_click`: Escape writes `result` −1,
                     // on the chat line alone (item 5480, §109.1).
                     if self.line.is_some() && self.renaming.is_none() && !self.console {
-                        self.chat_result = -1;
+                        self.chat_closed(-1);
                     }
                     self.line = None;
                     self.renaming = None;

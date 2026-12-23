@@ -43,6 +43,10 @@ impl App {
         // playing window steps the frames the clock answers due
         // (item 4696), never one a present.
         let running = self.playing && !self.input.paused && self.page.is_none();
+        // A modal window stops a solo game's steps, and nothing else here:
+        // the sounds go on, and the clock is not rebased at its close
+        // (item 5575, §129).
+        let stopped = self.window_stops();
         // Item 4943: the bar's clock under a standing pause, at the
         // wall clock's graphic tick.
         self.world.pause = self.input.paused.then(|| frame::left::graphic_tick(now));
@@ -53,7 +57,7 @@ impl App {
             self.clock.rebase(now);
         }
         self.running = running;
-        if running {
+        if running && !stopped {
             let steps = self.clock.steps(now);
             for k in 0..steps {
                 self.session
