@@ -47,9 +47,14 @@ if [[ "$CHECK_COMMAND" == probe ]]; then
 fi
 export CARGO_BUILD_JOBS=8
 export RUST_TEST_THREADS=2
+# **The last line of a Cargo run's output is `check exit <code>`**, the code
+# this script exits with (the pass of 2026-12-23, second). A lane backgrounded
+# `check.sh test …; echo exit $?` and the harness reported the `echo`'s 0
+# (item 5587), as `gate_wait.sh` closed for gates. A log that does not end in
+# it is a run still going, or one that was killed. On stderr: redirect both.
 # `test` scales the execution timeout to the timed tests it selects, 1800 s the
 # floor (item 3974: the whole rondata lib outran the fixed 1800 s).
 SCALE=()
 [[ "$CHECK_COMMAND" == test ]] && SCALE=(--test-count-timeout)
-exec python3 tools/resource_budget.py --cpu 8 --memory-mib 32768 "${SCALE[@]}" -- \
+exec python3 tools/resource_budget.py --cpu 8 --memory-mib 32768 --exit-line check "${SCALE[@]}" -- \
   cargo "$CHECK_COMMAND" --jobs 8 "$@"

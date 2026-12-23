@@ -297,11 +297,35 @@ class CheckTimeout(unittest.TestCase):
                                       capture_output=True, text=True, check=True)
                 return eval(done.stdout)
             self.assertEqual(argv('test', '-p', 'rondata', 'x'),
-                             ['--cpu', '8', '--memory-mib', '32768', '--test-count-timeout', '--',
+                             ['--cpu', '8', '--memory-mib', '32768', '--exit-line', 'check', '--test-count-timeout', '--',
                               'cargo', 'test', '--jobs', '8', '-p', 'rondata', 'x'])
             self.assertEqual(argv('build', '--release'),
-                             ['--cpu', '8', '--memory-mib', '32768', '--',
+                             ['--cpu', '8', '--memory-mib', '32768', '--exit-line', 'check', '--',
                               'cargo', 'build', '--jobs', '8', '--release'])
+
+    def test_check_sh_s_last_line_is_the_run_s_own_exit(self):
+        # Item 5587: a lane backgrounded `check.sh test …; echo exit $?` and
+        # the harness read the `echo`'s 0. The run's log says its own exit.
+        import os
+        import subprocess
+        root = Path(__file__).resolve().parents[2]
+        with tempfile.TemporaryDirectory() as d:
+            cargo = Path(d) / 'cargo'
+            env = dict(os.environ, PATH=f'{d}:{os.environ["PATH"]}', RON_NO_ADMISSION='1')
+            for body, code in (('echo "test x ... FAILED"; exit 101', 101), ('echo ok', 0), ('kill -9 $$', None)):
+                cargo.write_text(f'#!/bin/sh\n{body}\n')
+                cargo.chmod(0o755)
+                with self.subTest(body=body), (Path(d) / 'log').open('w') as log:
+                    done = subprocess.run(['zsh', 'tools/check.sh', 'test', '-p', 'fixed'], cwd=root, env=env,
+                                          stdout=log, stderr=subprocess.STDOUT)
+                    last = (Path(d) / 'log').read_text().splitlines()[-1]
+                    self.assertEqual(last, f'check exit {done.returncode}')
+                    if code is None:
+                        self.assertNotEqual(done.returncode, 0)
+                    else:
+                        self.assertEqual(done.returncode, code)
+        # The probe's output is read by programs, and carries no such line.
+        self.assertNotIn('--exit-line', (root / 'tools/check.sh').read_text().split('export CARGO_BUILD_JOBS')[0])
 
     def test_check_sh_probe_runs_a_built_example_on_one_slot(self):
         # The pass of 2026-12-10 (DECISIONS 181 §3): `check.sh` reserves

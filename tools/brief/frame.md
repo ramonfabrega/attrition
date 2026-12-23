@@ -511,7 +511,8 @@ lane gate carries every lobby's `first_parting`** (1910, 2000).
   window's first block or the gap's; **a new record kind in a window
   runs the `coverage` tests** (1601).
 - **Your test run is `zsh tools/check.sh test …`** (2763), one filter a
-  run (1551); **a built example is `zsh tools/check.sh probe <name> …`,
+  run (1551), **read its log's last line, `check exit <n>`** (3327);
+  **a built example: `zsh tools/check.sh probe <name> …`,
   one slot** (5148); **kill a gate by `Gate pid:`, never `pkill -f`**
   (1527, 1713).
 - **A probe goes in behind one env guard, in one commit reverted
@@ -561,8 +562,7 @@ lane gate carries every lobby's `first_parting`** (1910, 2000).
   `--keep-conflicts` on a conflict, keep both, commit (1161); **a `Base
   moved:` past the paperwork and row lists is an update and a second
   gate; on row lists alone, the line's steps, then land** (3341, 3366,
-  3401, 3694); a re-pinned count is the merged tree's (1151). **`check.sh` exits as
-  cargo does, never a pipe's** (3327); **paperwork guards run under
+  3401, 3694); a re-pinned count is the merged tree's (1151). **Paperwork guards run under
   `--lane`** (3373); **never delete under `~/ron-data`** (3375).
 - **Constants and widenings are yours to pin, a row your rule moved too (`repin_held.py --row N --write`;
   161 §2); the queue's lines mine**: what books and parks, the next word by frame and delta.

@@ -726,6 +726,8 @@ def main():
     parser.add_argument('--drain', action='store_true',
                         help='keep each slot as it frees until the lease holds them all (Lease.try_drain): the '
                              "booking gate's quiet clock, a lease of the whole host")
+    parser.add_argument('--exit-line', metavar='NAME',
+                        help='end with the line `NAME exit <code>` on stderr, the code this exits with (check.sh)')
     parser.add_argument('command', nargs=argparse.REMAINDER)
     args = parser.parse_args()
     if args.status:
@@ -746,12 +748,16 @@ def main():
     if not command or args.timeout <= 0:
         parser.error('a command and positive timeout are required')
     try:
-        return supervise(command, directory=args.directory, cpu=args.cpu,
+        code = supervise(command, directory=args.directory, cpu=args.cpu,
                          memory_mib=args.memory_mib, limit_mib=args.limit_mib, timeout=args.timeout,
                          drain=args.drain)
     except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as exc:
         print(f'resource budget: {exc}', file=sys.stderr)
-        return 125
+        code = 125
+    if args.exit_line:
+        # What the shell reads of `code`: its low byte.
+        print(f'{args.exit_line} exit {code & 0xff}', file=sys.stderr, flush=True)
+    return code
 
 
 if __name__ == '__main__':
