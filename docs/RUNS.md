@@ -55430,4 +55430,22 @@ The driver's ranges take for the row's next leaf once items 5583 and 5587 are bo
 - In place, `~/ron-golden/run2924/map-7/`: `gamelog.txt`, 2,114,697 bytes, SHA-256 `035eeef698086cb5c977930032e7d41a2ce69a62b1c466f3b696f9673bc807f2`; `frame-snapshot.bin`, 938,566,148 bytes, SHA-256 `5aa0014d961aafc3dc863e1c8eb7d01c8c499f41d12183cf59e5ea2c600051c4`; `rontrace.log`, 109,833,440 bytes. Filed with `filerun.py run2924 strip-market-photo-4528`.
 - The photograph, 4529's draw: `~/ron-golden/run2924-4528.png`, SHA-256 `2dc474706ae7619a8a891d5ad500be1db5149375594bc6d6bc3d5d80ca1f0121`, tagged sRGB; its TGA `~/ron-data/lab-experiments/2026-12-23-item-5595/run2924-4528.tga`.
 
-**What it holds**: `RUN2924_MARKET` (`client::driven::grid`), 12,692 of 12,720. **run2925, the infrastructure's, was not taken**: the console was touched (`away.sh` exit 1) at two askings and lane 1 was held at the third; the take is parked with its script (5595a).
+**What it holds**: `RUN2924_MARKET` (`client::driven::grid`), 12,692 of 12,720. The infrastructure's is run2925, below.
+
+## run2925 — run2882's line held on its packet's frame: the original's photograph of the open infrastructure (2026-12-23, item 5598, `commander`)
+
+`docs/CLIENT_INPUT.md` §139. **What the disk could not answer**: run2882's packet holds `flags` 6 and no picture, and no photograph on disk holds the infrastructure open. run2924's line with `--bindkey OPTION_TOGGLE_IFACE_INFRA=124` and `--timeout 120`, and `poolshot.py run2925 4528 --map 7` beside it; `RON_CAPTURE_LANE=1`, `--pace real`, `away.sh` at 1,427 s. Item 5595's lane was refused it three times (its journal).
+- **The run**: lane 1, launched 18:22:12 −05:00. A paused take, it ran to its timeout as run2924's did (`waitrun.sh` exit 2, no receipt's success, the settings restored); its last frame is 4,528. `samegame.py` against run2882: 3 (4526..4528) frames in common, 0 differing.
+- In place, `~/ron-golden/run2925/map-7/`: `gamelog.txt`, 2,114,697 bytes, SHA-256 `b2795048611b76f19244e7a1a46c259efaaca49fff893a4ea035c08f7c750a19`; `frame-snapshot.bin`, 903,962,920 bytes, SHA-256 `f2cf821b68e3866ea61084cb7f79ec1bd24895743535aaaa40bcb5e4174fafe9`; `rontrace.log`, 99,024,704 bytes. Filed with `filerun.py run2925 strip-infra-photo-4528`.
+- The photograph, 4529's draw: `~/ron-golden/run2925-4528.png`, SHA-256 `343f5a8b1a6511669429038b39bf8c6a4b18ea111f5efc1c55cc9958a4dc8ecb`, tagged sRGB.
+
+**What it holds**: the area's six rows by eye, for item 5598: food 0/0, timber 4/4, metal 0/0, oil 0/0, wealth 0/0, knowledge 0/0, the count white and the most grey.
+
+## run2926 — parity held out, thirty-ninth, row 2027: every line's ranges from 18,383, to 18,637, fast (2026-12-23, `commander`)
+
+The driver's ranges take for the row's next leaf once item 5591 is built. The file: `~/ron-golden/recordings/item5531-row2027-24000.rcx`, 68,578 bytes, SHA-256 `05f2ea851777d598d8769bd18107269835df46c931c54b1d622e1f84598d2f70`. The take: the driver's take for row 2027's next leaf, beside four lanes at a host load of 50, by `tools/pass_takes.sh`, `--end-frame 18637`, the defines `RON_CHECKSUMS`, `RON_RANGES`, `RNG_MASK=0xfff`, `RNG_FROM=18383`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 17:53:41 −05:00, exited 18:02:22 (521 s launch to exit, 35.8 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 18,638 frames, last frame 18,637, `ended_early` false. Map 12. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- **Against its file's other takes** (`takes_agree.py --of`): against run2893, 18638 frames shared, to 18636: agree on every one; against run2901, 6159 frames shared, to 6157: agree on every one; against run2913, 7550 frames shared, to 7548: agree on every one; against run2921, 7806 frames shared, to 7804: agree on every one.
+- In place, `~/ron-golden/run2926/map-12/`: `gamelog_p.txt`, 5,075 bytes, SHA-256 `1b8034b6e004c4b6efc2b99ebd7e5774f81d187cd01b6c49e20119dc341e04cb`; `rontrace.ranges`, 975,596,900 bytes in 1 piece(s); `rontrace.log`, 488,425,632 bytes.
+
+**What it holds**: the leaf, for item 5593. **Printed** (`print_ranges`, on item 5591's build, states 18,386 to 18,388): 18,386 agrees; on 18,387 `units` and `guys`, slot 3's record 71 (type 311) and slot 4's record 124 (type 310) alone, and `world`'s `seen3` with them. Theirs keeps record 71 at (24600, 54936) and flies record 124 to (24313, 55158); ours puts them at (24639, 54906) and (24294, 55173), moved apart.

@@ -43,7 +43,7 @@ Lobby: the page sets 164 of 164 lobbies · starts 164 of 164, walked 600 frames 
 Hud: buttons mint the clicked file byte for byte, 2 of 2 keyed orders · the transport press 4 of 4 (4357) · the panel equals run1568's dump, 628 of 628 values · the bar equals the LEADERDATA record, 57,420 of 57,420 values · the clock reads the photographs' time, 3 of 3, and Game::tick on 109 of 109 packets · a wounded unit's panel equals run1571's dump, 840 of 840 values · the HUD draws the panels, 103 of 103 buildings and 36 of 36 citizens' pages, 2,711 of 2,711 buttons, paged as theirs, 468 of 468 states, the idle arms held on 3 packets, the standard panel 398 of 398 buttons, the picks 24 of 24 (4334 to 4349)
 Play: 31 of 32 rows held by a test
 Recording: 50 of 50 round-tripped · the original plays ours: GreatLakes 24,000 of 24,000 frames in lockstep (run1560) · with a person's orders (move_to, queue_up, build): 24,000 of 24,000 frames in lockstep, 299 records whole, each order's effect equal on both sides (run1561, run1561a) · right presses: 300 of 300 frames, each effect equal (run1568) · a box: 300 of 300 (run1569) · an attack: 6,900 of 6,900 frames, 210 records whole, the blow's hits equal (run1571) · a follow: 6,900 of 6,900 (run1573) · a gather point: 7,000 of 7,000 frames, 300 records whole (run1598) · a chat: 7,000 of 7,000 (run1599) · a pause: 7,000 of 7,000 draws, 300 of 300 records whole (run1601) · sell and buy: 7,000 of 7,000 draws, 300 of 300 records whole (run1604) · a city's gather: 7,000 of 7,000, 300 of 300 (run1605) · an unqueue: 7,000 of 7,000, 300 of 300, the capital's queue equal (run1606) · a repeated group: 7,000 of 7,000, 300 of 300 (run1607) · a city's rename: 7,000 of 7,000, 300 of 300 (run1609) · a hot key: 7,000 of 7,000, 300 of 300, slot 0's group 1 equal before and after (run1610, run1611) · a garrison: draws 7,000 of 7,000, the Citizen inside `0/2000` on 6767 on both sides, 300 of 300 records (run1613; 4277) · a buildmask: draws 7,000 of 7,000, the capital's mask and re-queue equal, 300 of 300 records (run1614; 4277) · a come_out: 7,000 of 7,000 frames, 300 of 300 records, the Citizen's exit equal on 6781 (run1616) · a stance: 7,000 of 7,000, 300 of 300 (run1617) · the console's ai off: 7,000 of 7,000, 300 of 300, slot 1's Citizens' retarget equal on 6982 (run1618) · a disband: draws 7,000 of 7,000, 300 of 300 records, the corpse equal (run1623) · an auto-explore: draws 7,500 of 7,500, 700 of 700 records whole, the Scout's path equal from 6819 (run1627) · the picks (follow, gather, attack): 7,500 of 7,500, 700 of 700, each effect equal (run1656) · the picks' other arms (the Move pick's ground order, the guard, the ground `ATTACK_TO`, `BUILD_AT` on a Farm site): 7,500 of 7,500, 700 of 700, 40 of 40 effects (run1663) · a minted `set_transport`: 7,500 of 7,500, 700 of 700, no effect at level 0 on both sides (run1668) · a repair after an attack: 8,500 of 8,500, each effect equal (run1679)
-Checksum: instrument 15 of 15 lines (run1562 f91) · state 9 of 12 lines, 425,499 of 425,499 bytes · packets 107 of 204 · lines 1,053 of 1,053
+Checksum: instrument 15 of 15 lines (run1562 f91) · state 9 of 12 lines, 425,499 of 425,499 bytes · packets 107 of 206 · lines 1,053 of 1,053
 
 **Opener: the tranche (`commander`), off the pass of 2026-12-23, second.** The note is `~/Library/Caches/attrition/handover/opener-commander-1236.md`; the record is `docs/audit/2026-12-23-fable-pass-forty-fifth.md` and the decisions entry 212. Parity's seats take 5590 and 5591 first; the client's 5595 and 5589. **`Attrition.app` stays as built from 481b08811** until Ramon says to rebuild or that a game is done. The next mint is 5598, the next run 2924.
 
@@ -70,13 +70,14 @@ each puts a move above it, ours to (50568, 11112), theirs to (50520, 11112), and
 The first act is the search that picks the spot for an aircraft against a building, and the term worth 48 in x. Its count is
 row 2027's first parting, 7,555 → the next.
 
-5593. **Row 2029: two helicopters of two players pass, and ours pushes them apart** (a rules item, scoped; RECGAME §238; a
-parity seat). `units` and `guys` on 22,348 (run2923's ranges, 22,344 to 22,598), two records and nothing else: slot 0's 2248
-(record 102, type 310), in range of its target and standing at (34488, 52008), and slot 2's 2768 (record 75, type 311), on a
-move to (41448, 54168), at (34161, 52073), 333 away. On 22,347 every field of both agrees. On 22,348 theirs leaves 2248
-where it was and flies 2768 on by (72, 21) with its heading kept; ours moves 2248 by (23, -4) and lays 2768 (-47, 9) off
-theirs, both along the line that joins the two, and turns 2768 away. The first act is the test that has theirs leave the
-pair alone. Its count is row 2029's first parting, 22,348 → the next.
+5593. **Rows 2029 and 2027: a Helicopter pushes an Attack Helicopter, and the original looks for its own type alone** (a
+rules item, scoped; RECGAME §238; a parity seat). On 22,348 of row 2029 (run2923's ranges, 22,344 to 22,598) slot 0's 2248
+(record 102, type 310) and slot 2's 2768 (record 75, type 311); on 18,387 of row 2027 (run2926's, 18,383 to 18,637) slot 3's
+2040 (record 71, type 311) and slot 4's 2354 (record 124, type 310). Theirs leaves each pair alone; ours sets it 48 apart.
+The search under `Unit::work@0060d180`'s tail passes filter 1, whose arm in `Search::valid_filter@0067dbb0` asks `is`
+strictly (`67dbcc`), and ours' `nearest_of_own_type` (`air.rs`) asks the line. The first act is that boolean, red on both
+leaves; then every site of ours that answers for a filter 1 or 2. Its count is the two first partings, 22,348 and 18,387 →
+the next.
 
 5586. **Two of the human's orders leave a field ours does not: `form` a member's flag, `recall` its group's `form`** (a rules item,
 scoped; RECGAME §233; a parity seat). Row 2024 on 15,161, the state after slot 0's `form { form: 1, rotate: 0, queued: 2 }`
