@@ -451,10 +451,6 @@ impl Sim {
         (0..self.territory.players.len()).map(|p| p as Player)
     }
 
-    pub(crate) fn player_alive(&self, p: Player) -> bool {
-        !self.leaders.defeated[p as usize]
-    }
-
     // ------------------------------------------------------------------
     // blocked_site
     // ------------------------------------------------------------------

@@ -13190,6 +13190,18 @@ fn a_computer_s_city_sounds_its_own_all_clear_when_no_stranger_is_in_sight() {
         "a stranger in sight holds the bell"
     );
 
+    // Past ten cells the search walks the leaders, `& 1` (`find@0065c6b0:84`):
+    // a defeated leader's unit is a stranger still (item 5544).
+    let mut wide = sim.clone();
+    wide.cities.nation[0].indians = true;
+    wide.tables.tuning.indians_city_radius = 40;
+    assert!((wide.radius_of(c) * 0xc0 + 0x2ff) / 0x300 >= 10);
+    for defeated in [false, true] {
+        wide.leaders.defeated[1] = defeated;
+        wide.city_all_clear_due(b, c, due);
+        assert!(wide.cities.cities[c].alarm, "defeated {defeated}");
+    }
+
     // The stranger walks off, far past the radius.
     assert!(sim.set_new_location(stranger, tile_pos(90, 90), true));
     sim.city_all_clear_due(b, c, due + 1);
