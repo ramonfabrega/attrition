@@ -80,6 +80,7 @@ fn an_airbase_s_zero_limit_admits_a_helicopter_s_garrison() {
         who: 0,
         army: None,
         pushed: None,
+        scratch: None,
         list: vec![u],
     };
     s.group_action_garrison(&g, base, QueuePos::Last);

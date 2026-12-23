@@ -79,6 +79,7 @@ impl Sim {
                     who,
                     army: None,
                     pushed: Some(i),
+                    scratch: None,
                     list: self.orders.pushed[i].list.clone(),
                 };
                 let v = self.group_compute_speed(&g);
@@ -622,6 +623,9 @@ impl Sim {
     /// to read, and the original's `(-1, -1)` initialiser is what a
     /// never-moved group holds.
     pub(crate) fn group_o(&self, g: &Group) -> Pos {
+        if g.scratch.is_some() {
+            return Pos::new(0, 0);
+        }
         self.gstate(g).map_or(Pos::new(-1, -1), |st| st.o)
     }
 
@@ -764,7 +768,7 @@ impl Sim {
     /// which `get_open_slot` hands out after the AI scripts' building groups;
     /// item 1863 had the army's own number, which parted by one to four slots).
     /// A record with no slot yet falls back to its own number.
-    pub(super) fn group_id(&self, g: &Group) -> i32 {
+    pub(crate) fn group_id(&self, g: &Group) -> i32 {
         let who = i32::from(g.who);
         match (g.army, g.pushed) {
             (Some(s), _) => {
@@ -780,7 +784,7 @@ impl Sim {
             (None, Some(i)) => {
                 who * 64 + self.orders.pushed[i].state.pool.map_or(i as i32, i32::from)
             }
-            (None, None) => -1,
+            (None, None) => g.scratch.map_or(-1, |s| s.id),
         }
     }
 
@@ -1005,7 +1009,10 @@ impl Sim {
 
     /// `GroupData::facing` — the mirror flag the layout reads.
     pub(super) fn group_facing(&self, g: &Group) -> bool {
-        self.gstate(g).is_some_and(|st| st.facing)
+        match g.scratch {
+            Some(s) => s.facing,
+            None => self.gstate(g).is_some_and(|st| st.facing),
+        }
     }
 
     /// The group this unit belongs to, if any — the original's

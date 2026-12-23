@@ -1979,6 +1979,7 @@ impl Sim {
             who,
             army: None,
             pushed: None,
+            scratch: None,
             list: Vec::new(),
         };
         self.group_add(&mut g, first);

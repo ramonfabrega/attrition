@@ -737,6 +737,7 @@ fn the_group_cap_is_flag_zero_s_and_an_action_order_is_exempt() {
         who: 1,
         army: None,
         pushed: None,
+        scratch: None,
         list: vec![fast, slow],
     };
     assert!(s.push_group(&mut g, true));

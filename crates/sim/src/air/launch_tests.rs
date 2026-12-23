@@ -1,7 +1,7 @@
 use crate::combat::{self, Obj};
 use crate::groups::group::{Flight, Group};
 use crate::movement::Angle;
-use crate::orders::{Body, flag};
+use crate::orders::{Body, QueuePos, flag};
 use crate::territory::attrition::Domain;
 use crate::world::Pos;
 use crate::{Player, Sim, Unit, UnitType};
@@ -108,6 +108,7 @@ fn group_of(who: Player, list: &[usize]) -> Group {
         who,
         army: None,
         pushed: None,
+        scratch: None,
         list: list.to_vec(),
     }
 }
@@ -1492,4 +1493,104 @@ fn a_patrol_s_look_finds_a_finished_enemy_building_and_never_a_site() {
         None,
         "PLACED alone does not open the tile"
     );
+}
+
+/// A land type that walks and fights.
+fn walker_type(s: &mut Sim) -> usize {
+    let mut t = UnitType {
+        hits: 100,
+        combat: combat::Profile {
+            attack: 15,
+            uber_size: 1,
+            ..combat::Profile::default()
+        },
+        ..UnitType::default()
+    };
+    t.cols.role |= crate::ai::ai_load::role::ROLE_MILITARY;
+    s.add_unit_type(t)
+}
+
+fn spawn(s: &mut Sim, who: Player, ty: usize, p: Pos) -> usize {
+    let index = i16::try_from(s.units.len()).unwrap();
+    let mut u = Unit::new(who, index, p, 100);
+    u.ty = Some(ty);
+    u.on_map = true;
+    u.movement.speed = 25;
+    s.add_unit(u)
+}
+
+/// **A patrol given to planes and walkers together is two orders** (item
+/// 5559, `docs/RECGAME.md` §220): `Group::action_air_patrol@007029d0`
+/// copies the members into two groups on the stack that carry this one's
+/// `id` and `facing`, sends the planes on the patrol and the rest on a
+/// `MOVE_TO`. The march is laid out off a cleared record: its orders' id
+/// ends in 0 whatever the group's `order_num`, and the group's own record
+/// takes no `o`, `order_num` or table from it. run2884's units `0/22` and
+/// on, 7,901. Made to fail with the walkers given nothing, with the march
+/// ordered on the group's own record, and with an id of -1.
+#[test]
+fn a_mixed_group_s_patrol_flies_the_planes_and_marches_the_rest() {
+    let mut s = sim();
+    let (base, _) = base_and_target(&mut s);
+    let plane = fighter_inside(&mut s, base, 0);
+    let at = s.buildings[base].pos;
+    let t = walker_type(&mut s);
+    let walkers: Vec<usize> = (0..3)
+        .map(|i| spawn(&mut s, 0, t, Pos::new(at.x + 1200 + 144 * i, at.y + 1200)))
+        .collect();
+    let mut g = group_of(0, &[walkers[0], plane, walkers[1], walkers[2]]);
+    assert!(s.push_group(&mut g, true));
+    {
+        let st = s.gstate_mut(&g).unwrap();
+        st.order_num = 7;
+        st.facing = true;
+    }
+    let to = Pos::new(at.x + 4800, at.y + 2400);
+    s.group_action_patrol(&g, to, QueuePos::New);
+    let (p, _) = patrol_of(&s, plane);
+    assert_eq!((p.points[0], p.home), (to, Some(Obj::Building(base))));
+    let id = crate::groups::group::group_move_id(s.group_id(&g), s.frame, 0);
+    for &w in &walkers {
+        assert_eq!(s.units[w].orders.len(), 1, "one order on {w}");
+        let gm = match s.units[w].orders[0].body {
+            Body::Move(ref m) => m.group.expect("a group's move"),
+            ref b => panic!("{w}: not a march: {b:?}"),
+        };
+        assert_eq!((gm.id, gm.orig), (id, to));
+        assert_eq!(s.order_type(w), crate::orders::index::GROUP_MOVE);
+    }
+    let st = s.gstate(&g).unwrap();
+    assert_eq!((st.order_num, st.form, st.facing), (7, -1, true));
+    assert_ne!(st.o, to, "the march is not the record's");
+    assert_eq!(g.list.len(), 4, "nobody leaves the group");
+}
+
+/// **A walker inside a building splits the march again** (item 5559):
+/// `action_move_near@00704990`'s first pass pushes the walkers as a group
+/// of their own and the host as another, and clears the stack copy, whose
+/// `facing` 0 is what [`Sim::group_action_air_patrol`] hands the group.
+#[test]
+fn a_garrisoned_walker_in_the_mixed_group_splits_the_march_and_clears_facing() {
+    let mut s = sim();
+    let (base, _) = base_and_target(&mut s);
+    let plane = fighter_inside(&mut s, base, 0);
+    let at = s.buildings[base].pos;
+    let t = walker_type(&mut s);
+    let out = spawn(&mut s, 0, t, Pos::new(at.x + 1200, at.y));
+    let within = spawn(&mut s, 0, t, at);
+    s.units[within].inside = Some(base);
+    s.units[within].on_map = false;
+    let mut g = group_of(0, &[out, plane, within]);
+    assert!(s.push_group(&mut g, true));
+    let pool = s.units[plane].group_ptr;
+    s.gstate_mut(&g).unwrap().facing = true;
+    s.group_action_patrol(&g, Pos::new(at.x + 4800, at.y), QueuePos::New);
+    assert_eq!(s.units[out].orders.len(), 1, "the one outside marches");
+    assert!(s.units[within].orders.is_empty(), "the one inside does not");
+    assert_ne!(
+        s.units[out].group_ptr, pool,
+        "it left for a group of its own"
+    );
+    assert_eq!(s.units[plane].group_ptr, pool);
+    assert!(!s.gstate(&g).unwrap().facing);
 }

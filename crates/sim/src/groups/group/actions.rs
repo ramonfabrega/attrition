@@ -892,18 +892,19 @@ impl Sim {
             // raiders it pushes out of the army on 8186 are `group 65` in
             // the dump and held no group at all here (`docs/ORDERS.md`
             // §16).
-            let grouped = (self.gstate(g).is_some() || self.seat_of(u).is_some())
-                && matches!(kind, MoveKind::MoveTo | MoveKind::AttackTo)
-                && !self.is_modern_infantry(u)
-                && !(self.units[u].ty.is_some_and(|t| {
-                    self.tables.unit_types[t]
-                        .cols
-                        .is(crate::ai::ai_load::role::ROLE_SCOUT)
-                }) && !self.ai_driven(g.who))
-                && g.num() >= 2
-                && !self.units[u].in_danger
-                && self.group_domain(u) != Domain::Sea
-                && form != 9;
+            let grouped =
+                (self.gstate(g).is_some() || g.scratch.is_some() || self.seat_of(u).is_some())
+                    && matches!(kind, MoveKind::MoveTo | MoveKind::AttackTo)
+                    && !self.is_modern_infantry(u)
+                    && !(self.units[u].ty.is_some_and(|t| {
+                        self.tables.unit_types[t]
+                            .cols
+                            .is(crate::ai::ai_load::role::ROLE_SCOUT)
+                    }) && !self.ai_driven(g.who))
+                    && g.num() >= 2
+                    && !self.units[u].in_danger
+                    && self.group_domain(u) != Domain::Sea
+                    && form != 9;
             // **The order follows the Form's leader, not `find_leader`'s**
             // (item 4992, `docs/RECGAME.md` §18.3): `705f04`–`705f0e` read
             // `list[form+0x34]`, `Form::categorize`'s pick, into the order's
@@ -1036,7 +1037,7 @@ impl Sim {
         form: i32,
         width: i32,
     ) {
-        let facing = self.gstate(g).is_some_and(|state| state.facing);
+        let facing = self.group_facing(g);
         match part.first() {
             Some(&Obj::Building(first)) => {
                 let owner = self.buildings[first].owner;
@@ -1277,6 +1278,7 @@ impl Sim {
             who: g.who,
             army: g.army,
             pushed: g.pushed,
+            scratch: None,
             list: Vec::new(),
         };
         // `0070d830`'s loops ask vslot `+8` (the slot's bit) and `+0xbc`,
@@ -1479,6 +1481,7 @@ impl Sim {
             who: g.who,
             army: None,
             pushed: None,
+            scratch: None,
             list: Vec::new(),
         };
         for &m in &g.list {
@@ -1734,9 +1737,10 @@ impl Sim {
     /// `GroupPatrolOrder` from it to the click, with the group's id, its
     /// own index and the leader. `order_num` steps once after the loop.
     ///
-    /// SEAMS, none of which a player's command on land units reaches:
-    /// a plane leader or any plane member hands the whole call to
-    /// `action_air_patrol`, which returns here; the `QUEUE_LAST` arm reads
+    /// A plane leader or any plane member hands the whole call to
+    /// `action_air_patrol` ([`Self::group_action_air_patrol`]).
+    ///
+    /// SEAMS, none of which a player's command on land units reaches: the `QUEUE_LAST` arm reads
     /// [`Self::group_loc_to`] and appends the click to each member's
     /// existing patrol (`update_patrol_order`) instead of issuing one —
     /// here it issues; a member off the map with type flag `0x20` gets a
@@ -1804,18 +1808,54 @@ impl Sim {
     /// not the command's. run1505's Fighter `0/6`, flying home on its strafe:
     /// one `AIRPATROLORDER` over (7680, 11520), home `0/2007`, on 682.
     ///
-    /// SEAMS, none of which run1505 reaches: a group with members that are
-    /// not planes is split, the planes recurse and the rest take
-    /// `action_move_to(MOVE_TO)`, here the others take nothing; a plane
-    /// already on an `AIR_PATROL` under `QUEUE_LAST` appends the point to
+    /// **A group with a member that is no plane is split** (item 5559,
+    /// `docs/RECGAME.md` §220): each open member is `Group::add`ed to one of
+    /// two groups on the stack, the planes' and the others' (`702b48`,
+    /// `702be4`), which carry this group's `id` and `facing` ([`Scratch`])
+    /// and an otherwise cleared record. The planes' runs this function
+    /// again, the others' takes `action_move_to(x, y, queue, 0, 0, MOVE_TO,
+    /// 0, −1, −1, 0)`, and the `facing` that move leaves on its copy is
+    /// written back: the group's own, or 0 where the move split again and
+    /// cleared the copy. run2884's 7,901 and run2885's 6,701.
+    ///
+    /// SEAMS: a plane already on an `AIR_PATROL` under `QUEUE_LAST` appends the point to
     /// its arrays (see [`crate::orders::PATROL_POINTS`]), here it is given
-    /// a new patrol; the empty-tank feedback is the interface's alone; the
+    /// a new patrol (no package of a scored file sends one: item 5559's 70
+    /// are `QUEUE_NEW`); the empty-tank feedback is the interface's alone; the
     /// scenario's `ignore_orders` filter.
-    pub fn group_action_air_patrol(&mut self, g: &Group, to: Pos, _queue: QueuePos) {
+    pub fn group_action_air_patrol(&mut self, g: &Group, to: Pos, queue: QueuePos) {
+        let part = || Group {
+            scratch: Some(Scratch {
+                id: self.group_id(g),
+                facing: self.group_facing(g),
+            }),
+            ..Group::stack(g.who)
+        };
+        let (mut planes, mut rest) = (part(), part());
+        for &m in &g.list {
+            if self.units[m].open() {
+                let to = if self.is_plane(m) {
+                    &mut planes
+                } else {
+                    &mut rest
+                };
+                self.group_add(to, m);
+            }
+        }
+        if !rest.list.is_empty() {
+            self.group_action_air_patrol(&planes, to, queue);
+            let cleared = self.group_is_on_map(&rest) && self.split_move_group(&rest, to).is_some();
+            let facing = !cleared && self.group_facing(&rest);
+            let kind = MoveKind::MoveTo;
+            self.group_action_move_to(&rest, to, queue, false, Angle(0), kind, false);
+            if let Some(st) = self.gstate_mut(g) {
+                st.facing = facing;
+            }
+            return;
+        }
         let to = self.restrict_pos(to);
         for &m in &g.list {
             if !self.units[m].alive() || !self.is_plane(m) {
-                crate::seam!("air_patrol_non_plane", self.units[m].alive());
                 continue;
             }
             let busy = self.is_busy(m);
