@@ -46,7 +46,7 @@ pub const BACK: u32 = 256;
 /// 1.41 (`__real_3fb47ae1`), halved, by the inverse of the half
 /// angle's tangent. That is the packets' own bits at 60 and 90 cells, and
 /// one last bit off `init_camera`'s own run at 38 of the 91 widths of 30 to
-/// 120 (item 5576; [`map_quad`]'s corners agree at all of them). The rest is the
+/// 120 (item 5576; [`quad`]'s corners agree at all of them). The rest is the
 /// packet's. [`tests`] pins the texture's orientation by it, which
 /// [`background_camera`] keeps, and [`blips`] projects through it (item
 /// 4601). The near and far planes scale with the width, an assumption that
@@ -97,7 +97,7 @@ pub fn origin(size: (i32, i32)) -> (i32, i32) {
 /// compute_fog_destination_verts@008cbcd0` lays `mouse_check_verts` and
 /// `verts` at every layout. The left corner stands on the half pixel, so
 /// the camera's last bit says 79 or 80, and no rule by size does.
-pub fn map_quad(size: (i32, i32), extent: (i32, i32)) -> [(i32, i32); 4] {
+pub fn quad(size: (i32, i32), extent: (i32, i32)) -> [(i32, i32); 4] {
     thread_local! {
         /// The last map's, in the window: a frame asks it a cell at a time.
         static LAID: std::cell::Cell<Option<Laid>> = const { std::cell::Cell::new(None) };
@@ -123,20 +123,15 @@ pub fn map_quad(size: (i32, i32), extent: (i32, i32)) -> [(i32, i32); 4] {
 type Laid = ((i32, i32), [(i32, i32); 4]);
 
 /// A map of 60 cells a side, run1564's.
+#[cfg(test)]
 const SIXTY: (i32, i32) = (60 * CELL, 60 * CELL);
-
-/// [`map_quad`] of the 60 by 60 map, for `App::map_refuses`, which asks its
-/// bounds alone.
-pub fn quad(size: (i32, i32)) -> [(i32, i32); 4] {
-    map_quad(size, SIXTY)
-}
 
 /// The two triangles' corners as `(screen, uv)`, each texcoord a corner of
 /// the unit square: top-right-bottom, then top-bottom-left.
 type Corner = ((f32, f32), (f32, f32));
 
 fn triangles(size: (i32, i32), extent: (i32, i32)) -> [[Corner; 3]; 2] {
-    let q = map_quad(size, extent).map(|(x, y)| (x as f32, y as f32));
+    let q = quad(size, extent).map(|(x, y)| (x as f32, y as f32));
     let (t, r, b, l) = (q[0], q[1], q[2], q[3]);
     [
         [(t, (0.0, 0.0)), (r, (1.0, 0.0)), (b, (1.0, 1.0))],
@@ -164,7 +159,7 @@ pub fn to_screen(size: (i32, i32), extent: (i32, i32), x: i32, y: i32) -> (f32, 
 /// The minimap's window in pixels: the `render_width` and `render_height`
 /// run1061's printed order names, of nine sizes tried
 /// (`docs/CLIENT_INPUT.md` §120.2).
-const WINDOW: (i32, i32) = (317, 159);
+pub const WINDOW: (i32, i32) = (317, 159);
 
 /// **Minimap to world** (item 5557, `docs/CLIENT_INPUT.md` §127): the world
 /// point under the whole pixel `(x, y)`, through the minimap's own camera as
@@ -184,8 +179,8 @@ pub fn to_world(size: (i32, i32), extent: (i32, i32), x: i32, y: i32) -> (i32, i
 /// the lower left edge out (`docs/CLIENT_INPUT.md` §120.1). The walk asks
 /// it inside the window's rectangle alone, right and bottom not in, so the
 /// quad's right and bottom corners are not the map's (item 5576, §130).
-pub fn on_map(size: (i32, i32), extent: (i32, i32), x: i32, y: i32) -> bool {
-    let q = map_quad(size, extent);
+pub fn on_quad(size: (i32, i32), extent: (i32, i32), x: i32, y: i32) -> bool {
+    let q = quad(size, extent);
     let (left, top) = origin(size);
     if x >= left + WINDOW.0 || y >= top + WINDOW.1 {
         return false;
@@ -199,11 +194,6 @@ pub fn on_map(size: (i32, i32), extent: (i32, i32), x: i32, y: i32) -> bool {
         let near = (p.0 - c.0 * far) / b.0;
         near >= 0.0 && far >= 0.0 && near + far <= 1.0
     })
-}
-
-/// [`on_map`] of the 60 by 60 map, for `App::on_minimap`.
-pub fn on_quad(size: (i32, i32), x: i32, y: i32) -> bool {
-    on_map(size, SIXTY, x, y)
 }
 
 /// **The background's camera** (item 4581): straight down over the whole
@@ -435,7 +425,7 @@ pub fn borders(
         }
     };
     let extent = (cells.0 * CELL, cells.1 * CELL);
-    let q = map_quad(size, extent);
+    let q = quad(size, extent);
     let (x0, x1) = (q.iter().map(|p| p.0).min(), q.iter().map(|p| p.0).max());
     let (y0, y1) = (q.iter().map(|p| p.1).min(), q.iter().map(|p| p.1).max());
     let (Some(x0), Some(x1), Some(y0), Some(y1)) = (x0, x1, y0, y1) else {
@@ -1137,7 +1127,7 @@ pub(crate) mod tests {
             let parting = |extent| {
                 let at = |i: usize| (324 + i as i32 % 323, 908 + i as i32 / 323);
                 (0..theirs.len())
-                    .filter(|&i| on_map(QUAD_FRAME, extent, at(i).0, at(i).1) != theirs[i])
+                    .filter(|&i| on_quad(QUAD_FRAME, extent, at(i).0, at(i).1) != theirs[i])
                     .count()
             };
             assert_eq!(parting(extent), 0, "run{run}, {cells} cells");
@@ -1173,7 +1163,7 @@ pub(crate) mod tests {
 
     /// **The quad at every size** (item 5576): the corners of `init_camera`
     /// and `world_to_console` run at 30 to 120 cells a side
-    /// (`tools/recomp/minimap_quad.py`), in the window's own pixels. Three
+    /// (`tools/recomp/miniquad.py`), in the window's own pixels. Three
     /// quads in all: the left corner is at 79 but for eight sizes, and the
     /// bottom at 158 but for three. The camera's distance is the packets'
     /// at the two sizes the archive holds.
@@ -1185,11 +1175,11 @@ pub(crate) mod tests {
             let l = 79 + i32::from([30, 52, 53, 60, 104, 106, 113, 120].contains(&n));
             let b = 158 + i32::from([50, 100, 107].contains(&n));
             let want = [(159, 0), (317, 80), (b, 159), (0, l)].map(|(x, y)| (left + x, top + y));
-            assert_eq!(map_quad(QUAD_FRAME, extent), want, "{n} cells");
+            assert_eq!(quad(QUAD_FRAME, extent), want, "{n} cells");
         }
         let zoom = |n: i32| minimap_camera((n * CELL, n * CELL)).zoom_distance.to_bits();
         assert_eq!([zoom(60), zoom(90)], [0x4799_2e8d, 0x47e5_c5d3]);
-        assert_eq!(map_quad(QUAD_FRAME, SIXTY), QUAD);
+        assert_eq!(quad(QUAD_FRAME, SIXTY), QUAD);
     }
 
     /// [`to_screen`] puts the map's corners on [`QUAD`], and [`to_world`]

@@ -272,7 +272,7 @@ mod tests {
     #[test]
     fn a_ring_is_cut_at_the_quad_s_edge() {
         let size = super::super::QUAD_FRAME;
-        let q = super::super::quad(size);
+        let q = super::super::quad(size, super::super::SIXTY);
         let mid = ((q[1].0 + q[3].0) / 2, (q[0].1 + q[2].1) / 2);
         let s = strips(size, super::super::SIXTY, mid, 9.0);
         assert_eq!(s.len(), 1);
