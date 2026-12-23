@@ -2043,8 +2043,8 @@ three-seat lobby at style 0, moves every §7 leaf the window reaches but
 (006ec6a0)`; an equal set returns first), which held the word past 1099;
 it is **1150 of 1150 computed** (`run1575_s_word_is_pinned_as_found`).
 Not ported from `set_diplo`: the alliance-break eject, ~~the `ally_mask`
-bits (4206c)~~ (ported by item 4388, below), the third-party message, the alliance's victory test
-(§10.2), `recalc_borders`.
+bits (4206c)~~ (ported by item 4388, below), the third-party message, ~~the alliance's victory test~~
+(ported by item 5529, §10.2), `recalc_borders`.
 
 **Diff-backed (item 4298): the attack deal, computed** off the human's
 window commands on run1629 (inputs, read off the record): `process_treaty 1
@@ -2923,6 +2923,15 @@ Type by caller: 0 conquest (`Game::check_victory (005926b0)`,
 1 wonder, 2 territory, 3 `gain_tech` under VICTORY 9, 4–6 the other arms
 of `process_victory`: 4 the score goal and 5 the income goal, both built by
 item 5484 (`docs/RECGAME.md` §209).
+
+**An alliance that leaves nobody outside it ends the game** (`Leader::set_diplo (006ec6a0)`:116-:137; item 5529). On a
+level of 2, once both `diplos` and the allies' sight are written, the eight slots are walked and each with `flags & 3 ==
+3` that is neither of the two and allied with neither is counted. At none, `victory(this, 0, 0)`, then `semaphore` bit
+0x16, which is `semaphore[2] |= 0x40`, the end `check_victory` sets; the armies' `diplo_change` runs after it. The count
+asks for an ally of *either* side and the cascade for an ally of each winner in turn, so where the allies are not each
+other's a leader can win and then fall. **Diff-backed for two leaders**: run171's `900 ally 1` prints the won bit on both
+in block 901 and closes there, and ours ends on that frame with the same bits (`chapter_eight_ends_on_its_alliance`). The
+stranger, the defeated stranger and the cascade rest on one reading and unit tests.
 
 **`check_victory`'s gate.** Return if `semaphore[0] & 0x40`. Count seated
 humans and live humans (`flags & 0x43 == 3`). If a human lives, or there

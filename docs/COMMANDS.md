@@ -333,9 +333,9 @@ draws. An SP recording has neither.
   `Build::train` …); where a field's meaning matters downstream, the
   mechanic's own document is the authority. The `QueuePos`/`OrderIndex`
   enum values are in `docs/ORDERS.md`.
-- **`marwan` (0x51)** starts/stops something via a `MarwanCommand.start`
-  byte (`process_marwan`, 0x943660) — an EE-era addition (Twitch/Marwan
-  integration?); unread beyond its size.
+- ~~**`marwan` (0x51)** starts/stops something via a `MarwanCommand.start`
+  byte (`process_marwan`, 0x943660); unread beyond its size.~~ Its handler
+  logs and returns, and nothing issues it (item 5529, below).
 - **`begin` (0x01)** is processed as a no-op frame marker
   (`process_begin`); per the no-issuer sweep above it is provably never
   emitted — a vestige.
@@ -345,7 +345,13 @@ draws. An SP recording has neither.
   confirmed by a sweep of all 36 `add_command` callers outside
   `CommandManager`: **nothing emits them at all.** `move_near`, `repair`,
   `board_ship`, `begin` and `cheat_init_unit` are dispatched-but-never-
-  issued — legacy or cut paths. Their wire formats stay pinned by their
+  issued — legacy or cut paths. ~~Five.~~ **Fourteen in all** (item 5529, the
+  pass's reader of 2026-12-22 off the type byte stored ahead of each of the
+  102 `add_command` calls): with them `transport` (0x0d), `check_random`
+  (0x38), `next_check_sum` (0x3a), `cheat_give_techs` (0x3c),
+  `cheat_zero_techs` (0x3d), `cheat_ai_speed_increase` (0x3e),
+  `cheat_ai_speed_normal` (0x3f), `marwan` (0x51), and `console_cmd`, whose
+  append always fails (§4). Their wire formats stay pinned by their
   `process_*` sizes. **A player's repair is not one of them**: it travels as
   `swarm_around` (0x06) with `orders` `REPAIR`, issued by the right-click
   and the Repair pick through `CommandManager::issue_swarm_around@009416b0`

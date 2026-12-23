@@ -18052,8 +18052,13 @@ of the thirty-six batteries):
 | economy | a team's mean income | `:724` | row 2007 |
 | economy | a leader's own income, no teams | `:713` | none: the thirty-eighth's |
 
-**The list is counted** (item 5510, `the_ways_to_an_end_are_counted`): 47 ways,
-31 of `process_victory` and 16 outside it. The 24 this section opened with was
+**The list is counted** (item 5510, `the_ways_to_an_end_are_counted`): ~~47 ways,
+31 of `process_victory` and 16 outside it~~ 49 ways, 31 and 18 (item 5529). **And
+it is held to the export**: each of the 35 calls of `Leader::defeat`,
+`Leader::victory` and `Game::check_victory` sits on a way's line or is one of
+the 12 named as no way of their own (a cascade, a defeat's tail, the console,
+Conquer the World, a dead arm). Until then the count set one hand list against
+another, and two ways were in neither. The 24 this section opened with was
 printed and never asserted, so deleting a way passed. Eight of the 31 are
 branches a finished game's end cannot tell (`UNFIRED`): the ties, a round put
 off, a later round by teams, and the wonder at once with one nation (`:141`).
@@ -18073,6 +18078,8 @@ so a computer that fell earlier another way is not counted:
 | the Tech Race, `VICTORY` 9 | `Leader::gain_tech@006dcb60:1246` | won 3 | none |
 | a resignation | `Player::leave_game@006ee010:47` | 6 | none |
 | a resignation while the capital's clock runs | `:41` | 1 | none |
+| a resignation with the capital lost, `ELIMINATION` other than 1 | `:44` | 1 | none |
+| an alliance that leaves nobody outside it | `Leader::set_diplo@006ec6a0:135` | won 0 | none (run171, by the console) |
 | Global Government, two arms | `lost_a_city:45`, `gain_tech:499` | 1 | none, a `SEAM` |
 | a drop, a scenario's two, the balance test's two | by name in the list | | none, no page |
 
@@ -18101,6 +18108,13 @@ type 0 there is the last unit's.
   reader in play asks `Sim::get_team`. Beside two teamed seats a seat on none
   now reads 8 from frame 0, so slot 0 there is no defender under `GAME_RULES` 8
   (closes 5485a and 5489a). `build_sim` and the army harness seat their teams.
+
+**The two item 5529 added.** The clock starts wherever a capital is lost
+(`Leader::lost_capital@006dc870` asks no `ELIMINATION`) and runs out under 1
+alone, so a resignation can find it running under any; `Sim::resign` has the
+arm. The alliance's is `docs/LEADERS.md` §10.2, built by that item; `TEAM_STYLE`
+0, 8 and 11 alone let one be asked for, and row 2014, the one held-out row
+there, makes none and is unmoved.
 
 The eight declared games still close as `PREDICTED` says.
 
@@ -18330,12 +18344,11 @@ not the logs, most of which are cold. A take scored after it was written is red,
 | a person's, entered by an unscored capture (4) | `eject_all`, `scramble`, `siege_attack`, `stop_spell` | neither |
 | a person's, entered by no trace read (5) | `clear_all`, `clear_tributes`, `demand_tribute`, `reject`, `resign` | mints and arm |
 | the window's clock (2) | `speed_up`, `speed_down` | mints; skipped, since the simulation keeps nothing of it |
-| a person's or the lobby's, not minted (5) | `transport`, `quit`, `speed_set`, `cannon_time`, `chat_set` | neither |
+| a person's or the lobby's, not minted (4) | `quit`, `speed_set`, `cannon_time`, `chat_set` | neither |
 | the minimap's ping (2) | `ping` (entered by an unscored capture), `spline` | neither |
-| nothing issues it (6) | `begin`, `board_ship`, `cheat_init_unit`, `move_near`, `repair`, and `console_cmd`, whose append always fails | `docs/COMMANDS.md` §4, §6 |
-| cheats (7) | `cheat_ai_speed_increase`, `cheat_ai_speed_normal`, `cheat_give_techs`, `cheat_increase_buckets`, `cheat_view_all`, `cheat_zero_buckets`, `cheat_zero_techs` | neither |
-| the net layer's and the log's (6) | `check_random`, `check_sums`, `mp_log`, `next_check_sum`, `turn_data`, `ungraceful_player_drop` | neither |
-| unread (1) | `marwan` | neither |
+| nothing issues it (~~6~~ 14, item 5529) | `begin`, `board_ship`, `cheat_init_unit`, `move_near`, `repair`; `transport`, `check_random`, `next_check_sum`, `cheat_give_techs`, `cheat_zero_techs`, `cheat_ai_speed_increase`, `cheat_ai_speed_normal`, `marwan`; and `console_cmd`, whose append always fails | `docs/COMMANDS.md` §4, §6 |
+| cheats (3) | `cheat_increase_buckets`, `cheat_view_all`, `cheat_zero_buckets` | neither |
+| the net layer's and the log's (4) | `check_sums`, `mp_log`, `turn_data`, `ungraceful_player_drop` | neither |
 
 So the ceiling of what a mint can add without a new arm is **19**, 31 to 50, and
 21 with the clock's two, which test nothing of the simulation.
@@ -18343,7 +18356,7 @@ So the ceiling of what a mint can add without a new arm is **19**, 31 to 50, and
 ### 214.5 What is not established
 
 - **Entered is not covered.** A handler entered once has run one of its arms; which arms is not asked here.
-- The sort's issuers for `transport`, `speed_set`, `cannon_time` and `chat_set` were not read at their call sites, and
+- The sort's issuers for `speed_set`, `cannon_time` and `chat_set` were not read at their call sites, and
   whether a single-player game reaches them is open.
 - "Neither" says the stream has no arm for the package. Whether the simulation has the action under it was not read.
 
@@ -18355,6 +18368,9 @@ So the ceiling of what a mint can add without a new arm is **19**, 31 to 50, and
 **One file carries the eighteen kinds of §214.4 that a mint can add beside `resign`, and each changes our state.**
 `item5522-orders-24000.rcx` (67,014 bytes, SHA-256 `02c54870…4214c41`): 802 packages, the building human's, the war's
 from the first round, and these. Our game is not over at 24,000.
+
+**A second file is minted by the mended rule** (item 5529, §215.3): `item5529-orders-24000.rcx`, 66,963 bytes, SHA-256
+`a312e496…d20c9`, 797 packages. The first stands as it was filed, and its pins with it.
 
 ### 215.1 The lobby is a draft
 
@@ -18400,10 +18416,49 @@ would part on `groups` for an order that did nothing. The replacement is an `att
 **Three part and are level again 100 frames on**: `treaty`, `demand_tribute` and `clear_tributes`, whose rounds end in a
 `clear_all`. The other fifteen are still apart.
 
+**The arm each kind enters** (item 5529). *`held_orders::arm` reads it off the state each command lands on and the state it leaves; the two files' pins
+hold every package's.* A kind that acts by the wrong arm parts a state all the same, so the frames above could not tell.
+
+**The first file's nine `reject`s withdraw nothing.** `CommandPackage::process_reject@00946e90` takes `action_respond`'s
+code 0 when the sender's `agree` is 1 and code 2 otherwise, and at each of the nine `agree` is 0: three land on a proposal
+whose commit is gone, six on a slot nothing was asked of.
+
+**One frame after the `accept` is too late as well.** A commit forces the partner's next pass (`agendas |= 4`), which runs
+in the same tick of ours: on 3,847 the foe has counteroffered (`counteroffer[0]` 1), and `agree` was 0 there in nine rounds
+of nine of a walk that sent it so. So
+the mended rule sends `accept` and `reject` in one package, ahead of the tick, and a second `reject` on the next frame to
+the same slot, for the proposal that is left.
+
+| kind | the second file's arms, packages |
+|---|---|
+| `patrol` | a patrol given 35 |
+| `form` | formed with the patrol kept 33, formed 2 |
+| `halt` | every order dropped 35 |
+| `attack_ground` | the ground arm 34 |
+| `alarm` | the bell 4, the all-clear 3 |
+| `recall` | the rally cleared 7 |
+| `trade` | a route given 1, on 22,880 |
+| `launch_patrol` | a plane sent 21, none ready 11 |
+| `flight` | a plane sent 11, none ready 21 |
+| `treaty`, `tribute`, `demand_tribute`, `propose_attack` | asked or offered, all |
+| `accept` | committed 27 |
+| `clear_tributes`, `clear_all` | the record cleared 10 each |
+| `reject` | withdrawn (code 0) 9, refused (code 2) 9 |
+| `declare` | war 9 |
+
+`reject` first parts on 3,847: `leaders` 3's `counteroffer[0]`, 0 with it and 1 without. **Prediction: our game is not over
+at 24,000.** The original has not played this file.
+
+- In the first file 27 of the 35 `patrol`s take the air arm: our game has parted from the mint's, the army's numbers name
+  other units there, and some are planes. That is the first file's, not the rule's.
+- **Not established**: whether a person's two clicks reach one package outside a pause; what the original does on either
+  arm; `accept` of a computer's own proposal, which neither file carries.
+
 ### 215.4 What the rule had to learn
 
 - **`accept` and `reject` need no computer's proposal.** `accept` on one's own proposal is its commit
-  (`Leader::action_respond` with 1), and `reject` on a committed one withdraws it. Of the 13 lobbies
+  (`Leader::action_respond` with 1), and `reject` on a committed one withdraws it. ~~The file's nine do so~~: none does
+  (item 5529, §215.3). Of the 13 lobbies
   walked to 20,000 or their end, eight as filed and five with the style opened, no seat ever had a proposal to slot 0
   standing (`agree` 1).
 - **A trade the window would refuse is not sent.** The rule asks `Sim::verify_trade` first. With one city there is no far
@@ -18418,8 +18473,9 @@ would part on `groups` for an order that did nothing. The replacement is an `att
 
 - **What the original does with any of these orders on this file**, past the first `patrol`: §215.6.
 - Whether the window offers each order on the state it is sent on, `trade` excepted.
-- `reject`'s other arm, a computer's own proposal refused (code 2 on one it made), and `accept` of one: neither is entered
-  by this file as far as the rule asks.
+- ~~`reject`'s other arm, a computer's own proposal refused (code 2 on one it made)~~, and `accept` of one: neither is
+  entered by this file as far as the rule asks. Code 2 is the only arm this file enters (§215.3), on proposals of
+  slot 0's own or on none.
 - Why the Siege Factory is refused was not read at `type_eligible`; that the Factory replaces it is the supposition.
 
 ### 215.6 Against the original
