@@ -1675,6 +1675,38 @@ def build_lane(n):
     return done.returncode == 0
 
 
+# **A take waits on the host's load** (the pass of 2026-12-23, second). At a
+# one-minute load of 87 to 123 run2920 and run2921 stalled before frame 0,
+# each sampled alive and not blocked; the same two takes ran whole at 28, and
+# seven others ran beside a gate at 27 to 50. The line stands between the two.
+LOAD_LINE = 60
+LOAD_POLL = 60
+LOAD_WAIT = 20 * 60
+
+
+def host_load():
+    """The one-minute load (`sysctl -n vm.loadavg`'s first)."""
+    return os.getloadavg()[0]
+
+
+def wait_for_load(load=None, sleep=time.sleep, say=None):
+    """Return once the host's load is at `LOAD_LINE` or under, a line each
+    `LOAD_POLL` seconds it is not, or after `LOAD_WAIT` seconds whatever it
+    is. Asked before the lane is taken, so a take that waits holds none."""
+    load = load or host_load
+    say = say or (lambda line: print(line, flush=True))
+    waited = 0
+    while (now := load()) > LOAD_LINE and waited < LOAD_WAIT:
+        say(f'load: {now:.1f} against {LOAD_LINE}; waiting ({waited // 60} of {LOAD_WAIT // 60} minutes)')
+        sleep(LOAD_POLL)
+        waited += LOAD_POLL
+    if now > LOAD_LINE:
+        say(f'load: {now:.1f} against {LOAD_LINE} after {waited // 60} minutes; launching anyway')
+    elif waited:
+        say(f'load: {now:.1f}; launching')
+    return now
+
+
 @contextmanager
 def pool_lane(wait_seconds=3600, poll=5, build=build_lane, reference_only=False):
     """The first free lane of the pool, held as `capture_lane` holds one
@@ -2055,6 +2087,7 @@ def main():
         # Loop 3334: refused before a lane is taken or a profile staged.
         if (why := refused_launch_context(launchd_manager())):
             ap.error(why)
+        wait_for_load()
         with pool_lane(args.lane_wait, reference_only=args.recording is None) as paths, holding(paths):
             args.install,args.profile=paths['install'].resolve(),paths['profile'].resolve()
             print(f"lane: {paths['lane']} ({paths['prefix']}), from the pool",flush=True)
@@ -2072,6 +2105,7 @@ def main():
                          f'got {getattr(args,name)}')
     # Cooperative lock: protects runners using this tool, not arbitrary GUI use.
     # A pinned lane waits only when the caller asks (`RON_LANE_WAIT`), never by the pool's default.
+    wait_for_load()
     with holding(paths), capture_lane(args.profile, int(os.environ.get('RON_LANE_WAIT') or 0)):
         require_closed()
         # Loop 3334: the pinned lane's checks above answer first; the launch is refused before staging.

@@ -86,6 +86,61 @@ class TheLaneTable(unittest.TestCase):
             self.assertFalse((tmp / 'out').exists())
 
 
+class TheHostsLoad(unittest.TestCase):
+    """run2920 and run2921 stalled before frame 0 at a one-minute load of 87
+    to 123 and ran whole at 28: a take waits for the load, bounded."""
+
+    def wait(self, *loads):
+        """`(the exit's load, the sleeps, the lines)` with the load read off
+        `loads` in turn, the last one standing."""
+        loads, naps, said = list(loads), [], []
+        got = runner.wait_for_load(load=lambda: loads.pop(0) if len(loads) > 1 else loads[0],
+                                   sleep=naps.append, say=said.append)
+        return got, naps, said
+
+    def test_a_quiet_host_launches_at_once_and_says_nothing(self):
+        self.assertEqual(self.wait(28.0), (28.0, [], []))
+        self.assertEqual(self.wait(60.0), (60.0, [], []), 'the seven takes beside a gate ran at 27 to 50')
+
+    def test_a_loaded_host_is_waited_on_with_a_line_a_minute(self):
+        got, naps, said = self.wait(123.0, 87.0, 41.5)
+        self.assertEqual((got, naps), (41.5, [60, 60]))
+        self.assertEqual(len(said), 3, said)
+        self.assertIn('123', said[0])
+        self.assertIn('87', said[1])
+        self.assertIn('launching', said[2])
+
+    def test_after_twenty_minutes_it_launches_anyway_and_says_so(self):
+        got, naps, said = self.wait(99.0)
+        self.assertEqual((got, sum(naps)), (99.0, 20 * 60))
+        self.assertIn('launching anyway', said[-1])
+        self.assertEqual(len(said), 21)
+
+    def test_the_wait_stands_before_the_lane_is_taken(self):
+        # A take that waits holds no lane from one that would run.
+        order = []
+
+        def held(*a, **k):
+            order.append('lane')
+            raise BlockingIOError('held')
+        for pinned in (None, '1'):
+            with self.subTest(pinned=pinned), tempfile.TemporaryDirectory() as tmp:
+                order.clear()
+                argv = ['unattended_capture.py', '-', str(Path(tmp, 'out')), '-', '--map', '14']
+                with patch.dict(os.environ, {'RON_CAPTURE_LANE': pinned} if pinned else {}), \
+                        patch.dict(runner.HELD), patch.dict(runner.SCOPE), \
+                        patch.object(sys, 'argv', argv), patch.object(runner.signal, 'signal'), \
+                        patch.object(runner, 'launchd_manager', return_value='Aqua'), \
+                        patch.object(runner, 'refused_launch_context', return_value=None), \
+                        patch.object(runner, 'wait_for_load', side_effect=lambda: order.append('load')), \
+                        patch.object(runner, 'pool_lane', held), patch.object(runner, 'capture_lane', held):
+                    if not pinned:
+                        os.environ.pop('RON_CAPTURE_LANE', None)
+                    with self.assertRaises(BlockingIOError):
+                        runner.main()
+                self.assertEqual(order, ['load', 'lane'])
+
+
 class ThePool(unittest.TestCase):
     """No caller names a lane (item 1569): the runner takes the first free
     one, grows one under the cap, waits at it. Lanes here are directories
