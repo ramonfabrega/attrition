@@ -542,8 +542,9 @@ pub(crate) const THIRTY_NINTH_MLRS: [&[i32]; 8] = [
 /// files were minted off our walks of 2026-12-22, and their orders name
 /// units by number; a rule that moves a walk leaves a late package naming
 /// units our walk no longer holds ("the selection acted on nothing"). Row
-/// 2028's eight stand past its parting on 5,848, and row 2029's five on 11,882
-/// and after, past its own on 11,150 (item 5572 moved both walks). Row
+/// 2028's eight stand past its parting on 5,848 (item 5572 moved both walks),
+/// and row 2029's five on 19,682 to 22,082, past its units' on 17,961 (item
+/// 5588). Row
 /// 2024's one, on 14,700, is the original's too: every line agrees for 460
 /// states after it (item 5571). Any other
 /// skip on a state the walk shares with the original is a defect of ours.
