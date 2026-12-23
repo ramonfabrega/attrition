@@ -685,8 +685,16 @@ fn a_land_blow_on_a_trespassing_aircraft_is_doubled() {
         );
         130 - sim.units[them].health
     };
-    assert_eq!(blow(merchant, helicopter, false), 2, "the bit clear: 37 / 10 - 1");
-    assert_eq!(blow(merchant, helicopter, true), 5, "the bit up: 69 / 10 - 1");
+    assert_eq!(
+        blow(merchant, helicopter, false),
+        2,
+        "the bit clear: 37 / 10 - 1"
+    );
+    assert_eq!(
+        blow(merchant, helicopter, true),
+        5,
+        "the bit up: 69 / 10 - 1"
+    );
     // A land target under a land unit, and any target under an aircraft,
     // take the plain blow with the bit up.
     assert_eq!(
