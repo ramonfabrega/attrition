@@ -1,4 +1,4 @@
-//! The allied arm on a fixture (`docs/LEADERS.md` §8.2): who=0 a human and
+//! The allied arm on a fixture (`docs/LEADERS.md` §8.7): who=0 a human and
 //! who=1 a computer, mutual allies; who=2 and who=3 at peace with both.
 //! Item 5529's file on 3,842 is the diff (`rondata::diff::held_orders`).
 

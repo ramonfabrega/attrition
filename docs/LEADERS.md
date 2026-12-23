@@ -2278,36 +2278,7 @@ these two.
   `(int)seed`, 12345 on run1646), which `Setup::build_game` gives
   `game_random` and does not change (`Sim::info_seed`, item 4387).
 
-**The pass at a mutual ally** (item 5547; `6bd47c`–`6bd6c8`,
-`leaders/diplomacy/allied.rs`). It is no end of the pass: an ally goes on
-into every arm a stranger's pass runs. In order:
-
-1. `aggression[k] = 0` (`6bd47f`). While any victory clock runs
-   (`Game::is_victory_timer`) the pass ends (`6bd490`).
-2. **The last other leader**, at style 0, 8 or 11 (7's team-8 seats: SEAM):
-   exactly one leader in play besides `me` and `k`. `aggression[k] = 1` at
-   difficulty 4 and up against a human (`6bd68c`–`6bd69c`), or when that
-   leader's `get_team_score` is under mine and `k`'s `score` is under mine
-   (`6bd6b3`–`6bd6c8`). At difficulty 2 and under it is 0 again for a human
-   `k` (`6bdb8f`).
-3. **The top scorer** (`6bd94a`–`6bdc0f`, strangers too), from difficulty 2:
-   `k` is the top scorer, the frame at or past 45·900 (30·900 from
-   difficulty 3), and fewer than 2 leaders score over me (4 for a human
-   `k`; for an ally always 2): `aggression[k] = 1`. The peace arms and "I
-   have one non-ally" (`6bd9b5`) are a stranger's alone.
-4. The two city coins and `hire_stamp`, as a stranger. **The hire an ally
-   left** (`6bdd87`–`6bddec`): a third `l` in play that I am at war with and
-   `k` is not, `hire_who[l] == k`, `frame − hire_stamp[l] <= 9000`:
-   `aggression[k] = 1`.
-5. The style arms: the elimination arm asks nothing about the alliance, the
-   victory arm skips an ally (`6be22f` on), and at a style with teams
-   `aggression[k]` is 0 (`6bdf25`), where a stranger's is 1.
-6. The quiet coin, the clear and the offers arm. So **an ally's committed
-   proposal is answered**: a treaty of 2 is refused (`num_allies`), a peace,
-   goods and an attack are priced, a negative attack term halved. Of what a
-   computer says of its own, every entry refuses an ally.
-
-The arm draws nothing itself; steps 4 and 6 draw where a stranger's would.
+**The pass at a mutual ally** is no end of it: §8.7 (item 5547).
 
 **What a computer says of its own** (item 5537; `6c0a2e`–`6c15e8`). With
 nothing committed to `me`, no proposal standing and `aggression[k]` (+0x210)
@@ -2641,6 +2612,39 @@ left at 0, refused by its bucket clause (11,057 ≥ 3,000). The four tributes ar
   prints an unset local, and the listing loads `P`'s record into `ecx`
   (`6d0e60`). No capture pays an attack price, so no diff backs it.
 - **`walk_data`** in load mode was not re-read.
+
+## 8.7 The pass at a mutual ally
+
+(Item 5547; `6bd47c`–`6bd6c8`,
+`leaders/diplomacy/allied.rs`.) It is no end of the pass: an ally goes on
+into every arm a stranger's pass runs. In order:
+
+1. `aggression[k] = 0` (`6bd47f`). While any victory clock runs
+   (`Game::is_victory_timer`) the pass ends (`6bd490`).
+2. **The last other leader**, at style 0, 8 or 11 (7's team-8 seats: SEAM):
+   exactly one leader in play besides `me` and `k`. `aggression[k] = 1` at
+   difficulty 4 and up against a human (`6bd68c`–`6bd69c`), or when that
+   leader's `get_team_score` is under mine and `k`'s `score` is under mine
+   (`6bd6b3`–`6bd6c8`). At difficulty 2 and under it is 0 again for a human
+   `k` (`6bdb8f`).
+3. **The top scorer** (`6bd94a`–`6bdc0f`, strangers too), from difficulty 2:
+   `k` is the top scorer, the frame at or past 45·900 (30·900 from
+   difficulty 3), and fewer than 2 leaders score over me (4 for a human
+   `k`; for an ally always 2): `aggression[k] = 1`. The peace arms and "I
+   have one non-ally" (`6bd9b5`) are a stranger's alone.
+4. The two city coins and `hire_stamp`, as a stranger. **The hire an ally
+   left** (`6bdd87`–`6bddec`): a third `l` in play that I am at war with and
+   `k` is not, `hire_who[l] == k`, `frame − hire_stamp[l] <= 9000`:
+   `aggression[k] = 1`.
+5. The style arms: the elimination arm asks nothing about the alliance, the
+   victory arm skips an ally (`6be22f` on), and at a style with teams
+   `aggression[k]` is 0 (`6bdf25`), where a stranger's is 1.
+6. The quiet coin, the clear and the offers arm. So **an ally's committed
+   proposal is answered**: a treaty of 2 is refused (`num_allies`), a peace,
+   goods and an attack are priced, a negative attack term halved. Of what a
+   computer says of its own, every entry refuses an ally.
+
+The arm draws nothing itself; steps 4 and 6 draw where a stranger's would.
 
 ## 9. The taunts
 

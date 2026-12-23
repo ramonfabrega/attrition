@@ -1,4 +1,4 @@
-//! **The allied arm** (item 5547, `docs/LEADERS.md` §8.2):
+//! **The allied arm** (item 5547, `docs/LEADERS.md` §8.7):
 //! `Leader::diplomacy@006bc950` at a mutual ally, `6bd47c`–`6bd6c8`, and the
 //! arms after it that read the alliance. The arm clears `aggression[t]`, asks
 //! whether the last other leader makes the ally the next one to fight, and

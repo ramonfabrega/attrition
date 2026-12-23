@@ -21141,7 +21141,7 @@ block 1474. So 1984 is the first view after contact. `when Leader::diplomacy` on
 - A mutation (difficulty 3's `+1` dropped) fails the second test and adds a row on the widening (1240 → 1241).
 
 **Every arm the pair does not reach is a `SEAM`.** The list: the score and top-scorer count (`compute_score`);
-team styles 0, 7, 8 and 11; ~~the allied arm past its opening clear~~ (item 5547, `docs/LEADERS.md` §8.2); the offers arm and the at-war tail
+team styles 0, 7, 8 and 11; ~~the allied arm past its opening clear~~ (item 5547, `docs/LEADERS.md` §8.7); the offers arm and the at-war tail
 (`LAB_006bf0e0`); `dow` and `blacken`; hiring (`hire_stamp`/`hire_who`); the Diplomacy records (`dip[t].agree`);
 `tribute_demanded`/`counteroffer`; region slot 0. A lobby that reaches one parts there rather than on a guess.
 

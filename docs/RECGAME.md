@@ -18504,7 +18504,7 @@ original's side that acted.
 - **The order.** On 3,842 slot 0 commits to its own proposal, an attack by slot 2 on slot 3. The commit sets
   `agendas[0] |= 4` on slot 2, so slot 2's pass on slot 0 runs in the same tick, off its cadence. Ours reached it with
   `dip[2].agree` 1 and `attacks[3]` 1, and returned, because slot 0 is its ally.
-- **The arm** (`docs/LEADERS.md` §8.2, "The pass at a mutual ally"): `Leader::diplomacy@006bc950` clears `aggression`
+- **The arm** (`docs/LEADERS.md` §8.7): `Leader::diplomacy@006bc950` clears `aggression`
   at an ally and goes on. The attack on a leader at peace prices below 0, halved for an ally, so the need is over 0 with
   nothing given: a counteroffer, and both agreements withdrawn. No draw.
 
