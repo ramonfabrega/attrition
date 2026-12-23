@@ -297,6 +297,5 @@ fn back_to_work_pressed_sends_the_citizen_back_to_its_farm() {
     }
     // `(back to work, the Citizen inside, the Hoplite inside, gathers)`.
     assert_eq!(told[0], (true, false, true, true), "Back to Work");
-    assert_eq!(told[1].0, false);
-    assert_eq!((told[1].1, told[1].2), (false, false), "Eject");
+    assert_eq!(told[1], (false, false, false, false), "Eject");
 }
