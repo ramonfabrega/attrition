@@ -629,7 +629,8 @@ and diff-backed by run995's block 310: the Dutch Armed Merchant's
 1` (in use), `(leader_flags & 0xc) != 4` (not a human without the 8 bit —
 `docs/ORDERS.md` §8) and `leader_flags2 & 0xa == 0`: for each valid army,
 **`hurry = status & 0x80; status &= ~0x80; Army::process(army, hurry)`**.
-The bit is consumed into the argument, which bypasses the cadence.
+The bit is consumed into the argument, which bypasses the cadence. A
+defeated leader's bit stands (item 5548, `docs/RECGAME.md` §217).
 
 **`Army::process(bypass)@006f93d0`**, the gate (audit B.45, doubly read):
 
