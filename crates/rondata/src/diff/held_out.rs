@@ -20061,6 +20061,61 @@ pub(crate) mod tests {
         assert!(slots[1].contains("(\"cost[0]\", 32)"), "{}", slots[1]);
     }
 
+    /// **Row 2019's army goes for the city it can take without a second
+    /// wagon** (item 5535, `docs/ARMY.md` §12): on 14,586 leader 1's army 1
+    /// holds one wagon and one decoy of a wagon, so leader 2's assimilated
+    /// city falls to a tenth and leader 7's unassimilated one wins. Every
+    /// line of run2869's ranges over the leaf's window: red with the decoy
+    /// counted, `frame_attacked` 14,586 on leader 2's record.
+    #[test]
+    fn row_2019_s_army_counts_no_decoy_wagon_on_run2869_s_ranges() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let home = std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default());
+        let (Some(rcx), _) = paths(&super::super::held_thirty_eighth::THIRTY_EIGHTH, 3) else {
+            eprintln!("skipping: row 2019's recording is missing");
+            return;
+        };
+        let Some(ranges) =
+            crate::testenv::experiment(&home.join("ron-golden/run2869/map-14"), "rontrace.ranges")
+        else {
+            eprintln!("skipping: run2869's ranges record is missing");
+            return;
+        };
+        let mut said = Vec::new();
+        let window = crate::checksum::playback::Window {
+            lo: 14_586,
+            hi: 14_836,
+            record: Some(("leaders", 7)),
+            all: false,
+        };
+        let differing = crate::checksum::playback::print_ranges(
+            inst.root(),
+            &rcx,
+            &ranges,
+            &window,
+            &mut |line| said.push(line),
+        )
+        .expect("the window is walked");
+        let parted: Vec<_> = said
+            .iter()
+            .filter(|l| l.contains(" range "))
+            .take(20)
+            .collect();
+        assert_eq!(differing, 0, "{parted:#?}");
+        assert!(
+            !said
+                .iter()
+                .any(|l| l.contains("holds no set") || l.contains("overflowed")),
+            "a state of the window has no set"
+        );
+        assert!(
+            said.iter().any(|l| l.starts_with("14587 leaders record 7")),
+            "leader 7's record is printed on the leaf's state"
+        );
+    }
+
     /// **Row 2020's three military offers weigh a defeated leader's units**
     /// (item 5536, `docs/AI.md` §2.18): on 13,855 leader 6's `make_list` reads
     /// 479,680, 422,400 and 259,584 for types 97, 172 and 135, leader 7

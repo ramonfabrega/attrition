@@ -1011,7 +1011,8 @@ count(CATAPHRACT 0xe3) >= 4` — hoplite-line and cataphract-line counted
 by lineage, siege double — and, when `age > 2`, `type_avail(SUPPLYWAGON)`
 and no supply wagon in the army (`count(NON_DECOY_TYPE, SUPPLYWAGON) ==
 0`) **also** blocks; `weak_army = !strong || (that)`. A navy is never
-weak. `supply = count(NON_DECOY_TYPE, SUPPLYWAGON)` is kept for later.
+weak. `supply = count(NON_DECOY_TYPE, SUPPLYWAGON)` is kept for later (a decoy
+wagon is none here, one to §15's caps; diff-backed, item 5535).
 
 **The capital.** `LeaderData::find_capital(&city, &who, −1, −1)`; mine
 (`who == me`) → `(cap_x, cap_y)` its cell and `have_capital = 1`.
