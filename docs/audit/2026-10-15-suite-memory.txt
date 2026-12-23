@@ -1,4 +1,4 @@
-# Every rondata release test's peak resident set alone, 2026-12-22, tools/suite_timings.py (tree c0671636).
+# Every rondata release test's peak resident set alone, 2026-12-22, tools/suite_timings.py (tree 9b8421b4).
 # /usr/bin/time -l, one test per process, --test-threads 1; MiB then the test; -1 when unread.
 5189	free::ages::the_draw_list_across_the_ages_resolves
 4480	diff::coverage::every_parsed_field_is_compared_by_the_instrument_or_pinned
@@ -976,6 +976,7 @@
 461	diff::airbase_melee::airbase_melee_first_parting
 461	diff::iroquois_sahara_word::iroquois_sahara_word_first_parting
 461	mapgen::tests::old_world_s_troughs_are_894_and_the_start_dump_s_grid
+460	diff::golden::chapter_eight_ends_on_its_alliance
 460	diff::minted::the_pump_moves_our_walk_in_exactly_the_script_s_places
 460	diff::spanish_modern_pair::spanish_modern_pair_run1395c_walks_the_state_back
 459	diff::british_modern_pair::british_modern_pair_first_parting
@@ -1652,6 +1653,7 @@
 323	diff::bantu_medieval_pair::bantu_medieval_pair_captures_say_their_lobby
 323	mapgen::tests::great_sahara_s_terrain_init_without_heights_is_734_to_5012
 323	mapgen::tests::old_world_s_resources_are_7877_to_7927
+321	diff::held_orders::tests::the_orders_file_scores_as_pinned
 321	diff::third::tests::run416_s_word_frame_is_widened_whole
 320	diff::audit::egyptian_modern_pair_corrections_change_nothing
 320	diff::french_medieval_pair::french_medieval_pair_captures_say_their_lobby
@@ -2024,11 +2026,14 @@
 147	diff::held_thirty_seventh::tests::the_thirty_seventh_s_files_end_in_ours_as_predicted
 145	diff::held_thirty_second::tests::the_thirty_second_held_out_games_score_as_pinned_row_142
 144	diff::held_thirty_seventh::tests::the_recipe_s_global_government_is_gained_where_pinned
+143	diff::held_out::tests::row_2019_s_army_counts_no_decoy_wagon_on_run2869_s_ranges
 143	diff::japanese_ancient_pair::japanese_ancient_pair_is_no_other_lobby
 143	diff::minted::the_transport_minted_packages_round_trip
+142	diff::held_out::tests::row_2020_s_offers_count_a_defeated_leader_s_units_on_run2870_s_ranges
 140	diff::minted::the_clicked_main_view_minted_packages_round_trip
 139	artdata::tests::the_pieces_decode
 137	diff::sample::tests::the_sample_s_header_is_the_playback_s_gameinfo
+136	diff::held_orders::tests::every_order_acts_by_the_arm_it_is_sent_for
 136	diff::world::tests::run9_s_world_dump_puts_the_ai_s_farm_on_the_original_s_tile
 135	diff::held_twenty_seventh::tests::the_twenty_seventh_held_out_games_score_as_pinned_row_26
 134	diff::minted::the_city_gathered_minted_packages_round_trip
@@ -2254,6 +2259,7 @@
 84	diff::held_sixteenth::tests::the_sixteenth_held_out_games_score_as_pinned_row_127
 83	diff::held_eighteenth::tests::row_132_s_citizen_6_36_leaves_the_oil_platform_aboard_a_new_freighter_on_3464
 83	diff::held_seventeenth::tests::the_seventeenth_held_out_games_score_as_pinned_row_29
+82	diff::held_out::tests::row_2015_s_defeated_leaders_leave_their_queue_and_no_scout_ring_on_run2867_s_ranges
 82	diff::build::tests::a_british_barracks_pays_one_bowmen_as_three_chained_units
 82	diff::held_out::tests::row_86_s_army_musters_off_its_dock_s_sea_region_on_run2466_s_ranges
 82	diff::held_seventeenth::tests::the_seventeenth_held_out_games_score_as_pinned_row_149
@@ -2264,6 +2270,7 @@
 81	diff::held_thirty_third::tests::the_thirty_third_s_sweep_is_every_lobby_not_yet_at_the_huge_size
 81	diff::setup::tests::a_leader_s_opening_units_are_its_own_nation_s
 81	diff::start::random_style::a_random_style_s_start_is_the_start_of_the_map_it_made
+81	diff::held_out::tests::row_2020_s_fortress_is_spaced_from_a_defeated_leader_s_city_on_run2875_s_ranges
 80	diff::held_fought::tests::the_fought_human_s_war_on_row_6_is_the_walk_s
 80	diff::held_seventeenth::tests::the_seventeenth_held_out_games_score_as_pinned_row_109
 80	diff::held_sixteenth::tests::the_sixteenth_held_out_games_score_as_pinned_row_47
@@ -2671,6 +2678,7 @@
 20	diff::floors::tests::the_widening_behind_each_pinned_word_exists
 20	gamelog::tests::frame_visitor_matches_direct_blocks_and_limits_by_record
 19	trace::tests::every_site_s_address_is_the_function_its_label_names
+19	lobby::tests::the_names_of_every_capture_on_disk
 18	recgame::tests::a_recording_cut_before_finalize_keeps_its_partial_record
 17	diff::third_pair::run613_dates_first_contact_on_block_7946
 17	gamelog::tests::initial_dump_seed_fills_only_an_absent_preamble
@@ -2822,6 +2830,7 @@
 8	trace::log::tests::every_streaming_reader_writes_its_row
 8	diff::held_thirty_sixth::tests::the_thirty_sixth_s_eight_are_each_end_arm_under_its_own_victory
 8	diff::handlers::the_scored_takes_are_the_pins_own
+7	diff::handlers::a_take_without_coverage_is_owed
 7	input::tests::the_nearest_orders_before_a_state_are_the_last_frame_s
 7	artdata::tests::the_minimap_colours_are_read
 7	artdata::tests::the_tileset_light_is_read

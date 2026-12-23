@@ -1,6 +1,6 @@
-# Every rondata release test's CPU alone, 2026-12-22, tools/suite_timings.py (tree c0671636).
+# Every rondata release test's CPU alone, 2026-12-22, tools/suite_timings.py (tree 9b8421b4).
 # /usr/bin/time -l, one test per process, --test-threads 1; CPU seconds (user + sys), instructions retired (1e9), the test; -1 when unread.
-# Sum 8,582 CPU-seconds and 151.21e12 instructions over 3385 tests; the host's load 2.7 at the start and 3.0 at the end.
+# Sum 8,630 CPU-seconds and 152.22e12 instructions over 3394 tests; the host's load 3.2 at the start and 3.1 at the end.
 590.01	8802.37	diff::game_end::tests::every_game_the_original_closes_ends_on_its_tick_in_ours
 302.91	5041.87	diff::coverage::every_parsed_field_is_compared_by_the_instrument_or_pinned
 92.97	1737.27	free::ages::the_draw_list_across_the_ages_resolves
@@ -81,6 +81,7 @@
 18.92	348.87	diff::start::by_size::tests::each_other_size_s_file_is_the_census_s_lobby
 18.81	343.03	diff::held_thirty_third::tests::the_thirty_third_held_out_games_score_as_pinned_row_109
 18.24	278.36	diff::held_twenty_seventh::tests::the_twenty_seventh_held_out_games_score_as_pinned_row_86
+18.08	369.52	diff::held_orders::tests::the_orders_file_scores_as_pinned
 18.05	345.39	diff::sample::tests::the_sample_s_ranges_from_11501_to_19001_name_each_first_parting
 17.54	263.44	diff::held_thirty_third::tests::the_thirty_third_held_out_games_score_as_pinned_row_89
 17.35	284.72	diff::held_twenty_ninth::tests::the_twenty_ninth_held_out_games_score_as_pinned_row_101
@@ -103,6 +104,7 @@
 14.31	277.90	diff::held_nineteenth::tests::the_nineteenth_held_out_games_score_as_pinned_row_140
 13.75	253.20	diff::held_thirty_second::tests::the_thirty_second_held_out_games_score_as_pinned_row_114
 13.52	216.65	diff::held_twentieth::tests::the_twentieth_held_out_games_score_as_pinned_row_70
+13.39	267.91	diff::held_orders::tests::every_order_acts_by_the_arm_it_is_sent_for
 13.34	250.07	diff::held_thirty_third::tests::the_thirty_third_held_out_games_score_as_pinned_row_149
 13.31	266.12	diff::sample::tests::the_sample_s_ranges_to_8000_name_each_first_parting
 13.29	250.01	diff::held_thirtieth::tests::the_thirtieth_held_out_games_score_as_pinned_row_151
@@ -338,6 +340,7 @@
 6.39	129.20	diff::harness::tests::run58_s_five_thousand_frames_stand_where_the_original_s_do
 6.36	124.64	diff::held_out::tests::the_held_out_games_score_as_pinned
 6.33	124.57	diff::held_out::tests::the_third_held_out_games_score_as_pinned
+6.22	133.07	diff::held_out::tests::row_2020_s_fortress_is_spaced_from_a_defeated_leader_s_city_on_run2875_s_ranges
 6.17	129.40	diff::held_thirty_fifth::tests::the_thirty_fifth_held_out_games_score_as_pinned_row_1035
 6.13	90.17	diff::held_eighteenth::tests::row_132_s_elite_special_forces_0_0_casts_counterintelligence_on_3_122_on_4872
 5.90	100.20	diff::held_twentieth::tests::the_twentieth_held_out_games_score_as_pinned_row_50
@@ -359,6 +362,8 @@
 5.01	120.06	diff::diplomacy_take::run1575_s_window_diplomacy_is_read_off_its_record
 4.95	84.72	diff::held_eighteenth::tests::the_eighteenth_held_out_games_score_as_pinned_row_32
 4.92	99.86	diff::harness::tests::run57_s_four_thousand_frames_stand_where_the_original_s_do
+4.92	107.48	diff::held_out::tests::row_2019_s_army_counts_no_decoy_wagon_on_run2869_s_ranges
+4.85	106.25	diff::held_out::tests::row_2020_s_offers_count_a_defeated_leader_s_units_on_run2870_s_ranges
 4.83	103.39	diff::held_nineteenth::tests::the_nineteenth_rows_are_the_rule_s_on_the_huge_map_with_eight_seats
 4.77	97.71	diff::sample::tests::the_sample_s_ranges_to_3100_name_each_first_parting
 4.76	94.26	diff::sample::tests::the_sample_s_ranges_from_8001_to_10000_name_each_first_parting
@@ -1991,6 +1996,7 @@
 0.62	11.47	diff::iroquois_word::run922_s_word_frame_is_widened_whole
 0.62	12.18	diff::start_walk::recording::the_demand_s_ammo_parts_by_range_on_run1698
 0.62	14.19	diff::golden::chapter_three_s_attack_ground_is_widened_whole
+0.62	14.27	diff::held_out::tests::row_2015_s_defeated_leaders_leave_their_queue_and_no_scout_ring_on_run2867_s_ranges
 0.61	11.81	diff::held_out::tests::row_103_s_armored_scout_car_fires_from_its_turret_on_run1783_s_ranges
 0.61	11.74	diff::held_out::tests::row_93_s_dead_squad_s_round_strikes_under_its_own_number_on_run1799_s_ranges
 0.61	11.86	diff::start_walk::recording::the_demand_s_game_ends_on_the_tick_the_original_stops_on
@@ -2404,6 +2410,7 @@
 0.43	8.44	diff::start_walk::recording::the_demand_s_ranges_name_each_first_parting
 0.43	8.18	diff::third_pair::run602_s_word_frame_is_widened_whole
 0.43	8.25	diff::turkish_information_pair::turkish_information_pair_captures_say_their_lobby
+0.43	9.92	diff::golden::chapter_eight_ends_on_its_alliance
 0.42	9.51	diff::golden::chapter_three_s_attack_ground_holds_to_the_golden_word
 0.42	9.41	diff::russian_modern_pair::russian_modern_pair_captures_say_their_lobby
 0.42	8.01	diff::army::tests::run31_s_anchor_marches_to_a_point_its_own_offset_says_is_the_click
@@ -2647,6 +2654,7 @@
 0.14	1.72	diff::floors::tests::a_closed_ai_word_names_its_endpoint_and_an_open_one_its_window
 0.14	2.23	diff::negotiated::the_negotiated_minted_packages_round_trip
 0.14	2.60	recgame::tests::every_recording_on_disk_round_trips_byte_for_byte
+0.14	2.75	lobby::tests::the_names_of_every_capture_on_disk
 0.13	1.57	diff::floors::tests::the_widening_behind_each_pinned_word_exists
 0.13	2.15	diff::start_walk::recording::the_lobby_s_recording_is_written_and_reads_back
 0.12	2.72	diff::harness::tests::run100_s_scholar_job_runs_to_the_word
@@ -3386,3 +3394,4 @@
 0.00	0.03	diff::held_thirty_eighth::tests::the_thirty_eighth_s_files_are_minted
 0.00	0.03	diff::held_thirty_seventh::tests::the_ways_to_an_end_are_counted
 0.00	0.03	input::tests::the_nearest_orders_before_a_state_are_the_last_frame_s
+0.00	0.03	diff::handlers::a_take_without_coverage_is_owed
