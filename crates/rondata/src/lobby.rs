@@ -580,6 +580,36 @@ impl Choices {
         Ok(())
     }
 
+    /// **Each slot's name in the game these choices open** (item 5545,
+    /// `docs/CLIENT_INPUT.md` §117.6): `LeaderData::get_name@006daa70` over
+    /// the eight slots. A person's is the name typed; a computer's is
+    /// `Player::generate_name@006ee3c0`'s, whatever name its row holds here:
+    /// of its nation's leaders, the one at the seed and the count of
+    /// computers of that nation seated ahead, modulo their count. A slot no
+    /// seat holds answers player 0's.
+    pub fn names(&self, roster: &Roster) -> Vec<String> {
+        let of = |who: usize, s: &Seat| {
+            let ahead = &self.seats[..who];
+            let before = ahead.iter().filter(|p| !p.human && p.tribe == s.tribe);
+            let nation = roster.nations.get(usize::from(s.tribe));
+            match nation.map(|n| n.leaders.as_slice()) {
+                Some(l) if !s.human && !l.is_empty() => {
+                    l[(self.seed as usize + before.count()) % l.len()].clone()
+                }
+                _ => s.name.clone(),
+            }
+        };
+        let mut names: Vec<String> = self
+            .seats
+            .iter()
+            .enumerate()
+            .map(|(w, s)| of(w, s))
+            .collect();
+        let first = names.first().cloned().unwrap_or_default();
+        names.resize(names.len().max(8), first);
+        names
+    }
+
     /// `PLAYERS` as the block prints it: the seats less one.
     pub fn players(&self) -> u8 {
         self.seats.len().saturating_sub(1) as u8
@@ -1284,6 +1314,86 @@ mod tests {
         assert!(opening, "the harness lobby's events are the page's opening");
         assert!(parted.is_empty() || !parted[0].contains(crate::script::LOBBY_DUMP));
         assert_eq!(set, LOBBY_PAGE, "LOBBY_PAGE; parted: {parted:#?}");
+    }
+
+    /// **The names of every capture on disk** (item 5545): each `GAME INFO`
+    /// block's `PLAYER` rows end on the name the game gave the seat, and
+    /// [`Choices::names`] gives the same from the choices with every
+    /// computer's own name struck out. Every capture that prints the block
+    /// is read, not the start dumps alone: those hold no seat that is not
+    /// its nation's first, which one of the rule's two terms is about.
+    #[test]
+    fn the_names_of_every_capture_on_disk() {
+        use std::io::Read;
+        let Some(roster) = roster() else { return };
+        let Some(dir) = crate::testenv::gamelog_dir() else {
+            eprintln!("skipping: no gamelog directory (set RON_GAMELOG_DIR)");
+            return;
+        };
+        let ledger = crate::corpus::Ledger::of_tree();
+        let files =
+            crate::corpus::listed(&dir, ledger, crate::corpus::is_gamelog).expect("the logs");
+        let (mut computers, mut later, mut parted) = (0, 0, Vec::new());
+        let mut seeds = std::collections::BTreeSet::new();
+        let mut blocks = std::collections::BTreeSet::new();
+        let mut read = 0;
+        for name in &files.kept {
+            // The block is the file's head, some 6 KB for eight seats.
+            let mut raw = Vec::new();
+            let file = crate::capture::open(dir.join(name)).expect("a capture");
+            file.take(1 << 16).read_to_end(&mut raw).expect("a head");
+            let text: String = raw
+                .iter()
+                .filter(|&&b| b != b'\r')
+                .map(|&b| b as char)
+                .collect();
+            let Some((_, rest)) = text.split_once("BEGIN GAME INFO\n") else {
+                continue;
+            };
+            let Some((block, _)) = rest.split_once("\nBEGIN GAME\n") else {
+                continue;
+            };
+            read += 1;
+            if !blocks.insert(block.to_string()) {
+                continue;
+            }
+            let Some(theirs) = Lobby::parse(&format!("BEGIN GAME INFO\n{block}\n")) else {
+                panic!("{name}: a block that does not parse");
+            };
+            let mut c = Choices::blank();
+            for e in events_for(&theirs, &roster) {
+                let _ = c.apply(&e, &roster);
+            }
+            // The rows' own, before they are struck: what the dump printed.
+            let printed: Vec<String> = c.seats.iter().map(|s| s.name.clone()).collect();
+            for s in c.seats.iter_mut().filter(|s| !s.human) {
+                s.name = "struck".into();
+            }
+            let ours = c.names(&roster);
+            assert_eq!(ours.len(), 8);
+            for (who, s) in c.seats.iter().enumerate() {
+                if !s.human {
+                    computers += 1;
+                    seeds.insert(c.seed);
+                    let same = |p: &&Seat| !p.human && p.tribe == s.tribe;
+                    later += usize::from(c.seats[..who].iter().any(|p| same(&p)));
+                }
+                if ours[who] != printed[who] {
+                    parted.push(format!(
+                        "{} seat {who}: ours {} theirs {}",
+                        name, ours[who], printed[who]
+                    ));
+                }
+            }
+            assert!(ours[c.seats.len()..].iter().all(|n| *n == ours[0]));
+        }
+        println!(
+            "{read} captures of {} blocks, {computers} computers' seats, {later} not their nation's first, seeds {seeds:?}",
+            blocks.len()
+        );
+        assert!(parted.is_empty(), "{parted:#?}");
+        // The rule's two terms are each asked by some row.
+        assert!(later > 0 && seeds.len() >= 3, "{later} {seeds:?}");
     }
 
     /// **The comparison can fail**: one event bent — the computer's nation

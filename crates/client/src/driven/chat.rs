@@ -170,7 +170,7 @@ fn the_chat_box_s_keys_row_by_row() {
     d.tick(100);
     // The word a flag puts ahead, back to the flag the run wrote.
     let words = d.app.input.chat_words.clone();
-    assert_eq!(words.len(), 5, "the install's chat words");
+    assert_eq!(words.len(), 7, "the install's chat words");
     let (mut rows, mut parted, mut shown) = (0, Vec::new(), Vec::new());
     for row in ORIGINAL_CHAT_KEYS.lines() {
         let cells: Vec<&str> = row.split(" ; ").collect();
@@ -311,10 +311,11 @@ fn the_next_game_s_line_is_held_after_an_escape() {
 
 /// **Enter on the diplomacy screens** (item 5541, `docs/CLIENT_INPUT.md`
 /// §117.6): what `tools/recomp/chat_send.py --screen` printed on run2821's
-/// packet, its `key` rows with nobody muted. `the screen ; who is in the
-/// game ; the line ; the key ; the bits and the text sent ; the box's length
-/// after`. The person is leader 0, leader 1 an ally, and the negotiation is
-/// with leader 2. A `_` is a space, `-` nothing.
+/// packet, its `key` rows with nobody muted. `the screen ; the seats, x a
+/// defeated one ; the line ; the key ; the bits and the text sent ; the box's
+/// length after`. The person is leader 0, leader 1 an ally, and the
+/// negotiation is with leader 2. A `_` is a space, `-` nothing. The two rows
+/// of a defeated leader are `--beaten`'s (item 5545): still a hearer.
 const ORIGINAL_SCREEN_CHATS: &str = "\
 negotiation ; 0123 ; hi ; enter ; 5 <To_Theodore_Roosevelt>_hi ; 0
 negotiation ; 0123 ; hi ; shift+enter ; - ; 2
@@ -329,7 +330,7 @@ negotiation ; 0123 ; :hi ; enter ; 13 <Enemies>_hi ; 0
 negotiation ; 0123 ; @hi ; enter ; 15 <Twitch>_hi ; 0
 negotiation ; 0123 ; cheat_hi ; enter ; 5 <To_Theodore_Roosevelt>_cheat_hi ; 0
 negotiation ; 0123 ; 123_go ; enter ; 5 <To_Theodore_Roosevelt>_123_go ; 0
-negotiation ; 013 ; hi ; enter ; 1 <To_Theodore_Roosevelt>_hi ; 0
+negotiation ; 01x3 ; hi ; enter ; 5 <To_Theodore_Roosevelt>_hi ; 0
 overview ; 0123 ; hi ; enter ; 15 <All>_hi ; 0
 overview ; 0123 ; hi ; shift+enter ; - ; 2
 overview ; 0123 ; hi ; ctrl+enter ; - ; 2
@@ -343,23 +344,10 @@ overview ; 0123 ; :hi ; enter ; 13 <Enemies>_hi ; 0
 overview ; 0123 ; @hi ; enter ; 15 <Twitch>_hi ; 0
 overview ; 0123 ; cheat_hi ; enter ; 15 <All>_cheat_hi ; 0
 overview ; 0123 ; 123_go ; enter ; 15 <All>_123_go ; 0
-overview ; 013 ; hi ; enter ; 11 <All>_hi ; 0";
+overview ; 01x3 ; hi ; enter ; 15 <All>_hi ; 0";
 
-/// The rows ours parts on, for the build to clear: ours' Enter under either
-/// screen is the common chat line, which asks nothing of the screen. The
-/// cheat is the common line's alone; a line that begins with a digit is
-/// 4250a's; and ours still counts a leader out of the game as a hearer.
-const SCREEN_PARTING: &[&str] = &[
-    "negotiation 0123 hi",
-    "negotiation 0123 _",
-    "negotiation 0123 _hi_",
-    "negotiation 0123 cheat_hi",
-    "negotiation 0123 123_go",
-    "negotiation 013 hi",
-    "overview 0123 cheat_hi",
-    "overview 0123 123_go",
-    "overview 013 hi",
-];
+/// The rows ours parts on: a line that begins with a digit, 4250a's.
+const SCREEN_PARTING: &[&str] = &["negotiation 0123 123_go", "overview 0123 123_go"];
 
 #[test]
 fn a_chat_under_the_diplomacy_screens_row_by_row() {
@@ -396,7 +384,7 @@ fn a_chat_under_the_diplomacy_screens_row_by_row() {
         d.app.input.line = None;
         d.app.issued.clear();
         d.app.minted.clear();
-        d.app.world.runner.sim_mut_for_a_test().leaders.defeated[2] = !live.contains('2');
+        d.app.world.runner.sim_mut_for_a_test().leaders.defeated[2] = live.contains('x');
         d.app.diplomacy.open();
         if *screen == "negotiation" {
             d.app.diplomacy.negotiate(2);
