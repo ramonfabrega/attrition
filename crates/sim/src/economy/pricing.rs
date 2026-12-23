@@ -1157,7 +1157,10 @@ impl Sim {
     /// (`docs/COSTS.md`, "A wonder is ramped by every wonder"). A leader with no census entry counts its
     /// active wonders instead. With teams locked (`Game::teams_locked`: a
     /// `team_style` other than 0, 8 and 11) the mutual allies' two counts
-    /// are the team term (item 4542, run1782: who=1's Colosseum).
+    /// are the team term (item 4542, run1782: who=1's Colosseum), a
+    /// defeated ally's too: `LeaderData::get_team_wonders@006da2d0:22` and
+    /// `get_team_unbuilt_wonders@006da3a0:24` ask the seat's bit alone
+    /// (item 5548, `docs/RECGAME.md` §217).
     pub(crate) fn wonder_ramp_count(&self, who: Player, ty: usize) -> i32 {
         let is_wonder = |b: &crate::Building, p: Player| {
             b.alive && b.owner == p && b.ty.is_some_and(|t| self.tables.build_types[t].wonder)
@@ -1187,16 +1190,7 @@ impl Sim {
         } else {
             (0..self.territory.players.len())
                 .map(|p| p as Player)
-                .filter(|&p| {
-                    p != who
-                        && !self
-                            .leaders
-                            .defeated
-                            .get(p as usize)
-                            .copied()
-                            .unwrap_or(true)
-                        && self.is_ally(who, p)
-                })
+                .filter(|&p| p != who && self.is_ally(who, p))
                 .map(|p| standing(p) + unbuilt(p))
                 .sum()
         };

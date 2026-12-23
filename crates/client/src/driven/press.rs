@@ -1176,12 +1176,65 @@ fn the_bound_keys_are_the_install_s() {
     let ide = keys::script_ide(&keys::default_modes(&install).expect("the modes"));
     let mut by: BTreeMap<i32, u8> = BTreeMap::new();
     for (e, m) in map.iter().enumerate() {
-        if keys::pressable(m.0) && !ide.contains(&e) {
+        // Virtual key 0's unbound entries too, as the original's lookup.
+        if m.0 >= 0 && !ide.contains(&e) {
             *by.entry(m.0 & 0xffff).or_default() |= 1 << (m.0 >> 16);
         }
     }
     let theirs: Vec<(i32, u8)> = by.into_iter().collect();
     assert_eq!(crate::wholekey::BOUND.as_slice(), theirs);
+}
+
+/// **[`wholekey::SCOPED`](crate::wholekey::SCOPED) and the two masks are the
+/// install's** (item 5551): the kinds of each key no mode-0 entry of kind −1
+/// holds, and the entries of options `0x2f` and `0xa6`, no other.
+#[test]
+fn the_scoped_keys_are_the_install_s() {
+    use crate::wholekey::{GROUND, SCOPED, STOP_SPELL_KEY};
+    let Some(install) = install() else {
+        return;
+    };
+    let (map, options) = keys::default_tables(&install).expect("the key map");
+    let modes = keys::default_modes(&install).expect("the modes");
+    let mut by: BTreeMap<(i32, i32), (bool, Vec<i32>)> = BTreeMap::new();
+    for (e, &(key, kind)) in map.iter().enumerate() {
+        if !keys::pressable(key) || !matches!(modes[e], 0 | 1) {
+            continue;
+        }
+        let row = by.entry((key & 0xffff, key >> 16)).or_default();
+        match (modes[e], kind, options[e].0) {
+            (1, ..) => row.0 = true,
+            (_, -3, 34) => row.1.push(GROUND),
+            _ => row.1.push(kind),
+        }
+    }
+    let mut theirs = vec![];
+    for ((vk, mods), (page, mut kinds)) in by {
+        kinds.sort_unstable();
+        kinds.dedup();
+        if !kinds.contains(&-1) {
+            theirs.push((vk, mods, page, kinds));
+        }
+    }
+    let ours: Vec<_> = SCOPED
+        .iter()
+        .map(|r| (r.0, r.1, r.2, r.3.to_vec()))
+        .collect();
+    assert_eq!(ours, theirs);
+    let of = |option: i16| {
+        let of = |e: &usize| options[*e].0 == option && keys::pressable(map[*e].0);
+        (0..map.len())
+            .filter(of)
+            .map(|e| (e, map[e]))
+            .collect::<Vec<_>>()
+    };
+    let trains: Vec<_> = input::typed_rows()
+        .into_iter()
+        .filter(|r| r.4 == input::OPTION_TRAIN)
+        .map(|r| (r.0, (r.1.to_ascii_uppercase() as i32, r.3)))
+        .collect();
+    assert_eq!(of(0x2f), trains);
+    assert_eq!(of(0xa6), [(190, (STOP_SPELL_KEY, -1))]);
 }
 
 /// **C10 (item 5526, `docs/CLIENT_INPUT.md` §119.4)**: a pick armed before
@@ -1292,4 +1345,169 @@ fn a_box_in_a_decided_game_takes_what_the_fog_hid() {
     );
     assert_eq!(boxed(false, 440), (false, 0), "the bit is read live");
     let _ = std::fs::remove_dir_all(&s.saves);
+}
+
+/// **The gate is the original's lookup** (item 5551, `docs/CLIENT_INPUT.md`
+/// §121): over the generated matrix's 2,048 presses, a Citizen selected, the
+/// keys [`App::finds`] lets past are those the original's `KeyMap::lookup`
+/// answers with an entry, live and decided. **Red first**: 2,032 of each.
+#[test]
+fn the_gate_is_the_original_s_lookup() {
+    let Some(mut s) = stage(false) else {
+        return;
+    };
+    let n = Needs {
+        sel: Sel::Unit(CITIZEN),
+        page: None,
+        learned: false,
+        armed: false,
+        upgrade: None,
+    };
+    let (mut agree, mut parting) = ([0, 0], Vec::new());
+    for (at, state) in ["live", "decided"].into_iter().enumerate() {
+        s.set(&n, at == 1);
+        for raw in (0..8).flat_map(|m| (0..256).map(move |vk| m << 16 | vk)) {
+            let theirs = key_oracle::key(state, raw);
+            if s.d.app.finds(theirs.whole) == (theirs.entry >= 0) {
+                agree[at] += 1;
+            } else {
+                parting.push(format!("{state} {raw:#x}: theirs {}", theirs.entry));
+            }
+        }
+    }
+    let _ = std::fs::remove_dir_all(&s.saves);
+    println!("{agree:?} of 2048\n{}", parting.join("\n"));
+    assert_eq!(agree, [2048, 2048]);
+}
+
+/// **A train key under shift queues five** (item 5551, §121): every entry of
+/// option 47 on the building it names, plain, shift, ctrl, alt and the rest.
+/// The type is the packet's own `issue_queue_up`; the original's five is
+/// `tools/recomp/shift_train.py`'s 30 of 30. **Red first**: none queued five.
+#[test]
+fn a_train_key_under_shift_queues_five() {
+    use crate::wholekey::{CTRL, SHIFT};
+    let Some(mut s) = stage(false) else {
+        return;
+    };
+    let (mut five, mut wrong) = (0, Vec::new());
+    let all = rows(&install_path());
+    for r in all.iter().filter(|r| r.option == input::OPTION_TRAIN) {
+        let n = needs(r);
+        s.set(&n, false);
+        let theirs = key_oracle::answer("p21-live", &stimulus(&s.d, r, &n));
+        let Ok(plain) = want(r, theirs) else {
+            panic!("{r:?}")
+        };
+        let by_five = vec![plain[0].replace("num: 1", "num: 5")];
+        for m in 0..8 {
+            s.set(&n, false);
+            let got = s.press(r.key | m << 16);
+            let ok = match m << 16 {
+                0 => got == plain,
+                SHIFT => got == by_five,
+                // Another entry's or nobody's: under ctrl alone an upgrade's,
+                // one of another type; else no queue at all.
+                CTRL => !got.contains(&plain[0]) && !got.contains(&by_five[0]),
+                _ => !got.iter().any(|g| g.contains("QueueUp")),
+            };
+            five += usize::from(m << 16 == SHIFT && ok);
+            if !ok {
+                wrong.push(format!("{} {:#x}: {got:?}", r.entry, r.key | m << 16));
+            }
+        }
+    }
+    let _ = std::fs::remove_dir_all(&s.saves);
+    println!("{five} by five\n{}", wrong.join("\n"));
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    assert_eq!(five, 30);
+}
+
+/// **What five does to a queue and a purse that hold fewer** (item 5551,
+/// §121.3), the capital's shift V played into the simulation:
+/// `Group::action_queue_up@006fdbb0` calls `Build::queue_up` five times and
+/// reads no answer, so the queue takes what fits and the purse what it pays.
+/// A decided game's press sends nothing.
+#[test]
+fn five_fill_a_queue_and_a_purse_as_far_as_they_go() {
+    let Some(mut s) = stage(false) else {
+        return;
+    };
+    let n = Needs {
+        sel: Sel::City,
+        page: None,
+        learned: false,
+        armed: false,
+        upgrade: None,
+    };
+    let shift_v = 86 | crate::wholekey::SHIFT;
+    let mut ms = 100;
+    // (room left, citizens the purse pays for) -> laid.
+    let mut laid = Vec::new();
+    for (room, pays) in [(5, 9), (2, 9), (5, 3), (0, 9), (5, 0)] {
+        s.set(&n, false);
+        let c = s.capital;
+        let sim = s.d.app.world.runner.sim_mut_for_a_test();
+        let q = &mut sim.buildings[c].queue;
+        q.items.clear();
+        let full = q.capacity;
+        sim.economy.ledgers[0].bucket = [100_000; 6];
+        for _ in room..full {
+            sim.queue_up(c, 0).expect("room and a purse");
+        }
+        let price = sim.price_of(0, 0);
+        for (b, p) in sim.economy.ledgers[0].bucket.iter_mut().zip(price) {
+            // Half a price over, which buys none and the ramp may eat.
+            *b = if p > 0 { p * pays + p / 2 } else { 0 };
+        }
+        let was = sim.buildings[c].queue.items.len();
+        let sent = s.press(shift_v);
+        assert_eq!(sent, ["order QueueUp { unit: 50, num: 5 }"]);
+        let frame = s.d.app.world.runner.sim().frame;
+        while s.d.app.world.runner.sim().frame < frame + 3 {
+            ms += 50;
+            s.d.tick(ms);
+        }
+        let now = s.d.app.world.runner.sim().buildings[c].queue.items.len();
+        laid.push((room, pays, now - was));
+    }
+    // The panel's own button under shift runs the key's arm.
+    s.set(&n, false);
+    let minted = s.d.app.minted.len();
+    s.d.app
+        .deliver(Delivered::Modifiers(winit::keyboard::ModifiersState::SHIFT));
+    s.d.app.input(input::Event::Train(50));
+    s.d.app.deliver(Delivered::Modifiers(Default::default()));
+    let button = s.d.app.minted[minted..][0].2.last().cloned();
+    assert_eq!(button, Some(Command::QueueUp { unit: 50, num: 5 }));
+    s.set(&n, true);
+    assert!(s.press(shift_v).is_empty(), "a decided game's");
+    let _ = std::fs::remove_dir_all(&s.saves);
+    assert_eq!(
+        laid,
+        [(5, 9, 5), (2, 9, 2), (5, 3, 3), (0, 9, 0), (5, 0, 0)]
+    );
+}
+
+/// **The Library's W is a research** (entry 184, option 48; item 5551,
+/// §121.2): the military line's next, 572 then 573 (both run), and shift W
+/// is no entry there.
+#[test]
+fn the_library_s_w_queues_the_line_s_next() {
+    let Some(mut s) = stage(false) else {
+        return;
+    };
+    let all = rows(&install_path());
+    let r = all.iter().find(|r| r.entry == 184).expect("entry 184");
+    let n = needs(r);
+    let mut got = Vec::new();
+    for (level, key) in [(0, r.key), (1, r.key), (1, r.key | crate::wholekey::SHIFT)] {
+        s.set(&n, false);
+        let sim = s.d.app.world.runner.sim_mut_for_a_test();
+        sim.tech[0].epoch = [level; 4];
+        got.push(s.press(key));
+    }
+    let _ = std::fs::remove_dir_all(&s.saves);
+    let one = |unit| vec![format!("order QueueUp {{ unit: {unit}, num: 1 }}")];
+    assert_eq!(got, [one(572), one(573), vec![]]);
 }

@@ -809,11 +809,11 @@ const EFFECTS: (usize, usize) = (45, 49);
 /// as `Applied` gives it, or `""` for one the pump calls answered and the
 /// simulation drops.
 const DROPPED: [(&str, &str); 4] = [
-    // The window's own, and a cheat's line: nothing is owed.
+    // The window's own, and a line that carries no request: nothing is owed.
     ("pause", "the turn control's, not the simulation's"),
     ("speed_up", "the window's clock, not the simulation's"),
     ("speed_down", "the window's clock, not the simulation's"),
-    ("chat", "a cheat line, not an order"),
+    ("chat", "a line that asks nothing, or a cheat"),
 ];
 
 #[test]

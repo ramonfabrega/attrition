@@ -237,9 +237,7 @@ fn every_window_of_ours_holds_the_keys_as_the_original_s_and_no_edge() {
             "diplomacy" => d.key(named(NamedKey::F9)),
             "menu" => d.key(named(NamedKey::F10)),
             "quit" => {
-                d.app.ctrl = true;
-                d.key(ch("q"));
-                d.app.ctrl = false;
+                d.ctrl_q();
             }
             "rename" => {
                 // Option `0x117` on a city's own building, as the bar's

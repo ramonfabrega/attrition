@@ -18564,12 +18564,43 @@ and committed. A need with a give of mine is `6c035d`, which this crate leaves a
 - ~~Whether 5,682 is that arm: this item printed our own pass, and did not read run2879.~~ It is (§219).
 - The rest of the allied arm on any game: `docs/LEADERS.md` §8.6.
 
-## 217. Reserved for the next item on the parity track
+## 217. Four walks and a defeated leader
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+*Item 5548, 2026-12-23. Four rows of the readings' ledger (A-18), each ratified at its address and run on the original by
+reader A of the pass of 2026-12-22. No capture on disk is known to hold any of the four.*
+
+A defeat clears `leader_flags & 2` (in play) and keeps `& 1` (the seat). Each walk below is settled by the bit it asks,
+and by **whose**. Ours, before and now, on the rig's own cases:
+
+| walk | asks | case | ours, before | ours, now | the original |
+|---|---|---|---|---|---|
+| `LeaderData::get_team_wonders@006da2d0:22`, `get_team_unbuilt_wonders@006da3a0:24` | the ally's `& 1` | an ally with one wonder, live / defeated / unseated | 1 / 0 / 0 | 1 / 1 / 0 | 1 / 1 / 0 |
+| `Leader::action_declare@006dab50:163` | the third party's `& 1` | the declarer's ally, live / defeated / unseated, sent to war with the target | yes / no / no | yes / yes / no | yes / yes / no |
+| `Leader::defeat_by@006d1c80:95`, `:114` | the **captor's** `& 2` | loser 0, captor 1, the city founded by 1's ally 2: all live / 2 defeated / 1 defeated | to 2 / 1 / 2 | to 2 / 2 / 1 | to 2 / 2 / 1 |
+| `Armies::process_all@006f3b00:16` | the owner's `flags2 & 10` | an army with `0x80` up, owner live / defeated | cleared / cleared | cleared / stands | cleared / stands |
+
+- **The third arm is one test at two sites**: the city's founder (`+0x60`) is asked first, then its race (`+0x5f`). Both
+  are held. `Build::check_capture@006276a0:283` does ask the founder's own bit, and ours there is unchanged.
+- **An unseated leader is a slot past ours' tables**, so the walk's own bound leaves it out. No bit of ours holds it.
+- **`leader_flags2 & 8`** is held nowhere in ours; the walk asks the defeat's 2 alone.
+
+### 217.1 What still reads a defeated leader's army
+
+The walk no longer touches one. In ours these still do, each as it did before:
+
+- `armies_update_city` retargets its armies and raises `0x80` when it is the new owner, as `Armies::update_city@006f2d70`,
+  which has no test of a defeat. With the walk gone, that bit now stands for good.
+- `armies_city_closed` closes an army mustering at a city that closes, and drops the target of one aimed at it.
+- The `groups` line hashes the army's group record, and the pool's writers keep it as its units die. No army's `status`
+  is in that image.
+- `armies_emergency`, `armies_diplo_change` and `send_navy` skip a defeated leader already.
+
+Only the walk's own consumer, `armies_process_all`, reads `0x80`, so the bit that stands moves nothing in ours.
+
+### 217.2 What is not established
+
+- That any scored game reaches one of the four: the 304 held-out rows score as they did, with no drift line.
+- What sets `leader_flags2 & 8`.
 
 ## 218. Reserved for the next item on the parity track
 

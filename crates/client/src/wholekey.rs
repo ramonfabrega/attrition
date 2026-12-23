@@ -273,7 +273,12 @@ pub fn whole(vk: i32, mods: Mods) -> i32 {
 /// its kind. `driven::press` checks it against the install's `default_keys`.
 /// The virtual keys are decimal: `docs_guard` reads a hex literal as a
 /// constant built, and a row here builds none a specification names.
-pub const BOUND: [(i32, u8); 78] = [
+///
+/// The first row is virtual key 0, no key of a keyboard: the unbound entries
+/// hold it, bare or as a modifier a parent never gave a key, and the
+/// original's lookup answers a message of it with the first (§121.1).
+pub const BOUND: [(i32, u8); 79] = [
+    (0, 0b0000_0111),
     (8, 0b0100_0001),
     (9, 0b0000_0001),
     (13, 0b0001_0111),
@@ -354,8 +359,94 @@ pub const BOUND: [(i32, u8); 78] = [
     (222, 0b0000_0111),
 ];
 
-/// Whether [`BOUND`] holds a whole key: `KeyMap::lookup@007d4780` compares
-/// it whole, and a key it finds nowhere does nothing.
+/// **The bound keys no selection is sure to find** (item 5551,
+/// `docs/CLIENT_INPUT.md` §121.1), `(virtual key, modifiers, on a build
+/// page, kinds)`: every key of [`BOUND`] with no mode-0 entry of kind −1,
+/// the `default_types` of its mode-0 entries, and whether an entry of the
+/// build page's mode holds it too. `driven::press` checks it against the
+/// install's tables.
+pub const SCOPED: [(i32, i32, bool, &[i32]); 41] = [
+    (38, 2, false, &[-3]),
+    (
+        65,
+        0,
+        true,
+        &[
+            -6, -5, 414, 420, 423, 424, 425, 427, 428, 430, 432, 437, 438, 439, 443,
+        ],
+    ),
+    (65, 1, false, &[-3]),
+    (65, 2, false, &[351, 427, 428, 430, 432]),
+    (
+        66,
+        0,
+        true,
+        &[
+            -34, 50, 54, 58, 73, 423, 424, 425, 430, 432, 436, 437, 438, 439, 443, 447, 520,
+        ],
+    ),
+    (66, 1, true, &[50]),
+    (66, 2, false, &[50, 430, 432, 447]),
+    (66, 4, false, &[447]),
+    (69, 0, true, &[351, 414, 427, 432, 435, 447]),
+    (69, 1, false, &[-3]),
+    (69, 2, false, &[-3, 427, 432]),
+    (70, 0, true, &[-3, 414, 427, 432, 436, 443, 447]),
+    (70, 1, false, &[436]),
+    (70, 2, false, &[427, 432, 447]),
+    (70, 4, false, &[-3, 351, 447]),
+    (71, 0, true, &[-6, 427, 428, 436, 447, 520]),
+    (71, 1, false, &[-3, 436]),
+    (71, 2, false, &[427, 428, 520]),
+    (72, 0, true, &[-3, 427, 428, 432, 443, 447, 520]),
+    (72, 1, false, &[-3]),
+    (72, 2, false, &[427, 428, 432, 447, 520]),
+    (72, 4, false, &[447]),
+    (76, 5, false, &[-3]),
+    (77, 0, true, &[-3, 414, 427, 428, 436]),
+    (77, 1, false, &[436]),
+    (77, 2, false, &[428]),
+    (78, 4, false, &[-3]),
+    (81, 0, true, &[-4, 50, 52, 54, 66, 435]),
+    (82, 0, true, &[-6, -2, 435]),
+    (82, 1, false, &[-3, -2]),
+    (82, 5, false, &[-3]),
+    (84, 0, true, &[-6, -5, 432, 435, 436]),
+    (84, 1, false, &[-3, 436]),
+    (86, 0, false, &[50, 54, 73, 414, 420, 436]),
+    (86, 4, false, &[-3]),
+    (87, 0, true, &[50, 58, 69, 414, 430, 435]),
+    (87, 4, false, &[-3]),
+    (89, 0, false, &[-5, 50, 54, 58, 351, 414, 447]),
+    (90, 0, true, &[-3, 414]),
+    (90, 1, false, &[-3]),
+    (90, 4, false, &[50]),
+];
+
+/// Kind −3 on an entry of option 34, attack ground: `lookup` asks besides
+/// whether the group's leader `can_attack_ground`.
+pub const GROUND: i32 = -34;
+
+/// `\\`, the one key of option `0xa6` (entry 190): `lookup` compares it with
+/// shift and ctrl masked.
+pub const STOP_SPELL_KEY: i32 = 220;
+
+/// **Whether `KeyMap::lookup@007d4780` finds an entry for a whole key**
+/// (item 5551, §121.1): one the map binds, whose kind the selection passes
+/// (`holds`) or which the open build page has; else, by the entry's option,
+/// one the key matches with a modifier masked: shift on a train key
+/// (`0x2f`), shift and ctrl on `0xa6`. A key it finds nowhere does nothing.
+pub fn finds(whole: i32, page: bool, holds: impl Fn(i32) -> bool) -> bool {
+    let scoped = SCOPED.iter().find(|r| r.0 | r.1 << 16 == whole);
+    let kinds = |r: &(i32, i32, bool, &[i32])| r.2 && page || r.3.iter().any(|&k| holds(k));
+    bound(whole) && scoped.is_none_or(kinds)
+        || whole & !(SHIFT | CTRL) == STOP_SPELL_KEY
+        || crate::input::typed_rows().iter().any(|r| {
+            r.4 == crate::input::OPTION_TRAIN && char_vk(r.1) == Some(whole & !SHIFT) && holds(r.3)
+        })
+}
+
+/// Whether [`BOUND`] holds a whole key.
 pub fn bound(whole: i32) -> bool {
     BOUND
         .iter()

@@ -1200,11 +1200,11 @@ impl Sim {
 
     // ---- the frame hook and the cadence (§5) ----
 
-    /// `Armies::process_all`: every in-use, non-human leader's valid
-    /// armies, the hurry bit consumed into the bypass.
+    /// `Armies::process_all`: every live computer's valid armies, the hurry
+    /// bit consumed into the bypass; a defeated one's stands (item 5548).
     pub fn armies_process_all(&mut self) {
         for w in 0..self.territory.players.len() {
-            if self.cities.nation[w].human {
+            if self.cities.nation[w].human || self.leaders.defeated[w] {
                 continue;
             }
             let who = w as Player;
