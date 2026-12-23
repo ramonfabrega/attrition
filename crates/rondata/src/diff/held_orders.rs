@@ -884,7 +884,7 @@ mod tests {
                 35,
                 2500,
                 2501,
-                &[("a patrol given", 8), ("the air arm", 27)],
+                &[("a patrol given", 7), ("the air arm", 28)],
             ),
             (
                 "form",
@@ -892,22 +892,24 @@ mod tests {
                 2560,
                 2561,
                 &[
-                    ("formed, the patrol kept", 7),
-                    ("formed", 2),
+                    ("formed, the patrol kept", 6),
+                    ("formed", 3),
                     ("not formed", 26),
                 ],
             ),
-            ("halt", 35, 2620, 2621, &[("every order dropped", 35)]),
+            (
+                "halt",
+                35,
+                2620,
+                2621,
+                &[("every order dropped", 30), ("an order kept", 5)],
+            ),
             (
                 "attack_ground",
                 36,
                 2100,
                 2101,
-                &[
-                    ("the ground arm", 29),
-                    ("nobody ordered", 6),
-                    ("the air arm", 1),
-                ],
+                &[("the ground arm", 26), ("nobody ordered", 10)],
             ),
             (
                 "alarm",
@@ -929,14 +931,14 @@ mod tests {
                 32,
                 4540,
                 5741,
-                &[("no plane ready", 19), ("a plane sent", 13)],
+                &[("no plane ready", 17), ("a plane sent", 15)],
             ),
             (
                 "flight",
                 32,
                 4600,
                 6401,
-                &[("no plane ready", 29), ("a plane sent", 3)],
+                &[("no plane ready", 26), ("a plane sent", 6)],
             ),
             ("treaty", 28, 844, 845, &[("asked", 28)]),
             ("tribute", 9, 2642, 2643, &[("offered", 9)]),
@@ -956,15 +958,18 @@ mod tests {
                 9,
                 3848,
                 3849,
-                &[("refused, code 2", 3), ("refused, code 2, no proposal", 6)],
+                &[("refused, code 2", 2), ("refused, code 2, no proposal", 7)],
             ),
             ("declare", 9, 2040, 2041, &[("war", 9)]),
         ],
     };
 
     /// **Item 5529's file**, the rule as it stands walked on our game with
-    /// the alliance's victory built: every kind enters the arm it is sent
-    /// for. Its `reject`s are two a round, the commit withdrawn in the
+    /// the alliance's victory built: every kind entered the arm it is sent
+    /// for. Since item 5558 our game of the file leaves the mint's at 5,681,
+    /// as the original's does, and the later packages' numbers name other
+    /// objects: planes among a `patrol`'s, so the counts below are the
+    /// file's on the game as it is now. Its `reject`s are two a round, the commit withdrawn in the
     /// package that makes it (code 0) and the proposal that is left refused
     /// on the next frame (code 2). The original's game of it is run2877
     /// ([`SECOND_TAKE`]), not over at 24,000, as predicted.
@@ -972,16 +977,42 @@ mod tests {
         name: "item5529-orders-24000.rcx",
         sent: (797, 0x1ea5639d185c2404),
         acts: [
-            ("patrol", 35, 2500, 2501, &[("a patrol given", 35)]),
+            (
+                "patrol",
+                35,
+                2500,
+                2501,
+                &[("a patrol given", 12), ("the air arm", 23)],
+            ),
             (
                 "form",
                 35,
                 2560,
                 2561,
-                &[("formed, the patrol kept", 33), ("formed", 2)],
+                &[
+                    ("formed, the patrol kept", 11),
+                    ("formed", 6),
+                    ("not formed", 18),
+                ],
             ),
-            ("halt", 35, 2620, 2621, &[("every order dropped", 35)]),
-            ("attack_ground", 34, 2100, 2101, &[("the ground arm", 34)]),
+            (
+                "halt",
+                35,
+                2620,
+                2621,
+                &[("every order dropped", 31), ("an order kept", 4)],
+            ),
+            (
+                "attack_ground",
+                34,
+                2100,
+                2101,
+                &[
+                    ("the ground arm", 27),
+                    ("the air arm", 4),
+                    ("nobody ordered", 3),
+                ],
+            ),
             (
                 "alarm",
                 7,
@@ -996,14 +1027,14 @@ mod tests {
                 32,
                 4540,
                 5741,
-                &[("no plane ready", 11), ("a plane sent", 21)],
+                &[("no plane ready", 16), ("a plane sent", 16)],
             ),
             (
                 "flight",
                 32,
                 4600,
                 6401,
-                &[("no plane ready", 21), ("a plane sent", 11)],
+                &[("no plane ready", 30), ("a plane sent", 2)],
             ),
             ("treaty", 28, 844, 845, &[("asked", 28)]),
             ("tribute", 9, 2642, 2643, &[("offered", 9)]),
@@ -1215,9 +1246,11 @@ mod tests {
         let loaded = crate::load::load(&inst).unwrap();
         let (got, over) = effects(&inst, &loaded, &rec, &orders, &KINDS, FRAMES);
         assert!(!over, "{name}: our game runs to the file's end");
-        for (a, pin) in acts_of(&got).iter().zip(&filed.acts) {
-            assert_eq!(a, pin, "{name}: the kind's effect and arms");
-        }
+        assert_eq!(
+            acts_of(&got).as_slice(),
+            filed.acts.as_slice(),
+            "{name}: each kind's effect and arms"
+        );
     }
 
     /// [`holds`] on item 5522's file, which the original has played.

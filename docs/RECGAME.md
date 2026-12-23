@@ -18428,6 +18428,11 @@ the same slot, for the proposal that is left.
 | `reject` | withdrawn (code 0) 9, refused (code 2) 9 |
 | `declare` | war 9 |
 
+**The table is the mint's walk.** With item 5558's refusal our game leaves the mint's at 5,681, as the original's does, and
+later packages name other objects (§219.1). Now: `patrol` given 12, the air arm 23; `form` 11 and 6, not formed 18; `halt`
+all dropped 31, an order kept 4; `attack_ground` the ground arm 27, the air arm 4, nobody 3; `launch_patrol` sent 16, none
+ready 16; `flight` 2 and 30. Every kind still enters the arm it was sent for at least once; the pins hold these counts.
+
 `reject` first parts on 3,847: `leaders` 3's `counteroffer[0]`, 0 with it and 1 without. **Prediction: our game is not over
 at 24,000.** The original has not played this file.
 
@@ -18578,7 +18583,8 @@ writes the section in the stub's place.
 
 `units`, `groups`, `guys` and `world` together, on 6,701 in run2866 and on 7,901 in run2877: item 5559, off run2885 and
 run2884. In both files the package of the frame before is the human's `patrol` to (46,944, 10,080), `queued` 2, on a group
-of 30 and of 29. This item read no ranges there.
+of 30 and of 29. This item read no ranges there. In ours 28 of the first file's 35 `patrol`s and 23 of the
+second's take the air arm; whether these two are among them was not read.
 
 ### 219.2 What is not established
 
