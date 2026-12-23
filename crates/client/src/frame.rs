@@ -647,17 +647,12 @@ impl MinimapFrame {
     }
 
     /// **The resources box composed** (item 4742, [`resources`]) with
-    /// `figures`' goods, the resource area open as on run1814b's
-    /// photograph, and its corner; `None` without its art or figures.
+    /// `figures`' goods under its `strip` flags (item 5560), and its
+    /// corner; `None` without its art or figures.
     pub fn resource_box(&self, figures: Option<caps::Figures>) -> Option<(Texels, (i32, i32))> {
-        let art = self.caps.as_ref()?;
+        let (art, f) = (self.caps.as_ref()?, figures?);
         art.resources
-            .compose(
-                &figures?.goods,
-                resources::PHOTOGRAPH_FLAGS,
-                &art.common,
-                &self.civ,
-            )
+            .compose(&f.goods, f.strip, &art.common, &self.civ)
             .ok()
     }
 
@@ -1012,7 +1007,7 @@ pub fn bar_windows(
         }
         v.push((BarWindow::Right, at_bar(b, right)));
     }
-    if let Some(r) = strip_rects(world, who, &frame) {
+    if let Some(r) = strip_rects(world, input, &frame) {
         v.extend(
             [r.market, r.resource, r.infra].map(|s| (BarWindow::Resources, at_bar((0, 0), s))),
         );
@@ -1020,14 +1015,30 @@ pub fn bar_windows(
     v
 }
 
+/// The strip's rectangles under the `flags` the person has it in (item
+/// 5560, `docs/CLIENT_INPUT.md` §124.5).
 fn strip_rects(
     world: &crate::world::World,
-    who: sim::Player,
+    input: &crate::input::Input,
     frame: &MinimapFrame,
 ) -> Option<resources::Rects> {
-    let (art, f) = (frame.caps.as_ref()?, cap_figures(world, who)?);
-    let flags = resources::PHOTOGRAPH_FLAGS;
-    Some(art.resources.rects_of(&f.goods, flags))
+    let f = cap_figures(world, input.player, input.strip)?;
+    let art = frame.caps.as_ref()?;
+    Some(art.resources.rects_of(&f.goods, f.strip))
+}
+
+/// **The strip's buttons as they stand** (item 5560): each one shown, the
+/// area it opens and closes, and its rectangle on the screen.
+pub fn strip_buttons(
+    world: &crate::world::World,
+    input: &crate::input::Input,
+) -> Vec<(resources::Area, crate::hud::Rect)> {
+    console_frame(world, input.player)
+        .and_then(|frame| strip_rects(world, input, &frame))
+        .map_or_else(Vec::new, |r| {
+            let laid = r.buttons(input.strip);
+            laid.map(|(a, s)| (a, at_bar((0, 0), s))).collect()
+        })
 }
 
 /// **The mini library's button** while the window is shut, as every packet
@@ -1047,7 +1058,8 @@ fn mini_library_button(size: (i32, i32)) -> crate::hud::Rect {
 /// and 5538, §115.9, §118.5), on a `size` screen: the minimap's four, the
 /// idle citizens' dark or lit (item 5540: dark it is disabled and draws
 /// nothing, and the hit test still answers it), the pause button, the right side's five and
-/// `display`; the help and the menu; the strip's three; the mini
+/// `display`; the help and the menu; the strip's ([`strip_buttons`], which
+/// ours presses since item 5560); the mini
 /// library's; the queue column's ([`column`], item 5542), which ours does
 /// not draw; and the selected panel's, one for its object or one a member.
 /// A press on one is the button's, and never the world's.
@@ -1073,10 +1085,7 @@ pub fn drawn_buttons(
     if let Some(two) = frame.caps.as_ref().and_then(|c| c.layout.buttons(size)) {
         v.extend(two.map(|s| at_bar((0, 0), s)));
     }
-    if let Some(r) = strip_rects(world, who, &frame) {
-        let three = [r.market_button, r.resource_button, r.infra_button];
-        v.extend(three.map(|s| at_bar((0, 0), s)));
-    }
+    v.extend(strip_buttons(world, input).into_iter().map(|(_, r)| r));
     v.push(mini_library_button(size));
     let column = column::laid(world.runner.sim(), who, input.prefs.prefs, size.0);
     v.extend(column.into_iter().map(|(_, r)| r));
@@ -1688,7 +1697,11 @@ pub fn building_stats(sim: &sim::Sim, o: &sim::observe::ObjId) -> Vec<selected::
 /// **The population box's figures in `world`** for `who` (item 4739):
 /// `LeaderData +0x940` over `+0x7e4`, the muster's `control` over its
 /// `cap`, and `get_total_cities` over `get_city_limit`.
-pub fn cap_figures(world: &crate::world::World, who: sim::Player) -> Option<caps::Figures> {
+pub fn cap_figures(
+    world: &crate::world::World,
+    who: sim::Player,
+    strip: u32,
+) -> Option<caps::Figures> {
     let sim = world.runner.sim();
     let m = sim.roster.muster.get(who as usize)?;
     let l = sim.economy.ledgers.get(who as usize)?;
@@ -1708,6 +1721,7 @@ pub fn cap_figures(world: &crate::world::World, who: sim::Player) -> Option<caps
         cities: sim.total_cities(who),
         city_limit: sim.city_limit(who),
         goods,
+        strip,
     })
 }
 

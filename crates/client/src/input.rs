@@ -3569,6 +3569,12 @@ pub struct Input {
     /// (item 4289, `docs/CLIENT_INPUT.md` §26.1): the fresh profile's, and
     /// no control changes them (DECISIONS 136 §4).
     pub prefs: rondata::prefs::Prefs,
+    /// **The strip's layout, `IFaceResources::flags`** (item 5560,
+    /// `docs/CLIENT_INPUT.md` §124): bit 1 the market open, 2 the resources
+    /// and 4 the infrastructure ([`crate::frame::resources::Area`]). It
+    /// starts at the fresh profile's, and a new game keeps the last one's,
+    /// as the original's profile does; ours is forgotten at the exit.
+    pub strip: u32,
     /// **Each unit piece's bounding volumes** (item 5345,
     /// `docs/CLIENT_INPUT.md` §60), the window's copy of
     /// `crate::world::World::volumes`: what a left press scores a figure
@@ -4613,6 +4619,7 @@ impl Input {
         Input {
             player,
             play: player,
+            strip: crate::frame::resources::PHOTOGRAPH_FLAGS,
             ..Input::default()
         }
     }

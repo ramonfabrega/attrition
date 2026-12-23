@@ -12,6 +12,7 @@
 //! [`ours_for`] does not hold parts, whatever ours answers.
 use super::*;
 use frame::BarWindow;
+use frame::resources::Area;
 use std::collections::BTreeMap;
 
 /// The grid's step, and its cells a packet.
@@ -27,6 +28,8 @@ struct Packet {
     selected: Option<i16>,
     /// The recording the run plays, whose orders ours is given (item 5542).
     recording: Option<&'static str>,
+    /// `IFaceResources::flags` on it (item 5560).
+    strip: u32,
 }
 
 /// A city is selected: slot 0's building 2000, type `0x19e`, standing at
@@ -37,6 +40,7 @@ static RUN1164: Packet = Packet {
     frame: 4528,
     selected: Some(2000),
     recording: None,
+    strip: 2,
 };
 /// Nobody is.
 static RUN1575: Packet = Packet {
@@ -45,6 +49,7 @@ static RUN1575: Packet = Packet {
     frame: 1090,
     selected: None,
     recording: None,
+    strip: 2,
 };
 /// A citizen's panel (item 5540). The packet's group is five, by a key two
 /// frames before, and the panel on its screen is the one the first key drew.
@@ -54,6 +59,7 @@ static RUN1936: Packet = Packet {
     frame: 3294,
     selected: Some(1),
     recording: None,
+    strip: 2,
 };
 /// A Market's: the building under a click, type `0x1b4`.
 static RUN1900: Packet = Packet {
@@ -62,6 +68,7 @@ static RUN1900: Packet = Packet {
     frame: 3294,
     selected: Some(2006),
     recording: None,
+    strip: 2,
 };
 /// A Farm's: a finished building that makes nothing, so no cell.
 static RUN1923: Packet = Packet {
@@ -70,17 +77,18 @@ static RUN1923: Packet = Packet {
     frame: 3294,
     selected: Some(2004),
     recording: None,
+    strip: 2,
 };
 
 /// run1164's line with one layout option pressed on 4510 (item 5554,
 /// §124): the strip with its resources closed, `flags` 0.
-static RUN2880: Packet = layout_of("2880");
+static RUN2880: Packet = layout_of("2880", 0);
 /// The strip with the market open beside them, `flags` 3.
-static RUN2881: Packet = layout_of("2881");
+static RUN2881: Packet = layout_of("2881", 3);
 /// The strip with the infrastructure open, `flags` 6.
-static RUN2882: Packet = layout_of("2882");
+static RUN2882: Packet = layout_of("2882", 6);
 /// The bar closed, `opened` 0, under a city.
-static RUN2883B: Packet = layout_of("2883b");
+static RUN2883B: Packet = layout_of("2883b", 2);
 /// The bar closed and nobody selected: run1575's line, the press on 1084.
 static RUN2883: Packet = Packet {
     run: "2883",
@@ -88,22 +96,24 @@ static RUN2883: Packet = Packet {
     frame: 1090,
     selected: None,
     recording: None,
+    strip: 2,
 };
 
 /// run1164's line with `OPTION_STAT_NORMAL` pressed on 4510 (item 5555,
 /// §125): `stat_mode` 0, the default profile's, and the score list's two
 /// lines each a spot.
-static RUN2886: Packet = layout_of("2886");
+static RUN2886: Packet = layout_of("2886", 2);
 /// run1164's line under `VICTORY` 4: the time limit's clock over the column.
-static RUN2887: Packet = layout_of("2887");
+static RUN2887: Packet = layout_of("2887", 2);
 
-const fn layout_of(run: &'static str) -> Packet {
+const fn layout_of(run: &'static str, strip: u32) -> Packet {
     Packet {
         run,
         map: "map-7",
         frame: 4528,
         selected: Some(2000),
         recording: None,
+        strip,
     }
 }
 
@@ -260,6 +270,7 @@ fn stood(p: &Packet) -> Option<Driver> {
         d.app.input.selection = vec![id];
         d.app.input.building = building;
     }
+    d.app.input.strip = p.strip;
     assert_eq!(d.app.size(), Some((1920, 1080)));
     assert!(d.app.modal().is_none());
     Some(d)
@@ -360,39 +371,16 @@ fn cells(rows: &[Row]) -> usize {
 /// last, 16 cells a packet, until item 5550 asked the quad the pixel itself.
 const BOTH: [Row; 0] = [];
 
-/// The strip closed (`flags` 0): 131 wide, its resources' button alone.
-const STRIP_CLOSED: [Row; 5] = [
-    ("Console", "Button 133,24,144,143", 60),
-    ("Console", "Resources", 818),
-    ("IFaceButton 4,4,43,21", "Resources", 5),
-    ("IFaceResources", "Button 20,4,59,21", 20),
-    ("IFaceResources", "Button 3,3,14,103", 60),
-];
-
-/// The market open (`flags` 3): 250 wide, and eight buttons to sell and buy.
-const MARKET_OPEN: [Row; 15] = [
-    ("Console", "Resources", 260),
-    ("IFaceButton 123,4,162,21", "Console", 40),
-    ("IFaceButton 123,4,162,21", "Resources", 10),
+/// The market open (`flags` 3): its eight buttons to sell and buy.
+const MARKET_OPEN: [Row; 8] = [
     ("IFaceButton 17,25,65,42", "Resources", 48),
     ("IFaceButton 17,45,65,62", "Resources", 48),
     ("IFaceButton 17,65,65,82", "Resources", 48),
     ("IFaceButton 17,85,65,102", "Resources", 48),
-    ("IFaceButton 236,24,247,143", "Console", 90),
     ("IFaceButton 68,25,116,42", "Resources", 48),
     ("IFaceButton 68,45,116,62", "Resources", 48),
     ("IFaceButton 68,65,116,82", "Resources", 48),
     ("IFaceButton 68,85,116,102", "Resources", 48),
-    ("IFaceResources", "Button 133,24,144,143", 60),
-    ("IFaceResources", "Button 20,4,59,21", 50),
-    ("IFaceResources", "Console", 832),
-];
-
-/// The infrastructure open (`flags` 6): 213 wide.
-const INFRA_OPEN: [Row; 3] = [
-    ("IFaceButton 199,24,210,143", "Console", 90),
-    ("IFaceResources", "Button 133,24,144,143", 60),
-    ("IFaceResources", "Console", 437),
 ];
 
 /// The bar closed, nobody selected: the minimap alone, at the screen's right.
@@ -471,12 +459,13 @@ const SCORE_LINES: [Row; 1] = [("StatWin", "Console", 315)];
 /// 300 and 150 of a neighbour's until item 5565 gave the column its clock.
 const MODES: [(&str, usize); 2] = [("run2886", 315), ("run2887", 0)];
 
-/// The same under the four layout options, as found (item 5554, §124): ours
-/// lays the one layout, and the build is minted on these.
+/// The same under the four layout options (item 5554, §124): the strip's
+/// three were 963, 1,726 and 587 until item 5560 held its flags; the closed
+/// bar's two are as found.
 const LAYOUTS: [(&str, usize); 5] = [
-    ("run2880", 963),
-    ("run2881", 1726),
-    ("run2882", 587),
+    ("run2880", 0),
+    ("run2881", 384),
+    ("run2882", 0),
     ("run2883", 16934),
     ("run2883b", 10894),
 ];
@@ -508,14 +497,7 @@ fn a_farm_as_found() {
 
 #[test]
 fn the_strip_closed_as_found() {
-    as_found(
-        &RUN2880,
-        &STRIP_CLOSED,
-        &[
-            ("IFaceButton 4,4,43,21", "Button 20,4,59,21", 30),
-            ("IFaceButton 4,4,43,21", "Button 3,3,14,103", 15),
-        ],
-    );
+    as_found(&RUN2880, &BOTH, &[]);
 }
 
 #[test]
@@ -525,7 +507,7 @@ fn the_market_open_as_found() {
 
 #[test]
 fn the_infrastructure_open_as_found() {
-    as_found(&RUN2882, &INFRA_OPEN, &[]);
+    as_found(&RUN2882, &BOTH, &[]);
 }
 
 #[test]
@@ -550,8 +532,8 @@ fn the_time_limit_s_clock_as_found() {
 
 /// **The strip's arithmetic is right at the layouts ours never asks for**
 /// (item 5554): `ResourceLayout::adjust` at the packets' `flags` against
-/// each packet's cells and its buttons' rectangles. What is left of the
-/// strip is to hold the flags, and the market's eight buttons.
+/// each packet's cells and its buttons' rectangles, the closed strip's one
+/// among them. What is left of the strip is the market's eight buttons.
 #[test]
 fn the_strip_s_rectangles_at_the_other_flags() {
     let mut art = None;
@@ -589,11 +571,7 @@ fn the_strip_s_rectangles_at_the_other_flags() {
             .collect();
         buttons.sort_unstable();
         buttons.dedup();
-        let mut ours = vec![r.resource_button];
-        // Closed, the original hides the other two.
-        if flags & 2 != 0 {
-            ours.extend([r.market_button, r.infra_button]);
-        }
+        let mut ours: Vec<_> = r.buttons(flags).map(|b| b.1).collect();
         ours.sort_unstable();
         assert_eq!(ours, buttons, "flags {flags}");
         // Where run2880b's third button was left, hidden, by the click that
@@ -603,14 +581,172 @@ fn the_strip_s_rectangles_at_the_other_flags() {
     }
 }
 
+/// The middle of the strip's button for `area`, as it stands.
+fn strip_button(d: &Driver, area: Area) -> Option<(i32, i32)> {
+    let laid = frame::strip_buttons(&d.app.world, &d.app.input);
+    let (_, r) = laid.into_iter().find(|b| b.0 == area)?;
+    Some((r.x + r.w / 2, r.y + r.h / 2))
+}
+
+/// **run2880b's three clicks** (item 5560, §124.5): the first button, the
+/// third, then the second, each where the click before had left it, take the
+/// word 2 to 3, 7 and 5; and the second again to 7. None mints an order,
+/// and each takes the armed placement with it.
+#[test]
+fn the_strip_s_three_buttons_clicked() {
+    let Some(mut d) = stood(&RUN2880) else {
+        return;
+    };
+    let fresh = input::Input::new(0).strip;
+    d.app.input.strip = fresh;
+    let (minted, sounds) = (d.app.minted.len(), (d.app.feedback, d.app.collapses));
+    let mut words = vec![fresh];
+    for (i, area) in [Area::Market, Area::Infra, Area::Resource, Area::Resource]
+        .into_iter()
+        .enumerate()
+    {
+        let (x, y) = strip_button(&d, area).expect("shown");
+        d.app.input.garrisoning = true;
+        // A right click clicks it and does nothing; nor does a left press
+        // let go off the button.
+        d.click(MouseButton::Right, x, y);
+        d.move_to(x, y);
+        d.press(MouseButton::Left);
+        d.move_to(900, 500);
+        d.release(MouseButton::Left);
+        assert_eq!(d.app.input.strip, words[i], "click {i}");
+        assert!(d.app.input.garrisoning);
+        d.click(MouseButton::Left, x, y);
+        assert!(!d.app.input.garrisoning, "click {i} runs the common block");
+        words.push(d.app.input.strip);
+        if d.app.input.strip == 5 {
+            let gone = [Area::Market, Area::Infra].map(|a| strip_button(&d, a));
+            assert_eq!(gone, [None; 2], "hidden while the resources are closed");
+        }
+    }
+    assert_eq!(words, [2, 3, 7, 5, 7]);
+    assert_eq!(d.app.minted.len(), minted, "no order");
+    let after = (d.app.feedback, d.app.collapses);
+    assert_eq!(after, (sounds.0 + 4, sounds.1 + 4));
+}
+
+/// **The three entries' keys** (item 5560, §124.5): alt R, alt E and alt M,
+/// the original's own (`default_keys`, and its lookup run on run1164's
+/// packet), under every word. A market or an infrastructure pressed while
+/// the resources are closed is left set, whatever it was. A new game opens
+/// in the layout the last one was left in.
+#[test]
+fn the_strip_s_three_keys() {
+    let Some(mut d) = stood(&RUN2880) else {
+        return;
+    };
+    let (map, options) =
+        play::keys::default_tables(&install().expect("the install")).expect("the tables");
+    let keys = [
+        (314, 'r', Area::Resource),
+        (316, 'e', Area::Infra),
+        (315, 'm', Area::Market),
+    ];
+    for (option, c, area) in keys {
+        let e = options.iter().position(|o| *o == (option, -1));
+        let whole = wholekey::ALT | c.to_ascii_uppercase() as i32;
+        assert_eq!(map[e.expect("an entry")], (whole, -1), "option {option}");
+        assert_eq!(wholekey::action(whole), wholekey::Action::Strip(area));
+    }
+    let (minted, sounds) = (d.app.minted.len(), (d.app.feedback, d.app.collapses));
+    let mut pressed = |from: u32, key: &str| {
+        d.app.input.strip = from;
+        d.app.input.garrisoning = true;
+        d.app.input.mods.alt = true;
+        d.key(ch(key));
+        d.app.input.mods.alt = false;
+        assert!(!d.app.input.garrisoning);
+        d.app.input.strip
+    };
+    // The word each key leaves of 0 to 7, run on run1164's packet with the
+    // word poked: what `adjust_rects@00819a90` is entered with.
+    let theirs = [
+        ("m", [1, 1, 3, 2, 5, 5, 7, 6]),
+        ("e", [4, 5, 6, 7, 4, 5, 2, 3]),
+        ("r", [2, 3, 0, 1, 6, 7, 4, 5]),
+    ];
+    for (key, words) in theirs {
+        let ours: [u32; 8] = std::array::from_fn(|from| pressed(from as u32, key));
+        assert_eq!(ours, words, "alt {key}");
+    }
+    assert_eq!(d.app.minted.len(), minted, "no order");
+    let after = (d.app.feedback, d.app.collapses);
+    assert_eq!(after, (sounds.0 + 24, sounds.1 + 24));
+    d.app.return_to_lobby();
+    d.start();
+    assert_eq!(d.app.input.strip, 5, "the next game's");
+}
+
+/// **The picture is where the mouse finds it** (item 5560): under each word,
+/// what the box draws stands inside the strip's three windows and reaches
+/// their right side, and every button that shows is drawn. Closed, the
+/// infrastructure's 16 columns take the mouse and draw nothing, for
+/// `draw_infra_area@00818270` returns there. No pixel is compared with the
+/// original's here.
+#[test]
+fn the_strip_is_drawn_where_it_is_hit() {
+    let Some(mut d) = stood(&RUN2880) else {
+        return;
+    };
+    let size = (1920, 1080);
+    let who = d.app.input.player;
+    let frame = frame::console_frame(&d.app.world, who).expect("the art");
+    for (flags, right, ink, buttons) in [
+        (0, 131, 115, 1),
+        (2, 147, 147, 3),
+        (3, 250, 250, 3),
+        (5, 131, 115, 1),
+        (6, 213, 213, 3),
+    ] {
+        d.app.input.strip = flags;
+        let figures = frame::cap_figures(&d.app.world, who, flags);
+        let (box_, at) = frame.resource_box(figures).expect("it composes");
+        let drawn = |x: i32, y: i32| {
+            let (x, y) = (x - at.0, y - at.1);
+            let inside = x >= 0 && y >= 0 && (x as usize) < box_.w && (y as usize) < box_.h;
+            inside && box_.rgba[(y as usize * box_.w + x as usize) * 4 + 3] > 0
+        };
+        let strips: Vec<_> = frame::bar_windows(&d.app.world, &d.app.input, size)
+            .into_iter()
+            .filter(|(w, _)| *w == BarWindow::Resources)
+            .map(|(_, r)| r)
+            .collect();
+        let edge = strips.iter().map(|r| r.x + r.w).max();
+        assert_eq!(edge, Some(right), "flags {flags}");
+        let laid = frame::strip_buttons(&d.app.world, &d.app.input);
+        assert_eq!(laid.len(), buttons, "flags {flags}");
+        let mut last = 0;
+        for y in 0..200 {
+            for x in 0..320 {
+                if drawn(x, y) {
+                    let held = strips.iter().any(|r| r.contains(x, y));
+                    assert!(held, "flags {flags}: ({x}, {y}) is drawn on the world");
+                    last = last.max(x + 1);
+                }
+            }
+        }
+        assert_eq!(last, ink, "flags {flags}: the picture's edge");
+        for (area, r) in laid {
+            let middle = (r.x + r.w / 2, r.y + r.h / 2);
+            assert!(drawn(middle.0, middle.1), "flags {flags}: {area:?}");
+            assert_eq!(d.app.hit_test(middle), MouseWindow::Button(r));
+        }
+    }
+}
+
 #[test]
 fn the_count_is_the_rows() {
     let both = cells(&BOTH);
     assert_eq!(PARTING.map(|p| p.1), [both; 5]);
     let layouts = [
-        cells(&STRIP_CLOSED),
+        cells(&BOTH),
         cells(&MARKET_OPEN),
-        cells(&INFRA_OPEN),
+        cells(&BOTH),
         cells(&BAR_CLOSED),
         cells(&BAR_CLOSED_CITY),
     ];
@@ -641,6 +777,7 @@ const fn column_of(
         frame,
         selected: None,
         recording,
+        strip: 2,
     }
 }
 
