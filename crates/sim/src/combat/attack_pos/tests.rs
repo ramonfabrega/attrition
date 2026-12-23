@@ -161,6 +161,75 @@ fn a_ring_started_on_an_edge_stands_level_with_the_target() {
     );
 }
 
+/// **An asker inside its own dead zone walks the ring from a point ahead of
+/// it** (item 5591, `docs/COMBAT.md` §17.11): row 2027's Helicopter `5/1278`
+/// on 7,555, over the edge of building 2061's footprint (`attack_dist` 0,
+/// `min_range` 1). `601694`-`6016ab` moves the approach point `(1 + 1) ×
+/// 0xc0 − 0` along the asker's **own heading** (`+0x50`) before the ring
+/// measures from it. The heading here is due east, so the point is 384 east
+/// and the ring starts on the footprint's east face; measured from the asker
+/// itself it starts on the south one.
+///
+/// Fails without the projection, with the heading's opposite, and with the
+/// bearing off the target in its place.
+#[test]
+fn an_asker_inside_its_dead_zone_walks_the_ring_from_a_point_ahead_of_it() {
+    use crate::combat::Profile;
+    use crate::world::World;
+    let mut sim = crate::Sim::new(crate::core::tuning::Tuning::RON, World::new(60, 60), 2);
+    let ty = sim.add_unit_type(crate::UnitType {
+        hits: 70,
+        combat: Profile {
+            attack: 15,
+            min_range: 1,
+            max_range: 7,
+            uber_size: 1,
+            combat_role: true,
+            domain: Domain::Air,
+            ..Profile::default()
+        },
+        ..crate::UnitType::default()
+    });
+    sim.tables.unit_types[ty].cols.unit_flags |= crate::ai::ai_load::uflags::FLAG_HELICOPTER;
+    let t = Pos::new(20 * 0x300, 20 * 0x300);
+    let city = sim.add_building(0, t, 0);
+    sim.buildings[city].hits = 1200;
+    sim.buildings[city].health = 1200;
+    sim.buildings[city].combat = Some(Profile {
+        x_size: 7,
+        y_size: 7,
+        ..Profile::default()
+    });
+    // Inside the footprint (672 each way), nearer the south face.
+    let mut u = crate::Unit::new(1, 0, Pos::new(t.x + 480, t.y + 600), 70);
+    u.ty = Some(ty);
+    u.on_map = true;
+    let me = sim.add_unit(u);
+    let from = sim.units[me].pos;
+    assert_eq!(sim.attack_dist(Obj::Unit(me), Obj::Building(city)), 0);
+    let mut ask = |heading: Angle| {
+        sim.units[me].movement.heading = heading;
+        sim.find_attack_pos(
+            me,
+            Obj::Building(city),
+            from,
+            crate::combat::fight::SITE_ATTACK_POS_FIGHT,
+        )
+        .expect("a spot on the ring")
+    };
+    let stand = 0xc0 + 0x90;
+    let east = ask(Angle(0x4000_0000));
+    assert!(
+        (east.x - (t.x + 672 + stand)).abs() <= 0x30,
+        "the east face: {east:?}"
+    );
+    let south = ask(Angle(i32::MIN));
+    assert!(
+        (south.y - (t.y + 672 + stand)).abs() <= 0x30,
+        "the south face: {south:?}"
+    );
+}
+
 /// **A group sent at a building at its ceiling finds its leader in range**
 /// (item 4803, `docs/RECGAME.md` §7.1): `Group::action_attack@00712490`
 /// asks the leader `is_in_range@006486b0` from its own point before any
