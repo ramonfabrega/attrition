@@ -113,7 +113,7 @@ held, the O rows' tables unread, P25 and P26 unprobed) is this file at `ec6f4ace
   graphic ticks, 20 after (F01, F03).
 - **P21's M is 360** since item 5379 (403 before it), the entries a key press of a game reaches less the three
   that open a screen v1 cuts (`docs/CLIENT_INPUT.md` §47.5, §76); what the wheel and the fifth button do against the
-  original's three mouse entries is not read. **K is 313** since item 5564 (J, G and `\`), 310 since item 5506: the panel's keys, 294 before it
+  original's three mouse entries is not read. **K is 316** since item 5560 (alt R, E and M, the strip's), 313 since item 5564 (J, G and `\`), 310 since item 5506: the panel's keys, 294 before it
   (`docs/CLIENT_INPUT.md` §113.4). It was 279 since item 5400 (275 before it): the help keys, option 126's
   four, the help's level set as the original's arm sets it and the tooltip's help read at it (§80); 275 since item
   5397, the default arm's six (§76.6).
