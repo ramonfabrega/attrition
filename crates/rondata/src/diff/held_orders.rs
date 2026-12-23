@@ -893,8 +893,8 @@ mod tests {
                 2561,
                 &[
                     ("formed, the patrol kept", 6),
-                    ("formed", 3),
-                    ("not formed", 26),
+                    ("formed", 4),
+                    ("not formed", 25),
                 ],
             ),
             (
@@ -909,7 +909,7 @@ mod tests {
                 36,
                 2100,
                 2101,
-                &[("the ground arm", 26), ("nobody ordered", 10)],
+                &[("the ground arm", 32), ("nobody ordered", 4)],
             ),
             (
                 "alarm",
@@ -924,21 +924,21 @@ mod tests {
                 4,
                 21080,
                 21681,
-                &[("nobody ordered", 2), ("a route given", 2)],
+                &[("nobody ordered", 3), ("a route given", 1)],
             ),
             (
                 "launch_patrol",
                 32,
                 4540,
                 5741,
-                &[("no plane ready", 17), ("a plane sent", 15)],
+                &[("no plane ready", 14), ("a plane sent", 18)],
             ),
             (
                 "flight",
                 32,
                 4600,
                 6401,
-                &[("no plane ready", 26), ("a plane sent", 6)],
+                &[("no plane ready", 21), ("a plane sent", 11)],
             ),
             ("treaty", 28, 844, 845, &[("asked", 28)]),
             ("tribute", 9, 2642, 2643, &[("offered", 9)]),
@@ -969,7 +969,9 @@ mod tests {
     /// for. Since item 5558 our game of the file leaves the mint's at 5,681,
     /// as the original's does, and the later packages' numbers name other
     /// objects: planes among a `patrol`'s, so the counts below are the
-    /// file's on the game as it is now. Its `reject`s are two a round, the commit withdrawn in the
+    /// file's on the game as it is now. **Since item 5559 its one `trade`,
+    /// on 22,880, orders nobody**, so the kind parts no state here (-1);
+    /// item 5522's file still gives a route. Its `reject`s are two a round, the commit withdrawn in the
     /// package that makes it (code 0) and the proposal that is left refused
     /// on the next frame (code 2). The original's game of it is run2877
     /// ([`SECOND_TAKE`]), not over at 24,000, as predicted.
@@ -982,7 +984,7 @@ mod tests {
                 35,
                 2500,
                 2501,
-                &[("a patrol given", 12), ("the air arm", 23)],
+                &[("a patrol given", 16), ("the air arm", 19)],
             ),
             (
                 "form",
@@ -990,9 +992,9 @@ mod tests {
                 2560,
                 2561,
                 &[
-                    ("formed, the patrol kept", 11),
+                    ("formed, the patrol kept", 14),
                     ("formed", 6),
-                    ("not formed", 18),
+                    ("not formed", 15),
                 ],
             ),
             (
@@ -1000,7 +1002,7 @@ mod tests {
                 35,
                 2620,
                 2621,
-                &[("every order dropped", 31), ("an order kept", 4)],
+                &[("every order dropped", 30), ("an order kept", 5)],
             ),
             (
                 "attack_ground",
@@ -1008,9 +1010,9 @@ mod tests {
                 2100,
                 2101,
                 &[
-                    ("the ground arm", 27),
-                    ("the air arm", 4),
-                    ("nobody ordered", 3),
+                    ("the ground arm", 32),
+                    ("the air arm", 1),
+                    ("nobody ordered", 1),
                 ],
             ),
             (
@@ -1021,20 +1023,20 @@ mod tests {
                 &[("the bell", 4), ("the all-clear", 3)],
             ),
             ("recall", 7, 3540, 3541, &[("the rally cleared", 7)]),
-            ("trade", 1, 22880, 22881, &[("a route given", 1)]),
+            ("trade", 1, 22880, -1, &[("nobody ordered", 1)]),
             (
                 "launch_patrol",
                 32,
                 4540,
                 5741,
-                &[("no plane ready", 16), ("a plane sent", 16)],
+                &[("no plane ready", 12), ("a plane sent", 20)],
             ),
             (
                 "flight",
                 32,
                 4600,
                 6401,
-                &[("no plane ready", 30), ("a plane sent", 2)],
+                &[("no plane ready", 24), ("a plane sent", 8)],
             ),
             ("treaty", 28, 844, 845, &[("asked", 28)]),
             ("tribute", 9, 2642, 2643, &[("offered", 9)]),

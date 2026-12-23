@@ -7026,7 +7026,7 @@ the code):
 - the tail's transport scramble;
 - ~~`action_patrol`'s air hand-off to `action_air_patrol`;~~ built by items 3911 and 3967 (`docs/GOLDEN.md`
   §158, §173): a plane leader or an alive plane member (`count(COUNT_DOMAIN, 4)`, vslot `+0xc0`) — a Helicopter
-  is no plane and takes the land arm;
+  is no plane and takes the land arm; its split of a mixed group by item 5559 (`docs/RECGAME.md` §220);
 - the `QUEUE_LAST` shift-click append that makes a third point (and
   `redo_patrol_order`'s copy of it);
 - the off-map member's plain move;
