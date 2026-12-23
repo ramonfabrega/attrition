@@ -6576,14 +6576,7 @@ impl Input {
         }
         let queued = self.dispatch_queue();
         let cmd = if option == OPTION_MOVE_TO {
-            match view.any_unit(
-                Eyes {
-                    who: self.player,
-                    all: false,
-                },
-                x,
-                y,
-            ) {
+            match view.any_unit(self.eyes(), x, y) {
                 Some(id) => Command::Follow {
                     ox: i32::from(id.o),
                     whom: i32::from(id.who),
@@ -22761,7 +22754,7 @@ barracks 0 0/2001 seen 1130,146 000101dc071680100000806d00000200000000000000 000
     /// **`RIGHT_PRESS_AGREED`**: of [`RIGHT_PRESS_ACTS`], those ours mints
     /// byte for byte on every row; and of [`RIGHT_PRESS`]'s rows under the
     /// reveal, the fog and with the seat beaten, those ours mints.
-    const RIGHT_PRESS_AGREED: (usize, [usize; 3]) = (1, [36, 48, 36]);
+    const RIGHT_PRESS_AGREED: (usize, [usize; 3]) = (2, [40, 48, 40]);
 
     /// **The right press and the picks against the original's packet**
     /// (item 5581, §133), on ours' walk of run1164's game under the
