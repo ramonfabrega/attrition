@@ -29,7 +29,10 @@ which for a unit or a building is what the column leaves out.
   under `elimination` 1; 90 with an Armageddon count; 44 for a leader whose
   wonder clock runs and 44 for one whose territory clock does, under
   `victory` 0; 44 for the time limit's clock, under `victory` 4 from frame 0
-  (run2887, item 5555). The other timers' arms are in no packet.
+  (run2887, item 5555). In no packet, and so a reading (item 5565, §125.4):
+  the chairs' 44 under `victory` 5; 16 for the seat's target, 16 for its
+  hunter and 16 blank under `team_style` 2; 16 a living leader with an offer
+  to the seat and 16 after them.
 - *The order*: the seat's own queues, then the sites by leader from the
   seat's own round, then the rivals' the same way.
 
@@ -62,7 +65,9 @@ LOST_CAPITAL, WONDERWIN, POPWIN = 0x418, 0x44C, 0x444
 LISTS, LIST, COUNTS, FIRST = 0x14, 0x1C, 0x184, 2000
 QUEUED, QUEUE, ENTRY, TYPE, TECH = 0x82, 0x8C, 0x14, 4, 0x6C18
 FRAME, ARMAGEDDON, OPTIONS = 0x550, 0x6E0, 0xC + 0x18
-RUSH, ELIMINATION, VICTORY = 0xE, 0x13, 0x14
+STYLE, RUSH, ELIMINATION, VICTORY = 0, 0xE, 0x13, 0x14
+# `LeaderData::dip`, a `Diplomacy` a leader: any_offer, treaty, offers, attacks.
+DIP, DEAL = 0x692C, 0x5C
 SITE = 4  # IFACEBUTTON_BUILDING, and its type -1
 TOP, PITCH, ACROSS, SIZE, RIGHT = 45, 45, 67, (61, 39), 1847
 COLUMNS = "run map frame seat k left top right bottom kind type who object city".split()
@@ -102,7 +107,14 @@ def rect(k, top):
     return left, y, left + SIZE[0], y + SIZE[1]
 
 
-def column_top(m, g):
+def offered(m, seat, other):
+    """`other`'s offer to `seat` is up, as `draw_timers` :1399 to :1420 asks it."""
+    mine = struct.unpack("<23i", m.read(seat[1] + DIP + other[0] * DEAL, DEAL))
+    asks = mine[2] != -1 or any(mine[3:9]) or any(mine[15:])
+    return asks and m.i32(other[1] + DIP + seat[0] * DEAL + 4) != 0
+
+
+def column_top(m, g, seat):
     game, leaders = m.u32(g["game"]), m.u32(g["leaders"])
     info, frame = m.read(game + OPTIONS, 0x1E), m.i32(game + FRAME)
     at = [leaders + who * LEADER for who in range(LEADERS)]
@@ -117,9 +129,13 @@ def column_top(m, g):
     if info[VICTORY] == 0:
         top += 44 * any(m.i32(a + WONDERWIN) != 0 for a in living)
         top += 44 * any(m.i32(a + POPWIN) != 0 for a in living)
-    if info[VICTORY] == 4:
+    if info[VICTORY] in (4, 5):
         top += 44
-    return top
+    rivals = [(i, a) for i, a in enumerate(at) if i != seat and a in living]
+    if info[STYLE] == 2:
+        top += 16 * (1 + bool(rivals) + bool(rivals and at[seat] in living))
+    lines = sum(offered(m, (seat, at[seat]), r) for r in rivals)
+    return top + 16 * (lines + bool(lines))
 
 
 def one(path, g, fields):
@@ -138,7 +154,7 @@ def one(path, g, fields):
             left, right, top, bottom = struct.unpack("<4h", m.read(b + RECT, 8))
             rows.append((left, top, right, bottom) + tuple(m.i32(b + f) for f in fields))
     if rows:
-        top = column_top(m, g)
+        top = column_top(m, g, seat)
         for k, r in enumerate(rows):
             if r[:4] != rect(k, top):
                 bad.append(f"{run}: button {k} at {r[:4]}, the rule's {rect(k, top)}")
