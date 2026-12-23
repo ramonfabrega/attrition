@@ -3306,11 +3306,14 @@ class OfflineBesideLoad(unittest.TestCase):
         self.enterContext(patch.object(offline_tests, 'HEAVY_SUITES', {'alpha'}))
         self.log = offline_log()
 
-    def steps(self, exits, loads, *, lane=False, offline_left=False):
+    def steps(self, exits, loads, *, lane=False, offline_left=False, commands=None):
         logs, slept, reached = [], [], []
         codes = iter(exits)
+        self.guard_told = []
 
         def run(command, **kwargs):
+            if gate.step_name(command) == 'guard':
+                self.guard_told.append(kwargs['env'].get('RON_GUARD_PRIOR_STEPS_DONE'))
             if gate.step_name(command) == 'offline':
                 logs.append(kwargs['log'])
                 Path(kwargs['log']).write_text(self.log)
@@ -3323,7 +3326,8 @@ class OfflineBesideLoad(unittest.TestCase):
                 patch.object(gate, 'quiet_sleep', side_effect=slept.append), \
                 patch.object(gate.os, 'cpu_count', return_value=16):
             try:
-                gate._run_steps([[sys.executable, 'tools/offline_tests.py', '--jobs', '6'], ['cargo', 'clippy']],
+                gate._run_steps(commands or [[sys.executable, 'tools/offline_tests.py', '--jobs', '6'],
+                                             ['cargo', 'clippy']],
                                 run=run, env={}, audit_dir=None, report_dir=Path(tmp), require_fixtures=False,
                                 reached=reached, lane=lane, offline_left=offline_left)
             except subprocess.CalledProcessError as caught:
@@ -3371,6 +3375,23 @@ class OfflineBesideLoad(unittest.TestCase):
         self.log = self.log.replace('3 ran', '4 ran')
         with self.assertRaisesRegex(ValueError, 'offline'):
             self.steps([1, 0], [50.0, 10.0])
+
+    def test_the_guard_skips_the_offline_suites_only_when_they_passed(self):
+        # Reader E's E2 (2026-12-22, second): a red left to the booking gate
+        # is a step begun, not passed, and the guard's own five suites are
+        # then the lane's only reading of them.
+        commands = [['sh', 'tools/source_pins.sh'], [sys.executable, 'tools/offline_tests.py', '--jobs', '6'],
+                    ['cargo', 'fmt', '--check'], ['zsh', 'tools/guard.sh', '--built']]
+        probe = gate.OFFLINE_QUIET_LANE // gate.QUIET_POLL
+        for exits, loads, told in (([0], [], '1'),
+                                   ([1, 0], [50.0, 10.0], '1'),
+                                   ([1, 1], [99.0] + [99.0] * probe, None)):
+            with self.subTest(exits=exits):
+                _, out, error, _, reached = self.steps(exits, loads, lane=True, offline_left=True, commands=commands)
+                self.assertIsNone(error, out)
+                self.assertEqual(reached, ['pins', 'offline', 'fmt', 'guard'])
+                self.assertEqual('left to the booking gate' in out, told is None)
+                self.assertEqual(self.guard_told, [told])
 
     def test_a_lane_that_leaves_tools_leaves_a_second_red_on_a_loaded_host_to_the_booking_gate(self):
         probe = gate.OFFLINE_QUIET_LANE // gate.QUIET_POLL

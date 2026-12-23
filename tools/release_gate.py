@@ -1237,7 +1237,8 @@ def wait_for_quiet(cores, within, *, load, poll=QUIET_POLL):
 
 def _run_offline(command, *, run, env, log, again_log, lane=False, left=False):
     """The offline step: once, and once more only after a red beside a
-    host over its cores. One `Offline:` line says what the second came to."""
+    host over its cores. One `Offline:` line says what the second came to.
+    Whether it passed: False is a red left to the booking gate."""
     jobs = int(command[command.index('--jobs') + 1])
     try:
         run(command, cwd=ROOT, env=env, check=True, log=log)
@@ -1258,13 +1259,14 @@ def _run_offline(command, *, run, env, log, again_log, lane=False, left=False):
                 print(f'{head}, then red again ({said}) — left to the booking gate: the host stayed over '
                       'its cores and this branch touches nothing under tools/ (the pass of 2026-12-20, second)',
                       flush=True)
-                return
+                return False
             print(f'{head}, then red again ({said})', flush=True)
             raise
         _check_offline_result(again_log, jobs)
         print(f'{head}, then green ({said})', flush=True)
-        return
+        return True
     _check_offline_result(log, jobs)
+    return True
 
 
 def clock_command():
@@ -3029,6 +3031,7 @@ def _run_cleaning_a_stale_cache(command, *, run, env, log, report_dir, audit_dir
 def _run_steps(commands, *, run, env, audit_dir, report_dir, require_fixtures, reached,
                lane=False, word=(), seconds=None, verdicts=None, release_slot=None,
                whole=True, offline_left=False):
+    passed = set()
     for command in commands:
         is_release = step_name(command) == 'release'
         # Item 5344: the wait for a slot is before the step's clock starts,
@@ -3038,14 +3041,17 @@ def _run_steps(commands, *, run, env, audit_dir, report_dir, require_fixtures, r
             _run_step(command, run=run, env=env, audit_dir=audit_dir, report_dir=report_dir,
                       require_fixtures=require_fixtures, reached=reached, lane=lane, word=word,
                       seconds=seconds, verdicts=verdicts, is_release=is_release,
-                      whole=whole, offline_left=offline_left)
+                      whole=whole, offline_left=offline_left, passed=passed)
         finally:
             if slot is not None:
                 free_slot(slot)
 
 
 def _run_step(command, *, run, env, audit_dir, report_dir, require_fixtures, reached,
-              lane, word, seconds, verdicts, is_release, whole=True, offline_left=False):
+              lane, word, seconds, verdicts, is_release, whole=True, offline_left=False, passed=None):
+    """`passed` gathers the names of the steps that passed: `reached` holds
+    every step begun, an offline red left to the booking gate among them."""
+    passed = set() if passed is None else passed
     began = time.monotonic()
     child_env = env.copy()
     completed = False
@@ -3057,24 +3063,27 @@ def _run_step(command, *, run, env, audit_dir, report_dir, require_fixtures, rea
     if step_name(command) == 'guard':
         if lane:
             child_env['RON_LANE'] = '1'
-        if {'pins', 'offline', 'fmt'} <= {step_name(c) for c in reached}:
+        if {'pins', 'offline', 'fmt'} <= passed:
             child_env['RON_GUARD_PRIOR_STEPS_DONE'] = '1'
     extra = {'log': str(report_dir / ('release-tests.log' if is_release
                                       else step_name(command).replace(' ', '-') + '.log'))}
     try:
         reached.append(command)
+        ok = True
         if is_clock(command):
             _run_clock(command, run=run, env=child_env, log=extra['log'],
                        drained_log=str(report_dir / 'clock-drained.log'), lane=lane, whole=whole)
         elif step_name(command) == 'offline':
-            _run_offline(command, run=run, env=child_env, log=extra['log'],
-                         again_log=str(report_dir / 'offline-again.log'), lane=lane, left=offline_left)
+            ok = _run_offline(command, run=run, env=child_env, log=extra['log'],
+                              again_log=str(report_dir / 'offline-again.log'), lane=lane, left=offline_left)
         else:
             _run_cleaning_a_stale_cache(command, run=run, env=child_env, log=extra['log'],
                                         report_dir=report_dir, audit_dir=audit_dir, is_release=is_release)
             if is_merge_pins(command):
                 _check_merge_pins(extra['log'])
         completed = True
+        if ok:
+            passed.add(step_name(command))
     except subprocess.CalledProcessError as failure:
         if is_merge_pins(command):
             print(merge_pins_line(extra['log'], failure.returncode), flush=True)

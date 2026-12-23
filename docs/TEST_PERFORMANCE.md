@@ -1911,8 +1911,8 @@ scoped at 13.0 min mean) and 27 lane gates (`gates/item-{5495..5522}/`, 251.5 mi
    6-worker efficiency, 1,678 tests, 6 skipped) → **57.93 s** wall even at 3× heavier load (`18.6 -> 14.7`, max worker
    30.2 s, 94.1 % efficiency, 1,681 tests, 6 skipped, 0 missing in differential test-ID comparison).
 3. **`guard.sh --built` threads and in-gate dedup (`tools/guard.sh`, `tools/release_gate.py`, `665afa39b`):**
-   `release_gate` sets `RON_GUARD_PRIOR_STEPS_DONE=1` on `guard` only when `pins`, `offline`, and `fmt` all ran in
-   `reached`, skipping their ~11 s re-run inside `guard.sh` (standalone `guard.sh` / `guard.sh --built` still runs all
+   `release_gate` sets `RON_GUARD_PRIOR_STEPS_DONE=1` on `guard` only when `pins`, `offline`, and `fmt` each passed
+   (never an offline red left to the booking gate), skipping their ~11 s re-run inside `guard.sh` (standalone `guard.sh` / `guard.sh --built` still runs all
    three). `guard.sh --built` defaults `sim --lib` debug to `--test-threads=${RON_GUARD_SIM_THREADS:-${RON_BUDGET_CPU:-2}}`.
    Same binary (8 CPU / 8 GiB lease, load `13.6 -> 11.6`, 0.0 s wait): **71.70 s** (`--test-threads=2`, 2,525 G ins,
    2,691 MiB peak) → **62.07 s** (`--test-threads=8`, 2,527 G ins, 2,579 MiB peak; −9.6 s + ~11 s dedup ≈ −20.6 s/gate;

@@ -49,10 +49,11 @@ if [ "$1" = "--built" ]; then PROFILE=(--release); BUILT=1; shift; fi
 # booking gate, which runs it on every merge.
 SIM_LEFT=
 if [ -n "$BUILT" ] && [ "$1" = "--sim-left" ]; then SIM_LEFT=1; shift; fi
-# When invoked from a gate whose `pins`, `offline`, and `fmt` steps already
-# passed on this exact commit (`RON_GUARD_PRIOR_STEPS_DONE=1`), skip re-running
-# those three checks (~11 s/gate saved with identical coverage). Standalone
-# `guard.sh` and `guard.sh --built` leave the flag unset and run all three.
+# `release_gate.py` sets `RON_GUARD_PRIOR_STEPS_DONE=1` when its own `pins`,
+# `offline` and `fmt` steps each passed on this tree, and these three checks
+# (~11 s) are then not run again. An offline red a lane leaves to the booking
+# gate is no pass: the flag stays unset and the five suites below run here.
+# Standalone `guard.sh` and `guard.sh --built` run all three.
 if [ "$RON_GUARD_PRIOR_STEPS_DONE" != "1" ]; then
   # The source pins, with nothing built (Loop 4070): 4063's builder ended a
   # production file in an inline test tail, this reflex reported nothing on
