@@ -897,6 +897,10 @@ impl crate::Sim {
         let steps_per_side = (k - 1) as i32;
         let angle_step = (0x4000_0000i64 / k.max(1)) as i32;
 
+        let dbg = std::env::var_os("RON_DEBUG_RING").is_some();
+        if dbg {
+            eprintln!("RING f{} u{} {:?} from {from:?} pos {:?} t {t:?} xs {xs} ys {ys} stand {stand} stride {stride} q {q:#x} start {start} ranges {} {} big {} tsize {} {} dom {:?} d {}", self.frame, u, target, self.units[u].pos, p.max_range, self.max_range_of(me), p.big_radius, tp.x_size, tp.y_size, p.domain, self.attack_dist(me, target));
+        }
         // Both arms start on the same side, at the same point.
         let base = Self::start_base(start, t, xs, ys, stand);
         let arc_start = (steps_per_side / 2) + 1;
@@ -937,10 +941,16 @@ impl crate::Sim {
                 && self.world.tile_mask(tl) & tile::BLOCKED == 0
                 && !self.find_collision(u, c)
                 && !self.find_ordered_collision(u, c);
+            if dbg {
+                eprintln!("RING   arm {arm} side {} step {} c {c:?} clear {clear} dist {}", a.side, a.step, vector_dist(c.x - from.x, c.y - from.y));
+            }
             if clear {
                 self.mark(site);
                 let draw = self.rng.roll() % 0xc0;
                 let score = vector_dist(c.x - from.x, c.y - from.y) + draw;
+                if dbg {
+                    eprintln!("RING     draw {draw} score {score}");
+                }
                 if best.is_none_or(|(b, _)| score < b) {
                     best = Some((score, c));
                     // **The cut** (`60215d`/`60216f`). A candidate that
