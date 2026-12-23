@@ -1017,7 +1017,10 @@ impl Sim {
 /// capture it drives.
 impl Sim {
     /// `Leader::defeat_by@006d1c80:79`–`:209`, the captor arm: nothing
-    /// without a captor.
+    /// without a captor. A city founded by the captor's ally, or of its
+    /// race, goes to that ally **while the captor is in play** (`:95`,
+    /// `:114` ask the captor's `leader_flags & 2`), itself defeated or not
+    /// (item 5548, `docs/RECGAME.md` §217).
     pub(crate) fn defeat_captor_arm(&mut self, who: Player, by: Option<Player>) {
         let Some(by) = by else {
             return;
@@ -1031,14 +1034,14 @@ impl Sim {
             let taker = if founder != who
                 && founder != by
                 && self.is_ally(by, founder)
-                && !self.leaders.defeated[founder as usize]
+                && self.leader_in_play(by)
             {
                 founder
             } else if let Some(r) = race
                 && r != who
                 && r != by
                 && self.is_ally(by, r)
-                && !self.leaders.defeated[r as usize]
+                && self.leader_in_play(by)
             {
                 r
             } else {

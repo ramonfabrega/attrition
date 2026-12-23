@@ -3883,3 +3883,26 @@ fn find_target_s_head_counts_a_defeated_leader_and_its_walk_does_not() {
     assert_eq!(gate.lflags(2) & 7, 5, "seated and human, out of play");
     assert_eq!(gate.lflags(7), 0, "an empty slot");
 }
+
+/// **A defeated leader's armies are not walked, and the hurry bit stands**
+/// (item 5548, `docs/RECGAME.md` §217): `Armies::process_all@006f3b00:15`
+/// skips a leader on `leader_flags2 & 10`, whose 2 the defeat raises
+/// (`Leader::defeat@006ecb00:67`). A live leader's bit is consumed.
+#[test]
+fn a_defeated_leader_s_armies_are_not_walked_and_keep_the_hurry_bit() {
+    for (defeated, hurry, left) in [(false, 0, 4), (true, status::HURRY, 5)] {
+        let (mut sim, _, _, s) = sim_with_army();
+        sim.leaders.defeated[1] = defeated;
+        let a = &mut sim.ai.armies[1].list[s];
+        a.status |= status::HURRY;
+        a.human_frame = 5;
+        sim.armies_process_all();
+        let a = &sim.ai.armies[1].list[s];
+        assert!(a.valid, "defeated {defeated}");
+        assert_eq!(
+            (a.status & status::HURRY, a.human_frame),
+            (hurry, left),
+            "defeated {defeated}"
+        );
+    }
+}

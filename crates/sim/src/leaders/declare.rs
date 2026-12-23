@@ -137,7 +137,8 @@ impl Sim {
     /// hire loop. So `dow` and `blacken` move for a human declarer alone.
     ///
     /// 7. **The allies' tail** (`006dadb5`), after the set: for each other
-    ///    leader `i` in play, in slot order, allied to exactly one of the two
+    ///    seated leader `i`, a defeated one too (`leader_flags & 1`, item
+    ///    5548), in slot order, allied to exactly one of the two
     ///    (`LeaderData::is_team(i, ·, 0)`, which past frame 0 is
     ///    `is_ally`), when `level` is below `i`'s own `diplos` toward the
     ///    other one, `Leader::ally_diplo@006d0120(i, other, level)`: a
@@ -205,7 +206,7 @@ impl Sim {
         self.set_diplo(me, t, level);
         let players = self.territory.players.len().min(self.leaders.declare.len());
         for i in 0..players {
-            if i == m || i == x || self.leaders.defeated[i] {
+            if i == m || i == x {
                 continue;
             }
             let ip = i as Player;
