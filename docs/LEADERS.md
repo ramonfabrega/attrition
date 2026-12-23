@@ -2497,8 +2497,9 @@ none in recon4300-2, the same lobby without the alliance). Beside it on
 `dip[1].offers[WEALTH]` +700 and `agendas[1]` 4; `diplos` 2 both ways,
 `blacken` 0. Those are the values `step4.py` gave on run1640's packet with
 the alliance poked (item 4300's second act): `D` = 700 = (6 + 1)·(0 +
-1)·100, the gate 6,000 and the cadence's 6080. Our walk holds that game to
-2082 of 6,081 (item 4316), so nothing here is computed yet.
+1)·100, the gate 6,000 and the cadence's 6080. ~~Our walk holds that game to
+2082 of 6,081 (item 4316), so nothing here is computed yet.~~ Our walk holds
+it to its end, 6,600, the demand on 6,080 with it (item 5547).
 
 `tribute_demanded` and `tributes` did not move. ~~One scale reading comes
 off recon4206-4's buckets, a rehearsal that was not filed~~ **Diff-backed
