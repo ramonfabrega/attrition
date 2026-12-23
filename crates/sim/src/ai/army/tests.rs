@@ -187,6 +187,36 @@ fn the_hoplite_and_siege_terms_skip_decoys() {
     }
 }
 
+/// **`find_target` counts no decoy wagon and the joiner's cap counts it**
+/// (item 5535): `COUNT_NON_DECOY_TYPE` at `find_target@006f69b0:78`,
+/// `COUNT_TYPE` at `find_local_army@006f32e0:80`. Row 2019's army `1/1`
+/// holds the wagon `1/80` and the decoy `1/58`, and at one wagon the clause
+/// past Military 4 divides an assimilated enemy city's score by ten.
+#[test]
+fn a_decoy_wagon_is_no_wagon_to_the_target_and_one_to_the_joiner_s_cap() {
+    use crate::ai::army::target_gate::{SimGate, TargetGateView};
+    let (mut sim, c) = sim_with_city();
+    let wagon = soldier_type(&mut sim);
+    sim.tables.unit_types[wagon].cols.unit_flags2 |= uflags2::SUPPLY_OR_HERO;
+    let slot = sim.init_army(1, Some(c));
+    for i in 0..3 {
+        let u = put(&mut sim, 1, wagon, Pos::new(0x3000 + i * 48, 0x3000));
+        sim.army_add_unit(1, slot, u);
+        sim.units[u].decoy = i > 0;
+    }
+    let joiner = put(&mut sim, 1, wagon, Pos::new(0x3000, 0x3100));
+    assert!(
+        !sim.army_admits(1, slot, Some(joiner), 3, 2),
+        "the cap counts the two decoys"
+    );
+    let mut gate = SimGate {
+        sim: &mut sim,
+        who: 1,
+        slot,
+    };
+    assert_eq!(gate.count(0x13, 0x3f), 1, "the target's count skips them");
+}
+
 /// **A navy's city filter asks the city's `ocean` too** (twenty-fourth
 /// pass, group 4; A5 #31, `6f70b5..6f70e0`): a coastal-region city with no
 /// water counted by its owner's census is skipped before its draw.

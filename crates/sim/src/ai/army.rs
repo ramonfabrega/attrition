@@ -716,8 +716,8 @@ impl Sim {
         })
     }
 
-    /// `count(NON_DECOY_TYPE, SUPPLYWAGON)`.
-    pub(crate) fn army_count_supply(&self, who: Player, slot: usize) -> i32 {
+    /// `count(COUNT_TYPE, SUPPLYWAGON)`, the joiner's: a decoy counts, as in no other reader.
+    fn army_count_supply(&self, who: Player, slot: usize) -> i32 {
         self.army_count(who, slot, Sim::is_supply_wagon)
     }
 
