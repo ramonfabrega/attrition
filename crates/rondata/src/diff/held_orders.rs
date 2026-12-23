@@ -838,14 +838,6 @@ fn every_order(
                 .chain(ends(false))
                 .chain([None])
                 .find(|&far| !s.verify_trade(0, near, far));
-            if std::env::var_os("RON_PROBE_5563").is_some() {
-                let (own, theirs) = (ends(true).count(), ends(false).count());
-                let tech = s.tables.tech_tree.roles.ally_caravan_preq;
-                let tech = tech.map(|id| s.tables.tech_tree.has_tech(&s.tables.setup, &s.tech[0], id));
-                let seen: Vec<_> = s.units.iter().filter(|u| u.owner == 0 && u.alive() && u.ty.is_some_and(|t| s.tables.unit_types[t].type_index == CARAVAN)).map(|u| (u.index, u.inside.is_none())).collect();
-                let v: Vec<_> = ends(true).chain(ends(false)).map(|f| s.verify_trade(0, near, f)).collect();
-                eprintln!("TRADE {frame} caravan {caravan:?} of {seen:?} own {own} ally {theirs} tech {tech:?} far {far:?} refused {v:?}");
-            }
             let Some(far) = far else {
                 return Vec::new();
             };
