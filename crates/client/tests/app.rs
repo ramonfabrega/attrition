@@ -213,14 +213,17 @@ fn a_person_s_game_is_kept_at_its_end_and_when_the_client_is_killed() {
     child.kill().expect("SIGKILL");
     child.wait().expect("reaped");
     let played = ticks(&log()[from..]) * 1000 / 67;
-    let kept = recorded(&b.support);
-    assert_eq!(kept.len(), 2, "the killed client's game: {kept:?}");
+    let after = recorded(&b.support);
+    assert_eq!(after.len(), 2, "the killed client's game: {after:?}");
     assert_eq!(
         std::fs::read(&kept[0]).expect("the first game"),
         bytes,
         "the second game wrote over the first"
     );
-    let second = closes_on(&kept[1]);
+    // By path, never by order: a game begun in the first's own second is
+    // named `… 2.rcx`, which sorts ahead of it.
+    let second = after.iter().find(|p| **p != kept[0]).expect("the second");
+    let second = closes_on(second);
     assert!(
         second <= played + 1 && (played - second) * 67 < 60_000,
         "killed near frame {played}, the file closes on {second}"

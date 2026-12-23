@@ -583,3 +583,142 @@ fn an_order_from_another_leader_s_console_is_that_leader_s() {
     let i = &s.d.app.input;
     assert_eq!((i.player, i.play), (0, 0), "the next game's seat");
 }
+
+/// What `tools/recomp/seat_keys.py --under 0` printed on run2821's packet
+/// (item 5552, `docs/CLIENT_INPUT.md` §122.3): the person at slot 0, unit 1
+/// selected, a pick armed, no slot stored, the end window
+/// `Window::modal`. A row is the world and the key capture; a cell is F1, F2,
+/// F3, F4, ctrl F2, shift F3, then alt 0 to alt 3: `home` the capital
+/// selected and looked at, `clear` the selection emptied, `seatN` the console
+/// on leader N with its first building selected, `store` the package
+/// [`UNDER_STORE`], `diploN` the negotiation with leader N, and `-` nothing.
+/// F2 under the console is the console window's own (`ConsoleWin::
+/// on_key_click@007d5fb0`'s case 0x71): `Console::on_key_down` is not asked.
+const ORIGINAL_UNDER: &str = "\
+live console    ; home - clear clear store - - diplo1 diplo2 diplo3
+live none       ; -    - -     -     -     - - -      -      -
+decided console ; home - seat2 seat3 store - - diplo1 diplo2 diplo3
+decided none    ; -    - -     -     -     - - -      -      -
+reveal console  ; home - seat2 seat3 store - - diplo1 diplo2 diplo3
+reveal none     ; -    - -     -     -     - - -      -      -";
+
+/// ctrl F2's package in every world: unit 1, and slot 11 stored.
+const UNDER_STORE: &str = "0001000100220b0000000000000000000000000080bf000080bf00000000";
+
+/// **Under the `~` console a hot key is the game's, whatever window is
+/// modal** (item 5552, §122.3; A-18, reader C's C5). `Window::get_key_window
+/// @00a4f5b0` asks the key capture ahead of the modal window and the console
+/// hands what it declines to `Console::on_key_down@007cc210`, which asks for
+/// no modal window. Each of the run's cells pressed over the end window; then
+/// the console's three rows over ours' three other modal windows, whose hold
+/// the original's one test is. **Red first**: every key but F2 was dead.
+#[test]
+fn under_the_console_a_hot_key_is_the_game_s_over_a_modal_window() {
+    let Some(mut s) = stage_of(2) else {
+        return;
+    };
+    let a = s.units[0];
+    let sim = s.d.app.world.runner.sim_mut_for_a_test();
+    for l in 0..4 {
+        sim.leaders.treaties[0][l] |= 1;
+    }
+    let first: Vec<(i32, i32)> = (0..4)
+        .map(|l| {
+            let b = sim.building_by_o(l, 2000).expect("a leader's capital");
+            (sim.buildings[b].pos.x, sim.buildings[b].pos.y)
+        })
+        .collect();
+    let bytes: Vec<u8> = (0..UNDER_STORE.len() / 2)
+        .map(|i| u8::from_str_radix(&UNDER_STORE[2 * i..2 * i + 2], 16).unwrap())
+        .collect();
+    let mut store = rondata::commands::decode(&bytes).expect("the run's package");
+    for c in &mut store {
+        if let Command::Group { objects, .. } = c {
+            assert_eq!(*objects, [1], "the packet's unit");
+            *objects = vec![a];
+        }
+    }
+    let keys = [
+        (10, M::empty()),
+        (11, M::empty()),
+        (12, M::empty()),
+        (13, M::empty()),
+        (11, M::CONTROL),
+        (12, M::SHIFT),
+        (0, M::ALT),
+        (1, M::ALT),
+        (2, M::ALT),
+        (3, M::ALT),
+    ];
+    let (mut pressed, mut parted) = (0, Vec::new());
+    for modal in ["end", "menu", "question", "diplomacy"] {
+        for row in ORIGINAL_UNDER.lines() {
+            let (state, cells) = row.split_once(';').expect("a row");
+            let (world, capture) = state.trim().split_once(' ').expect("two words");
+            let console = capture == "console";
+            // The run's modal window is the end window: what each other one
+            // does with a key of its own is not this table's.
+            if modal != "end" && !console {
+                continue;
+            }
+            for (&(key, mods), cell) in keys.iter().zip(cells.split_whitespace()) {
+                s.clear(10, None);
+                s.clear(11, None);
+                s.clear(12, None);
+                s.clear(13, None);
+                s.set(&[a], false);
+                let app = &mut s.d.app;
+                (app.input.player, app.input.play, app.world.console) = (0, 0, 0);
+                app.world.fog = (world != "reveal").then_some(0);
+                let leaders = &mut app.world.runner.sim_mut_for_a_test().leaders;
+                leaders.victory_checked = world == "decided";
+                app.input.line = console.then(String::new);
+                app.input.console = console;
+                app.end.open = modal == "end";
+                app.input.menu = modal == "menu";
+                app.input.quitting = modal == "question";
+                if modal == "diplomacy" {
+                    app.diplomacy.open();
+                }
+                let mut want = s.after(s.d.app.minted.len());
+                let digit = |c: &str| c.chars().last().and_then(|c| c.to_digit(10)).unwrap() as u8;
+                if !matches!(cell, "-" | "store") {
+                    (want.armed, want.page) = (false, None);
+                }
+                match cell {
+                    "-" => {}
+                    "store" => want.minted = vec![store.clone()],
+                    "clear" => want.selection = vec![],
+                    c if c.starts_with("diplo") => want.screen = Some(Some(digit(c))),
+                    c => {
+                        let l = if c == "home" { 0 } else { digit(c) };
+                        (want.selection, want.building) = (vec![2000], true);
+                        want.camera = first[usize::from(l)];
+                        want.seat = [l; 3];
+                    }
+                }
+                let got = s.press(key, mods, false);
+                pressed += 1;
+                if got != want {
+                    parted.push(format!(
+                        "{modal}, {state}, {key} {mods:?} {cell}: {got:?}\n    for {want:?}"
+                    ));
+                }
+                let i = &s.d.app.input;
+                assert_eq!(
+                    (i.console, i.line.is_some()),
+                    (console, console),
+                    "the console"
+                );
+            }
+        }
+    }
+    s.d.app.input.quitting = false;
+    let first_lines: Vec<&String> = parted.iter().take(12).collect();
+    assert!(
+        parted.is_empty(),
+        "{} of {pressed} presses part: {first_lines:#?}",
+        parted.len()
+    );
+    assert_eq!(pressed, 60 + 3 * 30);
+}
