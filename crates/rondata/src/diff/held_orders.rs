@@ -306,7 +306,11 @@ fn arm(was: &sim::Sim, is: &sim::Sim, cmds: &[Command]) -> &'static str {
                 (true, true, _) => "the siege attacks, the rest guards",
                 (_, false, true) => "the whole group attacks",
                 (true, ..) => "the siege attacks alone",
-                _ => "nobody ordered",
+                _ => {
+                    let all: Vec<_> = members(is).iter().map(|&u| (is.units[u].index, is.units[u].type_index, is.is_siege_unit(u), is.units[u].on_map, is.units[u].orders.iter().map(|o| format!("{:?}", o.body).chars().take(24).collect::<String>()).collect::<Vec<_>>())).collect();
+                    eprintln!("NOBODY {} {cmd:?} {all:?}", is.frame);
+                    "nobody ordered"
+                }
             }
         }
         _ => "no arm read",
