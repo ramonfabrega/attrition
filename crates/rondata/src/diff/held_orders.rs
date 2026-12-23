@@ -255,7 +255,8 @@ fn arm(was: &sim::Sim, is: &sim::Sim, cmds: &[Command]) -> &'static str {
     }
 }
 
-/// **Each kind's effect on our walk of `orders`' file.**
+/// **Each kind's effect on our walk of `orders`' file**, and whether the
+/// game is over at its end.
 fn effects(
     inst: &crate::Install,
     loaded: &crate::load::Loaded,
@@ -263,7 +264,7 @@ fn effects(
     orders: &[Order],
     kinds: &[&'static str],
     last: i32,
-) -> Vec<Effect> {
+) -> (Vec<Effect>, bool) {
     use crate::checksum::state;
     let look = crate::artdata::BuildLook::new(inst).with_types(&loaded.build_types);
     let rules = inst.rules().expect("the rules");
@@ -397,7 +398,7 @@ fn effects(
             true
         });
     }
-    out
+    (out, built.sim.game_over())
 }
 
 /// **The eighteen kinds** (`docs/RECGAME.md` §214.4): minted by our client,
@@ -961,6 +962,73 @@ mod tests {
         ],
     };
 
+    /// **Item 5529's file**, the rule as it stands walked on our game with
+    /// the alliance's victory built: every kind enters the arm it is sent
+    /// for. Its `reject`s are two a round, the commit withdrawn in the
+    /// package that makes it (code 0) and the proposal that is left refused
+    /// on the next frame (code 2). The original has not played it; **the
+    /// prediction is a game not over at 24,000**.
+    const SECOND: Filed = Filed {
+        name: "item5529-orders-24000.rcx",
+        sent: (797, 0x1ea5639d185c2404),
+        acts: [
+            ("patrol", 35, 2500, 2501, &[("a patrol given", 35)]),
+            (
+                "form",
+                35,
+                2560,
+                2561,
+                &[("formed, the patrol kept", 33), ("formed", 2)],
+            ),
+            ("halt", 35, 2620, 2621, &[("every order dropped", 35)]),
+            ("attack_ground", 34, 2100, 2101, &[("the ground arm", 34)]),
+            (
+                "alarm",
+                7,
+                3440,
+                3441,
+                &[("the bell", 4), ("the all-clear", 3)],
+            ),
+            ("recall", 7, 3540, 3541, &[("the rally cleared", 7)]),
+            ("trade", 1, 22880, 22881, &[("a route given", 1)]),
+            (
+                "launch_patrol",
+                32,
+                4540,
+                5741,
+                &[("no plane ready", 11), ("a plane sent", 21)],
+            ),
+            (
+                "flight",
+                32,
+                4600,
+                6401,
+                &[("no plane ready", 21), ("a plane sent", 11)],
+            ),
+            ("treaty", 28, 844, 845, &[("asked", 28)]),
+            ("tribute", 9, 2642, 2643, &[("offered", 9)]),
+            ("accept", 27, 2644, 2645, &[("committed", 27)]),
+            ("demand_tribute", 10, 840, 841, &[("offered", 10)]),
+            (
+                "clear_tributes",
+                10,
+                842,
+                843,
+                &[("the record cleared", 10)],
+            ),
+            ("clear_all", 10, 846, 847, &[("the record cleared", 10)]),
+            ("propose_attack", 9, 3840, 3841, &[("asked", 9)]),
+            (
+                "reject",
+                18,
+                3846,
+                3847,
+                &[("withdrawn, code 0", 9), ("refused, code 2", 9)],
+            ),
+            ("declare", 9, 2040, 2041, &[("war", 9)]),
+        ],
+    };
+
     /// **The original's game of the file as found** (run2866, the pass of
     /// 2026-12-22): ours parted first on `leaders`, 1,721.
     const FOUND: (i32, &str) = (1_721, "leaders");
@@ -1097,7 +1165,8 @@ mod tests {
         let sent = (orders.len(), crate::diff::held_fought::war_digest(&orders));
         assert_eq!(sent, filed.sent, "{name}'s packages");
         let loaded = crate::load::load(&inst).unwrap();
-        let got = effects(&inst, &loaded, &rec, &orders, &KINDS, FRAMES);
+        let (got, over) = effects(&inst, &loaded, &rec, &orders, &KINDS, FRAMES);
+        assert!(!over, "{name}: our game runs to the file's end");
         for (a, pin) in acts_of(&got).iter().zip(&filed.acts) {
             assert_eq!(a, pin, "{name}: the kind's effect and arms");
         }
@@ -1107,6 +1176,12 @@ mod tests {
     #[test]
     fn every_order_acts() {
         holds(&FIRST);
+    }
+
+    /// [`holds`] on item 5529's file, minted by the mended rule.
+    #[test]
+    fn every_order_acts_by_the_arm_it_is_sent_for() {
+        holds(&SECOND);
     }
 
     /// **The rule walked on our game now, and minted**: `RON_ORDERS_OUT=<dir>`
@@ -1138,8 +1213,8 @@ mod tests {
         rec.packages = crate::recgame::minted_packages(leader, &w.orders, FRAMES).expect("mints");
         let sent = crate::diff::held_fought::war_digest(&w.orders);
         eprintln!("SENT ({}, {sent:#x})", w.orders.len());
-        acts_of(&effects(&inst, &loaded, &rec, &w.orders, &KINDS, FRAMES));
-        let path = std::path::Path::new(&out).join(FILE);
+        acts_of(&effects(&inst, &loaded, &rec, &w.orders, &KINDS, FRAMES).0);
+        let path = std::path::Path::new(&out).join(SECOND.name);
         let mut f = std::fs::File::create_new(&path).expect("an unused path");
         std::io::Write::write_all(&mut f, &crate::recgame::write_gz(&rec)).unwrap();
         eprintln!("wrote {}: {} packages", path.display(), w.orders.len());
