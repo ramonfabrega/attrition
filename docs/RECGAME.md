@@ -18691,7 +18691,7 @@ The original's column is `tools/emu/forbidden_close.py`, with `City::close`, `lo
 
 ### 218.2 What is not established
 
-- That any scored game closes a Forbidden City outside a hand-over.
+- That any scored game closes a Forbidden City outside a hand-over: every held-out pin stands with the rule in.
 - `defeated_by` after an alliance: `defeat_by` is stubbed in the sweep.
 - The rest of the wonder's arm (`close_wonder`, the Colossus's `calc_pop_cap`, the Space Program's fog) stays ahead of the
   city's close in ours. A Forbidden City reaches only the first and the leader's `0x4000000` bit.
