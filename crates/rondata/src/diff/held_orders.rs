@@ -1043,50 +1043,55 @@ mod tests {
     /// 46,968, y 10,680 and 10,104, the group row 21, 0, 2,500,200, 0, 0).
     /// `leaders` 3,843 -> 5,682 with the pass that goes on past an ally (item
     /// 5547: slot 2 to slot 0 on 3,842, `counteroffer[0]` ours 0, theirs 1;
-    /// slot 0's `dip[2].agree` ours 1, theirs 0). The first parting is
-    /// `leaders` on 5,682.
+    /// slot 0's `dip[2].agree` ours 1, theirs 0). `leaders` 5,682 -> 6,709
+    /// and the first parting 5,682 -> 6,701 with the demand a computer
+    /// refuses (item 5558: slot 2 of slot 7's 600 on 5,681, slot 7's
+    /// `got_diplo_message` ours 5,000, theirs 5,681; its `dip[2].agree` ours
+    /// 1, theirs 0); `units`, `groups`, `guys` and `world` 6,337 -> 6,701
+    /// with the three peaces the standing demands had held back.
     const TAKE: crate::diff::held_out::Score = crate::diff::held_out::Score {
         states: 24_001,
         agreed: [
-            6337, 6342, 24001, 9997, 6702, 6337, 6337, 5682, 6438, 16816, 6580, 6337,
+            6701, 6703, 24001, 10679, 6994, 6701, 6701, 6709, 6709, 17384, 6827, 6701,
         ],
         first: &[
-            ("units", (6337, Some(2800956879), 3858229866)),
-            ("builds", (6342, Some(1944486056), 3538125475)),
-            ("ammo", (6378, Some(2269843286), 1)),
-            ("deaths", (6416, Some(2885566884), 3135320744)),
-            ("groups", (6337, Some(3653753444), 2953697890)),
-            ("guys", (6337, Some(2244746503), 245441638)),
-            ("leaders", (5682, Some(980322706), 2866513216)),
-            ("cities", (6436, Some(1233034360), 3465256034)),
-            ("items", (6690, Some(1388127288), 1411195968)),
-            ("goods", (6580, Some(498119192), 532722208)),
-            ("world", (6337, Some(2395569761), 3726343637)),
+            ("units", (6701, Some(1303406316), 145169348)),
+            ("builds", (6702, Some(113125115), 2978227962)),
+            ("ammo", (6705, Some(4023441022), 857850421)),
+            ("deaths", (6810, Some(3739432649), 1070410112)),
+            ("groups", (6701, Some(2837417050), 1837731041)),
+            ("guys", (6701, Some(495930448), 1606309327)),
+            ("leaders", (6709, Some(981609096), 2203921022)),
+            ("cities", (6709, Some(839228144), 276929258)),
+            ("items", (6944, Some(2905284783), 340073465)),
+            ("goods", (6827, Some(3734942495), 2670572383)),
+            ("world", (6701, Some(836440139), 2187006459)),
         ],
         over: None,
     };
 
     /// **Item 5529's file against the original** (run2877; pinned by item
     /// 5546). It parted first on `units`, 2,501, by the same body, then on
-    /// `leaders`, 3,843, by the same pass (item 5547); now on `leaders`,
-    /// 5,682, where [`TAKE`] does.
+    /// `leaders`, 3,843, by the same pass (item 5547), then on `leaders`,
+    /// 5,682, by the same refusal (item 5558: 5,682 -> 7,908); now on
+    /// `units`, `groups`, `guys` and `world`, 7,901.
     const SECOND_TAKE: crate::diff::held_out::Score = crate::diff::held_out::Score {
         states: 24_001,
         agreed: [
-            6337, 6372, 24001, 9519, 7230, 6337, 6337, 5682, 6481, 13464, 6838, 6337,
+            7901, 7906, 24001, 9362, 8092, 7901, 7901, 7908, 7950, 20653, 8122, 7901,
         ],
         first: &[
-            ("units", (6337, Some(602354899), 1988416276)),
-            ("builds", (6358, Some(1478776911), 137779726)),
-            ("ammo", (6392, Some(1844054793), 1)),
-            ("deaths", (6404, Some(2154003318), 4268649737)),
-            ("groups", (6337, Some(1305161859), 605106305)),
-            ("guys", (6337, Some(3292461730), 2364146899)),
-            ("leaders", (5682, Some(760777465), 3226830503)),
-            ("cities", (6481, Some(2604702251), 3060111879)),
-            ("items", (6793, Some(2104242676), 2161914364)),
-            ("goods", (6658, Some(1868607801), 478065081)),
-            ("world", (6337, Some(1500276784), 445081508)),
+            ("units", (7901, Some(408748475), 3887796553)),
+            ("builds", (7906, Some(1196691273), 2540310851)),
+            ("ammo", (7906, Some(1010025353), 86033283)),
+            ("deaths", (7931, Some(2126187262), 1269963100)),
+            ("groups", (7901, Some(2969587437), 638996343)),
+            ("guys", (7901, Some(3962817958), 2448349526)),
+            ("leaders", (7908, Some(1758278753), 774518824)),
+            ("cities", (7950, Some(1478860140), 730242364)),
+            ("items", (8361, Some(370610812), 232198748)),
+            ("goods", (8122, Some(210221168), 360167540)),
+            ("world", (7901, Some(3325665448), 2942411600)),
         ],
         over: None,
     };
