@@ -282,6 +282,10 @@ fn arm(was: &sim::Sim, is: &sim::Sim, cmds: &[Command]) -> &'static str {
                 false => "nobody inside",
             }
         }
+        Command::Scramble => match sent(|b| matches!(b, Body::AirPatrol(_))) {
+            true => "a plane sent",
+            false => "no plane ready",
+        },
         _ => "no arm read",
     }
 }
@@ -459,7 +463,7 @@ const KINDS: [&str; 18] = [
 /// **The six kinds of item 5530** (`docs/RECGAME.md` §214.6), which the
 /// next mint carries beside [`KINDS`]. A list of their own: the two filed
 /// files hold none of them, and their pins are [`KINDS`]' rows.
-const SIX: [&str; 3] = ["chat_set", "ping", "eject_all"];
+const SIX: [&str; 4] = ["chat_set", "ping", "eject_all", "scramble"];
 
 /// The works' order in a round: one building placed or one technology.
 const WORKS_AFTER: i32 = 40;
@@ -925,6 +929,7 @@ fn casters(s: &sim::Sim) -> Vec<i16> {
 /// - `eject_all`: the lowest-numbered building with a garrison, no Airbase.
 ///   Not in five rounds of fifteen: the garrison sent out clears the bell,
 ///   and the next `alarm` would never be the all-clear.
+/// - `scramble`: the Airbases that hold a full plane, every other round.
 fn six_orders(s: &sim::Sim, frame: i32, capital: i16) -> Vec<Order> {
     use super::held_fought::{nearest_enemy_city, soldiers};
     use super::held_out::ROUND_EVERY;
@@ -984,6 +989,20 @@ fn six_orders(s: &sim::Sim, frame: i32, capital: i16) -> Vec<Order> {
                 eject_who: -1,
             };
             package(frame, full.into_iter().collect(), eject)
+        }
+        SCRAMBLE_AFTER if r % 2 == 1 => {
+            let mut bases = standing(s, Ident::Airbase);
+            bases.retain(|&o| {
+                let b = s.building_by_o(0, o);
+                s.units.iter().enumerate().any(|(k, u)| {
+                    u.alive()
+                        && u.inside == b
+                        && u.mana_burn == 0
+                        && s.is_plane(k)
+                        && !s.is_missile(k)
+                })
+            });
+            package(frame, bases, Command::Scramble)
         }
         _ => Vec::new(),
     }
@@ -1475,10 +1494,11 @@ mod tests {
     }
 
     /// The arm each of [`SIX`] is sent for.
-    const SIX_ARMS: [(&str, &str); 3] = [
+    const SIX_ARMS: [(&str, &str); 4] = [
         ("chat_set", "a status changed"),
         ("ping", "an ally's army sent"),
         ("eject_all", "the garrison sent out"),
+        ("scramble", "a plane sent"),
     ];
     /// The walk's length.
     const SIX_FRAMES: i32 = 12_000;
