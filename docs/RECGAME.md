@@ -18572,7 +18572,7 @@ Only the walk's own consumer, `armies_process_all`, reads `0x80`, so the bit tha
 
 ### 217.2 What is not established
 
-- That any scored game reaches one of the four.
+- That any scored game reaches one of the four: the 304 held-out rows score as they did, with no drift line.
 - What sets `leader_flags2 & 8`.
 
 ## 218. Reserved for the next item on the parity track
