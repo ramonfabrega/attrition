@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """mouse_capture.py — who holds the mouse: the original's window routing run whole, on a packet.
 
-    uv run --locked --project tools/emu python tools/recomp/mouse_capture.py <install> <frame-snapshot.bin> <out.tsv> [--scan | --grid <step>]
+    uv run --locked --project tools/emu python tools/recomp/mouse_capture.py <install> <frame-snapshot.bin> <out.tsv> [--scan | --grid <step> | --at X,Y]
 
 Item 5474's oracle (`docs/CLIENT_INPUT.md` §107, `docs/CLIENT_FIDELITY.md`
 F09). `tools/recomp/drag_form.py` calls `Console::down`, `on_left_up` and
@@ -990,6 +990,26 @@ def chain(rig, s, member, counted, events, more=False):
     return rows
 
 
+def at_a_pixel(rig, s, member, at, out):
+    """`--at X,Y` (item 5555): the right button's chains at one pixel, for a
+    window a packet holds and the pinned tables do not, beside the same
+    chains at `MAIN3`. Printed, never pinned: the packet is the caller's."""
+    bad, lines = 0, []
+    cycled = DRAG + (("L+", MAIN2), ("L-", MAIN2))
+    for where, p in (("main", MAIN3), ("at", at)):
+        for name, events in (("click", (("R+", p), ("R-", p))), ("drag_to", DRAG + (("R-", p),)),
+                             ("cycled_drag_to", cycled + (("R-", p),)), ("left_click", (("L+", p), ("L-", p)))):
+            rows = chain(rig, s, member, 1, events, True)
+            bad += any(q[8] != RETURNED for q in rows)
+            for q in rows:
+                lines.append("\t".join(map(str, (f"{where}_{name}", q[0], f"{q[1][0]},{q[1][1]}", *q[2:9]))))
+    with open(out, "w") as f:
+        f.write("chain\tevent\tat\treceiver\tmouse_capture\tinternal_capture\tdragging\tmap_dragging\tsize\tstop\n"
+                + "\n".join(lines) + "\n")
+    print("\n".join(lines))
+    return 1 if bad else 0
+
+
 def main(argv):
     if len(argv) < 4:
         print(__doc__)
@@ -1011,6 +1031,8 @@ def main(argv):
     print(f"packet {packet}: frame {s.snap.frame}, who {who}, member {member} type {land[0][1]:#x}", flush=True)
     lines, pin, bad = [], [], 0
     rig = Rig(install, packet)
+    if "--at" in argv:
+        return at_a_pixel(rig, s, member, tuple(map(int, argv[argv.index("--at") + 1].split(","))), out)
     for table, more in ((CHAINS, False), (MORE, True), (panels(), True), (buttons(), True), (laid(), True)):
         for name, counted, events in table:
             rows = chain(rig, s, member, counted, events, more)

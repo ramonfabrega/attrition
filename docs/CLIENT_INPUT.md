@@ -13050,7 +13050,7 @@ What each is, for the build:
 
 | the state | what would put it on the grid |
 | --- | --- |
-| the score list at `stat_mode` 0 (D4) | a packet under a profile at 0; both here are at 1, which lays no spot |
+| ~~the score list at `stat_mode` 0 (D4)~~ | run on both sides (item 5555, §125): run2886, two lines, 315 cells |
 | the `~` console's rectangle (D5) | a packet with it open; `console_win` is null on run1164's |
 | a modal window open | no capture: the instrument's `N` (`set_modal(2)` run whole), then the grid; ours would ask `mouse_window`, since `hit_test` is under the modal |
 | a citizen's panel; a Market's; a Farm's | run on both sides (item 5540, §118.6): run1936, run1900, run1923 |
@@ -13158,7 +13158,8 @@ first column holds six and every later one seven**: the count is raised before i
 | the wonders' clock | 44 | `victory` 0, `wonder_winning` answers one | `Sim::wonder_winning` |
 | the territory clock, the first leader's | 44 | `victory` 0, `popwin_timer`, and its team's share stands | `ai.ai[i].popwin_timer` |
 
-In no packet, and so one reading: the time limit's and the musical chairs' (44 each, `victory` 4 and 5), an alliance
+The time limit's, 44 under `victory` 4 from frame 0, is run2887's (item 5555, §125), and ours lacks it.
+In no packet, and so one reading: the musical chairs' (44, `victory` 5), an alliance
 broken (44; `ALLY_TO_WAR_DELAY` is −1, so never), the assassin's target line (`team_style` 2), a line a leader with an
 offer to the seat and one blank after them, and the `scene` flags' debug lines. Ours draws none of these timers.
 
@@ -13446,12 +13447,72 @@ the same file with the hook and without.
 - What a press on the market's eight does (`OPTION_SELL`, `OPTION_BUY` and their 500 and all): read, not run.
 - That `S_COLLAPSE_INTERFACE` is all the arm adds beside the toggle.
 
-## 125. Reserved for the next item on the client track
+## 125. The score list's lines and the time limit's clock, on the grid (item 5555)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+Run on both sides, nothing built. Two packets, each run1164's game with one thing changed, and each take's dump agrees
+with run1164's on every common frame: **run2886**, the score list at `stat_mode` 0, and **run2887**, `victory` 4.
+
+### 125.1 What makes each state
+
+- **`stat_mode` 0 is the default and our takes never had it.** `default_profile@005ceca0` writes 0; the three capture
+  lanes' `Player.dat` holds `<STAT_MODE value="1"/>`, the page of the reference photographs, and `prefs & 4`, the list
+  shown. The option `OPTION_STAT_NORMAL` writes 0 (`Options::exec@007188c0`, 135) and has a key entry with no key
+  shipped, so run2886 binds F13 and presses it.
+- **The time limit's clock asks no wonder.** `draw_timers@0080b060` :560 asks `victory` 4 alone and draws from frame 0.
+  A wonder's site is what puts a button in the column, for the clock to push down: run1164's game has two.
+
+### 125.2 The cells that part, as found
+
+Of 129,600 a packet, `driven::grid`'s pins (`MODES`).
+
+| the packet | the original's | ours | cells |
+| --- | --- | --- | --- |
+| run2886 | `StatWin`, the two lines | the console | 315 |
+| run2887 | the console, over the column | the first button, (1847, 135) to (1908, 174) | 150 |
+| | the second button, (1847, 224) to (1908, 263) | the console | 150 |
+
+**On run2887 another 150 cells are a button on both sides and not the same one**: the original's first, (1847, 179) to
+(1908, 218), is where ours has its second, (1847, 180) to (1908, 219). The column is 44 px short of a 45 px pitch, so a
+press on a button reaches its neighbour. `column.py`'s rule parted on both buttons until it was given the clock.
+
+**A line's rectangle**, off `StatWin`'s `Spot` on run2886, two players:
+
+| the line | its spot | wide |
+| --- | --- | --- |
+| leader 1's, above | (1644, 850) to (1920, 864) | 276 |
+| leader 0's, the seat's | (1775, 866) to (1920, 880) | 145 |
+
+The right edge is the window's, the rows are 16 apart and 14 high, and **the left edge is where the line's text
+begins** (`StatWin::draw_normal_stats@007ebd20` :568, the running `x` after the last string): it moves with the name
+and the figures, so a build measures the text. `StatWin::check_mouse_accept@007f0e40` accepts a pixel in a spot and no
+other, and the rest of the window's 500 by 884 is the console's.
+
+**Who takes a right release on a line** (`mouse_capture.py --at 1800,856`, run on the packet, every run returned):
+
+| the events | the release goes to | `dragging` after | the orders' bytes |
+| --- | --- | --- | --- |
+| a right click on the line | `StatWin` | 0 | 0 |
+| a right drag from the map, let go on the line | the console, which holds the mouse | 0 | 27 |
+| the same, cycled by a left click on the way | **`StatWin`** | **2** | **0** |
+| the cycled drag let go on the map | the console | 0 | 27 |
+
+So F09's arm is run: the left release drops `mouse_capture`, the hit test decides, and a cycled drag let go on a line
+orders nothing and leaves `dragging` up, as over the minimap (§107). In ours it orders.
+
+A line's spot is of kind 0, and `StatWin::on_spot_right_click@007f0db0` does nothing for one. A left click,
+`StatWin::on_spot_left_click@007f0cb0`, opens the diplomacy with that leader (`OPTION_DIRECT_DIPLO`) when it is not the
+seat and bit 0 of the seat's word toward it (`+0x94`, a word a leader) is set. run2886b clicks the line both ways, for the coverage of both handlers.
+
+`MessageWin`'s `Spot` is empty on both, and is in every lobby's game: what fills it is a scenario's objectives and Conquer
+the World's.
+
+### 125.3 What is not established
+
+- The chairs' clock (`victory` 5), the assassin's target line (`team_style` 2) and an offer's line: one reading
+  (§118.6), and no packet.
+- `stat_mode` 5, 6 and 7, which lay spots of other kinds, and a list of more than two lines: no packet.
+- The left edge's arithmetic: two widths were read and none computed.
+- What the left click's diplomacy screen does under a line: entered, not compared.
 
 ## 126. Reserved for the next item on the client track
 

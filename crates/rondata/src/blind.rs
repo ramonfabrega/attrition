@@ -854,6 +854,11 @@ pub const TRACES: &[&str] = &[
     // run2880b). It enters `IFaceResources::on_button_clicked` and the three
     // toggles it calls, `docs/CLIENT_INPUT.md` §124's.
     "rontrace-run2880b.log",
+    // Item 5555: a line of the score list clicked, right and left, under
+    // `stat_mode` 0 (`docs/RUNS.md` run2886b). It enters
+    // `StatWin::check_mouse_accept` and the two click handlers of its spots,
+    // `docs/CLIENT_INPUT.md` §125's.
+    "rontrace-run2886b.log",
 ];
 
 /// **Off [`NEVER`], and entered only by the instrument** (item 934; parked
