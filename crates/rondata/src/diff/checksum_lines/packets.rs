@@ -1825,6 +1825,42 @@ pub(super) const NOT_HELD: &[(&str, i64, &str)] = &[
          on record 448 (item 5453): ticks 5347 and 5348 under step4.py name army 0's \
          Army::process merge walking the record into army 1's full group 451; no word walks it",
     ),
+    (
+        "run2880",
+        4528,
+        "run1164's line with the resources strip closed on 4510 (item 5554): \
+         its grid read by driven::grid; no word walks it",
+    ),
+    (
+        "run2880b",
+        4528,
+        "run1164's line with the strip's three buttons clicked, flags 5 (item 5554): \
+         its grid read by driven::grid; no word walks it",
+    ),
+    (
+        "run2881",
+        4528,
+        "run1164's line with the strip's market open (item 5554): \
+         its grid read by driven::grid; no word walks it",
+    ),
+    (
+        "run2882",
+        4528,
+        "run1164's line with the strip's infrastructure open (item 5554): \
+         its grid read by driven::grid; no word walks it",
+    ),
+    (
+        "run2883",
+        1090,
+        "run1575's line with the bar closed on 1084, nobody selected (item 5554): \
+         its grid read by driven::grid; no word walks it",
+    ),
+    (
+        "run2883b",
+        4528,
+        "run1164's line with the bar closed under a city (item 5554): \
+         its grid read by driven::grid; no word walks it",
+    ),
 ];
 
 /// **The takes' packets** (item 4159, step VII-b2): held by a take's walk
@@ -1916,7 +1952,9 @@ pub(super) const TAKES_HELD: &[(&str, i64, &str, i64)] = &[
 // Item 5430: run2820's packet at 2 named, not held, (193, …, 83).
 // Item 5443: run2822's packet at 50 named, not held, (194, …, 84).
 // Item 5453: run2824's packet at 5347 named, not held, (195, …, 85).
-const CENSUS: (usize, usize, usize, usize, usize, usize, usize) = (195, 87, 7, 12, 1, 3, 85);
+// Item 5554: run2880's, run2880b's, run2881's, run2882's and run2883b's at 4528 and run2883's
+// at 1090 named, not held, (201, …, 91).
+const CENSUS: (usize, usize, usize, usize, usize, usize, usize) = (201, 87, 7, 12, 1, 3, 91);
 
 /// Every held packet's `(run, logger frame, game, the length its walk is
 /// whole to)`: a word's, a chapter's and the minted one.
