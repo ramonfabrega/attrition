@@ -403,9 +403,12 @@ pub const RUBRIC_GROUPS: usize = 112;
 // 748 → 749 ported, open unmoved at 561, at the pass of 2026-12-22, second
 // (`tools/rubric.py --record`, after item 5528, which the census took
 // 748 → 749 on its port count: `Unit::close`, spelled in `sim::air`).
-pub const RUBRIC_TERRITORY_PORTED: usize = 749;
+// 749 → 750 ported and 561 → 560 open at the pass of 2026-12-23
+// (`tools/rubric.py --record`, after item 5549, which the census took
+// 749 → 750 on its port count and 1,459 → 1,460 on its backed count).
+pub const RUBRIC_TERRITORY_PORTED: usize = 750;
 pub const RUBRIC_TERRITORY_REPLACED: usize = 331;
-pub const RUBRIC_TERRITORY_OPEN: usize = 561;
+pub const RUBRIC_TERRITORY_OPEN: usize = 560;
 /// **Lockstep since the fifty-first pass** (Ramon, 2026-10-22: the rubric
 /// answers how close the port is to a 1:1 sim). The ages and the unit types
 /// below are read from the dumps of **lockstep games** only — a game whose

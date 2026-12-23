@@ -1,4 +1,4 @@
-# Every rondata release test's peak resident set alone, 2026-12-22, tools/suite_timings.py (tree 9b8421b4).
+# Every rondata release test's peak resident set alone, 2026-12-23, tools/suite_timings.py (tree fe0d8cc7).
 # /usr/bin/time -l, one test per process, --test-threads 1; MiB then the test; -1 when unread.
 5189	free::ages::the_draw_list_across_the_ages_resolves
 4480	diff::coverage::every_parsed_field_is_compared_by_the_instrument_or_pinned
@@ -1357,6 +1357,7 @@
 401	diff::checksum_lines::deaths::the_mongol_packet_keeps_the_attached_piece_and_relative_direction
 401	diff::third_pair::run598_french_great_lakes_closing_state
 401	mapgen::tests::new_world_s_mask_is_the_traced_7807_and_stream
+400	diff::held_thirty_ninth::tests::the_thirty_ninth_s_files_enter_each_kind_by_its_arm
 400	diff::american_modern_pair::american_modern_pair_the_long_s_stride_walks_back_from_4488
 400	diff::audit::bantu_modern_pair_corrections_change_nothing
 400	diff::audit::dutch_sahara_word_corrections_change_nothing
@@ -1406,6 +1407,7 @@
 389	mapgen::tests::mediterranean_s_place_all_and_tail_are_7859_to_7870
 388	diff::harness::tests::run54_s_24000_frames_are_where_the_second_map_s_word_now_parts
 388	mapgen::tests::east_west::east_meets_west_on_its_first_take
+388	diff::held_orders::tests::the_second_orders_file_scores_as_pinned
 387	diff::city::tests::run64_s_frame_6167_prices_are_the_originals
 387	diff::german_industrial_pair::german_industrial_pair_the_long_s_stride_walks_back_from_4323
 387	mapgen::tests::colonial_powers_s_place_all_and_tail_are_7859_to_7870
@@ -1947,6 +1949,7 @@
 199	load::tests::every_nation_s_graft_table_is_run3_s
 197	diff::harness::tests::run84_says_great_lakes_6994_belongs_to_the_second_squad
 197	diff::minted::the_buildmasked_minted_script_s_effects_on_our_walk
+194	diff::held_thirty_ninth::tests::the_thirty_ninth_s_files_end_in_ours_as_predicted
 192	diff::checksum_lines::every_building_s_recharging_is_the_original_s_on_every_frame_of_the_playback
 190	diff::held_thirty_fourth::tests::the_thirty_fourth_held_out_games_score_as_pinned_row_22
 189	diff::twins::tests::a_declared_take_equal_to_an_earlier_one_is_a_named_twin
@@ -2026,6 +2029,7 @@
 147	diff::held_thirty_seventh::tests::the_thirty_seventh_s_files_end_in_ours_as_predicted
 145	diff::held_thirty_second::tests::the_thirty_second_held_out_games_score_as_pinned_row_142
 144	diff::held_thirty_seventh::tests::the_recipe_s_global_government_is_gained_where_pinned
+143	diff::held_orders::tests::the_six_orders_act_by_the_arm_they_are_sent_for
 143	diff::held_out::tests::row_2019_s_army_counts_no_decoy_wagon_on_run2869_s_ranges
 143	diff::japanese_ancient_pair::japanese_ancient_pair_is_no_other_lobby
 143	diff::minted::the_transport_minted_packages_round_trip
@@ -2259,6 +2263,7 @@
 84	diff::held_sixteenth::tests::the_sixteenth_held_out_games_score_as_pinned_row_127
 83	diff::held_eighteenth::tests::row_132_s_citizen_6_36_leaves_the_oil_platform_aboard_a_new_freighter_on_3464
 83	diff::held_seventeenth::tests::the_seventeenth_held_out_games_score_as_pinned_row_29
+83	diff::held_thirty_ninth::tests::the_thirty_ninth_rows_are_each_lobby_on_the_huge_map_with_eight_seats
 82	diff::held_out::tests::row_2015_s_defeated_leaders_leave_their_queue_and_no_scout_ring_on_run2867_s_ranges
 82	diff::build::tests::a_british_barracks_pays_one_bowmen_as_three_chained_units
 82	diff::held_out::tests::row_86_s_army_musters_off_its_dock_s_sea_region_on_run2466_s_ranges
@@ -2684,6 +2689,7 @@
 17	gamelog::tests::initial_dump_seed_fills_only_an_absent_preamble
 17	ledger::tests::a_comparison_gated_on_both_sides_says_which_side_is_quiet
 17	lobby::tests::the_page_sets_every_lobby_on_disk
+17	diff::held_thirty_ninth::tests::the_thirty_ninth_s_files_carry_the_declared_lobby_and_orders
 16	artdata::tests::a_building_s_addon_subject_matches_without_case
 16	blind::tests::every_unreferenced_row_is_unreferenced_in_the_image
 16	blind::tests::what_only_the_dll_enters_is_off_the_list_and_unreferenced
@@ -2703,6 +2709,7 @@
 13	diff::diplomacy_take::run1628_s_window_diplomacy_is_read_off_its_record
 13	diff::golden::observations::tests::civilian_observations_preserve_auxiliary_values_and_codec_boundaries
 13	recgame::tests::the_heavengames_sample_parses_end_to_end
+12	diff::held_thirty_ninth::tests::the_thirty_ninth_held_out_games_score_as_pinned_row_2027
 12	capture::indexed::tests::streamed_records_equal_full_parse_with_siblings_and_duplicate_frames
 12	diff::golden::a_turning_catapult_s_crew_mirror_and_never_walk
 12	diff::golden::chapter_seven_s_civilians_act_alike_with_the_ai_off_and_on
@@ -2715,6 +2722,13 @@
 12	gamelog::tests::constants_group_array_entries_under_one_name
 12	gamelog::tests::frames_are_typed_and_per_frame_guys_are_empty
 12	gamelog::tests::initial_state_is_typed
+12	diff::held_thirty_ninth::tests::the_thirty_ninth_held_out_games_score_as_pinned_row_2028
+12	diff::held_thirty_ninth::tests::the_thirty_ninth_held_out_games_score_as_pinned_row_2030
+12	diff::held_thirty_ninth::tests::the_thirty_ninth_held_out_games_score_as_pinned_row_2024
+12	diff::held_thirty_ninth::tests::the_thirty_ninth_held_out_games_score_as_pinned_row_2025
+12	diff::held_thirty_ninth::tests::the_thirty_ninth_held_out_games_score_as_pinned_row_2026
+12	diff::held_thirty_ninth::tests::the_thirty_ninth_held_out_games_score_as_pinned_row_2029
+12	diff::held_thirty_ninth::tests::the_thirty_ninth_held_out_games_score_as_pinned_row_2031
 11	diff::held_thirty_eighth::tests::the_thirty_eighth_s_files_carry_the_declared_lobby_and_orders
 11	diff::held_thirty_seventh::tests::the_thirty_seventh_s_files_carry_the_declared_lobby_and_orders
 11	diff::held_thirty_sixth::tests::the_thirty_sixth_held_out_games_score_as_pinned_row_2000
@@ -2766,6 +2780,7 @@
 10	lobby::tests::the_age_rows_are_tied
 10	diff::held_thirty_fourth::tests::the_value_sweep_s_files_carry_their_value
 10	diff::held_thirty_fourth::tests::the_thirty_fourth_s_files_carry_the_declared_lobby_and_orders
+9	input::tests::the_orders_of_item_5530_have_an_arm
 9	artdata::tests::the_whole_animation_reader_agrees_with_key_times
 9	capture::indexed::tests::duplicate_labels_and_full_dump_siblings_keep_their_pairing
 9	capture::indexed::tests::eof_is_a_valid_boundary_but_a_changed_file_is_not
@@ -2915,6 +2930,8 @@
 7	diff::held_thirty_eighth::tests::a_candidate_end_page_is_walked_to_its_close_in_ours
 7	diff::held_thirty_eighth::tests::the_thirty_eighth_held_out_line_reads_as_pinned
 7	diff::held_thirty_eighth::tests::the_thirty_eighth_s_files_are_minted
+7	diff::held_thirty_ninth::tests::the_thirty_ninth_held_out_line_reads_as_pinned
+7	diff::held_thirty_ninth::tests::the_thirty_ninth_s_files_are_minted
 6	diff::held_thirty_seventh::tests::a_candidate_page_is_walked_to_its_close_in_ours
 6	diff::held_thirty_seventh::tests::the_thirty_seventh_held_out_line_reads_as_pinned
 6	diff::held_thirty_seventh::tests::the_thirty_seventh_s_war_is_measured_on_the_drafts

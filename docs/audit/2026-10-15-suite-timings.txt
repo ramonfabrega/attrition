@@ -1,6 +1,6 @@
-# Every rondata release test timed alone, 2026-12-22, tools/suite_timings.py (tree 9b8421b4).
+# Every rondata release test timed alone, 2026-12-23, tools/suite_timings.py (tree fe0d8cc7).
 # One test per process, --test-threads 1, sequential, RON_INSTALL set; seconds then the test.
-# Sum 6,967 s over 3394 tests; --stale-only merged. Top 10 = 651 s, top 30 = 1373, top 100 = 2639; 1990 tests under 1 s.
+# Sum 7,101 s over 3411 tests; --stale-only merged. Top 10 = 651 s, top 30 = 1403, top 100 = 2718; 2002 tests under 1 s.
 # By module: mapgen 644 s / 134 tests, held_out 574 s / 316 tests, golden 272 s / 350 tests, held_thirty_third 216 s / 19 tests, held_eighteenth 202 s / 26 tests.
 148.03	diff::game_end::tests::every_game_the_original_closes_ends_on_its_tick_in_ours
 83.61	diff::coverage::every_parsed_field_is_compared_by_the_instrument_or_pinned
@@ -12,6 +12,7 @@
 48.53	diff::held_thirty_third::tests::the_thirty_third_held_out_games_score_as_pinned_row_49
 46.66	diff::held_out::tests::the_eleventh_held_out_games_score_as_pinned
 46.32	diff::held_thirtieth::tests::the_thirtieth_held_out_games_score_as_pinned_row_51
+45.93	diff::held_thirty_ninth::tests::the_thirty_ninth_s_files_enter_each_kind_by_its_arm
 45.37	diff::held_twenty_fourth::tests::the_twenty_fourth_held_out_games_score_as_pinned_row_133
 44.08	diff::held_thirty_fourth::tests::the_thirty_fourth_held_out_games_score_as_pinned_row_84
 43.45	diff::held_twenty_eighth::tests::the_twenty_eighth_held_out_games_score_as_pinned_row_36
@@ -19,6 +20,7 @@
 40.97	diff::coverage::every_key_the_dump_prints_is_read_or_pinned
 40.72	diff::held_twenty_fourth::tests::the_twenty_fourth_held_out_games_score_as_pinned_row_53
 40.13	diff::held_twenty_second::tests::the_twenty_second_held_out_games_score_as_pinned_row_35
+40.05	diff::held_thirty_ninth::tests::the_thirty_ninth_s_files_end_in_ours_as_predicted
 38.57	diff::held_twenty_fifth::tests::the_twenty_fifth_held_out_games_score_as_pinned_row_68
 36.54	diff::start::tests::every_lobby_s_start_built_from_its_choices
 35.99	diff::held_twenty_first::tests::the_twenty_first_held_out_games_score_as_pinned_row_45
@@ -42,6 +44,7 @@
 25.06	free::ages::the_draw_list_across_the_ages_resolves
 24.66	diff::held_nineteenth::tests::the_nineteenth_held_out_games_score_as_pinned_row_40
 23.85	diff::held_thirty_third::tests::the_thirty_third_held_out_games_score_as_pinned_row_29
+22.80	diff::held_orders::tests::the_six_orders_act_by_the_arm_they_are_sent_for
 22.58	diff::held_twenty_sixth::tests::the_twenty_sixth_held_out_games_score_as_pinned_row_58
 22.57	diff::held_twentieth::tests::the_twentieth_held_out_games_score_as_pinned_row_30
 21.87	diff::held_out::tests::the_seventh_held_out_games_score_as_pinned
@@ -54,6 +57,7 @@
 20.95	diff::held_twenty_sixth::tests::the_twenty_sixth_held_out_games_score_as_pinned_row_98
 20.79	diff::held_thirtieth::tests::the_thirtieth_held_out_games_score_as_pinned_row_31
 20.42	diff::held_out::tests::the_ninth_held_out_games_score_as_pinned
+20.11	diff::held_orders::tests::the_second_orders_file_scores_as_pinned
 20.02	diff::held_out::tests::the_eighth_held_out_games_score_as_pinned
 20.02	diff::held_seventeenth::tests::the_seventeenth_held_out_games_score_as_pinned_row_69
 20.01	diff::held_out::tests::the_sixth_held_out_games_score_as_pinned
@@ -277,6 +281,7 @@
 4.45	mapgen::tests::mediterranean_s_zero_draw_passes_are_7835_to_7854
 4.45	diff::held_thirty_seventh::tests::the_thirty_seventh_s_eight_each_fire_a_way_no_game_has
 4.44	mapgen::tests::mediterranean_s_values_and_make_stream_are_the_trace_s
+4.43	diff::held_thirty_ninth::tests::the_thirty_ninth_rows_are_each_lobby_on_the_huge_map_with_eight_seats
 4.43	mapgen::tests::mediterranean_s_terrain_init_without_heights_is_734_to_5012
 4.42	mapgen::tests::mediterranean_s_resources_are_7877_to_7927
 4.41	diff::held_eighteenth::tests::the_eighteenth_held_out_games_score_as_pinned_row_52
@@ -2703,6 +2708,7 @@
 0.05	diff::unit::tests::run92_says_great_lakes_7674_takes_get_loc_s_second_arm
 0.05	ledger::tests::the_widening_ledger_counts_what_nothing_compares
 0.05	diff::held_thirty_sixth::tests::the_thirty_sixth_s_files_carry_the_declared_lobby_and_orders
+0.05	diff::held_thirty_ninth::tests::the_thirty_ninth_s_files_carry_the_declared_lobby_and_orders
 0.04	diff::held_thirty_seventh::tests::the_thirty_seventh_s_files_carry_the_declared_lobby_and_orders
 0.04	diff::held_thirty_fifth::tests::the_thirty_fifth_s_files_carry_the_declared_lobby_and_orders
 0.04	capture::archive::tests::excessive_expansion_is_bounded_and_wrong_logical_length_is_rejected
@@ -3357,6 +3363,17 @@
 0.01	diff::held_thirty_eighth::tests::the_thirty_eighth_held_out_games_score_as_pinned_row_2016
 0.01	diff::held_thirty_seventh::tests::the_ways_to_an_end_are_counted
 0.01	diff::handlers::a_take_without_coverage_is_owed
+0.01	diff::held_thirty_ninth::tests::the_thirty_ninth_held_out_games_score_as_pinned_row_2024
+0.01	diff::held_thirty_ninth::tests::the_thirty_ninth_held_out_games_score_as_pinned_row_2030
+0.01	diff::held_thirty_ninth::tests::the_thirty_ninth_held_out_games_score_as_pinned_row_2029
+0.01	diff::held_thirty_ninth::tests::the_thirty_ninth_held_out_games_score_as_pinned_row_2027
+0.01	diff::held_thirty_ninth::tests::the_thirty_ninth_held_out_games_score_as_pinned_row_2026
+0.01	diff::held_thirty_ninth::tests::the_thirty_ninth_held_out_games_score_as_pinned_row_2031
+0.01	diff::held_thirty_ninth::tests::the_thirty_ninth_held_out_games_score_as_pinned_row_2025
+0.01	diff::held_thirty_ninth::tests::the_thirty_ninth_held_out_games_score_as_pinned_row_2028
+0.01	diff::held_thirty_ninth::tests::the_thirty_ninth_held_out_line_reads_as_pinned
+0.01	input::tests::the_orders_of_item_5530_have_an_arm
+0.01	diff::held_thirty_ninth::tests::the_thirty_ninth_s_files_are_minted
 0.00	diff::held_thirty_eighth::tests::the_thirty_eighth_held_out_games_score_as_pinned_row_2018
 0.00	diff::held_thirty_eighth::tests::the_thirty_eighth_held_out_games_score_as_pinned_row_2017
 0.00	diff::handlers::the_scored_takes_are_the_pins_own

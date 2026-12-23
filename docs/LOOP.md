@@ -229,7 +229,19 @@ a second folded into it at its seating is minted as its own item instead.
 first act is a run, a comparison or a reading that may refute it ends at
 that answer, and the build is minted on it. Three client seats of one
 tranche ended at the build's door past 200 k (5540, 5523, 5541), and the
-two briefed as a build alone built.
+two briefed as a build alone built. **The mark is counted from the
+lane's first turn, 60 k past it** (DECISIONS 211 §5): two lanes owed a
+first build at 90 k and 100 k stood at 64 k to 68 k before a line was
+read, and their briefs named 7.0 k and 4.3 k of reading. **A list of
+like builds is as many builds as it names**: six orders and six stream
+arms were each minted as one item (5564, 5530) and each landed half;
+such a list is minted by threes at most, one file and one instrument an
+item. **Every `brief.py` call carries `--driver-ref <six digits>`**, the
+driver's own row as `ListAgents` prints it, read at the row's first act
+and again after a clear: a landing line sent to the row's name is
+refused as ambiguous where an offline row of that name stands. `brief.py`
+prices the reading a brief names and refuses past 40,000 without
+`--reading-over`.
 
 **A builder's brief is not composed from the frame.** The driver writes it:
 the goal, the score, what is ruled out, where to read, the machine facts,
@@ -353,7 +365,12 @@ authority.
    ran on, whole or scoped, never the pass's (168 §5); a scoped booking
    gate is tier 1 (189 §2) and leaves the closed batteries' score tests to
    the drain's whole gate, and a row's lane names its own row's test, one
-   row a test. A booking gate forgives nothing.
+   row a test. A booking gate forgives nothing. **A gate is waited on by
+   `zsh tools/gate_wait.sh <log>`**, alone or last on its line, in the
+   background lane (DECISIONS 211 §5): its exit is the gate's, and 3 is a
+   gate that ended with no verdict. A wrapper that ended `; echo` read a
+   red gate as exit 0, and the log's verdict comes minutes after
+   `release_gate.py`'s last step.
 6. **`python3 tools/handover.py push <the gate's log>`** (DECISIONS 177
    §5), which sends the commit the log's green verdict stands on to the
    branch and to `main` and refuses a red log, a lane's and a commit off
@@ -461,7 +478,15 @@ to do by hand; each is a line of the log the driver reads beside `gate exit
   `_widened_whole` or `_walked_whole`; 134 §3, 135 §6), the harness
   lobby's start and the guard's debug sim library, and it keeps the pins
   that count the shared corpus (`release_gate.CORPUS_PINS`, 178 §2),
-  whose reds are the worker's. A
+  whose reds are the worker's. **A path that owes a test no brief
+  named is a row of `release_gate.py`'s `DIFF_OWES`**, printed as `Diff
+  owes:` and written when a booking gate goes red on it (DECISIONS 211
+  §5; its first row is `crates/rondata/src/input.rs`, which owes the
+  client's `driven::effects`). **A lane's scoring of the closed rows
+  names `--test-threads 6` and is queued when it is ready**: the budget
+  admits it beside a booking gate and no message holds it for one (it ran
+  two threads on eight slots, 24.5 minutes where six take 9.5, and the
+  turns it took were the driver's messages, never a lock). A
   lane that keeps the client crate runs the clock beside load, never
   drains, and leaves a red there to the booking gate (154 §4). The rest is
   the booking gate's, on the merged tree. A test that lists the corpus is
@@ -587,7 +612,10 @@ past its trigger (`a_battery_past_its_trigger_has_its_successor_in_the_queue`).
   `tools/emu/callfn.py` or a capture the row names, and struck in the
   journal's words, **by the lane that built it, whatever its kind**
   (DECISIONS 210 §5: the lane holds the commit a strike cites, and the
-  booking's `book.py` runs the ledger's test). **An item that names the ledger's section holds
+  booking's `book.py` runs the ledger's test). **A lane that strikes a
+  row runs `python3 tools/ledger.py --write-count` and never words the
+  count by hand** (DECISIONS 211 §5); on a conflict in the sentence it
+  takes either side and runs it again on the merged tree. **An item that names the ledger's section holds
   those rows** (DECISIONS 202 §3): every other row lane's brief says
   whose they are, and a row whose site is an open row's leaf is that
   row's item's. **With the ledger empty it takes a score that stands
@@ -719,6 +747,11 @@ past its trigger (`a_battery_past_its_trigger_has_its_successor_in_the_queue`).
   no take** (DECISIONS 167 §5). **A lane pinned by `RON_CAPTURE_LANE` waits
   too** (DECISIONS 170 §8). **A script of several takes waits on each**
   with `waitrun.sh` (DECISIONS 153 §7).
+- **The driver takes the next leaf's ranges when a lane reports the
+  parting, before the lane has landed** (DECISIONS 211 §5): a 255-state
+  window from four states before it, two minutes, by `pass_takes.sh`'s
+  line. Twice in one tranche the print made the next parity item a build
+  with nothing left to look up.
 - **A take's section is `python3 tools/runs_section.py`'s, every run of a
   battery in one call** (DECISIONS 192 §4). **A run the queue names is a
   filed run** (DECISIONS 191 §1; `tools/queueledger.py` refuses): whoever
