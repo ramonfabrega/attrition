@@ -835,16 +835,8 @@ impl Sim {
                     && matches!(o.index(), kind::GROUP_MOVE | kind::GROUP_ATTACK_TO)
                 {
                     sink.byte(record, "order.flags", o.flags);
-                    let leader = &self.units[g.leader];
-                    let mut b = [0u8; 0x68 - 0x54];
-                    debug_assert_eq!(GROUP_ORDER_FIELDS.len(), 5);
-                    let mut p = |at: usize, w, x: i64| put_raw(&mut b, at - 0x54, w, x);
-                    p(0x54, 4, i64::from(leader.index));
-                    p(0x58, 4, i64::from(leader.owner));
-                    p(0x5c, 4, g.id);
-                    p(0x60, 4, g.form_id as i64);
-                    p(0x64, 4, i64::from(g.group_angle.0));
-                    sink.range(record, "order.group", &b);
+                    let row = self.group_order_row(g.leader, g.id, g.form_id, g.group_angle.0);
+                    sink.range(record, "order.group", &row);
                     sink.i32_le(record, "order.in_group", i32::from(g.in_group));
                 }
             }
@@ -1147,33 +1139,7 @@ impl Sim {
                 // (`+0x20`) by `SimpleArray<Coord>::walk_data@00483cc0`, the
                 // flags byte again through `AirOrder`'s, and the `AirOrder`
                 // row (`+0x44..+0x5c`).
-                sink.byte(record, "order.flags", o.flags);
-                sink.i32_le(record, "order.waypoint", ap.waypoint as i32);
-                let size = patrol_array_size(usize::from(ap.len));
-                let mut buf = [0u8; 64];
-                for (name, axis) in [("order.x_pos", 0usize), ("order.y_pos", 1)] {
-                    let n = usize::from(ap.len);
-                    sink.i32_le(record, name, n as i32);
-                    if n > 0 {
-                        sink.i32_le(record, name, size as i32);
-                        sink.i16_le(record, name, -1);
-                        sink.byte(record, name, 0);
-                        let live = ap.live();
-                        if live.len() * 4 <= buf.len() {
-                            for (i, p) in live.iter().enumerate() {
-                                let v = if axis == 0 { p.x } else { p.y };
-                                buf[i * 4..i * 4 + 4].copy_from_slice(&v.to_le_bytes());
-                            }
-                            sink.range(record, name, &buf[..live.len() * 4]);
-                        } else {
-                            let list: Vec<u8> = live
-                                .iter()
-                                .flat_map(|p| if axis == 0 { p.x } else { p.y }.to_le_bytes())
-                                .collect();
-                            sink.range(record, name, &list);
-                        }
-                    }
-                }
+                walk_patrol(sink, record, o.flags, ap.waypoint, ap.live());
                 sink.byte(record, "order.flags", o.flags);
                 let mut b = [0u8; 0x1c - 0x4];
                 let (oxx, whose) = self.home_ids(ap.home);
@@ -1185,12 +1151,70 @@ impl Sim {
                 p(0x18, 4, i64::from(ap.returning));
                 sink.range(record, "order.air", &b);
             }
+            Body::Patrol(p) => {
+                // `GroupPatrolOrder::walk_data@00482c70` (item 5546,
+                // `docs/RECGAME.md` §215.6; run2876's units on 2501):
+                // `PatrolOrder`'s half, the flags byte again through
+                // `GroupOrder`'s vbptr, and the `GroupOrder` row (`+0x44..
+                // +0x58`). `Unit::add_patrol_order@005e4560` writes no
+                // `group_angle`: it stays `clear@00482c20`'s 0.
+                walk_patrol(sink, record, o.flags, p.waypoint, &p.points);
+                sink.byte(record, "order.flags", o.flags);
+                let row = self.group_order_row(p.leader, p.id, p.form_id, 0);
+                sink.range(record, "order.group", &row);
+            }
             _ => {}
         }
     }
+
+    /// `GroupOrder`'s walked 20 bytes ([`GROUP_ORDER_FIELDS`]).
+    fn group_order_row(&self, leader: usize, id: i64, form_id: usize, angle: i32) -> [u8; 20] {
+        debug_assert_eq!(GROUP_ORDER_FIELDS.len(), 5);
+        let leader = &self.units[leader];
+        let mut b = [0u8; 20];
+        put_raw(&mut b, 0x0, 4, i64::from(leader.index));
+        put_raw(&mut b, 0x4, 4, i64::from(leader.owner));
+        put_raw(&mut b, 0x8, 4, id);
+        put_raw(&mut b, 0xc, 4, form_id as i64);
+        put_raw(&mut b, 0x10, 4, i64::from(angle));
+        b
+    }
 }
 
-/// **An `AirPatrolOrder` array's `size`** (`SimpleArray<Coord>`, `+0xc` and
+/// **`PatrolOrder`'s half of a patrol's walk**, which `GroupPatrolOrder::
+/// walk_data@00482c70` and `AirPatrolOrder::walk_data@00483ed0` open with:
+/// the flags byte through `PatrolOrder`'s vbptr, `waypoint` (`+0x3c`), then
+/// `x_pos` (`+0x4`) and `y_pos` (`+0x20`) by `SimpleArray<Coord>::walk_data@
+/// 00483cc0`: the length and, past an empty one, the size
+/// ([`patrol_array_size`]), the increment, a byte and the values.
+fn walk_patrol(
+    sink: &mut impl ChecksumSink,
+    record: i16,
+    flags: u8,
+    waypoint: usize,
+    live: &[crate::Pos],
+) {
+    sink.byte(record, "order.flags", flags);
+    sink.i32_le(record, "order.waypoint", waypoint as i32);
+    let n = live.len();
+    for (name, axis) in [("order.x_pos", 0usize), ("order.y_pos", 1)] {
+        sink.i32_le(record, name, n as i32);
+        if n == 0 {
+            continue;
+        }
+        sink.i32_le(record, name, patrol_array_size(n) as i32);
+        sink.i16_le(record, name, -1);
+        sink.byte(record, name, 0);
+        let mut buf = [0u8; 4 * crate::orders::PATROL_POINTS];
+        for (b, p) in buf.chunks_exact_mut(4).zip(live) {
+            let v = if axis == 0 { p.x } else { p.y };
+            b.copy_from_slice(&v.to_le_bytes());
+        }
+        sink.range(record, name, &buf[..n * 4]);
+    }
+}
+
+/// **A patrol order's array `size`** (`SimpleArray<Coord>`, `+0xc` and
 /// `+0x28`), the capacity its walk hands over after the length.
 /// `PatrolOrder::clear@00483ac0` keeps a capacity of at least 1 (it
 /// reallocates one slot only below 1), and `SimpleArray<Coord>::make_valid@
