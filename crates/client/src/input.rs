@@ -351,6 +351,11 @@ pub const MARKET_KEYS: [(usize, char, bool, usize, bool); 8] = [
     (360, 'g', true, 5, true),
 ];
 
+/// The Library's `TypeIndex`, of its row in [`TRAIN_KEY_TYPES`].
+const LIBRARY_TYPE: i32 = TRAIN_KEY_TYPES[1];
+/// The Market's `TypeIndex`, the type of its keys' entries.
+const MARKET_TYPE: i32 = 436;
+
 /// **Every typed key a building selection answers**, in enum order:
 /// `(entry, key, ctrl, building type, option, param)` of [`TRAIN_KEYS`],
 /// [`TYPED_TRAINS`] and [`TYPED_RESEARCHES`] merged by entry, as
@@ -361,7 +366,17 @@ pub fn typed_rows() -> Vec<(usize, char, bool, i32, i32, i32)> {
     let mut rows: Vec<_> = TRAIN_ENTRIES
         .iter()
         .zip(TRAIN_KEYS.iter().zip(TRAIN_KEY_TYPES))
-        .map(|(&e, (&(k, unit), ty))| (e, k, false, ty, OPTION_TRAIN, unit))
+        .map(|(&e, (&(k, unit), ty))| {
+            // The Library's W is a research (option 48), which shift does
+            // not reach (item 5551).
+            let research = ty == LIBRARY_TYPE;
+            let option = if research {
+                OPTION_RESEARCH
+            } else {
+                OPTION_TRAIN
+            };
+            (e, k, false, ty, option, unit)
+        })
         .chain(
             TYPED_TRAIN_ENTRIES
                 .iter()
@@ -5212,6 +5227,12 @@ impl Input {
             return typed.is_none_or(|e| e > ATTACK_GROUND_ENTRIES[1])
                 && holds_type(view.scene, &self.selection, MISSILE_SILO);
         }
+        self.leader_attacks_ground(view)
+    }
+
+    /// Whether the selected units' leader (`GroupData::find_leader`) is of a
+    /// type that can attack the ground.
+    fn leader_attacks_ground(&self, view: &View) -> bool {
         let Some(sim) = view.sim else {
             return false;
         };
@@ -5299,6 +5320,36 @@ impl Input {
             CITY_TYPE => holds_type(view.scene, &self.selection, kind),
             _ => !self.building && self.counts_type(kind, view.scene, view.sim),
         }
+    }
+
+    /// **How many a queue-up asks for**, `Options::exec@007188c0`'s arm of
+    /// options 47, 48 and 50 (item 5551, `docs/CLIENT_INPUT.md` §121.2):
+    /// five for a train with shift down, else one.
+    fn queue_num(&self, option: i32) -> i32 {
+        if option == OPTION_TRAIN && self.mods.shift {
+            5
+        } else {
+            1
+        }
+    }
+
+    /// **Whether `KeyMap::lookup@007d4780` finds an entry for a whole key**
+    /// ([`crate::wholekey::finds`]) on this selection and page.
+    pub fn finds(&self, whole: i32, view: &View) -> bool {
+        crate::wholekey::finds(whole, self.page.is_some(), |kind| match kind {
+            crate::wholekey::GROUND => self.units_selected() && self.leader_attacks_ground(view),
+            -4 => self.kind_holds(-2, view),
+            -5 => self.units_selected() && self.air_counts(view.sim).2 > 0,
+            _ if kind > 0 && self.building => {
+                holds_type(view.scene, &self.selection, kind)
+                    || kind == MARKET_TYPE && {
+                        let picked =
+                            |b: &sim::observe::BuildingScene| self.selection.contains(&b.id);
+                        view.scene.buildings.iter().any(|b| b.market && picked(b))
+                    }
+            }
+            _ => self.kind_holds(kind, view),
+        })
     }
 
     /// **The [`PANEL_KEYS`] row a key reaches**, `(entry, event)`: the whole
@@ -7693,7 +7744,16 @@ impl Input {
                 if self.selection.is_empty() || !self.building {
                     return None;
                 }
-                let cmd = Command::QueueUp { unit, num: 1 };
+                // The panel's button runs the key's arm of `Options::exec`.
+                let train =
+                    |(e, b): &(Event, Button)| *e == Event::Train(unit) && b.option == OPTION_TRAIN;
+                let trains = self.panel(view.scene, view.sim).iter().any(train);
+                let num = self.queue_num(if trains {
+                    OPTION_TRAIN
+                } else {
+                    OPTION_RESEARCH
+                });
+                let cmd = Command::QueueUp { unit, num };
                 Some((frame, play, vec![self.group(view.scene), cmd]))
             }
             Event::Page(option) => {
@@ -7742,10 +7802,13 @@ impl Input {
                     // key, ctrl and all, whose type the selection holds, in
                     // enum order (item 5347). Alt is on no typed entry, nor
                     // shift on a ctrl one, whose key comes bare (item 5519).
+                    // Shift is masked on a train entry alone (item 5551).
                     let Mods { shift, ctrl, alt } = self.mods;
+                    let (shift, bare) = (shift || k.is_ascii_uppercase(), k.to_ascii_lowercase());
                     let typed = typed_rows()
                         .into_iter()
-                        .filter(|r| r.1 == k && r.2 == ctrl && !alt && !(ctrl && shift))
+                        .filter(|r| r.1 == bare && r.2 == ctrl && !alt)
+                        .filter(|r| !shift || r.4 == OPTION_TRAIN)
                         .find(|r| holds_type(view.scene, &self.selection, r.3));
                     // The panel's keys (item 5506, §113.4): 148, 191 and
                     // 274 to 276, yielding to a typed row of a lower entry.
@@ -7785,7 +7848,8 @@ impl Input {
                     if unit < 0 {
                         return None;
                     }
-                    let cmd = Command::QueueUp { unit, num: 1 };
+                    let num = self.queue_num(option);
+                    let cmd = Command::QueueUp { unit, num };
                     Some((frame, play, vec![self.group(view.scene), cmd]))
                 } else {
                     // The build page's keys and the page openers (item

@@ -184,6 +184,14 @@ impl Driver {
         assert!(self.app.page.is_none(), "the page's Start left the page up");
     }
 
+    /// Ctrl and Q, as a modifiers message leaves the two fields the window
+    /// keeps of it.
+    pub fn ctrl_q(&mut self) {
+        (self.app.ctrl, self.app.input.mods.ctrl) = (true, true);
+        self.key(ch("q"));
+        (self.app.ctrl, self.app.input.mods.ctrl) = (false, false);
+    }
+
     /// A key pressed and let go.
     pub fn key(&mut self, k: Key) {
         self.down(k.clone());
@@ -715,15 +723,11 @@ fn q_and_start_do_what_the_original_s_keys_do() {
     assert!(d.app.input.paused, "P did not pause");
     d.key(ch("p"));
     assert!(!d.app.input.paused, "P did not resume");
-    d.app.ctrl = true;
-    d.key(ch("q"));
-    d.app.ctrl = false;
+    d.ctrl_q();
     assert!(d.app.input.quitting, "ctrl Q asked nothing");
     d.key(named(NamedKey::Escape));
     assert!(!d.app.input.quitting && d.app.page.is_none() && !d.app.quit);
-    d.app.ctrl = true;
-    d.key(ch("q"));
-    d.app.ctrl = false;
+    d.ctrl_q();
     d.key(named(NamedKey::Enter));
     assert!(
         d.app.page.is_some() && !d.app.playing && !d.app.quit,
