@@ -4,7 +4,7 @@ import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
 
-from offline_tests import worker_batches
+from offline_tests import suite_name, worker_batches
 
 
 class _FixtureOutput:
@@ -57,7 +57,10 @@ def offline_log():
     lines = []
     total = 0
     for batch in worker_batches(6):
-        lines.extend(f'test_case ({name}.Sample.test_case) ... ok' for name in batch)
+        for entry in batch:
+            mod = suite_name(entry)
+            suffix = '_' + entry.split('#', 1)[1].replace('/', '_') if '#' in entry else ''
+            lines.append(f'test_case{suffix} ({mod}.Sample.test_case{suffix}) ... ok')
         lines.extend([f'Ran {len(batch)} test{"s" if len(batch) != 1 else ""} in 0.01s', '', 'OK'])
         total += len(batch)
     lines.append(f'Offline tests: {total} ran in 0.35s with 6 workers, 0 skipped')

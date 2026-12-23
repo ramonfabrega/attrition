@@ -1868,3 +1868,78 @@ names this reflex between the two. The other seven no reflex held, and two of th
 so each time, and a lane with several faults in the guard step meets them one run at a time here too.
 
 **Not established**: its seconds beside four lanes, and the tranche's count of stopped gates with it in the frame.
+
+## Tranche 1232 landing audit and five proof-preserving cuts (2026-12-22)
+
+**Audit.** Across tranche 1232's 12 booking gates (`gate-book-*.log`, 219.2 min wall; 7 tier-1 at 22.0 min mean, 5
+scoped at 13.0 min mean) and 27 lane gates (`gates/item-{5495..5522}/`, 251.5 min wall), plus 12,647 leases in
+`resources-v3/ledger.jsonl`:
+
+- **Admission wait** summed to 4,449.1 s on booking gates (1,837 s on the sequential critical path, 1,930 s across
+  parallel `rondata` workers) and 5,852.6 s on lane gates. Two short binaries that lacked specific budgets in
+  `tools/isolated_tests.py` fell through to the 8-slot / 32 GiB fallback: `bin:app` (3.8 s run, 379–509 MiB peak RSS;
+  21.8 min wait across 30 runs) and `doctests` (1.9 s run, 18–356 MiB peak RSS; 9.2 min wait across 35 runs, including
+  the tranche's single longest wait of 188.3 s). Additionally, 3,265 of 11,257 `rondata-isolated` leases reserved
+  `UNKNOWN_MIB` (8,192 MiB) because 192 solo tests in `gate-pass-1232` (+1 added in `gate-5532`, primarily batteries
+  30–38) were absent from `docs/audit/2026-10-16-isolated-profile.json`.
+- **`bin:client`** (4 slots / 6 GiB) sat on the critical path of 17 of 22 lane gates and all 5 scoped booking gates
+  (93.4 min across 29 runs, 200.6 s mean on booking gates). `rondata::load::memo` was gated on `#[cfg(test)]` inside
+  `crates/rondata`, so `crates/client`'s ~600 tests re-parsed the install XMLs on every call, re-decoded all tileset
+  TGAs and BH3 models on every `World::open_game` (~150+ calls per run), re-walked `run1164`'s 4,528-frame game 18
+  times, and re-decompressed the ~50 `.rcx` corpus files across 30+ test loops.
+- **`offline` (`tools/offline_tests.py --jobs 6`)** took 22.4 min on booking gates (1.9 min mean) and 50.2 min on lane
+  gates because `test_release_gate` (190 tests) ran unsharded on a single worker while the other 5 workers sat idle
+  after 33–49 s. Separately, `test_release_gate.OfflineEvidence.setUp` did not stub `gate.host_load`, so whenever live
+  host load exceeded 16 cores, `test_nonzero_child_remains_primary` entered `_run_offline`'s live 600 s
+  `wait_for_quiet` loop (verified in 48 recent gate logs, sleeping 115–601 s per gate).
+- **`guard` (`tools/guard.sh --built`)** took 40.4 min on booking gates (3.4 min mean) and 31.2 min on lane gates: it
+  reserved 8 CPU slots / 8 GiB, yet ran `sim --lib` debug with `--test-threads=2` (~60–72 s) and re-ran
+  `source_pins.sh`, `cargo fmt --check`, and 5 Python unittest modules (~11 s) already checked by steps 1, 2, and 4 of
+  the same gate.
+
+**Five proof-preserving cuts landed** (zero assertions dropped or weakened; same-commit paired measurements):
+
+1. **Bounded `app` and `doctests` budgets (`tools/isolated_tests.py`, `49f241670`):** `app` now reserves
+   `(min(test_threads, 2), 1024 MiB, 4096 MiB ceiling)` and `doctest_budget(test_threads)` reserves
+   `(min(test_threads, 2), 1024 MiB, 8192 MiB ceiling)` with `--test-threads={min(test_threads, doc_cpu)}`, removing
+   both from the 8-slot / 32 GiB fallback cliff while keeping doctests last after both lanes.
+2. **Sharded `offline_tests.py` and isolated `OfflineEvidence` (`tools/offline_tests.py`, `tools/release_gate.py`,
+   `ebb835ba6`):** On wide (`--jobs > 2`, non-`--light`) runs, `test_release_gate` shards into 4 round-robin batches
+   and `test_isolated_tests` into 2 (`mod#k/n` selectors verified in `_check_offline_result` with duplicate-ID rejection);
+   `test_handover` moves to the front of `SUITES`; `OfflineEvidence.setUp` stubs `gate.host_load` to `1.0`.
+   Same-commit `--jobs 6` (4 CPU / 1 GiB lease): **80.83 s** wall (load `4.9 -> 6.0`, max worker 80.7 s, 58.8 %
+   6-worker efficiency, 1,678 tests, 6 skipped) → **57.93 s** wall even at 3× heavier load (`18.6 -> 14.7`, max worker
+   30.2 s, 94.1 % efficiency, 1,681 tests, 6 skipped, 0 missing in differential test-ID comparison).
+3. **`guard.sh --built` threads and in-gate dedup (`tools/guard.sh`, `tools/release_gate.py`, `665afa39b`):**
+   `release_gate` sets `RON_GUARD_PRIOR_STEPS_DONE=1` on `guard` only when `pins`, `offline`, and `fmt` each passed
+   (never an offline red left to the booking gate), skipping their ~11 s re-run inside `guard.sh` (standalone `guard.sh` / `guard.sh --built` still runs all
+   three). `guard.sh --built` defaults `sim --lib` debug to `--test-threads=${RON_GUARD_SIM_THREADS:-${RON_BUDGET_CPU:-2}}`.
+   Same binary (8 CPU / 8 GiB lease, load `13.6 -> 11.6`, 0.0 s wait): **71.70 s** (`--test-threads=2`, 2,525 G ins,
+   2,691 MiB peak) → **62.07 s** (`--test-threads=8`, 2,527 G ins, 2,579 MiB peak; −9.6 s + ~11 s dedup ≈ −20.6 s/gate;
+   the ~58 s tail is single-threaded `soak`).
+4. **`bin:client` test memoisation (`crates/rondata`, `crates/client`, `a0f86daa2`):** Exposed `rondata`'s test-only
+   `load::memo` (and `lobby::Roster::read` memo with canonical-path matching) behind a dev-only Cargo feature
+   `test-load-memo` enabled only under `crates/client`'s `[dev-dependencies]`; derived `Clone` on `FreeRunner`; split
+   `World::open_game` into `Arc`-shared `InstallArt`, `TilesetArt` (decoding each tree `.BH3` once instead of 3×,
+   bypassed when `tint::UNTINTED` is set), and initial `FreeRunner` (memoised under `#[cfg(test)]` on the canonical
+   install); and memoised `input::tests`' `lobby()`, `run1164_walk()`, `recorded_walk()`, `install_roster()`, and
+   `read_recgame()`. Honours `RON_LOAD_MEMO=off`, skips synthetic installs, and is verified by differential tests
+   `memoized_world_open_equals_fresh_open` and `memoized_input_fixtures_equal_fresh_reads` (both on and under
+   `RON_LOAD_MEMO=off`). Measured on `bin:client` (`--test-threads=4`, 4 CPU / 6,144 MiB lease):
+   - Before (`5a89dba64`, load `14.23 -> 23.23`, wait 0.01 s): 599 passed, 1 ignored; **176.45 s** real, **764.5 CPU s**
+     (645.2 u + 119.3 s), **14,060 G** instructions retired, 2,650 MiB sampled peak RSS.
+   - After (`a0f86daa2`, load `15.77 -> 13.51`, wait 9.61 s): 601 passed, 1 ignored; **62.47 s** real (**−113.98 s,
+     2.82×**), **270.5 CPU s** (256.8 u + 13.7 s, **−494.0 CPU s**), **5,594 G** instructions retired (**−60.2 %**),
+     3,001 MiB sampled peak RSS.
+5. **Isolated profile refresh (`docs/audit/2026-10-16-isolated-profile.json`, `54b11e197`):** Added all 193 unprofiled
+   solo tests (`1,116 → 1,309`) from `gate-pass-1232` (`d04576e9b`) through `gate-5534` (`7e927b6a7`)
+   `isolated/rondata/measurements.jsonl` (max measured RSS and elapsed time with a 256 MiB floor where peak < 256 MiB).
+   Eliminates all 193 `UNKNOWN_MIB` (8,192 MiB) fallback reservations (summed reservation across those 193 tests:
+   **1,581,056 MiB → 51,584 MiB**, **30.7×** reduction) and restores longest-first `elapsed` weights (28 tests take
+   15–61.5 s) with zero process-grouping changes.
+
+**Not established / left for ruling.** Whole-tranche booking/lane savings under live contention are extrapolated from
+the paired measurements above rather than measured across a full tranche yet. Changes that would alter what a gate
+proves (`game_end` tier-1 scope at 775–843 CPU s/gate, lane-gate reuse of same-commit `pregate` receipts, `check.sh
+test` 8-slot/32 GiB default reservation) were not landed and remain documented in the tranche handover note. See
+`journal/2026-12-22-neon-gates-and-stall.md`.

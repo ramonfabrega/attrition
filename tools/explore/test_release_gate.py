@@ -3306,11 +3306,14 @@ class OfflineBesideLoad(unittest.TestCase):
         self.enterContext(patch.object(offline_tests, 'HEAVY_SUITES', {'alpha'}))
         self.log = offline_log()
 
-    def steps(self, exits, loads, *, lane=False, offline_left=False):
+    def steps(self, exits, loads, *, lane=False, offline_left=False, commands=None):
         logs, slept, reached = [], [], []
         codes = iter(exits)
+        self.guard_told = []
 
         def run(command, **kwargs):
+            if gate.step_name(command) == 'guard':
+                self.guard_told.append(kwargs['env'].get('RON_GUARD_PRIOR_STEPS_DONE'))
             if gate.step_name(command) == 'offline':
                 logs.append(kwargs['log'])
                 Path(kwargs['log']).write_text(self.log)
@@ -3323,7 +3326,8 @@ class OfflineBesideLoad(unittest.TestCase):
                 patch.object(gate, 'quiet_sleep', side_effect=slept.append), \
                 patch.object(gate.os, 'cpu_count', return_value=16):
             try:
-                gate._run_steps([[sys.executable, 'tools/offline_tests.py', '--jobs', '6'], ['cargo', 'clippy']],
+                gate._run_steps(commands or [[sys.executable, 'tools/offline_tests.py', '--jobs', '6'],
+                                             ['cargo', 'clippy']],
                                 run=run, env={}, audit_dir=None, report_dir=Path(tmp), require_fixtures=False,
                                 reached=reached, lane=lane, offline_left=offline_left)
             except subprocess.CalledProcessError as caught:
@@ -3371,6 +3375,23 @@ class OfflineBesideLoad(unittest.TestCase):
         self.log = self.log.replace('3 ran', '4 ran')
         with self.assertRaisesRegex(ValueError, 'offline'):
             self.steps([1, 0], [50.0, 10.0])
+
+    def test_the_guard_skips_the_offline_suites_only_when_they_passed(self):
+        # Reader E's E2 (2026-12-22, second): a red left to the booking gate
+        # is a step begun, not passed, and the guard's own five suites are
+        # then the lane's only reading of them.
+        commands = [['sh', 'tools/source_pins.sh'], [sys.executable, 'tools/offline_tests.py', '--jobs', '6'],
+                    ['cargo', 'fmt', '--check'], ['zsh', 'tools/guard.sh', '--built']]
+        probe = gate.OFFLINE_QUIET_LANE // gate.QUIET_POLL
+        for exits, loads, told in (([0], [], '1'),
+                                   ([1, 0], [50.0, 10.0], '1'),
+                                   ([1, 1], [99.0] + [99.0] * probe, None)):
+            with self.subTest(exits=exits):
+                _, out, error, _, reached = self.steps(exits, loads, lane=True, offline_left=True, commands=commands)
+                self.assertIsNone(error, out)
+                self.assertEqual(reached, ['pins', 'offline', 'fmt', 'guard'])
+                self.assertEqual('left to the booking gate' in out, told is None)
+                self.assertEqual(self.guard_told, [told])
 
     def test_a_lane_that_leaves_tools_leaves_a_second_red_on_a_loaded_host_to_the_booking_gate(self):
         probe = gate.OFFLINE_QUIET_LANE // gate.QUIET_POLL
@@ -3433,6 +3454,8 @@ class OfflineEvidence(unittest.TestCase):
     def setUp(self):
         self.enterContext(patch.object(offline_tests, 'SUITES', ('alpha', 'beta', 'gamma')))
         self.enterContext(patch.object(offline_tests, 'HEAVY_SUITES', {'alpha'}))
+        # Isolate from live host load: loaded-host retry is OfflineBesideLoad's.
+        self.enterContext(patch.object(gate, 'host_load', return_value=1.0))
         self.log = offline_log()
 
     def check_steps(self, log, code=0):
@@ -3495,6 +3518,16 @@ class OfflineEvidence(unittest.TestCase):
         with self.assertRaises(subprocess.CalledProcessError) as error:
             self.check_steps(None, 137)
         self.assertEqual(error.exception.returncode, 137)
+
+    def test_sharded_batches_verify_and_reject_cross_shard_duplicates(self):
+        with patch.object(offline_tests, 'SHARDED_SUITES', {'alpha': 2}):
+            good = offline_log()
+            self.check_steps(good)
+            self.assertEqual(list(map(gate.step_name, self.reached)), ['offline', 'clippy'])
+            # Duplicate test row across the two shards of `alpha` must fail.
+            dup = good.replace('test_case_2_2', 'test_case_1_2')
+            with self.assertRaisesRegex(ValueError, 'unexpected offline test'):
+                self.check_steps(dup)
 
 
 class ClockEvidence(unittest.TestCase):
@@ -4347,6 +4380,33 @@ class TheGuardStepOnALane(unittest.TestCase):
         for path in sorted(files):
             self.assertTrue(path.startswith(gate.SIM_BUILD_INPUTS), path)
             self.assertFalse(gate.sim_crate_left([path], lane=True, whole=False), path)
+
+    def test_guard_receives_prior_steps_done_only_after_pins_offline_and_fmt(self):
+        seen = []
+
+        def run(command, **kwargs):
+            seen.append((gate.step_name(command), kwargs['env'].get('RON_GUARD_PRIOR_STEPS_DONE')))
+            if gate.step_name(command) == 'offline':
+                Path(kwargs['log']).write_text(offline_log())
+
+        with tempfile.TemporaryDirectory() as tmp, \
+                patch.object(offline_tests, 'SUITES', ('alpha',)), \
+                patch.object(offline_tests, 'HEAVY_SUITES', set()), \
+                patch.object(gate, 'host_load', return_value=1.0):
+            gate._run_steps([
+                ['sh', 'tools/source_pins.sh'],
+                [sys.executable, 'tools/offline_tests.py', '--jobs', '6'],
+                ['cargo', 'fmt', '--check'],
+                ['zsh', 'tools/guard.sh', '--built'],
+            ], run=run, env={}, audit_dir=None, report_dir=Path(tmp), require_fixtures=False, reached=[])
+            self.assertEqual(seen[-1], ('guard', '1'))
+            seen.clear()
+            gate._run_steps([
+                ['sh', 'tools/source_pins.sh'],
+                [sys.executable, 'tools/offline_tests.py', '--jobs', '6'],
+                ['zsh', 'tools/guard.sh', '--built'],
+            ], run=run, env={}, audit_dir=None, report_dir=Path(tmp), require_fixtures=False, reached=[])
+            self.assertEqual(seen[-1], ('guard', None))
 
 
 class Tier1Gate(unittest.TestCase):

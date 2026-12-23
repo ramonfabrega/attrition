@@ -2381,6 +2381,20 @@ ask: `lsof` and `sample` again with the screen unlocked; one launch with
 `WINEDEBUG=+winsock,+winhttp,+module` in the launching shell; the tracer
 with its buffer flushed on every record.
 
+**Automated capture on the next stall (`tools/explore/unattended_capture.py`,
+DECISIONS 209 §1).** Before killing a process that hits `stalled before frame 0`
+(on both relaunch and give-up), the runner now captures these bounded files in
+the take's output directory — `stall-{1,2}-sample-<pid>.txt` (`/usr/bin/sample
+<pid> 5`, one for each process that carries the take's executable as the `Z:` path
+the game has, never the shell or Wine's `start.exe`, which carry the unix path),
+`stall-{1,2}-lsof.txt` (`/usr/sbin/lsof -p <pids>`), and
+`stall-{1,2}-recorded-games.txt` (`/bin/ls -la` of the bottle's recorded games
+folder with a 5 s timeout) — and records their paths, exit codes, and timeout
+flags in `receipt['relaunches'][-1]['stall_probe']` and
+`receipt['stall_probe_at_give_up']`. A timed-out folder listing appends a
+Documents-consent note to the give-up error; probe failures never alter the
+stall verdict, relaunch, or restore path.
+
 **It ended without being found** (2026-12-22, the pass; `docs/DECISIONS.md`
 entry 209 §1). run2850 launched at 10:10:29 −05:00 and its `wine.log`
 reached `info: Game:` by 10:10:42, 812 lines, `gamespy.txt` beside

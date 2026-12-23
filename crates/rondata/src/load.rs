@@ -476,18 +476,33 @@ pub fn parse_graphic_masks(doc: &roxmltree::Document<'_>) -> Vec<(String, String
 
 /// Reads every table of an install and loads them.
 ///
-/// In this crate's tests the canonical install's load is read once a
+/// In this crate's tests (and dependent crates' tests with the
+/// `test-load-memo` dev feature) the canonical install's load is read once a
 /// process and cloned after ([`memo`], item 4216): a group of one game's
 /// tests runs in one process, and each of them asked for the same tables.
 pub fn load(install: &Install) -> Result<Loaded, crate::Error> {
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-load-memo"))]
     if let Some(kept) = memo::get(install) {
         return Ok(kept);
     }
     let loaded = read_install(install)?;
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-load-memo"))]
     memo::keep(install, &loaded);
     Ok(loaded)
+}
+
+/// Whether test-only memoisation is active and serves `root` (the canonical
+/// install, unless `RON_LOAD_MEMO=off`).
+#[cfg(any(test, feature = "test-load-memo"))]
+pub fn memo_serves(root: &std::path::Path) -> bool {
+    memo::serves(root)
+}
+
+/// Canonical key for a path served by [`memo_serves`], normalising relative
+/// spellings (such as `crates/client/../../game` vs `crates/rondata/../../game`).
+#[cfg(any(test, feature = "test-load-memo"))]
+pub fn memo_canonical(root: &std::path::Path) -> std::path::PathBuf {
+    memo::canonical(root)
 }
 
 /// **The test install's load, once a process** (item 4216). The load is a
@@ -495,24 +510,23 @@ pub fn load(install: &Install) -> Result<Loaded, crate::Error> {
 /// a second, and 411 call sites in this crate's tests make it; one
 /// process a test, each paid it once, and a group of 28 tests of one game
 /// paid it 28 times in one process. The first load of the canonical
-/// install ([`crate::testenv::install_root`]) is kept and every later one
-/// is a clone of it.
+/// install is kept and every later one is a clone of it.
 ///
 /// Only that root is served: it is the user's install, which nothing in
 /// this repository writes, so within one process its files are the files
 /// the first load read. An install a test authors under another path is
 /// read every time. `RON_LOAD_MEMO=off` reads every time.
-#[cfg(test)]
+#[cfg(any(test, feature = "test-load-memo"))]
 mod memo {
     use super::Loaded;
     use crate::Install;
     use std::path::{Path, PathBuf};
-    use std::sync::Mutex;
+    use std::sync::{Mutex, OnceLock};
 
     static KEPT: Mutex<Option<(PathBuf, Loaded)>> = Mutex::new(None);
 
     fn on() -> bool {
-        static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+        static ON: OnceLock<bool> = OnceLock::new();
         *ON.get_or_init(|| match std::env::var("RON_LOAD_MEMO").as_deref() {
             Ok("on") | Err(std::env::VarError::NotPresent) => true,
             Ok("off") => false,
@@ -520,21 +534,40 @@ mod memo {
         })
     }
 
+    pub(super) fn canonical(path: &Path) -> PathBuf {
+        std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf())
+    }
+
+    fn canonical_install_root() -> Option<PathBuf> {
+        let raw = if let Ok(r) = std::env::var("RON_INSTALL") {
+            Some(PathBuf::from(r))
+        } else {
+            let here = env!("CARGO_MANIFEST_DIR");
+            [
+                PathBuf::from(format!("{here}/../../game")),
+                PathBuf::from(format!("{here}/../../../../../game")),
+            ]
+            .into_iter()
+            .find(|g| g.join("riseofnations.exe").is_file())
+        }?;
+        Some(canonical(&raw))
+    }
+
     /// Whether loads of `root` are served from the kept one.
     pub(super) fn serves(root: &Path) -> bool {
-        on() && crate::testenv::install_root()
-            .is_some_and(|canonical| Path::new(&canonical) == root)
+        on() && canonical_install_root().is_some_and(|canon| canon == canonical(root))
     }
 
     pub(super) fn get(install: &Install) -> Option<Loaded> {
         if !serves(install.root()) {
             return None;
         }
+        let key = canonical(install.root());
         let kept = KEPT
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         kept.as_ref()
-            .filter(|(root, _)| root == install.root())
+            .filter(|(root, _)| *root == key)
             .map(|(_, loaded)| loaded.clone())
     }
 
@@ -543,7 +576,7 @@ mod memo {
             *KEPT
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner) =
-                Some((install.root().to_owned(), loaded.clone()));
+                Some((canonical(install.root()), loaded.clone()));
         }
     }
 
@@ -554,11 +587,13 @@ mod memo {
             return;
         };
         assert!(serves(install.root()));
+        assert!(serves(&install.root().join(".")));
         // Only the canonical root: a test's own install is read every time.
         assert!(!serves(&install.root().join("data")));
         assert!(!serves(Path::new("/nowhere")));
         let first = super::load(&install).unwrap();
         let again = super::load(&install).unwrap();
+        let dotted = super::load(&Install::new(install.root().join("."))).unwrap();
         assert!(
             KEPT.lock().unwrap().is_some(),
             "the second load was served from the first"
@@ -570,6 +605,10 @@ mod memo {
         assert!(
             format!("{again:?}") == fresh,
             "a kept load differs from a fresh read"
+        );
+        assert!(
+            format!("{dotted:?}") == fresh,
+            "a canonical-alias load differs from a fresh read"
         );
     }
 }

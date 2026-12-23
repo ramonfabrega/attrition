@@ -7,14 +7,10 @@
 //! is read back: the last command minted, and every field of [`state`] that
 //! moved.
 //!
-//! The expected side ([`want`]) is the entry's `(option, param)`, kind and
-//! mode as the install has them, through the option's arm as the document
-//! reads it; never the client's own table. Where it leans on ours: the type
-//! a train or research param resolves to is `input::key_type`'s, whether a
-//! craft takes a target is the scene's, and the units a military or a
-//! general cycle walks are the predicates `playfeel` hands it. The feedback
-//! sound, which `exec_keymap`'s default arm plays for every option, is read
-//! only where ours counts it.
+//! The expected side comes from window_keys.py running on the packet.
+//! The input is the pre-press state, including the offered research
+//! panel. QueueUp compares the arguments issued before validation. Seven
+//! live UI routes stop after dispatch. See CLIENT_INPUT §113.7.
 use super::*;
 use play::keys;
 use rondata::commands::Command;
@@ -57,7 +53,7 @@ struct Needs {
     learned: bool,
     /// A pick armed, for the arms whose whole effect is to clear it.
     armed: bool,
-    /// The one unit type of its line had, so the panel offers its upgrade.
+    /// Stage the line that offers this upgrade.
     upgrade: Option<i32>,
 }
 
@@ -90,8 +86,7 @@ fn needs(r: &Row) -> Needs {
         // their technology.
         learned: r.mode == 1 || matches!(r.option, 4 | 14) || upgrade.is_some(),
         upgrade,
-        armed: matches!(r.option, 126 | 127)
-            || crate::wholekey::DEFAULT.iter().any(|d| d.0 == r.entry),
+        armed: matches!(r.option, 126 | 127) || matches!(r.entry, 31 | 51 | 53 | 80 | 459 | 460),
     };
     if r.entry == 104 {
         n.sel = Sel::Empty;
@@ -138,224 +133,111 @@ fn stands(u: &sim::Unit) -> bool {
     u.owner == 0 && u.health > 0 && u.on_map && u.inside.is_none()
 }
 
-/// A cycle's single pick from an empty selection, the first of `is` past
-/// object 0, or every one of them; with the camera where the option looks.
-fn cycled(sim: &sim::Sim, every: bool, look: bool, is: impl Fn(usize) -> bool) -> Want {
-    let first = (0..sim.units.len())
-        .filter(|&i| stands(&sim.units[i]) && is(i))
-        .min_by_key(|&i| (sim.units[i].index == 0, sim.units[i].index));
-    let mut out = Vec::new();
-    if look && !every {
-        out.push("camera".to_string());
+/// Translate the observed route to the fields read by did(). Commands
+/// recorded in the packet have the original's object IDs. P21 compares
+/// the order following the group, P32 compares both.
+fn want(r: &Row, answer: &key_oracle::Answer) -> Want {
+    if answer.whole != answer.raw {
+        assert!(matches!(r.entry, 143 | 144) && answer.entry < 0 && answer.selected.is_empty());
+        return Err("the window delivered a different key");
     }
-    out.push(if every {
-        histogram(sim, is)
+    if r.entry == 61 {
+        assert_eq!(answer.entry, 27, "Alt F3's first binding");
     } else {
-        histogram(sim, |i| Some(i) == first)
-    });
-    Ok(out)
-}
-
-/// `LeaderData::get_key_type`'s object for a train or a research, on the
-/// selection's panel: ours' reading of it.
-fn queued(d: &Driver, option: i32, param: i32) -> i32 {
-    let sim = d.app.world.runner.sim();
-    let scene = d.app.world.runner.scene(Some(0));
-    let panel = d.app.input.panel(&scene, Some(sim));
-    let panel: Vec<_> = panel.into_iter().map(|p| p.1).collect();
-    input::key_type(Some(sim), 0, option, param, &panel)
-}
-
-/// **The expected side of a row**: the arm of `Console::exec_keymap`
-/// (option −1) or of `Options::exec` its option names, on the state
-/// [`needs`] sets.
-fn want(d: &Driver, r: &Row, n: &Needs) -> Want {
-    use crate::wholekey as w;
-    let sim = d.app.world.runner.sim();
-    let input = &d.app.input;
-    let at = |ty: i32| move |i: usize| sim.units[i].ty.map(|t| t as i32 + UNIT0) == Some(ty);
-    let idle = |i: usize| sim.units[i].orders.is_empty();
-    let pick = |o: i32| one(format!("pick {o}"));
-    let hush = r.entry == 85
-        || w::DOES_NOTHING.iter().any(|e| e.0 == r.entry)
-        || w::CHEAT_OFF.iter().any(|e| e.0 == r.entry);
-    if hush {
-        return Ok(vec![]);
+        assert_eq!(answer.entry, r.entry as i32, "{r:?}");
     }
-    match r.option {
-        -1 => match r.entry {
-            9 => one("shot owed"),
-            // Acts only inside a scenario test.
-            73 => Ok(vec![]),
-            83 | 84 => one("hilite"),
-            103 => one("saved"),
-            // The loaded game is the one the window opened, at its camera.
-            104 => Ok(vec!["camera".into(), "loaded".into()]),
-            // The one event [`stage`] tells: the camera on its place.
-            108 | 109 => one("camera"),
-            _ => Ok(vec!["disarmed".into(), "feedback".into()]),
-        },
-        0..=2 if r.mode == 0 => one(format!("page Some({})", r.option)),
-        0 | 1 => one(format!(
-            "placing Some({})",
-            input::built_as(Some(sim), 0, r.param)
-        )),
-        3 | 9 | 10 | 26 | 34 | 36 | 51 => pick(r.option),
-        4 => {
-            let scene = d.app.world.runner.scene(Some(0));
-            let craft = scene
-                .units
-                .iter()
-                .filter(|u| input.selection.contains(&u.id))
-                .find_map(|u| u.crafts.iter().find(|c| c.t == r.param));
-            match craft {
-                None => Err("the caster offers no such craft here"),
-                Some(c) if c.targeted => one(format!("casting Some({})", r.param)),
-                Some(_) => order(Command::Spell {
-                    ox: -1,
-                    whom: -1,
-                    spell: r.param,
-                    x: 0,
-                    y: 0,
-                }),
-            }
+    match answer.action.as_str() {
+        "-" => {
+            // A missing binding and an explicit no-op have identical effects.
+            assert_eq!(
+                crate::wholekey::action(answer.whole),
+                crate::wholekey::Action::Nothing(answer.entry as usize)
+            );
+            assert!(
+                answer.returned && answer.package.is_empty() && !answer.calls.contains("reset=")
+            );
+            return Ok(vec![]);
         }
-        14 => order(Command::SetTransport { flag: 0 }),
-        15 => order(Command::Disband { all: 0 }),
-        16 => order(Command::Disband { all: 1 }),
-        17 => order(Command::Stance { stance: r.param }),
-        19 => order(Command::Form {
-            form: r.param,
-            rotate: 0,
-            // The queue off the keys held: shift the last, else alt the first.
-            queued: i32::from(r.key & w::SHIFT != 0),
-        }),
-        23 | 24 => {
-            let id = input.selection[0];
-            let u = &sim.units[sim.unit_by_o(id.who, id.o).expect("the unit")];
-            let dist = if r.option == 24 { 0x480 } else { -0xc0 };
-            let a = u.movement.heading;
-            let mut out = order(Command::MoveTo {
-                to_x: u.pos.x + sim::movement::sin_component(a, dist),
-                to_y: u.pos.y - sim::movement::cos_component(a, dist),
-                set_angle: 1,
-                angle: a.0,
-                orders: sim::ids::order::ATTACK_TO as i8,
-                queued: 2,
-                form: -1,
-                width: -1,
-                disembark: 0,
-            });
-            // Ours plays the default arm's sound on the arrows' two alone.
-            if r.entry != keys::OPTION_FORWARD_ENTRY
-                && let Ok(o) = &mut out
-            {
-                o.insert(0, "feedback".into());
-            }
-            out
-        }
-        25 => order(Command::Halt),
-        27..=29 => order(Command::Alarm),
-        33 => order(Command::Unitmask {
-            mask: 0x100,
-            set: -1,
-        }),
-        44 if matches!(n.sel, Sel::Building(_)) => order(Command::Buildmask { mask: 0x80, set: 1 }),
-        44 => order(Command::Unitmask {
-            mask: 0x20_0000,
-            set: 1,
-        }),
-        45 | 46 => order(Command::Recall),
-        47 | 48 => match queued(d, r.option, r.param) {
-            unit if unit < 0 => Err("the panel holds no such upgrade: `TYPE_NONE`, no order"),
-            unit => order(Command::QueueUp { unit, num: 1 }),
-        },
-        57 => order(Command::Buy {
-            who: 0,
-            good: r.param,
-            flags: 0,
-        }),
-        60 => order(Command::Sell {
-            who: 0,
-            good: r.param,
-            flags: 0,
-        }),
-        53..=56 => order(Command::CityGather {
-            t: [417, 418, 419, -1][(r.option - 53) as usize],
-            queued: 2,
-        }),
-        64 => order(Command::Buildmask { mask: 0x40, set: 1 }),
-        // `OPTION_CANCEL` in the standard panel with nothing armed.
-        67 => one("selection {}"),
-        82 => one("line"),
-        91 => order(Command::SpeedDown),
-        92 => order(Command::SpeedUp),
-        153 => {
-            let on = !input.paused;
-            let state = u8::from(on);
-            let word = if on { "paused" } else { "paused off" };
-            Ok(vec![
-                format!("order {:?}", Command::Pause { state }),
-                word.into(),
-            ])
-        }
-        65 => one("page Some(2)"),
-        66 => one("page Some(0)"),
-        88 => one("quitting"),
-        // The end window in the menu's place once the game is decided (item
-        // 5497, §117.2).
-        89 if d.app.world.runner.sim().leaders.victory_checked => one("end"),
-        89 => one("menu"),
-        95 | 96 | 99 | 103 | 104 | 107 | 110 | 111 | 114 | 117..=119 => {
-            let ty = match r.option {
-                96 | 104 | 111 => 0x45,
-                99 | 107 | 114 => 0x3a,
-                _ => CITIZEN,
-            };
-            // The idle ones: `.`'s own three (§49).
-            let resting = matches!(r.option, 95 | 103 | 110);
-            let every = matches!(r.option, 103 | 104 | 107 | 118);
-            let look = matches!(r.option, 95 | 96 | 99 | 117);
-            cycled(sim, every, look, |i| {
-                sim.unit_cycle_is(i, ty as usize) && (!resting || idle(i))
-            })
-        }
-        97 | 105 | 112 => cycled(sim, r.option == 105, r.option == 97, |i| {
-            let m = playfeel::military_of(sim, i);
-            m.walks && !m.sea && sim.units[i].captain
-        }),
-        // A single pick takes the government's hero first (§53.2).
-        98 | 106 | 113 | 325 | 326 => {
-            let every = r.option == 106;
-            cycled(sim, every, matches!(r.option, 98 | 325), |i| {
-                let (hero, gov) = sim.unit_cycle_hero(i);
-                hero && (every || gov)
-            })
-        }
-        101 | 109 | 116 => {
-            // A single pick, or every one standing.
-            let every = r.option == 109;
-            let n = sim
-                .buildings
-                .iter()
-                .filter(|b| b.owner == 0 && b.alive && b.active)
-                .filter(|b| b.ty == Some((r.param - BUILD0) as usize))
-                .count();
-            let picked = format!(" {}", r.param).repeat(if every { n } else { 1 });
-            Ok(vec![
+        "shot" => return one("shot owed"),
+        "hilite" => return one("hilite"),
+        "save" => return one("saved"),
+        "load" => return Ok(vec!["camera".into(), "loaded".into()]),
+        "event" => return one("camera"),
+        "exec" => {}
+        other => panic!("unhandled packet action {other}"),
+    }
+    let [option, object, from_click] = answer.exec.unwrap();
+    assert_eq!((option, from_click), (r.option, 0), "{r:?}");
+    let call = |name: &str| {
+        answer
+            .calls
+            .split_whitespace()
+            .find_map(|w| w.strip_prefix(name))
+            .map(key_oracle::numbers)
+    };
+    if let Some(selected) = call("selected_types=") {
+        assert_eq!(selected.len(), answer.selected.len());
+        if answer.building {
+            let list = selected.iter().map(|t| format!(" {t}")).collect::<String>();
+            return Ok(vec![
                 "building true".into(),
-                format!("selection building{picked}"),
-            ])
+                format!("selection building{list}"),
+            ]);
         }
-        120 => Ok(vec![histogram(sim, at(CITIZEN))]),
+        let mut counts = BTreeMap::new();
+        for ty in selected {
+            *counts.entry(ty).or_insert(0) += 1;
+        }
+        let mut out = vec![];
+        if call("loc=").is_some() || call("zoom_to=").is_some() {
+            out.push("camera".into());
+        }
+        out.push(format!("selection {counts:?}"));
+        return Ok(out);
+    }
+    if let Some(queue) = call("queue=") {
+        assert_eq!(queue[0], object);
+        let request = Command::QueueUp {
+            unit: queue[0],
+            num: queue[1],
+        };
+        if let Some(encoded) = answer.package.last() {
+            assert_eq!(encoded, &request);
+        }
+        return order(request);
+    }
+    if let Some(cmd) = answer.package.last() {
+        let mut out = order(cmd.clone())?;
+        if let Command::Pause { state } = cmd {
+            assert_eq!(*state, 1);
+            out.push("paused".to_owned());
+        }
+        if arrow_feedback(answer) {
+            out.insert(0, "feedback".into());
+        }
+        return Ok(out);
+    }
+    let [spot, mode, page, opt] = answer.panel;
+    match option {
+        -1 => Ok(vec!["disarmed".into(), "feedback".into()]),
+        0..=2 if spot == 0 && mode == 1 => one(format!("page Some({page})")),
+        0 | 1 if spot != 0 => one(format!("placing Some({object})")),
+        4 if spot != 0 => one(format!("casting Some({object})")),
+        _ if spot != 0 => one(format!("pick {opt}")),
+        65 | 66 if mode == 1 => one(format!("page Some({page})")),
+        67 if answer.selected.is_empty() => one("selection {}"),
+        82 => one("line"),
+        88 => one("quitting"),
+        89 if answer.decided => one("end"),
+        89 => one("menu"),
         126 | 127 => {
-            let level = match (r.option, r.param) {
+            let level = match (option, object) {
                 (127, _) => 1,
                 (_, p) if p < 0 => 3,
                 (_, p) => p,
             };
             let mut out = vec!["disarmed".into(), "feedback".into(), "preference".into()];
-            if level != d.app.verbosity {
+            if level != 2 {
                 out.push(format!("verbosity {level}"));
             }
             Ok(out)
@@ -364,7 +246,7 @@ fn want(d: &Driver, r: &Row, n: &Needs) -> Want {
         149 => one("zoom out"),
         163 => one("diplomacy"),
         279 => Ok(vec!["line".into(), "renaming".into()]),
-        _ => Err("no arm written for the option"),
+        _ => panic!("no effect for {r:?}, {answer:?}"),
     }
 }
 
@@ -543,8 +425,14 @@ struct Stage {
 }
 
 fn stage(learned: bool) -> Option<Stage> {
-    let saves =
-        std::env::temp_dir().join(format!("attrition-5512-{learned}-{}", std::process::id()));
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    static NEXT: AtomicUsize = AtomicUsize::new(0);
+    let saves = std::env::temp_dir().join(format!(
+        "attrition-5512-{}-{}",
+        std::process::id(),
+        NEXT.fetch_add(1, Ordering::Relaxed)
+    ));
+    assert!(!saves.exists(), "save stage already in use");
     let mut d = Driver::page_with(&["--saves", saves.to_str().expect("a UTF-8 path")])?;
     d.start();
     d.tick(0);
@@ -638,6 +526,7 @@ impl Stage {
         i.picking = n.armed.then_some(input::OPTION_MOVE_TO);
         i.menu = false;
         i.quitting = false;
+        i.paused = false;
         i.line = None;
         i.console = false;
         i.renaming = None;
@@ -648,7 +537,7 @@ impl Stage {
         a.playing = true;
         a.shot_owed = false;
         a.cycle_clock = Default::default();
-        a.verbosity = rondata::help::DEFAULT_VERBOSITY;
+        a.verbosity = 2; // The normal starting level (§80).
         a.camera = self.camera;
         a.camera.loc_x += 4000.0;
         if let Some(param) = n.upgrade {
@@ -656,41 +545,25 @@ impl Stage {
         }
     }
 
-    /// **A state in which the panel offers an upgrade of `param`'s line**:
-    /// the first age with every type of it and before it had, and what is
-    /// after it not, that does; else the line's own type alone not had, and
-    /// where neither offers one the row is unreached.
+    /// Stable preconditions from the original stage search. Do not
+    /// choose the state by asking the very resolver under comparison.
     fn offer(&mut self, param: i32) {
-        let sim = self.d.app.world.runner.sim();
-        let (tree, setup) = (&sim.tables.tech_tree, &sim.tables.setup);
-        let own = sim.tables.unit_types[(param - UNIT0) as usize].tree;
-        let ages: Vec<i32> = (0..tree.types.len())
-            .map(|t| tree.age_in(setup, t))
-            .collect();
-        // A line one nation alone has (the War Elephants, ctrl M's) is
-        // offered to no other: slot 0 is of its own nation first, then of
-        // the first the line's mask takes.
-        let mask = own.map_or(0, |t| tree.types[t].tribe_mask);
-        let tribes: Vec<usize> = std::iter::once(self.tribe)
-            .chain((0..tree.tribes.len()).filter(|t| mask >> t & 1 != 0))
-            .collect();
-        for (tribe, age) in tribes.iter().flat_map(|&t| (0..=9).map(move |a| (t, a))) {
-            let sim = self.d.app.world.runner.sim_mut_for_a_test();
-            sim.tech[0].tribe = tribe;
-            sim.tech[0].ages = age;
-            for (had, &of) in sim.tech[0].tech.iter_mut().zip(&ages) {
-                *had = of <= age;
-            }
-            if queued(&self.d, 48, param) >= 0 {
-                return;
-            }
-        }
         let sim = self.d.app.world.runner.sim_mut_for_a_test();
-        sim.tech[0].ages = self.ages;
-        sim.tech[0].tribe = self.tribe;
-        sim.tech[0].tech.clone_from(&self.known);
-        if let Some(own) = own {
-            sim.tech[0].tech[own] = false;
+        let (tree, setup) = (&sim.tables.tech_tree, &sim.tables.setup);
+        let age = match param {
+            69 => 1,
+            346 => 2,
+            281 | 287 => 4,
+            123 | 351 | 304 | 310 | 315 | 313 => 5,
+            _ => 0,
+        };
+        let p = &mut sim.tech[0];
+        p.ages = age;
+        if param == 261 {
+            p.tribe = 21;
+        }
+        for (t, had) in p.tech.iter_mut().enumerate() {
+            *had = tree.age_in(setup, t) <= age;
         }
     }
 
@@ -739,84 +612,82 @@ fn rows(install: &std::path::Path) -> Vec<Row> {
     out
 }
 
-/// **Whether a decided game stops the option's arm** (`semaphore[0] & 0x40`
-/// at `Options::exec@007188c0`'s `caseD_3`, ahead of its second and third
-/// switches). The cycles, the zoom, the pause, the windows, the help and a
-/// page's next and back are the first switch's, ahead of it. A page's opener
-/// is too, and asks `Group::can_activate(1)`, 0 under the same bit; a page's
-/// building falls through to the gate.
-fn gated(r: &Row) -> bool {
-    matches!(r.option, 0..=4 | 9 | 10 | 14..=17 | 19 | 23..=29 | 33 | 34 | 36 | 44..=48
-        | 51 | 53..=57 | 60 | 64 | 91 | 92 | 279)
+/// Of the two bindings for each move only the arrow reports feedback
+/// in the client. Require the packet to have played it before dispatch.
+fn arrow_feedback(row: &key_oracle::Answer) -> bool {
+    matches!(row.whole, 0x2_0026 | 0x2_0028) && row.calls.contains("sound=37 ")
 }
 
-/// **The states no row holds**: a name, the row whose state it is, the key
-/// pressed (the keypad's `.` arrives as the `.` key, [`FOLD`]: entry 255
-/// plain, and no entry under ctrl), the page open, and what the original
-/// does.
-/// `Options::do_auto_explore@0071cbf0` ends in `Options::reset`, the mode
-/// back to standard.
-fn states() -> [(&'static str, usize, i32, Option<i32>, Want); 4] {
-    let explore = Command::Unitmask {
-        mask: 0x100,
-        set: -1,
-    };
-    [
-        (
-            "ctrl E, a build page open",
-            151,
-            0x2_0045,
-            Some(0),
-            Ok(vec![format!("order {explore:?}"), "page None".into()]),
-        ),
-        // Entry 255, the next idle Citizen: the one selected is the only one.
-        ("keypad .", 147, 0x6e, None, one("camera")),
-        ("ctrl keypad .", 147, 0x2_006e, None, Ok(vec![])),
-        // No entry is on it: the mute of ours went with ctrl M's.
-        ("ctrl shift M at a Stable", 301, 0x3_004d, None, Ok(vec![])),
-    ]
+/// The live press issued a request, armed a spot, changed the panel
+/// mode, or entered the rename popup. The decided press did not.
+fn gated(live: &key_oracle::Answer, end: &key_oracle::Answer) -> bool {
+    live.package != end.package
+        || live.panel[..2] != end.panel[..2]
+        || (live.calls.contains("queue=") && !end.calls.contains("queue="))
+        || (live.calls.contains("popup=") && !end.calls.contains("popup="))
 }
 
-/// **The keypad at the message** (item 5525): a virtual key of `WM_KEYDOWN`
-/// and the one `SysMessageHandler::OnKey@00549450` is handed for it.
-/// `d3dgl.dll`'s window procedure folds it at `0x10012750`, on the press and
-/// the release, run under unicorn on the install's own DLL (the pass of
-/// 2026-12-22, reader C's C1; `docs/GOLDEN.md`'s run1057 read the same). The
-/// last three pass as they are.
-const FOLD: [(i32, i32); 14] = [
-    (0x60, 0x30),
-    (0x61, 0x31),
-    (0x62, 0x32),
-    (0x63, 0x33),
-    (0x64, 0x34),
-    (0x65, 0x35),
-    (0x66, 0x36),
-    (0x67, 0x37),
-    (0x68, 0x38),
-    (0x69, 0x39),
-    (0x6e, 0xbe),
-    (0x6b, 0x6b),
-    (0x6d, 0x6d),
-    (0x2e, 0x2e),
-];
+/// Extra controls from §113.6. An unchanged selection can conceal a
+/// real dispatch. Ctrl + decimal cycles the sole idle citizen in place.
+fn extra(key: i32) -> Vec<String> {
+    let a = key_oracle::key("extra", key);
+    assert!(a.returned);
+    assert_eq!(a.raw, key);
+    let mut out = Vec::new();
+    if let Some(command) = a.package.last() {
+        out.push(format!("order {command:?}"));
+    }
+    if a.calls.contains("loc=") {
+        out.push("camera".into());
+    }
+    match key {
+        0x2_0045 => {
+            assert_eq!(a.entry, 151);
+            if a.panel[1] == 0 {
+                out.push("page None".into());
+            }
+        }
+        0x3_004d => assert_eq!(a.entry, -1),
+        _ => assert_eq!(a.selected, [5]),
+    }
+    out
+}
 
 /// **Every keypad key does what the key it arrives as does**: each of
-/// [`FOLD`]'s taken eleven pressed at the window's door, plain and under
-/// shift, ctrl, alt and ctrl alt, on a selected Citizen, against its folded
+/// the eleven folds pressed at the window's door, plain and under
+/// shift, ctrl, alt and all combinations, on a selected Citizen, against its folded
 /// key's press on the same state; then typed into an open line. That the
 /// folded key does something is held for the ten digits and the `.`: two
 /// silences would agree. **Seen red** before item 5525's build.
 #[test]
 fn a_keypad_key_does_what_the_key_it_arrives_as_does() {
-    use crate::wholekey::{ALT, CTRL, SHIFT};
+    use crate::wholekey::CTRL;
     let Some(mut s) = stage(false) else {
         return;
     };
     let rows = rows(&install().expect("the install"));
     let citizen = needs(rows.iter().find(|r| r.entry == 147).expect("a row"));
     let mut wrong = Vec::new();
-    for (vk, on_key) in FOLD.into_iter().filter(|f| f.0 != f.1) {
-        for mods in [0, SHIFT, CTRL, ALT, CTRL | ALT] {
+    for vk in 0..256 {
+        let on_key = key_oracle::key("live", vk).whole;
+        if vk == on_key {
+            continue;
+        }
+        let pad = if vk == 0x6e {
+            PAD_POINT
+        } else {
+            (vk - 0x60) as u8
+        };
+        let typed = crate::wholekey::folded(pad);
+        assert_eq!(
+            typed,
+            if on_key == 0xbe {
+                '.'
+            } else {
+                char::from(on_key as u8)
+            }
+        );
+        for mods in (0..8).map(|n| n << 16) {
             s.set(&citizen, false);
             let want = s.press(on_key | mods);
             s.set(&citizen, false);
@@ -851,11 +722,96 @@ fn a_keypad_key_does_what_the_key_it_arrives_as_does() {
     );
 }
 
+/// Only pre-press inputs cross this boundary. The probe never receives an
+/// expected option, chosen upgrade, command or after-state.
+fn stimulus(d: &Driver, r: &Row, n: &Needs) -> String {
+    let a = &d.app;
+    let sim = a.world.runner.sim();
+    let census = &sim.tech[0];
+    let mut bits = [0u8; 101];
+    for (t, &on) in census.tech.iter().enumerate().take(806) {
+        if on {
+            bits[t / 8] |= 1 << (t % 8);
+        }
+    }
+    use std::fmt::Write;
+    let mut hex = String::new();
+    for b in bits {
+        write!(hex, "{b:02x}").unwrap();
+    }
+    let mut offered = vec![];
+    if n.upgrade.is_some() {
+        let scene = a.world.runner.scene(Some(0));
+        for (_, b) in a.input.panel(&scene, Some(sim)) {
+            if b.option == 48 {
+                offered.push(b.ty.to_string());
+            }
+        }
+    }
+    let ty = match n.sel {
+        Sel::City => BUILD0,
+        Sel::Building(t) | Sel::Unit(t) => t,
+        Sel::Empty | Sel::Standing(_) => -1,
+    };
+    let point = if matches!(r.option, 23 | 24) {
+        let id = a.input.selection[0];
+        let u = &sim.units[sim.unit_by_o(id.who, id.o).unwrap()];
+        format!("{},{},{}", u.pos.x, u.pos.y, u.movement.heading.0)
+    } else {
+        "-".to_owned()
+    };
+    let epoch = census.epoch.map(|v| v.to_string()).join(",");
+    format!(
+        "{} {} {} {} {} {} {} {} {} {} {} {point}",
+        r.entry,
+        r.key,
+        ty,
+        r.mode,
+        n.page.unwrap_or(-1),
+        i32::from(n.armed),
+        census.tribe,
+        census.ages,
+        epoch,
+        hex,
+        if offered.is_empty() {
+            "-".to_owned()
+        } else {
+            offered.join(",")
+        }
+    )
+}
+
+/// Reproducible stage input for the offline generator, even before the
+/// first table exists. The output is exclusive and contains no answers.
+#[test]
+fn packet_key_stimuli() {
+    use std::io::Write;
+    let Some(mut start) = stage(false) else {
+        return;
+    };
+    let mut learned = stage(true).unwrap();
+    let mut cases = String::new();
+    for r in rows(&install().unwrap()) {
+        let n = needs(&r);
+        let s = if n.learned { &mut learned } else { &mut start };
+        s.set(&n, false);
+        cases.push_str(&stimulus(&s.d, &r, &n));
+        cases.push('\n');
+    }
+    assert_eq!(cases.lines().count(), 310);
+    if let Some(path) = std::env::var_os("RON_KEY_CASES") {
+        std::fs::File::create_new(path)
+            .unwrap()
+            .write_all(cases.as_bytes())
+            .unwrap();
+    }
+}
+
 /// **P21 by a press**: `(agree, red, unreached)` of [`keys::answered`]'s
 /// rows. The K of `play::keys::ORIGINAL_KEYS` is the three's sum; what the
 /// window does is the first alone. The two unreached are 143 and 144, the
 /// zoom's twins on the keypad's 3 and 9, which no press reaches in the
-/// original either ([`FOLD`]).
+/// original either (§113.7).
 const PRESSED: (usize, usize, usize) = (308, 0, 2);
 
 /// `(red, pressed)` in a decided game, of the rows [`gated`] names (166 of
@@ -871,10 +827,67 @@ const DECIDED_OPEN: usize = 139;
 /// [`a_decided_game_s_panel_answers_no_button`].
 const PANEL_ACTED: usize = 26;
 
+/// The console can keep a key, drop capture, or pass the key on to
+/// the game. Give this pass its own save and load, as in the live test.
+/// This reads window effects and orders. Line editing is driven::console's.
+#[test]
+fn every_answered_key_over_console() {
+    let Some(mut start) = stage(false) else {
+        return;
+    };
+    let mut learned = stage(true).unwrap();
+    let mut wrong = Vec::new();
+    let mut forwarded = 0;
+    let rows = rows(&install().unwrap());
+    for r in &rows {
+        let n = needs(r);
+        let s = if n.learned { &mut learned } else { &mut start };
+        s.set(&n, false);
+        let console = key_oracle::answer("p21-console", &stimulus(&s.d, r, &n));
+        s.d.app.input.console = true;
+        s.d.app.input.under = None;
+        s.d.app.input.line = Some(String::new());
+        s.d.app.console_win = crate::console::ConsoleWin::new(
+            crate::console::Clipboard::Own(String::new()),
+            Vec::new(),
+        );
+        assert_eq!(console.raw, r.key);
+        let mut expected = if console.entry >= 0 {
+            forwarded += 1;
+            want(r, console).unwrap()
+        } else {
+            vec![]
+        };
+        if !console.captured {
+            expected.extend(["console off".to_owned(), "line off".to_owned()]);
+        }
+        let files = matches!(r.entry, 103 | 104);
+        if files {
+            s.d.app.recording = s.recording.take();
+        }
+        let got = s.press(r.key);
+        if files {
+            s.recording = s.d.app.recording.take();
+        }
+        if got != expected {
+            wrong.push(format!("console {}: {got:?} for {expected:?}", r.entry));
+        }
+    }
+    for s in [&start, &learned] {
+        let _ = std::fs::remove_dir_all(&s.saves);
+    }
+    println!(
+        "P21 console: {} rows, {forwarded} dispatched, {} red",
+        rows.len(),
+        wrong.len()
+    );
+    assert_eq!((rows.len(), forwarded), (310, 123));
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
 /// **P21 by a press, as found**: every [`keys::answered`] row pressed once
 /// on [`needs`]' state, its whole effect against [`want`]'s, and pressed
-/// again in a decided game where [`gated`] says it does nothing; then
-/// [`states`]. **Seen red** on ctrl M under the mute item 5519 took out.
+/// again in a decided game. Four other presses are checked by [`extra`]. **Seen red** on ctrl M under the mute item 5519 took out.
 #[test]
 fn every_answered_row_does_by_a_press_what_its_entry_does() {
     let Some(mut start) = stage(false) else {
@@ -883,6 +896,10 @@ fn every_answered_row_does_by_a_press_what_its_entry_does() {
     let mut learned = stage(true).expect("the same install");
     let rows = rows(&install().expect("the install"));
     let mut wrong = Vec::new();
+    let mut reached_entries = std::collections::BTreeSet::new();
+    let mut queue_count = 0;
+    let mut queue_encoded = 0;
+    let mut returned = 0;
     // One press judged: whether it agrees.
     let mut judge = |what: String, got: &[String], want: &[String]| {
         let agrees = got == want;
@@ -900,12 +917,16 @@ fn every_answered_row_does_by_a_press_what_its_entry_does() {
     let citizen = needs(rows.iter().find(|r| r.entry == 147).expect("a row"));
     start.set(&citizen, false);
     judge("101 on 0x2d".into(), &start.press(0x2d), &[]);
-    for (name, entry, key, page, want) in states() {
+    for (entry, key, page) in [
+        (151, 0x2_0045, Some(0)),
+        (147, 0x6e, None),
+        (147, 0x2_006e, None),
+        (301, 0x3_004d, None),
+    ] {
         let r = rows.iter().find(|r| r.entry == entry).expect("a row");
         start.set(&Needs { page, ..needs(r) }, false);
         let got = start.press(key);
-        let want = want.expect("a state says its effect");
-        judge(name.into(), &got, &want);
+        judge(format!("extra {key:#x}"), &got, &extra(key));
     }
     // Under an open line the keypad's `.` is a typed one.
     start.d.app.input.line = Some(String::new());
@@ -916,23 +937,32 @@ fn every_answered_row_does_by_a_press_what_its_entry_does() {
         let n = needs(r);
         let s = if n.learned { &mut learned } else { &mut start };
         s.set(&n, false);
+        let case = stimulus(&s.d, r, &n);
         let files = matches!(r.entry, 103 | 104);
         if files {
             s.d.app.recording = s.recording.take();
         }
-        // The key the console is handed is the folded one, so no press
-        // reaches an entry on a key the fold takes.
-        let want = match FOLD.iter().find(|f| f.0 == r.key && f.1 != r.key) {
-            Some(_) => Err("the window hands its key over as another"),
-            None => want(&s.d, r, &n),
-        };
-        let reached = want.is_ok();
+        let live = key_oracle::answer("p21-live", &case);
+        let end = key_oracle::answer("p21-decided", &case);
+        assert_eq!(live.raw, r.key);
+        assert_eq!(map[r.entry].0, r.key);
+        assert_eq!(live.entry, end.entry);
+        let expected = want(r, live);
+        let reached = expected.is_ok();
+        if reached {
+            reached_entries.insert(live.entry);
+            if live.calls.contains("queue=") {
+                queue_count += 1;
+                queue_encoded += usize::from(!live.package.is_empty());
+            }
+            returned += usize::from(live.returned);
+        }
         let got = s.press(r.key);
         if files {
             s.recording = s.d.app.recording.take();
         }
         let what = format!("entry {} on {:#x}", r.entry, r.key);
-        match want {
+        match expected {
             Err(why) => {
                 println!("UNREACHED {what}: {why}");
                 count.2 += 1;
@@ -941,23 +971,37 @@ fn every_answered_row_does_by_a_press_what_its_entry_does() {
             Ok(_) => count.1 += 1,
         }
         if !reached {
+            judge(
+                format!("{what}, folded"),
+                &got,
+                &["selection {}".to_string()],
+            );
             continue;
         }
-        if gated(r) {
+        if gated(live, end) {
+            assert!(end.returned && end.package.is_empty() && !end.calls.contains("queue="));
             s.set(&n, true);
             // The arrows' two play the default arm's sound ahead of `exec`.
-            let heard = matches!(r.entry, 157 | 169).then(|| "feedback".to_string());
+            let heard = arrow_feedback(end).then(|| "feedback".to_string());
             let want: Vec<String> = heard.into_iter().collect();
             let got = s.press(r.key);
             let agrees = judge(format!("{what}, the game decided"), &got, &want);
             decided = (decided.0 + usize::from(!agrees), decided.1 + 1);
         } else if !files {
             s.set(&n, true);
-            let want = self::want(&s.d, r, &n).expect("reached above");
+            let want = want(r, end).expect("reached above");
             let got = s.press(r.key);
             open += usize::from(judge(format!("{what}, decided, no gate"), &got, &want));
         }
     }
+    println!(
+        "P21: {} distinct dispatches, {returned} presses returned, {queue_count} queue requests",
+        reached_entries.len()
+    );
+    assert_eq!(
+        (reached_entries.len(), returned, queue_count, queue_encoded),
+        (307, 301, 71, 10)
+    );
     for s in [&start, &learned] {
         let _ = std::fs::remove_dir_all(&s.saves);
     }
@@ -1045,7 +1089,7 @@ fn a_decided_game_s_panel_answers_no_button() {
 }
 
 /// The keys [`press_of`] can press, one a virtual key as the window hears it
-/// (the keypad's digits and point arrive as the row's, [`FOLD`]).
+/// (the keypad's digits and point arrive as the row's, `wholekey::folded`).
 fn whole_keys() -> Vec<i32> {
     let vks = [0x08, 0x0d, 0x13, 0x1b, 0x26, 0x28, 0x2d, 0x2e]
         .into_iter()

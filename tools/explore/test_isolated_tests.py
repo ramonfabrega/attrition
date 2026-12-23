@@ -688,6 +688,10 @@ class Manifest(MockGateCase):
         self.assertEqual(runner.target_budget({'kind': ['lib'], 'name': 'sim'}, 8), (4, 4096, None))
         self.assertEqual(runner.target_budget({'kind': ['lib'], 'name': 'fixed'}, 8), (1, 512, 4096))
         self.assertEqual(runner.target_budget({'kind': ['test'], 'name': 'clock'}, 8), (1, 512, 4096))
+        self.assertEqual(runner.target_budget({'kind': ['test'], 'name': 'app'}, 8), (2, 1024, 4096))
+        self.assertEqual(runner.target_budget({'kind': ['test'], 'name': 'app'}, 1), (1, 1024, 4096))
+        self.assertEqual(runner.doctest_budget(8), (2, 1024, 8192))
+        self.assertEqual(runner.doctest_budget(1), (1, 1024, 8192))
         self.assertEqual(runner.target_budget({'kind': ['bin'], 'name': 'rondata'}, 8), (1, 512, 4096))
         self.assertEqual(runner.target_budget({'kind': ['bin'], 'name': 'client'}, 8), (4, 6144, 16384))
         self.assertEqual(runner.target_budget({'kind': ['bin'], 'name': 'client'}, 2), (2, 6144, 16384))
@@ -945,12 +949,14 @@ class Lanes(unittest.TestCase):
         others = len(targets) - 1
         real_run = subprocess.run
         doc = []
+        doc_cmds = []
 
         def run(command, *args, **kwargs):
             if 'cargo' in command and '--no-run' in command:
                 return subprocess.CompletedProcess(command, 0, '', '')
             if 'cargo' in command and '--doc' in command:
                 doc.append(time.time())
+                doc_cmds.append(list(command))
                 return subprocess.CompletedProcess(command, doc_exit)
             return real_run(command, *args, **kwargs)
 
@@ -983,6 +989,7 @@ class Lanes(unittest.TestCase):
         for line in spans.read_text().splitlines():
             key, edge, when = line.split()
             seen.setdefault(key, {})[edge] = float(when)
+        self.last_doc_cmds = doc_cmds
         return rc, seen, out.getvalue(), doc, wall
 
     def summary(self, d, text):
@@ -1006,9 +1013,15 @@ class Lanes(unittest.TestCase):
             ordered = sorted(side.values(), key=lambda s: s['start'])
             for before, after in zip(ordered, ordered[1:]):
                 self.assertLessEqual(before['end'], after['start'], seen)
-            # The doctests still come last, after both lanes.
+            # The doctests still come last, after both lanes, under doctest_budget.
             self.assertEqual(len(doc), 1)
             self.assertGreater(doc[0], max(s['end'] for s in seen.values()))
+            self.assertEqual(len(self.last_doc_cmds), 1)
+            cmd = self.last_doc_cmds[0]
+            self.assertEqual(cmd[cmd.index('--cpu') + 1], '2')
+            self.assertEqual(cmd[cmd.index('--memory-mib') + 1], '1024')
+            self.assertEqual(cmd[cmd.index('--limit-mib') + 1], '8192')
+            self.assertIn('--test-threads=2', cmd)
             # The gate's reader keys every verdict to its own binary: the
             # library's block is never split by another binary's lines.
             self.assertEqual(sorted(self.summary(d, text)), sorted([

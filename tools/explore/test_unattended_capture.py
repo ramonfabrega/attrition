@@ -838,11 +838,14 @@ class RunnerTest(unittest.TestCase):
             for g in games:g.killed=True
         return popen,killpg
 
-    def run_takes(self,takes,display=None):
+    def run_takes(self,takes,display=None,stall_probe=None,on_killpg=None):
         output=self.root/'faults';output.mkdir()
         args=SimpleNamespace(install=self.root,profile=self.root,end_frame=36,seed=12345,timeout=100000,
                              stall_seconds=300)
-        popen,killpg=self.fake_takes(output,takes)
+        popen,base_killpg=self.fake_takes(output,takes)
+        def killpg(pid,sig):
+            if on_killpg:on_killpg(pid,sig)
+            return base_killpg(pid,sig)
         killed=[]
         def wineserver(command,**kwargs):
             killed.append((command[-1],kwargs['env']['WINEPREFIX']))
@@ -863,10 +866,12 @@ class RunnerTest(unittest.TestCase):
              patch.dict(runner.HELD,{'lane':2,'prefix':str(self.root/'wine-ron-2')}):
             (self.root/'rise.ini').write_text('Seed (0 for random)=1\n')
             (self.root/'rise2.ini').write_text('StartReveal=1\n')
-            # The display's reader is the test's: none reads the live host.
+            # The display's and stall probe's readers are the test's: none reads the live host.
             display=display or (lambda:{'display':'on','last_display_event':None,'prevent_display_sleep':1,
                                         'display_sleep_holders':[]})
-            with self.assertRaises(Exception) as raised:runner.capture(args,output,7,run=wineserver,display=display)
+            stall_probe=stall_probe or (lambda out,tag,pgid:{'pids':[],'sample':None,'lsof':None,'recorded_games':None})
+            with self.assertRaises(Exception) as raised:
+                runner.capture(args,output,7,run=wineserver,display=display,stall_probe=stall_probe)
         return output,json.loads((output/'receipt.json').read_text()),killed,raised.exception
 
     # 2026-12-21: pmset's own words for the 13:05 stalls' host, trimmed.
@@ -943,6 +948,179 @@ class RunnerTest(unittest.TestCase):
         self.assertIn('a permission prompt or a dead device',str(exc))
         self.assertEqual([r['reason'] for r in receipt['relaunches']],['stall'])
         self.assertIn('RuntimeError',receipt['display_at_give_up']['error'])
+
+    @staticmethod
+    def wine_ps(out_dir, game=31719, pgid=31510):
+        """`ps -axo pid=,pgid=,command=` beside a running take, in the forms
+        the pass's reader read off run2877 (2026-12-22, second): the runner's
+        own `zsh -c` with the launch line, Wine's `start.exe` with the unix
+        path, and the game under its `Z:` path. The paths are the test's, and
+        the group and the two launchers' arguments are `LAUNCH`'s and Wine's
+        as read, not copied whole from that host."""
+        exe = str(Path(out_dir) / 'riseofnations_trace.exe')
+        launch = runner.LAUNCH.replace('\n', '\\012')
+        return (f'31510 {pgid} zsh -c {launch} unattended /repo/tools/gamelog/winelaunch.sh '
+                f'{out_dir}/wine.log {exe} -automation +skipIntro\n'
+                f'31515 {pgid} C:\\windows\\system32\\start.exe /exec {exe} -automation +skipIntro\n'
+                f'{game} {pgid} {runner.wine_path(exe)} -automation +skipIntro\n')
+
+    def pids_of(self, listing, pgid=31510):
+        run = lambda cmd, **kwargs: SimpleNamespace(returncode=0, stdout=listing, stderr='')
+        return runner.stalled_game_pids(self.root / 'faults', pgid=pgid, run=run)
+
+    def test_the_game_is_picked_and_neither_its_shell_nor_wine_s_launcher(self):
+        # Reader E's E1: the unix path is the two launchers'; the game's own
+        # line carries `Z:\\...`, and `[31510, 31515]` was sampled for it.
+        listing = self.wine_ps(self.root / 'faults')
+        self.assertEqual(self.pids_of(listing), [31719])
+        # The same with the game in a group of its own.
+        self.assertEqual(self.pids_of(listing.replace('31719 31510', '31719 31719')), [31719])
+        # Every match is the take's.
+        twice = listing + listing.splitlines()[2].replace('31719', '31720', 1) + '\n'
+        self.assertEqual(self.pids_of(twice), [31719, 31720])
+        # With no game line, the launchers are not it.
+        self.assertEqual(self.pids_of(''.join(listing.splitlines(True)[:2])), [])
+
+    def test_another_lane_s_game_is_never_this_take_s_stall(self):
+        # E4: `sample` suspends what it reads, and that game is healthy.
+        other = self.wine_ps('/tmp/another-lane/map-3', game=777, pgid=700).splitlines()[2] + '\n'
+        self.assertEqual(self.pids_of(other), [])
+        self.assertEqual(self.pids_of(other + self.wine_ps(self.root / 'faults')), [31719])
+
+    def test_a_child_that_outlives_its_kill_does_not_hold_the_probe(self):
+        # E4: `subprocess.run` waits without limit after the timeout's kill.
+        waits = []
+
+        class Held:
+            returncode = None
+            stdout = stderr = stdin = None
+            def __init__(self, command, **kwargs):
+                self.args = command
+            def __enter__(self):
+                return self
+            def __exit__(self, *exc):
+                self.wait()
+            def communicate(self, input=None, timeout=None):
+                raise subprocess.TimeoutExpired(self.args, timeout)
+            def poll(self):
+                return None
+            def kill(self):
+                pass
+            def wait(self, timeout=None):
+                waits.append(timeout)
+                if timeout is None:
+                    raise AssertionError('an unbounded wait on a child held in the kernel')
+                raise subprocess.TimeoutExpired(self.args, timeout)
+
+        with patch.object(runner.subprocess, 'Popen', Held):
+            probe = runner.sample_stalled_game(self.root, 'stall-1', pgid=31510, recorded_games=self.root)
+        self.assertTrue(probe['recorded_games']['timed_out'])
+        self.assertTrue(waits and None not in waits, waits)
+
+    def test_a_stalled_game_is_sampled_before_relaunch_and_before_give_up(self):
+        # DECISIONS 209 §1; docs/ORACLE.md "A stall before the window":
+        # before killing a stalled game, sample <pid> 5, lsof -p <pid> and
+        # list the recorded games folder with a 5 s limit, each to a file in
+        # the take's dir named in the receipt.
+        events = []
+        rec_dir = self.root / 'Recorded Games'
+        rec_dir.mkdir()
+
+        def fake_run(cmd, **kwargs):
+            events.append(('cmd', list(cmd), kwargs.get('timeout')))
+            if cmd[0] == '/bin/ps':
+                out_dir = self.root / 'faults'
+                return SimpleNamespace(
+                    returncode=0,
+                    stdout=self.wine_ps(out_dir),
+                    stderr='',
+                )
+            if cmd[0] == '/usr/bin/sample':
+                idx = cmd.index('-file')
+                Path(cmd[idx + 1]).write_text('Call graph:\n  31719 Thread_1\n')
+                return SimpleNamespace(returncode=0, stdout='', stderr='')
+            if cmd[0] == '/usr/sbin/lsof':
+                return SimpleNamespace(returncode=0, stdout='COMMAND PID FD NAME\nwine 31719 3r steam_output.txt\n', stderr='')
+            if cmd[0] == '/bin/ls':
+                return SimpleNamespace(returncode=0, stdout='total 0\ngame1.rcx\n', stderr='')
+            return SimpleNamespace(returncode=0, stdout='', stderr='')
+
+        def probe(out, tag, pgid):
+            events.append(('probe', tag, pgid))
+            return runner.sample_stalled_game(out, tag, pgid=pgid, recorded_games=rec_dir, run=fake_run)
+
+        def record_kill(pid, sig):
+            events.append(('killpg', pid, sig))
+
+        output, receipt, _, exc = self.run_takes(
+            [('silent', None), ('silent', None)],
+            stall_probe=probe,
+            on_killpg=record_kill,
+        )
+        self.assertIn('stalled before frame 0 twice', str(exc))
+        # Each stall probe must run BEFORE killpg ends that stalled game.
+        probe_tags = [e for e in events if e[0] in ('probe', 'killpg')]
+        self.assertEqual([e[0] for e in probe_tags[:4]], ['probe', 'killpg', 'probe', 'killpg'])
+        self.assertEqual([e[1] for e in probe_tags if e[0] == 'probe'], ['stall-1', 'stall-2'])
+        # Exact commands and 5-second limit on the recorded games listing.
+        cmds = [(c, t) for kind, c, t in events if kind == 'cmd']
+        sample_cmds = [(c, t) for c, t in cmds if c[0] == '/usr/bin/sample']
+        lsof_cmds = [(c, t) for c, t in cmds if c[0] == '/usr/sbin/lsof']
+        ls_cmds = [(c, t) for c, t in cmds if c[0] == '/bin/ls']
+        self.assertEqual(len(sample_cmds), 2)
+        self.assertEqual(sample_cmds[0][0][:3], ['/usr/bin/sample', '31719', '5'])
+        self.assertEqual(len(lsof_cmds), 2)
+        self.assertEqual(lsof_cmds[0][0], ['/usr/sbin/lsof', '-p', '31719'])
+        self.assertEqual(len(ls_cmds), 2)
+        self.assertEqual(ls_cmds[0][0], ['/bin/ls', '-la', str(rec_dir)])
+        self.assertEqual(ls_cmds[0][1], 5)
+        # Files exist in the take's directory and are named in the receipt.
+        p1 = receipt['relaunches'][0]['stall_probe']
+        p2 = receipt['stall_probe_at_give_up']
+        for tag, p in (('stall-1', p1), ('stall-2', p2)):
+            self.assertEqual(p['pids'], [31719])
+            self.assertEqual([s['file'] for s in p['sample']], [f'{tag}-sample-31719.txt'])
+            self.assertEqual(p['lsof']['file'], f'{tag}-lsof.txt')
+            self.assertEqual(p['recorded_games']['file'], f'{tag}-recorded-games.txt')
+            self.assertFalse(p['recorded_games']['timed_out'])
+            for named in (*p['sample'], p['lsof'], p['recorded_games']):
+                f = output / named['file']
+                self.assertTrue(f.is_file(), f)
+                self.assertGreater(f.stat().st_size, 0, f)
+
+    def test_a_hanging_recorded_games_listing_times_out_at_five_seconds(self):
+        rec_dir = self.root / 'Recorded Games'
+        rec_dir.mkdir()
+
+        def fake_run(cmd, **kwargs):
+            if cmd[0] == '/bin/ps':
+                return SimpleNamespace(returncode=0, stdout=self.wine_ps(self.root / 'faults'), stderr='')
+            if cmd[0] == '/usr/bin/sample':
+                Path(cmd[cmd.index('-file') + 1]).write_text('sample ok\n')
+                return SimpleNamespace(returncode=0, stdout='', stderr='')
+            if cmd[0] == '/usr/sbin/lsof':
+                return SimpleNamespace(returncode=0, stdout='lsof ok\n', stderr='')
+            if cmd[0] == '/bin/ls':
+                raise subprocess.TimeoutExpired(cmd, kwargs['timeout'])
+            return SimpleNamespace(returncode=0, stdout='', stderr='')
+
+        probe = lambda out, tag, pgid: runner.sample_stalled_game(out, tag, pgid=pgid, recorded_games=rec_dir, run=fake_run)
+        output, receipt, _, exc = self.run_takes([('silent', None), ('silent', None)], stall_probe=probe)
+        p1 = receipt['relaunches'][0]['stall_probe']
+        p2 = receipt['stall_probe_at_give_up']
+        self.assertTrue(p1['recorded_games']['timed_out'])
+        self.assertTrue(p2['recorded_games']['timed_out'])
+        self.assertIn('timed out', (output / p1['recorded_games']['file']).read_text().lower())
+        self.assertIn('recorded games listing timed out', str(exc))
+
+    def test_a_stall_probe_that_raises_leaves_the_stall_verdict_alone(self):
+        def broken(out, tag, pgid):
+            raise RuntimeError('no sample here')
+        _, receipt, _, exc = self.run_takes([('silent', None), ('silent', None)], stall_probe=broken)
+        self.assertIn('stalled before frame 0 twice', str(exc))
+        self.assertEqual([r['reason'] for r in receipt['relaunches']], ['stall'])
+        self.assertIn('RuntimeError', receipt['relaunches'][0]['stall_probe']['error'])
+        self.assertIn('RuntimeError', receipt['stall_probe_at_give_up']['error'])
 
     def test_run1419s_fault_then_stall_still_has_a_try_left(self):
         # Loop 3741 (lane 3740, run1419): the fault, then a silent stall, and

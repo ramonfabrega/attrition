@@ -35,6 +35,7 @@ use sim::observe::Scene;
 use std::path::Path;
 
 /// A game stepped from its start, with no dump past the setup block.
+#[derive(Clone)]
 pub struct FreeRunner {
     built: Built,
     stream: Option<Stream>,
