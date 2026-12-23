@@ -2244,13 +2244,8 @@ these two.
     (`Sim::refuse_or_declare`); the tail at `aggression[k]` 0 is
     diff-backed (`docs/RECGAME.md` §219), the other four gates, the coin
     and the declaration are one reading of the listing and fixtures.
-    **No ordinary game draws the coin.** The offers arm (`6bf0e0`) is
-    entered by one jump, `6bf0d8`, at `aggression[k]` 0, and by falling
-    through from `6bf0da`, the same side, or `6bf0dd`, which `6be4f0` and
-    `6be508` reach only at war; `aggression[k]` set at peace goes to the
-    demand arm or `6bed39`. The way round is `6be4d8`, a scenario's fixed
-    diplomacy (`semaphore[1] & 0x10` or `semaphore[2] & 2`, and a setting),
-    not carried.
+    **No ordinary game draws the coin** (the same, §219.2): with
+    `aggression[k]` set this arm is reached only at war.
   - At style 0/8/11 (or 7's case), `num_allies == 0`, no victory timer,
     both computers, `aggression[k] == 0`: `counteroffer[k] = 0` (an
     alliance accepted at once; otherwise its price enters `s`, §7.2, and a
