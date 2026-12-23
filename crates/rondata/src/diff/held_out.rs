@@ -3799,11 +3799,7 @@ pub(crate) mod tests {
         let caravan = built.sim.unit_by_o(1, o).expect("the caravan");
         let unit = &built.sim.units[caravan];
         assert_eq!(
-            (
-                unit.type_index as i32,
-                unit.guys[0].gpiece,
-                unit.guys[0].anim
-            ),
+            (unit.type_index, unit.guys[0].gpiece, unit.guys[0].anim),
             (60, 4234, sim::units::anim::ATTACKWALK)
         );
         let rounds: Vec<_> = built
@@ -3812,7 +3808,7 @@ pub(crate) mod tests {
             .projectiles
             .iter()
             .filter(|p| p.shooter == sim::combat::Obj::Unit(caravan))
-            .map(|p| (p.launch.x, p.launch.y, p.sz, p.total_time as i32))
+            .map(|p| (p.launch.x, p.launch.y, p.sz, p.total_time))
             .collect();
         assert_eq!(rounds, want, "row {row} on {state}: its rounds");
         let lines = crate::checksum::state::ranges(&built.sim, &look, &tribes);
