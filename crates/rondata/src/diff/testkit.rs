@@ -8521,8 +8521,10 @@ pub(crate) const GROUND_INEXACT: &[(&str, u32)] = &[
     // place in its city's bell, so a different set of Citizens garrisons
     // and the walk's word moves 5704 -> 6080; the two new reads are
     // `come_out`'s on 6012, on the newly agreeing stretch, at (24312, 39480)
-    // and (24288, 38496). Those of 5548 and 5554 stand.
-    ("run1646_walks_to_its_word_at_difficulty_4", 4),
+    // and (24288, 38496). Those of 5548 and 5554 stand. 4 -> 58 (item 5547,
+    // LEADERS §8.7): the walk goes 6080 -> 6600, the trace's end, and the 54
+    // new reads are all on that stretch, whose every draw agrees.
+    ("run1646_walks_to_its_word_at_difficulty_4", 58),
     ("russian_information_pair_run1423_s_gap_is_widened_whole", 3),
     (
         "russian_information_pair_run1423b_s_gap_is_widened_whole",

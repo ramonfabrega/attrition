@@ -7016,6 +7016,9 @@ The AI never issues one: no AI class reaches `action_patrol`.
 
 The ids stand at the pushed group's `id` (parked 689).
 
+The checksum's walk of the order, the same fields and the arrays' capacity, is diff-backed by run2876 on 2,501 to 2,751
+(item 5546, `docs/RECGAME.md` §215.6), the leader's step and `redo_patrol_order`'s copy of `waypoint` with it.
+
 **Resting on the reading alone, and not built** (each a named seam in
 the code):
 
