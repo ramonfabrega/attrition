@@ -12781,7 +12781,7 @@ leave under another leader's name.~~ Built by item 5543 (§116.9), the order und
 are one number, and the two move together. **What ours reads, each a word:**
 
 - **The leader ordered for** (`play`): the package's player on every order `Input::event`, the presses and the releases mint,
-  the speed and pause orders, the resignation (`CommandManager::issue_resign@00941170`), and `Input::out`.
+  the speed and pause orders, the resignation, and `Input::out`.
 - **The leader looked at** (`player`), of the input layer: whose the selection is (`foreign`, the hot-key slots' index), an
   order's group and its `who` (`issue_halt`'s package names it), the market's `who` (`LeaderOut::issue_buy` is called on the
   console's leader), the rename, the sight a press is read under (`View::target`, `anchors`, `any_unit`, `look`), what may be
