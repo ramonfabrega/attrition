@@ -1,7 +1,7 @@
 {
   "tree": "2d61d180529c0b57a40362f40622f94b83b628d8",
   "source": "/tmp/attrition-replay-batch-20261016-01/isolated-experiment-8/measurements.jsonl",
-  "supplemental_source": "127 diff::held_* rows added on neon/lab-1217 (7c7a7da1b, 2026-12-16) from ~/Library/Caches/attrition/gates/{gate-pass-1216,gate-tier1-measure-1216b,item-5275..5287,trace-readers,trace-records,tracer-hygiene} measurements.jsonl (256 MiB ceiling floor where peak < 125 MiB); 193 unprofiled solo rows added on neon/gate-1222 (2026-12-22) from gate-pass-1232 (attrition-gate-w1dg59t7, d04576e9b) and gate-5532 (attrition-gate-gfm23x90, 8b3980568) isolated/rondata/measurements.jsonl (256 MiB floor where peak < 256 MiB)",
+  "supplemental_source": "127 diff::held_* rows added on neon/lab-1217 (7c7a7da1b, 2026-12-16) from ~/Library/Caches/attrition/gates/{gate-pass-1216,gate-tier1-measure-1216b,item-5275..5287,trace-readers,trace-records,tracer-hygiene} measurements.jsonl (256 MiB ceiling floor where peak < 125 MiB); 193 unprofiled solo rows added on neon/gate-1222 (2026-12-22) from gate-pass-1232 (attrition-gate-w1dg59t7, d04576e9b) and gate-5532 (attrition-gate-gfm23x90, 8b3980568) isolated/rondata/measurements.jsonl (256 MiB floor where peak < 256 MiB); 18 of those 193 raised to the max solo peak over the 347 measurements.jsonl on disk (pass 1233, 2026-12-22)",
   "tests": {
     "artdata::tests::a_building_pieces_bounding_volumes_are_read": {
       "elapsed": 0.143732208001893,
@@ -586,7 +586,7 @@
     },
     "diff::coverage_pair::run1066_s_plane_patrols_a_point_relative_to_its_carrier": {
       "elapsed": 1.2148210830055177,
-      "rss_bytes": 927219712
+      "rss_bytes": 944799744
     },
     "diff::coverage_pair::run651_s_word_frame_is_widened_whole": {
       "elapsed": 0.7848096670059022,
@@ -1431,7 +1431,7 @@
     },
     "diff::golden::chapter_three_s_attack_ground_is_widened_whole": {
       "elapsed": 1.7730138340120902,
-      "rss_bytes": 616235008
+      "rss_bytes": 620494848
     },
     "diff::golden::chapter_three_s_catapult_after_its_reload": {
       "elapsed": 1.4201446670049336,
@@ -1619,7 +1619,7 @@
     },
     "diff::golden::run1060_s_trade_is_the_original_s": {
       "elapsed": 2.205629249991034,
-      "rss_bytes": 626835456
+      "rss_bytes": 634355712
     },
     "diff::golden::run223_s_air_orders_are_read_whole": {
       "elapsed": 0.006823625008109957,
@@ -2391,7 +2391,7 @@
     },
     "diff::held_thirty_eighth::tests::the_thirty_eighth_held_out_games_score_as_pinned_row_2018": {
       "elapsed": 19.22876791599265,
-      "rss_bytes": 303988736
+      "rss_bytes": 307789824
     },
     "diff::held_thirty_eighth::tests::the_thirty_eighth_held_out_games_score_as_pinned_row_2019": {
       "elapsed": 35.50234875000024,
@@ -2435,7 +2435,7 @@
     },
     "diff::held_thirty_eighth::tests::the_thirty_eighth_s_pages_each_fire_their_own_way": {
       "elapsed": 20.093556625011843,
-      "rss_bytes": 391348224
+      "rss_bytes": 391462912
     },
     "diff::held_thirty_fifth::tests::the_thirty_fifth_held_out_games_score_as_pinned_row_1021": {
       "elapsed": 14.977162042006967,
@@ -2515,15 +2515,15 @@
     },
     "diff::held_thirty_first::tests::the_thirty_first_held_out_games_score_as_pinned_row_37": {
       "elapsed": 60.483842208996066,
-      "rss_bytes": 268435456
+      "rss_bytes": 332595200
     },
     "diff::held_thirty_first::tests::the_thirty_first_held_out_games_score_as_pinned_row_57": {
       "elapsed": 93.98351929101045,
-      "rss_bytes": 268435456
+      "rss_bytes": 521764864
     },
     "diff::held_thirty_first::tests::the_thirty_first_held_out_games_score_as_pinned_row_77": {
       "elapsed": 25.63897695900232,
-      "rss_bytes": 268435456
+      "rss_bytes": 285425664
     },
     "diff::held_thirty_first::tests::the_thirty_first_held_out_games_score_as_pinned_row_97": {
       "elapsed": 15.585846458008746,
@@ -2575,7 +2575,7 @@
     },
     "diff::held_thirty_fourth::tests::the_thirty_fourth_held_out_games_score_as_pinned_row_42": {
       "elapsed": 20.305833249993157,
-      "rss_bytes": 268435456
+      "rss_bytes": 275742720
     },
     "diff::held_thirty_fourth::tests::the_thirty_fourth_held_out_games_score_as_pinned_row_64": {
       "elapsed": 6.706039625001722,
@@ -2583,11 +2583,11 @@
     },
     "diff::held_thirty_fourth::tests::the_thirty_fourth_held_out_games_score_as_pinned_row_79": {
       "elapsed": 41.77092216600431,
-      "rss_bytes": 268435456
+      "rss_bytes": 406159360
     },
     "diff::held_thirty_fourth::tests::the_thirty_fourth_held_out_games_score_as_pinned_row_84": {
       "elapsed": 78.57295650000742,
-      "rss_bytes": 268435456
+      "rss_bytes": 546717696
     },
     "diff::held_thirty_fourth::tests::the_thirty_fourth_held_out_line_reads_as_pinned": {
       "elapsed": 10.77393349999329,
@@ -2663,7 +2663,7 @@
     },
     "diff::held_thirty_second::tests::the_thirty_second_held_out_games_score_as_pinned_row_27": {
       "elapsed": 35.74802041699877,
-      "rss_bytes": 268435456
+      "rss_bytes": 474988544
     },
     "diff::held_thirty_second::tests::the_thirty_second_held_out_line_reads_as_pinned": {
       "elapsed": 0.5437353329907637,
@@ -2843,7 +2843,7 @@
     },
     "diff::held_thirty_third::tests::the_thirty_third_held_out_games_score_as_pinned_row_109": {
       "elapsed": 20.96285862500372,
-      "rss_bytes": 268435456
+      "rss_bytes": 312737792
     },
     "diff::held_thirty_third::tests::the_thirty_third_held_out_games_score_as_pinned_row_129": {
       "elapsed": 3.0619027500069933,
@@ -2855,19 +2855,19 @@
     },
     "diff::held_thirty_third::tests::the_thirty_third_held_out_games_score_as_pinned_row_29": {
       "elapsed": 32.44968466699356,
-      "rss_bytes": 268435456
+      "rss_bytes": 360218624
     },
     "diff::held_thirty_third::tests::the_thirty_third_held_out_games_score_as_pinned_row_49": {
       "elapsed": 67.34096566699736,
-      "rss_bytes": 268435456
+      "rss_bytes": 459030528
     },
     "diff::held_thirty_third::tests::the_thirty_third_held_out_games_score_as_pinned_row_69": {
       "elapsed": 72.24141037499066,
-      "rss_bytes": 268435456
+      "rss_bytes": 549502976
     },
     "diff::held_thirty_third::tests::the_thirty_third_held_out_games_score_as_pinned_row_89": {
       "elapsed": 29.46699095799704,
-      "rss_bytes": 268435456
+      "rss_bytes": 351453184
     },
     "diff::held_thirty_third::tests::the_thirty_third_held_out_games_score_as_pinned_row_9": {
       "elapsed": 13.347984791995259,
@@ -3579,7 +3579,7 @@
     },
     "diff::negotiated::the_original_s_playback_of_the_negotiated_file_is_ours": {
       "elapsed": 2.8646852079982636,
-      "rss_bytes": 268435456
+      "rss_bytes": 279101440
     },
     "diff::oracle::codec::tests::whole_record_roundtrip_and_invalid_inputs": {
       "elapsed": 0.00472141700447537,
