@@ -257,11 +257,7 @@ impl UnitSetTypeView for SimSetType<'_> {
             // kept the height it stepped down from: row 133's two who=2
             // Fighters (TI 295 → 301) on 9803, `last_z` 1882 and 2302
             // where theirs read their `z`, 1857 and 2285.
-            if self.sim.unit_domain_of(self.u) == crate::territory::attrition::Domain::Air {
-                self.sim.helicopter_climb(self.u, pos);
-                let af = &mut self.sim.units[self.u].airframe;
-                af.last_z = af.z;
-            }
+            self.sim.seat_air_height(self.u, pos);
         }
         let unit = &mut self.sim.units[self.u];
         let (pos, facing) = (unit.pos, unit.movement.facing);

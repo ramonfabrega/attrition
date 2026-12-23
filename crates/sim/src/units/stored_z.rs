@@ -52,6 +52,21 @@ use crate::world::Pos;
 pub(crate) type HeightSnapshot = Vec<(i32, Vec<(i32, i32)>)>;
 
 impl Sim {
+    /// **`Guy::set_new_location(guy 0, x, y, 1)` on an aircraft's height**
+    /// (`005d86f0:40`–`:69`): a helicopter's climb, then `param_3`'s
+    /// `last_z = z`, which a plane takes too though the arm writes it no
+    /// `z`. The two callers that hand a unit its own point reach it here:
+    /// a re-type (item 5233, `docs/RECGAME.md` §112) and an age (item 5582,
+    /// §230). Nothing on a unit of another domain.
+    pub(crate) fn seat_air_height(&mut self, u: usize, at: Pos) {
+        if self.unit_domain_of(u) != Domain::Air {
+            return;
+        }
+        self.helicopter_climb(u, at);
+        let af = &mut self.units[u].airframe;
+        af.last_z = af.z;
+    }
+
     /// The unit's stored `z` (`ObjectData +0xc`): its held height, or the
     /// ground at its tile ([`crate::World::object_z`]), which is what
     /// `Unit::set_new_location` last wrote there.

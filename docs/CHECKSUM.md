@@ -3756,9 +3756,10 @@ Not established:
   worked), `x_pos` and `y_pos` (`SimpleArray<Coord>`), then `GroupOrder`'s tail as a grouped move walks it. ~~The emitter hands a
   `GROUP_PATROL` its type and node byte alone; no packet on the minted game holds one (parked 4243a).~~ The four bytes
   are `waypoint` (`+0x3c`).
-- An aircraft's figure 0 under the age's seating: `Guy::set_new_location`'s air arm climbs `z` toward the ground
+- ~~An aircraft's figure 0 under the age's seating: `Guy::set_new_location`'s air arm climbs `z` toward the ground
   plus 1000, at most 30 a call, before `last_z` takes it. `Sim::age_snap_units` leaves `airframe` alone (item 4238);
-  no packet holds an airborne aircraft on an age tick.
+  no packet holds an airborne aircraft on an age tick.~~ Built and diff-backed on run2900 and run2914 (item 5582,
+  `docs/RECGAME.md` §230): the climb is a helicopter's alone, the copy every aircraft's.
 - The leader's `+0x68 & 0x100` carry across a `QUEUE_FIRST` move's halt, which `get_num_cap`'s answer gates
   (`704ec1`–`704eea`): the crate keeps no such bit (item 4231).
 - ~~Whether 3246's `1/14` `path.size` (ours 50, theirs 64) is `Unit::do_trade@005ed270:501`'s
