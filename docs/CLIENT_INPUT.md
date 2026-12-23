@@ -55,7 +55,7 @@ goes through `Stream::push`, which encodes and decodes the commands as a recordi
 So no float reaches an order's bytes except through that rounding. A stored screen's point is cut to an
 integer first (§116.5).
 
-**The window** feeds the same layer. `main.rs` turns the cursor's pixel and a left or right mouse press into a press or
+**The window** feeds the same layer. `window/mouse.rs` turns the cursor's pixel and a left or right mouse press into a press or
 a right press, and an unbound character key into a key. A left press becomes a press or a drag when it is released
 (§7.1). Each event runs under the camera and window size the frame is
 drawn with. The HUD is asked first (`docs/HUD.md` §2, item 4197): a press on one of its buttons is that button's key.
@@ -4694,7 +4694,7 @@ diff-backed by the emulator's sweep (`crates/sim/tests/sweep/find_angle.rs`).*
 
 ### 34.3 What the layer does
 
-- **The window** holds a right press until its release (`main.rs`). If any move passed `right_dragged` it sends
+- **The window** holds a right press until its release (`window/mouse.rs`). If any move passed `right_dragged` it sends
   `Event::RightDrag` from the press to the release. Otherwise it sends `Event::RightPress` at the release, where the
   original's `right_click` also reads the release's point (`drag_x2`).
 - **`Event::RightDrag`** mints nothing for an empty selection or a building. It mints nothing for a Caravan or a
@@ -5670,7 +5670,7 @@ the original plays.
 
 - **The Escape menu** (`playfeel::escape_menu_buttons`) is four buttons in
   a column: RESUME (ESC), PAUSE/UNPAUSE (F3), RETURN TO LOBBY, QUIT.
-  `main.rs` answers a click through `escape_menu_hit`; there is no save and
+  `window/modal.rs` answers a click through `escape_menu_hit`; there is no save and
   no load, and no file dialog anywhere in the client.
 - **A recording exists only under `--record PATH`** (`recording::Recording`).
   `Recording::open` builds the header from the install (item 4834: no donor
@@ -6816,7 +6816,7 @@ uses as numbers (`NUM_ITEMTYPES` 1, `WEALTH` 2, from `enums/TypeIndex.txt`). Wit
   `trained_as` (§58). Under 48 a unit type takes the panel walk over `Input::panel`'s buttons, and a tech goes to
   `input::researched_as`, the four arms of 61.2. An answer below 0 mints nothing. A tech's tree id is the first
   tech's id plus `ti − 0x220`, the client's `tree_id` and the harness's `group_queue_up` map.
-- **`main.rs`**: with ctrl held, a character key goes out as winit's `key_without_modifiers`, so ctrl G is `g`
+- **`window/keys.rs`**: with ctrl held, a character key goes out as winit's `key_without_modifiers`, so ctrl G is `g`
   and not a control character.
 
 ### 61.4 The tests, and their red
@@ -7004,7 +7004,7 @@ with the page open K is the Barracks and never the Barracks' cycle.
   on a selection holding the slot's citizen (any unit selection with no sim) opens its page.
 - **`input::built_as`**: the building arm, `current_upgrade` of the leader's tree through
   `build_types[ti − 0x19e].tree` and back. `input::key_type` takes it first for any building param.
-- **`main.rs`**: the building cycles yield to `page_key`, so C, L, N, K, S, O, D, I, X, U and `[` are the page's
+- **`window/keys.rs`**: the building cycles yield to `page_key`, so C, L, N, K, S, O, D, I, X, U and `[` are the page's
   while it is open. `play::keys::virtual_key` maps `[` to `VK_OEM_4` (`0xdb`).
 
 ### 63.4 The tests, and their red
@@ -7116,7 +7116,7 @@ first arm: `left: []`, `right: [ObjId { who: 0, o: 2 }]` and `[… o: 5 }]`.
 
 - `around_point`, `packet_around`, `unit_around` and `building_around` follow §64.1. `View::boxed` and
   `View::boxed_buildings` take a `Volumes` (`Input::volumes`, `Input::build_volumes`, `Input::buildings`). The
-  window now keys the buildings on a drag as well as a press (`main.rs`, `App::input`).
+  window now keys the buildings on a drag as well as a press (`window/orders.rs`, `App::input`).
 - The script's box (`minted_boxed_at_the_opening_camera`, `INPUT_BOXED` 6 of 6) and the civilian rule's test are
   unchanged. They run with no volumes, so they still take the anchor box.
 
@@ -7199,7 +7199,7 @@ a group whose `buildings` byte (`+0x49`) is clear.
 - **`Input::form_key`**: on a unit selection with alt and no ctrl, the row on the key and shift
   (**`input::form_row`**). Alt F gives way to a selection holding a `CARRIER` (`type_index` 351). It fires
   **`Event::Form(form)`**, which mints `group` and `form(form, 0, queue)` with 65.2's queue. `"form"` joins `MINTS`.
-- **`main.rs`**: with alt held, no ctrl, and a form row on the bare key (`key_without_modifiers`), the bare key goes
+- **`window/keys.rs`**: with alt held, no ctrl, and a form row on the bare key (`key_without_modifiers`), the bare key goes
   to the layer before any arm reads the composed one. macOS hands alt F over as `ƒ`, and alt N as a dead key.
 
 ### 65.4 The tests, and their red
@@ -7403,7 +7403,7 @@ semaphore-first clause dropped:
 
 - **Nothing, 36**: each counts in K once a test holds that the press mints no order and changes no state here. The
   window takes none of these keys by entry today. It reads a bare letter with ctrl held as the letter (the final
-  `Key::Character` arm of `main.rs`'s `key`), and with alt held it drops only alt's composed glyph. So ctrl alt D
+  `Key::Character` arm of `window/keys.rs`'s `key`), and with alt held it drops only alt's composed glyph. So ctrl alt D
   (22, Cheat) can reach `Input::event` as `d` with the modifiers set, and ctrl alt P (21, Nothing) can reach
   the `p` arm, the pause. The build
   item gives the window's key a pure function from the whole key (virtual key and modifier bits, as `map_key`
@@ -7582,7 +7582,7 @@ Not established:
 ## 70. The whole key: the 36 entries that do nothing and 19 behind the cheat switch (item 5366, `docs/PLAY.md` P21)
 
 The build §67.3 left: a pure function from the whole key, virtual key and modifier bits as `KeyMap::lookup@007d4780`
-matches it, to the window's action (`crate::wholekey`), run before any arm of `main.rs`'s `key` reads the logical
+matches it, to the window's action (`crate::wholekey`), run before any arm of `window/keys.rs`'s `key` reads the logical
 key. **P21 moves 185 → 240 of 403**: the 36 Nothing entries and 19 of the 21 Cheat entries. **`crates/sim` is not
 touched.**
 
@@ -8099,7 +8099,7 @@ names `dynamic_initializer_for_'sound_global_cat_names'@00410fc0` writes, and sl
   theirs in enum order with the other tables.
 - `Input::exec_no_option`: `placing`, `casting`, `garrisoning` and `picking` cleared, which are ours' `drop_type`
   and the three spots `selecting_spot` arms. The page (`mode_data`) and the selection stay.
-- `main.rs`'s whole-key arm: `Action::Default` runs `exec_no_option` and `App::play_feedback`, which plays
+- `window/keys.rs`'s whole-key arm: `Action::Default` runs `exec_no_option` and `App::play_feedback`, which plays
   `FEEDBACK` through the audio engine and, under test, counts the play. It then returns, so no arm below reads the
   bare letter.
 - `play::keys::answered` takes the six. `ORIGINAL_KEYS` (275, 360). `UNANSWERED`: 126 4, then option −1 2 (the
@@ -8650,7 +8650,7 @@ each. ~~The three other groups with an option (24, 34, 36) are not begun.~~ Opti
 
 - `wholekey::HELP`, the four `(entry, key, object)`, and `Action::Help { entry, object }`, which `wholekey::action`
   gives in enum order with the other tables. `wholekey::next_verbosity` is the arm's arithmetic.
-- `App::verbosity`, a new profile's 2. It is a profile's, so `forget_the_last_game` leaves it. `main.rs`'s whole-key
+- `App::verbosity`, a new profile's 2. It is a profile's, so `forget_the_last_game` leaves it. `window/keys.rs`'s whole-key
   arm handles `Action::Help` in four steps: `Input::exec_no_option` (the common block), `App::play_feedback`, the
   level, then `App::play_pref_change` (`PREF_CHANGE`). It then returns, so no arm below reads ctrl Z or ctrl alt 1 as
   a letter or a hot key.
@@ -8856,7 +8856,7 @@ banner with no window, so a held arrow panned under it.
   (`frame`, `buttons`, `hit`, the element's numbers) and `paint`. The window says what the banner said
   (`playfeel::endgame_headline`), with the clock at the element's `time` rect. The banner is gone, because the
   original draws none once Examine Map shuts the window.
-- `main.rs`, the wiring: the present's `tick` watches `Sim::game_over` and, when the window opens, shuts the
+- `window/present.rs`, the wiring: the present's `tick` watches `Sim::game_over` and, when the window opens, shuts the
   menu, ctrl Q's question, the line and the diplomacy screen. The scroll gate counts it modal. `key` gives it
   every key, and `on_mouse` gives it every press (`end_mouse`). The overlay paints it.
 
@@ -8960,7 +8960,7 @@ where before only a run with no dump did, and `tools/explore/test_drag_form_pins
 
 ### 82.3 What is built, and its red
 
-- **The window** (`main.rs`): a left press while the main view's right stroke is held, with no left stroke and the
+- **The window** (`window/mouse.rs`): a left press while the main view's right stroke is held, with no left stroke and the
   right stroke not the minimap's, is `Event::FormPress { dragged, cursor }`. `dragged` is the stroke's slop and
   `cursor` is `pointer_number`, the number §42's preview shows. A press the layer cycled leaves no left stroke, and
   its release feeds nothing. A press it did not cycle starts the left stroke as before. If that stroke is still held
@@ -9217,7 +9217,7 @@ Every other popup over a game (the Resign, `Popup` 3, among them) stays under §
 
 ### 85.2 What is built
 
-The present's gate counts `input.quitting` modal (`main.rs`, the `modal:` line). The rename box was counted
+The present's gate counts `input.quitting` modal (`window/present.rs`, the `modal:` line). The rename box was counted
 already: ours draws it as the line, so `line.is_some()` holds it. `end_opened` now shuts the line whole: the
 console flag and the rename go with it. ~~The console's line too~~: item 5458 keeps it, the original's capture (§98).
 
@@ -9404,7 +9404,7 @@ F39 (`COUNTS`). Reader D's D12 is run and built. No `crates/sim` change.*
 
   No row wrote a package. `on_right_up` takes its move only from `dragging` 2. The left release under `dragging` 1
   is the left click's own arm. On this packet it faults in `XMLNode::get_element`, a lazy load, so it is not a row.
-  **Built** (`main.rs`): a right press on the main view over an empty selection is `right_idle`. A left press under
+  **Built** (`window/mouse.rs`): a right press on the main view over an empty selection is `right_idle`. A left press under
   it is the left's own stroke: no `FormPress`, no anchor, the left thresholds from its own pixel, and a box from it.
   The right release then feeds nothing, and a left stroke still held loses its release. `cycles_form`'s empty test
   stays, and the window no longer reaches it. **Seen red**
@@ -9540,7 +9540,7 @@ P21 stays at **287 of 360**: A's entry was already counted, and this builds what
     `guard(ox, whom, queue)` and another's `follow`. Else `launch_patrol`.
 - **Built**: `Input::find_target` (the daemon) and `UNITS_AND_BUILDINGS`, `UNITS_ONLY`; the two arms in
   `Input::picked_airstrike`; `Input::counts_missile`; `View::seen`; and `Input::reveal`, which the window sets from
-  its fog (`World::fog` `None`, the pool lanes' reveal; `main.rs`, `App::new` and `forget_the_last_game`). The test
+  its fog (`World::fog` `None`, the pool lanes' reveal; `window/game.rs`, `App::new` and `forget_the_last_game`). The test
   harness now carries the window's unit and building volumes, the seat's scene, and the packet's camera
   (`run1164_camera`).
 - **The value diff** (`AIRSTRIKE_WAR`, `AIRSTRIKE_TARGET`, run1164's walk, frame 4528):
@@ -10016,7 +10016,7 @@ Artillery both ways). So 5442a was ours agreeing. No value moved.
   layer's `CARRIER` and `AIRPORT`. Red: with Y drifted to U the keys
   tests read `UNANSWERED` 71 and the count 89, not 68 and 85.
 - **Reader D's D1.** Ours' `~` console line is filed as the key capture,
-  not modal (`main.rs`'s `KeyScroll`). `ConsoleWin::show` sets
+  not modal (`window/present.rs`'s `KeyScroll`). `ConsoleWin::show` sets
   `key_capture` and never `set_modal`. The scroll sweep
   (`every_window_of_ours_holds_the_keys_as_the_original_s_and_no_edge`)
   gains the console as a seventh window, 56 states, and asserts each
@@ -10026,7 +10026,7 @@ Artillery both ways). So 5442a was ours agreeing. No value moved.
 - **Reader D's D2, D3, D7 and D8**, each pointed at from its row's cell
   (`docs/CLIENT_FIDELITY.md` F12, F38, F39, F34), all readings:
   - D2 (F12): ours holds every edge off while ~~the left button,~~ (gone,
-    item 5517, §115.10) the minimap or a middle drag is held (`main.rs`, `allow_edge`).
+    item 5517, §115.10) the minimap or a middle drag is held (`window/present.rs`, `allow_edge`).
     `Camera::check_scroll@008440f0` reads none of the three, and passes
     the left and right edges at once under the console's `dragging`
     (parked 5384c).
@@ -10070,7 +10070,7 @@ re-run in the original: the build is scored against the maps item 5441 took.
 
 - **The byte** (`Input::group_who`, `SelectGroup +0x4a`). A left press's selection sets it to the picked object's
   slot, or 0 on none. The box selection sets it to the slot it took, or 0. Escape's clear sets 0. The window's other
-  selection writers (`main.rs`: the cycle, `playfeel::all_current`) do not set it yet.
+  selection writers (`window/orders.rs`'s cycle, `window/keys.rs`'s `playfeel::all_current`) do not set it yet.
 - **The owner condition** (§91.2) in `Input::walk_pick`: the first scored candidate is the best. After that, a
   candidate replaces it only when its slot is the byte and its score is strictly less.
 - **The order** (ours): the buildings by `x + y` (the render tree's key, `ObjectsOut::sort_all@00657320`), a tie to
@@ -10533,7 +10533,7 @@ by the fault's address.
 
 ### 98.3 What is built, and its red
 
-- `main.rs`:
+- `window/modal.rs`:
   - `end_opened` keeps an open console line. A chat line and the rename box are still released.
   - `key` asks the console's line ahead of the end window.
   - `~` and shift `~` on the console's line shut it.
@@ -10971,7 +10971,7 @@ Provisional. No capture is taken and `crates/sim` is not touched.*
 
 ### 104.1 What was built
 
-`App::console_key` (`crates/client/src/main.rs`) hands each key on the `~` console's line to
+`App::console_key` (`crates/client/src/window/keys.rs`) hands each key on the `~` console's line to
 `ConsoleWin::key` as the original's `on_key_click(ch, key)` takes it: the character the key types (Space,
 Enter, Backspace, Tab and Escape their codes; ctrl and a letter its control code; a key with no character 0)
 and the whole virtual key (`wholekey::whole`, the modifier bits of §98.1 row 12). The arms run in the
@@ -11391,7 +11391,7 @@ Space reached nothing where the original's reaches Quit.
   `EndWin::arm`: Enter is Quit's and Escape is Examine Map's from any focus, Space is the focused button's, and Tab
   and shift Tab walk with a wrap. `Button::focusable` uses the original's enabled set with `RECORD_GAMES` false
   (since item 5492 the profile's own bit, §111.3).
-- `main.rs`, `App::key`'s end-window arm: Space, Tab and shift Tab are handed to `EndWin::key`.
+- `window/keys.rs`, `App::key`'s end-window arm: Space, Tab and shift Tab are handed to `EndWin::key`.
 - `endwin::tests::the_focus_and_space_walk_as_the_original_s` stands each of the 45 rows. **Red on ours as
   found**: 45 of 45 part (a probe putting back no focus and no Space or Tab arm).
 - `driven::endwin::space_clicks_the_end_window_s_focused_button`: through the app, Space examines the map, Tab Tab
@@ -11475,7 +11475,7 @@ release leaves `Window::modal` 0. `result` after the row is 0 or −1, exactly a
 
 ### 109.3 The value diff, and the rows that part
 
-Ours (`main.rs`, `App::end_opened`) sets `input.line` to `None` when the end window opens and sends nothing. The
+Ours (`window/modal.rs`, `App::end_opened`) sets `input.line` to `None` when the end window opens and sends nothing. The
 line's own Enter and Escape are ours' `Event::Enter` and `Event::Escape` (§12), held by `input::tests`.
 
 | row (release / earlier / text) | the original | ours |
@@ -11519,10 +11519,10 @@ parts of the row stay readings: F10, and `result` having one writer.* ~~Both~~: 
 - **`Input::release`** is the line's `on_modal_end` under `EndGameWin::exec`'s loop. It takes the line and the
   rename box. When `chat_result` is 0 it mints the line through `Input::chat`, the same path as Enter, cheat arm
   included. The `~` console's line is not modal, so it stays (§98).
-- **`App::end_opened`** (`main.rs`) issues that order through `issue_minted`, the diplomacy screen's door. The order
+- **`App::end_opened`** (`window/modal.rs`) issues that order through `issue_minted`, the diplomacy screen's door. The order
   goes into the recording's package for its frame and then to the runner.
 - **F10**: `ChatBox::on_key_click@0093d760` takes the whole key `0x79` into Escape's arm: `result` −1,
-  `release_modal`, `pending_close`. Ours' line arm in `main.rs` maps bare F10 to Escape on the chat line. F10 with
+  `release_modal`, `pending_close`. Ours' line arm in `window/keys.rs` maps bare F10 to Escape on the chat line. F10 with
   a modifier is a different whole key. It goes to the edit box's handler and is not ours to type. This is a
   reading: the packet's rows do not press F10.
 
@@ -11838,7 +11838,7 @@ original's `xspp=p`).
 - `endwin.rs`: `EndWin::captured_key` clears the focus, and Tab walks only from a focus. `EndKey::of` takes the
   whole virtual key. `RECORD_GAMES` is the profile's bit, and `EndWin::watch` reads the client's own
   `Input::prefs` as the window opens, so View Playback is enabled and a stop of Tab's walk.
-- `main.rs`, `App::key`: a key delivered while the console's line is open over the end window clears the focus
+- `window/keys.rs`, `App::key`: a key delivered while the console's line is open over the end window clears the focus
   before the console has it. The window's own keys are composed by `wholekey::whole`.
 - **View Playback is enabled and does nothing yet.** Its press prints `END refused View Playback` and the window
   stays (`Act::NoViewer`). What it does is F40's, item 5497.
