@@ -19061,9 +19061,12 @@ it. The start is the draw `% 6`; the goods given are the ranges':
 
 run2866's file stands at its first parting, `leaders` on 7,809; ten of its lines are now whole, where `walls` and `items` were.
 
-**What is not established**: the size's age term in the original's own arithmetic. No giver's ages were read off a record,
-so `2 · the ages trailed` stands on the listing (`6c0fdb`–`6c0ff6`) and on the four sizes agreeing. The three next partings
-each stand on the state after an order of slot 0 (`trade`, `form`, `recall`); that the order is the cause is a lead.
+**The size was asked of the original's own code**: its instructions run alone (`6bcb2c`–`6bcb5d`, `6c0fdb`–`6c1006`,
+`6c100e`–`6c1027`) under unicorn, on both leaders' ages 0 to 7, the target's Commerce 0 to 7 and the giver's 0 and 5: 1,024
+inputs, none differs from ours. No game backs the age term: with it halved the three files score the same.
+
+**What is not established**: that the orders are the cause of the three next partings. Each stands on the state after one of
+slot 0's (`trade`, `form`, `recall`); that is a lead.
 
 ## 226. Reserved for the next item on the parity track
 
