@@ -642,17 +642,15 @@ impl Sim {
     /// 1. The alliance at peace, where its gate ([`Sim::own_alliance_wanted`])
     ///    lets it.
     /// 2. **The peace at war** (`6c0fa1`–`6c1299`): the deal is cleared
-    ///    both ways and a peace asked; `t.got_diplo_message` is this frame,
-    ///    `agendas[t] |= 8`, and I commit, so `t` answers on its next pass.
+    ///    both ways and a peace asked, with goods from frame 9,000 while
+    ///    `weak[t]` ([`Sim::own_peace_gift`]); `t.got_diplo_message` is this
+    ///    frame, `agendas[t] |= 8`, and I commit, so `t` answers on its next
+    ///    pass.
     /// 3. The message at peace ([`Sim::say_no_war`]). The peace runs on into
     ///    it (`6c12a9`, `6c13a5`), where the pair, still at war, is refused.
     ///
     /// SEAM: the alliance itself is not carried: its third party's weight,
-    /// the treaty and the attack asked of `t` (`6c0d8b`–`6c0f45`). Nor is
-    /// the peace's gift past frame 8,999 while `weak[t]` (`6c0fdb`–
-    /// `6c10f5`): it draws the game's random (`6c1009`, the good its walk
-    /// starts from) and offers `t` goods, so a game that enters it parts on
-    /// the stream.
+    /// the treaty and the attack asked of `t` (`6c0d8b`–`6c0f45`).
     fn own_proposals(&mut self, me: usize, t: usize, rivals: Rivals) {
         if self.own_alliance_wanted(me, t, rivals) {
             crate::seam!("own_alliance");
@@ -662,15 +660,58 @@ impl Sim {
             let (mp, tp) = (me as Player, t as Player);
             self.action_clear_all(mp, tp);
             self.action_treaty(mp, tp, 1);
-            crate::seam!(
-                "own_peace_gift",
-                self.ai.ai[me].weak[t] != 0 && self.frame >= MIDDLE_GAME
-            );
+            if self.ai.ai[me].weak[t] != 0 && self.frame >= MIDDLE_GAME {
+                self.own_peace_gift(me, t);
+            }
             self.ai.ai[t].got_diplo_message = self.frame;
             self.leaders.agendas[me][t] |= 8;
             self.action_respond(mp, tp, 1);
         }
         self.say_no_war(me, t);
+    }
+
+    /// **What a computer's peace brings** (`6c0fdb`–`6c10f5`; item 5571,
+    /// `docs/LEADERS.md` §8.2), after the peace is asked and before I commit.
+    ///
+    /// - **The size**: `(t's Commerce + 1 + 2 · the ages I trail t by) ·
+    ///   100`, a hundred at the least. The ages are the pass's own
+    ///   difference (`6bcb5d`); a lead adds nothing.
+    /// - **One draw** (`6c1009`), `% 6`: the good the walk starts from.
+    /// - **The walk**, the six goods once round from there, KNOWLEDGE passed
+    ///   over, and a good either of us cannot use, and one I hold under a
+    ///   hundred of. A good that covers what is left gives it and ends the
+    ///   walk; any other gives its whole hundreds, and the walk goes on for
+    ///   the rest.
+    ///
+    /// What is left never falls under a hundred: it and each part given are
+    /// whole hundreds, and a part is under what was left. So the store at
+    /// `6c10be`, behind that test, is dead.
+    fn own_peace_gift(&mut self, me: usize, t: usize) {
+        use crate::economy::Resource;
+        let trail = (self.tech[t].ages - self.tech[me].ages).max(0);
+        let commerce = self.tech[t].epoch[crate::tech::Line::Commerce.index()];
+        self.mark(super::SITE_GIFT_START);
+        let start = (self.rng.roll() % 6) as usize;
+        let mut left = ((commerce + 1 + 2 * trail) * 100).max(100);
+        for i in 0..6 {
+            let g = (start + i) % 6;
+            let r = Resource::ALL[g];
+            let stock = self.economy.ledgers[me].bucket[g];
+            if r == Resource::Knowledge
+                || !self.deal_good(me, g)
+                || !self.deal_good(t, g)
+                || stock < 100
+            {
+                continue;
+            }
+            if stock >= left {
+                self.action_offer(me as Player, t as Player, r, left);
+                return;
+            }
+            let part = stock / 100 * 100;
+            self.action_offer(me as Player, t as Player, r, part);
+            left -= part;
+        }
     }
 
     /// **The gate of the computer's own alliance** (`6c0a72`–`6c0e2f`), at
