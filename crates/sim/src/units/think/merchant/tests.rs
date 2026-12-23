@@ -781,3 +781,58 @@ fn a_packed_merchant_is_left_out_of_reg_unpack_merch() {
         "deployed: counted"
     );
 }
+
+/// **A Fur Trapper keeps a Merchant off a good, and a Merchant does not
+/// keep a Fur Trapper** (item 5593, `docs/RECGAME.md` §238): both searches
+/// pass `FILTER_TYPE`, whose arm (`67dbc3`) asks the sibling `is(type, 1)`
+/// — the type, or a unit whose `GRAFT` is it while it is no unique unit.
+/// The Fur Trapper (`TI` 400) and the Armed Merchant (62) graft the
+/// Merchant (61). Made to fail with the two `TypeIndex`es compared.
+#[test]
+fn a_graft_of_my_type_refuses_the_good_and_my_type_does_not_refuse_the_graft_s() {
+    use crate::tech::{TypeDef, UnitTraits};
+    let (mut s, u) = merchant_sim();
+    let (merchant, tree) = (0x3d, &mut s.tables.tech_tree);
+    while tree.types.len() < 400 {
+        tree.add(TypeDef::plain("filler", -1));
+    }
+    let trapper = tree.add(TypeDef::unit("Fur Trapper", UnitTraits::default()));
+    assert_eq!(trapper, 400, "the fixture's ids are TypeIndex's");
+    tree.types[trapper].graft = Some(merchant);
+    s.tech = (0..2)
+        .map(|_| crate::tech::PlayerTech::new(&s.tables.tech_tree))
+        .collect();
+    let rec = s.units[u].ty.expect("the fixture's type");
+    let typed = |s: &mut Sim, t| {
+        let mut ty = s.tables.unit_types[rec].clone();
+        ty.tree = Some(t);
+        s.add_unit_type(ty)
+    };
+    let (m, f) = (typed(&mut s, merchant), typed(&mut s, trapper));
+    let good = Pos::new(30 * 768 + 384, 20 * 768 + 384);
+    let sib = s.add_unit(crate::Unit::new(1, 20, good, 20));
+    let mut refused = |mine: (usize, i32), its: (usize, i32), walking: bool| {
+        (s.units[u].ty, s.units[u].type_index) = (Some(mine.0), mine.1);
+        (s.units[sib].ty, s.units[sib].type_index) = (Some(its.0), its.1);
+        s.units[sib].orders.clear();
+        s.units[sib].pos = good;
+        if walking {
+            s.units[sib].pos = Pos::new(0, 0);
+            s.add_move_order(sib, good, MoveKind::MoveTo, QueuePos::New, false);
+        }
+        s.merchant_refused(u, good)
+    };
+    let (m, f) = ((m, 61), (f, 400));
+    for walking in [false, true] {
+        assert_eq!(
+            [
+                refused(m, m, walking),
+                refused(m, f, walking),
+                refused(f, m, walking),
+                refused(f, f, walking),
+            ],
+            [true, true, false, true],
+            "(asker, sibling): Merchant and Fur Trapper, walking {walking}"
+        );
+    }
+}

@@ -886,6 +886,53 @@ fn a_helicopter_set_apart_keeps_its_dest_angle_and_snaps_last_angle() {
     }
 }
 
+/// **A Helicopter and an Attack Helicopter pass, and two of one type are
+/// set apart** (item 5593, `docs/RECGAME.md` §238): the search passes
+/// `FILTER_TYPE`, whose arm (`67dbc3`) asks `is(type, 1)`, the type itself
+/// or its nation's graft, never the line. Row 2029's `0/102` and `2/75`
+/// on 22,347: (34488, 52008) and (34161, 52073), 333 apart. A graft
+/// answers for the type it grafts, and the type does not answer for its
+/// graft. Made to fail with the line (`is(type, 0)`), and the graft's row
+/// with equality.
+#[test]
+fn a_helicopter_and_an_attack_helicopter_are_not_set_apart() {
+    let (at, by) = (Pos::new(34488, 52008), Pos::new(34161, 52073));
+    let attack = HELICOPTER + 1;
+    let graft = HELICOPTER + 2;
+    for (mine, its, apart) in [
+        (HELICOPTER, attack, false),
+        (attack, HELICOPTER, false),
+        (HELICOPTER, HELICOPTER, true),
+        (attack, attack, true),
+        (attack, graft, true),
+        (graft, attack, false),
+    ] {
+        let (mut s, b, _) = hangar([0, 0, 0, 0]);
+        let mut tree = s.tables.tech_tree.clone();
+        let unit = crate::tech::TypeDef::new("", crate::tech::Kind::Unit(Default::default()));
+        tree.types
+            .resize(tree.types.len().max(NUCLEARMISSILE + 1), unit);
+        tree.types[attack].from = Some(HELICOPTER);
+        tree.types[graft].from = Some(HELICOPTER);
+        tree.types[graft].graft = Some(attack);
+        s.set_tech_tree(tree);
+        let mut put = |line, p| {
+            let h = heli_at(&mut s, b, p);
+            let t = s.units[h].ty.unwrap();
+            s.tables.unit_types[t].tree = Some(line);
+            h
+        };
+        let me = put(mine, at);
+        let it = put(its, by);
+        s.helicopter_spread(me);
+        assert_eq!(
+            (s.units[me].pos != at, s.units[it].pos != by),
+            (apart, apart),
+            "type {mine} working beside type {its}"
+        );
+    }
+}
+
 /// **The tile planner leaves a Helicopter's goal as it is** (item 1048,
 /// `PathFinder::find_tpath@006897d0`'s `68990d`): a goal two cells off
 /// comes back alone, tolerance 0. `find_wpath` answers first on every

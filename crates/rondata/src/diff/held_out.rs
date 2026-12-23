@@ -4366,6 +4366,85 @@ pub(crate) mod tests {
         );
     }
 
+    /// Row `row` of the thirty-ninth walked to `state`: where each `(who, o,
+    /// type, x, y)` stands, and theirs' units and guys (item 5593).
+    fn helicopters_leaf(
+        row: usize,
+        state: i32,
+        want: &[((u8, i16), i32, (i32, i32))],
+        sums: (u32, u32),
+    ) {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let b = &crate::diff::held_thirty_ninth::THIRTY_NINTH;
+        let k = b.table.iter().position(|r| r.row == row).expect("the row");
+        let (Some(rcx), _) = paths(b, k) else {
+            eprintln!("skipping: row {row}'s recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("the row's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let look = crate::artdata::BuildLook::new(&inst).with_types(&loaded.build_types);
+        let rules = inst.rules().expect("rules");
+        let tribes = inst.tribe_defs(&rules).expect("tribes");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        while (built.sim.frame as i32) < state {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        let got: Vec<_> = want
+            .iter()
+            .map(|&((who, o), ..)| {
+                let u = &built.sim.units[built.sim.unit_by_o(who, o).expect("the Helicopter")];
+                ((who, o), u.type_index, (u.pos.x, u.pos.y))
+            })
+            .collect();
+        assert_eq!(got, want, "row {row} on {state}");
+        let lines = crate::checksum::state::ranges(&built.sim, &look, &tribes);
+        let sum = |k: usize| lines[k].as_ref().expect("the line").adler();
+        assert_eq!(
+            (sum(0), sum(6)),
+            sums,
+            "theirs' units and guys on row {row}'s {state}"
+        );
+    }
+
+    /// **Row 2029's Helicopter and Attack Helicopter pass** (item 5593,
+    /// `docs/RECGAME.md` §238): `0/102` stands on its target, `2/75`
+    /// flies by at 333. The original's search for "one of my own type" asks
+    /// `is(type, 1)`; with the line ours pushed them to (34511, 52004) and
+    /// (34186, 52103). Made to fail with `is(type, 0)` in
+    /// `nearest_of_own_type`.
+    #[test]
+    fn row_2029_s_helicopter_lets_an_attack_helicopter_pass_on_run2923() {
+        helicopters_leaf(
+            2029,
+            22_348,
+            &[
+                ((0, 102), 310, (34488, 52008)),
+                ((2, 75), 311, (34233, 52094)),
+            ],
+            (3_580_882_714, 1_825_618_812),
+        );
+    }
+
+    /// **Row 2027's** (item 5593): `3/71` and `4/124`, as found
+    /// (24639, 54906) and (24294, 55173).
+    #[test]
+    fn row_2027_s_attack_helicopter_lets_a_helicopter_pass_on_run2926() {
+        helicopters_leaf(
+            2027,
+            18_387,
+            &[
+                ((3, 71), 311, (24600, 54936)),
+                ((4, 124), 310, (24313, 55158)),
+            ],
+            (3_285_478_422, 420_063_290),
+        );
+    }
+
     /// **Row 57's Armed Caravan fires on the march from its turret** (item
     /// 5056, `docs/RECGAME.md` §25.5): on 7535 the caravan `2/32` (`TypeIndex`
     /// 60, land, piece 2122) releases at start 12 of `CHAR_ATTACKWALK`, node

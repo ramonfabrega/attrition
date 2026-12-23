@@ -11279,6 +11279,29 @@ fn a_gather_point_on_a_unit_that_dies_names_its_hot_key_s_new_leader() {
     assert_eq!(s.stamp, sim.frame, "stamped with the frame");
 }
 
+/// **A rally asks for the camp itself, not its line** (item 5593,
+/// `docs/RECGAME.md` §238): `action_gather_point@006ff1b0` pushes
+/// `FILTER_TYPE` (`6ff3cd`, `6ff417`), and a building's `is(type, 1)` is its
+/// own type alone. No shipped building is `FROM` a Woodcutter's Camp or a
+/// Mine, so the install cannot tell the two apart. Made to fail with the
+/// line.
+#[test]
+fn a_rally_asks_for_the_camp_itself_and_not_its_line() {
+    let mut sim = world_sim();
+    let t = install_types(&mut sim);
+    let _ = city_at(&mut sim, &t, 0, 32, 32);
+    let camp = sim.add_build_type(bt(Ident::Woodcutter, None, "ga", 4, 4, 150, 400, 0));
+    let rung = sim.add_build_type(bt(Ident::Other, Some(camp), "ga", 4, 4, 150, 400, 0));
+    sim.plant_camp_forest(tile_pos(24, 30));
+    let b = sim.place_building(0, camp, tile_pos(24, 30)).unwrap();
+    finish(&mut sim, b);
+    let at = sim.buildings[b].pos;
+    let find = |sim: &Sim| sim.nearest_friendly_building(0, at, Ident::Woodcutter, 0x600);
+    assert_eq!(find(&sim), Some(b), "the camp itself");
+    sim.buildings[b].ty = Some(rung);
+    assert_eq!(find(&sim), None, "a type of its line");
+}
+
 /// **The gather point's command** (item 928, `docs/GOLDEN.md` §39,
 /// run312): `Group::action_gather_point` gives a training building one
 /// point, replaced by the next press and appended under `add_to_end`; the
