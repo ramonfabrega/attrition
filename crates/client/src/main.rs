@@ -1823,10 +1823,11 @@ impl App {
     /// console's leader has the defeated bit, else the game menu. `exec`'s
     /// first test is `Window::modal == &end_game_win`, then out (item 5526,
     /// §119.1): the window open with nothing over it is left as it stands. A
-    /// chat box or the diplomacy screen opened over it from the `~` console
-    /// is `modal` in its place, and `exec` runs again.
+    /// chat box, the diplomacy screen or ctrl Q's question opened over it
+    /// from the `~` console is `modal` in its place, and `exec` runs again.
     fn option_menu(&mut self) {
-        if self.end.open && self.input.under.is_none() && !self.diplomacy.open {
+        let over = self.input.under.is_some() || self.diplomacy.open || self.input.quitting;
+        if self.end.open && !over {
             return;
         }
         let defeated = &self.world.runner.sim().leaders.defeated;
@@ -1965,6 +1966,13 @@ impl App {
             // §111).
             self.end.captured_key();
         }
+        // Ctrl Q's question, while up, is asked first: it is `BasePop::
+        // current_popup`, the key window ahead of the modal one
+        // (`get_key_window` :13 to :26, a reading; item 5552, §122.4). Under
+        // the console a key is the console's, and the game's if forwarded.
+        if self.input.quitting && !console {
+            return self.question_key(key);
+        }
         if self.end.open && !console {
             // Space and Tab reach the focused button (item 5475, §108),
             // each key compared whole (item 5492, §111).
@@ -2009,6 +2017,24 @@ impl App {
             return;
         }
         self.game_key(key);
+    }
+
+    /// The question ctrl Q asked takes the keys until it is answered:
+    /// Enter leaves the game for the page, Escape stays, each compared
+    /// whole (`Popup::on_key_click@007c1960`); a key it declines goes no
+    /// further, the popup being modal (`Window::key_down_event`). An end
+    /// window under it goes with the game.
+    fn question_key(&mut self, key: &Key) {
+        let vk = wholekey::virtual_key(key, self.bare_key).unwrap_or(0);
+        match wholekey::whole(vk, self.input.mods) {
+            0x0d => {
+                self.input.quitting = false;
+                self.end.open = false;
+                self.return_to_lobby();
+            }
+            0x1b => self.input.quitting = false,
+            _ => {}
+        }
     }
 
     /// **`ConsoleWin::on_key_click@007d5fb0`** on the `~` console's line
@@ -2258,19 +2284,6 @@ impl App {
                 self.input.quitting = true;
                 return;
             }
-        }
-        // The question ctrl Q asked takes the keys until it is answered:
-        // Enter leaves the game for the page, Escape stays.
-        if self.input.quitting {
-            match key {
-                Key::Named(NamedKey::Enter) => {
-                    self.input.quitting = false;
-                    self.return_to_lobby();
-                }
-                Key::Named(NamedKey::Escape) => self.input.quitting = false,
-                _ => {}
-            }
-            return;
         }
         // The diplomacy screen (item 5333, `docs/CLIENT_INPUT.md` §54): F9
         // is `KEYMAP_OPTION_DIPLO` (entry 100, option 163), the screen
