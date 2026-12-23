@@ -631,6 +631,70 @@ camera states in register, K of the sweep, every point within one pixel. Needs n
 ## How to maintain this file""")
 
 
+class ABriefPricesItsReading(unittest.TestCase):
+    """The pass of 2026-12-23: two lanes came to a first build half again
+    past their mark, and no brief said what it sent them to read."""
+
+    def setUp(self):
+        import tempfile
+        d = tempfile.TemporaryDirectory()
+        self.addCleanup(d.cleanup)
+        self.root = Path(d.name)
+        (self.root / 'docs/journal').mkdir(parents=True)
+        (self.root / 'docs/QUEUE.md').write_text('h' * 400 + '\nScoreboard: ' + 'x' * 4000)
+        (self.root / 'docs/METHOD.md').write_text('m' * 800)
+        (self.root / 'docs/journal/2026-12-23-item-1.md').write_text('j' * 1200)
+        (self.root / 'docs/RECGAME.md').write_text(
+            '# R\n\n## 21. short\n\n' + 'a' * 100 + '\n\n## 214. a rule\n\n' + 'b' * 2000
+            + '\n\n### 214.7 a part\n\n' + 'c' * 1000 + '\n\n## 215. next\n\n' + 'd' * 40000)
+
+    def price(self, read=(), item='', note='', kind='residue', **kw):
+        return brief.reading(kind, list(read), item, note, root=self.root, **kw)
+
+    def test_each_file_and_section_is_priced_once(self):
+        rows, left = self.price(['docs/journal/2026-12-23-item-1.md'], 'a rule (RECGAME §214; a parity seat)',
+                                'read `docs/RECGAME.md` §214.7, §21 and §220, and `docs/journal/2026-12-23-item-1.md`')
+        got = dict(rows)
+        self.assertEqual(got['docs/QUEUE.md, its handoff'], 100)
+        self.assertEqual(got['docs/METHOD.md'], 200)
+        self.assertEqual(got['docs/journal/2026-12-23-item-1.md'], 300)
+        self.assertIn(got['docs/RECGAME.md §214'], range(750, 780))  # its subsection with it, not §215
+        self.assertIn(got['docs/RECGAME.md §21'], range(25, 35))
+        self.assertEqual(len(rows), 5, rows)  # §214.7 is inside §214
+        self.assertEqual(left, ['`docs/RECGAME.md §220`: no such section yet'])
+
+    def test_a_document_named_with_no_section_is_said_and_a_read_one_is_counted(self):
+        rows, left = self.price(note='`docs/RECGAME.md` holds the forms; `tools/guard.sh`, `crates/client/src/main.rs`', kind='input')
+        self.assertEqual([r[0] for r in rows], ['docs/QUEUE.md, its handoff'])
+        self.assertEqual(len(left), 1)
+        self.assertIn('named with no section', left[0])
+        rows, left = self.price(['docs/RECGAME.md'], kind='input')
+        self.assertGreater(dict(rows)['docs/RECGAME.md'], 10_000)
+        self.assertEqual(left, [])
+
+    def test_past_the_ceiling_it_refuses_and_a_reason_is_printed(self):
+        rows = [('docs/A.md §1', 30_000), ('docs/B.md', 10_001)]
+        with self.assertRaisesRegex(ValueError, r'40,001 tokens.*docs/A.md §1 30,000.*--reading-over'):
+            brief.reading_lines(rows, [])
+        self.assertIn('and why**: the table is the item', '\n'.join(
+            brief.reading_lines(rows, [], over='the table is the item')))
+        self.assertIn('40,000 tokens in all', '\n'.join(brief.reading_lines([('docs/A.md', 40_000)], [])))
+
+    def test_the_brief_carries_the_price_and_the_refusal(self):
+        compose = ABriefIsComposed.compose
+        text = compose(self, 1133, price=lambda item: ['PRICED ' + item.split('**')[0]])
+        self.assertIn('PRICED 1133.', text.split('## Read first')[1].split('\n## ')[0])
+
+        def refuse(_):
+            raise ValueError('over')
+        with self.assertRaisesRegex(ValueError, 'over'):
+            compose(self, 1133, price=refuse)
+
+    def test_the_tree_s_own_sections_are_found(self):
+        rows, left = brief.reading('residue', [], '(RECGAME §214; `docs/CLIENT_INPUT.md` §120.2)', '')
+        self.assertEqual((len(rows), left), (4, []))
+
+
 class TheTrancheSLoopLinesRideTheBrief(unittest.TestCase):
     """The pass of 2026-12-08 (DECISIONS 180 §4): what a lane wrote under
     `## For the Loop` reaches the lanes briefed after it, not only the pass.
