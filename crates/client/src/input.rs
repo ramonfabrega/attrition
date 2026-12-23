@@ -3139,6 +3139,18 @@ impl View<'_> {
             .any(|id| self.scene.units.iter().any(|u| u.id == *id && u.attacks))
     }
 
+    /// `GroupData::count(COUNT_SIEGE)@00711720` of a selection, as far as
+    /// nonzero: an open unit whose type is siege (item 5569, §128.5). Ours:
+    /// the count leaves out a unit whose `unit_masks` holds both bits of
+    /// `0x40001`, which this does not ask. None without the walk.
+    pub fn sieges(&self, selection: &[ObjId]) -> bool {
+        selection.iter().any(|&id| {
+            self.sim
+                .zip(self.unit_index(id))
+                .is_some_and(|(s, u)| s.is_siege_unit(u))
+        })
+    }
+
     /// `Console::on_right_up@007cd3c0`'s first look (item 4295, §34.1):
     /// `GroupData::count(COUNT_TYPE, 0x3b)`, then `(COUNT_TYPE, 0x13e)`,
     /// a Caravan or a Merchant Fleet among the members on the map. Ours:
@@ -5560,13 +5572,15 @@ impl Input {
     /// **A panel key's press** (item 5506, §113.4), `Options::exec@007188c0`:
     /// a button the panel holds greyed returns ahead of everything, so an
     /// armed pick stands; else the common block, and the event where
-    /// `Group::can_activate(0, −1)` holds, every member the slot's own.
+    /// `Group::can_activate(0, −1)` holds, every member the slot's own. The
+    /// eject alone goes on without it, over one's own unit inside another
+    /// slot's building (:1467-:1475; item 5569, §128.5).
     fn panel_press(&mut self, frame: i32, ev: Event, view: &View) -> Option<Order> {
         if ev == Event::Transport && self.transport_greyed(view.sim) {
             return None;
         }
         self.exec_no_option();
-        if self.foreign() {
+        if self.foreign() && ev != Event::EjectAll {
             return None;
         }
         self.event(frame, ev, view)
@@ -7075,15 +7089,18 @@ impl Input {
         // sender's slot (`CommandPackage::process_group@0094a0c0`), and
         // ours writes the issuing slot as the group's owner, so an order
         // made from it would move the slot's own object of that number.
+        // A `group` that names its own slot is the original's (J's, item
+        // 5569, §128.5), and the receiver drops it.
         if !self.foreign() {
             return self.event_own(frame, ev, view);
         }
         let sent = self.sent.clone();
         let order = self.event_own(frame, ev, view);
-        if order
-            .as_ref()
-            .is_some_and(|(_, _, cmds)| cmds.iter().any(|c| matches!(c, Command::Group { .. })))
-        {
+        if order.as_ref().is_some_and(|(_, _, cmds)| {
+            let own = self.player as i8;
+            cmds.iter()
+                .any(|c| matches!(c, Command::Group { who, .. } if *who == own))
+        }) {
             self.sent = sent;
             return None;
         }
@@ -7100,6 +7117,37 @@ impl Input {
     /// selection with members, the slot's own.
     fn orders_own(&self) -> bool {
         !self.selection.is_empty() && !self.foreign() && self.line.is_none()
+    }
+
+    /// **J on another slot's building** (item 5569, §128.5): exactly one
+    /// selected (`GroupOut::issue_eject_all@00708b90` :32), with a unit of
+    /// the seat's own inside it (`Options::exec@007188c0`'s
+    /// `count(COUNT_WHO_INSIDE, who)`). The `group` is the building's
+    /// slot's, and the order names the seat, the building and its slot. The
+    /// receiver drops both.
+    fn eject_from_another(&mut self, view: &View) -> Option<Vec<Command>> {
+        let &[id] = &self.selection[..] else {
+            return None;
+        };
+        if !self.building || self.line.is_some() {
+            return None;
+        }
+        let sim = view.sim?;
+        let b = sim.building_by_o(id.who, id.o)?;
+        let own = |&u: &usize| sim.units[u].open() && sim.units[u].owner == self.player;
+        if !sim.buildings[b].garrison.iter().any(own) {
+            return None;
+        }
+        let group = self
+            .sent
+            .add_group(id.who as i8, vec![(id.o, uid_of(view.scene, id))]);
+        let eject = Command::EjectAll {
+            back_to_work: 0,
+            who: i32::from(self.player),
+            eject_o: i32::from(id.o),
+            eject_who: i32::from(id.who),
+        };
+        Some(vec![group, eject])
     }
 
     /// The select group replaced whole, as a hot key's recall does it.
@@ -7511,6 +7559,9 @@ impl Input {
                 // `do_eject_all(who)`: buildings, or a group of units that
                 // counts a Merchant Fleet or a Transport Barge; else no
                 // order. The three names are `issue_eject_all`'s −1.
+                if self.foreign() {
+                    return Some((frame, play, self.eject_from_another(view)?));
+                }
                 if !self.orders_own() {
                     return None;
                 }
@@ -7863,6 +7914,23 @@ impl Input {
                         move_to(at, form, width, queued)
                     } else {
                         attack_to(at, queued)
+                    };
+                    return Some((frame, play, vec![self.group(view.scene), cmd]));
+                }
+                // Alt without shift, and siege among the selection: the
+                // attack's search, and what it names takes `siege_attack`
+                // whether or not the seat sees it (:372-:406, item 5569,
+                // §128.5). Nothing named, and the press is the plain one.
+                let alt = self.mods.alt && self.prefs.prefs & 0x400 == 0;
+                if alt
+                    && !self.mods.shift
+                    && view.sieges(&self.selection)
+                    && let Some(Hit::Enemy { id, .. }) = view.look(self.eyes(), x, y, false)
+                {
+                    let cmd = Command::SiegeAttack {
+                        ox: i32::from(id.o),
+                        whom: i32::from(id.who),
+                        queued: self.dispatch_queue(),
                     };
                     return Some((frame, play, vec![self.group(view.scene), cmd]));
                 }

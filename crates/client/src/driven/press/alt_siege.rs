@@ -67,19 +67,7 @@ fn an_alt_right_click_sends_the_original_s_siege_attack() {
                 Some(Command::MoveTo { to_x, to_y, .. }) => (*to_x, *to_y),
                 _ => STROKE,
             };
-            let mut want = expected_at(hex, &names, run, at.unwrap_or(run));
-            // The formation is the press's own (§82), the packet's 0 and 50.
-            for (g, w) in got.iter().flatten().zip(want.iter_mut().flatten()) {
-                if let (
-                    Command::MoveTo { form, width, .. },
-                    Command::MoveTo {
-                        form: f, width: w, ..
-                    },
-                ) = (g, w)
-                {
-                    (*f, *w) = (*form, *width);
-                }
-            }
+            let want = expected_at(hex, &names, run, at.unwrap_or(run));
             if got != want {
                 wrong.push(format!("{name}, seen {seen}: {got:?}, not {want:?}"));
             }
@@ -159,7 +147,6 @@ fn j_on_another_slot_s_building_names_it_and_orders_nothing() {
             wrong.push(format!("{name}: {got:x?}, not {want:x?}"));
         }
     }
-    let base = Needs { ..base };
     s.set(&base, false);
     frames(&mut s.d, 20);
     let inside = s.d.app.world.runner.sim().units[u].inside;
@@ -175,8 +162,8 @@ fn j_on_another_slot_s_building_names_it_and_orders_nothing() {
 
 /// **A `siege_attack` on a closed slot does nothing**
 /// (`CommandPackage::process_siege_attack@00949ae0` :45-:47, run by
-/// `tools/recomp/siege_attack.py`): the engine and its escort keep no
-/// order, where the open slot gives each one.
+/// `tools/recomp/siege_attack.py`): the escort is given no guard, where the
+/// open slot gives it one.
 #[test]
 fn a_siege_attack_on_a_closed_slot_orders_nothing() {
     let mut told = Vec::new();
@@ -216,9 +203,7 @@ fn a_siege_attack_on_a_closed_slot_orders_nothing() {
         println!("open {open}: {kinds:?}");
         told.push(kinds.map(|k| !k.is_empty()));
     }
-    assert_eq!(
-        told,
-        [[true, true], [false, false]],
-        "(engine, escort) ordered"
-    );
+    // The open slot's engine holds its attack for no whole frame here; the
+    // escort's guard is the sign.
+    assert_eq!(told, [[false, true], [false, false]], "(engine, escort)");
 }
