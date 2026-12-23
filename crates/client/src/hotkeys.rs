@@ -95,12 +95,21 @@ impl App {
             _ => return false,
         }
         let (sim, me) = (self.world.runner.sim(), self.input.player);
-        let whom = (0..8).find(|&l| {
-            l != me && nation_id(sim, me, l) == Some(digit) && sim.has_met(me, l.into())
-        });
+        let whom = (0..8).find(|&l| l != me && nation_id(sim, me, l) == Some(digit));
         let Some(whom) = whom else {
             return false;
         };
+        // A leader a person plays takes the console in place of the
+        // negotiation, a defeated one in a decided game too (§116.9).
+        let met = sim.leaders.treaties[usize::from(me)][usize::from(whom)] & 1 != 0;
+        let active = self.decided() || !sim.leaders.defeated[usize::from(whom)];
+        if whom == world::CONSOLE && met && active {
+            self.seat_on(whom);
+            return true;
+        }
+        if !sim.has_met(me, whom.into()) {
+            return false;
+        }
         // `exec` drops the armed pick, and mode 20 stands where a build
         // page's mode did.
         self.input.exec_no_option();
@@ -130,6 +139,19 @@ impl App {
             return mods.ctrl;
         }
         let key = k as u8;
+        if key >= 10 && !mods.ctrl && !mods.shift && self.seats(key - 10) {
+            self.seat_on(key - 10);
+            self.take_first_building();
+            return true;
+        }
+        if self.input.player != world::CONSOLE {
+            // `ArmiesOut::select_army(who, who * 18 + key)`: past the
+            // sixteen armies a computer has, so it clears the selection.
+            self.input.exec_no_option();
+            self.input.page = None;
+            self.input.take(vec![], false);
+            return true;
+        }
         match (mods.ctrl, mods.shift) {
             (true, true) => self.input(input::Event::HotkeyEmpty(key)),
             (true, false) if self.input.selection.is_empty() => {
@@ -160,18 +182,36 @@ impl App {
         }
     }
 
+    /// **Whether `F(l + 1)` seats the console on leader `l`** (item 5543,
+    /// §116.8): the slot of that key among leader 0's is empty or is not
+    /// the console's leader's, somebody sits at `l`, and `l` is the
+    /// person's, or the game is revealed or decided, or the console's
+    /// player is out of it. A leader out of the game is seated on too.
+    fn seats(&self, l: u8) -> bool {
+        let (sim, who) = (self.world.runner.sim(), self.input.player);
+        let own = |s: &HotKeySlot| s.who == who && (s.num > 0 || s.valid != 0);
+        !sim.hotkey_slot(u16::from(l) + 10).is_some_and(own)
+            && usize::from(l) < sim.leaders.endgame.len()
+            && (l == world::CONSOLE || self.input.reveal || self.input.out)
+    }
+
+    /// **The console on leader `l`** (`Console::who` and `play`): its bar,
+    /// panels, sight, pings and orders are that leader's from here, and
+    /// `SelectGroup::clear` drops the selection, the page and an armed pick.
+    /// The one writer of the four words, until the next game's start.
+    fn seat_on(&mut self, l: u8) {
+        (self.input.player, self.input.play, self.world.console) = (l, l, l);
+        self.world.fog = self.world.fog.map(|_| l);
+        self.input.exec_no_option();
+        self.input.page = None;
+        self.input.take(vec![], false);
+        self.read_reveal();
+    }
+
     /// A plain or a shift press on `key`: §116.2's rows.
     fn recall(&mut self, key: u8, shift: bool) {
         let who = self.input.player;
         let sim = self.world.runner.sim();
-        // An F key's own arm (§116.2): leader `n − 1` the person, and the
-        // slot tested `key`'s, leader 0's, which is empty or another's.
-        if !shift && key >= 10 && key - 10 == who {
-            let held = sim.hotkey_slot(key.into());
-            if !held.is_some_and(|s| s.who == who && (s.num > 0 || s.valid != 0)) {
-                return self.recall_first_building();
-            }
-        }
         let slot = sim
             .hotkey_slot(u16::from(who) * u16::from(input::HOTKEY_SLOTS) + u16::from(key))
             .cloned()
@@ -204,9 +244,9 @@ impl App {
         }
     }
 
-    /// The person's object 2000 selected and looked at, if it stands. No
-    /// sound and no reset: the arm runs `SelectGroup::clear` and `add`.
-    fn recall_first_building(&mut self) {
+    /// The console's object 2000 selected and looked at, if it stands. No
+    /// sound.
+    fn take_first_building(&mut self) {
         let who = self.input.player;
         let sim = self.world.runner.sim();
         let at = sim
