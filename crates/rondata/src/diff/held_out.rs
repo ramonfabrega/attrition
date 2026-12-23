@@ -4032,7 +4032,13 @@ pub(crate) mod tests {
     /// `do_trade`'s `trade_route_exists` out.
     #[test]
     fn row_2030_s_caravan_is_refused_a_second_route_on_run2917() {
-        refused_route_leaf((2030, 19881), 8, [(2000, 0), (2000, 2)], &[], (0, 0));
+        refused_route_leaf(
+            (2030, 19881),
+            8,
+            [(2000, 0), (2000, 2)],
+            &[],
+            (998_782_211, 276_994_412),
+        );
     }
 
     /// **Row 57's Armed Caravan fires on the march from its turret** (item
