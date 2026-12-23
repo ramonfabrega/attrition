@@ -18349,8 +18349,8 @@ So the ceiling of what a mint can add without a new arm is **19**, 31 to 50, and
 
 ## 215. The human who gives every order
 
-*Item 5522, 2026-12-22. A mint and a prediction: no take of the original's exists, and every effect here is our own
-walk's. The rule and its pins are `diff::held_orders`.*
+*Item 5522, 2026-12-22: a mint and a prediction. The original has played it since (run2866, §215.6). Every effect in
+§215.3 is our own walk's. The rule and its pins are `diff::held_orders`.*
 
 **One file carries the eighteen kinds of §214.4 that a mint can add beside `resign`, and each changes our state.**
 `item5522-orders-24000.rcx` (67,014 bytes, SHA-256 `02c54870…4214c41`): 802 packages, the building human's, the war's
@@ -18384,7 +18384,7 @@ would part on `groups` for an order that did nothing. The replacement is an `att
 | `attack_ground` | 36 | 2100 | 2101 | `units` 21 (a Flamethrower), `flags` 1, 9 |
 | `alarm` | 7 | 3440 | 3441 | `cities` 2, `city_flags` 18513, 18449 |
 | `recall` | 7 | 3540 | 3541 | `builds` 2000 (the capital), `gather.length` 0, 1 |
-| `trade` | 4 | 21080 | 21081 | `units` 16 (a Caravan), its place |
+| `trade` | 4 | 21080 | ~~21081~~ 21681 (item 5537) | `units` 16 (a Caravan), its place |
 | `launch_patrol` | 32 | 4540 | 5741 | `units` 60 up from the Airbase, 32 without |
 | `flight` | 32 | 4600 | 6401 | `units` 30 up from the Airbase, 32 without |
 | `treaty` | 28 | 844 | 845 | `leaders` 0, `dip.treaty` 2, −1 |
@@ -18416,11 +18416,37 @@ would part on `groups` for an order that did nothing. The replacement is an `att
 
 ### 215.5 What is not established
 
-- **What the original does with any of these orders on this file.** That is the take's.
+- **What the original does with any of these orders on this file**, past the first `patrol`: §215.6.
 - Whether the window offers each order on the state it is sent on, `trade` excepted.
 - `reject`'s other arm, a computer's own proposal refused (code 2 on one it made), and `accept` of one: neither is entered
   by this file as far as the rule asks.
 - Why the Siege Factory is refused was not read at `type_eligible`; that the Factory replaces it is the supposition.
+
+### 215.6 Against the original
+
+*Item 5537. run2866 is the file to 24,000; run2872 its ranges from 1,717 to 1,971, run2876 from 2,497 to 2,751. Pinned by
+`the_orders_file_scores_as_pinned`.*
+
+**The first parting goes 1,721 → 2,481 → 2,501**, `leaders` twice and then `units`. `walls` alone is whole.
+
+| state | the record | ours | the original | what it was |
+|---|---|---|---|---|
+| 1,721 | `leaders` 5, `agendas[1]` | 0 | 0x40 | seat 5, at peace with seat 1, tells it so |
+| 1,721 | `leaders` 1, `got_diplo_message` | 0 | 1,720 | the same message's stamp |
+| 2,481 | `leaders`, the line's sum | 4170528633 | 3478597581 | seat 1, at war with seat 2, asks it for peace |
+| 2,501 | `units`, seven of slot 0's from 21 up, order 22 | no body | 14 ranges each | the first `patrol`'s `GroupPatrolOrder` |
+
+- **1,721**: with the message built (`docs/LEADERS.md` §8.2), no range of run2872 differs on 1,718 to 1,971.
+- **2,481** is held by no ranges take. The peace's writes were found by the sum: with them ours' `leaders` equals the
+  original's on every state from 2,481 to 3,842.
+- **2,501 is not built.** The orders agree to their type and flags; what is missing is the body of order type 22, which
+  `GroupPatrolOrder::walk_data@00482c70` walks and `checksum/units.rs` leaves out. As read off the original for each of
+  the seven: a byte 4, a word 1, two `SimpleArray<Coord>` of two (x 38,808 and 46,968; y 10,680 and 10,104), a byte 4,
+  and 20 bytes of the group order's (21, 0, 2500200, 0, 0). 98 ranges differ on 2,501 and all 98 are these.
+
+**The file's packages are read off the file**, not walked again. The rule reads our own game's state, and at team style 0
+that state changed with the two arms: walked now, the rule sends other packages, and no trade. The original has played
+the file as filed.
 
 ## 216. Reserved for the next item on the parity track
 

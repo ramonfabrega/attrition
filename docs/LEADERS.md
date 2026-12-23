@@ -1941,8 +1941,10 @@ sim reader.
   two hire readers (6bdc8a, 6bdce2) read the leaves since VII-c.
   **SEAMs** left: the third parties' hire arms (6bdd57 cannot pass;
   6bdd87 needs a mutual ally, whose pass ends in the allied arm), style
-  7's alliance gate, the computer's own proposals past the top scorer's
-  (item 4496 carries that one, `Sim::top_scorer_alliance` in
+  7's alliance gate, ~~the computer's own proposals past the top scorer's~~
+  the computer's own alliance at peace and its peace's gift (item 5537
+  carries the rest, §8.2, `Sim::own_proposals`; item 4496 the top scorer's,
+  `Sim::top_scorer_alliance` in
   `leaders/diplomacy/alliance.rs`, its draw at 6c0980 and its emitter), the
   `6c035d` arm, the demand arm, the neutral propagation.
 - **The alliance** (VII-d): `leaders/diplomacy/alliance.rs` (the gates,
@@ -2278,6 +2280,35 @@ these two.
   world seed drawn from it (7236 there). Not yet mended (item 4331's
   journal): the French `local_40` on the human is 6000 in theirs and 7800
   here, so ours cannot demand on 6080.
+
+**What a computer says of its own** (item 5537; `6c0a2e`–`6c15e8`, read in
+the listing). With nothing committed to `me`, no proposal standing and
+`aggression[k]` (+0x210) 0, past the top scorer's alliance, in order:
+
+1. **An alliance**, at peace and not allied: war allowed; `frame >= ((7·me +
+   seed) % 15 + 15)·900` (the 15 is `[ebp−0xb0]`, written once at
+   `6bca37`; `seed` is `Game::info.seed`); not a human `k` under a seed
+   divisible by 8; not `k.blacken >= 2` with neither rival noted; `me`'s
+   score under `k`'s; neither with an ally; style 0, 8 or 11 (7's team-8
+   seats refused); and a third party in play, allied with neither, that is
+   a noted rival or scores at least both. The proposal (`6c0d8b`–
+   `6c0f45`) is a SEAM; its gate is `Sim::own_alliance_wanted`.
+2. **A peace**, at war (`6c0fa1`): `action_clear_all`, `action_treaty(me, k,
+   1)`, `k.got_diplo_message = frame`, `agendas[k] |= 8`,
+   `action_respond(me, k, 1)`. SEAM: past frame 8,999 while `weak[k]`
+   (+0x250) it offers goods first (`6c0fdb`–`6c10f5`), and **draws**
+   `game_random` at `6c1009`, so a game that enters it parts on the stream.
+3. **The peace's one message** (`6c13ad`): not at war, not allied both ways,
+   `agendas[k] & 0x48` 0, and `k.got_diplo_message` 0 or at least 0x2a3
+   frames old: `agendas[k] |= 0x40`, `k.got_diplo_message = frame`. The text
+   goes to the console's own leader alone and draws `0xeb697c`, the
+   interface's stream; to anyone else nothing is drawn at all.
+
+**Every way into `6c13ad`**: the fall-through at `6c13a7`, which `6c0f55`
+(`k` is `me`), `6c0f77` (at peace) and `6c0f9b` (the scenario's setting)
+jump to; and the peace's own two ends, `6c12a9` and `6c13a5`, where the pair
+is still at war and the message refuses. At team style 1 none is reached:
+`6bdf25` sets `aggression` on every leader that is not an ally.
 
 **Readers that change a decision.**
 
