@@ -3438,50 +3438,6 @@ fn the_original_s_release_agrees_on_every_cell_for_piece_2122_s_walk() {
     );
 }
 
-/// **Piece 4234's walk agrees with the original on every cell** (item
-/// 5570, `docs/RECGAME.md` §224): `get_position`'s pivot arm under unicorn
-/// on run2906's packet, 361 facings × 256 turret steps, for the Armed
-/// Caravan's age-2 piece's eight `CHAR_ATTACKWALK` keys, the ones parked
-/// 5007b, against [`release_offset_at`] on each key's row.
-/// `$RON_RELEASE_TABLE_5570` is the directory of
-/// `pivot-4234-n0-a10-t<time>.txt` (`deg i t x y z ret`), outside git
-/// (`~/ron-data/lab-experiments/2026-12-23-item-5570/out/cells`, written by
-/// `pivot_measure.py` beside it). Seen red with no row.
-#[test]
-fn the_original_s_release_agrees_on_every_cell_for_piece_4234_s_walk() {
-    let Ok(dir) = std::env::var("RON_RELEASE_TABLE_5570") else {
-        eprintln!("skipping: set RON_RELEASE_TABLE_5570 (item 5570's oracle, run2906)");
-        return;
-    };
-    let (mut rows, mut off) = (0, Vec::new());
-    for time in [3, 9, 12, 17, 20, 22, 24, 29] {
-        let name = format!("pivot-4234-n0-a10-t{time}.txt");
-        let table = std::fs::read_to_string(format!("{dir}/{name}")).expect("table");
-        let r = release_node(4234, crate::units::anim::ATTACKWALK, time, 0)
-            .unwrap_or_else(|| panic!("no row for {name}"));
-        assert_eq!((r.piece, r.node), (4234, 0), "{name}: the piece's own row");
-        for line in table.lines() {
-            let c: Vec<i32> = line
-                .split_whitespace()
-                .take(7)
-                .map(|x| x.parse().unwrap_or_else(|_| panic!("{line}")))
-                .collect();
-            assert_eq!(c[6], 0, "get_position answered {}", c[6]);
-            if release_offset_at(&r, c[0], c[2]) != (c[3], c[4], c[5]) {
-                off.push(format!("t{time} {} {}", c[0], c[2]));
-            }
-            rows += 1;
-        }
-    }
-    assert_eq!(rows, 8 * 256 * 361);
-    assert!(
-        off.is_empty(),
-        "{} cells disagree: {:?}",
-        off.len(),
-        &off[..off.len().min(20)]
-    );
-}
-
 /// **Every pivot release has its first turret's node** (item 4656): a
 /// [`RELEASES`] row is a piece with a `<RESTRICTION>`, whose first is
 /// node 4, and `set_all_pivots` bears that turret from its node's point
@@ -3535,38 +3491,6 @@ fn row_57_s_armed_caravan_bears_its_turret_from_its_turret() {
     eprintln!("2122's vector at 812652288: {:?}", offset(2122, 4, facing));
     assert_eq!(bear(2122), -1_621_759_744, "run2029's angle on 7362");
     assert_eq!(bear(-1), -1_622_611_712, "ours with no row");
-}
-
-/// **The two nodes of item 5568 agree with the original on every degree**:
-/// `$RON_NODE_TABLE_5568` holds `node-575-n4.txt` and `node-4234-n4.txt`
-/// (`get_position.py … sweep <piece> 4 0 0` on run2906's packet: the degree,
-/// the return, then the point truncated), outside git
-/// (`~/ron-data/lab-experiments/2026-12-23-item-5568/nodes/`).
-#[test]
-fn the_original_s_nodes_agree_on_every_degree_for_item_5568() {
-    let Ok(dir) = std::env::var("RON_NODE_TABLE_5568") else {
-        eprintln!("skipping: set RON_NODE_TABLE_5568 (item 5568's oracle)");
-        return;
-    };
-    for piece in [575, 4234] {
-        let table = std::fs::read_to_string(format!("{dir}/node-{piece}-n4.txt")).expect("table");
-        let mut degrees = 0;
-        for line in table.lines() {
-            let c: Vec<i32> = line
-                .split_whitespace()
-                .take(4)
-                .map(|x| x.parse().expect("an integer"))
-                .collect();
-            assert_eq!(
-                offset_at(piece, 4, c[0]),
-                (c[2], c[3]),
-                "{piece} at {}",
-                c[0]
-            );
-            degrees += 1;
-        }
-        assert_eq!(degrees, 361, "{piece}");
-    }
 }
 
 /// **The Arab MLRS's turret and the age-2 Armed Caravan's stand off their
@@ -3922,6 +3846,8 @@ const SWEPT_EMPTY: &[(&str, &str, u32)] = &[
 /// on disk: 89 were read by a passing sweep, and the other seven, pieces
 /// 194's and 149's, were swept by item 5176, two of them into lists. A row
 /// read by several sweeps names its piece's own, else one that reads it.
+/// A sweep over a kept table (`rondata`'s `diff/pivot_tables.rs`, whose
+/// door the fixture audit counts) names the table's directory instead.
 const SWEPT_INLINE: &[(i32, &str, u32, i32, &str, &str)] = &[
     (139, "ATTACK2", 13, 0, "RON_RELEASE_TABLE_5007", "5007"),
     (139, "ATTACK3", 18, 0, "RON_RELEASE_TABLE_5007", "5007"),
@@ -4017,10 +3943,10 @@ const SWEPT_INLINE: &[(i32, &str, u32, i32, &str, &str)] = &[
     (4234, "ATTACK3", 17, 0, "RON_RELEASE_TABLE_5007", "5007"),
     (4234, "ATTACK3", 22, 0, "RON_RELEASE_TABLE_5007", "5007"),
     (4234, "ATTACK3", 24, 0, "RON_RELEASE_TABLE_5007", "5007"),
-    (4234, "ATTACKWALK", 9, 0, "RON_RELEASE_TABLE_5570", "5570"),
-    (4234, "ATTACKWALK", 12, 0, "RON_RELEASE_TABLE_5570", "5570"),
-    (4234, "ATTACKWALK", 17, 0, "RON_RELEASE_TABLE_5570", "5570"),
-    (4234, "ATTACKWALK", 24, 0, "RON_RELEASE_TABLE_5570", "5570"),
+    (4234, "ATTACKWALK", 9, 0, "2026-12-23-item-5570", "5570"),
+    (4234, "ATTACKWALK", 12, 0, "2026-12-23-item-5570", "5570"),
+    (4234, "ATTACKWALK", 17, 0, "2026-12-23-item-5570", "5570"),
+    (4234, "ATTACKWALK", 24, 0, "2026-12-23-item-5570", "5570"),
 ];
 
 /// The `(piece, anim, time, node)` of each row of `RELEASES` written inline
@@ -4077,6 +4003,7 @@ fn inline_empty_rows(source: &str) -> Vec<(i32, String, u32, i32)> {
 fn every_empty_float_lands_list_names_its_sweep() {
     let source = include_str!("../pivot.rs");
     let tests = include_str!("tests.rs");
+    let kept = include_str!("../../../../rondata/src/diff/pivot_tables.rs");
     let (mut lists, mut empty, mut never) = (0, Vec::new(), Vec::new());
     for line in source.lines() {
         let Some(rest) = line.strip_prefix("const FLOAT_LANDS_") else {
@@ -4147,7 +4074,8 @@ fn every_empty_float_lands_list_names_its_sweep() {
             "{piece} {anim} {time} n{node}: gone or no longer empty"
         );
         assert!(
-            tests.contains(&format!("std::env::var(\"{var}\")")),
+            tests.contains(&format!("std::env::var(\"{var}\")"))
+                || kept.contains(&format!("\"{var}/")),
             "{piece} {anim} {time} n{node}: no test reads {var}"
         );
     }

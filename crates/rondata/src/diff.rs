@@ -317,6 +317,8 @@ mod persian_medieval_pair;
 #[cfg(test)]
 mod persian_word;
 #[cfg(test)]
+mod pivot_tables;
+#[cfg(test)]
 mod recording_orders;
 mod report;
 #[cfg(test)]
