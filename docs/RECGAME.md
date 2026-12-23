@@ -18118,12 +18118,11 @@ other cities to the captor; the last one's `lost_a_city` defeats it by type 0,
 and the outer call returns at the guard. A clock that runs means a city is still
 held, so with a captor the seat reads type 0, not 1. Likewise a capital lost
 under 2 by a seat that holds another city. So "none" on the countdown's row is
-what the type can say, not a count: the walk reads the clock itself
+what the type can say: the walk reads the clock itself
 (`Close::run_out`), and the 128 were not walked for it (5518a).
 
 The world's end is reached from late starts only: both its games start in
-`STARTING_TECHNOLOGY` 6. The eight below start Ancient, so it is unreachable
-for them, and it is not absent.
+`STARTING_TECHNOLOGY` 6. The eight below start Ancient and cannot reach it.
 
 **The eight**, each the thirty-sixth's recipe (the sweep's base row, the Huge
 map, eight seats) with the arm's setting at entry 0. **Each was walked in ours
