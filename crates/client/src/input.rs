@@ -1285,6 +1285,13 @@ pub enum Event {
     /// A press on the market's buy button for a good (`OPTION_BUY`,
     /// `LeaderOut::issue_buy@006d3ef0`).
     Buy(usize),
+    /// A click on a button of the strip's open market (item 5561,
+    /// `docs/CLIENT_INPUT.md` §135), of `good` by `TypeIndex`: the plain
+    /// amount, 500 under shift, all under alt. No Market need be selected.
+    Trade {
+        good: usize,
+        buy: bool,
+    },
     /// A press on one of the city's four gather buttons, by the type it
     /// gathers to (`OPTION_CITY_FARM_GATHER` and its three,
     /// `Options::exec@007188c0`'s `do_city_gather(0x1a1, 0x1a2, 0x1a3 or
@@ -1715,10 +1722,25 @@ pub fn market(scene: &Scene, player: u8, selection: &[ObjId]) -> Option<[Option<
 /// the wealth for its price. A button the original adds disabled mints
 /// nothing here.
 pub fn trades(scene: &Scene, player: u8, selection: &[ObjId], good: usize, buy: bool) -> bool {
-    let Some((price, _)) = market(scene, player, selection).and_then(|m| *m.get(good)?) else {
+    market(scene, player, selection).is_some() && offered(scene, player, good, buy)
+}
+
+/// **Whether the open market's button in the strip is lit** (item 5561,
+/// `docs/CLIENT_INPUT.md` §135): `IFaceResources::update_visibility
+/// @0081ba60` asks no selection, only that the leader has a finished
+/// Market (`has_market@006d5410`) and [`trades`]' own offer.
+pub fn strip_trades(scene: &Scene, player: u8, good: usize, buy: bool) -> bool {
+    let mut own = scene.buildings.iter().filter(|b| b.owner == player);
+    own.any(|b| b.market && b.active) && offered(scene, player, good, buy)
+}
+
+/// A price for `good` that `player` can meet: a hundred of it to sell, the
+/// wealth to buy.
+fn offered(scene: &Scene, player: u8, good: usize, buy: bool) -> bool {
+    let Some(l) = scene.leaders.iter().find(|l| l.who == player) else {
         return false;
     };
-    let Some(l) = scene.leaders.iter().find(|l| l.who == player) else {
+    let Some(Some((price, _))) = l.market.get(good).copied() else {
         return false;
     };
     if buy {
@@ -6956,6 +6978,7 @@ impl Input {
             | Event::SpeedDown
             | Event::Sell(_)
             | Event::Buy(_)
+            | Event::Trade { .. }
             | Event::CityGather(_)
             | Event::Spell(_)
             | Event::Advance { .. }
@@ -7255,6 +7278,28 @@ impl Input {
             // processed ([`crate::pace::speed_up`]).
             Event::SpeedUp => Some((frame, play, vec![Command::SpeedUp])),
             Event::SpeedDown => Some((frame, play, vec![Command::SpeedDown])),
+            Event::Trade { good, buy } => {
+                // `IFaceResources::on_button_clicked@0081b570` picks the
+                // option by `GetKeyState`, alt ahead of shift, and
+                // `Options::exec@007188c0`'s common block runs before its
+                // arm. The flags are the six options' own, run.
+                if !strip_trades(view.scene, self.player, good, buy) {
+                    return None;
+                }
+                self.exec_no_option();
+                let flags = match self.mods {
+                    Mods { alt: true, .. } => 2,
+                    Mods { shift: true, .. } => 1,
+                    _ => 0,
+                };
+                let (who, good) = (i32::from(self.player), good as i32);
+                let cmd = if buy {
+                    Command::Buy { who, good, flags }
+                } else {
+                    Command::Sell { who, good, flags }
+                };
+                Some((frame, play, vec![cmd]))
+            }
             Event::Sell(good) | Event::Buy(good) => {
                 // The market's options (item 4259): `issue_sell` and
                 // `issue_buy` write the console's leader, the good and

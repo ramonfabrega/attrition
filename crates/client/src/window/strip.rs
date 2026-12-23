@@ -1,8 +1,10 @@
 //! **The strip over the bar and its buttons** (`docs/CLIENT_INPUT.md`
 //! §115.9, §124): a button's press and release, the strip's own among them,
-//! and an area opened or closed. The market's buttons are clicked here.
+//! an area opened or closed, and the open market's sales and purchases
+//! (§135).
 
 use super::*;
+use frame::resources::Button;
 
 /// `S_COLLAPSE_INTERFACE`'s key in `Data/soundglobals.xml` ([`App::toggle_strip`]).
 const COLLAPSE_SOUND: &str = "COLLAPSE_INTERFACE";
@@ -46,7 +48,8 @@ impl App {
         let clicks = matches!(button, MouseButton::Left | MouseButton::Right);
         if down {
             let over = rect.contains(at.0, at.1);
-            if over && self.button_under(at).is_some_and(|b| b.greyed) {
+            let greyed = self.button_under(at).is_some_and(|b| b.greyed);
+            if over && (greyed || self.trade_dark(rect)) {
                 self.internal_capture = None;
             } else if clicks {
                 self.take_capture(win);
@@ -57,7 +60,7 @@ impl App {
             return;
         }
         self.drop_capture(win);
-        if pressed != Some(win) || !rect.contains(at.0, at.1) {
+        if pressed != Some(win) || !rect.contains(at.0, at.1) || self.trade_dark(rect) {
             return;
         }
         #[cfg(test)]
@@ -72,9 +75,31 @@ impl App {
         if self.button_under(at).is_some() {
             return self.input(input::Event::Press { x: at.0, y: at.1 });
         }
-        let strip = frame::strip_buttons(&self.world, &self.input);
-        if let Some((area, _)) = strip.into_iter().find(|b| b.1 == rect) {
-            self.toggle_strip(area);
+        match self.strip_button(rect) {
+            Some(Button::Toggle(area)) => self.toggle_strip(area),
+            Some(Button::Trade { good, buy }) => {
+                self.play_feedback();
+                self.input(input::Event::Trade { good, buy });
+            }
+            None => {}
         }
+    }
+
+    /// The strip's button that stands on `rect`.
+    fn strip_button(&self, rect: hud::Rect) -> Option<Button> {
+        let strip = frame::strip_buttons(&self.world, &self.input);
+        strip.into_iter().find(|b| b.1 == rect).map(|b| b.0)
+    }
+
+    /// **A sale's or a purchase's button is dark** (item 5561,
+    /// `docs/CLIENT_INPUT.md` §135), as `update_visibility@0081ba60`
+    /// disables it: it is hit, and no press or release is a click.
+    fn trade_dark(&self, rect: hud::Rect) -> bool {
+        let Some(Button::Trade { good, buy }) = self.strip_button(rect) else {
+            return false;
+        };
+        let who = self.input.player;
+        let scene = self.world.runner.scene(Some(who));
+        !input::strip_trades(&scene, who, good, buy)
     }
 }
