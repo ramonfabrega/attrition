@@ -524,6 +524,16 @@ TIER1_CLOSED_HELD_OUT_PREFIXES = (
     'diff::held_thirty_fourth::tests::',  # closed at item 5453 (row 42 whole)
     'diff::held_thirty_seventh::tests::',  # closed at item 5532 (row 2015 whole)
     'diff::held_thirty_eighth::tests::',  # closed at item 5544 (row 2020 whole)
+    # Moved from the kept list by the pass of 2026-12-22, second (DECISIONS 210
+    # §4): each closed tranches ago and stayed kept, six batteries of Huge
+    # games a booking gate walked for nothing new. `Game end:`'s replay of
+    # every closed game stays whole in tier 1 and is their cover there.
+    'diff::held_twenty_ninth::tests::',
+    'diff::held_thirtieth::tests::',
+    'diff::held_thirty_first::tests::',
+    'diff::held_thirty_second::tests::',
+    'diff::held_thirty_fifth::tests::',
+    'diff::held_thirty_sixth::tests::',
 )
 
 TIER1_CORE_HELD_OUT = (
@@ -545,12 +555,6 @@ TIER1_CORE_HELD_OUT = (
 # closes it, or tier 1 grows by eight Huge games a battery and nothing says so.
 TIER1_KEPT_HELD_OUT_MODULES = (
     'held_twenty_eighth',  # the first battery whose human fights
-    'held_twenty_ninth',   # open: 5 of 8 whole as found
-    'held_thirtieth',      # open: declared (item 5288)
-    'held_thirty_first',   # open: declared (item 5300)
-    'held_thirty_second',  # open: declared (item 5350), the lister's eight
-    'held_thirty_fifth',   # open: declared (item 5425), eight swept values to 24,000
-    'held_thirty_sixth',   # open: declared (item 5476), each end arm under its own VICTORY
 )
 
 

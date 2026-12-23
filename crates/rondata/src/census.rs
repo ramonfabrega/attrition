@@ -397,7 +397,10 @@ pub const RUBRIC_GROUPS: usize = 112;
 // 747 → 748 ported and 562 → 561 open at the pass of 2026-12-21, second
 // (`tools/rubric.py --record`, after item 5479, which the census took
 // 747 → 748 on its port count).
-pub const RUBRIC_TERRITORY_PORTED: usize = 748;
+// 748 → 749 ported, open unmoved at 561, at the pass of 2026-12-22, second
+// (`tools/rubric.py --record`, after item 5528, which the census took
+// 748 → 749 on its port count: `Unit::close`, spelled in `sim::air`).
+pub const RUBRIC_TERRITORY_PORTED: usize = 749;
 pub const RUBRIC_TERRITORY_REPLACED: usize = 331;
 pub const RUBRIC_TERRITORY_OPEN: usize = 561;
 /// **Lockstep since the fifty-first pass** (Ramon, 2026-10-22: the rubric

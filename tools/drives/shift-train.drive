@@ -1,0 +1,31 @@
+# shift-train.drive (the pass of 2026-12-22, second, docs/CLIENT_INPUT.md
+# §58.5, DECISIONS 210): the tranche gated every key on `wholekey::BOUND`
+# and the pass's stills at rest show no key. Readers C and E ran the
+# original's `KeyMap::lookup` on the 30 train rows with shift added: each
+# reaches its own entry and queues five (`queue_up` 50, num 5, for V on a
+# city). In ours the shifted V is not in `BOUND` and the press returns at
+# the gate. The harness lobby to Start; a click on the capital; `where` and a
+# still; V, which queues one Citizen on both sides; shift V, which queues
+# five in the original; `where` and a still after each. The drive's own
+# lines carry each order's bytes where a still cannot.
+#
+#   client --install <install> --lobby --frame 1 --no-audio --logs <empty dir> \
+#       --saves <dir> --drive tools/drives/shift-train.drive --drive-out <dir>
+click left 400 975
+focus on
+enter
+tick 1000
+click left 960 437
+tick 200
+where
+still 01-capital
+key v
+tick 400
+where
+still 02-v
+mods shift
+key v
+mods
+tick 400
+where
+still 03-shift-v
