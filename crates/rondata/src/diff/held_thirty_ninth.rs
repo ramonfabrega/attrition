@@ -2092,24 +2092,11 @@ pub(crate) const THIRTY_NINTH_SCORES: [Option<super::held_out::FirstScore>; 8] =
         // Row 2028, item 5568: 5254 -> 5292, the age-2 Armed Caravan bears from its turret (docs/RECGAME.md §222).
         // Item 5570: 5292 -> 5438, piece 4234's walk rounds leave its turret (docs/RECGAME.md §224).
         // Item 5582: 5438 -> 5848, an age copies its aircraft's `z` into `last_z` (docs/RECGAME.md §230).
+        // Item 5587: 5848 -> whole, a Jet Fighter brings the Jet Fighter Bomber (docs/RECGAME.md §234).
         moved: Some(super::held_out::Score {
             states: 24001,
-            agreed: [
-                11545, 11566, 24001, 11723, 11569, 11570, 11545, 5848, 11591, 14471, 13949, 11555,
-            ],
-            first: &[
-                ("units", (11545, Some(69822330), 314664805)),
-                ("builds", (11566, Some(3973831196), 1472715760)),
-                ("ammo", (11546, Some(3542744240), 4131519178)),
-                ("deaths", (11569, Some(2087822157), 1762039146)),
-                ("groups", (11570, Some(4142517214), 2101398908)),
-                ("guys", (11545, Some(2218464657), 3889304644)),
-                ("leaders", (5848, Some(559716490), 4090075323)),
-                ("cities", (11591, Some(2954017040), 3404445866)),
-                ("items", (12287, Some(3521579147), 3613853867)),
-                ("goods", (11982, Some(3304060965), 3332896807)),
-                ("world", (11555, Some(3205469607), 2789840102)),
-            ],
+            agreed: [24001; 12],
+            first: &[],
             over: None,
         }),
     }),
@@ -2139,10 +2126,11 @@ pub(crate) const THIRTY_NINTH_SCORES: [Option<super::held_out::FirstScore>; 8] =
         // Item 5570: 6919 -> 8981, piece 4234's walk rounds leave its turret (docs/RECGAME.md §224).
         // Item 5582: 8981 -> 11150, an age climbs its helicopters once more (docs/RECGAME.md §230).
         // Item 5588: 11150 -> 12916, a dead dock stays on its region's count (docs/RECGAME.md §235).
+        // Item 5587: 12916 -> 17961, a Jet Fighter brings the Jet Fighter Bomber (docs/RECGAME.md §234).
         moved: Some(super::held_out::Score {
             states: 24001,
             agreed: [
-                17961, 17971, 24001, 17968, 18011, 17968, 17961, 12916, 18105, 24001, 18145, 17961,
+                17961, 17971, 24001, 17968, 18011, 17968, 17961, 17976, 18105, 24001, 18145, 17961,
             ],
             first: &[
                 ("units", (17961, Some(2161483262), 1002471810)),
@@ -2151,7 +2139,7 @@ pub(crate) const THIRTY_NINTH_SCORES: [Option<super::held_out::FirstScore>; 8] =
                 ("deaths", (18011, Some(1380879052), 1342081739)),
                 ("groups", (17968, Some(529244992), 283681717)),
                 ("guys", (17961, Some(2943926499), 3354050780)),
-                ("leaders", (12916, Some(2501136152), 1581272905)),
+                ("leaders", (17976, Some(781378059), 3842630427)),
                 ("cities", (18105, Some(3296249128), 2639578404)),
                 ("goods", (18145, Some(1523163122), 1621204979)),
                 ("world", (17961, Some(4001083346), 1668395292)),

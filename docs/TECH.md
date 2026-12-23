@@ -562,6 +562,26 @@ cascade below call it with `upgrade_units = 1`; the cascades pass
    is not 0, every tech entry in the first library's queue other than `t` is
    `refund_cost`ed in place — `docs/PRODUCTION.md`, "Science re-prices the
    queue in place".
+   **Then the Jet Fighter's arm**, ahead of `t`'s own counters
+   (`6dccf4`–`6dcd6c`; built, item 5587, `docs/RECGAME.md` §234). It names
+   three types by number, and runs on every call:
+
+   ```
+   if   types[t].is(0x134, 0):               q = current_upgrade(0x134)   # Fighter Bomber
+   elif types[t].is(get_graft(0x127), 1):                                 # the nation's Jet Fighter
+        gain_tech(0x135, x, y, 0, 1);        q = t                        # Jet Fighter Bomber
+   else:                                     q = -1
+   ```
+
+   The gain asks no `has_tech`, no `has_preq` and no `type_eligible`, and
+   it comes back with 309's own step 7 done: the Fighter Bomber (308) owned
+   and obsolete, one more `discovered`. No later block of the function
+   reaches 309: it lacks the `h` flag step 12 asks, and its `WHERE` is none
+   and its domain air, which the Statue of Liberty's block leaves out. The strict `is` leaves out the Advanced
+   Fighter, whose `from` is the Jet Fighter. `q` is what step 7's object
+   loop takes a Carrier's queued planes off ("`Leader::gain_tech`'s
+   conversion loop", below). The decompile drops both `is` calls' arguments;
+   the listing has them. `TechTree::brings_jet_bomber`.
 2. **Counters**, only if `has_tech(t)` was false: an age → `ages += 1`,
    `age_stamp[t − 0x220] = frame`; an epoch → `epochs += 1`,
    `epoch[cat] += 1`; anything else — a plain tech, a unit, a building —
