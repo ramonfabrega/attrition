@@ -560,9 +560,14 @@ impl Sim {
             })
     }
 
-    /// `Docks::close_dock` + `Dock::close` (§5.3), before the building is
-    /// marked dead: the region's count comes back down, the gull is closed,
-    /// and the mark walks down past trailing free slots.
+    /// `Docks::close_dock` + `Dock::close` (§5.3): the gull is closed and the
+    /// mark walks down past trailing free slots.
+    ///
+    /// **The region's count stays** (item 5588, `docs/RECGAME.md` §235).
+    /// `Dock::close@007409f0` subtracts from `reg_docks` only while the
+    /// building's `+8 & 1` is set, and `Build::close@00628980` has run
+    /// `Wall::close` by then (`0x628b5e`), whose `Object::close` zeroes that
+    /// byte (`0x6472a9`). So no dock's close in play takes one off.
     pub(crate) fn dock_close(&mut self, b: usize) {
         let Some(slot) = self.buildings[b].dock_slot.take() else {
             return;
@@ -574,15 +579,6 @@ impl Sim {
         let Some(rec) = docks.slots.get_mut(slot).copied() else {
             return;
         };
-        if rec.building == Some(b)
-            && self.buildings[b].alive
-            && let Some(r) = rec.reg
-            && self.world.terrain(r) == crate::world::Terrain::Land
-            && w < self.ai.ai.len()
-            && let Some(n) = self.ai.ai[w].census.reg_docks.get_mut(r as usize)
-        {
-            *n -= 1;
-        }
         // `Dock::close` clears `o`, `reg`, `who` and the active bit and
         // leaves `gull_o` as it was (audit B.13) — a dump of a closed slot
         // shows the stale gull.

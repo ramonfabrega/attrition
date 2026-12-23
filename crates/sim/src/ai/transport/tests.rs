@@ -186,8 +186,9 @@ fn the_registry_keeps_reg_docks_and_the_slot_rule() {
     assert_eq!(f.sim.ai.docks[1].slots[0].reg, Some(f.land));
     // Close the first: its slot frees, the mark stays at 2 (slot 1 is
     // still active); a third dock reuses slot 0.
+    // The region's count stays at every close (item 5588).
     f.sim.close_building(a, false);
-    assert_eq!(f.sim.ai.ai[1].census.reg_docks[f.land as usize], 1);
+    assert_eq!(f.sim.ai.ai[1].census.reg_docks[f.land as usize], 2);
     assert!(!f.sim.ai.docks[1].slots[0].active());
     assert_eq!(f.sim.ai.docks[1].mark, 2);
     let c = place_dock(&mut f.sim, 1, f.dock, tile_pos(30, 8));
@@ -197,7 +198,7 @@ fn the_registry_keeps_reg_docks_and_the_slot_rule() {
     f.sim.close_building(b, false);
     f.sim.close_building(c, false);
     assert_eq!(f.sim.ai.docks[1].mark, 0);
-    assert_eq!(f.sim.ai.ai[1].census.reg_docks[f.land as usize], 0);
+    assert_eq!(f.sim.ai.ai[1].census.reg_docks[f.land as usize], 3);
     assert_eq!(f.sim.transport_level(1), TransportType::None);
 }
 
