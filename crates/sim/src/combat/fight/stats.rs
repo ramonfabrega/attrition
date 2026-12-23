@@ -684,6 +684,14 @@ impl Sim {
                     "antipater_trench_unread",
                     u.unit_masks2 & crate::combat::umask2::ANTIPATER_TRENCH != 0
                 );
+                // Step 14's second arm: under `team_style` 2 a ship struck by
+                // anyone but its owner's `LeaderData::get_target@006da000`
+                // takes double. `team_untargeted_ship` has no writer.
+                crate::seam!(
+                    "assassin_ship_undoubled",
+                    self.ai.lobby.team_style == 2
+                        && self.profile(o).domain == crate::territory::attrition::Domain::Sea
+                );
                 Side {
                     unit: true,
                     packed: u.combat.packed,
@@ -705,6 +713,12 @@ impl Sim {
                     // 19688 on the General's decoy Light Horse `1/82`,
                     // `take_damage` 0x19a2 after the uber divide).
                     decoy: u.decoy,
+                    // `unit_masks & 0x400000`, step 14's first arm: the
+                    // peace arm's bleed marks an intruder, and a building,
+                    // or a land unit on one that is not on land, strikes it
+                    // for double (item 5572, `docs/RECGAME.md` §226: row
+                    // 2025's Transport Helicopter `2/22` takes 5, not 2).
+                    mask_400000: u.ignores_supply,
                     // Step 22's tile: `get_damage@00644130` at
                     // `644c8e`..`644cd7` reads `WData.flags & 8` (`cell::ROCK`)
                     // on the cell under the target, the same index as the

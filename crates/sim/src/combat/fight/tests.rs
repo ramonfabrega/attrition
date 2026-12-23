@@ -634,6 +634,71 @@ fn a_decoy_s_blow_takes_the_object_attack_not_the_citizen_s() {
     assert_eq!(sim.compare_target(a, t, true, false), alone.2);
 }
 
+/// **A land object's blow on an intruder that is not on land is doubled**
+/// (item 5572, `docs/COMBAT.md` §6 step 14, `docs/RECGAME.md` §226):
+/// `get_damage@00644130` reads the target's `unit_masks & 0x400000`, the
+/// peace arm of attrition's bit ([`crate::Unit::ignores_supply`]). Row
+/// 2025's Dutch Merchant `1/70` (`TypeIndex` 62, attack 130) strikes the
+/// Transport Helicopter `2/22` (311, armour 1) at 25 % on 7827 for 5, where
+/// `target_side` wrote the bit false for every unit and the blow was 2. The
+/// types are the row's own columns. Made to fail with the bit dropped.
+#[test]
+fn a_land_blow_on_a_trespassing_aircraft_is_doubled() {
+    use crate::territory::attrition::Domain;
+    let (mut sim, _) = at_war();
+    let mut ty_of = |attack: i32, domain: Domain, obj_masks: u32| {
+        sim.add_unit_type(crate::UnitType {
+            hits: 130,
+            combat: Profile {
+                attack,
+                max_range: 8,
+                armor: 1,
+                uber_size: 1,
+                domain,
+                obj_masks,
+                ..Profile::default()
+            },
+            ..crate::UnitType::default()
+        })
+    };
+    let merchant = ty_of(130, Domain::Land, 4_231_172);
+    let helicopter = ty_of(200, Domain::Air, 303_562_816);
+    for (a, t) in [(merchant, helicopter), (helicopter, merchant)] {
+        sim.combat.table.set(a, t, 25);
+    }
+    sim.combat.table.set(helicopter, helicopter, 25);
+    sim.combat.table.set(merchant, merchant, 25);
+    // Each blow on its own target, which has taken nothing before it.
+    let mut blow = |a: usize, t: usize, trespasses: bool| {
+        let me = put(&mut sim, 1, a, Pos::new(35352, 55128));
+        let them = put(&mut sim, 0, t, Pos::new(35071, 55071));
+        sim.units[them].ignores_supply = trespasses;
+        sim.do_damage(
+            Obj::Unit(me),
+            Obj::Unit(them),
+            Angle(i32::MIN),
+            true,
+            256,
+            false,
+            false,
+            7827,
+        );
+        130 - sim.units[them].health
+    };
+    assert_eq!(blow(merchant, helicopter, false), 2, "at war: 37 / 10 - 1");
+    assert_eq!(blow(merchant, helicopter, true), 5, "at peace: 69 / 10 - 1");
+    // A land target under a land unit, and any target under an aircraft,
+    // take the plain blow with the bit up.
+    assert_eq!(
+        blow(merchant, merchant, true),
+        blow(merchant, merchant, false)
+    );
+    assert_eq!(
+        blow(helicopter, helicopter, true),
+        blow(helicopter, helicopter, false)
+    );
+}
+
 /// **A detected decoy is worth 1** (item 4717, `docs/RECGAME.md` §12.3):
 /// `compare_target@0064e5c0`'s tail (`64f2c1`..`64f2f9`) answers 1 for a
 /// unit target with `unit_masks & 1` that `UnitData::is_detected@0060a630`
