@@ -470,28 +470,6 @@ impl Sim {
             // The allied arm opens by clearing `aggression`; SEAM: the rest
             // of it (`006bc950:600–700`, `:757`).
             crate::seam!("allied_arm_rest");
-            if std::env::var("P5547").is_ok() && (3835..=3850).contains(&frame) {
-                eprintln!(
-                    "P5547 f{frame} me{me} t{t} forced{forced} agree(t->me){} agree(me->t){} dip{:?} \
-                     timer{} strong{strong} weak{weak} ag{:#x} deeds{} scores{:?} cap{:?} \
-                     tm{theirs_mine} mt{mine_theirs} hire{:?} who{:?} trib{} elim{} vict{} diff{} human{}",
-                    self.leaders.tribute[t].dip[me].agree,
-                    self.leaders.tribute[me].dip[t].agree,
-                    self.leaders.tribute[me].dip[t],
-                    self.is_victory_timer(),
-                    self.leaders.agendas[me][t],
-                    self.leaders.declare[me].good_deeds[t],
-                    (0..players).map(|l| self.leaders.score[l].score).collect::<Vec<_>>(),
-                    self.capital_holder(me as Player),
-                    self.leaders.declare[me].hire_stamp,
-                    self.leaders.declare[me].hire_who,
-                    self.is_tribute_period(t as Player, me as Player),
-                    self.ai.lobby.elimination,
-                    self.ai.lobby.victory,
-                    self.ai_difficulty(),
-                    self.cities.nation[t].human,
-                );
-            }
             self.store_view(me, t, 0, strong, weak);
             return;
         }
