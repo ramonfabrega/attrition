@@ -297,15 +297,20 @@ never spends.
 
 ### 5.3 `Dock::close@007409f0`, `Docks::close_dock@00740f50`
 
-`close`: if `o ≥ 0`, the building is still active, and `reg < 0x40`,
-`reg_docks[reg] -= 1`; then `dock_flags &= ~1`, `o = −1`, `reg = 0`,
+`close`: if `o ≥ 0`, the building's `+8 & 1` (in use) is set, and
+`reg < 0x40`, `reg_docks[reg] -= 1`; then `dock_flags &= ~1`, `o = −1`, `reg = 0`,
 `who = −1`, and the gull, if any, gets `Unit::close(0, −1, 0)` (vslot
 `+0x150`) — **`gull_o` itself is left as it was** (audit B.13), so a closed
 slot's record carries a stale gull number until the slot is reused. `close_dock(who, slot)` calls it and then walks `dock_mark`
 **down** past every trailing inactive slot. `Build::close` (line 227)
-calls it for a dock. So `reg_docks` is exact at every moment for docks that
-were active when they died, and is **not** decremented for a dock closed
-while unfinished — which never registered.
+calls it for a dock. ~~So `reg_docks` is exact at every moment for docks
+that were active when they died, and is **not** decremented for a dock closed
+while unfinished — which never registered.~~ **The subtraction never runs in
+play** (item 5588, `docs/RECGAME.md` §235): `Build::close` calls `Wall::close`
+first, unconditionally (`0x628b5e`), and that ends in `Object::close`, which
+writes the whole byte `+8 = 0` (`0x6472a9`), so at `0x628d23` the in-use test
+fails for every dock. **`reg_docks[r]` counts the docks ever activated on land
+region `r`**, and none ever leaves it.
 
 `docs/AI.md` §2.3 step 3 says `reg_docks` is "kept by
 `gain_/lose_building`"; those two only call `check_transport`. The writers
@@ -1103,8 +1108,9 @@ Under `DUMP_ALL` (run20, every frame block; `docs/ORACLE.md`):
 - **`LEADERDATA`** (`LEADERS=9`): `naval`, `sea_combat`, `transports`,
   `fishermen`, `idle_fishermen`, `xport_peasants`, `reg_naval[scan]`,
   `reg_transports[scan]`, `reg_xport_peasants[scan]`. **`reg_docks` is not
-  dumped**; the `DOCK` records' `reg` are, and `reg_docks[r]` is their
-  count by region and owner — which is the assertion §12 names.
+  dumped**; the `DOCK` records' `reg` are, and `reg_docks[r]` is ~~their
+  count by region and owner~~ the count of every dock opened there, closed
+  ones with it (§5.3). A ranges take holds the array itself.
 - **`CITY`**: `dock_tile` (`CityData +0x67`), run20: 1 for the AI's city
   from frame 1, 0 for the human's.
 - **`UNITDATA`**: `unit_masks` / `unit_masks2` (`docs/ORDERS.md` §11), so
@@ -1139,7 +1145,7 @@ Under `DUMP_ALL` (run20, every frame block; `docs/ORACLE.md`):
 
 `crates/sim/src/ai/transport.rs`: the level (§2, §4), the three unit
 predicates (§3), `needs_transport` (§6), the dock registry as `reg_docks`
-plus the two draws at activation and the decrement at close (§5), the gull
+plus the two draws at activation, with no decrement at close (§5.3), the gull
 as a bird whose walk request and wing beat are on the stream (§5.2.1, with
 `orders.rs`'s gaia arm and `anim.rs::is_air_gaia`),
 `is_dock_tile` replacing the census's seam (§5.6), and the region coast
@@ -1291,11 +1297,10 @@ stands at (37272, 26520) on 3673, and on 3674 its Citizen `1/10` is ashore at
   `WData.region` is the sea's. If it can, the write lands in `reg_cities`,
   the next array. *Capture:* a `LEADERS=9` record after a colonist has
   been dispatched, `reg_cities[scan]` against the `CITY` count.
-- **Whether `reg_docks` is ever non-zero in a shipped game.** Run22's dock
-  registers in the sea (§5.2, §10); a dock whose centre cell is land would
-  be one the placement rule put with its centre on the shore cell. If none
-  exists, `reg_docks` is dead weight in the census's step 16 army score and
-  everywhere else it is read. *Capture:* `DOCK.reg < 64` in any dump.
+- ~~**Whether `reg_docks` is ever non-zero in a shipped game.**~~ It is:
+  row 2029's `0/2014` stands on land region 7 and counts there, `1` in
+  run2916's ranges (`docs/RECGAME.md` §235). What reads the array is still
+  open: the export spells it in `Dock::init` and `Dock::close` alone.
 - **`vector_dist`'s arguments in `do_transporting`** are the two regions'
   first cells (`coords[0]`); whether `coords` is ordered so that the first
   cell is meaningful (row-major first, presumably) is `Regions::rebuild_

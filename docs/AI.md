@@ -148,7 +148,7 @@ ocean is 65) and are stored `% 0x3f` in the 63-entry arrays.
    the unit lifecycle), the `*_high` maxima, `reg_pop`, `reg_forts`,
    `reg_terr`, `reg_buildings` (kept by `gain_/lose_building`), and
    `reg_docks` (~~`gain_/lose_building`~~ — kept by `Dock::init` /
-   `Dock::close`, `docs/TRANSPORT.md` §5.2–§5.3; those two only call
+   ~~`Dock::close`~~ alone, `docs/TRANSPORT.md` §5.2–§5.3; those two only call
    `check_transport`).
 4. **Territory.** `my_team_terr = get_team_terr()`; over every other
    ~~computer~~ leader (`&2`, §43) not allied both ways (`diplos[i] != 2`

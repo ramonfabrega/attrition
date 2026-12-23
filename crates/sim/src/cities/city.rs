@@ -2825,8 +2825,9 @@ impl Sim {
         // `Build::close`'s `close_fort` and `close_oil_well`: the records
         // the activation took, given back (`crate::leaders::marks`).
         self.give_back_marks(b);
-        // `Build::close` line 227: a dock leaves the registry while the
-        // object is still flagged in use (`docs/TRANSPORT.md` §5.3).
+        // `Build::close` line 227: a dock leaves the registry, after
+        // `Object::close` has cleared its in-use bit
+        // (`docs/TRANSPORT.md` §5.3).
         self.dock_close(b);
         // `Build::close@00628980` line 99, inside the same `flags & 4` guard:
         // an active military trainer leaves the leader's list
