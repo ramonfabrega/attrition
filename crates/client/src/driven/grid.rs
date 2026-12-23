@@ -467,7 +467,8 @@ const PARTING: [(&str, usize); 5] = [
 /// The score list's two lines at `stat_mode` 0, 207 cells and 108.
 const SCORE_LINES: [Row; 1] = [("StatWin", "Console", 315)];
 
-/// The two packets of item 5555 (§125), and the cells each parts by.
+/// The two packets of item 5555 (§125), and the cells each parts by: run2887
+/// 300 and 150 of a neighbour's until item 5565 gave the column its clock.
 const MODES: [(&str, usize); 2] = [("run2886", 315), ("run2887", 0)];
 
 /// The same under the four layout options, as found (item 5554, §124): ours

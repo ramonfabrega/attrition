@@ -13158,10 +13158,11 @@ first column holds six and every later one seven**: the count is raised before i
 | the wonders' clock | 44 | `victory` 0, `wonder_winning` answers one | `Sim::wonder_winning` |
 | the territory clock, the first leader's | 44 | `victory` 0, `popwin_timer`, and its team's share stands | `ai.ai[i].popwin_timer` |
 
-The time limit's, 44 under `victory` 4 from frame 0, is run2887's (item 5555, §125), and ours lacks it.
-In no packet, and so one reading: the musical chairs' (44, `victory` 5), an alliance
-broken (44; `ALLY_TO_WAR_DELAY` is −1, so never), the assassin's target line (`team_style` 2), a line a leader with an
-offer to the seat and one blank after them, and the `scene` flags' debug lines. Ours draws none of these timers.
+The time limit's, 44 under `victory` 4 from frame 0, is run2887's (item 5555, §125), ~~and ours lacks it~~ built by item
+5565 with the next three (§125.4). In no packet, and so one reading: the musical chairs' (44, `victory` 5), the
+assassin's target line (`team_style` 2), a line a leader with an offer to the seat and one blank after them. Not built,
+one reading: an alliance broken (44; `ALLY_TO_WAR_DELAY` is −1, so never), the `scene` flags' debug lines, and the frame
+rate's under `prefs & 0x400000`. Ours draws none of these timers.
 
 *Who is in it*, in this order, all of it under `prefs & 0x40` (set in the 208 packets, as in `prefs::DEFAULT_PREFS`):
 
@@ -13523,7 +13524,7 @@ the same file with the hook and without.
 
 ## 125. The score list's lines and the time limit's clock, on the grid (item 5555)
 
-Run on both sides, nothing built. Two packets, each run1164's game with one thing changed, and each take's dump agrees
+Run on both sides; ~~nothing built~~ the clock built by item 5565 (§125.4), the lines not. Two packets, each run1164's game with one thing changed, and each take's dump agrees
 with run1164's on every common frame: **run2886**, the score list at `stat_mode` 0, and **run2887**, `victory` 4.
 
 ### 125.1 What makes each state
@@ -13583,10 +13584,45 @@ the World's.
 ### 125.3 What is not established
 
 - The chairs' clock (`victory` 5), the assassin's target line (`team_style` 2) and an offer's line: one reading
-  (§118.6), and no packet.
+  (§118.6), and no packet. Built as read (§125.4).
 - `stat_mode` 5, 6 and 7, which lay spots of other kinds, and a list of more than two lines: no packet.
 - The left edge's arithmetic: two widths were read and none computed.
 - What the left click's diplomacy screen does under a line: entered, not compared.
+
+### 125.4 Built: the column stands under every clock (item 5565)
+
+`frame/column.rs`'s `top` gains four terms, each read off `draw_timers@0080b060` at its own condition.
+
+| the term | px | the condition | ours has it as | its proof |
+| --- | --- | --- | --- | --- |
+| the time limit's clock (:560) | 44 | `victory` 4 | `lobby.victory` | run2887 |
+| the musical chairs' clock (:640) | 44 | `victory` 5 | `lobby.victory` | one reading |
+| the assassin's lines (:422 to :558), under `team_style` 2 | 16 | the seat has a target | a living leader but the seat | one reading |
+| | 16 | a living leader's target is the seat | that, and the seat living | |
+| | 16 | none: a blank, always | | |
+| an offer's lines (:1384 to :1625) | 16 a leader | living, not the seat; its `dip[seat].any_offer`; the seat's `dip[it]` asks a treaty, a good or an attack | `leaders.tribute` | one reading |
+| | 16 | one blank, with any line | | |
+
+**run2887: 300 cells to 0, and the 150 that named the neighbour to 0**, the other ten packets of the grid unmoved. Red
+first, as was a unit test a term, each through `column::laid`. `tools/recomp/column.py`'s rule holds the same terms: 216
+packets, 108 with a column, 434 buttons, 0 off.
+
+*The heights.* A clock is its icon's 39 and 5 (`draw_game_timer@0080a3c0`), and `interface.xml`'s eight `*_timer` icons are
+all 42 by 39. A line is 16: the three arms ask the rush rules' font and size, and that line's two are 32 on run854.
+
+*The assassin's needs no `start_list`.* `LeaderData::get_target@006da000` is the next living leader after one's own seat in
+that ring. With a rival living there is always one, and the living leader before the seat has the seat, so the count is
+the same under every permutation. **Whose names the lines say does need it**, and our start's permutation
+(`rondata::diff::start`) is not kept in `lobby.start_list`.
+
+**An offer's line is not seen in play, by the reading.** The actions of a treaty, a good and an attack asked of a slot
+each set `any_offer` and then call `Leader::clear_agree@006d1af0`, which zeroes it. What leaves it up is an attack asked
+of slot −1 (`Leader::action_attack@006d14e0`), and no caller read sends one. Of the 216 packets two hold a treaty on the
+table (run1575 and run2883, leaders 0 and 1), and `any_offer` is 0 both ways on both. So a deal proposed moves nothing in
+ours either, and a test says so through `action_treaty`.
+
+**What is not established**: the last two rows' heights and the chairs' on a packet; with no rival living, the blank under
+`team_style` 2 is a line of whatever font was last set, taken as 16; whether any path sends the slot −1.
 
 ## 126. Reserved for the next item on the client track
 
