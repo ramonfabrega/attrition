@@ -238,25 +238,29 @@ fn an_alliance_that_leaves_nobody_outside_it_ends_the_game() {
     assert_eq!(by[..3], [0, 0, 0], "by conquest");
 }
 
-/// **The count asks for an ally of either; the win asks for an ally of
-/// `this`** (`Leader::victory@006ec9b0:55`-`:68`). 1 is allied with 0 and
-/// not with 2: by 2's alliance with 0 nobody stands outside, and 2 wins,
-/// its first cascade step takes 0 with it, whose own cascade reaches 1.
-/// By slot order a leader met before its ally falls instead.
+/// **The count asks for an ally of either; the cascade asks for an ally of
+/// each winner in turn** (`Leader::victory@006ec9b0:55`-`:68`, whose gate is
+/// `leader_flags & 3 == 3` alone, and `Leader::defeat@006ecb00`'s guard,
+/// `& 0x40` alone: neither asks whether a leader has won). So where the
+/// allies of `this` are not each other's, a leader can win and then fall.
 #[test]
-fn a_leader_allied_with_one_side_alone_wins_by_the_cascade_s_order() {
+fn allies_of_one_side_alone_win_and_fall_by_the_cascade() {
+    let end = |s: &Sim, w: usize| (s.leaders.endgame[w].won, s.leaders.defeated[w]);
+    // 2 allies 0, whose other ally is 1. 2 wins, then 0, then 1, whose step
+    // defeats 2; back in 2's own step 1 is no ally and falls.
     let mut sim = four_at_peace();
     sim.leaders.defeated[3] = true;
     sim.set_diplo(2, 0, 2);
-    let end = |s: &Sim, w: usize| (s.leaders.endgame[w].won, s.leaders.defeated[w]);
-    assert_eq!([0, 1, 2].map(|w| end(&sim, w)), [(true, false); 3]);
+    assert!(sim.game_over());
+    let ends = [0, 1, 2].map(|w| end(&sim, w));
+    assert_eq!(ends, [(true, false), (true, true), (true, true)]);
 
-    // 0 allied with 1 alone, and 1 allies 2: 1's first step is 0.
+    // 2 allies 1, and 0 is met first: it falls before 1 can carry it.
     let mut sim = four_at_peace();
     sim.leaders.defeated[3] = true;
     sim.set_diplo(2, 1, 2);
-    assert_eq!(end(&sim, 0), (false, true), "0 is met ahead of 1, and falls");
-    assert_eq!([1, 2].map(|w| end(&sim, w)), [(true, false); 2]);
+    let ends = [0, 1, 2].map(|w| end(&sim, w));
+    assert_eq!(ends, [(false, true), (true, false), (true, false)]);
 }
 
 /// A set that changes nothing, a peace and a war end nothing.

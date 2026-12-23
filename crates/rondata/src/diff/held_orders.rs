@@ -98,9 +98,8 @@ const LASTING: i32 = 100;
 fn arm(was: &sim::Sim, is: &sim::Sim, cmds: &[Command]) -> &'static str {
     use sim::orders::Body;
     let deal = |s: &sim::Sim, a: i32, b: i32| s.leaders.tribute[a as usize].dip[b as usize];
-    let view = |s: &sim::Sim, a: i32, b: i32| {
-        (s.is_enemy(a as u8, b as u8), s.is_ally(a as u8, b as u8))
-    };
+    let view =
+        |s: &sim::Sim, a: i32, b: i32| (s.is_enemy(a as u8, b as u8), s.is_ally(a as u8, b as u8));
     let empty = sim::leaders::tribute::Diplomacy::default();
     let (cmd, before) = cmds.split_last().expect("a command");
     let objects = before.iter().rev().find_map(|c| match c {
@@ -686,10 +685,7 @@ fn talk(s: &sim::Sim, frame: i32, r: i32, step: i32) -> Vec<Order> {
         }),
         (2, 3) => {
             let both = |whom| vec![Command::Accept { who, whom }, Command::Reject { who, whom }];
-            return foe
-                .map(|whom| (frame, 0, both(whom)))
-                .into_iter()
-                .collect();
+            return foe.map(|whom| (frame, 0, both(whom))).into_iter().collect();
         }
         (3, 0) if calm.len() > 1 => peace.map(|whom| Command::Declare {
             who,
@@ -882,23 +878,85 @@ mod tests {
         name: FILE,
         sent: (802, 0x5e3d41d2455b038c),
         acts: [
-            ("patrol", 35, 2500, 2501, &[("a patrol given", 8), ("the air arm", 27)]),
-            ("form", 35, 2560, 2561, &[("formed, the patrol kept", 7), ("formed", 2), ("not formed", 26)]),
+            (
+                "patrol",
+                35,
+                2500,
+                2501,
+                &[("a patrol given", 8), ("the air arm", 27)],
+            ),
+            (
+                "form",
+                35,
+                2560,
+                2561,
+                &[
+                    ("formed, the patrol kept", 7),
+                    ("formed", 2),
+                    ("not formed", 26),
+                ],
+            ),
             ("halt", 35, 2620, 2621, &[("every order dropped", 35)]),
-            ("attack_ground", 36, 2100, 2101, &[("the ground arm", 29), ("nobody ordered", 6), ("the air arm", 1)]),
-            ("alarm", 7, 3440, 3441, &[("the bell", 4), ("the all-clear", 3)]),
+            (
+                "attack_ground",
+                36,
+                2100,
+                2101,
+                &[
+                    ("the ground arm", 29),
+                    ("nobody ordered", 6),
+                    ("the air arm", 1),
+                ],
+            ),
+            (
+                "alarm",
+                7,
+                3440,
+                3441,
+                &[("the bell", 4), ("the all-clear", 3)],
+            ),
             ("recall", 7, 3540, 3541, &[("the rally cleared", 7)]),
-            ("trade", 4, 21080, 21681, &[("nobody ordered", 2), ("a route given", 2)]),
-            ("launch_patrol", 32, 4540, 5741, &[("no plane ready", 19), ("a plane sent", 13)]),
-            ("flight", 32, 4600, 6401, &[("no plane ready", 29), ("a plane sent", 3)]),
+            (
+                "trade",
+                4,
+                21080,
+                21681,
+                &[("nobody ordered", 2), ("a route given", 2)],
+            ),
+            (
+                "launch_patrol",
+                32,
+                4540,
+                5741,
+                &[("no plane ready", 19), ("a plane sent", 13)],
+            ),
+            (
+                "flight",
+                32,
+                4600,
+                6401,
+                &[("no plane ready", 29), ("a plane sent", 3)],
+            ),
             ("treaty", 28, 844, 845, &[("asked", 28)]),
             ("tribute", 9, 2642, 2643, &[("offered", 9)]),
             ("accept", 27, 2644, 2645, &[("committed", 27)]),
             ("demand_tribute", 10, 840, 841, &[("offered", 10)]),
-            ("clear_tributes", 10, 842, 843, &[("the record cleared", 10)]),
+            (
+                "clear_tributes",
+                10,
+                842,
+                843,
+                &[("the record cleared", 10)],
+            ),
             ("clear_all", 10, 846, 847, &[("the record cleared", 10)]),
             ("propose_attack", 9, 3840, 3841, &[("asked", 9)]),
-            ("reject", 9, 3848, 3849, &[("refused, code 2", 3), ("refused, code 2, no proposal", 6)]),
+            (
+                "reject",
+                9,
+                3848,
+                3849,
+                &[("refused, code 2", 3), ("refused, code 2, no proposal", 6)],
+            ),
             ("declare", 9, 2040, 2041, &[("war", 9)]),
         ],
     };

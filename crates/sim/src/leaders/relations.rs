@@ -173,9 +173,16 @@ impl Sim {
     /// `Leader::init` writes `diplos` directly and runs no army
     /// ([`Sim::init_diplos`]).
     ///
+    /// - **An alliance that leaves nobody outside it ends the game**
+    ///   (`:116`-`:137`, item 5529): over the eight slots, each live leader
+    ///   (`leader_flags & 3 == 3`) that is neither of the two and allied
+    ///   with neither is counted; at none, `victory(this, 0, 0)` and
+    ///   `semaphore` bit 0x16, [`Sim::game_over`]'s, ahead of the armies.
+    ///   Only `TEAM_STYLE` 0, 8 and 11 let an alliance be made in play.
+    ///
     /// SEAM: the rest of the body — `eject_my_shit_from_his_ass`,
-    /// the third-party message, the alliance's victory test and
-    /// `recalc_borders` — is not carried here (`docs/LEADERS.md` §10.2).
+    /// the third-party message and `recalc_borders` — is not carried here
+    /// (`docs/LEADERS.md` §10.2).
     pub fn set_diplo(&mut self, a: Player, b: Player, level: i32) {
         let (x, y) = (a as usize, b as usize);
         if x >= self.leaders.at_war.len() || y >= self.leaders.at_war.len() || x == y {
@@ -209,6 +216,15 @@ impl Sim {
         for (p, q) in [(x, y), (y, x)] {
             self.leaders.at_war[p][q] = level == 0;
             self.leaders.allied[p][q] = level == 2;
+        }
+        if level == 2 {
+            let outside = (0..self.leaders.defeated.len().min(8))
+                .filter(|&k| k != x && k != y && self.leader_in_play(k as Player))
+                .any(|k| !self.is_ally(k as Player, a) && !self.is_ally(k as Player, b));
+            if !outside {
+                self.victory(a, crate::leaders::endgame::VICTORY_CONQUEST);
+                self.leaders.game_over = true;
+            }
         }
         if x < self.ai.armies.len() {
             self.armies_diplo_change(a);
