@@ -243,6 +243,36 @@ impl Camera {
         self.eye().1
     }
 
+    /// **The ground under a pixel**: what
+    /// `RenderWindow::mouse_to_xy_plane@007f16a0` answers on the plane
+    /// `z = 0`, its parallel arm, in its `f32` operations and their order
+    /// (item 5557, `docs/CLIENT_INPUT.md` §127): the whole pixel
+    /// `(px, py)` of a `size` window, no half added, and no bound. `x_tan`
+    /// is the half angle's sine over its cosine, as `BaseCamera`'s
+    /// constructor divides them; `y_tan` as that by `view_ratio` is an
+    /// assumption, and `view_ratio` is 1 on the one camera asked.
+    pub fn mouse_to_ground(&self, size: (i32, i32), px: i32, py: i32) -> (i32, i32) {
+        debug_assert!(self.parallel, "the perspective arm is not built");
+        let half = (self.angle * DEG) * 0.5;
+        let x_tan = (half as f64).sin() as f32 / (half as f64).cos() as f32;
+        let y_tan = x_tan * self.view_ratio;
+        let (px, py) = (px as f32, py as f32);
+        let x = ((px + px) / size.0 as f32 - 1.0) * (x_tan * self.parallel_distance);
+        let y = (1.0 - (py + py) / size.1 as f32) * (y_tan * self.parallel_distance);
+        let (q, t) = self.eye();
+        let turned = |p: [f32; 3]| q.map_or(p, |q| rotate_point(p, q));
+        let (near, far) = (turned([x, y, 0.0]), turned([x, y, 1.0]));
+        let mut d = [far[0] - near[0], far[1] - near[1], far[2] - near[2]];
+        let o = [near[0] + t[0], t[1] + near[1], t[2] + near[2]];
+        let n = d[1] * d[1] + d[0] * d[0] + d[2] * d[2];
+        if n != 0.0 && n != 1.0 {
+            let r = 1.0 / n.sqrt();
+            d = d.map(|v| v * r);
+        }
+        let k = -(o[2] / d[2]);
+        (cvtt(k * d[0] + o[0]), cvtt(k * d[1] + o[1]))
+    }
+
     /// `render_matrix`: world → camera space.
     pub fn render_matrix(&self) -> Mat4 {
         let (q, t) = self.eye();

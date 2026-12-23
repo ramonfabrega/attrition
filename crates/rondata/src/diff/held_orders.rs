@@ -1041,11 +1041,14 @@ mod tests {
     /// the body of the human's `patrol` (item 5546: units `0/21` to `0/27`,
     /// order 22, ours no range, theirs 14 each: `waypoint` 1, x 38,808 and
     /// 46,968, y 10,680 and 10,104, the group row 21, 0, 2,500,200, 0, 0).
-    /// The first parting is `leaders` on 3,843.
+    /// `leaders` 3,843 -> 5,682 with the pass that goes on past an ally (item
+    /// 5547: slot 2 to slot 0 on 3,842, `counteroffer[0]` ours 0, theirs 1;
+    /// slot 0's `dip[2].agree` ours 1, theirs 0). The first parting is
+    /// `leaders` on 5,682.
     const TAKE: crate::diff::held_out::Score = crate::diff::held_out::Score {
         states: 24_001,
         agreed: [
-            6337, 6342, 24001, 9997, 6702, 6337, 6337, 3843, 6438, 16816, 6580, 6337,
+            6337, 6342, 24001, 9997, 6702, 6337, 6337, 5682, 6438, 16816, 6580, 6337,
         ],
         first: &[
             ("units", (6337, Some(2800956879), 3858229866)),
@@ -1054,7 +1057,7 @@ mod tests {
             ("deaths", (6416, Some(2885566884), 3135320744)),
             ("groups", (6337, Some(3653753444), 2953697890)),
             ("guys", (6337, Some(2244746503), 245441638)),
-            ("leaders", (3843, Some(132536350), 2318817310)),
+            ("leaders", (5682, Some(980322706), 2866513216)),
             ("cities", (6436, Some(1233034360), 3465256034)),
             ("items", (6690, Some(1388127288), 1411195968)),
             ("goods", (6580, Some(498119192), 532722208)),
@@ -1064,12 +1067,13 @@ mod tests {
     };
 
     /// **Item 5529's file against the original** (run2877; pinned by item
-    /// 5546). It parted first on `units`, 2,501, by the same body; now on
-    /// `leaders`, 3,843, where [`TAKE`] does.
+    /// 5546). It parted first on `units`, 2,501, by the same body, then on
+    /// `leaders`, 3,843, by the same pass (item 5547); now on `leaders`,
+    /// 5,682, where [`TAKE`] does.
     const SECOND_TAKE: crate::diff::held_out::Score = crate::diff::held_out::Score {
         states: 24_001,
         agreed: [
-            6337, 6372, 24001, 9519, 7230, 6337, 6337, 3843, 6481, 13464, 6838, 6337,
+            6337, 6372, 24001, 9519, 7230, 6337, 6337, 5682, 6481, 13464, 6838, 6337,
         ],
         first: &[
             ("units", (6337, Some(602354899), 1988416276)),
@@ -1078,7 +1082,7 @@ mod tests {
             ("deaths", (6404, Some(2154003318), 4268649737)),
             ("groups", (6337, Some(1305161859), 605106305)),
             ("guys", (6337, Some(3292461730), 2364146899)),
-            ("leaders", (3843, Some(132536350), 2318817310)),
+            ("leaders", (5682, Some(760777465), 3226830503)),
             ("cities", (6481, Some(2604702251), 3060111879)),
             ("items", (6793, Some(2104242676), 2161914364)),
             ("goods", (6658, Some(1868607801), 478065081)),
@@ -1115,9 +1119,9 @@ mod tests {
         eprintln!("ORDERS FILE {run}: {got:?}");
         let (fails, drift) = held_verdict(pin, &got);
         for d in &drift {
-            eprintln!("ORDERS FILE DRIFT: {d} (printed, not held)");
+            eprintln!("ORDERS FILE {run} DRIFT: {d} (printed, not held)");
         }
-        assert!(fails.is_empty(), "{}", fails.join("; "));
+        assert!(fails.is_empty(), "{run}: {}", fails.join("; "));
         let parts = pin.first.iter().map(|f| f.1.0).min();
         assert!(parts > Some(FOUND.0), "past {FOUND:?}, as found");
     }

@@ -18474,7 +18474,7 @@ at 24,000.** The original has not played this file.
 
 ### 215.5 What is not established
 
-- **What the original does with any of these orders on this file**, past the first `patrol`: §215.6.
+- **What the original does with any of these orders on this file**, past the first `patrol`: §215.6, and an `accept`'s: §216.
 - Whether the window offers each order on the state it is sent on, `trade` excepted.
 - ~~`reject`'s other arm, a computer's own proposal refused (code 2 on one it made)~~, and `accept` of one: neither is
   entered by this file as far as the rule asks. Code 2 is the only arm this file enters (§215.3), on proposals of
@@ -18487,7 +18487,7 @@ at 24,000.** The original has not played this file.
 `the_orders_file_scores_as_pinned`. Item 5546 built the 2,501 row and pinned item 5529's file beside it (run2877,
 `the_second_orders_file_scores_as_pinned`).*
 
-**The first parting goes 1,721 → 2,481 → 2,501 → 3,843**, `leaders` twice, `units`, and `leaders` again (§216). `walls`
+**The first parting goes 1,721 → 2,481 → 2,501 → 3,843 → 5,682**, `leaders` twice, `units`, and `leaders` twice (§216). `walls`
 alone is whole.
 
 | state | the record | ours | the original | what it was |
@@ -18513,7 +18513,7 @@ alone is whole.
 | line | run2866, before → now | run2877, before → now |
 |---|---|---|
 | `units` | 2,501 → 6,337 | 2,501 → 6,337 |
-| `leaders` | 3,843 | 3,843 |
+| `leaders` | 3,843 → 5,682 (§216) | 3,843 → 5,682 |
 | `groups`, `guys`, `world` | 6,337 | 6,337 |
 
 **Not established**: a third point (an append under shift; ours holds two and neither file sends one), and the capacity
@@ -18523,12 +18523,40 @@ of an array whose order the original's pool recycled after such an append.
 that state changed with the two arms: walked now, the rule sends other packages, and no trade. The original has played
 the file as filed.
 
-## 216. Reserved for the next item on the parity track
+## 216. A computer answers its ally
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+*Item 5547, 2026-12-22. Against run2866 (item 5522's file), run2877 and run2878 (item 5529's). Pinned by
+`diff::held_orders`: `the_orders_file_scores_as_pinned`, `the_second_orders_file_scores_as_pinned`.*
+
+**`leaders` goes 3,843 -> 5,682 in both files.** The parting is slot 2's pass, not the `accept`'s handler, and it is the
+original's side that acted.
+
+| state | the record | ours, base | ours, built | the original |
+|---|---|---|---|---|
+| 3,843 | `leaders` 2, `counteroffer[0]` (`+0x314`, byte 780 of `who..ally_mask`) | 0 | 1 | 1 |
+| 3,843 | `leaders` 0, `dip[2].agree` (range 4, byte 0) | 1 | 0 | 0 |
+| 3,840 to 4,093 | every range of the twelve lines (run2878) | 2 a state from 3,843 | 0 | |
+| 5,681 | `leaders`, the line's sum | parted | equal | |
+
+- **The order.** On 3,842 slot 0 commits to its own proposal, an attack by slot 2 on slot 3. The commit sets
+  `agendas[0] |= 4` on slot 2, so slot 2's pass on slot 0 runs in the same tick, off its cadence. Ours reached it with
+  `dip[2].agree` 1 and `attacks[3]` 1, and returned, because slot 0 is its ally.
+- **The arm** (`docs/LEADERS.md` §8.7): `Leader::diplomacy@006bc950` clears `aggression`
+  at an ally and goes on. The attack on a leader at peace prices below 0, halved for an ally, so the need is over 0 with
+  nothing given: a counteroffer, and both agreements withdrawn. No draw.
+
+### 216.1 The next leaf
+
+`leaders` on 5,682, in both files (ours 760777465, the original 3226830503 in run2877). It is each file's first
+parting. run2879 (5,678 to 6,587) holds its ranges, taken after this item landed.
+**Supposition**: on 5,681 slot 2's pass on slot 7 is forced. Slot 7, a computer and no ally, has demanded 600 of good 2
+and committed. A need with a give of mine is `6c035d`, which this crate leaves as the SEAM `need_with_give`
+(`docs/LEADERS.md` §8.2). It may draw. Not built.
+
+### 216.2 What is not established
+
+- Whether 5,682 is that arm: this item printed our own pass, and did not read run2879.
+- The rest of the allied arm on any game: `docs/LEADERS.md` §8.6.
 
 ## 217. Reserved for the next item on the parity track
 
