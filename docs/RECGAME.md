@@ -4178,8 +4178,8 @@ test red.
 
 **What is not established.** The list arm (a ring past 9) is not built and no caller asks for it. The tie rule
 (`<=`, so the later camp in the circle's order wins) is read from the listing, and no diff has a tie in it.
-`Search::valid_filter`'s `FILTER_TYPE` arm is taken as the type's `is`, which no unit answers for a building
-ident.
+~~`Search::valid_filter`'s `FILTER_TYPE` arm is taken as the type's `is`, which no unit answers for a building
+ident.~~ It is `is(type, 1)`, the type itself (§238).
 
 ## 20.2 Row 61 on 3938: the Gun Mahout bears from its howdah (items 5015, 5020)
 

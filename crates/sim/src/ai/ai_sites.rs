@@ -351,13 +351,18 @@ impl Sim {
     /// A unit in the Citizen line (the seam for `type == PEASANTS ||
     /// type == PEASANTSKOREAN`).
     fn unit_is_citizen(&self, u: usize) -> bool {
+        self.unit_is_the_citizen(u, false)
+    }
+
+    /// `ObjectData::is(PEASANTS, strict)`.
+    fn unit_is_the_citizen(&self, u: usize, strict: bool) -> bool {
         let Some(root) = self.citizen_root() else {
             return false;
         };
         self.units[u]
             .ty
             .and_then(|r| self.tables.unit_types[r].tree)
-            .is_some_and(|t| self.tables.tech_tree.is(t, root, false))
+            .is_some_and(|t| self.tables.tech_tree.is(t, root, strict))
     }
 
     /// The build record of a city level, by ident.
@@ -714,7 +719,8 @@ impl Sim {
             let mut best: Option<i32> = None;
             for u in 0..self.units.len() {
                 let x = &self.units[u];
-                if x.owner != who || !x.alive() || !self.unit_is_citizen(u) {
+                // `6cd822`: `FILTER_TYPE 0x32`, strict (item 5593).
+                if x.owner != who || !x.alive() || !self.unit_is_the_citizen(u, true) {
                     continue;
                 }
                 let d = vector_dist(x.pos.x - centre.x, x.pos.y - centre.y);

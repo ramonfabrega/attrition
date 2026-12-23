@@ -671,7 +671,8 @@ impl Sim {
     /// `mov eax, 1` on the air orders, 0 on the base) asks
     /// `ObjectsData::find_unit@0065ca80(x, y, SEARCH_ALL, −1, 0x180, 1,
     /// FILTER_TYPE, its type, 0, FILTER_NOT_ME, o, who)` for the nearest
-    /// unit of its own type within `0x180`. Found, the pair are put 48
+    /// unit of its own type, strictly, within `0x180`: a Helicopter and an
+    /// Attack Helicopter pass (item 5593). Found, the pair are put 48
     /// apart along the bearing from it to this one: `project(find_angle(me
     /// − it), 0x30)`, this one by half the vector (`sar`, toward zero)
     /// and the other by the whole of it, each through `WorldData::restrict`
@@ -736,8 +737,9 @@ impl Sim {
 
     /// `ObjectsData::find_unit` as the separation calls it: every
     /// player's units (leaders below 8), alive and on the map, of the
-    /// unit's own type by `ObjectData::is(type, 0)`, not the unit itself,
-    /// within `range` by `vector_dist`, the last of a tie. The list walk
+    /// unit's own type by `ObjectData::is(type, 1)` (`FILTER_TYPE`'s arm,
+    /// `67dbc3`: the type or its nation's graft, never the line; item 5593,
+    /// `docs/RECGAME.md` §238), not the unit itself, within `range` by `vector_dist`, the last of a tie. The list walk
     /// (while `total_units` is under `circle_radius[ring]`) is each
     /// leader's units in `o` order; the circle walk the ring's cells in
     /// circle order, each cell's chain from its head.
@@ -753,7 +755,7 @@ impl Sim {
             }
             let same =
                 x.ty.and_then(|t| self.tables.unit_types[t].tree)
-                    .is_some_and(|t| self.tables.tech_tree.is(t, mine, false));
+                    .is_some_and(|t| self.tables.tech_tree.is(t, mine, true));
             if !same {
                 return None;
             }

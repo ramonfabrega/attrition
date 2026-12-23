@@ -99,9 +99,14 @@ Six things worth saying about that:
 - **Everything after the ally test is asked at the centre of the good's
   cell**, `c * 0x300 + 0x180`, not at the good's own point. A good near a
   cell edge is searched around from up to a third of a cell away.
-- **The type filter is exact.** `FILTER_TYPE` compares `TypeData.type`, the
-  `TypeIndex` the three ids above name, so a Fur Trapper does not keep a
-  Merchant off a good and a Dutch Merchant does not keep a Fur Trapper.
+- **The type filter is strict, and it takes a graft.** ~~`FILTER_TYPE`
+  compares `TypeData.type`, so a Fur Trapper does not keep a Merchant off a
+  good.~~ It asks the sibling `is(my type, 1)` (`67dbc3`, item 5593,
+  `docs/RECGAME.md` §238): its own type, or the type it grafts while that is
+  no unique unit. The Fur Trapper (400) and the Armed Merchant (62) graft the
+  Merchant (61), so either keeps a Merchant off a good; a Merchant keeps
+  neither of them off, nor does one of the two the other. A reading of the
+  listing: no capture has one leader with two of the three.
 - **"Ordered" is literal, twice over** — §2.2.1.
   `ObjectsData::find_unit_ordered@0065bc40` requires the candidate to hold
   a **move-family** order (`{1, 2, 3, 4, 0x12, 0x13, 0x15}`,
@@ -518,7 +523,7 @@ that ends it and the recovery after:
   diff-backed (§2.2.1) — it is the whole of the second merchant's pick —
   but all three answer "nothing" on run54's frame 6354, so the reading is
   still what says they are asked at the cell centre rather than at the
-  good, and what says the type filter is exact.
+  good, and what says the type filter is strict (item 5593's listing).
 - the ally test on the good's cell, and the ocean-bit equality. East
   Indies' two rares are unowned land.
 - ~~the rotation~~ — **diff-backed since 2026-09-02**, through the second

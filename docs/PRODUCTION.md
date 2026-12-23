@@ -1725,12 +1725,15 @@ unit_flags & 0x20, +0x8 & 1, inside_up < 0
   and the front order none or not is_air (UnitOrder vslot +0x30:
       `mov eax, 1` on the air orders, Window::get_button's 0 on the base)
 v = find_unit(x, y, SEARCH_ALL, −1, 0x180, 1, FILTER_TYPE, type, 0,
-              FILTER_NOT_ME, o, who)                 # the nearest, ties last
+              FILTER_NOT_ME, o, who)                 # is(type, 1); the nearest, ties last
 (dx, dy) = project(find_angle(me − v), 0x30)          # ECX the angle, EDX 48
 me → restrict(me + (dx, dy) / 2)   set_new_location(·, ·, 1, 1)   # sar: toward 0
 v  → restrict(v − (dx, dy))        set_new_location(·, ·, 1, 1)
 unit_masks &= ~0x10
 ```
+
+**The search is for the type itself, not its line** (item 5593, `docs/RECGAME.md` §238, diff-backed by rows 2029 and
+2027): `FILTER_TYPE`'s arm asks `is(type, 1)`, so a Helicopter and an Attack Helicopter pass and two of one type part.
 
 Units work in `o` order, and the exit's own `work` runs inside
 `come_out`, so on 2674 `0/12` steps and pushes `0/11`; on 2675 `0/11`

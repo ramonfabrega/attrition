@@ -453,6 +453,10 @@ followed to the type whose `from` is negative, and that type's own index.
 The fourth melee's Fluyt (`TI` 332) and Aegis Cruiser (`TI` 330) both root
 at the Bark (323) on run1487's packet, so the cruiser bound for a cell
 refuses it to the Fluyt; diff-backed by `sea_melee_first_parting`.
+**The sibling is asked `is(that root, 0)`** (`67dbf5`, item 5593,
+`docs/RECGAME.md` §238), not for its own root: a nation's rung that grafts
+the root (the Scout 70 on the Scout 69) answers it too, and the root's line
+does not answer for the graft. That half is a reading; no capture has it.
 
 ### 8.2 The danger term was routed to zero, and Great Lakes paid a hundred frames for it
 
