@@ -627,6 +627,13 @@ fn cases(s: &Stage) -> Vec<Case> {
         eject_who: -1,
     };
     add("eject_all, the city", no(), on(&["city"]), eject);
+    let back = C::EjectAll {
+        back_to_work: 1,
+        who: -1,
+        eject_o: -1,
+        eject_who: -1,
+    };
+    add("eject_all, back to work", no(), on(&["city"]), back);
     add("scramble, an Airbase", no(), on(&["airbase"]), C::Scramble);
     add("form, a button", no(), on(&["catapult", "scout"]), form(2));
     add(

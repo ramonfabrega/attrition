@@ -1631,7 +1631,7 @@ fn issue(line: &Staged, play: i32, built: &mut Built, done: &mut Applied) {
             objects,
         }) => crate::input::group_garrison(built, who, &objects, ox, whom, 2),
         Some(Issued::Eject { who, buildings }) => {
-            crate::input::group_eject_all(built, who, &buildings)
+            crate::input::group_eject_all(built, who, &buildings, 0)
         }
         // `@form` is `issue_form@00941580` with `QUEUE_NEW`, a `group`
         // and a `form`, whose entry is [`crate::input::group_form`] (item

@@ -1104,15 +1104,16 @@ pub fn group_gather(built: &mut Built, who: i32, objects: &[i16], ox: i32, queue
 /// A `group` of buildings (0x00) and the `eject_all` (0x1a) behind it —
 /// `CommandPackage::process_eject_all@00947fe0`'s one call,
 /// `Group::action_eject_all(g, back_to_work, who, eject_o, eject_who)`
-/// ([`sim::Sim::action_eject_all`]), with the Eject button's `back_to_work
-/// 0, who −1, eject_o −1, eject_who −1` (`docs/GOLDEN.md` §21).
+/// ([`sim::Sim::action_eject_all`]), with `who −1, eject_o −1, eject_who
+/// −1`: the Eject button's `back_to_work` 0 (`docs/GOLDEN.md` §21), Back to
+/// Work's 1 (item 5577, `docs/CLIENT_INPUT.md` §131).
 ///
 /// SEAM: the command's `process_group` pushes the building group into the
 /// pool, which this crate's pool of units does not hold; no capture on
 /// file pushes a group after an eject.
 ///
 /// Returns the number of the player's live buildings named.
-pub fn group_eject_all(built: &mut Built, who: i32, buildings: &[i16]) -> usize {
+pub fn group_eject_all(built: &mut Built, who: i32, buildings: &[i16], back_to_work: i32) -> usize {
     let player = who as sim::Player;
     let list: Vec<usize> = buildings
         .iter()
@@ -1122,7 +1123,10 @@ pub fn group_eject_all(built: &mut Built, who: i32, buildings: &[i16]) -> usize 
         return 0;
     }
     built.sim.command().push_command_buildings(player, &list);
-    built.sim.command().action_eject_all(player, &list, -1, -1);
+    built
+        .sim
+        .command()
+        .action_eject_all(back_to_work, player, &list, -1, -1);
     list.len()
 }
 
@@ -2192,10 +2196,22 @@ impl Stream {
             }
             Command::Halt => group_halt(built, it.who, &objects),
             // **Item 5530's four** (`docs/RECGAME.md` §214.6). An
-            // `eject_all` that names another player's building, or sends
-            // the Citizens alone back to work, is not carried.
+            // `eject_all` that names another player's building, or a group
+            // of units told to send the Citizens alone back to work, which
+            // no button writes (`Options::do_back_to_work@0071c350` asks
+            // for buildings), is not carried.
             Command::SiegeAttack { ox, whom, queued } => {
                 group_siege_attack(built, it.who, &objects, *ox, *whom, *queued)
+            }
+            Command::EjectAll {
+                back_to_work,
+                who,
+                eject_who,
+                ..
+            } if (*who < 0 || (*eject_who < 0 && *who == it.who))
+                && led_by_a_building(built, it.who, &objects) =>
+            {
+                group_eject_all(built, it.who, &objects, *back_to_work)
             }
             Command::EjectAll {
                 back_to_work: 0,
@@ -2203,11 +2219,7 @@ impl Stream {
                 eject_who,
                 ..
             } if *who < 0 || (*eject_who < 0 && *who == it.who) => {
-                if led_by_a_building(built, it.who, &objects) {
-                    group_eject_all(built, it.who, &objects)
-                } else {
-                    group_eject_units(built, it.who, &objects)
-                }
+                group_eject_units(built, it.who, &objects)
             }
             Command::Scramble => group_scramble(built, it.who, &objects),
             Command::StopSpell => stop_spell(built, it.who, &objects),

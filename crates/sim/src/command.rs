@@ -441,13 +441,14 @@ impl Command<'_> {
     /// [`Sim::action_eject_all`] (`groups/group/actions.rs`).
     pub fn action_eject_all(
         &mut self,
+        back_to_work: i32,
         who: Player,
         buildings: &[usize],
         eject_who: i32,
         cmd_who: i32,
     ) {
         self.sim
-            .action_eject_all(who, buildings, eject_who, cmd_who)
+            .action_eject_all(back_to_work, who, buildings, eject_who, cmd_who)
     }
 
     /// [`Sim::action_gather_point`] (`cities/rally.rs`).

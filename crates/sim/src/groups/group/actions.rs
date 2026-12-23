@@ -1722,13 +1722,18 @@ impl Sim {
     /// back_to_work == 0)`, which for a building on the map defers:
     /// [`Sim::eject_contents`], one squad a frame from the head.
     ///
-    /// SEAMS: `back_to_work`'s type filter (`0x32`, the citizens) and the
-    /// immediate path it takes; the `eject_o`/`eject_who` arm that pulls one
+    /// **With `back_to_work` 1** (item 5577, `docs/CLIENT_INPUT.md` §131.3)
+    /// it is `eject_contents(0, PEASANTS, 0, 0)`, the all-clear's own call:
+    /// the Citizens and Militia out at once with their orders kept
+    /// ([`Sim::eject_citizens_now`]), everyone else left inside.
+    ///
+    /// SEAM: the `eject_o`/`eject_who` arm that pulls one
     /// player's units out of another's building. A group of one boat, with
     /// the two types (`0x140`, `0x13e`) that die when emptied, is
     /// [`Sim::boat_eject_all`] (item 3521).
     pub fn action_eject_all(
         &mut self,
+        back_to_work: i32,
         who: Player,
         buildings: &[usize],
         eject_who: i32,
@@ -1746,7 +1751,10 @@ impl Sim {
             ) {
                 continue;
             }
-            self.eject_contents(b, false);
+            match eject_all_terms(back_to_work) {
+                (ty, _) if ty < 0 => self.eject_contents(b, false),
+                _ => self.eject_citizens_now(b),
+            }
         }
     }
 
