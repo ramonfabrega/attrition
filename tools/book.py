@@ -1045,7 +1045,7 @@ def run_refusals(text, tree):
         line = text.count('\n', 0, m.start()) + 1 if m else '?'
         out.append(f'docs/QUEUE.md:{line} names run{n}, and {RUNS_MD}{tree.where()} files no `## run{n}` section: '
                    f'queueledger.py\'s unfiled_runs ({at}) reds the gate\'s pins step. Say it is to come where it '
-                   f'is named (`run{n} reserved`, `the next run {n}`), or file it')
+                   f'is named (`run{n} reserved`, `the next run {n}`, `run{n} is <a live item>\'s`), or file it')
     return out
 
 

@@ -199,6 +199,18 @@ class ARunTheQueueNamesIsFiled(unittest.TestCase):
         queue = 'a ranges take from 10,943 (run2508 reserved); the next run 2509.'
         self.assertEqual(queueledger.unfiled_runs(queue, self.RUNS, lambda n: n == 2508), ([], [2508]))
 
+    def test_a_run_said_to_be_a_live_item_s_is_to_come_and_owed_once_it_leaves(self):
+        # The tranche of 2026-12-22's lanes line, each as it was written.
+        # The first read as filed because item 5533's landing had filed it.
+        queue = ("**The lanes** (notes in `seat-1223/`; run2873 is 5533's). And run2874 is 5539's.\n\n"
+                 '5533. **a city** (a rules item).\n\n5539. **a bonus** (a rules item).\n')
+        self.assertEqual(queueledger.unfiled_runs(queue, self.RUNS), ([], []))
+        self.assertEqual(queueledger.unfiled_runs(queue, self.RUNS, lambda n: n == 2874), ([], [2874]))
+        self.assertEqual(queueledger.unfiled_runs(queue.replace('5539. **', '5540. **'), self.RUNS), ([2874], []))
+        # A take that is the item's is a take made.
+        self.assertEqual(queueledger.unfiled_runs(queue.replace("5539's.", "5539's ranges."), self.RUNS),
+                         ([2874], []))
+
     def test_a_take_named_as_made_is_owed_its_section(self):
         # The pass took run2508 and rewrote the item to name it as made.
         queue = '5306. **row 31** (run2494 the score\'s take; run2508 its ranges from 10,943).'

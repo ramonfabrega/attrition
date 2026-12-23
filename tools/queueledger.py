@@ -274,15 +274,20 @@ def unresolved_parks(cited, index_text, journals):
 
 def named_runs(text):
     """The runs a queue names, each with whether the queue says it is to
-    come: `run2508 reserved`, `the next run 2509`.
+    come: `run2508 reserved`, `the next run 2509`, or `run2874 is 5539's`
+    with nothing after it while item 5539 is live here: the run is the
+    lane's to make, and the item leaving makes it owed.
     A twin's letter is its number's (`run1561a` is run 1561), as
     `docs/RUNS.md`'s headings have it. One mention that says "to come" is
     enough: a reserved run is named again wherever its item is.
     """
     out = {}
+    live = set(re.findall(r"(?m)^(\d{3,5})\. \*\*", text))
     for m in re.finditer(r"\brun ?(\d{3,4})(?!\d)", text):
+        whose = re.match(r"[a-z]?\s+is\s+(\d{3,5})'s(?=\s*(?:[.,;:)]|$))", text[m.end():m.end() + 24])
         to_come = bool(re.match(r"[a-z]?\s+reserved\b", text[m.end():m.end() + 12])
-                       or re.search(r"\bnext\s+$", text[max(0, m.start() - 8):m.start()]))
+                       or re.search(r"\bnext\s+$", text[max(0, m.start() - 8):m.start()])
+                       or (whose and whose.group(1) in live))
         out[int(m.group(1))] = out.get(int(m.group(1)), False) or to_come
     return out
 
