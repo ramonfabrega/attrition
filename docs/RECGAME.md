@@ -19133,7 +19133,8 @@ On 2,701 the purse held 39 timber against 40, and on 2,901 the Dock was not fini
 - Tests: `the_newest_of_a_line_is_past_an_upgrade_the_player_cannot_have` (sim) and
   `row_2031_s_industrial_script_counts_shipyards_on_run2898`.
 
-**Not established**: the same arm on a unit's line, which is read from the one listing. CLOSEDROWS
+**Not established**: the same arm on a unit's line, which is read from the one listing. No other
+scored row moves with it (`held_out_games_score`, 207 of 207), so none is known to enter it with a different answer.
 
 ## 228. Reserved for the next item on the parity track
 
