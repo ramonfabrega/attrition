@@ -1336,6 +1336,17 @@ pub(crate) fn eject_all_own_arm(group_player: i32, eject_who: i32, cmd_who: i32)
     (eject_who < 0 && cmd_who == group_player) || cmd_who < 0
 }
 
+/// What that arm asks of `Object::eject_contents`, `(type, clear)`: the Eject
+/// button's every passenger (−1), its orders cleared; Back to Work's `PEASANTS`
+/// alone, orders kept (`docs/CLIENT_INPUT.md` §131.3).
+pub(crate) fn eject_all_terms(back_to_work: i32) -> (i32, i32) {
+    if back_to_work == 0 {
+        (-1, 1)
+    } else {
+        (crate::spells::cast::PEASANTS, 0)
+    }
+}
+
 /// One building of that arm: alive, then holding a squad, then no hangar —
 /// the original asks `num_inside` and `can_carry(AIR)` only as far as the
 /// answer needs, so the two are closures.

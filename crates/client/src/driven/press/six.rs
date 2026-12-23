@@ -4,8 +4,8 @@
 //! objects are named as the stage's.
 use super::*;
 
-/// J, `\` and G: held here, on `six_orders.py`'s rows.
-pub(super) const ENTRIES: [usize; 3] = [188, 190, 329];
+/// J, shift J, `\` and G: held here, on `six_orders.py`'s rows.
+pub(super) const ENTRIES: [usize; 4] = [188, 189, 190, 329];
 
 const J: i32 = 0x4a;
 const G: i32 = 0x47;
@@ -37,8 +37,10 @@ pub(super) fn renamed(hex: &str, names: &[(i16, i16, i16)]) -> Vec<Command> {
 }
 
 const EJECT: &str = "1a00000000ffffffffffffffffffffffff";
+/// Shift J's: `back_to_work` 1 (item 5577, §131).
+const WORK: &str = "1a01000000ffffffffffffffffffffffff";
 
-/// **The three keys, 26 presses of the original's**: `(the selection, the
+/// **The four keys, 45 presses of the original's**: `(the selection, the
 /// key, the package; empty where it sends none)`. A decided game sends none
 /// on any of them (the same run).
 fn table() -> Vec<(&'static str, i32, String)> {
@@ -56,6 +58,14 @@ fn table() -> Vec<(&'static str, i32, String)> {
         ("foreign", J, String::new()),
         ("barge", J, format!("0001000100{EJECT}")),
         ("fleet", J, format!("0001000100{EJECT}")),
+        ("none", J | S, String::new()),
+        ("citizen", J | S, String::new()),
+        ("capital", J | S, format!("000100d007{WORK}")),
+        ("airbase", J | S, format!("000100d107{WORK}")),
+        ("both", J | S, format!("000200d007d107{WORK}")),
+        ("foreign", J | S, String::new()),
+        ("barge", J | S, String::new()),
+        ("fleet", J | S, String::new()),
     ];
     for (m, slot) in [(0, "ff"), (S, "fb"), (C, "f6"), (S | C, "fb")] {
         t.extend([
@@ -162,5 +172,5 @@ fn eject_scramble_and_stop_spell_write_the_original_s_packages() {
         2 * rows.len(),
         wrong.join("\n")
     );
-    assert_eq!(rows.len(), 37);
+    assert_eq!(rows.len(), 45);
 }

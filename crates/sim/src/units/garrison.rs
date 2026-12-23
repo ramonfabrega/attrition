@@ -175,6 +175,23 @@ impl Sim {
         )
     }
 
+    /// **Whether a building lays Back to Work** (item 5577,
+    /// `docs/CLIENT_INPUT.md` §131.1), `BuildOut::make_options@00629ed0`'s
+    /// `OPTION_BACK_TO_WORK`: `count_inside(COUNT_TYPE, ·)` of the Citizen
+    /// (`0x32`) or the Militia (`0x42`), and a type with an attack
+    /// (`+0x1e8`).
+    pub fn lays_back_to_work(&self, b: usize) -> bool {
+        use crate::spells::cast::{MILITIA, PEASANTS};
+        let armed = self.buildings[b]
+            .ty
+            .is_some_and(|t| self.tables.build_types[t].attack != 0);
+        let holds = |ti| {
+            let inside = &self.buildings[b].garrison;
+            inside.iter().any(|&u| self.unit_is_index(u, ti))
+        };
+        armed && (holds(PEASANTS) || holds(MILITIA))
+    }
+
     /// `ObjectData::num_inside(1)`: squads inside.
     pub fn squads_inside(&self, b: usize) -> i32 {
         inside_count(

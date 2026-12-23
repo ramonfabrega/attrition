@@ -331,8 +331,13 @@ pub fn selected(
             ),
     );
     // Item 5564: the garrison's way out (the export's line 854), a city's
-    // with somebody inside it.
-    if village && sim.num_inside(gi) != 0 {
+    // with somebody inside it, and item 5577's Back to Work ahead of it
+    // (line 852). The block is any building's but a Market's and a hangar's
+    // (`docs/CLIENT_INPUT.md` §131.1); the bar lays no Tower's or Fort's yet.
+    if village && sim.squads_inside(gi) != 0 {
+        if sim.lays_back_to_work(gi) {
+            adds.push(Slot::typeless(crate::input::OPTION_BACK_TO_WORK, (1, 3)));
+        }
         adds.push(Slot::typeless(crate::input::OPTION_EJECT_ALL, (2, 3)));
     }
     if village || market {

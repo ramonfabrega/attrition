@@ -13903,11 +13903,12 @@ package.
 ### 128.4 What is not established
 
 - **`siege_attack`, `chat_set` and `ping`**: not built. The alt right click still sends `attack`.
-- **Shift J** (entry 189, option 30) writes `eject_all` with `back_to_work` 1 on buildings (run). Ours answers nothing:
-  the stream skips that form by name (`docs/RECGAME.md` §214.6).
+- ~~**Shift J** (entry 189, option 30) writes `eject_all` with `back_to_work` 1 on buildings (run). Ours answers nothing:
+  the stream skips that form by name (`docs/RECGAME.md` §214.6).~~ Built, §131.2 and §131.3.
 - **A Carrier's `\`** mints the original's `unqueue`, and our stream drops it: its arm looks for a building (5564a).
 - **The Airbase's own button** (option 43 at (0, 3)): the bar lays no Airbase's cells yet. The key alone sends it.
-- **The city's eject button**: its cell is a reading. No packet read here holds a garrisoned city selected.
+- ~~**The city's eject button**: its cell is a reading. No packet read here holds a garrisoned city selected.~~ Run,
+  §131.1.
 - The `unqueue` of a unit carries whatever the caller left as its `type`; 0 on this packet.
 
 ## 129. A solo game stops under a modal window, and two arms of its end (item 5575, `docs/CLIENT_FIDELITY.md` F38, F41)
@@ -14022,12 +14023,69 @@ corner (`minimap::origin`) serves what asked the quad for it: the bar, the blips
   127,347.4 at 90 cells). They reach depth alone.
 - ~~**The minimap under a pick** (the ledger's other row): not built here.~~ Built, §134.
 
-## 131. Reserved for the next item on the client track
+## 131. Back to Work: the garrison's second cell, shift J, and what the order does (item 5577, ledger A-19)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+*Item 5577, 2026-12-23. The cells and the packages are runs of the original on run1164's packet; the order's effect is the
+swept walk of `Group::action_eject_all@00710b40` and the all-clear's own ejection, which the dumps already hold.*
+
+### 131.1 Which building lays which cell, run
+
+`tools/recomp/eject_cells.py` pokes the capital's type and one figure inside it, and runs `BuildOut::make_options@00629ed0`:
+79 cases, all returned (`~/ron-data/eject-cells/run1164.tsv`). `OPTION_BACK_TO_WORK` (30) is at (1, 3), `OPTION_EJECT_ALL`
+(31) at (2, 3), and nobody inside lays neither.
+
+| the building | a Citizen or a Militia inside | a Scholar or a soldier inside |
+|---|---|---|
+| a city, a Tower, a Stockade, a Fort, a Fortress, a Redoubt, a Red Fort | 30 and 31 | 31 |
+| a Farm, a University, an Oil Well, a Barracks, a Stable, a Market | 31 | 31 |
+| an Airbase, a Missile Silo | neither | neither |
+
+- **Back to Work asks for a type with an attack** (`+0x1e8`) and counts the types `0x32` and `0x42` by line. **`0x42` is the
+  Militia**: the ledger's row said a Scholar, and a Scholar inside lays 31 alone.
+- **A Market lays 31 too.** The export's `is(0x1b4)` at :831 reads as a gate that keeps it out, and the run lays the cell. No
+  unit garrisons in one, so nothing rests on it.
+- **The selection's `COUNT_GARRISON` is the block's second way in**: an empty city lays 31 while another building of the same
+  selection holds somebody, whoever that is, and never 30, which counts the building's own.
+
+Ours lays both for a city selected alone (`Sim::lays_back_to_work`), on the squads inside (`num_inside(1)`), so a decoy
+alone inside now lays the eject button, where the population count read 0.
+
+### 131.2 The packages, run
+
+Shift J is entry 189, kind −1, option 30, `Options::do_back_to_work@0071c350`: `can_activate`, then a group **of
+buildings**, whatever stands inside. `six_orders.py`'s filed rows hold it on twelve selections:
+
+| selection | shift J, live |
+|---|---|
+| the capital, an Airbase, both | the `group` and `1a`, `back_to_work` 1, three −1 |
+| nothing, a Citizen, a Barge, a Fleet, another slot's object | nothing |
+
+A Barge's J writes the eject and its shift J nothing. The cell's press is the same arm. `driven::press::six` presses eight of
+them live and decided: 3 of its 90 presses red before, 0 now. **P21 moves 316 of 360 → 317**, `UNANSWERED` 44 → 43.
+
+### 131.3 What the order does
+
+`action_eject_all` asks each building `eject_contents(0, −1, 0, 1)` for the eject button and `eject_contents(0, 0x32, 0, 0)`
+for Back to Work. A type that is not negative is **immediate**: no `0x4000`, no squad a frame.
+
+- Down the chain from the head, a Citizen `repath`s and comes out **with its orders kept**; a Militia comes out with the
+  Civilian cast at the front; anyone else stays. The first that finds no spot ends the walk.
+- Run on the packet with `come_out` answered: a soldier ahead of a Citizen is passed over and the Citizen asked, and a
+  soldier alone asks nobody; under `back_to_work` 0 nobody is asked and `+0x60` reads `0x4000`.
+- It is the call the city's all-clear makes, so ours is `Sim::eject_citizens_now`, built for the alarm. The two part on the
+  Militia alone: the all-clear casts them back before it ejects.
+
+`driven::orders` holds it by a press: a Citizen on a Farm goes in at the city's alarm, a Hoplite stands inside with it, and
+the cell brings the Citizen out with its GATHER order while the Hoplite stays. The eject button's press empties the city of
+both. With the type filter taken out (−1 for `0x32`) that test and the function's sweep are both red.
+
+### 131.4 What is not established
+
+- **The bar lays no Tower's or Fort's cells at all**, so neither button shows there; J and shift J act on them (5577a).
+- **Two buildings selected** lay no cells in ours, so `COUNT_GARRISON`'s arm has none either (5577a).
+- The order is on no recording and in no scored game: its effect on the original's own state past `come_out` is the
+  all-clear's, not a run of this order.
+- The acknowledgement (`S_BACK_TO_WORK_ACK`) is not played.
 
 ## 132. The pointer under a revealed map (item 5578, ledger A-19, parked 5556a)
 
