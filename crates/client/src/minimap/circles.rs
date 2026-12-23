@@ -65,26 +65,25 @@ pub fn centre(size: (i32, i32), extent: (i32, i32), x: i32, y: i32) -> (i32, i32
     let w = x * m[3] + y * m[7] + m[15];
     let nx = (x * m[0] + y * m[4] + m[12]) / w;
     let ny = (x * m[1] + y * m[5] + m[13]) / w;
-    let q = super::quad(size);
-    let (qw, qh) = ((q[1].0 - q[3].0) as f32, (q[2].1 - q[0].1) as f32);
+    let (left, top) = super::origin(size);
+    let (qw, qh) = (super::WINDOW.0 as f32, super::WINDOW.1 as f32);
     let round = |v: f32| v as i32 + i32::from(v - (v as i32) as f32 >= 0.5);
     (
-        q[3].0 + round((nx + 1.0) * qw * 0.5),
-        q[0].1 + round((1.0 - ny) * qh * 0.5),
+        left + round((nx + 1.0) * qw * 0.5),
+        top + round((1.0 - ny) * qh * 0.5),
     )
 }
 
 /// The radius in pixels of a world radius `r` on a map `cells` wide.
-pub fn radius(size: (i32, i32), cells: i32, r: i32) -> f32 {
-    let q = super::quad(size);
+pub fn radius(cells: i32, r: i32) -> f32 {
     let span = (cells * 0x300) as f32 * f32::from_bits(ROOT_TWO);
-    ((q[1].0 - q[3].0) * r) as f32 / span
+    (super::WINDOW.0 * r) as f32 / span
 }
 
 /// Whether `(x, y)` lies in either of the quad's triangles
 /// (`translated_verts` 0-1-2, then 3-4-5), edges inclusive.
-fn inside(size: (i32, i32), x: f32, y: f32) -> bool {
-    super::triangles(size).iter().any(|t| {
+fn inside(size: (i32, i32), extent: (i32, i32), x: f32, y: f32) -> bool {
+    super::triangles(size, extent).iter().any(|t| {
         let [(a, _), (b, _), (c, _)] = *t;
         let det = (b.0 - a.0) * (c.1 - a.1) - (c.0 - a.0) * (b.1 - a.1);
         let s = ((x - a.0) * (c.1 - a.1) - (c.0 - a.0) * (y - a.1)) / det;
@@ -94,14 +93,14 @@ fn inside(size: (i32, i32), x: f32, y: f32) -> bool {
 }
 
 /// **`draw_minimap_circle`'s strips** round `c`, radius `r` pixels.
-pub fn strips(size: (i32, i32), c: (i32, i32), r: f32) -> Vec<Vec<(f32, f32)>> {
+pub fn strips(size: (i32, i32), extent: (i32, i32), c: (i32, i32), r: f32) -> Vec<Vec<(f32, f32)>> {
     let (cx, cy) = (c.0 as f32, c.1 as f32);
     let mut out = Vec::new();
     let mut cur: Vec<(f32, f32)> = Vec::new();
     for a in (0..=360).step_by(5) {
         let rad = (a as f32).to_radians();
         let p = (cx + rad.cos() * r, cy + rad.sin() * r * 0.5);
-        if a != 360 && inside(size, p.0, p.1) {
+        if a != 360 && inside(size, extent, p.0, p.1) {
             cur.push(p);
             continue;
         }
@@ -137,7 +136,7 @@ pub fn build(world: &crate::world::World, selection: &[ObjId], size: (i32, i32))
         }
         let c = centre(size, extent, bd.pos.x, bd.pos.y);
         out.push(Ring {
-            strips: strips(size, c, radius(size, t.width, range * 0xc0)),
+            strips: strips(size, extent, c, radius(t.width, range * 0xc0)),
             colour: TEXT_COLOURS
                 .get(usize::from(bd.owner))
                 .copied()
@@ -264,7 +263,7 @@ mod tests {
     /// quad 317 wide.
     #[test]
     fn the_radius_is_the_packet_s() {
-        let r = radius(super::super::QUAD_FRAME, 60, 10 * 0xc0);
+        let r = radius(60, 10 * 0xc0);
         assert!((r - 9.3411).abs() < 1e-3, "{r}");
     }
 
@@ -273,13 +272,13 @@ mod tests {
     #[test]
     fn a_ring_is_cut_at_the_quad_s_edge() {
         let size = super::super::QUAD_FRAME;
-        let q = super::super::quad(size);
+        let q = super::super::quad(size, super::super::SIXTY);
         let mid = ((q[1].0 + q[3].0) / 2, (q[0].1 + q[2].1) / 2);
-        let s = strips(size, mid, 9.0);
+        let s = strips(size, super::super::SIXTY, mid, 9.0);
         assert_eq!(s.len(), 1);
         assert_eq!(s[0].len(), 73);
         assert!((s[0][0].0 - s[0][72].0).abs() < 1e-4 && (s[0][0].1 - s[0][72].1).abs() < 1e-4);
-        let edge = strips(size, q[3], 9.0);
+        let edge = strips(size, super::super::SIXTY, q[3], 9.0);
         assert!(
             edge.len() <= 2 && edge.iter().all(|s| s.len() < 73),
             "{edge:?}"

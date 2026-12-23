@@ -1225,9 +1225,7 @@ fn game() -> Option<(Driver, sim::observe::ObjId, Pixels)> {
     let size = d.app.size().expect("the driver has a size");
     assert_eq!(size, minimap::QUAD_FRAME, "the packet's own frame");
     let (mx, my) = minimap::to_screen(size, extent, extent.0 / 2, extent.1 / 2);
-    let quad = minimap::quad(size);
-    let left = quad.iter().map(|p| p.0).min().expect("four corners");
-    let top = quad.iter().map(|p| p.1).min().expect("four corners");
+    let (left, top) = minimap::origin(size);
     let at = [
         ("main", main),
         ("main2", (main.0 + 60, main.1 + 40)),

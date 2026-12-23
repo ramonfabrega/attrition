@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """mouse_capture.py — who holds the mouse: the original's window routing run whole, on a packet.
 
-    uv run --locked --project tools/emu python tools/recomp/mouse_capture.py <install> <frame-snapshot.bin> <out.tsv> [--scan | --grid <step> | --at X,Y]
+    uv run --locked --project tools/emu python tools/recomp/mouse_capture.py <install> <frame-snapshot.bin> <out.tsv> [--scan | --grid <step> [--box X0,Y0,X1,Y1] | --at X,Y]
 
 Item 5474's oracle (`docs/CLIENT_INPUT.md` §107, `docs/CLIENT_FIDELITY.md`
 F09). `tools/recomp/drag_form.py` calls `Console::down`, `on_left_up` and
@@ -84,6 +84,11 @@ of the packet as loaded. The rectangles are disjoint and cover the grid, so
 
     ... mouse_capture.py <install> ~/ron-golden/run1164/map-7/frame-snapshot.bin \
         ~/ron-data/mouse-capture/grid-1164.tsv --grid 4
+
+`--box X0,Y0,X1,Y1` (item 5576, §130) holds the grid to a rectangle, its
+right and bottom not in, so that a step of 1 can stand on an edge: the
+minimap's own is 324,908,647,1072, two pixels round the map's window, and
+its table is `~/ron-data/mouse-capture/map-<run>.tsv`.
 """
 import os
 import struct
@@ -398,7 +403,7 @@ def window_row(rig, w):
             rig.i32(w + WINDOW_ID), *button, f"{w:08x}")
 
 
-def grid(rig, step, out):
+def grid(rig, step, out, box=(0, 0) + SCREEN):
     from unicorn import UC_HOOK_MEM_WRITE
 
     import callfn
@@ -410,9 +415,9 @@ def grid(rig, step, out):
     for lo, hi in ((0, callfn.STACK_BASE - 1), (callfn.STACK_BASE + callfn.STACK_SIZE, 0xFFFFFFFF)):
         rig.uc.hook_add(UC_HOOK_MEM_WRITE, rig.on_store, begin=lo, end=hi)
     done, open_ = [], {}  # (x0, x1, window) -> [y0, y1]
-    for y in range(0, SCREEN[1], step):
+    for y in range(box[1], box[3], step):
         runs = []
-        for x in range(0, SCREEN[0], step):
+        for x in range(box[0], box[2], step):
             w = rig.hit(x, y)
             rig.reset()
             if runs and runs[-1][2] == w:
@@ -435,7 +440,7 @@ def grid(rig, step, out):
             total += cells
             by[w] = by.get(w, 0) + cells
             f.write("\t".join(map(str, (x0, y0, x1, y1, cells) + row)) + "\n")
-    want = len(range(0, SCREEN[0], step)) * len(range(0, SCREEN[1], step))
+    want = len(range(box[0], box[2], step)) * len(range(box[1], box[3], step))
     print(f"grid {step} px: {total} cells of {want}, {len(done)} rectangles, {len(by)} windows, "
           f"modal {rig.u32(GLOBALS['modal']):08x} -> {out}")
     for w, n in sorted(by.items(), key=lambda t: -t[1]):
@@ -1019,7 +1024,8 @@ def main(argv):
         scan(Rig(install, packet))
         return 0
     if "--grid" in argv:
-        return grid(Rig(install, packet), int(argv[argv.index("--grid") + 1]), out)
+        box = tuple(map(int, argv[argv.index("--box") + 1].split(","))) if "--box" in argv else (0, 0) + SCREEN
+        return grid(Rig(install, packet), int(argv[argv.index("--grid") + 1]), out, box)
     from right_drag import PLANES, CARAVAN, Seat, objects_of
     who = int(argv[argv.index("--who") + 1]) if "--who" in argv else 1
     s = Seat(install, packet, who)
