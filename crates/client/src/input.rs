@@ -6473,14 +6473,7 @@ impl Input {
             self.picking = None;
         }
         let add_to_end = i32::from(std::mem::replace(&mut self.placing_gather_points, held));
-        let cmd = match view.gather_target(
-            Eyes {
-                who: self.player,
-                all: false,
-            },
-            x,
-            y,
-        ) {
+        let cmd = match view.gather_target(self.eyes(), x, y) {
             Some(GatherHit::Building { pos, enemy, .. }) => Command::GatherPoint {
                 x: pos.x,
                 y: pos.y,
@@ -7661,14 +7654,7 @@ impl Input {
                         return None;
                     }
                     let add_to_end = i32::from(self.mods.shift || self.mods.ctrl);
-                    let cmd = match view.gather_target(
-                        Eyes {
-                            who: self.player,
-                            all: false,
-                        },
-                        x,
-                        y,
-                    ) {
+                    let cmd = match view.gather_target(self.eyes(), x, y) {
                         Some(GatherHit::Building {
                             id,
                             pos,
@@ -22760,7 +22746,7 @@ barracks 0 0/2001 seen 1130,146 000101dc071680100000806d00000200000000000000 000
     /// **`RIGHT_PRESS_AGREED`**: of [`RIGHT_PRESS_ACTS`], those ours mints
     /// byte for byte on every row; and of [`RIGHT_PRESS`]'s rows under the
     /// reveal, the fog and with the seat beaten, those ours mints.
-    const RIGHT_PRESS_AGREED: (usize, [usize; 3]) = (3, [50, 52, 50]);
+    const RIGHT_PRESS_AGREED: (usize, [usize; 3]) = (4, [52, 52, 52]);
 
     /// **The right press and the picks against the original's packet**
     /// (item 5581, §133), on ours' walk of run1164's game under the
