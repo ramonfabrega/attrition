@@ -18449,6 +18449,11 @@ the same slot, for the proposal that is left.
 | `reject` | withdrawn (code 0) 9, refused (code 2) 9 |
 | `declare` | war 9 |
 
+**The table is the mint's walk.** With item 5558's refusal our game leaves the mint's at 5,681, as the original's does, and
+later packages name other objects (§219.1). Now: `patrol` given 12, the air arm 23; `form` 11 and 6, not formed 18; `halt`
+all dropped 31, an order kept 4; `attack_ground` the ground arm 27, the air arm 4, nobody 3; `launch_patrol` sent 16, none
+ready 16; `flight` 2 and 30. Every kind still enters the arm it was sent for at least once; the pins hold these counts.
+
 `reject` first parts on 3,847: `leaders` 3's `counteroffer[0]`, 0 with it and 1 without. **Prediction: our game is not over
 at 24,000.** The original has not played this file.
 
@@ -18547,15 +18552,15 @@ original's side that acted.
 
 ### 216.1 The next leaf
 
-`leaders` on 5,682, in both files (ours 760777465, the original 3226830503 in run2877). It is each file's first
-parting. run2879 (5,678 to 6,587) holds its ranges, taken after this item landed.
+~~`leaders` on 5,682, in both files (ours 760777465, the original 3226830503 in run2877). It is each file's first~~
+~~parting~~ (item 5558, §219). run2879 (5,678 to 6,587) holds its ranges, taken after this item landed.
 **Supposition**: on 5,681 slot 2's pass on slot 7 is forced. Slot 7, a computer and no ally, has demanded 600 of good 2
 and committed. A need with a give of mine is `6c035d`, which this crate leaves as the SEAM `need_with_give`
-(`docs/LEADERS.md` §8.2). It may draw. Not built.
+(`docs/LEADERS.md` §8.2). ~~It may draw. Not built.~~ It is that arm, and it draws nothing there (§219).
 
 ### 216.2 What is not established
 
-- Whether 5,682 is that arm: this item printed our own pass, and did not read run2879.
+- ~~Whether 5,682 is that arm: this item printed our own pass, and did not read run2879.~~ It is (§219).
 - The rest of the allied arm on any game: `docs/LEADERS.md` §8.6.
 
 ## 217. Reserved for the next item on the parity track
@@ -18572,12 +18577,44 @@ A stub the pass lands so two rows' sections never touch adjacent lines
 words and edits nothing here; the item's worker renames the heading and
 writes the section in the stub's place.
 
-## 219. Reserved for the next item on the parity track
+## 219. A computer refuses a demand it would have to pay for
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+*Item 5558, 2026-12-23. Against run2866 (item 5522's file), run2877 and run2879 (item 5529's). Pinned by
+`diff::held_orders`: `the_orders_file_scores_as_pinned`, `the_second_orders_file_scores_as_pinned`.*
+
+**Both files part first later: 5,682 -> 6,701 on run2866 and 5,682 -> 7,901 on run2877.** `leaders` goes to 6,709 and
+7,908. The original's side acted: on 5,681 slot 2 answers slot 7, and ours left the demand standing.
+
+| state | the record | ours, base | ours, built | the original |
+|---|---|---|---|---|
+| 5,682 | `leaders` 7, `got_diplo_message` (byte 744 of `who..ally_mask`) | 5,000 | 5,681 | 5,681 |
+| 5,682 | `leaders` 7, `dip[2]`: `agree`, the offer at byte 20 | 1, −600 | 0, 0 | 0, 0 |
+| 5,682 | `leaders` 2, `dip[7]`, the offer at byte 20 | 600 | 0 | 0 |
+| 6,337 | `leaders`, `diplos` of 0 and 7, 2 and 7, 2 and 5, both ways | 0 | 1 | 1 |
+| 5,678 to 6,586 | every range of the twelve lines (run2879) | parts from 5,682 | 0 | |
+
+- **The arm** (`docs/LEADERS.md` §8.2, `Sim::refuse_or_declare`): slot 7, a computer, demands 600 of a good and commits,
+  which forces slot 2's pass. The need is positive and slot 2 is the one who gives, so `6c035d` refuses.
+- **The gate is `aggression[7]` 0**, read on ours at the arm: `treaty` −1, at peace both ways, war allowed. No draw. Slot 1
+  refuses slot 7 by the same gate on 5,689.
+- **6,337 was not a second leaf.** The three peaces on 6,336, and leader 7's army that stops on them, follow from the
+  refusals alone; nothing else was built. Which pass makes each peace was not traced.
+
+### 219.1 The next leaf
+
+`units`, `groups`, `guys` and `world` together, on 6,701 in run2866 and on 7,901 in run2877: item 5559, off run2885 and
+run2884. In both files the package of the frame before is the human's `patrol` to (46,944, 10,080), `queued` 2, on a group
+of 30 and of 29. This item read no ranges there. In ours 28 of the first file's 35 `patrol`s and 23 of the
+second's take the air arm; whether these two are among them was not read.
+
+### 219.2 What is not established
+
+- The other four gates, the coin and its declaration: one reading of the listing, with fixtures. No file of this
+  rule can back the coin or the declaration (below); the other gates are backed only when a file enters them.
+- **No ordinary game draws the coin.** The offers arm (`6bf0e0`) is entered by one jump, `6bf0d8`, at `aggression` 0, and by
+  falling through from `6bf0da`, the same side, or from `6bf0dd`, which `6be4f0` and `6be508` reach only at war;
+  `aggression` set at peace goes to the demand arm or to `6bed39`. The way round is `6be4d8`, a scenario's fixed diplomacy
+  (`semaphore[1] & 0x10` or `semaphore[2] & 2`, and a setting), not carried.
 
 ## 220. Reserved for the next item on the parity track
 

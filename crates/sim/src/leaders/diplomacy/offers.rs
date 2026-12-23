@@ -435,8 +435,9 @@ impl Sim {
     /// scorer's alliance ([`Sim::top_scorer_alliance`]), then, while
     /// `aggression[t]` is 0, [`Sim::own_proposals`].
     ///
-    /// SEAM: a positive need with a give of mine (`6c035d`: a coin and a
-    /// war) is not carried, nor the scenario's fixed answers.
+    /// A positive need with a give of mine is [`Sim::refuse_or_declare`].
+    ///
+    /// SEAM: the scenario's fixed answers are not carried.
     pub(super) fn offers_arm(&mut self, me: usize, t: usize, cleared: bool, rivals: Rivals) {
         let frame = self.frame;
         let aggression = self.ai.ai[me].aggression[t];
@@ -586,8 +587,7 @@ impl Sim {
             return;
         }
         if gives {
-            // SEAM: a positive need with a give of mine (`6c035d`).
-            crate::seam!("need_with_give");
+            self.refuse_or_declare(me, t);
             return;
         }
         // The counteroffer: the good it asks for (the best
@@ -595,6 +595,42 @@ impl Sim {
         self.leaders.tribute[me].counteroffer[t] = 1;
         self.clear_agree(t, me);
         self.clear_agree(me, t);
+    }
+
+    /// **A deal found short in which I am the one who gives** (`6c035d`–
+    /// `6c08e2`; item 5558, `docs/LEADERS.md` §8.2): what `t` asks of me and
+    /// does not pay for. It is refused, or answered with a war.
+    ///
+    /// - **The coin**, one draw, only where I want a war I may declare: no
+    ///   alliance asked, `aggression[t]` set, at peace both ways and not
+    ///   mutual allies, war allowed. Odd answers the proposal and declares
+    ///   (`action_declare(me, t, 0, quiet)`), with no store of its own.
+    /// - **The refusal**, in every other case and on an even coin:
+    ///   `t.got_diplo_message` is this frame, `counteroffer[t]` is 0, and
+    ///   the deal is withdrawn if I had committed, else rejected.
+    ///
+    /// The pass brings no pair here that draws: with `aggression[t]` set it
+    /// reaches the offers arm only at war ([`Sim::diplomacy_tail`]), outside
+    /// a scenario's fixed diplomacy, which is not carried.
+    fn refuse_or_declare(&mut self, me: usize, t: usize) {
+        let (mp, tp) = (me as Player, t as Player);
+        let deal = self.leaders.tribute[me].dip[t];
+        if deal.treaty != 2
+            && self.ai.ai[me].aggression[t] != 0
+            && self.not_at_war(me, t)
+            && !self.allied_both(me, t)
+            && self.war_allowed()
+        {
+            self.mark(super::SITE_REFUSAL_COIN);
+            if self.rng.roll() & 1 != 0 {
+                self.answer_committed(me, t);
+                self.action_declare(mp, tp, 0, true, false);
+                return;
+            }
+        }
+        self.ai.ai[t].got_diplo_message = self.frame;
+        self.leaders.tribute[me].counteroffer[t] = 0;
+        self.action_respond(mp, tp, if deal.agree == 1 { 0 } else { 2 });
     }
 
     /// **What a computer says of its own at a target it wants no war with**

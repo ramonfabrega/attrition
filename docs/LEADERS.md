@@ -1883,7 +1883,7 @@ proposer, committed; read from the listing at VII-c, `6bf143`–`6c08b5`):
   Then `need −= 99` if `counteroffer[me][t] != 0`. The decompile's `+0x19`
   on a `uint *` is `+100` in the listing (`6bfde9`).
 - An over-ask refuses (withdraw if I committed, else reject) unless `need
-  > 0` and I give; that arm (`6c035d`) draws and may declare, not carried.
+  > 0` and I give; that arm (`6c035d`) is §8.2's refusal (item 5558).
 - Accept, on `need <= 0` with the over-ask flag clear: `counteroffer[t] =
   0`; **only if `any_proposals(t)`**: `action_respond(t, 1)`, `need += 50`
   if `weak[t] != 0` and `!is_tribute_period(leaders[t], me)`, then
@@ -1946,7 +1946,8 @@ sim reader.
   carries the rest, §8.2, `Sim::own_proposals`; item 4496 the top scorer's,
   `Sim::top_scorer_alliance` in
   `leaders/diplomacy/alliance.rs`, its draw at 6c0980 and its emitter), the
-  `6c035d` arm, the demand arm, the neutral propagation.
+  ~~`6c035d` arm, the demand arm~~ (`Sim::refuse_or_declare`, item 5558;
+  `Sim::demand_or_declare`, item 4331), the neutral propagation.
 - **The alliance** (VII-d): `leaders/diplomacy/alliance.rs` (the gates,
   `num_allies`, `num_team_members` off `LeadersState::team`,
   `is_victory_timer`, `alliance_open`; tests
@@ -2237,9 +2238,14 @@ these two.
     (`6bfe47`–`6bffea`) stores only through `action_respond`. The arm
     goes to this tail with no draw at `treaty` 2, `aggression[k]` 0, war
     either way, a mutual alliance or `war_allowed` 0; else it draws
-    `game_random` (`6c03e1`) and on an odd draw declares
-    (`action_declare(me, k, 0, 1, 0)`) with no store of its own. Not
-    carried.
+    `game_random` (`6c03e1`) and on an odd draw answers what `k` committed
+    to (0 or 2, as the tail) and declares (`action_declare(me, k, 0, 1,
+    0)`) with no store of its own. **Built by item 5558**
+    (`Sim::refuse_or_declare`); the tail at `aggression[k]` 0 is
+    diff-backed (`docs/RECGAME.md` §219), the other four gates, the coin
+    and the declaration are one reading of the listing and fixtures.
+    **No ordinary game draws the coin** (the same, §219.2): with
+    `aggression[k]` set this arm is reached only at war.
   - At style 0/8/11 (or 7's case), `num_allies == 0`, no victory timer,
     both computers, `aggression[k] == 0`: `counteroffer[k] = 0` (an
     alliance accepted at once; otherwise its price enters `s`, §7.2, and a
@@ -2531,9 +2537,8 @@ left at 0, refused by its bucket clause (11,057 ≥ 3,000). The four tributes ar
   ×100 reads `get_diff` as the game's difficulty.
 
 - ~~**The shortfall formula** (decompile `:2676`–`:2777`) is unread~~ (read
-  from the listing at VII-c, §7.2); the `6c035d` arm (a positive shortfall
-  with a positive give of mine) is not ported: it draws, may declare and
-  ends in §8.2's reject.
+  from the listing at VII-c, §7.2); ~~the `6c035d` arm (a positive shortfall
+  with a positive give of mine) is not ported~~ (item 5558, §8.2).
 - ~~**Unnamed:** the demand's local `-0x30`, the epoch word at
   `data_encrypted + 0xe8` (`epoch[0]`?)~~ (item 4331: `ebp-0x30` is the
   planned war, the decompile's `local_34`, set at `6bd937`; `+0xe8` is
