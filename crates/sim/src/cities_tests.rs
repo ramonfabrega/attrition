@@ -4024,7 +4024,7 @@ fn a_player_s_garrison_takes_the_squad_in_whole_and_its_eject_keeps_their_angles
         sim.units[m].movement.heading = crate::movement::Angle(m as i32);
     }
     sim.units[cap].movement.heading = heading;
-    sim.action_eject_all(0, &[b], -1, -1);
+    sim.action_eject_all(0, 0, &[b], -1, -1);
     sim.tick();
     for &m in &members {
         assert!(

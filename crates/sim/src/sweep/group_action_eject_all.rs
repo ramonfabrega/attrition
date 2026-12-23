@@ -100,7 +100,7 @@ fn the_emulated_original_agrees_on_every_row() {
                     if !ejects {
                         continue;
                     }
-                    let (arg1, arg3) = if back == 0 { (-1, 1) } else { (0x32, 0) };
+                    let (arg1, arg3) = crate::groups::group::eject_all_terms(back);
                     rec(&format!("s7:p{o}+0x0"), &[0, arg1, 0, arg3]);
                     let is = |ty: i32| -> bool {
                         if a[34] != 0 {

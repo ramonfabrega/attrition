@@ -463,6 +463,10 @@ pub struct Roles {
     /// `aircraft_carrier_len == types.len() && aircraft_carrier_len > 0`.
     pub aircraft_carrier: Option<TypeId>,
     pub aircraft_carrier_len: usize,
+    /// `FIGHTERBOMBER` (`0x134`), `JETFIGHTER` (`0x127`) and
+    /// `JETFIGHTERBOMBER` (`0x135`), which `gain_tech`'s entry names by
+    /// number ([`TechTree::brings_jet_bomber`]). `None` leaves the arm out.
+    pub fighter_bombers: Option<[TypeId; 3]>,
     /// `DESPOTISM_1`–`DESPOTISM_3`' prerequisites, in level order —
     /// bonuses 110–112 (`0x31a`–`0x31c` off `BASE_BONUSTYPES`), each
     /// **Despotism** in the shipped file. `get_cost`'s military-line tail
@@ -2073,6 +2077,16 @@ impl TechTree {
         })
     }
 
+    /// What `Leader::gain_tech@006dcb60` hands over at its entry
+    /// (`6dccf4`-`6dcd5f`, item 5587, `docs/TECH.md` §13): the Jet Fighter
+    /// Bomber, when `t` is no Fighter Bomber (`is(0x134, 0)`) and is the
+    /// nation's Jet Fighter (`is(get_graft(0x127), 1)`).
+    fn brings_jet_bomber(&self, setup: &Setup, p: &PlayerTech, t: TypeId) -> Option<TypeId> {
+        let [fighter_bomber, jet, jet_bomber] = self.roles.fighter_bombers?;
+        let jet = self.get_graft(setup, p, Some(jet))?;
+        (!self.is(t, fighter_bomber, false) && self.is(t, jet, true)).then_some(jet_bomber)
+    }
+
     fn gain(
         &self,
         setup: &Setup,
@@ -2097,6 +2111,11 @@ impl TechTree {
             && frame != 0
         {
             out.push(Gained::ScienceEpoch);
+        }
+        // The Jet Fighter's arm (`6dccf4`-`6dcd5f`), ahead of `t`'s own count
+        // and bit: no `has_tech`, no `has_preq` and no `type_eligible`.
+        if let Some(bomber) = self.brings_jet_bomber(setup, p, t) {
+            self.gain(setup, p, bomber, frame, out, depth + 1);
         }
         // 2. Counters, only on a first gain.
         if !self.has_tech(setup, p, t) {

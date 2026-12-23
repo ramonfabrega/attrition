@@ -156,3 +156,146 @@ fn a_resign_issued_defeats_the_leader() {
     assert!(after[0], "the resignation was dropped");
     assert_eq!(after[1..], before[1..], "another leader fell");
 }
+
+/// Slot 0's first city, as an index of the simulation's list.
+fn a_city(d: &Driver) -> usize {
+    let sim = d.app.world.runner.sim();
+    let city = |b: &sim::Building| b.owner == 0 && b.alive && b.city.is_some();
+    sim.buildings.iter().position(city).expect("a city")
+}
+
+fn select_building(d: &mut Driver, b: usize) {
+    let o = d.app.world.runner.sim().buildings[b].index;
+    d.app.input.selection = vec![ObjId { who: 0, o }];
+    d.app.input.building = true;
+}
+
+/// A unit of slot 0's, by its `TypeIndex`, south of its city.
+fn a_unit(d: &mut Driver, ti: i32) -> usize {
+    let at = d.app.world.runner.sim().buildings[a_city(d)].pos;
+    let at = sim::Pos::new(at.x, at.y + 1_500);
+    let ty = (ti - rondata::load::BASE_UNITTYPES) as usize;
+    d.app.world.runner.sim_mut_for_a_test().init_unit(0, ty, at)
+}
+
+/// The panel's garrison cells, `(option, x, y)`.
+fn garrison_cells(d: &Driver) -> Vec<(i32, i32, i32)> {
+    let size = d.app.size().unwrap();
+    let cells = frame::laid_cells(&d.app.world, &d.app.input, size);
+    let mut out: Vec<_> = cells
+        .iter()
+        .filter(|c| c.slot.ty < 0 && [30, 31].contains(&c.slot.option))
+        .map(|c| (c.slot.option, c.slot.grid.0, c.slot.grid.1))
+        .collect();
+    out.sort_unstable();
+    out
+}
+
+/// **A city's garrison cells are the original's** (item 5577,
+/// `docs/CLIENT_INPUT.md` §131.1): the city's five rows of
+/// `tools/recomp/eject_cells.py` on run1164's packet.
+#[test]
+fn a_city_lays_back_to_work_over_a_citizen_inside() {
+    let (work, eject) = ((30, 1, 3), (31, 2, 3));
+    let theirs = [
+        ("nobody", None, vec![]),
+        ("a Citizen", Some(0x32), vec![work, eject]),
+        ("a Militia", Some(0x42), vec![work, eject]),
+        ("a Scholar", Some(0x34), vec![eject]),
+        ("a Hoplite", Some(0x84), vec![eject]),
+    ];
+    let mut wrong = Vec::new();
+    for (name, ti, want) in theirs {
+        let Some(mut d) = Driver::game() else {
+            return;
+        };
+        d.tick(0);
+        let city = a_city(&d);
+        if let Some(ti) = ti {
+            let u = a_unit(&mut d, ti);
+            let sim = d.app.world.runner.sim_mut_for_a_test();
+            sim.go_inside(u, city);
+        }
+        select_building(&mut d, city);
+        let got = garrison_cells(&d);
+        if got != want {
+            wrong.push(format!("{name}: {got:?}, not {want:?}"));
+        }
+    }
+    assert!(wrong.is_empty(), "{} of 5: {wrong:?}", wrong.len());
+}
+
+/// **Back to Work sends the Citizens out to what they did, and them alone**
+/// (item 5577, §131.3): a Citizen on a Farm goes in at the city's alarm,
+/// a Hoplite stands inside with it, and the cell's press brings the Citizen
+/// out with its gather order at the head. The eject button's press beside
+/// it empties the city of both.
+#[test]
+fn back_to_work_pressed_sends_the_citizen_back_to_its_farm() {
+    let mut told = Vec::new();
+    for option in [30, 31] {
+        let Some(mut d) = Driver::game() else {
+            return;
+        };
+        d.tick(0);
+        let city = a_city(&d);
+        let citizen = a_unit(&mut d, 0x32);
+        let hoplite = a_unit(&mut d, 0x84);
+        let sim = d.app.world.runner.sim_mut_for_a_test();
+        let at = sim.units[citizen].pos;
+        let middle = sim.world.width() * sim::world::UNITS_PER_CELL / 2;
+        let inward = if at.x > middle { -1 } else { 1 };
+        let farm = sim::ids::ty::FARM as i32 - rondata::load::BASE_BUILDTYPES;
+        let mut s = sim.setup();
+        let spot = sim::Pos::new(at.x + inward * 1_500, at.y + 2_500);
+        let farm = s.init_build(0, farm as usize, spot, false);
+        s.activate(farm, false, true);
+        let group = Command::Group {
+            who: 0,
+            objects: vec![sim.units[citizen].index],
+        };
+        let gather = Command::Gather {
+            ox: i32::from(sim.buildings[farm].index),
+            queued: 2,
+        };
+        let frame = d.app.world.runner.frame() as i32;
+        d.app.issue_minted((frame, 0, vec![group, gather]));
+        frames(&mut d, 20);
+        // The city's own alarm, by its cell.
+        select_building(&mut d, city);
+        let (x, y) = cell(&d, frame::slots::OPTION_ALARM);
+        d.click(MouseButton::Left, x, y);
+        let mut n = 0;
+        while d.app.world.runner.sim().units[citizen].inside != Some(city) {
+            frames(&mut d, 10);
+            n += 1;
+            assert!(n < 100, "the Citizen never went in");
+        }
+        let sim = d.app.world.runner.sim_mut_for_a_test();
+        sim.go_inside(hoplite, city);
+        select_building(&mut d, city);
+        let sent = d.app.minted.len();
+        let (x, y) = cell(&d, option);
+        d.click(MouseButton::Left, x, y);
+        let last = d.app.minted.get(sent).and_then(|o| o.2.last().cloned());
+        let back = matches!(
+            last,
+            Some(Command::EjectAll {
+                back_to_work: 1,
+                ..
+            })
+        );
+        assert!(matches!(last, Some(Command::EjectAll { .. })), "{last:?}");
+        frames(&mut d, 6);
+        let sim = d.app.world.runner.sim();
+        let inside = |u: usize| sim.units[u].inside == Some(city);
+        let head = sim.units[citizen].orders.iter().map(|o| o.index());
+        // 7 is `GATHER` (`docs/ORDERS.md`), behind the walk to it.
+        let gathers = head.clone().any(|k| k == 7);
+        println!("option {option}: {:?}", head.collect::<Vec<_>>());
+        told.push((back, inside(citizen), inside(hoplite), gathers));
+    }
+    // `(back to work, the Citizen inside, the Hoplite inside, gathers)`.
+    assert_eq!(told[0], (true, false, true, true), "Back to Work");
+    assert_eq!(told[1], (false, false, false, false), "Eject");
+}

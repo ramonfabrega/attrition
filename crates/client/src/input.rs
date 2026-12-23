@@ -640,6 +640,10 @@ pub const PANEL_KEYS: [(usize, char, bool, bool, i32, Event); 14] = [
     (393, 'z', false, true, CITIZEN_TYPE, Event::Alarm),
 ];
 
+/// **Shift J**, `(entry, key)`: option 30, Back to Work, kind −1 (item 5577,
+/// `docs/CLIENT_INPUT.md` §131.2). The one panel key under shift.
+pub const BACK_TO_WORK_KEY: (usize, char) = (189, 'j');
+
 /// The two types [`PANEL_KEYS`] counts: the city (`VILLAGE`) and the
 /// Citizen (`PEASANTS`).
 const CITY_TYPE: i32 = 0x19e;
@@ -1444,6 +1448,9 @@ pub enum Event {
     /// `OPTION_EJECT_ALL` (31; item 5564, `docs/CLIENT_INPUT.md` §128.1):
     /// J, and the bar's cell of a building that holds a garrison.
     EjectAll,
+    /// `OPTION_BACK_TO_WORK` (30; item 5577, `docs/CLIENT_INPUT.md` §131):
+    /// shift J, and the bar's cell of a city that holds a Citizen.
+    BackToWork,
     /// `OPTION_SCRAMBLE` (43), G on an Airbase (item 5564, §128.1).
     Scramble,
     /// `OPTION_QUEUE` (166) with no slot, the key `\\` whatever shift and
@@ -3916,6 +3923,8 @@ pub const EJECTS: [i32; 2] = [0x13e, 0x140];
 /// five entries, and all (item 5564, §128.1).
 pub const CANCEL_FIVE: i32 = -5;
 pub const CANCEL_ALL: i32 = -10;
+/// `OPTION_BACK_TO_WORK`: the bar's cell (item 5577, §131.1).
+pub const OPTION_BACK_TO_WORK: i32 = 30;
 /// `OPTION_EJECT_ALL`: the bar's cell (item 5564, §128.1).
 pub const OPTION_EJECT_ALL: i32 = 31;
 /// `OPTION_AIRSTRIKE` (item 5421, `docs/CLIENT_INPUT.md` §80.9): A's
@@ -5502,11 +5511,14 @@ impl Input {
     }
 
     /// **The [`PANEL_KEYS`] row a key reaches**, `(entry, event)`: the whole
-    /// key, no shift, whose kind the selection passes.
+    /// key whose kind the selection passes; under shift [`BACK_TO_WORK_KEY`]
+    /// alone.
     fn panel_key(&self, k: char, view: &View) -> Option<(usize, Event)> {
         let Mods { shift, ctrl, alt } = self.mods;
         if shift {
-            return None;
+            let (entry, key) = BACK_TO_WORK_KEY;
+            let whole = k.eq_ignore_ascii_case(&key) && !ctrl && !alt;
+            return whole.then_some((entry, Event::BackToWork));
         }
         PANEL_KEYS
             .iter()
@@ -7005,6 +7017,7 @@ impl Input {
             | Event::Halt
             | Event::Alarm
             | Event::EjectAll
+            | Event::BackToWork
             | Event::Scramble
             | Event::StopSpell
             | Event::Transport
@@ -7479,6 +7492,20 @@ impl Input {
                     return None;
                 }
                 Some((frame, play, vec![self.group(view.scene), Command::Alarm]))
+            }
+            Event::BackToWork => {
+                // `do_back_to_work@0071c350`: `can_activate` and a group of
+                // buildings, whatever stands inside.
+                if !self.orders_own() || !self.building {
+                    return None;
+                }
+                let cmd = Command::EjectAll {
+                    back_to_work: 1,
+                    who: -1,
+                    eject_o: -1,
+                    eject_who: -1,
+                };
+                Some((frame, play, vec![self.group(view.scene), cmd]))
             }
             Event::EjectAll => {
                 // `do_eject_all(who)`: buildings, or a group of units that
