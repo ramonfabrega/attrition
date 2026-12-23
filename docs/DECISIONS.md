@@ -236,6 +236,7 @@ is append-only and amended in place, as it always was.
 - 207 standing — Ramon's word of 2026-12-21: the driver and the lanes on Opus 5.6 with nothing else moved; the original always wins where ours stands in its place
 - 208 standing — the pass of 2026-12-21, third: a drain's push makes its handover in the same command; a person's game is read against the build that played it; an instrument and its build are two items; the mouse's hit test is a list of windows and P21 is counted by a press; the original did not start on the capture lane and the thirty-seventh is untaken; the first Opus 5.6 tranche measured
 - 209 standing — the pass of 2026-12-22: the original starts again, after a consent given at the console, and the thirty-seventh, the thirty-eighth and the orders file are taken; the keypad arrives folded and four sites of the tranche are built on the other side; F42 up, F09 down a sixth time and its instrument a grid; the next batteries' human orders; the booking tool commits, the brief reads the week, a lane lands over the blind list
+- 210 standing — the pass of 2026-12-22, second: Neon's and Astra's branches settled, each read before its merge, the stall sampler's process and the guard's flag mended on the way; no fidelity row moves; a defeated leader read at every site and fifteen rows on the ledger as A-18; the human's file taken twice and the thirty-ninth taken only after its two leaves land; six closed batteries off tier 1; a lane adds its battery to `SPENT`, an item holds a run or a build, a lane gates in its own tree
 
 ## 1. Fidelity before divergence
 
@@ -25755,3 +25756,127 @@ locks a Mac it found unlocked. What `Unit::close`'s last-unit test does
 for a missile when run. Whether a computer proposes to slot 0 in the
 original's game of 5522's file. The score list's rectangles at
 `stat_mode` 0, which no packet holds. C12 and D5, as marked.
+
+## 210. Two outside branches settled, a defeated leader read at every site, the human's file taken twice, and a lane gates in its own tree (2026-12-22, second)
+
+*The pass of 2026-12-22, second, the `steer` row (70fb9a69) on Fable 5.2,
+from 22:11 −05:00, off the tranche of 2026-12-22 (`commander` a8588136,
+Opus 5.6, two clears, twenty landings), drained whole at `9b8421b46`
+(`gate-drain-1233.log`). The record is
+`docs/audit/2026-12-22-fable-pass-forty-third.md`. Ramon wrote once, at
+22:25: Neon and Codex were both done, and he had not played.*
+
+**§1. Neon's and Astra's branches are settled, and each was read before
+it merged.** `neon/gate-1222` (`a50998d33`) and `codex/client-fidelity`
+(`0fc84fd60`) both conflicted with the tip; a builder merged them in its
+own tree (`a19842957`) while a reader read both. The reader found two
+faults in Neon's branch that its own lane gate could not see, and both
+were mended on the merge branch before it landed, red first. **The stall
+sampler sampled the wrong process**: it matched the game's unix path, and
+on the take running at that minute (run2877) it returned the runner's
+`zsh` and Wine's `start.exe`, where the game's own line spells its path
+`Z:\…`; its test's fake `ps` printed the unix path, both sides from one
+belief. **The guard's flag meant begun, not passed**: a lane whose offline
+step was red twice beside load and left to the booking gate then skipped
+the same suites in the guard and read green. Eighteen profile rows that
+understated a peak on disk were raised, and the sampler's host-wide
+fallback, which could suspend another lane's healthy game, is gone.
+Astra's merge keeps every landed row: P32 counts 485, 293 on the side
+generated from the original and 192 typed from `seat_keys.py`; the F1
+reset is one rule built twice and the tip's stands; the 310 stimuli are
+byte for byte the table's on the merged tree. **Ruled**: an outside
+branch is read by a reader of its own before its merge, and a reader
+runs its question on the live thing where one is running. Neon's
+proposal to scope `Game end:`'s replay in tier 1 is refused (§4).
+
+**§2. No row moves.** F09 stays Divergent on a line of the score list at
+the default `stat_mode` 0, which the original was only ever run on with a
+poked spot, on the `~` console's window, and on the strip's and the bar's
+other layouts; F06 on the on-screen byte the item, good and herd walks
+ask; F38 on ctrl Q's question over the end window, whose key's road ran
+and whose hold of the keys is read; F41 on a line open in a diplomacy
+screen as the game ends, which the original drops and ours sends to
+everyone (run twice). The arm that held F38 and the arm that held F41 at
+the last pass are both built. The question's arm needs the original's
+cheat keys, as two arms the last pass kept in the row did, and stays in.
+The grid's last 16 cells are one cause on nine tables, half a pixel in
+`minimap_point`.
+
+**§3. A defeated leader, read at every site.** Four landings turned on
+which bit the original asks of a leader (5532, 5536, 5544, 5545). Reader
+A re-derived the bits from their writers: `& 1` is the seat, cleared by
+the scenario editor alone; `& 2` is in play, cleared by `Leader::defeat`
+alone. Every site the four landings changed matches, eighteen functions
+run with a leader live, defeated and unseated. The lister found three
+older sites that ask the wrong test and one that asks none: a defeated
+ally's wonders in a wonder's price, its diplomacy at a declaration, a
+captured city's hand-over (the right bit of the wrong leader), and the
+armies' walk. With the Forbidden City's close (its city closes first),
+the two of a decided game's fog, the four of a game's end, the train
+keys under shift, the minimap's pixel, the layouts and the column's top,
+**fifteen rows go on the ledger as A-18, each read again at the address
+by a fork of the pass's row, three run again: 4 → 19 open**. Run at this
+pass, and no longer one reading: the Dutch interest, the Inca refund,
+`find_buildings`' radius at `city_num` 0, the alliance's `victory_type`,
+its stranger's count and its cascade (8,608 rows of the original against
+a transcription of ours, 0 parting; the crate itself is item 5549's),
+5543's end window and its decided game without fog, 5545's corrected
+expected side. Still one reading: the scout, the carrier's clock,
+`blocked_location`, `find_target`'s head, the thin bit, `found_cities`,
+the nuke's arm and `upgrade_units`.
+
+**§4. The human's file, taken twice, and what tier 1 walks.** Item 5529's
+file was taken (run2877): the original plays it to 24,000 and is not
+over, as predicted, and ours parts where it parts on 5522's file, `units`
+on 2,501 and `leaders` on 3,843, both files scored on one tip. The pass
+took the second parting's ranges (run2878): on 3,843 two ranges differ,
+`leaders` record 0, `dip`, byte 0, ours 1 and theirs 0, and record 2,
+`who..ally_mask`, byte 780, ours 0 and theirs 1, one frame after slot 0's
+`accept { who: 0, whom: 2 }`. **Ruled: a battery whose rule's own file
+parts on a known leaf is taken after that leaf lands.** The thirty-ninth
+is declared and minted by item 5531 and taken by the pass that finds
+5546 and 5547 landed; taken tonight its eight rows would read 0 of 8 as
+found on one cause, and a found column is never re-pinned. **Six closed
+batteries leave tier 1's kept list** (the twenty-ninth to the
+thirty-second, the thirty-fifth, the thirty-sixth): each closed tranches
+ago and a booking gate walked its eight Huge games for nothing new.
+`Game end:`'s replay of all 166 closed games stays whole in tier 1 as
+their cover, which is why Neon's proposal is refused. `Rubric:` reads
+ported 749 from the pass's row.
+
+**§5. The loop's own.** **The lane that lands a row's first leaf adds its
+battery to `SPENT`**, a pin and so the worker's, and the booking writes
+`Parity:`: the rule gave both to the booking, the lane's gate forgave the
+queue's line and no pin, and two lanes met the red at a merge.
+**An item holds a run or a build, never both**: three client seats ended
+at a build's door past 200 k. **A lane gates in its own tree**:
+`gate_run.sh` refuses `--lane` (exit 90), after a lane's gate held the
+gate tree's lock ahead of a booking. **The lane that builds a ledger row
+strikes it**, whatever its kind. Built, each red first:
+`book.py` runs the ledger's test when a booking moved the ledger and
+prints a fold's four places; a run named `runN is <item>'s` is reserved
+while the item stands; `brief.py` names the spent test in a row's
+filters; `handover.py reap` stops once more where the daemon has the row
+back; `score_recording` names the map directory. **Not built**: a
+booking gate's priority in the host budget, which is the gate lane's next
+charter; and `brief.py`'s `ROW_ITEM` does not match a heading of the
+form `**Row N:`, so such a brief misses the open batteries' modules.
+
+**§6. The tranche, measured.** Twenty landings on four seats from 11:59
+to 21:49, 227.66 USD at `lore`'s table, 11.38 a landing, 76 minutes of a
+landing's 87 spent waiting (the gate 23.8, the suite 21.0); fifteen of
+the loop's gates, two red and both the driver's paperwork; ten lanes
+deep, one at 444 k. The pass: seven Opus 5.6 agents and one fork, their
+models read from their transcripts; two takes, both filed; about three
+quarters of an hour from the reap to the last agent's report. The stills at rest are
+the last drawn set's to the byte, and a drive of the pass's own presses
+V and then shift V on the capital: ours mints `QueueUp { unit: 50, num:
+1 }` and then nothing, where the original queues five.
+
+**Not established.** F2 under the console's capture, which its reader's
+table has as never asked. Whether `start.exe`'s arguments in the
+sampler's test are the real ones: read one `ps` at the next capture.
+What made eighteen tests' first-day peaks. Whether an order's point
+takes the minimap's half pixel in the original. The closed bar's hit
+test, which faults under the emulator. Why the eight stills at rest
+have not moved across tranches that changed the client.

@@ -74,39 +74,7 @@ finish line's own counter, parity on the declared set (entry 143 §2).
 | **play** | a person plays a whole game in the window and nothing in it stops them | `Play:`, the rows of `docs/PLAY.md` a test holds, each seen red on the fault its row names | the client's tests | **open**: `Play:`, `Client fidelity:`; the rows a game finds are a person's to add |
 | **census** | the territory count tells the truth about the original's 3,611 simulation functions | ported · replaced by design · open, the readers' marks landed row by row (`docs/audit/2026-11-06-territory-*.md`; lore's scoring of the `replaced` groups) | `tools/census.py`'s pins | `Rubric:`, `Census:`; filler for an idle lane |
 
-Earlier passes' paragraphs, 2026-11-22 to 2026-12-18's second, are in their records under `docs/audit/` and in entries 152 to 198; the six from 2026-12-17, second, and the table's state column as it stood, dated 2026-11-14, are whole in `docs/audit/2026-12-18-tracks-history.md`.
-
-**At the night of 2026-12-18 to 19** (entry 199 §5 to §7; no pass, the commander paused): **checksum** — parity 271 of
-272, held out 263 of 264: the thirty-third's eight joined, row 129 whole, row 29 from 14,237 to 14,318; **start** — a
-survey of 292 games over the whole lobby page came 27 whole as found, and 83 on the night's tree after the resources'
-spread, the random styles, `scale_land_area` past its allowance and the team deal; the sweep 41 of 41; the survey is
-an instrument and its line Ramon's; **play** — `client --drive FILE` draws a driven game with no window; the page's
-Start, the build page's cells and the placement's inks mended by it; the keys 275 of 360, F15 Verified; **the loop** —
-twelve rows in three hours on a reset's quota, the disk taken to its floor by cargo's incremental cache, five reds no
-branch had alone, and no reader on the night's code.
-
-**At the pass of 2026-12-19** (entry 200): **checksum** — parity 271 of 272, held out 263 of 264, unmoved: row 29 from
-14,317 to 14,318, and its next item is sixteen readers of the slot's bit built at their addresses, where the last kept
-five by a shrink against one state; the thirty-fourth opened on a sweep of 171 setting values no game held, 139 of 146
-lobbies whole to state 254 as found, a scoreboard line now, and the pass took the seven partings' leaves (runs 2791 to
-2794): a research's time under `TECH_COST`, the Nomad start's groups, the `GAME_RULES` 8 preset; **play** — 27 of 28,
-the keys 275 of 360; F15 and F10 read Divergent on one definition, a row being its weakest claim: ours' game menu does
-not hold the keys from the scroll, and the minimap's trader arm mints a move; **renderer** — no seat; **the loop** —
-four landings on four scoped gates, none red, behind the night's sixteen at the backstop; three Opus 5.5 readers read
-the night's code and item 5398's, nothing blocks, four rows on the ledger; the fifth seat stands empty with no item.
-
-**At the pass of 2026-12-20** (entry 201): **checksum** — parity 271 of 272, held out 263 of 264, unmoved: row 29
-stands on 14,318 after two builds, and two probes of the pass (the army's count on the slot's bit, a prune at
-`Group::add`'s head) moved no line, so its item opens on the original's own search run on a packet; the thirty-fourth is
-declared, 6 of 8 whole as found, and its two rows have their leaves (runs 2818, 2819): one unit's `cavarch_o` on row 79,
-a group the original splits on row 42; the sweep took the human's 22 nations, 161 of 168 whole; the thirty-fifth is
-eight swept values to 24,000; **play** — 27 of 28, the keys 285 of 360; three of five fidelity rows the tranche moved up
-came down by the definition (F15 on ctrl Q's question, F10 on the trader's press search, F04 on forms no host parsed),
-and a landing that moves a row now answers three questions first; **renderer** — no seat; the stills are the last
-pass's to the byte, and a second drive holds an arrow under the menu; **the loop** — twenty landings on four seats in
-7.9 hours, nineteen scoped gates, two red; four Opus 5.5 readers read the tranche by crate, nothing blocks, five rows on
-the ledger; a lane's row is reaped on its gate's green log, a specification numbers a section once, the sweep's found
-column has its own pin; the fifth seat stands empty with no item.
+Earlier passes' paragraphs, 2026-11-22 to 2026-12-20's first, are in their records under `docs/audit/` and in entries 152 to 201; the nine from 2026-12-17, second, and the table's state column as it stood, dated 2026-11-14, are whole in `docs/audit/2026-12-18-tracks-history.md`.
 
 **At the pass of 2026-12-20, second** (entry 202): **checksum** — parity 278 of 280, held out 270 of 272: row 79 whole
 (a Bribe's pair written before the liveness kill) and the thirty-fourth on `SPENT`; row 29 moved four times, 14,318 to
@@ -173,6 +141,19 @@ instrument is now the hit test over the whole frame; **renderer** — no seat; t
 to the byte and a drive shows a right click on the help button moving the Scout; **the loop** — nineteen landings in 8.2
 hours, twelve gates and none red; the booking tool makes its commit, the brief reads the week, a lane lands over the
 blind list's added rows, the readers' frame is kept, and the ledger holds 18 open rows.
+
+**At the pass of 2026-12-22, second** (entry 210): **checksum** — parity 312 of 312 and no battery open: the
+thirty-seventh and thirty-eighth closed in the tranche that found them, `GAME_END` 166 of 166, four of five rows on one
+family, a defeated leader read by the wrong bit, which a reader then ran at every site: the landings' sites match and
+three older ones do not; the human's file was taken a second time, with its `reject` mended, and parts where the first
+does, on the patrol's body at 2,501 and one frame after the human's `accept` at 3,843, so the thirty-ninth is declared
+now and taken once both leaves land; **the client** — `Play:` 31 of 32, P32 485 of 485, 293 of them now on a side
+generated from the original; fidelity 6, 11, 9, 13, 3, unmoved: the arms that held F38 and F41 are built and each row
+stays on another that was run, F09 on the score list's lines, which no packet holds; the grid's last 16 cells are half
+a pixel; **renderer** — no seat; the stills at rest are the last drawn set's to the byte and a drive shows shift V on
+the capital queueing nothing; **the loop** — twenty landings in 9.8 hours, fifteen gates and two red, both paperwork;
+Neon's and Astra's branches merged behind a reader that found the stall sampler sampling a shell; a lane adds its own
+battery to `SPENT`, an item holds a run or a build, a lane gates in its own tree, and the ledger holds 19 open rows.
 
 **The order of play** (the seventy-sixth pass, entry 116). The milestone
 first, one lobby deep, on the driver's own builders; the renderer beside it

@@ -24525,3 +24525,35 @@ then showed it in ours, a right click on the help button and the Scout walking o
 
 What I would tell the next pass: ask what changed at the console before reading a log; and a fork of the row ratified
 nineteen rows at the address in four minutes for less than reading two of them here would have cost.
+
+## 2026-12-22 — the pass, second: nothing fell, and the sampler sampled a shell (Fable 5.2, steering)
+
+The driver handed over at 22:11 with every scored game agreeing and no battery open, which leaves a pass with nothing
+to take and everything to doubt. Twenty landings had reached the tree on their own tests. Five Opus readers read them
+while the acts ran, and no booked number came back wrong.
+
+The tranche's story was one family: four landings each found the original asking one bit of a leader where ours asked
+the other. The rule says a spelling mended twice is read at every site before a third, and it had been mended four
+times, so the first reader's whole job was the lister. It re-derived the two bits from their writers, ran eighteen
+functions with a leader live, defeated and unseated, and found the four landings right at every site they touched and
+three older sites wrong that no game on disk reaches. One of them has the right bit and the wrong leader.
+
+Neon's and Astra's branches both conflicted with the tip, so a builder merged them in its own tree while a reader read
+them. The reader asked the stall sampler which process it would sample, on the take that happened to be running that
+minute, and it answered with the runner's shell: the game spells its own path with a drive letter, and the test's fake
+process list did not. A sampler written for the one event nobody could explain yesterday would have filed a clean
+sample of `zsh` waiting. The other fault was a flag that meant begun where its comment said passed. Both were mended
+before the merge, and neither would have shown in any gate.
+
+The one file whose human gives every order had been minted again with its `reject` mended and never played. The lane
+was up and a game is six minutes, so I took it. It parts exactly where the first file does. That is worth more than it
+sounds: the thirty-ninth battery is eight games on that rule, and taken tonight all eight would have read as parted on
+one cause already in the queue, in a column that is never re-pinned. So it waits for two leaves, and the second of them
+I took as well: one frame after the human accepts leader 2's proposal, ours writes a byte on the human's record and the
+original writes one on leader 2's.
+
+Ramon wrote once, to say the two outside sessions were done and that he had not played, and would if we needed it. We
+did not, tonight. I told him the app he would play is 87 client commits behind and asked whether to rebuild it.
+
+What I would tell the next pass: when a reader can ask its question of something running, it should; and a tool written
+for a rare event has only its test to say it works, so read the test's fake against one real line.

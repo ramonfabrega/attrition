@@ -48,7 +48,9 @@ exists in the tree, and a handover is a spawn and a reap**:
 exit 91, `--scope last` on a base that is no ancestor (DECISIONS 168 §5);
 92, `origin/main` behind the pushed branch (151 §3); 93, a scoped gate past
 the backstop (135 §1); 94, the driver past 450 k (135 §2); 95, two driver
-rows in the tree (`handover.py check`).
+rows in the tree (`handover.py check`); 90, `--lane` (DECISIONS 210 §5): a
+lane gates in its own tree, by `release_gate.py --lane`, and never holds
+the gate tree's lock ahead of a booking.
 
 **Ramon steers at will, in this row.** A message he types here arrives
 inside the running turn and is answered in it. A decision of his is written
@@ -223,6 +225,11 @@ and the context its first commit is owed at** (DECISIONS 209 §5): three
 build lanes ended near 200 k with nothing built, and the four briefed so
 each built, first commits at 100 k to 130 k. **An item holds one build**:
 a second folded into it at its seating is minted as its own item instead.
+**And a run or a build, never both** (DECISIONS 210 §5): an item whose
+first act is a run, a comparison or a reading that may refute it ends at
+that answer, and the build is minted on it. Three client seats of one
+tranche ended at the build's door past 200 k (5540, 5523, 5541), and the
+two briefed as a build alone built.
 
 **A builder's brief is not composed from the frame.** The driver writes it:
 the goal, the score, what is ruled out, where to read, the machine facts,
@@ -578,7 +585,9 @@ past its trigger (`a_battery_past_its_trigger_has_its_successor_in_the_queue`).
   tools/ledger.py`'s print, scored by `ledger.py --count`, each row built
   red first against the original's own function under
   `tools/emu/callfn.py` or a capture the row names, and struck in the
-  journal's words. **An item that names the ledger's section holds
+  journal's words, **by the lane that built it, whatever its kind**
+  (DECISIONS 210 §5: the lane holds the commit a strike cites, and the
+  booking's `book.py` runs the ledger's test). **An item that names the ledger's section holds
   those rows** (DECISIONS 202 §3): every other row lane's brief says
   whose they are, and a row whose site is an open row's leaf is that
   row's item's. **With the ledger empty it takes a score that stands
@@ -610,8 +619,12 @@ past its trigger (`a_battery_past_its_trigger_has_its_successor_in_the_queue`).
 - **A battery's first leaf is seated after its last row is pinned as
   found, and the battery joins `SPENT` at that leaf, never at its
   declaration** (DECISIONS 151 §2, 170 §3, §4; held by
-  `a_battery_with_a_row_s_leaf_test_is_spent`): the booking that lands a
-  row's first leaf adds the battery and writes `Parity:`. **A battery whose
+  `a_battery_with_a_row_s_leaf_test_is_spent`): **the lane that lands a
+  row's first leaf adds the battery, a pin and so the worker's, and the
+  booking writes `Parity:`** (DECISIONS 210 §5; the lane's gate forgives the
+  queue's line and no pin, `brief.py` names the test in a row's filters,
+  and `book.py --check` prints what a fold owes: `SPENT`, `Parity:`,
+  `order-handlers.tsv` and the handlers' pin). **A battery whose
   eight read whole as found folds at its last row's pin, on
   `held_out::WHOLE_AS_FOUND`** (DECISIONS 176 §2; held by
   `a_battery_whole_as_found_folds_at_its_last_pin`). **A set that reads

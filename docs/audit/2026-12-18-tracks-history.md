@@ -116,3 +116,37 @@ waited 40.9 minutes a landing against 52.8 with the gate lane's levers built, th
 against 2.4, and four of ten booking gates went red; a lane's gate now keeps `coverage::` and the harness lobby's start
 by its diff; a declared battery a drain finds owed is taken and pinned by the pass, after the drain ran twice on eight
 runs reserved and not taken; the fifth seat stands empty with no item.
+
+## The paragraphs of the night of 2026-12-18 to 19 and the passes of 2026-12-19 and 2026-12-20, as they stood (moved by the pass of 2026-12-22, second)
+
+**At the night of 2026-12-18 to 19** (entry 199 §5 to §7; no pass, the commander paused): **checksum** — parity 271 of
+272, held out 263 of 264: the thirty-third's eight joined, row 129 whole, row 29 from 14,237 to 14,318; **start** — a
+survey of 292 games over the whole lobby page came 27 whole as found, and 83 on the night's tree after the resources'
+spread, the random styles, `scale_land_area` past its allowance and the team deal; the sweep 41 of 41; the survey is
+an instrument and its line Ramon's; **play** — `client --drive FILE` draws a driven game with no window; the page's
+Start, the build page's cells and the placement's inks mended by it; the keys 275 of 360, F15 Verified; **the loop** —
+twelve rows in three hours on a reset's quota, the disk taken to its floor by cargo's incremental cache, five reds no
+branch had alone, and no reader on the night's code.
+
+**At the pass of 2026-12-19** (entry 200): **checksum** — parity 271 of 272, held out 263 of 264, unmoved: row 29 from
+14,317 to 14,318, and its next item is sixteen readers of the slot's bit built at their addresses, where the last kept
+five by a shrink against one state; the thirty-fourth opened on a sweep of 171 setting values no game held, 139 of 146
+lobbies whole to state 254 as found, a scoreboard line now, and the pass took the seven partings' leaves (runs 2791 to
+2794): a research's time under `TECH_COST`, the Nomad start's groups, the `GAME_RULES` 8 preset; **play** — 27 of 28,
+the keys 275 of 360; F15 and F10 read Divergent on one definition, a row being its weakest claim: ours' game menu does
+not hold the keys from the scroll, and the minimap's trader arm mints a move; **renderer** — no seat; **the loop** —
+four landings on four scoped gates, none red, behind the night's sixteen at the backstop; three Opus 5.5 readers read
+the night's code and item 5398's, nothing blocks, four rows on the ledger; the fifth seat stands empty with no item.
+
+**At the pass of 2026-12-20** (entry 201): **checksum** — parity 271 of 272, held out 263 of 264, unmoved: row 29
+stands on 14,318 after two builds, and two probes of the pass (the army's count on the slot's bit, a prune at
+`Group::add`'s head) moved no line, so its item opens on the original's own search run on a packet; the thirty-fourth is
+declared, 6 of 8 whole as found, and its two rows have their leaves (runs 2818, 2819): one unit's `cavarch_o` on row 79,
+a group the original splits on row 42; the sweep took the human's 22 nations, 161 of 168 whole; the thirty-fifth is
+eight swept values to 24,000; **play** — 27 of 28, the keys 285 of 360; three of five fidelity rows the tranche moved up
+came down by the definition (F15 on ctrl Q's question, F10 on the trader's press search, F04 on forms no host parsed),
+and a landing that moves a row now answers three questions first; **renderer** — no seat; the stills are the last
+pass's to the byte, and a second drive holds an arrow under the menu; **the loop** — twenty landings on four seats in
+7.9 hours, nineteen scoped gates, two red; four Opus 5.5 readers read the tranche by crate, nothing blocks, five rows on
+the ledger; a lane's row is reaped on its gate's green log, a specification numbers a section once, the sweep's found
+column has its own pin; the fifth seat stands empty with no item.
