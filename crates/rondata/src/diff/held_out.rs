@@ -3947,6 +3947,9 @@ pub(crate) mod tests {
         );
     }
 
+    /// A trade order's end: its building's `(object, player)`.
+    type End = (i16, u8);
+
     /// Row `row`'s caravan `0/o` on `state`, the state after a person's
     /// `trade` that `do_trade` refuses (item 5584): `before` is the route it held, home and far, each an
     /// `(object, player)`; `after` its trade orders then, the original's;
@@ -3954,8 +3957,8 @@ pub(crate) mod tests {
     fn refused_route_leaf(
         (row, state): (usize, usize),
         o: i16,
-        before: [(i16, u8); 2],
-        after: &[((i16, u8), Option<(i16, u8)>)],
+        before: [End; 2],
+        after: &[(End, Option<End>)],
         sums: (u32, u32),
     ) {
         use sim::orders::Body;
