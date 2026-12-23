@@ -7737,8 +7737,9 @@ fn a_siege_attack_sends_the_siege_and_the_rest_guards_it() {
 /// **`Group::action_guard`'s sweep** (item 5583, `006fcd30`, the loop at
 /// `006fd17c`): under a human leader, a captain that is not of the group
 /// and already guards the target is laid out with it, ahead of the
-/// members; under a computer it keeps the spot it had. Another target's
-/// guard and a figure are never swept.
+/// members; under a computer it keeps the spot it had. A member that
+/// guards the target already keeps its place in the list, and neither
+/// another target's guard nor a ship beside a land target is swept.
 #[test]
 fn a_person_s_guard_lays_out_the_units_already_guarding_the_target() {
     for human in [true, false] {
@@ -7754,8 +7755,16 @@ fn a_person_s_guard_lays_out_the_units_already_guarding_the_target() {
                 _ => None,
             })
         };
-        s.add_guard_order(old, w, 7, 9, QueuePos::New);
-        s.add_guard_order(away, other, 7, 9, QueuePos::New);
+        let sea = {
+            let mut t = s.tables.unit_types[foot].clone();
+            t.combat.domain = Domain::Sea;
+            t.kind.domain = Domain::Sea;
+            s.add_unit_type(t)
+        };
+        let ship = spawn(&mut s, 1, sea, Pos::new(0x1600, 0x1000));
+        for (u, t) in [(old, w), (away, other), (b, w), (ship, w)] {
+            s.add_guard_order(u, t, 7, 9, QueuePos::New);
+        }
         let g = group_of(1, &[a, b]);
         s.group_action_guard(&g, w, QueuePos::New, false);
 
@@ -7772,5 +7781,6 @@ fn a_person_s_guard_lays_out_the_units_already_guarding_the_target() {
             assert_ne!(got[1..], three[1..]);
         }
         assert_eq!(spot(&s, away), Some((other, 7, 9)), "another's guard");
+        assert_eq!(spot(&s, ship), Some((w, 7, 9)), "the ship's");
     }
 }
