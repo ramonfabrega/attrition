@@ -1263,7 +1263,7 @@ mod tests {
                 32,
                 4600,
                 6401,
-                &[("no plane ready", 21), ("a plane sent", 11)],
+                &[("no plane ready", 22), ("a plane sent", 10)],
             ),
             ("treaty", 28, 844, 845, &[("asked", 28)]),
             ("tribute", 9, 2642, 2643, &[("offered", 9)]),
@@ -1317,8 +1317,8 @@ mod tests {
                 2560,
                 2561,
                 &[
-                    ("formed, the patrol kept", 14),
-                    ("formed", 6),
+                    ("formed, the patrol kept", 15),
+                    ("formed", 5),
                     ("not formed", 15),
                 ],
             ),
@@ -1335,9 +1335,9 @@ mod tests {
                 2100,
                 2101,
                 &[
-                    ("the ground arm", 32),
+                    ("the ground arm", 29),
                     ("the air arm", 1),
-                    ("nobody ordered", 1),
+                    ("nobody ordered", 4),
                 ],
             ),
             (
@@ -1354,14 +1354,14 @@ mod tests {
                 32,
                 4540,
                 5741,
-                &[("no plane ready", 12), ("a plane sent", 20)],
+                &[("no plane ready", 13), ("a plane sent", 19)],
             ),
             (
                 "flight",
                 32,
                 4600,
                 6401,
-                &[("no plane ready", 24), ("a plane sent", 8)],
+                &[("no plane ready", 22), ("a plane sent", 10)],
             ),
             ("treaty", 28, 844, 845, &[("asked", 28)]),
             ("tribute", 9, 2642, 2643, &[("offered", 9)]),
@@ -1410,22 +1410,16 @@ mod tests {
     /// 6,701 -> `leaders` alone, 7,809, with the march of a mixed group's
     /// walkers (item 5559: unit `0/22`, a patrol of 30 members with planes
     /// among them on 6,700; path length ours 6, theirs 24).
+    /// 7,809 stands; past it a computer's peace brings goods (item 5571), and
+    /// ten lines are whole where `walls` and `items` were.
     const TAKE: crate::diff::held_out::Score = crate::diff::held_out::Score {
         states: 24_001,
         agreed: [
-            10495, 20553, 24001, 22240, 19907, 19912, 10495, 7809, 20728, 24001, 22261, 20546,
+            24001, 24001, 24001, 24001, 24001, 23335, 24001, 7809, 24001, 24001, 24001, 24001,
         ],
         first: &[
-            ("units", (8465, Some(1525904312), 4065948528)),
-            ("builds", (20553, Some(164290116), 2253774899)),
-            ("ammo", (20545, Some(2106964036), 2156574851)),
-            ("deaths", (12415, Some(2737644470), 2704876450)),
             ("groups", (9541, Some(3719595363), 2591197535)),
-            ("guys", (8465, Some(4205746700), 2471336388)),
             ("leaders", (7809, Some(1218576185), 2356475865)),
-            ("cities", (20556, Some(1376568114), 3554329318)),
-            ("goods", (22261, Some(713670730), 300793924)),
-            ("world", (20546, Some(291065119), 280055071)),
         ],
         over: None,
     };
@@ -1436,25 +1430,25 @@ mod tests {
     /// 5,682, by the same refusal (item 5558: 5,682 -> 7,908), then on
     /// `units`, `groups`, `guys` and `world`, 7,901, by the same march (item
     /// 5559), then on `units` and `guys`, 8,344, by the Arab MLRS's turret
-    /// (item 5568: 8,344 -> 11,457); now on `units`, `ammo`, `guys` and
-    /// `leaders`, 11,457.
+    /// (item 5568: 8,344 -> 11,457), then on `units`, `ammo`, `guys` and
+    /// `leaders`, 11,457, by the goods a computer's peace brings (item 5571,
+    /// seat 5 to slot 0, 800 Oil: 11,457 -> 18,541); now on `groups` alone.
     const SECOND_TAKE: crate::diff::held_out::Score = crate::diff::held_out::Score {
         states: 24_001,
         agreed: [
-            11457, 11463, 24001, 12794, 12487, 11534, 11457, 11457, 11674, 23130, 13486, 11459,
+            21889, 21896, 24001, 22406, 21989, 21823, 21889, 21889, 22070, 24001, 23002, 21889,
         ],
         first: &[
-            ("units", (11457, Some(4008347373), 2322303119)),
-            ("builds", (11463, Some(3388249221), 1524273810)),
-            ("ammo", (11457, Some(3347091734), 4106981283)),
-            ("deaths", (11659, Some(2540903690), 531769941)),
-            ("groups", (11511, Some(2890017269), 849816052)),
-            ("guys", (11457, Some(2139257685), 99974203)),
-            ("leaders", (11457, Some(1997838081), 3651377918)),
-            ("cities", (11674, Some(1165538656), 475510013)),
-            ("items", (11709, Some(1008665678), 1)),
-            ("goods", (11674, Some(3555901158), 3564551911)),
-            ("world", (11459, Some(1471666474), 1383586090)),
+            ("units", (21889, Some(1494067337), 2539696711)),
+            ("builds", (21896, Some(1263741912), 3827706333)),
+            ("ammo", (21932, Some(214938428), 1)),
+            ("deaths", (21989, Some(502172070), 582645509)),
+            ("groups", (18541, Some(2911478226), 4080444878)),
+            ("guys", (21889, Some(1008375556), 984913937)),
+            ("leaders", (21889, Some(3993912714), 802112934)),
+            ("cities", (22059, Some(373016524), 215205902)),
+            ("goods", (23002, Some(4115054660), 4122263621)),
+            ("world", (21889, Some(844842527), 3890037931)),
         ],
         over: None,
     };
