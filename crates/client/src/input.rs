@@ -6456,7 +6456,7 @@ impl Input {
     /// `Options::picked_spot@00721c40`'s `OPTION_GATHER` arm, at the
     /// release's point. It `reset`s the pick unless ctrl or shift is held,
     /// then looks as the right press's gather arm looks
-    /// ([`View::gather_target`]): a seen building of any slot, its
+    /// ([`View::gather_target`]): a building of any slot, its
     /// position with `action` 2 on an enemy's and 1 otherwise; else one of
     /// the slot's own units, whose point is the object `find_target`
     /// returned and its owner, `(o, who)`, with `action` 3 (the right
