@@ -981,6 +981,37 @@ class RunnerTest(unittest.TestCase):
         # With no game line, the launchers are not it.
         self.assertEqual(self.pids_of(''.join(listing.splitlines(True)[:2])), [])
 
+    # `ps axww -o pid,command` of run2880's launch, whole (item 5554's journal,
+    # 2026-12-23). One pid goes through three names, so no two of the first
+    # three stand in one listing; `start.exe`'s line is short of the last
+    # argument, and the game's own ends in a space.
+    RUN2880 = '/Users/rf-studio/ron-golden/run2880/map-7'
+    RUN2880_LAUNCHER = (
+        '/Applications/Wine Stable.app/Contents/Resources/wine/bin/wine '
+        '/Users/rf-studio/ron-golden/run2880/map-7/riseofnations_trace.exe -automation +skipIntro',
+        '/Applications/Wine Stable.app/Contents/Resources/wine/lib/wine/x86_64-unix/wine '
+        '/Users/rf-studio/ron-golden/run2880/map-7/riseofnations_trace.exe -automation +skipIntro',
+        'start.exe /exec /Users/rf-studio/ron-golden/run2880/map-7/riseofnations_trace.exe -automation',
+    )
+    RUN2880_GAME = ('Z:\\Users\\rf-studio\\ron-golden\\run2880\\map-7\\riseofnations_trace.exe '
+                    '-automation +skipIntro ')
+
+    def test_the_literal_lines_of_a_launch_choose_the_game_and_never_its_launcher(self):
+        def chosen(*rows):
+            listing = ''.join(f'{pid:>5} {pgid} {command}\n' for pid, pgid, command in rows)
+            run = lambda cmd, **kwargs: SimpleNamespace(returncode=0, stdout=listing, stderr='')
+            return runner.stalled_game_pids(self.RUN2880, pgid=1800, run=run)
+
+        game = (2023, 2023, self.RUN2880_GAME)
+        for name in self.RUN2880_LAUNCHER:
+            for group in (1800, 1867):
+                with self.subTest(name=name[-60:], group=group):
+                    launcher = (1867, group, name)
+                    self.assertEqual(chosen(launcher, game), [2023])
+                    self.assertEqual(chosen(game, launcher), [2023])
+        # Before the game's own process is there, `start.exe` is not it.
+        self.assertEqual(chosen((1867, 1800, self.RUN2880_LAUNCHER[2])), [])
+
     def test_another_lane_s_game_is_never_this_take_s_stall(self):
         # E4: `sample` suspends what it reads, and that game is healthy.
         other = self.wine_ps('/tmp/another-lane/map-3', game=777, pgid=700).splitlines()[2] + '\n'

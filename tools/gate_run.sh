@@ -14,6 +14,10 @@
 # failing test to fix in its own tree. Their lines go to the log above its
 # last line, which stays `gate exit <code>`; a failed step never changes it.
 # A scoped gate's `Freeze:` line follows them the same way.
+#
+# **Wait on it with `tools/gate_wait.sh <log>`**, which ends when this does
+# and takes the gate's exit: `<log>.pid` holds the pid to watch, from before
+# the queue for the lock to the exit, and a killed gate leaves it behind.
 export PATH=$HOME/.cargo/bin:$HOME/.bun/bin:/opt/homebrew/bin:$PATH
 if [ $# -lt 2 ]; then echo "usage: gate_run.sh <sha> <log> [gate flags…]" >&2; exit 64; fi
 # **A lane's gate is not run here** (2026-12-22): this holds the gate tree's
@@ -30,6 +34,12 @@ fi
 # red on `isolated_tests.py`'s stamp check. So the whole run holds a lock on
 # the common git dir, and a second gate waits on it (`lockf`, which frees it
 # when the holder dies) rather than refusing: the driver queues gates.
+if [ -z "${GATE_RUN_PRINT_FLAGS:-}" ]; then
+  # `exec` keeps this pid for `lockf`; the script it runs writes its own.
+  # Moved into place, so a waiter never reads it half written.
+  echo $$ 2>/dev/null > "$2.pid.$$" && mv -f "$2.pid.$$" "$2.pid"
+  if [ -n "${GATE_RUN_LOCKED:-}" ]; then pidfile="${2:a}.pid"; trap 'rm -f "$pidfile"' EXIT; fi
+fi
 if [ -z "${GATE_RUN_LOCKED:-}" ] && [ -z "${GATE_RUN_PRINT_FLAGS:-}" ]; then
   lock="$(cd "$(dirname "$0")" && cd "$(git rev-parse --git-common-dir)" && pwd)/gate-run.lock" || exit 98
   GATE_RUN_LOCKED=1 exec /usr/bin/lockf -k "$lock" /bin/zsh "$0" "$@"

@@ -61,7 +61,10 @@ inputs — leaves the client crate's targets, its wall-clock `clock` test
 among them, to the booking gate the same way (`client_crate_left`; the
 receipt's `client_crate`), and drops a filter whose every match is a client
 test — since the pass of 2026-11-15, a filter whose every match lies in the
-crates it leaves out, however many (item 4281: `ground::` in both).
+crates it leaves out, however many (item 4281: `ground::` in both). A path of
+the branch that owes a test (`DIFF_OWES`; the pass of 2026-12-23) adds its
+filter to the word's and says so on a `Diff owes:` line; of a crate left out,
+the owed tests run and no other.
 
 **The booking gate's two steps around its release step** (the pass of
 2026-11-15): `merge pins` first (`MERGE_PINS`, the pins a merge moves,
@@ -1424,6 +1427,48 @@ def left_only_filters(tests, by_crate, left):
     return found
 
 
+# **A path that owes a test the lane's word does not name** (the pass of
+# 2026-12-23). Item 5530 reworded the reason `rondata::input` gives for a
+# skipped `chat`; the client's `driven::effects` pins it, the brief named no
+# `driven::` filter, and the lane left the client crate whole, so
+# `gate-5530-5555-5558` was red on that string after 24 minutes. Each row is a
+# path of the branch's diff and the filters it owes, which join the lane's
+# `--tests` (`Diff owes:`). Where the filter's crate is one the lane leaves
+# out, that crate runs the owed tests and nothing else of its own
+# (`owed_alone`); its binary is built either way. A row is a red some booking
+# gate took, never a guess at one.
+DIFF_OWES = {
+    'crates/rondata/src/input.rs': ('driven::effects',),
+}
+
+
+def diff_owes(touched, tests):
+    """`{filter: [paths]}`: what the branch's paths (`touched`, None when
+    the base is not a ref) owe that the lane's word does not name."""
+    owed = {}
+    for path in sorted(set(touched or ()) & set(DIFF_OWES)):
+        for f in DIFF_OWES[path]:
+            if f not in tests:
+                owed.setdefault(f, []).append(path)
+    return owed
+
+
+def owed_alone(owed, by_crate, left):
+    """`(crates, skips)`: the crates of `left` an owed filter has a live
+    match in, each with its filters, and the exact names of their other
+    tests. A name another crate's tests bear too is not skipped: `--skip`
+    knows no crate."""
+    crates, skips = {}, []
+    for crate in left:
+        names = by_crate.get(crate, {})
+        mine = [f for f in owed if any(f in n and not ignored for n, ignored in names.items())]
+        if mine:
+            crates[crate] = mine
+            others = {n for c, ns in by_crate.items() if c != crate for n in ns}
+            skips += [n for n in names if n not in others and not any(f in n for f in mine)]
+    return crates, skips
+
+
 def left_clause(crates):
     """(crates, why) for `dropped_line`: `crates/sim and crates/client`,
     each crate's own reason joined."""
@@ -2000,6 +2045,7 @@ def gate(install, *, report_dir=None, require_fixtures=False, test_threads=2, ru
                              "take `ccc update <your ref>` and gate again (Loop 3341, item 3366)")
     skips, widened, touched, paperwork, row_only, sim_source = [], [], None, [], [], []
     game_end = coverage = None
+    owes = {}
     # The budget the release step used: None where it skipped nothing
     # (`--whole`, a widened lane or scope, the whole booking gate).
     budget, kept = None, PAPERWORK_GUARDS
@@ -2014,6 +2060,11 @@ def gate(install, *, report_dir=None, require_fixtures=False, test_threads=2, ru
             if game_end:
                 tests.append(GAME_END_FILTER)
             print(game_end_line(game_end), flush=True)
+        if lane and not whole:
+            owes = diff_owes(touched, tests)
+            tests += owes
+            for f, paths in owes.items():
+                print(f"Diff owes: {f} ({', '.join(paths)})", flush=True)
         if lane and not whole and COVERAGE_FILTER in tests:
             coverage = coverage_moves(touched)
             if not coverage:
@@ -2052,7 +2103,14 @@ def gate(install, *, report_dir=None, require_fixtures=False, test_threads=2, ru
     if not (install / 'Data/rules.xml').is_file():
         raise ValueError(f'not an install: missing {install / "Data/rules.xml"}')
     by_crate = crate_tests() if left_packages and tests else {}
-    left_only = left_only_filters(tests, by_crate, left_packages) if by_crate else []
+    owed_crates, owed_skips = owed_alone(owes, by_crate, left_packages)
+    left_packages = [p for p in left_packages if p not in owed_crates]
+    if CLIENT_PACKAGE in owed_crates:
+        client_clause = (f"; of the client crate {', '.join(owed_crates[CLIENT_PACKAGE])} alone, the rest and its "
+                         "clock left to the booking gate (`Diff owes:`)")
+    # The word's own filters are asked of the crates the lane keeps, as ever.
+    left_only = left_only_filters([t for t in tests if t not in owes], by_crate,
+                                  left_packages + list(owed_crates)) if by_crate else []
     tests = [t for t in tests if t not in dict(left_only)]
     for t, crates in left_only:
         print(dropped_line(t, *left_clause(crates)), flush=True)
@@ -2125,7 +2183,11 @@ def gate(install, *, report_dir=None, require_fixtures=False, test_threads=2, ru
                           'sim_debug': 'left to the booking gate' if sim_left else 'run',
                           'base_overlap': base_overlap,
                           'sim_crate': 'left to the booking gate' if sim_left else 'run',
-                          'client_crate': 'left to the booking gate' if client_left else 'run',
+                          'owes': owes,
+                          'client_crate': ('run' if not client_left else 'left to the booking gate'
+                                           if CLIENT_PACKAGE not in owed_crates else
+                                           f"{', '.join(owed_crates[CLIENT_PACKAGE])} alone, the rest left to the "
+                                           'booking gate'),
                           'clock': ('left to the booking gate' if client_left else
                                     'after the release step, beside load; a red is printed and left to '
                                     'the booking gate')}
@@ -2152,7 +2214,7 @@ def gate(install, *, report_dir=None, require_fixtures=False, test_threads=2, ru
     # A lane that keeps the client crate runs the clock the same way, after
     # its release step, and never drains (the pass of 2026-11-23).
     clock_step = not (lane and client_left)
-    release_skips = skips + ([CLOCK_TEST] if clock_step else [])
+    release_skips = skips + owed_skips + ([CLOCK_TEST] if clock_step else [])
     if isolated:
         release = ([sys.executable, 'tools/isolated_tests.py', '--release',
                     '--output', str(report_dir / 'isolated'), '--test-threads', str(test_threads),

@@ -496,6 +496,84 @@ class TheLastGreenGate(unittest.TestCase):
                 self.assertIn('gate exit 90', said)
                 self.assertIn('python3 tools/release_gate.py <install> --test-threads 4 --lane --tests <filters>', said)
 
+    def wait(self, log, tools=ROOT / 'tools', grace='0', timeout=60):
+        import subprocess
+        out = subprocess.run(['zsh', str(tools / 'gate_wait.sh'), str(log), '0.1'], capture_output=True, text=True,
+                             env=dict(os.environ, GATE_WAIT_GRACE=grace), timeout=timeout)
+        return out.returncode, out.stdout + out.stderr
+
+    def test_the_wait_exits_with_the_gate_s_own_exit_off_the_log_s_last_line(self):
+        # 2026-12-23: a wrapper that ended `; echo "runner exit $?"` read
+        # exit 0 on a red gate.
+        with tempfile.TemporaryDirectory() as d:
+            log = Path(d) / 'gate-x.log'
+            for text, code in (('Gate steps: 9 of 9 ran\ngate exit 0\n', 0), ('gate exit 101\n', 101),
+                               ('gate exit 91 (--scope last: no green gate)\n', 91),
+                               ('Gate steps: 9 of 9 ran\n', 3), ('', 3),
+                               # A line some step printed, in a gate that then died.
+                               ('gate exit 0\nGate pid: 5\n', 3)):
+                with self.subTest(text=text):
+                    log.write_text(text)
+                    self.assertEqual(self.wait(log)[0], code)
+            log.unlink()
+            self.assertEqual(self.wait(log)[0], 3)
+            self.assertEqual(self.wait('')[0], 64)
+
+    def test_a_record_whose_process_is_gone_or_another_s_holds_no_wait(self):
+        import subprocess
+        with tempfile.TemporaryDirectory() as d:
+            log = Path(d) / 'gate-x.log'
+            log.write_text('Gate steps: 9 of 9 ran\n')
+            other = subprocess.Popen(['sleep', '60'])
+            try:
+                (Path(d) / 'gate-x.log.pid').write_text(f'{other.pid}\n')
+                self.assertEqual(self.wait(log)[0], 3)
+            finally:
+                other.kill()
+                other.wait()
+            self.assertEqual(self.wait(log)[0], 3)
+
+    def test_the_wait_holds_to_the_end_of_a_queued_gate_past_its_last_step(self):
+        # The log's `gate exit` comes minutes after `release_gate.py`'s last
+        # step, and a queued gate has not opened its log at all.
+        import subprocess
+        import time
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d).resolve()
+            tools = d / 'tools'
+            tools.mkdir()
+            for name in ('gate_run.sh', 'gate_wait.sh'):
+                (tools / name).write_text((ROOT / 'tools' / name).read_text())
+            (tools / 'handover.py').write_text('')
+            (tools / 'disk.py').write_text('import sys, time\ntime.sleep(1 if "--gc" in sys.argv else 0)\n')
+            (tools / 'release_gate.py').write_text('import os, sys\nprint("Gate steps: 9 of 9 ran")\n'
+                                                   'sys.exit(int(os.environ["FAKE_EXIT"]))\n')
+            self.git(d, 'init', '-q')
+            self.git(d, 'add', '-A')
+            self.git(d, 'commit', '-q', '-m', 'c')
+            self.git(d, 'worktree', 'add', '-q', '--detach', str(d / '.claude/worktrees/gate'))
+            env = {k: v for k, v in os.environ.items() if not k.startswith('GATE_RUN')}
+            for code in (0, 7):
+                with self.subTest(code=code):
+                    log = d / f'gate-{code}.log'
+                    record = Path(f'{log}.pid')
+                    # The gate before this one holds the gate tree's lock.
+                    holder = subprocess.Popen(['/usr/bin/lockf', '-k', str(d / '.git/gate-run.lock'), 'sleep', '2'])
+                    time.sleep(0.3)
+                    begun = time.monotonic()
+                    gate = subprocess.Popen(['zsh', str(tools / 'gate_run.sh'), 'HEAD', log.name], cwd=d,
+                                            env=dict(env, FAKE_EXIT=str(code)))
+                    while not record.exists() and time.monotonic() - begun < 1:
+                        time.sleep(0.02)
+                    self.assertTrue(record.exists(), 'a queued gate has recorded its pid')
+                    self.assertFalse(log.exists(), 'and has not opened its log')
+                    waited, said = self.wait(log, tools)
+                    self.assertEqual(waited, code, said + (log.read_text() if log.exists() else ''))
+                    self.assertEqual(log.read_text().splitlines()[-1], f'gate exit {code}')
+                    self.assertEqual(gate.wait(), code)
+                    self.assertFalse(record.exists(), 'the record goes with the gate')
+                    holder.wait()
+
     def test_scope_last_is_the_last_green_gate_s_commit_and_a_stranger_is_refused(self):
         with tempfile.TemporaryDirectory() as repo, tempfile.TemporaryDirectory() as logs:
             self.git(repo, 'init', '-q')
