@@ -2353,7 +2353,8 @@ So `tribute_demanded` stays held out. **5496 is not this arm's** (item
 4331): both sides' Russians turn on the French there through the victory
 arm (`turn_on`, no draw; theirs prints `set_diplo`'s third-party sound and
 then `ally_diplo`'s, so `action_declare`'s allies' tail pulled the human
-in: `006dadb5`, each in-play third party allied to one side alone takes
+in: `006dadb5`, each ~~in-play~~ seated third party, a defeated one too
+(item 5548, `docs/RECGAME.md` §217), allied to one side alone takes
 `ally_diplo` to the declared level, `is_team(·, ·, 0)` being `is_ally`
 past frame 0; built by item 4331 as `Sim::action_declare`'s step 7); the Russians' own `local_40` is
 6300 in theirs, past the frame. The parting is the next draw: ours' 12
@@ -3078,7 +3079,8 @@ landed:
   (`note_defeat_type`). `lost_a_city` passes type 0, 2 or 3 by `elimination`,
   and `last_unit_closed` type 0 (item 5510, `docs/RECGAME.md` §213; its GG arm
   is still a SEAM). The captor arm (the
-  cities and the building walk) runs only with a captor, as `defeat_by`'s
+  cities and the building walk; an allied founder takes its city while the
+  **captor** is in play, `docs/RECGAME.md` §217) runs only with a captor, as `defeat_by`'s
   does: with none the loser's buildings stand. ~~SEAM: the arm still waits
   behind the guard, where the original's runs before it~~ — **the arm runs
   ahead of the guard** (item 4867, the 2017 sample's 18138, leader 0's
