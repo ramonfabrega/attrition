@@ -449,10 +449,10 @@ impl FrameArt {
 
 impl MinimapFrame {
     /// The window's origin on a `size` frame: the map rectangle's corner
-    /// put on [`crate::minimap::quad`]'s left and top corners.
+    /// put on [`crate::minimap::origin`].
     pub fn origin(&self, size: (i32, i32)) -> (i32, i32) {
-        let q = crate::minimap::quad(size);
-        (q[3].0 - self.map.0, q[0].1 - self.map.1)
+        let (left, top) = crate::minimap::origin(size);
+        (left - self.map.0, top - self.map.1)
     }
 
     /// **The bar's origin** (item 4724): the minimap window's, less

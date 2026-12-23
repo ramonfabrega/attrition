@@ -42,16 +42,21 @@ pub const BACK: u32 = 256;
 /// **The minimap's own camera** (item 4581): `WorldMap::cam` (`+0x808`) on
 /// run1564's packet, a map of 60 × 60 tiles (an extent of 46,080 each
 /// way). `init_camera@008cbb10` sets `angle` 45 (`+0x934`) and the look-at
-/// to the map's centre; the rest is the packet's. [`tests`] pins the
-/// texture's orientation by it, which [`background_camera`] keeps, and
-/// [`blips`] projects through it (item 4601). On another extent its
-/// distances scale with the larger side: an assumption, run1564 the one
-/// map read (`docs/RENDERER.md` §3.33, "Not established").
+/// to the map's centre, and its `set_auto_tilt` the distance: the width by
+/// 1.41 (`__real_3fb47ae1`), halved, by the inverse of the half
+/// angle's tangent. That is the packets' own bits at 60 and 90 cells, and
+/// one last bit off `init_camera`'s own run at 38 of the 91 widths of 30 to
+/// 120 (item 5576; [`map_quad`]'s corners agree at all of them). The rest is the
+/// packet's. [`tests`] pins the texture's orientation by it, which
+/// [`background_camera`] keeps, and [`blips`] projects through it (item
+/// 4601). The near and far planes scale with the width, an assumption that
+/// reaches depth alone: run2268's 90 cells hold 113,803.6 and 127,347.4.
 pub fn minimap_camera(extent: (i32, i32)) -> render::Camera {
     let f = f32::from_bits;
-    let s = extent.0.max(extent.1) as f32 / 46080.0;
+    let s = extent.0 as f32 / 46080.0;
+    let zoom = extent.0 as f32 * f(0x3fb4_7ae1) * 0.5 * (1.0 / f(TAN_HALF));
     render::Camera {
-        zoom_distance: f(0x4799_2e8d) * s,
+        zoom_distance: zoom,
         camera_scale: 1.0,
         tilt_angle: 0.0,
         dir_angle: f(0x4234_0000),
@@ -65,29 +70,73 @@ pub fn minimap_camera(extent: (i32, i32)) -> render::Camera {
         far_plane: f(0x47a5_d2f0) * s,
         view_ratio: 1.0,
         parallel: true,
-        parallel_distance: f(0x4799_2e8d) * s,
+        parallel_distance: zoom,
     }
 }
+
+/// `BaseCamera`'s `x_tan` at an angle of 45 (`+0x124` on both packets).
+const TAN_HALF: u32 = 0x3ed4_13ce;
 
 pub mod blips;
 pub mod circles;
 pub mod fog;
 pub mod pings;
 
-/// The quad's corners on a `size` frame: [`QUAD`] kept at its distance
-/// from the frame's left and bottom edges, where the console's bar sits.
-/// Not established: the original's layout at another size.
+/// **The map's window on a `size` frame**: its left and top, [`QUAD`]'s
+/// own kept at their distance from the frame's left and bottom edges, where
+/// the console's bar sits. Not established: the original's layout at
+/// another size.
+pub fn origin(size: (i32, i32)) -> (i32, i32) {
+    (QUAD[3].0, QUAD[0].1 + size.1 - QUAD_FRAME.1)
+}
+
+/// **The quad of a map of `extent`** (item 5576, `docs/CLIENT_INPUT.md`
+/// §130): top, right, bottom, left, each corner of the map through the
+/// minimap's own camera ([`minimap_camera`]) onto the window by
+/// `MiscAccess::world_to_console@00583840`, as `WorldMap::
+/// compute_fog_destination_verts@008cbcd0` lays `mouse_check_verts` and
+/// `verts` at every layout. The left corner stands on the half pixel, so
+/// the camera's last bit says 79 or 80, and no rule by size does.
+pub fn map_quad(size: (i32, i32), extent: (i32, i32)) -> [(i32, i32); 4] {
+    thread_local! {
+        /// The last map's, in the window: a frame asks it a cell at a time.
+        static LAID: std::cell::Cell<Option<Laid>> = const { std::cell::Cell::new(None) };
+    }
+    let laid = match LAID.get() {
+        Some((of, q)) if of == extent => q,
+        _ => {
+            let m = minimap_camera(extent).to_screen_matrix();
+            let s = crate::pinned_screen();
+            let (w, h) = extent;
+            let q = [(0, 0), (w, 0), (w, h), (0, h)].map(|(x, y)| {
+                let p = render::camera::world_to_console(&m, &s, x, y, 0, Some(WINDOW));
+                (p.x, p.y)
+            });
+            LAID.set(Some((extent, q)));
+            q
+        }
+    };
+    let (left, top) = origin(size);
+    laid.map(|(x, y)| (left + x, top + y))
+}
+
+type Laid = ((i32, i32), [(i32, i32); 4]);
+
+/// A map of 60 cells a side, run1564's.
+const SIXTY: (i32, i32) = (60 * CELL, 60 * CELL);
+
+/// [`map_quad`] of the 60 by 60 map, for `App::map_refuses`, which asks its
+/// bounds alone.
 pub fn quad(size: (i32, i32)) -> [(i32, i32); 4] {
-    let dy = size.1 - QUAD_FRAME.1;
-    QUAD.map(|(x, y)| (x, y + dy))
+    map_quad(size, SIXTY)
 }
 
 /// The two triangles' corners as `(screen, uv)`, each texcoord a corner of
 /// the unit square: top-right-bottom, then top-bottom-left.
 type Corner = ((f32, f32), (f32, f32));
 
-fn triangles(size: (i32, i32)) -> [[Corner; 3]; 2] {
-    let q = quad(size).map(|(x, y)| (x as f32, y as f32));
+fn triangles(size: (i32, i32), extent: (i32, i32)) -> [[Corner; 3]; 2] {
+    let q = map_quad(size, extent).map(|(x, y)| (x as f32, y as f32));
     let (t, r, b, l) = (q[0], q[1], q[2], q[3]);
     [
         [(t, (0.0, 0.0)), (r, (1.0, 0.0)), (b, (1.0, 1.0))],
@@ -99,7 +148,7 @@ fn triangles(size: (i32, i32)) -> [[Corner; 3]; 2] {
 /// triangle its texcoord falls in (`v ≤ u` the first).
 pub fn to_screen(size: (i32, i32), extent: (i32, i32), x: i32, y: i32) -> (f32, f32) {
     let (u, v) = (x as f32 / extent.0 as f32, y as f32 / extent.1 as f32);
-    let tri = &triangles(size)[usize::from(v > u)];
+    let tri = &triangles(size, extent)[usize::from(v > u)];
     // Barycentric weights of (u, v) in the triangle's texcoords.
     let [(p0, a), (p1, b), (p2, c)] = *tri;
     let det = (b.0 - a.0) * (c.1 - a.1) - (c.0 - a.0) * (b.1 - a.1);
@@ -124,7 +173,7 @@ const WINDOW: (i32, i32) = (317, 159);
 /// off the map and `update_world_map@008d2ba0` holds the follow's to it,
 /// each its own.
 pub fn to_world(size: (i32, i32), extent: (i32, i32), x: i32, y: i32) -> (i32, i32) {
-    let [(_, top), _, _, (left, _)] = quad(size);
+    let (left, top) = origin(size);
     minimap_camera(extent).mouse_to_ground(WINDOW, x - left, y - top)
 }
 
@@ -132,18 +181,29 @@ pub fn to_world(size: (i32, i32), extent: (i32, i32), x: i32, y: i32) -> (i32, i
 /// on the quad, the pixel's own corner and no half added, as
 /// `WorldMap::check_mouse_accept@008c7cb0` asks its two triangles. In `f32`
 /// and in its order of operations, because its rounding leaves 32 pixels of
-/// the lower left edge out (`docs/CLIENT_INPUT.md` §120.1).
-pub fn on_quad(size: (i32, i32), x: i32, y: i32) -> bool {
-    let q = quad(size);
+/// the lower left edge out (`docs/CLIENT_INPUT.md` §120.1). The walk asks
+/// it inside the window's rectangle alone, right and bottom not in, so the
+/// quad's right and bottom corners are not the map's (item 5576, §130).
+pub fn on_map(size: (i32, i32), extent: (i32, i32), x: i32, y: i32) -> bool {
+    let q = map_quad(size, extent);
+    let (left, top) = origin(size);
+    if x >= left + WINDOW.0 || y >= top + WINDOW.1 {
+        return false;
+    }
     let from_top = |p: (i32, i32)| ((p.0 - q[0].0) as f32, (p.1 - q[0].1) as f32);
     let p = from_top((x, y));
     [(q[1], q[2]), (q[2], q[3])].into_iter().any(|(b, c)| {
         let (b, c) = (from_top(b), from_top(c));
-        // The weights of the two far corners; neither `b.0` is 0 on QUAD.
+        // The weights of the two far corners; neither `b.0` is 0 on any quad.
         let far = (p.1 * b.0 - p.0 * b.1) / (c.1 * b.0 - c.0 * b.1);
         let near = (p.0 - c.0 * far) / b.0;
         near >= 0.0 && far >= 0.0 && near + far <= 1.0
     })
+}
+
+/// [`on_map`] of the 60 by 60 map, for `App::on_minimap`.
+pub fn on_quad(size: (i32, i32), x: i32, y: i32) -> bool {
+    on_map(size, SIXTY, x, y)
 }
 
 /// **The background's camera** (item 4581): straight down over the whole
@@ -328,8 +388,8 @@ pub fn who_texels(
 
 /// The texcoord under the screen point `(px, py)` on the quad, or `None`
 /// outside it.
-fn to_uv(size: (i32, i32), px: f32, py: f32) -> Option<(f32, f32)> {
-    triangles(size)
+fn to_uv(size: (i32, i32), extent: (i32, i32), px: f32, py: f32) -> Option<(f32, f32)> {
+    triangles(size, extent)
         .into_iter()
         .find_map(|[(a, ta), (b, tb), (c, tc)]| {
             let det = (b.0 - a.0) * (c.1 - a.1) - (c.0 - a.0) * (b.1 - a.1);
@@ -374,7 +434,8 @@ pub fn borders(
             who[(y * fw + x) as usize].map(f32::from)
         }
     };
-    let q = quad(size);
+    let extent = (cells.0 * CELL, cells.1 * CELL);
+    let q = map_quad(size, extent);
     let (x0, x1) = (q.iter().map(|p| p.0).min(), q.iter().map(|p| p.0).max());
     let (y0, y1) = (q.iter().map(|p| p.1).min(), q.iter().map(|p| p.1).max());
     let (Some(x0), Some(x1), Some(y0), Some(y1)) = (x0, x1, y0, y1) else {
@@ -383,7 +444,7 @@ pub fn borders(
     let mut by: std::collections::BTreeMap<u8, crate::gpu::ScreenLayer> = Default::default();
     for y in y0..=y1 {
         for x in x0..=x1 {
-            let Some((u, v)) = to_uv(size, x as f32 + 0.5, y as f32 + 0.5) else {
+            let Some((u, v)) = to_uv(size, extent, x as f32 + 0.5, y as f32 + 0.5) else {
                 continue;
             };
             let (tx, ty) = (u * fw as f32 - 0.5, v * fh as f32 - 0.5);
@@ -453,9 +514,9 @@ pub fn view_rect(
         let round = |v: f32| v as i32 + i32::from(v - (v as i32) as f32 >= 0.5);
         (round(sx), round(sy))
     };
-    let q = quad(size);
-    let lo = (q[3].0 + 4, q[0].1 + 4);
-    let hi = (q[1].0 - 4, q[2].1 - 4);
+    let (left, top) = origin(size);
+    let lo = (left + 4, top + 4);
+    let hi = (left + WINDOW.0 - 4, top + WINDOW.1 - 4);
     let (a, b) = (console(0.0, 0.0), console(w, h));
     let (x0, y0) = (a.0.max(lo.0), a.1.max(lo.1));
     let (x1, y1) = (b.0.min(hi.0) - 1, b.1.min(hi.1) - 1);
@@ -1059,32 +1120,76 @@ pub(crate) mod tests {
         }
     }
 
-    /// The hit test's quad at every pixel of its box and two around it,
-    /// against `WorldMap::check_mouse_accept` run on run1164's packet at the
-    /// same 53,295: every pixel on or inside the four edges, but the 32 of
-    /// the lower left edge its rounding refuses, by their `x`.
+    /// **The hit test's quad at every pixel** of the map's window and two
+    /// round it (items 5550 and 5576), against `WorldMap::
+    /// check_mouse_accept` run on two packets at the same 52,972: run1164's
+    /// 60 by 60 map and run2268's 90 by 90, which parted on 166 while one
+    /// quad served both. The table is `tools/recomp/mouse_capture.py --grid
+    /// 1 --box 324,908,647,1072`; the buttons in it stand off the quad.
     #[test]
     fn the_hit_test_is_the_original_s_at_every_pixel() {
-        const REFUSED: [i32; 32] = [
-            2, 10, 14, 16, 20, 24, 26, 28, 36, 38, 42, 48, 50, 56, 60, 62, 68, 70, 80, 84, 86, 92,
-            98, 100, 104, 110, 114, 128, 134, 136, 146, 152,
-        ];
-        let inside = |x: i32, y: i32| {
-            (0..4).all(|k| {
-                let (a, b) = (QUAD[k], QUAD[(k + 1) % 4]);
-                (b.0 - a.0) * (y - a.1) - (b.1 - a.1) * (x - a.0) >= 0
-            })
-        };
-        let mut refused = Vec::new();
-        for y in 908..1073 {
-            for x in 324..647 {
-                match (on_quad(QUAD_FRAME, x, y), inside(x, y)) {
-                    (false, true) => refused.push(x - 326),
-                    (ours, exact) => assert_eq!(ours, exact, "({x}, {y})"),
+        for (run, cells) in [("1164", 60), ("2268", 90)] {
+            let Some(theirs) = map_table(run) else {
+                println!("skipping: no map-{run}.tsv; mouse_capture.py writes it");
+                continue;
+            };
+            let extent = (cells * CELL, cells * CELL);
+            let parting = |extent| {
+                let at = |i: usize| (324 + i as i32 % 323, 908 + i as i32 / 323);
+                (0..theirs.len())
+                    .filter(|&i| on_map(QUAD_FRAME, extent, at(i).0, at(i).1) != theirs[i])
+                    .count()
+            };
+            assert_eq!(parting(extent), 0, "run{run}, {cells} cells");
+            // The other map's quad is told apart, both ways.
+            let other = (150 - cells) * CELL;
+            assert_eq!(
+                parting((other, other)),
+                166,
+                "run{run} under the other's quad"
+            );
+        }
+    }
+
+    /// The original's answers over the box, row by row: is it the map's.
+    fn map_table(run: &str) -> Option<Vec<bool>> {
+        let home = std::env::var_os("HOME")?;
+        let path =
+            std::path::Path::new(&home).join(format!("ron-data/mouse-capture/map-{run}.tsv"));
+        let text = std::fs::read_to_string(path).ok()?;
+        let mut cells = vec![None; 323 * 164];
+        for l in text.lines().skip(1) {
+            let f: Vec<&str> = l.split('\t').collect();
+            let n = |i: usize| f[i].parse::<usize>().expect("a pixel");
+            for y in n(1)..=n(3) {
+                for x in n(0)..=n(2) {
+                    let had = cells[(y - 908) * 323 + x - 324].replace(f[5] == "WorldMap");
+                    assert_eq!(had, None, "two rectangles hold ({x}, {y})");
                 }
             }
         }
-        assert_eq!(refused, REFUSED);
+        cells.into_iter().collect::<Option<Vec<bool>>>()
+    }
+
+    /// **The quad at every size** (item 5576): the corners of `init_camera`
+    /// and `world_to_console` run at 30 to 120 cells a side
+    /// (`tools/recomp/minimap_quad.py`), in the window's own pixels. Three
+    /// quads in all: the left corner is at 79 but for eight sizes, and the
+    /// bottom at 158 but for three. The camera's distance is the packets'
+    /// at the two sizes the archive holds.
+    #[test]
+    fn the_quad_is_the_original_s_at_every_size() {
+        let (left, top) = origin(QUAD_FRAME);
+        for n in 30..=120 {
+            let extent = (n * CELL, n * CELL);
+            let l = 79 + i32::from([30, 52, 53, 60, 104, 106, 113, 120].contains(&n));
+            let b = 158 + i32::from([50, 100, 107].contains(&n));
+            let want = [(159, 0), (317, 80), (b, 159), (0, l)].map(|(x, y)| (left + x, top + y));
+            assert_eq!(map_quad(QUAD_FRAME, extent), want, "{n} cells");
+        }
+        let zoom = |n: i32| minimap_camera((n * CELL, n * CELL)).zoom_distance.to_bits();
+        assert_eq!([zoom(60), zoom(90)], [0x4799_2e8d, 0x47e5_c5d3]);
+        assert_eq!(map_quad(QUAD_FRAME, SIXTY), QUAD);
     }
 
     /// [`to_screen`] puts the map's corners on [`QUAD`], and [`to_world`]

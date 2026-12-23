@@ -13914,12 +13914,51 @@ lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
 own words and edits nothing here; the item's worker renames the heading
 and writes the section in the stub's place.
 
-## 130. Reserved for the next item on the client track
+## 130. The minimap's quad is the map's own (item 5576, ledger A-19)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+*Diff-backed at 60 and 90 cells a side, by every pixel; at the other sizes by the original's own functions run.*
+
+**The rule.** `WorldMap::compute_fog_destination_verts@008cbcd0` lays the quad at every layout from the map's four corners,
+each through the minimap's own camera onto its window of 317 by 159 (`MiscAccess::world_to_console@00583840`, rounded half
+up). `minimap::map_quad(size, extent)` does the same with ours' camera; one quad, the 60 by 60 map's, had served every map.
+
+**The left corner stands on the half pixel**, 79.5, so the camera's last bit rounds it, and the size does not say which way.
+`tools/recomp/minimap_quad.py` runs `WorldMap::init_camera@008cbb10` and the four projections at 30 to 120 cells a side:
+
+| the window's corners | sizes |
+| --- | --- |
+| (159, 0) (317, 80) (158, 159) (0, 79) | 80 |
+| the left at (0, 80) | 30, 52, 53, 60, 104, 106, 113, 120 |
+| the bottom at (159, 159) | 50, 100, 107 |
+
+Ours answers the same at all 91 (`the_quad_is_the_original_s_at_every_size`). The camera's distance is the width by 1.41,
+halved, over the half angle's tangent: the packets' bits at 60 and 90, where ours had scaled the 60's; one last bit off the
+original's run at 38 of the 91, and no corner turns on it.
+
+### 130.1 The count: who takes each pixel of the map's window
+
+`mouse_capture.py --grid 1 --box 324,908,647,1072`: the original's window walk at each of the 52,972 pixels, on run1164's
+packet (60 cells) and run2268's (90). §118's grid steps 4 pixels and reads 0 either way.
+
+| ours | run1164, parting | run2268, parting |
+| --- | --- | --- |
+| as found | 2 | 168 |
+| the window's rectangle held | 0 | 166 |
+| the map's own quad | 0 | **0** |
+
+**The two on every map**: the quad's right corner (643, 990) and its bottom one (484, 1069) are on the quad and off its
+window, whose right and bottom are not in, so the walk never asks them. §120.1 called `check_mouse_accept` itself and could
+not show it. `on_map` holds the window now.
+
+**What else read the one quad** takes the map's: the background, the borders, the fog and the rings' cut. The window's
+corner (`minimap::origin`) serves what asked the quad for it: the bar, the blips, the pings, the view's rectangle.
+
+### 130.2 What is not established
+
+- **A map that is not square**: the distance reads the width alone, and every map on disk is square.
+- **The near and far planes** at another size: ours scale with the width and the packet's do not quite (113,803.6 and
+  127,347.4 at 90 cells). They reach depth alone.
+- **The minimap under a pick** (the ledger's other row): not built here.
 
 ## 131. Reserved for the next item on the client track
 

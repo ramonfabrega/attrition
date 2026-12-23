@@ -152,13 +152,11 @@ fn attr<'a>(tag: &'a str, name: &str) -> Option<&'a str> {
 }
 
 /// **The window** `render_blips` hands `add_blip` (`+0x1344`..`+0x1350`):
-/// half the quad's width and height, its left plus the half width, its top
+/// half the window's width and height, its left plus the half width, its top
 /// plus the half height less one. On run1564: 158, 79, 484, 988.
 pub fn window(size: (i32, i32)) -> [i32; 4] {
-    let q = super::quad(size);
-    let (l, r) = (q[3].0, q[1].0);
-    let (t, b) = (q[0].1, q[2].1);
-    let (w, h) = ((r - l) / 2, (b - t) / 2);
+    let (l, t) = super::origin(size);
+    let (w, h) = (super::WINDOW.0 / 2, super::WINDOW.1 / 2);
     [w, h, l + w, t + h - 1]
 }
 
