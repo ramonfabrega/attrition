@@ -2260,9 +2260,7 @@ impl Sim {
     /// charged 100 and 100 on 2722, and this crate 120 and 120.
     ///
     /// **It is [`Sim::close_count`], as every other death's** (item 5528,
-    /// `tools/emu/missile_close.py`: `Unit::close` run whole on a V2): the
-    /// original has one `Unit::close`, so the last counted unit of a leader
-    /// with no city defeats it here too.
+    /// `tools/emu/missile_close.py`): the last unit is asked for here too.
     pub(crate) fn missile_dies(&mut self, u: usize) {
         self.units[u].health = self.units[u].health.min(0);
         self.close_count(u);
