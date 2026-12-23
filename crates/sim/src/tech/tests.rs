@@ -520,6 +520,55 @@ fn the_jump_rule_skips_the_intermediate_upgrade_and_obsoletes_it() {
     assert_eq!(f.tree.type_avail(&s, &p, f.pikemen, true), AVAILABLE);
 }
 
+/// Item 5573: `current_upgrade@006e3140` asks an upgrade the player cannot
+/// have for its own newest, so an obsolete middle of a building's line does
+/// not end the walk. Row 2031's who 4 opens in the Industrial Age and owns a
+/// Dock; `num_type_with_queued("Dock")` counts Shipyards for it and answers
+/// 0, so its script places a second dock and never asks for a fishing boat.
+#[test]
+fn the_newest_of_a_line_is_past_an_upgrade_the_player_cannot_have() {
+    let mut f = fixture();
+    let auto = Kind::Building {
+        auto: true,
+        wonder: false,
+    };
+    let dock = f.tree.add(TypeDef::building("Dock"));
+    let anchorage = f.tree.add(
+        TypeDef::building("Anchorage")
+            .from(dock)
+            .needs(0, f.ages[2]),
+    );
+    let shipyard = f.tree.add(
+        TypeDef::building("Shipyard")
+            .from(anchorage)
+            .needs(0, f.ages[4]),
+    );
+    f.tree.types[anchorage].kind = auto;
+    f.tree.types[shipyard].kind = auto;
+    f.tree.types[dock].upgrade = Some(anchorage);
+    f.tree.types[anchorage].upgrade = Some(shipyard);
+    let s = Setup::STANDARD;
+    let mut p = fresh(&f);
+    let newest = |p: &PlayerTech, t| f.tree.current_upgrade(&s, p, t);
+    // Neither age: nothing past the Dock can be had, so the Dock stands.
+    assert_eq!(newest(&p, dock), dock);
+    age_up(&f, &mut p, 4);
+    p.tech[anchorage] = true;
+    p.obs[anchorage] = false;
+    p.tech[shipyard] = false;
+    assert_eq!(f.tree.type_avail(&s, &p, anchorage, true), AVAILABLE);
+    assert_eq!(newest(&p, dock), anchorage);
+    // The Shipyard owned and the Anchorage obsolete.
+    p.tech[shipyard] = true;
+    p.obs[anchorage] = true;
+    assert_eq!(f.tree.type_avail(&s, &p, anchorage, true), NOT_AVAILABLE);
+    assert_eq!(f.tree.type_avail(&s, &p, shipyard, true), AVAILABLE);
+    assert_eq!(newest(&p, dock), shipyard);
+    // Neither to be had: the walk past finds nothing and the Dock stands.
+    p.obs[shipyard] = true;
+    assert_eq!(newest(&p, dock), dock);
+}
+
 #[test]
 fn a_non_jumpable_upgrade_needs_its_predecessor_available() {
     let f = fixture();

@@ -500,12 +500,12 @@ pub(crate) const THIRTY_NINTH_ARMS: [Arms; 8] = [
         ("patrol", &[("a patrol given", 28)]),
         ("form", &[("formed, the patrol kept", 28)]),
         ("halt", &[("every order dropped", 28)]),
-        ("attack_ground", &[("the ground arm", 4)]),
+        ("attack_ground", &[("nobody ordered", 4)]),
         ("alarm", &[("the bell", 5), ("the all-clear", 2)]),
         ("recall", &[("the rally cleared", 7)]),
         ("treaty", &[("asked", 12)]),
         ("tribute", &[("offered", 1)]),
-        ("accept", &[("committed", 3)]),
+        ("accept", &[("committed", 2), ("refused", 1)]),
         ("demand_tribute", &[("offered", 10)]),
         ("clear_tributes", &[("the record cleared", 10)]),
         ("clear_all", &[("the record cleared", 10)]),
@@ -514,11 +514,14 @@ pub(crate) const THIRTY_NINTH_ARMS: [Arms; 8] = [
             "reject",
             &[("withdrawn, code 0", 1), ("refused, code 2", 1)],
         ),
-        ("declare", &[("refused", 8), ("war", 1)]),
+        ("declare", &[("refused", 9)]),
         ("chat_set", &[("a status changed", 38)]),
         ("ping", &[("an ally's army sent", 4)]),
         ("eject_all", &[("the garrison sent out", 6)]),
-        ("stop_spell", &[("a cast stopped", 38)]),
+        (
+            "stop_spell",
+            &[("a cast stopped", 30), ("no cast stopped", 8)],
+        ),
     ],
 ];
 
@@ -545,7 +548,8 @@ pub(crate) const THIRTY_NINTH_MLRS: [&[i32]; 8] = [
 /// units our walk no longer holds ("the selection acted on nothing"). Row
 /// 2028's six are the original's too, the row being whole (item 5587), and
 /// so is row 2024's `attack_ground`, on 14,700: every line agrees for 460
-/// states after it (item 5571). Any other
+/// states after it (item 5571). Row 2031's two are the original's as well,
+/// that row being whole (item 5573). Any other
 /// skip on a state the walk shares with the original is a defect of ours.
 #[cfg(test)]
 const THIRTY_NINTH_SKIPS: [&[(&str, usize)]; 8] = [
@@ -556,7 +560,7 @@ const THIRTY_NINTH_SKIPS: [&[(&str, usize)]; 8] = [
     &[("patrol", 1), ("attack_ground", 2), ("stop_spell", 3)], // row 2028
     &[],                                        // row 2029
     &[],                                        // row 2030
-    &[],                                        // row 2031
+    &[("stop_spell", 2)],                       // row 2031
 ];
 
 /// **The thirty-ninth's rows, as declared** (item 5531, before any file): each
@@ -2194,7 +2198,14 @@ pub(crate) const THIRTY_NINTH_SCORES: [Option<super::held_out::FirstScore>; 8] =
             ],
             over: None,
         },
-        moved: None,
+        // Row 2031, item 5573: 3102 -> whole, the newest of a line is past an upgrade the leader cannot have
+        // (docs/RECGAME.md §227).
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        }),
     }),
 ];
 

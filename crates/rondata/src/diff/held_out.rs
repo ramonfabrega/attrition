@@ -3998,6 +3998,64 @@ pub(crate) mod tests {
         );
     }
 
+    /// **Row 2031's script counts Shipyards, and queues no boat** (item 5573,
+    /// `docs/RECGAME.md` §227): slot 4 is in the Industrial Age, where the
+    /// Anchorage is obsolete, so the newest of its Dock's line is the
+    /// Shipyard and `num_type_with_queued("Dock")` is 0 with Dock `4/2011`
+    /// standing. As found the walk ended at the Dock, the count was 1 and
+    /// the script trained a Fishermen there. The sums are theirs' builds,
+    /// groups and leaders. Made to fail with `upgrade_step` stopping at an
+    /// upgrade the leader cannot have.
+    #[test]
+    fn row_2031_s_industrial_script_counts_shipyards_on_run2898() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let b = &crate::diff::held_thirty_ninth::THIRTY_NINTH;
+        let k = b.table.iter().position(|r| r.row == 2031).expect("the row");
+        let (Some(rcx), _) = paths(b, k) else {
+            eprintln!("skipping: row 2031's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("the row's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let look = crate::artdata::BuildLook::new(&inst).with_types(&loaded.build_types);
+        let rules = inst.rules().expect("rules");
+        let tribes = inst.tribe_defs(&rules).expect("tribes");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        while (built.sim.frame as usize) < 3_102 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        let sim = &built.sim;
+        let line = [432, 433, 434].map(|t| {
+            let (setup, p) = (&sim.tables.setup, &sim.tech[4]);
+            sim.tables.tech_tree.type_avail(setup, p, t, true)
+        });
+        let newest = sim
+            .tables
+            .tech_tree
+            .current_upgrade(&sim.tables.setup, &sim.tech[4], 432);
+        let dock = sim
+            .buildings
+            .iter()
+            .find(|b| b.alive && b.owner == 4 && b.index == 2011)
+            .expect("4/2011");
+        let lines = crate::checksum::state::ranges(sim, &look, &tribes);
+        let sum = |k: usize| lines[k].as_ref().expect("the line").adler();
+        assert_eq!(
+            (line, newest, dock.active, dock.queue.items.len()),
+            ([0, 0, 4], 434, true, 0),
+            "the Dock's line for slot 4, its newest, and 4/2011's queue"
+        );
+        assert_eq!(
+            (sum(1), sum(5), sum(7)),
+            (73_513_638, 861_997_900, 3_059_010_353),
+            "theirs' builds, groups and leaders on 3,102"
+        );
+    }
+
     /// **Row 2026's `siege_attack` lays out the units already guarding the
     /// leader** (item 5583, `docs/RECGAME.md` §231): slot 0's order on 9,560
     /// lists 24 members, and its escort guards `0/79`. `0/40` (type 127) and

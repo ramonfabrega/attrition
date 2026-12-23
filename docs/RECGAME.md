@@ -18929,7 +18929,9 @@ never sent there.
 | `stop_spell` | a cast stopped | 38 | 17 | 16 | 38 | 38 | 38 | 38 | 38 |
 | `siege_attack` | the siege attacks, it walks up | 16, 9 | 6, 0 | 5, 0 | 12, 3 | - | 20, 5 | - | - |
 
-**The table is the declaration's walks.** Rows 2024 to 2028 moved again with §224, late packages naming units our walk no
+**The table is the declaration's walks.** Row 2031's moved with §227: its four `attack_ground` order nobody, one of its three
+`accept` and all nine `declare` are refused, eight of its 38 `stop_spell` stop no cast, and the stream skips two of those. Rows
+2024 to 2028 moved again with §224, late packages naming units our walk no
 longer holds; the arms as they stand are `THIRTY_NINTH_ARMS`, and what the stream skips is `THIRTY_NINTH_SKIPS`.
 
 **Every kind acts on three files or more**, `flight` on exactly three. Rows 2024 to 2026 hold all 24 kinds acting.
@@ -18952,7 +18954,7 @@ read. `THIRTY_NINTH_MLRS` names the ~~36~~ packages by frame, for the takes (32 
 - ~~What the original does on any of the eight~~ (§223.5). **What each first parting is**, the styles 8 and 11 first of all.
 - **An alliance ended by an order is reached by no row.** Each lobby holds an ally, but the rule declares war on a seat at
   peace and never on the ally. The next rule's.
-- **Why `declare` is refused** on row 2030 (eight of eight) and on row 2031 (eight of nine). They are the two rows on
+- **Why `declare` is refused** on row 2030 (eight of eight) and on row 2031 (~~eight~~ nine of nine, §227). They are the two rows on
   standard resources, so its price is the guess; it was not read.
 - Why no plane is ready for a `flight` on rows 2027 and 2029, where a `launch_patrol` finds one.
 
@@ -19104,12 +19106,38 @@ building strikes any marked unit for double, on land or off it. No diff here nam
 **What is not established**: step 14's other arm, a ship under `team_style` 2 struck by a leader other than its owner's
 target. No capture plays that style; `target_side` counts it as the seam `assassin_ship_undoubled`.
 
-## 227. Reserved for the next item on the parity track
+## 227. The newest of a line is past an upgrade the leader cannot have: row 2031 of the thirty-ninth
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+*Item 5573, 2026-12-23. Diff-backed: run2898's ranges read no difference on 3,099 to 3,352, where 14 parted on 3,099 to
+3,103, and run2897's twelve lines agree on all 24,001 states.*
+
+**Row 2031 is whole**, 3,102 before. Ours alone queued a Fishermen (317) at slot 4's Dock `4/2011` (432) on 3,101.
+
+**It was no offer.** Slot 4's `make_list` is empty on both sides from 3,099 to 3,103, so `create_units` and its Fishermen arm did
+not run. The order was the production script's: `defensive.bhs`, past step 16 on a sea map, asks
+`num_type_with_queued(who, "Dock")` and calls `place_dock` under 1, and otherwise trains two Fishermen.
+
+**The rule**, `LeaderData::current_upgrade@006e3140`, the fall-back through `upgrade` (`0x6e323d`-`0x6e3263`): with
+`type_avail(u, 1) < 3` it asks `current_upgrade(u)`, and returns that answer when it is a type other than `u`. Ours stopped at the
+type it stood on. `num_type_with_queued@009e9630` counts the newest type of the name's line.
+
+| slot 4 on 3,101 | Dock 432 | Anchorage 433 | Shipyard 434 | the newest | `num_type_with_queued("Dock")` | the script |
+|---|---|---|---|---|---|---|
+| `type_avail` | 0 | 0 | 4 | | | |
+| ours, as found | | | | 432 | 1 | trains a Fishermen: 0 on 2,701 and 2,901, `4/2011` on 3,101 |
+| the original, and ours now | | | | 434 | 0 | `place_dock`, refused |
+
+On 2,701 the purse held 39 timber against 40, and on 2,901 the Dock was not finished, so 3,101 is the first state it showed.
+
+- **Why this row.** Of the thirty-ninth's lobbies it alone opens in the Industrial Age or later on standard resources. A script
+  returns `SCRIPT_DONE` at step 1 when `get_starting_resources` is over 4, and in the Gunpowder and Enlightenment Ages the
+  Anchorage is itself available, so nothing is skipped.
+- **Built**: `TechTree::upgrade_step` (`crates/sim/src/tech.rs`); the rule stands in `docs/TECH.md`, "The shared record".
+- Tests: `the_newest_of_a_line_is_past_an_upgrade_the_player_cannot_have` (sim) and
+  `row_2031_s_industrial_script_counts_shipyards_on_run2898`.
+
+**Not established**: the same arm on a unit's line, which is read from the one listing. No other
+scored row moves with it (`held_out_games_score`, 207 of 207), so none is known to enter it with a different answer.
 
 ## 228. Reserved for the next item on the parity track
 

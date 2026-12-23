@@ -1951,10 +1951,17 @@ impl TechTree {
         }
     }
 
+    /// `current_upgrade@006e3140`'s fall-back through `upgrade` (`+0x44`).
+    /// **An upgrade the player cannot have is walked past, never a stop**
+    /// (item 5573, `docs/RECGAME.md` §227): below 3 the original asks itself
+    /// for that upgrade's own newest and takes the answer when it is another
+    /// type. An Industrial Age player's Anchorage is obsolete, so its Dock's
+    /// newest is the Shipyard.
     fn upgrade_step(&self, setup: &Setup, p: &PlayerTech, cur: TypeId) -> Option<TypeId> {
         let u = self.get_graft(setup, p, self.types[cur].upgrade)?;
         if self.type_avail(setup, p, u, true) < 3 {
-            return None;
+            let beyond = self.current_upgrade(setup, p, u);
+            return (beyond != u).then_some(beyond);
         }
         Some(u)
     }
