@@ -195,6 +195,8 @@ mod held_thirty_first;
 #[cfg(test)]
 mod held_thirty_fourth;
 #[cfg(test)]
+mod held_thirty_ninth;
+#[cfg(test)]
 mod held_thirty_second;
 #[cfg(test)]
 mod held_thirty_seventh;

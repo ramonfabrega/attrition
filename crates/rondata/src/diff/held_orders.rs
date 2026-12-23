@@ -76,16 +76,16 @@ fn without(o: &Order, kind: &str) -> Order {
 /// its twin parts on with each parted line's first parted record:
 /// `(line, record, field, with, without)`.
 #[derive(Debug, Clone)]
-struct Effect {
-    kind: &'static str,
-    packages: usize,
-    first: i32,
-    parted: Option<(i32, Vec<String>)>,
+pub(super) struct Effect {
+    pub(super) kind: &'static str,
+    pub(super) packages: usize,
+    pub(super) first: i32,
+    pub(super) parted: Option<(i32, Vec<String>)>,
     /// The lines still apart [`LASTING`] frames on.
-    lasting: Vec<&'static str>,
+    pub(super) lasting: Vec<&'static str>,
     /// The arms its packages enter ([`arm`]), each with its count, in the
     /// order they are first entered.
-    arms: Vec<(&'static str, usize)>,
+    pub(super) arms: Vec<(&'static str, usize)>,
 }
 
 /// The frames past its first parting a twin is walked on.
@@ -317,7 +317,7 @@ fn arm(was: &sim::Sim, is: &sim::Sim, cmds: &[Command]) -> &'static str {
 
 /// **Each kind's effect on our walk of `orders`' file**, and whether the
 /// game is over at its end.
-fn effects(
+pub(super) fn effects(
     inst: &crate::Install,
     loaded: &crate::load::Loaded,
     rec: &crate::recgame::RecGame,
@@ -464,7 +464,7 @@ fn effects(
 /// **The eighteen kinds** (`docs/RECGAME.md` §214.4): minted by our client,
 /// with an arm in the stream, and entered by no scored game. `resign`, the
 /// nineteenth, is the thirty-eighth battery's.
-const KINDS: [&str; 18] = [
+pub(super) const KINDS: [&str; 18] = [
     "patrol",
     "form",
     "halt",
@@ -488,7 +488,7 @@ const KINDS: [&str; 18] = [
 /// **The six kinds of item 5530** (`docs/RECGAME.md` §214.6), which the
 /// next mint carries beside [`KINDS`]. A list of their own: the two filed
 /// files hold none of them, and their pins are [`KINDS`]' rows.
-const SIX: [&str; 6] = [
+pub(super) const SIX: [&str; 6] = [
     "chat_set",
     "ping",
     "eject_all",
@@ -1105,11 +1105,40 @@ fn six_orders(s: &sim::Sim, frame: i32, capital: i16) -> Vec<Order> {
     }
 }
 
+/// **The rule walked on `rec`'s start** to the round `last`: the building
+/// `human`'s orders, the war from its first round, [`every_order`]'s and
+/// [`six_orders`]'. It walks on past our own close, since the original may
+/// play on.
+pub(super) fn orders_walk(
+    loaded: &crate::load::Loaded,
+    rec: &crate::recgame::RecGame,
+    human: &super::held_out::Builds,
+    last: i32,
+) -> super::held_fought::Fought {
+    let type_index = crate::checksum::playback::recording_start(loaded, rec)
+        .type_index
+        .clone();
+    let capital = human.kinded.ordering.first.capital;
+    let (mut asked, mut traded) = (None, 0);
+    super::held_fought::fought_walk_also(
+        loaded,
+        rec,
+        human,
+        last,
+        super::held_fought::WAR_FROM_START,
+        super::held_out::Toggle::Pair,
+        |_, _| true,
+        |f, s| {
+            let mut o = every_order(s, f, capital, &type_index, &mut asked, &mut traded);
+            o.extend(six_orders(s, f, capital));
+            o
+        },
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::diff::held_fought::{WAR_FROM_START, fought_walk_also};
-    use crate::diff::held_out::Toggle;
     use crate::diff::held_twenty_seventh::TWENTY_SEVENTH_ROUND_LAST;
 
     /// **The draft's lobby**: a declared row's (109, item 5377's file), with
@@ -1541,22 +1570,7 @@ mod tests {
         let loaded = crate::load::load(&inst).unwrap();
         let built = crate::checksum::playback::recording_start(&loaded, &rec);
         let human = crate::diff::held_out::building_rule(&built, last).expect("the human");
-        let capital = human.kinded.ordering.first.capital;
-        let (mut asked, mut traded) = (None, 0);
-        let w = fought_walk_also(
-            &loaded,
-            &rec,
-            &human,
-            last,
-            WAR_FROM_START,
-            Toggle::Pair,
-            |_, _| true,
-            |f, s| {
-                let mut o = every_order(s, f, capital, &built.type_index, &mut asked, &mut traded);
-                o.extend(six_orders(s, f, capital));
-                o
-            },
-        );
+        let w = orders_walk(&loaded, &rec, &human, last);
         assert_eq!(w.over, None, "our game runs to the walk's end");
         let mut to = w.orders;
         to.retain(|o| o.0 <= frames);
