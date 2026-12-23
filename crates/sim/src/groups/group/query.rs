@@ -633,7 +633,7 @@ impl Sim {
     // The type tests the actions ask (§6.5, §7, §9, §10)
     // ------------------------------------------------------------------
 
-    pub(crate) fn is_siege_unit(&self, u: usize) -> bool {
+    pub fn is_siege_unit(&self, u: usize) -> bool {
         self.units[u].ty.is_some_and(|t| {
             self.tables.unit_types[t].combat.siege
                 || self.tables.unit_types[t].cols.flag(uflags::FLAG_SIEGE)

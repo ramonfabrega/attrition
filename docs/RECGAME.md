@@ -18344,15 +18344,15 @@ So the ceiling of what a mint can add without a new arm is **19**, 31 to 50, and
 
 ### 214.6 The six arms of item 5530
 
-*Item 5530, 2026-12-23. The stream carries all six; ~~none is minted by our client or~~ our client mints `eject_all`,
-`scramble` and `stop_spell` since item 5564 (`docs/CLIENT_INPUT.md` §128), and none is minted by the rule of §215 yet, so
-the count of §214 does not move.*
+*Item 5530, 2026-12-23. The stream carries all six; ~~none is minted by our client or by the rule of §215 yet~~ our client
+mints `eject_all`, `scramble` and `stop_spell` since item 5564 (`docs/CLIENT_INPUT.md` §128), and the rule sends all six
+(§214.7). No scored game holds one yet, so the count of §214 does not move.*
 
 | kind | the action | what backs it |
 |---|---|---|
 | `chat_set` | `Sim::process_chat_set` | the handler on a packet, 3 rows (`docs/LEADERS.md` §9.7) |
 | `ping` | `Sim::process_ping`; it needs the chat line's `HELP`, which the stream delivers too | the handler on a packet, 13 rows |
-| `siege_attack` | `Sim::group_action_siege_attack`, new | one reading of `Group::action_siege_attack@00706ff0`, and a unit test |
+| `siege_attack` | `Sim::group_action_siege_attack`, new | ~~one reading of~~ `Group::action_siege_attack@00706ff0` run on a packet (§214.7), and two unit tests |
 | `eject_all` | `Sim::action_eject_all`; `Sim::boat_eject_all` for a group of units | `docs/GOLDEN.md` §21 for the buildings |
 | `scramble` | `Sim::group_action_scramble` | `docs/GOLDEN.md` §159 |
 | `stop_spell` | `Sim::group_action_stop_spell`, one command a package | `docs/GOLDEN.md` §160 |
@@ -18361,10 +18361,56 @@ the count of §214 does not move.*
 group on the stack. That one takes `action_attack` with `mandatory` 1, and what is left takes `action_guard` on its
 leader. With no siege the whole group attacks.
 
-**Not established**: `siege_attack` on the original's own state; an `eject_all` with `back_to_work`, or on another
+**Not established**: ~~`siege_attack` on the original's own state~~ (§214.7); an `eject_all` with `back_to_work`, or on another
 player's building (the stream skips both by name); a group of units ejecting by a person's order.
 
+### 214.7 Their places in the human's rule
+
+*Item 5563, 2026-12-23. `diff::held_orders::six_orders`, beside §215's `every_order`. Nothing is minted for the original
+and nothing taken: every effect here is our own walk's, on §215.1's lobby. Item 5531 mints from the rule.*
+
+**The rule carries 24 kinds, §215.3's eighteen and these six, and one walk to 24,000 holds them all** (1,032 packages).
+The two filed files keep the eighteen's list (`KINDS`) and their pins: they are read off the file and never walked. "Parts"
+is the twin of §215.2.
+
+| kind | its frame in a round of 600, and the state it asks for | packages | first | parts | the arm |
+|---|---|---|---|---|---|
+| `chat_set` | 420; the lowest slot that is no ally, its word stepped 0, 1, 2, 0 | 38 | 1020 | 1021 | a status changed 38 |
+| `ping` | 470, ten behind a chat line's `HELP`; the enemy city the war goes to | 36 | 2270 | 2271 | an ally's army sent 36 |
+| `eject_all` | 500; the first building with a garrison, no Airbase, ten rounds of fifteen | 4 | 8900 | 8901 | the garrison sent out 4 |
+| `scramble` | 320, odd rounds; the Airbases that hold a full plane | 8 | 5720 | 5721 | a plane sent 8 |
+| `stop_spell` | 482, two behind a To Arms of one Citizen | 38 | 1082 | 1083 | a cast stopped 38 |
+| `siege_attack` | 560; the army when it holds siege and others, at that city | 27 | 7760 | 7761 | the siege attacks, the rest guards 17; the siege walks up, the rest guards 10 |
+
+- **`the_six_orders_act_by_the_arm_they_are_sent_for`** walks the 24,000 frames and holds each kind's arm and that its twin
+  parts. It pins no frame: a mechanic built later moves them.
+- **To Arms is the craft**, because two chapters hold it against the original (`docs/GOLDEN.md` §48, §49) and its job time
+  is 5. The rule's first draft took any untargeted craft and sent packs, which an engine's own orders lay as well.
+- **An `eject_all` clears the bell.** Sent behind every alarm it left `alarm` no all-clear (seven bells of seven), so five
+  rounds of fifteen send none.
+- **`trade` was carried by luck.** A free Caravan takes an open pair within a few frames, and the rule asked on one frame
+  of 600: a walk with the six sent none in 38 rounds, each pair refused. It now asks every frame past 80 until one is
+  sent, once a round: 9 routes, the first on 10,084.
+- **The ten `siege_attack`s that walk** are groups whose one siege unit is an MLRS (`TypeIndex` 273).
+
+**`siege_attack` on the original's own state** (`tools/recomp/siege_attack.py`): the function entered whole on run1007b's
+group 65, slot 1's, 2 siege (97 and 99) and 30 others, at building 0/2000. Its two callees are read at their entry.
+
+| the list | `action_attack` | `action_guard` |
+|---|---|---|
+| as it stands, `… 99, 97` | the stack's group, `97, 99`; mandatory 1, queue 2 | its own, the 30 in order, on 97 |
+| reversed, `97, 99, …` | the stack's, `99, 97` | its own, the 30 in order, on 99 |
+| the siege alone | the stack's, both | its own, empty |
+| the rest alone | its own, the 30 | not called |
+
+Ours splits the same, and `a_siege_attack_takes_its_engines_last_first` holds the order.
+
+**Not established**: what the original does with any of the six on a game of the rule; whether its `action_attack` sends
+an MLRS on a move (the callees were read at their entry alone); whether the window offers each on the state it is sent on.
+
 ## 215. The human who gives every order
+
+*Since item 5563 the rule sends six more (§214.7); this section is the two filed files'.*
 
 *Item 5522, 2026-12-22: a mint and a prediction. The original has played it since (run2866, §215.6). Every effect in
 §215.3 is our own walk's. The rule and its pins are `diff::held_orders`.*

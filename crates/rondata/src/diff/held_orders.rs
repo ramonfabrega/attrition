@@ -251,6 +251,66 @@ fn arm(was: &sim::Sim, is: &sim::Sim, cmds: &[Command]) -> &'static str {
             true => "a plane sent",
             false => "no plane ready",
         },
+        Command::ChatSet { .. } => {
+            let words = |s: &sim::Sim| (0..8u8).map(|k| s.chat_status(0, k)).collect::<Vec<_>>();
+            match words(was) == words(is) {
+                true => "the statuses as they stood",
+                false => "a status changed",
+            }
+        }
+        // `Leader::action_ping@006d18a0` writes the hold on the one army an
+        // ally sends.
+        Command::Ping { .. } => {
+            let held = |s: &sim::Sim| -> Vec<i32> {
+                let all = s.ai.armies.iter().flat_map(|a| &a.list);
+                all.map(|a| a.human_frame).collect()
+            };
+            match held(was) == held(is) {
+                true => "nobody sent",
+                false => "an ally's army sent",
+            }
+        }
+        Command::EjectAll { .. } => {
+            let out = |b: &sim::Building| {
+                b.owner == 0
+                    && objects.is_some_and(|l| l.contains(&b.index))
+                    && b.eject_pending
+                    && !b.garrison.is_empty()
+            };
+            match is.buildings.iter().any(out) {
+                true => "the garrison sent out",
+                false => "nobody inside",
+            }
+        }
+        Command::Scramble => match sent(|b| matches!(b, Body::AirPatrol(_))) {
+            true => "a plane sent",
+            false => "no plane ready",
+        },
+        Command::StopSpell => match casters(is).len() < casters(was).len() {
+            true => "a cast stopped",
+            false => "no cast stopped",
+        },
+        // Any order, not the head: a siege engine packs ahead of its attack.
+        Command::SiegeAttack { .. } => {
+            let laid = |siege: bool, f: fn(&Body) -> bool| {
+                members(is)
+                    .iter()
+                    .filter(|&&u| is.is_siege_unit(u) == siege)
+                    .any(|&u| is.units[u].orders.iter().any(|o| f(&o.body)))
+            };
+            match (
+                laid(true, |b| matches!(b, Body::Attack(_))),
+                laid(false, |b| matches!(b, Body::Guard(_))),
+                laid(false, |b| matches!(b, Body::Attack(_))),
+                laid(true, |b| matches!(b, Body::Move(_))),
+            ) {
+                (true, true, ..) => "the siege attacks, the rest guards",
+                (false, true, _, true) => "the siege walks up, the rest guards",
+                (_, false, true, _) => "the whole group attacks",
+                (true, ..) => "the siege attacks alone",
+                _ => "nobody ordered",
+            }
+        }
         _ => "no arm read",
     }
 }
@@ -425,11 +485,23 @@ const KINDS: [&str; 18] = [
     "declare",
 ];
 
+/// **The six kinds of item 5530** (`docs/RECGAME.md` §214.6), which the
+/// next mint carries beside [`KINDS`]. A list of their own: the two filed
+/// files hold none of them, and their pins are [`KINDS`]' rows.
+const SIX: [&str; 6] = [
+    "chat_set",
+    "ping",
+    "eject_all",
+    "scramble",
+    "stop_spell",
+    "siege_attack",
+];
+
 /// The works' order in a round: one building placed or one technology.
 const WORKS_AFTER: i32 = 40;
 /// The siege's and the planes' trains.
 const ARM_AFTER: i32 = 60;
-/// A Caravan's route.
+/// The first frame of a round a Caravan's route may be sent on.
 const TRADE_AFTER: i32 = 80;
 /// The Caravan's `TypeIndex`, the one unit a trade is given to
 /// (`Group::action_trade@00701cc0`'s `is(CARAVAN)`).
@@ -452,6 +524,21 @@ const GIFT: i32 = 100;
 const DEMAND: i32 = 50;
 /// `orders` 10, `ATTACK`: a flight on an enemy.
 const FLIGHT_ATTACK: i32 = 10;
+
+/// Every other round's `scramble`, ahead of the launch.
+const SCRAMBLE_AFTER: i32 = 320;
+/// The word of the calm slot's `chat_status`, cycled a round.
+const CHAT_SET_AFTER: i32 = 420;
+/// The line that asks the allies for help, and the ping behind it.
+const HELP_AFTER: i32 = 460;
+const PING_AFTER: i32 = 470;
+/// A craft cast, and stopped before it is done.
+const SPELL_AFTER: i32 = 480;
+const STOP_AFTER: i32 = 482;
+/// The garrison sent out, 60 frames behind the alarm that filled it.
+const EJECT_AFTER: i32 = 500;
+/// The army with its siege on the enemy's city.
+const SIEGE_AFTER: i32 = 560;
 
 /// One package of slot 0's.
 fn package(frame: i32, objects: Vec<i16>, cmd: Command) -> Vec<Order> {
@@ -698,10 +785,51 @@ fn talk(s: &sim::Sim, frame: i32, r: i32, step: i32) -> Vec<Order> {
     cmd.map(|c| (frame, 0, vec![c])).into_iter().collect()
 }
 
+/// **A Caravan's route**, on a pair of cities the window would take: from
+/// the capital to a second city of slot 0's, then to an ally's. A free
+/// Caravan takes an open pair by itself within a few frames, so a pair is
+/// asked for on every frame and not on one of a round's (item 5563).
+fn route(s: &sim::Sim, frame: i32, capital: i16) -> Vec<Order> {
+    let caravan = s
+        .units
+        .iter()
+        .filter(|u| u.owner == 0 && u.alive() && u.inside.is_none())
+        .filter(|u| {
+            u.ty.is_some_and(|t| s.tables.unit_types[t].type_index == CARAVAN)
+        })
+        .map(|u| u.index)
+        .min();
+    let near = (0, capital);
+    let ends = |mine: bool| {
+        s.buildings
+            .iter()
+            .filter(move |b| b.alive && (b.owner == 0) == mine && s.is_ally(0, b.owner))
+            .filter(move |b| (b.owner, b.index) != near)
+            .filter(|b| b.city.is_some() && b.ty.is_some_and(|t| is_city(s, t)))
+            .map(|b| Some((b.owner, b.index)))
+    };
+    let far = ends(true)
+        .chain(ends(false))
+        .chain([None])
+        .find(|&far| !s.verify_trade(0, near, far));
+    let Some(far) = far else {
+        return Vec::new();
+    };
+    let route = Command::Trade {
+        ox: i32::from(capital),
+        whom: 0,
+        oxx: far.map_or(-1, |(_, o)| i32::from(o)),
+        whose: far.map_or(-1, |(p, _)| i32::from(p)),
+        queued: i32::from(QUEUE_NEW),
+    };
+    package(frame, caravan.into_iter().collect(), route)
+}
+
 /// **What the human who gives every order sends on `frame`**, read off the
 /// state the package lands on; `capital` is slot 0's first capital's
 /// object, `type_index` the tree ids' `TypeIndex`es, `asked` the slot the
-/// last `accept` named, kept between the calls.
+/// last `accept` named and `traded` the last round a route was sent in, both
+/// kept between the calls.
 ///
 /// **A commit is withdrawn in the package that makes it** (item 5529). A
 /// computer answers inside the tick the `accept` lands on, so one frame on
@@ -715,6 +843,7 @@ fn every_order(
     capital: i16,
     type_index: &[i32],
     asked: &mut Option<i32>,
+    traded: &mut i32,
 ) -> Vec<Order> {
     use super::held_fought::{nearest_enemy_city, soldiers};
     use super::held_out::ROUND_EVERY;
@@ -725,46 +854,18 @@ fn every_order(
     if r == 0 {
         return Vec::new();
     }
+    if at >= TRADE_AFTER && *traded < r {
+        let sent = route(s, frame, capital);
+        if !sent.is_empty() {
+            *traded = r;
+            return sent;
+        }
+    }
     let army = || soldiers(s).into_iter().map(|(o, _)| o).collect::<Vec<_>>();
     let foe = nearest_enemy_city(s, home);
     match at {
         WORKS_AFTER => works(s, frame, home, type_index),
         ARM_AFTER => arms(s, frame, r as usize),
-        TRADE_AFTER => {
-            let caravan = s
-                .units
-                .iter()
-                .filter(|u| u.owner == 0 && u.alive() && u.inside.is_none())
-                .filter(|u| {
-                    u.ty.is_some_and(|t| s.tables.unit_types[t].type_index == CARAVAN)
-                })
-                .map(|u| u.index)
-                .min();
-            let near = (0, capital);
-            let ends = |mine: bool| {
-                s.buildings
-                    .iter()
-                    .filter(move |b| b.alive && (b.owner == 0) == mine && s.is_ally(0, b.owner))
-                    .filter(move |b| (b.owner, b.index) != near)
-                    .filter(|b| b.city.is_some() && b.ty.is_some_and(|t| is_city(s, t)))
-                    .map(|b| Some((b.owner, b.index)))
-            };
-            let far = ends(true)
-                .chain(ends(false))
-                .chain([None])
-                .find(|&far| !s.verify_trade(0, near, far));
-            let Some(far) = far else {
-                return Vec::new();
-            };
-            let route = Command::Trade {
-                ox: i32::from(capital),
-                whom: 0,
-                oxx: far.map_or(-1, |(_, o)| i32::from(o)),
-                whose: far.map_or(-1, |(p, _)| i32::from(p)),
-                queued: i32::from(QUEUE_NEW),
-            };
-            package(frame, caravan.into_iter().collect(), route)
-        }
         PATROL_AFTER => {
             let (to_x, to_y, queued) = (home.x, home.y, QUEUE_NEW);
             package(frame, army(), Command::Patrol { to_x, to_y, queued })
@@ -843,6 +944,163 @@ fn every_order(
             .map(|whom| (frame, 0, vec![Command::Reject { who: 0, whom }]))
             .into_iter()
             .collect(),
+        _ => Vec::new(),
+    }
+}
+
+/// Slot 0's units under a To Arms: their head order is the craft.
+fn casters(s: &sim::Sim) -> Vec<i16> {
+    let arms = |o: &sim::orders::Order| match o.body {
+        sim::orders::Body::Cast(c) => c.spell == sim::orders::spell::TO_ARMS,
+        _ => false,
+    };
+    s.units
+        .iter()
+        .enumerate()
+        .filter(|(_, u)| u.owner == 0 && u.alive() && u.on_map)
+        .filter(|&(k, _)| s.current_order(k).is_some_and(arms))
+        .map(|(_, u)| u.index)
+        .collect()
+}
+
+/// **What item 5563's human sends beside [`every_order`]'s**: the six
+/// kinds of item 5530, each in a round's frames that rule leaves free and
+/// only on a state where the order acts.
+///
+/// - `chat_set`: the word toward the lowest slot at peace or at war, stepped
+///   0, 1, 2, 0 a round as the overview's button steps it. Slot 0's own
+///   word stays 0, which its ping asks.
+/// - `ping`: at the enemy's city the war goes to, ten frames behind the
+///   chat line that asks an ally for `HELP`.
+/// - `eject_all`: the lowest-numbered building with a garrison, no Airbase.
+///   Not in five rounds of fifteen: the garrison sent out clears the bell,
+///   and the next `alarm` would never be the all-clear.
+/// - `scramble`: the Airbases that hold a full plane, every other round.
+/// - `stop_spell`: the lowest-numbered Citizen that may take To Arms, two
+///   frames behind the craft, whose job time is 5. It is the untargeted
+///   craft two chapters hold against the original (`docs/GOLDEN.md` §48,
+///   §49); a siege engine's pack is a cast its own order lays as well.
+/// - `siege_attack`: the army with its siege, at the enemy's city.
+fn six_orders(s: &sim::Sim, frame: i32, capital: i16) -> Vec<Order> {
+    use super::held_fought::{nearest_enemy_city, soldiers};
+    use super::held_out::ROUND_EVERY;
+    let (r, at) = (frame / ROUND_EVERY, frame % ROUND_EVERY);
+    let Some(home) = s.building_by_o(0, capital).map(|b| s.buildings[b].pos) else {
+        return Vec::new();
+    };
+    if r == 0 {
+        return Vec::new();
+    }
+    let live = |p: &usize| !s.leaders.defeated[*p];
+    let slots = || (1..s.leaders.defeated.len()).filter(live);
+    let foe = || nearest_enemy_city(s, home);
+    match at {
+        CHAT_SET_AFTER => slots()
+            .find(|&p| !s.is_ally(0, p as u8))
+            .map(|p| {
+                let mut status = [0; 8];
+                for (k, w) in status.iter_mut().enumerate() {
+                    *w = s.chat_status(0, k as u8) as u8;
+                }
+                status[p] = (status[p] + 1) % 3;
+                (frame, 0, vec![Command::ChatSet { status }])
+            })
+            .into_iter()
+            .collect(),
+        HELP_AFTER | PING_AFTER => {
+            let Some(p) = foe().filter(|_| slots().any(|p| s.is_ally(0, p as u8))) else {
+                return Vec::new();
+            };
+            let cmd = if at == PING_AFTER {
+                Command::Ping { x: p.x, y: p.y }
+            } else {
+                Command::Chat {
+                    bits: -1,
+                    taunt: sim::leaders::taunt::TAUNT_HELP,
+                    taunt_num: 0,
+                    text: "help".into(),
+                }
+            };
+            vec![(frame, 0, vec![cmd])]
+        }
+        SPELL_AFTER => {
+            let spell = sim::orders::spell::TO_ARMS;
+            let can = s
+                .units
+                .iter()
+                .enumerate()
+                .filter(|(_, u)| u.owner == 0 && u.alive() && u.on_map)
+                .filter(|&(k, _)| s.spell_castable(spell, k))
+                .map(|(_, u)| u.index)
+                .min();
+            let (ox, whom, x, y) = (-1, -1, 0, 0);
+            let cast = Command::Spell {
+                ox,
+                whom,
+                spell,
+                x,
+                y,
+            };
+            package(frame, can.into_iter().collect(), cast)
+        }
+        STOP_AFTER => package(frame, casters(s), Command::StopSpell),
+        EJECT_AFTER if (r / 5) % 3 != 1 => {
+            let full = s
+                .buildings
+                .iter()
+                .filter(|b| b.owner == 0 && b.alive && b.active && !b.garrison.is_empty())
+                .filter(|b| {
+                    b.ty.is_some_and(|t| s.tables.build_types[t].ident != Ident::Airbase)
+                })
+                .map(|b| b.index)
+                .min();
+            let eject = Command::EjectAll {
+                back_to_work: 0,
+                who: -1,
+                eject_o: -1,
+                eject_who: -1,
+            };
+            package(frame, full.into_iter().collect(), eject)
+        }
+        SCRAMBLE_AFTER if r % 2 == 1 => {
+            let mut bases = standing(s, Ident::Airbase);
+            bases.retain(|&o| {
+                let b = s.building_by_o(0, o);
+                s.units.iter().enumerate().any(|(k, u)| {
+                    u.alive()
+                        && u.inside == b
+                        && u.mana_burn == 0
+                        && s.is_plane(k)
+                        && !s.is_missile(k)
+                })
+            });
+            package(frame, bases, Command::Scramble)
+        }
+        SIEGE_AFTER => {
+            let target = foe().and_then(|p| {
+                s.buildings
+                    .iter()
+                    .find(|b| b.alive && b.pos == p && s.is_enemy(0, b.owner))
+            });
+            let army: Vec<i16> = soldiers(s).into_iter().map(|(o, _)| o).collect();
+            let siege = |o: &i16| {
+                let named = |u: &sim::Unit| u.owner == 0 && u.alive() && u.index == *o;
+                s.units
+                    .iter()
+                    .position(named)
+                    .is_some_and(|u| s.is_siege_unit(u))
+            };
+            target
+                .filter(|_| army.iter().any(siege) && !army.iter().all(siege))
+                .map_or_else(Vec::new, |b| {
+                    let attack = Command::SiegeAttack {
+                        ox: i32::from(b.index),
+                        whom: i32::from(b.owner),
+                        queued: i32::from(QUEUE_NEW),
+                    };
+                    package(frame, army.clone(), attack)
+                })
+        }
         _ => Vec::new(),
     }
 }
@@ -1207,9 +1465,9 @@ mod tests {
     }
 
     /// The rows of `got`, printed as the pins are written.
-    fn acts_of(got: &[Effect]) -> Vec<Act<'_>> {
+    fn acts_of<'a>(got: &'a [Effect], kinds: &[&'a str]) -> Vec<Act<'a>> {
         let mut acts: Vec<Act> = Vec::new();
-        for kind in KINDS {
+        for &kind in kinds {
             let e = got.iter().find(|e| e.kind == kind);
             let e = e.unwrap_or_else(|| panic!("{kind}: not carried"));
             eprintln!("ORDER EFFECT {e:?}");
@@ -1252,7 +1510,7 @@ mod tests {
         let (got, over) = effects(&inst, &loaded, &rec, &orders, &KINDS, FRAMES);
         assert!(!over, "{name}: our game runs to the file's end");
         assert_eq!(
-            acts_of(&got).as_slice(),
+            acts_of(&got, &KINDS).as_slice(),
             filed.acts.as_slice(),
             "{name}: each kind's effect and arms"
         );
@@ -1270,20 +1528,21 @@ mod tests {
         holds(&SECOND);
     }
 
-    /// **The rule walked on our game now, and minted**: `RON_ORDERS_OUT=<dir>`
-    /// names where, never over a file.
-    #[test]
-    #[ignore = "a mint: RON_ORDERS_OUT names the directory"]
-    fn the_rule_mints_a_file() {
-        let out = std::env::var_os("RON_ORDERS_OUT").expect("RON_ORDERS_OUT");
-        let inst = crate::testenv::install().expect("the install");
-        let mut rec = draft().expect("row 109's file");
+    /// **The rule walked on our game now**, on the draft's lobby, to the
+    /// round `last`: the recording's head, its orders and what each of
+    /// `kinds` did.
+    fn walked(
+        last: i32,
+        frames: i32,
+        kinds: &[&'static str],
+    ) -> Option<(crate::recgame::RecGame, Vec<Order>, Vec<Effect>)> {
+        let inst = crate::testenv::install()?;
+        let rec = draft()?;
         let loaded = crate::load::load(&inst).unwrap();
         let built = crate::checksum::playback::recording_start(&loaded, &rec);
-        let last = TWENTY_SEVENTH_ROUND_LAST;
         let human = crate::diff::held_out::building_rule(&built, last).expect("the human");
         let capital = human.kinded.ordering.first.capital;
-        let mut asked = None;
+        let (mut asked, mut traded) = (None, 0);
         let w = fought_walk_also(
             &loaded,
             &rec,
@@ -1292,17 +1551,89 @@ mod tests {
             WAR_FROM_START,
             Toggle::Pair,
             |_, _| true,
-            |f, s| every_order(s, f, capital, &built.type_index, &mut asked),
+            |f, s| {
+                let mut o = every_order(s, f, capital, &built.type_index, &mut asked, &mut traded);
+                o.extend(six_orders(s, f, capital));
+                o
+            },
         );
-        assert_eq!(w.over, None, "our game runs to the file's end");
+        assert_eq!(w.over, None, "our game runs to the walk's end");
+        let mut to = w.orders;
+        to.retain(|o| o.0 <= frames);
+        let (got, _) = effects(&inst, &loaded, &rec, &to, kinds, frames);
+        Some((rec, to, got))
+    }
+
+    /// **Item 5530's six kinds act where the rule sends them**
+    /// (`docs/RECGAME.md` §214.7). Asked of the walk and never of a file:
+    /// none is minted, and a mechanic built since moves the frames, so the
+    /// arms are held and the frames printed.
+    #[test]
+    fn the_six_orders_act_by_the_arm_they_are_sent_for() {
+        let frames = std::env::var("RON_ORDERS_FRAMES")
+            .ok()
+            .and_then(|f| f.parse().ok())
+            .unwrap_or(SIX_FRAMES);
+        let last = frames.min(TWENTY_SEVENTH_ROUND_LAST);
+        let Some((_, sent, got)) = walked(last, frames, &SIX) else {
+            eprintln!("skipping: no install or no draft");
+            return;
+        };
+        for (f, _, cmds) in &sent {
+            let c = cmds.last().expect("a command");
+            if SIX.contains(&c.name()) || matches!(c, Command::Spell { .. }) {
+                eprintln!("SIX {f}: {cmds:?}");
+            }
+        }
+        for e in &got {
+            eprintln!("ORDER EFFECT {e:?}");
+        }
+        let mut faults = Vec::new();
+        for (kind, arm) in SIX_ARMS {
+            match got.iter().find(|e| e.kind == kind) {
+                None => faults.push(format!("{kind}: not carried")),
+                Some(e) if e.parted.is_none() => {
+                    faults.push(format!("{kind}: its twin never parts"));
+                }
+                Some(e) if e.arms.iter().all(|a| a.0 != arm) => {
+                    faults.push(format!("{kind}: {:?}", e.arms));
+                }
+                Some(_) => {}
+            }
+        }
+        assert!(faults.is_empty(), "{}", faults.join("; "));
+    }
+
+    /// The arm each of [`SIX`] is sent for.
+    const SIX_ARMS: [(&str, &str); 6] = [
+        ("chat_set", "a status changed"),
+        ("ping", "an ally's army sent"),
+        ("eject_all", "the garrison sent out"),
+        ("scramble", "a plane sent"),
+        ("stop_spell", "a cast stopped"),
+        ("siege_attack", "the siege attacks, the rest guards"),
+    ];
+    /// The walk's length: the file's. At 12,000 a `scramble` rode three
+    /// times, and a break of another kind left the walk with none.
+    const SIX_FRAMES: i32 = FRAMES;
+
+    /// **The rule walked on our game now, and minted**: `RON_ORDERS_OUT=<file>`
+    /// names it, never over one.
+    #[test]
+    #[ignore = "a mint: RON_ORDERS_OUT names the file"]
+    fn the_rule_mints_a_file() {
+        let path = std::env::var_os("RON_ORDERS_OUT").expect("RON_ORDERS_OUT");
+        let kinds: Vec<&str> = KINDS.into_iter().chain(SIX).collect();
+        let (mut rec, orders, got) =
+            walked(TWENTY_SEVENTH_ROUND_LAST, FRAMES, &kinds).expect("the install and row 109");
         let leader = crate::commands::decode(&rec.packages[0].data).expect("frame 0")[0].clone();
-        rec.packages = crate::recgame::minted_packages(leader, &w.orders, FRAMES).expect("mints");
-        let sent = crate::diff::held_fought::war_digest(&w.orders);
-        eprintln!("SENT ({}, {sent:#x})", w.orders.len());
-        acts_of(&effects(&inst, &loaded, &rec, &w.orders, &KINDS, FRAMES).0);
-        let path = std::path::Path::new(&out).join(SECOND.name);
+        rec.packages = crate::recgame::minted_packages(leader, &orders, FRAMES).expect("mints");
+        let sent = crate::diff::held_fought::war_digest(&orders);
+        eprintln!("SENT ({}, {sent:#x})", orders.len());
+        acts_of(&got, &kinds);
+        let path = std::path::PathBuf::from(path);
         let mut f = std::fs::File::create_new(&path).expect("an unused path");
         std::io::Write::write_all(&mut f, &crate::recgame::write_gz(&rec)).unwrap();
-        eprintln!("wrote {}: {} packages", path.display(), w.orders.len());
+        eprintln!("wrote {}: {} packages", path.display(), orders.len());
     }
 }
