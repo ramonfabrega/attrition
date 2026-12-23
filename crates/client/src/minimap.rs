@@ -114,8 +114,7 @@ pub fn to_screen(size: (i32, i32), extent: (i32, i32), x: i32, y: i32) -> (f32, 
 
 /// **Minimap to world**: the world point at the screen point `(px, py)`,
 /// or `None` outside the quad: the right press's, held inside the map as
-/// `WorldMap::on_right_up@008c7050` holds its own, and the window's test
-/// of whether a press is on the minimap at all.
+/// `WorldMap::on_right_up@008c7050` holds its own.
 pub fn to_world(size: (i32, i32), extent: (i32, i32), px: f32, py: f32) -> Option<(i32, i32)> {
     for tri in triangles(size) {
         let [(a, ta), (b, tb), (c, tc)] = tri;
@@ -133,6 +132,24 @@ pub fn to_world(size: (i32, i32), extent: (i32, i32), px: f32, py: f32) -> Optio
         }
     }
     None
+}
+
+/// **The hit test's question** (item 5550): whether the pixel `(x, y)` is
+/// on the quad, the pixel's own corner and no half added, as
+/// `WorldMap::check_mouse_accept@008c7cb0` asks its two triangles. In `f32`
+/// and in its order of operations, because its rounding leaves 32 pixels of
+/// the lower left edge out (`docs/CLIENT_INPUT.md` §120.1).
+pub fn on_quad(size: (i32, i32), x: i32, y: i32) -> bool {
+    let q = quad(size);
+    let from_top = |p: (i32, i32)| ((p.0 - q[0].0) as f32, (p.1 - q[0].1) as f32);
+    let p = from_top((x, y));
+    [(q[1], q[2]), (q[2], q[3])].into_iter().any(|(b, c)| {
+        let (b, c) = (from_top(b), from_top(c));
+        // The weights of the two far corners; neither `b.0` is 0 on QUAD.
+        let far = (p.1 * b.0 - p.0 * b.1) / (c.1 * b.0 - c.0 * b.1);
+        let near = (p.0 - c.0 * far) / b.0;
+        near >= 0.0 && far >= 0.0 && near + far <= 1.0
+    })
 }
 
 /// **The left press's point** (item 4581): the texcoord under `(px, py)`
@@ -1073,6 +1090,34 @@ pub(crate) mod tests {
                 fed[4] as i64 - got[4] as i64
             );
         }
+    }
+
+    /// The hit test's quad at every pixel of its box and two around it,
+    /// against `WorldMap::check_mouse_accept` run on run1164's packet at the
+    /// same 53,295: every pixel on or inside the four edges, but the 32 of
+    /// the lower left edge its rounding refuses, by their `x`.
+    #[test]
+    fn the_hit_test_is_the_original_s_at_every_pixel() {
+        const REFUSED: [i32; 32] = [
+            2, 10, 14, 16, 20, 24, 26, 28, 36, 38, 42, 48, 50, 56, 60, 62, 68, 70, 80, 84, 86, 92,
+            98, 100, 104, 110, 114, 128, 134, 136, 146, 152,
+        ];
+        let inside = |x: i32, y: i32| {
+            (0..4).all(|k| {
+                let (a, b) = (QUAD[k], QUAD[(k + 1) % 4]);
+                (b.0 - a.0) * (y - a.1) - (b.1 - a.1) * (x - a.0) >= 0
+            })
+        };
+        let mut refused = Vec::new();
+        for y in 908..1073 {
+            for x in 324..647 {
+                match (on_quad(QUAD_FRAME, x, y), inside(x, y)) {
+                    (false, true) => refused.push(x - 326),
+                    (ours, exact) => assert_eq!(ours, exact, "({x}, {y})"),
+                }
+            }
+        }
+        assert_eq!(refused, REFUSED);
     }
 
     /// [`to_screen`] and [`to_world`] invert one another and put the

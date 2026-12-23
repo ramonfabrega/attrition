@@ -321,19 +321,21 @@ fn cells(rows: &[Row]) -> usize {
     rows.iter().map(|r| r.2).sum()
 }
 
-/// What still parts on both packets: the minimap's edge.
-const BOTH: [Row; 1] = [("IFaceMiniMap", "Minimap", 16)];
+/// What still parts on the five packets: nothing. The minimap's edge was the
+/// last, 16 cells a packet, until item 5550 asked the quad the pixel itself.
+const BOTH: [Row; 0] = [];
 
 /// The cells that part a packet, of 129,600 each: 2,304 and 16,191 as found
 /// (item 5527), before item 5538's build; the last three 148, 2,096 and 148
 /// (item 5540), before the dark button was laid. Run1164's and run1900's
-/// queue column was 300 and 285 more until item 5542 laid it.
+/// queue column was 300 and 285 more until item 5542 laid it, and each
+/// packet's last 16 were the hit test's half pixel (item 5550).
 const PARTING: [(&str, usize); 5] = [
-    ("run1164", 16),
-    ("run1575", 16),
-    ("run1936", 16),
-    ("run1900", 16),
-    ("run1923", 16),
+    ("run1164", 0),
+    ("run1575", 0),
+    ("run1936", 0),
+    ("run1900", 0),
+    ("run1923", 0),
 ];
 
 #[test]
@@ -437,24 +439,30 @@ fn by_index(v: &[Laid]) -> Vec<(i64, i64, i64)> {
 }
 
 fn the_column_of(p: &'static Packet) {
-    let mut theirs = match columns_table(p.run) {
-        Ok(t) => t,
-        Err(e) => return println!("skipping: {e}"),
-    };
+    if let Err(e) = columns_table(p.run) {
+        return println!("skipping: {e}");
+    }
     let Some(d) = stood(p) else {
         return;
     };
-    assert!(!theirs.is_empty(), "run{} has a column", p.run);
-    let (input, game) = (&d.app.input, d.app.world.runner.sim());
+    column_equal(p.run, &d, d.app.world.runner.sim(), d.app.input.player);
+}
+
+/// The original's column on `run`'s packet against ours on `game`, for
+/// `seat`; `d` lends the names and the preferences.
+fn column_equal(run: &str, d: &Driver, game: &sim::Sim, seat: sim::Player) {
+    let mut theirs = columns_table(run).expect("the table was read");
+    assert!(!theirs.is_empty(), "run{run} has a column");
+    let prefs = d.app.input.prefs.prefs;
     for (_, (_, _, ty)) in theirs.iter_mut().filter(|l| l.1.2 != -1) {
         let index = *ty as i32;
         *ty = match d.app.world.names.tree_id_of_type_index(index) {
             _ if index == sim::cities::queue_disband::DISBAND => DISBAND,
             Some(t) => t as i64,
-            None => panic!("run{}: no tree id for type {index}", p.run),
+            None => panic!("run{}: no tree id for type {index}", run),
         };
     }
-    let ours: Vec<Laid> = frame::column::laid(game, input.player, input.prefs.prefs, 1920)
+    let ours: Vec<Laid> = frame::column::laid(game, seat, prefs, 1920)
         .into_iter()
         .map(|(e, r)| {
             let ty = match e.what {
@@ -466,9 +474,9 @@ fn the_column_of(p: &'static Packet) {
         })
         .collect();
     let who = (by_index(&theirs), by_index(&ours));
-    assert_eq!(who.0, who.1, "run{}: who is in it", p.run);
+    assert_eq!(who.0, who.1, "run{}: who is in it", run);
     let at = |v: &[Laid]| v.iter().map(|l| l.0).collect::<Vec<_>>();
-    assert_eq!(at(&theirs), at(&ours), "run{}: where", p.run);
+    assert_eq!(at(&theirs), at(&ours), "run{}: where", run);
 }
 
 #[test]
@@ -489,4 +497,134 @@ fn a_column_under_timers() {
 #[test]
 fn a_column_under_the_rush_rules_line() {
     the_column_of(&COLUMNS[3]);
+}
+
+/// The 2017 sample (`docs/RECGAME.md` §7), one game of four packets, its
+/// person at leader 3.
+const SAMPLE: &str = "external-recgames/seifer008 - Toughest AI 4 v 1.rcx";
+
+/// An entry of the seat's queues: the building, the `TypeIndex`, and
+/// whether the seat has it already.
+type Queued = (i16, i32, bool);
+
+/// The seat's queues on each packet, off `column.py --queues`: what the
+/// column has to leave out, 18 entries of 23.
+const QUEUES: [(&str, i64, &[Queued]); 5] = [
+    ("870", 901, &[(2007, 170, true), (2007, 75, false)]),
+    (
+        "1823",
+        7934,
+        &[
+            (2005, 553, false),
+            (2010, 50, true),
+            (2010, 50, true),
+            (2010, 50, true),
+            (2035, 52, true),
+            (2037, 50, true),
+            (2037, 50, true),
+            (2042, 227, true),
+            (2042, 187, true),
+        ],
+    ),
+    (
+        "1827",
+        10206,
+        &[(2019, 50, true), (2047, 583, false), (2047, 58, true)],
+    ),
+    ("1844", 11687, &[(2005, 546, false), (2045, 63, true)]),
+    (
+        "1857b",
+        17341,
+        &[
+            (2005, 576, false),
+            (2008, 99, true),
+            (2041, 99, true),
+            (2042, 230, true),
+            (2042, 230, true),
+            (2056, 230, true),
+            (2056, 230, true),
+        ],
+    ),
+];
+
+/// The packets' lobby off its log's own `GAME INFO` block, on frame 0 and not
+/// through the page: the page seats leader `n` in slot `n`, where the
+/// sample's slot 0 is leader 3, and opens on frame 1, past run870's `!ai off`.
+fn unplayed(log: &str) -> Option<(Driver, rondata::load::Loaded, rondata::free::FreeRunner)> {
+    let d = Driver::page()?;
+    let install = rondata::Install::new(install()?);
+    let loaded = rondata::load::load(&install).expect("the install loads");
+    let home = std::env::var_os("HOME").unwrap_or_default();
+    let log = std::path::Path::new(&home).join("ron-golden").join(log);
+    let game = rondata::free::FreeRunner::from_lobby(&loaded, &log, sim::Tuning::RON)
+        .unwrap_or_else(|e| panic!("{}: {e}", log.display()));
+    assert_eq!(game.frame(), 0);
+    Some((d, loaded, game))
+}
+
+/// The seat's queues are the packet's, so there is something to leave out,
+/// and then the column is.
+fn left_out(row: (&str, i64, &[Queued]), d: &Driver, game: &sim::Sim, seat: sim::Player) {
+    let (run, frame, queues) = row;
+    assert_eq!(game.frame, frame);
+    let own = |b: &&sim::cities::building::Building| b.alive && b.owner == seat;
+    let mut own: Vec<_> = game.buildings.iter().filter(own).collect();
+    own.sort_by_key(|b| b.index);
+    let queued = own
+        .iter()
+        .flat_map(|b| b.queue.items.iter().map(|i| (b.index, i)));
+    let ours: Vec<_> = queued
+        .map(|(o, i)| {
+            let unit = || game.tables.unit_types.get(i.ty).and_then(|u| u.tree);
+            let t = i.tech.or_else(unit).expect("a type");
+            (o, t, game.tech[usize::from(seat)].tech[t])
+        })
+        .collect();
+    let tree = |ty| d.app.world.names.tree_id_of_type_index(ty).expect("a type");
+    let theirs: Vec<_> = queues.iter().map(|q| (q.0, tree(q.1), q.2)).collect();
+    assert_eq!(theirs, ours, "run{run}: the seat's queues");
+    column_equal(run, d, game, seat);
+}
+
+/// Run870 (item 5553): Special Forces the seat has already, in training at a
+/// Barracks, and a unit's upgrade behind them. A console's game: its script
+/// is staged as the chapters' walks stage it.
+#[test]
+fn a_column_less_the_unit_in_training() {
+    if let Err(e) = columns_table(QUEUES[0].0) {
+        return println!("skipping: {e}");
+    }
+    let Some((d, loaded, game)) = unplayed("run870/map-14/gamelog.txt") else {
+        return;
+    };
+    let home = std::env::var_os("HOME").unwrap_or_default();
+    let path = std::path::Path::new(&home).join("ron-golden/run870/map-14/rontrace.cmd");
+    let mut script = rondata::golden::Script::read(&path).expect("the script");
+    let mut built = game.built_for_a_test();
+    while built.sim.frame < QUEUES[0].1 {
+        script.stage(built.sim.frame, &mut built, &loaded);
+        built.tick();
+    }
+    left_out(QUEUES[0], &d, &built.sim, 0);
+}
+
+/// The sample's four packets: a tech or an age of the person's own beside
+/// what they train, 17 entries of the 21 left out.
+#[test]
+fn a_person_s_columns_less_what_they_train() {
+    if let Err(e) = columns_table(QUEUES[1].0) {
+        return println!("skipping: {e}");
+    }
+    let Some((d, _, game)) = unplayed("run1823/map-7/gamelog_p.txt") else {
+        return;
+    };
+    let path = install().expect("an install").join(SAMPLE);
+    let rec = rondata::recgame::read(&path.to_string_lossy()).expect("the sample");
+    let mut game = game.with_stream(rondata::input::Stream::pump(&rec));
+    for row in &QUEUES[1..] {
+        while game.frame() < row.1 {
+            game.step();
+        }
+        left_out(*row, &d, game.sim(), 3);
+    }
 }
