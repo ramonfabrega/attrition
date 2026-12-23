@@ -3683,7 +3683,7 @@ pub(crate) mod tests {
             built.sim.command().tick();
         }
         let unit = &built.sim.units[built.sim.unit_by_o(who, o).expect("the unit")];
-        assert_eq!((unit.type_index as i32, unit.guys[0].gpiece), kind);
+        assert_eq!((unit.type_index, unit.guys[0].gpiece), kind);
         assert_eq!(unit.guys[0].turret.des[0], des, "row {row} on {state}");
         let lines = crate::checksum::state::ranges(&built.sim, &look, &tribes);
         let sum = |k: usize| lines[k].as_ref().expect("the line").adler();

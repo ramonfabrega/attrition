@@ -4848,8 +4848,8 @@ with 160 float-landing cells, five take `NODES` rows off their `(4, 0, 0)`, and 
 **What no packet answers.** 41 pivot keys are `CHAR_ATTACKWALK` keys no packet on disk holds, so `init_position`
 refuses them everywhere. Eleven of them (329, 681, 1385's eight, 1547) resolve through a `SAME_AS` source whose every
 measured key agrees cell for cell: the walk is the source's by the art alone, not swept. The other 30 (148's two,
-1576's, 1737's and 4234's eight each, 340, 489, 492, ~~2122~~) have no row, and the lister pins exactly those (parked
-5007b). ~~2122~~: 29 since item 5056 read its row off run2031's packet (§25.5). Six measured pieces have no `(4, 0, 0)` on any packet (339, 340, 492, 1576, ~~2122~~, 4234), so their turrets
+1576's, 1737's and ~~4234's~~ (§224) eight each, 340, 489, 492, ~~2122~~) have no row, and the lister pins exactly those (parked
+5007b). ~~2122~~: 29 since item 5056 read its row off run2031's packet (§25.5). Six measured pieces have no `(4, 0, 0)` on any packet (339, 340, 492, 1576, ~~2122~~, ~~4234~~ (§222)), so their turrets
 bear from the hull's square; `every_pivot_release_has_its_first_turret_s_node` names them (parked 5007a). ~~2122~~:
 five since item 5043 read its row off run2031's packet (§25.3).
 
@@ -5783,7 +5783,7 @@ read here. Piece 2122's `CHAR_ATTACKWALK` key has no `RELEASES` row (parked 5007
 anim-10 frame-12 entries, node 4 `(−0.9435, 0.59, 42.71)` and node 0 `(4.2891, −23.9786, 1.1421)`: the shooter is
 to be named first.
 
-**What is not established.** Piece 4234 (the caravan's age-2 piece) still has no node; run2031's packet was not
+**What is not established.** ~~Piece 4234 (the caravan's age-2 piece) still has no node~~ (§222); run2031's packet was not
 asked for it. Whether record 3's shooter on 7536 is `2/32` is not read.
 
 **What is not established.** `finish_insert`'s other unbuilt cases (gather, board, follow, spell, trade,
@@ -5835,8 +5835,8 @@ the row keyed to `CHAR_ATTACK3`: held (`zsh exited 101`), and the leaf reads our
 **The next word: units 9108.** run2013 holds sums alone there, and run2029's ranges end at 7612.
 
 **What is not established.** ~~Units 9108 is not read: it needs a solve or a ranges take.~~ Read and built by
-item 5064 off run2052's ranges (§25.6): the patriot `2/92`'s re-cast Ambush. Piece 4234's eight walk keys
-(the caravan's age-2 piece) and its node are still unrowed. No packet on disk fields it.
+item 5064 off run2052's ranges (§25.6): the patriot `2/92`'s re-cast Ambush. ~~Piece 4234's eight walk keys
+(the caravan's age-2 piece) and its node are still unrowed.~~ Off run2906's packet, §222 and §224.
 
 ### 25.6 Row 57 from 9108: a re-cast Ambush drops its bits on the first cast's end (item 5064)
 
@@ -6233,7 +6233,7 @@ inputs, both values) and `held_out::tests::row_34_s_mahout_aims_from_its_howdah_
 **The census.** For every type with a `<RESTRICTION>` row, the test walks each guy-0 piece the install holds (each
 age, style and gender `Sim::unit_gpiece` walks) and checks it against `NODES` at every restricted node. That gives
 127 (piece, node) pairs, 12 of them with no row, on ten pieces:
-- the Armed Caravan's age-2 piece 4234 (parked 5043a);
+- ~~the Armed Caravan's age-2 piece 4234 (parked 5043a)~~ (§222);
 - the Arab Carabineer 492;
 - the NA Armored Scout Car 1576, and the Patrol Jeep's 1737, read as 1576;
 - the Rocket Artillery's three sets past piece 223: 575, 6559 and 6911;
@@ -18800,7 +18800,7 @@ Items 5567 (7,809) and 5568 (8,344). Printed by this item off the driver's two t
 
 - **7,809, item 5567: the original acted.** On 7,808 slot 3 offers slot 0 a treaty and ours does not; `leaders` alone parts. The
   package of that frame is the human's `queue_up` of type 59 on `0/2006`; nothing here ties it to the offer.
-- **8,344, item 5568: both sides aim the turret, 1.2° apart**, and every other field of the figure agrees. The nearest package is a
+- **8,344, item 5568 (built, §222): both sides aim the turret, 1.2° apart**, and every other field of the figure agrees. The nearest package is a
   `flight` 144 frames before.
 
 ### 220.2 What is not established
@@ -18818,12 +18818,41 @@ A stub the pass lands so two rows' sections never touch adjacent lines
 words and edits nothing here; the item's worker renames the heading and
 writes the section in the stub's place.
 
-## 222. Reserved for the next item on the parity track
+## 222. Five rows of the thirty-ninth and the human's second file: two turrets bear from their nodes
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+*Item 5568, 2026-12-23. Diff-backed: each row's units and guys lines read the original's sums on the state they first parted
+on, and both nodes were compared with the original's `get_position` at every whole degree.*
+
+`Unit::set_all_pivots` bears a turret from its node's point, turned by the figure's facing (`docs/COMBAT.md` §54.5). For a
+piece with no `pivot::NODES` row ours bore from the unit's own point. **The nine files ask for two nodes the table did not
+hold**, listed by piece and state on our walks: node 4 of piece 4234, the age-2 Armed Caravan (`TypeIndex` 60, land), and
+node 4 of piece 575, the Arab MLRS (273, land). run2906's packet stores both:
+
+| piece | `(4, 0, 0)` | `RData +0x88` |
+|---|---|---|
+| 4234 | (0.0, 6.99, 36.41) | 0.95 |
+| 575 | (0.46, 33.99, 21.77), piece 223's bit for bit | 0.69 |
+
+**The value diff**, guy 0's `des_turret_angles[0]` on the state each game first parted (`units` and `guys` alone):
+
+| file | state | unit | ours, as found | the original, and ours now | first parting now |
+|---|---|---|---|---|---|
+| row 2024 | 9,068 | `0/30`, piece 575 | 647299072 | 636289024 | 11,521: units, ammo, guys, leaders |
+| row 2026 | 3,765 | `1/44`, 4234 | −1305698202 | −1292459930 | 3,773: ammo |
+| row 2027 | 5,908 | `1/109`, 4234 | −1234632704 | −1221132288 | 5,916: ammo |
+| row 2028 | 5,254 | `1/59`, 4234 | 68157440 | 66650112 | 5,292: ammo |
+| row 2029 | 6,847 | `1/98`, 4234 | −709225357 | −679340941 | 6,919: ammo |
+| run2877's | 8,344 | `0/78`, 575 | 1195190272 | 1180837888 | 11,457: units, ammo, guys, leaders |
+
+- **The four `ammo` partings are one key each of piece 4234's walk**: each stands on the state our walk first fires a
+  `CHAR_ATTACKWALK` start the launch tables hold no row for (item 5570, whose rows the same packet holds).
+- Rows 2025, 2030 and 2031 did not move.
+- Tests: `row_2024_s_…` to `row_2029_s_…_aims_from_its_turret_on_run289x` (rondata), red before the rows;
+  `the_original_s_nodes_agree_on_every_degree_for_item_5568` and
+  `the_arab_mlrs_and_the_last_armed_caravan_have_their_nodes` (sim).
+
+**Not established**: what parts row 2024 on 11,521 and run2877's file on 11,457, for which no ranges are on disk; and the
+nodes of the four pieces that still lack one (339, 340, 492, 1576; parked 5007a), which no scored game asks for.
 
 ## 223. The thirty-ninth: the human who gives every order, on eight lobbies
 
@@ -18948,12 +18977,54 @@ read. `THIRTY_NINTH_MLRS` names the 36 packages by frame, for the takes.
   parting. On row 2030 the parting is the first `leaders::diplomacy::offers::own_peace_gift`. No whole game enters either
   hook, and row 2031 enters neither before it parts (`held_seams`, the walk with `seam-count`).
 
-## 224. Reserved for the next item on the parity track
+## 224. The age-2 Armed Caravan fires on the march from its turret: `ammo` on four rows of the thirty-ninth
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+*Item 5570, 2026-12-23. Diff-backed: on each of the four rows the ammo line reads the original's sum on the state it first
+parted on, and all eight release rows were compared with the original's `get_position` on every cell.*
+
+**The keys, listed** (item 5568's lister, over the six rows' walks): every one of the 389 rounds that entered
+`data::launch::fallback` is piece 4234's, the age-2 Armed Caravan (`TypeIndex` 60, land), `CHAR_ATTACKWALK` (anim 10), node 0,
+at starts 3, 9, 12, 17, 20, 22, 24 and 29. No other type and no bay piece is asked. They are 4234's eight of the walk keys
+parked 5007b, and none of the 42 packets filed since that item held one. **run2906's packet stores all eight**, each with its
+pivot entry `(4, 10, t)` and its release entry `(0, 10, t)`, `RData +0x88` 0.95.
+
+**The rule is §25.5's**: a pivot piece's round leaves its turret, `get_position`'s pivot arm. The turret sways with the
+stride: its `x` is −0.73, −1.31, −0.94, 0, 1.05, 1.31, 1.26 and 0 over the eight starts, where the standing attack
+`CHAR_ATTACK1`'s is 0 throughout, so the attack rows are no stand-in. The eight are `pivot::RELEASES` rows, 12 float landings
+among them.
+
+**The value diff.** The first two columns of values are the round of who 1's Armed Caravan on the state `ammo` first parted:
+
+| row, state | unit, start | ours, from the hull's point | the original, and ours now |
+|---|---|---|---|
+| 2026, 3,773 | `1/44`, 9 | (42525, 15698), `sz` 236, `total_time` 12 | (42612, 15739), 400, 11 |
+| 2027, 5,916 | `1/109`, 9 | (37832, 11296), 90, 19 | (37753, 11213), 254, 18 |
+| 2028, 5,292 | `1/59`, 3 | (32284, 10892), 634, 13 | (32379, 10841), 800, 12 |
+| 2029, 6,919 | `1/98`, 9 | record 10, a round in ours alone | no round |
+
+- **The cause is the fallback's on all four, not the turret's downstream.** With §222's nodes alone the four still part on
+  these states; with these rows alone, 2026's and 2029's `ammo` agree and 2027's and 2028's launch points are 3 units off or
+  less, which the nodes close. Row 2029 read as the turret's at first, because its turret was far out on that state.
+- **The entries**: 90, 7, 17, 160, 68 and 47 on rows 2024 to 2029 → 0 (`held_seams::FALLBACK`; 47 was 10 with §222's nodes).
+- **The first partings now**:
+
+| row | with §222 alone | with both |
+|---|---|---|
+| 2026 | 3,773: ammo | **9,561**: units, ammo, guys, world |
+| 2027 | 5,916: ammo | **7,299**: units, ammo, guys, cities |
+| 2028 | 5,292: ammo | **5,438**: units, guys |
+| 2029 | 6,919: ammo | **8,981**: units, guys |
+
+  Row 2024 stands at 11,521 and row 2025 at 7,828. Row 2025's guys go 7,851 → 7,961 and its goods 9,359 → 9,407.
+- run2899's, run2901's and run2902's ranges read no difference from the turret's state to 4,014, 6,157 and 7,096.
+- Tests: `the_original_s_release_agrees_on_every_cell_for_piece_4234_s_walk` (sim, `RON_RELEASE_TABLE_5570`, 739,328 cells) and
+  `row_2026_s_…` to `row_2028_s_armed_caravan_fires_on_the_march_from_its_turret_on_run…` with
+  `row_2029_s_armed_caravan_makes_no_round_from_its_hull_on_run2902` (rondata). The bays' lister's walk keys go 27 → 19.
+
+**Not established**: what parts the four rows next. On row 2028, run2900's ranges cover it: on 5,438 five ME109s of who 4
+(`TypeIndex` 292, air) differ in the figure's `last_z` alone (slot 643 ours 1670, the original 1633). The other three have no ranges
+on disk. Which of `Ammo::init`'s refusals leaves row 2029's caravan with no round is not read. The 19 walk keys left (340, 489,
+492, and 1576's and 1737's eight each; parked 5007b) are asked by no scored game.
 
 ## 225. Reserved for the next item on the parity track
 
