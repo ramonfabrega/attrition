@@ -120,6 +120,62 @@ class Report(unittest.TestCase):
         self.assertNotIn('units 17', '\n'.join(out), 'a record not asked for')
 
 
+# The record's rows the naming needs, in the export's own form; the middle
+# is one array, so that the span is whole.
+TYPES = '''struct /rise.pdb/Other  // size 0x4
+  +0x0     int                                      who
+
+struct /rise.pdb/LeaderData  // size 0x6ee4
+  +0x4     int                                      leader_flags2
+  +0x8     int                                      who
+  +0xc     uchar[4946]                              middle
+  +0x135e  ushort[64]                               reg_docks
+  +0x13de  short[2][3]                              grid
+  +0x13ea  PtrArray<Guy>                            guys
+  +0x13ee  uchar                                    ally_mask
+'''
+
+
+class Named(unittest.TestCase):
+    """A byte inside a span gets its field's name (row 2029's byte 4964)."""
+
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.path = Path(self.dir.name) / 'types.txt'
+        self.path.write_text(TYPES)
+        self.types = leaf_moves.Types(self.path)
+
+    def tearDown(self):
+        self.dir.cleanup()
+
+    def test_row_2029s_byte_4964_is_reg_docks_7(self):
+        line = ('11150 leaders range 1, record 0, who..ally_mask: '
+                'bytes (ours|original) 4964: 0x00|0x01')
+        out = leaf_moves.report(leaf_moves.parse([line], self.types), types=self.types)
+        self.assertIn('  11150 leaders 0, who..ally_mask byte 4964 is reg_docks[7]: '
+                      'ours 0x00 | theirs 0x01', out)
+
+    def test_a_byte_past_a_fields_first_and_one_no_field_holds(self):
+        name = lambda k: self.types.name('leaders', 'who..ally_mask', k)  # noqa: E731
+        self.assertEqual(name(4965), 'reg_docks[7] byte 1')
+        self.assertEqual(name(0x13de - 8 + 8), 'grid[1][1]', 'row major')
+        self.assertIsNone(name(0x13ea - 8), 'a type of no known width is not guessed at')
+        self.assertIsNone(self.types.name('deaths', 'who..ally_mask', 0), 'a span not listed')
+
+    def test_a_whole_span_is_read_as_its_fields(self):
+        size = 0x13ef - 8
+        ours, theirs = [0] * size, [0] * size
+        theirs[4964] = 1
+        row = '10 leaders record 0, who..ally_mask, {}: {}'
+        p = leaf_moves.parse([row.format('ours', ours), row.format('original', theirs)], self.types)
+        sides = p.states[10][0].sides
+        self.assertEqual(leaf_moves.apart(sides['ours'], sides['original']),
+                         [('who..ally_mask', 1, 'reg_docks[7]')])
+        short = leaf_moves.parse([row.format('ours', ours[:-1])], self.types)
+        self.assertIn(('who..ally_mask', 1, 'byte 0'), short.states[10][0].sides['ours'],
+                      'a range of another length is left to its bytes')
+
+
 class Main(unittest.TestCase):
     def main(self, *argv):
         out, err = io.StringIO(), io.StringIO()
