@@ -1039,7 +1039,8 @@ counts **every** wonder the leader holds or has started:
 held  = get_wonders + get_unbuilt_wonders    # standing entries under wonder_mark,
                                              # plus the leader's unbuilt wonder sites
 count = 0                                    # the team term, teams unlocked;
-                                             # locked: allies' standing + unbuilt
+                                             # locked: allies' standing + unbuilt,
+                                             # a defeated ally's too (RECGAME §217)
 if held > 3: count += held - 3
 if held > 6: count += held - 6
 if type is SUPERCOLLIDER or SPACEPROGRAM:     # has_unbuilt_wonder: has_wonder(t) || a site of t
