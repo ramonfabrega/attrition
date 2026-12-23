@@ -137,8 +137,10 @@ pub enum Atlas {
 pub enum Tint {
     /// `WHITE`: the texel as it is.
     White,
-    /// `IFACERENDERTYPE_HIGHLIGHT` under a grey ([`highlight`]).
-    Highlight(u8),
+    /// `IFACERENDERTYPE_HIGHLIGHT` under a colour, per channel
+    /// ([`highlight`]): the backs' grey, and the green and the brown of the
+    /// strip's market (item 5595).
+    Highlight([u8; 3]),
     /// The texel times the colour, per channel ([`modulate`]): the
     /// render manager's `write` in `GREY` or `GREEN` (item 4742).
     Modulate([u8; 3]),
@@ -424,7 +426,7 @@ impl CapLayout {
         [
             Layer {
                 atlas: Atlas::Common,
-                tint: Tint::Highlight(BACK_GREY),
+                tint: Tint::Highlight([BACK_GREY; 3]),
                 pieces: self.back_pieces(rect),
             },
             Layer {
@@ -568,9 +570,9 @@ pub(super) fn paint_layers(
             let mut t = *t;
             match layer.tint {
                 Tint::White => {}
-                Tint::Highlight(g) => {
-                    for c in &mut t[..3] {
-                        *c = highlight(*c, g);
+                Tint::Highlight(k) => {
+                    for (c, k) in t[..3].iter_mut().zip(k) {
+                        *c = highlight(*c, k);
                     }
                 }
                 Tint::Modulate(k) => {

@@ -55422,3 +55422,12 @@ The driver's ranges take for the row's next leaf once items 5583 and 5587 are bo
 - In place, `~/ron-golden/run2923/map-22/`: `gamelog_p.txt`, 5,074 bytes, SHA-256 `e50ed849390d2b2f57001d346ae47d28685122ae5e5fd005331d67c655cfd72a`; `rontrace.ranges`, 883,448,860 bytes in 1 piece(s); `rontrace.log`, 572,887,424 bytes.
 
 **What it holds**: the leaf, for item 5593. **Printed** (`print_ranges`, on the merge of items 5577 and 5587, states 22,345 to 22,351): `units` and `guys` on 22,348, slot 0's record 102 (type 310) and slot 2's record 75 (type 311) alone. Theirs keeps record 102 at (34488, 52008) and puts record 75 at (34233, 52094); ours (34511, 52004) and (34186, 52103), the two moved apart along the line that joins them. Every field of both agrees on 22,347.
+
+## run2924 — run2881's line held on its packet's frame: the original's photograph of the open market (2026-12-23, item 5595, `att-5595`)
+
+`docs/CLIENT_INPUT.md` §139. **What the disk could not answer**: run2881's packet holds `flags` 3 and no picture, and no photograph on disk holds the market open. run2881's line with `--cmd-file tools/gamelog/coverage/layout5595-photo.cmd` (its `4510 @key 124`, then `4528 pause 1`), `--allow-early-end` and `--timeout 240`, and `poolshot.py run2924 4528 --map 7` beside it; `RON_CAPTURE_LANE=1`, `--pace real`, `away.sh` at 9,962 s.
+- **The run**: lane 1, launched 17:35:49 −05:00. A paused take, it ran to its timeout as run1947's did (`waitrun.sh` exit 2, the receipt's `success` false, the settings restored); its last frame is 4,528. No load line was printed: the one-minute load was 14 to 24. `samegame.py` against run2881: 3 (4526..4528) frames in common, 0 differing.
+- In place, `~/ron-golden/run2924/map-7/`: `gamelog.txt`, 2,114,697 bytes, SHA-256 `035eeef698086cb5c977930032e7d41a2ce69a62b1c466f3b696f9673bc807f2`; `frame-snapshot.bin`, 938,566,148 bytes, SHA-256 `5aa0014d961aafc3dc863e1c8eb7d01c8c499f41d12183cf59e5ea2c600051c4`; `rontrace.log`, 109,833,440 bytes. Filed with `filerun.py run2924 strip-market-photo-4528`.
+- The photograph, 4529's draw: `~/ron-golden/run2924-4528.png`, SHA-256 `2dc474706ae7619a8a891d5ad500be1db5149375594bc6d6bc3d5d80ca1f0121`, tagged sRGB; its TGA `~/ron-data/lab-experiments/2026-12-23-item-5595/run2924-4528.tga`.
+
+**What it holds**: `RUN2924_MARKET` (`client::driven::grid`), 12,692 of 12,720. **run2925, the infrastructure's, was not taken**: the console was touched (`away.sh` exit 1) at two askings and lane 1 was held at the third; the take is parked with its script (5595a).

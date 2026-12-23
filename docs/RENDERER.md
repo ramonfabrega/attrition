@@ -7447,6 +7447,7 @@ rectangles are `<IFACERESOURCES>`'s, the window at the screen's (0, 0).
   the middle tiled between) at (3, 3) for 60 rows and (133, 24) for 59, and
   the fold (`resource_button_tex` 1:1 at (20, 4)) with three `up_arrow_tex`
   centred in it.
+- **The market opened** (item 5595) is drawn: `docs/CLIENT_INPUT.md` §139.
 
 **Registered before it was built.** Each crop alone on run1814b's
 photograph at frame 3294, its opaque texels within two levels: the corners
