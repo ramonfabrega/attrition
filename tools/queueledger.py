@@ -280,8 +280,14 @@ def named_runs(text):
     A twin's letter is its number's (`run1561a` is run 1561), as
     `docs/RUNS.md`'s headings have it. One mention that says "to come" is
     enough: a reserved run is named again wherever its item is.
+    A range said reserved says it of each run in it, in every spelling:
+    `run2880 to 2883 reserved`, `run2880 to run2883 reserved`, `runs 2880
+    to 2883 reserved` (item 5553: the first was refused at its first run,
+    and the last was read as naming none).
     """
     out = {}
+    for m in re.finditer(r"\bruns? ?(\d{3,4})\s+to\s+(?:run ?)?(\d{3,4})\s+reserved\b", text):
+        out.update((n, True) for n in range(int(m.group(1)), int(m.group(2)) + 1))
     live = set(re.findall(r"(?m)^(\d{3,5})\. \*\*", text))
     for m in re.finditer(r"\brun ?(\d{3,4})(?!\d)", text):
         whose = re.match(r"[a-z]?\s+is\s+(\d{3,5})'s(?=\s*(?:[.,;:)]|$))", text[m.end():m.end() + 24])

@@ -158,6 +158,19 @@ class Seams(unittest.TestCase):
         self.assertEqual(seams.item_names(queue, 1214), ['close', 'die'])
         self.assertEqual(seams.item_names(QUEUE, 1214), ['think_scout', 'do_idle'])
 
+    def test_a_specification_s_name_is_no_type(self):
+        # The pass of 2026-12-23: item 5559's `RECGAME §220` was scanned for
+        # as a type and filled its print, so the driver left the print out.
+        queue = QUEUE.replace('No mechanism is named.', 'RECGAME §220; CLIENT_INPUT §1; the `OILPLATFORM` arm.')
+        self.assertEqual(seams.item_names(queue, 1214), ['think_scout', 'do_idle', 'OILPLATFORM'])
+
+    def test_a_method_is_found_under_ours_name_for_it(self):
+        # Item 5559 named `Group::action_patrol`; the seam it stood on is in
+        # `group_action_air_patrol` and names `group_action_patrol`.
+        have = {'group_action_patrol', 'think_scout'}
+        self.assertEqual(seams.ours_of('in `Group::action_patrol@007030c0`, Unit::think_scout', have),
+                         ['group_action_patrol'])
+
     def test_a_view_module_names_the_live_modules_beside_it(self):
         # Loop 3553: `eject.rs` steps over `Object::eject_contents` and was
         # right from item 3356 while the live `eject_riders` in transport.rs

@@ -567,6 +567,6 @@ lane gate carries every lobby's `first_parting`** (1910, 2000).
 - **Constants and widenings are yours to pin, a row your rule moved too (`repin_held.py --row N --write`;
   161 §2); the queue's lines mine**: what books and parks, the next word by frame and delta.
 - **Done and pushed: one line to me** (1412; 3503) —
-  `SendMessage` to `commander`: your origin tip SHA,
+  `SendMessage` to {row}: your origin tip SHA,
   `git log <base>..<branch>`, `Lane verdict:` and `Gate
   steps:` (1406); **then end the turn done** (1671).

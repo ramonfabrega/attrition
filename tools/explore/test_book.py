@@ -766,6 +766,8 @@ class Runs(unittest.TestCase):
     def test_a_run_said_to_come_or_filed_books(self):
         for line in ('4728. **Row 2000 on run2841 reserved** (a rules item).\n',
                      '4728. **Row 2000 on the next run 2841** (a rules item).\n',
+                     '4728. **Row 2000, run2841 to 2848 reserved** (a rules item).\n',
+                     '4728. **Row 2000, runs 2841 to 2848 reserved** (a rules item).\n',
                      '4728. **Row 2000 past run999** (a rules item).\n'):
             code, err = self.book_with(line)
             self.assertEqual(code, 0, (line, err))
@@ -962,6 +964,7 @@ class TheReadingsLedger(unittest.TestCase):
         self.assertEqual(code, 2, said)
         self.assertIn('FAIL: test_the_repository_s_ledger_states_the_count_the_tool_parses', said)
         self.assertIn('AssertionError: unexpectedly None', said)
+        self.assertNotIn('--write-count', said)  # it would refuse: there is no sentence
 
     def test_a_strike_a_merge_brought_is_the_booking_s_too_and_ends_with_it(self):
         self.strike('**1 open at the pass of today**')
@@ -969,6 +972,7 @@ class TheReadingsLedger(unittest.TestCase):
         code, said = self.run_book('--check')
         self.assertEqual(code, 2, said)
         self.assertIn('AssertionError: 1 != 0', said)
+        self.assertIn('python3 tools/ledger.py --write-count', said)
         self.assertEqual(self.run_book('--check', '--rev', 'HEAD')[0], 2)
         self.assertEqual(self.run_book('--check', '--rev', 'HEAD^')[0], 0)
 

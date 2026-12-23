@@ -280,6 +280,21 @@ class ABriefIsComposed(unittest.TestCase):
         self.assertNotIn('line 299', section)
         self.assertIn('more lines', section)
 
+    def test_no_seams_is_refused_for_an_item_on_a_leaf(self):
+        # The pass of 2026-12-23: item 5559, `--no-seams`, stood on a seam.
+        head = "1133. **Great Sahara's word: frame 8, ours 6 draws against 7** (1066),"
+        self.assertIn(head, QUEUE)
+        for leaf in (head.replace('(1066),', "(1066). Its count is run2877's first\n    parting, 7,901,"),
+                     head.replace('(1066),', "(1066). Its count is run2877's `leaders`, 5,682 → the next,"),
+                     '1133. **Row 2015: a defeated leader\'s queue** (1066),'):
+            queue = QUEUE.replace(head, leaf)
+            with self.subTest(leaf=leaf), self.assertRaisesRegex(ValueError, 'stands on a leaf'):
+                self.compose(1133, queue=queue, no_seams=True)
+            self.assertIn('## Seams, read for you', self.compose(1133, queue=queue, seams=lambda item: 'x'))
+        # An item with no leaf may leave it out, and a kind that carries none is not asked.
+        self.compose(1133, no_seams=True)
+        self.compose(1133, 'sweep', queue=QUEUE.replace(head, head + ' first parting'), no_seams=True, tests=[])
+
     def test_a_seams_print_that_is_a_usage_error_is_said_in_one_line(self):
         # Loop 3537: `seams.py --item 3529` exited 2 on `no name given` and
         # the brief carried argparse's usage text as if it were the print;
@@ -297,6 +312,19 @@ class ABriefIsComposed(unittest.TestCase):
     def test_a_chapter_s_rows_are_a_chapter_s(self):
         self.assertIn('issuer chapter', self.compose(1131, 'chapter'))
         self.assertNotIn('issuer chapter', self.compose(1133))
+
+    def test_the_landing_line_goes_to_the_driver_s_ref(self):
+        # The pass of 2026-12-23: item 5547's line to `commander` was refused,
+        # an offline row of the name standing on Remote Control.
+        for kind, tests in (('residue', ['floors::']), ('structure', []), ('input', [])):
+            for ref in ('c01e44', '[c01e44]'):
+                landing = self.compose(1133, kind, tests=tests, driver_ref=ref).split('\n## Landing')[1]
+                self.assertIn('`SendMessage` to `commander [c01e44]`: your origin tip', landing)
+        bare = self.compose(1133).split('\n## Landing')[1]
+        self.assertIn('`SendMessage` to `commander` (refused as ambiguous', bare)
+        self.assertIn('"on this machine"', bare)
+        with self.assertRaisesRegex(ValueError, 'ListAgents'):
+            self.compose(1133, driver_ref='4c637937')  # ccc's, eight digits
 
     def test_no_placeholder_survives(self):
         for kind, item in (('residue', 1133), ('chapter', 1131), ('reading', 1131)):
@@ -629,6 +657,70 @@ runs its sweeps; `tools/emu/callfn.py`) and on a packet on disk (grep the archiv
 camera states in register, K of the sweep, every point within one pixel. Needs nothing from `sim`. Lane B, first.
 
 ## How to maintain this file""")
+
+
+class ABriefPricesItsReading(unittest.TestCase):
+    """The pass of 2026-12-23: two lanes came to a first build half again
+    past their mark, and no brief said what it sent them to read."""
+
+    def setUp(self):
+        import tempfile
+        d = tempfile.TemporaryDirectory()
+        self.addCleanup(d.cleanup)
+        self.root = Path(d.name)
+        (self.root / 'docs/journal').mkdir(parents=True)
+        (self.root / 'docs/QUEUE.md').write_text('h' * 400 + '\nScoreboard: ' + 'x' * 4000)
+        (self.root / 'docs/METHOD.md').write_text('m' * 800)
+        (self.root / 'docs/journal/2026-12-23-item-1.md').write_text('j' * 1200)
+        (self.root / 'docs/RECGAME.md').write_text(
+            '# R\n\n## 21. short\n\n' + 'a' * 100 + '\n\n## 214. a rule\n\n' + 'b' * 2000
+            + '\n\n### 214.7 a part\n\n' + 'c' * 1000 + '\n\n## 215. next\n\n' + 'd' * 40000)
+
+    def price(self, read=(), item='', note='', kind='residue', **kw):
+        return brief.reading(kind, list(read), item, note, root=self.root, **kw)
+
+    def test_each_file_and_section_is_priced_once(self):
+        rows, left = self.price(['docs/journal/2026-12-23-item-1.md'], 'a rule (RECGAME §214; a parity seat)',
+                                'read `docs/RECGAME.md` §214.7, §21 and §220, and `docs/journal/2026-12-23-item-1.md`')
+        got = dict(rows)
+        self.assertEqual(got['docs/QUEUE.md, its handoff'], 100)
+        self.assertEqual(got['docs/METHOD.md'], 200)
+        self.assertEqual(got['docs/journal/2026-12-23-item-1.md'], 300)
+        self.assertIn(got['docs/RECGAME.md §214'], range(750, 780))  # its subsection with it, not §215
+        self.assertIn(got['docs/RECGAME.md §21'], range(25, 35))
+        self.assertEqual(len(rows), 5, rows)  # §214.7 is inside §214
+        self.assertEqual(left, ['`docs/RECGAME.md §220`: no such section yet'])
+
+    def test_a_document_named_with_no_section_is_said_and_a_read_one_is_counted(self):
+        rows, left = self.price(note='`docs/RECGAME.md` holds the forms; `tools/guard.sh`, `crates/client/src/main.rs`', kind='input')
+        self.assertEqual([r[0] for r in rows], ['docs/QUEUE.md, its handoff'])
+        self.assertEqual(len(left), 1)
+        self.assertIn('named with no section', left[0])
+        rows, left = self.price(['docs/RECGAME.md'], kind='input')
+        self.assertGreater(dict(rows)['docs/RECGAME.md'], 10_000)
+        self.assertEqual(left, [])
+
+    def test_past_the_ceiling_it_refuses_and_a_reason_is_printed(self):
+        rows = [('docs/A.md §1', 30_000), ('docs/B.md', 10_001)]
+        with self.assertRaisesRegex(ValueError, r'40,001 tokens.*docs/A.md §1 30,000.*--reading-over'):
+            brief.reading_lines(rows, [])
+        self.assertIn('and why**: the table is the item', '\n'.join(
+            brief.reading_lines(rows, [], over='the table is the item')))
+        self.assertIn('40,000 tokens in all', '\n'.join(brief.reading_lines([('docs/A.md', 40_000)], [])))
+
+    def test_the_brief_carries_the_price_and_the_refusal(self):
+        compose = ABriefIsComposed.compose
+        text = compose(self, 1133, price=lambda item: ['PRICED ' + item.split('**')[0]])
+        self.assertIn('PRICED 1133.', text.split('## Read first')[1].split('\n## ')[0])
+
+        def refuse(_):
+            raise ValueError('over')
+        with self.assertRaisesRegex(ValueError, 'over'):
+            compose(self, 1133, price=refuse)
+
+    def test_the_tree_s_own_sections_are_found(self):
+        rows, left = brief.reading('residue', [], '(RECGAME §214; `docs/CLIENT_INPUT.md` §120.2)', '')
+        self.assertEqual((len(rows), left), (4, []))
 
 
 class TheTrancheSLoopLinesRideTheBrief(unittest.TestCase):

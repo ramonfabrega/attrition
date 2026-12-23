@@ -29,6 +29,10 @@ item the queue does not book has no brief, and a `--tests` filter that matches n
 workspace, or only `#[ignore]` ones, has no lane gate (Loop 3818, 3227); one whose every match is
 in `crates/sim` is noted on stderr, since a lane that touches no sim path drops it (Loop 3823).
 
+**It prices its reading** (the pass of 2026-12-23): under "Read first" stands each file and section
+the brief sends the lane to, by `--read`, the item or the note, with its size at bytes / 4 and the
+sum; past `READING_CEILING` it refuses unless `--reading-over "<why>"` is given, which it prints.
+
 Why (the nineteenth pass, 2026-09-29): a brief was the previous brief,
 copied from the job's scratch directory and edited, and it had grown from
 4,700 characters to 11,000 in ten days. `tools/explore/test_brief.py`.
@@ -413,6 +417,18 @@ ROW_TESTS = ('a_battery_', 'diplomacy_take::')
 # and the open batteries stay the driver's to name for such an item.
 ROW_HEAD = re.compile(r'^\d+\. \*\*Row \d+\b')
 SPENT_TEST = 'a_battery_with_a_row_s_leaf_test_is_spent'
+# An item that stands on a leaf: a row's, or one whose count is a parting
+# moved (`first parting, 7,901 → the next`). Its brief carries the seams
+# print: item 5559's went out `--no-seams`, and its leaf stood on a seam the
+# code named (the pass of 2026-12-23). A refusal and not a `--field` print,
+# since the queue names the leaf in prose, no key a tool can read off it.
+LEAF_ITEM = re.compile(r'first\s+parting|(?:→|->)\s+the\s+next\b')
+
+
+def on_a_leaf(item_text):
+    return bool(ROW_ITEM.search(item_text) or ROW_HEAD.match(item_text) or LEAF_ITEM.search(item_text))
+
+
 # The kind's own filters a row's brief does not add (DECISIONS 197 §2); the
 # residue and chapter kinds keep them for a widening (parked 1623).
 ROW_LEAVES = ('coverage::',)
@@ -614,8 +630,130 @@ def loop_lines(notes, ceiling=LOOP_NOTES_CHARS):
     return lines
 
 
+# What a brief may send a lane to read, in tokens (bytes / 4), before its
+# first probe (the pass of 2026-12-23). Items 5531 and 5564 came to their
+# first builds at 165 k and 143 k of context against marks of 100 k and 90 k.
+READING_CEILING = 40_000
+SECTION = r'§\s*(\d+(?:\.\d+)*)'
+# `docs/X.md`, `docs/X.md`'s backticks closed, or the bare `RECGAME` an item
+# writes, then the sections it cites: `§214.7`, `§120.2, §127 and §128`.
+CITED = re.compile(r'(?<![\w/.-])(?P<path>(?:~?/|docs/|tools/|crates/)[\w./-]+\.\w+|[A-Z][A-Z_]+(?:\.md)?)`?'
+                   rf'(?P<at>,?\s*{SECTION}(?:(?:,|;|\s+and|\s+to|,\s+and)\s+{SECTION})*)?')
+HEADING = re.compile(r'^(#{2,6}) §?(\d+(?:\.\d+)*)[.:]?\s', re.M)
+
+
+def section_text(text, number):
+    """Section `number` of a document with its subsections, or None."""
+    heads = list(HEADING.finditer(text))
+    for i, h in enumerate(heads):
+        if h.group(2) == number:
+            end = next((x.start() for x in heads[i + 1:] if not x.group(2).startswith(number + '.')), len(text))
+            return text[h.start():end]
+    return None
+
+
+def cited(text):
+    """`[(path, section or None)]` a text names, in order, each once: a
+    document in capitals with no section and no `.md` is a word, not a file."""
+    out = []
+    for m in CITED.finditer(text):
+        path, at = m.group('path'), re.findall(SECTION, m.group('at') or '')
+        if path[0].isupper():
+            if not at and not path.endswith('.md'):
+                continue
+            path = f"docs/{path.removesuffix('.md')}.md"
+        out += [(path, n) for n in at] or [(path, None)]
+    return list(dict.fromkeys(out))
+
+
+def reading(kind, read, item_text, note, root=ROOT):
+    """`([(what, tokens)], [what is not counted, and why])` for a brief.
+
+    Counted: the queue's handoff, `docs/METHOD.md` for its kinds, every
+    `--read` (whole where it names no section), and each section or journal
+    the item or the note cites. A document those two name with no section
+    is said and not counted: a lane greps it. So is a section
+    that is not on the tree, most often the lane's own to write. A tool or a
+    source they name is neither."""
+    rows, left, seen = [], [], []
+
+    def take(path, number, told):
+        name = path + (f' §{number}' if number else '')
+        file = Path(path).expanduser() if path[0] in '~/' else Path(root) / path
+        # A section inside one already counted is not read twice.
+        if any(path == p and (n is None or number == n or (number or '').startswith(n + '.')) for p, n in seen):
+            return
+        if not told and not path.startswith('docs/'):
+            return  # a tool or a source the item works on, not a page it is sent to
+        if not file.is_file():
+            left.append(f'`{name}`: no such file here')
+            return
+        text = file.read_text(errors='replace')
+        if number:
+            text = section_text(text, number)
+            if text is None:
+                left.append(f'`{name}`: no such section yet')
+                return
+        size = len(text.encode()) // 4
+        if number is None and not told and not path.startswith('docs/journal/'):
+            left.append(f'`{name}`: {size:,} whole, named with no section')
+            return
+        seen.append((path, number))
+        rows.append((name, size))
+    queue = Path(root) / 'docs/QUEUE.md'
+    if queue.is_file():
+        rows.append(('docs/QUEUE.md, its handoff', len(queue.read_text().split('\nScoreboard:')[0].encode()) // 4))
+    seen.append(('docs/QUEUE.md', None))
+    if kind in METHOD_KINDS:
+        take('docs/METHOD.md', None, True)
+    told = [(c, True) for r in read for c in cited(r) or [(r.strip('`'), None)]]
+    named = [(c, False) for c in cited(item_text + '\n\n' + note)]
+    # Shorter section numbers first within each, so `§214` holds `§214.7`.
+    for (path, number), is_told in (sorted(told, key=lambda c: len(c[0][1] or ''))
+                                    + sorted(named, key=lambda c: len(c[0][1] or '~~~~'))):
+        take(path, number, is_told)
+    return rows, left
+
+
+def reading_lines(rows, left, over='', ceiling=READING_CEILING):
+    """The brief's own lines for `reading`'s answer; past the ceiling with
+    no reason given, a refusal that names the dearest."""
+    total = sum(n for _, n in rows)
+    if total > ceiling and not over:
+        dear = '; '.join(f'{what} {n:,}' for what, n in sorted(rows, key=lambda r: -r[1])[:4])
+        raise ValueError(f'the brief sends its lane to {total:,} tokens of reading, past {ceiling:,}: {dear}. Name the '
+                         'section a lane needs in place of the whole, or say why with --reading-over "<why>"')
+    out = [f'**The reading above and in the item and the note, priced** (bytes / 4): {total:,} tokens in all.', '']
+    out += [f'- `{what}`: {n:,}' for what, n in rows]
+    if left:
+        out += ['- Not counted, to grep and not to read through: ' + '; '.join(left) + '.']
+    if total > ceiling:
+        out += [f'- **Past the {ceiling:,} a brief may ask, and why**: {over}']
+    return out
+
+
+def driver_address(ref=''):
+    """What a lane puts in `SendMessage`'s `to`, as the brief says it (the
+    pass of 2026-12-23: `commander` was refused as ambiguous, an offline
+    row of the name standing on Remote Control). **The ref is the one
+    `ListAgents` prints, six digits**, on its first line for the row that
+    asks; no tool here can compute it. It is not ccc's, which
+    `handover.own_ref` reads from the job directory: that one is eight, and
+    `SendMessage` resolves only a ref a listing or its own error shows.
+    Without one the brief says how the refusal is answered."""
+    ref = ref.strip().strip('[]')
+    if not ref:
+        return ('`commander` (refused as ambiguous, the error lists each `commander [ref]`: '
+                'send to the one "on this machine")')
+    if not re.fullmatch(r'[0-9a-f]{6}', ref):
+        raise ValueError(f"--driver-ref {ref} is no ref of `ListAgents`' (six hex digits, on its first line for "
+                         "this row); ccc's own, eight, is not an address `SendMessage` takes")
+    return f'`commander [{ref}]`'
+
+
 def compose(item, kind, *, queue, frame, base, model, runs, sections: list, read, note, tests=(),
-            park=None, seams=None, briefs=None, filed=(), ledger=None, loop=None):
+            park=None, seams=None, briefs=None, filed=(), ledger=None, loop=None, price=None,
+            no_seams=False, driver_ref=''):
     if kind not in KINDS:
         raise ValueError(f'no such kind of brief: {kind}; one of {sorted(KINDS)}')
     reserved_once(item, runs, note, briefs, filed)
@@ -638,10 +776,13 @@ def compose(item, kind, *, queue, frame, base, model, runs, sections: list, read
     widen = {'whole': '', 'scoped': ' --no-widen'}.get(
         mark, '' if kind == 'residue' else ' --no-widen')
 
+    row = driver_address(driver_ref)
+
     def fill(text):
         if kind in WHOLE:
             text = text.replace('--tests {tests}{widen}', '--whole')
         return (text.replace('{item}', str(item)).replace('{model}', model)
+                .replace('{row}', row)
                 .replace('{base}', base).replace('{track}', TRACKS[kind])
                 .replace('{tests}', ' '.join(tests))
                 .replace('{widen}', widen))
@@ -669,6 +810,8 @@ def compose(item, kind, *, queue, frame, base, model, runs, sections: list, read
     out += [f'- `{r}`' if not r.startswith('`') else f'- {r}' for r in read]
     out += ['- `docs/audit/README.md`, "The brief checklist": the story behind any row '
             'below, by its number, when a row is not clear.', '']
+    if price is not None:
+        out += price(items[item]) + ['']
     out += ['## The other lanes', '', fill(body['lanes']), '']
     out += [f'- **{n}**: {h}' for n, h in others] or ['- None is booked.']
     if claims:
@@ -688,6 +831,9 @@ def compose(item, kind, *, queue, frame, base, model, runs, sections: list, read
             f'`## Parked`, as `- **{item}a. <title>**`, then `{item}b`; when it is about a mechanic, add one '
             'line under that document\'s "What is not established". There is no parked file to append to '
             '(DECISIONS 125); the old rows are `docs/audit/parked-archive.md`.']
+    if no_seams and kind in ('residue', 'chapter') and on_a_leaf(items[item]):
+        raise ValueError(f'item {item} stands on a leaf, and its brief carries the seams print: --no-seams is for '
+                         'an item with none (item 5559: its leaf stood on a seam the code named)')
     if seams is not None and kind in ('residue', 'chapter'):
         lines = seams(item).rstrip('\n').split('\n')
         shown, rest = lines[:SEAMS_LINES], len(lines) - SEAMS_LINES
@@ -756,12 +902,17 @@ def main():
                     help="the lane gate's filters for the word; `coverage::` is added (1623); "
                          "a sweep or a reading names none; one that matches no test is refused (3818)")
     ap.add_argument('--park', help='accepted and unused: there are no park slots since DECISIONS 125')
-    ap.add_argument('--no-seams', action='store_true', help='leave out the seams.py print (parked 1743)')
+    ap.add_argument('--no-seams', action='store_true', help='leave out the seams.py print (parked 1743); refused for an item that stands on a leaf')
     ap.add_argument('--briefs', type=Path, default=Path(os.environ['CLAUDE_JOB_DIR']) / 'tmp' if os.environ.get('CLAUDE_JOB_DIR') else None,
                     help="the directory of the other lanes' briefs (brief*.md), whose run numbers are taken (Loop 3176); "
                          "$CLAUDE_JOB_DIR/tmp when set")
     ap.add_argument('--past-line', default='', metavar='WHY',
                     help="compose with the week at or past the day's line, or unread; for the pass, and the reason is printed")
+    ap.add_argument('--driver-ref', default='', metavar='REF',
+                    help="this row's own ref as `ListAgents` prints it on its first line (`c01e44`): where a lane "
+                         "announces its landing; without it the brief says how an ambiguous name is answered")
+    ap.add_argument('--reading-over', default='', metavar='WHY',
+                    help=f'compose with more than {READING_CEILING:,} tokens of named reading; the reason is printed in the brief')
     args = ap.parse_args()
     # The backstop (DECISIONS 135): no lane is refilled at twenty landings
     # since the last pass. A refusal is exit 2 with nothing on stdout, which
@@ -789,16 +940,20 @@ def main():
     import ledger as readings
     base = subprocess.run(['git', 'rev-parse', '--short=8', 'HEAD'], cwd=ROOT,
                           capture_output=True, text=True, check=True).stdout.strip()
+    note = args.note_file.read_text() if args.note_file else ''
     try:
         text = compose(args.item, args.kind, queue=QUEUE.read_text(), frame=FRAME.read_text(),
                        base=base, model=args.model,
                        runs=[r for r in args.runs.split(',') if r],
                        sections=args.sections, read=args.read,
-                       note=args.note_file.read_text() if args.note_file else '',
+                       note=note,
                        tests=args.tests, park=args.park,
-                       seams=None if args.no_seams else run_seams, briefs=briefs,
+                       seams=None if args.no_seams else run_seams, no_seams=args.no_seams,
+                       driver_ref=args.driver_ref, briefs=briefs,
                        filed=filed_runs((ROOT / 'docs/RUNS.md').read_text()),
-                       ledger=readings.desk, loop=lambda: loop_notes(tranche_journals()))
+                       ledger=readings.desk, loop=lambda: loop_notes(tranche_journals()),
+                       price=lambda text: reading_lines(*reading(args.kind, args.read, text, note),
+                                                        over=args.reading_over.strip()))
     except ValueError as e:
         print(f'brief.py: {e}', file=sys.stderr)
         sys.exit(2)
