@@ -546,15 +546,16 @@ fn a_grouped_move_walks_its_group_order_after_the_move() {
 /// ranges** (item 5546, `docs/RECGAME.md` §215.6): the flags byte, `waypoint`,
 /// the two `SimpleArray<Coord>`, the flags byte again and `GroupOrder`'s 20
 /// bytes. The values are run2876's on 2,501, a unit of slot 0 the human's
-/// first `patrol` orders: x 38,808 and 46,968, y 10,680 and 10,104, id
-/// 2,500,200.
+/// first `patrol` orders (`0/22`, led by `0/21`): x 38,808 and 46,968, y 10,680
+/// and 10,104, id 2,500,200. `form_id` is 0 there, 3 here, so that it is told
+/// from `group_angle`.
 #[test]
 fn a_group_s_patrol_walks_its_points_and_its_group_order() {
     use crate::orders::{Body, QueuePos};
     use crate::world::Pos;
     let mut sim = crate::Sim::new(crate::Tuning::RON, crate::world::World::new(60, 60), 2);
-    let leader = sim.add_unit(crate::Unit::new(0, 24, Pos::new(480, 480), 10));
-    let u = sim.add_unit(crate::Unit::new(0, 24, Pos::new(528, 480), 10));
+    let leader = sim.add_unit(crate::Unit::new(0, 21, Pos::new(480, 480), 10));
+    let u = sim.add_unit(crate::Unit::new(0, 22, Pos::new(528, 480), 10));
     let ends = (Pos::new(38_808, 10_680), Pos::new(46_968, 10_104));
     sim.add_patrol_order(u, ends, 2_500_200, 3, leader, QueuePos::New);
     let walked = |s: &crate::Sim| -> Vec<(&'static str, Vec<u8>)> {
@@ -572,7 +573,6 @@ fn a_group_s_patrol_walks_its_points_and_its_group_order() {
             .collect()
     };
     let words = |w: &[i32]| -> Vec<u8> { w.iter().flat_map(|x| x.to_le_bytes()).collect() };
-    let oxx = i32::from(sim.units[leader].index);
     let want = |waypoint: i32| {
         vec![
             ("order.flags", vec![4]),
@@ -588,7 +588,7 @@ fn a_group_s_patrol_walks_its_points_and_its_group_order() {
             ("order.y_pos", vec![0]),
             ("order.y_pos", words(&[10_680, 10_104])),
             ("order.flags", vec![4]),
-            ("order.group", words(&[oxx, 0, 2_500_200, 3, 0])),
+            ("order.group", words(&[21, 0, 2_500_200, 3, 0])),
         ]
     };
     assert_eq!(walked(&sim), want(0), "as the order is given");
