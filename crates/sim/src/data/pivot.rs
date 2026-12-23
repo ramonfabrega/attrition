@@ -6636,6 +6636,117 @@ const RELEASES: &[(i32, i8, u32, Release)] = &[
             ],
         },
     ),
+    // **Piece 4234's walk** (item 5570, `docs/RECGAME.md` §224): the eight
+    // `CHAR_ATTACKWALK` keys parked 5007b, stored on run2906's packet (row
+    // 2024 of the thirty-ninth at logger frame 14001), each swept over
+    // every cell. The turret rolls with the stride, so the pivot's `x`
+    // and `z` differ by the frame where the attack rows' stand still.
+    (
+        4234,
+        crate::units::anim::ATTACKWALK,
+        3,
+        Release {
+            piece: 4234,
+            node: 0,
+            pivot: [-733_426, 6_990_000, 36_399_719],
+            at: [-4_452, -22_094_227, 157_955],
+            float_lands: &[(263, 356, 67, -11), (296, 346, 68, 9)],
+        },
+    ),
+    (
+        4234,
+        crate::units::anim::ATTACKWALK,
+        9,
+        Release {
+            piece: 4234,
+            node: 0,
+            pivot: [-1_309_689, 6_990_000, 36_377_224],
+            at: [12_204, -22_107_969, -244_331],
+            float_lands: &[],
+        },
+    ),
+    (
+        4234,
+        crate::units::anim::ATTACKWALK,
+        12,
+        Release {
+            piece: 4234,
+            node: 0,
+            pivot: [-942_976, 6_990_000, 36_393_009],
+            at: [6_082, -22_106_392, -169_491],
+            float_lands: &[],
+        },
+    ),
+    (
+        4234,
+        crate::units::anim::ATTACKWALK,
+        17,
+        Release {
+            piece: 4234,
+            node: 0,
+            pivot: [0, 6_990_000, 36_410_000],
+            at: [0, -22_110_001, -470_001],
+            float_lands: &[],
+        },
+    ),
+    (
+        4234,
+        crate::units::anim::ATTACKWALK,
+        20,
+        Release {
+            piece: 4234,
+            node: 0,
+            pivot: [1_047_751, 6_990_000, 36_389_023],
+            at: [6_997, -22_093_412, 173_939],
+            float_lands: &[(64, 131, 56, -107), (334, 131, -107, -56)],
+        },
+    ),
+    (
+        4234,
+        crate::units::anim::ATTACKWALK,
+        22,
+        Release {
+            piece: 4234,
+            node: 0,
+            pivot: [1_309_689, 6_990_000, 36_377_224],
+            at: [-6_777, -22_105_543, -135_960],
+            float_lands: &[
+                (78, 283, 30, 100),
+                (168, 283, -100, 30),
+                (207, 118, 38, 108),
+                (297, 118, -108, 38),
+                (348, 283, 100, -30),
+            ],
+        },
+    ),
+    (
+        4234,
+        crate::units::anim::ATTACKWALK,
+        24,
+        Release {
+            piece: 4234,
+            node: 0,
+            pivot: [1_257_301, 6_990_000, 36_379_791],
+            at: [6_648, -22_095_234, 137_611],
+            float_lands: &[],
+        },
+    ),
+    (
+        4234,
+        crate::units::anim::ATTACKWALK,
+        29,
+        Release {
+            piece: 4234,
+            node: 0,
+            pivot: [0, 6_990_000, 36_410_000],
+            at: [0, -22_108_101, -251_926],
+            float_lands: &[
+                (124, 1, -56, -40),
+                (214, 111, 40, 109),
+                (236, 249, -109, -40),
+            ],
+        },
+    ),
     // **type 278 KATYUSHA DEFAULT gender** (item 5007): measured, no held piece's rows answer it.
     (
         6564,

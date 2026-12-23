@@ -3438,6 +3438,50 @@ fn the_original_s_release_agrees_on_every_cell_for_piece_2122_s_walk() {
     );
 }
 
+/// **Piece 4234's walk agrees with the original on every cell** (item
+/// 5570, `docs/RECGAME.md` §224): `get_position`'s pivot arm under unicorn
+/// on run2906's packet, 361 facings × 256 turret steps, for the Armed
+/// Caravan's age-2 piece's eight `CHAR_ATTACKWALK` keys, the ones parked
+/// 5007b, against [`release_offset_at`] on each key's row.
+/// `$RON_RELEASE_TABLE_5570` is the directory of
+/// `pivot-4234-n0-a10-t<time>.txt` (`deg i t x y z ret`), outside git
+/// (`~/ron-data/lab-experiments/2026-12-23-item-5570/out/cells`, written by
+/// `pivot_measure.py` beside it). Seen red with no row.
+#[test]
+fn the_original_s_release_agrees_on_every_cell_for_piece_4234_s_walk() {
+    let Ok(dir) = std::env::var("RON_RELEASE_TABLE_5570") else {
+        eprintln!("skipping: set RON_RELEASE_TABLE_5570 (item 5570's oracle, run2906)");
+        return;
+    };
+    let (mut rows, mut off) = (0, Vec::new());
+    for time in [3, 9, 12, 17, 20, 22, 24, 29] {
+        let name = format!("pivot-4234-n0-a10-t{time}.txt");
+        let table = std::fs::read_to_string(format!("{dir}/{name}")).expect("table");
+        let r = release_node(4234, crate::units::anim::ATTACKWALK, time, 0)
+            .unwrap_or_else(|| panic!("no row for {name}"));
+        assert_eq!((r.piece, r.node), (4234, 0), "{name}: the piece's own row");
+        for line in table.lines() {
+            let c: Vec<i32> = line
+                .split_whitespace()
+                .take(7)
+                .map(|x| x.parse().unwrap_or_else(|_| panic!("{line}")))
+                .collect();
+            assert_eq!(c[6], 0, "get_position answered {}", c[6]);
+            if release_offset_at(&r, c[0], c[2]) != (c[3], c[4], c[5]) {
+                off.push(format!("t{time} {} {}", c[0], c[2]));
+            }
+            rows += 1;
+        }
+    }
+    assert_eq!(rows, 8 * 256 * 361);
+    assert!(
+        off.is_empty(),
+        "{} cells disagree: {:?}",
+        off.len(),
+        &off[..off.len().min(20)]
+    );
+}
+
 /// **Every pivot release has its first turret's node** (item 4656): a
 /// [`RELEASES`] row is a piece with a `<RESTRICTION>`, whose first is
 /// node 4, and `set_all_pivots` bears that turret from its node's point
@@ -3973,6 +4017,10 @@ const SWEPT_INLINE: &[(i32, &str, u32, i32, &str, &str)] = &[
     (4234, "ATTACK3", 17, 0, "RON_RELEASE_TABLE_5007", "5007"),
     (4234, "ATTACK3", 22, 0, "RON_RELEASE_TABLE_5007", "5007"),
     (4234, "ATTACK3", 24, 0, "RON_RELEASE_TABLE_5007", "5007"),
+    (4234, "ATTACKWALK", 9, 0, "RON_RELEASE_TABLE_5570", "5570"),
+    (4234, "ATTACKWALK", 12, 0, "RON_RELEASE_TABLE_5570", "5570"),
+    (4234, "ATTACKWALK", 17, 0, "RON_RELEASE_TABLE_5570", "5570"),
+    (4234, "ATTACKWALK", 24, 0, "RON_RELEASE_TABLE_5570", "5570"),
 ];
 
 /// The `(piece, anim, time, node)` of each row of `RELEASES` written inline

@@ -313,6 +313,12 @@ fn fallback_rows(walks: &[Walk]) -> Vec<(usize, u64)> {
 /// 389 rounds. On rows 2026 to 2029 the first is 8 to 72 states past the
 /// first parting; on each of those and on 2024 `pivot::offset_at_unpinned`
 /// is first entered on the parting itself (`docs/RECGAME.md` §223.5).
+///
+/// **Item 5570: 389 rounds → 0.** Every one is the Armed Caravan's age-2
+/// piece (4234, `TypeIndex` 60, land) on one of its eight
+/// `CHAR_ATTACKWALK` keys, node 0, the last of its family parked 5007b;
+/// run2906's packet stores all eight, and their `pivot::RELEASES` rows
+/// agree with the original on every cell.
 const FALLBACK: [(&str, &[(usize, u64)]); 39] = [
     ("first", &[]),
     ("second", &[]),
@@ -352,18 +358,7 @@ const FALLBACK: [(&str, &[(usize, u64)]); 39] = [
     ("thirty-sixth", &[]),
     ("thirty-seventh", &[]),
     ("thirty-eighth", &[]),
-    (
-        "thirty-ninth",
-        &[
-            (2024, 90),
-            (2025, 7),
-            (2026, 17),
-            (2027, 160),
-            (2028, 68),
-            // 47 before item 5568's nodes moved the row's walk.
-            (2029, 10),
-        ],
-    ),
+    ("thirty-ninth", &[]),
 ];
 
 fn fallback_as_pinned(file: &str, walks: &[Walk]) {
