@@ -475,7 +475,7 @@ fn a_demand_i_would_pay_for_is_refused() {
 
 /// A stream whose next draw is odd, or even.
 fn next_draw(sim: &mut Sim, odd: bool) {
-    while (sim.rng.clone().roll() & 1 != 0) != odd {
+    while ({ sim.rng }.roll() & 1 != 0) != odd {
         sim.rng.roll();
     }
 }
@@ -527,7 +527,7 @@ fn an_odd_coin_declares_and_an_even_one_refuses() {
     assert_eq!(sim.ai.ai[2].got_diplo_message, 0, "not the refusal's stamp");
 
     next_draw(&mut even, false);
-    let mut stream = even.rng.clone();
+    let mut stream = even.rng;
     stream.roll();
     even.refuse_or_declare(1, 2);
     assert_eq!((even.diplos(1, 2), even.diplos(2, 1)), (1, 1));

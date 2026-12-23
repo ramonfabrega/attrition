@@ -18576,11 +18576,9 @@ writes the section in the stub's place.
 
 ### 219.1 The next leaf
 
-`units`, `groups`, `guys` and `world` together, on 6,701 in run2866 and on 7,901 in run2877. In both files the package of
-the frame before, 6,700 and 7,900, is the human's `patrol` to (46,944, 10,080), `queued` 2, on a group of 30 and of 29.
-run2879 ends at 6,587; run2884 (item 5529's file, from 7,897) and run2885 (item 5522's, from 6,697) are taken for it.
-Which side acts is not read.
-**Supposition**: an arm of `patrol` that item 5546's body, on idle units, does not reach.
+`units`, `groups`, `guys` and `world` together, on 6,701 in run2866 and on 7,901 in run2877: item 5559, off run2885 and
+run2884. In both files the package of the frame before is the human's `patrol` to (46,944, 10,080), `queued` 2, on a group
+of 30 and of 29. This item read no ranges there.
 
 ### 219.2 What is not established
 
