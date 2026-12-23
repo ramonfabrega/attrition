@@ -11,6 +11,9 @@ use crate::orders::Coll;
 use crate::units::garrison::{GarrisonRefused, UnitTraits};
 use crate::world::{UNITS_PER_CELL, cell, tile};
 
+#[path = "cities_tests/defeated_ally.rs"]
+mod defeated_ally;
+
 const TILE: i32 = world::UNITS_PER_TILE;
 
 fn tile_pos(tx: i32, ty: i32) -> Pos {
