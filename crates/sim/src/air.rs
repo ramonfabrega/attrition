@@ -2258,13 +2258,12 @@ impl Sim {
     /// is one. Without it a dead V2 stayed counted, and the next V2's
     /// price and time were one step up the ramp: run390's second silo
     /// charged 100 and 100 on 2722, and this crate 120 and 120.
+    ///
+    /// **It is [`Sim::close_count`], as every other death's** (item 5528,
+    /// `tools/emu/missile_close.py`): the last unit is asked for here too.
     pub(crate) fn missile_dies(&mut self, u: usize) {
         self.units[u].health = self.units[u].health.min(0);
-        if let Some(ty) = self.units[u].ty
-            && self.tables.unit_types[ty].price.pop != 0
-        {
-            self.track_unit_type(self.units[u].owner, ty, -1);
-        }
+        self.close_count(u);
         self.relink_squad(u);
         let me = crate::combat::Obj::Unit(u);
         self.close_dead_orders(u);

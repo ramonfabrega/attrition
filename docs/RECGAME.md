@@ -18093,9 +18093,11 @@ type 0 there is the last unit's.
   `race == who` at `City::close@00737550:89`, a city *assimilated* to its owner:
   one taken and not yet assimilated costs nothing, the last one too.
 - **A Forbidden City closed under 3** (`Build::close@00628980:395`-`:424`): the
-  owner loses every live city it founded, holder by holder.
+  owner loses each live city it founded, holder by holder, **in the slots
+  below its `city_num`** (5528, run): a dead one hides the last.
 - **The last unit**: `+0x93c` and the city count at 0, no captor. It asks
-  nothing of a leader already defeated, and a decoy's close asks it too.
+  nothing of a leader already defeated; a decoy's close asks it too, and a
+  spent missile's (item 5528, run).
 - **The Tech Race**, with its grant in peace (`Build::queue_up@00620f40:163`-
   `:173`): while the rush rules bar war the ending age is gained as it is
   queued, ahead of the price and of `could_queue`.
@@ -18103,14 +18105,12 @@ type 0 there is the last unit's.
   defeat leaves; `Game::wonder_winning@005948a0:21` alone asks for a live seat.
 - **One field holds a team**: `Sim::set_team` writes `leaders.team`, and every
   reader in play asks `Sim::get_team`. Beside two teamed seats a seat on none
-  now reads 8 from frame 0, so slot 0 there is no defender under `GAME_RULES` 8
-  (closes 5485a and 5489a). `build_sim` and the army harness seat their teams.
+  now reads 8 from frame 0, so slot 0 there is no defender under `GAME_RULES` 8. `build_sim` and the army harness seat their teams.
 
 **The two item 5529 added.** `Leader::lost_capital@006dc870` starts the clock
-under any `ELIMINATION`, so a resignation can find it running (`Sim::resign`). The alliance's is `docs/LEADERS.md` §10.2, built by that item; `TEAM_STYLE`
-0, 8 and 11 alone let one be asked for.
-
-The eight declared games still close as `PREDICTED` says.
+under any `ELIMINATION`, so a resignation can find it running (`Sim::resign`).
+The alliance's is `docs/LEADERS.md` §10.2; `TEAM_STYLE` 0, 8 and 11 alone let
+one be asked for.
 
 **A countdown's end does not show in the type** (item 5518). `Leader::defeat`
 calls `defeat_by@006d1c80` ahead of its own guard, and that hands the loser's

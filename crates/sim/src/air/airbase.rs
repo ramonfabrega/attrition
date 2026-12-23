@@ -574,8 +574,13 @@ impl Sim {
     /// or a nuke on its `AIR_ATTACK_GROUND` is not chosen, with or without
     /// shift.
     ///
-    /// SEAM: `UnitData::is_busy`, and the rush rules' early refusal. No
-    /// capture holds a rush rule.
+    /// **A strike while war is barred orders nothing, whoever owns the
+    /// target** (item 5528, `:294`-`:302`): the `ATTACK` arm inlines
+    /// `Game::war_allowed` ahead of `valid_target` with no `is_ally` beside
+    /// it, so every plane is passed over, one's own and an ally's target
+    /// too, with or without shift. `MOVE_TO` asks nothing.
+    ///
+    /// SEAM: `UnitData::is_busy`.
     pub fn group_action_launch_flight(
         &mut self,
         who: Player,
@@ -594,6 +599,9 @@ impl Sim {
         }
         if kind == Flight::Home {
             self.launch_move(who, buildings, target, keys);
+            return;
+        }
+        if !self.war_allowed() {
             return;
         }
         let airbase = buildings

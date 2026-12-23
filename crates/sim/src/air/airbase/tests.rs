@@ -268,6 +268,67 @@ fn the_launch_strike_takes_the_first_bomber_on_a_building() {
     assert!(planes.iter().all(|&u| strike_of(&s, u).is_some()));
 }
 
+/// **War barred, a strike from a building orders nothing, whoever owns the
+/// target** (item 5528, `Group::action_launch_flight@006fbfb0:294`-`:302`:
+/// `Game::war_allowed` inlined ahead of `valid_target`, no `is_ally` beside
+/// it). `RUSH_RULES` 7 at age 6, the original's own run of the two rows
+/// (`pass-1232/ra_arms.py`): a target of the player's own, and shift over
+/// planes already on a strike, call `action_flight` never; at age 7, or with
+/// no rule, once. A right-click on another base (`MOVE_TO`) asks nothing.
+#[test]
+fn a_strike_from_a_building_asks_the_war_test_of_every_target() {
+    let shift = Keys {
+        shift: true,
+        ..Keys::default()
+    };
+    // How many planes the press leaves on a strike at `own`'s unit or the rival's Barracks.
+    let struck = |rush: i32, age: i32, own: bool, keys: Keys| {
+        let (mut s, b, planes) = hangar([0, 0, 0, 0]);
+        let at = Pos::new(13920, 15072);
+        let t = if own {
+            Obj::Unit(friend(&mut s, at))
+        } else {
+            Obj::Building(enemy_barracks(&mut s, at))
+        };
+        s.ai.lobby.rush_rules = rush;
+        s.tech[0].ages = age;
+        s.group_action_launch_flight(0, &[b], t, Flight::Strike, keys);
+        planes
+            .iter()
+            .filter(|&&u| strike_of(&s, u).is_some())
+            .count()
+    };
+    for own in [true, false] {
+        assert_eq!(struck(7, 6, own, Keys::default()), 0, "barred, own {own}");
+        assert_eq!(struck(7, 6, own, shift), 0, "barred under shift, own {own}");
+        assert_eq!(struck(7, 7, own, Keys::default()), 1, "the age, own {own}");
+        assert_eq!(struck(0, 6, own, Keys::default()), 1, "no rule, own {own}");
+        assert_eq!(struck(0, 6, own, shift), 4, "no rule, shift, own {own}");
+    }
+
+    // Every plane on a strike already: shift re-points none while war is barred.
+    let (mut s, b, planes) = hangar([0, 0, 0, 0]);
+    let first = Obj::Building(enemy_barracks(&mut s, Pos::new(13920, 15072)));
+    let second = Obj::Building(enemy_barracks(&mut s, Pos::new(14880, 15072)));
+    s.group_action_launch_flight(0, &[b], first, Flight::Strike, shift);
+    s.ai.lobby.rush_rules = 7;
+    s.tech[0].ages = 6;
+    let at = |s: &Sim| planes.map(|u| strike_of(s, u).and_then(|o| o.0));
+    s.group_action_launch_flight(0, &[b], second, Flight::Strike, shift);
+    assert_eq!(at(&s), [Some(first); 4], "barred: each keeps its target");
+    s.tech[0].ages = 7;
+    s.group_action_launch_flight(0, &[b], second, Flight::Strike, shift);
+    assert_eq!(at(&s), [Some(second); 4], "allowed: each re-pointed");
+
+    // `:294` asks it under `ATTACK` alone: a flight to another base goes.
+    let (mut s, b, _) = hangar([0, 0, 0, 0]);
+    let to = second_base(&mut s, b, Pos::new(20000, 13920));
+    s.ai.lobby.rush_rules = 7;
+    s.tech[0].ages = 6;
+    s.group_action_launch_flight(0, &[b], Obj::Building(to), Flight::Home, Keys::default());
+    assert!(s.units.iter().any(|u| !u.orders.is_empty()), "MOVE_TO goes");
+}
+
 /// **Action 3 at an Airbase, and a point after it** (§42): every homed
 /// plane a `mandatory` strike on the friendly unit, flags 0, and the
 /// one `action_launch_flight` picks inside — the Biplane line's ÷ 4 on
@@ -583,11 +644,13 @@ fn a_helicopter_launched_on_the_ground_takes_a_move_to_the_cell_centre() {
 /// A type of `line` made a Helicopter (`unit_flags & 0x20`) or a
 /// missile (`obj_masks & 0x8000000`), its template standing in `b`.
 fn air_type(s: &mut Sim, b: usize, line: crate::tech::TypeId, heli: bool, missile: bool) -> usize {
-    // The tree holds the line's id, so `init_unit` can read its entry.
-    if s.tables.tech_tree.types.len() <= line {
+    // The tree holds the line's id, so `init_unit` can read its entry, and the
+    // nuke's, which a test types a V2 to: its close reads the entry too.
+    let line_end = line.max(NUCLEARMISSILE);
+    if s.tables.tech_tree.types.len() <= line_end {
         let unit = crate::tech::TypeDef::new("", crate::tech::Kind::Unit(Default::default()));
         let mut tree = s.tables.tech_tree.clone();
-        tree.types.resize(line + 1, unit);
+        tree.types.resize(line_end + 1, unit);
         s.set_tech_tree(tree);
     }
     let p = plane(s, b, line);

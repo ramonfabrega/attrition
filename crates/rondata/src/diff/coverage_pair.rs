@@ -2231,6 +2231,7 @@ fn carrier_staging_walk() {
 /// patrol is laid on is not compared, only what it holds.
 #[test]
 fn run1066_s_plane_patrols_a_point_relative_to_its_carrier() {
+    let _pins = Pins::hold();
     let Some(inst) = crate::testenv::install() else {
         return;
     };
@@ -2295,7 +2296,7 @@ fn run1066_s_plane_patrols_a_point_relative_to_its_carrier() {
         }
     }
     eprintln!("run1066: a patrol on both sides on {both} blocks");
-    assert!(both > 0, "no block holds a patrol on both sides");
+    pin_eq!(both, 24, "the blocks that hold a patrol on both sides");
 }
 
 /// run1066's window, 594..885 (830 to item 5515): the six blocks before the staging's first
@@ -2320,6 +2321,46 @@ pub(crate) fn carrier_1066_window() -> Option<harness::tests::Widened> {
         )
     })
 }
+
+/// run1066's rows whose first block is past 820, by key and block (item 5528).
+/// 828 is the Dock Carrier `0/16`'s seven planes, on one side alone,
+/// with their leader's three counts; 829 its `launch_frames`; 850 the unit
+/// `0/5`'s walk; 831 the score behind them; 882 the plane `0/15`'s one row.
+const LATE_1066: [&str; 33] = [
+    "0/-1 leader:active 828",
+    "0/-1 leader:control 828",
+    "0/-1 leader:num_units[259] 828",
+    "0/-1 leader:score 831",
+    "0/15 order:air.cruising_alt 882",
+    "0/16 launch_frames 829",
+    "0/17 unlinked 828",
+    "0/18 unlinked 828",
+    "0/19 unlinked 828",
+    "0/20 unlinked 828",
+    "0/21 unlinked 828",
+    "0/22 unlinked 828",
+    "0/23 unlinked 828",
+    "0/5 dest_angle 850",
+    "0/5 g.angle[0] 851",
+    "0/5 g.x[0] 851",
+    "0/5 g.y[0] 851",
+    "0/5 heading 851",
+    "0/5 mirror 851",
+    "0/5 order:flags 852",
+    "0/5 order:kind 851",
+    "0/5 order:length 851",
+    "0/5 order:move.angle 850",
+    "0/5 order:move.dest 852",
+    "0/5 order:move.off_x 850",
+    "0/5 order:move.off_y 850",
+    "0/5 order:move.x 850",
+    "0/5 order:move.y 850",
+    "0/5 orders.len 851",
+    "0/5 orders_x 850",
+    "0/5 orders_y 850",
+    "0/5 path:length 851",
+    "0/5 pos 851",
+];
 
 /// **run1066's window, widened whole with its staging** (item 3981): the
 /// carrier `0/14`'s queue against the port (`sim::air::carrier_queue`).
@@ -2351,6 +2392,32 @@ fn run1066_s_carrier_window_is_widened_whole() {
     // Step 3: 110 -> 92, the deck's launch. `0/15` out on 861 at (1528, 7382), `z` 135, its strike on
     // 883 (`1/2025` at 327), and `0/14`'s `launching`, `launch_frames` and `trench_angle` on every block.
     pin_eq!(w.firsts.len(), 92, "initial run1066 baseline");
+    // Item 5528: the count alone lets one row part while another is mended, so the rows past 820 stand
+    // by key, and the carrier and its plane by what they may not part on.
+    let on = |who: i64, o: i64| -> Vec<&str> {
+        w.firsts
+            .keys()
+            .filter(|(a, b, _)| (*a, *b) == (who, o))
+            .map(|(_, _, f)| f.as_str())
+            .collect()
+    };
+    assert_eq!(on(0, 14), [""; 0], "the carrier parts on nothing");
+    assert_eq!(
+        on(0, 15),
+        ["order:air.cruising_alt"],
+        "its plane on one field"
+    );
+    let mut late: Vec<String> = w
+        .firsts
+        .iter()
+        .filter(|(_, v)| v.0 > 820)
+        .map(|((a, b, f), v)| format!("{a}/{b} {f} {}", v.0))
+        .collect();
+    late.sort();
+    assert_eq!(
+        late, LATE_1066,
+        "the rows from 821 on, by key and first block"
+    );
 }
 
 /// run1075, item 3455: the coverage pair's lobby with eleven human

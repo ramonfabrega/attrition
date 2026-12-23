@@ -17940,6 +17940,39 @@ fn the_last_unit_of_a_leader_with_no_city_defeats_it() {
     assert_eq!(fate(1, 1), None, "a city stands");
 }
 
+/// **A spent missile is a unit there too** (item 5528;
+/// `tools/emu/missile_close.py`, the original's `Unit::close` run whole): the
+/// V2 that was the last counted unit of a leader with no city takes the
+/// leader with it as it fires. A city, another unit or a type of no
+/// population keeps it in.
+#[test]
+fn the_last_missile_of_a_leader_with_no_city_defeats_it() {
+    let fate = |cities: i32, units: i32, pop: i32| {
+        let mut sim = world_sim();
+        let t = install_types(&mut sim);
+        for k in 0..cities {
+            let _ = city_at(&mut sim, &t, 1, 8 + 24 * k, 8);
+        }
+        let ty = sim.add_unit_type(hoplite_type(t.barracks));
+        sim.tables.unit_types[ty].price.pop = pop;
+        sim.tables.unit_types[ty].combat.obj_masks |= crate::combat::mask::MISSILE;
+        let us: Vec<usize> = (0..units)
+            .map(|i| {
+                sim.track_unit_type(1, ty, 1);
+                spawn(&mut sim, 1, ty, tile_pos(36, 32 + i))
+            })
+            .collect();
+        sim.frame = 700;
+        sim.missile_dies(us[0]);
+        let e = sim.leader_endgame(1);
+        sim.leaders.defeated[1].then_some((e.defeat_type, e.defeated_by, e.defeat_stamp))
+    };
+    assert_eq!(fate(0, 1, 1), Some((0, -1, 700)));
+    assert_eq!(fate(0, 2, 1), None, "a unit stands");
+    assert_eq!(fate(1, 1, 1), None, "a city stands");
+    assert_eq!(fate(0, 1, 0), None, "a type of no population");
+}
+
 /// **The Tech Race's win** (`Leader::gain_tech@006dcb60:1246`): the gain of
 /// the ending age under `VICTORY` 9 ends the game for its owner, type 3, and
 /// the rest fall by the cascade; the age before it and another `VICTORY` do
@@ -18012,6 +18045,53 @@ fn a_forbidden_city_closed_under_sudden_death_defeats_a_founder() {
     assert_eq!(fate(3, 0, 1), Some((3, 0)), "a founded city, taken");
     assert_eq!(fate(3, 0, 0), None, "it founded none");
     assert_eq!(fate(2, 1, 1), None, "Sudden Death Capital");
+}
+
+/// **The walk stops at the holder's city count, not at its last slot** (item
+/// 5528, `Build::close@00628980:414` and `:425`, `[edx]` = `city_num`
+/// `+0x3f8` at `62903b` and `629079`): a dead low slot hides the high ones.
+/// The original's own run (`pass-1232/ra_arms.py`): slot 0 dead and slot 1
+/// `who`'s founding asks `lost_a_city` never; both live, once. A slot is the
+/// holder's own, so another leader's records between them move nothing, and a
+/// dead slot taken again (`Cities::init_city@007352c0`) brings the high one
+/// back.
+#[test]
+fn a_dead_low_slot_hides_a_holder_s_high_city_from_the_forbidden_city_s_close() {
+    let fate = |dead: bool, refounded: bool| {
+        let mut sim = world_sim();
+        let t = install_types(&mut sim);
+        sim.ai.lobby.elimination = 3;
+        for l in &mut sim.tech {
+            l.epoch[tech::Line::Civic as usize] = 1;
+        }
+        // Another leader's record first, and one between the holder's two; neither its own founding,
+        // which the walk would ask of it as a holder.
+        let (_, o0) = city_at(&mut sim, &t, 1, 8, 40);
+        let (b0, c0) = city_at(&mut sim, &t, 0, 8, 8);
+        let (_, o1) = city_at(&mut sim, &t, 1, 40, 40);
+        let (_, c1) = city_at(&mut sim, &t, 0, 40, 8);
+        sim.cities.cities[c1].founder = 1;
+        for o in [o0, o1] {
+            sim.cities.cities[o].founder = 0;
+        }
+        if dead {
+            sim.cities.cities[c0].alive = false;
+        }
+        if refounded {
+            let c = sim.init_city(0, b0, false, false);
+            assert_eq!(c, c0, "the owner's first dead slot");
+        }
+        let b = sim.add_building(1, tile_pos(56, 56), 20);
+        sim.buildings[b].ty = Some(t.farm);
+        sim.buildings[b].active = true;
+        sim.tables.build_types[t.farm].tree = Some(0x213);
+        sim.forbidden_city_close(b);
+        let e = sim.leader_endgame(1);
+        sim.leaders.defeated[1].then_some((e.defeat_type, e.defeated_by))
+    };
+    assert_eq!(fate(false, false), Some((3, 0)), "both live");
+    assert_eq!(fate(true, false), None, "slot 0 dead: slot 1 is not asked");
+    assert_eq!(fate(true, true), Some((3, 0)), "slot 0 taken again");
 }
 
 /// **A defeated leader's standing city still keeps a Fort and a city their
