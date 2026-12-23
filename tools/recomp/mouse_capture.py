@@ -142,6 +142,11 @@ STUBS = {
 # `Button::on_mouse_move` :23, the button's picture asked its rectangle
 # (left, right, top, bottom), renderer state: answered with a grid cell's.
 PICTURE_RECT, PICTURE_RECT_AFTER, CELL_RECT = 0x52562B, 0x525631, (0, 60, 0, 40)
+# `IFaceSelected::check_mouse_accept@00826d30`'s call of the same slot, run under
+# a closed bar alone (item 5554). `d3dgl.dll` is not in a packet, and its slot
+# +0xcc, 0x1000cc80, is `*out = this[+0x28..+0x30]`: the picture's own rectangle,
+# which the packet holds, so it is copied from there and nothing is answered.
+ACCEPT_RECT, ACCEPT_RECT_AFTER, PICTURE_OWN = 0x826D93, 0x826D99, 0x28
 GET_MOUSE_LOC = 0x8D26A0  # `WorldMap::get_mouse_loc`, thiscall, two pointers, `ret 8`
 # The world point `get_mouse_loc` answers over the minimap's pixels, and
 # off them a point off the map (§77.10's reading, not this tool's).
@@ -217,6 +222,7 @@ class Rig:
             self.uc.hook_add(UC_HOOK_CODE, self._receive, begin=a, end=a)
         self.uc.hook_add(UC_HOOK_CODE, self._mouse_loc, begin=GET_MOUSE_LOC, end=GET_MOUSE_LOC)
         self.uc.hook_add(UC_HOOK_CODE, self._picture_rect, begin=PICTURE_RECT, end=PICTURE_RECT)
+        self.uc.hook_add(UC_HOOK_CODE, self._own_rect, begin=ACCEPT_RECT, end=ACCEPT_RECT)
         self.pointer = (0, 0)
         self.calls = []
         # Every store after this line is undone by `reset`: one machine
@@ -302,6 +308,13 @@ class Rig:
         uc.mem_write(self.u32(esp), struct.pack("<4h", *CELL_RECT))
         uc.reg_write(UC_X86_REG_ESP, esp + 4)
         uc.reg_write(UC_X86_REG_EIP, PICTURE_RECT_AFTER)
+
+    def _own_rect(self, uc, address, size, _):
+        from unicorn.x86_const import UC_X86_REG_ECX, UC_X86_REG_EIP, UC_X86_REG_ESP
+        esp, picture = uc.reg_read(UC_X86_REG_ESP), uc.reg_read(UC_X86_REG_ECX)
+        uc.mem_write(self.u32(esp), bytes(uc.mem_read(picture + PICTURE_OWN, 8)))
+        uc.reg_write(UC_X86_REG_ESP, esp + 4)
+        uc.reg_write(UC_X86_REG_EIP, ACCEPT_RECT_AFTER)
 
     def _mouse_loc(self, uc, address, size, _):
         from unicorn.x86_const import UC_X86_REG_EAX, UC_X86_REG_EIP, UC_X86_REG_ESP
