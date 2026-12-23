@@ -644,11 +644,13 @@ fn a_helicopter_launched_on_the_ground_takes_a_move_to_the_cell_centre() {
 /// A type of `line` made a Helicopter (`unit_flags & 0x20`) or a
 /// missile (`obj_masks & 0x8000000`), its template standing in `b`.
 fn air_type(s: &mut Sim, b: usize, line: crate::tech::TypeId, heli: bool, missile: bool) -> usize {
-    // The tree holds the line's id, so `init_unit` can read its entry.
-    if s.tables.tech_tree.types.len() <= line {
+    // The tree holds the line's id, so `init_unit` can read its entry, and the
+    // nuke's, which a test types a V2 to: its close reads the entry too.
+    let line_end = line.max(NUCLEARMISSILE);
+    if s.tables.tech_tree.types.len() <= line_end {
         let unit = crate::tech::TypeDef::new("", crate::tech::Kind::Unit(Default::default()));
         let mut tree = s.tables.tech_tree.clone();
-        tree.types.resize(line + 1, unit);
+        tree.types.resize(line_end + 1, unit);
         s.set_tech_tree(tree);
     }
     let p = plane(s, b, line);

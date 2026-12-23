@@ -18048,12 +18048,16 @@ fn a_dead_low_slot_hides_a_holder_s_high_city_from_the_forbidden_city_s_close() 
         for l in &mut sim.tech {
             l.epoch[tech::Line::Civic as usize] = 1;
         }
-        // Another leader's record first, and one between the holder's two.
-        let _ = city_at(&mut sim, &t, 1, 8, 40);
+        // Another leader's record first, and one between the holder's two; neither its own founding,
+        // which the walk would ask of it as a holder.
+        let (_, o0) = city_at(&mut sim, &t, 1, 8, 40);
         let (_, c0) = city_at(&mut sim, &t, 0, 8, 8);
-        let _ = city_at(&mut sim, &t, 1, 40, 40);
+        let (_, o1) = city_at(&mut sim, &t, 1, 40, 40);
         let (_, c1) = city_at(&mut sim, &t, 0, 40, 8);
         sim.cities.cities[c1].founder = 1;
+        for o in [o0, o1] {
+            sim.cities.cities[o].founder = 0;
+        }
         if dead {
             sim.cities.cities[c0].alive = false;
         }
