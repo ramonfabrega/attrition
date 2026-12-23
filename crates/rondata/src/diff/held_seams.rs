@@ -83,7 +83,6 @@ fn walk_battery(b: &Battery) -> Option<Vec<Walk>> {
             continue;
         };
         let until = b.scores[k].as_ref().and_then(|p| p.last);
-        eprintln!("SEAMROW|{}|{}", std::thread::current().name().unwrap_or("?"), held.row);
         sim::core::seam::start();
         let score = crate::checksum::playback::compare_until(inst.root(), &rcx, &take, until);
         let entered = sim::core::seam::take();

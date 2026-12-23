@@ -11633,8 +11633,6 @@ pub fn launch_point(
             // SEAM: no row measures this key, so the round leaves the
             // figure's square (`docs/COMBAT.md` §55; items 4559, 4574).
             crate::seam!("fallback");
-            #[cfg(feature = "seam-count")]
-            crate::core::seam::key("launch", &[gpiece, i32::from(anim), starttime as i32, i32::from(node)]);
             pos
         }
     }

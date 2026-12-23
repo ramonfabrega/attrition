@@ -1474,8 +1474,6 @@ mod tests {
             eprintln!("skipping: no {name} or no {run} take");
             return;
         };
-        #[cfg(feature = "seam-count")]
-        sim::core::seam::start();
         let score = crate::checksum::playback::compare_until(inst.root(), &file, &take, None)
             .expect("the file scores");
         let first: Vec<First> = crate::checksum::CHECKSUM_LINES
