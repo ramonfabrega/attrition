@@ -2871,45 +2871,6 @@ impl App {
             .collect()
     }
 
-    /// Whether pixel `(x, y)` is the minimap's to the mouse: its own corner
-    /// on the quad, no half added, as `WorldMap::check_mouse_accept@008c7cb0`
-    /// asks it (item 5550, `docs/CLIENT_INPUT.md` §120). The hit alone: the
-    /// point an order takes is [`Self::minimap_point`]'s.
-    fn on_minimap(&self, (x, y): (i32, i32)) -> bool {
-        self.world.minimap.is_some() && self.size().is_some_and(|size| minimap::on_quad(size, x, y))
-    }
-
-    /// The world point under pixel `(x, y)` through the minimap's camera,
-    /// on the map or off it; `None` with no minimap drawn (item 5557,
-    /// `docs/CLIENT_INPUT.md` §127).
-    fn minimap_at(&self, (x, y): (i32, i32)) -> Option<(i32, i32)> {
-        let back = self.world.minimap.as_ref()?;
-        Some(minimap::to_world(self.size()?, back.extent, x, y))
-    }
-
-    /// The point an order takes: [`Self::minimap_at`]'s, `None` off the map,
-    /// the bound of `WorldMap::on_right_up@008c7050` :65-67.
-    fn minimap_point(&self, x: i32, y: i32) -> Option<(i32, i32)> {
-        let (w, h) = self.map_extent()?;
-        self.minimap_at((x, y))
-            .filter(|p| (0..w).contains(&p.0) && (0..h).contains(&p.1))
-    }
-
-    /// The camera's look-at to the minimap's point under `at`, held to
-    /// `[0, cells · 768]` each way as `update_world_map@008d2ba0` holds it.
-    fn minimap_look(&mut self, at: (i32, i32)) {
-        let (Some((x, y)), Some((w, h))) = (self.minimap_at(at), self.map_extent()) else {
-            return;
-        };
-        self.camera.loc_x = x.clamp(0, w) as f32;
-        self.camera.loc_y = y.clamp(0, h) as f32;
-    }
-
-    /// The map's world extent `(width, height)`, when known from the minimap.
-    fn map_extent(&self) -> Option<(i32, i32)> {
-        self.world.minimap.as_ref().map(|b| b.extent)
-    }
-
     /// A key went down or up (item 5292: the window's and the driver's
     /// one path).
     fn on_key(&mut self, key: &Key, down: bool) {
@@ -3626,58 +3587,6 @@ impl App {
     /// decided the game.
     fn decided(&self) -> bool {
         self.world.runner.sim().leaders.victory_checked
-    }
-
-    /// **`WorldMap::on_left_down@008c79b0`** :54-60: `moving_cam` 1, the
-    /// capture taken when none stands, the camera to the press's point
-    /// at once (item 4581; `update_world_map@008d2ba0` follows it).
-    fn map_left_down(&mut self, at: (i32, i32)) {
-        self.minimap_held = true;
-        self.take_capture(MouseWindow::Minimap);
-        self.minimap_look(at);
-    }
-
-    /// **`WorldMap::on_left_up@008c7b40`** :18-29: under `moving_cam`, 0
-    /// and the capture dropped.
-    fn map_left_up(&mut self) {
-        if std::mem::take(&mut self.minimap_held) {
-            self.drop_capture(MouseWindow::Minimap);
-        }
-    }
-
-    /// **`WorldMap::on_right_down@008c7000`**: the capture taken when none
-    /// stands, the press's pixel kept as `down_x`/`down_y`.
-    fn map_right_down(&mut self, at: (i32, i32)) {
-        self.take_capture(MouseWindow::Minimap);
-        self.map_down = Some(at);
-    }
-
-    /// **`WorldMap::on_right_up@008c7050`**: the capture dropped, then the
-    /// order at the release's map point, none off the map (item 5413,
-    /// §77.10); the trader's search at the press's, `down_x`/`down_y`,
-    /// which is its last right press wherever the pointer was, and which
-    /// no bound holds to the map (item 5557, §127). None yet searches at
-    /// −1/−1 (ours, §107.4).
-    /// Nothing once the game is decided: it asks `can_activate` (item
-    /// 5505, §115.4).
-    fn map_right_up(&mut self, (x, y): (i32, i32)) {
-        self.drop_capture(MouseWindow::Minimap);
-        if self.decided() {
-            return;
-        }
-        let Some((mx, my)) = self.minimap_point(x, y) else {
-            return;
-        };
-        let (x0, y0) = self
-            .map_down
-            .and_then(|at| self.minimap_at(at))
-            .unwrap_or((-1, -1));
-        self.input(input::Event::MapRightPress {
-            x0,
-            y0,
-            x: mx,
-            y: my,
-        });
     }
 }
 

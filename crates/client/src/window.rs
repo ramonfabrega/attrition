@@ -6,4 +6,5 @@
 
 use super::*;
 
+pub(crate) mod map;
 pub(crate) mod strip;
