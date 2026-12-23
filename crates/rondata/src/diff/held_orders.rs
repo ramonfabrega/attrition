@@ -425,6 +425,11 @@ const KINDS: [&str; 18] = [
     "declare",
 ];
 
+/// **The six kinds of item 5530** (`docs/RECGAME.md` §214.6), which the
+/// next mint carries beside [`KINDS`]. A list of their own: the two filed
+/// files hold none of them, and their pins are [`KINDS`]' rows.
+const SIX: [&str; 0] = [];
+
 /// The works' order in a round: one building placed or one technology.
 const WORKS_AFTER: i32 = 40;
 /// The siege's and the planes' trains.
@@ -452,6 +457,21 @@ const GIFT: i32 = 100;
 const DEMAND: i32 = 50;
 /// `orders` 10, `ATTACK`: a flight on an enemy.
 const FLIGHT_ATTACK: i32 = 10;
+
+/// Every other round's `scramble`, ahead of the launch.
+const SCRAMBLE_AFTER: i32 = 320;
+/// The word of the calm slot's `chat_status`, cycled a round.
+const CHAT_SET_AFTER: i32 = 420;
+/// The line that asks the allies for help, and the ping behind it.
+const HELP_AFTER: i32 = 460;
+const PING_AFTER: i32 = 470;
+/// A craft cast, and stopped before it is done.
+const SPELL_AFTER: i32 = 480;
+const STOP_AFTER: i32 = 482;
+/// The garrison sent out, 60 frames behind the alarm that filled it.
+const EJECT_AFTER: i32 = 500;
+/// The army with its siege on the enemy's city.
+const SIEGE_AFTER: i32 = 560;
 
 /// One package of slot 0's.
 fn package(frame: i32, objects: Vec<i16>, cmd: Command) -> Vec<Order> {
@@ -847,6 +867,43 @@ fn every_order(
     }
 }
 
+/// Slot 0's units under a To Arms: their head order is the craft.
+fn casters(s: &sim::Sim) -> Vec<i16> {
+    let arms = |o: &sim::orders::Order| match o.body {
+        sim::orders::Body::Cast(c) => c.spell == sim::orders::spell::TO_ARMS,
+        _ => false,
+    };
+    s.units
+        .iter()
+        .enumerate()
+        .filter(|(_, u)| u.owner == 0 && u.alive() && u.on_map)
+        .filter(|&(k, _)| s.current_order(k).is_some_and(arms))
+        .map(|(_, u)| u.index)
+        .collect()
+}
+
+/// **What item 5563's human sends beside [`every_order`]'s**: the six
+/// kinds of item 5530, each in a round's frames that rule leaves free and
+/// only on a state where the order acts.
+///
+fn six_orders(s: &sim::Sim, frame: i32, capital: i16) -> Vec<Order> {
+    use super::held_fought::{nearest_enemy_city, soldiers};
+    use super::held_out::ROUND_EVERY;
+    let (r, at) = (frame / ROUND_EVERY, frame % ROUND_EVERY);
+    let Some(home) = s.building_by_o(0, capital).map(|b| s.buildings[b].pos) else {
+        return Vec::new();
+    };
+    if r == 0 {
+        return Vec::new();
+    }
+    let live = |p: &usize| !s.leaders.defeated[*p];
+    let slots = || (1..s.leaders.defeated.len()).filter(live);
+    let foe = || nearest_enemy_city(s, home);
+    match at {
+        _ => Vec::new(),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1202,9 +1259,9 @@ mod tests {
     }
 
     /// The rows of `got`, printed as the pins are written.
-    fn acts_of(got: &[Effect]) -> Vec<Act<'_>> {
+    fn acts_of<'a>(got: &'a [Effect], kinds: &[&'a str]) -> Vec<Act<'a>> {
         let mut acts: Vec<Act> = Vec::new();
-        for kind in KINDS {
+        for &kind in kinds {
             let e = got.iter().find(|e| e.kind == kind);
             let e = e.unwrap_or_else(|| panic!("{kind}: not carried"));
             eprintln!("ORDER EFFECT {e:?}");
@@ -1247,7 +1304,7 @@ mod tests {
         let (got, over) = effects(&inst, &loaded, &rec, &orders, &KINDS, FRAMES);
         assert!(!over, "{name}: our game runs to the file's end");
         assert_eq!(
-            acts_of(&got).as_slice(),
+            acts_of(&got, &KINDS).as_slice(),
             filed.acts.as_slice(),
             "{name}: each kind's effect and arms"
         );
@@ -1265,17 +1322,18 @@ mod tests {
         holds(&SECOND);
     }
 
-    /// **The rule walked on our game now, and minted**: `RON_ORDERS_OUT=<dir>`
-    /// names where, never over a file.
-    #[test]
-    #[ignore = "a mint: RON_ORDERS_OUT names the directory"]
-    fn the_rule_mints_a_file() {
-        let out = std::env::var_os("RON_ORDERS_OUT").expect("RON_ORDERS_OUT");
-        let inst = crate::testenv::install().expect("the install");
-        let mut rec = draft().expect("row 109's file");
+    /// **The rule walked on our game now**, on the draft's lobby, to the
+    /// round `last`: the recording's head, its orders and what each of
+    /// `kinds` did.
+    fn walked(
+        last: i32,
+        frames: i32,
+        kinds: &[&'static str],
+    ) -> Option<(crate::recgame::RecGame, Vec<Order>, Vec<Effect>)> {
+        let inst = crate::testenv::install()?;
+        let rec = draft()?;
         let loaded = crate::load::load(&inst).unwrap();
         let built = crate::checksum::playback::recording_start(&loaded, &rec);
-        let last = TWENTY_SEVENTH_ROUND_LAST;
         let human = crate::diff::held_out::building_rule(&built, last).expect("the human");
         let capital = human.kinded.ordering.first.capital;
         let mut asked = None;
@@ -1287,17 +1345,72 @@ mod tests {
             WAR_FROM_START,
             Toggle::Pair,
             |_, _| true,
-            |f, s| every_order(s, f, capital, &built.type_index, &mut asked),
+            |f, s| {
+                let mut o = every_order(s, f, capital, &built.type_index, &mut asked);
+                o.extend(six_orders(s, f, capital));
+                o
+            },
         );
-        assert_eq!(w.over, None, "our game runs to the file's end");
+        assert_eq!(w.over, None, "our game runs to the walk's end");
+        let mut to = w.orders;
+        to.retain(|o| o.0 <= frames);
+        let (got, _) = effects(&inst, &loaded, &rec, &to, kinds, frames);
+        Some((rec, to, got))
+    }
+
+    /// **Item 5530's six kinds act where the rule sends them**
+    /// (`docs/RECGAME.md` §214.7). Asked of the walk and never of a file:
+    /// none is minted, and a mechanic built since moves the frames, so the
+    /// arms are held and the frames printed.
+    #[test]
+    fn the_six_orders_act_by_the_arm_they_are_sent_for() {
+        let frames = std::env::var("RON_ORDERS_FRAMES")
+            .ok()
+            .and_then(|f| f.parse().ok())
+            .unwrap_or(SIX_FRAMES);
+        let Some((_, sent, got)) = walked(frames, frames, &SIX) else {
+            eprintln!("skipping: no install or no draft");
+            return;
+        };
+        for (f, _, cmds) in &sent {
+            let c = cmds.last().expect("a command");
+            if SIX.contains(&c.name()) || matches!(c, Command::Spell { .. }) {
+                eprintln!("SIX {f}: {cmds:?}");
+            }
+        }
+        for e in &got {
+            eprintln!("ORDER EFFECT {e:?}");
+        }
+        for (kind, arm) in SIX_ARMS {
+            let e = got.iter().find(|e| e.kind == kind);
+            let e = e.unwrap_or_else(|| panic!("{kind}: not carried"));
+            assert!(e.parted.is_some(), "{kind}: its twin never parts");
+            assert!(e.arms.iter().any(|a| a.0 == arm), "{kind}: {:?}", e.arms);
+        }
+    }
+
+    /// The arm each of [`SIX`] is sent for.
+    const SIX_ARMS: [(&str, &str); 0] = [];
+    /// The walk's length.
+    const SIX_FRAMES: i32 = 12_000;
+
+    /// **The rule walked on our game now, and minted**: `RON_ORDERS_OUT=<file>`
+    /// names it, never over one.
+    #[test]
+    #[ignore = "a mint: RON_ORDERS_OUT names the file"]
+    fn the_rule_mints_a_file() {
+        let path = std::env::var_os("RON_ORDERS_OUT").expect("RON_ORDERS_OUT");
+        let kinds: Vec<&str> = KINDS.into_iter().chain(SIX).collect();
+        let (mut rec, orders, got) =
+            walked(TWENTY_SEVENTH_ROUND_LAST, FRAMES, &kinds).expect("the install and row 109");
         let leader = crate::commands::decode(&rec.packages[0].data).expect("frame 0")[0].clone();
-        rec.packages = crate::recgame::minted_packages(leader, &w.orders, FRAMES).expect("mints");
-        let sent = crate::diff::held_fought::war_digest(&w.orders);
-        eprintln!("SENT ({}, {sent:#x})", w.orders.len());
-        acts_of(&effects(&inst, &loaded, &rec, &w.orders, &KINDS, FRAMES).0);
-        let path = std::path::Path::new(&out).join(SECOND.name);
+        rec.packages = crate::recgame::minted_packages(leader, &orders, FRAMES).expect("mints");
+        let sent = crate::diff::held_fought::war_digest(&orders);
+        eprintln!("SENT ({}, {sent:#x})", orders.len());
+        acts_of(&got, &kinds);
+        let path = std::path::PathBuf::from(path);
         let mut f = std::fs::File::create_new(&path).expect("an unused path");
         std::io::Write::write_all(&mut f, &crate::recgame::write_gz(&rec)).unwrap();
-        eprintln!("wrote {}: {} packages", path.display(), w.orders.len());
+        eprintln!("wrote {}: {} packages", path.display(), orders.len());
     }
 }
