@@ -349,21 +349,21 @@ fn cells(rows: &[Row]) -> usize {
     rows.iter().map(|r| r.2).sum()
 }
 
-/// What still parts on both packets: the minimap's edge.
-const BOTH: [Row; 1] = [("IFaceMiniMap", "Minimap", 16)];
+/// What still parts on the five packets: nothing. The minimap's edge was the
+/// last, 16 cells a packet, until item 5550 asked the quad the pixel itself.
+const BOTH: [Row; 0] = [];
 
 /// The strip closed (`flags` 0): 131 wide, its resources' button alone.
-const STRIP_CLOSED: [Row; 6] = [
+const STRIP_CLOSED: [Row; 5] = [
     ("Console", "Button 133,24,144,143", 60),
     ("Console", "Resources", 818),
     ("IFaceButton 4,4,43,21", "Resources", 5),
-    ("IFaceMiniMap", "Minimap", 16),
     ("IFaceResources", "Button 20,4,59,21", 20),
     ("IFaceResources", "Button 3,3,14,103", 60),
 ];
 
 /// The market open (`flags` 3): 250 wide, and eight buttons to sell and buy.
-const MARKET_OPEN: [Row; 16] = [
+const MARKET_OPEN: [Row; 15] = [
     ("Console", "Resources", 260),
     ("IFaceButton 123,4,162,21", "Console", 40),
     ("IFaceButton 123,4,162,21", "Resources", 10),
@@ -376,16 +376,14 @@ const MARKET_OPEN: [Row; 16] = [
     ("IFaceButton 68,45,116,62", "Resources", 48),
     ("IFaceButton 68,65,116,82", "Resources", 48),
     ("IFaceButton 68,85,116,102", "Resources", 48),
-    ("IFaceMiniMap", "Minimap", 16),
     ("IFaceResources", "Button 133,24,144,143", 60),
     ("IFaceResources", "Button 20,4,59,21", 50),
     ("IFaceResources", "Console", 832),
 ];
 
 /// The infrastructure open (`flags` 6): 213 wide.
-const INFRA_OPEN: [Row; 4] = [
+const INFRA_OPEN: [Row; 3] = [
     ("IFaceButton 199,24,210,143", "Console", 90),
-    ("IFaceMiniMap", "Minimap", 16),
     ("IFaceResources", "Button 133,24,144,143", 60),
     ("IFaceResources", "Console", 437),
 ];
@@ -404,8 +402,8 @@ const BAR_CLOSED: [Row; 20] = [
     ("Console", "Button 4,893,28,912", 24),
     ("Console", "Button 561,1040,593,1072", 64),
     ("Console", "Button 597,1022,644,1069", 132),
-    ("Console", "MiniMap", 2077),
-    ("Console", "Minimap", 1586),
+    ("Console", "MiniMap", 2093),
+    ("Console", "Minimap", 1570),
     ("Console", "Right", 10605),
     ("IFaceMiniMap", "Button 1754,893,1779,912", 15),
     ("IFaceMiniMap", "Console", 121),
@@ -431,8 +429,8 @@ const BAR_CLOSED_CITY: [Row; 27] = [
     ("Console", "Button 597,1022,644,1069", 132),
     ("Console", "Button 688,939,748,974", 135),
     ("Console", "Garrison", 1409),
-    ("Console", "MiniMap", 1933),
-    ("Console", "Minimap", 1586),
+    ("Console", "MiniMap", 1949),
+    ("Console", "Minimap", 1570),
     ("Console", "Right", 229),
     ("Console", "Selected", 2712),
     ("IFaceGarrison", "Right", 41),
@@ -449,21 +447,22 @@ const BAR_CLOSED_CITY: [Row; 27] = [
 /// The cells that part a packet, of 129,600 each: 2,304 and 16,191 as found
 /// (item 5527), before item 5538's build; the last three 148, 2,096 and 148
 /// (item 5540), before the dark button was laid. Run1164's and run1900's
-/// queue column was 300 and 285 more until item 5542 laid it.
+/// queue column was 300 and 285 more until item 5542 laid it, and each
+/// packet's last 16 were the hit test's half pixel (item 5550).
 const PARTING: [(&str, usize); 5] = [
-    ("run1164", 16),
-    ("run1575", 16),
-    ("run1936", 16),
-    ("run1900", 16),
-    ("run1923", 16),
+    ("run1164", 0),
+    ("run1575", 0),
+    ("run1936", 0),
+    ("run1900", 0),
+    ("run1923", 0),
 ];
 
 /// The same under the four layout options, as found (item 5554, §124): ours
 /// lays the one layout, and the build is minted on these.
 const LAYOUTS: [(&str, usize); 5] = [
-    ("run2880", 979),
-    ("run2881", 1742),
-    ("run2882", 603),
+    ("run2880", 963),
+    ("run2881", 1726),
+    ("run2882", 587),
     ("run2883", 16934),
     ("run2883b", 10894),
 ];

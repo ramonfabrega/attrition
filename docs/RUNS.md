@@ -55018,7 +55018,7 @@ The pass's ranges take for a parting (`docs/LOOP.md`, act 9). Here `leaders` par
 - **The run**: lane 1, launched 00:21:39 −05:00, exited 00:22:15 (36 s launch to exit, 127.6 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 4,533 frames, last frame 4,532, `ended_early` false. Map 7. The seats' tribes: 4, 20 (`who` 0 the human).
 - In place, `~/ron-golden/run2880/map-7/`: `gamelog.txt`, 2,642,978 bytes, SHA-256 `c79eaca5244d164d8fe5f449382a052d60ec5e6d49386453d79ce75944d7ae57`; `frame-snapshot.bin`, 938,230,496 bytes, SHA-256 `f79a0f5fb2db24b0cc3321f6bdc67c9fce19b4d77c85796a1e647af20b1c939f`; `rontrace.log`, 95,346,048 bytes.
 
-**What it holds**: The packet, `frame-snapshot.bin`: `IFaceResources::flags` 0, `opened` 1. Its grid is `~/ron-data/mouse-capture/grid-2880.tsv` (`mouse_capture.py --grid 4`), 979 cells parting from ours. `samegame.py` against run1164: 5 (4526..4530) frames in common, 0 differing.
+**What it holds**: The packet, `frame-snapshot.bin`: `IFaceResources::flags` 0, `opened` 1. Its grid is `~/ron-data/mouse-capture/grid-2880.tsv` (`mouse_capture.py --grid 4`), 963 cells parting from ours. `samegame.py` against run1164: 5 (4526..4530) frames in common, 0 differing.
 
 ## run2881 — the market open in the strip (2026-12-23, item 5554, `att-5554`)
 
@@ -55026,7 +55026,7 @@ The pass's ranges take for a parting (`docs/LOOP.md`, act 9). Here `leaders` par
 - **The run**: lane 1, launched 00:26:22 −05:00, exited 00:26:56 (34 s launch to exit, 133.3 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 4,533 frames, last frame 4,532, `ended_early` false. Map 7. The seats' tribes: 4, 20 (`who` 0 the human).
 - In place, `~/ron-golden/run2881/map-7/`: `gamelog.txt`, 2,642,978 bytes, SHA-256 `03bfea4729e550974bfb542954a1cf0536b1c3643cb799ad086b6c7a990e0aba`; `frame-snapshot.bin`, 920,465,952 bytes, SHA-256 `e122ec91193b15bf302eac23873b40ab6bc5ad8342f69c9a31cd34f53e34bc9e`; `rontrace.log`, 95,404,832 bytes.
 
-**What it holds**: The packet, `frame-snapshot.bin`: `flags` 3, `opened` 1. Its grid is `~/ron-data/mouse-capture/grid-2881.tsv` (`mouse_capture.py --grid 4`), 1,742 cells parting from ours. `samegame.py` against run1164: 5 (4526..4530) frames in common, 0 differing.
+**What it holds**: The packet, `frame-snapshot.bin`: `flags` 3, `opened` 1. Its grid is `~/ron-data/mouse-capture/grid-2881.tsv` (`mouse_capture.py --grid 4`), 1,726 cells parting from ours. `samegame.py` against run1164: 5 (4526..4530) frames in common, 0 differing.
 
 ## run2882 — the infrastructure open in the strip (2026-12-23, item 5554, `att-5554`)
 
@@ -55034,7 +55034,7 @@ The pass's ranges take for a parting (`docs/LOOP.md`, act 9). Here `leaders` par
 - **The run**: lane 1, launched 00:27:22 −05:00, exited 00:27:52 (30 s launch to exit, 151.6 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 4,533 frames, last frame 4,532, `ended_early` false. Map 7. The seats' tribes: 4, 20 (`who` 0 the human).
 - In place, `~/ron-golden/run2882/map-7/`: `gamelog.txt`, 2,642,978 bytes, SHA-256 `2e762a6b6eba05ab934795a39a9aeaf3100586b42daf4cead571dad7f1c3be35`; `frame-snapshot.bin`, 921,895,568 bytes, SHA-256 `90ed38c91ee8966dae79071ccfb1587abe2edea8343901c048a3d672f267167e`; `rontrace.log`, 95,405,888 bytes.
 
-**What it holds**: The packet, `frame-snapshot.bin`: `flags` 6, `opened` 1. Its grid is `~/ron-data/mouse-capture/grid-2882.tsv` (`mouse_capture.py --grid 4`), 603 cells parting from ours. `samegame.py` against run1164: 5 (4526..4530) frames in common, 0 differing.
+**What it holds**: The packet, `frame-snapshot.bin`: `flags` 6, `opened` 1. Its grid is `~/ron-data/mouse-capture/grid-2882.tsv` (`mouse_capture.py --grid 4`), 587 cells parting from ours. `samegame.py` against run1164: 5 (4526..4530) frames in common, 0 differing.
 
 ## run2883 — the bar closed, nobody selected (2026-12-23, item 5554, `att-5554`)
 
