@@ -2005,18 +2005,27 @@ impl Sim {
     /// reaches it, because `process_group` forces the push even for one
     /// unit; and the tail's `inside_down >= 0` scramble, a transport's.
     pub(crate) fn do_patrol(&mut self, u: usize, p: PatrolOrder) {
+        // The tail runs behind all three arms, and none of them changes it.
+        crate::seam!(
+            "patrol_carrier_scramble",
+            self.is_carrier(u) && !self.planes_inside(&[Obj::Unit(u)]).is_empty()
+        );
         let Some(g) = self.group_of(u) else {
-            crate::seam!("patrol_no_group");
+            let waypoint = self.step_patrol(u, &p);
+            self.add_move_order(
+                u,
+                p.points[waypoint],
+                MoveKind::AttackTo,
+                QueuePos::First,
+                false,
+            );
             return;
         };
         if p.leader != u {
             self.set_default_anim(u);
             return;
         }
-        let waypoint = (p.waypoint + 1) % p.points.len();
-        if let Some(Body::Patrol(x)) = self.units[u].orders.front_mut().map(|o| &mut o.body) {
-            x.waypoint = waypoint;
-        }
+        let waypoint = self.step_patrol(u, &p);
         self.group_action_move_to(
             &g,
             p.points[waypoint],
@@ -2026,6 +2035,17 @@ impl Sim {
             MoveKind::AttackTo,
             false,
         );
+    }
+
+    /// `PatrolOrder::waypoint` on to the next point, 0 past the last
+    /// (`5f193c`-`5f1950`, and the leader's arm alike): the patrol at the
+    /// head keeps the step, and the step is returned.
+    fn step_patrol(&mut self, u: usize, p: &PatrolOrder) -> usize {
+        let waypoint = (p.waypoint + 1) % p.points.len();
+        if let Some(Body::Patrol(x)) = self.units[u].orders.front_mut().map(|o| &mut o.body) {
+            x.waypoint = waypoint;
+        }
+        waypoint
     }
 
     pub(super) fn do_guard(&mut self, u: usize, frame: i64) {
