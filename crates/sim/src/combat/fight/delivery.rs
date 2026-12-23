@@ -228,6 +228,14 @@ impl Sim {
             frame,
             &self.damage_mods(attacker),
         );
+        if std::env::var_os("RON_PROBE_5572").is_some() && (7815..=7830).contains(&frame) && self.owner_of(target) == 2 {
+            let id = |o: Obj| match o {
+                Obj::Unit(u) => (self.units[u].owner, self.units[u].index, Some(self.units[u].type_index), self.units[u].pos, self.units[u].contact),
+                Obj::Building(b) => (self.buildings[b].owner, self.buildings[b].index, None, self.buildings[b].pos, false),
+            };
+            eprintln!("P5572 f{frame} {:?} -> {:?} ammo {ammo} count {count} splash {splash} quiet {quiet} angle {} pct {pct} attack {} armor {} dmg {dmg}\n   ap {ap:?}\n   at {at:?}\n   tp {tp:?}\n   tt {tt:?}\n   mods {:?}",
+                id(attacker), id(target), angle.0, self.attack_of(attacker), self.armor_of(target), self.damage_mods(attacker));
+        }
         // Step 2: the target's captain reacts, and the overkill record.
         if let Obj::Unit(t) = target
             && !quiet
