@@ -196,3 +196,80 @@ fn barbarians_at_the_gates_opens_the_defenders_one_age_up_and_revealed() {
     );
     assert_eq!(sim.seen_ally_reach(0), 0b001);
 }
+
+/// Four seats at peace with each other, 0 allied to 1.
+fn four_at_peace() -> Sim {
+    let mut sim = Sim::new(Tuning::RON, World::new(2, 2), 4);
+    for a in 0..4 {
+        for b in (0..4).filter(|&b| b != a) {
+            sim.leaders.at_war[a][b] = false;
+        }
+    }
+    sim.make_allies(0, 1);
+    sim
+}
+
+/// **An alliance that leaves nobody outside it ends the game** (item 5529,
+/// `Leader::set_diplo@006ec6a0:117`-`:137`): the live leaders that are
+/// neither of the two and allied with neither are counted, and at none
+/// `this` wins by conquest and `semaphore` bit 0x16 ends the game. A
+/// defeated stranger is not counted, a live one is.
+#[test]
+fn an_alliance_that_leaves_nobody_outside_it_ends_the_game() {
+    let mut sim = four_at_peace();
+    sim.set_diplo(2, 0, 2);
+    assert!(!sim.game_over(), "slot 3 stands outside");
+    assert!(sim.leaders.endgame.iter().all(|e| !e.won));
+
+    // 3 allies 2: 0 is 2's ally, and 1, allied with 0 alone, is outside.
+    let mut open = sim.clone();
+    open.set_diplo(3, 2, 2);
+    assert!(!open.game_over(), "slot 1 is allied with neither");
+
+    // The stranger defeated: the pair's alliance ends it.
+    let mut sim = four_at_peace();
+    sim.make_allies(2, 1);
+    sim.leaders.defeated[3] = true;
+    sim.set_diplo(2, 0, 2);
+    assert!(sim.game_over());
+    let won: Vec<_> = sim.leaders.endgame.iter().map(|e| e.won).collect();
+    assert_eq!(won, [true, true, true, false]);
+    let by: Vec<_> = sim.leaders.endgame.iter().map(|e| e.victory_type).collect();
+    assert_eq!(by[..3], [0, 0, 0], "by conquest");
+}
+
+/// **The count asks for an ally of either; the win asks for an ally of
+/// `this`** (`Leader::victory@006ec9b0:55`-`:68`). 1 is allied with 0 and
+/// not with 2: by 2's alliance with 0 nobody stands outside, and 2 wins,
+/// its first cascade step takes 0 with it, whose own cascade reaches 1.
+/// By slot order a leader met before its ally falls instead.
+#[test]
+fn a_leader_allied_with_one_side_alone_wins_by_the_cascade_s_order() {
+    let mut sim = four_at_peace();
+    sim.leaders.defeated[3] = true;
+    sim.set_diplo(2, 0, 2);
+    let end = |s: &Sim, w: usize| (s.leaders.endgame[w].won, s.leaders.defeated[w]);
+    assert_eq!([0, 1, 2].map(|w| end(&sim, w)), [(true, false); 3]);
+
+    // 0 allied with 1 alone, and 1 allies 2: 1's first step is 0.
+    let mut sim = four_at_peace();
+    sim.leaders.defeated[3] = true;
+    sim.set_diplo(2, 1, 2);
+    assert_eq!(end(&sim, 0), (false, true), "0 is met ahead of 1, and falls");
+    assert_eq!([1, 2].map(|w| end(&sim, w)), [(true, false); 2]);
+}
+
+/// A set that changes nothing, a peace and a war end nothing.
+#[test]
+fn only_a_new_alliance_ends_the_game() {
+    let mut sim = Sim::new(Tuning::RON, World::new(2, 2), 2);
+    sim.make_allies(0, 1);
+    sim.set_diplo(0, 1, 2);
+    assert!(!sim.game_over(), "allied already");
+    sim.set_diplo(0, 1, 1);
+    assert!(!sim.game_over(), "a peace");
+    sim.set_diplo(0, 1, 0);
+    assert!(!sim.game_over(), "a war");
+    sim.set_diplo(1, 0, 2);
+    assert!(sim.game_over());
+}

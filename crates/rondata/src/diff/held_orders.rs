@@ -83,10 +83,178 @@ struct Effect {
     parted: Option<(i32, Vec<String>)>,
     /// The lines still apart [`LASTING`] frames on.
     lasting: Vec<&'static str>,
+    /// The arms its packages enter ([`arm`]), each with its count, in the
+    /// order they are first entered.
+    arms: Vec<(&'static str, usize)>,
 }
 
 /// The frames past its first parting a twin is walked on.
 const LASTING: i32 = 100;
+
+/// **The arm the last of `cmds` enters**, read off what it did: `was` is
+/// the state it lands on and `is` the state it leaves, ahead of the tick. A kind that parts a state by another arm than the one it was
+/// sent for acts all the same, so the parting's frame cannot tell (the
+/// file's nine `reject`s, item 5529).
+fn arm(was: &sim::Sim, is: &sim::Sim, cmds: &[Command]) -> &'static str {
+    use sim::orders::Body;
+    let deal = |s: &sim::Sim, a: i32, b: i32| s.leaders.tribute[a as usize].dip[b as usize];
+    let view = |s: &sim::Sim, a: i32, b: i32| {
+        (s.is_enemy(a as u8, b as u8), s.is_ally(a as u8, b as u8))
+    };
+    let empty = sim::leaders::tribute::Diplomacy::default();
+    let (cmd, before) = cmds.split_last().expect("a command");
+    let objects = before.iter().rev().find_map(|c| match c {
+        Command::Group { objects, .. } => Some(objects.as_slice()),
+        _ => None,
+    });
+    let members = |s: &sim::Sim| -> Vec<usize> {
+        let named = |i: i16| objects.is_some_and(|l| l.contains(&i));
+        (0..s.units.len())
+            .filter(|&u| s.units[u].owner == 0 && s.units[u].alive() && named(s.units[u].index))
+            .collect()
+    };
+    // A plane among a group's members sends the call to its air arm
+    // (`action_patrol@007030c0`'s `count(COUNT_DOMAIN, 4)`), and a halt and
+    // a form pass it by.
+    let planes = members(is).iter().any(|&u| is.is_plane(u));
+    let walkers = || {
+        members(is)
+            .into_iter()
+            .filter(|&u| !is.is_plane(u))
+            .collect::<Vec<_>>()
+    };
+    let given = |f: fn(&Body) -> bool| {
+        members(is)
+            .iter()
+            .filter_map(|&u| is.current_order(u))
+            .any(|o| f(&o.body))
+    };
+    // The planes of the named Airbases that hold an order they did not.
+    let sent = |f: fn(&Body) -> bool| {
+        let base = |s: &sim::Sim, u: usize| {
+            s.units[u].inside.is_some_and(|b| {
+                let b = &s.buildings[b];
+                b.owner == 0 && objects.is_some_and(|l| l.contains(&b.index))
+            })
+        };
+        let holds = |s: &sim::Sim, u: usize| s.units[u].orders.iter().any(|o| f(&o.body));
+        (0..was.units.len()).any(|u| base(was, u) && !holds(was, u) && holds(is, u))
+    };
+    match *cmd {
+        Command::Treaty { who, whom, treaty } => match deal(is, who, whom).treaty == treaty {
+            true => "asked",
+            false => "dropped",
+        },
+        Command::Tribute { who, whom, .. } | Command::DemandTribute { who, whom, .. } => {
+            match deal(is, who, whom).offers == deal(was, who, whom).offers {
+                true => "a purse too short",
+                false => "offered",
+            }
+        }
+        Command::ProposeAttack {
+            who, whom, whose, ..
+        } => match deal(is, who, whom).attacks[whose as usize] {
+            1 => "asked",
+            _ => "dropped",
+        },
+        Command::ClearTributes { who, whom } | Command::ClearAll { who, whom } => {
+            let (d, e) = (deal(was, who, whom), deal(is, who, whom));
+            match (d.offers == empty.offers, d == empty, e == empty) {
+                (_, true, _) => "nothing to clear",
+                (_, false, true) => "the record cleared",
+                (false, false, false) => "the offers cleared",
+                (true, false, false) => "no offer to clear",
+            }
+        }
+        Command::Accept { who, whom } => {
+            let (d, e) = (deal(was, who, whom), deal(is, who, whom));
+            match (d.agree, e.agree) {
+                _ if view(was, who, whom) != view(is, who, whom) => "the deal made",
+                (1, 1) => "committed before",
+                (_, 1) => "committed",
+                _ if e == empty && d != empty => "both records cleared",
+                _ => "refused",
+            }
+        }
+        // `process_reject@00946e90`: `action_respond` with 0 on a committed
+        // record, whose treaty stands, and with 2 on any other.
+        Command::Reject { who, whom } => {
+            let (d, e) = (deal(was, who, whom), deal(is, who, whom));
+            match (d.agree, e.agree, e == empty) {
+                (1, 0, false) => "withdrawn, code 0",
+                (1, ..) => "a commit not withdrawn",
+                (_, _, true) if d == empty => "refused, code 2, no proposal",
+                (_, _, true) => "refused, code 2",
+                _ => "not refused",
+            }
+        }
+        Command::Declare { who, whom, .. } => match (view(was, who, whom), view(is, who, whom)) {
+            ((false, _), (true, _)) => "war",
+            ((_, true), (false, false)) => "an alliance ended",
+            _ => "refused",
+        },
+        Command::Patrol { .. } => match (planes, given(|b| matches!(b, Body::Patrol(_)))) {
+            (true, _) => "the air arm",
+            (false, true) => "a patrol given",
+            (false, false) => "nobody ordered",
+        },
+        Command::AttackGround { .. } => match (
+            given(|b| matches!(b, Body::AttackGround(_))),
+            given(|b| matches!(b, Body::AirAttackGround(_))),
+        ) {
+            (true, _) => "the ground arm",
+            (_, true) => "the air arm",
+            _ => "nobody ordered",
+        },
+        Command::Trade { .. } => match given(|b| matches!(b, Body::Trade(_))) {
+            true => "a route given",
+            false => "nobody ordered",
+        },
+        Command::Form { form, .. } => {
+            let formed = |&u: &usize| i32::from(is.units[u].form) == form;
+            match (
+                walkers().iter().all(formed),
+                given(|b| matches!(b, Body::Patrol(_))),
+            ) {
+                (true, true) => "formed, the patrol kept",
+                (true, false) => "formed",
+                _ => "not formed",
+            }
+        }
+        Command::Halt => match walkers().iter().all(|&u| is.is_idle(u)) {
+            true => "every order dropped",
+            false => "an order kept",
+        },
+        Command::Alarm | Command::Recall => {
+            let city = |s: &sim::Sim| {
+                let b = s.building_by_o(0, *objects?.first()?)?;
+                Some((b, s.cities.cities[s.buildings[b].city?].alarm))
+            };
+            let inside = |s: &sim::Sim, b: usize| {
+                let within = |u: &&sim::Unit| u.alive() && u.inside == Some(b);
+                s.units.iter().filter(within).count()
+            };
+            match (cmd, city(was), city(is)) {
+                (Command::Alarm, Some((_, false)), Some((_, true))) => "the bell",
+                (Command::Alarm, Some((_, true)), Some((_, false))) => "the all-clear",
+                (Command::Recall, Some((b, _)), _) if inside(is, b) < inside(was, b) => {
+                    "the garrison out"
+                }
+                (Command::Recall, Some(_), _) => "the rally cleared",
+                _ => "no city",
+            }
+        }
+        Command::LaunchPatrol { .. } => match sent(|b| matches!(b, Body::AirPatrol(_))) {
+            true => "a plane sent",
+            false => "no plane ready",
+        },
+        Command::Flight { .. } => match sent(|b| matches!(b, Body::Strafe(_))) {
+            true => "a plane sent",
+            false => "no plane ready",
+        },
+        _ => "no arm read",
+    }
+}
 
 /// **Each kind's effect on our walk of `orders`' file.**
 fn effects(
@@ -127,16 +295,40 @@ fn effects(
                     first: frame,
                     parted: None,
                     lasting: Vec::new(),
+                    arms: Vec::new(),
                 });
             }
         }
+        let ahead = stream.clone();
         for o in here {
             stream.push(o);
             for (k, _, s) in &mut twins {
                 s.push(&without(o, out[*k].kind));
             }
         }
+        // Each named command's arm, on the state the commands ahead of it
+        // leave: an `accept` and the `reject` behind it share a package.
+        let mut at = Vec::new();
+        for (p, o) in here.iter().enumerate() {
+            for k in (0..o.2.len()).filter(|&k| kinds.contains(&o.2[k].name())) {
+                let upto = |n: usize| {
+                    let (mut b, mut s) = (built.clone(), ahead.clone());
+                    here[..p].iter().for_each(|o| s.push(o));
+                    s.push(&(o.0, o.1, o.2[..n].to_vec()));
+                    s.apply(frame, &mut b);
+                    b.sim.clone()
+                };
+                at.push((o.2[k].name(), arm(&upto(k), &upto(k + 1), &o.2[..=k])));
+            }
+        }
         let done = stream.apply(frame, &mut built);
+        for (kind, at) in at {
+            let e = out.iter_mut().find(|e| e.kind == kind).expect("a twin");
+            match e.arms.iter_mut().find(|a| a.0 == at) {
+                Some(a) => a.1 += 1,
+                None => e.arms.push((at, 1)),
+            }
+        }
         for (what, n) in &done.skipped {
             if kinds.iter().any(|k| format!("{what:?}").contains(k)) {
                 eprintln!("ORDER SKIPPED {frame}: {what:?} {n}");
@@ -252,6 +444,8 @@ const ALARM_AFTER: i32 = 440;
 const RECALL_AFTER: i32 = 540;
 /// The diplomacy's first order of a round; the rest follow it.
 const TALK_AFTER: i32 = 240;
+/// The third round's second `reject`, the frame after its first.
+const REJECT_AFTER: i32 = TALK_AFTER + 7;
 
 /// The most of one good a round offers, and what it demands.
 const GIFT: i32 = 100;
@@ -427,7 +621,9 @@ fn arms(s: &sim::Sim, frame: i32, r: usize) -> Vec<Order> {
 /// 2. A good demanded of the calm slot and the tributes cleared, then an
 ///    alliance asked of it and everything cleared.
 /// 3. The ally asked to attack the foe, and committed; then peace asked of
-///    the foe, committed and withdrawn (`reject`).
+///    the foe, committed and withdrawn in one package (`accept`, `reject`),
+///    and the proposal, which stands, taken back by a second `reject`,
+///    [`every_order`]'s.
 /// 4. War declared on the calm slot, while another is at peace.
 fn talk(s: &sim::Sim, frame: i32, r: i32, step: i32) -> Vec<Order> {
     let slots: Vec<i32> = (1..s.leaders.defeated.len())
@@ -488,8 +684,13 @@ fn talk(s: &sim::Sim, frame: i32, r: i32, step: i32) -> Vec<Order> {
             whom,
             treaty: 1,
         }),
-        (2, 3) => foe.map(|whom| Command::Accept { who, whom }),
-        (2, 4) => foe.map(|whom| Command::Reject { who, whom }),
+        (2, 3) => {
+            let both = |whom| vec![Command::Accept { who, whom }, Command::Reject { who, whom }];
+            return foe
+                .map(|whom| (frame, 0, both(whom)))
+                .into_iter()
+                .collect();
+        }
         (3, 0) if calm.len() > 1 => peace.map(|whom| Command::Declare {
             who,
             whom,
@@ -502,8 +703,22 @@ fn talk(s: &sim::Sim, frame: i32, r: i32, step: i32) -> Vec<Order> {
 
 /// **What the human who gives every order sends on `frame`**, read off the
 /// state the package lands on; `capital` is slot 0's first capital's
-/// object, `type_index` the tree ids' `TypeIndex`es.
-fn every_order(s: &sim::Sim, frame: i32, capital: i16, type_index: &[i32]) -> Vec<Order> {
+/// object, `type_index` the tree ids' `TypeIndex`es, `asked` the slot the
+/// last `accept` named, kept between the calls.
+///
+/// **A commit is withdrawn in the package that makes it** (item 5529). A
+/// computer answers inside the tick the `accept` lands on, so one frame on
+/// `agree` is 0 in every round and a `reject` there is `action_respond`'s
+/// code 2; a paused person's two clicks, or one package, reach code 0. The
+/// second `reject` goes to the slot the first named, whatever has become
+/// of it.
+fn every_order(
+    s: &sim::Sim,
+    frame: i32,
+    capital: i16,
+    type_index: &[i32],
+    asked: &mut Option<i32>,
+) -> Vec<Order> {
     use super::held_fought::{nearest_enemy_city, soldiers};
     use super::held_out::ROUND_EVERY;
     let (r, at) = (frame / ROUND_EVERY, frame % ROUND_EVERY);
@@ -619,8 +834,18 @@ fn every_order(s: &sim::Sim, frame: i32, capital: i16, type_index: &[i32]) -> Ve
         ALARM_AFTER if r % 5 == 0 => package(frame, vec![capital], Command::Alarm),
         RECALL_AFTER if r % 5 == 0 => package(frame, vec![capital], Command::Recall),
         _ if (TALK_AFTER..TALK_AFTER + 10).contains(&at) && at % 2 == 0 => {
-            talk(s, frame, r, (at - TALK_AFTER) / 2)
+            let said = talk(s, frame, r, (at - TALK_AFTER) / 2);
+            for (.., cmds) in &said {
+                if let Some(Command::Accept { whom, .. }) = cmds.first() {
+                    *asked = Some(*whom);
+                }
+            }
+            said
         }
+        REJECT_AFTER if r % 4 == 2 => asked
+            .map(|whom| (frame, 0, vec![Command::Reject { who: 0, whom }]))
+            .into_iter()
+            .collect(),
         _ => Vec::new(),
     }
 }
@@ -644,35 +869,39 @@ mod tests {
         Some(rec)
     }
 
-    /// **What the rule sent on the draft at the mint**, pinned: the packages
-    /// (the building human's and the war's with them) and their
-    /// [`war_digest`](crate::diff::held_fought::war_digest).
-    const SENT: (usize, u64) = (802, 0x5e3d41d2455b038c);
-
-    /// **Each kind's effect in ours**, pinned: its packages, the first's
-    /// frame, and the first state its twin parts on.
-    const ACTS: [(&str, usize, i32, i32); 18] = [
-        ("patrol", 35, 2500, 2501),
-        ("form", 35, 2560, 2561),
-        ("halt", 35, 2620, 2621),
-        ("attack_ground", 36, 2100, 2101),
-        ("alarm", 7, 3440, 3441),
-        ("recall", 7, 3540, 3541),
-        // 21,081 until item 5537: our game parts from the mint's before the
-        // first trade, and the round on 21,680 is the first that acts.
-        ("trade", 4, 21080, 21681),
-        ("launch_patrol", 32, 4540, 5741),
-        ("flight", 32, 4600, 6401),
-        ("treaty", 28, 844, 845),
-        ("tribute", 9, 2642, 2643),
-        ("accept", 27, 2644, 2645),
-        ("demand_tribute", 10, 840, 841),
-        ("clear_tributes", 10, 842, 843),
-        ("clear_all", 10, 846, 847),
-        ("propose_attack", 9, 3840, 3841),
-        ("reject", 9, 3848, 3849),
-        ("declare", 9, 2040, 2041),
-    ];
+    /// **Item 5522's file**, pinned: what the rule sent on the draft at the
+    /// mint (the building human's packages and the war's with them, and
+    /// their [`war_digest`](crate::diff::held_fought::war_digest)), and each
+    /// kind's effect in ours. `trade` parted on 21,081 until item 5537: our
+    /// game parts from the mint's before the first trade.
+    ///
+    /// **None of its nine `reject`s withdraws a commit** (item 5529): each
+    /// lands with `agree` 0, three of them on a proposal whose commit is
+    /// gone and six on a slot nothing was asked of.
+    const FIRST: Filed = Filed {
+        name: FILE,
+        sent: (802, 0x5e3d41d2455b038c),
+        acts: [
+            ("patrol", 35, 2500, 2501, &[("a patrol given", 8), ("the air arm", 27)]),
+            ("form", 35, 2560, 2561, &[("formed, the patrol kept", 7), ("formed", 2), ("not formed", 26)]),
+            ("halt", 35, 2620, 2621, &[("every order dropped", 35)]),
+            ("attack_ground", 36, 2100, 2101, &[("the ground arm", 29), ("nobody ordered", 6), ("the air arm", 1)]),
+            ("alarm", 7, 3440, 3441, &[("the bell", 4), ("the all-clear", 3)]),
+            ("recall", 7, 3540, 3541, &[("the rally cleared", 7)]),
+            ("trade", 4, 21080, 21681, &[("nobody ordered", 2), ("a route given", 2)]),
+            ("launch_patrol", 32, 4540, 5741, &[("no plane ready", 19), ("a plane sent", 13)]),
+            ("flight", 32, 4600, 6401, &[("no plane ready", 29), ("a plane sent", 3)]),
+            ("treaty", 28, 844, 845, &[("asked", 28)]),
+            ("tribute", 9, 2642, 2643, &[("offered", 9)]),
+            ("accept", 27, 2644, 2645, &[("committed", 27)]),
+            ("demand_tribute", 10, 840, 841, &[("offered", 10)]),
+            ("clear_tributes", 10, 842, 843, &[("the record cleared", 10)]),
+            ("clear_all", 10, 846, 847, &[("the record cleared", 10)]),
+            ("propose_attack", 9, 3840, 3841, &[("asked", 9)]),
+            ("reject", 9, 3848, 3849, &[("refused, code 2", 3), ("refused, code 2, no proposal", 6)]),
+            ("declare", 9, 2040, 2041, &[("war", 9)]),
+        ],
+    };
 
     /// **The original's game of the file as found** (run2866, the pass of
     /// 2026-12-22): ours parted first on `leaders`, 1,721.
@@ -754,21 +983,50 @@ mod tests {
             .collect()
     }
 
-    /// **Every kind of the filed mint acts in ours** ([`ACTS`]), and the
-    /// file carries them ([`SENT`]). The packages are read off the file, as
-    /// a battery's are, never walked again: the rule reads our own game's
+    /// A kind's row of a filed mint: its packages, the first's frame, the
+    /// first state its twin parts on, and the arms its packages enter
+    /// ([`arm`]), each with its count.
+    type Act<'a> = (&'a str, usize, i32, i32, &'a [(&'a str, usize)]);
+
+    /// **A filed mint's pins**: its name, its lobby's draft and packages
+    /// ([`SENT`]), and each kind's row.
+    struct Filed {
+        name: &'static str,
+        sent: (usize, u64),
+        acts: [Act<'static>; 18],
+    }
+
+    /// The rows of `got`, printed as the pins are written.
+    fn acts_of(got: &[Effect]) -> Vec<(&str, usize, i32, i32, &[(&str, usize)])> {
+        let mut acts: Vec<Act> = Vec::new();
+        for kind in KINDS {
+            let e = got.iter().find(|e| e.kind == kind);
+            let e = e.unwrap_or_else(|| panic!("{kind}: not carried"));
+            eprintln!("ORDER EFFECT {e:?}");
+            let parted = e.parted.as_ref().map_or(-1, |p| p.0);
+            acts.push((kind, e.packages, e.first, parted, &e.arms));
+        }
+        for a in &acts {
+            let (kind, packages, first, parts, arms) = a;
+            eprintln!("ACT ({kind:?}, {packages}, {first}, {parts}, &{arms:?}),");
+        }
+        acts
+    }
+
+    /// **Every kind of a filed mint acts in ours, by the arm it was sent
+    /// for**, and the file carries them. The packages are read off the file,
+    /// as a battery's are, never walked again: the rule reads our own game's
     /// state, and a mechanic built since the mint (item 5537's peace on
-    /// 2,480) sends the walk elsewhere, while the original has played this
-    /// file.
-    #[test]
-    fn every_order_acts() {
+    /// 2,480) sends the walk elsewhere, while the original plays the file.
+    fn holds(filed: &Filed) {
         let Some(inst) = crate::testenv::install() else {
             return;
         };
+        let name = filed.name;
         let dir = std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default())
             .join("ron-golden/recordings");
-        let Some(file) = crate::testenv::experiment(&dir, FILE) else {
-            eprintln!("skipping: no {FILE}");
+        let Some(file) = crate::testenv::experiment(&dir, name) else {
+            eprintln!("skipping: no {name}");
             return;
         };
         let rec = crate::recgame::read(&file.to_string_lossy()).expect("the filed mint");
@@ -779,21 +1037,18 @@ mod tests {
         );
         let orders = filed_orders(&rec);
         let sent = (orders.len(), crate::diff::held_fought::war_digest(&orders));
-        assert_eq!(sent, SENT, "the file's packages");
+        assert_eq!(sent, filed.sent, "{name}'s packages");
         let loaded = crate::load::load(&inst).unwrap();
         let got = effects(&inst, &loaded, &rec, &orders, &KINDS, FRAMES);
-        let mut acts = Vec::new();
-        for kind in KINDS {
-            let e = got.iter().find(|e| e.kind == kind);
-            let e = e.unwrap_or_else(|| panic!("{kind}: not carried"));
-            eprintln!("ORDER EFFECT {e:?}");
-            let parted = e.parted.as_ref().map(|p| p.0);
-            acts.push((kind, e.packages, e.first, parted.unwrap_or(-1)));
+        for (a, pin) in acts_of(&got).iter().zip(&filed.acts) {
+            assert_eq!(a, pin, "{name}: the kind's effect and arms");
         }
-        for a in &acts {
-            eprintln!("ACT {a:?},");
-        }
-        assert_eq!(acts, ACTS, "each kind's effect");
+    }
+
+    /// [`holds`] on item 5522's file, which the original has played.
+    #[test]
+    fn every_order_acts() {
+        holds(&FIRST);
     }
 
     /// **The rule walked on our game now, and minted**: `RON_ORDERS_OUT=<dir>`
@@ -809,6 +1064,7 @@ mod tests {
         let last = TWENTY_SEVENTH_ROUND_LAST;
         let human = crate::diff::held_out::building_rule(&built, last).expect("the human");
         let capital = human.kinded.ordering.first.capital;
+        let mut asked = None;
         let w = fought_walk_also(
             &loaded,
             &rec,
@@ -817,11 +1073,14 @@ mod tests {
             WAR_FROM_START,
             Toggle::Pair,
             |_, _| true,
-            |f, s| every_order(s, f, capital, &built.type_index),
+            |f, s| every_order(s, f, capital, &built.type_index, &mut asked),
         );
         assert_eq!(w.over, None, "our game runs to the file's end");
         let leader = crate::commands::decode(&rec.packages[0].data).expect("frame 0")[0].clone();
         rec.packages = crate::recgame::minted_packages(leader, &w.orders, FRAMES).expect("mints");
+        let sent = crate::diff::held_fought::war_digest(&w.orders);
+        eprintln!("SENT ({}, {sent:#x})", w.orders.len());
+        acts_of(&effects(&inst, &loaded, &rec, &w.orders, &KINDS, FRAMES));
         let path = std::path::Path::new(&out).join(FILE);
         let mut f = std::fs::File::create_new(&path).expect("an unused path");
         std::io::Write::write_all(&mut f, &crate::recgame::write_gz(&rec)).unwrap();
