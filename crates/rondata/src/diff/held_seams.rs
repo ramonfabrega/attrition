@@ -360,7 +360,8 @@ const FALLBACK: [(&str, &[(usize, u64)]); 39] = [
             (2026, 17),
             (2027, 160),
             (2028, 68),
-            (2029, 47),
+            // 47 before item 5568's nodes moved the row's walk.
+            (2029, 10),
         ],
     ),
 ];

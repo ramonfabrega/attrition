@@ -4849,7 +4849,7 @@ with 160 float-landing cells, five take `NODES` rows off their `(4, 0, 0)`, and 
 refuses them everywhere. Eleven of them (329, 681, 1385's eight, 1547) resolve through a `SAME_AS` source whose every
 measured key agrees cell for cell: the walk is the source's by the art alone, not swept. The other 30 (148's two,
 1576's, 1737's and 4234's eight each, 340, 489, 492, ~~2122~~) have no row, and the lister pins exactly those (parked
-5007b). ~~2122~~: 29 since item 5056 read its row off run2031's packet (§25.5). Six measured pieces have no `(4, 0, 0)` on any packet (339, 340, 492, 1576, ~~2122~~, 4234), so their turrets
+5007b). ~~2122~~: 29 since item 5056 read its row off run2031's packet (§25.5). Six measured pieces have no `(4, 0, 0)` on any packet (339, 340, 492, 1576, ~~2122~~, ~~4234~~ (§222)), so their turrets
 bear from the hull's square; `every_pivot_release_has_its_first_turret_s_node` names them (parked 5007a). ~~2122~~:
 five since item 5043 read its row off run2031's packet (§25.3).
 
@@ -5783,7 +5783,7 @@ read here. Piece 2122's `CHAR_ATTACKWALK` key has no `RELEASES` row (parked 5007
 anim-10 frame-12 entries, node 4 `(−0.9435, 0.59, 42.71)` and node 0 `(4.2891, −23.9786, 1.1421)`: the shooter is
 to be named first.
 
-**What is not established.** Piece 4234 (the caravan's age-2 piece) still has no node; run2031's packet was not
+**What is not established.** ~~Piece 4234 (the caravan's age-2 piece) still has no node~~ (§222); run2031's packet was not
 asked for it. Whether record 3's shooter on 7536 is `2/32` is not read.
 
 **What is not established.** `finish_insert`'s other unbuilt cases (gather, board, follow, spell, trade,
@@ -6233,7 +6233,7 @@ inputs, both values) and `held_out::tests::row_34_s_mahout_aims_from_its_howdah_
 **The census.** For every type with a `<RESTRICTION>` row, the test walks each guy-0 piece the install holds (each
 age, style and gender `Sim::unit_gpiece` walks) and checks it against `NODES` at every restricted node. That gives
 127 (piece, node) pairs, 12 of them with no row, on ten pieces:
-- the Armed Caravan's age-2 piece 4234 (parked 5043a);
+- ~~the Armed Caravan's age-2 piece 4234 (parked 5043a)~~ (§222);
 - the Arab Carabineer 492;
 - the NA Armored Scout Car 1576, and the Patrol Jeep's 1737, read as 1576;
 - the Rocket Artillery's three sets past piece 223: 575, 6559 and 6911;
@@ -18800,7 +18800,7 @@ Items 5567 (7,809) and 5568 (8,344). Printed by this item off the driver's two t
 
 - **7,809, item 5567: the original acted.** On 7,808 slot 3 offers slot 0 a treaty and ours does not; `leaders` alone parts. The
   package of that frame is the human's `queue_up` of type 59 on `0/2006`; nothing here ties it to the offer.
-- **8,344, item 5568: both sides aim the turret, 1.2° apart**, and every other field of the figure agrees. The nearest package is a
+- **8,344, item 5568 (built, §222): both sides aim the turret, 1.2° apart**, and every other field of the figure agrees. The nearest package is a
   `flight` 144 frames before.
 
 ### 220.2 What is not established
