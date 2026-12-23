@@ -1027,18 +1027,21 @@ fn strip_rects(
     Some(art.resources.rects_of(&f.goods, f.strip))
 }
 
-/// **The strip's buttons as they stand** (item 5560): each one shown, the
-/// area it opens and closes, and its rectangle on the screen.
+/// **The strip's buttons as they stand** (items 5560 and 5561): each one
+/// shown, what it does, and its rectangle on the screen. A sale's or a
+/// purchase's is here lit or dark ([`crate::input::strip_trades`]).
 pub fn strip_buttons(
     world: &crate::world::World,
     input: &crate::input::Input,
-) -> Vec<(resources::Area, crate::hud::Rect)> {
-    console_frame(world, input.player)
-        .and_then(|frame| strip_rects(world, input, &frame))
-        .map_or_else(Vec::new, |r| {
-            let laid = r.buttons(input.strip);
-            laid.map(|(a, s)| (a, at_bar((0, 0), s))).collect()
-        })
+) -> Vec<(resources::Button, crate::hud::Rect)> {
+    let laid = || {
+        let f = cap_figures(world, input.player, input.strip)?;
+        let frame = console_frame(world, input.player)?;
+        let art = &frame.caps.as_ref()?.resources;
+        Some(art.buttons_of(&f.goods, f.strip))
+    };
+    let v = laid().unwrap_or_default().into_iter();
+    v.map(|(b, s)| (b, at_bar((0, 0), s))).collect()
 }
 
 /// **The mini library's button** while the window is shut, as every packet

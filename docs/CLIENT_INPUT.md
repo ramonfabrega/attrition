@@ -13541,7 +13541,7 @@ is run2883b; run2883 is run1575's, nobody selected. Each take's dump agrees with
 | the layout | cells | what they are |
 | --- | --- | --- |
 | the strip closed, `flags` 0 | 963 | the strip is its resources alone, (0, 0) to (131, 146), and hides its first and third buttons: 878 cells the world's in the original and the strip's or a button's in ours; the second button stands at x 4, not 20 |
-| the market open, 3 | 1,726 | the strip is 250 wide: 962 cells past ours' edge; 260 under the market's foot, the world's; its eight buttons to sell and buy, 384 |
+| the market open, 3 | 1,726 | the strip is 250 wide: 962 cells past ours' edge; 260 under the market's foot, the world's; its eight buttons to sell and buy, 384 (built, §135) |
 | the infrastructure open, 6 | 587 | 213 wide: 527 past ours' edge, its third button at x 199 |
 | the bar closed, nobody selected | 16,934 | below |
 | the bar closed, a city selected | 10,894 | below |
@@ -13549,11 +13549,11 @@ is run2883b; run2883 is run1575's, nobody selected. Each take's dump agrees with
 Counted after item 5550 took the minimap's edge, 16 cells of each strip row. Under `flags` 0 another 45 cells are a button on both sides and
 not the same one, pinned apart as §118.2's 224 were.
 
-**Since §124.5: 0, 384 and 0**, the market's its eight buttons; the bar's two stand.
+**Since §124.5: 0, 384 and 0; since §135 the market's is 0 too**; the bar's two stand.
 
 **The strip's arithmetic is already right.** `ResourceLayout::adjust` at 0, 3, 5 and 6 gives every cell of the four
 packets and every one of the three buttons' rectangles (`the_strip_s_rectangles_at_the_other_flags`; red with `flags` 2
-asked of run2881). What the strip lacks is the market's buttons.
+asked of run2881). ~~What the strip lacks is the market's buttons~~: §135.
 
 ### 124.3 The closed bar
 
@@ -13591,7 +13591,7 @@ the same file with the hook and without.
   resources are closed is one reading~~: run, §124.5.
 - A closed bar with units, two or more, or another player's selected: `show_interface`'s other arms, one reading.
 - What the closed bar draws, and where its panel's production buttons stand: no pixel was compared.
-- What a press on the market's ~~eight~~ buttons does: read, not run. **Eight is run2881's count, not the rule** (the pass
+- ~~What a press on the market's eight buttons does: read, not run~~: run and built, §135. **Eight is run2881's count, not the rule** (the pass
   of 2026-12-23, C7): `adjust_buttons@00819660` lays two a good the leader can use, wealth and knowledge apart, so eight at
   most. A dark one does nothing (`update_visibility@0081ba60`: no market, a price over the wealth held, under 100 of the
   good to sell), and a click is one of six options, sell or buy, alt for all and shift for 500 (`on_button_clicked@0081b570`).
@@ -13626,7 +13626,7 @@ Ours gives the 24 words through the window (`the_strip_s_three_keys`), and run28
 **Not established.** No pixel of the strip at another word than 2 was compared: `the_strip_is_drawn_where_it_is_hit`
 holds the picture to its own windows, no more. Closed, the infrastructure's 16 columns, x 115 to 130, take the mouse and
 are drawn by nobody, as `draw_infra_area@00818270` returns there: one reading. **An area opened is drawn empty in ours**:
-the infrastructure's rows (parked 5560a) and the market's (item 5561). The word is kept from game to game and forgotten
+the infrastructure's rows (parked 5560a) and what the market draws (§135, parked 5561a). The word is kept from game to game and forgotten
 at the exit (parked 5560b).
 
 ## 125. The score list's lines and the time limit's clock, on the grid (item 5555)
@@ -14207,12 +14207,58 @@ against the run's. **Red first: 20 of 23 left presses and 9 of 10 releases parte
   move, and ours keeps the pointer's own pixel. Before the first move ours searches at (0, 0).
 - **`MessageWin::add_event`'s white ping** at the point: the run records the call, and ours' picture was not compared.
 
-## 135. Reserved for the next item on the client track
+## 135. The strip's open market sells and buys (item 5561)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+Run on both sides. `tools/recomp/market_buttons.py` runs `IFaceResources::on_button_clicked@0081b570` and
+`update_visibility@0081ba60` whole on a packet, the strip's word poked 3. **run2881's parting cells: 384 → 0.**
+
+**Which buttons** (`adjust_buttons@00819660`; the cells of run2881). With `flags & 3 == 3`, two a good that the leader
+has (`type_avail`) and that is not wealth or knowledge, in the order of the rows beside them: food, timber, metal, oil.
+The purchase stands at x 17 and the sale at x 68, each 48 by 17, the first row at y 25 and 20 a row. Four goods make
+eight (run2881), three make six (run1900). They stand with no Market selected, and with none owned.
+
+**Which are lit.** All are dark unless the leader has a finished Market (`has_market@006d5410`) and tribe bonus 4 or
+`BUY_SELL`. A purchase is lit when the wealth covers its price, a sale when 100 of the good are held. A dark one is
+still the hit test's: the press is the button's, clicks nothing and never reaches the world (§115.9). Run on run1900's
+packet, whose prices to buy are 97, 99 and 90 for food, timber and metal, and to sell 77, 83 and 71:
+
+| the stockpile poked | the sales lit | the purchases lit |
+| --- | --- | --- |
+| 99 of each | none | all |
+| 100 of each | all | all |
+| 5,000, wealth 89 | all | none |
+| 90 | all | metal |
+| 97, 98 | all | food, metal |
+
+On run2881's, where no Market stands, all eight are dark under every stockpile, and no price is written (−1).
+
+**What a click sends.** One of six options, by the keys held at the release; its number reaches `flags` whole:
+
+| held | to buy | to sell | `flags` |
+| --- | --- | --- | --- |
+| nothing, or ctrl | 57, `_BUY` | 60, `_SELL` | 0 |
+| shift | 58, `_BUY_500` | 61, `_SELL_500` | 1 |
+| alt, with shift or without | 59, `_BUY_ALL` | 62, `_SELL_ALL` | 2 |
+
+The package is the command alone, with no group: `2e` to buy or `2f` to sell, then the slot, the good and the flags, four
+bytes each. The click plays `S_FEEDBACK` first, and `Options::exec@007188c0`'s common block clears what is armed.
+
+**Ours.** `ResourceLayout::buttons_of` lays them, `frame::strip_buttons` hands the one list to the hit test, the grid and
+the press, and `input::strip_trades` says which are lit. `App::on_button` asks it at the press and at the release and
+feeds `Event::Trade`, which mints the package. Ours gives the 24 packages of run1900's six buttons under nothing, shift,
+alt and both, byte for byte, its prices and stockpile, and the table above (`the_open_market_sells_and_buys`), and the
+eight dark ones (`the_open_market_without_a_market_is_dark`).
+
+**Not established.**
+
+- **What the open market draws is not built** (parked 5561a): the buttons' frames and prices
+  (`draw_market_button@00817ba0`), and the title row, dividers and crosses (`draw_market_area@00818f20`). Ours draws the
+  border alone, so the buttons take the mouse and are not seen.
+- No press was made in the running original: the handler was run on a packet, not reached through the window.
+- `update_visibility` lights nothing when the leader shown is not the console's own (`get_who@0081a8b0`): one reading,
+  and ours shows no other.
+- What lit and dark do between two redraws: ours asks at the press itself.
+- The nuclear embargo darkens nothing here; `issue_buy@006d3ef0` only changes the sound: one reading.
 
 ## 136. Reserved for the next item on the client track
 
