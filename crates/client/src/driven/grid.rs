@@ -106,6 +106,18 @@ static RUN2886: Packet = layout_of("2886", 2);
 /// run1164's line under `VICTORY` 4: the time limit's clock over the column.
 static RUN2887: Packet = layout_of("2887", 2);
 
+/// A map of 90 cells a side (item 5576, §130), seven slots on the Huge map.
+/// Its packet is frame 3152's; ours stands at the start, because nothing in
+/// the map's window reads the frame and seven slots take minutes to it.
+static RUN2268: Packet = Packet {
+    run: "2268",
+    map: "map-18",
+    frame: 1,
+    selected: None,
+    recording: None,
+    strip: 2,
+};
+
 const fn layout_of(run: &'static str, strip: u32) -> Packet {
     Packet {
         run,
@@ -329,6 +341,37 @@ fn walk(p: &'static Packet) -> Option<Vec<MouseWindow>> {
         all.extend(b.join().expect("a band")?);
     }
     Some(all)
+}
+
+/// **The map's window at every pixel** (item 5576, §130), and two round it:
+/// the 4 px grid steps over the quad's edges, where the maps' sizes part.
+/// `mouse_capture.py --grid 1 --box 324,908,647,1072` on the two packets.
+#[test]
+fn the_map_s_window_at_every_pixel() {
+    let home = std::env::var_os("HOME").unwrap_or_default();
+    for p in [&RUN1164, &RUN2268] {
+        let name = format!("ron-data/mouse-capture/map-{}.tsv", p.run);
+        let Ok(text) = std::fs::read_to_string(std::path::Path::new(&home).join(&name)) else {
+            println!("skipping: no {name}");
+            continue;
+        };
+        let Some(d) = stood(p) else {
+            return;
+        };
+        let (mut asked, mut part) = (0, BTreeMap::<(String, String), usize>::new());
+        for l in text.lines().skip(1) {
+            let f: Vec<&str> = l.split('\t').collect();
+            let n = |i: usize| f[i].parse::<i32>().expect("a number");
+            for (x, y) in (n(1)..=n(3)).flat_map(|y| (n(0)..=n(2)).map(move |x| (x, y))) {
+                let w = d.app.hit_test((x, y));
+                asked += 1;
+                if !ours_for(f[5]).is_some_and(|same| same(w)) {
+                    *part.entry((f[5].to_string(), ours_label(w))).or_default() += 1;
+                }
+            }
+        }
+        assert_eq!((asked, part), (323 * 164, BTreeMap::new()), "run{}", p.run);
+    }
 }
 
 /// (the original's, ours', cells): one line a pair of windows.

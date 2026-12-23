@@ -10,7 +10,10 @@ impl App {
     /// asks it (item 5550, `docs/CLIENT_INPUT.md` §120). The hit alone: the
     /// point an order takes is [`Self::minimap_point`]'s.
     pub(crate) fn on_minimap(&self, (x, y): (i32, i32)) -> bool {
-        self.world.minimap.is_some() && self.size().is_some_and(|size| minimap::on_quad(size, x, y))
+        self.world.minimap.as_ref().is_some_and(|back| {
+            self.size()
+                .is_some_and(|size| minimap::on_quad(size, back.extent, x, y))
+        })
     }
 
     /// The world point under pixel `(x, y)` through the minimap's camera,

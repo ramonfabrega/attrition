@@ -311,18 +311,10 @@ pub const HALF: f32 = (super::BACK >> 4) as f32;
 /// entries' squares where the packet's are. Through the quad's own
 /// mapping ([`super::to_screen`]) they part by a pixel, either way.
 pub fn centre(size: (i32, i32), extent: (i32, i32), x: i32, y: i32) -> (i32, i32) {
-    let q = super::quad(size);
-    let (l, r) = (q[3].0, q[1].0);
-    let (t, b) = (q[0].1, q[2].1);
+    let (l, t) = super::origin(size);
     let m = super::minimap_camera(extent).to_screen_matrix();
-    let p = render::camera::world_to_console(
-        &m,
-        &crate::pinned_screen(),
-        x,
-        y,
-        0,
-        Some((r - l, b - t)),
-    );
+    let p =
+        render::camera::world_to_console(&m, &crate::pinned_screen(), x, y, 0, Some(super::WINDOW));
     (l + p.x, t + p.y)
 }
 
