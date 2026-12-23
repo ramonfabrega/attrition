@@ -3431,7 +3431,7 @@ pub struct Input {
     /// things are the person's own, who an order's group and its `who` name.
     pub player: u8,
     /// **The leader ordered for** (`Console::play`): the player a package is
-    /// issued as, and nothing else. [`Input::seat_on`] moves the two.
+    /// issued as, and nothing else. `App::seat_on` moves the two.
     pub play: u8,
     /// The selection, in the order it was made.
     pub selection: Vec<ObjId>,

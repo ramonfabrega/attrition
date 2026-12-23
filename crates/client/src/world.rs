@@ -1588,6 +1588,13 @@ impl World {
     /// `None` with no fog drawn.
     pub fn fog_plane(&self) -> Option<Vec<u8>> {
         let who = self.fog?;
+        // `WorldMap::render_fog@008cc1f0` draws none in a decided game
+        // (`semaphore & 0x40`), nor for a player out of it (§116.9).
+        let leaders = &self.runner.sim().leaders;
+        let out = leaders.defeated.get(usize::from(who));
+        if leaders.victory_checked || out.is_some_and(|&d| d) {
+            return None;
+        }
         let frame = self.runner.frame();
         let mut read = self.fog_read.lock().unwrap();
         if let Some((f, p, plane)) = read.as_ref()

@@ -12600,7 +12600,7 @@ release; ours' boxes are buttons to the mouse wherever they stand.
 ## 116. The hot-key group's keys, run on the packet and built (items 5507 and 5509, `docs/PLAY.md` P32)
 
 *Item 5507, 2026-12-21, ran it; item 5509, 2026-12-22, amended it by the pass's reader C (C2 to C6) and built it, §116.5:
-P32, 293 of 293 presses. Item 5523 added alt and a nation's digit, 353 of 353 (§116.7), and ran the F keys' last arm (§116.8). `tools/recomp/recall_keys.py` ran the handler whole on run1164's packet (map 7, frame 4528), 255 rows,
+P32, 293 of 293 presses. Item 5523 added alt and a nation's digit, 353 of 353 (§116.7), and ran the F keys' last arm (§116.8), which item 5543 built, 485 of 485 (§116.9). `tools/recomp/recall_keys.py` ran the handler whole on run1164's packet (map 7, frame 4528), 255 rows,
 every run returned, in about a second. It prints the table again on demand, so the table is not committed.*
 
 ### 116.1 How it was run
@@ -12657,7 +12657,7 @@ The slot is `who × 18 + key`, the digits 0 to 9 and F1 to F8 10 to 17. Every ro
   selects that leader's object 2000 and moves the camera to it, with no sound (F2's rows, slot 1 the human). The test
   for "empty" reads slot `key` and not `who × 18 + key`: leader 0's slots, whoever sits. So F2 did this over a stored
   group too, slot 11 being empty. In a game whose person is leader 0 it is F1 with its group lost. The arm is plain's
-  alone, and it runs `SelectGroup::clear` and the group's add, so it resets nothing (read). It also opens on
+  alone, and it runs `SelectGroup::clear` and the group's add, ~~so it resets nothing (read)~~ which drops an armed pick (run, §116.9). It also opens on
   `Player::is_over` outside a tournament: after the person's game, `Fn` takes the console to leader n − 1 (C6, read).
 - **The stored zoom is clamped to 4 to 6** (`Camera::set_zoom_to@00843ba0`) and the stored point cut to an integer
   (`set_loc@00844a60`) as the camera takes them (C6, read).
@@ -12743,7 +12743,7 @@ none; one that opens nothing goes on to the gate and stops there. The menu, ctrl
 confirmation hold the keys ahead of it. **The test**: P32's `alt` rows, six worlds on ten digits in a game of four, and the
 digit of each slot from slot 1, the table's own seat.
 
-### 116.8 An F key in a decided or revealed game, run and not built (item 5523)
+### 116.8 An F key in a decided or revealed game, run (item 5523) and built (item 5543)
 
 The same instrument, `F1` to `F8` with `semaphore[0]`'s reveal (2) or decided (`0x40`) bit, on the same three packets:
 
@@ -12753,7 +12753,7 @@ The same instrument, `F1` to `F8` with `semaphore[0]`'s reveal (2) or decided (`
 - **It opens where the slot of that key among leader 0's is empty, or is not the console's leader's** (§116.2). So a person at
   leader 0 whose F1 holds the capital gets the group on F1, and F1 is the way back from another leader's console.
 - With neither bit, `Fn` on another leader is the plain press on an empty slot. The arm opens on
-  `Player::is_over` too, outside a tournament (read, not run).
+  `Player::is_over` too, outside a tournament (~~read, not run~~ run by item 5543, §116.9).
 - **On a computer's console every hot key is `ArmiesOut::select_army`'s**, ctrl's too: 0 to 2, plain and ctrl, from
   leader 0's console emptied its selection, stored nothing and sent nothing (that the call takes the army of that number is
   read).
@@ -12764,8 +12764,8 @@ The same instrument, `F1` to `F8` with `semaphore[0]`'s reveal (2) or decided (`
   (`IFaceMainBase`), the panels and the selection's box, the diplomacy screen's own side, and the fog, which the arm marks
   for a redraw.
 
-What the build owes: ours keeps one field, `Input::player`, for the leader looked at and the leader an order is issued for.
-They must part first, so that no order leaves under another leader's name, which is ours' rule and not the original's.
+~~What the build owes: ours keeps one field for the leader looked at and the leader an order is issued for, and no order may
+leave under another leader's name.~~ Built by item 5543 (§116.9), the order under the other leader's name with it.
 
 ### 116.9 The console's three words, and which each read of ours asks (item 5543)
 
@@ -12794,6 +12794,49 @@ are one number, and the two move together. **What ours reads, each a word:**
   `Input::names` is every slot's, the line's sender being `player` (`LeaderOut::issue_chat@006d2c50` reads `who` for both).
 - **The diplomacy screen's own side**: the leader looked at (`IFaceDiploNeg::on_button_clicked@00804320` calls each order on
   `leadersc->list + who`).
+
+**Run by item 5543** (`seat_keys.py`'s `out` and `home` rows; run1164's, run2538's and run2821's packets, every run
+returned):
+
+| the press | the original |
+|---|---|
+| `Fn`, the console's player over (`Player::flags` `0x80`, `0x10` or `0x100`), one-person game | the console on leader n − 1, as under a reveal |
+| the same in a tournament, or in a multiplayer game | the plain press on an empty slot |
+| `Fn` of the person's own leader, from a computer's console, neither bit | the console on the person: the arm asks nothing more of a human's leader |
+| alt and the person's digit, from a computer's console, any bit | the console on the person, the selection and the armed pick dropped, **the camera left where it is**, no sound |
+| alt and another computer's digit, from there | that leader's negotiation, the console's leader the other side |
+| a digit or an F key that seats nobody, plain, from there | the selection emptied, the pick dropped |
+
+- **F1 is always the way back**, not only while its slot holds the capital: from another leader's console the slot of F1,
+  leader 0's, is never that leader's, so the arm opens on it full or empty.
+- **On a computer's console no hot key can hold anything.** `ArmiesOut::select_army` is asked for army `who * 18 + key` of
+  that leader, and a leader has sixteen, so from slot 1 up it clears the selection for every key, ctrl's and shift's too
+  (shift's is read).
+- **The person's defeat clears `leader_flags & 2` and not `& 1`**, so a leader out of the game is seated on, and alt's way
+  back asks `& 2` or the decided bit: a person out of a game still going on has F1 and not alt.
+
+**The build** (`crates/client/src/hotkeys.rs`): `App::seats` is the arm's test, `App::seat_on` the one writer of the four words
+(`Input::player`, `Input::play`, `World::console`, `World::fog`'s leader), `App::nation_key` the way back by alt. **What follows
+the seat is what reads those words.** `SelectGroup::clear` drops an armed pick on F1's own arm too, as the run has it and
+§116.2's reading had not. **The fog**: `WorldMap::render_fog@008cc1f0` draws none under `semaphore & 0x42` or for a player that is
+over in a one-person game, so `World::fog_plane` is `None` in a decided game and for a leader out of it.
+
+**What stays the person's own, and what does not**, each by its reader:
+
+- **A saved game**: `WalkDataGame::walk_data@005a2360` walks `who`, and on loading seats the console by the local person's name.
+  Ours saves the orders and loads into a new `Input`, the person's seat.
+- **A recording**: ours keeps each order under the player it was issued for. The original's playback bit (`semaphore & 0x10`)
+  opens every `Fn` too; ours has no playback to look through, and that arm is not built.
+- **The end window follows the seat**: `EndGameWin::exec@0083bcc0` and `Game::process_end_game@00591ce0` ask whether
+  `Console::who` won. So a window opened again from another leader's console names that leader's fate, and ours does.
+- **The next game** opens on the person's seat (`Game::run_solo@00587830` writes `play` and `original_who`).
+
+**The test**: P32's 132 rows of `seats`, eight F keys in six worlds, the eighteen keys on a computer's console plain, ctrl and
+shift, and alt's ten digits from there in three; and `an_order_from_another_leader_s_console_is_that_leader_s`, a halt.
+
+**Not established**: which message the original prints, if any, as the console moves; the sounds that follow a seat in the
+frames after it (ours polls the new leader's state); that a negotiation left up as alt takes the console home stands;
+the playback's own opening (5543a); and whether a building's art should ask the person's own leader (5543b).
 
 ## 117. The three chats, the end window's keys and its buttons, and View Playback (item 5497)
 
