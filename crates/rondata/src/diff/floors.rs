@@ -573,13 +573,15 @@ pub const MAPGEN: Mapgen = Mapgen {
 // sweep that needs the crate's own `process_movement_on` and `guy_record` (`docs/RECGAME.md` §212).
 // Item 5549: `sweep-lines` 17,404 -> 17,471 (+67), a named rise: `sweep/leader_set_diplo.rs`, a new
 // sweep that seats the crate's own leaders and reads their `endgame` (`docs/RECGAME.md` §218.1).
+// Item 5559: `largest` 3,758 -> 3,757 (-1), a fall, `ai/army.rs`: `find_target_probe` calls
+// `Group::stack` where it spelled the record out (`docs/RECGAME.md` §220).
 pub const STRUCTURE: [(&str, u64); 6] = [
     ("flat", 11),
     ("test-tails", 0),
     ("sweep-lines", 17_471),
     ("names", 15),
     ("fields", 22),
-    ("largest", 3_758),
+    ("largest", 3_757),
 ];
 
 /// **The queue's line as the seventy-fourth pass wrote it, before

@@ -50,7 +50,7 @@ pub const SHIFT: i32 = 0x1_0000;
 /// item 5379, which took [`LEFT_OUT`]'s 43 out of it (DECISIONS 198 §5).
 /// It compares two tables; what the window does on each key is
 /// `driven::press`'s count (item 5512).
-pub const ORIGINAL_KEYS: (usize, usize) = (310, 360);
+pub const ORIGINAL_KEYS: (usize, usize) = (313, 360);
 
 /// **The bound entries that leave M** (item 5379, `docs/CLIENT_INPUT.md`
 /// §76; DECISIONS 198 §5), `(the script editor's, the cut screens')`:
@@ -192,9 +192,9 @@ pub const CTRL: i32 = 0x2_0000;
 /// one, Y and E on the air: 68. Since item 5472 (§106) option −1's two,
 /// the console's key under ours' `cheat_keys`: option −1 holds none, 66.
 /// Since item 5506 (§113.4) the panel's twelve ([`PANEL_KEYS`]), 387, and
-/// 85, 143 and 144: 50.
+/// 85, 143 and 144: 50. Since item 5564 (§128.1) J, G and `\`: 47.
 pub const UNANSWERED: ([(i16, usize); 5], usize) =
-    ([(6, 1), (8, 1), (21, 1), (22, 1), (30, 1)], 50);
+    ([(6, 1), (8, 1), (21, 1), (22, 1), (30, 1)], 47);
 
 /// `KEYMAP_OPTION_FORWARD`, plain F, option 24 (item 5411, §80.6): the
 /// layer answers it for every selection of units
@@ -666,6 +666,7 @@ pub fn answered() -> Vec<(usize, i32)> {
             (e, virtual_key(key, false) | mods)
         }))
         .chain(AIR_KEY_ENTRIES.map(|(e, k)| (e, virtual_key(k, false))))
+        .chain([(190, crate::wholekey::STOP_SPELL_KEY)])
         .chain(
             SPELL_KEYS
                 .iter()
@@ -941,7 +942,7 @@ mod tests {
         // whose arm each event is.
         let rows = PANEL_KEYS
             .iter()
-            .zip([16, 26, 14, 33, 9, 10, 25, 51, 29, 28, 279, 27]);
+            .zip([16, 26, 14, 33, 9, 10, 25, 31, 51, 29, 28, 279, 43, 27]);
         for (&(e, key, ctrl, alt, kind, _), option) in rows {
             let mods = if ctrl { CTRL } else { 0 } | if alt { ALT } else { 0 };
             assert_eq!(

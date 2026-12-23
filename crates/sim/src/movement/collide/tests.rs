@@ -3725,6 +3725,7 @@ fn a_unit_open_past_its_hits_blocks_both_collision_walks() {
         who: 0,
         army: None,
         pushed: None,
+        scratch: None,
         list: vec![x, y],
     };
     assert!(sim.push_group(&mut g, true));

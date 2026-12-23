@@ -78,6 +78,7 @@ fn group(list: &[usize]) -> Group {
         who: 1,
         army: None,
         pushed: None,
+        scratch: None,
         list: list.to_vec(),
     }
 }

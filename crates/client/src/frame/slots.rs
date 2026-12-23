@@ -330,6 +330,11 @@ pub fn selected(
                 },
             ),
     );
+    // Item 5564: the garrison's way out (the export's line 854), a city's
+    // with somebody inside it.
+    if village && sim.num_inside(gi) != 0 {
+        adds.push(Slot::typeless(crate::input::OPTION_EJECT_ALL, (2, 3)));
+    }
     if village || market {
         adds.extend(rally(sim, ti, market, is(MISSILESILO)));
     }

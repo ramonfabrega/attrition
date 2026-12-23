@@ -129,7 +129,7 @@ impl Sim {
     }
 
     /// `type +0x1e4 & 0x8000000`, the missile flag both commands skip.
-    fn is_missile(&self, u: usize) -> bool {
+    pub fn is_missile(&self, u: usize) -> bool {
         self.profile(Obj::Unit(u)).has(crate::combat::mask::MISSILE)
     }
 
