@@ -903,10 +903,8 @@ impl Sim {
                 let mut b = [0u8; 0x26 - 0x14];
                 debug_assert_eq!(TRADE_FIELDS.len(), 5);
                 let mut p = |at: usize, w, x: i64| put_raw(&mut b, at - 0x14, w, x);
-                match t
-                    .dest
-                    .map(|c| &self.buildings[self.cities.cities[c].building])
-                {
+                let own = t.dest.map(|c| self.cities.cities[c].building);
+                match t.far.or(own).map(|b| &self.buildings[b]) {
                     Some(bd) => {
                         p(0x14, 4, i64::from(bd.index));
                         p(0x18, 4, i64::from(bd.owner));

@@ -211,7 +211,7 @@ impl Sim {
         let Some(home) = self.find_trade_city(self.units[u].owner, self.units[u].pos) else {
             return false;
         };
-        self.add_trade_order(u, home, None, QueuePos::New, false);
+        self.add_trade_order(u, home, (None, None), QueuePos::New, false);
         true
     }
 
@@ -434,7 +434,9 @@ impl Sim {
     /// action)`**: `unit_masks & 0x200` cleared, one `TRADE_ROUTE` on the
     /// list, its `started` and `loaded` 0. `think_caravan` passes
     /// `QUEUE_NEW`, no far city and 0; a person's trade order its own queue
-    /// and 1 (`Group::action_trade@00701cc0`, item 5499).
+    /// and 1 (`Group::action_trade@00701cc0`, item 5499). The far end is
+    /// its city, and the building named where that is not the city's own
+    /// ([`TradeOrder::far`]).
     ///
     /// **A home in another region than the unit's** (`5e4ef0` on) turns
     /// `unit_masks & 0x800000` on for a unit its leader's transport level
@@ -443,7 +445,7 @@ impl Sim {
         &mut self,
         u: usize,
         home: usize,
-        dest: Option<usize>,
+        (dest, far): (Option<usize>, Option<usize>),
         queue: QueuePos,
         action: bool,
     ) {
@@ -479,6 +481,7 @@ impl Sim {
             body: Body::Trade(TradeOrder {
                 home,
                 dest,
+                far,
                 started: false,
                 loaded: false,
             }),
@@ -531,6 +534,18 @@ impl Sim {
             self.trade_give_up(u);
             return;
         }
+        // **A far end that is not finished, or in no live city, is refused**
+        // (`:297`–`:316`, the slot `+0x4c`, `WallData::is_active`, then
+        // `BuildData +0x72` and the city's `flags & 1`; item 5584): row
+        // 2027's caravan `0/16` on 7,299, sent to 2058 of 3, a building
+        // going up in the city of 2012.
+        if let Some(b) = ord.far {
+            let b = &self.buildings[b];
+            if !b.alive || !b.active || !ord.dest.is_some_and(|c| self.cities.cities[c].alive) {
+                self.trade_give_up(u);
+                return;
+            }
+        }
         if ord.dest.is_none() {
             let Some(dest) = self.pick_trade_partner(u, ord.home) else {
                 // "No trade route available": the order dies and the unit
@@ -547,7 +562,11 @@ impl Sim {
         // **The pair, on every call** (`get_tregion` returning at
         // `005ed920`): the caravan off its home's region, or the far city
         // off it, needs `can_transport`.
-        let dest_at = self.world.tregion_alt(self.cities.cities[dest].pos.tile());
+        let far_pos = match ord.far {
+            Some(b) => self.buildings[b].pos,
+            None => self.cities.cities[dest].pos,
+        };
+        let dest_at = self.world.tregion_alt(far_pos.tile());
         if (at != home_at || home_at != dest_at) && !transport {
             self.trade_give_up(u);
             return;
@@ -569,6 +588,14 @@ impl Sim {
         let home_owner = self.cities.cities[ord.home].owner;
         let dest_owner = self.cities.cities[dest].owner;
         if !(dest_owner == who && home_owner == who) && !self.ally_caravan_preq_held(who) {
+            self.trade_give_up(u);
+            return;
+        }
+        // **A pair of cities carries one route** (`5eda62`, `5eda82`: the two
+        // `get_empty_trade_routes@007395c0`, item 5584): either answering 0
+        // is `LAB_005eda11`. The partner search never picks such a pair; a
+        // person's order names one (rows 2027 and 2030 of the thirty-ninth).
+        if self.trade_route_exists(ord.home, dest) {
             self.trade_give_up(u);
             return;
         }
@@ -665,6 +692,13 @@ impl Sim {
         // which is how a route survives its city being replaced in the
         // slot; this crate holds the city index and asks the city.
         if !self.cities.cities[home].alive || !self.cities.cities[dest].alive {
+            self.trade_give_up(u);
+            return;
+        }
+        // `:591`–`:600`: the far end asks `is_trade` (slot `+0x24`) of the
+        // building named, so one that is not its city's own ends the route
+        // here, its link made and its road laid (item 5584).
+        if !ord.loaded && ord.far.is_some() {
             self.trade_give_up(u);
             return;
         }
@@ -1460,8 +1494,9 @@ impl Sim {
         };
         ord.loaded = false;
         self.units[u].orders[i].body = Body::Trade(ord);
-        for c in [Some(ord.home), ord.dest].into_iter().flatten() {
-            let b = self.cities.cities[c].building;
+        let ends = [(Some(ord.home), None), (ord.dest, ord.far)];
+        for (c, far) in ends.into_iter().filter_map(|(c, b)| Some((c?, b))) {
+            let b = far.unwrap_or(self.cities.cities[c].building);
             if self.cities.cities[c].alive && self.buildings[b].alive && self.buildings[b].active {
                 self.compute_trade(c);
             }

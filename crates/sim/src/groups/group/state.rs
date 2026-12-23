@@ -250,7 +250,7 @@ impl crate::groups::finish_insert_view::FinishInsertView for SimInsert<'_> {
         let (Some(home), far) = (cities.get(t.home), t.dest.and_then(|c| cities.get(c))) else {
             return;
         };
-        let (home, far) = (home.building, far.map(|c| c.building));
+        let (home, far) = (home.building, t.far.or(far.map(|c| c.building)));
         self.sim
             .group_action_trade(&self.g, home, far, QueuePos::Last);
     }

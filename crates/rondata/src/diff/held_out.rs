@@ -3947,6 +3947,103 @@ pub(crate) mod tests {
         );
     }
 
+    /// A trade order's end: its building's `(object, player)`.
+    type End = (i16, u8);
+
+    /// Row `row`'s caravan `0/o` on `state`, the state after a person's
+    /// `trade` that `do_trade` refuses (item 5584): `before` is the route it held, home and far, each an
+    /// `(object, player)`; `after` its trade orders then, the original's;
+    /// `sums` theirs' units and cities.
+    fn refused_route_leaf(
+        (row, state): (usize, usize),
+        o: i16,
+        before: [End; 2],
+        after: &[(End, Option<End>)],
+        sums: (u32, u32),
+    ) {
+        use sim::orders::Body;
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let b = &crate::diff::held_thirty_ninth::THIRTY_NINTH;
+        let k = b.table.iter().position(|r| r.row == row).expect("the row");
+        let (Some(rcx), _) = paths(b, k) else {
+            eprintln!("skipping: row {row}'s recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("the row's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let look = crate::artdata::BuildLook::new(&inst).with_types(&loaded.build_types);
+        let rules = inst.rules().expect("rules");
+        let tribes = inst.tribe_defs(&rules).expect("tribes");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        // The caravan's trade orders by the ends' buildings.
+        let routes = |sim: &sim::Sim| -> Vec<_> {
+            let id = |c: usize| {
+                let b = &sim.buildings[sim.cities.cities[c].building];
+                (b.index, b.owner)
+            };
+            let u = &sim.units[sim.unit_by_o(0, o).expect("the caravan")];
+            u.orders
+                .iter()
+                .filter_map(|x| match x.body {
+                    Body::Trade(t) => Some((id(t.home), t.dest.map(id))),
+                    _ => None,
+                })
+                .collect()
+        };
+        let mut held = Vec::new();
+        while (built.sim.frame as usize) < state {
+            if built.sim.frame as usize + 1 == state {
+                held = routes(&built.sim);
+            }
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        assert_eq!(held, [(before[0], Some(before[1]))], "the route it held");
+        assert_eq!(routes(&built.sim), after, "row {row} on {state}");
+        let lines = crate::checksum::state::ranges(&built.sim, &look, &tribes);
+        let sum = |k: usize| lines[k].as_ref().expect("the line").adler();
+        assert_eq!(
+            (sum(0), sum(8)),
+            sums,
+            "theirs' units and cities on {state}"
+        );
+    }
+
+    /// **Row 2027's caravan is refused an unfinished far end** (item 5584,
+    /// `docs/RECGAME.md` §232): `0/16` (type 59, land) on 7,299, sent from
+    /// 2000 of 0 to 2058 of 3, a building going up in 2012's city, holds
+    /// think's own order for 2012 of 3, with no far end. Made to fail with
+    /// `do_trade`'s test of `TradeOrder::far` out.
+    #[test]
+    fn row_2027_s_caravan_is_refused_an_unfinished_far_end_on_run2913() {
+        refused_route_leaf(
+            (2027, 7299),
+            16,
+            [(2000, 0), (2012, 3)],
+            &[((2012, 3), None)],
+            (3_354_812_694, 3_628_049_115),
+        );
+    }
+
+    /// **Row 2030's caravan is refused a second route** (item 5584,
+    /// `docs/RECGAME.md` §232): `0/8` (type 59, land) on 19,881, sent from
+    /// 2000 of 0 to 2008 of 4, a pair slot 0's own caravan already serves,
+    /// holds no order: no city can take another route. Made to fail with
+    /// `do_trade`'s `trade_route_exists` out.
+    #[test]
+    fn row_2030_s_caravan_is_refused_a_second_route_on_run2917() {
+        refused_route_leaf(
+            (2030, 19881),
+            8,
+            [(2000, 0), (2000, 2)],
+            &[],
+            (998_782_211, 276_994_412),
+        );
+    }
+
     /// **Row 57's Armed Caravan fires on the march from its turret** (item
     /// 5056, `docs/RECGAME.md` §25.5): on 7535 the caravan `2/32` (`TypeIndex`
     /// 60, land, piece 2122) releases at start 12 of `CHAR_ATTACKWALK`, node
