@@ -99,6 +99,16 @@ mod counter {
         });
     }
 
+    /// PROBE (item 5568): one entry's key, with the thread and the state.
+    pub fn key(tag: &str, key: &[i32]) {
+        RECORD.with(|r| {
+            if let Some(rec) = r.borrow().as_ref() {
+                let t = std::thread::current();
+                eprintln!("SEAMKEY|{}|{}|{tag}|{key:?}", t.name().unwrap_or("?"), rec.state);
+            }
+        });
+    }
+
     /// End this thread's record: every hook entered, sorted by its first
     /// state, then by name.
     pub fn take() -> Vec<(&'static str, Entered)> {
