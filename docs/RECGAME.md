@@ -18583,7 +18583,7 @@ of 30 and of 29. This item read no ranges there.
 ### 219.2 What is not established
 
 - The other four gates, the coin and its declaration: one reading of the listing, with fixtures. No file of this
-  rule can back them past the war gate.
+  rule can back the coin or the declaration (below); the other gates are backed only when a file enters them.
 - **No ordinary game draws the coin.** The offers arm (`6bf0e0`) is entered by one jump, `6bf0d8`, at `aggression` 0, and by
   falling through from `6bf0da`, the same side, or from `6bf0dd`, which `6be4f0` and `6be508` reach only at war;
   `aggression` set at peace goes to the demand arm or to `6bed39`. The way round is `6be4d8`, a scenario's fixed diplomacy
