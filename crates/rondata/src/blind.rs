@@ -1665,7 +1665,7 @@ pub const ENTERED_BY_THE_DLL_ONLY: &[(u32, &str)] = &[
 /// window's title by its mode, read; no trace enters it (no coverage capture has drawn the end window).
 /// It is open: a run with a window that ends its game takes it off.
 #[rustfmt::skip]
-/// **377 → 378** with item 5530: `docs/LEADERS.md` §9.7 cites `CommandPackage::process_chat_set`, run on a packet and
+/// **378 → 379** with item 5530: `docs/LEADERS.md` §9.7 cites `CommandPackage::process_chat_set`, run on a packet and
 /// entered by no capture: nobody has pressed the diplomacy overview's status button.
 pub const NEVER: &[u32] = &[
     0x0045_2730, 0x0046_cef0, 0x0046_ed60, 0x0046_ed70, 0x0046_f370, 0x0047_03f0, 0x0047_0430,
