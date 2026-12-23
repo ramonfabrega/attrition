@@ -180,6 +180,7 @@ pub(crate) const THIRTY_NINTH_ARMS: [Arms; 8] = [
     // package can name a unit our walk no longer holds.
     // Item 5571: the walk moved with the peace's gift.
     // Item 5584: a trade the original refuses is refused.
+    // Item 5583: a person's guard lays out the target's old guards too.
     &[
         ("patrol", &[("a patrol given", 21), ("the air arm", 14)]),
         (
@@ -193,7 +194,7 @@ pub(crate) const THIRTY_NINTH_ARMS: [Arms; 8] = [
         ("halt", &[("every order dropped", 33), ("an order kept", 2)]),
         (
             "attack_ground",
-            &[("the ground arm", 32), ("nobody ordered", 4)],
+            &[("the ground arm", 33), ("nobody ordered", 3)],
         ),
         ("alarm", &[("the bell", 5), ("the all-clear", 2)]),
         ("recall", &[("the rally cleared", 7)]),
@@ -221,7 +222,7 @@ pub(crate) const THIRTY_NINTH_ARMS: [Arms; 8] = [
         ("scramble", &[("a plane sent", 7), ("no plane ready", 1)]),
         (
             "stop_spell",
-            &[("a cast stopped", 19), ("no cast stopped", 19)],
+            &[("a cast stopped", 18), ("no cast stopped", 20)],
         ),
         (
             "siege_attack",
@@ -277,6 +278,7 @@ pub(crate) const THIRTY_NINTH_ARMS: [Arms; 8] = [
     // row 2026
     // Item 5570: the walk moved with piece 4234's walk rounds; past the row's parting a
     // package can name a unit our walk no longer holds.
+    // Item 5583: a person's guard lays out the target's old guards too.
     &[
         ("patrol", &[("a patrol given", 8), ("the air arm", 6)]),
         (
@@ -294,7 +296,7 @@ pub(crate) const THIRTY_NINTH_ARMS: [Arms; 8] = [
         ("trade", &[("a route given", 6)]),
         (
             "launch_patrol",
-            &[("no plane ready", 7), ("a plane sent", 3)],
+            &[("no plane ready", 6), ("a plane sent", 4)],
         ),
         ("flight", &[("no plane ready", 8), ("a plane sent", 2)]),
         ("treaty", &[("asked", 11)]),
@@ -419,6 +421,7 @@ pub(crate) const THIRTY_NINTH_ARMS: [Arms; 8] = [
     // row 2029
     // Item 5568: the walk moved past 6919, and three packages with it.
     // Item 5572: the walk moved with the doubled blow, past the row's parting.
+    // Item 5583: a person's guard lays out the target's old guards too.
     &[
         ("patrol", &[("a patrol given", 35)]),
         ("form", &[("formed, the patrol kept", 35)]),
@@ -451,10 +454,7 @@ pub(crate) const THIRTY_NINTH_ARMS: [Arms; 8] = [
             &[("the garrison sent out", 3), ("nobody inside", 1)],
         ),
         ("scramble", &[("a plane sent", 7)]),
-        (
-            "stop_spell",
-            &[("a cast stopped", 31), ("no cast stopped", 7)],
-        ),
+        ("stop_spell", &[("a cast stopped", 38)]),
         (
             "siege_attack",
             &[
@@ -549,14 +549,14 @@ pub(crate) const THIRTY_NINTH_MLRS: [&[i32]; 8] = [
 /// skip on a state the walk shares with the original is a defect of ours.
 #[cfg(test)]
 const THIRTY_NINTH_SKIPS: [&[(&str, usize)]; 8] = [
-    &[("attack_ground", 1)],             // row 2024
-    &[],                                 // row 2025
-    &[],                                 // row 2026
-    &[],                                 // row 2027
-    &[("patrol", 1), ("stop_spell", 7)], // row 2028
-    &[("stop_spell", 5)],                // row 2029
-    &[],                                 // row 2030
-    &[],                                 // row 2031
+    &[("attack_ground", 1), ("stop_spell", 1)], // row 2024
+    &[],                                        // row 2025
+    &[],                                        // row 2026
+    &[],                                        // row 2027
+    &[("patrol", 1), ("stop_spell", 7)],        // row 2028
+    &[],                                        // row 2029
+    &[],                                        // row 2030
+    &[],                                        // row 2031
 ];
 
 /// **The thirty-ninth's rows, as declared** (item 5531, before any file): each

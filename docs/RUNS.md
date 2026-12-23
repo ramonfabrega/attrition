@@ -55322,7 +55322,7 @@ The driver's ranges take for the row's next leaf once items 5568 and 5570 are bu
 - **Against its file's other takes** (`takes_agree.py --of`): against run2892, 9812 frames shared, to 9810: agree on every one; against run2899, 4016 frames shared, to 4014: agree on every one.
 - In place, `~/ron-golden/run2912/map-9/`: `gamelog_p.txt`, 5,072 bytes, SHA-256 `b76bd74daf7aebba9f6f2089ef24c5d7770ab9f58128db19d6325f1d950f5191`; `rontrace.ranges`, 916,166,468 bytes in 1 piece(s); `rontrace.log`, 162,619,232 bytes.
 
-**What it holds**: the leaf: `units`, `ammo`, `guys` and `world` on 9,561. **Printed** (`print_ranges`, on the tables of items 5568 and 5570, states 9,559 to 9,563): record 30, unit slot 1207, type 104 of slot 0, is sent to (54792, 36360) in ours and (54744, 35784) in theirs, and its path with it. The order before it: frame 9,560, slot 0, `siege_attack { ox: 2012, whom: 5, queued: 2 }` for 24 members, that unit among them.
+**What it holds**: the leaf: `units`, `ammo`, `guys` and `world` on 9,561. **Printed** (`print_ranges`, on the tables of items 5568 and 5570, states 9,559 to 9,563): record 30, unit slot 1207, type 104 of slot 0, is sent to (54792, 36360) in ours and (54744, 35784) in theirs, and its path with it. The order before it: frame 9,560, slot 0, `siege_attack { ox: 2012, whom: 5, queued: 2 }` for 24 members, that unit among them. **Answered by item 5583** (`docs/RECGAME.md` §231): "unit slot" is ours' number, the record is `0/30`; with the sweep built the window prints no range.
 
 ## run2913 — parity held out, thirty-ninth, row 2027: every line's ranges from 7,295, to 7,549, fast (2026-12-23, `commander`)
 
