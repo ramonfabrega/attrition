@@ -1963,10 +1963,10 @@ pub(crate) mod tests {
     const NO_PAGE: &str = "no single-player page reaches it";
 
     /// **Every other caller of `Leader::defeat`, `Leader::victory` and
-    /// `Game::check_victory` a game can enter.** Conquer the World's and the
-    /// console's are left out by name: `ConquestLeader::defeat`,
-    /// `ConquestNode::transfer_to`, `gain_tech`'s `:1273`, `ConsoleWin::run_cmd`.
-    pub(crate) const ELSEWHERE: [Elsewhere; 16] = [
+    /// `Game::check_victory` a game can enter**, held to the export's calls
+    /// of the three; the calls that are no way of their own are
+    /// [`NOT_A_WAY`]'s (item 5529).
+    pub(crate) const ELSEWHERE: [Elsewhere; 18] = [
         Elsewhere {
             name: "the last city lost under ELIMINATION 1, Capital",
             file: LOST_A_CITY,
@@ -2008,7 +2008,7 @@ pub(crate) mod tests {
             name: "the capital's countdown run out",
             file: "Leader/process_elimination@006b8a20.c",
             line: (25, "defeat(this,1,local_8,0);"),
-            fired: |g| g.defeat_type == 1,
+            fired: |g| g.elimination == 1 && g.defeat_type == 1,
             reach: Reach::Next,
         },
         // Under 3 `lost_a_city` gives no type 0, so a type 0 there is this
@@ -2048,6 +2048,28 @@ pub(crate) mod tests {
             fired: |_| false,
             reach: Reach::Next,
         },
+        // `Leader::lost_capital@006dc870` starts the clock under any
+        // ELIMINATION; `process_elimination` runs it out under 1 alone.
+        Elsewhere {
+            name: "a resignation with the capital lost, under another ELIMINATION than 1",
+            file: LEAVE_GAME,
+            line: (44, "Leader::defeat(this_00,1,"),
+            fired: |g| g.elimination != 1 && g.defeat_type == 1,
+            reach: Reach::Next,
+        },
+        // Every live leader is then an ally of one of the two, so where the
+        // allies are each other's nobody falls, as no conquest closes. Under
+        // the other team styles nobody can ask for one.
+        Elsewhere {
+            name: "an alliance that leaves nobody outside it, TEAM_STYLE 0, 8 or 11",
+            file: "Leader/set_diplo@006ec6a0.c",
+            line: (
+                135,
+                "victory(leaders.list + *(int *)&local_18->field_0x8,0,0);",
+            ),
+            fired: |g| g.styled() && g.victory_type == 0 && g.defeated == 0,
+            reach: Reach::Next,
+        },
         Elsewhere {
             name: "a dropped player",
             file: "CommandPackage/end_process@0094c800.c",
@@ -2085,6 +2107,99 @@ pub(crate) mod tests {
         },
     ];
 
+    /// The calls [`ending_calls`] finds, so a reader gone blind is red.
+    const ENDING_CALLS: usize = 35;
+
+    /// **The calls of the three in the export that are no way of their own**
+    /// (item 5529), each with its reason.
+    const NOT_A_WAY: [(&str, usize, &str); 12] = [
+        ("Leader/victory@006ec9b0.c", 60, "a victory's cascade"),
+        ("Leader/victory@006ec9b0.c", 63, "a victory's cascade"),
+        ("Leader/defeat@006ecb00.c", 174, "every defeat's tail"),
+        (
+            "Game/check_victory@005926b0.c",
+            164,
+            "the win that tail gives",
+        ),
+        (
+            "Game/defeat_all@00592aa0.c",
+            18,
+            "the world's end, a way at process_victory:75",
+        ),
+        (
+            "Leader/process_elimination@006b8a20.c",
+            21,
+            "dead: inside ELIMINATION 1 it asks for another",
+        ),
+        (GAIN_TECH, 1273, "Conquer the World, semaphore bit 0x11"),
+        ("ConsoleWin/run_cmd@007d6a70.c", 6356, "the console's"),
+        ("ConsoleWin/run_cmd@007d6a70.c", 6386, "the console's"),
+        (
+            "ScenarioFuncSet/defeat_attacker_and_allies@009e5f60.c",
+            35,
+            "a scenario's, in Conquer the World",
+        ),
+        (
+            "ScenarioFuncSet/defeat_attacker_and_allies@009e5f60.c",
+            39,
+            "a scenario's, in Conquer the World",
+        ),
+        (
+            "ScenarioFuncSet/victory@009f3fa0.c",
+            17,
+            "a scenario victory's tail",
+        ),
+    ];
+
+    /// **Every call of `Leader::defeat`, `Leader::victory` and
+    /// `Game::check_victory` in the decompile export**, as `(file, line)`;
+    /// `None` on a machine without it. A call of a class's own method prints
+    /// unqualified, and a long one breaks its line ahead of the parenthesis.
+    fn ending_calls() -> Option<std::collections::BTreeSet<(String, usize)>> {
+        let home = std::env::var("HOME").unwrap_or_default();
+        let funcs = format!("{home}/ghidra-projects/decomp/funcs");
+        let Ok(classes) = std::fs::read_dir(&funcs) else {
+            eprintln!("skipping: no {funcs} (the Ghidra export is not on this machine)");
+            return None;
+        };
+        let ident = |c: char| c.is_ascii_alphanumeric() || c == '_';
+        let mut calls = std::collections::BTreeSet::new();
+        for class in classes.flatten() {
+            let of = class.file_name().to_string_lossy().into_owned();
+            for f in std::fs::read_dir(class.path())
+                .into_iter()
+                .flatten()
+                .flatten()
+            {
+                let text = std::fs::read(f.path()).unwrap_or_default();
+                let text = String::from_utf8_lossy(&text);
+                for (n, line) in text.lines().enumerate() {
+                    if line.starts_with('/') || line.contains("__thiscall") {
+                        continue;
+                    }
+                    for (owner, name) in [
+                        ("Leader", "defeat"),
+                        ("Leader", "victory"),
+                        ("Game", "check_victory"),
+                    ] {
+                        let called = line.match_indices(name).any(|(k, _)| {
+                            let (head, tail) = (&line[..k], &line[k + name.len()..]);
+                            let whose = head.strip_suffix("::").map_or_else(
+                                || (!head.ends_with(ident)).then_some(of.as_str()),
+                                |h| h.rsplit(|c| !ident(c)).next(),
+                            );
+                            (tail.is_empty() || tail.starts_with('(')) && whose == Some(owner)
+                        });
+                        if called {
+                            calls.insert((format!("{of}/{}", f.file_name().display()), n + 1));
+                        }
+                    }
+                }
+            }
+        }
+        Some(calls)
+    }
+
     /// **How many ways there are**, by arm and outside them (item 5510): the
     /// list was printed and never asserted, so deleting a way passed. A way's
     /// place in [`UNFIRED`] is its name's, up to the colon.
@@ -2096,7 +2211,7 @@ pub(crate) mod tests {
         ("time limit", 7),
         ("chairs", 8),
         ("economy", 3),
-        ("elsewhere", 16),
+        ("elsewhere", 18),
     ];
 
     /// The entry `key` of a settings table in frames, 0 past its end.
@@ -2441,7 +2556,11 @@ pub(crate) mod tests {
     }
 
     /// **The list is whole**: [`WAY_COUNTS`] arm by arm, and no two ways of
-    /// one name.
+    /// one name. **And no way is left out** (item 5529): every call in the
+    /// export that defeats a leader, wins for one or asks who has won sits on
+    /// a way's line or in [`NOT_A_WAY`], and that list names no other. The
+    /// counts alone are one hand list against another, and the alliance's
+    /// victory was in neither.
     #[test]
     fn the_ways_to_an_end_are_counted() {
         let mut names: Vec<(&str, &str)> = WAYS.iter().map(|w| (w.arm, w.name)).collect();
@@ -2457,10 +2576,27 @@ pub(crate) mod tests {
             .collect();
         assert_eq!(counts, WAY_COUNTS);
         let total: usize = WAY_COUNTS.iter().map(|c| c.1).sum();
-        assert_eq!((names.len(), total), (47, 47), "every way is of an arm");
+        assert_eq!((names.len(), total), (49, 49), "every way is of an arm");
         names.sort_unstable();
         names.dedup();
         assert_eq!(names.len(), total, "two ways share a name");
+
+        let Some(calls) = ending_calls() else { return };
+        let at = |f: &str, n: usize| (f.to_string(), n);
+        let inner = WAYS.iter().flat_map(|w| w.lines.iter().map(|l| l.0));
+        let ways: std::collections::BTreeSet<_> = inner
+            .chain(UNFIRED.iter().map(|u| u.1))
+            .map(|n| at(PROCESS_VICTORY, n))
+            .chain(ELSEWHERE.iter().map(|e| at(e.file, e.line.0)))
+            .collect();
+        let not: std::collections::BTreeSet<_> = NOT_A_WAY.iter().map(|x| at(x.0, x.1)).collect();
+        let owed: Vec<_> = calls.difference(&ways).cloned().collect();
+        assert_eq!(
+            owed,
+            not.into_iter().collect::<Vec<_>>(),
+            "the export's calls on no way's line are NOT_A_WAY's"
+        );
+        assert_eq!(calls.len(), ENDING_CALLS, "the export's calls");
     }
 
     /// **The lister** (item 5487's first act). Every way of every arm against

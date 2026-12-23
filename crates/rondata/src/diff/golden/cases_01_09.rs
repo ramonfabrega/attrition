@@ -133,6 +133,37 @@ pub(super) fn chapter_eight_holds_to_the_golden_word() {
     );
 }
 
+/// Chapter eight's last line, `900 ally 1`, against the original's last block.
+pub(super) fn chapter_eight_ends_on_its_alliance() {
+    let Some((dump, _)) = golden("ch8") else {
+        eprintln!("skipping: no golden capture ch8 (see docs/RUNS.md run171)");
+        return;
+    };
+    let text = crate::capture::read(&dump);
+    let (_, last) = text.rsplit_once("BEGIN FRAME ").expect("a block");
+    assert!(last.starts_with("901") && last.trim_end().ends_with("GameInfo closing"));
+    // `leader_flags`: 0x20 is won, 0x40 defeated.
+    let theirs: Vec<(bool, bool)> = last
+        .lines()
+        .filter_map(|l| l.trim().strip_prefix("leader_flags "))
+        .map(|v| v.parse::<u32>().expect("a word"))
+        .map(|f| (f & 0x20 != 0, f & 0x40 != 0))
+        .take(2)
+        .collect();
+    let mut ours = Vec::new();
+    walk_script_to("ch8", "chapter8", &[900, 901], &mut |f, b| {
+        let l = &b.sim.leaders;
+        let ends = [0, 1].map(|w| (l.endgame[w].won, l.defeated[w]));
+        ours.push((f, b.sim.game_over(), ends.to_vec()));
+    });
+    if ours.is_empty() {
+        return;
+    }
+    assert_eq!(theirs, [(true, false); 2], "both leaders win on 901");
+    let before = (900, false, vec![(false, false); 2]);
+    assert_eq!(ours, [before, (901, true, theirs)]);
+}
+
 pub(super) fn chapter_two_s_squads_stand_where_the_dump_stands_them() {
     let Some(inst) = crate::testenv::install() else {
         return;

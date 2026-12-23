@@ -952,6 +952,15 @@ fn chapter_eight_holds_to_the_golden_word() {
     cases_01_09::chapter_eight_holds_to_the_golden_word();
 }
 
+/// **An alliance that leaves nobody outside it ends the game** (item 5529,
+/// `docs/LEADERS.md` §10.2): run171's `900 ally 1` in a two-seat lobby.
+/// Theirs prints both leaders' won bit on block 901 and closes there; ours
+/// ends on the same frame with the same two bits of each.
+#[test]
+fn chapter_eight_ends_on_its_alliance() {
+    cases_01_09::chapter_eight_ends_on_its_alliance();
+}
+
 /// **Chapter two's squads are seated exactly where the dump seats them,
 /// and the 140 units item 415 called a seating error are five frames of
 /// marching** (item 441's widening).
