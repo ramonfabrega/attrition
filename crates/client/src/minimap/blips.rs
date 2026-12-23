@@ -273,7 +273,7 @@ pub fn build(
     let Some(atlas) = world.blip_atlas.as_ref() else {
         return empty();
     };
-    let console = crate::world::CONSOLE;
+    let console = world.console;
     let sim = world.runner.sim();
     let t = world.runner.terrain();
     let extent = (t.width * super::CELL, t.height * super::CELL);

@@ -480,7 +480,7 @@ pub fn run(app: &mut App, text: &str, out: &Path) -> Result<Vec<PathBuf>, String
                     if app.page.is_some() {
                         return Err(format!("line {n}: no game to resign, the page is up"));
                     }
-                    let play = i32::from(app.input.player);
+                    let play = i32::from(app.input.play);
                     let order = rondata::commands::Command::Resign { play };
                     let frame = app.world.runner.frame() as i32;
                     app.issue_minted((frame, play, vec![order]));

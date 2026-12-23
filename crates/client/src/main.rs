@@ -1475,7 +1475,9 @@ impl App {
             // The chat box is one window for the program's life (§109.7).
             chat_result: self.input.chat_result,
             chat_words: std::mem::take(&mut self.input.chat_words),
-            ..input::Input::new(self.input.player)
+            // The person's own seat: a console on another leader is the last
+            // game's (§116.9).
+            ..input::Input::new(world::CONSOLE)
         };
         self.left_down = None;
         self.right_down = None;
@@ -3594,9 +3596,7 @@ impl App {
     /// both, so the window reads them ahead of each event and present.
     fn read_reveal(&mut self) {
         let beaten = &self.world.runner.sim().leaders.defeated;
-        self.input.out = beaten
-            .get(usize::from(self.input.player))
-            .is_some_and(|&b| b);
+        self.input.out = beaten.get(usize::from(self.input.play)).is_some_and(|&b| b);
         self.input.reveal = self.world.fog.is_none() || self.decided();
     }
 

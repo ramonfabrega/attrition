@@ -118,7 +118,7 @@ pub fn strips(size: (i32, i32), c: (i32, i32), r: f32) -> Vec<Vec<(f32, f32)>> {
 /// **The rings laid**: one a building of the console's `selection` whose
 /// `get_building_range` is not 0, in its owner's text colour.
 pub fn build(world: &crate::world::World, selection: &[ObjId], size: (i32, i32)) -> Vec<Ring> {
-    let console = crate::world::CONSOLE;
+    let console = world.console;
     let sim = world.runner.sim();
     let t = world.runner.terrain();
     let extent = (t.width * super::CELL, t.height * super::CELL);
