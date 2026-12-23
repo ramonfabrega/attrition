@@ -309,6 +309,10 @@ impl crate::Sim {
         let target_is_unit = matches!(target, Obj::Unit(_));
         let tp = self.profile(target);
         let stand: i32;
+        // The approach point the ring reads. The unit half takes its
+        // bearing (`-0x20`, `601553`) before the dead zone moves it, and
+        // reads it nowhere else.
+        let mut ring_from = from;
         if !target_is_unit || d <= (range + 8) * 0xc0 {
             if !self.ranged_role(u) {
                 // `role & 0x400` clear ([`Self::ranged_role`]): a melee
@@ -330,12 +334,15 @@ impl crate::Sim {
                     return (None, true);
                 }
             } else if d < p.min_range * 0xc0 - 6 && !bombard {
-                // SEAM (`6014f1`): the asker is inside its own dead zone
-                // and `project`s the approach point away from the target
-                // before walking the ring. Nothing modelled here has a
-                // minimum range, so the projection is skipped and only
-                // the stand-off is taken.
-                crate::seam!("dead_zone_projection");
+                // **The dead zone** (`601667`-`6016e6`, item 5591,
+                // `docs/COMBAT.md` §17.11): the approach point moves
+                // `(min_range + 1) × 0xc0 − d` along the asker's own
+                // heading (`+0x50`), and the ring measures from there.
+                ring_from = crate::ai::army::step_along(
+                    from,
+                    self.units[u].movement.heading,
+                    (p.min_range + 1) * 0xc0 - d,
+                );
                 stand = p.min_range * 0xc0 + 0x90;
             } else if range * 0xc0 - 6 < d || bombard {
                 let mut v = range * 0xc0 - 0x60;
@@ -374,7 +381,7 @@ impl crate::Sim {
             return (None, true);
         }
 
-        if let Some(p) = self.ring_walk(u, target, from, stand, site) {
+        if let Some(p) = self.ring_walk(u, target, ring_from, stand, site) {
             return (Some(p), true);
         }
         // The building half restores the bit at the loop's end (`6027a8`),

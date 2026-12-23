@@ -328,22 +328,23 @@ pub(crate) const THIRTY_NINTH_ARMS: [Arms; 8] = [
     // Item 5570: the walk moved with piece 4234's walk rounds; past the row's parting a
     // package can name a unit our walk no longer holds.
     // Item 5584: a trade the original refuses is refused.
+    // Item 5591: the walk moved from 7,555, a Helicopter's ring measured ahead of it.
     &[
-        ("patrol", &[("a patrol given", 24), ("the air arm", 11)]),
+        ("patrol", &[("a patrol given", 23), ("the air arm", 12)]),
         (
             "form",
             &[
-                ("formed, the patrol kept", 24),
+                ("formed, the patrol kept", 23),
                 ("not formed", 9),
-                ("formed", 2),
+                ("formed", 3),
             ],
         ),
         ("halt", &[("every order dropped", 35)]),
         (
             "attack_ground",
             &[
-                ("the ground arm", 28),
-                ("nobody ordered", 5),
+                ("the ground arm", 30),
+                ("nobody ordered", 3),
                 ("the air arm", 3),
             ],
         ),
@@ -371,15 +372,14 @@ pub(crate) const THIRTY_NINTH_ARMS: [Arms; 8] = [
         ("ping", &[("an ally's army sent", 36)]),
         ("eject_all", &[("the garrison sent out", 6)]),
         ("scramble", &[("a plane sent", 3), ("no plane ready", 2)]),
-        (
-            "stop_spell",
-            &[("a cast stopped", 37), ("no cast stopped", 1)],
-        ),
+        ("stop_spell", &[("a cast stopped", 38)]),
         (
             "siege_attack",
             &[
-                ("the siege attacks, the rest guards", 14),
-                ("the whole group attacks", 1),
+                ("the siege attacks, the rest guards", 11),
+                ("nobody ordered", 1),
+                ("the siege walks up, the rest guards", 1),
+                ("the whole group attacks", 2),
             ],
         ),
     ],
@@ -2039,23 +2039,23 @@ pub(crate) const THIRTY_NINTH_SCORES: [Option<super::held_out::FirstScore>; 8] =
         // Item 5570: 5916 -> 7299, piece 4234's walk rounds leave its turret (docs/RECGAME.md §224).
         // Item 5584: 7299 -> 7555, a trade sent to an unfinished building is refused (docs/RECGAME.md §232).
         // Item 5583: ammo past its parting 7662 -> 7693, a person's guard lays out the old guards too (docs/RECGAME.md §231).
+        // Item 5591: 7555 -> 18387, a Helicopter over a building measures its ring from ahead of itself (docs/RECGAME.md §237).
         moved: Some(super::held_out::Score {
             states: 24001,
             agreed: [
-                7555, 7570, 24001, 7693, 7562, 7574, 7555, 7568, 7581, 20964, 7704, 7566,
+                18387, 18408, 24001, 18436, 18476, 18417, 18387, 18394, 18479, 24001, 18851, 18387,
             ],
             first: &[
-                ("units", (7555, Some(1976729081), 3808263349)),
-                ("builds", (7561, Some(4107104327), 1813344328)),
-                ("ammo", (7561, Some(2399508706), 4254570540)),
-                ("deaths", (7562, Some(166984177), 333576690)),
-                ("groups", (7574, Some(2005371363), 4255877574)),
-                ("guys", (7555, Some(2586472701), 443248845)),
-                ("leaders", (7568, Some(2149817336), 7838714)),
-                ("cities", (7581, Some(1500947587), 1750246534)),
-                ("items", (7958, Some(162795742), 3135575510)),
-                ("goods", (7704, Some(1693246231), 1580786453)),
-                ("world", (7566, Some(1614380269), 1562868973)),
+                ("units", (18387, Some(3434179501), 3285478422)),
+                ("builds", (18397, Some(1526340327), 3435601021)),
+                ("ammo", (18389, Some(2052646354), 2241534383)),
+                ("deaths", (18476, Some(134556852), 3129424244)),
+                ("groups", (18417, Some(3624794298), 3241986902)),
+                ("guys", (18387, Some(4289636326), 420063290)),
+                ("leaders", (18394, Some(521733310), 4031906989)),
+                ("cities", (18479, Some(834654425), 1324863716)),
+                ("goods", (18851, Some(3643074567), 1079240736)),
+                ("world", (18387, Some(2712520549), 3879257853)),
             ],
             over: None,
         }),

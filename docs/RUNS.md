@@ -55403,7 +55403,7 @@ The driver's ranges take for the row's next leaf once item 5584 is built. A firs
 - **Against its file's other takes** (`takes_agree.py --of`): against run2893, 7806 frames shared, to 7804: agree on every one; against run2901, 6159 frames shared, to 6157: agree on every one; against run2913, 7550 frames shared, to 7548: agree on every one.
 - In place, `~/ron-golden/run2921/map-12/`: `gamelog_p.txt`, 5,072 bytes, SHA-256 `6f01e09c49969936e6d1f02f3fad72669e24eadd657c918dd748a54e3135f851`; `rontrace.ranges`, 864,419,208 bytes in 1 piece(s); `rontrace.log`, 188,971,264 bytes.
 
-**What it holds**: the leaf, for item 5591. **Printed** (`print_ranges`, on item 5584's build, states 7,552 to 7,557): `units` and `guys` on 7,555, slot 5's unit 1278 (record 48, type 310): one defensive attack on building 2061 of slot 3 on both sides on 7,554, and on 7,555 a move above it to (50568, 11112) in ours and (50520, 11112) in the original.
+**What it holds**: the leaf, for item 5591. **Printed** (`print_ranges`, on item 5584's build, states 7,552 to 7,557): `units` and `guys` on 7,555, slot 5's unit 1278 (record 48, type 310): one defensive attack on building 2061 of slot 3 on both sides on 7,554, and on 7,555 a move above it to (50568, 11112) in ours and (50520, 11112) in the original. Read by item 5591 (`docs/RECGAME.md` §237): with its rule no range differs on 7,552 to 7,804.
 
 ## run2922 — parity held out, thirty-ninth, row 2029: every line's ranges from 12,912, to 13,166, fast (2026-12-23, `commander`)
 
