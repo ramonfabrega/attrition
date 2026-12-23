@@ -3870,6 +3870,51 @@ fn the_leader_s_leg_rebuilds_every_patrol_with_its_step() {
     );
 }
 
+/// `Unit::do_patrol@005f1910`'s arm for a unit in no group (`+0x80 < 0`,
+/// item 5590, `docs/RECGAME.md` §236), which is asked **before** the leader:
+/// a follower whose group has dropped it steps its own waypoint and lays
+/// one bare `ATTACK_TO` at the head, on the point's 48-unit cell and facing
+/// the bearing to the point as stored, and nobody else's list moves. The
+/// step wraps at the last point.
+#[test]
+fn a_patroller_in_no_group_lays_its_own_leg() {
+    let (mut s, [a, b, c], _) = patrolling_squad();
+    s.units[b].group_ptr = None;
+    // A point off its cell's centre, so the bearing and the destination
+    // are read apart.
+    let raw = Pos::new(11140, 11904);
+    let first = patrol(&s, b)[0].points[0];
+    if let Some(Body::Patrol(p)) = s.units[b].orders.front_mut().map(|o| &mut o.body) {
+        p.points[1] = raw;
+    }
+    let others = [a, c].map(|u| s.units[u].orders.clone());
+    for (step, to, dest) in [(1, raw, Pos::new(11160, 11928)), (0, first, first)] {
+        let p = patrol(&s, b)[0];
+        assert_ne!(p.leader, b, "a follower's patrol");
+        s.do_patrol(b, p);
+        let here = s.units[b].pos;
+        let angle = crate::movement::find_angle(to.x - here.x, to.y - here.y);
+        assert_eq!(s.units[b].orders.len(), 2, "one leg over the patrol");
+        assert_eq!(s.units[b].orders[0].flags, 0, "no action, no path");
+        let Body::Move(m) = s.units[b].orders[0].body else {
+            panic!("the leg is a plain move");
+        };
+        assert_eq!((m.kind, m.dest, m.angle), (MoveKind::AttackTo, dest, angle));
+        assert_eq!((m.waypoint, m.last, m.coll), (dest, None, None));
+        assert_eq!((m.facing, m.orig, m.pause), (None, None, 0));
+        assert_eq!((m.retry, m.timer), (0, 0));
+        assert!(m.group.is_none(), "an `ATTACKTOORDER`, no group's");
+        assert_eq!(patrol(&s, b)[0].waypoint, step);
+        assert_eq!(
+            (s.units[b].orders_pos, s.units[b].movement.des_angle),
+            (dest, angle),
+            "`update_action` walked the new head"
+        );
+        s.units[b].orders.pop_front();
+    }
+    assert_eq!([a, c].map(|u| s.units[u].orders.clone()), others);
+}
+
 #[test]
 fn action_halt_clears_the_orders_and_the_mask_exempts_siege() {
     let mut s = sim();

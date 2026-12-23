@@ -237,9 +237,13 @@ pub(crate) const THIRTY_NINTH_ARMS: [Arms; 8] = [
     // Item 5570: the walk moved with piece 4234's walk rounds; past the row's parting a
     // package can name a unit our walk no longer holds.
     // Item 5572: and again with the doubled blow, on 7,828.
+    // Item 5590: the row is whole, so these are the original's arms too.
     &[
-        ("patrol", &[("a patrol given", 14)]),
-        ("form", &[("formed, the patrol kept", 13), ("formed", 1)]),
+        ("patrol", &[("a patrol given", 13), ("the air arm", 1)]),
+        (
+            "form",
+            &[("formed, the patrol kept", 12), ("not formed", 2)],
+        ),
         ("halt", &[("every order dropped", 14)]),
         ("attack_ground", &[("the ground arm", 15)]),
         ("alarm", &[("the bell", 2), ("the all-clear", 1)]),
@@ -1959,23 +1963,11 @@ pub(crate) const THIRTY_NINTH_SCORES: [Option<super::held_out::FirstScore>; 8] =
         // Row 2025, items 5568 and 5570: 7828 stands; guys 7851 -> 7961 and goods 9359 -> 9407, off piece 4234's
         // turret node and walk rows (docs/RECGAME.md §224).
         // Item 5572: 7828 -> 9181, a land blow on a marked helicopter doubled (docs/RECGAME.md §226).
+        // Item 5590: 9181 -> whole, a boat in no group lays its passenger's patrol leg (docs/RECGAME.md §236).
         moved: Some(super::held_out::Score {
             states: 10894,
-            agreed: [
-                9181, 9212, 10894, 9186, 9190, 9201, 9182, 9200, 9260, 10894, 9867, 9183,
-            ],
-            first: &[
-                ("units", (9181, Some(3122598186), 1105734470)),
-                ("builds", (9210, Some(3696947189), 3663327223)),
-                ("ammo", (9186, Some(2431333258), 60636361)),
-                ("deaths", (9190, Some(1607705438), 1621926751)),
-                ("groups", (9201, Some(10328256), 2176936878)),
-                ("guys", (9182, Some(181792435), 55897856)),
-                ("leaders", (9184, Some(3817188267), 519679019)),
-                ("cities", (9260, Some(233154512), 1558358054)),
-                ("goods", (9462, Some(112356138), 3022220064)),
-                ("world", (9183, Some(2166069027), 3401029664)),
-            ],
+            agreed: [10894; 12],
+            first: &[],
             over: None,
         }),
     }),

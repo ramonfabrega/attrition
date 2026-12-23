@@ -4207,6 +4207,65 @@ pub(crate) mod tests {
         jet_fighter_leaf((2029, 12_916), (2, 295), (27, 29), 1_581_272_905);
     }
 
+    /// **Row 2025's Transport Freighter patrols for its passenger** (item
+    /// 5590, `docs/RECGAME.md` §236): slot 0's `0/101` (`TypeIndex` 322,
+    /// sea) is in no group and in no selection. `0/21` (131, land), a
+    /// follower of the patrol of 9,100, boarded it on 9,172 and
+    /// `cast_transport` moved the list over. On 9,180 the leg has ended at
+    /// the first point; on 9,181 the boat steps the waypoint and lays its
+    /// own `ATTACK_TO` to the second. As found it stood. Made to fail with
+    /// the arm returning before the step.
+    #[test]
+    fn row_2025_s_freighter_patrols_for_its_passenger_on_run2920_s_ranges() {
+        use sim::orders::{Body, MoveKind};
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let b = &crate::diff::held_thirty_ninth::THIRTY_NINTH;
+        let k = b.table.iter().position(|r| r.row == 2025).expect("the row");
+        let (Some(rcx), _) = paths(b, k) else {
+            eprintln!("skipping: row 2025's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("the row's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let look = crate::artdata::BuildLook::new(&inst).with_types(&loaded.build_types);
+        let rules = inst.rules().expect("rules");
+        let tribes = inst.tribe_defs(&rules).expect("tribes");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        let mut walk = |to: i64| {
+            while built.sim.frame < to {
+                stream.apply(built.sim.frame as i32, &mut built);
+                built.sim.command().tick();
+            }
+            let boat = built.sim.unit_by_o(0, 101).expect("the Freighter");
+            let rider = built.sim.unit_by_o(0, 21).expect("the passenger");
+            let x = &built.sim.units[boat];
+            assert_eq!(x.type_index, 322, "a Transport Freighter on {to}");
+            assert_eq!(built.sim.pool_group_of(boat), -1, "in no group on {to}");
+            assert_eq!(built.sim.units[rider].inside_unit, Some(boat));
+            let orders: Vec<_> = x.orders.iter().map(|o| (o.flags, o.body)).collect();
+            let lines = crate::checksum::state::ranges(&built.sim, &look, &tribes);
+            (orders, lines[0].as_ref().expect("the units line").adler())
+        };
+        let (orders, _) = walk(9_180);
+        let [(4, Body::Patrol(before))] = orders[..] else {
+            panic!("the patrol alone on 9,180: {orders:?}");
+        };
+        assert_eq!(before.waypoint, 0);
+        let (orders, sum) = walk(9_181);
+        let [(0, Body::Move(leg)), (4, Body::Patrol(after))] = orders[..] else {
+            panic!("a leg over the patrol on 9,181: {orders:?}");
+        };
+        assert_eq!(
+            (leg.kind, leg.dest.x, leg.dest.y, leg.angle.0 as i32),
+            (MoveKind::AttackTo, 21_624, 62_328, -1_173_815_296)
+        );
+        assert_eq!(after.waypoint, 1);
+        assert_eq!(sum, 1_105_734_470, "theirs' units on 9,181");
+    }
+
     /// A trade order's end: its building's `(object, player)`.
     type End = (i16, u8);
 

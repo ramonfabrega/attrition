@@ -2000,10 +2000,21 @@ impl Sim {
     /// - **A follower**: `set_anim(CHAR_DEFAULT, 0, 1)`, and nothing else;
     ///   its legs are the leader's group moves.
     ///
-    /// SEAMS: the arm for a unit in no group (`+0x80 < 0`), which steps the
-    /// waypoint and pushes a bare `ATTACK_TO` of its own — no command
-    /// reaches it, because `process_group` forces the push even for one
-    /// unit; and the tail's `inside_down >= 0` scramble, a transport's.
+    /// - **A unit in no group** (`+0x80 < 0`, asked before the leader): it
+    ///   steps its own `waypoint` and lays one bare `ATTACK_TO` at the head
+    ///   of its list, the point on its 48-unit cell and the facing
+    ///   `find_angle(point - here)` to the point as stored
+    ///   (`5f1956`-`5f1971`), the record [`Self::add_move_order`] writes.
+    ///   No patrol command leaves a unit so, because `process_group`
+    ///   forces the push even for one unit; **a boarding does**:
+    ///   `cast_transport` moves the caster's list onto a boat that is in
+    ///   no group (row 2025's Freighter `0/101`, item 5590,
+    ///   `docs/RECGAME.md` §236).
+    ///
+    /// SEAM: the tail behind all three arms. A patroller with a passenger
+    /// (`inside_down >= 0`) that `is(0x15f)`, an Aircraft Carrier, puts
+    /// itself in a group of its own and scrambles its planes
+    /// (`Group::action_scramble`); here they stay aboard.
     pub(crate) fn do_patrol(&mut self, u: usize, p: PatrolOrder) {
         // The tail runs behind all three arms, and none of them changes it.
         crate::seam!(
