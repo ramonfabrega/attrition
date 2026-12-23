@@ -128,6 +128,114 @@ pub(crate) fn pair(ours: &[&[u8]], theirs: &[&[u8]]) -> Vec<Step> {
     out
 }
 
+/// How far [`pair_named`] looks: past a whole record and the next one's
+/// head.
+const REACH: usize = 512;
+
+/// **Which of ours' fields each call site folds**, at a length: what the
+/// original's nameless ranges are read by in a line's second pairing. A
+/// helper folds several fields from one site, so a site holds a set. It is
+/// learned where the first pairing is sure, a pair of equal bytes between
+/// two others, never on a parted record, where that pairing slips.
+#[derive(Default)]
+struct Folds(HashMap<(u32, usize), Vec<&'static str>>);
+
+impl Folds {
+    /// `field` of ours' range, `site` and bytes of the original's.
+    fn learn(steps: &[Step], ours: &[(&'static str, &[u8])], theirs: &[(u32, &[u8])]) -> Self {
+        let equal = |s: &Step| matches!(*s, Step::Both(i, j) if ours[i].1 == theirs[j].1);
+        let mut out = Self::default();
+        for run in steps.windows(3).filter(|run| run.iter().all(equal)) {
+            if let Step::Both(i, j) = run[1] {
+                let fields = out.0.entry((theirs[j].0, theirs[j].1.len())).or_default();
+                if !fields.contains(&ours[i].0) {
+                    fields.push(ours[i].0);
+                }
+            }
+        }
+        out
+    }
+
+    /// Whether the site folds the field; `None` for a site never learned.
+    fn reads(&self, site: u32, len: usize, field: &str) -> Option<bool> {
+        Some(self.0.get(&(site, len))?.contains(&field))
+    }
+}
+
+/// **The two sides' ranges paired by what each is**, not by its bytes: the
+/// second pairing of a line whose records say whose they are (`units`,
+/// `builds`). [`pair`] resyncs where four ranges running hold equal bytes,
+/// which a parted record does not offer: row 2026's unit 75 had a path of
+/// one node on our side and none on the original's, and every range after
+/// it printed one out ("12 orders, type 1" for one guard order). Here a
+/// path node only one side has is that side's own, and any other slip
+/// resyncs where four ranges running fold the same fields, a record's
+/// head only against the same `who` and `o`.
+fn pair_named(ours: &[(&'static str, &[u8])], theirs: &[(u32, &[u8])], folds: &Folds) -> Vec<Step> {
+    let reads = |a: usize, b: usize| {
+        let (Some(&(field, x)), Some(&(site, y))) = (ours.get(a), theirs.get(b)) else {
+            return false;
+        };
+        // `who` and `o`, the range's first three bytes on both sides.
+        if field == "who..y_internal" && x.get(..3) != y.get(..3) {
+            return false;
+        }
+        folds
+            .reads(site, y.len(), field)
+            .unwrap_or(x.len() == y.len())
+    };
+    let agree = |a: usize, b: usize| (0..4).all(|t| reads(a + t, b + t));
+    let mut out = Vec::with_capacity(ours.len().max(theirs.len()));
+    let (mut i, mut j) = (0, 0);
+    while i < ours.len() && j < theirs.len() {
+        if reads(i, j) {
+            out.push(Step::Both(i, j));
+            (i, j) = (i + 1, j + 1);
+            continue;
+        }
+        if ours[i].0 == "path[k]" {
+            out.push(Step::Ours(i));
+            i += 1;
+            continue;
+        }
+        if folds.reads(theirs[j].0, theirs[j].1.len(), "path[k]") == Some(true) {
+            out.push(Step::Theirs(j));
+            j += 1;
+            continue;
+        }
+        let skip = (1..REACH)
+            .flat_map(|d| [(d, 0), (0, d)])
+            .find(|&(da, db)| agree(i + da, j + db));
+        match skip {
+            Some((da, db)) => {
+                out.extend((0..da).map(|t| Step::Ours(i + t)));
+                out.extend((0..db).map(|t| Step::Theirs(j + t)));
+                (i, j) = (i + da, j + db);
+            }
+            None => {
+                out.push(Step::Both(i, j));
+                (i, j) = (i + 1, j + 1);
+            }
+        }
+    }
+    out.extend((i..ours.len()).map(Step::Ours));
+    out.extend((j..theirs.len()).map(Step::Theirs));
+    out
+}
+
+/// **A line's two sides paired**: by their bytes ([`pair`]), and again by
+/// name ([`pair_named`]) where the line parts and its records say whose
+/// they are.
+fn pair_line(ours: &[(&'static str, &[u8])], theirs: &[(u32, &[u8])]) -> Vec<Step> {
+    let a: Vec<&[u8]> = ours.iter().map(|r| r.1).collect();
+    let b: Vec<&[u8]> = theirs.iter().map(|r| r.1).collect();
+    let steps = pair(&a, &b);
+    if a == b || !ours.iter().any(|r| r.0 == "who..y_internal") {
+        return steps;
+    }
+    pair_named(ours, theirs, &Folds::learn(&steps, ours, theirs))
+}
+
 /// The bytes of two ranges that differ, where no decoder names a field.
 fn bytes_apart(a: &[u8], b: &[u8]) -> String {
     let at = |s: &[u8], n: usize| {
@@ -206,9 +314,11 @@ pub fn print_ranges(
                     theirs.len()
                 ));
             }
-            let a: Vec<&[u8]> = ours.ranges.iter().map(|r| r.bytes.as_slice()).collect();
-            let b: Vec<&[u8]> = theirs.iter().map(|r| r.bytes.as_slice()).collect();
-            let steps = pair(&a, &b);
+            let named: Vec<_> = (ours.ranges.iter())
+                .map(|r| (r.field, r.bytes.as_slice()))
+                .collect();
+            let sited: Vec<_> = theirs.iter().map(|r| (r.site, &r.bytes[..])).collect();
+            let steps = pair_line(&named, &sited);
             for step in &steps {
                 if let Step::Both(i, j) = *step
                     && ours.ranges[i].bytes.len() == theirs[j].bytes.len()
@@ -341,6 +451,79 @@ mod tests {
         );
         let short = &same[..7];
         assert_eq!(pair(&same, short).last(), Some(&Step::Ours(7)));
+    }
+
+    /// **A record whose path is empty on one side stays in step** (row
+    /// 2026's unit 75: a path of one node and two orders on ours, no path
+    /// and one guard order on the original's, printed as "12 orders, type
+    /// 1"). Seen red with [`pair_line`] left at [`pair`]: the node
+    /// pairs with the original's `orders.count`.
+    #[test]
+    fn an_empty_path_on_one_side_leaves_the_orders_in_step() {
+        type Row = (&'static str, u32, Vec<u8>);
+        let int = |v: i32| v.to_le_bytes().to_vec();
+        // One helper folds the count and the type: the site tells neither.
+        let unit = |o: u8, nodes: usize, orders: &[(i32, u8)]| -> Vec<Row> {
+            let mut r: Vec<Row> = vec![
+                ("flags", 1, vec![1]),
+                ("who..y_internal", 2, [vec![0, o, 0], vec![o; 12]].concat()),
+                ("path.size..increment", 3, vec![nodes as u8; 9]),
+            ];
+            r.extend((0..nodes).map(|k| ("path[k]", 4, vec![k as u8 + 9; 16])));
+            r.push(("orders.count", 5, int(orders.len() as i32)));
+            for &(kind, salt) in orders {
+                r.push(("order.type", 5, int(kind)));
+                r.push(("order.node", 6, vec![0]));
+                r.push(("order.flags", 7, vec![salt]));
+                if kind == 12 {
+                    r.push(("order.target", 8, vec![salt; 10]));
+                    r.push(("order.guard", 9, vec![salt; 24]));
+                } else {
+                    r.push(("order.move", 10, vec![salt; 76]));
+                }
+            }
+            r.push(("guys.length", 11, int(1)));
+            r.push(("guys.size", 12, int(1)));
+            r.push(("guy", 13, vec![o; 148]));
+            r
+        };
+        let line = |mid: Vec<Row>| -> Vec<Row> {
+            let whole = |o: u8| unit(o, 2, &[(2, 1), (12, 4)]);
+            let mut r: Vec<Row> = (0..20).flat_map(whole).collect();
+            r.extend(mid);
+            r.extend((80..83).flat_map(whole));
+            r
+        };
+        let ours = line(unit(75, 1, &[(2, 1), (12, 4)]));
+        let theirs = line(unit(75, 0, &[(12, 5)]));
+        let named: Vec<_> = ours.iter().map(|r| (r.0, r.2.as_slice())).collect();
+        let sited: Vec<_> = theirs.iter().map(|r| (r.1, r.2.as_slice())).collect();
+        let (mut lone, mut met) = (Vec::new(), 0);
+        for step in pair_line(&named, &sited) {
+            match step {
+                Step::Both(i, j) => {
+                    assert_eq!(
+                        ours[i].0, theirs[j].0,
+                        "ours' range {i}, the original's {j}"
+                    );
+                    met += 1;
+                }
+                Step::Ours(i) => lone.push(ours[i].0),
+                Step::Theirs(j) => panic!("the original's {} alone", theirs[j].0),
+            }
+        }
+        // The node, and one order of the two.
+        assert_eq!(
+            lone,
+            [
+                "path[k]",
+                "order.move",
+                "order.type",
+                "order.node",
+                "order.flags"
+            ]
+        );
+        assert_eq!(met, theirs.len());
     }
 
     /// **A lone range of the original is named by the field its call site
