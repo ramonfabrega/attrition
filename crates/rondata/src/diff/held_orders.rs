@@ -251,6 +251,13 @@ fn arm(was: &sim::Sim, is: &sim::Sim, cmds: &[Command]) -> &'static str {
             true => "a plane sent",
             false => "no plane ready",
         },
+        Command::ChatSet { .. } => {
+            let words = |s: &sim::Sim| (0..8u8).map(|k| s.chat_status(0, k)).collect::<Vec<_>>();
+            match words(was) == words(is) {
+                true => "the statuses as they stood",
+                false => "a status changed",
+            }
+        }
         _ => "no arm read",
     }
 }
@@ -428,7 +435,7 @@ const KINDS: [&str; 18] = [
 /// **The six kinds of item 5530** (`docs/RECGAME.md` §214.6), which the
 /// next mint carries beside [`KINDS`]. A list of their own: the two filed
 /// files hold none of them, and their pins are [`KINDS`]' rows.
-const SIX: [&str; 0] = [];
+const SIX: [&str; 1] = ["chat_set"];
 
 /// The works' order in a round: one building placed or one technology.
 const WORKS_AFTER: i32 = 40;
@@ -886,6 +893,9 @@ fn casters(s: &sim::Sim) -> Vec<i16> {
 /// kinds of item 5530, each in a round's frames that rule leaves free and
 /// only on a state where the order acts.
 ///
+/// - `chat_set`: the word toward the lowest slot at peace or at war, stepped
+///   0, 1, 2, 0 a round as the overview's button steps it. Slot 0's own
+///   word stays 0, which its ping asks.
 fn six_orders(s: &sim::Sim, frame: i32, capital: i16) -> Vec<Order> {
     use super::held_fought::{nearest_enemy_city, soldiers};
     use super::held_out::ROUND_EVERY;
@@ -900,6 +910,18 @@ fn six_orders(s: &sim::Sim, frame: i32, capital: i16) -> Vec<Order> {
     let slots = || (1..s.leaders.defeated.len()).filter(live);
     let foe = || nearest_enemy_city(s, home);
     match at {
+        CHAT_SET_AFTER => slots()
+            .find(|&p| !s.is_ally(0, p as u8))
+            .map(|p| {
+                let mut status = [0; 8];
+                for (k, w) in status.iter_mut().enumerate() {
+                    *w = s.chat_status(0, k as u8) as u8;
+                }
+                status[p] = (status[p] + 1) % 3;
+                (frame, 0, vec![Command::ChatSet { status }])
+            })
+            .into_iter()
+            .collect(),
         _ => Vec::new(),
     }
 }
@@ -1390,7 +1412,7 @@ mod tests {
     }
 
     /// The arm each of [`SIX`] is sent for.
-    const SIX_ARMS: [(&str, &str); 0] = [];
+    const SIX_ARMS: [(&str, &str); 1] = [("chat_set", "a status changed")];
     /// The walk's length.
     const SIX_FRAMES: i32 = 12_000;
 
