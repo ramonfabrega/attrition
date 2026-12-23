@@ -18344,15 +18344,15 @@ So the ceiling of what a mint can add without a new arm is **19**, 31 to 50, and
 
 ### 214.6 The six arms of item 5530
 
-*Item 5530, 2026-12-23. The stream carries all six; ~~none is minted by our client or~~ our client mints `eject_all`,
-`scramble` and `stop_spell` since item 5564 (`docs/CLIENT_INPUT.md` §128), and none is minted by the rule of §215 yet, so
-the count of §214 does not move.*
+*Item 5530, 2026-12-23. The stream carries all six; ~~none is minted by our client or by the rule of §215 yet~~ our client
+mints `eject_all`, `scramble` and `stop_spell` since item 5564 (`docs/CLIENT_INPUT.md` §128), and the rule sends all six
+(§214.7). No scored game holds one yet, so the count of §214 does not move.*
 
 | kind | the action | what backs it |
 |---|---|---|
 | `chat_set` | `Sim::process_chat_set` | the handler on a packet, 3 rows (`docs/LEADERS.md` §9.7) |
 | `ping` | `Sim::process_ping`; it needs the chat line's `HELP`, which the stream delivers too | the handler on a packet, 13 rows |
-| `siege_attack` | `Sim::group_action_siege_attack`, new | one reading of `Group::action_siege_attack@00706ff0`, and a unit test |
+| `siege_attack` | `Sim::group_action_siege_attack`, new | ~~one reading of~~ `Group::action_siege_attack@00706ff0` run on a packet (§214.7), and two unit tests |
 | `eject_all` | `Sim::action_eject_all`; `Sim::boat_eject_all` for a group of units | `docs/GOLDEN.md` §21 for the buildings |
 | `scramble` | `Sim::group_action_scramble` | `docs/GOLDEN.md` §159 |
 | `stop_spell` | `Sim::group_action_stop_spell`, one command a package | `docs/GOLDEN.md` §160 |
@@ -18361,10 +18361,56 @@ the count of §214 does not move.*
 group on the stack. That one takes `action_attack` with `mandatory` 1, and what is left takes `action_guard` on its
 leader. With no siege the whole group attacks.
 
-**Not established**: `siege_attack` on the original's own state; an `eject_all` with `back_to_work`, or on another
+**Not established**: ~~`siege_attack` on the original's own state~~ (§214.7); an `eject_all` with `back_to_work`, or on another
 player's building (the stream skips both by name); a group of units ejecting by a person's order.
 
+### 214.7 Their places in the human's rule
+
+*Item 5563, 2026-12-23. `diff::held_orders::six_orders`, beside §215's `every_order`. Nothing is minted for the original
+and nothing taken: every effect here is our own walk's, on §215.1's lobby. Item 5531 mints from the rule.*
+
+**The rule carries 24 kinds, §215.3's eighteen and these six, and one walk to 24,000 holds them all** (1,032 packages).
+The two filed files keep the eighteen's list (`KINDS`) and their pins: they are read off the file and never walked. "Parts"
+is the twin of §215.2.
+
+| kind | its frame in a round of 600, and the state it asks for | packages | first | parts | the arm |
+|---|---|---|---|---|---|
+| `chat_set` | 420; the lowest slot that is no ally, its word stepped 0, 1, 2, 0 | 38 | 1020 | 1021 | a status changed 38 |
+| `ping` | 470, ten behind a chat line's `HELP`; the enemy city the war goes to | 36 | 2270 | 2271 | an ally's army sent 36 |
+| `eject_all` | 500; the first building with a garrison, no Airbase, ten rounds of fifteen | 4 | 8900 | 8901 | the garrison sent out 4 |
+| `scramble` | 320, odd rounds; the Airbases that hold a full plane | 8 | 5720 | 5721 | a plane sent 8 |
+| `stop_spell` | 482, two behind a To Arms of one Citizen | 38 | 1082 | 1083 | a cast stopped 38 |
+| `siege_attack` | 560; the army when it holds siege and others, at that city | 27 | 7760 | 7761 | the siege attacks, the rest guards 17; the siege walks up, the rest guards 10 |
+
+- **`the_six_orders_act_by_the_arm_they_are_sent_for`** walks the 24,000 frames and holds each kind's arm and that its twin
+  parts. It pins no frame: a mechanic built later moves them.
+- **To Arms is the craft**, because two chapters hold it against the original (`docs/GOLDEN.md` §48, §49) and its job time
+  is 5. The rule's first draft took any untargeted craft and sent packs, which an engine's own orders lay as well.
+- **An `eject_all` clears the bell.** Sent behind every alarm it left `alarm` no all-clear (seven bells of seven), so five
+  rounds of fifteen send none.
+- **`trade` was carried by luck.** A free Caravan takes an open pair within a few frames, and the rule asked on one frame
+  of 600: a walk with the six sent none in 38 rounds, each pair refused. It now asks every frame past 80 until one is
+  sent, once a round: 9 routes, the first on 10,084.
+- **The ten `siege_attack`s that walk** are groups whose one siege unit is an MLRS (`TypeIndex` 273).
+
+**`siege_attack` on the original's own state** (`tools/recomp/siege_attack.py`): the function entered whole on run1007b's
+group 65, slot 1's, 2 siege (97 and 99) and 30 others, at building 0/2000. Its two callees are read at their entry.
+
+| the list | `action_attack` | `action_guard` |
+|---|---|---|
+| as it stands, `… 99, 97` | the stack's group, `97, 99`; mandatory 1, queue 2 | its own, the 30 in order, on 97 |
+| reversed, `97, 99, …` | the stack's, `99, 97` | its own, the 30 in order, on 99 |
+| the siege alone | the stack's, both | its own, empty |
+| the rest alone | its own, the 30 | not called |
+
+Ours splits the same, and `a_siege_attack_takes_its_engines_last_first` holds the order.
+
+**Not established**: what the original does with any of the six on a game of the rule; whether its `action_attack` sends
+an MLRS on a move (the callees were read at their entry alone); whether the window offers each on the state it is sent on.
+
 ## 215. The human who gives every order
+
+*Since item 5563 the rule sends six more (§214.7); this section is the two filed files'.*
 
 *Item 5522, 2026-12-22: a mint and a prediction. The original has played it since (run2866, §215.6). Every effect in
 §215.3 is our own walk's. The rule and its pins are `diff::held_orders`.*
@@ -18451,9 +18497,10 @@ the same slot, for the proposal that is left.
 | `declare` | war 9 |
 
 **The table is the mint's walk.** With item 5558's refusal our game leaves the mint's at 5,681, as the original's does, and
-later packages name other objects (§219.1). Now: `patrol` given 12, the air arm 23; `form` 11 and 6, not formed 18; `halt`
-all dropped 31, an order kept 4; `attack_ground` the ground arm 27, the air arm 4, nobody 3; `launch_patrol` sent 16, none
-ready 16; `flight` 2 and 30. Every kind still enters the arm it was sent for at least once; the pins hold these counts.
+later packages name other objects (§219.1). Now, with item 5559's march (§220): `patrol` given 16, the air arm 19; `form`
+14 and 6, not formed 15; `halt` all dropped 30, an order kept 5; `attack_ground` the ground arm 32, the air arm 1, nobody
+1; `launch_patrol` sent 20, none ready 12; `flight` 8 and 24. **Every kind but `trade` still enters the arm it was sent
+for at least once**: the one `trade`, on 22,880, orders nobody in our game. The pins hold these counts.
 
 `reject` first parts on 3,847: `leaders` 3's `counteroffer[0]`, 0 with it and 1 without. **Prediction: our game is not over
 at 24,000.** The original has not played this file.
@@ -18637,7 +18684,7 @@ writes the section in the stub's place.
 `units`, `groups`, `guys` and `world` together, on 6,701 in run2866 and on 7,901 in run2877: item 5559, off run2885 and
 run2884. In both files the package of the frame before is the human's `patrol` to (46,944, 10,080), `queued` 2, on a group
 of 30 and of 29. This item read no ranges there. In ours 28 of the first file's 35 `patrol`s and 23 of the
-second's take the air arm; whether these two are among them was not read.
+second's take the air arm; ~~whether these two are among them was not read~~ both are (§220).
 
 ### 219.2 What is not established
 
@@ -18648,12 +18695,62 @@ second's take the air arm; whether these two are among them was not read.
   `aggression` set at peace goes to the demand arm or to `6bed39`. The way round is `6be4d8`, a scenario's fixed diplomacy
   (`semaphore[1] & 0x10` or `semaphore[2] & 2`, and a setting), not carried.
 
-## 220. Reserved for the next item on the parity track
+## 220. A patrol given to planes and walkers marches the walkers
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+*Item 5559, 2026-12-23. Against run2866 and run2885 (item 5522's file), run2877 and run2884 (item 5529's). Pinned by
+`diff::held_orders`: `the_orders_file_scores_as_pinned`, `the_second_orders_file_scores_as_pinned`.*
+
+**Both files part first later: 6,701 -> 7,809 on run2866 and 7,901 -> 8,344 on run2877.** Both sides take the same arm of
+`Group::action_patrol@007030c0`: the group holds planes, so the call goes to `Group::action_air_patrol@007029d0`. The
+original's splits the group there and marches the members that are no planes. Ours gave them nothing.
+
+| state | the record | ours, base | ours, built | the original |
+|---|---|---|---|---|
+| 7,901 | `units` 22, `orders.count`; `orders_x`, `orders_y` | 0; 47,736, 10,584 | as the original | 1; 46,968, 10,104 |
+| 7,901 | `groups` 6, `role`, `speed` | 0, 0 | as the original | 1400066, 22 |
+| 6,701 | `units` 22, the path's length | 6 | as the original | 24 |
+| 6,701 | `groups` 3, `role`, `speed` | 0, 0 | as the original | 1400066, 22 |
+| 7,899 to 8,149 | every range of the twelve lines (run2884) | parts from 7,901 | 0 | |
+| 6,699 to 6,949 | the same (run2885) | parts from 6,701 | 0 | |
+
+- **The split** (`702b48`, `702be4`): each member in use is `Group::add`ed to one of two groups on the stack, the planes'
+  (vslot `+0xc0`) and the others'. Both are cleared records that take this group's `id` and `facing` and nothing else.
+  When the others' is not empty, the planes' runs `action_air_patrol` again and the others' takes
+  `action_move_to(x, y, queue, 0, 0, MOVE_TO, 0, −1, −1, 0)`: a march, not a patrol.
+- **The march is not the record's.** Its orders carry the group's `id` with the copy's `order_num`, 0. The copy's `ox`,
+  `o_angle`, `form` and slot table go with it. The group's own record keeps its list, planes included, and its
+  `order_num`; its `form` is the −1 `action_patrol` wrote. `role` and `speed` arrive when a marching member's next step
+  reads the group.
+- **`facing` is written back from the copy**: the group's own, or 0 where the march split again (a member at sea or
+  inside a host, `action_move_near@00704990`) and cleared the copy.
+- **The members.** 19 of slot 0's units part on 7,901 (17 of the 29 named) and 28 on 6,701 (26 of the 30).
+
+In this crate a `Group` carries the two words as `scratch`, and every read of its record finds the cleared one.
+
+### 220.1 The next leaves
+
+Items 5567 (7,809) and 5568 (8,344). Printed by this item off the driver's two takes, run2889 (7,805 to 8,059) and run2888
+(8,340 to 8,594); neither is built.
+
+| state | the record | ours | the original |
+|---|---|---|---|
+| 7,809, item 5522's file | `leaders` 3: `aggression[0]`, `counteroffer[0]`, `agendas[0]` | 1, 1, 0 | 0, 0, 8 |
+| 7,809 | `leaders` 3, `dip[0]`: `agree`, `treaty` | 0, −1 | 1, 1 |
+| 7,809 | `leaders` 0: `dip[3].treaty`, `agendas[3]`, `got_diplo_message` | −1, 0, 4,864 | 1, 4, 7,808 |
+| 8,344, item 5529's file | `units` and `guys`, unit `0/78` (an MLRS, `TypeIndex` 273), `des_turret_angles[0]` | 1195190272 | 1180837888 |
+
+- **7,809, item 5567: the original acted.** On 7,808 slot 3 offers slot 0 a treaty and ours does not; `leaders` alone parts. The
+  package of that frame is the human's `queue_up` of type 59 on `0/2006`; nothing here ties it to the offer.
+- **8,344, item 5568: both sides aim the turret, 1.2° apart**, and every other field of the figure agrees. The nearest package is a
+  `flight` 144 frames before.
+
+### 220.2 What is not established
+
+- **The `QUEUE_LAST` append** of `action_air_patrol`, one more point on a plane's patrol: not built. The two
+  files' patrols are all `queued` 2, `QUEUE_NEW`.
+- `facing` 0 after a second split: one reading and a fixture. Whether a scored file enters it was not counted.
+- The copy's `(ox, oy)` of (0, 0), which a leader within `0x180` of the map's corner answers as its place: one reading
+  and a fixture.
 
 ## 221. Reserved for the next item on the parity track
 

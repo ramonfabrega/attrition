@@ -159,7 +159,7 @@ impl Sim {
     /// SEAM: the tribe and graft substitutions (the head's and To Arms'
     /// `tribe_can_type`), and every other craft's own case; the Spy's three
     /// and the General's and the Militia's have none.
-    pub(crate) fn spell_castable(&self, s: i32, u: usize) -> bool {
+    pub fn spell_castable(&self, s: i32, u: usize) -> bool {
         let Some(d) = self.spell(s) else {
             return false;
         };

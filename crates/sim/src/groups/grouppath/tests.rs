@@ -53,6 +53,7 @@ fn stack(who: Player, list: &[usize]) -> Group {
         who,
         army: None,
         pushed: None,
+        scratch: None,
         list: list.to_vec(),
     }
 }

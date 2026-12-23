@@ -1975,12 +1975,7 @@ impl Sim {
         let (Some(&first), Some(&last)) = (units.first(), units.last()) else {
             return;
         };
-        let mut g = crate::groups::group::Group {
-            who,
-            army: None,
-            pushed: None,
-            list: Vec::new(),
-        };
+        let mut g = crate::groups::group::Group::stack(who);
         self.group_add(&mut g, first);
         self.group_add(&mut g, last);
         // `Groups::push_group(who, who, &g, 1)` — forced, so a group of
