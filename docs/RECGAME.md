@@ -18852,7 +18852,8 @@ node 4 of piece 575, the Arab MLRS (273, land). run2906's packet stores both:
   `the_arab_mlrs_and_the_last_armed_caravan_have_their_nodes` (sim).
 
 **Not established**: what parts row 2024 on 11,521 and run2877's file on 11,457, for which no ranges are on disk; and the
-nodes of the four pieces that still lack one (339, 340, 492, 1576; parked 5007a), which no scored game asks for.
+nodes of the eight turreted pieces `the_turreted_pieces_with_no_node_are_counted` still lists (313, 339, 340, 492, 1576,
+1737, 6559, 6911; the MLRS's last two among them), which none of these nine files asks for.
 
 ## 223. The thirty-ninth: the human who gives every order, on eight lobbies
 
@@ -18911,8 +18912,8 @@ never sent there.
 | `alarm` | the bell, the all-clear | 5, 2 | 2, 1 | 2, 1 | 5, 2 | 6, 1 | 6, 1 | 5, 2 | 5, 2 |
 | `recall` | the rally cleared | 7 | 3 | 3 | 7 | 7 | 7 | 7 | 7 |
 | `trade` | a route given | 7 | 3 | 6 | 26 | 11 | 11 | 8 | - |
-| `launch_patrol` | a plane sent, none ready | 7, 25 | 2, 9 | 4, 6 | 5, 27 | - | 5, 27 | - | - |
-| `flight` | a plane sent, none ready | 5, 27 | 2, 9 | 2, 8 | 0, 32 | - | 0, 32 | - | - |
+| `launch_patrol` | a plane sent, none ready | 7, 25 | 2, 9 | 4, 6 | 5, 27 | - | ~~5, 27~~ 4, 28 (§222) | - | - |
+| `flight` | a plane sent, none ready | 5, 27 | 2, 9 | 2, 8 | 0, 32 | - | ~~0, 32~~ 1, 31 (§222) | - | - |
 | `treaty` | asked | 28 | 12 | 11 | 28 | 28 | 28 | 24 | 12 |
 | `tribute` | offered | 9 | 4 | 4 | 9 | 9 | 9 | 7 | 1 |
 | `accept` | committed | 27 | 10 | 10 | 27 | 27 | 27 | 21 | 3 |
@@ -18922,7 +18923,7 @@ never sent there.
 | `declare` | war, refused | 9, 0 | 4, 0 | 2, 0 | 6, 0 | 9, 0 | 9, 0 | 0, 8 | 1, 8 |
 | `chat_set` | a status changed | 38 | 17 | 16 | 38 | 38 | 38 | 38 | 38 |
 | `ping` | an ally's army sent, nobody | 36, 0 | 15, 0 | 14, 0 | 36, 0 | 36, 0 | 35, 1 | 24, 3 | 4, 0 |
-| `eject_all` | the garrison sent out | 4 | 3 | 3 | 6 | 8 | 4 | 6 | 6 |
+| `eject_all` | the garrison sent out | 4 | 3 | 3 | 6 | 8 | ~~4~~ 3 (§222) | 6 | 6 |
 | `scramble` | a plane sent | 8 | 3 | 3 | 5 | - | 7 | - | - |
 | `stop_spell` | a cast stopped | 38 | 17 | 16 | 38 | 38 | 38 | 38 | 38 |
 | `siege_attack` | the siege attacks, it walks up | 16, 9 | 6, 0 | 5, 0 | 12, 3 | - | 20, 5 | - | - |

@@ -344,6 +344,7 @@ pub(crate) const THIRTY_NINTH_ARMS: [Arms; 8] = [
         ("stop_spell", &[("a cast stopped", 38)]),
     ],
     // row 2029
+    // Item 5568: the walk moved past 6919, and three packages with it.
     &[
         ("patrol", &[("a patrol given", 35)]),
         ("form", &[("formed, the patrol kept", 35)]),
@@ -354,9 +355,9 @@ pub(crate) const THIRTY_NINTH_ARMS: [Arms; 8] = [
         ("trade", &[("a route given", 11)]),
         (
             "launch_patrol",
-            &[("no plane ready", 27), ("a plane sent", 5)],
+            &[("no plane ready", 28), ("a plane sent", 4)],
         ),
-        ("flight", &[("no plane ready", 32)]),
+        ("flight", &[("no plane ready", 31), ("a plane sent", 1)]),
         ("treaty", &[("asked", 28)]),
         ("tribute", &[("offered", 9)]),
         ("accept", &[("committed", 27)]),
@@ -371,7 +372,10 @@ pub(crate) const THIRTY_NINTH_ARMS: [Arms; 8] = [
         ("declare", &[("war", 9)]),
         ("chat_set", &[("a status changed", 38)]),
         ("ping", &[("nobody sent", 1), ("an ally's army sent", 35)]),
-        ("eject_all", &[("the garrison sent out", 4)]),
+        (
+            "eject_all",
+            &[("the garrison sent out", 3), ("nobody inside", 1)],
+        ),
         ("scramble", &[("a plane sent", 7)]),
         ("stop_spell", &[("a cast stopped", 38)]),
         (

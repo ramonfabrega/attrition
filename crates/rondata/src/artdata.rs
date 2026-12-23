@@ -4568,6 +4568,7 @@ mod tests {
     /// game that fields the piece reads its row (`get_position.py …
     /// entries <piece>`). Made to fail with the Mahout's piece 212 out of
     /// `NODES`.
+    /// Twelve until item 5568 read 4234's and 575's off run2906's packet.
     #[test]
     fn the_turreted_pieces_with_no_node_are_counted() {
         use sim::units::anim::{PIECES_PER_AGE, PIECES_PER_GENDER, PIECES_PER_STYLE};
@@ -4611,11 +4612,9 @@ mod tests {
         assert_eq!(
             missing,
             [
-                (60, 4234, 4),
                 (190, 492, 4),
                 (218, 1576, 4),
                 (273, 6559, 4),
-                (273, 575, 4),
                 (273, 6911, 4),
                 (363, 313, 4),
                 (379, 1737, 4),
