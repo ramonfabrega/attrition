@@ -218,6 +218,57 @@ fn the_end_window_s_opening_sends_the_open_line() {
     assert!(d.app.issued.is_empty(), "issued {:?}", d.app.issued);
 }
 
+/// **A line open in a diplomacy screen as the game ends is dropped**
+/// (item 5552, `docs/CLIENT_INPUT.md` §122.1, F41; reader C's C4).
+/// `EndGameWin::exec@0083bcc0`'s loop (:70 to :74) calls each modal
+/// window's `on_modal_end`, and the two screens' is the empty function:
+/// `ChatBox`'s alone sends. The rows are `pass-1233/c/screen_end.py`'s on
+/// run2821's packet, nothing sent on both screens, and the plain box's
+/// (§109.2) beside them, which sends. The same line's own Enter sends on
+/// all three. **Red first**: both screens sent `hi`.
+#[test]
+fn a_line_in_a_diplomacy_screen_is_dropped_as_the_game_ends() {
+    use rondata::commands::Command;
+    for (screen, by, sent) in [
+        ("the overview", "the end", 0),
+        ("the negotiation", "the end", 0),
+        ("the plain box", "the end", 1),
+        ("the overview", "its Enter", 1),
+        ("the negotiation", "its Enter", 1),
+        ("the plain box", "its Enter", 1),
+    ] {
+        let Some(mut d) = Driver::game() else {
+            return;
+        };
+        d.tick(0);
+        d.tick(100);
+        match screen {
+            "the overview" => d.app.diplomacy.open(),
+            "the negotiation" => d.app.diplomacy.negotiate(1),
+            _ => {}
+        }
+        for k in [named(NamedKey::Enter), ch("h"), ch("i")] {
+            d.key(k);
+        }
+        assert_eq!(d.app.input.line.as_deref(), Some("hi"), "{screen}");
+        if by == "its Enter" {
+            d.key(named(NamedKey::Enter));
+        }
+        d.app.world.runner.sim_mut_for_a_test().resign(0);
+        d.tick(200);
+        assert!(d.app.end.open && !d.app.diplomacy.open, "{screen}, {by}");
+        assert!(
+            d.app.input.line.is_none(),
+            "{screen}, {by}: the line stands"
+        );
+        let chats = d.app.minted.iter().chain(&d.app.issued);
+        let chats = chats
+            .flat_map(|(_, _, cmds)| cmds)
+            .filter(|c| matches!(c, Command::Chat { .. }));
+        assert_eq!(chats.count(), sent, "{screen}, {by}: {:?}", d.app.issued);
+    }
+}
+
 /// What `tools/recomp/key_window.py` printed on run1164's packet (item
 /// 5458, `docs/CLIENT_INPUT.md` §98.2): one code a row, in its order —
 /// the states none, the console, the end window, both, each over Escape,
@@ -706,6 +757,146 @@ fn f10_and_escape_reopen_the_end_window_of_a_decided_game() {
         d.up(named(NamedKey::F10));
         assert_eq!((d.app.end.open, d.app.input.menu), want, "{defeated}");
     }
+}
+
+/// **The end window's title is the console's leader's, the victory's for
+/// one neither winner nor beaten** (item 5552, `docs/CLIENT_INPUT.md`
+/// §122.2; reader C's C9). `EndGameWin::exec@0083bcc0` writes mode 1 on the
+/// leader's `0x40` alone and `on_redraw@0083b160` :110 draws
+/// `title_victory` on mode 0; the modes are `pass-1233/c/seat_end.py`'s on
+/// run1164's packet. The game decided, the console seated by an F key and
+/// F10 opening the window. **Red first**: leader 1 read GAME OVER.
+#[test]
+fn the_end_window_s_title_is_the_console_s_leader_s() {
+    let Some(mut d) = over() else {
+        return;
+    };
+    d.tick(200);
+    let title = |d: &Driver| {
+        crate::playfeel::endgame_headline(d.app.world.runner.sim(), d.app.input.player).map(|h| h.0)
+    };
+    for (seat, key, beaten, won, says) in [
+        (0, NamedKey::F1, true, false, "DEFEAT"),
+        (1, NamedKey::F2, false, true, "VICTORY"),
+        (1, NamedKey::F2, true, false, "DEFEAT"),
+        (1, NamedKey::F2, false, false, "VICTORY"),
+        (0, NamedKey::F1, false, false, "VICTORY"),
+    ] {
+        let sim = d.app.world.runner.sim_mut_for_a_test();
+        sim.leaders.defeated[usize::from(seat)] = beaten;
+        sim.leaders.endgame[usize::from(seat)].won = won;
+        assert!(sim.game_over(), "the game is decided");
+        if d.app.end.open {
+            d.key(named(NamedKey::Escape));
+        }
+        d.key(named(key));
+        assert_eq!(d.app.input.player, seat, "{key:?}");
+        d.key(named(NamedKey::F10));
+        assert!(d.app.end.open, "F10 opened no window");
+        assert_eq!(title(&d), Some(says), "seat {seat} {beaten} {won}");
+    }
+}
+
+/// **Ctrl Q's question over the end window has the keys** (item 5552,
+/// `docs/CLIENT_INPUT.md` §122.4, F38; reader C's C8). The key's road
+/// through the `~` console to `Options::exec@007188c0`'s `OPTION_QUIT` is a
+/// run (`pass-1233/c/ctrlq_end.py`, live and decided alike); that the
+/// question then has the keys ahead of the window under it is a **reading**
+/// (`Window::get_key_window@00a4f5b0` :13 to :26), and so are the rows of
+/// these chains, a step a row: what stands after it, `c` the console, `q`
+/// the question, `e` the end window, `m` the menu, `p` the page. **Red
+/// first**: Escape examined the map and left the question up, and F10 did
+/// not release it.
+#[test]
+fn ctrl_q_s_question_has_the_keys_over_the_end_window() {
+    let quit = "ctrl+q";
+    let chains: [&[(&str, &str)]; 6] = [
+        // The question answered no, the end window as it stood; then its own.
+        &[
+            ("~", "ce"),
+            (quit, "cqe"),
+            ("escape", "qe"),
+            ("escape", "e"),
+            ("escape", ""),
+        ],
+        // `EndGameWin::exec` again, its loop releasing the question; the
+        // console keeps Space, and the end window's focus is cleared by it.
+        &[
+            ("~", "ce"),
+            (quit, "cqe"),
+            ("f10", "ce"),
+            ("space", "ce"),
+            ("escape", "e"),
+            ("space", "e"),
+        ],
+        // Answered yes.
+        &[("~", "ce"), (quit, "cqe"), ("escape", "qe"), ("enter", "p")],
+        // No other key is the question's, nor the end window's, nor the game's.
+        &[
+            ("~", "ce"),
+            (quit, "cqe"),
+            ("escape", "qe"),
+            ("space", "qe"),
+            ("tab", "qe"),
+            ("f10", "qe"),
+            ("a", "qe"),
+            ("~", "qe"),
+            ("shift+escape", "qe"),
+            ("shift+enter", "qe"),
+            ("ctrl+enter", "qe"),
+            ("escape", "e"),
+        ],
+        // Asked twice, it is one question.
+        &[
+            ("~", "ce"),
+            (quit, "cqe"),
+            (quit, "cqe"),
+            ("escape", "qe"),
+            ("escape", "e"),
+        ],
+        // `~` hides the console as Escape does.
+        &[("~", "ce"), (quit, "cqe"), ("~", "qe"), ("escape", "e")],
+    ];
+    let mut parted = Vec::new();
+    for chain in chains {
+        let Some(mut d) = Driver::game_with(&["--cheat-keys"]) else {
+            return;
+        };
+        d.tick(0);
+        d.tick(100);
+        d.app.world.runner.sim_mut_for_a_test().resign(0);
+        d.tick(200);
+        // The end window hears no `~`: Examine Map, `~`, and F10 put the
+        // console over the window.
+        d.key(named(NamedKey::Escape));
+        let mut said = String::new();
+        for &(key, want) in chain {
+            super::console::press(&mut d, key);
+            if said.is_empty() {
+                super::console::press(&mut d, "f10");
+            }
+            let i = &d.app.input;
+            let stands = [
+                (i.console, 'c'),
+                (i.quitting, 'q'),
+                (d.app.end.open, 'e'),
+                (i.menu, 'm'),
+                (d.app.page.is_some(), 'p'),
+            ];
+            let stands: String = stands.iter().filter(|s| s.0).map(|s| s.1).collect();
+            said += &format!("{key}: {stands} ");
+            if stands != want {
+                parted.push(format!("{said}, for {want}"));
+                break;
+            }
+        }
+        assert!(d.app.issued.is_empty(), "issued {:?}", d.app.issued);
+    }
+    assert!(
+        parted.is_empty(),
+        "{} of 6 chains part: {parted:#?}",
+        parted.len()
+    );
 }
 
 /// **C4 (item 5526, `docs/CLIENT_INPUT.md` §119.2)**: a decided game, the

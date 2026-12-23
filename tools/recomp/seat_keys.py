@@ -6,6 +6,7 @@
 """seat_keys.py — alt and a nation's digit, and an F key in a revealed game, on a packet.
 
     uv run tools/recomp/seat_keys.py <install> <frame-snapshot.bin> <out.tsv>
+    uv run tools/recomp/seat_keys.py <install> <frame-snapshot.bin> <out.tsv> --under <seat>
 
 Item 5523's oracle (`docs/CLIENT_INPUT.md` §116.7): `Console::on_key_down@
 007cc210(key)` run whole, as `recall_keys.py` runs it, for the two arms its table
@@ -21,6 +22,12 @@ did not reach. The seat is slot 1's, the game's one human, a pick armed.
   or gone (`0x10`), and a tournament's bits with each;
 - **home**: the seat back from a computer's console: alt and each digit, and an
   F key whose slot of leader 0's holds that leader's group or is empty.
+
+- **--under** (item 5552, §122.3, the pass's `fkey_end.py` with the seat an
+  argument): the end window `Window::modal`, with the `~` console the key capture
+  and without, each key through `get_key_window` and `Window::on_key`, and a
+  digit's character through `on_char`. The last column says whether
+  `Console::on_key_down` was entered.
 
     case world key | who play mode mode_data spot group(who:members) camera sounds package stop
 
@@ -43,13 +50,64 @@ from recall_keys import (A, ADD_MESSAGE, CAMERA, C, DRAGGING, HOT, HOT_SIZE, LEA
 from right_drag import FLAGS_AT, INIT_THREAD_NOTIFY, PLAYER_SIZE, PLAYERS_AT, RET, SOUND_PLAY, SOUND_STUB, Seat  # noqa: E402
 
 WHO, MET, ISSUE_HALT, OPT = 1, 0x94, 0x70AD70, 0x7C
+GET_KEY_WINDOW, ON_KEY, ON_CHAR = 0xA4F5B0, 0xA54EF0, 0xA54EC0
+WINDOW_GLOBALS = {"?key_capture@Window@@2PAV1@A": "capture", "?modal@Window@@2PAV1@A": "modal",
+                  "?modal_count@Window@@2HA": "count", "?focus@Window@@2PAV1@A": "focus",
+                  "?console_win@MiscAccess@@2PAVConsoleWin@@A": "console", "?end_game_win@@3VEndGameWin@@A": "end"}
+WINDOW_FLAGS, TRANSLATE_IMPORT = 8, 0xC8DC78
 MEMBERS, OWNER, INFO_FLAGS = 0x8CC, 0x4A, 0x20
 
 
+def under_the_console(install, s, rig, run, world, empty, no_slots, rows):
+    """`--under`'s cases: the keys as the message pump hands them out."""
+    from unicorn import UC_HOOK_CODE
+    g, m = {}, s.mem
+    with open(install + "/sbl/rise_z.map", encoding="latin-1") as f:
+        for line in f:
+            p = line.split()
+            if len(p) >= 3 and p[1] in WINDOW_GLOBALS:
+                g[WINDOW_GLOBALS[p[1]]] = int(p[2], 16)
+    console, end, at = m.u32(g["console"]), g["end"], rig.step4.FRAME_STACK + 0x1000
+    word = lambda v: struct.pack("<I", v & 0xFFFFFFFF)  # noqa: E731
+    ask = b"\xb8" + word(GET_KEY_WINDOW) + b"\xff\xd0\x89\xc1"
+
+    def pump(vk, ch):
+        code = ask + b"\x6a\x01\x68" + word(vk) + b"\xb8" + word(ON_KEY) + b"\xff\xd0"
+        if ch:
+            code += ask + b"\x68" + word(ch) + b"\xb8" + word(ON_CHAR) + b"\xff\xd0"
+        return [(at, code + b"\xc3"), (at + 0x80, b"\x31\xc0\xc2\x08\x00"), (TRANSLATE_IMPORT, word(at + 0x80))]
+
+    asked = []
+    rig.uc.hook_add(UC_HOOK_CODE, lambda *_: asked.append(1), begin=ON_KEY_DOWN, end=ON_KEY_DOWN)
+    keys = [(f"F{k + 1}", 0x70 + k, 0) for k in range(8)] + [("ctrl F2", 0x71 | C, 0), ("shift F3", 0x72 | S, 0)]
+    keys += [(f"alt {d}", 0x30 + d | A, 0x30 + d) for d in range(4)]
+    for name, sem in (("live", 0), ("decided", 0x40), ("reveal", 2)):
+        for capture in (console, 0):
+            for key, vk, ch in keys:
+                asked.clear()
+                run("end window open", f"{name}, capture {'console' if capture else 'none'}", key, at, 0, [],
+                    world(sem=sem) + empty + no_slots + pump(vk, ch) + [
+                        (g["capture"], word(capture)), (g["modal"], word(end)), (g["count"], word(1)), (g["focus"], word(0)),
+                        (console + WINDOW_FLAGS, word(m.u32(console + WINDOW_FLAGS) & ~0x19 | bool(capture))),
+                        (end + WINDOW_FLAGS, word(m.u32(end + WINDOW_FLAGS) & ~0x19 | 1))])
+                rows[-1] += "\t" + ("asked" if asked else "never asked")
+
+
+def written(out, rows, bad):
+    with open(out, "w") as f:
+        f.write("\n".join(rows) + "\n")
+    print(f"{len(rows)} rows to {out}; {bad} run(s) that did not return")
+    return 1 if bad else 0
+
+
 def main(argv):
-    if len(argv) != 3:
+    global WHO
+    under = len(argv) == 5 and argv[3] == "--under"
+    if len(argv) != 3 and not under:
         sys.exit(__doc__)
-    install, packet, out = argv
+    install, packet, out = argv[:3]
+    if under:
+        WHO = int(argv[4])
     from unicorn import UC_HOOK_CODE
     from unicorn.x86_const import UC_X86_REG_ESP
     s = Seat(install, packet, WHO)
@@ -108,6 +166,12 @@ def main(argv):
             "%g,%g" % struct.unpack("<ff", cam), " ".join(sounds) or "-", pack[2:2 + size].hex() or "-",
             "" if "the frame returned" in stop else stop))))
 
+    empty = body(WHO, [1])
+    no_slots = [(hot + i * HOT_SIZE + 0xC, struct.pack("<i", 0)) for i in range(144)]
+    no_slots += [(hot + i * HOT_SIZE + 0x9D8, struct.pack("<i", 0)) for i in range(144)]
+    if under:
+        under_the_console(install, s, rig, run, world, empty, no_slots, rows)
+        return written(out, rows, bad)
     seated = [w for w in range(8) if flags[w] & 1]
     other = next(w for w in seated if w != WHO)
     last = seated[-1]
@@ -116,14 +180,11 @@ def main(argv):
         "unseated": {"flag": {other: 0}}, "human": {"flag": {other: 7}}, "last human": {"flag": {last: 7}},
         "decided": {"sem": 0x40}, "decided, inactive": {"sem": 0x40, "flag": {other: 1}},
         "reveal": {"sem": 2}, "teams": {"sem": 0x80}}
-    empty = body(WHO, [1])
     for name, w in worlds.items():
         for d in range(10):
             run("nation", name, f"alt {d}", ON_KEY_DOWN, s.console, [0x30 + d | A], world(**w) + empty)
     for mod, bits in (("alt shift", A | S), ("alt ctrl", A | C)):
         run("nation", "plain", f"{mod} 1", ON_KEY_DOWN, s.console, [0x31 | bits], world() + empty)
-    no_slots = [(hot + i * HOT_SIZE + 0xC, struct.pack("<i", 0)) for i in range(144)]
-    no_slots += [(hot + i * HOT_SIZE + 0x9D8, struct.pack("<i", 0)) for i in range(144)]
     for name, w in (("plain", {}), ("reveal", {"sem": 2}), ("decided", {"sem": 0x40}),
                     ("reveal, inactive", {"sem": 2, "flag": {other: 1}})):
         for held, slots in (("empty slots", no_slots), ("own slots", [])):
@@ -156,10 +217,7 @@ def main(argv):
             run("home", f"sem {sem:#x}, on {other}", f"alt {d}", ON_KEY_DOWN, s.console, [0x30 + d | A], far)
         for k in range(8):
             run("home", f"sem {sem:#x}, on {other}, empty slots", f"F{k + 1}", ON_KEY_DOWN, s.console, [0x70 + k], far + no_slots)
-    with open(out, "w") as f:
-        f.write("\n".join(rows) + "\n")
-    print(f"{len(rows)} rows to {out}; {bad} run(s) that did not return")
-    return 1 if bad else 0
+    return written(out, rows, bad)
 
 
 if __name__ == "__main__":
