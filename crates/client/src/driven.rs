@@ -1562,6 +1562,7 @@ mod hotkeys;
 mod key_oracle;
 mod keys;
 mod map_right;
+mod modal;
 mod orders;
 mod press;
 mod scroll;

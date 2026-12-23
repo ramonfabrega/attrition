@@ -155,7 +155,11 @@ fn the_end_window_s_opening_sends_the_open_line() {
         "the end window's release sent the line"
     );
     // The file: the recording saves the frames stepped, so its frame
-    // steps first, as the diplomacy screen's drive does.
+    // steps first, as the diplomacy screen's drive does; and none steps
+    // under the end window (item 5575, §129.1), so Examine Map shuts it.
+    assert_eq!(d.app.world.runner.frame(), i64::from(frame));
+    d.key(named(NamedKey::Escape));
+    assert!(!d.app.end.open, "Escape did not examine the map");
     super::step_past(&mut d, i64::from(frame));
     let path = fresh_path("end-chat");
     let last = d.app.world.runner.frame();
@@ -819,16 +823,10 @@ fn ctrl_q_s_question_has_the_keys_over_the_end_window() {
             ("escape", "e"),
             ("escape", ""),
         ],
-        // `EndGameWin::exec` again, its loop releasing the question; the
-        // console keeps Space, and the end window's focus is cleared by it.
-        &[
-            ("~", "ce"),
-            (quit, "cqe"),
-            ("f10", "ce"),
-            ("space", "ce"),
-            ("escape", "e"),
-            ("space", "e"),
-        ],
+        // `EndGameWin::exec` again, its loop releasing the question: a yes
+        // (run, `pass-1234/reader-d/quit_release.py`; item 5575, §129.3).
+        // The console's line is ours' flag alone under the page.
+        &[("~", "ce"), (quit, "cqe"), ("f10", "cp")],
         // Answered yes.
         &[("~", "ce"), (quit, "cqe"), ("escape", "qe"), ("enter", "p")],
         // No other key is the question's, nor the end window's, nor the game's.

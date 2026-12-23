@@ -33,9 +33,15 @@ impl App {
     /// (item 5458, §98): it is `ConsoleWin`, a key capture and never
     /// modal, and nothing on the end window's path writes
     /// `Window::key_capture`.
+    ///
+    /// **Ctrl Q's question, unanswered, is answered yes** (item 5575,
+    /// §129.3): `Popup::on_modal_end@007c13f0`'s case 4 closes alone only
+    /// under `result` < 0, which Escape writes, and else calls
+    /// `issue_quit`, which leaves a solo game at once. So the game goes for
+    /// the page, as [`Self::question_key`]'s Enter does.
     pub(crate) fn end_opened(&mut self) {
         self.input.menu = false;
-        self.input.quitting = false;
+        let unanswered = std::mem::take(&mut self.input.quitting);
         self.modal_holds_mouse();
         let frame = self.world.runner.frame() as i32;
         let viewer = Some(self.input.player);
@@ -60,6 +66,17 @@ impl App {
             self.issue_minted(order);
         }
         self.diplomacy.close();
+        if unanswered {
+            self.question_yes();
+        }
+    }
+
+    /// Ctrl Q's question answered yes: the game is left for the page, and
+    /// an end window under the question goes with it.
+    fn question_yes(&mut self) {
+        self.input.quitting = false;
+        self.end.open = false;
+        self.return_to_lobby();
     }
 
     /// **`Options::exec@007188c0`'s `OPTION_MENU`** (:312 to :323; item
@@ -124,11 +141,7 @@ impl App {
     pub(super) fn question_key(&mut self, key: &Key) {
         let vk = wholekey::virtual_key(key, self.bare_key).unwrap_or(0);
         match wholekey::whole(vk, self.input.mods) {
-            0x0d => {
-                self.input.quitting = false;
-                self.end.open = false;
-                self.return_to_lobby();
-            }
+            0x0d => self.question_yes(),
             0x1b => self.input.quitting = false,
             _ => {}
         }
@@ -194,6 +207,15 @@ impl App {
         } else {
             None
         }
+    }
+
+    /// **Whether a modal window stops the game's steps** (item 5575,
+    /// §129.1): `Game::loop@00591570` :34 to :41 steps nothing in a solo
+    /// game while `Window::modal` is set, but in `Options::mode`'s two
+    /// diplomacy modes. The mode is asked, not which window is modal, so a
+    /// screen that is up plays on whatever stands over it.
+    pub(super) fn window_stops(&self) -> bool {
+        self.modal().is_some() && !self.diplomacy.open
     }
 
     /// The modal window that has the keys: [`Self::modal`], and none for a
