@@ -8860,6 +8860,7 @@ fn a_prune_inside_the_member_walk_skips_the_member_that_slides_under_it() {
         who: 0,
         army: None,
         pushed: None,
+        scratch: None,
         list: ids.clone(),
     };
     assert!(sim.push_group(&mut g, true));
@@ -8905,6 +8906,7 @@ fn the_member_walk_asks_a_member_open_past_its_hits() {
             who: 0,
             army: None,
             pushed: None,
+            scratch: None,
             list: vec![asker, m],
         };
         assert!(sim.push_group(&mut g, true));
@@ -8949,6 +8951,7 @@ fn group_action_attack_s_member_search_takes_the_army_target() {
                 who: 0,
                 army: None,
                 pushed: None,
+                scratch: None,
                 list: vec![me],
             },
         };

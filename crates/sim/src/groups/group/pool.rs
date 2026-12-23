@@ -100,6 +100,7 @@ impl Sim {
             who,
             army: Some(slot),
             pushed: None,
+            scratch: None,
             list: self.ai.armies[who as usize].list[slot].units.clone(),
         }
     }
@@ -111,6 +112,7 @@ impl Sim {
             who: x.who,
             army: None,
             pushed: Some(slot),
+            scratch: None,
             list: x.list.clone(),
         })
     }
@@ -1289,6 +1291,7 @@ impl Sim {
                 who,
                 army: None,
                 pushed: Some(i),
+                scratch: None,
                 list: self.orders.pushed[i].list.clone(),
             },
         }

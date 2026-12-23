@@ -238,6 +238,7 @@ fn a_group_at_a_building_at_its_ceiling_takes_no_ring_draw() {
         who: 1,
         army: None,
         pushed: None,
+        scratch: None,
         list: vec![me],
     };
     sim.group_action_attack(&g, target, true, crate::orders::QueuePos::New, 0);

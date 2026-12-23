@@ -171,7 +171,6 @@ pub(super) const ALIVE: &[Site] = &[
     a("groups/group/actions.rs", "split_move_group", "Group::action_move_near@00704990:159,:217", B), // :1082 s2
     a("groups/group/actions.rs", "group_action_patrol", "Group::action_patrol@007030c0:77 (GroupData::count@00711720:41,:201-207 COUNT_DOMAIN,4)", B), // :1704 s2
     a("groups/group/actions.rs", "group_action_air_patrol", "Group::action_air_patrol@007029d0:151-152 (split pass :87 is B)", N), // :1753 s2
-    a("groups/group/actions.rs", "group_action_air_patrol", "(none)", NC), // :1754 s2
     a("groups/group/actions.rs", "is_in_air_range", "GroupData::is_in_air_range@0070b6b0:34", B), // :1806 s2
     a("groups/group/actions.rs", "group_action_air_attack_ground", "Group::action_air_attack_ground@00703d80:108", N), // :1840 s2
     a("groups/group/actions.rs", "group_action_return", "Group::action_return@006fad40:50", B), // :1896 s2

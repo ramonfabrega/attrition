@@ -614,8 +614,23 @@ pub struct Group {
     /// army and out of any other slot, which is the original's
     /// `UnitData +0x80` pointing at one place.
     pub pushed: Option<usize>,
+    /// A group on the stack that carries another's `id` ([`Scratch`]).
+    /// `None` on every other.
+    pub scratch: Option<Scratch>,
     /// `GroupData::list`, in join order.
     pub list: Vec<usize>,
+}
+
+/// The two words a stack group takes from the group it was split off
+/// (`Group::action_air_patrol@007029d0`, item 5559): the rest of its
+/// record is what `Group::clear@00713e80` leaves, zeroes and a `form` of
+/// -1, and what a move writes on it is dropped with it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Scratch {
+    /// `GroupData +0x4`.
+    pub id: i32,
+    /// `GroupData +0x48`.
+    pub facing: bool,
 }
 
 impl Group {
@@ -625,6 +640,7 @@ impl Group {
             who,
             army: None,
             pushed: None,
+            scratch: None,
             list: Vec::new(),
         }
     }

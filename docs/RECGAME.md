@@ -18451,9 +18451,10 @@ the same slot, for the proposal that is left.
 | `declare` | war 9 |
 
 **The table is the mint's walk.** With item 5558's refusal our game leaves the mint's at 5,681, as the original's does, and
-later packages name other objects (§219.1). Now: `patrol` given 12, the air arm 23; `form` 11 and 6, not formed 18; `halt`
-all dropped 31, an order kept 4; `attack_ground` the ground arm 27, the air arm 4, nobody 3; `launch_patrol` sent 16, none
-ready 16; `flight` 2 and 30. Every kind still enters the arm it was sent for at least once; the pins hold these counts.
+later packages name other objects (§219.1). Now, with item 5559's march (§220): `patrol` given 16, the air arm 19; `form`
+14 and 6, not formed 15; `halt` all dropped 30, an order kept 5; `attack_ground` the ground arm 32, the air arm 1, nobody
+1; `launch_patrol` sent 20, none ready 12; `flight` 8 and 24. **Every kind but `trade` still enters the arm it was sent
+for at least once**: the one `trade`, on 22,880, orders nobody in our game. The pins hold these counts.
 
 `reject` first parts on 3,847: `leaders` 3's `counteroffer[0]`, 0 with it and 1 without. **Prediction: our game is not over
 at 24,000.** The original has not played this file.
@@ -18637,7 +18638,7 @@ writes the section in the stub's place.
 `units`, `groups`, `guys` and `world` together, on 6,701 in run2866 and on 7,901 in run2877: item 5559, off run2885 and
 run2884. In both files the package of the frame before is the human's `patrol` to (46,944, 10,080), `queued` 2, on a group
 of 30 and of 29. This item read no ranges there. In ours 28 of the first file's 35 `patrol`s and 23 of the
-second's take the air arm; whether these two are among them was not read.
+second's take the air arm; ~~whether these two are among them was not read~~ both are (§220).
 
 ### 219.2 What is not established
 
@@ -18648,12 +18649,62 @@ second's take the air arm; whether these two are among them was not read.
   `aggression` set at peace goes to the demand arm or to `6bed39`. The way round is `6be4d8`, a scenario's fixed diplomacy
   (`semaphore[1] & 0x10` or `semaphore[2] & 2`, and a setting), not carried.
 
-## 220. Reserved for the next item on the parity track
+## 220. A patrol given to planes and walkers marches the walkers
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+*Item 5559, 2026-12-23. Against run2866 and run2885 (item 5522's file), run2877 and run2884 (item 5529's). Pinned by
+`diff::held_orders`: `the_orders_file_scores_as_pinned`, `the_second_orders_file_scores_as_pinned`.*
+
+**Both files part first later: 6,701 -> 7,809 on run2866 and 7,901 -> 8,344 on run2877.** Both sides take the same arm of
+`Group::action_patrol@007030c0`: the group holds planes, so the call goes to `Group::action_air_patrol@007029d0`. The
+original's splits the group there and marches the members that are no planes. Ours gave them nothing.
+
+| state | the record | ours, base | ours, built | the original |
+|---|---|---|---|---|
+| 7,901 | `units` 22, `orders.count`; `orders_x`, `orders_y` | 0; 47,736, 10,584 | as the original | 1; 46,968, 10,104 |
+| 7,901 | `groups` 6, `role`, `speed` | 0, 0 | as the original | 1400066, 22 |
+| 6,701 | `units` 22, the path's length | 6 | as the original | 24 |
+| 6,701 | `groups` 3, `role`, `speed` | 0, 0 | as the original | 1400066, 22 |
+| 7,899 to 8,149 | every range of the twelve lines (run2884) | parts from 7,901 | 0 | |
+| 6,699 to 6,949 | the same (run2885) | parts from 6,701 | 0 | |
+
+- **The split** (`702b48`, `702be4`): each member in use is `Group::add`ed to one of two groups on the stack, the planes'
+  (vslot `+0xc0`) and the others'. Both are cleared records that take this group's `id` and `facing` and nothing else.
+  When the others' is not empty, the planes' runs `action_air_patrol` again and the others' takes
+  `action_move_to(x, y, queue, 0, 0, MOVE_TO, 0, −1, −1, 0)`: a march, not a patrol.
+- **The march is not the record's.** Its orders carry the group's `id` with the copy's `order_num`, 0. The copy's `ox`,
+  `o_angle`, `form` and slot table go with it. The group's own record keeps its list, planes included, and its
+  `order_num`; its `form` is the −1 `action_patrol` wrote. `role` and `speed` arrive when a marching member's next step
+  reads the group.
+- **`facing` is written back from the copy**: the group's own, or 0 where the march split again (a member at sea or
+  inside a host, `action_move_near@00704990`) and cleared the copy.
+- **The members.** 19 of slot 0's units part on 7,901 (17 of the 29 named) and 28 on 6,701 (26 of the 30).
+
+In this crate a `Group` carries the two words as `scratch`, and every read of its record finds the cleared one.
+
+### 220.1 The next leaves
+
+Items 5567 (7,809) and 5568 (8,344). Printed by this item off the driver's two takes, run2889 (7,805 to 8,059) and run2888
+(8,340 to 8,594); neither is built.
+
+| state | the record | ours | the original |
+|---|---|---|---|
+| 7,809, item 5522's file | `leaders` 3: `aggression[0]`, `counteroffer[0]`, `agendas[0]` | 1, 1, 0 | 0, 0, 8 |
+| 7,809 | `leaders` 3, `dip[0]`: `agree`, `treaty` | 0, −1 | 1, 1 |
+| 7,809 | `leaders` 0: `dip[3].treaty`, `agendas[3]`, `got_diplo_message` | −1, 0, 4,864 | 1, 4, 7,808 |
+| 8,344, item 5529's file | `units` and `guys`, unit `0/78` (an MLRS, `TypeIndex` 273), `des_turret_angles[0]` | 1195190272 | 1180837888 |
+
+- **7,809, item 5567: the original acted.** On 7,808 slot 3 offers slot 0 a treaty and ours does not; `leaders` alone parts. The
+  package of that frame is the human's `queue_up` of type 59 on `0/2006`; nothing here ties it to the offer.
+- **8,344, item 5568: both sides aim the turret, 1.2° apart**, and every other field of the figure agrees. The nearest package is a
+  `flight` 144 frames before.
+
+### 220.2 What is not established
+
+- **The `QUEUE_LAST` append** of `action_air_patrol`, one more point on a plane's patrol: not built. The two
+  files' patrols are all `queued` 2, `QUEUE_NEW`.
+- `facing` 0 after a second split: one reading and a fixture. Whether a scored file enters it was not counted.
+- The copy's `(ox, oy)` of (0, 0), which a leader within `0x180` of the map's corner answers as its place: one reading
+  and a fixture.
 
 ## 221. Reserved for the next item on the parity track
 
