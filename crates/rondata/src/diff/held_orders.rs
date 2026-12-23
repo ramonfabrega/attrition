@@ -499,7 +499,7 @@ const SIX: [&str; 6] = [
 const WORKS_AFTER: i32 = 40;
 /// The siege's and the planes' trains.
 const ARM_AFTER: i32 = 60;
-/// A Caravan's route.
+/// The first frame of a round a Caravan's route may be sent on.
 const TRADE_AFTER: i32 = 80;
 /// The Caravan's `TypeIndex`, the one unit a trade is given to
 /// (`Group::action_trade@00701cc0`'s `is(CARAVAN)`).
@@ -783,10 +783,51 @@ fn talk(s: &sim::Sim, frame: i32, r: i32, step: i32) -> Vec<Order> {
     cmd.map(|c| (frame, 0, vec![c])).into_iter().collect()
 }
 
+/// **A Caravan's route**, on a pair of cities the window would take: from
+/// the capital to a second city of slot 0's, then to an ally's. A free
+/// Caravan takes an open pair by itself within a few frames, so a pair is
+/// asked for on every frame and not on one of a round's (item 5563).
+fn route(s: &sim::Sim, frame: i32, capital: i16) -> Vec<Order> {
+    let caravan = s
+        .units
+        .iter()
+        .filter(|u| u.owner == 0 && u.alive() && u.inside.is_none())
+        .filter(|u| {
+            u.ty.is_some_and(|t| s.tables.unit_types[t].type_index == CARAVAN)
+        })
+        .map(|u| u.index)
+        .min();
+    let near = (0, capital);
+    let ends = |mine: bool| {
+        s.buildings
+            .iter()
+            .filter(move |b| b.alive && (b.owner == 0) == mine && s.is_ally(0, b.owner))
+            .filter(move |b| (b.owner, b.index) != near)
+            .filter(|b| b.city.is_some() && b.ty.is_some_and(|t| is_city(s, t)))
+            .map(|b| Some((b.owner, b.index)))
+    };
+    let far = ends(true)
+        .chain(ends(false))
+        .chain([None])
+        .find(|&far| !s.verify_trade(0, near, far));
+    let Some(far) = far else {
+        return Vec::new();
+    };
+    let route = Command::Trade {
+        ox: i32::from(capital),
+        whom: 0,
+        oxx: far.map_or(-1, |(_, o)| i32::from(o)),
+        whose: far.map_or(-1, |(p, _)| i32::from(p)),
+        queued: i32::from(QUEUE_NEW),
+    };
+    package(frame, caravan.into_iter().collect(), route)
+}
+
 /// **What the human who gives every order sends on `frame`**, read off the
 /// state the package lands on; `capital` is slot 0's first capital's
 /// object, `type_index` the tree ids' `TypeIndex`es, `asked` the slot the
-/// last `accept` named, kept between the calls.
+/// last `accept` named and `traded` the last round a route was sent in, both
+/// kept between the calls.
 ///
 /// **A commit is withdrawn in the package that makes it** (item 5529). A
 /// computer answers inside the tick the `accept` lands on, so one frame on
@@ -800,6 +841,7 @@ fn every_order(
     capital: i16,
     type_index: &[i32],
     asked: &mut Option<i32>,
+    traded: &mut i32,
 ) -> Vec<Order> {
     use super::held_fought::{nearest_enemy_city, soldiers};
     use super::held_out::ROUND_EVERY;
@@ -810,46 +852,18 @@ fn every_order(
     if r == 0 {
         return Vec::new();
     }
+    if at >= TRADE_AFTER && *traded < r {
+        let sent = route(s, frame, capital);
+        if !sent.is_empty() {
+            *traded = r;
+            return sent;
+        }
+    }
     let army = || soldiers(s).into_iter().map(|(o, _)| o).collect::<Vec<_>>();
     let foe = nearest_enemy_city(s, home);
     match at {
         WORKS_AFTER => works(s, frame, home, type_index),
         ARM_AFTER => arms(s, frame, r as usize),
-        TRADE_AFTER => {
-            let caravan = s
-                .units
-                .iter()
-                .filter(|u| u.owner == 0 && u.alive() && u.inside.is_none())
-                .filter(|u| {
-                    u.ty.is_some_and(|t| s.tables.unit_types[t].type_index == CARAVAN)
-                })
-                .map(|u| u.index)
-                .min();
-            let near = (0, capital);
-            let ends = |mine: bool| {
-                s.buildings
-                    .iter()
-                    .filter(move |b| b.alive && (b.owner == 0) == mine && s.is_ally(0, b.owner))
-                    .filter(move |b| (b.owner, b.index) != near)
-                    .filter(|b| b.city.is_some() && b.ty.is_some_and(|t| is_city(s, t)))
-                    .map(|b| Some((b.owner, b.index)))
-            };
-            let far = ends(true)
-                .chain(ends(false))
-                .chain([None])
-                .find(|&far| !s.verify_trade(0, near, far));
-            let Some(far) = far else {
-                return Vec::new();
-            };
-            let route = Command::Trade {
-                ox: i32::from(capital),
-                whom: 0,
-                oxx: far.map_or(-1, |(_, o)| i32::from(o)),
-                whose: far.map_or(-1, |(p, _)| i32::from(p)),
-                queued: i32::from(QUEUE_NEW),
-            };
-            package(frame, caravan.into_iter().collect(), route)
-        }
         PATROL_AFTER => {
             let (to_x, to_y, queued) = (home.x, home.y, QUEUE_NEW);
             package(frame, army(), Command::Patrol { to_x, to_y, queued })
@@ -1521,7 +1535,7 @@ mod tests {
         let built = crate::checksum::playback::recording_start(&loaded, &rec);
         let human = crate::diff::held_out::building_rule(&built, last).expect("the human");
         let capital = human.kinded.ordering.first.capital;
-        let mut asked = None;
+        let (mut asked, mut traded) = (None, 0);
         let w = fought_walk_also(
             &loaded,
             &rec,
@@ -1531,7 +1545,7 @@ mod tests {
             Toggle::Pair,
             |_, _| true,
             |f, s| {
-                let mut o = every_order(s, f, capital, &built.type_index, &mut asked);
+                let mut o = every_order(s, f, capital, &built.type_index, &mut asked, &mut traded);
                 o.extend(six_orders(s, f, capital));
                 o
             },
