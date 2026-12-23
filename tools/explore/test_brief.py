@@ -280,6 +280,21 @@ class ABriefIsComposed(unittest.TestCase):
         self.assertNotIn('line 299', section)
         self.assertIn('more lines', section)
 
+    def test_no_seams_is_refused_for_an_item_on_a_leaf(self):
+        # The pass of 2026-12-23: item 5559, `--no-seams`, stood on a seam.
+        head = "1133. **Great Sahara's word: frame 8, ours 6 draws against 7** (1066),"
+        self.assertIn(head, QUEUE)
+        for leaf in (head.replace('(1066),', "(1066). Its count is run2877's first\n    parting, 7,901,"),
+                     head.replace('(1066),', "(1066). Its count is run2877's `leaders`, 5,682 → the next,"),
+                     '1133. **Row 2015: a defeated leader\'s queue** (1066),'):
+            queue = QUEUE.replace(head, leaf)
+            with self.subTest(leaf=leaf), self.assertRaisesRegex(ValueError, 'stands on a leaf'):
+                self.compose(1133, queue=queue, no_seams=True)
+            self.assertIn('## Seams, read for you', self.compose(1133, queue=queue, seams=lambda item: 'x'))
+        # An item with no leaf may leave it out, and a kind that carries none is not asked.
+        self.compose(1133, no_seams=True)
+        self.compose(1133, 'sweep', queue=QUEUE.replace(head, head + ' first parting'), no_seams=True, tests=[])
+
     def test_a_seams_print_that_is_a_usage_error_is_said_in_one_line(self):
         # Loop 3537: `seams.py --item 3529` exited 2 on `no name given` and
         # the brief carried argparse's usage text as if it were the print;

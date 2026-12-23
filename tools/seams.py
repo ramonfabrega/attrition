@@ -77,15 +77,30 @@ def chain_names(text):
     return [bare(m) for m in re.findall(r'[A-Za-z_][A-Za-z0-9_]*::[A-Za-z_][A-Za-z0-9_]*', text)]
 
 
-def item_names(queue, item):
+def item_text(queue, item):
     a = queue.index('## The queue\n')
     m = re.search(rf'^{item}\. \*\*.*?(?=^\d{{1,4}}\. \*\*|^## |\Z)', queue[a:], re.S | re.M)
     if not m:
         raise ValueError(f'docs/QUEUE.md books no item {item}')
+    return m.group(0)
+
+
+def ours_of(text, have):
+    """The functions of `have` that carry a chain's `Class::method` with its
+    class in the name: `Group::action_patrol` is `group_action_patrol` here.
+    Item 5559 named the first, and the seam it stood on names the second
+    (the pass of 2026-12-23)."""
+    pairs = re.findall(r'([A-Za-z_][A-Za-z0-9_]*)::([A-Za-z_][A-Za-z0-9_]*)', text)
+    return [n for n in dict.fromkeys(f'{snake(c)}_{snake(m)}' for c, m in pairs) if n in have]
+
+
+def item_names(queue, item, docs=None):
+    text = item_text(queue, item)
+    docs = DOCS if docs is None else docs
     # The chain's functions, and not the parted keys beside them: `group`,
     # `order` and `kind` are in every seam of the tree. A name that is one
     # common word (`think`) is left to be passed by hand.
-    chain = chain_names(m.group(0))
+    chain = chain_names(text)
     names = [n for n in chain if '_' in n or len(n) > 8]
     if chain and not names:
         # Loop 3537: a chain of short names (`Unit::close < Object::die <
@@ -95,9 +110,12 @@ def item_names(queue, item):
         names = list(chain)
     # The original's own upper-case names — a type (`OILPLATFORM`), a
     # character class (`CHAR_FARM`), a queue mode (`QUEUE_LAST`) — name
-    # the paragraph a field's name misses (parked 1560, 1552's cause).
-    names += [n for n in re.findall(r'(?<![A-Za-z0-9_])[A-Z][A-Z0-9_]{3,}(?![A-Za-z0-9_])', m.group(0))
-              if '_' in n or len(n) > 4]
+    # the paragraph a field's name misses (parked 1560, 1552's cause). A
+    # specification's name is not one: `RECGAME §221` printed 331 lines on
+    # every rules item of the tranche of 2026-12-22, whatever its leaf, and
+    # its briefs were composed `--no-seams` for it.
+    names += [n for n in re.findall(r'(?<![A-Za-z0-9_])[A-Z][A-Z0-9_]{3,}(?![A-Za-z0-9_])', text)
+              if ('_' in n or len(n) > 4) and not (docs / f'{n}.md').is_file()]
     return list(dict.fromkeys(names))
 
 
@@ -590,7 +608,8 @@ def main():
     names = list(args.names)
     try:
         if args.item:
-            names += item_names(QUEUE.read_text(), args.item)
+            queue, have = QUEUE.read_text(), carried()
+            names += item_names(queue, args.item) + ours_of(item_text(queue, args.item), have)
     except ValueError as e:
         print(f'seams.py: {e}', file=sys.stderr)
         return 2

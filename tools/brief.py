@@ -417,6 +417,18 @@ ROW_TESTS = ('a_battery_', 'diplomacy_take::')
 # and the open batteries stay the driver's to name for such an item.
 ROW_HEAD = re.compile(r'^\d+\. \*\*Row \d+\b')
 SPENT_TEST = 'a_battery_with_a_row_s_leaf_test_is_spent'
+# An item that stands on a leaf: a row's, or one whose count is a parting
+# moved (`first parting, 7,901 → the next`). Its brief carries the seams
+# print: item 5559's went out `--no-seams`, and its leaf stood on a seam the
+# code named (the pass of 2026-12-23). A refusal and not a `--field` print,
+# since the queue names the leaf in prose, no key a tool can read off it.
+LEAF_ITEM = re.compile(r'first\s+parting|(?:→|->)\s+the\s+next\b')
+
+
+def on_a_leaf(item_text):
+    return bool(ROW_ITEM.search(item_text) or ROW_HEAD.match(item_text) or LEAF_ITEM.search(item_text))
+
+
 # The kind's own filters a row's brief does not add (DECISIONS 197 §2); the
 # residue and chapter kinds keep them for a widening (parked 1623).
 ROW_LEAVES = ('coverage::',)
@@ -721,7 +733,8 @@ def reading_lines(rows, left, over='', ceiling=READING_CEILING):
 
 
 def compose(item, kind, *, queue, frame, base, model, runs, sections: list, read, note, tests=(),
-            park=None, seams=None, briefs=None, filed=(), ledger=None, loop=None, price=None):
+            park=None, seams=None, briefs=None, filed=(), ledger=None, loop=None, price=None,
+            no_seams=False):
     if kind not in KINDS:
         raise ValueError(f'no such kind of brief: {kind}; one of {sorted(KINDS)}')
     reserved_once(item, runs, note, briefs, filed)
@@ -796,6 +809,9 @@ def compose(item, kind, *, queue, frame, base, model, runs, sections: list, read
             f'`## Parked`, as `- **{item}a. <title>**`, then `{item}b`; when it is about a mechanic, add one '
             'line under that document\'s "What is not established". There is no parked file to append to '
             '(DECISIONS 125); the old rows are `docs/audit/parked-archive.md`.']
+    if no_seams and kind in ('residue', 'chapter') and on_a_leaf(items[item]):
+        raise ValueError(f'item {item} stands on a leaf, and its brief carries the seams print: --no-seams is for '
+                         'an item with none (item 5559: its leaf stood on a seam the code named)')
     if seams is not None and kind in ('residue', 'chapter'):
         lines = seams(item).rstrip('\n').split('\n')
         shown, rest = lines[:SEAMS_LINES], len(lines) - SEAMS_LINES
@@ -864,7 +880,7 @@ def main():
                     help="the lane gate's filters for the word; `coverage::` is added (1623); "
                          "a sweep or a reading names none; one that matches no test is refused (3818)")
     ap.add_argument('--park', help='accepted and unused: there are no park slots since DECISIONS 125')
-    ap.add_argument('--no-seams', action='store_true', help='leave out the seams.py print (parked 1743)')
+    ap.add_argument('--no-seams', action='store_true', help='leave out the seams.py print (parked 1743); refused for an item that stands on a leaf')
     ap.add_argument('--briefs', type=Path, default=Path(os.environ['CLAUDE_JOB_DIR']) / 'tmp' if os.environ.get('CLAUDE_JOB_DIR') else None,
                     help="the directory of the other lanes' briefs (brief*.md), whose run numbers are taken (Loop 3176); "
                          "$CLAUDE_JOB_DIR/tmp when set")
@@ -907,7 +923,7 @@ def main():
                        sections=args.sections, read=args.read,
                        note=note,
                        tests=args.tests, park=args.park,
-                       seams=None if args.no_seams else run_seams, briefs=briefs,
+                       seams=None if args.no_seams else run_seams, no_seams=args.no_seams, briefs=briefs,
                        filed=filed_runs((ROOT / 'docs/RUNS.md').read_text()),
                        ledger=readings.desk, loop=lambda: loop_notes(tranche_journals()),
                        price=lambda text: reading_lines(*reading(args.kind, args.read, text, note),
