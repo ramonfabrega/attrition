@@ -571,10 +571,12 @@ pub const MAPGEN: Mapgen = Mapgen {
 // walks the record at the army's index, its slot bit per step (`docs/RECGAME.md` §198).
 // Item 5488: `sweep-lines` 17,311 -> 17,404 (+93), a named rise: `sweep/guy_move_trackless.rs`, a new
 // sweep that needs the crate's own `process_movement_on` and `guy_record` (`docs/RECGAME.md` §212).
+// Item 5549: `sweep-lines` 17,404 -> 17,471 (+67), a named rise: `sweep/leader_set_diplo.rs`, a new
+// sweep that seats the crate's own leaders and reads their `endgame` (`docs/RECGAME.md` §218.1).
 pub const STRUCTURE: [(&str, u64); 6] = [
     ("flat", 11),
     ("test-tails", 0),
-    ("sweep-lines", 17_404),
+    ("sweep-lines", 17_471),
     ("names", 15),
     ("fields", 22),
     ("largest", 3_758),

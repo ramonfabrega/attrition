@@ -69,7 +69,7 @@ fn closed(k: &Case) -> Fate {
     let e = sim.leader_endgame(1);
     (
         sim.leaders.defeated[1].then_some((e.defeat_type, e.defeated_by)),
-        i32::from(e.lost_capital_timer),
+        e.lost_capital_timer,
         e.lost_capital_modifier,
     )
 }
