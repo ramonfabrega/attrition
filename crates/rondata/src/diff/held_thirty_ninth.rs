@@ -328,22 +328,23 @@ pub(crate) const THIRTY_NINTH_ARMS: [Arms; 8] = [
     // Item 5570: the walk moved with piece 4234's walk rounds; past the row's parting a
     // package can name a unit our walk no longer holds.
     // Item 5584: a trade the original refuses is refused.
+    // Item 5591: the walk moved from 7,555, a Helicopter's ring measured ahead of it.
     &[
-        ("patrol", &[("a patrol given", 24), ("the air arm", 11)]),
+        ("patrol", &[("a patrol given", 23), ("the air arm", 12)]),
         (
             "form",
             &[
-                ("formed, the patrol kept", 24),
+                ("formed, the patrol kept", 23),
                 ("not formed", 9),
-                ("formed", 2),
+                ("formed", 3),
             ],
         ),
         ("halt", &[("every order dropped", 35)]),
         (
             "attack_ground",
             &[
-                ("the ground arm", 28),
-                ("nobody ordered", 5),
+                ("the ground arm", 30),
+                ("nobody ordered", 3),
                 ("the air arm", 3),
             ],
         ),
@@ -371,15 +372,14 @@ pub(crate) const THIRTY_NINTH_ARMS: [Arms; 8] = [
         ("ping", &[("an ally's army sent", 36)]),
         ("eject_all", &[("the garrison sent out", 6)]),
         ("scramble", &[("a plane sent", 3), ("no plane ready", 2)]),
-        (
-            "stop_spell",
-            &[("a cast stopped", 37), ("no cast stopped", 1)],
-        ),
+        ("stop_spell", &[("a cast stopped", 38)]),
         (
             "siege_attack",
             &[
-                ("the siege attacks, the rest guards", 14),
-                ("the whole group attacks", 1),
+                ("the siege attacks, the rest guards", 11),
+                ("nobody ordered", 1),
+                ("the siege walks up, the rest guards", 1),
+                ("the whole group attacks", 2),
             ],
         ),
     ],

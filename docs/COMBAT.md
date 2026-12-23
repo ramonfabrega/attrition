@@ -2587,7 +2587,8 @@ distance; it is `is_unit(target)`**, and only then the distance
   `Unit::find_melee_pos@006010b0` and a return. A melee asker with a
   **building** target falls through with `0x30` and walks the ring, which
   is what `1/40`-`1/42` do.
-- otherwise: inside `min_range × 0xc0 − 6` the asker projects *away* and
+- otherwise: inside `min_range × 0xc0 − 6` ~~the asker projects *away*~~
+  the approach point moves along the asker's own heading (§17.11) and
   `local_18 = min_range × 0xc0 + 0x90`; past `range × 0xc0 − 6` it is
   `max(0xc0, v)` where ~~`v = range × 0xc0 − 0x60 [− the target's block
   radius]`~~ **`v = range × 0xc0 − 0x60`, `+ big_radius − 0x30` when
@@ -2875,6 +2876,35 @@ Not established:
 - **Which passenger is first** when a boat carries more than one. The
   `+0x28` short is the head of the boat's cargo chain; the lowest number is
   this crate's reading of that head, and row 88's barge carries one.
+
+## 17.11 Inside its dead zone, an asker measures the ring from ahead of itself (item 5591)
+
+`601628`–`6016e6`: a type with the ranged bit whose `attack_dist` `d` is under
+`min_range × 0xc0 − 6` (vslot `+0x12c`), with the bombard flag clear. The
+listing calls `project@0092cf40` on the approach point, in place
+(`0x1c(%ebp)`, `0x20(%ebp)`):
+
+- the angle is **the asker's own `+0x50`**, its heading (`60169a`), not a
+  bearing off the target. The decompiler drops both register arguments, and
+  §17.3 read "away" until this item;
+- the distance is `(min_range + 1) × 0xc0 − d` (`60169d`–`6016a9`);
+- the stand-off is then `min_range × 0xc0 + 0x90`.
+
+The moved point has two readers, both the ring's: the starting side
+(`6019a4`–`601abf`) and each candidate's distance (`60210f`, `602117`). The
+unit half takes its bearing (`-0x20`, `601553`) before the move, so a unit
+target's sweep is the same with it or without. In `find_attack_pos` this is
+`ring_from`; the seam `dead_zone_projection` is gone.
+
+**Diff-backed** on row 2027 (`docs/RECGAME.md` §237): a Helicopter over the
+edge of a building, `d` 0, `min_range` 1, so 384 ahead.
+
+Not established:
+
+- **A guard inside its dead zone.** The refusal at `6015ea` writes the moved
+  point into the out-parameters with its 0. `None` carries no point here, and
+  no row parts on it.
+- **An override of `min_range`'s vslot.** This crate reads the type's column.
 
 ## 18. The engagement frame, read off the golden record (item 384, 2026-09-18)
 

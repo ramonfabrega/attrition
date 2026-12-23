@@ -19358,12 +19358,40 @@ A stub the pass lands so two rows' sections never touch adjacent lines
 words and edits nothing here; the item's worker renames the heading and
 writes the section in the stub's place.
 
-## 237. Reserved for the next item on the parity track
+## 237. A Helicopter over a building measures its spot from ahead of itself: row 2027 of the thirty-ninth (item 5591)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**Row 2027's first parting moves 7,555 → 18,387**, still `units` and `guys`, with `world` beside them (run2893). On run2921's
+ranges, 7,552 to 7,804, no range differs.
+
+**The value diff**, slot 5's unit `5/48` (type 310, air), on 7,555, from (50040, 10728) on 7,554, closing on building 2061 of
+slot 3, at (50592, 10080) with a 7 × 7 footprint:
+
+| field | ours, as found | the original, and ours now |
+|---|---|---|
+| the pushed move's `x`, `dest_x` | 50568 | 50520 |
+| `off_x` | 648 | 600 |
+| `x`, `y` | 50124, 10790 | 50121, 10794 |
+| `angle` | 1504444416 | 1536753664 |
+
+**The search was the ring, and its candidates and draws were the original's.** `Unit::fight`'s chase calls `find_attack_pos`, whose
+four draws on trace frame 7554 are 62266, 53085, 61220 and 54847. Ours, as found, laid them so:
+
+| candidate, `y` 11112 | distance from the craft | draw % 192 | score |
+|---|---|---|---|
+| 50616 | 704 | 58 | 762 |
+| 50568 | 667 | 93 | **760**, taken as the first of two |
+| 50616 | 704 | 164 | 868 |
+| 50520 | 633 | 127 | 760 |
+
+The craft is at distance 0 with a `min_range` of 1, inside its dead zone, and there the original measures from a point 384 ahead of
+the craft on its own heading. The rule is `docs/COMBAT.md` §17.11. Ours had skipped it under a seam whose text gave the wrong
+direction.
+
+- Tests: `row_2027_s_helicopter_closes_on_the_spot_ahead_of_it_on_run2921` (rondata), with the original's `units` and `guys` sums
+  on 7,555; `an_asker_inside_its_dead_zone_walks_the_ring_from_a_point_ahead_of_it` (sim).
+- **Row 2029 does not move**, 22,348: another cause (item 5593).
+
+**Not established**: what parts row 2027 on 18,387. No ranges record on disk reaches it.
 
 ## 238. Reserved for the next item on the parity track
 
