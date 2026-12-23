@@ -19047,7 +19047,9 @@ it. The start is the draw `% 6`; the goods given are the ranges':
 | row 2024, 11,520 | 3 to 0 | 63,392 | Wealth | Wealth 800 | the human's, never given |
 | run2877's, 11,456 | 5 to 0 | 53,981 | Oil | Oil 800 | the same |
 
-- **6 to 3 is a split**: a first good that does not cover the size gives its whole hundreds, and the walk passes KNOWLEDGE.
+- **The walk** goes over the six goods once round from the start, passing KNOWLEDGE, a good either of the two cannot use and one
+  the giver holds under 100 of. A stock that covers what is left gives it and ends the walk; any other gives its whole hundreds.
+- **6 to 3 is a split**: its Wealth did not cover the 200.
 - **1 to 4's `agree` is why the booking read a second branch.** Its treaty stood in both games; ours had asked it with no
   goods. The peace from 6 to 3, which ours never asked, is downstream: 6's quiet coin (`+0x1b12`,
   9,225, a multiple of three) comes after 1's draw, and ours' stream was one draw behind it. No other branch was built for it.
