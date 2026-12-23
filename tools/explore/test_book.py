@@ -51,12 +51,16 @@ class Book(unittest.TestCase):
         self.queue.write_text(QUEUE)
         self.new = Path(self.dir.name) / 'new.md'
         self.new.write_text(NEW)
+        # The fixture's queue is held to a tree of its own: against the real
+        # one, a battery at its trigger would refuse every booking here.
+        self.tree = Path(self.dir.name) / 'tree'
+        write_tree(self.tree)
 
     def tearDown(self):
         self.dir.cleanup()
 
     def run_book(self, *argv):
-        return book.main(['--queue', str(self.queue), *argv])
+        return book.main(['--queue', str(self.queue), '--tree', str(self.tree), *argv])
 
     def test_a_wrapped_stop_sentence_takes_no_second_item(self):
         self.assertEqual(self.run_book('4723', '--with', str(self.new)), 0)
@@ -175,6 +179,34 @@ CAPTURES = ledger([(100 + i, 3, 0, 10) for i in range(40)] + [(999, 14, 5000, 60
 RUNS = '# Runs\n\n## run999 — a fixture\n\n## run1562 — the packet\n'
 
 
+# Two batteries, the first closed; the second's rows are `whole` games whole
+# and the rest parted, and the queue's `successor_owed` and seats are real.
+def score(whole, states=6001):
+    parted = '[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]'
+    first = '&[]' if whole else '&[("units", (2990, Some(3067758760), 2623096745))]'
+    return ('Some(FirstScore { last: None, found: Score { states: %d, agreed: %s, first: &[("units", (9, None, 1))], '
+            'over: None }, moved: Some(Score { states: %d, agreed: %s, first: %s, over: None }) }),'
+            % (states, parted, states, f'[{states}; 12]' if whole else parted, first))
+
+
+def batteries(whole, taken=8):
+    """A `held_out.rs`: the guards' own functions from the tree, over two
+    batteries, the second with `whole` rows whole of `taken`."""
+    src, out = (book.ROOT / book.HELD_OUT_RS).read_text(), []
+    for name in ('successor_owed', 'successor_unseated', *book.BATTERY_GUARDS):
+        out.append(src[src.index(f'    fn {name}('):].split('\n    }\n', 1)[0] + '\n    }\n')
+    rows = [score(k < whole) for k in range(taken)] + ['None,'] * (8 - taken)
+    return '\n'.join([
+        'pub(crate) const SCORES: [Option<FirstScore>; 8] = [', *[score(True)] * 8, '];',
+        'pub(crate) const SCORES_SECOND: [Option<FirstScore>; 8] = [', *rows, '];',
+        'pub(crate) const FIRST: Battery = Battery { label: "a", scores: &SCORES, line: L };',
+        'pub(crate) const SECOND: Battery = Battery { label: "b", scores: &SCORES_SECOND, line: L };',
+        'pub(crate) const BATTERIES: &[&Battery] = &[', '    &FIRST,', '    &SECOND,', '];',
+        'pub(crate) const SPENT: &[&Battery] = &[&FIRST];', 'pub(crate) const WHOLE_AS_FOUND: &[&Battery] = &[];',
+        '    const SUCCESSOR_AT: usize = 4;', '    const PARITY_SEATS: usize = 2;',
+        '    const ORDINALS: [&str; 3] = ["first", "second", "third"];', *out])
+
+
 def write_tree(tree):
     """The files a booking is held to: the real guards (`docs_guard.rs`,
     `release_gate.py` and its test, `queueledger.py`), and a packet census,
@@ -187,6 +219,7 @@ def write_tree(tree):
                       (book.LEDGER_PY, (book.ROOT / book.LEDGER_PY).read_text()),
                       ('docs/DECISIONS.md', DECISIONS),
                       ('docs/RUNS.md', RUNS),
+                      (book.HELD_OUT_RS, batteries(0)),
                       ('tools/gamelog/captures.txt', CAPTURES)):
         (tree / rel).parent.mkdir(parents=True, exist_ok=True)
         (tree / rel).write_text(text)
@@ -1017,7 +1050,8 @@ class AFoldSaysItsList(unittest.TestCase):
         fake.start()
         self.addCleanup(fake.stop)
         self.held = self.repo / book.HELD_OUT_RS
-        self.held.write_text(HELD_OUT_RS)
+        self.lists = HELD_OUT_RS + re.sub(r'(?m)^pub\(crate\) const (SPENT|WHOLE_AS_FOUND):.*\n', '', batteries(0))
+        self.held.write_text(self.lists)
         self.git('add', '-A')
         self.git('commit', '-q', '-m', 'Book 4700: the batteries')
 
@@ -1061,11 +1095,11 @@ class AFoldSaysItsList(unittest.TestCase):
         self.assertEqual(self.ran, [])
 
     def test_a_battery_that_moves_list_or_another_edit_is_no_fold(self):
-        self.held.write_text(HELD_OUT_RS.replace('&FIFTEENTH, ', '').replace('&FIRST,', '&FIRST, &FIFTEENTH,'))
+        self.held.write_text(self.lists.replace('&FIFTEENTH, ', '').replace('&FIRST,', '&FIRST, &FIFTEENTH,'))
         self.assertNotIn('folds onto', self.run_book('--check')[1])
 
     def test_a_list_it_cannot_read_refuses(self):
-        self.held.write_text(HELD_OUT_RS.replace('const SPENT:', 'const GONE:'))
+        self.held.write_text(self.lists.replace('const SPENT:', 'const GONE:'))
         code, said = self.run_book('--check')
         self.assertEqual(code, 2, said)
         self.assertIn('cannot read SPENT', said)
@@ -1076,6 +1110,60 @@ class AFoldSaysItsList(unittest.TestCase):
         if git_has('ef76e45bc'):
             self.assertEqual(book.folds(book.Tree(rev='ef76e45bc')), ['THIRTY_EIGHTH'])
             self.assertEqual(book.folds(book.Tree(rev='193ca2ab3')), [])
+
+
+class TheBatterysSuccessor(unittest.TestCase):
+    """gate-drain-1225's red: the thirty-ninth read 4 of 8, the driver booked
+    no fortieth, and `--check` answered 0 on that queue."""
+
+    setUp, tearDown, run_book = Bounds.setUp, Bounds.tearDown, Bounds.run_book
+    THIRD = '5001. **Parity held out, third: the shape** (a rules item; {}).\n\n'
+
+    def hold(self, whole, item=None, taken=8):
+        (self.tree / book.HELD_OUT_RS).write_text(batteries(whole, taken))
+        self.queue.write_text(self.base.replace('4723. **', self.THIRD.format(item) + '4723. **') if item else self.base)
+        return self.run_book('--check')
+
+    def test_a_battery_past_its_trigger_owes_the_next(self):
+        self.assertEqual(self.hold(3)[0], 0)
+        code, err = self.hold(4)
+        self.assertEqual(code, 2, err)
+        for part in ('a_battery_past_its_trigger_has_its_successor_in_the_queue', 'Parity held out, third', '4 rows'):
+            self.assertIn(part, err)
+        self.assertEqual(self.hold(4, 'unseated while the rows hold the seats')[0], 0)
+
+    def test_a_mention_is_not_an_item(self):
+        (self.tree / book.HELD_OUT_RS).write_text(batteries(4))
+        self.queue.write_text(self.base.replace('Other:', 'Parity held out, third, is owed. Other:'))
+        self.assertEqual(self.run_book('--check')[0], 2)
+
+    def test_a_free_seat_takes_the_next(self):
+        self.assertEqual(self.hold(6, 'unseated')[0], 0)
+        code, err = self.hold(7, 'unseated')
+        self.assertEqual(code, 2, err)
+        for part in ('a_free_seat_takes_the_successor', '1 open row', '2 parity seats'):
+            self.assertIn(part, err)
+        self.assertEqual(self.hold(7, "the chain's seat")[0], 0)
+        # A row not taken is no open row, and no row whole.
+        self.assertEqual(self.hold(0, 'unseated', taken=1)[0], 2)
+
+    def test_scores_it_cannot_read_refuse(self):
+        rel = self.tree / book.HELD_OUT_RS
+        rel.write_text(batteries(3).replace('states: 6001', 'states: SOME::PATH'))
+        code, err = self.run_book('--check')
+        self.assertEqual(code, 2, err)
+        self.assertIn('cannot be read', err)
+
+    @unittest.skipUnless(git_has('74ec296f0') and git_has('2f37a6eb2'), 'the history is not in this clone')
+    def test_the_drain_s_queue_is_refused_and_its_mend_is_not(self):
+        for rev, want in (('74ec296f0', 1), ('2f37a6eb2', 0)):
+            tree = book.Tree(rev=rev)
+            said = book.battery_refusals(tree.read('docs/QUEUE.md'), tree)
+            self.assertEqual(len(said), want, said)
+        # The whole check on the drain's queue, the act the driver ran.
+        with contextlib.redirect_stderr(io.StringIO()) as err:
+            self.assertEqual(book.main(['--check', '--rev', '74ec296f0']), 2)
+        self.assertIn('Parity held out, fortieth', err.getvalue())
 
 
 if __name__ == '__main__':

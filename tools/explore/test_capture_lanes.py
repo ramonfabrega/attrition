@@ -9,6 +9,8 @@ capture could never start beside a lane-2 one; and the runner would
 stage a lane-2 capture into whatever profile it was handed. Never
 launches a game: the closed-game check reads a canned `ps` and `lsof`.
 """
+import contextlib
+import io
 import os
 import re
 import shutil
@@ -84,6 +86,111 @@ class TheLaneTable(unittest.TestCase):
             self.assertEqual(done.returncode, 2, done.stderr)
             self.assertIn('capture lane 2 runs on its own install', done.stderr)
             self.assertFalse((tmp / 'out').exists())
+
+
+class TheHostsLoad(unittest.TestCase):
+    """run2920 and run2921 stalled before frame 0 at a one-minute load of 87
+    to 123 and ran whole at 28: a take waits for the load, bounded."""
+
+    def wait(self, *loads):
+        """`((the exit's load, the seconds waited), the sleeps, the lines)` with the load read off
+        `loads` in turn, the last one standing."""
+        loads, naps, said = list(loads), [], []
+        got = runner.wait_for_load(load=lambda: loads.pop(0) if len(loads) > 1 else loads[0],
+                                   sleep=naps.append, say=said.append)
+        return got, naps, said
+
+    def test_a_quiet_host_launches_at_once_and_says_nothing(self):
+        self.assertEqual(self.wait(28.0), ((28.0, 0), [], []))
+        self.assertEqual(self.wait(60.0), ((60.0, 0), [], []), 'the seven takes beside a gate ran at 27 to 50')
+
+    def test_a_loaded_host_is_waited_on_with_a_line_a_minute(self):
+        got, naps, said = self.wait(123.0, 87.0, 41.5)
+        self.assertEqual((got, naps), ((41.5, 120), [60, 60]))
+        self.assertEqual(len(said), 3, said)
+        self.assertIn('123', said[0])
+        self.assertIn('87', said[1])
+        self.assertIn('launching', said[2])
+
+    def test_after_twenty_minutes_it_launches_anyway_and_says_so(self):
+        got, naps, said = self.wait(99.0)
+        self.assertEqual((got, sum(naps)), ((99.0, 20 * 60), 20 * 60))
+        self.assertIn('launching anyway', said[-1])
+        self.assertEqual(len(said), 21)
+
+    def test_the_wait_stands_before_the_lane_is_taken(self):
+        # A take that waits holds no lane from one that would run.
+        order = []
+
+        def held(*a, **k):
+            order.append('lane')
+            raise BlockingIOError('held')
+        for pinned in (None, '1'):
+            with self.subTest(pinned=pinned), tempfile.TemporaryDirectory() as tmp:
+                order.clear()
+                argv = ['unattended_capture.py', '-', str(Path(tmp, 'out')), '-', '--map', '14']
+                with patch.dict(os.environ, {'RON_CAPTURE_LANE': pinned} if pinned else {}), \
+                        patch.dict(runner.HELD), patch.dict(runner.SCOPE), \
+                        patch.object(sys, 'argv', argv), patch.object(runner.signal, 'signal'), \
+                        patch.object(runner, 'launchd_manager', return_value='Aqua'), \
+                        patch.object(runner, 'refused_launch_context', return_value=None), \
+                        patch.object(runner, 'wait_for_load', side_effect=lambda: order.append('load') or (28.0, 0)), \
+                        patch.object(runner, 'pool_lane', held), patch.object(runner, 'capture_lane', held):
+                    if not pinned:
+                        os.environ.pop('RON_CAPTURE_LANE', None)
+                    with self.assertRaises(BlockingIOError):
+                        runner.main()
+                self.assertEqual(order, ['load', 'lane'])
+
+    def launch(self, waited, idle, away='900'):
+        """`main()` to the lane's door after a load wait of `waited` seconds,
+        the console idle for `idle`: what it reached and what it said."""
+        reached, out = [], io.StringIO()
+
+        def held(*a, **k):
+            reached.append('lane')
+            raise BlockingIOError('held')
+        with tempfile.TemporaryDirectory() as tmp:
+            env = dict({'RON_HID_IDLE': str(idle)}, **({'RON_AWAY_SECONDS': away} if away else {}))
+            with patch.dict(os.environ, env), \
+                    patch.object(sys, 'argv', ['unattended_capture.py', '-', str(Path(tmp, 'out')), '-', '--map', '14']), \
+                    patch.object(runner.signal, 'signal'), patch.object(runner, 'launchd_manager', return_value='Aqua'), \
+                    patch.object(runner, 'refused_launch_context', return_value=None), \
+                    patch.object(runner, 'wait_for_load', return_value=(41.5, waited)), \
+                    patch.object(runner, 'pool_lane', held), contextlib.redirect_stdout(out):
+                os.environ.pop('RON_CAPTURE_LANE', None)
+                if not away:
+                    os.environ.pop('RON_AWAY_SECONDS', None)
+                with self.assertRaises((BlockingIOError, SystemExit)) as raised:
+                    runner.main()
+        return reached, getattr(raised.exception, 'code', None), out.getvalue()
+
+    def test_a_console_touched_during_the_wait_refuses_the_launch(self):
+        # DECISIONS 174 §1: the callers asked `away.sh` before the wait.
+        reached, code, said = self.launch(120, 45)
+        self.assertEqual((reached, code), ([], 1), said)
+        # The line `waitrun.sh` reads as a failed capture at once.
+        self.assertRegex(said, r'(?m)^=== capture failed: .*45 s ago.*900.*DECISIONS 174 §1')
+
+    def test_no_reading_refuses_as_the_callers_do(self):
+        reached, code, said = self.launch(120, 'none')
+        self.assertEqual((reached, code), ([], 1), said)
+
+    def test_an_idle_console_launches_after_the_wait(self):
+        self.assertEqual(self.launch(120, 5000)[0], ['lane'])
+        self.assertEqual(self.launch(120, 1200, away='3600')[0], [], "the threshold is the caller's")
+
+    def test_no_wait_and_no_threshold_ask_nothing(self):
+        self.assertEqual(self.launch(0, 45)[0], ['lane'])
+        self.assertEqual(self.launch(120, 45, away=None)[0], ['lane'], "a person's own run at the console")
+
+    def test_the_takes_scripts_hand_their_threshold_to_the_runner(self):
+        for name in ('pass_takes.sh', 'battery_takes.sh'):
+            text = (ROOT / 'tools' / name).read_text()
+            self.assertIn('export RON_AWAY_SECONDS="$away"', text, name)
+            self.assertRegex(text, r'tools/gamelog/away\.sh "\$away"', name)
+        # In the launch's own argv, as the capture lane rides (parked 1139).
+        self.assertIn('RON_AWAY_SECONDS=$RON_AWAY_SECONDS', (ROOT / 'tools/gamelog/viadriver.sh').read_text())
 
 
 class ThePool(unittest.TestCase):

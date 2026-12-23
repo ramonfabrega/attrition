@@ -33,7 +33,7 @@
 # permission-shaped failure is a question, never a retry.
 #
 # `<pass dir>/takes.log` is the summary; each take's waiter writes
-# `wait-<run>.txt`. `RON_PASS_TAKES_DRY=1` prints each launch line into the
+# `wait-<run>.txt` and its compression `compress-<run>.log`. `RON_PASS_TAKES_DRY=1` prints each launch line into the
 # log and launches nothing (`tools/test_pass_takes.py`).
 #
 # Exit 0: every take's waiter exited 0. 1: a take failed, named in the log.
@@ -53,6 +53,8 @@ while (( $# )); do
     *) print -u2 "pass_takes: $1?"; exit 2 ;;
   esac
 done
+# The runner asks again with it after a load wait (`settle_host`).
+export RON_AWAY_SECONDS="$away"
 poll=${RON_AWAY_POLL:-60}
 dir="${dir:A}"
 takes="$dir/takes.tsv"
@@ -127,9 +129,15 @@ while IFS=$'\t' read -r run rcx end word; do
   # stood 26.7 GiB raw past their takes, the disk at 87 GB, until the pass
   # of 2026-12-13 split them by hand.
   split=(python3 tools/trace/split.py --min-age 0)
+  # And the run's own tree, one a call (`archive_compress.py`'s header), as
+  # `battery_takes.sh` does: twenty-three takes of the tranche of 2026-12-23
+  # stood raw, 18 GiB, the disk at 73 GB against its floor of 100. Its output
+  # is `compress-<run>.log`, and its failure is printed and stops nothing.
+  compress=(python3 tools/archive_compress.py "$golden/$run")
   if [[ -n "${RON_PASS_TAKES_DRY:-}" ]]; then
     print -r -- "${line[*]}" >> "$log"
     print -r -- "${split[*]} $golden/$run/map-*/rontrace.ranges" >> "$log"
+    print -r -- "${compress[*]}" >> "$log"
     continue
   fi
   out=$(TMPDIR=$(mktemp -d /tmp/pass-take.XXXXXX) RON_LANE_WAIT=3600 "${line[@]}" 2>&1)
@@ -154,6 +162,8 @@ while IFS=$'\t' read -r run rcx end word; do
     print "$run takes_agree exit $?" >> "$log"
     "${split[@]}" "$golden/$run"/map-*/rontrace.ranges >> "$log" 2>&1
     print "$run split exit $? $(free) GB" >> "$log"
+    "${compress[@]}" > "$dir/compress-$run.log" 2>&1 < /dev/null
+    print "$run compress exit $? $(free) GB" >> "$log"
   fi
 done < "$takes"
 

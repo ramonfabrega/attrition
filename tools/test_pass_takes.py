@@ -8,6 +8,7 @@ no game is launched by this suite.
 """
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -56,6 +57,8 @@ class ThePassTakes(unittest.TestCase):
         # The record is split and compressed as it is filed (the pass of
         # 2026-12-13: two takes stood 26.7 GiB raw, the disk at 87 GB).
         self.assertIn('tools/trace/split.py --min-age 0 /golden/run9001/map-*/rontrace.ranges', log)
+        self.assertIn('tools/archive_compress.py /golden/run9001\n', log)
+        self.assertIn('tools/archive_compress.py /golden/run9002\n', log)
         self.assertEqual(log.count('RNG_MASK=0xfff'), 2)
 
     def test_the_pass_dir_s_defines_ride_every_take_and_none_rides_without_the_file(self):
@@ -111,6 +114,61 @@ class ThePassTakes(unittest.TestCase):
         code, log = takes('run9001\titem.rcx\t3444\t3444\n', 20000)
         self.assertEqual(code, 2, log)
         self.assertNotIn('--recording', log)
+
+
+class EachTakeIsCompressedAsItIsFiled(unittest.TestCase):
+    """The tranche of 2026-12-23 left twenty-three takes raw: 18 GiB came
+    back at the pass's compress, the disk at 73 GB against a floor of 100.
+    The script runs whole here, over stand-ins for the tools it calls."""
+
+    def chain(self, wait=0, compress=0):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name in ('tools/gamelog', 'tools/trace', 'golden', 'pass'):
+                (root / name).mkdir(parents=True)
+            shutil.copy(TOOLS / 'pass_takes.sh', root / 'tools/pass_takes.sh')
+            said = f'print -r -- "${{0:t}} $*" >> {root}/calls\n'
+            for name, body in (('away.sh', 'print 9999'), ('viadriver.sh', said + 'print "log: /x.log"'),
+                               ('waitrun.sh', f'exit {wait}')):
+                (root / 'tools/gamelog' / name).write_text(body + '\n')
+            for name, code in (('takes_agree.py', 0), ('trace/split.py', 0), ('archive_compress.py', compress)):
+                (root / 'tools' / name).write_text(
+                    f'import sys\nopen({str(root / "calls")!r}, "a").write(" ".join(["{name}", *sys.argv[1:]]) + "\\n")\n'
+                    # The compressor's stand-in reads its stdin, which must not be the takes' rows.
+                    + ('sys.stdin.read()\n' if name.startswith('archive') else '') +
+                    f'print("{name} said this")\nsys.exit({code})\n')
+            (root / 'pass/takes.tsv').write_text(ROW)
+            for run in ('run9001', 'run9002'):
+                (root / 'golden' / run / 'map-14').mkdir(parents=True)
+                (root / 'golden' / run / 'map-14/rontrace.ranges').write_text('')
+            env = {k: v for k, v in os.environ.items() if k != 'RON_PASS_TAKES_DRY'}
+            done = subprocess.run(['zsh', str(root / 'tools/pass_takes.sh'), str(root / 'pass')],
+                                  env=dict(env, RON_GOLDEN=str(root / 'golden')), capture_output=True, text=True)
+            calls = [line.replace(str(root / 'golden'), 'G').split()[:2] + [line.split()[-1].split('/golden/')[-1]]
+                     for line in (root / 'calls').read_text().splitlines()]
+            logs = {f.name: f.read_text() for f in (root / 'pass').glob('compress-*')}
+            return done.returncode, calls, (root / 'pass/takes.log').read_text(), logs
+
+    def test_one_run_s_tree_a_call_after_its_split_and_before_the_next_launch(self):
+        code, calls, log, logs = self.chain()
+        self.assertEqual(code, 0, log)
+        self.assertEqual([c[0] for c in calls], ['viadriver.sh', 'takes_agree.py', 'trace/split.py', 'archive_compress.py'] * 2)
+        self.assertEqual([c[1:] for c in calls if c[0] == 'archive_compress.py'],
+                         [['G/run9001', 'run9001'], ['G/run9002', 'run9002']])
+        self.assertIn('run9001 compress exit 0', log)
+        self.assertEqual(logs, {f'compress-run900{n}.log': 'archive_compress.py said this\n' for n in (1, 2)})
+
+    def test_a_compressor_that_fails_is_printed_and_stops_nothing(self):
+        code, calls, log, _ = self.chain(compress=1)
+        self.assertEqual(code, 0, log)
+        self.assertIn('run9001 compress exit 1', log)
+        self.assertEqual(sum(c[0] == 'viadriver.sh' for c in calls), 2)
+
+    def test_a_take_that_failed_is_not_compressed(self):
+        code, calls, log, logs = self.chain(wait=1)
+        self.assertEqual(code, 1, log)
+        self.assertEqual([c[0] for c in calls], ['viadriver.sh'])
+        self.assertEqual(logs, {})
 
 
 if __name__ == '__main__':

@@ -51,6 +51,10 @@ if [[ -n "${RON_TAKES_AFTER:-}" ]]; then
   until grep -q '^== after dedup' "$RON_TAKES_AFTER" 2>/dev/null; do sleep 20; done
 fi
 
+# The runner asks again with it after a load wait (`settle_host`).
+away=900
+export RON_AWAY_SECONDS="$away"
+
 for pair in "$@"; do
   run=${pair%%:*}; r3=${pair#*:}
   rcx=$HOME/ron-golden/recordings/$stem-row$r3-24000.rcx; tag=$tagstem-row$r3-24000
@@ -58,7 +62,7 @@ for pair in "$@"; do
   [[ -d $HOME/ron-golden/run$run ]] && { print "run$run exists"; exit 7 }
   free=$(df -g ~ | tail -1 | awk '{print $4}')
   (( free < ${RON_FLOOR_GB:-110} )) && { print "DISK STOP before run$run: $free GB free $(date '+%T')"; exit 8 }
-  until zsh tools/gamelog/away.sh >/dev/null; do print "the console was touched; waiting $(date '+%T')"; sleep 300; done
+  until zsh tools/gamelog/away.sh "$away" >/dev/null; do print "the console was touched; waiting $(date '+%T')"; sleep 300; done
   print "== run$run row $r3 launch $(date '+%T') disk $free GB defs $defs"
   T=$(mktemp -d /tmp/ron-take-run$run-XXXXXX)
   TMPDIR=$T RON_LANE_WAIT=3600 zsh tools/gamelog/viadriver.sh tools/explore/golden_capture.sh ~/ron-golden/run$run \

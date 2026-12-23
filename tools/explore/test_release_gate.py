@@ -1578,7 +1578,7 @@ garbage
         # which always runs them; the paperwork guards in `sim` run in the
         # guard step (`guard.sh --built`) on every lane as before.
         rows = ['crates/rondata/src/diff.rs', 'crates/rondata/src/diff/battery.rs',
-                'crates/rondata/src/diff/greek_gunpowder_pair.rs', 'docs/AI.md', 'docs/RUNS.md']
+                'crates/rondata/src/diff/greek_gunpowder_pair.rs', 'docs/AI.md', 'docs/ROADS.md']
         command, policy = self.release_command(touched=rows, row_only=rows[:3], lane=True, tests=WORD)
         self.assertEqual(command[command.index('--no-fail-fast'):command.index('--')],
                          ['--no-fail-fast', '--workspace', '--exclude', 'sim', '--exclude', 'client'])
@@ -4142,6 +4142,12 @@ class DiffOwesOnALane(unittest.TestCase):
         self.assertIn('Diff owes: driven::effects', out)
         self.assertNotIn('driven::grid::the_strip', skips_of(release_of(calls)))
         self.assertEqual(policy['lane']['client_crate'], 'run')
+
+    def test_a_filed_trace_owes_the_map_generation(self):
+        # gate-5568: a held-out take's trace filed under a map's word turned
+        # six `mapgen::tests::great_lakes_s_*` red, named by no lane's brief.
+        self.assertEqual(gate.diff_owes(['docs/RUNS.md', 'docs/RECGAME.md'], WORD),
+                         {'mapgen::tests': ['docs/RUNS.md']})
 
     def test_every_row_names_a_path_and_a_test_that_stand(self):
         live = gate.crate_tests()
