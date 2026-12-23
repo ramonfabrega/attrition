@@ -322,11 +322,43 @@ pub const WHO_EDGE: u8 = 200;
 
 /// **`who_render_state.alpha_ref`** as `WorldMap::render_borders@008cc490`
 /// sets it when its argument is 0: 100, against `CMP_GREATER`, so the
-/// inside's `0x50` is dropped and the edge alone is drawn (item 4588). The
-/// argument is 1, and the reference 0, under `stat_mode` 0 or without
-/// the profile's `prefs & 4`; run1564's photograph shows no inside, and
-/// the client draws this one.
+/// inside's `0x50` is dropped and the edge alone is drawn (item 4588), as
+/// run1564's photograph shows. Its argument is [`Stats::whole_land`], under
+/// which it is 0.
 pub const WHO_ALPHA_REF: f32 = 100.0;
+
+/// **What the minimap reads of the score list** (item 5589,
+/// `docs/CLIENT_INPUT.md` §137.2): the page, which the blips switch on
+/// ([`blips::build`]), and whether the list is hidden, which with the page
+/// picks the borders.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Stats {
+    pub page: u32,
+    pub hidden: bool,
+}
+
+impl Stats {
+    /// The photographs' profile: the military page, shown.
+    #[cfg(test)]
+    pub const PHOTOGRAPH: Stats = Stats {
+        page: crate::frame::score::PHOTOGRAPH_MODE,
+        hidden: false,
+    };
+
+    pub fn of(input: &crate::input::Input) -> Stats {
+        Stats {
+            page: input.stat_mode,
+            hidden: input.stats_hidden,
+        }
+    }
+
+    /// `WorldMap::on_redraw@008c81f0`'s argument to the borders' draw: a
+    /// territory's inside is drawn with its edge at page 0 or with the list
+    /// hidden.
+    pub fn whole_land(self) -> bool {
+        self.page == crate::frame::score::DEFAULT_MODE || self.hidden
+    }
+}
 
 /// The eight neighbours `fill_colors_who` walks, `move_x[1..9]` and
 /// `move_y[1..9]` (`.rdata`, read off the executable): `(-1, -1)` first,
@@ -411,7 +443,7 @@ fn pixel(size: (i32, i32), x: i32, y: i32) -> [[f32; 3]; 6] {
 /// **The borders** (item 4588): `WorldMap::render_borders@008cc490` draws
 /// the who texture ([`who_texels`]) on the background's own two triangles,
 /// its texcoords the fog grid over the texture, `MIP_LINEAR` both ways,
-/// alpha-tested above [`WHO_ALPHA_REF`] and blended `SRCALPHA`,
+/// alpha-tested above `alpha_ref` ([`WHO_ALPHA_REF`], or 0) and blended `SRCALPHA`,
 /// `INVSRCALPHA` with the texel's colour and alpha selected. Each pixel
 /// of the quad samples the texture bilinearly at its centre (a texel past
 /// the grid is zero), and a pixel that passes is one square in its
@@ -420,6 +452,7 @@ pub fn borders(
     size: (i32, i32),
     cells: (i32, i32),
     who: &[[u8; 4]],
+    alpha_ref: f32,
 ) -> Vec<crate::gpu::ScreenLayer> {
     let (fw, fh) = (cells.0 * 2, cells.1 * 2);
     let at = |x: i32, y: i32| {
@@ -456,7 +489,7 @@ pub fn borders(
                 let bot = c[k] + (d[k] - c[k]) * ax;
                 top + (bot - top) * ay
             });
-            if f[3] <= WHO_ALPHA_REF {
+            if f[3] <= alpha_ref {
                 continue;
             }
             let l = by.entry(f[3].round().min(255.0) as u8).or_insert_with(|| {
@@ -545,7 +578,8 @@ pub fn view_rect(
 /// and the view's rectangle
 /// ([`view_rect`]), the rings round the selected buildings
 /// ([`circles`], item 4629), then the pings ([`pings`], item 4603: the
-/// entries the world holds, which our sim does not yet supply). The fog
+/// entries the world holds, which our sim does not yet supply). `stats` is
+/// the score list's, which the borders and the blips read. The fog
 /// ([`fog::layers`], item 4624) is drawn under [`crate::world::World::fog`];
 /// it draws nothing on run1564's photograph, whose reveal is on.
 pub fn overlays(
@@ -554,31 +588,19 @@ pub fn overlays(
     screen: (u32, u32),
     selection: &[sim::observe::ObjId],
     blink: bool,
+    stats: Stats,
 ) -> Vec<crate::gpu::ScreenLayer> {
     let size = (screen.0 as i32, screen.1 as i32);
     let t = world.runner.terrain();
-    let terr = world.runner.territory();
     let cells = (t.width, t.height);
-    let mut out = Vec::new();
-    if terr.width == t.width && terr.height == t.height {
-        let sea =
-            |i: usize| t.flags[i] & sim::world::cell::HALFLAND == 0 && matches!(t.land[i], 1 | 2);
-        let colour = |p: sim::Player| {
-            crate::borders::BORDER_COLOURS
-                .get(usize::from(p))
-                .copied()
-                .unwrap_or([255; 3])
-        };
-        let who = who_texels(cells, &terr.owner, sea, colour);
-        out.extend(borders(size, cells, &who));
-    }
+    let mut out = land(world, size, stats);
     // Item 4624: `render_fog`, after the borders and before the blips.
     if let Some(plane) = world.fog_plane() {
         out.extend(fog::layers(size, cells, &plane));
     }
     if let Some(atlas) = world.blip_atlas.as_ref() {
         out.push(blips::draw(
-            &blips::build(world, selection, size, blink),
+            &blips::build(world, selection, size, blink, stats.page),
             atlas,
             size,
         ));
@@ -601,6 +623,36 @@ pub fn overlays(
             (cells.0 * CELL, cells.1 * CELL),
         );
         out.extend(pings::draw(&quads, set, size));
+    }
+    out
+}
+
+/// **The world's borders** ([`borders`]) under the score list's two words.
+pub fn land(
+    world: &crate::world::World,
+    size: (i32, i32),
+    stats: Stats,
+) -> Vec<crate::gpu::ScreenLayer> {
+    let t = world.runner.terrain();
+    let terr = world.runner.territory();
+    let cells = (t.width, t.height);
+    let mut out = Vec::new();
+    if terr.width == t.width && terr.height == t.height {
+        let sea =
+            |i: usize| t.flags[i] & sim::world::cell::HALFLAND == 0 && matches!(t.land[i], 1 | 2);
+        let colour = |p: sim::Player| {
+            crate::borders::BORDER_COLOURS
+                .get(usize::from(p))
+                .copied()
+                .unwrap_or([255; 3])
+        };
+        let who = who_texels(cells, &terr.owner, sea, colour);
+        let alpha_ref = if stats.whole_land() {
+            0.0
+        } else {
+            WHO_ALPHA_REF
+        };
+        out.extend(borders(size, cells, &who, alpha_ref));
     }
     out
 }

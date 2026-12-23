@@ -5320,11 +5320,12 @@ the city's size 6 are as read above, and the packet agrees with all of
 them.
 
 **Not established.**
-- The predicates the frame does not exercise: `stat_mode` 1, 2 and 6,
+- The predicates the frame does not exercise: ~~`stat_mode` 1, 2 and 6~~
+  (the nine pages run, item 5589, `docs/CLIENT_INPUT.md` §137.2),
   the selection's white on a unit, the idle flash, layer 4, and the
   ~~visibility test under the fog~~ (§3.32.3). ~~The building arms' slots~~: named
   (item 4596, above). ~~Not built (4596a)~~: built (item 4601, above),
-  under mode 1 alone.
+  ~~under mode 1 alone~~ under every page (item 5589).
 - ~~The captures' `stat_mode` and `semaphore[0]` are inferred from the
   packet and not read (4601a)~~: read off run1564's packet (item 4603,
   §3.34): `stat_mode` 1, `semaphore` byte 0 0x0a (`& 0x42` set), and the

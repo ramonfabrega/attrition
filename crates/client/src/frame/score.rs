@@ -422,14 +422,10 @@ impl ScoreArt {
     }
 }
 
-/// `TeamColor::get_neon`; past the two read, the text colour.
+/// `TeamColor::get_neon`.
 fn neon(who: usize) -> [u8; 3] {
-    let past = crate::minimap::circles::TEXT_COLOURS.get(who);
-    crate::minimap::pings::NEON
-        .get(who)
-        .or(past)
-        .copied()
-        .unwrap_or([255; 3])
+    let neon = crate::minimap::pings::NEON.get(who);
+    neon.copied().unwrap_or([255; 3])
 }
 
 fn put(t: &mut Texels, (x, y): (i32, i32), src: [u8; 4]) {

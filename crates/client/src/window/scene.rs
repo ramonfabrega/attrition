@@ -220,6 +220,7 @@ fn build_live(
                 size,
                 &input.selection,
                 blink,
+                minimap::Stats::of(input),
             ));
             // Item 5562: a closed bar's minimap, moved with its window.
             let shift = frame::bar_shift(world, input, (size.0 as i32, size.1 as i32));
@@ -446,7 +447,10 @@ pub(crate) fn still_minimap(
     if let Some(back) = &back {
         screen.push(minimap::layer(back, (size.0 as i32, size.1 as i32)));
         // The still is the photograph's phase (item 4601).
-        screen.extend(minimap::overlays(world, camera, size, selection, true));
+        let stats = minimap::Stats::PHOTOGRAPH;
+        screen.extend(minimap::overlays(
+            world, camera, size, selection, true, stats,
+        ));
         // Item 4694: the minimap's window over it.
         if let Some(f) = frame::console_frame(world, world::CONSOLE) {
             let line = frame::clock_line(world);
