@@ -18928,6 +18928,9 @@ never sent there.
 | `stop_spell` | a cast stopped | 38 | 17 | 16 | 38 | 38 | 38 | 38 | 38 |
 | `siege_attack` | the siege attacks, it walks up | 16, 9 | 6, 0 | 5, 0 | 12, 3 | - | 20, 5 | - | - |
 
+**The table is the declaration's walks.** Rows 2024 to 2028 moved again with §224, late packages naming units our walk no
+longer holds; the arms as they stand are `THIRTY_NINTH_ARMS`, and what the stream skips is `THIRTY_NINTH_SKIPS`.
+
 **Every kind acts on three files or more**, `flight` on exactly three. Rows 2024 to 2026 hold all 24 kinds acting.
 
 ### 223.3 A siege unit that walks is no question of its type
@@ -18941,7 +18944,7 @@ each group's siege units and their orders once the package has landed:
 | 271, the Howitzer | 2027, 2029 | 40 | 32 | 8 |
 
 Within a package every siege unit does the same. **So both types do both, and the state decides**; which state was not
-read. `THIRTY_NINTH_MLRS` names the 36 packages by frame, for the takes.
+read. `THIRTY_NINTH_MLRS` names the ~~36~~ packages by frame, for the takes (32 on the walks §224 moved).
 
 ### 223.4 What is not established
 
