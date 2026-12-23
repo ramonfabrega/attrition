@@ -1371,6 +1371,12 @@ pub fn load_tables(
                 shape: tech::Shape::PreqMatch,
             });
         }
+        // The three types `gain_tech`'s entry names by number (item 5587).
+        let by_index = |ti: i32| unit_ids.get((ti - BASE_UNITTYPES) as usize).copied();
+        tree.roles.fighter_bombers = match [0x134, 0x127, 0x135].map(by_index) {
+            [Some(a), Some(b), Some(c)] => Some([a, b, c]),
+            _ => None,
+        };
         // **The Statue of Liberty block** (item 5183), the Turks' successor
         // in the listing (`gain_tech@006dcb60:2220`–`2257`): behind
         // `has_wonder(0x219)` and `liberty_free_upgrades` (1), every unit
@@ -4033,6 +4039,12 @@ mod tests {
         let named = |ti: i32| t.types[unit(ti)].name.clone();
         assert_eq!(named(301), "Advanced Fighter");
         assert_eq!(named(306), "Stealth Bomber");
+        // `gain_tech`'s entry names three types by number (item 5587).
+        let named_by_index = t.roles.fighter_bombers.expect("the three aircraft");
+        assert_eq!(
+            named_by_index.map(|u| t.types[u].name.as_str()),
+            ["Fighter Bomber", "Jet Fighter", "Jet Fighter Bomber"]
+        );
         for ti in [301, 306, 310, 273] {
             assert!(liberty[0].candidates.contains(&unit(ti)), "{}", named(ti));
         }

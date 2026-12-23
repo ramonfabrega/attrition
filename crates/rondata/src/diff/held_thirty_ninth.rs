@@ -387,6 +387,7 @@ pub(crate) const THIRTY_NINTH_ARMS: [Arms; 8] = [
     // Item 5570: the walk moved with piece 4234's walk rounds; past the row's parting a
     // package can name a unit our walk no longer holds.
     // Item 5572: the walk moved with the doubled blow, past the row's parting.
+    // Item 5587: the row is whole, so these are the original's arms too.
     &[
         ("patrol", &[("a patrol given", 34), ("nobody ordered", 1)]),
         ("form", &[("formed, the patrol kept", 34)]),
@@ -415,7 +416,7 @@ pub(crate) const THIRTY_NINTH_ARMS: [Arms; 8] = [
         ("eject_all", &[("the garrison sent out", 8)]),
         (
             "stop_spell",
-            &[("a cast stopped", 29), ("no cast stopped", 9)],
+            &[("a cast stopped", 27), ("no cast stopped", 11)],
         ),
     ],
     // row 2029
@@ -542,10 +543,8 @@ pub(crate) const THIRTY_NINTH_MLRS: [&[i32]; 8] = [
 /// files were minted off our walks of 2026-12-22, and their orders name
 /// units by number; a rule that moves a walk leaves a late package naming
 /// units our walk no longer holds ("the selection acted on nothing"). Row
-/// 2028's eight stand past its parting on 5,848 (item 5572 moved both walks),
-/// and row 2029's five on 19,682 to 22,082, past its units' on 17,961 (item
-/// 5588). Row
-/// 2024's one, on 14,700, is the original's too: every line agrees for 460
+/// 2028's six are the original's too, the row being whole (item 5587), and
+/// so is row 2024's `attack_ground`, on 14,700: every line agrees for 460
 /// states after it (item 5571). Any other
 /// skip on a state the walk shares with the original is a defect of ours.
 #[cfg(test)]
@@ -554,7 +553,7 @@ const THIRTY_NINTH_SKIPS: [&[(&str, usize)]; 8] = [
     &[],                                        // row 2025
     &[],                                        // row 2026
     &[],                                        // row 2027
-    &[("patrol", 1), ("stop_spell", 7)],        // row 2028
+    &[("patrol", 1), ("attack_ground", 2), ("stop_spell", 3)], // row 2028
     &[],                                        // row 2029
     &[],                                        // row 2030
     &[],                                        // row 2031
@@ -2083,25 +2082,11 @@ pub(crate) const THIRTY_NINTH_SCORES: [Option<super::held_out::FirstScore>; 8] =
         // Row 2028, item 5568: 5254 -> 5292, the age-2 Armed Caravan bears from its turret (docs/RECGAME.md §222).
         // Item 5570: 5292 -> 5438, piece 4234's walk rounds leave its turret (docs/RECGAME.md §224).
         // Item 5582: 5438 -> 5848, an age copies its aircraft's `z` into `last_z` (docs/RECGAME.md §230).
-        // Item 5583: ammo, items and goods past its parting, a person's guard lays out the old guards too (docs/RECGAME.md §231).
+        // Item 5587: 5848 -> whole, a Jet Fighter brings the Jet Fighter Bomber (docs/RECGAME.md §234).
         moved: Some(super::held_out::Score {
             states: 24001,
-            agreed: [
-                11545, 11566, 24001, 11702, 11569, 11570, 11545, 5848, 11591, 14910, 13752, 11555,
-            ],
-            first: &[
-                ("units", (11545, Some(69822330), 314664805)),
-                ("builds", (11566, Some(3973831196), 1472715760)),
-                ("ammo", (11546, Some(3542744240), 4131519178)),
-                ("deaths", (11569, Some(2087822157), 1762039146)),
-                ("groups", (11570, Some(4142517214), 2101398908)),
-                ("guys", (11545, Some(2218464657), 3889304644)),
-                ("leaders", (5848, Some(559716490), 4090075323)),
-                ("cities", (11591, Some(2954017040), 3404445866)),
-                ("items", (12287, Some(3521579147), 3613853867)),
-                ("goods", (11982, Some(3304060965), 3332896807)),
-                ("world", (11555, Some(3205469607), 2789840102)),
-            ],
+            agreed: [24001; 12],
+            first: &[],
             over: None,
         }),
     }),
@@ -2132,10 +2117,11 @@ pub(crate) const THIRTY_NINTH_SCORES: [Option<super::held_out::FirstScore>; 8] =
         // Item 5582: 8981 -> 11150, an age climbs its helicopters once more (docs/RECGAME.md §230).
         // Item 5583: units past its parting on leaders 17961 -> 22348, a person's guard lays out the old guards too (docs/RECGAME.md §231).
         // Item 5588: 11150 -> 12916, a dead dock stays on its region's count (docs/RECGAME.md §235).
+        // Item 5587: 12916 -> 22348, a Jet Fighter brings the Jet Fighter Bomber (docs/RECGAME.md §234).
         moved: Some(super::held_out::Score {
             states: 24001,
             agreed: [
-                22348, 22406, 24001, 22384, 22464, 22434, 22348, 12916, 22432, 24001, 23509, 22351,
+                22348, 22406, 24001, 22384, 22464, 22434, 22348, 22396, 22432, 24001, 23509, 22351,
             ],
             first: &[
                 ("units", (22348, Some(3581210439), 3580882714)),
@@ -2144,7 +2130,7 @@ pub(crate) const THIRTY_NINTH_SCORES: [Option<super::held_out::FirstScore>; 8] =
                 ("deaths", (22464, Some(744998323), 803456436)),
                 ("groups", (22434, Some(4084262850), 2705319915)),
                 ("guys", (22348, Some(3692149464), 1825618812)),
-                ("leaders", (12916, Some(2501136152), 1581272905)),
+                ("leaders", (22396, Some(1819581434), 3275856896)),
                 ("cities", (22432, Some(1486998136), 1464847024)),
                 ("goods", (23482, Some(2099814947), 857317859)),
                 ("world", (22351, Some(3711035137), 3213353507)),
