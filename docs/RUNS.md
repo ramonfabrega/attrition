@@ -55430,4 +55430,4 @@ The driver's ranges take for the row's next leaf once items 5583 and 5587 are bo
 - In place, `~/ron-golden/run2924/map-7/`: `gamelog.txt`, 2,114,697 bytes, SHA-256 `035eeef698086cb5c977930032e7d41a2ce69a62b1c466f3b696f9673bc807f2`; `frame-snapshot.bin`, 938,566,148 bytes, SHA-256 `5aa0014d961aafc3dc863e1c8eb7d01c8c499f41d12183cf59e5ea2c600051c4`; `rontrace.log`, 109,833,440 bytes. Filed with `filerun.py run2924 strip-market-photo-4528`.
 - The photograph, 4529's draw: `~/ron-golden/run2924-4528.png`, SHA-256 `2dc474706ae7619a8a891d5ad500be1db5149375594bc6d6bc3d5d80ca1f0121`, tagged sRGB; its TGA `~/ron-data/lab-experiments/2026-12-23-item-5595/run2924-4528.tga`.
 
-**What it holds**: `RUN2924_MARKET` (`client::driven::grid`), 12,692 of 12,720. **run2925, the infrastructure's, was not taken**: `away.sh` answered 183 s, exit 1, and the take is parked with its script (5595a).
+**What it holds**: `RUN2924_MARKET` (`client::driven::grid`), 12,692 of 12,720. **run2925, the infrastructure's, was not taken**: the console was touched (`away.sh` exit 1) at two askings and lane 1 was held at the third; the take is parked with its script (5595a).
