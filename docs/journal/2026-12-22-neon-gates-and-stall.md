@@ -108,4 +108,21 @@ Not landed (documented in `~/Library/Caches/attrition/handover/neon-for-steer-12
 
 ## The gate
 
-Pending final lane gate (`zsh tools/gate_run.sh HEAD ~/Library/Caches/attrition/gates/gate-neon-1222b.log --lane --tests ... --test-threads 4`) after merging `origin/worktree-replan-pdb` (`24bb934bb`).
+Lane gate on `86f84b630` (merged with `origin/worktree-replan-pdb` at `24bb934bb`, `zsh tools/gate_run.sh HEAD ~/Library/Caches/attrition/gates/gate-neon-1222b.log --lane --tests load:: lobby:: free::tests:: --test-threads 4`), **`gate exit 0`**:
+
+- `Lane verdict: green, nothing red`
+- `Gate minutes: pins 0.0, offline 1.0, clippy 3.4, fmt 0.1, survey 0.2, guard 3.4, release 21.8, clock 0.9`
+- `Gate steps: 8 of 8 ran (pins, offline, clippy, fmt, survey, guard, release, clock)`
+- `Admission wait: 922.2 s over 848 leases, longest 181.5 s`
+- `Host load: 11.1 at start, 24.3 at end, on 16 cores`
+- `Host creations: 232,569 over 1,848 s, 126/s (113,272 processes); counter 14,593,910 of 2,147,483,648 (0.7 %)`
+- `Fixture audit: 311990 requests, 0 missing fixtures`
+- `Test summary: rondata ok 3386 passed; sim ok 3261 passed; camera_sweep ok 1 passed; camera_packet ok 1 passed; render ok 69 passed; fixed ok 13 passed; sweep_a_f ok 293 passed; sweep_g_o ok 388 passed; sweep_p_t ok 254 passed; sweep_u_z ok 414 passed; app ok 2 passed; clock ok 5 passed; rondata ok 0 passed; client ok 615 passed; doc-tests fixed ok 0 passed; doc-tests render ok 0 passed; doc-tests rondata ok 3 passed; doc-tests sim ok 0 passed` (`8,705/8,705` passed; `rondata` widened to the full 3,386-test library because `tools/release_gate.py` and `crates/rondata` changed)
+- `Clock: red beside load (exit 101) — left to the booking gate, which measures it alone; a lane never drains the host (the pass of 2026-11-23)` (host load `27.57` / `24.32` on 16 cores from concurrent loop lanes)
+- `Base moved: 46 commit(s) on worktree-replan-pdb since this branch left it (c0324b85e..1fefe4bb3); no path both sides touched`
+- **All five cuts verified live in `gate-neon-1222b.log` (`/var/folders/.../attrition-gate-yysq3i2v`):**
+  - `offline`: `1,687` ran in `59.53 s` with 6 workers (`6` skipped, `0.005 s` wait).
+  - `guard`: `sim --lib` debug `3,217` passed in `63.02 s` on 8 slots (prior `pins`/`offline`/`fmt` steps skipped).
+  - `bin:app`: `2` passed in `2.87 s` (`0.004 s` wait, `2` CPU / `1,024 MiB`, `429 MiB` sampled peak).
+  - `bin:client`: `615` passed in `119.04 s` (`2.11 s` wait, `4` CPU / `6,144 MiB`, `2,004 MiB` sampled peak) under load `11.1 -> 24.3` beside `rondata`'s 3,386 tests.
+  - `rondata` isolated: **`0` of `3,386`** tests fell back to `8,192 MiB` (`UNKNOWN_MIB`).
