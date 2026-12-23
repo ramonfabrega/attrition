@@ -13982,7 +13982,7 @@ The reads of `.seen` in `crates/client/src/input.rs`, by line at `b31b9050a`:
 
 ### 132.3 The build this leaves
 
-1. **An argument, not a field of `View`**: `main.rs` builds six of them by hand. The searches take the seat's eyes, a type of
+1. **An argument, not a field of `View`**: `window/` builds six of them by hand. The searches take the seat's eyes, a type of
    the slot and `Input::sees_all`, in place of the bare `who`, so no search can be called without saying what is seen.
 2. **The attack arm asks `View::seen` itself**, in `Input::on_object`'s caller and the Attack pick: unseen, `move_to` with
    the press's formation and the queue. The gate alone would mint the `attack` the original refuses.
