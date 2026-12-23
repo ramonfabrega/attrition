@@ -19024,7 +19024,7 @@ among them.
 
   Row 2024 stands at 11,521 and row 2025 at 7,828. Row 2025's guys go 7,851 → 7,961 and its goods 9,359 → 9,407.
 - run2899's, run2901's and run2902's ranges read no difference from the turret's state to 4,014, 6,157 and 7,096.
-- Tests: `the_original_s_release_agrees_on_every_cell_for_piece_4234_s_walk` (sim, `RON_RELEASE_TABLE_5570`, 739,328 cells) and
+- Tests: `the_original_s_release_agrees_on_every_cell_for_piece_4234_s_walk` (rondata, `diff/pivot_tables.rs`, off the kept tables at the fixture door since the pass of 2026-12-23, second; ~~sim, `RON_RELEASE_TABLE_5570`~~; 739,328 cells) and
   `row_2026_s_…` to `row_2028_s_armed_caravan_fires_on_the_march_from_its_turret_on_run…` with
   `row_2029_s_armed_caravan_makes_no_round_from_its_hull_on_run2902` (rondata). The bays' lister's walk keys go 27 → 19.
 
@@ -19310,7 +19310,10 @@ did not hold 309.
 
 **Diff-backed**: the gain, its count and the obsolete 308, on six first gains (row 2028's five and row 2029's one), each inside
 states both sides share. **Reading alone**: the order (309 ahead of the Jet Fighter; no field that is summed tells it), the
-strict `is` that leaves the Advanced Fighter out, and the missing `has_tech`, which no walk has tried.
+strict `is` that leaves the Advanced Fighter out, and the missing `has_tech`, which no walk has tried. **Read a second time,
+in the listing** (the pass of 2026-12-23, second, reader B): the call for 309 stands ahead of the `has_tech` and the count; the
+`is` is pushed a 1, the strict arm; nothing stands between the branch and the call. Two readings, still no diff. And "no scored
+row before the thirty-ninth enters it" is the 207 walks' print, never the tech tables: any Information Age row with an Airbase may.
 
 **Not established.**
 - The entry's third product, the type step 7 takes a Carrier's queued planes off: ours counts the case (`carrier_queued`)

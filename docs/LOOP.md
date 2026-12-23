@@ -612,7 +612,9 @@ past its trigger (`a_battery_past_its_trigger_has_its_successor_in_the_queue`).
   `tools/emu/callfn.py` or a capture the row names, and struck in the
   journal's words, **by the lane that built it, whatever its kind**
   (DECISIONS 210 §5: the lane holds the commit a strike cites, and the
-  booking's `book.py` runs the ledger's test). **A lane that strikes a
+  booking's `book.py` runs the ledger's test). **A row the original was
+  never run on is run before its item is seated, by whoever mints it**
+  (DECISIONS 212 §3). **A lane that strikes a
   row runs `python3 tools/ledger.py --write-count` and never words the
   count by hand** (DECISIONS 211 §5); on a conflict in the sentence it
   takes either side and runs it again on the merged tree. **An item that names the ledger's section holds
@@ -683,6 +685,12 @@ past its trigger (`a_battery_past_its_trigger_has_its_successor_in_the_queue`).
   before it is called a unit made or a unit lost, and the driver's note
   says so. **The note names `seams.py --field` with the leaf's own field**
   (DECISIONS 153 §9).
+- **A leaf's paragraph is `python3 tools/leaf_moves.py --run`'s print over
+  the three states that end on its parting, and it names no site**
+  (DECISIONS 212 §2): the fields that differ and the moves one side alone
+  makes, a nation's record at a time; `--types` names a parted byte's
+  field. **A lead in a driver's note carries an address or the word
+  "guess".**
 - **A row whose print and score disagree, or whose parting no reading
   explains, asks its takes first** (DECISIONS 183 §2): `python3
   tools/takes_agree.py --of <take>`; where two part, a third take decides,
@@ -712,7 +720,8 @@ past its trigger (`a_battery_past_its_trigger_has_its_successor_in_the_queue`).
 
 - **The launch line holds the display awake for the game's life**
   (DECISIONS 206 §2; `winelaunch.sh`): the original stalls before frame 0
-  while the display sleeps.
+  while the display sleeps. **A take waits while the host's load is over
+  60, and one that waited asks the console again** (DECISIONS 212 §7).
 - **Nothing is launched while a person is at the console** (Ramon,
   DECISIONS 174 §1, 175 §3): a lane asks `zsh tools/gamelog/away.sh`
   first, and waits or parks its take on exit 1. **A capture that is
@@ -847,7 +856,8 @@ reason, 168 §3):
      in `rows.tsv`'s fourth column). The script holds the rest: one game
      at a time behind the compressor, the record from four states before
      the word, the original's own close allowed, `away.sh` asked before
-     every game (Ramon's rule, 174 §1).
+     every game (Ramon's rule, 174 §1), each take's tree compressed at
+     its filing (212 §6).
    - **Each take is read against the row's others as it is filed**
      (`takes_agree.py --of`, 183 §2) and **filed in `docs/RUNS.md` by the
      pass** (191 §1; `tools/runs_section.py`, 192 §4).

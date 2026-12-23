@@ -1118,8 +1118,10 @@ Under `DUMP_ALL` (run20, every frame block; `docs/ORACLE.md`):
 
 ## 11. Corrections to other documents, landed with this one
 
-- `docs/AI.md` §2.3 step 3: `reg_docks` is kept by `Dock::init` /
-  `Dock::close` (§5.2–§5.3), not `gain_/lose_building`.
+- `docs/AI.md` §2.3 step 3: `reg_docks` is kept by `Dock::init` ~~/
+  `Dock::close`~~ (§5.2–§5.3), not `gain_/lose_building`. No close in play
+  takes one off: `Dock::close` tests a bit `Build::close`'s chain has
+  already cleared (item 5588, `docs/RECGAME.md` §235; §5.3 as amended).
 - `docs/AI.md` §2.3 steps 3/8/10: `xport_peasants` and
   `reg_xport_peasants` have a second writer, `think_civilian_transport`
   (§7), between sweeps.

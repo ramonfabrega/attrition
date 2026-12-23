@@ -2764,7 +2764,10 @@ R4, from `docs/ROADS.md` §1's caller list. Two readers, two documents, one
 missing call.
 
 **The rest are stated, unimplemented or implemented differently, and
-unreached** — nothing on disk captures a city or eliminates a player.
+unreached** — ~~nothing on disk captures a city or eliminates a player~~
+(false since items 4871 and 5081, whose defeat walks hand trainers over;
+the `swap_team` line below is live and stands on the readings' ledger,
+A-20, the pass of 2026-12-23, second).
 Grouped: `Wall::do_construct` does not bump `recharging` and `Build::activate`
 does not clear it; `blocked_tcoord` never returns `ROCK` or `NO_OIL` and has
 lost the flat-gather `NO_RESOURCES` test; `snap_center`'s oil snap and its

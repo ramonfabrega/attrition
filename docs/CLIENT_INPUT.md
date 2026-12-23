@@ -13658,7 +13658,9 @@ original's window on run1164's packet reaches entry 131, option 317 and sound 37
 its quad wherever the pointer is, with no window's rectangle round it, and a refusal writes `moving_cam` 0. It keeps the
 mouse, and back on the quad the camera does not follow again. **So a drag let go off the quad leaves the minimap holding the
 mouse**: `on_left_up@008c7b40` drops the capture only under `moving_cam`. A click on the main view then jumps the camera to
-the map's edge and gives nothing back; a left release on the quad after a press, or any right release, frees it. Run on both
+the map's edge and gives nothing back; a left release on the quad after a press, or any right release, frees it; so do a middle click let go on the map's own window
+(never one let go off it, which is no click: the ledger's A-20) and any window going modal, and a follow that left the quad,
+came back and is let go on it still sticks (run at the pass of 2026-12-23, second, reader D's `middle.py` and the lane's rig). Run on both
 sides, seven chains with the bar open and closed (`tools/recomp/closed_follow.py`, run1164's and run2883's packets), 14 of
 14 equal (`a_closed_bar_s_follow_let_go_off_the_quad`). It is the original's own fault, and kept. With no holder the minimap's window asks the same test, so a
 pixel of its rectangle off both quads ends a follow as well.
@@ -13983,7 +13985,10 @@ in ours first, in `driven::modal`.*
 
 ### 129.2 What the close owes
 
-**A reading.** Nothing on a window's path writes `TurnControl::frame_base_time`: `process_pause@00956990` rebases for a solo
+**Run for the clock, a reading for the window** (the pass of 2026-12-23, second, reader C's `clock.py`: `Game::loop` whole on
+run1164's packet, a window held for twelve lengths from 0 to 5,000 ms; under it no frame and neither word touched, and at
+the close theirs and `PlayClock::due` agree pass by pass, the debt's edge between 2,068 and 2,133 ms; a window's own `exec`
+and close were not run). ~~A reading.~~ Nothing on a window's path writes `TurnControl::frame_base_time`: `process_pause@00956990` rebases for a solo
 pause, and `reset_base_time`, which writes it too, has no caller in the listing. So at the close `check_new_frame_solo@00956320` finds the window's
 frames due. It steps them one a pass while the clock is at most `target_frame_time + 2000` behind (2,067 ms at Normal),
 and past that it rebases and owes none. `PlayClock::due` already was that rule, so the window's close touches no clock: a
@@ -14012,7 +14017,7 @@ a chat line's Escape, Enter in the overview, a chat line held, which is dropped 
 
 ### 129.5 What is not established
 
-- **§129.2 is not run**: no capture has opened a window and counted the frames after its close.
+- **§129.2's window is not run** (its clock is, by a rig): no capture has opened a window and counted the frames after its close.
 - Which figure is drawn under a window: `TurnControl::get_delta_percent@00957950` answers 0 under any modal window, a pause
   or a decided game (read), the point a frame before; ours draws the frame's own point (parked 5575a).
 - `chat_again` under the console with a diplomacy screen up still writes −1: ours has one line there (§122.5).
@@ -14085,8 +14090,11 @@ swept walk of `Group::action_eject_all@00710b40` and the all-clear's own ejectio
 
 - **Back to Work asks for a type with an attack** (`+0x1e8`) and counts the types `0x32` and `0x42` by line. **`0x42` is the
   Militia**: the ledger's row said a Scholar, and a Scholar inside lays 31 alone.
-- **A Market lays 31 too.** The export's `is(0x1b4)` at :831 reads as a gate that keeps it out, and the run lays the cell. No
-  unit garrisons in one, so nothing rests on it.
+- **A Market lays 31 by another arm, at another cell.** The export's `is(0x1b4)` at :831 does keep it out of the block: its
+  `else` (:876 to :884) is the Market's, and lays `OPTION_EJECT_ALL` at (3, 0) and Gather at (4, 0), never Back to Work; the
+  run's row is `market ... [(31, 3, 0)]`, (3, 0) and never the block's (2, 3). ~~Reads as a gate that keeps it out, and the run
+  lays the cell~~: the export and the run agree (the pass of 2026-12-23, second, reader D and the fork). It bites when item
+  5577a is built from this section: a Market selected beside a building that holds somebody lays 31 at (3, 0).
 - **The selection's `COUNT_GARRISON` is the block's second way in**: an empty city lays 31 while another building of the same
   selection holds somebody, whoever that is, and never 30, which counts the building's own.
 

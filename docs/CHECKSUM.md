@@ -2302,7 +2302,7 @@ agreed on 403 and 410, parted on 14 and 12, held no value for 210.
 | `cities_captured`, `cities_lost` | the tally; `Cities::capture_city`, their one store |
 | `nuke_stamp`, `nukes_used` | the nukes' record; `Ammo::do_damage`, their one store |
 | `dock_mark` | the docks registry's mark; `Docks::init_dock`, `close_dock` |
-| `reg_forts` | the active forts by region; `Fort::init`, `Fort::close` |
+| `reg_forts` | forts ever active by region; `Fort::init` (item 4869) |
 | the six armed-unit counters | `num_units` summed by trainer, `Leader::track_unit_type`'s rule: `0x1ab` (and `combat_units`), `0x1ac` (and `combat_units`), `0x1ae`, `0x1b0`, else an air type |
 
 **What holds the line out** since item 4154: 98 leaves, all unheld, each on

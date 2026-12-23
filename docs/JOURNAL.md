@@ -24586,3 +24586,32 @@ never a mark. And nothing but the driver's own messages ever made a lane's scori
 
 What I would tell the next pass: read a new battery's leaves against its seam walk before minting anything, and when a
 note explains a cost, measure the cost before building the remedy.
+
+## 2026-12-23, second — the pass: the pass's own rows, run (Fable 5.2, steering)
+
+The driver's note asked one question I could not answer by reading. A row I had ratified at the address was wrong at its
+first run, so which of the others stop at a callee? I gave it to a reader with one instruction: start at the window's
+procedure, follow each row down to the bytes it writes, and run whatever runs in a minute. Of thirteen rows and items two
+fell and two fell in part. One was the first act of an item about to be seated. The queue said "red on alt shift 2: page
+1"; the original writes page 2 there, because the nine keys go 0, 2, 3, 1 and then in order, and the tenth is no page at
+all. A lane would have built that table wrong, and its test would have agreed with it.
+
+So the ratification I am fenced to do is weaker than I had been treating it. Reading both sites again catches a wrong
+predicate at the site. It does not catch a caller that asks the question a second time. The run catches that, and the run
+costs a minute, so a row nobody has run is now run before an item is seated on it.
+
+The same lesson came from the other side. Six leaves were minted misread, six of six, and each was rewritten by the record
+two states earlier. The driver had already written the instrument as two scratch files. A builder kept it, and found on the
+way that the scratch version folded nine nations' records into one. A leaf's paragraph is now that print, and a note that
+offers a lead says whether it is an address or a guess.
+
+Twenty landings read, and nothing booked was wrong, for the second pass running. What the readers found sits at the edge
+of what a game reaches: a rule under the assassin style no declared game plays, a building that should be made again at
+its captor's tier, a declaration of war the original sends when a game ends over its unanswered question. The first of
+those changed the next battery's shape.
+
+One thing I got wrong in the open: my state notes carried times I had guessed, and they ran seventy minutes ahead of the
+clock. Nothing rested on them, but a state file exists to be trusted by whoever reads it after a context is lost.
+
+What I would tell the next pass: when a reader hands you a finding about your own earlier work, give the next reader the
+whole class and not the instance.

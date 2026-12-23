@@ -55,6 +55,14 @@ says which step it skipped. **A rig that stubs a callee lists, in the finding, w
 two claims of one reader, ratified by a pass, came from a rig with one callee stubbed and died in the next tranche
 when a lane ran it real (the pass of 2026-12-23). Say for each finding whether you ran it or read it.
 
+**A rig is one process at a time, never a pool**: two takes of a tranche stalled before frame 0 beside a lane's four
+emulator processes. **A predicate read in a callee is read through to what its caller writes** (the package, the
+order, the field): a row ratified at the address read a target search and not the function that calls it, and was
+wrong at its first run; of thirteen rows read through at the next pass two fell and two fell in part. **A method read
+on a derived class is read with the chain it calls**: one class's `close` alone said the opposite of the chain. **A
+leaf's paragraph is checked against the record two states before** (`tools/leaf_moves.py`): six leaves of six were
+minted misread in one tranche (the pass of 2026-12-23, second).
+
 **A fidelity row's move** (readers of the client only; `docs/CLIENT_FIDELITY.md` holds the rows, `docs/DECISIONS.md`
 entries 201 §5 and 206 §3 the rule): a landing leaves its row's state alone and the pass moves it. For each row your
 assignment names, make your table of the original's arms inside the row's own question *before* you read the

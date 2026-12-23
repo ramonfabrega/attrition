@@ -238,6 +238,7 @@ is append-only and amended in place, as it always was.
 - 209 standing — the pass of 2026-12-22: the original starts again, after a consent given at the console, and the thirty-seventh, the thirty-eighth and the orders file are taken; the keypad arrives folded and four sites of the tranche are built on the other side; F42 up, F09 down a sixth time and its instrument a grid; the next batteries' human orders; the booking tool commits, the brief reads the week, a lane lands over the blind list
 - 210 standing — the pass of 2026-12-22, second: Neon's and Astra's branches settled, each read before its merge, the stall sampler's process and the guard's flag mended on the way; no fidelity row moves; a defeated leader read at every site and fifteen rows on the ledger as A-18; the human's file taken twice and the thirty-ninth taken only after its two leaves land; six closed batteries off tier 1; a lane adds its battery to `SPENT`, an item holds a run or a build, a lane gates in its own tree
 - 211 standing — The thirty-ninth taken and read by its seams, the handlers' base corrected, and what a file proves past its first parting (2026-12-23)
+- 212 standing — Twenty landings read, the pass's own rows run before they are built, a leaf's paragraph from a printer, and the areas that act unseen (2026-12-23, second)
 
 ## 1. Fidelity before divergence
 
@@ -26008,3 +26009,152 @@ on row 2025. The original's keys under Caps Lock. Which of a city ready
 for capture and a building not yet seen sent each siege unit walking
 (5531a). The purse that refuses `declare` on rows 2030 and 2031 was read
 and matches; it was not run.
+
+## 212. Twenty landings read, the pass's own rows run before they are built, a leaf's paragraph from a printer, and the areas that act unseen (2026-12-23, second)
+
+*The pass of 2026-12-23, second, the `steer` row (b809271f) on Fable 5.2,
+from 15:57 −05:00, off the tranche of that day (`commander` 2cb9be99, Opus
+5.6, three clears, twenty landings), drained whole at `2f37a6eb2`
+(`gate-drain-1225b.log`). The record is
+`docs/audit/2026-12-23-fable-pass-forty-fifth.md`. Ramon wrote nothing.*
+
+**§1. No booked number is wrong, no row moves, and fifteen rows go on the
+ledger.** Five Opus readers read the twenty landings and the ledger's own
+open rows; four ran the original. Parity stands at 316 of 320 and the
+thirty-ninth at 4 of 8; the pass's own score of the four open rows gives
+the queue's partings, 15,161, 9,181, 7,555 and 22,348, and the 207 closed
+rows score as pinned. F06 stays on its three divergences, which no landing
+reached. F09 stays on the `~` window, on a middle release off the window
+that holds the mouse, which is no click in the original and drops the
+holder in ours (run), and on ours' own queue boxes over a closed bar's
+minimap; the market's and the closed bar's cells agree on the run packets
+and leave its cell. F38 stays on a declaration of war left unanswered as
+the game ends, which the release declares (run) and ours drops; the
+question over ctrl Q is built. F41 stays on the game's keys reaching the
+game under a diplomacy screen, and the game playing on under F10's menu
+there (read). **The play clock under a window is run**: the original's
+loop across twelve window lengths agrees with `PlayClock::due` pass by
+pass; a window's own open and close are still a reading. RECGAME §234's
+three one-reading claims stand on a second reading of the listing and no
+diff. `docs/TRANSPORT.md`'s `reg_docks` had a twin, `reg_forts`, right in
+ours since item 4869 and wrong in two sentences; a search of every count
+that comes down in a `close` found no third. **Fifteen rows are A-20**,
+each read again at both sites by a fork of the pass's row: thirteen from
+the landings, two from the rows below.
+
+**§2. A leaf's paragraph is a printer's, and it names no site.** Six
+leaves of six were minted off the parted state alone and rewritten by the
+record two states before; three of the driver's notes offered a lead that
+was wrong where the print beside it was right. The driver's two scratch
+printers are kept as `tools/leaf_moves.py`: over the three states that end
+on a parting it prints the fields that differ and the moves one side alone
+makes, a nation's record at a time, since a record number is nine records
+and the scratch files folded them into one. `--types` names the field a
+parted byte of a leader's span falls in (byte 4964 is `reg_docks[7]`).
+**Ruled: the paragraph is that print; a note's lead carries an address or
+the word "guess".** The printer under it paired a record's ranges only
+where four held equal bytes, so a record with a path on one side read out
+of step: it pairs by the field each site folds now, and row 2026's
+record 75, printed "12 orders, type 1", reads one order of type 12.
+
+**§3. The pass's own rows, read through to their callers: nine hold, two
+fall in part, two fall.** The last pass ratified seventeen rows at the
+address and one was wrong at its first run, because the reader read a
+search and not the function that calls it. A reader took the ten rows
+still open and the rows five queued items rest on, read each from the
+window's procedure down, and ran nine rigs. The ten keys of the score
+list write pages 0, 2, 3, 1, 4, 5, 6, 7, 8 and the tenth hides the list:
+item 5589's red, "alt shift 2: page 1", would have built the wrong table.
+A click on the minimap with the ping armed writes `ping` at the release
+and a drag writes `spline`: item 5592's title named the drag. The rule
+drawn from a mixed strike, that every split on a stack carries the
+group's id and facing, holds for the flight and the air patrol alone, and
+ours' siege split was right as it stood. A patrol under shift is appended
+only where the group's leader patrols. The minimap's borders read a
+second word. The rest hold, some with a predicate added: an alt right
+click's three cancels, J's bytes and its one member, the seat switch's
+other callers. **Ruled: a row the original was never run on is run before
+its item is seated, by whoever mints the item**; each of these rigs took
+under a minute. The readers' frame now says the two ways a row failed: a
+predicate read in a callee is read through to what its caller writes, and
+a method on a derived class is read with the chain it calls. One row had
+fallen out of the count: Caps Lock's carried no `Read at:`, so the tool
+read ten open where eleven stood. The ledger is 25 open.
+
+**§4. The fortieth holds two assassin lobbies.** A reader of item 5572
+found the assassin's arm of attrition's mark a literal `false` with no
+seam on it; `TEAM_STYLE 2` occurs in no declared battery, `docs/RECGAME.md`
+§35 names `Build::process`'s writer under that style as not
+ported, and item 5572 parked the target ring. The thirty-ninth
+showed what a rule no game had reached costs: eight games, none whole as
+found, each on a rule its human was the first to enter. The fortieth's
+shape, a proposal until its declaration, takes two of its eight lobbies
+under that style. It is Ramon's to change.
+
+**§5. The areas that act and are not drawn are a count.** Four parks of
+the tranche said the same thing and none named a score. A reader made the
+table of the strip and the bar: 28 areas the original takes the mouse on,
+17 drawn in ours, 25 taking the mouse, 8 taking it unseen; the pass's
+still of the open market shows its frame empty. Item 5595 draws the
+market and the infrastructure, 17 → 20. Item 5596 lays a city's queue and
+garrison where the original lays them: ours' CANCEL and OUT boxes stand
+at the screen's right, asked ahead of the map with the bar never asked,
+so under a closed bar a click on the minimap's middle unqueues a unit;
+they are ours alone, and by Ramon's word of 2026-12-21 the original's
+stand in their place. The table is one reading of both sides' drawers.
+
+**§6. The disk.** 112 GB free at the pass's start and 73 at 13:40, under
+the floor of 100, with a gate and four lanes standing. The compressor
+gave back 18: the driver's twenty-three leaf takes stood raw, because
+`battery_takes.sh` compresses each run at its filing and `pass_takes.sh`
+did not. It does now. At rest the archives hold 133.8 GiB of 140, from 152.2; the standing
+build trees 43.5 of 40, which this tree's debug profile, cleaned at the
+pass's end, brings under; the caches 23.1 of 23, this pass's own
+directory in them. **The project's ceiling of 220 is
+under the sum of its own lines' budgets, 228 with the transcripts' 11**;
+the pass leaves it and puts 235 to Ramon. Eighteen dead ranges records,
+1.6 GiB, are moved aside off the drain's gate for the pass's gate to
+prove unread. The trace logs' freeze (act 12) was not run: no pass
+directory since `pass-1230` holds one, and the archives stand inside
+their line.
+
+**§7. The loop's own.** Built, each red first: `book.py --check` and a
+booking refuse a queue that owes the newest battery's successor, the
+drain's red of three minutes; a branch that touches `docs/RUNS.md` owes
+`mapgen::tests`, the red no lane's gate could see; **a take waits while
+the host's one-minute load is over 60, twenty minutes at most, and a take
+that waited asks the console again** with its caller's threshold before
+it takes a lane, since Ramon's rule outranks the load (two takes stalled
+before frame 0 at 87 to 123 and ran whole at 28); `check.sh` ends a run
+with `check exit <n>`; `brief.py` takes the item wherever it stands; the
+frame's scratch path is `${CLAUDE_JOB_DIR:?}`. **Two oracle tests of items 5568 and 5570 printed "skipping" on every
+gate**, their tables named by variables nothing set; they ask the fixture
+door now, ten tables, and a gate runs them or names one missing. About
+eighty more tests of `crates/sim` read a table the same way: item 5597.
+The pivot's hook for a piece with no node is pinned beside the fallback,
+none on any battery where six rows entered it 2,987 times a pass ago, and
+`seam_table.py` read 21 of the 39 walks for a missing file. **Not
+changed: the booking gate's cadence.** Its release step ran 6.2 to 36.8
+minutes; the two slowest carried 1,034 s and 856 s at admission behind
+the lanes' own scoring, which is Neon's opener's first act. **Not built**:
+a refusal of an unleased pool in `tools/emu/callfn.py`; the four
+processes that loaded the host were a lane's draft, leased before it
+landed. Two lanes gated twice for conflicts in the client's shared
+counts: six of them are single numbers a table could compute, listed in
+reader D's report for the item that next touches `play/keys.rs`.
+
+**§8. The tranche and the pass, measured.** Twenty landings on four seats
+from 08:12 to 15:22, 200.50 USD at `lore`'s table, 10.03 a landing (9.14
+the tranche before), 59.1 minutes of a landing's 69.8 waiting; eleven
+gates, two red, neither a behaviour; seven lanes deep. Parity 312 → 316
+of 320, the thirty-ninth 0 → 4 of 8, its reach 31 → 82 % of states. The
+pass: eight Opus 5.6 agents and one fork, no game taken; seventeen stills,
+every one changed from the last pass's, the score list on each and the
+closed bar on alt I.
+
+**Not established.** Whether rows 2027 and 2029, both a Helicopter's, are
+one cause. The window's own open and close on the play clock. A disband's
+and a resignation's confirmation at a game's end, which stand on the test
+the declaration's does and were run by nobody. The keys under Caps Lock.
+The exact split of the areas' table. `settle_host` and the take's
+compression on a real launch: both are held by stand-ins.
