@@ -103,6 +103,16 @@ the test that reads the last two and refuses on its red (53 s after a merge
 of the simulation, 113 s in a cold tree, and the host budget's wait). A
 booking and `--rev` print the command alone.
 
+**And the battery's two guards** (the pass of 2026-12-23, second). The
+drain's gate went red in three minutes on a queue `--check` had passed: the
+thirty-ninth read 4 of 8 at `74ec296f0` and no item booked the fortieth. So
+it also holds `held_out.rs`'
+`a_battery_past_its_trigger_has_its_successor_in_the_queue` and
+`a_free_seat_takes_the_successor`: the rows whole and the open rows counted
+from each battery's own scores, `SUCCESSOR_AT`, `PARITY_SEATS`, `ORDINALS`
+and the item's words read from the guards. A booking that takes the newest
+battery to its trigger mints the next in the same act (`--with`).
+
 Every bound and pin is read from the Rust that defines it, by `Tree.const`,
 never copied here, and every guard's word from the guard's own source; one
 that cannot be read refuses the booking rather than falling back to a
@@ -298,7 +308,7 @@ class Struct(dict):
 
 class Expr:
     """A Rust constant expression of literals (decimal and hex), tuples,
-    arrays, struct literals, `&`, `+ - *`, `.N`, `.len()`, `.field`,
+    arrays (`[v; n]` too), struct literals, `&`, `+ - *`, `.N`, `.len()`, `.field`,
     `Some`/`None` and the names of the same file's constants. Anything else
     raises `ValueError`: a pin it cannot read is refused, never guessed. A
     struct field it cannot read is `Unread`, refused when it is read."""
@@ -428,6 +438,13 @@ class Expr:
         while self.peek() != close:
             items.append(self.sum())
             trailing = False
+            if close == ']' and len(items) == 1 and self.peek() == ';':
+                self.next()
+                n = self.sum()
+                if type(n) is not int:
+                    raise ValueError('an array repeated by a non-integer')
+                items *= n
+                break
             if self.peek() == ',':
                 self.next()
                 trailing = True
@@ -445,6 +462,7 @@ class Tree:
         self.root, self.rev = Path(root), rev
         self.texts = {}
         self.since = False  # `base`, once asked
+        self.batteries = None  # `battery_scores`, once read
         self.cited = []  # every constant read, `NAME (file:line)`, the ones it names first
         self.notes = []  # what a check could not read and so did not hold, said on every run
 
@@ -1423,6 +1441,72 @@ def folded(tree):
     return out
 
 
+# ---- the newest battery's successor (the pass of 2026-12-23, second) ----
+
+BATTERY_GUARDS = ('a_battery_past_its_trigger_has_its_successor_in_the_queue', 'a_free_seat_takes_the_successor')
+
+
+def battery_scores(tree):
+    """`[(battery, its scores)]` of `held_out.rs`' `BATTERIES`, in its order:
+    each name followed to its file (`super::<module>::NAME` is that module's
+    beside it) and its `scores:` constant read there."""
+    if tree.batteries is not None:
+        return tree.batteries
+    text = re.sub(r'//[^\n]*', '', tree.read(HELD_OUT_RS))
+    found = re.findall(r'\bconst BATTERIES:\s*&\[&Battery\]\s*=\s*&\[([^\]]*)\];', text)
+    if len(found) != 1:
+        raise Refused(f'cannot read BATTERIES from {HELD_OUT_RS}{tree.where()}: {len(found)} found')
+    out = []
+    for path in (e.strip().lstrip('&').split('::') for e in found[0].split(',') if e.strip()):
+        rel = HELD_OUT_RS if len(path) == 1 else HELD_OUT_RS.replace('held_out.rs', f'{path[-2]}.rs')
+        named = re.findall(r'\bconst ' + path[-1] + r':\s*(?:\w+::)*Battery\s*=\s*(?:\w+::)*Battery\s*\{[^}]*?'
+                           r'\bscores:\s*&(\w+),', tree.read(rel))
+        if len(named) != 1:
+            raise Refused(f"cannot read {path[-1]}'s scores from {rel}{tree.where()}: {len(named)} found")
+        out.append((path[-1], tree.const(rel, named[0])[0]))
+    tree.batteries = out
+    return out
+
+
+def row_whole(pin):
+    """`held_out.rs`' `whole_now` of one row's `FirstScore`."""
+    s = pin['moved'] or pin['found']
+    return not s['first'] and s['agreed'] == [s['states']] * 12
+
+
+def battery_refusals(text, tree):
+    """`held_out.rs`' `BATTERY_GUARDS`: the newest battery at `SUCCESSOR_AT`
+    rows whole has its successor's item, and while the open rows are fewer
+    than `PARITY_SEATS` that item is not `unseated`."""
+    trigger_at, seat_at = (rust_fn(tree, HELD_OUT_RS, name)[1] for name in BATTERY_GUARDS)
+    owed, owed_at = rust_fn(tree, HELD_OUT_RS, 'successor_owed')
+    seat, seats_at = rust_fn(tree, HELD_OUT_RS, 'successor_unseated')
+    title = literal(owed, r'l\.contains\(&format!\(STR\)\)', "the item's title", owed_at, tree)
+    head = literal(seat, r'let head = format!\(STR\)', "the item's title", seats_at, tree)
+    mark = literal(seat, r'\.any\(\|l\| l\.contains\(STR\)\)', "the item's mark", seats_at, tree)
+    (trigger, _), (seats, _), (ordinals, _) = (
+        tree.const(HELD_OUT_RS, name) for name in ('SUCCESSOR_AT', 'PARITY_SEATS', 'ORDINALS'))
+    batteries, lines, out = battery_scores(tree), rust_lines(text), []
+    if len(batteries) >= len(ordinals):
+        return []
+    following = ordinals[len(batteries)]
+    newest = sum(row_whole(p) for p in batteries[-1][1] if p is not None)
+    if newest >= trigger and not any(title.replace('{next}', following) in line for line in lines):
+        out.append(f'the newest battery ({batteries[-1][0]}) reads {newest} rows whole against SUCCESSOR_AT = {trigger}, '
+                   f'and docs/QUEUE.md books no item titled `Parity held out, {following}`: '
+                   f'{BATTERY_GUARDS[0]} ({trigger_at}{tree.where()}) reds the gate on it. Mint it in this booking')
+    # A row parted on any line is an open row.
+    opened = sum(1 for _, rows in batteries for p in rows if p is not None and (p['moved'] or p['found'])['first'])
+    at = next((i for i, line in enumerate(lines) if head.replace('{next}', following) in line), None)
+    if opened < seats and at is not None:
+        end = next((i for i in range(at, len(lines)) if not lines[i].strip()), len(lines))
+        if any(mark in line for line in lines[at:end]):
+            out.append(f'docs/QUEUE.md:{at + 1} books `Parity held out, {following}` `{mark}` beside {opened} open '
+                       f'row{"" if opened == 1 else "s"} for {seats} parity seats: {BATTERY_GUARDS[1]} '
+                       f'({seat_at}{tree.where()}) reds the gate on it. Seat it')
+    return out
+
+
 def folds(tree):
     """The batteries that joined the headline since the last booking."""
     if not tree.moved(HELD_OUT_RS):
@@ -1462,7 +1546,7 @@ def refusals(text, tree):
     return (item_refusals(text, tree) + byte_refusals(text, tree) + line_refusals(text, tree)
             + fidelity_refusals(text, tree) + run_refusals(text, tree) + merge_pin_refusals(text, tree)
             + decision_refusals(tree) + capture_refusals(text, tree) + export_refusals(text, tree)
-            + ledger_refusals(tree))
+            + battery_refusals(text, tree) + ledger_refusals(tree))
 
 
 def git(cwd, *argv):
@@ -1572,7 +1656,7 @@ def main(argv=None):
     if args.check:
         print(f'{len(numbers(text))} items; the bounds, the pins and the guards\' readings hold{tree.where()} '
               f'({", ".join(checked_lines(text, tree)) or "no scoreboard line"} read; the runs, the merge pins, '
-              f'the decisions\' index, the captures and the export\'s names held'
+              f'the decisions\' index, the captures, the battery\'s successor and the export\'s names held'
               f'{" but the last" if tree.notes else ""})')
         return 0
     said = []
