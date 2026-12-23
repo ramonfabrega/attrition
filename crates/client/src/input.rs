@@ -2859,8 +2859,34 @@ const UNITS_AND_BUILDINGS: u32 = 3;
 /// units alone (bit 1 clear stops the daemon's classes at the units).
 const UNITS_ONLY: u32 = 1;
 
+/// **The seat's eyes** (item 5581, `docs/CLIENT_INPUT.md` §133): the slot a
+/// search looks for, and whether it sees everything ([`Input::sees_all`]).
+/// `Console::find_target_daemon@007c5930` :80 to :88 passes a live object
+/// on `semaphore[0] & 0x42` or the seat's own flags before it asks
+/// `is_seen`. [`View`]'s searches take these in place of the slot, so none
+/// is called without saying what is seen.
+#[derive(Clone, Copy, Debug)]
+pub struct Eyes {
+    pub who: u8,
+    pub all: bool,
+}
+
+impl Eyes {
+    /// Whether the search admits an object of `who`'s whose `is_seen`
+    /// answers `seen`: a slot always sees its own.
+    fn admit(self, who: u8, seen: bool) -> bool {
+        self.all || seen || who == self.who
+    }
+
+    /// A slot's eyes under the fog.
+    #[cfg(test)]
+    pub fn fogged(who: u8) -> Self {
+        Self { who, all: false }
+    }
+}
+
 impl View<'_> {
-    /// The object a right press at `(px, py)` names for `who`, as
+    /// The object a right press at `(px, py)` names for `eyes`' slot, as
     /// `Console::execute_at_cursor` looks: another slot's unit first
     /// (`find_target(SEARCH_ENEMY, units)`), then a building of `who`'s
     /// (`find_target(SEARCH_ALLIED, buildings)`), then another slot's
@@ -2869,17 +2895,17 @@ impl View<'_> {
     /// which `LeaderData::is_ally` answers yes for the slot itself: item
     /// 4202). Each look takes the nearest anchor within [`PICK_RADIUS`], as
     /// a press does (ours: the original's ±5 px box and bounding volumes are
-    /// not read), and only an object the viewer sees:
-    /// `Console::find_target_daemon@007c5930` admits none whose `is_seen`
-    /// (vslot `+0x48`) answers no, so a press on what the fog hides falls
-    /// to the ground (§10).
-    pub fn target(&self, who: u8, px: i32, py: i32) -> Option<Hit> {
-        self.look(who, px, py, true)
+    /// not read), and only an object [`Eyes::admit`] passes: under the fog
+    /// a press on what it hides falls to the ground (§10), under the
+    /// reveal it names the object (§133).
+    pub fn target(&self, eyes: Eyes, px: i32, py: i32) -> Option<Hit> {
+        self.look(eyes, px, py, true)
     }
 
     /// [`View::target`]'s looks, one's own buildings asked or not: the
     /// Attack pick's search (item 4349, §32.10) skips them.
-    pub fn look(&self, who: u8, px: i32, py: i32, own_buildings: bool) -> Option<Hit> {
+    pub fn look(&self, eyes: Eyes, px: i32, py: i32, own_buildings: bool) -> Option<Hit> {
+        let who = eyes.who;
         let near = |p: Pos, z: i32| {
             let (ax, ay) = self.pixel(p.x, p.y, z);
             let d = i64::from(ax - px).pow(2) + i64::from(ay - py).pow(2);
@@ -2892,7 +2918,7 @@ impl View<'_> {
                 .scene
                 .units
                 .iter()
-                .filter(|u| u.id.who != who && u.seen)
+                .filter(|u| u.id.who != who && eyes.admit(u.id.who, u.seen))
                 .filter_map(|u| Some((near(u.pos, u.z)?, u.id))),
         );
         if let Some((_, id)) = enemy_unit {
@@ -2918,7 +2944,7 @@ impl View<'_> {
                 .scene
                 .buildings
                 .iter()
-                .filter(|b| b.id.who != who && b.seen)
+                .filter(|b| b.id.who != who && eyes.admit(b.id.who, b.seen))
                 .filter_map(|b| Some((near(b.pos, b.z)?, b.id))),
         );
         if let Some((_, id)) = enemy_building {
@@ -2937,13 +2963,13 @@ impl View<'_> {
 
     /// The unit a Move pick at `(px, py)` names (item 4349, §32.10):
     /// `execute_at_cursor`'s mode 3 asks `find_target(SEARCH_ALL, units)`,
-    /// any slot's unit the viewer sees, the nearest anchor within
+    /// any slot's unit [`Eyes::admit`] passes, the nearest anchor within
     /// [`PICK_RADIUS`].
-    pub fn any_unit(&self, who: u8, px: i32, py: i32) -> Option<ObjId> {
+    pub fn any_unit(&self, eyes: Eyes, px: i32, py: i32) -> Option<ObjId> {
         self.scene
             .units
             .iter()
-            .filter(|u| u.id.who == who || u.seen)
+            .filter(|u| eyes.admit(u.id.who, u.seen))
             .filter_map(|u| {
                 let (ax, ay) = self.pixel(u.pos.x, u.pos.y, u.z);
                 let d = i64::from(ax - px).pow(2) + i64::from(ay - py).pow(2);
@@ -3009,13 +3035,14 @@ impl View<'_> {
 
     /// **What a building selection's right press names** (item 4301,
     /// `docs/CLIENT_INPUT.md` §11.4), as `Console::execute_at_cursor`'s
-    /// gather arm looks: first `find_target(SEARCH_ALL, buildings)`, a seen
-    /// building of any slot; then `find_target(SEARCH_FRIENDLY, units)`,
+    /// gather arm looks: first `find_target(SEARCH_ALL, buildings)`, a
+    /// building of any slot [`Eyes::admit`] passes; then `find_target(SEARCH_FRIENDLY, units)`,
     /// one of `who`'s own units (`Search::valid_search` case 1: the slot
     /// itself). Each look takes the nearest anchor within [`PICK_RADIUS`],
     /// as [`View::target`]'s do (ours: not the ±5 px box and bounding
     /// volumes). `None` is the ground.
-    pub fn gather_target(&self, who: u8, px: i32, py: i32) -> Option<GatherHit> {
+    pub fn gather_target(&self, eyes: Eyes, px: i32, py: i32) -> Option<GatherHit> {
+        let who = eyes.who;
         let near = |p: Pos, z: i32| {
             let (ax, ay) = self.pixel(p.x, p.y, z);
             let d = i64::from(ax - px).pow(2) + i64::from(ay - py).pow(2);
@@ -3025,7 +3052,7 @@ impl View<'_> {
             .scene
             .buildings
             .iter()
-            .filter(|b| b.seen)
+            .filter(|b| eyes.admit(b.id.who, b.seen))
             .filter_map(|b| Some((near(b.pos, b.z)?, b)))
             .min_by_key(|&(d, b)| (d, b.id));
         if let Some((_, b)) = building {
@@ -3045,7 +3072,7 @@ impl View<'_> {
         self.scene
             .units
             .iter()
-            .filter(|u| u.id.who == who && u.seen)
+            .filter(|u| u.id.who == who)
             .filter_map(|u| Some((near(u.pos, u.z)?, u)))
             .min_by_key(|&(d, u)| (d, u.id))
             .map(|(_, u)| GatherHit::Unit {
@@ -4959,6 +4986,14 @@ impl Input {
         self.reveal || self.out
     }
 
+    /// What [`View`]'s searches see from the seat ([`Eyes`]).
+    pub fn eyes(&self) -> Eyes {
+        Eyes {
+            who: self.player,
+            all: self.sees_all(),
+        }
+    }
+
     /// What the seat's searches and boxes test each building against.
     fn keys(&self) -> Keys<'_> {
         Keys {
@@ -5965,7 +6000,9 @@ impl Input {
     /// units with no modifier held, or none.
     ///
     /// - another slot's unit or building, with a member that attacks:
-    ///   `attack(ox, whom, ignore 0, QUEUE_NEW)` (`GroupOut::issue_attack`);
+    ///   `attack(ox, whom, ignore 0, QUEUE_NEW)` (`GroupOut::issue_attack`).
+    ///   One the slot does not see never comes here: the press gives the
+    ///   ground's move (item 5581, §133);
     /// - another slot's unit, with none (`COUNT_ATTACK` 0, item 4202):
     ///   `follow(ox, whom, QUEUE_NEW)` (`GroupOut::issue_follow`); the layer
     ///   names no ally, so it never draws the arm's `guard` there;
@@ -6349,7 +6386,7 @@ impl Input {
                 let cmd = if craft.ground {
                     spell(t, -1, -1, at)
                 } else {
-                    let id = match view.target(self.player, x, y)? {
+                    let id = match view.target(self.eyes(), x, y)? {
                         Hit::Enemy { id, .. } | Hit::Friend(id) | Hit::Own { id, .. } => id,
                     };
                     spell(t, i32::from(id.o), i32::from(id.who), at)
@@ -6436,7 +6473,14 @@ impl Input {
             self.picking = None;
         }
         let add_to_end = i32::from(std::mem::replace(&mut self.placing_gather_points, held));
-        let cmd = match view.gather_target(self.player, x, y) {
+        let cmd = match view.gather_target(
+            Eyes {
+                who: self.player,
+                all: false,
+            },
+            x,
+            y,
+        ) {
             Some(GatherHit::Building { pos, enemy, .. }) => Command::GatherPoint {
                 x: pos.x,
                 y: pos.y,
@@ -6532,7 +6576,14 @@ impl Input {
         }
         let queued = self.dispatch_queue();
         let cmd = if option == OPTION_MOVE_TO {
-            match view.any_unit(self.player, x, y) {
+            match view.any_unit(
+                Eyes {
+                    who: self.player,
+                    all: false,
+                },
+                x,
+                y,
+            ) {
                 Some(id) => Command::Follow {
                     ox: i32::from(id.o),
                     whom: i32::from(id.who),
@@ -6544,7 +6595,15 @@ impl Input {
                 }
             }
         } else {
-            match view.look(self.player, x, y, false) {
+            match view.look(
+                Eyes {
+                    who: self.player,
+                    all: false,
+                },
+                x,
+                y,
+                false,
+            ) {
                 Some(Hit::Enemy { id, .. }) => Command::Attack {
                     ox: i32::from(id.o),
                     whom: i32::from(id.who),
@@ -7603,7 +7662,14 @@ impl Input {
                         return None;
                     }
                     let add_to_end = i32::from(self.mods.shift || self.mods.ctrl);
-                    let cmd = match view.gather_target(self.player, x, y) {
+                    let cmd = match view.gather_target(
+                        Eyes {
+                            who: self.player,
+                            all: false,
+                        },
+                        x,
+                        y,
+                    ) {
                         Some(GatherHit::Building {
                             id,
                             pos,
@@ -7660,14 +7726,21 @@ impl Input {
                     };
                     return Some((frame, play, vec![self.group(view.scene), cmd]));
                 }
-                let hit = view.target(self.player, x, y);
+                let hit = view.target(self.eyes(), x, y);
                 if let Some(cmds) = hit.and_then(|h| self.spy_arms(view.scene, h)) {
                     // The spy arms took the object: the dispatch stops,
                     // whether or not a craft was issued (item 4303, §37).
                     return (!cmds.is_empty()).then_some((frame, play, cmds));
                 }
-                if let Some(cmd) =
-                    hit.and_then(|h| self.on_object(h, view.attacks(&self.selection)))
+                // The attack arm asks `is_seen` itself (:2712), with no
+                // reveal beside it: what the search named and the seat does
+                // not see takes the ground's move (item 5581, §133).
+                let attacks = view.attacks(&self.selection);
+                let blind =
+                    |h: &Hit| matches!(h, Hit::Enemy { id, .. } if attacks && !view.seen(*id));
+                if let Some(cmd) = hit
+                    .filter(|h| !blind(h))
+                    .and_then(|h| self.on_object(h, attacks))
                 {
                     return Some((frame, play, vec![self.group(view.scene), cmd]));
                 }
@@ -8774,7 +8847,7 @@ pub(crate) mod tests {
                 up,
                 building,
                 bp,
-                v.target(0, bp.0, bp.1).unwrap(),
+                v.target(Eyes::fogged(0), bp.0, bp.1).unwrap(),
             ));
         }
         assert_eq!(stage, RIGHT.to_vec(), "stage 0 of the right presses");
@@ -8921,7 +8994,11 @@ pub(crate) mod tests {
             .map(|u| (u.type_index, u.form, u.form_width))
             .collect();
         assert_eq!(members, vec![(50, 9, -1); 3], "TI, form, form_width");
-        assert_eq!(v.target(0, BOX_RIGHT.0, BOX_RIGHT.1), None, "the ground");
+        assert_eq!(
+            v.target(Eyes::fogged(0), BOX_RIGHT.0, BOX_RIGHT.1),
+            None,
+            "the ground"
+        );
         let at = ground_at(&v, BOX_RIGHT.0, BOX_RIGHT.1).unwrap();
         assert_eq!(at, script::BOX_TO, "the ground under the right press");
         drop(r);
@@ -9066,7 +9143,7 @@ pub(crate) mod tests {
                 if f == script::ATTACK_FRAME {
                     let (_, (who, o), (x, y)) = ATTACK_ANCHORS[4];
                     assert_eq!(
-                        v.target(0, x, y),
+                        v.target(Eyes::fogged(0), x, y),
                         Some(Hit::Enemy {
                             id: ObjId { who, o },
                             unit: true
@@ -9226,7 +9303,7 @@ pub(crate) mod tests {
                     enemy.seen,
                     scout.pos,
                     scout.attacks,
-                    v.target(0, ex, ey),
+                    v.target(Eyes::fogged(0), ex, ey),
                     ground_at(&v, ex, ey),
                     v.formation(&[scout.id])
                 );
@@ -9234,7 +9311,11 @@ pub(crate) mod tests {
                 assert!(!scout.attacks, "a Scout has no attack");
                 if f == script::FOG_FRAME {
                     assert!(!enemy.seen, "the fog hides 1/0");
-                    assert_eq!(v.target(0, ex, ey), None, "the press finds nothing");
+                    assert_eq!(
+                        v.target(Eyes::fogged(0), ex, ey),
+                        None,
+                        "the press finds nothing"
+                    );
                     assert_eq!(ground_at(&v, ex, ey), Some(script::FOG_TO));
                     // Seen, the same pixel would draw the follow: the fog
                     // test is what turns it into a move.
@@ -9242,7 +9323,7 @@ pub(crate) mod tests {
                     lit.units.iter_mut().for_each(|u| u.seen = true);
                     let lv = view(&c, &lit, &terrain);
                     assert_eq!(
-                        lv.target(0, ex, ey),
+                        lv.target(Eyes::fogged(0), ex, ey),
                         Some(Hit::Enemy {
                             id: enemy.id,
                             unit: true
@@ -9251,7 +9332,7 @@ pub(crate) mod tests {
                 } else {
                     assert!(enemy.seen, "1/0 is seen");
                     assert_eq!(
-                        v.target(0, ex, ey),
+                        v.target(Eyes::fogged(0), ex, ey),
                         Some(Hit::Enemy {
                             id: enemy.id,
                             unit: true
@@ -22603,6 +22684,212 @@ pub(crate) mod tests {
         Some((agreed, parted))
     }
 
+    /// **The right press and the picks on run1164's packet** (items 5578
+    /// and 5581, `docs/CLIENT_INPUT.md` §132.1, §133), copied from
+    /// `~/ron-data/right-press/run1164-{seat1,seat1-hidden,seat1-barracks}.tsv`
+    /// (`tools/recomp/right_press.py`, frame 4528, slot 1's seat): the
+    /// selection (`u88` the Artillery 88, `general` 167, `barracks` 2012),
+    /// `execute_at_cursor`'s mode (0 the right press, 1 the Attack pick, 3
+    /// the Move pick), slot 0's object, whether the seat sees it (`hidden`:
+    /// under `--hide`, whose `is_seen` answers 0 of every object), the
+    /// pixel, the package under the reveal and under the fog. The seat
+    /// beaten gives the reveal's in every row.
+    const RIGHT_PRESS: &str = "\
+u88 0 0/1 unseen 1084,141 00010158000768100000886e000000000000000000000102003200 00010158000768100000886e000000000000000000000102003200
+u88 0 0/2 unseen 1039,94 000101580007880e0000c86d000000000000000000000102003200 000101580007880e0000c86d000000000000000000000102003200
+u88 0 0/5 seen 1522,566 00010158000405000000000000000000000002000000 00010158000405000000000000000000000002000000
+u88 0 0/8 seen 956,570 00010158000408000000000000000000000002000000 00010158000408000000000000000000000002000000
+u88 0 0/2000 seen 1130,475 000101580004d0070000000000000000000002000000 000101580004d0070000000000000000000002000000
+u88 0 0/2001 seen 1130,146 000101580004d1070000000000000000000002000000 000101580004d1070000000000000000000002000000
+u88 1 0/1 unseen 1084,141 00010158000768100000886e000000000000000000000102003200 00010158000768100000886e000000000000000000000202ffff00
+u88 1 0/2 unseen 1039,94 000101580007880e0000c86d000000000000000000000102003200 000101580007880e0000c86d000000000000000000000202ffff00
+u88 1 0/5 seen 1522,566 00010158000405000000000000000000000002000000 00010158000405000000000000000000000002000000
+u88 1 0/8 seen 956,570 00010158000408000000000000000000000002000000 00010158000408000000000000000000000002000000
+u88 1 0/2000 seen 1130,475 000101580004d0070000000000000000000002000000 000101580004d0070000000000000000000002000000
+u88 1 0/2001 seen 1130,146 000101580004d1070000000000000000000002000000 000101580004d1070000000000000000000002000000
+u88 3 0/1 unseen 1084,141 00010158001e010000000000000002000000 00010158000768100000886e000000000000000000000102003200
+u88 3 0/2 unseen 1039,94 00010158001e020000000000000002000000 000101580007880e0000c86d000000000000000000000102003200
+u88 3 0/5 seen 1522,566 00010158001e050000000000000002000000 00010158001e050000000000000002000000
+u88 3 0/8 seen 956,570 00010158001e080000000000000002000000 00010158001e080000000000000002000000
+u88 3 0/2000 seen 1130,475 000101580007601800006075000000000000000000000102003200 000101580007601800006075000000000000000000000102003200
+u88 3 0/2001 seen 1130,146 00010158000780100000806d000000000000000000000102003200 00010158000780100000806d000000000000000000000102003200
+general 0 0/1 unseen 1084,141 000101a7001e010000000000000002000000 000101a7000768100000886e000000000000000000000102003200
+general 0 0/2 unseen 1039,94 000101a7001e020000000000000002000000 000101a70007880e0000c86d000000000000000000000102003200
+general 0 0/5 seen 1522,566 000101a7001e050000000000000002000000 000101a7001e050000000000000002000000
+general 0 0/8 seen 956,570 000101a7001e080000000000000002000000 000101a7001e080000000000000002000000
+general 0 0/2000 seen 1130,475 000101a70007601800006075000000000000000000000102003200 000101a70007601800006075000000000000000000000102003200
+general 0 0/2001 seen 1130,146 000101a7000780100000806d000000000000000000000102003200 000101a7000780100000806d000000000000000000000102003200
+general 1 0/1 unseen 1084,141 000101a7001e010000000000000002000000 000101a7000768100000886e000000000000000000000202ffff00
+general 1 0/2 unseen 1039,94 000101a7001e020000000000000002000000 000101a70007880e0000c86d000000000000000000000202ffff00
+general 1 0/5 seen 1522,566 000101a7001e050000000000000002000000 000101a7001e050000000000000002000000
+general 1 0/8 seen 956,570 000101a7001e080000000000000002000000 000101a7001e080000000000000002000000
+general 1 0/2000 seen 1130,475 000101a70007601800006075000000000000000000000202ffff00 000101a70007601800006075000000000000000000000202ffff00
+general 1 0/2001 seen 1130,146 000101a7000780100000806d000000000000000000000202ffff00 000101a7000780100000806d000000000000000000000202ffff00
+general 3 0/1 unseen 1084,141 000101a7001e010000000000000002000000 000101a7000768100000886e000000000000000000000102003200
+general 3 0/2 unseen 1039,94 000101a7001e020000000000000002000000 000101a70007880e0000c86d000000000000000000000102003200
+general 3 0/5 seen 1522,566 000101a7001e050000000000000002000000 000101a7001e050000000000000002000000
+general 3 0/8 seen 956,570 000101a7001e080000000000000002000000 000101a7001e080000000000000002000000
+general 3 0/2000 seen 1130,475 000101a70007601800006075000000000000000000000102003200 000101a70007601800006075000000000000000000000102003200
+general 3 0/2001 seen 1130,146 000101a7000780100000806d000000000000000000000102003200 000101a7000780100000806d000000000000000000000102003200
+u88 0 0/2000 hidden 1130,475 000101580007601800006075000000000000000000000102003200 000101580007601800006075000000000000000000000102003200
+u88 0 0/2001 hidden 1130,146 00010158000780100000806d000000000000000000000102003200 00010158000780100000806d000000000000000000000102003200
+u88 1 0/2000 hidden 1130,475 000101580007601800006075000000000000000000000102003200 000101580007601800006075000000000000000000000202ffff00
+u88 1 0/2001 hidden 1130,146 00010158000780100000806d000000000000000000000102003200 00010158000780100000806d000000000000000000000202ffff00
+general 0 0/2000 hidden 1130,475 000101a70007601800006075000000000000000000000102003200 000101a70007601800006075000000000000000000000102003200
+general 0 0/2001 hidden 1130,146 000101a7000780100000806d000000000000000000000102003200 000101a7000780100000806d000000000000000000000102003200
+general 1 0/2000 hidden 1130,475 000101a70007601800006075000000000000000000000202ffff00 000101a70007601800006075000000000000000000000202ffff00
+general 1 0/2001 hidden 1130,146 000101a7000780100000806d000000000000000000000202ffff00 000101a7000780100000806d000000000000000000000202ffff00
+barracks 0 0/2000 hidden 1130,475 000101dc071660180000607500000200000000000000 000101dc071660180000607500000000000000000000
+barracks 0 0/2001 hidden 1130,146 000101dc071680100000806d00000200000000000000 000101dc071680100000806d00000000000000000000
+barracks 0 0/1 unseen 1084,141 000101dc071668100000886e00000000000000000000 000101dc071668100000886e00000000000000000000
+barracks 0 0/2 unseen 1039,94 000101dc0716880e0000c86d00000000000000000000 000101dc0716880e0000c86d00000000000000000000
+barracks 0 0/5 seen 1522,566 000101dc0716b8200000f87300000000000000000000 000101dc0716b8200000f87300000000000000000000
+barracks 0 0/8 seen 956,570 000101dc0716c8190000187b00000000000000000000 000101dc0716c8190000187b00000000000000000000
+barracks 0 0/2000 seen 1130,475 000101dc071660180000607500000200000000000000 000101dc071660180000607500000200000000000000
+barracks 0 0/2001 seen 1130,146 000101dc071680100000806d00000200000000000000 000101dc071680100000806d00000200000000000000";
+
+    /// **The four acts under the reveal** (item 5581, §133): the
+    /// selection, the mode and the target's class, each
+    /// on an object the seat does not see.
+    const RIGHT_PRESS_ACTS: [(&str, &str, &str); 4] = [
+        ("general", "0", "unit"),
+        ("general", "3", "unit"),
+        ("u88", "1", "unit"),
+        ("barracks", "0", "building"),
+    ];
+
+    /// **`RIGHT_PRESS_AGREED`**: of [`RIGHT_PRESS_ACTS`], those ours mints
+    /// byte for byte on every row; and of [`RIGHT_PRESS`]'s rows under the
+    /// reveal, the fog and with the seat beaten, those ours mints.
+    const RIGHT_PRESS_AGREED: (usize, [usize; 3]) = (1, [36, 48, 36]);
+
+    /// **The right press and the picks against the original's packet**
+    /// (item 5581, §133), on ours' walk of run1164's game under the
+    /// packet's camera. The tool pokes the stroke's end
+    /// (`drag_x2`/`drag_y2`) at the target's own position; ours reads the
+    /// ground under the pixel, so an order that carries that ground point
+    /// is compared with the run's stroke in its place, and only where it
+    /// is that point.
+    #[test]
+    fn the_right_press_and_the_picks_against_the_original_s_packet() {
+        let Some(r) = run1164_walk() else {
+            return;
+        };
+        let terrain = r.terrain();
+        let c = run1164_camera();
+        let sighted = r.scene(Some(1));
+        let mut hidden = sighted.clone();
+        hidden.units.iter_mut().for_each(|u| u.seen = false);
+        hidden.buildings.iter_mut().for_each(|b| b.seen = false);
+        let mut agreed = [0; 3];
+        let mut parted = Vec::new();
+        let mut acts = [true; 4];
+        for row in RIGHT_PRESS.lines() {
+            let f: Vec<&str> = row.split(' ').collect();
+            let [case, mode, target, sight, pixel, reveal, fog] = f[..] else {
+                panic!("{row}")
+            };
+            let pair = |s: &str, by: char| {
+                let (a, b) = s.split_once(by).unwrap();
+                (a.parse::<i32>().unwrap(), b.parse::<i32>().unwrap())
+            };
+            let (whom, o) = pair(target, '/');
+            let id = ObjId {
+                who: whom as u8,
+                o: o as i16,
+            };
+            let (x, y) = pair(pixel, ',');
+            let scene = if sight == "hidden" { &hidden } else { &sighted };
+            let v = View {
+                sim: Some(r.sim()),
+                ..view(&c, scene, &terrain)
+            };
+            assert_eq!(v.seen(id), sight == "seen", "{row}: is_seen");
+            let (_, at, z) = sighted
+                .units
+                .iter()
+                .map(|u| (u.id, u.pos, u.z))
+                .chain(sighted.buildings.iter().map(|b| (b.id, b.pos, b.z)))
+                .find(|p| p.0 == id)
+                .unwrap();
+            // Ours' looks take an anchor within `PICK_RADIUS` (F05), where
+            // the original's box met the volume: an object whose anchor
+            // stands farther from the run's pixel is pressed at its anchor.
+            let anchor = v.pixel(at.x, at.y, z);
+            let far = (anchor.0 - x).pow(2) + (anchor.1 - y).pow(2) > PICK_RADIUS.pow(2);
+            let (x, y) = if far { anchor } else { (x, y) };
+            assert_eq!(far, target == "0/2000", "{row}: anchor {anchor:?}");
+            let ground = ground_at(&v, x, y).unwrap();
+            for (i, (name, want)) in [("reveal", reveal), ("fog", fog), ("beaten", reveal)]
+                .into_iter()
+                .enumerate()
+            {
+                let member = match case {
+                    "u88" => 88,
+                    "general" => 167,
+                    _ => 2012,
+                };
+                let mut input = Input {
+                    selection: vec![ObjId { who: 1, o: member }],
+                    building: case == "barracks",
+                    reveal: name == "reveal",
+                    out: name == "beaten",
+                    // The packet's `drag_form` and `drag_form_mod`, which
+                    // the picks read and the right press writes.
+                    drag_form: Some((0, 50)),
+                    picking: match mode {
+                        "1" => Some(OPTION_ATTACK_TO),
+                        "3" => Some(OPTION_MOVE_TO),
+                        _ => None,
+                    },
+                    ..Input::new(1)
+                };
+                let press = match mode {
+                    "0" => Event::RightPress { x, y },
+                    _ => Event::Press { x, y },
+                };
+                let got = input
+                    .event(1, press, &v)
+                    .map(|mut o| {
+                        for cmd in &mut o.2 {
+                            match cmd {
+                                Command::MoveTo {
+                                    to_x: x, to_y: y, ..
+                                }
+                                | Command::GatherPoint {
+                                    x, y, action: 0, ..
+                                } if (*x, *y) == (ground.x, ground.y) => (*x, *y) = (at.x, at.y),
+                                _ => {}
+                            }
+                        }
+                        rondata::commands::encode(&o.2)
+                    })
+                    .map(|b| b.iter().map(|x| format!("{x:02x}")).collect::<String>())
+                    .unwrap_or_default();
+                if got == want {
+                    agreed[i] += 1;
+                    continue;
+                }
+                parted.push(format!(
+                    "{case} {mode} {target} {sight} {name}: the original {want}, ours {got}"
+                ));
+                let class = if o < 2000 { "unit" } else { "building" };
+                for (a, act) in RIGHT_PRESS_ACTS.iter().enumerate() {
+                    if sight != "seen" && name != "fog" && *act == (case, mode, class) {
+                        acts[a] = false;
+                    }
+                }
+            }
+        }
+        println!("RIGHT PRESS parted: {parted:#?}");
+        println!("RIGHT PRESS acts: {acts:?}, rows {agreed:?}");
+        assert_eq!(
+            (acts.iter().filter(|a| **a).count(), agreed),
+            RIGHT_PRESS_AGREED,
+            "the rows ours parts on: {parted:#?}"
+        );
+    }
+
     /// **V's reach on run1164's packet** (item 5433, §88.2):
     /// `KeyMap::lookup@007d4780(0, V, 0)` with shift held or not, on
     /// eight selections (`tools/recomp/airstrike_keys.py … repair`): the
@@ -26536,7 +26823,7 @@ pub(crate) mod tests {
     /// No unit and none of one's own buildings under a pixel: what the
     /// ground arms ask before they take the ground.
     fn view_any_target(v: &View, (x, y): (i32, i32)) -> Option<ObjId> {
-        v.any_unit(0, x, y)
+        v.any_unit(Eyes::fogged(0), x, y)
             .or_else(|| v.own_building(0, x, y).map(|b| b.id))
     }
 
