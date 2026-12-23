@@ -1167,9 +1167,11 @@ fn a_jet_fighter_brings_the_jet_fighter_bomber_ahead_of_its_own_count() {
     for other in [fighter, jet, advanced, bomber] {
         assert_eq!(gained(other), (vec![other], 1, false), "type {other}");
     }
-    // Held already, the bomber is gained again and counted once.
+    // Held already (the bit and its age), the bomber is gained again and
+    // counted once.
     let mut p = PlayerTech::new(t);
     p.tribe = tribe;
+    p.tech[f.ages[6]] = true;
     t.gain_tech(&s, &mut p, jet_bomber, 1);
     t.gain_tech(&s, &mut p, ours, 2);
     assert_eq!(p.discovered, 2);
