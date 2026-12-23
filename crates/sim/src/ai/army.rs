@@ -716,8 +716,8 @@ impl Sim {
         })
     }
 
-    /// `count(NON_DECOY_TYPE, SUPPLYWAGON)`.
-    pub(crate) fn army_count_supply(&self, who: Player, slot: usize) -> i32 {
+    /// `count(COUNT_TYPE, SUPPLYWAGON)`, the joiner's: a decoy counts, as in no other reader.
+    fn army_count_supply(&self, who: Player, slot: usize) -> i32 {
         self.army_count(who, slot, Sim::is_supply_wagon)
     }
 
@@ -1336,7 +1336,7 @@ impl Sim {
         a.angle = a.muster_angle;
     }
 
-    /// `Army::release_mustering` (§7): true means go.
+    /// `Army::release_mustering` (§7): true means go. A defeated ally's city counts (`:41`, `& 1`).
     pub fn release_mustering(&self, who: Player, slot: usize) -> bool {
         let w = who as usize;
         let a = &self.ai.armies[w].list[slot];
@@ -1358,7 +1358,7 @@ impl Sim {
         }
         for i in 0..self.territory.players.len() {
             let ip = i as Player;
-            if self.leaders.defeated[i] || !self.is_ally(who, ip) {
+            if !self.is_ally(who, ip) {
                 continue;
             }
             for c in self.cities_of(ip) {

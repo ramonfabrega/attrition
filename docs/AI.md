@@ -304,7 +304,8 @@ ocean is 65) and are stored `% 0x3f` in the 63-entry arrays.
     either side → `wars++`; 2 on both → `allies++`.
 15. **Per-region strategy** (`strategy[r]`, a bit word per land region;
     `reg_wars/reg_allies/reg_neutrals[r]` zeroed and recounted): bit 1 =
-    the region is *thin* (all leaders' `reg_cities[r] × 50 < region.size`).
+    the region is *thin* (all seated leaders' `reg_cities[r] × 50 <
+    region.size`, a defeated one's too; §2.18 item 7).
     **A non-thin region where I hold a city starts its word at `8`, not 0**
     (1739). If I have a city there: for every other met leader with a city
     there — at war: `active_wars++`, `active_wars_with |= 1 << i`,
@@ -716,8 +717,8 @@ For each of the ten sites with `val > 0`, region `r = site.reg`:
   (`strategy[r] & 1 == 0`);
 - with **no Small City queued** (`num_queued[VILLAGE] == 0`): `reg_pop[r] ≤
   reg_peasants[r]` → `×2`; `reg_cities[r] ≤ reg_free_peasants[r]` → `×2`;
-- **drop the site** if any active city of mine, or of any leader with
-  cities in `r`, lies within **5 tiles** (the octagonal metric `max +
+- **drop the site** if any active city of mine, or of any seated leader
+  with cities in `r` (a defeated one too, §2.18 item 7), lies within **5 tiles** (the octagonal metric `max +
   min² / (2·max)`, ids from 2000); also if `v == 0`;
 - `reg_land[r] < reg_cities[r]` → `×2`; `reg_land[r] < 2 × reg_cities[r]`
   → `×3/2`;
@@ -1163,6 +1164,56 @@ has a claim to compare against. The derivation is
    otherwise `0x100`. One correction from building it: the hoplite `2` and
    the infantry `0x100000` are **exclusive arms**, not a pair, and the whole
    word reproduces for 364 of 364 types.
+6. **`unit_prod_value@006cc580(t)`** is the counted mean, over the other
+   leaders' military types `k`, of `relative_value[t][k] −
+   relative_value[k][t]`, each type weighing `min(num_units[k], 10)`. A
+   leader enters on three tests: it is not me; it is not an ally both ways;
+   and my difficulty is above 1 or it is a person (`leader_flags & 4`).
+   **There is no test for a defeated leader** (item 5536), and
+   `Leader::defeat@006ecb00` does not write `num_units`, so what a fallen
+   leader still has standing counts. Diff-backed: row 2020 of the
+   thirty-eighth, leader 6 on 13,855 with leader 7 defeated (32 Citizens, 13
+   of type 52, 6 of type 84 left):
+
+   | `make_list` type | ours, skipping leader 7 | ours, built | the original |
+   |---|---|---|---|
+   | 97 | 484,096 | 479,680 | 479,680 |
+   | 172 | 431,616 | 422,400 | 422,400 |
+   | 135 | 248,576 | 259,584 | 259,584 |
+
+7. **Which of a computer's walks over the leaders skip a defeated one**
+   (item 5536). `Leader::defeat` clears `leader_flags & 2` and keeps `& 1`,
+   so each walk is settled by the bit it asks:
+
+   | walk | asks | a defeated leader |
+   |---|---|---|
+   | `unit_prod_value@006cc580` | nothing | counts |
+   | `upgrade_units@006c6430:47`, the enemies' `combat` | nothing | counts |
+   | `create_units@006c40a0:540`, the nuke arm | `& 1` | counts |
+   | `create_units@006c40a0:783`, the warship arm (item 5297) | `& 1` | counts |
+   | `plan_strategy@006b9620:1540`, the thin bit's city sum | `& 1` | counts |
+   | `plan_strategy@006b9620:1623`, the empty resource region | `& 1` | counts |
+   | `found_cities@006c7a60:114`, a city within five cells | `& 1` | counts |
+   | `get_nuke_embargo@006d52c0:23` | `& 1` | counts |
+   | `Army::release_mustering@006f87c0:41` | `& 1` | counts |
+   | `Army::find_besieged_city@006f58b0:33` | `& 1` | counts |
+   | `Army::find_target@006f69b0:117`, the two sea averages | `& 1` | counts |
+   | `Army::find_target@006f69b0:162`, the cities | `& 2` | skipped |
+   | `Leaders::max_age@006b8370` | `& 2` | skipped |
+   | `Leaders::max_human_age@006b8470`, `max_human_cities@006b8580` | `& 6` | skipped |
+   | `Leaders::best_human_age_stamp@006b81e0` | `& 7` | skipped |
+   | `compute_site_stats@006cd040:464`, the enemy capitals | `& 2` | skipped |
+   | `create_buildings@006c1be0:1314`, a wonder's rivals | `& 2` | skipped |
+   | `plan_strategy@006b9620:161`, `:213`, `:1511`, `:1557` | `& 2` | skipped |
+   | `Region::go_here@006810f0:24`, `:40` | `& 2` | skipped |
+   | `Object::do_launch@0064f3b0:265`, the sortie | `& 3` | skipped |
+   | `Game::wonder_winning@005948a0:21` | `& 3` | skipped |
+
+   Ours skipped it in ten of the eleven that count (the warship arm was
+   right). Only the production value has a diff of its own; the other nine
+   are one reading each, with a unit test. Row 2020's file also ends as the
+   original's does with all of them in, on no frame to 24,000, where with
+   the production value alone it closes on 21,179.
 
 ## 2.19 Buildings — `create_buildings@006c1be0`
 
@@ -17590,7 +17641,7 @@ table's column and held every unit six levels behind the player's seven. Built: 
 is reading-only: no capture prices a research by it.
 
 **3. `get_nukes`** (`LeaderData::get_nukes@006ebe50`). The nuke arm of `missile_value` counts the leader's **Nuclear Missiles** (`0x13b`'s line, queued and held; none without `tech.ptr[0x27] & 8`) against its silos and the
-others', not the type being offered: a queued ICBM (`0x13c`, no `FROM`) is not a nuke there. `Sim::get_nukes`, `Sim::nuke_standing`; held by `the_nuke_count_is_the_nuclear_missile_line`. The in-flight count the original subtracts is zero here. **The census counts an enemy the shield does not cover** (item 4575, run1797, diff-backed): `create_units@006c40a0`'s loop over the eight leaders takes one only when it is seated, not my ally, not `has_preq(MISSILE_DEFENSE_BONUS)` and not `researching(MISSILE_SHIELD, −1, 0, 0)` (the tech `0x243` queued at any of its buildings); a skipped leader adds nothing to the most held, and with none left the arm offers no nuke. On row 133 of the sixth battery who=2's one enemy, who=1, has the shield queued at `1/2005`, so on 956 theirs' `make_list[3]` is a Jet Fighter (TI 295) ×10 at 986,484 where ours had an ICBM (TI 316) at 2,000,000 with an escrow. `Sim::nuke_standing` and `Sim::missile_shield`; held by `the_nuke_arm_skips_an_enemy_under_or_researching_the_shield` and `row_133_s_computer_offers_no_nuke_at_an_enemy_researching_the_shield_on_run1797_s_ranges`. The seat test (`leader_flags & 1`) is read as not defeated, and the arm's Armageddon gate (`get_nukes + armageddon < get_armageddon() − 1`) as open, `Game::armageddon` not being carried. **Read against the port** (item 3409, §296; *reading alone*): the whole body is `tech.ptr[0x27] & 8 ? get_units(0x13b, 0) + get_queued(0x13b, num_queued[0x13b]) − nukes_in_flight : 0`, unclamped, so the count goes negative only if `nukes_in_flight` (`LeaderData +0xa3c`) outruns the line; the port agrees on every term but the last. *Falsifier*: `LEADERS=9` prints `nukes_in_flight`; a frame on which it is non-zero while the computer's `missile_value` prices a silo's offer — no capture on disk holds one (§296's table).
+others', not the type being offered: a queued ICBM (`0x13c`, no `FROM`) is not a nuke there. `Sim::get_nukes`, `Sim::nuke_standing`; held by `the_nuke_count_is_the_nuclear_missile_line`. The in-flight count the original subtracts is zero here. **The census counts an enemy the shield does not cover** (item 4575, run1797, diff-backed): `create_units@006c40a0`'s loop over the eight leaders takes one only when it is seated, not my ally, not `has_preq(MISSILE_DEFENSE_BONUS)` and not `researching(MISSILE_SHIELD, −1, 0, 0)` (the tech `0x243` queued at any of its buildings); a skipped leader adds nothing to the most held, and with none left the arm offers no nuke. On row 133 of the sixth battery who=2's one enemy, who=1, has the shield queued at `1/2005`, so on 956 theirs' `make_list[3]` is a Jet Fighter (TI 295) ×10 at 986,484 where ours had an ICBM (TI 316) at 2,000,000 with an escrow. `Sim::nuke_standing` and `Sim::missile_shield`; held by `the_nuke_arm_skips_an_enemy_under_or_researching_the_shield` and `row_133_s_computer_offers_no_nuke_at_an_enemy_researching_the_shield_on_run1797_s_ranges`. ~~The seat test (`leader_flags & 1`) is read as not defeated~~ (a defeated leader is counted since item 5536, §2.18 item 7), and the arm's Armageddon gate (`get_nukes + armageddon < get_armageddon() − 1`) as open, `Game::armageddon` not being carried. **Read against the port** (item 3409, §296; *reading alone*): the whole body is `tech.ptr[0x27] & 8 ? get_units(0x13b, 0) + get_queued(0x13b, num_queued[0x13b]) − nukes_in_flight : 0`, unclamped, so the count goes negative only if `nukes_in_flight` (`LeaderData +0xa3c`) outruns the line; the port agrees on every term but the last. *Falsifier*: `LEADERS=9` prints `nukes_in_flight`; a frame on which it is non-zero while the computer's `missile_value` prices a silo's offer — no capture on disk holds one (§296's table).
 
 **4. The computer's silo fires** (`Object::do_launch@0064f3b0`, the branch past `64fdcd`). Every 128 frames, phased by the silo's `o`, the missile at the chain's head is given an air attack on the enemy city of best
 value in its reach, and then waits for the silo's `recharging` (30) as the human's does. Great Sahara's Persian silo `1/2017` orders on 1951 (`(1951 + 2017) % 128 == 0`) and the missile leaves on **1983**; before this the silo stood idle in ours,
@@ -19432,7 +19483,7 @@ shows `market_speculation` entering `has_tribe_bonus`, `has_preq`, `has_market`,
 armageddon + NUKE_EMBARGO_NATION × nukes_used − frame + NUKE_EMBARGO_BASE +
 nuke_stamp` (900 / 900 / 0 frames), floored at 0, and zero when `nuke_stamp`
 is 0 or the Space Program (`0x21e`) is held; `get_nuke_embargo@006d52c0` takes
-the maximum over the live leaders that are the nation or its allies, and is 0
+the maximum over the seated leaders (`leader_flags & 1`, a defeated ally too: §2.18 item 7) that are the nation or its allies, and is 0
 under the Space Program. Leader 1's dump has `nuke_stamp` 2101, `nukes_used`
 1: 1800 − 3182 + 2101 = 719 ✓, and the embargo ends at frame 4001. It is the
 last clause of the gate in `use_market` and `market_speculation` both

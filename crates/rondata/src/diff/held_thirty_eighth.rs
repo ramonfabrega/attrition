@@ -112,27 +112,35 @@ pub(crate) const THIRTY_EIGHTH_PREDICTED: [(i32, u8, u8, i32, i32); 8] = [
     // file ends apart, on the original's own frame: [`file_end`].
     (11_787, 0b0101_0000, 0b1010_1111, 3, 5),
     (18_519, 0b1111_1101, 0b0000_0010, 0, 0),
-    (20_807, 0b0000_0000, 0b0001_0001, -1, 2),
+    // Item 5535: 20_807 -> 20_385, an army's target counts no decoy wagon. Its
+    // file ends apart, on the original's own frame: [`file_end`].
+    (20_385, 0b0000_0000, 0b0000_0001, -1, 2),
     // Item 5532: 14_631 -> 14_602, a defeated leader's cities off the
-    // scout's walk. Its file ends apart: [`file_end`].
-    (14_602, 0b0000_0000, 0b1000_0001, -1, 3),
+    // scout's walk. Item 5536: 14_602 -> 20_889, a computer's walks count a
+    // defeated leader. Its file ends apart: [`file_end`].
+    (20_889, 0b0000_0000, 0b1000_0001, -1, 3),
     (12_004, 0b0000_0000, 0b0000_0001, -1, 0),
     (16_416, 0b1111_1101, 0b0000_0010, 0, 0),
     (12_000, 0b0000_0000, 0b0000_0001, -1, 6),
 ];
 
 /// **How ours ends minted file `k`**: [`THIRTY_EIGHTH_PREDICTED`]'s, but for
-/// rows 2017's and 2020's. Row 2020's file holds the orders the page's rule gave under the rules
+/// rows 2017's, 2019's and 2020's. Row 2020's file holds the orders the page's rule gave under the rules
 /// of its mint (item 5521), and the page walked today gives others: since item
-/// 5532 the file ends on 14,597 and the page on 14,602, both on 14,631 before.
+/// 5536 the file is over on no frame, as in the original (−1, slot 7 alone
+/// defeated), and the page ends on 20,889. Item 5532 had left them on 14,597
+/// and 14,602, both on 14,631 before.
 /// Row 2017's the same since item 5534: the file on 11,587, where the
 /// original closes it, and the page on 11,787, both on 12,362 before.
+/// Row 2019's since item 5535: the file on 21,309, where the original closes
+/// it, slots 0 and 4 down, and the page on 20,385, both on 20,807 before.
 #[cfg(test)]
 fn file_end(k: usize) -> (i32, u8, u8, i32, i32) {
     let mut end = THIRTY_EIGHTH_PREDICTED[k];
     match THIRTY_EIGHTH_ROWS[k] {
         2017 => end.0 = 11_587,
-        2020 => end.0 = 14_597,
+        2019 => end = (21_309, 0b0000_0000, 0b0001_0001, -1, 2),
+        2020 => end = (-1, 0b0000_0000, 0b1000_0000, -1, 3),
         _ => {}
     }
     end
@@ -1456,7 +1464,15 @@ pub(crate) const THIRTY_EIGHTH_SCORES: [Option<super::held_out::FirstScore>; 8] 
             ],
             over: Some(20808),
         },
-        moved: None,
+        // Item 5535: 14,587 -> 20,734 on `leaders` alone, a decoy of a supply
+        // wagon being no wagon to `Army::find_target`; and whole beside item
+        // 5536's rule, a defeated leader's units in the production value.
+        moved: Some(super::held_out::Score {
+            states: 21310,
+            agreed: [21310; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run2862: row 2020
     Some(super::held_out::FirstScore {
@@ -1482,26 +1498,30 @@ pub(crate) const THIRTY_EIGHTH_SCORES: [Option<super::held_out::FirstScore>; 8] 
             over: Some(14632),
         },
         // Item 5532: past the first parting alone. A defeated leader's cities
-        // draw no scout ring and its queue is cleaned from its end.
+        // draw no scout ring and its queue is cleaned from its end. Item 5536:
+        // 13,855 -> 17,958, `items` whole and over on no frame, as the original:
+        // a defeated leader's units count in the production value, and nine
+        // more of a computer's walks ask the seat and not the defeat. The next
+        // parting is a draw count: who 2's Fortress (445) on tick 17,957
+        // spends four at `produce_building+0x1805`, the original one.
         moved: Some(super::held_out::Score {
             states: 24001,
             agreed: [
-                13884, 13883, 24001, 14213, 13897, 13901, 13884, 13855, 13904, 13939, 14275, 13889,
+                17958, 17966, 24001, 18643, 17989, 18009, 17958, 17976, 17988, 24001, 18444, 17964,
             ],
             first: &[
-                ("units", (13884, Some(2518933985), 3246252522)),
-                ("builds", (13883, Some(4200174037), 1262195196)),
-                ("ammo", (13884, Some(3006051521), 1411233132)),
-                ("deaths", (13897, Some(96069903), 164358416)),
-                ("groups", (13901, Some(718330275), 43243938)),
-                ("guys", (13884, Some(3883132516), 205514349)),
-                ("leaders", (13855, Some(2978537229), 1082974320)),
-                ("cities", (13904, Some(3868780857), 3126716591)),
-                ("items", (13939, Some(2791186190), 3068010286)),
-                ("goods", (14089, Some(705847638), 1585668374)),
-                ("world", (13889, Some(1895563876), 945422990)),
+                ("units", (17958, Some(120743900), 1917872144)),
+                ("builds", (17965, Some(2028668123), 2845836508)),
+                ("ammo", (17959, Some(2828220858), 1016149982)),
+                ("deaths", (17989, Some(1682391076), 765931953)),
+                ("groups", (17990, Some(3432085863), 4191452752)),
+                ("guys", (17958, Some(1653294849), 58083125)),
+                ("leaders", (17976, Some(2948097952), 3176557079)),
+                ("cities", (17980, Some(3607171783), 3227062975)),
+                ("goods", (18147, Some(3517736992), 930834496)),
+                ("world", (17964, Some(3283646250), 1176008118)),
             ],
-            over: Some(14598),
+            over: None,
         }),
     }),
     // run2863: row 2021
@@ -2350,7 +2370,9 @@ pub(crate) mod tests {
         let loaded = crate::load::load(&inst).unwrap();
         let rows: Vec<usize> = (0..THIRTY_EIGHTH_ROWS.len()).collect();
         let ends = eight_at_a_time(&rows, |&k| {
-            let last = file_end(k).0;
+            // `-1`: not over on any frame, so the whole file is played.
+            let last = Some(file_end(k).0).filter(|&e| e >= 0);
+            let last = last.unwrap_or(THIRTY_EIGHTH_FRAMES);
             crate::diff::game_end::tests::walk(&loaded, &THIRTY_EIGHTH, k, last)
         });
         let mut wrong = Vec::new();

@@ -14756,9 +14756,9 @@ re-pinned with `repin_held.py --row 21 --write`).
 **Confidence**: backed by a diff on 13,952 to 14,206 (run2505's ranges) and
 by the row's score to its end. The seat-test reading rests on the decompile
 and on who 3's dumped flags. A capture shows it only through this row.
-**Not established**: the nuke arm's loop (`Sim::nuke_standing`,
+**Not established**: ~~the nuke arm's loop (`Sim::nuke_standing`,
 `create_units:540`) has the same seat test, and ours still reads it as not
-defeated (its `SEAM`). Built, it would count a defeated leader as an
+defeated (its `SEAM`)~~ (built by item 5536, `docs/AI.md` §2.18 item 7). It does count a defeated leader as an
 unshielded enemy and open the nuke arm against it. No capture on disk has
 been read for that case (parked 5297a, `docs/journal/2026-12-17-item-5297.md`).
 
@@ -18217,8 +18217,8 @@ The last two columns are ours' prediction, `THIRTY_EIGHTH_PREDICTED`.
 | 0 | a leader's own income | 8, `ECONWIN` 0 | none | 8,153 | slot 7 wins alone, type 5 |
 | 1 | the Tech Race | 9, `ENDING_TECHNOLOGY` entry 0 (byte 1) | 0 1 0 1 2 3 2 3 | 11,787 | slots 4 and 6 win, type 3 |
 | 2 | the last city, `ELIMINATION` 0 | 2 | 0 1 0 0 0 0 0 0 | 18,519 | slot 1 falls, type 0 |
-| 3 | the capital, `ELIMINATION` 2 | 0 | 0 0 1 1 2 2 3 3 | 20,807 | slot 4 on 19,558 by type 0, the human by type 2 |
-| 4 | a city of its own race, `ELIMINATION` 3 | 0 | 0 1 1 0 0 1 1 0 | 14,602 | slot 7 on 13,817, the human, both type 3 |
+| 3 | the capital, `ELIMINATION` 2 | 0 | 0 0 1 1 2 2 3 3 | 20,385 (item 5535) | the human falls, type 2 |
+| 4 | a city of its own race, `ELIMINATION` 3 | 0 | 0 1 1 0 0 1 1 0 | 20,889 (item 5536) | slot 7 on 13,817, the human, both type 3 |
 | 5 | the last unit, `ELIMINATION` 3 | 0, `STARTING_TOWN` 0 | 0 1 0 1 2 3 2 3 | 12,004 | the human falls, type 0 |
 | 6 | the capital's countdown, `ELIMINATION` 1 | 2 | 0 1 0 0 0 0 0 0 | 16,416 | slot 1's clock runs out, type 0 |
 | 7 | a resignation | 2 | 0 0 0 1 1 0 1 0 | 12,000 | the human resigns, type 6 |

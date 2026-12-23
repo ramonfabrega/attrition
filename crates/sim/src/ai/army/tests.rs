@@ -187,6 +187,36 @@ fn the_hoplite_and_siege_terms_skip_decoys() {
     }
 }
 
+/// **`find_target` counts no decoy wagon and the joiner's cap counts it**
+/// (item 5535): `COUNT_NON_DECOY_TYPE` at `find_target@006f69b0:78`,
+/// `COUNT_TYPE` at `find_local_army@006f32e0:80`. Row 2019's army `1/1`
+/// holds the wagon `1/80` and the decoy `1/58`, and at one wagon the clause
+/// past Military 4 divides an assimilated enemy city's score by ten.
+#[test]
+fn a_decoy_wagon_is_no_wagon_to_the_target_and_one_to_the_joiner_s_cap() {
+    use crate::ai::army::target_gate::{SimGate, TargetGateView};
+    let (mut sim, c) = sim_with_city();
+    let wagon = soldier_type(&mut sim);
+    sim.tables.unit_types[wagon].cols.unit_flags2 |= uflags2::SUPPLY_OR_HERO;
+    let slot = sim.init_army(1, Some(c));
+    for i in 0..3 {
+        let u = put(&mut sim, 1, wagon, Pos::new(0x3000 + i * 48, 0x3000));
+        sim.army_add_unit(1, slot, u);
+        sim.units[u].decoy = i > 0;
+    }
+    let joiner = put(&mut sim, 1, wagon, Pos::new(0x3000, 0x3100));
+    assert!(
+        !sim.army_admits(1, slot, Some(joiner), 3, 2),
+        "the cap counts the two decoys"
+    );
+    let mut gate = SimGate {
+        sim: &mut sim,
+        who: 1,
+        slot,
+    };
+    assert_eq!(gate.count(0x13, 0x3f), 1, "the target's count skips them");
+}
+
 /// **A navy's city filter asks the city's `ocean` too** (twenty-fourth
 /// pass, group 4; A5 #31, `6f70b5..6f70e0`): a coastal-region city with no
 /// water counted by its owner's census is skipped before its draw.
@@ -3811,4 +3841,45 @@ fn an_army_whose_member_is_open_past_its_hits_keeps_its_group_for_the_next_join(
     sim.army_add_unit(1, slot, b);
     assert_eq!(sim.ai.armies[1].list[slot].group.pool, pool);
     assert_eq!(sim.units[b].group_ptr, pool);
+}
+
+/// **A defeated ally's attacked city still calls the armies** (item 5536):
+/// `Army::release_mustering@006f87c0:41` and
+/// `Army::find_besieged_city@006f58b0:33` walk the leaders on
+/// `leader_flags & 1`, which a defeat keeps.
+#[test]
+fn a_defeated_ally_s_attacked_city_releases_and_calls_an_army() {
+    let (mut sim, c) = sim_with_city_slots(3);
+    sim.leaders.allied[1][2] = true;
+    sim.leaders.allied[2][1] = true;
+    let mut theirs = sim.cities.cities[c].clone();
+    theirs.owner = 2;
+    theirs.no_heal = true;
+    theirs.building = sim.add_building(2, theirs.pos, 1);
+    sim.cities.cities.push(theirs);
+    sim.leaders.defeated[2] = true;
+    let s = sim.init_army(1, Some(c));
+    sim.roster.muster[1].cap = 200;
+    sim.ai.lobby.difficulty = 3;
+    sim.ai.armies[1].list[s].num_standard = 5;
+    assert!(sim.release_mustering(1, s), "released at five");
+    assert!(sim.find_besieged_city(1, s), "and sent to it");
+}
+
+/// **`find_target` reads a defeated leader's flags as they are** (item 5536):
+/// its head averages the seas over `leader_flags & 1` and its cities' walk
+/// asks `& 2`; `Leader::defeat` trades `2` for `0x40` and leaves `1` and `4`.
+#[test]
+fn find_target_s_head_counts_a_defeated_leader_and_its_walk_does_not() {
+    use crate::ai::army::target_gate::{SimGate, TargetGateView};
+    let mut sim = crate::Sim::new(crate::Tuning::RON, crate::world::World::new(8, 8), 3);
+    sim.cities.nation[2].human = true;
+    sim.leaders.defeated[2] = true;
+    let gate = SimGate {
+        sim: &mut sim,
+        who: 1,
+        slot: 0,
+    };
+    assert_eq!(gate.lflags(2) & 7, 5, "seated and human, out of play");
+    assert_eq!(gate.lflags(7), 0, "an empty slot");
 }

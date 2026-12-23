@@ -12,7 +12,8 @@
 //!
 //! **Not swept** (`army::seams`): the forts pass (`6f7f01..6f81ed`, built
 //! in [`crate::ai::army::target_forts`]: the sweep keeps the army's group
-//! count at zero, so the original's loop over them never runs). In the
+//! count at zero, so the original's loop over them never runs) and every
+//! answered callee's own rule, `count`'s decoy test among them (item 5535). In the
 //! [`SimGate`] the tail's `city` is the target **building**, the object
 //! the original keeps. **Not modelled**: the probe's body (the sweep
 //! answers its first call `-1`, which returns) and `has_preq(0x2b9)` (the
