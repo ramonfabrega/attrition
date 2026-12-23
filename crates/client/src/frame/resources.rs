@@ -21,7 +21,7 @@
 
 use super::caps::{Atlas, BACK_GREY, CapLayout, Layer, Tint, common_crop, paint_layers, txt_crop};
 use super::left::{Crop, Fill, Piece, Span, block, tags};
-use crate::selection::{Texels, attr};
+use crate::selection::{PlateFace, Texels, attr};
 
 /// `IFaceMainBase::init@00812360`'s `good_order`: the order the rows are
 /// drawn in, by `TypeIndex` (food 0, timber 1, wealth 2, knowledge 3,
@@ -38,6 +38,14 @@ pub const GREY: [u8; 3] = [0x80, 0x80, 0x80];
 /// `GREEN`, the colour `draw_cap` writes the commerce cap in. The
 /// photograph's brightest texel of `+70` is (0, 255, 0).
 pub const GREEN: [u8; 3] = [0, 255, 0];
+
+/// A purchase's colour, `0xff006c1e`, and a sale's, `0xff007b9b`
+/// (`draw_market_button@00817ba0`), red the low byte: a green and a brown.
+pub const BUY_INK: [u8; 3] = [0x1e, 0x6c, 0];
+pub const SELL_INK: [u8; 3] = [0x9b, 0x7b, 0];
+/// The headings, `loc_str_array +0xa0f0` and `+0xa104`:
+/// `translated_strings.xml`'s 2061st and 2062nd.
+pub const HEADINGS: [&str; 2] = ["Buy", "Sell"];
 
 /// `IFaceResources::flags` on run1814b's photograph: the resource area
 /// open (`& 2`), the market and infra areas closed. It is also where a fresh
@@ -112,9 +120,29 @@ pub struct Goods {
     pub shown: [Option<(i32, i32)>; 6],
     /// `draw_cap`'s minimum, from 15,984 (999 × 16), in sixteenths.
     pub cap: i32,
+    /// **What the open market asks and gives**, `(to buy, to sell)` a good
+    /// (item 5595): `None` for a good with no price, and for every good of
+    /// a leader with no finished Market or no right to trade.
+    pub prices: [Option<(i32, i32)>; 6],
 }
 
 impl Goods {
+    /// **What a sale's or a purchase's button writes, and whether it is
+    /// lit** (`IFaceResources::update_visibility@0081ba60`): lit with the
+    /// wealth for the price, or with a hundred of the good to sell. With no
+    /// price it is dark and writes nothing.
+    pub fn trade(&self, good: usize, buy: bool) -> (Option<i32>, bool) {
+        let Some((ask, bid)) = self.prices[good] else {
+            return (None, false);
+        };
+        let held = |g: usize| self.shown[g].map_or(0, |s| s.0);
+        if buy {
+            (Some(ask), held(WEALTH) >= ask)
+        } else {
+            (Some(bid), held(good) >= 100)
+        }
+    }
+
     /// `draw_cap`'s figure: the least cap over sixteen, toward zero.
     pub fn cap_shown(&self) -> i32 {
         self.cap / 16
@@ -158,6 +186,15 @@ pub struct ResourceLayout {
     pub thick_vert_bar: Crop,
     pub thick_horiz_bar: Crop,
     pub thin_horiz_bar: Crop,
+    /// `THIN_VERT_BAR`, between the open market's columns (item 5595).
+    pub thin_vert_bar: Crop,
+    /// `cross`, where the market's dividers meet.
+    pub cross: Crop,
+    /// `market_button_tex<k><0..2>`: the left end, the middle and the right
+    /// end of a trade's button, lit (`k` 0) and dark (1).
+    pub market_button: [[Crop; 3]; 2],
+    /// `NUMBERS_TEX[1]`, `0` to `9`, a trade's price.
+    pub price_digits: [Crop; 10],
     /// `THICK_TEE[0..3]` and `THIN_TEE[0..3]`.
     pub thick_tee: [Crop; 4],
     pub thin_tee: [Crop; 4],
@@ -236,6 +273,10 @@ impl ResourceLayout {
                 civ(&format!("{stem}3"))?,
             ])
         };
+        let ends = |k: &str| -> Result<[Crop; 3], String> {
+            let end = |i: u8| civ(&format!("market_button_tex{k}{i}"));
+            Ok([end(0)?, end(1)?, end(2)?])
+        };
         let tees = |stem: &str| -> Result<[Crop; 4], String> {
             Ok([
                 txt_crop(txt, &format!("{stem}[0]"), "TEX_CIV")?,
@@ -264,6 +305,16 @@ impl ResourceLayout {
             thick_vert_bar: txt_crop(txt, "THICK_VERT_BAR", "TEX_CIV")?,
             thick_horiz_bar: txt_crop(txt, "THICK_HORIZ_BAR", "TEX_CIV")?,
             thin_horiz_bar: txt_crop(txt, "THIN_HORIZ_BAR", "TEX_CIV")?,
+            thin_vert_bar: txt_crop(txt, "THIN_VERT_BAR", "TEX_CIV")?,
+            cross: civ("cross")?,
+            market_button: [ends("0")?, ends("1")?],
+            price_digits: {
+                let mut d = [Crop::default(); 10];
+                for (k, c) in d.iter_mut().enumerate() {
+                    *c = txt_crop(txt, &format!("NUMBERS_TEX[1][{k}]"), "TEX_COMMON")?;
+                }
+                d
+            },
             thick_tee: tees("THICK_TEE")?,
             thin_tee: tees("THIN_TEE")?,
         };
@@ -388,8 +439,12 @@ impl ResourceLayout {
     /// `THICK_TEE[0]` and `[2]` centred on it, three rows above its top
     /// and two above its end, as item 4739 registered the thin one's.
     pub fn vert_divider(&self, x: i32, y: i32, h: i32) -> Vec<Piece> {
-        let bar = self.thick_vert_bar;
-        let (top, foot) = (self.thick_tee[0], self.thick_tee[2]);
+        self.vert_bar(self.thick_vert_bar, self.thick_tee, (x, y), h)
+    }
+
+    /// [`Self::vert_divider`]'s two weights: `bar` and its `tee`s.
+    fn vert_bar(&self, bar: Crop, tee: [Crop; 4], (x, y): (i32, i32), h: i32) -> Vec<Piece> {
+        let (top, foot) = (tee[0], tee[2]);
         let tx = x + (bar.2 as i32 - top.2 as i32) / 2;
         vec![
             Piece {
@@ -455,6 +510,117 @@ impl ResourceLayout {
         v
     }
 
+    /// **The open market's own lines and heading**
+    /// (`draw_market_area@00818f20`, item 5595), in the market's rectangle
+    /// `r`: the divider at its button, the one under the title, the title's
+    /// back, the thin one between the columns, then one under each row but
+    /// the last with its cross.
+    fn market_area(&self, r: Span, rows: i32) -> Vec<Layer> {
+        let civ = |pieces: Vec<Piece>| Layer {
+            atlas: Atlas::Civ,
+            tint: Tint::White,
+            pieces,
+        };
+        let at = |s: Span| (s.0 + r.0, s.1 + r.1, s.2 + r.0, s.3 + r.1);
+        let (title, buy) = (
+            at(self.r("market_title_rect")),
+            at(self.r("market_buy_rect")),
+        );
+        let button = at(self.r("market_button_rect1"));
+        let foot = r.3 - self.r("market_button_rect0").1;
+        let wide = title.2 - title.0;
+        let mut v = vec![
+            civ(self.vert_divider(button.2 - 1, button.1 + 1, foot - button.1 - 2)),
+            civ(self.horiz_divider(title.0, title.3, wide, true)),
+            Layer {
+                atlas: Atlas::Common,
+                tint: Tint::Highlight([BACK_GREY; 3]),
+                pieces: self.caps.back_pieces(title),
+            },
+            civ(self.vert_bar(
+                self.thin_vert_bar,
+                self.thin_tee,
+                (buy.2, title.3 + 4),
+                r.3 - 4 - (title.3 + 4),
+            )),
+        ];
+        let step = buy.3 - buy.1 + 3;
+        for y in (0..rows - 1).map(|k| buy.3 + k * step) {
+            v.push(civ(self.horiz_divider(title.0, y, wide, false)));
+            v.push(civ(vec![one(self.cross, buy.2 - 2, y - 2)]));
+        }
+        v
+    }
+
+    /// **A sale's or a purchase's button** (`draw_market_button@00817ba0`,
+    /// item 5595) in `r`: its two ends and the middle tiled between, under
+    /// the purchase's green or the sale's brown; then the price, centred, in
+    /// `numbers_texs[1]`. A dark one takes the pressed textures, two thirds
+    /// of the colour, a grey price, and the price one pixel right and down.
+    fn market_button(&self, r: Span, buy: bool, (price, lit): (Option<i32>, bool)) -> Vec<Layer> {
+        let [left, mid, right] = self.market_button[usize::from(!lit)];
+        let ink = if buy { BUY_INK } else { SELL_INK };
+        let ink = if lit {
+            ink
+        } else {
+            ink.map(|c| (u16::from(c) * 2 / 3) as u8)
+        };
+        let (x0, x1) = (r.0 + left.2 as i32, r.2 - right.2 as i32);
+        let mut v = vec![Layer {
+            atlas: Atlas::Civ,
+            tint: Tint::Highlight(ink),
+            pieces: vec![
+                one(left, r.0, r.1),
+                one(right, x1, r.1),
+                Piece {
+                    crop: mid,
+                    span: (x0, r.1, x1, r.3),
+                    fill: Fill::Tile,
+                },
+            ],
+        }];
+        if let Some(price) = price {
+            let line = price.to_string();
+            let glyphs: Vec<Crop> = line
+                .chars()
+                .map(|c| self.price_digits[super::caps::char_to_index(c) % 10])
+                .collect();
+            let wide: i32 = glyphs.iter().map(|g| g.2 as i32).sum();
+            let high = self.price_digits[0].3 as i32;
+            let off = i32::from(!lit);
+            let mut x = r.0 + (r.2 - r.0 - wide) / 2 + off;
+            let y = r.1 + (r.3 - r.1 - high) / 2 + off;
+            let mut pieces = Vec::new();
+            for g in glyphs {
+                pieces.push(one(g, x, y));
+                x += g.2 as i32;
+            }
+            v.push(Layer {
+                atlas: Atlas::Common,
+                tint: if lit {
+                    Tint::White
+                } else {
+                    Tint::Modulate(GREY)
+                },
+                pieces,
+            });
+        }
+        v
+    }
+
+    /// **The open market's two headings** and the rectangle each is centred
+    /// in: the title's halves, the second as wide as the first
+    /// (`draw_market_area@00818f20`).
+    pub fn market_headings(&self) -> [(&'static str, Span); 2] {
+        let (m, t) = (self.r("market_rect1"), self.r("market_title_rect"));
+        let half = (t.2 - t.0) / 2;
+        let at = |k: i32| {
+            let x = m.0 + t.0 + k * half;
+            (x, m.1 + t.1, x + half, m.1 + t.3)
+        };
+        [(HEADINGS[0], at(0)), (HEADINGS[1], at(1))]
+    }
+
     fn shown(goods: &Goods) -> Vec<usize> {
         let order = GOOD_ORDER.into_iter();
         order.filter(|&g| goods.shown[g].is_some()).collect()
@@ -511,11 +677,16 @@ impl ResourceLayout {
             tint,
             pieces,
         };
-        let back = |rect: Span| common(Tint::Highlight(BACK_GREY), self.caps.back_pieces(rect));
+        let back =
+            |rect: Span| common(Tint::Highlight([BACK_GREY; 3]), self.caps.back_pieces(rect));
         let mut v = Vec::new();
         if flags & 2 != 0 {
             // draw_market_area: the border alone while closed.
             v.push(civ(self.border(r.market)));
+        }
+        if Area::Market.shows_open(flags) {
+            let rows = shown.iter().filter(|&&g| g != WEALTH && g != KNOWLEDGE);
+            v.extend(self.market_area(r.market, rows.count() as i32));
         }
         // draw_resource_area.
         let (rl, rt) = (r.resource.0, r.resource.1);
@@ -614,21 +785,35 @@ impl ResourceLayout {
         if flags & 2 != 0 {
             v.push(civ(self.vert_button(r.infra_button, flags & 6 == 6)));
         }
+        for (b, span) in self.buttons_of(goods, flags) {
+            if let Button::Trade { good, buy } = b {
+                v.extend(self.market_button(span, buy, goods.trade(good, buy)));
+            }
+        }
         (r.main, v)
     }
 
     /// **The box composed** from `common`, `TEX_COMMON`, and `civ`, the
     /// nation's `TEX_CIV`: the image and its corner on the screen, the
-    /// window's own `(0, 0)`.
+    /// window's own `(0, 0)`. `face`, the banner caption's
+    /// ([`super::banner::CAPTION_FACE`], `FontFamily::get(fonts, 14, -1)`),
+    /// writes the open market's headings in [`GREY`] with no shadow.
     pub fn compose(
         &self,
         goods: &Goods,
         flags: u32,
         common: &render::tga::Image,
         civ: &render::tga::Image,
+        face: Option<&PlateFace>,
     ) -> Result<(Texels, (i32, i32)), String> {
         let (main, layers) = self.layers(goods, flags);
-        let out = paint_layers(main, &layers, common, civ)?;
+        let mut out = paint_layers(main, &layers, common, civ)?;
+        if let (true, Some(face)) = (Area::Market.shows_open(flags), face) {
+            for (line, (l, t, r, b)) in self.market_headings() {
+                let at = (l - main.0, t - main.1, r - main.0, b - main.1);
+                super::left::write_cent_ink(&mut out, face, at, line, GREY, false);
+            }
+        }
         Ok((out, (main.0, main.1)))
     }
 }

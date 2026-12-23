@@ -4363,6 +4363,68 @@ pub(crate) mod tests {
         );
     }
 
+    /// **Row 2027's Helicopter closes on the spot ahead of it** (item 5591,
+    /// `docs/RECGAME.md` §237): `5/48` (type 310, air) stands over the edge of
+    /// building 2061 of slot 3, distance 0 and `min_range` 1, on 7,554. The
+    /// ring's four candidates are the original's by their draws, and measured
+    /// from 384 ahead of the craft, (50520, 11112) beats (50568, 11112), its
+    /// equal at 760 measured from the craft itself. Made to fail with
+    /// `find_attack_pos`'s dead-zone projection out.
+    #[test]
+    fn row_2027_s_helicopter_closes_on_the_spot_ahead_of_it_on_run2921() {
+        use sim::orders::Body;
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let b = &crate::diff::held_thirty_ninth::THIRTY_NINTH;
+        let k = b.table.iter().position(|r| r.row == 2027).expect("the row");
+        let (Some(rcx), _) = paths(b, k) else {
+            eprintln!("skipping: row 2027's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("the row's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let look = crate::artdata::BuildLook::new(&inst).with_types(&loaded.build_types);
+        let rules = inst.rules().expect("rules");
+        let tribes = inst.tribe_defs(&rules).expect("tribes");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        // The craft's place and its moves' ends.
+        let craft = |sim: &sim::Sim| {
+            let u = &sim.units[sim.unit_by_o(5, 48).expect("the Helicopter")];
+            let moves: Vec<_> = u
+                .orders
+                .iter()
+                .filter_map(|x| match x.body {
+                    Body::Move(m) => Some((m.dest.x, m.dest.y)),
+                    _ => None,
+                })
+                .collect();
+            ((u.pos.x, u.pos.y), moves)
+        };
+        let mut before = None;
+        while built.sim.frame < 7555 {
+            if built.sim.frame == 7554 {
+                before = Some(craft(&built.sim));
+            }
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        assert_eq!(before, Some(((50040, 10728), vec![])), "on 7,554");
+        assert_eq!(
+            craft(&built.sim),
+            ((50121, 10794), vec![(50520, 11112)]),
+            "on 7,555"
+        );
+        let lines = crate::checksum::state::ranges(&built.sim, &look, &tribes);
+        let sum = |k: usize| lines[k].as_ref().expect("the line").adler();
+        assert_eq!(
+            (sum(0), sum(6)),
+            (3_808_263_349, 443_248_845),
+            "theirs' units and guys on 7,555"
+        );
+    }
+
     /// **Row 57's Armed Caravan fires on the march from its turret** (item
     /// 5056, `docs/RECGAME.md` §25.5): on 7535 the caravan `2/32` (`TypeIndex`
     /// 60, land, piece 2122) releases at start 12 of `CHAR_ATTACKWALK`, node

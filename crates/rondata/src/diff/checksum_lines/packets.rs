@@ -1844,6 +1844,18 @@ pub(super) const NOT_HELD: &[(&str, i64, &str)] = &[
          its grid read by driven::grid; no word walks it",
     ),
     (
+        "run2924",
+        4528,
+        "run2881's line held on the packet's frame for its photograph, the market open (item 5595): \
+         the strip's picture, not its bytes, is read by driven::grid; no word walks it",
+    ),
+    (
+        "run2925",
+        4528,
+        "run2882's line held on the packet's frame for its photograph, the infrastructure open \
+         (item 5598): no word walks it",
+    ),
+    (
         "run2882",
         4528,
         "run1164's line with the strip's infrastructure open (item 5554): \
@@ -1974,7 +1986,9 @@ pub(super) const TAKES_HELD: &[(&str, i64, &str, i64)] = &[
 // at 1090 named, not held, (201, …, 91).
 // Item 5555: run2886's and run2887's at 4528 named, not held, (203, …, 93).
 // Item 5568: run2906's at 14001 named, not held, (204, …, 94).
-const CENSUS: (usize, usize, usize, usize, usize, usize, usize) = (204, 87, 7, 12, 1, 3, 94);
+// Item 5595: run2924's at 4528 named, not held, (205, …, 95).
+// Item 5598's photograph: run2925's at 4528 named, not held, (206, …, 96).
+const CENSUS: (usize, usize, usize, usize, usize, usize, usize) = (206, 87, 7, 12, 1, 3, 96);
 
 /// Every held packet's `(run, logger frame, game, the length its walk is
 /// whole to)`: a word's, a chapter's and the minted one.
