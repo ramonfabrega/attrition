@@ -100,6 +100,17 @@ class FileRun(unittest.TestCase):
                 self.assertEqual(list(self.logs.iterdir()), [], 'nothing was filed')
                 (self.golden / 'run893c' / 'receipt.json').unlink(missing_ok=True)
 
+    def test_a_held_out_row_s_tag_names_no_map(self):
+        # run2906, 2026-12-23: its map was the word's own, and six `mapgen`
+        # tests that key a trace of the word by a start dump's seed went red.
+        self.receipt(18)
+        with self.assertRaises(filerun.Refused) as raised:
+            filerun.file_run(self.golden, self.logs, 'run893c', 'eastindies-heldout39-row2024-packet-14001',
+                             dry_run=True, out=io.StringIO())
+        self.assertIn('held-out', str(raised.exception))
+        filerun.file_run(self.golden, self.logs, 'run893c', 'heldout39-row2024-packet-14001',
+                         dry_run=True, out=io.StringIO())
+
     def test_a_tag_that_agrees_or_names_no_map_is_filed(self):
         self.receipt(18)
         for tag in ('eastindies-german', 'heldout38-row077-24000', 'item5529-orders-24000', 'lakes-made'):

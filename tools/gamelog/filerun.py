@@ -28,7 +28,10 @@ map (`MAP_WORDS`: `eastindies`, `greatlakes`) is read against the map style
 in the take's `receipt.json`, and another map's word is refused with both
 named: run2880b, a game on map 7, was filed `greatlakes`, and four `mapgen`
 tests that read a trace's map off its name turned a booking gate red
-(2026-12-23). A tag with no such word, or a take with no receipt, is filed
+(2026-12-23). **A held-out row's tag names no map at all**: the generator's
+tests key each trace of the word by the seed of a filed start dump, a held-out
+seed has none, and run2906, truly on map 14 and filed `greatlakes-heldout39-…`,
+turned the next booking gate red the same day. A tag with no such word, or a take with no receipt, is filed
 as it is given.
 """
 import argparse
@@ -87,6 +90,9 @@ def check_tag(directory, tag):
     named = [w for w in tag.split('-') if w in MAP_WORDS]
     if not named:
         return
+    if any(w.startswith('heldout') for w in tag.split('-')):
+        raise Refused(f"the tag names {named[0]} on a held-out row's take: the generator's tests read every trace "
+                      f"of that word by a filed start dump's seed, and a held-out seed has none; leave the word out")
     style, path = receipt_style(directory)
     wrong = [w for w in named if style is not None and MAP_WORDS[w] != style]
     if wrong:
