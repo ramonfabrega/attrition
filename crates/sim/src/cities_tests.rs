@@ -1865,6 +1865,8 @@ fn a_full_disband_returns_the_price_and_a_lakota_raze_makes_every_disband_full()
         sim.economy.ledgers[0].bucket, before,
         "a finished building: nothing"
     );
+    // A person who lost a city waits 75 frames for the next (`0x2d`).
+    sim.frame += 75;
     let b = sim.place_building(0, t.village, pos).unwrap();
     finish(&mut sim, b);
     sim.cities.nation[0].lakota = true;
@@ -13188,6 +13190,18 @@ fn a_computer_s_city_sounds_its_own_all_clear_when_no_stranger_is_in_sight() {
         "a stranger in sight holds the bell"
     );
 
+    // Past ten cells the search walks the leaders, `& 1` (`find@0065c6b0:84`):
+    // a defeated leader's unit is a stranger still (item 5544).
+    let mut wide = sim.clone();
+    wide.cities.nation[0].indians = true;
+    wide.tables.tuning.indians_city_radius = 40;
+    assert!((wide.radius_of(c) * 0xc0 + 0x2ff) / 0x300 >= 10);
+    for defeated in [false, true] {
+        wide.leaders.defeated[1] = defeated;
+        wide.city_all_clear_due(b, c, due);
+        assert!(wide.cities.cities[c].alarm, "defeated {defeated}");
+    }
+
     // The stranger walks off, far past the radius.
     assert!(sim.set_new_location(stranger, tile_pos(90, 90), true));
     sim.city_all_clear_due(b, c, due + 1);
@@ -13838,6 +13852,8 @@ fn a_new_city_reuses_only_its_owner_s_dead_slot() {
     sim.close_building(b0, false);
     sim.close_building(b1, false);
     assert!(!sim.cities.cities[c0].alive && !sim.cities.cities[c1].alive);
+    // A person who lost a city waits 75 frames for the next (`0x2d`).
+    sim.frame += 75;
     let (_, again) = city_at(&mut sim, &t, 1, 50, 20);
     assert_eq!(again, c1, "player 1 takes its own dead slot, not the first");
     let (_, back) = city_at(&mut sim, &t, 0, 20, 50);
@@ -18076,4 +18092,70 @@ fn a_dead_low_slot_hides_a_holder_s_high_city_from_the_forbidden_city_s_close() 
     assert_eq!(fate(false, false), Some((3, 0)), "both live");
     assert_eq!(fate(true, false), None, "slot 0 dead: slot 1 is not asked");
     assert_eq!(fate(true, true), Some((3, 0)), "slot 0 taken again");
+}
+
+/// **A defeated leader's standing city still keeps a Fort and a city their
+/// distance** (item 5544, `docs/CITIES.md` §2.6.2, §2.6.3): both spacing walks
+/// ask `leader_flags & 1` (`blocked_location@006375b0:180`, `:283`), the seat,
+/// which `Leader::defeat` keeps. Row 2020's 17,957: leader 7 is defeated, its
+/// city at tile (32, 216) stands, and three of the four centres of who 2's
+/// Fortress lie within 32 tiles of it.
+#[test]
+fn a_defeated_leader_s_city_still_spaces_a_fort_and_a_city() {
+    let mut sim = world_sim();
+    let t = install_types(&mut sim);
+    city_at(&mut sim, &t, 0, 8, 32);
+    city_at(&mut sim, &t, 1, 54, 32);
+    for defeated in [false, true] {
+        sim.leaders.defeated[1] = defeated;
+        let at = |ty, x| sim.blocked_site(Some(0), ty, tile_pos(x, 32), None);
+        assert_eq!(
+            [at(t.fort, 22), at(t.fort, 21)],
+            [Blocked::FortCityDistance, Blocked::Clear],
+            "32 tiles from the enemy's city and 33, defeated {defeated}"
+        );
+    }
+    let mut sim = world_sim();
+    let t = install_types(&mut sim);
+    city_at(&mut sim, &t, 0, 5, 32);
+    city_at(&mut sim, &t, 1, 54, 32);
+    for c in (0..16).flat_map(|x| (0..16).map(move |y| Cell::new(x, y))) {
+        sim.world.set_owner(c, Owner::Player(0), Owner::None);
+    }
+    for defeated in [false, true] {
+        sim.leaders.defeated[1] = defeated;
+        assert_eq!(
+            sim.blocked_site(Some(0), t.village, tile_pos(30, 32), None),
+            Blocked::CityDistance,
+            "24 tiles from the enemy's city, defeated {defeated}"
+        );
+    }
+    let c = sim.cities.cities.iter().position(|c| c.owner == 1).unwrap();
+    sim.cities.cities[c].alive = false;
+    assert_eq!(
+        sim.blocked_site(Some(0), t.village, tile_pos(30, 32), None),
+        Blocked::Clear,
+        "the city alone refused it"
+    );
+}
+
+/// **A person whose defeated ally lost a city in the last 75 frames places no
+/// city** (item 5544): `blocked_site@00636a50:57` asks the seat,
+/// `leader_flags & 1`, and not the defeat.
+#[test]
+fn a_defeated_ally_s_lost_city_still_holds_a_person_s_city() {
+    let mut sim = world_sim();
+    let t = install_types(&mut sim);
+    sim.make_allies(0, 1);
+    sim.cities.nation[0].human = true;
+    sim.frame = 100;
+    sim.cities.lost_city_stamp[1] = Some(50);
+    for defeated in [false, true] {
+        sim.leaders.defeated[1] = defeated;
+        let at = |sim: &Sim| sim.blocked_site(Some(0), t.village, tile_pos(32, 32), None);
+        assert_eq!(at(&sim), Blocked::LostCity, "defeated {defeated}");
+        let mut late = sim.clone();
+        late.frame = 125;
+        assert_eq!(at(&late), Blocked::Clear, "75 frames on");
+    }
 }

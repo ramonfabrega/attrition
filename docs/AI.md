@@ -1198,6 +1198,7 @@ has a claim to compare against. The derivation is
    | `Army::release_mustering@006f87c0:41` | `& 1` | counts |
    | `Army::find_besieged_city@006f58b0:33` | `& 1` | counts |
    | `Army::find_target@006f69b0:117`, the two sea averages | `& 1` | counts |
+   | `blocked_location@006375b0:180`, `:283`, a city's and a Fort's spacing (item 5544) | `& 1` | counts |
    | `Army::find_target@006f69b0:162`, the cities | `& 2` | skipped |
    | `Leaders::max_age@006b8370` | `& 2` | skipped |
    | `Leaders::max_human_age@006b8470`, `max_human_cities@006b8580` | `& 6` | skipped |
@@ -21121,7 +21122,8 @@ block 1474. So 1984 is the first view after contact. `when Leader::diplomacy` on
 - `aggression` is 1 twice over: `LAB_006bd941` (difficulty > 1 and exactly one non-ally in play), and team style
   1's own arm (`LAB_006bdf25`: any target not my ally).
 - `agendas |= 0x40`: `aggression` set, not at war → `LAB_006bed3f`, no `0x48` bit, the receiver's
-  `got_diplo_message` 0 or 450 frames old (`0x1c2`) → stamp it with the frame, set `0x40`. Team style 1 reaches
+  `got_diplo_message` 0 or 450 frames old (`0x1c2`) → stamp it with the frame, set `0x40`. **The bit has a second
+  writer** (`6c15d9`, item 5537): `aggression` clear at peace, 675 frames, `docs/LEADERS.md` §8.2. Team style 1 reaches
   `bed3f` whether war is allowed or not; the declaring arm past `LAB_006be54c` is team styles 0, 8 and 11 alone.
 - The draw at `+0x1168` is the peace coin: difficulty 3, a human target with no more wars than mine.
 
@@ -21162,7 +21164,8 @@ unmet target, so the writer is not this function (parked 2385). No floor and no 
 - `semaphore[1] & 2` at the head is not carried.
 - The region pass walks every land region; the original skips region slot 0.
 - `weak`'s divisor (`dow[who]`) is taken as 1, and `dow` and `blacken` read 0 throughout.
-- No capture reaches the at-war tail or the offers arm.
+- ~~No capture reaches the at-war tail or the offers arm.~~ run1575 reaches the offers arm (`docs/LEADERS.md` §8.5) and
+  run2866 the at-war tail, on 2,480 (item 5537, §8.2 there).
 
 **Diff-backed**: the cadence (first view 1984 after the treaty on 1474), `aggression`, `strong`, `weak`,
 `agendas` and the receiver's stamp on run849's block 1985. **Reading only**: the arms past the stamp, the coin

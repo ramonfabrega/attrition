@@ -195,7 +195,8 @@ impl Sim {
     /// of its own point from the city's at most the range (`65c84f`..
     /// `65c88b`). Under ten cells of `0x300` the walk is the circle's cells'
     /// chains (`WData::down`, [`Sim::object_chain`]); at ten or more it is
-    /// every live leader's units and buildings.
+    /// every seated leader's units and buildings, a defeated one's too
+    /// (`:84`, `leader_flags & 1`).
     fn stranger_in_sight(&self, c: usize, who: Player) -> bool {
         use crate::combat::Obj;
         let at = self.cities.cities[c].pos;
@@ -224,17 +225,9 @@ impl Sim {
             }
             return false;
         }
-        let live = |o: &Obj| {
-            let owner = match *o {
-                Obj::Unit(u) => self.units[u].owner,
-                Obj::Building(b) => self.buildings[b].owner,
-            };
-            owner < 8 && self.player_alive(owner)
-        };
         (0..self.units.len())
             .map(Obj::Unit)
             .chain((0..self.buildings.len()).map(Obj::Building))
-            .filter(live)
             .any(hit)
     }
 

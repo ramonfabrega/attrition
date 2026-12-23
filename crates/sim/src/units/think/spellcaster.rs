@@ -498,8 +498,9 @@ impl Sim {
     /// `range` by `vector_dist` of its own point — the **last** of a tie
     /// (`<=` against the running best, `first` 0). Under ten cells of
     /// `0x300` the walk is the circle's cells' chains round `at`'s cell;
-    /// else each live leader's objects in number order (units below
-    /// 2000, then buildings). `find`'s second filter is never read.
+    /// else each seated leader's objects (`:84`, `leader_flags & 1`: a
+    /// defeated one's too) in number order (units below 2000, then
+    /// buildings). `find`'s second filter is never read.
     pub(crate) fn caster_find(
         &self,
         s: i32,
@@ -556,7 +557,6 @@ impl Sim {
                         Obj::Building(b),
                     )
                 }))
-                .filter(|&(w, _, _)| w < crate::world::PLAYER_SLOTS && self.player_alive(w))
                 .collect();
             all.sort_by_key(|&(w, i, _)| (w, i));
             for (_, _, o) in all {
