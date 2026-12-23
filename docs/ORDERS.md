@@ -7007,6 +7007,10 @@ The AI never issues one: no AI class reaches `action_patrol`.
   `set_anim(CHAR_DEFAULT)`.
 - A group of one is a group too: `process_group` forces the push, so a lone
   chariot leads itself, and its leg is a plain `ATTACKTOORDER`.
+- **A unit in no group** (`+0x80 < 0`, asked first) steps its own `waypoint`
+  and lays one `ATTACKTOORDER` at the head of its own list, whoever the
+  patrol's leader is. No command makes one; a boarding does (`docs/RECGAME.md`
+  §236).
 
 **Diff-backed** (run184, `chapter_ten_s_word_frame_is_widened_whole`,
 605–1249, every record both directions):
@@ -7025,8 +7029,9 @@ The checksum's walk of the order, the same fields and the arrays' capacity, is d
 **Resting on the reading alone, and not built** (each a named seam in
 the code):
 
-- the arm for a unit in no group, which pushes its own bare `ATTACK_TO`;
-- the tail's transport scramble;
+- ~~the arm for a unit in no group, which pushes its own bare `ATTACK_TO`;~~ built by item 5590 and diff-backed
+  (`docs/RECGAME.md` §236): `cast_transport` moves a patroller's list onto a boat in no group;
+- the tail's scramble, an Aircraft Carrier's (`is(0x15f)`) with a passenger: the seam `patrol_carrier_scramble`;
 - ~~`action_patrol`'s air hand-off to `action_air_patrol`;~~ built by items 3911 and 3967 (`docs/GOLDEN.md`
   §158, §173): a plane leader or an alive plane member (`count(COUNT_DOMAIN, 4)`, vslot `+0xc0`) — a Helicopter
   is no plane and takes the land arm; its split of a mixed group by item 5559 (`docs/RECGAME.md` §220);
