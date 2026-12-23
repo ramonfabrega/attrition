@@ -189,6 +189,17 @@ impl Command<'_> {
             .group_action_attack(g, target, mandatory, queue, ignore)
     }
 
+    /// [`Sim::group_action_siege_attack`] (`groups/group/actions.rs`).
+    pub fn group_action_siege_attack(&mut self, g: &Group, target: Obj, queue: QueuePos) {
+        self.sim.group_action_siege_attack(g, target, queue)
+    }
+
+    /// [`Sim::boat_eject_all`] (`ai/transport.rs`): an `eject_all` on a
+    /// unit that carries others.
+    pub fn boat_eject_all(&mut self, boat: usize) {
+        self.sim.boat_eject_all(boat)
+    }
+
     /// [`Sim::group_action_air_attack_ground`] (`groups/group/actions.rs`).
     pub fn group_action_air_attack_ground(&mut self, g: &Group, at: Pos, queue: QueuePos) {
         self.sim.group_action_air_attack_ground(g, at, queue)
@@ -543,6 +554,22 @@ impl Command<'_> {
     /// `Leader::receive_taunt`, sender `s`).
     pub fn receive_taunt(&mut self, r: Player, req: i32, s: Player) {
         self.sim.receive_taunt(r, req, s)
+    }
+
+    /// [`Sim::process_chat_set`] (`leaders/taunt.rs`): a `chat_set`
+    /// command's (item 5530).
+    pub fn process_chat_set(&mut self, who: Player, status: [u8; 8]) {
+        self.sim.process_chat_set(who, status)
+    }
+
+    /// [`Sim::process_chat`] (`leaders/taunt.rs`): a `chat` command's taunt.
+    pub fn process_chat(&mut self, who: Player, bits: i32, taunt: i32) {
+        self.sim.process_chat(who, bits, taunt)
+    }
+
+    /// [`Sim::process_ping`] (`leaders/taunt.rs`): a `ping` command's.
+    pub fn process_ping(&mut self, who: Player, at: Pos) {
+        self.sim.process_ping(who, at)
     }
 
     // The clock: one frame, every mechanic, in the original's order.
