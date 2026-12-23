@@ -13365,12 +13365,86 @@ out, had or not: run870 alone. **A building never left out passes all eleven**, 
 **What is not established**: of 208 packets on disk **none holds a building or a spell in the seat's queue**, so a building
 already had, and a spell past the head, are one reading each.
 
-## 124. Reserved for the next item on the client track
+## 124. The strip's and the bar's other layouts, on the grid (item 5554)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+Run on both sides, nothing built. **The layouts the grid holds: 1 to 5**, the closed bar under two selections. Four
+options lay them, and each is an ordinary left click on a button §118.5 lays. The profile keeps all four between games
+(`default_profile@005ceca0`: main 1, resources 1, market 0, infrastructure 0), so a game can also open in any of them.
+
+### 124.1 The act
+
+| option | its button | the arm of `Options::exec@007188c0` | moved on the packet |
+| --- | --- | --- | --- |
+| 314, `_RESOURCES` | the strip's second | `toggle_resource@00480fa0`: bit 2 | `flags` 2 to 0, `resource_open` 1 to 0 (run2880) |
+| 315, `_MARKET` | the strip's first | `toggle_market@00480f50`: bit 1 | 2 to 3, `market_open` 0 to 1 (run2881) |
+| 316, `_INFRA` | the strip's third | `toggle_infra@00480f00`: bit 4 | 2 to 6, `infra_open` 0 to 1 (run2882) |
+| 317, `_MAIN` | `display` | `opened` flipped | 1 to 0, `main_open` 1 to 0 (run2883, run2883b) |
+
+**Each has a key entry**, shipped with no key, so the takes bind F13 (`--bindkey`) and press it. The key's path,
+`Console::exec_keymap@007c2ce0`, and the button's, `IFaceResources::on_button_clicked@0081b570` and
+`IFaceMainBase::on_button_clicked@008113a0`, end in the same call with the same arguments; both play `S_FEEDBACK` and
+count `accum_clicks`. **The strip's three buttons were clicked too** (run2880b, `cover=1`): the first, the third, then the
+second, each where the click before had left it, took `flags` 2 to 3, 7 and 5. `display` was pressed by its key alone.
+
+### 124.2 The cells that part, as found
+
+Of 129,600 a packet, `driven::grid`'s pins (`LAYOUTS`). The strip's three are run1164's game with a city selected, and so
+is run2883b; run2883 is run1575's, nobody selected. Each take's dump agrees with that run's on every common frame.
+
+| the layout | cells | what they are |
+| --- | --- | --- |
+| the strip closed, `flags` 0 | 963 | the strip is its resources alone, (0, 0) to (131, 146), and hides its first and third buttons: 878 cells the world's in the original and the strip's or a button's in ours; the second button stands at x 4, not 20 |
+| the market open, 3 | 1,726 | the strip is 250 wide: 962 cells past ours' edge; 260 under the market's foot, the world's; its eight buttons to sell and buy, 384 |
+| the infrastructure open, 6 | 587 | 213 wide: 527 past ours' edge, its third button at x 199 |
+| the bar closed, nobody selected | 16,934 | below |
+| the bar closed, a city selected | 10,894 | below |
+
+Counted after item 5550 took the minimap's edge, 16 cells of each strip row. Under `flags` 0 another 45 cells are a button on both sides and
+not the same one, pinned apart as §118.2's 224 were.
+
+**The strip's arithmetic is already right.** `ResourceLayout::adjust` at 0, 3, 5 and 6 gives every cell of the four
+packets and every one of the three buttons' rectangles (`the_strip_s_rectangles_at_the_other_flags`; red with `flags` 2
+asked of run2881). What the strip lacks is the flags, held and passed; the hiding of two buttons at bit 2 clear; and the
+market's buttons.
+
+### 124.3 The closed bar
+
+`IFaceMainBase::update_visibility@00811d40` :105 to :155. **It does not hide the bar: it draws it in to the right.**
+
+| the window | open | closed, nobody | closed, a city |
+| --- | --- | --- | --- |
+| the minimap's | (316, 884) to (648, 1080) | (1574, 884) to (1906, 1080) | the same |
+| the map itself | (326, 910) | (1584, 910) | the same |
+| the options' | (3, 917) to (316, 1078) | hidden | where it was, with its five cells |
+| the selected | (655, 917) to (949, 1075) | hidden | (316, 917) to (942, 1075), 626 wide |
+| the garrison's | (953, 917) to (1891, 1078) | hidden | (946, 917) to (1559, 1078) |
+| the right parent | takes what its panels leave | hidden | takes nothing: its style gains bit 2, and no cell is its |
+| the minimap's four buttons, the bar's own six, help and menu | shown | none takes a cell | none takes a cell |
+| `display` | (1906, 917) | the same | the same |
+| the strip, the mini library's button, the queue column | | as open | as open |
+
+The panels stay while `GroupData::show_interface` answers for the group, and run2883b's city is one that does.
+
+**The selected panel lets the mouse through.** Its own `check_mouse_accept@00826d30` runs only under a closed bar: it
+walks the panel's buttons named `queue_streamlined` and accepts a point inside a **picture's own** rectangle, (0, 0) to
+its size, never moved to where the button stands. So the panel takes 61 by 39 at its top left corner, 144 cells, and the
+other 5,979 it covers are the console's: a click there is the world's. The panel is drawn from
+`main_streamlined`, 626 by 158, whose queue is not the open panel's (`interface.xml`).
+
+The hit test faulted there in the emulator, reader D's stop. The slot it calls is `d3dgl.dll`'s, which no packet holds:
+`0x1000cc80`, `*out = this[+0x28..+0x30]`. `mouse_capture.py` copies those bytes from the packet; run1164's grid is
+the same file with the hook and without.
+
+### 124.4 What is not established
+
+- **The other combinations**: three strip flags and the bar make sixteen, and six states were gridded. A set bit shows
+  nothing while the resources are closed (`(flags & 3) == 3`, `(flags & 6) == 6`): run2880b's grid at 5 is run2880's at
+  0, row for row. At 7 only the third button's place is known, x 302, and ours gives it. The market pressed **while** the
+  resources are closed (a key alone reaches it, its button being hidden) is one reading.
+- A closed bar with units, two or more, or another player's selected: `show_interface`'s other arms, one reading.
+- What the closed bar draws, and where its panel's production buttons stand: no pixel was compared.
+- What a press on the market's eight does (`OPTION_SELL`, `OPTION_BUY` and their 500 and all): read, not run.
+- That `S_COLLAPSE_INTERFACE` is all the arm adds beside the toggle.
 
 ## 125. Reserved for the next item on the client track
 
