@@ -12991,7 +12991,7 @@ seated ones is a row of `chat_reach`'s test and no game of ours: the page's seat
 ## 118. The hit test as a grid, and the cells that part (item 5527, `docs/CLIENT_FIDELITY.md` F09)
 
 Of 129,600 cells, 2,304 parted with a city selected and 16,191 with nobody, as item 5527 found them; **since item 5538's
-build (§118.5) 316 and 16 part, and since item 5542's (§118.6) 16 and 16.** Every row below is a run on both sides; none was named ahead of it.
+build (§118.5) 316 and 16 part, since item 5542's (§118.6) 16 and 16, and since item 5550's (§120) none.** Every row below is a run on both sides; none was named ahead of it.
 
 ### 118.1 The two halves
 
@@ -13064,7 +13064,7 @@ A packet's selection was read, and not whether its game stands up in ours: the p
 - run1575's human sent diplomacy orders that ours' game here does not play; no window of the 22 shows one.
 - Another size than 1920 x 1080, and what lies between the fourth pixels.
 - That the original's answer over a button of the bar is the same with a stroke held: every capture is clear.
-- ~~Which loop lays the queue column's two~~ (§118.6); the 16 cells of the minimap's edge (the quad against the original's shape).
+- ~~Which loop lays the queue column's two~~ (§118.6); ~~the 16 cells of the minimap's edge (the quad against the original's shape)~~: the half pixel, not the shape, and 0 now (§120.1).
 - §118.5's readings and §118.6's, listed there.
 
 ### 118.5 Built: the panels the selection shows, and the buttons nobody laid (item 5538)
@@ -13127,7 +13127,7 @@ library is shut in every packet read; opened, its window and its five buttons ar
 | run1900 | a Market's | 2,096 | ~~301~~ 16 (item 5542) | the window's name, 1,795; two of the queue column, 285 |
 | run1923 | a Farm's: no cell | 148 | 16 | the idle citizens' button, dark: 132 |
 
-The minimap's edge is 16 of each. Each game is ours' own, stood up on the packet's frame, with no order in it.
+The minimap's edge is 16 of each, ~~pinned~~ 0 since item 5550 (§120.1). Each game is ours' own, stood up on the packet's frame, with no order in it.
 
 - **The dark button takes the mouse.** `IFaceMiniMap::update_visibility@008154c0` disables it and sets its `flags & 8`,
   which `on_redraw` draws nothing on; it stays shown, and the hit test answers it (`flags` 0x9 in both tables, 0x1 where
@@ -13259,12 +13259,64 @@ unmoved, and ours gives all 8,960 (4,640 and 4,320).
 - `flags & 0xd0` holds `leave_game`'s `0x10` as well; ours has the defeated leader alone. A tournament is not carried.
 - Entries bound and not built whose key runs a neighbour's arm in ours (parked 5526a).
 
-## 120. Reserved for the next item on the client track
+## 120. The minimap's edge: the hit asks the pixel, and so does the order (item 5550, `docs/CLIENT_FIDELITY.md` F09)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+### 120.1 The hit test, built
+
+`WorldMap::check_mouse_accept@008c7cb0` :27 and :31 converts the integer pixel and asks two triangles of
+`mouse_check_verts`; ours asked `x + 0.5, y + 0.5`. `minimap::on_quad` asks the pixel itself now, through
+`App::on_minimap`, for the hit test and for the follow's drop (`App::map_refuses`, the same function's :118). An order's
+point stays `App::minimap_point`'s, so the two questions no longer share an answer.
+
+**§118's grid: 16 parting cells to 0 on each of the five packets**, red at 16 each with the pins taken off first.
+
+**At every pixel, not every fourth**: the original's function run on run1164's packet over the minimap's box and two
+pixels round it, 53,295 pixels.
+
+| ours' question | parting pixels |
+| --- | --- |
+| the half pixel, as it was | 324 |
+| the pixel, on or inside the four edges exactly | 32 |
+| the pixel, in the original's `f32` operations | **0** |
+
+The 32 are on the lower left edge, (0, 80) to (158, 159) in the minimap's own window: the sum of the two weights rounds
+past 1 there and the original refuses them. `on_quad` keeps those operations, and
+`the_hit_test_is_the_original_s_at_every_pixel` pins the 32 by their `x` (red with 0.0001 of tolerance on the sum).
+
+### 120.2 The order's point: no half, and not through the quad. Asked, not built
+
+**The original adds no half.** `WorldMap::on_right_up@008c7050` :36 takes `get_mouse_loc@008d26a0`, which hands
+`Window::last_mouse_x` and `last_mouse_y`, whole pixels, to `RenderWindow::mouse_to_xy_plane@007f16a0` under the minimap's
+own camera; that function's two lines are `(px + px) / render_width - 1` and `1 - (py + py) / render_height`. The trader's
+two points (:124, :127) and the camera's follow (`update_world_map@008d2ba0`) go through the same call.
+
+The value both sides hold is run1061's right click at (433, 1021), whose dump prints `process_move_to 24677 39605`:
+
+| the point at (433, 1021), an extent of 46,080 | x | y |
+| --- | --- | --- |
+| the original's order (run1061) | 24677 | 39605 |
+| `mouse_to_xy_plane` run on run1164's packet | 24677 | 39605 |
+| the minimap's camera at the whole pixel, 317 by 159 | 24677 | 39605 |
+| ours' quad at the whole pixel | 24664 | 39579 |
+| **ours, `App::minimap_point`: the quad and the half** | **24883** | **39651** |
+
+So ours is off by two things. The half is the larger; the quad is the other, for its corners are whole pixels and the
+camera's are not. Over every 97th pixel or so of the quad on run1164's packet, the worst difference on an axis from the
+original's: **343 units for ours, 204 for the quad at the whole pixel, 1 for the camera** (a tile is 192). The mend is
+`minimap::minimap_camera`'s inverse at the whole pixel, for `minimap_point` and for `minimap_look` (parked 5550a).
+
+**How it was run**: `mouse_capture.py`'s `Rig`, `check_mouse_accept` and `mouse_to_xy_plane` called directly (`this` the
+world map, and `+0x270`), `active_camera` poked to the world map's `+0x808` with its updated byte (`+0xb1`) set, and
+`setup_render_window@008cbad0` answered. The packet's `render_width` and `render_height` are 0, so **317 and 159 were
+poked**: run1061's printed order is what says they are right, no other size giving its two numbers.
+
+### 120.3 What is not established
+
+- The hit test's rounding at another frame size: the quad's corners are moved whole there, and only 1920 x 1080 was run.
+- An order's point on a map that is not 46,080 square, and the 1 unit the camera's form still parts by on some pixels.
+- ~~That a person's order over the minimap goes where the original's does~~: it does not, by up to 343 units (§120.2,
+  parked 5550a). A pixel now the minimap's whose half falls off the quad, on the right and lower edges, still issues
+  nothing in ours; the original's own bound is the map's (:65 to :67).
 
 ## 121. Reserved for the next item on the client track
 
