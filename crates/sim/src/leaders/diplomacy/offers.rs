@@ -597,18 +597,6 @@ impl Sim {
     }
 
     fn refuse_or_declare(&mut self, _me: usize, _t: usize) {
-        if std::env::var_os("RON_P5558").is_some() {
-            eprintln!(
-                "P5558 {} me {_me} t {_t} aggression {} diplos {} {} treaty {} war_allowed {} rng {:?}",
-                self.frame,
-                self.ai.ai[_me].aggression[_t],
-                self.diplos(_me, _t),
-                self.diplos(_t, _me),
-                self.leaders.tribute[_me].dip[_t].treaty,
-                self.war_allowed(),
-                self.rng.seed
-            );
-        }
         crate::seam!("need_with_give");
     }
 
