@@ -286,6 +286,10 @@ fn arm(was: &sim::Sim, is: &sim::Sim, cmds: &[Command]) -> &'static str {
             true => "a plane sent",
             false => "no plane ready",
         },
+        Command::StopSpell => match casters(is).len() < casters(was).len() {
+            true => "a cast stopped",
+            false => "no cast stopped",
+        },
         _ => "no arm read",
     }
 }
@@ -463,7 +467,7 @@ const KINDS: [&str; 18] = [
 /// **The six kinds of item 5530** (`docs/RECGAME.md` §214.6), which the
 /// next mint carries beside [`KINDS`]. A list of their own: the two filed
 /// files hold none of them, and their pins are [`KINDS`]' rows.
-const SIX: [&str; 4] = ["chat_set", "ping", "eject_all", "scramble"];
+const SIX: [&str; 5] = ["chat_set", "ping", "eject_all", "scramble", "stop_spell"];
 
 /// The works' order in a round: one building placed or one technology.
 const WORKS_AFTER: i32 = 40;
@@ -930,6 +934,10 @@ fn casters(s: &sim::Sim) -> Vec<i16> {
 ///   Not in five rounds of fifteen: the garrison sent out clears the bell,
 ///   and the next `alarm` would never be the all-clear.
 /// - `scramble`: the Airbases that hold a full plane, every other round.
+/// - `stop_spell`: the lowest-numbered Citizen that may take To Arms, two
+///   frames behind the craft, whose job time is 5. It is the untargeted
+///   craft two chapters hold against the original (`docs/GOLDEN.md` §48,
+///   §49); a siege engine's pack is a cast its own order lays as well.
 fn six_orders(s: &sim::Sim, frame: i32, capital: i16) -> Vec<Order> {
     use super::held_fought::{nearest_enemy_city, soldiers};
     use super::held_out::ROUND_EVERY;
@@ -972,6 +980,27 @@ fn six_orders(s: &sim::Sim, frame: i32, capital: i16) -> Vec<Order> {
             };
             vec![(frame, 0, vec![cmd])]
         }
+        SPELL_AFTER => {
+            let spell = sim::orders::spell::TO_ARMS;
+            let can = s
+                .units
+                .iter()
+                .enumerate()
+                .filter(|(_, u)| u.owner == 0 && u.alive() && u.on_map)
+                .filter(|&(k, _)| s.spell_castable(spell, k))
+                .map(|(_, u)| u.index)
+                .min();
+            let (ox, whom, x, y) = (-1, -1, 0, 0);
+            let cast = Command::Spell {
+                ox,
+                whom,
+                spell,
+                x,
+                y,
+            };
+            package(frame, can.into_iter().collect(), cast)
+        }
+        STOP_AFTER => package(frame, casters(s), Command::StopSpell),
         EJECT_AFTER if (r / 5) % 3 != 1 => {
             let full = s
                 .buildings
@@ -1494,11 +1523,12 @@ mod tests {
     }
 
     /// The arm each of [`SIX`] is sent for.
-    const SIX_ARMS: [(&str, &str); 4] = [
+    const SIX_ARMS: [(&str, &str); 5] = [
         ("chat_set", "a status changed"),
         ("ping", "an ally's army sent"),
         ("eject_all", "the garrison sent out"),
         ("scramble", "a plane sent"),
+        ("stop_spell", "a cast stopped"),
     ];
     /// The walk's length.
     const SIX_FRAMES: i32 = 12_000;
