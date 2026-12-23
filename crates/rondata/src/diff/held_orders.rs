@@ -1123,7 +1123,7 @@ mod tests {
     }
 
     /// The rows of `got`, printed as the pins are written.
-    fn acts_of(got: &[Effect]) -> Vec<(&str, usize, i32, i32, &[(&str, usize)])> {
+    fn acts_of(got: &[Effect]) -> Vec<Act<'_>> {
         let mut acts: Vec<Act> = Vec::new();
         for kind in KINDS {
             let e = got.iter().find(|e| e.kind == kind);

@@ -18052,14 +18052,11 @@ of the thirty-six batteries):
 | economy | a team's mean income | `:724` | row 2007 |
 | economy | a leader's own income, no teams | `:713` | none: the thirty-eighth's |
 
-**The list is counted** (item 5510, `the_ways_to_an_end_are_counted`): ~~47 ways,
-31 of `process_victory` and 16 outside it~~ 49 ways, 31 and 18 (item 5529). **And
+**The list is counted** (item 5510, `the_ways_to_an_end_are_counted`): 49 ways,
+31 of `process_victory` and 18 outside it (item 5529). **And
 it is held to the export**: each of the 35 calls of `Leader::defeat`,
 `Leader::victory` and `Game::check_victory` sits on a way's line or is one of
-the 12 named as no way of their own (a cascade, a defeat's tail, the console,
-Conquer the World, a dead arm). Until then the count set one hand list against
-another, and two ways were in neither. The 24 this section opened with was
-printed and never asserted, so deleting a way passed. Eight of the 31 are
+the 12 named as no way of their own (`NOT_A_WAY`). Eight of the 31 are
 branches a finished game's end cannot tell (`UNFIRED`): the ties, a round put
 off, a later round by teams, and the wonder at once with one nation (`:141`).
 
@@ -18109,12 +18106,9 @@ type 0 there is the last unit's.
   now reads 8 from frame 0, so slot 0 there is no defender under `GAME_RULES` 8
   (closes 5485a and 5489a). `build_sim` and the army harness seat their teams.
 
-**The two item 5529 added.** The clock starts wherever a capital is lost
-(`Leader::lost_capital@006dc870` asks no `ELIMINATION`) and runs out under 1
-alone, so a resignation can find it running under any; `Sim::resign` has the
-arm. The alliance's is `docs/LEADERS.md` §10.2, built by that item; `TEAM_STYLE`
-0, 8 and 11 alone let one be asked for, and row 2014, the one held-out row
-there, makes none and is unmoved.
+**The two item 5529 added.** `Leader::lost_capital@006dc870` starts the clock
+under any `ELIMINATION`, so a resignation can find it running (`Sim::resign`). The alliance's is `docs/LEADERS.md` §10.2, built by that item; `TEAM_STYLE`
+0, 8 and 11 alone let one be asked for; row 2014 makes none.
 
 The eight declared games still close as `PREDICTED` says.
 
@@ -18185,12 +18179,6 @@ off the sweep's. `TEAM_STYLE` is no sweep value, so row 2014 is held to
 packages through the game-end walk, so the prediction stands on what the
 original will be given and not on the lister's walk alone.
 
-**Past ours' close a file holds little fighting.** The mint's walk goes on to
-24,000 over a game ours has decided. Since items 5484 to 5486 ours has every
-arm, so the human marches no more after it; row 2014's falls on 1,800 and never
-marches. If the original plays past ours' close, the take still scores every
-frame, on a quieter game than the thirty-sixth's files gave.
-
 **The ways with no game:**
 
 - **Global Government** under `VICTORY` 0: ours keeps no
@@ -18213,13 +18201,8 @@ frame, on a quieter game than the thirty-sixth's files gave.
 - **What the original does on any arm item 5510 built**: nine ways above have an
   arm in ours and no game (`Reach::Next`). Eight have a page and a minted file
   (below), walked in ours alone.
-- **What the original does on the eight.** Nothing is taken. Each row above is
-  one reading walked by ours.
 - **What else `TEAM_STYLE` 0 (Diplomacy) moves in the original.** Ours reads it
   in few places, and no declared game has set it with this arm.
-- ~~**The declaration**: the rows, the runs (2850 to 2857), the files and the
-  wars.~~ Declared with its mint, item 5504 (above). The runs are reserved and
-  not made.
 
 **The pages** (item 5518, `rondata::diff::held_thirty_eighth`). Eight of the
 nine ways, each a page on the recipe (the sweep's base row, the Huge map, eight
