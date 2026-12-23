@@ -22908,6 +22908,55 @@ barracks 0 0/8 seen 956,570 000101dc0716c8190000187b00000000000000000000 000101d
 barracks 0 0/2000 seen 1130,475 000101dc071660180000607500000200000000000000 000101dc071660180000607500000200000000000000
 barracks 0 0/2001 seen 1130,146 000101dc071680100000806d00000200000000000000 000101dc071680100000806d00000200000000000000";
 
+    /// **The right press with alt held, on the same packet** (item 5569,
+    /// §128.5), copied from `~/ron-data/right-press/run1164-seat1-alt-*.tsv`:
+    /// [`RIGHT_PRESS`]'s row behind the keys, `a` alt, `sa` shift and alt,
+    /// `ca` ctrl and alt, `Pa` alt under `prefs & 0x400`. `mix` is the
+    /// Artillery and the General in one selection.
+    const ALT_PRESS: &str = "\
+a u88 0 0/1 unseen 1084,141 000101580005010000000000000002000000 00010158000768100000886e000000000000000000000102003200
+a u88 0 0/5 seen 1522,566 000101580005050000000000000002000000 000101580005050000000000000002000000
+a u88 0 0/2000 seen 1130,475 000101580005d00700000000000002000000 000101580005d00700000000000002000000
+a general 0 0/1 unseen 1084,141 000101a7001e010000000000000002000000 000101a7000768100000886e000000000000000000000102003200
+a general 0 0/5 seen 1522,566 000101a7001e050000000000000002000000 000101a7001e050000000000000002000000
+a general 0 0/2000 seen 1130,475 000101a70007601800006075000000000000000000000102003200 000101a70007601800006075000000000000000000000102003200
+a mix 0 0/1 unseen 1084,141 0002015800a70005010000000000000002000000 0002015800a7000768100000886e000000000000000000000102003200
+a mix 0 0/5 seen 1522,566 0002015800a70005050000000000000002000000 0002015800a70005050000000000000002000000
+a mix 0 0/2000 seen 1130,475 0002015800a70005d00700000000000002000000 0002015800a70005d00700000000000002000000
+sa u88 0 0/1 unseen 1084,141 00010158000768100000886e000000000000000000000100003200 00010158000768100000886e000000000000000000000100003200
+sa u88 0 0/5 seen 1522,566 00010158000405000000000000000000000000000000 00010158000405000000000000000000000000000000
+sa u88 0 0/2000 seen 1130,475 000101580004d0070000000000000000000000000000 000101580004d0070000000000000000000000000000
+sa general 0 0/1 unseen 1084,141 000101a7001e010000000000000000000000 000101a7000768100000886e000000000000000000000100003200
+sa general 0 0/5 seen 1522,566 000101a7001e050000000000000000000000 000101a7001e050000000000000000000000
+sa general 0 0/2000 seen 1130,475 000101a70007601800006075000000000000000000000100003200 000101a70007601800006075000000000000000000000100003200
+sa mix 0 0/1 unseen 1084,141 0002015800a7000768100000886e000000000000000000000100003200 0002015800a7000768100000886e000000000000000000000100003200
+sa mix 0 0/5 seen 1522,566 0002015800a7000405000000000000000000000000000000 0002015800a7000405000000000000000000000000000000
+sa mix 0 0/2000 seen 1130,475 0002015800a70004d0070000000000000000000000000000 0002015800a70004d0070000000000000000000000000000
+ca u88 0 0/1 unseen 1084,141 00010158000768100000886e000000000000000000000102003200 00010158000768100000886e000000000000000000000102003200
+ca u88 0 0/5 seen 1522,566 000101580007b8200000f873000000000000000000000102003200 000101580007b8200000f873000000000000000000000102003200
+ca u88 0 0/2000 seen 1130,475 000101580007601800006075000000000000000000000102003200 000101580007601800006075000000000000000000000102003200
+ca general 0 0/1 unseen 1084,141 000101a7000768100000886e000000000000000000000102003200 000101a7000768100000886e000000000000000000000102003200
+ca general 0 0/5 seen 1522,566 000101a70007b8200000f873000000000000000000000102003200 000101a70007b8200000f873000000000000000000000102003200
+ca general 0 0/2000 seen 1130,475 000101a70007601800006075000000000000000000000102003200 000101a70007601800006075000000000000000000000102003200
+ca mix 0 0/1 unseen 1084,141 0002015800a7000768100000886e000000000000000000000102003200 0002015800a7000768100000886e000000000000000000000102003200
+ca mix 0 0/5 seen 1522,566 0002015800a70007b8200000f873000000000000000000000102003200 0002015800a70007b8200000f873000000000000000000000102003200
+ca mix 0 0/2000 seen 1130,475 0002015800a70007601800006075000000000000000000000102003200 0002015800a70007601800006075000000000000000000000102003200
+Pa u88 0 0/1 unseen 1084,141 00010158000768100000886e000000000000000000000102003200 00010158000768100000886e000000000000000000000102003200
+Pa u88 0 0/5 seen 1522,566 00010158000405000000000000000000000002000000 00010158000405000000000000000000000002000000
+Pa u88 0 0/2000 seen 1130,475 000101580004d0070000000000000000000002000000 000101580004d0070000000000000000000002000000
+Pa general 0 0/1 unseen 1084,141 000101a7001e010000000000000002000000 000101a7000768100000886e000000000000000000000102003200
+Pa general 0 0/5 seen 1522,566 000101a7001e050000000000000002000000 000101a7001e050000000000000002000000
+Pa general 0 0/2000 seen 1130,475 000101a70007601800006075000000000000000000000102003200 000101a70007601800006075000000000000000000000102003200
+Pa mix 0 0/1 unseen 1084,141 0002015800a7000768100000886e000000000000000000000102003200 0002015800a7000768100000886e000000000000000000000102003200
+Pa mix 0 0/5 seen 1522,566 0002015800a7000405000000000000000000000002000000 0002015800a7000405000000000000000000000002000000
+Pa mix 0 0/2000 seen 1130,475 0002015800a70004d0070000000000000000000002000000 0002015800a70004d0070000000000000000000002000000
+a u88 0 0/1 unseen 1084,141 000101580005010000000000000002000000 00010158000768100000886e000000000000000000000102003200
+a u88 0 0/2000 hidden 1130,475 000101580005d00700000000000002000000 000101580007601800006075000000000000000000000102003200";
+
+    /// **`ALT_PRESS_AGREED`**: of [`ALT_PRESS`]'s rows under the reveal, the
+    /// fog and with the seat beaten, those ours mints byte for byte.
+    const ALT_PRESS_AGREED: [usize; 3] = [38; 3];
+
     /// **The four acts under the reveal** (item 5581, §133): the
     /// selection, the mode and the target's class, each
     /// on an object the seat does not see.
@@ -22932,9 +22981,35 @@ barracks 0 0/2001 seen 1130,146 000101dc071680100000806d00000200000000000000 000
     /// is that point.
     #[test]
     fn the_right_press_and_the_picks_against_the_original_s_packet() {
-        let Some(r) = run1164_walk() else {
+        let Some((acts, agreed, parted)) = pressed_rows(RIGHT_PRESS) else {
             return;
         };
+        println!("RIGHT PRESS parted: {parted:#?}");
+        println!("RIGHT PRESS acts: {acts:?}, rows {agreed:?}");
+        assert_eq!(
+            (acts.iter().filter(|a| **a).count(), agreed),
+            RIGHT_PRESS_AGREED,
+            "the rows ours parts on: {parted:#?}"
+        );
+    }
+
+    /// **The right press with alt held against the original's packet**
+    /// (item 5569, §128.5).
+    #[test]
+    fn the_alt_right_press_against_the_original_s_packet() {
+        let Some((_, agreed, parted)) = pressed_rows(ALT_PRESS) else {
+            return;
+        };
+        println!("ALT PRESS rows {agreed:?}");
+        assert_eq!(agreed, ALT_PRESS_AGREED, "ours parts on: {parted:#?}");
+    }
+
+    /// Each row of [`RIGHT_PRESS`] or [`ALT_PRESS`] pressed on ours' walk:
+    /// [`RIGHT_PRESS_ACTS`] that hold, the rows that agree under the reveal,
+    /// the fog and with the seat beaten, and those that part. `None` without
+    /// the walk.
+    fn pressed_rows(table: &str) -> Option<([bool; 4], [usize; 3], Vec<String>)> {
+        let r = run1164_walk()?;
         let terrain = r.terrain();
         let c = run1164_camera();
         let sighted = r.scene(Some(1));
@@ -22944,8 +23019,9 @@ barracks 0 0/2001 seen 1130,146 000101dc071680100000806d00000200000000000000 000
         let mut agreed = [0; 3];
         let mut parted = Vec::new();
         let mut acts = [true; 4];
-        for row in RIGHT_PRESS.lines() {
-            let f: Vec<&str> = row.split(' ').collect();
+        for row in table.lines() {
+            let mut f: Vec<&str> = row.split(' ').collect();
+            let keys = if f.len() == 8 { f.remove(0) } else { "" };
             let [case, mode, target, sight, pixel, reveal, fog] = f[..] else {
                 panic!("{row}")
             };
@@ -22984,13 +23060,19 @@ barracks 0 0/2001 seen 1130,146 000101dc071680100000806d00000200000000000000 000
                 .into_iter()
                 .enumerate()
             {
-                let member = match case {
-                    "u88" => 88,
-                    "general" => 167,
-                    _ => 2012,
+                let members: &[i16] = match case {
+                    "u88" => &[88],
+                    "general" => &[167],
+                    "mix" => &[88, 167],
+                    _ => &[2012],
                 };
                 let mut input = Input {
-                    selection: vec![ObjId { who: 1, o: member }],
+                    selection: members.iter().map(|&o| ObjId { who: 1, o }).collect(),
+                    mods: Mods {
+                        shift: keys.contains('s'),
+                        ctrl: keys.contains('c'),
+                        alt: keys.contains('a'),
+                    },
                     building: case == "barracks",
                     reveal: name == "reveal",
                     out: name == "beaten",
@@ -23004,6 +23086,9 @@ barracks 0 0/2001 seen 1130,146 000101dc071680100000806d00000200000000000000 000
                     },
                     ..Input::new(1)
                 };
+                if keys.contains('P') {
+                    input.prefs.prefs |= 0x400;
+                }
                 let press = match mode {
                     "0" => Event::RightPress { x, y },
                     _ => Event::Press { x, y },
@@ -23031,7 +23116,7 @@ barracks 0 0/2001 seen 1130,146 000101dc071680100000806d00000200000000000000 000
                     continue;
                 }
                 parted.push(format!(
-                    "{case} {mode} {target} {sight} {name}: the original {want}, ours {got}"
+                    "{keys} {case} {mode} {target} {sight} {name}: the original {want}, ours {got}"
                 ));
                 let class = if o < 2000 { "unit" } else { "building" };
                 for (a, act) in RIGHT_PRESS_ACTS.iter().enumerate() {
@@ -23041,13 +23126,7 @@ barracks 0 0/2001 seen 1130,146 000101dc071680100000806d00000200000000000000 000
                 }
             }
         }
-        println!("RIGHT PRESS parted: {parted:#?}");
-        println!("RIGHT PRESS acts: {acts:?}, rows {agreed:?}");
-        assert_eq!(
-            (acts.iter().filter(|a| **a).count(), agreed),
-            RIGHT_PRESS_AGREED,
-            "the rows ours parts on: {parted:#?}"
-        );
+        Some((acts, agreed, parted))
     }
 
     /// **V's reach on run1164's packet** (item 5433, §88.2):

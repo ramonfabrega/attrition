@@ -31,7 +31,7 @@ fn pos(d: &Driver, id: ObjId) -> sim::Pos {
 }
 
 /// `n` frames of the walk, by the window's clock.
-fn frames(d: &mut Driver, n: i64) {
+pub(super) fn frames(d: &mut Driver, n: i64) {
     let to = d.app.world.runner.frame() + n;
     step_past(d, to - 1);
 }
