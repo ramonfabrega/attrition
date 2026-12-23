@@ -18601,12 +18601,52 @@ Only the walk's own consumer, `armies_process_all`, reads `0x80`, so the bit tha
 - That any scored game reaches one of the four: the 304 held-out rows score as they did, with no drift line.
 - What sets `leader_flags2 & 8`.
 
-## 218. Reserved for the next item on the parity track
+## 218. A Forbidden City closes its city first
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+*Item 5549, 2026-12-23. One row of the readings' ledger (A-18), with two of reader B's rigs held to the crate. No capture
+on disk is known to close a Forbidden City outside a hand-over.*
+
+A Forbidden City is a city's centre and a wonder. `Build::close@00628980` closes the record it holds at `:175`
+(`Cities::close_city(who, city, -1)`) and reaches the wonder's arm at `:404`, which walks the holders under `ELIMINATION`
+3 and asks `find_capital`, `lost_capital` and `lost_a_city` under the rest. So the arm counts without the city that stood
+there. Ours ran the arm first. A capture is untouched: both sides close the record before the centre there.
+
+Who 1 closes its own; what who 1 is left with, as `(defeat_type, defeated_by)`, the capital clock's timer and its modifier.
+The original's column is `tools/emu/forbidden_close.py`, with `City::close`, `lost_a_city`, `lost_capital`, `defeat`,
+`defeat_by` and `find_capital` real:
+
+| `ELIMINATION` | the Forbidden City's record | who 1's other city | ours, before | ours, now, and the original |
+|---|---|---|---|---|
+| 3 | slot 0, its own | slot 1 | (3, **1**) | (3, **-1**) |
+| 3 | slot 0, its own | none | (3, **1**) | (3, **-1**) |
+| 3 | slot 1, its own | slot 0 | (3, 1) | (3, 1) |
+| 3 | slot 0, taken (race and founder 0) | slot 1 | **(3, 1)** | **in** |
+| 3 | slot 1, taken | slot 0 | (3, 1) | (3, 1) |
+| 1, 0 | slot 0, its own; who 0 holds the old capital | slot 1 | in, timer 1, the modifier on 2 cities to 1 | in, timer 1, 256: on 1 to 1 |
+| 1 | slot 0, its own; who 0 holds the old capital | none | (0, -1), timer **1** | (0, -1), timer **0** |
+
+- **A leader's own Forbidden City under Sudden Death fells it either way**: `City::close:88` asks `lost_a_city` with `race
+  == who` before the arm is reached, and names nobody. The arm then re-stamps `defeated_by` with `who` itself when a city
+  of its own founding stands below `city_num`. The ledger's row and reader B's counterexample had stubbed `close_city`;
+  the row's "stays in" holds for a taken one alone.
+- **A last city's defeat ends the arm**: `defeat` clears `leader_flags & 2`, so `find_capital` answers `who` itself and the
+  clock does not start. Reader B's case (c), a second stamp by the old capital's holder, does not happen.
+- **Under 3 no defeat hands a city over** (`defeat_by@006d1c80:80`), so the count the walk reads afresh at `:425` stands.
+
+### 218.1 Two readings that are now tests
+
+- **The first city's search** (`City::find_buildings`, `:482`, ahead of `city_num += 1`, `:503`): an Indian nomad's first
+  city takes in a cityless building out to 20 tiles and its second to 26, a first with a starting town 26, any other
+  nation 20. `an_indian_nomad_s_first_city_is_searched_without_the_bonus`; the sync moved ahead of the search fails it.
+- **The alliance that ends a game** (`Leader::set_diplo@006ec6a0`, §213): `sweep/leader_set_diplo.rs` holds
+  `Sim::set_diplo` to the original on 8,608 rows, every graph of four seats and 4,000 of eight; 4,653 end the game.
+
+### 218.2 What is not established
+
+- That any scored game closes a Forbidden City outside a hand-over.
+- `defeated_by` after an alliance: `defeat_by` is stubbed in the sweep.
+- The rest of the wonder's arm (`close_wonder`, the Colossus's `calc_pop_cap`, the Space Program's fog) stays ahead of the
+  city's close in ours. A Forbidden City reaches only the first and the leader's `0x4000000` bit.
 
 ## 219. A computer refuses a demand it would have to pay for
 
