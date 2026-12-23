@@ -566,6 +566,7 @@ fn the_strip_s_rectangles_at_the_other_flags() {
         let goods = Goods {
             shown: [Some((0, 0)); 6],
             cap: 0,
+            prices: [None; 6],
         };
         let strip = strip.expect("the strip's art");
         let laid = strip.resources.buttons_of(&goods, flags).into_iter();
@@ -912,8 +913,7 @@ fn a_closed_bar_draws_its_minimap_where_it_is_hit() {
 
 /// **The picture is where the mouse finds it** (item 5560): under each word,
 /// what the box draws stands inside the strip's three windows and reaches
-/// their right side, and every button that shows is drawn, but for the open
-/// market's sales and purchases (parked 5561a). Closed, the
+/// their right side, and every button that shows is drawn. Closed, the
 /// infrastructure's 16 columns take the mouse and draw nothing, for
 /// `draw_infra_area@00818270` returns there. No pixel is compared with the
 /// original's here.
@@ -962,8 +962,7 @@ fn the_strip_is_drawn_where_it_is_hit() {
         assert_eq!(last, ink, "flags {flags}: the picture's edge");
         for (area, r) in laid {
             let middle = (r.x + r.w / 2, r.y + r.h / 2);
-            let toggle = matches!(area, Button::Toggle(_));
-            assert_eq!(drawn(middle.0, middle.1), toggle, "flags {flags}: {area:?}");
+            assert!(drawn(middle.0, middle.1), "flags {flags}: {area:?}");
             assert_eq!(d.app.hit_test(middle), MouseWindow::Button(r));
         }
     }
@@ -1061,6 +1060,17 @@ fn the_open_market_sells_and_buys() {
         d.app.world.runner.sim_mut_for_a_test().economy.ledgers[who].bucket = stock;
         let lit: Vec<_> = trades(&d).iter().map(|t| t.3).collect();
         assert_eq!(lit, [purchases, sales].concat(), "{stock:?}");
+        // What each writes, and that it is drawn as it is pressed (item 5595).
+        let figures = frame::cap_figures(&d.app.world, who as u8, 3).expect("the figures");
+        for (good, buy, _, lit) in trades(&d) {
+            let (ask, bid) = offer[[0, 1, 4].iter().position(|&g| g == good).unwrap()].unwrap();
+            let price = if buy { ask } else { bid };
+            assert_eq!(
+                figures.goods.trade(good, buy),
+                (Some(price), lit),
+                "{stock:?}"
+            );
+        }
     }
     // Lit at the press and dark at the release is no click.
     let (_, _, r, _) = trades(&d)[0];
@@ -1072,6 +1082,35 @@ fn the_open_market_sells_and_buys() {
     assert_eq!(d.app.minted.len(), minted);
 }
 
+/// **The open market's rectangle on run2924's photograph** (item 5595,
+/// §139), run2881's state: `[pixels, within two levels]`. The 28 that part
+/// are the headings' glyph edges, 3 to 8 levels off, in register.
+const RUN2924_MARKET: [usize; 2] = [12_720, 12_692];
+
+/// `[pixels, within two levels]` of `flags`' strip over `rect`, against the
+/// photograph `name`.
+fn against_photograph(d: &Driver, flags: u32, name: &str, rect: Corners) -> Option<[usize; 2]> {
+    let who = d.app.input.player;
+    let photo = frame::tests::photo_named("2026-12-23-item-5595", name)?;
+    let art = frame::console_frame(&d.app.world, who).expect("the art");
+    let figures = frame::cap_figures(&d.app.world, who, flags);
+    let (t, at) = art.resource_box(figures).expect("it composes");
+    let (n, near) = frame::tests::within_two(&photo, &t, at, &[rect]);
+    if std::env::var_os("RON_RES_APART").is_some() {
+        for y in rect.1..rect.3 {
+            for x in rect.0..rect.2 {
+                let o = frame::texel_of(&t, at, x, y).expect("in the box");
+                let i = (y as usize * photo.width + x as usize) * 4;
+                let p = &photo.rgba[i..i + 3];
+                if (0..3).any(|k| o[k].abs_diff(p[k]) > 2) {
+                    println!("apart ({x}, {y}) ours {o:?} theirs {p:?}");
+                }
+            }
+        }
+    }
+    Some([n, near])
+}
+
 /// **A dark one is a button and does nothing** (item 5561, §135): run2881's
 /// leader has no Market, and `update_visibility` leaves all eight disabled.
 /// The press is the button's, never the world's.
@@ -1080,6 +1119,11 @@ fn the_open_market_without_a_market_is_dark() {
     let Some(mut d) = stood(&RUN2881) else {
         return;
     };
+    // The picture, against the original's (item 5595).
+    if let Some(row) = against_photograph(&d, 3, "run2924-4528", (0, 0, 120, 106)) {
+        println!("RUN2924_MARKET: {row:?}");
+        assert_eq!(row, RUN2924_MARKET);
+    }
     let laid = trades(&d);
     assert_eq!(laid.len(), 8);
     let before = (d.app.minted.len(), d.app.feedback, d.app.fed.len());

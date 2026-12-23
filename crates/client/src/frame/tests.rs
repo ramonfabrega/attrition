@@ -305,6 +305,7 @@ fn the_cap_chrome_lays_out() {
                 goods: resources::Goods {
                     shown: [None; 6],
                     cap: 0,
+                    prices: [None; 6],
                 },
                 strip: resources::PHOTOGRAPH_FLAGS,
             },
@@ -1889,10 +1890,15 @@ fn photo_4939(run: &str) -> Option<render::tga::Image> {
 
 /// A photograph of frame 3294 under `~/ron-data/lab-experiments/<dir>/`.
 fn photo_in(dir: &str, run: &str) -> Option<render::tga::Image> {
+    photo_named(dir, &format!("{run}-3294"))
+}
+
+/// The photograph `<name>.tga` under `~/ron-data/lab-experiments/<dir>/`.
+pub(crate) fn photo_named(dir: &str, name: &str) -> Option<render::tga::Image> {
     let path = std::path::PathBuf::from(std::env::var_os("HOME").unwrap_or_default())
         .join("ron-data/lab-experiments")
         .join(dir)
-        .join(format!("{run}-3294.tga"));
+        .join(format!("{name}.tga"));
     let Ok(bytes) = std::fs::read(&path) else {
         println!("skipping: no photograph at {}", path.display());
         return None;
@@ -1902,7 +1908,7 @@ fn photo_in(dir: &str, run: &str) -> Option<render::tga::Image> {
 
 /// Pixels of `t` (corner `c`) inside `rects` and on the photograph, and
 /// those within two levels of it on every channel.
-fn within_two(
+pub(crate) fn within_two(
     photo: &render::tga::Image,
     t: &Texels,
     c: (i32, i32),
