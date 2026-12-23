@@ -2166,6 +2166,12 @@ impl App {
         f(&mut self.input, &view)
     }
 
+    /// Whether the original's lookup finds an entry for a whole key on this
+    /// selection ([`input::Input::finds`]).
+    fn finds(&mut self, whole: i32) -> bool {
+        self.under_view(|input, view| input.finds(whole, view))
+    }
+
     /// The keys with no entry line open: the game's (`Console::on_key_down`).
     fn game_key(&mut self, key: &Key) {
         // Ahead of the keymap (`Console::on_key_down@007cc210` :89).
@@ -2266,10 +2272,10 @@ impl App {
             return;
         }
         // A key the map holds no entry for is `exec_keymap(KEYMAP_NONE)`:
-        // nothing (item 5526, §119.3). The arms below match a named key or
+        // nothing (items 5526 and 5551, §121). The arms below match a named key or
         // a character, without its modifiers.
         if wholekey::virtual_key(key, self.bare_key)
-            .is_some_and(|vk| !wholekey::bound(wholekey::whole(vk, self.input.mods)))
+            .is_some_and(|vk| !self.finds(wholekey::whole(vk, self.input.mods)))
         {
             return;
         }
