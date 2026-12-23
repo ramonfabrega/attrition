@@ -13637,9 +13637,10 @@ the minimap goes (1,258 at 1920 wide), which the hit test, the point under a pix
 
 **The minimap's window takes the map's quad, laid at its own corner.** `IFaceMiniMap::check_mouse_accept@00815360` hands the
 map's test its own coordinates, so the quad it takes stands 10 left and 26 above the map's. The walk asks the map first, so
-what the window has is that quad less the map's: 763 cells a packet. The 15 edge cells reader C's grid left are none in
-ours: ten are the right edge's, x 1740 to 1812 on rows 888 to 924, where the pixel lies on the edge itself and `f32` in the
-original's order of operations says in (`quad_accepts`, §120.1's own arithmetic).
+what the window has is that quad less the map's: 467 cells a packet. **The 15 edge cells reader C's grid left are the map's
+own**, on its lower left edge from (1588, 992) to (1724, 1060), where the pixel lies on the edge itself: the same rule in
+doubles parts by those 15 on both packets, in exact fractions by 8, and in `f32` in the original's order of operations, as
+§120.1 built it, by none.
 
 **The selected panel's 61 by 39 holds no button**: `object` and the skull are laid by `update_selected@00823790`, which
 returns at once under a closed bar. The rectangle is the surface's of the window `queue_streamlined`, by its size in
