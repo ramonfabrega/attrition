@@ -275,7 +275,9 @@
 /// `tools/census.py --layers` measures on its tree.
 /// 1458 → 1459 at item 5528's booking: a spent missile takes the whole head of the unit's close (`Unit::close`,
 /// run whole on a V2 by `tools/emu/missile_close.py`), measured by `tools/census.py --layers` on the merged tree.
-pub const SIMULATION_BACKED: usize = 1459;
+/// 1459 → 1460 at item 5549's booking: the alliance rig is a sweep of the crate (`sweep/leader_set_diplo.rs`), measured
+/// by `tools/census.py --layers` on the merged tree.
+pub const SIMULATION_BACKED: usize = 1460;
 /// Of those, the **port-backed**: a document's coverage section diffs the
 /// function, or `crates/sim` spells its own `Class::method` outside
 /// `sweep/` — a consumer this crate runs. The rest are **layout-backed**: a
@@ -309,7 +311,8 @@ pub const SIMULATION_BACKED: usize = 1459;
 /// 747 → 748 at item 5479's booking: the ledger's three A-14 rows (a carrier's count, `come_out`'s inbound walk,
 /// `set_attack`'s pivot) spell a backed function; measured (1458, 748, 3611) by its lane on the merged tree.
 /// 748 → 749 at item 5528's booking: the same function, spelled in `sim::air`; measured (1459, 749, 3611).
-pub const SIMULATION_PORT_BACKED: usize = 749;
+/// 749 → 750 at item 5549's booking: the same function; measured (1460, 750, 3611).
+pub const SIMULATION_PORT_BACKED: usize = 750;
 /// Simulation-layer functions: those whose PDB line record starts in a
 /// `game\` file the layer rule files under simulation.
 pub const SIMULATION_FUNCTIONS: usize = 3611;
