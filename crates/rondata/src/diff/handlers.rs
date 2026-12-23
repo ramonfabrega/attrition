@@ -7,7 +7,8 @@
 //! each take's log, warm or cold, for the handlers' coverage records.
 
 use super::held_fought::FOUGHT_RUN;
-use super::held_out::{Battery, folded};
+use super::held_orders::RULE_RUNS;
+use super::held_out::{BATTERIES, Battery, folded};
 use super::held_thirty_fourth::{VALUE_FOUND, value_run};
 use super::held_thirty_third::{SWEEP_FOUND, SWEEP_ROWS, sweep_run};
 use super::recording_orders::ORDERS;
@@ -62,7 +63,9 @@ fn others() -> Vec<Take> {
 /// is looked for: the headline's (the others, then each folded battery's
 /// scored rows), the client's kept game (`combat.rs`), `held_fought`'s own,
 /// `start_walk`'s run1683, the row sweep's and the value sweep's taken rows, the
-/// orders' files, and the starts by size, scored on their first state.
+/// orders' files, the starts by size, scored on their first state, then the
+/// human's rule: its two files (`held_orders.rs`) and each battery not yet
+/// folded that a take has scored.
 fn scored_takes() -> Vec<Take> {
     let mut out = others();
     for b in folded() {
@@ -96,6 +99,13 @@ fn scored_takes() -> Vec<Take> {
         let taken = takes_of(size).into_iter().filter(|t| t.3.is_some());
         out.extend(taken.map(|t| Take::run("start by size", t.2)));
     }
+    out.extend(RULE_RUNS.map(|r| Take::run("human's rule", r)));
+    let folded: Vec<&str> = folded().iter().map(|b| b.label).collect();
+    for b in BATTERIES.iter().filter(|b| !folded.contains(&b.label)) {
+        for k in (0..b.table.len()).filter(|&k| b.scores[k].is_some()) {
+            out.push(Take::run("open battery", b.run_of(k)));
+        }
+    }
     let mut seen = std::collections::BTreeSet::new();
     out.retain(|t| seen.insert(t.dir.clone()));
     out
@@ -126,38 +136,67 @@ fn the_scored_takes_are_the_pins_own() {
 /// **The handlers a scored game enters**, each with the first take of
 /// [`scored_takes`]' order that enters it. A floor: a name leaves only
 /// when its take leaves the scored set.
+///
+/// **32 -> 56 by the pass of 2026-12-23.** 50 of them were entered before
+/// the thirty-ninth was taken: run2866 enters eighteen that no take of the
+/// list did, and [`scored_takes`] omitted it. The thirty-ninth's own are six
+/// (`held_orders::SIX`), each first by run2890.
 pub(super) const ENTERED: &[(&str, &str)] = &[
+    ("process_accept", "run2866"),
+    ("process_alarm", "run2866"),
     ("process_all", "run1578"),
     ("process_attack", "window-a"),
+    ("process_attack_ground", "run2866"),
     ("process_build", "run1578"),
     ("process_buildmask", "run1662"),
     ("process_buy", "run1662"),
     ("process_camera", "run1662"),
     ("process_chat", "run1901"),
+    ("process_chat_set", "run2890"),
     ("process_cheat_ai_toggle", "run1901"),
     ("process_city_gather", "run1662"),
+    ("process_clear_all", "run2866"),
+    ("process_clear_tributes", "run2866"),
     ("process_come_out", "run1662"),
+    ("process_declare", "run2866"),
+    ("process_demand_tribute", "run2866"),
     ("process_disband", "window-long"),
+    ("process_eject_all", "run2890"),
+    ("process_flight", "run2866"),
     ("process_follow", "run1901"),
+    ("process_form", "run2866"),
     ("process_garrison", "run1662"),
     ("process_gather", "run1662"),
     ("process_gather_point", "run1662"),
     ("process_group", "run1578"),
     ("process_guard", "run1662"),
+    ("process_halt", "run2866"),
     ("process_hotkey", "run1662"),
+    ("process_launch_patrol", "run2866"),
     ("process_leader_options", "run1578"),
     ("process_move_to", "run1578"),
+    ("process_patrol", "run2866"),
     ("process_pause", "window-long"),
+    ("process_ping", "run2890"),
     ("process_player_speed", "run1662"),
+    ("process_propose_attack", "run2866"),
     ("process_queue_up", "run1578"),
+    ("process_recall", "run2866"),
+    ("process_reject", "run2866"),
     ("process_rename_city", "run1901"),
     // The thirty-eighth folded (item 5539; pinned by 5532): row 2023 resigns.
     ("process_resign", "run2865"),
+    ("process_scramble", "run2890"),
     ("process_sell", "run1662"),
     ("process_set_transport", "run1886"),
+    ("process_siege_attack", "run2890"),
     ("process_spell", "run1662"),
     ("process_stance", "run1662"),
+    ("process_stop_spell", "run2890"),
     ("process_swarm_around", "run1662"),
+    ("process_trade", "run2866"),
+    ("process_treaty", "run2866"),
+    ("process_tribute", "run2866"),
     ("process_unitmask", "run1662"),
     ("process_unqueue", "run1662"),
 ];
@@ -166,13 +205,9 @@ pub(super) const ENTERED: &[(&str, &str)] = &[
 /// scored game leaves this list in the landing that scores it
 /// (`docs/RECGAME.md` §214.4 sorts them).
 pub(super) const NEVER: &[&str] = &[
-    "process_accept",
-    "process_alarm",
-    "process_attack_ground",
     "process_begin",
     "process_board_ship",
     "process_cannon_time",
-    "process_chat_set",
     "process_cheat_ai_speed_increase",
     "process_cheat_ai_speed_normal",
     "process_cheat_give_techs",
@@ -183,38 +218,18 @@ pub(super) const NEVER: &[&str] = &[
     "process_cheat_zero_techs",
     "process_check_random",
     "process_check_sums",
-    "process_clear_all",
-    "process_clear_tributes",
     "process_console_cmd",
-    "process_declare",
-    "process_demand_tribute",
-    "process_eject_all",
-    "process_flight",
-    "process_form",
-    "process_halt",
-    "process_launch_patrol",
     "process_marwan",
     "process_move_near",
     "process_mp_log",
     "process_next_check_sum",
-    "process_patrol",
-    "process_ping",
-    "process_propose_attack",
     "process_quit",
-    "process_recall",
-    "process_reject",
     "process_repair",
-    "process_scramble",
-    "process_siege_attack",
     "process_speed_down",
     "process_speed_set",
     "process_speed_up",
     "process_spline",
-    "process_stop_spell",
-    "process_trade",
     "process_transport",
-    "process_treaty",
-    "process_tribute",
     "process_turn_data",
     "process_ungraceful_player_drop",
 ];
@@ -308,7 +323,7 @@ fn the_handlers_a_scored_game_enters_are_the_pinned_ones() {
         .collect();
     both.sort_unstable();
     assert_eq!(both, all, "a handler on neither list, on both or misnamed");
-    assert_eq!((ENTERED.len(), all.len()), (32, 83));
+    assert_eq!((ENTERED.len(), all.len()), (56, 83));
 }
 
 /// A take the digest holds without coverage, `-` for no log and `0` for a
@@ -322,4 +337,26 @@ fn a_take_without_coverage_is_owed() {
     let (entered, owed) = table(&takes, &parse(&text));
     assert_eq!(entered, [("process_halt".into(), "run1".into())]);
     assert_eq!(owed, ["run2", "run3", "run4"]);
+}
+
+/// **Every take `held_orders` scores is a scored take** (the pass of
+/// 2026-12-23): the runs its `scores_as_pinned` calls name, off its source.
+/// run2866 and run2877 were scored from items 5537 and 5546 on and stood in
+/// no list, so [`NEVER`] named eighteen handlers both of them enter.
+#[test]
+fn every_take_the_orders_files_are_scored_on_is_listed() {
+    let source = include_str!("held_orders.rs");
+    let runs: Vec<&str> = source
+        .split("scores_as_pinned(")
+        .skip(1)
+        .filter_map(|call| call.split(')').next()?.split('"').nth(1))
+        .filter(|word| word.starts_with("run"))
+        .collect();
+    assert!(runs.len() >= 2, "the scan is blind: {runs:?}");
+    let takes = scored_takes();
+    let missing: Vec<&&str> = runs
+        .iter()
+        .filter(|run| !takes.iter().any(|t| t.name == **run))
+        .collect();
+    assert!(missing.is_empty(), "scored and in no list: {missing:?}");
 }
