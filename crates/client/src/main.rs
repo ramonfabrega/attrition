@@ -124,6 +124,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Instant;
 use trace::{Clock, Session};
+use window::modal::Modal;
 use winit::application::ApplicationHandler;
 use winit::event::{ElementState, KeyEvent, MouseButton, MouseScrollDelta, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, EventLoop};
@@ -1155,23 +1156,6 @@ enum MouseWindow {
     Modal(Modal),
 }
 
-/// **`Window::modal`** (item 5517, §115.8): the windows ours opens over a
-/// game that end their opening in `Window::set_modal@00a55460`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Modal {
-    /// `EndGameWin::exec` (§81).
-    End,
-    /// `MainMenuBase::exec@0059ac80` (§77.9).
-    Menu,
-    /// Ctrl Q's question, `Popup` 4 (`BasePop::exec`, §85).
-    Quit,
-    /// `ChatBox::exec` (§77.8); never ours' `~` line, `ConsoleWin`'s,
-    /// which is a key capture alone (item 5445).
-    Chat,
-    /// `IFaceDiploBase::update_visibility@00801d00` (§77.8).
-    Diplomacy,
-}
-
 struct App {
     /// The profile's mouse thresholds, loaded once at the start as
     /// `System::init@00599700` loads them (item 5420, §83): `--prefs`.
@@ -1787,99 +1771,6 @@ impl App {
         Ok(path)
     }
 
-    /// **The end window opened** (item 5416, §81): `process_end_game`
-    /// hides the game menu and the other windows, and `EndGameWin::exec`
-    /// releases every modal window before its own: the chat line, the
-    /// rename box, the diplomacy screen and ctrl Q's question. The chat
-    /// line's release sends what it holds unless the last line closed with
-    /// Escape (item 5480, §109.5, F41: [`input::Input::release`]), issued
-    /// as the diplomacy screen's orders are. The `~` console's line stays
-    /// (item 5458, §98): it is `ConsoleWin`, a key capture and never
-    /// modal, and nothing on the end window's path writes
-    /// `Window::key_capture`.
-    fn end_opened(&mut self) {
-        self.input.menu = false;
-        self.input.quitting = false;
-        self.modal_holds_mouse();
-        let frame = self.world.runner.frame() as i32;
-        let viewer = Some(self.input.player);
-        let (scene, terrain) = (self.world.runner.scene(viewer), self.world.runner.terrain());
-        let view = input::View {
-            matrix: self.camera.to_screen_matrix(),
-            screen: pinned_screen(),
-            size: self.size(),
-            scene: &scene,
-            terrain: &terrain,
-            sim: Some(self.world.runner.sim()),
-            cells: &[],
-            bar: false,
-        };
-        // A diplomacy screen's own line is dropped: the screens'
-        // `on_modal_end` is the empty function, `ChatBox`'s alone sends
-        // (run, item 5552, §122.1).
-        let on_a_screen = self.diplomacy.chat_screen() != input::ChatScreen::Shut;
-        self.input.chat_screen = input::ChatScreen::Shut;
-        let sent = self.input.release(frame, &view);
-        if let Some(order) = sent.filter(|_| !on_a_screen) {
-            self.issue_minted(order);
-        }
-        self.diplomacy.close();
-    }
-
-    /// **`Options::exec@007188c0`'s `OPTION_MENU`** (:312 to :323; item
-    /// 5497, §117.2): `EndGameWin::exec` once the game is decided or the
-    /// console's leader has the defeated bit, else the game menu. `exec`'s
-    /// first test is `Window::modal == &end_game_win`, then out (item 5526,
-    /// §119.1): the window open with nothing over it is left as it stands. A
-    /// chat box, the diplomacy screen or ctrl Q's question opened over it
-    /// from the `~` console is `modal` in its place, and `exec` runs again.
-    fn option_menu(&mut self) {
-        let over = self.input.under.is_some() || self.diplomacy.open || self.input.quitting;
-        if self.end.open && !over {
-            return;
-        }
-        let defeated = &self.world.runner.sim().leaders.defeated;
-        let beaten = defeated.get(usize::from(self.input.player));
-        self.input.menu = true;
-        if self.decided() || beaten.copied().unwrap_or(false) {
-            self.end.exec(self.input.prefs.prefs);
-            self.end_opened();
-        }
-    }
-
-    /// What the end window's button or key asks: Examine Map shuts it,
-    /// Quit leaves the game for the page, and View Playback is refused by
-    /// name (F40).
-    fn end_act(&mut self, act: endwin::Act) {
-        match act {
-            endwin::Act::Close => {}
-            endwin::Act::Leave => self.return_to_lobby(),
-            endwin::Act::NoViewer => {
-                println!("END refused View Playback: no viewer of the game just played yet");
-            }
-        }
-    }
-
-    /// A mouse button on the open end window (item 5497, §117.4): a left
-    /// press holds the button under it (`Window::internal_capture`), and
-    /// the release over that same button is its click. Any other button's
-    /// press or release drops the hold.
-    fn end_mouse(&mut self, left: bool, down: bool, at: (i32, i32)) {
-        let over = self
-            .size()
-            .and_then(|size| endwin::hit(size, at.0, at.1))
-            .filter(|_| left);
-        let held = std::mem::replace(&mut self.end.held, over.filter(|_| down));
-        if !down
-            && over.is_some()
-            && held == over
-            && let Some(b) = over
-            && let Some(act) = self.end.press(b)
-        {
-            self.end_act(act);
-        }
-    }
-
     /// The game ends and the page opens (`docs/PLAY.md` P3): the menu's
     /// RETURN TO LOBBY, and ctrl Q answered. Its recording is saved now,
     /// never replaced by the next Start's, and that Start opens a new world
@@ -2025,24 +1916,6 @@ impl App {
             return;
         }
         self.game_key(key);
-    }
-
-    /// The question ctrl Q asked takes the keys until it is answered:
-    /// Enter leaves the game for the page, Escape stays, each compared
-    /// whole (`Popup::on_key_click@007c1960`); a key it declines goes no
-    /// further, the popup being modal (`Window::key_down_event`). An end
-    /// window under it goes with the game.
-    fn question_key(&mut self, key: &Key) {
-        let vk = wholekey::virtual_key(key, self.bare_key).unwrap_or(0);
-        match wholekey::whole(vk, self.input.mods) {
-            0x0d => {
-                self.input.quitting = false;
-                self.end.open = false;
-                self.return_to_lobby();
-            }
-            0x1b => self.input.quitting = false,
-            _ => {}
-        }
     }
 
     /// **`ConsoleWin::on_key_click@007d5fb0`** on the `~` console's line
@@ -2814,38 +2687,6 @@ impl App {
         }
     }
 
-    /// **A press on the diplomacy screen** (item 5333, `docs/CLIENT_INPUT.md`
-    /// §54): the line under `(x, y)` of the panel drawn, and its button's
-    /// act, with the press's shift and alt; nothing off the panel or with
-    /// the screen shut.
-    fn diplomacy_press(&mut self, at: (i32, i32)) {
-        if !self.diplomacy.open {
-            return;
-        }
-        let Some(size) = self.size() else {
-            return;
-        };
-        let me = self.input.player;
-        let frame = self.world.runner.frame() as i32;
-        let sim = self.world.runner.sim();
-        let drawn = self.diplomacy.drawn(sim, me, &diplomacy::name);
-        let labels: Vec<String> = drawn.iter().map(|(l, _)| l.clone()).collect();
-        let Some(row) = overlay::line_at(&labels, DIPLOMACY_SCALE, diplomacy::origin(size), at)
-        else {
-            return;
-        };
-        let mods = diplomacy::Mods {
-            shift: self.input.mods.shift,
-            alt: self.input.mods.alt,
-        };
-        let order = drawn[row]
-            .1
-            .and_then(|act| self.diplomacy.act(sim, me, frame, act, mods));
-        if let Some(order) = order {
-            self.issue_minted(order);
-        }
-    }
-
     /// An order the window minted outside the input layer, issued as an
     /// input event's is: into the recording's turn, then the runner.
     fn issue_minted(&mut self, order: rondata::recgame::Order) {
@@ -2859,16 +2700,6 @@ impl App {
         self.world.runner.issue(&order);
         #[cfg(test)]
         self.issued.push(order);
-    }
-
-    /// The diplomacy screen's lines as drawn, empty while it is shut.
-    fn diplomacy_lines(&self) -> Vec<String> {
-        let sim = self.world.runner.sim();
-        self.diplomacy
-            .drawn(sim, self.input.player, &diplomacy::name)
-            .into_iter()
-            .map(|(l, _)| l)
-            .collect()
     }
 
     /// A key went down or up (item 5292: the window's and the driver's
@@ -2894,53 +2725,6 @@ impl App {
             self.key(key);
             self.modal_opened(stood);
         }
-    }
-
-    /// **`Window::modal`**: the modal window over the game, the last
-    /// opened, which every press, release, move and notch is given ahead
-    /// of the holders and the hit test (`get_mouse_window@00a4ede0`; item
-    /// 5517, §115.8).
-    fn modal(&self) -> Option<Modal> {
-        if self.end.open {
-            Some(Modal::End)
-        } else if self.input.menu {
-            Some(Modal::Menu)
-        } else if self.input.quitting {
-            Some(Modal::Quit)
-        } else if self.input.under.is_some() || (self.input.line.is_some() && !self.input.console) {
-            Some(Modal::Chat)
-        } else if self.diplomacy.open {
-            Some(Modal::Diplomacy)
-        } else {
-            None
-        }
-    }
-
-    /// The modal window that has the keys: [`Self::modal`], and none for a
-    /// key the `~` console hands to the game. `Window::get_key_window
-    /// @00a4f5b0` asks the key capture ahead of the modal window, and
-    /// `Console::on_key_down@007cc210` asks for no modal window (run, item
-    /// 5552, §122.3).
-    fn modal_with_keys(&self) -> Option<Modal> {
-        self.modal().filter(|_| !self.forwarded)
-    }
-
-    /// **A modal window opened since `stood`** (items 5505 and 5517): each
-    /// ends its opening with `set_modal`, which drops the mouse's holders
-    /// and leaves `dragging`; the menu's alone writes `moving_cam` 0 first
-    /// (`MainMenuBase::exec@0059ac80` :24-26, a reading; the diplomacy
-    /// screen's and the chat box's leave it, §115.4, §115.8). The middle
-    /// button's pan is ours, and stops.
-    fn modal_opened(&mut self, stood: Option<Modal>) {
-        let now = self.modal();
-        if now.is_none() || now == stood {
-            return;
-        }
-        if now == Some(Modal::Menu) {
-            self.minimap_held = false;
-        }
-        self.modal_holds_mouse();
-        self.feel.middle_drag = None;
     }
 
     /// A keypad digit went down or up: 4, 6, 8 and 2 are held as the
@@ -3232,48 +3016,6 @@ impl App {
         }
     }
 
-    /// A left press on a modal window: its own button under the pixel,
-    /// which in ours acts at the press (items 5333 and 4696); the end
-    /// window's act at the release ([`Self::end_mouse`]). The question and the chat box have none of ours' to press.
-    fn modal_press(&mut self, modal: Modal, (x, y): (i32, i32)) {
-        match modal {
-            Modal::Menu => self.menu_act((x, y)),
-            Modal::Diplomacy => self.diplomacy_press((x, y)),
-            Modal::End | Modal::Quit | Modal::Chat => {}
-        }
-    }
-
-    /// The escape menu's button under `(x, y)`, and what it does.
-    fn menu_act(&mut self, (x, y): (i32, i32)) {
-        let Some(size) = self.size() else {
-            return;
-        };
-        let Some(action) = playfeel::escape_menu_hit(size, self.input.paused, x, y) else {
-            return;
-        };
-        match action {
-            playfeel::MenuAction::Resume => self.input.menu = false,
-            playfeel::MenuAction::TogglePause => {
-                self.input.menu = false;
-                self.input(input::Event::Pause);
-            }
-            playfeel::MenuAction::Save => {
-                self.input.menu = false;
-                if let Err(e) = self.save_game() {
-                    eprintln!("save: {e}");
-                }
-            }
-            playfeel::MenuAction::Load => {
-                self.input.menu = false;
-                if let Err(e) = self.load_game() {
-                    eprintln!("load: {e}");
-                }
-            }
-            playfeel::MenuAction::Lobby => self.return_to_lobby(),
-            playfeel::MenuAction::Quit => self.quit = true,
-        }
-    }
-
     /// **`Console::map_click@007c3b30`**, a button's code looked up in the
     /// keymap: 1 and 2, the wheel's, are ours' zoom ([`App::on_wheel`]);
     /// what 3, the middle button's, and the extra buttons' look up is not
@@ -3348,15 +3090,6 @@ impl App {
         if self.mouse_capture == Some(w) {
             self.mouse_capture = None;
         }
-    }
-
-    /// A modal window opened over ours ([`Modal`]):
-    /// `Window::set_modal@00a55460` :47-49 drops any other holder, and
-    /// the modal window's own presses and releases write
-    /// `internal_capture` (§107.1 row 10, a reading).
-    fn modal_holds_mouse(&mut self) {
-        self.mouse_capture = None;
-        self.internal_capture = None;
     }
 
     /// **`Console::down@007cd8f0`**, the main view's press: it takes the

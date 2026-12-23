@@ -8,4 +8,5 @@ use super::*;
 
 pub(crate) mod bar;
 pub(crate) mod map;
+pub(crate) mod modal;
 pub(crate) mod strip;
