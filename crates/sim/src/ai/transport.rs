@@ -579,18 +579,6 @@ impl Sim {
         let Some(rec) = docks.slots.get_mut(slot).copied() else {
             return;
         };
-        if std::env::var_os("RON_PROBE_5588").is_some()
-            && let Some(r) = rec.reg
-            && self.world.terrain(r) == crate::world::Terrain::Land
-        {
-            eprintln!(
-                "PROBE5588 {:?} frame {} who {w} o {} reg {}",
-                std::thread::current().name(),
-                self.frame,
-                self.buildings[b].index,
-                self.world.region_number(r)
-            );
-        }
         // `Dock::close` clears `o`, `reg`, `who` and the active bit and
         // leaves `gull_o` as it was (audit B.13) — a dump of a closed slot
         // shows the stale gull.
