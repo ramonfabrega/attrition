@@ -88,7 +88,13 @@ pub(super) struct Effect {
     pub(super) arms: Vec<(&'static str, usize)>,
     /// The packages of this kind the stream delivered nothing of.
     pub(super) skipped: usize,
+    /// The frames of the `siege_attack`s whose group holds an MLRS
+    /// ([`MLRS`]), which walks in ours (parked 5563a).
+    pub(super) mlrs: Vec<i32>,
 }
+
+/// The MLRS's `TypeIndex`.
+const MLRS: i32 = 273;
 
 /// The frames past its first parting a twin is walked on.
 const LASTING: i32 = 100;
@@ -363,6 +369,7 @@ pub(super) fn effects(
                     lasting: Vec::new(),
                     arms: Vec::new(),
                     skipped: 0,
+                    mlrs: Vec::new(),
                 });
             }
         }
@@ -386,6 +393,20 @@ pub(super) fn effects(
                     b.sim.clone()
                 };
                 at.push((o.2[k].name(), arm(&upto(k), &upto(k + 1), &o.2[..=k])));
+            }
+        }
+        for o in here {
+            let [Command::Group { objects, .. }, Command::SiegeAttack { .. }] = o.2.as_slice()
+            else {
+                continue;
+            };
+            let s = &built.sim;
+            let holds = s.units.iter().any(|u| {
+                let ty = u.ty.map(|t| s.tables.unit_types[t].type_index);
+                u.owner == 0 && u.alive() && objects.contains(&u.index) && ty == Some(MLRS)
+            });
+            if let Some(e) = out.iter_mut().find(|e| holds && e.kind == "siege_attack") {
+                e.mlrs.push(frame);
             }
         }
         let done = stream.apply(frame, &mut built);

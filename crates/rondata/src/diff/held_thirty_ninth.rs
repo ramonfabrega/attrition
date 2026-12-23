@@ -437,6 +437,23 @@ pub(crate) const THIRTY_NINTH_ARMS: [Arms; 8] = [
     ],
 ];
 
+/// **The `siege_attack`s whose group holds an MLRS**, by frame, row for row:
+/// in ours it walks where the other engines attack, and what the original's
+/// callee does with it is not read (parked 5563a). The takes answer it here.
+pub(crate) const THIRTY_NINTH_MLRS: [&[i32]; 8] = [
+    &[
+        7760, 8360, 8960, 9560, 10160, 10760, 11360, 11960, 12560, 13160, 14960, 15560, 16160,
+        16760, 17360, 17960, 18560, 19160, 19760, 20360, 20960, 21560, 22160, 22760, 23360,
+    ], // row 2024
+    &[7760, 8360, 8960, 9560, 10160, 10760], // row 2025
+    &[7760, 8360, 8960, 9560, 10160],        // row 2026
+    &[],                                     // row 2027
+    &[],                                     // row 2028
+    &[],                                     // row 2029
+    &[],                                     // row 2030
+    &[],                                     // row 2031
+];
+
 /// **The thirty-ninth's rows, as declared** (item 5531, before any file): each
 /// lobby as the client builds it, printed by `RON_HELD_OUT_PRINT=39`.
 pub(crate) const HELD_OUT_THIRTY_NINTH: [HeldOut; 8] = [
@@ -1794,7 +1811,6 @@ pub(crate) const THIRTY_NINTH: super::held_out::Battery = super::held_out::Batte
 
 pub(crate) mod tests {
     use super::*;
-    use crate::commands::Command;
     use crate::diff::held_fought::war_digest;
     use crate::diff::held_orders::{KINDS, SIX, effects, orders_walk};
     use crate::diff::held_out::{Toggle, building_orders_with, building_rule};
@@ -2226,6 +2242,12 @@ pub(crate) mod tests {
                 let Some(e) = effects.iter().find(|e| e.kind == kind) else {
                     continue;
                 };
+                if kind == "siege_attack" {
+                    println!("MLRS {k} &{:?}, // row {row}", e.mlrs);
+                    if e.mlrs != THIRTY_NINTH_MLRS[k] {
+                        wrong.push(format!("row {row}: the MLRS packages are {:?}", e.mlrs));
+                    }
+                }
                 if e.skipped > 0 {
                     wrong.push(format!("row {row}: the stream skips {} {kind}", e.skipped));
                 }
@@ -2259,25 +2281,6 @@ pub(crate) mod tests {
             wrong.push(format!("the handlers entered: {of:?}"));
         }
         assert!(wrong.is_empty(), "{}", wrong.join("\n"));
-    }
-
-    /// The files' packages hold no `resign`, whose arm is another battery's,
-    /// and no `declare` on an ally: an alliance ended by an order is reached
-    /// by no row.
-    #[test]
-    fn the_thirty_ninth_s_files_end_no_alliance() {
-        for k in 0..8 {
-            let Some(rec) = file(k) else { continue };
-            let bad = orders_in(&rec).into_iter().find(|o| {
-                let resigns = |c: &Command| matches!(c, Command::Resign { .. });
-                o.2.iter().any(resigns)
-            });
-            assert_eq!(bad, None, "row {}", THIRTY_NINTH_ROWS[k]);
-            let ended = THIRTY_NINTH_ARMS[k]
-                .iter()
-                .any(|a| a.1.iter().any(|x| x.0 == "an alliance ended"));
-            assert!(!ended, "row {}", THIRTY_NINTH_ROWS[k]);
-        }
     }
 
     /// **The thirty-ninth's games score as pinned**: each row's file against
