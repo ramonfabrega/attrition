@@ -12767,7 +12767,7 @@ The same instrument, `F1` to `F8` with `semaphore[0]`'s reveal (2) or decided (`
 ~~What the build owes: ours keeps one field for the leader looked at and the leader an order is issued for, and no order may
 leave under another leader's name.~~ Built by item 5543 (§116.9), the order under the other leader's name with it.
 
-### 116.9 The console's three words, and which each read of ours asks (item 5543)
+## 116.9 The console's three words, and which each read of ours asks (item 5543)
 
 `Console` keeps three words, and a grep of the export's readers names what each is for:
 
