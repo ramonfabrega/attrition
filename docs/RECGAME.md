@@ -19213,12 +19213,53 @@ A stub the pass lands so two rows' sections never touch adjacent lines
 words and edits nothing here; the item's worker renames the heading and
 writes the section in the stub's place.
 
-## 234. Reserved for the next item on the parity track
+## 234. A Jet Fighter brings the Jet Fighter Bomber: rows 2028 and 2029 of the thirty-ninth (item 5587)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**Row 2028 is whole: 24,001 of 24,001 on every line** (run2894). **Row 2029's first parting moves 12,916 → 17,961**, off
+`leaders` and onto `units`, `guys` and `world` (run2895).
+
+**The value diff**, by `TypeIndex`: 297 and 295 are two nations' Jet Fighters, 308 the Fighter Bomber, 309 the Jet
+Fighter Bomber. Theirs is run2915's record 4 and run2922's record 2; the tree as found is "ours".
+
+| row, state, slot | field | before, both | ours | theirs |
+|---|---|---|---|---|
+| 2028, 5,848, 4 | `tech` 297, 309 | 0, 0 | 1, 0 | 1, 1 |
+| | `obs_flags` 308 | 0 | 0 | 1 |
+| | `discovered` | 25 | 26 | 27 |
+| | the `leaders` sum | — | 559716490 | 4090075323 |
+| 2029, 12,916, 2 | `tech` 295, 309 | 0, 0 | 1, 0 | 1, 1 |
+| | `obs_flags` 308 | 0 | 0 | 1 |
+| | `discovered` | 27 | 28 | 29 |
+| | the `leaders` sum | — | 2501136152 | 1581272905 |
+
+**Theirs acted, at the function's entry, and none of the booking's three candidates is the block.**
+`Leader::gain_tech@006dcb60` names the three types by number (`6dccf4`–`6dcd6c`), after the library's re-pricing and before
+the gained type's own count and bit. A type that is no Fighter Bomber (`is(0x134, 0)`) and is the nation's Jet Fighter
+(`is(get_graft(0x127), 1)`) runs `gain_tech(0x135, x, y, 0, 1)`: no `has_tech`, no `has_preq`, no `type_eligible`. That
+inner gain is 309's own step 7, which owns 308 and marks it obsolete. `docs/TECH.md` §13 has the arm. Its table started at
+the counters and left this block out; the decompile prints the two `is` calls with no arguments, and the listing has them.
+
+**Built**: `TechTree::brings_jet_bomber`, asked in `TechTree::gain` ahead of the count; `Roles::fighter_bombers` is the three
+types, loaded by index.
+
+**Why the closed rows agree: none of them gains a Jet Fighter.** A print on the arm over the 207 tests of
+`held_out_games_score` gives nine lines in three games, all of the thirty-ninth: row 2027 on frames 12,228, 13,647 and 13,772
+(past its parting on 7,555), row 2028 on 5,847, 6,122, 6,982, 12,035 and 14,815, row 2029 on 12,915. In all nine the leader
+did not hold 309.
+
+- Tests: `row_2028_s_jet_fighter_brings_the_jet_fighter_bomber` and row 2029's twin (the three types' bits, the count and
+  theirs' `leaders` sum), `a_jet_fighter_brings_the_jet_fighter_bomber_ahead_of_its_own_count` (sim: the graft, the order, and
+  the Fighter, the Advanced Fighter and the Fighter Bomber left out), and the three names in
+  `the_wonder_gated_free_tech_blocks_are_loaded`.
+
+**Diff-backed**: the gain, its count and the obsolete 308, on six first gains (row 2028's five and row 2029's one), each inside
+states both sides share. **Reading alone**: the order (309 ahead of the Jet Fighter; no field that is summed tells it), the
+strict `is` that leaves the Advanced Fighter out, and the missing `has_tech`, which no walk has tried.
+
+**Not established.**
+- The entry's third product, the type step 7 takes a Carrier's queued planes off: ours counts the case (`carrier_queued`)
+  and moves nothing. No walk above has a Carrier standing when 309 or 308 arrives.
+- Row 2029's 17,961, not read: run2922 ends on 13,166.
 
 ## 235. A dead dock stays on its region's count: row 2029 of the thirty-ninth
 

@@ -385,6 +385,7 @@ pub(crate) const THIRTY_NINTH_ARMS: [Arms; 8] = [
     // Item 5570: the walk moved with piece 4234's walk rounds; past the row's parting a
     // package can name a unit our walk no longer holds.
     // Item 5572: the walk moved with the doubled blow, past the row's parting.
+    // Item 5587: the row is whole, so these are the original's arms too.
     &[
         ("patrol", &[("a patrol given", 34), ("nobody ordered", 1)]),
         ("form", &[("formed, the patrol kept", 34)]),
@@ -413,7 +414,7 @@ pub(crate) const THIRTY_NINTH_ARMS: [Arms; 8] = [
         ("eject_all", &[("the garrison sent out", 8)]),
         (
             "stop_spell",
-            &[("a cast stopped", 29), ("no cast stopped", 9)],
+            &[("a cast stopped", 27), ("no cast stopped", 11)],
         ),
     ],
     // row 2029
@@ -542,22 +543,21 @@ pub(crate) const THIRTY_NINTH_MLRS: [&[i32]; 8] = [
 /// files were minted off our walks of 2026-12-22, and their orders name
 /// units by number; a rule that moves a walk leaves a late package naming
 /// units our walk no longer holds ("the selection acted on nothing"). Row
-/// 2028's eight stand past its parting on 5,848 (item 5572 moved both walks),
-/// and row 2029's five on 19,682 to 22,082, past its units' on 17,961 (item
-/// 5588). Row
-/// 2024's one, on 14,700, is the original's too: every line agrees for 460
-/// states after it (item 5571). Any other
+/// 2029's five stand on 19,682 to 22,082, past its units' parting on 17,961
+/// (item 5588). Row 2028's five are the original's too, the row being whole
+/// (item 5587), and so is row 2024's one, on 14,700: every line agrees for
+/// 460 states after it (item 5571). Any other
 /// skip on a state the walk shares with the original is a defect of ours.
 #[cfg(test)]
 const THIRTY_NINTH_SKIPS: [&[(&str, usize)]; 8] = [
-    &[("attack_ground", 1)],             // row 2024
-    &[],                                 // row 2025
-    &[],                                 // row 2026
-    &[],                                 // row 2027
-    &[("patrol", 1), ("stop_spell", 7)], // row 2028
-    &[("stop_spell", 5)],                // row 2029
-    &[],                                 // row 2030
-    &[],                                 // row 2031
+    &[("attack_ground", 1)],                    // row 2024
+    &[],                                        // row 2025
+    &[],                                        // row 2026
+    &[],                                        // row 2027
+    &[("attack_ground", 2), ("stop_spell", 3)], // row 2028
+    &[("stop_spell", 5)],                       // row 2029
+    &[],                                        // row 2030
+    &[],                                        // row 2031
 ];
 
 /// **The thirty-ninth's rows, as declared** (item 5531, before any file): each
