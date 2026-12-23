@@ -754,7 +754,7 @@ stream (`llvm-pdbutil dump --types`), not from the code around them:
   sets `local_54`, which skips it. So for any selection, a press on one's own unit is a `guard`.
 - **The fog.** `Console::find_target_daemon@007c5930` takes an object only if it answers `is_seen(console->who, 0)`
   (`SubObjectData` vslot `+0x48`). Its field list names vftable offset 72 `is_seen`, `public intro virtual`. The
-  only exceptions are an observer's flags and the semaphore's `0x42`. So every `find_target` above passes over what
+  only exceptions are an observer's flags and the semaphore's `0x42` (§133). So every `find_target` above passes over what
   the fog hides. The press then reaches the dispatch's ground arm, `issue_move_to(drag_x2, drag_y2, QUEUE_NEW, 0, 0,
   MOVE_TO, drag_form, drag_form_mod, 0)`. The attack arm also asks `is_seen` (`+0x48`) of what it found, and sends a
   move with the same fields when the object is unseen. Either way the order is the ground's.
@@ -13791,7 +13791,7 @@ is not touched.
   the seen gate in a decided game too. A person who has won cannot click what the fog hid, and can box it.
 - **The searches that go by `seen` alone** (`View::look`, `View::any_unit`, `View::gather_target`: the right press, the Move
   pick, the gather point) are `find_target` in the original, which asks both words. They part under the start's reveal as
-  well, and always have (parked 5556a).
+  well, and always have (parked 5556a). **Run since, and the orders are not all the search's: §132.**
 - A tournament is not carried (§119.6), nor are the seat's `0x10`, `0x80` and `0x100`: ours has the defeated leader alone.
 - The herds' walk after an empty box (§105.4) is not ours, and its read (:636) is not either.
 
@@ -13928,19 +13928,121 @@ lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
 own words and edits nothing here; the item's worker renames the heading
 and writes the section in the stub's place.
 
-## 132. Reserved for the next item on the client track
+## 132. The pointer under a revealed map (item 5578, ledger A-19, parked 5556a)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+*The rule is run on the original and corrected; the build is §133.* `Console::find_target_daemon@007c5930` :80 to :88
+passes a live object on `semaphore[0] & 0x42` or the seat's own flags before it asks `is_seen`, so under the reveal the
+search names what the seat has not seen. **The order is another question**: `execute_at_cursor@007c6630`'s attack arm asks
+`is_seen` again at :2712, with neither word beside it, and gives a move where it answers no.
 
-## 133. Reserved for the next item on the client track
+### 132.1 The run
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+`tools/recomp/right_press.py` runs `execute_at_cursor(0, mode)` whole on run1164's packet, frame 4528, once under the
+reveal, once under the fog and once with the seat beaten (`Player::flags | 0x40`). Each target's pixel is first proved: the
+search under the reveal names it there. Three tables under `~/ron-data/right-press/`, 192 runs, all returned. In every row
+the beaten seat's bytes are the reveal's. **On an enemy object the seat does not see:**
+
+| the selection | the act | the target | the reveal, or the seat beaten | the fog |
+|---|---|---|---|---|
+| attacks (Artillery 88) | the right press | a unit; a building | `move_to`, form 0, width 50 | the same bytes |
+| the same | the Attack pick | a unit; a building | **`move_to`, form 0, width 50** | `attack_to`, −1, −1 |
+| the same | the Move pick | a unit | **`follow`** | `move_to` |
+| does not (General 167) | the right press | a unit | **`follow`** | `move_to` |
+| the same | the Attack pick | a unit | **`follow`** | `attack_to` |
+| the same | the Move pick | a unit | **`follow`** | `move_to` |
+| the same | the right press, the Attack pick | a building | the ground's order | the same bytes |
+| a Barracks (2012) | the right press | a building | **`gather_point`, `action` 2** | `action` 0, the same point |
+| the same | the right press | a unit | `action` 0 | the same bytes |
+
+On an object the seat sees, the three sights write the same bytes, and the Artillery's is `attack`. The building rows are
+under `--hide`, which answers `is_seen` 0 for every object: every building this packet's camera names is a seen one.
+
+**So the ledger's red, an `attack` under the right press, is not the original's.** Ours' `move_to` there is already right.
+
+### 132.2 Every site
+
+The reads of `.seen` in `crates/client/src/input.rs`, by line at `b31b9050a`:
+
+| ours | the original's | does it ask the reveal? |
+|---|---|---|
+| :2387, :2744, `boxed_seen`, `boxed_buildings_seen` | `Console::on_left_up@007cde90` :317 | yes, and ours does (§126.2) |
+| :2895, `View::look`, a unit | `find_target(SEARCH_ENEMY, 1)`, `execute_at_cursor` :461 | **yes; ours does not** |
+| :2921, `View::look`, a building | `find_target(SEARCH_NON_FRIENDLY, …)`, :2658 | **yes; ours does not** |
+| :2946, `View::any_unit` | `find_target(SEARCH_ALL, 1)`, :1627 | **yes; ours does not** |
+| :3028, `View::gather_target`, a building | `find_target(SEARCH_ALL, 2)`, :3388, and `picked_spot@00721c40` :1241 | **yes; ours does not** |
+| :3048, the same, one's own unit | `find_target(SEARCH_FRIENDLY, 1)`, :3393 and :1250 | yes, and one's own is always seen |
+| :3122, :3123, `View::seen`, read at :5794 | vslot `+0x48` in the attack arm, :2712 | **no: left as it is** |
+| :5022, :5031, `press_select` | `Console::left_click@007c3bc0` :178, :228 | yes; left, F05's open question (§126.3) |
+| :5153, :5205, :5211, `trade_pick`, `find_target` | `find_target_daemon` | yes, and ours does (§126.2) |
+| :3002, :3007, :3152, `names_object`, `trade_target` | the tests' own | not in the client |
+
+`View::look` has two more callers. A craft's pick (`SpellTypeData::find_target@00674920`) and the cursor
+(`execute_at_cursor(1, 0)`) both go through `find_target`, so both ask the reveal; the cursor's enemy arm asks
+`valid_target` before :2712 and never `is_seen`. Both are read, not run.
+
+### 132.3 The build this leaves
+
+1. **An argument, not a field of `View`**: `main.rs` builds six of them by hand. The searches take the seat's eyes, a type of
+   the slot and `Input::sees_all`, in place of the bare `who`, so no search can be called without saying what is seen.
+2. **The attack arm asks `View::seen` itself**, in `Input::on_object`'s caller and the Attack pick: unseen, `move_to` with
+   the press's formation and the queue. The gate alone would mint the `attack` the original refuses.
+3. **Red first**: a selection that cannot attack, a right press on an unseen enemy unit under the reveal: `follow`, where ours
+   mints `move_to`. Then the Move pick, the Attack pick and the gather point, each beside its fogged control.
+
+### 132.4 What is not established
+
+- **The Spy's arm on an unseen object**: its runs fault past the search, on seen objects too. Read: no `is_seen` in it.
+- A craft's pick and the cursor, above; the picks' gather point (`picked_spot` :1241), which the right press's stands for.
+- **A city that attacks gives `attack` on the right press**, seen or not under the reveal (`run1164-seat0.tsv`); ours' building
+  arm mints the gather point alone (parked 5578a).
+- Caps Lock, the item's other row: it waits on the matrix under the toggle and is not touched here.
+
+## 133. The pointer under a revealed map, built (item 5581, §132's rule)
+
+*Diff-backed, but for the two callers §133.3 names.* The four acts the run parted on are ours', byte for byte: **0 → 4**.
+
+### 133.1 What was built
+
+- **The searches take the seat's eyes.** `input::Eyes` is the slot and `Input::sees_all` (the reveal, or the seat out);
+  `View::target`, `look`, `any_unit` and `gather_target` take it where they took the bare slot, so none compiles without
+  saying what is seen. `Eyes::admit` passes the slot's own, a seen object, or any where the seat sees everything.
+- **The attack arm asks `View::seen` itself**, on the right press and on the Attack pick: an enemy the search named and the
+  seat does not see takes `move_to` with the press's formation and width (`execute_at_cursor@007c6630` :2712).
+- **The Attack pick of a selection that cannot attack** gives `follow` on an enemy unit and the ground's `attack_to` on an
+  enemy building, seen or not. Ours gave `attack` on both, on seen ones too; §132.1's table holds the row and did not name
+  this. The pick is armed only on a selection that attacks, so a play reaches it only if the selection changes under it.
+
+### 133.2 The count
+
+`input::tests::the_right_press_and_the_picks_against_the_original_s_packet`: ours' walk of run1164's game at frame 4528,
+slot 1's seat, the packet's camera; 52 rows copied from the run's tables, each under the reveal, the fog and the seat beaten.
+
+| | acts, of 4 | the reveal, of 52 | the fog | beaten |
+|---|---|---|---|---|
+| as found | 0 | 34 | 48 | 34 |
+| the right press | 1 | 36 | 48 | 36 |
+| the Move pick | 2 | 40 | 48 | 40 |
+| the Attack pick | 3 | 50 | 52 | 50 |
+| the gather point | 4 | 52 | 52 | 52 |
+
+The controls are in the table: the same press under the fog, and on an enemy the seat sees. A Barracks on a seen building was
+in no table; `right_press.py --case barracks:1:2012 --modes 0 --keep 2` ran it (18 runs, all returned,
+`run1164-seat1-barracks.tsv`): `action` 2 under all three sights. **With the attack arm's question taken out** the right press
+mints the `attack` the original refuses: at the right press's commit, 36, 48 and 36 fell to 32, 48 and 32.
+
+Two things of the comparison are not the run's own. The tool pokes the stroke's end at the target's position, where ours reads
+the ground under the pixel, so an order carrying exactly that ground point is compared with the stroke in its place. And slot
+0's city 2000 is pressed at ours' anchor, which stands more than `PICK_RADIUS` from the run's pixel (F05, the pick's radius);
+the test asserts it is the only one.
+
+### 133.3 What is not established
+
+- **A craft's pick and the cursor** now ask the reveal too (`SpellTypeData::find_target@00674920`,
+  `execute_at_cursor(1, 0)`). They rest on §132.2's reading; neither was run.
+- **The gather cell's pick** (`Options::picked_spot@00721c40` :1241) takes the same argument; the right press's run stands
+  for it.
+- The Spy's arm on an unseen object: §132.4's reading, no `is_seen` in it. Under the reveal ours' spy arms now take one.
+- `press_select` (F05), a city that attacks (5578a) and Caps Lock are as they were.
 
 ## 134. Reserved for the next item on the client track
 
