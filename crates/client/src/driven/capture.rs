@@ -1172,6 +1172,7 @@ fn code(w: Option<MouseWindow>) -> &'static str {
         Some(MouseWindow::Console) => "c",
         Some(MouseWindow::Minimap) => "m",
         Some(MouseWindow::Button(_)) => "IFaceButton",
+        Some(MouseWindow::Score(_)) => "StatWin",
         Some(MouseWindow::Bar(w)) => match w {
             frame::BarWindow::Options => "IFaceOptions",
             frame::BarWindow::MiniMap => "IFaceMiniMap",

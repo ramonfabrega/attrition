@@ -13052,7 +13052,7 @@ What each is, for the build:
 
 | the state | what would put it on the grid |
 | --- | --- |
-| ~~the score list at `stat_mode` 0 (D4)~~ | run on both sides (item 5555, §125): run2886, two lines, 315 cells |
+| ~~the score list at `stat_mode` 0 (D4)~~ | run on both sides (item 5555, §125): run2886, two lines, 315 cells; 0 since item 5566 (§136) |
 | the `~` console's rectangle (D5) | a packet with it open; `console_win` is null on run1164's |
 | a modal window open | no capture: the instrument's `N` (`set_modal(2)` run whole), then the grid; ours would ask `mouse_window`, since `hit_test` is under the modal |
 | a citizen's panel; a Market's; a Farm's | run on both sides (item 5540, §118.6): run1936, run1900, run1923 |
@@ -13674,7 +13674,7 @@ forgotten at the exit, as the strip's (parked 5560b).
 
 ## 125. The score list's lines and the time limit's clock, on the grid (item 5555)
 
-Run on both sides; ~~nothing built~~ the clock built by item 5565 (§125.4), the lines not. Two packets, each run1164's game with one thing changed, and each take's dump agrees
+Run on both sides; ~~nothing built~~ the clock built by item 5565 (§125.4), the lines by item 5566 (§136). Two packets, each run1164's game with one thing changed, and each take's dump agrees
 with run1164's on every common frame: **run2886**, the score list at `stat_mode` 0, and **run2887**, `victory` 4.
 
 ### 125.1 What makes each state
@@ -13724,7 +13724,7 @@ other, and the rest of the window's 500 by 884 is the console's.
 | the cycled drag let go on the map | the console | 0 | 27 |
 
 So F09's arm is run: the left release drops `mouse_capture`, the hit test decides, and a cycled drag let go on a line
-orders nothing and leaves `dragging` up, as over the minimap (§107). In ours it orders.
+orders nothing and leaves `dragging` up, as over the minimap (§107). ~~In ours it orders.~~ In ours too (§136.3).
 
 A line's spot is of kind 0, and `StatWin::on_spot_right_click@007f0db0` does nothing for one. A left click,
 `StatWin::on_spot_left_click@007f0cb0`, opens the diplomacy with that leader (`OPTION_DIRECT_DIPLO`) when it is not the
@@ -13737,8 +13737,9 @@ the World's.
 
 - The chairs' clock (`victory` 5), the assassin's target line (`team_style` 2) and an offer's line: one reading
   (§118.6), and no packet. Built as read (§125.4).
-- `stat_mode` 5, 6 and 7, which lay spots of other kinds, and a list of more than two lines: no packet.
-- The left edge's arithmetic: two widths were read and none computed.
+- `stat_mode` 5, 6 and 7, which lay spots of other kinds: no packet. ~~A list of more than two lines~~: run on 217
+  (§136).
+- ~~The left edge's arithmetic: two widths were read and none computed.~~ Both computed, equal (§136.2).
 - What the left click's diplomacy screen does under a line: entered, not compared.
 
 ### 125.4 Built: the column stands under every clock (item 5565)
@@ -14303,12 +14304,78 @@ eight dark ones (`the_open_market_without_a_market_is_dark`).
 - What lit and dark do between two redraws: ours asks at the press itself.
 - The nuclear embargo darkens nothing here; `issue_buy@006d3ef0` only changes the sound: one reading.
 
-## 136. Reserved for the next item on the client track
+## 136. The score list's page 0 and its lines under the mouse (item 5566, ledger A-17)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+`frame/score.rs`, off `StatWin::setup_normal_entries@007ecc40`, `calc_column_widths@007eff90` and
+`draw_normal_stats@007ebd20`. **The original's `on_redraw` was run whole on 217 packets with `stat_mode` poked to 0**
+(`tools/recomp/score_list.py`, 45 s for all of them; five more are cut short), so the page is not one packet's: 55 are
+team games, 20 hold eight seats, and `team_style` is 0, 1 and 12. Every string, its corner, every letter, the
+gradient's width and every rectangle is equal
+(`frame::score::tests::the_page_is_the_original_s_on_every_packet`).
+
+### 136.1 The page
+
+A line a seated leader, 16 px high, the last 3 px over the window's bottom. The window is the military page's: 500 wide
+at the right edge, down to the screen's height less 196. **The order**, most first: the team's score times 8 plus the
+team, then the leader's own score; under `victory` 7 the team's land and the leader's. The columns stand from x 497
+leftward, each as wide as its widest string and 5 px from the next, and a column nobody fills takes nothing.
+
+| the column | what it says | when |
+| --- | --- | --- |
+| the relations | a letter a leader still in, `*` itself, `A` allied both ways, `P` neither at war, `W` | `team_style` 0, 7, 8 or 11 |
+| the team's score, `/` | the mean of the team's | a game with teams (`semaphore[0] & 0x80`) |
+| the score | `score` | but under `victory` 8 and 9 |
+| the land | the team's share in whole hundredths, `%` | `victory` 0, 1 or 7 |
+| the four technologies | `1/2/1/1` | `semaphore[0]` has `0x02` and `0x10`: a playback's |
+| the age | `III`, or `III-IV` while the next is queued | `starting_technology` below `ending_technology` |
+| the pointer | two pictures of 8 by 12, the second in the unit colour | always |
+| the name | and ` (4 ⟨wonder⟩)`, the net wonder points, where not 0 | the points under `victory` 0, 1 or 6 |
+
+- **A leader not met is `Computer`**: a computer's seat, of another team, whose met bit (`+0x94`, bit 0) is clear,
+  unless `team_style` is 3.
+- **A team's first line stands 9 px over the line below it**, in a game with teams.
+- A defeated leader's line (`leader_flags & 0x40`) is struck by a red line from the name's left to the window's edge, in
+  the lookup `data_defeat_size`, which is the same face.
+- With no letters, a gradient in the leader's neon runs from the name column's left to the window's edge.
+- **An icon in a string is its picture's width and 4** (`Font::get_width@0053e460`): the wonder's, `icon_texs.xml`'s
+  46th, is 17 wide and takes 21.
+
+### 136.2 A line's rectangle
+
+`Spot::add` is given x from the name's first character to the window's right edge, and y the line's top plus 1 to its
+bottom less 1. **Ours are run2886's to the pixel**, both computed off the text and compared with the packet's own `Spot`
+list (`driven::grid::the_score_list_s_rectangles_are_run2886_s`): (1644, 850) to (1920, 864) and (1775, 866) to
+(1920, 880). **The grid's parting cells there: 315 → 0.**
+
+### 136.3 The mouse
+
+`MouseWindow::Score`, asked last of the windows and ahead of the console; a pixel off every line is the console's. The
+four rows of §125.2's table are a driven test
+(`driven::drag_form::a_cycled_drag_let_go_on_a_score_line_orders_nothing`): the receiver, `dragging` and the bytes, 0, 27,
+**0 with `dragging` 2**, and 27. A line takes every button. **A left click opens that leader's negotiation**, pressed on
+any line and let go on this one (`Window::on_l_button_up@00a54d40` clicks the window, and the release's pixel picks the
+spot), for another leader the seat has met.
+
+### 136.4 The word
+
+`Input::stat_mode`, 0 at a fresh profile. Page 1 is the military tally, which the stills ask for by name
+(`score::PHOTOGRAPH_MODE`); a page past it draws nothing until item 5589. The grid's other packets stand at 1, as the
+lanes' profile does.
+
+### 136.5 What is not established
+
+- **The picture is not held to a photograph.** No take of page 0 kept a frame, so what lies over what, and the
+  icon's black square (its page is opaque there, and its blend the plain alpha one), are a reading. The icon stands 2 px in
+  and at the line's top (`Buffer::write_raw_l@0050e470`).
+- The names are the lobby's rule (§117.6): a game loaded or played back shows the rule's, not the file's, and a person
+  is `Player`.
+- `victory` 8's column and order, and 9's empty one: no packet, not built.
+- The technologies' column is built and held to the packets, and no game of ours asks it: a playback in ours is item
+  5524's.
+- The snail beside a slow player and the hidden columns of a game under `info.flags & 0x80` are a network game's.
+- The pointer blinks for a leader with an offer to the seat. `any_offer` is never seen up in play (§125.4), so ours does
+  not blink.
+- An ally's neon and colours under the profile's `prefs & 0x100`; the neon past slot 1 is its text colour, not read.
 
 ## 137. Reserved for the next item on the client track
 

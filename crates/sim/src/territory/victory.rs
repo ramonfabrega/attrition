@@ -113,7 +113,7 @@ impl Sim {
     /// Mongols' Classical pair never started the timer theirs started on
     /// 8195, and its army's `about_to_win` ×100 never fired (`docs/AI.md`
     /// §311).
-    pub(crate) fn land_size(&self) -> i32 {
+    pub fn land_size(&self) -> i32 {
         self.world
             .regions()
             .filter(|&(r, t)| {

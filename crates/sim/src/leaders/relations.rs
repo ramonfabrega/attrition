@@ -39,7 +39,7 @@ impl Sim {
     /// ([`Sim::is_team_game`]) the lowest seated leader [`Sim::is_team`]
     /// pairs it with, itself among them. In a game with teams a seat on none
     /// reads 8.
-    pub(crate) fn get_team(&self, who: Player) -> i32 {
+    pub fn get_team(&self, who: Player) -> i32 {
         let w = usize::from(who);
         let team = self.leaders.team.get(w).copied().unwrap_or(8);
         if team != 8 || self.is_team_game() {

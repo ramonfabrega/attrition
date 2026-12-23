@@ -27,7 +27,8 @@ impl App {
 
     /// **The hit test** (`Window::get_mouse_window@00a4ede0`'s walk; item
     /// 5517, §115.8): the buttons, which lie over the windows; the
-    /// minimap's quad; the bar's windows; and the console, which has what
+    /// minimap's quad; the bar's windows; the score list's lines (item
+    /// 5566, §136); and the console, which has what
     /// they leave.
     pub(crate) fn hit_test(&self, at: (i32, i32)) -> MouseWindow {
         if let Some(b) = self.button_under(at) {
@@ -51,7 +52,23 @@ impl App {
         frame::bar_windows(&self.world, &self.input, screen)
             .into_iter()
             .find(|(_, r)| r.contains(at.0, at.1))
-            .map_or(MouseWindow::Console, |(w, _)| MouseWindow::Bar(w))
+            .map(|(w, _)| MouseWindow::Bar(w))
+            .or_else(|| self.score_line(at, screen).map(MouseWindow::Score))
+            .unwrap_or(MouseWindow::Console)
+    }
+
+    /// The leader whose line of the score list is under a pixel
+    /// (`StatWin::check_mouse_accept@007f0e40`; item 5566, §136): nothing
+    /// else of its window takes the mouse.
+    fn score_line(&self, (x, y): (i32, i32), size: (i32, i32)) -> Option<usize> {
+        // Laid only for a pixel of the window: a line's text is measured.
+        let (left, top) = frame::tally::origin(size);
+        if x < left || !(top..size.1 - frame::tally::BOTTOM_MARGIN).contains(&y) {
+            return None;
+        }
+        let spots = frame::score_spots(&self.world, &self.input, size);
+        let hit = spots.into_iter().find(|(_, r)| r.contains(x, y));
+        hit.map(|(who, _)| who)
     }
 
     /// **The hit test asks the minimap's `check_mouse_accept@008c7cb0`**

@@ -1557,7 +1557,7 @@ mod controls;
 mod drag_form;
 mod effects;
 mod endwin;
-mod grid;
+pub(crate) mod grid;
 mod hotkeys;
 mod key_oracle;
 mod keys;

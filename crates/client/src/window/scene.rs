@@ -267,10 +267,11 @@ fn build_live(
                 hud.is_some_and(|input| frame::idle_lit(world, input.player)),
             ));
         }
-        // Item 4761: the military tally above the bar's right end.
+        // Item 5566: the score list above the bar's right end.
         if let Some(input) = hud {
-            let lines = frame::tally_lines(world, input.player);
-            minimap.extend(f.tally_layers((size.0 as i32, size.1 as i32), &lines));
+            let at = (size.0 as i32, size.1 as i32);
+            let (who, mode) = (input.player, input.stat_mode);
+            minimap.extend(frame::score_layers(f, world, who, mode, at));
         }
     }
     screen.splice(0..0, minimap);
@@ -467,9 +468,12 @@ pub(crate) fn still_minimap(
                 caption.as_deref(),
                 frame::idle_lit(world, world::CONSOLE),
             ));
-            // Item 4761: the military tally.
-            let lines = frame::tally_lines(world, world::CONSOLE);
-            screen.extend(f.tally_layers((size.0 as i32, size.1 as i32), &lines));
+            // The still is the photographs', whose profile kept page 1.
+            let (at, mode) = (
+                (size.0 as i32, size.1 as i32),
+                frame::score::PHOTOGRAPH_MODE,
+            );
+            screen.extend(frame::score_layers(&f, world, world::CONSOLE, mode, at));
         }
     }
     let version = world.runner.terrain().version;
