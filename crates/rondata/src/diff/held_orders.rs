@@ -644,8 +644,8 @@ mod tests {
         Some(rec)
     }
 
-    /// **What the rule sends on the draft**, pinned: the packages (the
-    /// building human's and the war's with them) and their
+    /// **What the rule sent on the draft at the mint**, pinned: the packages
+    /// (the building human's and the war's with them) and their
     /// [`war_digest`](crate::diff::held_fought::war_digest).
     const SENT: (usize, u64) = (802, 0x5e3d41d2455b038c);
 
@@ -658,7 +658,9 @@ mod tests {
         ("attack_ground", 36, 2100, 2101),
         ("alarm", 7, 3440, 3441),
         ("recall", 7, 3540, 3541),
-        ("trade", 4, 21080, 21081),
+        // 21,081 until item 5537: our game parts from the mint's before the
+        // first trade, and the round on 21,680 is the first that acts.
+        ("trade", 4, 21080, 21681),
         ("launch_patrol", 32, 4540, 5741),
         ("flight", 32, 4600, 6401),
         ("treaty", 28, 844, 845),
@@ -672,22 +674,136 @@ mod tests {
         ("declare", 9, 2040, 2041),
     ];
 
+    /// **The original's game of the file as found** (run2866, the pass of
+    /// 2026-12-22): ours parted first on `leaders`, 1,721.
+    const FOUND: (i32, &str) = (1_721, "leaders");
+
+    /// **The file against the original now** (item 5537). `leaders` 1,721 ->
+    /// 2,481 with the peace's one message (seat 5 to seat 1 on 1,720:
+    /// `agendas[1]` ours 0, theirs 0x40; seat 1's `got_diplo_message` ours 0,
+    /// theirs 1,720), then 2,481 -> 3,843 with a computer's own peace at war
+    /// (seat 1 to seat 2 on 2,480). The first parting is `units` on 2,501,
+    /// the state after the human's first `patrol`.
+    const TAKE: crate::diff::held_out::Score = crate::diff::held_out::Score {
+        states: 24_001,
+        agreed: [
+            4849, 6342, 24001, 9997, 6702, 6337, 6337, 3843, 6438, 16816, 6580, 6337,
+        ],
+        first: &[
+            ("units", (2501, Some(1067990240), 2782886348)),
+            ("builds", (6342, Some(1944486056), 3538125475)),
+            ("ammo", (6378, Some(2269843286), 1)),
+            ("deaths", (6416, Some(2885566884), 3135320744)),
+            ("groups", (6337, Some(3653753444), 2953697890)),
+            ("guys", (6337, Some(2244746503), 245441638)),
+            ("leaders", (3843, Some(132536350), 2318817310)),
+            ("cities", (6436, Some(1233034360), 3465256034)),
+            ("items", (6690, Some(1388127288), 1411195968)),
+            ("goods", (6580, Some(498119192), 532722208)),
+            ("world", (6337, Some(2395569761), 3726343637)),
+        ],
+        over: None,
+    };
+
+    /// **Item 5522's file scores as pinned** (run2866), held as a
+    /// battery's row is ([`held_verdict`](crate::diff::held_out::held_verdict)):
+    /// the whole lines and the first parting are asserted, the later
+    /// partings printed.
+    #[test]
+    fn the_orders_file_scores_as_pinned() {
+        use crate::diff::held_out::{First, held_verdict};
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let golden =
+            std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default()).join("ron-golden");
+        let file = crate::testenv::experiment(&golden.join("recordings"), FILE);
+        let take = crate::testenv::experiment(&golden, "run2866/map-7/rontrace.log");
+        let (Some(file), Some(take)) = (file, take) else {
+            eprintln!("skipping: no {FILE} or no run2866 take");
+            return;
+        };
+        let score = crate::checksum::playback::compare_until(inst.root(), &file, &take, None)
+            .expect("the file scores");
+        let first: Vec<First> = crate::checksum::CHECKSUM_LINES
+            .iter()
+            .zip(&score.first)
+            .filter_map(|(l, f)| f.map(|f| (l.0, f)))
+            .collect();
+        let got = (score.states, score.agreed, first, score.over);
+        eprintln!("ORDERS FILE run2866: {got:?}");
+        let (fails, drift) = held_verdict(&TAKE, &got);
+        for d in &drift {
+            eprintln!("ORDERS FILE DRIFT: {d} (printed, not held)");
+        }
+        assert!(fails.is_empty(), "{}", fails.join("; "));
+        let parts = TAKE.first.iter().map(|f| f.1.0).min();
+        assert!(parts > Some(FOUND.0), "past {FOUND:?}, as found");
+    }
+
     /// The file's name under `~/ron-golden/recordings`.
     const FILE: &str = "item5522-orders-24000.rcx";
     const FRAMES: i32 = 24_000;
 
-    /// **Every kind acts in ours** ([`ACTS`]), and the minted file carries
-    /// them ([`SENT`]). `RON_ORDERS_OUT=<dir>` mints the file there, never
-    /// over one.
+    /// The filed mint's packages past its frame-0 one, its close left out.
+    fn filed_orders(rec: &crate::recgame::RecGame) -> Vec<Order> {
+        rec.packages[1..]
+            .iter()
+            .filter(|p| !p.data.is_empty())
+            .map(|p| (p.frame, p.play, crate::commands::decode(&p.data).unwrap()))
+            .collect()
+    }
+
+    /// **Every kind of the filed mint acts in ours** ([`ACTS`]), and the
+    /// file carries them ([`SENT`]). The packages are read off the file, as
+    /// a battery's are, never walked again: the rule reads our own game's
+    /// state, and a mechanic built since the mint (item 5537's peace on
+    /// 2,480) sends the walk elsewhere, while the original has played this
+    /// file.
     #[test]
     fn every_order_acts() {
         let Some(inst) = crate::testenv::install() else {
             return;
         };
-        let Some(mut rec) = draft() else {
-            eprintln!("skipping: no row 109 file");
+        let dir = std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default())
+            .join("ron-golden/recordings");
+        let Some(file) = crate::testenv::experiment(&dir, FILE) else {
+            eprintln!("skipping: no {FILE}");
             return;
         };
+        let rec = crate::recgame::read(&file.to_string_lossy()).expect("the filed mint");
+        let lobby = draft();
+        assert!(
+            lobby.is_none_or(|d| d.options == rec.options),
+            "the file's lobby is the draft's"
+        );
+        let orders = filed_orders(&rec);
+        let sent = (orders.len(), crate::diff::held_fought::war_digest(&orders));
+        assert_eq!(sent, SENT, "the file's packages");
+        let loaded = crate::load::load(&inst).unwrap();
+        let got = effects(&inst, &loaded, &rec, &orders, &KINDS, FRAMES);
+        let mut acts = Vec::new();
+        for kind in KINDS {
+            let e = got.iter().find(|e| e.kind == kind);
+            let e = e.unwrap_or_else(|| panic!("{kind}: not carried"));
+            eprintln!("ORDER EFFECT {e:?}");
+            let parted = e.parted.as_ref().map(|p| p.0);
+            acts.push((kind, e.packages, e.first, parted.unwrap_or(-1)));
+        }
+        for a in &acts {
+            eprintln!("ACT {a:?},");
+        }
+        assert_eq!(acts, ACTS, "each kind's effect");
+    }
+
+    /// **The rule walked on our game now, and minted**: `RON_ORDERS_OUT=<dir>`
+    /// names where, never over a file.
+    #[test]
+    #[ignore = "a mint: RON_ORDERS_OUT names the directory"]
+    fn the_rule_mints_a_file() {
+        let out = std::env::var_os("RON_ORDERS_OUT").expect("RON_ORDERS_OUT");
+        let inst = crate::testenv::install().expect("the install");
+        let mut rec = draft().expect("row 109's file");
         let loaded = crate::load::load(&inst).unwrap();
         let built = crate::checksum::playback::recording_start(&loaded, &rec);
         let last = TWENTY_SEVENTH_ROUND_LAST;
@@ -704,45 +820,11 @@ mod tests {
             |f, s| every_order(s, f, capital, &built.type_index),
         );
         assert_eq!(w.over, None, "our game runs to the file's end");
-        let got = effects(&inst, &loaded, &rec, &w.orders, &KINDS, FRAMES);
-        let mut acts = Vec::new();
-        for kind in KINDS {
-            let e = got.iter().find(|e| e.kind == kind);
-            let e = e.unwrap_or_else(|| panic!("{kind}: not carried"));
-            eprintln!("ORDER EFFECT {e:?}");
-            let parted = e.parted.as_ref().map(|p| p.0);
-            acts.push((kind, e.packages, e.first, parted.unwrap_or(-1)));
-        }
-        let sent = (
-            w.orders.len(),
-            crate::diff::held_fought::war_digest(&w.orders),
-        );
-        for a in &acts {
-            eprintln!("ACT {a:?},");
-        }
-        eprintln!("SENT ({}, {:#018x})", sent.0, sent.1);
-        assert_eq!(acts, ACTS, "each kind's effect");
-        assert_eq!(sent, SENT, "the rule's packages");
-
         let leader = crate::commands::decode(&rec.packages[0].data).expect("frame 0")[0].clone();
         rec.packages = crate::recgame::minted_packages(leader, &w.orders, FRAMES).expect("mints");
-        let bytes = crate::recgame::write(&rec);
-        if let Some(out) = std::env::var_os("RON_ORDERS_OUT") {
-            let path = std::path::Path::new(&out).join(FILE);
-            let mut f = std::fs::File::create_new(&path).expect("an unused path");
-            std::io::Write::write_all(&mut f, &crate::recgame::write_gz(&rec)).unwrap();
-            eprintln!("wrote {}", path.display());
-        }
-        let dir = std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default())
-            .join("ron-golden/recordings");
-        let Some(file) = crate::testenv::experiment(&dir, FILE) else {
-            eprintln!("skipping the file: no {FILE}");
-            return;
-        };
-        let filed = crate::recgame::read(&file.to_string_lossy()).expect("the filed mint");
-        assert!(
-            crate::recgame::write(&filed) == bytes,
-            "{FILE} is the rule's, byte for byte"
-        );
+        let path = std::path::Path::new(&out).join(FILE);
+        let mut f = std::fs::File::create_new(&path).expect("an unused path");
+        std::io::Write::write_all(&mut f, &crate::recgame::write_gz(&rec)).unwrap();
+        eprintln!("wrote {}: {} packages", path.display(), w.orders.len());
     }
 }
