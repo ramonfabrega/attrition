@@ -2276,14 +2276,11 @@ these two.
   `−min(ask, k's WEALTH)`. Then the commit, `agendas[k] |= 8` and the
   store. **`seed` is `Game::info.seed`** (`Game+0x10`, the lobby's
   `(int)seed`, 12345 on run1646), which `Setup::build_game` gives
-  `game_random` and does not change; the crate reads `Sim::game_seed`, the
-  world seed drawn from it (7236 there). Not yet mended (item 4331's
-  journal): the French `local_40` on the human is 6000 in theirs and 7800
-  here, so ours cannot demand on 6080.
+  `game_random` and does not change (`Sim::info_seed`, item 4387).
 
-**What a computer says of its own** (item 5537; `6c0a2e`–`6c15e8`, read in
-the listing). With nothing committed to `me`, no proposal standing and
-`aggression[k]` (+0x210) 0, past the top scorer's alliance, in order:
+**What a computer says of its own** (item 5537; `6c0a2e`–`6c15e8`). With
+nothing committed to `me`, no proposal standing and `aggression[k]` (+0x210)
+0, past the top scorer's alliance, in order:
 
 1. **An alliance**, at peace and not allied: war allowed; `frame >= ((7·me +
    seed) % 15 + 15)·900` (the 15 is `[ebp−0xb0]`, written once at
@@ -2362,49 +2359,23 @@ past frame 0; built by item 4331 as `Sim::action_declare`'s step 7); the Russian
 (`6f8026`, `find_target+0x167b`, after the fifth city score), the forts
 pass of `docs/ARMY.md` §12 that this crate ~~keeps as a seam~~ **builds
 since item 4341**: the walk's word moved 5496 → 5622, ours 187 → 171 draws
-on 5496 against theirs' 171, index 5 `+0x167b` on both. **The seed is
-still open** (item 4341 landed the forts pass alone, past 200 k): this
-section's `local_40` reads the game info's seed (`Game+0x10`, 12345 on
-run1646, which `Setup::build_game` hands to `game_random` and leaves),
-and the crate reads `Sim::game_seed`, the world seed drawn from it (7236),
-so the French plan on the human falls on 7800 here against 6000 there;
-the animation's `game_seed` readers mean the world seed and stay. ~~On 5622
+on 5496 against theirs' 171, index 5 `+0x167b` on both. **The seed
+was mended by item 4387** (`Sim::info_seed`). ~~On 5622
 the walk parts first elsewhere: ours 123 draws to theirs' 132, index 0
 ours `Unit::do_move+0xe84`, theirs `PathFinder::astar_path+0x1697`.~~
 **Moved by item 4354 to 5668**: 5622's parting was army `2/1`'s target,
 chosen on 5496 (`docs/ARMY.md` §12's raid-1 level arm read a seam's
 score; run1655b's packet). On 5668 ours 112 draws to theirs' 129, index
 3 ours `Guy::set_anim+0x97a < Guy::move`, theirs `Unit::do_move+0xe84`.
-The seed is still open: item 4354 took the muster act alone, past 200 k.
-**Item 4360 read 5668 back to 5667, word unmoved**: the delta is 16
-`Unit::do_move+0xe84` grid rolls (theirs 20, ours 4) and one
-`Guy::inc_time` set_anim. Theirs' twenty world searches are the French
-navy `1/2`'s submarines and `1/62`–`1/64` of army `1/1`, bound for the
-Russian side (about c56,32 and c47,44); ours re-sends both French armies
-home to `1/2000`. Both re-tick on 5667 through `Armies::emergency`,
-raised by the Russian nuke's hit on the French capital
-(`Object::take_damage < Object::do_damage < Nuke::do_damage`), with
-`find_target`'s 26 draws equal; theirs' tail then stamps the Russians
-(`frame_attacked` 5626 → 5667, the French `attack_stamp[2]`,
-`raid_stamp[2]`, `ally_stamp[2]` 0 → 5667, run1655's `LEADERDATA` on
-5668) and ours stamps no one. ~~Which score parts is not read
-(`docs/ARMY.md` §18): it takes a packet at 5667.~~ **Read by item 4374
-on run1667's packet at 5667, word unmoved**: no score term parts. The
-parting is **which building the nuke strikes first**. `Ammo::do_damage`
-on the Russian missile (`2/97`, `TI` 316) under `step4.py`, theirs' seed
-poked, spends theirs' 13 `find_target` draws for army `1/1` exactly. Its
-building arm walks the cell spiral from the point's cell (24, 45), and
-the first entry is `1/2033`, city `1/2015`. Its take writes that city
-`|= 0xe` and raises `Armies::emergency` inside the same `do_damage`,
-before the capital `1/2000` (cell (24, 53)) is reached. So
-`find_target` sees `1/2000` untroubled (42) and `1/2015` at 4,830, and
-takes `2/2057` at 25,525, which is ours' own Russian figure.
+**Items 4360 and 4374 read 5668 back to the Russian nuke of 5667**, word
+unmoved (their entries in the journal): no score term parts, only which
+building the blast strikes first.
 **Item 4377 moved the word to 5677.** The ring is theirs now
 (`Sim::nuke_ring_cells`: `MOVE_441` outward, each cell's chain head
 first). Ours' blast centre was wrong, though: the silo strike skipped the
 forts and wonders loops (`Object::do_launch` `650150..65052c`), so on 5517
 `2/2035` aimed at `1/2000` (104,166) where theirs aimed at the wonder
-`1/2033` (1000 ×10 ×100 / 6 = 166,666). The seed is still open.
+`1/2033` (1000 ×10 ×100 / 6 = 166,666).
 
 ## 8.3 In the crate
 
