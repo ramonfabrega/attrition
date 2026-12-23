@@ -133,6 +133,8 @@ pub const SITES: &[(u32, Option<u32>, &str)] = &[
         None,
         sim::leaders::diplomacy::SITE_REFUSAL_COIN,
     ),
+    // The peace's gift, its call at `6c1009`, read `% 6` (item 5571).
+    (0x006c_100e, None, sim::leaders::diplomacy::SITE_GIFT_START),
     // The computer's own alliance to the top scorer: its coin at the call
     // `6c0980`, read `and $0x80000001`, before the human test (item 4496).
     (0x006c_0985, None, sim::leaders::diplomacy::SITE_ALLY_COIN),

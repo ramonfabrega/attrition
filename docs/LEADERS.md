@@ -1942,8 +1942,8 @@ sim reader.
   ~~The third parties' hire arms~~ (6bdd57 cannot pass; 6bdd87 is
   `Sim::ally_left_the_hire`, item 5547). **SEAMs** left: style
   7's alliance gate, ~~the computer's own proposals past the top scorer's~~
-  the computer's own alliance at peace and its peace's gift (item 5537
-  carries the rest, §8.2, `Sim::own_proposals`; item 4496 the top scorer's,
+  the computer's own alliance at peace (items 5537 and 5571
+  carry the rest, §8.2, `Sim::own_proposals`; item 4496 the top scorer's,
   `Sim::top_scorer_alliance` in
   `leaders/diplomacy/alliance.rs`, its draw at 6c0980 and its emitter), the
   ~~`6c035d` arm, the demand arm~~ (`Sim::refuse_or_declare`, item 5558;
@@ -2301,10 +2301,15 @@ nothing committed to `me`, no proposal standing and `aggression[k]` (+0x210)
    a noted rival or scores at least both. The proposal (`6c0d8b`–
    `6c0f45`) is a SEAM; its gate is `Sim::own_alliance_wanted`.
 2. **A peace**, at war (`6c0fa1`): `action_clear_all`, `action_treaty(me, k,
-   1)`, `k.got_diplo_message = frame`, `agendas[k] |= 8`,
-   `action_respond(me, k, 1)`. SEAM: past frame 8,999 while `weak[k]`
-   (+0x250) it offers goods first (`6c0fdb`–`6c10f5`), and **draws**
-   `game_random` at `6c1009`, so a game that enters it parts on the stream.
+   1)`, the gift, `k.got_diplo_message = frame`, `agendas[k] |= 8`,
+   `action_respond(me, k, 1)`. **The gift** (`6c0fdb`–`6c10f5`, item 5571,
+   `Sim::own_peace_gift`), from frame 9,000 while `weak[k]` (+0x250): the
+   size is `(k's Commerce + 1 + 2·the ages me trails k by)·100`, at least
+   100 (`data_encrypted` +0xf0 and +0xdc); one draw of `game_random`
+   (`6c1009`, `% 6`) is the good the walk starts from; over the six goods
+   once round, not KNOWLEDGE, each usable by both and of which `me` holds
+   100 or more, `action_offer(me, k, r, ·)` gives all that is left where the
+   stock covers it and ends the walk, else the stock's whole hundreds.
 3. **The peace's one message** (`6c13ad`): not at war, not allied both ways,
    `agendas[k] & 0x48` 0, and `k.got_diplo_message` 0 or at least 0x2a3
    frames old: `agendas[k] |= 0x40`, `k.got_diplo_message = frame`. The text

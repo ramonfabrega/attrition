@@ -420,6 +420,83 @@ fn a_computer_at_war_without_aggression_asks_for_peace() {
     assert_eq!(sim.ai.ai[2].got_diplo_message, 1_456);
 }
 
+/// The peace of who=1 to who=2 at `frame`, both computers at war, `weak`
+/// of it, the walk's first good forced to `start`: the goods given, and
+/// whether the stream moved by one draw.
+fn gifted(frame: i64, weak: i32, start: i32, set: &dyn Fn(&mut Sim)) -> ([i32; 6], bool) {
+    let mut sim = at_peace();
+    sim.set_diplo(1, 2, 0);
+    sim.frame = frame;
+    sim.ai.ai[1].weak[2] = weak;
+    sim.economy.ledgers[1].bucket = [5_000; 6];
+    set(&mut sim);
+    while { sim.rng }.roll() % 6 != start {
+        sim.rng.roll();
+    }
+    let (still, mut once) = (sim.rng.seed, sim.rng);
+    once.roll();
+    sim.offers_arm(1, 2, false, Rivals::default());
+    let (mine, its) = (sim.leaders.tribute[1].dip[2], sim.leaders.tribute[2].dip[1]);
+    assert_eq!(
+        (mine.treaty, its.treaty, mine.agree, its.agree),
+        (1, 1, 1, 0)
+    );
+    assert_eq!(its.offers, mine.offers.map(|o| -o), "both records");
+    assert_eq!(
+        sim.leaders.tribute[1].tributes, mine.offers,
+        "the commit moves what is given"
+    );
+    let drew = sim.rng.seed == once.seed;
+    assert!(drew || sim.rng.seed == still, "one draw or none");
+    (mine.offers, drew)
+}
+
+/// **The peace's gift** (item 5571, run2905: seat 6 to seat 3 on 10,656;
+/// `6c0fbe`–`6c10f5`): from frame 9,000, to a target I am weak against.
+/// One draw picks the good the walk starts from; the size is a hundred for
+/// each of the target's Commerce levels and one more, and two hundred for
+/// each age I trail it by. A good with less than the size in stock gives
+/// its whole hundreds and the walk goes on; Knowledge, a good either of us
+/// cannot use and one under a hundred in stock are passed over.
+#[test]
+fn a_peace_asked_of_a_stronger_leader_past_frame_9000_brings_goods() {
+    const COMMERCE: usize = crate::tech::Line::Commerce.index();
+    let none = |_: &mut Sim| {};
+    // The gate: the frame, and `weak`.
+    assert_eq!(gifted(8_999, 1, 0, &none), ([0; 6], false));
+    assert_eq!(gifted(9_000, 0, 0, &none), ([0; 6], false));
+    assert_eq!(gifted(9_000, 1, 0, &none), ([100, 0, 0, 0, 0, 0], true));
+    // The start is the draw's, and Knowledge is not given.
+    assert_eq!(gifted(9_000, 1, 2, &none), ([0, 0, 100, 0, 0, 0], true));
+    assert_eq!(gifted(9_000, 1, 3, &none), ([0, 0, 0, 0, 100, 0], true));
+    // The size: the target's Commerce, and the ages I trail; not a lead.
+    let size = |its: i32, mine: i32, ages: [i32; 2]| {
+        gifted(9_000, 1, 0, &move |sim: &mut Sim| {
+            sim.tech[2].epoch[COMMERCE] = its;
+            sim.tech[1].epoch[COMMERCE] = mine;
+            (sim.tech[1].ages, sim.tech[2].ages) = (ages[0], ages[1]);
+        })
+        .0[0]
+    };
+    assert_eq!(size(3, 5, [2, 2]), 400);
+    assert_eq!(size(3, 0, [1, 3]), 800);
+    assert_eq!(size(3, 0, [3, 1]), 400);
+    // The walk: 250 gives 200, 99 and a good it cannot use nothing, and the
+    // rest comes off the next, round the end.
+    let walked = gifted(9_000, 1, 4, &|sim: &mut Sim| {
+        sim.tech[2].epoch[COMMERCE] = 4;
+        sim.economy.ledgers[1].bucket = [99, 5_000, 5_000, 5_000, 250, 5_000];
+        sim.economy.holdings[2].available[5] = false;
+        sim.economy.holdings[1].available[1] = false;
+    });
+    assert_eq!(walked, ([0, 0, 300, 0, 200, 0], true));
+    // Nothing to give: the peace is asked with nothing, the draw spent.
+    let poor = gifted(9_000, 1, 0, &|sim: &mut Sim| {
+        sim.economy.ledgers[1].bucket = [99; 6];
+    });
+    assert_eq!(poor, ([0; 6], true));
+}
+
 /// who=2 demands 600 food of who=1, both computers at peace and not
 /// allied, and commits: run2879's slots 7 and 2 on 5,681.
 fn demanded() -> Sim {
