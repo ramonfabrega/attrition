@@ -26,6 +26,7 @@ WHOLE = b'BEGIN GAME\n BEGIN FRAME 1\n  value 1\n END FRAME 1\n'
 # (file, raw opens, what they open). Every other dump reader under
 # tools/gamelog calls `dumpfile.open_dump` or `dumpfile.size`.
 READERS = {
+    'filerun.py': (1, "the take's receipt.json, a JSON file; the dump itself is linked and never read"),
     'bindkey.py': (4, "the install's playerprofile.xml and the player's profile"),
     'checkini.py': (2, 'an INI, read and written'),
     'console.py': (3, "the install's strings and two decompiled functions"),
