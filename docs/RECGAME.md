@@ -18318,6 +18318,8 @@ not the logs, most of which are cold. A take scored after it was written is red,
 
 ### 214.4 The 52 no scored game enters
 
+*Twenty-four of them stand in the thirty-ninth's files, declared and untaken (§223).*
+
 "Arm" is `input::Stream`'s: whether a package of the kind reaches the simulation. "Mints" is the client's.
 
 | sort | handlers | in ours |
@@ -18391,7 +18393,8 @@ is the twin of §215.2.
 - **`trade` was carried by luck.** A free Caravan takes an open pair within a few frames, and the rule asked on one frame
   of 600: a walk with the six sent none in 38 rounds, each pair refused. It now asks every frame past 80 until one is
   sent, once a round: 9 routes, the first on 10,084.
-- **The ten `siege_attack`s that walk** are groups whose one siege unit is an MLRS (`TypeIndex` 273).
+- **The ten `siege_attack`s that walk** are groups whose one siege unit is an MLRS (`TypeIndex` 273). ~~The type~~ The
+  state decides: on other lobbies an MLRS attacks and another type walks (§223.3).
 
 **`siege_attack` on the original's own state** (`tools/recomp/siege_attack.py`): the function entered whole on run1007b's
 group 65, slot 1's, 2 siege (97 and 99) and 30 others, at building 0/2000. Its two callees are read at their entry.
@@ -18806,12 +18809,100 @@ A stub the pass lands so two rows' sections never touch adjacent lines
 words and edits nothing here; the item's worker renames the heading and
 writes the section in the stub's place.
 
-## 223. Reserved for the next item on the parity track
+## 223. The thirty-ninth: the human who gives every order, on eight lobbies
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+*Item 5531, 2026-12-23: a declaration, its mint and its predictions. The battery is `diff::held_thirty_ninth`, the rule
+`diff::held_orders` whole (§214.7, §215). **The original has played none of the eight**: every effect here is ours'.*
+
+**The count: the handlers a scored game enters are 32 of 83, and with these files 56**, by
+`the_thirty_ninth_s_files_enter_each_kind_by_its_arm`. The booking's 31 was read before the thirty-eighth's `resign`
+was scored.
+
+### 223.1 The lobbies
+
+Lobby `k` is row `ORDER_ROW0 + k`, run `run2890 + k`, each reserved until the pass takes it. All eight are the sweep's
+base page on the Huge map with eight seats, `VICTORY` 0, held against `VICTORY` 2's sweep page and file with only the
+named settings and the teams moved. No earlier declared game has any of the eight's settings.
+
+| row | `TEAM_STYLE` | `MAP_STYLE` | age | resources | `DIFFICULTY` | teams, by seat | slot 0's allies | `sea_map` |
+|---|---|---|---|---|---|---|---|---|
+| 2024 | 0 | 14 Great Lakes | 7 | 7 | 0 | 0 0 1 1 2 2 3 3 | 1 | 1 |
+| 2025 | 8 | 18 East Indies | 7 | 7 | 0 | 0 1 0 1 2 3 2 3 | 2 | 3 |
+| 2026 | 11 | 9 Himalayas | 7 | 7 | 1 | 0 0 0 0 1 1 1 1 | 1, 2, 3 | 0 |
+| 2027 | 0 | 12 Mediterranean | 6 | 7 | 1 | 0 1 1 0 0 1 1 0 | 3, 4, 7 | 1 |
+| 2028 | 8 | 10 Southwest Mesa | 6 | 7 | 2 | 0 0 1 1 2 2 3 3 | 1 | 0 |
+| 2029 | 11 | 22 British Isles | 6 | 7 | 1 | 0 1 0 1 2 3 2 3 | 2 | 3 |
+| 2030 | 0 | 6 Old World | 3 | 1 | 0 | 0 1 0 1 0 1 0 1 | 2, 4, 6 | 0 |
+| 2031 | 11 | 16 New World | 5 | 1 | 1 | 0 0 1 1 0 0 1 1 | 1, 4, 5 | 3 |
+
+- **The three styles are one game in ours**, so 8 and 11 differ from 0 by the row's map, age and teams alone. What they
+  part in the original is what the takes are for. The teams are dealt as declared: `init_teams` deals only a seat that asks
+  for it.
+- **Nobody opens at war**: slot 0 is at peace with every seat not its ally, so each war is declared.
+- The New World builds at 100 by 100, the other seven at 90 by 90.
+
+### 223.2 The predictions
+
+| row | packages beyond the building human's | ours' end |
+|---|---|---|
+| 2024, 2027, 2028, 2029, 2031 | 829, 837, 699, 837, 461 | not over at 24,000, nobody defeated |
+| 2025 | 790 | 10,893: slots 4 and 6, one team, win by the wonder (type 1); the human among the losers |
+| 2026 | 784 | 10,380: slots 4 to 7, the other team, win by the wonder (type 1); the human's team loses |
+| 2030 | 519 | not over; slots 5 and 7 conquered (type 0) |
+
+Rows 2025's and 2026's files hold the orders past that end too, for the original to play on if it does.
+
+**The arms, in packages up to ours' end** (`THIRTY_NINTH_ARMS`, read off each file played back). A dash is a kind the rule
+never sent there.
+
+| kind | the arm | 2024 | 2025 | 2026 | 2027 | 2028 | 2029 | 2030 | 2031 |
+|---|---|---|---|---|---|---|---|---|---|
+| `patrol` | given | 35 | 14 | 14 | 35 | 35 | 35 | 23 | 28 |
+| `form` | the patrol kept, formed | 33, 2 | 14, 0 | 13, 1 | 35, 0 | 33, 1 | 35, 0 | 23, 0 | 28, 0 |
+| `halt` | every order dropped | 35 | 14 | 13 | 35 | 34 | 35 | 24 | 28 |
+| `attack_ground` | the ground arm | 36 | 15 | 14 | 36 | 35 | 36 | - | 4 |
+| `alarm` | the bell, the all-clear | 5, 2 | 2, 1 | 2, 1 | 5, 2 | 6, 1 | 6, 1 | 5, 2 | 5, 2 |
+| `recall` | the rally cleared | 7 | 3 | 3 | 7 | 7 | 7 | 7 | 7 |
+| `trade` | a route given | 7 | 3 | 6 | 26 | 11 | 11 | 8 | - |
+| `launch_patrol` | a plane sent, none ready | 7, 25 | 2, 9 | 4, 6 | 5, 27 | - | 5, 27 | - | - |
+| `flight` | a plane sent, none ready | 5, 27 | 2, 9 | 2, 8 | 0, 32 | - | 0, 32 | - | - |
+| `treaty` | asked | 28 | 12 | 11 | 28 | 28 | 28 | 24 | 12 |
+| `tribute` | offered | 9 | 4 | 4 | 9 | 9 | 9 | 7 | 1 |
+| `accept` | committed | 27 | 10 | 10 | 27 | 27 | 27 | 21 | 3 |
+| `demand_tribute`, `clear_tributes`, `clear_all` | offered; cleared | 10 | 5 | 4 | 10 | 10 | 10 | 10 | 10 |
+| `propose_attack` | asked | 9 | 3 | 3 | 9 | 9 | 9 | 7 | 1 |
+| `reject` | withdrawn, refused (code 2) | 9, 9 | 3, 3 | 3, 3 | 9, 9 | 9, 9 | 9, 9 | 7, 8 | 1, 1 |
+| `declare` | war, refused | 9, 0 | 4, 0 | 2, 0 | 6, 0 | 9, 0 | 9, 0 | 0, 8 | 1, 8 |
+| `chat_set` | a status changed | 38 | 17 | 16 | 38 | 38 | 38 | 38 | 38 |
+| `ping` | an ally's army sent, nobody | 36, 0 | 15, 0 | 14, 0 | 36, 0 | 36, 0 | 35, 1 | 24, 3 | 4, 0 |
+| `eject_all` | the garrison sent out | 4 | 3 | 3 | 6 | 8 | 4 | 6 | 6 |
+| `scramble` | a plane sent | 8 | 3 | 3 | 5 | - | 7 | - | - |
+| `stop_spell` | a cast stopped | 38 | 17 | 16 | 38 | 38 | 38 | 38 | 38 |
+| `siege_attack` | the siege attacks, it walks up | 16, 9 | 6, 0 | 5, 0 | 12, 3 | - | 20, 5 | - | - |
+
+**Every kind acts on three files or more**, `flight` on exactly three. Rows 2024 to 2026 hold all 24 kinds acting.
+
+### 223.3 A siege unit that walks is no question of its type
+
+§214.7 found its ten walking `siege_attack`s all to be groups of one MLRS (`TypeIndex` 273). On these files, by a probe of
+each group's siege units and their orders once the package has landed:
+
+| siege type | rows | packages | all attack | all walk |
+|---|---|---|---|---|
+| 273, the MLRS | 2024, 2025, 2026 | 36 | 27 | 9 |
+| 271, the Howitzer | 2027, 2029 | 40 | 32 | 8 |
+
+Within a package every siege unit does the same. **So both types do both, and the state decides**; which state was not
+read. `THIRTY_NINTH_MLRS` names the 36 packages by frame, for the takes.
+
+### 223.4 What is not established
+
+- **What the original does on any of the eight**, the styles 8 and 11 first of all.
+- **An alliance ended by an order is reached by no row.** Each lobby holds an ally, but the rule declares war on a seat at
+  peace and never on the ally. The next rule's.
+- **Why `declare` is refused** on row 2030 (eight of eight) and on row 2031 (eight of nine). They are the two rows on
+  standard resources, so its price is the guess; it was not read.
+- Why no plane is ready for a `flight` on rows 2027 and 2029, where a `launch_patrol` finds one.
 
 ## 224. Reserved for the next item on the parity track
 
