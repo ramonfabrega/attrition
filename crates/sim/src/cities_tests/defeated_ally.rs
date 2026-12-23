@@ -49,3 +49,36 @@ fn a_defeated_ally_s_wonder_counts_in_a_wonder_s_price() {
         assert_eq!((live, defeated, unseated), (1, 1, 0), "built {built}");
     }
 }
+
+/// **A taken city's hand-over asks whether the captor is in play, never the
+/// founder or the race it goes to** (`Leader::defeat_by@006d1c80:95`,
+/// `:114`): the loser 0's city, founded by the captor 1's ally 2 or of its
+/// race, goes to 2 with 2 defeated, and stays with 1 once 1 itself is.
+#[test]
+fn a_fallen_leader_s_city_asks_the_captor_s_bit_for_its_allied_founder() {
+    for by_race in [false, true] {
+        for (out, taker) in [(None, 2), (Some(2), 2), (Some(1), 1)] {
+            let (mut sim, t) = three_seats();
+            let (b, c) = city_at(&mut sim, &t, 0, 32, 32);
+            let pos = sim.buildings[b].pos;
+            if by_race {
+                sim.cities.cities[c].race = Some(2);
+            } else {
+                sim.cities.cities[c].founder = 2;
+            }
+            if let Some(w) = out {
+                sim.leaders.defeated[w] = true;
+            }
+            sim.frame = 2000;
+            sim.defeat(0, crate::leaders::endgame::DEFEAT_CONQUEST, Some(1));
+            let held: Vec<Player> = sim
+                .cities
+                .cities
+                .iter()
+                .filter(|c| c.alive && c.pos == pos)
+                .map(|c| c.owner)
+                .collect();
+            assert_eq!(held, [taker], "race {by_race}, {out:?} defeated");
+        }
+    }
+}
