@@ -18089,9 +18089,17 @@ type 0 there is the last unit's.
   `race == who` at `City::close@00737550:89`, a city *assimilated* to its owner:
   one taken and not yet assimilated costs nothing, the last one too.
 - **A Forbidden City closed under 3** (`Build::close@00628980:395`-`:424`): the
-  owner loses every live city it founded, holder by holder.
+  owner loses ~~every live city it founded~~, holder by holder, **each live
+  city it founded in the holder's slots below the holder's city count** (item
+  5528, run). The bound is `city_num` (`+0x3f8`, `[edx]` at `62903b` and
+  `629079`) over slots, where `find_capital` and `defeat_by` walk to
+  `city_mark` (`+0x408`): a dead low slot hides the high ones. The count is
+  read again at each step.
 - **The last unit**: `+0x93c` and the city count at 0, no captor. It asks
-  nothing of a leader already defeated, and a decoy's close asks it too.
+  nothing of a leader already defeated, and a decoy's close asks it too. **A
+  spent missile's close asks it as any other** (item 5528, `Unit::close` run
+  whole on a V2, `tools/emu/missile_close.py`, eight rows): it is ours'
+  `close_count` now, which `missile_dies` had half copied.
 - **The Tech Race**, with its grant in peace (`Build::queue_up@00620f40:163`-
   `:173`): while the rush rules bar war the ending age is gained as it is
   queued, ahead of the price and of `could_queue`.
