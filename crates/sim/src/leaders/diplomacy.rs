@@ -259,6 +259,22 @@ impl Sim {
             }
         }
         self.leaders.agendas[me][t] = agenda & !4;
+        if std::env::var("P5547").is_ok() && (5675..=5683).contains(&frame) {
+            eprintln!(
+                "P5547 f{frame} me{me} t{t} forced{forced} ag{agenda:#x} diplo{}/{} dip{:?} theirs{:?} \
+                 score{}/{} human{} msg{} timer{} above{:?}",
+                self.diplos(me, t),
+                self.diplos(t, me),
+                self.leaders.tribute[me].dip[t],
+                self.leaders.tribute[t].dip[me],
+                self.leaders.score[me].score,
+                self.leaders.score[t].score,
+                self.cities.nation[t].human,
+                self.ai.ai[t].got_diplo_message,
+                self.is_victory_timer(),
+                self.score_rank(me),
+            );
+        }
 
         let age_gap = self.tech[me].ages - self.tech[t].ages;
         let flags = self.ai.ai[me].player_flags;
