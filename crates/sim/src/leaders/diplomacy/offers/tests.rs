@@ -505,7 +505,10 @@ fn the_refusal_draws_only_at_a_peace_i_want_to_end() {
     assert!(refused(&|s| s.leaders.at_war[1][2] = true));
     assert!(refused(&|s| s.leaders.at_war[2][1] = true));
     assert!(refused(&|s| s.set_diplo(1, 2, 2)));
-    assert!(!refused(&|s| s.leaders.allied[1][2] = true), "one side allied");
+    assert!(
+        !refused(&|s| s.leaders.allied[1][2] = true),
+        "one side allied"
+    );
     assert!(refused(&|s| s.ai.lobby.rush_rules = 5));
 }
 
