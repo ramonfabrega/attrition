@@ -12,5 +12,6 @@ pub(crate) mod map;
 pub(crate) mod modal;
 pub(crate) mod mouse;
 pub(crate) mod orders;
+pub(crate) mod page;
 pub(crate) mod scene;
 pub(crate) mod strip;
