@@ -2886,7 +2886,6 @@ const UNSCANNED_SEAMS: &[(&str, usize)] = &[
     ("crates/rondata/src/input.rs", 1),
     ("crates/sim/src/ai/ai_census.rs", 1),
     ("crates/sim/src/air.rs", 1),
-    ("crates/sim/src/air/airbase.rs", 1),
     ("crates/sim/src/spells/cast.rs", 1),
     ("crates/sim/src/movement/collide.rs", 1),
     ("crates/sim/src/combat/fight/acquire.rs", 1),

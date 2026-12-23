@@ -18019,7 +18019,7 @@ mint; the thirty-eighth's pages are items 5518 and 5521. The lines are
 reading-backed, held against the decompile export. Which
 ways have fired is read off ours' end of each closed game (`game_end::ENDS`),
 whose tick the original's receipt confirms and whose winner it does not. The
-declaration is held against the value sweep's own files. No game is taken yet.*
+declaration is held against the value sweep's own files.*
 
 **The ways** (`GameDaemon::process_victory@00730ef0`, over the 151 closed games
 of the thirty-six batteries):
@@ -18053,8 +18053,7 @@ of the thirty-six batteries):
 | economy | a leader's own income, no teams | `:713` | none: the thirty-eighth's |
 
 **The list is counted** (item 5510, `the_ways_to_an_end_are_counted`): 47 ways,
-31 of `process_victory` and 16 outside it. The 24 this section opened with was
-printed and never asserted, so deleting a way passed. Eight of the 31 are
+31 of `process_victory` and 16 outside it. Eight of the 31 are
 branches a finished game's end cannot tell (`UNFIRED`): the ties, a round put
 off, a later round by teams, and the wonder at once with one nation (`:141`).
 
@@ -18089,17 +18088,11 @@ type 0 there is the last unit's.
   `race == who` at `City::close@00737550:89`, a city *assimilated* to its owner:
   one taken and not yet assimilated costs nothing, the last one too.
 - **A Forbidden City closed under 3** (`Build::close@00628980:395`-`:424`): the
-  owner loses ~~every live city it founded~~, holder by holder, **each live
-  city it founded in the holder's slots below the holder's city count** (item
-  5528, run). The bound is `city_num` (`+0x3f8`, `[edx]` at `62903b` and
-  `629079`) over slots, where `find_capital` and `defeat_by` walk to
-  `city_mark` (`+0x408`): a dead low slot hides the high ones. The count is
-  read again at each step.
+  owner loses each live city it founded, holder by holder, **in the slots
+  below the holder's `city_num`** (item 5528, run): a dead one hides the last.
 - **The last unit**: `+0x93c` and the city count at 0, no captor. It asks
-  nothing of a leader already defeated, and a decoy's close asks it too. **A
-  spent missile's close asks it as any other** (item 5528, `Unit::close` run
-  whole on a V2, `tools/emu/missile_close.py`, eight rows): it is ours'
-  `close_count` now, which `missile_dies` had half copied.
+  nothing of a leader already defeated; a decoy's close asks it too, and a
+  spent missile's (item 5528, run: `tools/emu/missile_close.py`).
 - **The Tech Race**, with its grant in peace (`Build::queue_up@00620f40:163`-
   `:173`): while the rush rules bar war the ending age is gained as it is
   queued, ahead of the price and of `could_queue`.

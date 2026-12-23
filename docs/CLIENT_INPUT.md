@@ -11743,8 +11743,7 @@ One reading each, no record behind any.
 
 - **A trade's end, near or far, is open or not named**, else no order (`process_trade@00948b20:54`): `input::group_trade`.
 - **A strike on a non-ally** (`action_flight`, `6fbe61`) and **`can_attack_ground@0061db20`** ask `Game::war_allowed`. The
-  second lays no order before it and kills a standing one. **From an Airbase or a Silo the test exempts nobody** (item 5528):
-  `action_launch_flight@006fbfb0:294` asks it first, of every target (`docs/PRODUCTION.md`, "The choice").
+  second lays no order before it and kills a standing one. Off a base it exempts nobody (5528).
 - **`leader_options` is the 49th kind**: `rondata::prefs` builds it, where the scan did not look. The fresh profile's
   changes nothing, so the case is another's. `Sim::process_leader_options` pushes what changed (`@009441d0`).
 - **A route or a ground attack behind an inserted order is laid again** (`finish_insert@0070e620`, `0xf`, `0x17`).
