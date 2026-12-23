@@ -112,26 +112,20 @@ pub fn to_screen(size: (i32, i32), extent: (i32, i32), x: i32, y: i32) -> (f32, 
     )
 }
 
-/// **Minimap to world**: the world point at the screen point `(px, py)`,
-/// or `None` outside the quad: the right press's, held inside the map as
-/// `WorldMap::on_right_up@008c7050` holds its own.
-pub fn to_world(size: (i32, i32), extent: (i32, i32), px: f32, py: f32) -> Option<(i32, i32)> {
-    for tri in triangles(size) {
-        let [(a, ta), (b, tb), (c, tc)] = tri;
-        let det = (b.0 - a.0) * (c.1 - a.1) - (c.0 - a.0) * (b.1 - a.1);
-        let w1 = ((px - a.0) * (c.1 - a.1) - (c.0 - a.0) * (py - a.1)) / det;
-        let w2 = ((b.0 - a.0) * (py - a.1) - (px - a.0) * (b.1 - a.1)) / det;
-        let w0 = 1.0 - w1 - w2;
-        let eps = -1e-4;
-        if w0 >= eps && w1 >= eps && w2 >= eps {
-            let u = w0 * ta.0 + w1 * tb.0 + w2 * tc.0;
-            let v = w0 * ta.1 + w1 * tb.1 + w2 * tc.1;
-            let x = ((u * extent.0 as f32) as i32).clamp(0, extent.0 - 1);
-            let y = ((v * extent.1 as f32) as i32).clamp(0, extent.1 - 1);
-            return Some((x, y));
-        }
-    }
-    None
+/// The minimap's window in pixels: the `render_width` and `render_height`
+/// run1061's printed order names, of nine sizes tried
+/// (`docs/CLIENT_INPUT.md` §120.2).
+const WINDOW: (i32, i32) = (317, 159);
+
+/// **Minimap to world** (item 5557, `docs/CLIENT_INPUT.md` §127): the world
+/// point under the whole pixel `(x, y)`, through the minimap's own camera as
+/// `RenderWindow::mouse_to_xy_plane@007f16a0` reads it, not through the
+/// quad. Unbounded: `WorldMap::on_right_up@008c7050` refuses a release's
+/// off the map and `update_world_map@008d2ba0` holds the follow's to it,
+/// each its own.
+pub fn to_world(size: (i32, i32), extent: (i32, i32), x: i32, y: i32) -> (i32, i32) {
+    let [(_, top), _, _, (left, _)] = quad(size);
+    minimap_camera(extent).mouse_to_ground(WINDOW, x - left, y - top)
 }
 
 /// **The hit test's question** (item 5550): whether the pixel `(x, y)` is
@@ -150,33 +144,6 @@ pub fn on_quad(size: (i32, i32), x: i32, y: i32) -> bool {
         let near = (p.0 - c.0 * far) / b.0;
         near >= 0.0 && far >= 0.0 && near + far <= 1.0
     })
-}
-
-/// **The left press's point** (item 4581): the texcoord under `(px, py)`
-/// on the quad's plane, unbounded, as `RenderWindow::mouse_to_xy_plane`
-/// reads it off the minimap's camera, then held to `[0, extent]` each way
-/// as `WorldMap::update_world_map@008d2ba0` holds the camera's look-at.
-/// [`QUAD`] is a parallelogram to a pixel (its bottom 1069, not 1070), so
-/// the plane is the triangle's the texcoord falls in.
-pub fn to_world_held(size: (i32, i32), extent: (i32, i32), px: f32, py: f32) -> (i32, i32) {
-    let on = |k: usize| {
-        let [(a, ta), (b, tb), (c, tc)] = triangles(size)[k];
-        let det = (b.0 - a.0) * (c.1 - a.1) - (c.0 - a.0) * (b.1 - a.1);
-        let w1 = ((px - a.0) * (c.1 - a.1) - (c.0 - a.0) * (py - a.1)) / det;
-        let w2 = ((b.0 - a.0) * (py - a.1) - (px - a.0) * (b.1 - a.1)) / det;
-        let w0 = 1.0 - w1 - w2;
-        (
-            w0 * ta.0 + w1 * tb.0 + w2 * tc.0,
-            w0 * ta.1 + w1 * tb.1 + w2 * tc.1,
-        )
-    };
-    // The triangle the point's texcoord falls in, `v ≤ u` the first.
-    let (u, v) = on(0);
-    let (u, v) = if v > u { on(1) } else { (u, v) };
-    (
-        ((u * extent.0 as f32) as i32).clamp(0, extent.0),
-        ((v * extent.1 as f32) as i32).clamp(0, extent.1),
-    )
 }
 
 /// **The background's camera** (item 4581): straight down over the whole
@@ -1120,8 +1087,9 @@ pub(crate) mod tests {
         assert_eq!(refused, REFUSED);
     }
 
-    /// [`to_screen`] and [`to_world`] invert one another and put the
-    /// map's corners on [`QUAD`].
+    /// [`to_screen`] puts the map's corners on [`QUAD`], and [`to_world`]
+    /// takes its pixel back to within a pixel and a half of the point: the
+    /// quad draws and the camera answers, which is the original's own pair.
     #[test]
     fn the_quad_s_mapping_inverts() {
         let (size, extent) = (QUAD_FRAME, (46080, 46080));
@@ -1131,35 +1099,18 @@ pub(crate) mod tests {
         assert_eq!(r(to_screen(size, extent, 46080, 46080)), QUAD[2]);
         assert_eq!(r(to_screen(size, extent, 0, 46080)), QUAD[3]);
         for &(x, y) in &[(36960, 38496), (100, 45000), (23040, 23040), (45000, 300)] {
-            let (px, py) = to_screen(size, extent, x, y);
-            let (wx, wy) = to_world(size, extent, px, py).expect("inside");
+            let (px, py) = r(to_screen(size, extent, x, y));
+            let (wx, wy) = to_world(size, extent, px, py);
             assert!(
-                (wx - x).abs() <= 2 && (wy - y).abs() <= 2,
+                (wx - x).abs() <= 436 && (wy - y).abs() <= 436,
                 "({x}, {y}) → ({wx}, {wy})"
             );
         }
-        assert_eq!(
-            to_world(size, extent, 330.0, 912.0),
-            None,
-            "outside the quad"
-        );
-        // The held press: inside, the same point; outside, held to the map.
-        let (px, py) = to_screen(size, extent, 36960, 38496);
-        let (hx, hy) = to_world_held(size, extent, px, py);
-        assert!(
-            (hx - 36960).abs() <= 2 && (hy - 38496).abs() <= 2,
-            "({hx}, {hy})"
-        );
-        assert_eq!(
-            to_world_held(size, extent, 485.0, 880.0),
-            (0, 0),
-            "above the top corner"
-        );
-        assert_eq!(
-            to_world_held(size, extent, 700.0, 990.0).0,
-            46080,
-            "right of the quad"
-        );
+        // Off the quad the point is off the map, and no bound holds it.
+        let (x, y) = to_world(size, extent, 485, 880);
+        assert!(x < 0 && y < 0, "above the top corner: ({x}, {y})");
+        let (x, _) = to_world(size, extent, 700, 990);
+        assert!(x > 46080, "right of the quad: {x}");
         // run1564's camera centre falls on the photograph's view rectangle,
         // (459..499, 1028..1051).
         let (px, py) = to_screen(size, extent, 36960, 38496);

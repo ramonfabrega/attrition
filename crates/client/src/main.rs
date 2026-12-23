@@ -2834,26 +2834,30 @@ impl App {
         self.world.minimap.is_some() && self.size().is_some_and(|size| minimap::on_quad(size, x, y))
     }
 
-    /// The world point under pixel `(x, y)` on the minimap, `None` off it
-    /// or with no minimap drawn (item 4581).
-    fn minimap_point(&self, x: i32, y: i32) -> Option<(i32, i32)> {
+    /// The world point under pixel `(x, y)` through the minimap's camera,
+    /// on the map or off it; `None` with no minimap drawn (item 5557,
+    /// `docs/CLIENT_INPUT.md` §127).
+    fn minimap_at(&self, (x, y): (i32, i32)) -> Option<(i32, i32)> {
         let back = self.world.minimap.as_ref()?;
-        let size = self.size()?;
-        minimap::to_world(size, back.extent, x as f32 + 0.5, y as f32 + 0.5)
+        Some(minimap::to_world(self.size()?, back.extent, x, y))
     }
 
-    /// The camera's look-at to the minimap's point under `(x, y)`, held
-    /// to `[0, cells · 768]` each way as `update_world_map` holds it; off
-    /// the quad, the quad's nearest edge in texcoord.
-    fn minimap_look(&mut self, (x, y): (i32, i32)) {
-        let Some(back) = self.world.minimap.as_ref() else {
+    /// The point an order takes: [`Self::minimap_at`]'s, `None` off the map,
+    /// the bound of `WorldMap::on_right_up@008c7050` :65-67.
+    fn minimap_point(&self, x: i32, y: i32) -> Option<(i32, i32)> {
+        let (w, h) = self.map_extent()?;
+        self.minimap_at((x, y))
+            .filter(|p| (0..w).contains(&p.0) && (0..h).contains(&p.1))
+    }
+
+    /// The camera's look-at to the minimap's point under `at`, held to
+    /// `[0, cells · 768]` each way as `update_world_map@008d2ba0` holds it.
+    fn minimap_look(&mut self, at: (i32, i32)) {
+        let (Some((x, y)), Some((w, h))) = (self.minimap_at(at), self.map_extent()) else {
             return;
         };
-        let Some(size) = self.size() else {
-            return;
-        };
-        let (wx, wy) = minimap::to_world_held(size, back.extent, x as f32 + 0.5, y as f32 + 0.5);
-        (self.camera.loc_x, self.camera.loc_y) = (wx as f32, wy as f32);
+        self.camera.loc_x = x.clamp(0, w) as f32;
+        self.camera.loc_y = y.clamp(0, h) as f32;
     }
 
     /// The map's world extent `(width, height)`, when known from the minimap.
@@ -3641,8 +3645,9 @@ impl App {
     /// **`WorldMap::on_right_up@008c7050`**: the capture dropped, then the
     /// order at the release's map point, none off the map (item 5413,
     /// §77.10); the trader's search at the press's, `down_x`/`down_y`,
-    /// which is its last right press wherever the pointer was. A press
-    /// pixel off the quad, or none yet, searches at −1/−1 (ours, §107.4).
+    /// which is its last right press wherever the pointer was, and which
+    /// no bound holds to the map (item 5557, §127). None yet searches at
+    /// −1/−1 (ours, §107.4).
     /// Nothing once the game is decided: it asks `can_activate` (item
     /// 5505, §115.4).
     fn map_right_up(&mut self, (x, y): (i32, i32)) {
@@ -3655,7 +3660,7 @@ impl App {
         };
         let (x0, y0) = self
             .map_down
-            .and_then(|(a, b)| self.minimap_point(a, b))
+            .and_then(|at| self.minimap_at(at))
             .unwrap_or((-1, -1));
         self.input(input::Event::MapRightPress {
             x0,
