@@ -2231,6 +2231,7 @@ fn carrier_staging_walk() {
 /// patrol is laid on is not compared, only what it holds.
 #[test]
 fn run1066_s_plane_patrols_a_point_relative_to_its_carrier() {
+    let _pins = Pins::hold();
     let Some(inst) = crate::testenv::install() else {
         return;
     };
@@ -2295,7 +2296,7 @@ fn run1066_s_plane_patrols_a_point_relative_to_its_carrier() {
         }
     }
     eprintln!("run1066: a patrol on both sides on {both} blocks");
-    assert!(both > 0, "no block holds a patrol on both sides");
+    pin_eq!(both, 24, "the blocks that hold a patrol on both sides");
 }
 
 /// run1066's window, 594..885 (830 to item 5515): the six blocks before the staging's first
@@ -2351,6 +2352,25 @@ fn run1066_s_carrier_window_is_widened_whole() {
     // Step 3: 110 -> 92, the deck's launch. `0/15` out on 861 at (1528, 7382), `z` 135, its strike on
     // 883 (`1/2025` at 327), and `0/14`'s `launching`, `launch_frames` and `trench_angle` on every block.
     pin_eq!(w.firsts.len(), 92, "initial run1066 baseline");
+    // Item 5528: the count alone lets one row part while another is mended, so the rows past the old end
+    // stand by key, and the carrier and its plane by what they may not part on.
+    let on = |who: i64, o: i64| -> Vec<&str> {
+        w.firsts
+            .keys()
+            .filter(|(a, b, _)| (*a, *b) == (who, o))
+            .map(|(_, _, f)| f.as_str())
+            .collect()
+    };
+    assert_eq!(on(0, 14), [""; 0], "the carrier parts on nothing");
+    assert_eq!(on(0, 15), ["cruising_alt"], "its plane on one field");
+    let mut late: Vec<String> = w
+        .firsts
+        .iter()
+        .filter(|(_, v)| v.0 > 830)
+        .map(|((a, b, f), v)| format!("{a}/{b} {f} {}", v.0))
+        .collect();
+    late.sort();
+    eprintln!("run1066 past 830: {late:#?}");
 }
 
 /// run1075, item 3455: the coverage pair's lobby with eleven human
