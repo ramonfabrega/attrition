@@ -127,13 +127,16 @@ pub const ACTS: [(usize, i32, Action); 8] = [
 /// **The strip's three entries** (item 5560, `docs/CLIENT_INPUT.md`
 /// §124.5), `(entry, key, area)`: `OPTION_TOGGLE_IFACE_RESOURCES`, `_INFRA`
 /// and `_MARKET`, alt R, alt E and alt M, of kind −1. `exec_keymap`'s
-/// default arm plays `S_FEEDBACK` and runs options 314, 316 and 315. 131,
-/// the bar's (alt I), is not built.
+/// default arm plays `S_FEEDBACK` and runs options 314, 316 and 315.
 pub const STRIP: [(usize, i32, Area); 3] = [
     (132, 0x40052, Area::Resource),
     (133, 0x40045, Area::Infra),
     (134, 0x4004d, Area::Market),
 ];
+
+/// **The bar's entry** (item 5562, `docs/CLIENT_INPUT.md` §124.6):
+/// `OPTION_TOGGLE_IFACE_MAIN`, alt I, of kind −1, option 317.
+pub const BAR: (usize, i32) = (131, 0x40049);
 
 /// **The entries of `exec_keymap`'s default arm with no option** (§67.1's
 /// Default, item 5397, §76.6), `(entry, key)`: `SYSTEM_TOGGLE_GAME_CONSOLE`
@@ -251,6 +254,8 @@ pub enum Action {
     Load,
     /// Item 5560: an area of the resources strip opened or closed.
     Strip(Area),
+    /// [`BAR`]: the bar opened or closed.
+    Bar,
     /// A [`CUT`] entry: a screen v1 cuts; the window does nothing.
     Cut(usize),
     /// A [`DEFAULT`] entry: the feedback sound, and the armed option
@@ -556,7 +561,7 @@ fn char_vk(c: char) -> Option<i32> {
 
 /// **What the window does with a whole key**: the first entry of
 /// [`DOES_NOTHING`], [`CHEAT_OFF`], [`CUT`], [`DEFAULT`], [`HELP`],
-/// [`ADVANCE`], [`STRIP`] or [`ACTS`] on it, as `lookup` walks them in enum order, by its action
+/// [`ADVANCE`], [`STRIP`], [`BAR`] or [`ACTS`] on it, as `lookup` walks them in enum order, by its action
 /// ([`Action::Nothing`] for the first two, [`Action::Cut`] for the third,
 /// [`Action::Default`] for the fourth, [`Action::Help`] for the fifth);
 /// else [`Action::Window`].
@@ -588,6 +593,7 @@ pub fn action(whole: i32) -> Action {
         .chain(help)
         .chain(advance)
         .chain(STRIP.map(|(e, k, area)| (e, k, Action::Strip(area))))
+        .chain([(BAR.0, BAR.1, Action::Bar)])
         .chain(ACTS)
     {
         if k == whole && taken.is_none_or(|(t, _)| e < t) {

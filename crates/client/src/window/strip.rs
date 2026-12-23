@@ -18,6 +18,20 @@ impl App {
     pub(super) fn toggle_strip(&mut self, area: frame::resources::Area) {
         self.play_feedback();
         self.input.strip = area.toggled(self.input.strip);
+        self.collapsed();
+    }
+
+    /// **Option 317, `OPTION_TOGGLE_IFACE_MAIN`** (item 5562, §124.6), as
+    /// `display` and alt I both reach it: `opened` flipped, and all else as
+    /// [`Self::toggle_strip`]'s. No order is minted.
+    pub(super) fn toggle_bar(&mut self) {
+        self.play_feedback();
+        self.input.bar_closed = !self.input.bar_closed;
+        self.collapsed();
+    }
+
+    /// The four options' shared end: the sound, then the common block.
+    fn collapsed(&mut self) {
         #[cfg(test)]
         {
             self.collapses += 1;
@@ -81,7 +95,14 @@ impl App {
                 self.play_feedback();
                 self.input(input::Event::Trade { good, buy });
             }
-            None => {}
+            None => {
+                let size = self
+                    .size()
+                    .unwrap_or((pinned_screen().scaled_xs, pinned_screen().scaled_ys));
+                if frame::display_button(&self.world, &self.input, size) == Some(rect) {
+                    self.toggle_bar();
+                }
+            }
         }
     }
 

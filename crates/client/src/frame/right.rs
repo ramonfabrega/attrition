@@ -184,9 +184,29 @@ impl RightLayout {
         atlas: &render::tga::Image,
         width: i32,
     ) -> Result<(Texels, (i32, i32)), String> {
+        self.compose_of(self.pieces(width), atlas, width)
+    }
+
+    /// **`display` alone** (item 5562), all of the right side a closed bar
+    /// keeps, with the open bar's arrow; composed as [`Self::compose`] is.
+    pub fn compose_display(
+        &self,
+        atlas: &render::tga::Image,
+        width: i32,
+    ) -> Result<(Texels, (i32, i32)), String> {
+        let (_, ends, arrow) = &self.display;
+        let span = self.display_span(width).ok_or("display")?;
+        self.compose_of(display_pieces(span, *ends, *arrow), atlas, width)
+    }
+
+    fn compose_of(
+        &self,
+        pieces: Vec<Piece>,
+        atlas: &render::tga::Image,
+        width: i32,
+    ) -> Result<(Texels, (i32, i32)), String> {
         let w = (width - self.x0).max(0);
-        let shifted: Vec<Piece> = self
-            .pieces(width)
+        let shifted: Vec<Piece> = pieces
             .into_iter()
             .map(|p| {
                 let (a, b, c, d): Span = p.span;

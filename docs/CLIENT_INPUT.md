@@ -13513,7 +13513,7 @@ already had, and a spell past the head, are one reading each.
 
 ## 124. The strip's and the bar's other layouts, on the grid (item 5554)
 
-Run on both sides; the strip's half is built in §124.5. **The layouts the grid holds: 1 to 5**, the closed bar under two selections. Four
+Run on both sides; the strip's half is built in §124.5, the bar's in §124.6. **The layouts the grid holds: 1 to 5**, the closed bar under two selections. Four
 options lay them, and each is an ordinary left click on a button §118.5 lays. The profile keeps all four between games
 (`default_profile@005ceca0`: main 1, resources 1, market 0, infrastructure 0), so a game can also open in any of them.
 
@@ -13549,7 +13549,7 @@ is run2883b; run2883 is run1575's, nobody selected. Each take's dump agrees with
 Counted after item 5550 took the minimap's edge, 16 cells of each strip row. Under `flags` 0 another 45 cells are a button on both sides and
 not the same one, pinned apart as §118.2's 224 were.
 
-**Since §124.5: 0, 384 and 0; since §135 the market's is 0 too**; the bar's two stand.
+**Since §124.5: 0, 384 and 0; since §135 the market's is 0 too; since §124.6 the bar's two are 0.**
 
 **The strip's arithmetic is already right.** `ResourceLayout::adjust` at 0, 3, 5 and 6 gives every cell of the four
 packets and every one of the three buttons' rectangles (`the_strip_s_rectangles_at_the_other_flags`; red with `flags` 2
@@ -13561,7 +13561,7 @@ asked of run2881). ~~What the strip lacks is the market's buttons~~: §135.
 
 | the window | open | closed, nobody | closed, a city |
 | --- | --- | --- | --- |
-| the minimap's | (316, 884) to (648, 1080) | (1574, 884) to (1906, 1080) | the same |
+| the minimap's | (316, 884) to (648, 1080) | (1574, 884) to (1906, 1080), of which it takes the map's quad laid at its own corner (§124.6) | the same |
 | the map itself | (326, 910) | (1584, 910) | the same |
 | the options' | (3, 917) to (316, 1078) | hidden | where it was, with its five cells |
 | the selected | (655, 917) to (949, 1075) | hidden | (316, 917) to (942, 1075), 626 wide |
@@ -13595,7 +13595,7 @@ the same file with the hook and without.
   of 2026-12-23, C7): `adjust_buttons@00819660` lays two a good the leader can use, wealth and knowledge apart, so eight at
   most. A dark one does nothing (`update_visibility@0081ba60`: no market, a price over the wealth held, under 100 of the
   good to sell), and a click is one of six options, sell or buy, alt for all and shift for 500 (`on_button_clicked@0081b570`).
-- That `S_COLLAPSE_INTERFACE` is all the arm adds beside the toggle.
+- ~~That `S_COLLAPSE_INTERFACE` is all the arm adds beside the toggle~~: read again, §124.6. It also writes the profile's `main_open`.
 
 ### 124.5 The strip's word, built (item 5560)
 
@@ -13609,7 +13609,7 @@ clear, and the picture leaves both out.
 button reaches it; a right click counts as the button's and does nothing.
 
 **The keys are the original's own.** `default_keys` holds alt R (132), alt E (133) and alt M (134), of kind −1; **and
-alt I (131), the bar's `display`, option 317** (the pass of 2026-12-23, C3), which this list left out. The three, pressed
+alt I (131), the bar's `display`, option 317** (the pass of 2026-12-23, C3), which this list left out (built, §124.6). The three, pressed
 through the original's window on run1164's packet (`tools/recomp/strip_keys.py`), nobody or a citizen selected, in an
 open game or a decided one, they reach options 314, 316 and 315 and the three toggles. The word each leaves, of 0 to 7:
 
@@ -13628,6 +13628,48 @@ holds the picture to its own windows, no more. Closed, the infrastructure's 16 c
 are drawn by nobody, as `draw_infra_area@00818270` returns there: one reading. **An area opened is drawn empty in ours**:
 the infrastructure's rows (parked 5560a) and what the market draws (§135, parked 5561a). The word is kept from game to game and forgotten
 at the exit (parked 5560b).
+
+### 124.6 The bar's word, built (item 5562)
+
+`Input::bar_closed` is `IFaceMainBase::opened` at 0; a fresh profile's bar is open. **run2883's parting cells 16,934 → 0 and
+run2883b's 10,894 → 0.** Its readers: `panels`, `bar_windows`, `drawn_buttons`, `laid_cells`, and `bar_shift`, how far right
+the minimap goes (1,258 at 1920 wide), which the hit test, the point under a pixel and the picture each take.
+
+**The minimap's window takes the map's quad, laid at its own corner.** `IFaceMiniMap::check_mouse_accept@00815360` hands the
+map's test its own coordinates, so the quad it takes stands 10 left and 26 above the map's. The walk asks the map first, so
+what the window has is that quad less the map's: 763 cells a packet. The 15 edge cells reader C's grid left are none in
+ours: ten are the right edge's, x 1740 to 1812 on rows 888 to 924, where the pixel lies on the edge itself and `f32` in the
+original's order of operations says in (`quad_accepts`, §120.1's own arithmetic).
+
+**The selected panel's 61 by 39 holds no button**: `object` and the skull are laid by `update_selected@00823790`, which
+returns at once under a closed bar. The rectangle is the surface's of the window `queue_streamlined`, by its size in
+`interface.xml`, and asks nothing of the queue: one reading, one city.
+
+**Who keeps the side windows**: `GroupData::show_interface@0070ce70`. The console's own group with a captain; another's only
+for a finished building that the console, or a leader in mutual alliance with it, has infiltrated; another's unit never
+(slot `+0xdc` returns 0). An ally's own building, not infiltrated, is hidden, where the open bar shows it.
+
+**The act** (`App::toggle_bar`) is option 317's arm of `Options::exec@007188c0`: the flip, the profile's `main_open`,
+`S_COLLAPSE_INTERFACE`, then the common block, after `S_FEEDBACK`. Line for line the strip's. **Alt I pressed through the
+original's window on run1164's packet reaches entry 131, option 317 and sound 37.** `display` stands in one place either way.
+
+**The follow** (`WorldMap::check_mouse_accept@008c7cb0` :16-:25). Open, the holder is accepted everywhere. Closed, it is asked
+its quad wherever the pointer is, with no window's rectangle round it, and a refusal writes `moving_cam` 0. It keeps the
+mouse, and back on the quad the camera does not follow again. **So a drag let go off the quad leaves the minimap holding the
+mouse**: `on_left_up@008c7b40` drops the capture only under `moving_cam`. A click on the main view then jumps the camera to
+the map's edge and gives nothing back; a left release on the quad after a press, or any right release, frees it. Run on both
+sides, seven chains with the bar open and closed (`tools/recomp/closed_follow.py`, run1164's and run2883's packets), 14 of
+14 equal (`a_closed_bar_s_follow_let_go_off_the_quad`). It is the original's own fault, and kept. With no holder the minimap's window asks the same test, so a
+pixel of its rectangle off both quads ends a follow as well.
+
+**Drawn, and not compared with the original's pixels**: the map and its overlays move with the window. The window's back and
+its four buttons go (`IFaceMiniMap::on_redraw@008152e0` asks `opened`), and so do the stone strip, the dark panel and the
+bar's five buttons. `display` stays, with the open bar's arrow, where the original has another. The left window stays while
+its panel does.
+
+**Not established.** `show_interface`'s arms but the two run. The build page with nobody selected (`BUILD_OPTIONS`), which
+shows the side windows there and not here. What a closed bar draws (parked 5562a). Another screen size. The word is
+forgotten at the exit, as the strip's (parked 5560b).
 
 ## 125. The score list's lines and the time limit's clock, on the grid (item 5555)
 

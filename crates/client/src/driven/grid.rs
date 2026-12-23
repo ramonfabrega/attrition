@@ -30,6 +30,8 @@ struct Packet {
     recording: Option<&'static str>,
     /// `IFaceResources::flags` on it (item 5560).
     strip: u32,
+    /// `IFaceMainBase::opened` is 0 on it (item 5562).
+    closed: bool,
 }
 
 /// A city is selected: slot 0's building 2000, type `0x19e`, standing at
@@ -41,6 +43,7 @@ static RUN1164: Packet = Packet {
     selected: Some(2000),
     recording: None,
     strip: 2,
+    closed: false,
 };
 /// Nobody is.
 static RUN1575: Packet = Packet {
@@ -50,6 +53,7 @@ static RUN1575: Packet = Packet {
     selected: None,
     recording: None,
     strip: 2,
+    closed: false,
 };
 /// A citizen's panel (item 5540). The packet's group is five, by a key two
 /// frames before, and the panel on its screen is the one the first key drew.
@@ -60,6 +64,7 @@ static RUN1936: Packet = Packet {
     selected: Some(1),
     recording: None,
     strip: 2,
+    closed: false,
 };
 /// A Market's: the building under a click, type `0x1b4`.
 static RUN1900: Packet = Packet {
@@ -69,6 +74,7 @@ static RUN1900: Packet = Packet {
     selected: Some(2006),
     recording: None,
     strip: 2,
+    closed: false,
 };
 /// A Farm's: a finished building that makes nothing, so no cell.
 static RUN1923: Packet = Packet {
@@ -78,6 +84,7 @@ static RUN1923: Packet = Packet {
     selected: Some(2004),
     recording: None,
     strip: 2,
+    closed: false,
 };
 
 /// run1164's line with one layout option pressed on 4510 (item 5554,
@@ -88,7 +95,10 @@ static RUN2881: Packet = layout_of("2881", 3);
 /// The strip with the infrastructure open, `flags` 6.
 static RUN2882: Packet = layout_of("2882", 6);
 /// The bar closed, `opened` 0, under a city.
-static RUN2883B: Packet = layout_of("2883b", 2);
+static RUN2883B: Packet = Packet {
+    closed: true,
+    ..layout_of("2883b", 2)
+};
 /// The bar closed and nobody selected: run1575's line, the press on 1084.
 static RUN2883: Packet = Packet {
     run: "2883",
@@ -97,6 +107,7 @@ static RUN2883: Packet = Packet {
     selected: None,
     recording: None,
     strip: 2,
+    closed: true,
 };
 
 /// run1164's line with `OPTION_STAT_NORMAL` pressed on 4510 (item 5555,
@@ -116,6 +127,7 @@ static RUN2268: Packet = Packet {
     selected: None,
     recording: None,
     strip: 2,
+    closed: false,
 };
 
 const fn layout_of(run: &'static str, strip: u32) -> Packet {
@@ -126,6 +138,7 @@ const fn layout_of(run: &'static str, strip: u32) -> Packet {
         selected: Some(2000),
         recording: None,
         strip,
+        closed: false,
     }
 }
 
@@ -283,6 +296,7 @@ fn stood(p: &Packet) -> Option<Driver> {
         d.app.input.building = building;
     }
     d.app.input.strip = p.strip;
+    d.app.input.bar_closed = p.closed;
     assert_eq!(d.app.size(), Some((1920, 1080)));
     assert!(d.app.modal().is_none());
     Some(d)
@@ -414,62 +428,6 @@ fn cells(rows: &[Row]) -> usize {
 /// last, 16 cells a packet, until item 5550 asked the quad the pixel itself.
 const BOTH: [Row; 0] = [];
 
-/// The bar closed, nobody selected: the minimap alone, at the screen's right.
-const BAR_CLOSED: [Row; 20] = [
-    ("Console", "Button 1754,893,1779,912", 9),
-    ("Console", "Button 1782,893,1807,912", 24),
-    ("Console", "Button 1810,893,1858,912", 48),
-    ("Console", "Button 1861,893,1888,912", 24),
-    ("Console", "Button 1873,4,1894,21", 25),
-    ("Console", "Button 1891,893,1916,912", 24),
-    ("Console", "Button 1894,4,1916,21", 25),
-    ("Console", "Button 327,1022,374,1069", 144),
-    ("Console", "Button 378,1040,410,1072", 64),
-    ("Console", "Button 4,893,28,912", 24),
-    ("Console", "Button 561,1040,593,1072", 64),
-    ("Console", "Button 597,1022,644,1069", 132),
-    ("Console", "MiniMap", 2093),
-    ("Console", "Minimap", 1570),
-    ("Console", "Right", 10605),
-    ("IFaceMiniMap", "Button 1754,893,1779,912", 15),
-    ("IFaceMiniMap", "Console", 121),
-    ("IFaceMiniMap", "Right", 331),
-    ("WorldMap", "Console", 8),
-    ("WorldMap", "Right", 1584),
-];
-
-/// The bar closed under a city: the panels stand against the minimap, and
-/// the selected one takes 61 by 39 at its corner and the console the rest.
-const BAR_CLOSED_CITY: [Row; 27] = [
-    ("Console", "Button 1754,893,1779,912", 9),
-    ("Console", "Button 1782,893,1807,912", 24),
-    ("Console", "Button 1810,893,1858,912", 48),
-    ("Console", "Button 1861,893,1888,912", 24),
-    ("Console", "Button 1873,4,1894,21", 25),
-    ("Console", "Button 1891,893,1916,912", 24),
-    ("Console", "Button 1894,4,1916,21", 25),
-    ("Console", "Button 327,1022,374,1069", 144),
-    ("Console", "Button 378,1040,410,1072", 64),
-    ("Console", "Button 4,893,28,912", 24),
-    ("Console", "Button 561,1040,593,1072", 64),
-    ("Console", "Button 597,1022,644,1069", 132),
-    ("Console", "Button 688,939,748,974", 135),
-    ("Console", "Garrison", 1409),
-    ("Console", "MiniMap", 1949),
-    ("Console", "Minimap", 1570),
-    ("Console", "Right", 229),
-    ("Console", "Selected", 2712),
-    ("IFaceGarrison", "Right", 41),
-    ("IFaceGarrison", "Selected", 39),
-    ("IFaceMiniMap", "Button 1754,893,1779,912", 15),
-    ("IFaceMiniMap", "Console", 121),
-    ("IFaceMiniMap", "Garrison", 331),
-    ("IFaceSelected", "MiniMap", 144),
-    ("WorldMap", "Console", 8),
-    ("WorldMap", "Garrison", 1580),
-    ("WorldMap", "Right", 4),
-];
-
 /// The cells that part a packet, of 129,600 each: 2,304 and 16,191 as found
 /// (item 5527), before item 5538's build; the last three 148, 2,096 and 148
 /// (item 5540), before the dark button was laid. Run1164's and run1900's
@@ -493,13 +451,13 @@ const MODES: [(&str, usize); 2] = [("run2886", 315), ("run2887", 0)];
 /// The same under the four layout options (item 5554, §124): the strip's
 /// three were 963, 1,726 and 587 until item 5560 held its flags, and the
 /// market's 384 more until item 5561 laid its eight buttons; the closed
-/// bar's two are as found.
+/// bar's two were 16,934 and 10,894 until item 5562 held `opened`.
 const LAYOUTS: [(&str, usize); 5] = [
     ("run2880", 0),
     ("run2881", 0),
     ("run2882", 0),
-    ("run2883", 16934),
-    ("run2883b", 10894),
+    ("run2883", 0),
+    ("run2883b", 0),
 ];
 
 #[test]
@@ -544,12 +502,12 @@ fn the_infrastructure_open_as_found() {
 
 #[test]
 fn the_bar_closed_as_found() {
-    as_found(&RUN2883, &BAR_CLOSED, &[]);
+    as_found(&RUN2883, &BOTH, &[]);
 }
 
 #[test]
 fn the_bar_closed_under_a_city_as_found() {
-    as_found(&RUN2883B, &BAR_CLOSED_CITY, &[]);
+    as_found(&RUN2883B, &BOTH, &[]);
 }
 
 #[test]
@@ -716,6 +674,183 @@ fn the_strip_s_three_keys() {
     d.app.return_to_lobby();
     d.start();
     assert_eq!(d.app.input.strip, 5, "the next game's");
+}
+
+/// **`display` and alt I close the bar and open it** (item 5562, §124.6):
+/// each is the feedback, the flip, the collapse sound and the common block,
+/// and no order; a right click, and a press let go off the button, are
+/// nothing. `display` stands in one place either way, and the next game
+/// opens as this one was left.
+#[test]
+fn the_bar_s_button_and_its_key() {
+    let Some(mut d) = stood(&RUN1164) else {
+        return;
+    };
+    let (map, options) =
+        play::keys::default_tables(&install().expect("the install")).expect("the tables");
+    let e = options.iter().position(|o| *o == (317, -1));
+    assert_eq!(e, Some(wholekey::BAR.0));
+    assert_eq!(map[wholekey::BAR.0], (wholekey::BAR.1, -1));
+    assert_eq!(wholekey::action(wholekey::BAR.1), wholekey::Action::Bar);
+    assert!(!input::Input::new(0).bar_closed, "a fresh profile's");
+    let size = (1920, 1080);
+    let (minted, sounds) = (d.app.minted.len(), (d.app.feedback, d.app.collapses));
+    let held = d.app.input.selection.clone();
+    let r = frame::display_button(&d.app.world, &d.app.input, size).expect("the button");
+    let (x, y) = (r.x + r.w / 2, r.y + r.h / 2);
+    let city = (700, 990);
+    let map_at = |d: &Driver, x| d.app.hit_test((x, 990));
+    for (i, by_key) in [false, false, true, true].into_iter().enumerate() {
+        let stood = i % 2 == 1;
+        assert_eq!(d.app.input.bar_closed, stood);
+        assert_eq!(d.app.hit_test((x, y)), MouseWindow::Button(r));
+        let (here, there) = if stood { (1742, 485) } else { (485, 1742) };
+        assert_eq!(map_at(&d, here), MouseWindow::Minimap, "act {i}");
+        assert_ne!(map_at(&d, there), MouseWindow::Minimap, "act {i}");
+        // Beside the closed panel's corner the click is the world's.
+        assert_eq!(d.app.hit_test(city) == MouseWindow::Console, stood);
+        d.app.input.garrisoning = true;
+        d.click(MouseButton::Right, x, y);
+        d.move_to(x, y);
+        d.press(MouseButton::Left);
+        d.move_to(900, 500);
+        d.release(MouseButton::Left);
+        assert_eq!(d.app.input.bar_closed, stood, "act {i}");
+        assert!(d.app.input.garrisoning);
+        if by_key {
+            d.app.input.mods.alt = true;
+            d.key(ch("i"));
+            d.app.input.mods.alt = false;
+        } else {
+            d.click(MouseButton::Left, x, y);
+        }
+        assert!(!d.app.input.garrisoning, "act {i} runs the common block");
+        assert_eq!(d.app.input.bar_closed, !stood, "act {i}");
+    }
+    assert_eq!(d.app.minted.len(), minted, "no order");
+    assert_eq!(d.app.input.selection, held);
+    let after = (d.app.feedback, d.app.collapses);
+    assert_eq!(after, (sounds.0 + 4, sounds.1 + 4));
+    d.app.input.bar_closed = true;
+    d.app.return_to_lobby();
+    d.start();
+    assert!(d.app.input.bar_closed, "the next game's");
+}
+
+/// **A closed bar's follow stops when the drag leaves the quad** (item
+/// 5562, §124.6), and stays stopped back on it; an open bar's goes on, at (900, 300) as on run1164's
+/// packet. The point under a pixel is the open minimap's under the same
+/// pixel of its own window.
+#[test]
+fn a_closed_bar_s_follow_ends_off_the_quad() {
+    let Some(mut d) = stood(&RUN1164) else {
+        return;
+    };
+    for closed in [false, true] {
+        d.app.input.bar_closed = closed;
+        let dx = if closed { 1258 } else { 0 };
+        d.move_to(485 + dx, 990);
+        d.press(MouseButton::Left);
+        assert!(d.app.minimap_held);
+        let look = |d: &Driver| (d.app.camera.loc_x, d.app.camera.loc_y);
+        d.app.input.bar_closed = false;
+        let want = d.app.minimap_at((500, 1000)).expect("on the map");
+        d.app.input.bar_closed = closed;
+        d.move_to(500 + dx, 1000);
+        assert_eq!(look(&d), (want.0 as f32, want.1 as f32), "closed {closed}");
+        d.move_to(900, 300);
+        assert_eq!(d.app.minimap_held, !closed);
+        let left = look(&d);
+        assert_eq!(left == (want.0 as f32, want.1 as f32), closed);
+        d.move_to(470 + dx, 980);
+        assert_eq!(look(&d) == left, closed, "back on the quad");
+        d.release(MouseButton::Left);
+        // The closed one's release found no follow, and dropped nothing.
+        assert_eq!(d.app.mouse_capture.is_some(), closed);
+        d.click(MouseButton::Right, 900, 300);
+        assert_eq!(d.app.mouse_capture, None);
+    }
+}
+
+/// **Who holds the mouse after a follow let go off the quad** (item 5562,
+/// §124.6): `tools/recomp/closed_follow.py`'s seven chains, on run1164's
+/// packet with the bar open and run2883's with it closed. After each event,
+/// the holder (`m` the minimap, `c` the console, `-` none) and `moving_cam`.
+/// Closed, the minimap keeps the mouse until a left release finds the
+/// follow standing, or a right one comes.
+#[test]
+fn a_closed_bar_s_follow_let_go_off_the_quad() {
+    let Some(mut d) = stood(&RUN2883) else {
+        return;
+    };
+    // An event: `L`, `l`, `R`, `r` the presses and releases, `H` a move;
+    // 1 at the map's point and 0 off it, at (900, 300).
+    let chains: [(&str, [&str; 2]); 7] = [
+        ("L1 H1 l1", ["m1 m1 -0", "m1 m1 -0"]),
+        ("L1 H0 H1 l1", ["m1 m1 m1 -0", "m1 m0 m0 m0"]),
+        ("L1 H0 l0", ["m1 m1 -0", "m1 m0 m0"]),
+        ("L1 H0 l0 L0 l0", ["m1 m1 -0 c0 -0", "m1 m0 m0 m1 m0"]),
+        ("L1 H0 l0 L1 l1", ["m1 m1 -0 m1 -0", "m1 m0 m0 m1 -0"]),
+        ("L1 H0 l0 R0 r0", ["m1 m1 -0 c0 -0", "m1 m0 m0 m0 -0"]),
+        ("L1 l0 L0 l1", ["m1 -0 c0 -0", "m1 m0 m1 -0"]),
+    ];
+    for (events, theirs) in chains {
+        for (closed, theirs) in [false, true].into_iter().zip(theirs) {
+            d.app.input.bar_closed = closed;
+            (d.app.mouse_capture, d.app.internal_capture) = (None, None);
+            d.app.minimap_held = false;
+            let on = (if closed { 1742 } else { 485 }, 990);
+            let mut ours = Vec::new();
+            for e in events.split(' ') {
+                let (x, y) = if e.ends_with('1') { on } else { (900, 300) };
+                // The packet's chain runs no move between two events; ours'
+                // cursor is put there by the event itself.
+                d.app.cursor = (x, y);
+                match &e[..1] {
+                    "L" => d.press(MouseButton::Left),
+                    "l" => d.release(MouseButton::Left),
+                    "R" => d.press(MouseButton::Right),
+                    "r" => d.release(MouseButton::Right),
+                    _ => d.move_to(x, y),
+                }
+                let holder = match d.app.mouse_capture {
+                    Some(MouseWindow::Minimap) => "m",
+                    Some(MouseWindow::Console) => "c",
+                    None => "-",
+                    w => panic!("{w:?}"),
+                };
+                ours.push(format!("{holder}{}", u8::from(d.app.minimap_held)));
+            }
+            assert_eq!(ours.join(" "), theirs, "{events}, closed {closed}");
+        }
+    }
+}
+
+/// **The closed minimap is drawn where it is hit** (item 5562): every point
+/// of its background stands on the moved quad, and nothing is composed over
+/// it. No pixel is compared with the original's.
+#[test]
+fn a_closed_bar_draws_its_minimap_where_it_is_hit() {
+    let Some(mut d) = stood(&RUN2883) else {
+        return;
+    };
+    let side = minimap::BACK as usize;
+    d.app.world.minimap.as_mut().expect("the map").rgba = vec![0; side * side * 4];
+    let size = (1920u32, 1080u32);
+    let camera = d.app.camera;
+    // The first layer is the map's background, two triangles or more.
+    let spans = [false, true].map(|closed| {
+        d.app.input.bar_closed = closed;
+        let input = d.app.input.clone();
+        let built = crate::build(&mut d.app.world, &camera, size, 0.0, Some(&input));
+        let px = |x: f32| ((x + 1.0) / 2.0 * 1920.0).round() as i32;
+        let xs = built.screen_points();
+        let least = xs.iter().map(|p| px(p[0])).min().expect("points");
+        let most = xs.iter().map(|p| px(p[0])).max().expect("points");
+        (least, most)
+    });
+    assert_eq!(spans[1].0 - spans[0].0, 1258);
+    assert_eq!(spans[1].1 - spans[0].1, 1258);
 }
 
 /// **The picture is where the mouse finds it** (item 5560): under each word,
@@ -913,14 +1048,7 @@ fn the_open_market_without_a_market_is_dark() {
 fn the_count_is_the_rows() {
     let both = cells(&BOTH);
     assert_eq!(PARTING.map(|p| p.1), [both; 5]);
-    let layouts = [
-        cells(&BOTH),
-        cells(&BOTH),
-        cells(&BOTH),
-        cells(&BAR_CLOSED),
-        cells(&BAR_CLOSED_CITY),
-    ];
-    assert_eq!(LAYOUTS.map(|p| p.1), layouts);
+    assert_eq!(LAYOUTS.map(|p| p.1), [both; 5]);
     let modes = [cells(&SCORE_LINES), cells(&BOTH)];
     assert_eq!(MODES.map(|p| p.1), modes);
 }
@@ -948,6 +1076,7 @@ const fn column_of(
         selected: None,
         recording,
         strip: 2,
+        closed: false,
     }
 }
 

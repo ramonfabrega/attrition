@@ -3662,6 +3662,11 @@ pub struct Input {
     /// starts at the fresh profile's, and a new game keeps the last one's,
     /// as the original's profile does; ours is forgotten at the exit.
     pub strip: u32,
+    /// **The bar is closed, `IFaceMainBase::opened` 0** (item 5562,
+    /// `docs/CLIENT_INPUT.md` §124.3, §124.6): the minimap stands at the
+    /// screen's right and the panels against it. Open at a fresh profile,
+    /// and kept from game to game as [`Self::strip`] is.
+    pub bar_closed: bool,
     /// **Each unit piece's bounding volumes** (item 5345,
     /// `docs/CLIENT_INPUT.md` §60), the window's copy of
     /// `crate::world::World::volumes`: what a left press scores a figure

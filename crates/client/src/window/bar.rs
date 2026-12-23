@@ -43,6 +43,11 @@ impl App {
         if self.on_minimap(at) {
             return MouseWindow::Minimap;
         }
+        // Closed, its window takes what is under the map's own quad laid at
+        // the window's corner (item 5562, §124.6).
+        if frame::closed_minimap_takes(&self.world, &self.input, screen, at) == Some(true) {
+            return MouseWindow::Bar(frame::BarWindow::MiniMap);
+        }
         frame::bar_windows(&self.world, &self.input, screen)
             .into_iter()
             .find(|(_, r)| r.contains(at.0, at.1))
@@ -54,16 +59,37 @@ impl App {
     /// off its quad (:118); the walk reaches it only inside the minimap
     /// window's rect, so a pixel of the main view
     /// leaves the follow standing.
-    pub(super) fn map_refuses(&mut self, (x, y): (i32, i32)) {
+    ///
+    /// **Under a closed bar** (item 5562, §124.6) the holder is asked its
+    /// quad too (:16-:25), wherever the pixel is, and the minimap's own
+    /// window hands its coordinates to the same test, so both can end the
+    /// follow. The holder keeps the mouse either way.
+    pub(super) fn map_refuses(&mut self, press: bool, (x, y): (i32, i32)) {
         let Some(size) = self.size() else {
             return;
         };
+        if self.modal().is_some() {
+            return;
+        }
+        let shift = self.map_shift(size);
+        if let Some(holder) = self.held_window(press) {
+            let accepts =
+                |b: &minimap::Background| minimap::quad_accepts(size, b.extent, x - shift, y);
+            if holder == MouseWindow::Minimap
+                && self.input.bar_closed
+                && !self.world.minimap.as_ref().is_some_and(accepts)
+            {
+                self.minimap_held = false;
+            }
+            return;
+        }
+        if self.on_minimap((x, y)) {
+            return;
+        }
         let ((left, top), (w, h)) = (minimap::origin(size), minimap::WINDOW);
-        if self.modal().is_none()
-            && (left..left + w).contains(&x)
-            && (top..top + h).contains(&y)
-            && !self.on_minimap((x, y))
-        {
+        let own = (left..left + w).contains(&(x - shift)) && (top..top + h).contains(&y);
+        let window = frame::closed_minimap_takes(&self.world, &self.input, size, (x, y));
+        if own || window == Some(false) {
             self.minimap_held = false;
         }
     }
