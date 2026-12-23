@@ -13,6 +13,8 @@ use crate::world::{UNITS_PER_CELL, cell, tile};
 
 #[path = "cities/tests/defeated_ally.rs"]
 mod defeated_ally;
+#[path = "cities/tests/forbidden_city.rs"]
+mod forbidden_city;
 
 const TILE: i32 = world::UNITS_PER_TILE;
 
