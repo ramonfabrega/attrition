@@ -18818,12 +18818,41 @@ A stub the pass lands so two rows' sections never touch adjacent lines
 words and edits nothing here; the item's worker renames the heading and
 writes the section in the stub's place.
 
-## 222. Reserved for the next item on the parity track
+## 222. Five rows of the thirty-ninth and the human's second file: two turrets bear from their nodes
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+*Item 5568, 2026-12-23. Diff-backed: each row's units and guys lines read the original's sums on the state they first parted
+on, and both nodes were compared with the original's `get_position` at every whole degree.*
+
+`Unit::set_all_pivots` bears a turret from its node's point, turned by the figure's facing (`docs/COMBAT.md` §54.5). For a
+piece with no `pivot::NODES` row ours bore from the unit's own point. **The nine files ask for two nodes the table did not
+hold**, listed by piece and state on our walks: node 4 of piece 4234, the age-2 Armed Caravan (`TypeIndex` 60, land), and
+node 4 of piece 575, the Arab MLRS (273, land). run2906's packet stores both:
+
+| piece | `(4, 0, 0)` | `RData +0x88` |
+|---|---|---|
+| 4234 | (0.0, 6.99, 36.41) | 0.95 |
+| 575 | (0.46, 33.99, 21.77), piece 223's bit for bit | 0.69 |
+
+**The value diff**, guy 0's `des_turret_angles[0]` on the state each game first parted (`units` and `guys` alone):
+
+| file | state | unit | ours, as found | the original, and ours now | first parting now |
+|---|---|---|---|---|---|
+| row 2024 | 9,068 | `0/30`, piece 575 | 647299072 | 636289024 | 11,521: units, ammo, guys, leaders |
+| row 2026 | 3,765 | `1/44`, 4234 | −1305698202 | −1292459930 | 3,773: ammo |
+| row 2027 | 5,908 | `1/109`, 4234 | −1234632704 | −1221132288 | 5,916: ammo |
+| row 2028 | 5,254 | `1/59`, 4234 | 68157440 | 66650112 | 5,292: ammo |
+| row 2029 | 6,847 | `1/98`, 4234 | −709225357 | −679340941 | 6,919: ammo |
+| run2877's | 8,344 | `0/78`, 575 | 1195190272 | 1180837888 | 11,457: units, ammo, guys, leaders |
+
+- **The four `ammo` partings are one key each of piece 4234's walk**: each stands on the state our walk first fires a
+  `CHAR_ATTACKWALK` start the launch tables hold no row for (item 5570, whose rows the same packet holds).
+- Rows 2025, 2030 and 2031 did not move.
+- Tests: `row_2024_s_…` to `row_2029_s_…_aims_from_its_turret_on_run289x` (rondata), red before the rows;
+  `the_original_s_nodes_agree_on_every_degree_for_item_5568` and
+  `the_arab_mlrs_and_the_last_armed_caravan_have_their_nodes` (sim).
+
+**Not established**: what parts row 2024 on 11,521 and run2877's file on 11,457, for which no ranges are on disk; and the
+nodes of the four pieces that still lack one (339, 340, 492, 1576; parked 5007a), which no scored game asks for.
 
 ## 223. The thirty-ninth: the human who gives every order, on eight lobbies
 
