@@ -488,4 +488,14 @@ fn a_cloaked_ai_spy_bribes_the_nearest_undamaged_enemy_soldier_within_five_range
             && c.target == Some(Obj::Unit(near))),
         "the undamaged soldier within five ranges: {cast:?}"
     );
+    // `find@0065c6b0:84`, the walk past ten cells or with no range, asks
+    // `leader_flags & 1`: a defeated leader's soldier is found (item 5544).
+    for defeated in [false, true] {
+        s.leaders.defeated[0] = defeated;
+        assert_eq!(
+            s.caster_find(spell::BRIBE, 1, 3, at, -1),
+            Some(Obj::Unit(near)),
+            "the list walk, defeated {defeated}"
+        );
+    }
 }

@@ -100,7 +100,7 @@ pub trait LocationView {
     fn region_size(&self, r: i32) -> i32;
 
     // ---- leaders ----
-    /// `leaders[i].flags & 1`.
+    /// `leaders[i].flags & 1`: seated, a defeated one too.
     fn alive(&self, i: i32) -> bool;
     /// `leaders[i].city_num` (`+0x3f8`).
     fn city_num(&self, i: i32) -> i32;
@@ -706,9 +706,8 @@ impl LocationView for SimLocation<'_> {
     }
 
     fn alive(&self, i: i32) -> bool {
-        Self::player(i).is_some_and(|p| {
-            usize::from(p) < self.sim.territory.players.len() && self.sim.player_alive(p)
-        })
+        // The seat alone: `Leader::defeat` clears `& 2` (item 5544).
+        Self::player(i).is_some_and(|p| usize::from(p) < self.sim.territory.players.len())
     }
     fn city_num(&self, i: i32) -> i32 {
         Self::player(i).map_or(0, |p| self.sim.city_num(p))
