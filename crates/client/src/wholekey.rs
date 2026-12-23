@@ -431,6 +431,11 @@ pub const GROUND: i32 = -34;
 /// shift and ctrl masked.
 pub const STOP_SPELL_KEY: i32 = 220;
 
+/// Whether a whole key is entry 190's, shift and ctrl masked.
+pub fn stops_spell(whole: i32) -> bool {
+    whole & !(SHIFT | CTRL) == STOP_SPELL_KEY
+}
+
 /// **Whether `KeyMap::lookup@007d4780` finds an entry for a whole key**
 /// (item 5551, §121.1): one the map binds, whose kind the selection passes
 /// (`holds`) or which the open build page has; else, by the entry's option,
@@ -440,7 +445,7 @@ pub fn finds(whole: i32, page: bool, holds: impl Fn(i32) -> bool) -> bool {
     let scoped = SCOPED.iter().find(|r| r.0 | r.1 << 16 == whole);
     let kinds = |r: &(i32, i32, bool, &[i32])| r.2 && page || r.3.iter().any(|&k| holds(k));
     bound(whole) && scoped.is_none_or(kinds)
-        || whole & !(SHIFT | CTRL) == STOP_SPELL_KEY
+        || stops_spell(whole)
         || crate::input::typed_rows().iter().any(|r| {
             r.4 == crate::input::OPTION_TRAIN && char_vk(r.1) == Some(whole & !SHIFT) && holds(r.3)
         })

@@ -616,7 +616,7 @@ pub const BUILD_KEYS: &[(char, i32)] = &[('f', 417)];
 /// layer already had for a button and no key reached. `kind` is the entry's
 /// `default_types`, which [`Input::kind_holds`] reads; no row takes shift.
 /// Entry 387 is [`PAGE_OPENERS`]'.
-pub const PANEL_KEYS: [(usize, char, bool, bool, i32, Event); 12] = [
+pub const PANEL_KEYS: [(usize, char, bool, bool, i32, Event); 14] = [
     (
         148,
         DELETE,
@@ -631,10 +631,12 @@ pub const PANEL_KEYS: [(usize, char, bool, bool, i32, Event); 12] = [
     (154, 'm', false, false, -3, Event::Pick(OPTION_MOVE_TO)),
     (155, 'a', false, false, -6, Event::Pick(OPTION_ATTACK_TO)),
     (158, 'h', false, false, -3, Event::Halt),
+    (188, 'j', false, false, -1, Event::EjectAll),
     (191, 'r', false, false, -2, Event::Pick(OPTION_GATHER)),
     (274, 'y', false, false, CITY_TYPE, Event::Alarm),
     (275, 'z', false, false, CITY_TYPE, Event::Alarm),
     (276, 'e', false, false, CITY_TYPE, Event::Rename),
+    (329, 'g', false, false, AIRPORT, Event::Scramble),
     (393, 'z', false, true, CITIZEN_TYPE, Event::Alarm),
 ];
 
@@ -992,6 +994,10 @@ pub const MINTS: &[&str] = &[
     "flight",
     // Y on the air (item 5442, §90.6).
     "recall",
+    // J, G and `\\` (item 5564, §128.1).
+    "eject_all",
+    "scramble",
+    "stop_spell",
 ];
 
 /// **The auto-explore button's mask and set** (item 4288,
@@ -1420,6 +1426,14 @@ pub enum Event {
     /// `Options::exec@007188c0`'s cases 0 to 2, 0x41, 0x42 and 0x43 set the
     /// mode. The HUD's alone.
     Page(i32),
+    /// `OPTION_EJECT_ALL` (31; item 5564, `docs/CLIENT_INPUT.md` §128.1):
+    /// J, and the bar's cell of a building that holds a garrison.
+    EjectAll,
+    /// `OPTION_SCRAMBLE` (43), G on an Airbase (item 5564, §128.1).
+    Scramble,
+    /// `OPTION_QUEUE` (166) with no slot, the key `\\` whatever shift and
+    /// ctrl (item 5564, §128.1): a building's cancel, a unit's `stop_spell`.
+    StopSpell,
     /// The console's key (item 4283, `docs/CLIENT_INPUT.md` §28): opens
     /// the entry line as `ConsoleWin`'s, whose Return runs the line's
     /// word through `ConsoleWin::parse_cmd@007d6470` and `run_cmd
@@ -3787,6 +3801,15 @@ pub const AIR_KEY_ENTRIES: [(usize, char); 5] = [
     (AIRBASE_RECALL_ENTRY, RECALL_KEY),
     (AIRBASE_REPEAT_ENTRY, REPEAT_KEY),
 ];
+/// The two unit types `Options::do_eject_all@0071c470` counts in a group of
+/// units: the Merchant Fleet and the Transport Barge (item 5564, §128.1).
+pub const EJECTS: [i32; 2] = [0x13e, 0x140];
+/// `Build::action_unqueue`'s selectors of `\\` under shift and under ctrl:
+/// five entries, and all (item 5564, §128.1).
+pub const CANCEL_FIVE: i32 = -5;
+pub const CANCEL_ALL: i32 = -10;
+/// `OPTION_EJECT_ALL`: the bar's cell (item 5564, §128.1).
+pub const OPTION_EJECT_ALL: i32 = 31;
 /// `OPTION_AIRSTRIKE` (item 5421, `docs/CLIENT_INPUT.md` §80.9): A's
 /// option on a group of planes, entries 160 (plain A, kind −5) and 163
 /// (ctrl A, the Aircraft Carrier's, not built).
@@ -5326,7 +5349,7 @@ impl Input {
                 let (surface, helicopters, _) = self.air_counts(view.sim);
                 self.units_selected() && surface + helicopters > 0
             }
-            CITY_TYPE => holds_type(view.scene, &self.selection, kind),
+            CITY_TYPE | AIRPORT => holds_type(view.scene, &self.selection, kind),
             _ => !self.building && self.counts_type(kind, view.scene, view.sim),
         }
     }
@@ -6836,6 +6859,9 @@ impl Input {
             | Event::AutoExplore
             | Event::Halt
             | Event::Alarm
+            | Event::EjectAll
+            | Event::Scramble
+            | Event::StopSpell
             | Event::Transport
             | Event::Pick(_)
             | Event::Train(_)
@@ -6891,6 +6917,12 @@ impl Input {
     /// §69): what a press or a box on another slot's seen objects leaves.
     pub fn foreign(&self) -> bool {
         self.selection.iter().any(|id| id.who != self.player)
+    }
+
+    /// `Group::can_activate@00708290(0, −1)` with no entry line open: a
+    /// selection with members, the slot's own.
+    fn orders_own(&self) -> bool {
+        !self.selection.is_empty() && !self.foreign() && self.line.is_none()
     }
 
     /// The select group replaced whole, as a hot key's recall does it.
@@ -7261,6 +7293,73 @@ impl Input {
                     return None;
                 }
                 Some((frame, play, vec![self.group(view.scene), Command::Alarm]))
+            }
+            Event::EjectAll => {
+                // `do_eject_all(who)`: buildings, or a group of units that
+                // counts a Merchant Fleet or a Transport Barge; else no
+                // order. The three names are `issue_eject_all`'s −1.
+                if !self.orders_own() {
+                    return None;
+                }
+                let holds = |&t: &i32| self.counts_type(t, view.scene, view.sim);
+                if !self.building && !EJECTS.iter().any(holds) {
+                    return None;
+                }
+                let cmd = Command::EjectAll {
+                    back_to_work: 0,
+                    who: -1,
+                    eject_o: -1,
+                    eject_who: -1,
+                };
+                Some((frame, play, vec![self.group(view.scene), cmd]))
+            }
+            Event::Scramble => {
+                // `scramble_aircraft@0071c5d0` asks no kind of the members.
+                if !self.orders_own() {
+                    return None;
+                }
+                Some((frame, play, vec![self.group(view.scene), Command::Scramble]))
+            }
+            Event::StopSpell => {
+                self.exec_no_option();
+                if !self.orders_own() {
+                    return None;
+                }
+                // `Options::exec`'s 0xa6 with no slot: shift first, then
+                // ctrl, turn the −1 into the selector of five or of all.
+                if self.building {
+                    let slot = match (self.mods.shift, self.mods.ctrl) {
+                        (true, _) => CANCEL_FIVE,
+                        (false, true) => CANCEL_ALL,
+                        _ => -1,
+                    };
+                    return self.event(frame, Event::Unqueue(slot), view);
+                }
+                // One order a living member: its queue's, or a `group` of
+                // the whole selection and `stop_spell`.
+                let mut cmds = Vec::new();
+                for id in self.selection.clone() {
+                    let Some(u) = view
+                        .sim
+                        .and_then(|s| s.unit_by_o(id.who, id.o).map(|u| &s.units[u]))
+                    else {
+                        continue;
+                    };
+                    if !u.alive() {
+                        continue;
+                    }
+                    if u.num_queued == 0 {
+                        cmds.extend([self.group(view.scene), Command::StopSpell]);
+                    } else {
+                        cmds.push(Command::Unqueue {
+                            who: i32::from(id.who),
+                            o: i32::from(id.o),
+                            unit: 0,
+                            uid: u.uid as i16,
+                        });
+                    }
+                }
+                (!cmds.is_empty()).then_some((frame, play, cmds))
             }
             Event::Transport => {
                 // `do_transport`: a unit selection (`buildings` clear) that

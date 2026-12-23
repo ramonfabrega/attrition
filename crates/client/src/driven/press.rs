@@ -389,6 +389,7 @@ fn press_of(whole: i32) -> (Delivered, winit::keyboard::ModifiersState) {
                 0xbf => ('/', '?', None),
                 0xc0 => ('`', '~', None),
                 0xdb => ('[', '{', None),
+                0xdc => ('\\', '|', None),
                 0xdd => (']', '}', None),
                 0xde => ('\'', '"', None),
                 _ => panic!("no press for {whole:#x}"),
@@ -591,12 +592,14 @@ impl Stage {
     }
 }
 
-/// The rows of [`keys::answered`] with their install columns, by entry.
+/// The rows of [`keys::answered`] with their install columns, by entry, but
+/// for [`six::ENTRIES`], which the filed table was made before.
 fn rows(install: &std::path::Path) -> Vec<Row> {
     let (map, options) = keys::default_tables(install).expect("the key map");
     let modes = keys::default_modes(install).expect("the modes");
     let mut out: Vec<Row> = keys::answered()
         .into_iter()
+        .filter(|r| !six::ENTRIES.contains(&r.0))
         .map(|(entry, key)| Row {
             entry,
             key,
@@ -1017,9 +1020,9 @@ fn every_answered_row_does_by_a_press_what_its_entry_does() {
     );
     assert_eq!((count, decided, open), (PRESSED, DECIDED, DECIDED_OPEN));
     assert_eq!(
-        rows.len(),
+        rows.len() + six::ENTRIES.len(),
         keys::ORIGINAL_KEYS.0,
-        "a row a press for each of K"
+        "a row a press for each of K, three of them in `six`"
     );
 }
 
@@ -1527,3 +1530,5 @@ fn the_library_s_w_queues_the_line_s_next() {
     let one = |unit| vec![format!("order QueueUp {{ unit: {unit}, num: 1 }}")];
     assert_eq!(got, [one(572), one(573), vec![]]);
 }
+
+mod six;
