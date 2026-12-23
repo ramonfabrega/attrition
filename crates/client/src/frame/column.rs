@@ -190,6 +190,8 @@ fn queued(sim: &Sim, b: &Building, shown: impl Fn(usize, What) -> bool) -> Vec<E
 
 /// The seat's own entry `k` is shown: not a unit or a building it already
 /// has the bit of, which is plain training, and no spell past the head.
+/// The units are diffed on five packets (item 5553, §123); no packet holds a
+/// building or a spell in the seat's queue.
 fn researched(sim: &Sim, seat: Player, k: usize, what: What) -> bool {
     let What::Type(t) = what else {
         return k == 0;

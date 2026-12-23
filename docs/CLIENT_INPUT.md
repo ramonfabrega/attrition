@@ -13193,7 +13193,8 @@ The first three are recordings' playbacks: their games stand up only with the re
 (without them every site parts), and their log is `gamelog_p.txt`.
 
 Red: seven in the first column parts three of the four, a rival's unstarted site shown parts run2230. **Not diffed, one reading**:
-the ages of a rival's Library (infiltrated, or under the rush rules), a unit's upgrade and a spell in the seat's queue,
+the ages of a rival's Library (infiltrated, or under the rush rules), ~~a unit's upgrade~~ (diffed on run870, §123, with
+the seat's own techs and what it trains) and a spell in the seat's queue, a building the seat already has,
 the seat's own site before it starts, the territory clock's share (ours asks the timer alone, which the victory check stops
 on the frame the share fails), another width than 1920. **Not built**: an observer's arm.
 
@@ -13280,12 +13281,34 @@ lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
 own words and edits nothing here; the item's worker renames the heading
 and writes the section in the stub's place.
 
-## 123. Reserved for the next item on the client track
+## 123. The queue column on a queue that holds something to leave out (item 5553)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+**The rule stands, and nothing was built.** §118.6's arm 1 leaves out of the seat's queues a unit or a building the leader
+already has. On the six packets ours' column had been compared on, no queue held one, so a `researched` that always
+answered true passed every test (reader D's D5). Five more packets hold 23 entries, 18 to leave out, and **ours' column is
+the original's on all five, 6 buttons of 6**; with §118.6's, 68 of 68. The packets the column is compared on: 6 → 11.
+
+| the packet | seat | its queues, by `TypeIndex` | the original shows | ours |
+| --- | --- | --- | --- | --- |
+| run870, 901 | 0 | 170 had, then 75, a unit's upgrade, at one Barracks | 75 | the same |
+| run1823, 7,934 | 3 | 553; 50 five times, 52, 227, 187 had | 553 | the same |
+| run1827, 10,206 | 3 | 583, then 58 had behind it; 50 had | 583 | the same |
+| run1844, 11,687 | 3 | 546; 63 had | 546 | the same |
+| run1857b, 17,341 | 3 | 576; 99 twice and 230 four times had | 576, and leader 2's site | the same, the top at 89 |
+
+- **The queues are compared before the column**, entry by entry with the `tech` bit, so a red says which of the two parted.
+  Theirs are `tools/recomp/column.py --queues`, which reads what `IFaceMainBase::setup_progress_buttons@0080db10` reads.
+- **The games.** run870's is a console script, staged as a chapter's walk stages it; the other four are one game, the 2017
+  sample (`docs/RECGAME.md` §7), its recording's packages given to the runner. Both start from the capture's `GAME INFO`
+  block and not through the page: a page seats leader `n` in slot `n`, where the sample's slot 0 is leader 3, and opens on
+  frame 1, past run870's `!ai off` on 0. The rectangles use the page's preferences.
+- **run1857b's packet is whole.** The one cut short is run1857's, which is not counted.
+
+**Seen red**: `researched` always true, on each of the five and on none of the older four. A unit always left
+out, had or not: run870 alone. **A building never left out passes all eleven**, the arm below.
+
+**What is not established**: of 208 packets on disk **none holds a building or a spell in the seat's queue**, so a building
+already had, and a spell past the head, are one reading each.
 
 ## 124. Reserved for the next item on the client track
 
