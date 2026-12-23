@@ -257,7 +257,10 @@ fn a_line_in_a_diplomacy_screen_is_dropped_as_the_game_ends() {
         d.app.world.runner.sim_mut_for_a_test().resign(0);
         d.tick(200);
         assert!(d.app.end.open && !d.app.diplomacy.open, "{screen}, {by}");
-        assert!(d.app.input.line.is_none(), "{screen}, {by}: the line stands");
+        assert!(
+            d.app.input.line.is_none(),
+            "{screen}, {by}: the line stands"
+        );
         let chats = d.app.minted.iter().chain(&d.app.issued);
         let chats = chats
             .flat_map(|(_, _, cmds)| cmds)
@@ -753,6 +756,44 @@ fn f10_and_escape_reopen_the_end_window_of_a_decided_game() {
         d.down(named(NamedKey::F10));
         d.up(named(NamedKey::F10));
         assert_eq!((d.app.end.open, d.app.input.menu), want, "{defeated}");
+    }
+}
+
+/// **The end window's title is the console's leader's, the victory's for
+/// one neither winner nor beaten** (item 5552, `docs/CLIENT_INPUT.md`
+/// §122.2; reader C's C9). `EndGameWin::exec@0083bcc0` writes mode 1 on the
+/// leader's `0x40` alone and `on_redraw@0083b160` :110 draws
+/// `title_victory` on mode 0; the modes are `pass-1233/c/seat_end.py`'s on
+/// run1164's packet. The game decided, the console seated by an F key and
+/// F10 opening the window. **Red first**: leader 1 read GAME OVER.
+#[test]
+fn the_end_window_s_title_is_the_console_s_leader_s() {
+    let Some(mut d) = over() else {
+        return;
+    };
+    d.tick(200);
+    let title = |d: &Driver| {
+        crate::playfeel::endgame_headline(d.app.world.runner.sim(), d.app.input.player).map(|h| h.0)
+    };
+    for (seat, key, beaten, won, says) in [
+        (0, NamedKey::F1, true, false, "DEFEAT"),
+        (1, NamedKey::F2, false, true, "VICTORY"),
+        (1, NamedKey::F2, true, false, "DEFEAT"),
+        (1, NamedKey::F2, false, false, "VICTORY"),
+        (0, NamedKey::F1, false, false, "VICTORY"),
+    ] {
+        let sim = d.app.world.runner.sim_mut_for_a_test();
+        sim.leaders.defeated[usize::from(seat)] = beaten;
+        sim.leaders.endgame[usize::from(seat)].won = won;
+        assert!(sim.game_over(), "the game is decided");
+        if d.app.end.open {
+            d.key(named(NamedKey::Escape));
+        }
+        d.key(named(key));
+        assert_eq!(d.app.input.player, seat, "{key:?}");
+        d.key(named(NamedKey::F10));
+        assert!(d.app.end.open, "F10 opened no window");
+        assert_eq!(title(&d), Some(says), "seat {seat} {beaten} {won}");
     }
 }
 
