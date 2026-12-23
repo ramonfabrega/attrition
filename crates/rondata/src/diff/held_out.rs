@@ -3775,7 +3775,7 @@ pub(crate) mod tests {
     /// (`TypeIndex` 60, land, piece 4234) is on `CHAR_ATTACKWALK`, its
     /// rounds are `want` (launch, `sz`, `total_time`), and the
     /// ammo line's sum is `sum`, theirs' (item 5570).
-    fn walk_leaf(row: usize, state: usize, o: i16, want: &[(usize, i32, i32, i32, i32)], sum: u32) {
+    fn walk_leaf(row: usize, state: usize, o: i16, want: &[(i32, i32, i32, i32)], sum: u32) {
         let Some(inst) = crate::testenv::install() else {
             return;
         };
