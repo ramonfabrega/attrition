@@ -1555,6 +1555,7 @@ mod effects;
 mod endwin;
 mod grid;
 mod hotkeys;
+mod key_oracle;
 mod keys;
 mod map_right;
 mod orders;
