@@ -168,7 +168,13 @@ reading; `crates/sim/src/tech.rs` does them in `TechTree::finalize`):
   hero (`OBJ_MASK 1`), writes itself into `U[from].upgrade` — when it has no
   graft, or its predecessor has one, or it is free (`h`); a grafted unit
   inherits its graft's `upgrade` if it has none. `current_upgrade` falls
-  back through it.
+  back through it, and **an upgrade the player cannot have does not end the
+  walk** (item 5573): with `type_avail(u, 1) < 3` the original asks
+  `current_upgrade(u)` and returns that answer when it is a type other than
+  `u` (`current_upgrade@006e3140`, `0x6e323d`–`0x6e3263`), the type it stood
+  on otherwise. So an Industrial Age player's Dock is a Shipyard, past the
+  obsolete Anchorage. *Diff-backed* on row 2031 (`docs/RECGAME.md` §227) for
+  buildings; the same arm on a unit's line is one reading.
 - **A building's `to` and `upgrade`, and its `where`.** `BuildType::init`: a
   building with a `FROM`, unless a hero, is its predecessor's `to`, and its
   `upgrade` too when it carries `build_flags & 4` (the `BUILD_FLAGS` letter

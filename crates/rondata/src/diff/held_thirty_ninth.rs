@@ -2208,7 +2208,14 @@ pub(crate) const THIRTY_NINTH_SCORES: [Option<super::held_out::FirstScore>; 8] =
             ],
             over: None,
         },
-        moved: None,
+        // Row 2031, item 5573: 3102 -> whole, the newest of a line is past an upgrade the leader cannot have
+        // (docs/RECGAME.md §227).
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        }),
     }),
 ];
 
