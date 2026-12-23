@@ -1643,7 +1643,7 @@ fn a_citizen_lays_its_standard_cells() {
     assert_eq!(panel.picture, Some(super::selected::Face::Unit(ty, 0)));
     assert_eq!(panel.health, Some((u.health, u.max_health)));
     assert!(!panel.capital);
-    // The plain panel's line then stands down (`main.rs`'s `art_panel`).
+    // The plain panel's line then stands down (`window/scene.rs`'s `art_panel`).
     assert!(super::console_frame(&world, who).is_some() && !panel.title.is_empty());
     // The face is on the install: `CITIZENS-DEFAULT-AGE0`, `TEX_UNITS_0`
     // (4, 0) on `IFACEBUTTON_UNIT`'s 61 × 39 grid.

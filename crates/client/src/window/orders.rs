@@ -1,0 +1,354 @@
+//! **The orders' mints** (`docs/CLIENT_INPUT.md` §3, §43, §49): an event
+//! through the input layer, the order it mints issued, and the cycles that
+//! move the selection.
+
+use super::*;
+
+impl App {
+    /// The input layer's own step under the view a press is minted with.
+    pub(crate) fn under_view<T>(
+        &mut self,
+        f: impl FnOnce(&mut input::Input, &input::View) -> T,
+    ) -> T {
+        let viewer = Some(self.input.player);
+        let size = self.size();
+        let (scene, terrain) = (self.world.runner.scene(viewer), self.world.runner.terrain());
+        let view = input::View {
+            matrix: self.camera.to_screen_matrix(),
+            screen: pinned_screen(),
+            size,
+            scene: &scene,
+            terrain: &terrain,
+            sim: Some(self.world.runner.sim()),
+            cells: &[],
+            bar: false,
+        };
+        f(&mut self.input, &view)
+    }
+
+    /// **A building cycle's key** (`Options::exec@007188c0`'s options 101,
+    /// 116 and 109 into `Options::do_cycle_buildtype@0071f440`): plain or
+    /// ctrl, the press's level ([`playfeel::CycleClock`]); shift, every one.
+    /// Whether the key was a cycle's.
+    pub(super) fn cycle(&mut self, key: &str) -> bool {
+        let mods = self.input.mods;
+        let Some(&(_, _, ty)) = key.chars().next().and_then(|k| {
+            playfeel::CYCLE_KEYS
+                .iter()
+                .find(|(c, _, _)| *c == k.to_ascii_lowercase())
+        }) else {
+            return false;
+        };
+        // The Senate's ctrl twin is option 101 again, and it has no shift
+        // twin (entry 447 is unbound); ctrl and shift together, no entry.
+        let senate = ty == 0x1b6;
+        let option = match (mods.ctrl, mods.shift) {
+            (true, true) => return true,
+            (false, true) if senate => return true,
+            (false, true) => playfeel::OPTION_CYCLE_ALL,
+            (true, false) if !senate => playfeel::OPTION_CYCLE_NOZOOM,
+            _ => playfeel::OPTION_CYCLE_BUILDTYPE,
+        };
+        let mode = if option == playfeel::OPTION_CYCLE_ALL {
+            playfeel::CycleMode::Every
+        } else {
+            let now = self.epoch.elapsed().as_millis() as u64;
+            playfeel::CycleMode::of_level(self.cycle_clock.level(now, option, ty))
+        };
+        let scene = self.world.runner.scene(Some(self.input.player));
+        let cycled = if ty == playfeel::UNIVERSITY {
+            let sim = self.world.runner.sim();
+            Some(playfeel::cycle_university(
+                &scene,
+                self.input.player,
+                &self.input.selection,
+                self.input.building,
+                mode,
+                |id| {
+                    sim.building_by_o(id.who, id.o)
+                        .map_or(0, |b| sim.university_cycle_weight(b))
+                },
+            ))
+        } else {
+            playfeel::cycle_buildtype(
+                &scene,
+                self.input.player,
+                &self.input.selection,
+                self.input.building,
+                ty,
+                mode,
+            )
+        };
+        if let Some((selection, look)) = cycled {
+            self.input.selection = selection;
+            self.input.building = true;
+            self.input.placing = None;
+            if let Some((x, y)) = look {
+                self.camera.loc_x = x;
+                self.camera.loc_y = y;
+                if let Some(ext) = self.map_extent() {
+                    playfeel::CameraFeel::clamp_to_map(&mut self.camera, ext);
+                }
+            }
+        }
+        true
+    }
+
+    /// **A unit cycle's key** (item 5324, `docs/CLIENT_INPUT.md` §49):
+    /// the bare key `.`, `'` or `;` with the held modifiers, looked up in
+    /// [`playfeel::UNIT_CYCLES`] as `KeyMap::lookup` matches the whole
+    /// key, and run through `Options::do_cycle_unittype@0071f8a0`'s walk.
+    /// A combination the map binds to none does nothing. Whether the key
+    /// was one of the three.
+    pub(super) fn unit_cycle(&mut self) -> bool {
+        let vk = match self.bare_key {
+            Some('.') => 0xbe,
+            Some('\'') => 0xde,
+            Some(';') => 0xba,
+            _ => return false,
+        };
+        let key = self.map_key(vk);
+        let Some(c) = playfeel::UNIT_CYCLES.iter().find(|c| c.key == key).copied() else {
+            return true;
+        };
+        // `get_cycle_level` compares the option and its object, -1 for
+        // every unit cycle.
+        let now = self.epoch.elapsed().as_millis() as u64;
+        let clock = &mut self.cycle_clock;
+        let mode = playfeel::unit_cycle_mode(&c, || clock.level(now, c.option, -1));
+        let sim = self.world.runner.sim();
+        let cycled = playfeel::cycle_unittype(
+            sim,
+            self.input.player,
+            &self.input.selection,
+            self.input.building,
+            mode,
+            |i| sim.unit_cycle_is(i, c.ty as usize),
+        );
+        self.take_cycled(cycled);
+        true
+    }
+
+    /// A cycle's pick: the selection, and the camera on it when the walk
+    /// looks; `None` leaves both.
+    fn take_cycled(&mut self, cycled: Option<playfeel::Cycled>) {
+        if let Some((selection, look)) = cycled {
+            self.input.selection = selection;
+            self.input.building = false;
+            self.input.placing = None;
+            if let Some((x, y)) = look {
+                self.camera.loc_x = x;
+                self.camera.loc_y = y;
+                if let Some(ext) = self.map_extent() {
+                    playfeel::CameraFeel::clamp_to_map(&mut self.camera, ext);
+                }
+            }
+        }
+    }
+
+    /// **A general cycle's key** (items 5332 and 5335,
+    /// `docs/CLIENT_INPUT.md` §53, §55): the bare key `/` or `]` with the
+    /// held modifiers, looked up in [`playfeel::GENERAL_CYCLES`], and run
+    /// through `Options::do_cycle_general@00720930`'s walk. A combination
+    /// the map binds to none does nothing. Whether the key was one of the
+    /// two.
+    pub(super) fn general_cycle(&mut self) -> bool {
+        let vk = match self.bare_key {
+            Some('/') => 0xbf,
+            Some(']') => 0xdd,
+            _ => return false,
+        };
+        let key = self.map_key(vk);
+        let Some(c) = playfeel::GENERAL_CYCLES
+            .iter()
+            .find(|c| c.key == key)
+            .copied()
+        else {
+            return true;
+        };
+        // `get_cycle_level` compares the option and its object, -1 here.
+        let now = self.epoch.elapsed().as_millis() as u64;
+        let clock = &mut self.cycle_clock;
+        let mode = playfeel::general_cycle_mode(&c, || clock.level(now, c.option, -1));
+        let sim = self.world.runner.sim();
+        let cycled = playfeel::cycle_general(
+            sim,
+            self.input.player,
+            &self.input.selection,
+            self.input.building,
+            mode,
+            c.patriot,
+            |i| sim.unit_cycle_hero(i),
+            |i| playfeel::pool_group(sim, i),
+        );
+        self.take_cycled(cycled);
+        true
+    }
+
+    /// **A military cycle's key** (item 5338, `docs/CLIENT_INPUT.md`
+    /// §57): the bare key `,` with the held modifiers, looked up in
+    /// [`playfeel::MILITARY_CYCLES`], and run through
+    /// `Options::do_cycle_military@0071fde0`'s walk. A combination the map
+    /// binds to none does nothing. Whether the key was `,`.
+    pub(super) fn military_cycle(&mut self) -> bool {
+        if self.bare_key != Some(',') {
+            return false;
+        }
+        let key = self.map_key(0xbc);
+        let Some(c) = playfeel::MILITARY_CYCLES
+            .iter()
+            .find(|c| c.key == key)
+            .copied()
+        else {
+            return true;
+        };
+        // `get_cycle_level` compares the option and its object, -1 here.
+        let now = self.epoch.elapsed().as_millis() as u64;
+        let clock = &mut self.cycle_clock;
+        let mode = playfeel::military_cycle_mode(&c, || clock.level(now, c.option, -1));
+        let sim = self.world.runner.sim();
+        let player = self.input.player;
+        let cycled = playfeel::cycle_military(
+            sim,
+            player,
+            &self.input.selection,
+            self.input.building,
+            mode,
+            |i| playfeel::military_of(sim, i),
+            |s| sim.pool_list(player, s),
+        );
+        self.take_cycled(cycled);
+        true
+    }
+
+    /// One event through the input layer, under the camera and size the
+    /// window draws with: the order it mints is issued to the walk for the
+    /// frame about to be stepped, and printed.
+    pub(crate) fn input(&mut self, ev: input::Event) {
+        #[cfg(test)]
+        self.fed.push(ev);
+        self.input.chat_screen = self.diplomacy.chat_screen();
+        let size = self.size();
+        let frame = self.world.runner.frame() as i32;
+        // The session's own sight: what the fog hides is no target (item
+        // 4202, `docs/CLIENT_INPUT.md` §10).
+        let viewer = Some(self.input.player);
+        let (scene, terrain) = (self.world.runner.scene(viewer), self.world.runner.terrain());
+        // What a press scores each building against (item 5349, §62), and
+        // a box tests (item 5352, §64).
+        if matches!(ev, input::Event::Press { .. } | input::Event::Drag { .. }) {
+            self.input.set_buildings(&self.world.placed_buildings());
+        }
+        // The HUD first (item 4197): a press on a button is its key; item
+        // 4845, a press on the bar's cells is the option each lays.
+        let screen = size.unwrap_or((pinned_screen().scaled_xs, pinned_screen().scaled_ys));
+        let cells = frame::laid_cells(&self.world, &self.input, screen);
+        let view = input::View {
+            matrix: self.camera.to_screen_matrix(),
+            screen: pinned_screen(),
+            size,
+            scene: &scene,
+            terrain: &terrain,
+            sim: Some(self.world.runner.sim()),
+            cells: &cells,
+            bar: frame::bar_laid(&self.world, self.input.player),
+        };
+        let is_plain_press = matches!(ev, input::Event::Press { .. })
+            && !self.input.mods.shift
+            && !self.input.mods.ctrl;
+        let double = matches!(ev, input::Event::Press { .. }) && self.double_click.take_left();
+        self.input.picked = None;
+        // A decided game's one gate (item 5519, `docs/CLIENT_INPUT.md`
+        // §113.6): the option's common block runs, and its arm does not.
+        if self.decided() && hud::stopped(&self.input, screen, ev, &view) {
+            self.input.exec_no_option();
+            return;
+        }
+        let order = match &mut self.recording {
+            Some(rec) => match rec.event(&mut self.input, screen, frame, ev, &view) {
+                Ok(order) => order,
+                Err(e) => {
+                    eprintln!("order refused: {e}");
+                    return;
+                }
+            },
+            None => hud::event(&mut self.input, screen, frame, ev, &view),
+        };
+        let now = self.now_ms();
+        // The host's double (`docs/CLIENT_INPUT.md` §66): the unit the
+        // second press picked, whatever the first was over.
+        if order.is_none()
+            && is_plain_press
+            && double
+            && let Some(anchor) = self.input.picked
+        {
+            {
+                let m = self.camera.to_screen_matrix();
+                let project = |x: i32, y: i32, z: i32| {
+                    let a = render::camera::world_to_screen(
+                        &m,
+                        &pinned_screen(),
+                        x,
+                        y,
+                        z,
+                        Some(screen),
+                    );
+                    (!a.off_screen).then_some((a.x, a.y))
+                };
+                let all = playfeel::visible_same_type(
+                    anchor,
+                    self.input.player,
+                    &scene,
+                    screen,
+                    &project,
+                );
+                if all.len() > 1 {
+                    self.input.selection = all;
+                }
+            }
+        }
+        if let Some(order) = order {
+            if let Some(ping) = playfeel::ping_for_order(&order, &scene, &terrain, now) {
+                self.order_pings.push(ping);
+            }
+            if let Some(a) = &mut self.audio {
+                a.on_order_in(&order, self.world.runner.sim());
+            }
+            println!("ORDER {order:?}");
+            self.world.runner.issue(&order);
+            #[cfg(test)]
+            self.minted.push(order.clone());
+            // A solo game processes its speed commands the turn they are
+            // issued, as it does the pause (item 5299): `process_speed_*`
+            // clamps the speed and `speed_set` moves the clock's frame
+            // time.
+            for cmd in &order.2 {
+                let speed = match cmd {
+                    rondata::commands::Command::SpeedUp => pace::speed_up(self.world.speed),
+                    rondata::commands::Command::SpeedDown => pace::speed_down(self.world.speed),
+                    _ => continue,
+                };
+                if speed != self.world.speed {
+                    self.world.speed = speed;
+                    self.clock.set_speed(speed);
+                    println!("SPEED {speed}");
+                }
+            }
+        }
+    }
+
+    /// An order the window minted outside the input layer, issued as an
+    /// input event's is: into the recording's turn, then the runner.
+    pub(crate) fn issue_minted(&mut self, order: rondata::recgame::Order) {
+        if let Some(rec) = &mut self.recording
+            && let Err(e) = rec.order(&order, self.input.paused)
+        {
+            eprintln!("order refused: {e}");
+            return;
+        }
+        println!("ORDER {order:?}");
+        self.world.runner.issue(&order);
+        #[cfg(test)]
+        self.issued.push(order);
+    }
+}
