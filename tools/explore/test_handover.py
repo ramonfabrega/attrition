@@ -797,5 +797,68 @@ class LandingsTests(unittest.TestCase):
         self.assertEqual(handover.landings_since_pass(self.dir)[0], 3)
 
 
+
+class AReapWhoseRowCameBack(unittest.TestCase):
+    """The reap of 4d1447b1 (2026-12-22): `ccc stop` answered 0, the daemon
+    had the row back idle on a new pid within seconds, `forget` refused, and
+    a second run by hand removed it. A host of its own, on a clock that only
+    `sleep` moves."""
+
+    REF = 'eeee0005'
+
+    def setUp(self):
+        self.calls, self.now, self.slept = [], 0.0, []
+        self.stop_code, self.backs = 0, 1   # `backs`: the stops the daemon undoes
+        self.rows = [row('commander', self.REF, 'working')]
+        for target, fake in (('run', self.run_host), ('roster', lambda fresh=False: self.rows)):
+            p = mock.patch.object(handover, target, fake)
+            p.start()
+            self.addCleanup(p.stop)
+
+    def time(self):
+        return self.now
+
+    def sleep(self, s):
+        self.slept.append(s)
+        self.now += s
+
+    def run_host(self, argv, stdin=None):
+        verb, code = argv[1] if argv[0] == 'ccc' else 'watch', 0
+        self.calls.append(verb)
+        if verb == 'stop':
+            code = self.stop_code
+            if code == 0 and self.calls.count('stop') > self.backs:
+                self.rows[0]['session']['state'] = 'stopped'
+        elif verb == 'forget':
+            code = 0 if self.rows[0]['session']['state'] == 'stopped' else 1
+            self.rows = self.rows if code else []
+        return subprocess.CompletedProcess(argv, code, '{}', '')
+
+    def reap(self):
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = handover.reap(self.REF, clock=self)
+        return code, out.getvalue() + err.getvalue()
+
+    def test_a_row_the_daemon_brought_back_is_stopped_once_more(self):
+        code, said = self.reap()
+        self.assertEqual((code, self.calls), (0, ['watch', 'stop', 'forget', 'stop', 'forget']), said)
+        self.assertIn(handover.REAP_RETRY_S, self.slept)
+        self.assertIn('is back after a stop that answered 0', said)
+
+    def test_never_more_than_one_retry(self):
+        self.backs = 9
+        code, said = self.reap()
+        self.assertEqual((code, self.calls.count('stop'), self.calls.count('forget')), (1, 2, 2))
+        self.assertIn('still has a process after stop and forget', said)
+
+    def test_a_stop_that_failed_is_not_retried_and_one_that_held_needs_none(self):
+        self.stop_code = 1
+        self.assertEqual((self.reap()[0], self.calls), (1, ['watch', 'stop', 'forget']))
+        self.stop_code, self.backs, self.calls = 0, 0, []
+        self.assertEqual((self.reap()[0], self.calls), (0, ['watch', 'stop', 'forget']))
+        self.assertNotIn(handover.REAP_RETRY_S, self.slept)
+
+
 if __name__ == '__main__':
     unittest.main()

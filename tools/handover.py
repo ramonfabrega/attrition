@@ -97,6 +97,7 @@ DRIVERS = {
 }
 IDLE_WAIT_S = 180
 STOP_WAIT_S = 90
+REAP_RETRY_S = 30
 
 # Twenty landings without a pass is a boundary (DECISIONS 126 §4); the
 # seats are what can still be out when the count reaches it: four (three
@@ -676,43 +677,55 @@ def lane_rm(ref, log):
     return 0
 
 
-def reap(ref):
+def reap(ref, clock=time):
     """Stop the row and drop it from the roster, keeping the tree. The
     watcher on it is stopped first, and whether or not the row is still
     listed: between this stop and this forget the roster shows a row with
     no turn running, and the watcher of f36321f8 took that for a row stalled
     on its 529 of ten hours before and spawned a second `steer`
-    (2026-12-07, DECISIONS 179 §2)."""
+    (2026-12-07, DECISIONS 179 §2). A row still there after a stop that
+    answered 0 is stopped and forgotten once more, `REAP_RETRY_S` later and
+    never a third time: the daemon had 4d1447b1 back on a new pid within
+    seconds, and a second run by hand removed it (2026-12-22)."""
+    def listed(fresh=False):
+        return next((r for r in roster(fresh=fresh) if (r.get('session') or {}).get('id') == ref), None)
+
+    def stands(row):
+        return row is not None and (row.get('session') or {}).get('state') != 'stopped'
+
+    def stop_and_forget():
+        """`(the stop's exit, the row a fresh roster still lists)`."""
+        stop = run(['ccc', 'stop', ref, '--json'])
+        print(f'handover: ccc stop {ref}: exit {stop.returncode} {said(stop)}')
+        # A stop is answered before the process is gone, and `forget` refuses a
+        # row that still has one: wait for the roster to say stopped.
+        deadline = clock.time() + STOP_WAIT_S
+        while clock.time() < deadline and stands(listed()):
+            clock.sleep(3)
+        out = run(['ccc', 'forget', ref, '--json'])
+        print(f'handover: ccc forget {ref}: exit {out.returncode} {said(out)}')
+        # A stale roster still lists the row `forget` just removed, and the
+        # archive that follows then fails on a row that is gone (the reap of
+        # e9aff36b, 2026-11-13: "forget kept the row; ccc archive: exit 1").
+        return stop.returncode, listed(fresh=True)
+
     out = run(watch_argv(ref, 'stop'))
     print(f'handover: {(out.stdout or out.stderr).strip()[:300]}')
-    deadline = time.time() + IDLE_WAIT_S
+    deadline = clock.time() + IDLE_WAIT_S
     while True:
-        rows = roster()
-        row = next((r for r in rows if (r.get('session') or {}).get('id') == ref), None)
+        row = listed()
         if row is None:
             print(f'handover: {ref} is not on the roster; nothing to reap')
             return 0
-        if (row.get('job') or {}).get('tempo') != 'active' or time.time() > deadline:
+        if (row.get('job') or {}).get('tempo') != 'active' or clock.time() > deadline:
             break
-        time.sleep(5)
-    out = run(['ccc', 'stop', ref, '--json'])
-    print(f'handover: ccc stop {ref}: exit {out.returncode} {said(out)}')
-    # A stop is answered before the process is gone, and `forget` refuses a
-    # row that still has one: wait for the roster to say stopped.
-    deadline = time.time() + STOP_WAIT_S
-    while time.time() < deadline:
-        row = next((r for r in roster() if (r.get('session') or {}).get('id') == ref), None)
-        if row is None or (row.get('session') or {}).get('state') == 'stopped':
-            break
-        time.sleep(3)
-    out = run(['ccc', 'forget', ref, '--json'])
-    print(f'handover: ccc forget {ref}: exit {out.returncode} {said(out)}')
-    # A stale roster still lists the row `forget` just removed, and the
-    # archive that follows then fails on a row that is gone (the reap of
-    # e9aff36b, 2026-11-13: "forget kept the row; ccc archive: exit 1").
-    rows = roster(fresh=True)
-    row = next((r for r in rows if (r.get('session') or {}).get('id') == ref), None)
-    if row is not None and (row.get('session') or {}).get('state') != 'stopped':
+        clock.sleep(5)
+    code, row = stop_and_forget()
+    if code == 0 and stands(row):
+        print(f'handover: {ref} is back after a stop that answered 0; once more in {REAP_RETRY_S} s')
+        clock.sleep(REAP_RETRY_S)
+        code, row = stop_and_forget()
+    if stands(row):
         print(f'handover: {ref} still has a process after stop and forget', file=sys.stderr)
         return 1
     if row is not None:
