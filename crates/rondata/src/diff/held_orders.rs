@@ -86,6 +86,8 @@ pub(super) struct Effect {
     /// The arms its packages enter ([`arm`]), each with its count, in the
     /// order they are first entered.
     pub(super) arms: Vec<(&'static str, usize)>,
+    /// The packages of this kind the stream delivered nothing of.
+    pub(super) skipped: usize,
 }
 
 /// The frames past its first parting a twin is walked on.
@@ -316,7 +318,8 @@ fn arm(was: &sim::Sim, is: &sim::Sim, cmds: &[Command]) -> &'static str {
 }
 
 /// **Each kind's effect on our walk of `orders`' file**, and whether the
-/// game is over at its end.
+/// game is over at its end. With `twinned` false no twin is forked, and an
+/// effect holds its arms alone.
 pub(super) fn effects(
     inst: &crate::Install,
     loaded: &crate::load::Loaded,
@@ -324,6 +327,7 @@ pub(super) fn effects(
     orders: &[Order],
     kinds: &[&'static str],
     last: i32,
+    twinned: bool,
 ) -> (Vec<Effect>, bool) {
     use crate::checksum::state;
     let look = crate::artdata::BuildLook::new(inst).with_types(&loaded.build_types);
@@ -348,7 +352,9 @@ pub(super) fn effects(
                     .count()
             };
             if n(here) > 0 && out.iter().all(|e| e.kind != kind) {
-                twins.push((out.len(), built.clone(), stream.clone()));
+                if twinned {
+                    twins.push((out.len(), built.clone(), stream.clone()));
+                }
                 out.push(Effect {
                     kind,
                     packages: n(orders),
@@ -356,6 +362,7 @@ pub(super) fn effects(
                     parted: None,
                     lasting: Vec::new(),
                     arms: Vec::new(),
+                    skipped: 0,
                 });
             }
         }
@@ -387,6 +394,11 @@ pub(super) fn effects(
             match e.arms.iter_mut().find(|a| a.0 == at) {
                 Some(a) => a.1 += 1,
                 None => e.arms.push((at, 1)),
+            }
+        }
+        for ((name, _), n) in &done.skipped {
+            if let Some(e) = out.iter_mut().find(|e| e.kind == *name) {
+                e.skipped += n;
             }
         }
         for (what, n) in &done.skipped {
@@ -1536,7 +1548,7 @@ mod tests {
         let sent = (orders.len(), crate::diff::held_fought::war_digest(&orders));
         assert_eq!(sent, filed.sent, "{name}'s packages");
         let loaded = crate::load::load(&inst).unwrap();
-        let (got, over) = effects(&inst, &loaded, &rec, &orders, &KINDS, FRAMES);
+        let (got, over) = effects(&inst, &loaded, &rec, &orders, &KINDS, FRAMES, true);
         assert!(!over, "{name}: our game runs to the file's end");
         assert_eq!(
             acts_of(&got, &KINDS).as_slice(),
@@ -1574,7 +1586,7 @@ mod tests {
         assert_eq!(w.over, None, "our game runs to the walk's end");
         let mut to = w.orders;
         to.retain(|o| o.0 <= frames);
-        let (got, _) = effects(&inst, &loaded, &rec, &to, kinds, frames);
+        let (got, _) = effects(&inst, &loaded, &rec, &to, kinds, frames, true);
         Some((rec, to, got))
     }
 

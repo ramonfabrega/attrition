@@ -126,7 +126,7 @@ fn the_scored_takes_are_the_pins_own() {
 /// **The handlers a scored game enters**, each with the first take of
 /// [`scored_takes`]' order that enters it. A floor: a name leaves only
 /// when its take leaves the scored set.
-const ENTERED: &[(&str, &str)] = &[
+pub(super) const ENTERED: &[(&str, &str)] = &[
     ("process_all", "run1578"),
     ("process_attack", "window-a"),
     ("process_build", "run1578"),
@@ -165,7 +165,7 @@ const ENTERED: &[(&str, &str)] = &[
 /// **The handlers no scored game enters**, by name. An order minted into a
 /// scored game leaves this list in the landing that scores it
 /// (`docs/RECGAME.md` §214.4 sorts them).
-const NEVER: &[&str] = &[
+pub(super) const NEVER: &[&str] = &[
     "process_accept",
     "process_alarm",
     "process_attack_ground",
