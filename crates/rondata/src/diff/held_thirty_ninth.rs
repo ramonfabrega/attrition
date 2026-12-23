@@ -1802,7 +1802,26 @@ pub(crate) const THIRTY_NINTH_SCORES: [Option<super::held_out::FirstScore>; 8] =
             ],
             over: None,
         },
-        moved: None,
+        // Row 2024, item 5568: 9068 -> 11521, the Arab MLRS bears from its turret (docs/RECGAME.md §222).
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [
+                11521, 11532, 24001, 11650, 11560, 11553, 11521, 11521, 11613, 24001, 12310, 11524,
+            ],
+            first: &[
+                ("units", (11521, Some(2835760589), 1331512400)),
+                ("builds", (11532, Some(3031684322), 2078266094)),
+                ("ammo", (11521, Some(3301295737), 2244332023)),
+                ("deaths", (11560, Some(630737746), 104749691)),
+                ("groups", (11553, Some(292420556), 300155875)),
+                ("guys", (11521, Some(1065967109), 3522780587)),
+                ("leaders", (11521, Some(4031297373), 3453991770)),
+                ("cities", (11613, Some(2537860200), 2115480675)),
+                ("goods", (12255, Some(2889708621), 2647487553)),
+                ("world", (11524, Some(66701228), 2850539343)),
+            ],
+            over: None,
+        }),
     }),
     // run2891: row 2025
     Some(super::held_out::FirstScore {
@@ -1851,7 +1870,27 @@ pub(crate) const THIRTY_NINTH_SCORES: [Option<super::held_out::FirstScore>; 8] =
             ],
             over: None,
         },
-        moved: None,
+        // Row 2026, item 5568: 3765 -> 3773, the age-2 Armed Caravan bears from its turret (docs/RECGAME.md §222).
+        moved: Some(super::held_out::Score {
+            states: 10381,
+            agreed: [
+                3784, 3836, 10381, 3822, 3796, 3784, 3796, 3784, 3975, 6992, 4064, 3796,
+            ],
+            first: &[
+                ("units", (3784, Some(2005307317), 1244106784)),
+                ("builds", (3836, Some(3738133023), 463036456)),
+                ("ammo", (3773, Some(3513286704), 1017741100)),
+                ("deaths", (3796, Some(1204964334), 2454673601)),
+                ("groups", (3784, Some(1154681672), 2124352403)),
+                ("guys", (3796, Some(169508221), 3199497082)),
+                ("leaders", (3784, Some(1915401675), 3923162786)),
+                ("cities", (3965, Some(2574813855), 2693302944)),
+                ("items", (4260, Some(503065575), 554970091)),
+                ("goods", (4064, Some(4163109938), 7537718)),
+                ("world", (3796, Some(2279387395), 2433659073)),
+            ],
+            over: None,
+        }),
     }),
     // run2893: row 2027
     Some(super::held_out::FirstScore {
@@ -1876,7 +1915,27 @@ pub(crate) const THIRTY_NINTH_SCORES: [Option<super::held_out::FirstScore>; 8] =
             ],
             over: None,
         },
-        moved: None,
+        // Row 2027, item 5568: 5908 -> 5916, the age-2 Armed Caravan bears from its turret (docs/RECGAME.md §222).
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [
+                6336, 6648, 24001, 6504, 6649, 6394, 6642, 5937, 6687, 19807, 6889, 6642,
+            ],
+            first: &[
+                ("units", (5937, Some(2546889494), 2978574955)),
+                ("builds", (6643, Some(1328966694), 991652903)),
+                ("ammo", (5916, Some(2622592388), 421369702)),
+                ("deaths", (6649, Some(1580517466), 2518141216)),
+                ("groups", (5937, Some(2719834719), 279470629)),
+                ("guys", (6642, Some(990972980), 4064807939)),
+                ("leaders", (5937, Some(1562566615), 4222869541)),
+                ("cities", (6651, Some(1392222924), 1600627408)),
+                ("items", (7414, Some(3051951512), 3043300758)),
+                ("goods", (6889, Some(510385999), 533454673)),
+                ("world", (6642, Some(4042194480), 4064214576)),
+            ],
+            over: None,
+        }),
     }),
     // run2894: row 2028
     Some(super::held_out::FirstScore {
@@ -1901,7 +1960,27 @@ pub(crate) const THIRTY_NINTH_SCORES: [Option<super::held_out::FirstScore>; 8] =
             ],
             over: None,
         },
-        moved: None,
+        // Row 2028, item 5568: 5254 -> 5292, the age-2 Armed Caravan bears from its turret (docs/RECGAME.md §222).
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [
+                10266, 10849, 24001, 10964, 10837, 10920, 10840, 5842, 10945, 12212, 11428, 10848,
+            ],
+            first: &[
+                ("units", (5303, Some(1094546359), 1083994822)),
+                ("builds", (10848, Some(1322461342), 1605970077)),
+                ("ammo", (5292, Some(1032396656), 4155186686)),
+                ("deaths", (10837, Some(3312312300), 3251167211)),
+                ("groups", (10878, Some(2931768827), 1749562080)),
+                ("guys", (5438, Some(3557045303), 339096733)),
+                ("leaders", (5303, Some(2616259089), 1472983571)),
+                ("cities", (10871, Some(2329983701), 3390814977)),
+                ("items", (11244, Some(2818706503), 2887912535)),
+                ("goods", (11139, Some(2744645619), 2735994865)),
+                ("world", (10848, Some(3109938931), 2529617093)),
+            ],
+            over: None,
+        }),
     }),
     // run2895: row 2029
     Some(super::held_out::FirstScore {
@@ -1925,7 +2004,26 @@ pub(crate) const THIRTY_NINTH_SCORES: [Option<super::held_out::FirstScore>; 8] =
             ],
             over: None,
         },
-        moved: None,
+        // Row 2029, item 5568: 6847 -> 6919, the age-2 Armed Caravan bears from its turret (docs/RECGAME.md §222).
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [
+                8971, 17971, 24001, 17845, 17425, 17508, 8981, 11145, 18105, 24001, 18145, 17961,
+            ],
+            first: &[
+                ("units", (6922, Some(48739143), 2244981220)),
+                ("builds", (17971, Some(3235458987), 3295031720)),
+                ("ammo", (6919, Some(449083610), 1928752354)),
+                ("deaths", (6932, Some(3550365413), 3859367792)),
+                ("groups", (12586, Some(532801636), 2520180926)),
+                ("guys", (8981, Some(1843577092), 2273230299)),
+                ("leaders", (6922, Some(348645530), 3211389087)),
+                ("cities", (18105, Some(3296249128), 2639578404)),
+                ("goods", (18145, Some(1523163122), 1621204979)),
+                ("world", (17961, Some(4001083346), 1668395292)),
+            ],
+            over: None,
+        }),
     }),
     // run2896: row 2030
     Some(super::held_out::FirstScore {
