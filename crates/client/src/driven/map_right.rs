@@ -307,5 +307,7 @@ fn a_minimap_pixel_off_the_map_orders_nothing() {
             y: named.1,
         })
     );
-    assert_eq!((hit, off.len(), beyond.len()), (25212, 50, 118));
+    // 25,210 is the original's walk on run1164 (§130); the quad's right and
+    // bottom corners, both off the map, were in it until item 5576.
+    assert_eq!((hit, off.len(), beyond.len()), (25210, 48, 118));
 }
