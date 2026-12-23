@@ -13896,8 +13896,8 @@ takes the release. The counts are ours' own over the box, pinned by `a_minimap_p
 
 ## 128. J, G and `\`: `eject_all`, `scramble` and `stop_spell` (item 5564)
 
-*Item 5564, 2026-12-23. Three of item 5530's six orders, minted: 0 → 3 of 6. `siege_attack`, `chat_set` and `ping` are
-not built (§128.4).*
+*Item 5564, 2026-12-23. Three of item 5530's six orders, minted: 0 → 3 of 6. ~~`siege_attack`, `chat_set` and `ping` are
+not built~~ `siege_attack` is the fourth since item 5569 (§128.5); `chat_set` and `ping` are not built.*
 
 ### 128.1 The keys
 
@@ -13933,7 +13933,7 @@ sends anything. The rows ours is held to, objects by the packet's numbers:
 | an Airbase | `000100d107` and the eject | `000100d10724` | as the capital |
 | both | `000200d007d107` and the eject | `000200d007d10724` | one a building |
 
-The eject is `1a`, `back_to_work` 0 and three −1.
+The eject is `1a`, `back_to_work` 0 and three −1 on one's own; on another slot's building it names three (§128.5).
 
 `driven::press::six` presses 37 of them live and 37 decided through the window and compares the bytes, the packet's
 objects renamed as the stage's: **74 of 74**. Three faults put in at once turned 7 red. Each kind acts in the
@@ -13942,12 +13942,12 @@ simulation too (`driven::effects`: a city's garrison out, an Airbase's planes up
 ### 128.3 An ally's building
 
 `do_eject_all` hands `issue_eject_all` the console's own slot, whose other arm would name one's own units inside an ally's
-building. **It is never reached by J**: with another slot's building selected, at peace or allied, the run writes no
-package.
+building. ~~It is never reached by J: with another slot's building selected, at peace or allied, the run writes no
+package.~~ That run held an empty building. **With one's own unit inside J reaches it**, allied or not (§128.5).
 
 ### 128.4 What is not established
 
-- **`siege_attack`, `chat_set` and `ping`**: not built. The alt right click still sends `attack`.
+- **~~`siege_attack`,~~ `chat_set` and `ping`**: not built. ~~The alt right click still sends `attack`.~~ §128.5.
 - ~~**Shift J** (entry 189, option 30) writes `eject_all` with `back_to_work` 1 on buildings (run). Ours answers nothing:
   the stream skips that form by name (`docs/RECGAME.md` §214.6).~~ Built, §131.2 and §131.3.
 - **A Carrier's `\`** mints the original's `unqueue`, and our stream drops it: its arm looks for a building (5564a).
@@ -13955,6 +13955,56 @@ package.
 - ~~**The city's eject button**: its cell is a reading. No packet read here holds a garrisoned city selected.~~ Run,
   §131.1.
 - The `unqueue` of a unit carries whatever the caller left as its `type`; 0 on this packet.
+
+### 128.5 Alt with siege, J on another slot's building, and a closed target (item 5569, ledger A-19, A-20)
+
+*Three rows, each run on the original and each a driven press against its bytes.*
+
+**The alt right click** (`Console::execute_at_cursor@007c6630` :336-:408). With alt down, shift and ctrl up, and siege in the
+selection (`COUNT_SIEGE`), the attack's search runs, and what it names takes `siege_attack`, `queued` 2. The arm stands ahead
+of every other but ctrl's, so a mixed selection takes it whole. It never asks `is_seen`, where the plain press does (§133).
+
+Run on run1164's packet, slot 1's seat, the Artillery 88 (`right_press.py` with the keys held; 114 runs, all returned;
+`~/ron-data/right-press/run1164-seat1-alt-*.tsv`), past the group:
+
+| the keys | an enemy the reveal alone names | one the seat sees | under the fog, unseen |
+|---|---|---|---|
+| alt | `siege_attack`, 2 | `siege_attack`, 2 | `move_to`, 2 |
+| shift alt | `move_to`, `queued` 0 | `attack`, `queued` 0 | `move_to`, `queued` 0 |
+| ctrl alt | `move_to`, `MOVE_TO`, 2 | the same | the same |
+| alt under `prefs & 0x400` | `move_to`, 2 | `attack`, 2 | `move_to`, 2 |
+
+The Artillery with the General gives the Artillery's row, both named. The General alone gives its plain press. **The ledger's
+row asked an `attack` of shift on an unseen enemy; the run gives the `move_to`**, §133's rule.
+
+**J on another slot's building.** `Options::exec@007188c0` :1467-:1475 lets the eject by without `can_activate` where a unit of
+the seat's own stands inside. `GroupOut::issue_eject_all@00708b90` :32 then wants exactly one member. The bytes are
+`000101d007`, then `1a 00000000 00000000 d0070000 01000000`: `back_to_work` 0, `who` the seat, `eject_o` the building,
+`eject_who` its slot. An empty one, two of them, shift J and a decided game write nothing (28 runs). The receiver drops it: the
+group's slot is not the sender's (`CommandPackage::process_group@0094a0c0` :117), and ours' stream now refuses there too, the
+selection left alone.
+
+**A closed target.** `CommandPackage::process_siege_attack@00949ae0` :45-:47, run on run1007b's group 65
+(`tools/recomp/siege_attack.py`): with the target's `+8 & 1` set `action_siege_attack` is entered, attacks and guards; with it
+cleared it is not entered; with `ox` −1 it is entered and calls neither.
+
+| the count | as found | now |
+|---|---|---|
+| the alt rows, of 38, under the reveal, the fog, beaten | 30, 34, 30 | 38, 38, 38 |
+| the alt click through the window, of 10 | 8 | 10 |
+| J through the window, of 5 | 4 | 5 |
+| the escort's guard on a closed target | given | none |
+
+`input::tests::the_alt_right_press_against_the_original_s_packet` and `driven::press::alt_siege`. The window's click presses a
+Citizen of the stage's; its seen rows are the run's on 0/5 with the target's number written over.
+
+**What is not established**:
+
+- `COUNT_SIEGE` leaves out a unit whose `unit_masks` holds both bits of `0x40001` (`GroupData::count@00711720` :152). Read, not
+  built: ours counts it.
+- A unit selection of another slot's, a boat with one's own aboard, would pass J's gate too. Ours sends nothing there.
+- The flash and the acknowledgement the alt arm plays ahead of its search (:374-:379) are not compared.
+- What a siege engine does under the order in a played game: §214.7 of `docs/RECGAME.md` has the action; no capture here.
 
 ## 129. A solo game stops under a modal window, and two arms of its end (item 5575, `docs/CLIENT_FIDELITY.md` F38, F41)
 
