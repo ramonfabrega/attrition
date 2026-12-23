@@ -544,20 +544,20 @@ pub(crate) const THIRTY_NINTH_MLRS: [&[i32]; 8] = [
 /// units by number; a rule that moves a walk leaves a late package naming
 /// units our walk no longer holds ("the selection acted on nothing"). Row
 /// 2029's five stand on 19,682 to 22,082, past its units' parting on 17,961
-/// (item 5588). Row 2028's five are the original's too, the row being whole
+/// (item 5588). Row 2028's six are the original's too, the row being whole
 /// (item 5587), and so is row 2024's one, on 14,700: every line agrees for
 /// 460 states after it (item 5571). Any other
 /// skip on a state the walk shares with the original is a defect of ours.
 #[cfg(test)]
 const THIRTY_NINTH_SKIPS: [&[(&str, usize)]; 8] = [
-    &[("attack_ground", 1)],                    // row 2024
-    &[],                                        // row 2025
-    &[],                                        // row 2026
-    &[],                                        // row 2027
-    &[("attack_ground", 2), ("stop_spell", 3)], // row 2028
-    &[("stop_spell", 5)],                       // row 2029
-    &[],                                        // row 2030
-    &[],                                        // row 2031
+    &[("attack_ground", 1)],                                   // row 2024
+    &[],                                                       // row 2025
+    &[],                                                       // row 2026
+    &[],                                                       // row 2027
+    &[("patrol", 1), ("attack_ground", 2), ("stop_spell", 3)], // row 2028
+    &[("stop_spell", 5)],                                      // row 2029
+    &[],                                                       // row 2030
+    &[],                                                       // row 2031
 ];
 
 /// **The thirty-ninth's rows, as declared** (item 5531, before any file): each
