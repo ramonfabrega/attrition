@@ -3783,13 +3783,15 @@ mod tests {
         // 5056): piece 2122's walk, read off run2031's packet, the six
         // rounds row 57's Armed Caravan fires on the march. 29 → 27 (item
         // 5134): the Royal Mameluke's two (piece 148, frames 7 and 21),
-        // read off run2283's packet, row 80 of the nineteenth's.
+        // read off run2283's packet, row 80 of the nineteenth's. 27 → 19
+        // (item 5570): the Armed Caravan's age-2 piece's eight (4234), read
+        // off run2906's packet, row 2024 of the thirty-ninth's.
         missing.sort();
         missing.dedup();
         let walks = missing.iter().filter(|m| m.contains(" pivot 10/")).count();
         assert_eq!(
             (missing.len(), walks),
-            (27, 27),
+            (19, 19),
             "keys with no row: {:?}",
             &missing[..missing.len().min(40)]
         );
