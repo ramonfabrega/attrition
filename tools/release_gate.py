@@ -103,7 +103,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
-from offline_tests import worker_batches
+from offline_tests import suite_name, worker_batches
 from test_runtime import DEFAULT_LIBRARY_SLOTS, QUIET_LIBRARY_SLOTS, child_environment, allocator_policy
 from resource_budget import CPU as HOST_CPU_SLOTS, MEMORY_MIB as HOST_MEMORY_MIB, OFF_MARKER, admission_off
 from resource_budget import status as lease_status
@@ -2719,14 +2719,16 @@ def _check_offline_result(log, jobs):
     batch = ran = skipped = 0
     batch_skips = expected_failures = 0
     names = set()
+    seen_all = set()
     pending = None
     need_ok = finished = False
     for line in lines:
         if row := re.match(r'^test\w* \((\w+\.[^()]+)\)', line):
-            if pending or need_ok or batch >= len(batches) or row[1] in names:
+            if pending or need_ok or batch >= len(batches) or row[1] in names or row[1] in seen_all:
                 raise ValueError(f'{log}: unexpected offline test {row[1]} after {batch} batches')
             pending = row[1]
             names.add(pending)
+            seen_all.add(pending)
         # Docstrings, warnings and output from a case can separate its name and status.
         if pending and (status := re.search(r'(?:^| \.\.\. )(ok|skipped .+|expected failure)$', line)):
             batch_skips += status[1].startswith('skipped ')
@@ -2738,8 +2740,9 @@ def _check_offline_result(log, jobs):
                     or not names or int(count[1]) != len(names)):
                 raise ValueError(f'{log}: incomplete offline batch {batch + 1}, {len(names)} rows, {line}')
             modules = {name.split('.', 1)[0] for name in names}
-            if modules != set(batches[batch]):
-                raise ValueError(f'{log}: offline batch {batch + 1} expected {batches[batch]}, got {sorted(modules)}')
+            expected_modules = {suite_name(entry) for entry in batches[batch]}
+            if modules != expected_modules:
+                raise ValueError(f'{log}: offline batch {batch + 1} expected {sorted(expected_modules)}, got {sorted(modules)}')
             ran += len(names)
             names.clear()
             need_ok = True
@@ -3051,8 +3054,11 @@ def _run_step(command, *, run, env, audit_dir, report_dir, require_fixtures, rea
         child_env['RON_FIXTURE_AUDIT_DIR'] = str(audit_dir)
     else:
         child_env.pop('RON_GATE_SHADOW_FROM', None)
-    if lane and step_name(command) == 'guard':
-        child_env['RON_LANE'] = '1'
+    if step_name(command) == 'guard':
+        if lane:
+            child_env['RON_LANE'] = '1'
+        if {'pins', 'offline', 'fmt'} <= {step_name(c) for c in reached}:
+            child_env['RON_GUARD_PRIOR_STEPS_DONE'] = '1'
     extra = {'log': str(report_dir / ('release-tests.log' if is_release
                                       else step_name(command).replace(' ', '-') + '.log'))}
     try:

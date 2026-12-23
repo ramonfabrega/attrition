@@ -845,6 +845,130 @@ def read_display(display):
         return {'display': None, 'error': f'{type(exc).__name__}: {exc}'}
 
 
+PS = '/bin/ps'
+SAMPLE = '/usr/bin/sample'
+LSOF = '/usr/sbin/lsof'
+LS = '/bin/ls'
+STALL_SAMPLE_SECONDS = 5
+STALL_LIST_SECONDS = 5
+DEFAULT_RECORDED_GAMES = Path.home() / 'Documents/My Games/Rise of Nations/Recorded Games'
+
+
+def stalled_game_pids(output, pgid=None, run=None):
+    """PIDs of the stalled `riseofnations_trace.exe` for `output` (DECISIONS
+    209 §1). Prefers the process whose command line names this take's own
+    executable, then any `riseofnations_trace.exe` in `pgid` (or anywhere on
+    the host if Wine detached), then live children in `pgid`."""
+    run = run or subprocess.run
+    exe = str(Path(output) / 'riseofnations_trace.exe')
+    try:
+        proc = run([PS, '-axo', 'pid=,pgid=,command='], capture_output=True, text=True,
+                   errors='replace', timeout=5)
+    except (OSError, subprocess.SubprocessError):
+        return []
+    exact, in_pgid_exe, any_exe, in_pgid_child = [], [], [], []
+    for line in str(proc.stdout or '').splitlines():
+        parts = line.strip().split(None, 2)
+        if len(parts) < 3 or not parts[0].isdigit() or not parts[1].isdigit():
+            continue
+        pid, pgrp, cmd = int(parts[0]), int(parts[1]), parts[2]
+        if exe in cmd:
+            exact.append(pid)
+        elif 'riseofnations_trace.exe' in cmd:
+            if pgid and pgrp == pgid:
+                in_pgid_exe.append(pid)
+            any_exe.append(pid)
+        elif pgid and pgrp == pgid and pid != pgid:
+            in_pgid_child.append(pid)
+    return exact or in_pgid_exe or any_exe or in_pgid_child
+
+
+def sample_stalled_game(output, tag, pgid=None, *, recorded_games=None, run=None):
+    """Sample a game stalled before frame 0 before killing it (DECISIONS 209 §1;
+    docs/ORACLE.md, "A stall before the window"): `sample <pid> 5`,
+    `lsof -p <pid>`, and a 5 s bounded listing of the recorded games folder,
+    each written to a file in `output` and named in the receipt."""
+    run = run or subprocess.run
+    output = Path(output)
+    pids = stalled_game_pids(output, pgid=pgid, run=run)
+    sample_name = f'{tag}-sample.txt'
+    lsof_name = f'{tag}-lsof.txt'
+    rec_name = f'{tag}-recorded-games.txt'
+    sample_path = output / sample_name
+    lsof_path = output / lsof_name
+    rec_path = output / rec_name
+
+    def write_output(path, proc):
+        body = (str(proc.stdout or '') + str(proc.stderr or ''))
+        path.write_text(body or f'(exit {proc.returncode}, no output)\n')
+
+    if pids:
+        try:
+            proc = run([SAMPLE, str(pids[0]), str(STALL_SAMPLE_SECONDS), '-file', str(sample_path)],
+                       capture_output=True, text=True, errors='replace', timeout=STALL_SAMPLE_SECONDS + 15)
+            if not sample_path.is_file():
+                write_output(sample_path, proc)
+            sample_rec = {'file': sample_name, 'pid': pids[0], 'exit_code': proc.returncode, 'timed_out': False}
+        except subprocess.TimeoutExpired:
+            sample_path.write_text(f'timed out after {STALL_SAMPLE_SECONDS + 15} s sampling pid {pids[0]}\n')
+            sample_rec = {'file': sample_name, 'pid': pids[0], 'exit_code': None, 'timed_out': True}
+        except OSError as exc:
+            sample_path.write_text(f'{type(exc).__name__}: {exc}\n')
+            sample_rec = {'file': sample_name, 'pid': pids[0], 'exit_code': None, 'timed_out': False,
+                          'error': f'{type(exc).__name__}: {exc}'}
+        try:
+            proc = run([LSOF, '-p', ','.join(str(p) for p in pids)],
+                       capture_output=True, text=True, errors='replace', timeout=10)
+            write_output(lsof_path, proc)
+            lsof_rec = {'file': lsof_name, 'pids': pids, 'exit_code': proc.returncode, 'timed_out': False}
+        except subprocess.TimeoutExpired:
+            lsof_path.write_text(f'timed out after 10 s running lsof on {pids}\n')
+            lsof_rec = {'file': lsof_name, 'pids': pids, 'exit_code': None, 'timed_out': True}
+        except OSError as exc:
+            lsof_path.write_text(f'{type(exc).__name__}: {exc}\n')
+            lsof_rec = {'file': lsof_name, 'pids': pids, 'exit_code': None, 'timed_out': False,
+                        'error': f'{type(exc).__name__}: {exc}'}
+    else:
+        sample_path.write_text('no game process found to sample\n')
+        lsof_path.write_text('no game process found for lsof\n')
+        sample_rec = {'file': sample_name, 'pid': None, 'exit_code': None, 'timed_out': False, 'skipped': 'no game pid'}
+        lsof_rec = {'file': lsof_name, 'pids': [], 'exit_code': None, 'timed_out': False, 'skipped': 'no game pid'}
+
+    rec_dir = Path(recorded_games) if recorded_games is not None else Path(
+        os.environ.get('RON_RECORDED_GAMES_DIR') or DEFAULT_RECORDED_GAMES)
+    try:
+        proc = run([LS, '-la', str(rec_dir)], capture_output=True, text=True, errors='replace',
+                   timeout=STALL_LIST_SECONDS)
+        write_output(rec_path, proc)
+        rec_rec = {'path': str(rec_dir), 'file': rec_name, 'exit_code': proc.returncode, 'timed_out': False}
+    except subprocess.TimeoutExpired:
+        rec_path.write_text(f'timed out after {STALL_LIST_SECONDS} s listing {rec_dir}\n')
+        rec_rec = {'path': str(rec_dir), 'file': rec_name, 'exit_code': None, 'timed_out': True}
+    except OSError as exc:
+        rec_path.write_text(f'{type(exc).__name__}: {exc}\n')
+        rec_rec = {'path': str(rec_dir), 'file': rec_name, 'exit_code': None, 'timed_out': False,
+                   'error': f'{type(exc).__name__}: {exc}'}
+
+    return {'pids': pids, 'sample': sample_rec, 'lsof': lsof_rec, 'recorded_games': rec_rec}
+
+
+def read_stall_probe(probe, output, tag, pgid):
+    """Run `probe(output, tag, pgid)`, recording any error without changing
+    the stall verdict or relaunch path."""
+    try:
+        return probe(output, tag, pgid)
+    except Exception as exc:
+        return {'error': f'{type(exc).__name__}: {exc}'}
+
+
+def stall_probe_phrase(probe):
+    """Extra clause for a stall give-up sentence when the recorded-games
+    listing itself hung (the macOS Documents consent signature)."""
+    if isinstance(probe, dict) and (probe.get('recorded_games') or {}).get('timed_out'):
+        return f'; recorded games listing timed out after {STALL_LIST_SECONDS} s (likely Documents folder consent)'
+    return ''
+
+
 def display_phrase(state):
     """One clause for a stall's sentence: what the display was doing."""
     if not state.get('display'):
@@ -1071,11 +1195,13 @@ def wall():
     return time.strftime('%Y-%m-%dT%H:%M:%S%z')
 
 
-def capture(args, output, style, run=None, display=None):
+def capture(args, output, style, run=None, display=None, stall_probe=None):
     """One map's take. `run` runs `wineserver -k` between tries (injected by
     the tests; `subprocess.run` otherwise); `display` reads what the display
-    was doing when a take stalls (`display_state` otherwise)."""
+    was doing when a take stalls (`display_state` otherwise); `stall_probe`
+    samples a stalled game before it is killed (`sample_stalled_game` otherwise)."""
     display = display or display_state
+    stall_probe = stall_probe or sample_stalled_game
     report = {'map_requested': style, 'success': False, 'settings_restored': False}
     if HELD:
         report['lane'] = HELD['lane']
@@ -1303,25 +1429,30 @@ def capture(args, output, style, run=None, display=None):
             verdict = stall_verdict(report, now - launch, stall,
                                     stalled_before_frame_zero(gamelog))
             if verdict == 'relaunch':
+                probe = read_stall_probe(stall_probe, output, 'stall-1', process.pid)
                 os.killpg(process.pid, signal.SIGKILL)
                 process.wait(timeout=10)
                 report['relaunched_after_seconds'] = now - launch
                 report.setdefault('relaunches', []).append(
                     {'reason': 'stall', 'after_seconds': now - launch, 'log': 'wine-stalled.log',
-                     'wineserver_k': settle('wine-stalled.log'), 'display': read_display(display)})
+                     'wineserver_k': settle('wine-stalled.log'), 'display': read_display(display),
+                     'stall_probe': probe})
                 launch = time.monotonic()
                 report['launched_at'] = wall()
                 process = start()
                 continue
             if verdict == 'give_up':
+                probe = read_stall_probe(stall_probe, output, 'stall-2', process.pid)
                 os.killpg(process.pid, signal.SIGKILL)
                 process.wait(timeout=10)
                 settle('wine-stalled-2.log')
                 report['stalled_twice_after_seconds'] = now - launch
                 # 2026-12-21: a sleeping display is the third cause on record.
                 report['display_at_give_up'] = read_display(display)
+                report['stall_probe_at_give_up'] = probe
                 raise RuntimeError(f'stalled before frame 0 twice, {stall} s each; '
-                                   f'{display_phrase(report["display_at_give_up"])}; '
+                                   f'{display_phrase(report["display_at_give_up"])}'
+                                   f'{stall_probe_phrase(probe)}; '
                                    'a sleeping display, a permission prompt or a dead device '
                                    '— see wine-stalled-2.log')
             # A take that reached its end frame and did not exit is ended

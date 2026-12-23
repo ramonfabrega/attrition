@@ -41,6 +41,37 @@ class EverySuiteIsRunOrNamed(unittest.TestCase):
         self.assertLess(offline.PROCESS_SUITES, run)
         self.assertEqual(len(run), len(offline.SUITES))
 
+    def test_sharded_suites_partition_every_test_case_without_gaps_or_duplicates(self):
+        self.assertTrue(set(offline.SHARDED_SUITES) <= offline.HEAVY_SUITES)
+        self.assertTrue(all(n >= 2 for n in offline.SHARDED_SUITES.values()))
+        sys.path.insert(0, str(ROOT / 'tools/explore'))
+        loader = offline.SuiteLoader()
+        for mod, count in offline.SHARDED_SUITES.items():
+            whole = [c.id() for c in offline.iter_cases(loader.loadTestsFromName(mod))]
+            parts = []
+            for k in range(1, count + 1):
+                shard_name = f'{mod}#{k}/{count}'
+                cases = [c.id() for c in offline.iter_cases(loader.loadTestsFromName(shard_name))]
+                self.assertGreater(len(cases), 0, shard_name)
+                parts.append(cases)
+            flat = [cid for p in parts for cid in p]
+            self.assertEqual(len(flat), len(set(flat)), f'duplicate test across shards of {mod}')
+            self.assertEqual(set(flat), set(whole), f'shards of {mod} diverge from whole module')
+
+    def test_worker_batches_emit_every_shard_for_wide_runs_and_none_for_narrow_or_light(self):
+        batches6 = offline.worker_batches(6)
+        flat6 = [s for b in batches6 for s in b]
+        self.assertEqual({offline.suite_name(s) for s in flat6}, set(offline.SUITES))
+        for mod, count in offline.SHARDED_SUITES.items():
+            shards = [s for s in flat6 if offline.suite_name(s) == mod]
+            self.assertEqual(shards, [f'{mod}#{k}/{count}' for k in range(1, count + 1)])
+        # Narrow (--jobs 2) and --light never shard.
+        flat2 = [s for b in offline.worker_batches(2) for s in b]
+        self.assertEqual(set(flat2), set(offline.SUITES))
+        self.assertTrue(all('#' not in s for s in flat2))
+        flat_light = [s for b in offline.worker_batches(6, light_only=True) for s in b]
+        self.assertTrue(all('#' not in s for s in flat_light))
+
     def test_a_failure_in_either_worker_fails_the_command_and_keeps_both_logs(self):
         with tempfile.TemporaryDirectory() as temporary:
             directory = Path(temporary)

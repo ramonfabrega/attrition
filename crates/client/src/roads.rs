@@ -72,6 +72,7 @@ pub fn rotations(p: &RoadPiece) -> [u32; 8] {
 }
 
 /// The pieces with their orientations, and `C31`, the fallback.
+#[derive(Clone)]
 pub struct Pieces {
     pub pieces: Vec<RoadPiece>,
     pub flags: Vec<[u32; 8]>,

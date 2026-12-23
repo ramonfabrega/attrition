@@ -188,7 +188,7 @@ pub const NOT_SET: &[(&str, &str)] = &[
 
 /// One seat: a person or the computer, its nation, team, handicap and the
 /// name its row ends on.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct Seat {
     pub human: bool,
     /// The nation: `rules.xml`'s `TRIBES` record, as `PLAYER tribe`.
@@ -200,7 +200,7 @@ pub struct Seat {
 
 /// **The start's choices**: what the page holds, and all the block prints
 /// that a person can set.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct Choices {
     /// [`SETTINGS`]' bytes; `PLAYERS`' is derived and this copy unread.
     pub settings: [u8; 30],
@@ -283,9 +283,37 @@ pub struct Roster {
     pub nations: Vec<Nation>,
 }
 
+#[cfg(any(test, feature = "test-load-memo"))]
+static ROSTER_MEMO: std::sync::Mutex<Option<(std::path::PathBuf, Roster)>> =
+    std::sync::Mutex::new(None);
+
 impl Roster {
     /// Read from the install at `root`: `Data/rules.xml` and `tribes/`.
     pub fn read(root: &Path) -> Result<Roster, String> {
+        #[cfg(any(test, feature = "test-load-memo"))]
+        if crate::load::memo_serves(root) {
+            let key = crate::load::memo_canonical(root);
+            let kept = ROSTER_MEMO
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            if let Some((k, r)) = kept.as_ref()
+                && *k == key
+            {
+                return Ok(r.clone());
+            }
+        }
+        let roster = Self::read_fresh(root)?;
+        #[cfg(any(test, feature = "test-load-memo"))]
+        if crate::load::memo_serves(root) {
+            *ROSTER_MEMO
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner) =
+                Some((crate::load::memo_canonical(root), roster.clone()));
+        }
+        Ok(roster)
+    }
+
+    fn read_fresh(root: &Path) -> Result<Roster, String> {
         let path = root.join("Data/rules.xml");
         let text =
             std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;

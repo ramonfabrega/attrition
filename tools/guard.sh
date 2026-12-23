@@ -49,18 +49,24 @@ if [ "$1" = "--built" ]; then PROFILE=(--release); BUILT=1; shift; fi
 # booking gate, which runs it on every merge.
 SIM_LEFT=
 if [ -n "$BUILT" ] && [ "$1" = "--sim-left" ]; then SIM_LEFT=1; shift; fi
-# The source pins, with nothing built (Loop 4070): 4063's builder ended a
-# production file in an inline test tail, this reflex reported nothing on
-# `diff::start`, and a whole gate went red on the pin at minute 49. Under a
-# second; `diff::floors::tests::the_pinned_shape_is_the_tree_s` stays the
-# authority and runs below and in the release suite.
-sh tools/source_pins.sh
-# The format, with nothing built (the pass of 2026-11-22, second; DECISIONS
-# 152 §6): an in-session builder never runs the gate, so this script is the
-# only place its tree is asked, and it was not. Item 4551's merge went red
-# on `cargo fmt --check` at the booking gate's fourth step. About a second.
-cargo fmt --check
-(cd tools/explore && python3 -m unittest -q test_brief test_queueledger test_guard_reflex test_corpus_pins test_sweep_gen.FamilyRegistrations)
+# When invoked from a gate whose `pins`, `offline`, and `fmt` steps already
+# passed on this exact commit (`RON_GUARD_PRIOR_STEPS_DONE=1`), skip re-running
+# those three checks (~11 s/gate saved with identical coverage). Standalone
+# `guard.sh` and `guard.sh --built` leave the flag unset and run all three.
+if [ "$RON_GUARD_PRIOR_STEPS_DONE" != "1" ]; then
+  # The source pins, with nothing built (Loop 4070): 4063's builder ended a
+  # production file in an inline test tail, this reflex reported nothing on
+  # `diff::start`, and a whole gate went red on the pin at minute 49. Under a
+  # second; `diff::floors::tests::the_pinned_shape_is_the_tree_s` stays the
+  # authority and runs below and in the release suite.
+  sh tools/source_pins.sh
+  # The format, with nothing built (the pass of 2026-11-22, second; DECISIONS
+  # 152 §6): an in-session builder never runs the gate, so this script is the
+  # only place its tree is asked, and it was not. Item 4551's merge went red
+  # on `cargo fmt --check` at the booking gate's fourth step. About a second.
+  cargo fmt --check
+  (cd tools/explore && python3 -m unittest -q test_brief test_queueledger test_guard_reflex test_corpus_pins test_sweep_gen.FamilyRegistrations)
+fi
 if [ -n "$RON_LANE" ]; then
   # The journal's gate quote cannot exist before the lane's gate has run (3277).
   cargo test -q "${PROFILE[@]}" -p sim --lib docs_guard -- --skip an_item_number_is_minted_once_and_in_its_file_s_form --skip a_journal_quotes_its_lane_verdict_and_gate_minutes
@@ -111,7 +117,7 @@ python3 -I tools/nations_census.py --check
 # the profile the reflex already builds (2,886 tests, 108 s with the
 # install); the reflex itself stays seconds and never runs it. `docs_guard`
 # and `no_float` ran above on the release profile.
-if [ -n "$BUILT" ] && [ -z "$SIM_LEFT" ]; then cargo test -q -p sim --lib -- --test-threads="${RON_GUARD_SIM_THREADS:-2}" --skip docs_guard --skip no_float; fi
+if [ -n "$BUILT" ] && [ -z "$SIM_LEFT" ]; then cargo test -q -p sim --lib -- --test-threads="${RON_GUARD_SIM_THREADS:-${RON_BUDGET_CPU:-2}}" --skip docs_guard --skip no_float; fi
 # A lane's own cheap pins, in its gate's guard step (the pass of 2026-12-08,
 # DECISIONS 180 §3): the packets' wiring, the pins that count the shared
 # corpus and the lister of raw opens, `release_gate.py`'s `LANE_PINS` less

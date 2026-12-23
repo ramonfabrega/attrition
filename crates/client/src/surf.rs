@@ -537,11 +537,15 @@ impl SurfLayer {
     pub fn new(install: &rondata::Install) -> Result<SurfLayer, String> {
         let class = rondata::artdata::surf_class(install).map_err(|e| format!("{e:?}"))?;
         let art = mesh::SurfArt::load(&class)?;
-        Ok(SurfLayer {
+        Ok(Self::from_loaded(class, art))
+    }
+
+    pub fn from_loaded(class: rondata::artdata::SurfClass, art: mesh::SurfArt) -> SurfLayer {
+        SurfLayer {
             class,
             art,
             state: None,
-        })
+        }
     }
 
     /// Whether [`Self::lists_at`] at `frame` lays the surf afresh, and so
