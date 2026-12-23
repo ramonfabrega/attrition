@@ -19400,7 +19400,8 @@ already, so no walk tells them apart.
 
 **Not established.**
 - The tail behind all three arms: a patrolling Aircraft Carrier (`is(0x15f)`) with a passenger scrambles its planes. It is the
-  seam `patrol_carrier_scramble`; SEAMRUN.
+  seam `patrol_carrier_scramble`, and no walk of the thirty-seventh to the thirty-ninth enters it (`held_seams`, with
+  `seam-count`). run2866's and run2877's files, which hold patrols too, are not among those walks.
 
 ## 237. Reserved for the next item on the parity track
 
