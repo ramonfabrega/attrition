@@ -884,7 +884,7 @@ mod tests {
                 35,
                 2500,
                 2501,
-                &[("a patrol given", 8), ("the air arm", 27)],
+                &[("a patrol given", 7), ("the air arm", 28)],
             ),
             (
                 "form",
@@ -892,22 +892,24 @@ mod tests {
                 2560,
                 2561,
                 &[
-                    ("formed, the patrol kept", 7),
-                    ("formed", 2),
+                    ("formed, the patrol kept", 6),
+                    ("formed", 3),
                     ("not formed", 26),
                 ],
             ),
-            ("halt", 35, 2620, 2621, &[("every order dropped", 35)]),
+            (
+                "halt",
+                35,
+                2620,
+                2621,
+                &[("every order dropped", 30), ("an order kept", 5)],
+            ),
             (
                 "attack_ground",
                 36,
                 2100,
                 2101,
-                &[
-                    ("the ground arm", 29),
-                    ("nobody ordered", 6),
-                    ("the air arm", 1),
-                ],
+                &[("the ground arm", 26), ("nobody ordered", 10)],
             ),
             (
                 "alarm",
@@ -929,14 +931,14 @@ mod tests {
                 32,
                 4540,
                 5741,
-                &[("no plane ready", 19), ("a plane sent", 13)],
+                &[("no plane ready", 17), ("a plane sent", 15)],
             ),
             (
                 "flight",
                 32,
                 4600,
                 6401,
-                &[("no plane ready", 29), ("a plane sent", 3)],
+                &[("no plane ready", 26), ("a plane sent", 6)],
             ),
             ("treaty", 28, 844, 845, &[("asked", 28)]),
             ("tribute", 9, 2642, 2643, &[("offered", 9)]),
@@ -956,15 +958,18 @@ mod tests {
                 9,
                 3848,
                 3849,
-                &[("refused, code 2", 3), ("refused, code 2, no proposal", 6)],
+                &[("refused, code 2", 2), ("refused, code 2, no proposal", 7)],
             ),
             ("declare", 9, 2040, 2041, &[("war", 9)]),
         ],
     };
 
     /// **Item 5529's file**, the rule as it stands walked on our game with
-    /// the alliance's victory built: every kind enters the arm it is sent
-    /// for. Its `reject`s are two a round, the commit withdrawn in the
+    /// the alliance's victory built: every kind entered the arm it is sent
+    /// for. Since item 5558 our game of the file leaves the mint's at 5,681,
+    /// as the original's does, and the later packages' numbers name other
+    /// objects: planes among a `patrol`'s, so the counts below are the
+    /// file's on the game as it is now. Its `reject`s are two a round, the commit withdrawn in the
     /// package that makes it (code 0) and the proposal that is left refused
     /// on the next frame (code 2). The original's game of it is run2877
     /// ([`SECOND_TAKE`]), not over at 24,000, as predicted.
@@ -972,16 +977,42 @@ mod tests {
         name: "item5529-orders-24000.rcx",
         sent: (797, 0x1ea5639d185c2404),
         acts: [
-            ("patrol", 35, 2500, 2501, &[("a patrol given", 35)]),
+            (
+                "patrol",
+                35,
+                2500,
+                2501,
+                &[("a patrol given", 12), ("the air arm", 23)],
+            ),
             (
                 "form",
                 35,
                 2560,
                 2561,
-                &[("formed, the patrol kept", 33), ("formed", 2)],
+                &[
+                    ("formed, the patrol kept", 11),
+                    ("formed", 6),
+                    ("not formed", 18),
+                ],
             ),
-            ("halt", 35, 2620, 2621, &[("every order dropped", 35)]),
-            ("attack_ground", 34, 2100, 2101, &[("the ground arm", 34)]),
+            (
+                "halt",
+                35,
+                2620,
+                2621,
+                &[("every order dropped", 31), ("an order kept", 4)],
+            ),
+            (
+                "attack_ground",
+                34,
+                2100,
+                2101,
+                &[
+                    ("the ground arm", 27),
+                    ("the air arm", 4),
+                    ("nobody ordered", 3),
+                ],
+            ),
             (
                 "alarm",
                 7,
@@ -996,14 +1027,14 @@ mod tests {
                 32,
                 4540,
                 5741,
-                &[("no plane ready", 11), ("a plane sent", 21)],
+                &[("no plane ready", 16), ("a plane sent", 16)],
             ),
             (
                 "flight",
                 32,
                 4600,
                 6401,
-                &[("no plane ready", 21), ("a plane sent", 11)],
+                &[("no plane ready", 30), ("a plane sent", 2)],
             ),
             ("treaty", 28, 844, 845, &[("asked", 28)]),
             ("tribute", 9, 2642, 2643, &[("offered", 9)]),
@@ -1043,50 +1074,55 @@ mod tests {
     /// 46,968, y 10,680 and 10,104, the group row 21, 0, 2,500,200, 0, 0).
     /// `leaders` 3,843 -> 5,682 with the pass that goes on past an ally (item
     /// 5547: slot 2 to slot 0 on 3,842, `counteroffer[0]` ours 0, theirs 1;
-    /// slot 0's `dip[2].agree` ours 1, theirs 0). The first parting is
-    /// `leaders` on 5,682.
+    /// slot 0's `dip[2].agree` ours 1, theirs 0). `leaders` 5,682 -> 6,709
+    /// and the first parting 5,682 -> 6,701 with the demand a computer
+    /// refuses (item 5558: slot 2 of slot 7's 600 on 5,681, slot 7's
+    /// `got_diplo_message` ours 5,000, theirs 5,681; its `dip[2].agree` ours
+    /// 1, theirs 0); `units`, `groups`, `guys` and `world` 6,337 -> 6,701
+    /// with the three peaces the standing demands had held back.
     const TAKE: crate::diff::held_out::Score = crate::diff::held_out::Score {
         states: 24_001,
         agreed: [
-            6337, 6342, 24001, 9997, 6702, 6337, 6337, 5682, 6438, 16816, 6580, 6337,
+            6701, 6703, 24001, 10679, 6994, 6701, 6701, 6709, 6709, 17384, 6827, 6701,
         ],
         first: &[
-            ("units", (6337, Some(2800956879), 3858229866)),
-            ("builds", (6342, Some(1944486056), 3538125475)),
-            ("ammo", (6378, Some(2269843286), 1)),
-            ("deaths", (6416, Some(2885566884), 3135320744)),
-            ("groups", (6337, Some(3653753444), 2953697890)),
-            ("guys", (6337, Some(2244746503), 245441638)),
-            ("leaders", (5682, Some(980322706), 2866513216)),
-            ("cities", (6436, Some(1233034360), 3465256034)),
-            ("items", (6690, Some(1388127288), 1411195968)),
-            ("goods", (6580, Some(498119192), 532722208)),
-            ("world", (6337, Some(2395569761), 3726343637)),
+            ("units", (6701, Some(1303406316), 145169348)),
+            ("builds", (6702, Some(113125115), 2978227962)),
+            ("ammo", (6705, Some(4023441022), 857850421)),
+            ("deaths", (6810, Some(3739432649), 1070410112)),
+            ("groups", (6701, Some(2837417050), 1837731041)),
+            ("guys", (6701, Some(495930448), 1606309327)),
+            ("leaders", (6709, Some(981609096), 2203921022)),
+            ("cities", (6709, Some(839228144), 276929258)),
+            ("items", (6944, Some(2905284783), 340073465)),
+            ("goods", (6827, Some(3734942495), 2670572383)),
+            ("world", (6701, Some(836440139), 2187006459)),
         ],
         over: None,
     };
 
     /// **Item 5529's file against the original** (run2877; pinned by item
     /// 5546). It parted first on `units`, 2,501, by the same body, then on
-    /// `leaders`, 3,843, by the same pass (item 5547); now on `leaders`,
-    /// 5,682, where [`TAKE`] does.
+    /// `leaders`, 3,843, by the same pass (item 5547), then on `leaders`,
+    /// 5,682, by the same refusal (item 5558: 5,682 -> 7,908); now on
+    /// `units`, `groups`, `guys` and `world`, 7,901.
     const SECOND_TAKE: crate::diff::held_out::Score = crate::diff::held_out::Score {
         states: 24_001,
         agreed: [
-            6337, 6372, 24001, 9519, 7230, 6337, 6337, 5682, 6481, 13464, 6838, 6337,
+            7901, 7906, 24001, 9362, 8092, 7901, 7901, 7908, 7950, 20653, 8122, 7901,
         ],
         first: &[
-            ("units", (6337, Some(602354899), 1988416276)),
-            ("builds", (6358, Some(1478776911), 137779726)),
-            ("ammo", (6392, Some(1844054793), 1)),
-            ("deaths", (6404, Some(2154003318), 4268649737)),
-            ("groups", (6337, Some(1305161859), 605106305)),
-            ("guys", (6337, Some(3292461730), 2364146899)),
-            ("leaders", (5682, Some(760777465), 3226830503)),
-            ("cities", (6481, Some(2604702251), 3060111879)),
-            ("items", (6793, Some(2104242676), 2161914364)),
-            ("goods", (6658, Some(1868607801), 478065081)),
-            ("world", (6337, Some(1500276784), 445081508)),
+            ("units", (7901, Some(408748475), 3887796553)),
+            ("builds", (7906, Some(1196691273), 2540310851)),
+            ("ammo", (7906, Some(1010025353), 86033283)),
+            ("deaths", (7931, Some(2126187262), 1269963100)),
+            ("groups", (7901, Some(2969587437), 638996343)),
+            ("guys", (7901, Some(3962817958), 2448349526)),
+            ("leaders", (7908, Some(1758278753), 774518824)),
+            ("cities", (7950, Some(1478860140), 730242364)),
+            ("items", (8361, Some(370610812), 232198748)),
+            ("goods", (8122, Some(210221168), 360167540)),
+            ("world", (7901, Some(3325665448), 2942411600)),
         ],
         over: None,
     };
@@ -1210,9 +1246,11 @@ mod tests {
         let loaded = crate::load::load(&inst).unwrap();
         let (got, over) = effects(&inst, &loaded, &rec, &orders, &KINDS, FRAMES);
         assert!(!over, "{name}: our game runs to the file's end");
-        for (a, pin) in acts_of(&got).iter().zip(&filed.acts) {
-            assert_eq!(a, pin, "{name}: the kind's effect and arms");
-        }
+        assert_eq!(
+            acts_of(&got).as_slice(),
+            filed.acts.as_slice(),
+            "{name}: each kind's effect and arms"
+        );
     }
 
     /// [`holds`] on item 5522's file, which the original has played.
