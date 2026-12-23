@@ -55199,7 +55199,12 @@ The pass's ranges take for the row's first parting (`docs/LOOP.md`, act 9; `docs
 - **Against its file's other takes** (`takes_agree.py --of`): against run2897, 3353 frames shared, to 3351: agree on every one.
 - In place, `~/ron-golden/run2898/map-16/`: `gamelog_p.txt`, 5,073 bytes, SHA-256 `1cca7fb30e8df6ac0aebf517c5ca0c5677b272cf74decfdf6233b38a4ab475c8`; `rontrace.ranges`, 500,319,396 bytes in 1 piece(s); `rontrace.log`, 31,346,432 bytes.
 
-**What it holds**: the leaf of `builds`, `groups` and `leaders` on 3,102, as the row's own take run2897 parts. Its print is the row's item's.
+**What it holds**: the leaf of `builds`, `groups` and `leaders` on 3,102, as the row's own take run2897 parts.
+
+**The leaf, as the pass printed it**: on 3,102, seven ranges.
+- `builds` record 2011 (ranges 2055, 2057): `queued` ours 1, the original 0; `queue[k]` ours `job_counter` 100, `type` 317, `good` 1 −1 −1, `cost[0]` 40, the original 0, −1, 0 0 0, 0.
+- `groups` record 257 (353, 354): `stamp` ours 3101, the original 2501; `list[0]` 2011, 2000; `last_group[0]` (678, record −1) 257, 256.
+- `leaders` record 4 (528, 611): `who..ally_mask` byte 23700 ours `01`, the original `00`; `encrypt` byte 0 `09`, `31`.
 
 ## run2899 — parity held out, thirty-ninth, row 2026: every line's ranges from 3,761, to 4,015, fast (2026-12-23, the pass)
 
@@ -55208,7 +55213,9 @@ The pass's ranges take for the row's first parting (`docs/LOOP.md`, act 9; `docs
 - **Against its file's other takes** (`takes_agree.py --of`): against run2892, 4016 frames shared, to 4014: agree on every one.
 - In place, `~/ron-golden/run2899/map-9/`: `gamelog_p.txt`, 5,072 bytes, SHA-256 `d3d35af492d01b13337ddfa53a96d92f76f63f71acd6e8d756fd796f1ef78f2e`; `rontrace.ranges`, 733,056,672 bytes in 1 piece(s); `rontrace.log`, 70,372,832 bytes.
 
-**What it holds**: the leaf of `units` and `guys` on 3,765, as the row's own take run2892 parts. Its print is the row's item's.
+**What it holds**: the leaf of `units` and `guys` on 3,765, as the row's own take run2892 parts.
+
+**The leaf, as the pass printed it**: on 3,765, `units` range 2636 and `guys` range 612, record 44, `who` 1, unit slot 449, type 60, at (42651, 15599): `des_turret_angles[0]` ours −1305698202, the original −1292459930. Two ranges differ. The row first enters the seam `sim::data::pivot::offset_at_unpinned` on this state.
 
 ## run2900 — parity held out, thirty-ninth, row 2028: every line's ranges from 5,250, to 5,504, fast (2026-12-23, the pass)
 
@@ -55217,7 +55224,9 @@ The pass's ranges take for the row's first parting (`docs/LOOP.md`, act 9; `docs
 - **Against its file's other takes** (`takes_agree.py --of`): against run2894, 5505 frames shared, to 5503: agree on every one.
 - In place, `~/ron-golden/run2900/map-10/`: `gamelog_p.txt`, 5,071 bytes, SHA-256 `a1e0223a386f2f6552f3722e85778f5679b768f0bc6ad3e48830722a3accb545`; `rontrace.ranges`, 789,955,372 bytes in 1 piece(s); `rontrace.log`, 86,856,992 bytes.
 
-**What it holds**: the leaf of `units` and `guys` on 5,254, as the row's own take run2894 parts. Its print is the row's item's.
+**What it holds**: the leaf of `units` and `guys` on 5,254, as the row's own take run2894 parts.
+
+**The leaf, as the pass printed it**: on 5,254, `units` range 2672 and `guys` range 606, record 59, `who` 1, unit slot 587, type 60, at (32219, 10061): `turret_angles[0]` and `des_turret_angles[0]` both ours 68157440, the original 66650112. Two ranges differ. The row first enters the seam `sim::data::pivot::offset_at_unpinned` on this state.
 
 ## run2901 — parity held out, thirty-ninth, row 2027: every line's ranges from 5,904, to 6,158, fast (2026-12-23, the pass)
 
@@ -55226,7 +55235,9 @@ The pass's ranges take for the row's first parting (`docs/LOOP.md`, act 9; `docs
 - **Against its file's other takes** (`takes_agree.py --of`): against run2893, 6159 frames shared, to 6157: agree on every one.
 - In place, `~/ron-golden/run2901/map-12/`: `gamelog_p.txt`, 5,071 bytes, SHA-256 `10fcbcd3f45cb05719d82364bd6364e30da10aaac439d5301e984283cdd35900`; `rontrace.ranges`, 858,025,292 bytes in 1 piece(s); `rontrace.log`, 138,869,376 bytes.
 
-**What it holds**: the leaf of `units` and `guys` on 5,908, as the row's own take run2893 parts. Its print is the row's item's.
+**What it holds**: the leaf of `units` and `guys` on 5,908, as the row's own take run2893 parts.
+
+**The leaf, as the pass printed it**: on 5,908, `units` range 5542 and `guys` range 1353, record 109, `who` 1, unit slot 945, type 60, at (37624, 11296): `des_turret_angles[0]` ours −1234632704, the original −1221132288. Two ranges differ. The row first enters the seam `sim::data::pivot::offset_at_unpinned` on this state.
 
 ## run2902 — parity held out, thirty-ninth, row 2029: every line's ranges from 6,843, to 7,097, fast (2026-12-23, the pass)
 
@@ -55235,7 +55246,9 @@ The pass's ranges take for the row's first parting (`docs/LOOP.md`, act 9; `docs
 - **Against its file's other takes** (`takes_agree.py --of`): against run2895, 7098 frames shared, to 7096: agree on every one.
 - In place, `~/ron-golden/run2902/map-22/`: `gamelog_p.txt`, 5,073 bytes, SHA-256 `092245eaabb2250fe60dddc3e3720e8604df7144bd0122ec00c7a4813bd07512`; `rontrace.ranges`, 795,131,596 bytes in 1 piece(s); `rontrace.log`, 184,555,328 bytes.
 
-**What it holds**: the leaf of `units` and `guys` on 6,847, as the row's own take run2895 parts. Its print is the row's item's.
+**What it holds**: the leaf of `units` and `guys` on 6,847, as the row's own take run2895 parts.
+
+**The leaf, as the pass printed it**: on 6,847, `units` range 4033 and `guys` range 1317, record 98, `who` 1, unit slot 1034, type 60, at (7128, 47640): `des_turret_angles[0]` ours −709225357, the original −679340941. Two ranges differ. The row first enters the seam `sim::data::pivot::offset_at_unpinned` on this state.
 
 ## run2903 — parity held out, thirty-ninth, row 2025: every line's ranges from 7,824, to 8,078, fast (2026-12-23, the pass)
 
@@ -55244,7 +55257,9 @@ The pass's ranges take for the row's first parting (`docs/LOOP.md`, act 9; `docs
 - **Against its file's other takes** (`takes_agree.py --of`): against run2891, 8079 frames shared, to 8077: agree on every one.
 - In place, `~/ron-golden/run2903/map-18/`: `gamelog_p.txt`, 5,071 bytes, SHA-256 `17ac485bd22b2cb14fcfb8008ccbf7cadbd81d0f13ae6c5f59560d70a60613ed`; `rontrace.ranges`, 838,870,932 bytes in 1 piece(s); `rontrace.log`, 154,712,416 bytes.
 
-**What it holds**: the leaf of `units` on 7,828, as the row's own take run2891 parts. Its print is the row's item's.
+**What it holds**: the leaf of `units` on 7,828, as the row's own take run2891 parts.
+
+**The leaf, as the pass printed it**: on 7,828, `units` range 5407, record 22, `who` 2, unit slot 1577, type 311, at (35071, 55071): `damage` ours 5, the original 8. One range differs.
 
 ## run2904 — parity held out, thirty-ninth, row 2024: every line's ranges from 9,064, to 9,318, fast (2026-12-23, the pass)
 
@@ -55253,7 +55268,9 @@ The pass's ranges take for the row's first parting (`docs/LOOP.md`, act 9; `docs
 - **Against its file's other takes** (`takes_agree.py --of`): against run2890, 9319 frames shared, to 9317: agree on every one.
 - In place, `~/ron-golden/run2904/map-14/`: `gamelog_p.txt`, 5,071 bytes, SHA-256 `7a91bb1fec723f182f25ef57fbfbe59bb6d5825d95461219c658661d430b304a`; `rontrace.ranges`, 721,455,764 bytes in 1 piece(s); `rontrace.log`, 123,361,088 bytes.
 
-**What it holds**: the leaf of `units` and `guys` on 9,068, as the row's own take run2890 parts. Its print is the row's item's.
+**What it holds**: the leaf of `units` and `guys` on 9,068, as the row's own take run2890 parts.
+
+**The leaf, as the pass printed it**: on 9,068, `units` range 754 and `guys` range 232, record 30, `who` 0, unit slot 940, type 273, at (36840, 4488): `des_turret_angles[0]` ours 647299072, the original 636289024. Two ranges differ. The row first enters the seam `sim::data::pivot::offset_at_unpinned` on this state.
 
 ## run2905 — parity held out, thirty-ninth, row 2030: every line's ranges from 10,653, to 10,907, fast (2026-12-23, the pass)
 
@@ -55262,4 +55279,11 @@ The pass's ranges take for the row's first parting (`docs/LOOP.md`, act 9; `docs
 - **Against its file's other takes** (`takes_agree.py --of`): against run2896, 10908 frames shared, to 10906: agree on every one.
 - In place, `~/ron-golden/run2905/map-6/`: `gamelog_p.txt`, 5,073 bytes, SHA-256 `b274c717f1d2541885b73ca300f2e440841eb2a4d21fcaf352211d501ad0cd8a`; `rontrace.ranges`, 492,021,824 bytes in 1 piece(s); `rontrace.log`, 39,734,400 bytes.
 
-**What it holds**: the leaf of `leaders` on 10,657, as the row's own take run2896 parts. Its print is the row's item's.
+**What it holds**: the leaf of `leaders` on 10,657, as the row's own take run2896 parts.
+
+**The leaf, as the pass printed it**: on 10,657, eight ranges of `leaders`, bytes ours|original:
+- record 1, `dip` (range 138): 12 `00|2c`, 13 `00|01`. Record 4, `dip` (546): 12 to 15 `00 00 00 00|d4 fe ff ff`.
+- record 3, `who..ally_mask` (407): 196 `48|4c`, 744 `e8|a0`, 745 `1c|29`; `dip` (414): 8 to 11 `ff ff ff ff|01 00 00 00`, 20 to 23 and 28 to 31 `00 00 00 00|9c ff ff ff`.
+- record 6, `who..ally_mask` (818): 1176 and 1184 `00|64`; `dip` (822): 0 `00|01`, 8 to 11 `ff ff ff ff|01 00 00 00`, 20 and 28 `00|64`; `encrypt` (906, 924): 0 `80|1c`; 0 `2b|c7`, 1 `02|01`.
+
+The row first enters the seam `sim::leaders::diplomacy::offers::own_peace_gift` on this state.

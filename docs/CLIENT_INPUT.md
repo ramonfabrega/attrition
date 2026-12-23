@@ -13589,7 +13589,10 @@ the same file with the hook and without.
   resources are closed is one reading~~: run, §124.5.
 - A closed bar with units, two or more, or another player's selected: `show_interface`'s other arms, one reading.
 - What the closed bar draws, and where its panel's production buttons stand: no pixel was compared.
-- What a press on the market's eight does (`OPTION_SELL`, `OPTION_BUY` and their 500 and all): read, not run.
+- What a press on the market's ~~eight~~ buttons does: read, not run. **Eight is run2881's count, not the rule** (the pass
+  of 2026-12-23, C7): `adjust_buttons@00819660` lays two a good the leader can use, wealth and knowledge apart, so eight at
+  most. A dark one does nothing (`update_visibility@0081ba60`: no market, a price over the wealth held, under 100 of the
+  good to sell), and a click is one of six options, sell or buy, alt for all and shift for 500 (`on_button_clicked@0081b570`).
 - That `S_COLLAPSE_INTERFACE` is all the arm adds beside the toggle.
 
 ### 124.5 The strip's word, built (item 5560)
@@ -13603,7 +13606,8 @@ clear, and the picture leaves both out.
 `Options::exec@007188c0` runs, which clears the armed spot and placement. It mints no order. A left click let go on the
 button reaches it; a right click counts as the button's and does nothing.
 
-**The keys are the original's own.** `default_keys` holds alt R (132), alt E (133) and alt M (134), of kind −1. Pressed
+**The keys are the original's own.** `default_keys` holds alt R (132), alt E (133) and alt M (134), of kind −1; **and
+alt I (131), the bar's `display`, option 317** (the pass of 2026-12-23, C3), which this list left out. The three, pressed
 through the original's window on run1164's packet (`tools/recomp/strip_keys.py`), nobody or a citizen selected, in an
 open game or a decided one, they reach options 314, 316 and 315 and the three toggles. The word each leaves, of 0 to 7:
 
@@ -13632,8 +13636,10 @@ with run1164's on every common frame: **run2886**, the score list at `stat_mode`
 
 - **`stat_mode` 0 is the default and our takes never had it.** `default_profile@005ceca0` writes 0; the three capture
   lanes' `Player.dat` holds `<STAT_MODE value="1"/>`, the page of the reference photographs, and `prefs & 4`, the list
-  shown. The option `OPTION_STAT_NORMAL` writes 0 (`Options::exec@007188c0`, 135) and has a key entry with no key
-  shipped, so run2886 binds F13 and presses it.
+  shown. The option `OPTION_STAT_NORMAL` writes 0 (`Options::exec@007188c0`, 135) and has a key entry ~~with no key
+  shipped~~; run2886 bound F13 over it and pressed that. **The ten pages' keys ship** (the pass of 2026-12-23, C3, run): entries
+  121 to 130 are options 135 to 144 under alt shift 1 to 9 and 0, `0x50031` the first; 128 to 130 are options 142 to 144
+  under `0x50038`, `0x50039` and `0x50030`.
 - **The time limit's clock asks no wonder.** `draw_timers@0080b060` :560 asks `victory` 4 alone and draws from frame 0.
   A wonder's site is what puts a button in the column, for the clock to push down: run1164's game has two.
 

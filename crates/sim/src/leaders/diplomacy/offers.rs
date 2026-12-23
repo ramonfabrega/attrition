@@ -610,8 +610,10 @@ impl Sim {
     ///   the deal is withdrawn if I had committed, else rejected.
     ///
     /// The pass brings no pair here that draws: with `aggression[t]` set it
-    /// reaches the offers arm only at war ([`Sim::diplomacy_tail`]), outside
-    /// a scenario's fixed diplomacy, which is not carried.
+    /// reaches the offers arm only at war ([`Sim::diplomacy_tail`]). Nor does
+    /// a scenario's fixed diplomacy, which is not carried: its settings are 0
+    /// to 3, and 1 to 3 leave before this arm. Only a saved scenario's byte
+    /// of 4 or more would draw (the pass of 2026-12-23, A1).
     fn refuse_or_declare(&mut self, me: usize, t: usize) {
         let (mp, tp) = (me as Player, t as Player);
         let deal = self.leaders.tribute[me].dip[t];

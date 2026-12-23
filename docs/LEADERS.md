@@ -2243,9 +2243,11 @@ these two.
     0)`) with no store of its own. **Built by item 5558**
     (`Sim::refuse_or_declare`); the tail at `aggression[k]` 0 is
     diff-backed (`docs/RECGAME.md` §219), the other four gates, the coin
-    and the declaration are one reading of the listing and fixtures.
-    **No ordinary game draws the coin** (the same, §219.2): with
-    `aggression[k]` set this arm is reached only at war.
+    and the declaration are one reading and fixtures.
+    **No ~~ordinary~~ game draws the coin** (§219.2; the pass of
+    2026-12-23, A1): with `aggression[k]` set only war reaches this arm,
+    a scenario's settings 1 to 3 leave before it, and only a saved
+    scenario's byte of 4 or more would not.
   - At style 0/8/11 (or 7's case), `num_allies == 0`, no victory timer,
     both computers, `aggression[k] == 0`: `counteroffer[k] = 0` (an
     alliance accepted at once; otherwise its price enters `s`, §7.2, and a

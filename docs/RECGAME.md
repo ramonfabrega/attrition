@@ -18748,8 +18748,11 @@ second's take the air arm; ~~whether these two are among them was not read~~ bot
   rule can back the coin or the declaration (below); the other gates are backed only when a file enters them.
 - **No ordinary game draws the coin.** The offers arm (`6bf0e0`) is entered by one jump, `6bf0d8`, at `aggression` 0, and by
   falling through from `6bf0da`, the same side, or from `6bf0dd`, which `6be4f0` and `6be508` reach only at war;
-  `aggression` set at peace goes to the demand arm or to `6bed39`. The way round is `6be4d8`, a scenario's fixed diplomacy
-  (`semaphore[1] & 0x10` or `semaphore[2] & 2`, and a setting), not carried.
+  `aggression` set at peace goes to the demand arm or to `6bed39`. ~~The way round is `6be4d8`, a scenario's fixed diplomacy
+  (`semaphore[1] & 0x10` or `semaphore[2] & 2`, and a setting), not carried.~~ **Nor does a scenario** (the pass of
+  2026-12-23, A1, read): `6be4d8` passes a setting that is not 0, every shipped writer stores 0 to 3, and 1 to 3 leave at
+  `6bf121` to `6bf13d`, ahead of the arm. Only a saved scenario's byte of 4 or more, reloaded from its file, would reach
+  it. The coin's gates, its one draw, its bound and its order match the original's.
 
 ## 220. A patrol given to planes and walkers marches the walkers
 
@@ -18953,6 +18956,55 @@ words and edits nothing here; the item's worker renames the heading and
 writes the section in the stub's place.
 
 ## 225. Reserved for the next item on the parity track
+
+A stub the pass lands so two rows' sections never touch adjacent lines
+(DECISIONS 184 §5): the booking assigns it by number in the queue's own
+words and edits nothing here; the item's worker renames the heading and
+writes the section in the stub's place.
+
+## 226. Reserved for the next item on the parity track
+
+A stub the pass lands so two rows' sections never touch adjacent lines
+(DECISIONS 184 §5): the booking assigns it by number in the queue's own
+words and edits nothing here; the item's worker renames the heading and
+writes the section in the stub's place.
+
+## 227. Reserved for the next item on the parity track
+
+A stub the pass lands so two rows' sections never touch adjacent lines
+(DECISIONS 184 §5): the booking assigns it by number in the queue's own
+words and edits nothing here; the item's worker renames the heading and
+writes the section in the stub's place.
+
+## 228. Reserved for the next item on the parity track
+
+A stub the pass lands so two rows' sections never touch adjacent lines
+(DECISIONS 184 §5): the booking assigns it by number in the queue's own
+words and edits nothing here; the item's worker renames the heading and
+writes the section in the stub's place.
+
+## 229. Reserved for the next item on the parity track
+
+A stub the pass lands so two rows' sections never touch adjacent lines
+(DECISIONS 184 §5): the booking assigns it by number in the queue's own
+words and edits nothing here; the item's worker renames the heading and
+writes the section in the stub's place.
+
+## 230. Reserved for the next item on the parity track
+
+A stub the pass lands so two rows' sections never touch adjacent lines
+(DECISIONS 184 §5): the booking assigns it by number in the queue's own
+words and edits nothing here; the item's worker renames the heading and
+writes the section in the stub's place.
+
+## 231. Reserved for the next item on the parity track
+
+A stub the pass lands so two rows' sections never touch adjacent lines
+(DECISIONS 184 §5): the booking assigns it by number in the queue's own
+words and edits nothing here; the item's worker renames the heading and
+writes the section in the stub's place.
+
+## 232. Reserved for the next item on the parity track
 
 A stub the pass lands so two rows' sections never touch adjacent lines
 (DECISIONS 184 §5): the booking assigns it by number in the queue's own

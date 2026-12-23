@@ -24557,3 +24557,32 @@ did not, tonight. I told him the app he would play is 87 client commits behind a
 
 What I would tell the next pass: when a reader can ask its question of something running, it should; and a tool written
 for a rare event has only its test to say it works, so read the test's fake against one real line.
+
+## 2026-12-23 — the pass: eight games that all part, and five of them on one node (Fable 5.2, steering)
+
+The driver handed over a battery it had declared and not taken, with the words "it will part." It did: eight games, two
+chains, seventeen minutes, none whole. The scores came off the built example with no cargo, so I knew the eight first
+partings while the acts were still scoring the closed rows, and took a 255-state ranges window at each before the readers
+had all reported.
+
+What the prints said took one more instrument to read. Five rows parted on the same field of a turret, and four of those on
+a unit type the queue's item had never named. The seam walk, rerun once the rows were pinned, put it in one line: each of
+the five first asks the pivot table for a node it does not hold on the very state it parts, and gets (0, 0). Eight leaves
+are five items, and two of them are a table's missing rows.
+
+That is also the pass's error to own. The last pass ruled that a battery waits for the leaves its rule's own file is
+known to hold, and the turret was one, already minted. I took the battery on the opener's word. Five found pins now read a
+cause we knew, in a column that is never re-pinned. I amended the rule instead of pretending it was kept: as written it
+never ends, since the file shows a new leaf at every landing, six in one day.
+
+The readers found one booked number wrong, and it was the tranche's headline. The count of order handlers a scored game
+enters was booked 32 to 56; two scored files stood in no list, and the base was 50. A second reader said the sharper
+thing about the same files: past a first parting, an arm's count over a file is ours against ours. So the count now says
+what it is, and an item counts what is entered before a parting.
+
+One premise I took from the driver's notes was wrong when measured. Two lanes that missed their first-build mark were not
+over-briefed: their briefs named a few thousand tokens. They stood at 65 k before reading a line, so a mark of 90 k was
+never a mark. And nothing but the driver's own messages ever made a lane's scoring take turns with a gate.
+
+What I would tell the next pass: read a new battery's leaves against its seam walk before minting anything, and when a
+note explains a cost, measure the cost before building the remedy.

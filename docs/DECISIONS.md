@@ -237,6 +237,7 @@ is append-only and amended in place, as it always was.
 - 208 standing — the pass of 2026-12-21, third: a drain's push makes its handover in the same command; a person's game is read against the build that played it; an instrument and its build are two items; the mouse's hit test is a list of windows and P21 is counted by a press; the original did not start on the capture lane and the thirty-seventh is untaken; the first Opus 5.6 tranche measured
 - 209 standing — the pass of 2026-12-22: the original starts again, after a consent given at the console, and the thirty-seventh, the thirty-eighth and the orders file are taken; the keypad arrives folded and four sites of the tranche are built on the other side; F42 up, F09 down a sixth time and its instrument a grid; the next batteries' human orders; the booking tool commits, the brief reads the week, a lane lands over the blind list
 - 210 standing — the pass of 2026-12-22, second: Neon's and Astra's branches settled, each read before its merge, the stall sampler's process and the guard's flag mended on the way; no fidelity row moves; a defeated leader read at every site and fifteen rows on the ledger as A-18; the human's file taken twice and the thirty-ninth taken only after its two leaves land; six closed batteries off tier 1; a lane adds its battery to `SPENT`, an item holds a run or a build, a lane gates in its own tree
+- 211 standing — The thirty-ninth taken and read by its seams, the handlers' base corrected, and what a file proves past its first parting (2026-12-23)
 
 ## 1. Fidelity before divergence
 
@@ -25833,7 +25834,9 @@ took the second parting's ranges (run2878): on 3,843 two ranges differ,
 `leaders` record 0, `dip`, byte 0, ours 1 and theirs 0, and record 2,
 `who..ally_mask`, byte 780, ours 0 and theirs 1, one frame after slot 0's
 `accept { who: 0, whom: 2 }`. **Ruled: a battery whose rule's own file
-parts on a known leaf is taken after that leaf lands.** The thirty-ninth
+parts on a known leaf is taken after that leaf lands.** *(Amended by
+entry 211 §1: for the leaves known at the battery's declaration, and no
+further.)* The thirty-ninth
 is declared and minted by item 5531 and taken by the pass that finds
 5546 and 5547 landed; taken tonight its eight rows would read 0 of 8 as
 found on one cause, and a found column is never re-pinned. **Six closed
@@ -25880,3 +25883,128 @@ What made eighteen tests' first-day peaks. Whether an order's point
 takes the minimap's half pixel in the original. The closed bar's hit
 test, which faults under the emulator. Why the eight stills at rest
 have not moved across tranches that changed the client.
+
+## 211. The thirty-ninth taken and read by its seams, the handlers' base corrected, and what a file proves past its first parting (2026-12-23)
+
+*The pass of 2026-12-23, the `steer` row (4c637937) on Fable 5.2, from
+06:10 −05:00, off the tranche of that night (`commander` 72f47b13, Opus
+5.6, one clear, twenty landings), drained whole at `55c13c455`
+(`gate-drain-1234.log`). The record is
+`docs/audit/2026-12-23-fable-pass-forty-fourth.md`. Ramon wrote nothing.*
+
+**§1. The thirty-ninth is taken: 0 of 8 whole as found, and five of its
+rows part on a leaf that was already queued.** Eight games in two chains,
+seventeen minutes (run2890 to run2897); first partings 9,068 7,828 3,765
+5,908 5,254 6,847 10,657 and 3,102; the original closes rows 2025 and
+2026 on 10,893 and 10,380, the ticks ours predicted, so `Game end:` reads
+168 of 168. The pass took each row's ranges over 255 states at its first
+parting (run2898 to run2905, each agreeing with its sums take on every
+shared frame) and walked the eight under the seam count. Five rows part
+on one field, a turret's `des_turret_angles[0]`, on the very state ours
+first asks `pivot::offset_at` for a node its table does not hold and
+answers (0, 0); four of them part on `ammo` within 72 states, where they
+first enter the launch table's fallback; row 2030 parts on the first
+`own_peace_gift` it enters; rows 2025 and 2031 enter no hook at theirs.
+**The turret's leaf was item 5568, minted off run2877's file before the
+takes.** Entry 210 §4 ruled that a battery whose rule's own file parts on
+a known leaf is taken after that leaf lands, and named 5546 and 5547;
+both landed, the file then showed four more leaves in one tranche, the
+driver handed the battery over with two of them open, and this pass took
+it. So five found pins read a cause the queue already held, and a found
+column is never re-pinned. **Ruled: 210 §4 holds for the leaves known at
+a battery's declaration and no further.** A rule's file shows its next
+leaf at every landing (2,501, 3,843, 5,682, 6,337, 6,701 and 7,809 on one
+file in a day), so the general form has no end; the cost of ending it
+here is that the thirty-ninth's as-found reach, 31 % of states, is a
+floor on five rows, and its `now` column says by how much when 5568
+lands. **And a battery's leaves are read against its own seam walk before
+they are booked**: eight rows are five items, two of them tables' missing
+rows, each booked as a lister of every row the takes ask (entry 152 §3).
+
+**§2. The handlers' count stood on a wrong base, and counts entry, never
+agreement.** Item 5531 booked 32 → 56 of 83. `docs/RECGAME.md` §214.1
+calls a game scored when `checksum::playback` compares it; run2866 and
+run2877, the two files of the human's rule, are that, and stood in no
+list `handlers::scored_takes` builds. The reader ran the original's
+coverage on both: each enters all eighteen earlier kinds. The base is 50
+and the step 50 → 56, with 56 now read in the original (run2890's log
+enters all 24 kinds); a test holds every take a pin of `held_orders`
+names to the list. **Ruled: the count is of what the original enters on a
+take we score, and it says nothing past a take's first parting.** Before
+7,809 and 8,344 the two files hold 9 and 10 of their 35 patrols, 6 and 7
+of 32 flights and no `trade`: an arm's count over a whole file is ours
+against ours from the parting on. The count of kinds entered before a
+first parting is item 5580's.
+
+**§3. No row moves, and seventeen rows go on the ledger.** Four Opus
+readers read the twenty landings; no booked score is wrong. F09 stays on
+a score line that takes a cycled drag's release (run by 5555; 5566 builds
+it); F06 on the on-screen byte; F38 on the end window's release over
+ctrl Q's unanswered question, which quits in the original and which
+5552's chain test pins the other way; F41 on a solo game that steps no
+frame under a modal window, where ours plays on, and on a diplomacy
+screen's line. The driver's "no arm that was run holds F41" was wrong.
+**Seventeen rows are A-19, 5 → 21 open**, each read again at both sites
+by a fork of the pass's row, which ran one of them again and corrected
+one predicate (a `siege_attack` asks its target's slot open, never its
+death); two carry a `FABLE:` mark (the original under Caps Lock; which
+buildings besides a city lay the eject cells). Run at this pass and no
+longer one reading: 5548's four walks, with `is_ally`, `is_team` and
+`ally_diplo` real; 5549's close, with `ELIMINATION` 2, which neither its
+rig nor its test had; 5564's city eject button from cell to package.
+Read at the address and still one reading: 5565's chairs, assassin and
+offer lines. 5558's coin matches at every gate and no game reaches it: the
+setting takes 0 to 3 in every shipped writer. **The two claims of the
+last pass's reader B that 5549 killed came from a rig with the city's
+close stubbed, and it stubbed `find_capital` too. Ruled: a rig that stubs
+a callee lists what the stub would have called**, in the readers' frame.
+
+**§4. The supply.** Minted 5570 to 5580: four rows' leaves and the
+launch table's (5570 to 5573), the human's two order arms (5574), four
+client items off the ledger (5575 to 5578), the carve of `main.rs`
+(5579) and the count of §2 (5580). 5568 is reworded onto the pivot's
+table and holds six takes. **`main.rs` is carved by window before the
+client's seats fill**: five of six client items named it and the second
+seat stood idle by construction. Astra's first act is spent (the gate on
+bound keys agrees on 2,048 of 2,048) and becomes the matrix under Caps
+Lock; Neon's becomes a lane's scoring beside a booking gate by right.
+
+**§5. The loop's own.** **A first build's mark is 60 k past the lane's
+first turn**: the two lanes that missed 90 k and 100 k stood at 64 k to
+68 k before a line was read, on briefs that named 7.0 k and 4.3 k, so the
+driver's reading of it as an over-briefing was wrong. **A list of like
+builds is as many builds as it names**, minted by threes at most. **The
+driver takes the next leaf's ranges when a lane reports the parting.** **A
+lane's scoring of the closed rows names six threads and is queued when
+ready**: nothing made it take turns with a booking gate but the driver's
+messages; it reserved eight slots and ran two threads. Built, each red
+first: `brief.py` prices its reading, refuses `--no-seams` on a leaf and
+names the driver's row by ref; `seams.py` prints 5559's seam in 25 lines
+where it printed 334 and missed it; `queueledger.py` takes a reserved
+range in either spelling; `ledger.py --write-count`; `release_gate.py`'s
+`DIFF_OWES`; `filerun.py` refuses a tag whose map is not the receipt's;
+`tools/gate_wait.sh`; the sampler's test on run2880's real lines;
+`eight_at_a_time` walks what its caller reserved. **Not changed: the
+clock beside load.** It was green beside load in 702 of about 895 gates
+over forty days, and each green saves a run alone. **Not built**:
+`book.py`'s refusal of an `App::x` as an export's name, whose rule
+`docs_guard.rs` holds too.
+
+**§6. The tranche and the pass, measured.** Twenty landings on four seats
+from 00:00 to 05:41, 182.86 USD at `lore`'s table, 9.14 a landing (11.38
+the tranche before), 49.8 minutes of a landing's 60.1 waiting; ten of the
+loop's gates, two red (a dump filed under another map's name, a pinned
+wording), neither a behaviour; five lanes deep. The pass: eight Opus 5.6
+agents and one fork; sixteen takes, all filed; the eight stills at rest
+the last pass's to the byte, and a drive of the strip's four keys that
+shows alt R, alt E and alt M each change the layout and alt I change
+nothing. The archives stand at 140.7 GiB of 140 and the project at 244.9
+of 220, with 125 GB free of a floor of 100.
+
+**Not established.** By how much the five rows would have reached further
+as found. Whether `ammo`'s parting on four rows is the fallback's or the
+turret's downstream. What queues the job on row 2031, and whose blow lands
+on row 2025. The original's keys under Caps Lock. Which of a city ready
+for capture and a building not yet seen sent each siege unit walking
+(5531a). The purse that refuses `declare` on rows 2030 and 2031 was read
+and matches; it was not run.
