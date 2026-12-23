@@ -1,0 +1,53 @@
+# strip-layouts.drive (the pass of 2026-12-23, docs/CLIENT_INPUT.md §124): the
+# strip's three buttons ship under alt R, alt E and alt M and the bar's
+# `display` under alt I, and each changes who holds the pixels (item 5560).
+# The pass's stills at rest never press one. The harness lobby to Start, then
+# each key pressed and pressed again, a still after every press.
+#
+#   client --install <install> --lobby --frame 1 --no-audio --logs <empty dir> \
+#       --saves <dir> --drive tools/drives/strip-layouts.drive --drive-out <dir>
+click left 400 975
+focus on
+enter
+tick 1000
+still 01-game
+mods alt
+key r
+mods
+tick 2
+still 02-alt-r
+mods alt
+key r
+mods
+tick 2
+still 03-alt-r-again
+mods alt
+key e
+mods
+tick 2
+still 04-alt-e
+mods alt
+key e
+mods
+tick 2
+still 05-alt-e-again
+mods alt
+key m
+mods
+tick 2
+still 06-alt-m
+mods alt
+key m
+mods
+tick 2
+still 07-alt-m-again
+mods alt
+key i
+mods
+tick 2
+still 08-alt-i
+mods alt
+key i
+mods
+tick 2
+still 09-alt-i-again
