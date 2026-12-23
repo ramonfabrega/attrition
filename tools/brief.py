@@ -887,7 +887,19 @@ def compose(item, kind, *, queue, frame, base, model, runs, sections: list, read
     return '\n'.join(out) + '\n'
 
 
-def main():
+def item_first(argv):
+    """`argv` with the numbers among `--tests`' words moved to its front: an
+    item is a number and no filter is, and `--tests` takes every word up to
+    the next option, the item that follows them with the rest."""
+    items, rest, filters = [], [], False
+    for word in argv:
+        if word.startswith('-'):
+            filters = word == '--tests'
+        (items if filters and word.isdigit() else rest).append(word)
+    return items + rest
+
+
+def arguments(argv):
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('item', type=int)
     ap.add_argument('--kind', choices=sorted(KINDS), required=True)
@@ -913,7 +925,11 @@ def main():
                          "announces its landing; without it the brief says how an ambiguous name is answered")
     ap.add_argument('--reading-over', default='', metavar='WHY',
                     help=f'compose with more than {READING_CEILING:,} tokens of named reading; the reason is printed in the brief')
-    args = ap.parse_args()
+    return ap.parse_args(item_first(argv))
+
+
+def main():
+    args = arguments(sys.argv[1:])
     # The backstop (DECISIONS 135): no lane is refilled at twenty landings
     # since the last pass. A refusal is exit 2 with nothing on stdout, which
     # the chain's `[ -s brief.md ]` already stops on.

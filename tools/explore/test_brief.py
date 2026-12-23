@@ -9,6 +9,8 @@ the copy, nothing ever left one, and the item before's sentences rode along
 pass writes, the item is quoted from `docs/QUEUE.md` and never retold, and
 the checklist is held to the frame: a row no section carries fails here.
 """
+import io
+import contextlib
 import re
 import sys
 import unittest
@@ -1130,6 +1132,24 @@ class TheReflexReadsTheQueue(unittest.TestCase):
         self.assertIn('cargo fmt --check', code)
         first_build = next(i for i, l in enumerate(code) if l.startswith('cargo test'))
         self.assertLess(code.index('cargo fmt --check'), first_build)
+
+
+class TheItemStandsAnywhere(unittest.TestCase):
+    def test_an_item_after_the_filters_is_the_item(self):
+        # The tranche of 2026-12-23: `--tests` takes one or more words and ate
+        # the item that followed them, and argparse asked for an item.
+        words = ['--kind', 'input', '--runs', '2901', '--tests', 'play::', 'the_score_list_s']
+        for argv in (['5594', *words], [*words, '5594'], [*words[:-1], '5594', words[-1]],
+                     ['--tests', *words[-2:], '--kind', 'input', '5594', '--runs', '2901'],
+                     ['--tests', *words[-2:], '5594', '--kind', 'input', '--runs', '2901']):
+            with self.subTest(argv=argv), contextlib.redirect_stderr(io.StringIO()):
+                got = brief.arguments(argv)
+                self.assertEqual((got.item, got.kind, got.runs, got.tests), (5594, 'input', '2901', words[-2:]))
+
+    def test_no_item_and_two_items_are_refused(self):
+        for argv in (['--kind', 'input', '--tests', 'play::'], ['5593', '--kind', 'input', '--tests', 'play::', '5594']):
+            with self.subTest(argv=argv), contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                brief.arguments(argv)
 
 
 if __name__ == '__main__':
