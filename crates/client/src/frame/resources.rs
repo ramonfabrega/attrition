@@ -95,6 +95,15 @@ impl Area {
     }
 }
 
+/// **A button of the strip** (item 5561, `docs/CLIENT_INPUT.md` §135).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Button {
+    /// It opens and closes an area.
+    Toggle(Area),
+    /// It buys or sells `good`, by `TypeIndex`, in the open market.
+    Trade { good: usize, buy: bool },
+}
+
 /// **The goods the box shows**, by `TypeIndex`: each available good's
 /// stockpile and income (`LeaderDataEncrypt::bucket`, `::income` in
 /// sixteenths), and the least `resource_cap` of the available goods.
@@ -265,6 +274,7 @@ impl ResourceLayout {
             "market_button_rect1",
             "market_title_rect",
             "market_sell_rect",
+            "market_buy_rect",
             "resource_rect0",
             "resource_rect1",
             "resource_button_rect0",
@@ -456,6 +466,33 @@ impl ResourceLayout {
         let shown = Self::shown(goods);
         let market = shown.iter().filter(|&&g| g != WEALTH && g != KNOWLEDGE);
         self.adjust(shown.len() as i32, market.count() as i32, flags)
+    }
+
+    /// **The strip's buttons that show** (items 5560 and 5561): the areas'
+    /// own ([`Rects::buttons`]), then the open market's, two a good
+    /// (`adjust_buttons@00819660`): the purchases' column, then the sales',
+    /// a row a good of the market's in [`GOOD_ORDER`], the rows of the
+    /// goods beside them.
+    pub fn buttons_of(&self, goods: &Goods, flags: u32) -> Vec<(Button, Span)> {
+        let rects = self.rects_of(goods, flags);
+        let mut v: Vec<_> = rects
+            .buttons(flags)
+            .map(|(a, s)| (Button::Toggle(a), s))
+            .collect();
+        if !Area::Market.shows_open(flags) {
+            return v;
+        }
+        let at = self.r("market_rect1");
+        for (name, buy) in [("market_buy_rect", true), ("market_sell_rect", false)] {
+            let (l, t, r, b) = self.r(name);
+            let market = Self::shown(goods).into_iter();
+            for (good, k) in market.filter(|g| ![WEALTH, KNOWLEDGE].contains(g)).zip(0..) {
+                let y = at.1 + k * (b - t + 3);
+                let span = (l + at.0, t + y, r + at.0, b + y);
+                v.push((Button::Trade { good, buy }, span));
+            }
+        }
+        v
     }
 
     /// **The box's layers** for `goods` under `flags`, in the box's
