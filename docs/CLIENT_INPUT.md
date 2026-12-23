@@ -1778,7 +1778,7 @@ plays the file (run1606) with every draw and every record in lockstep, and the c
 0xa6 arm asks `Group::can_activate` of the selection, plays `S_UNQUEUE_BUILDING`, then walks the selection. For each
 finished building (`ObjectData::is_active_build`) it calls `BuildOut::issue_unqueue@00629e70(slot)`: command `0x30`,
 `[who][o][slot][uid]`, the building's `+0x9`, `+0xa` and `+0x30`, 15 bytes. **No `group` is written.** A unit member
-takes `UnitOut::issue_unqueue`, or `GroupOut::issue_stop_spell` with nothing queued. That arm is not minted here. With
+takes `UnitOut::issue_unqueue`, or `GroupOut::issue_stop_spell` with nothing queued. ~~That arm is not minted here.~~ Built, §128. With
 no object (`slot` < 0), Shift or Ctrl turn the slot into the selector's negatives. Those are not minted either.
 
 **The recordings agree, 13 of 13.** All 13 are the 2017 sample's, slot 3's. None carries a `group`. Twelve name the
@@ -11633,8 +11633,8 @@ The cases that act on nothing are the test's `DROPPED`, each with its reason, fo
 | `pause`, `speed_up`, `speed_down` | nothing: the window's own clock |
 | `chat` | a cheat's effect, `ConsoleWin::run_cmd`'s |
 
-The queue's `transport` is not minted: the button mints `set_transport` (§32.14). `eject_all`, `scramble` and
-`stop_spell` are not minted and not mapped; `group_stop_spell` issues one command a member, the key's whole loop, where
+The queue's `transport` is not minted: the button mints `set_transport` (§32.14). ~~`eject_all`, `scramble` and
+`stop_spell` are not minted and not mapped~~ (built, §128: 48 of 52 kinds, 59 of 63 cases); `group_stop_spell` issues one command a member, the key's whole loop, where
 the pump wants one.
 
 ### 110.4 What is not established
@@ -13712,12 +13712,66 @@ takes the release. The counts are ours' own over the box, pinned by `a_minimap_p
   capture (§107.2), not runs.
 - `y_tan` as `x_tan` by `view_ratio`: the ratio is 1 on this camera, so nothing here tells.
 
-## 128. Reserved for the next item on the client track
+## 128. J, G and `\`: `eject_all`, `scramble` and `stop_spell` (item 5564)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+*Item 5564, 2026-12-23. Three of item 5530's six orders, minted: 0 → 3 of 6. `siege_attack`, `chat_set` and `ping` are
+not built (§128.4).*
+
+### 128.1 The keys
+
+| entry | key | kind | option | ours |
+|---|---|---|---|---|
+| 188 | J, plain | −1 | 31, `do_eject_all@0071c470(who)` | `Event::EjectAll` |
+| 329 | G, plain | 447, the Airbase | 43, `scramble_aircraft@0071c5d0` | `Event::Scramble` |
+| 190 | `\`, shift and ctrl masked | −1 | 166, `Options::exec@007188c0`'s arm with no slot | `Event::StopSpell` |
+
+- **`eject_all`** goes from a group of buildings, or from units among which a Merchant Fleet (`0x13e`) or a Transport
+  Barge (`0x140`) is counted. A Citizen's J sends nothing.
+- **`\` is three orders.** On buildings it is one `unqueue` a finished member, the selector −1, −5 under shift, −10
+  under ctrl, shift first. On units it is one order a living member: `unqueue` where the unit's own queue holds
+  something (`num_queued`, a Carrier's planes), else the selection's `group` and `stop_spell`. So two units write two
+  pairs, the second `group` the empty repeat of §20.
+- **The button**: a city with somebody inside lays `OPTION_EJECT_ALL` at (2, 3) (`BuildOut::make_options@00629ed0`), and
+  its press is J's arm.
+
+### 128.2 The packages, run
+
+`tools/recomp/six_orders.py` presses each key on run1164's packet through the original's own handler
+(`window_keys.py`'s rig), 12 selections, nine whole keys, live and decided: 216 presses, all returned. No decided press
+sends anything. The rows ours is held to, objects by the packet's numbers:
+
+| selection | J | G | `\` |
+|---|---|---|---|
+| nothing; another slot's unit | nothing | nothing | nothing |
+| a Citizen | nothing | nothing | `00010001001d` |
+| two units | nothing | nothing | `000200010002001d` `0000001d` |
+| a unit with `num_queued` 1 | nothing | nothing | `300000000001000000000000000800` |
+| a Barge, a Fleet | `0001000100` and the eject | nothing | as a Citizen |
+| the capital | `000100d007` and the eject | nothing | `3000000000d0070000ffffffff0000`; −5 shift, −10 ctrl, −5 both |
+| an Airbase | `000100d107` and the eject | `000100d10724` | as the capital |
+| both | `000200d007d107` and the eject | `000200d007d10724` | one a building |
+
+The eject is `1a`, `back_to_work` 0 and three −1.
+
+`driven::press::six` presses 37 of them live and 37 decided through the window and compares the bytes, the packet's
+objects renamed as the stage's: **74 of 74**. Three faults put in at once turned 7 red. Each kind acts in the
+simulation too (`driven::effects`: a city's garrison out, an Airbase's planes up, a General's cast stopped).
+
+### 128.3 An ally's building
+
+`do_eject_all` hands `issue_eject_all` the console's own slot, whose other arm would name one's own units inside an ally's
+building. **It is never reached by J**: with another slot's building selected, at peace or allied, the run writes no
+package.
+
+### 128.4 What is not established
+
+- **`siege_attack`, `chat_set` and `ping`**: not built. The alt right click still sends `attack`.
+- **Shift J** (entry 189, option 30) writes `eject_all` with `back_to_work` 1 on buildings (run). Ours answers nothing:
+  the stream skips that form by name (`docs/RECGAME.md` §214.6).
+- **A Carrier's `\`** mints the original's `unqueue`, and our stream drops it: its arm looks for a building (5564a).
+- **The Airbase's own button** (option 43 at (0, 3)): the bar lays no Airbase's cells yet. The key alone sends it.
+- **The city's eject button**: its cell is a reading. No packet read here holds a garrisoned city selected.
+- The `unqueue` of a unit carries whatever the caller left as its `type`; 0 on this packet.
 
 ## 129. Reserved for the next item on the client track
 

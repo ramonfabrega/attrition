@@ -7330,7 +7330,9 @@ impl Input {
                 // the whole selection and `stop_spell`.
                 let mut cmds = Vec::new();
                 for id in self.selection.clone() {
-                    let Some(u) = view.sim.and_then(|s| s.unit_by_o(id.who, id.o).map(|u| &s.units[u]))
+                    let Some(u) = view
+                        .sim
+                        .and_then(|s| s.unit_by_o(id.who, id.o).map(|u| &s.units[u]))
                     else {
                         continue;
                     };

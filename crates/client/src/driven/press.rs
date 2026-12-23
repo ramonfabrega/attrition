@@ -1020,9 +1020,9 @@ fn every_answered_row_does_by_a_press_what_its_entry_does() {
     );
     assert_eq!((count, decided, open), (PRESSED, DECIDED, DECIDED_OPEN));
     assert_eq!(
-        rows.len(),
+        rows.len() + six::ENTRIES.len(),
         keys::ORIGINAL_KEYS.0,
-        "a row a press for each of K"
+        "a row a press for each of K, three of them in `six`"
     );
 }
 

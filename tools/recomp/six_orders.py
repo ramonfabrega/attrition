@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Six orders of a person's, each from the original's own handler on a packet.
+"""J, G and backslash through the original's own key handler on a packet.
 
-    uv run --locked --project tools/emu python tools/recomp/six_orders.py <install> <frame-snapshot.bin> [keys|...]
+    uv run --locked --project tools/emu python tools/recomp/six_orders.py <install> <frame-snapshot.bin> 
 
 `window_keys.py`'s rig, slot 0 seated. One row a press: its name, the state,
 the entry `KeyMap::lookup` found, the package's bytes, and how the run ended.
@@ -33,7 +33,6 @@ def keys(r):
         ("unit-queue", (1,), [(unit + 0xA0, struct.pack("<h", 1))]),
         ("foreign-unit", (1,), foreign), ("foreign-building", (b1,), foreign),
         ("ally-building", (b1,), foreign + ally),
-        ("unfinished", (2001,), [(r.mine[2001][2] + 8, bytes([m.u8(r.mine[2001][2] + 8) & ~0x20]))]),
     ]
     for name, held, extra in cases:
         for key, mods in ((EJECT, "-"), (EJECT, "s"), (SCRAMBLE, "-"), (SCRAMBLE, "s"),
@@ -43,8 +42,8 @@ def keys(r):
                 print(name, f"{key:#x}", mods, state, a[1].get("entry", (-2,))[0], a[7] or "-", a[-1], sep="\t")
 
 
-def main(install, packet, what="keys"):
-    {"keys": keys}[what](Original(install, packet))
+def main(install, packet):
+    keys(Original(install, packet))
 
 
 if __name__ == "__main__":

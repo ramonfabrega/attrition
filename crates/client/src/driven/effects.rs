@@ -691,7 +691,12 @@ fn cases(s: &Stage) -> Vec<Case> {
     add("set_transport", no(), on(&["catapult"]), cmd);
     let cmd = input::spell(sim::ids::spell::ENTRENCH, -1, -1, sim::Pos::new(0, 0));
     let cast = vec![group_of(&[s.own["general"]]), cmd.clone()];
-    add("stop_spell, a General", cast, on(&["general"]), C::StopSpell);
+    add(
+        "stop_spell, a General",
+        cast,
+        on(&["general"]),
+        C::StopSpell,
+    );
     add("spell, a General entrenches", no(), on(&["general"]), cmd);
     let explore = C::Unitmask {
         mask: 0x100,

@@ -64,7 +64,11 @@ fn table() -> Vec<(&'static str, i32, String)> {
             ("citizen", Q | m, "00010001001d".into()),
             ("two", Q | m, "000200010002001d0000001d".into()),
             ("carrier", Q | m, "300000000001000000000000000800".into()),
-            ("capital", Q | m, format!("3000000000d0070000{slot}ffffff0000")),
+            (
+                "capital",
+                Q | m,
+                format!("3000000000d0070000{slot}ffffff0000"),
+            ),
         ]);
     }
     t
@@ -139,15 +143,24 @@ fn eject_scramble_and_stop_spell_write_the_original_s_packages() {
                 h => vec![renamed(h, &names)],
             };
             let ours: Vec<_> = got.iter().map(|o| o.2.clone()).collect();
-            let same = ours.iter().zip(&want).all(|(a, b)| {
-                rondata::commands::encode(a) == rondata::commands::encode(b)
-            });
+            let same = ours
+                .iter()
+                .zip(&want)
+                .all(|(a, b)| rondata::commands::encode(a) == rondata::commands::encode(b));
             if ours != want || !same {
-                wrong.push(format!("{name} {key:#x} decided {decided}: {ours:?}, not {want:?}"));
+                wrong.push(format!(
+                    "{name} {key:#x} decided {decided}: {ours:?}, not {want:?}"
+                ));
             }
         }
     }
     let _ = std::fs::remove_dir_all(&s.saves);
-    assert!(wrong.is_empty(), "{} of {}:\n{}", wrong.len(), 2 * rows.len(), wrong.join("\n"));
+    assert!(
+        wrong.is_empty(),
+        "{} of {}:\n{}",
+        wrong.len(),
+        2 * rows.len(),
+        wrong.join("\n")
+    );
     assert_eq!(rows.len(), 37);
 }
