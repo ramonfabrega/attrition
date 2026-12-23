@@ -776,8 +776,10 @@ step is taken along the old facing and the next one starts from the heading.
 guys lines walk it. Since then every figure's `last` is its point after the
 seating and the unit's heading, so a unit walking on the age's tick ends it
 with `last` on its point rather than one step behind (run1591, frame 6537,
-diff-backed by `MINTED_PACKETS`). An aircraft's figure 0 keeps
-`airframe.last_z`: the air arm's climb is not ported here.
+diff-backed by `MINTED_PACKETS`). ~~An aircraft's figure 0 keeps
+`airframe.last_z`: the air arm's climb is not ported here.~~ It is since
+item 5582 (`docs/RECGAME.md` §230): a helicopter climbs once more and every
+aircraft's `last_z` is its `z`.
 
 **The snap is not a turn** (item 5211, `docs/RECGAME.md` §91). `Guy::set_angle@005d9010`
 writes no `guy_flags`, and only `Guy::do_turn@005d97a0` sets the `2` that `Guy::move`'s

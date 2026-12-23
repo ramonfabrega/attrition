@@ -1826,6 +1826,79 @@ fn an_age_writes_each_figure_s_last_on_its_point() {
     );
 }
 
+/// **An age seats an aircraft's height too** (item 5582,
+/// `docs/RECGAME.md` §230): the call's `Guy::set_new_location(guy 0, x, y,
+/// 1)` has an air arm (`005d86f0:40`), which writes a plane's `z` not at all
+/// and climbs a helicopter's toward 1000 over the ground, thirty at most, and
+/// `param_3` then copies `z` into `last_z` (`:69`). Row 2028's five planes of
+/// type 292 on 5438 and row 2029's four helicopters of type 310 on 8981. The
+/// loop asks nothing of where the unit is, so a parked one climbs as well.
+///
+/// Made to fail with `age_snap_units` leaving `airframe` alone.
+#[test]
+fn an_age_climbs_a_helicopter_once_and_copies_every_aircraft_s_z() {
+    use crate::tech::{TechTree, TypeDef};
+    use crate::territory::attrition::{Domain, UnitKind};
+
+    let mut tree = TechTree::new();
+    let classical = tree.add(TypeDef::age("Classical Age", 0));
+    let library = tree.add(TypeDef::building("Library"));
+    let writing = tree.add(TypeDef::plain("Writing", 0).at(library));
+    let mut sim = skirmish(4);
+    sim.set_tech_tree(tree);
+    sim.start_techs(0);
+    sim.start_techs(1);
+
+    let fly = |sim: &mut Sim, who: u8, o: i16, flags: u32, z: i32| {
+        let kind = UnitKind {
+            domain: Domain::Air,
+            ..UnitKind::default()
+        };
+        let mut t = crate::UnitType {
+            hits: 100,
+            kind,
+            ..crate::UnitType::default()
+        };
+        t.combat.domain = Domain::Air;
+        t.cols.unit_flags = flags;
+        let ty = sim.add_unit_type(t);
+        let at = centre_of(Cell::new(2 + i32::from(o), 0));
+        let mut unit = Unit::new(who, o, at, 100);
+        unit.ty = Some(ty);
+        unit.kind = kind;
+        let u = sim.add_unit(unit);
+        make_mobile(sim, u, movement::Angle::NORTH);
+        // One flight step behind: a height it stepped down from.
+        sim.units[u].airframe.z = z;
+        sim.units[u].airframe.last_z = z + 37;
+        u
+    };
+    let heights = |s: &Sim, u: usize| (s.units[u].airframe.z, s.units[u].airframe.last_z);
+    const HELI: u32 = crate::ai::ai_load::uflags::FLAG_HELICOPTER;
+    let ground = sim.ground_z(centre_of(Cell::new(2, 0)));
+    let plane = fly(&mut sim, 0, 0, 0, ground + 1633);
+    let low = fly(&mut sim, 0, 1, HELI, ground + 763);
+    let near = fly(&mut sim, 0, 2, HELI, ground + 988);
+    let high = fly(&mut sim, 0, 3, HELI, ground + 1200);
+    let theirs = fly(&mut sim, 1, 4, HELI, ground + 763);
+    let all = [plane, low, near, high, theirs];
+    for u in all {
+        assert_eq!(sim.ground_z(sim.units[u].pos), ground, "one flat ground");
+    }
+
+    let before = all.map(|u| heights(&sim, u));
+    sim.gain_tech(0, writing);
+    assert_eq!(all.map(|u| heights(&sim, u)), before, "a plain tech: none");
+
+    sim.gain_tech(0, classical);
+    let at = |z: i32| (ground + z, ground + z);
+    assert_eq!(heights(&sim, plane), at(1633), "a plane keeps its `z`");
+    assert_eq!(heights(&sim, low), at(793), "thirty up at most");
+    assert_eq!(heights(&sim, near), at(1000), "and no higher than 1000");
+    assert_eq!(heights(&sim, high), at(1170), "thirty down from above it");
+    assert_eq!(heights(&sim, theirs), before[4], "one leader's own units");
+}
+
 /// **An age that crosses a bracket re-pieces every figure, and each keeps
 /// the turn bit its old piece gave it** (item 1281, `docs/ANIM.md` §4.8).
 ///

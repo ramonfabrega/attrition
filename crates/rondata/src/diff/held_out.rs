@@ -3850,6 +3850,103 @@ pub(crate) mod tests {
         walk_leaf(2029, 6919, 98, &[], 1_928_752_354);
     }
 
+    /// The thirty-ninth's row `row` played to `state`, on which `who` gains
+    /// its seventh age: each of `who`'s aircraft in `want` is `(o,
+    /// TypeIndex)` at figure 0's `(z, last_z)`, the original's, and the units
+    /// and guys sums are `sums`, theirs' (item 5582).
+    fn age_air_leaf(
+        row: usize,
+        state: usize,
+        who: u8,
+        want: &[(i16, i32, i32, i32)],
+        sums: (u32, u32),
+    ) {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let b = &crate::diff::held_thirty_ninth::THIRTY_NINTH;
+        let k = b.table.iter().position(|r| r.row == row).expect("the row");
+        let (Some(rcx), _) = paths(b, k) else {
+            eprintln!("skipping: row {row}'s recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("the row's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let look = crate::artdata::BuildLook::new(&inst).with_types(&loaded.build_types);
+        let rules = inst.rules().expect("rules");
+        let tribes = inst.tribe_defs(&rules).expect("tribes");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        let mut ages = 0;
+        while (built.sim.frame as usize) < state {
+            ages = built.sim.tech[usize::from(who)].ages;
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        assert_eq!(
+            (ages, built.sim.tech[usize::from(who)].ages),
+            (6, 7),
+            "the age lands on {state}"
+        );
+        let got: Vec<_> = want
+            .iter()
+            .map(|&(o, ..)| {
+                let unit = &built.sim.units[built.sim.unit_by_o(who, o).expect("the aircraft")];
+                (o, unit.type_index, unit.airframe.z, unit.airframe.last_z)
+            })
+            .collect();
+        assert_eq!(got, want, "row {row} on {state}: `z` and `last_z`");
+        let lines = crate::checksum::state::ranges(&built.sim, &look, &tribes);
+        let sum = |k: usize| lines[k].as_ref().expect("the line").adler();
+        assert_eq!((sum(0), sum(6)), sums, "theirs' units and guys on {state}");
+    }
+
+    /// **Row 2028's age copies its planes' heights** (item 5582,
+    /// `docs/RECGAME.md` §230): slot 4's five ME109s in the air on 5,438. As
+    /// found each kept the step's `last_z`, 1670, 1961, 993, 1547 and 736.
+    /// Made to fail with `Sim::seat_air_height` out of the age's loop.
+    #[test]
+    fn row_2028_s_age_copies_its_planes_heights_on_run2900() {
+        age_air_leaf(
+            2028,
+            5438,
+            4,
+            &[
+                (68, 292, 1633, 1633),
+                (69, 292, 1944, 1944),
+                (73, 292, 966, 966),
+                (74, 292, 1500, 1500),
+                (80, 292, 711, 711),
+            ],
+            (2_453_479_201, 339_096_733),
+        );
+    }
+
+    /// **Row 2029's age climbs its parked helicopters once more** (item
+    /// 5582): slot 0's four of type 310 on 8,981 stood 30 lower as found,
+    /// beside five planes a copy behind. Made to fail with
+    /// `Sim::helicopter_climb` out of `Sim::seat_air_height`.
+    #[test]
+    fn row_2029_s_age_climbs_its_helicopters_on_run2914() {
+        age_air_leaf(
+            2029,
+            8981,
+            0,
+            &[
+                (27, 304, 1760, 1760),
+                (35, 291, 1939, 1939),
+                (56, 310, 793, 793),
+                (58, 310, 793, 793),
+                (74, 304, 1827, 1827),
+                (78, 304, 1837, 1837),
+                (82, 310, 943, 943),
+                (86, 310, 643, 643),
+                (92, 291, 1635, 1635),
+            ],
+            (2_151_766_246, 2_273_230_299),
+        );
+    }
+
     /// **Row 57's Armed Caravan fires on the march from its turret** (item
     /// 5056, `docs/RECGAME.md` §25.5): on 7535 the caravan `2/32` (`TypeIndex`
     /// 60, land, piece 2122) releases at start 12 of `CHAR_ATTACKWALK`, node

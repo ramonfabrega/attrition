@@ -5310,8 +5310,8 @@ line (red with the arm's Escape clearing the selection).
 - At most `STEPS_PER_PRESENT` (4) frames before one present. The original's loop steps one frame a pass. The cap
   binds only at Hyper Fast or behind a slow step, and past 2 s the clock rebases as the original's does.
 - The rebase on a resume. The original's pause path (`toggle_pause@00957ab0`) is not read.
-- The menu is a notice. The original opens its menu window (option 89, not read), and whether that pauses a solo
-  game is not read. Ctrl Q's question is a notice, where the original's is `Popup` 4 on a string of its own,
+- The menu is a notice. The original opens its menu window (option 89, not read), ~~and whether that pauses a solo
+  game is not read~~: it steps no frame, as under every modal window but the two diplomacy screens (run, §129.1). Ctrl Q's question is a notice, where the original's is `Popup` 4 on a string of its own,
   and its answer opens our page, where the original's leaves for its own screens (not read).
 - The clickable menu's buttons (Neon's, 2026-12-16) take the release of the press that hit them. A button let go
   under the menu ends what its press began: no box, no right drag, no middle pan. RETURN TO LOBBY ends the game:
@@ -13416,7 +13416,9 @@ original and the fourth on a run and a reading, said in its section. Each was re
 `EndGameWin::exec@0083bcc0` :70 to :74 releases every modal window through its `on_modal_end`. `ChatBox`'s sends
 (`@0093d560`); the two screens' is the empty function. **Run** (`pass-1233/c/screen_end.py`, run2821's packet, twice):
 `issue_chat` is never entered on either screen, and Enter on the same box sends. `App::end_opened` drops the line when a
-screen is up. The plain box's line still goes out, and so does each screen's own Enter.
+screen is up. The plain box's line still goes out, and so does each screen's own Enter. **A solo game has a plain box open
+at its end only through the `~` console**: the box stops the game (§129.1), so no frame ends it under one; the console
+opens one over a decided game and F10 releases it (§119.2). A screen's line has no such bar, the game playing on under it.
 
 ### 122.2 The title is the victory's for every leader not beaten
 
@@ -13463,12 +13465,12 @@ to a reading:
 | the chain | what stands after |
 | --- | --- |
 | `~`, ctrl Q, Escape, Escape, Escape | the console and the question; the question; the end window; the map |
-| `~`, ctrl Q, F10, Space | the question released by `exec`'s loop, the end window; the same, Space being the console's |
+| `~`, ctrl Q, F10 | ~~the question released by `exec`'s loop, the end window~~ the page: the release answers yes (run, §129.3) |
 | `~`, ctrl Q, Escape, Enter | the page |
 
 `App::key` asks the question first, unless the console has the keys. Its answers are whole keys, as
 `Popup::on_key_click@007c1960` compares them: shift Escape and shift Enter do nothing. `App::option_menu` runs `exec`
-again under the question. A key the console forwards is no longer the question's.
+again under the question, whose release quits (item 5575). A key the console forwards is no longer the question's.
 
 ### 122.5 What is not established
 
@@ -13907,12 +13909,71 @@ package.
 - **The city's eject button**: its cell is a reading. No packet read here holds a garrisoned city selected.
 - The `unqueue` of a unit carries whatever the caller left as its `type`; 0 on this packet.
 
-## 129. Reserved for the next item on the client track
+## 129. A solo game stops under a modal window, and two arms of its end (item 5575, `docs/CLIENT_FIDELITY.md` F38, F41)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+*2026-12-23. Three rows of the ledger's A-19, found by the pass's reader D. The first two stand on a run of the original on
+run1164's packet (`pass-1234/reader-d/loop_modal.py`, `quit_release.py`), the third on a reading of both sides. Each was red
+in ours first, in `driven::modal`.*
+
+| the arm | the original | ours before | rows red |
+| --- | --- | --- | --- |
+| a second under a modal window | no frame; the two screens, 15 | 15 frames under each | 5 of 11 |
+| the end window over ctrl Q's unanswered question | the game is left | the end window stood | 1 of 2, and 1 chain of 6 |
+| a line shut in a diplomacy screen, then a chat line at the end | the chat box's last key decides | the screen's key decided | 6 of 10 |
+
+### 129.1 What stops the clock
+
+`Game::loop@00591570` :34 to :41 returns ahead of `TurnControl::do_frame` when the game is solo (`semaphore[0] & 4` clear),
+`Window::modal` is set and `Options::mode` is neither `DIPLO_OPTIONS` nor `DIPLO_NEGOTIATE_OPTIONS`. **Run**, live and decided.
+`App::window_stops` is that test: `App::modal` set and the diplomacy screen shut.
+
+| stops | plays on |
+| --- | --- |
+| the menu, the chat line, ctrl Q's question, the rename box, the end window | the overview, the negotiation, a line typed in either, the `~` console, no window |
+
+- **The mode is asked, not the window**: a line in a screen is that screen's own box, and ours calls it the chat line. A test
+  on "which window is modal" would stop it.
+- The `~` console is a key capture and never `set_modal`s (§98).
+- An order given under a window waits for its close: `CommandManager::process_turn` is behind the same return.
+
+### 129.2 What the close owes
+
+**A reading.** Nothing on a window's path writes `TurnControl::frame_base_time`: `process_pause@00956990` rebases for a solo
+pause, and `reset_base_time`, which writes it too, has no caller in the listing. So at the close `check_new_frame_solo@00956320` finds the window's
+frames due. It steps them one a pass while the clock is at most `target_frame_time + 2000` behind (2,067 ms at Normal),
+and past that it rebases and owes none. `PlayClock::due` already was that rule, so the window's close touches no clock: a
+second under the menu is stepped at its close, five seconds are not, and a pause owes nothing however short
+(`driven::modal::a_short_window_s_frames_are_stepped_at_its_close_and_a_long_one_s_are_not`). Ours steps up to four a
+present (§40.3).
+
+The sounds do not stop: `App::tick` hands them the game as playing, as it did. What the original's jukebox does there is
+not read.
+
+### 129.3 The question's release is a yes
+
+`EndGameWin::exec@0083bcc0`'s loop calls the popup's `on_modal_end`. `Popup::on_modal_end@007c13f0`'s case 4 closes alone
+only under `result` < 0, which Escape writes, and else calls `issue_quit`; the popup opens with `result` 0. **Run**, live
+and decided. `CommandManager::issue_quit@00941360` in a solo game calls `Player::quit` at once and adds no package (read).
+So `App::end_opened` over the question does what the question's Enter does: the page, no end window. It overturns §122.4's
+second chain. As the question stops the game, a person reaches it only through the console: ctrl Q, then F10, in a decided
+game.
+
+### 129.4 The result is the chat box's
+
+`ChatBox::result` is written by `ChatBox::on_key_click@0093d760` and one site of `Options::exec@007188c0` (§109.7).
+`IFaceDiploBase::on_key_click@008017f0` holds no write of it (**read**, the original not run). `Input::chat_closed` writes it with no
+screen up. The two cases: Escape in the overview and then a chat line held at the end, which is sent and ours dropped; and
+a chat line's Escape, Enter in the overview, a chat line held, which is dropped and ours sent.
+
+### 129.5 What is not established
+
+- **§129.2 is not run**: no capture has opened a window and counted the frames after its close.
+- Which figure is drawn under a window: `TurnControl::get_delta_percent@00957950` answers 0 under any modal window, a pause
+  or a decided game (read), the point a frame before; ours draws the frame's own point (parked 5575a).
+- `chat_again` under the console with a diplomacy screen up still writes −1: ours has one line there (§122.5).
+- The menu opened over ctrl Q's question from the console, in a live game: ours keeps both. `MainMenuBase::exec@0059ac80`
+  holds no release loop as the end window's does (read), and no run has pressed it.
+- A multiplayer game steps under every window (run); ours has none.
 
 ## 130. The minimap's quad is the map's own (item 5576, ledger A-19)
 

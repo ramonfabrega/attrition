@@ -520,7 +520,7 @@ pub(crate) const THIRTY_NINTH_MLRS: [&[i32]; 8] = [
 /// files were minted off our walks of 2026-12-22, and their orders name
 /// units by number; a rule that moves a walk leaves a late package naming
 /// units our walk no longer holds ("the selection acted on nothing"). Row
-/// 2028's eleven stand on 11,882 and after, past its parting on 5,438. A
+/// 2028's eleven stand on 11,882 and after, past its parting on 5,848. A
 /// skip on a state the walk shares with the original is a defect of ours.
 #[cfg(test)]
 const THIRTY_NINTH_SKIPS: [&[(&str, usize)]; 8] = [
@@ -2062,18 +2062,19 @@ pub(crate) const THIRTY_NINTH_SCORES: [Option<super::held_out::FirstScore>; 8] =
         },
         // Row 2028, item 5568: 5254 -> 5292, the age-2 Armed Caravan bears from its turret (docs/RECGAME.md §222).
         // Item 5570: 5292 -> 5438, piece 4234's walk rounds leave its turret (docs/RECGAME.md §224).
+        // Item 5582: 5438 -> 5848, an age copies its aircraft's `z` into `last_z` (docs/RECGAME.md §230).
         moved: Some(super::held_out::Score {
             states: 24001,
             agreed: [
-                11539, 11566, 24001, 11723, 11569, 11570, 11539, 5848, 11591, 14471, 13949, 11555,
+                11545, 11566, 24001, 11723, 11569, 11570, 11545, 5848, 11591, 14471, 13949, 11555,
             ],
             first: &[
-                ("units", (5438, Some(1706303163), 2453479201)),
+                ("units", (11545, Some(69822330), 314664805)),
                 ("builds", (11566, Some(3973831196), 1472715760)),
                 ("ammo", (11546, Some(3542744240), 4131519178)),
                 ("deaths", (11569, Some(2087822157), 1762039146)),
                 ("groups", (11570, Some(4142517214), 2101398908)),
-                ("guys", (5438, Some(3557045303), 339096733)),
+                ("guys", (11545, Some(2218464657), 3889304644)),
                 ("leaders", (5848, Some(559716490), 4090075323)),
                 ("cities", (11591, Some(2954017040), 3404445866)),
                 ("items", (12287, Some(3521579147), 3613853867)),
@@ -2107,18 +2108,19 @@ pub(crate) const THIRTY_NINTH_SCORES: [Option<super::held_out::FirstScore>; 8] =
         },
         // Row 2029, item 5568: 6847 -> 6919, the age-2 Armed Caravan bears from its turret (docs/RECGAME.md §222).
         // Item 5570: 6919 -> 8981, piece 4234's walk rounds leave its turret (docs/RECGAME.md §224).
+        // Item 5582: 8981 -> 11150, an age climbs its helicopters once more (docs/RECGAME.md §230).
         moved: Some(super::held_out::Score {
             states: 24001,
             agreed: [
-                8981, 17971, 24001, 17969, 18081, 17968, 8981, 11150, 18105, 24001, 18145, 17961,
+                17819, 17971, 24001, 17969, 18081, 17968, 17961, 11150, 18105, 24001, 18145, 17961,
             ],
             first: &[
-                ("units", (8981, Some(4059388943), 2151766246)),
+                ("units", (17819, Some(2326078167), 374612714)),
                 ("builds", (17971, Some(3235458987), 3295031720)),
                 ("ammo", (17964, Some(2793547172), 2626168116)),
                 ("deaths", (18011, Some(1380879052), 1342081739)),
                 ("groups", (17968, Some(529244992), 283681717)),
-                ("guys", (8981, Some(1843577092), 2273230299)),
+                ("guys", (17961, Some(2943926499), 3354050780)),
                 ("leaders", (11150, Some(990886114), 3157375203)),
                 ("cities", (18105, Some(3296249128), 2639578404)),
                 ("goods", (18145, Some(1523163122), 1621204979)),

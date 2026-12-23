@@ -150,7 +150,8 @@ fn a_resign_issued_defeats_the_leader() {
     let frame = d.app.world.runner.frame() as i32;
     d.app
         .issue_minted((frame, 0, vec![Command::Resign { play: 0 }]));
-    frames(&mut d, 2);
+    // One frame: the end window it opens steps no other (item 5575, §129.1).
+    frames(&mut d, 1);
     let after = &d.app.world.runner.sim().leaders.defeated;
     assert!(after[0], "the resignation was dropped");
     assert_eq!(after[1..], before[1..], "another leader fell");
