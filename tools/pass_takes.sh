@@ -53,6 +53,8 @@ while (( $# )); do
     *) print -u2 "pass_takes: $1?"; exit 2 ;;
   esac
 done
+# The runner asks again with it after a load wait (`settle_host`).
+export RON_AWAY_SECONDS="$away"
 poll=${RON_AWAY_POLL:-60}
 dir="${dir:A}"
 takes="$dir/takes.tsv"

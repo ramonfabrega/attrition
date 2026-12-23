@@ -65,8 +65,11 @@ echo "log: $log"
 # environment (measured, 2026-10-07), so this is not what makes the lane
 # arrive — it is what puts the lane in the launch's own argv, where `ps`
 # reads it, and keeps it from depending on that.
+# `RON_AWAY_SECONDS`, the takes scripts' console threshold, rides the same way.
 lane=()
-[ -n "${RON_CAPTURE_LANE:-}" ] && lane=(/usr/bin/env "RON_CAPTURE_LANE=$RON_CAPTURE_LANE")
+[ -n "${RON_CAPTURE_LANE:-}" ] && lane+=("RON_CAPTURE_LANE=$RON_CAPTURE_LANE")
+[ -n "${RON_AWAY_SECONDS:-}" ] && lane+=("RON_AWAY_SECONDS=$RON_AWAY_SECONDS")
+(( $#lane )) && lane=(/usr/bin/env $lane)
 open -n -a "$APP" --args "$W" "$log" "${lane[@]}" /bin/zsh "$script" "$@"
 
 echo "launched through $APP${RON_CAPTURE_LANE:+ (capture lane $RON_CAPTURE_LANE)}"

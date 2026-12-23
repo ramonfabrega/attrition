@@ -1692,7 +1692,8 @@ def host_load():
 def wait_for_load(load=None, sleep=time.sleep, say=None):
     """Return once the host's load is at `LOAD_LINE` or under, a line each
     `LOAD_POLL` seconds it is not, or after `LOAD_WAIT` seconds whatever it
-    is. Asked before the lane is taken, so a take that waits holds none."""
+    is: `(the load, the seconds waited)`. Asked before the lane is taken, so a
+    take that waits holds none."""
     load = load or host_load
     say = say or (lambda line: print(line, flush=True))
     waited = 0
@@ -1704,7 +1705,26 @@ def wait_for_load(load=None, sleep=time.sleep, say=None):
         say(f'load: {now:.1f} against {LOAD_LINE} after {waited // 60} minutes; launching anyway')
     elif waited:
         say(f'load: {now:.1f}; launching')
-    return now
+    return now, waited
+
+
+def settle_host():
+    """The load waited on, and the console asked again when it was. No game
+    window opens while a person is at the machine (DECISIONS 174 §1): a caller
+    that asks `away.sh` hands its threshold on as `RON_AWAY_SECONDS`, and a
+    wait puts up to `LOAD_WAIT` seconds after its answer. Anything but idle
+    refuses, no reading too, as `pass_takes.sh` does. Without the variable
+    nothing is asked: a person's own run is launched from the console."""
+    _, waited = wait_for_load()
+    need = os.environ.get('RON_AWAY_SECONDS')
+    if not waited or not need:
+        return
+    asked = subprocess.run(['zsh', str(ROOT/'tools/gamelog/away.sh'), need], capture_output=True, text=True)
+    if asked.returncode:
+        # `waitrun.sh` reads this line as the capture's verdict at once.
+        print(f'=== capture failed: not launched: the console was touched {asked.stdout.strip() or "?"} s ago, under '
+              f'{need}, after a load wait of {waited} s (DECISIONS 174 §1)', flush=True)
+        raise SystemExit(1)
 
 
 @contextmanager
@@ -2087,7 +2107,7 @@ def main():
         # Loop 3334: refused before a lane is taken or a profile staged.
         if (why := refused_launch_context(launchd_manager())):
             ap.error(why)
-        wait_for_load()
+        settle_host()
         with pool_lane(args.lane_wait, reference_only=args.recording is None) as paths, holding(paths):
             args.install,args.profile=paths['install'].resolve(),paths['profile'].resolve()
             print(f"lane: {paths['lane']} ({paths['prefix']}), from the pool",flush=True)
@@ -2105,7 +2125,7 @@ def main():
                          f'got {getattr(args,name)}')
     # Cooperative lock: protects runners using this tool, not arbitrary GUI use.
     # A pinned lane waits only when the caller asks (`RON_LANE_WAIT`), never by the pool's default.
-    wait_for_load()
+    settle_host()
     with holding(paths), capture_lane(args.profile, int(os.environ.get('RON_LANE_WAIT') or 0)):
         require_closed()
         # Loop 3334: the pinned lane's checks above answer first; the launch is refused before staging.
