@@ -114,9 +114,7 @@ fn every_end_closes_the_game_s_file() {
 
     d.start();
     play(&mut d, 1_000);
-    d.app.ctrl = true;
-    d.key(ch("q"));
-    d.app.ctrl = false;
+    d.ctrl_q();
     d.key(named(NamedKey::Enter));
     assert!(d.app.page.is_some());
     let last = d.app.world.runner.frame();

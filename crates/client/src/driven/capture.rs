@@ -1912,9 +1912,7 @@ fn a_modal_window_takes_the_mouse() {
         match modal {
             Modal::Menu => d.key(named(NamedKey::F10)),
             Modal::Quit => {
-                d.app.ctrl = true;
-                d.key(ch("q"));
-                d.app.ctrl = false;
+                d.ctrl_q();
             }
             _ => d.key(named(NamedKey::Enter)),
         }
