@@ -55085,3 +55085,27 @@ The driver's ranges take for the first file's next leaf once item 5558 is built:
 - In place, `~/ron-golden/run2885/map-7/`: `gamelog_p.txt`, 5,068 bytes, SHA-256 `31fdca8951de254c635a106cc5b098bb6f75285e4ab8bb95165a3eb0dbdf2197`; `rontrace.ranges`, 661,262,860 bytes in 1 piece(s); `rontrace.log`, 109,309,088 bytes.
 
 **What it holds**: the leaf, for item 5559, the same as run2884's. **Printed** (`print_ranges`, on 5558's build): 6,700 agrees; on 6,701 `units` (868 ranges), `guys` (32), `world` (26) and one of `groups`, slot 0's units alone. Group record 3, `role` ours 0, the original's 1400066; `speed` 0 and 22. The order before it: frame 6,700, slot 0, the same `patrol` for 30 members.
+
+## run2886 — the score list at `stat_mode` 0, its lines spots (2026-12-23, item 5555, `att-5555`)
+
+`docs/CLIENT_INPUT.md` §125. **What the disk could not answer**: no packet of the 208 holds a spot of `StatWin`'s; the lanes' profiles keep `STAT_MODE` 1. run1164's line with `--ffwd-minute 5 --cmd-file tools/gamelog/coverage/layout5554-strip.cmd` (`4510 @key 124`), `--bindkey OPTION_STAT_NORMAL=124` and `--cover cover=1`; the packet is at 4528, `RON_STATE_PLAN` item 597's. A fresh game, no file played. The take: `viadriver.sh tools/explore/golden_capture.sh`, behind `away.sh`, `--end-frame 4532`, the defines `RON_STATE_FRAME=4528`, `RON_STATE_PLAN="/Users/rf-studio/ron-data/lab-experiments/2026-09-23-item-597/plan/plan.h"`, at the runner's real pace.
+- **The run**: lane 1, launched 01:20:16 −05:00, exited 01:20:55 (38 s launch to exit, 118.4 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 4,533 frames, last frame 4,532, `ended_early` false. Map 7. The seats' tribes: 4, 20 (`who` 0 the human).
+- In place, `~/ron-golden/run2886/map-7/`: `gamelog.txt`, 2,642,979 bytes, SHA-256 `c653801082f444adfe8adcc10ae9479f58c8c91deac49e60ae60a3e148becbc0`; `frame-snapshot.bin`, 939,262,508 bytes, SHA-256 `4958a7e2e0d19f4618e1b7b256691319714c0998b7389697a0c442fbb6c1e23c`; `rontrace.log`, 94,807,424 bytes.
+
+**What it holds**: The packet, `frame-snapshot.bin`: `stat_mode` 0; `StatWin`'s `Spot` holds 2, leader 1's line (1644, 850) to (1920, 864) and leader 0's (1775, 866) to (1920, 880); `MessageWin`'s holds 0, as a lobby's game always does. Its grid is `~/ron-data/mouse-capture/grid-2886.tsv` (`mouse_capture.py --grid 4`), the chains on a line `line-2886.tsv` (`--at 1800,856`). `samegame.py` against run1164: 5 (4526..4530) frames in common, 0 differing.
+
+## run2887 — `VICTORY` 4, the time limit's clock over the queue column (2026-12-23, item 5555, `att-5555`)
+
+`docs/CLIENT_INPUT.md` §125. **What the disk could not answer**: `victory` is 0 on all 208 packets. run1164's line with `--ffwd-minute 5 --profile VICTORY=4 --cover cover=1` and no script; the packet is at 4528, `RON_STATE_PLAN` item 597's. A fresh game, no file played. The take: `viadriver.sh tools/explore/golden_capture.sh`, behind `away.sh`, `--end-frame 4532`, the defines `RON_STATE_FRAME=4528`, `RON_STATE_PLAN="/Users/rf-studio/ron-data/lab-experiments/2026-09-23-item-597/plan/plan.h"`, at the runner's real pace.
+- **The run**: lane 1, launched 01:21:07 −05:00, exited 01:21:44 (37 s launch to exit, 123.1 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 4,533 frames, last frame 4,532, `ended_early` false. Map 7. The seats' tribes: 4, 20 (`who` 0 the human).
+- In place, `~/ron-golden/run2887/map-7/`: `gamelog.txt`, 2,642,979 bytes, SHA-256 `4402c07cda500c7972c669c11485aad7afe93de99f00d6fb83aa350e31c7ed73`; `frame-snapshot.bin`, 939,598,436 bytes, SHA-256 `9fd7033947de848cbefabe6c746a56fa10830a7caeb0598188d2851cd7fe0b21`; `rontrace.log`, 94,793,120 bytes.
+
+**What it holds**: The packet, `frame-snapshot.bin`: `victory` 4, `TIME_LIMIT` 1, and the column's two sites at (1847, 179) and (1847, 224), run1164's at 135 and 180. Its grid is `~/ron-data/mouse-capture/grid-2887.tsv` (`mouse_capture.py --grid 4`). `samegame.py` against run1164: 5 (4526..4530) frames in common, 0 differing.
+
+## run2886b — a line of the score list clicked, with coverage (2026-12-23, item 5555, `att-5555`)
+
+`docs/CLIENT_INPUT.md` §125.2. **What the disk could not answer**: no trace entered `StatWin::check_mouse_accept` or the handlers of its spots. run2886's line with `--cmd-file tools/gamelog/coverage/score5555-clicks.cmd`: the key on 4504, a right click at (1800, 856) on 4512, a left on 4518; no packet. A fresh game, no file played. The take: `viadriver.sh tools/explore/golden_capture.sh`, behind `away.sh`, `--end-frame 4532`, no define, at the runner's real pace.
+- **The run**: lane 1, launched 01:23:37 −05:00, exited 01:24:10 (33 s launch to exit, 137.1 frames a second), exit 0, `success` true, relaunched: [{"reason": "page_fault", "after_seconds": 3.2009237080055755, "log": "wine-fault-1.log", "fault": "wine: Unhandled page fault on read access to 00004DC9 at address 7BF2123D (thread 0138), starting debugger...", "exit_code": 5, "wineserver_k": 0}], page faults 1. 4,533 frames, last frame 4,532, `ended_early` false. Map 7. The seats' tribes: 4, 20 (`who` 0 the human).
+- In place, `~/ron-golden/run2886b/map-7/`: `gamelog.txt`, 2,642,979 bytes, SHA-256 `ecb7b7ced0d57e5a814f3d6380ce8897658ab9423f92590d9673f388a06caf46`; `rontrace.log`, 95,089,696 bytes.
+
+**What it holds**: The hit test, both handlers and `Window::on_r_button_up` entered. `samegame.py` against run1164: 5 (4526..4530) frames in common, 0 differing. Filed; `rontrace-run2886b.log` is one of `blind::TRACES`.

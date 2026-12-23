@@ -1653,6 +1653,38 @@ impl Sim {
         (0x32..=0x35).contains(&self.units[u].type_index)
     }
 
+    /// **`Group::action_siege_attack(ox, whom, queued)@00706ff0`** (item
+    /// 5530), reached from `CommandPackage::process_siege_attack@00949ae0`
+    /// alone: the group's siege attacks and the rest guards it. Last member
+    /// first, each siege unit on the map leaves the group's own record
+    /// ([`Self::seat_kill`]) for a group on the stack. With one that has a
+    /// leader, that group takes the attack and what is left of `g` guards
+    /// its leader (the siege filter off); with none, the whole group
+    /// attacks, a plain [`Self::group_action_attack`].
+    ///
+    /// SEAM: the scenario's `ignore_orders`.
+    pub fn group_action_siege_attack(&mut self, g: &Group, target: Obj, queue: QueuePos) {
+        let mut sub = Group::stack(g.who);
+        let mut rest = g.clone();
+        for &u in g.list.iter().rev() {
+            if self.units[u].open() && self.units[u].on_map && self.is_siege_unit(u) {
+                if let Some(seat) = Self::seat_of_group(g) {
+                    self.seat_kill(seat, u, false, false);
+                }
+                rest.list.retain(|&m| m != u);
+                self.group_add(&mut sub, u);
+            }
+        }
+        if self.group_find_leader(&sub).is_none() {
+            self.group_action_attack(g, target, true, queue, 0);
+            return;
+        }
+        self.group_action_attack(&sub, target, true, queue, 0);
+        if let Some(leader) = self.group_find_leader(&sub) {
+            self.group_action_guard(&rest, leader, queue, false);
+        }
+    }
+
     /// `Group::action_eject_all(back_to_work, who, eject_o, eject_who)
     /// @00710b40` (`docs/ORDERS.md` §29), reached from
     /// `CommandPackage::process_eject_all@00947fe0` on a group of

@@ -152,3 +152,108 @@ fn process_taunt_re_tests_the_alliance() {
     assert_eq!(sim.leaders.taunts[1].last_taunt[0], 0);
     assert_eq!(sim.economy.ledgers[1].bucket[FOOD], 9_870);
 }
+
+/// **A ping's thirteen rows, as the original answered them** (item 5530,
+/// `tools/recomp/ally_orders.py` on run1575's packet): leader 1's armies 3
+/// and 5 at (5000, 5000) and (9000, 9000), the ping at (6000, 7000), one
+/// term bent a row. Which army goes, or none.
+#[test]
+fn a_ping_sends_the_army_the_original_sends() {
+    struct Row {
+        request: i32,
+        age: i64,
+        allied: (bool, bool),
+        own: u8,
+        human: (bool, bool),
+        captains: (i32, i32),
+        sent: Option<usize>,
+    }
+    let asked = || Row {
+        request: TAUNT_HELP,
+        age: 11,
+        allied: (true, true),
+        own: 0,
+        human: (true, false),
+        captains: (1, 1),
+        sent: None,
+    };
+    #[rustfmt::skip]
+    let rows = [
+        ("asked", Row { sent: Some(3), ..asked() }),
+        ("age_225", Row { age: 225, sent: Some(3), ..asked() }),
+        ("age_226", Row { age: 226, ..asked() }),
+        ("food", Row { request: 1, ..asked() }),
+        ("never_asked", Row { request: 0, ..asked() }),
+        ("one_way", Row { allied: (true, false), ..asked() }),
+        ("other_way", Row { allied: (false, true), ..asked() }),
+        ("own_status_1", Row { own: 1, ..asked() }),
+        ("own_status_2", Row { own: 2, ..asked() }),
+        ("a_computer_s", Row { human: (false, false), ..asked() }),
+        ("a_human_ally", Row { human: (true, true), ..asked() }),
+        ("no_captain", Row { captains: (0, 0), ..asked() }),
+        ("far_has_nine", Row { captains: (1, 9), sent: Some(5), ..asked() }),
+    ];
+    let at = crate::Pos::new(6_000, 7_000);
+    for (name, row) in rows {
+        let mut sim = Sim::new(Tuning::RON, World::new(20, 20), 3);
+        sim.frame = 1_090;
+        sim.cities.nation[0].human = row.human.0;
+        sim.cities.nation[1].human = row.human.1;
+        sim.leaders.allied[0][1] = row.allied.0;
+        sim.leaders.allied[1][0] = row.allied.1;
+        sim.process_chat_set(0, [row.own, 0, 0, 0, 0, 0, 0, 0]);
+        sim.leaders.taunts[1].last_taunt[0] = row.request;
+        sim.leaders.taunts[1].taunt_frame[0] = sim.frame - row.age;
+        let reg = sim.world.tregion_alt(at.tile());
+        for (k, p, n) in [(3, 5_000, row.captains.0), (5, 9_000, row.captains.1)] {
+            let a = &mut sim.ai.armies[1].list[k];
+            (a.valid, a.num_captains, a.reg) = (true, n, reg);
+            a.pos = crate::Pos::new(p, p);
+        }
+        sim.process_ping(0, at);
+        let armies = &sim.ai.armies[1].list;
+        for (k, p) in [(3, 5_000), (5, 9_000)] {
+            let want = if row.sent == Some(k) {
+                (2_700, at)
+            } else {
+                (0, crate::Pos::new(p, p))
+            };
+            assert_eq!((armies[k].human_frame, armies[k].pos), want, "{name}: {k}");
+        }
+    }
+}
+
+/// `chat_set`'s eight bytes are the leader's words, whole, and a plain
+/// line's request reaches only who they let it (`process_chat@009454f0`).
+#[test]
+fn a_chat_set_is_eight_words_and_a_plain_line_asks_them() {
+    let mut sim = seats(9_870);
+    sim.frame = 906;
+    let words = |s: &Sim, w| (0..8).map(|j| s.chat_status(w, j)).collect::<Vec<_>>();
+    let (before, other) = (words(&sim, 0), words(&sim, 1));
+    assert_eq!(before[..3], [0, 0, 0], "`init_teams`' own");
+    sim.process_chat_set(0, [0, 3, 255, 0, 0, 0, 0, 0]);
+    assert_eq!(words(&sim, 0), [0, 3, 255, 0, 0, 0, 0, 0]);
+    assert_eq!(words(&sim, 1), other, "the sender's alone");
+
+    let asked = |s: &Sim| s.leaders.taunts[1].incoming;
+    sim.process_chat(0, -1, TAUNT_HELP);
+    assert_eq!(asked(&sim), 0, "not sent to: a plain line passes it by");
+    sim.process_chat(0, 0b001, TAUNT_HELP);
+    assert_eq!(asked(&sim), 0, "a masked line without its bit");
+    sim.process_chat(0, 0b010, TAUNT_HELP);
+    assert_eq!(
+        asked(&sim),
+        1,
+        "a masked line does not ask the sender's word"
+    );
+    sim.process_chat_set(1, [2, 0, 0, 0, 0, 0, 0, 0]);
+    sim.process_chat(0, 0b010, TAUNT_HELP);
+    assert_eq!(asked(&sim), 1, "but it does ask the receiver's block");
+    sim.process_chat_set(0, [0; 8]);
+    sim.process_chat(0, -1, TAUNT_HELP);
+    assert_eq!(asked(&sim), 1, "and so does a plain one");
+    sim.leaders.victory_checked = true;
+    sim.process_chat(0, -1, TAUNT_HELP);
+    assert_eq!(asked(&sim), 2, "a decided game asks nothing");
+}

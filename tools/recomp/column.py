@@ -28,7 +28,8 @@ which for a unit or a building is what the column leaves out.
   row 8 still bars war; 44 for each living leader whose capital's clock runs,
   under `elimination` 1; 90 with an Armageddon count; 44 for a leader whose
   wonder clock runs and 44 for one whose territory clock does, under
-  `victory` 0. The other timers' arms are in no packet.
+  `victory` 0; 44 for the time limit's clock, under `victory` 4 from frame 0
+  (run2887, item 5555). The other timers' arms are in no packet.
 - *The order*: the seat's own queues, then the sites by leader from the
   seat's own round, then the rivals' the same way.
 
@@ -116,6 +117,8 @@ def column_top(m, g):
     if info[VICTORY] == 0:
         top += 44 * any(m.i32(a + WONDERWIN) != 0 for a in living)
         top += 44 * any(m.i32(a + POPWIN) != 0 for a in living)
+    if info[VICTORY] == 4:
+        top += 44
     return top
 
 

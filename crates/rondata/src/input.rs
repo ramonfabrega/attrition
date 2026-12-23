@@ -698,6 +698,87 @@ pub fn group_attack(
     g.list.len()
 }
 
+/// A `group` and the `siege_attack` (0x05) behind it (item 5530):
+/// [`group_attack`]'s group and target, then
+/// `CommandPackage::process_siege_attack@00949ae0`'s one call,
+/// [`sim::Sim::group_action_siege_attack`]. A group led by a building does
+/// nothing (`action_siege_attack@00706ff0`'s `+0x49`), and is no unit's here.
+///
+/// Returns the group's size, as [`group_attack`] does.
+pub fn group_siege_attack(
+    built: &mut Built,
+    who: i32,
+    objects: &[i16],
+    ox: i32,
+    whom: i32,
+    queued: i32,
+) -> usize {
+    let mut g = sim::groups::group::Group::stack(who as sim::Player);
+    for &o in objects {
+        if let Some(u) = listed_unit(built, who, o) {
+            built.sim.group_add(&mut g, u);
+        }
+    }
+    if g.list.is_empty() || !built.sim.command().push_group(&mut g, true) {
+        return 0;
+    }
+    let target = i16::try_from(ox).ok().and_then(|o| {
+        unit_numbered(built, whom, o)
+            .map(sim::combat::Obj::Unit)
+            .or_else(|| {
+                let b = built.sim.building_by_o(whom as sim::Player, o)?;
+                Some(sim::combat::Obj::Building(b))
+            })
+    });
+    if let Some(t) = target {
+        built
+            .sim
+            .command()
+            .group_action_siege_attack(&g, t, queue_pos(queued));
+    }
+    g.list.len()
+}
+
+/// A `group` of units and the `eject_all` (0x1a) behind it (item 5530):
+/// `Group::action_eject_all@00710b40` walks its members last first
+/// whatever they are, so each that carries others puts them down
+/// ([`sim::Sim::boat_eject_all`]).
+///
+/// Returns the group's size, as [`group_attack`] does.
+pub fn group_eject_units(built: &mut Built, who: i32, objects: &[i16]) -> usize {
+    let mut g = sim::groups::group::Group::stack(who as sim::Player);
+    for &o in objects {
+        if let Some(u) = listed_unit(built, who, o) {
+            built.sim.group_add(&mut g, u);
+        }
+    }
+    if g.list.is_empty() || !built.sim.command().push_group(&mut g, true) {
+        return 0;
+    }
+    for &u in g.list.iter().rev() {
+        built.sim.command().boat_eject_all(u);
+    }
+    g.list.len()
+}
+
+/// A `group` and one `stop_spell` (0x1d) behind it (item 5530), the
+/// command [`group_stop_spell`] sends once a member.
+///
+/// Returns the group's size, as [`group_attack`] does.
+fn stop_spell(built: &mut Built, who: i32, objects: &[i16]) -> usize {
+    let mut g = sim::groups::group::Group::stack(who as sim::Player);
+    for &o in objects {
+        if let Some(u) = listed_unit(built, who, o) {
+            built.sim.group_add(&mut g, u);
+        }
+    }
+    if g.list.is_empty() || !built.sim.command().push_group(&mut g, true) {
+        return 0;
+    }
+    built.sim.command().group_action_stop_spell(&g);
+    g.list.len()
+}
+
 /// A `group` command (0x00) and the `flight` (0x1c) behind it, into the
 /// simulation the way the turn pump walks them (`docs/COMMANDS.md` §3;
 /// `docs/GOLDEN.md` §25) — [`group_attack`]'s group, then
@@ -1857,12 +1938,28 @@ impl Stream {
                     done.skip(&it.cmd, "no selected building is in the simulation");
                 }
             }
-            Command::Chat { .. } => {
-                // A cheat line. It is input — in solo it travels the order
-                // stream — but its effect is `ConsoleWin::run_cmd`'s, not an
-                // order's, and staging cheats are outside the simulation.
-                done.skip(&it.cmd, "a cheat line, not an order");
+            // **A line's request to its allies** (item 5530,
+            // `docs/LEADERS.md` §9.2). Any other line is the window's, and a
+            // cheat's effect is `ConsoleWin::run_cmd`'s, outside the
+            // simulation.
+            Command::Chat { bits, taunt, .. } if *taunt > 0 => {
+                match sim::Player::try_from(it.who) {
+                    Ok(who) => built.sim.command().process_chat(who, *bits, *taunt),
+                    Err(_) => done.skip(&it.cmd, "who out of range"),
+                }
             }
+            Command::Chat { .. } => {
+                done.skip(&it.cmd, "a line that asks nothing, or a cheat");
+            }
+            // Item 5530 (`docs/LEADERS.md` §9.7): the two name no group.
+            Command::ChatSet { status } => match sim::Player::try_from(it.who) {
+                Ok(who) => built.sim.command().process_chat_set(who, *status),
+                Err(_) => done.skip(&it.cmd, "who out of range"),
+            },
+            Command::Ping { x, y } => match sim::Player::try_from(it.who) {
+                Ok(who) => built.sim.command().process_ping(who, Pos::new(*x, *y)),
+                Err(_) => done.skip(&it.cmd, "who out of range"),
+            },
             // **A garrisoned unit's own order to leave** (item 4280,
             // `docs/CLIENT_INPUT.md` §26): `process_come_out@009465d0` on
             // `units[who][o]` when its `uid` is the order's. No group.
@@ -2094,6 +2191,26 @@ impl Stream {
                 group_guard(built, it.who, &objects, *ox, *whom, *queued)
             }
             Command::Halt => group_halt(built, it.who, &objects),
+            // **Item 5530's four** (`docs/RECGAME.md` §214.6). An
+            // `eject_all` that names another player's building, or sends
+            // the Citizens alone back to work, is not carried.
+            Command::SiegeAttack { ox, whom, queued } => {
+                group_siege_attack(built, it.who, &objects, *ox, *whom, *queued)
+            }
+            Command::EjectAll {
+                back_to_work: 0,
+                who,
+                eject_who,
+                ..
+            } if *who < 0 || (*eject_who < 0 && *who == it.who) => {
+                if led_by_a_building(built, it.who, &objects) {
+                    group_eject_all(built, it.who, &objects)
+                } else {
+                    group_eject_units(built, it.who, &objects)
+                }
+            }
+            Command::Scramble => group_scramble(built, it.who, &objects),
+            Command::StopSpell => stop_spell(built, it.who, &objects),
             // Item 5499 (`docs/CLIENT_INPUT.md` §110.5).
             Command::Trade {
                 ox,
@@ -2376,6 +2493,72 @@ pub fn kinds(recs: &[RecGame]) -> Vec<(&'static str, usize)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// **`chat_set`, a line's request and `ping` through the stream**
+    /// (item 5530): the first writes its leader's `chat_status` on the
+    /// `leaders` line and no other's, the second reaches the ally's ring,
+    /// and the third is mapped. The four on a group are asked for an
+    /// object: a group of none is skipped by name, never as unmapped.
+    #[test]
+    fn the_orders_of_item_5530_have_an_arm() {
+        use Command as C;
+        let mut sim = sim::Sim::new(sim::Tuning::RON, sim::World::new(8, 8), 3);
+        for (k, n) in sim.cities.nation.iter_mut().enumerate() {
+            n.human = k == 0;
+        }
+        for (a, b) in [(0, 1), (1, 0)] {
+            sim.leaders.allied[a][b] = true;
+        }
+        let mut built = bare_built(sim);
+        let mut stream = Stream::pump_empty();
+        let send = |frame: i32, cmds: Vec<C>, stream: &mut Stream, built: &mut Built| {
+            stream.push(&(frame, 0, cmds));
+            stream.apply(frame, built).skipped
+        };
+        let images = |b: &Built| [0, 1].map(|w| b.sim.leader_image(w));
+        let was = images(&built);
+        let status = [0, 0, 2, 0, 0, 0, 0, 0];
+        let skipped = send(1, vec![C::ChatSet { status }], &mut stream, &mut built);
+        assert!(skipped.is_empty(), "{skipped:?}");
+        let is = images(&built);
+        assert_ne!(was[0], is[0], "the sender's words are on the line");
+        assert_eq!(was[1], is[1], "and no other leader's");
+        assert_eq!(built.sim.chat_status(0, 2), 2);
+
+        let help = C::Chat {
+            bits: -1,
+            taunt: 16,
+            taunt_num: 11,
+            text: String::new(),
+        };
+        let both = vec![help, C::Ping { x: 100, y: 100 }];
+        let skipped = send(2, both, &mut stream, &mut built);
+        assert!(skipped.is_empty(), "{skipped:?}");
+        assert_eq!(built.sim.leaders.taunts[1].incoming_taunt[0], 16);
+
+        let eject = C::EjectAll {
+            back_to_work: 0,
+            who: -1,
+            eject_o: -1,
+            eject_who: -1,
+        };
+        let siege = C::SiegeAttack {
+            ox: 0,
+            whom: 1,
+            queued: 2,
+        };
+        for (k, cmd) in [siege, eject, C::Scramble, C::StopSpell]
+            .into_iter()
+            .enumerate()
+        {
+            let skipped = send(3 + k as i32, vec![cmd], &mut stream, &mut built);
+            let told = format!("{skipped:?}");
+            assert!(
+                !told.contains("not mapped") && told.contains("the selection acted on nothing"),
+                "{told}"
+            );
+        }
+    }
 
     /// **The census, against the disk** (item 4249): every recording the
     /// corpus reads decodes whole, and its input commands by kind are

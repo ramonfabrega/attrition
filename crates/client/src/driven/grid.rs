@@ -90,6 +90,13 @@ static RUN2883: Packet = Packet {
     recording: None,
 };
 
+/// run1164's line with `OPTION_STAT_NORMAL` pressed on 4510 (item 5555,
+/// §125): `stat_mode` 0, the default profile's, and the score list's two
+/// lines each a spot.
+static RUN2886: Packet = layout_of("2886");
+/// run1164's line under `VICTORY` 4: the time limit's clock over the column.
+static RUN2887: Packet = layout_of("2887");
+
 const fn layout_of(run: &'static str) -> Packet {
     Packet {
         run,
@@ -457,6 +464,19 @@ const PARTING: [(&str, usize); 5] = [
     ("run1923", 0),
 ];
 
+/// The score list's two lines at `stat_mode` 0, 207 cells and 108.
+const SCORE_LINES: [Row; 1] = [("StatWin", "Console", 315)];
+
+/// The column 44 px lower under the time limit's clock: its second
+/// button where ours has none, and ours' first where theirs has none.
+const TIME_LIMIT: [Row; 2] = [
+    ("Console", "Button 1847,135,1908,174", 150),
+    ("IFaceButton 1847,224,1908,263", "Console", 150),
+];
+
+/// The two packets of item 5555 (§125), and the cells each parts by.
+const MODES: [(&str, usize); 2] = [("run2886", 315), ("run2887", 300)];
+
 /// The same under the four layout options, as found (item 5554, §124): ours
 /// lays the one layout, and the build is minted on these.
 const LAYOUTS: [(&str, usize); 5] = [
@@ -522,6 +542,22 @@ fn the_bar_closed_as_found() {
 #[test]
 fn the_bar_closed_under_a_city_as_found() {
     as_found(&RUN2883B, &BAR_CLOSED_CITY, &[]);
+}
+
+#[test]
+fn the_score_list_s_lines_as_found() {
+    as_found(&RUN2886, &SCORE_LINES, &[]);
+}
+
+#[test]
+fn the_time_limit_s_clock_as_found() {
+    // One pitch less a pixel: theirs' first button is over ours' second.
+    let neighbour = (
+        "IFaceButton 1847,179,1908,218",
+        "Button 1847,180,1908,219",
+        150,
+    );
+    as_found(&RUN2887, &TIME_LIMIT, &[neighbour]);
 }
 
 /// **The strip's arithmetic is right at the layouts ours never asks for**
@@ -591,6 +627,8 @@ fn the_count_is_the_rows() {
         cells(&BAR_CLOSED_CITY),
     ];
     assert_eq!(LAYOUTS.map(|p| p.1), layouts);
+    let modes = [cells(&SCORE_LINES), cells(&TIME_LIMIT)];
+    assert_eq!(MODES.map(|p| p.1), modes);
 }
 
 /// The four longest columns the packets hold between them (item 5542,
