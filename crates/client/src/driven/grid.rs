@@ -467,15 +467,9 @@ const PARTING: [(&str, usize); 5] = [
 /// The score list's two lines at `stat_mode` 0, 207 cells and 108.
 const SCORE_LINES: [Row; 1] = [("StatWin", "Console", 315)];
 
-/// The column 44 px lower under the time limit's clock: its second
-/// button where ours has none, and ours' first where theirs has none.
-const TIME_LIMIT: [Row; 2] = [
-    ("Console", "Button 1847,135,1908,174", 150),
-    ("IFaceButton 1847,224,1908,263", "Console", 150),
-];
-
-/// The two packets of item 5555 (§125), and the cells each parts by.
-const MODES: [(&str, usize); 2] = [("run2886", 315), ("run2887", 300)];
+/// The two packets of item 5555 (§125), and the cells each parts by: run2887
+/// 300 and 150 of a neighbour's until item 5565 gave the column its clock.
+const MODES: [(&str, usize); 2] = [("run2886", 315), ("run2887", 0)];
 
 /// The same under the four layout options, as found (item 5554, §124): ours
 /// lays the one layout, and the build is minted on these.
@@ -551,13 +545,7 @@ fn the_score_list_s_lines_as_found() {
 
 #[test]
 fn the_time_limit_s_clock_as_found() {
-    // One pitch less a pixel: theirs' first button is over ours' second.
-    let neighbour = (
-        "IFaceButton 1847,179,1908,218",
-        "Button 1847,180,1908,219",
-        150,
-    );
-    as_found(&RUN2887, &TIME_LIMIT, &[neighbour]);
+    as_found(&RUN2887, &BOTH, &[]);
 }
 
 /// **The strip's arithmetic is right at the layouts ours never asks for**
@@ -627,7 +615,7 @@ fn the_count_is_the_rows() {
         cells(&BAR_CLOSED_CITY),
     ];
     assert_eq!(LAYOUTS.map(|p| p.1), layouts);
-    let modes = [cells(&SCORE_LINES), cells(&TIME_LIMIT)];
+    let modes = [cells(&SCORE_LINES), cells(&BOTH)];
     assert_eq!(MODES.map(|p| p.1), modes);
 }
 
