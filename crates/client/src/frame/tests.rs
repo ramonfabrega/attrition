@@ -2657,7 +2657,7 @@ fn the_panel_s_notes_blink_on_its_clock() {
     };
     let (market, library) = (find(sim, 2006), find(sim, 2005));
     let note = |sim: &sim::Sim, at: usize, tick: i64| {
-        super::build_note(sim, techs, &sim.buildings[at], tick)
+        super::build_note(sim, crate::world::CONSOLE, techs, &sim.buildings[at], tick)
     };
     let lone = Note {
         line: CARAVAN_NOTE.to_string(),
@@ -2792,23 +2792,33 @@ fn an_unfinished_building_draws_its_progress_line_and_bar() {
         .expect("the Library");
     assert_eq!(names[sim.buildings[at].ty.unwrap()], "Library");
     // Finished: no progress line.
-    assert_eq!(super::build_progress(sim, &names, &sim.buildings[at]), None);
+    assert_eq!(
+        super::build_progress(sim, crate::world::CONSOLE, &names, &sim.buildings[at]),
+        None
+    );
     let mut site = sim.clone();
     let t = site.construct_time_of(at);
     assert!(t > 1, "construct_time {t}");
     site.buildings[at].active = false;
     site.buildings[at].job_counter = t / 2;
-    let p = super::build_progress(&site, &names, &site.buildings[at]).expect("a site");
+    let p = super::build_progress(&site, crate::world::CONSOLE, &names, &site.buildings[at])
+        .expect("a site");
     assert_eq!(p.line, "Constructing Library 50%");
     assert_eq!((p.done, p.of), (i64::from(t / 2), i64::from(t)));
     site.buildings[at].job_counter = t * 99 / 100;
-    let q = super::build_progress(&site, &names, &site.buildings[at]).expect("a site");
+    let q = super::build_progress(&site, crate::world::CONSOLE, &names, &site.buildings[at])
+        .expect("a site");
     assert_eq!(q.percent(), 99 * i64::from(t) / 100 * 100 / i64::from(t));
     // Another player's site: the gate's console arm only.
     let mut theirs = site.clone();
     theirs.buildings[at].owner = 1;
     assert_eq!(
-        super::build_progress(&theirs, &names, &theirs.buildings[at]),
+        super::build_progress(
+            &theirs,
+            crate::world::CONSOLE,
+            &names,
+            &theirs.buildings[at]
+        ),
         None
     );
     // The bar's arithmetic: 135 wide, the half filled by `progress_bar0`.

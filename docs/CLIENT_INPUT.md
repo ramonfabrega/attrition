@@ -12767,6 +12767,34 @@ The same instrument, `F1` to `F8` with `semaphore[0]`'s reveal (2) or decided (`
 What the build owes: ours keeps one field, `Input::player`, for the leader looked at and the leader an order is issued for.
 They must part first, so that no order leaves under another leader's name, which is ours' rule and not the original's.
 
+### 116.9 The console's three words, and which each read of ours asks (item 5543)
+
+`Console` keeps three words, and a grep of the export's readers names what each is for:
+
+| the original's | ours | asked by |
+|---|---|---|
+| `who`, the leader looked at (1,293 reads) | `Input::player`, and `World::console` for what is drawn with no input at hand | everything but the two rows below |
+| `play`, the player ordered for (1,149 reads) | `Input::play` | the package's player; whether the person is out of the game (`Player::is_over`) |
+| `original_who`, the person's own seat | `world::CONSOLE`, slot 0 | buildings' art alone (`Wall::update_gpiece@00643070` and three of `GraphicPieces`; whether ours' art should ask it is not checked); the next game's `Input` |
+
+`play` is `LeaderData::get_player(who)` at every writer of the two, so they name one leader; ours' player and leader of a slot
+are one number, and the two move together. **What ours reads, each a word:**
+
+- **The leader ordered for** (`play`): the package's player on every order `Input::event`, the presses and the releases mint,
+  the speed and pause orders, the resignation (`CommandManager::issue_resign@00941170`), and `Input::out`.
+- **The leader looked at** (`player`), of the input layer: whose the selection is (`foreign`, the hot-key slots' index), an
+  order's group and its `who` (`issue_halt`'s package names it), the market's `who` (`LeaderOut::issue_buy` is called on the
+  console's leader), the rename, the sight a press is read under (`View::target`, `anchors`, `any_unit`, `look`), what may be
+  placed and paid for, the build pages and the trade picks.
+- **The leader looked at, of the window**: the bar, its sales, caption, figures, idle light and tally; the panels, the
+  selected box, the queue, the garrison, the market and the city panels; the scene's viewer; the cursor; the cycles of units
+  and buildings; the pings and the events' keys; the sounds; the blips, the range rings and the oil (`World::console`); the
+  fog (`World::fog`, where it is drawn).
+- **The two reads of item 5545** are the leader looked at: `Input::chat_screen` is the screen the console has up, and
+  `Input::names` is every slot's, the line's sender being `player` (`LeaderOut::issue_chat@006d2c50` reads `who` for both).
+- **The diplomacy screen's own side**: the leader looked at (`IFaceDiploNeg::on_button_clicked@00804320` calls each order on
+  `leadersc->list + who`).
+
 ## 117. The three chats, the end window's keys and its buttons, and View Playback (item 5497)
 
 ### 117.1 A line to all, to allies, to enemies

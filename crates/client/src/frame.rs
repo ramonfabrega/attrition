@@ -1260,11 +1260,19 @@ pub fn selected_panel(
         mana: None,
         group: Vec::new(),
         // Item 4952: the skull, for the console's Library or Market.
-        disband: o.who == crate::world::CONSOLE
+        disband: o.who == world.console
             && b.and_then(|b| b.ty)
                 .is_some_and(|t| slots::disbands(sim, t)),
-        note: b.and_then(|b| build_note(sim, &world.names.techs, b, world.graphic_tick)),
-        progress: b.and_then(|b| build_progress(sim, &world.names.builds, b)),
+        note: b.and_then(|b| {
+            build_note(
+                sim,
+                world.console,
+                &world.names.techs,
+                b,
+                world.graphic_tick,
+            )
+        }),
+        progress: b.and_then(|b| build_progress(sim, world.console, &world.names.builds, b)),
     })
 }
 
@@ -1281,10 +1289,11 @@ pub fn selected_panel(
 /// trainer's queue and its limits, a launch.
 fn build_progress(
     sim: &sim::Sim,
+    console: sim::Player,
     names: &[String],
     b: &sim::cities::building::Building,
 ) -> Option<selected::Progress> {
-    if b.owner != crate::world::CONSOLE || b.active {
+    if b.owner != console || b.active {
         return None;
     }
     let at = sim.buildings.iter().position(|x| std::ptr::eq(x, b))?;
@@ -1317,11 +1326,11 @@ fn build_progress(
 /// `setup_progress_bar_and_button` reads it, the progress line's (4984a).
 fn build_note(
     sim: &sim::Sim,
+    console: sim::Player,
     techs: &[String],
     b: &sim::cities::building::Building,
     tick: i64,
 ) -> Option<selected::Note> {
-    let console = crate::world::CONSOLE;
     if b.owner != console || !b.active {
         return None;
     }
@@ -1331,7 +1340,7 @@ fn build_note(
         raise,
     };
     match ti {
-        slots::LIBRARY => library_note(sim, techs, tick).map(|l| note(&l, true)),
+        slots::LIBRARY => library_note(sim, console, techs, tick).map(|l| note(&l, true)),
         slots::MARKET if b.queue.items.is_empty() => {
             let caravans: i32 = [false, true]
                 .map(|q| sim.line_count(console, sim::ids::ty::CARAVAN, q))
@@ -1357,8 +1366,12 @@ fn build_note(
 /// stockpile, [`sim::Sim::type_affordable`]) is not 0, and it is neither
 /// being researched (`LeaderData::researching`) nor held (`has_tech`):
 /// [`selected::AGE_NOTE`] with the age's name, while [`selected::blink_on`].
-fn library_note(sim: &sim::Sim, techs: &[String], tick: i64) -> Option<String> {
-    let console = crate::world::CONSOLE;
+fn library_note(
+    sim: &sim::Sim,
+    console: sim::Player,
+    techs: &[String],
+    tick: i64,
+) -> Option<String> {
     let (tree, setup) = (&sim.tables.tech_tree, &sim.tables.setup);
     let p = sim.tech.get(usize::from(console))?;
     let k = usize::try_from(p.ages).ok()?;
@@ -1454,7 +1467,7 @@ fn unit_panel(world: &crate::world::World, o: &sim::observe::ObjId) -> Option<se
     Some(selected::Panel {
         team: render::silhouette::team_unit(o.who),
         capital: false,
-        stats: unit_stats(sim, ui, crate::world::CONSOLE),
+        stats: unit_stats(sim, ui, world.console),
         title: world.names.units.get(ty).cloned().unwrap_or_default(),
         hits: None,
         picture: Some(selected::Face::Unit(ty, selected::unit_tier(ages))),

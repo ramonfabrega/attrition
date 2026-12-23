@@ -459,6 +459,11 @@ pub struct World {
     /// the original does under the display reveal (`semaphore & 0x42`),
     /// which every pool lane's `StartReveal=1` sets. Off by default.
     pub fog: Option<sim::Player>,
+    /// **`Console::who`** (item 5543, `docs/CLIENT_INPUT.md` §116.9): the
+    /// leader whose panels, blips, rings and pings are drawn as the
+    /// console's own. [`crate::input::Input::player`]'s copy, written by
+    /// `App::seat_on` alone; slot 0 until an F key moves it.
+    pub console: sim::Player,
     /// The tileset's `<FOGTEX>` ramp (`rondata::artdata::fog_texture`).
     fog_ramp: Option<std::sync::Arc<render::silhouette::Mips>>,
     /// The fog mesh as laid: the terrain's version, the plane, the mesh.
@@ -1566,6 +1571,7 @@ impl World {
             edge_art,
             minimap_colors,
             fog: None,
+            console: CONSOLE,
             fog_ramp,
             fog_laid: None,
             fog_read: std::sync::Mutex::new(None),
@@ -1654,7 +1660,7 @@ impl World {
         let alerts = self.runner.sim().observe_alerts(0);
         let now = self.runner.frame() as i32;
         self.pings = crate::minimap::pings::Live {
-            entries: crate::minimap::pings::entries(&alerts, CONSOLE, &|f| f as i32),
+            entries: crate::minimap::pings::entries(&alerts, self.console, &|f| f as i32),
             tick: now,
         };
     }
@@ -1831,7 +1837,7 @@ impl World {
         // the debug mesh alone is not the mark (it rebuilt every frame).
         let unbuilt =
             self.drawn.1.positions.is_empty() && self.drawn.2.is_empty() && self.drawn.3.is_empty();
-        let oil_shown = self.runner.type_avail(CONSOLE, crate::goods::OIL);
+        let oil_shown = self.runner.type_avail(self.console, crate::goods::OIL);
         if self.drawn.0 != version || unbuilt || self.land_oil.1 != oil_shown {
             self.terrain();
             let t = self.runner.terrain();

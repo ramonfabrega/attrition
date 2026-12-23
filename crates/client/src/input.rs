@@ -3427,8 +3427,12 @@ pub struct Ghost {
 /// The session's input state: who issues, and what is selected or chosen.
 #[derive(Clone, Debug, Default)]
 pub struct Input {
-    /// The issuing slot.
+    /// **The leader looked at** (`Console::who`, item 5543, §116.9): whose
+    /// things are the person's own, who an order's group and its `who` name.
     pub player: u8,
+    /// **The leader ordered for** (`Console::play`): the player a package is
+    /// issued as, and nothing else. [`Input::seat_on`] moves the two.
+    pub play: u8,
     /// The selection, in the order it was made.
     pub selection: Vec<ObjId>,
     /// Whether the selection is a building.
@@ -4571,6 +4575,7 @@ impl Input {
     pub fn new(player: u8) -> Input {
         Input {
             player,
+            play: player,
             ..Input::default()
         }
     }
@@ -5413,7 +5418,7 @@ impl Input {
         {
             return None;
         }
-        let play = i32::from(self.player);
+        let play = i32::from(self.play);
         Some((frame, play, vec![self.group(view.scene), Command::Recall]))
     }
 
@@ -5442,7 +5447,7 @@ impl Input {
                 set: 1,
             }
         };
-        let play = i32::from(self.player);
+        let play = i32::from(self.play);
         Some((frame, play, vec![self.group(view.scene), cmd]))
     }
 
@@ -5815,7 +5820,7 @@ impl Input {
             width: -1,
             disembark: 0,
         };
-        Some((frame, i32::from(self.player), vec![group, cmd]))
+        Some((frame, i32::from(self.play), vec![group, cmd]))
     }
 
     /// **The dispatch's queue** (item 4293, `docs/CLIENT_INPUT.md` §33.1):
@@ -6056,7 +6061,7 @@ impl Input {
         if matches!(&cmd, Command::Chat { text, .. } if text.is_empty()) {
             return None;
         }
-        Some((frame, i32::from(self.player), vec![cmd]))
+        Some((frame, i32::from(self.play), vec![cmd]))
     }
 
     /// **`LeaderOut::issue_chat@006d2c50`** (item 5497, `docs/CLIENT_INPUT.md`
@@ -6199,7 +6204,7 @@ impl Input {
             Some(a) if a.eq_ignore_ascii_case("off") => !off,
             Some(_) => false,
         };
-        issue.then(|| (frame, i32::from(self.player), vec![Command::CheatAiToggle]))
+        issue.then(|| (frame, i32::from(self.play), vec![Command::CheatAiToggle]))
     }
 
     /// **`Options::picked_spot@00721c40`, as the left button reaches it**
@@ -6219,7 +6224,7 @@ impl Input {
         (x, y): (i32, i32),
         press: (i32, i32),
     ) -> Option<Option<Order>> {
-        let play = i32::from(self.player);
+        let play = i32::from(self.play);
         // :399, ahead of every arm and of every `reset`: under
         // `semaphore[0] & 0x40` an armed pick orders nothing and stands
         // (item 5526, §119.4).
@@ -6335,7 +6340,7 @@ impl Input {
     /// a selected building under the profile's `prefs & 0x202`) is in
     /// this arm.
     fn picked_gather(&mut self, frame: i32, view: &View, (x, y): (i32, i32)) -> Option<Order> {
-        let play = i32::from(self.player);
+        let play = i32::from(self.play);
         let held = self.mods.ctrl || self.mods.shift;
         if !held {
             self.picking = None;
@@ -6395,7 +6400,7 @@ impl Input {
         (x, y): (i32, i32),
         option: i32,
     ) -> Option<Order> {
-        let play = i32::from(self.player);
+        let play = i32::from(self.play);
         if option == OPTION_GATHER {
             return self.picked_gather(frame, view, (x, y));
         }
@@ -6655,8 +6660,8 @@ impl Input {
             };
             return self.event(frame, ev, view);
         }
-        let play = i32::from(self.player);
-        let (who, good) = (play, good as i32);
+        let play = i32::from(self.play);
+        let (who, good) = (i32::from(self.player), good as i32);
         let cmd = if buy {
             Command::Buy {
                 who,
@@ -6871,7 +6876,7 @@ impl Input {
 
     /// [`Input::event`] for a selection of the slot's own, or none.
     fn event_own(&mut self, frame: i32, ev: Event, view: &View) -> Option<Order> {
-        let play = i32::from(self.player);
+        let play = i32::from(self.play);
         match ev {
             Event::Enter => match (self.line.take(), self.renaming.take()) {
                 (None, _) => {
@@ -7036,7 +7041,7 @@ impl Input {
                 if !view.trades(self.player, &self.selection, good, buy) {
                     return None;
                 }
-                let (who, good) = (play, good as i32);
+                let (who, good) = (i32::from(self.player), good as i32);
                 let cmd = if buy {
                     Command::Buy {
                         who,
