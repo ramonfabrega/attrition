@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """right_press.py — the order the original's right press and picks give on what the seat has not seen, on a packet.
 
-    uv run tools/recomp/right_press.py <install> <frame-snapshot.bin> <out.tsv> --who N --case NAME:B:ID[,ID...] [--case ...] [--modes 0,1,3] [--keep K]
+    uv run tools/recomp/right_press.py <install> <frame-snapshot.bin> <out.tsv> --who N --case NAME:B:ID[,ID...] [--case ...] [--modes 0,1,3] [--keep K] [--hide]
 
 Item 5578's oracle (`docs/CLIENT_INPUT.md` §132). `Console::right_click@007c4e70`
 runs `Console::execute_at_cursor@007c6630(0, 0)`; `Options::picked_spot@00721c40`
@@ -19,7 +19,9 @@ for buildings), the select box (`+0x328`) at the target's pixel and
 `Console::find_target@007cba20(SEARCH_ALL, 3)` under the reveal must name it at
 its position's pixel (height 0) or at one of `LIFTS` above it. `seen` is the
 object's own `is_seen` (vslot `+0x48`) of `(who, 0)` under the fog; `--keep K`
-keeps the first K of each class (unit or building) and `seen`. Rows:
+keeps the first K of each class (unit or building) and `seen`. `--hide` pokes the
+three `is_seen` bodies (`UnitData`, `WallData`, `BuildData`) to answer 0, so an
+object the packet shows stands for one the fog hides. Rows:
 
     frame  who  case  mode  target  type  seen  pixel  sight  found  size  data  stop
 
@@ -46,6 +48,9 @@ EXECUTE_AT_CURSOR, FIND_TARGET = 0x7C6630, 0x7CBA20
 SEARCH_ALL, UNITS_AND_BUILDINGS = 0, 3
 DRAG_X2, DRAG_FORM = 0x310, 0x2E0
 LIFTS = range(0, 121, 6)
+# `is_seen(who, 0)`'s bodies (thiscall, two stack words) and `xor eax, eax; ret 8`.
+IS_SEEN = (0x607A60, 0x642BD0, 0x62E1A0)
+HIDDEN = bytes([0x31, 0xC0, 0xC2, 0x08, 0x00])
 SIGHTS = ("reveal", "fog", "beaten")
 
 
@@ -72,13 +77,14 @@ def main(argv):
     modes = [int(m) for m in (opts("--modes") or ["0"])[0].split(",")]
     s = Seat(install, packet, who)
     rig = Rig(s)
+    hide = [(va, HIDDEN) for va in IS_SEEN] if "--hide" in argv else []
     word = s.console + 0x2EC  # dragged_stamp: the search writes the slot here
 
     def box(px, py):
         return [(s.console + SELECT_X, struct.pack("<iiii", px, py, px, py))]
 
     def found(name, px, py):
-        pokes = sight(s, who, name) + box(px, py) + [(word, struct.pack("<i", -7))]
+        pokes = sight(s, who, name) + hide + box(px, py) + [(word, struct.pack("<i", -7))]
         stop, raw = rig.run(FIND_TARGET, s.console, [word, SEARCH_ALL, UNITS_AND_BUILDINGS] + [0] * 6, pokes, (word, 4))
         o = signed(rig.uc.reg_read(UC_X86_REG_EAX))
         return (struct.unpack("<i", raw)[0], o) if stop == RETURNED and o >= 0 else None if stop == RETURNED else stop
@@ -91,7 +97,7 @@ def main(argv):
             if at is None:
                 unproved += 1
                 continue
-            stop, _ = rig.run(s.mem.u32(s.mem.u32(addr) + 0x48), addr, [who, 0], sight(s, who, "fog"), (word, 4))
+            stop, _ = rig.run(s.mem.u32(s.mem.u32(addr) + 0x48), addr, [who, 0], sight(s, who, "fog") + hide, (word, 4))
             seen = rig.uc.reg_read(UC_X86_REG_EAX) if stop == RETURNED else stop
             k = (o >= 2000, seen)
             kept[k] = kept.get(k, 0) + 1
@@ -106,7 +112,7 @@ def main(argv):
         for mode in modes:
             for w, o, ttype, x, y, px, py, seen in targets:
                 for g in SIGHTS:
-                    pokes = sight(s, who, g) + box(px, py) + [
+                    pokes = sight(s, who, g) + hide + box(px, py) + [
                         (group + 0xC, struct.pack("<I", len(ids))), (group + 0x49, bytes([int(b), who])),
                         (group + 0x8CC, b"".join(struct.pack("<h", m) for m in ids)),
                         (s.console + DRAG_X2, struct.pack("<ii", x, y)),
