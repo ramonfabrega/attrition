@@ -19102,7 +19102,7 @@ or not the unit is on the map, so **a helicopter that stands parked climbs 30 at
 A plane that climbs or sinks writes `last_z` again on the next step, which is why row 2028 agreed whole on 5,439; `0/74` and
 `0/78` fly level and kept the difference.
 
-- **Built**: `Sim::seat_air_height` (`crates/sim/src/air.rs`), called from `Sim::age_snap_units` and from the re-type's
+- **Built**: `Sim::seat_air_height` (`crates/sim/src/units/stored_z.rs`), called from `Sim::age_snap_units` and from the re-type's
   `seat_guy`, which had held the same three lines since item 5233 (§112).
 - **The first partings now**: row 2028 5,438 → **5,848**, row 2029 8,981 → **11,150**, `leaders` alone on both. Row 2028's units
   and guys agree on 11,545 states, 11,539 before; row 2029's on 17,819 and 17,961, 8,981 before.
