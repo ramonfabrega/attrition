@@ -18651,7 +18651,8 @@ In this crate a `Group` carries the two words as `scratch`, and every read of it
 
 ### 220.1 The next leaves
 
-Printed by this item off the driver's two takes, run2889 (7,805 to 8,059) and run2888 (8,340 to 8,594); neither is built.
+Items 5567 (7,809) and 5568 (8,344). Printed by this item off the driver's two takes, run2889 (7,805 to 8,059) and run2888
+(8,340 to 8,594); neither is built.
 
 | state | the record | ours | the original |
 |---|---|---|---|
@@ -18660,9 +18661,9 @@ Printed by this item off the driver's two takes, run2889 (7,805 to 8,059) and ru
 | 7,809 | `leaders` 0: `dip[3].treaty`, `agendas[3]`, `got_diplo_message` | −1, 0, 4,864 | 1, 4, 7,808 |
 | 8,344, item 5529's file | `units` and `guys`, unit `0/78` (an MLRS, `TypeIndex` 273), `des_turret_angles[0]` | 1195190272 | 1180837888 |
 
-- **7,809: the original acted.** On 7,808 slot 3 offers slot 0 a treaty and ours does not; `leaders` alone parts. The
+- **7,809, item 5567: the original acted.** On 7,808 slot 3 offers slot 0 a treaty and ours does not; `leaders` alone parts. The
   package of that frame is the human's `queue_up` of type 59 on `0/2006`; nothing here ties it to the offer.
-- **8,344: both sides aim the turret, 1.2° apart**, and every other field of the figure agrees. The nearest package is a
+- **8,344, item 5568: both sides aim the turret, 1.2° apart**, and every other field of the figure agrees. The nearest package is a
   `flight` 144 frames before.
 
 ### 220.2 What is not established
