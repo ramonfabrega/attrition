@@ -139,6 +139,7 @@ impl App {
             chat_words: std::mem::take(&mut self.input.chat_words),
             // The profile's, which the original keeps between games.
             strip: self.input.strip,
+            stat_mode: self.input.stat_mode,
             // The person's own seat: a console on another leader is the last
             // game's (§116.9).
             ..input::Input::new(world::CONSOLE)

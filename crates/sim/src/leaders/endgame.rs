@@ -526,7 +526,7 @@ impl Sim {
     /// **`LeaderData::get_team_score@006d6520`**: the leader's own `score`
     /// (`+0x18`) while the game has no teams ([`Sim::is_team_game`]), allies
     /// or not; else the team's mean.
-    pub(crate) fn team_score(&self, who: Player) -> i32 {
+    pub fn team_score(&self, who: Player) -> i32 {
         if !self.is_team_game() {
             return self.leader_score(who).score;
         }

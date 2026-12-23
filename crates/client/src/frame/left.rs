@@ -358,7 +358,8 @@ pub fn stretched(
     acc.map(|a| ((a + d / 2) / d) as u8)
 }
 
-/// `src` over `dst`, straight alpha.
+/// `src` over `dst`, straight alpha. `oa` is floored, so white over a thin
+/// colour comes to 256, which wrapped to 0 until item 5566.
 pub(super) fn over(dst: &mut [u8], src: [u8; 4]) {
     let a = u32::from(src[3]);
     if a == 0 {
@@ -369,7 +370,7 @@ pub(super) fn over(dst: &mut [u8], src: [u8; 4]) {
     for c in 0..3 {
         let s = u32::from(src[c]) * a;
         let d = u32::from(dst[c]) * da * (255 - a) / 255;
-        dst[c] = ((s + d + oa / 2) / oa) as u8;
+        dst[c] = ((s + d + oa / 2) / oa).min(255) as u8;
     }
     dst[3] = oa as u8;
 }

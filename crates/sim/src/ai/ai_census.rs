@@ -160,7 +160,7 @@ impl Sim {
     /// trades `2` for `0x40`), and `is_ally@006edb50`, `diplos` 2 both
     /// ways, which the defeat does not touch either. The 2017 sample's
     /// leader 2 reads 1137 on 18151 with its defeated ally 0's 338 in it.
-    pub(crate) fn team_terr(&self, who: Player) -> i32 {
+    pub fn team_terr(&self, who: Player) -> i32 {
         // SEAM: frame 0's arm tests the lobby's `team` (0..3) in place of
         // `is_ally`, and team style 7 skips a neutral (team 8) on either
         // side (`docs/AI.md` §2.3 step 4). Neither is built: `allied`

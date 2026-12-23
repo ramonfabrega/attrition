@@ -7915,6 +7915,8 @@ register.
 - `city_num` against our count of owned cities: the two agree on run1814b,
   but no reading settles the Forbidden City or a city being razed.
 - The profile's `prefs & 4` and `stat_mode` 1 are taken from the photograph.
+  A fresh profile's is 0, another page, which the window draws since item
+  5566 (`docs/CLIENT_INPUT.md` §136).
   Neither is read from a profile.
 
 ## 6.24 The HUD's bar: the display button (item 4760)
