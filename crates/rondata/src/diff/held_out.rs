@@ -3993,10 +3993,44 @@ pub(crate) mod tests {
         };
         let mut held = Vec::new();
         while (built.sim.frame as usize) < state {
-            held = routes(&built.sim);
+            if built.sim.frame as usize + 1 == state {
+                held = routes(&built.sim);
+                let sim = &built.sim;
+                for a in 0..8u8 {
+                    let al: Vec<_> = (0..8u8).map(|b| if sim.is_ally(a, b) { 'A' } else if sim.is_enemy(a, b) { 'W' } else { '-' }).collect();
+                    eprintln!("PROBE dip {a} {al:?}");
+                }
+                eprintln!("PROBE preq {:?}", sim.tables.tech_tree.roles.ally_caravan_preq.map(|t| (sim.tables.tech_tree.types[t].name.clone(), (0..8).map(|p| sim.tech[p].tech.get(t).copied()).collect::<Vec<_>>())));
+                let id = |c: Option<usize>| c.map(|c| { let b = &sim.buildings[sim.cities.cities[c].building]; (b.index, b.owner) });
+                for (w, l) in sim.economy.caravans.iter().enumerate() {
+                    for (i, v) in l.slots[..l.mark].iter().enumerate() {
+                        eprintln!("PROBE van {w}/{i} alive {} linked {} making {} {:?} {:?}", v.alive, v.linked, v.making_road, id(v.city_a), id(v.city_b));
+                    }
+                }
+                for (c, x) in sim.cities.cities.iter().enumerate() {
+                    eprintln!("PROBE city {c} alive {} owner {} {:?}", x.alive, x.owner, id(Some(c)));
+                }
+                for c in crate::input::input(&rec).iter().filter(|x| (x.frame - state as i32).abs() < 4) {
+                    eprintln!("PROBE cmd {} {} {:?}", c.frame, c.who, c.cmd);
+                }
+            }
             stream.apply(built.sim.frame as i32, &mut built);
             built.sim.command().tick();
         }
+        for (who, o) in [(0u8, 2000i16), (3, 2012), (3, 2058), (4, 2008), (2, 2000)] {
+            let Some(b) = built.sim.building_by_o(who, o) else {
+                eprintln!("PROBE {who}/{o} none");
+                continue;
+            };
+            let x = &built.sim.buildings[b];
+            eprintln!(
+                "PROBE {who}/{o} ty {:?} ti {:?} alive {} active {} city {:?} at {:?} tregion {:?}",
+                x.ty.map(|t| built.sim.tables.tech_tree.types[t].name.clone()),
+                x.ty, x.alive, x.active, x.city, x.pos,
+                built.sim.world.tregion_alt(x.pos.tile()),
+            );
+        }
+        eprintln!("PROBE orders {:?}", built.sim.units[built.sim.unit_by_o(0, o).unwrap()].orders);
         assert_eq!(held, [(before[0], Some(before[1]))], "the route it held");
         assert_eq!(routes(&built.sim), after, "row {row} on {state}");
         let lines = crate::checksum::state::ranges(&built.sim, &look, &tribes);
@@ -4018,6 +4052,11 @@ pub(crate) mod tests {
             &[((2012, 3), None)],
             (3_354_812_694, 3_628_049_115),
         );
+    }
+
+    #[test]
+    fn row_2030_s_probe_5584() {
+        second_route_leaf((2030, 19881), 8, [(2000, 0), (2000, 2)], &[], (0, 0));
     }
 
     /// **Row 57's Armed Caravan fires on the march from its turret** (item
