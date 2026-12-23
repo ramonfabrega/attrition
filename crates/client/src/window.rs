@@ -7,6 +7,7 @@
 use super::*;
 
 pub(crate) mod bar;
+pub(crate) mod game;
 pub(crate) mod keys;
 pub(crate) mod map;
 pub(crate) mod modal;
