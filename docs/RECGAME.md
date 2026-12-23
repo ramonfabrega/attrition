@@ -18019,7 +18019,7 @@ mint; the thirty-eighth's pages are items 5518 and 5521. The lines are
 reading-backed, held against the decompile export. Which
 ways have fired is read off ours' end of each closed game (`game_end::ENDS`),
 whose tick the original's receipt confirms and whose winner it does not. The
-declaration is held against the value sweep's own files. No game is taken yet.*
+declaration is held against the value sweep's own files.*
 
 **The ways** (`GameDaemon::process_victory@00730ef0`, over the 151 closed games
 of the thirty-six batteries):
@@ -18108,7 +18108,7 @@ type 0 there is the last unit's.
 
 **The two item 5529 added.** `Leader::lost_capital@006dc870` starts the clock
 under any `ELIMINATION`, so a resignation can find it running (`Sim::resign`). The alliance's is `docs/LEADERS.md` §10.2, built by that item; `TEAM_STYLE`
-0, 8 and 11 alone let one be asked for; row 2014 makes none.
+0, 8 and 11 alone let one be asked for.
 
 The eight declared games still close as `PREDICTED` says.
 
