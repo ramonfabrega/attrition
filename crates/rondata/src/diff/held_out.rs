@@ -3650,6 +3650,206 @@ pub(crate) mod tests {
         );
     }
 
+    /// The thirty-ninth's row `row` played to its first parting, `state`:
+    /// unit `(who, o)` is of `kind` = `(TypeIndex, piece)`, its first turret
+    /// aims at `des`, the original's `des_turret_angles[0]` on that state,
+    /// and the units and guys sums are `sums`, theirs' (item 5568).
+    fn turret_leaf(
+        row: usize,
+        state: usize,
+        (who, o): (u8, i16),
+        kind: (i32, i32),
+        des: i32,
+        sums: (u32, u32),
+    ) {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let b = &crate::diff::held_thirty_ninth::THIRTY_NINTH;
+        let k = b.table.iter().position(|r| r.row == row).expect("the row");
+        let (Some(rcx), _) = paths(b, k) else {
+            eprintln!("skipping: row {row}'s recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("the row's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let look = crate::artdata::BuildLook::new(&inst).with_types(&loaded.build_types);
+        let rules = inst.rules().expect("rules");
+        let tribes = inst.tribe_defs(&rules).expect("tribes");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        while (built.sim.frame as usize) < state {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        let unit = &built.sim.units[built.sim.unit_by_o(who, o).expect("the unit")];
+        assert_eq!((unit.type_index, unit.guys[0].gpiece), kind);
+        assert_eq!(unit.guys[0].turret.des[0], des, "row {row} on {state}");
+        let lines = crate::checksum::state::ranges(&built.sim, &look, &tribes);
+        let sum = |k: usize| lines[k].as_ref().expect("the line").adler();
+        assert_eq!((sum(0), sum(6)), sums, "theirs' units and guys on {state}");
+    }
+
+    /// **Row 2024's MLRS aims from its turret** (item 5568,
+    /// `docs/RECGAME.md` §222): `0/30` is the Arab MLRS, piece 575, whose
+    /// node 4 run2906's packet stores. Made to fail with the row out of
+    /// `pivot::NODES`.
+    #[test]
+    fn row_2024_s_mlrs_aims_from_its_turret_on_run2890() {
+        turret_leaf(
+            2024,
+            9068,
+            (0, 30),
+            (273, 575),
+            636_289_024,
+            (1_746_349_237, 2_158_554_741),
+        );
+    }
+
+    /// **Row 2026's Armed Caravan aims from its turret** (item 5568,
+    /// `docs/RECGAME.md` §222): `1/44` is the age-2 Armed Caravan, piece 4234, whose
+    /// node 4 run2906's packet stores. Made to fail with the row out of
+    /// `pivot::NODES`.
+    #[test]
+    fn row_2026_s_armed_caravan_aims_from_its_turret_on_run2892() {
+        turret_leaf(
+            2026,
+            3765,
+            (1, 44),
+            (60, 4234),
+            -1_292_459_930,
+            (1_320_598_897, 2_304_768_444),
+        );
+    }
+
+    /// **Row 2027's Armed Caravan aims from its turret** (item 5568,
+    /// `docs/RECGAME.md` §222): `1/109` is the age-2 Armed Caravan, piece 4234, whose
+    /// node 4 run2906's packet stores. Made to fail with the row out of
+    /// `pivot::NODES`.
+    #[test]
+    fn row_2027_s_armed_caravan_aims_from_its_turret_on_run2893() {
+        turret_leaf(
+            2027,
+            5908,
+            (1, 109),
+            (60, 4234),
+            -1_221_132_288,
+            (3_243_185_409, 1_106_713_127),
+        );
+    }
+
+    /// **Row 2028's Armed Caravan aims from its turret** (item 5568,
+    /// `docs/RECGAME.md` §222): `1/59` is the age-2 Armed Caravan, piece 4234, whose
+    /// node 4 run2906's packet stores. Made to fail with the row out of
+    /// `pivot::NODES`.
+    #[test]
+    fn row_2028_s_armed_caravan_aims_from_its_turret_on_run2894() {
+        turret_leaf(
+            2028,
+            5254,
+            (1, 59),
+            (60, 4234),
+            66_650_112,
+            (3_188_997_389, 2_251_969_873),
+        );
+    }
+
+    /// **Row 2029's Armed Caravan aims from its turret** (item 5568,
+    /// `docs/RECGAME.md` §222): `1/98` is the age-2 Armed Caravan, piece 4234, whose
+    /// node 4 run2906's packet stores. Made to fail with the row out of
+    /// `pivot::NODES`.
+    #[test]
+    fn row_2029_s_armed_caravan_aims_from_its_turret_on_run2895() {
+        turret_leaf(
+            2029,
+            6847,
+            (1, 98),
+            (60, 4234),
+            -679_340_941,
+            (4_089_130_476, 3_691_436_449),
+        );
+    }
+
+    /// The thirty-ninth's row `row` played to `state`, the first state
+    /// `ammo` parted on with the turret mended: Armed Caravan `1/<o>`
+    /// (`TypeIndex` 60, land, piece 4234) is on `CHAR_ATTACKWALK`, its
+    /// rounds are `want` (launch, `sz`, `total_time`), and the
+    /// ammo line's sum is `sum`, theirs' (item 5570).
+    fn walk_leaf(row: usize, state: usize, o: i16, want: &[(i32, i32, i32, i32)], sum: u32) {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let b = &crate::diff::held_thirty_ninth::THIRTY_NINTH;
+        let k = b.table.iter().position(|r| r.row == row).expect("the row");
+        let (Some(rcx), _) = paths(b, k) else {
+            eprintln!("skipping: row {row}'s recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("the row's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let look = crate::artdata::BuildLook::new(&inst).with_types(&loaded.build_types);
+        let rules = inst.rules().expect("rules");
+        let tribes = inst.tribe_defs(&rules).expect("tribes");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        while (built.sim.frame as usize) < state {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        let caravan = built.sim.unit_by_o(1, o).expect("the caravan");
+        let unit = &built.sim.units[caravan];
+        assert_eq!(
+            (unit.type_index, unit.guys[0].gpiece, unit.guys[0].anim),
+            (60, 4234, sim::units::anim::ATTACKWALK)
+        );
+        let rounds: Vec<_> = built
+            .sim
+            .combat
+            .projectiles
+            .iter()
+            .filter(|p| p.shooter == sim::combat::Obj::Unit(caravan))
+            .map(|p| (p.launch.x, p.launch.y, p.sz, p.total_time))
+            .collect();
+        assert_eq!(rounds, want, "row {row} on {state}: its rounds");
+        let lines = crate::checksum::state::ranges(&built.sim, &look, &tribes);
+        assert_eq!(
+            lines[3].as_ref().expect("the ammo line").adler(),
+            sum,
+            "theirs' ammo on {state}"
+        );
+    }
+
+    /// **Row 2026's Armed Caravan fires on the march from its turret**
+    /// (item 5570, `docs/RECGAME.md` §224): `1/44` at start 9. Without
+    /// piece 4234's walk rows the round left the hull's point, (42525,
+    /// 15698), `sz` 236. Made to fail with them out of `pivot::RELEASES`.
+    #[test]
+    fn row_2026_s_armed_caravan_fires_on_the_march_from_its_turret_on_run2899() {
+        walk_leaf(2026, 3773, 44, &[(42612, 15739, 400, 11)], 1_017_741_100);
+    }
+
+    /// **Row 2027's** (item 5570): `1/109` at start 9; as found (37832,
+    /// 11296), `sz` 90.
+    #[test]
+    fn row_2027_s_armed_caravan_fires_on_the_march_from_its_turret_on_run2901() {
+        walk_leaf(2027, 5916, 109, &[(37753, 11213, 254, 18)], 421_369_702);
+    }
+
+    /// **Row 2028's** (item 5570): `1/59` at start 3; as found (32284,
+    /// 10892), `sz` 634.
+    #[test]
+    fn row_2028_s_armed_caravan_fires_on_the_march_from_its_turret_on_run2900() {
+        walk_leaf(2028, 5292, 59, &[(32379, 10841, 800, 12)], 4_155_186_686);
+    }
+
+    /// **Row 2029's** (item 5570): `1/98` at start 9 has no round on 6,919.
+    /// As found the hull's launch made record 10, which the original does
+    /// not hold.
+    #[test]
+    fn row_2029_s_armed_caravan_makes_no_round_from_its_hull_on_run2902() {
+        walk_leaf(2029, 6919, 98, &[], 1_928_752_354);
+    }
+
     /// **Row 57's Armed Caravan fires on the march from its turret** (item
     /// 5056, `docs/RECGAME.md` §25.5): on 7535 the caravan `2/32` (`TypeIndex`
     /// 60, land, piece 2122) releases at start 12 of `CHAR_ATTACKWALK`, node
@@ -24442,6 +24642,7 @@ pub(crate) const SPENT: &[&Battery] = &[
     &super::held_thirty_fifth::THIRTY_FIFTH,
     &super::held_thirty_seventh::THIRTY_SEVENTH,
     &super::held_thirty_eighth::THIRTY_EIGHTH,
+    &super::held_thirty_ninth::THIRTY_NINTH,
 ];
 
 /// **The batteries whole as found** (the pass of 2026-12-06, DECISIONS 176

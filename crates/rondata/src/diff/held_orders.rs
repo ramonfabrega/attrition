@@ -1435,19 +1435,21 @@ mod tests {
     /// `leaders`, 3,843, by the same pass (item 5547), then on `leaders`,
     /// 5,682, by the same refusal (item 5558: 5,682 -> 7,908), then on
     /// `units`, `groups`, `guys` and `world`, 7,901, by the same march (item
-    /// 5559); now on `units` and `guys`, 8,344.
+    /// 5559), then on `units` and `guys`, 8,344, by the Arab MLRS's turret
+    /// (item 5568: 8,344 -> 11,457); now on `units`, `ammo`, `guys` and
+    /// `leaders`, 11,457.
     const SECOND_TAKE: crate::diff::held_out::Score = crate::diff::held_out::Score {
         states: 24_001,
         agreed: [
-            8344, 11463, 24001, 12794, 12321, 11534, 8344, 11457, 11674, 23130, 13486, 11459,
+            11457, 11463, 24001, 12794, 12487, 11534, 11457, 11457, 11674, 23130, 13486, 11459,
         ],
         first: &[
-            ("units", (8344, Some(2819711042), 2416402534)),
+            ("units", (11457, Some(4008347373), 2322303119)),
             ("builds", (11463, Some(3388249221), 1524273810)),
             ("ammo", (11457, Some(3347091734), 4106981283)),
-            ("deaths", (8798, Some(2860283132), 3638523157)),
+            ("deaths", (11659, Some(2540903690), 531769941)),
             ("groups", (11511, Some(2890017269), 849816052)),
-            ("guys", (8344, Some(472906506), 665582382)),
+            ("guys", (11457, Some(2139257685), 99974203)),
             ("leaders", (11457, Some(1997838081), 3651377918)),
             ("cities", (11674, Some(1165538656), 475510013)),
             ("items", (11709, Some(1008665678), 1)),
