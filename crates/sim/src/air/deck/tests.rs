@@ -382,3 +382,34 @@ fn a_plane_put_out_sees_from_the_deck_s_node() {
     assert_eq!(s.units[p[0]].pos, node);
     assert!(s.world_sees(far, 0), "its disc is round the node");
 }
+
+/// **A Carrier's recall** (item 5586, `Group::action_recall@006fa7e0:87`–`:215`,
+/// `OPTION_CARRIER_RECALL`): the leader is no plane, so the group's `form`
+/// becomes −1, a plane out on a patrol from the Carrier takes one strafe home
+/// to it, and a plane aboard loses its orders and its place in `launching`. A
+/// plane of another Carrier keeps its patrol.
+#[test]
+fn a_carrier_s_recall_calls_its_own_planes_home() {
+    let (mut s, c, p) = deck(3);
+    let other = put(&mut s, CARRIER, Domain::Sea, Pos::new(12000, 6000));
+    let far = put(&mut s, FIGHTERBOMBER, Domain::Air, Pos::new(9000, 6000));
+    let to = Pos::new(9000, 9000);
+    s.rider_come_out(p[0], c, FACING);
+    for (u, home) in [(p[0], c), (p[1], c), (far, other)] {
+        s.add_air_patrol_order(u, to, Some(Obj::Unit(home)), true);
+    }
+    s.units[c].launching.push(p[1]);
+    let mut g = crate::groups::group::Group::stack(0);
+    s.group_add(&mut g, c);
+    assert!(s.push_group(&mut g, true));
+    s.gstate_mut(&g).expect("seated").form = 0;
+    s.group_action_recall(&g);
+    assert_eq!(s.gstate_mut(&g).expect("seated").form, -1);
+    let a = s.current_air(p[0]).expect("a strafe home");
+    assert_eq!((a.home, a.returning), (Some(Obj::Unit(c)), true));
+    assert!(matches!(s.units[p[0]].orders[0].body, Body::Strafe(f) if f.target.is_none()));
+    assert_eq!(s.units[p[0]].orders.len(), 1);
+    assert!(s.units[p[1]].orders.is_empty(), "aboard: cleared");
+    assert!(s.units[c].launching.is_empty());
+    assert!(matches!(s.units[far].orders[0].body, Body::AirPatrol(_)));
+}

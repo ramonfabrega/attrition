@@ -215,7 +215,18 @@ fn the_recall_sends_every_plane_homed_at_the_base_home() {
         Some(crate::combat::Obj::Building(b)),
         true,
     );
+    // The recall writes −1 over the `form` of the group the command pushed
+    // (item 5586), and of no other.
+    s.push_command_buildings(0, &[other]);
+    let untouched = s.orders.last_group[0];
+    s.push_command_buildings(0, &[b]);
+    let pushed = s.orders.last_group[0];
+    let form = |s: &Sim, slot| s.pool_building_group(0, slot).expect("seated").0.form;
+    for p in &mut s.orders.pushed {
+        p.state.form = 0;
+    }
     s.group_action_recall_buildings(0, &[b]);
+    assert_eq!((form(&s, pushed), form(&s, untouched)), (-1, 0));
     for u in [b8, f9] {
         assert_eq!(
             strike_of(&s, u),
