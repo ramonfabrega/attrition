@@ -13625,8 +13625,8 @@ Ours gives the 24 words through the window (`the_strip_s_three_keys`), and run28
 
 **Not established.** No pixel of the strip at another word than 2 was compared: `the_strip_is_drawn_where_it_is_hit`
 holds the picture to its own windows, no more. Closed, the infrastructure's 16 columns, x 115 to 130, take the mouse and
-are drawn by nobody, as `draw_infra_area@00818270` returns there: one reading. **An area opened is drawn empty in ours**:
-the infrastructure's rows (parked 5560a) and what the market draws (§135, parked 5561a). The word is kept from game to game and forgotten
+are drawn by nobody, as `draw_infra_area@00818270` returns there: one reading. **The infrastructure opened is drawn
+empty in ours** (parked 5560a, 5595a); the market is drawn since §139, and compared. The word is kept from game to game and forgotten
 at the exit (parked 5560b).
 
 ### 124.6 The bar's word, built (item 5562)
@@ -14361,9 +14361,7 @@ eight dark ones (`the_open_market_without_a_market_is_dark`).
 
 **Not established.**
 
-- **What the open market draws is not built** (parked 5561a): the buttons' frames and prices
-  (`draw_market_button@00817ba0`), and the title row, dividers and crosses (`draw_market_area@00818f20`). Ours draws the
-  border alone, so the buttons take the mouse and are not seen.
+- ~~What the open market draws is not built (parked 5561a)~~: built, §139.
 - No press was made in the running original: the handler was run on a packet, not reached through the window.
 - `update_visibility` lights nothing when the leader shown is not the console's own (`get_who@0081a8b0`): one reading,
   and ours shows no other.
@@ -14529,12 +14527,43 @@ lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
 own words and edits nothing here; the item's worker renames the heading
 and writes the section in the stub's place.
 
-## 139. Reserved for the next item on the client track
+## 139. The strip's open market is drawn (item 5595)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+Read in `draw_market_area@00818f20` and `draw_market_button@00817ba0`, their lost arguments off the listing, and held to
+run2924's photograph: run2881's game with the market open, no Market owned. **(0, 0) to (120, 106): 2,832 of 12,720 pixels
+within two levels, with the border alone, → 12,692** (`the_open_market_without_a_market_is_dark`). The 28 left are the
+headings' glyph edges.
+
+**The area**, in the market's rectangle, after its border and in this order:
+
+| what | where |
+| --- | --- |
+| a thick vertical divider at the button | x 13, y 4, the button's height less 2 |
+| a thick horizontal divider under the title | (17, 21), 99 wide |
+| the title's back, `0x32` grey | `market_title_rect`, (17, 4) to (116, 21) |
+| a thin vertical divider between the columns | (65, 25), to 4 above the foot |
+| for each good but the last, a thin horizontal divider and `cross` | (17, 42 + 20 k), 99 wide; the cross at (63, 40 + 20 k) |
+| "Buy" and "Sell" | each centred in a half of the title, 49 wide; `FontFamily::get(fonts, 14, −1)`, `GREY`, no shadow |
+
+**A button**: `market_button_tex<k>0` at its left, `<k>2` at its right, `<k>1` tiled between, each times the colour,
+doubled (`IFACERENDERTYPE_HIGHLIGHT`). The colour is `0xff006c1e` to buy and `0xff007b9b` to sell, red the low byte: a
+green and a brown. The price is centred in `numbers_texs[1]`.
+
+| | `k` | the colour | the price |
+| --- | --- | --- | --- |
+| lit | 0 | whole | white |
+| dark | 1, the pressed textures | two thirds, truncated | grey, one pixel right and down |
+| dark with no Market or no right to trade | 1 | two thirds | none (−1) |
+
+**Ours.** `Tint::Highlight` holds a colour; `ResourceLayout::market_area`, `market_button` and `market_headings` draw;
+`Goods::trade` says what a button writes and whether it is lit, the same answer as the press's `input::strip_trades` over
+§135's six stockpiles (`the_open_market_sells_and_buys`).
+
+**Not established.**
+
+- **A lit button and any price are one reading**: the photograph's leader owns no Market.
+- A button held down takes the pressed textures too (`state & 1`); ours draws none so (parked 5595b).
+- The infrastructure's area is still a border (parked 5595a, its lines read; run2925 was not taken).
 
 ## 140. Reserved for the next item on the client track
 

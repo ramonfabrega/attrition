@@ -724,7 +724,13 @@ impl MinimapFrame {
     pub fn resource_box(&self, figures: Option<caps::Figures>) -> Option<(Texels, (i32, i32))> {
         let (art, f) = (self.caps.as_ref()?, figures?);
         art.resources
-            .compose(&f.goods, f.strip, &art.common, &self.civ)
+            .compose(
+                &f.goods,
+                f.strip,
+                &art.common,
+                &self.civ,
+                self.caption_face.as_ref(),
+            )
             .ok()
     }
 
@@ -880,7 +886,7 @@ impl MinimapFrame {
     }
 }
 
-fn texel_of(t: &Texels, (ox, oy): (i32, i32), x: i32, y: i32) -> Option<[u8; 4]> {
+pub(crate) fn texel_of(t: &Texels, (ox, oy): (i32, i32), x: i32, y: i32) -> Option<[u8; 4]> {
     let (u, v) = (x - ox, y - oy);
     let (w, h) = (t.w as i32, t.h as i32);
     ((0..w).contains(&u) && (0..h).contains(&v)).then(|| t.at(u as usize, v as usize))
@@ -1916,6 +1922,11 @@ pub fn cap_figures(
             .filter(|&g| avail[g])
             .map(|g| l.cap[g])
             .fold(15_984, i32::min),
+        prices: if resources::Area::Market.shows_open(strip) && has_market(sim, who) {
+            sim.market_offer(who)
+        } else {
+            [None; 6]
+        },
     };
     Some(caps::Figures {
         pop: m.control,
@@ -1925,6 +1936,14 @@ pub fn cap_figures(
         goods,
         strip,
     })
+}
+
+/// **`LeaderData::has_market@006d5410`**: a finished Market of `who`'s own.
+fn has_market(sim: &sim::Sim, who: sim::Player) -> bool {
+    use sim::cities::build::{Ident, is};
+    let market = |t| is(&sim.tables.build_types, t, Ident::Market);
+    let mut own = sim.buildings.iter().filter(|b| b.alive && b.owner == who);
+    own.any(|b| b.active && b.ty.is_some_and(market))
 }
 
 /// **The caption's line in `world`** for `who` (item 4745,
