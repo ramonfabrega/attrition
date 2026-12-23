@@ -586,8 +586,7 @@ impl Sim {
             return;
         }
         if gives {
-            // SEAM: a positive need with a give of mine (`6c035d`).
-            crate::seam!("need_with_give");
+            self.refuse_or_declare(me, t);
             return;
         }
         // The counteroffer: the good it asks for (the best
@@ -595,6 +594,10 @@ impl Sim {
         self.leaders.tribute[me].counteroffer[t] = 1;
         self.clear_agree(t, me);
         self.clear_agree(me, t);
+    }
+
+    fn refuse_or_declare(&mut self, _me: usize, _t: usize) {
+        crate::seam!("need_with_give");
     }
 
     /// **What a computer says of its own at a target it wants no war with**

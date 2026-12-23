@@ -419,3 +419,116 @@ fn a_computer_at_war_without_aggression_asks_for_peace() {
     sim.offers_arm(1, 2, false, Rivals::default());
     assert_eq!(sim.ai.ai[2].got_diplo_message, 1_456);
 }
+
+/// who=2 demands 600 food of who=1, both computers at peace and not
+/// allied, and commits: run2879's slots 7 and 2 on 5,681.
+fn demanded() -> Sim {
+    let mut sim = at_peace();
+    for a in 0..3u8 {
+        for b in 0..a {
+            sim.set_diplo(a, b, 1);
+        }
+    }
+    for (l, h) in sim
+        .economy
+        .ledgers
+        .iter_mut()
+        .zip(sim.economy.holdings.iter_mut())
+    {
+        l.bucket = [5_000; 6];
+        h.available = [true; 6];
+    }
+    sim.leaders.treaties[1][2] = 1;
+    sim.leaders.treaties[2][1] = 1;
+    sim.frame = 5_681;
+    sim.action_offer(2, 1, Resource::Food, -600);
+    sim.action_respond(2, 1, 1);
+    sim
+}
+
+/// Who holds `agree` and the food in the deal, the demander's side first.
+fn deal(sim: &Sim) -> [(i32, i32); 2] {
+    let (a, b) = (sim.leaders.tribute[2].dip[1], sim.leaders.tribute[1].dip[2]);
+    [(a.agree, a.offers[FOOD]), (b.agree, b.offers[FOOD])]
+}
+
+/// **A demand I would have to pay for is refused** (`6c035d`'s tail,
+/// `6c04ec`–`6c085b`; item 5558, run2879 on 5,681): the need is positive
+/// and the give is mine, so the demander's `got_diplo_message` is this
+/// frame, the counteroffer is dropped, both records are cleared, nobody
+/// pays and nothing is drawn. Through the pass, which the commit forces.
+#[test]
+fn a_demand_i_would_pay_for_is_refused() {
+    let mut sim = demanded();
+    assert_eq!(deal(&sim), [(1, -600), (0, 600)]);
+    assert_eq!(sim.leaders.agendas[1][2] & 4, 4, "the pass is forced");
+    sim.leaders.tribute[1].counteroffer[2] = 1;
+    let before = sim.rng.seed;
+    sim.diplomacy(1);
+    assert_eq!(sim.ai.ai[2].got_diplo_message, 5_681);
+    assert_eq!(sim.leaders.tribute[1].counteroffer[2], 0);
+    assert_eq!(deal(&sim), [(0, 0), (0, 0)]);
+    assert_eq!(sim.economy.ledgers[1].bucket[FOOD], 5_000);
+    assert_eq!((sim.diplos(1, 2), sim.diplos(2, 1)), (1, 1));
+    assert_eq!(sim.rng.seed, before, "no draw");
+}
+
+/// A stream whose next draw is odd, or even.
+fn next_draw(sim: &mut Sim, odd: bool) {
+    while (sim.rng.clone().roll() & 1 != 0) != odd {
+        sim.rng.roll();
+    }
+}
+
+/// **The five gates of the coin** (`6c0360`–`6c03ce`): with `aggression`
+/// set and the pair at peace the arm draws once; an alliance asked,
+/// `aggression` 0, a war on either side, an alliance on both, or the rush
+/// rules each go to the refusal with no draw. Called at the arm itself:
+/// the pass brings no such pair here (`6be4eb`–`6be508`).
+#[test]
+fn the_refusal_draws_only_at_a_peace_i_want_to_end() {
+    let refused = |set: &dyn Fn(&mut Sim)| {
+        let mut sim = demanded();
+        sim.ai.ai[1].aggression[2] = 1;
+        next_draw(&mut sim, true);
+        set(&mut sim);
+        let before = sim.rng.seed;
+        sim.refuse_or_declare(1, 2);
+        let stamped = sim.ai.ai[2].got_diplo_message == 5_681;
+        assert_eq!(stamped, sim.rng.seed == before, "the refusal, or the coin");
+        assert_eq!(deal(&sim), [(0, 0), (0, 0)], "answered either way");
+        stamped
+    };
+    assert!(!refused(&|_| ()), "the coin is drawn");
+    assert!(refused(&|s| s.leaders.tribute[1].dip[2].treaty = 2));
+    assert!(refused(&|s| s.ai.ai[1].aggression[2] = 0));
+    assert!(refused(&|s| s.leaders.at_war[1][2] = true));
+    assert!(refused(&|s| s.leaders.at_war[2][1] = true));
+    assert!(refused(&|s| s.set_diplo(1, 2, 2)));
+    assert!(!refused(&|s| s.leaders.allied[1][2] = true), "one side allied");
+    assert!(refused(&|s| s.ai.lobby.rush_rules = 5));
+}
+
+/// **The coin** (`6c03e1`–`6c04df`): odd declares war, after the proposal
+/// is answered, and stamps nothing of its own; even is the refusal.
+#[test]
+fn an_odd_coin_declares_and_an_even_one_refuses() {
+    let mut sim = demanded();
+    sim.ai.ai[1].aggression[2] = 1;
+    sim.leaders.tribute[1].counteroffer[2] = 1;
+    let mut even = sim.clone();
+    next_draw(&mut sim, true);
+    sim.refuse_or_declare(1, 2);
+    assert!(sim.is_enemy(1, 2) && sim.is_enemy(2, 1));
+    assert_eq!(deal(&sim), [(0, 0), (0, 0)]);
+    assert_eq!(sim.ai.ai[2].got_diplo_message, 0, "not the refusal's stamp");
+
+    next_draw(&mut even, false);
+    let mut stream = even.rng.clone();
+    stream.roll();
+    even.refuse_or_declare(1, 2);
+    assert_eq!((even.diplos(1, 2), even.diplos(2, 1)), (1, 1));
+    assert_eq!(even.ai.ai[2].got_diplo_message, 5_681);
+    assert_eq!(even.leaders.tribute[1].counteroffer[2], 0);
+    assert_eq!(even.rng.seed, stream.seed, "one draw");
+}
