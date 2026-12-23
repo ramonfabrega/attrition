@@ -31,6 +31,9 @@ player 0's.
   whole. After the package: the box's length and caret, `mode` and `mode_data`.
 
     case  mode  whom  who  live  allies  muted  flags|key  line  bits  taunt  taunt_num  text  after  # stop
+
+`--beaten` in its place (item 5545) is 19 of those rows with leader 2 defeated
+as `Leader::defeat@006ecb00` leaves its flags: still seated, so still in `live`.
 """
 import os
 import re
@@ -85,14 +88,16 @@ def thunk(at, line, flags, leader):
     return [(at, code), (text, line.encode("utf-16-le") + b"\0\0")]
 
 
-def table(s, leaders, who, live, allies, muted):
-    """The pokes of one table: who is in the game, allied and muted."""
+def table(s, leaders, who, live, allies, muted, beaten=()):
+    """The pokes of one table: who is seated, allied, muted and defeated."""
     pokes = s.seat(who) + [(SOUND_PLAY, SOUND_STUB), (INIT_THREAD_NOTIFY, RET),
                            (s.package + 0x10, struct.pack("<h", 0)),
                            (s.game + NUM_NATIONS, struct.pack("<i", len(live)))]
     for k in range(8):
         rec = leaders + k * LEADER_SIZE
         flags = s.mem.u32(rec) & ~1 | (k in live)
+        if k in beaten:  # `Leader::defeat@006ecb00`: 2 cleared, 0x40 set, 1 as it was
+            flags = flags & ~2 | 0x40
         both = {who, *allies}
         pokes.append((rec, struct.pack("<I", flags)))
         pokes.append((rec + DIPLOS, struct.pack("<8i", *(2 if k in both and j in both else 0 for j in range(8)))))
@@ -144,6 +149,18 @@ def screen_cases():
         yield ("key", mode, 2, 0, (0, 1, 3), (1,), (), 0x0D, "hi")
 
 
+def beaten_cases():
+    """[`screen_cases`]'s row with leader 2 defeated (item 5545): the plain box, both screens, their Enter."""
+    four, plain = (0, 1, 2, 3), (0, (0, 1, 2, 3), (1,), ())
+    for mode in (0, 19, 20):
+        for flags in (0, 1, 2, 3, 4):
+            yield ("send", mode, 2, *plain, flags, "hi")
+    yield ("send", 0, -1, 0, four, (1, 2), (2, 3), 0, "hi")  # 5497a's, the defeated one muted
+    yield ("send", 0, -1, 0, four, (1, 2), (1, 3), 0, "hi")  # 5497a's, the defeated one the hearer
+    for mode in (20, 19):
+        yield ("key", mode, 2, *plain, 0x0D, "hi")
+
+
 def find_screens(s):
     """The packet's one object of each screen's class."""
     got = {}
@@ -171,7 +188,7 @@ def key_thunk(at, line, key, screen, edit):
     return [(at, code), (text, line.encode("utf-16-le") + b"\0\0")]
 
 
-def screen_rows(install, s, rig, leaders, at, out):
+def screen_rows(install, s, rig, leaders, at, out, cases, beaten=()):
     from attack_ground_keys import OPTIONS
     from panel_keys import MODE
     options = s.mem.u32(symbol(install, OPTIONS))
@@ -188,8 +205,8 @@ def screen_rows(install, s, rig, leaders, at, out):
         print(f"# mode {mode}: the screen {obj:08x}, its edit box {edits[mode]:08x} ({stop})")
         assert "returned" in stop and edits[mode], "no edit box"
     rows, bad = [], 0
-    for case, mode, whom, who, live, allies, muted, what, line in screen_cases():
-        pokes = table(s, leaders, who, live, allies, muted) + [
+    for case, mode, whom, who, live, allies, muted, what, line in cases:
+        pokes = table(s, leaders, who, live, allies, muted, beaten) + [
             # Bit 0x10 returns from `issue_chat` at once and 4 is the net's road: a live solo game has neither.
             (s.semaphore, bytes([s.held_semaphore & ~0x14])),
             (options + MODE, struct.pack("<ii", mode, whom)),
@@ -219,8 +236,8 @@ def screen_rows(install, s, rig, leaders, at, out):
 
 
 def main(argv):
-    screen = "--screen" in argv
-    argv = [a for a in argv if a != "--screen"]
+    screen, beaten = "--screen" in argv, "--beaten" in argv
+    argv = [a for a in argv if a not in ("--screen", "--beaten")]
     if len(argv) != 3:
         sys.exit(__doc__)
     install, packet, out = argv
@@ -230,8 +247,10 @@ def main(argv):
     rig = Rig(s)
     leaders = s.mem.u32(symbol(install, LEADERS))
     at = rig.step4.FRAME_STACK + 0x1000
+    if beaten:
+        return screen_rows(install, s, rig, leaders, at, out, beaten_cases(), (2,))
     if screen:
-        return screen_rows(install, s, rig, leaders, at, out)
+        return screen_rows(install, s, rig, leaders, at, out, screen_cases())
     rows, bad = [], 0
     for who, live, allies, muted in TABLES:
         pokes = table(s, leaders, who, live, allies, muted)

@@ -121,7 +121,7 @@ if [ -n "$BUILT" ] && [ -z "$SIM_LEFT" ]; then cargo test -q -p sim --lib -- --t
 # 5127, 5128 and 5130 named a packet their take had filed only after that
 # step had run, 34 to 48 minutes in. A booking gate runs them in its merge
 # pins. `tools/explore/test_guard_reflex.py` holds the line to the list.
-if [ -n "$BUILT" ] && [ -n "$RON_LANE" ]; then cargo test -q --release -p rondata --lib -- every_packet_is_wired_to_its_game_or_named diff::transfer:: lobby::tests::the_page_sets_every_lobby_on_disk the_rule_s_names_are_start_dumps_of_as_many_lobbies capture::readers::; fi
+if [ -n "$BUILT" ] && [ -n "$RON_LANE" ]; then cargo test -q --release -p rondata --lib -- every_packet_is_wired_to_its_game_or_named diff::transfer:: lobby::tests::the_page_sets_every_lobby_on_disk the_rule_s_names_are_start_dumps_of_as_many_lobbies the_names_of_every_capture_on_disk capture::readers::; fi
 # The item's filters, each against both crates (Loop 4040, the seventy-sixth
 # pass): this ran `-p sim` alone, so a filter whose tests live in `rondata` —
 # every render and diff item's — ran nothing and the reflex exited green. A

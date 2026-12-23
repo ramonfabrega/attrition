@@ -467,7 +467,8 @@ PAPERWORK_GUARDS = ('writers::', 'ledger::', 'docs_guard', 'the_handoff_s_')
 # are the worker's. `tools/explore/test_corpus_pins.py` holds every test
 # that lists the corpus to this set or to a list with its reason.
 CORPUS_PINS = ('diff::transfer::', 'lobby::tests::the_page_sets_every_lobby_on_disk',
-               'the_rule_s_names_are_start_dumps_of_as_many_lobbies')
+               'the_rule_s_names_are_start_dumps_of_as_many_lobbies',
+               'the_names_of_every_capture_on_disk')
 # **And the lister of raw opens** (the same pass, DECISIONS 178 §8): the
 # pass's own whole gate went red on it, 42 minutes in, for a test that
 # reads `docs/audit/rubric.tsv` and was not named in `READERS`. It reads
