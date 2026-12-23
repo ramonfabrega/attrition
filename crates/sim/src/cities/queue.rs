@@ -2223,6 +2223,11 @@ impl Sim {
         let Some(rec) = self.unit_record(t) else {
             return;
         };
+        if std::env::var_os("RON_P5587").is_some() && self.tables.tech_tree.is(t, 0x134, false) {
+            for u in self.units.iter().filter(|u| u.alive() && u.owner == who && u.ty.is_some_and(|t| self.tables.unit_types[t].type_index == 0x15f)) {
+                eprintln!("P5587 carrier {:?} frame {} who {who} type {t} o {} queued {}", std::thread::current().name(), self.frame, u.index, u.num_queued);
+            }
+        }
         crate::seam!(
             "carrier_queued",
             self.tables.tech_tree.is(t, 0x134, false)

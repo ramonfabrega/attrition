@@ -2108,6 +2108,7 @@ impl TechTree {
         // The Jet Fighter's arm (`6dccf4`-`6dcd5f`), ahead of `t`'s own count
         // and bit: no `has_tech`, no `has_preq` and no `type_eligible`.
         if let Some(bomber) = self.brings_jet_bomber(setup, p, t) {
+            if std::env::var_os("RON_P5587").is_some() { eprintln!("P5587 jet {:?} frame {frame} type {t} held309 {} obs308 {}", std::thread::current().name(), p.tech[bomber], p.obs[self.roles.fighter_bombers.unwrap()[0]]); }
             self.gain(setup, p, bomber, frame, out, depth + 1);
         }
         // 2. Counters, only on a first gain.
