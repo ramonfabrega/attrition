@@ -636,8 +636,8 @@ fn a_decoy_s_blow_takes_the_object_attack_not_the_citizen_s() {
 
 /// **A land object's blow on an intruder that is not on land is doubled**
 /// (item 5572, `docs/COMBAT.md` §6 step 14, `docs/RECGAME.md` §226):
-/// `get_damage` reads the target's `unit_masks & 0x400000`, the peace arm of attrition's bit ([`crate::Unit::ignores_supply`]). Row
-/// 2025's Dutch Merchant `1/70` (`TypeIndex` 62, attack 130) strikes the
+/// `get_damage` reads the target's `unit_masks & 0x400000`, the peace arm
+/// of attrition's bit ([`crate::Unit::ignores_supply`]). Row 2025's Dutch Merchant `1/70` (`TypeIndex` 62, attack 130) strikes the
 /// Transport Helicopter `2/22` (311, armour 1) at 25 % on 7827 for 5, where
 /// `target_side` wrote the bit false for every unit and the blow was 2. The
 /// types are the row's own columns. Made to fail with the bit dropped.
