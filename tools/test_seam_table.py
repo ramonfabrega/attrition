@@ -49,6 +49,14 @@ class Missing(unittest.TestCase):
         self.assertIn('eighteenth', walked)
         self.assertGreaterEqual(len(walked), 18)
 
+    def test_a_hyphenated_battery_is_a_walk_too(self):
+        # The pass of 2026-12-23, second (builder P): the matcher took `\w+`
+        # and read 21 of the 39 walks, so a missing file of the twenty-first
+        # to the thirty-ninth would have gone unnamed.
+        source = 'count_battery(&TWENTY_FIRST, "twenty-first")\ncount_battery(&FIRST, "first")\n'
+        self.assertEqual(seam_table.walked(source), ['twenty-first', 'first'])
+        self.assertIn('thirty-ninth', seam_table.walked(seam_table.SOURCE.read_text()))
+
 
 if __name__ == '__main__':
     unittest.main()

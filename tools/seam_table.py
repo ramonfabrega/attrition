@@ -26,7 +26,8 @@ ROW = re.compile(r'^row (\d+) run\w+: \d+ states, (?:first parting state (\d+)|w
 HOOK = re.compile(r'^\s+([<=>])\s+(\d+)\s+(\d+)\s+(\S+)$')
 REACH = 100
 SOURCE = Path(__file__).resolve().parents[1] / 'crates/rondata/src/diff/held_seams.rs'
-WALKED = re.compile(r'count_battery\(&\w+, "(\w+)"\)')
+# `[\w-]+`: the twenty-first on are hyphenated, and `\w+` read 21 of 39.
+WALKED = re.compile(r'count_battery\(&\w+, "([\w-]+)"\)')
 
 
 def walked(source):
