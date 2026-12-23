@@ -1501,26 +1501,14 @@ pub(crate) const THIRTY_EIGHTH_SCORES: [Option<super::held_out::FirstScore>; 8] 
         // draw no scout ring and its queue is cleaned from its end. Item 5536:
         // 13,855 -> 17,958, `items` whole and over on no frame, as the original:
         // a defeated leader's units count in the production value, and nine
-        // more of a computer's walks ask the seat and not the defeat. The next
-        // parting is a draw count: who 2's Fortress (445) on tick 17,957
-        // spends four at `produce_building+0x1805`, the original one.
+        // more of a computer's walks ask the seat and not the defeat. Item
+        // 5544: 17,958 -> none. The placement's city and Fort spacing ask the
+        // seat too: who 2's Fortress (445) on tick 17,957 is refused on three
+        // of its four centres by defeated leader 7's standing city.
         moved: Some(super::held_out::Score {
             states: 24001,
-            agreed: [
-                17958, 17966, 24001, 18643, 17989, 18009, 17958, 17976, 17988, 24001, 18444, 17964,
-            ],
-            first: &[
-                ("units", (17958, Some(120743900), 1917872144)),
-                ("builds", (17965, Some(2028668123), 2845836508)),
-                ("ammo", (17959, Some(2828220858), 1016149982)),
-                ("deaths", (17989, Some(1682391076), 765931953)),
-                ("groups", (17990, Some(3432085863), 4191452752)),
-                ("guys", (17958, Some(1653294849), 58083125)),
-                ("leaders", (17976, Some(2948097952), 3176557079)),
-                ("cities", (17980, Some(3607171783), 3227062975)),
-                ("goods", (18147, Some(3517736992), 930834496)),
-                ("world", (17964, Some(3283646250), 1176008118)),
-            ],
+            agreed: [24001; 12],
+            first: &[],
             over: None,
         }),
     }),

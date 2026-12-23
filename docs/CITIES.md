@@ -359,7 +359,7 @@ is the territory owner (`docs/ATTRITION.md`); `+0x4 region`; `+0x14 was_seen`.
 (tx, ty) = tile_corner(x, y)
 if is_city and who ≥ 0: for each active leader i == who or allied:
     if leaders[who].leader_flags & 4 (human) and frame − 75 < leaders[i].lost_city_stamp and not editor:
-        return BLOCKED_LOST_CITY (0x2d)                     # a 75-frame grace after you or an ally lost a city
+        return BLOCKED_LOST_CITY (0x2d)                     # a 75-frame grace after you or an ally (a defeated one too, `:57`) lost a city
 first = 0; unseen = 0
 for each footprint tile: r = blocked_tcoord(u, v, who, exclude_o)
     OFF_MAP (0x22) → return it
@@ -456,7 +456,7 @@ loaded the way `TRANSPORT_BONUS`'s prerequisite already was
 5177, so no capture before run63's window reached the difference — and the
 frame it moved is East Indies' word, 5592 → 5669 (`docs/SCOUT.md` §11.1).
 
-**2.6.2 City spacing** (`is_city`): for every active leader `i`:
+**2.6.2 City spacing** (`is_city`): for every seated leader `i` (`leader_flags & 1`: a defeated one too, item 5544):
 
 ```
 spacing = CITY_SPACING (24)
@@ -499,14 +499,24 @@ So the boundary sits exactly between 24 and 25: `CITY_SPACING` is 24 and the
 compare is `≤`. The reading is confirmed, including that the blocked distance
 is the constant itself rather than one less.
 
-**2.6.3 Fort spacing** (`is_fort`): for every other active leader `i`: `s =
+**2.6.3 Fort spacing** (`is_fort`): for every other seated leader `i` (a defeated one too): `s =
 FORT_SPACING` (12) for self/ally, `FORT_TO_ENEMY_CITY_SPACING` (32) otherwise;
 their started unbuilt cities and (if `reg_cities[reg]`) built cities in the
-region within `s` → `FORT_CITY_DISTANCE 0x16`. Then for every active leader
+region within `s` → `FORT_CITY_DISTANCE 0x16`. Then for every seated leader
 including `who`: unbuilt forts (others' started; own all but `exclude_o`) and
 built forts within `FORT_SPACING` → `FORT_DISTANCE 0x15` (own) / `0x16` — the built forts
 **without a region test** (the cities above have one). **Own cities are not
-checked against a new fort.**
+checked against a new fort.** The seat test is diff-backed (item 5544): row
+2020's Fortress of who 2 on tick 17,957, corner (8, 192), with leader 7
+defeated and its city at tile (32, 216) standing. Run2875 draws once and ours
+drew four times; the city refuses the three centres within 32 tiles:
+
+| centre | ours, leader 7 skipped | ours, built |
+|---|---|---|
+| (2016, 37344), where both sides build | clear | clear |
+| (2016, 37536) | clear | `0x16` |
+| (2208, 37344) | clear | `0x16` |
+| (2208, 37536) | clear | `0x16` |
 
 **2.6.4 Must belong to a city** (`build_flags & 0x10` clear):
 

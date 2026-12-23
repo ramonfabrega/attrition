@@ -8744,8 +8744,9 @@ the listing:
   jump table at `0067e57c`, read from the PE), the object's vslot `+0x48`,
   `is_seen(who, 0)`; the distance is `vector_dist` of the object's own
   point from the city's (`65c84f`..`65c88b`), the walk the circle of
-  `(range + 0x2ff) / 0x300` cells' chains under ten and every live
-  leader's objects at ten or more. Diff-backed by the 2017 sample: computer
+  `(range + 0x2ff) / 0x300` cells' chains under ten and every seated
+  leader's objects at ten or more (`find:84`, `leader_flags & 1`: a defeated
+  leader's too, item 5544). Diff-backed by the 2017 sample: computer
   0's Village `0/2000` held its Citizens inside from its bell until 7020,
   `(7020 + 100 + 2000) % 60 == 0`, when theirs emptied it (run1786 on
   7021: `city_flags` 0x59 → 0x19, the leader's `0x2000000`, the garrison
