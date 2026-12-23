@@ -46,7 +46,7 @@ pub fn chosen(input: &Input, view: &View, px: i32, py: i32) -> i32 {
     if input.selection.is_empty() || input.building || input.mods.ctrl {
         return MAIN;
     }
-    match view.target(input.player, px, py) {
+    match view.target(input.eyes(), px, py) {
         Some(Hit::Enemy { id, .. }) if view.attacks(&input.selection) => reach(input, view, id),
         None if gathers(view, &input.selection) => resource(input, view, px, py),
         _ => MAIN,
@@ -574,7 +574,7 @@ mod tests {
             input.selection = sel.iter().map(|&o| ObjId { who: 0, o }).collect();
             let (px, py) = pixel(e);
             assert_eq!(
-                v.target(0, px, py),
+                v.target(crate::input::Eyes::fogged(0), px, py),
                 Some(Hit::Enemy {
                     id: ObjId { who: 1, o: e },
                     unit: true
