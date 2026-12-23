@@ -17,6 +17,20 @@ impl Capture {
         let bytes = std::fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))?;
         let r: Value =
             serde_json::from_slice(&bytes).map_err(|e| format!("{}: {e}", path.display()))?;
+        // The runner's own receipt is a list, one entry a map; each map's
+        // capture has its receipt in `map-<style>` beside it.
+        if let Some(runs) = r.as_array() {
+            let maps: Vec<_> = runs
+                .iter()
+                .map(|m| dir.join(format!("map-{}", m["map_requested"])))
+                .map(|m| m.display().to_string())
+                .collect();
+            return Err(format!(
+                "{} is a run's top directory: pass its map directory, {}",
+                dir.display(),
+                maps.join(" or ")
+            ));
+        }
         if r["success"] != true
             || r["exit_code"] != 0
             || r["lifecycle_verified"] != true

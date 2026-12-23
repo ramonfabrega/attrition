@@ -16,6 +16,12 @@
 # A scoped gate's `Freeze:` line follows them the same way.
 export PATH=$HOME/.cargo/bin:$HOME/.bun/bin:/opt/homebrew/bin:$PATH
 if [ $# -lt 2 ]; then echo "usage: gate_run.sh <sha> <log> [gate flags…]" >&2; exit 64; fi
+# **A lane's gate is not run here** (2026-12-22): this holds the gate tree's
+# lock for the whole run, and a booking gate waited behind one.
+if (( ${argv[(I)--lane]} > 2 )); then
+  echo "gate exit 90 (a lane gates in its own tree: python3 tools/release_gate.py <install> --test-threads 4 --lane --tests <filters>)" | tee "$2" >&2
+  exit 90
+fi
 # **One gate at a time on the gate tree** (the tranche of 2026-12-11): a
 # second gate_run checks out its own commit there and rebuilds `target/`
 # under the first one's test binaries. The 5183 booking gate began at

@@ -934,5 +934,145 @@ class TheBookingIsItsCommit(unittest.TestCase):
         self.assertIn('--message', step)
 
 
+
+class TheReadingsLedger(unittest.TestCase):
+    """Gate-5525's red: the driver struck a row, reworded the count's
+    sentence, and the ledger's own test read it at the offline step."""
+
+    git, run_book = TheBookingIsItsCommit.git, TheBookingIsItsCommit.run_book
+
+    def setUp(self):
+        TheBookingIsItsCommit.setUp(self)
+        self.ledger = self.repo / book.READINGS[0]
+        self.ledger.parent.mkdir(parents=True)
+        self.ledger.write_text('# L\n\n- **A-1 / a mark** \u2014 RATIFIED. Read at: fight (0x00500100). early.\n\n'
+                               '## Counts\n\n**1 open at the pass of today**\n')
+        for rel in book.READINGS[1:]:
+            (self.repo / rel).write_text((book.ROOT / rel).read_text())
+        self.git('add', '-A')
+        self.git('commit', '-q', '-m', 'Book 4700: the ledger')
+
+    def strike(self, count):
+        text = self.ledger.read_text().replace('RATIFIED', 'BUILT `abc` (4728)')
+        self.ledger.write_text(text.replace('**1 open at the pass of today**', count))
+
+    def test_a_reworded_count_is_refused_and_the_failing_line_quoted(self):
+        self.strike('**none is open since the pass of today**')
+        code, said = self.run_book('--check')
+        self.assertEqual(code, 2, said)
+        self.assertIn('FAIL: test_the_repository_s_ledger_states_the_count_the_tool_parses', said)
+        self.assertIn('AssertionError: unexpectedly None', said)
+
+    def test_a_strike_a_merge_brought_is_the_booking_s_too_and_ends_with_it(self):
+        self.strike('**1 open at the pass of today**')
+        self.git('commit', '-qam', 'Merge a lane')
+        code, said = self.run_book('--check')
+        self.assertEqual(code, 2, said)
+        self.assertIn('AssertionError: 1 != 0', said)
+        self.assertEqual(self.run_book('--check', '--rev', 'HEAD')[0], 2)
+        self.assertEqual(self.run_book('--check', '--rev', 'HEAD^')[0], 0)
+
+    def test_a_right_strike_books_and_a_still_ledger_runs_nothing(self):
+        self.strike('**0 open at the pass of today**')
+        self.assertEqual(self.run_book('--check')[0], 0)
+        self.git('checkout', '-q', '--', '.')
+        (self.repo / book.READINGS[2]).write_text('raise SystemExit(1)\n')
+        self.assertEqual(self.run_book('--check')[0], 0)
+
+    def test_book_5525_as_it_was_committed_is_refused(self):
+        if not git_has('2babc5ad8'):
+            self.skipTest('the tranche of 2026-12-22 is not in this clone')
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err), contextlib.redirect_stdout(io.StringIO()):
+            code = book.main(['--check', '--rev', '2babc5ad8'])
+        self.assertEqual(code, 2, err.getvalue())
+        self.assertIn('states_the_count_the_tool_parses', err.getvalue())
+
+
+
+HELD_OUT_RS = """pub(crate) const SPENT: &[&Battery] = &[
+    &FIRST,
+    &super::held_thirty_seventh::THIRTY_SEVENTH, // closed
+];
+pub(crate) const WHOLE_AS_FOUND: &[&Battery] =
+    &[&FIFTEENTH, &super::held_thirty_sixth::THIRTY_SIXTH];
+"""
+
+
+class AFoldSaysItsList(unittest.TestCase):
+    """Gate-5539's red: the driver folded the thirty-eighth onto `Parity:`,
+    and the pin of the handlers a scored game enters was nobody's to ask."""
+
+    git, run_book = TheBookingIsItsCommit.git, TheBookingIsItsCommit.run_book
+    LIST = ('SPENT', '`Parity:`', 'order-handlers.tsv', 'ENTERED', book.HANDLERS_TEST)
+
+    def setUp(self):
+        TheBookingIsItsCommit.setUp(self)
+        self.ran, self.verdict = [], (0, 'test result: ok. 1 passed')
+        fake = mock.patch.object(book, 'run_handlers', lambda root: self.ran.append(root) or self.verdict)
+        fake.start()
+        self.addCleanup(fake.stop)
+        self.held = self.repo / book.HELD_OUT_RS
+        self.held.write_text(HELD_OUT_RS)
+        self.git('add', '-A')
+        self.git('commit', '-q', '-m', 'Book 4700: the batteries')
+
+    def add(self, after, name):
+        self.held.write_text(self.held.read_text().replace(after, f'{after}\n    &super::held::{name},'))
+
+    def test_a_battery_that_joins_spent_prints_the_list(self):
+        self.add('// closed', 'THIRTY_EIGHTH')
+        for _ in ('in the tree', 'by a merge'):
+            code, said = self.run_book('--check')
+            self.assertEqual(code, 0, said)
+            self.assertIn('THIRTY_EIGHTH folds onto the headline', said)
+            for part in self.LIST:
+                self.assertIn(part, said)
+            self.git('commit', '-qa', '--allow-empty', '-m', 'Merge a lane')
+        self.assertEqual(len(self.ran), 2)
+        # The test passes by skipping where the digest is not on the machine.
+        self.verdict = (0, 'skipping: no ~/ron-golden/order-handlers.tsv\ntest result: ok. 1 passed')
+        self.assertIn('skipping: no ~/ron-golden', self.run_book('--check')[1])
+        self.ran.pop()
+        # A commit is not the tree the test would run in.
+        self.assertIn('folds onto', self.run_book('--check', '--rev', 'HEAD^')[1])
+        self.git('commit', '-q', '--allow-empty', '-m', 'Book 4701: the fold')
+        self.assertNotIn('folds onto', self.run_book('--check')[1])
+        self.assertEqual(len(self.ran), 2)
+
+    def test_a_red_pin_refuses_and_its_line_is_quoted(self):
+        # The test's own words with the thirty-eighth off `SPENT`.
+        self.verdict = (101, "test x ... FAILED\n\nthread 'x' (7) panicked at crates/rondata/src/diff/handlers.rs:293:5:\n"
+                             'assertion `left == right` failed: the entered handlers moved: re-pin ENTERED\n  left: []\n')
+        self.add('// closed', 'THIRTY_EIGHTH')
+        code, said = self.run_book('--check')
+        self.assertEqual(code, 2, said)
+        self.assertIn('handlers.rs:293:5: assertion `left == right` failed: the entered handlers moved: re-pin', said)
+
+    def test_a_booking_that_folds_prints_it_too_and_whole_as_found_is_a_fold(self):
+        self.add('&FIFTEENTH,', 'THIRTY_NINTH')
+        code, said = self.run_book('4723', '--with', str(self.new), '-m', 'Book 4723: the fold')
+        self.assertEqual(code, 0, said)
+        self.assertIn('THIRTY_NINTH folds onto the headline', said)
+        self.assertEqual(self.ran, [])
+
+    def test_a_battery_that_moves_list_or_another_edit_is_no_fold(self):
+        self.held.write_text(HELD_OUT_RS.replace('&FIFTEENTH, ', '').replace('&FIRST,', '&FIRST, &FIFTEENTH,'))
+        self.assertNotIn('folds onto', self.run_book('--check')[1])
+
+    def test_a_list_it_cannot_read_refuses(self):
+        self.held.write_text(HELD_OUT_RS.replace('const SPENT:', 'const GONE:'))
+        code, said = self.run_book('--check')
+        self.assertEqual(code, 2, said)
+        self.assertIn('cannot read SPENT', said)
+
+    def test_the_fold_of_5539_is_seen_and_the_tree_s_names_stand(self):
+        for rel, name in ((book.HANDLERS_RS, f'fn {book.HANDLERS_TEST}('), (book.HANDLERS_RS, 'const ENTERED:')):
+            self.assertIn(name, (book.ROOT / rel).read_text())
+        if git_has('ef76e45bc'):
+            self.assertEqual(book.folds(book.Tree(rev='ef76e45bc')), ['THIRTY_EIGHTH'])
+            self.assertEqual(book.folds(book.Tree(rev='193ca2ab3')), [])
+
+
 if __name__ == '__main__':
     unittest.main()

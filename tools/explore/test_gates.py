@@ -474,6 +474,28 @@ class TheLastGreenGate(unittest.TestCase):
                              cwd=repo, capture_output=True, text=True, env=env)
         return out.returncode, out.stdout.strip(), (log.read_text() if log.exists() else '')
 
+    def test_a_lane_s_gate_is_refused_before_the_gate_tree_s_lock(self):
+        # 2026-12-22: a lane's gate run through here held the lock, and
+        # gate-5536 waited behind it. The refusal precedes the lock, so it
+        # is asked without `GATE_RUN_PRINT_FLAGS`, which skips it too; the
+        # repository is no checkout of ours, so nothing past it could run.
+        import subprocess
+        with tempfile.TemporaryDirectory() as d:
+            tools = Path(d) / 'tools'
+            tools.mkdir()
+            (tools / 'gate_run.sh').write_text((ROOT / 'tools' / 'gate_run.sh').read_text())
+            self.git(d, 'init', '-q')
+            self.git(d, 'commit', '-q', '--allow-empty', '-m', 'c')
+            log = Path(d) / 'gate-lane.log'
+            env = {k: v for k, v in os.environ.items() if not k.startswith('GATE_RUN')}
+            out = subprocess.run(['zsh', str(tools / 'gate_run.sh'), 'HEAD', str(log), '--lane', '--tests', 'ai::'],
+                                 cwd=d, capture_output=True, text=True, env=env)
+            self.assertEqual(out.returncode, 90, out.stderr)
+            self.assertFalse((Path(d) / '.git' / 'gate-run.lock').exists())
+            for said in (out.stderr, log.read_text()):
+                self.assertIn('gate exit 90', said)
+                self.assertIn('python3 tools/release_gate.py <install> --test-threads 4 --lane --tests <filters>', said)
+
     def test_scope_last_is_the_last_green_gate_s_commit_and_a_stranger_is_refused(self):
         with tempfile.TemporaryDirectory() as repo, tempfile.TemporaryDirectory() as logs:
             self.git(repo, 'init', '-q')

@@ -88,6 +88,20 @@ also holds:
   reads it: compared whole, or parsed where the guard parses (`Scoreboard:`,
   `Mapgen:`, `Endpoint`, `Play:`, and `Hud:` by its clauses' prefixes).
 
+**And the readings' ledger's own test** (the pass of 2026-12-22, third).
+Book 5525 struck a row of the ledger and reworded its count's sentence, and
+its gate went red at the offline step (`2babc5ad8`, mended by hand). So where
+the ledger moved since the last booking, committed or not, the tree's
+`test_ledger.py` runs on the tree's ledger, and its red refuses.
+
+**And a fold's list** (the same pass). Folding a battery onto the headline
+owes a pin in `diff/handlers.rs` that nothing asked for (gate-5539 red). A
+battery that joined `SPENT` or `WHOLE_AS_FOUND` since the last booking
+prints the four places a fold writes, and `--check` on the working tree runs
+the test that reads the last two and refuses on its red (53 s after a merge
+of the simulation, 113 s in a cold tree, and the host budget's wait). A
+booking and `--rev` print the command alone.
+
 Every bound and pin is read from the Rust that defines it, by `Tree.const`,
 never copied here, and every guard's word from the guard's own source; one
 that cannot be read refuses the booking rather than falling back to a
@@ -138,6 +152,7 @@ import re
 import shlex
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -428,6 +443,7 @@ class Tree:
     def __init__(self, root=ROOT, rev=None):
         self.root, self.rev = Path(root), rev
         self.texts = {}
+        self.since = False  # `base`, once asked
         self.cited = []  # every constant read, `NAME (file:line)`, the ones it names first
         self.notes = []  # what a check could not read and so did not hold, said on every run
 
@@ -448,6 +464,28 @@ class Tree:
                     raise Refused(f'cannot read {rel}{self.where()}: {got.stderr.strip()}')
                 self.texts[rel] = got.stdout
         return self.texts[rel]
+
+    def base(self):
+        """The commit this booking is read against: the newest `Book …` on
+        the first parents before it (a merge since then is this booking's
+        landing), or the commit before it where there is none; None where
+        `root` is no repository, so nothing says what moved."""
+        if self.since is False:
+            tip = 'HEAD' if self.rev is None else f'{self.rev}^'
+            got = git(self.root, 'log', '--first-parent', '-400', '--format=%H %s', tip)
+            rows = [line.split(' ', 1) for line in got.stdout.splitlines()] if got.returncode == 0 else []
+            self.since = next((sha for sha, subject in rows if subject.startswith('Book ')),
+                              rows[0][0] if rows else None)
+        return self.since
+
+    def moved(self, rel):
+        """Whether `rel` changed since `base`, in a commit or in the tree."""
+        if self.base() is None:
+            return False
+        got = git(self.root, 'diff', '--quiet', self.base(), *([self.rev] if self.rev else []), '--', rel)
+        if got.returncode not in (0, 1):
+            raise Refused(f'cannot diff {rel} against {self.base()[:9]}: {got.stderr.strip()}')
+        return got.returncode == 1
 
     def const(self, rel, name, seen=()):
         """`(value, 'file:line')` of `const NAME` in `rel`, its expression
@@ -1015,7 +1053,7 @@ def run_refusals(text, tree):
         line = text.count('\n', 0, m.start()) + 1 if m else '?'
         out.append(f'docs/QUEUE.md:{line} names run{n}, and {RUNS_MD}{tree.where()} files no `## run{n}` section: '
                    f'queueledger.py\'s unfiled_runs ({at}) reds the gate\'s pins step. Say it is to come where it '
-                   f'is named (`run{n} reserved`, `the next run {n}`), or file it')
+                   f'is named (`run{n} reserved`, `the next run {n}`, `run{n} is <a live item>\'s`), or file it')
     return out
 
 
@@ -1336,13 +1374,92 @@ def export_refusals(text, tree):
             f'`{ours}::…`)' for n, item, i in item_texts(text) for name in unknown_functions(item, known, ours)]
 
 
+# ---- the readings' ledger (the pass of 2026-12-22, third) ----
+
+READINGS = ('docs/audit/2026-11-28-readings-1128.md', 'tools/ledger.py', 'tools/explore/test_ledger.py')
+
+
+def ledger_refusals(tree):
+    """`test_ledger.py` on the tree's own ledger, where the ledger moved
+    since the last booking: its three files are written to a directory of
+    their own, so a commit is tested as itself."""
+    doc, _, test = READINGS
+    if not tree.moved(doc):
+        return []
+    with tempfile.TemporaryDirectory() as d:
+        for rel in READINGS:
+            (Path(d) / rel).parent.mkdir(parents=True, exist_ok=True)
+            (Path(d) / rel).write_text(tree.read(rel))
+        got = subprocess.run([sys.executable, str(Path(d) / test)], capture_output=True, text=True)
+    if got.returncode == 0:
+        return []
+    said = [line for line in got.stderr.splitlines() if line.strip()]
+    names = [line for line in said if line.startswith(('FAIL: ', 'ERROR: '))]
+    why = [line for line in said if re.match(r'[\w.]*(?:Error|Exception)\b', line)] or said[-1:]
+    return [f'{doc}{tree.where()} moved since {tree.base()[:9]} and its own test is red ({test}, the gate\'s offline '
+            f'step): {"; ".join(names)}: {"; ".join(why)}']
+
+
+# ---- a fold's list (the same pass) ----
+
+HELD_OUT_RS = 'crates/rondata/src/diff/held_out.rs'
+HANDLERS_RS = 'crates/rondata/src/diff/handlers.rs'
+HANDLERS_TEST = 'the_handlers_a_scored_game_enters_are_the_pinned_ones'
+HANDLERS_COMMAND = ('zsh', 'tools/check.sh', 'test', '--release', '-p', 'rondata', '--', HANDLERS_TEST, '--nocapture')
+
+
+def folded(tree):
+    """The names on `held_out.rs`' `SPENT` and `WHOLE_AS_FOUND`, which its
+    `folded()` chains: the batteries the headline counts."""
+    text, out = re.sub(r'//[^\n]*', '', tree.read(HELD_OUT_RS)), []
+    for name in ('SPENT', 'WHOLE_AS_FOUND'):
+        found = re.findall(r'\bconst ' + name + r':\s*&\[&Battery\]\s*=\s*&\[([^\]]*)\];', text)
+        if len(found) != 1:
+            raise Refused(f'cannot read {name} from {HELD_OUT_RS}{tree.where()}: {len(found)} found')
+        out += [e.strip().lstrip('&').rsplit('::', 1)[-1] for e in found[0].split(',') if e.strip()]
+    return out
+
+
+def folds(tree):
+    """The batteries that joined the headline since the last booking."""
+    if not tree.moved(HELD_OUT_RS):
+        return []
+    was = folded(Tree(tree.root, tree.base()))
+    return [name for name in folded(tree) if name not in was]
+
+
+def fold_list(names):
+    return (f'{", ".join(names)} folds onto the headline, and a fold is four writes: SPENT (or WHOLE_AS_FOUND) in '
+            f'{HELD_OUT_RS}; the queue\'s `Parity:` line; ~/ron-golden/order-handlers.tsv (tools/trace/handlers.py, '
+            f'where a take is owed); the pin ENTERED in {HANDLERS_RS}, which '
+            f'`{" ".join(HANDLERS_COMMAND)}` reads')
+
+
+def run_handlers(root):
+    """`(exit, output)` of the pin's test in the tree at `root`."""
+    got = subprocess.run(HANDLERS_COMMAND, cwd=root, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    return got.returncode, got.stdout
+
+
+def fold_refusals(tree):
+    code, said = run_handlers(tree.root)
+    lines = [line.strip() for line in said.splitlines() if line.strip()]
+    if code == 0:
+        tree.notes += [line for line in lines if line.startswith('skipping: ')]
+        return []
+    at = next((i for i, line in enumerate(lines) if ' panicked at ' in line), None)
+    why = ' '.join(lines[at:at + 2]) if at is not None else (lines or ['no output'])[-1]
+    return [f'the fold\'s pin is owed: {HANDLERS_TEST} exited {code}: {why[:600]}']
+
+
 def refusals(text, tree):
     """What the paperwork guards would refuse in the queue `text`, against
     the bounds and pins `tree` holds: `[]` when nothing. Raises `Refused`
     when a bound or pin cannot be read."""
     return (item_refusals(text, tree) + byte_refusals(text, tree) + line_refusals(text, tree)
             + fidelity_refusals(text, tree) + run_refusals(text, tree) + merge_pin_refusals(text, tree)
-            + decision_refusals(tree) + capture_refusals(text, tree) + export_refusals(text, tree))
+            + decision_refusals(tree) + capture_refusals(text, tree) + export_refusals(text, tree)
+            + ledger_refusals(tree))
 
 
 def git(cwd, *argv):
@@ -1431,6 +1548,11 @@ def main(argv=None):
             out = book(out, args.old[0], args.successors.read_text() if args.successors else '',
                        args.after, args.before, args.line)
         problems = refusals(out, tree)
+        joined = folds(tree)
+        if joined:
+            print(f'book.py: {fold_list(joined)}', file=sys.stderr, flush=True)
+            if args.check and not args.rev:
+                problems += fold_refusals(tree)
     except (Refused, OSError) as e:
         print(f'book.py refuses: {e}', file=sys.stderr)
         if not args.check:
