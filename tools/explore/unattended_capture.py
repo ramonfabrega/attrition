@@ -849,16 +849,25 @@ PS = '/bin/ps'
 SAMPLE = '/usr/bin/sample'
 LSOF = '/usr/sbin/lsof'
 LS = '/bin/ls'
+# Wine's launcher, as the first word of its command line.
+WINE_START = re.compile(r'^(?:\S*[\\/])?start\.exe(?:\s|$)', re.I)
 STALL_SAMPLE_SECONDS = 5
 STALL_LIST_SECONDS = 5
 DEFAULT_RECORDED_GAMES = Path.home() / 'Documents/My Games/Rise of Nations/Recorded Games'
 
 
+def wine_path(path):
+    """A unix path as the game's own process carries it."""
+    return 'Z:' + str(path).replace('/', '\\')
+
+
 def stalled_game_pids(output, pgid=None, run=None):
     """PIDs of the stalled `riseofnations_trace.exe` for `output` (DECISIONS
-    209 §1). Prefers the process whose command line names this take's own
-    executable, then any `riseofnations_trace.exe` in `pgid` (or anywhere on
-    the host if Wine detached), then live children in `pgid`."""
+    209 §1). The game's own process names its executable by the `Z:` path;
+    the unix path is on the lines of the runner's shell (`pgid`) and of
+    Wine's `start.exe`, which wait and are never the game (run2877). Then
+    the unix path, any `riseofnations_trace.exe` in `pgid`, any on the host
+    if Wine detached, and live children in `pgid`."""
     run = run or subprocess.run
     exe = str(Path(output) / 'riseofnations_trace.exe')
     try:
@@ -866,35 +875,37 @@ def stalled_game_pids(output, pgid=None, run=None):
                    errors='replace', timeout=5)
     except (OSError, subprocess.SubprocessError):
         return []
-    exact, in_pgid_exe, any_exe, in_pgid_child = [], [], [], []
+    windows, exact, in_pgid_exe, any_exe, in_pgid_child = [], [], [], [], []
     for line in str(proc.stdout or '').splitlines():
         parts = line.strip().split(None, 2)
         if len(parts) < 3 or not parts[0].isdigit() or not parts[1].isdigit():
             continue
         pid, pgrp, cmd = int(parts[0]), int(parts[1]), parts[2]
-        if exe in cmd:
+        if pid == pgid or WINE_START.search(cmd):
+            continue
+        if wine_path(exe) in cmd:
+            windows.append(pid)
+        elif exe in cmd:
             exact.append(pid)
         elif 'riseofnations_trace.exe' in cmd:
             if pgid and pgrp == pgid:
                 in_pgid_exe.append(pid)
             any_exe.append(pid)
-        elif pgid and pgrp == pgid and pid != pgid:
+        elif pgid and pgrp == pgid:
             in_pgid_child.append(pid)
-    return exact or in_pgid_exe or any_exe or in_pgid_child
+    return windows or exact or in_pgid_exe or any_exe or in_pgid_child
 
 
 def sample_stalled_game(output, tag, pgid=None, *, recorded_games=None, run=None):
     """Sample a game stalled before frame 0 before killing it (DECISIONS 209 §1;
-    docs/ORACLE.md, "A stall before the window"): `sample <pid> 5`,
-    `lsof -p <pid>`, and a 5 s bounded listing of the recorded games folder,
+    docs/ORACLE.md, "A stall before the window"): `sample <pid> 5` of every
+    match, `lsof -p` of them all, and a 5 s bounded listing of the recorded games folder,
     each written to a file in `output` and named in the receipt."""
     run = run or subprocess.run
     output = Path(output)
     pids = stalled_game_pids(output, pgid=pgid, run=run)
-    sample_name = f'{tag}-sample.txt'
     lsof_name = f'{tag}-lsof.txt'
     rec_name = f'{tag}-recorded-games.txt'
-    sample_path = output / sample_name
     lsof_path = output / lsof_name
     rec_path = output / rec_name
 
@@ -902,20 +913,26 @@ def sample_stalled_game(output, tag, pgid=None, *, recorded_games=None, run=None
         body = (str(proc.stdout or '') + str(proc.stderr or ''))
         path.write_text(body or f'(exit {proc.returncode}, no output)\n')
 
-    if pids:
+    def sampled(pid):
+        name = f'{tag}-sample-{pid}.txt'
+        path = output / name
+        record = {'file': name, 'pid': pid, 'exit_code': None, 'timed_out': False}
         try:
-            proc = run([SAMPLE, str(pids[0]), str(STALL_SAMPLE_SECONDS), '-file', str(sample_path)],
+            proc = run([SAMPLE, str(pid), str(STALL_SAMPLE_SECONDS), '-file', str(path)],
                        capture_output=True, text=True, errors='replace', timeout=STALL_SAMPLE_SECONDS + 15)
-            if not sample_path.is_file():
-                write_output(sample_path, proc)
-            sample_rec = {'file': sample_name, 'pid': pids[0], 'exit_code': proc.returncode, 'timed_out': False}
+            if not path.is_file():
+                write_output(path, proc)
+            record['exit_code'] = proc.returncode
         except subprocess.TimeoutExpired:
-            sample_path.write_text(f'timed out after {STALL_SAMPLE_SECONDS + 15} s sampling pid {pids[0]}\n')
-            sample_rec = {'file': sample_name, 'pid': pids[0], 'exit_code': None, 'timed_out': True}
+            path.write_text(f'timed out after {STALL_SAMPLE_SECONDS + 15} s sampling pid {pid}\n')
+            record['timed_out'] = True
         except OSError as exc:
-            sample_path.write_text(f'{type(exc).__name__}: {exc}\n')
-            sample_rec = {'file': sample_name, 'pid': pids[0], 'exit_code': None, 'timed_out': False,
-                          'error': f'{type(exc).__name__}: {exc}'}
+            record['error'] = f'{type(exc).__name__}: {exc}'
+            path.write_text(record['error'] + '\n')
+        return record
+
+    if pids:
+        sample_rec = [sampled(pid) for pid in pids]
         try:
             proc = run([LSOF, '-p', ','.join(str(p) for p in pids)],
                        capture_output=True, text=True, errors='replace', timeout=10)
@@ -929,9 +946,10 @@ def sample_stalled_game(output, tag, pgid=None, *, recorded_games=None, run=None
             lsof_rec = {'file': lsof_name, 'pids': pids, 'exit_code': None, 'timed_out': False,
                         'error': f'{type(exc).__name__}: {exc}'}
     else:
-        sample_path.write_text('no game process found to sample\n')
+        (output / f'{tag}-sample.txt').write_text('no game process found to sample\n')
         lsof_path.write_text('no game process found for lsof\n')
-        sample_rec = {'file': sample_name, 'pid': None, 'exit_code': None, 'timed_out': False, 'skipped': 'no game pid'}
+        sample_rec = [{'file': f'{tag}-sample.txt', 'pid': None, 'exit_code': None, 'timed_out': False,
+                       'skipped': 'no game pid'}]
         lsof_rec = {'file': lsof_name, 'pids': [], 'exit_code': None, 'timed_out': False, 'skipped': 'no game pid'}
 
     rec_dir = Path(recorded_games) if recorded_games is not None else Path(

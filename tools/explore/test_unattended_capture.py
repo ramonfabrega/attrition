@@ -949,6 +949,38 @@ class RunnerTest(unittest.TestCase):
         self.assertEqual([r['reason'] for r in receipt['relaunches']],['stall'])
         self.assertIn('RuntimeError',receipt['display_at_give_up']['error'])
 
+    @staticmethod
+    def wine_ps(out_dir, game=31719, pgid=31510):
+        """`ps -axo pid=,pgid=,command=` beside a running take, in the forms
+        the pass's reader read off run2877 (2026-12-22, second): the runner's
+        own `zsh -c` with the launch line, Wine's `start.exe` with the unix
+        path, and the game under its `Z:` path. The paths are the test's, and
+        the group and the two launchers' arguments are `LAUNCH`'s and Wine's
+        as read, not copied whole from that host."""
+        exe = str(Path(out_dir) / 'riseofnations_trace.exe')
+        launch = runner.LAUNCH.replace('\n', '\\012')
+        return (f'31510 {pgid} zsh -c {launch} unattended /repo/tools/gamelog/winelaunch.sh '
+                f'{out_dir}/wine.log {exe} -automation +skipIntro\n'
+                f'31515 {pgid} C:\\windows\\system32\\start.exe /exec {exe} -automation +skipIntro\n'
+                f'{game} {pgid} {runner.wine_path(exe)} -automation +skipIntro\n')
+
+    def pids_of(self, listing, pgid=31510):
+        run = lambda cmd, **kwargs: SimpleNamespace(returncode=0, stdout=listing, stderr='')
+        return runner.stalled_game_pids(self.root / 'faults', pgid=pgid, run=run)
+
+    def test_the_game_is_picked_and_neither_its_shell_nor_wine_s_launcher(self):
+        # Reader E's E1: the unix path is the two launchers'; the game's own
+        # line carries `Z:\\...`, and `[31510, 31515]` was sampled for it.
+        listing = self.wine_ps(self.root / 'faults')
+        self.assertEqual(self.pids_of(listing), [31719])
+        # The same with the game in a group of its own.
+        self.assertEqual(self.pids_of(listing.replace('31719 31510', '31719 31719')), [31719])
+        # Every match is the take's.
+        twice = listing + listing.splitlines()[2].replace('31719', '31720', 1) + '\n'
+        self.assertEqual(self.pids_of(twice), [31719, 31720])
+        # With no game line, the launchers are not it.
+        self.assertEqual(self.pids_of(''.join(listing.splitlines(True)[:2])), [])
+
     def test_a_stalled_game_is_sampled_before_relaunch_and_before_give_up(self):
         # DECISIONS 209 §1; docs/ORACLE.md "A stall before the window":
         # before killing a stalled game, sample <pid> 5, lsof -p <pid> and
@@ -964,15 +996,15 @@ class RunnerTest(unittest.TestCase):
                 out_dir = self.root / 'faults'
                 return SimpleNamespace(
                     returncode=0,
-                    stdout=f'  4242 9999 {out_dir / "riseofnations_trace.exe"} -automation\n',
+                    stdout=self.wine_ps(out_dir),
                     stderr='',
                 )
             if cmd[0] == '/usr/bin/sample':
                 idx = cmd.index('-file')
-                Path(cmd[idx + 1]).write_text('Call graph:\n  4242 Thread_1\n')
+                Path(cmd[idx + 1]).write_text('Call graph:\n  31719 Thread_1\n')
                 return SimpleNamespace(returncode=0, stdout='', stderr='')
             if cmd[0] == '/usr/sbin/lsof':
-                return SimpleNamespace(returncode=0, stdout='COMMAND PID FD NAME\nwine 4242 3r steam_output.txt\n', stderr='')
+                return SimpleNamespace(returncode=0, stdout='COMMAND PID FD NAME\nwine 31719 3r steam_output.txt\n', stderr='')
             if cmd[0] == '/bin/ls':
                 return SimpleNamespace(returncode=0, stdout='total 0\ngame1.rcx\n', stderr='')
             return SimpleNamespace(returncode=0, stdout='', stderr='')
@@ -1000,9 +1032,9 @@ class RunnerTest(unittest.TestCase):
         lsof_cmds = [(c, t) for c, t in cmds if c[0] == '/usr/sbin/lsof']
         ls_cmds = [(c, t) for c, t in cmds if c[0] == '/bin/ls']
         self.assertEqual(len(sample_cmds), 2)
-        self.assertEqual(sample_cmds[0][0][:3], ['/usr/bin/sample', '4242', '5'])
+        self.assertEqual(sample_cmds[0][0][:3], ['/usr/bin/sample', '31719', '5'])
         self.assertEqual(len(lsof_cmds), 2)
-        self.assertEqual(lsof_cmds[0][0], ['/usr/sbin/lsof', '-p', '4242'])
+        self.assertEqual(lsof_cmds[0][0], ['/usr/sbin/lsof', '-p', '31719'])
         self.assertEqual(len(ls_cmds), 2)
         self.assertEqual(ls_cmds[0][0], ['/bin/ls', '-la', str(rec_dir)])
         self.assertEqual(ls_cmds[0][1], 5)
@@ -1010,13 +1042,13 @@ class RunnerTest(unittest.TestCase):
         p1 = receipt['relaunches'][0]['stall_probe']
         p2 = receipt['stall_probe_at_give_up']
         for tag, p in (('stall-1', p1), ('stall-2', p2)):
-            self.assertEqual(p['pids'], [4242])
-            self.assertEqual(p['sample']['file'], f'{tag}-sample.txt')
+            self.assertEqual(p['pids'], [31719])
+            self.assertEqual([s['file'] for s in p['sample']], [f'{tag}-sample-31719.txt'])
             self.assertEqual(p['lsof']['file'], f'{tag}-lsof.txt')
             self.assertEqual(p['recorded_games']['file'], f'{tag}-recorded-games.txt')
             self.assertFalse(p['recorded_games']['timed_out'])
-            for key in ('sample', 'lsof', 'recorded_games'):
-                f = output / p[key]['file']
+            for named in (*p['sample'], p['lsof'], p['recorded_games']):
+                f = output / named['file']
                 self.assertTrue(f.is_file(), f)
                 self.assertGreater(f.stat().st_size, 0, f)
 
@@ -1026,7 +1058,7 @@ class RunnerTest(unittest.TestCase):
 
         def fake_run(cmd, **kwargs):
             if cmd[0] == '/bin/ps':
-                return SimpleNamespace(returncode=0, stdout=f' 5151 9999 {self.root / "faults/riseofnations_trace.exe"}\n', stderr='')
+                return SimpleNamespace(returncode=0, stdout=self.wine_ps(self.root / 'faults'), stderr='')
             if cmd[0] == '/usr/bin/sample':
                 Path(cmd[cmd.index('-file') + 1]).write_text('sample ok\n')
                 return SimpleNamespace(returncode=0, stdout='', stderr='')

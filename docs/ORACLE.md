@@ -2383,9 +2383,11 @@ with its buffer flushed on every record.
 
 **Automated capture on the next stall (`tools/explore/unattended_capture.py`,
 DECISIONS 209 §1).** Before killing a process that hits `stalled before frame 0`
-(on both relaunch and give-up), the runner now captures three bounded files in
-the take's output directory — `stall-{1,2}-sample.txt` (`/usr/bin/sample <pid>
-5`), `stall-{1,2}-lsof.txt` (`/usr/sbin/lsof -p <pid>`), and
+(on both relaunch and give-up), the runner now captures these bounded files in
+the take's output directory — `stall-{1,2}-sample-<pid>.txt` (`/usr/bin/sample
+<pid> 5`, one for each process that carries the take's executable as the `Z:` path
+the game has, never the shell or Wine's `start.exe`, which carry the unix path),
+`stall-{1,2}-lsof.txt` (`/usr/sbin/lsof -p <pids>`), and
 `stall-{1,2}-recorded-games.txt` (`/bin/ls -la` of the bottle's recorded games
 folder with a 5 s timeout) — and records their paths, exit codes, and timeout
 flags in `receipt['relaunches'][-1]['stall_probe']` and
