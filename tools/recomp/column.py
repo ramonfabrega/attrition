@@ -2,6 +2,7 @@
 """column.py — the queue column's buttons, read off every packet and checked against its rule.
 
     python3 tools/recomp/column.py <install> <out.tsv> [packet ...]
+    python3 tools/recomp/column.py --queues <install> <packet> ...
 
 Item 5540's oracle (`docs/CLIENT_INPUT.md` §118.6, `docs/CLIENT_FIDELITY.md`
 F09). `IFaceMainBase::setup_progress_buttons@0080db10` lays the column on
@@ -14,6 +15,10 @@ is the console and whose window id is -1 is a row,
 `kind` the `IFaceButtonType`, `type` the `TypeIndex` (-1 for a wonder's
 site), `k` its place in the column. A packet with no button is a row with
 `k` -1. With no packet named, every `~/ron-golden/*/map-*/frame-snapshot*.bin`.
+
+`--queues` (item 5553) prints the seat's own queues instead, an entry a line:
+run, frame, building, `TypeIndex`, and 1 where the leader's `tech` bit is set,
+which for a unit or a building is what the column leaves out.
 
 **The rule, checked on every packet** (a part is printed and the exit is 1):
 
@@ -45,11 +50,16 @@ SYMBOLS = {
     "?console@MiscAccess@@2AAVConsole@@A": "console",
     "?leadersc@GameAccessConst@@2ABVLeaders@@B": "leaders",
     "?gamec@GameAccessConst@@2ABVGame@@B": "game",
+    "?objects@GameAccess@@2AAVObjects@@A": "objects",
 }
 RUSH_LIST = 0xE80088  # `rush_rules.list`, as `draw_timers` :688 reads it
 WINDOW_ID, PARENT, RECT = 0xC, 0x74, 0x126
 WHO_AT, LEADER, LEADERS = 0x298, 0x6EEC, 8
 LOST_CAPITAL, WONDERWIN, POPWIN = 0x418, 0x44C, 0x444
+# `Objects`' list and count a leader; a `Build`'s queue: its count, its array,
+# an entry's size and its type; the leader's `tech` bits. As `:86-:125` read them.
+LISTS, LIST, COUNTS, FIRST = 0x14, 0x1C, 0x184, 2000
+QUEUED, QUEUE, ENTRY, TYPE, TECH = 0x82, 0x8C, 0x14, 4, 0x6C18
 FRAME, ARMAGEDDON, OPTIONS = 0x550, 0x6E0, 0xC + 0x18
 RUSH, ELIMINATION, VICTORY = 0xE, 0x13, 0x14
 SITE = 4  # IFACEBUTTON_BUILDING, and its type -1
@@ -138,6 +148,19 @@ def one(path, g, fields):
     return run, [head + (k,) + r for k, r in enumerate(rows)] or [head + (-1,) + ("",) * 9], bad
 
 
+def queues(path, g):
+    m = Mem(path)
+    run, seat = path.split(os.sep)[-3], m.i32(m.u32(g["console"]) + WHO_AT)
+    objects, leader = m.u32(g["objects"]), m.u32(g["leaders"]) + seat * LEADER
+    built = m.u32(objects + LISTS + seat * LIST)
+    for o in range(FIRST, m.i32(objects + COUNTS + seat * 4)):
+        b = m.u32(built + 4 * o)
+        for k in range(m.read(b + QUEUED, 1)[0]):
+            t = struct.unpack("<h", m.read(m.u32(b + QUEUE) + k * ENTRY + TYPE, 2))[0]
+            had = m.read(leader + TECH + (t >> 3), 1)[0] >> (t & 7) & 1
+            print(run, m.s.frame, o, t, had, sep="\t")
+
+
 def button_fields():
     """`IFaceButton`'s own offsets, off the export's type records."""
     want, inside = {}, False
@@ -154,6 +177,11 @@ def button_fields():
 def main(argv):
     if len(argv) < 3:
         sys.exit(__doc__)
+    if argv[1] == "--queues":
+        g = symbols(argv[2])
+        for p in argv[3:]:
+            queues(p, g)
+        return 0
     install, out = argv[1:3]
     packets = argv[3:] or sorted(glob.glob(os.path.expanduser("~/ron-golden/*/map-*/frame-snapshot*.bin")))
     g, fields = symbols(install), button_fields()
