@@ -1545,6 +1545,14 @@ fn a_mixed_group_s_patrol_flies_the_planes_and_marches_the_rest() {
         st.order_num = 7;
         st.facing = true;
     }
+    // `QUEUE_NEW` reaches the march: what a walker was on is dropped.
+    s.add_move_order(
+        walkers[1],
+        at,
+        crate::orders::MoveKind::MoveTo,
+        QueuePos::New,
+        true,
+    );
     let to = Pos::new(at.x + 4800, at.y + 2400);
     s.group_action_patrol(&g, to, QueuePos::New);
     let (p, _) = patrol_of(&s, plane);
@@ -1593,4 +1601,23 @@ fn a_garrisoned_walker_in_the_mixed_group_splits_the_march_and_clears_facing() {
     );
     assert_eq!(s.units[plane].group_ptr, pool);
     assert!(!s.gstate(&g).unwrap().facing);
+}
+
+/// **The copy's record is cleared, so its `(ox, oy)` is (0, 0)**
+/// (`Group::clear@00713e80`), a point `GroupData::get_loc` takes: a leader
+/// within `0x180` of the map's corner answers the corner. A group with no
+/// record at all answers its leader's place.
+#[test]
+fn a_split_group_s_place_near_the_corner_is_the_corner() {
+    let mut s = sim();
+    let t = walker_type(&mut s);
+    let at = Pos::new(200, 200);
+    let u = spawn(&mut s, 0, t, at);
+    let mut g = group_of(0, &[u]);
+    assert_eq!(s.group_loc(&g), Some(at));
+    g.scratch = Some(crate::groups::group::Scratch {
+        id: 65,
+        facing: false,
+    });
+    assert_eq!(s.group_loc(&g), Some(Pos::new(0, 0)));
 }

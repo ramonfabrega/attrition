@@ -442,7 +442,7 @@ impl Sim {
     /// the formation angle **and** `group_plan_path`'s start, so a
     /// substitution here moves the cell the leader's route is planned
     /// from.
-    pub(super) fn group_loc(&self, g: &Group) -> Option<Pos> {
+    pub(crate) fn group_loc(&self, g: &Group) -> Option<Pos> {
         let u = self.group_find_leader(g)?;
         let pos = self.units[u].pos;
         let o = self.group_o(g);

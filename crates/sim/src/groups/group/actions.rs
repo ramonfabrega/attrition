@@ -892,19 +892,18 @@ impl Sim {
             // raiders it pushes out of the army on 8186 are `group 65` in
             // the dump and held no group at all here (`docs/ORDERS.md`
             // §16).
-            let grouped =
-                (self.gstate(g).is_some() || g.scratch.is_some() || self.seat_of(u).is_some())
-                    && matches!(kind, MoveKind::MoveTo | MoveKind::AttackTo)
-                    && !self.is_modern_infantry(u)
-                    && !(self.units[u].ty.is_some_and(|t| {
-                        self.tables.unit_types[t]
-                            .cols
-                            .is(crate::ai::ai_load::role::ROLE_SCOUT)
-                    }) && !self.ai_driven(g.who))
-                    && g.num() >= 2
-                    && !self.units[u].in_danger
-                    && self.group_domain(u) != Domain::Sea
-                    && form != 9;
+            let grouped = (self.gstate(g).is_some() || self.seat_of(u).is_some())
+                && matches!(kind, MoveKind::MoveTo | MoveKind::AttackTo)
+                && !self.is_modern_infantry(u)
+                && !(self.units[u].ty.is_some_and(|t| {
+                    self.tables.unit_types[t]
+                        .cols
+                        .is(crate::ai::ai_load::role::ROLE_SCOUT)
+                }) && !self.ai_driven(g.who))
+                && g.num() >= 2
+                && !self.units[u].in_danger
+                && self.group_domain(u) != Domain::Sea
+                && form != 9;
             // **The order follows the Form's leader, not `find_leader`'s**
             // (item 4992, `docs/RECGAME.md` §18.3): `705f04`–`705f0e` read
             // `list[form+0x34]`, `Form::categorize`'s pick, into the order's
