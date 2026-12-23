@@ -13939,7 +13939,7 @@ in ours first, in `driven::modal`.*
 ### 129.2 What the close owes
 
 **A reading.** Nothing on a window's path writes `TurnControl::frame_base_time`: `process_pause@00956990` rebases for a solo
-pause, and `reset_base_time@009578d0` has no caller in the listing. So at the close `check_new_frame_solo@00956320` finds the window's
+pause, and `reset_base_time`, which writes it too, has no caller in the listing. So at the close `check_new_frame_solo@00956320` finds the window's
 frames due. It steps them one a pass while the clock is at most `target_frame_time + 2000` behind (2,067 ms at Normal),
 and past that it rebases and owes none. `PlayClock::due` already was that rule, so the window's close touches no clock: a
 second under the menu is stepped at its close, five seconds are not, and a pause owes nothing however short
