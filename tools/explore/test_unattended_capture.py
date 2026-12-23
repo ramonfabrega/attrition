@@ -981,6 +981,42 @@ class RunnerTest(unittest.TestCase):
         # With no game line, the launchers are not it.
         self.assertEqual(self.pids_of(''.join(listing.splitlines(True)[:2])), [])
 
+    def test_another_lane_s_game_is_never_this_take_s_stall(self):
+        # E4: `sample` suspends what it reads, and that game is healthy.
+        other = self.wine_ps('/tmp/another-lane/map-3', game=777, pgid=700).splitlines()[2] + '\n'
+        self.assertEqual(self.pids_of(other), [])
+        self.assertEqual(self.pids_of(other + self.wine_ps(self.root / 'faults')), [31719])
+
+    def test_a_child_that_outlives_its_kill_does_not_hold_the_probe(self):
+        # E4: `subprocess.run` waits without limit after the timeout's kill.
+        waits = []
+
+        class Held:
+            returncode = None
+            stdout = stderr = stdin = None
+            def __init__(self, command, **kwargs):
+                self.args = command
+            def __enter__(self):
+                return self
+            def __exit__(self, *exc):
+                self.wait()
+            def communicate(self, input=None, timeout=None):
+                raise subprocess.TimeoutExpired(self.args, timeout)
+            def poll(self):
+                return None
+            def kill(self):
+                pass
+            def wait(self, timeout=None):
+                waits.append(timeout)
+                if timeout is None:
+                    raise AssertionError('an unbounded wait on a child held in the kernel')
+                raise subprocess.TimeoutExpired(self.args, timeout)
+
+        with patch.object(runner.subprocess, 'Popen', Held):
+            probe = runner.sample_stalled_game(self.root, 'stall-1', pgid=31510, recorded_games=self.root)
+        self.assertTrue(probe['recorded_games']['timed_out'])
+        self.assertTrue(waits and None not in waits, waits)
+
     def test_a_stalled_game_is_sampled_before_relaunch_and_before_give_up(self):
         # DECISIONS 209 §1; docs/ORACLE.md "A stall before the window":
         # before killing a stalled game, sample <pid> 5, lsof -p <pid> and

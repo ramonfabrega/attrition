@@ -853,7 +853,31 @@ LS = '/bin/ls'
 WINE_START = re.compile(r'^(?:\S*[\\/])?start\.exe(?:\s|$)', re.I)
 STALL_SAMPLE_SECONDS = 5
 STALL_LIST_SECONDS = 5
+REAP_SECONDS = 2
 DEFAULT_RECORDED_GAMES = Path.home() / 'Documents/My Games/Rise of Nations/Recorded Games'
+
+
+def bounded_run(command, *, timeout, capture_output=True, **kwargs):
+    """`subprocess.run` whose timeout holds: that one kills the child and then
+    waits for it without limit, and a listing held in the kernel by the
+    Documents consent may not die. This one waits `REAP_SECONDS` more and
+    leaves the child behind."""
+    if capture_output:
+        kwargs.update(stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    child = subprocess.Popen(command, **kwargs)
+    try:
+        out, err = child.communicate(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        child.kill()
+        try:
+            child.wait(timeout=REAP_SECONDS)
+        except subprocess.TimeoutExpired:
+            pass
+        for pipe in (child.stdout, child.stderr):
+            if pipe:
+                pipe.close()
+        raise
+    return subprocess.CompletedProcess(command, child.returncode, out, err)
 
 
 def wine_path(path):
@@ -866,16 +890,17 @@ def stalled_game_pids(output, pgid=None, run=None):
     209 §1). The game's own process names its executable by the `Z:` path;
     the unix path is on the lines of the runner's shell (`pgid`) and of
     Wine's `start.exe`, which wait and are never the game (run2877). Then
-    the unix path, any `riseofnations_trace.exe` in `pgid`, any on the host
-    if Wine detached, and live children in `pgid`."""
-    run = run or subprocess.run
+    the unix path, any `riseofnations_trace.exe` in `pgid` and live children
+    there. Never one that only shares the name: `sample` suspends what it
+    reads, and another lane's game is healthy."""
+    run = run or bounded_run
     exe = str(Path(output) / 'riseofnations_trace.exe')
     try:
         proc = run([PS, '-axo', 'pid=,pgid=,command='], capture_output=True, text=True,
                    errors='replace', timeout=5)
     except (OSError, subprocess.SubprocessError):
         return []
-    windows, exact, in_pgid_exe, any_exe, in_pgid_child = [], [], [], [], []
+    windows, exact, in_pgid_exe, in_pgid_child = [], [], [], []
     for line in str(proc.stdout or '').splitlines():
         parts = line.strip().split(None, 2)
         if len(parts) < 3 or not parts[0].isdigit() or not parts[1].isdigit():
@@ -887,13 +912,9 @@ def stalled_game_pids(output, pgid=None, run=None):
             windows.append(pid)
         elif exe in cmd:
             exact.append(pid)
-        elif 'riseofnations_trace.exe' in cmd:
-            if pgid and pgrp == pgid:
-                in_pgid_exe.append(pid)
-            any_exe.append(pid)
         elif pgid and pgrp == pgid:
-            in_pgid_child.append(pid)
-    return windows or exact or in_pgid_exe or any_exe or in_pgid_child
+            (in_pgid_exe if 'riseofnations_trace.exe' in cmd else in_pgid_child).append(pid)
+    return windows or exact or in_pgid_exe or in_pgid_child
 
 
 def sample_stalled_game(output, tag, pgid=None, *, recorded_games=None, run=None):
@@ -901,7 +922,7 @@ def sample_stalled_game(output, tag, pgid=None, *, recorded_games=None, run=None
     docs/ORACLE.md, "A stall before the window"): `sample <pid> 5` of every
     match, `lsof -p` of them all, and a 5 s bounded listing of the recorded games folder,
     each written to a file in `output` and named in the receipt."""
-    run = run or subprocess.run
+    run = run or bounded_run
     output = Path(output)
     pids = stalled_game_pids(output, pgid=pgid, run=run)
     lsof_name = f'{tag}-lsof.txt'
