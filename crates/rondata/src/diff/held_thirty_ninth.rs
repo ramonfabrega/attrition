@@ -542,8 +542,9 @@ pub(crate) const THIRTY_NINTH_MLRS: [&[i32]; 8] = [
 /// files were minted off our walks of 2026-12-22, and their orders name
 /// units by number; a rule that moves a walk leaves a late package naming
 /// units our walk no longer holds ("the selection acted on nothing"). Row
-/// 2028's eight stand past its parting on 5,848, and row 2029's five on 11,882
-/// and after, past its own on 11,150 (item 5572 moved both walks). Row
+/// 2028's eight stand past its parting on 5,848 (item 5572 moved both walks),
+/// and row 2029's five on 19,682 to 22,082, past its units' on 17,961 (item
+/// 5588). Row
 /// 2024's one, on 14,700, is the original's too: every line agrees for 460
 /// states after it (item 5571). Any other
 /// skip on a state the walk shares with the original is a defect of ours.
@@ -2129,11 +2130,12 @@ pub(crate) const THIRTY_NINTH_SCORES: [Option<super::held_out::FirstScore>; 8] =
         // Row 2029, item 5568: 6847 -> 6919, the age-2 Armed Caravan bears from its turret (docs/RECGAME.md §222).
         // Item 5570: 6919 -> 8981, piece 4234's walk rounds leave its turret (docs/RECGAME.md §224).
         // Item 5582: 8981 -> 11150, an age climbs its helicopters once more (docs/RECGAME.md §230).
-        // Item 5583: units past its parting on leaders 17819 -> 22348, a person's guard lays out the old guards too (docs/RECGAME.md §231).
+        // Item 5583: units past its parting on leaders 17961 -> 22348, a person's guard lays out the old guards too (docs/RECGAME.md §231).
+        // Item 5588: 11150 -> 12916, a dead dock stays on its region's count (docs/RECGAME.md §235).
         moved: Some(super::held_out::Score {
             states: 24001,
             agreed: [
-                22348, 22406, 24001, 22384, 22464, 22434, 22348, 11150, 22432, 24001, 23509, 22351,
+                22348, 22406, 24001, 22384, 22464, 22434, 22348, 12916, 22432, 24001, 23509, 22351,
             ],
             first: &[
                 ("units", (22348, Some(3581210439), 3580882714)),
@@ -2142,7 +2144,7 @@ pub(crate) const THIRTY_NINTH_SCORES: [Option<super::held_out::FirstScore>; 8] =
                 ("deaths", (22464, Some(744998323), 803456436)),
                 ("groups", (22434, Some(4084262850), 2705319915)),
                 ("guys", (22348, Some(3692149464), 1825618812)),
-                ("leaders", (11150, Some(990886114), 3157375203)),
+                ("leaders", (12916, Some(2501136152), 1581272905)),
                 ("cities", (22432, Some(1486998136), 1464847024)),
                 ("goods", (23482, Some(2099814947), 857317859)),
                 ("world", (22351, Some(3711035137), 3213353507)),

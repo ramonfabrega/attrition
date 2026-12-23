@@ -19198,7 +19198,7 @@ The booking named `0/30`, `0/40` and `0/63` by ours' own slot numbers: 1207, 132
 
 - **Built**: the sweep, in `Sim::group_action_guard` (`crates/sim/src/groups/group/actions.rs`). A computer's guard is as it was.
 - **Row 2026 is whole**: 9,561 -> 10,381 of 10,381 states on all twelve lines. run2912's window, 9,559 to 9,809, prints no range.
-- **Row 2029 past its parting**: its `leaders` still part on 11,150, and `units` agree to 22,348, 17,819 before. Rows 2024, 2027
+- **Row 2029 past its parting**: its `leaders` part first (12,916 with §235's rule), and `units` agree to 22,348, 17,961 before. Rows 2024, 2027
   and 2028 moved on `ammo`, `items` or `goods` past theirs.
 - Tests: `row_2026_s_escort_is_laid_out_with_the_leader_s_guards_on_run2912` holds who guarded before, the spots after and the
   original's `units` and `guys` sums; `a_person_s_guard_lays_out_the_units_already_guarding_the_target` (sim) holds the order
@@ -19247,12 +19247,36 @@ A stub the pass lands so two rows' sections never touch adjacent lines
 words and edits nothing here; the item's worker renames the heading and
 writes the section in the stub's place.
 
-## 235. Reserved for the next item on the parity track
+## 235. A dead dock stays on its region's count: row 2029 of the thirty-ninth
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+*Item 5588, 2026-12-23. Diff-backed: ours' `leaders` line on 11,150 has the original's sum, 3157375203, where one byte parted.*
+
+`LeaderData::reg_docks` (`+0x135e`, a short a region) goes up in `Dock::init@00740a80` for a dock whose centre cell is land.
+`Dock::close@007409f0` takes one off again on three tests: the slot's `o` is not negative, the building's `+8 & 1` (in use) is
+set, and the slot's `reg` is under `0x40`. **The second fails for every dock that closes in play.** The order, off the listing
+of `Build::close@00628980`:
+
+1. `0x628b5e` calls `Wall::close@0063f6e0`, on every path. It ends in `Object::close@00647160`, whose last write is the whole
+   byte `+8 = 0` (`0x6472a9`).
+2. `0x628b6a` sets `0x20` again, for a city alone.
+3. `0x628d23` calls `Docks::close_dock@00740f50`, and `Dock::close` tests bit 0 of that byte (`0x740a19`).
+4. `0x6293a8` clears the byte once more. The booking had taken this one for the first.
+
+So `reg_docks[r]` is the number of docks ever activated on land region `r`. The mark still walks down and the gull still closes.
+
+| state | record 0 | ours, as found | the original, and ours now |
+|---|---|---|---|
+| 11,149 | `dock_mark`, `reg_docks[7]` | 1, 1 | 1, 1 |
+| 11,150, `0/2014` closes | the same | 0, 0 | 0, 1 |
+
+- **Built**: the subtraction is out of `Sim::dock_close` (`crates/sim/src/ai/transport.rs`). `docs/TRANSPORT.md` §5.3 had
+  written it down as a rule and is amended.
+- **Which rows enter it: row 2029 alone.** A print at the close, over all 207 `held_out_games_score` tests, named one dock whose
+  region is land, this one. Every other dock those walks close stands in a sea region, where neither side counts.
+- **The first parting now**: row 2029 11,150 → **12,916**, `leaders` alone again; the next line parts on 17,961.
+
+**What is not established**: what reads the array. The export spells `+0x135e` in `Dock::init` and `Dock::close` alone, and ours
+reads it for the checksum only.
 
 ## 236. Reserved for the next item on the parity track
 
