@@ -1151,8 +1151,8 @@ mod tests {
                 2561,
                 &[
                     ("formed, the patrol kept", 6),
-                    ("formed", 3),
-                    ("not formed", 26),
+                    ("formed", 4),
+                    ("not formed", 25),
                 ],
             ),
             (
@@ -1167,7 +1167,7 @@ mod tests {
                 36,
                 2100,
                 2101,
-                &[("the ground arm", 26), ("nobody ordered", 10)],
+                &[("the ground arm", 32), ("nobody ordered", 4)],
             ),
             (
                 "alarm",
@@ -1182,21 +1182,21 @@ mod tests {
                 4,
                 21080,
                 21681,
-                &[("nobody ordered", 2), ("a route given", 2)],
+                &[("nobody ordered", 3), ("a route given", 1)],
             ),
             (
                 "launch_patrol",
                 32,
                 4540,
                 5741,
-                &[("no plane ready", 17), ("a plane sent", 15)],
+                &[("no plane ready", 14), ("a plane sent", 18)],
             ),
             (
                 "flight",
                 32,
                 4600,
                 6401,
-                &[("no plane ready", 26), ("a plane sent", 6)],
+                &[("no plane ready", 21), ("a plane sent", 11)],
             ),
             ("treaty", 28, 844, 845, &[("asked", 28)]),
             ("tribute", 9, 2642, 2643, &[("offered", 9)]),
@@ -1227,7 +1227,9 @@ mod tests {
     /// for. Since item 5558 our game of the file leaves the mint's at 5,681,
     /// as the original's does, and the later packages' numbers name other
     /// objects: planes among a `patrol`'s, so the counts below are the
-    /// file's on the game as it is now. Its `reject`s are two a round, the commit withdrawn in the
+    /// file's on the game as it is now. **Since item 5559 its one `trade`,
+    /// on 22,880, orders nobody**, so the kind parts no state here (-1);
+    /// item 5522's file still gives a route. Its `reject`s are two a round, the commit withdrawn in the
     /// package that makes it (code 0) and the proposal that is left refused
     /// on the next frame (code 2). The original's game of it is run2877
     /// ([`SECOND_TAKE`]), not over at 24,000, as predicted.
@@ -1240,7 +1242,7 @@ mod tests {
                 35,
                 2500,
                 2501,
-                &[("a patrol given", 12), ("the air arm", 23)],
+                &[("a patrol given", 16), ("the air arm", 19)],
             ),
             (
                 "form",
@@ -1248,9 +1250,9 @@ mod tests {
                 2560,
                 2561,
                 &[
-                    ("formed, the patrol kept", 11),
+                    ("formed, the patrol kept", 14),
                     ("formed", 6),
-                    ("not formed", 18),
+                    ("not formed", 15),
                 ],
             ),
             (
@@ -1258,7 +1260,7 @@ mod tests {
                 35,
                 2620,
                 2621,
-                &[("every order dropped", 31), ("an order kept", 4)],
+                &[("every order dropped", 30), ("an order kept", 5)],
             ),
             (
                 "attack_ground",
@@ -1266,9 +1268,9 @@ mod tests {
                 2100,
                 2101,
                 &[
-                    ("the ground arm", 27),
-                    ("the air arm", 4),
-                    ("nobody ordered", 3),
+                    ("the ground arm", 32),
+                    ("the air arm", 1),
+                    ("nobody ordered", 1),
                 ],
             ),
             (
@@ -1279,20 +1281,20 @@ mod tests {
                 &[("the bell", 4), ("the all-clear", 3)],
             ),
             ("recall", 7, 3540, 3541, &[("the rally cleared", 7)]),
-            ("trade", 1, 22880, 22881, &[("a route given", 1)]),
+            ("trade", 1, 22880, -1, &[("nobody ordered", 1)]),
             (
                 "launch_patrol",
                 32,
                 4540,
                 5741,
-                &[("no plane ready", 16), ("a plane sent", 16)],
+                &[("no plane ready", 12), ("a plane sent", 20)],
             ),
             (
                 "flight",
                 32,
                 4600,
                 6401,
-                &[("no plane ready", 30), ("a plane sent", 2)],
+                &[("no plane ready", 24), ("a plane sent", 8)],
             ),
             ("treaty", 28, 844, 845, &[("asked", 28)]),
             ("tribute", 9, 2642, 2643, &[("offered", 9)]),
@@ -1337,24 +1339,26 @@ mod tests {
     /// refuses (item 5558: slot 2 of slot 7's 600 on 5,681, slot 7's
     /// `got_diplo_message` ours 5,000, theirs 5,681; its `dip[2].agree` ours
     /// 1, theirs 0); `units`, `groups`, `guys` and `world` 6,337 -> 6,701
-    /// with the three peaces the standing demands had held back.
+    /// with the three peaces the standing demands had held back. The four,
+    /// 6,701 -> `leaders` alone, 7,809, with the march of a mixed group's
+    /// walkers (item 5559: unit `0/22`, a patrol of 30 members with planes
+    /// among them on 6,700; path length ours 6, theirs 24).
     const TAKE: crate::diff::held_out::Score = crate::diff::held_out::Score {
         states: 24_001,
         agreed: [
-            6701, 6703, 24001, 10679, 6994, 6701, 6701, 6709, 6709, 17384, 6827, 6701,
+            10495, 20553, 24001, 22240, 19907, 19912, 10495, 7809, 20728, 24001, 22261, 20546,
         ],
         first: &[
-            ("units", (6701, Some(1303406316), 145169348)),
-            ("builds", (6702, Some(113125115), 2978227962)),
-            ("ammo", (6705, Some(4023441022), 857850421)),
-            ("deaths", (6810, Some(3739432649), 1070410112)),
-            ("groups", (6701, Some(2837417050), 1837731041)),
-            ("guys", (6701, Some(495930448), 1606309327)),
-            ("leaders", (6709, Some(981609096), 2203921022)),
-            ("cities", (6709, Some(839228144), 276929258)),
-            ("items", (6944, Some(2905284783), 340073465)),
-            ("goods", (6827, Some(3734942495), 2670572383)),
-            ("world", (6701, Some(836440139), 2187006459)),
+            ("units", (8465, Some(1525904312), 4065948528)),
+            ("builds", (20553, Some(164290116), 2253774899)),
+            ("ammo", (20545, Some(2106964036), 2156574851)),
+            ("deaths", (12415, Some(2737644470), 2704876450)),
+            ("groups", (9541, Some(3719595363), 2591197535)),
+            ("guys", (8465, Some(4205746700), 2471336388)),
+            ("leaders", (7809, Some(1218576185), 2356475865)),
+            ("cities", (20556, Some(1376568114), 3554329318)),
+            ("goods", (22261, Some(713670730), 300793924)),
+            ("world", (20546, Some(291065119), 280055071)),
         ],
         over: None,
     };
@@ -1362,25 +1366,26 @@ mod tests {
     /// **Item 5529's file against the original** (run2877; pinned by item
     /// 5546). It parted first on `units`, 2,501, by the same body, then on
     /// `leaders`, 3,843, by the same pass (item 5547), then on `leaders`,
-    /// 5,682, by the same refusal (item 5558: 5,682 -> 7,908); now on
-    /// `units`, `groups`, `guys` and `world`, 7,901.
+    /// 5,682, by the same refusal (item 5558: 5,682 -> 7,908), then on
+    /// `units`, `groups`, `guys` and `world`, 7,901, by the same march (item
+    /// 5559); now on `units` and `guys`, 8,344.
     const SECOND_TAKE: crate::diff::held_out::Score = crate::diff::held_out::Score {
         states: 24_001,
         agreed: [
-            7901, 7906, 24001, 9362, 8092, 7901, 7901, 7908, 7950, 20653, 8122, 7901,
+            8344, 11463, 24001, 12794, 12321, 11534, 8344, 11457, 11674, 23130, 13486, 11459,
         ],
         first: &[
-            ("units", (7901, Some(408748475), 3887796553)),
-            ("builds", (7906, Some(1196691273), 2540310851)),
-            ("ammo", (7906, Some(1010025353), 86033283)),
-            ("deaths", (7931, Some(2126187262), 1269963100)),
-            ("groups", (7901, Some(2969587437), 638996343)),
-            ("guys", (7901, Some(3962817958), 2448349526)),
-            ("leaders", (7908, Some(1758278753), 774518824)),
-            ("cities", (7950, Some(1478860140), 730242364)),
-            ("items", (8361, Some(370610812), 232198748)),
-            ("goods", (8122, Some(210221168), 360167540)),
-            ("world", (7901, Some(3325665448), 2942411600)),
+            ("units", (8344, Some(2819711042), 2416402534)),
+            ("builds", (11463, Some(3388249221), 1524273810)),
+            ("ammo", (11457, Some(3347091734), 4106981283)),
+            ("deaths", (8798, Some(2860283132), 3638523157)),
+            ("groups", (11511, Some(2890017269), 849816052)),
+            ("guys", (8344, Some(472906506), 665582382)),
+            ("leaders", (11457, Some(1997838081), 3651377918)),
+            ("cities", (11674, Some(1165538656), 475510013)),
+            ("items", (11709, Some(1008665678), 1)),
+            ("goods", (11674, Some(3555901158), 3564551911)),
+            ("world", (11459, Some(1471666474), 1383586090)),
         ],
         over: None,
     };

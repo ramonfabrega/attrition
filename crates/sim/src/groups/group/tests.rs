@@ -757,6 +757,7 @@ fn group_of(who: Player, list: &[usize]) -> Group {
         who,
         army: None,
         pushed: None,
+        scratch: None,
         list: list.to_vec(),
     }
 }
@@ -7220,6 +7221,7 @@ fn a_member_open_past_its_hits_is_normalized_added_laid_out_and_ordered() {
         who: 1,
         army: None,
         pushed: None,
+        scratch: None,
         list: Vec::new(),
     };
     s.group_add_keeping(&mut g, b, false);
