@@ -876,6 +876,8 @@ fn the_minimap_frame_on_run1814b() {
         .filter(|&(x, y)| !on_hud[(y * size.0 + x) as usize])
         .collect();
     let mut input = crate::input::Input::new(crate::world::CONSOLE);
+    // The photograph's profile kept the military page (item 5566).
+    input.stat_mode = super::score::PHOTOGRAPH_MODE;
     input.roster = world.names.roster.clone();
     input.selection = sel.clone();
     input.building = true;

@@ -3662,6 +3662,11 @@ pub struct Input {
     /// starts at the fresh profile's, and a new game keeps the last one's,
     /// as the original's profile does; ours is forgotten at the exit.
     pub strip: u32,
+    /// **`player_profile.prefs.stat_mode`** (item 5566, §136): which page
+    /// the score list is on, [`crate::frame::score::DEFAULT_MODE`] at a
+    /// fresh profile. The minimap reads it too (item 5589). Kept from game
+    /// to game and forgotten at the exit, as [`Input::strip`].
+    pub stat_mode: u32,
     /// **Each unit piece's bounding volumes** (item 5345,
     /// `docs/CLIENT_INPUT.md` §60), the window's copy of
     /// `crate::world::World::volumes`: what a left press scores a figure

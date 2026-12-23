@@ -110,13 +110,32 @@ impl App {
         if !sim.has_met(me, whom.into()) {
             return false;
         }
+        self.direct_diplo(whom);
+        true
+    }
+
+    /// **A left click on `whom`'s line of the score list**
+    /// (`StatWin::on_spot_left_click@007f0cb0`; item 5566, §136): not the
+    /// seat's own, and only once the two have met; a defeated leader's too.
+    pub(crate) fn score_click(&mut self, whom: u8) {
+        let me = self.input.player;
+        let met = &self.world.runner.sim().leaders.treaties;
+        let met = met
+            .get(usize::from(me))
+            .and_then(|r| r.get(usize::from(whom)));
+        if whom != me && met.is_some_and(|t| t & 1 != 0) {
+            self.direct_diplo(whom);
+        }
+    }
+
+    /// **`OPTION_DIRECT_DIPLO`**: the negotiation with `whom`.
+    fn direct_diplo(&mut self, whom: u8) {
         // `exec` drops the armed pick, and mode 20 stands where a build
         // page's mode did.
         self.input.exec_no_option();
         self.input.page = None;
         self.diplomacy.negotiate(whom);
         self.play_hot("DIPLOMACY_OPEN");
-        true
     }
 
     /// The hot-key arm; whether it took the key. A modal window has the
