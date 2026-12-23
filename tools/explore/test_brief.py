@@ -313,6 +313,19 @@ class ABriefIsComposed(unittest.TestCase):
         self.assertIn('issuer chapter', self.compose(1131, 'chapter'))
         self.assertNotIn('issuer chapter', self.compose(1133))
 
+    def test_the_landing_line_goes_to_the_driver_s_ref(self):
+        # The pass of 2026-12-23: item 5547's line to `commander` was refused,
+        # an offline row of the name standing on Remote Control.
+        for kind, tests in (('residue', ['floors::']), ('structure', []), ('input', [])):
+            for ref in ('c01e44', '[c01e44]'):
+                landing = self.compose(1133, kind, tests=tests, driver_ref=ref).split('\n## Landing')[1]
+                self.assertIn('`SendMessage` to `commander [c01e44]`: your origin tip', landing)
+        bare = self.compose(1133).split('\n## Landing')[1]
+        self.assertIn('`SendMessage` to `commander` (refused as ambiguous', bare)
+        self.assertIn('"on this machine"', bare)
+        with self.assertRaisesRegex(ValueError, 'ListAgents'):
+            self.compose(1133, driver_ref='4c637937')  # ccc's, eight digits
+
     def test_no_placeholder_survives(self):
         for kind, item in (('residue', 1133), ('chapter', 1131), ('reading', 1131)):
             text = self.compose(item, kind)

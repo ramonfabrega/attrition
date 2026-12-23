@@ -732,9 +732,28 @@ def reading_lines(rows, left, over='', ceiling=READING_CEILING):
     return out
 
 
+def driver_address(ref=''):
+    """What a lane puts in `SendMessage`'s `to`, as the brief says it (the
+    pass of 2026-12-23: `commander` was refused as ambiguous, an offline
+    row of the name standing on Remote Control). **The ref is the one
+    `ListAgents` prints, six digits**, on its first line for the row that
+    asks; no tool here can compute it. It is not ccc's, which
+    `handover.own_ref` reads from the job directory: that one is eight, and
+    `SendMessage` resolves only a ref a listing or its own error shows.
+    Without one the brief says how the refusal is answered."""
+    ref = ref.strip().strip('[]')
+    if not ref:
+        return ('`commander` (refused as ambiguous, the error lists each `commander [ref]`: '
+                'send to the one "on this machine")')
+    if not re.fullmatch(r'[0-9a-f]{6}', ref):
+        raise ValueError(f"--driver-ref {ref} is no ref of `ListAgents`' (six hex digits, on its first line for "
+                         "this row); ccc's own, eight, is not an address `SendMessage` takes")
+    return f'`commander [{ref}]`'
+
+
 def compose(item, kind, *, queue, frame, base, model, runs, sections: list, read, note, tests=(),
             park=None, seams=None, briefs=None, filed=(), ledger=None, loop=None, price=None,
-            no_seams=False):
+            no_seams=False, driver_ref=''):
     if kind not in KINDS:
         raise ValueError(f'no such kind of brief: {kind}; one of {sorted(KINDS)}')
     reserved_once(item, runs, note, briefs, filed)
@@ -757,10 +776,13 @@ def compose(item, kind, *, queue, frame, base, model, runs, sections: list, read
     widen = {'whole': '', 'scoped': ' --no-widen'}.get(
         mark, '' if kind == 'residue' else ' --no-widen')
 
+    row = driver_address(driver_ref)
+
     def fill(text):
         if kind in WHOLE:
             text = text.replace('--tests {tests}{widen}', '--whole')
         return (text.replace('{item}', str(item)).replace('{model}', model)
+                .replace('{row}', row)
                 .replace('{base}', base).replace('{track}', TRACKS[kind])
                 .replace('{tests}', ' '.join(tests))
                 .replace('{widen}', widen))
@@ -886,6 +908,9 @@ def main():
                          "$CLAUDE_JOB_DIR/tmp when set")
     ap.add_argument('--past-line', default='', metavar='WHY',
                     help="compose with the week at or past the day's line, or unread; for the pass, and the reason is printed")
+    ap.add_argument('--driver-ref', default='', metavar='REF',
+                    help="this row's own ref as `ListAgents` prints it on its first line (`c01e44`): where a lane "
+                         "announces its landing; without it the brief says how an ambiguous name is answered")
     ap.add_argument('--reading-over', default='', metavar='WHY',
                     help=f'compose with more than {READING_CEILING:,} tokens of named reading; the reason is printed in the brief')
     args = ap.parse_args()
@@ -923,7 +948,8 @@ def main():
                        sections=args.sections, read=args.read,
                        note=note,
                        tests=args.tests, park=args.park,
-                       seams=None if args.no_seams else run_seams, no_seams=args.no_seams, briefs=briefs,
+                       seams=None if args.no_seams else run_seams, no_seams=args.no_seams,
+                       driver_ref=args.driver_ref, briefs=briefs,
                        filed=filed_runs((ROOT / 'docs/RUNS.md').read_text()),
                        ledger=readings.desk, loop=lambda: loop_notes(tranche_journals()),
                        price=lambda text: reading_lines(*reading(args.kind, args.read, text, note),
