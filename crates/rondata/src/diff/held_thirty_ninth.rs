@@ -2386,14 +2386,63 @@ pub(crate) mod tests {
         assert!(wrong.is_empty(), "{}", wrong.join("\n"));
     }
 
-    /// The arms by which an order changed nothing.
-    const IDLE: [&str; 5] = [
+    /// **The arms by which an order changed nothing**: every label of
+    /// `held_orders::arm` that leaves the state as it was (test B8 of the
+    /// pass of 2026-12-23, item 5568). A kind counts as acting on a file
+    /// only by a label off this list. With five of them listed, a file whose
+    /// every tribute read "a purse too short" still counted the kind.
+    const IDLE: [&str; 19] = [
         "no plane ready",
         "nobody ordered",
         "nobody sent",
         "refused",
         "nobody inside",
+        "dropped",
+        "a purse too short",
+        "nothing to clear",
+        "no offer to clear",
+        "committed before",
+        "a commit not withdrawn",
+        "refused, code 2, no proposal",
+        "not refused",
+        "not formed",
+        "an order kept",
+        "no city",
+        "the statuses as they stood",
+        "no cast stopped",
+        "no arm read",
     ];
+
+    /// **The four kinds whose label is a fall-through part their twins**
+    /// (test B9 of the pass of 2026-12-23, item 5568): `recall`'s "the rally
+    /// cleared", `trade`'s, `form`'s and `clear_tributes`' labels can each be
+    /// read off a state the order did not write, so
+    /// [`the_thirty_ninth_s_files_enter_each_kind_by_its_arm`] alone passes a
+    /// handler that does nothing. Here each is walked beside a twin that is
+    /// not given it, on row 2026's file, and the two must part.
+    #[test]
+    fn the_thirty_ninth_s_fall_through_kinds_part_their_twins() {
+        const KINDS: [&str; 4] = ["recall", "trade", "form", "clear_tributes"];
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let Some(rec) = file(2) else {
+            return;
+        };
+        let loaded = crate::load::load(&inst).unwrap();
+        let mut orders = orders_in(&rec);
+        let last = THIRTY_NINTH_PREDICTED[2].0;
+        orders.retain(|o| o.0 <= last);
+        let got = effects(&inst, &loaded, &rec, &orders, &KINDS, last, true).0;
+        for e in &got {
+            println!("TWIN {} {} {:?} {:?}", e.kind, e.first, e.parted, e.arms);
+        }
+        let parted: Vec<_> = got.iter().filter(|e| e.parted.is_some()).collect();
+        let parted: Vec<_> = parted.iter().map(|e| e.kind).collect();
+        for kind in KINDS {
+            assert!(parted.contains(&kind), "{kind} changes nothing: {parted:?}");
+        }
+    }
 
     /// **Each kind of each file by the arm it enters in ours**, held to
     /// [`THIRTY_NINTH_ARMS`] up to our close, so that a kind entered by its
