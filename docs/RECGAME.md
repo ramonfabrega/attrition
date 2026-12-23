@@ -19070,12 +19070,38 @@ inputs, none differs from ours. No game backs the age term: with it halved the t
 **What is not established**: that the orders are the cause of the three next partings. Each stands on the state after one of
 slot 0's (`trade`, `form`, `recall`); that is a lead.
 
-## 226. Reserved for the next item on the parity track
+## 226. A blow on a trespasser off the land is doubled: row 2025 from 7,828
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+*Item 5572, 2026-12-23. Diff-backed: run2903's window prints no difference from 7,826 to its end, 8,078, where the base
+prints the one booked. The rule is `docs/COMBAT.md` §6 step 14; `Sim::target_side`'s `mask_400000`.*
+
+`get_damage` doubles a land object's blow on a unit that is not on land when the unit's `unit_masks` carry `0x400000`. That is
+the mark `Unit::process_attrition` leaves on a bleed its peace or assassin arm gave (`docs/ATTRITION.md`, check 13). This crate
+kept the bit (`Unit::ignores_supply`) and printed it, and had step 14's arithmetic; nothing carried the one to the other, so
+the step's input was false for every unit.
+
+**The blow, on frame 7,827**: one round, whole (`count` 256), who 1's Dutch Merchant `1/70` (`TypeIndex` 62, land) on who 2's
+Transport Helicopter `2/22` (311, air; `unit_masks` 0x44008e on both sides). No second round lands on it.
+
+| term | ours, base | the original, and ours now |
+|---|---|---|
+| attack, percent | 130, 25 | the same |
+| base after step 2 | 32 | 32 |
+| after step 14 | 32 | 64 |
+| net of armour 1 (`(base + 5) / 10 - 1`) | 2 | 5 |
+| `damage` of `2/22` on 7,828 | 5 (3 + 2) | 8 (3 + 5) |
+
+The column of the original's terms is the formula's; the ranges print its product, `damage` 8, and every input.
+
+**Who takes it.** `compare_target` ranks by the same `get_damage`, so a land searcher now prefers such a target too, and a
+building strikes any marked unit for double, on land or off it. No diff here names either.
+
+| file | first parting | next | on |
+|---|---|---|---|
+| row 2025 | 7,828 | 9,181 | `units` |
+
+**What is not established**: step 14's other arm, a ship under `team_style` 2 struck by a leader other than its owner's
+target. No capture plays that style; `target_side` counts it as the seam `assassin_ship_undoubled`.
 
 ## 227. Reserved for the next item on the parity track
 
