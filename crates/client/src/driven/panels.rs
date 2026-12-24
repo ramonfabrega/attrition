@@ -325,15 +325,22 @@ fn the_age_note_stands_beside_one_entry_and_not_two() {
     capital(&mut d).ty = record(LIBRARY);
     let sim = d.app.world.runner.sim_mut_for_a_test();
     sim.economy.ledgers[0].bucket.fill(1_000_000);
-    // The next age to be had: its prerequisites and its quota held.
+    // The lobby stands at its ending age: back before the first, its
+    // prerequisites and its quota held.
     let tree = sim.tables.tech_tree.clone();
-    let age = tree.ages[sim.tech[0].ages as usize].expect("the next age");
+    let age = tree.ages[0].expect("Classical");
+    sim.tech[0].ages = 0;
+    sim.tech[0].tech[age] = false;
     for i in 0..tree.num_preq(age) {
         if let sim::tech::Preq::Of(q) = tree.get_preq(&sim.tables.setup, None, age, i) {
             sim.tech[0].tech[q] = true;
         }
     }
     sim.tech[0].epochs = tree.techs_per_age(&sim.tables.setup, &sim.tech[0], age);
+    assert_ne!(sim.type_affordable(0, age, true), 0, "it can be paid");
+    assert!(!sim.researching(0, age));
+    assert!(!tree.has_tech(&sim.tables.setup, &sim.tech[0], age));
+    assert_ne!(sim.type_avail(0, age), 0, "it can be had");
     let mut blinks = |n: usize| {
         capital(&mut d).queue.items.truncate(n);
         (0..256).any(|tick| {
