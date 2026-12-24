@@ -1,10 +1,12 @@
 #!/bin/zsh
 # battery_takes.sh — one chain of a declared battery's first takes.
 #
-#   zsh tools/battery_takes.sh <out dir> <file stem> <tag stem> <run>:<row> …
+#   zsh tools/battery_takes.sh <out dir> <file stem> <tag stem> <run>:<row>[:<stem>] …
 #
 #   zsh tools/battery_takes.sh ~/Library/Caches/attrition/pass-1223 item5377 heldout33 \
 #       2582:009 2584:049 2586:089 2588:129
+#   zsh tools/battery_takes.sh ~/Library/Caches/attrition/pass-1236 item5594 heldout40 \
+#       2941:2032:item5607 2942:2033:item5607 2943:2034 2944:2035
 #
 # A battery's eight games are each taken once to 24,000 at the runner's fast
 # pace, sums alone, and two chains run side by side on the pool (DECISIONS
@@ -15,7 +17,10 @@
 #
 # A pair is a run's number and its row, three digits: the game file is
 # `~/ron-golden/recordings/<file stem>-row<row>-24000.rcx` and the run is
-# filed under `<tag stem>-row<row>-24000`. For each pair, in order: the
+# filed under `<tag stem>-row<row>-24000`. A pair whose game another item
+# minted carries that item's stem, `<run>:<row>:<stem>`, and the call's
+# stands for the rest (the pass of 2026-12-24: rows 2032 and 2033 were
+# 5607's among 5594's, two calls until then). For each pair, in order: the
 # disk's floor (`RON_FLOOR_GB`, 110), `tools/gamelog/away.sh` (asked every
 # five minutes until nobody is at the console, DECISIONS 174 §1), the
 # launch, the wait, `filerun.py`, the run's own compression.
@@ -27,7 +32,8 @@
 # the chain wait for that log's `== after dedup` line: the compressor and
 # the fold never run beside a take (DECISIONS 158 §5).
 #
-# Exit 0: every pair filed and compressed. 5: no tracer-defs. 7: a run's
+# Exit 0: every pair filed and compressed. 2: the usage, a pair it cannot
+# read among them, before any launch. 5: no tracer-defs. 7: a run's
 # directory stands already. 8: the disk under its floor. 9: a launch printed
 # no log. Otherwise the failed waiter's own exit. The chain stops at the
 # first take that fails: a permission-shaped failure is a question, never a
@@ -36,11 +42,14 @@ set -u
 cd "$(dirname "$0")/.."
 export PATH="$HOME/.cargo/bin:$HOME/.bun/bin:/opt/homebrew/bin:$HOME/.local/bin:$PATH"
 
-out="${1:?usage: battery_takes.sh <out dir> <file stem> <tag stem> <run>:<row> …}"
+out="${1:?usage: battery_takes.sh <out dir> <file stem> <tag stem> <run>:<row>[:<stem>] …}"
 stem="${2:?the game files' stem, as item5377}"
 tagstem="${3:?the runs' tag stem, as heldout33}"
 shift 3
 (( $# )) || { print -u2 "battery_takes: no <run>:<row> pair"; exit 2 }
+for pair in "$@"; do
+  [[ "$pair" =~ '^[^:]+:[^:]+(:[^:]+)?$' ]] || { print -u2 "battery_takes: \`$pair\` is not <run>:<row> or <run>:<row>:<stem>"; exit 2 }
+done
 out="${out:A}"
 export RON_INSTALL="${RON_INSTALL:-$(git rev-parse --path-format=absolute --git-common-dir | sed 's|/\.git$||')/game}"
 [[ -s "$out/tracer-defs" ]] || { print "NO TRACER DEFS: $out/tracer-defs is missing"; exit 5 }
@@ -56,8 +65,8 @@ away=900
 export RON_AWAY_SECONDS="$away"
 
 for pair in "$@"; do
-  run=${pair%%:*}; r3=${pair#*:}
-  rcx=$HOME/ron-golden/recordings/$stem-row$r3-24000.rcx; tag=$tagstem-row$r3-24000
+  part=(${(s.:.)pair}); run=$part[1]; r3=$part[2]
+  rcx=$HOME/ron-golden/recordings/${part[3]:-$stem}-row$r3-24000.rcx; tag=$tagstem-row$r3-24000
   [[ -f "$rcx" ]] || { print "NO GAME FILE: $rcx"; exit 6 }
   [[ -d $HOME/ron-golden/run$run ]] && { print "run$run exists"; exit 7 }
   free=$(df -g ~ | tail -1 | awk '{print $4}')

@@ -113,6 +113,17 @@ from each battery's own scores, `SUCCESSOR_AT`, `PARITY_SEATS`, `ORDINALS`
 and the item's words read from the guards. A booking that takes the newest
 battery to its trigger mints the next in the same act (`--with`).
 
+**And the packets' census** (the pass of 2026-12-24). A booking filed
+run2939 and run2940 in `docs/RUNS.md` and named neither packet in a table
+(`2e8f027b7`, mended by `7a811a041`), and the gate went red ten minutes in.
+So it also holds `packets.rs`' `every_packet_is_wired_to_its_game_or_named`
+by its own reading: the tables name each run once and count to `CENSUS`,
+and the packets under `RON_GOLDEN_DIR` (`~/ron-golden`) of the runs this
+tree files are exactly the tables'. It reads the disk, as the guard does;
+a machine without the archive is told so on every run. The guard's other
+two halves, a held packet's frame inside its word's length and the frame
+each instrument values file names, stay the gate's.
+
 Every bound and pin is read from the Rust that defines it, by `Tree.const`,
 never copied here, and every guard's word from the guard's own source; one
 that cannot be read refuses the booking rather than falling back to a
@@ -242,6 +253,9 @@ def book(text, old, successors='', after=None, before=None, lines=()):
 GUARD = 'crates/sim/src/docs_guard.rs'
 CHECKSUM_RS = 'crates/rondata/src/checksum.rs'
 PACKETS_RS = 'crates/rondata/src/diff/checksum_lines/packets.rs'
+CORPUS_RS = 'crates/rondata/src/corpus.rs'
+FRAMES_RS = 'crates/rondata/src/diff/checksum_frames.rs'
+PACKET_GUARD = 'every_packet_is_wired_to_its_game_or_named'
 FLOORS_RS = 'crates/rondata/src/diff/floors.rs'
 FREE_TESTS_RS = 'crates/rondata/src/free/tests.rs'
 AGES_RS = 'crates/rondata/src/free/ages.rs'
@@ -465,6 +479,7 @@ class Tree:
         self.batteries = None  # `battery_scores`, once read
         self.cited = []  # every constant read, `NAME (file:line)`, the ones it names first
         self.notes = []  # what a check could not read and so did not hold, said on every run
+        self.unheld = []  # the checks a note says were skipped, in the summary's words
 
     def where(self):
         return '' if self.rev is None else f' at {self.rev}'
@@ -1383,6 +1398,7 @@ def export_refusals(text, tree):
     if not path.is_file():
         tree.notes.append(f'no {path} (the Ghidra export is not on this machine): the names the items cite '
                           f'are not checked against it ({EXPORT_GUARD} skips too), and it refuses nothing')
+        tree.unheld.append("the export's names")
         return []
     known = export_names(path)
     if any(n.startswith(f'{ours.lower()}::') for n in known):
@@ -1507,6 +1523,86 @@ def battery_refusals(text, tree):
     return out
 
 
+# ---- the packets' census (the pass of 2026-12-24) ----
+
+# The tables in `CENSUS`' order: the held stand in their macros' calls.
+PACKET_TABLES = ('held_packets!', 'held_chapters!', 'held_melees!', 'MINTED', 'TAKES_HELD', 'NOT_HELD')
+
+
+def packet_tables(tree):
+    """`{table: [run, ...]}` of `packets.rs`, each of `PACKET_TABLES`. A
+    macro's call is read by its `("name", frame)` pairs; `CENSUS` counts
+    them, so a pair this missed is refused there."""
+    text, out = tree.read(PACKETS_RS), {}
+    for name in PACKET_TABLES:
+        if not name.endswith('!'):
+            v = tree.const(PACKETS_RS, name)[0]
+            out[name] = [v[0]] if type(v) is tuple else [row[0] for row in v]
+            continue
+        found = re.findall(r'(?ms)^' + name + r' \{\n(.*?)^\}', text)
+        if len(found) != 1:
+            raise Refused(f'cannot read {name} from {PACKETS_RS}{tree.where()}: it is called {len(found)} times')
+        out[name] = re.findall(r'\(\s*"([^"]+)"\s*,\s*[\d_]+\s*,?\s*\)', re.sub(r'//[^\n]*', '', found[0]))
+    return out
+
+
+def headed_runs(text):
+    """`corpus.rs`' `Ledger::parse`: every run token in a `## ` heading's
+    subject, the text before its first dash."""
+    return {token for line in rust_lines(text) if line.startswith('## ')
+            for token in re.findall(r'(?<![A-Za-z0-9])run[0-9]+[a-z]*', line[3:].split(' \u2014 ')[0])}
+
+
+def packet_refusals(tree):
+    """`packets.rs`' `PACKET_GUARD`: the tables name each run once and count
+    to `CENSUS`, and the packets under `RON_GOLDEN_DIR` (`~/ron-golden`)
+    that `corpus.rs` puts in this tree (a run from `RUNS_HEADED_FROM` on is
+    in it when `docs/RUNS.md` heads it) are exactly theirs and
+    `MINTED_PACKETS`'. With no archive on this machine it says so and holds
+    the tables alone, as the guard does. The packets are the disk's of
+    today, under `--rev` too."""
+    body, at = rust_fn(tree, PACKETS_RS, PACKET_GUARD)
+    kept = literal(body, r'format!\("\{\}((?:\\.|[^"\\])*)", std::env::var\("HOME"\)', "the archive's path", at, tree)
+    layout, layout_at = rust_fn(tree, CORPUS_RS, 'is_packet')
+    maps = literal(layout, r'\.starts_with\(STR\)', "a packet's directory", layout_at, tree)
+    snapshot = literal(layout, r'\.join\(STR\)', "a packet's file", layout_at, tree)
+    tables = packet_tables(tree)
+    census, census_at = tree.const(PACKETS_RS, 'CENSUS')
+    named = [run for runs in tables.values() for run in runs]
+    out = [f'{PACKETS_RS}{tree.where()} names {run} twice: {PACKET_GUARD} ({at}) reds the gate on it'
+           for run in sorted({r for r in named if named.count(r) > 1})]
+    counted = (len(named), *map(len, tables.values()))
+    if counted != census:
+        out.append(f'the packets\' tables count {counted} and CENSUS ({census_at}{tree.where()}) says {census}: '
+                   f'{PACKET_GUARD} ({at}) reds the gate on it')
+    root = Path(os.environ.get('RON_GOLDEN_DIR', os.environ.get('HOME', '') + kept))
+    if not root.is_dir():
+        tree.notes.append(f'no {root} (RON_GOLDEN_DIR): the packets on disk are not checked against {PACKETS_RS}\'s '
+                          f'tables ({PACKET_GUARD} skips its disk\'s half too), and it refuses nothing for them')
+        tree.unheld.append('the packets on disk')
+        return out
+    headed, (first, _) = headed_runs(tree.read(RUNS_MD)), tree.const(CORPUS_RS, 'RUNS_HEADED_FROM')
+
+    def in_tree(name):
+        m = re.match(r'(?:gamelog-|rontrace-)?(run([0-9]+)[a-z]*)', name)
+        return not m or int(m.group(2)) < first or m.group(1) in headed
+    disk = {d.name for d in root.iterdir() if d.is_dir() and in_tree(d.name)
+            and any((m / snapshot).is_file() for m in d.glob(f'{maps}*'))}
+    minted = {row[0] for row in tree.const(FRAMES_RS, 'MINTED_PACKETS')[0]}
+    _, table_at = tree.const(PACKETS_RS, 'NOT_HELD')
+    for run in sorted(disk - minted - set(named)):
+        out.append(f'{run}\'s packet ({root / run}) is filed and no table of {PACKETS_RS}{tree.where()} names it: '
+                   f'{PACKET_GUARD} ({at}) reds the gate on it. Add its row, `("{run}", <logger frame>, "<why>")`, to '
+                   f'NOT_HELD ({table_at}), or to the table of the walk that holds it, and count it in CENSUS '
+                   f'({census_at}) and the queue\'s `Checksum:` line')
+    for run in sorted((minted | set(named)) - disk):
+        where = 'MINTED_PACKETS' if run in minted else next(t for t, runs in tables.items() if run in runs)
+        out.append(f'{where}{tree.where()} names {run}, and {root} holds no packet of it that this tree files '
+                   f'(`{maps}*/{snapshot}`, and a `## {run}` section in {RUNS_MD}): {PACKET_GUARD} ({at}) reds '
+                   f'the gate on it')
+    return out
+
+
 def folds(tree):
     """The batteries that joined the headline since the last booking."""
     if not tree.moved(HELD_OUT_RS):
@@ -1546,7 +1642,7 @@ def refusals(text, tree):
     return (item_refusals(text, tree) + byte_refusals(text, tree) + line_refusals(text, tree)
             + fidelity_refusals(text, tree) + run_refusals(text, tree) + merge_pin_refusals(text, tree)
             + decision_refusals(tree) + capture_refusals(text, tree) + export_refusals(text, tree)
-            + battery_refusals(text, tree) + ledger_refusals(tree))
+            + battery_refusals(text, tree) + packet_refusals(tree) + ledger_refusals(tree))
 
 
 def git(cwd, *argv):
@@ -1656,8 +1752,8 @@ def main(argv=None):
     if args.check:
         print(f'{len(numbers(text))} items; the bounds, the pins and the guards\' readings hold{tree.where()} '
               f'({", ".join(checked_lines(text, tree)) or "no scoreboard line"} read; the runs, the merge pins, '
-              f'the decisions\' index, the captures, the battery\'s successor and the export\'s names held'
-              f'{" but the last" if tree.notes else ""})')
+              f'the decisions\' index, the captures, the battery\'s successor, the packets on disk and the export\'s names held'
+              f'{", but not " + " or ".join(tree.unheld) if tree.unheld else ""})')
         return 0
     said = []
     if commits:

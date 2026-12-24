@@ -44,6 +44,14 @@ landings running move no column.
 """
 
 
+def no_archive(case, home, **env):
+    """A HOME of the case's own: no export and no packets under it."""
+    patch = mock.patch.dict(os.environ, {**env, 'HOME': str(home)})
+    patch.start()
+    case.addCleanup(patch.stop)
+    os.environ.pop('RON_GOLDEN_DIR', None)
+
+
 class Book(unittest.TestCase):
     def setUp(self):
         self.dir = tempfile.TemporaryDirectory()
@@ -55,6 +63,7 @@ class Book(unittest.TestCase):
         # one, a battery at its trigger would refuse every booking here.
         self.tree = Path(self.dir.name) / 'tree'
         write_tree(self.tree)
+        no_archive(self, self.dir.name)
 
     def tearDown(self):
         self.dir.cleanup()
@@ -125,6 +134,7 @@ class Book(unittest.TestCase):
 # `book.py` refuses each before it writes, reading every bound and pin from
 # the Rust that holds it.
 
+REAL_HOME = os.environ['HOME']
 GUARD = book.ROOT / 'crates' / 'sim' / 'src' / 'docs_guard.rs'
 
 CHECKSUM_RS = """pub const CHECKSUM_REPRODUCED: (usize, usize) = (15, 15);
@@ -133,7 +143,24 @@ pub const CHECKSUM_PACKET: (&str, i64, u64) = ("run1562", 91, 3201);
 pub const CHECKSUM_STATE: (usize, usize, u64, u64) = (9, 12, 425_499, 425_499);
 """
 
-PACKETS_RS = """const CENSUS: (usize, usize, usize, usize, usize, usize, usize) = (194, 87, 7, 12, 1, 3, 84);
+NOT_HELD_FIRST = 2000
+
+
+def packets_rs():
+    """A `packets.rs` whose tables fill the census below: the held in their
+    macros, as the tree writes them, and the test's own body from the tree."""
+    def macro(name, runs):
+        return f'{name}! {{\n    // ("run9", 9) is a comment\n    a: b => [' + ', '.join(f'("run{r}", {r})' for r in runs) + '];\n}\n'
+    src = (book.ROOT / book.PACKETS_RS).read_text()
+    test = src[src.index(f'fn {book.PACKET_GUARD}('):].split('\n}\n', 1)[0] + '\n}\n'
+    rows = ''.join(f'    ("run{r}", {r}, "why \\\n      not"),\n' for r in range(NOT_HELD_FIRST, NOT_HELD_FIRST + 84))
+    return (PACKETS_HEAD + macro('held_packets', range(100, 187)) + macro('held_chapters', range(200, 207)).replace('"run206"', '"ch94p"')
+            + macro('held_melees', range(300, 312)) + 'pub(super) const MINTED: (&str, i64) = ("run1562", 91);\n'
+            + 'pub(super) const TAKES_HELD: &[(&str, i64, &str, i64)] = &[("run400", 1, "a", 2), ("run401", 1, "a", 2), '
+            '("run402", 1, "a", 2)];\n' + f'pub(super) const NOT_HELD: &[(&str, i64, &str)] = &[\n{rows}];\n' + test)
+
+
+PACKETS_HEAD = """const CENSUS: (usize, usize, usize, usize, usize, usize, usize) = (194, 87, 7, 12, 1, 3, 84);
 pub(crate) const PACKETS_SCORE: (usize, usize, usize) = (107, 1053, 1053);
 pub(crate) const PACKETS_ON_DISK: usize = CENSUS.0;
 """
@@ -175,8 +202,9 @@ CAPTURES = ledger([(100 + i, 3, 0, 10) for i in range(40)] + [(999, 14, 5000, 60
 
 
 # The runs' ledger: run1562 is the `Checksum:` line's packet, run999 the
-# captures fixture's, which items name.
-RUNS = '# Runs\n\n## run999 — a fixture\n\n## run1562 — the packet\n'
+# captures fixture's, which items name; the rest are the packets' tables'.
+RUNS = ('# Runs\n\n## run999 — a fixture\n\n## run1562 — the packet\n\n## run1579 — a minted packet\n'
+        + ''.join(f'\n## run{r} — a photograph\n' for r in range(NOT_HELD_FIRST, NOT_HELD_FIRST + 84)))
 
 
 # Two batteries, the first closed; the second's rows are `whole` games whole
@@ -213,7 +241,10 @@ def write_tree(tree):
     a decisions ledger, a captures ledger and a runs ledger of their own."""
     for rel, text in ((book.GUARD, GUARD.read_text()),
                       ('crates/rondata/src/checksum.rs', CHECKSUM_RS),
-                      ('crates/rondata/src/diff/checksum_lines/packets.rs', PACKETS_RS),
+                      (book.PACKETS_RS, packets_rs()),
+                      (book.CORPUS_RS, (book.ROOT / book.CORPUS_RS).read_text()),
+                      (book.FRAMES_RS, 'pub(in crate::diff) const MINTED_PACKETS: &[(&str, &str, i64, &[PacketRow])] = '
+                                       '&[("run1579", "rontrace-run1579.log", 1, &[])];\n'),
                       ('tools/release_gate.py', (book.ROOT / 'tools' / 'release_gate.py').read_text()),
                       ('tools/explore/test_release_gate.py', (book.ROOT / book.GATE_TEST).read_text()),
                       (book.LEDGER_PY, (book.ROOT / book.LEDGER_PY).read_text()),
@@ -235,9 +266,7 @@ class Bounds(unittest.TestCase):
         self.tree = d / 'tree'
         write_tree(self.tree)
         # No export under this HOME: the names check says so and refuses nothing.
-        self.home = mock.patch.dict(os.environ, {'HOME': str(d)})
-        self.home.start()
-        self.addCleanup(self.home.stop)
+        no_archive(self, d)
         self.queue = d / 'QUEUE.md'
         self.base = QUEUE.replace('Other: 3690 stands here too\n',
                                   'Other: 3690 stands here too\n' + CHECKSUM_LINE.format(194) + '\n')
@@ -813,6 +842,87 @@ class Runs(unittest.TestCase):
         self.assertIn('cannot read named_runs and unfiled_runs', err)
 
 
+class ThePackets(unittest.TestCase):
+    """Gate-5594's red, ten minutes in: the booking headed run2939 and
+    run2940 in `docs/RUNS.md` and no table named their packets."""
+
+    tearDown, run_book = Bounds.tearDown, Bounds.run_book
+
+    def setUp(self):
+        Bounds.setUp(self)
+        self.golden = Path(self.dir.name) / 'ron-golden'
+        self.packet('ch94p')
+        for r in (*range(100, 187), *range(200, 206), *range(300, 312), *range(400, 403), 1562, 1579,
+                  *range(NOT_HELD_FIRST, NOT_HELD_FIRST + 84)):
+            self.packet(f'run{r}')
+        (self.golden / 'run999' / 'map-14').mkdir(parents=True)  # a take, and no packet
+
+    def packet(self, run):
+        (self.golden / run / 'map-14').mkdir(parents=True)
+        (self.golden / run / 'map-14' / 'frame-snapshot.bin').write_text('')
+
+    def head(self, run):
+        with (self.tree / book.RUNS_MD).open('a') as f:
+            f.write(f'\n## {run} — a photograph beside run2998\n')
+
+    def test_a_census_the_disk_agrees_with_holds(self):
+        code, err = self.run_book('--check')
+        self.assertEqual(code, 0, err)
+        self.assertNotIn('ron-golden', err)
+
+    def test_a_headed_packet_no_table_names_is_refused_with_its_run_and_table(self):
+        self.packet('run2999')
+        self.head('run2999')
+        code, err = self.run_book('--check')
+        self.assertEqual(code, 2, err)
+        for part in ("run2999's packet", 'NOT_HELD', 'CENSUS', book.PACKET_GUARD, book.PACKETS_RS):
+            self.assertIn(part, err)
+
+    def test_another_tree_s_packet_is_not_this_one_s(self):
+        self.packet('run2998')  # named after the dash of a heading, and headed by none
+        self.packet('run2999')
+        self.head('run2997')
+        self.assertEqual(self.run_book('--check')[0], 0)
+        self.packet('run1200')  # below RUNS_HEADED_FROM every packet counts
+        code, err = self.run_book('--check')
+        self.assertEqual(code, 2, err)
+        self.assertIn("run1200's packet", err)
+
+    def test_a_named_packet_that_is_not_on_disk_is_refused(self):
+        for run in ('run2001', 'run1579'):
+            (self.golden / run / 'map-14' / 'frame-snapshot.bin').unlink()
+        code, err = self.run_book('--check')
+        self.assertEqual(code, 2, err)
+        self.assertIn('run2001', err)
+        self.assertIn('run1579', err)
+
+    def test_a_table_the_census_does_not_count_or_that_names_a_run_twice_is_refused(self):
+        rel = self.tree / book.PACKETS_RS
+        text = rel.read_text()
+        rel.write_text(text.replace('NOT_HELD: &[(&str, i64, &str)] = &[', 'NOT_HELD: &[(&str, i64, &str)] = &[("run100", 1, "x"),'))
+        code, err = self.run_book('--check')
+        self.assertEqual(code, 2, err)
+        self.assertIn('names run100 twice', err)
+        self.assertIn('(195, 87, 7, 12, 1, 3, 85)', err)
+
+    def test_a_machine_without_the_archive_says_it_skipped(self):
+        with mock.patch.dict(os.environ, {'RON_GOLDEN_DIR': str(self.golden / 'none')}):
+            code, err = self.run_book('--check')
+        self.assertEqual(code, 0, err)
+        self.assertIn(f'no {self.golden / "none"}', err)
+        self.assertIn('skip', err)
+
+    @unittest.skipUnless(git_has('2e8f027b7') and git_has('7a811a041'), 'the history is not in this clone')
+    @unittest.skipUnless((Path.home() / 'ron-golden' / 'run2939').is_dir(), 'run2939 is not on this machine')
+    def test_the_booking_of_2939_and_2940_is_refused_and_its_mend_is_not(self):
+        with mock.patch.dict(os.environ, {'HOME': REAL_HOME}):
+            for rev, want in (('2e8f027b7', 2), ('7a811a041', 0)):
+                with contextlib.redirect_stderr(io.StringIO()) as err, contextlib.redirect_stdout(io.StringIO()):
+                    self.assertEqual(book.main(['--check', '--rev', rev]), want, err.getvalue())
+                for run in ('run2939', 'run2940'):
+                    (self.assertIn if want else self.assertNotIn)(f"{run}'s packet", err.getvalue())
+
+
 class Structs(unittest.TestCase):
     """The pins the new rows read: hex integers and struct literals, a field
     it cannot read refused only where it is read."""
@@ -866,9 +976,7 @@ class TheBookingIsItsCommit(unittest.TestCase):
         self.env = {'HOME': str(self.d), 'GIT_CONFIG_NOSYSTEM': '1',
                     'GIT_AUTHOR_NAME': 't', 'GIT_AUTHOR_EMAIL': 't@t',
                     'GIT_COMMITTER_NAME': 't', 'GIT_COMMITTER_EMAIL': 't@t'}
-        home = mock.patch.dict(os.environ, self.env)
-        home.start()
-        self.addCleanup(home.stop)
+        no_archive(self, self.d, **self.env)
         self.git('init', '-q', '-b', 'main')
         self.git('add', '-A')
         self.git('commit', '-q', '-m', 'base')
