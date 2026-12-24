@@ -3151,6 +3151,7 @@ impl Sim {
                 cd.no_heal = false;
             }
         }
+        self.show_capital_to_hunter(b);
         // The capture re-test, twice a second, with the nearest enemy land
         // unit `find_unit` walks to within sixteen tiles.
         let mut enemy_near = false;
@@ -3195,6 +3196,34 @@ impl Sim {
         // above the gate, and East Indies 8193 is the frame that says so
         // (`crate::movement::roads` §1, `docs/ROADS.md` §1.1).
         self.regen_roads_due(b, frame);
+    }
+
+    /// **A capital shows itself to the leader who hunts its owner**
+    /// (`Build::process@0061edf0:566`-`:580`, `61fb53`-`61fbd2`; item 5606,
+    /// `docs/RECGAME.md` §243.2). Under the assassin's rule the first living
+    /// leader, by seat, whose target the owner is and whose bit is not in
+    /// `ever_seen` yet takes it, and the ground is lit once
+    /// (`Wall::update_local_seen`). **It is asked every frame**: the test of
+    /// the 200 above guards the decay alone (`jne 61fb53`).
+    fn show_capital_to_hunter(&mut self, b: usize) {
+        if self.ai.lobby.team_style != 2
+            || !self.building_is_city(b)
+            || !self.buildings[b]
+                .city
+                .is_some_and(|c| self.cities.cities[c].capital)
+        {
+            return;
+        }
+        let (owner, seen) = (self.buildings[b].owner, self.buildings[b].ever_seen);
+        let hunter = (0..self.territory.players.len()).find(|&k| {
+            !self.leaders.defeated[k]
+                && self.leader_target(k as Player) == owner
+                && seen & (1 << k) == 0
+        });
+        if let Some(k) = hunter {
+            self.buildings[b].ever_seen |= 1 << k;
+            self.update_local_seen_build(b);
+        }
     }
 
     /// `Wall::process`'s enemy-territory hit: eight hits through

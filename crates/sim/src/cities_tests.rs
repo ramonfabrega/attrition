@@ -2147,6 +2147,50 @@ fn a_building_on_a_computerized_rival_s_ground_is_ever_seen_by_it() {
     assert_eq!(sim.buildings[b].damage, 16, "and the bleed still lands");
 }
 
+/// **A capital shows itself to the leader who hunts its owner, on whatever
+/// frame it is processed** (item 5606, `docs/RECGAME.md` §243.2):
+/// `Build::process@0061edf0:566`–`:580`, under `team_style` 2 alone. The
+/// original, run on run2906's packet, takes the bit at 0, 1 and 77 frames
+/// off the capital's phase of 200, and lights the ground by
+/// `Wall::update_local_seen` once.
+#[test]
+fn a_capital_is_ever_seen_by_the_leader_who_hunts_its_owner() {
+    let mut sim = world_sim();
+    let t = install_types(&mut sim);
+    let (b, c) = city_at(&mut sim, &t, 0, 32, 32);
+    assert!(sim.cities.cities[c].capital);
+    assert_eq!(sim.leader_target(1), 0, "leader 1 hunts leader 0");
+    let off = (1000..)
+        .find(|f| sim.buildings[b].phase(*f) % 200 == 77)
+        .unwrap();
+    let seen = |sim: &Sim, style: i32, capital: bool, beaten: bool| {
+        let mut s = sim.clone();
+        s.ai.lobby.team_style = style;
+        s.cities.cities[c].capital = capital;
+        s.leaders.defeated[1] = beaten;
+        s.buildings[b].ever_seen = 1;
+        s.process_building_tail(b, off);
+        s.buildings[b].ever_seen
+    };
+    assert_eq!(seen(&sim, 2, true, false), 3, "the hunter's bit");
+    assert_eq!(seen(&sim, 1, true, false), 1, "another team style");
+    assert_eq!(seen(&sim, 2, false, false), 1, "a city that is no capital");
+    assert_eq!(seen(&sim, 2, true, true), 1, "a beaten leader hunts nobody");
+    // The write lights the ground, once.
+    let side = (sim.world.width() * 2) as usize;
+    let half = side * (sim.world.height() * 2) as usize;
+    assert!(sim.world.set_fog(vec![0; half]));
+    sim.ai.lobby.team_style = 2;
+    sim.buildings[b].ever_seen = 1;
+    let mut dark = sim.clone();
+    dark.buildings[b].ever_seen = 3;
+    dark.process_building_tail(b, off);
+    let already = dark.update_local_seen_build(b);
+    sim.process_building_tail(b, off);
+    assert_eq!(sim.update_local_seen_build(b), 0, "the write lit it");
+    assert!(already > 0, "a bit already there lights nothing");
+}
+
 #[test]
 fn the_clock_is_rebaked_when_the_wall_stats_go_stale() {
     // Two land regions, so a nomad may place a foothold city in each.
