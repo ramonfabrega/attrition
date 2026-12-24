@@ -1818,6 +1818,20 @@ pub(crate) const FORTIETH_HUMANS: &[Builds] = &[
     },
 ];
 
+/// **The alliance each file ends by an order**, as `(frame, whom)`: the
+/// one `declare` with `treaty` 1.
+#[cfg(test)]
+const FORTIETH_BREAKS: [Option<(i32, i32)>; 8] = [
+    None,
+    None,
+    Some((6842, 1)),
+    Some((4442, 5)),
+    Some((4442, 1)),
+    Some((4442, 7)),
+    Some((4442, 2)),
+    Some((4442, 3)),
+];
+
 /// **The wars of the fortieth**, row for row with [`FORTIETH_ROWS`]: the
 /// packages the file holds beyond its building human's, every kind of the
 /// rule's among them, as `(count, war_digest)`, pinned off the mint's walk and
@@ -1870,6 +1884,7 @@ pub(crate) const FORTIETH: super::held_out::Battery = super::held_out::Battery {
 
 pub(crate) mod tests {
     use super::*;
+    use crate::commands::Command;
     use crate::diff::held_fought::war_digest;
     use crate::diff::held_orders::{KINDS, SIX, effects, orders_walk};
     use crate::diff::held_out::{Toggle, building_orders_with, building_rule};
@@ -2240,6 +2255,25 @@ pub(crate) mod tests {
                 Some((war.len(), war_digest(&war))),
                 FORTIETH_WARS[k],
                 "row {row}: the war the mint walked"
+            );
+            let declares: Vec<(i32, i32, i32)> = war
+                .iter()
+                .flat_map(|o| o.2.iter().map(move |c| (o.0, c)))
+                .filter_map(|(f, c)| match *c {
+                    Command::Declare { whom, treaty, .. } => Some((f, whom, treaty)),
+                    _ => None,
+                })
+                .collect();
+            println!("DECLARES {k} {declares:?}");
+            let ended: Vec<(i32, i32)> = declares
+                .iter()
+                .filter(|d| d.2 == 1)
+                .map(|d| (d.0, d.1))
+                .collect();
+            assert_eq!(
+                ended,
+                Vec::from_iter(FORTIETH_BREAKS[k]),
+                "row {row}: the alliance the file ends"
             );
             let last = rec.packages.last().unwrap();
             assert_eq!(

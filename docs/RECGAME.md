@@ -18952,8 +18952,8 @@ read. `THIRTY_NINTH_MLRS` names the ~~36~~ packages by frame, for the takes (32 
 ### 223.4 What is not established
 
 - ~~What the original does on any of the eight~~ (§223.5). **What each first parting is**, the styles 8 and 11 first of all.
-- **An alliance ended by an order is reached by no row.** Each lobby holds an ally, but the rule declares war on a seat at
-  peace and never on the ally. The next rule's.
+- ~~**An alliance ended by an order is reached by no row.** Each lobby holds an ally, but the rule declares war on a seat at
+  peace and never on the ally. The next rule's.~~ The fortieth's six open lobbies each end one (§239.1).
 - **Why `declare` is refused** on row 2030 (eight of eight) and on row 2031 (~~eight~~ nine of nine, §227). They are the two rows on
   standard resources, so its price is the guess; it was not read.
 - Why no plane is ready for a `flight` on rows 2027 and 2029, where a `launch_patrol` finds one.
@@ -19535,12 +19535,122 @@ Citizen, a Woodcutter's Camp or a Mine, so the other two are the rule and move n
 **Not established**: the merchant's and the scout's halves are one reading of the listing, for no capture on disk is known to
 have one leader with both types.
 
-## 239. Reserved for the next item on the parity track
+## 239. The fortieth: the human who also breaks with their ally, on eight lobbies, two of them the assassin's
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+*Item 5594, 2026-12-23: a declaration, its mint and its predictions. The battery is `diff::held_fortieth`, the rule §223's
+(`diff::held_orders`) with one order more. **The original has played none of the eight**: every effect below is ours'.*
+
+**The battery is untaken, 0 games of 0.** Its files enter no handler the thirty-ninth's did not: the count stays 56 of 83.
+
+### 239.1 An alliance ended by an order
+
+- **The order is `declare` with `treaty` 1.** `Options::do_declare_war@007216b0`, the window's Declare, asks for level 1 on an
+  ally, at `CANCEL_ALLIANCE`'s price; `CommandPackage::process_declare@009472b0` hands `treaty` on, and
+  `Leader::action_declare@006dab50` pays, stamps `broke_alliance` and sets both sides to peace. Ours' stream already took it
+  (`Sim::action_declare`, `docs/LEADERS.md` §7.2, run1575).
+- **Its place in the rule** (`held_orders::break_with_ally`): once, on the lowest ally, two frames into the talk of a war's
+  round (`r % 4 == 3`), from the round the lobby sets and once the purse holds the price, as the window does.
+- **It is a setting**: with `None` the rule is the thirty-ninth's.
+  `the_break_ends_an_alliance_once_and_only_where_it_is_set` walks both on §215.1's lobby.
+- The former ally is then at peace, so a later round's war may name it. Rows 2034 and 2036 do that.
+
+### 239.2 The lobbies
+
+Lobby `k` is row `BREAK_ROW0 + k`, run `run2929 + k`, each reserved until the pass takes it. All eight are the sweep's base page on
+the Huge map (90 by 90) with eight seats and `VICTORY` 0, held against `VICTORY` 2's sweep page and file as §223.1's.
+
+| row | `TEAM_STYLE` | `MAP_STYLE` | age | resources | `DIFFICULTY` | teams, by seat | slot 0 toward 1 to 7 | `sea_map` | the break: frame, ally |
+|---|---|---|---|---|---|---|---|---|---|
+| 2032 | 2 | 13 Australian Outback | 5 | 7 | 1 | none | wwwwwww | 1 | - |
+| 2033 | 2 | 20 Sea Power | 6 | 7 | 2 | 0 1 2 3 0 1 2 3 | wwwawww | 3 | - |
+| 2034 | 0 | 21 Nile Delta | 7 | 7 | 1 | 0 0 0 1 1 1 2 2 | aappppp | 3 | 6,842, slot 1 |
+| 2035 | 8 | 19 East Meets West | 7 | 7 | 0 | 0 1 2 2 1 0 3 3 | ppppapp | 3 | 4,442, slot 5 |
+| 2036 | 11 | 8 Amazon Rainforest | 6 | 7 | 0 | 0 0 1 1 1 1 0 0 | appppaa | 0 | 4,442, slot 1 |
+| 2037 | 0 | 15 Warring States | 5 | 7 | 1 | 0 1 1 2 2 3 3 0 | ppppppa | 2 | 4,442, slot 7 |
+| 2038 | 8 | 17 Colonial Powers | 6 | 7 | 0 | 0 1 0 2 1 2 3 3 | pappppp | 4 | 4,442, slot 2 |
+| 2039 | 11 | 20 Sea Power | 4 | 7 | 0 | 0 1 1 0 2 2 3 3 | ppapppp | 3 | 4,442, slot 3 |
+
+- **Every value moved is read at the start or by the computers**, and no end setting is moved off `VICTORY` 0 (DECISIONS 205 §2).
+- **Three lobbies changed after a first walk.** Rows 2036 and 2038 stood on `DIFFICULTY` 2 and 1, and their human fell before the
+  break. Row 2039 stood on standard resources, where the purse never met the price of the break or of a war.
+- **Rows 2032 and 2033 end no alliance and declare no war**: the assassin's teams are locked, and slot 0 opens at war with
+  every seat not its ally.
+
+### 239.3 What the assassin's rows are expected to part on
+
+`LeaderData::get_target@006da000` names each leader's one target: the next living seat of `Game::start_list`. The original
+reads it at six places a game's state can show, and ours has the right answer at none. Each is one reading of the export.
+
+| the original | what it does | ours |
+|---|---|---|
+| `Build::process@0061edf0:566` | every 200 frames of its phase a capital takes the `ever_seen` bit of the leader whose target its owner is | `Sim::process_building_tail`: absent (§35.1) |
+| `Unit::process_attrition@005e11a0` | on the ground of an enemy who is not one's target: the mark `0x400080` and `assassin_attrition` as the period | `territory/upkeep.rs`: `assassin: false` |
+| `Leader::compute_site_stats@006cd040:469` | a leader of two cities or more weighs its target's capitals alone | `Sim::leader_target` is `None` (`ai/ai_sites.rs`) |
+| `Leader::produce_building@006e1400:553` | a cell of the target's scores 16 times over, another rival's 4 | `ai/ai_place.rs`: always 4 |
+| `Army::find_target@006f69b0:169` | an army goes to its leader's target or to an ally | the test is built and reads `Lobby::start_list`, which nothing sets: `Setup::build_game`'s permutation is drawn in `diff::start` and not kept |
+| `ObjectData::get_damage@00644130:275` | a ship struck by another than its owner's target takes double | the seam `assassin_ship_undoubled` |
+
+**The first gap is one arm on both rows, on `builds`.** A capital is object 2000, so its phase is 0 on every multiple of 200: the
+bit is written on frame 0 if that arm runs there, and on 200 if not, so state 1 or 201. **The two rows' first partings say one
+thing between them.** They are two witnesses only past it. The frames below are ours' first chance of each, by a probe on the walks (reverted
+whole), with each row's own `start_list`:
+
+| gap | row 2032 | row 2033 |
+|---|---|---|
+| a leader of two cities, so a site weighed by the target | 1,057 | 918 |
+| a unit on the ground of an enemy not its target | 1,017 (a Scout-line type, 73, which may be exempt) | 2,211 |
+| a ship struck | 4,566 | 3,026 |
+| an army sent at another than its target | none to 6,000 | 3,832 |
+
+`start_list` is `3 2 5 4 7 6 1 0` on row 2032 and `5 4 7 6 1 0 3 2` on row 2033.
+
+### 239.4 The predictions
+
+| row | packages beyond the building human's | ours' end |
+|---|---|---|
+| 2032, 2033, 2035, 2036, 2037 | 695, 758, 751, 849, 711 | not over at 24,000, nobody defeated |
+| 2034 | 775 | 11,188: slots 3 to 5, one team, win by the wonder (type 1); the human among the losers |
+| 2038 | 720 | 13,335: slots 6 and 7 win by the wonder; the human among the losers |
+| 2039 | 711 | 11,039: slots 6 and 7 win by the wonder; the human among the losers |
+
+**The arms, in packages up to ours' end** (`FORTIETH_ARMS`, read off each file played back), each cell in the order of the arms named.
+A dash is a kind the rule never sent there.
+
+| kind | the arms | 2032 | 2033 | 2034 | 2035 | 2036 | 2037 | 2038 | 2039 |
+|---|---|---|---|---|---|---|---|---|---|
+| `patrol` | a patrol given; nobody ordered | 35, 0 | 29, 0 | 15, 0 | 35, 0 | 35, 0 | 31, 4 | 19, 0 | 15, 0 |
+| `form` | formed, the patrol kept; formed | 32, 3 | 26, 3 | 15, 0 | 31, 4 | 33, 2 | 24, 7 | 17, 1 | 14, 1 |
+| `halt` | every order dropped | 35 | 30 | 15 | 35 | 35 | 33 | 18 | 16 |
+| `attack_ground` | the ground arm; nobody ordered | 36, 0 | 30, 0 | 16, 0 | 35, 1 | 36, 0 | 27, 0 | 19, 0 | 10, 0 |
+| `alarm` | the bell; the all-clear | 5, 2 | 5, 2 | 2, 1 | 5, 2 | 5, 2 | 5, 2 | 3, 1 | 2, 1 |
+| `recall` | the rally cleared | 7 | 7 | 3 | 7 | 7 | 7 | 4 | 3 |
+| `trade` | a route given; nobody ordered | 3, 0 | 24, 1 | 4, 0 | 9, 0 | 23, 0 | - | 1, 0 | 4, 0 |
+| `launch_patrol` | no plane ready; a plane sent | 25, 7 | 24, 7 | 10, 2 | 26, 6 | 24, 8 | 19, 13 | 10, 5 | 6, 2 |
+| `flight` | no plane ready; a plane sent | 27, 5 | 27, 4 | 10, 1 | 27, 5 | 32, 0 | 20, 12 | 11, 4 | 8, 0 |
+| `treaty` | asked | 19 | 19 | 13 | 28 | 28 | 28 | 15 | 12 |
+| `tribute` | offered | 9 | 9 | 4 | 9 | 9 | 9 | 5 | 4 |
+| `accept` | committed; both records cleared | 19, 0 | 29, 0 | 12, 0 | 19, 0 | 25, 1 | 19, 0 | 10, 0 | 8, 0 |
+| `demand_tribute` | offered | - | - | 5 | 10 | 10 | 10 | 6 | 5 |
+| `clear_tributes` | the record cleared; the offers cleared | - | - | 5, 0 | 10, 0 | 9, 1 | 10, 0 | 6, 0 | 5, 0 |
+| `clear_all` | the record cleared | - | - | 5 | 10 | 10 | 10 | 6 | 5 |
+| `propose_attack` | asked | - | 10 | 4 | 1 | 8 | 1 | 1 | 1 |
+| `reject` | withdrawn, code 0; refused, code 2 | 10, 10 | 10, 10 | 4, 4 | 9, 9 | 9, 9 | 9, 9 | 4, 4 | 3, 3 |
+| `declare` | war; an alliance ended; refused | - | - | 3, 1, 0 | 8, 1, 1 | 6, 1, 1 | 3, 1, 0 | 5, 1, 0 | 4, 1, 0 |
+| `chat_set` | a status changed | 38 | 38 | 17 | 38 | 38 | 38 | 21 | 17 |
+| `ping` | nobody sent; an ally's army sent | - | 2, 36 | 1, 14 | 0, 4 | 0, 34 | 0, 4 | 0, 4 | 0, 4 |
+| `eject_all` | the garrison sent out | 6 | 7 | 3 | 5 | 9 | 7 | 2 | 3 |
+| `scramble` | a plane sent; no plane ready | 7, 0 | 7, 0 | 3, 0 | 8, 0 | 9, 1 | 13, 0 | 5, 0 | 3, 0 |
+| `stop_spell` | a cast stopped | 38 | 38 | 17 | 38 | 38 | 38 | 21 | 17 |
+| `siege_attack` | the siege attacks, the rest guards; the siege walks up, the rest guards | 23, 3 | 17, 0 | 6, 0 | 18, 5 | 23, 3 | 16, 0 | 10, 0 | 3, 6 |
+
+The stream skips no package of the eight. `FORTIETH_MLRS` names the `siege_attack`s that hold an MLRS, on rows 2034 and 2035.
+
+### 239.5 What is not established
+
+- What the original does on any of the eight, the break's own effect among it: run1575 is the one capture of the order, on two seats.
+- Whether the first gap of §239.3 falls on state 1 or 201, and which of the later ones shows first once it is built.
+- Whether a person's window lets a treaty be asked under the assassin's locked teams. The rule asks for one there and the file
+  carries it; the handler is what the takes read.
 
 ## 240. Reserved for the next item on the parity track
 
