@@ -894,7 +894,8 @@ static RUN2365: Packet = Packet {
 fn pages_are_the_original_s(p: &Packet, pages: &[u32]) {
     use frame::pages::tests as oracle;
     use frame::score::{Item, Spot};
-    let tables = oracle::table().and_then(|t| Ok([t, oracle::plain_table()?]));
+    let tables = oracle::table()
+        .and_then(|t| Ok([t, oracle::plain_table()?, oracle::wonders_table()?]));
     let tables = match tables {
         Ok(t) => t.concat(),
         Err(e) => return println!("skipping: {e}"),
@@ -932,6 +933,8 @@ fn pages_are_the_original_s(p: &Packet, pages: &[u32]) {
             .collect();
         let theirs: Vec<(i32, String)> = oracle::entries(rows, page)
             .into_iter()
+            // Page 8's empty lines have no height (§137.7).
+            .filter(|e| !e.3.is_empty())
             // A plain line's `who` is the seat; it has no spot.
             .map(|(_, who, _, words)| {
                 (
@@ -1019,10 +1022,12 @@ fn technology_of_every_seat(p: &Packet, d: &Driver) {
 }
 
 use frame::group_page::GROUPS;
-use frame::pages::{DIPLOMACY, ECONOMY, LIBRARY, MARKET, TECHNOLOGY};
-const PAGES: [u32; 6] = [LIBRARY, MARKET, ECONOMY, TECHNOLOGY, GROUPS, DIPLOMACY];
-/// Item 5602's (§137.6), which lay no spot.
-const PLAIN: [u32; 3] = [LIBRARY, MARKET, ECONOMY];
+use frame::pages::{DIPLOMACY, ECONOMY, LIBRARY, MARKET, TECHNOLOGY, WONDERS};
+const PAGES: [u32; 7] = [
+    LIBRARY, MARKET, ECONOMY, TECHNOLOGY, GROUPS, WONDERS, DIPLOMACY,
+];
+/// Items 5602's and 5624's (§137.6, §137.7), which lay no spot.
+const PLAIN: [u32; 4] = [LIBRARY, MARKET, ECONOMY, WONDERS];
 
 #[test]
 fn the_score_list_s_pages_on_run1164() {
@@ -1033,7 +1038,7 @@ fn the_score_list_s_pages_on_run1164() {
 /// and leader 1 meet, so its diplomacy page is not asked.
 #[test]
 fn the_technology_page_on_run1575() {
-    pages_are_the_original_s(&RUN1575, &PAGES[..5]);
+    pages_are_the_original_s(&RUN1575, &PAGES[..6]);
 }
 
 /// Farmers, lumberjacks with room left, and a market of two goods.

@@ -1552,6 +1552,7 @@ impl Sim {
         // the building is threaded on its own point's cell, on the head
         // (`docs/COLLISION.md` §3.2).
         self.building_born(b);
+        self.add_unbuilt_wonder(b);
         // `Build::init@00629740` line 74: a type with arrows (`+0x1e8`)
         // counts in its owner's `defense` the moment it is placed, ungated;
         // the sweep's recount replaces the tally (`docs/AI.md` §2, step 11).
@@ -2901,6 +2902,8 @@ impl Sim {
         // entry and walks the owner's `wonder_mark` down now, not at the
         // objects' pass end (item 4692).
         self.close_wonder(who, b);
+        // `close:370`, the same arm for a site: it leaves the sites' list.
+        self.remove_unbuilt_wonder(b);
         // `close:330`–`367`, the same arm: a border wonder on a cell with a
         // region fixes the borders (`0x628f80`; item 5066, `docs/ATTRITION.md`,
         // "What restarts the border pass": row 97's Tikal `2/2030` on 5028).

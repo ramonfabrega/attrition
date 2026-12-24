@@ -1,6 +1,6 @@
 //! **The score list's pages of plain lines** (item 5601,
 //! `docs/CLIENT_INPUT.md` §137.4): technology and diplomacy, and item 5602's
-//! (§137.6): library, market and economy.
+//! (§137.6): library, market and economy. Item 5624's (§137.7): wonders.
 //!
 //! `StatWin::setup_entries@007ed7b0` leaves a line an entry, its text, its
 //! flags, whom it is of and a picture's number, and `on_redraw@007f0e70`
@@ -12,7 +12,7 @@
 use super::score::{Item, Leader, Line, Rules, Spot};
 use super::tally::{INSET, WIDTH};
 use crate::hud::Names;
-use sim::leaders::stat_pages::{Economy, Library, Market};
+use sim::leaders::stat_pages::{Economy, Library, Market, Wonders};
 
 /// `stat_mode` of the economy page, alt shift 2.
 pub const ECONOMY: u32 = 2;
@@ -24,6 +24,8 @@ pub const LIBRARY: u32 = 4;
 pub const TECHNOLOGY: u32 = 5;
 /// `stat_mode` of the diplomacy page, alt shift 8.
 pub const DIPLOMACY: u32 = 7;
+/// `stat_mode` of the wonders page, alt shift 9.
+pub const WONDERS: u32 = 8;
 
 /// One `StatWinEntry`.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -174,6 +176,26 @@ pub fn economy(e: &Economy, names: &Names) -> Vec<Row> {
         Some(format!("Idle {}: {}", unit(e.citizen), e.idle_citizens)),
     ];
     plain("ECONOMY", lines.into_iter().flatten())
+}
+
+/// **The wonders page** (:182 to :374): a leader's name and points, what it
+/// holds and what it builds. `name` is `get_name`, **asked with no unmet
+/// test**: a rolled leader the seat has not met is named here and `Computer`
+/// on pages 0 and 7. The original's empty line between two blocks takes no
+/// height, so there is none here.
+pub fn wonders(
+    blocks: &[Wonders],
+    name: &dyn Fn(usize) -> String,
+    builds: &[String],
+) -> Vec<Row> {
+    let of = |ty: usize| builds.get(ty).map_or("", |s| s);
+    let lines = blocks.iter().flat_map(|w| {
+        let held = w.held.iter().map(|&(ty, n)| format!("{} ({n})", of(ty)));
+        let sites = w.sites.iter().map(|&(ty, n)| format!("{} ({n}%)", of(ty)));
+        let head = format!("{}: {}", name(w.who), w.points);
+        std::iter::once(head).chain(held).chain(sites)
+    });
+    plain("WONDERS", lines)
 }
 
 /// **`on_redraw`'s loop** in a window `h` high, the lowest line first.

@@ -27,6 +27,11 @@ pub(crate) fn plain_table() -> Result<String, String> {
     table_of("plain.tsv")
 }
 
+/// Item 5624's, of `--pages 8`.
+pub(crate) fn wonders_table() -> Result<String, String> {
+    table_of("wonders.tsv")
+}
+
 pub(crate) fn table_of(name: &str) -> Result<String, String> {
     let home = std::env::var_os("HOME").unwrap_or_default();
     let path = std::path::Path::new(&home)
