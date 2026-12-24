@@ -522,7 +522,7 @@ impl Sim {
         // orders closed, partial path cleared, then `update_action`.
         //
         // **Every other captain's writer is the tail's EXIT** (item 5611,
-        // `docs/START.md` §2 step 7): `add_spec_anim_order@005e4160` ends in
+        // `docs/START.md` §2.1): `add_spec_anim_order@005e4160` ends in
         // `update_action`, and `619ff2` asks it only on a frame past 0. So a
         // Citizen `Build::train` lets out during the setup keeps the
         // `orders_x/y` of its birth: run2948's `1/15`, out at (56952, 24888),

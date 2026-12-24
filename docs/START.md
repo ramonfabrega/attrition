@@ -219,20 +219,8 @@ it (**not built**).
    citizens on a Small Town only past 3 (inert as shipped). The Greek
    scholars' arm is inert while `GREEK_START_SCHOLARS` is 0, as shipped;
    its `go_inside` is refused by name past 0.
-   **A Citizen trained here keeps its birth point as its orders' place**
-   (item 5611). `Unit::init` ends in `update_action`, which writes
-   `orders_x/y` (+0x70, +0x74) with the unit's place, the building's
-   point. `Unit::come_out@00617c10` then moves the unit and writes them
-   in two places only: the wipe a computer's unit takes, which spares
-   0x32 to 0x35 (`006187f9`), and the EXIT order its tail adds
-   (`add_spec_anim_order@005e4160`), asked only when `Game::frame` is
-   not 0 (`619ff2`). A Citizen given a `GATHER` has them rewritten by
-   that order; one `place_unit` hands to `Build::train` gets no order.
-   *Diff-backed* on row 2034 (run2948): of the start's 241 units, the
-   127 herd animals and the Citizen `1/15` stand away from their orders'
-   place in the original, `1/15` at (56952, 24888) with (56952, 23928).
    **The Nomad start, `Build::train` after sixty refusals and the
-   Iroquois' Senate are built** (item 5388, §2.1). **The Large Town list built** (item
+   Iroquois' Senate are built** (§2.1). **The Large Town list built** (item
    4211): `large_city_buildings@005aac80` — the Woodcutter's Camp, five
    Farms unless bonus 0x13, four `TOWER` (0x1b7), the Library — then
    `build_civ_specific`, as `build_cities` calls them; `build_units`
@@ -311,6 +299,19 @@ a City-only start with the larger citizen counts runs out of) it is
 `Build::train(city, type)`, `Sim::build_train`. The start builder
 founded a village on every start before this and refused in
 `place_unit`.
+
+**A Citizen `Build::train` lets out here keeps its birth point as its
+orders' place** (item 5611). `Unit::init` ends in `update_action`, which
+writes `orders_x/y` (+0x70, +0x74) with the building's point.
+`Unit::come_out@00617c10` then moves the unit and writes them in two
+places only: the wipe a computer's unit takes, which spares 0x32 to 0x35
+(`006187f9`), and the EXIT order its tail adds
+(`add_spec_anim_order@005e4160`), asked only when `Game::frame` is not 0
+(`619ff2`). A Citizen born at its building has them rewritten by its
+`GATHER`; one from `Build::train` has no order. *Diff-backed* on row
+2034 (run2948): of the start's 241 units, the 127 herd animals and the
+Citizen `1/15` stand away from their orders' place in the original,
+`1/15` at (56952, 24888) with (56952, 23928).
 
 **The Iroquois' Senate** (arm b). `Setup::build_civ_specific@005ab760`'s
 last arm is

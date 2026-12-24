@@ -3855,7 +3855,7 @@ fn a_computer_s_squad_members_come_out_with_their_own_orders() {
 }
 
 /// **A computer's Citizen trained during the setup keeps the point it was
-/// born on as its orders' place** (item 5611, `docs/START.md` §2 step 7):
+/// born on as its orders' place** (item 5611, `docs/START.md` §2.1):
 /// `come_out`'s wipe spares the Citizen (`0x32`), and the EXIT whose
 /// `update_action` rewrites `orders_x/y` waits for a frame past 0
 /// (`619ff2`). One frame on, the same Citizen holds its new place; and a

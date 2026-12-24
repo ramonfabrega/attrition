@@ -21235,7 +21235,7 @@ pub(crate) mod tests {
     }
 
     /// **Row 2034's Citizen trained during the setup keeps its birth point as
-    /// its orders' place** (item 5611, `docs/START.md` §2 step 7): `1/15`,
+    /// its orders' place** (item 5611, `docs/START.md` §2.1): `1/15`,
     /// out of the capital at (56952, 24888), holds `orders_y` 23928 on state
     /// 0. Every line of run2948's ranges from state 0: red with `come_out`'s
     /// `update_action` asked on frame 0, at 24888.
