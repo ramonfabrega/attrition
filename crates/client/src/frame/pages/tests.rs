@@ -221,7 +221,7 @@ fn counted(words: &[&str], label: &str) -> Option<(i32, i32)> {
         .find_map(|w| w.strip_prefix(label)?.strip_prefix(": "))?;
     let (n, room) = rest.split_once(" (").unwrap_or((rest, ""));
     let room = room.trim_end_matches(')').rsplit(": ").next();
-    Some((int(n), room.filter(|r| !r.is_empty()).map_or(0, |r| int(r))))
+    Some((int(n), room.filter(|r| !r.is_empty()).map_or(0, int)))
 }
 
 /// **The economy, market and library pages are written and laid as the

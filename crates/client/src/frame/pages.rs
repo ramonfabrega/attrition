@@ -12,7 +12,7 @@
 use super::score::{Item, Leader, Line, Rules, Spot};
 use super::tally::{INSET, WIDTH};
 use crate::hud::Names;
-use sim::leaders::holdings::{Economy, Library, Market};
+use sim::leaders::stat_pages::{Economy, Library, Market};
 
 /// `stat_mode` of the economy page, alt shift 2.
 pub const ECONOMY: u32 = 2;
