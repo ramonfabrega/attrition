@@ -156,6 +156,7 @@ fn the_diplomacy_page_is_the_original_s_on_every_packet() {
                     who: int(l[1]) as usize,
                     name: l[6].to_string(),
                     rolled: flags & 0x10 != 0,
+                    person: flags & 4 != 0,
                     defeated: flags & 0x40 != 0,
                     met: l[4] == "1",
                     team: int(l[3]),

@@ -14576,7 +14576,8 @@ in no queue. Every line is a spot of kind 2 from its text to the window's edge, 
 −1**. A left click is option 101, the building cycle's key (§47), on the line's type; the heading's finds no building.
 
 **Page 7, diplomacy.** `DIPLOMATIC STATUS`, then a line a leader but the seat: the name, `Computer` for one the seat has
-not met under page 0's rule (§136); ` (` nation `)` once met; `: ` and `Ally`, `Peace` or `War`, and a space. Under team
+not met under page 0's rule (§136), **which never keeps a person's back** (`leader_flags & 4`; item 5620, run on run1164's
+packet at both pages, eight cases of rolled, met and person); ` (` nation `)` once met; `: ` and `Ally`, `Peace` or `War`, and a space. Under team
 styles 0, 7, 8 and 11 a letter a leader stands right of it, **the first leader's rightmost**, each its own width, where
 page 0 lays them in one column. The pointer is 1 px left of the text **at the line's top**, not centred as on page 0; the
 spot, kind 0, runs from it to the edge, a face high. A defeated leader's line asks `data_defeat_size`, which `fonts.xml`

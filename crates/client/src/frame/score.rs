@@ -39,6 +39,8 @@ pub struct Leader {
     pub name: String,
     /// `leader_flags & 0x10`: its nation was rolled, not chosen.
     pub rolled: bool,
+    /// `leader_flags & 4`: a person plays it.
+    pub person: bool,
     /// `leader_flags & 0x40`: the line is struck through.
     pub defeated: bool,
     /// Bit 0 of the seat's word toward it (`+0x94`): the two have met.
@@ -67,9 +69,11 @@ impl Leader {
     }
 
     /// One whose nation was rolled and whom the seat, of `own_team`, has
-    /// not met: its name, which would tell the nation, is kept back.
+    /// not met: its name, which would tell the nation, is kept back. A
+    /// person's never is (`setup_normal_entries@007ecc40` :177, item 5620).
     pub(super) fn hidden(&self, rules: Rules, own_team: Option<i32>) -> bool {
         self.rolled
+            && !self.person
             && self.who != rules.seat
             && Some(self.team) != own_team
             && !self.met
@@ -538,6 +542,7 @@ pub fn leaders(
                 who: w,
                 name: name(w),
                 rolled: sim.leaders.random_tribe.get(w).copied().unwrap_or(false),
+                person: human(w),
                 defeated: sim.leaders.defeated.get(w).copied().unwrap_or(false),
                 met: met
                     .get(me)
