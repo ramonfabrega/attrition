@@ -1334,7 +1334,9 @@ mod tests {
     /// item 5522's file still gives a route. Its `reject`s are two a round, the commit withdrawn in the
     /// package that makes it (code 0) and the proposal that is left refused
     /// on the next frame (code 2). The original's game of it is run2877
-    /// ([`SECOND_TAKE`]), not over at 24,000, as predicted.
+    /// ([`SECOND_TAKE`]), not over at 24,000, as predicted. Since item 5600
+    /// the walk is the original's to the end, and two `attack_ground`s that
+    /// ordered nobody reach their units.
     const SECOND: Filed = Filed {
         name: "item5529-orders-24000.rcx",
         sent: (797, 0x1ea5639d185c2404),
@@ -1370,9 +1372,9 @@ mod tests {
                 2100,
                 2101,
                 &[
-                    ("the ground arm", 29),
+                    ("the ground arm", 31),
                     ("the air arm", 1),
-                    ("nobody ordered", 4),
+                    ("nobody ordered", 2),
                 ],
             ),
             (
