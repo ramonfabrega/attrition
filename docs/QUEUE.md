@@ -11,7 +11,7 @@ it by items (18 at 8 lines, the handoff 34). **A finding that names no
 score stays in its item's journal**: only the headline's frame, a floor, or a takes-chain books here.
 
 ## Where things stand
-*2026-12-24, the tranche off the pass of that morning (`commander` e8e380a1, Opus 5.6), five landings so far.* **The fortieth joined the headline at its first leaf (5610): 323 of 328, five partings of a new battery and no regression.** Row 2033 is whole on its twelve lines to 24,001, beside 2035 and 2038. Its open leaves: row 2032 on 16,301 (5621, eight states of one figure), 2034 on state 0 alone (5611), 2036 on 15,441 (5612), 2037 on 3,181 (5613) and 2039 on 9,159 (5614). What still parts beside them: run2866's file on 7,809 (5567). The readings' ledger is 32 open. **The client: 27 of 29 live areas of the strip and the bar are drawn, the queue's column (5617) and a site's button (5618) with them, and 1 takes the mouse unseen**, the mini library's toggle; the score list draws 8 of its 9 pages. No fidelity row moved. **Ramon has not played `Attrition.app`, which stands as built from 481b08811**: at their word that a game is done, `python3 tools/against_original.py --app-commit 481b08811`. The week read 65 % at 03:37 −05:00. *The next mint is 5626, the next run 2950.* **The headline is parity: 323 of 328 games agree on the twelve state checksums, 318 of 323 distinct, thirty-nine batteries closed and the fortieth 3 of 8, 2 as found, and ours ends every one of the 171 games the original closes** (DECISIONS 132 §10, 206 §4; which row closed which battery, at which item, is `docs/audit/2026-12-18-queue-history.md`). **What stands closed is `docs/TRACKS.md`, "What stands closed"** (DECISIONS 186 §6): the milestone, the rules track, the start track and the renderer's rows, each one's count on its line below. **The stop is 99 % of the window** (`docs/LOOP.md`, the roster; DECISIONS 121). **The blind list: open 50** (never 387 · residue 337); lower map first — closed. Pools: AI §417–§419; GOLDEN §195–§198; MAPGEN none; RECGAME §98–§248, §98 to §248 assigned; CLIENT_INPUT §45–§145, §45 to §141 assigned.
+*2026-12-24, the tranche off the pass of that morning (`commander` e8e380a1, Opus 5.6), five landings so far.* **The fortieth joined the headline at its first leaf (5610): 323 of 328, five partings of a new battery and no regression.** Row 2033 is whole on its twelve lines to 24,001, beside 2035 and 2038. Its open leaves: row 2032 on 16,301 (5621, eight states of one figure), 2034 on state 0 alone (5611), 2036 on 15,441 (5612), 2037 on 3,181 (5613) and 2039 on 9,159 (5614). What still parts beside them: run2866's file on 7,809 (5567). The readings' ledger is 32 open. **The client: 27 of 29 live areas of the strip and the bar are drawn, the queue's column (5617) and a site's button (5618) with them, and 1 takes the mouse unseen**, the mini library's toggle; the score list draws 8 of its 9 pages. No fidelity row moved. **Ramon has not played `Attrition.app`, which stands as built from 481b08811**: at their word that a game is done, `python3 tools/against_original.py --app-commit 481b08811`. The week read 65 % at 03:37 −05:00. *The next mint is 5626, the next run 2950.* **The headline is parity: 323 of 328 games agree on the twelve state checksums, 318 of 323 distinct, thirty-nine batteries closed and the fortieth 3 of 8, 2 as found, and ours ends every one of the 171 games the original closes** (DECISIONS 132 §10, 206 §4; which row closed which battery, at which item, is `docs/audit/2026-12-18-queue-history.md`). **What stands closed is `docs/TRACKS.md`, "What stands closed"** (DECISIONS 186 §6): the milestone, the rules track, the start track and the renderer's rows, each one's count on its line below. **The stop is 99 % of the window** (`docs/LOOP.md`, the roster; DECISIONS 121). **The blind list: open 50** (never 387 · residue 337); lower map first — closed. Pools: AI §417–§419; GOLDEN §195–§198; MAPGEN none; RECGAME §98–§252, §98 to §248 assigned; CLIENT_INPUT §45–§145, §45 to §141 assigned.
 Scoreboard: EastIndies 1851/1850 w1850 · GreatLakes 1772/1772 w1850 · GreatSahara 1850/1850 w1850
 Long captures: every word whole · 2
 Second pair: every word whole · 2
@@ -166,6 +166,24 @@ the seat's, the click with the unit's own owner; ours keeps the seat's (`frame/b
 at least, a divided cell from the small sheet; ours, none (`frame/queue.rs:112`). The last two are read, not run: the first act
 runs them in `panel_buttons.py`. Its count is the ledger, three rows struck ("a left click on a plane's", "an ally's unit", "the
 garrison's grid").
+
+5624. **The score list's page 8, the wonders'** (an input item, scoped; CLIENT_INPUT §137; a client seat; `frame/pages.rs`).
+Run on 221 packets (`pass-1236/reader-d/page8.py`; `StatWin::setup_entries@007ed7b0`, `stat_mode` 8). `WONDERS`, then the seat
+and the others in slot order, each in play, beaten or not, whose `get_wonder_value@006ebb90` is not 0 or with an entry in
+`unbuilt_wonders.lists` (another's only once started: the site's flag `& 2`): `<name>: <value>`, with no unmet test; `<type>
+(<WONDER_VAL>)` for each of `0x20e` to `0x21e` `has_wonder@006ebc10` answers; `<type> (<n>%)` a site, `job_counter * 100 /
+construct_time(0)`, truncated. Sites go in the list's order, and `UnbuiltWonders::remove_unbuilt_wonder@0073c220` fills a gap
+with the last: `crates/sim` keeps no such list, so the item keeps one or states the seam. Red first: run1164's and run2365's
+blocks in `driven::grid`. Its count is the list's pages, 8 → 9 of 9.
+
+5625. **A right press attacks only an enemy, and a command that does not fit the frame's 512 bytes is dropped alone** (an
+input item, scoped; CLIENT_INPUT §128.5, §140.5; a client seat; `input.rs`, `recording.rs`).
+`Console::execute_at_cursor@007c6630` searches by kind 3, which asks `is_enemy` (`Search::valid_search@0067daa0`): on an
+ally's unit the press is a `guard`, on an ally's building a `move_to`, with alt and without (run:
+`pass-1236/reader-c/altdiplo.py`). Ours attacks any other slot's unit (`input.rs:2942`).
+`CommandPackage::add_command@0094bae0` refuses the one command and the click's others stand (run: `typeclick.py`); ours
+refuses the whole order (`recording.rs:146`). The first act settles peace, where the rig faults: the message window answered.
+Its count is the ledger, two rows struck ("a right press on another leader's unit", "a command that does not fit").
 
 5592. **The overview's status button writes `chat_set`, and a click on the minimap a `ping`** (an input item, scoped;
 CLIENT_INPUT §138; a client seat; `hotkeys.rs`; the ping `window/map.rs`; after 5569). The last two of item 5530's six
