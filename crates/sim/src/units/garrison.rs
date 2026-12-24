@@ -519,18 +519,26 @@ impl Sim {
         // **A computer's captain runs the same wipe a member does** — `this`
         // at `6187be` is the unit `come_out` was called on, the captain
         // included (twenty-fourth pass, group 15; A9 row 24): path emptied,
-        // orders closed, partial path cleared, then `update_action`. The
-        // unconditional `update_action` below stays for a human's captain,
-        // which run208 diffs and whose writer is another one.
-        if !self.cities.nation[self.units[captain].owner as usize].human
+        // orders closed, partial path cleared, then `update_action`.
+        //
+        // **Every other captain's writer is the tail's EXIT** (item 5611,
+        // `docs/START.md` §2.1): `add_spec_anim_order@005e4160` ends in
+        // `update_action`, and `619ff2` asks it only on a frame past 0. So a
+        // Citizen `Build::train` lets out during the setup keeps the
+        // `orders_x/y` of its birth: run2948's `1/15`, out at (56952, 24888),
+        // holds the capital's (56952, 23928) on state 0. The call stands here,
+        // ahead of the routing: each order that adds rewrites the place itself.
+        let wiped = !self.cities.nation[self.units[captain].owner as usize].human
             && !self.is_plane(captain)
-            && !(0x32..=0x35).contains(&self.units[captain].type_index)
-        {
+            && !(0x32..=0x35).contains(&self.units[captain].type_index);
+        if wiped {
             self.units[captain].path.clear();
             self.close_orders(captain);
             self.clear_partial_path(captain);
         }
-        self.update_action(captain);
+        if wiped || self.frame != 0 {
+            self.update_action(captain);
+        }
         let host_angle = self.units[captain].movement.heading;
         let mut out = Vec::new();
         for f in self.squad_of(captain) {
