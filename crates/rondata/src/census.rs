@@ -312,7 +312,8 @@ pub const SIMULATION_BACKED: usize = 1460;
 /// `set_attack`'s pivot) spell a backed function; measured (1458, 748, 3611) by its lane on the merged tree.
 /// 748 → 749 at item 5528's booking: the same function, spelled in `sim::air`; measured (1459, 749, 3611).
 /// 749 → 750 at item 5549's booking: the same function; measured (1460, 750, 3611).
-pub const SIMULATION_PORT_BACKED: usize = 750;
+/// 750 → 751 at item 5624's booking: a leader's wonder sites in the original's order (`crates/sim`, the observer's list), measured (1460, 751, 3611).
+pub const SIMULATION_PORT_BACKED: usize = 751;
 /// Simulation-layer functions: those whose PDB line record starts in a
 /// `game\` file the layer rule files under simulation.
 pub const SIMULATION_FUNCTIONS: usize = 3611;
