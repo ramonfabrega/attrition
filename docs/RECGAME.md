@@ -18378,7 +18378,7 @@ leader. With no siege the whole group attacks.
 
 **Not established**: ~~`siege_attack` on the original's own state~~ (§214.7); an `eject_all` ~~with `back_to_work`, or~~ on another
 player's building (the stream skips ~~both~~ it by name; `back_to_work` 1 on buildings is carried since item 5577,
-`docs/CLIENT_INPUT.md` §131.3); a group of units ejecting by a person's order.
+`docs/CLIENT_INPUT.md` §131.3; J's own is dropped by the receiver, §128.5 there); a group of units ejecting by a person's order.
 
 ### 214.7 Their places in the human's rule
 
