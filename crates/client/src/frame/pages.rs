@@ -1,5 +1,6 @@
 //! **The score list's pages of plain lines** (item 5601,
-//! `docs/CLIENT_INPUT.md` §137.4): technology and diplomacy.
+//! `docs/CLIENT_INPUT.md` §137.4): technology and diplomacy, and item 5602's
+//! (§137.6): library, market and economy.
 //!
 //! `StatWin::setup_entries@007ed7b0` leaves a line an entry, its text, its
 //! flags, whom it is of and a picture's number, and `on_redraw@007f0e70`
@@ -10,7 +11,15 @@
 
 use super::score::{Item, Leader, Line, Rules, Spot};
 use super::tally::{INSET, WIDTH};
+use crate::hud::Names;
+use sim::leaders::stat_pages::{Economy, Library, Market};
 
+/// `stat_mode` of the economy page, alt shift 2.
+pub const ECONOMY: u32 = 2;
+/// `stat_mode` of the market page, 3.
+pub const MARKET: u32 = 3;
+/// `stat_mode` of the library page, 5.
+pub const LIBRARY: u32 = 4;
 /// `stat_mode` of the technology page, alt shift 6.
 pub const TECHNOLOGY: u32 = 5;
 /// `stat_mode` of the diplomacy page, alt shift 8.
@@ -74,6 +83,91 @@ pub fn diplomacy(rules: Rules, leaders: &[Leader]) -> Vec<Row> {
         rows.push(row);
     }
     rows
+}
+
+/// A page of a heading and lines, none a spot.
+fn plain(heading: &str, lines: impl IntoIterator<Item = String>) -> Vec<Row> {
+    let heading = std::iter::once(heading.to_string());
+    heading.chain(lines).map(|l| Row::of(l, None)).collect()
+}
+
+/// **The library page** (:666 to :923), what stands by its type's name.
+pub fn library(l: &Library, builds: &[String]) -> Vec<Row> {
+    let of = |&(ty, n): &(usize, i32)| Some(format!("{}: {n}", builds.get(ty)?));
+    let points = format!("Wonder Points: {}", l.wonders);
+    let lines = l.cities.iter().filter_map(of).chain([points]);
+    plain("CITIES", lines.chain(l.makers.iter().filter_map(of)))
+}
+
+/// The Commerce line's second, `BUY_SELL`'s prerequisite.
+pub const COINAGE: sim::tech::TypeId = 0x22f;
+
+/// Each good's name, by its place in the leader's record.
+const GOODS: [&str; 6] = ["Food", "Timber", "Wealth", "Knowledge", "Metal", "Oil"];
+
+/// **The market page** (:924 to :1013): each good's two prices and the
+/// markets, or what a market still asks. `coinage` is `BUY_SELL`'s
+/// prerequisite's name.
+pub fn market(m: &Market, builds: &[String], coinage: &str) -> Vec<Row> {
+    let level = format!("Commerce Level 2 ({coinage})");
+    let lines = match m {
+        Market::Closed { market, ability } => vec![match (market, ability) {
+            (false, _) => format!("[(Requires: {level})]"),
+            (true, false) => "[(Requires: a Market)]".to_string(),
+            (true, true) => format!("[(Requires: a Market, and {level})]"),
+        }],
+        Market::Open { prices, markets } => {
+            let priced = |&(g, buy, sell): &(usize, i32, i32)| {
+                format!("{}  Buy: {buy} / Sell: {sell}", GOODS[g])
+            };
+            let held = builds.get(markets.0).map(|b| format!("{} {b}", markets.1));
+            prices.iter().map(priced).chain(held).collect()
+        }
+    };
+    plain("MARKET", lines)
+}
+
+/// **The economy page** (:1014 to :1419): who is at what, and the room left.
+pub fn economy(e: &Economy, names: &Names) -> Vec<Row> {
+    let build = |r: usize| names.builds.get(r).map_or("", |s| s);
+    let unit = |t: sim::tech::TypeId| {
+        let at = names.unit_tree.iter().position(|&u| u == t);
+        at.and_then(|r| names.units.get(r)).map_or("", |s| s)
+    };
+    let some = |n: i32, words: String| (n != 0).then(|| format!("{words}: {n}"));
+    let worked = |what: &str, n: i32, good: usize, room: String| {
+        let slots = e.slots[good];
+        // **The original's own slip** (:1332): the drillers' line asks for
+        // fewer slots than none where the rest ask for more.
+        let open = if good == 5 { slots < 0 } else { slots > 0 };
+        (n != 0 || open).then(|| match n < slots {
+            true => format!("{what}: {n} ({room}: {})", slots - n),
+            false => format!("{what}: {n}"),
+        })
+    };
+    let slots = || "Open Slots".to_string();
+    let routes = match e.routes < e.route_limit {
+        true => format!("Trade Routes: {} (Max: {})", e.routes, e.route_limit),
+        false => format!("Trade Routes: {}", e.routes),
+    };
+    let lines = [
+        (e.routes != 0 || e.route_limit != 0).then_some(routes),
+        some(e.idle_caravans, format!("Idle {}", unit(e.caravan))),
+        some(e.fishermen, "Fishermen".to_string()),
+        worked("Farmers", e.farmers, 0, format!("Idle {}", build(3))),
+        worked("Lumberjacks", e.lumberjacks, 1, slots()),
+        worked("Scholars", e.scholars, 3, "Open Seats".to_string()),
+        worked("Miners", e.miners, 4, slots()),
+        worked("Oil Drillers", e.drillers, 5, format!("Idle {}", build(7))),
+        some(e.builders, "Builders".to_string()),
+        some(e.repairers, "Repairers".to_string()),
+        some(e.garrison, "Garrison".to_string()),
+        some(e.rares, "Rare Resources".to_string()),
+        some(e.idle_merchants, "Idle Merchants".to_string()),
+        some(e.idle_scholars, format!("Idle {}", unit(e.scholar))),
+        Some(format!("Idle {}: {}", unit(e.citizen), e.idle_citizens)),
+    ];
+    plain("ECONOMY", lines.into_iter().flatten())
 }
 
 /// **`on_redraw`'s loop** in a window `h` high, the lowest line first.

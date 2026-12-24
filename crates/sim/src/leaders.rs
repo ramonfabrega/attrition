@@ -10,6 +10,7 @@ pub mod rates;
 pub mod relations;
 pub mod resign;
 pub mod score;
+pub mod stat_pages;
 pub mod tallies;
 pub mod taunt;
 pub mod tribute;

@@ -18,8 +18,19 @@ enum Wrote {
 }
 
 pub(crate) fn table() -> Result<String, String> {
+    table_of("pages.tsv")
+}
+
+/// Item 5602's, of `--pages 2,3,4`.
+pub(crate) fn plain_table() -> Result<String, String> {
+    table_of("plain.tsv")
+}
+
+fn table_of(name: &str) -> Result<String, String> {
     let home = std::env::var_os("HOME").unwrap_or_default();
-    let path = std::path::Path::new(&home).join("ron-data/stat-pages/pages.tsv");
+    let path = std::path::Path::new(&home)
+        .join("ron-data/stat-pages")
+        .join(name);
     let tool = "tools/recomp/stat_pages.py";
     std::fs::read_to_string(&path)
         .map_err(|e| format!("{}: {e}; `{tool}` writes it", path.display()))
@@ -200,4 +211,128 @@ fn the_technology_page_is_laid_as_the_original_s() {
     }
     println!("{} packets, {lines} lines, {most} at most", packets.len());
     assert!(packets.len() >= 200 && most > 5);
+}
+
+/// A line of a page as the original wrote it, taken apart: the number under
+/// `label`, and the room in brackets behind it.
+fn counted(words: &[&str], label: &str) -> Option<(i32, i32)> {
+    let rest = words
+        .iter()
+        .find_map(|w| w.strip_prefix(label)?.strip_prefix(": "))?;
+    let (n, room) = rest.split_once(" (").unwrap_or((rest, ""));
+    let room = room.trim_end_matches(')').rsplit(": ").next();
+    Some((int(n), room.filter(|r| !r.is_empty()).map_or(0, int)))
+}
+
+/// **The economy, market and library pages are written and laid as the
+/// original writes them on every packet** (item 5602, §137.6): the counts
+/// are the original's own, taken off its lines, ours' being
+/// `driven::grid`'s question; the words, their order, which line a count
+/// leaves out, and every corner are ours.
+#[test]
+fn the_plain_pages_are_the_original_s_on_every_packet() {
+    let table = match plain_table() {
+        Ok(t) => t,
+        Err(e) => return println!("skipping: {e}"),
+    };
+    let packets = packets(&table);
+    let mut shapes = std::collections::BTreeSet::new();
+    let (mut lines, mut unworked_oil) = (0, 0);
+    for (run, rows) in &packets {
+        for page in [ECONOMY, MARKET, LIBRARY] {
+            let theirs = entries(rows, page);
+            let words: Vec<&str> = theirs.iter().map(|e| e.3).collect();
+            let mine = match page {
+                ECONOMY => {
+                    let at = |label: &str| counted(&words, label).unwrap_or_default();
+                    let row = rows.iter().find(|r| r[0] == "slots").expect("its slots");
+                    let slots = std::array::from_fn(|g| int(row[g + 1]));
+                    unworked_oil += i32::from(slots[5] > at("Oil Drillers").0);
+                    let names = Names {
+                        units: ["Caravan", "Scholar", "Citizen"].map(String::from).into(),
+                        unit_tree: vec![0x3b, 0x34, 0x32],
+                        builds: ["", "", "", "Farm", "", "", "", "Oil Well"]
+                            .map(String::from)
+                            .into(),
+                        ..Names::default()
+                    };
+                    let (routes, limit) = at("Trade Routes");
+                    let e = Economy {
+                        routes,
+                        route_limit: limit,
+                        caravan: 0x3b,
+                        idle_caravans: at("Idle Caravan").0,
+                        fishermen: at("Fishermen").0,
+                        farmers: at("Farmers").0,
+                        lumberjacks: at("Lumberjacks").0,
+                        scholars: at("Scholars").0,
+                        miners: at("Miners").0,
+                        drillers: at("Oil Drillers").0,
+                        slots,
+                        builders: at("Builders").0,
+                        repairers: at("Repairers").0,
+                        garrison: at("Garrison").0,
+                        rares: at("Rare Resources").0,
+                        idle_merchants: at("Idle Merchants").0,
+                        scholar: 0x34,
+                        idle_scholars: at("Idle Scholar").0,
+                        citizen: 0x32,
+                        idle_citizens: at("Idle Citizen").0,
+                    };
+                    economy(&e, &names)
+                }
+                MARKET => {
+                    let asks = |s: &str| words[1].starts_with('[') && words[1].contains(s);
+                    let shut = (asks("a Market"), asks("Coinage"));
+                    let m = match shut {
+                        (false, false) => {
+                            let price = |w: &&str| {
+                                let (good, rest) = w.split_once("  Buy: ")?;
+                                let (buy, sell) = rest.split_once(" / Sell: ")?;
+                                let g = GOODS.iter().position(|&g| g == good)?;
+                                Some((g, int(buy), int(sell)))
+                            };
+                            let (n, _) = words.last().unwrap().split_once(' ').unwrap();
+                            Market::Open {
+                                prices: words.iter().filter_map(price).collect(),
+                                markets: (0, int(n)),
+                            }
+                        }
+                        (market, ability) => Market::Closed { market, ability },
+                    };
+                    market(&m, &["Market".to_string()], "Coinage")
+                }
+                _ => {
+                    let mut builds = Vec::new();
+                    let mut l = Library::default();
+                    let mut makers = false;
+                    for w in &words[1..] {
+                        let (name, n) = w.split_once(": ").expect("a count");
+                        if name == "Wonder Points" {
+                            l.wonders = int(n);
+                            makers = true;
+                            continue;
+                        }
+                        let into = if makers { &mut l.makers } else { &mut l.cities };
+                        into.push((builds.len(), int(n)));
+                        builds.push(name.to_string());
+                    }
+                    library(&l, &builds)
+                }
+            };
+            let text: Vec<&str> = mine.iter().map(|r| r.text.as_str()).collect();
+            assert_eq!(text, words, "{run} page {page}");
+            assert_eq!(ours(&mine), wrote(rows, page), "{run} page {page}");
+            lines += mine.len();
+            for w in &words {
+                shapes.insert((page, w.replace(|c: char| c.is_ascii_digit(), "")));
+            }
+        }
+    }
+    println!(
+        "{} packets, {lines} lines, {} shapes, {unworked_oil} with an oil slot free",
+        packets.len(),
+        shapes.len()
+    );
+    assert!(packets.len() >= 200 && shapes.len() >= 35, "{shapes:?}");
 }

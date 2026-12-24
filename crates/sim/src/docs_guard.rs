@@ -2017,7 +2017,7 @@ fn a_dead_listed_address_is_cited_only_where_pinned() {
 /// names and `bonuses` builds for the window's recording (`docs/RECGAME.md`
 /// §16.2), equal on every finished recording on disk.
 const UNBUILT: &[(&str, usize)] = &[
-    ("AI.md", 12),
+    ("AI.md", 10),
     ("ANIM.md", 2),
     ("ARMY.md", 5),
     ("ATTRITION.md", 1),
