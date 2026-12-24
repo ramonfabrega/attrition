@@ -384,21 +384,6 @@ impl PathStack {
         }
     }
 
-    fn probe_5627(&self, what: &str, at: &std::panic::Location<'_>) {
-        if self
-            .nodes
-            .first()
-            .is_some_and(|n| n.to.x == 54758 && n.to.y == 25241)
-            && std::env::var_os("RON_PROBE_5627").is_some()
-        {
-            eprintln!(
-                "5627 {what} len {} at {at} {:?}",
-                self.nodes.len(),
-                self.nodes
-            );
-        }
-    }
-
     /// Note `list[0]` ahead of a write that may leave the stack empty.
     fn keep_bottom(&mut self) {
         if let Some(n) = self.nodes.first() {
@@ -409,7 +394,6 @@ impl PathStack {
     /// **`Stack<PathData>::pop@0046d870` as the original answers it**: a
     /// length below 1 is raised to 1 first, so an empty stack stays empty
     /// and gives `list[0]` as the last path left it.
-    #[track_caller]
     pub fn pop_slot(&mut self) -> PathData {
         self.pop().unwrap_or(self.bottom)
     }
@@ -428,23 +412,17 @@ impl PathStack {
         }
     }
 
-    #[track_caller]
     pub fn push(&mut self, n: PathData) {
         self.nodes.push(n);
-        self.probe_5627("push", std::panic::Location::caller());
         self.grow();
     }
 
-    #[track_caller]
     pub fn pop(&mut self) -> Option<PathData> {
-        self.probe_5627("pop", std::panic::Location::caller());
         self.keep_bottom();
         self.nodes.pop()
     }
 
-    #[track_caller]
     pub fn clear(&mut self) {
-        self.probe_5627("clear", std::panic::Location::caller());
         self.keep_bottom();
         self.nodes.clear();
     }
@@ -484,9 +462,7 @@ impl PathStack {
 
     /// The nodes replaced by `nodes`, as the original's writers lay a fresh
     /// path: a clear, then pushes, so `size` keeps its high water.
-    #[track_caller]
     pub fn set(&mut self, nodes: Vec<PathData>) {
-        self.probe_5627("set", std::panic::Location::caller());
         self.keep_bottom();
         self.nodes = nodes;
         self.grow();
