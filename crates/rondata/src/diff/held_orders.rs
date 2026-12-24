@@ -1206,8 +1206,15 @@ pub(super) fn orders_walk(
 
 /// **The original's games of the rule's two files** (items 5522 and 5529),
 /// scored on every checksum by `scores_as_pinned`, so scored takes
-/// (`handlers::scored_takes`).
-pub(super) const RULE_RUNS: [usize; 2] = [2866, 2877];
+/// (`handlers::scored_takes`), and walked for their seams as a battery's
+/// rows are (`held_seams::count_orders`).
+pub(super) const RULE_RUNS: [usize; 2] = [RULE_FILES[0].0, RULE_FILES[1].0];
+
+/// Each of [`RULE_RUNS`] with its file under `~/ron-golden/recordings`.
+pub(super) const RULE_FILES: [(usize, &str); 2] = [
+    (2866, "item5522-orders-24000.rcx"),
+    (2877, "item5529-orders-24000.rcx"),
+];
 
 #[cfg(test)]
 mod tests {
@@ -1338,7 +1345,7 @@ mod tests {
     /// the walk is the original's to the end, and two `attack_ground`s that
     /// ordered nobody reach their units.
     const SECOND: Filed = Filed {
-        name: "item5529-orders-24000.rcx",
+        name: RULE_FILES[1].1,
         sent: (797, 0x1ea5639d185c2404),
         acts: [
             (
@@ -1533,7 +1540,7 @@ mod tests {
     }
 
     /// The file's name under `~/ron-golden/recordings`.
-    const FILE: &str = "item5522-orders-24000.rcx";
+    const FILE: &str = RULE_FILES[0].1;
     const FRAMES: i32 = 24_000;
 
     /// The filed mint's packages past its frame-0 one, its close left out.
