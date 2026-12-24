@@ -18441,7 +18441,7 @@ fn world_government_gained_assimilates_and_defeats() {
         sim.tech[0].epoch[tech::Line::Civic as usize] = 1;
         sim.tech[1].epoch[tech::Line::Civic as usize] = 1;
         let (_, taken) = city_at(&mut sim, &t, 0, 8, 8);
-        let (_, own) = city_at(&mut sim, &t, 1, 32, 8);
+        let (_, own) = city_at(&mut sim, &t, 1, 32, 32);
         sim.cities.cities[own].capital = false;
         let c = &mut sim.cities.cities[taken];
         (c.race, c.capital, c.was_capital) = (Some(1), false, 1 << 1);
@@ -18451,5 +18451,57 @@ fn world_government_gained_assimilates_and_defeats() {
         if mode == 1 {
             assert_eq!(sim.leader_endgame(1).defeat_type, 1);
         }
+    }
+}
+
+/// **A captor with World Government assimilates what it takes** (item 5600,
+/// `City::capture@00736c40:67`): the taken city's `race` is the captor's at
+/// once, and the loser's without the bonus.
+#[test]
+fn a_captor_with_world_government_takes_the_city_s_race_too() {
+    for held in [false, true] {
+        let mut sim = world_sim();
+        let t = install_types(&mut sim);
+        let gg = sim.lay_world_government();
+        let (b, _) = city_at(&mut sim, &t, 1, 32, 32);
+        sim.tech[1].epoch[tech::Line::Civic as usize] = 1;
+        let _ = city_at(&mut sim, &t, 1, 8, 8);
+        sim.tech[0].tech[gg] = held;
+        let hoplite = sim.add_unit_type(hoplite_type(t.barracks));
+        let bd = &mut sim.buildings[b];
+        bd.damage = bd.hits;
+        bd.sync_health();
+        sim.frame = 1000;
+        let hs: Vec<usize> = (0..3)
+            .map(|i| spawn(&mut sim, 0, hoplite, tile_pos(36, 32 + i)))
+            .collect();
+        assert!(sim.check_capture(b, hs[2]));
+        let mut taken = sim.cities.cities.iter().filter(|c| c.alive && c.owner == 0);
+        let race = taken.next().expect("player 0 has the city now").race;
+        assert_eq!(race, Some(if held { 0 } else { 1 }), "held {held}");
+    }
+}
+
+/// **World Government wins the wonder race at once** (item 5600): under
+/// `VICTORY` 0 the side ahead starts a clock, and holding the bonus it wins
+/// on the frame.
+#[test]
+fn world_government_ends_the_wonder_race_at_once() {
+    for held in [false, true] {
+        let mut sim = world_sim();
+        let t = install_types(&mut sim);
+        let gg = sim.lay_world_government();
+        let (b, _) = city_at(&mut sim, &t, 1, 8, 8);
+        let rec = sim.buildings[b].ty.expect("a type");
+        sim.tables.build_types[rec].wonder = true;
+        sim.tables.build_types[rec].wonder_val = 8;
+        sim.ai.ai[1].census.wonder_mark = 1;
+        sim.ai.ai[1].census.wonder_slots = vec![Some(b)];
+        sim.ai.lobby.victory = 0;
+        sim.ai.lobby.wonder_win_points = 1;
+        sim.tech[1].tech[gg] = held;
+        sim.process_victory_wonder();
+        let e = sim.leader_endgame(1);
+        assert_eq!((e.won, e.wonderwin_timer), (held, i32::from(!held)));
     }
 }

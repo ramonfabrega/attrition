@@ -19700,12 +19700,39 @@ ours leaves (item 5603). Nothing else parts on 18,511 to 18,513.
 
 **Not established**: the stack group's `facing`, 0 by the clear, is read off the listing alone.
 
-## 241. Reserved for the next item on the parity track
+## 241. A computer turns on whoever researches World Government: run2877's file, 21,889 to 23,963 (item 5600)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**Run2877's file goes 21,889 → 23,963, and eleven of its twelve lines are whole**; `leaders` alone parts, on 23,963. Its cause is
+not established: run2928's ranges end on 22,139, so the leaf owes a take.
+
+### 241.1 The arm
+
+On 21,888 slot 2's pass at slot 4 is due on both sides. At team style 0 under `VICTORY` 0, `Leader::diplomacy@006bc950`'s
+victory arm (`6be004` to `6be372`) turns on a target that is no mutual ally when one of four things holds: a wonder clock, a territory
+clock, `has_preq(GLOBAL_GOVERNMENT_BONUS)` (`0x2b9`), or `researching(GLOBAL_GOVERNMENT)` (`0x244`, pushed at `6be2af`). It declares and
+raises `agendas[4] |= 0x20`, whose only writers are this arm and the elimination arm: 72 → 104 names the arm before any reading.
+
+Slot 4 is **researching** it: bit `0x244` of its `tech` is 0 on both sides on 21,886 to 21,889, and no clock runs. Slot 6, slot
+2's ally, follows by `action_declare`'s step for third parties, which ours had.
+
+**Ours had the arm and it never fired in any game.** It looked the type up by the name "Global Government", the enum's; the shipped
+`techrules.xml` calls it **World Government**. No fixture ran the tech half, so none could show it. The bonus is the 14th of `rules.xml`'s
+`TECHBONUSES`, and its `preq0` is now a role, `Roles::global_government_preq`, held to `0x244` by a loader test.
+
+### 241.2 The bonus's other readers
+
+The same role was a named seam in six more places. Each is built; **each is one reading**, and no diff reaches it.
+
+| reader | what the bonus does |
+|---|---|
+| `City::capture@00736c40:67` | a captured city is the captor's own race at once |
+| `Leader::lost_a_city@006dc6d0`, `6dc72c` to `6dc793` | `ELIMINATION` 1: a capital lost to a captor who holds it, or whose live ally does, is the defeat, type 1, unless the loser has the Forbidden City (`0x213`) |
+| `Leader::gain_tech@006dcb60:476` to `:499` | gaining it assimilates every city of the gainer's; under `ELIMINATION` 1 each other leader whose capital the gainer or its ally holds is defeated, type 1 |
+| `GameDaemon::process_victory@00730ef0:128`, `:331` | under `VICTORY` 0 the wonder race and the territory race are won at once, by a side any seated member of which holds it, a defeated one too |
+| `Army::find_target@006f69b0:471` | an enemy capital's score is × 4 for an army whose owner holds it, in place of the 3/2 |
+
+**Not established**: the held half of the victory arm (one reading, a fixture); whether any computer finishes the research in a
+captured game.
 
 ## 242. A building's target is a number, and the unit born into it is what a jammed SAM turns at: row 2024 of the thirty-ninth (item 5603)
 

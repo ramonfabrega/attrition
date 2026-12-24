@@ -2294,8 +2294,8 @@ on a target that is no mutual ally when it runs a wonder or territory clock,
 `GLOBAL_GOVERNMENT` (`0x244`)**: a committed proposal is answered, war is
 declared where the rush rules allow, and `agendas[k] |= 0x20`, whose only
 writer this arm and the elimination arm are. The shipped file names `0x244`
-World Government. Diff-backed by run2928 on 21,888 (item 5600,
-`docs/RECGAME.md` §241).
+World Government. The research half is diff-backed by run2928 on 21,888 (item
+5600, `docs/RECGAME.md` §241); the held half is one reading and a fixture.
 
 **What a computer says of its own** (item 5537; `6c0a2e`–`6c15e8`). With
 nothing committed to `me`, no proposal standing and `aggression[k]` (+0x210)

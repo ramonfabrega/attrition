@@ -3978,3 +3978,23 @@ fn a_defeated_leader_s_armies_are_not_walked_and_keep_the_hurry_bit() {
         );
     }
 }
+
+/// `find_target`'s × 4 on an enemy capital asks the army's **owner** for
+/// World Government (item 5600, `6f69b0:471`), not the city's.
+#[test]
+fn the_target_score_asks_the_army_s_owner_for_world_government() {
+    use crate::ai::army::target_gate::SimGate;
+    use crate::ai::army::target_score::TargetScoreView;
+    let (mut sim, c) = sim_with_city();
+    let gg = sim.lay_world_government();
+    let slot = sim.init_army(1, Some(c));
+    for (holder, want) in [(0, false), (1, true)] {
+        sim.tech[holder].tech[gg] = true;
+        let mut gate = SimGate {
+            sim: &mut sim,
+            who: 1,
+            slot,
+        };
+        assert_eq!(gate.has_preq(), want, "held by {holder}");
+    }
+}

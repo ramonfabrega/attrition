@@ -1242,7 +1242,9 @@ pub fn load_tables(
         r.machinegun = ut("Machine Gun");
         r.rifleman = ut("Riflemen");
         r.infantry = ut("Infantry");
-        r.mechinfantry = ut("Mech. Infantry").or_else(|| ut("Mechanized Infantry"));
+        // `MECHINFANTRY` (`0x68`) is Assault Infantry in the shipped file
+        // (item 5600: the enum's name resolved to nothing).
+        r.mechinfantry = ut("Assault Infantry");
         r.cataphract = ut("Cataphract");
         r.horsearchers = ut("Horse Archer");
         r.nuclearmissile = ut("Nuclear Missile");
@@ -3998,6 +4000,15 @@ mod tests {
         let world = l.tech_tree[l.tech_named("World Government").unwrap()];
         assert_eq!(t.roles.global_government_preq, Some(world));
         assert_eq!(l.type_index(world), 0x244);
+        // Every role read by one name resolves, to its own `TypeIndex`.
+        for (role, index) in [
+            (t.roles.machinegun, 0x7b),
+            (t.roles.rifleman, 0x64),
+            (t.roles.infantry, 0x66),
+            (t.roles.mechinfantry, 0x68),
+        ] {
+            assert_eq!(l.type_index(role.expect("a role by name")), index);
+        }
         assert_eq!(t.roles.german_industry.len(), 9);
         assert_eq!(t.tribes.len(), 24);
         // The Barracks needs The Art of War, and the tree id maps back.

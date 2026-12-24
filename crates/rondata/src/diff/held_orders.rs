@@ -1467,24 +1467,15 @@ mod tests {
     /// `leaders`, 11,457, by the goods a computer's peace brings (item 5571,
     /// seat 5 to slot 0, 800 Oil: 11,457 -> 18,541), then on `groups` alone,
     /// 18,541, by the `form` a `recall` leaves (item 5586, group record 5,
-    /// ours 0, theirs -1: 18,541 -> 21,889).
+    /// ours 0, theirs -1: 18,541 -> 21,889), then on `leaders`, `units`,
+    /// `groups`, `guys` and `world`, 21,889, by the war a computer declares on
+    /// one researching World Government (item 5600: 21,889 -> 23,963).
     const SECOND_TAKE: crate::diff::held_out::Score = crate::diff::held_out::Score {
         states: 24_001,
         agreed: [
-            21889, 21896, 24001, 22406, 21989, 21889, 21889, 21889, 22070, 24001, 23002, 21889,
+            24001, 24001, 24001, 24001, 24001, 24001, 24001, 23963, 24001, 24001, 24001, 24001,
         ],
-        first: &[
-            ("units", (21889, Some(1494067337), 2539696711)),
-            ("builds", (21896, Some(1263741912), 3827706333)),
-            ("ammo", (21932, Some(214938428), 1)),
-            ("deaths", (21989, Some(502172070), 582645509)),
-            ("groups", (21889, Some(3037213060), 2171482505)),
-            ("guys", (21889, Some(1008375556), 984913937)),
-            ("leaders", (21889, Some(3993912714), 802112934)),
-            ("cities", (22059, Some(373016524), 215205902)),
-            ("goods", (23002, Some(4115054660), 4122263621)),
-            ("world", (21889, Some(844842527), 3890037931)),
-        ],
+        first: &[("leaders", (23963, Some(2424890136), 4020102928))],
         over: None,
     };
 
