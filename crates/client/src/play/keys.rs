@@ -50,7 +50,7 @@ pub const SHIFT: i32 = 0x1_0000;
 /// item 5379, which took [`LEFT_OUT`]'s 43 out of it (DECISIONS 198 §5).
 /// It compares two tables; what the window does on each key is
 /// `driven::press`'s count (item 5512).
-pub const ORIGINAL_KEYS: (usize, usize) = (330, 360);
+pub const ORIGINAL_KEYS: (usize, usize) = (331, 360);
 
 /// **The bound entries that leave M** (item 5379, `docs/CLIENT_INPUT.md`
 /// §76; DECISIONS 198 §5), `(the script editor's, the cut screens')`:
@@ -196,7 +196,8 @@ pub const CTRL: i32 = 0x2_0000;
 /// item 5560 (§124.5) the strip's three, options 314 to 316: 44; item 5562 the bar's, 317: 43.
 /// Since item 5577 (§131.2) option 30's one, shift J: 42. Since item 5589
 /// (§137) options 135 to 144, the score list's ten: 32; item 5620 its two
-/// steps, options 123 and 124: 30. The total is what
+/// steps, options 123 and 124: 30. Since item 5592 (§138.2) option 86's one,
+/// Insert: 29. The total is what
 /// [`ORIGINAL_KEYS`] leaves of M, so a key answered moves that pin alone.
 pub const UNANSWERED: ([(i16, usize); 5], usize) = (
     [(6, 1), (8, 1), (21, 1), (22, 1), (35, 1)],
@@ -678,7 +679,10 @@ pub fn answered() -> Vec<(usize, i32)> {
         }))
         .chain([BACK_TO_WORK_KEY].map(|(e, k)| (e, virtual_key(k, true))))
         .chain(AIR_KEY_ENTRIES.map(|(e, k)| (e, virtual_key(k, false))))
-        .chain([(190, crate::wholekey::STOP_SPELL_KEY)])
+        .chain([
+            (190, crate::wholekey::STOP_SPELL_KEY),
+            crate::wholekey::PING,
+        ])
         .chain(
             SPELL_KEYS
                 .iter()

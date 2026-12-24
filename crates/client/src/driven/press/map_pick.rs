@@ -485,6 +485,19 @@ fn a_right_release_on_the_minimap_drops_the_armed_pick() {
                 a.input.armed()
             ));
         }
+        // Off the map the bound comes first: no order, and the pick stands
+        // (:65-:71; the pass of 2026-12-24, C4).
+        if option.is_some() {
+            select(&mut s, member, foe);
+            arm(&mut s, option);
+            let a = &mut s.d.app;
+            let n = a.minted.len();
+            assert_eq!(a.minimap_point(900, 300), None);
+            a.map_right_up((900, 300));
+            if a.minted.len() != n || !a.input.armed() {
+                wrong.push(format!("{name} {member}: off the map"));
+            }
+        }
     }
     let _ = std::fs::remove_dir_all(&s.saves);
     assert!(

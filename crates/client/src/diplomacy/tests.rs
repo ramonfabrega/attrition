@@ -404,8 +404,10 @@ fn the_buttons_act_as_their_clicks() {
         vec![
             Act::Negotiate(1),
             Act::Do(1, Click::Declare),
+            Act::Do(1, Click::Status),
             Act::Negotiate(2),
             Act::Do(2, Click::Declare),
+            Act::Do(2, Click::Status),
             Act::Close,
         ]
     );

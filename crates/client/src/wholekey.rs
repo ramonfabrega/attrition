@@ -489,6 +489,10 @@ pub const GROUND: i32 = -34;
 /// shift and ctrl masked.
 pub const STOP_SPELL_KEY: i32 = 220;
 
+/// **Insert**, plain: `KEYMAP_OPTION_PING`, entry 101, option 86 (item
+/// 5592, `docs/CLIENT_INPUT.md` §138.2). `_PING2` holds no key.
+pub const PING: (usize, i32) = (101, 0x2d);
+
 /// Whether a whole key is entry 190's, shift and ctrl masked.
 pub fn stops_spell(whole: i32) -> bool {
     whole & !(SHIFT | CTRL) == STOP_SPELL_KEY
