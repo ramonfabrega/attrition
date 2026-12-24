@@ -732,8 +732,10 @@ then per kind:
   `silent`; `do_cast` clears `paid` before its own closing kill
   (`005ece96`), so only an interrupted cast is refunded — built by item
   1302 (`docs/AI.md` §99.14), which also carries `Unit::work`'s reset of
-  `spell_time` under any order that is not a cast (`0060d180:285-296`). **`SPECIAL_ANIM`** type 1: leave the
-  building's `launching` list.
+  `spell_time` under any order that is not a cast (`0060d180:285-296`). A
+  Merchant's dying **pack** also redraws it: `Unit::update_gpiece` after the
+  teardown, `silent` or not (item 5621, `docs/RECGAME.md` §247).
+  **`SPECIAL_ANIM`** type 1: leave the building's `launching` list.
 
 Then: reposition, `remove_current`; if the removed order `is_move && is_pathed`
 → `kill_current_path` (pop the path stack until an entry with `flags & 1` is
