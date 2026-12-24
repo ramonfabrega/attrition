@@ -14619,15 +14619,14 @@ place, a passenger boarded or a city taken, until the original's next write (560
 A left click is the key itself pressed, with shift if shift is held. A right click is the key with ctrl, **or with shift
 in ctrl's place**, so shift and a right click recalls and stores nothing. **Both add the slot to `0x30` or `0x66`, not
 the key**, and the slot counts every seat's eighteen: leader 0's lines press their own keys and a later seat's some other
-key, whatever it is (item 5620; the reader's 576 clicks, `pass-1236/reader-d/spot.py`). Seat 1's key 0 is F9, its key 1 F10,
+key (item 5620; the reader's 576 clicks, `pass-1236/reader-d/spot.py`). Seat 1's key 0 is F9, its key 1 F10,
 **the game menu**, its key 2 F11 and its key 3 F12, which turns the page; seat 4's F3 to F8 are `;`, `=`, `,`, `-`, `.` and
 `/`, two of them the game's speed; seat 5's key 0 the backtick; seat 6's key 9 to F3 `[`, `\`, `]` and `'`; seats 2, 3 and 7
-press nothing. Ours hands that virtual key to its one key door (`group_line`), and holds no table.
+press nothing. Ours hands the key to its one door.
 
 What stands behind each: page 7's rows and corners are ours' own rule on the 219 packets; page 5's corners are too, and
-its counts are ours' own games' on run1164, run1575, run1936 and run2365, **for every seat** (item 5620: the console poked to
-each of the fifteen leaders, `stat_pages.py --seats`; two Senates, a Redoubt, two Smelters, two Granaries, a Lumber Mill
-and four Fortresses), and on run2266 once, a replay of 8,889
+its counts are ours' own games' on run1164, run1575, run1936 and run2365, **on every seat** (item 5620: the
+fifteen leaders, `stat_pages.py --seats`, two Senates and four Fortresses among them), and on run2266 once, a replay of 8,889
 frames too long to pin. Page 7's words are ours' own game's on run1164 and run2365. Page 6's names and pictures are ours' rule on the 264
 slots, on one unit of each of the 364 types and on 900 groups laid by poking a packet's slot (`tools/recomp/group_names.py`), its lines,
 corners and spots on the 219 packets, and its words ours' own game's on run1164, run1575 and run2365. Read alone:
