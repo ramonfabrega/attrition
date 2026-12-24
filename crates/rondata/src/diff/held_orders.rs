@@ -644,10 +644,22 @@ fn research(s: &sim::Sim, frame: i32, id: usize, type_index: &[i32]) -> Vec<Orde
             let unit = type_index[at];
             return package(frame, vec![hall], Command::QueueUp { unit, num: 1 });
         }
-        for i in 0..3 {
-            if let Preq::Of(q) = tree.get_preq(&s.tables.setup, Some(&s.tech[0]), at, i)
-                && !seen.contains(&q)
-            {
+        // A last technology's own cells are not read: it asks for five others
+        // (`LeaderData::has_preq`, `Kind::Final`).
+        let asks: Vec<usize> = if tree.kind(at) == sim::tech::Kind::Final {
+            tree.roles.final_needs.to_vec()
+        } else {
+            (0..3)
+                .filter_map(
+                    |i| match tree.get_preq(&s.tables.setup, Some(&s.tech[0]), at, i) {
+                        Preq::Of(q) => Some(q),
+                        _ => None,
+                    },
+                )
+                .collect()
+        };
+        for q in asks {
+            if !seen.contains(&q) {
                 seen.push(q);
                 next.push(q);
             }
@@ -1851,9 +1863,22 @@ mod govern_probe {
                 let (k, v) = kv.split_once('=').unwrap();
                 rec.options[setting(k)] = v.parse().unwrap();
             }
+            let mut seated = 0;
             for (s, t) in rec.slots.iter_mut().zip(f[2].split(' ')) {
-                s.team = t.parse().unwrap();
+                match t.split_once('+') {
+                    Some((t, h)) => {
+                        s.team = t.parse().unwrap();
+                        s.handicap = h.parse().unwrap();
+                    }
+                    None if t == "-" => {
+                        s.flags = 0;
+                        continue;
+                    }
+                    None => s.team = t.parse().unwrap(),
+                }
+                seated += 1;
             }
+            rec.options[setting("PLAYERS")] = seated - 1;
             rec.seed = f[3].parse().unwrap();
             let asks = Asks {
                 breaks: num(f[4]),
@@ -1866,7 +1891,7 @@ mod govern_probe {
                 Ok(h) => h,
                 Err(e) => return println!("GOV {name} no human: {e}"),
             };
-            let type_index = start.type_index.clone();
+            let type_index = &start.type_index.clone();
             let capital = human.kinded.ordering.first.capital;
             let (mut asked, mut traded) = (None, 0);
             let mut was: std::collections::BTreeMap<String, String> = Default::default();
@@ -1880,7 +1905,17 @@ mod govern_probe {
                 crate::diff::held_out::Toggle::Pair,
                 |fr, s| {
                     if fr > last || s.game_over() {
-                        println!("GOV {name} {fr} END over {}", s.game_over());
+                        let e: Vec<String> = s
+                            .leaders
+                            .endgame
+                            .iter()
+                            .enumerate()
+                            .take(s.leaders.defeated.len().min(8))
+                            .map(|(k, e)| {
+                                format!("{k}:{}/{}/{}", s.leaders.defeated[k], e.victory_type, e.defeat_type)
+                            })
+                            .collect();
+                        println!("GOV {name} {fr} END over {} {e:?}", s.game_over());
                         return false;
                     }
                     let mut say = |k: String, v: String, quiet: &str| {
@@ -1891,7 +1926,7 @@ mod govern_probe {
                     };
                     let tree = &s.tables.tech_tree;
                     let gg = tree.roles.global_government_preq.unwrap();
-                    for p in 0..8usize {
+                    for p in 0..s.leaders.defeated.len().min(8) {
                         let w = p as u8;
                         say(format!("defeated {p}"), s.leaders.defeated[p].to_string(), "false");
                         say(format!("research {p}"), s.researching(w, gg).to_string(), "false");
@@ -1913,7 +1948,35 @@ mod govern_probe {
                             );
                         }
                     }
-                    for b in s.buildings.iter().filter(|b| b.alive && b.city.is_some()) {
+                    let city = |b: &&sim::cities::building::Building| {
+                        b.alive && b.city.is_some() && b.ty.is_some_and(|t| is_city(s, t))
+                    };
+                    if fr >= 900 {
+                        let sc: Vec<i32> = (0..8)
+                            .map(|p| if s.leaders.defeated.get(p as usize).is_none_or(|&d| d) { -1 } else { s.leader_score(p).score })
+                            .collect();
+                        let led = sc[1..].iter().all(|&x| x < sc[0]);
+                        say("human leads".into(), led.to_string(), "false");
+                    }
+                    if asks.governs.is_some() && fr % 150 == 131 {
+                        let mut at = vec![gg];
+                        let mut next = Some(gg);
+                        while let Some(x) = next {
+                            next = (0..3).find_map(|i| {
+                                match tree.get_preq(&s.tables.setup, Some(&s.tech[0]), x, i) {
+                                    Preq::Of(q) if !tree.has_tech(&s.tables.setup, &s.tech[0], q) => Some(q),
+                                    _ => None,
+                                }
+                            });
+                            at.extend(next);
+                        }
+                        let v: Vec<String> = at
+                            .iter()
+                            .map(|&x| format!("{}:{}{}", type_index[x], s.type_avail(0, x), if s.researching(0, x) { "R" } else { "" }))
+                            .collect();
+                        say("human's chain".into(), v.join(" "), "");
+                    }
+                    for b in s.buildings.iter().filter(city) {
                         say(
                             format!("city at {},{}", b.pos.x, b.pos.y),
                             b.owner.to_string(),
@@ -1926,7 +1989,8 @@ mod govern_probe {
                             .map(|p| {
                                 s.buildings
                                     .iter()
-                                    .filter(|b| b.alive && b.city.is_some() && b.owner == p)
+                                    .filter(city)
+                                    .filter(|b| b.owner == p)
                                     .count()
                             })
                             .collect();
@@ -1936,10 +2000,10 @@ mod govern_probe {
                 },
                 |f, s| {
                     let mut o = every_order(
-                        s, f, capital, &type_index, &mut asked, &mut traded, asks.breaks,
+                        s, f, capital, type_index, &mut asked, &mut traded, asks.breaks,
                     );
                     o.extend(six_orders(s, f, capital));
-                    let g = govern(s, f, asks.governs, &type_index);
+                    let g = govern(s, f, asks.governs, type_index);
                     for x in &g {
                         out.push((f, format!("{:?}", x.2.last())));
                     }
