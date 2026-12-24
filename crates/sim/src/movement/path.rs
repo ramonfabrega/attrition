@@ -1093,13 +1093,17 @@ impl Sim {
         // 5052 there, and the dearer search sent it straight across the
         // water from (37272, 24216), to embark on 3717.
         //
-        // SEAM: style 2's arm — any owner but the walker and its
-        // `LeaderData::get_target` — is not carried (parked 4325a).
+        // **Style 2's arm** (`:435`–`:442`, `006856fc`–`00685765`; item
+        // 5607, `docs/RECGAME.md` §244.2): any owner but the walker and its
+        // `LeaderData::get_target`, at peace or at war.
         if step == STEP_WORLD
             && (m.army || m.worker)
-            && matches!(self.ai.lobby.team_style, 0 | 8 | 0xb)
             && let Owner::Player(p) = self.world.owner(to.cell())
-            && self.is_peace(who, p)
+            && match self.ai.lobby.team_style {
+                0 | 8 | 0xb => self.is_peace(who, p),
+                2 => p != who && p != self.leader_target(who),
+                _ => false,
+            }
         {
             extra += 5000;
         }

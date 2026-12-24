@@ -706,6 +706,73 @@ fn a_land_blow_on_a_trespassing_aircraft_is_doubled() {
     );
 }
 
+/// **Under the assassin's rule a ship takes double from every leader but the
+/// one its own owner hunts** (item 5607, `docs/COMBAT.md` §6 step 14,
+/// `docs/RECGAME.md` §244.4): `644861`-`644889` asks `get_target` of the
+/// struck ship's leader and compares it with the attacker's. The original
+/// run on run2365's packet (`tools/recomp/assassin_readers.py`): 0's
+/// building on the ship of 1, who hunts 0, is 8 under either style, and on
+/// 3's, who hunts 2, it is 7 and 17.
+#[test]
+fn a_ship_takes_double_from_all_but_its_owner_s_target() {
+    use crate::territory::attrition::Domain;
+    let mut sim = at_war_with_slots(3).0;
+    let mut ty_of = |domain: Domain| {
+        sim.add_unit_type(crate::UnitType {
+            hits: 130,
+            combat: Profile {
+                attack: 130,
+                max_range: 8,
+                armor: 1,
+                uber_size: 1,
+                domain,
+                ..Profile::default()
+            },
+            ..crate::UnitType::default()
+        })
+    };
+    let (gun, ship) = (ty_of(Domain::Land), ty_of(Domain::Sea));
+    let plane = ty_of(Domain::Air);
+    for a in [gun, ship, plane] {
+        for t in [gun, ship, plane] {
+            sim.combat.table.set(a, t, 25);
+        }
+    }
+    // 1 strikes 0. `list` says whom each hunts, `marked` that 0's unit has
+    // the peace arm's mark, whose double row 2025 is the diff of.
+    let blow = |style: i32, list: [usize; 8], a: usize, t: usize, marked: bool| {
+        let mut s = sim.clone();
+        s.ai.lobby.team_style = style;
+        s.ai.lobby.start_list = list;
+        let me = put(&mut s, 1, a, Pos::new(35352, 55128));
+        let them = put(&mut s, 0, t, Pos::new(35071, 55071));
+        s.units[them].ignores_supply = marked;
+        s.do_damage(
+            Obj::Unit(me),
+            Obj::Unit(them),
+            Angle(i32::MIN),
+            true,
+            256,
+            false,
+            false,
+            7827,
+        );
+        130 - s.units[them].health
+    };
+    // 0 hunts 1, 1 hunts 2; then 0 hunts 2, 1 hunts 0.
+    let hunted = [0, 1, 2, 3, 4, 5, 6, 7];
+    let hunter = [0, 2, 1, 3, 4, 5, 6, 7];
+    let plain = blow(1, hunter, gun, ship, false);
+    let twice = blow(1, hunter, gun, ship, true);
+    assert!(twice > 2 * plain && plain > 0, "{plain} and {twice}");
+    let on = |list, a, t| blow(2, list, a, t, false);
+    assert_eq!(on(hunted, gun, ship), plain, "by its owner's own target");
+    assert_eq!(on(hunter, gun, ship), twice, "by its owner's hunter");
+    let once = |a, t| blow(1, hunter, a, t, false);
+    assert_eq!(on(hunter, gun, plane), once(gun, plane), "no ship");
+    assert_eq!(on(hunter, ship, ship), once(ship, ship), "a ship's own");
+}
+
 /// **A detected decoy is worth 1** (item 4717, `docs/RECGAME.md` §12.3):
 /// `compare_target@0064e5c0`'s tail (`64f2c1`..`64f2f9`) answers 1 for a
 /// unit target with `unit_masks & 1` that `UnitData::is_detected@0060a630`
