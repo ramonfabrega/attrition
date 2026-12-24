@@ -57,8 +57,7 @@ pub enum What {
 
 /// **The column's buttons** for `seat` on a screen `width` wide, in the
 /// order the original lays them. Within a leader the wonder sites go by
-/// index: the original's go by `unbuilt_wonders`' list, which fills a hole
-/// with its last, and the rectangles are the same.
+/// `unbuilt_wonders`' list ([`Sim::wonder_sites`], item 5624).
 pub fn laid(sim: &Sim, seat: Player, prefs: u32, width: i32) -> Vec<(Entry, Rect)> {
     if prefs & PREF_COLUMN == 0 {
         return Vec::new();
@@ -310,19 +309,14 @@ fn entries(sim: &Sim, seat: Player) -> Vec<Entry> {
     }
     let ring = || (0..LEADERS).map(|i| (usize::from(seat) + i) % LEADERS);
     for who in ring().filter(|&w| living(sim, w)) {
-        let site = |b: &&Building| {
-            let wonder = b.ty.is_some_and(|t| sim.tables.build_types[t].wonder);
-            wonder && !b.active && (b.owner == seat || b.started)
-        };
-        let whole = |b: &Building| {
-            let at = sim.buildings.iter().position(|x| std::ptr::eq(x, b));
-            at.map_or(0, |at| sim.construct_time_of(at))
-        };
-        v.extend(buildings(sim, who).into_iter().filter(site).map(|b| Entry {
-            who: b.owner,
-            o: b.index,
-            what: What::Site,
-            progress: (b.job_counter, whole(b)),
+        v.extend(sim.wonder_sites(seat, who as Player).map(|at| {
+            let b = &sim.buildings[at];
+            Entry {
+                who: b.owner,
+                o: b.index,
+                what: What::Site,
+                progress: (b.job_counter, sim.construct_time_of(at)),
+            }
         }));
     }
     let barred = !sim.war_allowed();

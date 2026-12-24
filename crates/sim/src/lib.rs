@@ -218,6 +218,7 @@ impl Sim {
                 building_high: vec![Vec::new(); players],
                 wall_stats_dirty: vec![false; players],
                 wonders_built: 0,
+                unbuilt_wonders: vec![Vec::new(); players],
                 enhancers: Vec::new(),
                 names: std::collections::BTreeMap::new(),
                 wonder_index: crate::units::slots::UnitIndex::default(),
