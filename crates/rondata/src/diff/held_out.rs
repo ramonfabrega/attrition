@@ -4425,14 +4425,12 @@ pub(crate) mod tests {
         );
     }
 
-    /// Row `row` of the thirty-ninth walked to `state`: where each `(who, o,
-    /// type, x, y)` stands, and theirs' units and guys (item 5593).
-    fn helicopters_leaf(
-        row: usize,
-        state: i32,
-        want: &[((u8, i16), i32, (i32, i32))],
-        sums: (u32, u32),
-    ) {
+    /// A unit's `(who, o)`, its `TypeIndex` and its point.
+    type Stands = ((u8, i16), i32, (i32, i32));
+
+    /// Row `row` of the thirty-ninth walked to `state`: where each unit of
+    /// `want` stands, and theirs' units and guys (item 5593).
+    fn helicopters_leaf(row: usize, state: i32, want: &[Stands], sums: (u32, u32)) {
         let Some(inst) = crate::testenv::install() else {
             return;
         };
