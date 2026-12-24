@@ -21,17 +21,17 @@ const CELLS: usize = 480 * 270;
 
 /// A packet: its run, its map's directory, its frame, and what slot 0 has
 /// selected on it (`select_groups`' group 0).
-struct Packet {
-    run: &'static str,
-    map: &'static str,
-    frame: i64,
-    selected: Option<i16>,
+pub(super) struct Packet {
+    pub(super) run: &'static str,
+    pub(super) map: &'static str,
+    pub(super) frame: i64,
+    pub(super) selected: Option<i16>,
     /// The recording the run plays, whose orders ours is given (item 5542).
-    recording: Option<&'static str>,
+    pub(super) recording: Option<&'static str>,
     /// `IFaceResources::flags` on it (item 5560).
-    strip: u32,
+    pub(super) strip: u32,
     /// `IFaceMainBase::opened` is 0 on it (item 5562).
-    closed: bool,
+    pub(super) closed: bool,
 }
 
 /// A city is selected: slot 0's building 2000, type `0x19e`, standing at
@@ -241,6 +241,11 @@ fn table(run: &str) -> Result<Vec<Theirs>, String> {
 /// install. A run with a table and no log is red, never skipped (item
 /// 5542: three of the columns passed so, their games never stood up).
 fn stood(p: &Packet) -> Option<Driver> {
+    stood_with(p, &[])
+}
+
+/// [`stood`], ours given `orders` too: a coverage run's own (item 5608).
+pub(super) fn stood_with(p: &Packet, orders: &[rondata::recgame::Order]) -> Option<Driver> {
     let home = std::env::var_os("HOME").unwrap_or_default();
     let dir = std::path::Path::new(&home).join(format!("ron-golden/run{}/{}", p.run, p.map));
     // A recording's playback writes its log under the second name.
@@ -272,6 +277,9 @@ fn stood(p: &Packet) -> Option<Driver> {
             let cmds = rondata::commands::decode(&g.data).expect("a package decodes");
             d.app.world.runner.issue(&(g.frame, g.play, cmds));
         }
+    }
+    for o in orders {
+        d.app.world.runner.issue(o);
     }
     d.app.world.run_to(p.frame);
     assert_eq!(d.app.world.runner.frame(), p.frame);
@@ -863,6 +871,7 @@ fn pages_are_the_original_s(p: &Packet, pages: &[u32]) {
             .map(|l| {
                 let of = match l.spot {
                     Some((Spot::Leader(who), _)) => who as i32,
+                    Some((Spot::Group(slot), _)) => slot.into(),
                     Some((Spot::Upgrades(Some(t)), _)) => t as i32 + rondata::load::BASE_BUILDTYPES,
                     _ => -1,
                 };
@@ -898,8 +907,9 @@ fn pages_are_the_original_s(p: &Packet, pages: &[u32]) {
     );
 }
 
+use frame::group_page::GROUPS;
 use frame::pages::{DIPLOMACY, ECONOMY, LIBRARY, MARKET, TECHNOLOGY};
-const PAGES: [u32; 5] = [LIBRARY, MARKET, ECONOMY, TECHNOLOGY, DIPLOMACY];
+const PAGES: [u32; 6] = [LIBRARY, MARKET, ECONOMY, TECHNOLOGY, GROUPS, DIPLOMACY];
 /// Item 5602's (§137.6), which lay no spot.
 const PLAIN: [u32; 3] = [LIBRARY, MARKET, ECONOMY];
 
@@ -912,7 +922,7 @@ fn the_score_list_s_pages_on_run1164() {
 /// and leader 1 meet, so its diplomacy page is not asked.
 #[test]
 fn the_technology_page_on_run1575() {
-    pages_are_the_original_s(&RUN1575, &PAGES[..4]);
+    pages_are_the_original_s(&RUN1575, &PAGES[..5]);
 }
 
 /// Farmers, lumberjacks with room left, and a market of two goods.
@@ -1237,27 +1247,22 @@ fn queue_of(d: &mut Driver, types: &[usize]) {
     sim.buildings[at].queue.items = types.iter().map(item).collect();
 }
 
-/// **As found** (item 5596, §140; the ledger's A-20): ours' CANCEL box, 180
-/// by 36 at (1732, 992), lies over a closed bar's minimap, and a click on
-/// both is the box's. The original's button for that entry stands at
-/// (38, 125) of its panel, and this pixel is the map's: the build of §140
-/// turns the two assertions round.
+/// **A closed bar's map stays the map's with a queue** (items 5596 and
+/// 5608, §140; the ledger's A-20): ours' CANCEL box, 180 by 36 at (1732,
+/// 992), lay over it, and a click there cancelled the city's slot 0.
 #[test]
-fn a_closed_bar_s_map_under_ours_queue_box_as_found() {
+fn a_closed_bar_s_map_is_clear_of_the_queue() {
     let Some(mut d) = stood(&RUN2883B) else {
         return;
     };
     let over = (1742, 1000);
     assert_eq!(d.app.hit_test(over), MouseWindow::Minimap, "nothing queued");
     queue_of(&mut d, &[0]);
-    let took = d.app.hit_test(over);
-    assert!(matches!(took, MouseWindow::Button(_)), "{took:?}");
+    assert_eq!(d.app.hit_test(over), MouseWindow::Minimap);
     d.click(MouseButton::Left, over.0, over.1);
-    let minted: Vec<_> = d.app.minted.iter().flat_map(|o| &o.2).collect();
-    let [rondata::commands::Command::Unqueue { o, unit, .. }] = minted[..] else {
-        panic!("{minted:?}");
-    };
-    assert_eq!((*o, *unit), (2000, 0));
+    let minted = d.app.minted.iter().flat_map(|o| &o.2);
+    let cancels = |c: &&_| matches!(c, rondata::commands::Command::Unqueue { .. });
+    assert_eq!(minted.filter(cancels).count(), 0);
 }
 
 /// **A closed bar's follow stops when the drag leaves the quad** (item
@@ -1996,4 +2001,54 @@ fn a_person_s_columns_less_what_they_train() {
         }
         left_out(*row, &d, game.sim(), 3);
     }
+}
+
+/// **A click on a line of the groups page is its key** (item 5604,
+/// §137.4; `on_spot_left_click@007f0cb0`'s kind 1 and
+/// `on_spot_right_click@007f0db0`): left recalls the group, right stores
+/// the selection, and shift with a right click is the shift press alone,
+/// which stores nothing. A right click on a line of another page is none.
+#[test]
+fn a_click_on_a_groups_line_presses_its_key() {
+    use frame::score::Spot;
+    let Some(mut d) = stood(&RUN1575) else {
+        return;
+    };
+    d.app.input.stat_mode = GROUPS;
+    let at = |d: &Driver, key: u16| {
+        let spots = frame::score_spots(&d.app.world, &d.app.input, (1920, 1080));
+        let of = spots.iter().find(|s| s.0 == Spot::Group(key));
+        let r = of.expect("the key's line").1;
+        (r.x + r.w / 2, r.y + r.h / 2)
+    };
+    let click = |d: &mut Driver, key: u16, button: MouseButton| {
+        let (x, y) = at(d, key);
+        let n = d.app.minted.len();
+        d.move_to(x, y);
+        d.press(button);
+        d.release(button);
+        let sent = d.app.minted[n..].iter();
+        let of = sent.flat_map(|o| &o.2);
+        of.filter_map(|c| match *c {
+            rondata::commands::Command::Hotkey { group, clear, .. } => Some((group, clear)),
+            _ => None,
+        })
+        .collect::<Vec<_>>()
+    };
+    // F1 holds the capital from the first frame.
+    assert_eq!(click(&mut d, 10, MouseButton::Left), []);
+    let capital = d.app.input.selection.clone();
+    assert!(d.app.input.building && capital.len() == 1, "{capital:?}");
+    assert_eq!(click(&mut d, 1, MouseButton::Right), [(1, 0)]);
+    d.app.input.mods.shift = true;
+    assert_eq!(click(&mut d, 2, MouseButton::Right), []);
+    d.app.input.mods.shift = false;
+    assert_eq!(d.app.input.selection, capital);
+    d.app.input.stat_mode = TECHNOLOGY;
+    let spots = frame::score_spots(&d.app.world, &d.app.input, (1920, 1080));
+    let (n, r) = (d.app.minted.len(), spots[0].1);
+    d.move_to(r.x + r.w / 2, r.y + r.h / 2);
+    d.press(MouseButton::Right);
+    d.release(MouseButton::Right);
+    assert_eq!(d.app.minted.len(), n);
 }

@@ -722,3 +722,58 @@ fn under_the_console_a_hot_key_is_the_game_s_over_a_modal_window() {
     );
     assert_eq!(pressed, 60 + 3 * 30);
 }
+
+/// **The groups page reads ours' own slots** (item 5604,
+/// `docs/CLIENT_INPUT.md` §137.4): a squad's figures are counted by their
+/// captain, a worker by its `CAT`, and a stored view is a line of its own
+/// on an F key too. The names and pictures of the two types are the
+/// original's, `tools/recomp/group_names.py`'s rows of 82 and 50.
+#[test]
+fn the_groups_page_names_what_ours_own_keys_hold() {
+    use crate::frame::score::{Item, Spot};
+    let Some(mut s) = stage() else {
+        return;
+    };
+    s.store(1, s.squads, 6);
+    s.store(2, [s.units[0], s.units[1]], 2);
+    s.clear(12, Some((4000., 5000.)));
+    let app = &s.d.app;
+    let laid = frame::score_lines(&app.world, 0, frame::group_page::GROUPS, (1920, 1080));
+    let line = |key: u16| {
+        let of = Some(Spot::Group(key));
+        let line = laid.iter().find(|l| l.spot.map(|s| s.0) == of)?;
+        let words = line.items.iter().find_map(|i| match i {
+            Item::Text(_, _, s) => Some(s.as_str()),
+            _ => None,
+        })?;
+        let picture = line.items.iter().find_map(|i| match i {
+            Item::Picture(_, _, n) => Some(*n),
+            _ => None,
+        })?;
+        Some((words, picture))
+    };
+    assert_eq!(line(1), Some(("1st Infantry (1)", 9)));
+    assert_eq!(line(2), Some(("2nd Support (2)", 4)));
+    assert_eq!(line(3), Some(("Empty (3)", 0x11)));
+    assert_eq!(line(12), Some(("Camera (F3)", 0x12)));
+    assert_eq!(line(13), None);
+    // The sheet has a picture for units alone: 117 and 126 of 9's and 4's
+    // texels are lit in the 12 rows no neighbour's picture touches, and
+    // none of an empty key's or a view's.
+    let f = frame::console_frame(&app.world, 0).expect("the frame");
+    let (face, caps) = (f.caption_face.as_ref(), f.caps.as_ref());
+    let (face, caps) = (face.expect("the face"), caps.expect("the caps"));
+    let art = caps.score.as_ref().expect("the page's art");
+    let t = art.compose((1920, 1080), face, &caps.common, &laid);
+    let lit = |key: u16| {
+        let of = Some(Spot::Group(key));
+        let line = laid.iter().find(|l| l.spot.map(|s| s.0) == of);
+        let (_, (_, top, right, bottom)) = line.and_then(|l| l.spot).expect("a spot");
+        let x = (right - 23) as usize..(right - 3) as usize;
+        let rows = top as usize + 4..bottom as usize - 4;
+        let at = rows.flat_map(|y| x.clone().map(move |x| (y, x)));
+        at.filter(|(y, x)| t.rgba[(y * t.w + x) * 4 + 3] != 0)
+            .count()
+    };
+    assert_eq!([1, 2, 3, 12].map(lit), [117, 126, 0, 0]);
+}

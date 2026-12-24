@@ -26,6 +26,11 @@ pub(crate) struct Built {
 
 #[cfg(test)]
 impl Built {
+    /// The screen's layers, in the order they draw.
+    pub(crate) fn screen_layers(&self) -> &[gpu::ScreenLayer] {
+        &self.screen
+    }
+
     /// The first of the screen's layers' points: the minimap's background.
     pub(crate) fn screen_points(&self) -> &[[f32; 3]] {
         self.screen.first().map_or(&[], |l| &l.pos)
@@ -267,6 +272,11 @@ fn build_live(
                 caption.as_deref(),
                 hud.is_some_and(|input| frame::idle_lit(world, input.player)),
             ));
+        }
+        // Item 5608: a building's queue and garrison, over the bar or, with
+        // it closed, over the world.
+        if let Some(input) = hud {
+            minimap.extend(frame::button_layers(world, input, screen));
         }
         // Item 5566: the score list above the bar's right end.
         if let Some(input) = hud {

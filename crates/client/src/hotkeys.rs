@@ -133,11 +133,26 @@ impl App {
                     self.direct_diplo(whom as u8);
                 }
             }
+            Spot::Group(slot) => self.group_line(slot, false),
             Spot::Upgrades(ty) => {
                 let ty = ty.map_or(-1, |t| t as i32 + rondata::load::BASE_BUILDTYPES);
                 self.input.exec_no_option();
                 self.cycle_buildtype(crate::playfeel::OPTION_CYCLE_BUILDTYPE, ty);
             }
+        }
+    }
+
+    /// **A click on a line of the groups page** (`on_spot_left_click@
+    /// 007f0cb0:21`-`:30`, `on_spot_right_click@007f0db0`; item 5604,
+    /// §137.4): the key itself pressed, under shift if shift is held, a
+    /// right click's under ctrl otherwise; no other key held is asked.
+    /// SEAM: the original adds the *slot* to `0x30` or `0x66`, not the key,
+    /// so on a seat past the first it presses some other key. Ours presses
+    /// none there.
+    pub(crate) fn group_line(&mut self, slot: u16, right: bool) {
+        let shift = self.input.mods.shift;
+        if self.modal_with_keys().is_none() && slot < u16::from(input::HOTKEY_SLOTS) {
+            self.group_key(slot as u8, right && !shift, shift);
         }
     }
 
@@ -171,11 +186,16 @@ impl App {
             // hot key. Alt alone goes on to the form keys.
             return mods.ctrl;
         }
-        let key = k as u8;
-        if key >= 10 && !mods.ctrl && !mods.shift && self.seats(key - 10) {
+        self.group_key(k as u8, mods.ctrl, mods.shift);
+        true
+    }
+
+    /// A group's key pressed, past the key map and with no window over it.
+    fn group_key(&mut self, key: u8, ctrl: bool, shift: bool) {
+        if key >= 10 && !ctrl && !shift && self.seats(key - 10) {
             self.seat_on(key - 10);
             self.take_first_building();
-            return true;
+            return;
         }
         if self.input.player != world::CONSOLE {
             // `ArmiesOut::select_army(who, who * 18 + key)`: past the
@@ -183,9 +203,9 @@ impl App {
             self.input.exec_no_option();
             self.input.page = None;
             self.input.take(vec![], false);
-            return true;
+            return;
         }
-        match (mods.ctrl, mods.shift) {
+        match (ctrl, shift) {
             (true, true) => self.input(input::Event::HotkeyEmpty(key)),
             (true, false) if self.input.selection.is_empty() => {
                 // Ours: the point is cut to an integer here, as `set_loc
@@ -206,7 +226,6 @@ impl App {
             }
             (false, shift) => self.recall(key, shift),
         }
-        true
     }
 
     pub(crate) fn play_hot(&mut self, sound: &str) {

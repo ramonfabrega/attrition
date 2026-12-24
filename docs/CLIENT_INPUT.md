@@ -1791,8 +1791,8 @@ named building. That was already ported (`Sim::action_unqueue`, item 884, `docs/
 ### 19.2 What the layer does
 
 - **The scene** (`crates/sim/src/observe.rs`, reads only): `BuildingScene::uid` and `BuildingScene::queued`.
-- **The HUD** (`hud::queue_menu`, `docs/HUD.md` §1): with one finished building of the slot's own selected
-  (`input::queue_panel`), one CANCEL button per live queue entry. A press on one is `Event::Unqueue(slot)`.
+- ~~**The HUD** (`hud::queue_menu`): with one finished building of the slot's own selected, one CANCEL button per live
+  queue entry.~~ The original's own buttons since item 5608 (§140). A press on one is `Event::Unqueue(slot)`.
 - **The layer** (`input::unqueues`): with a building selection whose every member is the slot's own building in the
   scene, one `unqueue(who, o, slot, uid)` per finished member, in a package with no group. It mints nothing when no
   member is finished.
@@ -2661,9 +2661,9 @@ it to the donor's, so a minted file copies no package from a recording. The head
   order. It is a read only.
 - **The walk** (`crates/rondata/src/input.rs`): `come_out` goes to `process_come_out` on the order's own `who` and `o`.
   An order that names no live unit with that `uid` is a skip.
-- **The HUD** (`hud::come_out_menu`): with a building selection, one icon, `OUT <o>`, per unit of the slot's own inside
-  a selected building of its own (`input::garrisoned`), right to left, four rows above the bottom. A press on the
-  `k`th is `Event::ComeOut(k)`.
+- ~~**The HUD** (`hud::come_out_menu`): one icon, `OUT <o>`, per unit of the slot's own inside a selected building of
+  its own.~~ The original's garrison window since item 5608 (§140.2). A press on the `k`th unit's (`input::garrisoned`)
+  is `Event::ComeOut(k)`.
 - **The layer**: `Event::ComeOut(k)` with a building selection and the entry line closed mints `come_out(who, o,
   uid)` of the `k`th unit. It mints nothing for a unit selection, for an icon past the last, or for another slot's
   building. `come_out` is added to `MINTS`.
@@ -14582,18 +14582,38 @@ spot, kind 0, runs from it to the edge, a face high. A defeated leader's line as
 gives `data_size`'s face, and no line through it. A left click is page 0's: on a met leader **in play**, its negotiation
 (`Options::exec@007188c0` :1112 to :1116).
 
-**Page 6, groups, is run and not drawn.** `CONTROL GROUPS`, then the seat's eighteen keys, 1 to 9, 0, then F1 to F8: an
-empty digit key is `Empty (1)`, an empty F key has no line, a stored view has one of its own. A kept group is its slot's
-name and its key, `1st Cavalry (1)`, `Khotan Siege Factory (5)`, `Napata (F1)`. The text ends 25 px short of the edge, the
-picture (`first_group_icon`, 20 square, 21 px down its sheet a number) 3 px short, and the spot, kind 1, is the
-picture's height. **The name and the number are the slot's own words** (`+0x9e0`, `+0x9f4`), written by
-`HotKeyGroupOut::update_name@007152f0` when the key is set, a member dies, a trainee joins or a city is renamed, and
-`HotKeySlot` carries neither: that writer is the page's work, a building's arm short and a unit's a count by class.
-A left click is the key itself pressed, with shift if shift is held; a right click the same with ctrl.
+**Page 6, groups** (item 5604). `CONTROL GROUPS`, then the seat's eighteen keys, 1 to 9, 0, then F1 to F8: an
+empty digit key is `Empty (1)`, an empty F key has no line, a stored view is `Camera` (no packet's). A kept group is its
+slot's name and its key, `1st Cavalry (1)`, `Khotan Siege Factory (5)`, `Napata (F1)`; one whose name is empty is its
+one member's type, `Buildings` or `Units`. The text ends 25 px short of the edge, the picture (`first_group_icon`, 20
+square, 21 px down its sheet a number) 3 px short, and the spot, kind 1, is the picture's height, 2 px over the line's. The sheet is blank at
+17 to 19, an empty key's picture, a view's and a building's, so only a group of units shows one.
+
+**The name and the number are the slot's own words** (`+0x9e0`, `+0x9f4`), which `HotKeyGroupOut::update_name@007152f0`
+writes, for the console's own slots alone. *Buildings*, picture 19: the city's name if the living members stand in one city
+that is in the game, then the type's name, or `Buildings` for two types; a city's own building has no type's name after a
+one-city name. *Units*: an ordinal, the key's (0 is `10th`, F1 `11th`), and a word by `CAT` counted over the living
+captains, a loaded transport's first passenger in its place (an Aircraft Carrier's not): Infantry, Cavalry, Armor,
+Artillery, Support, Support, Fleet, Fleet, Air Force. The most common names it, the lowest on a tie. A second at least half
+as many makes infantry or cavalry an `Army`, or an `Expeditionary Force` if any member is a ship; armor and artillery
+take that name for a ship alone, never for a second. The picture goes by a second count, of the type's class
+(`frame::group_page::class`).
+
+**When it is written**: the key set, a member's death, a trainee joined, a member replaced (**before** the swap), a city
+renamed. Ours works it out at the draw. On the 264 kept slots of 219 packets the stored words are what the function
+writes on the packet, 0 parting, so the two agree wherever the archive looks. They would part after a type changed in
+place, a passenger boarded or a city taken, until the original's next write (5604a). The ordinal cannot part: it is the key's.
+
+A left click is the key itself pressed, with shift if shift is held. A right click is the key with ctrl, **or with shift
+in ctrl's place**, so shift and a right click recalls and stores nothing. **Both add the slot to `0x30` or `0x66`, not
+the key**: right for leader 0 and some other key for a later seat, where ours presses none (5604b).
 
 What stands behind each: page 7's rows and corners are ours' own rule on the 219 packets; page 5's corners are too, and
 its counts are ours' own games' on run1164, run1575 and run2365 (`driven::grid`), and on run2266 once, a replay of 8,889
-frames too long to pin. Page 7's words are ours' own game's on run1164 and run2365.
+frames too long to pin. Page 7's words are ours' own game's on run1164 and run2365. Page 6's names and pictures are ours' rule on the 264
+slots, on one unit of each of the 364 types and on 900 groups laid by poking a packet's slot (`tools/recomp/group_names.py`), its lines,
+corners and spots on the 219 packets, and its words ours' own game's on run1164, run1575 and run2365. Read alone:
+`Buildings`, `Camera` and the empty name's three words.
 
 ### 137.5 What is not established
 
@@ -14603,7 +14623,10 @@ frames too long to pin. Page 7's words are ours' own game's on run1164 and run23
 - §137.6's arms no packet enters, listed there.
 - Page 7's pointer is not drawn on half the phase while a leader's offer stands (`any_offer` 1), and a snail stands left
   of it in a multiplayer game: read, and neither is built, there or on page 0.
-- Page 6's stored view, and a group of one whose slot has no name: no packet holds either.
+- Page 6's stored view, a group of two types of building and a group whose slot has no name: no packet holds one.
+- Page 6's name after a type changed in place, a passenger boarded or a city taken: the original's stays the older one
+  until its next write, and ours is the new one at once (5604a).
+- Page 6's click on a seat past the first presses a key by the slot's number, not the key's, and ours none (5604b).
 - No photograph holds a page past 1.
 - The blink of a building under attack, and a transport's first figure: read, and no packet of §137.2 is known to hold
   either. The first is on run1857b's rows, which no stage of ours plays.
@@ -14745,15 +14768,15 @@ divider; `draw_infra` does not. In call order, 90 pixels part, 18 under each of 
 
 ## 140. A city's queue and its garrison, laid by the original's own functions (item 5596)
 
-**The rule is ours' (`crates/client/src/frame/queue.rs`, item 5605), equal to the table's every button in all 64 poked cases;
-nothing lays, draws or clicks it yet, and ours' boxes stand.** `IFaceSelected::update_visibility@008277c0` (which calls
+**Ours lays, draws and presses it (item 5608, `crates/client/src/frame/buttons.rs`; §140.5)** by the rule of item 5605
+(`frame/queue.rs`), equal to the table's every button in all 64 poked cases. `IFaceSelected::update_visibility@008277c0` (which calls
 `update_queue@00824200`) and `IFaceGarrison::update_visibility@00806170` run whole on two packets that hold a city selected,
 run1164's (the bar open) and run2883b's (closed), with the city's queue and the chain of units inside it poked:
 `tools/recomp/panel_buttons.py`. One rule gives every button of every poked case, its rectangle, its slot or unit, and its
 number, and the instrument asks it on each run. The table is `~/ron-data/mouse-capture/panels-5596.tsv`, 1920 by 1080 alone.
 
-**As found in ours**: CANCEL 1 is 180 by 36 at (1732, 992), over the closed bar's minimap, and a click at (1742, 1000) sends
-`unqueue` for the city's slot 0 (`a_closed_bar_s_map_under_ours_queue_box_as_found`). With the bar closed the original's
+**As found in ours**, mended by item 5608: ~~CANCEL 1 is 180 by 36 at (1732, 992), over the closed bar's minimap, and a click
+at (1742, 1000) sends `unqueue` for the city's slot 0~~ (`a_closed_bar_s_map_is_clear_of_the_queue`). With the bar closed the original's
 buttons all stand left of the map: its own queue ends at x 585 of its panel, its garrison at the garrison's right edge.
 
 ### 140.1 The queue
@@ -14805,7 +14828,7 @@ The capital `0/2000` with four Citizens queued and four inside; the photographs 
 - **A garrison's icon is, by eye, the type's picture whole, squeezed to 50 by 30, with the hit bar** of §6.21's `object` button along its
   foot: rows 22 to 26, black round green.
 - **The line is `Creating Citizen 9%`** with the progress bar under it, both bars: `update_progress@00824d20`'s queue arm, which
-  ours' `build_progress` has not (its string is `Creating $UNITTYPE0`; a technology's `Researching $UNITTYPE0`, one reading).
+  ours' `build_progress` has since item 5608 (its string is `Creating $UNITTYPE0`; a technology's `Researching $UNITTYPE0`, one reading).
 - **A right click ejects each unit of the type that `is_captain` and not `is_plane`** (the two slots' names, off the vtable).
 
 ### 140.4 What is not established
@@ -14816,6 +14839,26 @@ The capital `0/2000` with four Citizens queued and four inside; the photographs 
   number is `numbers_texs[1]` in white, two in from the button's right and foot (`IFaceButton::on_redraw@007fc730`).
 - What cuts the queued picture: `clip_scale` is not seen set for a unit's button.
 - Another size of screen; a number past 255, which the type's count is a byte for.
+- **Of item 5608's build**: the wrapped progress line (its rows from the rectangle's top at 10, what stands under it moved
+  down by their height, `setup_progress_bar_and_button@00825c60` and `draw_progress@00823080`, one reading); the line of a
+  queue its limits hold, and a disband's; a closed bar's line where the building is unfinished, which ours does not draw; an
+  airbase's garrison, whose window is another class and which ours lays by this rule; a unit's own.
+
+### 140.5 The build (item 5608)
+
+`frame::buttons::laid` stands the two layouts on the screen, for a finished building of the console's own selected alone, in
+the bar's own two windows; `frame::laid_cells` appends them, so the hit test and the capture are the cells' own.
+
+- **The clicks**: a queue's button is `Event::Unqueue(slot)`, the infinite one `Event::Infinite`, a garrison's
+  `Event::ComeOut(k)`; a right click on a type's button is `Event::ComeOutAll(type)`, a `come_out` each in one package, and on
+  a plane's nothing. **That one package holds them all is ours**, not read.
+- **The pictures against run2939 and run2940**, pixels within two levels
+  (`a_city_s_queue_and_garrison_are_the_photograph_s`): **open, all nine buttons whole, 11,455 of 11,455, and the progress
+  bar, 1,820 of 1,820; closed, 11,380 of 11,380 on the screen, and the bar, 1,215 of 1,215**. As found the garrison's
+  rectangle was 182 of 6,180. The line `Creating Citizen 9%` is 2,234 of 2,370: the glyphs' edges, in register. The closed
+  bar's line lies over the ground and is not compared.
+- The queued picture is cut by the unit's `tex_clip`, the garrison's stretched, the infinite button has no overlay: each by
+  the photograph.
 
 ## 141. Reserved for the next item on the client track
 

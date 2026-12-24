@@ -197,16 +197,19 @@ pub enum Item {
     /// The gradient behind the name, to the window's edge: its left, its
     /// top and its height, in the leader's neon.
     Glow(i32, i32, i32, usize),
+    /// The groups page's picture: its corner and its number.
+    Picture(i32, i32, i32),
     /// The red line through a defeated leader's.
     Strike(i32, i32),
 }
 
-/// What a line's `Spot` is of, its `kind` and its `who`. Kind 1 is the
-/// groups page's, which is not drawn.
+/// What a line's `Spot` is of, its `kind` and its `who`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Spot {
     /// Kind 0, a leader's line.
     Leader(usize),
+    /// Kind 1, a line of the groups page: its slot, `who × 18` and the key.
+    Group(u16),
     /// Kind 2, a line of the technology page: the building type's record,
     /// none for the heading's.
     Upgrades(Option<usize>),
@@ -314,6 +317,8 @@ pub struct ScoreArt {
     pointers: [Crop; 2],
     gradient: (render::tga::Image, Crop),
     icon: (render::tga::Image, Crop),
+    /// `first_group_icon`, the top of a column of them.
+    group: (render::tga::Image, Crop),
 }
 
 impl ScoreArt {
@@ -353,6 +358,13 @@ impl ScoreArt {
             icon: (
                 page(of.trim())?,
                 crop(icon).ok_or("icon_texs.xml: the 46th's crop")?,
+            ),
+            group: (
+                page("TEX_ALERTS")?,
+                named("first_group_icon")
+                    .first()
+                    .copied()
+                    .unwrap_or_default(),
             ),
         })
     }
@@ -394,6 +406,11 @@ impl ScoreArt {
                         let ink = neon(who);
                         let (art, crop) = &self.gradient;
                         lay_art(&mut t, art, *crop, (x, y, w - x, gh), ink);
+                    }
+                    Item::Picture(x, y, n) => {
+                        let (art, (l, top, w, h)) = &self.group;
+                        let crop = (*l, top + (h + 1) * n.max(0) as usize, *w, *h);
+                        lay_art(&mut t, art, crop, (x, y, *w as i32, *h as i32), [255; 3]);
                     }
                     Item::Pointer(x, y, who) => {
                         let unit = render::silhouette::team_unit(who as u8);
