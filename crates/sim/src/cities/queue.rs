@@ -415,18 +415,20 @@ impl Sim {
     /// gathering lines — `0x261..=0x263`, `0x264..=0x266` and
     /// `0x26c..=0x26e` — and not the knowledge line between them.
     pub(crate) fn is_industry_tech(&self, t: tech::TypeId) -> bool {
-        const INDUSTRY: [&str; 9] = [
-            "Carpentry",
-            "Logging Industry",
-            "Papermill",
-            "Agriculture",
-            "Crop Rotation",
-            "Food Industry",
-            "Metal Alloys",
-            "Cold Casting",
-            "Steel",
+        use crate::ids::name;
+        const INDUSTRY: [name::Name; 9] = [
+            name::CARPENTRY,
+            name::LOGGING_INDUSTRY,
+            name::PAPERMILL,
+            name::AGRICULTURE,
+            name::CROP_ROTATION,
+            name::FOOD_INDUSTRY,
+            name::METAL_ALLOYS,
+            name::COLD_CASTING,
+            name::STEEL,
         ];
-        INDUSTRY.contains(&self.tables.tech_tree.types[t].name.as_str())
+        let def = &self.tables.tech_tree.types[t];
+        INDUSTRY.iter().any(|&n| def.is_called(n))
     }
 
     /// The highest held Democracy bonus, for non-library technologies

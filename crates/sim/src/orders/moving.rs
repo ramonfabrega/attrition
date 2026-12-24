@@ -3018,9 +3018,7 @@ impl Sim {
         {
             tree.roles.aircraft_carrier
         } else {
-            tree.types
-                .iter()
-                .position(|d| d.kind.is_unit() && d.name.eq_ignore_ascii_case("Aircraft Carrier"))
+            tree.named(crate::ids::name::AIRCRAFT_CARRIER)
         };
         root.is_some_and(|root| tree.is(t, root, true))
     }

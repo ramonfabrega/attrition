@@ -32,6 +32,7 @@
 
 use crate::cities::build::Ident;
 use crate::economy::{OverCap, RESOURCES};
+use crate::ids::name::{self, Name};
 use crate::tech::{self, Kind, Line, TypeId};
 use crate::{Player, Sim};
 
@@ -229,25 +230,36 @@ pub(crate) const fn age_pace(diff: i32, a: i32, h: i32, who: i32) -> AgePace {
 /// (`research_techs` 006c7532–006c7645), by `NAME`. The original names six
 /// `TypeIndex` runs; `Supercomputers`, the fifth knowledge tech, is
 /// deliberately not among them.
-const GATHER_LINES: [(usize, &[&str]); 4] = [
-    (0, &["Agriculture", "Crop Rotation", "Food Industry"]),
-    (1, &["Carpentry", "Logging Industry", "Papermill"]),
+const GATHER_LINES: [(usize, &[Name]); 4] = [
+    (
+        0,
+        &[name::AGRICULTURE, name::CROP_ROTATION, name::FOOD_INDUSTRY],
+    ),
+    (
+        1,
+        &[name::CARPENTRY, name::LOGGING_INDUSTRY, name::PAPERMILL],
+    ),
     (
         3,
         &[
-            "Literacy",
-            "Printing Press",
-            "Scientific Method",
-            "Institutional Research",
+            name::LITERACY,
+            name::PRINTING_PRESS,
+            name::SCIENTIFIC_METHOD,
+            name::INSTITUTIONAL_RESEARCH,
         ],
     ),
-    (4, &["Metal Alloys", "Cold Casting", "Steel"]),
+    (4, &[name::METAL_ALLOYS, name::COLD_CASTING, name::STEEL]),
 ];
 
 /// `0x24d..=0x250` — the Temple's taxation line, which takes a further
 /// ×100 on top of every Temple tech's ×4. The Temple's other three
 /// (Religion, Monotheism, Existentialism) do not.
-const TAXATION: [&str; 4] = ["Taxation", "Vassalage", "Social Contract", "Income Tax"];
+const TAXATION: [Name; 4] = [
+    name::TAXATION,
+    name::VASSALAGE,
+    name::SOCIAL_CONTRACT,
+    name::INCOME_TAX,
+];
 
 impl Sim {
     // ---- the seams ----
@@ -383,9 +395,9 @@ impl Sim {
 
     /// A tech's name against a list, the way `rondata`'s loader resolves
     /// the same `TypeIndex` constants (`docs/DECISIONS.md` entry 18).
-    fn tech_named_in(&self, t: TypeId, names: &[&str]) -> bool {
-        let name = &self.tables.tech_tree.types[t].name;
-        names.iter().any(|n| name.eq_ignore_ascii_case(n))
+    fn tech_named_in(&self, t: TypeId, names: &[Name]) -> bool {
+        let def = &self.tables.tech_tree.types[t];
+        names.iter().any(|&n| def.is_called(n))
     }
 
     /// The good a gather-rate line raises, if `t` is on one.
@@ -442,11 +454,7 @@ impl Sim {
     /// type the tech race offers and the one `create_units`' nuke arm
     /// asks an enemy whether it is researching.
     pub fn missile_shield(&self) -> Option<TypeId> {
-        self.tables
-            .tech_tree
-            .types
-            .iter()
-            .position(|d| d.kind.is_tech() && d.name.eq_ignore_ascii_case("Missile Shield"))
+        self.tables.tech_tree.named(name::MISSILE_SHIELD)
     }
 
     // ---- research_techs ----

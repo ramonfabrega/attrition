@@ -1450,6 +1450,7 @@ impl Program {
         for (idx, fi, start) in bodies {
             let header = headers[fi]
                 .iter()
+                // by name: a script function's header, not a type.
                 .find(|h| h.name == funcs[idx].name && h.body_start == Some(start))
                 .expect("its header");
             let mut p = Parser {
@@ -1501,6 +1502,7 @@ impl Program {
     pub fn find(&self, name: &str) -> Option<usize> {
         let mut best: Option<usize> = None;
         for (i, f) in self.funcs.iter().enumerate() {
+            // by name: a script function, not a type.
             if f.defined && f.name.eq_ignore_ascii_case(name) {
                 match best {
                     Some(b) if self.funcs[b].file >= f.file => {}

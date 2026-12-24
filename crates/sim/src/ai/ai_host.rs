@@ -489,13 +489,15 @@ impl ScriptHost<'_> {
     // ---- types ----
 
     /// `ScenarioFuncSet::get_type_index(name, 0)`: the tree scanned in
-    /// `TypeIndex` order for the first display name that matches.
+    /// `TypeIndex` order for the first display name that matches. A miss is
+    /// the original's −1, and the word is a script's.
     fn type_index(&self, name: &str) -> Option<TypeId> {
         self.sim
             .tables
             .tech_tree
             .types
             .iter()
+            // by name: a script's word, read from the install at run time.
             .position(|d| d.name.eq_ignore_ascii_case(name))
     }
 

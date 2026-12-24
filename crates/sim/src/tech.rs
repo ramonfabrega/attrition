@@ -19,6 +19,7 @@
 //! its `is_unit_type`/`is_age_type`/… predicates test.
 
 use crate::Tuning;
+use crate::ids::name::{Name, Of};
 
 /// An entry of the tree. Its index is its identity, as in the original.
 pub type TypeId = usize;
@@ -140,6 +141,14 @@ impl Kind {
             Kind::Unit(u) => Some(u),
             _ => None,
         }
+    }
+}
+
+impl TypeDef {
+    /// Whether this type bears `n`'s name.
+    pub fn is_called(&self, n: Name) -> bool {
+        // by name: `n` is one of `ids::name::ASKED`.
+        self.name.eq_ignore_ascii_case(n.text())
     }
 }
 
@@ -1029,6 +1038,19 @@ impl TechTree {
         }
         self.types.push(t);
         id
+    }
+
+    /// The first type of `n`'s kind that bears its name: the one lookup by
+    /// name the simulation has. The names are [`crate::ids::name::ASKED`]'s,
+    /// each held to the install by `rondata`; a hand-built tree without the
+    /// type answers `None`.
+    pub fn named(&self, n: Name) -> Option<TypeId> {
+        self.types.iter().position(|d| {
+            (match n.of() {
+                Of::Unit => d.kind.is_unit(),
+                Of::Tech => d.kind.is_tech(),
+            }) && d.is_called(n)
+        })
     }
 
     pub fn add_tribe(&mut self, tribe: Tribe) -> usize {

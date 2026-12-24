@@ -27,6 +27,7 @@ use crate::ai::Census;
 use crate::ai::ai_load::{role, uflags, uflags2};
 use crate::cities::build::{self, Ident, flags};
 use crate::economy::RESOURCES;
+use crate::ids::name::{self, Name};
 use crate::orders::Worker;
 use crate::tech::{self, TypeId};
 use crate::world::Terrain;
@@ -176,7 +177,7 @@ impl Sim {
             attack: if p.combat_role { p.attack.max(1) } else { 0 },
             max_range: p.max_range,
             carry: i32::from(u.garrison.transport),
-            scout: land && self.named_is(t, "Scout"),
+            scout: land && self.named_is(t, name::SCOUT),
             bark: sea && p.roles & combat::role::IS_BARK != 0,
             hoplite: false,
         });
@@ -210,14 +211,8 @@ impl Sim {
     /// Aircraft Carrier, Merchant Fleet, the missiles) have none yet. Until
     /// they do, the lineage test runs against the tree entry whose `NAME`
     /// matches — which is how `rondata`'s loader resolves the same names.
-    fn named_is(&self, t: TypeId, name: &str) -> bool {
-        let Some(root) = self
-            .tables
-            .tech_tree
-            .types
-            .iter()
-            .position(|d| d.kind.is_unit() && d.name.eq_ignore_ascii_case(name))
-        else {
+    fn named_is(&self, t: TypeId, name: Name) -> bool {
+        let Some(root) = self.tables.tech_tree.named(name) else {
             return false;
         };
         self.tables.tech_tree.is(t, root, false)
@@ -242,7 +237,7 @@ impl Sim {
                 return true;
             }
         }
-        self.named_is(t, "Cruise Missile")
+        self.named_is(t, name::CRUISE_MISSILE)
     }
 
     /// ~~**Seams** — `carry`, `unit_flags`, `unit_flags2`.~~ **Closed,
@@ -783,7 +778,7 @@ impl Sim {
                         continue;
                     }
                 }
-                if self.named_is(t, "Anti-Aircraft Gun") {
+                if self.named_is(t, name::ANTI_AIRCRAFT_GUN) {
                     cap /= 2;
                 }
                 let mut remaining = 5;
@@ -1178,7 +1173,7 @@ impl Sim {
             false,
         );
         v = wm(f.attack, v) / 10;
-        if self.named_is(t, "Bomber") {
+        if self.named_is(t, name::BOMBER) {
             let cn = &self.ai.ai[w].census;
             let fighters = cn.fighters;
             let bombers = cn.bombers;
@@ -1333,7 +1328,7 @@ impl Sim {
             return None;
         }
         if !f.military {
-            if !self.named_is(t, "Fishermen") {
+            if !self.named_is(t, name::FISHERMEN) {
                 return None;
             }
             let cn = &self.ai.ai[w].census;
@@ -1389,7 +1384,7 @@ impl Sim {
             a.navy = true;
             a.reg = Some(sea_reg);
         }
-        let carrier = self.named_is(t, "Aircraft Carrier");
+        let carrier = self.named_is(t, name::AIRCRAFT_CARRIER);
         let attacked = self.buildings[dock].under_attack != 0;
         if sea_map > 2 {
             let mut b = wm(base, 500) / (n + 1);
@@ -1406,7 +1401,7 @@ impl Sim {
             }
             if attacked {
                 *escrow = 1;
-                if self.named_is(t, "Fireship") {
+                if self.named_is(t, name::FIRESHIP) {
                     return Some((wm(wm(wm(sea_map, avg_e + 1), b), 100), 6));
                 }
                 b /= 1000;
@@ -1579,7 +1574,12 @@ impl Sim {
         let (units_now, queued_now) = self.raw_counts(who, f.rec);
         let unlimited = self.ai.lobby.resources_unlimited();
 
-        if !f.citizen && !f.caravan && !f.merchant && !f.special_forces && self.named_is(t, "Spy") {
+        if !f.citizen
+            && !f.caravan
+            && !f.merchant
+            && !f.special_forces
+            && self.named_is(t, name::SPY)
+        {
             // Spy.
             if per_city || self.ai_difficulty() <= 2 {
                 return None;
@@ -1660,7 +1660,7 @@ impl Sim {
             return Some((1_000_000, 4, want_civ));
         }
         if f.caravan {
-            if unlimited || self.named_is(t, "Merchant Fleet") || !per_city {
+            if unlimited || self.named_is(t, name::MERCHANT_FLEET) || !per_city {
                 return None;
             }
             let mut v = wm(self.ai.ai[w].infra_mod, 1_000_000) / 256;
@@ -2076,7 +2076,7 @@ impl Sim {
                     self.tables.tech_tree.types[x].from,
                 );
             }
-            if !(owned != 0 || !avail || f.siege) || self.named_is(t, "Merchant Fleet") {
+            if !(owned != 0 || !avail || f.siege) || self.named_is(t, name::MERCHANT_FLEET) {
                 continue;
             }
             // The value. `k` is the recency factor, four for every

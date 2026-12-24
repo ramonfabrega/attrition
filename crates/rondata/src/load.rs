@@ -128,7 +128,8 @@ pub struct Loaded {
     pub build_cat: Vec<i32>,
     /// Names the tables referred to that resolved to nothing, the way the
     /// original's `tech_key`/`unit_key`/`build_key` would have logged an
-    /// error. Empty for the shipped files.
+    /// error, **and the names this loader itself asks for that the install
+    /// does not have** (`asked:`). Empty for the shipped files.
     pub warnings: Vec<String>,
     /// rules.xml's `mapstyles` category keys in file order — `map_styles`,
     /// which `GameInfo.map_style` indexes and `get_mapstyle()` names.
@@ -336,6 +337,42 @@ impl Loaded {
         s
     }
 }
+
+/// Each building name that has an [`Ident`] of its own, compared to the
+/// letter; every other building is `Ident::Other`.
+const IDENTS: [(&str, Ident); 31] = [
+    ("Small City", Ident::Village),
+    ("Large City", Ident::Town),
+    ("Major City", Ident::Metropolis),
+    ("Forbidden City", Ident::ForbiddenCity),
+    ("Farm", Ident::Farm),
+    ("Woodcutter's Camp", Ident::Woodcutter),
+    ("Mine", Ident::Mine),
+    ("University", Ident::University),
+    ("Oil Well", Ident::OilWell),
+    ("Oil Platform", Ident::OilPlatform),
+    ("Granary", Ident::Granary),
+    ("Lumber Mill", Ident::Lumbermill),
+    ("Smelter", Ident::Smelter),
+    ("Refinery", Ident::Refinery),
+    ("Library", Ident::Library),
+    ("Market", Ident::Market),
+    ("Temple", Ident::Temple),
+    ("Senate", Ident::Senate),
+    ("Tower", Ident::Tower),
+    ("Fort", Ident::Fort),
+    ("Lookout", Ident::Lookout),
+    ("Barracks", Ident::Barracks),
+    ("Stable", Ident::Stable),
+    ("Auto Plant", Ident::AutoPlant),
+    ("Siege Factory", Ident::SiegeFactory),
+    ("Factory", Ident::Factory),
+    ("Dock", Ident::Dock),
+    ("Airbase", Ident::Airbase),
+    ("Missile Silo", Ident::MissileSilo),
+    ("Air Defense Gun", Ident::AirDefense),
+    ("Red Fort", Ident::RedFort),
+];
 
 fn find_name(names: &[String], name: &str) -> Option<usize> {
     let want = name.trim();
@@ -838,7 +875,31 @@ pub fn load_tables(
     let build_is = |t: usize, root: usize| is_lineage(t, root, &build_from, &[]);
     let uname = |n: &str| find_name(&unit_type_names, n).or_else(|| find_name(&unit_names, n));
     let bname = |n: &str| find_name(&build_type_names, n).or_else(|| find_name(&build_names, n));
-    let is_named_unit = |t: usize, n: &str| uname(n).is_some_and(|r| unit_is(t, r));
+    // **A name this file writes, asked of a table, is never a silent miss**
+    // (the pass of 2026-12-24): `Mechanized Infantry`, `Global Government`
+    // and `ICBM` each resolved to nothing for months. A literal goes through
+    // one of the `asked_*` closures, `ident_of` or `build_called`, which
+    // leave a line in [`Loaded::warnings`]; `uname`, `bname` and `find_name`
+    // are for a name read from the file, whose reader decides what a miss
+    // is, and `no_literal_is_looked_up_in_silence` holds the split.
+    let missed = std::cell::RefCell::new(Vec::<String>::new());
+    let miss = |line: String| {
+        let mut missed = missed.borrow_mut();
+        if !missed.contains(&line) {
+            missed.push(line);
+        }
+    };
+    let asked = |table: &str, n: &str, found: Option<usize>| {
+        if found.is_none() {
+            miss(format!("asked: no {table} named {n:?}"));
+        }
+        found
+    };
+    let asked_unit = |n: &str| asked("unit", n, uname(n));
+    let asked_build = |n: &str| asked("building", n, bname(n));
+    let asked_good = |n: &str| asked("good", n, find_name(&good_names, n));
+    let asked_tech = |n: &str| asked("tech", n, find_name(&tech_names, n));
+    let is_named_unit = |t: usize, n: &str| asked_unit(n).is_some_and(|r| unit_is(t, r));
     // The named lineages the mechanics test.
     let citizen = |t: usize| t < 4; // PEASANTS, PEASANTSKOREAN, SCHOLARS, SCHOLARSKOREAN by id
     let scholar = |t: usize| t == 2 || t == 3;
@@ -849,9 +910,9 @@ pub fn load_tables(
     let spy = |t: usize| is_named_unit(t, "Spy");
     let supply = |t: usize| is_named_unit(t, "Supply Wagon") || t == 302 || t == 304 || t == 306;
     let hero = |t: usize| unit_cols[t].obj_masks & 0x0400_0000 != 0;
-    let barracks = bname("Barracks");
-    let stable = bname("Stable");
-    let factory = bname("Factory");
+    let barracks = asked_build("Barracks");
+    let stable = asked_build("Stable");
+    let factory = asked_build("Factory");
 
     // ---- the derived type words: `role`, `unit_flags2` ----
     //
@@ -1138,6 +1199,8 @@ pub fn load_tables(
     let build_cat: Vec<i32> = buildings
         .records
         .iter()
+        // by name: the file's own `CAT`; an unmatched one is −1, as
+        // `Categories::find_key` answers.
         .map(|r| find_name(&build_cats, r.text("CAT").unwrap_or("")).map_or(-1, |i| i as i32))
         .collect();
     for (i, r) in techs.records.iter().enumerate() {
@@ -1213,12 +1276,13 @@ pub fn load_tables(
         });
     }
     // The roles, by the shipped names. A name that does not resolve leaves
-    // the role inert, which is the tree's own rule for a missing role.
+    // the role inert, which is the tree's own rule for a missing role, and
+    // a line in `warnings`.
     {
-        let bt = |n: &str| bname(n).map(|i| build_tree[i]);
-        let ut = |n: &str| uname(n).map(|i| unit_tree[i]);
-        let gt = |n: &str| find_name(&good_names, n).map(|i| good_tree[i]);
-        let tt = |n: &str| find_name(&tech_names, n).map(|i| tech_tree[i]);
+        let bt = |n: &str| asked_build(n).map(|i| build_tree[i]);
+        let ut = |n: &str| asked_unit(n).map(|i| unit_tree[i]);
+        let gt = |n: &str| asked_good(n).map(|i| good_tree[i]);
+        let tt = |n: &str| asked_tech(n).map(|i| tech_tree[i]);
         let r = &mut tree.roles;
         r.village = bt("Small City");
         r.dock = bt("Dock");
@@ -1248,7 +1312,7 @@ pub fn load_tables(
         r.cataphract = ut("Cataphract");
         r.horsearchers = ut("Horse Archer");
         r.nuclearmissile = ut("Nuclear Missile");
-        r.icbm = ut("ICBM");
+        r.icbm = ut("Nuclear ICBM");
         // Tower through Redoubt, `0x1b7–0x1be`.
         r.fort_line = (0x1b7..=0x1be)
             .map(|t| t - BASE_BUILDTYPES as usize)
@@ -1334,7 +1398,7 @@ pub fn load_tables(
     // (item 1479): each endpoint is its own reading, and French East
     // Indies' who=1 is the one capture that reaches one.
     {
-        let barracks = bname("Barracks").map(|i| build_tree[i]);
+        let barracks = asked_build("Barracks").map(|i| build_tree[i]);
         let unit_ids: Vec<TypeId> = unit_tree.clone();
         // `is(x, 0)` over the loaded lineages, with the candidate's own
         // `where` where the block asks for one.
@@ -1387,7 +1451,7 @@ pub fn load_tables(
         // Airbase; the match is [`tech::Shape::Liberty`]. Its twin under
         // Conquer the World's semaphore (`:276`) is cut with the mode.
         if let Some(&statue) = tree.roles.wonder_line.get(tech::wonder::STATUE_OF_LIBERTY) {
-            let airbase = bname("Airbase").map(|i| build_tree[i]);
+            let airbase = asked_build("Airbase").map(|i| build_tree[i]);
             let candidates: Vec<TypeId> = unit_ids
                 .iter()
                 .copied()
@@ -1476,7 +1540,7 @@ pub fn load_tables(
         // **The Roman fort block**: every age and tech (`0x220`..`0x274`)
         // whose `+0x40` (the building it is researched at) is `0x1bb`, the
         // Fort, and that the player does not own — `PreqMatchUnowned`.
-        if let Some(fort) = bname("Fort").map(|i| build_tree[i]) {
+        if let Some(fort) = asked_build("Fort").map(|i| build_tree[i]) {
             let cands: Vec<TypeId> = range(0x220, 0x274)
                 .into_iter()
                 .filter(|&c| tree.types[c].where_ == Some(fort))
@@ -1826,47 +1890,27 @@ pub fn load_tables(
     // The shortcut took it to `Wonder` ahead of its own arm, so nothing
     // here ever answered `RedFort`. A reader that means the range reads
     // `BuildType::wonder`, as the Forbidden City's always had to.
+    let build_called = |i: usize, n: &str| {
+        let is = |b: &String| b.eq_ignore_ascii_case(n);
+        asked("building", n, build_names.iter().position(is));
+        is(&build_names[i])
+    };
+    // An ident's name is compared to the letter, so it is asked to the
+    // letter.
+    for (n, _) in IDENTS {
+        asked("building", n, build_names.iter().position(|b| b == n));
+    }
     let ident_of = |i: usize| -> Ident {
         if WONDERS.contains(&i)
-            && !build_names[i].eq_ignore_ascii_case("Forbidden City")
-            && !build_names[i].eq_ignore_ascii_case("Red Fort")
+            && !build_called(i, "Forbidden City")
+            && !build_called(i, "Red Fort")
         {
             return Ident::Wonder;
         }
-        match build_names[i].as_str() {
-            "Small City" => Ident::Village,
-            "Large City" => Ident::Town,
-            "Major City" => Ident::Metropolis,
-            "Forbidden City" => Ident::ForbiddenCity,
-            "Farm" => Ident::Farm,
-            "Woodcutter's Camp" => Ident::Woodcutter,
-            "Mine" => Ident::Mine,
-            "University" => Ident::University,
-            "Oil Well" => Ident::OilWell,
-            "Oil Platform" => Ident::OilPlatform,
-            "Granary" => Ident::Granary,
-            "Lumber Mill" => Ident::Lumbermill,
-            "Smelter" => Ident::Smelter,
-            "Refinery" => Ident::Refinery,
-            "Library" => Ident::Library,
-            "Market" => Ident::Market,
-            "Temple" => Ident::Temple,
-            "Senate" => Ident::Senate,
-            "Tower" => Ident::Tower,
-            "Fort" => Ident::Fort,
-            "Lookout" => Ident::Lookout,
-            "Barracks" => Ident::Barracks,
-            "Stable" => Ident::Stable,
-            "Auto Plant" => Ident::AutoPlant,
-            "Siege Factory" => Ident::SiegeFactory,
-            "Factory" => Ident::Factory,
-            "Dock" => Ident::Dock,
-            "Airbase" => Ident::Airbase,
-            "Missile Silo" => Ident::MissileSilo,
-            "Air Defense Gun" => Ident::AirDefense,
-            "Red Fort" => Ident::RedFort,
-            _ => Ident::Other,
-        }
+        IDENTS
+            .iter()
+            .find(|(n, _)| build_names[i] == *n)
+            .map_or(Ident::Other, |&(_, ident)| ident)
     };
     let trains_military: Vec<bool> = (0..build_names.len())
         .map(|bi| {
@@ -1928,19 +1972,15 @@ pub fn load_tables(
         if is_city {
             roles |= role::IS_CITY;
         }
-        if build_names[i].eq_ignore_ascii_case("Red Fort") {
+        if build_called(i, "Red Fort") {
             roles |= role::IS_REDFORT;
         }
-        if build_names[i].eq_ignore_ascii_case("Supercollider") {
+        if build_called(i, "Supercollider") {
             roles |= role::IS_SUPERCOLLIDER;
         }
         let build_class = if is_city {
             BuildClass::City
-        } else if is_tower
-            || is_fort
-            || build_names[i].eq_ignore_ascii_case("Airbase")
-            || c.attack != 0
-        {
+        } else if is_tower || is_fort || build_called(i, "Airbase") || c.attack != 0 {
             BuildClass::Defensive
         } else if trains_military[i] {
             BuildClass::MilitaryTrainer
@@ -2097,7 +2137,10 @@ pub fn load_tables(
             Some(t) if t.eq_ignore_ascii_case("disable") => Preq::Disabled,
             Some(t) => match find_name(&tech_names, t) {
                 Some(i) => Preq::Of(tech_tree[i]),
-                None => Preq::Disabled,
+                None => {
+                    miss(format!("extra_preq: no tech named {t:?}"));
+                    Preq::Disabled
+                }
             },
         }
     };
@@ -2451,7 +2494,10 @@ pub fn load_tables(
         good_tree,
         tech_show,
         build_cat,
-        warnings,
+        warnings: {
+            warnings.extend(missed.take());
+            warnings
+        },
         map_styles: rules
             .categories
             .iter()
@@ -3069,6 +3115,8 @@ impl UnitCols {
             where_: key(r.text("WHERE"), build_names, "build_key WHERE", warnings),
             // `Categories::find_key(unit_cats, …)`: the `key` attribute of
             // `rules.xml`'s `<CATEGORIES id="unit_cats">`, −1 when unmatched.
+            // by name: the file's own `CAT`; an unmatched one is −1, as
+            // `Categories::find_key` answers.
             cat: find_name(unit_cats, l.text("CAT").unwrap_or("")).map_or(-1, |i| i as i32),
             carry: int(l, "CARRY").unwrap_or(0),
             research_premium_cost,
@@ -3390,6 +3438,96 @@ mod tests {
     /// return early otherwise, so `cargo test` passes on a machine without
     /// the game; `cargo run -p rondata -- <install>` is the check with teeth.
     use crate::testenv::install;
+
+    /// **Every name the simulation asks the tree for is the shipped type's**,
+    /// by its table and its `TypeIndex` (`sim::ids::name::ASKED`): a name
+    /// the install does not have answers `None` in every game, and one that
+    /// names another rung answers for that one.
+    #[test]
+    fn every_name_the_simulation_asks_is_the_shipped_type_s() {
+        let Some(i) = install() else { return };
+        let l = load(&i).unwrap();
+        let wrong: Vec<String> = sim::ids::name::ASKED
+            .iter()
+            .filter_map(|&n| {
+                let got = l.tree.named(n).map(|t| l.type_index(t));
+                (got != Some(n.index() as i32)).then(|| {
+                    format!(
+                        "{:?} {:?}: {got:x?}, not {:#x}",
+                        n.of(),
+                        n.text(),
+                        n.index()
+                    )
+                })
+            })
+            .collect();
+        assert!(wrong.is_empty(), "{wrong:?}");
+        assert_eq!(sim::ids::name::ASKED.len(), 27);
+        // The map's own list, asked of a good's `PREQ0` and not of a table.
+        let ages: Vec<Option<usize>> = crate::mapgen::LATE_AGES
+            .iter()
+            .map(|a| l.tech_named(a))
+            .collect();
+        assert_eq!(
+            ages,
+            [2, 3, 4, 5, 6].map(Some),
+            "{:?}",
+            crate::mapgen::LATE_AGES
+        );
+    }
+
+    /// **No name this crate writes is looked up in silence**: outside the
+    /// tests a string literal reaches a name table through the loader's
+    /// `asked_*` closures alone. A line may say `by name:` and why its miss
+    /// is right in the four above it.
+    #[test]
+    fn no_literal_is_looked_up_in_silence() {
+        const QUIET: [&str; 6] = [
+            "uname(\"",
+            "bname(\"",
+            "unit_named(\"",
+            "build_named(\"",
+            "tech_named(\"",
+            "_names[i].eq_ignore_ascii_case(\"",
+        ];
+        let silent = |text: &str| -> Vec<usize> {
+            let text = text.split("#[cfg(test)]\nmod tests {").next().unwrap();
+            let lines: Vec<&str> = text.lines().collect();
+            (0..lines.len())
+                .filter(|&k| {
+                    let in_find = lines[k]
+                        .split_once("find_name(")
+                        .and_then(|(_, r)| r.split(')').next())
+                        .is_some_and(|args| args.contains('"'));
+                    in_find || QUIET.iter().any(|q| lines[k].contains(q))
+                })
+                .filter(|&k| !lines[k].trim_start().starts_with("//"))
+                .filter(|&k| {
+                    !lines[k.saturating_sub(4)..=k]
+                        .iter()
+                        .any(|l| l.contains("by name:"))
+                })
+                .map(|k| k + 1)
+                .collect()
+        };
+        assert_eq!(silent("let a = 1;\nlet x = uname(\"ICBM\");\n"), [2]);
+        assert_eq!(
+            silent("// by name: a mod may lack it.\nlet x = uname(\"ICBM\");\n"),
+            [] as [usize; 0]
+        );
+        let mut hits = Vec::new();
+        for (file, text) in [
+            ("load.rs", include_str!("load.rs")),
+            ("mapgen.rs", include_str!("mapgen.rs")),
+            ("golden.rs", include_str!("golden.rs")),
+            ("artdata.rs", include_str!("artdata.rs")),
+            ("rules_section.rs", include_str!("rules_section.rs")),
+            ("input.rs", include_str!("input.rs")),
+        ] {
+            hits.extend(silent(text).into_iter().map(|l| format!("{file}:{l}")));
+        }
+        assert!(hits.is_empty(), "a literal looked up in silence: {hits:?}");
+    }
 
     #[test]
     fn the_shipped_tables_load_without_a_warning() {
@@ -4006,6 +4144,8 @@ mod tests {
             (t.roles.rifleman, 0x64),
             (t.roles.infantry, 0x66),
             (t.roles.mechinfantry, 0x68),
+            (t.roles.nuclearmissile, 0x13b),
+            (t.roles.icbm, 0x13c),
         ] {
             assert_eq!(l.type_index(role.expect("a role by name")), index);
         }
@@ -4158,6 +4298,36 @@ mod tests {
                 tech("Papermill")
             ]
         );
+    }
+
+    /// **Info Deathmatch has no nukes** (GAME_RULES 11): neither
+    /// `NUCLEARMISSILE` (`0x13b`) nor `ICBM` (`0x13c`) is eligible there
+    /// (`LeaderData::type_eligible@006dbd10`, its unit arm). The loader asked
+    /// for "ICBM", which the shipped file calls Nuclear ICBM, so the arm
+    /// knew one of the two. **On the shipped tree nothing was offered for
+    /// it**: the ICBM's `FROM` is the Nuclear Missile, and
+    /// `check_predecessor@006dbcb0` refuses it on that one's refusal. The
+    /// arm is therefore asked with that `FROM` taken out.
+    #[test]
+    fn an_info_deathmatch_has_neither_nuke() {
+        use sim::tech::{PlayerTech, Rules, Setup};
+        let Some(i) = install() else { return };
+        let l = load(&i).unwrap();
+        let [nuke, icbm] = [0x13b, 0x13c].map(|ti| l.unit_tree[(ti - BASE_UNITTYPES) as usize]);
+        let eligible = |tree: &TechTree, rules: Rules| {
+            let s = Setup {
+                rules,
+                ..Setup::STANDARD
+            };
+            let p = PlayerTech::new(tree);
+            [nuke, icbm].map(|t| tree.type_eligible(&s, &p, t, false))
+        };
+        assert_eq!(l.tree.types[icbm].from, Some(nuke));
+        assert_eq!(eligible(&l.tree, Rules::InfoDeathmatch), [0, 0]);
+        let mut alone = l.tree.clone();
+        alone.types[icbm].from = None;
+        assert_eq!(eligible(&alone, Rules::Standard), [4, 4]);
+        assert_eq!(eligible(&alone, Rules::InfoDeathmatch), [0, 0]);
     }
 
     /// **The French are handed the Carpentry line** (item 1479,
