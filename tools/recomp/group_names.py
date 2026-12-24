@@ -155,7 +155,7 @@ def packet(job):
     run = path.split("/")[-3]
     try:
         s = Slots(install, path)
-        return run, "", list(s.held()) + (list(s.sweep()) if run == sweep else [])
+        return run, sl.RETURNED, list(s.held()) + (list(s.sweep()) if run == sweep else [])
     except (KeyError, ValueError, struct.error, StopIteration, RuntimeError) as e:
         return run, f"not read: {type(e).__name__} {e}", []
 
@@ -169,7 +169,7 @@ def main(argv):
     bad = 0
     with open(argv[1], "w") as f, fanout(4, label="group_names", memory_mib_each=3072) as width, multiprocessing.Pool(width) as pool:
         for run, stop, out in pool.imap(packet, [(argv[0], p, sweep) for p in argv[2:]]):
-            if stop:
+            if stop != sl.RETURNED:
                 bad += 1
                 print(f"{run}: {stop}")
             for r in out:
