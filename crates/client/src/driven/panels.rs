@@ -313,3 +313,34 @@ fn the_progress_line_s_verb_is_the_original_s() {
     let got = line(&d);
     assert!(got.starts_with("Raze "), "{got:?}");
 }
+
+/// **The Library's age note is dropped beside a second entry** (item 5618,
+/// `IFaceSelected::on_redraw@00826420`, run: `draw_text` with none queued and
+/// with one, and not with two, one type or two).
+#[test]
+fn the_age_note_stands_beside_one_entry_and_not_two() {
+    let Some(mut d) = city(false) else {
+        return;
+    };
+    capital(&mut d).ty = record(LIBRARY);
+    let sim = d.app.world.runner.sim_mut_for_a_test();
+    sim.economy.ledgers[0].bucket.fill(1_000_000);
+    // The next age to be had: its prerequisites and its quota held.
+    let tree = sim.tables.tech_tree.clone();
+    let age = tree.ages[sim.tech[0].ages as usize].expect("the next age");
+    for i in 0..tree.num_preq(age) {
+        if let sim::tech::Preq::Of(q) = tree.get_preq(&sim.tables.setup, None, age, i) {
+            sim.tech[0].tech[q] = true;
+        }
+    }
+    sim.tech[0].epochs = tree.techs_per_age(&sim.tables.setup, &sim.tech[0], age);
+    let mut blinks = |n: usize| {
+        capital(&mut d).queue.items.truncate(n);
+        (0..256).any(|tick| {
+            d.app.world.graphic_tick = tick;
+            let p = frame::selected_panel(&d.app.world, &d.app.input.selection);
+            p.is_some_and(|p| p.note.is_some())
+        })
+    };
+    assert_eq!([4, 2, 1, 0].map(&mut blinks), [false, false, true, true]);
+}
