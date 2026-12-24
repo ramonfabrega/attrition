@@ -11,10 +11,11 @@ const AT: (i32, i32) = (WIDTH - 16, 884 - 16);
 
 /// What a line writes, in the original's order.
 #[derive(Clone, Debug, PartialEq, Eq)]
-enum Wrote {
+pub(crate) enum Wrote {
     Text(i32, i32, String),
     Spot(i32, i32, [i32; 4]),
     Pointer(i32, i32),
+    Picture(i32, i32, i32),
 }
 
 pub(crate) fn table() -> Result<String, String> {
@@ -26,7 +27,7 @@ pub(crate) fn plain_table() -> Result<String, String> {
     table_of("plain.tsv")
 }
 
-fn table_of(name: &str) -> Result<String, String> {
+pub(crate) fn table_of(name: &str) -> Result<String, String> {
     let home = std::env::var_os("HOME").unwrap_or_default();
     let path = std::path::Path::new(&home)
         .join("ron-data/stat-pages")
@@ -60,7 +61,7 @@ pub(crate) fn entries<'a>(rows: &Rows<'a>, page: u32) -> Vec<(i32, i32, i32, &'a
 }
 
 /// What `on_redraw` handed on for the page.
-fn wrote(rows: &Rows, page: u32) -> Vec<Wrote> {
+pub(crate) fn wrote(rows: &Rows, page: u32) -> Vec<Wrote> {
     let page = page.to_string();
     let mut out = Vec::new();
     let at = |x: &str, y: &str| (int(x) + AT.0, int(y) + AT.1);
@@ -73,6 +74,12 @@ fn wrote(rows: &Rows, page: u32) -> Vec<Wrote> {
             "spot" => {
                 let ((l, t), (r_, b)) = (at(r[4], r[5]), at(r[6], r[7]));
                 out.push(Wrote::Spot(int(r[2]), int(r[3]), [l, t, r_, b]));
+            }
+            // Its crop's top counts the pictures over it, 21 px each.
+            "icon" => {
+                let (x, y) = at(r[6], r[7]);
+                assert_eq!([r[2], r[4]].map(int), [491, 511]);
+                out.push(Wrote::Picture(x, y, (int(r[3]) - 1) / 21));
             }
             // The pointer's first half; the second is laid at the same corner.
             "art" if r[4] == "8" && r[6] == "ffffffff" => {
@@ -90,16 +97,17 @@ fn wrote(rows: &Rows, page: u32) -> Vec<Wrote> {
 }
 
 /// The same of ours', under the tool's face, 8 px a character and 16 high.
-fn ours(rows: &[Row]) -> Vec<Wrote> {
+pub(crate) fn ours(rows: &[Row]) -> Vec<Wrote> {
     let laid = lay(rows, 884, &|s| 8 * s.chars().count() as i32, 16, 8);
     let mut out = Vec::new();
     for line in laid {
-        let (mut texts, mut pointer) = (Vec::new(), None);
+        let (mut texts, mut pointer, mut picture) = (Vec::new(), None, None);
         for item in line.items {
             match item {
                 Item::Text(x, y, s) => texts.push(Wrote::Text(x, y, s)),
                 Item::Letter(x, y, _, c, _) => texts.push(Wrote::Text(x, y, c.to_string())),
                 Item::Pointer(x, y, _) => pointer = Some(Wrote::Pointer(x, y)),
+                Item::Picture(x, y, n) => picture = Some(Wrote::Picture(x, y, n)),
                 item => panic!("not a page's: {item:?}"),
             }
         }
@@ -107,6 +115,7 @@ fn ours(rows: &[Row]) -> Vec<Wrote> {
         if let Some((of, (l, t, r, b))) = line.spot {
             let (who, kind) = match of {
                 Spot::Leader(who) => (who as i32, 0),
+                Spot::Group(slot) => (slot.into(), 1),
                 Spot::Upgrades(ty) => (
                     ty.map_or(-1, |t| t as i32 + rondata::load::BASE_BUILDTYPES),
                     2,
@@ -115,6 +124,7 @@ fn ours(rows: &[Row]) -> Vec<Wrote> {
             out.push(Wrote::Spot(who, kind, [l, t, r, b]));
         }
         out.extend(pointer);
+        out.extend(picture);
     }
     out
 }
