@@ -177,7 +177,7 @@ impl Sim {
     /// `type_avail(g, 1) != 0` on one of the six good types. The simulation
     /// carries a good's availability on [`crate::economy::Holdings`], which is
     /// what every other cost path reads.
-    fn good_avail(&self, who: Player, g: usize) -> bool {
+    pub(crate) fn good_avail(&self, who: Player, g: usize) -> bool {
         self.economy.holdings[who as usize].available[g]
     }
 
@@ -501,7 +501,7 @@ impl Sim {
     // ------------------------------------------------------------------
 
     /// `LeaderData::has_market`: an active market building of mine.
-    fn has_market(&self, who: Player) -> bool {
+    pub(crate) fn has_market(&self, who: Player) -> bool {
         self.buildings.iter().any(|b| {
             b.alive
                 && b.active
@@ -576,7 +576,7 @@ impl Sim {
 
     /// `LeaderData::has_preq(BUY_SELL)` — the bonus type's own prerequisite,
     /// Coinage, asked as the Commerce line's level.
-    fn can_buy_sell(&self, who: Player) -> bool {
+    pub(crate) fn can_buy_sell(&self, who: Player) -> bool {
         self.tech[who as usize].epoch[Line::Commerce.index()] >= BUY_SELL_COMMERCE_LEVEL
     }
 

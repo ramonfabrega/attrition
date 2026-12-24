@@ -5,6 +5,7 @@ pub mod declare;
 pub mod diplomacy;
 pub mod endgame;
 pub mod finished;
+pub mod holdings;
 pub mod marks;
 pub mod rates;
 pub mod relations;

@@ -3,13 +3,13 @@
 # requires-python = ">=3.10"
 # dependencies = ["unicorn==2.1.4", "capstone==5.0.3"]
 # ///
-"""stat_pages.py — the score list's technology, groups and diplomacy pages as the original writes them, on any packet.
+"""stat_pages.py — the score list's pages past 1 as the original writes them, on any packet.
 
-    uv run tools/recomp/stat_pages.py <install> <out.tsv> <frame-snapshot.bin>...
+    uv run tools/recomp/stat_pages.py [--pages 2,3,4] <install> <out.tsv> <frame-snapshot.bin>...
 
-Item 5601's oracle (`docs/CLIENT_INPUT.md` §137.4). `StatWin::on_redraw@007f0e70` runs whole on the packet's own state
-as `score_list.py` runs it, with `stat_mode` poked to 5, 6 and 7 and the list shown. Nothing is drawn: each thing is
-printed where the original hands it on,
+Items 5601's and 5602's oracle (`docs/CLIENT_INPUT.md` §137.4, §137.6). `StatWin::on_redraw@007f0e70` runs whole on the
+packet's own state as `score_list.py` runs it, with `stat_mode` poked to each page, 5, 6 and 7 unless named, and the list
+shown. Nothing is drawn: each thing is printed where the original hands it on,
 
     run  page  line  flags  who  extra  text       the entries `setup_entries@007ed7b0` left, the first at the top
     run  page  text  x  y  string                  `Buffer::write_multi_font_raw_l`
@@ -22,6 +22,7 @@ and what the pages are written from:
 
     run  game    semaphore  team_style  seat
     run  leader  who  flags  team  met  colour  name  tribe  dip     as `score_list.py`'s
+    run  slots   food  timber  wealth  knowledge  metal  oil         the seat's `gather_slots`
     run  group   key  num  living  valid  buildings  who  icon  name  leader  type's name    the seat's eighteen
 
 The face is `score_list.py`'s: a character 8 px wide and a line 16 high, and the window 500 by 884.
@@ -43,7 +44,9 @@ from right_drag import Seat  # noqa: E402
 PAGES = (5, 6, 7)
 ENTRIES, FONT_GET, ADD = sl.STAT_WIN + 0x470, 0x522050, 0x51F440
 GET_TEAM, FIND_LEADER = 0x6EC040, 0x70CCB0
-SIZE, GROUP = 0x6EEC, 0x9FC
+SIZE, GROUP, SLOTS = 0x6EEC, 0x9FC, 0x8A4
+# `String::char_to_wchar(ecx: to, edx: from)` asks kernel32, which no packet holds: a byte a character here.
+WIDEN = {0xA17C30: bytes.fromhex("5331c00fb61c0266891c414085db75f3485bc3")}
 sl.column.SYMBOLS.update({"?hotkey_groups@@3VHotKeyGroups@@A": "hotkeys", "?tribes@@3VTribes@@A": "tribes",
                           "?objects@@3VObjects@@A": "object_lists"})
 
@@ -104,7 +107,7 @@ def page(rig, mode):
     hooks.append(uc.hook_add(UC_HOOK_CODE, once, begin=FONT_GET, end=FONT_GET))
     hooks += [uc.hook_add(UC_HOOK_CODE, seen, begin=a, end=a) for a in (sl.RAW, FONT_GET, sl.SPOT, ADD, sl.ART)]
     prefs = rig.s.mem.u32(PREFS)
-    pokes = list(sl.RET.items()) + [(PREFS, struct.pack("<I", prefs | 4)), (sl.STAT_MODE, struct.pack("<I", mode))]
+    pokes = list({**sl.RET, **WIDEN}.items()) + [(PREFS, struct.pack("<I", prefs | 4)), (sl.STAT_MODE, struct.pack("<I", mode))]
     stop, _ = rig.run(sl.ON_REDRAW, sl.STAT_WIN, [], pokes, (sl.STAT_WIN, 4))
     for h in hooks:
         uc.hook_del(h)
@@ -133,6 +136,7 @@ def inputs(rig, syms):
             continue
         yield ("leader", who, mem.u32(p), call(GET_TEAM, p), mem.u32(leaders + seat * SIZE + 0x94 + who * 4) & 1,
                byte(p + 0x6928), named[who][0], string(s.snap.read, tribes + 0x18 + mem.u32(p + 0xC) * 0x5F0), named[who][1])
+    yield ("slots", *struct.unpack("<6i", s.snap.read(leaders + seat * SIZE + SLOTS, 24)))
     base = mem.u32(syms["hotkeys"] + 0x10)
     for key in range(18):
         g = base + (seat * 18 + key) * GROUP
@@ -150,14 +154,14 @@ def inputs(rig, syms):
 
 
 def packet(job):
-    install, path = job
+    install, path, modes = job
     run = path.split("/")[-3]
     try:
         rig = Rig(Seat(install, path, 0))
         syms = sl.symbols(install)
         rig.leaders, rig.world = syms["leaders"], syms["world"]
         out, stops = list(inputs(rig, syms)), []
-        for mode in PAGES:
+        for mode in modes:
             stop, rows = page(rig, mode)
             stops.append(stop)
             out += [(mode, *r) for r in rows]
@@ -167,11 +171,14 @@ def packet(job):
 
 
 def main(argv):
+    modes = PAGES
+    if argv[:1] == ["--pages"]:
+        modes, argv = tuple(map(int, argv[1].split(","))), argv[2:]
     if len(argv) < 3:
         sys.exit(__doc__)
     bad = 0
     with open(argv[1], "w") as f, fanout(4, label="stat_pages", memory_mib_each=3072) as width, multiprocessing.Pool(width) as pool:
-        for run, stop, out in pool.imap(packet, [(argv[0], p) for p in argv[2:]]):
+        for run, stop, out in pool.imap(packet, [(argv[0], p, modes) for p in argv[2:]]):
             if stop != sl.RETURNED:
                 bad += 1
                 print(f"{run}: {stop}")

@@ -838,11 +838,12 @@ static RUN2365: Packet = Packet {
 fn pages_are_the_original_s(p: &Packet, pages: &[u32]) {
     use frame::pages::tests as oracle;
     use frame::score::{Item, Spot};
-    let table = match oracle::table() {
-        Ok(t) => t,
+    let tables = oracle::table().and_then(|t| Ok([t, oracle::plain_table()?]));
+    let tables = match tables {
+        Ok(t) => t.concat(),
         Err(e) => return println!("skipping: {e}"),
     };
-    let packets = oracle::packets(&table);
+    let packets = oracle::packets(&tables);
     let rows = &packets[format!("run{}", p.run).as_str()];
     let Some(mut d) = stood(p) else {
         return;
@@ -852,6 +853,7 @@ fn pages_are_the_original_s(p: &Packet, pages: &[u32]) {
         .find(|r| r[0] == "game")
         .expect("the game's row")[3];
     d.app.input.player = seat.parse().expect("a seat");
+    let mut parted = Vec::new();
     for &page in pages {
         d.app.input.stat_mode = page;
         let laid = frame::score_lines(&d.app.world, d.app.input.player, page, (1920, 1080));
@@ -873,17 +875,33 @@ fn pages_are_the_original_s(p: &Packet, pages: &[u32]) {
             .collect();
         let theirs: Vec<(i32, String)> = oracle::entries(rows, page)
             .into_iter()
-            .map(|(_, who, _, words)| (who, words.to_string()))
+            // A plain line's `who` is the seat; it has no spot.
+            .map(|(_, who, _, words)| {
+                (
+                    if PLAIN.contains(&page) { -1 } else { who },
+                    words.to_string(),
+                )
+            })
             .collect();
         println!("run{} page {page}: {ours:?}", p.run);
-        assert_eq!(ours, theirs, "run{} page {page}", p.run);
+        if ours != theirs {
+            parted.push((page, ours, theirs));
+        }
         let f = frame::console_frame(&d.app.world, d.app.input.player).expect("the frame");
         let layers = frame::score_layers(&f, &d.app.world, &d.app.input, (1920, 1080));
         assert!(layers.iter().any(|l| !l.pos.is_empty()), "drawn");
     }
+    assert!(
+        parted.is_empty(),
+        "run{}, ours and theirs: {parted:#?}",
+        p.run
+    );
 }
 
-const PAGES: [u32; 2] = [frame::pages::TECHNOLOGY, frame::pages::DIPLOMACY];
+use frame::pages::{DIPLOMACY, ECONOMY, LIBRARY, MARKET, TECHNOLOGY};
+const PAGES: [u32; 5] = [LIBRARY, MARKET, ECONOMY, TECHNOLOGY, DIPLOMACY];
+/// Item 5602's (§137.6), which lay no spot.
+const PLAIN: [u32; 3] = [LIBRARY, MARKET, ECONOMY];
 
 #[test]
 fn the_score_list_s_pages_on_run1164() {
@@ -894,7 +912,13 @@ fn the_score_list_s_pages_on_run1164() {
 /// and leader 1 meet, so its diplomacy page is not asked.
 #[test]
 fn the_technology_page_on_run1575() {
-    pages_are_the_original_s(&RUN1575, &PAGES[..1]);
+    pages_are_the_original_s(&RUN1575, &PAGES[..4]);
+}
+
+/// Farmers, lumberjacks with room left, and a market of two goods.
+#[test]
+fn the_plain_pages_on_run1936() {
+    pages_are_the_original_s(&RUN1936, &PLAIN);
 }
 
 /// Eight leaders in four teams, a Library and a University.

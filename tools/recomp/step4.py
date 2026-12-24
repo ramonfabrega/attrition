@@ -143,6 +143,9 @@ class Stubs:
         elif name in ("GetTickCount", "timeGetTime"):
             self.ticks += 1
             self.ret(0, self.ticks)
+        elif name == "wcsncmp":
+            a, b = (self.wide(self.arg(k))[:self.arg(2)] for k in (0, 1))
+            self.ret(0, (a > b) - (a < b) & 0xFFFFFFFF)
         elif name == "QueryPerformanceCounter":
             self.ticks += 1000
             self.uc.mem_write(self.arg(0), struct.pack("<Q", self.ticks))
