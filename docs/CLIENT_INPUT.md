@@ -14785,11 +14785,11 @@ divider; `draw_infra` does not. In call order, 90 pixels part, 18 under each of 
 ## 140. A city's queue and its garrison, laid by the original's own functions (item 5596)
 
 **Ours lays, draws and presses it (item 5608, `crates/client/src/frame/buttons.rs`; §140.5)** by the rule of item 5605
-(`frame/queue.rs`), equal to the table's every button in all 64 poked cases. `IFaceSelected::update_visibility@008277c0` (which calls
+(`frame/queue.rs`), equal to the table's every button in all 112 poked cases. `IFaceSelected::update_visibility@008277c0` (which calls
 `update_queue@00824200`) and `IFaceGarrison::update_visibility@00806170` run whole on two packets that hold a city selected,
 run1164's (the bar open) and run2883b's (closed), with the city's queue and the chain of units inside it poked:
 `tools/recomp/panel_buttons.py`. One rule gives every button of every poked case, its rectangle, its slot or unit, and its
-number, and the instrument asks it on each run. The table is `~/ron-data/mouse-capture/panels-5596.tsv`, 1920 by 1080 alone.
+number, and the instrument asks it on each run. The table is `~/ron-data/mouse-capture/panels-5619.tsv`, 1920 by 1080 alone.
 
 **As found in ours**, mended by item 5608: ~~CANCEL 1 is 180 by 36 at (1732, 992), over the closed bar's minimap, and a click
 at (1742, 1000) sends `unqueue` for the city's slot 0~~ (`a_closed_bar_s_map_is_clear_of_the_queue`). With the bar closed the original's
@@ -14821,17 +14821,31 @@ Rectangles are the selected panel's (left, top, right, bottom), from `interface.
 
 ### 140.2 The garrison
 
-Its window is 936 by 158 open and 572 by 158 closed, at 1920 wide. A cell is 50 by 30 with 2 between: 18 by 5 and 11 by 5.
+Its window is 938 by 161 open and 613 by 161 closed, at 1920 wide, by both packets' picture. A cell is 50 by 30 with 2
+between: 18 by 5 and 11 by 5. **There is one column and one row at the least** (run at 42, 100 and 613 wide): the open window of
+a 1024 screen is 42 wide and lays one column. Every captain of the chain has a button, **whatever its slot**.
 
 - **They fit**: a button a unit, in the chain's order, along the rows. Open from the left and the top; closed from the right
   and the bottom.
-- **They do not fit, and `prefs & 0x20000` is set** (the packets' profile has it), two types or more, no more of them than cells: a
-  button a type in type order, its count on it, **down the columns**, from the same two corners.
+- **They do not fit, and `prefs & 0x20000` is set** (the packets' profile has it), two types or more, no more of them than
+  cells: a button a type **of one owner**, by owner and then by type, its count on it, **down the columns**, from the same two
+  corners.
 - **Else** the cell, its gap and the grid are divided by the least whole number that makes room: 91 units are 25 by 15,
-  1 between.
+  1 between, `use_small_icon` set: the picture is the half-size sheet's (`TEX_UNITS_*_HALF`, `small_tex`) and the hit bar 1 in
+  and 2 rows tall (`IFaceButton::on_redraw@007fc730`, one reading).
 
-The click is a unit's `OPTION_EJECT` (`on_button_clicked@00805f30`; for a type, the chain's first of it that may leave), and a
-right click on a type's button ejects every one (`on_button_right_clicked@00805e50`): one reading, not run.
+**A button is live where the building or the unit is the console's**, else disabled (run, item 5619: the console the
+building's, the unit's and neither's).
+
+The click is a unit's `OPTION_EJECT` (`on_button_clicked@00805f30`; for a type, the chain's first of it that may leave): a
+`come_out` with **the unit's own owner**, an ally's too (run on run1164 and run2883b, seven inside, every third another
+slot's: `3101000000e803…` for the ally's, `3100000000e903…` for the seat's). **A plane's sends nothing**: a Biplane, a Bomber,
+a Cruise Missile, a Nuclear Missile and an ICBM none, a Helicopter its order (run2906, the pass of 2026-12-24). A right click
+on a type's button ejects every one that is no plane (`on_button_right_clicked@00805e50`), one package in the chain's order
+(run by the same pass).
+
+Ours are `queue::garrison`, `input::garrisoned`, `input::garrison_live` and `selected::Look`; the 112 cases of the table are
+`every_button_of_the_table`.
 
 ### 140.3 The pictures (run2939 open, run2940 closed, frame 1,200)
 
@@ -14853,7 +14867,11 @@ The capital `0/2000` with four Citizens queued and four inside; the photographs 
 ### 140.4 What is not established
 
 - The hit test on a garrison's button: the poked ones are copies the window never drew.
-- An ally's, an infiltrated building's or a watched slot's panel, and whether `Options::exec@007188c0` acts on its click.
+- An ally's, an infiltrated building's or a watched slot's queue. Its garrison is §140.2's; the case was posed by the watcher's
+  bit and not by an alliance, and its click run on `on_button_clicked` itself, not through the mouse's handlers.
+- A dark button's face: ours halves the picture and the overlay as the grid's disabled slot does; the original also moves the
+  picture and the bar by one (`on_redraw@007fc730`, one reading), which ours does not.
+- How a unit's half-size page is found: ours by the page's name and `_HALF`, the loader of `small_tex_id` unread.
 - A number, a University's queue, a wrapped line and a divided cell in a picture: no photograph holds one. By reading the
   number is `numbers_texs[1]` in white, two in from the button's right and foot (`IFaceButton::on_redraw@007fc730`).
 - What cuts the queued picture: `clip_scale` is not seen set for a unit's button.
@@ -14865,12 +14883,12 @@ The capital `0/2000` with four Citizens queued and four inside; the photographs 
 
 ### 140.5 The build (item 5608)
 
-`frame::buttons::laid` stands the two layouts on the screen, for a finished building of the console's own selected alone, in
-the bar's own two windows; `frame::laid_cells` appends them, so the hit test and the capture are the cells' own.
+`frame::buttons::laid` stands the two layouts on the screen, for a finished building selected alone, the queue
+the console's own and the garrison anyone's its window shows (item 5619), in the bar's own two windows; `frame::laid_cells` appends them, so the hit test and the capture are the cells' own.
 
 - **The clicks**: a queue's button is `Event::Unqueue(slot)`, the infinite one `Event::Infinite`, a garrison's
   `Event::ComeOut(k)`; a right click on a type's button is `Event::ComeOutAll(type)`, a `come_out` each in one package, and on
-  a plane's nothing. **That one package holds them all is ours**, not read.
+  a plane's nothing. One package holds them all, as the original's does (§140.2).
 - **The pictures against run2939 and run2940**, pixels within two levels
   (`a_city_s_queue_and_garrison_are_the_photograph_s`): **open, all nine buttons whole, 11,455 of 11,455, and the progress
   bar, 1,820 of 1,820; closed, 11,380 of 11,380 on the screen, and the bar, 1,215 of 1,215**. As found the garrison's

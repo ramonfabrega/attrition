@@ -903,6 +903,40 @@ pub fn object_button(
     health: Option<(i32, i32)>,
     mana: Option<(i32, i32)>,
 ) {
+    let look = Look::default();
+    object_button_as(
+        look, win, origin, button, picture, clip, overlay, health, mana,
+    );
+}
+
+/// How a button is drawn (item 5619): `dark` disabled, its picture and its
+/// overlay at half; `small` on a divided cell (`use_small_icon`), its bar
+/// 1 in and 2 rows tall.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Look {
+    pub dark: bool,
+    pub small: bool,
+}
+
+/// [`object_button`] with its [`Look`].
+#[allow(clippy::too_many_arguments)]
+pub fn object_button_as(
+    look: Look,
+    win: &mut crate::selection::Texels,
+    origin: (i32, i32),
+    button: Span,
+    picture: Option<(&render::tga::Image, Crop)>,
+    clip: Option<i32>,
+    overlay: Option<(&render::tga::Image, Crop)>,
+    health: Option<(i32, i32)>,
+    mana: Option<(i32, i32)>,
+) {
+    let at = |c: u8, k: u32| ((u32::from(c) * k + 127) / 255) as u8;
+    let (face, over) = if look.dark {
+        (0x80, 0x40)
+    } else {
+        (0xff, 0x80)
+    };
     let (bl, bt, br, bb) = button;
     let (bw, bh) = ((br - bl).max(0) as usize, (bb - bt).max(0) as usize);
     let mut put = |x: i32, y: i32, src: [u8; 4]| {
@@ -916,11 +950,9 @@ pub fn object_button(
         let crop = clip_scale(cell, (bw, bh), clip);
         for v in 0..bh {
             for u in 0..bw {
-                put(
-                    bl + u as i32,
-                    bt + v as i32,
-                    stretched(page, crop, (bw, bh), (u, v)),
-                );
+                let [r, g, b, a] = stretched(page, crop, (bw, bh), (u, v));
+                let k = |c: u8| at(c, face);
+                put(bl + u as i32, bt + v as i32, [k(r), k(g), k(b), a]);
             }
         }
     }
@@ -928,14 +960,15 @@ pub fn object_button(
         for v in 0..bh {
             for u in 0..bw {
                 let [r, g, b, a] = stretched(page, crop, (bw, bh), (u, v));
-                let k = |c: u8| ((u32::from(c) * 0x80 + 127) / 255) as u8;
+                let k = |c: u8| at(c, over);
                 put(bl + u as i32, bt + v as i32, [k(r), k(g), k(b), a]);
             }
         }
     }
     if let Some((left, full)) = health.filter(|&(_, f)| f > 0) {
-        let (x0, x1, y1) = (bl + 3, br - 3, bb - 3);
-        let y0 = y1 - 5;
+        let (edge, tall) = if look.small { (1, 2) } else { (3, 5) };
+        let (x0, x1, y1) = (bl + edge, br - edge, bb - edge);
+        let y0 = y1 - tall;
         for y in y0..y1 {
             for x in x0..x1 {
                 put(x, y, [0, 0, 0, 255]);
@@ -944,7 +977,8 @@ pub fn object_button(
         let inner = x1 - x0 - 2;
         let n = inner * left.clamp(0, full) / full;
         let [r, g, b] = bar_colour(crate::selection::health_level(left, full));
-        for y in y0 + 1..y1 - 1 {
+        // One row at the least.
+        for y in y0 + 1..(y1 - 1).max(y0 + 2) {
             for x in x0 + 1..x0 + 1 + n {
                 put(x, y, [r, g, b, 255]);
             }

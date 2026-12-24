@@ -19994,12 +19994,43 @@ what the simulation hands those steps (`SimDetour::off`). The row and run2943's 
 **Not established.** After a pack the order's point moves and the pair stays (`docs/ORDERS.md` §6.9.2), so the two readings differ there
 too; the point is then the unit's own, and no detour toward it was looked for.
 
-## 247. Reserved for the next item on the parity track
+## 247. A Merchant whose pack is killed is drawn unpacked again: row 2032 of the fortieth (item 5621)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**Row 2032 goes 16,301 → whole: its twelve lines agree on all 24,001 states** (run2929).
+
+**The value diff** (run2949's ranges). `0/94` is who 0's Merchant (`TypeIndex` `0x3d`, 61), not an infantryman as it was
+booked, standing at (23424, 53760) and packing (`PACK_MERCHANT`, 655). One field parts, its first figure's piece:
+
+| state | `gpiece`, ours as found | the original, and ours now | `spell_time`, both |
+|---|---|---|---|
+| 16,300 | 10923, packed | 10923 | 139 |
+| 16,301 to 16,308 | 10923 | 4587, unpacked | 140 on 16,301 |
+| 16,309 | 10923 | 10923 | the pack is cast |
+
+**What happens on the frame.** A unit's `do_patrol` gives the group its next leg at `QUEUE_FIRST`, and
+`Group::action_move_near@00704990` makes that an insert: `action_halt` clears every member's orders, the Merchant's pack among
+them, then the move is given as new and lays a pack ahead of itself, and `finish_insert` puts the patrol back behind (the third
+order). Both sides do that alike, so the orders, the group and the clock agree. The original alone redraws the figure when the
+first pack dies. (The function's own keep, §6.6 of `docs/GROUPS.md`, lifts a pack off the list and kills none; the halt comes first.)
+
+**The rule** (`Unit::kill_current_order@005e2cb0`). In the `CAST_SPELL` arm, `5e2f59`-`5e2f75` ask `UnitData::is_merchant`
+(ids `0x3d`, `0x3e`, 400) and `UnitData::is_packing` while the order still heads the list. After the pop and `update_action`,
+`5e317c`-`5e31b4` call `Unit::update_gpiece@005e2920` if both held. By then no pack heads the list, so `Guy::update_gpiece@005d8530`
+reads `unit_masks & 0x80000` alone: clear for a pack that was dropped, set for one that was cast.
+
+**Why it lasts eight states.** The new pack redraws nothing: `Unit::do_cast@005ebfe0` re-pieces a Merchant on a pack's first
+frame, `spell_time` 0, and the clock runs on from 139, since the front order is a cast again before `Unit::work` looks.
+`SpellType::cast_pack` puts the packed piece back when the clock runs out. A Merchant given an order in the last frames of its
+pack is therefore drawn unpacked until the pack is done, in the original's own game.
+
+The death's kill (`silent` 1) asks the same two questions and no third. `Group::action_stop_spell@006fd7a0`'s own redraw of a
+Merchant follows a clear that has already made it.
+
+- Tests: `a_merchant_s_killed_pack_redraws_it_unpacked` (sim: the row's sequence, a closing kill, another packer, an unpack, a
+  move); `row_2032_s_merchant_is_redrawn_when_its_pack_is_killed_on_run2949_s_ranges` (rondata), 0 ranges apart on 16,299 to 16,551.
+
+**Not established**: the row's case is diff-backed. The closing kill, the Dutch Merchant and the Fur Trapper are read off the
+listing alone. `playing` and `loading`, which gate the redraw, are not modelled: ours kills no order while a game loads.
 
 ## 248. Reserved for the next item on the parity track
 

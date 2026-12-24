@@ -200,6 +200,150 @@ fn a_crowd_s_buttons_are_its_types() {
     assert_eq!((inside(one), inside(each)), (vec![2], vec![2; 30]));
 }
 
+/// The capital's chain, for a test to pose.
+fn chain(d: &mut Driver) -> (&mut sim::Sim, Vec<usize>) {
+    let sim = d.app.world.runner.sim_mut_for_a_test();
+    let own = |b: &&sim::cities::building::Building| b.owner == 0 && b.index == CAPITAL;
+    let four = sim.buildings.iter().find(own).expect("the capital");
+    let four = four.garrison.clone();
+    (sim, four)
+}
+
+/// Each garrison button left clicked in turn: the `who` and the `o` of the
+/// `come_out` it sent, or none.
+fn clicked_out(d: &mut Driver) -> Vec<Option<(i32, i32)>> {
+    let laid = frame::buttons::laid(&d.app.world, &d.app.input, SIZE);
+    let out = |b: &&frame::buttons::Button| matches!(b.act, frame::buttons::Act::Out(..));
+    let mut sent = Vec::new();
+    for b in laid.iter().filter(out) {
+        let had = d.app.minted.len();
+        let (x, y) = b.rect.centre();
+        d.click(MouseButton::Left, x, y);
+        sent.push(match &d.app.minted[had..] {
+            [] => None,
+            [(_, 0, cmds)] => match cmds[..] {
+                [Command::ComeOut { who, o, .. }] => Some((who, o)),
+                _ => panic!("{cmds:?}"),
+            },
+            many => panic!("{many:?}"),
+        });
+    }
+    sent
+}
+
+/// **A plane's button is dead to the left click** (item 5619,
+/// `on_button_clicked@00805f30`): a Biplane, a Bomber and an ICBM send
+/// nothing and a Helicopter its `come_out`, as the original's do.
+#[test]
+fn a_plane_s_button_sends_nothing() {
+    let Some(mut d) = city(false) else {
+        return;
+    };
+    let (sim, four) = chain(&mut d);
+    for (u, ty) in four.iter().zip([0x11f, 0x130, 0x136, 0x13c]) {
+        sim.units[*u].type_index = ty;
+        sim.units[*u].ty = Some((ty - rondata::load::BASE_UNITTYPES) as usize);
+    }
+    assert_eq!(clicked_out(&mut d), [None, None, Some((0, 2)), None]);
+}
+
+/// **A divided cell's picture is the half-size sheet's** (item 5619): the
+/// Citizen's there is his whole one halved, and 120 inside draw it.
+#[test]
+fn a_divided_cell_s_picture_is_the_small_sheet_s() {
+    let Some(mut d) = city(false) else {
+        return;
+    };
+    let art = frame::console_frame(&d.app.world, 0).expect("the art");
+    let slot = art.slot_art.as_ref().expect("the slots");
+    let record = (CITIZEN - rondata::load::BASE_UNITTYPES) as usize;
+    let (whole, w, _) = slot.unit(record, 0).expect("whole");
+    let (half, h) = slot.unit_small(record, 0).expect("half");
+    let at = |i: &render::tga::Image, x: usize, y: usize| i32::from(i.rgba[(y * i.width + x) * 4]);
+    // The mean level apart, the small cell set `off` cells to the side.
+    let apart = |off: usize| {
+        let mut sum = 0;
+        for (x, y) in (0..h.2).flat_map(|x| (0..h.3).map(move |y| (x, y))) {
+            let (u, v) = (w.0 + 2 * x, w.1 + 2 * y);
+            let four = [(0, 0), (1, 0), (0, 1), (1, 1)].map(|(a, b)| at(whole, u + a, v + b));
+            sum += (four.iter().sum::<i32>() / 4 - at(half, h.0 + off * 31 + x, h.1 + y)).abs();
+        }
+        sum / (h.2 * h.3) as i32
+    };
+    println!("apart {} and the next cell {}", apart(0), apart(1));
+    assert!(apart(0) < 30 && apart(1) > 60);
+
+    let (sim, four) = chain(&mut d);
+    let own = |b: &sim::cities::building::Building| b.owner == 0 && b.index == CAPITAL;
+    let b = sim.buildings.iter().position(own).expect("the capital");
+    sim.buildings[b].garrison = four.iter().copied().cycle().take(120).collect();
+    d.app.input.prefs.prefs &= !0x20000;
+    let laid = frame::buttons::laid(&d.app.world, &d.app.input, SIZE);
+    let r = laid.last().expect("a button").rect;
+    assert_eq!((laid.len() - 5, r.w, r.h), (120, 25, 15));
+    let (t, at) = frame::buttons::compose(&d.app.world, &d.app.input, SIZE).expect("composed");
+    let art = frame::console_frame(&d.app.world, 0).expect("the art");
+    let slot = art.slot_art.as_ref().expect("the slots");
+    let (page, cell) = slot.unit_small(record, 2).expect("half");
+    let mut want = selection::Texels {
+        w: t.w,
+        h: t.h,
+        rgba: vec![0; t.rgba.len()],
+    };
+    let span = (r.x, r.y, r.x + r.w, r.y + r.h);
+    let look = frame::selected::Look {
+        dark: false,
+        small: true,
+    };
+    let (face, over) = (Some((page, cell)), slot.overlay(false));
+    let bar = Some((1, 1));
+    frame::selected::object_button_as(look, &mut want, at, span, face, None, over, bar, None);
+    let of = |t: &selection::Texels| -> Vec<_> {
+        let rows = span.1..span.3;
+        rows.flat_map(|y| (span.0..span.2).map(move |x| (x, y)))
+            .map(|(x, y)| frame::texel_of(t, at, x, y))
+            .collect()
+    };
+    assert_eq!(of(&t), of(&want));
+}
+
+/// **An ally's unit inside has its button** (item 5619,
+/// `update_visibility@00806170`), in the chain's place, and its click its
+/// own owner's number. In a building not the seat's, an ally's or one it
+/// sees into, the seat's own unit's button alone is live.
+#[test]
+fn an_ally_s_unit_inside_has_its_button() {
+    let Some(mut d) = city(false) else {
+        return;
+    };
+    let (sim, four) = chain(&mut d);
+    sim.units[four[1]].owner = 1;
+    assert_eq!(
+        clicked_out(&mut d),
+        [Some((0, 1)), Some((1, 7)), Some((0, 2)), Some((0, 6))]
+    );
+    let (sim, _) = chain(&mut d);
+    let theirs = |b: &&mut sim::cities::building::Building| b.owner == 1 && b.alive && b.active;
+    let b = sim.buildings.iter_mut().find(theirs).expect("theirs");
+    b.garrison = four.clone();
+    b.infiltrated |= 1;
+    let id = sim::observe::ObjId { who: 1, o: b.index };
+    d.app.input.selection = vec![id];
+    d.app.input.building = true;
+    let v = frame::buttons::laid(&d.app.world, &d.app.input, SIZE);
+    assert_eq!(v.len(), 4, "the garrison's alone");
+    assert_eq!(
+        clicked_out(&mut d),
+        [Some((0, 1)), None, Some((0, 2)), Some((0, 6))]
+    );
+    // With no unit of the seat's, every button is dark.
+    let sim = chain(&mut d).0;
+    for u in four {
+        sim.units[u].owner = 1;
+    }
+    assert_eq!(clicked_out(&mut d), [None; 4]);
+}
+
 /// The window's own picture holds them, under either bar.
 #[test]
 fn the_window_draws_a_city_s_queue_and_garrison() {

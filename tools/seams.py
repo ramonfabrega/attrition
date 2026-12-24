@@ -537,7 +537,16 @@ def callees(name, export=EXPORT):
     if index is None or name not in index:
         return None
     body = index[name].read_text()
-    return sorted({c for c in CALL.findall(body) if c in index and c != name})
+    found = {c if c in index else sibling(c, name) for c in CALL.findall(body)}
+    return sorted(c for c in found if c in index and c != name)
+
+
+def sibling(call, name):
+    """`call` as `name`'s own class would hold it: the export drops the class
+    on a call between two methods of one (`kill_current_order`'s
+    `update_gpiece(…)`, item 5621)."""
+    owner = name.rpartition('::')[0]
+    return f'{owner}::{call}' if owner and '::' not in call else call
 
 
 def callers(name, export=EXPORT):
@@ -546,8 +555,14 @@ def callers(name, export=EXPORT):
     index = export_index(export)
     if index is None or name not in index:
         return None
+    owner, _, method = name.rpartition('::')
     needle = re.compile(r'\b' + re.escape(name) + r'\s*\(')
-    return sorted(n for n, path in index.items() if n != name and needle.search(path.read_text()))
+    bare = re.compile(r'(?<![\w:])' + re.escape(method) + r'\s*\(')
+    # Two methods of one class call each other with the class left off
+    # (item 5621: `Unit::kill_current_order`'s `update_gpiece`).
+    return sorted(n for n, path in index.items() if n != name and (
+        needle.search(body := path.read_text())
+        or (owner and n.rpartition('::')[0] == owner and bare.search(body))))
 
 
 def clip(text, n):

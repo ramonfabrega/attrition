@@ -360,8 +360,8 @@ impl Cell {
     /// @00805e50`). No other's is built.
     pub fn right_event(&self) -> Option<Event> {
         let s = self.slot;
-        (s.ty < 0 && s.option == crate::frame::buttons::OPTION_EJECT && s.grid.1 >= 0)
-            .then_some(Event::ComeOutAll(s.grid.1))
+        let eject = s.option == crate::frame::buttons::OPTION_EJECT && s.disable == 0;
+        (s.ty < 0 && eject && s.grid.1 >= 0).then_some(Event::ComeOutAll(s.grid.1))
     }
 }
 
