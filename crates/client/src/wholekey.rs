@@ -155,6 +155,24 @@ pub const STATS: [(usize, i32, Option<u32>); 10] = [
     (130, 0x50030, None),
 ];
 
+/// **The score list's two steps** (item 5620, `docs/CLIENT_INPUT.md`
+/// §137.1), `(entry, key, forward)`: F12 and shift F12, of kind −1, options
+/// 123 and 124 ([`stat_step`]).
+pub const STAT_STEPS: [(usize, i32, bool); 2] = [(119, 0x7b, true), (120, 0x1_007b, false)];
+
+/// **`Options::exec@007188c0`'s options 123 and 124** (:908 to :942): the
+/// page and whether the list is hidden after a step from `page`. A hidden
+/// list is shown, at the first page or the last; the step past either end
+/// goes round and hides it.
+pub fn stat_step(page: u32, hidden: bool, forward: bool) -> (u32, bool) {
+    match (forward, hidden) {
+        (true, true) => (0, false),
+        (true, false) => ((page + 1) % 9, (page + 1) % 9 == 0),
+        (false, true) => (8, false),
+        (false, false) => (page.checked_sub(1).unwrap_or(8), page == 0),
+    }
+}
+
 /// **The entries of `exec_keymap`'s default arm with no option** (§67.1's
 /// Default, item 5397, §76.6), `(entry, key)`: `SYSTEM_TOGGLE_GAME_CONSOLE`
 /// (31), `_INCREASE_NET_RATIO` and `_DECREASE_NET_RATIO` (51, 53),
@@ -275,6 +293,8 @@ pub enum Action {
     Bar,
     /// A [`STATS`] entry: the score list's page, or the list hidden.
     Stats(Option<u32>),
+    /// A [`STAT_STEPS`] entry: the score list's page stepped.
+    StatStep { forward: bool },
     /// A [`CUT`] entry: a screen v1 cuts; the window does nothing.
     Cut(usize),
     /// A [`DEFAULT`] entry: the feedback sound, and the armed option
@@ -580,7 +600,7 @@ fn char_vk(c: char) -> Option<i32> {
 
 /// **What the window does with a whole key**: the first entry of
 /// [`DOES_NOTHING`], [`CHEAT_OFF`], [`CUT`], [`DEFAULT`], [`HELP`],
-/// [`ADVANCE`], [`STRIP`], [`BAR`], [`STATS`] or [`ACTS`] on it, as `lookup` walks them in enum order, by its action
+/// [`ADVANCE`], [`STRIP`], [`BAR`], [`STATS`], [`STAT_STEPS`] or [`ACTS`] on it, as `lookup` walks them in enum order, by its action
 /// ([`Action::Nothing`] for the first two, [`Action::Cut`] for the third,
 /// [`Action::Default`] for the fourth, [`Action::Help`] for the fifth);
 /// else [`Action::Window`].
@@ -614,6 +634,7 @@ pub fn action(whole: i32) -> Action {
         .chain(STRIP.map(|(e, k, area)| (e, k, Action::Strip(area))))
         .chain([(BAR.0, BAR.1, Action::Bar)])
         .chain(STATS.map(|(e, k, page)| (e, k, Action::Stats(page))))
+        .chain(STAT_STEPS.map(|(e, k, forward)| (e, k, Action::StatStep { forward })))
         .chain(ACTS)
     {
         if k == whole && taken.is_none_or(|(t, _)| e < t) {

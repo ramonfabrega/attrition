@@ -14499,7 +14499,7 @@ lanes' profile does.
 Two words of the profile, `Input::stat_mode` and `Input::stats_hidden` (`prefs & 4` clear), both kept from game to game
 and forgotten at the exit. **Every rule here was run on the original**; what was only read is named in §137.5.
 
-### 137.1 The ten keys
+### 137.1 The ten keys, and F12
 
 Entries 121 to 130, options 135 to 144, kind −1. Pressed through the original's window on run1164's packet
 (`tools/recomp/stat_keys.py`), live and decided, the list shown and hidden before, 40 presses:
@@ -14511,7 +14511,17 @@ Entries 121 to 130, options 135 to 144, kind −1. Pressed through the original'
 
 The act (`App::set_stats`) is `S_FEEDBACK`, the common block, the word, `S_PREF_CHANGE`; no order
 (`the_score_list_s_ten_keys`). **A hidden list has no line and no spot** (`StatWin::setup_entries@007ed7b0` :174 lays
-none), so its pixels are the console's. **The time limit's clock stays**: `draw_timers@0080b060` asks neither word.
+none), so its pixels are the console's.
+
+**F12 and shift F12 step the page** (entries 119 and 120, options 123 and 124; item 5620), the same act, live and decided
+(`stat_keys.py`, 24 presses; `f12_steps_the_score_list_s_page`):
+
+| | from page *n*, shown | round the end, **which hides the list** | hidden, from any page |
+| --- | --- | --- | --- |
+| F12 | *n* + 1 | 8 to 0 | 0, shown |
+| shift F12 | *n* − 1 | 0 to 8 | 8, shown |
+
+No key holds option 145, the step that leaves the shown bit alone (`pass-1236/reader-d/keys.py`, 600 entries). **The time limit's clock stays**: `draw_timers@0080b060` asks neither word.
 
 ### 137.2 The minimap
 
@@ -14637,7 +14647,6 @@ corners and spots on the 219 packets, and its words ours' own game's on run1164,
 - run1857b's packet lays a white triangle on layer 3 over the building under attack; which arm lays it was not read, and
   ours lays none.
 - No pixel of page 0's borders was compared with a photograph: the lanes' profile holds page 1.
-- Option 145 steps the page, modulo 9; its key is not answered here.
 
 ### 137.6 The economy, market and library pages (item 5602)
 

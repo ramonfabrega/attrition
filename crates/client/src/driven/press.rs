@@ -593,11 +593,13 @@ impl Stage {
 }
 
 /// The entries `driven::grid` presses: the strip's three, the bar's and the
-/// score list's ten (items 5560, 5562 and 5589).
+/// score list's ten and two steps (items 5560, 5562, 5589 and 5620).
 fn in_grid() -> Vec<usize> {
     let strip = wholekey::STRIP.iter().map(|r| r.0);
     let stats = wholekey::STATS.iter().map(|r| r.0);
-    strip.chain([wholekey::BAR.0]).chain(stats).collect()
+    let steps = wholekey::STAT_STEPS.iter().map(|r| r.0);
+    let bar = [wholekey::BAR.0];
+    strip.chain(bar).chain(stats).chain(steps).collect()
 }
 
 /// The rows of [`keys::answered`] with their install columns, by entry, but
