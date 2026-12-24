@@ -19678,7 +19678,10 @@ agrees on the twelve lines there (§239.1).
 | 2039 | 9,159 | `units` | closed on 11,039 | all but `units`, `groups`, `world` |
 
 - **The three closes are §239.4's**, on the frame predicted, and ours is over on the tick after each (`GAME_END` 171 of 171).
-- **Row 2034 parts on state 0 and agrees on `units` from 1 to its close**: 11,188 of 11,189 states.
+- **Row 2034 parts on state 0 and agrees on `units` from 1 to its close**: 11,188 of 11,189 states. Its window, run2944,
+  holds no set for state 0, so the leaf is not printed.
+- The windows at the other five first partings are run2942, run2943, run2945, run2946 and run2947, each printed in its
+  section of `docs/RUNS.md`.
 - **Row 2037 parts on `world` first on 3,181**, and `world` agrees on 8,918 states of the 24,001, so that parting closes
   again. The other nine lines that part do so from 8,929 on.
 - **The assassin's two part on none of §239.3's first chances**: 9,308 and 21,762 are past every one of them.
