@@ -860,8 +860,7 @@ impl Sim {
                     // The fort arm's first term, `score += danger[who][cell /
                     // 2] / 4` (`006e2131`–`006e216b`), ahead of the owner
                     // test and so inside its `/ 2`, `× 8` or `× 4`
-                    // (`docs/AI.md` §187). SEAM: the team-style arm's `×16`
-                    // for the leader's own target (`006e2206`–`006e2225`).
+                    // (`docs/AI.md` §187).
                     score += self.world.danger_half(who, cell) / 4;
                     // The owner test reads the runner-up byte `+0x10` as a
                     // `char`: the leader's own or −1 halves, anything else
@@ -870,13 +869,24 @@ impl Sim {
                     // §17.4): `is_ally@006edb50` reads `diplos[−2]`, which
                     // is `chat_status[6]` (`+0x6c`), and this crate writes
                     // that 0 or 1, never 2 (`checksum/leaders.rs`).
-                    let foreign = match self.world.second(cell) {
+                    let second = self.world.second(cell);
+                    let foreign = match second {
                         Owner::None => false,
                         Owner::Ambiguous => true,
                         Owner::Player(p) => p != who && !self.is_ally(who, p),
                     };
                     if foreign {
-                        score *= if self.ai.lobby.team_style == 2 { 4 } else { 8 };
+                        // Under the assassin's rule the leader's own target
+                        // draws and any other claim, a −2 with them, weighs
+                        // half (`006e2206`–`006e2228`; item 5607,
+                        // `docs/RECGAME.md` §244.3).
+                        score *= if self.ai.lobby.team_style != 2 {
+                            8
+                        } else if second == Owner::Player(self.leader_target(who)) {
+                            16
+                        } else {
+                            4
+                        };
                     } else {
                         score /= 2;
                     }
