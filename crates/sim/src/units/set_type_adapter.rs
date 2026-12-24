@@ -159,6 +159,10 @@ impl UnitSetTypeView for SimSetType<'_> {
             let unit = &mut self.sim.units[u];
             unit.detects_from_birth = Some(detects);
             unit.ty = Some(rec);
+        }
+        self.sim.probe_5614("upgrade", u, detects);
+        {
+            let unit = &mut self.sim.units[u];
             unit.max_health = hits;
             unit.health = (hits - damage).max(1);
         }
