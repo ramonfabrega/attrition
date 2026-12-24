@@ -3268,6 +3268,27 @@ fn an_idle_captain_off_phase_takes_its_cached_nearest() {
     );
 }
 
+/// **And the cached nearest is a number** (item 5603, `think@005f6e40`,
+/// `5f7081`..`5f70a2`, `docs/RECGAME.md` §242): the arm tests and attacks
+/// `objects[near_who][near_o]`, so a unit born into a dead sighting's
+/// number is the one attacked.
+#[test]
+fn an_idle_captain_s_cached_nearest_is_the_holder_of_its_number() {
+    let (mut sim, ty) = at_war();
+    let me = put(&mut sim, 0, ty, Pos::new(3000, 3000));
+    let dead = put(&mut sim, 1, ty, Pos::new(3300, 3000));
+    sim.units[dead].health = 0;
+    let heir = put(&mut sim, 1, ty, Pos::new(3100, 3000));
+    sim.units[heir].index = sim.units[dead].index;
+    sim.units[me].captain = true;
+    sim.units[me].idle = 6;
+    sim.units[me].combat.stance = Stance::Aggressive;
+    sim.units[me].near = Some(Obj::Unit(dead));
+    sim.think(me, 16 - i64::from(sim.units[me].index));
+    assert_eq!(sim.order_type(me), crate::orders::index::ATTACK);
+    assert_eq!(sim.units[me].combat.target, Some(Obj::Unit(heir)));
+}
+
 /// **A hit on a building spills onto the enemy hands repairing it**
 /// (`Object::do_damage@0064a480`'s tail, item 1182, `docs/GOLDEN.md`
 /// §50): an eighth for a sea attacker that is not siege and a land one,

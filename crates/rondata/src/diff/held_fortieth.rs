@@ -176,7 +176,8 @@ pub(crate) const FORTIETH_ROUND_LAST: i32 = SIXTEENTH_ROUND_LAST;
 /// re-pinned where a rule moves the walk.
 pub(crate) const FORTIETH_PREDICTED: [(i32, u8, u8, i32, i32); 8] = [
     (-1, 0b0000_0000, 0b0000_0000, -1, -1),
-    (-1, 0b0000_0000, 0b0000_0000, -1, -1),
+    // Item 5606: not over before the assassin's target was asked.
+    (15_162, 0b1000_1000, 0b0111_0111, 1, 5),
     (11_188, 0b0011_1000, 0b1100_0111, 1, 5),
     (-1, 0b0000_0000, 0b0000_0000, -1, -1),
     (-1, 0b0000_0000, 0b0000_0000, -1, -1),
@@ -193,20 +194,34 @@ type Arms = &'static [(&'static str, &'static [(&'static str, usize)])];
 /// [`FORTIETH_ROWS`]; a kind the rule never sends there is left out.
 pub(crate) const FORTIETH_ARMS: [Arms; 8] = [
     // row 2032
-    // Item 5599: the walk moved with a move that asks no seat; the file is the mint's.
+    // Items 5599 and 5606 moved the walk; the file is the mint's.
     &[
-        ("patrol", &[("a patrol given", 35)]),
-        ("form", &[("formed, the patrol kept", 33), ("formed", 2)]),
+        ("patrol", &[("a patrol given", 8), ("the air arm", 27)]),
+        (
+            "form",
+            &[
+                ("formed, the patrol kept", 8),
+                ("not formed", 25),
+                ("formed", 2),
+            ],
+        ),
         ("halt", &[("every order dropped", 35)]),
-        ("attack_ground", &[("the ground arm", 36)]),
+        (
+            "attack_ground",
+            &[
+                ("the ground arm", 15),
+                ("the air arm", 2),
+                ("nobody ordered", 19),
+            ],
+        ),
         ("alarm", &[("the bell", 5), ("the all-clear", 2)]),
         ("recall", &[("the rally cleared", 7)]),
         ("trade", &[("a route given", 3)]),
         (
             "launch_patrol",
-            &[("no plane ready", 25), ("a plane sent", 7)],
+            &[("no plane ready", 28), ("a plane sent", 4)],
         ),
-        ("flight", &[("no plane ready", 27), ("a plane sent", 5)]),
+        ("flight", &[("no plane ready", 30), ("a plane sent", 2)]),
         ("treaty", &[("asked", 19)]),
         ("tribute", &[("offered", 9)]),
         ("accept", &[("committed", 19)]),
@@ -216,46 +231,71 @@ pub(crate) const FORTIETH_ARMS: [Arms; 8] = [
         ),
         ("chat_set", &[("a status changed", 38)]),
         ("eject_all", &[("the garrison sent out", 6)]),
-        ("scramble", &[("a plane sent", 7)]),
-        ("stop_spell", &[("a cast stopped", 38)]),
+        ("scramble", &[("a plane sent", 4), ("no plane ready", 3)]),
+        (
+            "stop_spell",
+            &[("a cast stopped", 32), ("no cast stopped", 6)],
+        ),
         (
             "siege_attack",
             &[
-                ("the siege attacks, the rest guards", 23),
-                ("the siege walks up, the rest guards", 3),
+                ("the whole group attacks", 13),
+                ("the siege attacks, the rest guards", 5),
+                ("nobody ordered", 8),
             ],
         ),
     ],
     // row 2033
+    // Item 5606: up to ours' end, 15,162.
     &[
-        ("patrol", &[("a patrol given", 29)]),
-        ("form", &[("formed, the patrol kept", 26), ("formed", 3)]),
-        ("halt", &[("every order dropped", 30)]),
-        ("attack_ground", &[("the ground arm", 30)]),
-        ("alarm", &[("the bell", 5), ("the all-clear", 2)]),
-        ("recall", &[("the rally cleared", 7)]),
-        ("trade", &[("a route given", 24), ("nobody ordered", 1)]),
+        ("patrol", &[("a patrol given", 14), ("the air arm", 8)]),
+        (
+            "form",
+            &[
+                ("formed, the patrol kept", 14),
+                ("not formed", 7),
+                ("formed", 1),
+            ],
+        ),
+        ("halt", &[("every order dropped", 21)]),
+        (
+            "attack_ground",
+            &[
+                ("the ground arm", 18),
+                ("nobody ordered", 2),
+                ("the air arm", 1),
+            ],
+        ),
+        ("alarm", &[("the bell", 2), ("the all-clear", 2)]),
+        ("recall", &[("the rally cleared", 4)]),
+        ("trade", &[("a route given", 16)]),
         (
             "launch_patrol",
-            &[("no plane ready", 24), ("a plane sent", 7)],
+            &[("no plane ready", 12), ("a plane sent", 5)],
         ),
-        ("flight", &[("no plane ready", 27), ("a plane sent", 4)]),
-        ("treaty", &[("asked", 19)]),
-        ("tribute", &[("offered", 9)]),
-        ("accept", &[("committed", 29)]),
-        ("propose_attack", &[("asked", 10)]),
+        ("flight", &[("no plane ready", 14), ("a plane sent", 3)]),
+        ("treaty", &[("asked", 12)]),
+        ("tribute", &[("offered", 6)]),
+        ("accept", &[("committed", 18)]),
+        ("propose_attack", &[("asked", 6)]),
         (
             "reject",
-            &[("withdrawn, code 0", 10), ("refused, code 2", 10)],
+            &[("withdrawn, code 0", 6), ("refused, code 2", 6)],
         ),
-        ("chat_set", &[("a status changed", 38)]),
-        ("ping", &[("nobody sent", 2), ("an ally's army sent", 36)]),
-        ("eject_all", &[("the garrison sent out", 7)]),
-        ("scramble", &[("a plane sent", 7)]),
-        ("stop_spell", &[("a cast stopped", 38)]),
+        ("chat_set", &[("a status changed", 24)]),
+        ("ping", &[("nobody sent", 2), ("an ally's army sent", 22)]),
+        ("eject_all", &[("the garrison sent out", 2)]),
+        ("scramble", &[("a plane sent", 3), ("no plane ready", 1)]),
+        (
+            "stop_spell",
+            &[("a cast stopped", 22), ("no cast stopped", 2)],
+        ),
         (
             "siege_attack",
-            &[("the siege attacks, the rest guards", 17)],
+            &[
+                ("the siege attacks, the rest guards", 8),
+                ("the whole group attacks", 4),
+            ],
         ),
     ],
     // row 2034
@@ -518,7 +558,19 @@ pub(crate) const FORTIETH_MLRS: [&[i32]; 8] = [
 /// The packages our stream cannot act on, by kind, a row: none at the mint,
 /// whose walk is the file's; a rule that moves a walk leaves some.
 #[cfg(test)]
-const FORTIETH_SKIPS: [&[(&str, usize)]; 8] = [&[]; 8];
+const FORTIETH_SKIPS: [&[(&str, usize)]; 8] = [
+    // Item 5606: the assassin's rule moved row 2032's walk off its human's.
+    // The file is minted again after the last of the rule's readers, not
+    // before (`docs/RECGAME.md` §243.5).
+    &[("attack_ground", 1)],
+    &[],
+    &[],
+    &[],
+    &[],
+    &[],
+    &[],
+    &[],
+];
 
 /// **The fortieth's rows, as declared** (item 5594, before any file): each
 /// lobby as the client builds it, printed by `RON_HELD_OUT_PRINT=40`.
@@ -2288,6 +2340,76 @@ pub(crate) mod tests {
                 (FORTIETH_FRAMES, 0),
                 "row {row}: the closing package"
             );
+        }
+    }
+
+    /// **The start permutation is kept in the lobby, and it is the
+    /// original's** (item 5606, `docs/RECGAME.md` §243.1): the assassin rows'
+    /// lists as §239.3 has them, and five scored rows whose file a packet
+    /// was taken on, each held to that packet's own `Game::start_list`
+    /// (`tools/recomp/get_target.py --lists`). Row 19's map does not randomise its starts.
+    #[test]
+    fn a_game_s_start_list_is_kept_and_is_the_original_s() {
+        // A battery by its place, a row, its list; the packet's run.
+        const KEPT: &[(usize, usize, [usize; 8])] = &[
+            (40, 2032, [3, 2, 5, 4, 7, 6, 1, 0]),
+            (40, 2033, [5, 4, 7, 6, 1, 0, 3, 2]),
+            (13, 57, [3, 2, 5, 4, 7, 6, 1, 0]),   // run2058
+            (23, 103, [4, 7, 6, 1, 0, 3, 2, 5]),  // run2423
+            (32, 19, [0, 1, 2, 3, 4, 5, 6, 7]),   // run2538
+            (33, 29, [1, 0, 3, 2, 5, 4, 7, 6]),   // run2821
+            (39, 2024, [1, 0, 3, 2, 5, 4, 7, 6]), // run2906
+        ];
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let loaded = crate::load::load(&inst).unwrap();
+        let start = |&(battery, row, theirs): &(usize, usize, [usize; 8])| {
+            let b = crate::diff::held_out::BATTERIES[battery - 1];
+            let k = b.table.iter().position(|r| r.row == row).expect("the row");
+            let (Some(rcx), _) = crate::diff::held_out::tests::paths(b, k) else {
+                eprintln!("skipping: no file of battery {battery}'s row {row}");
+                return;
+            };
+            let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("the file");
+            let built = crate::checksum::playback::recording_start(&loaded, &rec);
+            let ours = built.sim.ai.lobby.start_list;
+            println!("LIST {battery} {row} {ours:?}");
+            assert_eq!(ours, theirs, "battery {battery}, row {row}");
+        };
+        KEPT.iter().for_each(start);
+    }
+
+    /// **A capital is seen by its owner's hunter from state 1** (item 5606,
+    /// `docs/RECGAME.md` §243.2): on both assassin rows no capital has the
+    /// bit at the start, and all eight have it after frame 0, where
+    /// §239.3 left state 1 or 201 open.
+    #[test]
+    fn the_assassin_s_capitals_are_seen_by_their_hunters_from_state_1() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let loaded = crate::load::load(&inst).unwrap();
+        for (k, row) in FORTIETH_ROWS.iter().enumerate().take(2) {
+            let Some(rec) = file(k) else { continue };
+            let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+            let seen = |s: &sim::Sim| -> Vec<bool> {
+                (0..8u8)
+                    .map(|hunter| {
+                        let prey = s.leader_target(hunter);
+                        let mut capitals = s
+                            .cities
+                            .cities
+                            .iter()
+                            .filter(|c| c.alive && c.capital && c.owner == prey);
+                        let b = capitals.next().expect("a capital").building;
+                        s.buildings[b].ever_seen >> hunter & 1 == 1
+                    })
+                    .collect()
+            };
+            assert_eq!(seen(&built.sim), [false; 8], "row {row}: state 0");
+            built.sim.command().tick();
+            assert_eq!(seen(&built.sim), [true; 8], "row {row}: state 1");
         }
     }
 

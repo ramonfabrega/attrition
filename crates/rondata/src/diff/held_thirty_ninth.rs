@@ -1921,12 +1921,11 @@ pub(crate) const THIRTY_NINTH_SCORES: [Option<super::held_out::FirstScore>; 8] =
         // Item 5583: ammo past its parting 16363 -> 16361, a person's guard lays out the old guards too (docs/RECGAME.md §231).
         // Item 5586: 15161 -> 16161, a packer's move that dies in its own cell keeps the idle latch: units 0/70 `flags` ours 1, theirs 9 (docs/RECGAME.md §233).
         // Item 5599: 16161 -> 18512, a move asks no seat for its group order: units 0/103 and 0/109, `order.type` ours 1, theirs 19 (docs/RECGAME.md §240).
+        // Item 5603: 18512 -> whole, a building's target is a number: the SAM 3/2055 `job_counter` ours 560201728, theirs 500549405 (docs/RECGAME.md §242).
         moved: Some(super::held_out::Score {
             states: 24001,
-            agreed: [
-                24001, 22107, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001,
-            ],
-            first: &[("builds", (18512, Some(2178967223), 2098227208))],
+            agreed: [24001; 12],
+            first: &[],
             over: None,
         }),
     }),
