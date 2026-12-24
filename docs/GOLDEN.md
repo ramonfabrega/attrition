@@ -17515,7 +17515,9 @@ reached from the Airbase's two buttons, `OPTION_AIRBASE_RECALL` and `OPTION_AIRB
   homed plane home. Then it walks every unit of `who` in index order: a fixed-wing plane on the map whose air order's
   home is a member is closed and re-given `add_strafe_order(−1, −1, home, 0, QUEUE_NEW, 0)`, carrying the
   `cruising_alt` and `sharp_turn` of the order it replaces; one inside a member takes `clear_orders` and leaves the
-  host's `launching` (`+0x44`). On an Airbase the walk repeats the Clear's hangar half.
+  host's `launching` (`+0x44`). On an Airbase the walk repeats the Clear's hangar half. Between the two walks the group's
+  `form` (`+0x10`) becomes −1 (`:87`), and a group of units whose leader is no plane, a Carrier's, takes this arm too
+  (item 5586, `docs/RECGAME.md` §233).
 - `action_scramble`: down each member's `inside_down` chain (`+0x28`/`+0x3e`), every domain-2 passenger that is not
   busy, not a missile and full (`mana_burn`, `+0x96`, 0) goes up: `add_air_patrol_order(host.x, host.y, host, 1)`.
   The listing (`7114dc`..`7114fa`) pushes the host's `y` as the `QueuePos`, which the fixed-wing arm never reads. A

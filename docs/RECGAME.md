@@ -19262,12 +19262,47 @@ The rule is `docs/CARAVAN.md` §4, "A person's far end".
 **Not established**: ~~what parts row 2027 on 7,555, which run2913's record, ending on 7,549, does not reach~~ (§237). A finished building
 that is no city as the far end is one reading and the unit test's: no scored game sends one.
 
-## 233. Reserved for the next item on the parity track
+## 233. An idle gun formed on its own spot, and a recall's group: row 2024 and run2877's file (item 5586)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+Two orders of the person's leave one field each. **Row 2024's first parting moves 15,161 → 16,161, run2877's file's 18,541 →
+21,889.** run2866's file, whose first parting is `leaders`' on 7,809, has `groups` whole, where it parted on 9,541 after a
+`recall` of building 2000 on 9,540.
+
+| game, state | record | field | ours, as found | the original, and ours now | stands |
+|---|---|---|---|---|---|
+| row 2024, 15,161 (run2918) | units, `0/70` (type 127, land), at (22584, 2952) | `flags` | 1 | 9 | that state |
+| run2877's file, 18,541 (run2919) | groups, record 5, slot 0's | `form` | 0 | −1 | to the take's end |
+
+**The gun.** Bit 8 of `flags` is the idle latch: `Unit::check_idle@006032c0` sets it, and `Unit::work@0060d180` drops it under any
+order (`60d733`–`60d77d`). `0/70` stood idle and unpacked. Slot 0's `form` over its 14 members gave it a move to where it stood,
+and `work` has an arm for an unpacked packer whose move ends in its own 48-unit cell: `kill_current_order(0)` and return
+(`60d5fa` → `60d94d`), **above** the line that drops the latch. On 15,161 both sides hold no order and `idle` 2, unmoved, which is
+that return. Ours dropped the latch at the head of `work`. It now stands where the original's does, below the sixteen-frame
+review and the pack arm, on the type they left at the head. The other 13 members of the group agree on every field.
+
+**The recall.** `Group::action_recall@006fa7e0` writes the group's `form` (`+0x10`) −1 at `:87`, after its walk of
+`clear_gather` and before its walk of the leader's planes. The group is the one the package pushed, `last_group`'s record. A
+group led by a plane goes to `action_return@006fad40` instead, which writes no `form`.
+
+**A Carrier's recall is the same arm**, and ours dropped it: the leader is a ship, so the group's `form` becomes −1, each plane
+homed on a member flies home, and each one aboard loses its orders and its place in `launching`. The walk is one function for
+both kinds of host now, `Sim::recall_homed_planes`. This is one reading and the unit test's: no scored game sends one.
+
+- Tests: `a_move_that_dies_in_the_packer_s_own_cell_keeps_the_idle_latch`,
+  `the_recall_sends_every_plane_homed_at_the_base_home` and `a_carrier_s_recall_calls_its_own_planes_home` (sim); the two games'
+  scores hold the rest (rondata).
+- `print_ranges` on both takes: 0 ranges differ on 15,158 to 15,410 and on 18,538 to 18,790, where the base prints 1 and one a
+  state from 18,541.
+
+**The next leaves**, read by the driver off takes of their own: row 2024 on 16,161, `units` alone, two type 273 pieces of slot
+0's `siege_attack` on a group's move in the original and a plain move in ours (item 5599); run2877's file on 21,889, slot 2's
+declaration of war on slot 4 on 21,888, which ours does not make (item 5600).
+
+Nothing between the latch's old place in `work` and its new one reads it.
+
+**Not established**: the original tests the target's `uid` after the latch; ours' test of a reused building
+number still stands at the head of `work`, so an idle unit ordered onto a number reused that same frame keeps a latch the
+original drops.
 
 ## 234. A Jet Fighter brings the Jet Fighter Bomber: rows 2028 and 2029 of the thirty-ninth (item 5587)
 

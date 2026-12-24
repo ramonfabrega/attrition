@@ -2060,17 +2060,29 @@ impl Sim {
     /// **`Group::action_recall@006fa7e0`**, the `recall` command's (byte
     /// 0x23, `CommandPackage::process_recall@00947bd0`) group action: a
     /// leader whose type is domain 2 hands the call to
-    /// [`Self::group_action_return`] (item 3911, `docs/GOLDEN.md` §158).
+    /// [`Self::group_action_return`] (item 3911, `docs/GOLDEN.md` §158),
+    /// which writes no `form`.
     ///
-    /// The building arm is [`Self::group_action_recall_buildings`] (item
-    /// 3912), which the harness reaches on a building selection.
+    /// Any other group, of units or of buildings, has its `form` (`+0x10`)
+    /// set to −1 (`:87`) and every plane homed on a member called home or
+    /// kept in: a Carrier's recall (item 5586). `clear_gather` ahead of it
+    /// asks for a building. The harness reaches a building selection by
+    /// [`Self::group_action_recall_buildings`] (item 3912).
     pub fn group_action_recall(&mut self, g: &Group) {
-        let Some(leader) = self.group_find_leader(g) else {
+        if g.list.is_empty() {
             return;
-        };
-        if self.group_domain(leader) == Domain::Air {
-            self.group_action_return(g);
         }
+        if let Some(leader) = self.group_find_leader(g)
+            && self.group_domain(leader) == Domain::Air
+        {
+            self.group_action_return(g);
+            return;
+        }
+        if let Some(st) = self.gstate_mut(g) {
+            st.form = -1;
+        }
+        let hosts: Vec<Obj> = g.list.iter().map(|&m| Obj::Unit(m)).collect();
+        self.recall_homed_planes(g.who, &hosts);
     }
 
     /// **`Group::action_return@006fad40`** (item 3911, `docs/GOLDEN.md`
