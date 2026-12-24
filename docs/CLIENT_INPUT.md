@@ -14586,7 +14586,8 @@ gives `data_size`'s face, and no line through it. A left click is page 0's: on a
 empty digit key is `Empty (1)`, an empty F key has no line, a stored view is `Camera` (no packet's). A kept group is its
 slot's name and its key, `1st Cavalry (1)`, `Khotan Siege Factory (5)`, `Napata (F1)`; one whose name is empty is its
 one member's type, `Buildings` or `Units`. The text ends 25 px short of the edge, the picture (`first_group_icon`, 20
-square, 21 px down its sheet a number) 3 px short, and the spot, kind 1, is the picture's height, 2 px over the line's.
+square, 21 px down its sheet a number) 3 px short, and the spot, kind 1, is the picture's height, 2 px over the line's. The sheet is blank at
+17 to 19, an empty key's picture, a view's and a building's, so only a group of units shows one.
 
 **The name and the number are the slot's own words** (`+0x9e0`, `+0x9f4`), which `HotKeyGroupOut::update_name@007152f0`
 writes, for the console's own slots alone. *Buildings*, picture 19: the city's name if the living members stand in one city
