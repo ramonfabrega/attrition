@@ -23,7 +23,7 @@ pub trait DetourView {
     /// The move order's `+0x2c`/`+0x30` waypoint.
     fn waypoint(&self) -> Pos;
     /// The move order's `+0x4c`/`+0x4e` shorts: the destination's offset
-    /// inside its world cell.
+    /// inside its world cell, signed ([`MoveOrder::off`]).
     fn off(&self) -> Pos;
     /// `Stack<PathData>::push` on the unit's path.
     fn push(&mut self, p: PathData);
@@ -235,10 +235,10 @@ impl DetourView for SimDetour<'_> {
         self.mo.waypoint
     }
     fn off(&self) -> Pos {
-        Pos::new(
-            self.mo.dest.x.rem_euclid(0x300),
-            self.mo.dest.y.rem_euclid(0x300),
-        )
+        // The stored shorts, never `dest` again (item 5610): the remainder
+        // truncates, so a point off the map's north or west edge holds a
+        // negative one, and the pack arm moves `dest` and leaves the pair.
+        Pos::new(i32::from(self.mo.off.0), i32::from(self.mo.off.1))
     }
     fn push(&mut self, p: PathData) {
         self.sim.units[self.u].path.push(p);

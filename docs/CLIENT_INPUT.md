@@ -13181,8 +13181,9 @@ rate's under `prefs & 0x400000`. Ours draws none of these timers.
 run1164's and run1900's two are arm 2. **An entry of a queue is a tree id in ours and a `TypeIndex` in `column.tsv`**
 (579 is 578): the two are not compared raw.
 
-**Built: a button to the mouse, and nothing drawn.** `frame::drawn_buttons` lays the rectangles; ours paints neither the
-buttons nor the timers over them (parked 5540a), and a press on one is the button's and does nothing. run1164 316 → 16
+**Built: a button to the mouse, and nothing drawn.** `frame::drawn_buttons` lays the rectangles; ~~ours paints neither the
+buttons nor the timers over them (parked 5540a), and a press on one is the button's and does nothing~~ (the buttons are
+drawn and pressed since item 5617, §141; the timers over them are not, 5540a). run1164 316 → 16
 and run1900 301 → 16, the minimap's edge. **Four more columns, each in the packet's own game stood up in ours, 62
 buttons of 62** in owner, object, type and rectangle (`driven::grid`'s four `a_column_*`; a leader's sites compared as a
 set, for the list's order is the original's own):
@@ -14860,12 +14861,58 @@ the bar's own two windows; `frame::laid_cells` appends them, so the hit test and
 - The queued picture is cut by the unit's `tex_clip`, the garrison's stretched, the infinite button has no overlay: each by
   the photograph.
 
-## 141. Reserved for the next item on the client track
+## 141. The queue's column, drawn and pressed (item 5617)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+The column's places and entries are §118.6's. This is what stands on them: the pass of 2026-12-24's reader ran
+`IFaceButton::on_redraw@007fc730` on 42 buttons of seven packets, as `IFaceMainBase::setup_progress_buttons@0080db10` had
+left them, and the click from the message handler on two. Ours is `column::face` and `column::compose`
+(`crates/client/src/frame/column.rs`) and `App::column_click` (`window/strip.rs`).
+
+### 141.1 The picture
+
+At the button's corner, 61 by 39:
+
+| what | where (left, top, width, height) | colour |
+|---|---|---|
+| the outline, a filled quad behind the rest | (−2, −2, 65, 43) | the owner's `TeamColor::get_unit@008c2db0` |
+| the type's cell, (62 × `tex_col`, 40 × `tex_row`) of its `tex_id` page | (0, 0, 61, 39) | the texture's own |
+| the frame, `TEX_COMMON` (364, 0, 61, 39) | (0, 0, 61, 39) | × `0x80` / `0xff` |
+| the bar's back | (3, 31, 55, 5) | black |
+| the bar, left to right | (4, 32, trunc(53 × percent), 3) | (0, 255, 0) |
+
+- **The cell** is the type record's; a site's its building's; a unit's the owner's by the owner's age, in the three tiers
+  of §6.28 of `docs/RENDERER.md`. An age's button wears the default frame, not the overlays `interface.xml` gives
+  `IFACEBUTTON_AGE`.
+- **The percent** is an entry's progress over `ObjectData::train_time@006508c0`, a site's over
+  `BuildData::construct_time@0062d5c0`. At 0 an entry has neither bar nor back. A site's 0 is written 0.0001: the back,
+  and a bar of no width. Nothing clamps it.
+
+### 141.2 The click
+
+A left click let go on its button (`IFaceMainBase::on_button_clicked@008113a0`) plays `S_FEEDBACK`; then, only if the seat
+sees the building (`is_seen`), selects it where it is not selected already, a rival's too, and runs `OPTION_CENTER`.
+`Options::do_center@00721300` plays `S_CONTROL_GROUP_ACTIVATED` and always pans, near or far, to the building's point less
+trunc(min(z, 2000) / atan(π/3)) on both axes: not the hot key's second press (§116.3), which goes to the point itself and
+may jump. No order is minted. A right click does nothing, and the button keeps both presses from the world. In a decided
+game the selection is made and the option returns before its arm (§113.6).
+
+### 141.3 Coverage
+
+**Diff-backed**: 42 of 42 faces, each its owner's colour, its page and cell and the two operands of its percent, 38 of them
+printed on the packet; and run2924's photograph, all 5,590 pixels of the two buttons and their outlines within two levels.
+**Run in the original**: the quads, the bar at 0 (an entry's and a site's), the click's chain to `do_center`.
+
+**What is not established**:
+
+- **The bar's lag.** On 38 of 42 the button's percent is a little under its operands on the packet's frame, as if it had been
+  laid on the draw before. That is an inference: the diff is of the operands, and ours' bar may be one pixel longer.
+- **The pan's point** is one reading of `do_center` and its listing; the run stopped at the arc tangent. So is the unseen arm.
+- **The disband's picture**, the record of `0x29b`, `TEX_ORDERS_0` (434, 0): run with its type poked, met in no packet.
+  Any other spell at a queue's head takes a text path that no packet holds; ours lays no picture for it (5617a).
+- **Not built**: the pressed and the hovered button (run: pressed, the icon's source moves (−1, −1), the bar (+1, +1), and the
+  frame is (364, 40); hovered, icon and frame at `a4a4a4`), which ours draws for no button; the tooltip; and
+  `get_unit`'s other arm, `prefs & 0x100`, the seat's blue, an ally's cyan and an enemy's red, which ours' team colour takes
+  nowhere (5617b).
 
 ## 142. Reserved for the next item on the client track
 

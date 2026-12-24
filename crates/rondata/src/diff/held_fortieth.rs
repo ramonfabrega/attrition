@@ -235,10 +235,10 @@ pub(crate) const FORTIETH_ARMS: [Arms; 8] = [
             ],
         ),
     ],
-    // row 2033
+    // row 2033 (item 5610: one patrol of 32 orders nobody on the walk that agrees with run2930, and the form behind it keeps none)
     &[
-        ("patrol", &[("a patrol given", 32)]),
-        ("form", &[("formed, the patrol kept", 32), ("formed", 2)]),
+        ("patrol", &[("a patrol given", 31), ("nobody ordered", 1)]),
+        ("form", &[("formed, the patrol kept", 31), ("formed", 3)]),
         ("halt", &[("every order dropped", 34)]),
         ("attack_ground", &[("the ground arm", 30)]),
         ("alarm", &[("the bell", 5), ("the all-clear", 2)]),
@@ -557,8 +557,8 @@ pub(crate) const FORTIETH_MLRS: [&[i32]; 8] = [
 /// whose walk is the file's; a rule that moves a walk leaves some.
 #[cfg(test)]
 const FORTIETH_SKIPS: [&[(&str, usize)]; 8] = [
-    &[("attack_ground", 3), ("stop_spell", 1)], // row 2032
-    &[],
+    &[("attack_ground", 3), ("stop_spell", 1)], // row 2032, item 5609
+    &[("patrol", 1)],                           // row 2033, item 5610
     &[],
     &[],
     &[],
@@ -569,7 +569,7 @@ const FORTIETH_SKIPS: [&[(&str, usize)]; 8] = [
         ("attack_ground", 3),
         ("stop_spell", 1),
         ("siege_attack", 1),
-    ], // row 2037
+    ], // row 2037, item 5609
     &[],
     &[],
 ];
@@ -1972,7 +1972,13 @@ pub(crate) const FORTIETH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
             ],
             over: None,
         },
-        moved: None,
+        // Item 5610: 21762 -> whole, a detour is placed by the order's stored offset: the Transport Freighter 2/63's near node `to_y` ours 11412, theirs 11316 (docs/RECGAME.md §246).
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run2931: row 2034
     Some(super::held_out::FirstScore {

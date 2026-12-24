@@ -820,7 +820,7 @@ invariant — 17 of the 79 carry a blocker's position, which is
 | `last_x, last_y` | the position at which the last straight-line plan was made (`find_path` after a successful detour); −1 when a fresh target is taken; a stack top equal to `last` (and not final) is popped before re-planning. |
 | `coll_x, coll_y` | **the refused step point**, not the blocker's (run10 frame 123) and not `astar_path`'s: `detect_unit_collision@00617060` writes it. `do_move` re-probes it every other frame while a search runs. `docs/COLLISION.md` §4.3. |
 | `orig_x, orig_y` | the un-snapped point the caller asked for (`action_move_near` passes the click, `add_move_order` −1, −1). Not reset by `clear`. Replayed to (§31). |
-| `off_x, off_y` | `x mod 0x300`, `y mod 0x300` — the destination's offset inside its world cell; `go_around_building` and `find_tpath` use `off % 0xc0` (inside the *tile*) to place detour waypoints off-centre. |
+| `off_x, off_y` | `x mod 0x300`, `y mod 0x300`, truncating (−120 is −120; `docs/RECGAME.md` §246) — the destination's offset inside its world cell; `go_around_building` and `find_tpath` use `off % 0xc0` (inside the *tile*) to place detour waypoints off-centre. |
 
 `ExploreToOrder`, `FleeToOrder`, `AttackToOrder` are `MoveOrder` with no extra
 fields; their `log_data` opens their own block and delegates. `do_job` sends
@@ -1221,7 +1221,7 @@ The pushes, bottom first, are one or three:
 
 Every one of them is placed at `tile*0xc0 + 0x30 + (off % 0xc0) / 2` rather
 than the tile centre `tile*0xc0 + 0x60`, from the order's own `off_x/off_y`
-(§4.1) — so a formation's units do not all aim at the same point.
+(§4.1), signed — so a formation's units do not all aim at the same point.
 
 Giving up is `mo->dest = 0; unit_masks &= ~8; path_recursion = 10`.
 

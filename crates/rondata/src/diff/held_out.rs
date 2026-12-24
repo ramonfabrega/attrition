@@ -21241,6 +21241,51 @@ pub(crate) mod tests {
         );
     }
 
+    /// **Row 2033's Transport Freighter lays its detour by its order's own
+    /// offset** (item 5610, `docs/RECGAME.md` §246): on 21,762 who 2's unit
+    /// slot 5860, ordered to (7800, -120), drops an 18-node path for two, the
+    /// near one at (17004, 11316). Every line of run2943's ranges to 22,012:
+    /// red with the offset taken from `dest` by `rem_euclid`, at 11412.
+    #[test]
+    fn row_2033_s_detour_reads_its_order_s_signed_offset_on_run2943_s_ranges() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let home = std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default());
+        let (Some(rcx), _) = paths(&super::super::held_fortieth::FORTIETH, 1) else {
+            eprintln!("skipping: row 2033's recording is missing");
+            return;
+        };
+        let Some(ranges) =
+            crate::testenv::experiment(&home.join("ron-golden/run2943/map-20"), "rontrace.ranges")
+        else {
+            eprintln!("skipping: run2943's ranges record is missing");
+            return;
+        };
+        let mut said = Vec::new();
+        let window = crate::checksum::playback::Window {
+            lo: 21_760,
+            hi: 22_012,
+            record: None,
+            all: false,
+        };
+        let differing = crate::checksum::playback::print_ranges(
+            inst.root(),
+            &rcx,
+            &ranges,
+            &window,
+            &mut |line| said.push(line),
+        )
+        .expect("the window is walked");
+        assert_eq!(differing, 0, "{said:#?}");
+        assert!(
+            !said
+                .iter()
+                .any(|l| l.contains("holds no set") || l.contains("overflowed")),
+            "a state of the window has no set"
+        );
+    }
+
     /// Game `k`'s units line on `state`, ours against the ranges take
     /// `run`'s, every range byte for byte; returns theirs' range `range`.
     fn units_ranges_agree(k: usize, run: &str, state: i64, range: usize) -> Option<Vec<u8>> {
@@ -25439,9 +25484,9 @@ pub(crate) const FIFTH: Battery = Battery {
 /// counts it: who 6's `6/2000` a Large City on 1348, who 7's food cap 1232
 /// on 1663, the world's cells round `3/2000` on 1683), all eight pinned as
 /// found by the pass of 2026-12-22.
-/// The fortieth joined when item 5609 took row 2032 past its first parting (the
-/// Modern age hands an American a Bomber at each finished Airbase: who 2's `2/90`
-/// and `2/94` on 9,308), all eight pinned as found by the pass of 2026-12-24.
+/// The fortieth joined when item 5610 made row 2033 whole (a detour's points are
+/// placed by the order's stored offset), all eight pinned as found by the pass of
+/// 2026-12-24.
 #[cfg(test)]
 pub(crate) const SPENT: &[&Battery] = &[
     &FIRST,
