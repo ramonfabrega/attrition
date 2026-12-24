@@ -2794,14 +2794,14 @@ fn an_unfinished_building_draws_its_progress_line_and_bar() {
     };
     world.run_to(3295);
     let c = crate::world::CONSOLE;
-    let names = world.names.builds.clone();
+    let names = world.names.clone();
     let sim = world.runner.sim();
     let at = sim
         .buildings
         .iter()
         .position(|b| b.owner == c && b.index == 2005 && b.health > 0)
         .expect("the Library");
-    assert_eq!(names[sim.buildings[at].ty.unwrap()], "Library");
+    assert_eq!(names.builds[sim.buildings[at].ty.unwrap()], "Library");
     // Finished: no progress line.
     assert_eq!(
         super::build_progress(sim, crate::world::CONSOLE, &names, &sim.buildings[at]),

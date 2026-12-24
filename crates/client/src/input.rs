@@ -1366,6 +1366,9 @@ pub enum Event {
     /// is `UnitOut::issue_come_out@00607be0`, command `0x31` with no
     /// group. The HUD's alone.
     ComeOut(usize),
+    /// A right click on the garrison's button for a type, by its
+    /// `TypeIndex` (item 5608, §140.2): each of the type inside.
+    ComeOutAll(i32),
     /// A press on the selection's stance button (item 4282,
     /// `docs/CLIENT_INPUT.md` §27): `Options::exec@007188c0` case `0x11`,
     /// `Options::do_stance@00721480(-1)`, which writes the selection's
@@ -1506,22 +1509,6 @@ pub fn city_panel(scene: &Scene, player: u8, selection: &[ObjId]) -> bool {
         .buildings
         .iter()
         .any(|b| b.id == *id && b.owner == player && b.city)
-}
-
-/// **The queue the selection's panel shows** (item 4265,
-/// `docs/CLIENT_INPUT.md` §19): one building of `player`'s own, finished,
-/// and the live entries of its production queue (`BuildData::queued`), one
-/// queue button each; 0 for anything else. Ours: the panel's other rows
-/// and a selection of several buildings are not drawn.
-pub fn queue_panel(scene: &Scene, player: u8, selection: &[ObjId]) -> usize {
-    let [id] = selection else {
-        return 0;
-    };
-    scene
-        .buildings
-        .iter()
-        .find(|b| b.id == *id && b.owner == player && b.active)
-        .map_or(0, |b| b.queued)
 }
 
 /// **The city the selection can rename** (item 4268,
@@ -7029,6 +7016,7 @@ impl Input {
             | Event::Garrison
             | Event::Infinite
             | Event::ComeOut(_)
+            | Event::ComeOutAll(_)
             | Event::Stance
             | Event::StanceTo(_)
             | Event::Form(_)
@@ -7708,6 +7696,15 @@ impl Input {
                 }
                 let g = *garrisoned(view.scene, self.player, &self.selection).get(k)?;
                 Some((frame, play, vec![come_out(&g)]))
+            }
+            Event::ComeOutAll(ty) => {
+                if !self.building || self.line.is_some() {
+                    return None;
+                }
+                let inside = garrisoned(view.scene, self.player, &self.selection);
+                let of = inside.iter().filter(|g| g.type_index == ty);
+                let cmds: Vec<Command> = of.map(come_out).collect();
+                (!cmds.is_empty()).then_some((frame, play, cmds))
             }
             Event::Garrison => {
                 // `do_garrison`: a selection that can act and is not of
@@ -8733,6 +8730,39 @@ pub(crate) mod tests {
         mint_beside(events, foreign, true, through)
     }
 
+    /// **The selected building's queue and garrison as cells** at
+    /// [`HUD_SIZE`] under an open bar (item 5608): the window's own are
+    /// [`crate::frame::buttons::laid`]'s, whose places a driven test holds
+    /// these to. No walk here has the frame's art.
+    pub(crate) fn panel_cells(input: &Input, scene: &Scene) -> Vec<crate::hud::Cell> {
+        use crate::frame::{buttons::Act, queue};
+        let [id] = input.selection[..] else {
+            return Vec::new();
+        };
+        let b = scene.buildings.iter().find(|b| b.id == id);
+        let Some(b) = b.filter(|b| b.owner == input.player && b.active) else {
+            return Vec::new();
+        };
+        let at = |(x, y): (i32, i32), s: (i32, i32, i32, i32)| crate::hud::Rect {
+            x: x + s.0,
+            y: y + s.1,
+            w: s.2 - s.0,
+            h: s.3 - s.1,
+        };
+        let queued = queue::queue(&vec![0; b.queued], false, false, false);
+        let queued = queued.into_iter().map(|q| {
+            let corner = if q.slot == 0 { (658, 918) } else { (655, 917) };
+            Act::Cancel(q.slot).cell(at(corner, q.span))
+        });
+        let types = garrisoned(scene, input.player, &input.selection);
+        let types: Vec<i32> = types.iter().map(|g| g.type_index).collect();
+        let inside = queue::garrison(&types, (936, 158), false, false);
+        let inside = inside
+            .into_iter()
+            .map(|g| Act::Out(g.units[0], None).cell(at((953, 917), g.span)));
+        queued.chain(inside).collect()
+    }
+
     fn mint_beside(
         events: Vec<Scripted>,
         foreign: &[Order],
@@ -8764,9 +8794,10 @@ pub(crate) mod tests {
             // target (item 4202).
             let (scene, terrain) = (r.scene(Some(input.player)), r.terrain());
             let c = camera(at);
+            let cells = panel_cells(&input, &scene);
             let v = View {
                 sim: with_sim.then(|| r.sim()),
-                cells: &[],
+                cells: &cells,
                 ..view(&c, &scene, &terrain)
             };
             if let Some(order) = through(&mut input, frame, ev, &v) {
@@ -10126,9 +10157,9 @@ pub(crate) mod tests {
     const CITY_GATHERED_RCX_BYTES: usize = 59_546;
 
     /// **The cancel's button** (item 4265, `docs/CLIENT_INPUT.md` §19): on
-    /// [`script::UNQUEUE_FRAME`] the capital's queue row at [`HUD_SIZE`]
-    /// holds one button, CANCEL 1, here.
-    const UNQUEUE_AT: (i32, i32) = (1822, 1010);
+    /// [`script::UNQUEUE_FRAME`] the capital's queue at [`HUD_SIZE`]
+    /// is one button, the progress one (§140.1), its centre here.
+    const UNQUEUE_AT: (i32, i32) = (824, 973);
 
     /// The city-gathered events and the cancel's one: the capital is still
     /// selected from the gather, so a press on its first queue button.
@@ -10176,9 +10207,9 @@ pub(crate) mod tests {
             let mut input = Input::new(0);
             input.selection = vec![id];
             input.building = true;
-            let row: Vec<(String, (i32, i32))> = crate::hud::queue_menu(&input, &scene, HUD_SIZE)
+            let row: Vec<_> = panel_cells(&input, &scene)
                 .iter()
-                .map(|b| (b.label(), b.rect.centre()))
+                .map(|c| (c.event(), c.rect.centre()))
                 .collect();
             println!(
                 "UNQUEUE STAGE0 f{} active {} queued {} uid {} row {row:?}",
@@ -10189,7 +10220,7 @@ pub(crate) mod tests {
             );
             assert!(b.active);
             assert_eq!((b.queued, b.uid), (1, 0));
-            assert_eq!(row, vec![("CANCEL 1".to_string(), UNQUEUE_AT)]);
+            assert_eq!(row, vec![(Some(Event::Unqueue(0)), UNQUEUE_AT)]);
         }
         drop(r);
 
@@ -10339,21 +10370,7 @@ pub(crate) mod tests {
             buildings: bs,
             ..Scene::default()
         };
-        let row = |s: &Scene, ids: &[i16]| {
-            let mut input = Input::new(0);
-            input.selection = ids.iter().map(|&o| ObjId { who: 0, o }).collect();
-            input.building = true;
-            crate::hud::queue_menu(&input, s, HUD_SIZE)
-                .iter()
-                .map(|b| b.slot)
-                .collect::<Vec<_>>()
-        };
         let three = scene(vec![queue_building(0, 2000, 3, 0)]);
-        assert_eq!(row(&three, &[2000]), vec![0, 1, 2]);
-        assert_eq!(
-            row(&scene(vec![queue_building(0, 2000, 0, 0)]), &[2000]),
-            Vec::<i32>::new()
-        );
         let cancel = |o: i32, slot: i32, uid: i16| Command::Unqueue {
             who: 0,
             o,
@@ -10366,13 +10383,15 @@ pub(crate) mod tests {
         );
         // Through the HUD: a press on the second button is slot 1.
         {
-            let v = view(&c, &three, &terrain);
             let mut input = Input::new(0);
             input.selection = vec![ObjId { who: 0, o: 2000 }];
             input.building = true;
-            let (x, y) = crate::hud::queue_menu(&input, &three, HUD_SIZE)[1]
-                .rect
-                .centre();
+            let cells = panel_cells(&input, &three);
+            let v = View {
+                cells: &cells,
+                ..view(&c, &three, &terrain)
+            };
+            let (x, y) = cells[1].rect.centre();
             let got = crate::hud::event(&mut input, HUD_SIZE, 7, Event::Press { x, y }, &v);
             assert_eq!(got.map(|o| o.2), Some(vec![cancel(2000, 1, 0)]));
         }
@@ -10390,8 +10409,6 @@ pub(crate) mod tests {
             Some(vec![cancel(2006, 0, 6), cancel(2000, 0, 0)])
         );
         assert_eq!(mint(&two, &[2008], true, 0), None);
-        assert_eq!(row(&two, &[2008]), Vec::<i32>::new());
-        assert_eq!(row(&two, &[2000, 2006]), Vec::<i32>::new());
         // Another slot's building, a unit selection, an empty scene.
         let theirs = scene(vec![queue_building(1, 2000, 1, 0)]);
         assert_eq!(mint(&theirs, &[2000], true, 0), None);
@@ -15605,10 +15622,14 @@ pub(crate) mod tests {
             input.building = building;
             input
         };
-        let menu = |input: &Input| crate::hud::come_out_menu(input, &scene, HUD_SIZE).len();
-        assert_eq!(menu(&sel(0, 2000, true)), 2, "two of its own inside");
-        assert_eq!(menu(&sel(1, 2001, true)), 0, "another slot's building");
-        assert_eq!(menu(&sel(0, 3, false)), 0, "a unit selection");
+        let all = sel(0, 2000, true).event(9, Event::ComeOutAll(50), &v);
+        let who = |c: &Command| match c {
+            Command::ComeOut { o, .. } => *o,
+            c => panic!("{c:?}"),
+        };
+        let out: Option<Vec<i32>> = all.map(|o| o.2.iter().map(who).collect());
+        assert_eq!(out, Some(vec![3, 4]), "a type's right click");
+        assert_eq!(sel(0, 2000, true).event(9, Event::ComeOutAll(51), &v), None);
         let got = sel(0, 2000, true).event(9, Event::ComeOut(1), &v).unwrap();
         assert_eq!(
             got.2,
@@ -15711,9 +15732,9 @@ pub(crate) mod tests {
     /// **The come-out's pixels** (item 4280, `docs/CLIENT_INPUT.md` §26),
     /// stage 0 on [`script::COME_OUT_FRAME`] at the opening camera: the
     /// capital, and the icon of [`script::GARRISON_CITIZEN`] inside it
-    /// ([`crate::hud::come_out_menu`]).
+    /// ([`panel_cells`]).
     const COME_OUT_CAPITAL_AT: (i32, i32) = (1127, 521);
-    const COME_OUT_ICON_AT: (i32, i32) = (1822, 922);
+    const COME_OUT_ICON_AT: (i32, i32) = (978, 932);
 
     /// The buildmasked events, then a press on the capital and on the
     /// Citizen's icon on [`script::COME_OUT_FRAME`].
@@ -15767,14 +15788,15 @@ pub(crate) mod tests {
             input.selection = vec![cid];
             input.building = true;
             let inside = garrisoned(&scene, 0, &input.selection);
-            let icons = crate::hud::come_out_menu(&input, &scene, HUD_SIZE);
+            let mut icons = panel_cells(&input, &scene);
+            icons.retain(|c| matches!(c.event(), Some(Event::ComeOut(_))));
             println!(
                 "COME_OUT STAGE0 f{} capital pixel {:?} inside {inside:?} icons {:?}",
                 r.frame(),
                 v.pixel(b.pos.x, b.pos.y, b.z),
                 icons
                     .iter()
-                    .map(|(k, r)| (*k, r.centre()))
+                    .map(|c| (c.event(), c.rect.centre()))
                     .collect::<Vec<_>>(),
             );
             assert_eq!(v.pixel(b.pos.x, b.pos.y, b.z), COME_OUT_CAPITAL_AT);
@@ -15783,7 +15805,7 @@ pub(crate) mod tests {
                 .position(|g| g.o == script::GARRISON_CITIZEN)
                 .unwrap();
             assert_eq!(inside[k].uid as i16, script::COME_OUT_UID);
-            assert_eq!(icons[k].1.centre(), COME_OUT_ICON_AT);
+            assert_eq!(icons[k].rect.centre(), COME_OUT_ICON_AT);
         }
         drop(r);
 

@@ -346,6 +346,12 @@ impl Progress {
         p
     }
 
+    /// The line with `XXX%` for its figure, whose width chooses its face.
+    pub fn probe(&self) -> String {
+        let msg = self.line.rsplit_once(' ').map_or("", |(m, _)| m);
+        format!("{msg} XXX%")
+    }
+
     /// `(int)(progress_percent * 100.0)`.
     pub fn percent(&self) -> i64 {
         self.done * 100 / self.of
@@ -578,14 +584,14 @@ impl SelectedLayout {
         })
     }
 
-    /// **The progress bar's pieces** at `at` (item 4986):
+    /// **The progress bar's pieces** over `bar` at `at` (item 4986):
     /// `draw_progress@00823080` adds `progress_bar0`'s first `filled`
     /// columns over the bar's first `filled`, then `progress_bar1` from its
     /// own column `filled` to its right edge over the rest, each through
     /// `IFaceRenderManager::add_smooth` in `WHITE`. The textures are 153
     /// wide and the bar 135, so the second is squeezed.
-    pub fn progress_pieces(&self, at: (i32, i32), p: &Progress) -> Vec<Piece> {
-        let (l, t, r, b) = self.progress_bar;
+    pub fn progress_pieces(&self, bar: Span, at: (i32, i32), p: &Progress) -> Vec<Piece> {
+        let (l, t, r, b) = bar;
         let f = p.filled(r - l);
         let [c0, c1] = self.progress_tex;
         let fu = usize::try_from(f).unwrap_or(0);

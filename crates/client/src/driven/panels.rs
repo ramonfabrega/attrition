@@ -40,7 +40,10 @@ fn city(closed: bool) -> Option<Driver> {
     ];
     let d = stood_with(&packet, &orders)?;
     let sim = d.app.world.runner.sim();
-    let b = sim.buildings.iter().find(|b| b.owner == 0 && b.index == CAPITAL);
+    let b = sim
+        .buildings
+        .iter()
+        .find(|b| b.owner == 0 && b.index == CAPITAL);
     let b = b.expect("the capital");
     let held: Vec<i16> = b.garrison.iter().map(|&u| sim.units[u].index).collect();
     println!("queued {:?} inside {held:?}", b.queue.items);
@@ -48,36 +51,93 @@ fn city(closed: bool) -> Option<Driver> {
     Some(d)
 }
 
-/// The areas on the screen, by the bar: the queue's buttons and its line,
-/// then the garrison's four. A closed bar's stand over the world, so each
-/// of its rectangles is a button's or the line's own.
-const OPEN: [(&str, Corners); 2] = [
-    ("the queue", (791, 939, 949, 1041)),
-    ("the garrison", (953, 917, 1159, 947)),
-];
-
-/// `[pixels, within two levels]` of ours over each of `rects` against the
-/// photograph `name`.
-fn against(d: &Driver, name: &str, rects: &[(&str, Corners)]) -> Option<Vec<[usize; 2]>> {
+/// Every button of the two panels, its bounds and `[pixels, within two
+/// levels]` of what ours draws against the photograph `name`: `base` is the
+/// bar under them, where one stands.
+fn against(d: &Driver, name: &str) -> Option<Vec<(String, [usize; 2])>> {
     let photo = frame::tests::photo_named("2026-12-23-item-5605", name)?;
-    let art = frame::console_frame(&d.app.world, 0).expect("the art");
-    let panel = frame::selected_panel(&d.app.world, &d.app.input.selection);
-    let (t, at) = art.right_side(SIZE, panel).expect("it composes");
+    let (world, input) = (&d.app.world, &d.app.input);
+    let (over, at) = frame::buttons::compose(world, input, SIZE).expect("it composes");
     let mut v = Vec::new();
-    for (what, r) in rects {
-        let (n, near) = frame::tests::within_two(&photo, &t, at, &[*r]);
-        println!("{name} {what}: {near} of {n}");
-        v.push([n, near]);
+    let mut row = |what: String, t: &selection::Texels, at, r: Corners| {
+        let (n, near) = frame::tests::within_two(&photo, t, at, &[r]);
+        println!("{name} {what} {r:?}: {near} of {n}");
+        v.push((what, [n, near]));
+    };
+    for b in frame::buttons::laid(world, input, SIZE) {
+        let r = b.rect;
+        let r = (r.x, r.y, r.x + r.w, r.y + r.h);
+        row(format!("{:?}", b.act), &over, at, r);
+    }
+    if !input.bar_closed {
+        let art = frame::console_frame(world, 0).expect("the art");
+        let panel = frame::selected_panel(world, &input.selection);
+        let (t, at) = art.right_side(SIZE, panel).expect("it composes");
+        row("the line".into(), &t, at, (791, 939, 949, 954));
+        row("the bar".into(), &t, at, (791, 994, 931, 1007));
+    } else {
+        row("the bar".into(), &over, at, (419, 1067, 554, 1076));
     }
     Some(v)
 }
 
+/// The open bar's, whole.
 #[test]
 fn a_city_s_queue_and_garrison_are_the_photograph_s() {
-    let Some(d) = city(false) else {
-        return;
-    };
-    if let Some(v) = against(&d, "run2939-1200", &OPEN) {
-        assert!(v.iter().all(|[n, near]| n == near), "{v:?}");
+    for (closed, name) in [(false, "run2939-1200"), (true, "run2940-1200")] {
+        let Some(d) = city(closed) else {
+            return;
+        };
+        let Some(v) = against(&d, name) else {
+            return;
+        };
+        let apart: Vec<_> = v.iter().filter(|(_, [n, near])| n != near).collect();
+        assert_eq!(
+            (v.len(), apart),
+            (if closed { 10 } else { 11 }, vec![]),
+            "{name}"
+        );
+    }
+}
+
+/// **Every button takes its click**, under either bar: the cancel of each
+/// slot queued, the infinite queue's mask, and each of the four out.
+#[test]
+fn a_city_s_queue_and_garrison_are_pressed() {
+    for closed in [false, true] {
+        let Some(mut d) = city(closed) else {
+            return;
+        };
+        let laid = frame::buttons::laid(&d.app.world, &d.app.input, SIZE);
+        assert_eq!(laid.len(), 9);
+        if !closed {
+            // The scripts' cells are these, but for the infinite queue's.
+            let scene = d.app.world.runner.scene(Some(0));
+            let mut ours: Vec<_> = laid.iter().map(|b| b.act.cell(b.rect)).collect();
+            ours.remove(4);
+            assert_eq!(input::tests::panel_cells(&d.app.input, &scene), ours);
+        }
+        for (i, b) in laid.iter().enumerate() {
+            let (x, y) = b.rect.centre();
+            assert_eq!(d.app.hit_test((x, y)), MouseWindow::Button(b.rect));
+            let had = d.app.minted.len();
+            d.click(MouseButton::Right, x, y);
+            assert_eq!(d.app.minted.len(), had, "no type's button here");
+            d.click(MouseButton::Left, x, y);
+            let [(_, 0, cmds)] = &d.app.minted[had..] else {
+                panic!("{i}: {:?}", &d.app.minted[had..]);
+            };
+            match (i, cmds.last()) {
+                (0..4, Some(Command::Unqueue { o, unit, .. })) => {
+                    assert_eq!((*o, *unit), (2000, i as i32));
+                }
+                (4, Some(Command::Buildmask { mask: 0x40, set: 1 })) => {}
+                (5.., Some(Command::ComeOut { who: 0, o, .. })) => {
+                    // The chain's order, which is not the order's own.
+                    assert_eq!(*o, [1, 7, 2, 6][i - 5]);
+                }
+                other => panic!("{other:?}"),
+            }
+        }
     }
 }

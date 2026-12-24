@@ -268,6 +268,11 @@ fn build_live(
                 hud.is_some_and(|input| frame::idle_lit(world, input.player)),
             ));
         }
+        // Item 5608: a building's queue and garrison, over the bar or, with
+        // it closed, over the world.
+        if let Some(input) = hud {
+            minimap.extend(frame::button_layers(world, input, screen));
+        }
         // Item 5566: the score list above the bar's right end.
         if let Some(input) = hud {
             let at = (size.0 as i32, size.1 as i32);
