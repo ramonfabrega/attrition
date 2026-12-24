@@ -24,11 +24,16 @@ fn quarter_of(c: Cell) -> Pos {
 /// Two players on a strip of land. Player 1 holds a city at one end and enough
 /// attrition tech to make its border bite; player 0 has the units.
 fn skirmish(tech_steps: usize) -> Sim {
+    skirmish_of(tech_steps, 2)
+}
+
+/// [`skirmish`] with `players` seats, the others with nothing.
+fn skirmish_of(tech_steps: usize, players: usize) -> Sim {
     let t = Tuning::RON;
     let mut world = World::new(24, 1);
     world.fill_region(Terrain::Land, Cell::new(0, 0), Cell::new(23, 0));
 
-    let mut sim = Sim::new(t, world, 2);
+    let mut sim = Sim::new(t, world, players);
     let borders = PlayerBorders::new(
         &t,
         0,
@@ -491,6 +496,43 @@ fn the_units_line_carries_the_attrition_period_s_two_bits() {
     run(&mut sim, 32);
     assert_eq!(sim.units[0].attrition, 0);
     assert_eq!(masks(&sim), 0, "no period");
+}
+
+/// **Under the assassin's rule every rival's ground but the target's bleeds
+/// by the assassin's period** (`Unit::process_attrition@005e11a0:265`-`:291`,
+/// item 5607, `docs/RECGAME.md` §244.1). The original run on run2906's packet
+/// (`tools/recomp/assassin_readers.py`): at war under style 2, `0x400080` and
+/// 8 on the ground of each leader but the unit owner's target, and 4 for an
+/// aircraft; on the target's, and on any ground under style 1, the war arm's.
+#[test]
+fn the_assassin_s_period_bleeds_off_every_ground_but_the_target_s() {
+    use crate::territory::attrition::Domain;
+    const T_ASSASSIN: i32 = Tuning::RON.assassin_attrition;
+    let bled = |style: i32, list: [usize; 8], domain: Domain| {
+        // A third seat, so that a target can be another than the ground's.
+        let mut sim = skirmish_of(1, 3);
+        sim.ai.lobby.team_style = style;
+        sim.ai.lobby.start_list = list;
+        let mut u = Unit::new(0, 0, centre_of(Cell::new(15, 0)), 1000);
+        u.kind.domain = domain;
+        sim.add_unit(u);
+        run(&mut sim, 40);
+        let b = sim.unit_record_bytes(0);
+        let mark = u32::from_le_bytes([b[32], b[33], b[34], b[35]]) & 0x0040_0080;
+        (sim.leader_target(0), sim.units[0].attrition, mark)
+    };
+    let hunts_1 = [0, 1, 2, 3, 4, 5, 6, 7];
+    let hunts_2 = [0, 2, 1, 3, 4, 5, 6, 7];
+    let war = bled(1, hunts_2, Domain::Land);
+    assert!(war.1 > T_ASSASSIN && war.2 == 0x80, "{war:?}");
+    assert_eq!(bled(2, hunts_1, Domain::Land), (1, war.1, 0x80));
+    assert_eq!(bled(2, hunts_2, Domain::Land), (2, T_ASSASSIN, 0x0040_0080));
+    assert_eq!(bled(2, hunts_1, Domain::Air), (1, 0, 0));
+    assert_eq!(
+        bled(2, hunts_2, Domain::Air),
+        (2, T_ASSASSIN / 2, 0x0040_0080)
+    );
+    assert_eq!(bled(2, hunts_2, Domain::Sea), (2, 0, 0));
 }
 
 #[test]

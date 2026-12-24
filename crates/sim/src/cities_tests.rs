@@ -15552,6 +15552,54 @@ fn a_wide_fort_s_city_radius_is_read_at_the_cell_s_centre() {
     );
 }
 
+/// **Under the assassin's rule a Fort's cell weighs 16 for the target's
+/// runner-up claim and 4 for another's** (`Leader::produce_building@006e1400:553`,
+/// `006e21fb`-`006e222e`; item 5607, `docs/RECGAME.md` §244.3). The original
+/// run on run2906's packet (`tools/recomp/assassin_readers.py`): 16 where the
+/// byte `+0x10` is the leader's target, 4 for every other rival's and for a
+/// −2, 8 for all of them under style 1.
+#[test]
+fn a_fort_s_cell_weighs_sixteen_for_the_target_s_claim() {
+    let mut sim = world_sim();
+    let t = install_types(&mut sim);
+    let (b0, c0) = city_at(&mut sim, &t, 0, 32, 32);
+    sim.frame = 100;
+    sim.territory.players.resize_with(3, Default::default);
+    sim.leaders.defeated.resize(3, false);
+    let list = |sim: &mut Sim| {
+        crate::ai::ai_place::compares::start();
+        sim.produce_building(0, t.fort, b0, Some(c0), false);
+        crate::ai::ai_place::compares::take().expect("armed")
+    };
+    let &(x, y, _) = list(&mut sim.clone()).first().expect("a cell");
+    let at = Cell::new(x, y);
+    let mut d = sim.world.cell_data(at);
+    // The value's own term, `0xff - val`, is out of the way.
+    d.val = 0xff;
+    sim.world.set_cell_data(at, d);
+    let scored = |style: i32, target: usize, second: Owner| {
+        let mut s = sim.clone();
+        let first = s.world.owner(at);
+        s.world.set_owner(at, first, second);
+        s.ai.lobby.team_style = style;
+        s.ai.lobby.start_list = [0, target, 3 - target, 3, 4, 5, 6, 7];
+        assert_eq!(s.leader_target(0) as usize, target);
+        let l = list(&mut s);
+        assert_eq!((l[0].0, l[0].1), (x, y), "the same first cell");
+        l[0].2
+    };
+    let one = scored(1, 1, Owner::Player(1)) / 8;
+    assert!(one > 0);
+    for target in [1, 2] {
+        let (hunted, other) = (target as Player, 3 - target as Player);
+        assert_eq!(scored(2, target, Owner::Player(hunted)), one * 16);
+        assert_eq!(scored(2, target, Owner::Player(other)), one * 4);
+        assert_eq!(scored(2, target, Owner::Ambiguous), one * 4, "a -2");
+        assert_eq!(scored(1, target, Owner::Player(hunted)), one * 8);
+        assert_eq!(scored(1, target, Owner::Player(other)), one * 8);
+    }
+}
+
 /// **A runner-up claim of −2 is a foreign one to a Fort** (item 4987,
 /// `docs/RECGAME.md` §17.4). The Fort arm halves a cell whose `+0x10` byte
 /// is the leader's own or −1 and asks `LeaderData::is_ally` otherwise

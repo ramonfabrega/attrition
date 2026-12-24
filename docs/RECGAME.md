@@ -19105,7 +19105,7 @@ building strikes any marked unit for double, on land or off it. No diff here nam
 | row 2025 | 7,828 | 9,181 | `units` |
 
 **What is not established**: step 14's other arm, a ship under `team_style` 2 struck by a leader other than its owner's
-target. No capture plays that style; `target_side` counts it as the seam `assassin_ship_undoubled`.
+target. ~~No capture plays that style; `target_side` counts it as a seam~~: run and built, §244.4.
 
 ## 227. The newest of a line is past an upgrade the leader cannot have: row 2031 of the thirty-ninth
 
@@ -19582,17 +19582,17 @@ the Huge map (90 by 90) with eight seats and `VICTORY` 0, held against `VICTORY`
 
 `LeaderData::get_target@006da000` names each leader's one target: the next living seat of `Game::start_list`. The original
 reads it at eight places a game's state can show, in seven functions. Each row is one reading of the export, but where §243 says it ran.
-*Amended by item 5606: the column "ours" is as it stands after §243, and three readers of seven are built.*
+*Amended by items 5606 and 5607: the column "ours" is as it stands after §244, and the seven readers are built.*
 
 | the original | what it does | ours |
 |---|---|---|
 | `Build::process@0061edf0:566` | **every frame** (item 5594 read every 200) a capital takes the `ever_seen` bit of the leader whose target its owner is | built: `Sim::show_capital_to_hunter` (§243.2) |
-| `Unit::process_attrition@005e11a0` | on the ground of an enemy who is not one's target: the mark `0x400080` and `assassin_attrition` as the period | `territory/upkeep.rs`: `assassin: false` |
+| `Unit::process_attrition@005e11a0` | on the ground of an enemy who is not one's target: the mark `0x400080` and `assassin_attrition` as the period | built (§244.1) |
 | `Leader::compute_site_stats@006cd040:134`, `:469` | the 5×5 counts its target's ground alone; a leader of two cities or more weighs its target's capitals alone | built (§243.3) |
-| `PathFinder::calc_cost@00684e50:435` | an army's or a worker's step into ground of one who is neither itself nor its target costs 5,000 more | `movement/path.rs`: the peace arm alone |
-| `Leader::produce_building@006e1400:553` | a cell of the target's scores 16 times over, another rival's 4 | `ai/ai_place.rs`: always 4 |
+| `PathFinder::calc_cost@00684e50:435` | an army's or a worker's step into ground of one who is neither itself nor its target costs 5,000 more | built (§244.2) |
+| `Leader::produce_building@006e1400:553` | a cell of the target's scores 16 times over, another rival's 4 | built (§244.3) |
 | `Army::find_target@006f69b0:169` | an army goes to its leader's target or to an ally | built: the list it reads is kept (§243.1, §243.4) |
-| `ObjectData::get_damage@00644130:275` | a ship struck by another than its owner's target takes double | the seam `assassin_ship_undoubled` |
+| `ObjectData::get_damage@00644130:275` | a ship struck by another than its owner's target takes double | built (§244.4) |
 
 **The first gap was one arm on both rows, on `builds`, at state 1** (§243.2; item 5594 left state 1 or 201 open, by its reading of
 the phase). It is built. The frames below are ours' first chance of each, by a probe on the walks (reverted
@@ -19611,8 +19611,8 @@ whole), with each row's own `start_list`:
 
 | row | packages beyond the building human's | ours' end |
 |---|---|---|
-| 2032, 2035, 2036, 2037 | 695, 751, 849, 711 | not over at 24,000, nobody defeated |
-| 2033 | 758 | 15,162 since item 5606 (not over before it): slots 3 and 7 win by the wonder; the human among the losers |
+| 2032, 2035, 2036, 2037 | 689 (695 before item 5607), 751, 849, 711 | not over at 24,000, nobody defeated |
+| 2033 | 771 (758 before item 5607) | not over at 24,000, nobody defeated; at 15,162 by the wonder under item 5606 alone |
 | 2034 | 775 | 11,188: slots 3 to 5, one team, win by the wonder (type 1); the human among the losers |
 | 2038 | 720 | 13,335: slots 6 and 7 win by the wonder; the human among the losers |
 | 2039 | 711 | 11,039: slots 6 and 7 win by the wonder; the human among the losers |
@@ -19648,7 +19648,7 @@ A dash is a kind the rule never sent there.
 | `siege_attack` | the siege attacks, the rest guards; the siege walks up, the rest guards; the whole group attacks; the siege attacks alone | 23, 3, 0, 0 | 17, 0, 0, 0 | 6, 0, 0, 0 | 16, 3, 3, 1 | 23, 3, 0, 0 | 16, 0, 0, 0 | 10, 0, 0, 0 | 3, 6, 0, 0 |
 
 The files were minted ahead of item 5599, whose landing moved the arms of rows 2032 and 2035 (the table is after it) and no end. The stream skipped no package of the eight then. **Columns 2032 and 2033 are the walk before item 5606**,
-which moved both: `FORTIETH_ARMS` has them as they stand, and row 2032's stream skips one `attack_ground` (§243.5). `FORTIETH_MLRS` names the `siege_attack`s that hold an MLRS, on rows 2034 and 2035.
+which moved both, as item 5607 did again: both files are its mint (§244.5), and `FORTIETH_ARMS` has their arms as they stand. `FORTIETH_MLRS` names the `siege_attack`s that hold an MLRS, on rows 2034 and 2035.
 
 ### 239.5 What is not established
 
@@ -19830,20 +19830,63 @@ It spells the walk out itself, and ours is that walk (`army/target_gate.rs`), so
 
 ### 243.5 What is not established
 
-- **Four readers are not built, and each is one reading**: `Unit::process_attrition@005e11a0:265`,
-  `PathFinder::calc_cost@00684e50:435`, `Leader::produce_building@006e1400:553` and `ObjectData::get_damage@00644130:275`. The ledger's
-  A-20 row on attrition stands.
-- **Row 2032's file has a package our stream skips**, one `attack_ground` (`FORTIETH_SKIPS`). It was written against the walk before this item. Each reader left can move
-  the walk again, so the file is to be minted after the last of them.
+- ~~Four readers are not built~~: run and built, §244.
+- ~~Row 2032's file has a package our stream skips~~: minted again after the last reader, and row 2033's with it (§244.5).
 - What the original does on either row.
 - 5606a: whose names the assassin's lines of `IFaceMainBase::draw_timers@0080b060` say.
 
-## 244. Reserved for the next item on the parity track
+## 244. The assassin's rule: the last four readers of the target (item 5607)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+*Item 5607, 2026-12-23. No capture. Each function was run whole on a packet already on disk by
+`tools/recomp/assassin_readers.py`, with every two leaders poked to war and `team_style` poked to 1 and to 2: run2906's, whose
+ring of targets is 1 0 3 2 5 4 7 6, and run2365's for the ships, whose ring is 4 7 6 1 0 3 2 5.*
+
+Each reader asks `LeaderData::get_target` (§243.1) under `team_style` 2 alone, and ours asks `Sim::leader_target`.
+
+| reader | run | under style 1 | under style 2 |
+|---|---|---|---|
+| `Unit::process_attrition@005e11a0` | 192 | the war arm's mark and period, or none | `0x400080` and 8, an aircraft 4, off the target's ground |
+| `PathFinder::calc_cost@00684e50` | 108 | 32 | 5,032 off the target's ground |
+| `Leader::produce_building@006e1400` | 4 | the Fort's score × 8 | × 16 on the target's runner-up claim, × 4 on another's |
+| `ObjectData::get_damage@00644130` | 212 | a building of 0's on a ship of 3's: 7 | 17, and unchanged on the ship of one who hunts the attacker |
+
+### 244.1 `process_attrition`: the assassin's period
+
+At `:265`-`:291`, past every exemption and at war, the ground of one who is not the unit owner's target sets the mark and
+`ASSASSIN_ATTRITION`, halved for an aircraft. On the target's ground the war arm runs alone. The mark is `0x400000` as the peace arm's, so
+such a bleed takes no shelter and doubles a blow (§226).
+
+### 244.2 `calc_cost`: the wall round every leader but the target
+
+`:435`-`:442` (`6856fc`-`685765`) stands under the same guard as the peace arm: a world step of an army's or a worker's walk. It asks the cell's owner alone and
+no treaty. An unowned cell, the walker's own and its target's pay nothing, and neither does a walk that is no army's and no worker's.
+
+### 244.3 `produce_building`: the Fort by the target's border
+
+`6e21fb`-`6e222e`. The byte asked is the cell's runner-up claim, `+0x10`. A −2 is foreign (§17.4) and never the target, so it takes 4. The run
+leaves at the walk's end (`6e25dc`), since the placing after it reads memory no packet holds.
+
+### 244.4 `get_damage`: whose target is asked
+
+**The struck ship's leader's, against the attacker's owner** (`64486c`-`644887`: `get_target` on `leaders + who × 0x6eec`, `who` the argument, compared with
+`this +0x9`). So §239.3's words were right. On run2365's packet a building of 0's strikes the ship of 1, who hunts 0, for 8 under either style.
+A land unit's blow doubles on the same terms. A blow on a land unit does not change.
+
+### 244.5 Rows 2032 and 2033 are minted again
+
+With the four built, row 2033's old file skipped one `stop_spell` in ours, as row 2032's skipped one `attack_ground` since item 5606. Both are
+minted again from item 5594's drafts, as `item5607-row<RRRR>-24000.rcx`; the other six files stand. Played back, neither skips a
+package, and neither is over at 24,000.
+
+| row | packages | digest | SHA-256 |
+|---|---|---|---|
+| 2032 | 695 → 689 | `0xee4627c46f2b247e` | `d9c51e592f689ac6bc9cfb3007d23f051c2a61d54022c001169f3e28a0184dfe` |
+| 2033 | 758 → 771 | `0xd3d5f8d50fb287d2` | `1d8fdf48d2e75aefa4307ef0ba51fcb80427b9062b8d6ebda2fdec5b35f93953` |
+
+### 244.6 What is not established
+
+- What the original does on rows 2032 and 2033: neither is taken.
+- `Leader::produce_building` was run for one type, the Fort (443), and for two leaders.
 
 ## 245. Reserved for the next item on the parity track
 

@@ -464,13 +464,20 @@ impl Sim {
         let mutual_treaty = ground
             .player()
             .is_some_and(|o| o != unit.owner && self.is_ally(unit.owner, o));
+        // Check 13's other arm (`:265`–`:268`, item 5607, `docs/RECGAME.md`
+        // §244.1): under `team_style` 2 the ground of an enemy who is not
+        // the unit owner's target.
+        let assassin = self.ai.lobby.team_style == 2
+            && ground
+                .player()
+                .is_some_and(|o| self.leader_target(unit.owner) != o);
         let situation = crate::territory::attrition::Situation {
             ground,
             in_free_zone: false,
             mutual_treaty,
             at_war,
             in_war_grace: false,
-            assassin: false,
+            assassin,
             conquest_exempt: false,
         };
         crate::territory::attrition::process(

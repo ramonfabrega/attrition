@@ -1211,8 +1211,8 @@ pub struct Side {
     /// `unit_masks & 0x400000`, the peace arm of attrition's mark
     /// ([`crate::Unit::ignores_supply`]), which step 14 doubles (item 5572).
     pub mask_400000: bool,
-    /// Step 14's other arm: a ship under `team_style` 2 whose owner's target
-    /// is not the attacker. No writer: `target_side` counts it as a seam.
+    /// Step 14's other arm, for a ship: `team_style` is 2 and the owner's
+    /// target is not the attacker (item 5607). The step asks the domain.
     pub team_untargeted_ship: bool,
     /// The target's tile has the rocky terrain flag.
     pub rocky: bool,

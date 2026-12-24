@@ -138,8 +138,8 @@ pub(crate) const FORTIETH_PAGES: [LobbyPage; 8] = [
 
 /// **A lobby's row is `BREAK_ROW0 + k`**, `k` its place in
 /// [`FORTIETH_PAGES`]: the eight after the thirty-ninth's block at
-/// [`ORDER_ROW0`]. The row names a game's file (`item5594-row<RRRR>-24000.rcx`),
-/// its take's tag and its pin.
+/// [`ORDER_ROW0`]. The row names a game's file (`item5594-row<RRRR>-24000.rcx`;
+/// rows 2032's and 2033's are item 5607's), its take's tag and its pin.
 pub(crate) const BREAK_ROW0: usize = ORDER_ROW0 + 8;
 
 /// **The fortieth's rows**: [`BREAK_ROW0`] plus each lobby's place.
@@ -176,8 +176,9 @@ pub(crate) const FORTIETH_ROUND_LAST: i32 = SIXTEENTH_ROUND_LAST;
 /// re-pinned where a rule moves the walk.
 pub(crate) const FORTIETH_PREDICTED: [(i32, u8, u8, i32, i32); 8] = [
     (-1, 0b0000_0000, 0b0000_0000, -1, -1),
-    // Item 5606: not over before the assassin's target was asked.
-    (15_162, 0b1000_1000, 0b0111_0111, 1, 5),
+    // Item 5607: over at 15,162 with three of the assassin's readers built,
+    // and not over with the seven.
+    (-1, 0b0000_0000, 0b0000_0000, -1, -1),
     (11_188, 0b0011_1000, 0b1100_0111, 1, 5),
     (-1, 0b0000_0000, 0b0000_0000, -1, -1),
     (-1, 0b0000_0000, 0b0000_0000, -1, -1),
@@ -194,34 +195,19 @@ type Arms = &'static [(&'static str, &'static [(&'static str, usize)])];
 /// [`FORTIETH_ROWS`]; a kind the rule never sends there is left out.
 pub(crate) const FORTIETH_ARMS: [Arms; 8] = [
     // row 2032
-    // Items 5599 and 5606 moved the walk; the file is the mint's.
     &[
-        ("patrol", &[("a patrol given", 8), ("the air arm", 27)]),
-        (
-            "form",
-            &[
-                ("formed, the patrol kept", 8),
-                ("not formed", 25),
-                ("formed", 2),
-            ],
-        ),
+        ("patrol", &[("a patrol given", 35)]),
+        ("form", &[("formed, the patrol kept", 35)]),
         ("halt", &[("every order dropped", 35)]),
-        (
-            "attack_ground",
-            &[
-                ("the ground arm", 15),
-                ("the air arm", 2),
-                ("nobody ordered", 19),
-            ],
-        ),
+        ("attack_ground", &[("the ground arm", 36)]),
         ("alarm", &[("the bell", 5), ("the all-clear", 2)]),
         ("recall", &[("the rally cleared", 7)]),
         ("trade", &[("a route given", 3)]),
         (
             "launch_patrol",
-            &[("no plane ready", 28), ("a plane sent", 4)],
+            &[("no plane ready", 29), ("a plane sent", 3)],
         ),
-        ("flight", &[("no plane ready", 30), ("a plane sent", 2)]),
+        ("flight", &[("no plane ready", 29), ("a plane sent", 3)]),
         ("treaty", &[("asked", 19)]),
         ("tribute", &[("offered", 9)]),
         ("accept", &[("committed", 19)]),
@@ -231,72 +217,44 @@ pub(crate) const FORTIETH_ARMS: [Arms; 8] = [
         ),
         ("chat_set", &[("a status changed", 38)]),
         ("eject_all", &[("the garrison sent out", 6)]),
-        ("scramble", &[("a plane sent", 4), ("no plane ready", 3)]),
-        (
-            "stop_spell",
-            &[("a cast stopped", 32), ("no cast stopped", 6)],
-        ),
+        ("scramble", &[("a plane sent", 3), ("no plane ready", 1)]),
+        ("stop_spell", &[("a cast stopped", 38)]),
         (
             "siege_attack",
             &[
-                ("the whole group attacks", 13),
-                ("the siege attacks, the rest guards", 5),
-                ("nobody ordered", 8),
+                ("the siege attacks, the rest guards", 23),
+                ("the siege walks up, the rest guards", 1),
             ],
         ),
     ],
     // row 2033
-    // Item 5606: up to ours' end, 15,162.
     &[
-        ("patrol", &[("a patrol given", 14), ("the air arm", 8)]),
-        (
-            "form",
-            &[
-                ("formed, the patrol kept", 14),
-                ("not formed", 7),
-                ("formed", 1),
-            ],
-        ),
-        ("halt", &[("every order dropped", 21)]),
-        (
-            "attack_ground",
-            &[
-                ("the ground arm", 18),
-                ("nobody ordered", 2),
-                ("the air arm", 1),
-            ],
-        ),
-        ("alarm", &[("the bell", 2), ("the all-clear", 2)]),
-        ("recall", &[("the rally cleared", 4)]),
-        ("trade", &[("a route given", 16)]),
+        ("patrol", &[("a patrol given", 32)]),
+        ("form", &[("formed, the patrol kept", 32), ("formed", 2)]),
+        ("halt", &[("every order dropped", 34)]),
+        ("attack_ground", &[("the ground arm", 30)]),
+        ("alarm", &[("the bell", 5), ("the all-clear", 2)]),
+        ("recall", &[("the rally cleared", 7)]),
+        ("trade", &[("a route given", 18), ("nobody ordered", 1)]),
         (
             "launch_patrol",
-            &[("no plane ready", 12), ("a plane sent", 5)],
+            &[("no plane ready", 25), ("a plane sent", 6)],
         ),
-        ("flight", &[("no plane ready", 14), ("a plane sent", 3)]),
-        ("treaty", &[("asked", 12)]),
-        ("tribute", &[("offered", 6)]),
-        ("accept", &[("committed", 18)]),
-        ("propose_attack", &[("asked", 6)]),
+        ("flight", &[("no plane ready", 25), ("a plane sent", 6)]),
+        ("treaty", &[("asked", 19)]),
+        ("tribute", &[("offered", 9)]),
+        ("accept", &[("committed", 29)]),
+        ("propose_attack", &[("asked", 10)]),
         (
             "reject",
-            &[("withdrawn, code 0", 6), ("refused, code 2", 6)],
+            &[("withdrawn, code 0", 10), ("refused, code 2", 10)],
         ),
-        ("chat_set", &[("a status changed", 24)]),
-        ("ping", &[("nobody sent", 2), ("an ally's army sent", 22)]),
-        ("eject_all", &[("the garrison sent out", 2)]),
-        ("scramble", &[("a plane sent", 3), ("no plane ready", 1)]),
-        (
-            "stop_spell",
-            &[("a cast stopped", 22), ("no cast stopped", 2)],
-        ),
-        (
-            "siege_attack",
-            &[
-                ("the siege attacks, the rest guards", 8),
-                ("the whole group attacks", 4),
-            ],
-        ),
+        ("chat_set", &[("a status changed", 38)]),
+        ("ping", &[("nobody sent", 2), ("an ally's army sent", 36)]),
+        ("eject_all", &[("the garrison sent out", 6)]),
+        ("scramble", &[("a plane sent", 7)]),
+        ("stop_spell", &[("a cast stopped", 38)]),
+        ("siege_attack", &[("the siege attacks, the rest guards", 7)]),
     ],
     // row 2034
     &[
@@ -558,19 +516,7 @@ pub(crate) const FORTIETH_MLRS: [&[i32]; 8] = [
 /// The packages our stream cannot act on, by kind, a row: none at the mint,
 /// whose walk is the file's; a rule that moves a walk leaves some.
 #[cfg(test)]
-const FORTIETH_SKIPS: [&[(&str, usize)]; 8] = [
-    // Item 5606: the assassin's rule moved row 2032's walk off its human's.
-    // The file is minted again after the last of the rule's readers, not
-    // before (`docs/RECGAME.md` §243.5).
-    &[("attack_ground", 1)],
-    &[],
-    &[],
-    &[],
-    &[],
-    &[],
-    &[],
-    &[],
-];
+const FORTIETH_SKIPS: [&[(&str, usize)]; 8] = [&[], &[], &[], &[], &[], &[], &[], &[]];
 
 /// **The fortieth's rows, as declared** (item 5594, before any file): each
 /// lobby as the client builds it, printed by `RON_HELD_OUT_PRINT=40`.
@@ -1896,8 +1842,8 @@ const FORTIETH_BREAKS: [Option<(i32, i32)>; 8] = [
 /// rule's among them, as `(count, war_digest)`, pinned off the mint's walk and
 /// held against each file.
 pub(crate) const FORTIETH_WARS: [Option<(usize, u64)>; 8] = [
-    Some((695, 0x7519d0f12147c955)), // row 2032
-    Some((758, 0xf0e04bf0f7ebf63c)), // row 2033
+    Some((689, 0xee4627c46f2b247e)), // row 2032
+    Some((771, 0xd3d5f8d50fb287d2)), // row 2033
     Some((775, 0x3d544171f70d9014)), // row 2034
     Some((751, 0x0c61376b677d9734)), // row 2035
     Some((849, 0xbd28ff7b1c104e13)), // row 2036
@@ -1933,7 +1879,8 @@ pub(crate) const FORTIETH: super::held_out::Battery = super::held_out::Battery {
     item: 5594,
     run: 2929,
     runs: &[],
-    items: &[],
+    // The assassin's two were minted again after the rule's last reader.
+    items: &[5607, 5607],
     table: &HELD_OUT_FORTIETH,
     scores: &FORTIETH_SCORES,
     scores_name: "FORTIETH_SCORES",
