@@ -80,10 +80,14 @@ impl App {
         #[cfg(test)]
         self.button_clicks
             .push(if button == MouseButton::Left { 1 } else { 2 });
-        // A right click's own effect is not built (§115.9), nor is a click
-        // on those the bar draws and `hud` lays no event for, but for the
-        // strip's (item 5560).
+        // A right click's own effect is a garrison's type's alone (item
+        // 5608); no other is built (§115.9), nor is a click on those the
+        // bar draws and `hud` lays no event for, but for the strip's (item
+        // 5560).
         if button != MouseButton::Left {
+            if let Some(ev) = self.button_under(at).and_then(|b| b.right) {
+                self.input(ev);
+            }
             return;
         }
         if self.button_under(at).is_some() {

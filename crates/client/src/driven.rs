@@ -1564,6 +1564,7 @@ mod keys;
 mod map_right;
 mod modal;
 mod orders;
+mod panels;
 mod press;
 mod scroll;
 mod spells;

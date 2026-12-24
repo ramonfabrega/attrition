@@ -200,6 +200,13 @@ impl App {
                     self.score_click(of);
                 }
             }
+            (MouseButton::Right, MouseWindow::Score(of), false) => {
+                if let (frame::score::Spot::Group(slot), Some(MouseWindow::Score(_))) =
+                    (of, pressed)
+                {
+                    self.group_line(slot, true);
+                }
+            }
             (_, MouseWindow::Score(_), _) => {}
             (MouseButton::Left, _, true) => self.console_down(false),
             (MouseButton::Left, _, false) => self.console_left_up(),

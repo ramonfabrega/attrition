@@ -304,6 +304,16 @@ impl Cell {
         if s.disable != 0 {
             return None;
         }
+        // Item 5608: a queue's or a garrison's button.
+        use crate::frame::buttons::{OPTION_EJECT, OPTION_INFINITE, OPTION_QUEUE};
+        match s.option {
+            OPTION_QUEUE if s.ty < 0 => return Some(Event::Unqueue(s.grid.0)),
+            OPTION_INFINITE if s.ty < 0 => return Some(Event::Infinite),
+            OPTION_EJECT if s.ty < 0 => {
+                return usize::try_from(s.grid.0).ok().map(Event::ComeOut);
+            }
+            _ => {}
+        }
         // Item 4887: a citizen's standard cell is the event its roster
         // button sends ([`crate::input::standard_event`]).
         if s.ty < 0
@@ -340,6 +350,15 @@ impl Cell {
             _ if s.ty >= 0 => Event::Train(s.ty),
             _ => return None,
         })
+    }
+
+    /// **What a right click on it sends** (item 5608): a garrison's button
+    /// for a type, each of the type (`IFaceGarrison::on_button_right_clicked
+    /// @00805e50`). No other's is built.
+    pub fn right_event(&self) -> Option<Event> {
+        let s = self.slot;
+        (s.ty < 0 && s.option == crate::frame::buttons::OPTION_EJECT && s.grid.1 >= 0)
+            .then_some(Event::ComeOutAll(s.grid.1))
     }
 }
 
@@ -802,46 +821,6 @@ pub fn city_menu(input: &Input, scene: &Scene, size: (i32, i32)) -> Vec<CityButt
         .collect()
 }
 
-/// One of a building's queue buttons (item 4265, `docs/CLIENT_INPUT.md`
-/// §19): the queue slot it stands for and where it stands.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct QueueButton {
-    pub slot: i32,
-    pub rect: Rect,
-}
-
-impl QueueButton {
-    /// Its label: the slot, counted from one as a person reads a queue.
-    pub fn label(&self) -> String {
-        format!("CANCEL {}", self.slot + 1)
-    }
-}
-
-/// **The queue's row**: with one finished building of the slot's own the
-/// selection, a button per live entry of its production queue
-/// (`IFaceSelected::on_button_clicked@00826e00`'s `OPTION_QUEUE`, by
-/// slot), in queue order; otherwise none. One row above the bottom edge,
-/// so the city's row keeps its place. Where it stands, and its labels,
-/// are ours.
-pub fn queue_menu(input: &Input, scene: &Scene, size: (i32, i32)) -> Vec<QueueButton> {
-    if !input.building {
-        return Vec::new();
-    }
-    let n = crate::input::queue_panel(scene, input.player, &input.selection) as i32;
-    let (w, h) = MARKET_BUTTON;
-    (0..n)
-        .map(|k| QueueButton {
-            slot: k,
-            rect: Rect {
-                x: size.0 - (n - k) * (w + MARGIN),
-                y: size.1 - 2 * (MARGIN + h),
-                w,
-                h,
-            },
-        })
-        .collect()
-}
-
 /// **The city's name button** (item 4268, `docs/CLIENT_INPUT.md` §21):
 /// with a selection whose first object is a finished building of the
 /// slot's own in a city ([`crate::input::renames`]), one button, RENAME,
@@ -1011,34 +990,6 @@ pub fn auto_explore_button(input: &Input, scene: &Scene, size: (i32, i32)) -> Op
     })
 }
 
-/// **The building panel's garrisoned units** (item 4280,
-/// `docs/CLIENT_INPUT.md` §26): with a building selection, one icon per
-/// unit of the slot's own inside a selected building of its own
-/// ([`crate::input::garrisoned`]), right to left from the right edge, four
-/// rows above the bottom; otherwise none. A press on the `k`th is
-/// [`Event::ComeOut`]`(k)`. Where the icons stand and their labels are
-/// ours.
-pub fn come_out_menu(input: &Input, scene: &Scene, size: (i32, i32)) -> Vec<(usize, Rect)> {
-    if !input.building || input.line.is_some() {
-        return Vec::new();
-    }
-    let n = crate::input::garrisoned(scene, input.player, &input.selection).len();
-    let (w, h) = MARKET_BUTTON;
-    (0..n)
-        .map(|k| {
-            (
-                k,
-                Rect {
-                    x: size.0 - (k as i32 + 1) * (w + MARGIN),
-                    y: size.1 - 4 * (MARGIN + h),
-                    w,
-                    h,
-                },
-            )
-        })
-        .collect()
-}
-
 /// One of a unit's craft buttons (item 4264, `docs/CLIENT_INPUT.md` §18):
 /// the craft's row and where it stands.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -1099,6 +1050,8 @@ pub struct Under {
     /// What its click sends; `None` for a greyed one, and for a cell whose
     /// option ours does not run.
     pub ev: Option<Event>,
+    /// What its right click sends ([`Cell::right_event`]).
+    pub right: Option<Event>,
 }
 
 /// **The button at `(x, y)`**: the bar's cells first (item 4845), then
@@ -1118,6 +1071,7 @@ pub fn button_at(
             rect: c.rect,
             greyed: c.slot.disable != 0,
             ev: c.event(),
+            right: c.right_event(),
         });
     }
     let hit = |r: &Rect| r.contains(x, y);
@@ -1125,6 +1079,7 @@ pub fn button_at(
         rect,
         greyed: false,
         ev: Some(ev),
+        right: None,
     };
     let keyed = keyed_boxes(view.bar);
     let offered = |option: i32| !cell_lays(cells, option) && !build_page_laid(cells);
@@ -1144,12 +1099,6 @@ pub fn button_at(
                 .into_iter()
                 .find(|b| !cell_lays_spell(cells, b.t) && hit(&b.rect))
                 .map(|b| clear(b.rect, Event::Spell(b.t)))
-        })
-        .or_else(|| {
-            queue_menu(input, scene, size)
-                .into_iter()
-                .find(|b| hit(&b.rect))
-                .map(|b| clear(b.rect, Event::Unqueue(b.slot)))
         })
         .or_else(|| {
             rename_beside(input, scene, size, view.bar)
@@ -1183,12 +1132,6 @@ pub fn button_at(
                 .map(|r| clear(r, Event::AutoExplore))
         })
         .or_else(|| {
-            come_out_menu(input, scene, size)
-                .into_iter()
-                .find(|(_, r)| hit(r))
-                .map(|(k, r)| clear(r, Event::ComeOut(k)))
-        })
-        .or_else(|| {
             let roster = roster_beside(input, scene, view.sim, size, cells);
             let under = || roster.iter().filter(|b| hit(&b.rect));
             under()
@@ -1199,6 +1142,7 @@ pub fn button_at(
                         rect: b.rect,
                         greyed: true,
                         ev: None,
+                        right: None,
                     })
                 })
         })
@@ -1828,13 +1772,6 @@ pub fn paint(
         let ty = r.y + (r.h - 7 * SCALE) / 2;
         p.text(r.x + 3 * SCALE, ty, &b.label(), SCALE, overlay::INK);
     }
-    for b in queue_menu(input, scene, size) {
-        let r = b.rect;
-        p.rect(r.x, r.y, r.w, r.h, [0.12, 0.14, 0.18]);
-        p.rect(r.x, r.y, r.w, SCALE, overlay::INK);
-        let ty = r.y + (r.h - 7 * SCALE) / 2;
-        p.text(r.x + 3 * SCALE, ty, &b.label(), SCALE, overlay::INK);
-    }
     if let Some(r) = rename_beside(input, scene, size, bar) {
         p.rect(r.x, r.y, r.w, r.h, [0.12, 0.14, 0.18]);
         p.rect(r.x, r.y, r.w, SCALE, overlay::INK);
@@ -1874,14 +1811,6 @@ pub fn paint(
         p.rect(r.x, r.y, r.w, SCALE, overlay::INK);
         let ty = r.y + (r.h - 7 * SCALE) / 2;
         p.text(r.x + 3 * SCALE, ty, "EXPLORE", SCALE, overlay::INK);
-    }
-    let inside = crate::input::garrisoned(scene, input.player, &input.selection);
-    for (k, r) in come_out_menu(input, scene, size) {
-        p.rect(r.x, r.y, r.w, r.h, [0.12, 0.14, 0.18]);
-        p.rect(r.x, r.y, r.w, SCALE, overlay::INK);
-        let ty = r.y + (r.h - 7 * SCALE) / 2;
-        let label = format!("OUT {}", inside[k].o);
-        p.text(r.x + 3 * SCALE, ty, &label, SCALE, overlay::INK);
     }
     for b in roster_beside(input, scene, sim, size, cells) {
         let r = b.rect;

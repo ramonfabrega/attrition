@@ -32,7 +32,13 @@ pub struct Row {
     /// `flags & 2`: a letter a leader, the first the rightmost.
     pub letters: Vec<(usize, char)>,
     pub spot: Option<Spot>,
+    /// `flags & 4`: the picture's number, down `first_group_icon`'s sheet.
+    pub icon: Option<i32>,
 }
+
+/// `first_group_icon`'s side, and the gap ahead of it.
+const PICTURE: i32 = 20;
+const PICTURE_GAP: i32 = 2;
 
 impl Row {
     fn of(text: impl Into<String>, spot: Option<Spot>) -> Row {
@@ -186,6 +192,13 @@ pub fn lay(
         y -= face;
         let mut items = Vec::new();
         let mut x = WIDTH - INSET;
+        // Centred on the line, and so 2 px over it under a face of 16.
+        let top = y + (face - PICTURE) / 2;
+        if let Some(n) = row.icon {
+            x -= PICTURE;
+            items.push(Item::Picture(x, top, n));
+            x -= PICTURE_GAP;
+        }
         for &(who, c) in &row.letters {
             let wide = width(&c.to_string());
             x -= wide;
@@ -198,7 +211,10 @@ pub fn lay(
                 x -= pointer + 1;
                 items.push(Item::Pointer(x, y, who));
             }
-            (of, (x, y, WIDTH, y + face))
+            match row.icon {
+                Some(_) => (of, (x, top, WIDTH, top + PICTURE)),
+                None => (of, (x, y, WIDTH, y + face)),
+            }
         });
         Line { spot, items }
     };

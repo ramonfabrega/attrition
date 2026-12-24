@@ -1,0 +1,227 @@
+//! **A city's queue and its garrison, drawn and pressed** (item 5608,
+//! `docs/CLIENT_INPUT.md` §140): run1164's lobby at 1,200 with the orders
+//! `panels5605-open.cmd` and `-closed.cmd` give the original, against the
+//! two photographs run2939 (the bar open) and run2940 (closed).
+use super::grid::{Packet, stood_with};
+use super::*;
+use rondata::commands::Command;
+
+const SIZE: (i32, i32) = (1920, 1080);
+const CAPITAL: i16 = 2000;
+const CITIZEN: i32 = 50;
+/// The four ordered inside, by the scripts' `@garrison`.
+const INSIDE: [i16; 4] = [1, 2, 6, 7];
+
+type Corners = (i32, i32, i32, i32);
+
+/// The scripts' game on 1,200, the capital selected: four of slot 0's
+/// Citizens inside it and four queued.
+fn city(closed: bool) -> Option<Driver> {
+    let packet = Packet {
+        run: "1164",
+        map: "map-7",
+        frame: 1200,
+        selected: Some(CAPITAL),
+        recording: None,
+        strip: 2,
+        closed,
+    };
+    let group = |objects: &[i16]| Command::Group {
+        who: 0,
+        objects: objects.to_vec(),
+    };
+    let (ox, whom, queued) = (i32::from(CAPITAL), 0, 2);
+    let inside = Command::Garrison { ox, whom, queued };
+    let (unit, num) = (CITIZEN, 4);
+    let train = Command::QueueUp { unit, num };
+    let orders = [
+        (700, 0, vec![group(&INSIDE), inside]),
+        (1185, 0, vec![group(&[CAPITAL]), train]),
+    ];
+    let d = stood_with(&packet, &orders)?;
+    let sim = d.app.world.runner.sim();
+    let b = sim
+        .buildings
+        .iter()
+        .find(|b| b.owner == 0 && b.index == CAPITAL);
+    let b = b.expect("the capital");
+    let held: Vec<i16> = b.garrison.iter().map(|&u| sim.units[u].index).collect();
+    println!("queued {:?} inside {held:?}", b.queue.items);
+    assert_eq!((b.queue.items.len(), held.len()), (4, 4));
+    Some(d)
+}
+
+/// Every button of the two panels, its bounds and `[pixels, within two
+/// levels]` of what ours draws against the photograph `name`: `base` is the
+/// bar under them, where one stands.
+fn against(d: &Driver, name: &str) -> Option<Vec<(String, [usize; 2])>> {
+    let photo = frame::tests::photo_named("2026-12-23-item-5605", name)?;
+    let (world, input) = (&d.app.world, &d.app.input);
+    let (over, at) = frame::buttons::compose(world, input, SIZE).expect("it composes");
+    let mut v = Vec::new();
+    let mut row = |what: String, t: &selection::Texels, at, r: Corners| {
+        let (n, near) = frame::tests::within_two(&photo, t, at, &[r]);
+        println!("{name} {what} {r:?}: {near} of {n}");
+        if std::env::var_os("RON_RES_APART").is_some() && near < n {
+            for y in r.1..r.3 {
+                let of = |x: i32| {
+                    let i = (y as usize * photo.width + x as usize) * 4;
+                    let o = frame::texel_of(t, at, x, y).expect("in the box");
+                    format!("{:02x}/{:02x} ", o[1], photo.rgba[i + 1])
+                };
+                println!(
+                    "{y} {}",
+                    (r.0..r.2.min(r.0 + 30)).map(of).collect::<String>()
+                );
+            }
+        }
+        v.push((what, [n, near]));
+    };
+    for b in frame::buttons::laid(world, input, SIZE) {
+        let r = b.rect;
+        let r = (r.x, r.y, r.x + r.w, r.y + r.h);
+        row(format!("{:?}", b.act), &over, at, r);
+    }
+    if !input.bar_closed {
+        let art = frame::console_frame(world, 0).expect("the art");
+        let panel = frame::selected_panel(world, &input.selection);
+        let (t, at) = art.right_side(SIZE, panel).expect("it composes");
+        row("the line".into(), &t, at, (791, 939, 949, 954));
+        row("the bar".into(), &t, at, (791, 994, 931, 1007));
+    } else {
+        row("the bar".into(), &over, at, (419, 1067, 554, 1076));
+    }
+    Some(v)
+}
+
+/// The open bar's `Creating Citizen 9%`: `[pixels, within two levels]`. The
+/// 136 that part are the glyphs' edges, up to 31 levels off and in register, as
+/// the market's headings are (`RUN2924_MARKET`).
+const LINE: [usize; 2] = [2370, 2234];
+
+/// **Every button of both bars is the photograph's, whole**, and the
+/// progress bar under the line. A closed bar's line stands over the world's
+/// ground and is not compared.
+#[test]
+fn a_city_s_queue_and_garrison_are_the_photograph_s() {
+    let mut all = Vec::new();
+    for (closed, name) in [(false, "run2939-1200"), (true, "run2940-1200")] {
+        let Some(d) = city(closed) else {
+            return;
+        };
+        let Some(v) = against(&d, name) else {
+            return;
+        };
+        assert_eq!(v.len(), if closed { 10 } else { 11 }, "{name}");
+        all.extend(v.into_iter().map(|v| (name, v)));
+    }
+    all.retain(|(_, (_, [n, near]))| n != near);
+    assert_eq!(all, vec![("run2939-1200", ("the line".into(), LINE))]);
+}
+
+/// **Every button takes its click**, under either bar: the cancel of each
+/// slot queued, the infinite queue's mask, and each of the four out.
+#[test]
+fn a_city_s_queue_and_garrison_are_pressed() {
+    for closed in [false, true] {
+        let Some(mut d) = city(closed) else {
+            return;
+        };
+        let laid = frame::buttons::laid(&d.app.world, &d.app.input, SIZE);
+        assert_eq!(laid.len(), 9);
+        if !closed {
+            // The scripts' cells are these, but for the infinite queue's.
+            let scene = d.app.world.runner.scene(Some(0));
+            let mut ours: Vec<_> = laid.iter().map(|b| b.act.cell(b.rect)).collect();
+            ours.remove(4);
+            assert_eq!(input::tests::panel_cells(&d.app.input, &scene), ours);
+        }
+        for (i, b) in laid.iter().enumerate() {
+            let (x, y) = b.rect.centre();
+            assert_eq!(d.app.hit_test((x, y)), MouseWindow::Button(b.rect));
+            let had = d.app.minted.len();
+            d.click(MouseButton::Right, x, y);
+            assert_eq!(d.app.minted.len(), had, "no type's button here");
+            d.click(MouseButton::Left, x, y);
+            let [(_, 0, cmds)] = &d.app.minted[had..] else {
+                panic!("{i}: {:?}", &d.app.minted[had..]);
+            };
+            match (i, cmds.last()) {
+                (0..4, Some(Command::Unqueue { o, unit, .. })) => {
+                    assert_eq!((*o, *unit), (2000, i as i32));
+                }
+                (4, Some(Command::Buildmask { mask: 0x40, set: 1 })) => {}
+                (5.., Some(Command::ComeOut { who: 0, o, .. })) => {
+                    // The chain's order, which is not the order's own.
+                    assert_eq!(*o, [1, 7, 2, 6][i - 5]);
+                }
+                other => panic!("{other:?}"),
+            }
+        }
+    }
+}
+
+/// **A crowd is a button a type** (§140.2): 120 inside the capital, of two
+/// types. A left click brings out the first of the type, and a right one
+/// each of it in one package; the count is the button's number.
+#[test]
+fn a_crowd_s_buttons_are_its_types() {
+    let Some(mut d) = city(false) else {
+        return;
+    };
+    let sim = d.app.world.runner.sim_mut_for_a_test();
+    let own = |b: &sim::cities::building::Building| b.owner == 0 && b.index == CAPITAL;
+    let at = sim.buildings.iter().position(own).expect("the capital");
+    let four = sim.buildings[at].garrison.clone();
+    sim.units[four[2]].type_index = CITIZEN + 1;
+    sim.buildings[at].garrison = four.iter().copied().cycle().take(120).collect();
+    let numbers = |d: &Driver| -> Vec<_> {
+        let v = frame::buttons::laid(&d.app.world, &d.app.input, SIZE);
+        v[5..].iter().map(|b| (b.number, b.rect)).collect()
+    };
+    d.app.input.prefs.prefs &= !0x20000;
+    assert_eq!(numbers(&d).len(), 120, "each its own, divided");
+    d.app.input.prefs.prefs |= 0x20000;
+    let v = numbers(&d);
+    assert_eq!((v.len(), v[0].0, v[1].0), (2, 90, 30));
+    let inside = |cmds: &[Command]| -> Vec<i32> {
+        let who = |c: &Command| match c {
+            Command::ComeOut { o, .. } => *o,
+            c => panic!("{c:?}"),
+        };
+        cmds.iter().map(who).collect()
+    };
+    let (x, y) = v[1].1.centre();
+    d.click(MouseButton::Left, x, y);
+    d.click(MouseButton::Right, x, y);
+    let [(_, 0, one), (_, 0, each)] = &d.app.minted[..] else {
+        panic!("{:?}", d.app.minted);
+    };
+    assert_eq!((inside(one), inside(each)), (vec![2], vec![2; 30]));
+}
+
+/// The window's own picture holds them, under either bar.
+#[test]
+fn the_window_draws_a_city_s_queue_and_garrison() {
+    for closed in [false, true] {
+        let Some(mut d) = city(closed) else {
+            return;
+        };
+        let size = (SIZE.0 as u32, SIZE.1 as u32);
+        let want = frame::button_layers(&d.app.world, &d.app.input, SIZE);
+        assert!(!want.is_empty());
+        // The harness's map holds no pixels to draw.
+        d.app.world.minimap = None;
+        let input = d.app.input.clone();
+        let camera = d.app.camera;
+        let built = window::scene::build(&mut d.app.world, &camera, size, 0.0, Some(&input));
+        for l in &want {
+            let same = |s: &&gpu::ScreenLayer| s.pos == l.pos && s.col == l.col;
+            assert_eq!(
+                built.screen_layers().iter().filter(same).count(),
+                1,
+                "closed {closed}"
+            );
+        }
+    }
+}
