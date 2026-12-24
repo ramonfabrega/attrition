@@ -19925,12 +19925,44 @@ A stub the pass lands so two rows' sections never touch adjacent lines
 words and edits nothing here; the item's worker renames the heading and
 writes the section in the stub's place.
 
-## 246. Reserved for the next item on the parity track
+## 246. A detour is placed by its order's own offset, and a point off the map holds a negative one: row 2033 of the fortieth (item 5610)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**Row 2033 goes 21,762 → whole: its twelve lines agree on all 24,001 states** (run2930). The fortieth is 3 of 8 with it.
+
+**The value diff** (run2943's ranges, state 21,762): who 2's record 63, unit slot 5860, a Transport Freighter (`TypeIndex` 322, sea)
+at (17779, 12852), under `ATTACK_TO` (7800, −120).
+
+| field | ours as found | the original, and ours now |
+|---|---|---|
+| `path[k].to_y`, the near node's | 11412 | 11316 |
+| `order.move.dest_y` | 11412 | 11316 |
+| `angle` | −337510400 | −319553536 |
+| `des_angle`, in `units` and `guys` | −337510400 | −319553536 |
+
+**Both sides act alike, and ours alone computes a wrong number.** Both drop the 18 nodes for a detour of
+`Unit::go_around_building@005fc350`, in the same tile, (88, 59). The node stands off the tile's low corner by `0x30 + (off % 0xc0) / 2` on
+each axis (`docs/ORDERS.md` §4.6), and `off` is the order's shorts `+0x4c`/`+0x4e`:
+
+| axis | the order's point | `off`, the original | half its tile part | the node |
+|---|---|---|---|---|
+| x, both sides | 7800 | 120 | 60 | 16896 + 48 + 60 = 17004 |
+| y, the original | −120 | −120 | −60 | 11328 + 48 − 60 = 11316 |
+| y, ours as found | −120 | 648 | 36 | 11328 + 48 + 36 = 11412 |
+
+**The rule.** `Unit::add_move_facing_order@005e55c0` stores `x − (x / 0x300) · 0x300` with a division that truncates, so a point
+north or west of the map holds a negative offset, and `go_around_building` reads the stored short, signed, and halves it with
+truncating divisions of its own. Ours stored the pair right (`MoveOrder::off`, item 4809) and the checksum printed it right, which is
+why the orders agreed. The detour alone worked the offset out again from the point, by `rem_euclid`. It reads the pair now.
+
+**How it is established.** The arithmetic is the listing's, and the original's own function run outside the game holds it: the sweep
+`unit_go_around_building` compares 6,000 rows of signed shorts with `go_around_building_steps`. It could not see the fault, which stood in
+what the simulation hands those steps (`SimDetour::off`). The row and run2943's window, 0 ranges apart on 21,760 to 22,012, are the diff.
+
+- Tests: `a_detour_toward_a_point_off_the_map_is_placed_by_the_order_s_own_offset` (sim), red before the build by 96 on `y`;
+  `row_2033_s_detour_reads_its_order_s_signed_offset_on_run2943_s_ranges` (rondata).
+
+**Not established.** After a pack the order's point moves and the pair stays (`docs/ORDERS.md` §6.9.2), so the two readings differ there
+too; the point is then the unit's own, and no detour toward it was looked for.
 
 ## 247. Reserved for the next item on the parity track
 
