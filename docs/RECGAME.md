@@ -19610,8 +19610,8 @@ whole), with each row's own `start_list`:
 
 | row | packages beyond the building human's | ours' end |
 |---|---|---|
-| 2032, 2035, 2036, 2037 | 695, 751, 849, 711 | not over at 24,000, nobody defeated |
-| 2033 | 758 | 15,162 since item 5606 (not over before it): slots 3 and 7 win by the wonder; the human among the losers |
+| 2032, 2035, 2036, 2037 | 689 (695 before item 5607), 751, 849, 711 | not over at 24,000, nobody defeated |
+| 2033 | 771 (758 before item 5607) | not over at 24,000, nobody defeated; at 15,162 by the wonder under item 5606 alone |
 | 2034 | 775 | 11,188: slots 3 to 5, one team, win by the wonder (type 1); the human among the losers |
 | 2038 | 720 | 13,335: slots 6 and 7 win by the wonder; the human among the losers |
 | 2039 | 711 | 11,039: slots 6 and 7 win by the wonder; the human among the losers |
@@ -19647,7 +19647,7 @@ A dash is a kind the rule never sent there.
 | `siege_attack` | the siege attacks, the rest guards; the siege walks up, the rest guards; the whole group attacks; the siege attacks alone | 23, 3, 0, 0 | 17, 0, 0, 0 | 6, 0, 0, 0 | 16, 3, 3, 1 | 23, 3, 0, 0 | 16, 0, 0, 0 | 10, 0, 0, 0 | 3, 6, 0, 0 |
 
 The files were minted ahead of item 5599, whose landing moved the arms of rows 2032 and 2035 (the table is after it) and no end. The stream skipped no package of the eight then. **Columns 2032 and 2033 are the walk before item 5606**,
-which moved both: `FORTIETH_ARMS` has them as they stand, and row 2032's stream skips one `attack_ground` (§243.5). `FORTIETH_MLRS` names the `siege_attack`s that hold an MLRS, on rows 2034 and 2035.
+which moved both, as item 5607 did again: both files are its mint (§244.5), and `FORTIETH_ARMS` has their arms as they stand. `FORTIETH_MLRS` names the `siege_attack`s that hold an MLRS, on rows 2034 and 2035.
 
 ### 239.5 What is not established
 
@@ -19791,8 +19791,7 @@ It spells the walk out itself, and ours is that walk (`army/target_gate.rs`), so
 ### 243.5 What is not established
 
 - ~~Four readers are not built~~: run and built, §244.
-- **Row 2032's file has a package our stream skips**, one `attack_ground` (`FORTIETH_SKIPS`). It was written against the walk before this item. Each reader left can move
-  the walk again, so the file is to be minted after the last of them.
+- ~~Row 2032's file has a package our stream skips~~: minted again after the last reader, and row 2033's with it (§244.5).
 - What the original does on either row.
 - 5606a: whose names the assassin's lines of `IFaceMainBase::draw_timers@0080b060` say.
 
@@ -19833,7 +19832,18 @@ leaves at the walk's end (`6e25dc`), since the placing after it reads memory no 
 `this +0x9`). So §239.3's words were right. On run2365's packet a building of 0's strikes the ship of 1, who hunts 0, for 8 under either style.
 A land unit's blow doubles on the same terms. A blow on a land unit does not change.
 
-### 244.5 What is not established
+### 244.5 Rows 2032 and 2033 are minted again
+
+With the four built, row 2033's old file skipped one `stop_spell` in ours, as row 2032's skipped one `attack_ground` since item 5606. Both are
+minted again from item 5594's drafts, as `item5607-row<RRRR>-24000.rcx`; the other six files stand. Played back, neither skips a
+package, and neither is over at 24,000.
+
+| row | packages | digest | SHA-256 |
+|---|---|---|---|
+| 2032 | 695 → 689 | `0xee4627c46f2b247e` | `d9c51e592f689ac6bc9cfb3007d23f051c2a61d54022c001169f3e28a0184dfe` |
+| 2033 | 758 → 771 | `0xd3d5f8d50fb287d2` | `1d8fdf48d2e75aefa4307ef0ba51fcb80427b9062b8d6ebda2fdec5b35f93953` |
+
+### 244.6 What is not established
 
 - What the original does on rows 2032 and 2033: neither is taken.
 - `Leader::produce_building` was run for one type, the Fort (443), and for two leaders.
