@@ -26,6 +26,9 @@ pub mod left;
 pub mod library;
 pub mod market;
 pub mod pages;
+// The rule alone (item 5605): the build that lays its buttons takes this off.
+#[cfg_attr(not(test), expect(dead_code))]
+pub mod queue;
 pub mod resources;
 pub mod right;
 pub mod score;
@@ -2014,6 +2017,14 @@ pub fn score_lines(
             score::DEFAULT_MODE => {
                 return Some(score::lines(sim, who, size, nations, face, art));
             }
+            pages::ECONOMY => pages::economy(&sim.economy_page(who), &world.names),
+            pages::MARKET => {
+                let names = &world.names;
+                let coinage = names.tech_tree.iter().position(|&t| t == pages::COINAGE);
+                let coinage = coinage.and_then(|r| names.techs.get(r)).map_or("", |s| s);
+                pages::market(&sim.market_page(who), &names.builds, coinage)
+            }
+            pages::LIBRARY => pages::library(&sim.library_page(who), &world.names.builds),
             pages::TECHNOLOGY => pages::technology(&sim.upgrades_open(who), &world.names.builds),
             pages::DIPLOMACY => {
                 let leaders = score::leaders(sim, who, nations);

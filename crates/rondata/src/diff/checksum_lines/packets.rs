@@ -1856,6 +1856,18 @@ pub(super) const NOT_HELD: &[(&str, i64, &str)] = &[
          (item 5598): no word walks it",
     ),
     (
+        "run2939",
+        1200,
+        "run1164's lobby with four Citizens garrisoned and four queued, held for its photograph, \
+         the bar open (item 5605): no word walks it",
+    ),
+    (
+        "run2940",
+        1200,
+        "run2939's game with the bar closed, held for its photograph (item 5605): \
+         no word walks it",
+    ),
+    (
         "run2882",
         4528,
         "run1164's line with the strip's infrastructure open (item 5554): \
@@ -1988,7 +2000,8 @@ pub(super) const TAKES_HELD: &[(&str, i64, &str, i64)] = &[
 // Item 5568: run2906's at 14001 named, not held, (204, …, 94).
 // Item 5595: run2924's at 4528 named, not held, (205, …, 95).
 // Item 5598's photograph: run2925's at 4528 named, not held, (206, …, 96).
-const CENSUS: (usize, usize, usize, usize, usize, usize, usize) = (206, 87, 7, 12, 1, 3, 96);
+// Item 5605's photographs: run2939's and run2940's at 1200 named, not held, (208, …, 98).
+const CENSUS: (usize, usize, usize, usize, usize, usize, usize) = (208, 87, 7, 12, 1, 3, 98);
 
 /// Every held packet's `(run, logger frame, game, the length its walk is
 /// whole to)`: a word's, a chapter's and the minted one.
