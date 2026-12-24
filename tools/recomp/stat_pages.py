@@ -5,7 +5,7 @@
 # ///
 """stat_pages.py — the score list's pages past 1 as the original writes them, on any packet.
 
-    uv run tools/recomp/stat_pages.py [--pages 2,3,4] <install> <out.tsv> <frame-snapshot.bin>...
+    uv run tools/recomp/stat_pages.py [--seats] [--pages 2,3,4] <install> <out.tsv> <frame-snapshot.bin>...
 
 Items 5601's and 5602's oracle (`docs/CLIENT_INPUT.md` §137.4, §137.6). `StatWin::on_redraw@007f0e70` runs whole on the
 packet's own state as `score_list.py` runs it, with `stat_mode` poked to each page, 5, 6 and 7 unless named, and the list
@@ -17,6 +17,9 @@ shown. Nothing is drawn: each thing is printed where the original hands it on,
     run  page  spot  who  kind  left  top  right  bottom     `Spot::add`, in the window's own pixels
     run  page  icon  left  top  right  bottom  x  y          `IFaceRenderManager::add`: the crop, and its corner
     run  page  art   x  y  w  h  colour            `add_smooth`: the pointer's two halves, and the icon again
+
+With `--seats` each page is written for every leader in the game, the console's `who` poked to it, and the run's column
+reads `run1575/1` (item 5620).
 
 and what the pages are written from:
 
@@ -58,8 +61,8 @@ def string(read, a):
     return bytes(read(base + 2 * off, 2 * n)).decode("utf-16-le") if n else ""
 
 
-def page(rig, mode):
-    """`(stop, [row])`: `on_redraw` run once at `mode`."""
+def page(rig, mode, seat=None):
+    """`(stop, [row])`: `on_redraw` run once at `mode`, the console on leader `seat` if one is named."""
     from unicorn import UC_HOOK_CODE, UC_HOOK_MEM_READ_UNMAPPED
     from unicorn.x86_const import UC_X86_REG_ESP, UC_X86_REG_XMM2, UC_X86_REG_XMM3
     uc, out, pages = rig.uc, [], []
@@ -108,6 +111,8 @@ def page(rig, mode):
     hooks += [uc.hook_add(UC_HOOK_CODE, seen, begin=a, end=a) for a in (sl.RAW, FONT_GET, sl.SPOT, ADD, sl.ART)]
     prefs = rig.s.mem.u32(PREFS)
     pokes = list({**sl.RET, **WIDEN}.items()) + [(PREFS, struct.pack("<I", prefs | 4)), (sl.STAT_MODE, struct.pack("<I", mode))]
+    if seat is not None:
+        pokes.append((rig.s.console + 0x298, struct.pack("<I", seat)))
     stop, _ = rig.run(sl.ON_REDRAW, sl.STAT_WIN, [], pokes, (sl.STAT_WIN, 4))
     for h in hooks:
         uc.hook_del(h)
@@ -154,36 +159,38 @@ def inputs(rig, syms):
 
 
 def packet(job):
-    install, path, modes = job
+    install, path, modes, seats = job
     run = path.split("/")[-3]
     try:
         rig = Rig(Seat(install, path, 0))
         syms = sl.symbols(install)
         rig.leaders, rig.world = syms["leaders"], syms["world"]
-        out, stops = list(inputs(rig, syms)), []
-        for mode in modes:
-            stop, rows = page(rig, mode)
-            stops.append(stop)
-            out += [(mode, *r) for r in rows]
+        out, stops = [(run, *r) for r in inputs(rig, syms)], []
+        for seat in [r[2] for r in out if r[1] == "leader"] if seats else [None]:
+            for mode in modes:
+                stop, rows = page(rig, mode, seat)
+                stops.append(stop)
+                out += [(run if seat is None else f"{run}/{seat}", mode, *r) for r in rows]
         return run, next((s for s in stops if s != sl.RETURNED), sl.RETURNED), out
     except (KeyError, ValueError, struct.error) as e:
         return run, f"not read: {type(e).__name__} {e}", []
 
 
 def main(argv):
-    modes = PAGES
+    modes, seats = PAGES, argv[:1] == ["--seats"]
+    argv = argv[seats:]
     if argv[:1] == ["--pages"]:
         modes, argv = tuple(map(int, argv[1].split(","))), argv[2:]
     if len(argv) < 3:
         sys.exit(__doc__)
     bad = 0
     with open(argv[1], "w") as f, fanout(4, label="stat_pages", memory_mib_each=3072) as width, multiprocessing.Pool(width) as pool:
-        for run, stop, out in pool.imap(packet, [(argv[0], p, modes) for p in argv[2:]]):
+        for run, stop, out in pool.imap(packet, [(argv[0], p, modes, seats) for p in argv[2:]]):
             if stop != sl.RETURNED:
                 bad += 1
                 print(f"{run}: {stop}")
             for r in out:
-                f.write("\t".join([run, *map(str, r)]) + "\n")
+                f.write("\t".join(map(str, r)) + "\n")
     print(f"{len(argv) - 2} packets, {bad} not read")
     return 0
 

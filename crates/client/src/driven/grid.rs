@@ -828,6 +828,54 @@ fn the_score_list_s_ten_keys() {
     assert_eq!(kept, (1, true), "the next game's");
 }
 
+/// **F12 and shift F12 step the score list's page, and the step that wraps
+/// hides the list** (item 5620, §137.1; options 123 and 124): the original's
+/// rows on run1164's packet (`tools/recomp/stat_keys.py`), live and decided.
+/// From hidden, F12 shows page 0 and shift F12 page 8, whatever the page.
+#[test]
+fn f12_steps_the_score_list_s_page() {
+    let Some(mut d) = stood(&RUN1164) else {
+        return;
+    };
+    let (map, options) =
+        play::keys::default_tables(&install().expect("the install")).expect("the tables");
+    assert_eq!((map[119], options[119]), ((0x7b, -1), (123, -1)));
+    assert_eq!((map[120], options[120]), ((0x1_007b, -1), (124, -1)));
+    // `(shift, hidden, page)`, and the page and whether hidden after.
+    let theirs = [
+        ((false, false, 0), (1, false)),
+        ((false, false, 1), (2, false)),
+        ((false, false, 8), (0, true)),
+        ((false, true, 0), (0, false)),
+        ((false, true, 1), (0, false)),
+        ((false, true, 8), (0, false)),
+        ((true, false, 0), (8, true)),
+        ((true, false, 1), (0, false)),
+        ((true, false, 8), (7, false)),
+        ((true, true, 0), (8, false)),
+        ((true, true, 1), (8, false)),
+        ((true, true, 8), (8, false)),
+    ];
+    let sounds = |d: &Driver| (d.app.feedback, d.app.pref_changes, d.app.minted.len());
+    for decided in [false, true] {
+        let sim = d.app.world.runner.sim_mut_for_a_test();
+        sim.leaders.victory_checked = decided;
+        let ours = theirs.map(|(from, _)| {
+            let (shift, hidden, page) = from;
+            (d.app.input.stat_mode, d.app.input.stats_hidden) = (page, hidden);
+            d.app.input.garrisoning = true;
+            let before = sounds(&d);
+            d.app.input.mods.shift = shift;
+            d.key(Key::Named(NamedKey::F12));
+            d.app.input.mods.shift = false;
+            let heard = (before.0 + 1, before.1 + 1, before.2);
+            let after = (d.app.input.stat_mode, d.app.input.stats_hidden);
+            (from, after, sounds(&d) == heard && !d.app.input.garrisoning)
+        });
+        assert_eq!(ours, theirs.map(|(from, to)| (from, to, true)));
+    }
+}
+
 /// A recording played to its packet's frame, for the technology page:
 /// run1164's line has nothing to order.
 static RUN2365: Packet = Packet {
@@ -905,6 +953,69 @@ fn pages_are_the_original_s(p: &Packet, pages: &[u32]) {
         "run{}, ours and theirs: {parted:#?}",
         p.run
     );
+    technology_of_every_seat(p, &d);
+}
+
+/// The technology page of every leader of the four stages, the console
+/// seated on it: `tools/recomp/stat_pages.py --seats --pages 5` on the four
+/// packets, the heading left out (item 5620, `docs/CLIENT_INPUT.md` §137.4).
+/// Two hold a Senate and no government: its line counts the two to pick.
+const SEATS: [(&str, &[&[&str]]); 4] = [
+    (
+        "1164",
+        &[
+            &[],
+            &[
+                "Library (1)",
+                "University (1)",
+                "Granary (1)",
+                "Redoubt (1)",
+            ],
+        ],
+    ),
+    (
+        "1575",
+        &[
+            &["Library (4)"],
+            &["Library (1)", "Senate (2)"],
+            &["Library (1)", "Senate (2)"],
+        ],
+    ),
+    ("1936", &[&["Library (4)"], &["Library (5)"]]),
+    (
+        "2365",
+        &[
+            &["Library (3)", "University (1)"],
+            &[],
+            &[],
+            &["Library (2)", "Granary (1)", "Smelter (1)", "Fortress (1)"],
+            &["Library (2)", "Lumber Mill (2)", "Fortress (2)"],
+            &["Library (1)"],
+            &["Library (1)", "Smelter (1)", "Fortress (2)"],
+            &["Library (1)", "Fortress (2)"],
+        ],
+    ),
+];
+
+/// [`SEATS`]' rows of `p` against ours' own game's.
+fn technology_of_every_seat(p: &Packet, d: &Driver) {
+    let (_, theirs) = SEATS.iter().find(|r| r.0 == p.run).expect("its rows");
+    let ours: Vec<Vec<String>> = (0..theirs.len())
+        .map(|who| {
+            let laid =
+                frame::score_lines(&d.app.world, who as sim::Player, TECHNOLOGY, (1920, 1080));
+            let words = laid.iter().rev().flat_map(|l| &l.items);
+            words
+                .filter_map(|i| match i {
+                    frame::score::Item::Text(_, _, s) => Some(s.clone()),
+                    _ => None,
+                })
+                .skip(1)
+                .collect()
+        })
+        .collect();
+    println!("run{} technology, a seat a row: {ours:?}", p.run);
+    assert_eq!(ours, *theirs, "run{}", p.run);
 }
 
 use frame::group_page::GROUPS;
@@ -939,18 +1050,24 @@ fn the_score_list_s_pages_on_run2365() {
 
 /// **An unmet leader is `Computer` only where its nation was rolled**
 /// (`leader_flags & 0x10`), on page 0 and on the diplomacy page. Ours hid
-/// every unmet computer's until item 5601.
+/// every unmet computer's until item 5601. **A person is always named**
+/// (`leader_flags & 4`, item 5620): the original's own pages on run1164's
+/// packet, the two bits and the meeting poked, eight cases.
 #[test]
 fn an_unmet_leader_s_name_is_kept_back_only_when_its_nation_was_rolled() {
     let Some(mut d) = stood(&RUN1164) else {
         return;
     };
-    for (rolled, met, name) in [
-        (false, false, "Abraham Lincoln"),
-        (true, true, "Abraham Lincoln"),
-        (true, false, "Computer"),
+    for (rolled, met, person, name) in [
+        (false, false, false, "Abraham Lincoln"),
+        (true, true, false, "Abraham Lincoln"),
+        (true, false, false, "Computer"),
+        (true, false, true, rondata::lobby::PERSON),
+        (false, false, true, rondata::lobby::PERSON),
     ] {
-        let leaders = &mut d.app.world.runner.sim_mut_for_a_test().leaders;
+        let sim = d.app.world.runner.sim_mut_for_a_test();
+        sim.cities.nation[1].human = person;
+        let leaders = &mut sim.leaders;
         leaders.random_tribe = vec![false, rolled];
         let word = &mut leaders.treaties[0][1];
         *word = *word & !1 | i32::from(met);
@@ -963,7 +1080,10 @@ fn an_unmet_leader_s_name_is_kept_back_only_when_its_nation_was_rolled() {
                 .items
                 .iter()
                 .any(|i| matches!(i, frame::score::Item::Text(_, _, s) if s.starts_with(name)));
-            assert!(named, "rolled {rolled}, met {met}, page {page}: {line:?}");
+            assert!(
+                named,
+                "rolled {rolled}, met {met}, person {person}, page {page}: {line:?}"
+            );
         }
     }
 }
@@ -2461,6 +2581,91 @@ fn a_person_s_columns_less_what_they_train() {
             game.step();
         }
         left_out(*row, &d, game.sim(), 3);
+    }
+}
+
+/// **A groups line presses `0x30` or `0x66` plus its slot, whatever key that
+/// is** (item 5620, §137.4): the slot counts every seat's eighteen, so a
+/// later seat's line is some other key. The original's, run on 144 slots by
+/// left and right, with shift and without, on run1164's packet: seat 1's key
+/// 0 is F9, its key 1 F10, the game menu, its key 3 F12, which turns the page
+/// the click was on; seat 4's F4 and F6 are the game's speed and its F7 the
+/// citizens' cycle; seats 2, 3 and 7 press nothing.
+#[test]
+fn a_later_seat_s_groups_line_presses_its_slot_s_key() {
+    use frame::score::Spot;
+    let Some(mut d) = stood(&RUN1575) else {
+        return;
+    };
+    // The menu, the diplomacy screen, the page, whether hidden, the orders
+    // minted and the selection, each a click from the groups page.
+    type After = (bool, bool, u32, bool, usize, usize);
+    let after = |d: &mut Driver, minted: usize| -> After {
+        let i = &d.app.input;
+        let out = (
+            i.menu,
+            d.app.diplomacy.open,
+            i.stat_mode,
+            i.stats_hidden,
+            d.app.minted.len() - minted,
+            i.selection.len(),
+        );
+        d.app.input.menu = false;
+        d.app.diplomacy.close();
+        (d.app.input.stat_mode, d.app.input.stats_hidden) = (GROUPS, false);
+        d.app.input.take(vec![], false);
+        out
+    };
+    d.app.input.stat_mode = GROUPS;
+    d.app.input.player = 1;
+    let none: After = (false, false, GROUPS, false, 0, 0);
+    let mut click = |key: u16, button: MouseButton, shift: bool| {
+        let spots = frame::score_spots(&d.app.world, &d.app.input, (1920, 1080));
+        let of = spots.iter().find(|s| s.0 == Spot::Group(18 + key));
+        let r = of.expect("the key's line").1;
+        let minted = d.app.minted.len();
+        d.move_to(r.x + r.w / 2, r.y + r.h / 2);
+        d.app.input.mods.shift = shift;
+        d.press(button);
+        d.release(button);
+        assert_eq!(d.app.input.mods.shift, shift, "the held keys stand");
+        d.app.input.mods.shift = false;
+        after(&mut d, minted)
+    };
+    let page = |page: u32| -> After { (false, false, page, false, 0, 0) };
+    let (left, right) = (MouseButton::Left, MouseButton::Right);
+    assert_eq!(click(1, left, false), (true, false, GROUPS, false, 0, 0));
+    assert_eq!(click(0, left, false), (false, true, GROUPS, false, 0, 0));
+    assert_eq!(click(3, left, false), page(DIPLOMACY));
+    assert_eq!(click(3, left, true), page(TECHNOLOGY));
+    assert_eq!(click(3, right, true), page(TECHNOLOGY));
+    // Ctrl F12 and ctrl F9 have no entry; ctrl F10 is the objectives', which
+    // ours has none of.
+    for key in [0, 1, 3] {
+        assert_eq!(click(key, right, false), none, "ctrl, key {key}");
+    }
+    for key in 4..10 {
+        for (button, shift) in [(left, false), (left, true), (right, false), (right, true)] {
+            assert_eq!(click(key, button, shift), none, "key {key}");
+        }
+    }
+    // The seats this lobby has no leader for, by the slot alone and the
+    // console on the first, as the original was run.
+    d.app.input.player = 0;
+    let mut line = |seat: u16, key: u16, right: bool| {
+        let minted = d.app.minted.len();
+        d.app.group_line(seat * 18 + key, right);
+        after(&mut d, minted)
+    };
+    assert_eq!(line(4, 13, false), (false, false, GROUPS, false, 1, 0));
+    assert_eq!(line(4, 15, false), (false, false, GROUPS, false, 1, 0));
+    assert_eq!(line(4, 13, true), none, "ctrl =");
+    assert_eq!(line(4, 16, false).5, 1, "a citizen");
+    for seat in [2, 3, 7] {
+        for key in 0..18 {
+            assert_eq!(line(seat, key, false), none, "seat {seat}, key {key}");
+            assert_eq!(line(seat, key, true), none, "seat {seat}, key {key}");
+        }
     }
 }
 
