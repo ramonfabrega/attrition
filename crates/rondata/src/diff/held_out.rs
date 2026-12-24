@@ -21511,6 +21511,51 @@ pub(crate) mod tests {
         );
     }
 
+    /// **Row 2036's Caravan `0/29` begins its route beside the far city**
+    /// (item 5626, `docs/RECGAME.md` §251): on 19,881 slot 0's city 1 takes
+    /// its own index into `traded_with[0]`, 1 -> 3, and the leader 70 wealth.
+    /// Every line of run2950's ranges, 19,878 to 20,131: `cities` and
+    /// `leaders` parted from 19,881 with the home's index passed.
+    #[test]
+    fn row_2036_s_far_city_is_marked_with_its_own_index_on_run2950_s_ranges() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let home = std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default());
+        let (Some(rcx), _) = paths(&super::super::held_fortieth::FORTIETH, 4) else {
+            eprintln!("skipping: row 2036's recording is missing");
+            return;
+        };
+        let Some(ranges) =
+            crate::testenv::experiment(&home.join("ron-golden/run2950/map-8"), "rontrace.ranges")
+        else {
+            eprintln!("skipping: run2950's ranges record is missing");
+            return;
+        };
+        let mut said = Vec::new();
+        let window = crate::checksum::playback::Window {
+            lo: 19_878,
+            hi: 20_131,
+            record: None,
+            all: false,
+        };
+        let differing = crate::checksum::playback::print_ranges(
+            inst.root(),
+            &rcx,
+            &ranges,
+            &window,
+            &mut |line| said.push(line),
+        )
+        .expect("the window is walked");
+        assert_eq!(differing, 0, "{said:#?}");
+        assert!(
+            !said
+                .iter()
+                .any(|l| l.contains("holds no set") || l.contains("overflowed")),
+            "a state of the window has no set"
+        );
+    }
+
     /// Game `k`'s units line on `state`, ours against the ranges take
     /// `run`'s, every range byte for byte; returns theirs' range `range`.
     fn units_ranges_agree(k: usize, run: &str, state: i64, range: usize) -> Option<Vec<u8>> {
