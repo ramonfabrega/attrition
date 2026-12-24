@@ -14564,7 +14564,44 @@ green and a brown. The price is centred in `numbers_texs[1]`.
 
 - **A lit button and any price are one reading**: the photograph's leader owns no Market.
 - A button held down takes the pressed textures too (`state & 1`); ours draws none so (parked 5595b).
-- The infrastructure's area is still a border (parked 5595a, its lines read; run2925 was not taken).
+- ~~The infrastructure's area is still a border (parked 5595a).~~ §139.1.
+
+### 139.1 The open infrastructure is counted and drawn (item 5598)
+
+Read in `draw_infra_area@00818270` and `draw_infra@00817f30`, the two lineage tests' arguments off the listing. **The
+count is the original's own**: `tools/recomp/infra_count.py` runs the walk on a packet for every leader, and
+`Sim::gatherers` agrees on 19 leaders of nine packets, 114 pairs of 114 (`driven::grid`'s `GATHERERS`). **The picture is
+run2925's photograph's**: (130, 21) to (213, 146), 3,258 of 10,375 pixels within two levels with the border alone →
+**10,375**.
+
+**The count**, over the leader's active units, a squad's followers with it:
+
+| the unit | where it is | counts for |
+| --- | --- | --- |
+| a caravan whose type's domain is land | anywhere | wealth |
+| a Citizen or a Scholar, types `0x32` to `0x35` | on the map, its action a `GATHER` | the good of the building's own type: `0x1a1` food, `0x1a2` timber, `0x1a3` metal, `0x1a4` knowledge, `0x1a5` and `0x1a6` oil |
+| a Scholar, `0x34` or `0x35` | inside a building that `is(0x1a4)` | knowledge |
+| a Citizen, `0x32` or `0x33` | inside a building that `is(0x1a6)` | oil |
+
+`get_inside` climbs from a boat to what holds it. **The most** is `LeaderData::gather_slots` (`+0x8a4`), and the wealth's
+`get_caravan_limit(1)`.
+
+**The area**, after its border: a thick vertical divider 3 left of the button and 1 below its top, the button's height less
+2; then a row for each good the leader has, from `infra_item_rect`, (4, 4) to (66, 21), 20 apart: the `0x32` grey back,
+`first_good_cap_tex` moved 20 × the good's `TypeIndex`, the count in white and `/most` in grey, as `draw_resource`'s row is
+laid; a thin divider under each row but the last.
+
+**The icon's foot is over that divider, though it is added first.** The icon is 19 high in a back of 17.
+`flush_all@0051fbe0` draws a texture's packet at a time in `packet_render_order` under `CMP_LESSEQUAL`: `TEX_CIV` is 20 and
+`TEX_COMMON` 21 on run2925's packet, and the two stand at one `update_depth`. `draw_resource` deepens by 2 before its
+divider; `draw_infra` does not. In call order, 90 pixels part, 18 under each of five icons.
+
+**Not established.**
+
+- With `Game::semaphore`'s `0x800` the original shows every good and no most; ours reads no such bit, here or in the
+  resources' rows.
+- A worker aboard a boat inside a building is one reading; no packet was searched for one.
+- Each row is a spot whose tooltip ours does not show (parked 5598a).
 
 ## 140. Reserved for the next item on the client track
 

@@ -55437,9 +55437,9 @@ The driver's ranges take for the row's next leaf once items 5583 and 5587 are bo
 `docs/CLIENT_INPUT.md` §139. **What the disk could not answer**: run2882's packet holds `flags` 6 and no picture, and no photograph on disk holds the infrastructure open. run2924's line with `--bindkey OPTION_TOGGLE_IFACE_INFRA=124` and `--timeout 120`, and `poolshot.py run2925 4528 --map 7` beside it; `RON_CAPTURE_LANE=1`, `--pace real`, `away.sh` at 1,427 s. Item 5595's lane was refused it three times (its journal).
 - **The run**: lane 1, launched 18:22:12 −05:00. A paused take, it ran to its timeout as run2924's did (`waitrun.sh` exit 2, no receipt's success, the settings restored); its last frame is 4,528. `samegame.py` against run2882: 3 (4526..4528) frames in common, 0 differing.
 - In place, `~/ron-golden/run2925/map-7/`: `gamelog.txt`, 2,114,697 bytes, SHA-256 `b2795048611b76f19244e7a1a46c259efaaca49fff893a4ea035c08f7c750a19`; `frame-snapshot.bin`, 903,962,920 bytes, SHA-256 `f2cf821b68e3866ea61084cb7f79ec1bd24895743535aaaa40bcb5e4174fafe9`; `rontrace.log`, 99,024,704 bytes. Filed with `filerun.py run2925 strip-infra-photo-4528`.
-- The photograph, 4529's draw: `~/ron-golden/run2925-4528.png`, SHA-256 `343f5a8b1a6511669429038b39bf8c6a4b18ea111f5efc1c55cc9958a4dc8ecb`, tagged sRGB.
+- The photograph, 4529's draw: `~/ron-golden/run2925-4528.png`, SHA-256 `343f5a8b1a6511669429038b39bf8c6a4b18ea111f5efc1c55cc9958a4dc8ecb`, tagged sRGB; its TGA, by `sips -s format tga`, `~/ron-data/lab-experiments/2026-12-23-item-5595/run2925-4528.tga`, SHA-256 `a907426dfca492bad91783d8fb80f1004a67622bc7b7b2a9d22bc359df2a2061`.
 
-**What it holds**: the area's six rows by eye, for item 5598: food 0/0, timber 4/4, metal 0/0, oil 0/0, wealth 0/0, knowledge 0/0, the count white and the most grey.
+**What it holds**: `RUN2925_INFRA` (`client::driven::grid`), 10,375 of 10,375. By eye: food 0/0, timber 4/4, metal 0/0, oil 0/0, wealth 0/0, knowledge 0/0, the count white and the most grey.
 
 ## run2926 — parity held out, thirty-ninth, row 2027: every line's ranges from 18,383, to 18,637, fast (2026-12-23, `commander`)
 
