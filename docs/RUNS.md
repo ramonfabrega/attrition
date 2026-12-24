@@ -55622,3 +55622,12 @@ The pass's second ranges take for the row's parting on state 0 (`docs/LOOP.md`, 
 - In place, `~/ron-golden/run2948/map-21/`: `gamelog_p.txt`, 5,070 bytes, SHA-256 `88e70991018ac1a7eee6490e0b91cb188c0a6f470b0c63bbd9f3527d3c41e2fd`; `rontrace.ranges`, 413,464,880 bytes in 1 piece(s); `rontrace.log`, 19,823,392 bytes.
 
 **What it holds**: the leaf of `units` on state 0. **Printed** (`print_ranges`, state 0): one range differs, `who` 1's record 15, unit slot 34, type 50, at (56952, 24888): `orders_y` ours 24888, the original 23928. Every line agrees from state 1 to the game's close on 11,188.
+
+## run2949 — the fortieth, row 2032: every line's ranges from 16,297, to 16,551, fast (2026-12-24, the driver)
+
+The driver's ranges take for the row's next leaf, on lane 5609's report, before it landed. The file: `~/ron-golden/recordings/item5607-row2032-24000.rcx`, 67,777 bytes, SHA-256 `d9c51e592f689ac6bc9cfb3007d23f051c2a61d54022c001169f3e28a0184dfe`. The take: by `tools/pass_takes.sh`, on the pool, `--end-frame 16551`, the defines `RON_CHECKSUMS`, `RON_RANGES`, `RNG_MASK=0xfff`, `RNG_FROM=16297`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 03:41:35 −05:00, exited 03:46:33 (298 s launch to exit, 55.5 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 16,552 frames, last frame 16,551, `ended_early` false. Map 13. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- **Against its file's other takes** (`takes_agree.py --of`): against run2929, 16552 frames shared, to 16550: agree on every one; against run2942, 9559 frames shared, to 9557: agree on every one.
+- In place, `~/ron-golden/run2949/map-13/`: `gamelog_p.txt`, 5,074 bytes, SHA-256 `e2fc01bc16f6d15b77a98838f3b2e5c76701b4f6aabd7922c4082f93aa98472a`; `rontrace.ranges`, 765,557,268 bytes in 1 piece(s); `rontrace.log`, 141,629,216 bytes.
+
+**What it holds**: the leaf, for item 5621. **Printed** (`print_ranges`, on item 5609's build of 03:40, states 16,296 to 16,311): 16,300 agrees; from 16,301 to 16,308 one figure parts, `0/94`'s first, on `units` and `guys` both: `gpiece` ours 10923, the original's 4587. 16,309 agrees.
