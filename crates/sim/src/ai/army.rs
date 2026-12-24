@@ -233,7 +233,7 @@ const fn dist(a: Pos, b: Pos) -> i32 {
 }
 
 // `Army::find_besieged_city`'s view and steps are `besieged_view.rs`'s (item 4031).
-use crate::ai::army::besieged_view::BesiegedSim;
+use crate::ai::army::besieged_view::{BesiegedSim, P5629};
 #[cfg(test)]
 pub(crate) use crate::ai::army::besieged_view::BesiegedView;
 pub(crate) use crate::ai::army::besieged_view::find_besieged_city_steps;
@@ -1586,11 +1586,23 @@ impl Sim {
     /// ally's, in my region, that scores best —
     /// [`find_besieged_city_steps`] over [`BesiegedSim`].
     fn find_besieged_city(&mut self, who: Player, slot: usize) -> bool {
-        find_besieged_city_steps(&mut BesiegedSim {
-            sim: self,
-            who,
-            slot,
-        })
+        let keep = self.ai.armies[who as usize].list[slot].clone();
+        let mut was = None;
+        if !keep.navy {
+            P5629.with(|c| c.set((true, false)));
+            find_besieged_city_steps(&mut BesiegedSim { sim: self, who, slot });
+            was = self.ai.armies[who as usize].list[slot].target;
+            self.ai.armies[who as usize].list[slot] = keep.clone();
+        }
+        P5629.with(|c| c.set((false, false)));
+        let r = find_besieged_city_steps(&mut BesiegedSim { sim: self, who, slot });
+        let split = P5629.with(|c| c.get().1);
+        let now = self.ai.armies[who as usize].list[slot].target;
+        eprintln!(
+            "P5629 {} f{} {who}/{slot} navy {} found {r} split {split} moved {}",
+            std::thread::current().name().unwrap_or("?"), self.frame, keep.navy, !keep.navy && r && was != now
+        );
+        r
     }
 
     // ---- engagement (§11) ----
