@@ -2312,11 +2312,10 @@ fn a_group_move_takes_the_builder_s_mark_off() {
         "the grouped arm"
     );
 
-    // The plain arm: two units with no seat (a seated member takes the
-    // group order whatever carries the move, item 5291).
+    // The plain arm: a group of one (two take the group order whatever
+    // carries the move, items 5291 and 5599).
     let c = spawn(&mut s, 1, t, Pos::new(0x1000, 0x1400));
-    let d = spawn(&mut s, 1, t, Pos::new(0x1200, 0x1400));
-    let plain = group_of(1, &[c, d]);
+    let plain = group_of(1, &[c]);
     s.units[c].was_builder = true;
     s.group_action_move_to(
         &plain,
@@ -2332,7 +2331,7 @@ fn a_group_move_takes_the_builder_s_mark_off() {
 }
 
 #[test]
-fn an_army_s_move_is_a_group_order_and_a_selection_s_is_not() {
+fn a_move_is_a_group_order_whether_or_not_its_group_has_a_seat() {
     let mut s = sim();
     let t = fighter(&mut s);
     let a = spawn(&mut s, 1, t, Pos::new(0x1000, 0x1000));
@@ -2369,9 +2368,11 @@ fn an_army_s_move_is_a_group_order_and_a_selection_s_is_not() {
         1
     );
 
-    // Two units with no seat as a plain selection: no group order. (The
-    // army's own two, moved as a stack group, keep one: `do_group_move`
-    // reads the member's own seat, item 5291, `docs/RECGAME.md` §156.)
+    // Two units with no seat, in a group on the stack: a group order too,
+    // under the stack group's id, −1 (item 5599, `docs/RECGAME.md` §240);
+    // `do_group_move` makes it the plain move at the head. (The army's own
+    // two, moved as a stack group, keep theirs: it reads the member's own
+    // seat, item 5291, `docs/RECGAME.md` §156.)
     let e = spawn(&mut s, 1, t, Pos::new(0x1000, 0x1400));
     let f = spawn(&mut s, 1, t, Pos::new(0x1200, 0x1400));
     let plain = group_of(1, &[e, f]);
@@ -2385,10 +2386,10 @@ fn an_army_s_move_is_a_group_order_and_a_selection_s_is_not() {
         true,
     );
     for u in [e, f] {
-        assert!(
-            s.current_move(u).expect("a move order").group.is_none(),
-            "a selection has no group to hang the order on"
-        );
+        let gm = s.current_move(u).expect("a move order").group;
+        assert_eq!(gm.expect("a group order").id, group_move_id(-1, s.frame, 0));
+        s.work(u, s.frame);
+        assert_eq!(s.order_type(u), index::MOVE_TO, "ungrouped at the head");
     }
     let seated = group_of(1, &[a, b]);
     s.group_action_move_to(
@@ -3399,7 +3400,7 @@ fn action_move_to_gives_every_member_the_destination() {
     );
     for u in [a, b] {
         let o = *s.current_order(u).expect("a move order");
-        assert_eq!(o.index(), index::ATTACK_TO);
+        assert_eq!(o.index(), index::GROUP_ATTACK_TO);
         assert!(o.has(crate::orders::flag::ACTION));
     }
 }
@@ -4118,7 +4119,7 @@ fn siege_attack_to_is_an_attack_move_when_the_group_has_no_siege() {
     for u in [a, b] {
         assert_eq!(
             s.order_type(u),
-            index::ATTACK_TO,
+            index::GROUP_ATTACK_TO,
             "no siege, no wagon, no hero: the whole group attack-moves"
         );
     }
@@ -4915,7 +4916,7 @@ fn a_helicopter_takes_a_group_move_where_a_plane_does_not() {
     assert_eq!(s.group_find_leader(&led_by_heli), Some(h));
     move_to(&mut s, &led_by_heli);
     assert_eq!(s.order_type(p), index::NONE, "a plane takes no group move");
-    assert_eq!(s.order_type(h), index::MOVE_TO, "a helicopter does");
+    assert_eq!(s.order_type(h), index::GROUP_MOVE, "a helicopter does");
 }
 
 #[test]
@@ -7777,6 +7778,67 @@ fn a_siege_attack_sends_the_siege_and_the_rest_guards_it() {
     s.group_action_siege_attack(&g, Obj::Unit(foe), QueuePos::New);
     assert_eq!(s.order_type(b), index::ATTACK, "no siege: a plain attack");
     assert!(s.units[b].group_ptr.is_some());
+}
+
+/// **The siege of a `siege_attack` on a fallen city walks as a group**
+/// (item 5599, `docs/RECGAME.md` §240): `Group::kill` has taken the pieces
+/// out of their record, and `action_move_near@00704990` (`705f00`) asks no
+/// seat before it lays a `GroupMoveOrder`. The order carries the stack
+/// group's id, −1, and `do_group_move@005e79a0`'s first line makes it the
+/// plain move once the piece comes to it. One piece is no group of two.
+///
+/// Made to fail by the gate that asked for a seat: a plain move each.
+#[test]
+fn a_siege_attack_on_a_fallen_city_moves_its_pieces_as_a_group() {
+    for pieces in [2, 1] {
+        let mut s = sim();
+        let foot = fighter(&mut s);
+        let siege = siege_type(&mut s);
+        let a = spawn(&mut s, 1, foot, Pos::new(0x1000, 0x1000));
+        let m: Vec<usize> = (0..pieces)
+            .map(|k| spawn(&mut s, 1, siege, Pos::new(0x1100 + k * 0x100, 0x1000)))
+            .collect();
+        let site = Pos::new(0x3000, 0x3000);
+        let city = s.add_building(0, site, 0);
+        let ty = s.add_build_type(crate::cities::build::BuildType {
+            ident: crate::cities::build::Ident::Village,
+            ..Default::default()
+        });
+        let building = &mut s.buildings[city];
+        building.ty = Some(ty);
+        building.active = true;
+        building.combat = Some(combat::Profile::default());
+        building.hits = 800;
+        building.damage = 800;
+        building.sync_health();
+        assert!(s.capture_eligible(city));
+        s.frame = 16_160;
+
+        let mut g = Group::stack(1);
+        for u in [vec![a], m.clone()].concat() {
+            s.group_add(&mut g, u);
+        }
+        assert!(s.push_group(&mut g, true));
+        s.group_action_siege_attack(&g, Obj::Building(city), QueuePos::New);
+        assert!(m.iter().all(|&u| s.units[u].group_ptr.is_none()));
+        let moves: Vec<_> = m
+            .iter()
+            .map(|&u| match s.units[u].orders[0].body {
+                Body::Move(mv) => mv.group.map(|gm| (gm.id, gm.orig)),
+                b => panic!("a move: {b:?}"),
+            })
+            .collect();
+        if pieces == 1 {
+            assert_eq!(moves, [None], "one piece is no group of two");
+            continue;
+        }
+        assert_eq!(moves, [Some((16_159_900, site)); 2], "a group's move each");
+        for &u in &m {
+            assert_eq!(s.order_type(u), index::GROUP_MOVE);
+            s.work(u, 16_161);
+            assert_eq!(s.order_type(u), index::MOVE_TO, "ungrouped at the head");
+        }
+    }
 }
 
 /// **`Group::action_guard`'s sweep** (item 5583, `006fcd30`, the loop at

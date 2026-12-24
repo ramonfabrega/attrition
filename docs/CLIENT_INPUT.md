@@ -14743,12 +14743,58 @@ divider; `draw_infra` does not. In call order, 90 pixels part, 18 under each of 
 - A worker aboard a boat inside a building is one reading; no packet was searched for one.
 - Each row is a spot whose tooltip ours does not show (parked 5598a).
 
-## 140. Reserved for the next item on the client track
+## 140. A city's queue and its garrison, laid by the original's own functions (item 5596)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+**Not built: this is the layout, run, and ours' defect seen red.** `IFaceSelected::update_visibility@008277c0` (which calls
+`update_queue@00824200`) and `IFaceGarrison::update_visibility@00806170` run whole on two packets that hold a city selected,
+run1164's (the bar open) and run2883b's (closed), with the city's queue and the chain of units inside it poked:
+`tools/recomp/panel_buttons.py`. One rule gives every button of every poked case, its rectangle, its slot or unit, and its
+number, and the instrument asks it on each run. The table is `~/ron-data/mouse-capture/panels-5596.tsv`, 1920 by 1080 alone.
+
+**As found in ours**: CANCEL 1 is 180 by 36 at (1732, 992), over the closed bar's minimap, and a click at (1742, 1000) sends
+`unqueue` for the city's slot 0 (`a_closed_bar_s_map_under_ours_queue_box_as_found`). With the bar closed the original's
+buttons all stand left of the map: its own queue ends at x 585 of its panel, its garrison at the garrison's right edge.
+
+### 140.1 The queue
+
+Rectangles are the selected panel's (left, top, right, bottom), from `interface.xml`'s `queue` and `queue_streamlined`.
+
+- **The progress button is slot 0**: (136, 36, 197, 75) open, (38, 125, 99, 164) closed. Its number is 0.
+- **The rest, ten places**: open, two rows of five, 30 by 32, from (136, 92), 31 across and 33 down; closed, one row from
+  (258, 130), 33 across. A button's id is its slot, which its click hands to `OPTION_QUEUE`.
+- **An entry is a button of its own, two of one type too, while the queue holds 11 or fewer.** Past 11 a run of one type is one
+  button with the run's length, and its id is the slot the run starts at. (The item said that a run always is.) The progress
+  button's own run is not folded: 50 and then twelve of 60 is two buttons, 0 and 12.
+- **A University** (`0x1a4`) folds at any length, and counts its first run on the progress button: 52, 52, 60, 60 is slot 0
+  with 2 and slot 2 with 2.
+- **With the progress line wrapped**, the open bar's first row is skipped, the limit is 6, not 11, and the infinite button
+  moves down by the text's height. A closed bar never measures the line. Poked: the text's width is the renderer's.
+- **No place left, no button**: of thirteen entries in turn, two are laid nowhere.
+- **The infinite button** is laid for any queue whose first entry is no disband: (277, 80, 291, 94) open, (241, 150, 255, 164)
+  closed. Its texture is `infinite_queue_on`'s where the building's `+0x60 & 0x40` is set and `graphic_tick & 8` is not, so it
+  blinks. The place was run under both, the texture is one reading.
+- **Every one of them takes the mouse at its centre, under the closed bar too**, though §124.6's panel takes 61 by 39 there.
+
+### 140.2 The garrison
+
+Its window is 936 by 158 open and 572 by 158 closed, at 1920 wide. A cell is 50 by 30 with 2 between: 18 by 5 and 11 by 5.
+
+- **They fit**: a button a unit, in the chain's order, along the rows. Open from the left and the top; closed from the right
+  and the bottom.
+- **They do not fit, and `prefs & 0x20000` is set** (the packets' profile has it), two types or more, no more of them than cells: a
+  button a type in type order, its count on it, **down the columns**, from the same two corners.
+- **Else** the cell, its gap and the grid are divided by the least whole number that makes room: 91 units are 25 by 15,
+  1 between.
+
+The click is a unit's `OPTION_EJECT` (`on_button_clicked@00805f30`; for a type, the chain's first of it that may leave), and a
+right click on a type's button ejects every one (`on_button_right_clicked@00805e50`): one reading, not run.
+
+### 140.3 What is not established
+
+- The hit test on a garrison's button: the poked ones are copies the window never drew.
+- An ally's, an infiltrated building's or a watched slot's panel, and whether `Options::exec@007188c0` acts on its click.
+- The pictures, the numbers' texture and the percent bar on a queue button: no photograph holds a queue or a garrison.
+- Another size of screen; a number past 255, which the type's count is a byte for.
 
 ## 141. Reserved for the next item on the client track
 

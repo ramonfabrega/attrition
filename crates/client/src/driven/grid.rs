@@ -1226,6 +1226,40 @@ fn the_bar_s_button_and_its_key() {
     assert!(d.app.input.bar_closed, "the next game's");
 }
 
+/// The selected city's queue filled with units of these types.
+fn queue_of(d: &mut Driver, types: &[usize]) {
+    let o = d.app.input.selection[0].o;
+    let sim = d.app.world.runner.sim_mut_for_a_test();
+    let mut own = sim.buildings.iter();
+    let own = own.position(|b| b.owner == 0 && b.index == o && b.alive);
+    let at = own.expect("the city");
+    let item = |&t| sim::cities::production::Item::queued(t, &Default::default());
+    sim.buildings[at].queue.items = types.iter().map(item).collect();
+}
+
+/// **As found** (item 5596, §140; the ledger's A-20): ours' CANCEL box, 180
+/// by 36 at (1732, 992), lies over a closed bar's minimap, and a click on
+/// both is the box's. The original's button for that entry stands at
+/// (38, 125) of its panel, and this pixel is the map's: the build of §140
+/// turns the two assertions round.
+#[test]
+fn a_closed_bar_s_map_under_ours_queue_box_as_found() {
+    let Some(mut d) = stood(&RUN2883B) else {
+        return;
+    };
+    let over = (1742, 1000);
+    assert_eq!(d.app.hit_test(over), MouseWindow::Minimap, "nothing queued");
+    queue_of(&mut d, &[0]);
+    let took = d.app.hit_test(over);
+    assert!(matches!(took, MouseWindow::Button(_)), "{took:?}");
+    d.click(MouseButton::Left, over.0, over.1);
+    let minted: Vec<_> = d.app.minted.iter().flat_map(|o| &o.2).collect();
+    let [rondata::commands::Command::Unqueue { o, unit, .. }] = minted[..] else {
+        panic!("{minted:?}");
+    };
+    assert_eq!((*o, *unit), (2000, 0));
+}
+
 /// **A closed bar's follow stops when the drag leaves the quad** (item
 /// 5562, §124.6), and stays stopped back on it; an open bar's goes on, at (900, 300) as on run1164's
 /// packet. The point under a pixel is the open minimap's under the same
