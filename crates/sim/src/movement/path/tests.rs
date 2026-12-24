@@ -1116,16 +1116,18 @@ fn the_assassin_s_wall_stands_round_every_leader_but_the_target() {
         sim.ai.lobby.start_list = list;
         sim.leaders.at_war[0][1] = war;
         sim.leaders.at_war[1][0] = war;
+        // An enemy's cell costs 4 of its own.
+        let enemy = 4 * i32::from(war);
         assert_eq!(sim.leader_target(0), target);
         for m in [modes(true, false), modes(false, true)] {
-            assert_eq!(cost(&sim, &m, Owner::Player(3 - target)), 5032);
+            assert_eq!(cost(&sim, &m, Owner::Player(3 - target)), 5032 + enemy);
             assert_eq!(cost(&sim, &m, Owner::Player(target)), 32);
             assert_eq!(cost(&sim, &m, Owner::Player(0)), 32, "its own");
             assert_eq!(cost(&sim, &m, Owner::None), 32, "unowned");
             assert_eq!(cost(&sim, &m, Owner::Ambiguous), 32, "a -2");
         }
         let plain = modes(false, false);
-        assert_eq!(cost(&sim, &plain, Owner::Player(3 - target)), 32);
+        assert_eq!(cost(&sim, &plain, Owner::Player(3 - target)), 32 + enemy);
     }
     let tile_to = Pos::new(0x180 + 0xc0, 0x180);
     sim.world
