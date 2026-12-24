@@ -21,17 +21,17 @@ const CELLS: usize = 480 * 270;
 
 /// A packet: its run, its map's directory, its frame, and what slot 0 has
 /// selected on it (`select_groups`' group 0).
-struct Packet {
-    run: &'static str,
-    map: &'static str,
-    frame: i64,
-    selected: Option<i16>,
+pub(super) struct Packet {
+    pub(super) run: &'static str,
+    pub(super) map: &'static str,
+    pub(super) frame: i64,
+    pub(super) selected: Option<i16>,
     /// The recording the run plays, whose orders ours is given (item 5542).
-    recording: Option<&'static str>,
+    pub(super) recording: Option<&'static str>,
     /// `IFaceResources::flags` on it (item 5560).
-    strip: u32,
+    pub(super) strip: u32,
     /// `IFaceMainBase::opened` is 0 on it (item 5562).
-    closed: bool,
+    pub(super) closed: bool,
 }
 
 /// A city is selected: slot 0's building 2000, type `0x19e`, standing at
@@ -241,6 +241,11 @@ fn table(run: &str) -> Result<Vec<Theirs>, String> {
 /// install. A run with a table and no log is red, never skipped (item
 /// 5542: three of the columns passed so, their games never stood up).
 fn stood(p: &Packet) -> Option<Driver> {
+    stood_with(p, &[])
+}
+
+/// [`stood`], ours given `orders` too: a coverage run's own (item 5608).
+pub(super) fn stood_with(p: &Packet, orders: &[rondata::recgame::Order]) -> Option<Driver> {
     let home = std::env::var_os("HOME").unwrap_or_default();
     let dir = std::path::Path::new(&home).join(format!("ron-golden/run{}/{}", p.run, p.map));
     // A recording's playback writes its log under the second name.
@@ -272,6 +277,9 @@ fn stood(p: &Packet) -> Option<Driver> {
             let cmds = rondata::commands::decode(&g.data).expect("a package decodes");
             d.app.world.runner.issue(&(g.frame, g.play, cmds));
         }
+    }
+    for o in orders {
+        d.app.world.runner.issue(o);
     }
     d.app.world.run_to(p.frame);
     assert_eq!(d.app.world.runner.frame(), p.frame);
@@ -1237,27 +1245,22 @@ fn queue_of(d: &mut Driver, types: &[usize]) {
     sim.buildings[at].queue.items = types.iter().map(item).collect();
 }
 
-/// **As found** (item 5596, §140; the ledger's A-20): ours' CANCEL box, 180
-/// by 36 at (1732, 992), lies over a closed bar's minimap, and a click on
-/// both is the box's. The original's button for that entry stands at
-/// (38, 125) of its panel, and this pixel is the map's: the build of §140
-/// turns the two assertions round.
+/// **A closed bar's map stays the map's with a queue** (items 5596 and
+/// 5608, §140; the ledger's A-20): ours' CANCEL box, 180 by 36 at (1732,
+/// 992), lay over it, and a click there cancelled the city's slot 0.
 #[test]
-fn a_closed_bar_s_map_under_ours_queue_box_as_found() {
+fn a_closed_bar_s_map_is_clear_of_the_queue() {
     let Some(mut d) = stood(&RUN2883B) else {
         return;
     };
     let over = (1742, 1000);
     assert_eq!(d.app.hit_test(over), MouseWindow::Minimap, "nothing queued");
     queue_of(&mut d, &[0]);
-    let took = d.app.hit_test(over);
-    assert!(matches!(took, MouseWindow::Button(_)), "{took:?}");
+    assert_eq!(d.app.hit_test(over), MouseWindow::Minimap);
     d.click(MouseButton::Left, over.0, over.1);
-    let minted: Vec<_> = d.app.minted.iter().flat_map(|o| &o.2).collect();
-    let [rondata::commands::Command::Unqueue { o, unit, .. }] = minted[..] else {
-        panic!("{minted:?}");
-    };
-    assert_eq!((*o, *unit), (2000, 0));
+    let minted = d.app.minted.iter().flat_map(|o| &o.2);
+    let cancels = |c: &&_| matches!(c, rondata::commands::Command::Unqueue { .. });
+    assert_eq!(minted.filter(cancels).count(), 0);
 }
 
 /// **A closed bar's follow stops when the drag leaves the quad** (item

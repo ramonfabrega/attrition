@@ -20,14 +20,13 @@
 use crate::selection::{Texels, attr, layers_of};
 
 pub mod banner;
+pub mod buttons;
 pub mod caps;
 pub mod column;
 pub mod left;
 pub mod library;
 pub mod market;
 pub mod pages;
-// The rule alone (item 5605): the build that lays its buttons takes this off.
-#[cfg_attr(not(test), expect(dead_code))]
 pub mod queue;
 pub mod resources;
 pub mod right;
@@ -787,7 +786,11 @@ impl MinimapFrame {
                 layers.push(caps::Layer {
                     atlas: caps::Atlas::Common,
                     tint: caps::Tint::White,
-                    pieces: l.progress_pieces(at, pr),
+                    pieces: l.progress_pieces(
+                        l.progress_bar,
+                        (at.0, at.1 + self.progress_wrap(pr)),
+                        pr,
+                    ),
                 });
             }
             let span = (c.0, c.1, c.0 + t.w as i32, c.1 + t.h as i32);
@@ -855,17 +858,23 @@ impl MinimapFrame {
             // `setup_progress_bar_and_button` finds `msg + " XXX%"` wider.
             if let (Some(pr), Some(face12)) = (&p.progress, &self.progress_face) {
                 let r = moved(l.progress_text);
-                let probe = pr
-                    .line
-                    .rsplit_once(' ')
-                    .map(|(m, _)| format!("{m} XXX%"))
-                    .unwrap_or_default();
-                let wide = face12.text_width(&probe).unwrap_or(0) > r.2 - r.0;
+                let wide = face12.text_width(&pr.probe()).unwrap_or(0) > r.2 - r.0;
                 let face = match (&self.panel_faces, wide) {
                     (Some([_, plain]), true) => plain,
                     _ => face12,
                 };
-                selected::write_progress(&mut t, face, local(r), &pr.line);
+                // Item 5608: where it wraps, its first row stands on the
+                // rectangle's top (`Buffer::wrap`), one reading.
+                let rows = self.progress_lines(pr);
+                let (l, top, rt, bottom) = local(r);
+                let first = if rows.len() > 1 {
+                    top + face.height()
+                } else {
+                    bottom
+                };
+                for (y, row) in (first..).step_by(face.height().max(1) as usize).zip(&rows) {
+                    selected::write_progress(&mut t, face, (l, top, rt, y), row);
+                }
             }
             // Item 4975: `draw_build_text`'s note, in `text`.
             if let (Some(face), Some(note)) = (&self.note_face, &p.note) {
@@ -1351,6 +1360,9 @@ pub fn laid_cells(
     if !input.bar_closed {
         cells.extend(disband_cell(world, who, &input.selection, size));
     }
+    // Item 5608: the queue's and the garrison's, under either bar.
+    let panels = buttons::laid(world, input, size);
+    cells.extend(panels.iter().map(|b| b.act.cell(b.rect)));
     cells
 }
 
@@ -1493,7 +1505,7 @@ pub fn selected_panel(
                 world.graphic_tick,
             )
         }),
-        progress: b.and_then(|b| build_progress(sim, world.console, &world.names.builds, b)),
+        progress: b.and_then(|b| build_progress(sim, world.console, &world.names, b)),
     })
 }
 
@@ -1506,19 +1518,24 @@ pub fn selected_panel(
 ///
 /// Not built: the function's gate past the console's own (an ally's, an
 /// infiltrated one's, the display's reveal), and its other arms: a unit's
-/// spell or the site its action builds, a city's assimilation, a
-/// trainer's queue and its limits, a launch.
+/// spell or the site its action builds, a city's assimilation, the limits
+/// that hold a trainer's queue ([`buttons::progress`] is the queue's own,
+/// item 5608), a launch.
 fn build_progress(
     sim: &sim::Sim,
     console: sim::Player,
-    names: &[String],
+    names: &crate::hud::Names,
     b: &sim::cities::building::Building,
 ) -> Option<selected::Progress> {
-    if b.owner != console || b.active {
+    if b.owner != console {
         return None;
     }
     let at = sim.buildings.iter().position(|x| std::ptr::eq(x, b))?;
-    let name = names.get(b.ty?)?;
+    // Item 5608: a finished one's is its queue's.
+    if b.active {
+        return buttons::progress(sim, names, at);
+    }
+    let name = names.builds.get(b.ty?)?;
     Some(selected::Progress::new(
         &selected::CONSTRUCTING.replace("$BUILDINGNAME0", name),
         i64::from(b.job_counter),
@@ -1996,6 +2013,24 @@ fn window_layers(size: (i32, i32), t: &Texels) -> Vec<crate::gpu::ScreenLayer> {
     );
     layers_of(size, (c.0.max(0), x1, c.1.max(0), y1), |x, y| {
         texel_of(t, c, x, y).filter(|t| t[3] > 0)
+    })
+}
+
+/// **A building's queue and garrison** as layers (item 5608, [`buttons`]).
+pub fn button_layers(
+    world: &crate::world::World,
+    input: &crate::input::Input,
+    size: (i32, i32),
+) -> Vec<crate::gpu::ScreenLayer> {
+    let Some((t, c)) = buttons::compose(world, input, size) else {
+        return Vec::new();
+    };
+    let (x1, y1) = (
+        (c.0 + t.w as i32).min(size.0),
+        (c.1 + t.h as i32).min(size.1),
+    );
+    layers_of(size, (c.0.max(0), x1, c.1.max(0), y1), |x, y| {
+        texel_of(&t, c, x, y).filter(|t| t[3] > 0)
     })
 }
 

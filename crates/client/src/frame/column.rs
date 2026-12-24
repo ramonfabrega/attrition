@@ -204,18 +204,20 @@ fn is_library(b: &Building) -> bool {
     b.ty.is_some_and(|t| t as i32 + rondata::load::BASE_BUILDTYPES == super::slots::LIBRARY)
 }
 
+/// What an entry of a queue makes.
+pub(super) fn what(sim: &Sim, i: &sim::cities::production::Item) -> Option<What> {
+    if i.disband {
+        return Some(What::Disband);
+    }
+    let unit = || sim.tables.unit_types.get(i.ty).and_then(|u| u.tree);
+    i.tech.or_else(unit).map(What::Type)
+}
+
 /// `b`'s queue from its head, less what `shown` leaves out by its place.
 fn queued(sim: &Sim, b: &Building, shown: impl Fn(usize, What) -> bool) -> Vec<Entry> {
-    let what = |i: &sim::cities::production::Item| {
-        if i.disband {
-            return Some(What::Disband);
-        }
-        let unit = || sim.tables.unit_types.get(i.ty).and_then(|u| u.tree);
-        i.tech.or_else(unit).map(What::Type)
-    };
     let items = b.queue.items.iter().enumerate();
     items
-        .filter_map(|(k, i)| what(i).map(|w| (k, w)))
+        .filter_map(|(k, i)| what(sim, i).map(|w| (k, w)))
         .filter(|&(k, w)| shown(k, w))
         .map(|(_, what)| Entry {
             who: b.owner,
