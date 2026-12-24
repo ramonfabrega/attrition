@@ -193,9 +193,10 @@ type Arms = &'static [(&'static str, &'static [(&'static str, usize)])];
 /// [`FORTIETH_ROWS`]; a kind the rule never sends there is left out.
 pub(crate) const FORTIETH_ARMS: [Arms; 8] = [
     // row 2032
+    // Item 5599: the walk moved with a move that asks no seat; the file is the mint's.
     &[
         ("patrol", &[("a patrol given", 35)]),
-        ("form", &[("formed, the patrol kept", 32), ("formed", 3)]),
+        ("form", &[("formed, the patrol kept", 33), ("formed", 2)]),
         ("halt", &[("every order dropped", 35)]),
         ("attack_ground", &[("the ground arm", 36)]),
         ("alarm", &[("the bell", 5), ("the all-clear", 2)]),
@@ -291,17 +292,18 @@ pub(crate) const FORTIETH_ARMS: [Arms; 8] = [
         ("siege_attack", &[("the siege attacks, the rest guards", 6)]),
     ],
     // row 2035
+    // Item 5599: the walk moved with a move that asks no seat; the file is the mint's.
     &[
         ("patrol", &[("a patrol given", 35)]),
-        ("form", &[("formed, the patrol kept", 31), ("formed", 4)]),
+        ("form", &[("formed, the patrol kept", 32), ("formed", 3)]),
         ("halt", &[("every order dropped", 35)]),
         (
             "attack_ground",
-            &[("the ground arm", 35), ("nobody ordered", 1)],
+            &[("the ground arm", 34), ("nobody ordered", 2)],
         ),
         ("alarm", &[("the bell", 5), ("the all-clear", 2)]),
         ("recall", &[("the rally cleared", 7)]),
-        ("trade", &[("a route given", 9)]),
+        ("trade", &[("a route given", 6), ("nobody ordered", 3)]),
         (
             "launch_patrol",
             &[("no plane ready", 26), ("a plane sent", 6)],
@@ -326,12 +328,17 @@ pub(crate) const FORTIETH_ARMS: [Arms; 8] = [
         ("ping", &[("an ally's army sent", 4)]),
         ("eject_all", &[("the garrison sent out", 5)]),
         ("scramble", &[("a plane sent", 8)]),
-        ("stop_spell", &[("a cast stopped", 38)]),
+        (
+            "stop_spell",
+            &[("a cast stopped", 36), ("no cast stopped", 2)],
+        ),
         (
             "siege_attack",
             &[
-                ("the siege attacks, the rest guards", 18),
-                ("the siege walks up, the rest guards", 5),
+                ("the siege attacks, the rest guards", 16),
+                ("the siege walks up, the rest guards", 3),
+                ("the whole group attacks", 3),
+                ("the siege attacks alone", 1),
             ],
         ),
     ],
@@ -500,7 +507,7 @@ pub(crate) const FORTIETH_MLRS: [&[i32]; 8] = [
     &[7760, 8360, 8960, 9560, 10160, 10760], // row 2034
     &[
         7760, 8360, 8960, 9560, 10160, 10760, 11360, 11960, 13160, 14960, 15560, 16160, 16760,
-        17360, 17960, 18560, 19160, 19760, 20360, 20960, 21560, 22160, 22760,
+        17360, 17960, 18560, 19160, 19760, 21560, 22160, 22760,
     ], // row 2035
     &[],                                     // row 2036
     &[],                                     // row 2037

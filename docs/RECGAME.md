@@ -19620,12 +19620,12 @@ A dash is a kind the rule never sent there.
 | kind | the arms | 2032 | 2033 | 2034 | 2035 | 2036 | 2037 | 2038 | 2039 |
 |---|---|---|---|---|---|---|---|---|---|
 | `patrol` | a patrol given; nobody ordered | 35, 0 | 29, 0 | 15, 0 | 35, 0 | 35, 0 | 31, 4 | 19, 0 | 15, 0 |
-| `form` | formed, the patrol kept; formed | 32, 3 | 26, 3 | 15, 0 | 31, 4 | 33, 2 | 24, 7 | 17, 1 | 14, 1 |
+| `form` | formed, the patrol kept; formed | 33, 2 | 26, 3 | 15, 0 | 32, 3 | 33, 2 | 24, 7 | 17, 1 | 14, 1 |
 | `halt` | every order dropped | 35 | 30 | 15 | 35 | 35 | 33 | 18 | 16 |
-| `attack_ground` | the ground arm; nobody ordered | 36, 0 | 30, 0 | 16, 0 | 35, 1 | 36, 0 | 27, 0 | 19, 0 | 10, 0 |
+| `attack_ground` | the ground arm; nobody ordered | 36, 0 | 30, 0 | 16, 0 | 34, 2 | 36, 0 | 27, 0 | 19, 0 | 10, 0 |
 | `alarm` | the bell; the all-clear | 5, 2 | 5, 2 | 2, 1 | 5, 2 | 5, 2 | 5, 2 | 3, 1 | 2, 1 |
 | `recall` | the rally cleared | 7 | 7 | 3 | 7 | 7 | 7 | 4 | 3 |
-| `trade` | a route given; nobody ordered | 3, 0 | 24, 1 | 4, 0 | 9, 0 | 23, 0 | - | 1, 0 | 4, 0 |
+| `trade` | a route given; nobody ordered | 3, 0 | 24, 1 | 4, 0 | 6, 3 | 23, 0 | - | 1, 0 | 4, 0 |
 | `launch_patrol` | no plane ready; a plane sent | 25, 7 | 24, 7 | 10, 2 | 26, 6 | 24, 8 | 19, 13 | 10, 5 | 6, 2 |
 | `flight` | no plane ready; a plane sent | 27, 5 | 27, 4 | 10, 1 | 27, 5 | 32, 0 | 20, 12 | 11, 4 | 8, 0 |
 | `treaty` | asked | 19 | 19 | 13 | 28 | 28 | 28 | 15 | 12 |
@@ -19641,10 +19641,10 @@ A dash is a kind the rule never sent there.
 | `ping` | nobody sent; an ally's army sent | - | 2, 36 | 1, 14 | 0, 4 | 0, 34 | 0, 4 | 0, 4 | 0, 4 |
 | `eject_all` | the garrison sent out | 6 | 7 | 3 | 5 | 9 | 7 | 2 | 3 |
 | `scramble` | a plane sent; no plane ready | 7, 0 | 7, 0 | 3, 0 | 8, 0 | 9, 1 | 13, 0 | 5, 0 | 3, 0 |
-| `stop_spell` | a cast stopped | 38 | 38 | 17 | 38 | 38 | 38 | 21 | 17 |
-| `siege_attack` | the siege attacks, the rest guards; the siege walks up, the rest guards | 23, 3 | 17, 0 | 6, 0 | 18, 5 | 23, 3 | 16, 0 | 10, 0 | 3, 6 |
+| `stop_spell` | a cast stopped; no cast stopped | 38, 0 | 38, 0 | 17, 0 | 36, 2 | 38, 0 | 38, 0 | 21, 0 | 17, 0 |
+| `siege_attack` | the siege attacks, the rest guards; the siege walks up, the rest guards; the whole group attacks; the siege attacks alone | 23, 3, 0, 0 | 17, 0, 0, 0 | 6, 0, 0, 0 | 16, 3, 3, 1 | 23, 3, 0, 0 | 16, 0, 0, 0 | 10, 0, 0, 0 | 3, 6, 0, 0 |
 
-The stream skips no package of the eight. `FORTIETH_MLRS` names the `siege_attack`s that hold an MLRS, on rows 2034 and 2035.
+The files were minted ahead of item 5599, whose landing moved the arms of rows 2032 and 2035 (the table is after it) and no end. The stream skips no package of the eight. `FORTIETH_MLRS` names the `siege_attack`s that hold an MLRS, on rows 2034 and 2035.
 
 ### 239.5 What is not established
 
