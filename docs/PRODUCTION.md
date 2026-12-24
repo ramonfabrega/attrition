@@ -1222,7 +1222,8 @@ lines of run1824 match through 10000 with the object node preserved.
   building, or after the building arm while the routing is still open
   (`come_out:1441` → `LAB_00619aa7`; item 4921, `docs/RECGAME.md` §17.1),
   `find_unit_with_radius(point, ·, who, 1, ·, FILTER_SEEN, who, 0)`
-  (`619ab2`) finds a unit whose body covers the point, and the captain is
+  (`619ab2`) finds a unit whose body covers the point (of several, the first
+  of the point's own cell's chain: `docs/RECGAME.md` §249), and the captain is
   swept round the ring from `find_angle(that unit − trainer)` (`619b6b`/
   `619b92`). run338's `0/13`, its point on the Chariot `0/10`: (2376,
   14808) on 858. An armed captain and an enemy found take attack orders
