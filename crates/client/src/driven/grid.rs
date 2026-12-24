@@ -1346,7 +1346,7 @@ const RUN2925_INFRA: [usize; 2] = [10_375, 10_375];
 /// `tools/recomp/infra_count.py`, `draw_infra_area@00818270` run on each.
 /// run2882's is run2925's packet.
 type Gathered = (&'static str, u8, [(i32, i32); 6]);
-const GATHERERS: [Gathered; 13] = [
+const GATHERERS: [Gathered; 19] = [
     ("2882", 0, [(0, 0), (4, 4), (0, 0), (0, 0), (0, 0), (0, 0)]),
     ("2882", 1, [(5, 8), (3, 8), (3, 5), (1, 7), (3, 6), (0, 3)]),
     ("1164", 0, [(0, 0), (4, 4), (0, 0), (0, 0), (0, 0), (0, 0)]),
@@ -1360,7 +1360,27 @@ const GATHERERS: [Gathered; 13] = [
     ("1900", 1, [(1, 5), (1, 9), (3, 3), (0, 7), (0, 6), (0, 0)]),
     ("1923", 0, [(3, 3), (2, 7), (0, 0), (0, 0), (0, 0), (0, 0)]),
     ("1923", 1, [(7, 7), (7, 12), (0, 1), (0, 0), (0, 0), (0, 0)]),
+    ("1165", 0, [(3, 3), (6, 6), (0, 0), (0, 0), (0, 0), (0, 0)]),
+    ("1165", 1, [(4, 8), (6, 10), (3, 3), (0, 7), (0, 5), (3, 4)]),
+    ("1166", 0, [(1, 1), (6, 6), (0, 0), (0, 0), (0, 0), (0, 0)]),
+    ("1166", 1, [(5, 8), (6, 10), (3, 4), (0, 7), (3, 5), (3, 4)]),
+    ("1416", 0, [(0, 0), (6, 6), (0, 0), (0, 0), (0, 0), (0, 0)]),
+    ("1416", 1, [(6, 8), (5, 12), (3, 4), (0, 7), (1, 8), (3, 5)]),
 ];
+
+/// Packets with Citizens on a platform, three each (item 5598): counted, never
+/// pressed on, so the strip and the selection are the harness's own.
+const fn on_platforms(run: &'static str, frame: i64) -> Packet {
+    Packet {
+        run,
+        map: "map-18",
+        frame,
+        selected: None,
+        recording: None,
+        strip: 2,
+        closed: false,
+    }
+}
 
 /// **Every leader's six figures on `p`'s packet are the original's** (item
 /// 5598, §139.1), the driver left standing.
@@ -1412,6 +1432,21 @@ fn the_gatherers_under_a_citizen() {
 #[test]
 fn the_gatherers_under_a_market() {
     counted(&RUN1900);
+}
+
+#[test]
+fn the_gatherers_on_russian_platforms() {
+    counted(&on_platforms("1165", 3719));
+}
+
+#[test]
+fn the_gatherers_on_russian_platforms_later() {
+    counted(&on_platforms("1166", 3920));
+}
+
+#[test]
+fn the_gatherers_on_spanish_platforms() {
+    counted(&on_platforms("1416", 4016));
 }
 
 #[test]
