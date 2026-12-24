@@ -195,11 +195,15 @@ type Arms = &'static [(&'static str, &'static [(&'static str, usize)])];
 /// [`FORTIETH_ROWS`]; a kind the rule never sends there is left out.
 pub(crate) const FORTIETH_ARMS: [Arms; 8] = [
     // row 2032
+    // Item 5609: the walk moved with the Modern age's Bombers; the file is the mint's.
     &[
         ("patrol", &[("a patrol given", 35)]),
-        ("form", &[("formed, the patrol kept", 35)]),
+        ("form", &[("formed, the patrol kept", 34), ("formed", 1)]),
         ("halt", &[("every order dropped", 35)]),
-        ("attack_ground", &[("the ground arm", 36)]),
+        (
+            "attack_ground",
+            &[("the ground arm", 28), ("nobody ordered", 8)],
+        ),
         ("alarm", &[("the bell", 5), ("the all-clear", 2)]),
         ("recall", &[("the rally cleared", 7)]),
         ("trade", &[("a route given", 3)]),
@@ -207,7 +211,7 @@ pub(crate) const FORTIETH_ARMS: [Arms; 8] = [
             "launch_patrol",
             &[("no plane ready", 29), ("a plane sent", 3)],
         ),
-        ("flight", &[("no plane ready", 29), ("a plane sent", 3)]),
+        ("flight", &[("no plane ready", 30), ("a plane sent", 2)]),
         ("treaty", &[("asked", 19)]),
         ("tribute", &[("offered", 9)]),
         ("accept", &[("committed", 19)]),
@@ -218,12 +222,16 @@ pub(crate) const FORTIETH_ARMS: [Arms; 8] = [
         ("chat_set", &[("a status changed", 38)]),
         ("eject_all", &[("the garrison sent out", 6)]),
         ("scramble", &[("a plane sent", 3), ("no plane ready", 1)]),
-        ("stop_spell", &[("a cast stopped", 38)]),
+        (
+            "stop_spell",
+            &[("a cast stopped", 35), ("no cast stopped", 3)],
+        ),
         (
             "siege_attack",
             &[
-                ("the siege attacks, the rest guards", 23),
-                ("the siege walks up, the rest guards", 1),
+                ("the siege attacks, the rest guards", 19),
+                ("the whole group attacks", 4),
+                ("nobody ordered", 1),
             ],
         ),
     ],
@@ -386,18 +394,40 @@ pub(crate) const FORTIETH_ARMS: [Arms; 8] = [
         ),
     ],
     // row 2037
+    // Item 5609: the walk moved with the Modern age's Bombers; the file is the mint's.
     &[
-        ("patrol", &[("a patrol given", 31), ("nobody ordered", 4)]),
-        ("form", &[("formed, the patrol kept", 24), ("formed", 7)]),
-        ("halt", &[("every order dropped", 33)]),
-        ("attack_ground", &[("the ground arm", 27)]),
+        (
+            "patrol",
+            &[
+                ("a patrol given", 21),
+                ("the air arm", 10),
+                ("nobody ordered", 4),
+            ],
+        ),
+        (
+            "form",
+            &[
+                ("formed, the patrol kept", 16),
+                ("formed", 10),
+                ("not formed", 5),
+            ],
+        ),
+        ("halt", &[("every order dropped", 30), ("an order kept", 3)]),
+        (
+            "attack_ground",
+            &[
+                ("the ground arm", 15),
+                ("nobody ordered", 11),
+                ("the air arm", 1),
+            ],
+        ),
         ("alarm", &[("the bell", 5), ("the all-clear", 2)]),
         ("recall", &[("the rally cleared", 7)]),
         (
             "launch_patrol",
-            &[("no plane ready", 19), ("a plane sent", 13)],
+            &[("no plane ready", 24), ("a plane sent", 8)],
         ),
-        ("flight", &[("no plane ready", 20), ("a plane sent", 12)]),
+        ("flight", &[("no plane ready", 27), ("a plane sent", 5)]),
         ("treaty", &[("asked", 28)]),
         ("tribute", &[("offered", 9)]),
         ("accept", &[("committed", 19)]),
@@ -412,12 +442,22 @@ pub(crate) const FORTIETH_ARMS: [Arms; 8] = [
         ("declare", &[("war", 3), ("an alliance ended", 1)]),
         ("chat_set", &[("a status changed", 38)]),
         ("ping", &[("an ally's army sent", 4)]),
-        ("eject_all", &[("the garrison sent out", 7)]),
-        ("scramble", &[("a plane sent", 13)]),
-        ("stop_spell", &[("a cast stopped", 38)]),
+        (
+            "eject_all",
+            &[("the garrison sent out", 6), ("nobody inside", 1)],
+        ),
+        ("scramble", &[("a plane sent", 8), ("no plane ready", 5)]),
+        (
+            "stop_spell",
+            &[("a cast stopped", 36), ("no cast stopped", 2)],
+        ),
         (
             "siege_attack",
-            &[("the siege attacks, the rest guards", 16)],
+            &[
+                ("the siege attacks, the rest guards", 7),
+                ("the whole group attacks", 7),
+                ("nobody ordered", 2),
+            ],
         ),
     ],
     // row 2038
@@ -516,7 +556,23 @@ pub(crate) const FORTIETH_MLRS: [&[i32]; 8] = [
 /// The packages our stream cannot act on, by kind, a row: none at the mint,
 /// whose walk is the file's; a rule that moves a walk leaves some.
 #[cfg(test)]
-const FORTIETH_SKIPS: [&[(&str, usize)]; 8] = [&[], &[], &[], &[], &[], &[], &[], &[]];
+const FORTIETH_SKIPS: [&[(&str, usize)]; 8] = [
+    &[("attack_ground", 3), ("stop_spell", 1)], // row 2032
+    &[],
+    &[],
+    &[],
+    &[],
+    &[
+        ("patrol", 3),
+        ("form", 3),
+        ("halt", 5),
+        ("attack_ground", 3),
+        ("stop_spell", 1),
+        ("siege_attack", 1),
+    ], // row 2037
+    &[],
+    &[],
+];
 
 /// **The fortieth's rows, as declared** (item 5594, before any file): each
 /// lobby as the client builds it, printed by `RON_HELD_OUT_PRINT=40`.
