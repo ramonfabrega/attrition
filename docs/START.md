@@ -229,7 +229,7 @@ it (**not built**).
    not 0 (`619ff2`). A Citizen given a `GATHER` has them rewritten by
    that order; one `place_unit` hands to `Build::train` gets no order.
    *Diff-backed* on row 2034 (run2948): of the start's 241 units, the
-   126 herd animals and the Citizen `1/15` stand away from their orders'
+   127 herd animals and the Citizen `1/15` stand away from their orders'
    place in the original, `1/15` at (56952, 24888) with (56952, 23928).
    **The Nomad start, `Build::train` after sixty refusals and the
    Iroquois' Senate are built** (item 5388, §2.1). **The Large Town list built** (item
