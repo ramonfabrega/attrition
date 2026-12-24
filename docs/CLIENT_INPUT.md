@@ -14618,7 +14618,11 @@ place, a passenger boarded or a city taken, until the original's next write (560
 
 A left click is the key itself pressed, with shift if shift is held. A right click is the key with ctrl, **or with shift
 in ctrl's place**, so shift and a right click recalls and stores nothing. **Both add the slot to `0x30` or `0x66`, not
-the key**: right for leader 0 and some other key for a later seat, where ours presses none (5604b).
+the key**, and the slot counts every seat's eighteen: leader 0's lines press their own keys and a later seat's some other
+key, whatever it is (item 5620; the reader's 576 clicks, `pass-1236/reader-d/spot.py`). Seat 1's key 0 is F9, its key 1 F10,
+**the game menu**, its key 2 F11 and its key 3 F12, which turns the page; seat 4's F3 to F8 are `;`, `=`, `,`, `-`, `.` and
+`/`, two of them the game's speed; seat 5's key 0 the backtick; seat 6's key 9 to F3 `[`, `\`, `]` and `'`; seats 2, 3 and 7
+press nothing. Ours hands that virtual key to its one key door (`group_line`), and holds no table.
 
 What stands behind each: page 7's rows and corners are ours' own rule on the 219 packets; page 5's corners are too, and
 its counts are ours' own games' on run1164, run1575, run1936 and run2365, **for every seat** (item 5620: the console poked to
@@ -14640,7 +14644,7 @@ corners and spots on the 219 packets, and its words ours' own game's on run1164,
 - Page 6's stored view, a group of two types of building and a group whose slot has no name: no packet holds one.
 - Page 6's name after a type changed in place, a passenger boarded or a city taken: the original's stays the older one
   until its next write, and ours is the new one at once (5604a).
-- Page 6's click on a seat past the first presses a key by the slot's number, not the key's, and ours none (5604b).
+- F11 and ctrl F10 are keys ours answers nowhere, so seat 1's key 2 and a right click on its key 1 do nothing here.
 - No photograph holds a page past 1.
 - The blink of a building under attack, and a transport's first figure: read, and no packet of §137.2 is known to hold
   either. The first is on run1857b's rows, which no stage of ours plays.

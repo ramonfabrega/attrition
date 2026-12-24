@@ -528,6 +528,18 @@ pub fn virtual_key(key: &Key, bare: Option<char>) -> Option<i32> {
     }
 }
 
+/// **The key a virtual key is pressed by**, [`virtual_key`] the other way
+/// about: a function key or a character's. `None` for one no keyboard here
+/// has.
+pub fn key_of(vk: i32) -> Option<Key> {
+    let named = usize::try_from(vk - 0x70).ok().and_then(|i| F_KEYS.get(i));
+    let typed = || ('!'..='~').find(|&c| char_vk(c) == Some(vk));
+    match named {
+        Some(&n) => Some(Key::Named(n)),
+        None => typed().map(|c| Key::Character(c.to_string().into())),
+    }
+}
+
 /// **The key a keypad key arrives as** (item 5525, `docs/CLIENT_INPUT.md`
 /// §113.6): `d3dgl.dll`'s window procedure turns `VK_NUMPAD0` to `9` into
 /// `0` to `9` and `VK_DECIMAL` into `VK_OEM_PERIOD` (`0x10012750`) before

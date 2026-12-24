@@ -183,7 +183,7 @@ impl App {
     }
 
     /// The keys with no entry line open: the game's (`Console::on_key_down`).
-    fn game_key(&mut self, key: &Key) {
+    pub(crate) fn game_key(&mut self, key: &Key) {
         // Ahead of the keymap (`Console::on_key_down@007cc210` :89).
         if self.anchor_key(key) {
             return;
