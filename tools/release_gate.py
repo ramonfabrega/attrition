@@ -559,6 +559,7 @@ TIER1_CORE_HELD_OUT = (
 TIER1_KEPT_HELD_OUT_MODULES = (
     'held_twenty_eighth',  # the first battery whose human fights
     'held_thirty_ninth',  # open: declared (item 5531), the human who gives every order
+    'held_fortieth',  # open: declared (item 5594), the human who gives every order and breaks with their ally
 )
 
 

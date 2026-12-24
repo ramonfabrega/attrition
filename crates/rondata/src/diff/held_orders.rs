@@ -818,6 +818,34 @@ fn talk(s: &sim::Sim, frame: i32, r: i32, step: i32) -> Vec<Order> {
     cmd.map(|c| (frame, 0, vec![c])).into_iter().collect()
 }
 
+/// The step of a war's round (`r % 4 == 3`) the break is sent on, the one
+/// behind the war's own.
+const BREAK_STEP: i32 = 1;
+
+/// **The alliance ended by an order** (item 5594; `docs/RECGAME.md`
+/// §239.1): `declare` with `treaty` 1 on the lowest ally, the window's
+/// Declare on an ally (`Options::do_declare_war@007216b0` asks for level 1
+/// there, `CANCEL_ALLIANCE`'s price). `breaks` is the first round it may be
+/// sent in; it waits for a war's round and for the purse, as the window
+/// does, and is sent until one lands, which `broke_alliance` keeps. The
+/// partner is then at peace with slot 0, so a later round's war may name it.
+fn break_with_ally(s: &sim::Sim, frame: i32, r: i32, breaks: Option<i32>) -> Vec<Order> {
+    let (who, level) = (0, 1);
+    let done = s.leaders.declare[0].broke_alliance != [0; 8];
+    if done || r % 4 != 3 || breaks.is_none_or(|first| r < first) {
+        return Vec::new();
+    }
+    (1..s.leaders.defeated.len())
+        .filter(|&p| !s.leaders.defeated[p] && s.is_ally(0, p as u8))
+        .take(1)
+        .filter(|&p| s.afford_dow(0, p as u8, level))
+        .map(|p| {
+            let (whom, treaty) = (p as i32, level);
+            (frame, 0, vec![Command::Declare { who, whom, treaty }])
+        })
+        .collect()
+}
+
 /// **A Caravan's route**, on a pair of cities the window would take: from
 /// the capital to a second city of slot 0's, then to an ally's. A free
 /// Caravan takes an open pair by itself within a few frames, so a pair is
@@ -877,6 +905,7 @@ fn every_order(
     type_index: &[i32],
     asked: &mut Option<i32>,
     traded: &mut i32,
+    breaks: Option<i32>,
 ) -> Vec<Order> {
     use super::held_fought::{nearest_enemy_city, soldiers};
     use super::held_out::ROUND_EVERY;
@@ -965,7 +994,11 @@ fn every_order(
         ALARM_AFTER if r % 5 == 0 => package(frame, vec![capital], Command::Alarm),
         RECALL_AFTER if r % 5 == 0 => package(frame, vec![capital], Command::Recall),
         _ if (TALK_AFTER..TALK_AFTER + 10).contains(&at) && at % 2 == 0 => {
-            let said = talk(s, frame, r, (at - TALK_AFTER) / 2);
+            let step = (at - TALK_AFTER) / 2;
+            let mut said = talk(s, frame, r, step);
+            if step == BREAK_STEP {
+                said.extend(break_with_ally(s, frame, r, breaks));
+            }
             for (.., cmds) in &said {
                 if let Some(Command::Accept { whom, .. }) = cmds.first() {
                     *asked = Some(*whom);
@@ -1141,12 +1174,14 @@ fn six_orders(s: &sim::Sim, frame: i32, capital: i16) -> Vec<Order> {
 /// **The rule walked on `rec`'s start** to the round `last`: the building
 /// `human`'s orders, the war from its first round, [`every_order`]'s and
 /// [`six_orders`]'. It walks on past our own close, since the original may
-/// play on.
+/// play on. `breaks` is [`break_with_ally`]'s setting: with `None` the
+/// rule is the thirty-ninth's.
 pub(super) fn orders_walk(
     loaded: &crate::load::Loaded,
     rec: &crate::recgame::RecGame,
     human: &super::held_out::Builds,
     last: i32,
+    breaks: Option<i32>,
 ) -> super::held_fought::Fought {
     let type_index = crate::checksum::playback::recording_start(loaded, rec)
         .type_index
@@ -1162,7 +1197,7 @@ pub(super) fn orders_walk(
         super::held_out::Toggle::Pair,
         |_, _| true,
         |f, s| {
-            let mut o = every_order(s, f, capital, &type_index, &mut asked, &mut traded);
+            let mut o = every_order(s, f, capital, &type_index, &mut asked, &mut traded, breaks);
             o.extend(six_orders(s, f, capital));
             o
         },
@@ -1598,18 +1633,80 @@ mod tests {
         last: i32,
         frames: i32,
         kinds: &[&'static str],
+        breaks: Option<i32>,
+    ) -> Option<(crate::recgame::RecGame, Vec<Order>, Vec<Effect>)> {
+        walked_on(draft()?, last, frames, kinds, breaks)
+    }
+
+    /// [`walked`] on `rec`'s lobby.
+    fn walked_on(
+        rec: crate::recgame::RecGame,
+        last: i32,
+        frames: i32,
+        kinds: &[&'static str],
+        breaks: Option<i32>,
     ) -> Option<(crate::recgame::RecGame, Vec<Order>, Vec<Effect>)> {
         let inst = crate::testenv::install()?;
-        let rec = draft()?;
         let loaded = crate::load::load(&inst).unwrap();
         let built = crate::checksum::playback::recording_start(&loaded, &rec);
         let human = crate::diff::held_out::building_rule(&built, last).expect("the human");
-        let w = orders_walk(&loaded, &rec, &human, last);
+        let w = orders_walk(&loaded, &rec, &human, last, breaks);
         assert_eq!(w.over, None, "our game runs to the walk's end");
         let mut to = w.orders;
         to.retain(|o| o.0 <= frames);
         let (got, _) = effects(&inst, &loaded, &rec, &to, kinds, frames, true);
         Some((rec, to, got))
+    }
+
+    /// **The human ends their alliance by an order** (`docs/RECGAME.md`
+    /// §223.4, §239.1), on the draft's lobby, whose slot 0 opens allied to
+    /// slot 2, with slot 4 put on their team: once, though an ally is left,
+    /// in the first war's round at or behind the setting's. With no setting
+    /// no `declare` of the walk is toward an ally, as the thirty-ninth's
+    /// files hold none. On one ally a second break could not show.
+    #[test]
+    fn the_break_ends_an_alliance_once_and_only_where_it_is_set() {
+        use crate::diff::held_out::ROUND_EVERY;
+        // Two war's rounds behind the setting's first.
+        let frames = 12 * ROUND_EVERY;
+        for (breaks, ended) in [(None, vec![]), (Some(4), vec![(7 * ROUND_EVERY + 242, 2)])] {
+            let lobby = draft().map(|mut rec| {
+                rec.slots[4].team = rec.slots[0].team;
+                rec
+            });
+            let on = |rec| walked_on(rec, frames, frames, &["declare"], breaks);
+            let Some((rec, sent, got)) = lobby.and_then(on) else {
+                eprintln!("skipping: no install or no draft");
+                return;
+            };
+            let team = rec.slots[0].team;
+            assert_eq!(
+                [2, 4].map(|k| rec.slots[k].team),
+                [team; 2],
+                "the two allies"
+            );
+            let asked: Vec<(i32, i32)> = sent
+                .iter()
+                .filter_map(|o| match o.2.as_slice() {
+                    [
+                        Command::Declare {
+                            whom, treaty: 1, ..
+                        },
+                    ] => Some((o.0, *whom)),
+                    _ => None,
+                })
+                .collect();
+            assert_eq!(asked, ended, "{breaks:?}: the alliances the walk ends");
+            let e = got.iter().find(|e| e.kind == "declare").expect("a war");
+            eprintln!("BREAK {breaks:?} {e:?}");
+            let n = e.arms.iter().find(|a| a.0 == "an alliance ended");
+            assert_eq!(
+                n.map_or(0, |a| a.1),
+                ended.len(),
+                "{breaks:?}: {:?}",
+                e.arms
+            );
+        }
     }
 
     /// **Item 5530's six kinds act where the rule sends them**
@@ -1623,7 +1720,7 @@ mod tests {
             .and_then(|f| f.parse().ok())
             .unwrap_or(SIX_FRAMES);
         let last = frames.min(TWENTY_SEVENTH_ROUND_LAST);
-        let Some((_, sent, got)) = walked(last, frames, &SIX) else {
+        let Some((_, sent, got)) = walked(last, frames, &SIX, None) else {
             eprintln!("skipping: no install or no draft");
             return;
         };
@@ -1672,8 +1769,8 @@ mod tests {
     fn the_rule_mints_a_file() {
         let path = std::env::var_os("RON_ORDERS_OUT").expect("RON_ORDERS_OUT");
         let kinds: Vec<&str> = KINDS.into_iter().chain(SIX).collect();
-        let (mut rec, orders, got) =
-            walked(TWENTY_SEVENTH_ROUND_LAST, FRAMES, &kinds).expect("the install and row 109");
+        let (mut rec, orders, got) = walked(TWENTY_SEVENTH_ROUND_LAST, FRAMES, &kinds, None)
+            .expect("the install and row 109");
         let leader = crate::commands::decode(&rec.packages[0].data).expect("frame 0")[0].clone();
         rec.packages = crate::recgame::minted_packages(leader, &orders, FRAMES).expect("mints");
         let sent = crate::diff::held_fought::war_digest(&orders);
