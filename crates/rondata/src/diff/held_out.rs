@@ -4527,6 +4527,10 @@ pub(crate) mod tests {
         let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
         let mut stream = crate::input::Stream::pump(&rec);
         while built.sim.frame < 16_161 {
+            if built.sim.frame == 16_160 {
+                let city = built.sim.building_by_o(3, 2009).expect("the target");
+                assert!(built.sim.capture_eligible(city), "3/2009 is a fallen city");
+            }
             stream.apply(built.sim.frame as i32, &mut built);
             built.sim.command().tick();
         }

@@ -2312,11 +2312,10 @@ fn a_group_move_takes_the_builder_s_mark_off() {
         "the grouped arm"
     );
 
-    // The plain arm: two units with no seat (a seated member takes the
-    // group order whatever carries the move, item 5291).
+    // The plain arm: a group of one (two take the group order whatever
+    // carries the move, items 5291 and 5599).
     let c = spawn(&mut s, 1, t, Pos::new(0x1000, 0x1400));
-    let d = spawn(&mut s, 1, t, Pos::new(0x1200, 0x1400));
-    let plain = group_of(1, &[c, d]);
+    let plain = group_of(1, &[c]);
     s.units[c].was_builder = true;
     s.group_action_move_to(
         &plain,
@@ -2332,7 +2331,7 @@ fn a_group_move_takes_the_builder_s_mark_off() {
 }
 
 #[test]
-fn an_army_s_move_is_a_group_order_and_a_selection_s_is_not() {
+fn a_move_is_a_group_order_whether_or_not_its_group_has_a_seat() {
     let mut s = sim();
     let t = fighter(&mut s);
     let a = spawn(&mut s, 1, t, Pos::new(0x1000, 0x1000));
@@ -2369,9 +2368,11 @@ fn an_army_s_move_is_a_group_order_and_a_selection_s_is_not() {
         1
     );
 
-    // Two units with no seat as a plain selection: no group order. (The
-    // army's own two, moved as a stack group, keep one: `do_group_move`
-    // reads the member's own seat, item 5291, `docs/RECGAME.md` §156.)
+    // Two units with no seat, in a group on the stack: a group order too,
+    // under the stack group's id, −1 (item 5599, `docs/RECGAME.md` §240);
+    // `do_group_move` makes it the plain move at the head. (The army's own
+    // two, moved as a stack group, keep theirs: it reads the member's own
+    // seat, item 5291, `docs/RECGAME.md` §156.)
     let e = spawn(&mut s, 1, t, Pos::new(0x1000, 0x1400));
     let f = spawn(&mut s, 1, t, Pos::new(0x1200, 0x1400));
     let plain = group_of(1, &[e, f]);
@@ -2385,10 +2386,10 @@ fn an_army_s_move_is_a_group_order_and_a_selection_s_is_not() {
         true,
     );
     for u in [e, f] {
-        assert!(
-            s.current_move(u).expect("a move order").group.is_none(),
-            "a selection has no group to hang the order on"
-        );
+        let gm = s.current_move(u).expect("a move order").group;
+        assert_eq!(gm.expect("a group order").id, group_move_id(-1, s.frame, 0));
+        s.work(u, s.frame);
+        assert_eq!(s.order_type(u), index::MOVE_TO, "ungrouped at the head");
     }
     let seated = group_of(1, &[a, b]);
     s.group_action_move_to(
@@ -3399,7 +3400,7 @@ fn action_move_to_gives_every_member_the_destination() {
     );
     for u in [a, b] {
         let o = *s.current_order(u).expect("a move order");
-        assert_eq!(o.index(), index::ATTACK_TO);
+        assert_eq!(o.index(), index::GROUP_ATTACK_TO);
         assert!(o.has(crate::orders::flag::ACTION));
     }
 }
@@ -4118,7 +4119,7 @@ fn siege_attack_to_is_an_attack_move_when_the_group_has_no_siege() {
     for u in [a, b] {
         assert_eq!(
             s.order_type(u),
-            index::ATTACK_TO,
+            index::GROUP_ATTACK_TO,
             "no siege, no wagon, no hero: the whole group attack-moves"
         );
     }
@@ -4915,7 +4916,7 @@ fn a_helicopter_takes_a_group_move_where_a_plane_does_not() {
     assert_eq!(s.group_find_leader(&led_by_heli), Some(h));
     move_to(&mut s, &led_by_heli);
     assert_eq!(s.order_type(p), index::NONE, "a plane takes no group move");
-    assert_eq!(s.order_type(h), index::MOVE_TO, "a helicopter does");
+    assert_eq!(s.order_type(h), index::GROUP_MOVE, "a helicopter does");
 }
 
 #[test]
