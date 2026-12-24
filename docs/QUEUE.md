@@ -32,8 +32,8 @@ Rubric: ported 750 · replaced by design 331 · open 560 of 3611 · lockstep byt
 Held-out: 9 of 9 whole · shortest 6147
 Parity: 320 of 320 whole · by games 315 of 315 · held out 312 of 312 · the sample whole
 Parity held out, closed: first, second, third, fourth, fifth, sixth, seventh, eighth, ninth, tenth, eleventh, twelfth, thirteenth, fourteenth, fifteenth, sixteenth, seventeenth, eighteenth, nineteenth, twentieth, twenty-first, twenty-second, twenty-third, twenty-fourth, twenty-fifth, twenty-sixth, twenty-seventh, twenty-eighth, twenty-ninth, thirtieth, thirty-first, thirty-second, thirty-third, thirty-fourth, thirty-fifth, thirty-sixth, thirty-seventh, thirty-eighth, thirty-ninth · 312 of 312 whole · lines 2453 of 3744 as found, 3744 now · reach 72 % of states as found, 100 % now
-Parity held out, fortieth: 0 of 8 whole · 0 taken · lines 0 of 0 as found, 0 now · first partings - - - - - - - - as found, - - - - - - - - now · reach 0 % of states as found, 0 % now · reach in the first 6,001 states 0 % as found, 0 % now
-Game end: 168 of 168 closed games end on the original's tick
+Parity held out, fortieth: 2 of 8 whole · 8 taken · lines 51 of 96 as found, 51 now · first partings 9308 21762 0 whole 15441 3181 whole 9159 as found, 9308 21762 0 whole 15441 3181 whole 9159 now · reach 61 % of states as found, 61 % now · reach in the first 6,001 states 81 % as found, 81 % now
+Game end: 171 of 171 closed games end on the original's tick
 Value sweep: 161 of 168 lobbies whole to state 254 as found, 168 now · 168 of 170 taken, 2 refused, 1 left out
 Structure: flat 11 · test-tails 0k · sweep-lines 17.5k · names 15 · fields 22 · largest 3757
 Renderer: K 59 of M 60 · frames 35 of 35 · pieces 1471 of 1484 · resolved 1,237,714 of 1,237,729 objects over 110 lobbies
