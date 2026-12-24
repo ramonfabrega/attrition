@@ -12031,6 +12031,44 @@ fn a_point_on_a_building_with_a_unit_on_it_re_seats_on_the_bearing_to_the_unit()
     assert_eq!(sim.units[cap].pos, ring_first(&sim, b, to_unit));
 }
 
+/// **The unit on a gather point is the first of the point's own cell's
+/// chain whose body covers it, not the first of the array** (item 5612,
+/// `docs/RECGAME.md` §249; `ObjectsData::find_unit_with_radius@00659890`'s
+/// cell walk, `circle_radius[1]` cells from the centre out). Row 2036's
+/// all-clear on 15,440: the capital's point (59808, 25824) is under the
+/// Bomber `0/40`, in flight at (60130, 25752) one cell east with a
+/// `big_radius` of 336, and under the Citizen `0/63` at (59832, 25848), in
+/// the point's own cell. The original re-seats the nineteen on the bearing
+/// to the Citizen. With fewer units than the walk has cells the original
+/// goes down the players' arrays, and there the lower number is found.
+#[test]
+fn a_point_under_two_bodies_finds_the_one_in_its_own_cell() {
+    for (fillers, own_cell) in [(24, true), (0, false)] {
+        let mut sim = world_sim();
+        let (t, _, _) = rally_barracks(&mut sim);
+        let body = |sim: &mut crate::Sim, big: i32| {
+            let mut ty = hoplite_type(t.barracks);
+            ty.combat.block_radius = 48;
+            ty.combat.big_radius = big;
+            sim.add_unit_type(ty)
+        };
+        let (wide, slim) = (body(&mut sim, 336), body(&mut sim, 48));
+        // Row 2036's three places, a cell's corner for the map's origin.
+        let c = tile_pos(40, 40).cell();
+        let at = |x: i32, y: i32| Pos::new(c.x * 768 + x, c.y * 768 + y);
+        let point = at(672, 480);
+        let over = spawn(&mut sim, 0, wide, at(994, 408));
+        let beside = spawn(&mut sim, 0, slim, at(696, 504));
+        assert_ne!(sim.units[over].pos.cell(), point.cell());
+        assert_eq!(sim.units[beside].pos.cell(), point.cell());
+        for k in 0..fillers {
+            let _ = spawn(&mut sim, 0, slim, tile_pos(4 + 2 * k, 4));
+        }
+        let want = if own_cell { beside } else { over };
+        assert_eq!(sim.unit_at_point(point, 0), Some(want), "{fillers} fillers");
+    }
+}
+
 /// **An armed trainee whose point holds an enemy's unit attacks it and
 /// takes no move** (item 5381, `docs/RECGAME.md` §193; `Unit::come_out@
 /// 00617c10`, `619c10`..`619d6f`): after the third re-seat, an armed

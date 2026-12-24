@@ -55631,3 +55631,21 @@ The driver's ranges take for the row's next leaf, on lane 5609's report, before 
 - In place, `~/ron-golden/run2949/map-13/`: `gamelog_p.txt`, 5,074 bytes, SHA-256 `e2fc01bc16f6d15b77a98838f3b2e5c76701b4f6aabd7922c4082f93aa98472a`; `rontrace.ranges`, 765,557,268 bytes in 1 piece(s); `rontrace.log`, 141,629,216 bytes.
 
 **What it holds**: the leaf, for item 5621. **Printed** (`print_ranges`, on item 5609's build of 03:40, states 16,296 to 16,311): 16,300 agrees; from 16,301 to 16,308 one figure parts, `0/94`'s first, on `units` and `guys` both: `gpiece` ours 10923, the original's 4587. 16,309 agrees.
+
+## run2950 — the fortieth, row 2036: every line's ranges from 19,877, to 20,131, fast (2026-12-24, the driver)
+
+The driver's ranges take for the row's next leaf, on lane 5612's report, before it landed. The file: `~/ron-golden/recordings/item5594-row2036-24000.rcx`, 69,047 bytes, SHA-256 `0234da9bb192cc3444c0e049eae0ffce277b70b3c1043748d5d7e5823fc440de`. The take: by `tools/pass_takes.sh`, on the pool, `--end-frame 20131`, the defines `RON_CHECKSUMS`, `RON_RANGES`, `RNG_MASK=0xfff`, `RNG_FROM=19877`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 15:35:08 −05:00, exited 15:40:53 (346 s launch to exit, 58.2 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 20,132 frames, last frame 20,131, `ended_early` false. Map 8. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- **Against its file's other takes** (`takes_agree.py --of`): against run2933, 20132 frames shared, to 20130: agree on every one; against run2945, 15692 frames shared, to 15690: agree on every one.
+- In place, `~/ron-golden/run2950/map-8/`: `gamelog_p.txt`, 5,075 bytes, SHA-256 `3e4f9f7f133a642d8003412623a81ee218899a8813fc9c2a1cd8332b66c2d529`; `rontrace.ranges`, 772,516,200 bytes in 1 piece(s); `rontrace.log`, 494,567,168 bytes.
+
+**What it holds**: the leaf, for item 5626. **Printed** (`print_ranges`, on item 5612's build of 15:28, states 19,879 to 19,883): 19,880 agrees; from 19,881 `cities` record 15 parts, `traded_with[0]` ours 1, the original's 3, and `leaders` record 0's `encrypt`, byte 0, ours 0x67, the original's 0xad.
+
+## run2951 — the fortieth, row 2037: every line's ranges from 8,946, to 9,200, fast (2026-12-24, the driver)
+
+The driver's ranges take for the row's next leaf, on lane 5612's report, before it landed. The file: `~/ron-golden/recordings/item5594-row2037-24000.rcx`, 67,590 bytes, SHA-256 `1c9d16f41da5f3539b9241ef886811de75cc1ac9fe7528a46e1c22b4b27050b5`. The take: by `tools/pass_takes.sh`, on the pool, `--end-frame 9200`, the defines `RON_CHECKSUMS`, `RON_RANGES`, `RNG_MASK=0xfff`, `RNG_FROM=8946`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 15:46:24 −05:00, exited 15:49:15 (170 s launch to exit, 54.1 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 9,201 frames, last frame 9,200, `ended_early` false. Map 15. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- **Against its file's other takes** (`takes_agree.py --of`): against run2934, 9201 frames shared, to 9199: agree on every one; against run2946, 3432 frames shared, to 3430: agree on every one.
+- In place, `~/ron-golden/run2951/map-15/`: `gamelog_p.txt`, 5,071 bytes, SHA-256 `ffd3376137463674cfd10efa8ca2254732ebfc439cee79223fd5054bd54be769`; `rontrace.ranges`, 791,148,616 bytes in 1 piece(s); `rontrace.log`, 96,636,352 bytes.
+
+**What it holds**: the leaf, for item 5627. **Printed** (`print_ranges`, on item 5612's build of 15:28, states 8,946 to 9,199): 8,949 agrees; from 8,950 one path point of `3/52` parts, on `units` alone, `path[0]` ours (54744, 25224), the original's (54758, 25241), and nothing joins it.
