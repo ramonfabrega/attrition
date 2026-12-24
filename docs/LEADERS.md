@@ -1331,8 +1331,8 @@ and `calc_attrition` 6cdea6 (`att = 0`). `log_data` does not print it.
   war declaration either). The map as it stood before:
 - **`attrition_stamp`**: no store. It goes beside the `Situation` in
   `Sim::process_attrition` (`upkeep.rs:239`), on the `peace_attrition` /
-  `assassin_attrition` outcome; `Situation.assassin` is hard-coded `false`
-  (`:331`). The timed zeroing is `Sim::end_the_peace`
+  `assassin_attrition` outcome; `Situation.assassin` was a literal `false`
+  until item 5607. The timed zeroing is `Sim::end_the_peace`
   (`leaders/diplomacy.rs:74`). **Trap**: its comment at `:87–88` names the
   store `update_leader_list` (that is `ScenarioEditor +0x1f4`); the base is
   the leader slot, so it is this leaf. `docs/AI.md` repeats the mislabel.

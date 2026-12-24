@@ -747,7 +747,7 @@ tmask  = T.type.obj_masks
     `get_target()` is not A's owner): `base *= 2`. `0x400000` is the peace
     or assassin arm of attrition's mark. ~~This crate never set it~~ (item
     5572); the land-on-air case is diff-backed by row 2025's 7,828
-    (`docs/RECGAME.md` §226). The `team_style` 2 arm is a seam.
+    (`docs/RECGAME.md` §226). The `team_style` 2 arm is run and built (§244.4 there).
 15. **Splash** (the `splash` argument): if T is a unit: `base /=
     T.type.uber_size`. `base = A.type.splash_percent * base / 100`. If T is a
     unit: if T's type `is_siege`, packs, and is not packed: `base *= 3`; if

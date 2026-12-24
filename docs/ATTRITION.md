@@ -1087,7 +1087,8 @@ hero-general was in the game.
 What this does **not** establish: the Statue of Liberty, Mongol, titanium
 and Foraging resistances (the rational's other values), the age scaling,
 militia's ×4 and their refusal of shelter, siege's ×½, the merchants'
-halving, the assassin path, and `ATTRITION_IMPROVED`'s upper steps. Each is
+halving, ~~the assassin path~~ (run on a packet by item 5607, `docs/RECGAME.md`
+§244.1), and `ATTRITION_IMPROVED`'s upper steps. Each is
 one `cheat tech`/`cheat add` line on the same recipe.
 
 ---
