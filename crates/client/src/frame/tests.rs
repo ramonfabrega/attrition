@@ -306,6 +306,7 @@ fn the_cap_chrome_lays_out() {
                     shown: [None; 6],
                     cap: 0,
                     prices: [None; 6],
+                    gatherers: [(0, 0); 6],
                 },
                 strip: resources::PHOTOGRAPH_FLAGS,
             },

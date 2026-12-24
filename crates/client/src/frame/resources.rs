@@ -124,6 +124,9 @@ pub struct Goods {
     /// (item 5595): `None` for a good with no price, and for every good of
     /// a leader with no finished Market or no right to trade.
     pub prices: [Option<(i32, i32)>; 6],
+    /// **What the open infrastructure writes**, `(count, most)` a good
+    /// (item 5598, [`sim::Sim::gatherers`]).
+    pub gatherers: [(i32, i32); 6],
 }
 
 impl Goods {
@@ -178,6 +181,8 @@ pub struct ResourceLayout {
     pub right_arrow_tex: Crop,
     pub cap_tex: Crop,
     pub first_good_tex: Crop,
+    /// The gatherers' icons, the food's, each good's one further right.
+    pub first_good_cap_tex: Crop,
     /// `top_vert_button_tex0`, `mid_vert_button_tex0`,
     /// `bottom_vert_button_tex0`.
     pub vert_button: [Crop; 3],
@@ -297,6 +302,7 @@ impl ResourceLayout {
             right_arrow_tex: civ("right_arrow_tex")?,
             cap_tex: common("cap_tex")?,
             first_good_tex: common("first_good_tex")?,
+            first_good_cap_tex: common("first_good_cap_tex")?,
             vert_button: [
                 civ("top_vert_button_tex0")?,
                 civ("mid_vert_button_tex0")?,
@@ -336,6 +342,7 @@ impl ResourceLayout {
             "infra_rect1",
             "infra_button_rect0",
             "infra_button_rect1",
+            "infra_item_rect",
         ] {
             layout.rect(name)?;
         }
@@ -608,6 +615,65 @@ impl ResourceLayout {
         v
     }
 
+    /// **A good's row** (`draw_resource@00818840`'s and
+    /// `draw_infra@00817f30`'s, one shape) in `r`: the grey back, its icon
+    /// `crop` a pixel in and centred, `line` in white and `rest` after it
+    /// in grey.
+    fn good_row(&self, r: Span, crop: Crop, line: &str, rest: &str) -> Vec<Layer> {
+        let common = |tint: Tint, pieces: Vec<Piece>| Layer {
+            atlas: Atlas::Common,
+            tint,
+            pieces,
+        };
+        let (w, h) = (crop.2 as i32, crop.3 as i32);
+        let icon = one(crop, r.0 + 1, r.1 + (r.3 - r.1 - h) / 2);
+        let y = r.1 + (h - self.caps.digits[0].3 as i32) / 2;
+        let x = r.0 + 1 + w + 7;
+        let after = x + self.caps.width(line);
+        vec![
+            common(Tint::Highlight([BACK_GREY; 3]), self.caps.back_pieces(r)),
+            common(Tint::White, vec![icon]),
+            common(Tint::White, self.caps.write(line, (x, y))),
+            common(Tint::Modulate(GREY), self.caps.write(rest, (after, y))),
+        ]
+    }
+
+    /// **The open infrastructure** (`draw_infra_area@00818270`, item 5598)
+    /// in its rectangle `r`, its button at `button`: the divider at the
+    /// button, then a row a good, `count/most`, with a thin divider under
+    /// each but the last.
+    ///
+    /// **The icon's foot lies on the divider**, though it is added first:
+    /// `flush_all@0051fbe0` draws `TEX_CIV`'s packet (20) before
+    /// `TEX_COMMON`'s (21), and a row's two stand at one depth, where
+    /// `draw_resource` deepens between its own.
+    fn infra_area(&self, r: Span, button: Span, shown: &[usize], goods: &Goods) -> Vec<Layer> {
+        let civ = |pieces: Vec<Piece>| Layer {
+            atlas: Atlas::Civ,
+            tint: Tint::White,
+            pieces,
+        };
+        let tall = button.3 - button.1 - 2;
+        let mut v = vec![civ(self.vert_divider(button.0 - 3, button.1 + 1, tall))];
+        let at = self.r("infra_item_rect");
+        let step = at.3 - at.1 + 3;
+        let icon = self.first_good_cap_tex;
+        for (k, &g) in shown.iter().enumerate() {
+            let y = r.1 + k as i32 * step;
+            let item = (at.0 + r.0, at.1 + y, at.2 + r.0, at.3 + y);
+            let crop = (icon.0 + (icon.2 + 1) * g, icon.1, icon.2, icon.3);
+            let (count, most) = goods.gatherers[g];
+            let mut row = self.good_row(item, crop, &count.to_string(), &format!("/{most}"));
+            if k + 1 < shown.len() {
+                // Over the back and under the icon.
+                let wide = item.2 - item.0;
+                row.insert(1, civ(self.horiz_divider(item.0, item.3, wide, false)));
+            }
+            v.extend(row);
+        }
+        v
+    }
+
     /// **The open market's two headings** and the rectangle each is centred
     /// in: the title's halves, the second as wide as the first
     /// (`draw_market_area@00818f20`).
@@ -728,26 +794,10 @@ impl ResourceLayout {
                 let Some((stock, income)) = goods.shown[g] else {
                     continue;
                 };
-                v.push(back(item));
                 let f = self.first_good_tex;
-                let (fw, fh) = (f.2 as i32, f.3 as i32);
                 let crop = (f.0 + (f.2 + 4) * g, f.1, f.2, f.3);
-                let (px, py) = (item.0 + 1, item.1 + (item.3 - item.1 - fh) / 2);
-                v.push(common(
-                    Tint::White,
-                    vec![Piece {
-                        crop,
-                        span: (px, py, px + fw, py + fh),
-                        fill: Fill::Tile,
-                    }],
-                ));
-                let y = item.1 + (fh - dh) / 2;
-                let x = item.0 + 1 + fw + 7;
-                let line = stock.to_string();
-                v.push(common(Tint::White, self.caps.write(&line, (x, y))));
-                let x = x + self.caps.width(&line);
                 let rate = format!("/{}", crate::hud::rate_text(crate::hud::shown_rate(income)));
-                v.push(common(Tint::Modulate(GREY), self.caps.write(&rate, (x, y))));
+                v.extend(self.good_row(item, crop, &stock.to_string(), &rate));
                 if (k as i32) + 1 < n {
                     v.push(civ(self.horiz_divider(
                         item.0,
@@ -762,6 +812,9 @@ impl ResourceLayout {
             }
             // draw_infra_area: the border alone while closed.
             v.push(civ(self.border(r.infra)));
+        }
+        if Area::Infra.shows_open(flags) {
+            v.extend(self.infra_area(r.infra, r.infra_button, &shown, goods));
         }
         // The button windows, over their parent: the market's, the
         // fold's, the infra's.

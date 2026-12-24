@@ -593,6 +593,14 @@ fn cases(s: &Stage) -> Vec<Case> {
         queued: 2,
     };
     add("attack", no(), on(&["catapult"]), attack);
+    // Item 5569 (`docs/CLIENT_INPUT.md` §128.5): the engine attacks, the
+    // rest guards it.
+    let siege = C::SiegeAttack {
+        ox: foe,
+        whom: 1,
+        queued: 2,
+    };
+    add("siege_attack", no(), on(&["catapult", "scout"]), siege);
     let ground = attack_ground.clone();
     add("attack_ground, a Catapult", no(), on(&["catapult"]), ground);
     let ground = attack_ground.clone();
@@ -825,8 +833,9 @@ fn cases(s: &Stage) -> Vec<Case> {
 /// item 5498 found the pump, 38 of 47 with its arms, `resign` since (a
 /// `--drive` line of item 5492 mints it), the four of item 5499 and the Carrier's
 /// launch of item 5515. The 49th is item 5516's: the scan read the client's
-/// files alone, and `leader_options` is built in `rondata::prefs`.
-const EFFECTS: (usize, usize) = (48, 52);
+/// files alone, and `leader_options` is built in `rondata::prefs`. The 53rd
+/// is item 5569's `siege_attack`.
+const EFFECTS: (usize, usize) = (49, 53);
 
 /// **The cases that act on nothing, each with what it lacks**, the reason
 /// as `Applied` gives it, or `""` for one the pump calls answered and the
