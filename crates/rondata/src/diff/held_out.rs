@@ -21733,7 +21733,7 @@ pub(crate) mod tests {
     /// [`successor_owed`] has no name to ask the queue for: the list ended
     /// on the tenth, and the tenth's successor was owed by a clause alone
     /// (the pass of 2026-12-02, DECISIONS 171 §5).
-    const ORDINALS: [&str; 40] = [
+    const ORDINALS: [&str; 41] = [
         "first",
         "second",
         "third",
@@ -21774,6 +21774,7 @@ pub(crate) mod tests {
         "thirty-eighth",
         "thirty-ninth",
         "fortieth",
+        "forty-first",
     ];
 
     /// **Every battery has its seam walk** (the pass of 2026-12-01,
@@ -21963,8 +21964,8 @@ pub(crate) mod tests {
         }
         assert_eq!(
             BATTERIES.len(),
-            39,
-            "the pins below are the fortieth's; move them with it"
+            40,
+            "the pins below are the forty-first's; move them with it"
         );
         assert_eq!(
             next_residue(&played, 5),
@@ -21979,7 +21980,7 @@ pub(crate) mod tests {
              chosen rows play no residue, nor the thirty-fifth's values (rows 1000 and on), \
              nor the thirty-sixth's end games (rows 2000 to 2007), nor the \
              thirty-seventh's way games (rows 2008 to 2015), nor the thirty-eighth's \
-             pages (rows 2016 to 2023), nor the thirty-ninth's lobbies (rows 2024 and on)"
+             pages (rows 2016 to 2023), nor the thirty-ninth's lobbies (rows 2024 to 2031), nor the fortieth's (rows 2032 and on)"
         );
         assert_eq!(
             next_residue(&played, 3),
@@ -22011,7 +22012,7 @@ pub(crate) mod tests {
     /// **The batteries the lister chose**, each with its rows as the
     /// lister's test pins them (item 5350): no residue names them, so
     /// [`a_battery_s_rows_are_the_row_rule_s`] holds them here.
-    const CHOSEN: [(&str, &[usize]); 7] = [
+    const CHOSEN: [(&str, &[usize]); 8] = [
         (
             super::super::held_thirty_second::THIRTY_SECOND.label,
             &super::super::held_thirty_second::THIRTY_SECOND_ROWS,
@@ -22039,6 +22040,10 @@ pub(crate) mod tests {
         (
             super::super::held_thirty_ninth::THIRTY_NINTH.label,
             &super::super::held_thirty_ninth::THIRTY_NINTH_ROWS,
+        ),
+        (
+            super::super::held_fortieth::FORTIETH.label,
+            &super::super::held_fortieth::FORTIETH_ROWS,
         ),
     ];
 
@@ -26858,6 +26863,7 @@ pub(crate) const BATTERIES: &[&Battery] = &[
     &super::held_thirty_seventh::THIRTY_SEVENTH,
     &super::held_thirty_eighth::THIRTY_EIGHTH,
     &super::held_thirty_ninth::THIRTY_NINTH,
+    &super::held_fortieth::FORTIETH,
 ];
 
 /// **The seventh's additions** (DECISIONS 154 §7, item 4600), row for row

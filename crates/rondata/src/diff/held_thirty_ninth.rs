@@ -2429,7 +2429,8 @@ pub(crate) mod tests {
             );
             let leader =
                 crate::commands::decode(&rec.packages[0].data).expect("frame 0")[0].clone();
-            let mut orders = orders_walk(&loaded, &rec, human, THIRTY_NINTH_ROUND_LAST).orders;
+            let mut orders =
+                orders_walk(&loaded, &rec, human, THIRTY_NINTH_ROUND_LAST, None).orders;
             orders.retain(|o| o.0 <= THIRTY_NINTH_FRAMES);
             let war = war_of(k, &orders);
             eprintln!(
@@ -2581,7 +2582,7 @@ pub(crate) mod tests {
     /// pass of 2026-12-23, item 5568). A kind counts as acting on a file
     /// only by a label off this list. With five of them listed, a file whose
     /// every tribute read "a purse too short" still counted the kind.
-    const IDLE: [&str; 19] = [
+    pub(crate) const IDLE: [&str; 19] = [
         "no plane ready",
         "nobody ordered",
         "nobody sent",
