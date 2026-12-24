@@ -8813,6 +8813,55 @@ fn a_line_that_clips_a_building_detours_instead_of_re_planning() {
     );
 }
 
+/// **A detour's points are placed by the order's stored offset, and a point
+/// off the map stores a negative one** (item 5610, `docs/RECGAME.md` §246).
+/// `go_around_building@005fc350` reads the shorts `+0x4c`/`+0x4e` that
+/// `add_move_facing_order@005e55c0` wrote as `x - (x / 0x300) * 0x300`, a
+/// division that truncates: a `y` of −120 is −120 in its block and not 648,
+/// and half its tile part is −60 and not 36. Row 2033's Transport Freighter
+/// `2/63`, ordered to (7800, −120), took its near node at (17004, 11316) in
+/// the original and 96 south of it, at (17004, 11412), in ours.
+///
+/// **Made to fail on purpose**: with the offset taken from `dest` by
+/// `rem_euclid`, the node is 96 further south.
+#[test]
+fn a_detour_toward_a_point_off_the_map_is_placed_by_the_order_s_own_offset() {
+    let mut sim = world_sim();
+    let t = install_types(&mut sim);
+    let citizen = sim.add_unit_type(citizen_type(t.village));
+    let _ = city_at(&mut sim, &t, 0, 24, 30);
+    // The barracks stands across the line north.
+    let b = sim
+        .place_building(0, t.barracks, tile_pos(24, 20))
+        .expect("open ground");
+    finish(&mut sim, b);
+    let u = spawn(&mut sim, 0, citizen, tile_pos(24, 24));
+    let lane = sim.units[u].pos.tile();
+    sim.order_move(u, Pos::new(24 * TILE + TILE / 2, -120));
+    let made = match sim.current_order(u).expect("an order").body {
+        orders::Body::Move(m) => m,
+        ref o => panic!("a move, not {o:?}"),
+    };
+    assert_eq!((made.dest.y, made.off.1), (-120, -120), "the stored short");
+    sim.tick();
+    let path = &sim.units[u].path;
+    assert!(path.len() > 1, "a detour was pushed: {path:?}");
+    let top = *path.last().expect("a waypoint");
+    assert_ne!(top.to.tile().x, lane.x, "it leaves the line: {top:?}");
+    // The node's lane is the row the unit's march stopped in, off its low
+    // corner by 0x30 and half the offset's tile part.
+    assert_eq!(
+        (top.to.y - 0x30 + 60).rem_euclid(TILE),
+        0,
+        "half of -120 is -60, never half of 648 % 192: {top:?}"
+    );
+    assert_eq!(
+        (top.to.x - 0x30 - i32::from(made.off.0) % TILE / 2).rem_euclid(TILE),
+        0,
+        "{top:?}"
+    );
+}
+
 /// `Unit::find_path@005fb910`'s first test (item 1667): a unit whose own
 /// tile has become one it may not stand on is moved to the nearest spot that
 /// does and the call answers "plan" — the grid draw follows.
