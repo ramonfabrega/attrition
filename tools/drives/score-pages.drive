@@ -1,0 +1,64 @@
+# score-pages.drive (the pass of 2026-12-24, docs/CLIENT_INPUT.md): the score
+# list's pages ship under alt shift 1 to 9 and its hide under alt shift 0, and
+# the tranche of 2026-12-23, evening, drew pages 2 to 7 (items 5589, 5601,
+# 5602, 5604). The pass's stills at rest show page 0 alone. The harness lobby
+# to Start, then each key, a still after every press; the last press shows
+# the list again.
+#
+#   client --install <install> --lobby --frame 1 --no-audio --logs <empty dir> \
+#       --saves <dir> --drive tools/drives/score-pages.drive --drive-out <dir>
+click left 400 975
+focus on
+enter
+tick 1000
+still 00-game
+mods alt shift
+key 2
+mods
+tick 2
+still alt-shift-2
+mods alt shift
+key 3
+mods
+tick 2
+still alt-shift-3
+mods alt shift
+key 4
+mods
+tick 2
+still alt-shift-4
+mods alt shift
+key 5
+mods
+tick 2
+still alt-shift-5
+mods alt shift
+key 6
+mods
+tick 2
+still alt-shift-6
+mods alt shift
+key 7
+mods
+tick 2
+still alt-shift-7
+mods alt shift
+key 8
+mods
+tick 2
+still alt-shift-8
+mods alt shift
+key 9
+mods
+tick 2
+still alt-shift-9
+mods alt shift
+key 0
+mods
+tick 2
+still alt-shift-0
+mods alt shift
+key 1
+mods
+tick 2
+still alt-shift-1
