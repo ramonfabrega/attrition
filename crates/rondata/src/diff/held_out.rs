@@ -21399,7 +21399,7 @@ pub(crate) mod tests {
         };
         let mut said = Vec::new();
         let window = crate::checksum::playback::Window {
-            lo: 10_097,
+            lo: 10_098,
             hi: 10_350,
             record: None,
             all: false,
