@@ -572,7 +572,7 @@ impl Sim {
             return;
         }
         if ord.started {
-            self.trade_legs(u, v, ord);
+            self.trade_legs(u, v, ord, false);
             return;
         }
         // **The link's own gate** (`5ed97a`..`5ed9b9`, ahead of the two
@@ -610,10 +610,12 @@ impl Sim {
             self.cities.cities[dest].pos.x - here.x,
             self.cities.cities[dest].pos.y - here.y,
         );
-        let (a, b) = if da < db {
-            (ord.home, dest)
-        } else {
+        // A tie is the home's (`jge` at `5edaf9`, item 5626).
+        let swapped = db < da;
+        let (a, b) = if swapped {
             (dest, ord.home)
+        } else {
+            (ord.home, dest)
         };
         // Both cities' `vans` take the link at their end
         // (`ArrayBase<CaravanLink>::add@0046e550`, `do_trade:363`, `:371`).
@@ -663,7 +665,7 @@ impl Sim {
             );
             return;
         }
-        self.trade_legs(u, v, ord);
+        self.trade_legs(u, v, ord, swapped);
     }
 
     // ------------------------------------------------------------------
@@ -681,7 +683,17 @@ impl Sim {
     /// one while it is carrying — and it is what turns `loaded` over, marks
     /// the route as having delivered, and pays. The second is the leg
     /// itself (§7.1).
-    fn trade_legs(&mut self, u: usize, v: usize, mut ord: TradeOrder) {
+    ///
+    /// **`swapped`: the route's first call, its far city strictly nearer
+    /// than its home** (item 5626, `docs/RECGAME.md` §251). To name the near
+    /// end first `do_trade` exchanges the two ends' index and owner in its
+    /// own locals (`5edafb`..`5edb10`) and runs on into this tail, whose
+    /// loading arm takes them for unexchanged. So the far city is marked and
+    /// paid as if reached from **itself**, and the building the arrival is
+    /// measured from is the one of the far end's number in the **home
+    /// owner's** list: the far city only when one leader holds both. Every
+    /// later call reads the ends from the order again.
+    fn trade_legs(&mut self, u: usize, v: usize, mut ord: TradeOrder, swapped: bool) {
         let who = self.units[u].owner;
         let home = ord.home;
         let Some(dest) = ord.dest else { return };
@@ -698,11 +710,16 @@ impl Sim {
         // `:591`–`:600`: the far end asks `is_trade` (slot `+0x24`) of the
         // building named, so one that is not its city's own ends the route
         // here, its link made and its road laid (item 5584).
-        if !ord.loaded && ord.far.is_some() {
+        let far_city = if swapped {
+            self.trade_far_city_swapped(home, ord.far.unwrap_or(self.cities.cities[dest].building))
+        } else {
+            ord.far.is_none().then_some(dest)
+        };
+        let target = if ord.loaded { Some(home) } else { far_city };
+        let Some(target) = target else {
             self.trade_give_up(u);
             return;
-        }
-        let target = if ord.loaded { home } else { dest };
+        };
         let span = self.city_span(target);
         let here = self.units[u].pos;
         let c = self.cities.cities[target].pos;
@@ -717,7 +734,8 @@ impl Sim {
             // A **decoy** does none of the rest: `unit_masks & 1`.
             if !self.units[u].decoy {
                 if ord.loaded {
-                    self.city_new_caravan(dest, self.cities.cities[home].owner, home);
+                    let from = if swapped { dest } else { home };
+                    self.city_new_caravan(target, self.cities.cities[from].owner, from);
                 } else {
                     // The home city is where a round trip closes, and the
                     // only place `caravan_flags & 4` is written — which is
@@ -731,6 +749,19 @@ impl Sim {
             }
         }
         self.trade_walk(u, v, if ord.loaded { dest } else { home }, span);
+    }
+
+    /// The city a `swapped` first call measures its arrival from
+    /// ([`Sim::trade_legs`]): the finished building of `named`'s number in
+    /// `home`'s owner's list, when it is a city (`5edeb4`..`5edef1`).
+    ///
+    /// SEAM: a number that leader has never used is a null in the
+    /// original's array, and the read of it a fault; refused here.
+    fn trade_far_city_swapped(&self, home: usize, named: usize) -> Option<usize> {
+        let owner = self.cities.cities[home].owner;
+        let b = self.building_by_o(owner, self.buildings[named].index)?;
+        let city = self.buildings[b].city?;
+        (self.buildings[b].active && self.cities.cities[city].building == b).then_some(city)
     }
 
     /// §7.1 — `LAB_005ee01a`, the leg.
