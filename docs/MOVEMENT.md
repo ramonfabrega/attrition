@@ -490,7 +490,8 @@ a citizen walking to its embark point reached it a frame early without
 that. `docs/SYNC.md` §3.25; the guard is
 `close_to_the_destination_any_turn_owed_costs_the_frame`'s last two
 cases. With an empty stack the original reads slot 0 of it regardless —
-whatever the last path left there — and `crates/sim` passes `false`.
+whatever the last path left there — and `crates/sim` passes `false`
+(the entry is kept since item 5627, `docs/RECGAME.md` §250; parked 5627a).
 
 **A step that changes tile is asked permission, and a refusal costs the
 whole frame** (2026-09-02, run65). `005fb7c1`–`005fb7fd`: the proposed
