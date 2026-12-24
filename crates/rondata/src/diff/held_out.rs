@@ -4614,6 +4614,58 @@ pub(crate) mod tests {
         );
     }
 
+    /// **Row 2032's American takes a Bomber at each Airbase with the Modern
+    /// age** (item 5609, `docs/RECGAME.md` §245): who 2's age lands on tick
+    /// 9,307, and `2/90` and `2/94` (`TypeIndex` 304) stand on 9,308 inside
+    /// the Airbases `2/2023` and `2/2029`, which were finished before it.
+    /// Ours as found made neither: `Leader::gain_tech`'s arm was not built.
+    #[test]
+    fn row_2032_s_airbases_each_take_a_bomber_with_the_modern_age_on_run2942() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let b = &crate::diff::held_fortieth::FORTIETH;
+        let k = b.table.iter().position(|r| r.row == 2032).expect("the row");
+        let (Some(rcx), _) = paths(b, k) else {
+            eprintln!("skipping: row 2032's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("the row's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let look = crate::artdata::BuildLook::new(&inst).with_types(&loaded.build_types);
+        let rules = inst.rules().expect("rules");
+        let tribes = inst.tribe_defs(&rules).expect("tribes");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        for (state, born) in [(9_307, false), (9_308, true)] {
+            while built.sim.frame < state {
+                stream.apply(built.sim.frame as i32, &mut built);
+                built.sim.command().tick();
+            }
+            let sim = &built.sim;
+            for (o, base) in [(90, 2023), (94, 2029)] {
+                let base = sim.building_by_o(2, base).expect("the Airbase");
+                assert!(
+                    sim.buildings[base].active,
+                    "{state}: finished before the age"
+                );
+                assert_eq!(
+                    sim.unit_by_o(2, o).map(|u| sim.units[u].type_index),
+                    born.then_some(304),
+                    "{state}: 2/{o}"
+                );
+                assert_eq!(sim.squads_inside(base), i32::from(born), "{state}: 2/{o}");
+            }
+        }
+        let lines = crate::checksum::state::ranges(&built.sim, &look, &tribes);
+        let sum = |k: usize| lines[k].as_ref().expect("the line").adler();
+        assert_eq!(
+            [sum(0), sum(1), sum(6)],
+            [875_086_081, 250_137_195, 3_944_692_559],
+            "theirs' units, builds and guys on 9,308"
+        );
+    }
+
     /// **Row 57's Armed Caravan fires on the march from its turret** (item
     /// 5056, `docs/RECGAME.md` §25.5): on 7535 the caravan `2/32` (`TypeIndex`
     /// 60, land, piece 2122) releases at start 12 of `CHAR_ATTACKWALK`, node
@@ -25387,6 +25439,9 @@ pub(crate) const FIFTH: Battery = Battery {
 /// counts it: who 6's `6/2000` a Large City on 1348, who 7's food cap 1232
 /// on 1663, the world's cells round `3/2000` on 1683), all eight pinned as
 /// found by the pass of 2026-12-22.
+/// The fortieth joined when item 5609 took row 2032 past its first parting (the
+/// Modern age hands an American a Bomber at each finished Airbase: who 2's `2/90`
+/// and `2/94` on 9,308), all eight pinned as found by the pass of 2026-12-24.
 #[cfg(test)]
 pub(crate) const SPENT: &[&Battery] = &[
     &FIRST,
@@ -25426,6 +25481,7 @@ pub(crate) const SPENT: &[&Battery] = &[
     &super::held_thirty_seventh::THIRTY_SEVENTH,
     &super::held_thirty_eighth::THIRTY_EIGHTH,
     &super::held_thirty_ninth::THIRTY_NINTH,
+    &super::held_fortieth::FORTIETH,
 ];
 
 /// **The batteries whole as found** (the pass of 2026-12-06, DECISIONS 176
