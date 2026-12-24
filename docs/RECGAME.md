@@ -18290,8 +18290,8 @@ human's rule alone (§215, §223).
 ### 214.1 The takes
 
 A scored game is one `checksum::playback` compares. `handlers::scored_takes` lists them off the constants that pin the
-scores: 652 takes as read, 678 at the pass of 2026-12-23, every one made with `cover=1`, so none is unseen. The table is as
-read; the twenty-six since are its last two rows and the sixteen of the thirty-seventh and the thirty-eighth, folded.
+scores: 652 takes as read, 678 at the pass of 2026-12-23, 686 at the next day's, every one made with `cover=1`, so none is unseen. The table is as
+read; the thirty-four since are its last two rows and the sixteen of the thirty-seventh and the thirty-eighth, folded.
 
 | set | takes | handlers entered |
 |---|---|---|
@@ -18301,7 +18301,7 @@ read; the twenty-six since are its last two rows and the sixteen of the thirty-s
 | the row sweep, the value sweep, the starts by size | 41, 168, 90 | 2 each |
 | the order files' sums takes, and their lockstep takes | 27, 27 | 28 each |
 | the human's rule: its two files (run2866, run2877) | 2 | 42 each |
-| the batteries scored and not folded: the thirty-ninth | 8 | 24 of the rule's kinds between them |
+| the batteries scored since: the thirty-ninth, the fortieth | 8 each | all 24 of the rule's kinds, each |
 
 The 2 are `process_all` and `process_leader_options`, the file's frame-0 package. **342 of the 652 takes
 enter those two alone**: the sweeps' and the starts' 299, the demand's file and 42 of the batteries' rows.
@@ -19539,9 +19539,10 @@ have one leader with both types.
 ## 239. The fortieth: the human who also breaks with their ally, on eight lobbies, two of them the assassin's
 
 *Item 5594, 2026-12-23: a declaration, its mint and its predictions. The battery is `diff::held_fortieth`, the rule §223's
-(`diff::held_orders`) with one order more. **The original has played none of the eight**: every effect below is ours'.*
+(`diff::held_orders`) with one order more. ~~The original has played none of the eight~~ **The pass of 2026-12-24 took all
+eight** (§239.6); every effect in §239.1 to §239.4 is still ours'.*
 
-**The battery is untaken, 0 games of 0.** Its files enter no handler the thirty-ninth's did not: the count stays 56 of 83.
+**As found, two games of eight are whole, rows 2035 and 2038.** Its files enter no handler the thirty-ninth's did not: the count stays 56 of 83.
 
 ### 239.1 An alliance ended by an order
 
@@ -19652,10 +19653,38 @@ which moved both, as item 5607 did again: both files are its mint (§244.5), and
 
 ### 239.5 What is not established
 
-- What the original does on any of the eight, the break's own effect among it: run1575 is the one capture of the order, on two seats.
+- ~~What the original does on any of the eight, the break's own effect among it~~ (§239.6). **What each first parting is.**
 - ~~Whether the first gap of §239.3 falls on state 1 or 201~~: state 1, and it is built (§243.2). Which of the later ones shows first.
 - Whether a person's window lets a treaty be asked under the assassin's locked teams. The rule asks for one there and the file
   carries it; the handler is what the takes read.
+
+### 239.6 The takes, as found
+
+*The pass of 2026-12-24: run2929 to run2936, `docs/RUNS.md`, each scored on every state by `held_fortieth::`. Rows 2032 and
+2033 were played from item 5607's files.*
+
+**Two of the eight are whole, rows 2035 and 2038**, the two on `TEAM_STYLE` 8. Each breaks its alliance on 4,442, so the order's effect
+agrees on the twelve lines there (§239.1).
+
+| row | first parting | on | the original's end | whole lines |
+|---|---|---|---|---|
+| 2032 | 9,308 | `units`, `builds`, `guys`, `leaders`, `world` | not over at 24,000 | `walls` |
+| 2033 | 21,762 | `units`, `guys` | not over | `walls`, `items` |
+| 2034 | 0, that state alone | `units` | closed on 11,188 | the eleven others |
+| 2035 | - | - | not over | all twelve |
+| 2036 | 15,441 | `units`, `builds`, `guys`, `world` | not over | `walls`, `items` |
+| 2037 | 3,181 | `world` | not over | `walls`, `items` |
+| 2038 | - | - | closed on 13,335 | all twelve |
+| 2039 | 9,159 | `units` | closed on 11,039 | all but `units`, `groups`, `world` |
+
+- **The three closes are §239.4's**, on the frame predicted, and ours is over on the tick after each (`GAME_END` 171 of 171).
+- **Row 2034 parts on state 0 and agrees on `units` from 1 to its close**: 11,188 of 11,189 states. Its window, run2944,
+  holds no set for state 0, so the leaf is not printed.
+- The windows at the other five first partings are run2942, run2943, run2945, run2946 and run2947, each printed in its
+  section of `docs/RUNS.md`.
+- **Row 2037 parts on `world` first on 3,181**, and `world` agrees on 8,918 states of the 24,001, so that parting closes
+  again. The other nine lines that part do so from 8,929 on.
+- **The assassin's two part on none of §239.3's first chances**: 9,308 and 21,762 are past every one of them.
 
 ## 240. A move asks no seat before it lays a group order: row 2024 of the thirty-ninth (item 5599)
 

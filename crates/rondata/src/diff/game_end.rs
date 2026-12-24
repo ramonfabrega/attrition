@@ -334,8 +334,14 @@
 /// ours is over on each tick by the wonder (type 1): row 2025 (run2891) on
 /// 10894, slots 4 and 6 the winners, and row 2026 (run2892) on 10381, slots
 /// 4 to 7. Both parted long before (7828, 3765), so who won is ours' alone.
+/// The pass of 2026-12-24, the fortieth as found (runs 2929 to 2936;
+/// `docs/RECGAME.md` §239): (168, 168) -> (171, 171). The original closes
+/// three of the eight, each on the frame `FORTIETH_PREDICTED` names, and
+/// ours is over on each tick by the wonder (type 1): row 2034 (run2931) on
+/// 11189, slots 3 to 5 the winners; row 2038 (run2935) on 13336 and row 2039
+/// (run2936) on 11040, slots 6 and 7. Row 2038 is whole to its close.
 #[cfg(test)]
-pub(crate) const GAME_END: (usize, usize) = (168, 168);
+pub(crate) const GAME_END: (usize, usize) = (171, 171);
 
 /// How ours ends each closed row, run for run: `(run, won, defeated,
 /// victory_type, defeat_type)`, the two slot masks and the types of the
@@ -528,6 +534,10 @@ pub(crate) const ENDS: &[(usize, u8, u8, i32, i32)] = &[
     // The pass of 2026-12-23: the thirty-ninth as found.
     (2891, 80, 175, 1, 5),
     (2892, 240, 15, 1, 5),
+    // The pass of 2026-12-24: the fortieth as found.
+    (2931, 56, 199, 1, 5),
+    (2935, 192, 63, 1, 5),
+    (2936, 192, 63, 1, 5),
 ];
 
 #[cfg(test)]
