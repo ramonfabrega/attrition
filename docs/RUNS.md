@@ -55466,7 +55466,7 @@ The driver's ranges take for the file's next leaf once item 5586 is built. The f
 - **Against its file's other takes** (`takes_agree.py --of`): against run2877, 22140 frames shared, to 22138: agree on every one; against run2878, 4094 frames shared, to 4092: agree on every one; against run2879, 6588 frames shared, to 6586: agree on every one; against run2884, 8152 frames shared, to 8150: agree on every one; against run2888, 8595 frames shared, to 8593: agree on every one; against run2911, 11708 frames shared, to 11706: agree on every one; against run2919, 18792 frames shared, to 18790: agree on every one.
 - In place, `~/ron-golden/run2928/map-7/`: `gamelog_p.txt`, 5,067 bytes, SHA-256 `444bcdeceb45452ecd2c2d4cf88f3a109c5d7ce6d991b0a8eb9bbd0ed55a8aee`; `rontrace.ranges`, 756,610,128 bytes in 1 piece(s); `rontrace.log`, 222,703,808 bytes.
 
-**What it holds**: the leaf, for item 5600. **Printed** (`print_ranges`, on item 5586's build, states 21,888 to 21,889): 21,888 agrees; on 21,889 `leaders` records 2, 4 and 6, `diplos[4]` and `diplos[6]` of slot 2 at 0 in the original and 1 in ours, `agendas[4]` 104 and 72; 61 units of slots 2 and 6 given orders in the original alone.
+**What it holds**: the leaf, for item 5600. **Printed** (`print_ranges`, on item 5586's build, states 21,888 to 21,889): 21,888 agrees; on 21,889 `leaders` records 2, 4 and 6, `diplos[4]` and `diplos[6]` of slot 2 at 0 in the original and 1 in ours, `agendas[4]` 104 and 72; 61 units of slots 2 and 6 given orders in the original alone. **Read by item 5600** (`docs/RECGAME.md` §241): 0 ranges differ on 21,887 to 22,139.
 
 ## run2938 — parity held out, thirty-ninth, row 2024: every line's ranges from 18,508, to 18,762, fast (2026-12-23, `commander`)
 

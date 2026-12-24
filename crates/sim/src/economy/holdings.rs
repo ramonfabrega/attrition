@@ -1014,6 +1014,19 @@ impl Sim {
         })
     }
 
+    /// `has_preq(GLOBAL_GOVERNMENT_BONUS)` (`0x2b9`): the bonus's one
+    /// prerequisite, World Government in the shipped file
+    /// ([`crate::tech::Roles::global_government_preq`], item 5600). A tree
+    /// without the role holds no bonus.
+    pub(crate) fn holds_global_government(&self, who: Player) -> bool {
+        let tree = &self.tables.tech_tree;
+        self.tech.get(who as usize).is_some_and(|p| {
+            tree.roles
+                .global_government_preq
+                .is_some_and(|t| tree.has_tech(&self.tables.setup, p, t))
+        })
+    }
+
     /// The count `Leader::calc_gather@006ceee0:116`'s Lakota arm multiplies:
     /// `stable_units − scout_garr − stable_garr − peasants_garr + scouts +
     /// peasants` (`docs/AI.md` §219).

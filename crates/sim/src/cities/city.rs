@@ -55,14 +55,13 @@ pub struct Nation {
     pub taj_mahal: bool,
     pub red_fort: bool,
     pub tikal: bool,
-    /// `BUILDINGS_CREATED_FASTER`; `GLOBAL_GOVERNMENT_BONUS`.
+    /// `BUILDINGS_CREATED_FASTER`.
     /// `COLONIZE_BONUS` was here too until 2026-09-02 and is not a
     /// nation's at all — it is a technology's prerequisite, and lives in
     /// `Roles::colonize_preq`. **The Tobacco rare left on 2026-09-07**
     /// (item 261): it is not a nation flag at all, nothing ever wrote this
     /// field, and the clock reads [`crate::Sim::has_rare`] now.
     pub created_faster: bool,
-    pub global_government: bool,
     /// `disable_building_attrition`.
     pub disable_building_attrition: bool,
     /// Whether the player has a Despot or Spitamenes patriot standing by the
@@ -102,7 +101,6 @@ impl Default for Nation {
             red_fort: false,
             tikal: false,
             created_faster: false,
-            global_government: false,
             disable_building_attrition: false,
             plunder_hero: false,
         }
@@ -3364,7 +3362,7 @@ impl Sim {
         let o = self.cities.cities[old].owner;
         let oldc = self.cities.cities[old].clone();
         let friendly = o == a || self.is_ally(a, o);
-        let assimilate_now = friendly || self.cities.nation[a as usize].global_government;
+        let assimilate_now = friendly || self.holds_global_government(a);
         self.capture_carry_flags(newcity, old, a);
         let nc = &mut self.cities.cities[newcity];
         nc.owner = a;

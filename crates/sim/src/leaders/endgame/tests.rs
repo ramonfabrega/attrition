@@ -700,3 +700,46 @@ fn the_lobby_s_victory_nine_arms_the_tech_race() {
         [true, false, false]
     );
 }
+
+impl Sim {
+    /// The final World Government on its role, held by nobody (item 5600).
+    pub(crate) fn lay_world_government(&mut self) -> crate::tech::TypeId {
+        let mut tree = self.tables.tech_tree.clone();
+        let gg = tree.types.len();
+        tree.types.push(crate::tech::TypeDef::new(
+            "World Government",
+            crate::tech::Kind::Final,
+        ));
+        tree.roles.global_government_preq = Some(gg);
+        self.set_tech_tree(tree);
+        for p in &mut self.tech {
+            p.tech.resize(gg + 1, false);
+        }
+        gg
+    }
+}
+
+/// **World Government wins a clock's victory at once** (item 5600): under
+/// `VICTORY` 0 the territory's holder starts a clock, and with the bonus held
+/// by it or a mutual ally it wins on the frame it holds the land.
+#[test]
+fn world_government_ends_the_territory_race_at_once() {
+    let won = |holder: Option<usize>, allied: bool| {
+        let mut s = sim();
+        let gg = s.lay_world_government();
+        let land = s.land_size();
+        s.economy.holdings[1].territory = land * 70 / 100 + 1;
+        s.leaders.allied[0][1] = allied;
+        s.leaders.allied[1][0] = allied;
+        if let Some(h) = holder {
+            s.tech[h].tech[gg] = true;
+        }
+        s.frame = 1000;
+        s.process_victory_territory();
+        s.leader_endgame(1).won
+    };
+    assert!(!won(None, false), "a clock");
+    assert!(won(Some(1), false), "its own");
+    assert!(!won(Some(0), false), "a stranger's");
+    assert!(won(Some(0), true), "an ally's");
+}

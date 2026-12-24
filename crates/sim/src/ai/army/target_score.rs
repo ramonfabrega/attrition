@@ -16,8 +16,8 @@
 //! answered callee's own rule, `count`'s decoy test among them (item 5535). In the
 //! [`SimGate`] the tail's `city` is the target **building**, the object
 //! the original keeps. **Not modelled**: the probe's body (the sweep
-//! answers its first call `-1`, which returns) and `has_preq(0x2b9)` (the
-//! sim answers it off). `leaders[who] +0x7e8` (`pop_issues`) and the two
+//! answers its first call `-1`, which returns). `has_preq(0x2b9)` is World
+//! Government's since item 5600. `leaders[who] +0x7e8` (`pop_issues`) and the two
 //! wonder arms (`wonderwin_timer`, `num_wonders`, `wonder_winning`) read
 //! the crate's own fields since item 4360.
 
@@ -561,7 +561,7 @@ impl TargetScoreView for SimGate<'_> {
         self.sim.wonder_winning()
     }
     fn has_preq(&mut self) -> bool {
-        false
+        self.sim.holds_global_government(self.who)
     }
     fn building_damage(&mut self, a: usize, k: usize) -> i32 {
         let bd = &self.sim.buildings[self.sim.cities.cities[self.c(a, k)].building];

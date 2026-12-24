@@ -18077,7 +18077,7 @@ so a computer that fell earlier another way is not counted:
 | a resignation while the capital's clock runs | `:41` | 1 | none |
 | a resignation with the capital lost, `ELIMINATION` other than 1 | `:44` | 1 | none |
 | an alliance that leaves nobody outside it | `Leader::set_diplo@006ec6a0:135` | won 0 | none (run171, by the console) |
-| Global Government, two arms | `lost_a_city:45`, `gain_tech:499` | 1 | none, a `SEAM` |
+| Global Government, two arms | `lost_a_city:45`, `gain_tech:499` | 1 | none; built by item 5600 (§241) |
 | a drop, a scenario's two, the balance test's two | by name in the list | | none, no page |
 
 `ELIMINATION` is Conquest, Capital, Sudden Death Capital and Sudden Death, 0 to
@@ -18180,8 +18180,9 @@ original will be given and not on the lister's walk alone.
 
 **The ways with no game:**
 
-- **Global Government** under `VICTORY` 0: ours keeps no
-  `GLOBAL_GOVERNMENT_BONUS` (a named `SEAM`), ~~and a page cannot set it~~. Rows
+- **Global Government** under `VICTORY` 0: ~~ours keeps no
+  `GLOBAL_GOVERNMENT_BONUS` (a named `SEAM`), and a page cannot set it~~ built
+  by item 5600 (§241). Rows
   10 and 130 order it (`0x244`) at the Library on 1,210, and in ours, which
   agrees with both takes on the twelve state checksums, the order never reaches
   the queue and no seat ever holds it (item 5510). Why it is refused is not
@@ -19699,12 +19700,51 @@ ours leaves (item 5603). Nothing else parts on 18,511 to 18,513.
 
 **Not established**: the stack group's `facing`, 0 by the clear, is read off the listing alone.
 
-## 241. Reserved for the next item on the parity track
+## 241. World Government's research is a cause of war, and a city's fall withdraws a deal: run2877's file (item 5600)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**Run2877's file goes 21,889 → whole: its twelve lines agree on all 24,001 states.** Two leaves stood in it: the war (21,889 →
+23,963) and the deal (23,963 → whole).
+
+### 241.1 The arm
+
+On 21,888 slot 2's pass at slot 4 is due on both sides. At team style 0 under `VICTORY` 0, `Leader::diplomacy@006bc950`'s
+victory arm (`6be004` to `6be372`) turns on a target that is no mutual ally when one of four things holds: a wonder clock, a territory
+clock, `has_preq(GLOBAL_GOVERNMENT_BONUS)` (`0x2b9`), or `researching(GLOBAL_GOVERNMENT)` (`0x244`, pushed at `6be2af`). It declares and
+raises `agendas[4] |= 0x20`, whose only writers are this arm and the elimination arm: 72 → 104 names the arm before any reading.
+
+Slot 4 is **researching** it: bit `0x244` of its `tech` is 0 on both sides on 21,886 to 21,889, and no clock runs. Slot 6, slot
+2's ally, follows by `action_declare`'s step for third parties, which ours had.
+
+**Ours had the arm and it never fired in any game.** It looked the type up by the name "Global Government", the enum's; the shipped
+`techrules.xml` calls it **World Government**. No fixture ran the tech half, so none could show it. The bonus is the 14th of `rules.xml`'s
+`TECHBONUSES`, and its `preq0` is now a role, `Roles::global_government_preq`, held to `0x244` by a loader test.
+
+### 241.2 The bonus's other readers
+
+The same role was a named seam in six more places. Each is built and **each is one reading**. Over the 568 tests of the batteries, the
+golden record and the two orders files, no holder is ever asked for, and one game enters one arm: row 109's slot 3 gains the tech on
+23,932, with nothing to assimilate and nobody to defeat, and the row stays whole.
+
+| reader | what the bonus does |
+|---|---|
+| `City::capture@00736c40:67` | a captured city is the captor's own race at once |
+| `Leader::lost_a_city@006dc6d0`, `6dc72c` to `6dc793` | `ELIMINATION` 1: a capital lost to a captor who holds it, or whose live ally does, is the defeat, type 1, unless the loser has the Forbidden City (`0x213`) |
+| `Leader::gain_tech@006dcb60:476` to `:499` | gaining it assimilates every city of the gainer's; under `ELIMINATION` 1 each other leader whose capital the gainer or its ally holds is defeated, type 1 (it reads 0 where the loser still had a city: §213's order) |
+| `GameDaemon::process_victory@00730ef0:128`, `:331` | under `VICTORY` 0 the wonder race and the territory race are won at once, by a side any seated member of which holds it, a defeated one too |
+| `Army::find_target@006f69b0:471` | an enemy capital's score is × 4 for an army whose owner holds it, in place of the 3/2 |
+
+**Not established**: the held half of the victory arm (one reading, a fixture).
+
+### 241.3 A city's fall withdraws the loser's committed deal
+
+`Cities::capture_city@00733380:142`, the first thing it does: when the loser has committed to the captor
+(`leaders[loser].dip[captor].agree`, `+0x692c`, is 1), `Leader::action_clear_all(loser, captor)`. Both records clear and the goods set aside
+go back. An offer the loser has not committed to stands, and so does the captor's own commitment.
+
+On 23,962 the person takes a city of slot 3's, which had committed to a peace with 800 Food (run2941's ranges): `dip[0].agree` 1 → 0,
+`treaty` 1 → −1, `offers[0]` 800 → 0, `tributes[0]` 800 → 0, and slot 0's record of it the same. No package is consumed on that frame,
+and slot 3's pass at slot 0 is not due on it. The head was swept against the original (item 3362), and the call was there; ours' view
+answered it false by a seam, "`agree` is never 1 in the port", which item 4159's deals had made untrue.
 
 ## 242. A building's target is a number, and the unit born into it is what a jammed SAM turns at: row 2024 of the thirty-ninth (item 5603)
 

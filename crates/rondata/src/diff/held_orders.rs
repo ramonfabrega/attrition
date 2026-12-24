@@ -1334,7 +1334,9 @@ mod tests {
     /// item 5522's file still gives a route. Its `reject`s are two a round, the commit withdrawn in the
     /// package that makes it (code 0) and the proposal that is left refused
     /// on the next frame (code 2). The original's game of it is run2877
-    /// ([`SECOND_TAKE`]), not over at 24,000, as predicted.
+    /// ([`SECOND_TAKE`]), not over at 24,000, as predicted. Since item 5600
+    /// the walk is the original's to the end, and two `attack_ground`s that
+    /// ordered nobody reach their units.
     const SECOND: Filed = Filed {
         name: "item5529-orders-24000.rcx",
         sent: (797, 0x1ea5639d185c2404),
@@ -1370,9 +1372,9 @@ mod tests {
                 2100,
                 2101,
                 &[
-                    ("the ground arm", 29),
+                    ("the ground arm", 31),
                     ("the air arm", 1),
-                    ("nobody ordered", 4),
+                    ("nobody ordered", 2),
                 ],
             ),
             (
@@ -1467,24 +1469,15 @@ mod tests {
     /// `leaders`, 11,457, by the goods a computer's peace brings (item 5571,
     /// seat 5 to slot 0, 800 Oil: 11,457 -> 18,541), then on `groups` alone,
     /// 18,541, by the `form` a `recall` leaves (item 5586, group record 5,
-    /// ours 0, theirs -1: 18,541 -> 21,889).
+    /// ours 0, theirs -1: 18,541 -> 21,889), then on `leaders`, `units`,
+    /// `groups`, `guys` and `world`, 21,889, by the war a computer declares on
+    /// one researching World Government (item 5600: 21,889 -> 23,963), then on
+    /// `leaders` alone, 23,963, by the deal a city's fall withdraws (item
+    /// 5600, run2941). **Whole since.**
     const SECOND_TAKE: crate::diff::held_out::Score = crate::diff::held_out::Score {
         states: 24_001,
-        agreed: [
-            21889, 21896, 24001, 22406, 21989, 21889, 21889, 21889, 22070, 24001, 23002, 21889,
-        ],
-        first: &[
-            ("units", (21889, Some(1494067337), 2539696711)),
-            ("builds", (21896, Some(1263741912), 3827706333)),
-            ("ammo", (21932, Some(214938428), 1)),
-            ("deaths", (21989, Some(502172070), 582645509)),
-            ("groups", (21889, Some(3037213060), 2171482505)),
-            ("guys", (21889, Some(1008375556), 984913937)),
-            ("leaders", (21889, Some(3993912714), 802112934)),
-            ("cities", (22059, Some(373016524), 215205902)),
-            ("goods", (23002, Some(4115054660), 4122263621)),
-            ("world", (21889, Some(844842527), 3890037931)),
-        ],
+        agreed: [24001; 12],
+        first: &[],
         over: None,
     };
 
@@ -1520,7 +1513,10 @@ mod tests {
         }
         assert!(fails.is_empty(), "{run}: {}", fails.join("; "));
         let parts = pin.first.iter().map(|f| f.1.0).min();
-        assert!(parts > Some(FOUND.0), "past {FOUND:?}, as found");
+        assert!(
+            parts.is_none_or(|p| p > FOUND.0),
+            "past {FOUND:?}, as found"
+        );
     }
 
     /// [`scores_as_pinned`] on item 5522's file (run2866).

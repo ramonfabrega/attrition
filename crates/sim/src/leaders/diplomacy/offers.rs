@@ -32,10 +32,6 @@ const GIFT_WINDOW: i64 = 4500;
 /// What the shortfall forgives a pending counteroffer (`6bfe1c`, `−0x63`).
 const COUNTEROFFER_GRACE: i32 = 99;
 
-/// `TypeIndex` 0x244's name, `GLOBAL_GOVERNMENT`, the final tech the
-/// victory arm asks whether the target is researching.
-const GLOBAL_GOVERNMENT: &str = "Global Government";
-
 impl Sim {
     /// **`Leader::action_treaty@006d1570(me, p, w)`**: `me` asks `p` for
     /// treaty `w` (1 peace, 2 alliance). `me.dip[p].any_offer` is set, both
@@ -121,15 +117,15 @@ impl Sim {
     ///   a committed proposal of `t`'s and turn on `t` ([`Sim::turn_on`]).
     /// - **Victory** (`VICTORY` 0): a target neither me nor my mutual ally
     ///   that runs a territory or wonder clock (`popwin_timer`,
-    ///   `wonderwin_timer`), or is researching Global Government, is turned
-    ///   on the same way; else a third party racing a clock is noted
+    ///   `wonderwin_timer`), or holds the Global Government bonus or is
+    ///   researching its tech (`0x244`, World Government in the shipped
+    ///   file; item 5600, `docs/RECGAME.md` §241), is turned on the same
+    ///   way; else a third party racing a clock is noted
     ///   (`LAB_006be372`).
     ///
     /// SEAM: the top-scorer arm (`LAB_006be004`'s `bVar33`) turns on a
     /// human top scorer from difficulty 3 and past frame 22,500 at the least;
-    /// it is read as false; the victory arm's
-    /// `GLOBAL_GOVERNMENT_BONUS` preq is read as held by no one (the crate
-    /// keeps no such preq); the human third party racing a clock that
+    /// it is read as false; the human third party racing a clock that
     /// `LAB_006be372` finds (`local_58`) feeds the attack valuation, which
     /// is not carried, and the alliance's price; the elimination arm reads
     /// `gamec`'s flag as the game's.
@@ -149,18 +145,14 @@ impl Sim {
             }
         }
         if self.ai.lobby.victory == 0 && t != me && !self.allied_both(me, t) {
-            let gg = self
-                .tables
-                .tech_tree
-                .types
-                .iter()
-                .position(|ty| ty.name.eq_ignore_ascii_case(GLOBAL_GOVERNMENT));
+            let gg = self.tables.tech_tree.roles.global_government_preq;
             let racing = self.ai.ai[t].popwin_timer != 0
                 || self
                     .leaders
                     .endgame
                     .get(t)
                     .is_some_and(|e| e.wonderwin_timer != 0)
+                || self.holds_global_government(t as Player)
                 || gg.is_some_and(|g| self.researching(t as Player, g));
             if racing {
                 self.turn_on(me, t);

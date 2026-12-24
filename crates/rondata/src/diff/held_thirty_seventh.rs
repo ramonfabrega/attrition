@@ -1709,7 +1709,7 @@ pub(crate) mod tests {
         pub(crate) reach: Reach,
     }
 
-    const NO_GOVERNMENT_PREQ: &str = "ours keeps no GLOBAL_GOVERNMENT_BONUS (a named SEAM), and a computer's research of it is not a page's to set; every page seats eight, so `num_nations` never opens it";
+    const NO_GOVERNMENT_PREQ: &str = "built by item 5600 and in no declared game: rows 10 and 130 never gain it, and a computer's research of it is not a page's to set; every page seats eight, so `num_nations` never opens it";
     const TERRITORY_WIN: &str = "Leader::victory((Leader *)pGVar12[0x124d].on_team,2,";
 
     /// **Every way of every arm**, in the function's order.
@@ -1959,7 +1959,8 @@ pub(crate) mod tests {
     const LOST_A_CITY: &str = "Leader/lost_a_city@006dc6d0.c";
     const GAIN_TECH: &str = "Leader/gain_tech@006dcb60.c";
     const LEAVE_GAME: &str = "Player/leave_game@006ee010.c";
-    const NO_GOVERNMENT: &str = "ours keeps no GLOBAL_GOVERNMENT_BONUS (a named SEAM)";
+    const NO_GOVERNMENT: &str =
+        "built by item 5600 and in no declared game: rows 10 and 130 never gain the tech";
     const NO_PAGE: &str = "no single-player page reaches it";
 
     /// **Every other caller of `Leader::defeat`, `Leader::victory` and

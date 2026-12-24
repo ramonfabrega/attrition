@@ -202,9 +202,12 @@ impl Sim {
     /// The arms of 2 and 3 are one reading: no game against the original has
     /// closed on them.
     ///
-    /// SEAM: the Global Government arm ahead of them (type 1 at once under
-    /// `ELIMINATION` 1, a holder of `GLOBAL_GOVERNMENT_BONUS` on the captor's
-    /// side) is not built, and `leader_flags2 & 1`, which keeps a leader with
+    /// **Global Government, ahead of them** (`6dc72c`–`6dc793`, item 5600):
+    /// under `ELIMINATION` 1 a capital taken by a captor who holds the bonus,
+    /// or whose live ally does, is the defeat at once, type 1, unless the
+    /// loser holds the Forbidden City. One reading: no game has closed on it.
+    ///
+    /// SEAM: `leader_flags2 & 1`, which keeps a leader with
     /// no city in, is the scenario loader's alone.
     pub(crate) fn lost_a_city(
         &mut self,
@@ -213,6 +216,19 @@ impl Sim {
         own: bool,
         captor: Option<Player>,
     ) {
+        if let Some(by) = captor
+            && was_capital
+            && self.ai.lobby.elimination == 1
+            && !self.holds_forbidden_city(who)
+            && (0..self.territory.players.len().min(8) as Player).any(|l| {
+                self.leader_in_play(l)
+                    && (l == by || self.is_ally(by, l))
+                    && self.holds_global_government(l)
+            })
+        {
+            self.defeat(who, DEFEAT_ELIMINATION, captor);
+            return;
+        }
         let ty = match self.ai.lobby.elimination {
             2 if was_capital => {
                 let persian = self.tables.tech_tree.has_tribe_bonus(
@@ -447,12 +463,12 @@ impl Sim {
     /// is **exactly** 0; under any other lobby the first on-side slot wins
     /// at once.
     ///
-    /// SEAM: `gg`, a teammate holding preq `GLOBAL_GOVERNMENT_BONUS`
-    /// (`0x2b9`), is read as false: the crate keeps no such preq.
+    /// A side that holds Global Government ([`Sim::side_holds_global_government`])
+    /// wins at once under `VICTORY` 0 too (item 5600; one reading).
     /// Multiplayer (`semaphore[0] & 4`) is read as clear. SEAM scan:
     /// `grep -h '^ *victory_type 1$' gamelog-*.txt | wc -l` — 0 over the
     /// 1,196 kept dumps, so no capture holds the immediate wonder victory
-    /// `gg` would give.
+    /// it would give.
     pub(crate) fn process_victory_wonder(&mut self) {
         let victory = self.ai.lobby.victory;
         if !matches!(victory, 0 | 1 | 6) {
@@ -477,7 +493,7 @@ impl Sim {
                 }
                 continue;
             }
-            if victory != 0 || nations <= 1 {
+            if victory != 0 || nations <= 1 || self.side_holds_global_government(i) {
                 if !handled {
                     self.victory(p, VICTORY_WONDER);
                 }
@@ -493,6 +509,38 @@ impl Sim {
                 }
             }
             handled = true;
+        }
+    }
+
+    /// `process_victory@00730ef0:116`–`:137` and `:321`–`:338`: a seated
+    /// slot (`leader_flags & 1`, so a defeated one counts) that is `who` or
+    /// its mutual ally holds the Global Government bonus.
+    pub(crate) fn side_holds_global_government(&self, who: usize) -> bool {
+        (0..self.territory.players.len().min(8)).any(|l| {
+            (l == who || self.is_ally(who as Player, l as Player))
+                && self.holds_global_government(l as Player)
+        })
+    }
+
+    /// **`Leader::gain_tech@006dcb60:476`–`:499`** (item 5600): the Global
+    /// Government bonus's tech gained assimilates every live city of `who`'s
+    /// that is another race's, then, under `ELIMINATION` 1 (`has_capital`
+    /// answers yes under any other), defeats each other leader whose capital
+    /// `who` or its ally holds, type 1.
+    pub(crate) fn global_government_gained(&mut self, who: Player) {
+        for c in self.cities_of(who) {
+            if self.cities.cities[c].alive && self.cities.cities[c].race != Some(who) {
+                self.assimilate(c);
+            }
+        }
+        if self.ai.lobby.elimination != 1 {
+            return;
+        }
+        for l in 0..self.territory.players.len().min(8) as Player {
+            let holder = self.capital_holder(l);
+            if l != who && holder != l && (holder == who || self.is_ally(who, holder)) {
+                self.defeat(l, DEFEAT_ELIMINATION, Some(who));
+            }
         }
     }
 

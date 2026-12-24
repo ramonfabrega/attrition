@@ -18444,3 +18444,150 @@ fn a_defeated_ally_s_lost_city_still_holds_a_person_s_city() {
         assert_eq!(at(&late), Blocked::Clear, "75 frames on");
     }
 }
+
+/// **World Government on a taken capital** (item 5600): under `ELIMINATION`
+/// 1 a capital lost to a captor who holds the bonus is the defeat, type 1,
+/// though a city stands. Without the bonus, by another city, or under another
+/// setting it is not, and a loser with the Forbidden City stays in.
+#[test]
+fn a_capital_lost_to_world_government_is_the_defeat() {
+    let fate = |mode: i32, held: bool, capital: bool, forbidden: bool| {
+        let mut sim = world_sim();
+        let t = install_types(&mut sim);
+        let gg = sim.lay_world_government();
+        sim.ai.lobby.elimination = mode;
+        sim.tech[1].epoch[tech::Line::Civic as usize] = 1;
+        let (b, _) = city_at(&mut sim, &t, 1, 8, 8);
+        sim.tech[0].tech[gg] = held;
+        if forbidden {
+            let ty = sim.buildings[b].ty.expect("a type");
+            sim.tables.build_types[ty].tree = Some(crate::leaders::capital::FORBIDDEN_CITY);
+            assert!(sim.holds_forbidden_city(1));
+        }
+        sim.lost_a_city(1, capital, true, Some(0));
+        sim.leaders.defeated[1].then_some(sim.leader_endgame(1).defeat_type)
+    };
+    assert_eq!(fate(1, true, true, false), Some(1));
+    assert_eq!(fate(1, false, true, false), None, "no bonus");
+    assert_eq!(fate(1, true, false, false), None, "another city");
+    assert_eq!(fate(0, true, true, false), None, "ELIMINATION 0");
+    assert_eq!(fate(1, true, true, true), None, "the Forbidden City");
+}
+
+/// **World Government gained** (item 5600): every city of the gainer's that
+/// is another race's assimilates, and under `ELIMINATION` 1 the leader whose
+/// capital it holds is defeated; under 0 it is not.
+#[test]
+fn world_government_gained_assimilates_and_defeats() {
+    for mode in [0, 1] {
+        let mut sim = world_sim();
+        let t = install_types(&mut sim);
+        let gg = sim.lay_world_government();
+        sim.ai.lobby.elimination = mode;
+        sim.tech[0].epoch[tech::Line::Civic as usize] = 1;
+        sim.tech[1].epoch[tech::Line::Civic as usize] = 1;
+        let (_, taken) = city_at(&mut sim, &t, 0, 8, 8);
+        let (_, own) = city_at(&mut sim, &t, 1, 32, 32);
+        sim.cities.cities[own].capital = false;
+        let c = &mut sim.cities.cities[taken];
+        (c.race, c.capital, c.was_capital) = (Some(1), false, 1 << 1);
+        sim.gain_tech(0, gg);
+        assert_eq!(sim.cities.cities[taken].race, Some(0), "mode {mode}");
+        assert_eq!(sim.leaders.defeated[1], mode == 1, "mode {mode}");
+        if mode == 1 {
+            // Asked as type 1; the captor arm hands the loser's own city over
+            // first, and the last one's loss writes 0 (item 5518).
+            let e = sim.leader_endgame(1);
+            assert_eq!((e.defeat_type, e.defeated_by), (0, 0));
+        }
+    }
+}
+
+/// **A captor with World Government assimilates what it takes** (item 5600,
+/// `City::capture@00736c40:67`): the taken city's `race` is the captor's at
+/// once, and the loser's without the bonus.
+#[test]
+fn a_captor_with_world_government_takes_the_city_s_race_too() {
+    for held in [false, true] {
+        let mut sim = world_sim();
+        let t = install_types(&mut sim);
+        let gg = sim.lay_world_government();
+        let (b, _) = city_at(&mut sim, &t, 1, 32, 32);
+        sim.tech[1].epoch[tech::Line::Civic as usize] = 1;
+        let _ = city_at(&mut sim, &t, 1, 8, 8);
+        sim.tech[0].tech[gg] = held;
+        let hoplite = sim.add_unit_type(hoplite_type(t.barracks));
+        let bd = &mut sim.buildings[b];
+        bd.damage = bd.hits;
+        bd.sync_health();
+        sim.frame = 1000;
+        let hs: Vec<usize> = (0..3)
+            .map(|i| spawn(&mut sim, 0, hoplite, tile_pos(36, 32 + i)))
+            .collect();
+        assert!(sim.check_capture(b, hs[2]));
+        let mut taken = sim.cities.cities.iter().filter(|c| c.alive && c.owner == 0);
+        let race = taken.next().expect("player 0 has the city now").race;
+        assert_eq!(race, Some(if held { 0 } else { 1 }), "held {held}");
+    }
+}
+
+/// **World Government wins the wonder race at once** (item 5600): under
+/// `VICTORY` 0 the side ahead starts a clock, and holding the bonus it wins
+/// on the frame.
+#[test]
+fn world_government_ends_the_wonder_race_at_once() {
+    for held in [false, true] {
+        let mut sim = world_sim();
+        let t = install_types(&mut sim);
+        let gg = sim.lay_world_government();
+        let (b, _) = city_at(&mut sim, &t, 1, 8, 8);
+        let rec = sim.buildings[b].ty.expect("a type");
+        sim.tables.build_types[rec].wonder = true;
+        sim.tables.build_types[rec].wonder_val = 8;
+        sim.ai.ai[1].census.wonder_mark = 1;
+        sim.ai.ai[1].census.wonder_slots = vec![Some(b)];
+        sim.ai.lobby.victory = 0;
+        sim.ai.lobby.wonder_win_points = 1;
+        sim.tech[1].tech[gg] = held;
+        sim.process_victory_wonder();
+        let e = sim.leader_endgame(1);
+        assert_eq!((e.won, e.wonderwin_timer), (held, i32::from(!held)));
+    }
+}
+
+/// **A city's fall withdraws what its owner had committed to the captor**
+/// (item 5600, `Cities::capture_city@00733380:142`): both records clear and
+/// the goods set aside go back. An offer not committed to stands, and so does
+/// the captor's own commitment to the loser.
+#[test]
+fn a_city_s_fall_withdraws_the_loser_s_committed_deal() {
+    let after = |loser: i32, captor: i32| {
+        let mut sim = world_sim();
+        let t = install_types(&mut sim);
+        let (_, c) = city_at(&mut sim, &t, 1, 32, 32);
+        sim.tech[1].epoch[tech::Line::Civic as usize] = 1;
+        let _ = city_at(&mut sim, &t, 1, 8, 8);
+        let l = &mut sim.leaders.tribute;
+        l[1].dip[0].treaty = 1;
+        l[1].dip[0].offers[0] = 800;
+        l[1].dip[0].agree = loser;
+        l[1].tributes[0] = 800;
+        l[0].dip[1].treaty = 1;
+        l[0].dip[1].offers[0] = -800;
+        l[0].dip[1].agree = captor;
+        assert!(sim.capture_city(0, c, 1).is_some());
+        let l = &sim.leaders.tribute;
+        (
+            (l[1].dip[0].agree, l[1].dip[0].treaty, l[1].dip[0].offers[0]),
+            (l[0].dip[1].treaty, l[0].dip[1].offers[0]),
+            l[1].tributes[0],
+        )
+    };
+    assert_eq!(after(1, 0), ((0, -1, 0), (-1, 0), 0));
+    assert_eq!(after(0, 0), ((0, 1, 800), (1, -800), 800), "not committed");
+    assert_eq!(
+        after(0, 1),
+        ((0, 1, 800), (1, -800), 800),
+        "the captor's own"
+    );
+}

@@ -1242,7 +1242,9 @@ pub fn load_tables(
         r.machinegun = ut("Machine Gun");
         r.rifleman = ut("Riflemen");
         r.infantry = ut("Infantry");
-        r.mechinfantry = ut("Mech. Infantry").or_else(|| ut("Mechanized Infantry"));
+        // `MECHINFANTRY` (`0x68`) is Assault Infantry in the shipped file
+        // (item 5600: the enum's name resolved to nothing).
+        r.mechinfantry = ut("Assault Infantry");
         r.cataphract = ut("Cataphract");
         r.horsearchers = ut("Horse Archer");
         r.nuclearmissile = ut("Nuclear Missile");
@@ -2154,6 +2156,12 @@ pub fn load_tables(
     // Prosperity is its `preq0` in the shipped file — the 999 caps, the
     // `GLOBAL_PROSPERITY` rate and the full pop cap (item 5172).
     tree.roles.virtual_reality_preq = match bonus_preqs.get(11) {
+        Some([Preq::Of(t), ..]) => Some(*t),
+        _ => None,
+    };
+    // `GLOBAL_GOVERNMENT_BONUS` is the 14th (`0x2b9`), and World Government
+    // is its `preq0` in the shipped file (item 5600).
+    tree.roles.global_government_preq = match bonus_preqs.get(13) {
         Some([Preq::Of(t), ..]) => Some(*t),
         _ => None,
     };
@@ -3987,6 +3995,20 @@ mod tests {
         let prosperity = l.tech_tree[l.tech_named("Global Prosperity").unwrap()];
         assert_eq!(t.roles.virtual_reality_preq, Some(prosperity));
         assert_eq!(l.type_index(prosperity), 0x245);
+        // Item 5600: `GLOBAL_GOVERNMENT_BONUS` asks the final `0x244`,
+        // World Government in the shipped file.
+        let world = l.tech_tree[l.tech_named("World Government").unwrap()];
+        assert_eq!(t.roles.global_government_preq, Some(world));
+        assert_eq!(l.type_index(world), 0x244);
+        // Every role read by one name resolves, to its own `TypeIndex`.
+        for (role, index) in [
+            (t.roles.machinegun, 0x7b),
+            (t.roles.rifleman, 0x64),
+            (t.roles.infantry, 0x66),
+            (t.roles.mechinfantry, 0x68),
+        ] {
+            assert_eq!(l.type_index(role.expect("a role by name")), index);
+        }
         assert_eq!(t.roles.german_industry.len(), 9);
         assert_eq!(t.tribes.len(), 24);
         // The Barracks needs The Art of War, and the tree id maps back.

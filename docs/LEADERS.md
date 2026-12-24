@@ -2288,6 +2288,8 @@ these two.
 
 **The pass at a mutual ally** is no end of it: §8.7 (item 5547).
 
+**The victory arm** turns on a holder or researcher of World Government: `docs/RECGAME.md` §241 (item 5600).
+
 **What a computer says of its own** (item 5537; `6c0a2e`–`6c15e8`). With
 nothing committed to `me`, no proposal standing and `aggression[k]` (+0x210)
 0, past the top scorer's alliance, in order:

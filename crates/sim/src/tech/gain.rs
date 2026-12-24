@@ -342,6 +342,10 @@ impl Sim {
             self.calc_attrition(who);
             std::mem::swap(&mut self.tech[w], &mut *at);
         }
+        // **Global Government** (`:476`–`:499`, item 5600), past the Civic arm.
+        if self.tables.tech_tree.roles.global_government_preq == Some(t) {
+            self.global_government_gained(who);
+        }
         // **The border arm** (item 4635, `docs/RECGAME.md` §14.6):
         // `gain_tech@006dcb60:1305`–`:1322`, past the tech gate, calls
         // `Regions::fix_all_borders` when the tech is a prerequisite of
