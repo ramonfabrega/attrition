@@ -480,6 +480,41 @@ impl Sim {
         self.object_holding(who as Player, o as i16)
     }
 
+    /// **A building's target and its sighting are numbers too** (item 5603,
+    /// `docs/RECGAME.md` §242): `BuildData` keeps `attack_ox`/`attack_whom`
+    /// (`+0x7c`/`+0x81`) and `near_o`/`near_who` (`+0x34`/`+0x36`), no uid,
+    /// and `Build::process@0061edf0` reads `objects[whom][ox]` at each use
+    /// (`61ef19`..`61ef30`). This crate keeps the slot its search found, so
+    /// the two are pointed at the numbers' present holders before a
+    /// building's process or its `Wall::inc_time` cycle reads them. The pair
+    /// a checksum writes is the same before and after.
+    ///
+    /// Row 2024's SAM `3/2055` (TI 525) stands jammed, so `do_attack`
+    /// returns before it reads its target and the pair (108, 1) outlives
+    /// the unit it was taken for; the Transport Helicopter (TI 311) born
+    /// `1/108` on 18,512 is what the turret turns at from that frame.
+    /// The target, then the sighting.
+    pub(crate) fn building_aims_take_their_numbers(
+        &mut self,
+        b: usize,
+    ) -> (Option<crate::combat::Obj>, Option<crate::combat::Obj>) {
+        let holder = |held: Option<crate::combat::Obj>| {
+            let o = held?;
+            let (n, who) = self.obj_o_who(o);
+            if n < 0 || who < 0 {
+                return held;
+            }
+            self.object_holding(who as Player, n as i16).or(held)
+        };
+        let (target, near) = (
+            holder(self.buildings[b].target),
+            holder(self.buildings[b].near),
+        );
+        self.buildings[b].target = target;
+        self.buildings[b].near = near;
+        (target, near)
+    }
+
     /// `units.list[collide_who][collide_o]`: the unit the original's table
     /// holds at a unit's collider's number, **alive or not**, where
     /// `Sim::collider_of` asks `alive()`. `resolve_unit_collision@005f9d30`
