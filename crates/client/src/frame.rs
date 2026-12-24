@@ -2053,8 +2053,7 @@ pub fn column_layers(
 }
 
 /// **The score list's `page` laid** for `who` on a screen `size` (items 5566
-/// and 5601, [`score`] and [`pages`]): empty without its art or its face,
-/// and for a page not drawn yet.
+/// and 5601, [`score`] and [`pages`]): empty without its art or its face.
 pub fn score_lines(
     world: &crate::world::World,
     who: sim::Player,
@@ -2084,6 +2083,11 @@ pub fn score_lines(
                 let leaders = score::leaders(sim, who, nations);
                 pages::diplomacy(score::rules(sim, who), &leaders)
             }
+            pages::WONDERS => {
+                let leaders = score::leaders(sim, who, nations);
+                let name = |w: usize| leaders.get(w).map_or(String::new(), |l| l.name.clone());
+                pages::wonders(&sim.wonders_page(who), &name, &world.names.builds)
+            }
             _ => return None,
         };
         let h = size.1 - tally::BOTTOM_MARGIN;
@@ -2108,8 +2112,7 @@ pub fn score_spots(
 }
 
 /// **`StatWin` as layers** on `input`'s page: the military page for 1, and
-/// for the rest the lines [`score_lines`] lays, none for a page not drawn
-/// yet (`docs/CLIENT_INPUT.md` §137.3).
+/// for the rest the lines [`score_lines`] lays (`docs/CLIENT_INPUT.md` §137.3).
 /// A hidden list draws nothing.
 pub fn score_layers(
     f: &MinimapFrame,

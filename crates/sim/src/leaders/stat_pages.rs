@@ -67,7 +67,55 @@ pub struct Economy {
     pub idle_citizens: i32,
 }
 
+/// A leader's block on the wonders page: its points, its finished wonders as
+/// `(building record, WONDER_VAL)` in type order, and its sites as
+/// `(building record, percent)` in the list's.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Wonders {
+    pub who: usize,
+    pub points: i32,
+    pub held: Vec<(usize, i32)>,
+    pub sites: Vec<(usize, i32)>,
+}
+
 impl Sim {
+    /// **The wonders page as `seat` is shown it** (:182 to :374): the seat,
+    /// then the others in slot order, each in play (`leader_flags & 1`, which
+    /// a defeat leaves) with points or a site to show.
+    pub fn wonders_page(&self, seat: Player) -> Vec<Wonders> {
+        let players = self.territory.players.len().min(8) as Player;
+        let others = (0..players).filter(|&w| w != seat);
+        let block = |who: Player| {
+            let types = &self.tables.build_types;
+            let held = self.wonders_held(who);
+            let line = self.tables.tech_tree.roles.wonder_line.iter().enumerate();
+            let held = line.filter(|(k, _)| held & (1 << k) != 0);
+            let held = held.filter_map(|(_, &t)| {
+                let record = types.iter().position(|b| b.tree == Some(t))?;
+                Some((record, types[record].wonder_points()))
+            });
+            let sites = self.wonder_sites(seat, who).filter_map(|b| {
+                let bd = &self.buildings[b];
+                let done = bd.job_counter.wrapping_mul(100);
+                let percent = done.checked_div(self.construct_time_of(b));
+                Some((bd.ty?, percent.unwrap_or(0)))
+            });
+            Wonders {
+                who: who.into(),
+                points: self.wonder_points(who),
+                held: held.collect(),
+                sites: sites.collect(),
+            }
+        };
+        let shown = |w: &Wonders| w.points != 0 || !w.sites.is_empty();
+        let seat = (seat < players).then_some(seat);
+        seat.into_iter()
+            .chain(others)
+            .map(block)
+            .filter(shown)
+            .collect()
+    }
+
     /// A building record's newest for `who`, and how many of it and of what
     /// it becomes stand (`get_buildings@006e0680`).
     fn newest_and_count(&self, who: Player, built: &[i32], record: usize) -> (usize, i32) {

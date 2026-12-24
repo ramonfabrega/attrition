@@ -38,8 +38,7 @@ pub const NO_ATTACK: i32 = 0x1b;
 /// The cursor number the preview passes for the pointer at `(px, py)`,
 /// with `input`'s selection and keys.
 ///
-/// Ours, not the original's: another slot is an enemy as the press's
-/// [`Hit::Enemy`] takes it; in a scene built by hand, with no walk behind
+/// Ours, not the original's: in a scene built by hand, with no walk behind
 /// it, a member that attacks counts as in reach; and a building
 /// selection's gather arm is not answered, so it shows −1.
 pub fn chosen(input: &Input, view: &View, px: i32, py: i32) -> i32 {
@@ -48,7 +47,7 @@ pub fn chosen(input: &Input, view: &View, px: i32, py: i32) -> i32 {
     }
     match view.target(input.eyes(), px, py) {
         Some(Hit::Enemy { id, .. }) if view.attacks(&input.selection) => reach(input, view, id),
-        None if gathers(view, &input.selection) => resource(input, view, px, py),
+        None if view.gathers(&input.selection) => resource(input, view, px, py),
         _ => MAIN,
     }
 }
@@ -79,19 +78,6 @@ fn reach(input: &Input, view: &View, target: sim::observe::ObjId) -> i32 {
 pub const TREE: (i32, i32) = (0x13, 0x2d);
 pub const MINE: (i32, i32) = (0x15, 0x2e);
 pub const OIL: (i32, i32) = (0x16, 0x2f);
-
-/// `GroupData::count(COUNT_CAN_GATHER)@00711720` as far as nonzero: a
-/// member `ObjectData::is_peasant@0046d310` (TypeIndex `0x32` or `0x33`).
-/// Ours: the arm's other half, a member that can cast `CIVILIANSPELL`
-/// (`0x293`), is not read.
-fn gathers(view: &View, selection: &[sim::observe::ObjId]) -> bool {
-    selection.iter().any(|id| {
-        view.scene
-            .units
-            .iter()
-            .any(|u| u.id == *id && matches!(u.type_index, 0x32 | 0x33))
-    })
-}
 
 /// **The gatherers' terrain arm** (`execute_at_cursor:LAB_007c81af`, item
 /// 5310, `docs/CLIENT_INPUT.md` §44): with no object under the pointer,

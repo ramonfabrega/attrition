@@ -34,6 +34,10 @@ pub fn check_paths(path: &Path, trace: &Path) -> Result<(), String> {
     Ok(())
 }
 
+/// The bytes a turn's package holds: `CommandPackage::add_command@0094bae0`
+/// refuses `0x200 < size + param_2`.
+const PACKAGE: usize = 0x200;
+
 pub struct Recording {
     /// `--record`'s file, written when the game ends; `None` for a game
     /// recorded only so the menu can save it.
@@ -104,8 +108,10 @@ impl Recording {
         })
     }
 
-    /// Apply an input event transactionally. A refused package must leave
-    /// the last-sent group and the pause state as the live pump saw them.
+    /// Apply an input event: the order it makes, less the commands its
+    /// turn's package had no room for ([`Self::accept`]). The input keeps
+    /// what the event did to it, as the original's callers read no answer; a
+    /// pause that did not fit pauses nothing.
     pub fn event(
         &mut self,
         input: &mut crate::input::Input,
@@ -113,49 +119,61 @@ impl Recording {
         frame: i32,
         ev: crate::input::Event,
         view: &crate::input::View,
-    ) -> Result<Option<Order>, String> {
-        let before = input.clone();
-        let order = crate::hud::event(input, size, frame, ev, view);
-        if let Some(order) = &order
-            && let Err(e) = self.accept(order, input.paused)
-        {
-            *input = before;
-            return Err(e);
+    ) -> Option<Order> {
+        let order = crate::hud::event(input, size, frame, ev, view)?;
+        let pauses = |o: &Order| o.2.iter().any(|c| matches!(c, Command::Pause { .. }));
+        let paused = pauses(&order);
+        let taken = self.accept(&order, input.paused);
+        if paused && !taken.as_ref().is_some_and(pauses) {
+            input.paused = self.paused;
         }
-        Ok(order)
+        taken
     }
 
     /// An order the window minted outside the input layer (the diplomacy
     /// screen's, item 5333), taken into the turn's package as an input
-    /// event's is; a refusal leaves the recording as it was.
-    pub fn order(&mut self, order: &Order, paused: bool) -> Result<(), String> {
+    /// event's is: what of it went in.
+    pub fn order(&mut self, order: &Order, paused: bool) -> Option<Order> {
         self.accept(order, paused)
     }
 
-    // Events between ticks share the turn's package. While the game is
-    // paused, each subsequent turn can carry another package at that frame.
-    fn accept(&mut self, order: &Order, paused_after: bool) -> Result<(), String> {
-        let bytes = rondata::commands::encode(&order.2).len();
+    /// **An order into its turn's package, command by command**
+    /// (`CommandPackage::add_command@0094bae0`, item 5625,
+    /// `docs/CLIENT_INPUT.md` §140.5): one that would pass [`PACKAGE`] bytes
+    /// is dropped alone and in silence, and those after it are still tried.
+    /// The answer is what went in, `None` for nothing.
+    ///
+    /// Events between ticks share the turn's package. While the game is
+    /// paused, each subsequent turn can carry another package at that frame.
+    fn accept(&mut self, order: &Order, paused_after: bool) -> Option<Order> {
+        let size = |cmds: &[Command]| rondata::commands::encode(cmds).len();
         let previous = self
             .orders
             .last_mut()
             .filter(|p| !self.paused && p.0 == order.0 && p.1 == order.1);
-        let prior = previous
-            .as_ref()
-            .map_or(0, |p| rondata::commands::encode(&p.2).len());
-        if prior + bytes > 0x200 {
-            return Err(format!(
-                "frame {}: the turn exceeds the 512-byte package limit",
-                order.0
-            ));
+        let mut standing = previous.as_ref().map_or(0, |p| size(&p.2));
+        let mut taken = order.clone();
+        taken.2.retain(|c| {
+            let with = standing + size(std::slice::from_ref(c));
+            let fits = with <= PACKAGE;
+            if fits {
+                standing = with;
+            }
+            fits
+        });
+        if taken.2.is_empty() {
+            return None;
         }
         if let Some(p) = previous {
-            p.2.extend_from_slice(&order.2);
+            p.2.extend_from_slice(&taken.2);
         } else {
-            self.orders.push(order.clone());
+            self.orders.push(taken.clone());
         }
-        self.paused = paused_after;
-        Ok(())
+        let is_pause = |c: &Command| matches!(c, Command::Pause { .. });
+        if taken.2.iter().any(is_pause) || !order.2.iter().any(is_pause) {
+            self.paused = paused_after;
+        }
+        Some(taken)
     }
 
     /// `--record`'s file, when the recording has one.

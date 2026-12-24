@@ -1452,7 +1452,11 @@ impl Sim {
     /// §13.3): run1799's who=2 Hanging Gardens `2/2028` dies on 3523 and
     /// theirs' `wonder_mark` reads 0 on the block, where the pass-end walk
     /// alone left ours 1 for a frame.
+    ///
+    /// `Build::close@00628980:370`, the arm's other half: a site leaves the
+    /// sites' list (item 5624).
     pub(crate) fn close_wonder(&mut self, who: Player, b: usize) {
+        self.remove_unbuilt_wonder(b);
         let Some(a) = self.ai.ai.get_mut(who as usize) else {
             return;
         };
@@ -1539,6 +1543,42 @@ impl Sim {
                 self.init_wonder(b);
             }
         }
+    }
+
+    /// `Build::init@00629740:211`, the original's `add_unbuilt_wonder`
+    /// inlined: a wonder's site goes on the end of its owner's list,
+    /// `restore` or not.
+    pub(crate) fn add_unbuilt_wonder(&mut self, b: usize) {
+        let bd = &self.buildings[b];
+        if bd.ty.is_some_and(|t| self.tables.build_types[t].wonder)
+            && let Some(list) = self.cities.unbuilt_wonders.get_mut(usize::from(bd.owner))
+        {
+            list.push(b);
+        }
+    }
+
+    /// `UnbuiltWonders::remove_unbuilt_wonder@0073c220`: the site leaves its
+    /// owner's list and **the last entry takes its place**, so the list is
+    /// not in placement order once one of three goes. A building that is not
+    /// on it is left alone.
+    pub(crate) fn remove_unbuilt_wonder(&mut self, b: usize) {
+        let who = usize::from(self.buildings[b].owner);
+        if let Some(list) = self.cities.unbuilt_wonders.get_mut(who)
+            && let Some(at) = list.iter().position(|&x| x == b)
+        {
+            list.swap_remove(at);
+        }
+    }
+
+    /// `who`'s wonder sites as `seat` is shown them, in the list's order:
+    /// its own from the placement, another's once
+    /// `UnbuiltWonder::is_started@0073c050` (`flags & 2`).
+    pub fn wonder_sites(&self, seat: Player, who: Player) -> impl Iterator<Item = usize> + '_ {
+        let list = self.cities.unbuilt_wonders.get(usize::from(who));
+        list.into_iter().flatten().copied().filter(move |&b| {
+            let bd = &self.buildings[b];
+            bd.alive && !bd.active && (who == seat || bd.started)
+        })
     }
 
     /// `Wonders::init_wonder@0073c860`, **inside the activation**:

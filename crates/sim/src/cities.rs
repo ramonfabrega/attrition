@@ -78,6 +78,14 @@ pub struct CitiesState {
     /// it for [`Sim::type_avail`] (`docs/TECH.md`, "A built wonder is
     /// built for everyone").
     pub wonders_built: u32,
+    /// `unbuilt_wonders.lists`, by player, the building's index: a wonder's
+    /// site from its placement to its activation or its close, in the order
+    /// the original keeps (item 5624, `docs/CLIENT_INPUT.md` §137.7).
+    /// **An observer's list**: `CheckSums::check_all@00936560` does not walk
+    /// it, and the rules that read the original's count it, sum it or look
+    /// for a type. The score list's page 8 and the queue's column show its
+    /// order, which no field of a building gives back.
+    pub unbuilt_wonders: Vec<Vec<usize>>,
     /// `CityData +0x56..=+0x58`, the granary, lumber mill and smelter bytes
     /// as `City::calc_gather@00737c60` last wrote them, by city index (item
     /// 4450). The original writes them only inside `Leader::calc_gather`'s

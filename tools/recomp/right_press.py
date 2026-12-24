@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """right_press.py — the order the original's right press and picks give on what the seat has not seen, on a packet.
 
-    uv run tools/recomp/right_press.py <install> <frame-snapshot.bin> <out.tsv> --who N --case NAME:B:ID[,ID...] [--case ...] [--modes 0,1,3] [--keep K] [--hide]
+    uv run tools/recomp/right_press.py <install> <frame-snapshot.bin> <out.tsv> --who N --case NAME:B:ID[,ID...] [--case ...] [--modes 0,1,3] [--keep K] [--hide] [--keys a] [--diplo MINE,THEIRS] [--whole]
 
 Item 5578's oracle (`docs/CLIENT_INPUT.md` §132). `Console::right_click@007c4e70`
 runs `Console::execute_at_cursor@007c6630(0, 0)`; `Options::picked_spot@00721c40`
@@ -21,7 +21,15 @@ its position's pixel (height 0) or at one of `LIFTS` above it. `seen` is the
 object's own `is_seen` (vslot `+0x48`) of `(who, 0)` under the fog; `--keep K`
 keeps the first K of each class (unit or building) and `seen`. `--hide` pokes the
 three `is_seen` bodies (`UnitData`, `WallData`, `BuildData`) to answer 0, so an
-object the packet shows stands for one the fog hides. Rows:
+object the packet shows stands for one the fog hides.
+
+**The keys and the two leaders** (item 5625, §128.5): `--keys` the modifiers held
+(`s`, `c`, `a`), the profile's `0x400` cleared so alt is read; `--diplo` pokes
+`LeaderData::diplos` (`+0x74`) of `--who` for the other slot and the other's for
+it, 0 war, 1 peace, 2 allied (slots 0 and 1). `Console::tell_no_war@007cb6e0`,
+whose message faults outside the game, returns at its entry under `--diplo`, and a
+row whose press called it ends `tell_no_war`. `--whole` clears every other slot's
+building's damage (`ObjectData +0x24`). Rows:
 
     frame  who  case  mode  target  type  seen  pixel  sight  found  size  data  stop
 
@@ -39,12 +47,15 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from box_walk import Rig  # noqa: E402
+from box_walk import PREFS, Rig  # noqa: E402
 from panels import GROUP_SIZE  # noqa: E402
 from right_drag import (FLAGS_AT, INIT_THREAD_NOTIFY, PLAYER_SIZE, PLAYERS_AT, RET, RETURNED, SELECT_X, SOUND_PLAY,  # noqa: E402
                         SOUND_STUB, Seat, objects_of, pixel, signed)
 
-EXECUTE_AT_CURSOR, FIND_TARGET = 0x7C6630, 0x7CBA20
+from recall_keys import LEADER_SIZE, LEADERS, symbol  # noqa: E402
+
+EXECUTE_AT_CURSOR, FIND_TARGET, TELL_NO_WAR = 0x7C6630, 0x7CBA20, 0x7CB6E0
+DIPLOS, DAMAGE = 0x74, 0x24
 SEARCH_ALL, UNITS_AND_BUILDINGS = 0, 3
 DRAG_X2, DRAG_FORM = 0x310, 0x2E0
 LIFTS = range(0, 121, 6)
@@ -78,6 +89,20 @@ def main(argv):
     s = Seat(install, packet, who)
     rig = Rig(s)
     hide = [(va, HIDDEN) for va in IS_SEEN] if "--hide" in argv else []
+    keys, told = (opts("--keys") or [""])[0], []
+    if keys:
+        hide.append((PREFS, struct.pack("<I", s.mem.u32(PREFS) & ~0x400)))
+    if "--diplo" in argv:
+        from unicorn import UC_HOOK_CODE
+        mine, theirs = (int(d) for d in opts("--diplo")[0].split(","))
+        leaders = s.mem.u32(symbol(install, LEADERS))
+        for w, v, level in ((who, 1 - who, mine), (1 - who, who, theirs)):
+            hide.append((leaders + w * LEADER_SIZE + DIPLOS + 4 * v, struct.pack("<i", level)))
+        hide.append((TELL_NO_WAR, RET))
+        rig.uc.hook_add(UC_HOOK_CODE, lambda *_: told.append(1), None, TELL_NO_WAR, TELL_NO_WAR)
+    if "--whole" in argv:
+        hide += [(a + DAMAGE, bytes(4)) for w in range(8) if w != who
+                 for o, _, a, _, _ in objects_of(s.mem, s.g["objects"], w) if o >= 2000]
     word = s.console + 0x2EC  # dragged_stamp: the search writes the slot here
 
     def box(px, py):
@@ -117,13 +142,14 @@ def main(argv):
                         (group + 0x8CC, b"".join(struct.pack("<h", m) for m in ids)),
                         (s.console + DRAG_X2, struct.pack("<ii", x, y)),
                         (s.console + DRAG_FORM, struct.pack("<ii", 0, 50)), (s.package + 0x10, struct.pack("<h", 0))]
-                    stop, raw = rig.run(EXECUTE_AT_CURSOR, s.console, [0, mode], pokes, (s.package + 0x10, 128))
+                    told.clear()
+                    stop, raw = rig.run(EXECUTE_AT_CURSOR, s.console, [0, mode], pokes, (s.package + 0x10, 128), keys)
                     size = struct.unpack("<h", raw[:2])[0] if stop == RETURNED else None
                     bad += size is None
                     f = found(g, px, py)
                     rows.append(f"{s.snap.frame}\t{who}\t{name}\t{mode}\t{w}/{o}\t{ttype:#x}\t{seen}\t{px},{py}\t{g}\t"
                                 f"{'-' if f is None else '/'.join(map(str, f)) if isinstance(f, tuple) else f}\t{size}\t"
-                                f"{raw[2:2 + max(size or 0, 0)].hex()}\t# {stop}")
+                                f"{raw[2:2 + max(size or 0, 0)].hex()}\t# {stop}{' tell_no_war' if told else ''}")
     with open(out, "w") as f:
         f.write("# frame\twho\tcase\tmode\ttarget\ttype\tseen\tpixel\tsight\tfound\tsize\tdata\tstop\n")
         f.write("\n".join(rows) + "\n")
