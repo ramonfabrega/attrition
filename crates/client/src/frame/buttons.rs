@@ -338,6 +338,9 @@ pub fn compose(
         let typed = |ty: i32, cut: bool| {
             let unit = usize::try_from(ty - BASE_UNITTYPES).ok();
             if let Some(r) = unit.filter(|_| ty < BASE_BUILDTYPES) {
+                if let Some((page, cell)) = slot.unit_small(r, tier).filter(|_| b.look.small) {
+                    return Some((page, cell, None));
+                }
                 let (page, cell, clip) = slot.unit(r, tier)?;
                 return Some((page, cell, cut.then_some(clip)));
             }

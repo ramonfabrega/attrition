@@ -107,12 +107,9 @@ pub struct Inside {
 /// `by_type` is the profile's `prefs & 0x20000`.
 pub fn garrison(types: &[(u8, i32)], size: (i32, i32), closed: bool, by_type: bool) -> Vec<Inside> {
     let (cols, rows) = (
-        (size.0 + 2 * GAP) / (CELL.0 + GAP),
-        (size.1 + 2 * GAP) / (CELL.1 + GAP),
+        ((size.0 + 2 * GAP) / (CELL.0 + GAP)).max(1),
+        ((size.1 + 2 * GAP) / (CELL.1 + GAP)).max(1),
     );
-    if cols <= 0 || rows <= 0 {
-        return Vec::new();
-    }
     let n = types.len() as i32;
     let by = (1..).find(|k| k * k * cols * rows >= n).unwrap_or(1);
     let mut kinds = types.to_vec();
