@@ -493,7 +493,11 @@ impl Sim {
     /// returns before it reads its target and the pair (108, 1) outlives
     /// the unit it was taken for; the Transport Helicopter (TI 311) born
     /// `1/108` on 18,512 is what the turret turns at from that frame.
-    pub(crate) fn building_aims_take_their_numbers(&mut self, b: usize) {
+    /// The target, then the sighting.
+    pub(crate) fn building_aims_take_their_numbers(
+        &mut self,
+        b: usize,
+    ) -> (Option<crate::combat::Obj>, Option<crate::combat::Obj>) {
         let holder = |held: Option<crate::combat::Obj>| {
             let o = held?;
             let (n, who) = self.obj_o_who(o);
@@ -508,6 +512,7 @@ impl Sim {
         );
         self.buildings[b].target = target;
         self.buildings[b].near = near;
+        (target, near)
     }
 
     /// `units.list[collide_who][collide_o]`: the unit the original's table

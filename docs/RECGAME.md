@@ -19594,7 +19594,8 @@ writes the section in the stub's place.
 
 ## 242. A building's target is a number, and the unit born into it is what a jammed SAM turns at: row 2024 of the thirty-ninth (item 5603)
 
-@@SCORE@@
+**Row 2024 goes 18,512 → whole: its twelve lines agree on all 24,001 states**, and the thirty-ninth is 8 of 8. `builds` was the
+last line, by one field of one building.
 
 **The value diff** (run2938's ranges): slot 3's SAM `3/2055` (`TypeIndex` 525, a finished building) and the slot its target names.
 

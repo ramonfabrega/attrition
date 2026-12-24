@@ -41,8 +41,7 @@ impl Sim {
         // range (`61eec4`); a negative `near_o` skips both and the turn
         // (`61ef94`). The turn then aims at the target as `do_attack` leaves
         // it, or at the sighting when the sighting was out of range.
-        self.building_aims_take_their_numbers(b);
-        let near = self.buildings[b].near;
+        let (_, near) = self.building_aims_take_their_numbers(b);
         let on_phase = self.buildings[b].phase(frame) & 0x1f == 0;
         let aim = if self.buildings[b].target.is_some() || on_phase {
             self.building_do_attack(b, frame);
