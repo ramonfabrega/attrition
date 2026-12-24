@@ -183,11 +183,20 @@ impl Sim {
     ///    Citizens `2/3`, `2/40` and `2/83` inside the search, where this
     ///    crate refused it and took good 19 (`docs/MERCHANT.md` §2.2).
     ///
-    /// The type filter is the exact `TypeData.type`, not the lineage: a
-    /// Fur Trapper does not keep a Merchant off a good.
+    /// The type filter is `is(type, 1)` (`67dbc3`, item 5593,
+    /// `docs/RECGAME.md` §238): the sibling's own type, or the type it
+    /// grafts, never the line. A Fur Trapper keeps a Merchant off a good
+    /// and a Merchant does not keep a Fur Trapper. A type outside the tree
+    /// answers its own `TypeIndex` alone.
     fn merchant_refused(&self, u: usize, at: Pos) -> bool {
         let who = self.units[u].owner;
         let ty = self.units[u].type_index;
+        let tree_of = |i: usize| {
+            self.units[i]
+                .ty
+                .and_then(|t| self.tables.unit_types[t].tree)
+        };
+        let mine = tree_of(u);
         let near = |s: &Self, i: usize, r: i32| {
             let p = s.units[i].pos;
             vector_dist(p.x - at.x, p.y - at.y) <= r
@@ -202,13 +211,21 @@ impl Sim {
         // `FILTER_NOT_ME(o, who)` and `FILTER_TYPE(type)` — and case 1 of
         // `Search::valid_search@0067daa0` is `param_2 != this → 0`: the
         // iterated leader must *be* the asker, so this is **my own**
-        // units, never me, of exactly my `TypeData.type` — not my allies'
+        // units, never me, that answer my type strictly — not my allies'
         // (`docs/MERCHANT.md` §6.1; the docs-versus-code pass of
         // 2026-09-05 found `is_ally` here). The leader loop stops at
         // eight, so gaia is not in the search space.
         let sibling = |s: &Self, i: usize| {
             let x = &s.units[i];
-            i != u && x.alive() && x.on_map && !x.is_gaia() && x.owner == who && x.type_index == ty
+            i != u
+                && x.alive()
+                && x.on_map
+                && !x.is_gaia()
+                && x.owner == who
+                && match (tree_of(i), mine) {
+                    (Some(t), Some(m)) => s.tables.tech_tree.is(t, m, true),
+                    _ => x.type_index == ty,
+                }
         };
         if (0..self.units.len()).any(|i| sibling(self, i) && near(self, i, FRIENDLY_RANGE)) {
             return true;

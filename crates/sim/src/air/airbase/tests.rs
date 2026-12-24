@@ -215,7 +215,18 @@ fn the_recall_sends_every_plane_homed_at_the_base_home() {
         Some(crate::combat::Obj::Building(b)),
         true,
     );
+    // The recall writes −1 over the `form` of the group the command pushed
+    // (item 5586), and of no other.
+    s.push_command_buildings(0, &[other]);
+    let untouched = s.orders.last_group[0];
+    s.push_command_buildings(0, &[b]);
+    let pushed = s.orders.last_group[0];
+    let form = |s: &Sim, slot| s.pool_building_group(0, slot).expect("seated").0.form;
+    for p in &mut s.orders.pushed {
+        p.state.form = 0;
+    }
     s.group_action_recall_buildings(0, &[b]);
+    assert_eq!((form(&s, pushed), form(&s, untouched)), (-1, 0));
     for u in [b8, f9] {
         assert_eq!(
             strike_of(&s, u),
@@ -883,6 +894,53 @@ fn a_helicopter_set_apart_keeps_its_dest_angle_and_snaps_last_angle() {
         assert_eq!(un.movement.des_angle, dest, "dest_angle stands");
         assert_eq!(un.movement.facing, heading, "angle");
         assert_eq!(un.guys[0].last.map(|l| l.1), Some(heading), "last_angle");
+    }
+}
+
+/// **A Helicopter and an Attack Helicopter pass, and two of one type are
+/// set apart** (item 5593, `docs/RECGAME.md` §238): the search passes
+/// `FILTER_TYPE`, whose arm (`67dbc3`) asks `is(type, 1)`, the type itself
+/// or its nation's graft, never the line. Row 2029's `0/102` and `2/75`
+/// on 22,347: (34488, 52008) and (34161, 52073), 333 apart. A graft
+/// answers for the type it grafts, and the type does not answer for its
+/// graft. Made to fail with the line (`is(type, 0)`), and the graft's row
+/// with equality.
+#[test]
+fn a_helicopter_and_an_attack_helicopter_are_not_set_apart() {
+    let (at, by) = (Pos::new(34488, 52008), Pos::new(34161, 52073));
+    let attack = HELICOPTER + 1;
+    let graft = HELICOPTER + 2;
+    for (mine, its, apart) in [
+        (HELICOPTER, attack, false),
+        (attack, HELICOPTER, false),
+        (HELICOPTER, HELICOPTER, true),
+        (attack, attack, true),
+        (attack, graft, true),
+        (graft, attack, false),
+    ] {
+        let (mut s, b, _) = hangar([0, 0, 0, 0]);
+        let mut tree = s.tables.tech_tree.clone();
+        let unit = crate::tech::TypeDef::new("", crate::tech::Kind::Unit(Default::default()));
+        tree.types
+            .resize(tree.types.len().max(NUCLEARMISSILE + 1), unit);
+        tree.types[attack].from = Some(HELICOPTER);
+        tree.types[graft].from = Some(HELICOPTER);
+        tree.types[graft].graft = Some(attack);
+        s.set_tech_tree(tree);
+        let mut put = |line, p| {
+            let h = heli_at(&mut s, b, p);
+            let t = s.units[h].ty.unwrap();
+            s.tables.unit_types[t].tree = Some(line);
+            h
+        };
+        let me = put(mine, at);
+        let it = put(its, by);
+        s.helicopter_spread(me);
+        assert_eq!(
+            (s.units[me].pos != at, s.units[it].pos != by),
+            (apart, apart),
+            "type {mine} working beside type {its}"
+        );
     }
 }
 

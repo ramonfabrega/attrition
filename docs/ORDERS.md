@@ -506,9 +506,12 @@ frame.
    (`ptype+0x240`) of its target object the move is reset to the unit's
    position and, if the unit's tile equals the target's, killed; else a cast
    of `0x28b` is queued (the decompiled flow here is not credible — §14).
-6. Non-move orders with `SubObjectData.flags & 8` (the "freshly ordered" bit
-   `check_idle` sets): merchants/fur trappers set the leader's `0x2000000`;
-   clear the bit.
+6. ~~Non-move orders~~ An order of any type with `SubObjectData.flags & 8` (~~the
+   "freshly ordered" bit~~ the idle latch `check_idle` sets): merchants, fur
+   trappers and fishermen set the leader's `0x2000000`; clear the bit. The type
+   is the one step 5 left at the head (`60d710`–`60d733`). Step 5's kill in the
+   unit's own cell returns above this line (`60d94d`) and keeps the bit (item
+   5586, `docs/RECGAME.md` §233).
 7. An open path search (`openlist`) on a non-move order → `clear_partial_path`.
 8. **Target liveness**: `action = update_action()`; if targeted: `(ox, whom)`
    through `get_target_order`; `ATTACK` → `set_in_danger` on self and a unit
