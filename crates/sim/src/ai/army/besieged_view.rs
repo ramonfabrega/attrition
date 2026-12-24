@@ -163,8 +163,6 @@ pub(crate) fn find_besieged_city_steps(v: &mut impl BesiegedView) -> bool {
     true
 }
 
-thread_local!(pub(crate) static P5629: std::cell::Cell<(bool, bool)> = const { std::cell::Cell::new((false, false)) });
-
 /// [`BesiegedView`] over the simulation. A leader's `k`th city is the `k`th
 /// of the cities it owns, dead ones included (the original's list keeps a
 /// city after it falls, its flag word cleared).
@@ -278,15 +276,7 @@ impl BesiegedView for BesiegedSim<'_> {
         city.is_some() && city == self.nth_city(j, k)
     }
     fn army_captains(&self, j: i32, s: i32) -> i32 {
-        let a = &self.sim.ai.armies[j as usize].list[s as usize];
-        if (a.num_captains > 4) != (a.num_standard > 4) {
-            P5629.with(|c| c.set((c.get().0, true)));
-        }
-        if P5629.with(|c| c.get().0) {
-            a.num_standard
-        } else {
-            a.num_captains
-        }
+        self.sim.ai.armies[j as usize].list[s as usize].num_captains
     }
     fn city_pos(&self, j: i32, k: i32) -> Pos {
         self.sim.cities.cities[self.nth_city(j, k).expect("a found city")].pos
