@@ -1452,7 +1452,11 @@ impl Sim {
     /// §13.3): run1799's who=2 Hanging Gardens `2/2028` dies on 3523 and
     /// theirs' `wonder_mark` reads 0 on the block, where the pass-end walk
     /// alone left ours 1 for a frame.
+    ///
+    /// `Build::close@00628980:370`, the arm's other half: a site leaves the
+    /// sites' list (item 5624).
     pub(crate) fn close_wonder(&mut self, who: Player, b: usize) {
+        self.remove_unbuilt_wonder(b);
         let Some(a) = self.ai.ai.get_mut(who as usize) else {
             return;
         };

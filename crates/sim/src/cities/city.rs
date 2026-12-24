@@ -2902,8 +2902,6 @@ impl Sim {
         // entry and walks the owner's `wonder_mark` down now, not at the
         // objects' pass end (item 4692).
         self.close_wonder(who, b);
-        // `close:370`, the same arm for a site: it leaves the sites' list.
-        self.remove_unbuilt_wonder(b);
         // `close:330`–`367`, the same arm: a border wonder on a cell with a
         // region fixes the borders (`0x628f80`; item 5066, `docs/ATTRITION.md`,
         // "What restarts the border pass": row 97's Tikal `2/2030` on 5028).

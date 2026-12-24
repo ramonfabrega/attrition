@@ -14654,6 +14654,8 @@ corners and spots on the 219 packets, and its words ours' own game's on run1164,
   ours lays none.
 - No pixel of page 0's borders was compared with a photograph: the lanes' profile holds page 1.
 
+## 137 (continued). The pages of plain lines (items 5602 and 5624)
+
 ### 137.6 The economy, market and library pages (item 5602)
 
 `on_redraw@007f0e70` run whole at `stat_mode` 2, 3 and 4 on 219 packets (`stat_pages.py --pages 2,3,4`). Each page is a
@@ -14728,8 +14730,8 @@ type in it. The queue's column (§118.6) goes by it too.
 
 What stands behind it: the words, a block's order and every corner on the 221 packets, from the original's own numbers
 (`the_wonders_page_is_the_original_s_on_every_packet`); the whole page off ours' own game on run1164 and run2365
-(`driven::grid`), and on run1936 and run1575 the heading alone; the sites' order there and on the column's packets, compared as laid since this item, where a leader's
-sites were once compared as a set.
+(`driven::grid`), and on run1936 and run1575 the heading alone; the sites' order there and on the column's packets, compared
+as laid since this item, where a leader's sites were once compared as a set.
 
 **Not established**: a rolled leader the seat has not met, with a block, is in no packet, so its name is a reading. A
 conquest's wonders (`has_wonder`'s second arm) are cut with Conquer the World. The seat's own unstarted site is on run2030
