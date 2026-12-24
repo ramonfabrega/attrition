@@ -26,6 +26,11 @@ pub(crate) struct Built {
 
 #[cfg(test)]
 impl Built {
+    /// The screen's layers, in the order they draw.
+    pub(crate) fn screen_layers(&self) -> &[gpu::ScreenLayer] {
+        &self.screen
+    }
+
     /// The first of the screen's layers' points: the minimap's background.
     pub(crate) fn screen_points(&self) -> &[[f32; 3]] {
         self.screen.first().map_or(&[], |l| &l.pos)
