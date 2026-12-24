@@ -2591,7 +2591,7 @@ pub(crate) mod tests {
     /// pass of 2026-12-23, item 5568). A kind counts as acting on a file
     /// only by a label off this list. With five of them listed, a file whose
     /// every tribute read "a purse too short" still counted the kind.
-    const IDLE: [&str; 19] = [
+    pub(crate) const IDLE: [&str; 19] = [
         "no plane ready",
         "nobody ordered",
         "nobody sent",
