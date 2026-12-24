@@ -742,6 +742,9 @@ pub struct SlotArt {
     /// Item 4890: `IFACEBUTTON_UNIT`'s own `tex` rectangle
     /// (`TEX_UNITS_0`).
     unit_base: Crop,
+    /// Item 5619: its `small_tex` rectangle (`TEX_UNITS_0_HALF`), a divided
+    /// cell's.
+    unit_small_base: Crop,
     /// `def_overlay_texs0` and `def_overlay_texs1` on `TEX_COMMON`.
     overlays: [Crop; 2],
     /// The grid's columns and rows (`num_x_slots`, `num_y_slots`).
@@ -763,6 +766,9 @@ fn tag_text<'a>(rec: &'a str, tag: &str) -> Option<&'a str> {
     let len = rec[at..].find('<')?;
     Some(rec[at..at + len].trim())
 }
+
+/// What a page's half-size sheet's id ends in (`interface.xml`'s own names).
+const HALF: &str = "_HALF";
 
 /// The records of `xml` opened by `<{tag}` and a space, `>` or `/`, in
 /// order, comments removed: each record's text up to the next.
@@ -932,16 +938,19 @@ impl SlotArt {
             })
             .and_then(crop_attrs)
             .ok_or("IFACEBUTTONCLASS: no IFACEBUTTON_BUILDING tex")?;
-        let unit_base = class
-            .split("<IFACEBUTTONDATA name=\"IFACEBUTTON_UNIT\">")
-            .nth(1)
-            .and_then(|s| s.split("</IFACEBUTTONDATA>").next())
-            .and_then(|s| {
-                s.split('<')
-                    .find(|t| t.starts_with("IFACETEX ") && attr(t, "name") == Some("tex"))
-            })
-            .and_then(crop_attrs)
-            .ok_or("IFACEBUTTONCLASS: no IFACEBUTTON_UNIT tex")?;
+        let unit_tex = |name: &str| {
+            class
+                .split("<IFACEBUTTONDATA name=\"IFACEBUTTON_UNIT\">")
+                .nth(1)
+                .and_then(|s| s.split("</IFACEBUTTONDATA>").next())
+                .and_then(|s| {
+                    s.split('<')
+                        .find(|t| t.starts_with("IFACETEX ") && attr(t, "name") == Some(name))
+                })
+                .and_then(crop_attrs)
+                .ok_or(format!("IFACEBUTTONCLASS: no IFACEBUTTON_UNIT {name}"))
+        };
+        let (unit_base, unit_small_base) = (unit_tex("tex")?, unit_tex("small_tex")?);
         let head = iface
             .split("<IFACEOPTIONS name=\"main\"")
             .nth(1)
@@ -962,6 +971,7 @@ impl SlotArt {
             base,
             building_base,
             unit_base,
+            unit_small_base,
             overlays,
             cells,
             build_grids,
@@ -983,6 +993,8 @@ impl SlotArt {
             .flatten()
             .map(|(id, ..)| id.clone())
             .collect();
+        let faces = art.unit_faces.iter().flatten().flatten();
+        ids.extend(faces.map(|(id, ..)| format!("{id}{HALF}")));
         ids.insert("TEX_COMMON".into());
         ids.insert("TEX_LIBRARY_BACK".into());
         ids.insert("TEX_SPECIAL_RESOURCES".into());
@@ -990,8 +1002,8 @@ impl SlotArt {
             let Some(file) = iface
                 .split('<')
                 .filter(|t| t.starts_with("IFACETEXLOAD"))
-                .find(|t| attr(t, "id") == Some(id.as_str()))
-                .and_then(|t| attr(t, "file"))
+                .find(|t| attr(t, "id").map(str::trim) == Some(id.as_str()))
+                .and_then(|t| attr(t, "file").map(str::trim))
             else {
                 continue;
             };
@@ -1132,6 +1144,17 @@ impl SlotArt {
         let x = l + (w + 1) * usize::try_from(*col).ok()?;
         let y = t + (h + 1) * usize::try_from(*row).ok()?;
         (x + w <= page.width && y + h <= page.height).then_some((page, (x, y, w, h), *clip))
+    }
+
+    /// **[`SlotArt::unit`] on the half-size sheet** (item 5619), a divided
+    /// cell's; `None` where the picture's page has no such sheet.
+    pub fn unit_small(&self, record: usize, tier: usize) -> Option<(&render::tga::Image, Crop)> {
+        let (id, col, row, _) = self.unit_faces.get(record)?.get(tier)?.as_ref()?;
+        let page = self.pages.get(&format!("{id}{HALF}"))?;
+        let (l, t, w, h) = self.unit_small_base;
+        let x = l + (w + 1) * usize::try_from(*col).ok()?;
+        let y = t + (h + 1) * usize::try_from(*row).ok()?;
+        (x + w <= page.width && y + h <= page.height).then_some((page, (x, y, w, h)))
     }
 
     /// A decoded page by its id (item 4934).
