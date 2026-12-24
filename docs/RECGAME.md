@@ -19592,12 +19592,48 @@ A stub the pass lands so two rows' sections never touch adjacent lines
 words and edits nothing here; the item's worker renames the heading and
 writes the section in the stub's place.
 
-## 242. Reserved for the next item on the parity track
+## 242. A building's target is a number, and the unit born into it is what a jammed SAM turns at: row 2024 of the thirty-ninth (item 5603)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+@@SCORE@@
+
+**The value diff** (run2938's ranges): slot 3's SAM `3/2055` (`TypeIndex` 525, a finished building) and the slot its target names.
+
+| state | `job_counter`, ours as found | the original, and ours now | `attack_ox`, `attack_whom`, both sides | who holds `1/108`, both sides |
+|---|---|---|---|---|
+| 18,511 | 560201728 | 560201728 | 108, 1 | nobody |
+| 18,512 | 560201728 | 500549405 | 108, 1 | a Transport Helicopter (TI 311), at (9696, 19300) |
+| 18,513 | 560201728 | 440897082 | 108, 1 | the same, at (9733, 19286) |
+
+**The first act is a birth, and nothing is sighted.** The target and the sighting (`near_o` 108, `near_who` 1) read the same on
+both sides on every state; the unit they were taken for had left the number before 18,511.
+
+**Why the pair outlives its unit.** `build_masks` is −28672, `0x9000`: bit `0x8000` is the jam. `Build::do_attack@006228f0`
+returns at `is_jammed` (`docs/COMBAT.md` §8.6) before it searches or validates, so nothing replaces the target while the jammer
+stands near.
+
+**The rule.** `BuildData` keeps `attack_ox`/`attack_whom` (`+0x7c`/`+0x81`) and `near_o`/`near_who` (`+0x34`/`+0x36`) and no
+uid. `Build::process@0061edf0` turns at `objects[whom][ox]` as the table stands on that frame (`61ef19`..`61ef30`, its `flags &
+1`), so an empty number turns nothing and a number handed on turns the turret at its new holder. Ours kept the slot of
+[`Sim::units`] its search had found, a dead unit's for good.
+
+**Every read of a building's pair, and a unit's cached nearest** (the lister):
+
+| the read | the original | ours |
+|---|---|---|
+| the turret's turn, and the range test on the sighting | `61eebf`, `61ef19` | by number since this item |
+| `do_attack`'s own reads of the target | `622a5a`..`622b45` | by number since this item |
+| `Wall::inc_time`'s swing, its round's target | `64039d`, `Ammo::init@0067bbf0:179` | by number since this item |
+| `compare_target`'s held target | `64eaf1` | by number since item 5054 (§20.5.3) |
+| `do_move`'s captain retarget, a unit's `near` | `5f7b30:252` | by number since item 5203 (§82) |
+| the idle captain's cached nearest, a unit's `near` | `5f7081`..`5f709e` (`docs/AI.md` §205.3) | by number since this item |
+
+- Tests: `row_2024_s_sam_turns_at_the_unit_born_into_its_target_s_number_on_run2938`, with the original's `builds` sum
+  (rondata); `a_jammed_sam_s_turret_turns_at_the_new_holder_of_its_target_s_number`,
+  `an_anti_air_building_s_swing_shoots_the_new_holder_of_a_dead_plane_s_number` and
+  `an_idle_captain_s_cached_nearest_is_the_holder_of_its_number` (sim).
+
+**Not established**: the turret's turn alone is diff-backed. The swing at a newcomer and the idle captain's attack on one are
+read off the listing, and no run on disk was searched for either.
 
 ## 243. Reserved for the next item on the parity track
 
