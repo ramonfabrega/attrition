@@ -1367,10 +1367,12 @@ impl Sim {
         // this is what gives a computer's raiding ship the finished
         // building its `compare_target` weighed at 0 (run809's `1/113` on
         // 3647).
+        // The pair is a number: `5f7081`..`5f709e` reads
+        // `objects[near_who][near_o]` (item 5603, `docs/RECGAME.md` §242).
         if !exploring
             && unit.idle != 1
             && phase & 0x1f != 0
-            && let Some(t) = unit.near
+            && let Some(t) = self.near_holding(u)
             && unit.combat.stance != combat::Stance::HoldFire
             && self.is_in_range_struck(me, t)
         {

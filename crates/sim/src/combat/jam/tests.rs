@@ -203,3 +203,55 @@ fn an_anti_air_unit_marks_the_special_forces_jamming_it() {
     s.unit_jam(gun);
     assert_eq!(s.units[sf].unit_masks2 & umask2::JAMMER, 0, "out of reach");
 }
+
+/// **A jammed SAM's turret turns at whatever unit holds its target's
+/// number** (item 5603, `docs/RECGAME.md` §242): the jam arm returns before
+/// `do_attack` reads the target, so `attack_ox`/`attack_whom` outlive the
+/// unit, and `Build::process@0061edf0` (`61ef19`..`61ef91`) aims at
+/// `objects[whom][ox]`. An empty number turns nothing; one handed on turns
+/// the turret at its new holder, five degrees a frame. Row 2024's SAM
+/// `3/2055` on 18,512 (run2938): `job_counter` 560201728 -> 500549405.
+#[test]
+fn a_jammed_sam_s_turret_turns_at_the_new_holder_of_its_target_s_number() {
+    let mut s = sim();
+    let t = tower(&mut s, 1, Pos::new(12096, 34944));
+    s.buildings[t].combat.as_mut().unwrap().attack = 80;
+    special(&mut s, 2, 0, Pos::new(12672, 34944), 0x4b);
+    s.leaders.jam_threat[1] = true;
+    s.leaders.special_forces[2] = true;
+    let at = Pos::new(12096 + 20 * 0x300, 34944);
+    let old = s.add_unit(Unit::new(2, 40, at, 100));
+    s.buildings[t].target = Some(Obj::Unit(old));
+    s.buildings[t].job_counter = 560_201_728;
+    s.units[old].health = 0;
+    s.process_building_combat(t, 1);
+    assert!(s.buildings[t].jammed, "the fixture: jammed");
+    assert_eq!(s.buildings[t].job_counter, 560_201_728, "an empty number");
+    assert_eq!(s.obj_o_who(s.buildings[t].target.unwrap()), (40, 2), "kept");
+
+    let new = s.add_unit(Unit::new(2, 40, Pos::new(12096, 34944 - 20 * 0x300), 100));
+    let want = crate::movement::find_angle(0, -20 * 0x300).0;
+    let d = want.wrapping_sub(560_201_728);
+    assert!(d.unsigned_abs() > 0x38e_38e3, "more than a step away");
+    s.process_building_combat(t, 2);
+    assert_eq!(
+        s.buildings[t].job_counter,
+        560_201_728 + d.signum() * 0x38e_38e3,
+        "one step at the newcomer"
+    );
+    assert_eq!(s.buildings[t].target, Some(Obj::Unit(new)));
+
+    // The sighting's arm: no target, off the phase, out of range.
+    s.buildings[t].target = None;
+    s.buildings[t].near = Some(Obj::Unit(old));
+    s.buildings[t].job_counter = 560_201_728;
+    let f = (1..)
+        .find(|&f| s.buildings[t].phase(f) & 0x1f != 0)
+        .unwrap();
+    s.process_building_combat(t, f);
+    assert_eq!(
+        s.buildings[t].job_counter,
+        560_201_728 + d.signum() * 0x38e_38e3,
+        "the sighting is a number too"
+    );
+}

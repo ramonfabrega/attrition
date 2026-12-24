@@ -2985,6 +2985,7 @@ impl Sim {
         let Some(cycle) = self.wall_cycle_of(b).cloned() else {
             return;
         };
+        self.building_aims_take_their_numbers(b);
         let target = self.buildings[b].target;
         let near = self.buildings[b].near.is_some() && !self.buildings[b].jammed;
         let top = cycle.wind - 1;

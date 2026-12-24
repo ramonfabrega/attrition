@@ -4564,6 +4564,56 @@ pub(crate) mod tests {
         );
     }
 
+    /// **Row 2024's jammed SAM turns at the unit born into its target's
+    /// number** (item 5603, `docs/RECGAME.md` §242): `3/2055` (TI 525)
+    /// holds the pair (108, 1) of a dead unit on 18,511, and who=1's
+    /// Transport Helicopter (TI 311) is born `1/108` on 18,512, where the
+    /// turret takes its first five degrees (run2938). Made to fail with the
+    /// target kept as the dead unit's own slot, ours as found.
+    #[test]
+    fn row_2024_s_sam_turns_at_the_unit_born_into_its_target_s_number_on_run2938() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let b = &crate::diff::held_thirty_ninth::THIRTY_NINTH;
+        let k = b.table.iter().position(|r| r.row == 2024).expect("the row");
+        let (Some(rcx), _) = paths(b, k) else {
+            eprintln!("skipping: row 2024's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("the row's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let look = crate::artdata::BuildLook::new(&inst).with_types(&loaded.build_types);
+        let rules = inst.rules().expect("rules");
+        let tribes = inst.tribe_defs(&rules).expect("tribes");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        for (state, turret, holder) in [
+            (18_511, 560_201_728, None),
+            (18_512, 500_549_405, Some(311)),
+        ] {
+            while built.sim.frame < state {
+                stream.apply(built.sim.frame as i32, &mut built);
+                built.sim.command().tick();
+            }
+            let sim = &built.sim;
+            let sam = &sim.buildings[sim.building_by_o(3, 2055).expect("the SAM")];
+            assert!(sam.jammed, "{state}: `do_attack` returns at the jam");
+            assert_eq!(sam.job_counter, turret, "{state}: the turret");
+            assert_eq!(
+                sim.unit_by_o(1, 108).map(|u| sim.units[u].type_index),
+                holder,
+                "{state}: who holds the target's number"
+            );
+        }
+        let lines = crate::checksum::state::ranges(&built.sim, &look, &tribes);
+        assert_eq!(
+            lines[1].as_ref().expect("the builds line").adler(),
+            2_098_227_208,
+            "theirs' builds on 18,512"
+        );
+    }
+
     /// **Row 57's Armed Caravan fires on the march from its turret** (item
     /// 5056, `docs/RECGAME.md` §25.5): on 7535 the caravan `2/32` (`TypeIndex`
     /// 60, land, piece 2122) releases at start 12 of `CHAR_ATTACKWALK`, node
