@@ -1,0 +1,168 @@
+//! Item 5625 (`docs/CLIENT_INPUT.md` §128.5): a right click on another
+//! leader's unit and building at war, at peace and allied, each held to the
+//! package the original writes on run1164's packet with the two leaders'
+//! `diplos` poked (`right_press.py --diplo`), its objects named as the
+//! stage's.
+use super::map_pick::{drawn, mapped, open_sight, select};
+use super::six::bytes;
+use super::*;
+use winit::keyboard::ModifiersState as M;
+
+const GUARD: &str = "00010158001f050000000000000002000000";
+const FOLLOW: &str = "00010158001e050000000000000002000000";
+const ATTACK: &str = "00010158000405000000000000000000000002000000";
+const ATTACK_BUILDING: &str = "000101580004d0070000000000000000000002000000";
+const SIEGE: &str = "000101580005050000000000000002000000";
+const SIEGE_BUILDING: &str = "000101580005d00700000000000002000000";
+const MOVE: &str = "000101580007601800006075000000000000000000000102003200";
+/// The Citizen's `swarm_around`, `orders` 13 (`REPAIR`).
+const REPAIR: &str = "000101010006d007000000000000020000000d000000";
+
+/// The run's package with its member, target and point the stage's.
+fn renamed(hex: &str, member: i16, target: ObjId, at: Option<(i32, i32)>) -> Vec<Command> {
+    let mut cmds = rondata::commands::decode(&bytes(hex)).expect("a package");
+    for c in &mut cmds {
+        match c {
+            Command::Group { who, objects } => (*who, *objects) = (0, vec![member]),
+            Command::MoveTo { to_x, to_y, .. } => (*to_x, *to_y) = at.expect("a point"),
+            Command::Attack { ox, whom, .. }
+            | Command::SiegeAttack { ox, whom, .. }
+            | Command::Follow { ox, whom, .. }
+            | Command::Guard { ox, whom, .. }
+            | Command::SwarmAround { ox, whom, .. } => (*ox, *whom) = (target.o.into(), 1),
+            c => panic!("{c:?} is not in the run"),
+        }
+    }
+    cmds
+}
+
+/// `(the relation, slot 0's word for slot 1 and slot 1's for slot 0, the
+/// Artillery's plain click on the unit and the building, its alt click on
+/// each, the Citizen's on the unit, on the damaged building and on the whole
+/// one)`: `diplos` 0 war, 1 peace, 2 allied.
+type Row = (&'static str, [i32; 2], [&'static str; 7]);
+
+const ROWS: [Row; 6] = {
+    const WAR: [&str; 7] = [
+        ATTACK,
+        ATTACK_BUILDING,
+        SIEGE,
+        SIEGE_BUILDING,
+        ATTACK,
+        ATTACK_BUILDING,
+        ATTACK_BUILDING,
+    ];
+    [
+        ("war", [0, 0], WAR),
+        ("war, theirs alone", [1, 0], WAR),
+        ("war, ours alone", [0, 1], WAR),
+        ("peace", [1, 1], [""; 7]),
+        ("allied one way", [1, 2], [""; 7]),
+        (
+            "allied",
+            [2, 2],
+            [GUARD, MOVE, GUARD, MOVE, GUARD, REPAIR, ""],
+        ),
+    ]
+};
+
+/// The stage with the foe seen, and a finished building of slot 1's beside
+/// it, seen.
+fn beside() -> Option<(Stage, ObjId, ObjId)> {
+    let (mut s, foe, _) = mapped()?;
+    open_sight(&mut s, foe);
+    let sim = s.d.app.world.runner.sim_mut_for_a_test();
+    let mut at = sim.units[sim.unit_by_o(1, foe.o).expect("the foe")].pos;
+    at.y += 1500;
+    let b = sim.add_building(1, at, 0);
+    sim.buildings[b].active = true;
+    sim.buildings[b].visible |= 1;
+    let id = ObjId {
+        who: 1,
+        o: sim.buildings[b].index,
+    };
+    Some((s, foe, id))
+}
+
+/// What a right click at `id` mints, its selection and relation set first.
+fn click(
+    s: &mut Stage,
+    member: i16,
+    id: ObjId,
+    foe: ObjId,
+    diplo: [i32; 2],
+    mods: M,
+) -> Vec<Vec<Command>> {
+    select(s, member, foe);
+    let sim = s.d.app.world.runner.sim_mut_for_a_test();
+    for (a, b, level) in [(0, 1, diplo[0]), (1, 0, diplo[1])] {
+        sim.leaders.at_war[a][b] = level == 0;
+        sim.leaders.allied[a][b] = level == 2;
+    }
+    let pos = match sim.unit_by_o(id.who, id.o) {
+        Some(u) => sim.units[u].pos,
+        None => {
+            let b = |b: &&sim::Building| (b.owner, b.index) == (id.who, id.o);
+            sim.buildings.iter().find(b).expect("the building").pos
+        }
+    };
+    let (x, y) = drawn(&s.d.app, pos);
+    s.d.app.deliver(Delivered::Modifiers(mods));
+    let n = s.d.app.minted.len();
+    s.d.click(MouseButton::Right, x, y);
+    s.d.app.deliver(Delivered::Modifiers(M::empty()));
+    s.d.app.minted[n..].iter().map(|o| o.2.clone()).collect()
+}
+
+/// Whether `got` is the run's `hex`; a move's point is where ours' click
+/// met the ground.
+fn differs(got: &[Vec<Command>], hex: &str, member: i16, id: ObjId) -> Option<String> {
+    let at = got.iter().flatten().find_map(|c| match c {
+        Command::MoveTo { to_x, to_y, .. } => Some((*to_x, *to_y)),
+        _ => None,
+    });
+    let want = match hex {
+        "" => vec![],
+        hex => vec![renamed(hex, member, id, at.or(Some((0, 0))))],
+    };
+    (got != want).then(|| format!("{got:?}, not {want:?}"))
+}
+
+#[test]
+fn a_right_click_asks_what_the_other_leader_is() {
+    let Some((mut s, foe, building)) = beside() else {
+        return;
+    };
+    let mut wrong = Vec::new();
+    for (relation, diplo, hexes) in ROWS {
+        let cells = [
+            ("unit", 88, foe, M::empty(), true),
+            ("building", 88, building, M::empty(), true),
+            ("unit, alt", 88, foe, M::ALT, true),
+            ("building, alt", 88, building, M::ALT, true),
+            ("unit, Citizen", 1, foe, M::empty(), true),
+            ("building, Citizen", 1, building, M::empty(), true),
+            ("whole building, Citizen", 1, building, M::empty(), false),
+        ];
+        for ((name, member, id, mods, damaged), hex) in cells.into_iter().zip(hexes) {
+            let sim = s.d.app.world.runner.sim_mut_for_a_test();
+            let b = |b: &&mut sim::Building| (b.owner, b.index) == (1, building.o);
+            let b = sim.buildings.iter_mut().find(b).expect("the building");
+            b.hits = 2000;
+            b.damage = if damaged { 1200 } else { 0 };
+            b.health = b.hits - b.damage;
+            let got = click(&mut s, member, id, foe, diplo, mods);
+            let me = s.d.app.input.selection[0].o;
+            if let Some(e) = differs(&got, hex, me, id) {
+                wrong.push(format!("{relation}, {name}: {e}"));
+            }
+        }
+    }
+    let _ = std::fs::remove_dir_all(&s.saves);
+    assert!(
+        wrong.is_empty(),
+        "{} of 42:\n{}",
+        wrong.len(),
+        wrong.join("\n")
+    );
+}

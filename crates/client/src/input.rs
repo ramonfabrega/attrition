@@ -2830,15 +2830,28 @@ impl View<'_> {
     }
 }
 
+/// What one slot is to another ([`View::stance`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Stance {
+    War,
+    Peace,
+    Ally,
+}
+
 /// What a right press finds under the cursor ([`View::target`]): another
 /// slot's unit or building, or one of the issuing slot's own buildings.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Hit {
-    /// Another slot's unit or building: `Console::execute_at_cursor`'s
+    /// A unit or building of a slot at war: `Console::execute_at_cursor`'s
     /// enemy arm (`docs/CLIENT_INPUT.md` §6), and for a unit the follow
     /// arm of a selection that cannot attack (§10).
     Enemy { id: ObjId, unit: bool },
-    /// One of the issuing slot's own units: the guard arm (§10).
+    /// The same of a slot at peace, neither enemy nor ally (§128.5).
+    Peace { id: ObjId, unit: bool },
+    /// An ally's building, which only a selection that gathers looks for;
+    /// `repair` where it is finished and damaged.
+    Ally { id: ObjId, repair: bool },
+    /// One of the issuing slot's own units or an ally's: the guard arm (§10).
     Friend(ObjId),
     /// One of the issuing slot's buildings, as the dispatch tests it: built
     /// (`is_active`), damaged (`ObjectData +0x24`), and for a gather type
@@ -2917,14 +2930,65 @@ impl Eyes {
 }
 
 impl View<'_> {
+    /// **What `who` is to `other`** (item 5625, `docs/CLIENT_INPUT.md`
+    /// §128.5): `LeaderData::is_enemy@006ebaa0`, war either way, then
+    /// `is_ally@006edb50`, alliance both ways and the slot itself; else
+    /// peace. A scene with no walk names no relation: every other slot is
+    /// at war in it (ours, for a scene built by hand).
+    pub fn stance(&self, who: u8, other: u8) -> Stance {
+        match self.sim {
+            _ if who == other => Stance::Ally,
+            Some(sim) if sim.is_ally(who, other) => Stance::Ally,
+            Some(sim) if !sim.is_enemy(who, other) => Stance::Peace,
+            _ => Stance::War,
+        }
+    }
+
+    /// The nearest unit to `(px, py)` within [`PICK_RADIUS`] that `eyes`
+    /// admit and whose slot `of` passes, as [`Self::target`]'s looks take it.
+    fn unit_near(&self, eyes: Eyes, px: i32, py: i32, of: impl Fn(u8) -> bool) -> Option<ObjId> {
+        self.scene
+            .units
+            .iter()
+            .filter(|u| eyes.admit(u.id.who, u.seen) && of(u.id.who))
+            .filter_map(|u| Some((self.near(px, py, u.pos, u.z)?, u.id)))
+            .min()
+            .map(|(_, id)| id)
+    }
+
+    /// [`Self::unit_near`] of the buildings.
+    fn building_near(
+        &self,
+        eyes: Eyes,
+        px: i32,
+        py: i32,
+        of: impl Fn(u8) -> bool,
+    ) -> Option<&sim::observe::BuildingScene> {
+        self.scene
+            .buildings
+            .iter()
+            .filter(|b| eyes.admit(b.id.who, b.seen) && of(b.id.who))
+            .filter_map(|b| Some((self.near(px, py, b.pos, b.z)?, b)))
+            .min_by_key(|&(d, b)| (d, b.id))
+            .map(|(_, b)| b)
+    }
+
+    /// The squared distance in pixels from `(px, py)` to an anchor, within
+    /// [`PICK_RADIUS`].
+    fn near(&self, px: i32, py: i32, p: Pos, z: i32) -> Option<i64> {
+        let (ax, ay) = self.pixel(p.x, p.y, z);
+        let d = i64::from(ax - px).pow(2) + i64::from(ay - py).pow(2);
+        (d <= i64::from(PICK_RADIUS).pow(2)).then_some(d)
+    }
+
     /// The object a right press at `(px, py)` names for `eyes`' slot, as
-    /// `Console::execute_at_cursor` looks: another slot's unit first
-    /// (`find_target(SEARCH_ENEMY, units)`), then a building of `who`'s
-    /// (`find_target(SEARCH_ALLIED, buildings)`), then another slot's
-    /// building (the attack's search, units and buildings), then one of
-    /// `who`'s own units (the follow arm's `find_target(SEARCH_ALL, units)`,
-    /// which `LeaderData::is_ally` answers yes for the slot itself: item
-    /// 4202). Each look takes the nearest anchor within [`PICK_RADIUS`], as
+    /// `Console::execute_at_cursor` looks: a unit at war with it first
+    /// (`find_target(SEARCH_ENEMY, units)`), then a building of `who`'s or
+    /// an ally's (`find_target(SEARCH_ALLIED, buildings)`), then a unit or a
+    /// building of any slot that is no ally (the attack's search,
+    /// `SEARCH_NON_FRIENDLY`), then a unit of `who`'s or an ally's (the
+    /// follow arm's `find_target(SEARCH_ALL, units)`; items 4202 and 5625).
+    /// Each look takes the nearest anchor within [`PICK_RADIUS`], as
     /// a press does (ours: the original's ±5 px box and bounding volumes are
     /// not read), and only an object [`Eyes::admit`] passes: under the fog
     /// a press on what it hides falls to the ground (§10), under the
@@ -2933,63 +2997,69 @@ impl View<'_> {
         self.look(eyes, px, py, true)
     }
 
-    /// [`View::target`]'s looks, one's own buildings asked or not: the
+    /// [`View::target`]'s looks, the friendly buildings asked or not: the
     /// Attack pick's search (item 4349, §32.10) skips them.
-    pub fn look(&self, eyes: Eyes, px: i32, py: i32, own_buildings: bool) -> Option<Hit> {
-        let who = eyes.who;
-        let near = |p: Pos, z: i32| {
-            let (ax, ay) = self.pixel(p.x, p.y, z);
-            let d = i64::from(ax - px).pow(2) + i64::from(ay - py).pow(2);
-            (d <= i64::from(PICK_RADIUS).pow(2)).then_some(d)
-        };
-        let nearest =
-            |it: &mut dyn Iterator<Item = (i64, ObjId)>| it.min_by_key(|&(d, id)| (d, id));
-        let enemy_unit = nearest(
-            &mut self
-                .scene
-                .units
-                .iter()
-                .filter(|u| u.id.who != who && eyes.admit(u.id.who, u.seen))
-                .filter_map(|u| Some((near(u.pos, u.z)?, u.id))),
-        );
-        if let Some((_, id)) = enemy_unit {
+    pub fn look(&self, eyes: Eyes, px: i32, py: i32, friendly_buildings: bool) -> Option<Hit> {
+        let is = |stance| move |w| self.stance(eyes.who, w) == stance;
+        let unit = |stance| self.unit_near(eyes, px, py, is(stance));
+        if let Some(id) = unit(Stance::War) {
             return Some(Hit::Enemy { id, unit: true });
         }
-        let own = self
-            .scene
-            .buildings
-            .iter()
-            .filter(|b| own_buildings && b.id.who == who)
-            .filter_map(|b| Some((near(b.pos, b.z)?, b)))
-            .min_by_key(|&(d, b)| (d, b.id));
-        if let Some((_, b)) = own {
-            return Some(Hit::Own {
-                id: b.id,
-                active: b.active,
-                damaged: b.health < b.hits,
-                room: b.gather.map(|(n, max)| max.is_none_or(|m| n < m)),
+        if friendly_buildings && let Some(b) = self.building_near(eyes, px, py, is(Stance::Ally)) {
+            let damaged = b.health < b.hits;
+            return Some(if b.id.who == eyes.who {
+                Hit::Own {
+                    id: b.id,
+                    active: b.active,
+                    damaged,
+                    room: b.gather.map(|(n, max)| max.is_none_or(|m| n < m)),
+                }
+            } else {
+                Hit::Ally {
+                    id: b.id,
+                    repair: b.active && damaged,
+                }
             });
         }
-        let enemy_building = nearest(
-            &mut self
-                .scene
-                .buildings
-                .iter()
-                .filter(|b| b.id.who != who && eyes.admit(b.id.who, b.seen))
-                .filter_map(|b| Some((near(b.pos, b.z)?, b.id))),
-        );
-        if let Some((_, id)) = enemy_building {
-            return Some(Hit::Enemy { id, unit: false });
+        if let Some(id) = unit(Stance::Peace) {
+            return Some(Hit::Peace { id, unit: true });
         }
-        let friend = nearest(
-            &mut self
-                .scene
-                .units
-                .iter()
-                .filter(|u| u.id.who == who)
-                .filter_map(|u| Some((near(u.pos, u.z)?, u.id))),
-        );
-        friend.map(|(_, id)| Hit::Friend(id))
+        let not_ally = |w| self.stance(eyes.who, w) != Stance::Ally;
+        if let Some(b) = self.building_near(eyes, px, py, not_ally) {
+            let (id, unit) = (b.id, false);
+            return Some(match self.stance(eyes.who, id.who) {
+                Stance::War => Hit::Enemy { id, unit },
+                _ => Hit::Peace { id, unit },
+            });
+        }
+        self.friend(eyes, px, py)
+    }
+
+    /// The follow arm's search past the others: a unit of `eyes`' slot or
+    /// of an ally's.
+    fn friend(&self, eyes: Eyes, px: i32, py: i32) -> Option<Hit> {
+        self.unit_near(eyes, px, py, |w| self.stance(eyes.who, w) == Stance::Ally)
+            .map(Hit::Friend)
+    }
+
+    /// The alt arm's search, `find_target(SEARCH_ENEMY, 3)`: a unit, then a
+    /// building, at war with `eyes`' slot (`Search::valid_search@0067daa0`,
+    /// kind 3).
+    fn at_war(&self, eyes: Eyes, px: i32, py: i32) -> Option<ObjId> {
+        let war = |w| self.stance(eyes.who, w) == Stance::War;
+        self.unit_near(eyes, px, py, war)
+            .or_else(|| self.building_near(eyes, px, py, war).map(|b| b.id))
+    }
+
+    /// `GroupData::count(COUNT_CAN_GATHER)@00711720` as far as nonzero: a
+    /// member `ObjectData::is_peasant@0046d310` (TypeIndex `0x32` or `0x33`).
+    /// Ours: the arm's other half, a member that can cast `CIVILIANSPELL`
+    /// (`0x293`), is not read.
+    pub fn gathers(&self, selection: &[ObjId]) -> bool {
+        self.scene
+            .units
+            .iter()
+            .any(|u| matches!(u.type_index, 0x32 | 0x33) && selection.contains(&u.id))
     }
 
     /// The unit a Move pick at `(px, py)` names (item 4349, §32.10):
@@ -6102,11 +6172,14 @@ impl Input {
     ///   One the slot does not see never comes here: the press gives the
     ///   ground's move (item 5581, §133);
     /// - another slot's unit, with none (`COUNT_ATTACK` 0, item 4202):
-    ///   `follow(ox, whom, QUEUE_NEW)` (`GroupOut::issue_follow`); the layer
-    ///   names no ally, so it never draws the arm's `guard` there;
+    ///   `follow(ox, whom, QUEUE_NEW)` (`GroupOut::issue_follow`);
+    /// - the same of a slot at peace, with none that attacks; with one, the
+    ///   press has already ended in `tell_no_war` (item 5625, §128.5);
+    /// - an ally's building, for a selection that gathers: `swarm_around(…,
+    ///   REPAIR)` on a finished one that is damaged, else nothing;
     /// - another slot's building, with none: nothing here, and the press
     ///   falls to the ground (ours: the arms past the follow are not read);
-    /// - one of the slot's own units: `guard(ox, whom, QUEUE_NEW)`
+    /// - one of the slot's own units or an ally's: `guard(ox, whom, QUEUE_NEW)`
     ///   (`GroupOut::issue_guard`; `is_ally` of the slot itself);
     /// - one's own unfinished building: `swarm_around(ox, whom, QUEUE_NEW,
     ///   BUILD_AT)`, citizens sent to help build it;
@@ -6125,12 +6198,20 @@ impl Input {
                 ignore: 0,
                 queued,
             }),
-            Hit::Enemy { id, unit: true } => Some(Command::Follow {
+            Hit::Enemy { id, unit: true } | Hit::Peace { id, unit: true } => {
+                Some(Command::Follow {
+                    ox: i32::from(id.o),
+                    whom: i32::from(id.who),
+                    queued,
+                })
+            }
+            Hit::Enemy { unit: false, .. } | Hit::Peace { unit: false, .. } => None,
+            Hit::Ally { id, repair } => repair.then_some(Command::SwarmAround {
                 ox: i32::from(id.o),
                 whom: i32::from(id.who),
                 queued,
+                orders: REPAIR,
             }),
-            Hit::Enemy { unit: false, .. } => None,
             Hit::Friend(id) => Some(Command::Guard {
                 ox: i32::from(id.o),
                 whom: i32::from(id.who),
@@ -6188,8 +6269,12 @@ impl Input {
     /// both writes both, the second `group` the repeat (§20).
     fn spy_arms(&mut self, scene: &Scene, hit: Hit) -> Option<Vec<Command>> {
         use sim::ids::spell::{BRIBE, COUNTERINTEL, INFORMER, SABOTAGE, SNIPER};
-        let Hit::Enemy { id, unit } = hit else {
-            return None;
+        // At peace the Scout line has no arm, and the Spy's is Bribe on a
+        // unit and on a building alike (:1855 to :1901; read, not run).
+        let (id, unit, war) = match hit {
+            Hit::Enemy { id, unit } => (id, unit, true),
+            Hit::Peace { id, unit } => (id, unit, false),
+            _ => return None,
         };
         let (scout, commando, spy) = scene
             .units
@@ -6204,7 +6289,7 @@ impl Input {
             scene.buildings.iter().find(|b| b.id == id)?.spy
         };
         let (mut taken, mut crafts) = (false, Vec::new());
-        if scout && (marks.spy || commando) {
+        if war && scout && (marks.spy || commando) {
             taken = true;
             crafts.extend(if marks.spy {
                 Some(COUNTERINTEL)
@@ -6216,7 +6301,9 @@ impl Input {
         }
         if spy {
             taken = true;
-            crafts.extend(if marks.spy {
+            crafts.extend(if !war {
+                Some(BRIBE)
+            } else if marks.spy {
                 Some(COUNTERINTEL)
             } else if unit && marks.peasant {
                 Some(INFORMER)
@@ -6496,7 +6583,11 @@ impl Input {
                     spell(t, -1, -1, at)
                 } else {
                     let id = match view.target(self.eyes(), x, y)? {
-                        Hit::Enemy { id, .. } | Hit::Friend(id) | Hit::Own { id, .. } => id,
+                        Hit::Enemy { id, .. }
+                        | Hit::Peace { id, .. }
+                        | Hit::Ally { id, .. }
+                        | Hit::Friend(id)
+                        | Hit::Own { id, .. } => id,
                     };
                     spell(t, i32::from(id.o), i32::from(id.who), at)
                 };
@@ -6710,11 +6801,14 @@ impl Input {
                     let (form, width) = self.drag_form.unwrap_or((0, -1));
                     move_to(spot.ground(view)?, form, width, queued)
                 }
-                Some(Hit::Enemy { id, unit: true }) => Command::Follow {
-                    ox: i32::from(id.o),
-                    whom: i32::from(id.who),
-                    queued,
-                },
+                Some(Hit::Peace { .. }) if attacks => return None,
+                Some(Hit::Enemy { id, unit: true } | Hit::Peace { id, unit: true }) => {
+                    Command::Follow {
+                        ox: i32::from(id.o),
+                        whom: i32::from(id.who),
+                        queued,
+                    }
+                }
                 Some(Hit::Friend(id)) => Command::Guard {
                     ox: i32::from(id.o),
                     whom: i32::from(id.who),
@@ -7989,7 +8083,7 @@ impl Input {
                 if alt
                     && !self.mods.shift
                     && view.sieges(&self.selection)
-                    && let Some(Hit::Enemy { id, .. }) = view.look(self.eyes(), x, y, false)
+                    && let Some(id) = view.at_war(self.eyes(), x, y)
                 {
                     let cmd = Command::SiegeAttack {
                         ox: i32::from(id.o),
@@ -7998,7 +8092,13 @@ impl Input {
                     };
                     return Some((frame, play, vec![self.group(view.scene), cmd]));
                 }
-                let hit = view.target(self.eyes(), x, y);
+                let hit = match view.target(self.eyes(), x, y) {
+                    // Only the gatherers' arm looks for an ally's building.
+                    Some(Hit::Ally { .. }) if !view.gathers(&self.selection) => {
+                        view.friend(self.eyes(), x, y)
+                    }
+                    hit => hit,
+                };
                 if let Some(cmds) = hit.and_then(|h| self.spy_arms(view.scene, h)) {
                     // The spy arms took the object: the dispatch stops,
                     // whether or not a craft was issued (item 4303, §37).
@@ -8008,6 +8108,11 @@ impl Input {
                 // reveal beside it: what the search named and the seat does
                 // not see takes the ground's move (item 5581, §133).
                 let attacks = view.attacks(&self.selection);
+                if attacks && matches!(hit, Some(Hit::Peace { .. })) {
+                    // `Console::tell_no_war@007cb6e0`: a line to the person
+                    // and no order (:2666, item 5625). Ours shows none.
+                    return None;
+                }
                 let blind =
                     |h: &Hit| matches!(h, Hit::Enemy { id, .. } if attacks && !view.seen(*id));
                 if let Some(cmd) = hit
@@ -8016,9 +8121,9 @@ impl Input {
                 {
                     return Some((frame, play, vec![self.group(view.scene), cmd]));
                 }
-                if matches!(hit, Some(Hit::Own { .. })) {
+                if matches!(hit, Some(Hit::Own { .. } | Hit::Ally { .. })) {
                     // One's own finished, undamaged building with no room:
-                    // nothing (§6.1).
+                    // nothing (§6.1); an ally's whole or unfinished one the same.
                     return None;
                 }
                 let at = ground_at(view, x, y)?;
