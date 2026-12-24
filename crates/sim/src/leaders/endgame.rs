@@ -219,13 +219,7 @@ impl Sim {
         if let Some(by) = captor
             && was_capital
             && self.ai.lobby.elimination == 1
-            && !self
-                .tables
-                .tech_tree
-                .roles
-                .wonder_line
-                .get(crate::tech::wonder::FORBIDDEN_CITY)
-                .is_some_and(|&w| self.tech[usize::from(who)].has_wonder(w))
+            && !self.holds_forbidden_city(who)
             && (0..self.territory.players.len().min(8) as Player).any(|l| {
                 self.leader_in_play(l)
                     && (l == by || self.is_ally(by, l))

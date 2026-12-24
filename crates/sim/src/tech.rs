@@ -662,8 +662,6 @@ pub mod wonder {
     pub const PYRAMIDS: usize = 0;
     pub const COLOSSUS: usize = 0x20f - BASE;
     pub const HANGING_GARDENS: usize = 0x210 - BASE;
-    /// `FORBIDDENCITY`: `lost_a_city`'s Global Government arm.
-    pub const FORBIDDEN_CITY: usize = 0x213 - BASE;
     /// `COLOSSEUM`: `compute_reg_territory`'s fort and flat border arms.
     pub const COLOSSEUM: usize = 0x212 - BASE;
     /// `PORCELAINTOWER`: `train_time`'s ship arm.
