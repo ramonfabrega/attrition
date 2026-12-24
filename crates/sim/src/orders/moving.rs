@@ -1895,7 +1895,15 @@ impl Sim {
         //    leader's raw slot (`docs/GROUPS.md` §6.7), not the order's
         //    snapped `dest`. ~~The order's own destination stands in for an
         //    uninitialised read.~~
+        let probe_empty = self.units[u].path.is_empty();
         let mut goal = self.units[u].path.pop_slot();
+        if probe_empty && std::env::var_os("RON_PROBE_5627").is_some() {
+            let x = &self.units[u];
+            eprintln!(
+                "5627 empty frame {} unit {}/{} dest {:?} slot {:?}",
+                self.frame, x.owner, x.index, mo.dest, goal
+            );
+        }
         while goal.flags & path_flag::FINAL == 0 && !self.units[u].path.is_empty() {
             goal = self.units[u].path.pop_slot();
         }
