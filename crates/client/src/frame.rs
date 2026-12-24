@@ -1928,6 +1928,11 @@ pub fn cap_figures(
         } else {
             [None; 6]
         },
+        gatherers: if resources::Area::Infra.shows_open(strip) {
+            sim.gatherers(who)
+        } else {
+            [(0, 0); 6]
+        },
     };
     Some(caps::Figures {
         pop: m.control,

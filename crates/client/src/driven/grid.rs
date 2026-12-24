@@ -567,6 +567,7 @@ fn the_strip_s_rectangles_at_the_other_flags() {
             shown: [Some((0, 0)); 6],
             cap: 0,
             prices: [None; 6],
+            gatherers: [(0, 0); 6],
         };
         let strip = strip.expect("the strip's art");
         let laid = strip.resources.buttons_of(&goods, flags).into_iter();
@@ -1492,6 +1493,123 @@ fn the_open_market_sells_and_buys() {
 /// §139), run2881's state: `[pixels, within two levels]`. The 28 that part
 /// are the headings' glyph edges, 3 to 8 levels off, in register.
 const RUN2924_MARKET: [usize; 2] = [12_720, 12_692];
+
+/// **The open infrastructure's rectangle on run2925's photograph** (item
+/// 5598, §139.1), run2882's state: `[pixels, within two levels]`.
+const RUN2925_INFRA: [usize; 2] = [10_375, 10_375];
+
+/// **The infrastructure's `(count, most)` by `TypeIndex`** (food, timber,
+/// wealth, knowledge, metal, oil), a leader of a packet a row:
+/// `tools/recomp/infra_count.py`, `draw_infra_area@00818270` run on each.
+/// run2882's is run2925's packet.
+type Gathered = (&'static str, u8, [(i32, i32); 6]);
+const GATHERERS: [Gathered; 19] = [
+    ("2882", 0, [(0, 0), (4, 4), (0, 0), (0, 0), (0, 0), (0, 0)]),
+    ("2882", 1, [(5, 8), (3, 8), (3, 5), (1, 7), (3, 6), (0, 3)]),
+    ("1164", 0, [(0, 0), (4, 4), (0, 0), (0, 0), (0, 0), (0, 0)]),
+    ("1164", 1, [(5, 8), (3, 8), (3, 5), (1, 7), (3, 6), (0, 3)]),
+    ("1575", 0, [(3, 3), (4, 4), (0, 0), (0, 0), (0, 0), (0, 0)]),
+    ("1575", 1, [(4, 4), (3, 5), (0, 0), (0, 7), (0, 0), (1, 1)]),
+    ("1575", 2, [(1, 4), (3, 4), (0, 1), (0, 7), (0, 6), (2, 2)]),
+    ("1936", 0, [(3, 3), (2, 7), (0, 0), (0, 0), (0, 0), (0, 0)]),
+    ("1936", 1, [(7, 7), (7, 12), (0, 1), (0, 0), (0, 0), (0, 0)]),
+    ("1900", 0, [(3, 3), (7, 7), (0, 0), (0, 0), (0, 0), (0, 0)]),
+    ("1900", 1, [(1, 5), (1, 9), (3, 3), (0, 7), (0, 6), (0, 0)]),
+    ("1923", 0, [(3, 3), (2, 7), (0, 0), (0, 0), (0, 0), (0, 0)]),
+    ("1923", 1, [(7, 7), (7, 12), (0, 1), (0, 0), (0, 0), (0, 0)]),
+    ("1165", 0, [(3, 3), (6, 6), (0, 0), (0, 0), (0, 0), (0, 0)]),
+    ("1165", 1, [(4, 8), (6, 10), (3, 3), (0, 7), (0, 5), (3, 4)]),
+    ("1166", 0, [(1, 1), (6, 6), (0, 0), (0, 0), (0, 0), (0, 0)]),
+    ("1166", 1, [(5, 8), (6, 10), (3, 4), (0, 7), (3, 5), (3, 4)]),
+    ("1416", 0, [(0, 0), (6, 6), (0, 0), (0, 0), (0, 0), (0, 0)]),
+    ("1416", 1, [(6, 8), (5, 12), (3, 4), (0, 7), (1, 8), (3, 5)]),
+];
+
+/// Packets with Citizens on a platform, three each (item 5598): counted, never
+/// pressed on, so the strip and the selection are the harness's own.
+const fn on_platforms(run: &'static str, frame: i64) -> Packet {
+    Packet {
+        run,
+        map: "map-18",
+        frame,
+        selected: None,
+        recording: None,
+        strip: 2,
+        closed: false,
+    }
+}
+
+/// **Every leader's six figures on `p`'s packet are the original's** (item
+/// 5598, §139.1), the driver left standing.
+fn counted(p: &Packet) -> Option<Driver> {
+    let d = stood(p)?;
+    let sim = d.app.world.runner.sim();
+    let rows: Vec<_> = GATHERERS.iter().filter(|r| r.0 == p.run).collect();
+    assert!(rows.len() > 1, "run{}", p.run);
+    for (run, who, theirs) in rows {
+        let ours = sim.gatherers(*who);
+        println!("run{run} {who} ours {ours:?} theirs {theirs:?}");
+        assert_eq!(ours, *theirs, "run{run} {who}");
+    }
+    Some(d)
+}
+
+/// The counts, then the picture against the original's.
+#[test]
+fn the_open_infrastructure_is_counted_and_drawn() {
+    let Some(d) = counted(&RUN2882) else {
+        return;
+    };
+    let art = frame::console_frame(&d.app.world, 0).expect("the art");
+    let strip = &art.caps.as_ref().expect("the strip's art").resources;
+    let figures = frame::cap_figures(&d.app.world, 0, 6).expect("the figures");
+    let rect = strip.rects_of(&figures.goods, 6).infra;
+    println!("the infrastructure's rectangle {rect:?}");
+    if let Some(row) = against_photograph(&d, 6, "run2925-4528", rect) {
+        println!("RUN2925_INFRA: {row:?}");
+        assert_eq!(row, RUN2925_INFRA);
+    }
+}
+
+#[test]
+fn the_gatherers_under_a_city() {
+    counted(&RUN1164);
+}
+
+#[test]
+fn the_gatherers_with_nobody_selected() {
+    counted(&RUN1575);
+}
+
+#[test]
+fn the_gatherers_under_a_citizen() {
+    counted(&RUN1936);
+}
+
+#[test]
+fn the_gatherers_under_a_market() {
+    counted(&RUN1900);
+}
+
+#[test]
+fn the_gatherers_on_russian_platforms() {
+    counted(&on_platforms("1165", 3719));
+}
+
+#[test]
+fn the_gatherers_on_russian_platforms_later() {
+    counted(&on_platforms("1166", 3920));
+}
+
+#[test]
+fn the_gatherers_on_spanish_platforms() {
+    counted(&on_platforms("1416", 4016));
+}
+
+#[test]
+fn the_gatherers_under_a_farm() {
+    counted(&RUN1923);
+}
 
 /// `[pixels, within two levels]` of `flags`' strip over `rect`, against the
 /// photograph `name`.

@@ -1006,6 +1006,69 @@ impl Sim {
             .collect()
     }
 
+    /// **How many gather each good, over how many may** (item 5598,
+    /// `docs/CLIENT_INPUT.md` §139.1), `(count, most)` by `TypeIndex`: the
+    /// figures of the strip's open infrastructure.
+    ///
+    /// The count is `IFaceResources::draw_infra_area@00818270`'s walk of
+    /// `who`'s units, followers of a squad with it: a land caravan is one of
+    /// the wealth's; a worker on the map is its gather order's building's,
+    /// by that building's own type; a worker off the map is the knowledge's
+    /// for a Scholar in a University and the oil's for a Citizen on a
+    /// platform, by lineage, in whatever holds what it rides. The most is
+    /// `LeaderData::gather_slots`, and the wealth's `get_caravan_limit(1)`.
+    pub fn gatherers(&self, who: Player) -> [(i32, i32); crate::economy::RESOURCES] {
+        use crate::ai::ai_load::uflags2::FLAG2_CARAVAN;
+        use crate::cities::build::Ident;
+        use crate::economy::Resource::{Knowledge, Metal, Oil, Timber, Wealth};
+        let mut count = [0; crate::economy::RESOURCES];
+        for u in (0..self.units.len()).filter(|&u| self.units[u].owner == who) {
+            let unit = &self.units[u];
+            let flags = unit.ty.map(|t| &self.tables.unit_types[t].cols);
+            let caravan = flags.is_some_and(|c| c.flag2(FLAG2_CARAVAN));
+            let good = if !unit.open() {
+                None
+            } else if caravan && self.unit_domain_of(u) == Domain::Land {
+                Some(Wealth)
+            } else if !self.is_worker(u) {
+                None
+            } else if unit.on_map {
+                let action = self.action_of(u).map(|i| &unit.orders[i].body);
+                match action {
+                    Some(crate::orders::Body::Gather(g)) => match self.building_ident(g.building) {
+                        Ident::Farm => Some(crate::economy::Resource::Food),
+                        Ident::Woodcutter => Some(Timber),
+                        Ident::Mine => Some(Metal),
+                        Ident::University => Some(Knowledge),
+                        Ident::OilWell | Ident::OilPlatform => Some(Oil),
+                        _ => None,
+                    },
+                    _ => None,
+                }
+            } else {
+                let mut held = unit;
+                while let Some(h) = held.inside_unit {
+                    held = &self.units[h];
+                }
+                let (host, good) = if matches!(unit.type_index, 0x34 | 0x35) {
+                    (Ident::University, Knowledge)
+                } else {
+                    (Ident::OilPlatform, Oil)
+                };
+                held.inside
+                    .filter(|&b| self.building_is(b, host))
+                    .map(|_| good)
+            };
+            if let Some(g) = good {
+                count[g as usize] += 1;
+            }
+        }
+        let slots = self.economy.ledgers.get(who as usize);
+        let mut most = slots.map_or([0; crate::economy::RESOURCES], |l| l.gather_slots);
+        most[Wealth as usize] = self.caravan_limit(who);
+        std::array::from_fn(|g| (count[g], most[g]))
+    }
+
     /// **The map's goods as they stand** (item 4312; `docs/RENDERER.md`
     /// §3.18): `World::goods`, the list `Objects::init_good@00653f30` lays
     /// before the first frame, which `ObjectsOut::draw_good_underlays`

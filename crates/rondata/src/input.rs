@@ -704,6 +704,11 @@ pub fn group_attack(
 /// [`sim::Sim::group_action_siege_attack`]. A group led by a building does
 /// nothing (`action_siege_attack@00706ff0`'s `+0x49`), and is no unit's here.
 ///
+/// **A target whose slot is closed gives no order** (:45-:47, `+8 & 1`; item
+/// 5569, `docs/CLIENT_INPUT.md` §128.5), so the target is a
+/// [`listed_unit`] or a standing building. A negative one enters the action,
+/// which returns at once.
+///
 /// Returns the group's size, as [`group_attack`] does.
 pub fn group_siege_attack(
     built: &mut Built,
@@ -723,7 +728,7 @@ pub fn group_siege_attack(
         return 0;
     }
     let target = i16::try_from(ox).ok().and_then(|o| {
-        unit_numbered(built, whom, o)
+        listed_unit(built, whom, o)
             .map(sim::combat::Obj::Unit)
             .or_else(|| {
                 let b = built.sim.building_by_o(whom as sim::Player, o)?;
@@ -1821,6 +1826,13 @@ impl Stream {
                     done.skip(&it.cmd, "who out of range");
                     return;
                 }
+                // `process_group@0094a0c0` :117: a group under another
+                // leader than the package's leaves the selection and every
+                // table alone (item 5569, `docs/CLIENT_INPUT.md` §128.5).
+                if i32::from(*who) != it.who {
+                    done.skip(&it.cmd, "another slot's group, which the receiver refuses");
+                    return;
+                }
                 if !objects.is_empty() {
                     self.selection[slot] = objects.clone();
                 }
@@ -1830,9 +1842,7 @@ impl Stream {
                 // The package's leader is `info.player[play].who` (item
                 // 4336), the team test here as in
                 // [`Stream::selected_units`].
-                if i32::from(*who) == it.who
-                    && let Ok(play) = i8::try_from(it.play)
-                {
+                if let Ok(play) = i8::try_from(it.play) {
                     let player = *who as sim::Player;
                     if objects.is_empty() {
                         // The short form re-adds only what passes the uid
@@ -2886,12 +2896,11 @@ mod tests {
     /// pass of 2026-11-30, DECISIONS 166 §3; `docs/GROUPS.md` §6.1, parked
     /// 4880b). `process_group@0094a0c0` leaves the selection and every
     /// table alone on a package whose `group` names a leader other than its
-    /// player's (listing `94a1f3`–`94a20b`); [`Stream::one`] writes
-    /// `selection[slot]` before that test. The rule's reach is every such
-    /// command on disk, over the recordings the corpus reads and the files
-    /// minted and held out under `~/ron-golden/recordings`: none. A file
-    /// that arrives with one turns this red, and that is the day the
-    /// selection write moves under the test.
+    /// player's (listing `94a1f3`–`94a20b`), and [`Stream::one`] returns
+    /// there too since item 5569, whose J on another slot's building is the
+    /// one press of ours that writes such a `group`. The rule's reach is
+    /// every such command on disk, over the recordings the corpus reads and
+    /// the files minted and held out under `~/ron-golden/recordings`: none.
     /// The orders of frame `f` make state `f + 1`: one on the parted state
     /// is not before it, a paused frame's packages are all told, and the
     /// camera's are no orders.
