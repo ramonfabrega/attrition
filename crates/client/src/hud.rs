@@ -305,10 +305,13 @@ impl Cell {
             return None;
         }
         // Item 5608: a queue's or a garrison's button.
-        use crate::frame::buttons::{OPTION_EJECT, OPTION_INFINITE, OPTION_QUEUE};
+        use crate::frame::buttons::{OPTION_EJECT, OPTION_INFINITE, OPTION_OBJECT, OPTION_QUEUE};
         match s.option {
             OPTION_QUEUE if s.ty < 0 => return Some(Event::Unqueue(s.grid.0)),
             OPTION_INFINITE if s.ty < 0 => return Some(Event::Infinite),
+            OPTION_OBJECT if s.ty < 0 => {
+                return i16::try_from(s.grid.0).ok().map(Event::DisbandSite);
+            }
             OPTION_EJECT if s.ty < 0 => {
                 return usize::try_from(s.grid.0).ok().map(Event::ComeOut);
             }

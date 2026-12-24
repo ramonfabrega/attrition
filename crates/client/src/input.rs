@@ -1389,6 +1389,11 @@ pub enum Event {
     /// keys held at the press: shift `QUEUE_LAST`, else alt `QUEUE_FIRST`,
     /// else `QUEUE_NEW`.
     Form(i32),
+    /// A press on the progress button of the seat's site of this object
+    /// number, under the site or its builder (item 5618,
+    /// `docs/CLIENT_INPUT.md` §140.6): `group` of the site alone and
+    /// `disband(0)`.
+    DisbandSite(i16),
     /// The disband button's press and Delete's (item 4287,
     /// `docs/CLIENT_INPUT.md` §29), `all` 0, `Options::exec@007188c0` case
     /// `0xf`; and ctrl Delete's (item 5506, §113), `all` 1, case `0x10`:
@@ -7021,6 +7026,7 @@ impl Input {
             | Event::StanceTo(_)
             | Event::Form(_)
             | Event::Disband { .. }
+            | Event::DisbandSite(_)
             | Event::AutoExplore
             | Event::Halt
             | Event::Alarm
@@ -7498,6 +7504,30 @@ impl Input {
                 }
                 let cmd = Command::Disband { all };
                 Some((frame, play, vec![self.group(view.scene), cmd]))
+            }
+            Event::DisbandSite(o) => {
+                // `GroupOut::issue_disband@0070a470` on a group of the site,
+                // `validate_disband`'s refusals first, as [`Event::Disband`].
+                if self.line.is_some() {
+                    return None;
+                }
+                if let Some(sim) = view.sim {
+                    let b = sim.building_by_o(self.player, o)?;
+                    if sim.disband_refused(&[b]) || sim.city_disband_refused(b) {
+                        return None;
+                    }
+                }
+                let id = ObjId {
+                    who: self.player,
+                    o,
+                };
+                let objects = vec![(o, uid_of(view.scene, id))];
+                let group = self.sent.add_group(self.player as i8, objects);
+                Some((
+                    frame,
+                    play,
+                    vec![group, Command::Disband { all: DISBAND_ONE }],
+                ))
             }
             Event::AutoExplore => {
                 // `do_auto_explore(−1)`: a selection that `can_activate`,

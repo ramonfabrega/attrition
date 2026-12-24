@@ -879,7 +879,10 @@ impl MinimapFrame {
             }
             // Item 4975: `draw_build_text`'s note, in `text`.
             if let (Some(face), Some(note)) = (&self.note_face, &p.note) {
-                selected::write_note(&mut t, face, local(moved(l.text)), note);
+                // A wrapped progress line pushes its top (item 5618).
+                let mut r = local(moved(l.text));
+                r.1 += p.progress.as_ref().map_or(0, |p| self.progress_wrap(p));
+                selected::write_note(&mut t, face, r, note);
             }
         }
         Some((t, c))
@@ -1497,7 +1500,9 @@ pub fn selected_panel(
         disband: o.who == world.console
             && b.and_then(|b| b.ty)
                 .is_some_and(|t| slots::disbands(sim, t)),
-        note: b.and_then(|b| {
+        // Item 5618: beside a progress line `on_redraw@00826420` writes it
+        // only while no button is laid past the queue's head (`mixed_queue`).
+        note: b.filter(|b| b.queue.items.len() < 2).and_then(|b| {
             build_note(
                 sim,
                 world.console,
@@ -1715,7 +1720,9 @@ fn unit_panel(world: &crate::world::World, o: &sim::observe::ObjId) -> Option<se
         group: Vec::new(),
         disband: false,
         note: None,
-        progress: None,
+        // Item 5618: the site it is at work on.
+        progress: buttons::site(sim, world.console, o)
+            .and_then(|b| build_progress(sim, world.console, &world.names, &sim.buildings[b])),
     })
 }
 
