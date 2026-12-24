@@ -176,8 +176,9 @@ REPLAYED = {'NINETEENTH_SCORES': (residue_rows(0), range(2258, 2266)),
 # untaken row; a battery leaves when its eight are taken. None since the pass of 2026-12-22
 # took the thirty-seventh's and the thirty-eighth's sixteen (run2850 to run2865), until item
 # 5531 declared the thirty-ninth (run2890 to run2897), and none again since the pass of
-# 2026-12-23 took its eight, until item 5594 declared the fortieth (run2929 to run2936).
-UNTAKEN = ('FORTIETH_SCORES',)
+# 2026-12-23 took its eight, until item 5594 declared the fortieth (run2929 to run2936),
+# and none again since the pass of 2026-12-24 took those.
+UNTAKEN = ()
 # How a table outside `held_out.rs` spells the types: by path.
 QUAL = r'(?:super::held_out::)?'
 LINES = ('units', 'builds', 'walls', 'ammo', 'deaths', 'groups', 'guys', 'leaders', 'cities',
