@@ -265,6 +265,59 @@ fn a_stealth_unit_is_hidden_until_a_detector_s_disc_covers_it() {
     assert!(sim.danger_unit_is_seen(s, 1), "seen through it");
 }
 
+/// **The detector's bit is the birth type's, and an upgrade does not ask**
+/// (item 5614, `docs/RECGAME.md` §252): `Object::init@00647750:39` alone
+/// raises `flags & 0x40`, and `Unit::set_type@00612fa0` leaves the byte. A
+/// Submarine a dock makes is a detector; one a Heavy Fireship became is
+/// none, nor after its next upgrade, and it lights no `seen3`. A detector
+/// that becomes a plain type keeps the bit. A bribe's copy is a fresh
+/// `Object::init` of the type it has (`Unit::swap_team@006118d0:59`), and
+/// has it. Red with the bit read off the type.
+#[test]
+fn an_upgrade_leaves_the_detector_bit_and_a_birth_asks_the_type() {
+    let (mut sim, _city, _barracks) = fx();
+    let mk = |sim: &mut Sim, obj: u32| {
+        let mut ty = crate::UnitType::default();
+        ty.combat.obj_masks = obj;
+        sim.add_unit_type(ty)
+    };
+    let fireship = mk(&mut sim, 0);
+    let submarine = mk(&mut sim, crate::combat::mask::DETECT);
+    let attack_submarine = mk(&mut sim, crate::combat::mask::DETECT);
+    let at = tile_pos(8 * 4 + 1, 8 * 4 + 1);
+    let t = at.tile();
+    let bit = |sim: &Sim, u: usize| sim.unit_flags_byte(u) & 0x40 != 0;
+    assert!(sim.world.set_fog(vec![0; 32 * 32]), "a 16 x 16 world's fog");
+    let lights = |sim: &mut Sim, u: usize| {
+        sim.world.clear_seen();
+        sim.units[u].on_map = true;
+        sim.units[u].mylos = 6;
+        sim.units[u].health = 10;
+        sim.update_seen(u, false);
+        let seen = sim.world.seen(t.x >> 1, t.y >> 1);
+        assert_eq!(seen.map(|s| s & 1), Some(1), "its disc is lit");
+        sim.world.seen3(t.x >> 1, t.y >> 1) & 1 != 0
+    };
+
+    let made = sim.init_unit(0, submarine, at);
+    assert!(bit(&sim, made) && lights(&mut sim, made), "a dock's own");
+
+    let upgraded = sim.init_unit(0, fireship, at);
+    assert!(!bit(&sim, upgraded), "a Heavy Fireship");
+    for ty in [submarine, attack_submarine] {
+        sim.unit_set_type(upgraded, ty);
+        assert_eq!(sim.units[upgraded].ty, Some(ty));
+        assert!(!bit(&sim, upgraded), "an upgrade does not ask");
+        assert!(!lights(&mut sim, upgraded), "and lights no seen3");
+    }
+
+    sim.unit_set_type(made, fireship);
+    assert!(bit(&sim, made) && lights(&mut sim, made), "nor clears it");
+
+    let copy = sim.unit_swap_team(upgraded, 1).expect("a copy");
+    assert!(bit(&sim, copy), "a swap's copy is born of the type");
+}
+
 /// **A `DETECT` building lights `seen3` over its whole disc** (item 4480,
 /// `docs/VISION.md` §4): `Wall::init@0063e9b0` runs `Object::init@00647750`,
 /// whose `has_objmask(0x2000000)` (`BuildData::has_objmask@0062e210`, the

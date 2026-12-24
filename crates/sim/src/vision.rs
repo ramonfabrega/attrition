@@ -642,13 +642,10 @@ impl Sim {
         if !ring_pass && self.units[u].visible != 0 {
             self.update_local_seen_unit(u);
         }
-        // `Object::init@00647750` sets `ObjectData` flag `0x40` for a type
-        // with the `DETECT` objmask (`Z`); `update_seen` then lights `seen3`
+        // The detector's flag `0x40` ([`Sim::unit_detects`]): `update_seen` lights `seen3`
         // over the whole range it writes (the cutoff is the range's end
         // below radius 32, `docs/VISION.md` §4).
-        let detect = self.units[u].ty.is_some_and(|t| {
-            self.tables.unit_types[t].combat.obj_masks & crate::combat::mask::DETECT != 0
-        });
+        let detect = self.unit_detects(u);
         // **A detector's ring pass at radius 32 lights nothing** (`651d91`–`651dac`): the
         // `seen3` cutoff test clamps `r` to `0x1f` *in place* (`cmpl $0x20; cmovge`, stored back
         // to the local the range's end is read from), so the ring's last slice `[ring_radius[31],

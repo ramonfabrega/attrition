@@ -55649,3 +55649,12 @@ The driver's ranges take for the row's next leaf, on lane 5612's report, before 
 - In place, `~/ron-golden/run2951/map-15/`: `gamelog_p.txt`, 5,071 bytes, SHA-256 `ffd3376137463674cfd10efa8ca2254732ebfc439cee79223fd5054bd54be769`; `rontrace.ranges`, 791,148,616 bytes in 1 piece(s); `rontrace.log`, 96,636,352 bytes.
 
 **What it holds**: the leaf, for item 5627. **Printed** (`print_ranges`, on item 5612's build of 15:28, states 8,946 to 9,199): 8,949 agrees; from 8,950 one path point of `3/52` parts, on `units` alone, `path[0]` ours (54744, 25224), the original's (54758, 25241), and nothing joins it.
+
+## run2952 — the fortieth, row 2039: every line's ranges from 10,097, to 10,351, fast (2026-12-24, the driver)
+
+The driver's ranges take for the row's next leaf, on lane 5614's report, before it landed. The file: `~/ron-golden/recordings/item5594-row2039-24000.rcx`, 68,255 bytes, SHA-256 `4608caa8a9601f53cb8476f1064355aa8369e5df16e0e2cc080a8af1f2ecb506`. The take: by `tools/pass_takes.sh`, on the pool, `--end-frame 10351`, the defines `RON_CHECKSUMS`, `RON_RANGES`, `RNG_MASK=0xfff`, `RNG_FROM=10097`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 16:31:46 −05:00, exited 16:34:22 (156 s launch to exit, 66.5 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 10,352 frames, last frame 10,351, `ended_early` false. Map 20. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- **Against its file's other takes** (`takes_agree.py --of`): against run2936, 10352 frames shared, to 10350: agree on every one; against run2947, 9410 frames shared, to 9408: agree on every one.
+- In place, `~/ron-golden/run2952/map-20/`: `gamelog_p.txt`, 5,074 bytes, SHA-256 `67d522ba094c2247425b8079f1ec2f0528a6701d67e434c5928e96fffec80fe8`; `rontrace.ranges`, 743,958,208 bytes in 1 piece(s); `rontrace.log`, 104,623,264 bytes.
+
+**What it holds**: the leaf, for item 5628. **Printed** (`print_ranges`, on item 5614's tree at 16:15, before its fix, states 10,097 to 10,350; the `units` and `world` ranges it names are that item's own bit): `groups` record 7 parts from 10,101 to 10,220 by `form` alone, ours 0, the original's -1.
