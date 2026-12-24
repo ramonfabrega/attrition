@@ -3854,6 +3854,40 @@ fn a_computer_s_squad_members_come_out_with_their_own_orders() {
     }
 }
 
+/// **A computer's Citizen trained during the setup keeps the point it was
+/// born on as its orders' place** (item 5611, `docs/START.md` §2.1):
+/// `come_out`'s wipe spares the Citizen (`0x32`), and the EXIT whose
+/// `update_action` rewrites `orders_x/y` waits for a frame past 0
+/// (`619ff2`). One frame on, the same Citizen holds its new place; and a
+/// type the wipe takes holds it on the setup's frame too.
+#[test]
+fn a_citizen_trained_at_the_setup_keeps_its_birth_point_as_its_orders_place() {
+    let mut sim = world_sim();
+    let t = install_types(&mut sim);
+    let _ = city_at(&mut sim, &t, 0, 32, 32);
+    let mut lone = hoplite_type(t.barracks);
+    lone.combat.block_radius = 48;
+    lone.type_index = 0x32;
+    let citizen = sim.add_unit_type(lone.clone());
+    lone.type_index = 0x52;
+    let soldier = sim.add_unit_type(lone);
+    let b = sim.place_building(0, t.barracks, tile_pos(40, 40)).unwrap();
+    finish(&mut sim, b);
+    sim.cities.nation[0].human = false;
+    let born = {
+        let u = sim.init_unit(0, citizen, sim.buildings[b].pos);
+        sim.units[u].pos
+    };
+    for (frame, ty, stale) in [(0, citizen, true), (1, citizen, false), (0, soldier, false)] {
+        sim.frame = frame;
+        let u = sim.build_train(b, ty).unit;
+        let u = &sim.units[u];
+        assert_ne!(u.pos, born, "it walked out");
+        let want = if stale { born } else { u.pos };
+        assert_eq!(u.orders_pos, want, "frame {frame}, type {ty}");
+    }
+}
+
 /// **`come_out`'s push** (`618900`..`6189aa`, item 882, `docs/GOLDEN.md`
 /// §33): a trained squad — the captain out of a building, its type's
 /// `uber_size` over 1 — is `Group::add`ed and `push_group(who, g, 1)`ed,

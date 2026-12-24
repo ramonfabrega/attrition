@@ -21286,6 +21286,51 @@ pub(crate) mod tests {
         );
     }
 
+    /// **Row 2034's Citizen trained during the setup keeps its birth point as
+    /// its orders' place** (item 5611, `docs/START.md` §2.1): `1/15`,
+    /// out of the capital at (56952, 24888), holds `orders_y` 23928 on state
+    /// 0. Every line of run2948's ranges from state 0: red with `come_out`'s
+    /// `update_action` asked on frame 0, at 24888.
+    #[test]
+    fn row_2034_s_setup_citizen_keeps_its_birth_point_on_run2948_s_ranges() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let home = std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default());
+        let (Some(rcx), _) = paths(&super::super::held_fortieth::FORTIETH, 2) else {
+            eprintln!("skipping: row 2034's recording is missing");
+            return;
+        };
+        let Some(ranges) =
+            crate::testenv::experiment(&home.join("ron-golden/run2948/map-21"), "rontrace.ranges")
+        else {
+            eprintln!("skipping: run2948's ranges record is missing");
+            return;
+        };
+        let mut said = Vec::new();
+        let window = crate::checksum::playback::Window {
+            lo: 0,
+            hi: 32,
+            record: None,
+            all: false,
+        };
+        let differing = crate::checksum::playback::print_ranges(
+            inst.root(),
+            &rcx,
+            &ranges,
+            &window,
+            &mut |line| said.push(line),
+        )
+        .expect("the window is walked");
+        assert_eq!(differing, 0, "{said:#?}");
+        assert!(
+            !said
+                .iter()
+                .any(|l| l.contains("holds no set") || l.contains("overflowed")),
+            "a state of the window has no set"
+        );
+    }
+
     /// Game `k`'s units line on `state`, ours against the ranges take
     /// `run`'s, every range byte for byte; returns theirs' range `range`.
     fn units_ranges_agree(k: usize, run: &str, state: i64, range: usize) -> Option<Vec<u8>> {
