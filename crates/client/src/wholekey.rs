@@ -167,7 +167,7 @@ pub const STAT_STEPS: [(usize, i32, bool); 2] = [(119, 0x7b, true), (120, 0x1_00
 pub fn stat_step(page: u32, hidden: bool, forward: bool) -> (u32, bool) {
     match (forward, hidden) {
         (true, true) => (0, false),
-        (true, false) => ((page + 1) % 9, (page + 1) % 9 == 0),
+        (true, false) => ((page + 1) % 9, page == 8),
         (false, true) => (8, false),
         (false, false) => (page.checked_sub(1).unwrap_or(8), page == 0),
     }
