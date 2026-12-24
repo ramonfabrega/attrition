@@ -21835,6 +21835,11 @@ pub(crate) mod tests {
     /// rows. This reads the file's text, which no feature hides: each
     /// battery of [`BATTERIES`] is walked by its own test and has its row
     /// in the fallback's pins. Seen red with the eighth's test removed.
+    ///
+    /// **The orders rule's files are walked beside them** (the pass of
+    /// 2026-12-24): run2866's and run2877's stood outside the table, which
+    /// is where two hooks noted as entered by no game were entered. Seen red
+    /// before `held_seams` walked them.
     #[test]
     fn every_battery_has_its_seam_walk() {
         let src = include_str!("held_seams.rs");
@@ -21858,6 +21863,12 @@ pub(crate) mod tests {
                 b.label
             );
         }
+        assert!(
+            src.contains("count_orders(&RULE_FILES, \"orders\")")
+                && packed.contains("(\"orders\",&["),
+            "`diff/held_seams.rs` does not walk `held_orders::RULE_FILES`: the pass's seam table \
+             would not list what the files with a person's orders enter"
+        );
     }
 
     /// **The residues in the order the batteries first took them**

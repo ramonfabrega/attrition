@@ -2016,8 +2016,14 @@ fn a_dead_listed_address_is_cited_only_where_pinned() {
 /// `REPUBLIC_3`, the bonus `rondata::rules_section::GOVERNMENT_BONUSES`
 /// names and `bonuses` builds for the window's recording (`docs/RECGAME.md`
 /// §16.2), equal on every finished recording on disk.
+///
+/// **`ids::name::ASKED` lowered two** (the pass of 2026-12-24). AI 10 → 9
+/// is honest: `0x26a`, Institutional Research, ends the knowledge line of
+/// `research_techs`. TECH 3 → 2 is not a build: `0x26d` there is the
+/// government pair's `((t − 0x26f) ^ 1) + 0x26d`, read as built from Cold
+/// Casting's index.
 const UNBUILT: &[(&str, usize)] = &[
-    ("AI.md", 10),
+    ("AI.md", 9),
     ("ANIM.md", 2),
     ("ARMY.md", 5),
     ("ATTRITION.md", 1),
@@ -2041,7 +2047,7 @@ const UNBUILT: &[(&str, usize)] = &[
     ("PRODUCTION.md", 2),
     ("ROADS.md", 1),
     ("SCOUT.md", 1),
-    ("TECH.md", 3),
+    ("TECH.md", 2),
     ("TRANSPORT.md", 3),
 ];
 

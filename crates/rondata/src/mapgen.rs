@@ -531,7 +531,7 @@ pub(crate) fn good_footprints(root: &Path) -> Option<Vec<Footprint>> {
 
 /// The ages from Gunpowder on: a good whose `PREQ0` names one is a late
 /// good (`ObjectTypeData::get_age` ≥ 3, `ResourceDivvyPool::add_good`).
-const LATE_AGES: [&str; 5] = [
+pub(crate) const LATE_AGES: [&str; 5] = [
     "Gunpowder Age",
     "Enlightenment Age",
     "Industrial Age",

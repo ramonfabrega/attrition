@@ -19,6 +19,10 @@
 //! the pass of 2026-11-23 ran this unset and wrote the tip's tables over the
 //! item's.
 //!
+//! **The orders rule's two files are walked too** (`count_orders`; the pass
+//! of 2026-12-24): run2866's and run2877's, in no battery, so the table read
+//! nothing of what a person's orders alone enter.
+//!
 //! **No gate builds the feature, so nothing here is held between passes.**
 //! Eighteen landings after it landed the fallback's pin read 21 where the
 //! tip fired 16, and the same run named row 133's first parting:
@@ -28,6 +32,7 @@
 use crate::diff::held_eighteenth::EIGHTEENTH;
 use crate::diff::held_fortieth::FORTIETH;
 use crate::diff::held_nineteenth::NINETEENTH;
+use crate::diff::held_orders::RULE_FILES;
 use crate::diff::held_out::tests::paths;
 use crate::diff::held_out::{
     Battery, EIGHTH, ELEVENTH, FIFTEENTH, FIFTH, FIRST, FOURTEENTH, FOURTH, NINTH, SECOND, SEVENTH,
@@ -88,29 +93,48 @@ fn walk_battery(b: &Battery) -> Option<Vec<Walk>> {
             continue;
         };
         let until = b.scores[k].as_ref().and_then(|p| p.last);
-        sim::core::seam::start();
-        let score = crate::checksum::playback::compare_until(inst.root(), &rcx, &take, until);
-        let entered = sim::core::seam::take();
-        let score = score.unwrap_or_else(|e| panic!("row {} run{}: {e}", held.row, b.run_of(k)));
-        let earliest = score.first.iter().flatten().map(|f| f.0).min();
-        let first = earliest.map(|s| {
-            let lines = crate::checksum::CHECKSUM_LINES
-                .iter()
-                .zip(&score.first)
-                .filter(|(_, f)| f.is_some_and(|f| f.0 == s))
-                .map(|(l, _)| l.0)
-                .collect();
-            (s, lines)
-        });
-        out.push(Walk {
-            row: held.row,
-            run: b.run_of(k),
-            states: score.states,
-            first,
-            entered,
-        });
+        out.push(walk_game(
+            inst.root(),
+            held.row,
+            b.run_of(k),
+            &rcx,
+            &take,
+            until,
+        ));
     }
     Some(out)
+}
+
+/// One game played to `until` with the hooks counting.
+fn walk_game(
+    root: &std::path::Path,
+    row: usize,
+    run: usize,
+    rcx: &std::path::Path,
+    take: &std::path::Path,
+    until: Option<i32>,
+) -> Walk {
+    sim::core::seam::start();
+    let score = crate::checksum::playback::compare_until(root, rcx, take, until);
+    let entered = sim::core::seam::take();
+    let score = score.unwrap_or_else(|e| panic!("row {row} run{run}: {e}"));
+    let earliest = score.first.iter().flatten().map(|f| f.0).min();
+    let first = earliest.map(|s| {
+        let lines = crate::checksum::CHECKSUM_LINES
+            .iter()
+            .zip(&score.first)
+            .filter(|(_, f)| f.is_some_and(|f| f.0 == s))
+            .map(|(l, _)| l.0)
+            .collect();
+        (s, lines)
+    });
+    Walk {
+        row,
+        run,
+        states: score.states,
+        first,
+        entered,
+    }
 }
 
 /// The table: per game, its first parting, then each hook by first state,
@@ -149,7 +173,35 @@ fn table(label: &str, walks: &[Walk]) -> String {
 
 fn count_battery(b: &Battery, file: &str) -> Option<Vec<Walk>> {
     let walks = walk_battery(b)?;
-    let text = table(b.label, &walks);
+    write_table(b.label, file, &walks);
+    Some(walks)
+}
+
+/// The files of the human who gives every order (`held_orders`), which are
+/// in no battery: each walked to its end as a row is, its run number
+/// standing for the row it has not. A file or a take missing writes no
+/// table, so `tools/seam_table.py` names `orders` as not walked.
+fn count_orders(files: &[(usize, &str)], file: &str) -> Option<Vec<Walk>> {
+    let inst = crate::testenv::install()?;
+    let golden =
+        std::path::PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join("ron-golden");
+    let mut walks = Vec::new();
+    for &(run, name) in files {
+        let rcx = crate::testenv::experiment(&golden.join("recordings"), name);
+        let take = crate::testenv::experiment(&golden, &format!("run{run}/map-7/rontrace.log"));
+        let (Some(rcx), Some(take)) = (rcx, take) else {
+            eprintln!("skipping the orders files: no {name} or no run{run} take");
+            return None;
+        };
+        walks.push(walk_game(inst.root(), run, run, &rcx, &take, None));
+    }
+    write_table("The orders files", file, &walks);
+    Some(walks)
+}
+
+/// Prints a table and writes it to `$RON_SEAMS_DIR/seams-<file>.txt`.
+fn write_table(label: &str, file: &str, walks: &[Walk]) {
+    let text = table(label, walks);
     eprintln!("{text}");
     let dir = std::env::var_os("RON_SEAMS_DIR")
         .map(std::path::PathBuf::from)
@@ -160,7 +212,6 @@ fn count_battery(b: &Battery, file: &str) -> Option<Vec<Walk>> {
     if std::fs::create_dir_all(&dir).is_ok() {
         let _ = std::fs::write(dir.join(format!("seams-{file}.txt")), &text);
     }
-    Some(walks)
 }
 
 /// How often a battery's walks entered `hook`, per row that entered it.
@@ -324,7 +375,7 @@ fn hook_rows(walks: &[Walk], hook: &str) -> Vec<(usize, u64)> {
 /// `CHAR_ATTACKWALK` keys, node 0, the last of its family parked 5007b;
 /// run2906's packet stores all eight, and their `pivot::RELEASES` rows
 /// agree with the original on every cell.
-const FALLBACK: [(&str, &[(usize, u64)]); 40] = [
+const FALLBACK: [(&str, &[(usize, u64)]); 41] = [
     ("first", &[]),
     ("second", &[]),
     ("third", &[]),
@@ -365,6 +416,7 @@ const FALLBACK: [(&str, &[(usize, u64)]); 40] = [
     ("thirty-eighth", &[]),
     ("thirty-ninth", &[]),
     ("fortieth", &[]),
+    ("orders", &[]),
 ];
 
 /// The batteries whose walks bear a turret from a piece with no node, each
@@ -744,5 +796,14 @@ fn the_thirty_ninth_held_out_walks_list_the_seams_they_enter() {
 fn the_fortieth_held_out_walks_list_the_seams_they_enter() {
     if let Some(w) = count_battery(&FORTIETH, "fortieth") {
         seams_as_pinned("fortieth", &w);
+    }
+}
+
+/// The orders rule's two files, `held_orders::RULE_FILES` (the pass of
+/// 2026-12-24).
+#[test]
+fn the_orders_files_walks_list_the_seams_they_enter() {
+    if let Some(w) = count_orders(&RULE_FILES, "orders") {
+        seams_as_pinned("orders", &w);
     }
 }

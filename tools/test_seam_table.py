@@ -57,6 +57,12 @@ class Missing(unittest.TestCase):
         self.assertEqual(seam_table.walked(source), ['twenty-first', 'first'])
         self.assertIn('thirty-ninth', seam_table.walked(seam_table.SOURCE.read_text()))
 
+    def test_the_orders_files_are_a_walk_too(self):
+        # The pass of 2026-12-24: the two games with a person's orders are in
+        # no battery, so a missing file of theirs has its own spelling.
+        self.assertEqual(seam_table.walked('count_orders(&RULE_FILES, "orders")'), ['orders'])
+        self.assertIn('orders', seam_table.walked(seam_table.SOURCE.read_text()))
+
 
 if __name__ == '__main__':
     unittest.main()

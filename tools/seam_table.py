@@ -27,7 +27,8 @@ HOOK = re.compile(r'^\s+([<=>])\s+(\d+)\s+(\d+)\s+(\S+)$')
 REACH = 100
 SOURCE = Path(__file__).resolve().parents[1] / 'crates/rondata/src/diff/held_seams.rs'
 # `[\w-]+`: the twenty-first on are hyphenated, and `\w+` read 21 of 39.
-WALKED = re.compile(r'count_battery\(&\w+, "([\w-]+)"\)')
+# `count_orders`: the orders rule's files, which are in no battery.
+WALKED = re.compile(r'count_(?:battery|orders)\(&\w+, "([\w-]+)"\)')
 
 
 def walked(source):

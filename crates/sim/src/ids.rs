@@ -570,3 +570,131 @@ pub mod scale {
     /// One in 8.8 fixed point.
     pub const ONE_8_8: i32 = 256;
 }
+
+/// **Every type the simulation asks the tree for by a name** (the pass of
+/// 2026-12-24). A lookup by a literal that finds nothing answers `None` or
+/// `false` in every game and says so nowhere: "Global Government",
+/// "Mechanized Infantry" and "ICBM" each stood that way for months.
+///
+/// A site cannot write its own literal: [`name::Name`]'s fields are private, so the
+/// only names there are to ask by are the ones [`name::ASKED`] lists, and
+/// `rondata`'s `every_name_the_simulation_asks_is_the_shipped_type_s` holds
+/// each to the install's record **and to its `TypeIndex`**, which a name that
+/// resolves to another rung fails too. A comparison with a type's `name`
+/// written round this list is red in `every_lookup_by_name_is_declared`
+/// unless the lines above it say `by name:` and why its miss is right.
+pub mod name {
+    /// The table a name is asked of.
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    pub enum Of {
+        Unit,
+        Tech,
+    }
+
+    /// A type asked for by its shipped `<NAME>`, beside its `TypeIndex`.
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    pub struct Name {
+        of: Of,
+        text: &'static str,
+        index: crate::tech::TypeId,
+    }
+
+    impl Name {
+        pub const fn of(self) -> Of {
+            self.of
+        }
+        pub const fn text(self) -> &'static str {
+            self.text
+        }
+        /// The `TypeIndex` the original's constant names.
+        pub const fn index(self) -> crate::tech::TypeId {
+            self.index
+        }
+    }
+
+    macro_rules! asked {
+        ($($id:ident = $of:ident $text:literal $index:literal;)*) => {
+            $(pub const $id: Name = Name { of: Of::$of, text: $text, index: $index };)*
+            /// Every name above; the macro leaves none out.
+            pub const ASKED: &[Name] = &[$($id),*];
+        };
+    }
+
+    asked! {
+        SPY = Unit "Spy" 0x3a;
+        SCOUT = Unit "Scout" 0x45;
+        ANTI_AIRCRAFT_GUN = Unit "Anti-Aircraft Gun" 0x119;
+        BOMBER = Unit "Bomber" 0x130;
+        CRUISE_MISSILE = Unit "Cruise Missile" 0x13a;
+        FISHERMEN = Unit "Fishermen" 0x13d;
+        MERCHANT_FLEET = Unit "Merchant Fleet" 0x13e;
+        FIRESHIP = Unit "Fireship" 0x150;
+        AIRCRAFT_CARRIER = Unit "Aircraft Carrier" 0x15f;
+        MISSILE_SHIELD = Tech "Missile Shield" 0x243;
+        TAXATION = Tech "Taxation" 0x24d;
+        VASSALAGE = Tech "Vassalage" 0x24e;
+        SOCIAL_CONTRACT = Tech "Social Contract" 0x24f;
+        INCOME_TAX = Tech "Income Tax" 0x250;
+        CARPENTRY = Tech "Carpentry" 0x261;
+        LOGGING_INDUSTRY = Tech "Logging Industry" 0x262;
+        PAPERMILL = Tech "Papermill" 0x263;
+        AGRICULTURE = Tech "Agriculture" 0x264;
+        CROP_ROTATION = Tech "Crop Rotation" 0x265;
+        FOOD_INDUSTRY = Tech "Food Industry" 0x266;
+        LITERACY = Tech "Literacy" 0x267;
+        PRINTING_PRESS = Tech "Printing Press" 0x268;
+        SCIENTIFIC_METHOD = Tech "Scientific Method" 0x269;
+        INSTITUTIONAL_RESEARCH = Tech "Institutional Research" 0x26a;
+        METAL_ALLOYS = Tech "Metal Alloys" 0x26c;
+        COLD_CASTING = Tech "Cold Casting" 0x26d;
+        STEEL = Tech "Steel" 0x26e;
+    }
+
+    /// **No lookup by a type's name stands outside [`ASKED`] in silence.**
+    /// Reads the crate's production source for a `.name` compared with
+    /// anything; each hit must have `by name:` and its reason in the four
+    /// lines above it. It cannot see a name bound to a local first.
+    #[cfg(test)]
+    #[test]
+    fn every_lookup_by_name_is_declared() {
+        use crate::no_float::{code_only, source_files, without_test_modules};
+        fn undeclared(text: &str) -> Vec<usize> {
+            let code = without_test_modules(&code_only(text));
+            let lines: Vec<&str> = text.lines().collect();
+            code.match_indices(".name")
+                .filter(|(at, m)| {
+                    let rest = code[at + m.len()..].trim_start();
+                    [".eq_ignore_ascii_case(", ".as_str()", "==", "!="]
+                        .iter()
+                        .any(|c| rest.starts_with(c))
+                })
+                .map(|(at, _)| code[..at].matches('\n').count())
+                .filter(|&l| {
+                    !lines[l.saturating_sub(4)..=l]
+                        .iter()
+                        .any(|x| x.contains("by name:"))
+                })
+                .map(|l| l + 1)
+                .collect()
+        }
+        let bare =
+            "fn f(d: &D) -> bool {\n    d.name\n        .eq_ignore_ascii_case(\"ICBM\")\n}\n";
+        assert_eq!(undeclared(bare), [2], "the scan sees a split lookup");
+        let said = format!("// by name: a script's own word.\n{bare}");
+        assert_eq!(undeclared(&said), [] as [usize; 0]);
+        let hits: Vec<String> = source_files()
+            .into_iter()
+            .filter(|(_, test, _)| !test)
+            .flat_map(|(file, _, text)| {
+                undeclared(&text)
+                    .into_iter()
+                    .map(move |l| format!("{file}:{l}"))
+            })
+            .collect();
+        assert!(
+            hits.is_empty(),
+            "a type's name compared outside `ids::name::ASKED`, whose miss nothing would report: \
+             {hits:?}; ask by a `Name`, or write `by name:` and why above it"
+        );
+    }
+}
