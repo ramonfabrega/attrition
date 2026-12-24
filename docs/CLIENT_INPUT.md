@@ -13994,6 +13994,7 @@ cleared it is not entered; with `ox` −1 it is entered and calls neither.
 | the alt click through the window, of 10 | 8 | 10 |
 | J through the window, of 5 | 4 | 5 |
 | the escort's guard on a closed target | given | none |
+| the kinds minted that act in the simulation (`driven::effects`) | 48 of 52 | 49 of 53 |
 
 `input::tests::the_alt_right_press_against_the_original_s_packet` and `driven::press::alt_siege`. The window's click presses a
 Citizen of the stage's; its seen rows are the run's on 0/5 with the target's number written over.

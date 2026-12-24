@@ -1002,6 +1002,8 @@ pub const MINTS: &[&str] = &[
     "eject_all",
     "scramble",
     "stop_spell",
+    // The alt right click with siege (item 5569, §128.5).
+    "siege_attack",
 ];
 
 /// **The auto-explore button's mask and set** (item 4288,
