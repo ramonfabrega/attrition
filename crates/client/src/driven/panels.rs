@@ -260,3 +260,56 @@ fn a_library_has_no_infinite_button() {
         assert!(!has(record(LIBRARY)), "a Library, closed {closed}");
     }
 }
+
+/// A Farm's `TypeIndex`.
+const FARM: i32 = 0x1a1;
+
+/// **The progress line's verb** (item 5618, `update_progress@00824d20`): the
+/// reader's rows, each written by the original for that head: `Creating` for
+/// a unit type the leader has, `Researching` for one not had, a building's
+/// and a technology's, and a disband's bare name.
+#[test]
+fn the_progress_line_s_verb_is_the_original_s() {
+    use rondata::load::{BASE_BUILDTYPES, BASE_TECHTYPES, BASE_UNITTYPES};
+    let Some(mut d) = city(false) else {
+        return;
+    };
+    let names = &d.app.world.names;
+    let tree = |table: &[usize], ti: i32, base: i32| table[(ti - base) as usize];
+    let of = [
+        (
+            tree(&names.unit_tree, 0x32, BASE_UNITTYPES),
+            "Creating Citizen ",
+        ),
+        (
+            tree(&names.unit_tree, 0x35, BASE_UNITTYPES),
+            "Researching Scholar ",
+        ),
+        (
+            tree(&names.unit_tree, 0x36, BASE_UNITTYPES),
+            "Researching General ",
+        ),
+        (
+            tree(&names.build_tree, FARM, BASE_BUILDTYPES),
+            "Researching Farm ",
+        ),
+        (
+            tree(&names.tech_tree, 0x220, BASE_TECHTYPES),
+            "Researching Classical Age ",
+        ),
+    ];
+    let line = |d: &Driver| {
+        let p = frame::selected_panel(&d.app.world, &d.app.input.selection);
+        p.and_then(|p| p.progress)
+            .map(|p| p.line)
+            .unwrap_or_default()
+    };
+    for (t, want) in of {
+        capital(&mut d).queue.items[0].tech = Some(t);
+        let got = line(&d);
+        assert!(got.starts_with(want), "{got:?} for {want:?}");
+    }
+    capital(&mut d).queue.items[0].disband = true;
+    let got = line(&d);
+    assert!(got.starts_with("Raze "), "{got:?}");
+}

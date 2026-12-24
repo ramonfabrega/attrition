@@ -28,6 +28,10 @@ const PREF_BY_TYPE: u32 = 0x20000;
 const CLOSED_PROGRESS_BAR: Span = (103, 150, 238, 159);
 const CLOSED_PROGRESS_TEXT: Span = (103, 130, 256, 139);
 
+/// `TypeIndex` 0x29b's name, which `update_progress@00824d20` asks for a
+/// disband's 0x29a: the line it wrote (item 5618).
+const RAZE: &str = "Raze";
+
 /// What a click on a button does.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Act {
@@ -96,23 +100,29 @@ fn type_index(names: &crate::hud::Names, what: column::What) -> Option<i32> {
 }
 
 /// **What the production queue of `b` is doing** (`update_progress
-/// @00824d20`'s queue arm, §140.3): `Creating` a unit or `Researching` a
-/// technology, its counter over its whole. A disband's line is not built,
-/// nor the arms of a queue that its limits hold.
+/// @00824d20`'s queue arm, §140.3): `Creating` a unit type its leader has,
+/// `Researching` any other, a disband its bare name (item 5618), its counter
+/// over its whole. The arms of a queue that its limits hold are not built.
 pub(super) fn progress(
     sim: &sim::Sim,
     names: &crate::hud::Names,
     at: usize,
 ) -> Option<selected::Progress> {
     let item = sim.buildings[at].queue.items.first()?;
-    let ty = type_index(names, column::what(sim, item)?)?;
-    let verb = if ty >= BASE_TECHTYPES {
-        "Researching"
+    let what = column::what(sim, item)?;
+    let line = if let column::What::Type(t) = what {
+        let name = names.of_type_index(type_index(names, what)?);
+        let had = sim.tech.get(usize::from(sim.buildings[at].owner))?.tech[t];
+        if sim.tables.tech_tree.kind(t).is_unit() && had {
+            format!("Creating {name}")
+        } else {
+            format!("Researching {name}")
+        }
     } else {
-        "Creating"
+        RAZE.to_string()
     };
     Some(selected::Progress::new(
-        &format!("{verb} {}", names.of_type_index(ty)),
+        &line,
         i64::from(item.job_counter),
         i64::from(sim.queue_target(at, 0)),
     ))
