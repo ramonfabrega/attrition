@@ -85,6 +85,9 @@ pub enum Click {
     /// `Options::exec`'s clear of the tributes alone (no button of the
     /// negotiation screen mints it).
     ClearTributes,
+    /// The overview's status button (item 5592, `docs/CLIENT_INPUT.md`
+    /// §138.1): who of the two hears the other's lines.
+    Status,
 }
 
 /// Why `do_declare_war` gave a feedback line and minted nothing.
@@ -471,6 +474,19 @@ impl Diplomacy {
                     if let Some(label) = declare(whom) {
                         out.push((label, Act::Do(whom, Click::Declare)));
                     }
+                    // Laid for every leader in play, met or not
+                    // (`IFaceDiplo::update_visibility@008004f0` :99-:133);
+                    // a word that is neither 0 nor 1 draws the third
+                    // picture.
+                    let status = match sim.chat_status(me, whom) {
+                        0 => "on",
+                        1 => "off",
+                        _ => "blocked",
+                    };
+                    out.push((
+                        format!("[Chat with {}: {status}]", name(whom)),
+                        Act::Do(whom, Click::Status),
+                    ));
                 }
             }
             Some(whom) => {
@@ -700,6 +716,21 @@ fn mint(sim: &Sim, me: Player, whom: Player, frame: i32, click: Click) -> Outcom
             }
         }
         Click::ClearTributes => Command::ClearTributes { who, whom: w },
+        // `IFaceDiplo::on_button_clicked@00800160` :33-:46: the word one
+        // up, 3 alone to 0; `issue_chat_set@00941490` sends the eight
+        // words cut to bytes, that one in its place (run, §138.1).
+        Click::Status => {
+            let mut status: [u8; 8] =
+                std::array::from_fn(|k| sim.chat_status(me, k as Player) as u8);
+            let Some(word) = status.get_mut(whom as usize) else {
+                return Outcome::Nothing;
+            };
+            *word = match sim.chat_status(me, whom).wrapping_add(1) {
+                3 => 0,
+                up => up as u8,
+            };
+            Command::ChatSet { status }
+        }
     };
     order(sim, me, whom, frame, cmd).map_or(Outcome::Nothing, Outcome::Order)
 }
