@@ -4117,6 +4117,60 @@ fn a_player_s_garrison_takes_the_squad_in_whole_and_its_eject_keeps_their_angles
     }
 }
 
+/// **`Group::action_eject_all@00710b40` writes −1 over the group's `form`**
+/// (`:32`, item 5628, `docs/RECGAME.md` §253) before its walk, so a building
+/// with nobody inside has it too; the arm that pulls another player's units
+/// out (`eject_who` and `cmd_who` both 0 or more) writes nothing.
+/// `copy_group@006fa690` leaves `form` alone, so the slot's last group's
+/// stands until then.
+#[test]
+fn an_eject_all_leaves_its_building_group_at_form_minus_one() {
+    let mut sim = world_sim();
+    let t = install_types(&mut sim);
+    let _ = city_at(&mut sim, &t, 0, 32, 32);
+    let b = sim.place_building(0, t.barracks, tile_pos(40, 40)).unwrap();
+    let other = sim.place_building(0, t.barracks, tile_pos(48, 40)).unwrap();
+    finish(&mut sim, b);
+    finish(&mut sim, other);
+    sim.push_command_buildings(0, &[other]);
+    let untouched = sim.orders.last_group[0];
+    sim.push_command_buildings(0, &[b]);
+    let pushed = sim.orders.last_group[0];
+    assert_ne!(pushed, untouched);
+    let form = |s: &Sim, slot| s.pool_building_group(0, slot).expect("seated").0.form;
+    for p in &mut sim.orders.pushed {
+        p.state.form = 0;
+    }
+    sim.action_eject_all(0, 0, &[b], 1, 1);
+    assert_eq!((form(&sim, pushed), form(&sim, untouched)), (0, 0));
+    sim.action_eject_all(0, 0, &[b], -1, -1);
+    assert_eq!((form(&sim, pushed), form(&sim, untouched)), (-1, 0));
+}
+
+/// The same write on a group of units, whose members are walked after it
+/// (item 5628): one that carries nobody is left as it stands.
+#[test]
+fn an_eject_all_leaves_its_unit_group_at_form_minus_one() {
+    let mut sim = world_sim();
+    let t = install_types(&mut sim);
+    let _ = city_at(&mut sim, &t, 0, 32, 32);
+    let hoplite = sim.add_unit_type(hoplite_type(t.barracks));
+    let h = spawn(&mut sim, 0, hoplite, tile_pos(52, 40));
+    let c = spawn(&mut sim, 0, hoplite, tile_pos(56, 40));
+    let mut g = crate::groups::group::Group::stack(0);
+    sim.group_add(&mut g, h);
+    sim.group_add(&mut g, c);
+    assert!(sim.push_group(&mut g, true));
+    sim.gstate_mut(&g).expect("seated").form = 0;
+    sim.group_action_eject_all(&g);
+    assert_eq!(sim.gstate_mut(&g).expect("seated").form, -1);
+    assert!(
+        [h, c]
+            .iter()
+            .all(|&u| sim.units[u].alive() && sim.units[u].on_map)
+    );
+}
+
 /// `docs/COLLISION.md` §25, the building half (item 4456): a unit out of a
 /// building has its disc painted at the point it stood inside, then moved
 /// to its spot, so a bit another unit painted there while it was inside

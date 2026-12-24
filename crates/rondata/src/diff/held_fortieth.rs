@@ -2119,13 +2119,12 @@ pub(crate) const FORTIETH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
             over: None,
         },
         // Item 5614 (`docs/RECGAME.md` §252): an upgraded Heavy Fireship is no
-        // detector, `units` 9,159 and `world` 9,234 to the close; `groups` is left.
+        // detector, `units` 9,159 and `world` 9,234 to the close. Item 5628 (§253):
+        // an `eject_all` writes its group's `form`, `groups` 10,101 to the close.
         moved: Some(super::held_out::Score {
             states: 11040,
-            agreed: [
-                11040, 11040, 11040, 11040, 11040, 10920, 11040, 11040, 11040, 11040, 11040, 11040,
-            ],
-            first: &[("groups", (10101, Some(4220841069), 2898129001))],
+            agreed: [11040; 12],
+            first: &[],
             over: None,
         }),
     }),

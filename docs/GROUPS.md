@@ -3662,6 +3662,9 @@ pin) as the measured value (`docs/CHECKSUM.md` §23.5).
 `a_goody_box_move_over_a_queued_build_leaves_its_record_at_form_minus_one`
 (`cities_tests.rs`) holds the goody-box order.
 
+`Group::action_eject_all@00710b40` writes the same −1, on a group of buildings as on one of units (item 5628, `docs/RECGAME.md`
+§253).
+
 ### 24.3 The width twin
 
 `action_move_near`'s per-member store at `00705749` guards `+0xaa`

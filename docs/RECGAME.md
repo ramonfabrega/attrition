@@ -20178,12 +20178,45 @@ tests, and seven upgraded, every one in row 2039 (`2/52` on 9,158; `3/65`, `3/75
 **Not established**: a detector that becomes a plain type, and the copy of an upgraded ship, are read off the listing alone; no
 type of the data makes the first, and no game has shown the second.
 
-## 253. Reserved for the next item on the parity track
+## 253. An eject writes its group's formation: row 2039 of the fortieth is whole (item 5628)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**Row 2039 goes 10,101 → whole**: its twelve lines agree on all 11,040 states, to its close on 11,039. The fortieth is 7 of 8, with
+item 5626's row 2036; row 2037 is left.
+
+**The value diff** (run2952's ranges, 10,098 to 10,350): who 0's pool slot 7, record 7 of `groups`.
+
+| state | what the frame before did | `form`: ours, as found | the original, and ours now |
+|---|---|---|---|
+| 10,100 | the slot holds the unit `0/78`, stamped 9,700 | 0 | 0 |
+| 10,101 | `group [2000]`, then `eject_all { back_to_work 0, who -1 }` | 0 | -1 |
+| 10,213 | another push takes the slot for building 2008 (`stamp` 10,212) | 0 | -1 |
+| 10,221 | 27 units take it with a `move_to`, orders 2 | 0 | 0 |
+
+**The rule.** `Group::action_eject_all@00710b40` writes -1 over the group's `form` (`+0x10`, `:32`) once its own arm is chosen
+(`who` below 0, or `eject_who` below 0 and `who` the group's), before it looks at a member. So a building with nobody inside has
+it too. The arm that pulls one player's units out of another's building writes nothing.
+
+**It is the action's write, not the slot's.** `Groups::copy_group@006fa690` copies no `form`, as ours has it: the original's -1
+outlives the next push, for building 2008, and only the move's own form (`action_move_near`) ends the difference. The booking's
+"a slot taken again keeps the old group's `form`" is true of both games.
+
+**The direction**: theirs alone wrote. Ours had the walk and not the line above it. The function's emulated sweep has held the
+write since item 3261, **in the test's own closure**, so its 1,500 green rows said nothing about the port.
+
+**The writers of a building group's `form`** found are two, by `+0x10` over the bodies of `Group`: this and `action_recall` (§233).
+Halt, follow, guard, patrol and transport leave a building group out by its byte `+0x49`. The rest are orders to units (garrison,
+gather, repair, trade, spell and their like), and whether one is ever sent to a building group was not asked.
+A group of units under an `eject_all` has the same write, and ours lacked it there too.
+
+**The control** is the closed rows, by a print at the write over the 215 score tests: 81 `eject_all`s in 16 of them. **80 found
+the slot at -1 already**, and the one that found 0 is this one. No closed row could part by it.
+
+- Tests: `an_eject_all_leaves_its_building_group_at_form_minus_one` (with the arm that writes nothing) and
+  `an_eject_all_leaves_its_unit_group_at_form_minus_one` (sim);
+  `row_2039_s_eject_all_writes_its_group_s_form_on_run2952_s_ranges` (rondata), 0 ranges apart.
+
+**Not established**: the write on a group of units, and the arm that writes nothing, are read off the listing alone; none of the
+81 is of units.
 
 ## 254. Reserved for the next item on the parity track
 

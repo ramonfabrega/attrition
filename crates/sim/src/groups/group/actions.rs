@@ -1718,6 +1718,10 @@ impl Sim {
     /// the Citizens and Militia out at once with their orders kept
     /// ([`Sim::eject_citizens_now`]), everyone else left inside.
     ///
+    /// Before the walk the arm writes −1 over the group's `form` (`:32`,
+    /// item 5628, `docs/RECGAME.md` §253): `copy_group@006fa690` leaves the
+    /// field alone, so the slot's last group's stood until here.
+    ///
     /// SEAM: the `eject_o`/`eject_who` arm that pulls one
     /// player's units out of another's building. A group of one boat, with
     /// the two types (`0x140`, `0x13e`) that die when emptied, is
@@ -1732,6 +1736,9 @@ impl Sim {
     ) {
         if !eject_all_own_arm(i32::from(who), eject_who, cmd_who) {
             return;
+        }
+        if let Some(st) = self.pushed_buildings_state_mut(who, buildings) {
+            st.form = -1;
         }
         for &b in buildings.iter().rev() {
             let bd = &self.buildings[b];
