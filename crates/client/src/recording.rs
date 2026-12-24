@@ -353,15 +353,24 @@ pub struct Loaded {
     pub recording: Recording,
 }
 
-/// **A saved game loaded** (`docs/CLIENT_INPUT.md` §46.2): the file's
-/// header as the page's choices, the world opened on them, frame 0's
-/// `leader_options` and every order after it issued as the turn pump takes
-/// a package, and the world run to the file's closing package. The
-/// recording keeps the file's header and orders, so the game saved again
-/// writes the same file through this frame.
-pub fn load(path: &Path, install: &Path, logs: &Path) -> Result<Loaded, String> {
-    let shown = path.display().to_string();
-    let rec = recgame::read(&shown).map_err(|e| e.to_string())?;
+/// A file opened at its start: the world on frame 0 with every package of
+/// the file handed to the turn pump, none of them stepped yet.
+struct Opened {
+    world: crate::world::World,
+    choices: Choices,
+    /// The file less its packages.
+    header: RecGame,
+    leader: Command,
+    /// Every order after frame 0's `leader_options`.
+    orders: Vec<Order>,
+    /// The closing package's frame.
+    last: i64,
+}
+
+/// The file's header as the page's choices, the world opened on them, and
+/// frame 0's `leader_options` and every order after it issued as the turn
+/// pump takes a package.
+fn open_at_start(rec: RecGame, shown: &str, install: &Path, logs: &Path) -> Result<Opened, String> {
     let roster = rondata::lobby::Roster::read(install)?;
     let choices = choices_of(&rec, &roster)?;
     let mut world = crate::world::World::open_game(
@@ -389,20 +398,60 @@ pub fn load(path: &Path, install: &Path, logs: &Path) -> Result<Loaded, String> 
         }
     }
     let leader = leader.ok_or_else(|| format!("{shown}: no frame-0 leader_options"))?;
-    world.run_to(last);
     let mut header = rec;
     header.packages.clear();
-    Ok(Loaded {
+    Ok(Opened {
         world,
         choices,
+        header,
+        leader,
+        orders,
+        last,
+    })
+}
+
+/// **A saved game loaded** (`docs/CLIENT_INPUT.md` §46.2): the file opened
+/// at its start and the world run to the file's closing package. The
+/// recording keeps the file's header and orders, so the game saved again
+/// writes the same file through this frame.
+pub fn load(path: &Path, install: &Path, logs: &Path) -> Result<Loaded, String> {
+    let shown = path.display().to_string();
+    let rec = recgame::read(&shown).map_err(|e| e.to_string())?;
+    let mut o = open_at_start(rec, &shown, install, logs)?;
+    o.world.run_to(o.last);
+    Ok(Loaded {
+        world: o.world,
+        choices: o.choices,
         recording: Recording {
             path: None,
-            header: Arc::new(header),
-            leader,
-            orders,
+            header: Arc::new(o.header),
+            leader: o.leader,
+            orders: o.orders,
             paused: false,
         },
     })
+}
+
+/// **A playback standing on the window** (item 5524, `docs/CLIENT_INPUT.md`
+/// §142): the file, kept so the button can play it again, and the frame of
+/// its closing package, the last one whose turn the file has.
+pub struct Playback {
+    pub file: Arc<Vec<u8>>,
+    pub last: i64,
+}
+
+/// A recording's bytes opened to be watched: its world on frame 0, its
+/// packages waiting in the pump, and nothing recording it.
+pub fn play_back(
+    file: Arc<Vec<u8>>,
+    install: &Path,
+    logs: &Path,
+) -> Result<(crate::world::World, Choices, Playback), String> {
+    let shown = "the game just played";
+    let rec = recgame::read_bytes(&file, shown).map_err(|e| e.to_string())?;
+    let o = open_at_start(rec, shown, install, logs)?;
+    let last = o.last;
+    Ok((o.world, o.choices, Playback { file, last }))
 }
 
 #[cfg(test)]

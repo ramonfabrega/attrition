@@ -330,15 +330,27 @@ pub fn decompress(path: &str) -> Result<Vec<u8>, Error> {
         path: path.to_string(),
         source,
     };
-    let raw = std::fs::read(path).map_err(io)?;
+    inflate(std::fs::read(path).map_err(io)?).map_err(io)
+}
+
+/// A file's bytes as the raw walked stream: inflated when they are gzip.
+fn inflate(raw: Vec<u8>) -> std::io::Result<Vec<u8>> {
     if !raw.starts_with(&[0x1f, 0x8b]) {
         return Ok(raw);
     }
     let mut data = Vec::new();
-    flate2::read::GzDecoder::new(&raw[..])
-        .read_to_end(&mut data)
-        .map_err(io)?;
+    flate2::read::GzDecoder::new(&raw[..]).read_to_end(&mut data)?;
     Ok(data)
+}
+
+/// [`read`] of a file's bytes already in memory, `name` for its errors
+/// (item 5524: the game just played, which is closed as it is replayed).
+pub fn read_bytes(raw: &[u8], name: &str) -> Result<RecGame, Error> {
+    let data = inflate(raw.to_vec()).map_err(|source| Error::Io {
+        path: name.to_string(),
+        source,
+    })?;
+    parse(&data, name)
 }
 
 /// Parses an already-decompressed stream. Split out so tests can feed bytes.

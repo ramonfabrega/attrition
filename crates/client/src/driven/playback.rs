@@ -1,0 +1,235 @@
+//! **F40: View Playback** (item 5524, `docs/CLIENT_INPUT.md` §142): the end
+//! window's button plays the game just played from frame 0, its file's
+//! packages through the turn pump and nothing of the person's. The live
+//! game's states are held to its own playback's, frame for frame.
+use super::*;
+use crate::endwin::Button;
+use rondata::commands::Command;
+use std::sync::Arc;
+
+/// A world on a frame: the frame, the generator's seed, and the eleven
+/// lines `CheckSums` sums besides it, the buildings' drawn piece left out
+/// (this crate's caller names no art to it).
+type State = (i64, u32, [u32; 11]);
+
+fn state(world: &World) -> State {
+    let s = world.runner.sim();
+    (
+        world.runner.frame(),
+        s.rng.seed,
+        [
+            s.checksum_world_adler(),
+            s.checksum_leaders_adler(),
+            s.checksum_cities_adler(),
+            s.checksum_builds_adler(&|_| 0),
+            s.checksum_units_adler(),
+            s.checksum_guys_adler(),
+            s.checksum_groups_adler(),
+            s.checksum_goods_adler(),
+            s.checksum_items_adler(),
+            s.checksum_ammo_adler().unwrap_or(0),
+            s.checksum_deaths_adler().unwrap_or(0),
+        ],
+    )
+}
+
+/// The clock on until the window has stepped one frame; `false` when it
+/// steps none in a second (a modal window, a pause).
+fn one_frame(d: &mut Driver) -> bool {
+    let from = d.app.world.runner.frame();
+    let at = d.app.bare.map_or(0, |b| b.ms);
+    for ms in (0..1_000).step_by(5) {
+        d.tick(at + ms);
+        let now = d.app.world.runner.frame();
+        assert!(now <= from + 1, "one present stepped {} frames", now - from);
+        if now > from {
+            return true;
+        }
+    }
+    false
+}
+
+/// Every frame's state from here to frame `to`, or to where the window
+/// stops stepping.
+fn walk(d: &mut Driver, to: i64) -> Vec<State> {
+    let mut out = vec![state(&d.app.world)];
+    while d.app.world.runner.frame() < to && one_frame(d) {
+        out.push(state(&d.app.world));
+    }
+    out
+}
+
+/// A unit of slot 0's clicked, and the ground beside it right-clicked.
+fn send_a_unit(d: &mut Driver, nth: usize, by: (i32, i32)) {
+    let (_, (x, y)) = own_on_screen(d)[nth];
+    d.click(MouseButton::Left, x, y);
+    d.click(MouseButton::Right, x + by.0, y + by.1);
+}
+
+/// A chat of `text` typed on the game's own line.
+fn chat(d: &mut Driver, text: &str) {
+    d.key(named(NamedKey::Enter));
+    for c in text.chars() {
+        d.key(ch(&c.to_string()));
+    }
+    d.key(named(NamedKey::Enter));
+}
+
+/// The person at the window: a unit sent, the Delete key on it, a chat, and
+/// an order minted outside the input layer (the diplomacy screen's door).
+/// How many orders each gave.
+fn acts(d: &mut Driver) -> [usize; 4] {
+    let given = |d: &Driver| d.app.minted.len() + d.app.issued.len();
+    let mut at = given(d);
+    let mut since = |d: &Driver| {
+        let n = given(d) - at;
+        at += n;
+        n
+    };
+    send_a_unit(d, 0, (120, 90));
+    assert!(!d.app.input.selection.is_empty(), "a press selects");
+    let press = since(d);
+    d.key(named(NamedKey::Delete));
+    let key = since(d);
+    chat(d, "hello");
+    let chat = since(d);
+    let frame = d.app.world.runner.frame() as i32;
+    d.app
+        .issue_minted((frame, 0, vec![Command::Stance { stance: 1 }]));
+    [press, key, chat, since(d)]
+}
+
+/// The harness game played by its person to frame 120, two moves and a chat
+/// in it, and every state it stood in.
+fn played() -> Option<(Driver, Vec<State>)> {
+    let mut d = Driver::game()?;
+    let mut live = walk(&mut d, 20);
+    send_a_unit(&mut d, 0, (200, 40));
+    live.extend_from_slice(&walk(&mut d, 60)[1..]);
+    chat(&mut d, "hi");
+    send_a_unit(&mut d, 1, (-150, 60));
+    live.extend_from_slice(&walk(&mut d, 120)[1..]);
+    let sent = d.app.minted.len();
+    assert!(sent >= 3, "two moves and a chat: {:?}", d.app.minted);
+    Some((d, live))
+}
+
+/// The bytes of the live game's file so far.
+fn file(d: &Driver) -> Vec<u8> {
+    let last = d.app.world.runner.frame();
+    let rec = d.app.recording.as_ref().expect("every game is recorded");
+    rec.snapshot(last).bytes().expect("the file is written")
+}
+
+/// The first frame on which `bytes`' playback is not in the state `live`
+/// stood in, and which of the generator (0) and the eleven lines part.
+fn first_parting(d: &Driver, bytes: Vec<u8>, live: &[State]) -> Option<(i64, Vec<usize>)> {
+    let (mut world, _, playback) =
+        recording::play_back(Arc::new(bytes), &d.app.args.install, &d.app.args.logs)
+            .expect("the file plays");
+    assert_eq!(world.runner.frame(), 0, "a playback opens on frame 0");
+    let (first, last) = (live[0].0, live[live.len() - 1].0);
+    assert_eq!(playback.last, last, "the closing package's frame");
+    assert_eq!(live.len() as i64, last - first + 1, "a frame is missing");
+    for &(frame, seed, lines) in live {
+        world.run_to(frame);
+        let ours = state(&world);
+        assert_eq!(ours.0, frame);
+        let mut parts: Vec<usize> = (0..11)
+            .filter(|&k| ours.2[k] != lines[k])
+            .map(|k| k + 1)
+            .collect();
+        if ours.1 != seed {
+            parts.insert(0, 0);
+        }
+        if !parts.is_empty() {
+            return Some((frame, parts));
+        }
+    }
+    None
+}
+
+/// **The count: the live game is its own playback, state for state**, and
+/// one package perturbed parts it. The second move's package has its target
+/// moved by one map unit in x: the states part after that package's frame
+/// and on no frame before it.
+#[test]
+fn a_game_is_its_own_playback_state_for_state() {
+    let Some((d, live)) = played() else {
+        return;
+    };
+    let bytes = file(&d);
+    assert_eq!(first_parting(&d, bytes.clone(), &live), None);
+    let mut rec = rondata::recgame::read_bytes(&bytes, "the live game").unwrap();
+    let mut moved = None;
+    for p in rec.packages.iter_mut().rev() {
+        let mut cmds = rondata::commands::decode(&p.data).unwrap();
+        let Some(Command::MoveTo { to_x, .. }) = cmds
+            .iter_mut()
+            .find(|c| matches!(c, Command::MoveTo { .. }))
+        else {
+            continue;
+        };
+        *to_x += 1;
+        moved = Some(i64::from(p.frame));
+        p.data = rondata::commands::encode(&cmds);
+        break;
+    }
+    let moved = moved.expect("a move in the file");
+    let (frame, parts) = first_parting(&d, rondata::recgame::write_gz(&rec), &live)
+        .expect("a perturbed package parts the playback");
+    println!("the package of frame {moved} perturbed parts on frame {frame}: {parts:?}");
+    assert_eq!(frame, moved + 1, "{parts:?}");
+}
+
+/// **The button** (`EndGameWin::on_button_clicked`, `Game::run` :1157): the
+/// person resigns, the end window opens, and View Playback plays the game
+/// from frame 0. The person's clicks, key and chat over it mint nothing and
+/// touch no state; the end window opens again on the frame it did; and the
+/// button plays the same file again.
+#[test]
+fn view_playback_plays_the_game_just_played_and_again() {
+    let Some((mut d, mut live)) = played() else {
+        return;
+    };
+    let frame = d.app.world.runner.frame() as i32;
+    d.app
+        .issue_minted((frame, 0, vec![Command::Resign { play: 0 }]));
+    live.extend_from_slice(&walk(&mut d, 200)[1..]);
+    assert!(d.app.end.open, "the resignation ended no game");
+    for round in ["the game just played", "its playback"] {
+        let (x, y) = endwin::centre(&d, Button::ViewPlayback);
+        d.click(MouseButton::Left, x, y);
+        assert!(!d.app.end.open, "the window stayed over {round}");
+        assert!(d.app.page.is_none() && d.app.playing);
+        assert_eq!(d.app.world.runner.frame(), 0, "over {round}");
+        assert!(d.app.recording.is_none() && d.app.kept.is_none());
+        assert!(d.app.playing_back());
+
+        let mut seen = walk(&mut d, 30);
+        assert_eq!(acts(&mut d), [0; 4], "an order over {round}");
+        seen.extend_from_slice(&walk(&mut d, 200)[1..]);
+        let from = live[0].0 as usize;
+        assert!(seen[from..] == live[..], "the states part over {round}");
+        assert!(d.app.end.open, "the game's end, seen again");
+    }
+}
+
+/// **The file's end gives the orders back** (`RecordGame::read_package` at
+/// the end of the file): on the closing package's frame the same clicks
+/// give nothing, on the frame after it each gives its order, and nothing records them.
+#[test]
+fn a_playback_s_end_gives_the_person_the_orders() {
+    let Some((mut d, live)) = played() else {
+        return;
+    };
+    let last = live[live.len() - 1].0;
+    let bytes = file(&d);
+    d.app.watch_file(Arc::new(bytes)).expect("the file plays");
+    walk(&mut d, last);
+    assert_eq!(acts(&mut d), [0; 4], "an order on the last frame");
+    walk(&mut d, last + 1);
+    assert!(!d.app.playing_back());
+    assert_eq!(acts(&mut d), [1; 4], "the orders after it");
+    assert!(d.app.recording.is_none() && d.app.kept.is_none());
+}
