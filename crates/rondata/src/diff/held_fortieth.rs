@@ -227,10 +227,10 @@ pub(crate) const FORTIETH_ARMS: [Arms; 8] = [
             ],
         ),
     ],
-    // row 2033
+    // row 2033 (item 5610: one patrol of 32 orders nobody on the walk that agrees with run2930, and the form behind it keeps none)
     &[
-        ("patrol", &[("a patrol given", 32)]),
-        ("form", &[("formed, the patrol kept", 32), ("formed", 2)]),
+        ("patrol", &[("a patrol given", 31), ("nobody ordered", 1)]),
+        ("form", &[("formed, the patrol kept", 31), ("formed", 3)]),
         ("halt", &[("every order dropped", 34)]),
         ("attack_ground", &[("the ground arm", 30)]),
         ("alarm", &[("the bell", 5), ("the all-clear", 2)]),
@@ -516,7 +516,16 @@ pub(crate) const FORTIETH_MLRS: [&[i32]; 8] = [
 /// The packages our stream cannot act on, by kind, a row: none at the mint,
 /// whose walk is the file's; a rule that moves a walk leaves some.
 #[cfg(test)]
-const FORTIETH_SKIPS: [&[(&str, usize)]; 8] = [&[], &[], &[], &[], &[], &[], &[], &[]];
+const FORTIETH_SKIPS: [&[(&str, usize)]; 8] = [
+    &[],
+    &[("patrol", 1)], // row 2033, item 5610
+    &[],
+    &[],
+    &[],
+    &[],
+    &[],
+    &[],
+];
 
 /// **The fortieth's rows, as declared** (item 5594, before any file): each
 /// lobby as the client builds it, printed by `RON_HELD_OUT_PRINT=40`.
