@@ -467,8 +467,9 @@ impl Sim {
     ///   valid_search@0067daa0`'s case 1 (`SEARCH_FRIENDLY`): **the owner is
     ///   `who`**, no ally; it is in use (vslot `+0xc`, `SubObjectData::
     ///   is_active`) and finished (vslot `+0x4c`, `WallData::is_active`);
-    ///   and its type answers `ident` (`Search::valid_filter`'s
-    ///   `FILTER_TYPE`, which no unit answers for a building ident);
+    ///   and its type is `ident` itself (`Search::valid_filter`'s
+    ///   `FILTER_TYPE`, `is(ident, 1)`, which no unit and no other type of
+    ///   the line answers for a building ident; item 5593);
     /// - **the distance is in tiles**: `vector_dist(|tx − tx0|, |ty − ty0|)`
     ///   over `div_3_table[v >> 6]` of the object's and the point's
     ///   coordinates (`65d46b`..`65d4b5`), kept at `<= find_dist`, so the
@@ -505,13 +506,7 @@ impl Sim {
                     continue;
                 };
                 let bd = &self.buildings[b];
-                if bd.owner != who
-                    || !bd.alive
-                    || !bd.active
-                    || !bd
-                        .ty
-                        .is_some_and(|t| build::is(&self.tables.build_types, t, ident))
-                {
+                if bd.owner != who || !bd.alive || !bd.active || self.building_ident(b) != ident {
                     continue;
                 }
                 let t = bd.pos.tile();

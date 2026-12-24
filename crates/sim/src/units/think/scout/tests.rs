@@ -695,6 +695,60 @@ fn a_sibling_of_the_scout_s_lineage_blocks_a_cell_whatever_its_rung() {
     );
 }
 
+/// **A nation's own rung answers for the base it grafts** (item 5593,
+/// `docs/RECGAME.md` §238): `FILTER_BASE_TYPE` (`67dbf5`) asks the sibling
+/// `is(base, 0)`, which takes the graft as well as the `from` chain, where
+/// ours compared the two roots. The Spanish-style Scout (`TI` 70, `FROM`
+/// none, `GRAFT` Scout) roots at itself and still refuses the cell to an
+/// Explorer whose root is the Scout; the Explorer does not answer for the
+/// graft. Made to fail with the roots compared.
+#[test]
+fn a_graft_of_the_scout_s_base_blocks_a_cell_and_not_the_other_way() {
+    let (mut s, ai, _) = scout_sim(true);
+    let here = s.units[ai].pos.cell();
+    let target = Cell::new(here.x + 4, here.y);
+    let at = Pos::new(target.x * 768 + 384, target.y * 768 + 384);
+    let traits = crate::tech::UnitTraits::default();
+    let mut tree = crate::tech::TechTree::default();
+    let scout = tree.add(crate::tech::TypeDef::unit("Scout", traits));
+    let own = tree.add(crate::tech::TypeDef::unit("Scout's graft", traits));
+    let explorer = tree.add(crate::tech::TypeDef::unit("Explorer", traits).from(scout));
+    tree.types[own].graft = Some(scout);
+    tree.finalize();
+    s.set_tech_tree(tree);
+    let rec = s.units[ai].ty.expect("the fixture's type");
+    let typed = |s: &mut Sim, t| {
+        let mut ty = s.tables.unit_types[rec].clone();
+        ty.tree = Some(t);
+        s.add_unit_type(ty)
+    };
+    let (own_rec, explorer_rec) = (typed(&mut s, own), typed(&mut s, explorer));
+    let mut sib = crate::Unit::new(1, s.units.len() as i16, Pos::new(at.x - 768, at.y), 20);
+    sib.ty = Some(own_rec);
+    let sib = s.add_unit(sib);
+    s.add_move_facing_order(
+        sib,
+        at,
+        MoveKind::MoveTo,
+        crate::orders::QueuePos::New,
+        false,
+        crate::movement::Angle(0),
+        None,
+        false,
+    );
+    s.units[ai].ty = Some(explorer_rec);
+    assert!(
+        s.scout_unit_near(ai, target),
+        "the graft answers for the Explorer's base"
+    );
+    s.units[ai].ty = Some(own_rec);
+    s.units[sib].ty = Some(explorer_rec);
+    assert!(
+        !s.scout_unit_near(ai, target),
+        "the Explorer does not answer for the graft"
+    );
+}
+
 /// **§8.3: the rival's multiplier asks whether the two have met, not
 /// whether they are at war.** `think_scout` tests `treaties[L] & 3`
 /// (`LeaderData +0x94`) at `005f6688`, where this crate read `diplos`
