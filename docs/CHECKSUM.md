@@ -1595,7 +1595,8 @@ gather's `build_type` (the building's `TypeIndex`) and `non_flat_gather`
 (`Unit::add_gather_order`'s lay: a gather type, not flat, not a University);
 `flags & 0x40`, which `Object::init@00647750:39` sets for a type whose
 `objmask` carries `0x2000000` — `combat::mask::DETECT`, the type's
-`obj_masks` (the scouts).
+`obj_masks` (the scouts), **at birth alone: an upgrade leaves the bit**
+(item 5614, `docs/RECGAME.md` §252).
 
 **Corrected in the simulation** (the forty animals, `docs/VISION.md` §2,
 `docs/ORDERS.md` §3.3): `Animal::update_los` writes `mylos` 0 for every
