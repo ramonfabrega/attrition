@@ -35,16 +35,31 @@ fn turns_preserve_order_and_pause_boundaries() {
     );
 }
 
+/// `pass-1236/reader-c/typeclick.py`, run on the original: with 452 bytes
+/// standing, a click's twenty `come_out`s of 11 bytes put five in, 507. The
+/// sixth is dropped alone, and a shorter command after it still goes in.
 #[test]
-fn a_full_turn_refuses_the_next_command_without_changing_it() {
+fn a_command_that_does_not_fit_is_dropped_alone() {
     let mut r = empty();
-    r.accept(&(1, 0, vec![Command::Begin; 512]), false).unwrap();
-    assert!(
-        r.accept(&(1, 0, vec![Command::Pause { state: 1 }]), true)
-            .is_err()
-    );
-    assert_eq!(r.orders[0].2.len(), 512);
-    assert!(!r.paused);
+    let size = |r: &Recording| rondata::commands::encode(&r.orders[0].2).len();
+    r.accept(&(1, 0, vec![Command::Begin; 452]), false).unwrap();
+    assert_eq!(size(&r), 452);
+    let outs: Vec<_> = (1..=20)
+        .map(|o| Command::ComeOut { who: 0, o, uid: 0 })
+        .collect();
+    let taken = r.accept(&(1, 0, outs.clone()), false).unwrap();
+    assert_eq!((&taken.2[..], size(&r)), (&outs[..5], 507));
+    // The sixth and one short command: only the short one stands.
+    let mixed = vec![outs[5].clone(), Command::Begin];
+    let taken = r.accept(&(1, 0, mixed), false).unwrap();
+    assert_eq!((taken.2, size(&r)), (vec![Command::Begin], 508));
+    // To the last byte, and not one past it.
+    r.accept(&(1, 0, vec![Command::Begin; 9]), false).unwrap();
+    assert_eq!(size(&r), 512);
+    let pause = (1, 0, vec![Command::Pause { state: 1 }]);
+    assert!(r.accept(&pause, true).is_none());
+    assert_eq!(size(&r), 512);
+    assert!(!r.paused, "a pause that did not fit pauses nothing");
     r.accept(&(2, 0, vec![Command::Begin]), false).unwrap();
 }
 
@@ -101,7 +116,7 @@ fn the_window_recording_rebuilds_byte_for_byte() {
             cells: &[],
             bar: false,
         };
-        if let Some(order) = r.event(&mut input, size, 30, event, &view).unwrap() {
+        if let Some(order) = r.event(&mut input, size, 30, event, &view) {
             world.runner.issue(&order);
         }
     }
@@ -229,7 +244,7 @@ fn a_game_saved_and_loaded_is_the_live_game_on_its_frame() {
             cells: &[],
             bar: false,
         };
-        if let Some(order) = r.event(&mut input, (960, 540), 30, event, &view).unwrap() {
+        if let Some(order) = r.event(&mut input, (960, 540), 30, event, &view) {
             live.runner.issue(&order);
         }
     }

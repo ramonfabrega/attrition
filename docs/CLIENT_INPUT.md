@@ -4212,7 +4212,7 @@ carries one still, but the original played a pick's `follow` from the minted fil
   pick's `REPAIR` alone is still one reading (4361a).
 - **Not built**:
   - the Repair pick's territory test (the cell's owner), as the right press's is not (§6.1);
-  - an ally's building or unit, since the layer names no ally;
+  - ~~an ally's building or unit, since the layer names no ally~~ (item 5625, §128.5);
   - the ground's transport arm for a point in another region (:2486, `LeaderData::can_transport`);
   - mode 1's `+0x48` refusal (an unattackable enemy gets `MOVE_TO` with the press's form).
 - **Not established**: whether the original's `find_target(SEARCH_ALL, units)` admits the selection's own members
@@ -13979,6 +13979,26 @@ Run on run1164's packet, slot 1's seat, the Artillery 88 (`right_press.py` with 
 The Artillery with the General gives the Artillery's row, both named. The General alone gives its plain press. **The ledger's
 row asked an `attack` of shift on an unseen enemy; the run gives the `move_to`**, §133's rule.
 
+**What the other leader is** (item 5625). Every search asks the relation (`Search::valid_search@0067daa0`: kind 3
+`is_enemy`, war either way; 4 `is_ally`, alliance both ways and the slot itself; 5 not an ally; 7 not an enemy). Run on the same
+packet with the two `diplos` poked (`right_press.py --diplo`, `--keys a`, `--whole`; thirteen tables,
+`~/ron-data/right-press/run1164-seat1-diplo-*.tsv`), on what the seat sees:
+
+| the two leaders | attacks (Artillery 88), on a unit | on a building | with alt | attacks not (General 167), on a unit; a building |
+|---|---|---|---|---|
+| war, or on one side only, either one | `attack` | `attack` | `siege_attack` | `follow`; `move_to` |
+| peace, or allied on one side only | **no order** | **no order** | **no order** | `follow`; `move_to` |
+| allied | **`guard`** | **`move_to`** | the same two | `guard`; `move_to` |
+
+At peace the press calls `Console::tell_no_war@007cb6e0`, a line to the person, and returns (:2666). **A selection that gathers
+looks for an ally's building before all that** (`COUNT_CAN_GATHER`, :469): Citizen 1's press is `swarm_around`, `orders` 13
+(`REPAIR`), on a damaged one, and nothing on a whole one. Its other cells are the Artillery's. The Attack pick (mode 1) gives
+the same orders at war and at peace; allied, `guard` on a unit and `attack_to` on a building.
+
+Ours: `View::stance` is the relation, and `Hit` names a slot at war, one at peace and an ally's building apart; an ally's unit is
+`Hit::Friend`, as one's own is. `driven::press::allied` clicks 54 cells through the window, 9 a relation: 54 agree, 32 as
+found, the war rows and three of the General's.
+
 **J on another slot's building.** `Options::exec@007188c0` :1467-:1475 lets the eject by without `can_activate` where a unit of
 the seat's own stands inside. `GroupOut::issue_eject_all@00708b90` :32 then wants exactly one member. The bytes are
 `000101d007`, then `1a 00000000 00000000 d0070000 01000000`: `back_to_work` 0, `who` the seat, `eject_o` the building,
@@ -14008,6 +14028,13 @@ Citizen of the stage's; its seen rows are the run's on 0/5 with the target's num
 - A unit selection of another slot's, a boat with one's own aboard, would pass J's gate too. Ours sends nothing there.
 - The flash and the acknowledgement the alt arm plays ahead of its search (:374-:379) are not compared.
 - What a siege engine does under the order in a played game: §214.7 of `docs/RECGAME.md` has the action; no capture here.
+- **`tell_no_war`'s line is not drawn** (parked 5625a): ours is silent to the person at peace.
+- An ally's unfinished building under a gatherer's press gives nothing by the reading (:860 to :1194), and ours does so; not run.
+- A Spy at peace casts Bribe on a unit and on a building, by the reading (:1855 to :1901); built, not run: its arm faults in the
+  rig. On an ally's spy both spy arms cast Counterintelligence; ours sends the `guard` (parked 5625b).
+- A repair is refused where the building's cell is another's who is no ally (:1206); ours asks no owner, of one's own building
+  or an ally's (§6.1).
+- The cursor over a unit at peace: ours shows the plain one, not run.
 
 ## 129. A solo game stops under a modal window, and two arms of its end (item 5575, `docs/CLIENT_FIDELITY.md` F38, F41)
 
@@ -14988,6 +15015,12 @@ the console's own and the garrison anyone's its window shows (item 5619), in the
 - **The clicks**: a queue's button is `Event::Unqueue(slot)`, the infinite one `Event::Infinite`, a garrison's
   `Event::ComeOut(k)`; a right click on a type's button is `Event::ComeOutAll(type)`, a `come_out` each in one package, and on
   a plane's nothing. One package holds them all, as the original's does (§140.2).
+- **A command that does not fit is dropped alone** (item 5625). `CommandPackage::add_command@0094bae0` :15 answers 0 where
+  `0x200 < size + param_2`, and no caller here reads it. Run with 452 bytes standing: five of a click's twenty `come_out`s go in,
+  507. It is every order's rule, not this click's: a garrison's 35 at most cannot fill a package. Ours, `Recording::accept`, asks
+  each command in turn, so a shorter one after a dropped one still goes in, and hands the pump and the file what went in; the
+  input keeps what the event did. As found the whole order was refused and the input put back. A pause that does not fit
+  pauses nothing (ours: read, not run).
 - **The pictures against run2939 and run2940**, pixels within two levels
   (`a_city_s_queue_and_garrison_are_the_photograph_s`): **open, all nine buttons whole, 11,455 of 11,455, and the progress
   bar, 1,820 of 1,820; closed, 11,380 of 11,380 on the screen, and the bar, 1,215 of 1,215**. As found the garrison's

@@ -273,13 +273,7 @@ impl App {
             return;
         }
         let order = match &mut self.recording {
-            Some(rec) => match rec.event(&mut self.input, screen, frame, ev, &view) {
-                Ok(order) => order,
-                Err(e) => {
-                    eprintln!("order refused: {e}");
-                    return;
-                }
-            },
+            Some(rec) => rec.event(&mut self.input, screen, frame, ev, &view),
             None => hud::event(&mut self.input, screen, frame, ev, &view),
         };
         let now = self.now_ms();
@@ -348,12 +342,13 @@ impl App {
     /// An order the window minted outside the input layer, issued as an
     /// input event's is: into the recording's turn, then the runner.
     pub(crate) fn issue_minted(&mut self, order: rondata::recgame::Order) {
-        if let Some(rec) = &mut self.recording
-            && let Err(e) = rec.order(&order, self.input.paused)
-        {
-            eprintln!("order refused: {e}");
-            return;
-        }
+        let order = match &mut self.recording {
+            Some(rec) => match rec.order(&order, self.input.paused) {
+                Some(order) => order,
+                None => return,
+            },
+            None => order,
+        };
         println!("ORDER {order:?}");
         self.world.runner.issue(&order);
         #[cfg(test)]
