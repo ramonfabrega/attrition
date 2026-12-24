@@ -14546,14 +14546,14 @@ built (parked 5589a).
 
 ### 137.3 The pages past 0 and 1
 
-`StatWin::setup_entries@007ed7b0`, one arm a page, then `on_redraw@007f0e70`'s loop. Pages 5 and 7 are drawn (§137.4);
-a key to one of the others leaves the list's place empty in ours, and the minimap right.
+`StatWin::setup_entries@007ed7b0`, one arm a page, then `on_redraw@007f0e70`'s loop. Pages 5 and 7 are drawn (§137.4),
+and 2, 3 and 4 (§137.6); a key to 6 or 8 leaves the list's place empty in ours, and the minimap right.
 
 | `stat_mode` | key | the page | its lines there | a solo game reaches it | its spots |
 | --- | --- | --- | --- | --- | --- |
-| 2 | alt shift 2 | economy | :1014 to :1419 | yes | none |
-| 3 | 3 | market | :924 to :1013 | yes; it asks `has_market` | none |
-| 4 | 5 | library | :666 to :923 | yes | none |
+| 2 | alt shift 2 | economy, **drawn** | :1014 to :1419 | yes | none |
+| 3 | 3 | market, **drawn** | :924 to :1013 | yes; it asks `has_market` | none |
+| 4 | 5 | library, **drawn** | :666 to :923 | yes | none |
 | 5 | 6 | technology, **drawn** | :576 to :665 | yes | kind 2, a line, the heading's too |
 | 6 | 7 | groups | :458 to :575 | yes, the hot-key groups | kind 1, an icon |
 | 7 | 8 | diplomacy, **drawn** | :375 to :457 | yes | kind 0, a leader's line |
@@ -14599,7 +14599,8 @@ frames too long to pin. Page 7's words are ours' own game's on run1164 and run23
 
 - The neon of a worked oil is run on the original's side alone, on seven packets no stage of ours plays; ours is a well
   laid in a stage (`a_worked_oil_is_its_owner_s_neon`), whose site was once taken for a well.
-- Of §137.3's table, pages 2, 3, 4 and 8 are one reading of the arms' heads; none was run.
+- Of §137.3's table, page 8 is one reading of the arm's head, and was not run.
+- §137.6's arms no packet enters, listed there.
 - Page 7's pointer is not drawn on half the phase while a leader's offer stands (`any_offer` 1), and a snail stands left
   of it in a multiplayer game: read, and neither is built, there or on page 0.
 - Page 6's stored view, and a group of one whose slot has no name: no packet holds either.
@@ -14610,6 +14611,55 @@ frames too long to pin. Page 7's words are ours' own game's on run1164 and run23
   ours lays none.
 - No pixel of page 0's borders was compared with a photograph: the lanes' profile holds page 1.
 - Option 145 steps the page, modulo 9; its key is not answered here.
+
+### 137.6 The economy, market and library pages (item 5602)
+
+`on_redraw@007f0e70` run whole at `stat_mode` 2, 3 and 4 on 219 packets (`stat_pages.py --pages 2,3,4`). Each page is a
+heading and lines of plain text, laid as §137.4's are, and none has a spot. A name is the type's own.
+
+**Page 4, library.** `CITIES`, then `Small City: 1` and so on, a line each that stands: the Small City; the Large City,
+**with the Forbidden City (`0x213`) counted in**; the Major City; the Senate. `Wonder Points: n` always, the seat's and its
+mutual allies' (`get_team_wonder_value@006da990`). Then the University, the Library, the Market, the Temple, the Granary,
+the Lumber Mill, the Smelter and the Refinery, each under its `current_upgrade`'s name with `get_buildings@006e0680`'s
+count. **The Library and the Market have a line at none**; the others do not.
+
+**Page 3, market.** `MARKET`. With `can_buy_sell@006d53e0`, a line for food, timber, metal and oil where `type_avail` is
+not 0, `Food  Buy: 96 / Sell: 81`, both `calc_market_prices@006dc2a0`'s, then `1 Market`, the count before the name. Without
+it one line: `[(Requires: a Market)]` where the ability is held (tribe bonus 4 or `has_preq(BUY_SELL)`),
+`[(Requires: a Market, and Commerce Level 2 (Coinage))]` where neither is, `[(Requires: Commerce Level 2 (Coinage))]` with a
+market alone. A nuclear embargo is not asked here.
+
+**Page 2, economy.** `ECONOMY`, then every unit of the seat's counted once by what it is at, in this order:
+
+| line | who | shown |
+| --- | --- | --- |
+| `Trade Routes: 0 (Max: 2)` | caravans whose action is a trade route; the limit `get_caravan_limit(0)` | either not 0; the bracket below the limit |
+| `Idle Caravan: 4` | the other caravans | not 0 |
+| `Fishermen: 1` | the fishermen's line with **no order**; the string `Idle Fishermen: ` is written and then overwritten | not 0 |
+| `Farmers: 0 (Idle Farm: 3)` | gathering at a Farm | either not 0; the bracket is `gather_slots` less the count |
+| `Lumberjacks: 2 (Open Slots: 5)` | at a Woodcutter's | the same |
+| `Scholars: 15 (Open Seats: 6)` | at a University, or a scholar inside one | the same |
+| `Miners: 2 (Open Slots: 3)` | at a Mine | the same |
+| `Oil Drillers: 1` | at a well or a platform, or inside a platform | **the count alone**: the slots are asked to be below 0, and run2468's free well has no line |
+| `Builders: 1` | building, or aboard a unit that is | not 0 |
+| `Repairers: 1` | repairing | not 0 |
+| `Garrison: 1` | inside any other building | not 0 |
+| `Rare Resources: 9` | merchants unpacked | not 0 |
+| `Idle Merchants: 4` | merchants packed | not 0 |
+| `Idle Scholar: 1` | a scholar at none of these | not 0 |
+| `Idle Citizen: 0` | a citizen at none of these | **always** |
+
+"Action" is `get_action@00608450`, the first order past the transit moves. A worker gathering at any other type is in no
+line. A caravan's, a scholar's and a citizen's name is the nation's own type's.
+
+What stands behind it: the words, their order, the lines left out and every corner are ours' own on the 219 packets, 3,259
+lines, from the original's counts; the counts are ours' own games' on run1164, run1575, run1936 and run2365
+(`driven::grid`), where caravans, farmers, lumberjacks, scholars' seats, miners, a builder and packed merchants stand.
+
+**Read alone, entered by no packet**: a market held without the ability; `Fishermen`; `Idle Scholar`; a bracket behind the
+drillers; the Forbidden City in the Large City's count; a worker aboard a unit. **Run on the original and counted by no
+stage of ours**: repairers, a garrison, unpacked merchants, drillers, idle caravans, filled scholars' seats, and the Major
+City, Senate, Temple, Granary, Lumber Mill, Smelter and Refinery lines.
 
 ## 138. Reserved for the next item on the client track
 
