@@ -20126,12 +20126,43 @@ written answers (0, 0).
 **Not established.** The entry with no `FINAL` and the zeroed stack are the emulated slice's; no scored game shows either. Two other reads of an
 empty stack still stand in for `list[0]`: `Unit::move_step`'s flag 4 (ours reads it clear) and `Unit::find_path`'s pop and peek (parked 5627a).
 
-## 251. Reserved for the next item on the parity track
+## 251. A route begun beside its far city marks that city with its own index: row 2036 of the fortieth (item 5626)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**Row 2036 goes 19,881 → whole: its twelve lines agree on all 24,001 states** (run2933). `builds` on 21,063 was the same leaf's.
+
+**The value diff** (run2950's ranges, 19,881, standing from there).
+
+| record | field | ours as found | the original, and ours now |
+|---|---|---|---|
+| slot 0's city 1, `0/2017` at (64032, 22176) | `traded_with[0]` | 1 | 3 |
+| leader 0 | `encrypt` byte 0, wealth under `0x8221` | 0x67 | 0xad, 70 more |
+
+**The event.** The person sends the Caravan `0/29` from home, their city 0 (60768, 25440), to their city 1. It stands at (62826, 23443),
+nearer the far city than the home and inside the far city's arrival box, and the road is laid in the one call. So the route's first
+`do_trade` links it, starts it and arrives. **Both sides call `City::new_caravan` on the far city there.** Ours named the home, index 0,
+whose bit an earlier caravan had set, and nothing followed. The original names index 1, **the far city itself**, and pays
+(6 + 1) · 10 a second time.
+
+**The rule** (`Unit::do_trade@005ed270`). The route's record wants its near end first. When the far city is strictly nearer
+(`5edaf7`, `jge`), `5edafb`-`5edb10` exchange the two ends' index and owner in the function's own locals. The order is not touched. When
+`build_road` answers at once, `5edcf1` jumps into the tail with the locals still exchanged, and the loading arm reads them as home and far:
+
+- `City::new_caravan` is passed the far city's index and owner for the home's (`5ee006`, `5ee009`);
+- the building the arrival is measured from is the far end's **number**, which was not exchanged, in the **home owner's** list
+  (`5edeaf`-`5edebd`). With one owner that is the far city. With an ally's far city it is another building: refused by
+  `LAB_005eda11` when it is no finished city, and otherwise measured, marked and paid in the far city's place.
+
+Every later call reads the ends from the order again, so the next arrival there marks the home's index and pays once more. A computer's
+Caravan is homed on the nearest city that can pair, so its far city is rarely the nearer.
+
+**A tie is the home's**, by the same `jge`: ours gave a Caravan midway the far city as its near end.
+
+- Tests: `a_route_begun_beside_its_far_city_marks_that_city_with_its_own_index`, `a_caravan_midway_starts_its_road_at_the_home`,
+  `an_ally_s_near_city_is_read_in_the_home_owner_s_list`, `the_home_owner_s_building_of_that_number_stands_for_the_ally_s_city` (sim);
+  `row_2036_s_far_city_is_marked_with_its_own_index_on_run2950_s_ranges` (rondata), 0 ranges apart on 19,878 to 20,131.
+
+**Not established.** The row's case, one owner, is diff-backed. The ally's far city and the tie are read off the listing alone. A number the
+home's owner has never used is a null in the original's array and a fault there; ours refuses the route.
 
 ## 252. An upgraded ship keeps the detector's bit it was born without: row 2039 of the fortieth (item 5614)
 

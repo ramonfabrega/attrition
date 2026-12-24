@@ -2037,18 +2037,12 @@ pub(crate) const FORTIETH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
             ],
             over: None,
         },
-        // Item 5612: 15441 -> 19881, a gather point's unit is the first of its own cell's chain: `0/12` out of the capital
-        // ours (59832, 25128), theirs (60097, 26174) (docs/RECGAME.md §249).
+        // Item 5626: 19881 -> whole, a route begun beside its far city marks that city with its own index: slot 0's city 1
+        // `traded_with[0]` ours 1, theirs 3, and 70 wealth (docs/RECGAME.md §251).
         moved: Some(super::held_out::Score {
             states: 24001,
-            agreed: [
-                24001, 21063, 24001, 24001, 24001, 24001, 24001, 19881, 19881, 24001, 24001, 24001,
-            ],
-            first: &[
-                ("builds", (21063, Some(898449486), 251412427)),
-                ("leaders", (19881, Some(1840429814), 986495804)),
-                ("cities", (19881, Some(1180875672), 1507900314)),
-            ],
+            agreed: [24001; 12],
+            first: &[],
             over: None,
         }),
     }),
