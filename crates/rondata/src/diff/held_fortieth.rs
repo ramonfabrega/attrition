@@ -2098,4 +2098,110 @@ pub(crate) mod tests {
     fn the_fortieth_held_out_line_reads_as_pinned() {
         super::super::held_out::tests::line_reads_as_pinned(&FORTIETH);
     }
+
+    #[test]
+    fn probe_5594_the_assassin_s_first_gaps() {
+        let Some(dir) = std::env::var_os("RON_5594") else {
+            return;
+        };
+        let inst = crate::testenv::install().expect("an install");
+        let loaded = crate::load::load(&inst).unwrap();
+        for k in 0..2 {
+            let p = std::path::Path::new(&dir).join(battery_file_name(k));
+            let rec = crate::recgame::read(&p.to_string_lossy()).expect("the file");
+            eprintln!("GAP row {}", FORTIETH_ROWS[k]);
+            let mut b = crate::checksum::playback::recording_start(&loaded, &rec);
+            let list = *crate::diff::start::L5594.lock().unwrap();
+            let mut stream = crate::input::Stream::pump(&rec);
+            let mut seen = std::collections::BTreeMap::new();
+            let mut note = |key: String, f: i32, what: String| {
+                let n = seen.entry(key.clone()).or_insert(0);
+                *n += 1;
+                if *n <= 2 {
+                    eprintln!("GAP {key} frame {f}: {what}");
+                }
+            };
+            for frame in 0..6000 {
+                stream.apply(frame, &mut b);
+                let before: Vec<_> = b.sim.units.iter().map(|u| u.damage).collect();
+                b.sim.command().tick();
+                let s = &b.sim;
+                let target = |w: usize| {
+                    let at = list.iter().position(|&l| l == w).unwrap();
+                    (1..=8)
+                        .map(|j| list[(at + j) & 7])
+                        .find(|&l| !s.leaders.defeated[l])
+                        .unwrap()
+                };
+                for w in 1..8usize {
+                    if s.city_num(w as u8) >= 2 {
+                        note("two cities".into(), frame, format!("{w}"));
+                    }
+                    for a in s.ai.armies[w].list.iter().filter(|a| a.valid) {
+                        let o = match a.target {
+                            Some(sim::combat::Obj::Building(t)) => s.buildings[t].owner as usize,
+                            _ => continue,
+                        };
+                        if o != w && o != target(w) && !s.is_ally(w as u8, o as u8) {
+                            note(
+                                "army off its target".into(),
+                                frame,
+                                format!("{w} on {o}, target {}", target(w)),
+                            );
+                        }
+                    }
+                }
+                for (i, u) in s
+                    .units
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, u)| u.alive() && u.on_map)
+                {
+                    let w = u.owner as usize;
+                    if w > 7 {
+                        continue;
+                    }
+                    let t = u.ty.map(|t| {
+                        (
+                            s.tables.unit_types[t].type_index,
+                            s.tables.unit_types[t].kind.domain,
+                        )
+                    });
+                    if let Some(g) = s.world.owner_at(u.pos).player()
+                        && g as usize != w
+                        && s.is_enemy(w as u8, g)
+                        && g as usize != target(w)
+                    {
+                        note(
+                            "on a non-target's ground".into(),
+                            frame,
+                            format!(
+                                "{w}/{} {t:?} on {g}, target {}, period {}",
+                                u.index,
+                                target(w),
+                                u.attrition
+                            ),
+                        );
+                        if u.attrition != 0 {
+                            note(
+                                "bleeding there".into(),
+                                frame,
+                                format!("{w}/{} {t:?} on {g} period {}", u.index, u.attrition),
+                            );
+                        }
+                    }
+                    if t.is_some_and(|t| t.1 == sim::territory::attrition::Domain::Sea)
+                        && before.get(i).is_some_and(|&d| u.damage > d)
+                    {
+                        note(
+                            "a ship struck".into(),
+                            frame,
+                            format!("{w}/{} {t:?}", u.index),
+                        );
+                    }
+                }
+            }
+            eprintln!("GAP counts {seen:?}");
+        }
+    }
 }

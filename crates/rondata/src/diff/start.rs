@@ -777,6 +777,7 @@ pub fn herds_to_found(
 /// `randomize_starts`, and of the styles only East Meets West's and
 /// Warring States' `make_continents` write it again); `k` itself when it
 /// does not.
+pub(crate) static L5594: std::sync::Mutex<[usize; 8]> = std::sync::Mutex::new([0; 8]);
 pub fn start_permutation(rng: &mut sim::combat::Rng, randomize: bool) -> [usize; 8] {
     let mut list = [0usize; 8];
     let mut used = [false; 8];
@@ -1459,6 +1460,10 @@ pub fn from_lobby(
         // placed them on, and the permutation draws nothing.
         let randomize = !matches!(map_made, Some(19 | 15));
         let start_list = start_permutation(&mut sim.rng, randomize);
+        if std::env::var_os("RON_5594").is_some() {
+            eprintln!("STARTLIST {start_list:?}");
+            *L5594.lock().unwrap() = start_list;
+        }
         words.push(("setup.cpp", 955, sim.rng.seed));
         steps.push(("the start permutation", true));
         // 6. `Leader::init` for each active seat, in the permutation's
