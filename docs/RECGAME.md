@@ -19351,12 +19351,57 @@ So `reg_docks[r]` is the number of docks ever activated on land region `r`. The 
 **What is not established**: what reads the array. The export spells `+0x135e` in `Dock::init` and `Dock::close` alone, and ours
 reads it for the checksum only.
 
-## 236. Reserved for the next item on the parity track
+## 236. A boat patrols for its passenger: row 2025 of the thirty-ninth
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+*Item 5590, 2026-12-23. Diff-backed: run2920's ranges read no difference on 9,179 to 9,431, where the unit parted on 9,181,
+and run2891's twelve lines agree on all 10,894 states.*
+
+**Row 2025 is whole**, 9,181 before; ours is over on 10,894, the state after the original's close.
+
+**The unit is a boat nobody ordered.** Slot 0's `0/101` is a Transport Freighter (`TypeIndex` 322, sea), in no group on both
+sides, and the patrol's package of frame 9,100 names fifty units and not it. It names `0/21` (131, land):
+
+| state | `0/21` | `0/101` |
+|---|---|---|
+| 9,161 | ashore, group 9, a leg over the patrol of 9,100 (leader `0/7`) | none stands |
+| 9,172 | its Transport cast at the head | none stands |
+| 9,173 | aboard, no orders | born, group -1, **the leg and the patrol** |
+| 9,180 | aboard | the leg has ended: the patrol alone |
+| 9,184 | ashore again, group 9, a leg over the patrol | gone |
+
+`SpellType::cast_transport@00670db0` moves the caster's order list onto the boat (`docs/TRANSPORT.md` §6.2). So a patrol
+reaches a unit in no group, and `do_patrol`'s old comment, that no command does, is right about the command and wrong
+about the arm.
+
+**The value diff** on 9,181, record 101; on 9,180 the two sides agree on the whole record:
+
+| field | 9,180, both | ours, as found | the original, and ours now |
+|---|---|---|---|
+| `orders.count` | 1 | 1 | 2 |
+| the head | the patrol, flags 4 | the same | `ATTACK_TO`, flags 0, to (21624, 62328) |
+| the patrol's `waypoint` | 0 | 0 | 1 |
+| `dest_angle` | -1073741824 | -1073741824 | -1173815296 |
+| `orders_x`, `orders_y` | 26760, 61512 | 26747, 61532 | 21624, 62328 |
+| the `units` sum | - | 3122598186 | 1105734470 |
+
+**The rule**, `Unit::do_patrol@005f1910` with `+0x80 < 0` (`5f1936`), asked ahead of the leader: the waypoint steps, 0 past
+the last point, and one `ATTACKTOORDER` goes to the head of the unit's own list. Its destination is the point's 48-unit cell and
+its facing `find_angle(point - here)`: the decompile prints that call's arguments as `unaff_`, and the listing has them
+(`5f1956`-`5f196f`), the waypoint as stored less the unit's own point. The record is `Unit::add_move_order`'s, field for
+field, so `Sim::do_patrol` calls ours.
+
+- Tests: `row_2025_s_freighter_patrols_for_its_passenger_on_run2920_s_ranges` (the boat, its passenger, both lists and theirs'
+  `units` sum) and `a_patroller_in_no_group_lays_its_own_leg` (sim: a follower dropped from its group, the wrap, and the
+  bearing to the stored point against the snapped destination).
+
+**Diff-backed**: the arm, asked ahead of the leader (`0/101`'s patrol names `0/7`), its order's summed fields and the step.
+**Reading alone**: that the bearing is to the stored point and not to its cell; every patrol's points are on the grid
+already, so no walk tells them apart.
+
+**Not established.**
+- The tail behind all three arms: a patrolling Aircraft Carrier (`is(0x15f)`) with a passenger scrambles its planes. It is the
+  seam `patrol_carrier_scramble`, and no walk of the thirty-seventh to the thirty-ninth enters it (`held_seams`, with
+  `seam-count`). run2866's and run2877's files, which hold patrols too, are not among those walks.
 
 ## 237. A Helicopter over a building measures its spot from ahead of itself: row 2027 of the thirty-ninth (item 5591)
 
