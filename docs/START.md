@@ -114,7 +114,8 @@ it (**not built**).
    when the map randomises starts (`rand & 7`, 8 draws here), else
    identity; teammates placed consecutively in a team game unless `world
    +0x30 == 0x16` (ORDERS §9.2, S5). The installer recovers the visiting
-   order from the trace (`leader_visit_order`). `randomize_starts` is
+   order from the trace (`leader_visit_order`). Both keep it in the lobby,
+   for the assassin's rule (`docs/RECGAME.md` §243.1). `randomize_starts` is
    `Map::Map@006a06e0`'s 1. Only East Meets West's
    `make_continents@00696640` writes it again, to 0, at its head
    (`Map+0x2ec`, the type record; item 4196). There the permutation is

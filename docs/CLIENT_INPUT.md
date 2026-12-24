@@ -13768,7 +13768,7 @@ all 42 by 39. A line is 16: the three arms ask the rush rules' font and size, an
 *The assassin's needs no `start_list`.* `LeaderData::get_target@006da000` is the next living leader after one's own seat in
 that ring. With a rival living there is always one, and the living leader before the seat has the seat, so the count is
 the same under every permutation. **Whose names the lines say does need it**, and our start's permutation
-(`rondata::diff::start`) is not kept in `lobby.start_list`.
+is kept in `lobby.start_list` since item 5606 (`docs/RECGAME.md` §243.1); ours draws no such line yet (5606a).
 
 **An offer's line is not seen in play, by the reading.** The actions of a treaty, a good and an attack asked of a slot
 each set `any_offer` and then call `Leader::clear_agree@006d1af0`, which zeroes it. What leaves it up is an attack asked

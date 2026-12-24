@@ -19580,20 +19580,21 @@ the Huge map (90 by 90) with eight seats and `VICTORY` 0, held against `VICTORY`
 ### 239.3 What the assassin's rows are expected to part on
 
 `LeaderData::get_target@006da000` names each leader's one target: the next living seat of `Game::start_list`. The original
-reads it at six places a game's state can show, and ours has the right answer at none. Each is one reading of the export.
+reads it at eight places a game's state can show, in seven functions. Each row is one reading of the export, but where §243 says it ran.
+*Amended by item 5606: the column "ours" is as it stands after §243, and three readers of seven are built.*
 
 | the original | what it does | ours |
 |---|---|---|
-| `Build::process@0061edf0:566` | every 200 frames of its phase a capital takes the `ever_seen` bit of the leader whose target its owner is | `Sim::process_building_tail`: absent (§35.1) |
+| `Build::process@0061edf0:566` | **every frame** (item 5594 read every 200) a capital takes the `ever_seen` bit of the leader whose target its owner is | built: `Sim::show_capital_to_hunter` (§243.2) |
 | `Unit::process_attrition@005e11a0` | on the ground of an enemy who is not one's target: the mark `0x400080` and `assassin_attrition` as the period | `territory/upkeep.rs`: `assassin: false` |
-| `Leader::compute_site_stats@006cd040:469` | a leader of two cities or more weighs its target's capitals alone | `Sim::leader_target` is `None` (`ai/ai_sites.rs`) |
+| `Leader::compute_site_stats@006cd040:134`, `:469` | the 5×5 counts its target's ground alone; a leader of two cities or more weighs its target's capitals alone | built (§243.3) |
+| `PathFinder::calc_cost@00684e50:435` | an army's or a worker's step into ground of one who is neither itself nor its target costs 5,000 more | `movement/path.rs`: the peace arm alone |
 | `Leader::produce_building@006e1400:553` | a cell of the target's scores 16 times over, another rival's 4 | `ai/ai_place.rs`: always 4 |
-| `Army::find_target@006f69b0:169` | an army goes to its leader's target or to an ally | the test is built and reads `Lobby::start_list`, which nothing sets: `Setup::build_game`'s permutation is drawn in `diff::start` and not kept |
+| `Army::find_target@006f69b0:169` | an army goes to its leader's target or to an ally | built: the list it reads is kept (§243.1, §243.4) |
 | `ObjectData::get_damage@00644130:275` | a ship struck by another than its owner's target takes double | the seam `assassin_ship_undoubled` |
 
-**The first gap is one arm on both rows, on `builds`.** A capital is object 2000, so its phase is 0 on every multiple of 200: the
-bit is written on frame 0 if that arm runs there, and on 200 if not, so state 1 or 201. **The two rows' first partings say one
-thing between them.** They are two witnesses only past it. The frames below are ours' first chance of each, by a probe on the walks (reverted
+**The first gap was one arm on both rows, on `builds`, at state 1** (§243.2; item 5594 left state 1 or 201 open, by its reading of
+the phase). It is built. The frames below are ours' first chance of each, by a probe on the walks (reverted
 whole), with each row's own `start_list`:
 
 | gap | row 2032 | row 2033 |
@@ -19609,7 +19610,8 @@ whole), with each row's own `start_list`:
 
 | row | packages beyond the building human's | ours' end |
 |---|---|---|
-| 2032, 2033, 2035, 2036, 2037 | 695, 758, 751, 849, 711 | not over at 24,000, nobody defeated |
+| 2032, 2035, 2036, 2037 | 695, 751, 849, 711 | not over at 24,000, nobody defeated |
+| 2033 | 758 | 15,162 since item 5606 (not over before it): slots 3 and 7 win by the wonder; the human among the losers |
 | 2034 | 775 | 11,188: slots 3 to 5, one team, win by the wonder (type 1); the human among the losers |
 | 2038 | 720 | 13,335: slots 6 and 7 win by the wonder; the human among the losers |
 | 2039 | 711 | 11,039: slots 6 and 7 win by the wonder; the human among the losers |
@@ -19644,12 +19646,13 @@ A dash is a kind the rule never sent there.
 | `stop_spell` | a cast stopped; no cast stopped | 38, 0 | 38, 0 | 17, 0 | 36, 2 | 38, 0 | 38, 0 | 21, 0 | 17, 0 |
 | `siege_attack` | the siege attacks, the rest guards; the siege walks up, the rest guards; the whole group attacks; the siege attacks alone | 23, 3, 0, 0 | 17, 0, 0, 0 | 6, 0, 0, 0 | 16, 3, 3, 1 | 23, 3, 0, 0 | 16, 0, 0, 0 | 10, 0, 0, 0 | 3, 6, 0, 0 |
 
-The files were minted ahead of item 5599, whose landing moved the arms of rows 2032 and 2035 (the table is after it) and no end. The stream skips no package of the eight. `FORTIETH_MLRS` names the `siege_attack`s that hold an MLRS, on rows 2034 and 2035.
+The files were minted ahead of item 5599, whose landing moved the arms of rows 2032 and 2035 (the table is after it) and no end. The stream skipped no package of the eight then. **Columns 2032 and 2033 are the walk before item 5606**,
+which moved both: `FORTIETH_ARMS` has them as they stand, and row 2032's stream skips one `attack_ground` (§243.5). `FORTIETH_MLRS` names the `siege_attack`s that hold an MLRS, on rows 2034 and 2035.
 
 ### 239.5 What is not established
 
 - What the original does on any of the eight, the break's own effect among it: run1575 is the one capture of the order, on two seats.
-- Whether the first gap of §239.3 falls on state 1 or 201, and which of the later ones shows first once it is built.
+- ~~Whether the first gap of §239.3 falls on state 1 or 201~~: state 1, and it is built (§243.2). Which of the later ones shows first.
 - Whether a person's window lets a treaty be asked under the assassin's locked teams. The rule asks for one there and the file
   carries it; the handler is what the takes read.
 
@@ -19710,12 +19713,53 @@ A stub the pass lands so two rows' sections never touch adjacent lines
 words and edits nothing here; the item's worker renames the heading and
 writes the section in the stub's place.
 
-## 243. Reserved for the next item on the parity track
+## 243. The assassin's rule: the target kept and asked, three readers of seven (item 5606)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+*Item 5606, 2026-12-23. No capture. The original was run on packets already on disk, with `team_style` poked to 2: no
+capture on disk plays the style, and rows 2032 and 2033 are untaken.*
+
+### 243.1 The list, and the target
+
+- **`Game::start_list` is kept** in `Lobby::start_list` where the permutation is drawn (`diff::start`, the door of the client's page and
+  of a played-back file) and where a dump's trace gives it back (`diff::setup`, `leader_visit_order`).
+- **It is the original's.** Five scored rows' lists are held to the `start_list` of a packet taken on the row's own file: 57
+  (run2058), 103 (run2423), 19 (run2538, a map that does not randomise: the identity), 29 (run2821) and 2024 (run2906). In each of the 221
+  packets that read, `start_index` is the list's inverse. `a_game_s_start_list_is_kept_and_is_the_original_s`.
+- **`Sim::leader_target` is `LeaderData::get_target@006da000`**: the next leader after one's own seat in the list with
+  `leader_flags & 3` equal to 3, else oneself. Held to 6,144 runs of the original (`tools/recomp/get_target.py`): three lists, every
+  set of the living, eight leaders. A leader out of the set had 0, 1 or 2 in the two bits.
+
+### 243.2 `Build::process`: a capital shows itself to its owner's hunter
+
+- **It is asked every frame.** `61fafc jne 61fb53` skips the decay of the 200 and lands on the arm. §239.3 had put the arm inside it.
+- **The rule** (`61fb53`-`61fbd2`): under `team_style` 2, on a city building whose city is a capital, the first living leader by seat whose
+  target the owner is, and whose bit is not in `ever_seen` (`+0x62`), takes the bit. The vslot `+0x164`,
+  `Wall::update_local_seen@0063ed50`, is then called once and the walk ends.
+- **Run** by `tools/recomp/assassin_seen.py`, `Build::process` whole. On run2906's packet each of the eight capitals takes its hunter's
+  bit at 0, 1 and 77 frames off its phase. On run2881's, 1 and 77 frames off, leader 0's capital takes none under style 1, nor with the city no
+  capital. On the phase itself another arm of the function can write the same bit, so those rows say nothing.
+- **On rows 2032 and 2033 all eight capitals have the bit at state 1**, and none at the start.
+
+### 243.3 `compute_site_stats` reads the target twice
+
+At `:134` a cell of the 5×5 on the target's ground adds one to the factor and two to the danger, and any other rival's ground adds nothing. At
+`:469` a leader of two cities or more divides by its target's capitals alone. Both arms stood in ours behind a
+`leader_target` that answered `None`. The function was not run on the original here.
+
+### 243.4 `find_target`
+
+It spells the walk out itself, and ours is that walk (`army/target_gate.rs`), so the list was all it lacked.
+`an_army_goes_to_the_kept_list_s_target` holds it on three lists that are no identity.
+
+### 243.5 What is not established
+
+- **Four readers are not built, and each is one reading**: `Unit::process_attrition@005e11a0:265`,
+  `PathFinder::calc_cost@00684e50:435`, `Leader::produce_building@006e1400:553` and `ObjectData::get_damage@00644130:275`. The ledger's
+  A-20 row on attrition stands.
+- **Row 2032's file has a package our stream skips**, one `attack_ground` (`FORTIETH_SKIPS`). It was written against the walk before this item. Each reader left can move
+  the walk again, so the file is to be minted after the last of them.
+- What the original does on either row.
+- 5606a: whose names the assassin's lines of `IFaceMainBase::draw_timers@0080b060` say.
 
 ## 244. Reserved for the next item on the parity track
 
