@@ -19575,6 +19575,10 @@ first shows the type 19 until the cast is done. Ours has that first line, so the
   `a_siege_attack_on_a_fallen_city_moves_its_pieces_as_a_group` and
   `a_move_is_a_group_order_whether_or_not_its_group_has_a_seat`, which also hold the plain move at the head (sim).
 
+**The row's arms past 16,161** (`THIRTY_NINTH_ARMS`) are the original's on every line but `builds`: `form` lays five more and not
+four, `attack_ground` finds nobody five times and not three, `stop_spell` stops 19 casts and is skipped no more, and
+`siege_attack` attacks 14 times, walks 8 and is the whole group's 3, with an MLRS in the package of 23,360 too.
+
 **The next leaf**, 18,512 (run2938's ranges): slot 3's building `2055` (`TypeIndex` 525), `job_counter` ours 560201728, theirs
 500549405 and 440897082 a state on, a step of `0x38e38e3`, five degrees: a finished building's turret that theirs turns and
 ours leaves (item 5603). Nothing else parts on 18,511 to 18,513.
