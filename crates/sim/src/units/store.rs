@@ -996,6 +996,22 @@ impl Sim {
         );
     } // twin of Unit::set_type
 
+    /// `SubObjectData::flags & 0x40` of a unit, the detector's bit, which
+    /// `Object::update_seen@00651b80:107` reads for `seen3`.
+    /// `Object::init@00647750:39` raises it when the type's `objmask` carries
+    /// `0x2000000` ([`crate::combat::mask::DETECT`]) and is its one writer: a
+    /// type change leaves it ([`crate::Unit::detects_from_birth`], item 5614,
+    /// `docs/RECGAME.md` §252). A building's is read off its type: no
+    /// building of the data changes `DETECT` along its lineage.
+    pub(crate) fn unit_detects(&self, u: usize) -> bool {
+        let un = &self.units[u];
+        un.detects_from_birth.unwrap_or_else(|| {
+            un.ty.is_some_and(|t| {
+                self.tables.unit_types[t].combat.obj_masks & crate::combat::mask::DETECT != 0
+            })
+        })
+    }
+
     /// **`Object::take_damage@00652020`'s remainder test** (decompile lines 311-329,
     /// the `+0x308` block): a figure of a squad type takes `hits − (uber − 1)
     /// · hits / uber` — the remainder — only when it is a captain (vslot
