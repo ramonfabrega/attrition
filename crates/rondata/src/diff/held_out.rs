@@ -4502,6 +4502,64 @@ pub(crate) mod tests {
         );
     }
 
+    /// **Row 2024's two pieces walk to a fallen city as a group** (item 5599,
+    /// `docs/RECGAME.md` §240): slot 0's `siege_attack` at `3/2009` is laid
+    /// on the state before, `0/109` leads `0/103`, and each holds the pack
+    /// cast over a `GROUP_MOVE` whose id is (−1 + 16160 × 10) × 100. Made to
+    /// fail with a plain move each, ours as found.
+    #[test]
+    fn row_2024_s_pieces_walk_to_a_fallen_city_as_a_group_on_run2927() {
+        use sim::orders::Body;
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let b = &crate::diff::held_thirty_ninth::THIRTY_NINTH;
+        let k = b.table.iter().position(|r| r.row == 2024).expect("the row");
+        let (Some(rcx), _) = paths(b, k) else {
+            eprintln!("skipping: row 2024's recording is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("the row's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let look = crate::artdata::BuildLook::new(&inst).with_types(&loaded.build_types);
+        let rules = inst.rules().expect("rules");
+        let tribes = inst.tribe_defs(&rules).expect("tribes");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        while built.sim.frame < 16_161 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        let sim = &built.sim;
+        let leader = sim.unit_by_o(0, 109).expect("the leader");
+        for (o, form_id) in [(103, 1), (109, 0)] {
+            let u = &sim.units[sim.unit_by_o(0, o).expect("the piece")];
+            assert_eq!(u.type_index, 273);
+            let held: Vec<_> = u.orders.iter().collect();
+            let [cast, walk] = held[..] else {
+                panic!("0/{o} holds a cast and a move: {held:?}");
+            };
+            assert!(
+                matches!(cast.body, Body::Cast(c) if c.spell == 651 && c.paid),
+                "0/{o}: {cast:?}"
+            );
+            let Body::Move(m) = walk.body else {
+                panic!("0/{o}: {walk:?}");
+            };
+            assert_eq!(
+                m.group.map(|g| (g.leader, g.id, g.form_id, g.in_group)),
+                Some((leader, 16_159_900, form_id, false)),
+                "0/{o}'s group move"
+            );
+        }
+        let lines = crate::checksum::state::ranges(sim, &look, &tribes);
+        assert_eq!(
+            lines[0].as_ref().expect("the units line").adler(),
+            3_341_054_202,
+            "theirs' units on 16,161"
+        );
+    }
+
     /// **Row 57's Armed Caravan fires on the march from its turret** (item
     /// 5056, `docs/RECGAME.md` §25.5): on 7535 the caravan `2/32` (`TypeIndex`
     /// 60, land, piece 2122) releases at start 12 of `CHAR_ATTACKWALK`, node

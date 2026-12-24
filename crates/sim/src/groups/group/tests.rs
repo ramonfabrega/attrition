@@ -7779,6 +7779,67 @@ fn a_siege_attack_sends_the_siege_and_the_rest_guards_it() {
     assert!(s.units[b].group_ptr.is_some());
 }
 
+/// **The siege of a `siege_attack` on a fallen city walks as a group**
+/// (item 5599, `docs/RECGAME.md` §240): `Group::kill` has taken the pieces
+/// out of their record, and `action_move_near@00704990` (`705f00`) asks no
+/// seat before it lays a `GroupMoveOrder`. The order carries the stack
+/// group's id, −1, and `do_group_move@005e79a0`'s first line makes it the
+/// plain move once the piece comes to it. One piece is no group of two.
+///
+/// Made to fail by the gate that asked for a seat: a plain move each.
+#[test]
+fn a_siege_attack_on_a_fallen_city_moves_its_pieces_as_a_group() {
+    for pieces in [2, 1] {
+        let mut s = sim();
+        let foot = fighter(&mut s);
+        let siege = siege_type(&mut s);
+        let a = spawn(&mut s, 1, foot, Pos::new(0x1000, 0x1000));
+        let m: Vec<usize> = (0..pieces)
+            .map(|k| spawn(&mut s, 1, siege, Pos::new(0x1100 + k * 0x100, 0x1000)))
+            .collect();
+        let site = Pos::new(0x3000, 0x3000);
+        let city = s.add_building(0, site, 0);
+        let ty = s.add_build_type(crate::cities::build::BuildType {
+            ident: crate::cities::build::Ident::Village,
+            ..Default::default()
+        });
+        let building = &mut s.buildings[city];
+        building.ty = Some(ty);
+        building.active = true;
+        building.combat = Some(combat::Profile::default());
+        building.hits = 800;
+        building.damage = 800;
+        building.sync_health();
+        assert!(s.capture_eligible(city));
+        s.frame = 16_160;
+
+        let mut g = Group::stack(1);
+        for u in [vec![a], m.clone()].concat() {
+            s.group_add(&mut g, u);
+        }
+        assert!(s.push_group(&mut g, true));
+        s.group_action_siege_attack(&g, Obj::Building(city), QueuePos::New);
+        assert!(m.iter().all(|&u| s.units[u].group_ptr.is_none()));
+        let moves: Vec<_> = m
+            .iter()
+            .map(|&u| match s.units[u].orders[0].body {
+                Body::Move(mv) => mv.group.map(|gm| (gm.id, gm.orig)),
+                b => panic!("a move: {b:?}"),
+            })
+            .collect();
+        if pieces == 1 {
+            assert_eq!(moves, [None], "one piece is no group of two");
+            continue;
+        }
+        assert_eq!(moves, [Some((16_159_900, site)); 2], "a group's move each");
+        for &u in &m {
+            assert_eq!(s.order_type(u), index::GROUP_MOVE);
+            s.work(u, 16_161);
+            assert_eq!(s.order_type(u), index::MOVE_TO, "ungrouped at the head");
+        }
+    }
+}
+
 /// **`Group::action_guard`'s sweep** (item 5583, `006fcd30`, the loop at
 /// `006fd17c`): under a human leader, a captain that is not of the group
 /// and already guards the target is laid out with it, ahead of the
