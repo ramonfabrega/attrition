@@ -115,10 +115,12 @@ while IFS=$'\t' read -r run rcx end word; do
     verdict=3
     continue
   fi
-  # A row that parts on state 0 is taken from state 0 (the thirty-second's
-  # rows 19 and 160, the pass of 2026-12-18): the record's first set is
-  # state 1's, and `print_ranges` reads the parting there.
-  from=$(( word > 4 ? word - 4 : 0 ))
+  # A row that parts under state 4 is taken from frame 0, whose set is state
+  # 1's (the thirty-second's rows 19 and 160, the pass of 2026-12-18); **one
+  # that parts on state 0 from frame -1, where state 0's own set stands**:
+  # the fortieth's row 2034 parts on state 0 alone, and run2944, taken from
+  # frame 0, held no set to read (the pass of 2026-12-24).
+  from=$(( word > 4 ? word - 4 : (word == 0 ? -1 : 0) ))
   line=(zsh tools/gamelog/viadriver.sh tools/explore/golden_capture.sh "$golden/$run"
         --recording "$golden/recordings/$rcx" --end-frame "$end" --allow-early-end --cover cover=1 --log-window 0 31
         --detail end:MISC --tracer-def RON_CHECKSUMS --tracer-def RON_RANGES --tracer-def RNG_MASK=0xfff

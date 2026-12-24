@@ -96,10 +96,13 @@ class ThePassTakes(unittest.TestCase):
         # The thirty-second's rows 19 and 160 part on state 0 (the pass of
         # 2026-12-18): the script refused a word under four, and the pass
         # wrote 4 for a parting on 0 to get the record from 0.
+        # **And from the frame before it** (the pass of 2026-12-24): state 0's
+        # set stands on frame -1, and the fortieth's row 2034 parts on state 0
+        # alone, so a record from frame 0 held no set to read (run2944).
         code, log = takes('run9001\titem.rcx\t254\t0\nrun9002\titem.rcx\t254\t3\n', 20000)
         self.assertEqual(code, 0, log)
-        self.assertEqual(log.count('RNG_FROM=0 '), 2, log)
-        self.assertNotIn('RNG_FROM=-', log)
+        self.assertEqual(log.count('RNG_FROM=-1 '), 1, log)
+        self.assertEqual(log.count('RNG_FROM=0 '), 1, log)
 
     def test_a_row_whose_end_is_under_the_capture_s_floor_is_refused_before_any_launch(self):
         # The pass of 2026-12-19: a row parting on state 0 asked an end of 8,
