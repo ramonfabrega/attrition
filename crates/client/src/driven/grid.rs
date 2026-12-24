@@ -21,17 +21,17 @@ const CELLS: usize = 480 * 270;
 
 /// A packet: its run, its map's directory, its frame, and what slot 0 has
 /// selected on it (`select_groups`' group 0).
-struct Packet {
-    run: &'static str,
-    map: &'static str,
-    frame: i64,
-    selected: Option<i16>,
+pub(super) struct Packet {
+    pub(super) run: &'static str,
+    pub(super) map: &'static str,
+    pub(super) frame: i64,
+    pub(super) selected: Option<i16>,
     /// The recording the run plays, whose orders ours is given (item 5542).
-    recording: Option<&'static str>,
+    pub(super) recording: Option<&'static str>,
     /// `IFaceResources::flags` on it (item 5560).
-    strip: u32,
+    pub(super) strip: u32,
     /// `IFaceMainBase::opened` is 0 on it (item 5562).
-    closed: bool,
+    pub(super) closed: bool,
 }
 
 /// A city is selected: slot 0's building 2000, type `0x19e`, standing at
@@ -241,6 +241,14 @@ fn table(run: &str) -> Result<Vec<Theirs>, String> {
 /// install. A run with a table and no log is red, never skipped (item
 /// 5542: three of the columns passed so, their games never stood up).
 fn stood(p: &Packet) -> Option<Driver> {
+    stood_with(p, &[])
+}
+
+/// [`stood`], ours given `orders` too: a coverage run's own (item 5608).
+pub(super) fn stood_with(
+    p: &Packet,
+    orders: &[rondata::recgame::Order],
+) -> Option<Driver> {
     let home = std::env::var_os("HOME").unwrap_or_default();
     let dir = std::path::Path::new(&home).join(format!("ron-golden/run{}/{}", p.run, p.map));
     // A recording's playback writes its log under the second name.
@@ -272,6 +280,9 @@ fn stood(p: &Packet) -> Option<Driver> {
             let cmds = rondata::commands::decode(&g.data).expect("a package decodes");
             d.app.world.runner.issue(&(g.frame, g.play, cmds));
         }
+    }
+    for o in orders {
+        d.app.world.runner.issue(o);
     }
     d.app.world.run_to(p.frame);
     assert_eq!(d.app.world.runner.frame(), p.frame);
