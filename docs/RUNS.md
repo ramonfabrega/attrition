@@ -55495,3 +55495,67 @@ The driver's ranges take for the file's next leaf, on lane 5600's report, before
 - In place, `~/ron-golden/run2941/map-7/`: `gamelog_p.txt`, 5,069 bytes, SHA-256 `938c9cd6342f59629abd8f75ba98fe57b3c548e9d7d2d3127ce89732355e61ff`; `rontrace.ranges`, 128,797,640 bytes in 1 piece(s); `rontrace.log`, 308,539,328 bytes.
 
 **What it holds**: the leaf, for item 5600. **Printed** (`print_ranges`, on item 5600's build of 23:11, states 23,961 to 23,964): 23,962 agrees; on 23,963 `leaders` records 0 and 3 alone, the deal between them cleared in the original alone: `agree` 1 to 0, `treaty` 1 to -1, `offers[0]` 800 to 0 and `tributes[0]` 800 to 0.
+
+## run2929 — parity held out, fortieth, row 2032 (`TEAM_STYLE` 2, Australian Outback) on the Huge map with eight seats: the human giving every order, to 24,000, fast (2026-12-24, the pass)
+
+Item 5594 declared eight lobbies for the human who also breaks with their ally, two of them under the assassin's rule, with their mint (`docs/RECGAME.md` §239): the file is the client's idle recording of the page, re-minted with its human's orders and the war `FORTIETH_WARS` pins, as item 5607 minted it again after the assassin's last reader (§244.5). The file: `~/ron-golden/recordings/item5607-row2032-24000.rcx`, 67,777 bytes, SHA-256 `d9c51e592f689ac6bc9cfb3007d23f051c2a61d54022c001169f3e28a0184dfe`. The take: two chains side by side on the pool, `zsh tools/battery_takes.sh`, one of 2929, 2930, 2934, 2935 and 2936 and one of 2931, 2932 and 2933, `--end-frame 24000`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 01:09:49 −05:00, exited 01:14:09 (260 s launch to exit, 92.4 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 24,001 frames, last frame 24,000, `ended_early` false. Map 13. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2929/map-13/`: `gamelog_p.txt`, 5,073 bytes, SHA-256 `86b9962e03986b96f716d0c62e458715b49a42e42697e52e3eac3e679e0b40fc`; `rontrace.log`, 184,002,048 bytes.
+
+**What it holds**: Scored by `held_fortieth::`, pinned as found by the pass of 2026-12-24.
+
+## run2930 — parity held out, fortieth, row 2033 (`TEAM_STYLE` 2, Sea Power) on the Huge map with eight seats: the human giving every order, to 24,000, fast (2026-12-24, the pass)
+
+Item 5594 declared eight lobbies for the human who also breaks with their ally, two of them under the assassin's rule, with their mint (`docs/RECGAME.md` §239): the file is the client's idle recording of the page, re-minted with its human's orders and the war `FORTIETH_WARS` pins, as item 5607 minted it again after the assassin's last reader (§244.5). The file: `~/ron-golden/recordings/item5607-row2033-24000.rcx`, 67,879 bytes, SHA-256 `1d8fdf48d2e75aefa4307ef0ba51fcb80427b9062b8d6ebda2fdec5b35f93953`. The take: two chains side by side on the pool, `zsh tools/battery_takes.sh`, one of 2929, 2930, 2934, 2935 and 2936 and one of 2931, 2932 and 2933, `--end-frame 24000`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 01:14:31 −05:00, exited 01:19:53 (322 s launch to exit, 74.6 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 24,001 frames, last frame 24,000, `ended_early` false. Map 20. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2930/map-20/`: `gamelog_p.txt`, 5,074 bytes, SHA-256 `28f878d1989b218c1fe9e50dbf775267963b1db2224d2f15ba896b4534c73c1e`; `rontrace.log`, 664,981,088 bytes.
+
+**What it holds**: Scored by `held_fortieth::`, pinned as found by the pass of 2026-12-24.
+
+## run2931 — parity held out, fortieth, row 2034 (`TEAM_STYLE` 0, Nile Delta) on the Huge map with eight seats: the human giving every order, an alliance ended among them, to 24,000, fast (2026-12-24, the pass)
+
+Item 5594 declared eight lobbies for the human who also breaks with their ally, two of them under the assassin's rule, with their mint (`docs/RECGAME.md` §239): the file is the client's idle recording of the page, re-minted with its human's orders and the war `FORTIETH_WARS` pins. The file: `~/ron-golden/recordings/item5594-row2034-24000.rcx`, 67,988 bytes, SHA-256 `5782147aa2c54fcd678df718cfe11296bcc9729dfaec42d13beab8a7527c9ea8`. The take: two chains side by side on the pool, `zsh tools/battery_takes.sh`, one of 2929, 2930, 2934, 2935 and 2936 and one of 2931, 2932 and 2933, `--end-frame 24000`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 2, launched 01:10:34 −05:00, exited 01:12:40 (126 s launch to exit, 88.9 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 11,189 frames, closed by the original on 11,188. Map 21. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2931/map-21/`: `gamelog_p.txt`, 5,054 bytes, SHA-256 `baa51d31d21391d4aaa231faa48bd379e703808fba20ab34a6052d8d66fb4b3d`; `rontrace.log`, 235,006,272 bytes.
+
+**What it holds**: Scored by `held_fortieth::`, pinned as found by the pass of 2026-12-24.
+
+## run2932 — parity held out, fortieth, row 2035 (`TEAM_STYLE` 8, East Meets West) on the Huge map with eight seats: the human giving every order, an alliance ended among them, to 24,000, fast (2026-12-24, the pass)
+
+Item 5594 declared eight lobbies for the human who also breaks with their ally, two of them under the assassin's rule, with their mint (`docs/RECGAME.md` §239): the file is the client's idle recording of the page, re-minted with its human's orders and the war `FORTIETH_WARS` pins. The file: `~/ron-golden/recordings/item5594-row2035-24000.rcx`, 68,339 bytes, SHA-256 `90944b0b183b5d64c48c1d815abe791b3e1231b6cfb7d81787d22467c390e7c7`. The take: two chains side by side on the pool, `zsh tools/battery_takes.sh`, one of 2929, 2930, 2934, 2935 and 2936 and one of 2931, 2932 and 2933, `--end-frame 24000`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 2, launched 01:12:56 −05:00, exited 01:17:15 (258 s launch to exit, 93.0 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 24,001 frames, last frame 24,000, `ended_early` false. Map 19. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2932/map-19/`: `gamelog_p.txt`, 5,073 bytes, SHA-256 `1d0a99244310aaca15e8139bd81ac36712b40e4a3bcb2a1abf38b6c1d7ad1dd4`; `rontrace.log`, 417,350,720 bytes.
+
+**What it holds**: Scored by `held_fortieth::`, pinned as found by the pass of 2026-12-24.
+
+## run2933 — parity held out, fortieth, row 2036 (`TEAM_STYLE` 11, Amazon Rainforest) on the Huge map with eight seats: the human giving every order, an alliance ended among them, to 24,000, fast (2026-12-24, the pass)
+
+Item 5594 declared eight lobbies for the human who also breaks with their ally, two of them under the assassin's rule, with their mint (`docs/RECGAME.md` §239): the file is the client's idle recording of the page, re-minted with its human's orders and the war `FORTIETH_WARS` pins. The file: `~/ron-golden/recordings/item5594-row2036-24000.rcx`, 69,047 bytes, SHA-256 `0234da9bb192cc3444c0e049eae0ffce277b70b3c1043748d5d7e5823fc440de`. The take: two chains side by side on the pool, `zsh tools/battery_takes.sh`, one of 2929, 2930, 2934, 2935 and 2936 and one of 2931, 2932 and 2933, `--end-frame 24000`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 2, launched 01:17:40 −05:00, exited 01:21:41 (241 s launch to exit, 99.5 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 24,001 frames, last frame 24,000, `ended_early` false. Map 8. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2933/map-8/`: `gamelog_p.txt`, 5,073 bytes, SHA-256 `5054ad43cff3d1307108bedca2ba536407700794809e2b73b9cda68a1d387061`; `rontrace.log`, 551,286,912 bytes.
+
+**What it holds**: Scored by `held_fortieth::`, pinned as found by the pass of 2026-12-24.
+
+## run2934 — parity held out, fortieth, row 2037 (`TEAM_STYLE` 0, Warring States) on the Huge map with eight seats: the human giving every order, an alliance ended among them, to 24,000, fast (2026-12-24, the pass)
+
+Item 5594 declared eight lobbies for the human who also breaks with their ally, two of them under the assassin's rule, with their mint (`docs/RECGAME.md` §239): the file is the client's idle recording of the page, re-minted with its human's orders and the war `FORTIETH_WARS` pins. The file: `~/ron-golden/recordings/item5594-row2037-24000.rcx`, 67,590 bytes, SHA-256 `1c9d16f41da5f3539b9241ef886811de75cc1ac9fe7528a46e1c22b4b27050b5`. The take: two chains side by side on the pool, `zsh tools/battery_takes.sh`, one of 2929, 2930, 2934, 2935 and 2936 and one of 2931, 2932 and 2933, `--end-frame 24000`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 01:20:16 −05:00, exited 01:24:21 (245 s launch to exit, 98.0 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 24,001 frames, last frame 24,000, `ended_early` false. Map 15. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2934/map-15/`: `gamelog_p.txt`, 5,071 bytes, SHA-256 `b616364a8a4b9051e0151738e42f353cb3b8271a694c8f4eb1cce38451e68998`; `rontrace.log`, 208,047,424 bytes.
+
+**What it holds**: Scored by `held_fortieth::`, pinned as found by the pass of 2026-12-24.
+
+## run2935 — parity held out, fortieth, row 2038 (`TEAM_STYLE` 8, Colonial Powers) on the Huge map with eight seats: the human giving every order, an alliance ended among them, to 24,000, fast (2026-12-24, the pass)
+
+Item 5594 declared eight lobbies for the human who also breaks with their ally, two of them under the assassin's rule, with their mint (`docs/RECGAME.md` §239): the file is the client's idle recording of the page, re-minted with its human's orders and the war `FORTIETH_WARS` pins. The file: `~/ron-golden/recordings/item5594-row2038-24000.rcx`, 67,883 bytes, SHA-256 `b27bdbc0b13cd455d1ec227c3cae462b9f4d9d63caba00ccd45f72682de8f06e`. The take: two chains side by side on the pool, `zsh tools/battery_takes.sh`, one of 2929, 2930, 2934, 2935 and 2936 and one of 2931, 2932 and 2933, `--end-frame 24000`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 01:24:37 −05:00, exited 01:26:55 (138 s launch to exit, 96.4 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 13,336 frames, closed by the original on 13,335. Map 17. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2935/map-17/`: `gamelog_p.txt`, 5,054 bytes, SHA-256 `3c8273d3533207455a5e62753c34464a94419710b41a504a81964ef931e16194`; `rontrace.log`, 136,344,064 bytes.
+
+**What it holds**: Scored by `held_fortieth::`, pinned as found by the pass of 2026-12-24.
+
+## run2936 — parity held out, fortieth, row 2039 (`TEAM_STYLE` 11, Sea Power) on the Huge map with eight seats: the human giving every order, an alliance ended among them, to 24,000, fast (2026-12-24, the pass)
+
+Item 5594 declared eight lobbies for the human who also breaks with their ally, two of them under the assassin's rule, with their mint (`docs/RECGAME.md` §239): the file is the client's idle recording of the page, re-minted with its human's orders and the war `FORTIETH_WARS` pins. The file: `~/ron-golden/recordings/item5594-row2039-24000.rcx`, 68,255 bytes, SHA-256 `4608caa8a9601f53cb8476f1064355aa8369e5df16e0e2cc080a8af1f2ecb506`. The take: two chains side by side on the pool, `zsh tools/battery_takes.sh`, one of 2929, 2930, 2934, 2935 and 2936 and one of 2931, 2932 and 2933, `--end-frame 24000`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 01:27:19 −05:00, exited 01:29:12 (114 s launch to exit, 97.0 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 11,040 frames, closed by the original on 11,039. Map 20. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2936/map-20/`: `gamelog_p.txt`, 5,055 bytes, SHA-256 `08e1c4d8e572eee4be7b4c4bf268fac9a32451a45b6c205056779970143d5d6f`; `rontrace.log`, 111,228,672 bytes.
+
+**What it holds**: Scored by `held_fortieth::`, pinned as found by the pass of 2026-12-24.
