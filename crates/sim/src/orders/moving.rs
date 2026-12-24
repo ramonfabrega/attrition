@@ -1887,25 +1887,19 @@ impl Sim {
             self.ungroup_move_order(u, gm.id);
             return;
         };
-        // 5. Unwind my path to its goal (`5e8034`): pop entries until one
-        //    carries `FINAL`, keep it, and push it back. An empty stack is
-        //    the original's uninitialised read; the order's own
-        //    destination stands in for it.
-        let mut goal = PathData {
-            to: mo.dest,
-            tolerance: 0,
-            flags: path_flag::FINAL,
-        };
-        while let Some(top) = self.units[u].path.pop() {
-            goal = top;
-            if top.flags & path_flag::FINAL != 0 {
-                break;
-            }
-            if self.units[u].path.is_empty() {
-                goal.flags |= path_flag::FINAL;
-                break;
-            }
+        // 5. Unwind my path to its goal (`5e8034`–`5e8077`): pop entries
+        //    until one carries `FINAL`, keep it, and push it back; the last
+        //    of a path with none takes the bit. **An empty stack gives the
+        //    goal of the path before** (item 5627, `docs/RECGAME.md` §250):
+        //    the pop answers `list[0]`, which no clear writes. That is the
+        //    leader's raw slot (`docs/GROUPS.md` §6.7), not the order's
+        //    snapped `dest`. ~~The order's own destination stands in for an
+        //    uninitialised read.~~
+        let mut goal = self.units[u].path.pop_slot();
+        while goal.flags & path_flag::FINAL == 0 && !self.units[u].path.is_empty() {
+            goal = self.units[u].path.pop_slot();
         }
+        goal.flags |= path_flag::FINAL;
         self.units[u].path.push(goal);
 
         let here = self.units[u].pos;
