@@ -12123,6 +12123,37 @@ fn a_point_under_two_bodies_finds_the_one_in_its_own_cell() {
     }
 }
 
+/// **Two bodies in one cell: the chain's order decides, not the units'
+/// numbers** (items 5612 and 5613). Row 2037 on 3,180: the head of cell
+/// (62, 24) is `0/7`, 290 off the point, then `0/5` and `0/1`, which both
+/// cover it, and the original finds `0/5`. A cell's chain is newest first,
+/// so a body moved off the chain and back is found before the other.
+#[test]
+fn a_point_under_two_bodies_of_one_cell_finds_the_first_on_the_chain() {
+    let mut sim = world_sim();
+    let (t, _, _) = rally_barracks(&mut sim);
+    let mut ty = hoplite_type(t.barracks);
+    ty.combat.block_radius = 48;
+    ty.combat.big_radius = 48;
+    let slim = sim.add_unit_type(ty);
+    let c = tile_pos(40, 40).cell();
+    let at = |x: i32, y: i32| Pos::new(c.x * 768 + x, c.y * 768 + y);
+    // The row's places: on the point, 36 off it, and 290 off it.
+    let point = at(672, 672);
+    let on = spawn(&mut sim, 0, slim, point);
+    let near = spawn(&mut sim, 0, slim, at(648, 648));
+    let far = spawn(&mut sim, 0, slim, at(667, 382));
+    for k in 0..24 {
+        let _ = spawn(&mut sim, 0, slim, tile_pos(4 + 2 * k, 4));
+    }
+    assert_eq!(sim.cell_chain(point.cell()), [far, near, on]);
+    assert_eq!(sim.unit_at_point(point, 0), Some(near));
+    sim.chain_remove(on);
+    sim.chain_add(on);
+    assert_eq!(sim.cell_chain(point.cell()), [on, far, near]);
+    assert_eq!(sim.unit_at_point(point, 0), Some(on));
+}
+
 /// **An armed trainee whose point holds an enemy's unit attacks it and
 /// takes no move** (item 5381, `docs/RECGAME.md` §193; `Unit::come_out@
 /// 00617c10`, `619c10`..`619d6f`): after the third re-seat, an armed

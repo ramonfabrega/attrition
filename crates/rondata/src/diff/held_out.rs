@@ -21473,24 +21473,39 @@ pub(crate) mod tests {
     /// array, `0/12` at (59832, 25128).
     #[test]
     fn row_2036_s_nineteen_citizens_stand_where_the_original_s_do_on_run2945_s_ranges() {
+        fortieth_window_agrees(4, "run2945/map-8", 15438, 15690);
+    }
+
+    /// **Row 2037's follower walks on to the goal of the path it lost**
+    /// (item 5627, `docs/RECGAME.md` §250): on 8,950 `3/52`'s `path[0]` is
+    /// (54758, 25241). Every line of run2951's ranges, 8,949 to 9,199: that
+    /// entry alone parted, (54744, 25224) with the order's own point laid.
+    #[test]
+    fn row_2037_s_follower_walks_on_to_its_last_path_s_goal_on_run2951_s_ranges() {
+        fortieth_window_agrees(5, "run2951/map-15", 8949, 9199);
+    }
+
+    /// Game `k` of the fortieth against the ranges take under `run`, every
+    /// line on every state of `lo..=hi`, each with a set.
+    fn fortieth_window_agrees(k: usize, run: &str, lo: i32, hi: i32) {
         let Some(inst) = crate::testenv::install() else {
             return;
         };
         let home = std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default());
-        let (Some(rcx), _) = paths(&super::super::held_fortieth::FORTIETH, 4) else {
-            eprintln!("skipping: row 2036's recording is missing");
+        let (Some(rcx), _) = paths(&super::super::held_fortieth::FORTIETH, k) else {
+            eprintln!("skipping: the recording of {run}'s row is missing");
             return;
         };
         let Some(ranges) =
-            crate::testenv::experiment(&home.join("ron-golden/run2945/map-8"), "rontrace.ranges")
+            crate::testenv::experiment(&home.join("ron-golden").join(run), "rontrace.ranges")
         else {
-            eprintln!("skipping: run2945's ranges record is missing");
+            eprintln!("skipping: {run}'s ranges record is missing");
             return;
         };
         let mut said = Vec::new();
         let window = crate::checksum::playback::Window {
-            lo: 15438,
-            hi: 15690,
+            lo,
+            hi,
             record: None,
             all: false,
         };

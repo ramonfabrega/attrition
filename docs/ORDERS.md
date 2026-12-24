@@ -4824,7 +4824,8 @@ written from in three places:
   path to its `FINAL` entry and compares two distances: `d_goal − d_slot ≤
   0x60`, or `d_goal ≤ 0x180`. So the formation dissolves when my slot buys
   me almost nothing over walking straight at the goal, or the goal is
-  close — and each member then finishes as a plain move.
+  close — and each member then finishes as a plain move. On an empty stack
+  the goal is the last path's bottom entry (`docs/RECGAME.md` §250).
 - **Where to walk**: straight to my slot when the leader is my own captain
   (`ObjectData::get_captain`, `5e812e`) or when the bearing to the slot is
   within **a third of a turn** of the bearing to the **goal** (`5e8167`'s

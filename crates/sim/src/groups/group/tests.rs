@@ -2939,6 +2939,69 @@ fn a_group_move_follower_walks_to_the_leader_s_position_plus_its_slot() {
     );
 }
 
+/// **A follower whose path was emptied walks on to the goal of the path
+/// before, not to its order's own point** (item 5627, `docs/RECGAME.md`
+/// §250; `Unit::do_group_move@005e79a0`, `5e8034`–`5e80ad`). Row 2037's
+/// `3/52` on 8,950: the order's `x, y` is the snapped (54744, 25224), the
+/// goal the last path held (54758, 25241), and an empty stack's pop
+/// answers the second. An entry with no `FINAL` takes the bit there and
+/// keeps its tolerance.
+#[test]
+fn a_follower_with_an_emptied_path_walks_to_the_goal_of_the_path_before() {
+    for (flags, tolerance) in [(crate::orders::path_flag::FINAL, 0), (0, 5)] {
+        let mut s = sim();
+        let t = fighter(&mut s);
+        s.tables.unit_types[t].combat.x_spacing = 0xc0;
+        s.tables.unit_types[t].combat.y_spacing = 0xc0;
+        let a = spawn(&mut s, 1, t, Pos::new(0x1000, 0x1000));
+        let b = spawn(&mut s, 1, t, Pos::new(0x1000, 0x1200));
+        let slot = s.init_army(1, None);
+        s.army_add_unit(1, slot, a);
+        s.army_add_unit(1, slot, b);
+        let g = s.army_group(1, slot);
+        let leader = s.group_find_leader(&g).expect("a leader");
+        let follower = if leader == a { b } else { a };
+        s.group_action_move_to(
+            &g,
+            Pos::new(0x4000, 0x1000),
+            QueuePos::New,
+            true,
+            Angle(0),
+            MoveKind::MoveTo,
+            true,
+        );
+        for _ in 0..4 {
+            s.tick();
+        }
+        let dest = s.current_move(follower).expect("a move order").dest;
+        let kept = crate::orders::PathData {
+            to: Pos::new(dest.x + 14, dest.y + 17),
+            tolerance,
+            flags,
+        };
+        // Two entries, so what is read is the bottom and not the last popped.
+        let top = crate::orders::PathData {
+            to: Pos::new(0x2000, 0x1200),
+            tolerance: 9,
+            flags: 0,
+        };
+        s.units[follower].path.set(vec![kept, top]);
+        s.units[follower].path.clear();
+        s.tick();
+        let m = s.current_move(follower).expect("a move order");
+        assert!(m.group.is_some_and(|x| x.in_group), "still in formation");
+        assert_eq!(m.dest, dest, "the order's own point stands");
+        assert_eq!(
+            s.units[follower].path.first().copied(),
+            Some(crate::orders::PathData {
+                flags: crate::orders::path_flag::FINAL,
+                ..kept
+            }),
+            "the goal laid again, from an entry of flags {flags}"
+        );
+    }
+}
+
 /// A squad `cap → mid → tail` whose back-pointers name a pushed slot,
 /// joining an army already holding `a` and `b`: Great Lakes 11424's
 /// shape (`docs/GROUPS.md` §23).

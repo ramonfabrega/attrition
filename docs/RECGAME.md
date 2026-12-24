@@ -20089,12 +20089,42 @@ on 8,950, `units` alone. The other lines stand. The other 220 scored games' test
 **Not established.** The array arm, and the nearest of several that do not cover the point, are read off the decompile alone. The original's own
 call was not run on a packet: the window's 253 states are what back the cell walk.
 
-## 250. Reserved for the next item on the parity track
+## 250. An emptied path stack keeps its bottom entry, and a follower walks on to it: row 2037 of the fortieth (item 5627)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**Row 2037 goes 8,950 → 12,023** (run2934). `units`, `groups`, `guys` and `world` part first there together; that leaf is the row's next
+item's.
+
+**The value diff** (run2951's ranges, 8,950; the one field that parted, and it stayed apart to 9,199). `3/52`, an `ATRIFLE` (`TypeIndex` 137,
+land), follows in a group move:
+
+| | ours as found | the original, and ours now |
+|---|---|---|
+| `path[0].to` | (54744, 25224), the order's `x, y` | (54758, 25241) |
+
+**0 ranges differ now over run2951's window, states 8,949 to 9,199.**
+
+**The event.** `Group::action_move_near` laid (54758, 25241) at the bottom of `3/52`'s stack: the leader's raw slot (`docs/GROUPS.md` §6.7),
+where the order keeps the same point snapped to its unit cell. On 8,949 an order's teardown pops both entries on both sides, the group's
+leader being `50` where it was `32`. On the next step the follower arm of `Unit::do_group_move@005e79a0` unwinds the empty stack to its goal and
+lays that goal again under the slot's point (60387, 25235). **Both sides act alike, and the goal they lay differs.**
+
+**The rule.** `Stack<PathData>::pop@0046d870` raises a length below 1 to 1, takes one off, and answers `list[length]`: on an empty stack
+that is `list[0]`. A pop or a clear moves `length` alone, so `list[0]` is **the bottom of the last path the unit held**. The follower arm has
+the pop inlined (`5e8034`–`5e804a`); its loop ends on a `FINAL` entry or an empty stack, the last entry takes `FINAL`
+(`5e8066`–`5e8077`), and it is pushed back whole, `tolerance` with it. Ours read the case as uninitialised and put the order's own point there. `PathStack` keeps
+the entry now (`bottom`, `pop_slot`). `Unit::init`'s `Stack<PathData>::init@0046d720` zeroes the ten entries, so a stack never
+written answers (0, 0).
+
+**The original's own instructions**, `5e8034` to `5e80b0` under unicorn on five stacks: the row's two entries with `length` 0 lay
+(54758, 25241, 0, 1), as they do with `length` 2; an entry without `FINAL` takes the bit and keeps its tolerance; a zeroed stack lays (0, 0, 0, 1).
+
+**How often**: the arm meets an empty stack once in the row's 24,000 states of ours, on this frame.
+
+- Tests: `a_follower_with_an_emptied_path_walks_to_the_goal_of_the_path_before` (sim; red on the order's own point, on a clear that forgets
+  the entry, and without the `FINAL` bit), and `row_2037_s_follower_walks_on_to_its_last_path_s_goal_on_run2951_s_ranges` (rondata).
+
+**Not established.** The entry with no `FINAL` and the zeroed stack are the emulated slice's; no scored game shows either. Two other reads of an
+empty stack still stand in for `list[0]`: `Unit::move_step`'s flag 4 (ours reads it clear) and `Unit::find_path`'s pop and peek (parked 5627a).
 
 ## 251. A route begun beside its far city marks that city with its own index: row 2036 of the fortieth (item 5626)
 
