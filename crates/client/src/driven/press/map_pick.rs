@@ -262,7 +262,7 @@ fn table() -> Vec<Case> {
 }
 
 /// The window pixel the main view draws `p` at.
-fn drawn(a: &App, p: sim::Pos) -> (i32, i32) {
+pub(super) fn drawn(a: &App, p: sim::Pos) -> (i32, i32) {
     let (scene, terrain) = (a.world.runner.scene(None), a.world.runner.terrain());
     let view = input::View {
         matrix: a.camera.to_screen_matrix(),
@@ -278,7 +278,7 @@ fn drawn(a: &App, p: sim::Pos) -> (i32, i32) {
 }
 
 /// The stage with the minimap laid, and slot 1's citizen beside slot 0's.
-fn mapped() -> Option<(Stage, ObjId, (i32, i32))> {
+pub(super) fn mapped() -> Option<(Stage, ObjId, (i32, i32))> {
     let mut s = stage(true)?;
     let t = s.d.app.world.runner.terrain();
     let side = |n: i32| n * input::TILES_PER_CELL * input::TILE;
@@ -302,7 +302,7 @@ fn mapped() -> Option<(Stage, ObjId, (i32, i32))> {
 
 /// The packet's member as the stage's: the selection, and its names for
 /// [`renamed`] beside the target's.
-fn select(s: &mut Stage, member: i16, foe: ObjId) -> Vec<(i16, i16, i16)> {
+pub(super) fn select(s: &mut Stage, member: i16, foe: ObjId) -> Vec<(i16, i16, i16)> {
     let sel = match member {
         2022 => Sel::Building(BARRACKS),
         45 => Sel::Unit(PLANE),
@@ -326,11 +326,21 @@ fn select(s: &mut Stage, member: i16, foe: ObjId) -> Vec<(i16, i16, i16)> {
 /// The run's package as the stage's: its objects renamed, its target slot 0
 /// the stage's slot 1, its point the pixel's own on the stage's map.
 fn expected(hex: &str, names: &[(i16, i16, i16)], point: (i32, i32)) -> Vec<Vec<Command>> {
+    expected_at(hex, names, POINT, point)
+}
+
+/// [`expected`] of a run whose point was `run`.
+pub(super) fn expected_at(
+    hex: &str,
+    names: &[(i16, i16, i16)],
+    run: (i32, i32),
+    point: (i32, i32),
+) -> Vec<Vec<Command>> {
     if hex.is_empty() {
         return vec![];
     }
     let mut cmds = renamed(hex, names);
-    let target = i32::from(names[1].1);
+    let target = i32::from(names.last().expect("the target").1);
     for c in &mut cmds {
         match c {
             Command::Group { who, .. } => *who = 0,
@@ -341,10 +351,11 @@ fn expected(hex: &str, names: &[(i16, i16, i16)], point: (i32, i32)) -> Vec<Vec<
             | Command::GatherPoint {
                 x: to_x, y: to_y, ..
             } => {
-                assert_eq!((*to_x, *to_y), POINT);
+                assert_eq!((*to_x, *to_y), run);
                 (*to_x, *to_y) = point;
             }
             Command::Attack { ox, whom, .. }
+            | Command::SiegeAttack { ox, whom, .. }
             | Command::Follow { ox, whom, .. }
             | Command::Flight { ox, whom, .. } => {
                 assert_eq!((*ox, *whom), (1, 0));
@@ -358,7 +369,7 @@ fn expected(hex: &str, names: &[(i16, i16, i16)], point: (i32, i32)) -> Vec<Vec<
 
 /// Slot 0's bit of `foe`'s `visible`, `UnitData::is_seen@00607a60`'s last
 /// arm: the seat sees it.
-fn open_sight(s: &mut Stage, foe: ObjId) {
+pub(super) fn open_sight(s: &mut Stage, foe: ObjId) {
     let sim = s.d.app.world.runner.sim_mut_for_a_test();
     let u = sim.unit_by_o(foe.who, foe.o).expect("the foe");
     sim.units[u].visible |= 1;

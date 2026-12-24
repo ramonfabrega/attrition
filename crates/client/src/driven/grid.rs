@@ -567,6 +567,7 @@ fn the_strip_s_rectangles_at_the_other_flags() {
             shown: [Some((0, 0)); 6],
             cap: 0,
             prices: [None; 6],
+            gatherers: [(0, 0); 6],
         };
         let strip = strip.expect("the strip's art");
         let laid = strip.resources.buttons_of(&goods, flags).into_iter();
@@ -621,7 +622,10 @@ fn the_score_list_s_rectangles_are_run2886_s() {
     let laid = |d: &Driver| -> Vec<(usize, Corners)> {
         frame::score_spots(&d.app.world, &d.app.input, (1920, 1080))
             .into_iter()
-            .map(|(who, r)| (who, corners(r)))
+            .map(|(of, r)| match of {
+                frame::score::Spot::Leader(who) => (who, corners(r)),
+                _ => panic!("a leader's line: {of:?}"),
+            })
             .collect()
     };
     assert_eq!(laid(&d), theirs);
@@ -814,6 +818,160 @@ fn the_score_list_s_ten_keys() {
     d.start();
     let kept = (d.app.input.stat_mode, d.app.input.stats_hidden);
     assert_eq!(kept, (1, true), "the next game's");
+}
+
+/// A recording played to its packet's frame, for the technology page:
+/// run1164's line has nothing to order.
+static RUN2365: Packet = Packet {
+    run: "2365",
+    map: "map-18",
+    frame: 4957,
+    selected: None,
+    recording: Some("item5145-row030-24000"),
+    strip: 2,
+    closed: false,
+};
+
+/// The words and the spots of the pages' lines on `p`'s stage against the
+/// original's entries on its packet (item 5601, `docs/CLIENT_INPUT.md`
+/// §137.4): ours' own game answers for every one.
+fn pages_are_the_original_s(p: &Packet, pages: &[u32]) {
+    use frame::pages::tests as oracle;
+    use frame::score::{Item, Spot};
+    let table = match oracle::table() {
+        Ok(t) => t,
+        Err(e) => return println!("skipping: {e}"),
+    };
+    let packets = oracle::packets(&table);
+    let rows = &packets[format!("run{}", p.run).as_str()];
+    let Some(mut d) = stood(p) else {
+        return;
+    };
+    let seat = rows
+        .iter()
+        .find(|r| r[0] == "game")
+        .expect("the game's row")[3];
+    d.app.input.player = seat.parse().expect("a seat");
+    for &page in pages {
+        d.app.input.stat_mode = page;
+        let laid = frame::score_lines(&d.app.world, d.app.input.player, page, (1920, 1080));
+        let ours: Vec<(i32, String)> = laid
+            .iter()
+            .rev()
+            .map(|l| {
+                let of = match l.spot {
+                    Some((Spot::Leader(who), _)) => who as i32,
+                    Some((Spot::Upgrades(Some(t)), _)) => t as i32 + rondata::load::BASE_BUILDTYPES,
+                    _ => -1,
+                };
+                let words = l.items.iter().find_map(|i| match i {
+                    Item::Text(_, _, s) => Some(s.clone()),
+                    _ => None,
+                });
+                (of, words.expect("a line's words"))
+            })
+            .collect();
+        let theirs: Vec<(i32, String)> = oracle::entries(rows, page)
+            .into_iter()
+            .map(|(_, who, _, words)| (who, words.to_string()))
+            .collect();
+        println!("run{} page {page}: {ours:?}", p.run);
+        assert_eq!(ours, theirs, "run{} page {page}", p.run);
+        let f = frame::console_frame(&d.app.world, d.app.input.player).expect("the frame");
+        let layers = frame::score_layers(&f, &d.app.world, &d.app.input, (1920, 1080));
+        assert!(layers.iter().any(|l| !l.pos.is_empty()), "drawn");
+    }
+}
+
+const PAGES: [u32; 2] = [frame::pages::TECHNOLOGY, frame::pages::DIPLOMACY];
+
+#[test]
+fn the_score_list_s_pages_on_run1164() {
+    pages_are_the_original_s(&RUN1164, &PAGES);
+}
+
+/// The stage has none of the run's own orders, one of which made the seat
+/// and leader 1 meet, so its diplomacy page is not asked.
+#[test]
+fn the_technology_page_on_run1575() {
+    pages_are_the_original_s(&RUN1575, &PAGES[..1]);
+}
+
+/// Eight leaders in four teams, a Library and a University.
+#[test]
+fn the_score_list_s_pages_on_run2365() {
+    pages_are_the_original_s(&RUN2365, &PAGES);
+}
+
+/// **An unmet leader is `Computer` only where its nation was rolled**
+/// (`leader_flags & 0x10`), on page 0 and on the diplomacy page. Ours hid
+/// every unmet computer's until item 5601.
+#[test]
+fn an_unmet_leader_s_name_is_kept_back_only_when_its_nation_was_rolled() {
+    let Some(mut d) = stood(&RUN1164) else {
+        return;
+    };
+    for (rolled, met, name) in [
+        (false, false, "Abraham Lincoln"),
+        (true, true, "Abraham Lincoln"),
+        (true, false, "Computer"),
+    ] {
+        let leaders = &mut d.app.world.runner.sim_mut_for_a_test().leaders;
+        leaders.random_tribe = vec![false, rolled];
+        let word = &mut leaders.treaties[0][1];
+        *word = *word & !1 | i32::from(met);
+        for page in [frame::score::DEFAULT_MODE, frame::pages::DIPLOMACY] {
+            let laid = frame::score_lines(&d.app.world, 0, page, (1920, 1080));
+            let of = Some(frame::score::Spot::Leader(1));
+            let line = laid.iter().find(|l| l.spot.map(|s| s.0) == of);
+            let named = line
+                .expect("its line")
+                .items
+                .iter()
+                .any(|i| matches!(i, frame::score::Item::Text(_, _, s) if s.starts_with(name)));
+            assert!(named, "rolled {rolled}, met {met}, page {page}: {line:?}");
+        }
+    }
+}
+
+/// **A left click on a line of the technology page selects a building of
+/// its type** (item 5601, `on_spot_left_click@007f0cb0`'s kind 2, option
+/// 101), and on the heading's nothing: its spot is of −1.
+#[test]
+fn a_click_on_a_technology_line_cycles_its_buildings() {
+    let Some(mut d) = stood(&RUN1575) else {
+        return;
+    };
+    d.app.input.stat_mode = frame::pages::TECHNOLOGY;
+    let spots = frame::score_spots(&d.app.world, &d.app.input, (1920, 1080));
+    let [(library, line), (heading, top)] = spots[..] else {
+        panic!("the Library's line and the heading: {spots:?}");
+    };
+    assert_eq!(heading, frame::score::Spot::Upgrades(None));
+    let frame::score::Spot::Upgrades(Some(ty)) = library else {
+        panic!("{library:?}");
+    };
+    let mut click = |r: hud::Rect| {
+        d.move_to(r.x + r.w / 2, r.y + r.h / 2);
+        d.press(MouseButton::Left);
+        d.release(MouseButton::Left);
+        d.app.input.selection.clone()
+    };
+    assert_eq!(click(top), []);
+    let took = click(line);
+    let scene = d.app.world.runner.scene(Some(0));
+    let of = |id| {
+        scene
+            .buildings
+            .iter()
+            .find(|b| b.id == id)
+            .expect("a building")
+    };
+    assert_eq!(
+        took.iter().map(|&id| of(id).ty).collect::<Vec<_>>(),
+        [Some(ty)]
+    );
+    assert!(d.app.input.building);
 }
 
 /// `blip_pages.py`'s rows of a run, or what is missing.
@@ -1042,6 +1200,40 @@ fn the_bar_s_button_and_its_key() {
     d.app.return_to_lobby();
     d.start();
     assert!(d.app.input.bar_closed, "the next game's");
+}
+
+/// The selected city's queue filled with units of these types.
+fn queue_of(d: &mut Driver, types: &[usize]) {
+    let o = d.app.input.selection[0].o;
+    let sim = d.app.world.runner.sim_mut_for_a_test();
+    let mut own = sim.buildings.iter();
+    let own = own.position(|b| b.owner == 0 && b.index == o && b.alive);
+    let at = own.expect("the city");
+    let item = |&t| sim::cities::production::Item::queued(t, &Default::default());
+    sim.buildings[at].queue.items = types.iter().map(item).collect();
+}
+
+/// **As found** (item 5596, §140; the ledger's A-20): ours' CANCEL box, 180
+/// by 36 at (1732, 992), lies over a closed bar's minimap, and a click on
+/// both is the box's. The original's button for that entry stands at
+/// (38, 125) of its panel, and this pixel is the map's: the build of §140
+/// turns the two assertions round.
+#[test]
+fn a_closed_bar_s_map_under_ours_queue_box_as_found() {
+    let Some(mut d) = stood(&RUN2883B) else {
+        return;
+    };
+    let over = (1742, 1000);
+    assert_eq!(d.app.hit_test(over), MouseWindow::Minimap, "nothing queued");
+    queue_of(&mut d, &[0]);
+    let took = d.app.hit_test(over);
+    assert!(matches!(took, MouseWindow::Button(_)), "{took:?}");
+    d.click(MouseButton::Left, over.0, over.1);
+    let minted: Vec<_> = d.app.minted.iter().flat_map(|o| &o.2).collect();
+    let [rondata::commands::Command::Unqueue { o, unit, .. }] = minted[..] else {
+        panic!("{minted:?}");
+    };
+    assert_eq!((*o, *unit), (2000, 0));
 }
 
 /// **A closed bar's follow stops when the drag leaves the quad** (item
@@ -1335,6 +1527,123 @@ fn the_open_market_sells_and_buys() {
 /// §139), run2881's state: `[pixels, within two levels]`. The 28 that part
 /// are the headings' glyph edges, 3 to 8 levels off, in register.
 const RUN2924_MARKET: [usize; 2] = [12_720, 12_692];
+
+/// **The open infrastructure's rectangle on run2925's photograph** (item
+/// 5598, §139.1), run2882's state: `[pixels, within two levels]`.
+const RUN2925_INFRA: [usize; 2] = [10_375, 10_375];
+
+/// **The infrastructure's `(count, most)` by `TypeIndex`** (food, timber,
+/// wealth, knowledge, metal, oil), a leader of a packet a row:
+/// `tools/recomp/infra_count.py`, `draw_infra_area@00818270` run on each.
+/// run2882's is run2925's packet.
+type Gathered = (&'static str, u8, [(i32, i32); 6]);
+const GATHERERS: [Gathered; 19] = [
+    ("2882", 0, [(0, 0), (4, 4), (0, 0), (0, 0), (0, 0), (0, 0)]),
+    ("2882", 1, [(5, 8), (3, 8), (3, 5), (1, 7), (3, 6), (0, 3)]),
+    ("1164", 0, [(0, 0), (4, 4), (0, 0), (0, 0), (0, 0), (0, 0)]),
+    ("1164", 1, [(5, 8), (3, 8), (3, 5), (1, 7), (3, 6), (0, 3)]),
+    ("1575", 0, [(3, 3), (4, 4), (0, 0), (0, 0), (0, 0), (0, 0)]),
+    ("1575", 1, [(4, 4), (3, 5), (0, 0), (0, 7), (0, 0), (1, 1)]),
+    ("1575", 2, [(1, 4), (3, 4), (0, 1), (0, 7), (0, 6), (2, 2)]),
+    ("1936", 0, [(3, 3), (2, 7), (0, 0), (0, 0), (0, 0), (0, 0)]),
+    ("1936", 1, [(7, 7), (7, 12), (0, 1), (0, 0), (0, 0), (0, 0)]),
+    ("1900", 0, [(3, 3), (7, 7), (0, 0), (0, 0), (0, 0), (0, 0)]),
+    ("1900", 1, [(1, 5), (1, 9), (3, 3), (0, 7), (0, 6), (0, 0)]),
+    ("1923", 0, [(3, 3), (2, 7), (0, 0), (0, 0), (0, 0), (0, 0)]),
+    ("1923", 1, [(7, 7), (7, 12), (0, 1), (0, 0), (0, 0), (0, 0)]),
+    ("1165", 0, [(3, 3), (6, 6), (0, 0), (0, 0), (0, 0), (0, 0)]),
+    ("1165", 1, [(4, 8), (6, 10), (3, 3), (0, 7), (0, 5), (3, 4)]),
+    ("1166", 0, [(1, 1), (6, 6), (0, 0), (0, 0), (0, 0), (0, 0)]),
+    ("1166", 1, [(5, 8), (6, 10), (3, 4), (0, 7), (3, 5), (3, 4)]),
+    ("1416", 0, [(0, 0), (6, 6), (0, 0), (0, 0), (0, 0), (0, 0)]),
+    ("1416", 1, [(6, 8), (5, 12), (3, 4), (0, 7), (1, 8), (3, 5)]),
+];
+
+/// Packets with Citizens on a platform, three each (item 5598): counted, never
+/// pressed on, so the strip and the selection are the harness's own.
+const fn on_platforms(run: &'static str, frame: i64) -> Packet {
+    Packet {
+        run,
+        map: "map-18",
+        frame,
+        selected: None,
+        recording: None,
+        strip: 2,
+        closed: false,
+    }
+}
+
+/// **Every leader's six figures on `p`'s packet are the original's** (item
+/// 5598, §139.1), the driver left standing.
+fn counted(p: &Packet) -> Option<Driver> {
+    let d = stood(p)?;
+    let sim = d.app.world.runner.sim();
+    let rows: Vec<_> = GATHERERS.iter().filter(|r| r.0 == p.run).collect();
+    assert!(rows.len() > 1, "run{}", p.run);
+    for (run, who, theirs) in rows {
+        let ours = sim.gatherers(*who);
+        println!("run{run} {who} ours {ours:?} theirs {theirs:?}");
+        assert_eq!(ours, *theirs, "run{run} {who}");
+    }
+    Some(d)
+}
+
+/// The counts, then the picture against the original's.
+#[test]
+fn the_open_infrastructure_is_counted_and_drawn() {
+    let Some(d) = counted(&RUN2882) else {
+        return;
+    };
+    let art = frame::console_frame(&d.app.world, 0).expect("the art");
+    let strip = &art.caps.as_ref().expect("the strip's art").resources;
+    let figures = frame::cap_figures(&d.app.world, 0, 6).expect("the figures");
+    let rect = strip.rects_of(&figures.goods, 6).infra;
+    println!("the infrastructure's rectangle {rect:?}");
+    if let Some(row) = against_photograph(&d, 6, "run2925-4528", rect) {
+        println!("RUN2925_INFRA: {row:?}");
+        assert_eq!(row, RUN2925_INFRA);
+    }
+}
+
+#[test]
+fn the_gatherers_under_a_city() {
+    counted(&RUN1164);
+}
+
+#[test]
+fn the_gatherers_with_nobody_selected() {
+    counted(&RUN1575);
+}
+
+#[test]
+fn the_gatherers_under_a_citizen() {
+    counted(&RUN1936);
+}
+
+#[test]
+fn the_gatherers_under_a_market() {
+    counted(&RUN1900);
+}
+
+#[test]
+fn the_gatherers_on_russian_platforms() {
+    counted(&on_platforms("1165", 3719));
+}
+
+#[test]
+fn the_gatherers_on_russian_platforms_later() {
+    counted(&on_platforms("1166", 3920));
+}
+
+#[test]
+fn the_gatherers_on_spanish_platforms() {
+    counted(&on_platforms("1416", 4016));
+}
+
+#[test]
+fn the_gatherers_under_a_farm() {
+    counted(&RUN1923);
+}
 
 /// `[pixels, within two levels]` of `flags`' strip over `rect`, against the
 /// photograph `name`.

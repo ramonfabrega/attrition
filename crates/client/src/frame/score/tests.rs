@@ -55,7 +55,7 @@ fn the_page_is_the_original_s_on_every_packet() {
                 Leader {
                     who: int(l[1]) as usize,
                     name: l[15].to_string(),
-                    computer: flags & 0x10 != 0,
+                    rolled: flags & 0x10 != 0,
                     defeated: flags & 0x40 != 0,
                     met: l[13] == "1",
                     score: int(l[3]),
@@ -67,6 +67,7 @@ fn the_page_is_the_original_s_on_every_packet() {
                     advancing: l[9] != "0",
                     techs: (word & 0x12 == 0x12).then(|| l[14].to_string()),
                     stands: l[16].split(',').map(pair).collect(),
+                    tribe: String::new(),
                 }
             })
             .collect();
@@ -90,8 +91,10 @@ fn the_page_is_the_original_s_on_every_packet() {
                     Item::Pointer(..) | Item::Strike(..) => continue,
                 });
             }
-            let (x0, y0, x1, y1) = line.spot;
-            ours.push(Row::Spot(line.who as i32, x0, y0, x1, y1));
+            let Some((Spot::Leader(who), (x0, y0, x1, y1))) = line.spot else {
+                panic!("a leader's line: {line:?}");
+            };
+            ours.push(Row::Spot(who as i32, x0, y0, x1, y1));
         }
         let theirs: Vec<Row> = rows
             .iter()

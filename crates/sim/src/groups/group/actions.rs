@@ -870,30 +870,21 @@ impl Sim {
             // it is what the army line below was standing in for), a sea
             // type, and form 9.
             //
-            // A group with **no seat** is exempt too, and that is this
-            // crate's own line rather than the original's: a `Group` here
-            // is a value a caller builds, where the original's is always
-            // a pool slot, so the stand-in for `this->group == -1` —
-            // which `do_group_move` ungroups on its first line — is "the
-            // record has somewhere to live". A player's selection is
-            // still N independent moves (`docs/ORDERS.md` §8.4); an
-            // army's group and a **pushed** one are not.
-            //
-            // **And a member with a seat of its own is not exempt** (item
-            // 5291, `docs/RECGAME.md` §156): the original's gate asks no
-            // seat at all, and `do_group_move` ungroups on the *member's*
-            // `group`, so the stand-in holds only for a member with none.
-            // `action_gather`'s movers are a stack group, and run2483's
-            // Slingers `0/1`, `0/21`, `0/50`, seated in a pool record, walk
-            // a GROUP_MOVE on 12,003 whose leader reports `new_speed` 28.
+            // **The gate asks no seat**, of the group or of the member
+            // (items 5291 and 5599, `docs/RECGAME.md` §156, §240): a stack
+            // group's order carries its `id`, −1, and `do_group_move`'s
+            // first line turns the order of a member whose own `group` is
+            // −1 into the plain move once it is at the head. The two show
+            // apart while another order lies over it: row 2024's MLRSs
+            // `0/103` and `0/109`, killed out of their record by a
+            // `siege_attack`, hold a pack cast over the `GROUP_MOVE`.
             //
             // ~~`g.army.is_some()`~~ until item 465, which cost Great
             // Lakes' probe its `GroupMoveOrder` for four months: the six
             // raiders it pushes out of the army on 8186 are `group 65` in
             // the dump and held no group at all here (`docs/ORDERS.md`
             // §16).
-            let grouped = (self.gstate(g).is_some() || self.seat_of(u).is_some())
-                && matches!(kind, MoveKind::MoveTo | MoveKind::AttackTo)
+            let grouped = matches!(kind, MoveKind::MoveTo | MoveKind::AttackTo)
                 && !self.is_modern_infantry(u)
                 && !(self.units[u].ty.is_some_and(|t| {
                     self.tables.unit_types[t]

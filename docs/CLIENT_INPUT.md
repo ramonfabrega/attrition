@@ -13896,8 +13896,8 @@ takes the release. The counts are ours' own over the box, pinned by `a_minimap_p
 
 ## 128. J, G and `\`: `eject_all`, `scramble` and `stop_spell` (item 5564)
 
-*Item 5564, 2026-12-23. Three of item 5530's six orders, minted: 0 → 3 of 6. `siege_attack`, `chat_set` and `ping` are
-not built (§128.4).*
+*Item 5564, 2026-12-23. Three of item 5530's six orders, minted: 0 → 3 of 6. ~~`siege_attack`, `chat_set` and `ping` are
+not built~~ `siege_attack` is the fourth since item 5569 (§128.5); `chat_set` and `ping` are not built.*
 
 ### 128.1 The keys
 
@@ -13933,7 +13933,7 @@ sends anything. The rows ours is held to, objects by the packet's numbers:
 | an Airbase | `000100d107` and the eject | `000100d10724` | as the capital |
 | both | `000200d007d107` and the eject | `000200d007d10724` | one a building |
 
-The eject is `1a`, `back_to_work` 0 and three −1.
+The eject is `1a`, `back_to_work` 0 and three −1 on one's own; on another slot's building it names three (§128.5).
 
 `driven::press::six` presses 37 of them live and 37 decided through the window and compares the bytes, the packet's
 objects renamed as the stage's: **74 of 74**. Three faults put in at once turned 7 red. Each kind acts in the
@@ -13942,12 +13942,12 @@ simulation too (`driven::effects`: a city's garrison out, an Airbase's planes up
 ### 128.3 An ally's building
 
 `do_eject_all` hands `issue_eject_all` the console's own slot, whose other arm would name one's own units inside an ally's
-building. **It is never reached by J**: with another slot's building selected, at peace or allied, the run writes no
-package.
+building. ~~It is never reached by J: with another slot's building selected, at peace or allied, the run writes no
+package.~~ That run held an empty building. **With one's own unit inside J reaches it**, allied or not (§128.5).
 
 ### 128.4 What is not established
 
-- **`siege_attack`, `chat_set` and `ping`**: not built. The alt right click still sends `attack`.
+- **~~`siege_attack`,~~ `chat_set` and `ping`**: not built. ~~The alt right click still sends `attack`.~~ §128.5.
 - ~~**Shift J** (entry 189, option 30) writes `eject_all` with `back_to_work` 1 on buildings (run). Ours answers nothing:
   the stream skips that form by name (`docs/RECGAME.md` §214.6).~~ Built, §131.2 and §131.3.
 - **A Carrier's `\`** mints the original's `unqueue`, and our stream drops it: its arm looks for a building (5564a).
@@ -13955,6 +13955,57 @@ package.
 - ~~**The city's eject button**: its cell is a reading. No packet read here holds a garrisoned city selected.~~ Run,
   §131.1.
 - The `unqueue` of a unit carries whatever the caller left as its `type`; 0 on this packet.
+
+### 128.5 Alt with siege, J on another slot's building, and a closed target (item 5569, ledger A-19, A-20)
+
+*Three rows, each run on the original and each a driven press against its bytes.*
+
+**The alt right click** (`Console::execute_at_cursor@007c6630` :336-:408). With alt down, shift and ctrl up, and siege in the
+selection (`COUNT_SIEGE`), the attack's search runs, and what it names takes `siege_attack`, `queued` 2. The arm stands ahead
+of every other but ctrl's, so a mixed selection takes it whole. It never asks `is_seen`, where the plain press does (§133).
+
+Run on run1164's packet, slot 1's seat, the Artillery 88 (`right_press.py` with the keys held; 114 runs, all returned;
+`~/ron-data/right-press/run1164-seat1-alt-*.tsv`), past the group:
+
+| the keys | an enemy the reveal alone names | one the seat sees | under the fog, unseen |
+|---|---|---|---|
+| alt | `siege_attack`, 2 | `siege_attack`, 2 | `move_to`, 2 |
+| shift alt | `move_to`, `queued` 0 | `attack`, `queued` 0 | `move_to`, `queued` 0 |
+| ctrl alt | `move_to`, `MOVE_TO`, 2 | the same | the same |
+| alt under `prefs & 0x400` | `move_to`, 2 | `attack`, 2 | `move_to`, 2 |
+
+The Artillery with the General gives the Artillery's row, both named. The General alone gives its plain press. **The ledger's
+row asked an `attack` of shift on an unseen enemy; the run gives the `move_to`**, §133's rule.
+
+**J on another slot's building.** `Options::exec@007188c0` :1467-:1475 lets the eject by without `can_activate` where a unit of
+the seat's own stands inside. `GroupOut::issue_eject_all@00708b90` :32 then wants exactly one member. The bytes are
+`000101d007`, then `1a 00000000 00000000 d0070000 01000000`: `back_to_work` 0, `who` the seat, `eject_o` the building,
+`eject_who` its slot. An empty one, two of them, shift J and a decided game write nothing (28 runs). The receiver drops it: the
+group's slot is not the sender's (`CommandPackage::process_group@0094a0c0` :117), and ours' stream now refuses there too, the
+selection left alone.
+
+**A closed target.** `CommandPackage::process_siege_attack@00949ae0` :45-:47, run on run1007b's group 65
+(`tools/recomp/siege_attack.py`): with the target's `+8 & 1` set `action_siege_attack` is entered, attacks and guards; with it
+cleared it is not entered; with `ox` −1 it is entered and calls neither.
+
+| the count | as found | now |
+|---|---|---|
+| the alt rows, of 38, under the reveal, the fog, beaten | 30, 34, 30 | 38, 38, 38 |
+| the alt click through the window, of 10 | 8 | 10 |
+| J through the window, of 5 | 4 | 5 |
+| the escort's guard on a closed target | given | none |
+| the kinds minted that act in the simulation (`driven::effects`) | 48 of 52 | 49 of 53 |
+
+`input::tests::the_alt_right_press_against_the_original_s_packet` and `driven::press::alt_siege`. The window's click presses a
+Citizen of the stage's; its seen rows are the run's on 0/5 with the target's number written over.
+
+**What is not established**:
+
+- `COUNT_SIEGE` leaves out a unit whose `unit_masks` holds both bits of `0x40001` (`GroupData::count@00711720` :152). Read, not
+  built: ours counts it.
+- A unit selection of another slot's, a boat with one's own aboard, would pass J's gate too. Ours sends nothing there.
+- The flash and the acknowledgement the alt arm plays ahead of its search (:374-:379) are not compared.
+- What a siege engine does under the order in a played game: §214.7 of `docs/RECGAME.md` has the action; no capture here.
 
 ## 129. A solo game stops under a modal window, and two arms of its end (item 5575, `docs/CLIENT_FIDELITY.md` F38, F41)
 
@@ -14395,8 +14446,9 @@ leftward, each as wide as its widest string and 5 px from the next, and a column
 | the pointer | two pictures of 8 by 12, the second in the unit colour | always |
 | the name | and ` (4 ⟨wonder⟩)`, the net wonder points, where not 0 | the points under `victory` 0, 1 or 6 |
 
-- **A leader not met is `Computer`**: a computer's seat, of another team, whose met bit (`+0x94`, bit 0) is clear,
-  unless `team_style` is 3.
+- **A leader not met is `Computer` where its nation was rolled** (`leader_flags & 0x10`, `Game::init_tribes@0058a600`:44):
+  of another team, its met bit (`+0x94`, bit 0) clear, unless `team_style` is 3. ~~A computer's seat~~: 384 of the 410
+  computers of 219 packets have the bit clear and are named unmet (item 5601).
 - **A team's first line stands 9 px over the line below it**, in a game with teams.
 - A defeated leader's line (`leader_flags & 0x40`) is struck by a red line from the name's left to the window's edge, in
   the lookup `data_defeat_size`, which is the same face.
@@ -14444,7 +14496,7 @@ lanes' profile does.
 ## 137. The score list's nine pages and its hide, and the minimap under them (item 5589, ledger A-19)
 
 Two words of the profile, `Input::stat_mode` and `Input::stats_hidden` (`prefs & 4` clear), both kept from game to game
-and forgotten at the exit. **Every rule here was run on the original**; what was only read is named in §137.4.
+and forgotten at the exit. **Every rule here was run on the original**; what was only read is named in §137.5.
 
 ### 137.1 The ten keys
 
@@ -14492,28 +14544,66 @@ Ours are the original's, blip for blip, on four packets, 9 pages by fog, reveal 
 every page parted 249 of the 576 comparisons. Layer 4, the goods marked under a selected gatherer, is no page's and is not
 built (parked 5589a).
 
-### 137.3 The pages not drawn
+### 137.3 The pages past 0 and 1
 
-`StatWin::setup_entries@007ed7b0`, one arm a page, then `on_redraw@007f0e70`'s loop. A key to one of these leaves the
-list's place empty in ours, and the minimap right.
+`StatWin::setup_entries@007ed7b0`, one arm a page, then `on_redraw@007f0e70`'s loop. Pages 5 and 7 are drawn (§137.4);
+a key to one of the others leaves the list's place empty in ours, and the minimap right.
 
 | `stat_mode` | key | the page | its lines there | a solo game reaches it | its spots |
 | --- | --- | --- | --- | --- | --- |
 | 2 | alt shift 2 | economy | :1014 to :1419 | yes | none |
 | 3 | 3 | market | :924 to :1013 | yes; it asks `has_market` | none |
 | 4 | 5 | library | :666 to :923 | yes | none |
-| 5 | 6 | technology | :576 to :665 | yes | kind 2, a line |
+| 5 | 6 | technology, **drawn** | :576 to :665 | yes | kind 2, a line, the heading's too |
 | 6 | 7 | groups | :458 to :575 | yes, the hot-key groups | kind 1, an icon |
-| 7 | 8 | diplomacy | :375 to :457 | yes | kind 0, a leader's line |
+| 7 | 8 | diplomacy, **drawn** | :375 to :457 | yes | kind 0, a leader's line |
 | 8 | 9 | wonders | :182 to :374 | yes | none |
 
 The names are the executable's enumerators (`OPTION_STAT_ECONOMY` and on). Page 8's arm is the unbuilt wonders' too.
 
-### 137.4 What is not established
+### 137.4 The technology, groups and diplomacy pages (item 5601)
+
+`on_redraw@007f0e70` run whole at `stat_mode` 5, 6 and 7 on 219 packets (`tools/recomp/stat_pages.py`; five more do not
+read). A page is a list of entries, `(text, flags, who, picture)`, walked from the last up, each a face high, its text
+ending 3 px short of the window's right edge.
+
+**Page 5, technology.** `UPGRADES AVAIL.`, then of sixteen building types in a fixed order (Library, Temple, Market,
+Senate first) each the seat has a building of, or of a type it became, with something to order: its `current_upgrade`'s
+name and the count, `Library (4)`. The count is the technologies whose `where` is the type, not held, their
+prerequisites met, in no queue and `type_eligible`, and the units whose `where` is the type and whose `type_avail` is 2,
+in no queue. Every line is a spot of kind 2 from its text to the window's edge, a face high; **the heading's is too, of
+−1**. A left click is option 101, the building cycle's key (§47), on the line's type; the heading's finds no building.
+
+**Page 7, diplomacy.** `DIPLOMATIC STATUS`, then a line a leader but the seat: the name, `Computer` for one the seat has
+not met under page 0's rule (§136); ` (` nation `)` once met; `: ` and `Ally`, `Peace` or `War`, and a space. Under team
+styles 0, 7, 8 and 11 a letter a leader stands right of it, **the first leader's rightmost**, each its own width, where
+page 0 lays them in one column. The pointer is 1 px left of the text **at the line's top**, not centred as on page 0; the
+spot, kind 0, runs from it to the edge, a face high. A defeated leader's line asks `data_defeat_size`, which `fonts.xml`
+gives `data_size`'s face, and no line through it. A left click is page 0's: on a met leader **in play**, its negotiation
+(`Options::exec@007188c0` :1112 to :1116).
+
+**Page 6, groups, is run and not drawn.** `CONTROL GROUPS`, then the seat's eighteen keys, 1 to 9, 0, then F1 to F8: an
+empty digit key is `Empty (1)`, an empty F key has no line, a stored view has one of its own. A kept group is its slot's
+name and its key, `1st Cavalry (1)`, `Khotan Siege Factory (5)`, `Napata (F1)`. The text ends 25 px short of the edge, the
+picture (`first_group_icon`, 20 square, 21 px down its sheet a number) 3 px short, and the spot, kind 1, is the
+picture's height. **The name and the number are the slot's own words** (`+0x9e0`, `+0x9f4`), written by
+`HotKeyGroupOut::update_name@007152f0` when the key is set, a member dies, a trainee joins or a city is renamed, and
+`HotKeySlot` carries neither: that writer is the page's work, a building's arm short and a unit's a count by class.
+A left click is the key itself pressed, with shift if shift is held; a right click the same with ctrl.
+
+What stands behind each: page 7's rows and corners are ours' own rule on the 219 packets; page 5's corners are too, and
+its counts are ours' own games' on run1164, run1575 and run2365 (`driven::grid`), and on run2266 once, a replay of 8,889
+frames too long to pin. Page 7's words are ours' own game's on run1164 and run2365.
+
+### 137.5 What is not established
 
 - The neon of a worked oil is run on the original's side alone, on seven packets no stage of ours plays; ours is a well
   laid in a stage (`a_worked_oil_is_its_owner_s_neon`), whose site was once taken for a well.
-- The table of §137.3 is one reading of the arms' heads; none was run.
+- Of §137.3's table, pages 2, 3, 4 and 8 are one reading of the arms' heads; none was run.
+- Page 7's pointer is not drawn on half the phase while a leader's offer stands (`any_offer` 1), and a snail stands left
+  of it in a multiplayer game: read, and neither is built, there or on page 0.
+- Page 6's stored view, and a group of one whose slot has no name: no packet holds either.
+- No photograph holds a page past 1.
 - The blink of a building under attack, and a transport's first figure: read, and no packet of §137.2 is known to hold
   either. The first is on run1857b's rows, which no stage of ours plays.
 - run1857b's packet lays a white triangle on layer 3 over the building under attack; which arm lays it was not read, and
@@ -14564,16 +14654,127 @@ green and a brown. The price is centred in `numbers_texs[1]`.
 
 - **A lit button and any price are one reading**: the photograph's leader owns no Market.
 - A button held down takes the pressed textures too (`state & 1`); ours draws none so (parked 5595b).
-- The infrastructure's area is still a border (parked 5595a, its lines read; run2925 was not taken).
+- ~~The infrastructure's area is still a border (parked 5595a).~~ §139.1.
 
-## 140. Reserved for the next item on the client track
+### 139.1 The open infrastructure is counted and drawn (item 5598)
+
+Read in `draw_infra_area@00818270` and `draw_infra@00817f30`, the two lineage tests' arguments off the listing. **The
+count is the original's own**: `tools/recomp/infra_count.py` runs the walk on a packet for every leader, and
+`Sim::gatherers` agrees on 19 leaders of nine packets, 114 pairs of 114 (`driven::grid`'s `GATHERERS`). **The picture is
+run2925's photograph's**: (130, 21) to (213, 146), 3,258 of 10,375 pixels within two levels with the border alone →
+**10,375**.
+
+**The count**, over the leader's active units, a squad's followers with it:
+
+| the unit | where it is | counts for |
+| --- | --- | --- |
+| a caravan whose type's domain is land | anywhere | wealth |
+| a Citizen or a Scholar, types `0x32` to `0x35` | on the map, its action a `GATHER` | the good of the building's own type: `0x1a1` food, `0x1a2` timber, `0x1a3` metal, `0x1a4` knowledge, `0x1a5` and `0x1a6` oil |
+| a Scholar, `0x34` or `0x35` | inside a building that `is(0x1a4)` | knowledge |
+| a Citizen, `0x32` or `0x33` | inside a building that `is(0x1a6)` | oil |
+
+`get_inside` climbs from a boat to what holds it. **The most** is `LeaderData::gather_slots` (`+0x8a4`), and the wealth's
+`get_caravan_limit(1)`.
+
+**The area**, after its border: a thick vertical divider 3 left of the button and 1 below its top, the button's height less
+2; then a row for each good the leader has, from `infra_item_rect`, (4, 4) to (66, 21), 20 apart: the `0x32` grey back,
+`first_good_cap_tex` moved 20 × the good's `TypeIndex`, the count in white and `/most` in grey, as `draw_resource`'s row is
+laid; a thin divider under each row but the last.
+
+**The icon's foot is over that divider, though it is added first.** The icon is 19 high in a back of 17.
+`flush_all@0051fbe0` draws a texture's packet at a time in `packet_render_order` under `CMP_LESSEQUAL`: `TEX_CIV` is 20 and
+`TEX_COMMON` 21 on run2925's packet, and the two stand at one `update_depth`. `draw_resource` deepens by 2 before its
+divider; `draw_infra` does not. In call order, 90 pixels part, 18 under each of five icons.
+
+**Not established.**
+
+- With `Game::semaphore`'s `0x800` the original shows every good and no most; ours reads no such bit, here or in the
+  resources' rows.
+- A worker aboard a boat inside a building is one reading; no packet was searched for one.
+- Each row is a spot whose tooltip ours does not show (parked 5598a).
+
+## 140. A city's queue and its garrison, laid by the original's own functions (item 5596)
+
+**Not built: this is the layout, run, and ours' defect seen red.** `IFaceSelected::update_visibility@008277c0` (which calls
+`update_queue@00824200`) and `IFaceGarrison::update_visibility@00806170` run whole on two packets that hold a city selected,
+run1164's (the bar open) and run2883b's (closed), with the city's queue and the chain of units inside it poked:
+`tools/recomp/panel_buttons.py`. One rule gives every button of every poked case, its rectangle, its slot or unit, and its
+number, and the instrument asks it on each run. The table is `~/ron-data/mouse-capture/panels-5596.tsv`, 1920 by 1080 alone.
+
+**As found in ours**: CANCEL 1 is 180 by 36 at (1732, 992), over the closed bar's minimap, and a click at (1742, 1000) sends
+`unqueue` for the city's slot 0 (`a_closed_bar_s_map_under_ours_queue_box_as_found`). With the bar closed the original's
+buttons all stand left of the map: its own queue ends at x 585 of its panel, its garrison at the garrison's right edge.
+
+### 140.1 The queue
+
+Rectangles are the selected panel's (left, top, right, bottom), from `interface.xml`'s `queue` and `queue_streamlined`.
+
+- **The progress button is slot 0**: (136, 36, 197, 75) open, (38, 125, 99, 164) closed. Its number is 0.
+- **The rest, ten places**: open, two rows of five, 30 by 32, from (136, 92), 31 across and 33 down; closed, one row from
+  (258, 130), 33 across. A button's id is its slot, which its click hands to `OPTION_QUEUE`.
+- **An entry is a button of its own, two of one type too, while the queue holds 11 or fewer.** Past 11 a run of one type is one
+  button with the run's length, and its id is the slot the run starts at. (The item said that a run always is.) The progress
+  button's own run is not folded: 50 and then twelve of 60 is two buttons, 0 and 12.
+- **A University** (`0x1a4`) folds at any length, and counts its first run on the progress button: 52, 52, 60, 60 is slot 0
+  with 2 and slot 2 with 2.
+- **With the progress line wrapped**, the open bar's first row is skipped, the limit is 6, not 11, and the infinite button
+  moves down by the text's height. A closed bar never measures the line. Poked: the text's width is the renderer's.
+- **No place left, no button**: of thirteen entries in turn, two are laid nowhere.
+- **The infinite button** is laid for any queue whose first entry is no disband: (277, 80, 291, 94) open, (241, 150, 255, 164)
+  closed. Its texture is `infinite_queue_on`'s where the building's `+0x60 & 0x40` is set and `graphic_tick & 8` is not, so it
+  blinks. The place was run under both, the texture is one reading.
+- **Every one of them takes the mouse at its centre, under the closed bar too**, though §124.6's panel takes 61 by 39 there.
+
+### 140.2 The garrison
+
+Its window is 936 by 158 open and 572 by 158 closed, at 1920 wide. A cell is 50 by 30 with 2 between: 18 by 5 and 11 by 5.
+
+- **They fit**: a button a unit, in the chain's order, along the rows. Open from the left and the top; closed from the right
+  and the bottom.
+- **They do not fit, and `prefs & 0x20000` is set** (the packets' profile has it), two types or more, no more of them than cells: a
+  button a type in type order, its count on it, **down the columns**, from the same two corners.
+- **Else** the cell, its gap and the grid are divided by the least whole number that makes room: 91 units are 25 by 15,
+  1 between.
+
+The click is a unit's `OPTION_EJECT` (`on_button_clicked@00805f30`; for a type, the chain's first of it that may leave), and a
+right click on a type's button ejects every one (`on_button_right_clicked@00805e50`): one reading, not run.
+
+### 140.3 What is not established
+
+- The hit test on a garrison's button: the poked ones are copies the window never drew.
+- An ally's, an infiltrated building's or a watched slot's panel, and whether `Options::exec@007188c0` acts on its click.
+- The pictures, the numbers' texture and the percent bar on a queue button: no photograph holds a queue or a garrison.
+- Another size of screen; a number past 255, which the type's count is a byte for.
+
+## 141. Reserved for the next item on the client track
 
 A stub the pass lands so two client items' sections never touch adjacent
 lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
 own words and edits nothing here; the item's worker renames the heading
 and writes the section in the stub's place.
 
-## 141. Reserved for the next item on the client track
+## 142. Reserved for the next item on the client track
+
+A stub the pass lands so two client items' sections never touch adjacent
+lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
+own words and edits nothing here; the item's worker renames the heading
+and writes the section in the stub's place.
+
+## 143. Reserved for the next item on the client track
+
+A stub the pass lands so two client items' sections never touch adjacent
+lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
+own words and edits nothing here; the item's worker renames the heading
+and writes the section in the stub's place.
+
+## 144. Reserved for the next item on the client track
+
+A stub the pass lands so two client items' sections never touch adjacent
+lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
+own words and edits nothing here; the item's worker renames the heading
+and writes the section in the stub's place.
+
+## 145. Reserved for the next item on the client track
 
 A stub the pass lands so two client items' sections never touch adjacent
 lines (DECISIONS 192 §3): the booking assigns it by number in the queue's

@@ -181,20 +181,21 @@ pub(crate) const THIRTY_NINTH_ARMS: [Arms; 8] = [
     // Item 5571: the walk moved with the peace's gift.
     // Item 5584: a trade the original refuses is refused.
     // Item 5583: a person's guard lays out the target's old guards too.
+    // Item 5599: the row parts on `builds` alone, so these are the original's arms too.
     &[
         ("patrol", &[("a patrol given", 21), ("the air arm", 14)]),
         (
             "form",
             &[
                 ("formed, the patrol kept", 20),
-                ("formed", 4),
-                ("not formed", 11),
+                ("formed", 5),
+                ("not formed", 10),
             ],
         ),
         ("halt", &[("every order dropped", 33), ("an order kept", 2)]),
         (
             "attack_ground",
-            &[("the ground arm", 33), ("nobody ordered", 3)],
+            &[("the ground arm", 31), ("nobody ordered", 5)],
         ),
         ("alarm", &[("the bell", 5), ("the all-clear", 2)]),
         ("recall", &[("the rally cleared", 7)]),
@@ -222,14 +223,14 @@ pub(crate) const THIRTY_NINTH_ARMS: [Arms; 8] = [
         ("scramble", &[("a plane sent", 7), ("no plane ready", 1)]),
         (
             "stop_spell",
-            &[("a cast stopped", 18), ("no cast stopped", 20)],
+            &[("a cast stopped", 19), ("no cast stopped", 19)],
         ),
         (
             "siege_attack",
             &[
-                ("the siege attacks, the rest guards", 13),
+                ("the siege attacks, the rest guards", 14),
                 ("the siege walks up, the rest guards", 8),
-                ("the whole group attacks", 4),
+                ("the whole group attacks", 3),
             ],
         ),
     ],
@@ -535,7 +536,7 @@ pub(crate) const THIRTY_NINTH_ARMS: [Arms; 8] = [
 pub(crate) const THIRTY_NINTH_MLRS: [&[i32]; 8] = [
     &[
         7760, 8360, 8960, 9560, 10160, 10760, 11360, 11960, 12560, 16160, 16760, 17360, 17960,
-        18560, 19160, 19760, 20360, 20960, 21560, 22160, 22760,
+        18560, 19160, 19760, 20360, 20960, 21560, 22160, 22760, 23360,
     ], // row 2024
     &[7760, 8360, 8960, 9560], // row 2025
     &[7760, 8360, 8960, 9560], // row 2026
@@ -557,14 +558,14 @@ pub(crate) const THIRTY_NINTH_MLRS: [&[i32]; 8] = [
 /// skip on a state the walk shares with the original is a defect of ours.
 #[cfg(test)]
 const THIRTY_NINTH_SKIPS: [&[(&str, usize)]; 8] = [
-    &[("attack_ground", 1), ("stop_spell", 1)], // row 2024
-    &[],                                        // row 2025
-    &[],                                        // row 2026
-    &[],                                        // row 2027
+    &[("attack_ground", 1)],                                   // row 2024
+    &[],                                                       // row 2025
+    &[],                                                       // row 2026
+    &[],                                                       // row 2027
     &[("patrol", 1), ("attack_ground", 2), ("stop_spell", 3)], // row 2028
-    &[],                                        // row 2029
-    &[],                                        // row 2030
-    &[("stop_spell", 2)],                       // row 2031
+    &[],                                                       // row 2029
+    &[],                                                       // row 2030
+    &[("stop_spell", 2)],                                      // row 2031
 ];
 
 /// **The thirty-ninth's rows, as declared** (item 5531, before any file): each
@@ -1919,23 +1920,13 @@ pub(crate) const THIRTY_NINTH_SCORES: [Option<super::held_out::FirstScore>; 8] =
         // Item 5571: 11521 -> 15161, a computer's peace brings goods (seat 3 to slot 0, 800 Wealth; docs/RECGAME.md §225).
         // Item 5583: ammo past its parting 16363 -> 16361, a person's guard lays out the old guards too (docs/RECGAME.md §231).
         // Item 5586: 15161 -> 16161, a packer's move that dies in its own cell keeps the idle latch: units 0/70 `flags` ours 1, theirs 9 (docs/RECGAME.md §233).
+        // Item 5599: 16161 -> 18512, a move asks no seat for its group order: units 0/103 and 0/109, `order.type` ours 1, theirs 19 (docs/RECGAME.md §240).
         moved: Some(super::held_out::Score {
             states: 24001,
             agreed: [
-                16161, 16187, 24001, 16361, 16203, 16223, 16181, 16184, 16212, 24001, 17159, 16181,
+                24001, 22107, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001,
             ],
-            first: &[
-                ("units", (16161, Some(251030093), 3341054202)),
-                ("builds", (16187, Some(3183773005), 1743029070)),
-                ("ammo", (16181, Some(3512204240), 1835726187)),
-                ("deaths", (16203, Some(1019838611), 1029079189)),
-                ("groups", (16202, Some(1160195171), 2698390626)),
-                ("guys", (16181, Some(547805286), 3952269528)),
-                ("leaders", (16183, Some(1441708291), 4264868953)),
-                ("cities", (16212, Some(1291040734), 2133178344)),
-                ("goods", (17159, Some(199128660), 103970385)),
-                ("world", (16181, Some(3514586501), 2625328375)),
-            ],
+            first: &[("builds", (18512, Some(2178967223), 2098227208))],
             over: None,
         }),
     }),
