@@ -200,6 +200,88 @@ fn a_crowd_s_buttons_are_its_types() {
     assert_eq!((inside(one), inside(each)), (vec![2], vec![2; 30]));
 }
 
+/// The capital's chain, for a test to pose.
+fn chain(d: &mut Driver) -> (&mut sim::Sim, Vec<usize>) {
+    let sim = d.app.world.runner.sim_mut_for_a_test();
+    let own = |b: &&sim::cities::building::Building| b.owner == 0 && b.index == CAPITAL;
+    let four = sim.buildings.iter().find(own).expect("the capital");
+    let four = four.garrison.clone();
+    (sim, four)
+}
+
+/// Each garrison button left clicked in turn: the `who` and the `o` of the
+/// `come_out` it sent, or none.
+fn clicked_out(d: &mut Driver) -> Vec<Option<(i32, i32)>> {
+    let laid = frame::buttons::laid(&d.app.world, &d.app.input, SIZE);
+    let out = |b: &&frame::buttons::Button| matches!(b.act, frame::buttons::Act::Out(..));
+    let mut sent = Vec::new();
+    for b in laid.iter().filter(out) {
+        let had = d.app.minted.len();
+        let (x, y) = b.rect.centre();
+        d.click(MouseButton::Left, x, y);
+        sent.push(match &d.app.minted[had..] {
+            [] => None,
+            [(_, 0, cmds)] => match cmds[..] {
+                [Command::ComeOut { who, o, .. }] => Some((who, o)),
+                _ => panic!("{cmds:?}"),
+            },
+            many => panic!("{many:?}"),
+        });
+    }
+    sent
+}
+
+/// **A plane's button is dead to the left click** (item 5619,
+/// `on_button_clicked@00805f30`): a Biplane, a Bomber and an ICBM send
+/// nothing and a Helicopter its `come_out`, as the original's do.
+#[test]
+fn a_plane_s_button_sends_nothing() {
+    let Some(mut d) = city(false) else {
+        return;
+    };
+    let (sim, four) = chain(&mut d);
+    for (u, ty) in four.iter().zip([0x11f, 0x130, 0x136, 0x13c]) {
+        sim.units[*u].type_index = ty;
+        sim.units[*u].ty = Some((ty - rondata::load::BASE_UNITTYPES) as usize);
+    }
+    assert_eq!(clicked_out(&mut d), [None, None, Some((0, 2)), None]);
+}
+
+/// **An ally's unit inside has its button** (item 5619,
+/// `update_visibility@00806170`), in the chain's place, and its click its
+/// own owner's number. In a building not the seat's, an ally's or one it
+/// sees into, the seat's own unit's button alone is live.
+#[test]
+fn an_ally_s_unit_inside_has_its_button() {
+    let Some(mut d) = city(false) else {
+        return;
+    };
+    let (sim, four) = chain(&mut d);
+    sim.units[four[1]].owner = 1;
+    assert_eq!(
+        clicked_out(&mut d),
+        [Some((0, 1)), Some((1, 7)), Some((0, 2)), Some((0, 6))]
+    );
+    let (sim, _) = chain(&mut d);
+    let theirs = |b: &&mut sim::cities::building::Building| b.owner == 1 && b.alive && b.active;
+    let b = sim.buildings.iter_mut().find(theirs).expect("theirs");
+    b.garrison = four;
+    b.infiltrated |= 1;
+    let id = sim::observe::ObjId { who: 1, o: b.index };
+    d.app.input.selection = vec![id];
+    d.app.input.building = true;
+    let v = frame::buttons::laid(&d.app.world, &d.app.input, SIZE);
+    assert_eq!(v.len(), 4, "the garrison's alone");
+    assert_eq!(
+        clicked_out(&mut d),
+        [Some((0, 1)), None, Some((0, 2)), Some((0, 6))]
+    );
+    for u in chain(&mut d).0.units.iter_mut().filter(|u| u.owner == 0) {
+        u.owner = 2;
+    }
+    assert_eq!(clicked_out(&mut d), [None; 4]);
+}
+
 /// The window's own picture holds them, under either bar.
 #[test]
 fn the_window_draws_a_city_s_queue_and_garrison() {

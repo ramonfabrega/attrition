@@ -255,7 +255,8 @@ pub fn laid(
                 .get(u)
                 .is_some_and(|u| u.alive() && u.owner == who)
         });
-        let types: Vec<i32> = inside.iter().map(|&u| sim.units[u].type_index).collect();
+        let of = |&u: &usize| (sim.units[u].owner, sim.units[u].type_index);
+        let types: Vec<_> = inside.iter().map(of).collect();
         let by_type = input.prefs.prefs & PREF_BY_TYPE != 0;
         for g in queue::garrison(&types, (w.w, w.h), closed, by_type) {
             let k = g.units[0];

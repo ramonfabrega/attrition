@@ -7724,7 +7724,11 @@ impl Input {
                 if !self.building || self.line.is_some() {
                     return None;
                 }
+                // A plane never reaches the option (item 5619).
                 let g = *garrisoned(view.scene, self.player, &self.selection).get(k)?;
+                if g.plane {
+                    return None;
+                }
                 Some((frame, play, vec![come_out(&g)]))
             }
             Event::ComeOutAll(ty) => {
@@ -7732,7 +7736,7 @@ impl Input {
                     return None;
                 }
                 let inside = garrisoned(view.scene, self.player, &self.selection);
-                let of = inside.iter().filter(|g| g.type_index == ty);
+                let of = inside.iter().filter(|g| g.type_index == ty && !g.plane);
                 let cmds: Vec<Command> = of.map(come_out).collect();
                 (!cmds.is_empty()).then_some((frame, play, cmds))
             }
@@ -8785,8 +8789,8 @@ pub(crate) mod tests {
             Act::Cancel(q.slot).cell(at(corner, q.span))
         });
         let types = garrisoned(scene, input.player, &input.selection);
-        let types: Vec<i32> = types.iter().map(|g| g.type_index).collect();
-        let inside = queue::garrison(&types, (936, 158), false, false);
+        let types: Vec<_> = types.iter().map(|g| (g.owner, g.type_index)).collect();
+        let inside = queue::garrison(&types, (938, 161), false, false);
         let inside = inside
             .into_iter()
             .map(|g| Act::Out(g.units[0], None).cell(at((953, 917), g.span)));
@@ -15597,10 +15601,12 @@ pub(crate) mod tests {
                     buildings: vec![city_building(who, 2000)],
                     garrisons: vec![sim::observe::GarrisonScene {
                         building: 2000,
+                        holder: who,
                         owner: who,
                         o: o as i16,
                         uid: uid as u16,
                         type_index: 50,
+                        plane: false,
                     }],
                     ..Scene::default()
                 };
@@ -15635,10 +15641,12 @@ pub(crate) mod tests {
         let c = crate::pinned_camera();
         let inside = |building: i16, owner: u8, o: i16| sim::observe::GarrisonScene {
             building,
+            holder: owner,
             owner,
             o,
             uid: 7,
             type_index: 50,
+            plane: false,
         };
         let scene = Scene {
             buildings: vec![city_building(0, 2000), city_building(1, 2001)],
