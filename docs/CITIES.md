@@ -1455,6 +1455,13 @@ logic (`docs/PRODUCTION.md`). A land citizen leaving an oil platform is
 auto-loaded into a fresh transport barge. The **Eject** button is
 `Unit::action_come_out` → `come_out(0)`.
 
+**The captain's `orders_x/y`** (item 5611): the wipe writes them for a
+computer's unit that is no plane, Citizen or Scholar, and the tail's EXIT
+order writes them for every captain, but only past frame 0 (`619ff2`). A
+Citizen trained during the setup keeps its birth point (`docs/START.md` §2
+step 7). The EXIT is also gated on the host's `render_gpiece` (vslot
+`+0x34`) being nonzero, taken as true of every building here.
+
 **The sea arm is built and diff-backed (2026-09-01).** It is chosen on the
 *unit's* own `domain == 1` (`6183b6`), not the building's, and the
 `big_radius` term is `ObjectType +0x244` — which
