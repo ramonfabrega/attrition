@@ -1289,7 +1289,6 @@ impl Sim {
     /// §170). Until item 1608 the track was read once, by
     /// [`Sim::seat_guys`].
     pub fn update_gpiece(&mut self, u: usize) {
-        self.probe_5621(u, "update_gpiece");
         let (who, o, ty) = {
             let unit = &self.units[u];
             (unit.owner, unit.index, unit.ty)
