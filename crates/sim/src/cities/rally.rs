@@ -594,6 +594,9 @@ impl Sim {
             // `update_seen(param_3 == 0)`, the whole disc (`005f8d20`,
             // `docs/VISION.md` §6). The exit itself lit nothing (item 4424).
             let from = self.units[captain].pos;
+            if std::env::var_os("RON_P5613").is_some() {
+                eprintln!("P5613 f{} reseat {}/{} bearing {bearing:?} {from:?} -> {spot:?}", self.frame, self.units[captain].owner, self.units[captain].index);
+            }
             self.set_new_location(captain, spot, true);
             self.moved_to(captain, from, false);
             return Some(spot);
@@ -1011,6 +1014,16 @@ impl Sim {
         // and then this one (`619be7`, `0/1` on the Farm's point), and the
         // lone arm's sweep counts it where it then stands.
         if let Some(found) = self.unit_at_point(last.pos, who) {
+            if std::env::var_os("RON_P5613").is_some() {
+                eprintln!("P5613 f{} captain {}/{} point {:?} found {}/{} ty {:?} at {:?}", self.frame, who, self.units[captain].index, last.pos, self.units[found].owner, self.units[found].index, self.units[found].ty, self.units[found].pos);
+                for (o, u) in self.units.iter().enumerate() {
+                    if u.alive() && u.on_map && u.owner < 8 {
+                        let d = crate::world::vector_dist(last.pos.x - u.pos.x, last.pos.y - u.pos.y);
+                        let br = self.profile(crate::combat::Obj::Unit(o)).big_radius;
+                        if d - br <= 1 { eprintln!("P5613   covers {}/{} at {:?} cell {:?} d {d} br {br}", u.owner, u.index, u.pos, u.pos.cell()); }
+                    }
+                }
+            }
             // **The third re-seat** (`619ad3`..`619c08`): round the
             // trainer's land ring from `find_angle(found − trainer)`, the
             // register pair at `619b6b`/`619b92`.
