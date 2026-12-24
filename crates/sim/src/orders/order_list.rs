@@ -357,6 +357,9 @@ impl Sim {
             Body::Trade(_) => self.end_trade_route(u),
             _ => {}
         }
+        // `5e2f59`–`5e2f75`: the `CAST_SPELL` arm's last question, asked of
+        // the dying order while it is still the head.
+        let redraw = self.is_merchant(u) && self.is_packing(u);
         // `kill_current_order@005e2cb0:30`: `unit_masks &= ~0x20000`, a
         // targeted cast's "started" bit, for whatever order dies.
         self.units[u].casting = false;
@@ -368,6 +371,15 @@ impl Sim {
         self.units[u].movement.dest = None;
         self.clear_partial_path(u);
         self.update_action(u);
+        // `5e317c`–`5e31b4` (item 5621, `docs/RECGAME.md` §247): a Merchant
+        // whose pack died is drawn again, as what it is without the order:
+        // unpacked if the pack was dropped, packed if it was cast. A pack
+        // laid again on a running clock does not redraw it, for `do_cast`
+        // does that on the first frame alone. `closing` is not asked.
+        // SEAM: `scene->recalc_builds = 1` beside it feeds the interface.
+        if redraw {
+            self.update_gpiece(u);
+        }
     }
 
     /// `Unit::kill_current_path@005e31d0`: pop the stack until an entry

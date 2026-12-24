@@ -17620,7 +17620,8 @@ in the diff**: `Unit::work@0060d180:285-296` zeroes the clock on the next frame 
 action is a cast, on both sides, and no block falls between the pump and `work`. Dropping `clear_orders` fails the unit
 test, the walk and the widening. Removing the harness's `OPTION_QUEUE` arm fails the walk and the widening.
 
-**Not established.** The Merchant arm, which no capture reaches (parked 3913a). A selection of two or more casters,
+**Not established.** ~~The Merchant arm, which no capture reaches (parked 3913a).~~ Its redraw is the kill's own (item 5621,
+`docs/RECGAME.md` §247). A selection of two or more casters,
 where the 0xa6 loop issues one stop per member. A unit with a queue of its own, which takes `issue_unqueue` instead. The
 `+0x68 & 0x4000000` and `+0xc0` writes, which this crate does not carry, as for `halt` (`crate::halt_view`).
 

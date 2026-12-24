@@ -488,6 +488,19 @@ class TheExportsCallGraph(unittest.TestCase):
         self.assertEqual(seams.callers('WorldData::is_seen', self.export), ['Unit::goody_item_is_seen'])
         self.assertEqual(seams.callers('Unit::find_goody_box', self.export), [])
 
+    def test_a_call_inside_one_class_is_written_without_it(self):
+        # `Unit::kill_current_order` calls `update_gpiece(…)`, bare; another
+        # class's bare name is another function (item 5621).
+        with (self.export / 'INDEX.tsv').open('a') as f:
+            f.write('00500300\tUnit::kill\tfuncs/Unit/kill@00500300.c\n'
+                    '00500400\tWall::kill\tfuncs/Unit/wkill@00500400.c\n')
+        for f, who in (('kill@00500300.c', 'Unit'), ('wkill@00500400.c', 'Wall')):
+            (self.export / 'funcs/Unit' / f).write_text(
+                f'void {who}::kill({who} *this) {{\n  find_goody_box(this);\n}}\n')
+        self.assertEqual(seams.callers('Unit::find_goody_box', self.export), ['Unit::kill'])
+        self.assertEqual(seams.callees('Unit::kill', self.export), ['Unit::find_goody_box'])
+        self.assertEqual(seams.callees('Wall::kill', self.export), [])
+
     def test_a_name_the_export_lacks_is_none(self):
         self.assertIsNone(seams.callees('Unit::nothing', self.export))
         self.assertIsNone(seams.callees('Unit::find_goody_box', self.export / 'missing'))
