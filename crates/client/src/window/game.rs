@@ -141,6 +141,7 @@ impl App {
             strip: self.input.strip,
             bar_closed: self.input.bar_closed,
             stat_mode: self.input.stat_mode,
+            stats_hidden: self.input.stats_hidden,
             // The person's own seat: a console on another leader is the last
             // game's (§116.9).
             ..input::Input::new(world::CONSOLE)

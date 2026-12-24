@@ -734,6 +734,255 @@ fn the_strip_s_three_keys() {
     assert_eq!(d.app.input.stat_mode, page, "the next game's page");
 }
 
+/// **Alt shift 1 to 9 set the score list's page and show it, alt shift 0
+/// hides it and keeps the page** (item 5589, §137.1): the pages are the
+/// original's, run on run1164's packet through its own window
+/// (`tools/recomp/stat_keys.py`), not the keys' order. Each press is the
+/// feedback, the common block and `S_PREF_CHANGE`, and no order, and does
+/// the same in a decided game. A hidden list lays no line and takes no
+/// mouse; the next game opens as this one was left.
+#[test]
+fn the_score_list_s_ten_keys() {
+    let Some(mut d) = stood(&RUN1164) else {
+        return;
+    };
+    let (map, options) =
+        play::keys::default_tables(&install().expect("the install")).expect("the tables");
+    for (option, &(entry, whole, page)) in (135..).zip(&wholekey::STATS) {
+        assert_eq!((map[entry], options[entry]), ((whole, -1), (option, -1)));
+        assert_eq!(wholekey::action(whole), wholekey::Action::Stats(page));
+    }
+    let size = (1920, 1080);
+    let drawn = |d: &Driver| {
+        let f = frame::console_frame(&d.app.world, 0).expect("the console's frame");
+        let layers = frame::score_layers(&f, &d.app.world, &d.app.input, size);
+        let spots = frame::score_spots(&d.app.world, &d.app.input, size);
+        (
+            layers.iter().map(|l| l.pos.len()).sum::<usize>(),
+            spots.len(),
+        )
+    };
+    let theirs = [
+        ("2", 2),
+        ("3", 3),
+        ("4", 1),
+        ("5", 4),
+        ("6", 5),
+        ("7", 6),
+        ("8", 7),
+        ("9", 8),
+        ("1", 0),
+    ];
+    let sounds = |d: &Driver| (d.app.feedback, d.app.pref_changes, d.app.minted.len());
+    for decided in [false, true] {
+        let sim = d.app.world.runner.sim_mut_for_a_test();
+        sim.leaders.victory_checked = decided;
+        let mut pressed = |key: &str, hidden: bool| {
+            d.app.input.stats_hidden = hidden;
+            d.app.input.garrisoning = true;
+            let from = sounds(&d);
+            (d.app.input.mods.alt, d.app.input.mods.shift) = (true, true);
+            d.key(ch(key));
+            (d.app.input.mods.alt, d.app.input.mods.shift) = (false, false);
+            assert!(!d.app.input.garrisoning, "the common block");
+            assert_eq!(sounds(&d), (from.0 + 1, from.1 + 1, from.2), "{key}");
+            (d.app.input.stat_mode, d.app.input.stats_hidden)
+        };
+        for hidden in [false, true] {
+            let ours = theirs.map(|(key, _)| (key, pressed(key, hidden)));
+            assert_eq!(ours, theirs.map(|(key, page)| (key, (page, false))));
+        }
+        // Page 0's list, then hidden: nothing drawn and nothing under the
+        // mouse, and the page is 0 still; hidden again it stays so.
+        assert_eq!(pressed("0", false), (0, true));
+        assert_eq!(pressed("0", true), (0, true));
+        assert_eq!(drawn(&d), (0, 0), "hidden");
+        d.app.input.stats_hidden = false;
+        let page = drawn(&d);
+        assert!(page.0 > 0 && page.1 == 2, "shown: {page:?}");
+        assert_eq!(d.app.input.stat_mode, 0);
+    }
+    d.app
+        .world
+        .runner
+        .sim_mut_for_a_test()
+        .leaders
+        .victory_checked = false;
+    (d.app.input.stat_mode, d.app.input.stats_hidden) = (1, true);
+    assert_eq!(drawn(&d), (0, 0), "the military page hidden");
+    d.app.return_to_lobby();
+    d.start();
+    let kept = (d.app.input.stat_mode, d.app.input.stats_hidden);
+    assert_eq!(kept, (1, true), "the next game's");
+}
+
+/// `blip_pages.py`'s rows of a run, or what is missing.
+fn blip_rows(run: &str) -> Result<Vec<String>, String> {
+    let home = std::env::var_os("HOME").unwrap_or_default();
+    let path = std::path::Path::new(&home).join("ron-data/blip-pages/pages.tsv");
+    let text = std::fs::read_to_string(&path).map_err(|e| {
+        let tool = "tools/recomp/blip_pages.py";
+        format!("{}: {e}; `{tool}` writes it", path.display())
+    })?;
+    let run = format!("run{run}\t");
+    let rows: Vec<String> = text
+        .lines()
+        .filter_map(|l| l.strip_prefix(run.as_str()).map(str::to_string))
+        .collect();
+    assert!(!rows.is_empty(), "no row of {run}");
+    Ok(rows)
+}
+
+/// **The minimap under each page of the score list** (item 5589, §137.2):
+/// the blips the original lays on a packet under `stat_mode` 0 to 8, by its
+/// fog and by the reveal, on both halves of the blink, are ours, and so is
+/// what its borders are asked for with the list shown and hidden.
+fn the_minimap_of(p: &'static Packet) {
+    let rows = match blip_rows(p.run) {
+        Ok(r) => r,
+        Err(e) => return println!("skipping: {e}"),
+    };
+    let Some(mut d) = stood(p) else {
+        return;
+    };
+    let rows: Vec<Vec<&str>> = rows.iter().map(|r| r.split('\t').collect()).collect();
+    let key = |q: &minimap::blips::Quad| {
+        let near = |v: f32| (v * 50.0).round() as i64;
+        (
+            q.xy.map(|(x, y)| (near(x), near(y))),
+            q.colour,
+            format!("{:?}", q.uv),
+        )
+    };
+    let mut parting = Vec::new();
+    let mut laid = 0;
+    for (page, reveal, phase) in (0..9).flat_map(|p| {
+        [(false, false), (false, true), (true, false), (true, true)].map(|(r, h)| (p, r, h))
+    }) {
+        let case = [page, u32::from(reveal), u32::from(phase)].map(|v| v.to_string());
+        let of: Vec<Vec<&str>> = rows
+            .iter()
+            .filter(|r| r[0] != "borders" && r[..3] == case.each_ref().map(String::as_str))
+            .map(|r| r[3..].to_vec())
+            .collect();
+        d.app.world.fog = (!reveal).then_some(0);
+        let world = &d.app.world;
+        let theirs = minimap::blips::tests::theirs(world, &of);
+        let sel = &d.app.input.selection;
+        let ours = minimap::blips::build(world, sel, minimap::QUAD_FRAME, phase, page);
+        // Layer 4, the goods a selected gatherer has not taken, is no
+        // page's and is not built (parked 5589a).
+        for (l, (a, b)) in ours.iter().zip(&theirs).enumerate().take(4) {
+            laid += b.len();
+            let mut left: Vec<_> = b.iter().map(key).collect();
+            let mut extra = Vec::new();
+            for q in a.iter().map(key) {
+                match left.iter().position(|t| *t == q) {
+                    Some(i) => drop(left.swap_remove(i)),
+                    None => extra.push(q),
+                }
+            }
+            if !(left.is_empty() && extra.is_empty()) {
+                parting.push(format!(
+                    "page {page} reveal {reveal} phase {phase} layer {l}: {} theirs alone {:?}, {} ours alone {:?}",
+                    left.len(), left.first(), extra.len(), extra.first(),
+                ));
+            }
+        }
+    }
+    println!("run{}: {laid} quads, {} parting", p.run, parting.len());
+    assert!(parting.is_empty(), "run{}:\n{}", p.run, parting.join("\n"));
+    // The borders: the inside of a territory is under the reference alpha.
+    for page in 0..9 {
+        for hidden in [false, true] {
+            let (page_s, shown) = (page.to_string(), if hidden { "0" } else { "1" });
+            let asked = rows
+                .iter()
+                .find(|r| r[..3] == ["borders", page_s.as_str(), shown])
+                .expect("a row");
+            let stats = minimap::Stats { page, hidden };
+            let land = minimap::land(&d.app.world, minimap::QUAD_FRAME, stats);
+            let edge = minimap::WHO_ALPHA_REF as u8;
+            let whole = land.iter().any(|l| l.alpha < edge);
+            assert_eq!(whole, asked[3] == "1", "{stats:?}");
+            assert!(land.iter().any(|l| l.alpha > edge), "the edge, always");
+        }
+    }
+}
+
+/// **A worked oil is its owner's neon on the minimap** at every page but the
+/// military one (item 5589, §137.2), under the fog and under the reveal: the
+/// original's rows on run2272's packet and six more, which no stage of ours
+/// plays, so a well is laid here. Its site is an oil still, and so is a
+/// finished well of another's the seat does not see, the reveal on or off.
+#[test]
+fn a_worked_oil_is_its_owner_s_neon() {
+    let Some(mut d) = stood(&RUN1164) else {
+        return;
+    };
+    const WELL: usize = 0x1a5 - 0x19e;
+    let sim = d.app.world.runner.sim_mut_for_a_test();
+    let goods = sim.observe_goods();
+    let mut oils = goods
+        .iter()
+        .enumerate()
+        .filter(|(_, g)| g.alive && g.ty == 5);
+    let far = oils
+        .find(|&(i, _)| !sim.good_is_seen(i, 0))
+        .expect("unseen")
+        .1
+        .pos;
+    let own = oils.next().expect("another oil").1.pos;
+    let mut setup = sim.setup();
+    let theirs = setup.init_build(1, WELL, far, false);
+    setup.activate(theirs, false, true);
+    let well = setup.init_build(0, WELL, own, false);
+    for finished in [false, true] {
+        if finished {
+            let sim = d.app.world.runner.sim_mut_for_a_test();
+            sim.setup().activate(well, false, true);
+        }
+        for (reveal, page) in [false, true]
+            .into_iter()
+            .flat_map(|r| (0..9).map(move |p| (r, p)))
+        {
+            d.app.world.fog = (!reveal).then_some(0);
+            let size = minimap::QUAD_FRAME;
+            let quads = minimap::blips::build(&d.app.world, &[], size, false, page);
+            let of = |p| {
+                let c = minimap::pings::neon(p);
+                quads[1].iter().filter(|q| q.colour == c).count()
+            };
+            let want = (usize::from(finished && page != 1), 0);
+            assert_eq!(
+                (of(0), of(1)),
+                want,
+                "finished {finished}, reveal {reveal}, page {page}"
+            );
+        }
+    }
+}
+
+#[test]
+fn the_minimap_s_pages_on_run1164() {
+    the_minimap_of(&RUN1164);
+}
+
+#[test]
+fn the_minimap_s_pages_on_run1575() {
+    the_minimap_of(&RUN1575);
+}
+
+#[test]
+fn the_minimap_s_pages_on_run1900() {
+    the_minimap_of(&RUN1900);
+}
+
+#[test]
+fn the_minimap_s_pages_on_run1923() {
+    the_minimap_of(&RUN1923);
+}
+
 /// **`display` and alt I close the bar and open it** (item 5562, §124.6):
 /// each is the feedback, the flip, the collapse sound and the common block,
 /// and no order; a right click, and a press let go off the button, are

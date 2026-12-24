@@ -14423,7 +14423,7 @@ spot), for another leader the seat has met.
 ### 136.4 The word
 
 `Input::stat_mode`, 0 at a fresh profile. Page 1 is the military tally, which the stills ask for by name
-(`score::PHOTOGRAPH_MODE`); a page past it draws nothing until item 5589. The grid's other packets stand at 1, as the
+(`score::PHOTOGRAPH_MODE`); a page past it draws nothing (§137.3). The grid's other packets stand at 1, as the
 lanes' profile does.
 
 ### 136.5 What is not established
@@ -14439,14 +14439,87 @@ lanes' profile does.
 - The snail beside a slow player and the hidden columns of a game under `info.flags & 0x80` are a network game's.
 - The pointer blinks for a leader with an offer to the seat. `any_offer` is never seen up in play (§125.4), so ours does
   not blink.
-- An ally's neon and colours under the profile's `prefs & 0x100`; the neon past slot 1 is its text colour, not read.
+- An ally's neon and colours under the profile's `prefs & 0x100`; ~~the neon past slot 1 is its text colour, not read~~ read (§137.2).
 
-## 137. Reserved for the next item on the client track
+## 137. The score list's nine pages and its hide, and the minimap under them (item 5589, ledger A-19)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+Two words of the profile, `Input::stat_mode` and `Input::stats_hidden` (`prefs & 4` clear), both kept from game to game
+and forgotten at the exit. **Every rule here was run on the original**; what was only read is named in §137.4.
+
+### 137.1 The ten keys
+
+Entries 121 to 130, options 135 to 144, kind −1. Pressed through the original's window on run1164's packet
+(`tools/recomp/stat_keys.py`), live and decided, the list shown and hidden before, 40 presses:
+
+| alt shift | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 0 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `stat_mode` | 0 | 2 | 3 | 1 | 4 | 5 | 6 | 7 | 8 | kept |
+| the list | shown | shown | shown | shown | shown | shown | shown | shown | shown | hidden |
+
+The act (`App::set_stats`) is `S_FEEDBACK`, the common block, the word, `S_PREF_CHANGE`; no order
+(`the_score_list_s_ten_keys`). **A hidden list has no line and no spot** (`StatWin::setup_entries@007ed7b0` :174 lays
+none), so its pixels are the console's. **The time limit's clock stays**: `draw_timers@0080b060` asks neither word.
+
+### 137.2 The minimap
+
+**The borders** draw a territory's inside with its edge at page 0 **or with the list hidden**, the edge alone else
+(`Stats::whole_land`): `on_redraw@008c81f0` run from its test (`8c8437`) to its call, 18 cases. **The blips** switch on
+the page alone, so at page 1 alt shift 0 changes the borders and no blip. A row's equal pixels of an inside are one
+rectangle in ours: a square each, laid every frame, was seen in the client's clock.
+
+`render_blips@008cc700` run whole under the nine pages, by the fog and by the reveal, on both halves of
+`graphic_tick & 8` (`tools/recomp/blip_pages.py`):
+
+| the page | the units laid | the buildings laid |
+| --- | --- | --- |
+| 0, 6 | all; an attacker blinks, **the seat's Scout is 3 wide on half the phase** | all |
+| 1 | the combat roles, and a transport whose first figure aboard is one; an attacker blinks | those that attack or whose line trains soldiers |
+| 2 | the seat's and its allies' workers, Caravans, merchants, Fishermen and Merchant Fleets, and a transport with a worker or merchant first aboard; the seat's idle ones blink | the others, and the cities |
+| 4 | none | all |
+| 3, 5, 7, 8 | all | all |
+
+- **A worker's blip is 1 wide**, any other unit's 2.
+- **An oil a finished building stands on** (`find_building_at@0065ab40`), seen by the seat, is a box in its owner's neon at every page but 1, where it is an
+  oil. A site changes nothing, and no reveal is asked: under one, a well the seat does not see stays an oil.
+- A building of the seat's own under attack (`build_masks & 0x20`) is laid on the half of the phase where `& 8` is set.
+- `NEON` holds the eight lists' colours, read off run2272's packet; six were taken as the text's or the border's before.
+
+- **An attacker is an `AttackOrder` or a `StrafeOrder`**: slot `+0x18` answers for those two and no other. run1164's two
+  strafing planes blink there and stood still in ours, at page 1 as well.
+
+Ours are the original's, blip for blip, on four packets, 9 pages by fog, reveal and phase
+(`driven::grid::the_minimap_s_pages_on_*`): 10,194 quads of layers 0 to 3, 0 parting, where the military page answered for
+every page parted 249 of the 576 comparisons. Layer 4, the goods marked under a selected gatherer, is no page's and is not
+built (parked 5589a).
+
+### 137.3 The pages not drawn
+
+`StatWin::setup_entries@007ed7b0`, one arm a page, then `on_redraw@007f0e70`'s loop. A key to one of these leaves the
+list's place empty in ours, and the minimap right.
+
+| `stat_mode` | key | the page | its lines there | a solo game reaches it | its spots |
+| --- | --- | --- | --- | --- | --- |
+| 2 | alt shift 2 | economy | :1014 to :1419 | yes | none |
+| 3 | 3 | market | :924 to :1013 | yes; it asks `has_market` | none |
+| 4 | 5 | library | :666 to :923 | yes | none |
+| 5 | 6 | technology | :576 to :665 | yes | kind 2, a line |
+| 6 | 7 | groups | :458 to :575 | yes, the hot-key groups | kind 1, an icon |
+| 7 | 8 | diplomacy | :375 to :457 | yes | kind 0, a leader's line |
+| 8 | 9 | wonders | :182 to :374 | yes | none |
+
+The names are the executable's enumerators (`OPTION_STAT_ECONOMY` and on). Page 8's arm is the unbuilt wonders' too.
+
+### 137.4 What is not established
+
+- The neon of a worked oil is run on the original's side alone, on seven packets no stage of ours plays; ours is a well
+  laid in a stage (`a_worked_oil_is_its_owner_s_neon`), whose site was once taken for a well.
+- The table of §137.3 is one reading of the arms' heads; none was run.
+- The blink of a building under attack, and a transport's first figure: read, and no packet of §137.2 is known to hold
+  either. The first is on run1857b's rows, which no stage of ours plays.
+- run1857b's packet lays a white triangle on layer 3 over the building under attack; which arm lays it was not read, and
+  ours lays none.
+- No pixel of page 0's borders was compared with a photograph: the lanes' profile holds page 1.
+- Option 145 steps the page, modulo 9; its key is not answered here.
 
 ## 138. Reserved for the next item on the client track
 
