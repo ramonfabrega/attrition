@@ -1986,7 +1986,13 @@ pub(crate) const FORTIETH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
             first: &[("units", (0, Some(1038197210), 2339283478))],
             over: None,
         },
-        moved: None,
+        // Item 5611: 0 -> whole, a Citizen trained at the setup keeps its birth point: `1/15`'s `orders_y` ours 24888, theirs 23928 (docs/START.md §2.1).
+        moved: Some(super::held_out::Score {
+            states: 11189,
+            agreed: [11189; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run2932: row 2035
     Some(super::held_out::FirstScore {
