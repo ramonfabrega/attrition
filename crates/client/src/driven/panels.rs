@@ -351,3 +351,70 @@ fn the_age_note_stands_beside_one_entry_and_not_two() {
     };
     assert_eq!([4, 2, 1, 0].map(&mut blinks), [false, false, true, true]);
 }
+
+/// **The progress button under a site and under its builder** (item 5618,
+/// `update_progress@00824d20`): 61 by 39 at (139, 37), (38, 125) under a
+/// closed bar, its press the site's `group` and `disband(0)`, as run2906's
+/// 2019 and run2365's 2012 answered in the original. A builder on his way has
+/// none (run2906's 44 and 91).
+#[test]
+fn a_site_s_button_stands_under_it_and_its_builder() {
+    use sim::orders::{Body, Order, QueuePos};
+    const SITE: i16 = 2050;
+    const BUILDER: i16 = 3;
+    for (closed, at) in [(false, (794, 954)), (true, (354, 1042))] {
+        let Some(mut d) = city(closed) else {
+            return;
+        };
+        let mut site = capital(&mut d).clone();
+        (site.index, site.ty, site.active) = (SITE, record(FARM), false);
+        site.city = None;
+        site.queue.items.clear();
+        site.garrison.clear();
+        let sim = d.app.world.runner.sim_mut_for_a_test();
+        sim.buildings.push(site);
+        let b = sim.buildings.len() - 1;
+        let u = sim.units.iter();
+        let u = u
+            .clone()
+            .position(|u| u.alive() && u.owner == 0 && u.index == BUILDER);
+        let u = u.expect("the builder");
+        sim.units[u].orders.clear();
+        let body = Body::Build(b);
+        sim.units[u].orders.push_back(Order { flags: 0, body });
+        for (o, building) in [(SITE, true), (BUILDER, false)] {
+            d.app.input.selection = vec![sim::observe::ObjId { who: 0, o }];
+            d.app.input.building = building;
+            let v = frame::buttons::laid(&d.app.world, &d.app.input, SIZE);
+            let r: Vec<_> = v.iter().map(|b| b.rect).collect();
+            let (x, y) = at;
+            assert_eq!(
+                r,
+                [hud::Rect { x, y, w: 61, h: 39 }],
+                "{o}, closed {closed}"
+            );
+            let p = frame::selected_panel(&d.app.world, &d.app.input.selection);
+            let line = p.and_then(|p| p.progress).expect("its line").line;
+            assert!(line.starts_with("Constructing Farm "), "{line}");
+            assert!(frame::buttons::compose(&d.app.world, &d.app.input, SIZE).is_some());
+            let (x, y) = r[0].centre();
+            assert_eq!(d.app.hit_test((x, y)), MouseWindow::Button(r[0]));
+            let had = d.app.minted.len();
+            d.click(MouseButton::Left, x, y);
+            let [(_, 0, cmds)] = &d.app.minted[had..] else {
+                panic!("{o}: {:?}", &d.app.minted[had..]);
+            };
+            // The second press repeats the group, which goes empty.
+            let objects = if building { vec![SITE] } else { Vec::new() };
+            let group = Command::Group { who: 0, objects };
+            assert_eq!(cmds, &[group, Command::Disband { all: 0 }]);
+        }
+        // On his way: a move stands before the build.
+        let sim = d.app.world.runner.sim_mut_for_a_test();
+        let to = sim.buildings[b].pos;
+        sim.add_move_order(u, to, sim::orders::MoveKind::MoveTo, QueuePos::First, false);
+        assert!(!matches!(sim.units[u].orders[0].body, Body::Build(_)));
+        let v = frame::buttons::laid(&d.app.world, &d.app.input, SIZE);
+        assert_eq!(v, [], "on his way");
+    }
+}

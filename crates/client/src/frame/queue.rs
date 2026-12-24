@@ -25,7 +25,7 @@ pub struct Queued {
 /// An open bar's first redraw moves it to (139, 37), its line's left and two
 /// under it, and a wrapped line's height down (`IFaceSelected::draw_progress
 /// @00823080`; run2939's photograph, §140.1).
-fn progress_place(closed: bool) -> Span {
+pub fn progress_place(closed: bool) -> Span {
     if closed {
         (38, 125, 99, 164)
     } else {

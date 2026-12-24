@@ -1720,7 +1720,9 @@ fn unit_panel(world: &crate::world::World, o: &sim::observe::ObjId) -> Option<se
         group: Vec::new(),
         disband: false,
         note: None,
-        progress: None,
+        // Item 5618: the site it is at work on.
+        progress: buttons::site(sim, world.console, o)
+            .and_then(|b| build_progress(sim, world.console, &world.names, &sim.buildings[b])),
     })
 }
 
