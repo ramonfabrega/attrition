@@ -573,6 +573,23 @@ const EJECT_AFTER: i32 = 500;
 /// The army with its siege on the enemy's city.
 const SIEGE_AFTER: i32 = 560;
 
+/// The research of World Government's chain ([`govern`]): the first of its
+/// frames in a round and the step between them, each left free by the rest.
+const GOVERN_AFTER: i32 = 130;
+const GOVERN_EVERY: i32 = 150;
+
+/// **What a lobby sets of the rule**: each is an order the thirty-ninth's
+/// human never gives, and with the default the rule is the thirty-ninth's.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) struct Asks {
+    /// The first round the lowest ally may be broken with in
+    /// ([`break_with_ally`], item 5594).
+    pub(crate) breaks: Option<i32>,
+    /// The first round World Government is researched toward in ([`govern`],
+    /// item 5622).
+    pub(crate) governs: Option<i32>,
+}
+
 /// One package of slot 0's.
 fn package(frame: i32, objects: Vec<i16>, cmd: Command) -> Vec<Order> {
     if objects.is_empty() {
@@ -844,6 +861,24 @@ fn break_with_ally(s: &sim::Sim, frame: i32, r: i32, breaks: Option<i32>) -> Vec
             (frame, 0, vec![Command::Declare { who, whom, treaty }])
         })
         .collect()
+}
+
+/// **World Government researched by an order** (item 5622; `docs/RECGAME.md`
+/// §248.1): from the round `governs` on, four times a round, the first
+/// technology on its chain of prerequisites that may be queued
+/// ([`research`]), until slot 0 holds it. The tech is found by its role,
+/// `GLOBAL_GOVERNMENT_BONUS`'s prerequisite, and never by a name.
+fn govern(s: &sim::Sim, frame: i32, governs: Option<i32>, type_index: &[i32]) -> Vec<Order> {
+    use super::held_out::ROUND_EVERY;
+    let (r, at) = (frame / ROUND_EVERY, frame % ROUND_EVERY);
+    if at % GOVERN_EVERY != GOVERN_AFTER || governs.is_none_or(|first| r < first) {
+        return Vec::new();
+    }
+    let tree = &s.tables.tech_tree;
+    tree.roles
+        .global_government_preq
+        .filter(|&id| !tree.has_tech(&s.tables.setup, &s.tech[0], id))
+        .map_or_else(Vec::new, |id| research(s, frame, id, type_index))
 }
 
 /// **A Caravan's route**, on a pair of cities the window would take: from
@@ -1174,14 +1209,13 @@ fn six_orders(s: &sim::Sim, frame: i32, capital: i16) -> Vec<Order> {
 /// **The rule walked on `rec`'s start** to the round `last`: the building
 /// `human`'s orders, the war from its first round, [`every_order`]'s and
 /// [`six_orders`]'. It walks on past our own close, since the original may
-/// play on. `breaks` is [`break_with_ally`]'s setting: with `None` the
-/// rule is the thirty-ninth's.
+/// play on. `asks` holds the lobby's own orders.
 pub(super) fn orders_walk(
     loaded: &crate::load::Loaded,
     rec: &crate::recgame::RecGame,
     human: &super::held_out::Builds,
     last: i32,
-    breaks: Option<i32>,
+    asks: Asks,
 ) -> super::held_fought::Fought {
     let type_index = crate::checksum::playback::recording_start(loaded, rec)
         .type_index
@@ -1197,8 +1231,9 @@ pub(super) fn orders_walk(
         super::held_out::Toggle::Pair,
         |_, _| true,
         |f, s| {
-            let mut o = every_order(s, f, capital, &type_index, &mut asked, &mut traded, breaks);
+            let mut o = every_order(s, f, capital, &type_index, &mut asked, &mut traded, asks.breaks);
             o.extend(six_orders(s, f, capital));
+            o.extend(govern(s, f, asks.governs, &type_index));
             o
         },
     )
@@ -1636,9 +1671,9 @@ mod tests {
         last: i32,
         frames: i32,
         kinds: &[&'static str],
-        breaks: Option<i32>,
+        asks: Asks,
     ) -> Option<(crate::recgame::RecGame, Vec<Order>, Vec<Effect>)> {
-        walked_on(draft()?, last, frames, kinds, breaks)
+        walked_on(draft()?, last, frames, kinds, asks)
     }
 
     /// [`walked`] on `rec`'s lobby.
@@ -1647,13 +1682,13 @@ mod tests {
         last: i32,
         frames: i32,
         kinds: &[&'static str],
-        breaks: Option<i32>,
+        asks: Asks,
     ) -> Option<(crate::recgame::RecGame, Vec<Order>, Vec<Effect>)> {
         let inst = crate::testenv::install()?;
         let loaded = crate::load::load(&inst).unwrap();
         let built = crate::checksum::playback::recording_start(&loaded, &rec);
         let human = crate::diff::held_out::building_rule(&built, last).expect("the human");
-        let w = orders_walk(&loaded, &rec, &human, last, breaks);
+        let w = orders_walk(&loaded, &rec, &human, last, asks);
         assert_eq!(w.over, None, "our game runs to the walk's end");
         let mut to = w.orders;
         to.retain(|o| o.0 <= frames);
@@ -1677,7 +1712,11 @@ mod tests {
                 rec.slots[4].team = rec.slots[0].team;
                 rec
             });
-            let on = |rec| walked_on(rec, frames, frames, &["declare"], breaks);
+            let asks = Asks {
+                breaks,
+                ..Asks::default()
+            };
+            let on = |rec| walked_on(rec, frames, frames, &["declare"], asks);
             let Some((rec, sent, got)) = lobby.and_then(on) else {
                 eprintln!("skipping: no install or no draft");
                 return;
@@ -1723,7 +1762,7 @@ mod tests {
             .and_then(|f| f.parse().ok())
             .unwrap_or(SIX_FRAMES);
         let last = frames.min(TWENTY_SEVENTH_ROUND_LAST);
-        let Some((_, sent, got)) = walked(last, frames, &SIX, None) else {
+        let Some((_, sent, got)) = walked(last, frames, &SIX, Asks::default()) else {
             eprintln!("skipping: no install or no draft");
             return;
         };
@@ -1772,7 +1811,7 @@ mod tests {
     fn the_rule_mints_a_file() {
         let path = std::env::var_os("RON_ORDERS_OUT").expect("RON_ORDERS_OUT");
         let kinds: Vec<&str> = KINDS.into_iter().chain(SIX).collect();
-        let (mut rec, orders, got) = walked(TWENTY_SEVENTH_ROUND_LAST, FRAMES, &kinds, None)
+        let (mut rec, orders, got) = walked(TWENTY_SEVENTH_ROUND_LAST, FRAMES, &kinds, Asks::default())
             .expect("the install and row 109");
         let leader = crate::commands::decode(&rec.packages[0].data).expect("frame 0")[0].clone();
         rec.packages = crate::recgame::minted_packages(leader, &orders, FRAMES).expect("mints");
@@ -1783,5 +1822,132 @@ mod tests {
         let mut f = std::fs::File::create_new(&path).expect("an unused path");
         std::io::Write::write_all(&mut f, &crate::recgame::write_gz(&rec)).unwrap();
         eprintln!("wrote {}: {} packages", path.display(), orders.len());
+    }
+}
+
+#[cfg(test)]
+mod govern_probe {
+    use super::*;
+    use crate::diff::held_thirty_sixth::tests::setting;
+
+    /// `RON_GOVERN_PROBE`: lobbies, one a line, `name|KEY=V,..|teams|seed|breaks|governs|frames`.
+    #[test]
+    fn who_researches_world_government() {
+        let Ok(list) = std::env::var("RON_GOVERN_PROBE") else {
+            return;
+        };
+        let inst = crate::testenv::install().unwrap();
+        let loaded = crate::load::load(&inst).unwrap();
+        let base = std::path::PathBuf::from(std::env::var("HOME").unwrap())
+            .join("ron-golden/recordings/item5594-row2036-24000.rcx");
+        let base = crate::recgame::read(&base.to_string_lossy()).unwrap();
+        let text = std::fs::read_to_string(list).unwrap();
+        let lines: Vec<&str> = text.lines().filter(|l| !l.is_empty()).collect();
+        crate::diff::held_thirty_seventh::tests::eight_at_a_time(&lines, |l| {
+            let f: Vec<&str> = l.split('|').collect();
+            let (name, num) = (f[0], |s: &str| s.parse::<i32>().ok());
+            let mut rec = base.clone();
+            for kv in f[1].split(',') {
+                let (k, v) = kv.split_once('=').unwrap();
+                rec.options[setting(k)] = v.parse().unwrap();
+            }
+            for (s, t) in rec.slots.iter_mut().zip(f[2].split(' ')) {
+                s.team = t.parse().unwrap();
+            }
+            rec.seed = f[3].parse().unwrap();
+            let asks = Asks {
+                breaks: num(f[4]),
+                governs: num(f[5]),
+            };
+            let last = num(f[6]).unwrap();
+            let start = crate::checksum::playback::recording_start(&loaded, &rec);
+            let round_last = crate::diff::held_sixteenth::SIXTEENTH_ROUND_LAST;
+            let human = match crate::diff::held_out::building_rule(&start, round_last) {
+                Ok(h) => h,
+                Err(e) => return println!("GOV {name} no human: {e}"),
+            };
+            let type_index = start.type_index.clone();
+            let capital = human.kinded.ordering.first.capital;
+            let (mut asked, mut traded) = (None, 0);
+            let mut was: std::collections::BTreeMap<String, String> = Default::default();
+            let mut out = Vec::new();
+            crate::diff::held_fought::fought_walk_also(
+                &loaded,
+                &rec,
+                &human,
+                round_last,
+                crate::diff::held_fought::WAR_FROM_START,
+                crate::diff::held_out::Toggle::Pair,
+                |fr, s| {
+                    if fr > last || s.game_over() {
+                        println!("GOV {name} {fr} END over {}", s.game_over());
+                        return false;
+                    }
+                    let mut say = |k: String, v: String, quiet: &str| {
+                        let old = was.insert(k.clone(), v.clone());
+                        if old.as_ref() != Some(&v) && !(old.is_none() && v == quiet) {
+                            println!("GOV {name} {fr} {k} {} -> {v}", old.unwrap_or_default());
+                        }
+                    };
+                    let tree = &s.tables.tech_tree;
+                    let gg = tree.roles.global_government_preq.unwrap();
+                    for p in 0..8usize {
+                        let w = p as u8;
+                        say(format!("defeated {p}"), s.leaders.defeated[p].to_string(), "false");
+                        say(format!("research {p}"), s.researching(w, gg).to_string(), "false");
+                        let h = tree.has_tech(&s.tables.setup, &s.tech[p], gg);
+                        say(format!("HOLDS {p}"), h.to_string(), "false");
+                        if p > 0 {
+                            let side = if s.is_enemy(0, w) {
+                                "war"
+                            } else if s.is_ally(0, w) {
+                                "ally"
+                            } else {
+                                "peace"
+                            };
+                            say(format!("side {p}"), side.into(), "");
+                            say(
+                                format!("turned on 0 {p}"),
+                                (s.leaders.agendas[p][0] & 0x20 != 0).to_string(),
+                                "false",
+                            );
+                        }
+                    }
+                    for b in s.buildings.iter().filter(|b| b.alive && b.city.is_some()) {
+                        say(
+                            format!("city at {},{}", b.pos.x, b.pos.y),
+                            b.owner.to_string(),
+                            &b.owner.to_string(),
+                        );
+                    }
+                    if fr % 2250 == 0 {
+                        let sc: Vec<i32> = (0..8).map(|p| s.leader_score(p).score).collect();
+                        let own: Vec<usize> = (0..8)
+                            .map(|p| {
+                                s.buildings
+                                    .iter()
+                                    .filter(|b| b.alive && b.city.is_some() && b.owner == p)
+                                    .count()
+                            })
+                            .collect();
+                        println!("GOV {name} {fr} scores {sc:?} cities {own:?}");
+                    }
+                    true
+                },
+                |f, s| {
+                    let mut o = every_order(
+                        s, f, capital, &type_index, &mut asked, &mut traded, asks.breaks,
+                    );
+                    o.extend(six_orders(s, f, capital));
+                    let g = govern(s, f, asks.governs, &type_index);
+                    for x in &g {
+                        out.push((f, format!("{:?}", x.2.last())));
+                    }
+                    o.extend(g);
+                    o
+                },
+            );
+            println!("GOV {name} ordered {out:?}");
+        });
     }
 }

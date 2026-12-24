@@ -2155,7 +2155,7 @@ pub(crate) mod tests {
     use super::*;
     use crate::commands::Command;
     use crate::diff::held_fought::war_digest;
-    use crate::diff::held_orders::{KINDS, SIX, effects, orders_walk};
+    use crate::diff::held_orders::{Asks, KINDS, SIX, effects, orders_walk};
     use crate::diff::held_out::{Toggle, building_orders_with, building_rule};
     use crate::diff::held_sixteenth::tests::{Desk, built, desk};
     use crate::diff::held_thirty_fifth::tests::value_page;
@@ -2404,7 +2404,10 @@ pub(crate) mod tests {
                 &rec,
                 human,
                 FORTIETH_ROUND_LAST,
-                FORTIETH_PAGES[k].breaks,
+                Asks {
+                    breaks: FORTIETH_PAGES[k].breaks,
+                    ..Asks::default()
+                },
             )
             .orders;
             orders.retain(|o| o.0 <= FORTIETH_FRAMES);
