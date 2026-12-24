@@ -547,9 +547,10 @@ impl Sim {
                     Owner::Player(o) if o == who => {}
                     Owner::Player(o) => {
                         if self.ai.lobby.team_style == 2 {
-                            // `get_target` — the seam; no target, so this
-                            // arm never fires.
-                            if self.leader_target(who) == Some(o) {
+                            // Under the assassin's rule the target's ground
+                            // alone is a danger, and it alone counts
+                            // `target_adj` (`compute_site_stats:134`).
+                            if self.leader_target(who) == o {
                                 target_adj += 1;
                                 danger += 2;
                             }
@@ -831,11 +832,6 @@ impl Sim {
         self.site_stats_tail(who, stats, sx, sy, cities, ally_land)
     }
 
-    /// `LeaderData::get_target` — the seam; team style 2 is not modelled.
-    fn leader_target(&self, _who: Player) -> Option<Player> {
-        None
-    }
-
     /// Steps 13 and 14: enemy proximity, then the ally-land tenth.
     fn site_stats_tail(
         &self,
@@ -855,10 +851,7 @@ impl Sim {
                 if self.leaders.defeated[i] || l == who || self.is_ally(who, l) {
                     continue;
                 }
-                if self.ai.lobby.team_style == 2
-                    && cities >= 2
-                    && self.leader_target(who) != Some(l)
-                {
+                if self.ai.lobby.team_style == 2 && cities >= 2 && self.leader_target(who) != l {
                     continue;
                 }
                 for c in self.cities.cities.iter().filter(|c| c.owner == l) {

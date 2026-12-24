@@ -976,7 +976,10 @@ pub fn build_sim(loaded: &Loaded, init: &Initial, tuning: Tuning) -> Built {
     // order, and a seat order that differs puts each roll on another seat.
     let mut brackets = personality_brackets(&init.checksums).into_iter();
     let order = match leader_visit_order(&init.checksums) {
-        Some(o) => o.into_iter().filter(|&w| w < players).collect(),
+        Some(o) => {
+            keep_start_list(&mut sim, &o);
+            o.into_iter().filter(|&w| w < players).collect()
+        }
         None => (0..players).collect::<Vec<_>>(),
     };
     for who in order {
@@ -1486,6 +1489,14 @@ pub fn leader_visit_order(checksums: &[crate::gamelog::Checksum<'_>]) -> Option<
         }
     }
     (rng.seed == to).then_some(order)
+}
+
+/// Keeps a replayed permutation as the lobby's `Game::start_list`
+/// ([`sim::Sim::leader_target`] reads it).
+fn keep_start_list(sim: &mut Sim, order: &[usize]) {
+    if let Ok(list) = <[usize; 8]>::try_from(order) {
+        sim.ai.lobby.start_list = list;
+    }
 }
 
 /// `TypeIndex` values the start-of-game rule names (`docs/ORDERS.md` §9.2).

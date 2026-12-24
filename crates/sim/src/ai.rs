@@ -1137,7 +1137,9 @@ pub struct Lobby {
     /// `start_list` lines: a permutation of the eight seats the game
     /// shuffles at start (`1 0 3 2 5 4 7 6`, `4 7 6 1 0 3 2 5`, … — 29 kept
     /// dumps). `start_index` is its inverse. Only `team_style == 2` reads
-    /// it ([`crate::Sim::start_list_target`]); the identity is the default.
+    /// it ([`crate::Sim::leader_target`]). `Setup::build_game` draws it, so
+    /// every door a game starts by writes it here (`rondata::diff::start`,
+    /// `diff::setup`); the identity is a scenario's.
     pub start_list: [usize; 8],
     /// `STARTING_RESOURCES`: the row; 8 is the unlimited-style lobby that
     /// skips the script and buys after every step.

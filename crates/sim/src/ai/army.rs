@@ -1753,26 +1753,19 @@ impl Sim {
     // ---- the target (§12) ----
 
     /// `LeaderData::get_target@006da000`: the first leader after `who` in
-    /// [`Lobby::start_list`] whose `leader_flags & 3 == 3`, else `who`.
-    ///
-    /// **SEAM**: `flags & 3 == 3` is "seated and not defeated", this
-    /// crate's one proxy for both bits, and the list is an input the lobby
-    /// carries — nothing here shuffles it, and the harness does not yet read
-    /// the dump's `start_list` lines into it. Read only under `team_style ==
-    /// 2`, a lobby no capture on disk has (scan: `grep -h '^  TEAM_STYLE'
-    /// gamelog*.txt | sort | uniq -c`, 313 of style 1 and none of 2 over the
-    /// 316 dumps).
-    #[cfg(test)]
-    pub(crate) fn start_list_target(&self, who: Player) -> usize {
+    /// [`Lobby::start_list`] whose `leader_flags & 3 == 3`, seated and not
+    /// defeated, else `who`. **Each leader's one target under the assassin's
+    /// rule** (item 5606, `docs/RECGAME.md` §243), and every reader under
+    /// `team_style == 2` asks it here, but `Army::find_target`, whose own
+    /// walk is spelled out in `army/target_gate.rs` as the original's is.
+    /// Held to 6,144 runs of the original (`army/get_target.tsv`).
+    pub fn leader_target(&self, who: Player) -> Player {
         let list = &self.ai.lobby.start_list;
         let at = list.iter().position(|&l| l == who as usize).unwrap_or(0);
-        for j in 0..8 {
-            let l = list[(at + 1 + j) & 7];
-            if l < self.territory.players.len() && !self.leaders.defeated[l] {
-                return l;
-            }
-        }
-        who as usize
+        (1..=8)
+            .map(|j| list[(at + j) & 7])
+            .find(|&l| l < self.territory.players.len() && !self.leaders.defeated[l])
+            .map_or(who, |l| l as Player)
     }
 
     /// `Army::find_target` over each leader's cities, then its forts
