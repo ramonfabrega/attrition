@@ -1110,8 +1110,12 @@ fn the_assassin_s_wall_stands_round_every_leader_but_the_target() {
     sim.territory.players.resize_with(3, Default::default);
     sim.leaders.defeated.resize(3, false);
     sim.ai.lobby.team_style = 2;
-    for (list, target) in [([0, 1, 2, 3, 4, 5, 6, 7], 1), ([0, 2, 1, 3, 4, 5, 6, 7], 2)] {
+    let hunts_1 = [0, 1, 2, 3, 4, 5, 6, 7];
+    let hunts_2 = [0, 2, 1, 3, 4, 5, 6, 7];
+    for (list, target, war) in [(hunts_1, 1, false), (hunts_2, 2, false), (hunts_2, 2, true)] {
         sim.ai.lobby.start_list = list;
+        sim.leaders.at_war[0][1] = war;
+        sim.leaders.at_war[1][0] = war;
         assert_eq!(sim.leader_target(0), target);
         for m in [modes(true, false), modes(false, true)] {
             assert_eq!(cost(&sim, &m, Owner::Player(3 - target)), 5032);

@@ -713,9 +713,9 @@ impl Sim {
                     mask_400000: u.ignores_supply,
                     // Step 14's second arm (`644855`–`644887`, item 5607,
                     // `docs/RECGAME.md` §244.4): under `team_style` 2 a ship
-                    // struck by anyone but its own leader's target.
+                    // struck by anyone but its own leader's target. The step
+                    // asks the domain itself.
                     team_untargeted_ship: self.ai.lobby.team_style == 2
-                        && self.profile(o).domain == crate::territory::attrition::Domain::Sea
                         && self.leader_target(u.owner) != self.owner_of(attacker),
                     // Step 22's tile: `get_damage@00644130` at
                     // `644c8e`..`644cd7` reads `WData.flags & 8` (`cell::ROCK`)
