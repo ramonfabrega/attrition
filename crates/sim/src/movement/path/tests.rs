@@ -1084,6 +1084,52 @@ fn the_diplomacy_wall_charges_a_peaceful_owner_s_cell_to_armies_and_workers() {
     assert_eq!(cost(&sim, &worker), 36, "an enemy's cell: the +4, no wall");
 }
 
+/// **Under the assassin's rule the wall stands round every leader but the
+/// walker's target** (`calc_cost@00684e50:435`-`:442`, item 5607,
+/// `docs/RECGAME.md` §244.2): at war or not, 5000 more on a cell of one who
+/// is neither the walker nor its target, for an army's or a worker's world
+/// step. The original run on run2906's packet (`tools/recomp/
+/// assassin_readers.py`) prices those cells 5032 for leader 0 and 32 its
+/// own, its target's and an unowned one.
+#[test]
+fn the_assassin_s_wall_stands_round_every_leader_but_the_target() {
+    let mut sim = flat_sim(10);
+    let u = walker(&mut sim, Pos::new(0x180, 0x180));
+    let from = Pos::new(0x180, 0x180);
+    let to = Pos::new(0x180 + 0x300, 0x180);
+    let modes = |army, worker| Modes {
+        army,
+        worker,
+        ..Modes::default()
+    };
+    let cost = |sim: &Sim, m: &Modes, on: Owner| {
+        let mut s = sim.clone();
+        s.world.set_owner(to.cell(), on, Owner::None);
+        s.calc_cost(u, m, from, to, 4, STEP_WORLD, 2, 0, 1).0
+    };
+    sim.territory.players.resize_with(3, Default::default);
+    sim.leaders.defeated.resize(3, false);
+    sim.ai.lobby.team_style = 2;
+    for (list, target) in [([0, 1, 2, 3, 4, 5, 6, 7], 1), ([0, 2, 1, 3, 4, 5, 6, 7], 2)] {
+        sim.ai.lobby.start_list = list;
+        assert_eq!(sim.leader_target(0), target);
+        for m in [modes(true, false), modes(false, true)] {
+            assert_eq!(cost(&sim, &m, Owner::Player(3 - target)), 5032);
+            assert_eq!(cost(&sim, &m, Owner::Player(target)), 32);
+            assert_eq!(cost(&sim, &m, Owner::Player(0)), 32, "its own");
+            assert_eq!(cost(&sim, &m, Owner::None), 32, "unowned");
+            assert_eq!(cost(&sim, &m, Owner::Ambiguous), 32, "a -2");
+        }
+        let plain = modes(false, false);
+        assert_eq!(cost(&sim, &plain, Owner::Player(3 - target)), 32);
+    }
+    let tile_to = Pos::new(0x180 + 0xc0, 0x180);
+    sim.world
+        .set_owner(tile_to.cell(), Owner::Player(1), Owner::None);
+    let tile = sim.calc_cost(u, &modes(true, false), from, tile_to, 4, STEP_TILE, 2, 0, 1);
+    assert!(tile.0 < 5000, "the tile grid");
+}
+
 /// §5's terrain term: `+20 × WData.blocked`, the `+100000` at 13, and
 /// an army's `+10000` at 5. None of it fires on a flat world, which is
 /// why it sat behind a seam for so long; all of it fires the moment a
