@@ -134,19 +134,6 @@ impl Sim {
     /// is not carried, and the alliance's price; the elimination arm reads
     /// `gamec`'s flag as the game's.
     pub(super) fn style_zero_arms(&mut self, me: usize, t: usize) -> Option<Rivals> {
-        if std::env::var("RON_PROBE_5600").is_ok() && self.frame > 15_000 {
-            let ty = &self.tables.tech_tree.types;
-            let g = ty.iter().position(|x| x.name.eq_ignore_ascii_case(GLOBAL_GOVERNMENT));
-            eprintln!(
-                "P5600 f{} me {me} t {t} elim {} vic {} holder {} timer {} {:?} gg {g:?} held {:?} res {:?} agenda {} diplos {} {} rr {} age {}",
-                self.frame, self.ai.lobby.elimination, self.ai.lobby.victory,
-                self.capital_holder(me as Player), self.ai.ai[t].popwin_timer,
-                self.leaders.endgame.get(t).map(|e| e.wonderwin_timer),
-                g.map(|g| self.tech[t].tech[g]), g.map(|g| self.researching(t as Player, g)),
-                self.leaders.agendas[me][t], self.diplos(me, t), self.diplos(t, me),
-                self.ai.lobby.rush_rules, self.current_age(),
-            );
-        }
         let mut rivals = Rivals::default();
         if self.ai.lobby.elimination == 1 {
             // `LeaderData::find_capital(−1, −1)@006eb930`'s holder.
