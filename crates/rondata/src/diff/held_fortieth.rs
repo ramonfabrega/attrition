@@ -2123,7 +2123,7 @@ pub(crate) mod tests {
             };
             for frame in 0..6000 {
                 stream.apply(frame, &mut b);
-                let before: Vec<_> = b.sim.units.iter().map(|u| u.damage).collect();
+                let before: Vec<_> = b.sim.units.iter().map(|u| u.combat.damage_frame).collect();
                 b.sim.command().tick();
                 let s = &b.sim;
                 let target = |w: usize| {
@@ -2191,7 +2191,7 @@ pub(crate) mod tests {
                         }
                     }
                     if t.is_some_and(|t| t.1 == sim::territory::attrition::Domain::Sea)
-                        && before.get(i).is_some_and(|&d| u.damage > d)
+                        && before.get(i).is_some_and(|&d| u.combat.damage_frame != d)
                     {
                         note(
                             "a ship struck".into(),
