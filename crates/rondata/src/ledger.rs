@@ -235,6 +235,10 @@ const NOT_A_DIFFER: &[(&str, &str)] = &[
         "parity held out's thirty-second (items 5317 and 5350): the lister of what the 248 declared games' lobbies cover, by map, the ages, the difficulty, the rules and the nations, and the eight rule lobbies least covered at the Huge size, declared on the Huge map with eight seats, its human fighting from round 1 by held_fought's war rule with the AI toggle a pair, a battery of held_out's, each client-recorded game scored by checksum::playback's twelve state checksums; it reads the rule lobbies' GAMEINFO blocks and no dumped record's fields",
     ),
     (
+        "diff/held_fortieth.rs",
+        "parity held out's fortieth (item 5594): the human who gives every order and breaks with their ally (`diff::held_orders`) on eight lobbies of the Huge map, two of them at `TEAM_STYLE` 2, the assassin's rule, each declared as a sweep page with only the named settings and the teams moved, its mint walked by the rule, and each file played back in ours to its predicted end, its kinds held by the arm each enters, a battery of held_out's scored by checksum::playback's twelve state checksums; it reads the rule lobbies' GAMEINFO blocks and no dumped record's fields",
+    ),
+    (
         "diff/held_thirty_ninth.rs",
         "parity held out's thirty-ninth (item 5531): the human who gives every order (`diff::held_orders`) on eight lobbies of the Huge map at `TEAM_STYLE` 0, 8 and 11, each declared as a sweep page with only the named settings and the teams moved, its mint walked by the rule, and each file played back in ours to its predicted end, its kinds held by the arm each enters and the handlers they enter counted, a battery of held_out's scored by checksum::playback's twelve state checksums; it reads the rule lobbies' GAMEINFO blocks and no dumped record's fields",
     ),
