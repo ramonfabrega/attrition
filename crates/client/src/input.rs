@@ -1004,6 +1004,7 @@ pub const MINTS: &[&str] = &[
     "stop_spell",
     // The alt right click with siege (item 5569, §128.5).
     "siege_attack",
+    "ping",
 ];
 
 /// **The auto-explore button's mask and set** (item 4288,
