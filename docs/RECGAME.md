@@ -20040,12 +20040,54 @@ A stub the pass lands so two rows' sections never touch adjacent lines
 words and edits nothing here; the item's worker renames the heading and
 writes the section in the stub's place.
 
-## 249. Reserved for the next item on the parity track
+## 249. A gather point's unit is the first of the point's own cell, and nineteen Citizens leave a capital: row 2036 of the fortieth (item 5612)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**Row 2036 goes 15,441 → 19,881, and nine of its twelve lines agree on all 24,001 states** (run2933). `leaders` and `cities` part
+first on 19,881 and `builds` on 21,063; that leaf is the row's next item's.
+
+**The event.** The person's `alarm` on frame 15,440 is an all-clear: the capital `0/2000` (60768, 25440) lets its nineteen Citizens out,
+in the order of its inside chain, which both sides hold alike on 15,440 (12, 31, 38, 46, 55, 62, 2, 14, 19, 22, 28, 41, 8, 3, 47, 25, 23,
+92, 13). It runs before any unit's step of the frame: `0/12` is out and has walked one step on 15,441.
+
+**The value diff** (run2945's ranges, 15,441; the first of the chain, then the next three).
+
+| Citizen | ours as found | the original, and ours now |
+|---|---|---|
+| `0/12` | (59832, 25128) | (60097, 26174), a step from (60120, 26184) |
+| `0/31` | (60527, 26370) | (59832, 25224) |
+| `0/38` | (59832, 25393) | (60527, 26370) |
+| `0/46` | (60198, 26250) | (59832, 25393) |
+
+Each takes a place the one before left free, so one wrong place at the head of the chain moves the places down it: 16 of the 19 stood
+elsewhere. **0 ranges differ now over run2945's window, states 15,438 to 15,690.** `0/24`'s `cruising_alt` (1500, 1700) and the new moves of
+`1/6` and `7/10` are draws later in the same frame, and fell with it.
+
+**Where the two part.** A Citizen with no order is placed four times: on its exit, then by `come_out`'s routing for the gather point
+(59808, 25824), three re-seats round the capital's ring (`docs/PRODUCTION.md`, "The gather point"). The third re-seat's bearing is toward the
+unit whose body covers the point, and two bodies did:
+
+| unit | place | cell | `big_radius` | from the point |
+|---|---|---|---|---|
+| `0/40`, a Bomber (`TypeIndex` 304), in flight | (60130, 25752) | (78, 33) | 336 | under 336 |
+| `0/63`, a Citizen | (59832, 25848) | (77, 33), the point's own | 48 | under 48 |
+
+Ours took the Bomber. That bearing set `0/12` down on (60120, 26184) at the third re-seat, so the lone arm's sweep, which counts the seeker
+where it stands (`FILTER_ALL`), refused that place and sent it on to (59832, 25128). **Both sides act alike, and ours alone found another unit.**
+
+**The rule** (`ObjectsData::find_unit_with_radius@00659890`). With as many units in the game as `circle_radius[k]` has cells, `k = (range +
+0x2ff) / 0x300`, the walk goes down the chains of those cells, the point's own cell first, and **returns the first unit whose body covers
+the point**; a unit within the range of its body is kept while none covers it, the nearest, a tie to the later. In a game with fewer units it
+takes the players' arrays by number. Ours had the cell walk where only "is anyone there" is asked (item 3782), and looked for the gather point's unit
+down the array. Both go through `Sim::walk_unit_radius` now.
+
+**Row 2037 moves with it**: its first parting, `world` on 3,181 (item 5613's leaf), is gone, `world` agrees to 12,023, and the row parts first
+on 8,950, `units` alone. The other lines stand. The other 220 scored games' tests are green on their pins.
+
+- Tests: `a_point_under_two_bodies_finds_the_one_in_its_own_cell` (sim: both arms, on this row's three places), and
+  `row_2036_s_nineteen_citizens_stand_where_the_original_s_do_on_run2945_s_ranges` (rondata).
+
+**Not established.** The array arm, and the nearest of several that do not cover the point, are read off the decompile alone. The original's own
+call was not run on a packet: the window's 253 states are what back the cell walk.
 
 ## 250. Reserved for the next item on the parity track
 
@@ -20105,3 +20147,30 @@ tests, and seven upgraded, every one in row 2039 (`2/52` on 9,158; `3/65`, `3/75
 **Not established**: a detector that becomes a plain type, and the copy of an upgraded ship, are read off the listing alone; no
 type of the data makes the first, and no game has shown the second.
 
+## 253. Reserved for the next item on the parity track
+
+A stub the pass lands so two rows' sections never touch adjacent lines
+(DECISIONS 184 §5): the booking assigns it by number in the queue's own
+words and edits nothing here; the item's worker renames the heading and
+writes the section in the stub's place.
+
+## 254. Reserved for the next item on the parity track
+
+A stub the pass lands so two rows' sections never touch adjacent lines
+(DECISIONS 184 §5): the booking assigns it by number in the queue's own
+words and edits nothing here; the item's worker renames the heading and
+writes the section in the stub's place.
+
+## 255. Reserved for the next item on the parity track
+
+A stub the pass lands so two rows' sections never touch adjacent lines
+(DECISIONS 184 §5): the booking assigns it by number in the queue's own
+words and edits nothing here; the item's worker renames the heading and
+writes the section in the stub's place.
+
+## 256. Reserved for the next item on the parity track
+
+A stub the pass lands so two rows' sections never touch adjacent lines
+(DECISIONS 184 §5): the booking assigns it by number in the queue's own
+words and edits nothing here; the item's worker renames the heading and
+writes the section in the stub's place.

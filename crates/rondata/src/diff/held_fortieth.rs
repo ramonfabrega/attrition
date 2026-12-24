@@ -350,8 +350,15 @@ pub(crate) const FORTIETH_ARMS: [Arms; 8] = [
     ],
     // row 2036
     &[
-        ("patrol", &[("a patrol given", 35)]),
-        ("form", &[("formed, the patrol kept", 33), ("formed", 2)]),
+        ("patrol", &[("a patrol given", 29), ("the air arm", 6)]),
+        (
+            "form",
+            &[
+                ("formed, the patrol kept", 28),
+                ("formed", 2),
+                ("not formed", 5),
+            ],
+        ),
         ("halt", &[("every order dropped", 35)]),
         ("attack_ground", &[("the ground arm", 36)]),
         ("alarm", &[("the bell", 5), ("the all-clear", 2)]),
@@ -361,7 +368,7 @@ pub(crate) const FORTIETH_ARMS: [Arms; 8] = [
             "launch_patrol",
             &[("no plane ready", 24), ("a plane sent", 8)],
         ),
-        ("flight", &[("no plane ready", 32)]),
+        ("flight", &[("no plane ready", 31), ("a plane sent", 1)]),
         ("treaty", &[("asked", 28)]),
         ("tribute", &[("offered", 9)]),
         ("accept", &[("committed", 25), ("both records cleared", 1)]),
@@ -383,12 +390,13 @@ pub(crate) const FORTIETH_ARMS: [Arms; 8] = [
         ("chat_set", &[("a status changed", 38)]),
         ("ping", &[("an ally's army sent", 34)]),
         ("eject_all", &[("the garrison sent out", 9)]),
-        ("scramble", &[("a plane sent", 9), ("no plane ready", 1)]),
+        ("scramble", &[("a plane sent", 8), ("no plane ready", 2)]),
         ("stop_spell", &[("a cast stopped", 38)]),
         (
             "siege_attack",
             &[
-                ("the siege attacks, the rest guards", 23),
+                ("the siege attacks, the rest guards", 20),
+                ("the whole group attacks", 3),
                 ("the siege walks up, the rest guards", 3),
             ],
         ),
@@ -2029,7 +2037,20 @@ pub(crate) const FORTIETH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
             ],
             over: None,
         },
-        moved: None,
+        // Item 5612: 15441 -> 19881, a gather point's unit is the first of its own cell's chain: `0/12` out of the capital
+        // ours (59832, 25128), theirs (60097, 26174) (docs/RECGAME.md §249).
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [
+                24001, 21063, 24001, 24001, 24001, 24001, 24001, 19881, 19881, 24001, 24001, 24001,
+            ],
+            first: &[
+                ("builds", (21063, Some(898449486), 251412427)),
+                ("leaders", (19881, Some(1840429814), 986495804)),
+                ("cities", (19881, Some(1180875672), 1507900314)),
+            ],
+            over: None,
+        }),
     }),
     // run2934: row 2037
     Some(super::held_out::FirstScore {
@@ -2053,12 +2074,12 @@ pub(crate) const FORTIETH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
             ],
             over: None,
         },
-        // Item 5609: 3181 stands on `world`; the nine lines that parted from 8929 go on to 8950 and past it
-        // (docs/RECGAME.md §245).
+        // Item 5609: 3181 stood on `world`; the nine lines that parted from 8929 go on to 8950 and past it
+        // (docs/RECGAME.md §245). Item 5612: `world` 3181 -> 12023, and the row parts first on 8950, `units` (§249).
         moved: Some(super::held_out::Score {
             states: 24001,
             agreed: [
-                11770, 12032, 24001, 12103, 12066, 12023, 12023, 12031, 12082, 24001, 13407, 12009,
+                11770, 12032, 24001, 12103, 12066, 12023, 12023, 12031, 12082, 24001, 13407, 12023,
             ],
             first: &[
                 ("units", (8950, Some(1531254318), 2137003597)),
@@ -2070,7 +2091,7 @@ pub(crate) const FORTIETH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
                 ("leaders", (12031, Some(3670387848), 1429187775)),
                 ("cities", (12082, Some(3626536762), 3018231532)),
                 ("goods", (12285, Some(1843121729), 320589361)),
-                ("world", (3181, Some(738804510), 3490399137)),
+                ("world", (12023, Some(3761447266), 3764199778)),
             ],
             over: None,
         }),

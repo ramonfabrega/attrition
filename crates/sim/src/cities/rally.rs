@@ -823,24 +823,29 @@ impl Sim {
     /// is never read (`Search::valid_search(·, 0, …)` answers 1), so every
     /// player's unit is a candidate if the trainee's owner can see it.
     /// The sample's Merchant 4/16 covers the point but is hidden from 3/23.
-    fn unit_at_point(&self, at: crate::Pos, who: Player) -> Option<usize> {
+    ///
+    /// **First is the walk's order** ([`Sim::walk_unit_radius`], item 5612,
+    /// `docs/RECGAME.md` §249): the point's own cell, then the cells round
+    /// it. This took the array's, and row 2036's Bomber `0/40`, over the
+    /// point from the next cell, was found before the Citizen `0/63`
+    /// standing on it.
+    pub(crate) fn unit_at_point(&self, at: crate::Pos, who: Player) -> Option<usize> {
         let mut best: Option<(i32, usize)> = None;
-        for (o, u) in self.units.iter().enumerate() {
+        self.walk_unit_radius(1, at, |o| {
+            let u = &self.units[o];
             if u.owner >= 8 || !u.alive() || !u.on_map {
-                continue;
+                return false;
             }
             let d = crate::world::vector_dist(at.x - u.pos.x, at.y - u.pos.y);
-            let br = self.profile(crate::combat::Obj::Unit(o)).big_radius;
-            if d - br > 1 || !self.target_seen_by(who, crate::combat::Obj::Unit(o)) {
-                continue;
+            let past = d - self.profile(crate::combat::Obj::Unit(o)).big_radius;
+            if past > 1 || !self.target_seen_by(who, crate::combat::Obj::Unit(o)) {
+                return false;
             }
-            if d <= br {
-                return Some(o);
+            if past <= 0 || best.is_none_or(|(b, _)| past <= b) {
+                best = Some((past, o));
             }
-            if best.is_none_or(|(bd, _)| d - br <= bd) {
-                best = Some((d - br, o));
-            }
-        }
+            past <= 0
+        });
         best.map(|(_, o)| o)
     }
 
