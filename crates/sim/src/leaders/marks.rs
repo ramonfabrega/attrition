@@ -183,6 +183,7 @@ impl Sim {
     pub(crate) fn note_activation_marks(&mut self, b: usize, ty: usize) {
         // `Build::activate`'s wonder arm: `Wonders::init_wonder`, on the
         // call (item 4947, `docs/RECGAME.md` §17.4).
+        self.remove_unbuilt_wonder(b);
         self.init_wonder(b);
         let who = self.buildings[b].owner;
         let w = usize::from(who);

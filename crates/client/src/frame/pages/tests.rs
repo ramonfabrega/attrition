@@ -27,6 +27,11 @@ pub(crate) fn plain_table() -> Result<String, String> {
     table_of("plain.tsv")
 }
 
+/// Item 5624's, of `--pages 8`.
+pub(crate) fn wonders_table() -> Result<String, String> {
+    table_of("wonders.tsv")
+}
+
 pub(crate) fn table_of(name: &str) -> Result<String, String> {
     let home = std::env::var_os("HOME").unwrap_or_default();
     let path = std::path::Path::new(&home)
@@ -346,4 +351,77 @@ fn the_plain_pages_are_the_original_s_on_every_packet() {
         shapes.len()
     );
     assert!(packets.len() >= 200 && shapes.len() >= 35, "{shapes:?}");
+}
+
+/// **The wonders page is written and laid as the original writes it on every
+/// packet** (item 5624, §137.7): who has a block, the points and the percents
+/// are taken off its own lines, ours' being `driven::grid`'s question; the
+/// words, their order in a block and every corner are ours.
+#[test]
+fn the_wonders_page_is_the_original_s_on_every_packet() {
+    let table = match wonders_table() {
+        Ok(t) => t,
+        Err(e) => return println!("skipping: {e}"),
+    };
+    let packets = packets(&table);
+    let (mut blocks, mut held, mut sites, mut own) = (0, 0, 0, 0);
+    for (run, rows) in &packets {
+        let theirs = entries(rows, WONDERS);
+        let words: Vec<&str> = theirs.iter().map(|e| e.3).collect();
+        // The empty line before the first block and after each.
+        let gaps = words.iter().filter(|w| w.is_empty()).count();
+        let words: Vec<&str> = words.into_iter().filter(|w| !w.is_empty()).collect();
+        let seat = int(rows.iter().find(|r| r[0] == "game").expect("the game")[3]);
+        let names: Vec<(usize, &str)> = rows
+            .iter()
+            .filter(|r| r[0] == "leader")
+            .map(|r| (int(r[1]) as usize, r[6]))
+            .collect();
+        let (mut builds, mut mine) = (Vec::new(), Vec::<Wonders>::new());
+        for w in &words[1..] {
+            if let Some((name, points)) = w.rsplit_once(": ") {
+                let (who, _) = names.iter().find(|n| n.1 == name).expect("a leader's name");
+                mine.push(Wonders {
+                    who: *who,
+                    points: int(points),
+                    ..Wonders::default()
+                });
+                continue;
+            }
+            let (name, n) = w.trim_end_matches(')').rsplit_once(" (").expect("a number");
+            let block = mine.last_mut().expect("a block over it");
+            match n.strip_suffix('%') {
+                Some(n) => block.sites.push((builds.len(), int(n))),
+                None => block.held.push((builds.len(), int(n))),
+            }
+            builds.push(name.to_string());
+        }
+        let ring: Vec<usize> = mine.iter().map(|w| w.who).collect();
+        let mut sorted = ring.clone();
+        sorted.sort_by_key(|&w| (w as i32 != seat, w));
+        assert_eq!(ring, sorted, "{run}: the seat, then the others by slot");
+        assert_eq!(
+            gaps,
+            if mine.is_empty() { 0 } else { mine.len() + 1 },
+            "{run}"
+        );
+        for w in &mine {
+            let sum: i32 = w.held.iter().map(|h| h.1).sum();
+            assert_eq!(w.points, sum, "{run}: the points are its wonders'");
+            held += w.held.len();
+            sites += w.sites.len();
+            own += i32::from(w.who as i32 == seat);
+        }
+        blocks += mine.len();
+        let named = |who: usize| names.iter().find(|n| n.0 == who).expect("it").1.to_string();
+        let laid = wonders(&mine, &named, &builds);
+        let text: Vec<&str> = laid.iter().map(|r| r.text.as_str()).collect();
+        assert_eq!(text, words, "{run}");
+        assert_eq!(ours(&laid), wrote(rows, WONDERS), "{run}");
+    }
+    println!(
+        "{} packets, {blocks} blocks, {own} the seat's, {held} wonders, {sites} sites",
+        packets.len()
+    );
+    assert!(packets.len() >= 200 && blocks >= 250, "{blocks}");
 }
