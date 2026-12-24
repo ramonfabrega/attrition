@@ -1,5 +1,5 @@
 //! Item 5592 (`docs/CLIENT_INPUT.md` §138): the overview's status button and
-//! the ping's arm, each held to what the original's own handlers did on
+//! the armed ping, each held to what the original's own handlers did on
 //! run1164's packet (`tools/recomp/two_presses.py`).
 use super::*;
 use diplomacy::{Act, Click, Diplomacy};
@@ -121,6 +121,130 @@ fn insert_arms_the_ping() {
     s.press(wholekey::PING.1);
     let _ = std::fs::remove_dir_all(&s.saves);
     assert_eq!(s.d.app.input.picking, None, "a seat out of the game");
+}
+
+/// The package of a `ping` at `(x, y)`, as the run writes it.
+fn ping((x, y): (i32, i32)) -> Vec<u8> {
+    [&[0x32][..], &x.to_le_bytes(), &y.to_le_bytes()].concat()
+}
+
+/// **The armed ping on the minimap** (`WorldMap::on_left_down@008c79b0`,
+/// `on_mouse_move@008c6f00`, `on_left_up@008c7b40`; the run's `map` rows,
+/// live and decided): nothing at the press, no camera and no capture; one
+/// `ping` at the point let go under three points kept, and the pick spent.
+/// Three kept is the `spline`, not sent (5592a). Let go off the map, nothing,
+/// and the pick stands. **Seen red** with
+/// the bound of three at two.
+#[test]
+fn the_armed_ping_on_the_minimap_writes_the_original_s_ping() {
+    let Some((mut s, _, _)) = map_pick::mapped() else {
+        return;
+    };
+    let (a, b, c) = ((485, 996), (505, 996), (485, 980));
+    for p in [a, b, c] {
+        assert!(s.d.app.on_minimap(p), "{p:?}");
+    }
+    let off = (900, 300);
+    assert!(!s.d.app.on_minimap(off));
+    // The press and the moves; where it is let go; whether it pings.
+    let rows: [(&[(i32, i32)], (i32, i32), bool); 5] = [
+        (&[a], a, true),
+        (&[a, b], b, true),
+        (&[a, b, b], b, true),
+        (&[a, b, c], c, false),
+        (&[c], c, true),
+    ];
+    let mut wrong = Vec::new();
+    for decided in [false, true] {
+        for selected in [false, true] {
+            for (at, last, pings) in rows {
+                s.set(&needs_nothing(), decided);
+                if !selected {
+                    s.d.app.input.selection.clear();
+                }
+                let n = s.d.app.minted.len();
+                s.press(wholekey::PING.1);
+                s.d.move_to(at[0].0, at[0].1);
+                let eye = |a: &App| (a.camera.loc_x, a.camera.loc_y);
+                let was = eye(&s.d.app);
+                s.d.press(MouseButton::Left);
+                for p in &at[1..] {
+                    s.d.move_to(p.0, p.1);
+                }
+                let held = s.d.app.minimap_held || s.d.app.mouse_capture.is_some();
+                assert!(!held && eye(&s.d.app) == was, "the camera's press");
+                assert_eq!(s.d.app.minted.len(), n, "an order before the release");
+                s.d.release(MouseButton::Left);
+                let point = s.d.app.minimap_point(last.0, last.1).expect("on the map");
+                let got: Vec<_> = s.d.app.minted[n..]
+                    .iter()
+                    .map(|o| rondata::commands::encode(&o.2))
+                    .collect();
+                let want = if pings { vec![ping(point)] } else { vec![] };
+                let stands = s.d.app.input.picking;
+                if got != want || stands.is_some() {
+                    wrong.push(format!(
+                        "{at:?} decided {decided}: {got:02x?} {stands:?}, not {want:02x?}"
+                    ));
+                }
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    // Off the map: nothing, and the pick waits for the next press.
+    s.set(&needs_nothing(), false);
+    let n = s.d.app.minted.len();
+    s.press(wholekey::PING.1);
+    s.d.move_to(a.0, a.1);
+    s.d.press(MouseButton::Left);
+    s.d.app.map_left_up(off);
+    assert_eq!(s.d.app.minted.len(), n);
+    assert_eq!(s.d.app.input.picking, Some(input::OPTION_PING));
+    s.d.release(MouseButton::Left);
+    assert_eq!(s.d.app.minted.len(), n, "a release with no line open");
+    s.d.click(MouseButton::Left, a.0, a.1);
+    assert_eq!(s.d.app.minted.len(), n + 1);
+    // Issued, the simulation takes it on the next frame.
+    let frame = s.d.app.world.runner.frame();
+    step_past(&mut s.d, frame + 1);
+    let _ = std::fs::remove_dir_all(&s.saves);
+}
+
+/// **The armed ping on the main view** (`Console::down@007cd8f0` :44-:62,
+/// `on_left_up@007cde90` :165-:172; read, not run): one `ping` at the ground
+/// let go on, held to the map, the selection left as it stood.
+#[test]
+fn the_armed_ping_on_the_main_view_pings_the_ground() {
+    let Some((mut s, _, bare)) = map_pick::mapped() else {
+        return;
+    };
+    s.set(&needs_nothing(), false);
+    s.d.app.camera = s.camera;
+    let held = s.d.app.input.selection.clone();
+    let (w, h) = s.d.app.map_extent().expect("the map's extent");
+    let pos = s.d.app.world.runner.sim().units[0].pos;
+    let mut on_map = Vec::new();
+    for at in [bare, map_pick::drawn(&mut s.d.app, pos)] {
+        let n = s.d.app.minted.len();
+        s.press(wholekey::PING.1);
+        s.d.click(MouseButton::Left, at.0, at.1);
+        let ground =
+            s.d.app
+                .under_view(|_, v| input::ground_at(v, at.0, at.1))
+                .expect("ground");
+        let point = (ground.x.clamp(0, w - 1), ground.y.clamp(0, h - 1));
+        on_map.push(point == (ground.x, ground.y));
+        let got: Vec<_> = s.d.app.minted[n..]
+            .iter()
+            .map(|o| rondata::commands::encode(&o.2))
+            .collect();
+        assert_eq!(got, [ping(point)], "{at:?}");
+        let a = &s.d.app;
+        assert_eq!((a.input.picking, a.dragging), (None, 0));
+        assert_eq!(a.input.selection, held);
+    }
+    let _ = std::fs::remove_dir_all(&s.saves);
+    assert_eq!(on_map, [false, true], "one press off the map and one on it");
 }
 
 fn needs_nothing() -> Needs {

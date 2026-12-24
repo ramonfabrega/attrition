@@ -13898,7 +13898,8 @@ takes the release. The counts are ours' own over the box, pinned by `a_minimap_p
 ## 128. J, G and `\`: `eject_all`, `scramble` and `stop_spell` (item 5564)
 
 *Item 5564, 2026-12-23. Three of item 5530's six orders, minted: 0 → 3 of 6. ~~`siege_attack`, `chat_set` and `ping` are
-not built~~ `siege_attack` is the fourth since item 5569 (§128.5); `chat_set` and `ping` are not built.*
+not built~~ `siege_attack` is the fourth since item 5569 (§128.5); ~~`chat_set` and `ping` are not
+built~~ the last two since item 5592 (§138): 6 of 6.*
 
 ### 128.1 The keys
 
@@ -13948,7 +13949,7 @@ package.~~ That run held an empty building. **With one's own unit inside J reach
 
 ### 128.4 What is not established
 
-- **~~`siege_attack`,~~ `chat_set` and `ping`**: not built. ~~The alt right click still sends `attack`.~~ §128.5.
+- ~~`siege_attack`, `chat_set` and `ping`: not built. The alt right click still sends `attack`.~~ §128.5, §138.
 - ~~**Shift J** (entry 189, option 30) writes `eject_all` with `back_to_work` 1 on buildings (run). Ours answers nothing:
   the stream skips that form by name (`docs/RECGAME.md` §214.6).~~ Built, §131.2 and §131.3.
 - **A Carrier's `\`** mints the original's `unqueue`, and our stream drops it: its arm looks for a building (5564a).
@@ -14314,7 +14315,7 @@ the test asserts it is the only one.
 attack-to (10), patrol (8), move-to (9), attack-ground (34), airstrike (36) or a spell pick of `0x284` it hands the map's
 point to `Options::picked_spot@00721c40` and returns: no `moving_cam`, no capture. A point off the map returns with nothing
 done, the pick standing. Under any other pick (repair, garrison, a building's site) the press is the camera's and the pick
-stands. The ping's arm (:17-27) starts the spline's drag and is item 5569's.
+stands. The ping's arm (:17-27) starts the spline's drag: §138.3.
 
 **The right release.** `WorldMap::on_right_up@008c7050` :71 with any pick armed runs `Options::reset` and orders nothing. Reset
 sets the panel's standard mode too, so a build page shuts. It asks after the map's bound and `can_activate`, so off the map,
@@ -14700,12 +14701,73 @@ drillers; the Forbidden City in the Large City's count; a worker aboard a unit. 
 stage of ours**: repairers, a garrison, unpacked merchants, drillers, idle caravans, filled scholars' seats, and the Major
 City, Senate, Temple, Granary, Lumber Mill, Smelter and Refinery lines.
 
-## 138. Reserved for the next item on the client track
+## 138. The overview's status button and the armed ping (item 5592, ledger A-17, A-20)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+*Item 5592, 2026-12-24. The last two of item 5530's six orders, minted: 4 → 6 of 6. Run in the original on run1164's packet,
+slot 1 seated (`tools/recomp/two_presses.py`, 56 rows, `~/ron-data/two-presses/run1164.tsv`), but for the main view's ping,
+which is one reading.*
+
+### 138.1 The status button
+
+`IFaceDiplo::on_button_clicked@00800160` :33-:46 takes the word `chat_status[whom]` of the console's leader, adds one, makes 3
+alone a 0, and hands it to `CommandManager::issue_chat_set@00941490`: `chat_set` (`0x45`), the leader's eight words each cut
+to a byte, `whom`'s the new one. There is no test of the session.
+
+| the word before | −1 | 0 | 1 | 2 | 3 | 5 | 254 | 255 |
+|---|---|---|---|---|---|---|---|---|
+| the byte written | 0 | 1 | 2 | 0 | 4 | 6 | `ff` | 0 |
+
+`IFaceDiplo::update_visibility@008004f0` :99-:133 lays the button for every leader in play but the seat, met or not (the
+negotiation's button alone asks the met bit, :159), with the picture 0, 1 or 2, a word that is neither 0 nor 1 drawn as 2.
+Ours is a line of the overview, `[Chat with <leader>: on | off | blocked]` (`Click::Status`). The words are ours, off what
+the simulation does with 0 and 2 (`docs/LEADERS.md` §9.7).
+
+`driven::press::two` presses the line over the eight words for each other leader: **every package equal byte for byte**.
+Seen red with the wrap at 2.
+
+### 138.2 Insert arms the ping
+
+Entry 101, plain Insert, option 86 (`KEYMAP_OPTION_PING`; `_PING2` holds no key): `Options::exec@007188c0`'s case `0x56` runs
+`do_ping@0071c0e0(0)`, `selecting_spot` 1. Run with nothing, a unit and a building selected, the game open and decided, it is
+armed in all six and no order goes. A seat out of an open game is refused (:724-:744, read). Ours is `Event::ArmPing`; the
+pick is the one that asks no selection. P21 is 331 of 360, 329 by a press.
+
+### 138.3 The press, the moves and the release
+
+**On the minimap** (run). `WorldMap::on_left_down@008c79b0` :16-:27 opens a line of points and returns, with no camera and no
+capture. `on_mouse_move@008c6f00` adds each move over the map, held to the map, but for one nearer than 144 to the last point
+kept (`PingSplineGenerator::add_coord@009103a0`). `on_left_up@008c7b40` :46-:57 orders at the point let go, on a valid point
+of the map alone (`WorldData::is_valid@0043f360`), and `Options::picked_spot@00721c40` :344-:376 spends the pick.
+
+| the act | what is written |
+|---|---|
+| press and release; let go elsewhere with no move; one move; moves of 143; a move of 144 and one of 143 | `32` x y, 9 bytes, the point let go at |
+| two moves of 144, or of (102, 102); five moves; out and back | `33`, a `spline` |
+| pressed off the map, or two moves off it, held to one point | `32`, the point let go at |
+| let go off the map | nothing, and the pick stands |
+
+The fourteen rows are the same in a decided game: the arm is ahead of `picked_spot`'s decided gate, and
+`check_accept_issue@00940a70` asks another bit.
+
+**On the main view** (read). `Console::down@007cd8f0` :44-:62 takes the capture and opens the same line, a move of the
+console's adds to it (`on_mouse_move@007cef20` :111), and `on_left_up@007cde90` :165-:172 gives the pick with no test of the
+point, which `picked_spot` holds to the map.
+
+Ours is `window/ping.rs`. `the_armed_ping_on_the_minimap_writes_the_original_s_ping` presses five acts, with and without a
+selection, open and decided: 20 of 20. `the_points_kept_are_the_run_s` holds the count of points on nine of the run's rows.
+Three points or more order nothing in ours, spend the pick, and say so on the terminal.
+
+### 138.4 What is not established
+
+- **`spline`** (`0x33`, `PingSplineGenerator::issue_spline`) is not built (5592a).
+- **`chat_set`'s second writer**, `Options::exec` :667-:716: options `0x52` to `0x55` with an `object` that is not −1. Every
+  shipped key of the four carries −1, and no maker of one with an object was found. Unread.
+- **The main view's ping** was not run: `convert_mouse_to_terrain` is a stub in the rig. A release with no ground under it
+  orders nothing in ours and the pick stands.
+- **The middle and extra buttons** (`Console::on_middle_down@007cdcc0`, `on_extra_down@007cd330`) open the main view's line
+  where the map binds their key to a ping. No shipped key does.
+- **`Console::chat_flood_protection@007cb920`** stops a ping in a multiplayer game alone (`semaphore[0] & 4`). Ours has none.
+- **What is drawn**: the cursor of the pick, the line of points, the instruction and `MessageWin::add_event`'s white mark.
 
 ## 139. The strip's open market is drawn (item 5595)
 

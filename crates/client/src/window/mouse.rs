@@ -83,7 +83,9 @@ impl App {
             let tick = frame::left::graphic_tick(self.now_ms());
             // Only the console's own moves measure a stroke (item 5517): its
             // holder's wherever they are, and with none those over it.
-            let over = self.mouse_window(false, at) == MouseWindow::Console;
+            let win = self.mouse_window(false, at);
+            self.ping_moved(win, at);
+            let over = win == MouseWindow::Console;
             if over {
                 // `select_x2`/`select_y2` (:109-110; item 5585, §134.2).
                 self.input.main_at = at;
@@ -188,7 +190,7 @@ impl App {
         self.internal_capture = down.then_some(win);
         match (button, win, down) {
             (MouseButton::Left, MouseWindow::Minimap, true) => self.map_left_down((x, y)),
-            (MouseButton::Left, MouseWindow::Minimap, false) => self.map_left_up(),
+            (MouseButton::Left, MouseWindow::Minimap, false) => self.map_left_up((x, y)),
             (_, MouseWindow::Button(rect), _) => self.on_button(button, down, rect, pressed),
             // A window of the bar's takes its own and issues nothing.
             (_, MouseWindow::Bar(_), _) => {}
@@ -354,6 +356,10 @@ impl App {
             });
             return;
         }
+        // The armed ping's press (:44-62; item 5592, §138.3).
+        if self.ping_view_down(self.cursor) {
+            return;
+        }
         // Item 5418 (§82): a left press on `dragging` 2 cycles the
         // formation and returns, `dragging` kept, or ORs 1 below (item
         // 5455, §95.1 row 6).
@@ -388,6 +394,10 @@ impl App {
     fn console_left_up(&mut self) {
         self.drop_capture(MouseWindow::Console);
         let (x, y) = self.cursor;
+        if self.ping_view_up((x, y)) {
+            self.dragging = 0;
+            return;
+        }
         let stroke = self.left_down.take();
         // `on_left_up` returns on 2 (a press that cycled) and on 0 (the
         // right release cleared it), and writes 0 on every other path

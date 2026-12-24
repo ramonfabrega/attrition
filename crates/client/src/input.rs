@@ -1260,6 +1260,12 @@ pub enum Event {
         x: i32,
         y: i32,
     },
+    /// The armed ping let go at a world point under three points kept
+    /// (`Options::picked_spot@00721c40` :344-:357; item 5592, §138.3).
+    Ping {
+        x: i32,
+        y: i32,
+    },
     Key(char),
     /// Return: opens the entry line, or sends what it holds
     /// (`OPTION_CHAT`, `Options::exec@007188c0`'s `ChatBox::exec(0)`; item
@@ -7059,8 +7065,10 @@ impl Input {
             | Event::Hotkey(_)
             | Event::HotkeyEmpty(_)
             | Event::HotkeyScreen { .. }
-            // `do_ping` is the first switch's, run (item 5592, §138.2).
+            // `do_ping` is the first switch's, and `picked_spot`'s arm is
+            // ahead of its decided gate: run (item 5592, §138.2, §138.3).
             | Event::ArmPing
+            | Event::Ping { .. }
             | Event::Console => false,
         }
     }
@@ -7077,8 +7085,7 @@ impl Input {
     /// (`WorldMap::on_left_down@008c79b0` :29-34; item 5585, §134): the
     /// gather, attack, patrol, move, attack-ground and airstrike picks and
     /// Paradrop's. Under any other the press is the camera's and the pick
-    /// stands. The ping's arm (:17-27), which starts the spline's drag, is
-    /// item 5569's.
+    /// stands. The ping's arm (:17-27) is `window::ping`'s.
     pub fn map_takes_pick(&self) -> bool {
         const TAKEN: [i32; 6] = [
             OPTION_GATHER,
@@ -7629,6 +7636,10 @@ impl Input {
                     self.picking = Some(OPTION_PING);
                 }
                 None
+            }
+            Event::Ping { x, y } => {
+                self.picking.take_if(|o| *o == OPTION_PING)?;
+                Some((frame, play, vec![Command::Ping { x, y }]))
             }
             Event::StopSpell => {
                 self.exec_no_option();
