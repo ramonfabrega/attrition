@@ -1082,8 +1082,7 @@ the start list (`LeaderData::get_target`, `Game::start_list`, a
 shuffled permutation the Game record prints — a `Lobby` field here) that
 is alive and in use, or me, or allied — otherwise skipped. **Built**
 (twenty-fourth pass, group 4); no capture on disk has `TEAM_STYLE 2`, and
-its list is not yet read from the dump, nor kept from the start this crate draws: the lobby holds the identity
-(`docs/RECGAME.md` §239.3; parked 5594a).
+its list is not set (`docs/RECGAME.md` §239.3).
 
 *Every city of `L`* below `L.city_mark`, `city_flags & 1`, and for a navy
 in a region `is_coast` of mine **and** with the city's own `ocean != 0` (the
