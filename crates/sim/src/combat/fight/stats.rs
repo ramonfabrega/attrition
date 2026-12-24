@@ -684,14 +684,6 @@ impl Sim {
                     "antipater_trench_unread",
                     u.unit_masks2 & crate::combat::umask2::ANTIPATER_TRENCH != 0
                 );
-                // Step 14's second arm: under `team_style` 2 a ship struck by
-                // anyone but its owner's `LeaderData::get_target@006da000`
-                // takes double. `team_untargeted_ship` has no writer.
-                crate::seam!(
-                    "assassin_ship_undoubled",
-                    self.ai.lobby.team_style == 2
-                        && self.profile(o).domain == crate::territory::attrition::Domain::Sea
-                );
                 Side {
                     unit: true,
                     packed: u.combat.packed,
@@ -719,6 +711,12 @@ impl Sim {
                     // for double (item 5572, `docs/RECGAME.md` §226: row
                     // 2025's Transport Helicopter `2/22` takes 5, not 2).
                     mask_400000: u.ignores_supply,
+                    // Step 14's second arm (`644855`–`644887`, item 5607,
+                    // `docs/RECGAME.md` §244.4): under `team_style` 2 a ship
+                    // struck by anyone but its own leader's target.
+                    team_untargeted_ship: self.ai.lobby.team_style == 2
+                        && self.profile(o).domain == crate::territory::attrition::Domain::Sea
+                        && self.leader_target(u.owner) != self.owner_of(attacker),
                     // Step 22's tile: `get_damage@00644130` at
                     // `644c8e`..`644cd7` reads `WData.flags & 8` (`cell::ROCK`)
                     // on the cell under the target, the same index as the

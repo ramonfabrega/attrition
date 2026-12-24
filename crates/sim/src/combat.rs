@@ -1212,7 +1212,7 @@ pub struct Side {
     /// ([`crate::Unit::ignores_supply`]), which step 14 doubles (item 5572).
     pub mask_400000: bool,
     /// Step 14's other arm: a ship under `team_style` 2 whose owner's target
-    /// is not the attacker. No writer: `target_side` counts it as a seam.
+    /// is not the attacker (item 5607).
     pub team_untargeted_ship: bool,
     /// The target's tile has the rocky terrain flag.
     pub rocky: bool,
