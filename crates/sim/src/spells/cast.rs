@@ -738,12 +738,14 @@ impl Sim {
     /// cleared, the listing's inlined `Unit::clear_orders` ([`Sim::clear_orders`])
     /// and `spell_time` (`+0x98`) set to 0. Returns the casts stopped.
     ///
+    /// The Merchant, Dutch Merchant and Fur Trapper arm's `update_gpiece`
+    /// (`0x3d`, `0x3e`, 400) is the kill's own by then: the clear redraws a
+    /// Merchant whose pack dies (`kill_current_order`, item 5621), and an
+    /// unpack's death changes nothing the piece reads.
+    ///
     /// SEAM: the scenario's ignore-orders sweep and `action_begin`, as for
-    /// [`crate::groups::halt_view::SimHalt`]; and the Merchant, Dutch Merchant and Fur
-    /// Trapper arm (`0x3d`, `0x3e`, 400: `recalc_builds` and
-    /// `update_gpiece`), which no capture reaches (scan: `grep -lac
-    /// process_stop_spell gamelog-*.txt` over the archive's 1,140 dumps:
-    /// run1507b's alone, whose caster is a Spy; parked 3913a).
+    /// [`crate::groups::halt_view::SimHalt`]; and that arm's
+    /// `recalc_builds`, which feeds the interface.
     pub fn group_action_stop_spell(&mut self, g: &Group) -> usize {
         let mut stopped = 0;
         for &u in &g.list {

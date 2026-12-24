@@ -69,6 +69,106 @@ fn an_unpack_puts_a_trackless_crew_figure_on_its_leader() {
     );
 }
 
+/// **A Merchant whose pack is killed is drawn unpacked again, and a pack
+/// laid on a running clock does not redraw it** (`Unit::kill_current_order
+/// @005e2cb0`, `5e2f59`–`5e2f75` and `5e317c`–`5e31b4`, item 5621,
+/// `docs/RECGAME.md` §247): the kill asks `is_merchant` and `is_packing`
+/// of the dying cast and calls `Unit::update_gpiece` after the pop. Row
+/// 2032's `0/94` on 16301. Another packer, a Merchant's unpack and its
+/// move leave the figure's piece alone; a closing kill does not.
+#[test]
+fn a_merchant_s_killed_pack_redraws_it_unpacked() {
+    use crate::orders::{Body, MoveKind, QueuePos, spell};
+    const STALE: i32 = -7;
+    let rig = |type_index: i32, packed: bool| {
+        let mut s = sim_at(1);
+        // `is_merchant` asks the tech tree's row, so the ids are `TypeIndex`'s.
+        while s.tables.tech_tree.types.len() <= 0x7f {
+            s.tables.tech_tree.add(crate::tech::TypeDef::unit(
+                "filler",
+                crate::tech::UnitTraits::default(),
+            ));
+        }
+        s.tech = (0..2)
+            .map(|_| crate::tech::PlayerTech::new(&s.tables.tech_tree))
+            .collect();
+        s.orders.spells = vec![crate::orders::SpellType::default(); 55];
+        for craft in [spell::PACK_MERCHANT, spell::UNPACK_MERCHANT] {
+            s.orders.spells[usize::try_from(craft - spell::FIRST).unwrap()].job_time = 148;
+        }
+        let ty = s.add_unit_type(UnitType {
+            hits: 100,
+            type_index,
+            tree: Some(usize::try_from(type_index).unwrap()),
+            ..UnitType::default()
+        });
+        s.tables.unit_types[ty].combat.packs = true;
+        let plain = type_index - 0x32 + FIRST_UNIT_PIECE;
+        for piece in [plain, plain + PIECES_PER_GENDER] {
+            s.roster.art.insert_piece_lengths(piece, BTreeMap::new());
+        }
+        let mut unit = Unit::new(1, 3, Pos::new(0x4000, 0x4000), 100);
+        unit.ty = Some(ty);
+        unit.type_index = type_index;
+        unit.on_map = true;
+        let u = s.add_unit(unit);
+        s.units[u].guys = vec![Guy::fresh(-1)];
+        s.units[u].combat.packed = packed;
+        (s, u, plain, plain + PIECES_PER_GENDER)
+    };
+
+    // The row's own: the pack is dropped at 139 of 149 and laid again.
+    let (mut s, u, plain, pack) = rig(0x3d, false);
+    s.add_cast_order_at(u, spell::PACK, QueuePos::New);
+    s.update_gpiece(u);
+    s.units[u].spell_time = 139;
+    assert_eq!(
+        s.units[u].guys[0].gpiece, pack,
+        "packing, it is drawn packed"
+    );
+    s.clear_orders(u);
+    assert_eq!(s.units[u].guys[0].gpiece, plain, "the pack is gone");
+    s.add_cast_order_at(u, spell::PACK, QueuePos::New);
+    let Some(Body::Cast(c)) = s.current_order(u).map(|o| o.body) else {
+        panic!("a cast order")
+    };
+    s.do_cast(u, c);
+    assert_eq!(s.units[u].spell_time, 140, "the clock ran on");
+    assert_eq!(
+        s.units[u].guys[0].gpiece, plain,
+        "no first frame, no redraw"
+    );
+
+    // A closing kill asks no more than the other.
+    s.units[u].guys[0].gpiece = pack;
+    s.close_dead_orders(u);
+    assert_eq!(s.units[u].guys[0].gpiece, plain, "a dying Merchant too");
+
+    // The three the arm leaves alone.
+    for (what, type_index, packed, craft) in [
+        ("another packer", 0x7f, false, Some(spell::PACK)),
+        ("a Merchant's unpack", 0x3d, true, Some(spell::UNPACK)),
+        ("a Merchant's move", 0x3d, false, None),
+    ] {
+        let (mut s, u, ..) = rig(type_index, packed);
+        match craft {
+            Some(craft) => s.add_cast_order_at(u, craft, QueuePos::New),
+            None => s.add_move_order(
+                u,
+                Pos::new(0x4400, 0x4000),
+                MoveKind::MoveTo,
+                QueuePos::Last,
+                true,
+            ),
+        }
+        assert_eq!(s.units[u].orders.len(), 1, "{what}");
+        s.units[u].guys[0].gpiece = STALE;
+        s.kill_current_order(u);
+        assert!(s.units[u].orders.is_empty(), "{what}");
+        assert_eq!(s.units[u].guys[0].gpiece, STALE, "{what} is not redrawn");
+    }
+}
+
 /// **A pack and an unpack ask the slot's bit, not hit points** (item 5450,
 /// `docs/RECGAME.md` §199): `SpellType::cast_pack@00670be0` and
 /// `cast_unpack@006709c0` both open on vslot `+8`

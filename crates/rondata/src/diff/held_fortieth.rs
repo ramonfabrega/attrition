@@ -1936,17 +1936,12 @@ pub(crate) const FORTIETH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
             ],
             over: None,
         },
-        // Item 5609: 9308 -> 16301, the Modern age hands an American a Bomber at each finished Airbase: `2/90` and `2/94`,
-        // type 304, in the original alone; `builds` 2023 and 2029 `inside_down` ours -1, theirs 90 and 94 (docs/RECGAME.md §245).
+        // Item 5621: 16301 -> whole, a Merchant whose pack is killed is drawn unpacked again: `0/94`'s first figure's
+        // `gpiece` ours 10923, theirs 4587, to 16308 (docs/RECGAME.md §247).
         moved: Some(super::held_out::Score {
             states: 24001,
-            agreed: [
-                23993, 24001, 24001, 24001, 24001, 24001, 23993, 24001, 24001, 24001, 24001, 24001,
-            ],
-            first: &[
-                ("units", (16301, Some(2213328123), 97826082)),
-                ("guys", (16301, Some(1233232303), 264413654)),
-            ],
+            agreed: [24001; 12],
+            first: &[],
             over: None,
         }),
     }),
