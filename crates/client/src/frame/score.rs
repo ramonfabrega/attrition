@@ -37,7 +37,8 @@ const ICON_PAD: i32 = 4;
 pub struct Leader {
     pub who: usize,
     pub name: String,
-    pub computer: bool,
+    /// `leader_flags & 0x10`: its nation was rolled, not chosen.
+    pub rolled: bool,
     /// `leader_flags & 0x40`: the line is struck through.
     pub defeated: bool,
     /// Bit 0 of the seat's word toward it (`+0x94`): the two have met.
@@ -56,11 +57,33 @@ pub struct Leader {
     pub techs: Option<String>,
     /// Its `diplos` toward each slot, and each slot's toward it.
     pub stands: Vec<(i32, i32)>,
+    /// Its nation's name, the diplomacy page's.
+    pub tribe: String,
 }
 
 impl Leader {
-    fn allied(&self, l: usize) -> bool {
+    pub(super) fn allied(&self, l: usize) -> bool {
         l == self.who || self.stands.get(l) == Some(&(2, 2))
+    }
+
+    /// One whose nation was rolled and whom the seat, of `own_team`, has
+    /// not met: its name, which would tell the nation, is kept back.
+    pub(super) fn hidden(&self, rules: Rules, own_team: Option<i32>) -> bool {
+        self.rolled
+            && self.who != rules.seat
+            && Some(self.team) != own_team
+            && !self.met
+            && rules.team_style != 3
+    }
+
+    /// What it is to `l`: itself, `is_ally`, `is_peace`, or neither.
+    pub(super) fn letter(&self, l: usize) -> char {
+        match self.stands.get(l).copied().unwrap_or_default() {
+            _ if l == self.who => '*',
+            (2, 2) => 'A',
+            (a, b) if a != 0 && b != 0 => 'P',
+            _ => 'W',
+        }
     }
 }
 
@@ -74,6 +97,13 @@ pub struct Rules {
     pub starting: i32,
     pub ending: i32,
     pub victory: i32,
+}
+
+impl Rules {
+    /// The styles whose lines carry a letter a leader.
+    pub(super) fn lettered(self) -> bool {
+        matches!(self.team_style, 0 | 7 | 8 | 11)
+    }
 }
 
 /// One line's strings, `StatWinEntry2`.
@@ -112,11 +142,6 @@ pub fn entries(rules: Rules, leaders: &[Leader]) -> Vec<Entry> {
         std::cmp::Reverse((team.wrapping_mul(8).wrapping_add(l.team), own))
     });
     let of = |l: &&Leader| {
-        let hidden = l.computer
-            && l.who != rules.seat
-            && Some(l.team) != own_team
-            && !l.met
-            && rules.team_style != 3;
         let mut age = String::new();
         if rules.starting < rules.ending {
             age.push_str(say_age(l.age));
@@ -125,23 +150,16 @@ pub fn entries(rules: Rules, leaders: &[Leader]) -> Vec<Entry> {
                 age.push_str(say_age(l.age + 1));
             }
         }
-        let letter = |m: &Leader| {
-            let to = l.stands.get(m.who).copied().unwrap_or_default();
-            (
-                m.who,
-                match to {
-                    _ if m.who == l.who => '*',
-                    (2, 2) => 'A',
-                    (a, b) if a != 0 && b != 0 => 'P',
-                    _ => 'W',
-                },
-            )
-        };
-        let lettered = matches!(rules.team_style, 0 | 7 | 8 | 11);
+        let lettered = rules.lettered();
         Entry {
             who: l.who,
             defeated: l.defeated,
-            name: if hidden { "Computer" } else { &l.name }.to_string(),
+            name: if l.hidden(rules, own_team) {
+                "Computer"
+            } else {
+                &l.name
+            }
+            .to_string(),
             age,
             techs: l.techs.clone().unwrap_or_default(),
             land: match rules.victory {
@@ -160,7 +178,7 @@ pub fn entries(rules: Rules, leaders: &[Leader]) -> Vec<Entry> {
             letters: leaders
                 .iter()
                 .filter(|m| lettered && !m.defeated)
-                .map(letter)
+                .map(|m| (m.who, l.letter(m.who)))
                 .collect(),
         }
     };
@@ -183,12 +201,22 @@ pub enum Item {
     Strike(i32, i32),
 }
 
-/// A line laid: its leader, its `Spot` in the window's pixels, left, top,
-/// right and bottom, and what it draws.
+/// What a line's `Spot` is of, its `kind` and its `who`. Kind 1 is the
+/// groups page's, which is not drawn.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Spot {
+    /// Kind 0, a leader's line.
+    Leader(usize),
+    /// Kind 2, a line of the technology page: the building type's record,
+    /// none for the heading's.
+    Upgrades(Option<usize>),
+}
+
+/// A line laid: its `Spot` in the window's pixels, left, top, right and
+/// bottom, where it has one, and what it draws.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Line {
-    pub who: usize,
-    pub spot: (i32, i32, i32, i32),
+    pub spot: Option<(Spot, (i32, i32, i32, i32))>,
     pub items: Vec<Item>,
 }
 
@@ -270,12 +298,8 @@ pub fn lay(
         if e.defeated {
             items.push(Item::Strike(x, face / 2 + y));
         }
-        let spot = (x, y + 1, WIDTH, y + face - 1);
-        out.push(Line {
-            who: e.who,
-            spot,
-            items,
-        });
+        let spot = Some((Spot::Leader(e.who), (x, y + 1, WIDTH, y + face - 1)));
+        out.push(Line { spot, items });
         y -= step;
         if !e.team_score.is_empty() && i > 0 && !teamed(e.who, entries[i - 1].who) {
             y -= TEAM_GAP;
@@ -454,7 +478,11 @@ fn lay_art(
 }
 
 /// **The leaders of `sim` as the page reads them**, `seat` looking on.
-pub fn leaders(sim: &sim::Sim, seat: sim::Player, names: &[Vec<String>]) -> Vec<Leader> {
+pub fn leaders(
+    sim: &sim::Sim,
+    seat: sim::Player,
+    nations: &[rondata::lobby::Nation],
+) -> Vec<Leader> {
     let (seats, me) = (sim.leaders.endgame.len().min(8), usize::from(seat));
     let tree = &sim.tables.tech_tree;
     let land = sim.land_size();
@@ -470,7 +498,8 @@ pub fn leaders(sim: &sim::Sim, seat: sim::Player, names: &[Vec<String>]) -> Vec<
     };
     let name = |w: usize| {
         let list = tribe(w)
-            .and_then(|t| names.get(t))
+            .and_then(|t| nations.get(t))
+            .map(|n| &n.leaders)
             .filter(|l| !l.is_empty());
         match list {
             Some(l) if !human(w) => {
@@ -491,7 +520,7 @@ pub fn leaders(sim: &sim::Sim, seat: sim::Player, names: &[Vec<String>]) -> Vec<
             Leader {
                 who: w,
                 name: name(w),
-                computer: !human(w),
+                rolled: sim.leaders.random_tribe.get(w).copied().unwrap_or(false),
                 defeated: sim.leaders.defeated.get(w).copied().unwrap_or(false),
                 met: met
                     .get(me)
@@ -509,6 +538,10 @@ pub fn leaders(sim: &sim::Sim, seat: sim::Player, names: &[Vec<String>]) -> Vec<
                 advancing: next.is_some_and(|t| sim.researching(who, t)),
                 techs: None,
                 stands: (0..seats).map(|l| (stand(w, l), stand(l, w))).collect(),
+                tribe: tribe(w)
+                    .and_then(|t| nations.get(t))
+                    .map(|n| n.name.clone())
+                    .unwrap_or_default(),
             }
         })
         .collect()
@@ -532,11 +565,11 @@ pub fn lines(
     sim: &sim::Sim,
     seat: sim::Player,
     size: (i32, i32),
-    names: &[Vec<String>],
+    nations: &[rondata::lobby::Nation],
     face: &PlateFace,
     art: &ScoreArt,
 ) -> Vec<Line> {
-    let leaders = leaders(sim, seat, names);
+    let leaders = leaders(sim, seat, nations);
     let teamed = |a: usize, b: usize| leaders.iter().any(|l| l.who == a && l.allied(b));
     lay(
         &entries(rules(sim, seat), &leaders),
@@ -548,21 +581,21 @@ pub fn lines(
     )
 }
 
-/// **The lines' rectangles on the screen**, each with its leader: what
+/// **The lines' rectangles on the screen**, each with what it is of: what
 /// `StatWin::check_mouse_accept@007f0e40` accepts and nothing else.
-pub fn spots(size: (i32, i32), lines: &[Line]) -> Vec<(usize, crate::hud::Rect)> {
+pub fn spots(size: (i32, i32), lines: &[Line]) -> Vec<(Spot, crate::hud::Rect)> {
     let (ox, oy) = origin(size);
     let on = |l: &Line| {
-        let (x0, y0, x1, y1) = l.spot;
+        let (of, (x0, y0, x1, y1)) = l.spot?;
         let rect = crate::hud::Rect {
             x: ox + x0,
             y: oy + y0,
             w: x1 - x0,
             h: y1 - y0,
         };
-        (l.who, rect)
+        Some((of, rect))
     };
-    lines.iter().map(on).collect()
+    lines.iter().filter_map(on).collect()
 }
 
 #[cfg(test)]

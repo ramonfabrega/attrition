@@ -19,7 +19,7 @@ pub(crate) enum MouseWindow {
     /// one the bar draws and ours does not press (§115.9).
     Button(hud::Rect),
     /// A leader's line of the score list (item 5566, §136).
-    Score(usize),
+    Score(crate::frame::score::Spot),
     Modal(Modal),
 }
 
@@ -195,9 +195,9 @@ impl App {
             // A line of the score list's takes every button. A left click,
             // pressed on any line and let go on this one, opens its
             // leader's diplomacy (`on_spot_left_click@007f0cb0`).
-            (MouseButton::Left, MouseWindow::Score(who), false) => {
+            (MouseButton::Left, MouseWindow::Score(of), false) => {
                 if matches!(pressed, Some(MouseWindow::Score(_))) {
-                    self.score_click(who as u8);
+                    self.score_click(of);
                 }
             }
             (_, MouseWindow::Score(_), _) => {}
