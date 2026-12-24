@@ -20180,7 +20180,8 @@ type of the data makes the first, and no game has shown the second.
 
 ## 253. An eject writes its group's formation: row 2039 of the fortieth is whole (item 5628)
 
-**Row 2039 goes 10,101 → whole**: its twelve lines agree on all 11,040 states, to its close on 11,039. The fortieth is 6 of 8.
+**Row 2039 goes 10,101 → whole**: its twelve lines agree on all 11,040 states, to its close on 11,039. The fortieth is 7 of 8, with
+item 5626's row 2036; row 2037 is left.
 
 **The value diff** (run2952's ranges, 10,098 to 10,350): who 0's pool slot 7, record 7 of `groups`.
 
