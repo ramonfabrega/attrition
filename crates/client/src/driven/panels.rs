@@ -213,7 +213,7 @@ fn the_window_draws_a_city_s_queue_and_garrison() {
         // The harness's map holds no pixels to draw.
         d.app.world.minimap = None;
         let input = d.app.input.clone();
-        let camera = d.app.camera.clone();
+        let camera = d.app.camera;
         let built = window::scene::build(&mut d.app.world, &camera, size, 0.0, Some(&input));
         for l in &want {
             let same = |s: &&gpu::ScreenLayer| s.pos == l.pos && s.col == l.col;
