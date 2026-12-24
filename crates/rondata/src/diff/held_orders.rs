@@ -1635,8 +1635,18 @@ mod tests {
         kinds: &[&'static str],
         breaks: Option<i32>,
     ) -> Option<(crate::recgame::RecGame, Vec<Order>, Vec<Effect>)> {
+        walked_on(draft()?, last, frames, kinds, breaks)
+    }
+
+    /// [`walked`] on `rec`'s lobby.
+    fn walked_on(
+        rec: crate::recgame::RecGame,
+        last: i32,
+        frames: i32,
+        kinds: &[&'static str],
+        breaks: Option<i32>,
+    ) -> Option<(crate::recgame::RecGame, Vec<Order>, Vec<Effect>)> {
         let inst = crate::testenv::install()?;
-        let rec = draft()?;
         let loaded = crate::load::load(&inst).unwrap();
         let built = crate::checksum::playback::recording_start(&loaded, &rec);
         let human = crate::diff::held_out::building_rule(&built, last).expect("the human");
@@ -1650,19 +1660,31 @@ mod tests {
 
     /// **The human ends their alliance by an order** (`docs/RECGAME.md`
     /// §223.4, §239.1), on the draft's lobby, whose slot 0 opens allied to
-    /// slot 2: once, in the first war's round at or behind the setting's,
-    /// and slot 2 is at peace behind it. With no setting no `declare` of
-    /// the walk is toward an ally, as the thirty-ninth's files hold none.
+    /// slot 2, with slot 4 put on their team: once, though an ally is left,
+    /// in the first war's round at or behind the setting's. With no setting
+    /// no `declare` of the walk is toward an ally, as the thirty-ninth's
+    /// files hold none. On one ally a second break could not show.
     #[test]
     fn the_break_ends_an_alliance_once_and_only_where_it_is_set() {
         use crate::diff::held_out::ROUND_EVERY;
         // Two war's rounds behind the setting's first.
         let frames = 12 * ROUND_EVERY;
         for (breaks, ended) in [(None, vec![]), (Some(4), vec![(7 * ROUND_EVERY + 242, 2)])] {
-            let Some((_, sent, got)) = walked(frames, frames, &["declare"], breaks) else {
+            let lobby = draft().map(|mut rec| {
+                rec.slots[4].team = rec.slots[0].team;
+                rec
+            });
+            let on = |rec| walked_on(rec, frames, frames, &["declare"], breaks);
+            let Some((rec, sent, got)) = lobby.and_then(on) else {
                 eprintln!("skipping: no install or no draft");
                 return;
             };
+            let team = rec.slots[0].team;
+            assert_eq!(
+                [2, 4].map(|k| rec.slots[k].team),
+                [team; 2],
+                "the two allies"
+            );
             let asked: Vec<(i32, i32)> = sent
                 .iter()
                 .filter_map(|o| match o.2.as_slice() {

@@ -19551,7 +19551,8 @@ have one leader with both types.
 - **Its place in the rule** (`held_orders::break_with_ally`): once, on the lowest ally, two frames into the talk of a war's
   round (`r % 4 == 3`), from the round the lobby sets and once the purse holds the price, as the window does.
 - **It is a setting**: with `None` the rule is the thirty-ninth's.
-  `the_break_ends_an_alliance_once_and_only_where_it_is_set` walks both on §215.1's lobby.
+  `the_break_ends_an_alliance_once_and_only_where_it_is_set` walks both on §215.1's lobby with
+  a second ally.
 - The former ally is then at peace, so a later round's war may name it. Rows 2034 and 2036 do that.
 
 ### 239.2 The lobbies
