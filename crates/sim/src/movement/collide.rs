@@ -3072,13 +3072,33 @@ impl Sim {
                 && crate::world::vector_dist(at.x - u.pos.x, at.y - u.pos.y)
                     <= self.profile(Obj::Unit(o)).big_radius + r_coll
         };
+        self.walk_unit_radius(r_coll, at, hit)
+    }
+
+    /// The order `ObjectsData::find_unit_with_radius@00659890` asks its units
+    /// in, `visit` answering whether the walk ends there: the chains of the
+    /// `circle_radius[k]` cells round `at`, its own cell first, or, in a game
+    /// with fewer units than that, every player's array by number. The
+    /// position query above asks only whether any unit hits; the gather
+    /// routing wants the unit, so there the order is the answer (item 5612,
+    /// `docs/RECGAME.md` §249).
+    pub(crate) fn walk_unit_radius(
+        &self,
+        r_coll: i32,
+        at: Pos,
+        mut visit: impl FnMut(usize) -> bool,
+    ) -> bool {
         let circle = crate::ai::ai_place::circle();
         let ring = ((r_coll + 0x2ff) / 0x300) as usize;
         if r_coll < 0
             || ring >= circle.radius.len()
             || !self.has_at_least_units(circle.radius[ring])
         {
-            return (0..self.units.len()).any(hit);
+            let mut all: Vec<usize> = (0..self.units.len())
+                .filter(|&o| self.units[o].owner < 8 && self.units[o].open())
+                .collect();
+            all.sort_by_key(|&o| (self.units[o].owner, self.units[o].index));
+            return all.into_iter().any(visit);
         }
         let c0 = at.cell();
         let width = self.world.width() as usize;
@@ -3090,7 +3110,7 @@ impl Sim {
             let mut next = self.terrain.chain_heads[(c.y as usize) * width + (c.x as usize)];
             while let Some(x) = next {
                 next = self.units[x].down;
-                if hit(x) {
+                if visit(x) {
                     return true;
                 }
             }
