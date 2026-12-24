@@ -946,9 +946,6 @@ impl Sim {
             }
             prev = Some(u);
         }
-        if let Some(h) = head {
-            self.probe_5614("birth", h, self.unit_detects(h));
-        }
         head.expect("uber_size is at least one")
     }
 
@@ -1006,33 +1003,6 @@ impl Sim {
     /// type change leaves it ([`crate::Unit::detects_from_birth`], item 5614,
     /// `docs/RECGAME.md` §252). A building's is read off its type: no
     /// building of the data changes `DETECT` along its lineage.
-    pub(crate) fn probe_5614(&self, what: &str, u: usize, had: bool) {
-        let un = &self.units[u];
-        let Some(t) = un.ty else { return };
-        let ut = &self.tables.unit_types[t];
-        let now = ut.combat.obj_masks & crate::combat::mask::DETECT != 0;
-        if (what == "birth" && ut.type_index != 338) || (what == "upgrade" && had == now) {
-            return;
-        }
-        if let Ok(p) = std::env::var("PROBE_5614") {
-            use std::io::Write;
-            let mut f = std::fs::OpenOptions::new()
-                .create(true)
-                .append(true)
-                .open(p)
-                .unwrap();
-            let line = format!(
-                "{} {what} frame {} {}/{} ti {} had {had} type {now}\n",
-                std::thread::current().name().unwrap_or("?"),
-                self.frame,
-                un.owner,
-                un.index,
-                ut.type_index
-            );
-            f.write_all(line.as_bytes()).unwrap();
-        }
-    }
-
     pub(crate) fn unit_detects(&self, u: usize) -> bool {
         let un = &self.units[u];
         un.detects_from_birth.unwrap_or_else(|| {
