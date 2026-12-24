@@ -605,6 +605,9 @@ cascade below call it with `upgrade_units = 1`; the cascades pass
    the armageddon counter (`ARMAGEDDON_BONUS`), population-cap recomputation
    (`GRANARY2–GRANARY5`), border recomputation.
 6. **An age** rewrites the age byte on every building of the player.
+   **Then the Modern age's Bombers** (`6dd83b`–`6dd966`; built, item 5609,
+   `docs/RECGAME.md` §245): `t == MODERN_AGE` and tribe bonus `0x14` train
+   `AMERICANS_FREE_BOMBER` at each finished Airbase the leader holds.
 7. **A unit type**, with `upgrade_units`: every live unit whose type is
    `get_graft(t.from)`, or whose `jump` chain reaches `t`, is converted in
    place (`Unit::set_type`, with a squad-size shrink when the new `uber_size`
