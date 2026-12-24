@@ -2157,6 +2157,12 @@ pub fn load_tables(
         Some([Preq::Of(t), ..]) => Some(*t),
         _ => None,
     };
+    // `GLOBAL_GOVERNMENT_BONUS` is the 14th (`0x2b9`), and World Government
+    // is its `preq0` in the shipped file (item 5600).
+    tree.roles.global_government_preq = match bonus_preqs.get(13) {
+        Some([Preq::Of(t), ..]) => Some(*t),
+        _ => None,
+    };
     // `CARAVAN_ATTACK_BONUS` is the 15th (`0x2ba`, the argument `ObjectData::attack@006469f0`
     // pushes to `has_preq`, read off the swept original's calls in item 3387).
     tree.roles.caravan_attack_preq = match bonus_preqs.get(14) {
@@ -3987,6 +3993,11 @@ mod tests {
         let prosperity = l.tech_tree[l.tech_named("Global Prosperity").unwrap()];
         assert_eq!(t.roles.virtual_reality_preq, Some(prosperity));
         assert_eq!(l.type_index(prosperity), 0x245);
+        // Item 5600: `GLOBAL_GOVERNMENT_BONUS` asks the final `0x244`,
+        // World Government in the shipped file.
+        let world = l.tech_tree[l.tech_named("World Government").unwrap()];
+        assert_eq!(t.roles.global_government_preq, Some(world));
+        assert_eq!(l.type_index(world), 0x244);
         assert_eq!(t.roles.german_industry.len(), 9);
         assert_eq!(t.tribes.len(), 24);
         // The Barracks needs The Art of War, and the tree id maps back.

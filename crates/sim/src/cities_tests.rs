@@ -18396,3 +18396,60 @@ fn a_defeated_ally_s_lost_city_still_holds_a_person_s_city() {
         assert_eq!(at(&late), Blocked::Clear, "75 frames on");
     }
 }
+
+/// **World Government on a taken capital** (item 5600): under `ELIMINATION`
+/// 1 a capital lost to a captor who holds the bonus is the defeat, type 1,
+/// though a city stands. Without the bonus, by another city, or under another
+/// setting it is not, and a loser with the Forbidden City stays in.
+#[test]
+fn a_capital_lost_to_world_government_is_the_defeat() {
+    let fate = |mode: i32, held: bool, capital: bool, forbidden: bool| {
+        let mut sim = world_sim();
+        let t = install_types(&mut sim);
+        let gg = sim.lay_world_government();
+        let mut tree = sim.tables.tech_tree.clone();
+        let at = crate::tech::wonder::FORBIDDEN_CITY;
+        tree.roles.wonder_line = (0..=at).map(|k| 9_000 + k).collect();
+        sim.tables.tech_tree = tree;
+        sim.ai.lobby.elimination = mode;
+        sim.tech[1].epoch[tech::Line::Civic as usize] = 1;
+        let _ = city_at(&mut sim, &t, 1, 8, 8);
+        sim.tech[0].tech[gg] = held;
+        if forbidden {
+            sim.tech[1].wonders.push(9_000 + at);
+        }
+        sim.lost_a_city(1, capital, true, Some(0));
+        sim.leaders.defeated[1].then_some(sim.leader_endgame(1).defeat_type)
+    };
+    assert_eq!(fate(1, true, true, false), Some(1));
+    assert_eq!(fate(1, false, true, false), None, "no bonus");
+    assert_eq!(fate(1, true, false, false), None, "another city");
+    assert_eq!(fate(0, true, true, false), None, "ELIMINATION 0");
+    assert_eq!(fate(1, true, true, true), None, "the Forbidden City");
+}
+
+/// **World Government gained** (item 5600): every city of the gainer's that
+/// is another race's assimilates, and under `ELIMINATION` 1 the leader whose
+/// capital it holds is defeated, type 1; under 0 it is not.
+#[test]
+fn world_government_gained_assimilates_and_defeats() {
+    for mode in [0, 1] {
+        let mut sim = world_sim();
+        let t = install_types(&mut sim);
+        let gg = sim.lay_world_government();
+        sim.ai.lobby.elimination = mode;
+        sim.tech[0].epoch[tech::Line::Civic as usize] = 1;
+        sim.tech[1].epoch[tech::Line::Civic as usize] = 1;
+        let (_, taken) = city_at(&mut sim, &t, 0, 8, 8);
+        let (_, own) = city_at(&mut sim, &t, 1, 32, 8);
+        sim.cities.cities[own].capital = false;
+        let c = &mut sim.cities.cities[taken];
+        (c.race, c.capital, c.was_capital) = (Some(1), false, 1 << 1);
+        sim.gain_tech(0, gg);
+        assert_eq!(sim.cities.cities[taken].race, Some(0), "mode {mode}");
+        assert_eq!(sim.leaders.defeated[1], mode == 1, "mode {mode}");
+        if mode == 1 {
+            assert_eq!(sim.leader_endgame(1).defeat_type, 1);
+        }
+    }
+}

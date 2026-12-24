@@ -21,7 +21,6 @@ use crate::Sim;
 ///
 /// | seam | stands in for | what it costs |
 /// | --- | --- | --- |
-/// | a teammate's `GLOBAL_GOVERNMENT_BONUS` | the immediate victory it gives under `VICTORY` 0 | read as held by no one: the crate keeps no such preq |
 /// | `semaphore[0] & 4`, `semaphore[1] & 2`, `num_nations` | the arm's gate | read as a game of two or more nations, the arm always on |
 ///
 /// SEAM scan: `grep -h '^  VICTORY' gamelog*.txt | sort | uniq -c` — every
@@ -69,7 +68,7 @@ impl Sim {
                 }
                 continue;
             }
-            if self.ai.lobby.victory != 0 {
+            if self.ai.lobby.victory != 0 || self.side_holds_global_government(i) {
                 self.victory(
                     i as crate::Player,
                     crate::leaders::endgame::VICTORY_TERRITORY,

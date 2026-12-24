@@ -618,3 +618,27 @@ fn an_odd_coin_declares_and_an_even_one_refuses() {
     assert_eq!(even.leaders.tribute[1].counteroffer[2], 0);
     assert_eq!(even.rng.seed, stream.seed, "one draw");
 }
+
+/// **A target that holds World Government is turned on** (item 5600,
+/// `docs/RECGAME.md` §241): the victory arm at team style 0, a target at
+/// peace with no clock running, or while it is researching it. The same pass
+/// goes on without the tech, under another `VICTORY`, and at a mutual ally.
+#[test]
+fn a_holder_of_world_government_is_turned_on() {
+    let pass = |held: bool, queued: i32, victory: i32, diplo: i32| {
+        let mut sim = at_war();
+        let gg = sim.lay_world_government();
+        sim.tech[0].queued.resize(gg + 1, 0);
+        sim.tech[0].queued[gg] = queued;
+        sim.set_diplo(0, 1, diplo);
+        sim.ai.lobby.victory = victory;
+        sim.tech[0].tech[gg] = held;
+        let ended = sim.style_zero_arms(1, 0).is_none();
+        (ended, sim.diplos(1, 0), sim.leaders.agendas[1][0] & 0x20)
+    };
+    assert_eq!(pass(true, 0, 0, 1), (true, 0, 0x20));
+    assert_eq!(pass(false, 1, 0, 1), (true, 0, 0x20), "being researched");
+    assert_eq!(pass(false, 0, 0, 1), (false, 1, 0), "nobody holds it");
+    assert_eq!(pass(true, 0, 1, 1), (false, 1, 0), "no victory by it");
+    assert_eq!(pass(true, 0, 0, 2), (false, 2, 0), "an ally's");
+}
