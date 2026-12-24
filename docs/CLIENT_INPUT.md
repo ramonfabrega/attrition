@@ -14717,7 +14717,7 @@ block, 258 blocks, 3 the seat's own. Plain lines, laid as §137.4's, no spot:
 - `<type> (<WONDER_VAL>)` for each of `0x20e` to `0x21e`, in type order, that `has_wonder@006ebc10` answers. A wonder with
   no city is not one, the Red Fort (`0x216`) apart.
 - `<type> (<n>%)`, a site, `job_counter * 100 / construct_time(0)` truncated: the seat's from its placement, another's
-  once started (`UnbuiltWonder::is_started@0073c050`, the building's `flags & 2`).
+  once started (the building's `flags & 2`, which the arm tests itself).
 - The empty line the original writes before the first block and after each **has no height**, so ours writes none.
 
 **The sites go in the order of `unbuilt_wonders.lists`, which no field of a building gives back.** `Build::init@00629740`
