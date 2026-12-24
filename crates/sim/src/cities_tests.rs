@@ -7010,7 +7010,11 @@ fn the_modern_age_hands_an_american_a_bomber_at_each_airbase() {
         u.price.pop = 1;
         let bomber = sim.add_unit_type(u);
         let _ = city_at(&mut sim, &t, 0, 32, 32);
-        let barracks = sim.place_building(0, t.barracks, tile_pos(32, 25)).unwrap();
+        // A typed building of another line: `is(0x1bf, 0)` refuses it.
+        let mut x = bt(Ident::Barracks, None, "ean", 4, 4, 420, 1200, 0);
+        x.tree = Some(0);
+        let other_kind = sim.add_build_type(x);
+        let barracks = sim.place_building(0, other_kind, tile_pos(32, 25)).unwrap();
         finish(&mut sim, barracks);
         let bases = [25, 40].map(|x| {
             let b = sim.place_building(0, airbase, tile_pos(x, 25)).unwrap();
