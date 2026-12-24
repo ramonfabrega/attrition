@@ -103,7 +103,7 @@ pub(super) const ALIVE: &[Site] = &[
     a("air.rs", "is_flying_high", "UnitData::is_flying_high@0060a310 :10-19", M), // :3298 s3
     a("air/airbase.rs", "planes_inside", "Group::action_launch_flight@006fbfb0 :187-200 (and Group::action_launch_patrol@00703580 :90-105)", N), // :67 s3
     a("air/airbase.rs", "holds_line", "ObjectData::count_inside@0064dda0 :46", B), // :91 s3
-    a("air/airbase.rs", "group_action_recall_buildings", "Group::action_recall@006fa7e0 :93-96", B), // :229 s3
+    a("air/airbase.rs", "recall_homed_planes", "Group::action_recall@006fa7e0 :93-96", B), // :229 s3
     a("air/airbase.rs", "has_nuke", "ObjectData::has_nuke@00643d40 :86", B), // :386 s3
     a("air/airbase.rs", "aircraft_homed", "ObjectData::num_aircraft_here@00645330 :24", B), // :402 s3
     a("air/airbase.rs", "group_action_launch_flight", "Group::action_flight@006fb260 :103-104", B), // :517 s3

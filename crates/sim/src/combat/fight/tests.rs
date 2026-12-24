@@ -3496,6 +3496,32 @@ fn an_unpacked_packer_s_short_move_dies_or_holds() {
     assert_eq!(sim.pack_before_move(me), PackArm::Packing);
 }
 
+/// **The latch outlives a move that dies in the unit's own cell** (item 5586,
+/// `docs/RECGAME.md` §233): `Unit::work@0060d180` returns from the pack arm's
+/// kill (`60d94d`) above the line that drops the idle latch (`60d737`), so
+/// the idle packer `0/70` that slot 0's `form` moved onto its own spot still
+/// reads `flags` 9 on 15,161 of run2918. The arm's other two answers go
+/// through that line and drop it, as a packed packer's move does.
+#[test]
+fn a_move_that_dies_in_the_packer_s_own_cell_keeps_the_idle_latch() {
+    use crate::orders::{MoveKind, QueuePos};
+    let after = |dx: i32, block_radius: i32, action: bool, packed: bool| {
+        let (mut sim, me) = unpacked_packer(block_radius);
+        sim.units[me].combat.packed = packed;
+        sim.units[me].idle_latch = true;
+        sim.units[me].idle = 2;
+        let to = Pos::new(0x4000 + dx, 0x4000);
+        sim.add_move_order(me, to, MoveKind::MoveTo, QueuePos::New, action);
+        let frame = sim.frame;
+        sim.work(me, frame);
+        (sim.units[me].idle_latch, sim.units[me].idle)
+    };
+    assert_eq!(after(0, 48, false, false), (true, 2), "killed");
+    assert!(!after(100, 192, true, false).0, "held");
+    assert!(!after(100, 192, false, false).0, "packing");
+    assert!(!after(960, 48, false, true).0, "packed: it walks");
+}
+
 /// **The held move keeps the offset it was made with** (item 4809,
 /// `docs/ORDERS.md` §6.9.2). `add_move_facing_order@005e55c0:99`–`:100`
 /// writes `MoveOrder +0x4c`/`+0x4e` from the cell centre it stores, and the

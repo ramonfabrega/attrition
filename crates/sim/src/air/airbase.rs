@@ -280,14 +280,37 @@ impl Sim {
     /// The walk repeats what `clear_gather` has just done for any plane both
     /// reach, so on an Airbase the recall is its Clear's hangar half.
     ///
-    /// SEAM: `home_base`'s order-`0x19` arm — the walk reads the order behind
-    /// a head of type `0x19`; no plane here holds one.
+    /// Between the two walks the group's `form` (`+0x10`) becomes −1
+    /// (`:87`). The group is the one the command before it pushed, so it is
+    /// `last_group`'s record: slot 0's `recall` of building 2000 on frame
+    /// 18,540 of run2919's game (item 5586, `docs/RECGAME.md` §233).
     pub fn group_action_recall_buildings(&mut self, who: Player, buildings: &[usize]) {
         for &b in buildings {
             if self.buildings[b].alive && self.buildings[b].active {
                 self.clear_gather(b);
             }
         }
+        let last = self.orders.last_group[who as usize];
+        if let Some(group) = self
+            .orders
+            .pushed
+            .iter_mut()
+            .find(|p| p.who == who && p.state.pool == Some(last) && p.builds == buildings)
+        {
+            group.state.form = -1;
+        }
+        let hosts: Vec<Obj> = buildings.iter().map(|&b| Obj::Building(b)).collect();
+        self.recall_homed_planes(who, &hosts);
+    }
+
+    /// `Group::action_recall@006fa7e0`'s walk of the leader's planes
+    /// (`:88`–`:215`), whose question of a home or a host is
+    /// `GroupData::member` alone: `hosts` are a group's buildings, or its
+    /// units, a Carrier among them (item 5586).
+    ///
+    /// SEAM: `home_base`'s order-`0x19` arm — the walk reads the order behind
+    /// a head of type `0x19`; no plane here holds one.
+    pub(crate) fn recall_homed_planes(&mut self, who: Player, hosts: &[Obj]) {
         let mut units: Vec<usize> = (0..self.units.len())
             .filter(|&u| self.units[u].owner == who)
             .collect();
@@ -300,12 +323,12 @@ impl Sim {
             {
                 continue;
             }
-            match self.units[u].inside {
+            match self.host_of(u) {
                 None => {
                     let Some(home) = self
                         .current_air(u)
                         .and_then(|a| a.home)
-                        .filter(|h| h.building().is_some_and(|b| buildings.contains(&b)))
+                        .filter(|h| hosts.contains(h))
                     else {
                         continue;
                     };
@@ -316,9 +339,12 @@ impl Sim {
                         self.set_sharp_turn(u, sharp);
                     }
                 }
-                Some(host) if buildings.contains(&host) => {
+                Some(host) if hosts.contains(&host) => {
                     self.clear_orders(u);
-                    self.buildings[host].launching.retain(|&x| x != u);
+                    match host {
+                        Obj::Building(b) => self.buildings[b].launching.retain(|&x| x != u),
+                        Obj::Unit(c) => self.units[c].launching.retain(|&x| x != u),
+                    }
                 }
                 Some(_) => {}
             }

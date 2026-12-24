@@ -784,6 +784,10 @@ impl Sim {
     /// cell, and the original refuses that cell where an exact-type test
     /// took it.
     ///
+    /// **The sibling is asked `is(base, 0)`** (`67dbf5`, item 5593,
+    /// `docs/RECGAME.md` §238), so a nation's own rung that grafts the base
+    /// answers too, where comparing the two roots refused it.
+    ///
     /// **The "ordered" in the name is two predicates, not a synonym for
     /// "standing"** (`ObjectsData::find_unit_ordered@0065bc40`, read
     /// 2026-09-01): a candidate unit must have a **non-empty order list**
@@ -820,11 +824,21 @@ impl Sim {
                 && other.alive()
                 && other.on_map
                 && other.owner == who
-                && self.unit_base_type(o) == base
+                && match (self.unit_tree_type(o), base) {
+                    (Some(t), Ok(base)) => self.tables.tech_tree.is(t, base, false),
+                    _ => self.unit_base_type(o) == base,
+                }
                 && MOVE_FAMILY.contains(&self.order_type(o))
                 && self.world.region_of(other.pos.cell()) == region
                 && vector_dist(other.orders_pos.x - at.x, other.orders_pos.y - at.y) <= 0x600
         })
+    }
+
+    /// A unit's type in the tree.
+    fn unit_tree_type(&self, u: usize) -> Option<crate::tech::TypeId> {
+        self.units[u]
+            .ty
+            .and_then(|i| self.tables.unit_types[i].tree)
     }
 
     /// `ObjectTypeData::basic_type@006619e0` on a unit's type: `from`
@@ -832,7 +846,7 @@ impl Sim {
     /// own record, so two such units match only on the same record.
     fn unit_base_type(&self, u: usize) -> Result<crate::tech::TypeId, Option<usize>> {
         let rec = self.units[u].ty;
-        let Some(mut t) = rec.and_then(|i| self.tables.unit_types[i].tree) else {
+        let Some(mut t) = self.unit_tree_type(u) else {
             return Err(rec);
         };
         let mut guard = 0;

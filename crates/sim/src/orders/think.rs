@@ -62,19 +62,6 @@ impl Sim {
                 return;
             }
         }
-        // `Unit::work@0060d180:268`: a unit that has an order and is still
-        // carrying the idle latch drops it, and a **fisherman or merchant**
-        // marks its owner's economy dirty on the way — it has just left
-        // `Leader::calc_gather` step 6's walk ([`crate::economy::rares`]).
-        // The steps are [`crate::units::think::work_gate::fresh_latch_steps`] (swept, item
-        // 3348). SEAM: the original runs them after the dispatch, with the
-        // type the dispatch left; this crate runs them here, with the front
-        // order's.
-        let ty = i32::from(self.order_type(u));
-        crate::units::think::work_gate::fresh_latch_steps(
-            &mut crate::units::think::work_gate::SimWorkGate::new(self, u, frame),
-            ty,
-        );
         // `Unit::work@0060d180:97` — the caravan block, ahead of the
         // dispatch: a linked trade route runs another frame of its road
         // plan, or is ended when the order under it is no longer one
@@ -99,6 +86,22 @@ impl Sim {
             PackArm::Killed => return,
             PackArm::Held | PackArm::Packing => {}
         }
+        // `Unit::work@0060d180:268`: a unit that has an order and is still
+        // carrying the idle latch drops it, and a **fisherman or merchant**
+        // marks its owner's economy dirty on the way — it has just left
+        // `Leader::calc_gather` step 6's walk ([`crate::economy::rares`]).
+        // The steps are [`crate::units::think::work_gate::fresh_latch_steps`]
+        // (swept, item 3348).
+        //
+        // **It stands below the review and the pack arm** and takes the type
+        // they left at the head (`60d710`–`60d733`), so the pack arm's kill,
+        // which returns (`60d94d`), keeps the latch: `0/70` reads `flags` 9
+        // on 15,161 of run2918 (item 5586, `docs/RECGAME.md` §233).
+        let ty = i32::from(self.order_type(u));
+        crate::units::think::work_gate::fresh_latch_steps(
+            &mut crate::units::think::work_gate::SimWorkGate::new(self, u, frame),
+            ty,
+        );
         // `Unit::work@0060d180:283-313`, after the review and before the
         // dispatch: an action that is an `ATTACK` with a target marks the
         // attacker's squad in danger, and the target's when it is a unit.

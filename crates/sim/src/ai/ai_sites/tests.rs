@@ -629,6 +629,47 @@ fn no_reference_object_gives_k_three_and_dist_nine() {
     assert!(st.val > 0);
 }
 
+/// **A nomad's site is weighed by its nearest Citizen, not one of the
+/// line** (item 5593, `docs/RECGAME.md` §238): `6cd822` pushes
+/// `FILTER_TYPE 0x32`, `is(PEASANTS, 1)`, which the nation's graft (`TI`
+/// 51) answers and a type `FROM` the Citizen does not. No shipped type is
+/// one. Made to fail with the line, and the graft's row with equality.
+#[test]
+fn a_nomad_s_site_is_weighed_by_its_citizen_and_not_by_the_line() {
+    let (mut sim, kit) = kit(16, 16, 2);
+    sim.ai.lobby.starting_resources = 8;
+    let c = Cell::new(8, 8);
+    sim.world.set_owner(c, Owner::Player(1), Owner::Player(1));
+    let mut d = sim.world.cell_data(c);
+    d.val = 40;
+    sim.world.set_cell_data(c, d);
+    let citizen = sim.tables.unit_types[kit.citizen_unit].tree.unwrap();
+    let mut tree = sim.tables.tech_tree.clone();
+    let mut add = |f: &dyn Fn(&mut TypeDef)| {
+        let mut t = TypeDef::unit("", UnitTraits::default());
+        f(&mut t);
+        tree.types.push(t);
+        tree.types.len() - 1
+    };
+    let rung = add(&|t| t.from = Some(citizen));
+    let graft = add(&|t| t.graft = Some(citizen));
+    tree.finalize();
+    sim.set_tech_tree(tree);
+    let score = |sim: &Sim| sim.compute_site_stats(1, 8, 8, false, false, 0, false).val;
+    let alone = score(&sim);
+    let u = spawn(&mut sim, 1, kit.citizen_unit, Pos::new(0x180, 0x180));
+    let far = score(&sim);
+    assert!(far < alone, "a Citizen far off divides the score");
+    for (ti, want) in [(rung, alone), (graft, far)] {
+        let ty = sim.add_unit_type(UnitType {
+            tree: Some(ti),
+            ..UnitType::default()
+        });
+        sim.units[u].ty = Some(ty);
+        assert_eq!(score(&sim), want, "type {ti} of [{rung}, {graft}]");
+    }
+}
+
 /// The base is zero — and so is the score — where the **Town's**
 /// footprint is blocked, even though a Village would fit.
 #[test]
