@@ -16,12 +16,12 @@ printed where the original hands it on,
     run  page  font  name                          the family each line asks
     run  page  spot  who  kind  left  top  right  bottom     `Spot::add`, in the window's own pixels
     run  page  icon  left  top  right  bottom  x  y          `IFaceRenderManager::add`: the crop, and its corner
-    run  page  art   w  h  colour                  `add_smooth`, the pointer's two halves
+    run  page  art   x  y  w  h  colour            `add_smooth`: the pointer's two halves, and the icon again
 
 and what the pages are written from:
 
     run  game    semaphore  team_style  seat
-    run  leader  who  flags  team  met  colour  name  tribe  ally  peace     toward the seat
+    run  leader  who  flags  team  met  colour  name  tribe  dip     as `score_list.py`'s
     run  group   key  num  living  valid  buildings  who  icon  name  leader  type's name    the seat's eighteen
 
 The face is `score_list.py`'s: a character 8 px wide and a line 16 high, and the window 500 by 884.
@@ -58,7 +58,7 @@ def string(read, a):
 def page(rig, mode):
     """`(stop, [row])`: `on_redraw` run once at `mode`."""
     from unicorn import UC_HOOK_CODE, UC_HOOK_MEM_READ_UNMAPPED
-    from unicorn.x86_const import UC_X86_REG_ESP
+    from unicorn.x86_const import UC_X86_REG_ESP, UC_X86_REG_XMM2, UC_X86_REG_XMM3
     uc, out, pages = rig.uc, [], []
 
     def seen(uc, at, _size, _):
@@ -74,7 +74,9 @@ def page(rig, mode):
             left, right, top, bottom = struct.unpack("<4h", uc.mem_read((a[0] & 0xFFFFFFFF) + 4, 8))
             out.append(("icon", left, top, right, bottom, a[1], a[2]))
         elif at == sl.ART:
-            out.append(("art", *struct.unpack("<ff", uc.mem_read(esp + 8, 8)), f"{a[3] & 0xFFFFFFFF:08x}"))
+            w, h = struct.unpack("<ff", uc.mem_read(esp + 8, 8))
+            x, y = (struct.unpack("<f", struct.pack("<I", uc.reg_read(r) & 0xFFFFFFFF))[0] for r in (UC_X86_REG_XMM2, UC_X86_REG_XMM3))
+            out.append(("art", *map(int, (x, y, w, h)), f"{a[3] & 0xFFFFFFFF:08x}"))
 
     def table(uc, _access, at, _size, _value, _):
         if at >> 12 in pages:
@@ -122,16 +124,15 @@ def inputs(rig, syms):
         v = rig.uc.reg_read(UC_X86_REG_EAX)
         return v - (1 << 32) if v >> 31 else v
 
-    named = {r[1]: r[15] for r in sl.inputs(rig) if r[0] == "leader"}
+    named = {r[1]: r[15:] for r in sl.inputs(rig) if r[0] == "leader"}
     yield "game", s.held_semaphore, byte(options), seat
     leaders, tribes = mem.u32(rig.leaders), mem.u32(syms["tribes"] + 0x14)
     for who in range(8):
         p = leaders + who * SIZE
         if not mem.u32(p) & 1:
             continue
-        stand = [mem.u32(p + 0x74 + 4 * seat), mem.u32(leaders + seat * SIZE + 0x74 + 4 * who)]
         yield ("leader", who, mem.u32(p), call(GET_TEAM, p), mem.u32(leaders + seat * SIZE + 0x94 + who * 4) & 1,
-               byte(p + 0x6928), named[who], string(s.snap.read, tribes + 0x18 + mem.u32(p + 0xC) * 0x5F0), *stand)
+               byte(p + 0x6928), named[who][0], string(s.snap.read, tribes + 0x18 + mem.u32(p + 0xC) * 0x5F0), named[who][1])
     base = mem.u32(syms["hotkeys"] + 0x10)
     for key in range(18):
         g = base + (seat * 18 + key) * GROUP

@@ -621,7 +621,10 @@ fn the_score_list_s_rectangles_are_run2886_s() {
     let laid = |d: &Driver| -> Vec<(usize, Corners)> {
         frame::score_spots(&d.app.world, &d.app.input, (1920, 1080))
             .into_iter()
-            .map(|(who, r)| (who, corners(r)))
+            .map(|(of, r)| match of {
+                frame::score::Spot::Leader(who) => (who, corners(r)),
+                _ => panic!("a leader's line: {of:?}"),
+            })
             .collect()
     };
     assert_eq!(laid(&d), theirs);
@@ -814,6 +817,160 @@ fn the_score_list_s_ten_keys() {
     d.start();
     let kept = (d.app.input.stat_mode, d.app.input.stats_hidden);
     assert_eq!(kept, (1, true), "the next game's");
+}
+
+/// A recording played to its packet's frame, for the technology page:
+/// run1164's line has nothing to order.
+static RUN2365: Packet = Packet {
+    run: "2365",
+    map: "map-18",
+    frame: 4957,
+    selected: None,
+    recording: Some("item5145-row030-24000"),
+    strip: 2,
+    closed: false,
+};
+
+/// The words and the spots of the pages' lines on `p`'s stage against the
+/// original's entries on its packet (item 5601, `docs/CLIENT_INPUT.md`
+/// §137.4): ours' own game answers for every one.
+fn pages_are_the_original_s(p: &Packet, pages: &[u32]) {
+    use frame::pages::tests as oracle;
+    use frame::score::{Item, Spot};
+    let table = match oracle::table() {
+        Ok(t) => t,
+        Err(e) => return println!("skipping: {e}"),
+    };
+    let packets = oracle::packets(&table);
+    let rows = &packets[format!("run{}", p.run).as_str()];
+    let Some(mut d) = stood(p) else {
+        return;
+    };
+    let seat = rows
+        .iter()
+        .find(|r| r[0] == "game")
+        .expect("the game's row")[3];
+    d.app.input.player = seat.parse().expect("a seat");
+    for &page in pages {
+        d.app.input.stat_mode = page;
+        let laid = frame::score_lines(&d.app.world, d.app.input.player, page, (1920, 1080));
+        let ours: Vec<(i32, String)> = laid
+            .iter()
+            .rev()
+            .map(|l| {
+                let of = match l.spot {
+                    Some((Spot::Leader(who), _)) => who as i32,
+                    Some((Spot::Upgrades(Some(t)), _)) => t as i32 + rondata::load::BASE_BUILDTYPES,
+                    _ => -1,
+                };
+                let words = l.items.iter().find_map(|i| match i {
+                    Item::Text(_, _, s) => Some(s.clone()),
+                    _ => None,
+                });
+                (of, words.expect("a line's words"))
+            })
+            .collect();
+        let theirs: Vec<(i32, String)> = oracle::entries(rows, page)
+            .into_iter()
+            .map(|(_, who, _, words)| (who, words.to_string()))
+            .collect();
+        println!("run{} page {page}: {ours:?}", p.run);
+        assert_eq!(ours, theirs, "run{} page {page}", p.run);
+        let f = frame::console_frame(&d.app.world, d.app.input.player).expect("the frame");
+        let layers = frame::score_layers(&f, &d.app.world, &d.app.input, (1920, 1080));
+        assert!(layers.iter().any(|l| !l.pos.is_empty()), "drawn");
+    }
+}
+
+const PAGES: [u32; 2] = [frame::pages::TECHNOLOGY, frame::pages::DIPLOMACY];
+
+#[test]
+fn the_score_list_s_pages_on_run1164() {
+    pages_are_the_original_s(&RUN1164, &PAGES);
+}
+
+/// The stage has none of the run's own orders, one of which made the seat
+/// and leader 1 meet, so its diplomacy page is not asked.
+#[test]
+fn the_technology_page_on_run1575() {
+    pages_are_the_original_s(&RUN1575, &PAGES[..1]);
+}
+
+/// Eight leaders in four teams, a Library and a University.
+#[test]
+fn the_score_list_s_pages_on_run2365() {
+    pages_are_the_original_s(&RUN2365, &PAGES);
+}
+
+/// **An unmet leader is `Computer` only where its nation was rolled**
+/// (`leader_flags & 0x10`), on page 0 and on the diplomacy page. Ours hid
+/// every unmet computer's until item 5601.
+#[test]
+fn an_unmet_leader_s_name_is_kept_back_only_when_its_nation_was_rolled() {
+    let Some(mut d) = stood(&RUN1164) else {
+        return;
+    };
+    for (rolled, met, name) in [
+        (false, false, "Abraham Lincoln"),
+        (true, true, "Abraham Lincoln"),
+        (true, false, "Computer"),
+    ] {
+        let leaders = &mut d.app.world.runner.sim_mut_for_a_test().leaders;
+        leaders.random_tribe = vec![false, rolled];
+        let word = &mut leaders.treaties[0][1];
+        *word = *word & !1 | i32::from(met);
+        for page in [frame::score::DEFAULT_MODE, frame::pages::DIPLOMACY] {
+            let laid = frame::score_lines(&d.app.world, 0, page, (1920, 1080));
+            let of = Some(frame::score::Spot::Leader(1));
+            let line = laid.iter().find(|l| l.spot.map(|s| s.0) == of);
+            let named = line
+                .expect("its line")
+                .items
+                .iter()
+                .any(|i| matches!(i, frame::score::Item::Text(_, _, s) if s.starts_with(name)));
+            assert!(named, "rolled {rolled}, met {met}, page {page}: {line:?}");
+        }
+    }
+}
+
+/// **A left click on a line of the technology page selects a building of
+/// its type** (item 5601, `on_spot_left_click@007f0cb0`'s kind 2, option
+/// 101), and on the heading's nothing: its spot is of −1.
+#[test]
+fn a_click_on_a_technology_line_cycles_its_buildings() {
+    let Some(mut d) = stood(&RUN1575) else {
+        return;
+    };
+    d.app.input.stat_mode = frame::pages::TECHNOLOGY;
+    let spots = frame::score_spots(&d.app.world, &d.app.input, (1920, 1080));
+    let [(library, line), (heading, top)] = spots[..] else {
+        panic!("the Library's line and the heading: {spots:?}");
+    };
+    assert_eq!(heading, frame::score::Spot::Upgrades(None));
+    let frame::score::Spot::Upgrades(Some(ty)) = library else {
+        panic!("{library:?}");
+    };
+    let mut click = |r: hud::Rect| {
+        d.move_to(r.x + r.w / 2, r.y + r.h / 2);
+        d.press(MouseButton::Left);
+        d.release(MouseButton::Left);
+        d.app.input.selection.clone()
+    };
+    assert_eq!(click(top), []);
+    let took = click(line);
+    let scene = d.app.world.runner.scene(Some(0));
+    let of = |id| {
+        scene
+            .buildings
+            .iter()
+            .find(|b| b.id == id)
+            .expect("a building")
+    };
+    assert_eq!(
+        took.iter().map(|&id| of(id).ty).collect::<Vec<_>>(),
+        [Some(ty)]
+    );
+    assert!(d.app.input.building);
 }
 
 /// `blip_pages.py`'s rows of a run, or what is missing.

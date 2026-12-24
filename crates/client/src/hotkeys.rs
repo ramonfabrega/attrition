@@ -114,17 +114,30 @@ impl App {
         true
     }
 
-    /// **A left click on `whom`'s line of the score list**
-    /// (`StatWin::on_spot_left_click@007f0cb0`; item 5566, §136): not the
-    /// seat's own, and only once the two have met; a defeated leader's too.
-    pub(crate) fn score_click(&mut self, whom: u8) {
+    /// **A left click on a line of the score list**
+    /// (`StatWin::on_spot_left_click@007f0cb0`; items 5566 and 5601): a
+    /// leader's, on page 0 or the diplomacy page, not the seat's own, and
+    /// only once the two have met, and only while it is in play
+    /// (`Options::exec@007188c0` :1112 to :1116). A technology
+    /// line's cycles the buildings of its type.
+    pub(crate) fn score_click(&mut self, of: crate::frame::score::Spot) {
+        use crate::frame::score::Spot;
         let me = self.input.player;
-        let met = &self.world.runner.sim().leaders.treaties;
-        let met = met
-            .get(usize::from(me))
-            .and_then(|r| r.get(usize::from(whom)));
-        if whom != me && met.is_some_and(|t| t & 1 != 0) {
-            self.direct_diplo(whom);
+        match of {
+            Spot::Leader(whom) => {
+                let leaders = &self.world.runner.sim().leaders;
+                let met = leaders.treaties.get(usize::from(me));
+                let met = met.and_then(|r| r.get(whom)).is_some_and(|t| t & 1 != 0);
+                let beaten = leaders.defeated.get(whom).copied().unwrap_or(false);
+                if whom != usize::from(me) && met && !beaten {
+                    self.direct_diplo(whom as u8);
+                }
+            }
+            Spot::Upgrades(ty) => {
+                let ty = ty.map_or(-1, |t| t as i32 + rondata::load::BASE_BUILDTYPES);
+                self.input.exec_no_option();
+                self.cycle_buildtype(crate::playfeel::OPTION_CYCLE_BUILDTYPE, ty);
+            }
         }
     }
 
@@ -196,7 +209,7 @@ impl App {
         true
     }
 
-    fn play_hot(&mut self, sound: &str) {
+    pub(crate) fn play_hot(&mut self, sound: &str) {
         if let Some(a) = &mut self.audio {
             a.play_key(sound);
         }
