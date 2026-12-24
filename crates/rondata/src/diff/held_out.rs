@@ -21376,6 +21376,51 @@ pub(crate) mod tests {
         );
     }
 
+    /// **Row 2039's `eject_all` writes −1 over its building group's `form`**
+    /// (item 5628, `docs/RECGAME.md` §253): on 10,100 who 0's building 2000
+    /// takes pool slot 7, whose last group had `form` 0. Every line of
+    /// run2952's ranges to 10,350: red without the write on 10,101 to
+    /// 10,220, `form` 0 for −1.
+    #[test]
+    fn row_2039_s_eject_all_writes_its_group_s_form_on_run2952_s_ranges() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let home = std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default());
+        let (Some(rcx), _) = paths(&super::super::held_fortieth::FORTIETH, 7) else {
+            eprintln!("skipping: row 2039's recording is missing");
+            return;
+        };
+        let Some(ranges) =
+            crate::testenv::experiment(&home.join("ron-golden/run2952/map-20"), "rontrace.ranges")
+        else {
+            eprintln!("skipping: run2952's ranges record is missing");
+            return;
+        };
+        let mut said = Vec::new();
+        let window = crate::checksum::playback::Window {
+            lo: 10_097,
+            hi: 10_350,
+            record: None,
+            all: false,
+        };
+        let differing = crate::checksum::playback::print_ranges(
+            inst.root(),
+            &rcx,
+            &ranges,
+            &window,
+            &mut |line| said.push(line),
+        )
+        .expect("the window is walked");
+        assert_eq!(differing, 0, "{said:#?}");
+        assert!(
+            !said
+                .iter()
+                .any(|l| l.contains("holds no set") || l.contains("overflowed")),
+            "a state of the window has no set"
+        );
+    }
+
     /// **Row 2032's Merchant is drawn unpacked when its pack is dropped**
     /// (item 5621, `docs/RECGAME.md` §247): on 16,300 a halt kills who 0's
     /// `0/94`'s pack (`TypeIndex` 61) at 139 of 149, and the order after it
