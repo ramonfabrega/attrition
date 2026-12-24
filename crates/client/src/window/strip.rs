@@ -105,8 +105,40 @@ impl App {
                     .unwrap_or((pinned_screen().scaled_xs, pinned_screen().scaled_ys));
                 if frame::display_button(&self.world, &self.input, size) == Some(rect) {
                     self.toggle_bar();
+                } else {
+                    self.column_click(rect, size);
                 }
             }
+        }
+    }
+
+    /// **A left click on a button of the queue's column**
+    /// (`IFaceMainBase::on_button_clicked@008113a0`; item 5617, §141): the
+    /// feedback, then, if the seat sees the building, the building selected
+    /// where it is not already, a rival's too, and `OPTION_CENTER`. No order
+    /// is minted.
+    fn column_click(&mut self, rect: hud::Rect, size: (i32, i32)) {
+        let (who, prefs) = (self.input.player, self.input.prefs.prefs);
+        let sim = self.world.runner.sim();
+        let laid = frame::column::laid(sim, who, prefs, size.0);
+        let Some((e, _)) = laid.into_iter().find(|(_, r)| *r == rect) else {
+            return;
+        };
+        self.play_feedback();
+        let id = sim::observe::ObjId { who: e.who, o: e.o };
+        let scene = self.world.runner.scene(Some(who));
+        if !scene.buildings.iter().any(|b| b.id == id && b.seen) {
+            return;
+        }
+        // The option's common block clears what is armed; a group's clear
+        // shuts the page too (`Options::reset@0072c040`).
+        self.input.exec_no_option();
+        if !(self.input.building && self.input.selection.contains(&id)) {
+            self.input.page = None;
+            self.input.take(vec![id], true);
+        }
+        if !self.decided() {
+            self.centre_on_building(id);
         }
     }
 

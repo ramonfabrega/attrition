@@ -85,7 +85,7 @@ impl Act {
 }
 
 /// `what`'s `TypeIndex`, off the names' three tables.
-fn type_index(names: &crate::hud::Names, what: column::What) -> Option<i32> {
+pub(super) fn type_index(names: &crate::hud::Names, what: column::What) -> Option<i32> {
     let column::What::Type(t) = what else {
         return None;
     };
