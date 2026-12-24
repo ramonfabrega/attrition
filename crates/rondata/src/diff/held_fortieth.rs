@@ -2390,7 +2390,7 @@ pub(crate) mod tests {
             return;
         };
         let loaded = crate::load::load(&inst).unwrap();
-        for k in 0..2 {
+        for (k, row) in FORTIETH_ROWS.iter().enumerate().take(2) {
             let Some(rec) = file(k) else { continue };
             let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
             let seen = |s: &sim::Sim| -> Vec<bool> {
@@ -2407,7 +2407,6 @@ pub(crate) mod tests {
                     })
                     .collect()
             };
-            let row = FORTIETH_ROWS[k];
             assert_eq!(seen(&built.sim), [false; 8], "row {row}: state 0");
             built.sim.command().tick();
             assert_eq!(seen(&built.sim), [true; 8], "row {row}: state 1");
