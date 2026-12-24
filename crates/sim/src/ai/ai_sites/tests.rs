@@ -720,10 +720,9 @@ fn a_site_is_weighed_by_the_leader_s_target_alone() {
     let mut near = sim.clone();
     near.world
         .set_owner(Cell::new(17, 16), Owner::Player(2), Owner::None);
-    assert_ne!(
-        hunts(&near, 2),
-        hunts(&near, 0),
-        "the target's ground beside the site, and another rival's"
+    assert!(
+        hunts(&near, 2) > hunts(&near, 0),
+        "the target's ground beside the site draws, another rival's does not"
     );
     for (who, x, y) in [(1, 4, 4), (1, 28, 4), (2, 4, 28)] {
         let pos = Pos::new(x * UNITS_PER_CELL, y * UNITS_PER_CELL);

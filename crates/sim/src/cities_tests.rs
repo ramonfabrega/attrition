@@ -2163,6 +2163,7 @@ fn a_capital_is_ever_seen_by_the_leader_who_hunts_its_owner() {
     let off = (1000..)
         .find(|f| sim.buildings[b].phase(*f) % 200 == 77)
         .unwrap();
+    sim.frame = off;
     let seen = |sim: &Sim, style: i32, capital: bool, beaten: bool| {
         let mut s = sim.clone();
         s.ai.lobby.team_style = style;
