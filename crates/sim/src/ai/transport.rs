@@ -1521,17 +1521,7 @@ impl Sim {
     /// group of units, the console's command: the group's `form` to −1, then each
     /// member last first ([`Sim::boat_eject_all`]).
     pub fn group_action_eject_all(&mut self, g: &crate::groups::group::Group) {
-        let f = self.frame;
         if let Some(st) = self.gstate_mut(g) {
-            if std::env::var_os("RON_PROBE_5628").is_some() {
-                eprintln!(
-                    "PROBE5628 {:?} f{f} who{} units slot{:?} form {}",
-                    std::thread::current().name(),
-                    g.who,
-                    st.pool,
-                    st.form
-                );
-            }
             st.form = -1;
         }
         for &u in g.list.iter().rev() {
