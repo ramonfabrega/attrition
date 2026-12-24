@@ -14582,18 +14582,38 @@ spot, kind 0, runs from it to the edge, a face high. A defeated leader's line as
 gives `data_size`'s face, and no line through it. A left click is page 0's: on a met leader **in play**, its negotiation
 (`Options::exec@007188c0` :1112 to :1116).
 
-**Page 6, groups, is run and not drawn.** `CONTROL GROUPS`, then the seat's eighteen keys, 1 to 9, 0, then F1 to F8: an
-empty digit key is `Empty (1)`, an empty F key has no line, a stored view has one of its own. A kept group is its slot's
-name and its key, `1st Cavalry (1)`, `Khotan Siege Factory (5)`, `Napata (F1)`. The text ends 25 px short of the edge, the
-picture (`first_group_icon`, 20 square, 21 px down its sheet a number) 3 px short, and the spot, kind 1, is the
-picture's height. **The name and the number are the slot's own words** (`+0x9e0`, `+0x9f4`), written by
-`HotKeyGroupOut::update_name@007152f0` when the key is set, a member dies, a trainee joins or a city is renamed, and
-`HotKeySlot` carries neither: that writer is the page's work, a building's arm short and a unit's a count by class.
-A left click is the key itself pressed, with shift if shift is held; a right click the same with ctrl.
+**Page 6, groups** (item 5604). `CONTROL GROUPS`, then the seat's eighteen keys, 1 to 9, 0, then F1 to F8: an
+empty digit key is `Empty (1)`, an empty F key has no line, a stored view is `Camera` (no packet's). A kept group is its
+slot's name and its key, `1st Cavalry (1)`, `Khotan Siege Factory (5)`, `Napata (F1)`; one whose name is empty is its
+one member's type, `Buildings` or `Units`. The text ends 25 px short of the edge, the picture (`first_group_icon`, 20
+square, 21 px down its sheet a number) 3 px short, and the spot, kind 1, is the picture's height, 2 px over the line's. The sheet is blank at
+17 to 19, an empty key's picture, a view's and a building's, so only a group of units shows one.
+
+**The name and the number are the slot's own words** (`+0x9e0`, `+0x9f4`), which `HotKeyGroupOut::update_name@007152f0`
+writes, for the console's own slots alone. *Buildings*, picture 19: the city's name if the living members stand in one city
+that is in the game, then the type's name, or `Buildings` for two types; a city's own building has no type's name after a
+one-city name. *Units*: an ordinal, the key's (0 is `10th`, F1 `11th`), and a word by `CAT` counted over the living
+captains, a loaded transport's first passenger in its place (an Aircraft Carrier's not): Infantry, Cavalry, Armor,
+Artillery, Support, Support, Fleet, Fleet, Air Force. The most common names it, the lowest on a tie. A second at least half
+as many makes infantry or cavalry an `Army`, or an `Expeditionary Force` if any member is a ship; armor and artillery
+take that name for a ship alone, never for a second. The picture goes by a second count, of the type's class
+(`frame::group_page::class`).
+
+**When it is written**: the key set, a member's death, a trainee joined, a member replaced (**before** the swap), a city
+renamed. Ours works it out at the draw. On the 264 kept slots of 219 packets the stored words are what the function
+writes on the packet, 0 parting, so the two agree wherever the archive looks. They would part after a type changed in
+place, a passenger boarded or a city taken, until the original's next write (5604a). The ordinal cannot part: it is the key's.
+
+A left click is the key itself pressed, with shift if shift is held. A right click is the key with ctrl, **or with shift
+in ctrl's place**, so shift and a right click recalls and stores nothing. **Both add the slot to `0x30` or `0x66`, not
+the key**: right for leader 0 and some other key for a later seat, where ours presses none (5604b).
 
 What stands behind each: page 7's rows and corners are ours' own rule on the 219 packets; page 5's corners are too, and
 its counts are ours' own games' on run1164, run1575 and run2365 (`driven::grid`), and on run2266 once, a replay of 8,889
-frames too long to pin. Page 7's words are ours' own game's on run1164 and run2365.
+frames too long to pin. Page 7's words are ours' own game's on run1164 and run2365. Page 6's names and pictures are ours' rule on the 264
+slots, on one unit of each of the 364 types and on 900 groups laid by poking a packet's slot (`tools/recomp/group_names.py`), its lines,
+corners and spots on the 219 packets, and its words ours' own game's on run1164, run1575 and run2365. Read alone:
+`Buildings`, `Camera` and the empty name's three words.
 
 ### 137.5 What is not established
 
@@ -14603,7 +14623,10 @@ frames too long to pin. Page 7's words are ours' own game's on run1164 and run23
 - §137.6's arms no packet enters, listed there.
 - Page 7's pointer is not drawn on half the phase while a leader's offer stands (`any_offer` 1), and a snail stands left
   of it in a multiplayer game: read, and neither is built, there or on page 0.
-- Page 6's stored view, and a group of one whose slot has no name: no packet holds either.
+- Page 6's stored view, a group of two types of building and a group whose slot has no name: no packet holds one.
+- Page 6's name after a type changed in place, a passenger boarded or a city taken: the original's stays the older one
+  until its next write, and ours is the new one at once (5604a).
+- Page 6's click on a seat past the first presses a key by the slot's number, not the key's, and ours none (5604b).
 - No photograph holds a page past 1.
 - The blink of a building under attack, and a transport's first figure: read, and no packet of §137.2 is known to hold
   either. The first is on run1857b's rows, which no stage of ours plays.

@@ -23,6 +23,7 @@ pub mod banner;
 pub mod buttons;
 pub mod caps;
 pub mod column;
+pub mod group_page;
 pub mod left;
 pub mod library;
 pub mod market;
@@ -2060,6 +2061,7 @@ pub fn score_lines(
                 pages::market(&sim.market_page(who), &names.builds, coinage)
             }
             pages::LIBRARY => pages::library(&sim.library_page(who), &world.names.builds),
+            group_page::GROUPS => group_page::groups(sim, who, &world.names),
             pages::TECHNOLOGY => pages::technology(&sim.upgrades_open(who), &world.names.builds),
             pages::DIPLOMACY => {
                 let leaders = score::leaders(sim, who, nations);

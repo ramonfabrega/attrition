@@ -88,7 +88,7 @@ fn the_page_is_the_original_s_on_every_packet() {
                     Item::Text(x, y, s) => Row::Text(*x, *y, s.clone()),
                     Item::Letter(x, y, w, c, _) => Row::Letter(*x, *y, *w, c.to_string()),
                     Item::Glow(x, ..) => Row::Glow(WIDTH - x),
-                    Item::Pointer(..) | Item::Strike(..) => continue,
+                    Item::Pointer(..) | Item::Strike(..) | Item::Picture(..) => continue,
                 });
             }
             let Some((Spot::Leader(who), (x0, y0, x1, y1))) = line.spot else {
