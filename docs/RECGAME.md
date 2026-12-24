@@ -20127,8 +20127,8 @@ Caravan is homed on the nearest city that can pair, so its far city is rarely th
 
 **A tie is the home's**, by the same `jge`: ours gave a Caravan midway the far city as its near end.
 
-- Tests: `a_route_begun_beside_its_far_city_marks_that_city_with_its_own_index`, `a_caravan_midway_starts_its_road_at_the_home` and
-  `an_ally_s_near_city_is_read_in_the_home_owner_s_list` (sim);
+- Tests: `a_route_begun_beside_its_far_city_marks_that_city_with_its_own_index`, `a_caravan_midway_starts_its_road_at_the_home`,
+  `an_ally_s_near_city_is_read_in_the_home_owner_s_list`, `the_home_owner_s_building_of_that_number_stands_for_the_ally_s_city` (sim);
   `row_2036_s_far_city_is_marked_with_its_own_index_on_run2950_s_ranges` (rondata), 0 ranges apart on 19,878 to 20,131.
 
 **Not established.** The row's case, one owner, is diff-backed. The ally's far city and the tie are read off the listing alone. A number the
