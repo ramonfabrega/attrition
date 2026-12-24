@@ -12518,13 +12518,15 @@ fn a_trade_sent_to_a_building_that_is_no_finished_city_is_refused() {
 
 /// A route's first call for a Caravan at `van`, its home a city of
 /// `owners.0` at `home`, its far end a city of `owners.1` at `far`; the two
-/// leaders are allied, and no table asks Trade of them. Answers the simulation, the Caravan, its
-/// slot and the two cities.
+/// leaders are allied, and no table asks Trade of them. `between` runs
+/// after the home stands and before the far city, whose number it moves.
+/// Answers the simulation, the Caravan, its slot and the two cities.
 fn trade_first_call(
     owners: (Player, Player),
     home: (i32, i32),
     far: (i32, i32),
     van: (i32, i32),
+    between: impl FnOnce(&mut Sim, &Types),
 ) -> (Sim, usize, usize, (usize, usize)) {
     let mut w = World::new(40, 40);
     w.fill_region(Terrain::Land, Cell::new(0, 0), Cell::new(39, 39));
@@ -12538,6 +12540,7 @@ fn trade_first_call(
         tech.epoch[tech::Line::Civic as usize] = 2;
     }
     let (_, home) = city_at(&mut sim, &t, owners.0, home.0, home.1);
+    between(&mut sim, &t);
     let (_, far) = city_at(&mut sim, &t, owners.1, far.0, far.1);
     let ty = sim.add_unit_type(citizen_type(t.village));
     let u = spawn(&mut sim, owners.0, ty, tile_pos(van.0, van.1));
@@ -12548,7 +12551,7 @@ fn trade_first_call(
     sim.add_trade_order(u, home, end, orders::QueuePos::New, true);
     sim.do_trade(u);
     let slot = &sim.economy.caravans[owners.0 as usize].slots[v];
-    assert!(slot.linked, "the pair is linked");
+    assert!(slot.linked_at > 0, "the pair is linked");
     assert!(!slot.making_road, "the road is laid in the one call");
     (sim, u, v, (home, far))
 }
@@ -12569,7 +12572,8 @@ fn trade_order_of(sim: &Sim, u: usize) -> orders::TradeOrder {
 /// Caravan `0/29` on 19,881 is the first.
 #[test]
 fn a_route_begun_beside_its_far_city_marks_that_city_with_its_own_index() {
-    let (mut sim, u, _, (home, far)) = trade_first_call((1, 1), (10, 32), (50, 32), (46, 32));
+    let (mut sim, u, _, (home, far)) =
+        trade_first_call((1, 1), (10, 32), (50, 32), (46, 32), |_, _| ());
     let wealth = economy::Resource::Wealth as usize;
     let marks = |sim: &Sim, c: usize| sim.cities.cities[c].traded_with;
     assert_eq!((home, far), (0, 1), "the far city is leader 1's second");
@@ -12595,7 +12599,8 @@ fn a_route_begun_beside_its_far_city_marks_that_city_with_its_own_index() {
 /// change places only when the far city is strictly nearer.
 #[test]
 fn a_caravan_midway_starts_its_road_at_the_home() {
-    let (sim, _, v, (home, far)) = trade_first_call((1, 1), (10, 32), (50, 32), (30, 32));
+    let (sim, _, v, (home, far)) =
+        trade_first_call((1, 1), (10, 32), (50, 32), (30, 32), |_, _| ());
     let slot = &sim.economy.caravans[1].slots[v];
     assert_eq!((slot.city_a, slot.city_b), (Some(home), Some(far)));
 }
@@ -12607,11 +12612,46 @@ fn a_caravan_midway_starts_its_road_at_the_home() {
 /// the Caravan has arrived nowhere.
 #[test]
 fn an_ally_s_near_city_is_read_in_the_home_owner_s_list() {
-    let (sim, u, _, (home, far)) = trade_first_call((1, 0), (10, 32), (50, 32), (46, 32));
+    let (sim, u, _, (home, far)) =
+        trade_first_call((1, 0), (10, 32), (50, 32), (46, 32), |_, _| ());
     let o = |c: usize| sim.buildings[sim.cities.cities[c].building].index;
     assert_eq!(o(home), o(far), "one number, two leaders");
     assert!(!trade_order_of(&sim, u).loaded, "it has not arrived");
     assert_eq!(sim.cities.cities[far].traded_with, [0; 8]);
+}
+
+/// **And that building is asked whether it is a finished city**
+/// (`5edec0`..`5edef1`): here the ally's far city is its leader's second
+/// building, and the home owner's second is a Market, a city no
+/// longer active, or a city that stands, which is then what is measured.
+#[test]
+fn the_home_owner_s_building_of_that_number_stands_for_the_ally_s_city() {
+    for (market, active) in [(true, true), (false, false), (false, true)] {
+        let van = (46, 32);
+        let (sim, u, v, (_, far)) = trade_first_call((1, 0), (10, 32), (50, 32), van, |sim, t| {
+            city_at(sim, t, 0, 72, 74);
+            let (ty, at) = if market {
+                (t.market, (18, 24))
+            } else {
+                (t.village, (28, 74))
+            };
+            let b = sim
+                .place_building(1, ty, tile_pos(at.0, at.1))
+                .unwrap_or_else(|e| panic!("the second building should place: {e:?}"));
+            finish(sim, b);
+            sim.buildings[b].active = active;
+        });
+        let number = sim.buildings[sim.cities.cities[far].building].index;
+        let b = sim.building_by_o(1, number).expect("the same number");
+        assert_eq!(sim.buildings[b].active, active);
+        let stands = !market && active;
+        let linked = sim.economy.caravans[1].slots[v].linked;
+        assert_eq!(linked, stands, "market {market}, active {active}");
+        if stands {
+            assert!(!trade_order_of(&sim, u).loaded, "it is far from that one");
+        }
+        assert_eq!(sim.cities.cities[far].traded_with, [0; 8]);
+    }
 }
 
 /// **A trader's right drag asks `Console::verify_trade@007c4fa0`** (item
