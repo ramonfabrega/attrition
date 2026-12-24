@@ -14727,8 +14727,8 @@ on 38 lists and 32 packets, and index order on 40 and 32. So `crates/sim` keeps 
 type in it. The queue's column (§118.6) goes by it too.
 
 What stands behind it: the words, a block's order and every corner on the 221 packets, from the original's own numbers
-(`the_wonders_page_is_the_original_s_on_every_packet`); the whole page off ours' own game on run1164, run1575 and run2365
-(`driven::grid`); the sites' order there and on the column's packets, compared as laid since this item, where a leader's
+(`the_wonders_page_is_the_original_s_on_every_packet`); the whole page off ours' own game on run1164 and run2365
+(`driven::grid`), and on run1936 and run1575 the heading alone; the sites' order there and on the column's packets, compared as laid since this item, where a leader's
 sites were once compared as a set.
 
 **Not established**: a rolled leader the seat has not met, with a block, is in no packet, so its name is a reading. A
