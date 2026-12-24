@@ -171,5 +171,50 @@ class EachTakeIsCompressedAsItIsFiled(unittest.TestCase):
         self.assertEqual(logs, {})
 
 
+
+class TheBatteryTakes(unittest.TestCase):
+    """`battery_takes.sh` over stand-ins for every tool it calls, a HOME of
+    its own under it. A battery's rows may be minted by two items (5607's
+    2032 and 2033 beside 5594's other six), so a pair may carry its stem."""
+
+    def chain(self, *pairs, files=()):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name in ('tools/gamelog', 'out', 'ron-golden/recordings'):
+                (root / name).mkdir(parents=True)
+            shutil.copy(TOOLS / 'battery_takes.sh', root / 'tools/battery_takes.sh')
+            for name, body in (('away.sh', 'print 9999'), ('waitrun.sh', 'exit 0'),
+                               ('viadriver.sh', f'rmdir "$TMPDIR"; print -r -- "$*" >> {root}/calls; print "log: /x.log"')):
+                (root / 'tools/gamelog' / name).write_text(body + '\n')
+            for name in ('gamelog/filerun.py', 'archive_compress.py'):
+                (root / 'tools' / name).write_text(
+                    f'import sys\nopen({str(root / "calls")!r}, "a").write(" ".join({[name]!r} + sys.argv[1:]) + "\\n")\n')
+            (root / 'out/tracer-defs').write_text('RON_CHECKSUMS\n')
+            for name in files:
+                (root / 'ron-golden/recordings' / name).write_text('')
+            done = subprocess.run(['zsh', str(root / 'tools/battery_takes.sh'), str(root / 'out'), 'item5594', 'heldout40', *pairs],
+                                  env=dict(os.environ, HOME=str(root), RON_INSTALL='/none', RON_FLOOR_GB='0'),
+                                  capture_output=True, text=True)
+            calls = (root / 'calls').read_text().splitlines() if (root / 'calls').exists() else []
+            return done.returncode, done.stdout + done.stderr, calls
+
+    def test_a_pair_s_own_stem_names_its_game_file_and_no_other_s(self):
+        files = ('item5594-row2031-24000.rcx', 'item5607-row2032-24000.rcx', 'item5594-row2034-24000.rcx')
+        code, said, calls = self.chain('2941:2031', '2942:2032:item5607', '2943:2034', files=files)
+        self.assertEqual(code, 0, said)
+        launched = [Path(c.split('--recording ')[1].split()[0]).name for c in calls if '--recording' in c]
+        self.assertEqual(launched, list(files))
+        # The run is filed under the call's tag stem whichever item minted it.
+        self.assertEqual([c for c in calls if c.startswith('gamelog/filerun.py')],
+                         [f'gamelog/filerun.py run{r} heldout40-row{row}-24000'
+                          for r, row in ((2941, 2031), (2942, 2032), (2943, 2034))])
+
+    def test_a_pair_it_cannot_read_stops_the_chain_before_the_first_launch(self):
+        for pair in ('2942', '2942:', '2942:2032:', ':2032', '2942:2032:item5607:x'):
+            code, said, calls = self.chain('2941:2031', pair, files=('item5594-row2031-24000.rcx',))
+            self.assertEqual((code, calls), (2, []), (pair, said))
+            self.assertIn(f'`{pair}`', said)
+
+
 if __name__ == '__main__':
     unittest.main()
