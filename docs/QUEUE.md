@@ -11,7 +11,7 @@ it by items (18 at 8 lines, the handoff 34). **A finding that names no
 score stays in its item's journal**: only the headline's frame, a floor, or a takes-chain books here.
 
 ## Where things stand
-*2026-12-24, the tranche off the pass of that morning (`commander` e8e380a1, Opus 5.6), fifteen landings so far.* **The fortieth joined the headline at its first leaf (5610): 323 of 328, five partings of a new battery and no regression.** Rows 2032 (5621), 2033, 2034 (5611) and 2036 (5626) are whole on their twelve lines, beside 2035 and 2038. Its open leaves: row 2037 on 8,950 (5627) and 2039 on 10,101 (5628, one field). What still parts beside them: run2866's file on 7,809 (5567). The readings' ledger is 25 open. **The client: 27 of 29 live areas of the strip and the bar are drawn, the queue's column (5617) and a site's button (5618) with them, and 1 takes the mouse unseen**, the mini library's toggle; the score list draws its 9 pages. No fidelity row moved. **Ramon has not played `Attrition.app`, which stands as built from 481b08811**: at their word that a game is done, `python3 tools/against_original.py --app-commit 481b08811`. The week read 65 % at 03:37 −05:00. *The next mint is 5629, the next run 2953.* **The headline is parity: 326 of 328 games agree on the twelve state checksums, 321 of 323 distinct, thirty-nine batteries closed and the fortieth 6 of 8, 2 as found, and ours ends every one of the 171 games the original closes** (DECISIONS 132 §10, 206 §4; which row closed which battery, at which item, is `docs/audit/2026-12-18-queue-history.md`). **What stands closed is `docs/TRACKS.md`, "What stands closed"** (DECISIONS 186 §6): the milestone, the rules track, the start track and the renderer's rows, each one's count on its line below. **The stop is 99 % of the window** (`docs/LOOP.md`, the roster; DECISIONS 121). **The blind list: open 54** (never 391 · residue 337); lower map first — closed. Pools: AI §417–§419; GOLDEN §195–§198; MAPGEN none; RECGAME §98–§256, §98 to §253 assigned; CLIENT_INPUT §45–§145, §45 to §142 assigned.
+*2026-12-24, the tranche off the pass of that morning (`commander` e8e380a1, Opus 5.6), eighteen landings so far.* **The fortieth joined the headline at its first leaf (5610): 323 of 328, five partings of a new battery and no regression.** Rows 2032 (5621), 2033, 2034 (5611), 2036 (5626) and 2039 (5628) are whole on their twelve lines, beside 2035 and 2038. Its one open leaf: row 2037 on 12,023 (5629). What still parts beside them: run2866's file on 7,809 (5567). The readings' ledger is 25 open. **The client: 27 of 29 live areas of the strip and the bar are drawn, the queue's column (5617) and a site's button (5618) with them, and 1 takes the mouse unseen**, the mini library's toggle; the score list draws its 9 pages. No fidelity row moved. **Ramon has not played `Attrition.app`, which stands as built from 481b08811**: at their word that a game is done, `python3 tools/against_original.py --app-commit 481b08811`. The week read 65 % at 03:37 −05:00. *The next mint is 5630, the next run 2954.* **The headline is parity: 327 of 328 games agree on the twelve state checksums, 322 of 323 distinct, thirty-nine batteries closed and the fortieth 7 of 8, 2 as found, and ours ends every one of the 171 games the original closes** (DECISIONS 132 §10, 206 §4; which row closed which battery, at which item, is `docs/audit/2026-12-18-queue-history.md`). **What stands closed is `docs/TRACKS.md`, "What stands closed"** (DECISIONS 186 §6): the milestone, the rules track, the start track and the renderer's rows, each one's count on its line below. **The stop is 99 % of the window** (`docs/LOOP.md`, the roster; DECISIONS 121). **The blind list: open 55** (never 392 · residue 337); lower map first — closed. Pools: AI §417–§419; GOLDEN §195–§198; MAPGEN none; RECGAME §98–§256, §98 to §254 assigned; CLIENT_INPUT §45–§145, §45 to §142 assigned.
 Scoreboard: EastIndies 1851/1850 w1850 · GreatLakes 1772/1772 w1850 · GreatSahara 1850/1850 w1850
 Long captures: every word whole · 2
 Second pair: every word whole · 2
@@ -27,12 +27,12 @@ Census: simulation backed 1460 of 3611 · port 751 · layout 709
 Third map: every word whole · 4
 Golden: every chapter closed · 130 closed
 Endpoint 24001: EastIndies 0 off, 0 unlinked · GreatLakes 0 off, 0 unlinked · GreatSahara 0 off, 0 unlinked
-Blind: never 391 · residue 337 · open 54
+Blind: never 392 · residue 337 · open 55
 Rubric: ported 750 · replaced by design 331 · open 560 of 3611 · lockstep bytes 78.1 % · ages held 8 of 8 · unit types seen 296 of 302
 Held-out: 9 of 9 whole · shortest 6147
-Parity: 326 of 328 whole · by games 321 of 323 · held out 318 of 320 · the sample whole
+Parity: 327 of 328 whole · by games 322 of 323 · held out 319 of 320 · the sample whole
 Parity held out, closed: first, second, third, fourth, fifth, sixth, seventh, eighth, ninth, tenth, eleventh, twelfth, thirteenth, fourteenth, fifteenth, sixteenth, seventeenth, eighteenth, nineteenth, twentieth, twenty-first, twenty-second, twenty-third, twenty-fourth, twenty-fifth, twenty-sixth, twenty-seventh, twenty-eighth, twenty-ninth, thirtieth, thirty-first, thirty-second, thirty-third, thirty-fourth, thirty-fifth, thirty-sixth, thirty-seventh, thirty-eighth, thirty-ninth · 312 of 312 whole · lines 2453 of 3744 as found, 3744 now · reach 72 % of states as found, 100 % now
-Parity held out, fortieth: 6 of 8 whole · 8 taken · lines 51 of 96 as found, 85 now · first partings 9308 21762 0 whole 15441 3181 whole 9159 as found, whole whole whole whole whole 8950 whole 10101 now · reach 61 % of states as found, 89 % now · reach in the first 6,001 states 81 % as found, 100 % now
+Parity held out, fortieth: 7 of 8 whole · 8 taken · lines 51 of 96 as found, 86 now · first partings 9308 21762 0 whole 15441 3181 whole 9159 as found, whole whole whole whole whole 12023 whole whole now · reach 61 % of states as found, 92 % now · reach in the first 6,001 states 81 % as found, 100 % now
 Game end: 171 of 171 closed games end on the original's tick
 Value sweep: 161 of 168 lobbies whole to state 254 as found, 168 now · 168 of 170 taken, 2 refused, 1 left out
 Structure: flat 11 · test-tails 0k · sweep-lines 17.5k · names 15 · fields 22 · largest 3757
@@ -45,7 +45,7 @@ Play: 31 of 32 rows held by a test
 Recording: 50 of 50 round-tripped · the original plays ours: GreatLakes 24,000 of 24,000 frames in lockstep (run1560) · with a person's orders (move_to, queue_up, build): 24,000 of 24,000 frames in lockstep, 299 records whole, each order's effect equal on both sides (run1561, run1561a) · right presses: 300 of 300 frames, each effect equal (run1568) · a box: 300 of 300 (run1569) · an attack: 6,900 of 6,900 frames, 210 records whole, the blow's hits equal (run1571) · a follow: 6,900 of 6,900 (run1573) · a gather point: 7,000 of 7,000 frames, 300 records whole (run1598) · a chat: 7,000 of 7,000 (run1599) · a pause: 7,000 of 7,000 draws, 300 of 300 records whole (run1601) · sell and buy: 7,000 of 7,000 draws, 300 of 300 records whole (run1604) · a city's gather: 7,000 of 7,000, 300 of 300 (run1605) · an unqueue: 7,000 of 7,000, 300 of 300, the capital's queue equal (run1606) · a repeated group: 7,000 of 7,000, 300 of 300 (run1607) · a city's rename: 7,000 of 7,000, 300 of 300 (run1609) · a hot key: 7,000 of 7,000, 300 of 300, slot 0's group 1 equal before and after (run1610, run1611) · a garrison: draws 7,000 of 7,000, the Citizen inside `0/2000` on 6767 on both sides, 300 of 300 records (run1613; 4277) · a buildmask: draws 7,000 of 7,000, the capital's mask and re-queue equal, 300 of 300 records (run1614; 4277) · a come_out: 7,000 of 7,000 frames, 300 of 300 records, the Citizen's exit equal on 6781 (run1616) · a stance: 7,000 of 7,000, 300 of 300 (run1617) · the console's ai off: 7,000 of 7,000, 300 of 300, slot 1's Citizens' retarget equal on 6982 (run1618) · a disband: draws 7,000 of 7,000, 300 of 300 records, the corpse equal (run1623) · an auto-explore: draws 7,500 of 7,500, 700 of 700 records whole, the Scout's path equal from 6819 (run1627) · the picks (follow, gather, attack): 7,500 of 7,500, 700 of 700, each effect equal (run1656) · the picks' other arms (the Move pick's ground order, the guard, the ground `ATTACK_TO`, `BUILD_AT` on a Farm site): 7,500 of 7,500, 700 of 700, 40 of 40 effects (run1663) · a minted `set_transport`: 7,500 of 7,500, 700 of 700, no effect at level 0 on both sides (run1668) · a repair after an attack: 8,500 of 8,500, each effect equal (run1679)
 Checksum: instrument 15 of 15 lines (run1562 f91) · state 9 of 12 lines, 425,499 of 425,499 bytes · packets 107 of 208 · lines 1,053 of 1,053
 
-**Opener: the tranche (`commander`), off the pass of 2026-12-24.** The note is `~/Library/Caches/attrition/handover/opener-commander-1237.md`; the record is `docs/audit/2026-12-24-fable-pass-forty-sixth.md` and the decisions entry 213. **`Attrition.app` stays as built from 481b08811** until Ramon says to rebuild or that a game is done. The next mint is 5629, the next run 2953.
+**Opener: the tranche (`commander`), off the pass of 2026-12-24.** The note is `~/Library/Caches/attrition/handover/opener-commander-1237.md`; the record is `docs/audit/2026-12-24-fable-pass-forty-sixth.md` and the decisions entry 213. **`Attrition.app` stays as built from 481b08811** until Ramon says to rebuild or that a game is done. The next mint is 5630, the next run 2954.
 
 ## The queue
 
@@ -53,7 +53,7 @@ In dependency order; **the roster is Ramon's** (DECISIONS 116, 128 §4). An item
 parenthesis: a `structure` item (`docs/STRUCTURE.md` §1), a `render` item (`docs/RENDERER.md` §6), a `start` item
 (`docs/START.md` §5), an `input` item (`docs/CLIENT_INPUT.md`) or a rules item, and **whole** or scoped, which is what its
 lane's gate reads (DECISIONS 133 §2). A residue or chapter item books only when another track's frame needs one.
-**The lanes** (the standing rules are `docs/LOOP.md`, "The lanes" and "The chain"; this line's retired clauses are `docs/audit/2026-11-09-loop-retired-clauses.md`): **out: 5622, 5627 and 5628 (parity), 5524 (client).** Parity's seats take 5567, 5623, 5615, 5616, 5574, 5580 and 5597; the client's drafts are spent, and the next pass mints. Six more are drafted (the record, "Drafted, unminted"). **The capture lane is up and a row's item may take**; a stall before the window is sampled before it is relaunched (`docs/ORACLE.md`). **A booking is `book.py --message`, which makes the commit** (DECISIONS 209 §5). **A fidelity item strikes ledger rows and leaves its row's state to the pass** (DECISIONS 206 §3). The fifth seat, the gate lane's, stands empty with no item, Ramon's (DECISIONS 198 §6).
+**The lanes** (the standing rules are `docs/LOOP.md`, "The lanes" and "The chain"; this line's retired clauses are `docs/audit/2026-11-09-loop-retired-clauses.md`): **out: 5622 and 5629 (parity).** Parity's seats take 5567, 5623, 5615, 5616, 5574, 5580 and 5597; the client's drafts are spent, and the next pass mints. Six more are drafted (the record, "Drafted, unminted"). **The capture lane is up and a row's item may take**; a stall before the window is sampled before it is relaunched (`docs/ORACLE.md`). **A booking is `book.py --message`, which makes the commit** (DECISIONS 209 §5). **A fidelity item strikes ledger rows and leaves its row's state to the pass** (DECISIONS 206 §3). The fifth seat, the gate lane's, stands empty with no item, Ramon's (DECISIONS 198 §6).
 
 5622. **Parity held out, forty-first: the hidden map, team style 7, a person's orders at difficulty 3 and up, and a World
 Government researcher** (a rules item, whole; RECGAME §248; a parity seat). The successor the fortieth owes. No declared game
@@ -71,20 +71,6 @@ Then `score_recording <install> <rcx> <take>` on two games of the survey under `
 `recordings/s769-24000.rcx` with `takes/s769/map-22`, and `recordings/s586-24000.rcx` with `takes/s586/map-20`. That this is
 why they part is an inference. Its count is the ledger, one row struck ("the ally mask's gate"), and the first partings of
 s769, 1,251, and s586, 5,901, both `goods` and `leaders` → the next.
-
-5627. **A walker in a group whose path is laid again ends it on its order's own point in ours, and on the point of the path before in
-the original** (a rules item, scoped; RECGAME §250; a parity seat; row 2037's next word). Run2951's ranges, 8,946 to 9,200. 8,949
-is whole. On 8,950 one point of one path parts, on `units` alone: `3/52` (type 137, an `ATRIFLE`, at (63653, 20356), order type 21),
-`path[0]` ours (54744, 25224), the original's (54758, 25241). Ours is the order's `x, y`; the original's is what `path[0]` held on
-both sides on 8,948, before the path was emptied on 8,949. The second point, (60387, 25235), and every other move are alike, and
-nothing else parts to 9,199. By run2934's sums the other lines stand to 12,023. Its count is row 2037's first parting, 8,950 → the next.
-
-5628. **A group's slot taken again for one building keeps the old group's `form` in ours, and holds -1 in the original** (a rules item,
-scoped; RECGAME §253; a parity seat; row 2039's next word). Run2952's ranges, 10,097 to 10,351. 10,100 is whole on `groups`. On
-10,101 record 7 parts by one field, `form`, ours 0, the original's -1. On that frame both sides alike take the slot again: `stamp`
-9,700 → 10,100, `buildings` 0 → 1, `list[0]` 78 → 2000, and its place, angle, speeds and offsets to 0. The field stands apart for 120
-states and agrees again from 10,221. The other eleven lines are whole to the close on 11,039 (item 5614). Its count is row 2039's
-first parting, 10,101 → whole.
 
 5567. **The human's file: a computer drops its grudge and offers the person a treaty** (a rules item, scoped; RECGAME §221; a
 parity seat). `leaders` alone on 7,809 of run2866's file (run2889's ranges, 7,805 to 8,059): on 7,808 slot 3's pass clears
@@ -136,13 +122,12 @@ prints "skipping" and passes on every gate. The pass moved items 5568's and 5570
 is the lister: each such test, its variable, and whether its table is on disk. Its count is the tests that skip, as listed
 → 0, a table that is not on disk named.
 
-5524. **F40: View Playback replays the game just played** (an input item, scoped; a client seat; `window/modal.rs`). The
-original's button sets a quit that runs the playback of the
-file just recorded, or over a playback that file again; ours refuses it by name (`Act::NoViewer`, `endwin.rs`). The smallest
-step: the button replays the recording from frame 0 through the pump with order mints off, held by the live game against its
-own playback, state for state, red on one perturbed package. With it 5497b, the game menu's and the diplomacy screen's buttons
-act on the release. The viewer is where the ledger's A-16 fires: another seat's member taken into an empty select group
-switches the console's seat. Its count is F40 off Missing at a pass, and the ledger, 1 → 0.
+5629. **A computer's group of 17 is sent to one place in ours and to another 180 off it in the original, facing another way** (a rules
+item, scoped; RECGAME §254; a parity seat; row 2037's next word). Run2953's ranges, 12,019 to 12,273. 12,022 is whole. On 12,023
+both sides give `groups` record 71, slot 1's, one new order (`order_num` 8 → 9, `num` 14 → 17, the list alike), and its goal parts:
+`ox, oy` ours (27137, 39407), the original's (27316, 39367); `o_dist` 250 | 240; `o_angle` -490012672 | 186843136. The members'
+offsets, places and paths part with it, 17 units on `units` and `guys`, and one unit's cells on `world`; no other record does. The
+other lines follow from 12,026. Its count is row 2037's first parting, 12,023 → the next.
 
 ## Direct branch handoff
 
