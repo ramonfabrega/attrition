@@ -21331,6 +21331,51 @@ pub(crate) mod tests {
         );
     }
 
+    /// **Row 2039's Submarine keeps the flags its Heavy Fireship was born
+    /// with** (item 5614, `docs/RECGAME.md` §252): who 2's `2/52`, `TypeIndex`
+    /// 337 to 338 on 9,159, `flags` 9. Every line of run2947's ranges to
+    /// 9,408: red with the detector's bit read off the type, at 73, and
+    /// `seen3` round the ship from 9,234.
+    #[test]
+    fn row_2039_s_upgraded_submarine_is_no_detector_on_run2947_s_ranges() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let home = std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default());
+        let (Some(rcx), _) = paths(&super::super::held_fortieth::FORTIETH, 7) else {
+            eprintln!("skipping: row 2039's recording is missing");
+            return;
+        };
+        let Some(ranges) =
+            crate::testenv::experiment(&home.join("ron-golden/run2947/map-20"), "rontrace.ranges")
+        else {
+            eprintln!("skipping: run2947's ranges record is missing");
+            return;
+        };
+        let mut said = Vec::new();
+        let window = crate::checksum::playback::Window {
+            lo: 9_157,
+            hi: 9_408,
+            record: None,
+            all: false,
+        };
+        let differing = crate::checksum::playback::print_ranges(
+            inst.root(),
+            &rcx,
+            &ranges,
+            &window,
+            &mut |line| said.push(line),
+        )
+        .expect("the window is walked");
+        assert_eq!(differing, 0, "{said:#?}");
+        assert!(
+            !said
+                .iter()
+                .any(|l| l.contains("holds no set") || l.contains("overflowed")),
+            "a state of the window has no set"
+        );
+    }
+
     /// **Row 2032's Merchant is drawn unpacked when its pack is dropped**
     /// (item 5621, `docs/RECGAME.md` §247): on 16,300 a halt kills who 0's
     /// `0/94`'s pack (`TypeIndex` 61) at 139 of 149, and the order after it

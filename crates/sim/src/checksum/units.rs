@@ -368,15 +368,11 @@ impl Sim {
     /// raises it with `0x10`, `Unit::work@0060d180:276` drops it; item
     /// 4218: unit 0 read 0x41 ours, 0x49 theirs on the minted game's
     /// frames 1 to 30 without it), `0x10` [`crate::Unit::cant_reach`], and
-    /// `0x40`, which `Object::init@00647750:39` sets when the type's
-    /// `objmask` carries `0x2000000` — [`crate::combat::mask::DETECT`], the
-    /// type's `obj_masks` (`docs/CHECKSUM.md` §17). The attack latch is
-    /// `0x80` (window A, state 9416).
-    fn unit_flags_byte(&self, u: usize) -> u8 {
+    /// `0x40`, the detector's, [`crate::Sim::unit_detects`]. The attack
+    /// latch is `0x80` (window A, state 9416).
+    pub(crate) fn unit_flags_byte(&self, u: usize) -> u8 {
         let un = &self.units[u];
-        let detect = un.ty.is_some_and(|t| {
-            self.tables.unit_types[t].combat.obj_masks & crate::combat::mask::DETECT != 0
-        });
+        let detect = self.unit_detects(u);
         1 | if un.idle_latch { 0x08 } else { 0 }
             | if un.cant_reach { 0x10 } else { 0 }
             | if detect { 0x40 } else { 0 }

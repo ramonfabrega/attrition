@@ -660,6 +660,12 @@ pub struct Unit {
     /// journey has its deposit counted within eight frames rather than at
     /// the next 512-frame refresh.
     pub idle_latch: bool,
+    /// **`flags & 0x40` of a unit whose type has changed** since its birth
+    /// (item 5614, `docs/RECGAME.md` §252): `Object::init@00647750:39` alone
+    /// raises the bit, off the birth type's `DETECT`, and
+    /// `Unit::set_type@00612fa0` leaves it. `None` while the type is the
+    /// birth's; read through [`crate::Sim::unit_detects`].
+    pub detects_from_birth: Option<bool>,
     /// **`ObjectData::visible` (`+0x40`)** — the byte of players this
     /// object has made itself visible to *by attacking them*, one bit per
     /// `who`. `docs/VISION.md` §7.
@@ -1231,6 +1237,7 @@ impl Unit {
             good_obj: -1,
             gather_here: false,
             idle_latch: false,
+            detects_from_birth: None,
             // `Object::init@00647750:25` zeroes `visible` and
             // `launch_frames` together as one short.
             visible: 0,

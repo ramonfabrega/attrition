@@ -152,8 +152,12 @@ impl UnitSetTypeView for SimSetType<'_> {
         let (u, rec) = (self.u, self.rec);
         let damage = self.sim.units[u].max_health - self.sim.units[u].health;
         let hits = self.sim.own_hits(u, rec);
+        // `flags & 0x40` is the birth's: no step of `Unit::set_type@00612fa0`
+        // writes the byte (item 5614).
+        let detects = self.sim.unit_detects(u);
         {
             let unit = &mut self.sim.units[u];
+            unit.detects_from_birth = Some(detects);
             unit.ty = Some(rec);
             unit.max_health = hits;
             unit.health = (hits - damage).max(1);
