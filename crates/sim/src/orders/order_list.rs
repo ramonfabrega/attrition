@@ -279,6 +279,17 @@ impl Sim {
         self.kill_order(u, false);
     }
 
+    pub(crate) fn probe_5621(&self, u: usize, what: &str) {
+        let x = &self.units[u];
+        if x.index == 94 && x.owner == 0 && std::env::var_os("RON_5621").is_some()
+            && (16_295..=16_312).contains(&self.frame)
+        {
+            let orders: Vec<_> = x.orders.iter().map(|o| format!("{:?}", o.body).chars().take(70).collect::<String>()).collect();
+            eprintln!("P5621 tick {} {what} packed {} spell_time {} pieces {:?} orders {orders:?}\n{}", self.frame, x.combat.packed, x.spell_time,
+                x.guys.iter().map(|g| g.gpiece).collect::<Vec<_>>(), std::backtrace::Backtrace::force_capture());
+        }
+    }
+
     /// A different order object now heads `u`'s list ([`Unit::head_serial`]).
     pub(crate) fn new_head(&mut self, u: usize) {
         let h = &mut self.units[u].head_serial;
@@ -295,6 +306,7 @@ impl Sim {
         let Some(order) = self.units[u].orders.front().copied() else {
             return;
         };
+        self.probe_5621(u, "kill");
         // Before the teardown: a dying **move** carries the mirror its
         // formation was laid out with, and the group's leader hands it back
         // (`docs/GROUPS.md` §6.3). This is the write that makes a group's
