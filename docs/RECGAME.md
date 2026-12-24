@@ -20048,6 +20048,9 @@ the point**; a unit within the range of its body is kept while none covers it, t
 takes the players' arrays by number. Ours had the cell walk where only "is anyone there" is asked (item 3782), and looked for the gather point's unit
 down the array. Both go through `Sim::walk_unit_radius` now.
 
+**Row 2037 moves with it**: its first parting, `world` on 3,181 (item 5613's leaf), is gone, `world` agrees to 12,023, and the row parts first
+on 8,950, `units` alone. The other lines stand. The other 220 scored games' tests are green on their pins.
+
 - Tests: `a_point_under_two_bodies_finds_the_one_in_its_own_cell` (sim: both arms, on this row's three places), and
   `row_2036_s_nineteen_citizens_stand_where_the_original_s_do_on_run2945_s_ranges` (rondata).
 
