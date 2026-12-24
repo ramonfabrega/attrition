@@ -251,7 +251,8 @@ refuses it, each time by `LAB_005eda11`:
   (`:591`–`:600`). One reading; no capture sends one.
 
 Then the two cities are ordered by **distance from the caravan** — the
-nearer becomes `city2`, the search's start — both cities gain a
+nearer becomes `city2`, the search's start, the home on a tie (item 5626) —
+both cities gain a
 `CaravanLink`, `caravan_flags |= 3`, both `City::compute_trade`, and
 `build_road` runs.
 
@@ -575,6 +576,13 @@ the bit is set and the leader is paid, into **wealth**, `(epoch[2] + 1) ·
 ~~`epoch[1]` is the Civic library level~~ — **`epoch[2]`, the Commerce
 level**: `0073979f` loads `LeaderDataEncrypt +0xf0`, and `epoch` opens at
 `+0xe8` (§9, item 573). Nothing is paid the second time.
+
+**On a route's first call the partner can be the city itself** (item 5626,
+`docs/RECGAME.md` §251). A Caravan that starts its route beside the far city,
+nearer it than the home, arrives in the call that links the pair, and §4's
+ordering has by then exchanged the two ends in `do_trade`'s locals: the far
+city takes its own index and its owner is paid for it. *Diff-backed* for two
+cities of one leader: row 2036, 19,881, city 1's `traded_with[0]` 1 → 3.
 
 ### 7.4 The plain region against `get_tregion`, crate-wide (item 4974)
 
