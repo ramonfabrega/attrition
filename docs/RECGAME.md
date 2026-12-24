@@ -19918,12 +19918,42 @@ package, and neither is over at 24,000.
 - What the original does on rows 2032 and 2033: neither is taken.
 - `Leader::produce_building` was run for one type, the Fort (443), and for two leaders.
 
-## 245. Reserved for the next item on the parity track
+## 245. The Modern age hands an American a Bomber at every finished Airbase: row 2032 of the fortieth (item 5609)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**Row 2032 goes 9,308 → 16,301, and ten of its twelve lines agree on all 24,001 states.** `units` and `guys` part first
+on 16,301, on 8 states in all (23,993 agree on each); that leaf is the row's next item's.
+
+**The value diff** (run2942's ranges). Slot 2 is a computer, tribe 20, the Americans; type 304 is `BOMBER` (`0x130`), and
+`2/2023` and `2/2029` are Airbases (`0x1bf`), finished before the age.
+
+| state | record, field | ours as found | the original, and ours now |
+|---|---|---|---|
+| 9,307 | leader 2, `max_age` | 5 | 5 |
+| 9,308 | leader 2, `max_age` | 6 | 6 |
+| 9,308 | `units` 90 and 94, type | no such units | 304, 304 |
+| 9,308 | `builds` 2023 and 2029, `inside_down` | -1, -1 | 90, 94 |
+| 9,308 | `builds` 2023 and 2029, `launch_frames` | 0, 0 | 1, 1 |
+| 9,308 | leader 2, `units_built`, `air_units` | 79, 0 | 81, 2 |
+
+Over run2942's window, states 9,306 to 9,558, no range differs now.
+
+**The rule** (`Leader::gain_tech@006dcb60`, `6dd83b`–`6dd966`). The gained type is `MODERN_AGE` (`0x225`) and
+`has_tribe_bonus(0x14)`. The loop takes the leader's objects from 2000 up. Each one with `flags & 1` that is active (vslot
+`+0x4c`, `WallData::is_active`) and is an Airbase (vslot `+0xb8`, `is(0x1bf, 0)`) trains `AMERICANS_FREE_BOMBER` (1) units.
+Before each, `check_population(BOMBER)` is asked, so a leader at the cap gets none there and the walk goes on. The type is
+`current_upgrade(get_graft(BOMBER))`, and `Build::train` leaves the plane in its hangar. The arm stands ahead of the unit and
+building conversions. In ours it is `Sim::modern_age_bombers`.
+
+**Why ours held none.** The constant has three readers. `Build::activate` (item 3509) pays an Airbase finished *after* the
+age, and `get_support_count` (item 4902) prices the line. `gain_tech` is the third, for the Airbases that stand already.
+`docs/NATIONS.md` listed it, and the row read "modelled" for the whole constant.
+
+- Tests: `the_modern_age_hands_an_american_a_bomber_at_each_airbase` (sim: the cap, the age before and after, a site, a
+  Barracks, another nation), and `row_2032_s_airbases_each_take_a_bomber_with_the_modern_age_on_run2942`, with the original's
+  `units`, `builds` and `guys` sums (rondata).
+
+**Not established**: the two births are diff-backed. A leader at the population cap, and an Airbase still a site when the age
+lands, are read off the listing alone.
 
 ## 246. A detour is placed by its order's own offset, and a point off the map holds a negative one: row 2033 of the fortieth (item 5610)
 
@@ -19972,6 +20002,34 @@ words and edits nothing here; the item's worker renames the heading and
 writes the section in the stub's place.
 
 ## 248. Reserved for the next item on the parity track
+
+A stub the pass lands so two rows' sections never touch adjacent lines
+(DECISIONS 184 §5): the booking assigns it by number in the queue's own
+words and edits nothing here; the item's worker renames the heading and
+writes the section in the stub's place.
+
+## 249. Reserved for the next item on the parity track
+
+A stub the pass lands so two rows' sections never touch adjacent lines
+(DECISIONS 184 §5): the booking assigns it by number in the queue's own
+words and edits nothing here; the item's worker renames the heading and
+writes the section in the stub's place.
+
+## 250. Reserved for the next item on the parity track
+
+A stub the pass lands so two rows' sections never touch adjacent lines
+(DECISIONS 184 §5): the booking assigns it by number in the queue's own
+words and edits nothing here; the item's worker renames the heading and
+writes the section in the stub's place.
+
+## 251. Reserved for the next item on the parity track
+
+A stub the pass lands so two rows' sections never touch adjacent lines
+(DECISIONS 184 §5): the booking assigns it by number in the queue's own
+words and edits nothing here; the item's worker renames the heading and
+writes the section in the stub's place.
+
+## 252. Reserved for the next item on the parity track
 
 A stub the pass lands so two rows' sections never touch adjacent lines
 (DECISIONS 184 §5): the booking assigns it by number in the queue's own

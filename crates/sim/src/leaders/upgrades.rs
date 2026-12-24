@@ -15,7 +15,8 @@ impl Sim {
     /// Each maker `who` has a finished building of (or of a type it became,
     /// `get_buildings@006e0680`) with something left to order: the record of
     /// its `current_upgrade`, and how many technologies and unit upgrades
-    /// stand open and in no queue.
+    /// stand open and in no queue. A government is a technology here: a
+    /// Senate with none picked counts the two of its age (item 5620).
     pub fn upgrades_open(&self, who: Player) -> Vec<(usize, usize)> {
         let tables = &self.tables;
         let (tree, setup) = (&tables.tech_tree, &tables.setup);
@@ -35,7 +36,6 @@ impl Sim {
             let open = |t: tech::TypeId| {
                 let d = &tree.types[t];
                 d.kind.is_tech()
-                    && !matches!(d.kind, tech::Kind::Gov { .. })
                     && d.where_ == Some(ty)
                     && !tree.has_tech(setup, p, t)
                     && tree.has_preq(setup, p, t)

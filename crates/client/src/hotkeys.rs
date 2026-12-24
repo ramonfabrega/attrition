@@ -145,15 +145,31 @@ impl App {
     /// **A click on a line of the groups page** (`on_spot_left_click@
     /// 007f0cb0:21`-`:30`, `on_spot_right_click@007f0db0`; item 5604,
     /// §137.4): the key itself pressed, under shift if shift is held, a
-    /// right click's under ctrl otherwise; no other key held is asked.
-    /// SEAM: the original adds the *slot* to `0x30` or `0x66`, not the key,
-    /// so on a seat past the first it presses some other key. Ours presses
-    /// none there.
+    /// right click's under ctrl otherwise; no other key held is asked. The
+    /// virtual key is `0x30` or `0x66` plus the **slot**, which counts every
+    /// seat's eighteen, so on a seat past the first it is some other key or
+    /// none (item 5620): seat 1's key 1 is F10, the game menu.
     pub(crate) fn group_line(&mut self, slot: u16, right: bool) {
+        let vk = i32::from(slot) + if slot < 10 { 0x30 } else { 0x66 };
+        let Some(key) = wholekey::key_of(vk).filter(|_| self.modal_with_keys().is_none()) else {
+            return;
+        };
         let shift = self.input.mods.shift;
-        if self.modal_with_keys().is_none() && slot < u16::from(input::HOTKEY_SLOTS) {
-            self.group_key(slot as u8, right && !shift, shift);
-        }
+        let ctrl = right && !shift;
+        let bare = match &key {
+            Key::Character(c) => c.chars().next(),
+            _ => None,
+        };
+        let mods = input::Mods {
+            shift,
+            ctrl,
+            alt: false,
+        };
+        let mods = std::mem::replace(&mut self.input.mods, mods);
+        let bare = std::mem::replace(&mut self.bare_key, bare);
+        let ctrl = std::mem::replace(&mut self.ctrl, ctrl);
+        self.game_key(&key);
+        (self.input.mods, self.bare_key, self.ctrl) = (mods, bare, ctrl);
     }
 
     /// **`OPTION_DIRECT_DIPLO`**: the negotiation with `whom`.

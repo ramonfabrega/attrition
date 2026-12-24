@@ -13,6 +13,9 @@ use rondata::load::{BASE_BUILDTYPES, BASE_TECHTYPES, BASE_UNITTYPES};
 pub const OPTION_QUEUE: i32 = 0xa6;
 pub const OPTION_EJECT: i32 = 0xaa;
 pub const OPTION_INFINITE: i32 = 0x40;
+/// `OPTION_OBJECT`, which on a lone unfinished building of the seat's runs
+/// as `OPTION_DISBAND` (item 5618): a site's button.
+pub const OPTION_OBJECT: i32 = 0xa7;
 
 /// `<BUTTON name="infinite_queue_off">`'s `tex` and `_on`'s, `TEX_COMMON`.
 const INFINITE_TEX: [Crop; 2] = [(448, 42, 14, 14), (463, 42, 14, 14)];
@@ -28,6 +31,10 @@ const PREF_BY_TYPE: u32 = 0x20000;
 const CLOSED_PROGRESS_BAR: Span = (103, 150, 238, 159);
 const CLOSED_PROGRESS_TEXT: Span = (103, 130, 256, 139);
 
+/// `TypeIndex` 0x29b's name, which `update_progress@00824d20` asks for a
+/// disband's 0x29a: the line it wrote (item 5618).
+const RAZE: &str = "Raze";
+
 /// What a click on a button does.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Act {
@@ -37,6 +44,8 @@ pub enum Act {
     /// Out comes the chain's unit of this place, and, on a right click of a
     /// button that stands for a `TypeIndex` and no plane's, each of the type.
     Out(usize, Option<i32>),
+    /// Disband the site of this object number (item 5618).
+    Site(i16),
 }
 
 /// A button's picture.
@@ -46,6 +55,8 @@ enum Picture {
     Cut(i32),
     /// The same whole, squeezed.
     Whole(i32),
+    /// A building record's, cut as [`Picture::Cut`] is.
+    Building(usize),
     /// The infinite queue's, lit or not.
     Infinite(bool),
     None,
@@ -73,6 +84,7 @@ impl Act {
             Act::Cancel(k) => (OPTION_QUEUE, (k as i32, -1)),
             Act::Infinite => (OPTION_INFINITE, (-1, -1)),
             Act::Out(k, ty) => (OPTION_EJECT, (k as i32, ty.unwrap_or(-1))),
+            Act::Site(o) => (OPTION_OBJECT, (i32::from(o), -1)),
         };
         let slot = slots::Slot {
             option,
@@ -96,32 +108,56 @@ pub(super) fn type_index(names: &crate::hud::Names, what: column::What) -> Optio
 }
 
 /// **What the production queue of `b` is doing** (`update_progress
-/// @00824d20`'s queue arm, §140.3): `Creating` a unit or `Researching` a
-/// technology, its counter over its whole. A disband's line is not built,
-/// nor the arms of a queue that its limits hold.
+/// @00824d20`'s queue arm, §140.3): `Creating` a unit type its leader has,
+/// `Researching` any other, a disband its bare name (item 5618), its counter
+/// over its whole. The arms of a queue that its limits hold are not built.
 pub(super) fn progress(
     sim: &sim::Sim,
     names: &crate::hud::Names,
     at: usize,
 ) -> Option<selected::Progress> {
     let item = sim.buildings[at].queue.items.first()?;
-    let ty = type_index(names, column::what(sim, item)?)?;
-    let verb = if ty >= BASE_TECHTYPES {
-        "Researching"
+    let what = column::what(sim, item)?;
+    let line = if let column::What::Type(t) = what {
+        let name = names.of_type_index(type_index(names, what)?);
+        let had = sim.tech.get(usize::from(sim.buildings[at].owner))?.tech[t];
+        if sim.tables.tech_tree.kind(t).is_unit() && had {
+            format!("Creating {name}")
+        } else {
+            format!("Researching {name}")
+        }
     } else {
-        "Creating"
+        RAZE.to_string()
     };
     Some(selected::Progress::new(
-        &format!("{verb} {}", names.of_type_index(ty)),
+        &line,
         i64::from(item.job_counter),
         i64::from(sim.queue_target(at, 0)),
     ))
 }
 
+/// **The site whose progress the panel of `id` shows** (item 5618,
+/// `update_progress@00824d20`'s two arms, §140.6): `id` itself, unfinished,
+/// or the unfinished building it is at work on, its current order the build
+/// and no move before it. The seat's own alone; an ally's is not built.
+pub(super) fn site(sim: &sim::Sim, seat: sim::Player, id: &sim::observe::ObjId) -> Option<usize> {
+    let at = sim.building_by_o(id.who, id.o).or_else(|| {
+        let mut units = sim.units.iter();
+        let u = units.find(|u| u.alive() && u.owner == id.who && u.index == id.o)?;
+        match u.orders.front()?.body {
+            sim::orders::Body::Build(b) => Some(b),
+            _ => None,
+        }
+    })?;
+    let b = &sim.buildings[at];
+    (id.who == seat && b.alive && !b.active).then_some(at)
+}
+
 /// **The queue's and the garrison's buttons as they stand** for `input`'s
 /// selection on a `size` screen: a finished building of the console's own,
-/// alone (`update_queue@00824200`, `update_visibility@00806170`). Empty
-/// under a closed bar that shows nothing.
+/// alone (`update_queue@00824200`, `update_visibility@00806170`); a
+/// [`site`]'s or its builder's is the progress button. Empty under a closed
+/// bar that shows nothing.
 ///
 /// Not built: an ally's or an infiltrated building's; a unit's own
 /// garrison; and an airbase's, whose window is another class and is laid
@@ -136,6 +172,28 @@ pub fn laid(
         return Vec::new();
     };
     let sim = world.runner.sim();
+    if let Some(at) = site(sim, who, &id) {
+        let window = super::bar_windows(world, input, size);
+        let window = window.into_iter().find(|w| w.0 == BarWindow::Selected);
+        let line = super::build_progress(sim, who, &world.names, &sim.buildings[at]);
+        let frame = super::console_frame(world, who);
+        let (Some((_, w)), Some(line), Some(frame)) = (window, line, frame) else {
+            return Vec::new();
+        };
+        let b = &sim.buildings[at];
+        let place = queue::progress_place(input.bar_closed);
+        let span = match input.bar_closed {
+            false => moved(place, (3, 1 + frame.progress_wrap(&line))),
+            true => place,
+        };
+        return vec![Button {
+            rect: at_bar((w.x, w.y), span),
+            act: Act::Site(b.index),
+            number: 0,
+            picture: b.ty.map_or(Picture::None, Picture::Building),
+            health: Some((b.health, b.hits)),
+        }];
+    }
     let find = |b: &sim::cities::building::Building| {
         b.owner == id.who && b.index == id.o && b.alive && b.active
     };
@@ -174,7 +232,10 @@ pub fn laid(
                 health: None,
             });
         }
-        if queued.first().is_some_and(|q| *q != column::What::Disband) {
+        // A Library has none (`is(0x1b3)`, item 5618).
+        let library =
+            b.ty.is_some_and(|t| t as i32 + BASE_BUILDTYPES == slots::LIBRARY);
+        if !library && queued.first().is_some_and(|q| *q != column::What::Disband) {
             // Set, it blinks.
             let lit = b.queue.infinite && world.graphic_tick & 8 == 0;
             v.push(Button {
@@ -235,7 +296,7 @@ pub fn compose(
     // A closed bar's line, where a queue has one.
     let line = buttons
         .iter()
-        .any(|b| input.bar_closed && b.act == Act::Cancel(0));
+        .any(|b| input.bar_closed && matches!(b.act, Act::Cancel(0) | Act::Site(_)));
     let line = line
         .then(|| super::selected_panel(world, &input.selection)?.progress)
         .flatten();
@@ -281,6 +342,10 @@ pub fn compose(
         let (picture, plain) = match b.picture {
             Picture::Cut(ty) => (typed(ty, true), false),
             Picture::Whole(ty) => (typed(ty, false), false),
+            Picture::Building(r) => {
+                let of = slot.building(r);
+                (of.map(|(page, cell, clip)| (page, cell, Some(clip))), false)
+            }
             Picture::Infinite(on) => (Some((common, INFINITE_TEX[usize::from(on)], None)), true),
             Picture::None => (None, false),
         };

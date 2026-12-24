@@ -195,11 +195,15 @@ type Arms = &'static [(&'static str, &'static [(&'static str, usize)])];
 /// [`FORTIETH_ROWS`]; a kind the rule never sends there is left out.
 pub(crate) const FORTIETH_ARMS: [Arms; 8] = [
     // row 2032
+    // Item 5609: the walk moved with the Modern age's Bombers; the file is the mint's.
     &[
         ("patrol", &[("a patrol given", 35)]),
-        ("form", &[("formed, the patrol kept", 35)]),
+        ("form", &[("formed, the patrol kept", 34), ("formed", 1)]),
         ("halt", &[("every order dropped", 35)]),
-        ("attack_ground", &[("the ground arm", 36)]),
+        (
+            "attack_ground",
+            &[("the ground arm", 28), ("nobody ordered", 8)],
+        ),
         ("alarm", &[("the bell", 5), ("the all-clear", 2)]),
         ("recall", &[("the rally cleared", 7)]),
         ("trade", &[("a route given", 3)]),
@@ -207,7 +211,7 @@ pub(crate) const FORTIETH_ARMS: [Arms; 8] = [
             "launch_patrol",
             &[("no plane ready", 29), ("a plane sent", 3)],
         ),
-        ("flight", &[("no plane ready", 29), ("a plane sent", 3)]),
+        ("flight", &[("no plane ready", 30), ("a plane sent", 2)]),
         ("treaty", &[("asked", 19)]),
         ("tribute", &[("offered", 9)]),
         ("accept", &[("committed", 19)]),
@@ -218,12 +222,16 @@ pub(crate) const FORTIETH_ARMS: [Arms; 8] = [
         ("chat_set", &[("a status changed", 38)]),
         ("eject_all", &[("the garrison sent out", 6)]),
         ("scramble", &[("a plane sent", 3), ("no plane ready", 1)]),
-        ("stop_spell", &[("a cast stopped", 38)]),
+        (
+            "stop_spell",
+            &[("a cast stopped", 35), ("no cast stopped", 3)],
+        ),
         (
             "siege_attack",
             &[
-                ("the siege attacks, the rest guards", 23),
-                ("the siege walks up, the rest guards", 1),
+                ("the siege attacks, the rest guards", 19),
+                ("the whole group attacks", 4),
+                ("nobody ordered", 1),
             ],
         ),
     ],
@@ -386,18 +394,40 @@ pub(crate) const FORTIETH_ARMS: [Arms; 8] = [
         ),
     ],
     // row 2037
+    // Item 5609: the walk moved with the Modern age's Bombers; the file is the mint's.
     &[
-        ("patrol", &[("a patrol given", 31), ("nobody ordered", 4)]),
-        ("form", &[("formed, the patrol kept", 24), ("formed", 7)]),
-        ("halt", &[("every order dropped", 33)]),
-        ("attack_ground", &[("the ground arm", 27)]),
+        (
+            "patrol",
+            &[
+                ("a patrol given", 21),
+                ("the air arm", 10),
+                ("nobody ordered", 4),
+            ],
+        ),
+        (
+            "form",
+            &[
+                ("formed, the patrol kept", 16),
+                ("formed", 10),
+                ("not formed", 5),
+            ],
+        ),
+        ("halt", &[("every order dropped", 30), ("an order kept", 3)]),
+        (
+            "attack_ground",
+            &[
+                ("the ground arm", 15),
+                ("nobody ordered", 11),
+                ("the air arm", 1),
+            ],
+        ),
         ("alarm", &[("the bell", 5), ("the all-clear", 2)]),
         ("recall", &[("the rally cleared", 7)]),
         (
             "launch_patrol",
-            &[("no plane ready", 19), ("a plane sent", 13)],
+            &[("no plane ready", 24), ("a plane sent", 8)],
         ),
-        ("flight", &[("no plane ready", 20), ("a plane sent", 12)]),
+        ("flight", &[("no plane ready", 27), ("a plane sent", 5)]),
         ("treaty", &[("asked", 28)]),
         ("tribute", &[("offered", 9)]),
         ("accept", &[("committed", 19)]),
@@ -412,12 +442,22 @@ pub(crate) const FORTIETH_ARMS: [Arms; 8] = [
         ("declare", &[("war", 3), ("an alliance ended", 1)]),
         ("chat_set", &[("a status changed", 38)]),
         ("ping", &[("an ally's army sent", 4)]),
-        ("eject_all", &[("the garrison sent out", 7)]),
-        ("scramble", &[("a plane sent", 13)]),
-        ("stop_spell", &[("a cast stopped", 38)]),
+        (
+            "eject_all",
+            &[("the garrison sent out", 6), ("nobody inside", 1)],
+        ),
+        ("scramble", &[("a plane sent", 8), ("no plane ready", 5)]),
+        (
+            "stop_spell",
+            &[("a cast stopped", 36), ("no cast stopped", 2)],
+        ),
         (
             "siege_attack",
-            &[("the siege attacks, the rest guards", 16)],
+            &[
+                ("the siege attacks, the rest guards", 7),
+                ("the whole group attacks", 7),
+                ("nobody ordered", 2),
+            ],
         ),
     ],
     // row 2038
@@ -517,12 +557,19 @@ pub(crate) const FORTIETH_MLRS: [&[i32]; 8] = [
 /// whose walk is the file's; a rule that moves a walk leaves some.
 #[cfg(test)]
 const FORTIETH_SKIPS: [&[(&str, usize)]; 8] = [
-    &[],
-    &[("patrol", 1)], // row 2033, item 5610
-    &[],
-    &[],
+    &[("attack_ground", 3), ("stop_spell", 1)], // row 2032, item 5609
+    &[("patrol", 1)],                           // row 2033, item 5610
     &[],
     &[],
+    &[],
+    &[
+        ("patrol", 3),
+        ("form", 3),
+        ("halt", 5),
+        ("attack_ground", 3),
+        ("stop_spell", 1),
+        ("siege_attack", 1),
+    ], // row 2037, item 5609
     &[],
     &[],
 ];
@@ -1889,7 +1936,19 @@ pub(crate) const FORTIETH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
             ],
             over: None,
         },
-        moved: None,
+        // Item 5609: 9308 -> 16301, the Modern age hands an American a Bomber at each finished Airbase: `2/90` and `2/94`,
+        // type 304, in the original alone; `builds` 2023 and 2029 `inside_down` ours -1, theirs 90 and 94 (docs/RECGAME.md §245).
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [
+                23993, 24001, 24001, 24001, 24001, 24001, 23993, 24001, 24001, 24001, 24001, 24001,
+            ],
+            first: &[
+                ("units", (16301, Some(2213328123), 97826082)),
+                ("guys", (16301, Some(1233232303), 264413654)),
+            ],
+            over: None,
+        }),
     }),
     // run2930: row 2033
     Some(super::held_out::FirstScore {
@@ -1999,7 +2058,27 @@ pub(crate) const FORTIETH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
             ],
             over: None,
         },
-        moved: None,
+        // Item 5609: 3181 stands on `world`; the nine lines that parted from 8929 go on to 8950 and past it
+        // (docs/RECGAME.md §245).
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [
+                11770, 12032, 24001, 12103, 12066, 12023, 12023, 12031, 12082, 24001, 13407, 12009,
+            ],
+            first: &[
+                ("units", (8950, Some(1531254318), 2137003597)),
+                ("builds", (12026, Some(268993070), 2187559084)),
+                ("ammo", (12028, Some(2623810326), 3530825396)),
+                ("deaths", (12066, Some(2733250114), 3548383662)),
+                ("groups", (12023, Some(1987288816), 1931384773)),
+                ("guys", (12023, Some(2962306121), 3231528169)),
+                ("leaders", (12031, Some(3670387848), 1429187775)),
+                ("cities", (12082, Some(3626536762), 3018231532)),
+                ("goods", (12285, Some(1843121729), 320589361)),
+                ("world", (3181, Some(738804510), 3490399137)),
+            ],
+            over: None,
+        }),
     }),
     // run2935: row 2038
     Some(super::held_out::FirstScore {

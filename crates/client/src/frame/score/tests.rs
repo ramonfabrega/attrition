@@ -56,6 +56,7 @@ fn the_page_is_the_original_s_on_every_packet() {
                     who: int(l[1]) as usize,
                     name: l[15].to_string(),
                     rolled: flags & 0x10 != 0,
+                    person: flags & 4 != 0,
                     defeated: flags & 0x40 != 0,
                     met: l[13] == "1",
                     score: int(l[3]),

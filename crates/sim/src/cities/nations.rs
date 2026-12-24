@@ -455,6 +455,33 @@ impl Sim {
         }
     }
 
+    /// **The American Bombers of the Modern age** — `Leader::gain_tech@006dcb60`,
+    /// `6dd83b`–`6dd966` (item 5609, `docs/RECGAME.md` §245): the gained type
+    /// is `MODERN_AGE` (`0x225`) and the leader has tribe bonus `0x14`, so
+    /// each of its buildings in number order that is active (vslot `+0x4c`)
+    /// and `is(0x1bf, 0)`, an Airbase, trains `AMERICANS_FREE_BOMBER` of the
+    /// Bomber's line, `check_population(BOMBER)` asked before each. It is the
+    /// other half of `Build::activate`'s arm ([`Sim::free_units_for`]),
+    /// which pays an Airbase finished *after* the age.
+    pub(crate) fn modern_age_bombers(&mut self, who: Player, t: TypeId) {
+        if self.tables.tech_tree.ages[MODERN] != Some(t) {
+            return;
+        }
+        let bombers = self.tables.tuning.americans_free_bomber;
+        for b in self.buildings_by_number() {
+            let x = &self.buildings[b];
+            let airbase = x.owner == who
+                && x.alive
+                && x.active
+                && x.ty
+                    .and_then(|r| self.tables.build_types[r].tree)
+                    .is_some_and(|t| self.tables.tech_tree.is(t, ty::AIRBASE, false));
+            if airbase {
+                self.free_train(b, power::AMERICANS, ty::BOMBER, bombers, true);
+            }
+        }
+    }
+
     /// The Barracks' four arms, in the order the original tests them.
     fn barracks_free_units(&mut self, b: usize, who: Player) {
         let scouts = self.tables.tuning.iroquois_free_scout;

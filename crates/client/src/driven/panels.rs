@@ -225,3 +225,196 @@ fn the_window_draws_a_city_s_queue_and_garrison() {
         }
     }
 }
+
+/// A Library's `TypeIndex`.
+const LIBRARY: i32 = 0x1b3;
+
+fn capital(d: &mut Driver) -> &mut sim::cities::building::Building {
+    let sim = d.app.world.runner.sim_mut_for_a_test();
+    let own = |b: &&mut sim::cities::building::Building| b.owner == 0 && b.index == CAPITAL;
+    sim.buildings.iter_mut().find(own).expect("the capital")
+}
+
+fn record(ti: i32) -> Option<usize> {
+    usize::try_from(ti - rondata::load::BASE_BUILDTYPES).ok()
+}
+
+/// **A Library has no infinite button** (item 5618,
+/// `IFaceSelected::update_queue@00824200`): the reader's five types, each run
+/// in the original with a queue, and the Library alone without.
+#[test]
+fn a_library_has_no_infinite_button() {
+    for closed in [false, true] {
+        let Some(mut d) = city(closed) else {
+            return;
+        };
+        let own = capital(&mut d).ty;
+        let mut has = |ty: Option<usize>| {
+            capital(&mut d).ty = ty;
+            let v = frame::buttons::laid(&d.app.world, &d.app.input, SIZE);
+            v.iter()
+                .any(|b| b.act.cell(b.rect).event() == Some(input::Event::Infinite))
+        };
+        let of = [own, record(0x1b4), record(0x1ab), record(0x1a4)];
+        assert_eq!(of.map(&mut has), [true; 4]);
+        assert!(!has(record(LIBRARY)), "a Library, closed {closed}");
+    }
+}
+
+/// A Farm's `TypeIndex`.
+const FARM: i32 = 0x1a1;
+
+/// **The progress line's verb** (item 5618, `update_progress@00824d20`): the
+/// reader's rows, each written by the original for that head: `Creating` for
+/// a unit type the leader has, `Researching` for one not had, a building's
+/// and a technology's, and a disband's bare name.
+#[test]
+fn the_progress_line_s_verb_is_the_original_s() {
+    use rondata::load::{BASE_BUILDTYPES, BASE_TECHTYPES, BASE_UNITTYPES};
+    let Some(mut d) = city(false) else {
+        return;
+    };
+    let names = &d.app.world.names;
+    let tree = |table: &[usize], ti: i32, base: i32| table[(ti - base) as usize];
+    let of = [
+        (
+            tree(&names.unit_tree, 0x32, BASE_UNITTYPES),
+            "Creating Citizen ",
+        ),
+        (
+            tree(&names.unit_tree, 0x35, BASE_UNITTYPES),
+            "Researching Scholar ",
+        ),
+        (
+            tree(&names.unit_tree, 0x36, BASE_UNITTYPES),
+            "Researching General ",
+        ),
+        (
+            tree(&names.build_tree, FARM, BASE_BUILDTYPES),
+            "Researching Farm ",
+        ),
+        (
+            tree(&names.tech_tree, 0x220, BASE_TECHTYPES),
+            "Researching Classical Age ",
+        ),
+    ];
+    let line = |d: &Driver| {
+        let p = frame::selected_panel(&d.app.world, &d.app.input.selection);
+        p.and_then(|p| p.progress)
+            .map(|p| p.line)
+            .unwrap_or_default()
+    };
+    for (t, want) in of {
+        capital(&mut d).queue.items[0].tech = Some(t);
+        let got = line(&d);
+        assert!(got.starts_with(want), "{got:?} for {want:?}");
+    }
+    capital(&mut d).queue.items[0].disband = true;
+    let got = line(&d);
+    assert!(got.starts_with("Raze "), "{got:?}");
+}
+
+/// **The Library's age note is dropped beside a second entry** (item 5618,
+/// `IFaceSelected::on_redraw@00826420`, run: `draw_text` with none queued and
+/// with one, and not with two, one type or two).
+#[test]
+fn the_age_note_stands_beside_one_entry_and_not_two() {
+    let Some(mut d) = city(false) else {
+        return;
+    };
+    capital(&mut d).ty = record(LIBRARY);
+    let sim = d.app.world.runner.sim_mut_for_a_test();
+    sim.economy.ledgers[0].bucket.fill(1_000_000);
+    // The lobby stands at its ending age: back before the first, its
+    // prerequisites and its quota held.
+    let tree = sim.tables.tech_tree.clone();
+    let age = tree.ages[0].expect("Classical");
+    sim.tech[0].ages = 0;
+    sim.tech[0].tech[age] = false;
+    for i in 0..tree.num_preq(age) {
+        if let sim::tech::Preq::Of(q) = tree.get_preq(&sim.tables.setup, None, age, i) {
+            sim.tech[0].tech[q] = true;
+        }
+    }
+    sim.tech[0].epochs = tree.techs_per_age(&sim.tables.setup, &sim.tech[0], age);
+    assert_ne!(sim.type_affordable(0, age, true), 0, "it can be paid");
+    assert!(!sim.researching(0, age));
+    assert!(!tree.has_tech(&sim.tables.setup, &sim.tech[0], age));
+    assert_ne!(sim.type_avail(0, age), 0, "it can be had");
+    let mut blinks = |n: usize| {
+        capital(&mut d).queue.items.truncate(n);
+        (0..256).any(|tick| {
+            d.app.world.graphic_tick = tick;
+            let p = frame::selected_panel(&d.app.world, &d.app.input.selection);
+            p.is_some_and(|p| p.note.is_some())
+        })
+    };
+    assert_eq!([4, 2, 1, 0].map(&mut blinks), [false, false, true, true]);
+}
+
+/// **The progress button under a site and under its builder** (item 5618,
+/// `update_progress@00824d20`): 61 by 39 at (139, 37), (38, 125) under a
+/// closed bar, its press the site's `group` and `disband(0)`, as run2906's
+/// 2019 and run2365's 2012 answered in the original. A builder on his way has
+/// none (run2906's 44 and 91).
+#[test]
+fn a_site_s_button_stands_under_it_and_its_builder() {
+    use sim::orders::{Body, Order, QueuePos};
+    const SITE: i16 = 2050;
+    const BUILDER: i16 = 3;
+    for (closed, at) in [(false, (794, 954)), (true, (354, 1042))] {
+        let Some(mut d) = city(closed) else {
+            return;
+        };
+        let mut site = capital(&mut d).clone();
+        (site.index, site.ty, site.active) = (SITE, record(FARM), false);
+        site.city = None;
+        site.queue.items.clear();
+        site.garrison.clear();
+        let sim = d.app.world.runner.sim_mut_for_a_test();
+        sim.buildings.push(site);
+        let b = sim.buildings.len() - 1;
+        let u = sim.units.iter();
+        let u = u
+            .clone()
+            .position(|u| u.alive() && u.owner == 0 && u.index == BUILDER);
+        let u = u.expect("the builder");
+        sim.units[u].orders.clear();
+        let body = Body::Build(b);
+        sim.units[u].orders.push_back(Order { flags: 0, body });
+        for (o, building) in [(SITE, true), (BUILDER, false)] {
+            d.app.input.selection = vec![sim::observe::ObjId { who: 0, o }];
+            d.app.input.building = building;
+            let v = frame::buttons::laid(&d.app.world, &d.app.input, SIZE);
+            let r: Vec<_> = v.iter().map(|b| b.rect).collect();
+            let (x, y) = at;
+            assert_eq!(
+                r,
+                [hud::Rect { x, y, w: 61, h: 39 }],
+                "{o}, closed {closed}"
+            );
+            let p = frame::selected_panel(&d.app.world, &d.app.input.selection);
+            let line = p.and_then(|p| p.progress).expect("its line").line;
+            assert!(line.starts_with("Constructing Farm "), "{line}");
+            assert!(frame::buttons::compose(&d.app.world, &d.app.input, SIZE).is_some());
+            let (x, y) = r[0].centre();
+            assert_eq!(d.app.hit_test((x, y)), MouseWindow::Button(r[0]));
+            let had = d.app.minted.len();
+            d.click(MouseButton::Left, x, y);
+            let [(_, 0, cmds)] = &d.app.minted[had..] else {
+                panic!("{o}: {:?}", &d.app.minted[had..]);
+            };
+            // The second press repeats the group, which goes empty.
+            let objects = if building { vec![SITE] } else { Vec::new() };
+            let group = Command::Group { who: 0, objects };
+            assert_eq!(cmds, &[group, Command::Disband { all: 0 }]);
+        }
+        // On his way: a move stands before the build.
+        let sim = d.app.world.runner.sim_mut_for_a_test();
+        let to = sim.buildings[b].pos;
+        sim.add_move_order(u, to, sim::orders::MoveKind::MoveTo, QueuePos::First, false);
+        assert!(!matches!(sim.units[u].orders[0].body, Body::Build(_)));
+        let v = frame::buttons::laid(&d.app.world, &d.app.input, SIZE);
+        assert_eq!(v, [], "on his way");
+    }
+}

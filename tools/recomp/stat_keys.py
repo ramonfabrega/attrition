@@ -3,13 +3,14 @@
 # requires-python = ">=3.12"
 # dependencies = ["unicorn==2.1.4"]
 # ///
-"""The score list's ten keys (item 5589, CLIENT_INPUT §137.1).
+"""The score list's ten keys and its two steps (items 5589 and 5620, CLIENT_INPUT §137.1).
 
     uv run --locked --project tools/emu python tools/recomp/stat_keys.py <install> <frame-snapshot.bin>
 
 Alt shift 1 to 9 and 0 through the window's own handler (`window_keys.Original`), in a live game and a decided one,
 the list shown and hidden before. A row is the key, `exec_keymap`'s entry, `Options::exec`'s option, and each write of
-`stat_mode` and of `prefs & 4` in its order: the page written, and `shown` or `hidden`.
+`stat_mode` and of `prefs & 4` in its order: the page written, and `shown` or `hidden`. Then F12 and shift F12 the same
+way, from pages 0, 1 and 8.
 """
 import struct
 import sys
@@ -42,6 +43,11 @@ def main(install, packet):
                 wrote.clear()
                 calls = original.press(ALT_SHIFT | ord(key), extra=pokes)[1]
                 print(f"alt shift {key}", calls["entry"][0], calls["exec"][0], *wrote, sep="\t")
+            for key, name in ((0x7B, "F12"), (0x1007B, "shift F12")):
+                for page in (0, 1, 8):
+                    wrote.clear()
+                    calls = original.press(key, extra=[*pokes, (STAT_MODE, struct.pack("<I", page))])[1]
+                    print(f"{name} from {page}", calls["entry"][0], calls["exec"][0], *wrote, sep="\t")
 
 
 if __name__ == "__main__":
