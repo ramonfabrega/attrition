@@ -18290,8 +18290,8 @@ human's rule alone (§215, §223).
 ### 214.1 The takes
 
 A scored game is one `checksum::playback` compares. `handlers::scored_takes` lists them off the constants that pin the
-scores: 652 takes as read, 678 at the pass of 2026-12-23, every one made with `cover=1`, so none is unseen. The table is as
-read; the twenty-six since are its last two rows and the sixteen of the thirty-seventh and the thirty-eighth, folded.
+scores: 652 takes as read, 678 at the pass of 2026-12-23, 686 at the next day's, every one made with `cover=1`, so none is unseen. The table is as
+read; the thirty-four since are its last two rows and the sixteen of the thirty-seventh and the thirty-eighth, folded.
 
 | set | takes | handlers entered |
 |---|---|---|
@@ -18301,7 +18301,7 @@ read; the twenty-six since are its last two rows and the sixteen of the thirty-s
 | the row sweep, the value sweep, the starts by size | 41, 168, 90 | 2 each |
 | the order files' sums takes, and their lockstep takes | 27, 27 | 28 each |
 | the human's rule: its two files (run2866, run2877) | 2 | 42 each |
-| the batteries scored and not folded: the thirty-ninth | 8 | 24 of the rule's kinds between them |
+| the batteries scored since: the thirty-ninth, the fortieth | 8 each | all 24 of the rule's kinds, each |
 
 The 2 are `process_all` and `process_leader_options`, the file's frame-0 package. **342 of the 652 takes
 enter those two alone**: the sweeps' and the starts' 299, the demand's file and 42 of the batteries' rows.

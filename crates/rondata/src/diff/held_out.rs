@@ -22389,7 +22389,10 @@ pub(crate) mod tests {
     /// 2019, 2020 and 2021 part, on 1801, 2733, 14587, 13855 and 1348.
     /// The pass of 2026-12-23, the thirty-ninth (runs 2890 to 2897), every
     /// lobby on a later age: later-age (47, 111) -> (47, 119), none whole.
-    const AS_FOUND_BY_START_AGE: [(usize, usize); 2] = [(100, 137), (47, 119)];
+    /// The pass of 2026-12-24, the fortieth (runs 2929 to 2936), every lobby
+    /// on a later age: later-age (47, 119) -> (49, 127) with rows 2035 (whole
+    /// to 24,000) and 2038 (ended on 13335).
+    const AS_FOUND_BY_START_AGE: [(usize, usize); 2] = [(100, 137), (49, 127)];
 
     #[test]
     fn as_found_reads_by_start_age() {
