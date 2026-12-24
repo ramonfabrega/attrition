@@ -50,6 +50,7 @@ TEXT_WIDTH, WRAP_HEIGHT, SET_FONT, RESIZE = 0x50EF70, 0x50E940, 0x50DAB0, 0x51A5
 OWN_WIDTH, OWN_HEIGHT = 0x80629C, 0x8062D9  # the garrison's `call [eax+0xd4]`, `call [edx+0xd8]`
 GET_BUTTON = 0x7FE870  # `IFaceButtonPool::get_button`, whose new button is the renderer's to make
 LINE_FITS, LINE_WRAPS, WRAPPED = 100, 400, 24
+RETURNED = "ok"
 
 
 # The rule (CLIENT_INPUT §140), by the bar's state: the queue's places and the garrison's window.
@@ -238,7 +239,7 @@ class Panel:
             rig.w32(listed + 4 * names[i], clone)
 
     def shown(self, entry, window):
-        stop = "ok"
+        stop = RETURNED
         try:
             self.rig.m.call(entry, (), ecx=window, max_insns=2_000_000)
         except RuntimeError as e:
@@ -286,7 +287,7 @@ def main(install, out, *packets):
                 continue
             run, opened, window, case, stop, rows = r
             asked += case != "held"
-            if stop != "ok" or parts(opened, window, case, rows):
+            if stop != RETURNED or parts(opened, window, case, rows):
                 bad += 1
                 print(run, window, case, stop, "parts from the rule", flush=True)
             for r in rows or [("none",)]:
