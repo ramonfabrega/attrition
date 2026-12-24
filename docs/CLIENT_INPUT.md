@@ -14745,7 +14745,8 @@ divider; `draw_infra` does not. In call order, 90 pixels part, 18 under each of 
 
 ## 140. A city's queue and its garrison, laid by the original's own functions (item 5596)
 
-**Not built: this is the layout, run, and ours' defect seen red.** `IFaceSelected::update_visibility@008277c0` (which calls
+**The rule is ours' (`crates/client/src/frame/queue.rs`, item 5605), equal to the table's every button in all 64 poked cases;
+nothing lays, draws or clicks it yet, and ours' boxes stand.** `IFaceSelected::update_visibility@008277c0` (which calls
 `update_queue@00824200`) and `IFaceGarrison::update_visibility@00806170` run whole on two packets that hold a city selected,
 run1164's (the bar open) and run2883b's (closed), with the city's queue and the chain of units inside it poked:
 `tools/recomp/panel_buttons.py`. One rule gives every button of every poked case, its rectangle, its slot or unit, and its
@@ -14759,7 +14760,10 @@ buttons all stand left of the map: its own queue ends at x 585 of its panel, its
 
 Rectangles are the selected panel's (left, top, right, bottom), from `interface.xml`'s `queue` and `queue_streamlined`.
 
-- **The progress button is slot 0**: (136, 36, 197, 75) open, (38, 125, 99, 164) closed. Its number is 0.
+- **The progress button is slot 0**: (136, 36, 197, 75) open, (38, 125, 99, 164) closed. Its number is 0. **Drawn, the open one
+  is at (139, 37)**: `draw_progress@00823080` moves it to its line's left and two under the line (and a wrapped line's height
+  more), which the table, run without a redraw, has not. run2939's photograph has its black edge there exactly, and the closed
+  one's, run2940's, where the table has it.
 - **The rest, ten places**: open, two rows of five, 30 by 32, from (136, 92), 31 across and 33 down; closed, one row from
   (258, 130), 33 across. A button's id is its slot, which its click hands to `OPTION_QUEUE`.
 - **An entry is a button of its own, two of one type too, while the queue holds 11 or fewer.** Past 11 a run of one type is one
@@ -14789,11 +14793,28 @@ Its window is 936 by 158 open and 572 by 158 closed, at 1920 wide. A cell is 50 
 The click is a unit's `OPTION_EJECT` (`on_button_clicked@00805f30`; for a type, the chain's first of it that may leave), and a
 right click on a type's button ejects every one (`on_button_right_clicked@00805e50`): one reading, not run.
 
-### 140.3 What is not established
+### 140.3 The pictures (run2939 open, run2940 closed, frame 1,200)
+
+The capital `0/2000` with four Citizens queued and four inside; the photographs are `~/ron-golden/run2939-1200.png` and
+`run2940-1200.png`, measured to the pixel. The panel's corner is (655, 917) open and (316, 917) closed.
+
+- **Every rectangle these two hold is where the table has it**, but for the open progress button: the queue's three at
+  31 and 33 apart, the infinite button, the garrison's four from (953, 917) rightward and from x 1466, y 1045 leftward.
+- **A queued Citizen's picture is cut to its 30 by 32 and not squeezed**, one picture three times; the progress button's is the
+  61 by 39 whole. Neither has a number, and the three behind the head have no percent bar.
+- **A garrison's icon is, by eye, the type's picture whole, squeezed to 50 by 30, with the hit bar** of §6.21's `object` button along its
+  foot: rows 22 to 26, black round green.
+- **The line is `Creating Citizen 9%`** with the progress bar under it, both bars: `update_progress@00824d20`'s queue arm, which
+  ours' `build_progress` has not (its string is `Creating $UNITTYPE0`; a technology's `Researching $UNITTYPE0`, one reading).
+- **A right click ejects each unit of the type that `is_captain` and not `is_plane`** (the two slots' names, off the vtable).
+
+### 140.4 What is not established
 
 - The hit test on a garrison's button: the poked ones are copies the window never drew.
 - An ally's, an infiltrated building's or a watched slot's panel, and whether `Options::exec@007188c0` acts on its click.
-- The pictures, the numbers' texture and the percent bar on a queue button: no photograph holds a queue or a garrison.
+- A number, a University's queue, a wrapped line and a divided cell in a picture: no photograph holds one. By reading the
+  number is `numbers_texs[1]` in white, two in from the button's right and foot (`IFaceButton::on_redraw@007fc730`).
+- What cuts the queued picture: `clip_scale` is not seen set for a unit's button.
 - Another size of screen; a number past 255, which the type's count is a byte for.
 
 ## 141. Reserved for the next item on the client track

@@ -26,6 +26,9 @@ pub mod left;
 pub mod library;
 pub mod market;
 pub mod pages;
+// The rule alone (item 5605): the build that lays its buttons takes this off.
+#[cfg_attr(not(test), expect(dead_code))]
+pub mod queue;
 pub mod resources;
 pub mod right;
 pub mod score;
