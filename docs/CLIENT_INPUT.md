@@ -14654,7 +14654,7 @@ corners and spots on the 219 packets, and its words ours' own game's on run1164,
   ours lays none.
 - No pixel of page 0's borders was compared with a photograph: the lanes' profile holds page 1.
 
-## 137 (continued). The pages of plain lines (items 5602 and 5624)
+## The score list's pages of plain lines, continued (§137.6 and §137.7, items 5602 and 5624)
 
 ### 137.6 The economy, market and library pages (item 5602)
 
