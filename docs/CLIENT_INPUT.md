@@ -14571,7 +14571,7 @@ ending 3 px short of the window's right edge.
 **Page 5, technology.** `UPGRADES AVAIL.`, then of sixteen building types in a fixed order (Library, Temple, Market,
 Senate first) each the seat has a building of, or of a type it became, with something to order: its `current_upgrade`'s
 name and the count, `Library (4)`. The count is the technologies whose `where` is the type, not held, their
-prerequisites met, in no queue and `type_eligible`, and the units whose `where` is the type and whose `type_avail` is 2,
+prerequisites met, in no queue and `type_eligible`, **a government among them** (a Senate with none picked is `Senate (2)`), and the units whose `where` is the type and whose `type_avail` is 2,
 in no queue. Every line is a spot of kind 2 from its text to the window's edge, a face high; **the heading's is too, of
 −1**. A left click is option 101, the building cycle's key (§47), on the line's type; the heading's finds no building.
 
@@ -14611,7 +14611,9 @@ in ctrl's place**, so shift and a right click recalls and stores nothing. **Both
 the key**: right for leader 0 and some other key for a later seat, where ours presses none (5604b).
 
 What stands behind each: page 7's rows and corners are ours' own rule on the 219 packets; page 5's corners are too, and
-its counts are ours' own games' on run1164, run1575 and run2365 (`driven::grid`), and on run2266 once, a replay of 8,889
+its counts are ours' own games' on run1164, run1575, run1936 and run2365, **for every seat** (item 5620: the console poked to
+each of the fifteen leaders, `stat_pages.py --seats`; two Senates, a Redoubt, two Smelters, two Granaries, a Lumber Mill
+and four Fortresses), and on run2266 once, a replay of 8,889
 frames too long to pin. Page 7's words are ours' own game's on run1164 and run2365. Page 6's names and pictures are ours' rule on the 264
 slots, on one unit of each of the 364 types and on 900 groups laid by poking a packet's slot (`tools/recomp/group_names.py`), its lines,
 corners and spots on the 219 packets, and its words ours' own game's on run1164, run1575 and run2365. Read alone:
