@@ -26,6 +26,7 @@
 //! where the units line parts on `order.type` 3 against 1.
 
 use crate::diff::held_eighteenth::EIGHTEENTH;
+use crate::diff::held_fortieth::FORTIETH;
 use crate::diff::held_nineteenth::NINETEENTH;
 use crate::diff::held_out::tests::paths;
 use crate::diff::held_out::{
@@ -323,7 +324,7 @@ fn hook_rows(walks: &[Walk], hook: &str) -> Vec<(usize, u64)> {
 /// `CHAR_ATTACKWALK` keys, node 0, the last of its family parked 5007b;
 /// run2906's packet stores all eight, and their `pivot::RELEASES` rows
 /// agree with the original on every cell.
-const FALLBACK: [(&str, &[(usize, u64)]); 39] = [
+const FALLBACK: [(&str, &[(usize, u64)]); 40] = [
     ("first", &[]),
     ("second", &[]),
     ("third", &[]),
@@ -363,6 +364,7 @@ const FALLBACK: [(&str, &[(usize, u64)]); 39] = [
     ("thirty-seventh", &[]),
     ("thirty-eighth", &[]),
     ("thirty-ninth", &[]),
+    ("fortieth", &[]),
 ];
 
 /// The batteries whose walks bear a turret from a piece with no node, each
@@ -732,5 +734,15 @@ fn the_thirty_eighth_held_out_walks_list_the_seams_they_enter() {
 fn the_thirty_ninth_held_out_walks_list_the_seams_they_enter() {
     if let Some(w) = count_battery(&THIRTY_NINTH, "thirty-ninth") {
         seams_as_pinned("thirty-ninth", &w);
+    }
+}
+
+/// The fortieth, a battery from its declaration (item 5594): the human who
+/// gives every order and breaks with their ally, two lobbies of the
+/// assassin's rule among the eight.
+#[test]
+fn the_fortieth_held_out_walks_list_the_seams_they_enter() {
+    if let Some(w) = count_battery(&FORTIETH, "fortieth") {
+        seams_as_pinned("fortieth", &w);
     }
 }
