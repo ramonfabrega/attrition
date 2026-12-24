@@ -688,6 +688,67 @@ fn a_zero_value_cell_scores_nothing() {
     );
 }
 
+/// **Under the assassin's rule a site is weighed by the target alone**
+/// (item 5606, `docs/RECGAME.md` §243.3), at both of
+/// `compute_site_stats@006cd040`'s reads: the 5×5 counts the target's
+/// ground (`:134`) and no other rival's, and a leader of two cities or more
+/// divides by the target's capitals (`:469`) and no other rival's.
+#[test]
+fn a_site_is_weighed_by_the_leader_s_target_alone() {
+    let (mut sim, kit) = kit(32, 32, 3);
+    sim.ai.lobby.starting_resources = 8;
+    sim.ai.lobby.team_style = 2;
+    let at = Cell::new(16, 16);
+    let mine = Owner::Player(1);
+    let hunts = |sim: &Sim, who: usize| {
+        let mut s = sim.clone();
+        // After the cities, which wear the values and claim the ground.
+        for x in 12..=20 {
+            for y in 12..=20 {
+                if s.world.owner(Cell::new(x, y)) != Owner::Player(2) {
+                    s.world.set_owner(Cell::new(x, y), mine, mine);
+                }
+            }
+        }
+        let mut d = s.world.cell_data(at);
+        d.val = 200;
+        s.world.set_cell_data(at, d);
+        s.ai.lobby.start_list = [1, who, 2 - who, 3, 4, 5, 6, 7];
+        assert_eq!(s.leader_target(1) as usize, who);
+        s.compute_site_stats(1, 16, 16, true, true, 0, false).val
+    };
+    let mut near = sim.clone();
+    near.world
+        .set_owner(Cell::new(17, 16), Owner::Player(2), Owner::None);
+    assert_ne!(
+        hunts(&near, 2),
+        hunts(&near, 0),
+        "the target's ground beside the site, and another rival's"
+    );
+    for (who, x, y) in [(1, 4, 4), (1, 28, 4), (2, 4, 28)] {
+        let pos = Pos::new(x * UNITS_PER_CELL, y * UNITS_PER_CELL);
+        let b = sim.init_build(who, kit.village, pos, false);
+        sim.activate(b, false, true);
+    }
+    assert_eq!(sim.city_num(1), 2);
+    let (hunted, free) = (hunts(&sim, 2), hunts(&sim, 0));
+    let capital = sim
+        .cities
+        .cities
+        .iter()
+        .find(|c| c.owner == 2)
+        .expect("2's city");
+    assert!(capital.capital);
+    let c = capital.pos.cell();
+    let per = vector_dist(16 - c.x, 16 - c.y) / 3;
+    assert!(free > 100 * per, "the site scores {free}");
+    assert_eq!(
+        hunted,
+        free / (100 * per),
+        "2's capital divides for its hunter alone"
+    );
+}
+
 /// `keep` slides the site onto the best-valued open cell of its 5×5;
 /// without it the site stays put.
 #[test]

@@ -2291,6 +2291,43 @@ pub(crate) mod tests {
         }
     }
 
+    /// **The start permutation is kept in the lobby, and it is the
+    /// original's** (item 5606, `docs/RECGAME.md` §243.1): the assassin rows'
+    /// lists as §239.3 has them, and five scored rows whose file a packet
+    /// was taken on, each held to that packet's own `Game::start_list`
+    /// (`tools/recomp/get_target.py --lists`). Row 19's map does not randomise its starts.
+    #[test]
+    fn a_game_s_start_list_is_kept_and_is_the_original_s() {
+        // A battery by its place, a row, its list; the packet's run.
+        const KEPT: &[(usize, usize, [usize; 8])] = &[
+            (40, 2032, [3, 2, 5, 4, 7, 6, 1, 0]),
+            (40, 2033, [5, 4, 7, 6, 1, 0, 3, 2]),
+            (13, 57, [3, 2, 5, 4, 7, 6, 1, 0]),   // run2058
+            (23, 103, [4, 7, 6, 1, 0, 3, 2, 5]),  // run2423
+            (32, 19, [0, 1, 2, 3, 4, 5, 6, 7]),   // run2538
+            (33, 29, [1, 0, 3, 2, 5, 4, 7, 6]),   // run2821
+            (39, 2024, [1, 0, 3, 2, 5, 4, 7, 6]), // run2906
+        ];
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let loaded = crate::load::load(&inst).unwrap();
+        let start = |&(battery, row, theirs): &(usize, usize, [usize; 8])| {
+            let b = crate::diff::held_out::BATTERIES[battery - 1];
+            let k = b.table.iter().position(|r| r.row == row).expect("the row");
+            let (Some(rcx), _) = crate::diff::held_out::tests::paths(b, k) else {
+                eprintln!("skipping: no file of battery {battery}'s row {row}");
+                return;
+            };
+            let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("the file");
+            let built = crate::checksum::playback::recording_start(&loaded, &rec);
+            let ours = built.sim.ai.lobby.start_list;
+            println!("LIST {battery} {row} {ours:?}");
+            assert_eq!(ours, theirs, "battery {battery}, row {row}");
+        };
+        KEPT.iter().for_each(start);
+    }
+
     /// **Each minted file, played back in ours, ends as
     /// [`FORTIETH_PREDICTED`] says**, by the game-end walk
     /// ([`walk`](crate::diff::game_end::tests::walk)).

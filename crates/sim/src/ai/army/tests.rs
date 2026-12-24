@@ -330,17 +330,89 @@ fn an_enemy_city_s_bordering_is_read_off_its_owner() {
 #[test]
 fn the_start_list_s_target_is_the_next_live_leader() {
     let (mut sim, _) = sim_with_city();
-    assert_eq!(sim.start_list_target(0), 1);
-    assert_eq!(sim.start_list_target(1), 0, "unseated seats are skipped");
+    assert_eq!(sim.leader_target(0), 1);
+    assert_eq!(sim.leader_target(1), 0, "unseated seats are skipped");
     sim.ai.lobby.start_list = [4, 7, 6, 1, 0, 3, 2, 5];
-    assert_eq!(sim.start_list_target(1), 0, "the list's order: 6 1 0");
-    assert_eq!(
-        sim.start_list_target(0),
-        1,
-        "the list's order: 0 3 2 5 4 7 6 1"
-    );
+    assert_eq!(sim.leader_target(1), 0, "the list's order: 6 1 0");
+    assert_eq!(sim.leader_target(0), 1, "the list's order: 0 3 2 5 4 7 6 1");
     sim.leaders.defeated[1] = true;
-    assert_eq!(sim.start_list_target(0), 0, "nobody left but me: me");
+    assert_eq!(sim.leader_target(0), 0, "nobody left but me: me");
+}
+
+/// **`get_target` is the original's own, on every set of the living**
+/// (item 5606): `tools/recomp/get_target.py` ran `LeaderData::get_target@006da000` on a packet for
+/// each of eight leaders, under three lists and 256 sets each.
+#[test]
+fn each_leader_s_target_is_the_original_s_on_every_set_of_the_living() {
+    let (mut sim, _) = sim_with_city();
+    let seat = sim.territory.players[0];
+    sim.territory.players = vec![seat; 8];
+    let digits = |s: &str| -> Vec<usize> {
+        s.chars()
+            .map(|c| c.to_digit(10).expect("a seat") as usize)
+            .collect()
+    };
+    let mut rows = 0;
+    for row in include_str!("get_target.tsv").lines() {
+        if row.starts_with('#') {
+            continue;
+        }
+        let cells: Vec<&str> = row.split('\t').collect();
+        let living = u32::from_str_radix(cells[1], 16).expect("a set");
+        sim.ai.lobby.start_list = digits(cells[0]).try_into().expect("eight seats");
+        sim.leaders.defeated = (0..8).map(|k| living >> k & 1 == 0).collect();
+        let ours: Vec<usize> = (0..8).map(|k| sim.leader_target(k) as usize).collect();
+        assert_eq!(
+            ours,
+            digits(cells[2]),
+            "list {} living {}",
+            cells[0],
+            cells[1]
+        );
+        rows += 1;
+    }
+    assert_eq!(rows, 768);
+}
+
+/// **An army is sent at its leader's target and at no other rival**, on
+/// lists that are no identity (item 5606, `docs/RECGAME.md` §243.4):
+/// `Army::find_target@006f69b0:169` spells the walk out itself, and the
+/// leader it lets through is [`Sim::leader_target`]'s.
+#[test]
+fn an_army_goes_to_the_kept_list_s_target() {
+    use crate::ai::army::target_gate::{SimGate, target_leader_gate};
+    let (mut sim, c) = sim_with_city_slots(4);
+    sim.ai.lobby.difficulty = 5;
+    sim.ai.ai[1].pers.early_army = 1;
+    for (a, b) in (0..4).flat_map(|a| (0..4).map(move |b| (a, b))) {
+        sim.leaders.at_war[a][b] = a != b;
+    }
+    let slot = sim.init_army(1, Some(c));
+    let passes = |sim: &Sim| -> Vec<usize> {
+        let mut s = sim.clone();
+        (0..4)
+            .filter(|&i| {
+                let mut gate = SimGate {
+                    sim: &mut s,
+                    who: 1,
+                    slot,
+                };
+                i != 1 && matches!(target_leader_gate(&mut gate, i), Ok(Some(_)))
+            })
+            .collect()
+    };
+    assert_eq!(passes(&sim), [0, 2, 3], "another style: every rival");
+    sim.ai.lobby.team_style = 2;
+    for (list, target) in [
+        ([3, 2, 5, 4, 7, 6, 1, 0], 0),
+        ([5, 4, 7, 6, 1, 3, 0, 2], 3),
+        ([1, 0, 3, 2, 5, 4, 7, 6], 0),
+        ([0, 1, 2, 3, 4, 5, 6, 7], 2),
+    ] {
+        sim.ai.lobby.start_list = list;
+        assert_eq!(sim.leader_target(1), target, "{list:?}");
+        assert_eq!(passes(&sim), [usize::from(target)], "{list:?}");
+    }
 }
 
 /// **An army's pushed group is normalized by `add_group`** (item 4242):
