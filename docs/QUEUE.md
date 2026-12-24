@@ -98,14 +98,14 @@ part with them. Its count is row 2036's first parting, 15,441 → the next.
 keeps them** (a rules item, scoped; RECGAME §239.6; a parity seat). Row 2037, run2946's ranges, world alone. 3,180 is whole. On
 3,181 `block.body` of world 2222 byte 27 goes 241 → 113 and of 2312 byte 26 goes 3 → 0 in ours; the original's stand. The bits
 are unit cells x 1005, y 399 to 401: the west column of `0/6` at (48333, 19241), two of them `0/2`'s too. Both sides make
-`0/34`, a Citizen, at (48360, 19368) then, alike. Ours sets the bits back on 3,195; the other lines are whole to 8,929. Its
+`0/34`, a Citizen, at (48360, 19368) then, alike. Ours sets the bits back on 3,195. Its
 count is row 2037's first parting, 3,181 → the next.
 
 5614. **A computer's Heavy Fireship turns Submarine, and ours alone sets bit 0x40 of its flags** (a rules item, scoped; RECGAME
 §239.6; a parity seat). Row 2039, run2947's ranges. 9,158 is whole. On 9,159 `2/52` (uid 82) goes type 337 → 338 on both sides,
 with its hits, sight and speed; `flags` goes 9 → 73 in ours and stays 9 in the original. No other `units` field parts to 9,234,
 where world parts on `seen3` round the same ship, slot 2's bit set in ours alone. The bit is the detector's mark in our
-documents (CHECKSUM §17). Builds, guys, leaders and six more lines are whole to the end. Its count is row 2039's first parting,
+documents (CHECKSUM §17). Its count is row 2039's first parting,
 9,159 → the next.
 
 5567. **The human's file: a computer drops its grudge and offers the person a treaty** (a rules item, scoped; RECGAME §221; a
@@ -193,8 +193,8 @@ pass (`pass-1235/reader-e/pingdrag.py`, `Options::picked_spot@00721c40`): under 
 go; three or more, a `spline`, a second command this item parks by name. A right release off the map with a pick armed gets
 its row (the pass's C4). Its count is the six, 4 → 6, and the ledger's `chat_set`, `ping` and click rows struck.
 
-5524. **F40: View Playback replays the game just played** (an input item, scoped; a client seat; `window/modal.rs`). Item
-5497 landed the end window's other rows and began no viewer. The original's button sets a quit that runs the playback of the
+5524. **F40: View Playback replays the game just played** (an input item, scoped; a client seat; `window/modal.rs`). The
+original's button sets a quit that runs the playback of the
 file just recorded, or over a playback that file again; ours refuses it by name (`Act::NoViewer`, `endwin.rs`). The smallest
 step: the button replays the recording from frame 0 through the pump with order mints off, held by the live game against its
 own playback, state for state, red on one perturbed package. With it 5497b, the game menu's and the diplomacy screen's buttons
