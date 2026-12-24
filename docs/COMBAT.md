@@ -1321,8 +1321,7 @@ nothing reads the field on a site. `do_attack`:
   here, parked 1118). A dead target is **not** cleared by anything: run404's
   Radar prints `attack_ox 6` on block 1007, after `0/6` was shot down on
   1006, and turns to `0/7` on tick 1007.
-  The pair is a number: while the building is jammed it stands, and names
-  whichever unit is born into it (item 5603, `docs/RECGAME.md` §242).
+  A jam holds the pair, a number (`docs/RECGAME.md` §242).
 - In range → `fire_ammo(target)` (§9; `ammo_per_att` ammo at random points
   in the footprint), the seen-by update, and **`recharging = type.recharge /
   arrows`**, `arrows = get_garrison_arrows()`.
