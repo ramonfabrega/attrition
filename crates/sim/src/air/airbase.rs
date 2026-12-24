@@ -291,9 +291,12 @@ impl Sim {
             }
         }
         let last = self.orders.last_group[who as usize];
-        if let Some(group) = self.orders.pushed.iter_mut().find(|p| {
-            p.who == who && p.state.pool == Some(last) && p.builds == buildings
-        }) {
+        if let Some(group) = self
+            .orders
+            .pushed
+            .iter_mut()
+            .find(|p| p.who == who && p.state.pool == Some(last) && p.builds == buildings)
+        {
             group.state.form = -1;
         }
         let hosts: Vec<Obj> = buildings.iter().map(|&b| Obj::Building(b)).collect();

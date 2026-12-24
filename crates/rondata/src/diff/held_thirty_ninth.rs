@@ -1918,13 +1918,14 @@ pub(crate) const THIRTY_NINTH_SCORES: [Option<super::held_out::FirstScore>; 8] =
         // Item 5570: the first partings stand; ammo agrees on 11,799 states, from 11,650 (docs/RECGAME.md §224).
         // Item 5571: 11521 -> 15161, a computer's peace brings goods (seat 3 to slot 0, 800 Wealth; docs/RECGAME.md §225).
         // Item 5583: ammo past its parting 16363 -> 16361, a person's guard lays out the old guards too (docs/RECGAME.md §231).
+        // Item 5586: 15161 -> 16161, a packer's move that dies in its own cell keeps the idle latch: units 0/70 `flags` ours 1, theirs 9 (docs/RECGAME.md §233).
         moved: Some(super::held_out::Score {
             states: 24001,
             agreed: [
-                16160, 16187, 24001, 16361, 16203, 16223, 16181, 16184, 16212, 24001, 17159, 16181,
+                16161, 16187, 24001, 16361, 16203, 16223, 16181, 16184, 16212, 24001, 17159, 16181,
             ],
             first: &[
-                ("units", (15161, Some(2629379491), 1767843243)),
+                ("units", (16161, Some(251030093), 3341054202)),
                 ("builds", (16187, Some(3183773005), 1743029070)),
                 ("ammo", (16181, Some(3512204240), 1835726187)),
                 ("deaths", (16203, Some(1019838611), 1029079189)),
