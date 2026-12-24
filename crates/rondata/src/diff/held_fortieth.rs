@@ -1904,7 +1904,13 @@ pub(crate) const FORTIETH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
             ],
             over: None,
         },
-        moved: None,
+        // Item 5610: 21762 -> whole, a detour is placed by the order's stored offset: the Transport Freighter 2/63's near node `to_y` ours 11412, theirs 11316 (docs/RECGAME.md §246).
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run2931: row 2034
     Some(super::held_out::FirstScore {
