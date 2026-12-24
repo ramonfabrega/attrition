@@ -277,6 +277,8 @@ fn build_live(
         // it closed, over the world.
         if let Some(input) = hud {
             minimap.extend(frame::button_layers(world, input, screen));
+            // Item 5617: the queue's column down the right edge.
+            minimap.extend(frame::column_layers(world, input, screen));
         }
         // Item 5566: the score list above the bar's right end.
         if let Some(input) = hud {

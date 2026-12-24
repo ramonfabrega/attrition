@@ -334,6 +334,22 @@ impl App {
         }
     }
 
+    /// **`Options::do_center@00721300` on a building** (item 5617,
+    /// `docs/CLIENT_INPUT.md` §141; one reading): the sound, then always a
+    /// pan, to the building's point less its height, 2000 at most, over
+    /// atan(π/3) on both axes. The original does ask the arc tangent.
+    pub(crate) fn centre_on_building(&mut self, id: ObjId) {
+        self.play_hot("CONTROL_GROUP_ACTIVATED");
+        let sim = self.world.runner.sim();
+        let Some(b) = sim.building_by_o(id.who, id.o) else {
+            return;
+        };
+        let b = &sim.buildings[b];
+        let over = f64::from(std::f32::consts::FRAC_PI_3).atan() as f32;
+        let up = (b.z.min(2000) as f32 / over) as i32;
+        self.feel.pan_to = Some((b.pos.x - up, b.pos.y - up));
+    }
+
     /// `GroupData::get_loc@0070e030` of the selection: the building's own
     /// point, or the leader's.
     fn group_loc(&self) -> Option<(i32, i32)> {
