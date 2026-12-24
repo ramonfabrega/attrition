@@ -1713,6 +1713,7 @@ fn the_open_market_without_a_market_is_dark() {
     }
     faces_equal("2924", &d, d.app.world.runner.sim(), 0);
     column_photographed(&d);
+    disband_pictured(&d);
     let laid = trades(&d);
     assert_eq!(laid.len(), 8);
     let before = (d.app.minted.len(), d.app.feedback, d.app.fed.len());
@@ -1867,6 +1868,13 @@ type Drawn = (
     Option<(i32, i32)>,
     i32,
 );
+
+#[test]
+fn a_click_on_the_column_selects_a_rival_s_site() {
+    if let Some(d) = stood(&RUN2881) {
+        column_clicked(d);
+    }
+}
 
 /// `IFaceButton::on_redraw@007fc730` run on the packets' own buttons.
 const DRAWN: [(&str, &[Drawn]); 7] = [
@@ -2162,6 +2170,63 @@ const DRAWN: [(&str, &[Drawn]); 7] = [
 /// outline.
 const RUN2924_COLUMN: [[usize; 2]; 2] = [[65 * 43, 65 * 43]; 2];
 
+/// **A click on the column selects and centres** (item 5617, §141;
+/// `on_button_clicked@008113a0` run on run2924's packet from the message
+/// handler): a rival's wonder selected, the pan started, the sound, and no
+/// order; a second click pans alone. A right click and a press let go off
+/// the button do nothing; unseen, the sound alone.
+fn column_clicked(mut d: Driver) {
+    let laid = |d: &Driver| {
+        let (who, prefs) = (d.app.input.player, d.app.input.prefs.prefs);
+        frame::column::laid(d.app.world.runner.sim(), who, prefs, 1920)
+    };
+    let (e, r) = laid(&d)[0];
+    assert_eq!((e.who, e.o), (1, 2033));
+    let id = sim::observe::ObjId { who: e.who, o: e.o };
+    let (x, y) = r.centre();
+    let (minted, sounds) = (d.app.minted.len(), d.app.feedback);
+    let held = d.app.input.selection.clone();
+    assert!(!held.contains(&id));
+    assert_eq!(d.app.hit_test((x, y)), MouseWindow::Button(r));
+    d.app.input.garrisoning = true;
+    d.app.feel.pan_to = None;
+    d.click(MouseButton::Right, x, y);
+    d.move_to(x, y);
+    d.press(MouseButton::Left);
+    d.move_to(900, 500);
+    d.release(MouseButton::Left);
+    let still = |d: &Driver| {
+        d.app.input.selection == held && d.app.feel.pan_to.is_none() && d.app.input.garrisoning
+    };
+    assert!(still(&d) && d.app.feedback == sounds, "neither is a click");
+
+    let sim = d.app.world.runner.sim();
+    let b = &sim.buildings[sim.building_by_o(id.who, id.o).expect("the site")];
+    // atan(π/3) is 0.8085.
+    let up = (f64::from(b.z.min(2000)) / 0.808_448_8) as i32;
+    let want = Some((b.pos.x - up, b.pos.y - up));
+    println!("the site at {:?} height {} pans to {want:?}", b.pos, b.z);
+    for act in 1..3 {
+        d.app.feel.pan_to = None;
+        d.app.input.garrisoning = true;
+        d.click(MouseButton::Left, x, y);
+        assert_eq!(d.app.input.selection, [id], "click {act}");
+        assert!(d.app.input.building && !d.app.input.garrisoning);
+        assert_eq!(d.app.feel.pan_to, want, "click {act}");
+        assert_eq!(d.app.feedback, sounds + act);
+    }
+    // The same site never seen: the sound, and nothing else.
+    let sim = d.app.world.runner.sim_mut_for_a_test();
+    let at = sim.building_by_o(id.who, id.o).expect("the site");
+    (sim.buildings[at].ever_seen, sim.buildings[at].visible) = (0, 0);
+    d.app.feel.pan_to = None;
+    d.app.input.garrisoning = true;
+    d.app.input.take(held.clone(), true);
+    d.click(MouseButton::Left, x, y);
+    assert!(still(&d) && d.app.feedback == sounds + 3, "unseen");
+    assert_eq!(d.app.minted.len(), minted, "no order");
+}
+
 fn column_photographed(d: &Driver) {
     let Some(photo) = frame::tests::photo_named("2026-12-23-item-5595", "run2924-4528") else {
         return;
@@ -2185,6 +2250,24 @@ fn column_photographed(d: &Driver) {
         .collect();
     println!("RUN2924_COLUMN: {rows:?}");
     assert_eq!(rows, RUN2924_COLUMN);
+}
+
+/// The disband's picture, its type poked in the original: no packet holds
+/// one (5617a).
+fn disband_pictured(d: &Driver) {
+    let frame = frame::console_frame(&d.app.world, 0).expect("the art");
+    let art = frame.slot_art.as_ref().expect("the slots' art");
+    let e = frame::column::Entry {
+        who: 0,
+        o: 2000,
+        what: frame::column::What::Disband,
+        progress: (0, 1),
+    };
+    let sim = d.app.world.runner.sim();
+    let f = frame::column::face(sim, &d.app.world.names, art, &e);
+    let (page, cell) = f.picture.expect("a picture");
+    assert!(std::ptr::eq(page, art.page("TEX_ORDERS_0").expect("it")));
+    assert_eq!(cell, (434, 0, 61, 39));
 }
 
 /// Ours' face for each of `run`'s rows beside the original's. The bar was

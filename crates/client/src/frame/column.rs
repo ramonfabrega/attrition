@@ -1,9 +1,8 @@
 //! **The queue column** (item 5542, `docs/CLIENT_INPUT.md` §118.6;
 //! `IFaceMainBase::setup_progress_buttons@0080db10`): the buttons down the
 //! screen's right edge, for what the seat researches, the wonders everyone
-//! builds and what the rivals' Libraries hold. Ours lays them for the
-//! mouse alone: **nothing of the column is drawn**, neither the buttons nor
-//! the timers over them (5540a), and a press on one does nothing yet.
+//! builds and what the rivals' Libraries hold, drawn as `on_redraw` draws
+//! them (item 5617, §141). The timers over them are not (5540a).
 //!
 //! The rectangles, the top's timers, the wrap and the order of the arms are
 //! diffed on the original's side (`tools/recomp/column.py`, 434 buttons).
@@ -409,6 +408,25 @@ mod tests {
         assert_eq!(at(13, 45), (1713, 45, 1774, 84));
         assert_eq!(at(33, 45), (1579, 315, 1640, 354));
         assert_eq!(at(7, 179), (1780, 224, 1841, 263));
+    }
+
+    /// The original's bar, its percent poked (item 5617, §141.1).
+    #[test]
+    fn a_bar_at_nothing_at_a_site_s_nothing_and_past_the_whole() {
+        let of = |what, done| {
+            let progress = (done, 1000);
+            bar(&Entry {
+                who: 0,
+                o: 2000,
+                what,
+                progress,
+            })
+        };
+        assert_eq!(of(What::Type(5), 0), None, "neither bar nor back");
+        assert_eq!(of(What::Disband, 0), None);
+        assert_eq!(of(What::Site, 0), Some(0), "the back alone");
+        assert_eq!(of(What::Type(5), 999), Some(52), "truncated");
+        assert_eq!(of(What::Site, 1500), Some(79), "past the back");
     }
 
     /// Three seats, and a disband in the seat's queue for a button.
