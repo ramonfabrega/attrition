@@ -14528,7 +14528,8 @@ not met under page 0's rule (§136); ` (` nation `)` once met; `: ` and `Ally`, 
 styles 0, 7, 8 and 11 a letter a leader stands right of it, **the first leader's rightmost**, each its own width, where
 page 0 lays them in one column. The pointer is 1 px left of the text **at the line's top**, not centred as on page 0; the
 spot, kind 0, runs from it to the edge, a face high. A defeated leader's line asks `data_defeat_size`, which `fonts.xml`
-gives `data_size`'s face, and no line through it. A left click is page 0's.
+gives `data_size`'s face, and no line through it. A left click is page 0's: on a met leader **in play**, its negotiation
+(`Options::exec@007188c0` :1112 to :1116).
 
 **Page 6, groups, is run and not drawn.** `CONTROL GROUPS`, then the seat's eighteen keys, 1 to 9, 0, then F1 to F8: an
 empty digit key is `Empty (1)`, an empty F key has no line, a stored view has one of its own. A kept group is its slot's
