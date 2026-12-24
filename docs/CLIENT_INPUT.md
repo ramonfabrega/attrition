@@ -13996,8 +13996,8 @@ looks for an ally's building before all that** (`COUNT_CAN_GATHER`, :469): Citiz
 the same orders at war and at peace; allied, `guard` on a unit and `attack_to` on a building.
 
 Ours: `View::stance` is the relation, and `Hit` names a slot at war, one at peace and an ally's building apart; an ally's unit is
-`Hit::Friend`, as one's own is. `driven::press::allied` clicks 42 cells through the window, 7 a relation: 42 agree, 21 as
-found, the war rows.
+`Hit::Friend`, as one's own is. `driven::press::allied` clicks 54 cells through the window, 9 a relation: 54 agree, 32 as
+found, the war rows and three of the General's.
 
 **J on another slot's building.** `Options::exec@007188c0` :1467-:1475 lets the eject by without `can_activate` where a unit of
 the seat's own stands inside. `GroupOut::issue_eject_all@00708b90` :32 then wants exactly one member. The bytes are

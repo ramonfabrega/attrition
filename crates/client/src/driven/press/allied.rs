@@ -39,11 +39,12 @@ fn renamed(hex: &str, member: i16, target: ObjId, at: Option<(i32, i32)>) -> Vec
 /// `(the relation, slot 0's word for slot 1 and slot 1's for slot 0, the
 /// Artillery's plain click on the unit and the building, its alt click on
 /// each, the Citizen's on the unit, on the damaged building and on the whole
-/// one)`: `diplos` 0 war, 1 peace, 2 allied.
-type Row = (&'static str, [i32; 2], [&'static str; 7]);
+/// one, the General's, who attacks nothing, on the unit and the building)`: `diplos` 0 war, 1 peace, 2 allied.
+type Row = (&'static str, [i32; 2], [&'static str; 9]);
 
 const ROWS: [Row; 6] = {
-    const WAR: [&str; 7] = [
+    const PEACE: [&str; 9] = ["", "", "", "", "", "", "", FOLLOW, MOVE];
+    const WAR: [&str; 9] = [
         ATTACK,
         ATTACK_BUILDING,
         SIEGE,
@@ -51,17 +52,19 @@ const ROWS: [Row; 6] = {
         ATTACK,
         ATTACK_BUILDING,
         ATTACK_BUILDING,
+        FOLLOW,
+        MOVE,
     ];
     [
         ("war", [0, 0], WAR),
         ("war, theirs alone", [1, 0], WAR),
         ("war, ours alone", [0, 1], WAR),
-        ("peace", [1, 1], [""; 7]),
-        ("allied one way", [1, 2], [""; 7]),
+        ("peace", [1, 1], PEACE),
+        ("allied one way", [1, 2], PEACE),
         (
             "allied",
             [2, 2],
-            [GUARD, MOVE, GUARD, MOVE, GUARD, REPAIR, ""],
+            [GUARD, MOVE, GUARD, MOVE, GUARD, REPAIR, "", GUARD, MOVE],
         ),
     ]
 };
@@ -94,6 +97,9 @@ fn click(
     mods: M,
 ) -> Vec<Vec<Command>> {
     select(s, member, foe);
+    if member == 167 {
+        s.d.app.input.selection = vec![s.placed[&GENERAL]];
+    }
     let sim = s.d.app.world.runner.sim_mut_for_a_test();
     for (a, b, level) in [(0, 1, diplo[0]), (1, 0, diplo[1])] {
         sim.leaders.at_war[a][b] = level == 0;
@@ -143,6 +149,8 @@ fn a_right_click_asks_what_the_other_leader_is() {
             ("unit, Citizen", 1, foe, M::empty(), true),
             ("building, Citizen", 1, building, M::empty(), true),
             ("whole building, Citizen", 1, building, M::empty(), false),
+            ("unit, General", 167, foe, M::empty(), true),
+            ("building, General", 167, building, M::empty(), true),
         ];
         for ((name, member, id, mods, damaged), hex) in cells.into_iter().zip(hexes) {
             let sim = s.d.app.world.runner.sim_mut_for_a_test();
@@ -161,7 +169,7 @@ fn a_right_click_asks_what_the_other_leader_is() {
     let _ = std::fs::remove_dir_all(&s.saves);
     assert!(
         wrong.is_empty(),
-        "{} of 42:\n{}",
+        "{} of 54:\n{}",
         wrong.len(),
         wrong.join("\n")
     );
