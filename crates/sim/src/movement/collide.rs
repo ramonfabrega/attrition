@@ -3043,22 +3043,7 @@ impl Sim {
     /// is the asking *type's* own block (`UnitType +0x240`). Gaia is
     /// invisible to it — the cell arm gates on `who < 8` and the whole-array
     /// arm loops the eight players — as it is to the pairwise pair.
-    ///
-    /// **Which units are asked is the disc's, not the predicate's**
-    /// (`00659890`, the arm `-1 < r_coll && circle_radius[k] <=
-    /// total_units`, `k = (r_coll + 0x2ff) / 0x300`): the original walks the
-    /// chains of the `circle_radius[k]` 768-unit cells around the spot's
-    /// own cell, and only when the game has fewer units than that does it
-    /// walk every player's object array instead. ~~This took the second
-    /// always, "because the predicate's reach never leaves the disc"~~: ring
-    /// 0 is the spot's **own cell** alone, so a block-0 type's query
-    /// (`r_coll` 0) never sees a unit across a cell line, however near.
-    /// The Turks' Attack Sub `1/98` on East Indies' 3833 was re-placed by
-    /// `Group::action_move_near`'s different-region arm round its leader,
-    /// the Advanced Battleship `1/49` at (1747, 5674): the original took
-    /// (1512, 5640), 237 from the battleship but one cell west of it, and
-    /// this crate refused it (item 3782, `docs/AI.md` §378.2).
-    ///
+    /// Which units are asked: [`Sim::walk_unit_radius`].
     /// `exempt` is `FILTER_NOT_ME`'s `not_o`, which the `(-1, -1)` form
     /// has none of and a squad placement (`docs/ARMY.md` §4.3) does.
     pub fn find_unit_with_radius(&self, r_coll: i32, at: Pos, exempt: Option<usize>) -> bool {
@@ -3075,13 +3060,11 @@ impl Sim {
         self.walk_unit_radius(r_coll, at, hit)
     }
 
-    /// The order `ObjectsData::find_unit_with_radius@00659890` asks its units
-    /// in, `visit` answering whether the walk ends there: the chains of the
-    /// `circle_radius[k]` cells round `at`, its own cell first, or, in a game
-    /// with fewer units than that, every player's array by number. The
-    /// position query above asks only whether any unit hits; the gather
-    /// routing wants the unit, so there the order is the answer (item 5612,
-    /// `docs/RECGAME.md` §249).
+    /// The units `ObjectsData::find_unit_with_radius@00659890` asks, in its
+    /// order, until `visit` ends the walk: the chains of `circle_radius[k]`
+    /// cells round `at`, its own first (`k = (r_coll + 0x2ff) / 0x300`; item
+    /// 3782, `docs/AI.md` §378.2), or, with fewer units than cells, every
+    /// player's array (item 5612, `docs/RECGAME.md` §249).
     pub(crate) fn walk_unit_radius(
         &self,
         r_coll: i32,
