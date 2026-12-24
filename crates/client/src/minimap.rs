@@ -440,14 +440,22 @@ fn pixel(size: (i32, i32), x: i32, y: i32) -> [[f32; 3]; 6] {
     [a, b, c, a, c, d]
 }
 
+/// [`pixel`]'s square stretched over the pixels `x0` to `x1` of a row: the
+/// same pixels, in six corners however many they are.
+fn span(size: (i32, i32), (x0, x1): (i32, i32), y: i32) -> [[f32; 3]; 6] {
+    let ([a, .., d], [_, b, c, ..]) = (pixel(size, x0, y), pixel(size, x1, y));
+    [a, b, c, a, c, d]
+}
+
 /// **The borders** (item 4588): `WorldMap::render_borders@008cc490` draws
 /// the who texture ([`who_texels`]) on the background's own two triangles,
 /// its texcoords the fog grid over the texture, `MIP_LINEAR` both ways,
 /// alpha-tested above `alpha_ref` ([`WHO_ALPHA_REF`], or 0) and blended `SRCALPHA`,
 /// `INVSRCALPHA` with the texel's colour and alpha selected. Each pixel
 /// of the quad samples the texture bilinearly at its centre (a texel past
-/// the grid is zero), and a pixel that passes is one square in its
-/// filtered colour, gathered into one layer per alpha.
+/// the grid is zero), and a pixel that passes is drawn in its filtered
+/// colour, a row's equal ones as one rectangle, gathered into one layer per
+/// alpha.
 pub fn borders(
     size: (i32, i32),
     cells: (i32, i32),
@@ -470,7 +478,17 @@ pub fn borders(
         return Vec::new();
     };
     let mut by: std::collections::BTreeMap<u8, crate::gpu::ScreenLayer> = Default::default();
+    let mut put = |y: i32, (from, to, alpha, c): (i32, i32, u8, [f32; 3])| {
+        let l = by.entry(alpha).or_insert_with(|| crate::gpu::ScreenLayer {
+            alpha,
+            pos: Vec::new(),
+            col: Vec::new(),
+        });
+        l.pos.extend(span(size, (from, to), y));
+        l.col.extend([c; 6]);
+    };
     for y in y0..=y1 {
+        let mut run: Option<(i32, i32, u8, [f32; 3])> = None;
         for x in x0..=x1 {
             let Some((u, v)) = to_uv(size, extent, x as f32 + 0.5, y as f32 + 0.5) else {
                 continue;
@@ -492,18 +510,22 @@ pub fn borders(
             if f[3] <= alpha_ref {
                 continue;
             }
-            let l = by.entry(f[3].round().min(255.0) as u8).or_insert_with(|| {
-                crate::gpu::ScreenLayer {
-                    alpha: f[3].round().min(255.0) as u8,
-                    pos: Vec::new(),
-                    col: Vec::new(),
-                }
-            });
+            let alpha = f[3].round().min(255.0) as u8;
             let c = [f[0] / 255.0, f[1] / 255.0, f[2] / 255.0];
-            for p in pixel(size, x, y) {
-                l.pos.push(p);
-                l.col.push(c);
+            // A territory's inside is one colour: a row's equal pixels are
+            // one rectangle (item 5589), for page 0 lays whole territories
+            // every frame.
+            match &mut run {
+                Some((_, last, a, k)) if *last == x - 1 && *a == alpha && *k == c => *last = x,
+                _ => {
+                    if let Some(r) = run.replace((x, x, alpha, c)) {
+                        put(y, r);
+                    }
+                }
             }
+        }
+        if let Some(r) = run {
+            put(y, r);
         }
     }
     by.into_values().collect()
@@ -978,6 +1000,45 @@ pub(crate) mod tests {
     /// Item 4694, the minimap's window over the diamond's edge: 3,219 →
     /// 3,223, +4.
     pub const RUN1564_3279_MINIMAP: [usize; 6] = [558, 596, 580, 3540, 3223, 3600];
+
+    /// **A territory's inside is drawn once a pixel, in few rectangles**
+    /// (item 5589): under a reference of 0 a map one leader holds is every
+    /// pixel of its quad, none twice, in fewer corners than a square each.
+    #[test]
+    fn a_whole_territory_is_laid_once_a_pixel_in_rows() {
+        let (size, cells) = (QUAD_FRAME, (40, 40));
+        let who = who_texels(
+            cells,
+            &[sim::Owner::Player(0); 1600],
+            |_| false,
+            |_| [255, 0, 0],
+        );
+        let extent = (cells.0 * CELL, cells.1 * CELL);
+        let mut laid = std::collections::BTreeSet::new();
+        let mut corners = 0;
+        for l in borders(size, cells, &who, 0.0) {
+            corners += l.pos.len();
+            for q in l.pos.chunks(6) {
+                let x = |v: f32| ((v + 1.0) / 2.0 * size.0 as f32).round() as i32;
+                let y = |v: f32| ((1.0 - v) / 2.0 * size.1 as f32).round() as i32;
+                assert_eq!(y(q[2][1]), y(q[0][1]) + 1, "one row");
+                for i in x(q[0][0])..x(q[2][0]) {
+                    assert!(laid.insert((i, y(q[0][1]))), "twice");
+                }
+            }
+        }
+        let q = quad(size, extent);
+        let within = |f: fn(&(i32, i32)) -> i32| {
+            let v = q.iter().map(f);
+            v.clone().min().unwrap()..=v.max().unwrap()
+        };
+        let want: std::collections::BTreeSet<_> = within(|p| p.1)
+            .flat_map(|y| within(|p| p.0).map(move |x| (x, y)))
+            .filter(|&(x, y)| to_uv(size, extent, x as f32 + 0.5, y as f32 + 0.5).is_some())
+            .collect();
+        assert_eq!(laid, want);
+        assert!(corners * 5 < laid.len() * 6, "{corners} of {}", laid.len());
+    }
 
     /// **The who texture's edge** (item 4588): a 2 × 1 map, player 0 on the
     /// left cell and player 1 on the right; then the right cell open water.

@@ -14464,7 +14464,8 @@ none), so its pixels are the console's. **The time limit's clock stays**: `draw_
 
 **The borders** draw a territory's inside with its edge at page 0 **or with the list hidden**, the edge alone else
 (`Stats::whole_land`): `on_redraw@008c81f0` run from its test (`8c8437`) to its call, 18 cases. **The blips** switch on
-the page alone, so at page 1 alt shift 0 changes the borders and no blip.
+the page alone, so at page 1 alt shift 0 changes the borders and no blip. A row's equal pixels of an inside are one
+rectangle in ours: a square each, laid every frame, was seen in the client's clock.
 
 `render_blips@008cc700` run whole under the nine pages, by the fog and by the reveal, on both halves of
 `graphic_tick & 8` (`tools/recomp/blip_pages.py`):
