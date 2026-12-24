@@ -2157,15 +2157,10 @@ const DRAWN: [(&str, &[Drawn]); 7] = [
     ),
 ];
 
-/// How many of a packet's rows ours draws, as found: none.
-fn drawn(_: &[Drawn]) -> usize {
-    0
-}
-
 /// **The column on run2924's photograph**, two sites of a rival's wonders
 /// (item 5617): `[pixels, within two levels]` over each button and its
 /// outline.
-const RUN2924_COLUMN: [[usize; 2]; 2] = [[65 * 43, 0]; 2];
+const RUN2924_COLUMN: [[usize; 2]; 2] = [[65 * 43, 65 * 43]; 2];
 
 fn column_photographed(d: &Driver) {
     let Some(photo) = frame::tests::photo_named("2026-12-23-item-5595", "run2924-4528") else {
@@ -2221,7 +2216,7 @@ fn faces_equal(run: &str, d: &Driver, game: &sim::Sim, seat: sim::Player) {
         );
         same
     });
-    assert_eq!(agree.count(), drawn(rows), "run{run}: the faces");
+    assert_eq!(agree.count(), rows.len(), "run{run}: the faces");
 }
 
 /// `TeamColor::get_unit@008c2db0` run for the eight leaders of run2268.

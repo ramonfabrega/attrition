@@ -1257,8 +1257,8 @@ fn mini_library_button(size: (i32, i32)) -> crate::hud::Rect {
 /// nothing, and the hit test still answers it), the pause button, the right side's five and
 /// `display`; the help and the menu; the strip's ([`strip_buttons`], which
 /// ours presses since item 5560); the mini
-/// library's; the queue column's ([`column`], item 5542), which ours does
-/// not draw; and the selected panel's, one for its object or one a member.
+/// library's; the queue column's ([`column`], items 5542 and 5617);
+/// and the selected panel's, one for its object or one a member.
 /// A press on one is the button's, and never the world's. A closed bar
 /// (item 5562, §124.3) keeps `display`, the strip's, the mini library's and
 /// the column's: the rest are hidden, and the selected panel's stand where
@@ -2007,7 +2007,11 @@ pub fn tally_lines(world: &crate::world::World, who: sim::Player) -> Vec<String>
 
 /// `StatWin` composed, as layers at its corner.
 fn window_layers(size: (i32, i32), t: &Texels) -> Vec<crate::gpu::ScreenLayer> {
-    let c = tally::origin(size);
+    texel_layers(size, t, tally::origin(size))
+}
+
+/// The clear-backed picture `t` as layers, its corner at `c`.
+fn texel_layers(size: (i32, i32), t: &Texels, c: (i32, i32)) -> Vec<crate::gpu::ScreenLayer> {
     let (x1, y1) = (
         (c.0 + t.w as i32).min(size.0),
         (c.1 + t.h as i32).min(size.1),
@@ -2026,13 +2030,19 @@ pub fn button_layers(
     let Some((t, c)) = buttons::compose(world, input, size) else {
         return Vec::new();
     };
-    let (x1, y1) = (
-        (c.0 + t.w as i32).min(size.0),
-        (c.1 + t.h as i32).min(size.1),
-    );
-    layers_of(size, (c.0.max(0), x1, c.1.max(0), y1), |x, y| {
-        texel_of(&t, c, x, y).filter(|t| t[3] > 0)
-    })
+    texel_layers(size, &t, c)
+}
+
+/// **The queue's column** as layers (item 5617, [`column`]).
+pub fn column_layers(
+    world: &crate::world::World,
+    input: &crate::input::Input,
+    size: (i32, i32),
+) -> Vec<crate::gpu::ScreenLayer> {
+    let Some((t, c)) = column::compose(world, input, size) else {
+        return Vec::new();
+    };
+    texel_layers(size, &t, c)
 }
 
 /// **The score list's `page` laid** for `who` on a screen `size` (items 5566

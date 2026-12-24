@@ -13,6 +13,7 @@
 //! frame rate's and an alliance broken (§118.6).
 
 use crate::hud::Rect;
+use rondata::load::{BASE_BUILDTYPES, BASE_UNITTYPES};
 use sim::cities::building::Building;
 use sim::tech::{Kind, TypeId};
 use sim::{Player, Sim};
@@ -26,6 +27,8 @@ const TOP: i32 = 45;
 const SIZE: (i32, i32) = (61, 39);
 const PITCH: (i32, i32) = (67, 45);
 const INSET: i32 = 12;
+/// How far the owner's colour stands out of a button.
+const EDGE: i32 = 2;
 /// `draw_game_timer@0080a3c0`'s step: its icon's 39 and 5. The eight icons
 /// are one size (`interface.xml`'s `*_timer`).
 const CLOCK: i32 = 44;
@@ -82,11 +85,55 @@ pub fn face<'a>(
     art: &'a super::slots::SlotArt,
     e: &Entry,
 ) -> Face<'a> {
-    let _ = (sim, names, art, e);
+    let record = |ty: i32, base: i32| usize::try_from(ty - base).ok();
+    let picture = match e.what {
+        What::Site => {
+            let own = |b: &&Building| b.alive && b.owner == e.who && b.index == e.o;
+            let b = sim.buildings.iter().find(own);
+            let of = b.and_then(|b| art.building(b.ty?));
+            of.map(|(page, cell, _)| (page, cell))
+        }
+        // The record after the disband's own, `0x29b`'s.
+        What::Disband => typed(art, sim::cities::queue_disband::DISBAND + 1),
+        What::Type(_) => super::buttons::type_index(names, e.what).and_then(|ty| {
+            if ty >= BASE_BUILDTYPES {
+                return typed(art, ty);
+            }
+            let ages = sim.tech.get(usize::from(e.who))?.ages;
+            let tier = super::selected::unit_tier(ages);
+            let (page, cell, _) = art.unit(record(ty, BASE_UNITTYPES)?, tier)?;
+            Some((page, cell))
+        }),
+    };
     Face {
-        outline: [0; 3],
-        picture: None,
-        bar: None,
+        outline: render::silhouette::team_unit(e.who),
+        picture,
+        bar: bar(e),
+    }
+}
+
+/// A type's picture past the units', its cell whole.
+fn typed(art: &super::slots::SlotArt, ty: i32) -> Option<(&render::tga::Image, super::left::Crop)> {
+    art.picture(&super::slots::Slot {
+        option: -1,
+        ty,
+        disable: 0,
+        grid: (-1, -1),
+    })
+}
+
+/// The green bar's width, trunc(53 × `percent_done`), which nothing clamps.
+/// An entry with no progress has no bar; a site with none is written 0.0001,
+/// which is the black back and a bar of no width.
+fn bar(e: &Entry) -> Option<i32> {
+    let (done, whole) = e.progress;
+    let percent = match whole {
+        ..=0 => 0.0,
+        _ => (f64::from(done) / f64::from(whole)) as f32,
+    };
+    match percent {
+        0.0 => (e.what == What::Site).then_some(0),
+        p => Some((53.0 * f64::from(p)) as i32),
     }
 }
 
@@ -97,8 +144,66 @@ pub fn compose(
     input: &crate::input::Input,
     size: (i32, i32),
 ) -> Option<(crate::selection::Texels, (i32, i32))> {
-    let _ = (world, input, size);
-    None
+    let sim = world.runner.sim();
+    let laid = laid(sim, input.player, input.prefs.prefs, size.0);
+    let frame = super::console_frame(world, input.player)?;
+    let art = frame.slot_art.as_ref()?;
+    let left = laid.iter().map(|(_, r)| r.x - EDGE).min()?;
+    let top = laid.iter().map(|(_, r)| r.y - EDGE).min()?;
+    let right = laid.iter().map(|(_, r)| r.x + r.w + EDGE).max()?;
+    let bottom = laid.iter().map(|(_, r)| r.y + r.h + EDGE).max()?;
+    let (w, h) = ((right - left) as usize, (bottom - top) as usize);
+    let mut t = crate::selection::Texels {
+        w,
+        h,
+        rgba: vec![0; w * h * 4],
+    };
+    for (e, r) in &laid {
+        let f = face(sim, &world.names, art, e);
+        let (x, y) = (r.x - left, r.y - top);
+        let [red, green, blue] = f.outline;
+        let around = (x - EDGE, y - EDGE, r.w + 2 * EDGE, r.h + 2 * EDGE);
+        fill(&mut t, around, [red, green, blue, 255]);
+        cut(&mut t, (x, y), f.picture, 0xff);
+        cut(&mut t, (x, y), art.overlay(false), 0x80);
+        // The untextured quads go last (`packet_render_order`).
+        if let Some(n) = f.bar {
+            fill(&mut t, (x + 3, y + 31, 55, 5), [0, 0, 0, 255]);
+            fill(&mut t, (x + 4, y + 32, n, 3), [0, 255, 0, 255]);
+        }
+    }
+    Some((t, (left, top)))
+}
+
+/// `(left, top, width, height)` of `t` filled, what stands off it left out.
+fn fill(t: &mut crate::selection::Texels, (x, y, w, h): (i32, i32, i32, i32), c: [u8; 4]) {
+    for v in y.max(0)..(y + h).min(t.h as i32) {
+        for u in x.max(0)..(x + w).min(t.w as i32) {
+            let j = (v as usize * t.w + u as usize) * 4;
+            t.rgba[j..j + 4].copy_from_slice(&c);
+        }
+    }
+}
+
+/// A page's cell laid 1:1 at a corner inside `t`, its colour × `k` / 255.
+fn cut(
+    t: &mut crate::selection::Texels,
+    (x, y): (i32, i32),
+    from: Option<(&render::tga::Image, super::left::Crop)>,
+    k: u32,
+) {
+    let Some((page, (l, top, w, h))) = from else {
+        return;
+    };
+    let by = |c: u8| ((u32::from(c) * k + 127) / 255) as u8;
+    for v in 0..h {
+        for u in 0..w {
+            let i = ((top + v) * page.width + l + u) * 4;
+            let [r, g, b, a] = [0, 1, 2, 3].map(|c| page.rgba[i + c]);
+            let j = ((y as usize + v) * t.w + x as usize + u) * 4;
+            super::left::over(&mut t.rgba[j..j + 4], [by(r), by(g), by(b), a]);
+        }
+    }
 }
 
 /// The `k`th button's rectangle: six in the first column and seven in each
