@@ -14797,7 +14797,8 @@ Rectangles are the selected panel's (left, top, right, bottom), from `interface.
 - **With the progress line wrapped**, the open bar's first row is skipped, the limit is 6, not 11, and the infinite button
   moves down by the text's height. A closed bar never measures the line. Poked: the text's width is the renderer's.
 - **No place left, no button**: of thirteen entries in turn, two are laid nowhere.
-- **The infinite button** is laid for any queue whose first entry is no disband: (277, 80, 291, 94) open, (241, 150, 255, 164)
+- **The infinite button** is laid for any queue whose first entry is no disband, **but a Library's** (`is(0x1b3)`, run by the pass's
+  reader on five types; item 5618): (277, 80, 291, 94) open, (241, 150, 255, 164)
   closed. Its texture is `infinite_queue_on`'s where the building's `+0x60 & 0x40` is set and `graphic_tick & 8` is not, so it
   blinks. The place was run under both, the texture is one reading.
 - **Every one of them takes the mouse at its centre, under the closed bar too**, though §124.6's panel takes 61 by 39 there.
@@ -14828,7 +14829,9 @@ The capital `0/2000` with four Citizens queued and four inside; the photographs 
 - **A garrison's icon is, by eye, the type's picture whole, squeezed to 50 by 30, with the hit bar** of §6.21's `object` button along its
   foot: rows 22 to 26, black round green.
 - **The line is `Creating Citizen 9%`** with the progress bar under it, both bars: `update_progress@00824d20`'s queue arm, which
-  ours' `build_progress` has since item 5608 (its string is `Creating $UNITTYPE0`; a technology's `Researching $UNITTYPE0`, one reading).
+  ours' `build_progress` has since item 5608. **The verb** (run on eleven heads, item 5618): `Creating` for a unit type the leader
+  has the bit of, `Researching` for every other unit type, a building's and a technology's, and the bare name of a disband
+  (`Raze`) and a spell (`Deploy`).
 - **A right click ejects each unit of the type that `is_captain` and not `is_plane`** (the two slots' names, off the vtable).
 
 ### 140.4 What is not established
@@ -14841,7 +14844,7 @@ The capital `0/2000` with four Citizens queued and four inside; the photographs 
 - Another size of screen; a number past 255, which the type's count is a byte for.
 - **Of item 5608's build**: the wrapped progress line (its rows from the rectangle's top at 10, what stands under it moved
   down by their height, `setup_progress_bar_and_button@00825c60` and `draw_progress@00823080`, one reading); the line of a
-  queue its limits hold, and a disband's; a closed bar's line where the building is unfinished, which ours does not draw; an
+  queue its limits hold, and a spell's; an
   airbase's garrison, whose window is another class and which ours lays by this rule; a unit's own.
 
 ### 140.5 The build (item 5608)
@@ -14859,6 +14862,22 @@ the bar's own two windows; `frame::laid_cells` appends them, so the hit test and
   bar's line lies over the ground and is not compared.
 - The queued picture is cut by the unit's `tex_clip`, the garrison's stretched, the infinite button has no overlay: each by
   the photograph.
+
+### 140.6 A site's button, and the note beside a queue (item 5618)
+
+Run on run2906's, run2365's and run2940's packets, `update_visibility@008277c0` whole and the press through the window's handlers.
+
+- **An unfinished building of the seat's has the progress button**, type 4 (a building's, picture and hit bar), at (139, 37) open and
+  (38, 125) closed, beside `Constructing $BUILDINGNAME0`. **So has a unit whose current order is the build of one**
+  (three units); one with a move before the build has neither button nor line (three units).
+- **Its press is the site's `group` and `disband(0)`**, under the site and under the builder: `000100dc071500000000` for
+  `0/2012`. The builder's is `GroupOut::issue_disband@0070a470`; the site's is `OPTION_OBJECT` (0xa7), which
+  `Options::exec@007188c0` turns into `OPTION_DISBAND` for a lone unfinished building of the seat's. `validate_disband` may refuse
+  either.
+- **`draw_text` runs beside a progress line only while `mixed_queue` is 0** (`on_redraw@00826420`, its drawing callees answered): with
+  one entry, and not with two, of one type or two. A wrapped line pushes its top by its height, one reading.
+- **Ours**: `buttons::site`, `Act::Site`, `Event::DisbandSite`. The button's picture and hit bar are drawn as the panel's `object`
+  button's, cut to 61 by 39: **by reading, no photograph holds one**. Not built: an ally's site or builder.
 
 ## 141. Reserved for the next item on the client track
 
