@@ -20133,12 +20133,49 @@ A stub the pass lands so two rows' sections never touch adjacent lines
 words and edits nothing here; the item's worker renames the heading and
 writes the section in the stub's place.
 
-## 252. Reserved for the next item on the parity track
+## 252. An upgraded ship keeps the detector's bit it was born without: row 2039 of the fortieth (item 5614)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**Row 2039 goes 9,159 → 10,101.** `units` and `world` are whole to its close on 11,039, and `groups` alone is left, on 120 states.
+
+**The value diff** (run2947's ranges, 9,157 to 9,408). `2/52` is who 2's ship (sea, unit slot 539), a Heavy Fireship (`TypeIndex` 337)
+that becomes a Submarine (338) on tick 9,158, at (3664, 50032). Two fields of the game part in the 252 states:
+
+| states | field | ours, as found | the original, and ours now |
+|---|---|---|---|
+| 9,159 to 9,408, all 250 | `2/52`'s `flags` | 73 | 9 |
+| | (the same, as its other bits move) | 65, 81, 193 | 1, 17, 129 |
+| 9,234 to 9,408, all 175 | `seen3` round the ship, slot 2's bit | set | clear |
+
+**The rule.** `flags & 0x40` has one writer that raises it in the executable, `64780f` in `Object::init@00647750`: a birth asks
+the type's `has_objmask(0x2000000)`, `DETECT`. `Unit::set_type@00612fa0` and `SubObject::set_type@00662450`, the upgrade's path,
+write no part of the byte. So the bit is the birth type's for life:
+
+| path | the bit |
+|---|---|
+| a Submarine made by a Dock | set |
+| a Heavy Fireship become a Submarine, and an Attack Submarine after it | clear |
+| a unit handed to another owner (`Unit::swap_team@006118d0:59`, `:63`; a building's, `Wall::swap_team@00640c00:59`) | the copy's own birth, `new & 0x40 \| old & 0xbf` |
+
+`Object::update_seen@00651b80:107` is its one reader outside the copies. **In the original's own game a Submarine that was a
+fireship reveals no hidden unit**, and one built as a Submarine does.
+
+**The direction**: ours alone acted. It read the bit off the type of the moment, at the walk and at `update_seen` both.
+
+**The world's parting is the same bit's**: it fell with it. Why it waited 75 states was not traced.
+
+**What reaches it.** Of the 365 units, one line of upgrades crosses `DETECT`: Heavy Fireship to Submarine, its `JUMP`. Porus and
+Wellington name the General in `FROM`, are born and are no upgrade's end. No building's line crosses it, so ours reads a
+building's off its type still.
+
+**The control** is the closed rows, by a print on both paths over the 215 score tests: 1,561 Submarines born in 15 of the
+tests, and seven upgraded, every one in row 2039 (`2/52` on 9,158; `3/65`, `3/75`, `3/81` on 9,632; `4/38`, `4/63`, `4/65` on
+10,007). **No closed row held the upgrade**, which is why none had shown it.
+
+- Tests: `an_upgrade_leaves_the_detector_bit_and_a_birth_asks_the_type` (sim: both paths, the second upgrade, `seen3`, a
+  detector made plain, the copy); `row_2039_s_upgraded_submarine_is_no_detector_on_run2947_s_ranges` (rondata), 0 ranges apart.
+
+**Not established**: a detector that becomes a plain type, and the copy of an upgraded ship, are read off the listing alone; no
+type of the data makes the first, and no game has shown the second.
 
 ## 253. Reserved for the next item on the parity track
 

@@ -331,7 +331,9 @@ largest in the file is far below that. **The flag is `Object::init@00647750`'s
 `has_objmask(0x2000000)`, the `DETECT` objmask, for a building as for a
 unit** (item 4480): `Wall::init@0063e9b0` calls it, and
 `BuildData::has_objmask@0062e210` answers the type's mask (a city adds only
-`0x40`). A building's range is the whole circle, so a `DETECT` building's
+`0x40`). **It is asked at birth and never at an upgrade** (item 5614,
+`docs/RECGAME.md` §252): a Submarine that was a Heavy Fireship lights no
+`seen3`. A building's range is the whole circle, so a `DETECT` building's
 whole disc is `seen3`. *Diff-backed*: run1722's Observation Post `1/59`
 (type 108, LOS 9) on 3984, 433 cells round (91, 79).
 
