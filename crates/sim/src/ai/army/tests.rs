@@ -3938,6 +3938,36 @@ fn a_defeated_ally_s_attacked_city_releases_and_calls_an_army() {
     assert!(sim.find_besieged_city(1, s), "and sent to it");
 }
 
+/// **A city another army of its owner musters at is passed over by that
+/// army's squads, not by its fighting line** (item 5629, `docs/RECGAME.md`
+/// §254): `6f5aa6` is `cmpl $5, 0x14(army)`, `ArmyData::num_captains`. Two
+/// cities of one score, the last taken on the tie; an army of five captains
+/// with a wagon among them (`num_standard` 4) at the last sends the
+/// caller to the first.
+#[test]
+fn a_besieged_city_with_an_army_of_five_captains_is_passed_over() {
+    for (captains, standard, taken) in [(4, 4, 1), (5, 4, 0), (5, 5, 0)] {
+        let (mut sim, first) = sim_with_city_slots(3);
+        sim.cities.cities[first].no_heal = true;
+        let mut last = sim.cities.cities[first].clone();
+        last.building = sim.add_building(1, last.pos, 1);
+        sim.cities.cities.push(last);
+        let cities = [first, sim.cities.cities.len() - 1];
+        let s = sim.init_army(1, Some(first));
+        sim.ai.armies[1].list[s].city = None;
+        let other = sim.init_army(1, Some(cities[1]));
+        let a = &mut sim.ai.armies[1].list[other];
+        a.num_captains = captains;
+        a.num_standard = standard;
+        assert!(sim.find_besieged_city(1, s));
+        assert_eq!(
+            sim.ai.armies[1].list[s].target,
+            Some(Obj::Building(sim.cities.cities[cities[taken]].building)),
+            "captains {captains}, standard {standard}"
+        );
+    }
+}
+
 /// **`find_target` reads a defeated leader's flags as they are** (item 5536):
 /// its head averages the seas over `leader_flags & 1` and its cities' walk
 /// asks `& 2`; `Leader::defeat` trades `2` for `0x40` and leaves `1` and `4`.
