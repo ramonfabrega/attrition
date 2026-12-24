@@ -40,6 +40,8 @@ pub struct Entry {
     pub who: Player,
     pub o: i16,
     pub what: What,
+    /// What is done of it and the whole, whose ratio is `percent_done`.
+    pub progress: (i32, i32),
 }
 
 /// What a button shows: a wonder's site, or an entry of the building's
@@ -62,6 +64,41 @@ pub fn laid(sim: &Sim, seat: Player, prefs: u32, width: i32) -> Vec<(Entry, Rect
     let top = top(sim, seat);
     let at = |(k, e)| (e, rect(k, top, width));
     entries(sim, seat).into_iter().enumerate().map(at).collect()
+}
+
+/// **What a button wears** (item 5617, `docs/CLIENT_INPUT.md` §141;
+/// `IFaceButton::on_redraw@007fc730`, run on 42 of them): the owner's
+/// colour behind it, its type's picture, and the green bar's width, `None`
+/// where neither the bar nor its black back is drawn.
+pub struct Face<'a> {
+    pub outline: [u8; 3],
+    pub picture: Option<(&'a render::tga::Image, super::left::Crop)>,
+    pub bar: Option<i32>,
+}
+
+pub fn face<'a>(
+    sim: &Sim,
+    names: &crate::hud::Names,
+    art: &'a super::slots::SlotArt,
+    e: &Entry,
+) -> Face<'a> {
+    let _ = (sim, names, art, e);
+    Face {
+        outline: [0; 3],
+        picture: None,
+        bar: None,
+    }
+}
+
+/// **The column drawn**, one picture over the box that holds its buttons
+/// and its corner, clear between them. `None` for no button.
+pub fn compose(
+    world: &crate::world::World,
+    input: &crate::input::Input,
+    size: (i32, i32),
+) -> Option<(crate::selection::Texels, (i32, i32))> {
+    let _ = (world, input, size);
+    None
 }
 
 /// The `k`th button's rectangle: six in the first column and seven in each
@@ -173,10 +210,15 @@ fn entries(sim: &Sim, seat: Player) -> Vec<Entry> {
             let wonder = b.ty.is_some_and(|t| sim.tables.build_types[t].wonder);
             wonder && !b.active && (b.owner == seat || b.started)
         };
+        let whole = |b: &Building| {
+            let at = sim.buildings.iter().position(|x| std::ptr::eq(x, b));
+            at.map_or(0, |at| sim.construct_time_of(at))
+        };
         v.extend(buildings(sim, who).into_iter().filter(site).map(|b| Entry {
             who: b.owner,
             o: b.index,
             what: What::Site,
+            progress: (b.job_counter, whole(b)),
         }));
     }
     let barred = !sim.war_allowed();
@@ -215,14 +257,17 @@ pub(super) fn what(sim: &Sim, i: &sim::cities::production::Item) -> Option<What>
 
 /// `b`'s queue from its head, less what `shown` leaves out by its place.
 fn queued(sim: &Sim, b: &Building, shown: impl Fn(usize, What) -> bool) -> Vec<Entry> {
+    let at = sim.buildings.iter().position(|x| std::ptr::eq(x, b));
+    let whole = |k| at.map_or(0, |at| sim.queue_target(at, k));
     let items = b.queue.items.iter().enumerate();
     items
         .filter_map(|(k, i)| what(sim, i).map(|w| (k, w)))
         .filter(|&(k, w)| shown(k, w))
-        .map(|(_, what)| Entry {
+        .map(|(k, what)| Entry {
             who: b.owner,
             o: b.index,
             what,
+            progress: (b.queue.items[k].job_counter, whole(k)),
         })
         .collect()
 }

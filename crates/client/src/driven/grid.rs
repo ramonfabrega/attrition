@@ -1711,6 +1711,8 @@ fn the_open_market_without_a_market_is_dark() {
         println!("RUN2924_MARKET: {row:?}");
         assert_eq!(row, RUN2924_MARKET);
     }
+    faces_equal("2924", &d, d.app.world.runner.sim(), 0);
+    column_photographed(&d);
     let laid = trades(&d);
     assert_eq!(laid.len(), 8);
     let before = (d.app.minted.len(), d.app.feedback, d.app.fed.len());
@@ -1851,7 +1853,388 @@ fn column_equal(run: &str, d: &Driver, game: &sim::Sim, seat: sim::Player) {
     assert_eq!(who.0, who.1, "run{}: who is in it", run);
     let at = |v: &[Laid]| v.iter().map(|l| l.0).collect::<Vec<_>>();
     assert_eq!(at(&theirs), at(&ours), "run{}: where", run);
+    faces_equal(run, d, game, seat);
 }
+
+/// **A button as the original draws it** (item 5617, §141): whose, the
+/// building, the picture's page and corner on it, `percent_done`'s two
+/// operands on the packet (`None` for the four whose operands the reader's
+/// table does not print) and its bar's width.
+type Drawn = (
+    u8,
+    i16,
+    (&'static str, usize, usize),
+    Option<(i32, i32)>,
+    i32,
+);
+
+/// `IFaceButton::on_redraw@007fc730` run on the packets' own buttons.
+const DRAWN: [(&str, &[Drawn]); 7] = [
+    (
+        "870",
+        &[(0, 2007, ("TEX_UNITS_0", 310, 360), Some((5700, 36000)), 8)],
+    ),
+    (
+        "1823",
+        &[(
+            3,
+            2005,
+            ("TEX_LIBRARY_3", 124, 160),
+            Some((21200, 23450)),
+            47,
+        )],
+    ),
+    (
+        "1827",
+        &[(
+            3,
+            2047,
+            ("TEX_LIBRARY_2", 310, 160),
+            Some((12900, 18090)),
+            37,
+        )],
+    ),
+    (
+        "1844",
+        &[(3, 2005, ("TEX_LIBRARY_3", 124, 0), Some((29600, 42210)), 37)],
+    ),
+    (
+        "2268",
+        &[
+            (
+                0,
+                2005,
+                ("TEX_LIBRARY_3", 434, 40),
+                Some((254200, 400000)),
+                33,
+            ),
+            (
+                1,
+                2033,
+                ("TEX_BUILDINGS_3", 186, 0),
+                Some((401034, 490000)),
+                43,
+            ),
+            (
+                1,
+                2034,
+                ("TEX_BUILDINGS_3", 186, 40),
+                Some((317325, 490000)),
+                34,
+            ),
+            (
+                1,
+                2037,
+                ("TEX_BUILDINGS_3", 124, 120),
+                Some((299397, 840000)),
+                18,
+            ),
+            (
+                2,
+                2033,
+                ("TEX_BUILDINGS_3", 62, 80),
+                Some((385163, 560000)),
+                36,
+            ),
+            (
+                2,
+                2034,
+                ("TEX_BUILDINGS_3", 0, 80),
+                Some((424682, 560000)),
+                40,
+            ),
+            (
+                3,
+                2041,
+                ("TEX_BUILDINGS_3", 124, 40),
+                Some((273042, 420000)),
+                34,
+            ),
+            (
+                3,
+                2036,
+                ("TEX_BUILDINGS_3", 0, 80),
+                Some((209710, 560000)),
+                19,
+            ),
+            (
+                3,
+                2037,
+                ("TEX_BUILDINGS_3", 62, 80),
+                Some((460210, 560000)),
+                43,
+            ),
+            (
+                4,
+                2033,
+                ("TEX_BUILDINGS_3", 62, 80),
+                Some((410686, 560000)),
+                38,
+            ),
+            (
+                4,
+                2041,
+                ("TEX_BUILDINGS_3", 186, 40),
+                Some((249653, 490000)),
+                26,
+            ),
+            (
+                4,
+                2037,
+                ("TEX_BUILDINGS_3", 0, 80),
+                Some((268711, 560000)),
+                25,
+            ),
+            (5, 2052, ("TEX_BUILDINGS_3", 0, 120), None, 9),
+            (
+                5,
+                2045,
+                ("TEX_BUILDINGS_3", 124, 80),
+                Some((339870, 840000)),
+                21,
+            ),
+            (
+                5,
+                2047,
+                ("TEX_BUILDINGS_3", 124, 120),
+                Some((315267, 840000)),
+                19,
+            ),
+            (5, 2049, ("TEX_BUILDINGS_3", 124, 40), None, 15),
+            (5, 2050, ("TEX_BUILDINGS_3", 124, 0), None, 28),
+            (
+                6,
+                2035,
+                ("TEX_BUILDINGS_3", 124, 40),
+                Some((342488, 420000)),
+                43,
+            ),
+            (
+                6,
+                2036,
+                ("TEX_BUILDINGS_3", 124, 0),
+                Some((310538, 420000)),
+                39,
+            ),
+            (
+                6,
+                2038,
+                ("TEX_BUILDINGS_3", 124, 120),
+                Some((245735, 840000)),
+                15,
+            ),
+            (
+                6,
+                2040,
+                ("TEX_BUILDINGS_3", 62, 40),
+                Some((99177, 350000)),
+                14,
+            ),
+            (
+                6,
+                2043,
+                ("TEX_BUILDINGS_3", 62, 120),
+                Some((50450, 700000)),
+                3,
+            ),
+            (
+                7,
+                2031,
+                ("TEX_BUILDINGS_3", 62, 80),
+                Some((383855, 509090)),
+                39,
+            ),
+            (
+                7,
+                2032,
+                ("TEX_BUILDINGS_3", 0, 80),
+                Some((377871, 509090)),
+                39,
+            ),
+            (
+                7,
+                2034,
+                ("TEX_BUILDINGS_3", 186, 0),
+                Some((126850, 445454)),
+                15,
+            ),
+            (7, 2035, ("TEX_BUILDINGS_3", 186, 40), None, 30),
+            (
+                7,
+                2037,
+                ("TEX_BUILDINGS_3", 62, 40),
+                Some((219650, 318181)),
+                36,
+            ),
+            (
+                1,
+                2005,
+                ("TEX_LIBRARY_3", 434, 40),
+                Some((314800, 400000)),
+                41,
+            ),
+            (
+                2,
+                2005,
+                ("TEX_LIBRARY_3", 434, 40),
+                Some((314800, 400000)),
+                41,
+            ),
+            (
+                3,
+                2005,
+                ("TEX_LIBRARY_3", 434, 40),
+                Some((314800, 400000)),
+                41,
+            ),
+            (
+                4,
+                2005,
+                ("TEX_LIBRARY_3", 434, 40),
+                Some((314800, 400000)),
+                41,
+            ),
+            (
+                5,
+                2005,
+                ("TEX_LIBRARY_3", 434, 40),
+                Some((314800, 400000)),
+                41,
+            ),
+            (
+                6,
+                2005,
+                ("TEX_LIBRARY_3", 434, 40),
+                Some((314800, 400000)),
+                41,
+            ),
+            (
+                7,
+                2005,
+                ("TEX_LIBRARY_3", 434, 40),
+                Some((314800, 400000)),
+                41,
+            ),
+        ],
+    ),
+    (
+        "2924",
+        &[
+            (
+                1,
+                2033,
+                ("TEX_BUILDINGS_3", 124, 0),
+                Some((536022, 600000)),
+                47,
+            ),
+            (
+                1,
+                2039,
+                ("TEX_BUILDINGS_3", 0, 40),
+                Some((373244, 400000)),
+                49,
+            ),
+        ],
+    ),
+    (
+        "1857b",
+        &[
+            (
+                3,
+                2005,
+                ("TEX_LIBRARY_3", 248, 40),
+                Some((11000, 33500)),
+                17,
+            ),
+            (
+                2,
+                2053,
+                ("TEX_BUILDINGS_3", 62, 0),
+                Some((109307, 400000)),
+                14,
+            ),
+        ],
+    ),
+];
+
+/// How many of a packet's rows ours draws, as found: none.
+fn drawn(_: &[Drawn]) -> usize {
+    0
+}
+
+/// **The column on run2924's photograph**, two sites of a rival's wonders
+/// (item 5617): `[pixels, within two levels]` over each button and its
+/// outline.
+const RUN2924_COLUMN: [[usize; 2]; 2] = [[65 * 43, 0]; 2];
+
+fn column_photographed(d: &Driver) {
+    let Some(photo) = frame::tests::photo_named("2026-12-23-item-5595", "run2924-4528") else {
+        return;
+    };
+    let size = (1920, 1080);
+    let t = frame::column::compose(&d.app.world, &d.app.input, size);
+    let sim = d.app.world.runner.sim();
+    let laid = frame::column::laid(sim, d.app.input.player, d.app.input.prefs.prefs, size.0);
+    let rows: Vec<[usize; 2]> = laid
+        .iter()
+        .map(|(_, r)| {
+            let (l, t0, r, b) = corners(*r);
+            let rect = (l - 2, t0 - 2, r + 2, b + 2);
+            let near = t.as_ref().map(|(t, at)| {
+                let (n, near) = frame::tests::within_two(&photo, t, *at, &[rect]);
+                assert_eq!(n, 65 * 43);
+                near
+            });
+            [65 * 43, near.unwrap_or(0)]
+        })
+        .collect();
+    println!("RUN2924_COLUMN: {rows:?}");
+    assert_eq!(rows, RUN2924_COLUMN);
+}
+
+/// Ours' face for each of `run`'s rows beside the original's. The bar was
+/// laid a draw before the packet's frame (§141), so ours, off the operands
+/// of the frame itself, is its width or one more.
+fn faces_equal(run: &str, d: &Driver, game: &sim::Sim, seat: sim::Player) {
+    let Some((_, rows)) = DRAWN.iter().find(|r| r.0 == run) else {
+        return;
+    };
+    let frame = frame::console_frame(&d.app.world, 0).expect("the art");
+    let art = frame.slot_art.as_ref().expect("the slots' art");
+    let ours = frame::column::laid(game, seat, d.app.input.prefs.prefs, 1920);
+    assert_eq!(ours.len(), rows.len(), "run{run}");
+    let agree = rows.iter().filter(|(who, o, (page, l, t), progress, bar)| {
+        // Two of a leader's sites may stand in either order (§118.6).
+        let e = ours.iter().find(|(e, _)| (e.who, e.o) == (*who, *o));
+        let e = &e.expect("the button").0;
+        let f = frame::column::face(game, &d.app.world.names, art, e);
+        let cell = f.picture.is_some_and(|(p, c)| {
+            art.page(page).is_some_and(|q| std::ptr::eq(p, q)) && c == (*l, *t, 61, 39)
+        });
+        let same = cell
+            && f.outline == OUTLINES[usize::from(*who)]
+            && progress.is_none_or(|p| p == e.progress)
+            && f.bar.is_some_and(|w| w == *bar || w == bar + 1);
+        println!(
+            "run{run} {who}/{o} {same}: cell {cell} {:?} {:?} bar {:?} of {bar}",
+            f.outline, e.progress, f.bar
+        );
+        same
+    });
+    assert_eq!(agree.count(), drawn(rows), "run{run}: the faces");
+}
+
+/// `TeamColor::get_unit@008c2db0` run for the eight leaders of run2268.
+const OUTLINES: [[u8; 3]; 8] = [
+    [255, 0, 0],
+    [34, 82, 255],
+    [255, 0, 255],
+    [0, 208, 0],
+    [255, 255, 0],
+    [0, 255, 255],
+    [255, 255, 255],
+    [255, 105, 0],
+];
 
 #[test]
 fn a_column_of_thirty_four() {
