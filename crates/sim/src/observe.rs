@@ -257,10 +257,14 @@ pub struct UnitScene {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct GarrisonScene {
     pub building: i16,
+    /// The building's own slot, which need not be the unit's (item 5619).
+    pub holder: Player,
     pub owner: Player,
     pub o: i16,
     pub uid: u16,
     pub type_index: i32,
+    /// `is_plane` ([`crate::Sim::is_plane`]).
+    pub plane: bool,
 }
 
 /// One figure of a unit: where it stands and which piece, animation and
@@ -924,10 +928,12 @@ impl Sim {
                     let u = self.units.get(c).filter(|u| u.alive())?;
                     Some(GarrisonScene {
                         building: b.index,
+                        holder: b.owner,
                         owner: u.owner,
                         o: u.index,
                         uid: u.uid,
                         type_index: u.type_index,
+                        plane: self.is_plane(c),
                     })
                 })
             })

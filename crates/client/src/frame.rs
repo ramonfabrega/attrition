@@ -1366,7 +1366,7 @@ pub fn laid_cells(
     }
     // Item 5608: the queue's and the garrison's, under either bar.
     let panels = buttons::laid(world, input, size);
-    cells.extend(panels.iter().map(|b| b.act.cell(b.rect)));
+    cells.extend(panels.iter().map(|b| b.cell()));
     cells
 }
 
