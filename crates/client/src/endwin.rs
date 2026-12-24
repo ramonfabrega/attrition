@@ -38,9 +38,8 @@
 //! (`Window::get_key_window@00a4f5b0` with a capture), and nothing sets it
 //! again: Space and Tab then do nothing, Enter and Escape still act.
 //! **Ours, not the original's**: Game Stats opens no window here and is
-//! drawn disabled; View Playback is enabled as the original's is and its
-//! press is refused by name ([`Act::NoViewer`]), ours having no viewer of
-//! the game just played yet. Quit's frontend is ours' page.
+//! drawn disabled. Quit's frontend is ours' page. View Playback plays the
+//! game just played from frame 0 ([`Act::Playback`], item 5524, §142).
 use crate::hud::{self, Rect};
 use crate::overlay::{self, Painter};
 
@@ -137,9 +136,8 @@ pub enum Act {
     Close,
     /// Quit: the game left for the page.
     Leave,
-    /// View Playback: ours replays no game just played yet (F40, item
-    /// 5497), so the press is refused by name and the window stays.
-    NoViewer,
+    /// View Playback: the game just played, from frame 0 (item 5524).
+    Playback,
 }
 
 /// The window's state over one game.
@@ -260,7 +258,7 @@ impl EndWin {
             Button::ExamineMap => Act::Close,
             Button::Quit => Act::Leave,
             // `focusable`'s third is View Playback's, in `ALL`'s order.
-            Button::ViewPlayback if self.focusable[2] => return Some(Act::NoViewer),
+            Button::ViewPlayback if self.focusable[2] => Act::Playback,
             Button::ViewPlayback | Button::GameStats => return None,
         };
         self.open = false;
@@ -363,7 +361,6 @@ mod tests {
         assert_eq!(w.key(EndKey::Other), None, "a key acts");
         assert!(w.open);
         assert_eq!(w.press(Button::GameStats), None);
-        assert_eq!(w.press(Button::ViewPlayback), Some(Act::NoViewer));
         assert!(w.open, "a button with no window of ours shut the window");
         assert_eq!(w.key(EndKey::Escape), Some(Act::Close), "Escape");
         assert!(!w.open);
@@ -474,7 +471,7 @@ mod tests {
     }
 
     /// The new profile's enabled set is the run's second, `record_games`
-    /// on: Tab stops at View Playback and Space there is refused by name.
+    /// on: Tab stops at View Playback and Space there is its press.
     /// With the bit clear it is the first: Tab skips the button.
     #[test]
     fn tab_stops_at_view_playback_as_the_profile_has_it() {
@@ -483,8 +480,8 @@ mod tests {
         assert_eq!(w.key(EndKey::Tab), None);
         assert_eq!(w.key(EndKey::Tab), None);
         assert_eq!(w.focus, Some(Button::ViewPlayback));
-        assert_eq!(w.key(EndKey::Space), Some(Act::NoViewer));
-        assert!(w.open, "a refused press shut the window");
+        assert_eq!(w.key(EndKey::Space), Some(Act::Playback));
+        assert!(!w.open, "View Playback left the window open");
         let mut w = EndWin::default();
         assert!(w.watch(true, DEFAULT_PREFS & !RECORD_GAMES));
         assert_eq!(w.press(Button::ViewPlayback), None, "a disabled button");

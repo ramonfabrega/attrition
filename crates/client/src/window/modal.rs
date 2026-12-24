@@ -101,14 +101,18 @@ impl App {
     }
 
     /// What the end window's button or key asks: Examine Map shuts it,
-    /// Quit leaves the game for the page, and View Playback is refused by
-    /// name (F40).
+    /// Quit leaves the game for the page, and View Playback plays the game
+    /// just played (item 5524). A game ours has no file of keeps the window,
+    /// and says why.
     pub(crate) fn end_act(&mut self, act: endwin::Act) {
         match act {
             endwin::Act::Close => {}
             endwin::Act::Leave => self.return_to_lobby(),
-            endwin::Act::NoViewer => {
-                println!("END refused View Playback: no viewer of the game just played yet");
+            endwin::Act::Playback => {
+                if let Err(e) = self.view_playback() {
+                    eprintln!("view playback: {e}");
+                    self.end.open = true;
+                }
             }
         }
     }
