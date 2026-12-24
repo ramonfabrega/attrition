@@ -174,7 +174,10 @@ pub fn laid(
                 health: None,
             });
         }
-        if queued.first().is_some_and(|q| *q != column::What::Disband) {
+        // A Library has none (`is(0x1b3)`, item 5618).
+        let library =
+            b.ty.is_some_and(|t| t as i32 + BASE_BUILDTYPES == slots::LIBRARY);
+        if !library && queued.first().is_some_and(|q| *q != column::What::Disband) {
             // Set, it blinks.
             let lit = b.queue.infinite && world.graphic_tick & 8 == 0;
             v.push(Button {

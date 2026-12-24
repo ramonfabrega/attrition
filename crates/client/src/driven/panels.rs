@@ -225,3 +225,38 @@ fn the_window_draws_a_city_s_queue_and_garrison() {
         }
     }
 }
+
+/// A Library's `TypeIndex`.
+const LIBRARY: i32 = 0x1b3;
+
+fn capital(d: &mut Driver) -> &mut sim::cities::building::Building {
+    let sim = d.app.world.runner.sim_mut_for_a_test();
+    let own = |b: &&mut sim::cities::building::Building| b.owner == 0 && b.index == CAPITAL;
+    sim.buildings.iter_mut().find(own).expect("the capital")
+}
+
+fn record(ti: i32) -> Option<usize> {
+    usize::try_from(ti - rondata::load::BASE_BUILDTYPES).ok()
+}
+
+/// **A Library has no infinite button** (item 5618,
+/// `IFaceSelected::update_queue@00824200`): the reader's five types, each run
+/// in the original with a queue, and the Library alone without.
+#[test]
+fn a_library_has_no_infinite_button() {
+    for closed in [false, true] {
+        let Some(mut d) = city(closed) else {
+            return;
+        };
+        let own = capital(&mut d).ty;
+        let mut has = |ty: Option<usize>| {
+            capital(&mut d).ty = ty;
+            let v = frame::buttons::laid(&d.app.world, &d.app.input, SIZE);
+            v.iter()
+                .any(|b| b.act.cell(b.rect).event() == Some(input::Event::Infinite))
+        };
+        let of = [own, record(0x1b4), record(0x1ab), record(0x1a4)];
+        assert_eq!(of.map(&mut has), [true; 4]);
+        assert!(!has(record(LIBRARY)), "a Library, closed {closed}");
+    }
+}
