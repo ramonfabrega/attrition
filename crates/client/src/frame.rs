@@ -25,6 +25,7 @@ pub mod column;
 pub mod left;
 pub mod library;
 pub mod market;
+pub mod pages;
 pub mod resources;
 pub mod right;
 pub mod score;
@@ -291,7 +292,7 @@ pub struct FrameArt {
     pub start_ages: Vec<String>,
     /// Item 5566: each nation's `<LEADER>`s, in `rules.xml`'s order, one of
     /// which names a computer's seat.
-    pub leader_names: Vec<Vec<String>>,
+    pub nations: Vec<rondata::lobby::Nation>,
     /// Item 4731: the slots' pictures, `None` where the install has none.
     pub slot_art: Option<std::sync::Arc<slots::SlotArt>>,
     caps: Option<std::sync::Arc<CapArt>>,
@@ -364,8 +365,8 @@ impl FrameArt {
         };
         let speeds = categories("gamespeeds");
         let start_ages = categories("startingtechs");
-        let leader_names = rondata::lobby::Roster::read(root)
-            .map(|r| r.nations.into_iter().map(|n| n.leaders).collect())
+        let nations = rondata::lobby::Roster::read(root)
+            .map(|r| r.nations)
             .unwrap_or_default();
         Ok(FrameArt {
             root: root.to_path_buf(),
@@ -383,7 +384,7 @@ impl FrameArt {
             progress_face,
             speeds,
             start_ages,
-            leader_names,
+            nations,
             slot_art: slots::SlotArt::load(root).ok().map(std::sync::Arc::new),
             caps: CapArt::load(root, &xml).ok().map(std::sync::Arc::new),
             cache: Default::default(),
@@ -1995,40 +1996,55 @@ fn window_layers(size: (i32, i32), t: &Texels) -> Vec<crate::gpu::ScreenLayer> {
     })
 }
 
-/// **The score list's page 0 laid** for `who` on a screen `size` (item 5566,
-/// [`score`]): empty without its art or its face.
+/// **The score list's `page` laid** for `who` on a screen `size` (items 5566
+/// and 5601, [`score`] and [`pages`]): empty without its art or its face,
+/// and for a page not drawn yet.
 pub fn score_lines(
     world: &crate::world::World,
     who: sim::Player,
+    page: u32,
     size: (i32, i32),
 ) -> Vec<score::Line> {
     let laid = || {
-        let names = &world.frame_art.as_ref()?.leader_names;
+        let nations = &world.frame_art.as_ref()?.nations;
         let f = console_frame(world, who)?;
         let (face, art) = (f.caption_face.as_ref()?, f.caps.as_ref()?.score.as_ref()?);
         let sim = world.runner.sim();
-        Some(score::lines(sim, who, size, names, face, art))
+        let rows = match page {
+            score::DEFAULT_MODE => {
+                return Some(score::lines(sim, who, size, nations, face, art));
+            }
+            pages::TECHNOLOGY => pages::technology(&sim.upgrades_open(who), &world.names.builds),
+            pages::DIPLOMACY => {
+                let leaders = score::leaders(sim, who, nations);
+                pages::diplomacy(score::rules(sim, who), &leaders)
+            }
+            _ => return None,
+        };
+        let h = size.1 - tally::BOTTOM_MARGIN;
+        let wide = |s: &str| art.width(face, s);
+        Some(pages::lay(&rows, h, &wide, face.height(), art.pointer().0))
     };
     laid().unwrap_or_default()
 }
 
 /// **The score list's lines under the mouse** (item 5566,
 /// `docs/CLIENT_INPUT.md` §136): each line's rectangle on the screen and its
-/// leader, at `stat_mode` 0; the military page lays none, nor a hidden list.
+/// what it is of; the military page lays none, nor a hidden list.
 pub fn score_spots(
     world: &crate::world::World,
     input: &crate::input::Input,
     size: (i32, i32),
-) -> Vec<(usize, crate::hud::Rect)> {
+) -> Vec<(score::Spot, crate::hud::Rect)> {
     match input.stat_mode {
         _ if input.stats_hidden => Vec::new(),
-        score::DEFAULT_MODE => score::spots(size, &score_lines(world, input.player, size)),
-        _ => Vec::new(),
+        page => score::spots(size, &score_lines(world, input.player, page, size)),
     }
 }
 
-/// **`StatWin` as layers** on `input`'s page: page 0, or the military page
-/// for 1; the seven others draw nothing yet (`docs/CLIENT_INPUT.md` §137.3).
+/// **`StatWin` as layers** on `input`'s page: the military page for 1, and
+/// for the rest the lines [`score_lines`] lays, none for a page not drawn
+/// yet (`docs/CLIENT_INPUT.md` §137.3).
 /// A hidden list draws nothing.
 pub fn score_layers(
     f: &MinimapFrame,
@@ -2039,9 +2055,8 @@ pub fn score_layers(
     let who = input.player;
     match input.stat_mode {
         _ if input.stats_hidden => Vec::new(),
-        score::DEFAULT_MODE => f.page_layers(size, &score_lines(world, who, size)),
         score::PHOTOGRAPH_MODE => f.tally_layers(size, &tally_lines(world, who)),
-        _ => Vec::new(),
+        page => f.page_layers(size, &score_lines(world, who, page, size)),
     }
 }
 

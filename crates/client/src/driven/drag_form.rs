@@ -483,7 +483,7 @@ fn a_cycled_drag_let_go_on_a_score_line_orders_nothing() {
         assert_eq!(d.app.input.stat_mode, 0, "a fresh profile's page");
         let size = d.app.size().expect("a size");
         let lines = crate::frame::score_spots(&d.app.world, &d.app.input, size);
-        let (whom, r) = *lines.last().expect("a line");
+        let (of, r) = *lines.last().expect("a line");
         let (x, y) = match on_line {
             true => (r.x + r.w / 2, r.y + r.h / 2),
             false => (ground.0 + 60, ground.1),
@@ -503,7 +503,7 @@ fn a_cycled_drag_let_go_on_a_score_line_orders_nothing() {
         let to = d.app.mouse_window(false, (x, y));
         d.release(MouseButton::Right);
         let console = to == crate::MouseWindow::Console;
-        assert!(console || to == crate::MouseWindow::Score(whom), "{to:?}");
+        assert!(console || to == crate::MouseWindow::Score(of), "{to:?}");
         let sent = d.app.minted[n..].iter();
         let bytes: usize = sent.map(|o| rondata::commands::encode(&o.2).len()).sum();
         Some((console, d.app.dragging, bytes))
@@ -535,7 +535,8 @@ fn a_left_click_on_a_score_line_opens_that_leader_s_diplomacy() {
     let me = d.app.input.player;
     let lines = crate::frame::score_spots(&d.app.world, &d.app.input, size);
     let of = |who: usize| {
-        let (_, r) = lines.iter().find(|l| l.0 == who).expect("its line");
+        let spot = crate::frame::score::Spot::Leader(who);
+        let (_, r) = lines.iter().find(|l| l.0 == spot).expect("its line");
         (r.x + r.w / 2, r.y + r.h / 2)
     };
     let (own, other) = (usize::from(me), usize::from(me == 0));
@@ -557,5 +558,25 @@ fn a_left_click_on_a_score_line_opens_that_leader_s_diplomacy() {
         d.move_to(release.0, release.1);
         d.release(MouseButton::Left);
         assert_eq!(d.app.diplomacy.whom, want, "row {k}");
+    }
+    // The diplomacy page's line does the same, and a beaten leader's opens
+    // nothing on either (item 5601).
+    let click = |d: &mut Driver, page: u32| {
+        d.app.diplomacy.close();
+        d.app.input.stat_mode = page;
+        let lines = crate::frame::score_spots(&d.app.world, &d.app.input, size);
+        let spot = crate::frame::score::Spot::Leader(other);
+        let (_, r) = lines.iter().find(|l| l.0 == spot).expect("its line");
+        d.move_to(r.x + r.w / 2, r.y + r.h / 2);
+        d.press(MouseButton::Left);
+        d.release(MouseButton::Left);
+        d.app.diplomacy.whom
+    };
+    for page in [crate::frame::pages::DIPLOMACY, 0] {
+        assert_eq!(click(&mut d, page), Some(other as u8), "page {page}");
+        let sim = d.app.world.runner.sim_mut_for_a_test();
+        sim.leaders.defeated[other] = true;
+        assert_eq!(click(&mut d, page), None, "beaten, page {page}");
+        d.app.world.runner.sim_mut_for_a_test().leaders.defeated[other] = false;
     }
 }
