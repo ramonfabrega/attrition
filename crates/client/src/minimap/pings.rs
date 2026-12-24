@@ -43,11 +43,25 @@ pub struct Entry {
 /// -1 is 5 times, -3 10 and -7 20).
 pub const MESSAGE_LENGTH: i32 = 5;
 
-/// **The neon of `TeamColor` lists 0 and 1** (`TeamColor::get_neon`,
-/// run1559b's packet, frame 3294; `crate::silhouette`'s record): the
-/// wonder's, the nuke circle's and the city loss's colour. A slot past
-/// them takes its border colour ([`super::blips::team`]); not read.
-pub const NEON: [[u8; 3]; 2] = [[255, 0, 0], [70, 100, 255]];
+/// **The neon of the eight `TeamColor` lists** (`TeamColor::get_neon`,
+/// run1559b's packet and, past slot 1, run2272's, item 5589): the wonder's,
+/// the nuke circle's and the city loss's colour, and a worked oil's.
+pub const NEON: [[u8; 3]; 8] = [
+    [255, 0, 0],
+    [70, 100, 255],
+    [188, 0, 250],
+    [0, 255, 0],
+    [255, 255, 0],
+    [0, 255, 255],
+    [255, 255, 255],
+    [255, 128, 0],
+];
+
+/// [`NEON`] as a blip's colour word, red in its low byte.
+pub fn neon(p: sim::Player) -> u32 {
+    let [r, g, b] = NEON.get(usize::from(p)).copied().unwrap_or([255; 3]);
+    0xff00_0000 | u32::from(b) << 16 | u32::from(g) << 8 | u32::from(r)
+}
 
 /// A tint as the entry's colour word, red in its low byte.
 pub fn tint_word(t: sim::observe::alerts::Tint) -> u32 {
@@ -690,7 +704,7 @@ pub(crate) mod tests {
     }
 
     /// **4601a, read** (item 4603): run1564's profile holds `stat_mode` 1,
-    /// [`super::super::blips::STAT_MODE`]; the game's `semaphore` byte 0 is
+    /// the military page; the game's `semaphore` byte 0 is
     /// 0x0a, so `& 0x42` is set and the console sees everything
     /// ([`crate::world::World::sees_all`], its `fog` `None`), and byte 1 lacks 8, so a good
     /// still asks `type_avail`. The blink 4601 inferred is the drawn tick's
@@ -705,7 +719,7 @@ pub(crate) mod tests {
             "stat_mode {} semaphore {:02x} {:02x}",
             p.stat_mode, p.semaphore[0], p.semaphore[1]
         );
-        assert_eq!(p.stat_mode, i32::from(blips::STAT_MODE));
+        assert_eq!(p.stat_mode, crate::frame::score::PHOTOGRAPH_MODE as i32);
         assert_ne!(p.semaphore[0] & 0x42, 0, "run1564 plays under the reveal");
         assert_eq!(p.semaphore[1] & 8, 0);
         assert_eq!(DRAWN_TICK_RUN1564 & 8 != 0, blips::tests::BLINK_RUN1564);

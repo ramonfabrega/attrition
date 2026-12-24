@@ -592,16 +592,23 @@ impl Stage {
     }
 }
 
+/// The entries `driven::grid` presses: the strip's three, the bar's and the
+/// score list's ten (items 5560, 5562 and 5589).
+fn in_grid() -> Vec<usize> {
+    let strip = wholekey::STRIP.iter().map(|r| r.0);
+    let stats = wholekey::STATS.iter().map(|r| r.0);
+    strip.chain([wholekey::BAR.0]).chain(stats).collect()
+}
+
 /// The rows of [`keys::answered`] with their install columns, by entry, but
-/// for [`six::ENTRIES`] and the strip's three and the bar's (items 5560 and 5562, `driven::grid`), which the filed table was made before.
+/// for [`six::ENTRIES`] and [`in_grid`]'s, which the filed table was made before.
 fn rows(install: &std::path::Path) -> Vec<Row> {
+    let grid = in_grid();
     let (map, options) = keys::default_tables(install).expect("the key map");
     let modes = keys::default_modes(install).expect("the modes");
-    let strip = wholekey::STRIP.map(|r| r.0);
     let mut out: Vec<Row> = keys::answered()
         .into_iter()
-        .filter(|r| !six::ENTRIES.contains(&r.0) && !strip.contains(&r.0))
-        .filter(|r| r.0 != wholekey::BAR.0)
+        .filter(|r| !six::ENTRIES.contains(&r.0) && !grid.contains(&r.0))
         .map(|(entry, key)| Row {
             entry,
             key,
@@ -1022,9 +1029,9 @@ fn every_answered_row_does_by_a_press_what_its_entry_does() {
     );
     assert_eq!((count, decided, open), (PRESSED, DECIDED, DECIDED_OPEN));
     assert_eq!(
-        rows.len() + six::ENTRIES.len() + wholekey::STRIP.len() + 1,
+        rows.len() + six::ENTRIES.len() + in_grid().len(),
         keys::ORIGINAL_KEYS.0,
-        "a row a press for each of K, three of them in `six` and four in `grid`"
+        "a row a press for each of K, some of them in `six` and in `grid`"
     );
 }
 

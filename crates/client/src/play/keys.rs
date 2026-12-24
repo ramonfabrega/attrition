@@ -50,7 +50,7 @@ pub const SHIFT: i32 = 0x1_0000;
 /// item 5379, which took [`LEFT_OUT`]'s 43 out of it (DECISIONS 198 §5).
 /// It compares two tables; what the window does on each key is
 /// `driven::press`'s count (item 5512).
-pub const ORIGINAL_KEYS: (usize, usize) = (318, 360);
+pub const ORIGINAL_KEYS: (usize, usize) = (328, 360);
 
 /// **The bound entries that leave M** (item 5379, `docs/CLIENT_INPUT.md`
 /// §76; DECISIONS 198 §5), `(the script editor's, the cut screens')`:
@@ -194,9 +194,13 @@ pub const CTRL: i32 = 0x2_0000;
 /// Since item 5506 (§113.4) the panel's twelve ([`PANEL_KEYS`]), 387, and
 /// 85, 143 and 144: 50. Since item 5564 (§128.1) J, G and `\`: 47. Since
 /// item 5560 (§124.5) the strip's three, options 314 to 316: 44; item 5562 the bar's, 317: 43.
-/// Since item 5577 (§131.2) option 30's one, shift J: 42.
-pub const UNANSWERED: ([(i16, usize); 5], usize) =
-    ([(6, 1), (8, 1), (21, 1), (22, 1), (35, 1)], 42);
+/// Since item 5577 (§131.2) option 30's one, shift J: 42. Since item 5589
+/// (§137) options 135 to 144, the score list's ten: 32. The total is what
+/// [`ORIGINAL_KEYS`] leaves of M, so a key answered moves that pin alone.
+pub const UNANSWERED: ([(i16, usize); 5], usize) = (
+    [(6, 1), (8, 1), (21, 1), (22, 1), (35, 1)],
+    ORIGINAL_KEYS.1 - ORIGINAL_KEYS.0,
+);
 
 /// `KEYMAP_OPTION_FORWARD`, plain F, option 24 (item 5411, §80.6): the
 /// layer answers it for every selection of units
@@ -661,6 +665,7 @@ pub fn answered() -> Vec<(usize, i32)> {
         .chain(crate::wholekey::ADVANCE.iter().map(|&(e, k, ..)| (e, k)))
         .chain(crate::wholekey::STRIP.iter().map(|&(e, k, _)| (e, k)))
         .chain([crate::wholekey::BAR])
+        .chain(crate::wholekey::STATS.iter().map(|&(e, k, _)| (e, k)))
         .chain([(OPTION_FORWARD_ENTRY, virtual_key(FORWARD_KEY, false))])
         .chain(ATTACK_GROUND_ENTRIES.map(|e| (e, virtual_key(ATTACK_GROUND_KEY, false))))
         .chain([(AIRSTRIKE_ENTRY, virtual_key(AIRSTRIKE_KEY, false))])
