@@ -301,6 +301,12 @@ class RepinHeld(unittest.TestCase):
         self.assertEqual(rh.battery_of(2032, '2928'), None)
         self.assertEqual(rh.battery_of(2039, '2937'), None)
         self.assertEqual(rh.FILES[rh.battery_of(2035, '2932')].name, 'held_fortieth.rs')
+        # The forty-first is that human on settings no declared game held, rows 2040 + k (item 5622).
+        self.assertEqual(rh.battery_of(2040, '2954'), 'FORTY_FIRST_SCORES')
+        self.assertEqual(rh.battery_of(2047, '2961'), 'FORTY_FIRST_SCORES')
+        self.assertEqual(rh.battery_of(2040, '2953'), None)
+        self.assertEqual(rh.battery_of(2047, '2962'), None)
+        self.assertEqual(rh.FILES[rh.battery_of(2043, '2957')].name, 'held_forty_first.rs')
         log = LOG_33.replace('row 33 run1789', 'row 0 run1462') + LOG_33.replace('row 33 run1789', 'row 0 run2258')
         self.assertEqual(sorted(rh.parse(log)), [(0, '1462'), (0, '2258')])
         table = (TABLE.replace('SCORES_SIXTH', 'NINETEENTH_SCORES').replace('row 13', 'row 0')
