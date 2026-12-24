@@ -91,12 +91,12 @@ pub(crate) const FORTIETH_PAGES: [LobbyPage; 8] = [
         sets: &[
             ("TEAM_STYLE", 11),
             ("MAP_STYLE", 8),
-            ("DIFFICULTY", 2),
+            ("DIFFICULTY", 0),
             ("STARTING_RESOURCES", 7),
             ("STARTING_TECHNOLOGY", 6),
         ],
         teams: &[0, 0, 1, 1, 1, 1, 0, 0],
-        breaks: Some(15),
+        breaks: Some(7),
     },
     // Warring States.
     LobbyPage {
@@ -115,12 +115,12 @@ pub(crate) const FORTIETH_PAGES: [LobbyPage; 8] = [
         sets: &[
             ("TEAM_STYLE", 8),
             ("MAP_STYLE", 17),
-            ("DIFFICULTY", 1),
+            ("DIFFICULTY", 0),
             ("STARTING_RESOURCES", 7),
             ("STARTING_TECHNOLOGY", 6),
         ],
         teams: &[0, 1, 0, 2, 1, 2, 3, 3],
-        breaks: Some(11),
+        breaks: Some(7),
     },
     // Sea Power.
     LobbyPage {
@@ -128,7 +128,7 @@ pub(crate) const FORTIETH_PAGES: [LobbyPage; 8] = [
             ("TEAM_STYLE", 11),
             ("MAP_STYLE", 20),
             ("DIFFICULTY", 0),
-            ("STARTING_RESOURCES", 1),
+            ("STARTING_RESOURCES", 7),
             ("STARTING_TECHNOLOGY", 4),
         ],
         teams: &[0, 1, 1, 0, 2, 2, 3, 3],
@@ -263,7 +263,7 @@ pub(crate) const HELD_OUT_FORTIETH: [HeldOut; 8] = [
     HeldOut {
         row: 2036,
         capture: "gamelog-run1012-greatlakes-dutch-diff4-start.txt",
-        info: "TEAM_STYLE 11; MAP_STYLE 8; MAP_SIZE 5; PLAYERS 7; MAX_OBSERVERS 0; GAME_SPEED 2; GAME_RULES 1; DIFFICULTY 2; STARTING_TOWN 2; STARTING_RESOURCES 7; STARTING_RESOURCES2 1; TECH_COST 3; REVEAL_MAP 1; POP_LIMIT 5; RUSH_RULES 0; CANNON_TIMES 0; STARTING_TECHNOLOGY 6; STARTING_TECHNOLOGY2 1; ENDING_TECHNOLOGY 7; ELIMINATION 1; VICTORY 0; WONDERWIN 5; SCORE_GOAL 4; POPWIN 8; TIME_LIMIT 1; CHAIRS 3; ECONWIN 2; SCENARIO_TYPE 0; SCRIPT_TYPE 0; MODS 0; (int)seed 12345; checksum_deep 0; checksum_window_size 256; checksum_failure_threshold 0; flags 0",
+        info: "TEAM_STYLE 11; MAP_STYLE 8; MAP_SIZE 5; PLAYERS 7; MAX_OBSERVERS 0; GAME_SPEED 2; GAME_RULES 1; DIFFICULTY 0; STARTING_TOWN 2; STARTING_RESOURCES 7; STARTING_RESOURCES2 1; TECH_COST 3; REVEAL_MAP 1; POP_LIMIT 5; RUSH_RULES 0; CANNON_TIMES 0; STARTING_TECHNOLOGY 6; STARTING_TECHNOLOGY2 1; ENDING_TECHNOLOGY 7; ELIMINATION 1; VICTORY 0; WONDERWIN 5; SCORE_GOAL 4; POPWIN 8; TIME_LIMIT 1; CHAIRS 3; ECONWIN 2; SCENARIO_TYPE 0; SCRIPT_TYPE 0; MODS 0; (int)seed 12345; checksum_deep 0; checksum_window_size 256; checksum_failure_threshold 0; flags 0",
         players: &[
             "flags 7; tribe 4; who 0; team 0; handicap 0; play 0; pauses 0; diff 2; pop_cap_frame 0; Player",
             "flags 1; tribe 22; who 1; team 0; handicap 0; play 1; pauses 0; diff 2; pop_cap_frame 0; Beatrix Wilhelmina Armgard",
@@ -274,7 +274,7 @@ pub(crate) const HELD_OUT_FORTIETH: [HeldOut; 8] = [
             "flags 1; tribe 14; who 6; team 0; handicap 0; play 6; pauses 0; diff 2; pop_cap_frame 0; Emperor Shi Huangdi",
             "flags 1; tribe 7; who 7; team 0; handicap 0; play 7; pauses 0; diff 2; pop_cap_frame 0; Queen Cleopatra",
         ],
-        digest: 0xb4195dea68571079,
+        digest: 0x9a5247825b5e2e43,
     },
     HeldOut {
         row: 2037,
@@ -295,7 +295,7 @@ pub(crate) const HELD_OUT_FORTIETH: [HeldOut; 8] = [
     HeldOut {
         row: 2038,
         capture: "gamelog-run1012-greatlakes-dutch-diff4-start.txt",
-        info: "TEAM_STYLE 8; MAP_STYLE 17; MAP_SIZE 5; PLAYERS 7; MAX_OBSERVERS 0; GAME_SPEED 2; GAME_RULES 1; DIFFICULTY 1; STARTING_TOWN 2; STARTING_RESOURCES 7; STARTING_RESOURCES2 1; TECH_COST 3; REVEAL_MAP 1; POP_LIMIT 5; RUSH_RULES 0; CANNON_TIMES 0; STARTING_TECHNOLOGY 6; STARTING_TECHNOLOGY2 1; ENDING_TECHNOLOGY 7; ELIMINATION 1; VICTORY 0; WONDERWIN 5; SCORE_GOAL 4; POPWIN 8; TIME_LIMIT 1; CHAIRS 3; ECONWIN 2; SCENARIO_TYPE 0; SCRIPT_TYPE 0; MODS 0; (int)seed 12345; checksum_deep 0; checksum_window_size 256; checksum_failure_threshold 0; flags 0",
+        info: "TEAM_STYLE 8; MAP_STYLE 17; MAP_SIZE 5; PLAYERS 7; MAX_OBSERVERS 0; GAME_SPEED 2; GAME_RULES 1; DIFFICULTY 0; STARTING_TOWN 2; STARTING_RESOURCES 7; STARTING_RESOURCES2 1; TECH_COST 3; REVEAL_MAP 1; POP_LIMIT 5; RUSH_RULES 0; CANNON_TIMES 0; STARTING_TECHNOLOGY 6; STARTING_TECHNOLOGY2 1; ENDING_TECHNOLOGY 7; ELIMINATION 1; VICTORY 0; WONDERWIN 5; SCORE_GOAL 4; POPWIN 8; TIME_LIMIT 1; CHAIRS 3; ECONWIN 2; SCENARIO_TYPE 0; SCRIPT_TYPE 0; MODS 0; (int)seed 12345; checksum_deep 0; checksum_window_size 256; checksum_failure_threshold 0; flags 0",
         players: &[
             "flags 7; tribe 4; who 0; team 0; handicap 0; play 0; pauses 0; diff 2; pop_cap_frame 0; Player",
             "flags 1; tribe 22; who 1; team 1; handicap 0; play 1; pauses 0; diff 2; pop_cap_frame 0; Beatrix Wilhelmina Armgard",
@@ -306,12 +306,12 @@ pub(crate) const HELD_OUT_FORTIETH: [HeldOut; 8] = [
             "flags 1; tribe 14; who 6; team 3; handicap 0; play 6; pauses 0; diff 2; pop_cap_frame 0; Emperor Shi Huangdi",
             "flags 1; tribe 7; who 7; team 3; handicap 0; play 7; pauses 0; diff 2; pop_cap_frame 0; Queen Cleopatra",
         ],
-        digest: 0xd055166ca39349d4,
+        digest: 0xec38efa1efd99fc3,
     },
     HeldOut {
         row: 2039,
         capture: "gamelog-run1012-greatlakes-dutch-diff4-start.txt",
-        info: "TEAM_STYLE 11; MAP_STYLE 20; MAP_SIZE 5; PLAYERS 7; MAX_OBSERVERS 0; GAME_SPEED 2; GAME_RULES 1; DIFFICULTY 0; STARTING_TOWN 2; STARTING_RESOURCES 1; STARTING_RESOURCES2 1; TECH_COST 3; REVEAL_MAP 1; POP_LIMIT 5; RUSH_RULES 0; CANNON_TIMES 0; STARTING_TECHNOLOGY 4; STARTING_TECHNOLOGY2 1; ENDING_TECHNOLOGY 7; ELIMINATION 1; VICTORY 0; WONDERWIN 5; SCORE_GOAL 4; POPWIN 8; TIME_LIMIT 1; CHAIRS 3; ECONWIN 2; SCENARIO_TYPE 0; SCRIPT_TYPE 0; MODS 0; (int)seed 12345; checksum_deep 0; checksum_window_size 256; checksum_failure_threshold 0; flags 0",
+        info: "TEAM_STYLE 11; MAP_STYLE 20; MAP_SIZE 5; PLAYERS 7; MAX_OBSERVERS 0; GAME_SPEED 2; GAME_RULES 1; DIFFICULTY 0; STARTING_TOWN 2; STARTING_RESOURCES 7; STARTING_RESOURCES2 1; TECH_COST 3; REVEAL_MAP 1; POP_LIMIT 5; RUSH_RULES 0; CANNON_TIMES 0; STARTING_TECHNOLOGY 4; STARTING_TECHNOLOGY2 1; ENDING_TECHNOLOGY 7; ELIMINATION 1; VICTORY 0; WONDERWIN 5; SCORE_GOAL 4; POPWIN 8; TIME_LIMIT 1; CHAIRS 3; ECONWIN 2; SCENARIO_TYPE 0; SCRIPT_TYPE 0; MODS 0; (int)seed 12345; checksum_deep 0; checksum_window_size 256; checksum_failure_threshold 0; flags 0",
         players: &[
             "flags 7; tribe 4; who 0; team 0; handicap 0; play 0; pauses 0; diff 2; pop_cap_frame 0; Player",
             "flags 1; tribe 22; who 1; team 1; handicap 0; play 1; pauses 0; diff 2; pop_cap_frame 0; Beatrix Wilhelmina Armgard",
@@ -322,7 +322,7 @@ pub(crate) const HELD_OUT_FORTIETH: [HeldOut; 8] = [
             "flags 1; tribe 14; who 6; team 3; handicap 0; play 6; pauses 0; diff 2; pop_cap_frame 0; Emperor Shi Huangdi",
             "flags 1; tribe 7; who 7; team 3; handicap 0; play 7; pauses 0; diff 2; pop_cap_frame 0; Queen Cleopatra",
         ],
-        digest: 0xfa20efbe9dfbf639,
+        digest: 0x6ed12b8634e24f8b,
     },
 ];
 
@@ -1355,19 +1355,19 @@ pub(crate) const FORTIETH_HUMANS: &[Builds] = &[
             ordering: Ordering {
                 first: Scripted {
                     scout: 0,
-                    scout_to: sim::Pos { x: 8952, y: 36504 },
+                    scout_to: sim::Pos { x: 7416, y: 36504 },
                     capital: 2000,
-                    builder: 3,
+                    builder: 9,
                     farm_at: sim::Pos { x: 5088, y: 34464 },
                 },
                 square: [
-                    sim::Pos { x: 8952, y: 34104 },
-                    sim::Pos { x: 6552, y: 34104 },
-                    sim::Pos { x: 6552, y: 36504 },
-                    sim::Pos { x: 8952, y: 36504 },
+                    sim::Pos { x: 7416, y: 34104 },
+                    sim::Pos { x: 5016, y: 34104 },
+                    sim::Pos { x: 5016, y: 36504 },
+                    sim::Pos { x: 7416, y: 36504 },
                 ],
             },
-            crew: &[1, 2, 4, 5],
+            crew: &[1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13],
             camp: Some(2001),
             capital_uid: 0,
             seats: 8,
@@ -1376,42 +1376,42 @@ pub(crate) const FORTIETH_HUMANS: &[Builds] = &[
             Some((414, sim::Pos { x: 7968, y: 32160 })),
             Some((415, sim::Pos { x: 1248, y: 38496 })),
             Some((417, sim::Pos { x: 5856, y: 35424 })),
-            Some((418, sim::Pos { x: 3744, y: 36000 })),
+            Some((418, sim::Pos { x: 4128, y: 36576 })),
             Some((419, sim::Pos { x: 3744, y: 34464 })),
             Some((420, sim::Pos { x: 5856, y: 36384 })),
             Some((420, sim::Pos { x: 6048, y: 34464 })),
             Some((421, sim::Pos { x: 8160, y: 36576 })),
-            Some((423, sim::Pos { x: 2592, y: 35424 })),
             Some((423, sim::Pos { x: 6816, y: 35424 })),
-            Some((424, sim::Pos { x: 5664, y: 33504 })),
-            Some((425, sim::Pos { x: 2592, y: 36384 })),
-            Some((426, sim::Pos { x: 6816, y: 36384 })),
+            Some((423, sim::Pos { x: 5664, y: 33504 })),
+            Some((424, sim::Pos { x: 4320, y: 37536 })),
+            Some((425, sim::Pos { x: 6816, y: 36384 })),
+            Some((426, sim::Pos { x: 7008, y: 34464 })),
             Some((434, sim::Pos { x: 8544, y: 39072 })),
-            Some((437, sim::Pos { x: 7008, y: 34464 })),
+            Some((437, sim::Pos { x: 2208, y: 36000 })),
             Some((437, sim::Pos { x: 6624, y: 33504 })),
-            Some((437, sim::Pos { x: 5088, y: 38112 })),
-            Some((438, sim::Pos { x: 3552, y: 38112 })),
-            Some((524, sim::Pos { x: 4896, y: 37152 })),
-            Some((526, sim::Pos { x: 1632, y: 35424 })),
-            Some((527, sim::Pos { x: 5472, y: 32544 })),
+            Some((437, sim::Pos { x: 2016, y: 35040 })),
+            Some((438, sim::Pos { x: 5664, y: 32544 })),
+            Some((524, sim::Pos { x: 3168, y: 36576 })),
+            Some((526, sim::Pos { x: 4704, y: 38496 })),
             Some((531, sim::Pos { x: 2208, y: 39456 })),
             Some((531, sim::Pos { x: 6048, y: 30816 })),
+            Some((531, sim::Pos { x: 7008, y: 31200 })),
             Some((531, sim::Pos { x: 6816, y: 32544 })),
             Some((531, sim::Pos { x: 1248, y: 36576 })),
-            Some((531, sim::Pos { x: 4320, y: 39072 })),
+            Some((531, sim::Pos { x: 1056, y: 35616 })),
+            Some((531, sim::Pos { x: 4704, y: 39456 })),
             Some((531, sim::Pos { x: 1248, y: 37536 })),
-            Some((531, sim::Pos { x: 5280, y: 39456 })),
-            Some((531, sim::Pos { x: 3360, y: 39456 })),
-            Some((531, sim::Pos { x: 6240, y: 39456 })),
-            Some((531, sim::Pos { x: 7008, y: 31584 })),
+            Some((531, sim::Pos { x: 3744, y: 39456 })),
+            Some((531, sim::Pos { x: 5664, y: 39456 })),
             Some((531, sim::Pos { x: 4896, y: 30816 })),
-            Some((534, sim::Pos { x: 9312, y: 36384 })),
+            Some((531, sim::Pos { x: 9312, y: 36384 })),
             Some((534, sim::Pos { x: 8928, y: 32736 })),
             Some((534, sim::Pos { x: 1248, y: 39456 })),
-            Some((414, sim::Pos { x: 672, y: 35424 })),
-            Some((414, sim::Pos { x: 7968, y: 31200 })),
+            Some((534, sim::Pos { x: 7968, y: 31200 })),
+            Some((414, sim::Pos { x: 6624, y: 39264 })),
             Some((414, sim::Pos { x: 8928, y: 31776 })),
-            Some((418, sim::Pos { x: 2784, y: 34464 })),
+            Some((417, sim::Pos { x: 3744, y: 38496 })),
+            Some((418, sim::Pos { x: 2208, y: 36960 })),
         ],
         trains: &[
             Some((2006, 59)),
@@ -1765,7 +1765,9 @@ pub(crate) mod tests {
         let inst = crate::testenv::install().expect("an install");
         let loaded = crate::load::load(&inst).unwrap();
         // Four at a time, as the walks of a later gate.
-        let rows: Vec<usize> = (0..8).collect();
+        let only = std::env::var("RON_FORTIETH_ROWS").unwrap_or_default();
+        let named = |k: &usize| only.is_empty() || only.contains(&FORTIETH_ROWS[*k].to_string());
+        let rows: Vec<usize> = (0..8).filter(named).collect();
         let mint = |&k: &usize| {
             let row = FORTIETH_ROWS[k];
             let draft = std::path::Path::new(&drafts).join(format!("row{row}.rcx"));
@@ -1803,7 +1805,10 @@ pub(crate) mod tests {
             let last = FORTIETH_FRAMES;
             let (acts, over) = effects(&inst, &loaded, &rec, &orders, &kinds(), last, false);
             for e in &acts {
-                eprintln!("WALK {k} {} {} skipped {} {:?}", e.kind, e.first, e.skipped, e.arms);
+                eprintln!(
+                    "WALK {k} {} {} skipped {} {:?}",
+                    e.kind, e.first, e.skipped, e.arms
+                );
             }
             eprintln!("WALK {k} over {over}");
             rec.packages = crate::recgame::minted_packages(leader, &orders, FORTIETH_FRAMES)
