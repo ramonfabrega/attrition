@@ -264,10 +264,6 @@ struct Args {
     /// `--set NAME=VALUE`: a setting pressed on a `--page-of` page before
     /// its seats are added (item 5080: `MAP_SIZE=3`, the Standard map).
     sets: Vec<(usize, u8)>,
-    /// `--seed N`: the page's seed, typed (item 5622): a rule that reads it
-    /// (`Leader::diplomacy`'s turn on a leading person) wants another than the
-    /// capture's.
-    seed: Option<u32>,
     /// Seats added to the `--page-of` lobby, by nation (item 4527).
     seats: Vec<u8>,
     /// Nations set on the `--page-of` lobby after its seats are added,
@@ -344,7 +340,6 @@ fn parse_from(args: impl IntoIterator<Item = String>) -> Result<Args, String> {
         page_still: None,
         page_of: None,
         sets: Vec::new(),
-        seed: None,
         seats: Vec::new(),
         nations: Vec::new(),
         teams: Vec::new(),
@@ -413,7 +408,6 @@ fn parse_from(args: impl IntoIterator<Item = String>) -> Result<Args, String> {
                 a.sets
                     .push((setting, value.parse().map_err(|e| format!("--set: {e}"))?));
             }
-            "--seed" => a.seed = Some(v()?.parse().map_err(|e| format!("--seed: {e}"))?),
             "--seat" => a
                 .seats
                 .push(v()?.parse().map_err(|e| format!("--seat: {e}"))?),
@@ -476,9 +470,9 @@ fn parse_from(args: impl IntoIterator<Item = String>) -> Result<Args, String> {
         }
     }
     if a.page_of.is_none()
-        && !(a.seats.is_empty() && a.nations.is_empty() && a.teams.is_empty() && a.sets.is_empty() && a.seed.is_none())
+        && !(a.seats.is_empty() && a.nations.is_empty() && a.teams.is_empty() && a.sets.is_empty())
     {
-        return Err("--set, --seed, --seat, --nation and --team add to a --page-of lobby".into());
+        return Err("--set, --seat, --nation and --team add to a --page-of lobby".into());
     }
     if a.drive.is_some()
         && (a.still.is_some() || a.headless || a.silhouette.is_some() || a.page_still.is_some())
@@ -528,17 +522,6 @@ fn the_nation_flag_parses_and_asks_for_a_page() {
     assert_eq!(a.nations, [(0, 17), (3, 2)]);
     assert!(parse_from(argv(&["--nation", "0=17"])).is_err());
     assert!(parse_from(argv(&["--page-of", "x.txt", "--nation", "17"])).is_err());
-}
-
-/// **`--seed N` reaches the page's seed** (item 5622), and asks for a
-/// `--page-of` lobby as `--set` does.
-#[cfg(test)]
-#[test]
-fn the_seed_flag_parses_and_asks_for_a_page() {
-    let argv = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
-    let a = parse_from(argv(&["--page-of", "x.txt", "--seed", "12340"])).expect("parses");
-    assert_eq!(a.seed, Some(12340));
-    assert!(parse_from(argv(&["--seed", "12340"])).is_err());
 }
 
 struct App {
@@ -926,9 +909,6 @@ fn main() {
         let made = match &args.page_of {
             Some(name) => roster.and_then(|r| {
                 let mut page = lobby::Page::of_capture(&args.logs.join(name), r)?;
-                if let Some(seed) = args.seed {
-                    page.press(&rondata::lobby::Event::Seed(seed))?;
-                }
                 for &(setting, value) in &args.sets {
                     page.press(&rondata::lobby::Event::Set { setting, value })?;
                 }

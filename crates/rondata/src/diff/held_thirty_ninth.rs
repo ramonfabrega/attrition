@@ -2190,7 +2190,7 @@ pub(crate) const THIRTY_NINTH: super::held_out::Battery = super::held_out::Batte
 pub(crate) mod tests {
     use super::*;
     use crate::diff::held_fought::war_digest;
-    use crate::diff::held_orders::{Asks, KINDS, SIX, effects, orders_walk};
+    use crate::diff::held_orders::{KINDS, SIX, effects, orders_walk};
     use crate::diff::held_out::{Toggle, building_orders_with, building_rule};
     use crate::diff::held_sixteenth::tests::{Desk, built, desk};
     use crate::diff::held_thirty_fifth::tests::value_page;
@@ -2429,7 +2429,7 @@ pub(crate) mod tests {
             let leader =
                 crate::commands::decode(&rec.packages[0].data).expect("frame 0")[0].clone();
             let mut orders =
-                orders_walk(&loaded, &rec, human, THIRTY_NINTH_ROUND_LAST, Asks::default()).orders;
+                orders_walk(&loaded, &rec, human, THIRTY_NINTH_ROUND_LAST, None).orders;
             orders.retain(|o| o.0 <= THIRTY_NINTH_FRAMES);
             let war = war_of(k, &orders);
             eprintln!(
