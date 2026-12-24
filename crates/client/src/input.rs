@@ -1466,6 +1466,9 @@ pub enum Event {
     /// `OPTION_QUEUE` (166) with no slot, the key `\\` whatever shift and
     /// ctrl (item 5564, §128.1): a building's cancel, a unit's `stop_spell`.
     StopSpell,
+    /// `OPTION_PING` (86), Insert (item 5592, `docs/CLIENT_INPUT.md`
+    /// §138.2): the ping's pick armed.
+    ArmPing,
     /// The console's key (item 4283, `docs/CLIENT_INPUT.md` §28): opens
     /// the entry line as `ConsoleWin`'s, whose Return runs the line's
     /// word through `ConsoleWin::parse_cmd@007d6470` and `run_cmd
@@ -3858,6 +3861,9 @@ pub const OPTION_MOVE_TO: i32 = 9;
 /// (item 4845), which arms a pick ([`Event::Pick`]).
 pub use crate::frame::slots::OPTION_GATHER;
 pub const OPTION_ATTACK_TO: i32 = 10;
+/// `OPTION_PING`, Insert's (item 5592, `docs/CLIENT_INPUT.md` §138.2): the
+/// one pick that asks no selection.
+pub const OPTION_PING: i32 = 86;
 pub const OPTION_TRANSPORT: i32 = 14;
 pub const OPTION_HALT: i32 = 25;
 pub const OPTION_GARRISON: i32 = 26;
@@ -7053,6 +7059,8 @@ impl Input {
             | Event::Hotkey(_)
             | Event::HotkeyEmpty(_)
             | Event::HotkeyScreen { .. }
+            // `do_ping` is the first switch's, run (item 5592, §138.2).
+            | Event::ArmPing
             | Event::Console => false,
         }
     }
@@ -7607,6 +7615,20 @@ impl Input {
                     return None;
                 }
                 Some((frame, play, vec![self.group(view.scene), Command::Scramble]))
+            }
+            Event::ArmPing => {
+                // `Options::exec@007188c0`'s case 0x56: the common block,
+                // then a seat out of an open game is refused, else
+                // `do_ping@0071c0e0(0)` sets `selecting_spot`.
+                self.exec_no_option();
+                let out = view.sim.is_some_and(|s| {
+                    !s.leaders.victory_checked
+                        && s.leaders.defeated.get(usize::from(self.player)) == Some(&true)
+                });
+                if !out {
+                    self.picking = Some(OPTION_PING);
+                }
+                None
             }
             Event::StopSpell => {
                 self.exec_no_option();

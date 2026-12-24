@@ -790,6 +790,8 @@ fn cases(s: &Stage) -> Vec<Case> {
         treaty: 0,
     };
     add("declare", no(), None, war);
+    let status = [0, 1, 0, 0, 0, 0, 0, 0];
+    add("chat_set", no(), None, C::ChatSet { status });
     add("demand_tribute", no(), None, ask);
     let joint = C::ProposeAttack {
         who,
@@ -834,8 +836,8 @@ fn cases(s: &Stage) -> Vec<Case> {
 /// `--drive` line of item 5492 mints it), the four of item 5499 and the Carrier's
 /// launch of item 5515. The 49th is item 5516's: the scan read the client's
 /// files alone, and `leader_options` is built in `rondata::prefs`. The 53rd
-/// is item 5569's `siege_attack`.
-const EFFECTS: (usize, usize) = (49, 53);
+/// is item 5569's `siege_attack`, the 54th item 5592's `chat_set`.
+const EFFECTS: (usize, usize) = (50, 54);
 
 /// **The cases that act on nothing, each with what it lacks**, the reason
 /// as `Applied` gives it, or `""` for one the pump calls answered and the

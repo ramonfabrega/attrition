@@ -312,6 +312,13 @@ impl App {
             self.play_feedback();
             return self.input(input::Event::StopSpell);
         }
+        // Insert, the ping's arm (entry 101; item 5592, §138.2).
+        if wholekey::virtual_key(key, self.bare_key)
+            .is_some_and(|vk| wholekey::whole(vk, self.input.mods) == wholekey::PING.1)
+        {
+            self.play_feedback();
+            return self.input(input::Event::ArmPing);
+        }
         if self.ctrl {
             // Ctrl Q is `KEYMAP_OPTION_QUIT` (106, option 88): the
             // original asks (`Popup` 4) before `issue_quit` leaves the

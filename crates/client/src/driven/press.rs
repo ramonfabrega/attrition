@@ -603,14 +603,16 @@ fn in_grid() -> Vec<usize> {
 }
 
 /// The rows of [`keys::answered`] with their install columns, by entry, but
-/// for [`six::ENTRIES`] and [`in_grid`]'s, which the filed table was made before.
+/// for [`six::ENTRIES`], [`two::ENTRIES`] and [`in_grid`]'s, which the filed table was made before.
 fn rows(install: &std::path::Path) -> Vec<Row> {
     let grid = in_grid();
     let (map, options) = keys::default_tables(install).expect("the key map");
     let modes = keys::default_modes(install).expect("the modes");
     let mut out: Vec<Row> = keys::answered()
         .into_iter()
-        .filter(|r| !six::ENTRIES.contains(&r.0) && !grid.contains(&r.0))
+        .filter(|r| {
+            !six::ENTRIES.contains(&r.0) && !two::ENTRIES.contains(&r.0) && !grid.contains(&r.0)
+        })
         .map(|(entry, key)| Row {
             entry,
             key,
@@ -923,14 +925,12 @@ fn every_answered_row_does_by_a_press_what_its_entry_does() {
         }
         agrees
     };
-    // Insert is entry 101, option 86, which ours does not answer.
+    // Insert is entry 101, option 86, `two`'s.
     let (map, options) = keys::default_tables(&install().expect("the install")).expect("the map");
     let insert: Vec<usize> = (0..map.len()).filter(|&e| map[e].0 == 0x2d).collect();
     assert_eq!((&insert[..], options[101]), (&[101][..], (86, -1)));
-    assert!(rows.iter().all(|r| r.entry != 101), "101 is answered");
     let citizen = needs(rows.iter().find(|r| r.entry == 147).expect("a row"));
     start.set(&citizen, false);
-    judge("101 on 0x2d".into(), &start.press(0x2d), &[]);
     for (entry, key, page) in [
         (151, 0x2_0045, Some(0)),
         (147, 0x6e, None),
@@ -1031,9 +1031,9 @@ fn every_answered_row_does_by_a_press_what_its_entry_does() {
     );
     assert_eq!((count, decided, open), (PRESSED, DECIDED, DECIDED_OPEN));
     assert_eq!(
-        rows.len() + six::ENTRIES.len() + in_grid().len(),
+        rows.len() + six::ENTRIES.len() + two::ENTRIES.len() + in_grid().len(),
         keys::ORIGINAL_KEYS.0,
-        "a row a press for each of K, some of them in `six` and in `grid`"
+        "a row a press for each of K, some of them in `six`, in `two` and in `grid`"
     );
 }
 
@@ -1545,3 +1545,4 @@ fn the_library_s_w_queues_the_line_s_next() {
 mod alt_siege;
 mod map_pick;
 mod six;
+mod two;
