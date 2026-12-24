@@ -239,6 +239,7 @@ is append-only and amended in place, as it always was.
 - 210 standing — the pass of 2026-12-22, second: Neon's and Astra's branches settled, each read before its merge, the stall sampler's process and the guard's flag mended on the way; no fidelity row moves; a defeated leader read at every site and fifteen rows on the ledger as A-18; the human's file taken twice and the thirty-ninth taken only after its two leaves land; six closed batteries off tier 1; a lane adds its battery to `SPENT`, an item holds a run or a build, a lane gates in its own tree
 - 211 standing — The thirty-ninth taken and read by its seams, the handlers' base corrected, and what a file proves past its first parting (2026-12-23)
 - 212 standing — Twenty landings read, the pass's own rows run before they are built, a leaf's paragraph from a printer, and the areas that act unseen (2026-12-23, second)
+- 213 standing — The fortieth taken and its six leaves minted, the port's own "never" notes read, and a name asked of the tables that finds nothing is red (2026-12-24)
 
 ## 1. Fidelity before divergence
 
@@ -26158,3 +26159,141 @@ and a resignation's confirmation at a game's end, which stand on the test
 the declaration's does and were run by nobody. The keys under Caps Lock.
 The exact split of the areas' table. `settle_host` and the take's
 compression on a real launch: both are held by stand-ins.
+
+## 213. The fortieth taken and its six leaves minted, the port's own "never" notes read, and a name asked of the tables that finds nothing is red (2026-12-24)
+
+*The pass of 2026-12-24, the `steer` row (10ba3467) on Fable 5.2, from
+01:05 −05:00, off the tranche of 2026-12-23, evening (`commander`
+7d3731a0, Opus 5.6, two clears, twenty landings), drained whole at
+`8274e40ed` (`gate-drain-1227.log`). The record is
+`docs/audit/2026-12-24-fable-pass-forty-sixth.md`. Ramon wrote nothing.*
+
+**§1. No booked number is wrong, no row moves, and twenty-six rows go on
+the ledger.** Five Opus readers read the twenty landings and the port's
+own notes; three ran the original. Parity stands at 320 of 320 and the
+thirty-ninth closed. F06, F38 and F41 stay as they stood; F09 stays on
+the `~` window and a middle release off the holder, and its cell drops
+the closed bar's map, which item 5608 cleared. The pass's fork read every
+code-changing finding again at both sites (`gates/pass-1236-ratify.md`):
+24 ratified, two marked `FABLE:` (the list's keys under the game menu,
+which nobody read in the menu's own handler; the wrapped progress line's
+offset, which wants a photograph), none refused. Nine of the 24 were run
+in the original by a reader's rig. They are section A-21 of
+`docs/audit/2026-11-28-readings-1128.md`; A-17's "a person's ping" is
+struck as built by item 5530, and the ledger reads 17 → 40 open. **The
+areas drawn are 25 of 28, not the 23 the tranche booked**: item 5608 drew
+four and wrote three, and items 5601 and 5604 drew one nobody counted.
+Two take the mouse unseen, the queue's column and the mini library's
+toggle; cells 30 and 31 are neither; and a site's progress button is a
+29th live area no count held.
+
+**§2. The fortieth is taken and pinned as found: 2 of 8 whole.** Eight
+games in twenty minutes, run2929 to run2936, two chains on the pool; the
+original closes three before 24,000 and ours ends each on its tick
+(`Game end:` 171 of 171). Rows 2035 and 2038 are whole. The six that part
+were each taken again as a window at the first parting (run2942 to
+run2948), each window agreeing with its game's first take on every shared
+frame, and each leaf is one print:
+
+| row | state | the record | ours | the original |
+|---|---|---|---|---|
+| 2032 | 9,308 | Airbases `2/2023`, `2/2029`: `inside_down`; `launch_frames` | -1; 0 | 90 and 94; 1: two Bombers ours never makes, on the frame nation 2's age lands |
+| 2033 | 21,762 | `2/63`, a Transport Freighter: its path's near node, `to_y` | 11412 | 11316 |
+| 2034 | 0 | `1/15`, a Citizen: `orders_y` | 24888 | 23928, and no state after parts |
+| 2036 | 15,441 | `0/12`, the first of 19 Citizens leaving the capital: its place | (59832, 25128) | (60097, 26174) |
+| 2037 | 3,181 | `world` 2222 byte 27, 2312 byte 26: three unit cells | 113, 0 | 241, 3; ours sets them back on 3,195 |
+| 2039 | 9,159 | `2/52`, a Fireship become a Submarine: `flags` | 73 | 9 |
+
+No two share a field, so six items, 5609 to 5614. Neither assassin lobby
+parts on the assassin's rule. The battery's line reads 51 of 96 lines and
+61 % of its states as found. **`Parity:` stays 320 of 320 until the first
+leaf lands and adds the battery to `SPENT`** (DECISIONS 210 §5), and
+reads 322 of 328 then: a new battery's partings, no regression.
+
+**§3. What rested on one reading.** Of World Government's eight arms the
+six no game enters hold at the address by a second reading, and what
+falls is their write: a defeat or a victory given "at once" marks the
+leader's second flag word, `0x200` and `0x100`, which the `leaders` line
+hashes and ours never sets (item 5615). A type's right click sending all
+its `come_out`s in one package is the original's too, run from the
+message handlers, and a command that does not fit a frame's 512 bytes is
+dropped alone (a row). Item 5604b is run on all 144 slots: on seat 1 a
+groups line's key 1 opens the game menu (item 5620). The wrapped progress
+line stays one reading. **A reader's finding carries two claims, the
+difference and its effect, and the second is run before it is written
+down**: reader E's "ICBM" was a name the shipped file does not use, true,
+and its effect, the missile still on offer under `GAME_RULES` 11, was
+false when the builder ran the rule: the original's predecessor check
+refuses it and so does ours.
+
+**§4. The port's own notes that say "never".** Two were false in one
+tranche and each held a rule off. Reader E swept them by family: eight
+are stale where the code is right, and six stand before a branch the
+original takes (rows of A-21: the top-scorer's arm, the plunder's hero,
+the ally mask's gate at `REVEAL_MAP` 0, the ejection on leaving an
+alliance, team style 7, an order copied at an insert at the head). **The
+seam walk plays the two files with a person's orders** (`held_seams`,
+`seams-orders.txt`, held by `every_battery_has_its_seam_walk`): they
+enter five hooks, all among the batteries' eleven. The walk counts
+`seam!` hooks; a note written as prose is invisible to it, and that is an
+item drafted and unminted. **No declared game plays `REVEAL_MAP` 0 or
+team style 7 (319 play `REVEAL_MAP` 1, one 3; the styles are 1, 0, 11, 8
+and 2), and none researches World Government with an effect: the
+forty-first's declaration carries those three, and a person's orders at a
+difficulty the turn-on asks**, which turns these readings into diffs.
+
+**§5. A name asked of the install's tables that finds nothing is red.**
+The loader's lookups by a literal leave a line in `Loaded::warnings` on a
+miss, and the simulation's 27 names at 39 sites are one list,
+`sim::ids::name::ASKED`, each held to its table and `TypeIndex`; mapgen's
+five are held too. Seen red on the tip naming "ICBM" alone, the third
+such miss after item 5600's two, and mended to "Nuclear ICBM". A miss
+that is by design says `by name:` and why at its site. Not covered: names
+read at run time and lookups by position.
+
+**§6. The loop's own, each built red first.** `book.py --check` refuses a
+packet a `docs/RUNS.md` section heads and no table names, in a second
+where gate-5594 took ten minutes; `battery_takes.sh` takes a file's stem
+a pair; `pass_takes.sh` takes a row that parts on state 0 from frame -1,
+where state 0's set stands (run2944 held none; run2948 does); **and a
+battery's takes are filed before they are scored**: the pass scored the
+fortieth unfiled, every row skipped as another tree's take, and the test
+passed in a hundredth of a second.
+
+**§7. An item of a layout, or of more than four sites, is minted with its
+facts run or read at a pass.** Items 5596, 5605 and 5606 each spent 259
+to 292 thousand tokens before a line was built; item 5608, with its
+functions named and reading forbidden, built whole at 206. The twelve
+items minted here name their functions; where the original was not run
+the item says "read, not run" and its first act is the run; and the
+queue's column, which nobody had read, was run by a sixth reader on 42
+buttons before item 5617 was written. A drafted item says under `PASS:`
+what is neither run nor read.
+
+**§8. A driver's note on a leaf carries the print and no cause.** The
+driver's four guesses on item 5600's two leaves were wrong four times and
+its prints right each time (entry 212 §2 let a lead stand under the word
+"guess").
+
+**§9. The parks.** 5604a (a group's name going stale), 5606a (the
+assassin's two lines on the bar) and 5608a (the air garrison's window)
+stay parked: no packet shows the first, and a reader found neither of the
+others is met in a game's first ten minutes. 5604b is item 5620's. The
+score list's page 8, the wonders', is run on 221 packets and drafted.
+Ten items are drafted and unminted at the queue's cap of eighteen
+(`pass-1236/items-draft.md`, the record's list).
+
+**§10. The disk, and the tranche and the pass, measured.** 129 GB free at
+the pass's start, 124 after fifteen takes, 143 at its end with the gate
+tree's debug profile cleaned and three builders' trees removed. The
+inventory at the acts' end: the archives 135.1 GiB of 140, the standing
+build trees 27.9 of 40, the caches 23.4 of 23, the project 239.1 of 220
+with the builders' trees in it. Ten dead ranges records, 0.9 GiB, are
+quarantined before the pass's gate and deleted on its proof. The tranche:
+twenty landings on four seats, 131.65 USD at list, 6.58 a landing (10.03
+the tranche before), 56.2 of a landing's 68.4 minutes waiting, nine gates
+and one red. The pass: eleven Opus agents and one fork, fifteen games of
+the original (run2929 to run2936, run2942 to run2948), the rubric
+unmoved (ported 750, replaced by design 331, open 560 of 3,611), 3,460
+tests re-timed in 7,500 s, and its gate `gate-pass-1236.log`.
+

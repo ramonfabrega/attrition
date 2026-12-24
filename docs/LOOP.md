@@ -641,11 +641,9 @@ past its trigger (`a_battery_past_its_trigger_has_its_successor_in_the_queue`).
 - **A declared battery's games are taken and pinned by the pass that finds
   them owed** (DECISIONS 198 §3: `tools/battery_takes.sh`,
   `tools/pin_found.py`), and an untaken declared row files no fixture
-  request. `battery_takes.sh` holds the takes' rules (each a recording, two
-  at a time on the pool, a take with no recording alone on lane 1, a
-  fighting battery's with `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before
-  each and `waitrun.sh` after; DECISIONS 188 §4, §5), and `lanes.py`'s
-  rates are quoted in the journal.
+  request. `battery_takes.sh` holds the takes' rules (DECISIONS 188 §4,
+  §5; a pair may name its own file's stem), **and a take is filed before
+  it is scored: an unfiled take's score test skips** (213 §6).
 - **A battery's first leaf is seated after its last row is pinned as
   found, and the battery joins `SPENT` at that leaf, never at its
   declaration** (DECISIONS 151 §2, 170 §3, §4; held by
@@ -689,8 +687,10 @@ past its trigger (`a_battery_past_its_trigger_has_its_successor_in_the_queue`).
   the three states that end on its parting, and it names no site**
   (DECISIONS 212 §2): the fields that differ and the moves one side alone
   makes, a nation's record at a time; `--types` names a parted byte's
-  field. **A lead in a driver's note carries an address or the word
-  "guess".**
+  field. **A driver's note on a leaf carries the print and no
+  cause** (213 §8). **An item of a layout, or of more than four sites, is
+  minted with its facts run or read at a pass, and a draft says under
+  `PASS:` what is neither** (213 §7).
 - **A row whose print and score disagree, or whose parting no reading
   explains, asks its takes first** (DECISIONS 183 §2): `python3
   tools/takes_agree.py --of <take>`; where two part, a third take decides,
@@ -708,8 +708,7 @@ past its trigger (`a_battery_past_its_trigger_has_its_successor_in_the_queue`).
   site before a third** (DECISIONS 203 §2): the driver or the pass sends
   readers over every production site of it, a row a site at the address,
   their files beside the gate logs, and the family is one item whose first
-  act is the lister's row for each. Four landings moved one `alive()` each
-  on 2026-12-20 before anyone counted the other 233.
+  act is the lister's row for each.
 - **A predicate the address settles is built at every site the address
   names, never only at the sites a shrink kept** (DECISIONS 200 §3): a mask
   shrunk against a row's state says where that row's word is. The family's
@@ -759,8 +758,7 @@ past its trigger (`a_battery_past_its_trigger_has_its_successor_in_the_queue`).
 - **The driver takes the next leaf's ranges when a lane reports the
   parting, before the lane has landed** (DECISIONS 211 §5): a 255-state
   window from four states before it, two minutes, by `pass_takes.sh`'s
-  line. Twice in one tranche the print made the next parity item a build
-  with nothing left to look up.
+  line.
 - **A take's section is `python3 tools/runs_section.py`'s, every run of a
   battery in one call** (DECISIONS 192 §4). **A run the queue names is a
   filed run** (DECISIONS 191 §1; `tools/queueledger.py` refuses): whoever

@@ -19679,7 +19679,8 @@ agrees on the twelve lines there (§239.1).
 
 - **The three closes are §239.4's**, on the frame predicted, and ours is over on the tick after each (`GAME_END` 171 of 171).
 - **Row 2034 parts on state 0 and agrees on `units` from 1 to its close**: 11,188 of 11,189 states. Its window, run2944,
-  holds no set for state 0, so the leaf is not printed.
+  holds no set for state 0, which stands on frame -1; run2948, taken from that frame, prints the leaf: one range, `who`
+  1's record 15 (unit slot 34, type 50, at (56952, 24888)), `orders_y` ours 24888, the original 23928.
 - The windows at the other five first partings are run2942, run2943, run2945, run2946 and run2947, each printed in its
   section of `docs/RUNS.md`.
 - **Row 2037 parts on `world` first on 3,181**, and `world` agrees on 8,918 states of the 24,001, so that parting closes

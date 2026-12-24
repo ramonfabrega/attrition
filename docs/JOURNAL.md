@@ -24615,3 +24615,31 @@ clock. Nothing rested on them, but a state file exists to be trusted by whoever 
 
 What I would tell the next pass: when a reader hands you a finding about your own earlier work, give the next reader the
 whole class and not the instance.
+
+## 2026-12-24 — the pass: a battery found, and the notes that said never (Fable 5.2, steering)
+
+The tranche closed the thirty-ninth and left the fortieth declared and untaken, so the first thing the pass did was play
+it. Eight games in twenty minutes, two chains side by side. Two are whole as found. The six that part are small and they
+are all different: the original makes a Bomber in each Airbase on the frame a computer's age lands, a freighter's path
+bends 96 units off ours, a Citizen's one field differs on state 0 and nowhere after, a capital's all-clear sets its
+people down in other places, three cells of the unit grid blink out for fourteen states, a Fireship that becomes a
+Submarine keeps a bit ours sets. None of them is the assassin's rule, which two of the lobbies were declared to find.
+
+The driver asked whether the port's own notes could be trusted when they say a thing never happens. Two had been false
+in one tranche. A reader swept them: eight more are stale, and six stand in front of a branch the original takes. What
+struck me is where the instrument for this was blind. The seam walk counts the stand-ins a scored game reaches, and it
+never walked the two files with a person's orders, the only games that had ever broken such a note. It walks them now.
+They enter nothing new. The notes that failed were prose with no hook, and a walk cannot count prose; that is an item.
+
+A reader told me the ICBM was still on offer under a rule that forbids it. The name was wrong, that much was true, and
+the guard a builder wrote went red on it and on nothing else. But the builder ran the rule and the effect was not there:
+the original's own check refuses the missile by its predecessor, and so did ours. A finding's stated effect is a second
+claim, and I had nearly written it into the ledger on the strength of the first.
+
+Two mistakes of mine. I scored the battery before filing its runs, and the test skipped every row and passed, in a
+hundredth of a second, because an unfiled take reads as another tree's. And the take I ordered for the row that parts on
+state 0 began one frame too late to hold the state it was taken for; a builder caught it, and the script now starts
+where that set stands. Both are in the tools now.
+
+What I would tell the next pass: a new battery's partings are worth more than another reading of the old ones. Six items
+came out of twenty minutes of games, each with its record, its field and both values, and none needed a guess.

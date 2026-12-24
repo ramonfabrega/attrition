@@ -76,16 +76,6 @@ finish line's own counter, parity on the declared set (entry 143 §2).
 
 Earlier passes' paragraphs, 2026-11-22 to 2026-12-20's second, are in their records under `docs/audit/` and in entries 152 to 202; the nine from 2026-12-17, second, and the table's state column as it stood, dated 2026-11-14, are whole in `docs/audit/2026-12-18-tracks-history.md`.
 
-**At the pass of 2026-12-20, third** (entry 203): **checksum** — parity 280 of 280, held out 272 of 272: rows 29 and 42
-whole and the thirty-third and thirty-fourth closed, the value sweep 168 of 168; four of row 29's landings were one
-shape, and five readers read all 237 of the sim's `.alive()` sites at the address: the original asks the slot's bit at
-169 and hit points at none, the flip built alone holds every game, and the family is one item; **the client** —
-fidelity 6, 10, 8, 13, 2: F09 is Divergent again on four arms beside the one its item mended, and its next item
-builds the original's `dragging` field; **renderer** — no seat; the stills are the last pass's to the byte, and a
-third drive holds a right press over an empty selection; **the loop** — thirteen landings on four seats in 6.1 hours,
-thirteen gates, three red; a tier-1 gate runs the battery its own booking closes, the freeze never takes a log a test
-asked for, the booking tool refuses before it writes, and the tests of elapsed time are listed; every seat has an item.
-
 **At the pass of 2026-12-21** (entry 205): **checksum** — parity 287 of 288, held out 279 of 280, and 284 of 285 by
 games: three of the thirty-fifth's whole rows are the thirty-third's row 9 on every frame of the original's own sums,
 each game's one swept value moving no state (`docs/RECGAME.md` §208); row 1169 whole, row 1059 from 7,719 to 21,876, and the pass's take puts
@@ -171,6 +161,19 @@ clock under a window is run; 17 of 28 live areas of the strip and the bar are dr
 closes the bar; **the loop** — twenty landings in 7.2 hours at 10.03 USD a landing, eleven gates and two red, neither a
 behaviour; a leaf's paragraph is a printer's and names no site, a take waits on the host's load and is compressed at
 its filing, and the booking's check reads the batteries' guards.
+
+**At the pass of 2026-12-24** (entry 213): **checksum** — parity 320 of 320 and the thirty-ninth closed, from 316 and
+4 of 8 in the tranche: four rules, each one record wide, and run2877's file whole; the fortieth is taken, 2 of 8 whole as
+found, 61 % of its states, and its six leaves are six items, none shared: two Bombers the original makes as an age lands,
+a path's near node, one field on state 0, a capital's all-clear, three unit cells and a Submarine's flag; five readers
+found no booked number wrong for the third pass running; the readings' ledger is 40 open, 26 new, nine of them run in
+the original; of the port's own "never" notes eight are stale and six switch off a branch the original takes, and the
+seam walk now plays the two files with a person's orders; a third name asked of the install's tables that resolved to
+nothing is mended and every such name is held; **the client** — fidelity 6, 11, 9, 13, 3, unmoved; 25 of 28 live areas
+of the strip and the bar are drawn, not the 23 the tranche counted, 2 take the mouse unseen, and a site's progress
+button is a 29th; the score list draws 8 of 9 pages, each seen on a drive's stills; **renderer** — no seat; **the
+loop** — twenty landings at 6.58 USD a landing, nine gates and one red, the driver's own omission, which the booking's
+check now refuses; an item of a layout is minted with its facts run, and the queue is at its eighteen.
 
 **The order of play** (the seventy-sixth pass, entry 116). The milestone
 first, one lobby deep, on the driver's own builders; the renderer beside it

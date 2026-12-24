@@ -55613,3 +55613,12 @@ The pass's ranges take for the row's first parting (`docs/LOOP.md`, act 9; `docs
 - In place, `~/ron-golden/run2947/map-20/`: `gamelog_p.txt`, 5,072 bytes, SHA-256 `4a66692f48af633eda2972bb59a4d5c01582ce2c09970410dd557539a5f83072`; `rontrace.ranges`, 704,776,480 bytes in 1 piece(s); `rontrace.log`, 96,231,328 bytes.
 
 **What it holds**: the leaf of `units` on 9,159. **Printed** (`print_ranges`, states 9,157 to 9,159): the first two agree; on 9,159 one range differs, `who` 2's record 52, unit slot 539, type 338, at (3664, 50032): `flags` ours 73, the original 9.
+
+## run2948 — parity held out, fortieth, row 2034: every line's ranges from state 0's own set, to 250, fast (2026-12-24, the pass)
+
+The pass's second ranges take for the row's parting on state 0 (`docs/LOOP.md`, act 9; `docs/RECGAME.md` §239.6): run2944, taken from frame 0, held no set for state 0, which stands on frame -1. The file: `~/ron-golden/recordings/item5594-row2034-24000.rcx`, 67,988 bytes, SHA-256 `5782147aa2c54fcd678df718cfe11296bcc9729dfaec42d13beab8a7527c9ea8`. The take: `zsh tools/pass_takes.sh` with `RNG_FROM=-1`, `--end-frame 250`, the defines `RON_CHECKSUMS`, `RON_RANGES`, `RNG_MASK=0xfff`, `RNG_FROM=-1`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 02:17:52 −05:00, exited 02:18:09 (17 s launch to exit, 14.5 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 251 frames, last frame 250, `ended_early` false. Map 21. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- **Against its file's other takes** (`takes_agree.py --of`): against run2931, 251 frames shared, to 249: agree on every one; against run2944, 251 frames shared, to 249: agree on every one.
+- In place, `~/ron-golden/run2948/map-21/`: `gamelog_p.txt`, 5,070 bytes, SHA-256 `88e70991018ac1a7eee6490e0b91cb188c0a6f470b0c63bbd9f3527d3c41e2fd`; `rontrace.ranges`, 413,464,880 bytes in 1 piece(s); `rontrace.log`, 19,823,392 bytes.
+
+**What it holds**: the leaf of `units` on state 0. **Printed** (`print_ranges`, state 0): one range differs, `who` 1's record 15, unit slot 34, type 50, at (56952, 24888): `orders_y` ours 24888, the original 23928. Every line agrees from state 1 to the game's close on 11,188.
