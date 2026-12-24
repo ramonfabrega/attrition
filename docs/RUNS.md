@@ -55502,7 +55502,7 @@ Item 5594 declared eight lobbies for the human who also breaks with their ally, 
 - **The run**: lane 1, launched 01:09:49 −05:00, exited 01:14:09 (260 s launch to exit, 92.4 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 24,001 frames, last frame 24,000, `ended_early` false. Map 13. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
 - In place, `~/ron-golden/run2929/map-13/`: `gamelog_p.txt`, 5,073 bytes, SHA-256 `86b9962e03986b96f716d0c62e458715b49a42e42697e52e3eac3e679e0b40fc`; `rontrace.log`, 184,002,048 bytes.
 
-**What it holds**: Scored by `held_fortieth::`, pinned as found by the pass of 2026-12-24.
+**What it holds**: Scored by `held_fortieth::`, pinned as found by the pass of 2026-12-24: not over there in either; ours parts first on `units`, `builds`, `guys`, `leaders` and `world`, state 9,308. `walls` is whole.
 
 ## run2930 — parity held out, fortieth, row 2033 (`TEAM_STYLE` 2, Sea Power) on the Huge map with eight seats: the human giving every order, to 24,000, fast (2026-12-24, the pass)
 
@@ -55510,7 +55510,7 @@ Item 5594 declared eight lobbies for the human who also breaks with their ally, 
 - **The run**: lane 1, launched 01:14:31 −05:00, exited 01:19:53 (322 s launch to exit, 74.6 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 24,001 frames, last frame 24,000, `ended_early` false. Map 20. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
 - In place, `~/ron-golden/run2930/map-20/`: `gamelog_p.txt`, 5,074 bytes, SHA-256 `28f878d1989b218c1fe9e50dbf775267963b1db2224d2f15ba896b4534c73c1e`; `rontrace.log`, 664,981,088 bytes.
 
-**What it holds**: Scored by `held_fortieth::`, pinned as found by the pass of 2026-12-24.
+**What it holds**: Scored by `held_fortieth::`, pinned as found by the pass of 2026-12-24: not over there in either; ours parts first on `units` and `guys`, state 21,762. `walls` and `items` are whole.
 
 ## run2931 — parity held out, fortieth, row 2034 (`TEAM_STYLE` 0, Nile Delta) on the Huge map with eight seats: the human giving every order, an alliance ended among them, to 24,000, fast (2026-12-24, the pass)
 
@@ -55518,7 +55518,7 @@ Item 5594 declared eight lobbies for the human who also breaks with their ally, 
 - **The run**: lane 2, launched 01:10:34 −05:00, exited 01:12:40 (126 s launch to exit, 88.9 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 11,189 frames, closed by the original on 11,188. Map 21. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
 - In place, `~/ron-golden/run2931/map-21/`: `gamelog_p.txt`, 5,054 bytes, SHA-256 `baa51d31d21391d4aaa231faa48bd379e703808fba20ab34a6052d8d66fb4b3d`; `rontrace.log`, 235,006,272 bytes.
 
-**What it holds**: Scored by `held_fortieth::`, pinned as found by the pass of 2026-12-24.
+**What it holds**: Scored by `held_fortieth::`, pinned as found by the pass of 2026-12-24: the original closes it on 11,188, the frame predicted, and ours is over on the tick after; ours parts on state 0 alone, on `units`, and all twelve lines agree on 1 to 11,188.
 
 ## run2932 — parity held out, fortieth, row 2035 (`TEAM_STYLE` 8, East Meets West) on the Huge map with eight seats: the human giving every order, an alliance ended among them, to 24,000, fast (2026-12-24, the pass)
 
@@ -55526,7 +55526,7 @@ Item 5594 declared eight lobbies for the human who also breaks with their ally, 
 - **The run**: lane 2, launched 01:12:56 −05:00, exited 01:17:15 (258 s launch to exit, 93.0 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 24,001 frames, last frame 24,000, `ended_early` false. Map 19. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
 - In place, `~/ron-golden/run2932/map-19/`: `gamelog_p.txt`, 5,073 bytes, SHA-256 `1d0a99244310aaca15e8139bd81ac36712b40e4a3bcb2a1abf38b6c1d7ad1dd4`; `rontrace.log`, 417,350,720 bytes.
 
-**What it holds**: Scored by `held_fortieth::`, pinned as found by the pass of 2026-12-24.
+**What it holds**: Scored by `held_fortieth::`, pinned as found by the pass of 2026-12-24: **whole**: the twelve lines agree on all 24,001 states, and it is not over there in either.
 
 ## run2933 — parity held out, fortieth, row 2036 (`TEAM_STYLE` 11, Amazon Rainforest) on the Huge map with eight seats: the human giving every order, an alliance ended among them, to 24,000, fast (2026-12-24, the pass)
 
@@ -55534,7 +55534,7 @@ Item 5594 declared eight lobbies for the human who also breaks with their ally, 
 - **The run**: lane 2, launched 01:17:40 −05:00, exited 01:21:41 (241 s launch to exit, 99.5 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 24,001 frames, last frame 24,000, `ended_early` false. Map 8. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
 - In place, `~/ron-golden/run2933/map-8/`: `gamelog_p.txt`, 5,073 bytes, SHA-256 `5054ad43cff3d1307108bedca2ba536407700794809e2b73b9cda68a1d387061`; `rontrace.log`, 551,286,912 bytes.
 
-**What it holds**: Scored by `held_fortieth::`, pinned as found by the pass of 2026-12-24.
+**What it holds**: Scored by `held_fortieth::`, pinned as found by the pass of 2026-12-24: not over there in either; ours parts first on `units`, `builds`, `guys` and `world`, state 15,441. `walls` and `items` are whole.
 
 ## run2934 — parity held out, fortieth, row 2037 (`TEAM_STYLE` 0, Warring States) on the Huge map with eight seats: the human giving every order, an alliance ended among them, to 24,000, fast (2026-12-24, the pass)
 
@@ -55542,7 +55542,7 @@ Item 5594 declared eight lobbies for the human who also breaks with their ally, 
 - **The run**: lane 1, launched 01:20:16 −05:00, exited 01:24:21 (245 s launch to exit, 98.0 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 24,001 frames, last frame 24,000, `ended_early` false. Map 15. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
 - In place, `~/ron-golden/run2934/map-15/`: `gamelog_p.txt`, 5,071 bytes, SHA-256 `b616364a8a4b9051e0151738e42f353cb3b8271a694c8f4eb1cce38451e68998`; `rontrace.log`, 208,047,424 bytes.
 
-**What it holds**: Scored by `held_fortieth::`, pinned as found by the pass of 2026-12-24.
+**What it holds**: Scored by `held_fortieth::`, pinned as found by the pass of 2026-12-24: not over there in either; ours parts first on `world`, state 3,181, and the other nine lines that part do so from 8,929 on. `walls` and `items` are whole.
 
 ## run2935 — parity held out, fortieth, row 2038 (`TEAM_STYLE` 8, Colonial Powers) on the Huge map with eight seats: the human giving every order, an alliance ended among them, to 24,000, fast (2026-12-24, the pass)
 
@@ -55550,7 +55550,7 @@ Item 5594 declared eight lobbies for the human who also breaks with their ally, 
 - **The run**: lane 1, launched 01:24:37 −05:00, exited 01:26:55 (138 s launch to exit, 96.4 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 13,336 frames, closed by the original on 13,335. Map 17. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
 - In place, `~/ron-golden/run2935/map-17/`: `gamelog_p.txt`, 5,054 bytes, SHA-256 `3c8273d3533207455a5e62753c34464a94419710b41a504a81964ef931e16194`; `rontrace.log`, 136,344,064 bytes.
 
-**What it holds**: Scored by `held_fortieth::`, pinned as found by the pass of 2026-12-24.
+**What it holds**: Scored by `held_fortieth::`, pinned as found by the pass of 2026-12-24: **whole**: the original closes it on 13,335, the frame predicted, the twelve lines agree on all 13,336 states, and ours is over on the tick after.
 
 ## run2936 — parity held out, fortieth, row 2039 (`TEAM_STYLE` 11, Sea Power) on the Huge map with eight seats: the human giving every order, an alliance ended among them, to 24,000, fast (2026-12-24, the pass)
 
@@ -55558,4 +55558,4 @@ Item 5594 declared eight lobbies for the human who also breaks with their ally, 
 - **The run**: lane 1, launched 01:27:19 −05:00, exited 01:29:12 (114 s launch to exit, 97.0 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 11,040 frames, closed by the original on 11,039. Map 20. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
 - In place, `~/ron-golden/run2936/map-20/`: `gamelog_p.txt`, 5,055 bytes, SHA-256 `08e1c4d8e572eee4be7b4c4bf268fac9a32451a45b6c205056779970143d5d6f`; `rontrace.log`, 111,228,672 bytes.
 
-**What it holds**: Scored by `held_fortieth::`, pinned as found by the pass of 2026-12-24.
+**What it holds**: Scored by `held_fortieth::`, pinned as found by the pass of 2026-12-24: the original closes it on 11,039, the frame predicted, and ours is over on the tick after; ours parts first on `units`, state 9,159, then on `world`, 9,234, and `groups`, 10,101. The other nine lines are whole.
