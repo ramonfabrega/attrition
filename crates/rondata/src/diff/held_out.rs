@@ -21286,15 +21286,6 @@ pub(crate) mod tests {
         );
     }
 
-<<<<<<< HEAD
-    /// **Row 2032's Merchant is drawn unpacked when its pack is dropped**
-    /// (item 5621, `docs/RECGAME.md` §247): on 16,300 a halt kills who 0's
-    /// `0/94`'s pack (`TypeIndex` 61) at 139 of 149, and the order after it
-    /// lays another. Every line of run2949's ranges to 16,551: red without
-    /// the kill's redraw on 16,301 to 16,308, `gpiece` 10923 for 4587.
-    #[test]
-    fn row_2032_s_merchant_is_redrawn_when_its_pack_is_killed_on_run2949_s_ranges() {
-=======
     /// **Row 2034's Citizen trained during the setup keeps its birth point as
     /// its orders' place** (item 5611, `docs/START.md` §2.1): `1/15`,
     /// out of the capital at (56952, 24888), holds `orders_y` 23928 on state
@@ -21302,21 +21293,10 @@ pub(crate) mod tests {
     /// `update_action` asked on frame 0, at 24888.
     #[test]
     fn row_2034_s_setup_citizen_keeps_its_birth_point_on_run2948_s_ranges() {
->>>>>>> refs/heads/worktree-replan-pdb
         let Some(inst) = crate::testenv::install() else {
             return;
         };
         let home = std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default());
-<<<<<<< HEAD
-        let (Some(rcx), _) = paths(&super::super::held_fortieth::FORTIETH, 0) else {
-            eprintln!("skipping: row 2032's recording is missing");
-            return;
-        };
-        let Some(ranges) =
-            crate::testenv::experiment(&home.join("ron-golden/run2949/map-13"), "rontrace.ranges")
-        else {
-            eprintln!("skipping: run2949's ranges record is missing");
-=======
         let (Some(rcx), _) = paths(&super::super::held_fortieth::FORTIETH, 2) else {
             eprintln!("skipping: row 2034's recording is missing");
             return;
@@ -21325,18 +21305,57 @@ pub(crate) mod tests {
             crate::testenv::experiment(&home.join("ron-golden/run2948/map-21"), "rontrace.ranges")
         else {
             eprintln!("skipping: run2948's ranges record is missing");
->>>>>>> refs/heads/worktree-replan-pdb
             return;
         };
         let mut said = Vec::new();
         let window = crate::checksum::playback::Window {
-<<<<<<< HEAD
-            lo: 16_299,
-            hi: 16_551,
-=======
             lo: 0,
             hi: 32,
->>>>>>> refs/heads/worktree-replan-pdb
+            record: None,
+            all: false,
+        };
+        let differing = crate::checksum::playback::print_ranges(
+            inst.root(),
+            &rcx,
+            &ranges,
+            &window,
+            &mut |line| said.push(line),
+        )
+        .expect("the window is walked");
+        assert_eq!(differing, 0, "{said:#?}");
+        assert!(
+            !said
+                .iter()
+                .any(|l| l.contains("holds no set") || l.contains("overflowed")),
+            "a state of the window has no set"
+        );
+    }
+
+    /// **Row 2032's Merchant is drawn unpacked when its pack is dropped**
+    /// (item 5621, `docs/RECGAME.md` §247): on 16,300 a halt kills who 0's
+    /// `0/94`'s pack (`TypeIndex` 61) at 139 of 149, and the order after it
+    /// lays another. Every line of run2949's ranges to 16,551: red without
+    /// the kill's redraw on 16,301 to 16,308, `gpiece` 10923 for 4587.
+    #[test]
+    fn row_2032_s_merchant_is_redrawn_when_its_pack_is_killed_on_run2949_s_ranges() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let home = std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default());
+        let (Some(rcx), _) = paths(&super::super::held_fortieth::FORTIETH, 0) else {
+            eprintln!("skipping: row 2032's recording is missing");
+            return;
+        };
+        let Some(ranges) =
+            crate::testenv::experiment(&home.join("ron-golden/run2949/map-13"), "rontrace.ranges")
+        else {
+            eprintln!("skipping: run2949's ranges record is missing");
+            return;
+        };
+        let mut said = Vec::new();
+        let window = crate::checksum::playback::Window {
+            lo: 16_299,
+            hi: 16_551,
             record: None,
             all: false,
         };
