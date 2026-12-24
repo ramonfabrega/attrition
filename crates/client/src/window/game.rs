@@ -79,6 +79,7 @@ impl App {
             cursor: (0, 0),
             pointer: cursor::Pointer::default(),
             left_down: None,
+            ping: Default::default(),
             minimap_held: false,
             mouse_capture: None,
             internal_capture: None,
@@ -149,6 +150,7 @@ impl App {
         self.left_down = None;
         self.right_down = None;
         self.dragging = 0;
+        self.ping = Default::default();
         self.minimap_held = false;
         self.mouse_capture = None;
         self.internal_capture = None;

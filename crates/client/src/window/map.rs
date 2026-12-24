@@ -62,8 +62,12 @@ impl App {
     ///
     /// With a pick armed that the map takes (:29-51; item 5585, §134) it
     /// gives the pick's order at the point instead: no camera, no capture,
-    /// and nothing at all off the map, where the pick stands.
+    /// and nothing at all off the map, where the pick stands. The ping's
+    /// press opens its line first (:16-27; item 5592, §138.3).
     pub(super) fn map_left_down(&mut self, at: (i32, i32)) {
+        if self.ping_map_down(at) {
+            return;
+        }
         if self.input.map_takes_pick() {
             if let Some((x, y)) = self.minimap_point(at.0, at.1) {
                 self.input(input::Event::MapPick { x, y });
@@ -76,11 +80,12 @@ impl App {
     }
 
     /// **`WorldMap::on_left_up@008c7b40`** :18-29: under `moving_cam`, 0
-    /// and the capture dropped.
-    pub(super) fn map_left_up(&mut self) {
+    /// and the capture dropped; then the armed ping's order (§138.3).
+    pub(crate) fn map_left_up(&mut self, at: (i32, i32)) {
         if std::mem::take(&mut self.minimap_held) {
             self.drop_capture(MouseWindow::Minimap);
         }
+        self.ping_map_up(at);
     }
 
     /// **`WorldMap::on_right_down@008c7000`**: the capture taken when none
@@ -98,7 +103,7 @@ impl App {
     /// −1/−1 (ours, §107.4).
     /// Nothing once the game is decided: it asks `can_activate` (item
     /// 5505, §115.4).
-    pub(super) fn map_right_up(&mut self, (x, y): (i32, i32)) {
+    pub(crate) fn map_right_up(&mut self, (x, y): (i32, i32)) {
         self.drop_capture(MouseWindow::Minimap);
         if self.decided() {
             return;

@@ -595,6 +595,8 @@ struct App {
     /// measures the left stroke while bit 1 stands. The minimap's presses
     /// are `WorldMap`'s and leave it.
     dragging: u8,
+    /// The armed ping's line (item 5592, `docs/CLIENT_INPUT.md` §138.3).
+    ping: window::ping::Ping,
     /// The left button went down on the minimap and is held (item 4581):
     /// the camera follows the cursor over it (`WorldMap::moving_cam`).
     minimap_held: bool,

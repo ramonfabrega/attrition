@@ -18340,8 +18340,9 @@ not the logs, most of which are cold. A take scored after it was written is red,
 | a person's, entered by an unscored capture (4) | `eject_all`, `scramble`, `siege_attack`, `stop_spell` | ~~neither~~ arm (§214.6) |
 | a person's, entered by no trace read (5) | `clear_all`, `clear_tributes`, `demand_tribute`, `reject`, `resign` | mints and arm |
 | the window's clock (2) | `speed_up`, `speed_down` | mints; skipped, since the simulation keeps nothing of it |
-| a person's or the lobby's, not minted (4) | `quit`, `speed_set`, `cannon_time`, `chat_set` | neither; `chat_set` has an arm (§214.6) |
-| the minimap's ping (2) | `ping` (entered by an unscored capture), `spline` | neither; `ping` has an arm (§214.6) |
+| a person's or the lobby's, not minted (~~4~~ 3) | `quit`, `speed_set`, `cannon_time` | neither |
+| the overview's status button (1) | `chat_set` | mints (`docs/CLIENT_INPUT.md` §138.1) and arm (§214.6) |
+| the minimap's ping (2) | `ping` (entered by an unscored capture), `spline` | `spline` neither; `ping` mints (`docs/CLIENT_INPUT.md` §138.3) and arm (§214.6) |
 | nothing issues it (~~6~~ 14, item 5529) | `begin`, `board_ship`, `cheat_init_unit`, `move_near`, `repair`; `transport`, `check_random`, `next_check_sum`, `cheat_give_techs`, `cheat_zero_techs`, `cheat_ai_speed_increase`, `cheat_ai_speed_normal`, `marwan`; and `console_cmd`, whose append always fails | `docs/COMMANDS.md` §4, §6 |
 | cheats (3) | `cheat_increase_buckets`, `cheat_view_all`, `cheat_zero_buckets` | neither |
 | the net layer's and the log's (4) | `check_sums`, `mp_log`, `turn_data`, `ungraceful_player_drop` | neither |
@@ -18353,7 +18354,7 @@ So the ceiling of what a mint can add without a new arm ~~is **19**, 31 to 50, a
 ### 214.5 What is not established
 
 - **Entered is not covered.** A handler entered once has run one of its arms; which arms is not asked here.
-- The sort's issuers for `speed_set`, `cannon_time` and `chat_set` were not read at their call sites, and
+- The sort's issuers for `speed_set`, `cannon_time` ~~and `chat_set`~~ were not read at their call sites, and
   whether a single-player game reaches them is open.
 - "Neither" says the stream has no arm for the package. Whether the simulation has the action under it was not read.
 

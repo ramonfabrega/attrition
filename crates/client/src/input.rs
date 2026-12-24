@@ -1004,6 +1004,7 @@ pub const MINTS: &[&str] = &[
     "stop_spell",
     // The alt right click with siege (item 5569, §128.5).
     "siege_attack",
+    "ping",
 ];
 
 /// **The auto-explore button's mask and set** (item 4288,
@@ -1260,6 +1261,12 @@ pub enum Event {
         x: i32,
         y: i32,
     },
+    /// The armed ping let go at a world point under three points kept
+    /// (`Options::picked_spot@00721c40` :344-:357; item 5592, §138.3).
+    Ping {
+        x: i32,
+        y: i32,
+    },
     Key(char),
     /// Return: opens the entry line, or sends what it holds
     /// (`OPTION_CHAT`, `Options::exec@007188c0`'s `ChatBox::exec(0)`; item
@@ -1466,6 +1473,9 @@ pub enum Event {
     /// `OPTION_QUEUE` (166) with no slot, the key `\\` whatever shift and
     /// ctrl (item 5564, §128.1): a building's cancel, a unit's `stop_spell`.
     StopSpell,
+    /// `OPTION_PING` (86), Insert (item 5592, `docs/CLIENT_INPUT.md`
+    /// §138.2): the ping's pick armed.
+    ArmPing,
     /// The console's key (item 4283, `docs/CLIENT_INPUT.md` §28): opens
     /// the entry line as `ConsoleWin`'s, whose Return runs the line's
     /// word through `ConsoleWin::parse_cmd@007d6470` and `run_cmd
@@ -3848,6 +3858,9 @@ pub const OPTION_MOVE_TO: i32 = 9;
 /// (item 4845), which arms a pick ([`Event::Pick`]).
 pub use crate::frame::slots::OPTION_GATHER;
 pub const OPTION_ATTACK_TO: i32 = 10;
+/// `OPTION_PING`, Insert's (item 5592, `docs/CLIENT_INPUT.md` §138.2): the
+/// one pick that asks no selection.
+pub const OPTION_PING: i32 = 86;
 pub const OPTION_TRANSPORT: i32 = 14;
 pub const OPTION_HALT: i32 = 25;
 pub const OPTION_GARRISON: i32 = 26;
@@ -7043,6 +7056,10 @@ impl Input {
             | Event::Hotkey(_)
             | Event::HotkeyEmpty(_)
             | Event::HotkeyScreen { .. }
+            // `do_ping` is the first switch's, and `picked_spot`'s arm is
+            // ahead of its decided gate: run (item 5592, §138.2, §138.3).
+            | Event::ArmPing
+            | Event::Ping { .. }
             | Event::Console => false,
         }
     }
@@ -7059,8 +7076,7 @@ impl Input {
     /// (`WorldMap::on_left_down@008c79b0` :29-34; item 5585, §134): the
     /// gather, attack, patrol, move, attack-ground and airstrike picks and
     /// Paradrop's. Under any other the press is the camera's and the pick
-    /// stands. The ping's arm (:17-27), which starts the spline's drag, is
-    /// item 5569's.
+    /// stands. The ping's arm (:17-27) is `window::ping`'s.
     pub fn map_takes_pick(&self) -> bool {
         const TAKEN: [i32; 6] = [
             OPTION_GATHER,
@@ -7597,6 +7613,24 @@ impl Input {
                     return None;
                 }
                 Some((frame, play, vec![self.group(view.scene), Command::Scramble]))
+            }
+            Event::ArmPing => {
+                // `Options::exec@007188c0`'s case 0x56: the common block,
+                // then a seat out of an open game is refused, else
+                // `do_ping@0071c0e0(0)` sets `selecting_spot`.
+                self.exec_no_option();
+                let out = view.sim.is_some_and(|s| {
+                    !s.leaders.victory_checked
+                        && s.leaders.defeated.get(usize::from(self.player)) == Some(&true)
+                });
+                if !out {
+                    self.picking = Some(OPTION_PING);
+                }
+                None
+            }
+            Event::Ping { x, y } => {
+                self.picking.take_if(|o| *o == OPTION_PING)?;
+                Some((frame, play, vec![Command::Ping { x, y }]))
             }
             Event::StopSpell => {
                 self.exec_no_option();
