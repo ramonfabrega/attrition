@@ -18508,3 +18508,40 @@ fn world_government_ends_the_wonder_race_at_once() {
         assert_eq!((e.won, e.wonderwin_timer), (held, i32::from(!held)));
     }
 }
+
+/// **A city's fall withdraws what its owner had committed to the captor**
+/// (item 5600, `Cities::capture_city@00733380:142`): both records clear and
+/// the goods set aside go back. An offer not committed to stands, and so does
+/// the captor's own commitment to the loser.
+#[test]
+fn a_city_s_fall_withdraws_the_loser_s_committed_deal() {
+    let after = |loser: i32, captor: i32| {
+        let mut sim = world_sim();
+        let t = install_types(&mut sim);
+        let (_, c) = city_at(&mut sim, &t, 1, 32, 32);
+        sim.tech[1].epoch[tech::Line::Civic as usize] = 1;
+        let _ = city_at(&mut sim, &t, 1, 8, 8);
+        let l = &mut sim.leaders.tribute;
+        l[1].dip[0].treaty = 1;
+        l[1].dip[0].offers[0] = 800;
+        l[1].dip[0].agree = loser;
+        l[1].tributes[0] = 800;
+        l[0].dip[1].treaty = 1;
+        l[0].dip[1].offers[0] = -800;
+        l[0].dip[1].agree = captor;
+        assert!(sim.capture_city(0, c, 1).is_some());
+        let l = &sim.leaders.tribute;
+        (
+            (l[1].dip[0].agree, l[1].dip[0].treaty, l[1].dip[0].offers[0]),
+            (l[0].dip[1].treaty, l[0].dip[1].offers[0]),
+            l[1].tributes[0],
+        )
+    };
+    assert_eq!(after(1, 0), ((0, -1, 0), (-1, 0), 0));
+    assert_eq!(after(0, 0), ((0, 1, 800), (1, -800), 800), "not committed");
+    assert_eq!(
+        after(0, 1),
+        ((0, 1, 800), (1, -800), 800),
+        "the captor's own"
+    );
+}

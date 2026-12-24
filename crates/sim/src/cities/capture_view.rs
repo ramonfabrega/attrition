@@ -196,11 +196,15 @@ fn ident_of(id: i32) -> Option<Ident> {
 impl CaptureView for SimCapture<'_> {
     type B = usize;
 
-    /// SEAM: `dip[t].agree` is never 1 in the port (`diplomacy.rs`).
-    fn diplo_agrees(&mut self, _a: Player, _o: Player) -> bool {
-        false
+    /// The loser committed to the captor: the deal goes with the city (item
+    /// 5600, `docs/RECGAME.md` §241.3; run2941's 23,963).
+    fn diplo_agrees(&mut self, a: Player, o: Player) -> bool {
+        let deals = self.sim.leaders.tribute.get(o as usize);
+        deals.is_some_and(|d| d.dip.get(a as usize).is_some_and(|d| d.agree == 1))
     }
-    fn action_clear_all(&mut self, _o: Player, _a: Player) {}
+    fn action_clear_all(&mut self, o: Player, a: Player) {
+        self.sim.action_clear_all(o, a);
+    }
     fn city_is_capital(&mut self, _o: Player, c: usize) -> bool {
         self.sim.cities.cities[c].capital
     }
