@@ -123,6 +123,9 @@ fn insert_arms_the_ping() {
     assert_eq!(s.d.app.input.picking, None, "a seat out of the game");
 }
 
+/// The press and the moves; where it is let go; whether it pings.
+type Line<'a> = (&'a [(i32, i32)], (i32, i32), bool);
+
 /// The package of a `ping` at `(x, y)`, as the run writes it.
 fn ping((x, y): (i32, i32)) -> Vec<u8> {
     [&[0x32][..], &x.to_le_bytes(), &y.to_le_bytes()].concat()
@@ -146,8 +149,7 @@ fn the_armed_ping_on_the_minimap_writes_the_original_s_ping() {
     }
     let off = (900, 300);
     assert!(!s.d.app.on_minimap(off));
-    // The press and the moves; where it is let go; whether it pings.
-    let rows: [(&[(i32, i32)], (i32, i32), bool); 5] = [
+    let rows: [Line; 5] = [
         (&[a], a, true),
         (&[a, b], b, true),
         (&[a, b, b], b, true),
@@ -224,7 +226,7 @@ fn the_armed_ping_on_the_main_view_pings_the_ground() {
     let (w, h) = s.d.app.map_extent().expect("the map's extent");
     let pos = s.d.app.world.runner.sim().units[0].pos;
     let mut on_map = Vec::new();
-    for at in [bare, map_pick::drawn(&mut s.d.app, pos)] {
+    for at in [bare, map_pick::drawn(&s.d.app, pos)] {
         let n = s.d.app.minted.len();
         s.press(wholekey::PING.1);
         s.d.click(MouseButton::Left, at.0, at.1);

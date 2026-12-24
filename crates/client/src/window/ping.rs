@@ -157,7 +157,8 @@ mod tests {
         let (x, y) = (12_000, 12_000);
         let zigzag: Vec<_> = (0..6).map(|i| (x + 143 * (i % 2), y)).collect();
         let line: Vec<_> = (0..6).map(|i| (x + 500 * i, y)).collect();
-        let rows: [(&[(i32, i32)], u32, u8); 9] = [
+        type Row<'a> = (&'a [(i32, i32)], u32, u8);
+        let rows: [Row; 9] = [
             (&[(x, y)], 1, 0x32),
             (&[(x, y), (12_400, y)], 2, 0x32),
             (&zigzag, 1, 0x32),
