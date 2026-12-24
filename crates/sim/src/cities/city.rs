@@ -3151,8 +3151,8 @@ impl Sim {
                 cd.no_heal = false;
             }
         }
-        // The capture re-test, twice a second, with the nearest enemy land
-        // unit `find_unit` walks to within sixteen tiles.
+        self.show_capital_to_hunter(b);
+        // The capture re-test, by the nearest enemy land unit in 16 tiles.
         let mut enemy_near = false;
         if phase & 63 == 0 && self.capture_eligible(b) {
             let best = self.capture_enemy_near(b);

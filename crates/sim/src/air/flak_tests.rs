@@ -1374,3 +1374,28 @@ fn an_anti_air_building_s_swing_shoots_a_plane_off_the_map() {
         );
     }
 }
+
+/// **The swing's round goes to the number's new holder** (item 5603,
+/// `docs/RECGAME.md` §242): `Wall::inc_time@0063fb60` packs
+/// `attack_ox`/`attack_whom` and `Ammo::init@0067bbf0` reads
+/// `objects[whom][ox]`, so a plane born into a dead target's number takes
+/// the round a closed slot does not.
+#[test]
+fn an_anti_air_building_s_swing_shoots_the_new_holder_of_a_dead_plane_s_number() {
+    let mut s = sim();
+    let r = radar(&mut s, true);
+    let plane = unit(&mut s, 0, Pos::new(21600, 16400), bomber());
+    s.buildings[r].target = Some(Obj::Unit(plane));
+    s.buildings[r].near = Some(Obj::Unit(plane));
+    for f in 0..20 {
+        s.frame = f;
+        s.walls_inc_time(1);
+    }
+    s.units[plane].health = 0;
+    let new = unit(&mut s, 0, Pos::new(21700, 16500), bomber());
+    s.units[new].index = s.units[plane].index;
+    s.frame = 20;
+    s.walls_inc_time(1);
+    assert_eq!(s.combat.projectiles.len(), 1, "the swing's round");
+    assert_eq!(s.combat.projectiles[0].target, Some(Obj::Unit(new)));
+}

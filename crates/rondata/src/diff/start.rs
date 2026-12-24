@@ -1459,6 +1459,9 @@ pub fn from_lobby(
         // placed them on, and the permutation draws nothing.
         let randomize = !matches!(map_made, Some(19 | 15));
         let start_list = start_permutation(&mut sim.rng, randomize);
+        // Kept, as the original keeps it: the assassin's rule reads each
+        // leader's target off it all game ([`sim::Sim::leader_target`]).
+        sim.ai.lobby.start_list = start_list;
         words.push(("setup.cpp", 955, sim.rng.seed));
         steps.push(("the start permutation", true));
         // 6. `Leader::init` for each active seat, in the permutation's

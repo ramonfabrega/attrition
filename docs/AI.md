@@ -20008,7 +20008,8 @@ whose **`get_combat_stance()`** (vslot `+0xf4`, read off `vtables.txt`; `docs/CO
 whose `near_o` slot has `flags & 1`, and which is `is_in_range@00648d70` of it — `006486b0` with margin 0 — takes
 `add_attack_order(near_o, near_who, QUEUE_NEW, 0, 0)`, clears `flags & 0x10` (could-not-reach) and returns. A type that packs
 (`+0x2b8 & 4`), packed (`unit_masks & 0x80000`), whose `get_packer_stance()` (vslot `+0x100`) is not `PACKER_AUTO` returns at
-`5f761a` instead. Any other answer jumps to `5f7179`, past the search. On 3647, `1/113`: `o + frame` = 3760, `& 0x1f` = 16, `& 0xf` =
+`5f761a` instead. Any other answer jumps to `5f7179`, past the search. (The pair is read as a number, so it names the slot's present
+holder: item 5603, `docs/RECGAME.md` §242.) On 3647, `1/113`: `o + frame` = 3760, `& 0x1f` = 16, `& 0xf` =
 0, `idle 6`, `near` `0/2000` — 2001's search wrote it and took nothing (`compare_target` 0).
 
 This crate had no arm (§37.5: "not implemented"). Built in `Sim::think` (`orders.rs`), and the probe said it still did not fire:

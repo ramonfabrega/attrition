@@ -1081,8 +1081,8 @@ the `diff >= 2` arm, where it is dead: the decompiler's `else` hides the
 the start list (`LeaderData::get_target`, `Game::start_list`, a
 shuffled permutation the Game record prints — a `Lobby` field here) that
 is alive and in use, or me, or allied — otherwise skipped. **Built**
-(twenty-fourth pass, group 4); no capture on disk has `TEAM_STYLE 2`, and
-its list is not set (`docs/RECGAME.md` §239.3).
+(twenty-fourth pass, group 4), and its list is kept since item 5606
+(`docs/RECGAME.md` §243); no capture on disk has `TEAM_STYLE 2`.
 
 *Every city of `L`* below `L.city_mark`, `city_flags & 1`, and for a navy
 in a region `is_coast` of mine **and** with the city's own `ocean != 0` (the
@@ -1967,7 +1967,7 @@ Checks, cheapest first (`rondata::diff`, `army_tests`):
 
 ## 18. What is not established
 
-- **Under `team_style` 2 `start_list` is the identity** (5565a, item 5565's journal).
+- ~~**Under `team_style` 2 `start_list` is the identity** (5565a, item 5565's journal).~~ Kept since item 5606 (`docs/RECGAME.md` §243.1).
 - **The other seat's prune, run by the army that lists nobody** (5260a, item 5260's journal; `docs/RECGAME.md` §139): its `Army::normalize` now runs `Group::normalize` whole on the record's seat (`Sim::record_seat`), prune included; row 86's 6396 exercises only the speed tail, all 16 members live.
 - **An army that lists none of its pool index's members** (item 5158, `docs/RECGAME.md` §46): its recount and its stance read the record another seat holds ([`Sim::record_group`]); `count`, the forming, the marching and `send_here` still read the army's own list.
 - **The pushers on an army's emptied record** (4906a, item 4906's journal; `docs/RECGAME.md` §9.5): a push onto
