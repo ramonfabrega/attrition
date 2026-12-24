@@ -534,7 +534,6 @@ impl Sim {
     /// answers yes under any other), defeats each other leader whose capital
     /// `who` or its ally holds, type 1.
     pub(crate) fn global_government_gained(&mut self, who: Player) {
-        self.probe_5600("gained", who);
         for c in self.cities_of(who) {
             if self.cities.cities[c].alive && self.cities.cities[c].race != Some(who) {
                 self.assimilate(c);

@@ -154,9 +154,6 @@ impl Sim {
                     .is_some_and(|e| e.wonderwin_timer != 0)
                 || self.holds_global_government(t as Player)
                 || gg.is_some_and(|g| self.researching(t as Player, g));
-            if gg.is_some_and(|g| self.researching(t as Player, g)) {
-                self.probe_5600("researching", t as Player);
-            }
             if racing {
                 self.turn_on(me, t);
                 return None;
