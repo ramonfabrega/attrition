@@ -712,11 +712,7 @@ impl CollGrid {
     /// Set (`on`) or clear the unit cell `(x, y)`'s bit. A set allocates
     /// its world cell's block where none is (`World::new_coll_block`); a
     /// clear never does.
-    #[track_caller]
     pub fn set(&mut self, x: i32, y: i32, on: bool) {
-        if std::env::var_os("RON_P5613").is_some() && (1003..=1008).contains(&x) && (398..=404).contains(&y) {
-            eprintln!("P5613 set ({x},{y}) {} was {} by {}", on as u8, self.get(x, y) as u8, std::panic::Location::caller());
-        }
         if let Some(i) = self.index(x, y) {
             if on {
                 self.bits[i / 64] |= 1u64 << (i % 64);
@@ -1608,9 +1604,6 @@ impl Sim {
             return;
         }
         let to = self.units[u].pos;
-        if std::env::var_os("RON_P5613").is_some() {
-            eprintln!("P5613 f{} come_out {}/{} ty {:?} from {from:?} to {to:?}", self.frame, self.units[u].owner, self.units[u].index, self.units[u].ty);
-        }
         self.coll_paint(u, from, true);
         self.coll_move(u, from, to);
         self.units[u].coll_at = Some(to);
@@ -1624,9 +1617,6 @@ impl Sim {
             return;
         }
         let to = self.units[u].pos;
-        if std::env::var_os("RON_P5613").is_some() {
-            eprintln!("P5613 f{} rebirth {}/{} ty {:?} from {from:?} to {to:?}", self.frame, self.units[u].owner, self.units[u].index, self.units[u].ty);
-        }
         self.coll_move(u, from, to);
         self.units[u].coll_at = Some(to);
     }
