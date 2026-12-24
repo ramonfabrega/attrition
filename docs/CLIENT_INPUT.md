@@ -14446,8 +14446,9 @@ leftward, each as wide as its widest string and 5 px from the next, and a column
 | the pointer | two pictures of 8 by 12, the second in the unit colour | always |
 | the name | and ` (4 ⟨wonder⟩)`, the net wonder points, where not 0 | the points under `victory` 0, 1 or 6 |
 
-- **A leader not met is `Computer`**: a computer's seat, of another team, whose met bit (`+0x94`, bit 0) is clear,
-  unless `team_style` is 3.
+- **A leader not met is `Computer` where its nation was rolled** (`leader_flags & 0x10`, `Game::init_tribes@0058a600`:44):
+  of another team, its met bit (`+0x94`, bit 0) clear, unless `team_style` is 3. ~~A computer's seat~~: 384 of the 410
+  computers of 219 packets have the bit clear and are named unmet (item 5601).
 - **A team's first line stands 9 px over the line below it**, in a game with teams.
 - A defeated leader's line (`leader_flags & 0x40`) is struck by a red line from the name's left to the window's edge, in
   the lookup `data_defeat_size`, which is the same face.
@@ -14495,7 +14496,7 @@ lanes' profile does.
 ## 137. The score list's nine pages and its hide, and the minimap under them (item 5589, ledger A-19)
 
 Two words of the profile, `Input::stat_mode` and `Input::stats_hidden` (`prefs & 4` clear), both kept from game to game
-and forgotten at the exit. **Every rule here was run on the original**; what was only read is named in §137.4.
+and forgotten at the exit. **Every rule here was run on the original**; what was only read is named in §137.5.
 
 ### 137.1 The ten keys
 
@@ -14543,28 +14544,66 @@ Ours are the original's, blip for blip, on four packets, 9 pages by fog, reveal 
 every page parted 249 of the 576 comparisons. Layer 4, the goods marked under a selected gatherer, is no page's and is not
 built (parked 5589a).
 
-### 137.3 The pages not drawn
+### 137.3 The pages past 0 and 1
 
-`StatWin::setup_entries@007ed7b0`, one arm a page, then `on_redraw@007f0e70`'s loop. A key to one of these leaves the
-list's place empty in ours, and the minimap right.
+`StatWin::setup_entries@007ed7b0`, one arm a page, then `on_redraw@007f0e70`'s loop. Pages 5 and 7 are drawn (§137.4);
+a key to one of the others leaves the list's place empty in ours, and the minimap right.
 
 | `stat_mode` | key | the page | its lines there | a solo game reaches it | its spots |
 | --- | --- | --- | --- | --- | --- |
 | 2 | alt shift 2 | economy | :1014 to :1419 | yes | none |
 | 3 | 3 | market | :924 to :1013 | yes; it asks `has_market` | none |
 | 4 | 5 | library | :666 to :923 | yes | none |
-| 5 | 6 | technology | :576 to :665 | yes | kind 2, a line |
+| 5 | 6 | technology, **drawn** | :576 to :665 | yes | kind 2, a line, the heading's too |
 | 6 | 7 | groups | :458 to :575 | yes, the hot-key groups | kind 1, an icon |
-| 7 | 8 | diplomacy | :375 to :457 | yes | kind 0, a leader's line |
+| 7 | 8 | diplomacy, **drawn** | :375 to :457 | yes | kind 0, a leader's line |
 | 8 | 9 | wonders | :182 to :374 | yes | none |
 
 The names are the executable's enumerators (`OPTION_STAT_ECONOMY` and on). Page 8's arm is the unbuilt wonders' too.
 
-### 137.4 What is not established
+### 137.4 The technology, groups and diplomacy pages (item 5601)
+
+`on_redraw@007f0e70` run whole at `stat_mode` 5, 6 and 7 on 219 packets (`tools/recomp/stat_pages.py`; five more do not
+read). A page is a list of entries, `(text, flags, who, picture)`, walked from the last up, each a face high, its text
+ending 3 px short of the window's right edge.
+
+**Page 5, technology.** `UPGRADES AVAIL.`, then of sixteen building types in a fixed order (Library, Temple, Market,
+Senate first) each the seat has a building of, or of a type it became, with something to order: its `current_upgrade`'s
+name and the count, `Library (4)`. The count is the technologies whose `where` is the type, not held, their
+prerequisites met, in no queue and `type_eligible`, and the units whose `where` is the type and whose `type_avail` is 2,
+in no queue. Every line is a spot of kind 2 from its text to the window's edge, a face high; **the heading's is too, of
+−1**. A left click is option 101, the building cycle's key (§47), on the line's type; the heading's finds no building.
+
+**Page 7, diplomacy.** `DIPLOMATIC STATUS`, then a line a leader but the seat: the name, `Computer` for one the seat has
+not met under page 0's rule (§136); ` (` nation `)` once met; `: ` and `Ally`, `Peace` or `War`, and a space. Under team
+styles 0, 7, 8 and 11 a letter a leader stands right of it, **the first leader's rightmost**, each its own width, where
+page 0 lays them in one column. The pointer is 1 px left of the text **at the line's top**, not centred as on page 0; the
+spot, kind 0, runs from it to the edge, a face high. A defeated leader's line asks `data_defeat_size`, which `fonts.xml`
+gives `data_size`'s face, and no line through it. A left click is page 0's: on a met leader **in play**, its negotiation
+(`Options::exec@007188c0` :1112 to :1116).
+
+**Page 6, groups, is run and not drawn.** `CONTROL GROUPS`, then the seat's eighteen keys, 1 to 9, 0, then F1 to F8: an
+empty digit key is `Empty (1)`, an empty F key has no line, a stored view has one of its own. A kept group is its slot's
+name and its key, `1st Cavalry (1)`, `Khotan Siege Factory (5)`, `Napata (F1)`. The text ends 25 px short of the edge, the
+picture (`first_group_icon`, 20 square, 21 px down its sheet a number) 3 px short, and the spot, kind 1, is the
+picture's height. **The name and the number are the slot's own words** (`+0x9e0`, `+0x9f4`), written by
+`HotKeyGroupOut::update_name@007152f0` when the key is set, a member dies, a trainee joins or a city is renamed, and
+`HotKeySlot` carries neither: that writer is the page's work, a building's arm short and a unit's a count by class.
+A left click is the key itself pressed, with shift if shift is held; a right click the same with ctrl.
+
+What stands behind each: page 7's rows and corners are ours' own rule on the 219 packets; page 5's corners are too, and
+its counts are ours' own games' on run1164, run1575 and run2365 (`driven::grid`), and on run2266 once, a replay of 8,889
+frames too long to pin. Page 7's words are ours' own game's on run1164 and run2365.
+
+### 137.5 What is not established
 
 - The neon of a worked oil is run on the original's side alone, on seven packets no stage of ours plays; ours is a well
   laid in a stage (`a_worked_oil_is_its_owner_s_neon`), whose site was once taken for a well.
-- The table of §137.3 is one reading of the arms' heads; none was run.
+- Of §137.3's table, pages 2, 3, 4 and 8 are one reading of the arms' heads; none was run.
+- Page 7's pointer is not drawn on half the phase while a leader's offer stands (`any_offer` 1), and a snail stands left
+  of it in a multiplayer game: read, and neither is built, there or on page 0.
+- Page 6's stored view, and a group of one whose slot has no name: no packet holds either.
+- No photograph holds a page past 1.
 - The blink of a building under attack, and a transport's first figure: read, and no packet of §137.2 is known to hold
   either. The first is on run1857b's rows, which no stage of ours plays.
 - run1857b's packet lays a white triangle on layer 3 over the building under attack; which arm lays it was not read, and

@@ -57,10 +57,10 @@ impl App {
             .unwrap_or(MouseWindow::Console)
     }
 
-    /// The leader whose line of the score list is under a pixel
+    /// What the line of the score list under a pixel is of
     /// (`StatWin::check_mouse_accept@007f0e40`; item 5566, §136): nothing
     /// else of its window takes the mouse.
-    fn score_line(&self, (x, y): (i32, i32), size: (i32, i32)) -> Option<usize> {
+    fn score_line(&self, (x, y): (i32, i32), size: (i32, i32)) -> Option<frame::score::Spot> {
         // Laid only for a pixel of the window: a line's text is measured.
         let (left, top) = frame::tally::origin(size);
         if x < left || !(top..size.1 - frame::tally::BOTTOM_MARGIN).contains(&y) {
@@ -68,7 +68,7 @@ impl App {
         }
         let spots = frame::score_spots(&self.world, &self.input, size);
         let hit = spots.into_iter().find(|(_, r)| r.contains(x, y));
-        hit.map(|(who, _)| who)
+        hit.map(|(of, _)| of)
     }
 
     /// **The hit test asks the minimap's `check_mouse_accept@008c7cb0`**

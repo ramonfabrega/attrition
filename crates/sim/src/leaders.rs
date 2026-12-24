@@ -13,6 +13,7 @@ pub mod score;
 pub mod tallies;
 pub mod taunt;
 pub mod tribute;
+pub mod upgrades;
 pub mod words;
 
 #[cfg(test)]

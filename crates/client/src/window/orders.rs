@@ -49,6 +49,15 @@ impl App {
             (true, false) if !senate => playfeel::OPTION_CYCLE_NOZOOM,
             _ => playfeel::OPTION_CYCLE_BUILDTYPE,
         };
+        self.cycle_buildtype(option, ty);
+        true
+    }
+
+    /// **`Options::do_cycle_buildtype@0071f440`** under `option` for the
+    /// type `ty`: a key's, or a click's on a line of the technology page
+    /// (item 5601), whose heading hands on −1, a type no building is.
+    pub(crate) fn cycle_buildtype(&mut self, option: u16, ty: i32) {
+        self.play_hot("CONTROL_GROUP_ACTIVATED");
         let mode = if option == playfeel::OPTION_CYCLE_ALL {
             playfeel::CycleMode::Every
         } else {
@@ -91,7 +100,6 @@ impl App {
                 }
             }
         }
-        true
     }
 
     /// **A unit cycle's key** (item 5324, `docs/CLIENT_INPUT.md` §49):
