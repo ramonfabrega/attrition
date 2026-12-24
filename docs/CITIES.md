@@ -1055,6 +1055,8 @@ Airbase `1/2022` on the frame it completes, and the pair's word runs 1995 →
 4488 on it. The gate asks the tree for `ages[5]`. The tree's techs sit at
 `543 + i` against the original's `0x220 + i`, so the original's
 `MODERN_AGE` (`0x225`) used as a tree id named the Information Age.
+An Airbase that stood finished *before* the age is paid by `Leader::gain_tech`
+instead (item 5609, `docs/RECGAME.md` §245).
 
 **Not established.** Every other arm rests on the reading alone — no capture
 on disk has a Roman, Aztec, Turkish, French, Spanish, Dutch,

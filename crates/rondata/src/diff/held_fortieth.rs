@@ -1880,7 +1880,19 @@ pub(crate) const FORTIETH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
             ],
             over: None,
         },
-        moved: None,
+        // Item 5609: 9308 -> 16301, the Modern age hands an American a Bomber at each finished Airbase: `2/90` and `2/94`,
+        // type 304, in the original alone; `builds` 2023 and 2029 `inside_down` ours -1, theirs 90 and 94 (docs/RECGAME.md §245).
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [
+                23993, 24001, 24001, 24001, 24001, 24001, 23993, 24001, 24001, 24001, 24001, 24001,
+            ],
+            first: &[
+                ("units", (16301, Some(2213328123), 97826082)),
+                ("guys", (16301, Some(1233232303), 264413654)),
+            ],
+            over: None,
+        }),
     }),
     // run2930: row 2033
     Some(super::held_out::FirstScore {
@@ -1978,7 +1990,27 @@ pub(crate) const FORTIETH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
             ],
             over: None,
         },
-        moved: None,
+        // Item 5609: 3181 stands on `world`; the nine lines that parted from 8929 go on to 8950 and past it
+        // (docs/RECGAME.md §245).
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [
+                11770, 12032, 24001, 12103, 12066, 12023, 12023, 12031, 12082, 24001, 13407, 12009,
+            ],
+            first: &[
+                ("units", (8950, Some(1531254318), 2137003597)),
+                ("builds", (12026, Some(268993070), 2187559084)),
+                ("ammo", (12028, Some(2623810326), 3530825396)),
+                ("deaths", (12066, Some(2733250114), 3548383662)),
+                ("groups", (12023, Some(1987288816), 1931384773)),
+                ("guys", (12023, Some(2962306121), 3231528169)),
+                ("leaders", (12031, Some(3670387848), 1429187775)),
+                ("cities", (12082, Some(3626536762), 3018231532)),
+                ("goods", (12285, Some(1843121729), 320589361)),
+                ("world", (3181, Some(738804510), 3490399137)),
+            ],
+            over: None,
+        }),
     }),
     // run2935: row 2038
     Some(super::held_out::FirstScore {

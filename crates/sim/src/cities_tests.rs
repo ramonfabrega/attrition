@@ -7018,6 +7018,11 @@ fn the_modern_age_hands_an_american_a_bomber_at_each_airbase() {
             b
         });
         let site = sim.place_building(0, airbase, tile_pos(25, 40)).unwrap();
+        let _ = city_at(&mut sim, &t, 1, 54, 54);
+        let other = sim.place_building(1, airbase, tile_pos(54, 47)).unwrap();
+        finish(&mut sim, other);
+        sim.tech[1].power = power;
+        sim.roster.muster[1].cap = 50;
         sim.tech[0].power = power;
         sim.roster.muster[0].cap = cap;
         sim.roster.muster[0].control = 0;
@@ -7029,6 +7034,11 @@ fn the_modern_age_hands_an_american_a_bomber_at_each_airbase() {
         assert_eq!(all, held.iter().sum::<usize>(), "every Bomber is in a base");
         assert_eq!(sim.squads_inside(site), 0, "a site is not active");
         assert_eq!(sim.squads_inside(barracks), 0, "not an Airbase");
+        assert_eq!(
+            sim.squads_inside(other),
+            0,
+            "another leader's, whose age it is not"
+        );
         held
     };
     let us = Some(crate::cities::nations::power::AMERICANS);
