@@ -220,7 +220,7 @@ it (**not built**).
    scholars' arm is inert while `GREEK_START_SCHOLARS` is 0, as shipped;
    its `go_inside` is refused by name past 0.
    **The Nomad start, `Build::train` after sixty refusals and the
-   Iroquois' Senate are built** (item 5388, §2.1). **The Large Town list built** (item
+   Iroquois' Senate are built** (§2.1). **The Large Town list built** (item
    4211): `large_city_buildings@005aac80` — the Woodcutter's Camp, five
    Farms unless bonus 0x13, four `TOWER` (0x1b7), the Library — then
    `build_civ_specific`, as `build_cities` calls them; `build_units`
@@ -299,6 +299,19 @@ a City-only start with the larger citizen counts runs out of) it is
 `Build::train(city, type)`, `Sim::build_train`. The start builder
 founded a village on every start before this and refused in
 `place_unit`.
+
+**A Citizen `Build::train` lets out here keeps its birth point as its
+orders' place** (item 5611). `Unit::init` ends in `update_action`, which
+writes `orders_x/y` (+0x70, +0x74) with the building's point.
+`Unit::come_out@00617c10` then moves the unit and writes them in two
+places only: the wipe a computer's unit takes, which spares 0x32 to 0x35
+(`006187f9`), and the EXIT order its tail adds
+(`add_spec_anim_order@005e4160`), asked only when `Game::frame` is not 0
+(`619ff2`). A Citizen born at its building has them rewritten by its
+`GATHER`; one from `Build::train` has no order. *Diff-backed* on row
+2034 (run2948): of the start's 241 units, the 127 herd animals and the
+Citizen `1/15` stand away from their orders' place in the original,
+`1/15` at (56952, 24888) with (56952, 23928).
 
 **The Iroquois' Senate** (arm b). `Setup::build_civ_specific@005ab760`'s
 last arm is
@@ -728,8 +741,10 @@ run2128 agrees on all twelve lines.
   §2.1: a Nomad start is whole on state 0 of two of the survey's takes,
   s021 and s239, its `pop_cap` named by s011's ranges window; the units
   of four more Nomad takes part under team styles that deal teams, with
-  no record to name a field; `Build::train` at the tries' end is a
-  reading, and its one clean take, s078, parts units alone on state 0);
+  no record to name a field; ~~`Build::train` at the tries' end is a
+  reading, and its one clean take, s078, parts units alone on state 0~~
+  diff-backed, item 5611: row 2034 is whole and s078 agrees on all twelve
+  lines on states 0 to 6, `builds` and `leaders` its first parting, on 7);
   `build_units` with `starting_resources` 8; the Spaniards' `reveal_map > 1` scout, the Greek scholars past 0 and
   the Americans' citizens past 3 farms (read only, item 4186); a
   `place_unit` cell refused by the object test alone (the crate threads
