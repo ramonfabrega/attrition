@@ -18430,7 +18430,7 @@ fn a_capital_lost_to_world_government_is_the_defeat() {
 
 /// **World Government gained** (item 5600): every city of the gainer's that
 /// is another race's assimilates, and under `ELIMINATION` 1 the leader whose
-/// capital it holds is defeated, type 1; under 0 it is not.
+/// capital it holds is defeated; under 0 it is not.
 #[test]
 fn world_government_gained_assimilates_and_defeats() {
     for mode in [0, 1] {
@@ -18449,7 +18449,10 @@ fn world_government_gained_assimilates_and_defeats() {
         assert_eq!(sim.cities.cities[taken].race, Some(0), "mode {mode}");
         assert_eq!(sim.leaders.defeated[1], mode == 1, "mode {mode}");
         if mode == 1 {
-            assert_eq!(sim.leader_endgame(1).defeat_type, 1);
+            // Asked as type 1; the captor arm hands the loser's own city over
+            // first, and the last one's loss writes 0 (item 5518).
+            let e = sim.leader_endgame(1);
+            assert_eq!((e.defeat_type, e.defeated_by), (0, 0));
         }
     }
 }

@@ -19727,7 +19727,7 @@ The same role was a named seam in six more places. Each is built; **each is one 
 |---|---|
 | `City::capture@00736c40:67` | a captured city is the captor's own race at once |
 | `Leader::lost_a_city@006dc6d0`, `6dc72c` to `6dc793` | `ELIMINATION` 1: a capital lost to a captor who holds it, or whose live ally does, is the defeat, type 1, unless the loser has the Forbidden City (`0x213`) |
-| `Leader::gain_tech@006dcb60:476` to `:499` | gaining it assimilates every city of the gainer's; under `ELIMINATION` 1 each other leader whose capital the gainer or its ally holds is defeated, type 1 |
+| `Leader::gain_tech@006dcb60:476` to `:499` | gaining it assimilates every city of the gainer's; under `ELIMINATION` 1 each other leader whose capital the gainer or its ally holds is defeated, type 1 (it reads 0 where the loser still had a city: §213's order) |
 | `GameDaemon::process_victory@00730ef0:128`, `:331` | under `VICTORY` 0 the wonder race and the territory race are won at once, by a side any seated member of which holds it, a defeated one too |
 | `Army::find_target@006f69b0:471` | an enemy capital's score is × 4 for an army whose owner holds it, in place of the 3/2 |
 
