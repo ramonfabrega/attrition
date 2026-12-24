@@ -2288,6 +2288,15 @@ these two.
 
 **The pass at a mutual ally** is no end of it: §8.7 (item 5547).
 
+**The victory arm** (`6be004`–`6be372`; styles 0, 8, 11, `VICTORY` 0) turns
+on a target that is no mutual ally when it runs a wonder or territory clock,
+**holds `GLOBAL_GOVERNMENT_BONUS` (`0x2b9`) or is researching
+`GLOBAL_GOVERNMENT` (`0x244`)**: a committed proposal is answered, war is
+declared where the rush rules allow, and `agendas[k] |= 0x20`, whose only
+writer this arm and the elimination arm are. The shipped file names `0x244`
+World Government. Diff-backed by run2928 on 21,888 (item 5600,
+`docs/RECGAME.md` §241).
+
 **What a computer says of its own** (item 5537; `6c0a2e`–`6c15e8`). With
 nothing committed to `me`, no proposal standing and `aggression[k]` (+0x210)
 0, past the top scorer's alliance, in order:

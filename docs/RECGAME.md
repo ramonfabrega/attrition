@@ -18077,7 +18077,7 @@ so a computer that fell earlier another way is not counted:
 | a resignation while the capital's clock runs | `:41` | 1 | none |
 | a resignation with the capital lost, `ELIMINATION` other than 1 | `:44` | 1 | none |
 | an alliance that leaves nobody outside it | `Leader::set_diplo@006ec6a0:135` | won 0 | none (run171, by the console) |
-| Global Government, two arms | `lost_a_city:45`, `gain_tech:499` | 1 | none, a `SEAM` |
+| Global Government, two arms | `lost_a_city:45`, `gain_tech:499` | 1 | none; built by item 5600 (§241) |
 | a drop, a scenario's two, the balance test's two | by name in the list | | none, no page |
 
 `ELIMINATION` is Conquest, Capital, Sudden Death Capital and Sudden Death, 0 to
@@ -18180,8 +18180,9 @@ original will be given and not on the lister's walk alone.
 
 **The ways with no game:**
 
-- **Global Government** under `VICTORY` 0: ours keeps no
-  `GLOBAL_GOVERNMENT_BONUS` (a named `SEAM`), ~~and a page cannot set it~~. Rows
+- **Global Government** under `VICTORY` 0: ~~ours keeps no
+  `GLOBAL_GOVERNMENT_BONUS` (a named `SEAM`), and a page cannot set it~~ built
+  by item 5600 (§241). Rows
   10 and 130 order it (`0x244`) at the Library on 1,210, and in ours, which
   agrees with both takes on the twelve state checksums, the order never reaches
   the queue and no seat ever holds it (item 5510). Why it is refused is not

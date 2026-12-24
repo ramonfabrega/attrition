@@ -2171,8 +2171,9 @@ caravans re-path. `Cities::close_city` trims `city_mark`.
 
 `Leader::lost_a_city`, keyed on the lobby's `elimination` byte (0
 Conquest, 1 Capital, 2 Sudden Death Capital, 3 Sudden Death): `1` with a captor
-— a `GLOBAL_GOVERNMENT_BONUS` holder among the captor and its allies →
-`defeat(1, captor)`; `2` — a lost capital is `defeat(2, captor)` unless a Persian
+— a lost capital, the loser without the Forbidden City, and a
+`GLOBAL_GOVERNMENT_BONUS` holder among the captor and its live allies →
+`defeat(1, captor)` (`6dc72c`–`6dc793`, item 5600); `2` — a lost capital is `defeat(2, captor)` unless a Persian
 still holds a capital, any other city the default's; `3` — `defeat(3, captor)`
 when the lost city's `race` is its owner (`docs/RECGAME.md` §213), else nothing;
 **default (`0`): survive iff `leader_flags2 & 1` or `city_num != 0`, else

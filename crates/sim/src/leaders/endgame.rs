@@ -232,7 +232,7 @@ impl Sim {
                     && self.holds_global_government(l)
             })
         {
-            self.defeat(who, DEFEAT_CAPITAL, captor);
+            self.defeat(who, DEFEAT_ELIMINATION, captor);
             return;
         }
         let ty = match self.ai.lobby.elimination {
@@ -545,7 +545,7 @@ impl Sim {
         for l in 0..self.territory.players.len().min(8) as Player {
             let holder = self.capital_holder(l);
             if l != who && holder != l && (holder == who || self.is_ally(who, holder)) {
-                self.defeat(l, DEFEAT_CAPITAL, Some(who));
+                self.defeat(l, DEFEAT_ELIMINATION, Some(who));
             }
         }
     }
