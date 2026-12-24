@@ -72,6 +72,17 @@ pub struct Button {
     picture: Picture,
     /// Its bar: hits left and full.
     health: Option<(i32, i32)>,
+    /// How it is drawn; a dark one takes no press.
+    look: selected::Look,
+}
+
+impl Button {
+    /// [`Act::cell`] where it stands, disabled if it is dark.
+    pub fn cell(&self) -> Cell {
+        let mut cell = self.act.cell(self.rect);
+        cell.slot.disable = self.look.dark.into();
+        cell
+    }
 }
 
 impl Act {
@@ -154,12 +165,12 @@ pub(super) fn site(sim: &sim::Sim, seat: sim::Player, id: &sim::observe::ObjId) 
 }
 
 /// **The queue's and the garrison's buttons as they stand** for `input`'s
-/// selection on a `size` screen: a finished building of the console's own,
-/// alone (`update_queue@00824200`, `update_visibility@00806170`); a
+/// selection on a `size` screen: a finished building, alone, its queue's
+/// the console's own only and its garrison's whoever's it shows (`update_queue@00824200`, `update_visibility@00806170`); a
 /// [`site`]'s or its builder's is the progress button. Empty under a closed
 /// bar that shows nothing.
 ///
-/// Not built: an ally's or an infiltrated building's; a unit's own
+/// Not built: an ally's or an infiltrated building's queue; a unit's own
 /// garrison; and an airbase's, whose window is another class and is laid
 /// here by the garrison's rule.
 pub fn laid(
@@ -192,16 +203,14 @@ pub fn laid(
             number: 0,
             picture: b.ty.map_or(Picture::None, Picture::Building),
             health: Some((b.health, b.hits)),
+            look: Default::default(),
         }];
     }
     let find = |b: &sim::cities::building::Building| {
         b.owner == id.who && b.index == id.o && b.alive && b.active
     };
     let at = sim.buildings.iter().position(find);
-    let (Some(at), Some(frame)) = (
-        at.filter(|_| id.who == who),
-        super::console_frame(world, who),
-    ) else {
+    let (Some(at), Some(frame)) = (at, super::console_frame(world, who)) else {
         return Vec::new();
     };
     let b = &sim.buildings[at];
@@ -209,7 +218,7 @@ pub fn laid(
     let windows = super::bar_windows(world, input, size);
     let window = |w| windows.iter().find(|x| x.0 == w).map(|x| x.1);
     let mut v = Vec::new();
-    if let Some(w) = window(BarWindow::Selected) {
+    if let Some(w) = window(BarWindow::Selected).filter(|_| id.who == who) {
         let of = |i| column::what(sim, i).unwrap_or(column::What::Disband);
         let queued: Vec<column::What> = b.queue.items.iter().map(of).collect();
         let folds =
@@ -230,6 +239,7 @@ pub fn laid(
                 picture: type_index(&world.names, queued[q.slot])
                     .map_or(Picture::None, Picture::Cut),
                 health: None,
+                look: Default::default(),
             });
         }
         // A Library has none (`is(0x1b3)`, item 5618).
@@ -244,17 +254,14 @@ pub fn laid(
                 number: 0,
                 picture: Picture::Infinite(lit),
                 health: None,
+                look: Default::default(),
             });
         }
     }
     if let Some(w) = window(BarWindow::Garrison) {
         // The chain, as [`crate::input::garrisoned`] hands it to a click.
         let mut inside = b.garrison.clone();
-        inside.retain(|&u| {
-            sim.units
-                .get(u)
-                .is_some_and(|u| u.alive() && u.owner == who)
-        });
+        inside.retain(|&u| sim.units.get(u).is_some_and(|u| u.alive()));
         let of = |&u: &usize| (sim.units[u].owner, sim.units[u].type_index);
         let types: Vec<_> = inside.iter().map(of).collect();
         let by_type = input.prefs.prefs & PREF_BY_TYPE != 0;
@@ -268,6 +275,10 @@ pub fn laid(
                 number: if g.by_type { g.units.len() } else { 0 },
                 picture: Picture::Whole(u.type_index),
                 health: (!g.by_type).then(|| (u.health.clamp(0, u.max_health), u.max_health)),
+                look: selected::Look {
+                    dark: !crate::input::garrison_live(who, id.who, u.owner),
+                    small: g.small,
+                },
             });
         }
     }
@@ -350,13 +361,14 @@ pub fn compose(
             Picture::Infinite(on) => (Some((common, INFINITE_TEX[usize::from(on)], None)), true),
             Picture::None => (None, false),
         };
-        selected::object_button(
+        selected::object_button_as(
+            b.look,
             &mut t,
             o,
             span(b.rect),
             picture.map(|p| (p.0, p.1)),
             picture.and_then(|p| p.2),
-            slot.overlay(false).filter(|_| !plain),
+            slot.overlay(b.look.dark).filter(|_| !plain),
             b.health,
             None,
         );

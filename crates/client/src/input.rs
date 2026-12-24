@@ -1624,32 +1624,22 @@ pub fn unqueues(scene: &Scene, player: u8, selection: &[ObjId], slot: i32) -> Op
 }
 
 /// **The garrisoned units a building selection's panel shows** (item
-/// 4280, `docs/CLIENT_INPUT.md` §26): of each selected building of the
-/// slot's own, in selection order, the units its chain holds
-/// ([`sim::observe::Scene::garrisons`]), each a unit of the slot's own.
-/// Which of them the original's panel lays out, and in what order, is
-/// read only as far as `Options::exec`'s arm: ours.
-pub fn garrisoned(
-    scene: &Scene,
-    player: u8,
-    selection: &[ObjId],
-) -> Vec<sim::observe::GarrisonScene> {
-    selection
-        .iter()
-        .filter(|id| {
-            scene
-                .buildings
-                .iter()
-                .any(|b| b.id == **id && b.owner == player)
-        })
-        .flat_map(|id| {
-            scene
-                .garrisons
-                .iter()
-                .filter(move |g| g.building == id.o && g.owner == player)
-                .copied()
-        })
-        .collect()
+/// 4280, `docs/CLIENT_INPUT.md` §26): of each selected building, in
+/// selection order, every unit its chain holds, whatever its slot
+/// ([`sim::observe::Scene::garrisons`]; item 5619, §140.2).
+pub fn garrisoned(scene: &Scene, selection: &[ObjId]) -> Vec<sim::observe::GarrisonScene> {
+    let inside = |id: &ObjId| {
+        let id = *id;
+        let of = move |g: &&sim::observe::GarrisonScene| g.building == id.o && g.holder == id.who;
+        scene.garrisons.iter().filter(of).copied()
+    };
+    selection.iter().flat_map(inside).collect()
+}
+
+/// **Whether `player` may press a button of `owner`'s unit in `holder`'s
+/// building** (item 5619): either is theirs, else it is dark.
+pub fn garrison_live(player: u8, holder: u8, owner: u8) -> bool {
+    holder == player || owner == player
 }
 
 /// **The icon's order** (item 4280): `Options::exec@007188c0` case
@@ -7725,8 +7715,8 @@ impl Input {
                     return None;
                 }
                 // A plane never reaches the option (item 5619).
-                let g = *garrisoned(view.scene, self.player, &self.selection).get(k)?;
-                if g.plane {
+                let g = *garrisoned(view.scene, &self.selection).get(k)?;
+                if g.plane || !garrison_live(self.player, g.holder, g.owner) {
                     return None;
                 }
                 Some((frame, play, vec![come_out(&g)]))
@@ -7735,8 +7725,11 @@ impl Input {
                 if !self.building || self.line.is_some() {
                     return None;
                 }
-                let inside = garrisoned(view.scene, self.player, &self.selection);
-                let of = inside.iter().filter(|g| g.type_index == ty && !g.plane);
+                let inside = garrisoned(view.scene, &self.selection);
+                let of = inside.iter().filter(|g| {
+                    let live = garrison_live(self.player, g.holder, g.owner);
+                    g.type_index == ty && !g.plane && live
+                });
                 let cmds: Vec<Command> = of.map(come_out).collect();
                 (!cmds.is_empty()).then_some((frame, play, cmds))
             }
@@ -8788,7 +8781,7 @@ pub(crate) mod tests {
             let corner = if q.slot == 0 { (658, 918) } else { (655, 917) };
             Act::Cancel(q.slot).cell(at(corner, q.span))
         });
-        let types = garrisoned(scene, input.player, &input.selection);
+        let types = garrisoned(scene, &input.selection);
         let types: Vec<_> = types.iter().map(|g| (g.owner, g.type_index)).collect();
         let inside = queue::garrison(&types, (938, 161), false, false);
         let inside = inside
@@ -15825,7 +15818,7 @@ pub(crate) mod tests {
             let mut input = Input::new(0);
             input.selection = vec![cid];
             input.building = true;
-            let inside = garrisoned(&scene, 0, &input.selection);
+            let inside = garrisoned(&scene, &input.selection);
             let mut icons = panel_cells(&input, &scene);
             icons.retain(|c| matches!(c.event(), Some(Event::ComeOut(_))));
             println!(
