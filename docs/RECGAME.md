@@ -19700,10 +19700,10 @@ ours leaves (item 5603). Nothing else parts on 18,511 to 18,513.
 
 **Not established**: the stack group's `facing`, 0 by the clear, is read off the listing alone.
 
-## 241. A computer turns on whoever researches World Government: run2877's file, 21,889 to 23,963 (item 5600)
+## 241. World Government's research is a cause of war, and a city's fall withdraws a deal: run2877's file (item 5600)
 
-**Run2877's file goes 21,889 → 23,963, and eleven of its twelve lines are whole**; `leaders` alone parts, on 23,963. Its cause is
-not established: run2928's ranges end on 22,139, so the leaf owes a take.
+**Run2877's file goes 21,889 → whole: its twelve lines agree on all 24,001 states.** Two leaves stood in it: the war (21,889 →
+23,963) and the deal (23,963 → whole).
 
 ### 241.1 The arm
 
@@ -19721,7 +19721,9 @@ Slot 4 is **researching** it: bit `0x244` of its `tech` is 0 on both sides on 21
 
 ### 241.2 The bonus's other readers
 
-The same role was a named seam in six more places. Each is built; **each is one reading**, and no diff reaches it.
+The same role was a named seam in six more places. Each is built and **each is one reading**. Over the 568 tests of the batteries, the
+golden record and the two orders files, no holder is ever asked for, and one game enters one arm: row 109's slot 3 gains the tech on
+23,932, with nothing to assimilate and nobody to defeat, and the row stays whole.
 
 | reader | what the bonus does |
 |---|---|
@@ -19731,8 +19733,18 @@ The same role was a named seam in six more places. Each is built; **each is one 
 | `GameDaemon::process_victory@00730ef0:128`, `:331` | under `VICTORY` 0 the wonder race and the territory race are won at once, by a side any seated member of which holds it, a defeated one too |
 | `Army::find_target@006f69b0:471` | an enemy capital's score is × 4 for an army whose owner holds it, in place of the 3/2 |
 
-**Not established**: the held half of the victory arm (one reading, a fixture); whether any computer finishes the research in a
-captured game.
+**Not established**: the held half of the victory arm (one reading, a fixture).
+
+### 241.3 A city's fall withdraws the loser's committed deal
+
+`Cities::capture_city@00733380:142`, the first thing it does: when the loser has committed to the captor
+(`leaders[loser].dip[captor].agree`, `+0x692c`, is 1), `Leader::action_clear_all(loser, captor)`. Both records clear and the goods set aside
+go back. An offer the loser has not committed to stands, and so does the captor's own commitment.
+
+On 23,962 the person takes a city of slot 3's, which had committed to a peace with 800 Food (run2941's ranges): `dip[0].agree` 1 → 0,
+`treaty` 1 → −1, `offers[0]` 800 → 0, `tributes[0]` 800 → 0, and slot 0's record of it the same. No package is consumed on that frame,
+and slot 3's pass at slot 0 is not due on it. The head was swept against the original (item 3362), and the call was there; ours' view
+answered it false by a seam, "`agree` is never 1 in the port", which item 4159's deals had made untrue.
 
 ## 242. A building's target is a number, and the unit born into it is what a jammed SAM turns at: row 2024 of the thirty-ninth (item 5603)
 

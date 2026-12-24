@@ -1469,13 +1469,13 @@ mod tests {
     /// 18,541, by the `form` a `recall` leaves (item 5586, group record 5,
     /// ours 0, theirs -1: 18,541 -> 21,889), then on `leaders`, `units`,
     /// `groups`, `guys` and `world`, 21,889, by the war a computer declares on
-    /// one researching World Government (item 5600: 21,889 -> 23,963).
+    /// one researching World Government (item 5600: 21,889 -> 23,963), then on
+    /// `leaders` alone, 23,963, by the deal a city's fall withdraws (item
+    /// 5600, run2941). **Whole since.**
     const SECOND_TAKE: crate::diff::held_out::Score = crate::diff::held_out::Score {
         states: 24_001,
-        agreed: [
-            24001, 24001, 24001, 24001, 24001, 24001, 24001, 23963, 24001, 24001, 24001, 24001,
-        ],
-        first: &[("leaders", (23963, Some(2424890136), 4020102928))],
+        agreed: [24001; 12],
+        first: &[],
         over: None,
     };
 
@@ -1511,7 +1511,10 @@ mod tests {
         }
         assert!(fails.is_empty(), "{run}: {}", fails.join("; "));
         let parts = pin.first.iter().map(|f| f.1.0).min();
-        assert!(parts > Some(FOUND.0), "past {FOUND:?}, as found");
+        assert!(
+            parts.is_none_or(|p| p > FOUND.0),
+            "past {FOUND:?}, as found"
+        );
     }
 
     /// [`scores_as_pinned`] on item 5522's file (run2866).
