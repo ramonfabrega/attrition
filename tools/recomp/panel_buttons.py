@@ -7,7 +7,7 @@
 `IFaceGarrison::update_visibility@00806170` with its chain of units inside poked to each of `INSIDES`, the packet's own
 selection standing. A row a button shown after it, by its parent's rectangle:
 
-    run opened window case | id left top right bottom type t who o number small done takes
+    run opened window case | id left top right bottom type t who o number small done takes live
 
 `case` is the queue's types (`university`, `wraps`, `infinite` and `blink` poke the type, the line, the bit and the clock), or `<count>x<types>/<fold>` for the garrison, `fold` the profile's `prefs & 0x20000`. `takes` whether the hit test gives the button its centre (a poked garrison's
 is a copy the window never drew, and is 0). The
@@ -24,12 +24,15 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import mouse_capture as mc  # noqa: E402
 import step4  # noqa: E402
+from panels import LOCAL_PACKAGE_AT  # noqa: E402
 from resource_budget import fanout  # noqa: E402
 from unicorn import UC_HOOK_CODE  # noqa: E402
 from unicorn.x86_const import UC_X86_REG_EAX, UC_X86_REG_ECX, UC_X86_REG_EIP, UC_X86_REG_ESP  # noqa: E402
 
 SELECTED, GARRISON, OPENED, PREFS = 0x8277C0, 0x806170, 0x470, 0x34
+CONSOLE_WHO, CLICKED = 0x298, 0x805F30
 CLONE, ROOM, BUTTON_SIZE = 0x800, 0x200000, 0x3C8
+WINDOW_FLAGS, DISABLED = 8, 8  # `Window::set_enabled@00a54110`
 BUTTON = "IFaceButton"
 CITIZEN, UNIVERSITY, GRAPHIC_TICK, UNIT = 0x32, 0x1A4, 0x844, 3
 QUEUES = [(), (50,), (50, 50), (50, 60), (50, 50, 50), (50, 60, 60, 50), tuple(range(50, 61)), tuple(range(50, 62)),
@@ -38,9 +41,16 @@ QUEUES = [(), (50,), (50, 50), (50, 60), (50, 50, 50), (50, 60, 60, 50), tuple(r
           "infinite 50", "infinite,blink 50"]
 INSIDES = [(n, kinds, fold) for n, kinds in ((1, 1), (19, 1), (90, 3), (91, 1), (91, 3), (200, 20), (361, 3))
            for fold in (0, 1)]
+ALLIED, PRESSED, WATCHING = 3, 7, 0x40  # `WATCHING`: the semaphore's bit that shows any leader's garrison
+# Item 5619: every `ALLIED`th unit another slot's, the console the building's or the third slot; and a window as narrow as another
+# screen makes it, 42 wide the open one at 1024.
+WIDTHS = (42, 100, 613)
+INSIDES += [(*c, seat, 0) for c in ((7, 1, 0), (91, 3, 1), (91, 3, 0)) for seat in ("ally", "other", "third")]
+INSIDES += [(*c, "own", w) for c in ((1, 1, 0), (5, 1, 0), (11, 1, 1), (4, 2, 1), (19, 3, 1)) for w in WIDTHS]
 SYMBOLS = {
     "objects": "?objects@@3VObjects@@A", "iface": "?iface_current@MiscAccess@@2PAVIFaceMainBase@@A",
     "game": "?gamec@GameAccessConst@@2ABVGame@@B", "types": "?types@@3VTypes@@A", "profile": "?player_profile@@3UPlayerProfile@@A",
+    "units": "?units@@3VUnits@@A", "commands": "?command_manager@@3VCommandManager@@A",
     "taken": "?taken_buttons@IFaceButtonPool@@2V?$Stack@PAVIFaceButton@@@@A",
 }
 
@@ -57,7 +67,7 @@ RETURNED = "ok"
 PLACES = {1: [(136, 36, 197, 75)] + [(136 + 31 * (i % 5), 92 + 33 * (i // 5), 166 + 31 * (i % 5), 124 + 33 * (i // 5))
                                      for i in range(10)],
           0: [(38, 125, 99, 164)] + [(258 + 33 * i, 130, 288 + 33 * i, 162) for i in range(10)]}
-INSIDE_SIZE = {1: (936, 158), 0: (572, 158)}  # at 1920 wide
+INSIDE_SIZE = {1: (938, 161), 0: (613, 161)}  # at 1920 wide, off both packets' picture
 
 
 def queue_rule(case, opened):
@@ -84,23 +94,26 @@ def queue_rule(case, opened):
 
 
 def garrison_rule(case, opened):
-    """(rectangle, unit or -1, type or -1, number, small) a button, in the chain's order or the types'."""
-    n, kinds, fold = map(int, case.split("/"))
-    cols, rows, by = (INSIDE_SIZE[opened][0] + 4) // 52, (INSIDE_SIZE[opened][1] + 4) // 32, 1
+    """(rectangle, unit or -1, type or -1, number, small, owner's step, live) a button, in the chain's order or the owners' types'."""
+    n, kinds, fold, seat, wide = (*case.split("/"), "own", "0")[:5] if case.count("/") == 2 else case.split("/")
+    n, kinds, fold, wide = int(n), int(kinds), int(fold), int(wide)
+    cols, rows, by = max(1, ((wide or INSIDE_SIZE[opened][0]) + 4) // 52), (INSIDE_SIZE[opened][1] + 4) // 32, 1
     while by * by * cols * rows < n:
         by += 1
-    kinds = min(n, kinds)
-    folds = by > 1 and fold and 1 < kinds <= cols * rows
+    chain = [(int(seat != "own" and i % ALLIED == 0), i % kinds) for i in range(n)]
+    types = sorted(set(chain))
+    folds = by > 1 and fold and 1 < len(types) <= cols * rows
+    live = {"own": (1, 1), "ally": (1, 1), "other": (0, 1), "third": (0, 0)}[seat]
     w, h, gap = (50, 30, 2) if folds else (50 // by, 30 // by, 2 // by)
     cols, rows = (cols, rows) if folds else (cols * by, rows * by)
     out = []
-    for i in range(kinds if folds else n):
+    for i, (step, kind) in enumerate(types if folds else chain):
         c, r = divmod(i, rows) if folds else divmod(i, cols)[::-1]
         if not opened:
             c, r = cols - 1 - c, rows - 1 - r
         x, y = c * (w + gap), r * (h + gap)
-        last = (-1, CITIZEN + i, (n - i + kinds - 1) // kinds, 0) if folds else (1000 + i, -1, 0, int(by > 1))
-        out.append((x, y, x + w, y + h, *last))
+        last = (-1, CITIZEN + kind, chain.count((step, kind)), 0) if folds else (1000 + i, -1, 0, int(by > 1))
+        out.append((x, y, x + w, y + h, *last, step, live[step]))
     return out
 
 
@@ -109,7 +122,10 @@ def parts(opened, window, case, rows):
         return False
     if window == "queue":
         return sorted((r[0], *r[1:5], r[6], r[9]) for r in rows if r[5] == UNIT) != sorted(queue_rule(case, opened))
-    return [(*r[1:5], r[8], r[6], r[9], r[10]) for r in rows] != garrison_rule(case, opened)
+    steps = {who: i for i, who in enumerate(sorted({r[7] for r in rows}))}
+    if "/" in case and case.split("/")[3:4] not in ([], ["own"]):
+        assert len(steps) == 2, steps
+    return [(*r[1:5], r[8], r[6], r[9], r[10], steps[r[7]], r[13]) for r in rows] != garrison_rule(case, opened)
 
 
 def symbol(install, name):
@@ -142,7 +158,8 @@ def row(rig, b):
         at, up = [at[0] + dx, at[1] + dy], rig.u32(up + mc.PARENT)
     ident = rig.i32(b + mc.WINDOW_ID)
     return (ident if 0 <= ident < 99 else "-", left, top, right, bottom, kind, rig.i32(b + 0x370),
-            rig.i32(b + 0x360), rig.i32(b + 0x35C), number, small, round(done, 4), int(rig.hit(*at) == b))
+            rig.i32(b + 0x360), rig.i32(b + 0x35C), number, small, round(done, 4), int(rig.hit(*at) == b),
+            int(not rig.u32(b + WINDOW_FLAGS) & DISABLED))
 
 
 class Panel:
@@ -156,7 +173,7 @@ class Panel:
         self.types = rig.u32(self.g["types"] + 0x14)
         for k in ("mouse_capture", "nc_mouse_capture", "internal_capture", "nc_internal_capture"):
             rig.w32(mc.GLOBALS[k], 0)
-        self.line, self.made = LINE_FITS, 0
+        self.line, self.made, self.wide = LINE_FITS, 0, 0
         self.blank = bytes(rig.uc.mem_read(self.buttons[0], BUTTON_SIZE))
         self.answer(TEXT_WIDTH, 2, lambda ecx, args: self.line)
         self.answer(WRAP_HEIGHT, 4, lambda ecx, args: WRAPPED)
@@ -192,6 +209,8 @@ class Panel:
         return at
 
     def surface(self, picture, axis):
+        if axis == 0 and self.wide:
+            return self.wide
         near, far = struct.unpack_from("<2h", self.rig.uc.mem_read(picture + mc.PICTURE_OWN, 8), 2 * axis)
         return far - near
 
@@ -221,22 +240,34 @@ class Panel:
         bits = self.rig.u32(at + 0x60) & ~0x40
         self.rig.w32(at + 0x60, bits | (0x40 if "infinite" in words else 0))
 
-    def inside(self, count, kinds, fold):
-        """A chain of the slot's own units, clones of its first live one, each with its type poked."""
+    def inside(self, count, kinds, fold, seat="own", wide=0):
+        """A chain of the slot's own units, clones of its first live one, each with its type poked; with a `seat` not
+        `own` every `ALLIED`th is the next slot's, and the console's `who` is the building's, that slot or the one after."""
+        self.wide = wide
         rig, prefs, first = self.rig, self.g["profile"] + PREFS, self.object(self.o)
         rig.w32(prefs, rig.u32(prefs) & ~0x20000 | (0x20000 if fold else 0))
         at = next(a for a in map(self.object, range(1, 200)) if a and rig.u32(rig.u32(a + 0x18) + 4) < 0x192)
-        unit, listed = bytes(rig.uc.mem_read(at, CLONE)), rig.u32(self.g["objects"] + 0x14 + self.who * 0x1C)
+        unit = bytes(rig.uc.mem_read(at, CLONE))
+        whose = [self.who + (seat != "own" and i % ALLIED == 0) for i in range(count)] + [self.who]
+        if seat in ("other", "third"):
+            rig.w32(rig.console + CONSOLE_WHO, self.who + (1 if seat == "other" else 2))
+            game = rig.u32(self.g["game"]) + mc.SEMAPHORE
+            rig.w32(game, rig.u32(game) | WATCHING)
         names = [1000 + i for i in range(count)] + [-1]
         rig.uc.mem_write(first + 0x28, struct.pack("<h", names[0]) )
-        rig.uc.mem_write(first + 0x3E, bytes([self.who]))
+        rig.uc.mem_write(first + 0x3E, bytes([whose[0]]))
         for i in range(count):
             clone = self.clones + i * CLONE
             rig.uc.mem_write(clone, unit)
             rig.w32(clone + 0x18, rig.u32(self.types + 4 * (CITIZEN + i % kinds)))
             rig.uc.mem_write(clone + 0x28, struct.pack("<h", names[i + 1]))
-            rig.uc.mem_write(clone + 0x3E, bytes([self.who]))
-            rig.w32(listed + 4 * names[i], clone)
+            rig.uc.mem_write(clone + 0x3E, bytes([whose[i + 1]]))
+            rig.uc.mem_write(clone + 9, bytes([whose[i]]))
+            rig.uc.mem_write(clone + 0xA, struct.pack("<h", names[i]))
+            rig.uc.mem_write(clone + 0x82, struct.pack("<h", self.o))
+            rig.uc.mem_write(clone + 0xB4, bytes([self.who]))
+            for lists in (self.g["objects"] + 0x14, self.g["units"] + 0x10):
+                rig.w32(rig.u32(lists + whose[i] * 0x1C) + 4 * names[i], clone)
 
     def shown(self, entry, window):
         stop = RETURNED
@@ -247,7 +278,21 @@ class Panel:
         flag = lambda b: self.rig.uc.mem_read(b + mc.BUTTON_FLAGS, 1)[0] & 1 and self.rig.u32(b + mc.PARENT) == window  # noqa: E731
         pool, _, n, _ = struct.unpack("<4I", self.rig.uc.mem_read(self.g["taken"], 16))
         taken = struct.unpack(f"<{n}I", self.rig.uc.mem_read(pool, 4 * n))
-        return [row(self.rig, b) for b in dict.fromkeys((*self.buttons, *taken)) if flag(b)], stop
+        self.laid = [b for b in dict.fromkeys((*self.buttons, *taken)) if flag(b)]
+        return [row(self.rig, b) for b in self.laid], stop
+
+    def click(self, button):
+        """What the garrison's own handler puts in the package for a left click on `button`, as hex."""
+        rig, package = self.rig, self.g["commands"] + LOCAL_PACKAGE_AT
+        rig.uc.mem_write(package + 0x10, bytes(2))
+        semaphore = rig.u32(self.g["game"]) + mc.SEMAPHORE
+        rig.w32(semaphore, rig.u32(semaphore) & ~(0x814 | WATCHING))
+        try:
+            rig.m.call(CLICKED, (button,), ecx=self.garrison, max_insns=2_000_000)
+        except RuntimeError as e:
+            return str(e)[:60].replace("\t", " ")
+        n = struct.unpack("<h", rig.uc.mem_read(package + 0x10, 2))[0]
+        return bytes(rig.uc.mem_read(package + 0x12, n)).hex() or "-"
 
 
 def one(job):
@@ -275,6 +320,8 @@ def case_of(job):
             p.inside(*case)
         rows, stop = p.shown(GARRISON, p.garrison)
         name = "held" if case is None else "/".join(map(str, case))
+        if case and case[0] == PRESSED:
+            rows = [(*r, p.click(b)) for r, b in zip(rows, p.laid)]
     return *head, name, stop, rows
 
 
