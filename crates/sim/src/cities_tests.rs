@@ -6971,6 +6971,80 @@ fn an_american_bomber_counts_one_fewer_per_airbase() {
     assert_eq!(paid(&sim)[1], 125, "not American");
 }
 
+/// **The Modern age hands an American a Bomber at every finished Airbase**
+/// (`Leader::gain_tech@006dcb60`, `6dd83b`-`6dd966`, item 5609,
+/// `docs/RECGAME.md` §245): the age's own number, tribe bonus `0x14`, each
+/// building in number order that is active and `is(0x1bf, 0)`, and
+/// `check_population(BOMBER)` before each. The unit stays in its hangar.
+/// Run2942's who 2 holds `2/90` in `2/2023` and `2/94` in `2/2029` on
+/// 9,308. Not an American, not another age, not a site, not another kind of
+/// building, and none past the cap.
+#[test]
+fn the_modern_age_hands_an_american_a_bomber_at_each_airbase() {
+    // (the tribe's bonus, the population cap, the age gained) and the
+    // Bombers each of the two finished Airbases then holds.
+    let born = |power: Option<usize>, cap: i32, age: usize| -> Vec<usize> {
+        let mut sim = world_sim();
+        let t = install_types(&mut sim);
+        let mut tree = tech::TechTree::new();
+        while tree.types.len() < 0x130 {
+            tree.add(tech::TypeDef::building("pad"));
+        }
+        let bomber_t = tree.add(tech::TypeDef::unit("BOMBER", tech::UnitTraits::default()));
+        while tree.types.len() < 0x1bf {
+            tree.add(tech::TypeDef::building("pad"));
+        }
+        let airbase_t = tree.add(tech::TypeDef::building("AIRBASE"));
+        let ages: Vec<_> = (0..7u8)
+            .map(|i| tree.add(tech::TypeDef::age(&format!("Age {i}"), i)))
+            .collect();
+        for (i, &a) in ages.iter().enumerate() {
+            tree.ages[i] = Some(a);
+        }
+        sim.set_tech_tree(tree);
+        let mut a = bt(Ident::Airbase, None, "ean", 4, 4, 420, 1200, 0);
+        a.tree = Some(airbase_t);
+        let airbase = sim.add_build_type(a);
+        let mut u = citizen_type(t.village);
+        u.tree = Some(bomber_t);
+        u.price.pop = 1;
+        let bomber = sim.add_unit_type(u);
+        let _ = city_at(&mut sim, &t, 0, 32, 32);
+        let barracks = sim.place_building(0, t.barracks, tile_pos(32, 25)).unwrap();
+        finish(&mut sim, barracks);
+        let bases = [25, 40].map(|x| {
+            let b = sim.place_building(0, airbase, tile_pos(x, 25)).unwrap();
+            finish(&mut sim, b);
+            b
+        });
+        let site = sim.place_building(0, airbase, tile_pos(25, 40)).unwrap();
+        sim.tech[0].power = power;
+        sim.roster.muster[0].cap = cap;
+        sim.roster.muster[0].control = 0;
+        let _ = sim.gain_tech(0, ages[age]);
+        let all = (0..sim.units.len())
+            .filter(|&u| sim.units[u].alive() && sim.units[u].ty == Some(bomber))
+            .count();
+        let held = bases.map(|b| sim.squads_inside(b) as usize).to_vec();
+        assert_eq!(all, held.iter().sum::<usize>(), "every Bomber is in a base");
+        assert_eq!(sim.squads_inside(site), 0, "a site is not active");
+        assert_eq!(sim.squads_inside(barracks), 0, "not an Airbase");
+        held
+    };
+    let us = Some(crate::cities::nations::power::AMERICANS);
+    assert_eq!(born(us, 50, 5), [1, 1], "one at each");
+    assert_eq!(born(us, 1, 5), [1, 0], "the cap is asked before each");
+    assert_eq!(born(us, 0, 5), [0, 0], "no room, no Bomber");
+    assert_eq!(born(us, 50, 4), [0, 0], "the Industrial age");
+    assert_eq!(born(us, 50, 6), [0, 0], "the Information age");
+    assert_eq!(
+        born(Some(crate::cities::nations::power::GERMANS), 50, 5),
+        [0, 0],
+        "not an American"
+    );
+    assert_eq!(born(None, 50, 5), [0, 0], "no nation");
+}
+
 #[test]
 fn a_garrisoned_city_is_emptied_rather_than_captured() {
     let mut sim = world_sim();
