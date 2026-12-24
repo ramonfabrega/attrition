@@ -14367,7 +14367,7 @@ the stand-in holds only for a member with no seat. The three Slingers sit
 in a pool record, so theirs' order survives, `0/1` leads, and its
 `leader_report` writes record 4's `new_speed` 28.
 
-**The rule built**: a member whose own seat is set takes the
+**The rule built**: a member ~~whose own seat is set~~ (any member, §240) takes the
 `GroupMoveOrder` arm whatever group carries the move
 (`Sim::group_action_move_near`, `crates/sim/src/groups/group/actions.rs`).
 `print_ranges … 12001 12250` reads **0 ranges differ**.
@@ -18422,8 +18422,8 @@ group 65, slot 1's, 2 siege (97 and 99) and 30 others, at building 0/2000. Its t
 
 Ours splits the same, and `a_siege_attack_takes_its_engines_last_first` holds the order.
 
-**Not established**: what the original does with any of the six on a game of the rule; whether its `action_attack` sends
-an MLRS on a move (the callees were read at their entry alone); whether the window offers each on the state it is sent on.
+**Not established**: what the original does with any of the six on a game of the rule; ~~whether its `action_attack` sends
+an MLRS on a move (the callees were read at their entry alone)~~ (it does, §240); whether the window offers each on the state it is sent on.
 
 ## 215. The human who gives every order
 
@@ -18946,8 +18946,8 @@ each group's siege units and their orders once the package has landed:
 | 273, the MLRS | 2024, 2025, 2026 | 36 | 27 | 9 |
 | 271, the Howitzer | 2027, 2029 | 40 | 32 | 8 |
 
-Within a package every siege unit does the same. **So both types do both, and the state decides**; which state was not
-read. `THIRTY_NINTH_MLRS` names the ~~36~~ packages by frame, for the takes (32 on the walks §224 moved).
+Within a package every siege unit does the same. **So both types do both, and the state decides**; ~~which state was not
+read~~ a target city at zero health is walked to (§240). `THIRTY_NINTH_MLRS` names the ~~36~~ packages by frame, for the takes (32 on the walks §224 moved).
 
 ### 223.4 What is not established
 
@@ -19542,12 +19542,48 @@ A stub the pass lands so two rows' sections never touch adjacent lines
 words and edits nothing here; the item's worker renames the heading and
 writes the section in the stub's place.
 
-## 240. Reserved for the next item on the parity track
+## 240. A move asks no seat before it lays a group order: row 2024 of the thirty-ninth (item 5599)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**Row 2024 goes 16,161 → 18,512**, and eleven of its twelve lines are whole to 24,001; `builds` alone is left.
+
+**The value diff** (run2927's ranges, 16,161): slot 0's `siege_attack { ox: 2009, whom: 3, queued: 2 }` of 22 members, the two
+MLRSs (`TypeIndex` 273, land). Each holds a pack cast (type 14, spell 651) and, under it, a move to its own slot.
+
+| record | field of the second order | ours, as found | the original, and ours now |
+|---|---|---|---|
+| `0/103` | `order.type` | 1, `MOVE_TO` | 19, `GROUP_MOVE` |
+| | `order.group`, 20 bytes | absent | leader `0/109`, id 16,159,900, `form_id` 1 |
+| `0/109` | `order.type` | 1 | 19 |
+| | `order.group` | absent | leader `0/109`, id 16,159,900, `form_id` 0 |
+
+**The bytes.** `[109, 0, 0, 0 | 0, 0, 0, 0 | 156, 148, 246, 0 | 1, 0, 0, 0 | 0, 0, 111, 61]` is the leader's object and slot, the
+id, the place in the group's list and the angle. 109 is a unit, not a group. The id is `(group.id + frame × 10) × 100 +
+order_num` (`705f10`), so 16,159,900 on frame 16,160 is a group of **id −1** with no order before it: the group on the stack
+that `Group::action_siege_attack@00706ff0` clears and fills.
+
+**The chain.** `3/2009` is a fallen city. `Group::action_attack@00712490` asks `check_capture_eligible` of an active building
+before its member loop, and for one that passes it sends the whole group `action_move_to(its point, queue, MOVE_TO)` and
+returns. So **what sends a siege on a walk is the city at zero health, not the piece's range or type** (§223.3's question).
+
+**The rule.** `Group::action_move_near@00704990`'s gate (`705f00`–`705f61`) asks the kind of move, the member's type and domain,
+`unit_masks & 4`, the group's count and the form. **It asks no seat, of the group or of the member.** Ours asked that one of the
+two had a seat, a stand-in for `Unit::do_group_move@005e79a0`'s first line, which makes the order of a member with no `group` a
+plain move. Item 5291 had cut it back once (§156). The stand-in is right only while the order is at the head: a unit that packs
+first shows the type 19 until the cast is done. Ours has that first line, so the clause is gone and nothing takes its place.
+
+- Tests: `row_2024_s_pieces_walk_to_a_fallen_city_as_a_group_on_run2927`, with the original's `units` sum (rondata);
+  `a_siege_attack_on_a_fallen_city_moves_its_pieces_as_a_group` and
+  `a_move_is_a_group_order_whether_or_not_its_group_has_a_seat`, which also hold the plain move at the head (sim).
+
+**The row's arms past 16,161** (`THIRTY_NINTH_ARMS`) are the original's on every line but `builds`: `form` lays five more and not
+four, `attack_ground` finds nobody five times and not three, `stop_spell` stops 19 casts and is skipped no more, and
+`siege_attack` attacks 14 times, walks 8 and is the whole group's 3, with an MLRS in the package of 23,360 too.
+
+**The next leaf**, 18,512 (run2938's ranges): slot 3's building `2055` (`TypeIndex` 525), `job_counter` ours 560201728, theirs
+500549405 and 440897082 a state on, a step of `0x38e38e3`, five degrees: a finished building's turret that theirs turns and
+ours leaves (item 5603). Nothing else parts on 18,511 to 18,513.
+
+**Not established**: the stack group's `facing`, 0 by the clear, is read off the listing alone.
 
 ## 241. Reserved for the next item on the parity track
 

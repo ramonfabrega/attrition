@@ -4787,8 +4787,8 @@ gap in the port so much as the original's own first line:
 ungroup_move_order(...)`, which turns the order back into a plain move on
 the spot. (**The test is the member's own `group`**, not the moving
 group's seat: a stack group's member seated in a pool record keeps the
-order — item 5291, `docs/RECGAME.md` §156.) So a **player's selection keeps §8.4's model** — N independent
-moves, unchanged — and an **army's group** takes real group orders. §8.2's
+order — item 5291, `docs/RECGAME.md` §156.) ~~So a **player's selection keeps §8.4's model**~~ — every group of
+two takes real group orders (item 5599, `docs/RECGAME.md` §240). §8.2's
 own exemptions (modern infantry, a non-AI `role & 0x10` type, fewer than
 two, `unit_masks & 4`, sea, form 9) sit on top of that; `unit_masks & 4`
 is `Unit::set_in_danger@005fcfb0` and is a seam here.
