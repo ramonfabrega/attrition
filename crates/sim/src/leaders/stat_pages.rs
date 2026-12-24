@@ -109,7 +109,11 @@ impl Sim {
         };
         let shown = |w: &Wonders| w.points != 0 || !w.sites.is_empty();
         let seat = (seat < players).then_some(seat);
-        seat.into_iter().chain(others).map(block).filter(shown).collect()
+        seat.into_iter()
+            .chain(others)
+            .map(block)
+            .filter(shown)
+            .collect()
     }
 
     /// A building record's newest for `who`, and how many of it and of what

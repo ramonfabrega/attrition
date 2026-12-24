@@ -183,11 +183,7 @@ pub fn economy(e: &Economy, names: &Names) -> Vec<Row> {
 /// test**: a rolled leader the seat has not met is named here and `Computer`
 /// on pages 0 and 7. The original's empty line between two blocks takes no
 /// height, so there is none here.
-pub fn wonders(
-    blocks: &[Wonders],
-    name: &dyn Fn(usize) -> String,
-    builds: &[String],
-) -> Vec<Row> {
+pub fn wonders(blocks: &[Wonders], name: &dyn Fn(usize) -> String, builds: &[String]) -> Vec<Row> {
     let of = |ty: usize| builds.get(ty).map_or("", |s| s);
     let lines = blocks.iter().flat_map(|w| {
         let held = w.held.iter().map(|&(ty, n)| format!("{} ({n})", of(ty)));

@@ -988,6 +988,29 @@ fn the_wonder_mark_is_one_past_the_highest_entry_in_use() {
     assert_eq!(sim.ai.ai[1].census.wonder_mark, 0, "a leader's own list");
 }
 
+/// **The last site takes the gap** (item 5624,
+/// `UnbuiltWonders::remove_unbuilt_wonder@0073c220`): of four sites the
+/// second goes, and the fourth stands in its place; a finished one leaves as
+/// a closed one does. A rival is shown a site once it is started, and no
+/// plain building is on the list.
+#[test]
+fn the_last_wonder_site_takes_the_gap_of_one_that_goes() {
+    let (mut sim, t) = sim();
+    let _city = city(&mut sim, &t, 0, 40, 40);
+    let mut site = |x| sim.init_build(0, t.wonder, tile_pos(x, 48), false);
+    let [a, b, c, d] = [24, 36, 48, 60].map(&mut site);
+    let shown = |sim: &Sim, seat| sim.wonder_sites(seat, 0).collect::<Vec<_>>();
+    assert_eq!(shown(&sim, 0), [a, b, c, d]);
+    assert_eq!(shown(&sim, 1), [], "none is started");
+    sim.start_building(c);
+    assert_eq!(shown(&sim, 1), [c]);
+    sim.close_building_for(b, 0);
+    assert_eq!(shown(&sim, 0), [a, d, c], "the last in the gap");
+    finish(&mut sim, a);
+    assert_eq!(shown(&sim, 0), [c, d], "an activation is a gap too");
+    assert_eq!(sim.cities.unbuilt_wonders, [vec![c, d], vec![]]);
+}
+
 /// **A wonder's close walks the mark down at once** (item 4692):
 /// `Build::close@00628980:316` calls `Wonders::close_wonder` inside the
 /// close, so the owner's `wonder_mark` is 0 before any pass end. Run1799's

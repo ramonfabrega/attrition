@@ -13172,8 +13172,8 @@ rate's under `prefs & 0x400000`. Ours draws none of these timers.
    unit or a building the leader already has (`tech` bit set: plain training), or a spell past the head. What shows is
    research: ages, techs, a unit's upgrade.
 2. **Every living leader's unfinished wonders**, from the seat round: its own from the placement, another's once
-   started. Within a leader the order is `unbuilt_wonders`' list, which appends and fills a hole with its last; ours
-   keeps no list, and a count off the buildings gives the same rectangles.
+   started. Within a leader the order is `unbuilt_wonders`' list, which appends and fills a hole with its last; ~~ours
+   keeps no list, and a count off the buildings gives the same rectangles~~ ours keeps it since item 5624 (§137.7).
 3. **The rivals' Libraries**, from the seat's next round, each rival's first active one in a city: the four final techs,
    from `0x243`, always; an age only when the seat has infiltrated a Library of theirs, or while the rush rules
    bar war. An observer's arm shows more and is not read out here.
@@ -14521,6 +14521,9 @@ none), so its pixels are the console's.
 | F12 | *n* + 1 | 8 to 0 | 0, shown |
 | shift F12 | *n* − 1 | 0 to 8 | 8, shown |
 
+Since item 5624 every step onto a shown page draws, page 8 among them; the wrap leaves the list hidden at 0 or 8, where the
+minimap's blips still read the word and its borders the hide (§137.2), and the next F12 shows 0, the next shift F12 8.
+
 No key holds option 145, the step that leaves the shown bit alone (`pass-1236/reader-d/keys.py`, 600 entries). **The time limit's clock stays**: `draw_timers@0080b060` asks neither word.
 
 ### 137.2 The minimap
@@ -14557,8 +14560,8 @@ built (parked 5589a).
 
 ### 137.3 The pages past 0 and 1
 
-`StatWin::setup_entries@007ed7b0`, one arm a page, then `on_redraw@007f0e70`'s loop. Pages 5 and 7 are drawn (§137.4),
-and 2, 3 and 4 (§137.6); a key to 6 or 8 leaves the list's place empty in ours, and the minimap right.
+`StatWin::setup_entries@007ed7b0`, one arm a page, then `on_redraw@007f0e70`'s loop. Every page is drawn: 5, 6 and 7
+(§137.4), 2, 3 and 4 (§137.6), and 8 (§137.7).
 
 | `stat_mode` | key | the page | its lines there | a solo game reaches it | its spots |
 | --- | --- | --- | --- | --- | --- |
@@ -14566,9 +14569,9 @@ and 2, 3 and 4 (§137.6); a key to 6 or 8 leaves the list's place empty in ours,
 | 3 | 3 | market, **drawn** | :924 to :1013 | yes; it asks `has_market` | none |
 | 4 | 5 | library, **drawn** | :666 to :923 | yes | none |
 | 5 | 6 | technology, **drawn** | :576 to :665 | yes | kind 2, a line, the heading's too |
-| 6 | 7 | groups | :458 to :575 | yes, the hot-key groups | kind 1, an icon |
+| 6 | 7 | groups, **drawn** | :458 to :575 | yes, the hot-key groups | kind 1, an icon |
 | 7 | 8 | diplomacy, **drawn** | :375 to :457 | yes | kind 0, a leader's line |
-| 8 | 9 | wonders | :182 to :374 | yes | none |
+| 8 | 9 | wonders, **drawn** | :182 to :374 | yes | none |
 
 The names are the executable's enumerators (`OPTION_STAT_ECONOMY` and on). Page 8's arm is the unbuilt wonders' too.
 
@@ -14636,7 +14639,7 @@ corners and spots on the 219 packets, and its words ours' own game's on run1164,
 
 - The neon of a worked oil is run on the original's side alone, on seven packets no stage of ours plays; ours is a well
   laid in a stage (`a_worked_oil_is_its_owner_s_neon`), whose site was once taken for a well.
-- Of §137.3's table, page 8 is one reading of the arm's head, and was not run.
+- ~~Of §137.3's table, page 8 is one reading of the arm's head, and was not run.~~ Run on 221 packets (§137.7).
 - §137.6's arms no packet enters, listed there.
 - Page 7's pointer is not drawn on half the phase while a leader's offer stands (`any_offer` 1), and a snail stands left
   of it in a multiplayer game: read, and neither is built, there or on page 0.
@@ -14699,6 +14702,38 @@ lines, from the original's counts; the counts are ours' own games' on run1164, r
 drillers; the Forbidden City in the Large City's count; a worker aboard a unit. **Run on the original and counted by no
 stage of ours**: repairers, a garrison, unpacked merchants, drillers, idle caravans, filled scholars' seats, and the Major
 City, Senate, Temple, Granary, Lumber Mill, Smelter and Refinery lines.
+
+### 137.7 The wonders page, and the order of a leader's sites (item 5624)
+
+`on_redraw@007f0e70` run whole at `stat_mode` 8 on 221 packets (`stat_pages.py --pages 8`; five more do not read): 132 hold a
+block, 258 blocks, 3 the seat's own. Plain lines, laid as §137.4's, no spot:
+
+- `WONDERS`, then the seat and the others in slot order, each in play (`leader_flags & 1`, which a defeat leaves). A leader
+  has a block when `get_wonder_value@006ebb90` is not 0 or it has a site to show.
+- `<name>: <points>`, **the name with no unmet test**: a rolled leader the seat has not met is named here and `Computer` on
+  pages 0 and 7.
+- `<type> (<WONDER_VAL>)` for each of `0x20e` to `0x21e`, in type order, that `has_wonder@006ebc10` answers. A wonder with
+  no city is not one, the Red Fort (`0x216`) apart.
+- `<type> (<n>%)`, a site, `job_counter * 100 / construct_time(0)` truncated: the seat's from its placement, another's
+  once started (`UnbuiltWonder::is_started@0073c050`, the building's `flags & 2`).
+- The empty line the original writes before the first block and after each **has no height**, so ours writes none.
+
+**The sites go in the order of `unbuilt_wonders.lists`, which no field of a building gives back.** `Build::init@00629740`
+appends; `Build::activate` and an unfinished site's `Build::close` call `remove_unbuilt_wonder@0073c220`, which **puts the last
+entry in the gap**. On the 129 lists with two or more sites to show, on 89 packets, placement order (`uid`) lays other lines
+on 38 lists and 32 packets, and index order on 40 and 32. So `crates/sim` keeps the list
+(`CitiesState::unbuilt_wonders`), with the original's three writes. **It is an observer's list**:
+`CheckSums::check_all@00936560` never calls `check_unbuilt_wonders`, and the original's rules count it, sum it or look for a
+type in it. The queue's column (§118.6) goes by it too.
+
+What stands behind it: the words, a block's order and every corner on the 221 packets, from the original's own numbers
+(`the_wonders_page_is_the_original_s_on_every_packet`); the whole page off ours' own game on run1164, run1575 and run2365
+(`driven::grid`); the sites' order there and on the column's packets, compared as laid since this item, where a leader's
+sites were once compared as a set.
+
+**Not established**: a rolled leader the seat has not met, with a block, is in no packet, so its name is a reading. A
+conquest's wonders (`has_wonder`'s second arm) are cut with Conquer the World. The seat's own unstarted site is on run2030
+alone, which no stage of ours plays.
 
 ## 138. Reserved for the next item on the client track
 

@@ -870,6 +870,10 @@ fn f12_steps_the_score_list_s_page() {
             d.app.input.mods.shift = false;
             let heard = (before.0 + 1, before.1 + 1, before.2);
             let after = (d.app.input.stat_mode, d.app.input.stats_hidden);
+            // Every page it steps onto draws (item 5624), and the wrap nothing.
+            let f = frame::console_frame(&d.app.world, 0).expect("the frame");
+            let laid = frame::score_layers(&f, &d.app.world, &d.app.input, (1920, 1080));
+            assert_eq!(laid.iter().any(|l| !l.pos.is_empty()), !after.1, "{from:?}");
             (from, after, sounds(&d) == heard && !d.app.input.garrisoning)
         });
         assert_eq!(ours, theirs.map(|(from, to)| (from, to, true)));
@@ -894,8 +898,8 @@ static RUN2365: Packet = Packet {
 fn pages_are_the_original_s(p: &Packet, pages: &[u32]) {
     use frame::pages::tests as oracle;
     use frame::score::{Item, Spot};
-    let tables = oracle::table()
-        .and_then(|t| Ok([t, oracle::plain_table()?, oracle::wonders_table()?]));
+    let tables =
+        oracle::table().and_then(|t| Ok([t, oracle::plain_table()?, oracle::wonders_table()?]));
     let tables = match tables {
         Ok(t) => t.concat(),
         Err(e) => return println!("skipping: {e}"),
@@ -1930,16 +1934,6 @@ fn columns_table(run: &str) -> Result<Vec<Laid>, String> {
         .collect())
 }
 
-/// A leader's sites in one order on both sides: the original's list is in
-/// its own (§118.6), and ours goes by index.
-fn by_index(v: &[Laid]) -> Vec<(i64, i64, i64)> {
-    let mut v: Vec<_> = v.iter().map(|l| l.1).collect();
-    for run in v.chunk_by_mut(|a, b| a.0 == b.0 && a.2 == -1 && b.2 == -1) {
-        run.sort_unstable();
-    }
-    v
-}
-
 fn the_column_of(p: &'static Packet) {
     if let Err(e) = columns_table(p.run) {
         return println!("skipping: {e}");
@@ -1975,8 +1969,9 @@ fn column_equal(run: &str, d: &Driver, game: &sim::Sim, seat: sim::Player) {
             (corners(r), (e.who.into(), e.o.into(), ty))
         })
         .collect();
-    let who = (by_index(&theirs), by_index(&ours));
-    assert_eq!(who.0, who.1, "run{}: who is in it", run);
+    // A leader's sites too, in its list's order (item 5624, §137.7).
+    let who = |v: &[Laid]| v.iter().map(|l| l.1).collect::<Vec<_>>();
+    assert_eq!(who(&theirs), who(&ours), "run{}: who is in it", run);
     let at = |v: &[Laid]| v.iter().map(|l| l.0).collect::<Vec<_>>();
     assert_eq!(at(&theirs), at(&ours), "run{}: where", run);
     faces_equal(run, d, game, seat);
@@ -2407,7 +2402,6 @@ fn faces_equal(run: &str, d: &Driver, game: &sim::Sim, seat: sim::Player) {
     let ours = frame::column::laid(game, seat, d.app.input.prefs.prefs, 1920);
     assert_eq!(ours.len(), rows.len(), "run{run}");
     let agree = rows.iter().filter(|(who, o, (page, l, t), progress, bar)| {
-        // Two of a leader's sites may stand in either order (§118.6).
         let e = ours.iter().find(|(e, _)| (e.who, e.o) == (*who, *o));
         let e = &e.expect("the button").0;
         let f = frame::column::face(game, &d.app.world.names, art, e);
