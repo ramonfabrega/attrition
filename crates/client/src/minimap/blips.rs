@@ -39,17 +39,24 @@ pub const BLACK: u32 = 0xff00_0000;
 /// triangle, a white texel of the atlas.
 pub const DOT: f32 = 0.1;
 
-/// **The minimap's filter** (item 4601): `player_profile.prefs.stat_mode`,
-/// the profile's minimap mode. Under 1, the one built, `render_blips`
-/// draws a unit only when its type is combat-role (`+0x2c8 & 0x10000`,
-/// [`sim::combat::Profile::combat_role`]) and a building only when its type
-/// attacks (`+0x1e8`) or its line's basic type trains soldiers
-/// (`+0x2c0 & 0x40000000`, `MILITARY_TRAINER`). Run1564's packet is mode
-/// 1's to the quad: no citizen, scout, farm, temple or city part has a
-/// blip there, which is the nine units 4593c found missing. The captures'
-/// profile is taken to hold 1 (parked 4601a); 0, every captain and every
-/// building, is written and unexercised.
-pub const STAT_MODE: u8 = 1;
+/// The score list's pages the switch names (items 4601 and 5589,
+/// `docs/CLIENT_INPUT.md` §137.2), `player_profile.prefs.stat_mode`: the
+/// others lay every captain and every building. The military page's is
+/// run1564's packet to the quad, whose profile holds it.
+const MILITARY: u32 = crate::frame::score::PHOTOGRAPH_MODE;
+const ECONOMY: u32 = 2;
+const NO_UNITS: u32 = 4;
+
+/// `TypeIndex`: the citizens and scholars (`ObjectData::is_worker`), the
+/// Caravan, the merchants (`UnitData::is_merchant`), the Scout, the
+/// Fishermen, the Merchant Fleet and the City.
+const WORKERS: std::ops::RangeInclusive<usize> = 0x32..=0x35;
+const CARAVAN: usize = 0x3b;
+const MERCHANTS: [usize; 3] = [0x3d, 0x3e, 0x190];
+const SCOUT: usize = 0x45;
+const FISHERMEN: usize = 0x13d;
+const MERCHANT_FLEET: usize = 0x13e;
+const CITY: usize = 0x19e;
 
 /// `TypeIndex::OIL`, `BASE_RARE` (fish) and `WHALES`.
 const OIL: usize = 5;
@@ -249,11 +256,19 @@ pub fn team(p: sim::Player) -> u32 {
 /// - *The chain.* A captain with a unit captain above it on its cell's
 ///   chain of objects (`up`, `up_who`, [`sim::movement::collide::ObjectChain`])
 ///   has no blip of its own: one blip a pile.
+/// - *The page* (item 5589, §137.2), `stat_mode`, whether or not the list is
+///   shown. Under the military one a unit is laid when its type is
+///   combat-role (`+0x2c8 & 0x10000`), or carries one that is, and a
+///   building when its type attacks (`+0x1e8`) or its line's basic type
+///   trains soldiers (`+0x2c0 & 0x40000000`). Under the economic one, the
+///   seat's and its allies' workers and traders, and the buildings that do
+///   neither, with the cities. Under 4 no unit. Under the rest, all.
 pub fn build(
     world: &crate::world::World,
     selection: &[ObjId],
     size: (i32, i32),
     blink: bool,
+    page: u32,
 ) -> [Vec<Quad>; LAYERS] {
     let empty = || std::array::from_fn(|_| Vec::new());
     let Some(atlas) = world.blip_atlas.as_ref() else {
@@ -295,7 +310,29 @@ pub fn build(
         if !world.runner.type_avail(console, g.ty) {
             continue;
         }
+        // An oil a finished building stands on (`ObjectsData::
+        // find_building_at@0065ab40`) is its owner's neon once the console
+        // sees it; no reveal is asked here.
+        let on = || {
+            let tile = g.pos.tile();
+            let mask = sim.world.tile_mask(tile) & sim::world::tile::OBJECT;
+            (mask == sim::world::tile::OBJECT_BUILDING)
+                .then(|| {
+                    (0..sim.buildings.len()).find(|&b| {
+                        let bd = &sim.buildings[b];
+                        bd.alive && bd.active && bd.owner < 8 && sim.covers_tile(b, tile)
+                    })
+                })
+                .flatten()
+                .filter(|&b| sim.build_is_seen(b, console))
+        };
         match g.ty {
+            OIL if page != MILITARY
+                && let Some(b) = on() =>
+            {
+                let fill = super::pings::neon(sim.buildings[b].owner);
+                lay.add(1, g.pos, fill, BLACK, 3, false);
+            }
             OIL => lay.add(1, g.pos, BLACK, WHITE, 3, false),
             FISH_TYPE => lay.add(1, g.pos, FISH, FISH, 2, false),
             WHALES => lay.add(1, g.pos, FISH, FISH, 3, false),
@@ -326,23 +363,56 @@ pub fn build(
         let b = &sim.buildings[sim.building_by_o(who, o)?];
         Some((false, b.chain.up, b.chain.up_who))
     };
-    for &p in &players {
-        for u in sim.units.iter().filter(|u| u.owner == p) {
+    let tree = |u: &sim::Unit| u.ty.and_then(|t| sim.tables.unit_types[t].tree);
+    let line = |u: &sim::Unit, x: usize| {
+        tree(u).is_some_and(|t| t == x || sim.tables.tech_tree.is(t, x, false))
+    };
+    let role = |u: &sim::Unit| {
+        u.ty.is_some_and(|t| sim.tables.unit_types[t].combat.combat_role)
+    };
+    let worker = |u: &sim::Unit| tree(u).is_some_and(|t| WORKERS.contains(&t));
+    let merchant = |u: &sim::Unit| tree(u).is_some_and(|t| MERCHANTS.contains(&t));
+    for &p in players.iter().filter(|_| page != NO_UNITS) {
+        for (ui, u) in sim.units.iter().enumerate().filter(|(_, u)| u.owner == p) {
             if !u.alive() || !u.on_map || !u.captain || !seen.contains(&(u.owner, u.index)) {
                 continue;
             }
-            let role =
-                u.ty.is_some_and(|t| sim.tables.unit_types[t].combat.combat_role);
-            if STAT_MODE == 1 && !role {
-                continue;
+            // A transport's first figure aboard (`inside_down`) stands for it.
+            use sim::ai::ai_load::uflags::FLAG_TRANSPORT;
+            let rider =
+                u.ty.is_some_and(|t| sim.tables.unit_types[t].cols.flag(FLAG_TRANSPORT))
+                    .then(|| sim.cargo_chain(ui).first().map(|&r| &sim.units[r]))
+                    .flatten();
+            let mut wide = if worker(u) { 1 } else { 2 };
+            match page {
+                MILITARY if !role(u) && !rider.is_some_and(role) => continue,
+                ECONOMY => {
+                    let trades = [CARAVAN, MERCHANT_FLEET, FISHERMEN];
+                    let own = worker(u) || merchant(u) || trades.iter().any(|&x| line(u, x));
+                    if !sim.is_ally(p, console)
+                        || !own && !rider.is_some_and(|r| worker(r) || merchant(r))
+                        // The seat's idle ones blink.
+                        || u.idle != 0 && p == console && blink
+                    {
+                        continue;
+                    }
+                    if !own && rider.is_some_and(worker) {
+                        wide = 1;
+                    }
+                }
+                // The seat's Scout, or the transport it is on, pulses.
+                0 | 6 if p == console && !blink && line(rider.unwrap_or(u), SCOUT) => wide = 3,
+                _ => {}
             }
             // The blink: a unit whose current order is an attack (the
-            // order's slot `+0x18`, `UnitOrder::is_attack`) has no blip
+            // order's slot `+0x18`, `UnitOrder::is_attack`: an `AttackOrder`'s
+            // and a `StrafeOrder`'s, no other's) has no blip
             // while `graphic_tick & 8`.
             if blink
+                && matches!(page, 0 | MILITARY | 6)
                 && matches!(
                     u.orders.front().map(|o| &o.body),
-                    Some(sim::orders::Body::Attack(_))
+                    Some(sim::orders::Body::Attack(_) | sim::orders::Body::Strafe(_))
                 )
             {
                 continue;
@@ -366,7 +436,7 @@ pub fn build(
                 who: u.owner,
                 o: u.index,
             };
-            lay.add(3, u.pos, colour(p, id), WHITE, 2, false);
+            lay.add(3, u.pos, colour(p, id), WHITE, wide, false);
         }
     }
     // Layer 2: the buildings, then the cities.
@@ -389,14 +459,24 @@ pub fn build(
             if centre && bd.active {
                 continue;
             }
-            if STAT_MODE == 1 && types[ty].attack == 0 {
+            if matches!(page, MILITARY | ECONOMY) {
                 let mut basic = ty;
                 while let Some(f) = types[basic].from {
                     basic = f;
                 }
-                if !types[basic].has(sim::cities::build::flags::MILITARY_TRAINER) {
+                let military = types[ty].attack != 0
+                    || types[basic].has(sim::cities::build::flags::MILITARY_TRAINER);
+                let city = types[ty]
+                    .tree
+                    .is_some_and(|t| t == CITY || sim.tables.tech_tree.is(t, CITY, false));
+                if military != (page == MILITARY) && !(page == ECONOMY && city) {
                     continue;
                 }
+            }
+            // The seat's own under attack (`build_masks & 0x20`) blinks, on
+            // the other half of the phase.
+            if p == console && bd.under_attack & 2 != 0 && !blink {
+                continue;
             }
             let c = colour(
                 p,
@@ -569,6 +649,27 @@ pub(crate) mod tests {
         bad
     }
 
+    /// The blips the original lays (`tools/recomp/blip_pages.py`'s rows:
+    /// layer, x, y, fill, outline, size, shape), through [`Lay::add`], which
+    /// run1564's packet holds to the quad.
+    pub(crate) fn theirs(world: &crate::world::World, rows: &[Vec<&str>]) -> [Vec<Quad>; LAYERS] {
+        let t = world.runner.terrain();
+        let extent = (t.width * super::super::CELL, t.height * super::super::CELL);
+        let mut lay = Lay {
+            atlas: world.blip_atlas.as_ref().expect("the atlas"),
+            m: super::super::minimap_camera(extent).to_screen_matrix().0,
+            win: window(super::super::QUAD_FRAME).map(|v| v as f32),
+            layers: std::array::from_fn(|_| Vec::new()),
+        };
+        for r in rows {
+            let n = |i: usize| r[i].parse::<i32>().expect("a number");
+            let hex = |i: usize| u32::from_str_radix(r[i], 16).expect("a colour");
+            let at = sim::Pos { x: n(1), y: n(2) };
+            lay.add(n(0) as usize, at, hex(3), hex(4), n(5), n(6) == 1);
+        }
+        lay.layers
+    }
+
     fn same(a: &Quad, b: &Quad) -> bool {
         a.colour == b.colour
             && a.uv == b.uv
@@ -595,7 +696,13 @@ pub(crate) mod tests {
         };
         let sel = capital_selected(&p.world);
         assert!(p.world.sees_all(), "run1564 plays under the reveal");
-        let ours = build(&p.world, &sel, super::super::QUAD_FRAME, BLINK_RUN1564);
+        let ours = build(
+            &p.world,
+            &sel,
+            super::super::QUAD_FRAME,
+            BLINK_RUN1564,
+            MILITARY,
+        );
         let bad = parting(&ours, &theirs);
         for b in &bad {
             println!("{b}");
@@ -661,7 +768,7 @@ pub(crate) mod tests {
             u32::from_str_radix(w[i + 1], if k == "semaphore0" { 16 } else { 10 }).unwrap()
         };
         assert_eq!(word("semaphore0") & 0x42, 0, "run1814b plays under its fog");
-        assert_eq!(word("stat_mode"), u32::from(STAT_MODE));
+        assert_eq!(word("stat_mode"), MILITARY);
         assert_eq!(word("graphic_tick") & 8 != 0, BLINK_RUN1814B);
         let photo_path = lab(
             "RON_PHOTO_RUN1814B",
@@ -696,7 +803,13 @@ pub(crate) mod tests {
         let side = |world: &mut crate::world::World, fog: bool| {
             world.fog = fog.then_some(crate::world::CONSOLE);
             assert_eq!(world.sees_all(), !fog);
-            let ours = build(world, &sel, super::super::QUAD_FRAME, BLINK_RUN1814B);
+            let ours = build(
+                world,
+                &sel,
+                super::super::QUAD_FRAME,
+                BLINK_RUN1814B,
+                MILITARY,
+            );
             let bad = parting(&ours, &theirs);
             for b in &bad {
                 println!("{b}");
@@ -795,7 +908,7 @@ pub(crate) mod tests {
             if let Some(b) = beaten {
                 leaders.defeated[b] = true;
             }
-            let quads = build(&world, &[], super::super::QUAD_FRAME, false);
+            let quads = build(&world, &[], super::super::QUAD_FRAME, false, MILITARY);
             let n: [usize; LAYERS] = std::array::from_fn(|l| quads[l].len());
             let at: Vec<_> = quads.iter().flatten().map(|q| (q.xy, q.colour)).collect();
             (n, at, world.fog_plane().is_none())

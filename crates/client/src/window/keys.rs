@@ -277,6 +277,8 @@ impl App {
                 wholekey::Action::Strip(area) => return self.toggle_strip(area),
                 // `display`'s, alt I (item 5562, §124.6).
                 wholekey::Action::Bar => return self.toggle_bar(),
+                // The score list's ten (item 5589, §137.1).
+                wholekey::Action::Stats(page) => return self.set_stats(page),
                 wholekey::Action::Window => {}
             }
         }
@@ -469,6 +471,21 @@ impl App {
         if let Some(a) = &mut self.audio {
             a.play_key(FEEDBACK_SOUND);
         }
+    }
+
+    /// **`Options::exec@007188c0`'s options 135 to 144** (item 5589,
+    /// `docs/CLIENT_INPUT.md` §137.1), `exec_keymap`'s feedback first: the
+    /// score list on `page` and shown, or hidden with its page kept
+    /// (`None`), and `S_PREF_CHANGE`. The common block clears the armed spot
+    /// and placement. No order is minted.
+    fn set_stats(&mut self, page: Option<u32>) {
+        self.play_feedback();
+        self.input.exec_no_option();
+        if let Some(page) = page {
+            self.input.stat_mode = page;
+        }
+        self.input.stats_hidden = page.is_none();
+        self.play_pref_change();
     }
 
     /// **`SoundGlobal::play(S_PREF_CHANGE)`** (item 5400, §80): the global
