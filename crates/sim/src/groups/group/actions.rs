@@ -1737,7 +1737,16 @@ impl Sim {
         if !eject_all_own_arm(i32::from(who), eject_who, cmd_who) {
             return;
         }
+        let f = self.frame;
         if let Some(st) = self.pushed_buildings_state_mut(who, buildings) {
+            if std::env::var_os("RON_PROBE_5628").is_some() {
+                eprintln!(
+                    "PROBE5628 {:?} f{f} who{who} builds slot{:?} form {}",
+                    std::thread::current().name(),
+                    st.pool,
+                    st.form
+                );
+            }
             st.form = -1;
         }
         for &b in buildings.iter().rev() {
