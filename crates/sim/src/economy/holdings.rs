@@ -1018,7 +1018,31 @@ impl Sim {
     /// prerequisite, World Government in the shipped file
     /// ([`crate::tech::Roles::global_government_preq`], item 5600). A tree
     /// without the role holds no bonus.
+    #[track_caller]
     pub(crate) fn holds_global_government(&self, who: Player) -> bool {
+        let at = std::panic::Location::caller();
+        let held = self.probe_holds(who);
+        if held {
+            self.probe_5600(&format!("holds {}:{}", at.file(), at.line()), who);
+        }
+        held
+    }
+
+    pub(crate) fn probe_5600(&self, what: &str, who: Player) {
+        use std::collections::BTreeSet;
+        use std::sync::Mutex;
+        static SEEN: Mutex<BTreeSet<String>> = Mutex::new(BTreeSet::new());
+        if std::env::var_os("RON_PROBE_5600").is_none() {
+            return;
+        }
+        let t = std::thread::current();
+        let key = format!("{} {what}", t.name().unwrap_or("?"));
+        if SEEN.lock().unwrap().insert(key.clone()) {
+            eprintln!("P5600 f{} who {who} {key}", self.frame);
+        }
+    }
+
+    fn probe_holds(&self, who: Player) -> bool {
         let tree = &self.tables.tech_tree;
         self.tech.get(who as usize).is_some_and(|p| {
             tree.roles

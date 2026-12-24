@@ -203,6 +203,7 @@ impl CaptureView for SimCapture<'_> {
         deals.is_some_and(|d| d.dip.get(a as usize).is_some_and(|d| d.agree == 1))
     }
     fn action_clear_all(&mut self, o: Player, a: Player) {
+        self.sim.probe_5600("deal cleared", o);
         self.sim.action_clear_all(o, a);
     }
     fn city_is_capital(&mut self, _o: Player, c: usize) -> bool {
