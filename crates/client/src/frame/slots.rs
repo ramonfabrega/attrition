@@ -302,10 +302,12 @@ pub fn selected(
     // The gather block (the export's lines 793 to 899) stands outside the
     // `is_active` block (139 to 792), and the research loop and upgrades
     // inside the next (from 1025): an unfinished building offers its
-    // rally point alone.
+    // rally point, and a Market its way out (item 5655).
     if !b.active {
         let rally = rally(sim, ti, market, is(MISSILESILO)).filter(|_| village || market);
-        return place(&Vec::from_iter(rally), art.cells);
+        let mut adds = garrison(sim, gi, false);
+        adds.extend(rally);
+        return place(&adds, art.cells);
     }
     // Item 4934: a Library alone draws `IFACELIBRARY`, not the grid.
     if library && !village && !market {
@@ -384,7 +386,8 @@ pub fn selected(
 /// 5650, `docs/CLIENT_INPUT.md` §131.1), `BuildOut::make_options@00629ed0`
 /// run on 79 cases: with somebody inside it, or inside another building of
 /// the selection (`held`, `COUNT_GARRISON`), `OPTION_EJECT_ALL` at (2, 3),
-/// a Market's at (3, 0), an Airbase's and a Missile Silo's not at all; and
+/// a Market's at (3, 0), an Airbase's, a Missile Silo's and a site's
+/// (`is_active`, asked past the Market's arm; item 5655) not at all; and
 /// ahead of it `OPTION_BACK_TO_WORK` at (1, 3) by the building's own type
 /// and garrison alone ([`sim::Sim::lays_back_to_work`]).
 pub(crate) fn garrison(sim: &sim::Sim, gi: usize, held: bool) -> Vec<Slot> {
@@ -401,6 +404,9 @@ pub(crate) fn garrison(sim: &sim::Sim, gi: usize, held: bool) -> Vec<Slot> {
     }
     if is(MARKET) {
         return vec![Slot::typeless(OPTION_EJECT_ALL, (3, 0))];
+    }
+    if !sim.buildings[gi].active {
+        return Vec::new();
     }
     let work = sim
         .lays_back_to_work(gi)
