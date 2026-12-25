@@ -14030,8 +14030,13 @@ Citizen of the stage's; its seen rows are the run's on 0/5 with the target's num
 - What a siege engine does under the order in a played game: §214.7 of `docs/RECGAME.md` has the action; no capture here.
 - **`tell_no_war`'s line is not drawn** (parked 5625a): ours is silent to the person at peace.
 - An ally's unfinished building under a gatherer's press gives nothing by the reading (:860 to :1194), and ours does so; not run.
-- A Spy at peace casts Bribe on a unit and on a building, by the reading (:1855 to :1901); built, not run: its arm faults in the
-  rig. On an ally's spy both spy arms cast Counterintelligence; ours sends the `guard` (parked 5625b).
+- ~~A Spy at peace casts Bribe on a unit and on a building, by the reading (:1855 to :1901); built, not run: its arm faults in the
+  rig.~~ Run, and wrong: at peace the original sends `follow` on a unit and `move_to` on a building. Bribe is the arm for an ally
+  with `leader_flags & 2` clear, under locked teams. Ours still casts it at peace (A-22, reader E's E1; item 5636).
+- ~~On an ally's spy both spy arms cast Counterintelligence; ours sends the `guard` (parked 5625b).~~ The arm asks
+  `is_infiltrated` (vslot `+0xdc`), not `is(SPY)`: any unit or building of an ally's that another slot has infiltrated and the
+  seat has not, as §37.2 has it. An ally's Spy not so marked takes the `guard`. Ours sends the `guard` on both (A-22, reader E's
+  E3; item 5636).
 - A repair is refused where the building's cell is another's who is no ally (:1206); ours asks no owner, of one's own building
   or an ally's (§6.1).
 - The cursor over a unit at peace: ours shows the plain one, not run.
@@ -15112,10 +15117,12 @@ printed on the packet; and run2924's photograph, all 5,590 pixels of the two but
   the frame into `local_package`, over whatever the person put there, and runs those alone. `Game::run` :257 opens no
   recording under the bit.
 - **The file's end** (`RecordGame::read_package@00952d90`): the first turn that finds the file at its end clears the bit.
-  The closing package's own turn does not. The person's orders then run, **and nothing records them**: bit 8 was cleared
-  as the playback began, and `init_record` is not asked again.
-- **A preference** (`prefs2_get`, default 1) at that point: at 0 it sets `semaphore[0] & 0x40`, the decided game's bit,
-  so no order comes back. Its name is not read (5524a).
+  The closing package's own turn does not. ~~The person's orders then run~~ The person's orders then run only under the
+  preference below, **and nothing records them**: bit 8 was cleared as the playback began, and `init_record` is not asked again.
+- **A preference** (`prefs2_get`, ~~default 1~~) at that point: at 0 it sets `semaphore[0] & 0x40`, the decided game's bit,
+  so no order comes back. ~~Its name is not read (5524a).~~ It is `PlaybackContinue`, of `rise2.ini`, and **it falls back to
+  0** (`952f56`, `xorl %edx, %edx`; the pushed 1 is the write-back flag). So with no line in the file the original gives no
+  orders back. Ours gives them, and a test pins it (A-22, reader E's E5; item 5637).
 - **Pause and speed** are the watcher's: `TurnControl::issue_toggle_pause@00956b40` and `issue_speed_up@00956bf0` act on
   the turn control under the bit and send nothing.
 
@@ -15164,6 +15171,27 @@ own words and edits nothing here; the item's worker renames the heading
 and writes the section in the stub's place.
 
 ## 145. Reserved for the next item on the client track
+
+A stub the pass lands so two client items' sections never touch adjacent
+lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
+own words and edits nothing here; the item's worker renames the heading
+and writes the section in the stub's place.
+
+## 146. Reserved for the next item on the client track
+
+A stub the pass lands so two client items' sections never touch adjacent
+lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
+own words and edits nothing here; the item's worker renames the heading
+and writes the section in the stub's place.
+
+## 147. Reserved for the next item on the client track
+
+A stub the pass lands so two client items' sections never touch adjacent
+lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
+own words and edits nothing here; the item's worker renames the heading
+and writes the section in the stub's place.
+
+## 148. Reserved for the next item on the client track
 
 A stub the pass lands so two client items' sections never touch adjacent
 lines (DECISIONS 192 §3): the booking assigns it by number in the queue's

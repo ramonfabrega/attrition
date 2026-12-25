@@ -126,8 +126,9 @@ pub const HERD_SPOT_BEARING: i32 = 0x5555_5555;
 /// moved by `UnitType::find_nearby_spot(…, 0xc0, -1, 0, 0x55555555,
 /// FILTER_NOT_ME, o, who, …)` ([`crate::Sim::find_nearby_spot_type_for`]).
 /// Not modelled: what `Animal::init` adds to `Unit::init` (no field the
-/// start block compares), and a refused sweep's out-words, which the
-/// original leaves as its uninitialised locals (here the herd's centre).
+/// start block compares). A refused sweep answers the herd's centre on both
+/// sides: the original's exit stores its own entry `x`, `y` in the two
+/// out-words (`61e3e1`..`61e3ef`; A-22, reader F's F1).
 pub struct SimHerd<'a> {
     pub sim: &'a mut crate::Sim,
     /// The animals made, in birth order.

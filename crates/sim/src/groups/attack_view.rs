@@ -30,7 +30,9 @@
 //!   `_head` holds it);
 //! - `ignore & 1` together with `QUEUE_FIRST`: `slot +0xb8` is `is(0x3a, 0)` (two arguments) on a unit
 //!   and the order's record getter (none) on an order, the stub pops none, and the two words it leaves
-//!   shift the recursion's epilogue pops (`pop edi/esi/ebx`), so the caller's `ebx` is garbage after it;
+//!   shift the recursion's epilogue pops (`pop edi/esi/ebx`), so the caller's `ebx` is garbage after it
+//!   in the sweep's rig alone: the original's callee pops them, and its `ebx` is the group after the
+//!   recursion (A-22, reader F's F4);
 //! - `slot +0xb8` equal to `ObjectData::is@00653790`, the inlined `type.slot(+0x60)(0x3a, 0)` arm: a
 //!   `--vtat-keep` of it would lay the real function in the orders' vtable too;
 //! - `Error::report` returning non-zero (`int3`), the message strings and the sound: stubbed, not
