@@ -446,11 +446,12 @@ class ADatedAbsence(unittest.TestCase):
         # The live tree, one of each shape the structure tranche left: a
         # long line cut out of fight.rs (2026-09-27; item 4860 closed the
         # flee arm's seam the test first named), a short
-        # one it cut out of orders/mod.rs (item 693, 2026-09-24), and a test
+        # one it cut out of orders/mod.rs (item 693, 2026-09-24; item 5574 closed
+        # the seam it named, and the line is that order's still), and a test
         # comment 4010 moved and de-indented into a sibling (2026-10-07).
         for rel, words in (
                 ('crates/sim/src/combat/fight/acquire.rs', "SEAM: `BuildData::attack`'s garrison arm"),
-                ('crates/sim/src/orders/order.rs', 'third; no capture issues one.'),
+                ('crates/sim/src/orders/order.rs', 'member whose `do_patrol` issues the legs.'),
                 ('crates/sim/src/ai/ai_build/tests.rs', '(`create_buildings:324`')):
             text = (ROOT / rel).read_text().split('\n')
             line = next(n for n, t in enumerate(text, 1) if words in t)
