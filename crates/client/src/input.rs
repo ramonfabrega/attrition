@@ -2947,16 +2947,27 @@ impl View<'_> {
     /// `who` (item 5636, §143): another slot has infiltrated the object and
     /// `who` has not. An object's owner never has. None without the walk.
     fn infiltrated_by_another(&self, who: u8, id: ObjId) -> bool {
+        self.infiltrated(id) != 0 && (id.who == who || !self.infiltrated_by(who, id))
+    }
+
+    /// The same asked with `who` alone: the slot itself has infiltrated the
+    /// object, which `GroupOut::validate_spell@007095e0` refuses the
+    /// Informer on (item 5657, §143.5).
+    fn infiltrated_by(&self, who: u8, id: ObjId) -> bool {
+        self.infiltrated(id) & (1 << (who & 7)) != 0
+    }
+
+    /// `ObjectData::infiltrated` (`+0x3a`), a bit a slot. 0 without the walk.
+    fn infiltrated(&self, id: ObjId) -> u8 {
         let Some(sim) = self.sim else {
-            return false;
+            return 0;
         };
-        let by = match self.unit_index(id) {
+        match self.unit_index(id) {
             Some(u) => sim.units[u].infiltrated,
             None => sim
                 .building_by_o(id.who, id.o)
                 .map_or(0, |b| sim.buildings[b].infiltrated),
-        };
-        by != 0 && (id.who == who || by & (1 << (who & 7)) == 0)
+        }
     }
 
     /// The Spy arm's question of an ally (item 5636, §143): its
@@ -3440,6 +3451,22 @@ impl View<'_> {
 /// (`sim::ids::order`).
 const BUILD_AT: i32 = sim::ids::order::BUILD_AT as i32;
 const REPAIR: i32 = sim::ids::order::REPAIR as i32;
+
+/// The members `attack`'s `ignore` leaves out of the order, a bit a kind
+/// (`docs/GROUPS.md` §10): the bits the press's spy arms set (§143.5).
+const IGNORE_SPY: i32 = 1;
+const IGNORE_SPECIAL: i32 = 2;
+
+/// What the right press's spy arms did with the object they took
+/// ([`Input::spy_arms`]).
+struct SpyArms {
+    /// The spells issued, each under its `group`; empty when refused.
+    spells: Vec<Command>,
+    /// At war beside a member that attacks the dispatch goes on, and an
+    /// `attack` it comes to carries this `ignore`: the kinds whose arm took
+    /// the object, its spell issued or refused. None, and it stops.
+    attack: Option<i32>,
+}
 /// The attack-move's `orders` byte, `OrderIndex::ATTACK_TO` (item 4297).
 const ATTACK_TO: i8 = sim::ids::order::ATTACK_TO as i8;
 /// `QUEUE_NEW`: every arm's queue with no modifier held.
@@ -6232,7 +6259,8 @@ impl Input {
     /// units with no modifier held, or none.
     ///
     /// - another slot's unit or building, with a member that attacks:
-    ///   `attack(ox, whom, ignore 0, QUEUE_NEW)` (`GroupOut::issue_attack`).
+    ///   `attack(ox, whom, ignore 0, QUEUE_NEW)` (`GroupOut::issue_attack`),
+    ///   the press writing the spy arms' `ignore` over it (§143.5).
     ///   One the slot does not see never comes here: the press gives the
     ///   ground's move (item 5581, §133);
     /// - another slot's unit, with none (`COUNT_ATTACK` 0, item 4202):
@@ -6354,13 +6382,16 @@ impl Input {
     ///
     /// At peace neither arm takes anything.
     ///
+    /// **What is refused** (`GroupOut::validate_spell@007095e0`, item 5657,
+    /// §143.5): the Informer on what the seat itself has infiltrated, and
+    /// Counterintelligence on an enemy's Spy the seat does not see. The
+    /// refusal's line and sound are not given (parked 5657a).
+    ///
     /// `None` when neither arm takes the object, and the dispatch goes on.
-    /// `Some` of the commands when one does, which is empty when it
-    /// refused: an arm that has taken the object sets the dispatch's flag
-    /// (`local_34`), issued or not, and the dispatch returns. The Scout
+    /// `Some` when one does, issued or refused ([`SpyArms`]). The Scout
     /// line's issue falls through to the Spy arm, so a selection holding
     /// both writes both, the second `group` the repeat (§20).
-    fn spy_arms(&mut self, view: &View, id: ObjId, unit: bool) -> Option<Vec<Command>> {
+    fn spy_arms(&mut self, view: &View, id: ObjId, unit: bool) -> Option<SpyArms> {
         use sim::ids::spell::{BRIBE, COUNTERINTEL, INFORMER, SABOTAGE, SNIPER};
         let scene = view.scene;
         let (scout, commando, spy) = scene
@@ -6375,8 +6406,10 @@ impl Input {
         } else {
             scene.buildings.iter().find(|b| b.id == id)?.spy
         };
-        let (mut taken, mut crafts) = (false, Vec::new());
-        match view.stance(self.player, id.who) {
+        let (mut crafts, mut attack) = (Vec::new(), None);
+        let informer = (!view.infiltrated_by(self.player, id)).then_some(INFORMER);
+        let counterintel = view.seen(id).then_some(COUNTERINTEL);
+        let taken = match view.stance(self.player, id.who) {
             Stance::Peace => return None,
             Stance::Ally => {
                 let counter = view.infiltrated_by_another(self.player, id);
@@ -6388,13 +6421,14 @@ impl Input {
                 } else if spy && counter {
                     crafts.push(COUNTERINTEL);
                 }
-                taken = !crafts.is_empty();
+                !crafts.is_empty()
             }
             Stance::War => {
+                let mut ignore = 0;
                 if scout && (marks.spy || commando) {
-                    taken = true;
+                    ignore |= IGNORE_SPECIAL;
                     crafts.extend(if marks.spy {
-                        Some(COUNTERINTEL)
+                        counterintel
                     } else if !unit || marks.vehicle {
                         Some(SABOTAGE)
                     } else {
@@ -6402,21 +6436,23 @@ impl Input {
                     });
                 }
                 if spy {
-                    taken = true;
+                    ignore |= IGNORE_SPY;
                     crafts.extend(if marks.spy {
-                        Some(COUNTERINTEL)
+                        counterintel
                     } else if unit && marks.peasant {
-                        Some(INFORMER)
+                        informer
                     } else if unit {
                         marks.bribe.then_some(BRIBE)
                     } else if marks.viewer_ground {
                         Some(BRIBE)
                     } else {
-                        Some(INFORMER)
+                        informer
                     });
                 }
+                attack = view.attacks(&self.selection).then_some(ignore);
+                ignore != 0
             }
-        }
+        };
         if !taken {
             return None;
         }
@@ -6427,7 +6463,10 @@ impl Input {
             out.push(self.group(scene));
             out.push(spell(t, ox, whom, at));
         }
-        Some(out)
+        Some(SpyArms {
+            spells: out,
+            attack,
+        })
     }
 
     /// **A line sent from the entry line** (item 4250, `docs/CLIENT_INPUT.md`
@@ -8249,12 +8288,19 @@ impl Input {
                     return Some((frame, play, vec![self.group(view.scene), cmd]));
                 }
                 let target = view.target(self.eyes(), x, y);
+                // What the spy arms issue stands ahead of what follows in
+                // the one package, and `ignore` goes on the attack.
+                let (mut cmds, mut ignore) = (Vec::new(), 0);
                 if let Some((id, unit)) = target.and_then(|h| self.spy_target(view, h, x, y))
-                    && let Some(cmds) = self.spy_arms(view, id, unit)
+                    && let Some(arms) = self.spy_arms(view, id, unit)
                 {
-                    // The spy arms took the object: the dispatch stops,
-                    // whether or not a craft was issued (item 4303, §37).
-                    return (!cmds.is_empty()).then_some((frame, play, cmds));
+                    cmds = arms.spells;
+                    let Some(kinds) = arms.attack else {
+                        // The dispatch stops, whether or not a craft was
+                        // issued (item 4303, §37).
+                        return (!cmds.is_empty()).then_some((frame, play, cmds));
+                    };
+                    ignore = kinds;
                 }
                 let hit = match target {
                     // Only the gatherers' arm looks for an ally's building.
@@ -8274,29 +8320,29 @@ impl Input {
                 }
                 let blind =
                     |h: &Hit| matches!(h, Hit::Enemy { id, .. } if attacks && !view.seen(*id));
-                if let Some(cmd) = hit
+                if let Some(mut cmd) = hit
                     .filter(|h| !blind(h))
                     .and_then(|h| self.on_object(h, attacks))
                 {
-                    return Some((frame, play, vec![self.group(view.scene), cmd]));
+                    if let Command::Attack { ignore: kinds, .. } = &mut cmd {
+                        *kinds = ignore;
+                    }
+                    cmds.extend([self.group(view.scene), cmd]);
+                    return Some((frame, play, cmds));
                 }
                 if matches!(hit, Some(Hit::Own { .. } | Hit::Ally { .. })) {
                     // One's own finished, undamaged building with no room:
                     // nothing (§6.1); an ally's whole or unfinished one the same.
                     return None;
                 }
-                let at = ground_at(view, x, y)?;
                 // The main view's formation, for one unit as for many
                 // (`Console::down@007cd8f0`; item 4194), `form`/`width`
                 // above: `right_click` reads `drag_form`, cycled or not.
-                Some((
-                    frame,
-                    play,
-                    vec![
-                        self.group(view.scene),
-                        move_to(at, form, width, self.dispatch_queue()),
-                    ],
-                ))
+                if let Some(at) = ground_at(view, x, y) {
+                    let queued = self.dispatch_queue();
+                    cmds.extend([self.group(view.scene), move_to(at, form, width, queued)]);
+                }
+                (!cmds.is_empty()).then_some((frame, play, cmds))
             }
             Event::RightDrag { x0, y0, x1, y1 } => {
                 // No pick is asked on this path, and an armed one stands
