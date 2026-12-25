@@ -58,11 +58,69 @@ fn neutral(cmds: &[Command], k: usize) -> Option<Command> {
     })
 }
 
+/// `queued` 0, `QUEUE_FIRST`: the click's with alt (shift and alt on a plain
+/// right press), and 1, `QUEUE_LAST`: the click's with shift.
+const QUEUE_FIRST: i8 = 0;
+const QUEUE_LAST: i8 = 1;
+
+/// The queue position a command carries, of the kinds item 5649 gives at
+/// another than [`QUEUE_NEW`].
+fn queue_of(c: &Command) -> Option<i32> {
+    match *c {
+        Command::MoveTo { queued, .. }
+        | Command::Patrol { queued, .. }
+        | Command::AttackGround { queued, .. } => Some(i32::from(queued)),
+        Command::Attack { queued, .. }
+        | Command::SwarmAround { queued, .. }
+        | Command::Trade { queued, .. }
+        | Command::Form { queued, .. }
+        | Command::Follow { queued, .. }
+        | Command::Guard { queued, .. } => Some(queued),
+        _ => None,
+    }
+}
+
+/// **The kinds at the head of a queue**, each beside its command's name, and
+/// at its end ([`LAST`]).
+pub(super) const FIRST: [(&str, &str); 8] = [
+    ("move_to", "move_to at the head"),
+    ("attack", "attack at the head"),
+    ("swarm_around", "swarm_around at the head"),
+    ("trade", "trade at the head"),
+    ("form", "form at the head"),
+    ("attack_ground", "attack_ground at the head"),
+    ("follow", "follow at the head"),
+    ("guard", "guard at the head"),
+];
+pub(super) const LAST: [(&str, &str); 7] = [
+    ("attack", "attack at the end"),
+    ("patrol", "patrol at the end"),
+    ("attack_ground", "attack_ground at the end"),
+    ("trade", "trade at the end"),
+    ("form", "form at the end"),
+    ("follow", "follow at the end"),
+    ("guard", "guard at the end"),
+];
+
+/// **What a command is counted as**: its name, and at the head or the end of
+/// a queue its [`FIRST`] or [`LAST`] word. A file whose orders are all
+/// `QUEUE_NEW` counts by name alone.
+pub(super) fn key(c: &Command) -> &'static str {
+    let words: &[(&str, &'static str)] = match queue_of(c) {
+        Some(0) => &FIRST,
+        Some(1) => &LAST,
+        _ => return c.name(),
+    };
+    let word = words.iter().find(|w| w.0 == c.name());
+    word.unwrap_or_else(|| panic!("{} at {:?}: no such word", c.name(), queue_of(c)))
+        .1
+}
+
 /// `o` with every command of `kind` made [`neutral`].
 fn without(o: &Order, kind: &str) -> Order {
     let cmds = (0..o.2.len())
         .filter_map(|k| {
-            if o.2[k].name() == kind {
+            if key(&o.2[k]) == kind {
                 neutral(&o.2, k)
             } else {
                 Some(o.2[k].clone())
@@ -86,6 +144,8 @@ pub(super) struct Effect {
     /// The arms its packages enter ([`arm`]), each with its count, in the
     /// order they are first entered.
     pub(super) arms: Vec<(&'static str, usize)>,
+    /// The frame each of [`Self::arms`] is first entered on, in its order.
+    pub(super) firsts: Vec<i32>,
     /// The packages of this kind the stream delivered nothing of.
     pub(super) skipped: usize,
     /// The frames of the `siege_attack`s whose group holds an MLRS
@@ -98,6 +158,69 @@ const MLRS: i32 = 273;
 
 /// The frames past its first parting a twin is walked on.
 const LASTING: i32 = 100;
+
+/// **The arm an order at the head or the end of a queue enters**, off the
+/// order lists of the group's members on either side of it.
+///
+/// - At the head, `Group::set_up_insert@0070e520`'s copies are the leader's
+///   orders that carry the action bit, and `finish_insert` gives each again
+///   behind the new one. So the last order the leader then holds is of the
+///   last copy's class ([`Order::index`](sim::orders::Order::index), the
+///   group's moves as their own), or the copy is lost. A `form` gives no
+///   order of its own there, so its copy stands alone.
+/// - At the end, a list that held an order is longer.
+fn queued_arm(
+    was: &sim::Sim,
+    is: &sim::Sim,
+    members: &[usize],
+    cmd: &Command,
+    queued: i32,
+) -> &'static str {
+    use sim::orders::Body;
+    let lists = |s: &sim::Sim| -> Vec<Vec<sim::orders::Order>> {
+        let of = |&u: &usize| s.units[u].orders.iter().copied().collect();
+        members.iter().map(of).collect()
+    };
+    let (before, after) = (lists(was), lists(is));
+    if before == after {
+        return "nobody ordered";
+    }
+    if queued == i32::from(QUEUE_LAST) {
+        let behind = |(b, a): (&Vec<_>, &Vec<_>)| !b.is_empty() && a.len() > b.len();
+        return match before.iter().zip(&after).any(behind) {
+            true => "queued behind",
+            false => "given at once",
+        };
+    }
+    let mut g = sim::groups::group::Group::stack(0);
+    for &u in members {
+        was.group_add(&mut g, u);
+    }
+    let Some(leader) = was.group_find_leader(&g) else {
+        return "nobody ordered";
+    };
+    let mut copies = was.units[leader].orders.iter();
+    let copy = copies.rfind(|o| o.has(sim::orders::flag::ACTION));
+    let Some(copy) = copy else {
+        return "nothing to copy";
+    };
+    let held = &is.units[leader].orders;
+    let same = |o: &sim::orders::Order| match (&o.body, &copy.body) {
+        (Body::Move(a), Body::Move(b)) => a.kind == b.kind,
+        (a, b) => std::mem::discriminant(a) == std::mem::discriminant(b),
+    };
+    let own = usize::from(!matches!(cmd, Command::Form { .. }));
+    match held.len() > own && held.iter().next_back().is_some_and(same) {
+        true => "the copy behind it",
+        false => match copy.body {
+            Body::Gather(_) => "a gather lost",
+            Body::Follow(_) => "a follow lost",
+            Body::Garrison { .. } => "a garrison lost",
+            Body::Cast(_) => "a craft lost",
+            _ => "the copy lost",
+        },
+    }
+}
 
 /// **The arm the last of `cmds` enters**, read off what it did: `was` is
 /// the state it lands on and `is` the state it leaves, ahead of the tick. A kind that parts a state by another arm than the one it was
@@ -147,6 +270,9 @@ fn arm(was: &sim::Sim, is: &sim::Sim, cmds: &[Command]) -> &'static str {
         let holds = |s: &sim::Sim, u: usize| s.units[u].orders.iter().any(|o| f(&o.body));
         (0..was.units.len()).any(|u| base(was, u) && !holds(was, u) && holds(is, u))
     };
+    if let Some(queued @ (0 | 1)) = queue_of(cmd) {
+        return queued_arm(was, is, &members(was), cmd, queued);
+    }
     match *cmd {
         Command::Treaty { who, whom, treaty } => match deal(is, who, whom).treaty == treaty {
             true => "asked",
@@ -319,6 +445,17 @@ fn arm(was: &sim::Sim, is: &sim::Sim, cmds: &[Command]) -> &'static str {
                 _ => "nobody ordered",
             }
         }
+        Command::CheatIncreaseBuckets { .. } | Command::CheatZeroBuckets { .. } => {
+            match was.economy.ledgers[0].bucket == is.economy.ledgers[0].bucket {
+                true => "the purse as it stood",
+                false => "the purse changed",
+            }
+        }
+        Command::SpeedUp
+        | Command::SpeedDown
+        | Command::SpeedSet { .. }
+        | Command::Spline { .. }
+        | Command::CheatViewAll { .. } => "the window's own",
         _ => "no arm read",
     }
 }
@@ -354,7 +491,7 @@ pub(super) fn effects(
         for &kind in kinds {
             let n = |os: &[Order]| {
                 os.iter()
-                    .filter(|o| o.2.iter().any(|c| c.name() == kind))
+                    .filter(|o| o.2.iter().any(|c| key(c) == kind))
                     .count()
             };
             if n(here) > 0 && out.iter().all(|e| e.kind != kind) {
@@ -368,6 +505,7 @@ pub(super) fn effects(
                     parted: None,
                     lasting: Vec::new(),
                     arms: Vec::new(),
+                    firsts: Vec::new(),
                     skipped: 0,
                     mlrs: Vec::new(),
                 });
@@ -384,7 +522,7 @@ pub(super) fn effects(
         // leave: an `accept` and the `reject` behind it share a package.
         let mut at = Vec::new();
         for (p, o) in here.iter().enumerate() {
-            for k in (0..o.2.len()).filter(|&k| kinds.contains(&o.2[k].name())) {
+            for k in (0..o.2.len()).filter(|&k| kinds.contains(&key(&o.2[k]))) {
                 let upto = |n: usize| {
                     let (mut b, mut s) = (built.clone(), ahead.clone());
                     here[..p].iter().for_each(|o| s.push(o));
@@ -392,7 +530,7 @@ pub(super) fn effects(
                     s.apply(frame, &mut b);
                     b.sim.clone()
                 };
-                at.push((o.2[k].name(), arm(&upto(k), &upto(k + 1), &o.2[..=k])));
+                at.push((key(&o.2[k]), arm(&upto(k), &upto(k + 1), &o.2[..=k])));
             }
         }
         for o in here {
@@ -414,11 +552,17 @@ pub(super) fn effects(
             let e = out.iter_mut().find(|e| e.kind == kind).expect("a twin");
             match e.arms.iter_mut().find(|a| a.0 == at) {
                 Some(a) => a.1 += 1,
-                None => e.arms.push((at, 1)),
+                None => {
+                    e.arms.push((at, 1));
+                    e.firsts.push(frame);
+                }
             }
         }
         for ((name, _), n) in &done.skipped {
-            if let Some(e) = out.iter_mut().find(|e| e.kind == *name) {
+            // The stream names the command; its key is the package's.
+            let sent = here.iter().flat_map(|o| &o.2);
+            let of = sent.filter(|c| c.name() == *name).map(key).next();
+            if let Some(e) = out.iter_mut().find(|e| Some(e.kind) == of) {
                 e.skipped += n;
             }
         }
@@ -528,6 +672,18 @@ pub(super) const SIX: [&str; 6] = [
     "scramble",
     "stop_spell",
     "siege_attack",
+];
+
+/// **The seven kinds a solo file can still add** (item 5649,
+/// `docs/RECGAME.md` §263): the purse's two and the window's five.
+pub(super) const SEVEN: [&str; 7] = [
+    "cheat_increase_buckets",
+    "cheat_zero_buckets",
+    "speed_up",
+    "speed_down",
+    "speed_set",
+    "spline",
+    "cheat_view_all",
 ];
 
 /// The works' order in a round: one building placed or one technology.
@@ -1171,23 +1327,587 @@ fn six_orders(s: &sim::Sim, frame: i32, capital: i16) -> Vec<Order> {
     }
 }
 
+/// **What the forty-second's human sends beside [`every_order`]'s and
+/// [`six_orders`]'** (item 5649; `docs/RECGAME.md` §263), each on frames of
+/// a round those rules leave free. `None` in [`orders_walk`] is the
+/// fortieth's rule, byte for byte.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Beside {
+    /// The purse's two cheats: the six goods up by 1,000 on every round from
+    /// `from`, and emptied on the rounds `r % 4 == zero`.
+    Purse { from: i32, zero: i32 },
+    /// The window's five from round `window`, and the shift click's orders
+    /// from round `shift`.
+    /// The shift click's `patrol` waits for round `patrol`: the one of the
+    /// seven ours is known to give otherwise (§263.3).
+    Clicks {
+        window: i32,
+        shift: i32,
+        patrol: i32,
+    },
+    /// Orders at the head of a queue over an order whose copy ours loses.
+    InsertLost,
+    /// And over the orders ours gives again.
+    InsertKept,
+}
+
+/// **What the walk keeps of [`Beside`]'s orders** between its frames.
+#[derive(Default)]
+struct Kept {
+    /// The units the frame before's order went to.
+    group: Vec<i16>,
+    /// The round's route, until [`route_again`] sends it.
+    route: Option<Order>,
+    /// Whether the route's Caravan was sent a `move_to` ahead of it.
+    walked: bool,
+}
+
+/// The two cheats' frames of a round.
+const PURSE_UP_AFTER: i32 = 110;
+const PURSE_ZERO_AFTER: i32 = 590;
+
+/// **The purse's two cheats** (`cheat_increase_buckets`,
+/// `cheat_zero_buckets`), slot 0's.
+fn purse(frame: i32, from: i32, zero: i32) -> Vec<Order> {
+    let (r, at) = (
+        frame / super::held_out::ROUND_EVERY,
+        frame % super::held_out::ROUND_EVERY,
+    );
+    let cmd = match at {
+        PURSE_UP_AFTER if r >= from => Command::CheatIncreaseBuckets { who: 0 },
+        PURSE_ZERO_AFTER if r % 4 == zero => Command::CheatZeroBuckets { who: 0 },
+        _ => return Vec::new(),
+    };
+    vec![(frame, 0, vec![cmd])]
+}
+
+/// The four of the turn control's, one every other frame.
+const SPEED_AFTER: i32 = 570;
+/// The reveal on, and off [`UNVEIL_AFTER`].
+const VIEW_AFTER: i32 = 580;
+const UNVEIL_AFTER: i32 = 584;
+const SPLINE_AFTER: i32 = 586;
+/// `spline_type` 3, the ping tool's (`PingSplineGenerator::init@0090ff20`).
+const SPLINE_KIND: u8 = 3;
+
+/// **The window's five**: `speed_up`, `speed_down` and `speed_set` twice, in
+/// the order that finds another speed each time and leaves Normal (2);
+/// `cheat_view_all` twice, on and off; and a `spline` of three points about
+/// the enemy's city, or about the capital where none stands. `speed_set`
+/// indexes the original's table with no bound: 0 to 4 only.
+fn window_five(s: &sim::Sim, frame: i32, home: sim::Pos) -> Vec<Order> {
+    use sim::ids::scale::UNITS_PER_TILE;
+    let cmd = match frame % super::held_out::ROUND_EVERY - SPEED_AFTER {
+        0 => Command::SpeedUp,
+        2 => Command::SpeedDown,
+        4 => Command::SpeedSet { speed: 3 },
+        6 => Command::SpeedSet { speed: 2 },
+        at if at == VIEW_AFTER - SPEED_AFTER || at == UNVEIL_AFTER - SPEED_AFTER => {
+            Command::CheatViewAll { who: 0 }
+        }
+        at if at == SPLINE_AFTER - SPEED_AFTER => {
+            let p = super::held_fought::nearest_enemy_city(s, home).unwrap_or(home);
+            let vert = |x: i32, y: i32| ((x as f32).to_bits(), (y as f32).to_bits());
+            Command::Spline {
+                kind: SPLINE_KIND,
+                flags: 0,
+                cmd: 0,
+                verts: vec![
+                    vert(p.x - UNITS_PER_TILE, p.y),
+                    vert(p.x, p.y - UNITS_PER_TILE),
+                    vert(p.x + UNITS_PER_TILE, p.y),
+                ],
+            }
+        }
+        _ => return Vec::new(),
+    };
+    vec![(frame, 0, vec![cmd])]
+}
+
+/// A `move_to` with no turn and no form, as [`war_order`]'s.
+///
+/// [`war_order`]: super::held_fought::war_order
+fn go(to: sim::Pos, queued: i8) -> Command {
+    Command::MoveTo {
+        to_x: to.x,
+        to_y: to.y,
+        set_angle: 0,
+        angle: 0,
+        orders: MOVE_TO,
+        queued,
+        form: -1,
+        width: -1,
+        disembark: 0,
+    }
+}
+
+/// `orders` 1, `MOVE_TO`.
+const MOVE_TO: i8 = 1;
+
+/// Slot 0's units by object number.
+fn unit_of(s: &sim::Sim, o: i16) -> Option<&sim::Unit> {
+    let named = |u: &&sim::Unit| u.owner == 0 && u.alive() && u.index == o;
+    s.units.iter().find(named)
+}
+
+/// **The point an insert goes by**: a quarter of the way home from where the
+/// first of `objects` stands.
+fn detour(s: &sim::Sim, objects: &[i16], home: sim::Pos) -> sim::Pos {
+    let at = objects.first().and_then(|&o| unit_of(s, o));
+    let p = at.map_or(home, |u| u.pos);
+    sim::Pos {
+        x: p.x + (home.x - p.x) / 4,
+        y: p.y + (home.y - p.y) / 4,
+    }
+}
+
+/// Slot 0's soldiers that lead a squad, or are one, by object number.
+fn captains(s: &sim::Sim) -> Vec<i16> {
+    let all = super::held_fought::soldiers(s).into_iter().map(|(o, _)| o);
+    all.filter(|&o| unit_of(s, o).is_some_and(|u| u.captain))
+        .collect()
+}
+
+/// The army: slot 0's soldiers.
+fn army(s: &sim::Sim) -> Vec<i16> {
+    let all = super::held_fought::soldiers(s).into_iter();
+    all.map(|(o, _)| o).collect()
+}
+
+/// The army's members that may attack the ground, as [`every_order`]'s.
+fn siege(s: &sim::Sim) -> Vec<i16> {
+    let can = |o: &i16| {
+        let named = |u: &sim::Unit| u.owner == 0 && u.alive() && u.index == *o;
+        let at = s.units.iter().position(named);
+        at.is_some_and(|k| s.can_attack_ground(k))
+    };
+    army(s).into_iter().filter(can).collect()
+}
+
+/// The enemy buildings nearest `from`, the nearest first.
+fn targets(s: &sim::Sim, from: sim::Pos) -> Vec<(i32, i32)> {
+    let mut v: Vec<_> = s
+        .buildings
+        .iter()
+        .filter(|b| b.alive && s.is_enemy(0, b.owner))
+        .map(|b| {
+            let d = i64::from(b.pos.x - from.x).pow(2) + i64::from(b.pos.y - from.y).pow(2);
+            (d, i32::from(b.owner), i32::from(b.index))
+        })
+        .collect();
+    v.sort_unstable();
+    v.into_iter().map(|(_, who, o)| (o, who)).collect()
+}
+
+/// An `attack` of `army` on the `n`-th building nearest its first member.
+fn strike(s: &sim::Sim, frame: i32, n: usize, queued: i8) -> Vec<Order> {
+    let army = army(s);
+    let Some(at) = army.first().and_then(|&o| unit_of(s, o)) else {
+        return Vec::new();
+    };
+    let near = targets(s, at.pos);
+    let attack = near.get(n).map(|&(ox, whom)| Command::Attack {
+        ox,
+        whom,
+        ignore: 0,
+        queued: i32::from(queued),
+    });
+    attack.map_or_else(Vec::new, |c| package(frame, army, c))
+}
+
+/// Slot 0's Citizens on the map, by object number, each with its place.
+fn citizens(s: &sim::Sim) -> Vec<(i16, usize)> {
+    let citizen = |u: &sim::Unit| {
+        let ty = u.ty.map(|t| s.tables.unit_types[t].type_index);
+        ty == Some(crate::script::CITIZEN)
+    };
+    let mut v: Vec<(i16, usize)> = s
+        .units
+        .iter()
+        .enumerate()
+        .filter(|(_, u)| u.owner == 0 && u.alive() && u.on_map && citizen(u))
+        .map(|(k, u)| (u.index, k))
+        .collect();
+    v.sort_unstable();
+    v
+}
+
+/// The frames of [`inserts_lost`]'s and the shift click's pairs.
+const GATHER_AFTER: i32 = 262;
+const FOLLOW_AFTER: i32 = 270;
+const GUARD_AFTER: i32 = 280;
+const GARRISON_AFTER: i32 = 350;
+const CRAFT_AFTER: i32 = 510;
+
+/// **Term A: an order at the head of a queue, over one whose copy ours
+/// loses** (`docs/RECGAME.md` §263.1; the ledger's A-21). A `gather`, a
+/// `follow`, a `garrison` and a To Arms are each given, and a `move_to` at
+/// the head two frames on (one behind the craft, whose job time is 5); on
+/// the even rounds the `follow` itself goes to the head, over a march, and
+/// on every round a `guard` does. Ours takes those two as `QUEUE_NEW`.
+fn inserts_lost(
+    s: &sim::Sim,
+    frame: i32,
+    capital: i16,
+    home: sim::Pos,
+    k: &mut Kept,
+) -> Vec<Order> {
+    let (r, at) = (
+        frame / super::held_out::ROUND_EVERY,
+        frame % super::held_out::ROUND_EVERY,
+    );
+    let new = i32::from(QUEUE_NEW);
+    let first = i32::from(QUEUE_FIRST);
+    let led = captains(s);
+    let n = led.len();
+    let (group, cmd) = match at {
+        GATHER_AFTER => {
+            // The lowest Citizen at work, back to its own camp.
+            let at_work = citizens(s).into_iter().find_map(|(o, u)| {
+                let job = s.units[u].orders.iter().find_map(|x| match x.body {
+                    sim::orders::Body::Gather(g) => Some(g.building),
+                    _ => None,
+                })?;
+                Some((o, i32::from(s.buildings[job].index)))
+            });
+            let Some((o, ox)) = at_work else {
+                return Vec::new();
+            };
+            (vec![o], Command::Gather { ox, queued: new })
+        }
+        FOLLOW_AFTER if n > 1 && r % 2 == 1 => {
+            let (ox, whom, queued) = (i32::from(led[1]), 0, new);
+            (vec![led[0]], Command::Follow { ox, whom, queued })
+        }
+        FOLLOW_AFTER if n > 1 => (vec![led[0]], go(detour(s, &led, home), QUEUE_NEW)),
+        at if at == FOLLOW_AFTER + 2 && n > 1 && r % 2 == 0 => {
+            let whom = led.iter().find(|o| !k.group.contains(o));
+            let Some(ox) = whom.map(|&o| i32::from(o)) else {
+                return Vec::new();
+            };
+            let (whom, queued) = (0, first);
+            (k.group.clone(), Command::Follow { ox, whom, queued })
+        }
+        at if at == GUARD_AFTER - 2 && n > 3 => (
+            led[n - 2..].to_vec(),
+            go(detour(s, &led[n - 2..], home), QUEUE_NEW),
+        ),
+        GUARD_AFTER if n > 3 => {
+            let whom = led.iter().find(|o| !k.group.contains(o));
+            let Some(ox) = whom.map(|&o| i32::from(o)) else {
+                return Vec::new();
+            };
+            let (whom, queued) = (0, first);
+            (k.group.clone(), Command::Guard { ox, whom, queued })
+        }
+        GARRISON_AFTER => {
+            let hall = s.building_by_o(0, capital).and_then(|b| s.buildings[b].ty);
+            let far = led.iter().copied().filter(|&o| {
+                let ty = unit_of(s, o).and_then(|u| u.ty);
+                ty.zip(hall).is_some_and(|(u, b)| s.can_garrison(u, b))
+            });
+            let far = far.max_by_key(|&o| {
+                let p = unit_of(s, o).expect("a soldier").pos;
+                i64::from(p.x - home.x).pow(2) + i64::from(p.y - home.y).pow(2)
+            });
+            let (ox, whom, queued) = (i32::from(capital), 0, new);
+            (
+                far.into_iter().collect(),
+                Command::Garrison { ox, whom, queued },
+            )
+        }
+        CRAFT_AFTER => {
+            let spell = sim::orders::spell::TO_ARMS;
+            let can = citizens(s)
+                .into_iter()
+                .find(|&(_, u)| s.spell_castable(spell, u))
+                .map(|(o, _)| o);
+            let (ox, whom, x, y) = (-1, -1, 0, 0);
+            (
+                can.into_iter().collect(),
+                Command::Spell {
+                    ox,
+                    whom,
+                    spell,
+                    x,
+                    y,
+                },
+            )
+        }
+        at if at == GATHER_AFTER + 2
+            || at == FOLLOW_AFTER + 2
+            || at == GARRISON_AFTER + 2
+            || at == CRAFT_AFTER + 1 =>
+        {
+            // Over nothing it would be a `QUEUE_NEW`: the order went to
+            // nobody, or is done.
+            let mut group = std::mem::take(&mut k.group);
+            group.retain(|&o| copied(s, o));
+            let to = if at == GATHER_AFTER + 2 || at == CRAFT_AFTER + 1 {
+                home
+            } else {
+                detour(s, &group, home)
+            };
+            return package(frame, group, go(to, QUEUE_FIRST));
+        }
+        _ => return Vec::new(),
+    };
+    k.group.clone_from(&group);
+    package(frame, group, cmd)
+}
+
+/// Whether slot 0's unit `o` holds an order an insert copies.
+fn copied(s: &sim::Sim, o: i16) -> bool {
+    unit_of(s, o).is_some_and(|u| {
+        let mut orders = u.orders.iter();
+        orders.any(|x| x.has(sim::orders::flag::ACTION))
+    })
+}
+
+/// The frames of [`inserts_kept`]'s.
+const OVER_MARCH_AFTER: i32 = 30;
+const OVER_PATROL_AFTER: i32 = 130;
+const STRIKE_AFTER: i32 = 290;
+const OVER_GROUND_AFTER: i32 = 360;
+const REFORM_AFTER: i32 = 380;
+const REPAIR_AFTER: i32 = 520;
+/// `form` 2: another of the formation buttons' options than [`FORM`].
+const REFORM: i32 = 2;
+
+/// **Term B: an order at the head of a queue, over the orders ours gives
+/// again** (§263.1): a `move_to` over the war's march and over the patrol,
+/// an `attack` over a move, an `attack_ground` over another, a `form` over a
+/// move and a `swarm_around` over a move. The `trade` over the round's route is
+/// [`route_again`]'s.
+fn inserts_kept(s: &sim::Sim, frame: i32, home: sim::Pos, k: &mut Kept) -> Vec<Order> {
+    let at = frame % super::held_out::ROUND_EVERY;
+    let first = i32::from(QUEUE_FIRST);
+    let (group, cmd) = match at {
+        OVER_MARCH_AFTER | OVER_PATROL_AFTER => {
+            let army = army(s);
+            let to = detour(s, &army, home);
+            (army, go(to, QUEUE_FIRST))
+        }
+        STRIKE_AFTER => return strike(s, frame, 0, QUEUE_FIRST),
+        OVER_GROUND_AFTER => {
+            let siege = siege(s);
+            let at = siege.first().and_then(|&o| unit_of(s, o)).map(|u| u.pos);
+            let foe = at.and_then(|p| super::held_fought::nearest_enemy_city(s, p));
+            let Some(p) = foe else { return Vec::new() };
+            let to_x = p.x + sim::ids::scale::UNITS_PER_TILE;
+            let (to_y, queued) = (p.y, QUEUE_FIRST);
+            (siege, Command::AttackGround { to_x, to_y, queued })
+        }
+        at if at == STRIKE_AFTER - 4 || at == REFORM_AFTER - 2 => {
+            let army = army(s);
+            let to = detour(s, &army, home);
+            (army, go(to, QUEUE_NEW))
+        }
+        REFORM_AFTER => {
+            let (form, rotate, queued) = (REFORM, 0, first);
+            (
+                army(s),
+                Command::Form {
+                    form,
+                    rotate,
+                    queued,
+                },
+            )
+        }
+        at if at == REPAIR_AFTER - 2 => {
+            if job(s).is_none() {
+                return Vec::new();
+            }
+            let two = citizens(s).into_iter().take(2).map(|(o, _)| o).collect();
+            (two, go(home, QUEUE_NEW))
+        }
+        REPAIR_AFTER => {
+            let (group, job) = (std::mem::take(&mut k.group), job(s));
+            let Some((ox, orders)) = job.filter(|_| group.iter().any(|&o| copied(s, o))) else {
+                return Vec::new();
+            };
+            let (whom, queued) = (0, first);
+            (
+                group,
+                Command::SwarmAround {
+                    ox,
+                    whom,
+                    queued,
+                    orders,
+                },
+            )
+        }
+        _ => return Vec::new(),
+    };
+    if at == REPAIR_AFTER - 2 {
+        k.group.clone_from(&group);
+    }
+    package(frame, group, cmd)
+}
+
+/// Slot 0's lowest building with work in it, and the press's order for it: a
+/// site to build, or damage to repair.
+fn job(s: &sim::Sim) -> Option<(i32, i32)> {
+    use sim::orders::index;
+    let mine = s.buildings.iter().filter(|b| b.owner == 0 && b.alive);
+    mine.filter_map(|b| match (b.active, b.health < b.hits) {
+        (false, _) => Some((i32::from(b.index), i32::from(index::BUILD_AT))),
+        (true, true) => Some((i32::from(b.index), i32::from(index::REPAIR))),
+        _ => None,
+    })
+    .min()
+}
+
+/// **Term D's shift click** (§263.1): seven kinds at the end of a queue, each
+/// two frames behind the same order at `QUEUE_NEW`: the rule's own `patrol`,
+/// `form` and `attack_ground` and the round's route, and an `attack`, a
+/// `follow` and a `guard` of its own. The route's second is [`route_again`]'s.
+fn shifted(s: &sim::Sim, frame: i32, home: sim::Pos, patrol: bool) -> Vec<Order> {
+    let at = frame % super::held_out::ROUND_EVERY;
+    let led = captains(s);
+    let last = i32::from(QUEUE_LAST);
+    let pair = |at: i32, open: i32| match at - open {
+        0 => Some((0, i32::from(QUEUE_NEW))),
+        2 => Some((1, last)),
+        _ => None,
+    };
+    if let Some((n, queued)) = pair(at, STRIKE_AFTER) {
+        return strike(s, frame, n, queued as i8);
+    }
+    if let Some((n, queued)) = pair(at, FOLLOW_AFTER).filter(|_| led.len() > 2) {
+        let (ox, whom) = (i32::from(led[1 + n]), 0);
+        return package(frame, vec![led[0]], Command::Follow { ox, whom, queued });
+    }
+    if let Some((n, queued)) = pair(at, GUARD_AFTER).filter(|_| led.len() > 3) {
+        let (ox, whom) = (i32::from(led[n]), 0);
+        let last_two = led[led.len() - 2..].to_vec();
+        return package(frame, last_two, Command::Guard { ox, whom, queued });
+    }
+    let (group, cmd) = match at - 2 {
+        PATROL_AFTER if patrol => {
+            let army = army(s);
+            let to = detour(s, &army, home);
+            let (to_x, to_y, queued) = (to.x, to.y, QUEUE_LAST);
+            (army, Command::Patrol { to_x, to_y, queued })
+        }
+        FORM_AFTER => {
+            let (form, rotate, queued) = (REFORM, 0, last);
+            (
+                army(s),
+                Command::Form {
+                    form,
+                    rotate,
+                    queued,
+                },
+            )
+        }
+        GROUND_AFTER => {
+            let Some(p) = super::held_fought::nearest_enemy_city(s, home) else {
+                return Vec::new();
+            };
+            let to_x = p.x + sim::ids::scale::UNITS_PER_TILE;
+            let (to_y, queued) = (p.y, QUEUE_LAST);
+            (siege(s), Command::AttackGround { to_x, to_y, queued })
+        }
+        _ => return Vec::new(),
+    };
+    package(frame, group, cmd)
+}
+
+/// **The round's route again, at the head of the queue or its end**, two
+/// frames behind it or on the first frame past that no other package holds.
+/// A Caravan that has taken a route by itself holds none a copy is made of,
+/// so at the head it is sent home first, once, and the route two frames on.
+fn route_again(
+    s: &sim::Sim,
+    frame: i32,
+    home: Option<sim::Pos>,
+    at: i8,
+    k: &mut Kept,
+) -> Option<Order> {
+    let round = frame % super::held_out::ROUND_EVERY;
+    let due = k.route.as_ref().is_some_and(|o| o.0 + 2 <= frame);
+    if !due || round <= super::held_fought::FIGHT_AFTER {
+        return None;
+    }
+    let (_, who, mut cmds) = k.route.take()?;
+    let [
+        Command::Group { objects, .. },
+        Command::Trade { queued, .. },
+    ] = cmds.as_mut_slice()
+    else {
+        return None;
+    };
+    let alone = objects.iter().all(|&o| !copied(s, o));
+    if at == QUEUE_FIRST && alone && !k.walked {
+        let first = vec![cmds[0].clone(), go(home?, QUEUE_NEW)];
+        k.walked = true;
+        k.route = Some((frame, who, cmds));
+        return Some((frame, who, first));
+    }
+    k.walked = false;
+    *queued = i32::from(at);
+    Some((frame, who, cmds))
+}
+
+/// [`Beside`]'s orders on `frame`, read off the state they land on.
+fn beside_orders(
+    s: &sim::Sim,
+    frame: i32,
+    home: Option<sim::Pos>,
+    capital: i16,
+    beside: Option<Beside>,
+    kept: &mut Kept,
+) -> Vec<Order> {
+    let r = frame / super::held_out::ROUND_EVERY;
+    let (Some(beside), Some(home)) = (beside, home) else {
+        return Vec::new();
+    };
+    if r == 0 {
+        return Vec::new();
+    }
+    match beside {
+        Beside::Purse { from, zero } => purse(frame, from, zero),
+        Beside::Clicks {
+            window,
+            shift,
+            patrol,
+        } => {
+            let mut o = Vec::new();
+            if r >= window {
+                o.extend(window_five(s, frame, home));
+            }
+            if r >= shift && o.is_empty() {
+                o.extend(shifted(s, frame, home, r >= patrol));
+            }
+            o
+        }
+        Beside::InsertLost => inserts_lost(s, frame, capital, home, kept),
+        Beside::InsertKept => inserts_kept(s, frame, home, kept),
+    }
+}
+
 /// **The rule walked on `rec`'s start** to the round `last`: the building
 /// `human`'s orders, the war from its first round, [`every_order`]'s and
 /// [`six_orders`]'. It walks on past our own close, since the original may
 /// play on. `breaks` is [`break_with_ally`]'s setting: with `None` the
-/// rule is the thirty-ninth's.
+/// rule is the thirty-ninth's. `beside` is the forty-second's
+/// ([`beside_orders`]); a file holds one package a frame, so a Caravan's
+/// route that would share one of its frames waits for the next.
 pub(super) fn orders_walk(
     loaded: &crate::load::Loaded,
     rec: &crate::recgame::RecGame,
     human: &super::held_out::Builds,
     last: i32,
     breaks: Option<i32>,
+    beside: Option<Beside>,
 ) -> super::held_fought::Fought {
     let type_index = crate::checksum::playback::recording_start(loaded, rec)
         .type_index
         .clone();
     let capital = human.kinded.ordering.first.capital;
     let (mut asked, mut traded) = (None, 0);
+    let mut kept = Kept::default();
     super::held_fought::fought_walk_also(
         loaded,
         rec,
@@ -1197,8 +1917,29 @@ pub(super) fn orders_walk(
         super::held_out::Toggle::Pair,
         |_, _| true,
         |f, s| {
+            let home = s.building_by_o(0, capital).map(|b| s.buildings[b].pos);
+            let more = beside_orders(s, f, home, capital, beside, &mut kept);
+            let before = traded;
             let mut o = every_order(s, f, capital, &type_index, &mut asked, &mut traded, breaks);
-            o.extend(six_orders(s, f, capital));
+            let six = six_orders(s, f, capital);
+            let taken = !(more.is_empty() && six.is_empty());
+            if beside.is_some() && traded != before && taken {
+                traded = before;
+                o.clear();
+            }
+            let again = match beside {
+                Some(Beside::Clicks { shift, .. }) if traded >= shift => Some(QUEUE_LAST),
+                Some(Beside::InsertKept) => Some(QUEUE_FIRST),
+                _ => None,
+            };
+            if traded != before && again.is_some() {
+                kept.route = o.first().cloned();
+            }
+            o.extend(six);
+            o.extend(more);
+            if let Some(at) = again.filter(|_| o.is_empty()) {
+                o.extend(route_again(s, f, home, at, &mut kept));
+            }
             o
         },
     )
@@ -1653,12 +2394,56 @@ mod tests {
         let loaded = crate::load::load(&inst).unwrap();
         let built = crate::checksum::playback::recording_start(&loaded, &rec);
         let human = crate::diff::held_out::building_rule(&built, last).expect("the human");
-        let w = orders_walk(&loaded, &rec, &human, last, breaks);
+        let w = orders_walk(&loaded, &rec, &human, last, breaks, None);
         assert_eq!(w.over, None, "our game runs to the walk's end");
         let mut to = w.orders;
         to.retain(|o| o.0 <= frames);
         let (got, _) = effects(&inst, &loaded, &rec, &to, kinds, frames, true);
         Some((rec, to, got))
+    }
+
+    /// **The seven's wire bytes** (item 5649): what the original's handlers
+    /// read (`docs/COMMANDS.md` §3), each decoded back. The speeds are 0 to
+    /// 4, the reveal is even in number, and the spline's points are whole.
+    #[test]
+    fn the_seven_are_the_original_s_packages() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let Some(rec) = draft() else { return };
+        let loaded = crate::load::load(&inst).unwrap();
+        let built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let sim = &built.sim;
+        let home = sim.cities.cities[0].pos;
+        let round = |r: i32, f: &dyn Fn(i32) -> Vec<Order>| -> Vec<(i32, Vec<u8>)> {
+            let r = r * crate::diff::held_out::ROUND_EVERY;
+            let sent: Vec<Order> = (r..r + 600).flat_map(f).collect();
+            sent.iter()
+                .map(|o| {
+                    let wire = crate::commands::encode(&o.2);
+                    assert_eq!(crate::commands::decode(&wire).unwrap(), o.2);
+                    (o.0 - r, wire)
+                })
+                .collect()
+        };
+        let purse_of = |r| round(r, &|f| purse(f, 2, 1));
+        assert_eq!(purse_of(1), [(590, vec![0x42, 0, 0, 0, 0])]);
+        assert_eq!(purse_of(2), [(110, vec![0x41, 0, 0, 0, 0])]);
+        let mut five = round(1, &|f| window_five(sim, f, home));
+        let (at, spline) = five.pop().expect("the spline");
+        assert_eq!((at, &spline[..6]), (586, &[0x33, 3, 0, 0, 3, 0][..]));
+        assert_eq!(spline.len(), 6 + 3 * 8);
+        assert_eq!(
+            five,
+            [
+                (570, vec![0x35]),
+                (572, vec![0x36]),
+                (574, vec![0x34, 3, 0, 0, 0]),
+                (576, vec![0x34, 2, 0, 0, 0]),
+                (580, vec![0x3b, 0, 0, 0, 0]),
+                (584, vec![0x3b, 0, 0, 0, 0]),
+            ]
+        );
     }
 
     /// **The human ends their alliance by an order** (`docs/RECGAME.md`

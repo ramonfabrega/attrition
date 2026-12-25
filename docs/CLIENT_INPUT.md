@@ -4996,7 +4996,8 @@ attack-move and before §6's object arms. Each finds the object with `find_targe
   On an ally's object, and on one's own, it has Bribe and Counterintelligence arms of its own (§143, item 5636).
 - **Where the dispatch stops.** An arm that has taken the object sets `local_34`, issued or not: the Spy arm for any
   enemy unit or building; the Scout line for an enemy Spy, or with a Commando for any enemy building or unit. A
-  selection that cannot attack then returns at `7c9ee9`. The Scout line's issue falls through to the Spy arm
+  selection that cannot attack then returns at `7c9ee9`; one that can goes on to the attack arm, so the spell and then
+  the `attack` are written (§143.5, item 5657). The Scout line's issue falls through to the Spy arm
   (`7c9458` → `7c945f`), so a selection holding both issues two spells in one turn.
 
 The vslot names come from the PDB's `SubObjectData` and `ObjectData` field lists (`LF_ONEMETHOD vftable offset`), not
@@ -5050,9 +5051,10 @@ slot's unit it drew §6's `attack`, or §10's `follow` for a selection that cann
   - `View::target`'s look stands in for `find_target`'s;
   - a wall is not told from a building.
 - **Not established**:
-  - after a Commando's issue, the selection can attack (`COUNT_ATTACK`), so the dispatch reaches the attack branch at
+  - ~~after a Commando's issue, the selection can attack (`COUNT_ATTACK`), so the dispatch reaches the attack branch at
     `7c9904`. Whether that also issues an `attack` is unread. The recordings carry the spell alone, and the layer
-    stops (4303b);
+    stops (4303b)~~: a Commando's type has no `attack`, so alone it stops there; beside a member that attacks the
+    `attack` follows, run and minted by item 5657 (§143.5);
   - ~~the Counterintelligence arms on one's own or an ally's infiltrated object, and the Spy arm's allied arms: not
     minted~~: run and minted by item 5636 (§143); no recording carries one;
   - `Sim::spell_valid_target` as the stand-in for `is_valid_target` is the crate's reading (`spells/cast.rs`), not
@@ -15279,6 +15281,40 @@ order of the selection is the repeat.
 - Ally one way with a Spy: ours takes §128.5's row, run on the Artillery and the General; not run with a Spy.
 - The cursor each arm shows (`param_1` 1; `0x21` over a Counterintelligence, `0x1f` over a Bribe) is not drawn by ours.
 - What the receiver does with the two allied spells in a played game: no capture carries one.
+- The line and the sound `validate_spell` gives with a refusal are not given by ours (parked 5657a).
+- §143.5's rows on a Spy have `find_target` answered for it: the rig's own search names no unit of the type.
+- Under shift the `attack` past a spell takes the dispatch's `queued` like any other; not run beside a caster.
+
+### 143.5 At war: what is refused, and the attack that follows (item 5657, ledger A-23)
+
+*Run on run1164's packet by §143.2's rig, the members posed two and three at a time; the 107 rows are
+`crates/client/src/driven/press/spy_war_run1164.tsv`, the scripts `~/Library/Caches/attrition/item-5657/`.*
+
+- **The Informer is refused on what the seat itself has infiltrated** (`GroupOut::validate_spell@007095e0`, which
+  `issue_spell` asks first): `infiltrated` 0 or another slot's bit gives the spell, the seat's bit nothing. Bribe and the
+  Sniper on the same unit do not ask it.
+- **Counterintelligence is refused on an enemy's Spy the seat does not see.**
+- **The dispatch goes on where `COUNT_ATTACK` is not 0** (asked at `7c98ee`), issued or refused: the package is the `group`,
+  the spells, an empty `group` and the `attack`; refused, the `group` and the `attack`.
+- **What tells a lone Commando apart is that same count.** Its type's `attack` (`+0x1e8`) is 0 on the packet, as the Spy's and
+  the Scout's are, a Citizen's 40; the count answers 0 and the press ends with Sabotage alone. A Commando beside a Citizen
+  writes both.
+- **The `attack`'s `ignore` names the kinds whose arm took the object**: 1 the Spy's, 2 the Scout line's (a Scout's alone
+  on a Spy, a Commando's on anything), 3 both, whether the spell was issued or refused, and 0 for a Scout beside a Citizen on
+  any other object. The receiver leaves those members out of the attack (`docs/GROUPS.md` §10), so the caster keeps its craft.
+- **On an object the seat does not see** (the display reveal), the ground's `move_to` stands in the `attack`'s place (§133),
+  after the spell.
+- **Allied**, the Counterintelligence ends the press whoever is beside the caster; **at peace** a member that attacks gives
+  `tell_no_war` and no order.
+
+`driven::press::allied::a_spy_s_right_click_at_war_goes_on_to_the_attack` clicks the 107 through the window.
+
+| the cells | as found | now |
+|---|---|---|
+| no member that attacks, 51 | 35 | 51 |
+| a caster beside a Citizen, 53 | 2 | 53 |
+| a Citizen alone, 3 | 3 | 3 |
+
 
 ## 144. A playback's end and its watcher's clock (items 5637 and 5639)
 
