@@ -194,10 +194,10 @@ impl Command<'_> {
         self.sim.group_action_siege_attack(g, target, queue)
     }
 
-    /// [`Sim::boat_eject_all`] (`ai/transport.rs`): an `eject_all` on a
-    /// unit that carries others.
-    pub fn boat_eject_all(&mut self, boat: usize) {
-        self.sim.boat_eject_all(boat)
+    /// [`Sim::group_action_eject_all`] (`ai/transport.rs`): an `eject_all`
+    /// on a group of units, those that carry others among them.
+    pub fn group_action_eject_all(&mut self, g: &Group) {
+        self.sim.group_action_eject_all(g)
     }
 
     /// [`Sim::group_action_air_attack_ground`] (`groups/group/actions.rs`).

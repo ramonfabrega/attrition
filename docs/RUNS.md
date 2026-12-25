@@ -55658,3 +55658,12 @@ The driver's ranges take for the row's next leaf, on lane 5614's report, before 
 - In place, `~/ron-golden/run2952/map-20/`: `gamelog_p.txt`, 5,074 bytes, SHA-256 `67d522ba094c2247425b8079f1ec2f0528a6701d67e434c5928e96fffec80fe8`; `rontrace.ranges`, 743,958,208 bytes in 1 piece(s); `rontrace.log`, 104,623,264 bytes.
 
 **What it holds**: the leaf, for item 5628. **Printed** (`print_ranges`, on item 5614's tree at 16:15, before its fix, states 10,097 to 10,350; the `units` and `world` ranges it names are that item's own bit): `groups` record 7 parts from 10,101 to 10,220 by `form` alone, ours 0, the original's -1.
+
+## run2953 — the fortieth, row 2037: every line's ranges from 12,019, to 12,273, fast (2026-12-24, the driver)
+
+The driver's ranges take for the row's next leaf, on lane 5627's report, before it landed. The file: `~/ron-golden/recordings/item5594-row2037-24000.rcx`, 67,590 bytes, SHA-256 `1c9d16f41da5f3539b9241ef886811de75cc1ac9fe7528a46e1c22b4b27050b5`. The take: by `tools/pass_takes.sh`, on the pool, `--end-frame 12273`, the defines `RON_CHECKSUMS`, `RON_RANGES`, `RNG_MASK=0xfff`, `RNG_FROM=12019`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 17:18:26 −05:00, exited 17:21:51 (205 s launch to exit, 59.7 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 12,274 frames, last frame 12,273, `ended_early` false. Map 15. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- **Against its file's other takes** (`takes_agree.py --of`): against run2934, 12274 frames shared, to 12272: agree on every one; against run2946, 3432 frames shared, to 3430: agree on every one; against run2951, 9201 frames shared, to 9199: agree on every one.
+- In place, `~/ron-golden/run2953/map-15/`: `gamelog_p.txt`, 5,073 bytes, SHA-256 `11bfea657ba9bfdad62d1d41590039df32c4e73e4e1e79bac91a3bb5e6f74bc4`; `rontrace.ranges`, 757,830,076 bytes in 1 piece(s); `rontrace.log`, 131,310,304 bytes.
+
+**What it holds**: the leaf, for item 5629. **Printed** (`print_ranges`, on item 5627's build of 17:17, states 12,020 to 12,026): 12,022 agrees; on 12,023 `groups` record 71 takes an order whose goal parts, `ox, oy` ours (27137, 39407), the original's (27316, 39367), and its 17 members with it.

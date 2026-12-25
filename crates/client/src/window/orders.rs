@@ -309,6 +309,15 @@ impl App {
                 }
             }
         }
+        // Under a playback the turn runs the file's packages alone
+        // (`CommandManager::process_turn@0093ef10`): the order is dropped,
+        // but for the speed keys, which are the watcher's own there.
+        if self.playing_back() {
+            if let Some(order) = &order {
+                self.take_speed(&order.2);
+            }
+            return;
+        }
         if let Some(order) = order {
             if let Some(ping) = playfeel::ping_for_order(&order, &scene, &terrain, now) {
                 self.order_pings.push(ping);
@@ -324,24 +333,33 @@ impl App {
             // issued, as it does the pause (item 5299): `process_speed_*`
             // clamps the speed and `speed_set` moves the clock's frame
             // time.
-            for cmd in &order.2 {
-                let speed = match cmd {
-                    rondata::commands::Command::SpeedUp => pace::speed_up(self.world.speed),
-                    rondata::commands::Command::SpeedDown => pace::speed_down(self.world.speed),
-                    _ => continue,
-                };
-                if speed != self.world.speed {
-                    self.world.speed = speed;
-                    self.clock.set_speed(speed);
-                    println!("SPEED {speed}");
-                }
+            self.take_speed(&order.2);
+        }
+    }
+
+    /// The speed commands of `cmds` taken by the window's clock.
+    fn take_speed(&mut self, cmds: &[rondata::commands::Command]) {
+        for cmd in cmds {
+            let speed = match cmd {
+                rondata::commands::Command::SpeedUp => pace::speed_up(self.world.speed),
+                rondata::commands::Command::SpeedDown => pace::speed_down(self.world.speed),
+                _ => continue,
+            };
+            if speed != self.world.speed {
+                self.world.speed = speed;
+                self.clock.set_speed(speed);
+                println!("SPEED {speed}");
             }
         }
     }
 
     /// An order the window minted outside the input layer, issued as an
-    /// input event's is: into the recording's turn, then the runner.
+    /// input event's is: into the recording's turn, then the runner. Under
+    /// a playback it is dropped, as [`Self::input`]'s are.
     pub(crate) fn issue_minted(&mut self, order: rondata::recgame::Order) {
+        if self.playing_back() {
+            return;
+        }
         let order = match &mut self.recording {
             Some(rec) => match rec.order(&order, self.input.paused) {
                 Some(order) => order,

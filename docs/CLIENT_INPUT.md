@@ -8836,7 +8836,7 @@ banner with no window, so a held arrow panned under it.
 |---|---|---|
 | `examine_map`, Examine Map | hides the window, `release_modal`, closes; the game stays on screen | the same: shut, the arrow pans again |
 | `achievements`, Game Stats | `AchieveWin::exec(1)`, the statistics window, over this one | drawn and disabled: ours has no statistics window |
-| `view_playback`, View Playback | releases, closes, `CommandManager::issue_quit(play, 1, 0)`; enabled only under the profile's `record_games` (`EndGameWin::update_visibility`) | enabled as the profile has it (§111.3), the press refused by name: ours has no viewer |
+| `view_playback`, View Playback | releases, closes, `CommandManager::issue_quit(play, 1, 0)`; enabled only under the profile's `record_games` (`EndGameWin::update_visibility`) | enabled as the profile has it (§111.3); the game just played from frame 0 (item 5524, §142) |
 | `quit`, Quit | releases, closes, `game->playing = 0`: the game ends for the frontend | `return_to_lobby`: the page |
 
   `EndGameWin::on_key_click` sends Enter to Quit and Escape to Examine Map. It answers 1 for every key, so no
@@ -11840,8 +11840,8 @@ original's `xspp=p`).
   `Input::prefs` as the window opens, so View Playback is enabled and a stop of Tab's walk.
 - `window/keys.rs`, `App::key`: a key delivered while the console's line is open over the end window clears the focus
   before the console has it. The window's own keys are composed by `wholekey::whole`.
-- **View Playback is enabled and does nothing yet.** Its press prints `END refused View Playback` and the window
-  stays (`Act::NoViewer`). What it does is F40's, item 5497.
+- ~~**View Playback is enabled and does nothing yet.** Its press prints `END refused View Playback` and the window
+  stays (`Act::NoViewer`).~~ It plays the game just played: item 5524, §142.
 - `driven::endwin::the_console_s_line_keeps_the_keys_over_the_end_window` no longer skips Enter on the console,
   which item 5470 built: the row's capture is compared as the other rows' are.
 
@@ -12937,9 +12937,9 @@ diplomacy screen's buttons still act at the press (5497b).
 clock. The rectangles are poked from the element's `POSITIONING`. A right click on a button stopped the rig and is not
 a row.
 
-### 117.5 View Playback: not begun
+### 117.5 View Playback: built by item 5524, §142
 
-The button is still refused by name (`Act::NoViewer`). Item 5497's first three steps took its context.
+~~The button is still refused by name (`Act::NoViewer`).~~ Built by item 5524: §142.
 
 ### 117.6 A chat under the diplomacy screens, and the leader's name (run by item 5541, built by item 5545)
 
@@ -15098,12 +15098,56 @@ printed on the packet; and run2924's photograph, all 5,590 pixels of the two but
   `get_unit`'s other arm, `prefs & 0x100`, the seat's blue, an ally's cyan and an enemy's red, which ours' team colour takes
   nowhere (5617b).
 
-## 142. Reserved for the next item on the client track
+## 142. View Playback: the game just played, from frame 0 (item 5524, F40)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+*2026-12-24. The original's side is a reading, once read and not run. Ours is held by `driven::playback`.*
+
+### 142.1 What the original does
+
+- **The button** (`EndGameWin::on_button_clicked@0083ac70`) closes the window and runs `issue_quit(play, 1, 0)`. In a
+  solo game `CommandManager::issue_quit@00941360` sends no command: its second argument sets bit 2 of `semaphore[2]`.
+- **The game's end** (`Game::run@00584590`, :1157 to :1186): with that bit, `record_game` is closed, the name kept (the
+  file just recorded, or `curr_playing`, the one being played), the game closed, and `run_playback@00586ea0` run.
+- **A playback** is `semaphore[0] & 0x10`. `CommandManager::process_turn@0093ef10` then reads the file's packages for
+  the frame into `local_package`, over whatever the person put there, and runs those alone. `Game::run` :257 opens no
+  recording under the bit.
+- **The file's end** (`RecordGame::read_package@00952d90`): the first turn that finds the file at its end clears the bit.
+  The closing package's own turn does not. The person's orders then run, **and nothing records them**: bit 8 was cleared
+  as the playback began, and `init_record` is not asked again.
+- **A preference** (`prefs2_get`, default 1) at that point: at 0 it sets `semaphore[0] & 0x40`, the decided game's bit,
+  so no order comes back. Its name is not read (5524a).
+- **Pause and speed** are the watcher's: `TurnControl::issue_toggle_pause@00956b40` and `issue_speed_up@00956bf0` act on
+  the turn control under the bit and send nothing.
+
+### 142.2 Ours
+
+`App::view_playback` takes the live recording's bytes, or the file of the playback standing; `recording::play_back`
+opens its header's world on frame 0 with every package in the pump; `adopt_world` and `play_from` hand it to the window.
+`App::playing_back` is the bit: a playback whose frame is not past its closing package's. Under it `App::input` and
+`App::issue_minted` drop the order, but for the speed keys, which move the window's clock. A pause stops the window's
+steps. The selection, the camera and the end window work as in a game. SAVE GAME refuses: nothing is recorded.
+
+**Ours, not the original's**: the bytes come from memory, not from the kept file. Both are `Snapshot::bytes` of the same
+frame.
+
+### 142.3 What holds it
+
+| test in `driven::playback` | what it compares | red |
+| --- | --- | --- |
+| `a_game_is_its_own_playback_state_for_state` | the live game, two moves and a chat over 120 frames, against its file's playback: the generator and eleven checksum lines on each of frames 1 to 120, 0 part | the second move's target moved by 1 in x: parts on the frame after that package, none before |
+| `view_playback_plays_the_game_just_played_and_again` | the button after a resignation, twice: frame 0, every state equal to the live game's with the person clicking over it, the end window again | the button refused; the two guards taken out |
+| `a_playback_s_end_gives_the_person_the_orders` | a press, a key, a chat and a diplomacy order: 0 each on the closing package's frame, 1 each on the next | the two guards taken out |
+
+The end window's own rows (§111, §117.4) now compare View Playback's arm too, by Space and by the mouse.
+
+**What is not established**:
+
+- Nothing of §142.1 was run. The order's frame after the end: by the reading the turn that clears the bit runs no local
+  package, so an order given on it runs a turn later than ours does.
+- The buildings' drawn piece is left out of the builds line, on both sides.
+- Only a solo game against the harness lobby's computer, of 120 frames, is compared.
+- What the original's selection, chat box and order pings show over a playback. Ours draws no ping there.
+- The console's seat when another seat's member is taken into an empty select group (A-16, parked 5524b).
 
 ## 143. Reserved for the next item on the client track
 

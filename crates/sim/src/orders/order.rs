@@ -353,10 +353,17 @@ pub struct PathData {
 ///
 /// It derefs to the nodes as a slice: anything that changes the length goes
 /// through a method here, which raises `size` the way the pushes would.
+///
+/// **And `list[0]` outlives the length** (item 5627, `docs/RECGAME.md`
+/// §250): a pop or a clear writes no entry, so an empty stack still holds
+/// the last bottom it had, and `pop@0046d870` and `peek@0046d890` answer
+/// that entry. `bottom` is it while `nodes` is empty; [`Self::pop_slot`]
+/// is the original's pop.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PathStack {
     nodes: Vec<PathData>,
     size: i32,
+    bottom: PathData,
 }
 
 impl PathStack {
@@ -368,7 +375,27 @@ impl PathStack {
         Self {
             nodes: Vec::new(),
             size: Self::INCREMENT,
+            // `init` zeroes the ten entries.
+            bottom: PathData {
+                to: Pos::new(0, 0),
+                tolerance: 0,
+                flags: 0,
+            },
         }
+    }
+
+    /// Note `list[0]` ahead of a write that may leave the stack empty.
+    fn keep_bottom(&mut self) {
+        if let Some(n) = self.nodes.first() {
+            self.bottom = *n;
+        }
+    }
+
+    /// **`Stack<PathData>::pop@0046d870` as the original answers it**: a
+    /// length below 1 is raised to 1 first, so an empty stack stays empty
+    /// and gives `list[0]` as the last path left it.
+    pub fn pop_slot(&mut self) -> PathData {
+        self.pop().unwrap_or(self.bottom)
     }
 
     /// `size` (`+0x4`): the entries the original has allocated.
@@ -391,14 +418,17 @@ impl PathStack {
     }
 
     pub fn pop(&mut self) -> Option<PathData> {
+        self.keep_bottom();
         self.nodes.pop()
     }
 
     pub fn clear(&mut self) {
+        self.keep_bottom();
         self.nodes.clear();
     }
 
     pub fn truncate(&mut self, len: usize) {
+        self.keep_bottom();
         self.nodes.truncate(len);
     }
 
@@ -408,10 +438,12 @@ impl PathStack {
     }
 
     pub fn remove(&mut self, at: usize) -> PathData {
+        self.keep_bottom();
         self.nodes.remove(at)
     }
 
     pub fn retain(&mut self, f: impl FnMut(&PathData) -> bool) {
+        self.keep_bottom();
         self.nodes.retain(f);
     }
 
@@ -424,12 +456,14 @@ impl PathStack {
         &mut self,
         range: impl std::ops::RangeBounds<usize>,
     ) -> std::vec::Drain<'_, PathData> {
+        self.keep_bottom();
         self.nodes.drain(range)
     }
 
     /// The nodes replaced by `nodes`, as the original's writers lay a fresh
     /// path: a clear, then pushes, so `size` keeps its high water.
     pub fn set(&mut self, nodes: Vec<PathData>) {
+        self.keep_bottom();
         self.nodes = nodes;
         self.grow();
     }
@@ -442,12 +476,14 @@ impl PathStack {
     /// (item 4230, `docs/CHECKSUM.md` §24.3).
     pub fn assign(&mut self, nodes: Vec<PathData>, src_size: i32) {
         debug_assert!(src_size >= nodes.len() as i32);
+        self.keep_bottom();
         self.size = self.size.max(src_size);
         self.nodes = nodes;
     }
 
     /// The nodes taken out and the stack left empty, `size` kept.
     pub fn take(&mut self) -> Vec<PathData> {
+        self.keep_bottom();
         std::mem::take(&mut self.nodes)
     }
 

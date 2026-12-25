@@ -786,6 +786,21 @@ impl Sim {
         }
     }
 
+    /// The record of the building group a command has just pushed, for an
+    /// action that writes it: `last_group`'s, when it lists `buildings`.
+    pub(crate) fn pushed_buildings_state_mut(
+        &mut self,
+        who: Player,
+        buildings: &[usize],
+    ) -> Option<&mut crate::groups::group::GroupState> {
+        let last = self.orders.last_group[who as usize];
+        self.orders
+            .pushed
+            .iter_mut()
+            .find(|p| p.who == who && p.state.pool == Some(last) && p.builds == buildings)
+            .map(|p| &mut p.state)
+    }
+
     /// The building group `who`'s pool slot `s` holds, if it holds one and
     /// no army: its record and its buildings' object numbers, as the dump's
     /// `GROUPDATA` lists them (`buildings 1`). [`Sim::pool_list`] and

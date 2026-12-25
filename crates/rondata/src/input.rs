@@ -747,7 +747,7 @@ pub fn group_siege_attack(
 /// A `group` of units and the `eject_all` (0x1a) behind it (item 5530):
 /// `Group::action_eject_all@00710b40` walks its members last first
 /// whatever they are, so each that carries others puts them down
-/// ([`sim::Sim::boat_eject_all`]).
+/// ([`sim::Sim::group_action_eject_all`]).
 ///
 /// Returns the group's size, as [`group_attack`] does.
 pub fn group_eject_units(built: &mut Built, who: i32, objects: &[i16]) -> usize {
@@ -760,9 +760,7 @@ pub fn group_eject_units(built: &mut Built, who: i32, objects: &[i16]) -> usize 
     if g.list.is_empty() || !built.sim.command().push_group(&mut g, true) {
         return 0;
     }
-    for &u in g.list.iter().rev() {
-        built.sim.command().boat_eject_all(u);
-    }
+    built.sim.command().group_action_eject_all(&g);
     g.list.len()
 }
 

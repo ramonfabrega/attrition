@@ -58,6 +58,7 @@ impl App {
             running: false,
             recording: None,
             kept: None,
+            playback: None,
             record_failed: false,
             args,
             camera,
@@ -272,6 +273,7 @@ impl App {
         self.running = false;
         self.input.menu = false;
         self.page = None;
+        self.playback = None;
         self.keep_game();
         // Ours' `StartConsole` (item 5472, §106): `Game::solo_checks`
         // shows the console window at the game's start.
@@ -318,6 +320,46 @@ impl App {
         Ok(path)
     }
 
+    /// **The end window's View Playback** (item 5524, `docs/CLIENT_INPUT.md`
+    /// §142): the game closed, and its own recording played from frame 0;
+    /// over a playback, the same file again. `Game::run@00584590` :1157
+    /// closes `record_game` and runs `run_playback` on that file, or on the
+    /// one playing.
+    pub(crate) fn view_playback(&mut self) -> Result<(), String> {
+        self.settle_recording();
+        let file = match (&self.recording, &self.playback) {
+            (Some(rec), _) => std::sync::Arc::new(rec.snapshot(self.world.runner.frame()).bytes()?),
+            (None, Some(played)) => std::sync::Arc::clone(&played.file),
+            (None, None) => return Err("this game is not recorded".into()),
+        };
+        self.watch_file(file)
+    }
+
+    /// A recording's bytes on the window from frame 0, as a playback:
+    /// nothing records it, and no order of the person's reaches it while
+    /// the file runs ([`Self::playing_back`]).
+    pub(crate) fn watch_file(&mut self, file: std::sync::Arc<Vec<u8>>) -> Result<(), String> {
+        let (world, choices, playback) =
+            recording::play_back(file, &self.args.install, &self.args.logs)?;
+        let _ = self.close_recording();
+        self.adopt_world(world);
+        self.opened = Some(choices.clone());
+        self.play_from(&choices);
+        println!("PLAYBACK through frame {}", playback.last);
+        self.playback = Some(playback);
+        Ok(())
+    }
+
+    /// `Game::semaphore[0] & 0x10`: a file is playing.
+    /// `RecordGame::read_package@00952d90` clears the bit on the first turn
+    /// that finds the file at its end, the one after the closing package's,
+    /// and the person's orders are taken again; that game is not recorded.
+    pub(crate) fn playing_back(&self) -> bool {
+        self.playback
+            .as_ref()
+            .is_some_and(|p| self.world.runner.frame() <= p.last)
+    }
+
     /// The game ends and the page opens (`docs/PLAY.md` P3): the menu's
     /// RETURN TO LOBBY, and ctrl Q answered. Its recording is saved now,
     /// never replaced by the next Start's, and that Start opens a new world
@@ -325,6 +367,7 @@ impl App {
     pub(crate) fn return_to_lobby(&mut self) {
         self.input.menu = false;
         self.playing = false;
+        self.playback = None;
         let note = self.close_recording();
         if let Ok(roster) = rondata::lobby::Roster::read(&self.args.install) {
             let page = match &self.opened {

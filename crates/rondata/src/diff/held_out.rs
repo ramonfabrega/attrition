@@ -21376,6 +21376,51 @@ pub(crate) mod tests {
         );
     }
 
+    /// **Row 2039's `eject_all` writes −1 over its building group's `form`**
+    /// (item 5628, `docs/RECGAME.md` §253): on 10,100 who 0's building 2000
+    /// takes pool slot 7, whose last group had `form` 0. Every line of
+    /// run2952's ranges to 10,350: red without the write on 10,101 to
+    /// 10,220, `form` 0 for −1.
+    #[test]
+    fn row_2039_s_eject_all_writes_its_group_s_form_on_run2952_s_ranges() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let home = std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default());
+        let (Some(rcx), _) = paths(&super::super::held_fortieth::FORTIETH, 7) else {
+            eprintln!("skipping: row 2039's recording is missing");
+            return;
+        };
+        let Some(ranges) =
+            crate::testenv::experiment(&home.join("ron-golden/run2952/map-20"), "rontrace.ranges")
+        else {
+            eprintln!("skipping: run2952's ranges record is missing");
+            return;
+        };
+        let mut said = Vec::new();
+        let window = crate::checksum::playback::Window {
+            lo: 10_098,
+            hi: 10_350,
+            record: None,
+            all: false,
+        };
+        let differing = crate::checksum::playback::print_ranges(
+            inst.root(),
+            &rcx,
+            &ranges,
+            &window,
+            &mut |line| said.push(line),
+        )
+        .expect("the window is walked");
+        assert_eq!(differing, 0, "{said:#?}");
+        assert!(
+            !said
+                .iter()
+                .any(|l| l.contains("holds no set") || l.contains("overflowed")),
+            "a state of the window has no set"
+        );
+    }
+
     /// **Row 2032's Merchant is drawn unpacked when its pack is dropped**
     /// (item 5621, `docs/RECGAME.md` §247): on 16,300 a halt kills who 0's
     /// `0/94`'s pack (`TypeIndex` 61) at 139 of 149, and the order after it
@@ -21428,24 +21473,39 @@ pub(crate) mod tests {
     /// array, `0/12` at (59832, 25128).
     #[test]
     fn row_2036_s_nineteen_citizens_stand_where_the_original_s_do_on_run2945_s_ranges() {
+        fortieth_window_agrees(4, "run2945/map-8", 15438, 15690);
+    }
+
+    /// **Row 2037's follower walks on to the goal of the path it lost**
+    /// (item 5627, `docs/RECGAME.md` §250): on 8,950 `3/52`'s `path[0]` is
+    /// (54758, 25241). Every line of run2951's ranges, 8,949 to 9,199: that
+    /// entry alone parted, (54744, 25224) with the order's own point laid.
+    #[test]
+    fn row_2037_s_follower_walks_on_to_its_last_path_s_goal_on_run2951_s_ranges() {
+        fortieth_window_agrees(5, "run2951/map-15", 8949, 9199);
+    }
+
+    /// Game `k` of the fortieth against the ranges take under `run`, every
+    /// line on every state of `lo..=hi`, each with a set.
+    fn fortieth_window_agrees(k: usize, run: &str, lo: i32, hi: i32) {
         let Some(inst) = crate::testenv::install() else {
             return;
         };
         let home = std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default());
-        let (Some(rcx), _) = paths(&super::super::held_fortieth::FORTIETH, 4) else {
-            eprintln!("skipping: row 2036's recording is missing");
+        let (Some(rcx), _) = paths(&super::super::held_fortieth::FORTIETH, k) else {
+            eprintln!("skipping: the recording of {run}'s row is missing");
             return;
         };
         let Some(ranges) =
-            crate::testenv::experiment(&home.join("ron-golden/run2945/map-8"), "rontrace.ranges")
+            crate::testenv::experiment(&home.join("ron-golden").join(run), "rontrace.ranges")
         else {
-            eprintln!("skipping: run2945's ranges record is missing");
+            eprintln!("skipping: {run}'s ranges record is missing");
             return;
         };
         let mut said = Vec::new();
         let window = crate::checksum::playback::Window {
-            lo: 15438,
-            hi: 15690,
+            lo,
+            hi,
             record: None,
             all: false,
         };

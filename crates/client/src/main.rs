@@ -572,6 +572,9 @@ struct App {
     /// The live game's own file, written as it goes on (item 5500, §114);
     /// `None` with no game, or when games are not kept.
     kept: Option<kept::Kept>,
+    /// The file this game is a playback of (item 5524, §142); `None` for a
+    /// game a person plays.
+    playback: Option<recording::Playback>,
     /// A `--record` file that could not be written: `main`'s exit code.
     record_failed: bool,
     /// The person's input (`input`, item 4145): slot 0's, and the cursor's

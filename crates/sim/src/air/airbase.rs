@@ -290,14 +290,8 @@ impl Sim {
                 self.clear_gather(b);
             }
         }
-        let last = self.orders.last_group[who as usize];
-        if let Some(group) = self
-            .orders
-            .pushed
-            .iter_mut()
-            .find(|p| p.who == who && p.state.pool == Some(last) && p.builds == buildings)
-        {
-            group.state.form = -1;
+        if let Some(st) = self.pushed_buildings_state_mut(who, buildings) {
+            st.form = -1;
         }
         let hosts: Vec<Obj> = buildings.iter().map(|&b| Obj::Building(b)).collect();
         self.recall_homed_planes(who, &hosts);

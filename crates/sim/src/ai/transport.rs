@@ -1517,6 +1517,18 @@ impl Sim {
         }
     }
 
+    /// `Group::action_eject_all(back_to_work, −1, −1, −1)@00710b40` on a
+    /// group of units, the console's command: the group's `form` to −1, then each
+    /// member last first ([`Sim::boat_eject_all`]).
+    pub fn group_action_eject_all(&mut self, g: &crate::groups::group::Group) {
+        if let Some(st) = self.gstate_mut(g) {
+            st.form = -1;
+        }
+        for &u in g.list.iter().rev() {
+            self.boat_eject_all(u);
+        }
+    }
+
     /// `Object::eject_contents(boat, 0, −1, carry, 1)@0064cd20`'s loop:
     /// steps 1–4 of [`Sim::disembark`], step 4 on `carry` (`param_3`) alone.
     pub(crate) fn eject_riders(&mut self, boat: usize, carry: bool) {

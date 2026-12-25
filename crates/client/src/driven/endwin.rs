@@ -58,7 +58,7 @@ fn mods(d: &mut Driver, ctrl: bool, alt: bool, shift: bool) {
 }
 
 /// The centre of the window's `button` at the driver's size.
-fn centre(d: &Driver, button: crate::endwin::Button) -> (i32, i32) {
+pub(super) fn centre(d: &Driver, button: crate::endwin::Button) -> (i32, i32) {
     let size = d.app.size().expect("the driver has a size");
     let (_, r) = crate::endwin::buttons(size)
         .into_iter()
@@ -416,8 +416,7 @@ fn the_game_s_end_leaves_the_console_s_line_open() {
 }
 
 /// **The four buttons, pressed** (`EndGameWin::on_button_clicked`): Game
-/// Stats acts on nothing of ours' and View Playback is refused by name
-/// (F40), the window kept; Examine
+/// Stats acts on nothing of ours' (F40), the window kept; Examine
 /// Map shuts the window and the held arrow pans again; on a second game,
 /// Quit and Enter leave the game for the page.
 #[test]
@@ -427,15 +426,10 @@ fn the_end_window_s_buttons_act_as_the_original_s() {
     };
     d.tick(200);
     assert!(d.app.end.open);
-    for b in [
-        crate::endwin::Button::GameStats,
-        crate::endwin::Button::ViewPlayback,
-    ] {
-        let (x, y) = centre(&d, b);
-        d.click(MouseButton::Left, x, y);
-        assert!(d.app.end.open, "{b:?} shut the window");
-        assert!(d.app.page.is_none(), "{b:?} left the game");
-    }
+    let (x, y) = centre(&d, crate::endwin::Button::GameStats);
+    d.click(MouseButton::Left, x, y);
+    assert!(d.app.end.open, "Game Stats shut the window");
+    assert!(d.app.page.is_none(), "Game Stats left the game");
     // A press off its buttons is the window's: no marquee begun.
     d.click(MouseButton::Left, 100, 100);
     assert!(d.app.end.open && d.app.left_down.is_none());
@@ -560,10 +554,16 @@ fn space_clicks_the_end_window_s_focused_button() {
     assert_eq!(d.app.end.focus, Some(crate::endwin::Button::ViewPlayback));
     d.key(named(NamedKey::Space));
     assert!(
-        d.app.end.open && d.app.page.is_none(),
-        "View Playback acted (F40)"
+        d.app.playing_back() && !d.app.end.open && d.app.page.is_none(),
+        "Space on View Playback did not play the game back"
     );
-    d.key(named(NamedKey::Tab));
+    let Some(mut d) = over() else {
+        return;
+    };
+    d.tick(200);
+    for _ in 0..3 {
+        d.key(named(NamedKey::Tab));
+    }
     assert_eq!(d.app.end.focus, Some(crate::endwin::Button::Quit));
     d.key(named(NamedKey::Space));
     assert!(d.app.page.is_some(), "Space on Quit did not leave the game");
@@ -626,9 +626,9 @@ const ORIGINAL_WHOLE_KEYS: [(bool, &str, &str); 39] = [
 /// routing: the game ends, the window opens by its own watch (over the
 /// console's line opened by `~` on its rows), each key is delivered with
 /// its modifiers, and the focus is read after each. An arm is what the app
-/// did: Examine Map shut the window, Quit left for the page, and Game
-/// Stats and View Playback leave it open (F40), so their rows compare the
-/// trail and that the window stays.
+/// did: Examine Map shut the window, Quit left for the page, View Playback
+/// put the game's playback on the window, and Game Stats leaves it open
+/// (F40), so its rows compare the trail and that the window stays.
 #[test]
 fn the_end_window_s_whole_keys_and_the_console_s_clear_walk_as_the_original_s() {
     use crate::endwin::Button;
@@ -691,6 +691,15 @@ fn the_end_window_s_whole_keys_and_the_console_s_clear_walk_as_the_original_s() 
             mods(&mut d, ctrl, alt, shift);
             d.key(key);
             mods(&mut d, false, false, false);
+            // The playback is a new game, whose end window has no focus: the
+            // press's own is the button it was on, and the row after starts
+            // from the page.
+            if d.app.playback.is_some() {
+                trail.extend(trail.chars().last());
+                arm = 'p';
+                d.app.return_to_lobby();
+                break;
+            }
             trail.push(letter(&d));
             if d.app.page.is_some() {
                 arm = 'q';
@@ -702,8 +711,8 @@ fn the_end_window_s_whole_keys_and_the_console_s_clear_walk_as_the_original_s() 
             }
         }
         let got = format!("{trail}={arm}");
-        // Ours opens nothing on these two (F40): the trail is compared.
-        let want = want.replace("=s", "=0").replace("=p", "=0");
+        // Ours opens nothing on Game Stats (F40): the trail is compared.
+        let want = want.replace("=s", "=0");
         if got != want {
             parted.push(format!(
                 "console {console} {seq}: ours {got}, the original's {want}"
@@ -960,7 +969,7 @@ L+s L-s=0s ; ~x L-x=00";
 /// release over the button the press went down on, and at no other.
 #[test]
 fn the_end_window_s_buttons_act_on_the_release() {
-    use crate::endwin::{Act, Button, EndWin};
+    use crate::endwin::{Button, EndWin};
     let Some(mut d) = over() else {
         return;
     };
@@ -997,17 +1006,22 @@ fn the_end_window_s_buttons_act_on_the_release() {
             }
             // Quit leaves for the page; the row wants the game's screen.
             let left = d.app.page.take().is_some();
+            let viewed = d.app.playback.is_some();
             ours.push(match (before && !d.app.end.open, left) {
                 (_, true) => 'q',
+                (true, _) if viewed => 'p',
                 (true, _) => 'x',
                 _ => '0',
             });
         }
-        // Ours' Game Stats opens nothing and View Playback is refused by
-        // name: their arms are asked of the window itself, below.
-        let theirs = theirs.replace(['s', 'p'], "0");
+        // Ours' Game Stats opens nothing (F40).
+        let theirs = theirs.replace('s', "0");
         assert_eq!(ours, theirs, "{chain}");
+        // Quit and View Playback each closed the game's recording: the row
+        // after is on a game of its own.
+        if d.app.recording.is_none() {
+            d = over().expect("the first game opened");
+            d.tick(200);
+        }
     }
-    d.app.end = opened;
-    assert_eq!(d.app.end.press(Button::ViewPlayback), Some(Act::NoViewer));
 }
