@@ -17490,8 +17490,8 @@ the Barracks sits deep inside it. Widening the facing limit from 15° to 60° do
 straight at the point. Moving the order's point 768 east does not move the bombs, so a Bomber's round does not take
 its landing from the order's point (park 3911a).
 
-**Not established.** A non-missile, non-Bomber plane's `fire_ammo` arm in `do_air_attack_ground`, and the Bomber's `BOMBING_MANA_COST`
-(0 in the shipped rules), both SEAMs. `is_in_air_range`'s refusal, since no take clicked out of range.
+**Not established.** ~~A non-missile, non-Bomber plane's `fire_ammo` arm in `do_air_attack_ground`~~ (built, `docs/RECGAME.md` §260), and the
+Bomber's `BOMBING_MANA_COST` (0 in the shipped rules), a SEAM. `is_in_air_range`'s refusal, since no take clicked out of range.
 `ObjectData::is_in_range@0064e4a0` is excluded from the trace's instrumentation (a branch target inside the
 displaced range), so its entry is seen only through its effect.
 

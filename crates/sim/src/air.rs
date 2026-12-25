@@ -2047,7 +2047,7 @@ impl Sim {
     /// - `do_air_physics` flies the frame's step at the point
     ///   ([`Sim::plane_air_physics`]); a 0 return ends the call;
     /// - the unit's own `recharging` (`+0xae`) not 0, or the order's
-    ///   `returning` (`+0x2c`), ends it;
+    ///   `returning` (`+0x2c`, after the flight's `check_fuel`), ends it;
     /// - `ObjectData::is_in_range@0064e4a0` of the point
     ///   ([`Sim::point_in_range`]): a missile that is not inside skips the
     ///   whole test and is in range;
@@ -2056,14 +2056,16 @@ impl Sim {
     /// - `set_attack(−1, −1)`, and a type without `0x400000`, not of the
     ///   Bomber line, with an ammo piece fires at once, `fire_ammo(−1, −1)`
     ///   — for a missile [`Sim::missile_round`]; every other plays
-    ///   `CHAR_ATTACK2` (`5ea56a`), run1505b's Bomber `0/7` on 846;
+    ///   `CHAR_ATTACK2` (`5ea56a`), run1505b's Bomber `0/7` on 846,
+    ///   run2968's Fighter `0/59` on 13,080 (item 5642, `docs/RECGAME.md`
+    ///   §260). The piece (`+0x2cc`) is 0 for a type whose rounds are its
+    ///   animation's ([`Sim::launches_from_anim`]): both arms are
+    ///   [`Sim::plane_ground_release`];
     /// - a non-missile reloads `recharge() + 1` (`5ea585`), and a missile
     ///   dies ([`Sim::missile_dies`]).
     ///
-    /// SEAM: the immediate shot of a non-missile plane off the Bomber line
-    /// with an ammo piece (no such plane takes the order here), and the
-    /// Bomber's `BOMBING_MANA_COST` (0 in the shipped rules, and the tank
-    /// is not carried — the strike's same seam).
+    /// SEAM: the Bomber's `BOMBING_MANA_COST` (0 in the shipped rules, and
+    /// the tank is not carried — the strike's same seam).
     pub(crate) fn do_air_attack_ground(&mut self, u: usize, frame: i64) {
         let Some(crate::orders::Body::AirAttackGround(g)) = self.current_order(u).map(|o| o.body)
         else {
@@ -2080,7 +2082,8 @@ impl Sim {
         if matches!(flew, Flew::Done) {
             return;
         }
-        if self.units[u].combat.recharging != 0 || g.returning {
+        let returning = self.current_air(u).is_some_and(|a| a.returning);
+        if self.units[u].combat.recharging != 0 || returning {
             return;
         }
         let me = crate::combat::Obj::Unit(u);
@@ -2097,17 +2100,13 @@ impl Sim {
                 return;
             }
         }
-        if !missile && !self.is_bomber(u) {
-            // SEAM: a non-missile, non-Bomber plane's `fire_ammo` arm.
-            return;
-        }
         self.clear_attack(u);
         if missile {
             self.missile_round(u, g.at);
             self.missile_dies(u);
             return;
         }
-        self.set_anim(u, crate::units::anim::ATTACK2, false, true);
+        self.plane_ground_release(u, g.at, frame);
         self.units[u].combat.recharging = self.reload_frames(u) + 1;
     }
 

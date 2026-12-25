@@ -350,8 +350,8 @@
 /// start as the original does, and still off).
 /// Item 5623: (172, 175) -> (174, 175). An ally's sight under `ALLY_LOS`
 /// (`docs/LEADERS.md` §10.2) ends rows 2040 and 2041 on their ticks, 12335 and
-/// 16061; row 2040 is whole to its close, and row 2041 parts on 13081, so who
-/// won it, slots 1, 3 and 7 by the wonder, is ours' alone.
+/// 16061; row 2040 is whole to its close, and row 2041 (slots 1, 3 and 7 by the
+/// wonder) since item 5642.
 /// Item 5631: row 2043's end goes 12588 to 15374 (`FORTY_FIRST_PREDICTED`), past
 /// the 64 states this walk goes beyond the original's, so it is over on none.
 #[cfg(test)]

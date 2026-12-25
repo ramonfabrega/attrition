@@ -2029,24 +2029,12 @@ pub(crate) const FORTY_FIRST_SCORES: [Option<super::held_out::FirstScore>; 8] = 
             over: None,
         },
         // Item 5623: 1,601 -> 13,081, `units`, `ammo` and `guys`, the same gate; ours is
-        // over on the original's tick, 16,061.
+        // over on the original's tick, 16,061. Item 5642: 13,081 -> whole, a Fighter's
+        // air attack on the ground.
         moved: Some(super::held_out::Score {
             states: 16061,
-            agreed: [
-                13081, 13088, 16061, 13544, 13526, 13089, 13081, 13088, 13088, 16061, 15578, 13083,
-            ],
-            first: &[
-                ("units", (13081, Some(6887052), 3335797210)),
-                ("builds", (13088, Some(2309793262), 3657147998)),
-                ("ammo", (13081, Some(3090774462), 4212039293)),
-                ("deaths", (13526, Some(1878600168), 745814353)),
-                ("groups", (13089, Some(1448746464), 2163875107)),
-                ("guys", (13081, Some(2088929162), 2032961974)),
-                ("leaders", (13088, Some(1289170562), 3486854585)),
-                ("cities", (13088, Some(1791538466), 1900852525)),
-                ("goods", (15578, Some(1670772978), 1519384797)),
-                ("world", (13083, Some(2492043842), 2486538818)),
-            ],
+            agreed: [16061; 12],
+            first: &[],
             over: None,
         }),
     }),
