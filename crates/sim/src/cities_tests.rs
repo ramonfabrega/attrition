@@ -12775,6 +12775,69 @@ fn a_route_an_order_is_inserted_over_is_not_given_again() {
     assert_eq!(formed, [], "neither the route nor a move");
 }
 
+/// **Each copy an insert gives back, and a follow and a guard inserted**
+/// (item 5665, `docs/RECGAME.md` §267): `Group::finish_insert@0070e620`'s
+/// cases 7, `0x1a` and `0xb` at `QUEUE_LAST`, and `QUEUE_FIRST` of
+/// `Group::action_follow@006fd510` and `Group::action_guard@006fcd30`,
+/// which halt the group, take the order alone and give the copies behind
+/// it. A worker's own gather, with no action bit, is no copy.
+#[test]
+fn an_insert_gives_back_what_it_was_put_ahead_of() {
+    use crate::groups::group::Group;
+    use crate::orders::{QueuePos, index};
+    type Give<'a> = &'a dyn Fn(&mut Sim, &Group, usize, usize);
+    // `soldier`: who takes the orders; `first`, what it holds, and `insert`,
+    // what is put ahead of it, each handed a building and another unit.
+    let kinds = |soldier: bool, first: Give, insert: Give| {
+        let (mut sim, t, ty) = if soldier {
+            let mut sim = world_sim();
+            let t = install_types(&mut sim);
+            let foot = sim.add_unit_type(hoplite_type(t.barracks));
+            (sim, t, foot)
+        } else {
+            let (sim, t, citizen, _) = alarm_sim();
+            (sim, t, citizen)
+        };
+        let _ = city_at(&mut sim, &t, 0, 32, 32);
+        let built = if soldier { t.barracks } else { t.farm };
+        let at = sim.place_building(0, built, tile_pos(44, 32)).unwrap();
+        finish(&mut sim, at);
+        let u = sim.init_unit(0, ty, tile_pos(44, 44));
+        let other = sim.init_unit(0, ty, tile_pos(50, 50));
+        let mut g = Group::stack(0);
+        sim.group_add(&mut g, u);
+        assert!(sim.push_group(&mut g, true));
+        first(&mut sim, &g, at, other);
+        insert(&mut sim, &g, at, other);
+        let of = sim.units[u].orders.iter().map(|o| o.index());
+        of.collect::<Vec<_>>()
+    };
+    let walk = |sim: &mut Sim, g: &Group, queue: QueuePos| {
+        let (kind, still) = (orders::MoveKind::MoveTo, movement::Angle(0));
+        sim.group_action_move_to(g, tile_pos(40, 50), queue, false, still, kind, true);
+    };
+    let ahead: Give = &|s, g, _, _| walk(s, g, QueuePos::First);
+    let walked: Give = &|s, g, _, _| walk(s, g, QueuePos::New);
+
+    let gather: Give = &|s, g, b, _| s.group_gather(g, b, QueuePos::New);
+    assert_eq!(kinds(false, gather, ahead), [index::MOVE_TO, index::GATHER]);
+    let own: Give = &|s, g, b, _| s.add_gather_order(g.list[0], b, QueuePos::New, false);
+    assert_eq!(
+        kinds(false, own, ahead),
+        [index::MOVE_TO],
+        "its own search's"
+    );
+    let garrison: Give = &|s, g, b, _| s.group_action_garrison(g, b, QueuePos::New);
+    let garrisoned = kinds(true, garrison, ahead);
+    assert_eq!(garrisoned, [index::MOVE_TO, index::GARRISON]);
+    let follow: Give = &|s, g, _, o| s.group_action_follow(g, o, QueuePos::New);
+    assert_eq!(kinds(true, follow, ahead), [index::MOVE_TO, index::FOLLOW]);
+    let follow: Give = &|s, g, _, o| s.group_action_follow(g, o, QueuePos::First);
+    assert_eq!(kinds(true, walked, follow), [index::FOLLOW, index::MOVE_TO]);
+    let guard: Give = &|s, g, _, o| s.group_action_guard(g, o, QueuePos::First, false);
+    assert_eq!(kinds(true, walked, guard), [index::GUARD, index::MOVE_TO]);
+}
+
 /// A route's first call for a Caravan at `van`, its home a city of
 /// `owners.0` at `home`, its far end a city of `owners.1` at `far`; the two
 /// leaders are allied, and no table asks Trade of them. `between` runs

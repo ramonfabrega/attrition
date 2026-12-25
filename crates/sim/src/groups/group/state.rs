@@ -65,9 +65,9 @@ impl Insert {
 /// current order's body where the record names a slot or a pair this crate
 /// holds as one index (`docs/GROUPS.md` §12).
 ///
-/// SEAM: `finish_insert`'s other cases — gather, garrison, board, follow,
-/// spell, form — reach no action here. No capture
-/// reaches a group `QUEUE_FIRST` carrying one.
+/// SEAM: the loop's case 8, a `BOARD_SHIP`, is given nothing: [`Body`] holds
+/// no board order, and no command a player issues makes one
+/// (`docs/audit/2026-11-05-item-3887.md`).
 pub(super) struct SimInsert<'a> {
     pub(super) sim: &'a mut Sim,
     /// The group the copies are re-issued to. **A seated record is read
@@ -213,9 +213,22 @@ impl crate::groups::finish_insert_view::FinishInsertView for SimInsert<'_> {
             .group_action_swarm_around(&self.g, now, QueuePos::Last, body, a[4] != 0);
     }
 
-    fn action_gather(&mut self, _a: [i32; 2]) {}
+    /// Case 7 (`:114`): `action_gather(this, +8, QUEUE_LAST)`, the camp's
+    /// number alone, so the building is looked up among **the group's own
+    /// player's** (item 5665, `docs/RECGAME.md` §267).
+    fn action_gather(&mut self, _a: [i32; 2]) {
+        let Some(Body::Gather(o)) = self.cur.map(|o| o.body) else {
+            return;
+        };
+        let ox = self.sim.buildings[o.building].index;
+        if let Some(b) = self.sim.building_by_o(self.g.who, ox) {
+            self.sim.group_gather(&self.g, b, QueuePos::Last);
+        }
+    }
 
-    fn action_board_ship(&mut self, _a: [i32; 2]) {}
+    fn action_board_ship(&mut self, _a: [i32; 2]) {
+        unreachable!("this crate has no board order");
+    }
 
     /// Case 10 (`finish_insert@0070e620:124`): `action_attack(this,
     /// +8, +0xc, +0x1c, QUEUE_LAST, 0)` off **the copy itself** — its
@@ -238,7 +251,14 @@ impl crate::groups::finish_insert_view::FinishInsertView for SimInsert<'_> {
             .group_action_attack_slot(&self.g, t, a.mandatory, QueuePos::Last, 0);
     }
 
-    fn action_follow(&mut self, _a: [i32; 3]) {}
+    /// Case 11 (`:130`): the copy's `ox` and `whom`, the host a swapped
+    /// follow rides and not its leader (item 5665).
+    fn action_follow(&mut self, _a: [i32; 3]) {
+        if let Some(Body::Follow(f)) = self.cur.map(|o| o.body) {
+            self.sim
+                .group_action_follow(&self.g, f.target, QueuePos::Last);
+        }
+    }
 
     fn action_guard(&mut self, _a: [i32; 4]) {
         if let Some(Body::Guard(gd)) = self.cur.map(|o| o.body) {
@@ -247,7 +267,15 @@ impl crate::groups::finish_insert_view::FinishInsertView for SimInsert<'_> {
         }
     }
 
-    fn action_spell(&mut self, _a: [i32; 5]) {}
+    /// Case 14 (`:146`): **`action_spell` takes no queue**. The craft goes in
+    /// at `QUEUE_NEW`, or in front for one that casts first, so it is given
+    /// over the inserted order and not behind it (item 5665).
+    fn action_spell(&mut self, _a: [i32; 5]) {
+        if let Some(Body::Cast(c)) = self.cur.map(|o| o.body) {
+            self.sim
+                .group_action_spell(&self.g, c.spell, c.target, c.at);
+        }
+    }
 
     /// Case 15 (`finish_insert@0070e620:146`), which no copy reaches: a
     /// route's is null ([`copy_order`], item 5663).
@@ -275,7 +303,17 @@ impl crate::groups::finish_insert_view::FinishInsertView for SimInsert<'_> {
         }
     }
 
-    fn action_garrison(&mut self, _a: [i32; 4]) {}
+    /// Case 26 (`:201`): `action_garrison(+8, +0xc, QUEUE_LAST, 0)`, the
+    /// copy's `search` dropped (item 5665).
+    fn action_garrison(&mut self, _a: [i32; 4]) {
+        let Some(Body::Garrison { building, .. }) = self.cur.map(|o| o.body) else {
+            return;
+        };
+        let bd = &self.sim.buildings[building];
+        if let Some(b) = self.sim.building_by_o(bd.owner, bd.index) {
+            self.sim.group_action_garrison(&self.g, b, QueuePos::Last);
+        }
+    }
 }
 
 /// `reversing@0092cf20` — "is this angular difference a turn-around?"

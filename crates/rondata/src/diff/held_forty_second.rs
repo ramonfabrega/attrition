@@ -129,7 +129,7 @@ pub(crate) const FORTY_SECOND_PAGES: [LobbyPage; 8] = [
 ];
 
 /// **What each lobby's human sends beside the fortieth's orders**, the term:
-/// rows 2048 and 2049 an insert whose copy ours loses, 2050 and 2051 one over
+/// rows 2048 and 2049 an insert whose copy ours lost to item 5665, 2050 and 2051 one over
 /// the orders ours gives again (but a route, lost on both sides: §265), 2052 and 2053 the purse's cheats, the second
 /// emptied before it is filled, and 2054 and 2055 the window's five and the
 /// shift click, each first on one. The shift click's `patrol` waits, for it is
@@ -192,7 +192,7 @@ pub(crate) const FORTY_SECOND_ROUND_LAST: i32 = SIXTEENTH_ROUND_LAST;
 /// `victory_type` and the lowest loser's `defeat_type`. A prediction,
 /// re-pinned where a rule moves the walk.
 pub(crate) const FORTY_SECOND_PREDICTED: [(i32, u8, u8, i32, i32); 8] = [
-    (-1, 0b0000_0000, 0b0000_0000, -1, -1),   // row 2048
+    (10_657, 0b1100_0000, 0b0011_1111, 1, 5), // row 2048
     (-1, 0b0000_0000, 0b0000_0000, -1, -1),   // row 2049
     (14_310, 0b1010_0000, 0b0101_1111, 1, 5), // row 2050
     (-1, 0b0000_0000, 0b0000_0000, -1, -1),   // row 2051
@@ -208,7 +208,14 @@ pub(crate) const FORTY_SECOND_PREDICTED: [(i32, u8, u8, i32, i32); 8] = [
 #[cfg(test)]
 const FORTY_SECOND_FALLS: [&[(usize, i32, i32)]; 8] = [
     // row 2048
-    &[],
+    &[
+        (0, 5, -1),
+        (1, 5, -1),
+        (2, 5, -1),
+        (3, 5, -1),
+        (4, 5, -1),
+        (5, 5, -1),
+    ],
     // row 2049
     &[],
     // row 2050
@@ -241,117 +248,128 @@ type Arms = &'static [(&'static str, &'static [(&'static str, usize)])];
 pub(crate) const FORTY_SECOND_ARMS: [Arms; 8] = [
     // row 2048
     &[
-        ("patrol", &[("a patrol given", 35)]),
-        ("form", &[("formed, the patrol kept", 34), ("formed", 1)]),
-        ("halt", &[("every order dropped", 35)]),
-        ("attack_ground", &[("the ground arm", 36)]),
-        ("alarm", &[("the bell", 5), ("the all-clear", 2)]),
-        ("recall", &[("the rally cleared", 7)]),
-        ("trade", &[("a route given", 2)]),
-        (
-            "launch_patrol",
-            &[("no plane ready", 28), ("a plane sent", 4)],
-        ),
-        ("flight", &[("no plane ready", 32)]),
-        ("treaty", &[("asked", 28)]),
-        ("tribute", &[("offered", 9)]),
-        ("accept", &[("committed", 27)]),
-        ("demand_tribute", &[("offered", 10)]),
-        ("clear_tributes", &[("the record cleared", 10)]),
-        ("clear_all", &[("the record cleared", 10)]),
-        ("propose_attack", &[("asked", 9)]),
-        (
-            "reject",
-            &[("withdrawn, code 0", 9), ("refused, code 2", 9)],
-        ),
-        ("declare", &[("war", 9)]),
-        ("chat_set", &[("a status changed", 38)]),
-        ("ping", &[("an ally's army sent", 36)]),
-        ("eject_all", &[("the garrison sent out", 6)]),
-        ("scramble", &[("a plane sent", 5)]),
-        ("stop_spell", &[("a cast stopped", 38)]),
-        (
-            "siege_attack",
-            &[("the siege attacks, the rest guards", 24)],
-        ),
-        (
-            "move_to at the head",
-            &[
-                ("a gather lost", 34),
-                ("a craft lost", 38),
-                ("a garrison lost", 35),
-                ("a follow lost", 17),
-            ],
-        ),
-        ("follow at the head", &[("the copy lost", 18)]),
-        ("guard at the head", &[("the copy behind it", 34)]),
-    ],
-    // row 2049
-    // `form`, `attack_ground`, `siege_attack`, `stop_spell` and the three `at
-    // the head` moved with item 5567, past the row's first parting (865): in
-    // ours slot 2 drops its grudge on the person on 6,016.
-    &[
-        ("patrol", &[("a patrol given", 35)]),
-        ("form", &[("formed, the patrol kept", 35)]),
-        ("halt", &[("every order dropped", 35)]),
-        (
-            "attack_ground",
-            &[("the ground arm", 15), ("nobody ordered", 6)],
-        ),
-        ("alarm", &[("the bell", 5), ("the all-clear", 2)]),
-        ("recall", &[("the rally cleared", 7)]),
+        ("patrol", &[("a patrol given", 14)]),
+        ("form", &[("formed, the patrol kept", 14)]),
+        ("halt", &[("every order dropped", 14)]),
+        ("attack_ground", &[("the ground arm", 15)]),
+        ("alarm", &[("the bell", 2), ("the all-clear", 1)]),
+        ("recall", &[("the rally cleared", 3)]),
         ("trade", &[("a route given", 1)]),
-        (
-            "launch_patrol",
-            &[("a plane sent", 4), ("no plane ready", 27)],
-        ),
-        ("flight", &[("no plane ready", 32)]),
-        ("treaty", &[("asked", 28)]),
-        ("tribute", &[("offered", 9)]),
-        ("accept", &[("committed", 27)]),
-        ("demand_tribute", &[("offered", 10)]),
-        ("clear_tributes", &[("the record cleared", 10)]),
-        ("clear_all", &[("the record cleared", 10)]),
-        ("propose_attack", &[("asked", 9)]),
+        ("launch_patrol", &[("no plane ready", 11)]),
+        ("flight", &[("no plane ready", 11)]),
+        ("treaty", &[("asked", 12)]),
+        ("tribute", &[("offered", 4)]),
+        ("accept", &[("committed", 10)]),
+        ("demand_tribute", &[("offered", 5)]),
+        ("clear_tributes", &[("the record cleared", 5)]),
+        ("clear_all", &[("the record cleared", 5)]),
+        ("propose_attack", &[("asked", 3)]),
         (
             "reject",
-            &[("withdrawn, code 0", 9), ("refused, code 2", 9)],
+            &[("withdrawn, code 0", 3), ("refused, code 2", 3)],
         ),
-        ("declare", &[("war", 9)]),
-        ("chat_set", &[("a status changed", 38)]),
-        ("ping", &[("an ally's army sent", 36)]),
-        ("eject_all", &[("the garrison sent out", 7)]),
-        ("scramble", &[("a plane sent", 3)]),
+        ("declare", &[("war", 4)]),
+        ("chat_set", &[("a status changed", 17)]),
+        ("ping", &[("an ally's army sent", 14)]),
+        (
+            "eject_all",
+            &[("the garrison sent out", 2), ("nobody inside", 1)],
+        ),
+        ("scramble", &[("no plane ready", 4)]),
         (
             "stop_spell",
-            &[("a cast stopped", 22), ("no cast stopped", 16)],
+            &[("a cast stopped", 1), ("no cast stopped", 15)],
         ),
         (
             "siege_attack",
             &[
-                ("the siege attacks, the rest guards", 6),
                 ("the whole group attacks", 2),
+                ("the siege attacks, the rest guards", 3),
             ],
         ),
         (
             "move_to at the head",
             &[
-                ("a gather lost", 22),
-                ("a craft lost", 22),
-                ("a garrison lost", 26),
-                ("a follow lost", 11),
-                ("nobody ordered", 19),
-                ("nothing to copy", 25),
-                ("the copy lost", 4),
+                ("a gather given again", 4),
+                ("a craft given again", 1),
+                ("nothing to copy", 18),
+                ("a garrison given again", 12),
+                ("nobody ordered", 16),
+                ("a follow given again", 4),
             ],
         ),
         (
             "follow at the head",
-            &[("the copy lost", 13), ("nobody ordered", 5)],
+            &[("nobody ordered", 3), ("the copy behind it", 4)],
         ),
         (
             "guard at the head",
-            &[("the copy behind it", 31), ("nobody ordered", 3)],
+            &[("nobody ordered", 8), ("the copy behind it", 5)],
+        ),
+    ],
+    // row 2049
+    // Measured with items 5567 and 5665 both in: past the row's first parting.
+    &[
+        ("patrol", &[("a patrol given", 35)]),
+        ("form", &[("formed, the patrol kept", 34), ("formed", 1)]),
+        ("halt", &[("every order dropped", 35)]),
+        (
+            "attack_ground",
+            &[("the ground arm", 8), ("nobody ordered", 13)],
+        ),
+        ("alarm", &[("the bell", 5), ("the all-clear", 2)]),
+        ("recall", &[("the rally cleared", 7)]),
+        ("trade", &[("a route given", 1)]),
+        ("launch_patrol", &[("no plane ready", 31)]),
+        ("flight", &[("no plane ready", 32)]),
+        ("treaty", &[("asked", 28)]),
+        ("tribute", &[("offered", 9)]),
+        ("accept", &[("committed", 27)]),
+        ("demand_tribute", &[("offered", 10)]),
+        ("clear_tributes", &[("the record cleared", 10)]),
+        ("clear_all", &[("the record cleared", 10)]),
+        ("propose_attack", &[("asked", 9)]),
+        (
+            "reject",
+            &[("withdrawn, code 0", 9), ("refused, code 2", 9)],
+        ),
+        ("declare", &[("war", 9)]),
+        ("chat_set", &[("a status changed", 38)]),
+        ("ping", &[("an ally's army sent", 36)]),
+        (
+            "eject_all",
+            &[("the garrison sent out", 6), ("nobody inside", 1)],
+        ),
+        ("scramble", &[("no plane ready", 3)]),
+        (
+            "stop_spell",
+            &[("a cast stopped", 10), ("no cast stopped", 28)],
+        ),
+        ("siege_attack", &[("the siege attacks, the rest guards", 8)]),
+        (
+            "move_to at the head",
+            &[
+                ("a gather given again", 16),
+                ("a craft given again", 9),
+                ("nothing to copy", 36),
+                ("nobody ordered", 34),
+                ("a garrison given again", 24),
+                ("a follow given again", 4),
+                ("the copy lost", 4),
+                ("the copy behind it", 2),
+            ],
+        ),
+        (
+            "follow at the head",
+            &[
+                ("nobody ordered", 14),
+                ("the copy lost", 2),
+                ("the copy behind it", 2),
+            ],
+        ),
+        (
+            "guard at the head",
+            &[("nobody ordered", 27), ("the copy behind it", 7)],
         ),
     ],
     // row 2050
@@ -621,11 +639,29 @@ pub(crate) const FORTY_SECOND_MLRS: [&[i32]; 8] = [
 ];
 
 /// The packages our stream does not act on, by kind, a row: at the mint the
-/// seven it does not map (`docs/RECGAME.md` §263.2), whole.
+/// seven it does not map (`docs/RECGAME.md` §263.2), whole. Item 5665: rows
+/// 2048's and 2049's, whose groups were read off a walk that lost the copies
+/// and hold nobody ours has left.
 #[cfg(test)]
 const FORTY_SECOND_SKIPS: [&[(&str, usize)]; 8] = [
-    &[],                                                           // row 2048
-    &[("move_to at the head", 10), ("follow at the head", 1)],     // row 2049
+    // row 2048
+    &[
+        ("launch_patrol", 4),
+        ("flight", 4),
+        ("scramble", 1),
+        ("move_to at the head", 1),
+        ("guard at the head", 3),
+    ],
+    // row 2049
+    &[
+        ("launch_patrol", 3),
+        ("flight", 4),
+        ("scramble", 1),
+        ("stop_spell", 1),
+        ("move_to at the head", 14),
+        ("follow at the head", 10),
+        ("guard at the head", 2),
+    ],
     &[],                                                           // row 2050
     &[],                                                           // row 2051
     &[("cheat_increase_buckets", 38), ("cheat_zero_buckets", 9)],  // row 2052
@@ -1993,7 +2029,17 @@ pub(crate) const FORTY_SECOND_SCORES: [Option<super::held_out::FirstScore>; 8] =
             ],
             over: None,
         },
-        moved: None,
+        // Item 5665: 865 -> 4,736, `units` alone, 54 of 10,658 states off from
+        // there; eleven lines whole to the close: an insert gives back the gather,
+        // the craft, the garrison and the follow (run2982; the next leaf run2986).
+        moved: Some(super::held_out::Score {
+            states: 10658,
+            agreed: [
+                10604, 10658, 10658, 10658, 10658, 10658, 10658, 10658, 10658, 10658, 10658, 10658,
+            ],
+            first: &[("units", (4736, Some(683550659), 2659132433))],
+            over: None,
+        }),
     }),
     // run2973: row 2049
     Some(super::held_out::FirstScore {
@@ -2018,7 +2064,28 @@ pub(crate) const FORTY_SECOND_SCORES: [Option<super::held_out::FirstScore>; 8] =
             ],
             over: None,
         },
-        moved: None,
+        // Item 5665: 865 -> 3,232, `units` and `groups`: the same (the next leaf
+        // run2987).
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [
+                3232, 3267, 24001, 10821, 3435, 3232, 3233, 3247, 3501, 14503, 3508, 3243,
+            ],
+            first: &[
+                ("units", (3232, Some(1263430382), 1911911324)),
+                ("builds", (3252, Some(3155034639), 1465974864)),
+                ("ammo", (3233, Some(4003793827), 4002876560)),
+                ("deaths", (3269, Some(677583452), 2702249467)),
+                ("groups", (3232, Some(1878926806), 3187156609)),
+                ("guys", (3233, Some(1764217102), 1811272038)),
+                ("leaders", (3238, Some(917592605), 3686816278)),
+                ("cities", (3501, Some(814320797), 881167518)),
+                ("items", (3566, Some(3035380062), 3006544218)),
+                ("goods", (3508, Some(3786168403), 3953416279)),
+                ("world", (3243, Some(3682902515), 447193187)),
+            ],
+            over: None,
+        }),
     }),
     // run2974: row 2050
     Some(super::held_out::FirstScore {
@@ -2713,7 +2780,7 @@ pub(crate) mod tests {
     /// arms [`the_forty_second_s_files_enter_each_kind_by_its_arm`] holds the
     /// files to: an order at the head over a leader with no order of the
     /// action bit is a `QUEUE_NEW`, and says nothing. Rows 2048 and 2049 go
-    /// over each of the four copies ours loses.
+    /// over each of the four copies item 5665 gives again.
     #[test]
     fn the_forty_second_s_inserts_have_a_copy_to_give() {
         for k in 0..4 {
@@ -2734,16 +2801,16 @@ pub(crate) mod tests {
             }
             let moves = FORTY_SECOND_ARMS[k].iter();
             let moves = moves.filter(|a| a.0 == "move_to at the head");
-            let lost: Vec<&str> = moves.flat_map(|a| a.1.iter().map(|x| x.0)).collect();
+            let given: Vec<&str> = moves.flat_map(|a| a.1.iter().map(|x| x.0)).collect();
             for copy in [
-                "a gather lost",
-                "a follow lost",
-                "a garrison lost",
-                "a craft lost",
+                "a gather given again",
+                "a follow given again",
+                "a garrison given again",
+                "a craft given again",
             ] {
                 assert!(
-                    lost.contains(&copy),
-                    "row {row}: {copy} is not among {lost:?}"
+                    given.contains(&copy),
+                    "row {row}: {copy} is not among {given:?}"
                 );
             }
         }

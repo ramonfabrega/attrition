@@ -362,8 +362,10 @@
 /// the eight: row 2050 (run2974) on 14311 with ours, as predicted, slots 5 and 7
 /// by the wonder; **row 2048 (run2972) on 10658, where ours, parted from 865, is
 /// over on no state**.
+/// Item 5665: (176, 177) -> (177, 177). Row 2048, parted on 4736 alone in
+/// `units`, is over on its tick, slots 6 and 7 the winners by the wonder.
 #[cfg(test)]
-pub(crate) const GAME_END: (usize, usize) = (176, 177);
+pub(crate) const GAME_END: (usize, usize) = (177, 177);
 
 /// How ours ends each closed row, run for run: `(run, won, defeated,
 /// victory_type, defeat_type)`, the two slot masks and the types of the
@@ -568,7 +570,7 @@ pub(crate) const ENDS: &[(usize, u8, u8, i32, i32)] = &[
     (2961, 31, 224, 1, 5),
     // 2026-12-25: the forty-second as found. The first is off the original's
     // tick.
-    (2972, 0, 0, -1, -1),
+    (2972, 192, 63, 1, 5),
     (2974, 160, 95, 1, 5),
 ];
 
