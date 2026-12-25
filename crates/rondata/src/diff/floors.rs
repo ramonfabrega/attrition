@@ -579,10 +579,12 @@ pub const MAPGEN: Mapgen = Mapgen {
 // reads the sweeps' source, beside `docs_guard.rs` and `no_float.rs`; and `sweep-lines` 17,471 ->
 // 17,685 (+214), a named rise: the port's function named in a comment beside each run of a sweep's
 // own writes, 163 runs, and `UNREAD`'s 22 marked (`docs/DECISIONS.md` entry 214).
+// Item 5623: `sweep-lines` 17,685 -> 17,778 (+93), a named rise: `sweep/leader_ally_mask.rs`, a new sweep that
+// seats the crate's own leaders and reads their `ally_mask` (`docs/LEADERS.md` §10.2).
 pub const STRUCTURE: [(&str, u64); 6] = [
     ("flat", 12),
     ("test-tails", 0),
-    ("sweep-lines", 17_685),
+    ("sweep-lines", 17_778),
     ("names", 15),
     ("fields", 22),
     ("largest", 3_757),

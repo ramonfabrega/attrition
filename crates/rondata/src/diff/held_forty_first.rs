@@ -174,16 +174,63 @@ pub(crate) const FORTY_FIRST_ROUND_LAST: i32 = SIXTEENTH_ROUND_LAST;
 /// **How ours ends each minted file**: the last frame (−1: not over on
 /// 24,000), the winners' and losers' slot masks, the lowest winner's
 /// `victory_type` and the lowest loser's `defeat_type`. A prediction,
-/// re-pinned where a rule moves the walk.
+/// re-pinned where a rule moves the walk: item 5623's ally sight took row 2040
+/// 12,335 -> 12,334, and row 2041 from no end to 16,060, slots 1, 3 and 7 the
+/// winners by the wonder, each the original's own last frame.
 pub(crate) const FORTY_FIRST_PREDICTED: [(i32, u8, u8, i32, i32); 8] = [
-    (12_335, 0b1100_0000, 0b0011_1111, 1, 5), // row 2040
-    (-1, 0b0000_0000, 0b0000_0000, -1, -1),   // row 2041
+    (12_334, 0b1100_0000, 0b0011_1111, 1, 5), // row 2040
+    (16_060, 0b1000_1010, 0b0111_0101, 1, 5), // row 2041
     (-1, 0b0000_0000, 0b0000_0000, -1, -1),   // row 2042, 11,957 to item 5631
     (15_373, 0b1100_0000, 0b0011_1111, 1, 5), // row 2043, 12,587 to item 5631
     (-1, 0b0000_0000, 0b0001_0000, -1, 0),    // row 2044
     (-1, 0b0000_0000, 0b0000_0000, -1, -1),   // row 2045
     (22_800, 0b0100_1001, 0b1011_0110, 0, 0), // row 2046
     (6_890, 0b0001_1111, 0b1110_0000, 1, 5),  // row 2047
+];
+
+/// **Each defeat of [`FORTY_FIRST_PREDICTED`]'s walks**, as `(slot,
+/// defeat_type, defeated_by)`, −1 for no captor (item 5623). **Ours' word**:
+/// no take prints a defeat's captor or type, and `FORTY_FIRST_PREDICTED` holds the lowest
+/// loser's type alone.
+#[cfg(test)]
+const FORTY_FIRST_FALLS: [&[(usize, i32, i32)]; 8] = [
+    // row 2040
+    &[
+        (0, 5, -1),
+        (1, 5, -1),
+        (2, 5, -1),
+        (3, 5, -1),
+        (4, 5, -1),
+        (5, 5, -1),
+    ],
+    // row 2041
+    &[(0, 5, -1), (2, 5, -1), (4, 5, -1), (5, 5, -1), (6, 5, -1)],
+    // row 2042
+    &[
+        (0, 5, -1),
+        (1, 5, -1),
+        (2, 5, -1),
+        (3, 5, -1),
+        (5, 5, -1),
+        (6, 5, -1),
+    ],
+    // row 2043
+    &[
+        (0, 5, -1),
+        (1, 5, -1),
+        (2, 5, -1),
+        (3, 5, -1),
+        (4, 5, -1),
+        (5, 5, -1),
+    ],
+    // row 2044
+    &[(4, 0, 6)],
+    // row 2045
+    &[],
+    // row 2046
+    &[(1, 0, 6), (2, 0, 0), (4, 0, 3), (5, 0, 6), (7, 0, 6)],
+    // row 2047
+    &[(5, 5, -1), (6, 5, -1), (7, 5, -1)],
 ];
 
 /// A file's kinds in the rule's order, each with the arms its packages enter
@@ -201,11 +248,8 @@ pub(crate) const FORTY_FIRST_ARMS: [Arms; 8] = [
         ("attack_ground", &[("the ground arm", 18)]),
         ("alarm", &[("the bell", 2), ("the all-clear", 1)]),
         ("recall", &[("the rally cleared", 3)]),
-        ("trade", &[("a route given", 1)]),
-        (
-            "launch_patrol",
-            &[("no plane ready", 10), ("a plane sent", 3)],
-        ),
+        ("trade", &[("nobody ordered", 1)]),
+        ("launch_patrol", &[("no plane ready", 13)]),
         ("flight", &[("no plane ready", 13)]),
         ("treaty", &[("asked", 14)]),
         ("tribute", &[("offered", 5)]),
@@ -222,49 +266,60 @@ pub(crate) const FORTY_FIRST_ARMS: [Arms; 8] = [
         ("chat_set", &[("a status changed", 19)]),
         ("ping", &[("an ally's army sent", 17)]),
         ("eject_all", &[("the garrison sent out", 3)]),
-        ("scramble", &[("a plane sent", 3)]),
+        ("scramble", &[("no plane ready", 3)]),
         ("stop_spell", &[("a cast stopped", 19)]),
-        (
-            "siege_attack",
-            &[("the siege walks up, the rest guards", 8)],
-        ),
+        ("siege_attack", &[("the siege attacks, the rest guards", 8)]),
     ],
     // row 2041
     &[
-        ("patrol", &[("a patrol given", 35)]),
-        ("form", &[("formed, the patrol kept", 33), ("formed", 2)]),
-        ("halt", &[("every order dropped", 35)]),
-        ("attack_ground", &[("the ground arm", 34)]),
-        ("alarm", &[("the bell", 5), ("the all-clear", 2)]),
-        ("recall", &[("the rally cleared", 7)]),
-        ("trade", &[("a route given", 9)]),
+        ("patrol", &[("a patrol given", 13), ("the air arm", 10)]),
+        (
+            "form",
+            &[
+                ("formed, the patrol kept", 13),
+                ("not formed", 8),
+                ("formed", 2),
+            ],
+        ),
+        ("halt", &[("every order dropped", 23)]),
+        (
+            "attack_ground",
+            &[
+                ("the ground arm", 18),
+                ("nobody ordered", 4),
+                ("the air arm", 1),
+            ],
+        ),
+        ("alarm", &[("the bell", 3), ("the all-clear", 2)]),
+        ("recall", &[("the rally cleared", 5)]),
+        ("trade", &[("a route given", 5)]),
         (
             "launch_patrol",
-            &[("no plane ready", 28), ("a plane sent", 4)],
+            &[("no plane ready", 16), ("a plane sent", 4)],
         ),
-        ("flight", &[("no plane ready", 28), ("a plane sent", 4)]),
-        ("treaty", &[("asked", 28)]),
-        ("tribute", &[("offered", 8)]),
-        ("accept", &[("committed", 27)]),
-        ("demand_tribute", &[("offered", 10)]),
-        ("clear_tributes", &[("the record cleared", 10)]),
-        ("clear_all", &[("the record cleared", 10)]),
-        ("propose_attack", &[("asked", 9)]),
+        ("flight", &[("no plane ready", 17), ("a plane sent", 3)]),
+        ("treaty", &[("asked", 19)]),
+        ("tribute", &[("offered", 6)]),
+        ("accept", &[("committed", 18)]),
+        ("demand_tribute", &[("offered", 7)]),
+        ("clear_tributes", &[("the record cleared", 7)]),
+        ("clear_all", &[("the record cleared", 7)]),
+        ("propose_attack", &[("asked", 6)]),
         (
             "reject",
-            &[("withdrawn, code 0", 9), ("refused, code 2", 9)],
+            &[("withdrawn, code 0", 6), ("refused, code 2", 6)],
         ),
-        ("declare", &[("war", 9), ("an alliance ended", 1)]),
-        ("chat_set", &[("a status changed", 38)]),
-        ("ping", &[("an ally's army sent", 36)]),
-        ("eject_all", &[("the garrison sent out", 5)]),
-        ("scramble", &[("a plane sent", 8)]),
-        ("stop_spell", &[("a cast stopped", 38)]),
+        ("declare", &[("war", 6), ("an alliance ended", 1)]),
+        ("chat_set", &[("a status changed", 26)]),
+        ("ping", &[("an ally's army sent", 23)]),
+        ("eject_all", &[("the garrison sent out", 3)]),
+        ("scramble", &[("a plane sent", 2), ("no plane ready", 4)]),
+        ("stop_spell", &[("a cast stopped", 25)]),
         (
             "siege_attack",
             &[
-                ("the siege attacks, the rest guards", 16),
-                ("the siege walks up, the rest guards", 1),
+                ("the whole group attacks", 2),
+                ("the siege attacks, the rest guards", 8),
             ],
         ),
     ],
@@ -504,10 +559,11 @@ pub(crate) const FORTY_FIRST_MLRS: [&[i32]; 8] = [
 ];
 
 /// The packages our stream cannot act on, by kind, a row: none at the mint,
-/// whose walk is the file's; a rule that moves a walk leaves some.
+/// whose walk is the file's; a rule that moves a walk leaves some (item 5623's,
+/// on row 2040).
 #[cfg(test)]
 const FORTY_FIRST_SKIPS: [&[(&str, usize)]; 8] = [
-    &[],
+    &[("launch_patrol", 5), ("flight", 5), ("scramble", 2)], // row 2040, item 5623
     &[],
     &[("trade", 2)], // row 2042, item 5631
     &[
@@ -1928,7 +1984,14 @@ pub(crate) const FORTY_FIRST_SCORES: [Option<super::held_out::FirstScore>; 8] = 
             ],
             over: None,
         },
-        moved: None,
+        // Item 5623: whole, 1,601 -> no parting, 12,335 states: the person's `ally_mask`
+        // 3 at the census of 1,600, ours 1 (run2962; `docs/LEADERS.md` §10.2).
+        moved: Some(super::held_out::Score {
+            states: 12335,
+            agreed: [12335; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run2955: row 2041
     Some(super::held_out::FirstScore {
@@ -1953,7 +2016,27 @@ pub(crate) const FORTY_FIRST_SCORES: [Option<super::held_out::FirstScore>; 8] = 
             ],
             over: None,
         },
-        moved: None,
+        // Item 5623: 1,601 -> 13,081, `units`, `ammo` and `guys`, the same gate; ours is
+        // over on the original's tick, 16,061.
+        moved: Some(super::held_out::Score {
+            states: 16061,
+            agreed: [
+                13081, 13088, 16061, 13544, 13526, 13089, 13081, 13088, 13088, 16061, 15578, 13083,
+            ],
+            first: &[
+                ("units", (13081, Some(6887052), 3335797210)),
+                ("builds", (13088, Some(2309793262), 3657147998)),
+                ("ammo", (13081, Some(3090774462), 4212039293)),
+                ("deaths", (13526, Some(1878600168), 745814353)),
+                ("groups", (13089, Some(1448746464), 2163875107)),
+                ("guys", (13081, Some(2088929162), 2032961974)),
+                ("leaders", (13088, Some(1289170562), 3486854585)),
+                ("cities", (13088, Some(1791538466), 1900852525)),
+                ("goods", (15578, Some(1670772978), 1519384797)),
+                ("world", (13083, Some(2492043842), 2486538818)),
+            ],
+            over: None,
+        }),
     }),
     // run2956: row 2042
     // Item 5631 (2026-12-25): under team style 7 a pair with no team-8 seat takes
@@ -2556,7 +2639,8 @@ pub(crate) mod tests {
 
     /// **Each minted file, played back in ours, ends as
     /// [`FORTY_FIRST_PREDICTED`] says**, by the game-end walk
-    /// ([`walk`](crate::diff::game_end::tests::walk)).
+    /// ([`walk`](crate::diff::game_end::tests::walk)), and each leader that falls
+    /// does as [`FORTY_FIRST_FALLS`] says.
     #[test]
     fn the_forty_first_s_files_end_in_ours_as_predicted() {
         let Some(inst) = crate::testenv::install() else {
@@ -2580,6 +2664,13 @@ pub(crate) mod tests {
                 wrong.push(format!(
                     "row {}: {got:?}, not {:?}",
                     FORTY_FIRST_ROWS[k], FORTY_FIRST_PREDICTED[k]
+                ));
+            }
+            println!("FALLS {k} &{:?},", e.fell);
+            if e.fell != FORTY_FIRST_FALLS[k] {
+                wrong.push(format!(
+                    "row {}: fell {:?}, not {:?}",
+                    FORTY_FIRST_ROWS[k], e.fell, FORTY_FIRST_FALLS[k]
                 ));
             }
         }
