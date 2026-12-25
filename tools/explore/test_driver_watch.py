@@ -6,13 +6,18 @@ assistant's message under the model `<synthetic>`, a `turn_duration` system
 record follows it, and a task's notification between two such errors is a
 user's record with a request on its way.
 """
+import contextlib
 import importlib.util
 import inspect
+import io
 import json
 import os
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -30,6 +35,8 @@ handover = watch.handover
 AT = 1796628101  # 2026-12-07T07:21:41Z
 ERROR = 'API Error: 529 Overloaded. This is a server-side issue, usually temporary — try again in a moment.'
 
+EXPIRED = 'Login expired · Run /login to sign in again, or re-authenticate your Anthropic profile'
+
 
 def said(kind, text, model='claude-fable-5-2', stamp='2026-12-07T07:21:41.349Z', side=False):
     message = {'role': kind, 'content': [{'type': 'text', 'text': text}]}
@@ -40,6 +47,11 @@ def said(kind, text, model='claude-fable-5-2', stamp='2026-12-07T07:21:41.349Z',
 
 def error(stamp='2026-12-07T07:21:41.349Z'):
     return said('assistant', ERROR, model='<synthetic>', stamp=stamp)
+
+
+def expired(stamp='2026-12-07T07:21:41.349Z'):
+    """The harness's words on 2026-12-24 at 05:15:57 −05:00, on e8e380a1."""
+    return said('assistant', EXPIRED, model='<synthetic>', stamp=stamp)
 
 
 def of_row(record, first):
@@ -58,6 +70,10 @@ TURN = {'type': 'system', 'subtype': 'turn_duration', 'timestamp': '2026-12-07T0
 OPENER = said('user', 'Opener: the pass (`steer`), off the drain.', stamp='2026-12-07T06:11:57.000Z')
 WORK = said('assistant', 'Waiting on the acts.', stamp='2026-12-07T07:14:28.000Z')
 STOPPED = [OPENER, WORK, error(), TURN]
+LOGGED_OUT = [OPENER, WORK, expired(), TURN]
+# What a person's `/login` writes: a caveat, the command, and its output.
+RENEWED = said('user', '<local-command-stdout>Login successful. Remote Control disconnected.</local-command-stdout>',
+               stamp='2026-12-07T16:03:53.137Z')
 
 
 def row(name='steer', tempo='idle', state='idle', ref='f36321f8', started='2026-12-07T06:11:57Z'):
@@ -215,6 +231,7 @@ class FakeHost:
         self.clock = AT + 700
         self.is_held, self.reap_code, self.after = held, reap_code, list(after)
         self.reaped, self.spawned, self.lines, self.followed, self.slept, self.left = [], [], [], [], 0, []
+        self.standing, self.notices = None, []
 
     def now(self):
         return self.clock
@@ -268,6 +285,18 @@ class FakeHost:
 
     def leave(self, ref):
         self.left.append(ref)
+
+    def marker(self):
+        return self.standing
+
+    def mark(self, at, ref):
+        self.standing = (at, ref)
+
+    def unmark(self):
+        self.standing = None
+
+    def notify(self, message):
+        self.notices.append(message)
 
     def log(self, line):
         self.lines.append(line)
@@ -337,6 +366,143 @@ class TheLoop(unittest.TestCase):
         host = FakeHost({'f36321f8': [(row(), STOPPED)]}, reap_code=1)
         self.assertEqual(watch.watch(host, 'f36321f8'), 1)
         self.assertEqual(host.spawned, [])
+
+
+class TheExpiredLogin(unittest.TestCase):
+    """2026-12-24, 05:15 to 14:04 −05:00: the login expired under every row
+    and nobody was told. A fresh row meets the same login, so none is
+    spawned; the user is told, once."""
+
+    def test_it_is_a_class_of_its_own_and_wakes_nothing(self):
+        self.assertIsNone(watch.stalled(LOGGED_OUT))
+        self.assertEqual(watch.expired(LOGGED_OUT), (EXPIRED, AT))
+        self.assertIsNone(watch.expired(STOPPED))
+        self.assertIsNone(watch.expired([OPENER, said('assistant', EXPIRED)]), 'the model\'s own words')
+        self.assertIsNone(watch.expired([OPENER, dict(expired(), isSidechain=True)]))
+        act, why = watch.verdict(row(), LOGGED_OUT, AT, AT + 90000, [])
+        self.assertEqual(act, 'expired')
+        self.assertIn(EXPIRED, why)
+        self.assertEqual(watch.verdict(row(), STOPPED, AT, AT + 700, [])[0], 'wake')
+
+    def test_a_task_s_notification_after_it_ends_nothing_and_a_login_or_an_answer_does(self):
+        notified = said('user', '<task-notification>done</task-notification>', stamp='2026-12-07T07:28:02.172Z')
+        self.assertEqual(watch.expired(LOGGED_OUT + [notified]), (EXPIRED, AT))
+        self.assertIsNone(watch.expired(LOGGED_OUT + [RENEWED]))
+        self.assertIsNone(watch.expired(LOGGED_OUT + [notified, said('assistant', 'On it.')]))
+
+    def test_it_is_told_once_across_polls_and_again_only_after_the_login_worked(self):
+        again = LOGGED_OUT + [said('user', 'a task ended', stamp='2026-12-07T07:28:02.172Z'),
+                              expired('2026-12-07T07:28:02.222Z')]
+        moved = again + [RENEWED, said('assistant', 'Carrying on.', stamp='2026-12-07T16:05:57.000Z')]
+        second = moved + [expired('2026-12-08T07:00:00.000Z')]
+        host = FakeHost({'f36321f8': [(row(), LOGGED_OUT), (row(), LOGGED_OUT), (row(tempo='active'), again),
+                                      (row(), again), (None, None)]})
+        self.assertEqual(watch.watch(host, 'f36321f8'), 0)
+        self.assertEqual((host.reaped, host.spawned), ([], []))
+        self.assertEqual(len(host.notices), 1)
+        self.assertIn('f36321f8', host.notices[0])
+        self.assertEqual(host.standing, (AT, 'f36321f8'))
+        self.assertEqual(len([line for line in host.lines if 'the user is told' in line]), 1)
+
+        # The next watcher finds the marker standing and does not repeat it.
+        late = FakeHost({'f36321f8': [(row(), again), (row(), moved), (None, None)]})
+        late.standing = host.standing
+        watch.watch(late, 'f36321f8')
+        self.assertEqual((late.notices, late.standing), ([], None))
+
+        # A marker nobody lifted does not swallow the next expiry.
+        stale = FakeHost({'f36321f8': [(row(), second), (None, None)]})
+        stale.standing = host.standing
+        watch.watch(stale, 'f36321f8')
+        self.assertEqual(len(stale.notices), 1)
+        self.assertGreater(stale.standing[0], AT)
+
+    def test_a_marker_that_cannot_be_written_does_not_repeat_the_notice(self):
+        host = FakeHost({'f36321f8': [(row(), LOGGED_OUT)] * 3 + [(None, None)]})
+
+        def full(at, ref):
+            raise OSError('No space left on device')
+        host.mark = full
+        self.assertEqual(watch.watch(host, 'f36321f8'), 0)
+        self.assertEqual(len(host.notices), 1)
+        self.assertTrue(any('No space left' in line for line in host.lines))
+
+    def test_check_says_so_and_tells_nobody(self):
+        host = FakeHost({'f36321f8': [(row(), LOGGED_OUT)]})
+        out = io.StringIO()
+        with patch.object(watch, 'Host', lambda: host), contextlib.redirect_stdout(out):
+            self.assertEqual(watch.main(['check', 'f36321f8']), 0)
+        self.assertIn('f36321f8: expired: ', out.getvalue())
+        self.assertIn(EXPIRED, out.getvalue())
+        self.assertEqual((host.notices, host.standing), ([], None))
+
+
+class TheNotice(unittest.TestCase):
+    """The real `Host`, its files in a directory of the test's and
+    `osascript` never run."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.d = Path(tmp.name)
+        for name, value in (('MARKER', str(self.d / 'login-expired')), ('HOOK', str(self.d / 'notify-cmd')),
+                            ('STATE', str(self.d / 'watch'))):
+            patcher = patch.object(watch, name, value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        self.host, self.lines, self.ran = watch.Host(), [], []
+        self.host.log = self.lines.append
+        real = subprocess.run
+
+        def run(argv, **kw):
+            self.ran.append((argv, kw))
+            return subprocess.CompletedProcess(argv, 0) if argv[0] == 'osascript' else real(argv, **kw)
+        patcher = patch.object(watch.subprocess, 'run', run)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_the_marker_holds_the_time_and_the_row_and_status_reads_it(self):
+        def status():
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                self.assertEqual(watch.main(['status']), 0)
+            return out.getvalue()
+        self.assertEqual((self.host.marker(), status()), (None, ''))
+        self.host.mark(AT, 'f36321f8')
+        self.assertEqual(self.host.marker(), (AT, 'f36321f8'))
+        self.assertIn('f36321f8', status())
+        self.assertIn('login expired', status())
+        self.host.unmark()
+        self.host.unmark()
+        self.assertEqual((self.host.marker(), status()), (None, ''))
+        Path(watch.MARKER).write_text('garbage')
+        self.assertIsNone(self.host.marker())
+
+    def test_with_no_hook_only_the_local_notification_is_posted_and_nothing_is_logged(self):
+        self.host.notify('say "it" & more')
+        (argv, kw), = self.ran
+        self.assertEqual((argv[0], argv[-1]), ('osascript', 'say "it" & more'))
+        self.assertNotIn('say', ' '.join(argv[1:-1]), 'the message is an argument, never script text')
+        self.assertTrue(kw['timeout'])
+        self.assertEqual(self.lines, [])
+
+    def test_the_hook_is_given_the_message_as_its_last_argument_unread_by_a_shell(self):
+        out = self.d / 'told'
+        code = 'import sys; open(sys.argv[1], "w").write(repr(sys.argv[2:]))'
+        Path(watch.HOOK).write_text(f"{sys.executable} -c '{code}' {out}\n")
+        self.host.notify('a $(touch x); "b"')
+        self.assertEqual(out.read_text(), repr(['a $(touch x); "b"']))
+        self.assertEqual(self.lines, [])
+
+    def test_a_hook_that_fails_hangs_or_cannot_be_read_is_logged_and_never_raised(self):
+        for hook, said_of_it in (('/usr/bin/false', 'exited 1'), ('/no/such/command', 'No such file'),
+                                 ("an 'unclosed quote", 'quotation'), ('/bin/sh -c "sleep 20"', 'timed out')):
+            Path(watch.HOOK).write_text(hook + '\n')
+            del self.lines[:]
+            with patch.object(watch, 'NOTIFY_S', 0.3 if 'sleep' in hook else 20):
+                self.host.notify('m')
+            self.assertEqual(len(self.lines), 1, hook)
+            self.assertIn(said_of_it, self.lines[0])
 
 
 class TheHandover(unittest.TestCase):

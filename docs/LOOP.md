@@ -43,6 +43,9 @@ exists in the tree, and a handover is a spawn and a reap**:
   prompted in its old conversation. A row born any other way than
   `handover.py to` runs `python3 tools/driver_watch.py start`; a row the
   watcher spawned reads `driver_watch.py notes <the old transcript>` first.
+  A turn that ends on `Login expired` is told, never respawned: the marker
+  `~/Library/Caches/attrition/login-expired`, one macOS notification, and
+  the user's own command in `notify-cmd` beside it, when he has written one.
 
 **`tools/gate_run.sh` asks before every gate, and its refusals are rules**:
 exit 91, `--scope last` on a base that is no ancestor (DECISIONS 168 §5);
