@@ -1,0 +1,50 @@
+# queue-site.drive (the pass of 2026-12-24, evening, docs/CLIENT_INPUT.md
+# §140, §141): the tranche of that day drew the queue's column (item 5617)
+# and a building site's progress button (item 5618), and 18 of the pass's 19
+# stills came out the last pass's to the byte: the harness lobby's person
+# queues nothing and builds nothing. The lobby to Start; a click on the
+# Library and on its first open research (the cell at (63, 974)), which the
+# column shows; a click on the capital and V, which queues a Citizen the
+# column does not show (a unit type the seat has, §118.6); a click on the
+# ground, so the column stands with nothing selected; then first.drive's
+# placement (a Citizen, the build page, its first cell, a spot), the site
+# once the Citizen is at work, and a click on the site for its own panel. A
+# still after each.
+#
+#   client --install <install> --lobby --frame 1 --no-audio --logs <empty dir> \
+#       --saves <dir> --drive tools/drives/queue-site.drive --drive-out <dir>
+click left 400 975
+focus on
+enter
+tick 1000
+click left 839 313
+tick 2
+click left 63 974
+tick 98
+where
+still 01-library-research
+click left 960 437
+tick 100
+key v
+tick 200
+still 02-capital-queued
+click left 1300 800
+tick 2
+still 03-column
+tick 2098
+click left 681 507
+where
+still 04-citizen
+click left 33 976
+click left 33 976
+move 1100 620
+tick 100
+click left 1100 620
+tick 100
+still 05-placed
+tick 4000
+still 06-site
+click left 1100 620
+tick 2
+where
+still 07-site-selected
