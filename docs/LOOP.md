@@ -627,10 +627,9 @@ past its trigger (`a_battery_past_its_trigger_has_its_successor_in_the_queue`).
   (DECISIONS 210 §5: the lane holds the commit a strike cites, and the
   booking's `book.py` runs the ledger's test). **A row the original was
   never run on is run before its item is seated, by whoever mints it**
-  (DECISIONS 212 §3). **A lane that strikes a
-  row runs `python3 tools/ledger.py --write-count` and never words the
-  count by hand** (DECISIONS 211 §5); on a conflict in the sentence it
-  takes either side and runs it again on the merged tree. **An item that names the ledger's section holds
+  (DECISIONS 212 §3). **The ledger states
+  no open count and a lane that strikes a row writes none** (the pass of
+  2026-12-25): `ledger.py --count` prints it. **An item that names the ledger's section holds
   those rows** (DECISIONS 202 §3): every other row lane's brief says
   whose they are, and a row whose site is an open row's leaf is that
   row's item's. **With the ledger empty it takes a score that stands
@@ -803,7 +802,7 @@ marked rows, rules what the tranche's journals and its own record raise,
 strikes on its ledger each ratified row the tranche built (a grep of each
 open row's site on the tip, DECISIONS 163 §5, 165 §3: `python3
 tools/ledger.py` lists the open rows, `tools/brief.py` puts them on a row
-lane's desk, and a test holds the ledger's stated count to them), builds
+lane's desk, and `--count` says how many), builds
 the loop's tools and guards, and rewrites the queue and the loop's own
 clauses in this file: one commit a person can revert. **A pass that may
 meet a line starts its machine work first and leaves `STATE.md` in its

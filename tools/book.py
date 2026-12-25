@@ -89,11 +89,11 @@ also holds:
   `Mapgen:`, `Endpoint`, `Play:`, and `Hud:` by its clauses' prefixes).
 
 **And the readings' ledger's own test** (the pass of 2026-12-22, third).
-Book 5525 struck a row of the ledger and reworded its count's sentence, and
+Book 5525 struck a row of the ledger and reworded the count it then stated, and
 its gate went red at the offline step (`2babc5ad8`, mended by hand). So where
 the ledger moved since the last booking, committed or not, the tree's
-`test_ledger.py` runs on the tree's ledger, and its red refuses; where the
-count alone is stale it names `ledger.py --write-count`, which writes it.
+`test_ledger.py` runs on the tree's ledger, and its red refuses: an open count
+written back into the file is one (the pass of 2026-12-25).
 
 **And a fold's list** (the same pass). Folding a battery onto the headline
 owes a pin in `diff/handlers.rs` that nothing asked for (gate-5539 red). A
@@ -1438,10 +1438,8 @@ def ledger_refusals(tree):
     said = [line for line in got.stderr.splitlines() if line.strip()]
     names = [line for line in said if line.startswith(('FAIL: ', 'ERROR: '))]
     why = [line for line in said if re.match(r'[\w.]*(?:Error|Exception)\b', line)] or said[-1:]
-    stale = any(re.match(r'AssertionError: \d+ != \d+', line) for line in why)
     return [f'{doc}{tree.where()} moved since {tree.base()[:9]} and its own test is red ({test}, the gate\'s offline '
-            f'step): {"; ".join(names)}: {"; ".join(why)}'
-            + ('. The count is stale: run `python3 tools/ledger.py --write-count`' if stale else '')]
+            f'step): {"; ".join(names)}: {"; ".join(why)}']
 
 
 # ---- a fold's list (the same pass) ----
