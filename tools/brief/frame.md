@@ -23,8 +23,9 @@ domain first** (1267): `RON_DEBUG_UNIT` (1846), or a packet's
 
 **Code is not fenced** (DECISIONS 55): touch what your word needs;
 other words sit in the lanes below; a build that touches theirs:
-one line to me. **Grep the integration branch, `docs/AI.md` and the
-journals for a function before building it** (1601). **Your
+one line to me. **Grep the integration branch, `docs/AI.md`, the
+journals and `crates/sim/{src,tests}/sweep` for a function before
+you read, run or build it** (1601, 5660, 5665). **Your
 lane gate carries every lobby's `first_parting`** (1910, 2000). **A Bash
 line is plain syntax bash and zsh both read, never
 `${(f)…}`: another stops you at a prompt** (5630).
@@ -43,7 +44,7 @@ line is plain syntax bash and zsh both read, never
    `RON_DEBUG_ARMIES` (2610); **index-0 sites in different callers:
    theirs' first** (2847).
 3. **Every instance of the parting event on disk** (1058), **each value
-   the booking names grepped in the dump** (737); **two
+   booked grepped in the dump** (737); **two
    destinations: both sides' `RON_DEBUG_UNIT`, the unit's firsts**
    (1622); **a birth: `births.py`, `RON_DEBUG_BUILDS` over the word's
    two frames** (1674, 2319);
@@ -100,7 +101,7 @@ line is plain syntax bash and zsh both read, never
   overlap a line, headers trimmed by pattern (1032).
 - **A premise that names a callee's tail cites the caller's branch**
   (933), every entry to the call's block (995), the event each arm needs
-  (879); a `SEAM` the listing can decide cites its branch first (910,
+  (879); a `SEAM` the listing decides cites its branch (910,
   964).
 - **A predicate refusing on one side against the reading: `--watch`
   its fields over the caller's call on a packet** (2867; a field is
@@ -128,17 +129,16 @@ line is plain syntax bash and zsh both read, never
   `samegame.py`, 250 after (799), **from the last dumped block over a
   near gap** (3155); a `check:` wraps its count in `(… ||
   true)` (1080); a measurement names its instrument (881);
-  **`--end-frame` is the game's last frame if the window reaches it**
+  **`--end-frame`: the game's last frame if the window reaches it**
   (1529); a self-ending lobby: `--allow-early-end` (1551); **a word at
   a lobby's last frame: the long's closing block first** (3086).
 - **`cover=1` runs on the click-free pool** (3429); `@` lines run on
-  your tree's DLL (936); a new pair names its `GAME INFO` line (979, 992).
+  your tree's DLL (936); a new pair: its `GAME INFO` line (979, 992).
 - **Launch through `viadriver.sh golden_capture.sh`, never your shell:
   it refuses a `Background` launch** (3334); **wait with
-  `tools/gamelog/waitrun.sh <viadriver log>`** — the launcher's `log:`
-  file, not your redirect (2449), backgrounded, **the Bash tool's
-  `timeout: 3600000`, never a `timeout` command** (1672, 2599); end the
-  turn; minutes waited on another lane: the journal; **a windowed
+  `waitrun.sh <viadriver log>`** — the launcher's `log:`, not your
+  redirect (2449) — as `CLAUDE.md` says (1672, 2599); end the
+  turn; minutes waited on a lane: the journal; **a windowed
   capture is filed by `filerun.py <run> <tag>`** (2933).
 - **The pool picks the lane** (1568, 1569): never set
   `RON_CAPTURE_LANE`; a traceback with no receipt is a dead take (1503).
@@ -491,6 +491,9 @@ line is plain syntax bash and zsh both read, never
   rounding (§1).
 - **The pins are yours** (`INPUT_*`, the script's constants,
   `*_WALKED`); the queue's `Recording:` line is mine.
+- **`client` has no library target**: its tests run by `zsh
+  tools/check.sh test -p client --bins <filter>`, and `--lib` exits 101
+  having run none (5663).
 - **Your gate is scoped**, the line under Landing; **a branch that
   touches `crates/sim` (the `command` door) says so in its done line and
   keeps it** (`--lane --tests … --no-widen`), never `--lane --whole`:
@@ -504,10 +507,11 @@ line is plain syntax bash and zsh both read, never
   `tools/mutate.py`**, clean and committed (784, 907, 1391).
 - **A mutation is scored by the exit code and the failed tests' names**,
   `git diff --stat` non-empty first, **and means what it is for** (918,
-  1018); a built mechanism's test fails without it; one no walk holds
-  names its arm.
-- **A re-pin's tests run green before a mutation is scored** (1083):
-  `Pins::hold()` and the `pin*!` macros show each moved pin, `repin.py
+  1018); one no walk holds names its arm.
+- **A build two rules wide is scored after each; a refusal two gates
+  give is one test, on what the refusing path does not write** (5641).
+- **A re-pin's tests are green before a mutation is scored** (1083):
+  `Pins::hold()` and `pin*!` show each moved pin, `repin.py
   <log> --write` rewrites them (1349, 1411); "stands from N" is the
   window's first block or the gap's; **a new record kind in a window
   runs the `coverage` tests** (1601).
@@ -522,7 +526,7 @@ line is plain syntax bash and zsh both read, never
   (1864); **a new window names its `GROUND_INEXACT` row first** (1715);
   **an off-switch is diffed against the base before its off run is
   read** (3680).
-- **A divergence you introduce is built or named a regression, never
+- **A divergence of yours is built or named a regression, never
   parked** (864).
 - **A command the worktree guard refuses runs from
   `${CLAUDE_JOB_DIR:?}/tmp/`** (5578), no `timeout` (1537), a pool script guards
@@ -531,10 +535,9 @@ line is plain syntax bash and zsh both read, never
 
 ## landing-word
 
-- **The word moves with its value diff beside it**: the record, the
-  field and both sides' values on the word's frame, or the frame the
-  state first parted, walked back; the constant re-pinned, its delta in
-  its comment, its block in its widening, its window in the coverage
+- **The word moves with its value diff beside it**, on the word's
+  frame or the one the state first parted on; the constant re-pinned,
+  its delta commented, its block in its widening, its window in the coverage
   driver's slice (1959).
 - **At a trace's end, `runwiring.py runNNN` says what the word owes**
   (1729); a `Pair`'s word and a golden `WANT_CH*` list are consts
@@ -552,7 +555,8 @@ line is plain syntax bash and zsh both read, never
 - **`python3 tools/ctx.py` after the first act**: past 200 k, no build
   begun: land the first act, end done (134 §9).
 - **Documents by the file tool, not a backgrounded `&&` (1781);
-  commit, `zsh tools/guard.sh --pregate` green, gate; no suite (2409,
+  commit, `zsh tools/guard.sh --pregate` green (no `RON_INSTALL`: it
+  runs nothing) (5567), gate; no suite (2409,
   2415).** Parks: your journal (1812). The gate: `python3
   tools/release_gate.py ~/code/fun/attrition/game --test-threads 4
   --lane --item {item} --tests {tests}{widen}` (1567, 1623, 3313), to a
