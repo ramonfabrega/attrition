@@ -20477,7 +20477,7 @@ Ours had that block alone, so a finished Statue waited for its owner's next tech
 
 **What backs it.** Diff-backed: every line of run2966 on 22,361 to 22,556 (`row_2045_s_statue_takes_its_owner_s_upgrades_on_run2966_s_ranges`)
 and of run2967 on 4,416 to 4,668 (`row_2046_s_statue_takes_its_owner_s_upgrades_on_run2967_s_ranges`): both halves of the domain test, the
-upgrades gained, their order and draws, and the types this owner was *not* given. Reading alone, with the unit test
+upgrades gained, their order and draws, and the types this owner was *not* given. With `has_tech` not asked, row 2046's window parts. Reading alone, with the unit test
 `a_finished_statue_of_liberty_takes_the_upgrades_its_owner_s_techs_open`: the loose `type_eligible`, on a type already marked obsolete.
 
 **Not established.**
