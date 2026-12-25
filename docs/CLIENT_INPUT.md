@@ -15292,7 +15292,8 @@ Ours skips those packages (`rondata/src/input.rs`, `Command::SpeedUp`), so it go
 
 `IFaceSelected::update_progress@00824d20` lays one button at (139, 37) open and (38, 125) closed. A queue's is §140.1's and a
 site's §140.6's. Run here: `update_visibility@008277c0` whole, then `IFaceButton::on_redraw@007fc730` on the button. **Built: the
-builder's alone (§145.1). The other three are run and not built.**
+builder's (§145.1, item 5638), a unit's at a cast and the column's click (§145.3, §145.4, item 5643). The city's (§145.2) is run and
+not built.**
 
 ### 145.1 Under a builder the site's button has no hit bar (built)
 
@@ -15313,7 +15314,7 @@ frame alone under builders 11 and 26. Ours: `frame::buttons::laid`, `health` `No
   then times `(TURK_ASSIMILATE + 100) / 100` for the Turks, over `ASSIMILATION_TIMER`. Nothing clamps it. Run: 0, 500 and 1,900
   frames give 0, 0.25 and 0.95; 300 for a founder 0.6; 2,600 gives 1.3. `Sim::assimilation_tick` holds the same terms.
 
-### 145.3 A unit at a cast (run, not built)
+### 145.3 A unit at a cast (built, item 5643)
 
 - **Who**: a lone unit whose head order is a cast (`OrderIndex` 0xe), its `unit_masks & 1` clear. **Any cast, not a pack or an unpack
   alone.** The pass's reader found four casters with no button: they are decoys at a cast of `0x28a`, and with that bit cleared
@@ -15332,23 +15333,28 @@ frame alone under builders 11 and 26. Ours: `frame::buttons::laid`, `health` `No
   spell's is its own name. One reading.
 - **The press** is `Options::exec(OPTION_QUEUE, 0, 0)`: the unit's `group` and `stop_spell` (`0x1d`), `00010166001d`,
   `00010175001d` and `000101ba001d`. `Event::StopSpell` mints the pair already, so `input::MINTS` does not grow.
+- **Ours**: `frame::buttons` (`cast`, `worn`, `cast_progress`, `Act::Cast`), whose cell is `OPTION_QUEUE` with no slot; the seat's
+  own unit alone. A spell's own name is `craftrules.xml`'s. Held by `a_caster_s_button_stands_and_stops_the_spell`: the table's three
+  types, spells and clocks posed on a unit of run1164's, under either bar.
 
-### 145.4 A column click on one of several selected (run, not built)
+### 145.4 A column click on one of several selected (built, item 5643)
 
 §141.2's click pans to `GroupData::get_loc@0070e030` of the selection, a group of buildings' first, and not to the button's own
-building. Where the building was not selected already the click has made it the only one, and the two are one.
+building. Where the building was not selected already the click has made it the only one, and the two are one. Ours: `column_click`
+pans to the selection's first; held by `a_click_on_the_column_in_a_group_pans_to_its_first`, two of the seat's buildings.
 
 ### 145.5 Coverage
 
 **Diff-backed**: nothing; no dump prints a button. **Run in the original**: §145.1's quads; the rows, percents, quads and presses of
-§145.2 and §145.3; §145.4's two callees. **Of the drawn areas the count stands at 27 of 31**: §145.2 and §145.3 are two of the four.
+§145.2 and §145.3; §145.4's two callees. **Of the drawn areas the count stands at 28 of 31**: §145.3 is drawn, and §145.2 is one of the three left.
 
 **What is not established**:
 
 - **An unassimilated city was posed by a poke**, of the capital's byte and of its option list. No packet holds a real one.
 - The texture and the source rectangle of each quad: the rig answers the texture's lookup, so the cells are `on_redraw`'s by reading.
 - The line of a cast that is neither a pack nor an unpack, and its percent where `JOB_TIME` is 0.
-- A caster of another leader's, whose arm asks `GroupData::member` as well.
+- A caster of another leader's, whose arm asks `GroupData::member` as well; ours lays none.
+- A merchant's `say_name`, which is not its type's `display_name`: ours writes the type's, as the panel's title does.
 
 ## 146. Reserved for the next item on the client track
 
