@@ -55785,3 +55785,12 @@ The pass's ranges take for the row's first parting (`docs/LOOP.md`, act 9; `docs
 - In place, `~/ron-golden/run2967/map-17/`: `gamelog_p.txt`, 5,073 bytes, SHA-256 `2cbfb6ce54a1f5f74c9d8130f866467df3e17fd3a727516e9c5d36b2cbee48f4`; `rontrace.ranges`, 557,781,608 bytes in 1 piece(s); `rontrace.log`, 50,256,288 bytes.
 
 **What it holds**: the leaf of `units`, `builds`, `guys` and `leaders` on 4,418. **Printed** (`print_ranges`, states 4,415 to 4,419): 4,417 agrees; on 4,418 `who` 6's records 41 and 42 are type 305 in ours, 306 in the original, each with an object inside (`inside_down` 38 and 39) that ours lacks; its record 61 is type 299 in ours, 301 in the original. `leaders` record 6 parts on `tech` (byte 37, ours 0x08, the original 0x7f), and `builds` 2011 and 2018 hold two queue entries in ours, one in the original.
+
+## run2969 — the forty-first, row 2043: every line's ranges from 1,429, to 1,683, fast (2026-12-24, the driver)
+
+The driver's ranges take for the row's next leaf, on lane 5630's report, before it landed. The file: `~/ron-golden/recordings/item5622-row2043-24000.rcx`, 68,036 bytes, SHA-256 `281b75b7e624567294e347d4b6d89c87829f454e252c4b4dad797ab9aed3f6d4`. The take: by `tools/pass_takes.sh`, on the pool, `--end-frame 1683`, the defines `RON_CHECKSUMS`, `RON_RANGES`, `RNG_MASK=0xfff`, `RNG_FROM=1429`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 23:26:24 −05:00, exited 23:27:01 (36 s launch to exit, 46.3 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 1,684 frames, last frame 1,683, `ended_early` false. Map 12. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- **Against its file's other takes** (`takes_agree.py --of`): against run2957, 1684 frames shared, to 1682: agree on every one; against run2964, 251 frames shared, to 249: agree on every one.
+- In place, `~/ron-golden/run2969/map-12/`: `gamelog_p.txt`, 5,071 bytes, SHA-256 `4adf0789185fc91e3ca386fc98e9ff040f022acb2a7aaa143392e796ce40a33a`; `rontrace.ranges`, 525,650,840 bytes in 1 piece(s); `rontrace.log`, 29,777,472 bytes.
+
+**What it holds**: the leaf, for item 5641. **Printed** (`leaf_moves.py --run` on item 5630's build, states 1,431 to 1,433): 1,432 agrees; on 1,433 leaders 5 and 1 have made peace in the original alone (`made_peace` 1,432 on both, `diplos` 1 each way), leader 0, 1's teammate, holds it with 5 too, and `who` 5's unit 14 leaves its flag 8.
