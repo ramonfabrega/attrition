@@ -3056,6 +3056,104 @@ mod tests {
         assert!(parted.is_empty(), "{}", parted.join("\n"));
     }
 
+    /// `WallData::build_masks` (`+0x60`) of `who`'s building `o` as the
+    /// `builds` line of the checksum hands it over.
+    fn masks_in_the_line(sim: &sim::Sim, who: u8, o: i16) -> u16 {
+        let mut owner = None;
+        for r in &sim.checksum_builds(&|_| 0).ranges {
+            match r.field {
+                "who..y_internal" => owner = Some(r.bytes[0]),
+                "job_counter..demolition" if r.record == o && owner == Some(who) => {
+                    return u16::from_le_bytes([r.bytes[0x18], r.bytes[0x19]]);
+                }
+                _ => {}
+            }
+        }
+        panic!("{who}/{o} is not in the line");
+    }
+
+    /// **The mark is `0x4` of the checksum's word** (item 5661,
+    /// `docs/GROUPS.md` §10.1): run2319's University 7/2007, which has no
+    /// attack, reads 0x1000, 0x1004 once told 5/69, and 0x1004 still after
+    /// a stop and after 70 frames (`capture_mark.py`, `capture_univ.out`).
+    #[test]
+    fn a_marked_university_prints_its_mark_and_keeps_it() {
+        let Some(mut built) = row_40_at_5137() else {
+            return;
+        };
+        let word = |b: &Built| masks_in_the_line(&b.sim, 7, 2007);
+        let mut seen = vec![word(&built)];
+        assert_eq!(group_attack(&mut built, 7, &[2007], 69, 5, 0, 2), 1);
+        seen.push(word(&built));
+        group_halt(&mut built, 7, &[2007]);
+        seen.push(word(&built));
+        for _ in 0..70 {
+            built.sim.command().tick();
+        }
+        seen.push(word(&built));
+        assert_eq!(seen, [0x1000, 0x1004, 0x1004, 0x1004], "{seen:#x?}");
+    }
+
+    /// **A captured building carries the bit and not the target, and its
+    /// first shot comes 32 frames late** (item 5661, `docs/GROUPS.md`
+    /// §10.1). Each line is the original's: `Build::swap_team@00628210`
+    /// whole on run2319's packet, then `Build::process@0061edf0` a frame
+    /// (`capture_mark.py`; `capture_fort.out`, `capture_tower.out`): the
+    /// copy's number, its word and its target at the hand-over, the first
+    /// frame its word reads without `0x4`, and the frame of its first shot.
+    #[test]
+    fn a_marked_building_taken_fires_a_phase_later_than_an_unmarked_one() {
+        use sim::combat::Obj;
+        let Some(base) = row_40_at_5137() else {
+            return;
+        };
+        // `(building, taken by, told, the original's)`.
+        let table = [
+            (2038, 4, None, "4/2044 0x5000 None +0 +19"),
+            (2038, 4, Some((5, 69)), "4/2044 0x5004 None +19 +51"),
+            (2034, 5, None, "5/2058 0x5000 None +0 +69"),
+            (2034, 5, Some((4, 62)), "5/2058 0x5004 None +69 +101"),
+        ];
+        let mut parted = Vec::new();
+        for (o, to, told, theirs) in table {
+            let mut built = base.clone();
+            for (a, b) in [(7, 4), (7, 5), (4, 5)] {
+                built.sim.setup().set_diplo(a, b, 0);
+                built.sim.setup().set_diplo(b, a, 0);
+            }
+            if let Some((whom, ox)) = told {
+                assert_eq!(group_attack(&mut built, 7, &[o], ox, whom, 0, 2), 1);
+            }
+            let b = built.sim.building_by_o(7, o).expect("the building");
+            let n = built.sim.swap_team(b, to).expect("the copy");
+            let at = built.sim.buildings[n].index;
+            let taken = masks_in_the_line(&built.sim, to, at);
+            let target = built.sim.buildings[n].target;
+            let (mut clear, mut shot) = (None, None);
+            for k in 0..110 {
+                built.sim.command().tick();
+                if clear.is_none() && masks_in_the_line(&built.sim, to, at) & 0x4 == 0 {
+                    clear = Some(k);
+                }
+                let mut rounds = built.sim.combat.projectiles.iter();
+                if rounds.any(|p| p.shooter == Obj::Building(n)) {
+                    shot = Some(k);
+                    break;
+                }
+            }
+            let frame = |k: Option<i32>| k.map_or("never".into(), |k| format!("+{k}"));
+            let ours = format!(
+                "{to}/{at} {taken:#x} {target:?} {} {}",
+                frame(clear),
+                frame(shot)
+            );
+            if ours != theirs {
+                parted.push(format!("7/{o} told {told:?}: ours {ours}, theirs {theirs}"));
+            }
+        }
+        assert!(parted.is_empty(), "{}", parted.join("\n"));
+    }
+
     /// **Nobody of the group is filtered, and a closed target leaves the
     /// group pushed** (item 5653, `docs/GROUPS.md` §10.1): a building with
     /// no attack takes the mark beside one that has it, on every `queued`
