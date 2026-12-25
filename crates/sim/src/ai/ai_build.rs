@@ -37,7 +37,8 @@
 //! - `LeaderData::city_num` / `village_num`: the census does not keep them —
 //!   the leader's live city count, and 0.
 //! - `world+0x34`, the landmass count the docks read: 1.
-//! - the leader's known oil patches: none, so `oil_ok` is never true.
+//! - ~~the leader's known oil patches: none, so `oil_ok` is never true.~~
+//!   Read since item 1505 (`Leader::oil_patches`), by the city in slot 0.
 //! - ~~`GoodTypeData::largest_gather` (+0x2ec): 0.~~ Computed since item
 //!   1451 ([`crate::world::largest_gather`]): 1 on the shipped table.
 //! - the wonder bookkeeping — team, enemy and unbuilt wonder value,
@@ -96,7 +97,9 @@ struct Listing {
 struct Facts {
     /// The sim's city index; what `MakeObject.city` carries.
     c: usize,
-    /// The leader's own city slot, 0-based. Only the oil arm reads it.
+    /// The leader's own city slot, 0-based and **dead slots counted**, as
+    /// `create_buildings@006c1be0:1719`'s loop counts them (item 5651,
+    /// `docs/RECGAME.md` §264). Only the oil arm reads it.
     ci: usize,
     /// The city's region, for the per-region census arrays.
     reg: u16,
@@ -329,8 +332,8 @@ impl Sim {
         }
         let cities = self.cities_of(who);
         for pass in 0..2u32 {
-            for (ci, &c) in cities.iter().enumerate() {
-                let Some(f) = self.city_facts(who, c, ci) else {
+            for &c in &cities {
+                let Some(f) = self.city_facts(who, c) else {
                     continue;
                 };
                 for rec in 0..self.tables.build_types.len() {
@@ -363,7 +366,7 @@ impl Sim {
 
     /// The city loop's head — `create-buildings.md` §2.1. `None` when the
     /// city is skipped outright.
-    fn city_facts(&self, who: Player, c: usize, ci: usize) -> Option<Facts> {
+    fn city_facts(&self, who: Player, c: usize) -> Option<Facts> {
         let city = &self.cities.cities[c];
         let b = city.building;
         // "No buildings for a city still assimilating after capture": the
@@ -383,7 +386,7 @@ impl Sim {
         let (slots, open_slots, total_slots) = self.city_gather_slots(c);
         Some(Facts {
             c,
-            ci,
+            ci: self.city_index_in_owner(c),
             reg: city.reg?,
             level,
             nb,
