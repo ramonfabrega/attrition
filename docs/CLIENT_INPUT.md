@@ -4993,7 +4993,7 @@ attack-move and before §6's object arms. Each finds the object with `find_targe
   - a building (`is_build`, `+0x20`): Bribe when `WorldData::get_whose` of the cell under it is the issuer, else the
     Informer.
 
-  On an ally under locked teams it has Bribe and Counterintelligence arms of its own. They are not minted here.
+  On an ally's object, and on one's own, it has Bribe and Counterintelligence arms of its own (§143, item 5636).
 - **Where the dispatch stops.** An arm that has taken the object sets `local_34`, issued or not: the Spy arm for any
   enemy unit or building; the Scout line for an enemy Spy, or with a Commando for any enemy building or unit. A
   selection that cannot attack then returns at `7c9ee9`. The Scout line's issue falls through to the Spy arm
@@ -5053,8 +5053,8 @@ slot's unit it drew §6's `attack`, or §10's `follow` for a selection that cann
   - after a Commando's issue, the selection can attack (`COUNT_ATTACK`), so the dispatch reaches the attack branch at
     `7c9904`. Whether that also issues an `attack` is unread. The recordings carry the spell alone, and the layer
     stops (4303b);
-  - the Counterintelligence arms on one's own or an ally's infiltrated object, and the Spy arm's allied arms: not
-    minted, and no recording carries one;
+  - ~~the Counterintelligence arms on one's own or an ally's infiltrated object, and the Spy arm's allied arms: not
+    minted~~: run and minted by item 5636 (§143); no recording carries one;
   - `Sim::spell_valid_target` as the stand-in for `is_valid_target` is the crate's reading (`spells/cast.rs`), not
     rewired onto `spell_valid_target_view`'s whole walk.
 - **Not played** (4303a): no take plays a file of ours carrying one of these spells. §18.3's caster problem stands:
@@ -14030,13 +14030,10 @@ Citizen of the stage's; its seen rows are the run's on 0/5 with the target's num
 - What a siege engine does under the order in a played game: §214.7 of `docs/RECGAME.md` has the action; no capture here.
 - **`tell_no_war`'s line is not drawn** (parked 5625a): ours is silent to the person at peace.
 - An ally's unfinished building under a gatherer's press gives nothing by the reading (:860 to :1194), and ours does so; not run.
-- ~~A Spy at peace casts Bribe on a unit and on a building, by the reading (:1855 to :1901); built, not run: its arm faults in the
-  rig.~~ Run, and wrong: at peace the original sends `follow` on a unit and `move_to` on a building. Bribe is the arm for an ally
-  with `leader_flags & 2` clear, under locked teams. Ours still casts it at peace (A-22, reader E's E1; item 5636).
-- ~~On an ally's spy both spy arms cast Counterintelligence; ours sends the `guard` (parked 5625b).~~ The arm asks
-  `is_infiltrated` (vslot `+0xdc`), not `is(SPY)`: any unit or building of an ally's that another slot has infiltrated and the
-  seat has not, as §37.2 has it. An ally's Spy not so marked takes the `guard`. Ours sends the `guard` on both (A-22, reader E's
-  E3; item 5636).
+- ~~A Spy at peace casts Bribe on a unit and on a building, by the reading (:1855 to :1901); built, not run.~~ Run, and
+  wrong: `follow` on a unit, `move_to` on a building. Bribe is a defeated ally's, under locked teams: §143 (item 5636).
+- ~~On an ally's spy both spy arms cast Counterintelligence; ours sends the `guard` (parked 5625b).~~ It is on any object of
+  an ally's, or one's own, that another slot has infiltrated and the seat has not: §143 (item 5636).
 - A repair is refused where the building's cell is another's who is no ally (:1206); ours asks no owner, of one's own building
   or an ally's (§6.1).
 - The cursor over a unit at peace: ours shows the plain one, not run.
@@ -15023,7 +15020,8 @@ the console's own and the garrison anyone's its window shows (item 5619), in the
 - **A command that does not fit is dropped alone** (item 5625). `CommandPackage::add_command@0094bae0` :15 answers 0 where
   `0x200 < size + param_2`, and no caller here reads it. Run with 452 bytes standing: five of a click's twenty `come_out`s go in,
   507. It is every order's rule, not this click's: a garrison's 35 at most cannot fill a package. Ours, `Recording::accept`, asks
-  each command in turn, so a shorter one after a dropped one still goes in, and hands the pump and the file what went in; the
+  each command in turn, so a shorter one after a dropped one still goes in, **but a `group` that does not go in takes the
+  commands it stands before with it** (§143.3, item 5636), and hands the pump and the file what went in; the
   input keeps what the event did. As found the whole order was refused and the input put back. A pause that does not fit
   pauses nothing (ours: read, not run).
 - **The pictures against run2939 and run2940**, pixels within two levels
@@ -15156,12 +15154,78 @@ The end window's own rows (§111, §117.4) now compare View Playback's arm too, 
 - What the original's selection, chat box and order pings show over a playback. Ours draws no ping there.
 - The console's seat when another seat's member is taken into an empty select group (A-16, parked 5524b).
 
-## 143. Reserved for the next item on the client track
+## 143. The spy arms at peace and on an ally's object, and a `group` that does not fit (item 5636, ledger A-21, A-22)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+*Three mends of the right press, each run on the original and each red first. The runs are run1164's packet, slot 1's seat,
+`Console::execute_at_cursor@007c6630` whole, a Citizen's type poked to the caster's.*
+
+### 143.1 The arms by the relation
+
+The Scout line's arm (a member `is(SCOUT)`, a Commando too) and then the Spy's, each on the object its own
+`find_target(SEARCH_ALL, 3)` names. §37.2 has the enemy's arms. The others (:1651 to :1722, :1853 to :1901):
+
+| the object's owner | the Scout line | the Spy |
+|---|---|---|
+| at peace | nothing: the ordinary arm's `follow` on a unit, `move_to` on a building | the same |
+| an ally, defeated (`leader_flags & 2` clear), the teams locked | as below | **Bribe** (`0x275`), on a unit and a building, no more asked |
+| an ally, or the seat itself | **Counterintelligence** (`0x277`) where another slot has infiltrated the object and the seat has not | the same |
+
+- **The infiltration** is `ObjectData::is_infiltrated@00653750` asked with -1 and then with the seat: `infiltrated` (`+0x3a`)
+  is not 0, and the seat's bit is clear or the seat owns the object. It never asks `is(SPY)`: an ally's Spy with no mark takes
+  the `guard`.
+- **The teams' lock** is `Game::teams_locked@00594880`: `team_style` not 0, 8 or 11. With the ally defeated and the teams
+  open, the Spy's arm is the Counterintelligence's again.
+- **An arm with nothing to cast leaves the press to the ordinary arms**: `guard` on a unit, `move_to` on a building.
+- **Both arms in one press** where the selection holds both: two spells, the second `group` the repeat. On a defeated ally's
+  infiltrated object under locked teams that is Counterintelligence and then Bribe.
+
+### 143.2 The build and its count
+
+`Input::spy_arms` asks `View::stance`; `Input::spy_target` hands it the object. A building of one's own or an ally's is the
+gatherers' arm's first where the selection gathers, as :453 to :1283 stand ahead of these arms.
+`driven::press::allied::a_spy_s_right_click_asks_the_relation_and_who_is_in` clicks 306 cells through the window: the Spy, the
+Scout and the Commando, at peace, allied one way and allied, `infiltrated` 0, another's, the seat's and both, the ally in play
+and defeated, the teams open and locked, on a unit and on a building; one's own unit; and the Spy beside each of the other two.
+
+| the cells | as found | now |
+|---|---|---|
+| the Spy at peace, 64 | 0, a `spell` `0x275` on each | 64 |
+| the Spy on a defeated ally's under locked teams, 8 | 0, `guard` and `move_to` | 8 |
+| Counterintelligence on an ally's, 22, and on one's own unit, 3 | 0, `guard` and `move_to` | 25 |
+| two casters, 12 | 0 | 12 |
+| the rest, 197 | 197 | 197 |
+
+The runs behind them: reader E's 72 and 8 rows (`pass-1238/reader-e/`, the lock and the mark answered for the two functions),
+and 145 with `infiltrated` itself poked (`~/ron-data/right-press/run1164-seat1-spy-infiltrated.tsv`; nine more, on one's own
+building, name no pixel the search proves).
+
+### 143.3 A `group` that does not go in takes its command
+
+`CommandManager`'s orders of a selection are `if (add_group(..) != 0) add_command(..)`, `issue_spell@00941b80` :27 to :30 the
+shape, and `CommandPackage::add_group@0094bb60` answers 0 past 0x200 bytes. Run at war, N bytes standing and K Citizens
+selected, on an enemy's unit:
+
+| standing, selected | size after | what went in | ours, as found |
+|---|---|---|---|
+| 422, 35 | 512 | the `group`, 73, and the `attack`, 17 | the same |
+| 423, 35 | 496 | the `group` alone | the same |
+| **452, 35** | **452** | **nothing, though 469 fits** | **469: the `attack`, which the receiver gives to the group before** |
+| 491, 1 and 507, 1 | 496 and 512 | the `group` alone | the same |
+| 508, 1 | 508 | nothing | the same |
+
+`Recording::accept`: a refused `group` drops the commands up to the next one that goes in
+(`recording::tests::a_group_that_does_not_fit_takes_its_command`). Many commands under one `group` that went in, §140.5's click,
+still drop one at a time. The input keeps the group as sent, as `add_group` writes `last_*_sent` ahead of its bound, so the next
+order of the selection is the repeat.
+
+### 143.4 What is not established
+
+- One's own infiltrated building under a Spy or a Scout gives Counterintelligence by the reading (:1853 to :1876) and ours;
+  not run, and not a cell. Nor is one's own object under the seat's own defeat, a Bribe by the same reading.
+- A selection of a Citizen and a Spy on an ally's or one's own building: the gatherers' arm first, by the reading; not run.
+- Ally one way with a Spy: ours takes §128.5's row, run on the Artillery and the General; not run with a Spy.
+- The cursor each arm shows (`param_1` 1; `0x21` over a Counterintelligence, `0x1f` over a Bribe) is not drawn by ours.
+- What the receiver does with the two allied spells in a played game: no capture carries one.
 
 ## 144. A playback's end and its watcher's clock, run (item 5637)
 

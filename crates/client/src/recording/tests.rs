@@ -63,6 +63,56 @@ fn a_command_that_does_not_fit_is_dropped_alone() {
     r.accept(&(2, 0, vec![Command::Begin]), false).unwrap();
 }
 
+/// `pass-1238/reader-e/group_full.py`, run on the original
+/// (`docs/CLIENT_INPUT.md` §143): N bytes standing, a right press of K
+/// Citizens on an enemy's unit, the bytes after. A `group` that does not go
+/// in takes its command with it (`CommandManager::issue_spell@00941b80`
+/// :27-:30's shape), though the command alone would fit.
+#[test]
+fn a_group_that_does_not_fit_takes_its_command() {
+    let size = |r: &Recording| rondata::commands::encode(&r.orders[0].2).len();
+    let attack = Command::Attack {
+        ox: 5,
+        whom: 0,
+        ignore: 0,
+        queued: 2,
+    };
+    for (standing, members, after, went) in [
+        (422, 35, 512, 2),
+        (423, 35, 496, 1),
+        (452, 35, 452, 0),
+        (491, 1, 496, 1),
+        (507, 1, 512, 1),
+        (508, 1, 508, 0),
+    ] {
+        let mut r = empty();
+        r.accept(&(1, 0, vec![Command::Begin; standing]), false)
+            .unwrap();
+        let group = Command::Group {
+            who: 0,
+            objects: (0..members).collect(),
+        };
+        let order = vec![group, attack.clone()];
+        let taken = r.accept(&(1, 0, order.clone()), false);
+        let taken = taken.map_or(vec![], |o| o.2);
+        assert_eq!(
+            (&taken[..], size(&r)),
+            (&order[..went], after),
+            "{standing} standing, {members} selected"
+        );
+    }
+    // The next `group` that goes in carries its own again.
+    let mut r = empty();
+    r.accept(&(1, 0, vec![Command::Begin; 452]), false).unwrap();
+    let group = |n: i16| Command::Group {
+        who: 0,
+        objects: (0..n).collect(),
+    };
+    let order = vec![group(35), attack.clone(), group(1), attack];
+    let taken = r.accept(&(1, 0, order.clone()), false).unwrap();
+    assert_eq!(taken.2, order[2..]);
+}
+
 #[test]
 fn the_window_recording_rebuilds_byte_for_byte() {
     let Some(root) = crate::driven::install() else {
