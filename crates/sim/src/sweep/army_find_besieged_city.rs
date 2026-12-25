@@ -165,7 +165,7 @@ fn the_emulated_original_agrees_on_every_row() {
                     fn army_in_city(&self, j: i32, s: i32, k: i32) -> bool {
                         rd32(&self.p[65 + 17 * j as usize + s as usize], 0x20) == k
                     }
-                    fn army_standard(&self, j: i32, s: i32) -> i32 {
+                    fn army_captains(&self, j: i32, s: i32) -> i32 {
                         rd32(&self.p[65 + 17 * j as usize + s as usize], 0x14)
                     }
                     fn city_pos(&self, j: i32, k: i32) -> Pos {

@@ -45,7 +45,9 @@ pub(crate) trait BesiegedView {
     fn enemy_ship_near(&mut self, j: i32, k: i32) -> bool;
     fn army_valid(&self, j: i32, s: i32) -> bool;
     fn army_in_city(&self, j: i32, s: i32, k: i32) -> bool;
-    fn army_standard(&self, j: i32, s: i32) -> i32;
+    /// `ArmyData::num_captains` (`+0x14`, `6f5aa6`), never `num_standard`
+    /// at `+0x18` (item 5629, `docs/RECGAME.md` §254).
+    fn army_captains(&self, j: i32, s: i32) -> i32;
     fn city_pos(&self, j: i32, k: i32) -> Pos;
     fn world_cells(&self) -> (i32, i32);
     fn find_muster_spot(&mut self, j: i32, k: i32);
@@ -101,7 +103,7 @@ pub(crate) fn find_besieged_city_steps(v: &mut impl BesiegedView) -> bool {
                 if v.army_valid(j, s)
                     && (s != slot || j != me)
                     && v.army_in_city(j, s, k)
-                    && 4 < v.army_standard(j, s)
+                    && 4 < v.army_captains(j, s)
                 {
                     val /= 4;
                 }
@@ -273,8 +275,8 @@ impl BesiegedView for BesiegedSim<'_> {
         let city = self.sim.ai.armies[j as usize].list[s as usize].city;
         city.is_some() && city == self.nth_city(j, k)
     }
-    fn army_standard(&self, j: i32, s: i32) -> i32 {
-        self.sim.ai.armies[j as usize].list[s as usize].num_standard
+    fn army_captains(&self, j: i32, s: i32) -> i32 {
+        self.sim.ai.armies[j as usize].list[s as usize].num_captains
     }
     fn city_pos(&self, j: i32, k: i32) -> Pos {
         self.sim.cities.cities[self.nth_city(j, k).expect("a found city")].pos

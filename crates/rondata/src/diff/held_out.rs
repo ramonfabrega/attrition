@@ -21485,6 +21485,16 @@ pub(crate) mod tests {
         fortieth_window_agrees(5, "run2951/map-15", 8949, 9199);
     }
 
+    /// **Row 2037's army goes to the city the original relieves** (item 5629,
+    /// `docs/RECGAME.md` §254): on 12,022 who 1's army 3 passes over the
+    /// capital for `1/2019`, and its 17 are sent out facing 186843136. Every
+    /// line of run2953's ranges, 12,020 to 12,273: 515 ranges parted on
+    /// 12,023 with the other army's `num_standard` asked for its captains.
+    #[test]
+    fn row_2037_s_army_relieves_the_original_s_city_on_run2953_s_ranges() {
+        fortieth_window_agrees(5, "run2953/map-15", 12020, 12273);
+    }
+
     /// Game `k` of the fortieth against the ranges take under `run`, every
     /// line on every state of `lo..=hi`, each with a set.
     fn fortieth_window_agrees(k: usize, run: &str, lo: i32, hi: i32) {

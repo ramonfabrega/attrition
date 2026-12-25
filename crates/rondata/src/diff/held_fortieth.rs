@@ -403,29 +403,30 @@ pub(crate) const FORTIETH_ARMS: [Arms; 8] = [
     ],
     // row 2037
     // Item 5609: the walk moved with the Modern age's Bombers; the file is the mint's.
+    // Item 5629: the walk is the original's to the close.
     &[
         (
             "patrol",
             &[
-                ("a patrol given", 21),
-                ("the air arm", 10),
-                ("nobody ordered", 4),
+                ("a patrol given", 28),
+                ("the air arm", 5),
+                ("nobody ordered", 2),
             ],
         ),
         (
             "form",
             &[
-                ("formed, the patrol kept", 16),
-                ("formed", 10),
+                ("formed, the patrol kept", 21),
+                ("formed", 5),
                 ("not formed", 5),
             ],
         ),
-        ("halt", &[("every order dropped", 30), ("an order kept", 3)]),
+        ("halt", &[("every order dropped", 31), ("an order kept", 2)]),
         (
             "attack_ground",
             &[
-                ("the ground arm", 15),
-                ("nobody ordered", 11),
+                ("the ground arm", 14),
+                ("nobody ordered", 12),
                 ("the air arm", 1),
             ],
         ),
@@ -433,9 +434,9 @@ pub(crate) const FORTIETH_ARMS: [Arms; 8] = [
         ("recall", &[("the rally cleared", 7)]),
         (
             "launch_patrol",
-            &[("no plane ready", 24), ("a plane sent", 8)],
+            &[("no plane ready", 19), ("a plane sent", 13)],
         ),
-        ("flight", &[("no plane ready", 27), ("a plane sent", 5)]),
+        ("flight", &[("no plane ready", 26), ("a plane sent", 6)]),
         ("treaty", &[("asked", 28)]),
         ("tribute", &[("offered", 9)]),
         ("accept", &[("committed", 19)]),
@@ -450,10 +451,7 @@ pub(crate) const FORTIETH_ARMS: [Arms; 8] = [
         ("declare", &[("war", 3), ("an alliance ended", 1)]),
         ("chat_set", &[("a status changed", 38)]),
         ("ping", &[("an ally's army sent", 4)]),
-        (
-            "eject_all",
-            &[("the garrison sent out", 6), ("nobody inside", 1)],
-        ),
+        ("eject_all", &[("the garrison sent out", 7)]),
         ("scramble", &[("a plane sent", 8), ("no plane ready", 5)]),
         (
             "stop_spell",
@@ -462,9 +460,8 @@ pub(crate) const FORTIETH_ARMS: [Arms; 8] = [
         (
             "siege_attack",
             &[
-                ("the siege attacks, the rest guards", 7),
-                ("the whole group attacks", 7),
-                ("nobody ordered", 2),
+                ("the siege attacks, the rest guards", 6),
+                ("the whole group attacks", 10),
             ],
         ),
     ],
@@ -571,13 +568,12 @@ const FORTIETH_SKIPS: [&[(&str, usize)]; 8] = [
     &[],
     &[],
     &[
-        ("patrol", 3),
-        ("form", 3),
-        ("halt", 5),
-        ("attack_ground", 3),
+        ("patrol", 2),
+        ("form", 2),
+        ("halt", 3),
+        ("attack_ground", 2),
         ("stop_spell", 1),
-        ("siege_attack", 1),
-    ], // row 2037, item 5609
+    ], // row 2037, item 5629
     &[],
     &[],
 ];
@@ -2070,24 +2066,11 @@ pub(crate) const FORTIETH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
         },
         // Item 5609: 3181 stood on `world`; the nine lines that parted from 8929 go on to 8950 and past it
         // (docs/RECGAME.md §245). Item 5612: `world` 3181 -> 12023, and the row parts first on 8950, `units` (§249).
-        // Item 5627: `units` 8950 -> 12023, with `groups`, `guys` and `world` (§250).
+        // Item 5627: `units` 8950 -> 12023, with `groups`, `guys` and `world` (§250). Item 5629: every line to the close (§254).
         moved: Some(super::held_out::Score {
             states: 24001,
-            agreed: [
-                12023, 12032, 24001, 12103, 12066, 12023, 12023, 12031, 12082, 24001, 13407, 12023,
-            ],
-            first: &[
-                ("units", (12023, Some(2924408022), 3537901113)),
-                ("builds", (12026, Some(268993070), 2187559084)),
-                ("ammo", (12028, Some(2623810326), 3530825396)),
-                ("deaths", (12066, Some(2733250114), 3548383662)),
-                ("groups", (12023, Some(1987288816), 1931384773)),
-                ("guys", (12023, Some(2962306121), 3231528169)),
-                ("leaders", (12031, Some(3670387848), 1429187775)),
-                ("cities", (12082, Some(3626536762), 3018231532)),
-                ("goods", (12285, Some(1843121729), 320589361)),
-                ("world", (12023, Some(3761447266), 3764199778)),
-            ],
+            agreed: [24001; 12],
+            first: &[],
             over: None,
         }),
     }),
