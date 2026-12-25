@@ -1170,6 +1170,25 @@ pub fn group_eject_all(built: &mut Built, who: i32, buildings: &[i16], back_to_w
     list.len()
 }
 
+/// The `eject_all` (0x1a) that names another slot's building
+/// ([`sim::Sim::action_eject_from`]): `true` when the building stands and
+/// held a unit of `who`'s.
+fn eject_from(built: &mut Built, who: i32, eject_o: i32, eject_who: i32) -> bool {
+    let slot = |s: i32| sim::Player::try_from(s).ok();
+    let (Some(who), Some(whose), Ok(o)) = (slot(who), slot(eject_who), i16::try_from(eject_o))
+    else {
+        return false;
+    };
+    let Some(b) = built.sim.building_by_o(whose, o) else {
+        return false;
+    };
+    let sim = &built.sim;
+    let held = sim.buildings[b].garrison.iter();
+    let any = held.clone().any(|&u| sim.units[u].owner == who);
+    built.sim.command().action_eject_from(who, b);
+    any
+}
+
 /// A `group` of buildings (0x00) and the `buildmask` (0x21) behind it —
 /// `CommandPackage::process_buildmask@00947680`'s one call,
 /// `Group::action_buildmask(g, buildmask, set)` ([`sim::Sim::action_buildmask`]),
@@ -1736,6 +1755,11 @@ pub struct Stream {
     /// Per player, the objects and uids the last non-empty `group` recorded
     /// (`CommandPackage::last_objects_received`, `last_uids_received`).
     received: Vec<Vec<(i16, u16)>>,
+    /// Whether `CommandPackage::group` (`+0xc`) names a group: the last
+    /// `group` the receiver took, of whichever slot, had a live object. One
+    /// word for the stream, since a solo game and a playback put every
+    /// package through the one `local_package` (`docs/CLIENT_INPUT.md` §152).
+    grouped: bool,
     pump: bool,
 }
 
@@ -1746,6 +1770,7 @@ impl Stream {
             next: 0,
             selection: vec![Vec::new(); 8],
             received: vec![Vec::new(); 8],
+            grouped: false,
             pump: false,
         }
     }
@@ -1775,6 +1800,7 @@ impl Stream {
             next: 0,
             selection: vec![Vec::new(); 8],
             received: vec![Vec::new(); 8],
+            grouped: false,
             pump: true,
         }
     }
@@ -1862,8 +1888,9 @@ impl Stream {
                     return;
                 }
                 // `process_group@0094a0c0` :117: a group under another
-                // leader than the package's leaves the selection and every
-                // table alone (item 5569, `docs/CLIENT_INPUT.md` §128.5).
+                // leader than the package's leaves the selection, every
+                // table and the package's own `group` word alone (items
+                // 5569 and 5660, `docs/CLIENT_INPUT.md` §128.5, §152).
                 if i32::from(*who) != it.who {
                     done.skip(&it.cmd, "another slot's group, which the receiver refuses");
                     return;
@@ -1887,11 +1914,13 @@ impl Stream {
                             .sim
                             .command()
                             .process_group_play_repeat(player, play, &last);
+                        self.grouped = !self.selection[slot].is_empty();
                     } else {
                         self.received[slot] = built
                             .sim
                             .command()
                             .process_group_play(player, play, objects);
+                        self.grouped = !self.received[slot].is_empty();
                     }
                 }
             }
@@ -2240,11 +2269,10 @@ impl Stream {
                 group_guard(built, it.who, &objects, *ox, *whom, *queued)
             }
             Command::Halt => group_halt(built, it.who, &objects),
-            // **Item 5530's four** (`docs/RECGAME.md` §214.6). An
-            // `eject_all` that names another player's building, or a group
-            // of units told to send the Citizens alone back to work, which
-            // no button writes (`Options::do_back_to_work@0071c350` asks
-            // for buildings), is not carried.
+            // **Item 5530's four** (`docs/RECGAME.md` §214.6). A group of
+            // units told to send the Citizens alone back to work, which no
+            // button writes (`Options::do_back_to_work@0071c350` asks for
+            // buildings), is not carried.
             Command::SiegeAttack { ox, whom, queued } => {
                 group_siege_attack(built, it.who, &objects, *ox, *whom, *queued)
             }
@@ -2265,6 +2293,17 @@ impl Stream {
                 ..
             } if *who < 0 || (*eject_who < 0 && *who == it.who) => {
                 group_eject_units(built, it.who, &objects)
+            }
+            // **Another slot's building** (item 5660, `docs/CLIENT_INPUT.md`
+            // §152): the order's own words name the units and the building,
+            // and the group is asked only to be there.
+            Command::EjectAll {
+                who,
+                eject_o,
+                eject_who,
+                ..
+            } if *who >= 0 && *eject_who >= 0 => {
+                usize::from(self.grouped && eject_from(built, *who, *eject_o, *eject_who))
             }
             Command::Scramble => group_scramble(built, it.who, &objects),
             Command::StopSpell => stop_spell(built, it.who, &objects),
@@ -2818,6 +2857,89 @@ mod tests {
         }
     }
 
+    /// **An `eject_all` on another slot's building is carried out by the
+    /// `group` of the order before it** (item 5660, `docs/CLIENT_INPUT.md`
+    /// §152). Each row is a cell of the original's own run on run1164's
+    /// packet (`eject_press.py`, `eject_word.py`): the packages through
+    /// `CommandPackage::process_all@0094c500`, then who stands inside slot
+    /// 1's 2000 with no frame stepped. The chain is `1/0 0/1 0/2`.
+    #[test]
+    fn an_eject_from_an_ally_s_building_wants_an_order_before_it() {
+        let group = |who: i8, objects: &[i16]| Command::Group {
+            who,
+            objects: objects.to_vec(),
+        };
+        let eject = |who, eject_o, eject_who| Command::EjectAll {
+            back_to_work: 0,
+            who,
+            eject_o,
+            eject_who,
+        };
+        let theirs = || (0, vec![group(1, &[2000]), eject(0, 2000, 1)]);
+        let own = |o: i16| (0, vec![group(0, &[o]), eject(-1, -1, -1)]);
+        let slot_1 = || (1, vec![group(1, &[2001]), eject(-1, -1, -1)]);
+        let (all, left) = ("1/0 0/1 0/2", "1/0");
+        let rows = [
+            ("no order yet", vec![theirs()], all),
+            ("the press twice", vec![theirs(), theirs()], all),
+            ("an order of its own first", vec![own(2000), theirs()], left),
+            ("the own building gone", vec![own(2001), theirs()], all),
+            (
+                "an order, then one on a building gone",
+                vec![own(2000), own(2001), theirs()],
+                all,
+            ),
+            ("slot 1's order first", vec![slot_1(), theirs()], left),
+            (
+                "an order, their building closed",
+                vec![own(2000), (0, vec![group(1, &[2002]), eject(0, 2002, 1)])],
+                all,
+            ),
+        ];
+        let mut wrong = Vec::new();
+        for (what, packages, want) in rows {
+            let mut sim = sim::Sim::new(sim::Tuning::RON, sim::World::new(60, 60), 2);
+            let mut put = |who: u8, o: i16| {
+                let at = sim::Pos::new(14000 + 400 * i32::from(o), 31200);
+                let mut unit = sim::Unit::new(who, o, at, 50);
+                unit.on_map = true;
+                sim.setup().add_unit(unit)
+            };
+            let units = [put(1, 0), put(0, 1), put(0, 2)];
+            let mut raise = |who, x| {
+                let at = sim::Pos::new(x, 20000);
+                sim.setup().add_building(who, at, 4)
+            };
+            let mine = [raise(0, 4000), raise(0, 8000)];
+            let ally = [raise(1, 12000), raise(1, 16000), raise(1, 20000)];
+            let of = |b: usize| sim.buildings[b].index;
+            assert_eq!(mine.map(of), [2000, 2001]);
+            assert_eq!(ally.map(of), [2000, 2001, 2002]);
+            let host = if what.ends_with("closed") { 2 } else { 0 };
+            for u in units {
+                sim.go_inside(u, ally[host]);
+            }
+            sim.buildings[mine[1]].alive = false;
+            sim.buildings[ally[2]].alive = false;
+            let mut built = bare_built(sim);
+            let mut stream = Stream::pump_empty();
+            for (play, cmds) in packages {
+                stream.push(&(1, play, cmds));
+            }
+            stream.apply(1, &mut built);
+            let sim = &built.sim;
+            let inside = |u: &usize| sim.units[*u].inside == Some(ally[host]);
+            let name = |u: usize| format!("{}/{}", sim.units[u].owner, sim.units[u].index);
+            let held = &sim.buildings[ally[host]].garrison;
+            let got: Vec<_> = held.iter().map(|&u| name(u)).collect();
+            assert_eq!(units.iter().filter(|u| inside(u)).count(), got.len());
+            if got.join(" ") != want {
+                wrong.push(format!("{what}: {} inside, {want} wanted", got.join(" ")));
+            }
+        }
+        assert!(wrong.is_empty(), "{}:\n{}", wrong.len(), wrong.join("\n"));
+    }
+
     /// Row 40 of the nineteenth battery at frame 5137, where run2319's
     /// packet was taken.
     fn row_40_at_5137() -> Option<Built> {
@@ -2929,6 +3051,104 @@ mod tests {
             let ours = aimed(&mut built, fort);
             if ours != theirs {
                 parted.push(format!("{told:?}\n  ours   {ours}\n  theirs {theirs}"));
+            }
+        }
+        assert!(parted.is_empty(), "{}", parted.join("\n"));
+    }
+
+    /// `WallData::build_masks` (`+0x60`) of `who`'s building `o` as the
+    /// `builds` line of the checksum hands it over.
+    fn masks_in_the_line(sim: &sim::Sim, who: u8, o: i16) -> u16 {
+        let mut owner = None;
+        for r in &sim.checksum_builds(&|_| 0).ranges {
+            match r.field {
+                "who..y_internal" => owner = Some(r.bytes[0]),
+                "job_counter..demolition" if r.record == o && owner == Some(who) => {
+                    return u16::from_le_bytes([r.bytes[0x18], r.bytes[0x19]]);
+                }
+                _ => {}
+            }
+        }
+        panic!("{who}/{o} is not in the line");
+    }
+
+    /// **The mark is `0x4` of the checksum's word** (item 5661,
+    /// `docs/GROUPS.md` §10.1): run2319's University 7/2007, which has no
+    /// attack, reads 0x1000, 0x1004 once told 5/69, and 0x1004 still after
+    /// a stop and after 70 frames (`capture_mark.py`, `capture_univ.out`).
+    #[test]
+    fn a_marked_university_prints_its_mark_and_keeps_it() {
+        let Some(mut built) = row_40_at_5137() else {
+            return;
+        };
+        let word = |b: &Built| masks_in_the_line(&b.sim, 7, 2007);
+        let mut seen = vec![word(&built)];
+        assert_eq!(group_attack(&mut built, 7, &[2007], 69, 5, 0, 2), 1);
+        seen.push(word(&built));
+        group_halt(&mut built, 7, &[2007]);
+        seen.push(word(&built));
+        for _ in 0..70 {
+            built.sim.command().tick();
+        }
+        seen.push(word(&built));
+        assert_eq!(seen, [0x1000, 0x1004, 0x1004, 0x1004], "{seen:#x?}");
+    }
+
+    /// **A captured building carries the bit and not the target, and its
+    /// first shot comes 32 frames late** (item 5661, `docs/GROUPS.md`
+    /// §10.1). Each line is the original's: `Build::swap_team@00628210`
+    /// whole on run2319's packet, then `Build::process@0061edf0` a frame
+    /// (`capture_mark.py`; `capture_fort.out`, `capture_tower.out`): the
+    /// copy's number, its word and its target at the hand-over, the first
+    /// frame its word reads without `0x4`, and the frame of its first shot.
+    #[test]
+    fn a_marked_building_taken_fires_a_phase_later_than_an_unmarked_one() {
+        use sim::combat::Obj;
+        let Some(base) = row_40_at_5137() else {
+            return;
+        };
+        // `(building, taken by, told, the original's)`.
+        let table = [
+            (2038, 4, None, "4/2044 0x5000 None +0 +19"),
+            (2038, 4, Some((5, 69)), "4/2044 0x5004 None +19 +51"),
+            (2034, 5, None, "5/2058 0x5000 None +0 +69"),
+            (2034, 5, Some((4, 62)), "5/2058 0x5004 None +69 +101"),
+        ];
+        let mut parted = Vec::new();
+        for (o, to, told, theirs) in table {
+            let mut built = base.clone();
+            for (a, b) in [(7, 4), (7, 5), (4, 5)] {
+                built.sim.setup().set_diplo(a, b, 0);
+                built.sim.setup().set_diplo(b, a, 0);
+            }
+            if let Some((whom, ox)) = told {
+                assert_eq!(group_attack(&mut built, 7, &[o], ox, whom, 0, 2), 1);
+            }
+            let b = built.sim.building_by_o(7, o).expect("the building");
+            let n = built.sim.swap_team(b, to).expect("the copy");
+            let at = built.sim.buildings[n].index;
+            let taken = masks_in_the_line(&built.sim, to, at);
+            let target = built.sim.buildings[n].target;
+            let (mut clear, mut shot) = (None, None);
+            for k in 0..110 {
+                built.sim.command().tick();
+                if clear.is_none() && masks_in_the_line(&built.sim, to, at) & 0x4 == 0 {
+                    clear = Some(k);
+                }
+                let mut rounds = built.sim.combat.projectiles.iter();
+                if rounds.any(|p| p.shooter == Obj::Building(n)) {
+                    shot = Some(k);
+                    break;
+                }
+            }
+            let frame = |k: Option<i32>| k.map_or("never".into(), |k| format!("+{k}"));
+            let ours = format!(
+                "{to}/{at} {taken:#x} {target:?} {} {}",
+                frame(clear),
+                frame(shot)
+            );
+            if ours != theirs {
+                parted.push(format!("7/{o} told {told:?}: ours {ours}, theirs {theirs}"));
             }
         }
         assert!(parted.is_empty(), "{}", parted.join("\n"));
