@@ -271,8 +271,9 @@ pub fn selected(
     else {
         return Vec::new();
     };
+    // Item 5655: another slot's lays the way out of the console's own.
     if b.owner != who {
-        return Vec::new();
+        return place(&another_s(sim, gi, who), art.cells);
     }
     let Some(bty) = b.ty else {
         return Vec::new();
@@ -407,6 +408,21 @@ pub(crate) fn garrison(sim: &sim::Sim, gi: usize, held: bool) -> Vec<Slot> {
     work.into_iter()
         .chain([Slot::typeless(OPTION_EJECT_ALL, (2, 3))])
         .collect()
+}
+
+/// **What another slot's building `gi` adds for `who`'s own units inside
+/// it** (item 5655, `docs/CLIENT_INPUT.md` §131.1), none where it holds
+/// none. An ally's, both ways, lays `OPTION_EJECT_ALL` at (2, 3) alone,
+/// ahead of every question of its type or its being finished; any other's
+/// the cells its owner would have ([`garrison`]).
+fn another_s(sim: &sim::Sim, gi: usize, who: sim::Player) -> Vec<Slot> {
+    if !crate::input::holds_own(sim, gi, who) {
+        return Vec::new();
+    }
+    if sim.is_ally(who, sim.buildings[gi].owner) {
+        return vec![Slot::typeless(crate::input::OPTION_EJECT_ALL, (2, 3))];
+    }
+    garrison(sim, gi, false)
 }
 
 /// **A group of buildings' garrison cells** (item 5650,
