@@ -177,8 +177,7 @@ fn diplos(sim: &Sim, a: Player, b: Player) -> i32 {
     }
 }
 
-/// A leader in play: `leaders.list[x] & 1`, which every
-/// `CommandManager::issue_*` asks of both parties before it mints.
+/// A leader not beaten, the overview's rows ([`Diplomacy::others`]).
 fn live(sim: &Sim, x: Player) -> bool {
     sim.leaders
         .defeated
@@ -282,39 +281,21 @@ impl Diplomacy {
         out
     }
 
-    /// The confirmation's yes or no. A yes is `Options::exec`'s
-    /// `OPTION_DECLARE` arm, read against the records as they stand at the
-    /// yes: allies, the alliance broken (`issue_declare(whom, 1)`); at
-    /// peace, war (`issue_declare(whom, 0)`); anything else, nothing. Then
-    /// `LeaderOut::issue_declare` asks `afford_dow` once more.
+    /// The confirmation's yes or no. A yes is `Popup::on_modal_end
+    /// @007c13f0`'s cases 0 and 1: `CommandManager::issue_declare` with the
+    /// question's own leader and level, neither the relation nor the purse
+    /// asked again (run, item 5667, `docs/CLIENT_INPUT.md` §154).
     pub fn answer(&mut self, sim: &Sim, me: Player, frame: i32, yes: bool) -> Option<Order> {
         let c = self.confirm.take()?;
         if !yes {
             return None;
         }
-        let whom = c.whom;
-        let level = if sim.is_ally(me, whom) {
-            1
-        } else if is_peace(sim, me, whom) {
-            0
-        } else {
-            return None;
+        let cmd = Command::Declare {
+            who: i32::from(me),
+            whom: i32::from(c.whom),
+            treaty: c.level,
         };
-        if !sim.afford_dow(me, whom, level) {
-            self.refused = Some(Refusal::CannotAfford);
-            return None;
-        }
-        order(
-            sim,
-            me,
-            whom,
-            frame,
-            Command::Declare {
-                who: i32::from(me),
-                whom: i32::from(whom),
-                treaty: level,
-            },
-        )
+        order(sim, me, c.whom, frame, cmd)
     }
 
     /// The screen's text, ours: a line per other leader on the overview,
@@ -591,18 +572,13 @@ impl Diplomacy {
     }
 }
 
-/// `LeaderData::is_peace`: another leader, neither side at war, and not
-/// allied both ways.
-fn is_peace(sim: &Sim, me: Player, whom: Player) -> bool {
-    let (a, b) = (diplos(sim, me, whom), diplos(sim, whom, me));
-    me != whom && a != 0 && b != 0 && !(a == 2 && b == 2)
-}
-
-/// The order, as the console's leader issues it, when both leaders are in
-/// play (`CommandManager::issue_*`'s check; an `Error::report` and no
-/// order otherwise).
+/// The order, as the console's leader issues it, when both leaders are
+/// seated: `CommandManager::issue_*` asks `leaders.list[x] & 1`, which
+/// `Leader::defeat@006ecb00` leaves set, so a beaten leader issues and is
+/// named (item 5667, §154); an `Error::report` and no order otherwise.
 fn order(sim: &Sim, me: Player, whom: Player, frame: i32, cmd: Command) -> Option<Order> {
-    (live(sim, me) && live(sim, whom)).then(|| (frame, i32::from(me), vec![cmd]))
+    let seated = |x: Player| usize::from(x) < sim.leaders.defeated.len();
+    (seated(me) && seated(whom)).then(|| (frame, i32::from(me), vec![cmd]))
 }
 
 /// What one click mints: the handlers of §52.1.

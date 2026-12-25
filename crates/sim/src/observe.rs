@@ -689,6 +689,22 @@ impl Sim {
             .collect()
     }
 
+    /// **Whether `id` is a finished Airbase or Missile Silo with room**, as
+    /// `Console::execute_at_cursor` asks one's own under the pointer
+    /// (`num_aircraft_here(0) < num_aircraft_limit`, ten and one, `0x7c6ae1`;
+    /// item 5662, `docs/CLIENT_INPUT.md` §148.1). Reads only.
+    pub fn hangar_has_room(&self, id: ObjId) -> bool {
+        use crate::cities::build::Ident;
+        self.building_by_o(id.who, id.o).is_some_and(|b| {
+            let limit = match self.building_ident(b) {
+                Ident::Airbase => 10,
+                Ident::MissileSilo => 1,
+                _ => 0,
+            };
+            self.buildings[b].active && self.aircraft_homed(b) < limit
+        })
+    }
+
     /// **Whether a plane inside one of `airbases` reaches the target**,
     /// `GroupData::is_in_air_range@0070b6b0` ([`Sim::is_in_air_range`]) of a
     /// building selection, asked of an enemy (its return at `0x7c6d23`; item

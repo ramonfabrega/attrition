@@ -39,11 +39,20 @@ impl App {
     /// under `result` < 0, which Escape writes, and else calls
     /// `issue_quit`, which leaves a solo game at once. So the game goes for
     /// the page, as [`Self::question_key`]'s Enter does.
+    ///
+    /// **So is a declaration's** (item 5667, §154): cases 0 and 1 issue
+    /// `declare`, ahead of the other windows' releases, as
+    /// `process_end_game` hides the popup ahead of `EndGameWin::exec`. No
+    /// turn takes it, the game being decided (§129.1).
     pub(crate) fn end_opened(&mut self) {
+        let frame = self.world.runner.frame() as i32;
+        let (sim, me) = (self.world.runner.sim(), self.input.player);
+        if let Some(order) = self.diplomacy.answer(sim, me, frame, true) {
+            self.issue_minted(order);
+        }
         self.input.menu = false;
         let unanswered = std::mem::take(&mut self.input.quitting);
         self.modal_holds_mouse();
-        let frame = self.world.runner.frame() as i32;
         let viewer = Some(self.input.player);
         let (scene, terrain) = (self.world.runner.scene(viewer), self.world.runner.terrain());
         let view = input::View {
