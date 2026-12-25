@@ -563,6 +563,12 @@ TIER1_KEPT_HELD_OUT_MODULES = (
     'held_forty_first',  # open: declared (item 5622), no ally's sight, team style 7, difficulty 3 and up, World Government
 )
 
+# Those of the kept that stay kept once closed, by decision. `book.py --check`
+# refuses a queue while any other battery with every row whole is kept.
+TIER1_KEPT_CLOSED = (
+    'held_twenty_eighth',
+)
+
 
 def held_out_score_modules(root=ROOT):
     """The `diff::held_*` modules that declare a score test."""

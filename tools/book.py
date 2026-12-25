@@ -103,6 +103,13 @@ the test that reads the last two and refuses on its red (53 s after a merge
 of the simulation, 113 s in a cold tree, and the host budget's wait). A
 booking and `--rev` print the command alone.
 
+**And the list a closed battery leaves** (the pass of 2026-12-24, second).
+The thirty-ninth closed at item 5603 and stood on `release_gate.py`'s kept
+list to item 5629's booking, its eight games in every tier-1 gate between.
+A battery whose rows all read whole is on the closed list and off the kept
+one, or `--check` refuses; as with a fold's list, a booking and `--rev`
+print the write alone. `TIER1_KEPT_CLOSED` names those kept by decision.
+
 **And the battery's two guards** (the pass of 2026-12-23, second). The
 drain's gate went red in three minutes on a queue `--check` had passed: the
 thirty-ninth read 4 of 8 at `74ec296f0` and no item booked the fortieth. So
@@ -1463,7 +1470,7 @@ BATTERY_GUARDS = ('a_battery_past_its_trigger_has_its_successor_in_the_queue', '
 
 
 def battery_scores(tree):
-    """`[(battery, its scores)]` of `held_out.rs`' `BATTERIES`, in its order:
+    """`[(battery, its scores, its module)]` of `held_out.rs`' `BATTERIES`, in its order:
     each name followed to its file (`super::<module>::NAME` is that module's
     beside it) and its `scores:` constant read there."""
     if tree.batteries is not None:
@@ -1479,7 +1486,7 @@ def battery_scores(tree):
                            r'\bscores:\s*&(\w+),', tree.read(rel))
         if len(named) != 1:
             raise Refused(f"cannot read {path[-1]}'s scores from {rel}{tree.where()}: {len(named)} found")
-        out.append((path[-1], tree.const(rel, named[0])[0]))
+        out.append((path[-1], tree.const(rel, named[0])[0], Path(rel).stem))
     tree.batteries = out
     return out
 
@@ -1512,7 +1519,7 @@ def battery_refusals(text, tree):
                    f'and docs/QUEUE.md books no item titled `Parity held out, {following}`: '
                    f'{BATTERY_GUARDS[0]} ({trigger_at}{tree.where()}) reds the gate on it. Mint it in this booking')
     # A row parted on any line is an open row.
-    opened = sum(1 for _, rows in batteries for p in rows if p is not None and (p['moved'] or p['found'])['first'])
+    opened = sum(1 for _, rows, _ in batteries for p in rows if p is not None and (p['moved'] or p['found'])['first'])
     at = next((i for i, line in enumerate(lines) if head.replace('{next}', following) in line), None)
     if opened < seats and at is not None:
         end = next((i for i in range(at, len(lines)) if not lines[i].strip()), len(lines))
@@ -1616,6 +1623,54 @@ def fold_list(names):
             f'{HELD_OUT_RS}; the queue\'s `Parity:` line; ~/ron-golden/order-handlers.tsv (tools/trace/handlers.py, '
             f'where a take is owed); the pin ENTERED in {HANDLERS_RS}, which '
             f'`{" ".join(HANDLERS_COMMAND)}` reads')
+
+
+def gate_tuple(tree, name):
+    """A tuple of strings `release_gate.py` assigns `name`; None where the
+    tree's copy assigns it nowhere."""
+    src = tree.read(GATE_PY)
+    try:
+        found = [n.value for n in ast.parse(src).body if isinstance(n, ast.Assign)
+                 and any(isinstance(t, ast.Name) and t.id == name for t in n.targets)]
+        if not found:
+            return None
+        if len(found) != 1:
+            raise ValueError(f'it is assigned {len(found)} times')
+        value = ast.literal_eval(found[0])
+        if not isinstance(value, tuple) or not all(isinstance(v, str) for v in value):
+            raise ValueError('it is not a tuple of strings')
+        return value
+    except (SyntaxError, ValueError) as e:
+        raise Refused(f'cannot read {name} from {GATE_PY}{tree.where()}: {e}')
+
+
+def kept_closed(tree):
+    """What a closed battery still owes the gate's lists: a module whose
+    batteries read every row whole leaves `TIER1_KEPT_HELD_OUT_MODULES` for
+    `TIER1_CLOSED_HELD_OUT_PREFIXES`, but for those `TIER1_KEPT_CLOSED`
+    keeps (this script's own copy's, for a tree from before that name)."""
+    lists = {name: gate_tuple(tree, name) for name in ('TIER1_KEPT_HELD_OUT_MODULES', 'TIER1_CLOSED_HELD_OUT_PREFIXES')}
+    for name, value in lists.items():
+        if value is None:
+            raise Refused(f'cannot read {name} from {GATE_PY}{tree.where()}: it is assigned nowhere')
+    kept, closed = lists.values()
+    stay = gate_tuple(tree, 'TIER1_KEPT_CLOSED')
+    if stay is None:
+        stay = gate_tuple(Tree(), 'TIER1_KEPT_CLOSED') or ()
+    modules, out = {}, []
+    for name, rows, module in battery_scores(tree):
+        modules.setdefault(module, []).append((name, rows))
+    for module, held in modules.items():
+        prefix = f'diff::{module}::tests::'
+        if module in stay or (module not in kept and prefix in closed):
+            continue
+        if all(p is not None and row_whole(p) for _, rows in held for p in rows):
+            n = sum(len(rows) for _, rows in held)
+            out.append(f'{", ".join(name for name, _ in held)} reads {n} of {n} rows whole, and a closed battery owes the '
+                       f"gate's lists a write: in {GATE_PY}{tree.where()}, take '{module}' off "
+                       f"TIER1_KEPT_HELD_OUT_MODULES and put '{prefix}' on TIER1_CLOSED_HELD_OUT_PREFIXES, or every "
+                       'tier-1 gate plays its games again')
+    return out
 
 
 def run_handlers(root):
@@ -1731,6 +1786,11 @@ def main(argv=None):
             out = book(out, args.old[0], args.successors.read_text() if args.successors else '',
                        args.after, args.before, args.line)
         problems = refusals(out, tree)
+        owed = kept_closed(tree)
+        if args.check and not args.rev:
+            problems += owed
+        else:
+            tree.notes += owed
         joined = folds(tree)
         if joined:
             print(f'book.py: {fold_list(joined)}', file=sys.stderr, flush=True)
@@ -1752,7 +1812,7 @@ def main(argv=None):
     if args.check:
         print(f'{len(numbers(text))} items; the bounds, the pins and the guards\' readings hold{tree.where()} '
               f'({", ".join(checked_lines(text, tree)) or "no scoreboard line"} read; the runs, the merge pins, '
-              f'the decisions\' index, the captures, the battery\'s successor, the packets on disk and the export\'s names held'
+              f'the decisions\' index, the captures, the battery\'s successor, the closed batteries, the packets on disk and the export\'s names held'
               f'{", but not " + " or ".join(tree.unheld) if tree.unheld else ""})')
         return 0
     said = []

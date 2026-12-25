@@ -653,7 +653,8 @@ past its trigger (`a_battery_past_its_trigger_has_its_successor_in_the_queue`).
   booking writes `Parity:`** (DECISIONS 210 §5; the lane's gate forgives the
   queue's line and no pin, `brief.py` names the test in a row's filters,
   and `book.py --check` prints what a fold owes: `SPENT`, `Parity:`,
-  `order-handlers.tsv` and the handlers' pin). **A battery whose
+  `order-handlers.tsv`, the handlers' pin, and at its close the gate's
+  closed list). **A battery whose
   eight read whole as found folds at its last row's pin, on
   `held_out::WHOLE_AS_FOUND`** (DECISIONS 176 §2; held by
   `a_battery_whole_as_found_folds_at_its_last_pin`). **A set that reads
