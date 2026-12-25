@@ -270,8 +270,9 @@ driver holds a lane to it:
   exit has hidden it.
 - **A gate that is running is not stopped for a base that moved**
   (DECISIONS 56): the lane takes `ccc update` at the gate's exit, lands on
-  that verdict if the update is clean and says which base the gate ran on,
-  and gates again only if the update conflicted.
+  that verdict if the update is clean and quotes the gate's `Gated tree:`
+  line for what it ran on, never a SHA off `Base moved:`, whose commits the
+  gate did not read, and gates again only if the update conflicted.
 - **A conflicted update is taken with `ccc update <ref>
   --keep-conflicts`** (exit 3, the markers left in the worktree): the lane
   resolves, `git add`s and `git commit`s the merge itself. Its own `git
@@ -284,7 +285,7 @@ driver holds a lane to it:
   `held_out.rs` and each battery's own `held_<ordinal>.rs`, DECISIONS 180
   §2). The lane updates with
   `--keep-conflicts`, keeps both sides' rows, re-pins, runs
-  `tools/guard.sh` and lands, saying which base the gate ran on. A removed
+  `tools/guard.sh` and lands, quoting the `Gated tree:` line. A removed
   row or any other path is still an update and a second gate.
 - **A message that arrives during a gate says it is to be applied after
   it**, and the worker holds its write-ups until the gate exits.

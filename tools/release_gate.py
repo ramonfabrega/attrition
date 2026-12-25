@@ -1685,9 +1685,34 @@ def base_moved(base, run=subprocess.run):
     return [c for c in commits if c.strip()], sorted(theirs & ours)
 
 
+def head_now(run=subprocess.run):
+    """This worktree's HEAD, short; `None` when git cannot say."""
+    try:
+        return run(['git', 'rev-parse', '--short', 'HEAD'], capture_output=True, text=True,
+                   cwd=ROOT, check=True).stdout.strip() or None
+    except subprocess.CalledProcessError:
+        return None
+
+
+def gated_line(began, ended):
+    """The `Gated tree:` line a lane gate prints under `Base moved:`: the
+    HEAD it ran on, which is what a landing quotes. Two lanes of the tranche
+    of 2026-12-24 read the base's new tip off `Base moved:` as that tree."""
+    if began is None:
+        return 'Gated tree: HEAD could not be read when this gate began, so it names no commit'
+    line = f"Gated tree: {began}, this worktree's HEAD when the gate began"
+    if ended is None:
+        return line + '; HEAD could not be read at its end'
+    if ended != began:
+        return line + (f'; HEAD moved during the gate, to {ended}: the steps after the move read that tree, '
+                       'so this verdict is of neither commit alone')
+    return line
+
+
 def base_line(base, commits, overlap, row_lists=()):
-    """The `Base moved:` line a lane gate prints last: how far the base has
-    moved since the branch left it and what that means for the done line."""
+    """The `Base moved:` line a lane gate prints after its steps: how far the
+    base has moved since the branch left it and what that means for the done
+    line. Its commits are the base's, never the tree gated (`gated_line`)."""
     if commits is None:
         return f"Base moved: {base} is not a ref here, so nothing was compared"
     if not commits:
@@ -1695,7 +1720,7 @@ def base_line(base, commits, overlap, row_lists=()):
     first = commits[0].split(' ', 1)[0]
     last = commits[-1].split(' ', 1)[0]
     line = (f"Base moved: {len(commits)} commit(s) on {base} since this branch left it "
-            f"({first}{'..' + last if len(commits) > 1 else ''}); ")
+            f"({first}{'..' + last if len(commits) > 1 else ''}, NOT in the tree this gate read); ")
     blocking, paperwork = split_paperwork(overlap, row_lists)
     row_lists = [p for p in (row_lists or ()) if p in set(overlap or [])]
     if blocking:
@@ -1716,15 +1741,15 @@ def base_line(base, commits, overlap, row_lists=()):
                        + ("keep the union of both sides' `blind::NEVER`, ascending, and count its note again, "
                           if ROW_LIST_BLIND in row_lists else '')
                        + "run "
-                       "`tools/guard.sh`, and land on this verdict saying which base the gate ran on — the "
+                       "`tools/guard.sh`, and land on this verdict quoting the `Gated tree:` line — the "
                        "booking gate is the check on every merge (Loop 3694)")
     if paperwork:
         return line + (f"the only path(s) both sides touched are the commander's paperwork "
                        f"({', '.join(paperwork)}): take `ccc update <your ref>` at this gate's exit and "
-                       "land on this verdict if the update is clean, saying which base the gate ran on "
+                       "land on this verdict if the update is clean, quoting the `Gated tree:` line "
                        "(Loop 3401)")
     return line + ("no path both sides touched: take `ccc update <your ref>` at this gate's exit and "
-                   "land on this verdict if the update is clean, saying which base the gate ran on")
+                   "land on this verdict if the update is clean, quoting the `Gated tree:` line")
 
 
 def unmatched_filters(log, tests):
@@ -2030,6 +2055,7 @@ def gate(install, *, report_dir=None, require_fixtures=False, test_threads=2, ru
     if any(not f.strip() for f in tests):
         raise ValueError('an empty --tests filter would keep every slow test')
     if lane:
+        head = head_now(run=git)
         # Item 3366: 3360's refusal was one line at the log's foot, under
         # seven offline cases that had failed for reading the same moved
         # tree, and it read as a broken tool. The base is read before the
@@ -2184,7 +2210,7 @@ def gate(install, *, report_dir=None, require_fixtures=False, test_threads=2, ru
         policy['lane'] = {'tests': tests, 'timings': str(TIMINGS.relative_to(ROOT)), 'no_widen': bool(no_widen),
                           'whole': bool(whole),
                           'budget_seconds': budget, 'skipped': len(skips),
-                          'paperwork_kept': len(paperwork), 'base': base, 'widened': widened,
+                          'paperwork_kept': len(paperwork), 'base': base, 'head': head, 'widened': widened,
                           'row_only': row_only, 'dropped': dropped, 'sim_source': sim_source,
                           'game_end': game_end, 'coverage': coverage,
                           'sim_debug': 'left to the booking gate' if sim_left else 'run',
@@ -2301,6 +2327,7 @@ def gate(install, *, report_dir=None, require_fixtures=False, test_threads=2, ru
             commits, overlap = base_moved(base, run=git)
             row_lists = row_list_overlap(base, overlap, run=git)
             print(base_line(base, commits, overlap, row_lists), flush=True)
+            print(gated_line(head, head_now(run=git)), flush=True)
             blocking, _ = split_paperwork(overlap, row_lists)
             if blocking:
                 raise ValueError(f"the base moved under this branch and both sides touched "
