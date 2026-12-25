@@ -1677,8 +1677,8 @@ group's `order_num` is not bumped.
 | a city with nobody inside | in range or out | **keeps the mark on all 34**, no shot: it returns at no arrows, ahead of the target | no target |
 
 So the mark holds until the target is out of range or refused by `valid_target`, and a city marked while empty still holds it when
-somebody goes in. The bit's writers are four, by a grep of the export: this arm and `Build::add_attack_order@00622ce0` (which nothing
-calls by name) set it; `Build::find_target@00622c80`, `do_attack` and `Object::find_nearby_target@00648da0:490` clear it.
+somebody goes in. By a grep of the export this arm alone sets the bit in a running game (`Build::add_attack_order` would, and nothing
+in the executable refers to it); `Build::find_target@00622c80`, `do_attack` and `Object::find_nearby_target@00648da0:490` clear it.
 
 ## 11. The captures
 
