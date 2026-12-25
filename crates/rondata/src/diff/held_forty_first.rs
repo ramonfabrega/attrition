@@ -2056,24 +2056,13 @@ pub(crate) const FORTY_FIRST_SCORES: [Option<super::held_out::FirstScore>; 8] = 
             ],
             over: Some(11958),
         },
+        // Item 5646: whole, 11,959 -> no parting: a `trade` from a city to a
+        // building of its own is refused by the city's one route (run2970;
+        // `docs/RECGAME.md` §262).
         moved: Some(super::held_out::Score {
             states: 24001,
-            agreed: [
-                11959, 11978, 24001, 12853, 11975, 11998, 11960, 11972, 11959, 14216, 13339, 11963,
-            ],
-            first: &[
-                ("units", (11959, Some(2440728938), 3696197613)),
-                ("builds", (11965, Some(2019885348), 3260089361)),
-                ("ammo", (11960, Some(1229809376), 3434570962)),
-                ("deaths", (11975, Some(2053114401), 1081412188)),
-                ("groups", (11960, Some(1074165909), 2634578068)),
-                ("guys", (11960, Some(1622084101), 2195983416)),
-                ("leaders", (11967, Some(3228238156), 1058275663)),
-                ("cities", (11959, Some(2813041637), 1325046756)),
-                ("items", (14216, Some(1033307240), 1125581992)),
-                ("goods", (13339, Some(3035315502), 3816439150)),
-                ("world", (11963, Some(3169241463), 488556547)),
-            ],
+            agreed: [24001; 12],
+            first: &[],
             over: None,
         }),
     }),
