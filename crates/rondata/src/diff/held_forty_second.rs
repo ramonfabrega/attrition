@@ -535,8 +535,11 @@ pub(crate) const FORTY_SECOND_ARMS: [Arms; 8] = [
     ],
     // row 2054
     &[
-        ("patrol", &[("a patrol given", 35)]),
-        ("form", &[("formed, the patrol kept", 32), ("formed", 3)]),
+        ("patrol", &[("a patrol given", 20), ("the air arm", 15)]),
+        (
+            "form",
+            &[("formed, the patrol kept", 20), ("not formed", 15)],
+        ),
         ("halt", &[("every order dropped", 35)]),
         ("attack_ground", &[("the ground arm", 36)]),
         ("alarm", &[("the bell", 5), ("the all-clear", 2)]),
@@ -544,9 +547,9 @@ pub(crate) const FORTY_SECOND_ARMS: [Arms; 8] = [
         ("trade", &[("a route given", 6)]),
         (
             "launch_patrol",
-            &[("no plane ready", 22), ("a plane sent", 10)],
+            &[("no plane ready", 25), ("a plane sent", 7)],
         ),
-        ("flight", &[("no plane ready", 27), ("a plane sent", 5)]),
+        ("flight", &[("no plane ready", 29), ("a plane sent", 3)]),
         ("treaty", &[("asked", 28)]),
         ("tribute", &[("offered", 9)]),
         ("accept", &[("committed", 27)]),
@@ -562,7 +565,7 @@ pub(crate) const FORTY_SECOND_ARMS: [Arms; 8] = [
         ("chat_set", &[("a status changed", 38)]),
         ("ping", &[("an ally's army sent", 36)]),
         ("eject_all", &[("the garrison sent out", 6)]),
-        ("scramble", &[("a plane sent", 8)]),
+        ("scramble", &[("a plane sent", 5), ("no plane ready", 3)]),
         ("stop_spell", &[("a cast stopped", 38)]),
         (
             "siege_attack",
@@ -574,27 +577,61 @@ pub(crate) const FORTY_SECOND_ARMS: [Arms; 8] = [
         ("spline", &[("the window's own", 38)]),
         ("cheat_view_all", &[("the window's own", 76)]),
         ("attack at the end", &[("queued behind", 33)]),
-        ("patrol at the end", &[("queued behind", 23)]),
+        (
+            "patrol at the end",
+            &[("given at once", 8), ("queued behind", 15)],
+        ),
         ("attack_ground at the end", &[("queued behind", 33)]),
         ("trade at the end", &[("queued behind", 4)]),
         ("form at the end", &[("queued behind", 33)]),
-        ("follow at the end", &[("queued behind", 33)]),
-        ("guard at the end", &[("queued behind", 33)]),
+        (
+            "follow at the end",
+            &[
+                ("queued behind", 26),
+                ("nobody ordered", 2),
+                ("given at once", 5),
+            ],
+        ),
+        (
+            "guard at the end",
+            &[("queued behind", 25), ("nobody ordered", 8)],
+        ),
     ],
     // row 2055
     &[
-        ("patrol", &[("a patrol given", 31)]),
-        ("form", &[("formed, the patrol kept", 31)]),
+        (
+            "patrol",
+            &[
+                ("a patrol given", 20),
+                ("the air arm", 5),
+                ("nobody ordered", 6),
+            ],
+        ),
+        (
+            "form",
+            &[
+                ("formed, the patrol kept", 20),
+                ("not formed", 7),
+                ("formed", 4),
+            ],
+        ),
         ("halt", &[("every order dropped", 31)]),
-        ("attack_ground", &[("the ground arm", 30)]),
+        (
+            "attack_ground",
+            &[
+                ("the ground arm", 22),
+                ("nobody ordered", 7),
+                ("the air arm", 1),
+            ],
+        ),
         ("alarm", &[("the bell", 5), ("the all-clear", 2)]),
         ("recall", &[("the rally cleared", 7)]),
         ("trade", &[("a route given", 5)]),
         (
             "launch_patrol",
-            &[("no plane ready", 27), ("a plane sent", 5)],
+            &[("no plane ready", 24), ("a plane sent", 8)],
         ),
-        ("flight", &[("no plane ready", 28), ("a plane sent", 4)]),
+        ("flight", &[("no plane ready", 29), ("a plane sent", 3)]),
         ("treaty", &[("asked", 28)]),
         ("tribute", &[("offered", 9)]),
         ("accept", &[("committed", 27)]),
@@ -610,24 +647,56 @@ pub(crate) const FORTY_SECOND_ARMS: [Arms; 8] = [
         ("chat_set", &[("a status changed", 38)]),
         ("ping", &[("an ally's army sent", 36)]),
         ("eject_all", &[("the garrison sent out", 6)]),
-        ("scramble", &[("a plane sent", 8)]),
-        ("stop_spell", &[("a cast stopped", 38)]),
-        ("siege_attack", &[("the siege attacks, the rest guards", 9)]),
+        ("scramble", &[("a plane sent", 7), ("no plane ready", 1)]),
+        (
+            "stop_spell",
+            &[("a cast stopped", 34), ("no cast stopped", 4)],
+        ),
+        (
+            "siege_attack",
+            &[
+                ("the siege attacks, the rest guards", 5),
+                ("the whole group attacks", 4),
+            ],
+        ),
         ("speed_up", &[("the window's own", 33)]),
         ("speed_down", &[("the window's own", 33)]),
         ("speed_set", &[("the window's own", 66)]),
         ("spline", &[("the window's own", 33)]),
         ("cheat_view_all", &[("the window's own", 66)]),
-        ("attack at the end", &[("queued behind", 32)]),
-        ("patrol at the end", &[("queued behind", 19)]),
+        (
+            "attack at the end",
+            &[("queued behind", 25), ("nobody ordered", 7)],
+        ),
+        (
+            "patrol at the end",
+            &[
+                ("given at once", 7),
+                ("queued behind", 4),
+                ("nobody ordered", 8),
+            ],
+        ),
         (
             "attack_ground at the end",
-            &[("queued behind", 27), ("given at once", 3)],
+            &[
+                ("queued behind", 19),
+                ("given at once", 4),
+                ("nobody ordered", 7),
+            ],
         ),
         ("trade at the end", &[("queued behind", 5)]),
-        ("form at the end", &[("queued behind", 31)]),
-        ("follow at the end", &[("queued behind", 25)]),
-        ("guard at the end", &[("queued behind", 20)]),
+        (
+            "form at the end",
+            &[("queued behind", 24), ("nobody ordered", 7)],
+        ),
+        (
+            "follow at the end",
+            &[("queued behind", 19), ("nobody ordered", 6)],
+        ),
+        (
+            "guard at the end",
+            &[("queued behind", 14), ("nobody ordered", 6)],
+        ),
     ],
 ];
 
@@ -652,7 +721,8 @@ pub(crate) const FORTY_SECOND_MLRS: [&[i32]; 8] = [
 /// since item 5664 (§266), and the five left are the window's. Item 5665: rows
 /// 2048's and 2049's, whose groups were read off a walk that lost the copies
 /// and hold nobody ours has left; item 5664: rows 2052's and 2053's, the same
-/// off a walk that kept its purse.
+/// off a walk that kept its purse; item 5574: rows 2054's and 2055's, off a
+/// walk that gave a second patrol.
 #[cfg(test)]
 const FORTY_SECOND_SKIPS: [&[(&str, usize)]; 8] = [
     // row 2048
@@ -689,13 +759,25 @@ const FORTY_SECOND_SKIPS: [&[(&str, usize)]; 8] = [
         ("speed_set", 76),
         ("spline", 38),
         ("cheat_view_all", 76),
+        ("guard at the end", 3),
     ], // row 2054
     &[
+        ("patrol", 2),
+        ("form", 2),
+        ("halt", 2),
+        ("attack_ground", 2),
+        ("stop_spell", 1),
         ("speed_up", 33),
         ("speed_down", 33),
         ("speed_set", 66),
         ("spline", 33),
         ("cheat_view_all", 66),
+        ("attack at the end", 2),
+        ("patrol at the end", 2),
+        ("attack_ground at the end", 2),
+        ("form at the end", 2),
+        ("follow at the end", 3),
+        ("guard at the end", 4),
     ], // row 2055
 ];
 
