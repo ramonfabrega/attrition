@@ -13158,6 +13158,37 @@ fn a_citizen_s_to_arms_keeps_its_damage_fraction_and_its_former_type() {
     assert!(u.orders.is_empty(), "the cast is spent");
 }
 
+/// **A press on a group with no caster of the craft leaves its `form`**
+/// (item 5664, `docs/RECGAME.md` §266; run2988: To Arms on the Merchant
+/// `0/1` keeps the 9 of pool slot 7's group before):
+/// `GroupOut::validate_spell@007095e0` counts the members of the craft's
+/// lineage and refuses at none, before `Group::action_spell` writes −1. It
+/// asks the lineage alone: a Citizen whose leader holds no Militia, or one
+/// inside a building, is counted and casts nothing, and the `form` goes.
+#[test]
+fn a_craft_no_member_casts_leaves_the_group_s_form() {
+    use crate::orders::spell;
+    let (mut sim, [citizen, _, _, foot], _) = untargeted_sim();
+    let c = sim.init_unit(0, citizen, tile_pos(20, 20));
+    let f = sim.init_unit(0, foot, tile_pos(22, 20));
+    let form_after = |sim: &mut Sim, list: &[usize]| {
+        let mut g = crate::groups::group::Group::stack(0);
+        for &u in list {
+            sim.group_add(&mut g, u);
+        }
+        assert!(sim.push_group(&mut g, true));
+        sim.gstate_mut(&g).expect("the pushed group").form = 9;
+        let laid = sim.group_action_spell(&g, spell::TO_ARMS, None, Pos::new(0, 0));
+        assert_eq!(laid, 0, "no Militia held");
+        sim.gstate_mut(&g).expect("the pushed group").form
+    };
+    assert_eq!(form_after(&mut sim, &[f]), 9, "no caster");
+    assert_eq!(form_after(&mut sim, &[c]), -1, "a caster that cannot cast");
+    assert_eq!(form_after(&mut sim, &[f, c]), -1, "one caster of two");
+    sim.units[c].on_map = false;
+    assert_eq!(form_after(&mut sim, &[c]), -1, "a caster off the map");
+}
+
 /// **Civilian reads `rare`: a Militia never converted becomes the
 /// Citizen and keeps `rare` at `PEASANTS`** (item 1111, `docs/GOLDEN.md`
 /// §48; run422's C, `rare` 0 → 50 on 666, and A's, 50 kept on 706).

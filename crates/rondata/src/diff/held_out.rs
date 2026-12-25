@@ -21615,6 +21615,16 @@ pub(crate) mod tests {
         window_agrees(forty_second, 4, "run2983/map-19", 709, 961);
     }
 
+    /// **Row 2052's To Arms on a Merchant is refused** (item 5664): on tick
+    /// 14,880 slot 0's `spell` 660 names its unit 1, type 61 by then, and
+    /// the group in pool slot 7 keeps `form` 9 where ours wrote −1. Every
+    /// line of run2988's ranges, 14,877 to 15,131.
+    #[test]
+    fn row_2052_s_to_arms_on_a_merchant_is_refused_on_run2988_s_ranges() {
+        let forty_second = &super::super::held_forty_second::FORTY_SECOND;
+        window_agrees(forty_second, 4, "run2988/map-19", 14878, 15131);
+    }
+
     /// **Row 2053's purse is emptied** (item 5664): `cheat_zero_buckets` on
     /// tick 1,190, the six buckets 0 on state 1,191 and neither score moved,
     /// a good under its start scoring 0. Every line of run2984's ranges,
