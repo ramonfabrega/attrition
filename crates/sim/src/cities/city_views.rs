@@ -589,6 +589,25 @@ pub(crate) struct SimAssimilate<'a> {
     pub(crate) fixed: bool,
 }
 
+impl Sim {
+    /// **How far city `c` is through its assimilation on `frame`**, of
+    /// `ASSIMILATION_TIMER`: the frames since its stamp, at the Turks' rate
+    /// and at a founder's. The tick's count, and what the panel's button
+    /// shows of it (`docs/CLIENT_INPUT.md` §145.2, item 5644).
+    pub fn assimilation_elapsed(&self, c: usize, frame: i64) -> i64 {
+        let city = &self.cities.cities[c];
+        let owner = city.owner;
+        let mut e = frame - city.assimilation_timer;
+        if self.cities.nation[owner as usize].turks {
+            e = i64::from(self.tables.tuning.turk_assimilate + 100) * e / 100;
+        }
+        if city.founder == owner {
+            e = i64::from(self.tables.tuning.reassimilation + 100) * e / 100;
+        }
+        e
+    }
+}
+
 impl SimAssimilate<'_> {
     fn owner(&self) -> Player {
         self.sim.cities.cities[self.c].owner

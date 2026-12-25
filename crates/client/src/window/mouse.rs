@@ -396,13 +396,17 @@ impl App {
         let (x, y) = self.cursor;
         if self.ping_view_up((x, y)) {
             self.dragging = 0;
+            self.left_down = None;
             return;
         }
-        let stroke = self.left_down.take();
+        // Under a ping's hold (6: the right's 2 on the ping's 4) the right
+        // press's `clicking` is the only one (item 5645, §147.3).
+        let held = self.right_down.filter(|_| self.dragging & 4 != 0);
+        let stroke = self.left_down.take().or(held);
         // `on_left_up` returns on 2 (a press that cycled) and on 0 (the
         // right release cleared it), and writes 0 on every other path
         // (§95.1 rows 19, 21, 24, 27).
-        if self.dragging & 1 == 0 {
+        if matches!(self.dragging, 0 | 2) {
             return;
         }
         self.dragging = 0;

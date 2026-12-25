@@ -1523,8 +1523,7 @@ pub fn selected_panel(
 /// [`sim::Sim::construct_time_of`]).
 ///
 /// Not built: the function's gate past the console's own (an ally's, an
-/// infiltrated one's, the display's reveal), and its other arms: a city's
-/// assimilation, the limits
+/// infiltrated one's, the display's reveal), and its other arms: the limits
 /// that hold a trainer's queue ([`buttons::progress`] is the queue's own,
 /// item 5608), a launch.
 fn build_progress(
@@ -1537,6 +1536,14 @@ fn build_progress(
         return None;
     }
     let at = sim.buildings.iter().position(|x| std::ptr::eq(x, b))?;
+    // Item 5644: a city's assimilation is asked ahead of its queue.
+    if let Some(c) = buttons::assimilating(sim, at) {
+        return Some(selected::Progress::new(
+            selected::ASSIMILATING,
+            sim.assimilation_elapsed(c, sim.frame),
+            i64::from(sim.tables.tuning.assimilation_timer),
+        ));
+    }
     // Item 5608: a finished one's is its queue's.
     if b.active {
         return buttons::progress(sim, names, at);
