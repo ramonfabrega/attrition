@@ -55803,3 +55803,12 @@ The driver's ranges take for the row's next leaf, on lane 5623's report, before 
 - In place, `~/ron-golden/run2968/map-11/`: `gamelog_p.txt`, 5,073 bytes, SHA-256 `55cc23165aaf5dea6634338a4be98bf5b288a1eabed3b9d9e14798eb758a9721`; `rontrace.ranges`, 772,900,272 bytes in 1 piece(s); `rontrace.log`, 230,231,840 bytes.
 
 **What it holds**: the leaf, for item 5642. **Printed** (`print_ranges` and `leaf_moves.py --run`, on item 5623's build, states 13,079 to 13,084): 13,080 agrees; on 13,081 `who` 0's record 59 (type 291) has fired in the original alone, two shots on `ammo`, and seven units of five nations part with it on `units` and `guys`. The person's one order on frame 13,080 is a group of unit 1 and spell 660.
+
+## run2970 — the forty-first, row 2042: every line's ranges from 11,955, to 12,209, fast (2026-12-25, the driver)
+
+The driver's ranges take for the row's next leaf, on lane 5631's report, before it landed. The file: `~/ron-golden/recordings/item5622-row2042-24000.rcx`, 67,630 bytes, SHA-256 `b4c6055baac3407e604a572ff3ff240fb3fbc6ea59edff3334d19dce04cde1f7`. The take: by `tools/pass_takes.sh`, on the pool, `--end-frame 12209`, the defines `RON_CHECKSUMS`, `RON_RANGES`, `RNG_MASK=0xfff`, `RNG_FROM=11955`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 00:48:22 −05:00, exited 00:52:58 (276 s launch to exit, 44.2 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 12,210 frames, last frame 12,209, `ended_early` false. Map 18. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- **Against its file's other takes** (`takes_agree.py --of`): against run2956, 12210 frames shared, to 12208: agree on every one; against run2963, 1548 frames shared, to 1546: agree on every one.
+- In place, `~/ron-golden/run2970/map-18/`: `gamelog_p.txt`, 5,074 bytes, SHA-256 `395401d3c05d7c9e27ea62eb6be32afa855675005ed4db8a05d9ec726c0f8692`; `rontrace.ranges`, 812,869,756 bytes in 1 piece(s); `rontrace.log`, 179,195,200 bytes.
+
+**What it holds**: the leaf, for item 5646. **Printed** (`print_ranges`, on item 5631's build, states 11,957 to 11,962): 11,958 agrees; on 11,959 `who` 0's caravan 16 has taken the person's `trade` with `oxx` -1 and `started` 0 in the original, with 2017 and 1 and a move ahead of it in ours, and city 6's `vans` lists it in ours alone; no other record parts.
