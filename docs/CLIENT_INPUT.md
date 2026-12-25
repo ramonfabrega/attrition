@@ -5568,7 +5568,7 @@ the dispatch goes on (−1 here). In the preview, then:
 
 - **a tree**: `ObjectsData::find_building@0065d260(x, y, 1, who, 0x600, 0, FILTER_TYPE, 0x1a2)`, the nearest of
   one's own (`valid_search` case 1) live, `is_active` buildings that `is(WOODCUTTER)` (`valid_filter`'s first arm is
-  vslot `+0xb8`) with `vector_dist ≤ 0x600`; found with `num_gatherers(0, 0) < gather_max` (`BuildData +0x80`, a
+  vslot `+0xb8`) ~~with `vector_dist ≤ 0x600`~~ in the ring's cells (run, §155.1); found with `num_gatherers(0, 0) < gather_max` (`BuildData +0x80`, a
   signed char): `0x13` (`0x7c7d81`), else `0x2d` (`0x7c83b1`);
 - **oil** (tested before the mountain here, after it in the qualification): `find_building_at@0065ab40` of an
   `OILWELL` (`0x1a5`) on the point's tile, else `find_building(x, y, 1, who, 1, 0x1a6, FILTER_ALL)`, any of one's own
@@ -5586,9 +5586,9 @@ Each expected number is the site's `push imm8`, read off the executable at test 
 (8, 10).
 
 **Ours, not the original's**: the building's own TypeIndex (`0x19e + ty`) stands for `is`'s lineage; the nearest
-camp's tie goes to the lower object, where `find_building`'s `<=` keeps the last found; `num_gatherers` is the
-scene's gather chain (§6's `room`); the oil well on the point's tile stands for `find_building_at`'s footprint walk,
-and its any-building-within-1 fallback is not read; `type_avail(OIL)` is the walk's `holdings.available` (~~false in
+camp's tie ~~goes to the lower object, where `find_building`'s `<=` keeps the last found~~ is `find_building`'s own since §155; `num_gatherers` is the
+scene's gather chain (§6's `room`); ~~the oil well on the point's tile stands for `find_building_at`'s footprint walk~~
+(the footprint since §155), and its any-building-within-1 fallback is not read; `type_avail(OIL)` is the walk's `holdings.available` (~~false in
 a scene built by hand, so the oil arm is not counted~~: `LeaderScene::available` since §48); `CIVILIANSPELL` is not read.
 
 **Not established**: ~~the oil arm's count; the enemy arm's reach (`0xe` against `0x1b`)~~ (both answered in §48:
@@ -15868,12 +15868,58 @@ lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
 own words and edits nothing here; the item's worker renames the heading
 and writes the section in the stub's place.
 
-## 155. Reserved for the next item on the client track
+## 155. A Citizen's right press on a forest, a mountain or oil (item 5668)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+The ledger's A-20. **Run on the original**, `Console::execute_at_cursor@007c6630` entered whole on run1164's packet: 47 cells
+(`~/Library/Caches/attrition/pass-1240/runner-2/cases_a.py`), and this item's 14 on the reach and 5 on a well's corner tile
+(`~/Library/Caches/attrition/item-5668/reach.py`, `corner.py`).
+
+### 155.1 The rule
+
+With a gatherer in the selection (§44's `COUNT_CAN_GATHER`), no ctrl, and neither a unit at war nor a building of one's own side
+under the pointer, the ground is asked: the tile's forest, else its mountain, else the cell's oil with Oil available, on ground
+`was_seen`. A soldier along, in either order, changes nothing; a soldier, a Scholar, a Caravan or a General alone is not asked.
+
+| the camp | the order | the person sees |
+|---|---|---|
+| found, with room | `gather` at it, §33.1's queue (`2`; shift `1`; shift and alt `0`), whatever the number sent | forest and mountain: a red line and the invalid sound first, then the gather's; oil: the gather's alone; a green ping |
+| found, full | none, though a farther one has room, and for one who gathers there already | the red "is FULL" line, the invalid sound, a red ping |
+| none | the ground's `move_to` | the red "build one" line, the invalid sound; `right_resource` 1 |
+| not `was_seen`, or Oil not available | the ground's `move_to` | nothing |
+
+- **Forest and mountain**: the nearest finished Woodcutter's Camp, or Mine, of the slot itself (`find_building@0065d260`, kind 1,
+  `0x600`). An ally's and an unfinished one count for nothing.
+- **The reach is the ring's cells, not `0x600` units.** The circle of radius 2 round the pointer's cell: a Mine 2,292 units off is
+  found (cells off 1, 2) and one 1,980 off is not (−2, 2). 14 of 14 cells past `0x600` units say so, and it is what
+  `docs/PRODUCTION.md`, "The gather point", has of the same function.
+- **Oil**: a finished Oil Well whose footprint covers the pointer's tile (`find_building_at@0065ab40`), no radius, else an Oil
+  Platform. **The Platform is read, not run.**
+
+### 155.2 Ours
+
+`Sim::gatherers_ground` and `Sim::gatherers_camp` (`crates/sim/src/observe.rs`, reads only) through `View::gatherers_ground`, asked
+by the press ahead of the spy's arms and by the pointer (`cursor::resource`). The search is `Sim::nearest_friendly_building`, which
+the rally's snap already had.
+
+**The value diff** (`driven::press::resource`, `a_citizen_s_press_on_a_tree_gathers`, the run's package byte for byte): **39 of 61
+cells parted as found, none now**: 27 of the 47 (24 `gather`s and refusals over forest and mountain, 3 over oil) and 12 of the 14.
+Ours sent `move_to` in all 39. The other 22 were `move_to` or ctrl's on both sides. Broken on purpose: `was_seen` always yes, an
+unfinished well found and Oil always available turn `U`, `A3xo` and `O1` red, and no other.
+
+**The pointer's cursor had the wrong reach** (§44 read `0x600` as units): it asks the same function with the same arguments, so it
+takes the ring's cells, and it is asked ahead of a unit that is not at war, as the press is. `INPUT_CURSOR_RESOURCE` 14 of 14 → 15
+of 15, one case turned (`0x700` units off on one axis is in reach) and one added (two cells off on both is not).
+
+### 155.3 What is not established
+
+- **The lines, the sounds and the two pings are not built**: ours shows and plays nothing here (parked 5625a). The orders are.
+- **The pointer over the well**: the run's own pointer is 15 px from the well's anchor, which ours' pick takes (24 px, F05) and the
+  original's does not, so the five oil cells are pressed on the well's corner tile, where the original was run again and answers
+  the same. Near the anchor ours answers as a press on the building (§6): the same orders, but `swarm_around` on an unfinished one.
+- **A mountain tile in an oil cell** is the mountain's under a press and the oil's under the pointer: read (`:537`), not run.
+- The formation of the ground's `move_to` was poked in the run, so no cell speaks to it (§32.10 does).
+- A selected Citizen's `CIVILIANSPELL` half of `COUNT_CAN_GATHER` is still not read (§44).
+- **Not played**: no capture presses a tree.
 
 ## 156. Reserved for the next item on the client track
 
