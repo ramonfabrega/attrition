@@ -234,8 +234,8 @@ impl Sim {
     ///
     /// SEAM: `TAUNT_NEED` and the production requests (6..15, the AI's
     /// weights and `TAUNT_DEFEND`'s draw) are not carried; their head
-    /// stores are. `LeaderData::is_neutral` is false: a neutral is team 8
-    /// at team style 7, and the crate keeps no lobby team.
+    /// stores are. A neutral `r` ([`Sim::is_neutral`]) is read as none here
+    /// (item 5641's).
     pub fn process_taunt(&mut self, r: Player, req: i32, s: Player) {
         let (x, y) = (r as usize, s as usize);
         if !self.taunt_live(x) || self.cities.nation[x].human || y >= RING || x == y {

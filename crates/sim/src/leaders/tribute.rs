@@ -554,8 +554,8 @@ impl Sim {
     ///
     /// SEAM: at frame 0 the original qualifies `i` by an equal lobby team
     /// in 0..3 rather than the alliance; every stamp is 0 at frame 0, so
-    /// the answer is no either way. Team style 7's neutral (team 8) skip is
-    /// not carried: the crate keeps no lobby team.
+    /// the answer is no either way. Team style 7's neutral skip
+    /// ([`Sim::is_neutral`]) is not carried (item 5641's).
     pub fn is_tribute_period(&self, me: Player, p: Player) -> bool {
         let (m, x) = (me as usize, p as usize);
         let Some(stamps) = self.leaders.tribute.get(m).map(|t| t.tribute_stamp) else {

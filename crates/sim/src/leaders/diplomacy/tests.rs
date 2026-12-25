@@ -85,6 +85,45 @@ fn the_peace_arm_sends_one_message_and_stamps_the_receiver() {
     assert_eq!(sim.ai.ai[1].strong[0], 0, "no human bonus below 3");
 }
 
+/// **Team style 7 with no team-8 leader in the pair** (item 5631,
+/// `docs/RECGAME.md` §255; `6bdf25`–`6bdf78`): a stranger is wanted at war
+/// and an ally never, and the pass goes on to the tail — the one message at
+/// peace, the quiet coin at an ally. At difficulty 1 no earlier arm raises
+/// `aggression`. A team-8 leader on either side is not wanted by this arm.
+#[test]
+fn style_7_without_a_neutral_takes_style_1_s_arm_and_the_tail() {
+    let pass = |style: u8, teams: [i32; 2], allied: bool| {
+        let mut sim = peace_pair();
+        sim.ai.lobby.difficulty = 1;
+        sim.ai.lobby.team_style = style.into();
+        sim.leaders.team = teams.to_vec();
+        sim.frame = 1984;
+        if allied {
+            sim.leaders.allied[0][1] = true;
+            sim.leaders.allied[1][0] = true;
+            // `agendas & 8` is a period of 2,048, whose phase is 1,792.
+            sim.leaders.agendas[1][0] = 8;
+            sim.frame = 1792;
+        }
+        let seed = sim.rng.seed;
+        sim.diplomacy(1);
+        (
+            sim.ai.ai[1].aggression[0],
+            sim.leaders.agendas[1][0],
+            sim.ai.ai[0].got_diplo_message,
+            sim.rng.seed != seed,
+        )
+    };
+    assert_eq!(pass(7, [0, 1], false), (1, 0x40, 1984, false), "a stranger");
+    assert_eq!(pass(7, [1, 1], true), (0, 8, 0, true), "an ally");
+    for (teams, allied) in [([0, 1], false), ([1, 1], true)] {
+        assert_eq!(pass(7, teams, allied), pass(1, teams, allied), "style 1's");
+    }
+    for teams in [[0, 8], [8, 0], [8, 8]] {
+        assert_eq!(pass(7, teams, false).0, 0, "a team-8 leader, {teams:?}");
+    }
+}
+
 /// Run855's block 4538: `diplos` 0 both ways between who=0 and
 /// who=1, written on 4500 and on no other frame; an ally keeps its
 /// peace, a rule of 8 or below declares nothing, and team style 0
