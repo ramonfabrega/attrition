@@ -13187,6 +13187,25 @@ fn a_craft_no_member_casts_leaves_the_group_s_form() {
     assert_eq!(form_after(&mut sim, &[f, c]), -1, "one caster of two");
     sim.units[c].on_map = false;
     assert_eq!(form_after(&mut sim, &[c]), -1, "a caster off the map");
+
+    // A craft on an enemy's unit alone, pressed on one's own: a caster, and
+    // no valid target.
+    let citizen_t = sim.tables.unit_types[citizen].tree;
+    let enemy_only = crate::spells::cast::craft::UNIT | crate::spells::cast::craft::ENEMY;
+    sim.orders.spells[(spell::INFORMER - spell::FIRST) as usize] = crate::orders::SpellType {
+        flags: enemy_only,
+        from: [citizen_t, None],
+        ..Default::default()
+    };
+    let mut g = crate::groups::group::Group::stack(0);
+    sim.group_add(&mut g, c);
+    assert!(sim.push_group(&mut g, true));
+    sim.gstate_mut(&g).expect("the pushed group").form = 9;
+    let at = sim.units[f].pos;
+    let target = Some(crate::combat::Obj::Unit(f));
+    assert_eq!(sim.group_action_spell(&g, spell::INFORMER, target, at), 0);
+    let form = sim.gstate_mut(&g).expect("the pushed group").form;
+    assert_eq!(form, 9, "a target it is wrong for");
 }
 
 /// **Civilian reads `rare`: a Militia never converted becomes the

@@ -2098,7 +2098,14 @@ pub(crate) const FORTY_SECOND_SCORES: [Option<super::held_out::FirstScore>; 8] =
             ],
             over: None,
         },
-        moved: None,
+        // Item 5664: whole, 711 -> 14,881 -> no parting: the purse's cheats act
+        // (run2983), and To Arms on a Merchant leaves the group's form (run2988).
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run2977: row 2053
     Some(super::held_out::FirstScore {
@@ -2123,7 +2130,13 @@ pub(crate) const FORTY_SECOND_SCORES: [Option<super::held_out::FirstScore>; 8] =
             ],
             over: None,
         },
-        moved: None,
+        // Item 5664: whole, 1,191 -> no parting: the purse's cheats act (run2984).
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run2978: row 2054
     Some(super::held_out::FirstScore {
