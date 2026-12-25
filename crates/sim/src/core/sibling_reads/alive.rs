@@ -205,7 +205,7 @@ pub(super) const ALIVE: &[Site] = &[
     a("movement/collide.rs", "birth_come_out", "Unit::come_out@00617c10:518 -> Guy::set_new_location@005d86f0:20-28 (from Setup::build_units@005aafc0)", N), // :1708 s2
     a("movement/collide.rs", "birth_come_out", "Object::add_to_world@0064d8c0:86 (a later birth's own paint)", B), // :1726 s2
     a("movement/step.rs", "coll_follow_off_map", "Guy::set_new_location@005d86f0:20-28", N), // :26 s2
-    a("observe.rs", "reaches", "Console::execute_at_cursor@007c6630 :3338", B), // :645 s4
+    a("observe.rs", "on_the_map", "Console::execute_at_cursor@007c6630 :3338", B), // :645 s4
     a("observe.rs", "observe", "(none: the renderer's read door)", NC), // :677 s4
     a("observe.rs", "observe_garrisons", "(none: the renderer's read door)", NC), // :917 s4
     a("orders/attack.rs", "target_is_unit", "Unit::check_target_path@005e22d0 :78-79", B), // :2199 s4

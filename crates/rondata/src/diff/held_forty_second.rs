@@ -130,7 +130,7 @@ pub(crate) const FORTY_SECOND_PAGES: [LobbyPage; 8] = [
 
 /// **What each lobby's human sends beside the fortieth's orders**, the term:
 /// rows 2048 and 2049 an insert whose copy ours loses, 2050 and 2051 one over
-/// the orders ours gives again, 2052 and 2053 the purse's cheats, the second
+/// the orders ours gives again (but a route, lost on both sides: §265), 2052 and 2053 the purse's cheats, the second
 /// emptied before it is filled, and 2054 and 2055 the window's five and the
 /// shift click, each first on one. The shift click's `patrol` waits, for it is
 /// the one ours is known to give otherwise.
@@ -400,7 +400,11 @@ pub(crate) const FORTY_SECOND_ARMS: [Arms; 8] = [
         ("swarm_around at the head", &[("the copy behind it", 10)]),
         (
             "trade at the head",
-            &[("the copy behind it", 2), ("nothing to copy", 2)],
+            &[
+                ("the copy behind it", 1),
+                ("nothing to copy", 2),
+                ("a route lost", 1),
+            ],
         ),
         ("form at the head", &[("the copy behind it", 21)]),
         ("attack_ground at the head", &[("the copy behind it", 21)]),
@@ -448,7 +452,11 @@ pub(crate) const FORTY_SECOND_ARMS: [Arms; 8] = [
         ),
         (
             "trade at the head",
-            &[("the copy behind it", 2), ("nothing to copy", 5)],
+            &[
+                ("the copy behind it", 1),
+                ("nothing to copy", 5),
+                ("a route lost", 1),
+            ],
         ),
         ("form at the head", &[("the copy behind it", 36)]),
         ("attack_ground at the head", &[("the copy behind it", 36)]),
@@ -2023,7 +2031,14 @@ pub(crate) const FORTY_SECOND_SCORES: [Option<super::held_out::FirstScore>; 8] =
             first: &[("units", (11209, Some(55814743), 1752606742))],
             over: None,
         },
-        moved: None,
+        // Item 5663: whole, 11,209 -> no parting, to the close: the route the
+        // Caravan `0/16` walked is not given again behind the one inserted (run2981).
+        moved: Some(super::held_out::Score {
+            states: 14311,
+            agreed: [14311; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run2975: row 2051
     Some(super::held_out::FirstScore {
@@ -2036,7 +2051,13 @@ pub(crate) const FORTY_SECOND_SCORES: [Option<super::held_out::FirstScore>; 8] =
             first: &[("units", (11174, Some(640627203), 3129880516))],
             over: None,
         },
-        moved: None,
+        // Item 5663: whole, 11,174 -> no parting: the same (run2980).
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run2976: row 2052
     Some(super::held_out::FirstScore {

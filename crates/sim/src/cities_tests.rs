@@ -12721,6 +12721,60 @@ fn a_city_joined_to_itself_lists_the_van_twice() {
     assert_eq!(sim.city_links(home), [], "both go with the route");
 }
 
+/// **A route an order is inserted over is lost** (item 5663, `docs/RECGAME.md`
+/// §265): `copy_order@0072f900` has no case for a `TRADE_ROUTE`, so its copy is
+/// null and `finish_insert` gives nothing for it. The route again leaves the
+/// new one alone, on 11,208 of row 2050 and 11,173 of row 2051; a move, itself.
+/// The null still counts, so a form is `QUEUE_FIRST` within and lays no move.
+#[test]
+fn a_route_an_order_is_inserted_over_is_not_given_again() {
+    use orders::{QueuePos, index};
+    let kinds = |give: &dyn Fn(&mut Sim, &crate::groups::group::Group, usize)| {
+        let (mut sim, u, _, (home, _)) =
+            trade_first_call((1, 1), (10, 32), (50, 32), (46, 32), |_, _| ());
+        let caravan = crate::cities::nations::ty::CARAVAN;
+        while sim.tables.tech_tree.types.len() <= caravan {
+            sim.tables
+                .tech_tree
+                .add(tech::TypeDef::unit("Caravan", tech::UnitTraits::default()));
+        }
+        let ty = sim.units[u].ty.expect("typed");
+        sim.tables.unit_types[ty].tree = Some(caravan);
+        sim.tables.unit_types[ty].cols.unit_flags2 |= crate::ai::ai_load::uflags2::FLAG2_CARAVAN;
+        let route = sim.units[u].orders.back().expect("the route");
+        assert_eq!(route.index(), index::TRADE_ROUTE);
+        assert!(route.has(orders::flag::ACTION), "a person's");
+        let mut g = crate::groups::group::Group::stack(1);
+        sim.group_add(&mut g, u);
+        assert!(sim.push_group(&mut g, true));
+        let b = sim.cities.cities[home].building;
+        give(&mut sim, &g, b);
+        let of = sim.units[u].orders.iter().map(|o| o.index());
+        of.collect::<Vec<_>>()
+    };
+    let again = kinds(&|sim, g, b| sim.group_action_trade(g, b, None, QueuePos::First));
+    assert_eq!(again, [index::TRADE_ROUTE], "the new route alone");
+    let moved = kinds(&|sim, g, _| {
+        let kind = orders::MoveKind::MoveTo;
+        let to = tile_pos(40, 40);
+        sim.group_action_move_to(
+            g,
+            to,
+            QueuePos::First,
+            false,
+            movement::Angle(0),
+            kind,
+            true,
+        );
+    });
+    assert_eq!(moved, [index::MOVE_TO], "the move alone");
+    let formed = kinds(&|sim, g, _| {
+        let mut v = crate::groups::form_view::SimActionForm::new(sim, g);
+        crate::groups::form_view::action_form_steps(&mut v, 2, 0, 0, 0);
+    });
+    assert_eq!(formed, [], "neither the route nor a move");
+}
+
 /// A route's first call for a Caravan at `van`, its home a city of
 /// `owners.0` at `home`, its far end a city of `owners.1` at `far`; the two
 /// leaders are allied, and no table asks Trade of them. `between` runs

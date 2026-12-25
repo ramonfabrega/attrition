@@ -5460,7 +5460,7 @@ walk in §48; a scene built by hand still counts it in reach); another slot is
 an enemy as the press's `Hit::Enemy` takes it, with no `is_enemy` test; the look is `View::target`'s.
 
 **Not established**: ~~the gatherers' resource arms~~ (answered in §44: the type is the Woodcutter, not a Lumber
-Mill), a building selection's gather arm, one's own gather buildings, and the spy, craft, transport and air arms. Each shows −1 here. No capture:
+Mill), ~~a building selection's gather arm~~ (−1, run: §151), one's own gather buildings, and the spy, craft, transport and air arms. Each shows −1 here. No capture:
 the counts read the executable's bytes, not a played pointer.
 
 ## 43. The building cycles, and Home on nothing (item 5309)
@@ -11750,7 +11750,7 @@ One reading each, no record behind any.
   second lays no order before it and kills a standing one. Off a base it exempts nobody (5528).
 - **`leader_options` is the 49th kind**: `rondata::prefs` builds it, where the scan did not look. The fresh profile's
   changes nothing, so the case is another's. `Sim::process_leader_options` pushes what changed (`@009441d0`).
-- **A route or a ground attack behind an inserted order is laid again** (`finish_insert@0070e620`, `0xf`, `0x17`).
+- **A ground attack behind an inserted order is laid again** (`finish_insert@0070e620`, `0x17`). ~~A route too (`0xf`)~~: its copy is null, and it is lost (item 5663, `docs/RECGAME.md` §265).
 
 Not established: a refused strike's feedback; a far end that is open and no city.
 
@@ -15675,18 +15675,7 @@ the target, `+0x81` its slot); `rondata::input::group_attack` lists units alone,
 
 ### 148.4 What is not established
 
-- **The cursor over an enemy with such a selection**: the same arm sets `0xe` in range and `0x1b` out of it (:3357 and :3363, ~~one
-  reading~~); ours shows the plain pointer for any buildings. ~~Parked 5647b.~~ Run by the pass of 2026-12-25 (reader E's E5,
-  `execute_at_cursor(1, 0)` on run1164; the ledger's A-23), and there is more to it:
-
-  | selected | at war | at peace | allied | nothing found |
-  |---|---|---|---|---|
-  | a city, a Tower, a University with a Tower | `0xe` in range (18 of 18, city 0/2000), else `0x1b` | `0x1b` | −1 | −1 |
-  | an Airbase, planes aboard | `0xa` | `0x1b` | `0x1e` | −1 |
-  | a silo with a Tower | −1 | −1 | −1 | −1 |
-
-  It asks each live member's own attack (slot `+0x120`), where the press asks the type's, and no `is_seen`. A silo's and a
-  carrier's own cursors were not run.
+- ~~**The cursor over an enemy with such a selection.**~~ Run whole and built: §151 (item 5659).
 - **An Airbase's right press**: run above, and ours gives a gather point. ~~Parked 5647c.~~ **§148.1's row is an Airbase with planes
   aboard** (reader E's E6, run): an empty one gives the gather point ours gives, 0 on a unit, 2 on an enemy's building and 1 on an
   ally's, and beside a Tower does not attack. Aboard, peace gives `tell_no_war` alone. The ledger's A-23.
@@ -15773,12 +15762,56 @@ before.
   six stands.
 - The window is 1920 by 1080 in every test here; no other size was run.
 
-## 151. Reserved for the next item on the client track
+## 151. The pointer's cursor with buildings selected (item 5659)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+*Item 5659, 2026-12-25. Run on the original: `tools/recomp/right_press.py --cursor`, the handler in its preview
+(`Console::execute_at_cursor@007c6630(1, 0)`, as `Console::on_mouse_move@007cef20` calls it) with each number given to
+`Cursors::set@007d06e0` kept, on run1164's packet (frame 4528) from both seats: 27 tables, 2,763 rows
+(`~/ron-data/right-press/run1164-seat{0,1}-cursor-*.tsv`). Ours is asked through the window, red first.*
+
+### 151.1 The rule
+
+| the selection | an enemy's, reached | an enemy's, not | at peace, either way | an ally's | nothing found |
+|---|---|---|---|---|---|
+| a city, a Tower, a Fort, any of them beside a building that does not attack | `0xe` | `0x1b` | `0x1b` | −1 | −1 |
+| an Airbase with planes aboard, a Tower beside it or not | **`0xa`** | **`0x1b`** | `0x1b` | **`0x1e`** | −1 |
+| **an Airbase with nobody inside, a Tower beside it or not** | −1 | −1 | −1 | −1 | −1 |
+| a Missile Silo, a Tower beside it or not | −1 | −1 | −1 | −1 | −1 |
+| a Barracks, a Farm, a University, a Senate | −1 | −1 | −1 | −1 | −1 |
+| **another slot's city or unit** | −1 | −1 | | | −1 |
+
+- **Reached, for a city or a Tower**, is any live member whose own attack is not 0 and that has the target in range: the
+  loop of §48, vslot `+0x120`, which for a building is `BuildData::attack`. A University beside a Tower is not asked, and the
+  order of the members changes nothing.
+- **Reached, for an Airbase**, is `GroupData::is_in_air_range@0070b6b0`: any plane inside any of the selected Airbases. It
+  is asked of an enemy alone. With the call answered 0 the cursor is `0x1b`, and Airbase 1/2031 parts by itself, 0/1 out of
+  its planes' reach and 0/5 and 0/2000 in it. **The press past the reach sends no order** (run, `run1164-seat1-airfar-0.tsv`;
+  §148.4 and the ledger's A-23 had that read and not run).
+- **One Airbase of two with planes aboard is enough**, whichever it is.
+- **What the fog hides and the reveal names shows the same cursor**: nothing asks `is_seen` past the search.
+- **Shift, ctrl and alt change nothing**, where ctrl over units shows −1.
+- **A unit of one's own** under an Airbase with planes aboard shows `0x1e`, as an ally's; under a city, a Tower, a silo or an
+  empty Airbase, −1.
+
+### 151.2 What was built
+
+`cursor::buildings`, off `cursor::chosen`, with the press's own search (`View::no_ally`) and count (`View::building_attacks`).
+`Sim::reaches` answers for a building by its own attack, and a unit's answer is what it was; `Sim::airbases_held` and
+`Sim::planes_reach` are the Airbase's two questions. All three read and write nothing. Another slot's selection shows −1 for
+units too, which showed the attack's cursor before.
+
+**The count: 309 of 695 cells wrong as found, 0 now** (`driven::press::building_cursor`): 21 selections, nine states, on a unit and
+on a building, near and far.
+
+### 151.3 What is not established
+
+- **An Airbase beside a silo**: `0x3d` at war, `0x3e` at peace and `0x1e` on an ally's with planes aboard (run), −1 empty. Ours
+  shows −1. A silo's own cursors with a missile inside and a carrier's (`0x2a`, `0x3f`) were not run.
+- **A building of one's own under an Airbase with planes aboard**: the rig's search names none on this packet, at any pixel tried,
+  so the cell was not run. Ours shows −1.
+- **An unfinished Tower**, and a plane inside that has no tank left: not run.
+- The rule for "planes aboard" was run as the Airbase's chain empty or not (`inside_down`, `+0x28`). Every Airbase of the packet
+  holds planes alone, so what else inside would count is not known.
 
 ## 152. Reserved for the next item on the client track
 

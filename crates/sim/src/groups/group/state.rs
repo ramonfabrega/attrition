@@ -37,9 +37,19 @@ pub(crate) enum Member {
 }
 
 /// What [`Sim::group_set_up_insert`] copies aside and
-/// [`Sim::group_finish_insert`] re-issues (§6.2, §17).
+/// [`Sim::group_finish_insert`] re-issues (§6.2, §17). **A `None` is a null
+/// copy** ([`copy_order`]): the list counts it and nothing is given for it.
 pub(crate) struct Insert {
-    pub(super) saved: Vec<Order>,
+    pub(super) saved: Vec<Option<Order>>,
+}
+
+/// **`copy_order@0072f900`**: the copy `set_up_insert` adds to its list. Its
+/// switch has no case for `TRADE_ROUTE` nor for `AIR_PATROL` (the table at
+/// `72fcb0`, entries `0xf` and `0x11`), and the default answers null: a route
+/// an order is inserted over is lost, `finish_insert`'s own case `0xf`
+/// never reached (item 5663, `docs/RECGAME.md` §265).
+pub(super) fn copy_order(o: &Order) -> Option<Order> {
+    (!matches!(o.body, Body::Trade(_) | Body::AirPatrol(_))).then_some(*o)
 }
 
 impl Insert {
@@ -71,7 +81,7 @@ pub(super) struct SimInsert<'a> {
     /// `g` was its seat's own list when the insert began, not a stack copy
     /// carrying the seat's `army`.
     pub(super) seated: bool,
-    pub(super) saved: std::collections::VecDeque<Order>,
+    pub(super) saved: std::collections::VecDeque<Option<Order>>,
     pub(super) cur: Option<Order>,
 }
 
@@ -83,7 +93,7 @@ impl crate::groups::finish_insert_view::FinishInsertView for SimInsert<'_> {
     }
 
     fn take(&mut self) -> bool {
-        self.cur = self.saved.pop_front();
+        self.cur = self.saved.pop_front().flatten();
         if self.seated
             && let Some(seat) = Sim::seat_of_group(&self.g)
         {
@@ -239,20 +249,10 @@ impl crate::groups::finish_insert_view::FinishInsertView for SimInsert<'_> {
 
     fn action_spell(&mut self, _a: [i32; 5]) {}
 
-    /// Case 15 (`finish_insert@0070e620:146`): the copy's own two ends,
-    /// a far end the route has picked included. This crate's order holds
-    /// the ends as cities (item 5516).
+    /// Case 15 (`finish_insert@0070e620:146`), which no copy reaches: a
+    /// route's is null ([`copy_order`], item 5663).
     fn action_trade(&mut self, _a: [i32; 5]) {
-        let Some(Body::Trade(t)) = self.cur.map(|o| o.body) else {
-            return;
-        };
-        let cities = &self.sim.cities.cities;
-        let (Some(home), far) = (cities.get(t.home), t.dest.and_then(|c| cities.get(c))) else {
-            return;
-        };
-        let (home, far) = (home.building, t.far.or(far.map(|c| c.building)));
-        self.sim
-            .group_action_trade(&self.g, home, far, QueuePos::Last);
+        unreachable!("a route's copy is null");
     }
 
     fn action_form(&mut self, a: [i32; 5]) {
