@@ -19132,7 +19132,7 @@ fn a_capital_lost_to_world_government_is_the_defeat() {
 /// capital it holds is defeated; under 0 it is not.
 #[test]
 fn world_government_gained_assimilates_and_defeats() {
-    for mode in [0, 1] {
+    for (mode, another) in [(0, true), (1, true), (1, false)] {
         let mut sim = world_sim();
         let t = install_types(&mut sim);
         let gg = sim.lay_world_government();
@@ -19140,20 +19140,25 @@ fn world_government_gained_assimilates_and_defeats() {
         sim.tech[0].epoch[tech::Line::Civic as usize] = 1;
         sim.tech[1].epoch[tech::Line::Civic as usize] = 1;
         let (_, taken) = city_at(&mut sim, &t, 0, 8, 8);
-        let (_, own) = city_at(&mut sim, &t, 1, 32, 32);
-        sim.cities.cities[own].capital = false;
+        if another {
+            let (_, own) = city_at(&mut sim, &t, 1, 32, 32);
+            sim.cities.cities[own].capital = false;
+        }
         let c = &mut sim.cities.cities[taken];
         (c.race, c.capital, c.was_capital) = (Some(1), false, 1 << 1);
         sim.gain_tech(0, gg);
         assert_eq!(sim.cities.cities[taken].race, Some(0), "mode {mode}");
         assert_eq!(sim.leaders.defeated[1], mode == 1, "mode {mode}");
         if mode == 1 {
-            // Asked as type 1; the captor arm hands the loser's own city over
-            // first, and the last one's loss writes 0 (item 5518).
+            // Asked as type 1 and marked; the captor arm hands the loser's own
+            // city over first, and the last one's loss writes 0 and no mark
+            // (items 5518 and 5615; run2230 and run2906). A loser with no city
+            // is posed, for no leader in play has none: it holds the argument.
             let e = sim.leader_endgame(1);
-            assert_eq!((e.defeat_type, e.defeated_by), (0, 0));
-            // That inner defeat is no mark either (item 5615; run2230 and run2906).
-            assert_eq!(sim.leader_flag_words(1).1, Some(2));
+            let f2 = sim.leader_flag_words(1).1.unwrap();
+            let want = if another { (0, 2) } else { (1, 0x202) };
+            assert_eq!((e.defeat_type, f2), want, "another {another}");
+            assert_eq!(e.defeated_by, 0);
         }
     }
 }
