@@ -20642,12 +20642,90 @@ The unit test is `a_route_from_a_city_to_itself_is_refused_by_exactly_one_route`
   (`City::compute_trade@00739640` :18 to :40), and ours once (reader B's B4; the ledger's A-23).
 - ~~The van listed twice: the reading of `do_trade`'s two calls, in no dump.~~ In run2971's (above).
 
-## 263. Reserved for the next item on the parity track
+## 263. The forty-second: an order at the head of a queue or its end, the purse's cheats and the window's five
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+*Item 5649, 2026-12-25: a declaration, its mint and its predictions. The battery is `diff::held_forty_second`; the rule is the fortieth's
+(`diff::held_orders`, §239) with a setting beside it. The original has played none of the eight: every end, frame and arm here is ours', on
+`c4a476ba`'s simulation. Which orders a file can hold and who issues them is the lister's reading of 2026-12-25, one reading; the bytes, the lobbies and
+ours' side are held by tests.*
+
+### 263.1 The terms
+
+| rows | the term | what is sent beside the fortieth's orders |
+|---|---|---|
+| 2048, 2049 | A: an insert whose copy ours loses | a `move_to` at `QUEUE_FIRST` over a `gather`, a `follow`, a `garrison` and a To Arms; a `follow` over a march on even rounds; a `guard` over a march |
+| 2050, 2051 | B: an insert over orders ours keeps | `move_to` over the war's march and over the patrol; `attack`, `form` and `swarm_around` over a move; `attack_ground` over another; the round's `trade` again |
+| 2052, 2053 | C: the purse's two cheats | `cheat_increase_buckets` on a round's 110, `cheat_zero_buckets` on its 590 one round in four. Row 2053 empties first |
+| 2054, 2055 | D: the window's five, and `QUEUE_LAST` | `speed_up`, `speed_down`, `speed_set` 3 and 2, `cheat_view_all` twice and a `spline` of three points, on 570 to 586; and `attack`, `patrol`, `attack_ground`, `trade`, `form`, `follow` and `guard` two frames behind the same order at `QUEUE_NEW` |
+
+- **An insert copies the leader's orders that carry the action bit** (`Group::set_up_insert@0070e520`), so one over nothing is a `QUEUE_NEW`. Each
+  insert therefore goes behind an order of a person's own, and a test holds that every kind at the head had a copy to give at least once a row.
+- **Row 2054 gives the five from round 1 and the shift click from round 6, row 2055 the other way**, so neither is read only behind the other.
+  The shift click's `patrol` waits for round 16 on both (§263.3).
+- **A file holds one package a frame.** The new orders stand on frames the rule leaves free, and a Caravan's route, which floats, waits for them.
+
+### 263.2 The handlers
+
+**A solo file can hold 7 of the 27 handlers no scored game enters**, and these files hold all seven, each on two rows: with them the count is 63
+of 83. Of the other 20, six are the network's (`quit` among them: a solo game calls `Player::quit` and makes no package) and fourteen are issued by nothing in the image.
+
+- **Ours acts on none of the seven.** The two cheats owe the purse; the five owe the simulation nothing: the turn control's speed, an arrow on the screen, and `semaphore[0]` bit 1, whose readers are drawing.
+- **A person sends `QUEUE_FIRST`** with alt on an armed button, the minimap or a drag, and with shift and alt on a plain right press; never on a
+  `garrison` or a `siege_attack`, and the files hold neither there. `queued` was 2 on every order of every file of the rule until these.
+- `speed_set` indexes a table with no bound, so the files hold 0 to 4 alone.
+
+### 263.3 The lobbies, and what each is expected to part on
+
+Lobby `k` is row `QUEUE_ROW0 + k`, run `run2972 + k`. All eight are the sweep's base page on the Huge map (90 by 90) with eight seats, `VICTORY` 0
+and seed 12345; no line is an earlier declared game's, though every setting is.
+
+| row | `TEAM_STYLE` | `MAP_STYLE` | `DIFFICULTY` | resources | start age | teams, by seat | slot 0 toward 1 to 7 | `sea_map` | ours' first chance of an arm it lacks |
+|---|---|---|---|---|---|---|---|---|---|
+| 2048 | 0 | 10 Southwest Mesa | 1 | 7 | 6 | 0 0 1 1 2 2 3 3 | apppppp | 0 | 864: a `gather` lost. A craft on 1,111, a `garrison` on 2,152, a `follow` at the head on 2,672, a `follow` lost on 3,272 |
+| 2049 | 11 | 14 Great Lakes | 0 | 7 | 5 | 0 1 1 0 2 3 3 2 | ppapppp | 1 | the same five frames |
+| 2050 | 8 | 21 Nile Delta | 1 | 7 | 6 | 0 1 0 1 2 3 2 3 | pappppp | 3 | none known. The first insert is an `attack` on 2,090 |
+| 2051 | 0 | 18 East Indies | 0 | 7 | 6 | 0 0 0 1 1 1 2 2 | aappppp | 3 | the same |
+| 2052 | 11 | 19 East Meets West | 1 | 1 | 5 | 0 1 2 2 1 0 3 3 | ppppapp | 3 | 710: the purse filled, `leaders`. Emptied on 2,990 |
+| 2053 | 8 | 12 Mediterranean | 0 | 1 | 6 | 0 1 1 2 2 3 3 0 | ppppppa | 1 | 1,190: the purse emptied, `leaders`. Filled on 1,310 |
+| 2054 | 0 | 8 Amazon Rainforest; no race | 1 | 7 | 7 | 0 1 1 0 0 1 1 0 | ppaappa | 0 | 9,702: a `patrol` at the end. The five are first on 1,170 to 1,186 |
+| 2055 | 8 | 6 Old World; no race | 1 | 7 | 6 | 0 0 1 1 1 1 0 0 | appppaa | 0 | the same. The five are first on 4,170 to 4,186 |
+
+By tick; the state is one later. "No race" is `WONDERWIN` 12 and `POPWIN` 12: without them ours closed the two on 10,529 and 11,896.
+
+- **A (the ledger's A-21, open)**: `finish_insert@0070e620` gives a `gather`, a `follow`, a craft and a `garrison` again (:114, :130, :146, :201), and ours' five
+  bodies for them are empty (`groups/group/state.rs`). `action_follow@006fd510` (:40) and `action_guard@006fcd30` (:73) make an insert of `QUEUE_FIRST`; ours takes
+  a `follow` as `QUEUE_NEW`, and hands a `guard`'s queue to the member's order, which leaves the march behind it where the original gives the march again as the group's.
+- **B**: one seam can only be met here, the leader's `+0x68 & 0x100` carried across the halt (`action_move_near@00704990`, :277, :282).
+- **C**: nothing of ours reads either package. Neither handler asks `cheat_keys`; the issuer does.
+- **D**: `Group::action_patrol@007030c0` at `QUEUE_LAST` (:85 to :95, :152 to :165) adds the click to the patrol a member walks, and ours gives another
+  patrol. It is the one of the seven known to differ, so it waits and the other six are read first. A parting behind a `spline` or a `cheat_view_all` with no
+  shift order between would be the finding.
+- **None of these arms is built here** (DECISIONS 214 §2).
+
+### 263.4 The predictions
+
+| row | packages beyond the building human's | ours' end |
+|---|---|---|
+| 2048 | 1,181 | not over at 24,000, nobody defeated |
+| 2049 | 1,153 | the same |
+| 2050 | 1,128 | 14,310: slots 5 and 7 win by the wonder; the human among the losers |
+| 2051 | 1,138 | not over at 24,000, nobody defeated |
+| 2052 | 424 | the same |
+| 2053 | 530 | the same |
+| 2054 | 1,380 | the same |
+| 2055 | 1,256 | the same |
+
+Rows 2048, 2049, 2052 and 2053 are predictions of a game ours is known to play otherwise, so their ends say little. The arms are `FORTY_SECOND_ARMS`, read off each
+file played back; an arm at the head says what stands behind the new order in the leader's list, "the copy behind it" or which copy was lost, and not
+that the copy was laid out as the original lays it.
+
+### 263.5 What is not established
+
+- What the original does on any of the eight, and what each first parting is.
+- **That `cheat_view_all` moves no word of `guys` or `ammo`.** `GuyOut::graph_inc_frame@005dd200` and `AmmoOut::graphic_finish@006798b0` ask its bit beside "is it seen by the console"; argued, not run. Rows 2054 and 2055 are the run.
+- A `trade` at the head has a copy to give on two packages of row 2050 and two of row 2051 alone: a Caravan soon holds a route it took itself, which carries no action bit in ours.
+- `board_ship`'s copy, the fifth of ours' empty bodies, which no row holds by design: its order comes of a move over water.
+- Rows 2052 and 2053 muster no army in ours before 12,700 and 7,900, on standard resources with neither cheat acted on, so their kinds are fewer.
 
 ## 264. A known oil patch is offered by city slot 0 alone: row 2045 of the forty-first is whole (item 5651)
 
