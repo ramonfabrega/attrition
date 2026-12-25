@@ -20142,7 +20142,7 @@ with neither of §248.3's two known arms built.*
   for the stranger's `aggression` on 1,296. The tail it also names for row 2042, on 32, parts nothing before that. **Row 2042's is built** (item 5631, §255), and the row is **whole** since item 5646 (§262). The windows' own bytes are §248.3's fields on rows 2040 and 2042.
 - **Row 2043 parts on state 0**, ahead of §248.3's 16: the start itself differs, not the style's pass. **Built** (item 5630,
   `docs/START.md` §2.2): the empires' order under the style. State 0 is whole on the twelve lines, and the row parts next on 1,433, `units` and
-  `leaders`, for a cause not read. Its file keeps the orders minted for a human who stood a start cell away, so 37 of its packages find
+  `leaders`: **whole** since item 5641 (§261). Its file keeps the orders minted for a human who stood a start cell away, so 47 of its packages find
   nobody to act (`FORTY_FIRST_SKIPS`).
 - **Row 2044 parts on two lines for 48 states of the last 65**, and both close again. **Whole** (item 5634, §258): a bribe's copy keeps the old
   figure's stored height.
@@ -20430,14 +20430,14 @@ true, so they are dead too, and the gift's (`:1807`) with them. **No arm is owed
 stranger at peace and an ally, each with `agendas & 8` clear and set. The peace pass goes on to the one message (`agendas` 0x40, the target's
 `got_diplo_message`), and the ally's with the bit set draws the quiet coin. **The control**: with the target's seat poked to team 8 as well, the pass leaves by `6bdf83`.
 
-**In the crate**: `Sim::diplomacy_with`'s match, on `Sim::is_neutral`, which `is_team` asks too. A pair with a team-8 leader ends its pass as before (item 5641).
+**In the crate**: `Sim::diplomacy_with`'s match, on `Sim::is_neutral`, which `is_team` asks too. ~~A pair with a team-8 leader ends its pass as before~~: built, §261.
 
 - Tests: `style_7_without_a_neutral_takes_style_1_s_arm_and_the_tail` (sim; red at (0, 0, 0) for (1, 0x40, 1984)) and
   `row_2042_s_strangers_are_wanted_at_war_on_run2963_s_ranges` (rondata).
 - **Ours no longer ends row 2042 by 24,000**, where it ended on 11,957; the original does not either. Row 2043, whose teams' own pairs take the arm too, keeps its first parting,
-  1,433, and moves past it (`ammo` 2,417 → 2,425, `deaths` 2,528 → 2,508); ours ends it on 15,373 where it was 12,587, and the original on 15,066.
+  1,433, and moves past it (`ammo` 2,417 → 2,425, `deaths` 2,528 → 2,508); ours ends it on 15,373 where it was 12,587, and the original on 15,066. **Whole** since item 5641 (§261).
 
-**Not established**: ~~the attack asked on `t`'s own ally and~~ the alliance asked, under style 7, by any run; ~~they are~~ it is the listing's alone.
+**Not established**: ~~the attack asked on `t`'s own ally and~~ the alliance asked, under style 7, by any run; ~~they are~~ ~~it is the listing's alone~~: run, §261 [K11 to K13].
 
 ## 256. Reserved for the next item on the parity track
 
@@ -20584,12 +20584,55 @@ tank. Ours read a copy taken before, so a plane that ran dry on the step would h
 - ~~`Unit::do_strafe`'s same split is still a `SEAM` in `strafe_attack`, which plays the animation for every type.~~ So does the original, by
   the same reads; the `SEAM` is struck.
 
-## 261. Reserved for the next item on the parity track
+## 261. A team-8 leader treats and wars by its own rules under team style 7, and row 2043 is whole (item 5641)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**Row 2043 goes 1,433 → whole: twelve of twelve lines on all 15,067 states** (run2957), and ours ends it on 15,066, slots 6 and 7 the winners by the
+wonder, where the original does (15,373 before). Two builds: the pass and the treaty's carry move the first parting to 1,698 (`units`, `guys`, `leaders`), and
+the team-8 leader's own walk takes it to no parting.
+
+**The value diff** (run2969's ranges, state 1,433; both records are as the original's on 1,432):
+
+| record | field | ours as found | the original, and ours now |
+|---|---|---|---|
+| `leaders` 1, 5 | `diplos` toward each other | 0 | 1 |
+| `leaders` 0, 5 | `diplos` toward each other | 0 | 1 |
+| `leaders` 1, 5 | `made_peace` of each other | 0 | 1,432 |
+| `leaders` 1 | `agendas[5]` | 0 | 12 |
+| `leaders` 5 | `aggression[1]` | 1 | 0 |
+| `leaders` 5 | `good_deeds[1]` | 0 | 200 |
+| `units`, `who` 5's unit 14 (slot 334, type 353) | `flags`; `idle` | 9; 4 | 1; 0 |
+
+**The direction**: ours did nothing. Slot 1's pass at 5 stored its three words and returned ahead of the arms, so no peace was asked. The unit's flag 8 falls with
+the peace: every line of run2969 is the original's from 1,431 to 1,683 with the leaders' words built and nothing else.
+
+**The rule** (`Leader::diplomacy@006bc950`; a seat is asked by `LeaderData::is_neutral`'s test, team 8 under style 7). Each site is a cell of the original run
+on run2969's own leaders (`pass-1239/runner-3/cells.out`), named in brackets:
+
+- **A pair with a team-8 leader on either side** takes the arms of styles 0, 8 and 11 and goes on to the tail (`6bde6b`–`6bdf23` to `6bdf83`) [W1, P1]. So do
+  the last other leader of an ally (`6bd583`) [K15], the demand (`:1310` to `:1338`) [K9] and an alliance asked, which is open where every ally of the asked leader is its
+  teammate, `1 − num_team_members(me, 1) + num_allies(me) == 0` (`6bf185`) [K11, refused in K13].
+- **A team-8 `me` runs its own walk** (`6bd6d4`–`6bd820`) and leaves by `6bd941`, past the clearing arm and the peace coin a human target has [K17], and past
+  the pardon of a human ally at difficulty 2 and under (`6bdb8f`). In turn, each over the last: `aggression[t]` is 1 where its team's score is
+  the highest in play [K3], or 0 at two thirds of the highest or under [W4]; 1 where `t` is no mutual ally and it is at war with nobody [K6, K7]; 0 where nobody but the team-8 leaders is at
+  peace or allied with it [K1, K5]; 0 where `t` is on team 8 too [K8].
+- **A treaty with a team-8 leader is carried** (`Leader::action_respond@006d03c0`, `6d10b2`–`6d1194`), after the `made_peace` stamps and before the hires: each third leader in play that `is_team`
+  calls one party's and not the other's is lifted to the pair's `diplos` with the other, by its own `set_diplo`; its `made_peace` stays [A1 to A8].
+- **Outside the pass**: `is_tribute_period` passes a team-8 leader's allies over [T1]; `Leader::action_declare`'s tail asks `is_team`, so an allied neutral stays out of the war
+  (`runner-4/declare_side.py`, A7.1 to A7.6); the rush rules' peace ends without the neutrals, on the clock and on the age, their `attrition_stamp` zeroed with the rest
+  (`runner-5/peace_end.py`); `get_team_terr` sums a neutral's ground alone, and the taunt's gift window binds one under style 7 as under style 0
+  (`item-5641/neutral_sites.py`, 15 cells on run2230's packet).
+
+**No arm at `:1807`, `:1889`, `:2141` or `:2184`**, which are dead under style 7 (§255).
+
+**In the crate**: `leaders/diplomacy/neutral.rs` (`Sim::may_treat`, `Sim::neutral_wants_war`), `Sim::carry_the_treaty` (`tribute.rs`), and `Sim::is_neutral` or `is_team` at the
+other sites.
+
+**What backs it**: a diff backs the pass, the carry and the walk, through row 2043's own states; with the walk taken out the row
+parts on 1,698 again. No other site's break moves a line of it (`tools/mutate.py`, six on the row). The rest are the cells and
+their unit tests (`diplomacy/neutral/tests.rs`, `tribute/tests.rs`).
+
+**Not established**: an attack asked on a team-8 leader's own ally, by any run (`:1889` is read dead); a team-8 human, whom no scored game seats. The
+notices (`notify_deal`) are the interface's.
 
 ## 262. A `trade` from a city to a building of its own: one route refuses it, and row 2042 is whole (item 5646)
 
