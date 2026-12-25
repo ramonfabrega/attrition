@@ -76,10 +76,10 @@ count is row 2043's first parting, 1,433 → the next, one row struck.
 5567. **The human's file: a computer drops its grudge and offers the person a treaty** (a rules item, scoped; RECGAME §221; a
 parity seat). Run on run2889's own leaders and cities (`pass-1240/runner-1/cells.py`, 24 cells): on 7,808 slot 3's pass makes the
 window's 10 words, `aggression[0]` 1 → 0, `weak[0]` 0 → 32, treaty 1. The gate: the walk over who is at war with the target
-(`6bcf64`) reads slot 3's own `weak[0]` as this pass stored it, 32; ours the last pass's, 0 (`diplomacy.rs:388`), and that one
-read put back gives ours, word for word. Mend `l == me`; the arms after it are carried (read). No game draw. Red first: a
+(`6bcf64`) reads slot 3's own `weak[0]` as this pass stored it, 32; ours the last pass's, 0 (`diplomacy.rs:388`): that read
+put back gives ours. Mend `l == me`; the arms after it are carried (read). No game draw. Red first: a
 test in `diplomacy/tests.rs` on W1, C2 and C5, then `the_orders_file_scores_as_pinned`. The gift at a trail of 5 is 1,400 in the
-original (run), and by ours' formula (read): one `size` line in `offers/tests.rs`, no build. Its count is run2866's first parting,
+original (run), ours' too (read): one line in `offers/tests.rs`. Its count is run2866's first parting,
 7,809 → the next.
 
 5635. **A sweep's own writes that no port function is read to make: `UNREAD`, 22 runs → 2** (a structure item with a rules arm,
