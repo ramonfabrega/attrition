@@ -140,7 +140,7 @@ fn the_emulated_original_agrees_on_every_row() {
         .find(|&i| port_free(&[], i))
         .expect("an idle count at which the baseline caravan thinks");
     let (mut agreed, mut in_domain, mut off_shape, mut off_parted, mut skipped) = (0, 0, 0, 0, 0);
-    let (mut count2, mut valued) = (0, [0, 0]);
+    let (mut count2, mut itself, mut other) = (0, 0, 0);
     for line in rows.lines() {
         let (a, original) = super::row(line);
         let (arg_a, arg_b, t, n) = (a[0], a[1], a[2], usize::try_from(a[3]).unwrap());
@@ -179,7 +179,8 @@ fn the_emulated_original_agrees_on_every_row() {
             let (sim, _) = port(&vans, idle);
             let ours = sim.empty_trade_routes(t as usize, arg_a as usize);
             assert_eq!(i64::from(ours), original, "the value on `{line}`");
-            valued[usize::from(arg_a == t)] += 1;
+            itself += i32::from(arg_a == t);
+            other += i32::from(arg_a != t);
         }
 
         let expressible = arg_a == 1 - t
@@ -224,7 +225,6 @@ fn the_emulated_original_agrees_on_every_row() {
         "{agreed} rows agree ({in_domain} in the game's shape, {count2} of those a pair listed twice); {off_shape} off-shape rows the port can express, {off_parted} of them part; {skipped} the port cannot express"
     );
     assert!(agreed >= 200, "only {agreed} rows");
-    let [other, itself] = valued;
     assert!(other >= 50 && itself >= 80, "{other} and {itself} values");
     assert!(off_parted >= 2, "the recorded partings no longer part");
 }
