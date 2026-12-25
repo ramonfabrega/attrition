@@ -272,63 +272,54 @@ pub(crate) const FORTY_FIRST_ARMS: [Arms; 8] = [
     ],
     // row 2041
     &[
-        ("patrol", &[("a patrol given", 20), ("the air arm", 15)]),
+        ("patrol", &[("a patrol given", 13), ("the air arm", 10)]),
         (
             "form",
             &[
-                ("formed, the patrol kept", 18),
-                ("not formed", 11),
-                ("formed", 6),
+                ("formed, the patrol kept", 13),
+                ("not formed", 8),
+                ("formed", 2),
             ],
         ),
-        ("halt", &[("every order dropped", 35)]),
+        ("halt", &[("every order dropped", 23)]),
         (
             "attack_ground",
             &[
-                ("the ground arm", 26),
-                ("nobody ordered", 7),
+                ("the ground arm", 18),
+                ("nobody ordered", 4),
                 ("the air arm", 1),
             ],
         ),
-        ("alarm", &[("the bell", 5), ("the all-clear", 2)]),
-        ("recall", &[("the rally cleared", 7)]),
-        ("trade", &[("a route given", 6), ("nobody ordered", 3)]),
+        ("alarm", &[("the bell", 3), ("the all-clear", 2)]),
+        ("recall", &[("the rally cleared", 5)]),
+        ("trade", &[("a route given", 5)]),
         (
             "launch_patrol",
-            &[("no plane ready", 21), ("a plane sent", 11)],
+            &[("no plane ready", 16), ("a plane sent", 4)],
         ),
-        ("flight", &[("no plane ready", 24), ("a plane sent", 8)]),
-        ("treaty", &[("asked", 28)]),
-        ("tribute", &[("offered", 8)]),
-        ("accept", &[("committed", 27)]),
-        ("demand_tribute", &[("offered", 10)]),
-        (
-            "clear_tributes",
-            &[("the record cleared", 7), ("the offers cleared", 3)],
-        ),
-        ("clear_all", &[("the record cleared", 10)]),
-        ("propose_attack", &[("asked", 9)]),
+        ("flight", &[("no plane ready", 17), ("a plane sent", 3)]),
+        ("treaty", &[("asked", 19)]),
+        ("tribute", &[("offered", 6)]),
+        ("accept", &[("committed", 18)]),
+        ("demand_tribute", &[("offered", 7)]),
+        ("clear_tributes", &[("the record cleared", 7)]),
+        ("clear_all", &[("the record cleared", 7)]),
+        ("propose_attack", &[("asked", 6)]),
         (
             "reject",
-            &[("withdrawn, code 0", 9), ("refused, code 2", 9)],
+            &[("withdrawn, code 0", 6), ("refused, code 2", 6)],
         ),
-        (
-            "declare",
-            &[("war", 7), ("an alliance ended", 1), ("refused", 2)],
-        ),
-        ("chat_set", &[("a status changed", 38)]),
-        ("ping", &[("an ally's army sent", 24), ("nobody sent", 12)]),
-        ("eject_all", &[("the garrison sent out", 5)]),
-        ("scramble", &[("a plane sent", 4), ("no plane ready", 4)]),
-        (
-            "stop_spell",
-            &[("a cast stopped", 33), ("no cast stopped", 5)],
-        ),
+        ("declare", &[("war", 6), ("an alliance ended", 1)]),
+        ("chat_set", &[("a status changed", 26)]),
+        ("ping", &[("an ally's army sent", 23)]),
+        ("eject_all", &[("the garrison sent out", 3)]),
+        ("scramble", &[("a plane sent", 2), ("no plane ready", 4)]),
+        ("stop_spell", &[("a cast stopped", 25)]),
         (
             "siege_attack",
             &[
-                ("the whole group attacks", 5),
-                ("the siege attacks, the rest guards", 12),
+                ("the whole group attacks", 2),
+                ("the siege attacks, the rest guards", 8),
             ],
         ),
     ],
@@ -547,11 +538,11 @@ pub(crate) const FORTY_FIRST_MLRS: [&[i32]; 8] = [
 
 /// The packages our stream cannot act on, by kind, a row: none at the mint,
 /// whose walk is the file's; a rule that moves a walk leaves some (item 5623's,
-/// on rows 2040 and 2041).
+/// on row 2040).
 #[cfg(test)]
 const FORTY_FIRST_SKIPS: [&[(&str, usize)]; 8] = [
     &[("launch_patrol", 5), ("flight", 5), ("scramble", 2)], // row 2040
-    &[("stop_spell", 1)],                                    // row 2041
+    &[],                                                     // row 2041
     &[],                                                     // row 2042
     &[],                                                     // row 2043
     &[],                                                     // row 2044

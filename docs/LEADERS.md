@@ -3124,7 +3124,8 @@ the mask, and it was built; what was missing is that the next census keeps it.
 **Run in the original** (`tools/emu/sweep_leader_ally_mask.py`): the census's head, `init`'s loop and `set_diplo` whole, over the four
 corners of the two terms, 12,936 rows, each equal to the port's (`sweep::leader_ally_mask`). `has_preq` is answered there, so that it is
 `has_tech` of Mathematics rests on a reading of `LeaderData::has_preq (006db810)` and on the leaf. **Diff-backed at the census** by row
-2040 (run2962): on 1,601 slot 0's `ally_mask` is 3, ours 1 before. No scored game's leaf reaches the other two sites' preq.
+2040 (run2962): on 1,601 slot 0's `ally_mask` is 3, ours 1 before. **The other two sites rest on the run in the original**:
+with the preq taken out of either, all eight games of the forty-first score as pinned.
 
 ## 10.3 In the crate
 
