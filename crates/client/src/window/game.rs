@@ -59,6 +59,7 @@ impl App {
             recording: None,
             kept: None,
             playback: None,
+            playback_speed: pace::NORMAL,
             record_failed: false,
             args,
             camera,
@@ -268,6 +269,7 @@ impl App {
     pub(super) fn play_from(&mut self, choices: &rondata::lobby::Choices) {
         self.input.names = names_of(&self.args.install, choices);
         self.world.speed = pace::speed_of(Some(choices));
+        self.playback_speed = self.world.speed;
         self.clock = pace::PlayClock::new(self.world.speed, 0);
         self.playing = true;
         self.running = false;
@@ -360,11 +362,22 @@ impl App {
             .is_some_and(|p| self.world.runner.frame() <= p.last)
     }
 
+    /// Whether the next step is the closing package's, the last the file
+    /// plays.
+    pub(super) fn last_of_the_file(&self) -> bool {
+        self.playback
+            .as_ref()
+            .is_some_and(|p| self.world.runner.frame() == p.last)
+    }
+
     /// **The file's end** (item 5639, `docs/CLIENT_INPUT.md` §144.1), on
     /// the frame past the closing package's: without `PlaybackContinue`
     /// the game is decided, so the watcher's press and key give no order;
-    /// under it the person plays on.
+    /// under it the person plays on. The clock is the game's own again
+    /// (§144.2): `TurnControl::do_frame_solo@009556a0` takes
+    /// `timings[speed]`.
     pub(super) fn end_playback(&mut self) {
+        self.clock.set_speed(self.world.speed);
         if !self.args.playback_continue {
             self.world.runner.decide_at_the_file_s_end();
         }

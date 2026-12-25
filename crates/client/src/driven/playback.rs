@@ -264,3 +264,50 @@ fn a_playback_s_end_gives_the_person_the_orders() {
         "the line, the decided bit, the four acts' orders"
     );
 }
+
+/// **The watcher's clock is not the game's** (`TurnControl::issue_speed_up@
+/// 00956bf0` over a playback, run by `tools/recomp/playback_end.py`,
+/// §144.2). The keys step `playback_speed` alone, to Hyper Fast where a
+/// live game's stop at Fast, and send nothing; the bar's speed is the
+/// game's own and stands. At the file's end the clock is the game's again,
+/// on the frame after the closing package's, and the keys are orders.
+#[test]
+fn the_watcher_s_speed_goes_to_hyper_fast_and_ends_with_the_file() {
+    let Some((mut d, live)) = played() else {
+        return;
+    };
+    let last = live[live.len() - 1].0;
+    let bytes = file(&d);
+    d.app.args.playback_continue = true;
+    d.app.watch_file(Arc::new(bytes)).expect("the file plays");
+    let line = crate::frame::clock_line(&d.app.world);
+    let given = d.app.minted.len();
+    let mut seen = Vec::new();
+    for key in ["+", "+", "+", "-", "-", "-", "-", "-", "+", "+", "+", "+"] {
+        d.key(ch(key));
+        seen.push(d.app.clock.target);
+        assert_eq!(d.app.world.speed, pace::NORMAL, "{key} moved the game's");
+    }
+    let want = [3, 4, 4, 3, 2, 1, 0, 0, 1, 2, 3, 4].map(|s: usize| pace::TIMINGS[s]);
+    assert_eq!(seen, want, "the watcher's frame time after each key");
+    assert_eq!(
+        crate::frame::clock_line(&d.app.world),
+        line,
+        "the bar's line"
+    );
+    assert_eq!(d.app.minted.len(), given, "a speed key gave an order");
+
+    let mut ms = d.app.bare.map_or(0, |b| b.ms);
+    while d.app.playing_back() {
+        ms += 3;
+        d.tick(ms);
+    }
+    assert_eq!(d.app.world.runner.frame(), last + 1, "steps past the end");
+    assert_eq!(d.app.clock.target, pace::TIMINGS[usize::from(pace::NORMAL)]);
+    for (key, speed) in [("+", 3), ("+", 3), ("-", 2)] {
+        d.key(ch(key));
+        assert_eq!(d.app.world.speed, speed, "{key} after the end");
+        assert_eq!(d.app.clock.target, pace::TIMINGS[usize::from(speed)]);
+    }
+    assert_eq!(d.app.minted.len(), given + 3, "the keys after the end");
+}

@@ -314,7 +314,7 @@ impl App {
         // but for the speed keys, which are the watcher's own there.
         if self.playing_back() {
             if let Some(order) = &order {
-                self.take_speed(&order.2);
+                self.take_watch_speed(&order.2);
             }
             return;
         }
@@ -350,6 +350,21 @@ impl App {
                 self.clock.set_speed(speed);
                 println!("SPEED {speed}");
             }
+        }
+    }
+
+    /// The watcher's speed keys over a playback, §144.2:
+    /// `playback_speed` and the clock move, the game's speed stands and
+    /// nothing is sent.
+    fn take_watch_speed(&mut self, cmds: &[rondata::commands::Command]) {
+        for cmd in cmds {
+            self.playback_speed = match cmd {
+                rondata::commands::Command::SpeedUp => pace::watch_up(self.playback_speed),
+                rondata::commands::Command::SpeedDown => pace::speed_down(self.playback_speed),
+                _ => continue,
+            };
+            self.clock.set_speed(self.playback_speed);
+            println!("PLAYBACK SPEED {}", self.playback_speed);
         }
     }
 
