@@ -14828,8 +14828,8 @@ Three points or more order nothing in ours, spend the pick, and say so on the te
 - **`spline`** (`0x33`, `PingSplineGenerator::issue_spline`) is not built (5592a).
 - **`chat_set`'s second writer**, `Options::exec` :667-:716: options `0x52` to `0x55` with an `object` that is not −1. Every
   shipped key of the four carries −1, and no maker of one with an object was found. Unread.
-- **The main view's ping** was not run: `convert_mouse_to_terrain` is a stub in the rig. A release with no ground under it
-  orders nothing in ours and the pick stands.
+- **The main view's ping**: ~~was not run~~ the release's arm is run (§146.1); its point is the rig's, where
+  `convert_mouse_to_terrain` is a stub. A release with no ground under it orders nothing in ours and the pick stands.
 - **The middle and extra buttons** (`Console::on_middle_down@007cdcc0`, `on_extra_down@007cd330`) open the main view's line
   where the map binds their key to a ping. No shipped key does.
 - **`Console::chat_flood_protection@007cb920`** stops a ping in a multiplayer game alone (`semaphore[0] & 4`). Ours has none.
@@ -15350,12 +15350,47 @@ building. Where the building was not selected already the click has made it the 
 - The line of a cast that is neither a pack nor an unpack, and its percent where `JOB_TIME` is 0.
 - A caster of another leader's, whose arm asks `GroupData::member` as well.
 
-## 146. Reserved for the next item on the client track
+## 146. A held ping ends on its release, and a right press on the minimap takes it away (item 5640, ledger A-22)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+*Item 5640, 2026-12-25. Two edges of §138.3's pick, both run in the original by the pass's reader on run1164's packet
+(`~/Library/Caches/attrition/pass-1238/reader-e/ping_edges.py`, E7), and red in ours first.*
+
+### 146.1 The main view: the hold is the ping
+
+`Console::on_left_up@007cde90` :165 asks `dragging == 4` alone, and `Options::picked_spot@00721c40` :316 takes
+`option == OPTION_PING || console->dragging == 4`. Run with `selecting_spot` 0 and option 107, what Escape leaves: `32` x y.
+The arm stands ahead of the switch over the other picks (:413) and writes `selecting_spot` 0 (:374), so a pick armed under
+the held button gives no order of its own and is spent with the ping (read).
+
+| under the held button | the original | ours before | ours now |
+|---|---|---|---|
+| Escape | `32` (run) | nothing | `32` |
+| a pick's key (M, Move To) | `32`, the pick spent (read) | nothing, Move To armed | `32`, the pick spent |
+| Insert again | `32` (read) | `32` | `32` |
+
+Ours is `App::ping_view_up`, which asks the hold and not the pick, and `Event::Ping`, which clears whatever is armed.
+
+### 146.2 The minimap: the right press ends the hold
+
+`WorldMap::on_right_down@008c7000` :9 writes `dragging` 1, and `on_left_up@008c7b40` :46 asks the pick, the option and
+`dragging == 4`. Run: left, right press, left let go: no byte, and `selecting_spot` still 1. Ours sent the ping and spent the
+pick; `App::map_right_down` now lets the line go (`ping_map_lost`), and the next left press opens one of its own. Here the
+pick is asked, so Escape under the held button sends nothing, on both sides.
+
+Two tests of `driven::press::two` hold it: `a_ping_held_on_the_main_view_outlives_its_pick` (the three rows above; red on
+two) and `a_right_press_on_the_minimap_takes_the_held_ping` (red on its first assertion). The second holds also what agreed:
+the minimap's Escape, and that a right click leaves the armed pick with nothing selected and drops it with a selection.
+
+### 146.3 What is not established
+
+- **A right click on the main view with a pick armed orders nothing in the original** (5640a, one reading):
+  `Console::right_click@007c4e70` :32-:41 runs `Options::reset` and returns. Ours drops the pick and gives the click's order,
+  under every pick.
+- **A right press on the main view under a held ping** (5640b, one reading): `Console::down@007cd8f0` :90 makes `dragging` 6,
+  `on_right_up@007cd3c0` :84 issues from 2 alone and :212 writes 0 on every path, so neither release sends anything. Ours
+  gives the right click's order and then the ping.
+- **A placement armed under the held button**: `drop_type` stands past the ping in the original, and ours clears it with the
+  rest. What the console does with a `drop_type` and no `selecting_spot` is unread.
 
 ## 147. Reserved for the next item on the client track
 
