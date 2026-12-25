@@ -108,7 +108,7 @@ first 6,001, the original closes two of them on the ticks ours predicted (`GAME_
 are five items once read against the seam walk: five rows part on a turret's angle on the state ours first asks a pivot
 node its table lacks, four more lines on the launch table's fallback, one on a computer's peace gift, one on a blow's
 damage, one on a job a computer queues; the human's two older files went 2,501 → 7,809 and 8,344 in the tranche; the
-order handlers a scored game enters are 56 of 83, from 50 and never from 32, and that count says nothing past a take's
+order handlers a scored game enters are 56 of 83 (63 since the forty-second), from 50 and never from 32, and that count says nothing past a take's
 first parting; **the client** — `Play:` 31 of 32, P21 318 of 360, the gate on bound keys 2,048 of 2,048; fidelity 6, 11,
 9, 13, 3, unmoved: F38 stays on the end window's release over ctrl Q's question and F41 on a solo game that plays on
 under a modal window, both run; the minimap's quad is one map's; **renderer** — no seat; the stills at rest are the last
@@ -161,8 +161,8 @@ its seven parted rows closed in one tranche, each leaf one predicate wide; row 2
 pass, ours stopping at two sites; ours ends 174 of the 175 games the original closes on its tick; five readers found no
 booked parity number wrong, the fifth pass running; the five seated items that said "read, not run" were each run
 before a lane takes them, every reading held, and `brief.py` seats none so worded; the forty-second is listed: a solo
-file can hold 7 of the 27 handlers no scored game enters, the ceiling 63 of 83, and its takes are the driver's at the
-declaration's booking; the readings' ledger is 46 open, 19 new, nine of them run by a reader; **the client** —
+file can hold 7 of the 27 handlers no scored game enters, the ceiling 63 of 83, taken 2026-12-25 and
+pinned as found, 0 of 8 whole; the readings' ledger is 46 open, 19 new, nine of them run by a reader; **the client** —
 fidelity 6, 10, 10, 13, 3, F22 down on a building selection's cursor; the areas' count is held to its table by a test
 (the play row above); a drive's still shows a building that holds somebody without its train buttons, the tranche's own
 break and the client's first item; a decided game steps no frame in the original and ours runs on; **renderer** — no
