@@ -55794,3 +55794,12 @@ The driver's ranges take for the row's next leaf, on lane 5630's report, before 
 - In place, `~/ron-golden/run2969/map-12/`: `gamelog_p.txt`, 5,071 bytes, SHA-256 `4adf0789185fc91e3ca386fc98e9ff040f022acb2a7aaa143392e796ce40a33a`; `rontrace.ranges`, 525,650,840 bytes in 1 piece(s); `rontrace.log`, 29,777,472 bytes.
 
 **What it holds**: the leaf, for item 5641. **Printed** (`leaf_moves.py --run` on item 5630's build, states 1,431 to 1,433): 1,432 agrees; on 1,433 leaders 5 and 1 have made peace in the original alone (`made_peace` 1,432 on both, `diplos` 1 each way), leader 0, 1's teammate, holds it with 5 too, and `who` 5's unit 14 leaves its flag 8.
+
+## run2968 — the forty-first, row 2041: every line's ranges from 13,077, to 13,331, fast (2026-12-24, the driver)
+
+The driver's ranges take for the row's next leaf, on lane 5623's report, before it landed. The file: `~/ron-golden/recordings/item5622-row2041-24000.rcx`, 68,501 bytes, SHA-256 `d89e825b50f91e4171f680ba361fb5c56cd6419d57ffcef26ba288ca561823ec`. The take: by `tools/pass_takes.sh`, on the pool, `--end-frame 13331`, the defines `RON_CHECKSUMS`, `RON_RANGES`, `RNG_MASK=0xfff`, `RNG_FROM=13077`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 23:22:35 −05:00, exited 23:25:55 (200 s launch to exit, 66.8 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 13,332 frames, last frame 13,331, `ended_early` false. Map 11. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- **Against its file's other takes** (`takes_agree.py --of`): against run2955, 13332 frames shared, to 13330: agree on every one.
+- In place, `~/ron-golden/run2968/map-11/`: `gamelog_p.txt`, 5,073 bytes, SHA-256 `55cc23165aaf5dea6634338a4be98bf5b288a1eabed3b9d9e14798eb758a9721`; `rontrace.ranges`, 772,900,272 bytes in 1 piece(s); `rontrace.log`, 230,231,840 bytes.
+
+**What it holds**: the leaf, for item 5642. **Printed** (`print_ranges` and `leaf_moves.py --run`, on item 5623's build, states 13,079 to 13,084): 13,080 agrees; on 13,081 `who` 0's record 59 (type 291) has fired in the original alone, two shots on `ammo`, and seven units of five nations part with it on `units` and `guys`. The person's one order on frame 13,080 is a group of unit 1 and spell 660.

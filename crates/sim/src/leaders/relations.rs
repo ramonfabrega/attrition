@@ -152,6 +152,18 @@ impl Sim {
         a != b && (self.at_war_with(a, b) || self.at_war_with(b, a))
     }
 
+    /// **Whether `who` sees by its allies**: `has_preq(ALLY_LOS) ||
+    /// reveal_map != 0`, the one gate on an ally's bit in `ally_mask`
+    /// (`LeaderData +0x6929`) at `Leader::init@006e3930`,
+    /// `Leader::set_diplo@006ec6a0` and the census
+    /// ([`Sim::census_meet`]; item 5623, `docs/LEADERS.md` §10.2).
+    /// `REVEAL_MAP` 0 is the lobby's "No Ally LOS". `has_preq@006db810` of
+    /// a bonus with one technology for its prerequisite is `has_tech` of it.
+    pub(crate) fn ally_sight(&self, who: Player) -> bool {
+        self.ai.lobby.reveal_map != 0
+            || self.holds_bonus(who, self.tables.tech_tree.roles.ally_los_preq)
+    }
+
     /// `Leader::set_diplo@006ec6a0(whom, level)` with `a` as `this`
     /// (`docs/LEADERS.md` §10.2). The table this crate keeps is two
     /// booleans, read as the original's three levels by [`Sim::diplos`]:
@@ -198,17 +210,17 @@ impl Sim {
         }
         // `Leader::set_diplo@006ec6a0:44`, `:108`: leaving an alliance
         // takes each leader's bit out of the other's `ally_mask`
-        // (`+0x6929`); entering one puts it in, under `has_preq(ALLY_LOS)
-        // || reveal_map` as `Leader::init`'s arm (item 4388: run1645's
-        // person, allied with the French, finishes building 2017 with
+        // (`+0x6929`); entering one puts it in, each side's under its own
+        // [`Sim::ally_sight`] (`:105`-`:109`; item 4388: run1645's person,
+        // allied with the French, finishes building 2017 with
         // `ever_seen_completed` 3).
-        let reveal = self.ai.lobby.reveal_map != 0;
         for (p, q) in [(x, y), (y, x)] {
+            let sight = self.ally_sight(p as Player);
             if let Some(l) = self.ai.ai.get_mut(p) {
                 if was == 2 {
                     l.census.ally_mask &= !(1u32 << (q & 0x1f));
                 }
-                if level == 2 && reveal {
+                if level == 2 && sight {
                     l.census.ally_mask |= 1u32 << (q & 0x1f);
                 }
             }
@@ -344,14 +356,11 @@ impl Sim {
         // not yet run is left out: `Setup::build_game` calls this in the
         // start permutation's order, and on the 2017 sample (order 1, 0,
         // 2, 3, 4; four computers on team 1) the masks are 2, 3, 7 and
-        // 0x17 (item 4388, run1678's state 0). The lobby's "Normal" is 1,
-        // so the gate passes on every game on file; the `ALLY_LOS` half is
-        // not read here, as the census's step 6 does not read it
-        // (`ai_census.rs`, the SEAM table).
-        let reveal = lobby.reveal_map != 0;
+        // 0x17 (item 4388, run1678's state 0).
+        let sight = self.ally_sight(who);
         let mut allies = 0u32;
         for u in 0..n.min(8) {
-            if u != w && reveal && self.leaders.allied[w][u] && self.leaders.allied[u][w] {
+            if u != w && sight && self.leaders.allied[w][u] && self.leaders.allied[u][w] {
                 allies |= 1 << u;
             }
         }
