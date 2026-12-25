@@ -136,6 +136,7 @@ mod group_kill_group_move;
 mod groups_push_group;
 mod guy_data_get_speed;
 mod herd_process;
+mod leader_ally_mask;
 mod leader_set_diplo;
 mod object_adjacent_to;
 mod object_data_is_cargo;

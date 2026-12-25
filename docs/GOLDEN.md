@@ -14346,7 +14346,7 @@ parting, its widening and its new test, and chapters 43 and 46. Without the `cen
 walk holds step 6.
 
 **What is not established.**
-- Step 6 is unheld (no lobby on file meets through it). Its `ALLY_LOS` arm is 3763b, and the ally bits are 3763c.
+- Step 6 is unheld (no lobby on file meets through it). ~~Its `ALLY_LOS` arm is 3763b~~ (built by item 5623, `docs/LEADERS.md` §10.2), and the ally bits are 3763c.
 - That theirs' 620 `set_attacking` is the British–Inca strike is inferred from the frame, not read. Theirs' meeting
   frame is not pinned, because no record prints `treaties` between the start take and the close.
 

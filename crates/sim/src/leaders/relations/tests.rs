@@ -277,3 +277,58 @@ fn only_a_new_alliance_ends_the_game() {
     sim.set_diplo(1, 0, 2);
     assert!(sim.game_over());
 }
+
+/// Leaders with the technology `ALLY_LOS` asks for (Mathematics, `docs/LEADERS.md` §10.2) in the tree, and held by
+/// `holders`, under `reveal_map` 0.
+fn no_ally_los(mut sim: Sim, holders: &[usize]) -> Sim {
+    let mut tree = sim.tables.tech_tree.clone();
+    let math = tree.types.len();
+    tree.types.push(crate::tech::TypeDef::new(
+        "Mathematics",
+        crate::tech::Kind::Final,
+    ));
+    tree.roles.ally_los_preq = Some(math);
+    sim.set_tech_tree(tree);
+    for (w, p) in sim.tech.iter_mut().enumerate() {
+        p.tech.resize(math + 1, false);
+        p.tech[math] = holders.contains(&w);
+    }
+    sim.ai.lobby.reveal_map = 0;
+    sim
+}
+
+/// **Under `REVEAL_MAP` 0 an alliance lends its sight to the side that holds `ALLY_LOS`'s technology, and to no
+/// other** (item 5623, `Leader::set_diplo@006ec6a0:105`-`:109`: `has_preq` is asked of each leader for its own mask);
+/// leaving it takes the bit whatever is held.
+#[test]
+fn an_alliance_lends_its_sight_to_the_side_that_holds_ally_los() {
+    let (sim, _) = three([8, 8, 8]);
+    let mut sim = no_ally_los(sim, &[1]);
+    let masks = |sim: &Sim| [0, 1].map(|w: usize| sim.ai.ai[w].census.ally_mask);
+    for w in 0..2 {
+        sim.ai.ai[w].census.ally_mask = 1 << w;
+    }
+    sim.set_diplo(0, 1, 2);
+    assert_eq!(masks(&sim), [0b01, 0b11], "the holder alone");
+    sim.set_diplo(0, 1, 1);
+    assert_eq!(masks(&sim), [0b01, 0b10], "and it leaves with the alliance");
+    sim.ai.lobby.reveal_map = 1;
+    sim.set_diplo(0, 1, 2);
+    assert_eq!(masks(&sim), [0b11, 0b11], "the lobby lends it to both");
+}
+
+/// **`Leader::init`'s arm asks the same two** (item 5623, `Leader::init@006e3930:229`-`:235`).
+#[test]
+fn a_start_s_teammate_is_in_the_mask_of_a_leader_that_holds_ally_los() {
+    let run = |holders: &[usize], reveal: i32| {
+        let (sim, seats) = three([0, 0, 0]);
+        let mut sim = no_ally_los(sim, holders);
+        sim.ai.lobby.reveal_map = reveal;
+        rows(&mut sim, &seats);
+        [0, 1, 2].map(|w: usize| sim.ai.ai[w].census.ally_mask)
+    };
+    assert_eq!(run(&[], 0), [0b001, 0b010, 0b100], "neither");
+    assert_eq!(run(&[2], 0), [0b001, 0b010, 0b111], "the holder alone");
+    // Each reads the rows of those before it: `is_ally` is both ways.
+    assert_eq!(run(&[], 1), [0b001, 0b011, 0b111], "the lobby's");
+}

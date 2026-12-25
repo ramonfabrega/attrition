@@ -59,7 +59,6 @@ const OBJ_MASK_MISSILE: u32 = 0x800_0000;
 /// | --- | --- | --- |
 /// | `village_num` | 0 | `LeaderData::village_num` has no counterpart here. |
 /// | `GoodData::ever_seen` | unwritten | step 9 sets the leader's bit on every rare it counts; only `GoodData::is_seen` reads it, and its one reader here is the Porcelain Tower's pass ([`Sim::good_is_seen`], item 4159r12a), where a missing step-9 bit leaves the answer to the fog read. |
-/// | step 6's `ALLY_LOS` arm | never held | the meeting runs under `reveal_map` alone ([`Sim::census_meet`], item 3763); the `has_preq(ALLY_LOS)` half of its gate is not read. Outside the gate the live paths to the met bit are the fog — `check_ever_seen` → `Leader::meet` (`docs/VISION.md` §6.2) — and a strike, `Unit::set_attacking` ([`Sim::set_attacking`]). |
 /// | `ScenarioData::ally_mask` | 0 | scenarios are cut from v1. |
 /// | `unit_masks & 1` | clear | the flag that excludes an object from the census is unmodelled. |
 /// | `unit_masks & 0x80000` | merchants only | a packed fisherman is idle (`idle_fishermen`, item 1666); a packed merchant is left out of `reg_unpack_merch` (item 4328). |
@@ -399,7 +398,7 @@ impl Sim {
 
     /// Step 5: `filled_gather_slots` cleared and `ally_mask = 1 << who`.
     /// Step 6 ors in the allies one leader at a time ([`Sim::census_meet`]).
-    fn census_ally_mask(&mut self, who: Player) {
+    pub(crate) fn census_ally_mask(&mut self, who: Player) {
         let w = who as usize;
         let cs = &mut self.ai.ai[w].census;
         cs.filled_gather_slots = [0; RESOURCES];
@@ -430,10 +429,10 @@ impl Sim {
     /// holding its own bit alone; building 67's `ever_seen` 0x29 carries
     /// ally 3's bit and not 1's, and the two do not meet on 8375.
     ///
-    /// SEAM: the `ALLY_LOS` preq (`0x2b0`) is not read; the arm runs under
-    /// `reveal_map` alone.
-    fn census_meet(&mut self, who: Player) {
-        if self.ai.lobby.reveal_map == 0 {
+    /// The gate is [`Sim::ally_sight`] (item 5623; row 2040's 1,601: the
+    /// person holds Mathematics under `REVEAL_MAP` 0, `ally_mask` 3).
+    pub(crate) fn census_meet(&mut self, who: Player) {
+        if !self.ally_sight(who) {
             return;
         }
         let w = who as usize;

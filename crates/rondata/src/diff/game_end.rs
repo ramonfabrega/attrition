@@ -348,8 +348,12 @@
 /// close asks 12335, row 2041 (run2955) on no state to 16125 for 16061, and
 /// row 2043 (run2957) on 12142 for 15067 (12588 since item 5630 built its
 /// start as the original does, and still off).
+/// Item 5623: (172, 175) -> (174, 175). An ally's sight under `ALLY_LOS`
+/// (`docs/LEADERS.md` §10.2) ends rows 2040 and 2041 on their ticks, 12335 and
+/// 16061; row 2040 is whole to its close, and row 2041 parts on 13081, so who
+/// won it, slots 1, 3 and 7 by the wonder, is ours' alone.
 #[cfg(test)]
-pub(crate) const GAME_END: (usize, usize) = (172, 175);
+pub(crate) const GAME_END: (usize, usize) = (174, 175);
 
 /// How ours ends each closed row, run for run: `(run, won, defeated,
 /// victory_type, defeat_type)`, the two slot masks and the types of the
@@ -549,7 +553,7 @@ pub(crate) const ENDS: &[(usize, u8, u8, i32, i32)] = &[
     // The pass of 2026-12-24, evening: the forty-first as found. All but
     // the last are off the original's tick.
     (2954, 192, 63, 1, 5),
-    (2955, 0, 0, -1, -1),
+    (2955, 138, 117, 1, 5),
     (2957, 192, 63, 1, 5),
     (2961, 31, 224, 1, 5),
 ];
@@ -576,6 +580,8 @@ pub(crate) mod tests {
         pub(crate) defeated: u8,
         pub(crate) victory_type: i32,
         pub(crate) defeat_type: i32,
+        /// Each defeated slot of ours, its `defeat_type` and `defeated_by`.
+        pub(crate) fell: Vec<(usize, i32, i32)>,
         /// Whether a defeated seat of ours holds an army.
         armed: bool,
     }
@@ -669,6 +675,10 @@ pub(crate) mod tests {
             defeated,
             victory_type: lowest(won).map_or(-1, |j| l.endgame[j].victory_type),
             defeat_type: lowest(defeated).map_or(-1, |j| l.endgame[j].defeat_type),
+            fell: (0..8)
+                .filter(|j| defeated & (1 << j) != 0)
+                .map(|j| (j, l.endgame[j].defeat_type, l.endgame[j].defeated_by))
+                .collect(),
             armed: (0..8)
                 .filter(|j| defeated & (1 << j) != 0)
                 .any(|j| built.sim.ai.armies[j].list.iter().any(|a| a.valid)),
