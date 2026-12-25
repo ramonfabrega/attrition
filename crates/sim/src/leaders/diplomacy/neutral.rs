@@ -46,4 +46,4 @@ impl Sim {
 }
 
 #[cfg(test)]
-pub(in crate::leaders) mod tests;
+pub(crate) mod tests;
