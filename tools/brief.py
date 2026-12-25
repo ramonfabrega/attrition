@@ -35,7 +35,8 @@ sum; past `READING_CEILING` it refuses unless `--reading-over "<why>"` is given,
 
 **It seats no item that says it was not run** (the pass of 2026-12-25; DECISIONS 212 §3): a row the
 original was never run on is run before its item is seated, by whoever mints it. Where the item's
-paragraph says `not run` or `none run`, a refusal, unless `--unrun "<why>"` is given, which it prints.
+paragraph says `not run` or `none run`, or "the first act is which", "runs" or "names" (item 5567,
+seated unrun on 2026-12-25 on those words), a refusal, unless `--unrun "<why>"` is given, which it prints.
 
 Why (the nineteenth pass, 2026-09-29): a brief was the previous brief,
 copied from the job's scratch directory and edited, and it had grown from
@@ -738,21 +739,25 @@ def reading_lines(rows, left, over='', ceiling=READING_CEILING):
 
 # "read, not run", "read and not run", "All read, not run", "none run": the
 # queue's spellings, over a line's wrap (DECISIONS 212 §3).
-UNRUN = re.compile(r'\b(?:not|none)\s+run\b', re.I)
+# And a first act that is the run itself: "the first act is which gate" (item 5567, seated unrun on
+# 2026-12-25), "runs the search", "names the pass". "The first act is the lister" is an instrument's.
+UNRUN = re.compile(r'\b(?:not|none)\s+run\b|\bthe\s+first\s+act\s+(?:is\s+which|runs|names)\b', re.I)
 
 
 def unrun_lines(item, text, why=''):
     """The brief's line for an item seated though its paragraph says it was
-    not run; with no reason given, a refusal that quotes the words."""
+    not run, or gives its lane the run as a first act; with no reason
+    given, a refusal that quotes the words."""
     m = UNRUN.search(text)
     if not m:
         return []
     if not why.strip():
         words = ' '.join(text[max(0, m.start() - 60):m.end() + 40].split())
-        raise ValueError(f'item {item} says it was not run: "… {words} …". A row the original was never run on is run '
-                         'before its item is seated, by whoever mints it (DECISIONS 212 §3): run it and write what it '
+        raise ValueError(f'item {item} says it was not run, or that its first act is the run: "… {words} …". '
+                         'A row the original was never run on is run before its item is seated, by whoever mints it (DECISIONS 212 §3): run it and write what it '
                          'answered into the item, or say why with --unrun "<why>"')
-    return [f'**Seated though the item says it was not run** (DECISIONS 212 §3): {why.strip()}', '']
+    return ['**Seated though the item says it was not run, or leaves the run to its first act** (DECISIONS 212 §3): '
+            + why.strip(), '']
 
 
 def driver_address(ref=''):

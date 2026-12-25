@@ -1150,6 +1150,28 @@ class AnItemNotRunIsNotSeated(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.compose('Read, not run.', unrun='  ')
 
+    # Item 5567's words, which the refusal passed on 2026-12-25 and whose item was seated unrun, and
+    # items 5670's, 5672's and 5673's of that evening's queue, wrapped as it wraps them.
+    FIRST_ACTS = ('The first act is which gate leaves it.', 'The first act runs the search on each side\'s own inputs.',
+                  'The first act names the pass that gave each side its\n    order, and runs the original\'s.',
+                  'The direction: ours acted. The first act\n    runs `Group::action_attack` with that package.')
+
+    def test_an_item_whose_first_act_is_the_run_is_refused_the_same_way(self):
+        for words in self.FIRST_ACTS:
+            with self.assertRaises(ValueError, msg=words) as e:
+                self.compose(words)
+            said = str(e.exception)
+            self.assertIn(' '.join(words.split())[:20], said)
+            for part in ('item 1133', 'first act', 'DECISIONS 212 §3', '--unrun "<why>"'):
+                self.assertIn(part, said)
+            self.assertIn('the pass seats it', self.compose(words, unrun='the pass seats it'))
+
+    def test_an_instrument_whose_first_act_is_its_lister_is_seated(self):
+        # Items 5671's and 5597's words.
+        for words in ('Not counted: the first act is the lister, each rule\'s gate.',
+                      'The first act is the lister: each such test, its variable.', 'The first acts run on.'):
+            self.assertNotIn('212 §3', self.compose(words))
+
     def test_other_words_and_another_item_s_refuse_nothing(self):
         plain = self.compose('It does not running anything; the runner ran it, and none runs twice.')
         self.assertNotIn('212 §3', plain)
