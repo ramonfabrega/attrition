@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """right_press.py — the order the original's right press and picks give on what the seat has not seen, on a packet.
 
-    uv run tools/recomp/right_press.py <install> <frame-snapshot.bin> <out.tsv> --who N --case NAME:B:ID[,ID...] [--case ...] [--modes 0,1,3] [--keep K] [--hide] [--keys a] [--diplo MINE,THEIRS] [--whole] [--quiet] [--cursor] [--empty O] [--answer VA:N] [--only O,...] [--own] [--of W]
+    uv run tools/recomp/right_press.py <install> <frame-snapshot.bin> <out.tsv> --who N --case NAME:B:ID[,ID...] [--case ...] [--modes 0,1,3] [--keep K] [--hide] [--keys a] [--diplo MINE,THEIRS] [--whole] [--quiet] [--cursor] [--empty O] [--answer VA:N] [--only O,...] [--own] [--of W] [--name W/O[:carry]]
 
 Item 5578's oracle (`docs/CLIENT_INPUT.md` §132). `Console::right_click@007c4e70`
 runs `Console::execute_at_cursor@007c6630(0, 0)`; `Options::picked_spot@00721c40`
@@ -40,7 +40,10 @@ given, comma-separated. `--empty O` pokes the seat's building `O` to hold nobody
 `VA` answer `N`, written over `eax` where it returns; the calls are counted. `--only` looks at the
 other slots' objects of those numbers alone, which is what a seat facing a long roster wants, and `--own`
 looks at the seat's own objects instead. `--of W` makes the cases slot W's objects,
-selected by the seat. Rows:
+selected by the seat. `--name W/O` (item 5662, §148.1) answers
+`Console::find_target` itself, for an object no pixel names: `O` of slot `W` to a search
+over all or over the allies, nothing to one over the slots that are no ally, and to
+`FILTER_CAN_CARRY` only with `:carry`, which says it has the room. Rows:
 
     frame  who  case  mode  target  type  seen  pixel  sight  found  size  data  stop
 
@@ -68,7 +71,7 @@ from recall_keys import LEADER_SIZE, LEADERS, symbol  # noqa: E402
 EXECUTE_AT_CURSOR, FIND_TARGET, TELL_NO_WAR = 0x7C6630, 0x7CBA20, 0x7CB6E0
 CURSORS_SET = 0x7D06E0
 DIPLOS, DAMAGE, INSIDE_DOWN = 0x74, 0x24, 0x28
-SEARCH_ALL, UNITS_AND_BUILDINGS = 0, 3
+SEARCH_ALL, SEARCH_ALLIED, UNITS_AND_BUILDINGS = 0, 4, 3
 DRAG_X2, DRAG_FORM = 0x310, 0x2E0
 LIFTS = range(0, 121, 6)
 # `is_seen(who, 0)`'s bodies (thiscall, two stack words) and `xor eax, eax; ret 8`.
@@ -150,6 +153,22 @@ def main(argv):
                 back[ret] = uc.hook_add(UC_HOOK_CODE, leave, None, ret, ret)
             answered.append(ret)
         rig.uc.hook_add(UC_HOOK_CODE, enter, None, va, va)
+    if "--name" in argv:
+        from unicorn import UC_HOOK_CODE
+        from unicorn.x86_const import UC_X86_REG_EIP, UC_X86_REG_ESP
+        obj, _, carry = opts("--name")[0].partition(":")
+        slot, number = map(int, obj.split("/"))
+
+        def name(uc, *_):
+            """Thiscall, nine stack words: the slot written, the object in eax."""
+            esp = uc.reg_read(UC_X86_REG_ESP)
+            ret, to, search, _, filt = struct.unpack("<IIiii", uc.mem_read(esp, 20))
+            hit = search in (SEARCH_ALL, SEARCH_ALLIED) and (filt == 0 or bool(carry))
+            uc.mem_write(to, struct.pack("<i", slot if hit else -1))
+            uc.reg_write(UC_X86_REG_EAX, (number if hit else -1) & 0xFFFFFFFF)
+            uc.reg_write(UC_X86_REG_ESP, esp + 40)
+            uc.reg_write(UC_X86_REG_EIP, ret)
+        rig.uc.hook_add(UC_HOOK_CODE, name, None, FIND_TARGET, FIND_TARGET)
     word = s.console + 0x2EC  # dragged_stamp: the search writes the slot here
 
     def box(px, py):
