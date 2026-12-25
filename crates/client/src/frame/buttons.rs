@@ -202,7 +202,8 @@ pub fn laid(
             act: Act::Site(b.index),
             number: 0,
             picture: b.ty.map_or(Picture::None, Picture::Building),
-            health: Some((b.health, b.hits)),
+            // Its builder's names a type and no object: no bar (item 5638).
+            health: input.building.then_some((b.health, b.hits)),
             look: Default::default(),
         }];
     }

@@ -15045,8 +15045,8 @@ Run on run2906's, run2365's and run2940's packets, `update_visibility@008277c0` 
   either.
 - **`draw_text` runs beside a progress line only while `mixed_queue` is 0** (`on_redraw@00826420`, its drawing callees answered): with
   one entry, and not with two, of one type or two. A wrapped line pushes its top by its height, one reading.
-- **Ours**: `buttons::site`, `Act::Site`, `Event::DisbandSite`. The button's picture and hit bar are drawn as the panel's `object`
-  button's, cut to 61 by 39: **by reading, no photograph holds one**. Not built: an ally's site or builder.
+- **Ours**: `buttons::site`, `Act::Site`, `Event::DisbandSite`. The button's picture and hit bar (the site's own, and not its
+  builder's: §145.1) are drawn as the panel's `object` button's, cut to 61 by 39: **by reading, no photograph holds one**. Not built: an ally's site or builder.
 
 ## 141. The queue's column, drawn and pressed (item 5617)
 
@@ -15288,12 +15288,67 @@ Ours skips those packages (`rondata/src/input.rs`, `Command::SpeedUp`), so it go
 - The seat a select group switches (A-16), and `ReplayWin`, which `Game::run` opens under the bit and which draws `playback_speed`: read, not built.
   Until it is, the watcher's speed is seen only in the pace.
 
-## 145. Reserved for the next item on the client track
+## 145. The progress button's other wearers (item 5638)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+`IFaceSelected::update_progress@00824d20` lays one button at (139, 37) open and (38, 125) closed. A queue's is §140.1's and a
+site's §140.6's. Run here: `update_visibility@008277c0` whole, then `IFaceButton::on_redraw@007fc730` on the button. **Built: the
+builder's alone (§145.1). The other three are run and not built.**
+
+### 145.1 Under a builder the site's button has no hit bar (built)
+
+`on_redraw`'s bar asks `percent_done == 0` and `t < 0`. `update_progress` leaves `t` −1 under the site and puts the site's type
+there under the builder: on run2906, a black 55 by 5 at (3, 31) and a green 53 by 3 over it under 2019, and the picture and the
+frame alone under builders 11 and 26. Ours: `frame::buttons::laid`, `health` `None` where the selection is a unit.
+
+### 145.2 A city not yet assimilated (run, not built)
+
+- **Who**: a finished building that is a city (`flags & 0x20`), its `CityData +0x5f` (`race`) not its `+0x5e` (the owner). It is
+  asked ahead of the queue, so the button stands over the queue's or with none queued; slots 1 and 2 and the infinite button stay.
+- **The button**: `IFACEBUTTON_OPTION`, no `t`, no bar, no number; it takes the mouse and its press sends nothing.
+- **Its picture** is option `0xc1`'s ("Assimilating", `TEX_ORDERS_0` column 1, row 11), drawn as a queue's is: one picture and the
+  frame, each at `808080`. `BuildOut::make_options@00629ed0` puts `0xc1` in the city's options at cell (−1, −1), so no cell of the
+  grid shows it. Without it in the list the button draws nothing, which is what a packet with the city's byte alone poked gives.
+- **The line** is `Assimilating City` (`loc_str_array +0xa168`).
+- **The percent** is the frame less `CityData +0x24`, times `(REASSIMILATION + 100) / 100` where the founder (`+0x60`) is the owner,
+  then times `(TURK_ASSIMILATE + 100) / 100` for the Turks, over `ASSIMILATION_TIMER`. Nothing clamps it. Run: 0, 500 and 1,900
+  frames give 0, 0.25 and 0.95; 300 for a founder 0.6; 2,600 gives 1.3. `Sim::assimilation_tick` holds the same terms.
+
+### 145.3 A unit at a cast (run, not built)
+
+- **Who**: a lone unit whose head order is a cast (`OrderIndex` 0xe), its `unit_masks & 1` clear. **Any cast, not a pack or an unpack
+  alone.** The pass's reader found four casters with no button: they are decoys at a cast of `0x28a`, and with that bit cleared
+  run1293's `1/91` has one, its `t` `0x28a`.
+- **The button**: `IFACEBUTTON_TYPE`, its `t` `0x28b` for a type that `is_pack`, `0x28c` for one that `is_unpack`, else the spell;
+  that type's picture and the frame, no bar, no number.
+- **The percent** is `spell_time` (`+0x98`) over `SpellTypeData::get_job_time@00675800`:
+
+  | packet, unit | the cast | `t` | `spell_time` | percent |
+  |---|---|---|---|---|
+  | run1247, `1/102`, a Merchant | `0x290` | `0x28c` | 25 | 0.16892, of 148 |
+  | run1264b, `1/117`, Fishermen | `0x292` | `0x28c` | 0 | 0 |
+  | run1266c, `1/186`, a Catapult | `0x28b` | `0x28b` | 2 | 0.025, of 80 |
+
+- **The line** is `Packing $UNITTYPE0` (`+0xa1cc`) or `Deploying $UNITTYPE0` (`+0xa1e0`) with the unit's `say_name`; any other
+  spell's is its own name. One reading.
+- **The press** is `Options::exec(OPTION_QUEUE, 0, 0)`: the unit's `group` and `stop_spell` (`0x1d`), `00010166001d`,
+  `00010175001d` and `000101ba001d`. `Event::StopSpell` mints the pair already, so `input::MINTS` does not grow.
+
+### 145.4 A column click on one of several selected (run, not built)
+
+§141.2's click pans to `GroupData::get_loc@0070e030` of the selection, a group of buildings' first, and not to the button's own
+building. Where the building was not selected already the click has made it the only one, and the two are one.
+
+### 145.5 Coverage
+
+**Diff-backed**: nothing; no dump prints a button. **Run in the original**: §145.1's quads; the rows, percents, quads and presses of
+§145.2 and §145.3; §145.4's two callees. **Of the drawn areas the count stands at 27 of 31**: §145.2 and §145.3 are two of the four.
+
+**What is not established**:
+
+- **An unassimilated city was posed by a poke**, of the capital's byte and of its option list. No packet holds a real one.
+- The texture and the source rectangle of each quad: the rig answers the texture's lookup, so the cells are `on_redraw`'s by reading.
+- The line of a cast that is neither a pack nor an unpack, and its percent where `JOB_TIME` is 0.
+- A caster of another leader's, whose arm asks `GroupData::member` as well.
 
 ## 146. Reserved for the next item on the client track
 
