@@ -344,10 +344,19 @@ fn the_declare_refuses_as_do_declare_war_does() {
         screen.click(&s, 0, 1, 1, Click::Declare),
         Outcome::Refused(Refusal::NoWarYet)
     );
-    // A defeated leader takes no order (the issuers' liveness test).
+    // A defeated leader takes an order still, its seat's bit left set (item
+    // 5667, §154), and has no row.
     let mut s = fixture();
     s.leaders.defeated[2] = true;
-    assert_eq!(screen.click(&s, 0, 2, 1, Click::Peace), Outcome::Nothing);
+    let ask = Command::Treaty {
+        who: 0,
+        whom: 2,
+        treaty: 1,
+    };
+    assert_eq!(
+        screen.click(&s, 0, 2, 1, Click::Peace),
+        Outcome::Order((1, 0, vec![ask]))
+    );
     assert_eq!(Diplomacy::others(&s, 0), vec![1]);
 }
 
