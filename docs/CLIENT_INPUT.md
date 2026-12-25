@@ -15147,7 +15147,7 @@ The end window's own rows (§111, §117.4) now compare View Playback's arm too, 
 
 **What is not established**:
 
-- Nothing of §142.1 was run. The order's frame after the end: by the reading the turn that clears the bit runs no local
+- ~~Nothing of §142.1 was run.~~ The file's end and the speed keys are run (§144); the rest is not. The order's frame after the end: by the reading the turn that clears the bit runs no local
   package, so an order given on it runs a turn later than ours does.
 - The buildings' drawn piece is left out of the builds line, on both sides.
 - Only a solo game against the harness lobby's computer, of 120 frames, is compared.
@@ -15227,12 +15227,47 @@ order of the selection is the repeat.
 - The cursor each arm shows (`param_1` 1; `0x21` over a Counterintelligence, `0x1f` over a Bribe) is not drawn by ours.
 - What the receiver does with the two allied spells in a played game: no capture carries one.
 
-## 144. Reserved for the next item on the client track
+## 144. A playback's end and its watcher's clock, run (item 5637)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+*2026-12-24. The original's side is run, on run1164's packet (frame 4528). **Ours is not built**: it still gives the orders
+back and stops the watcher at 3.* `tools/recomp/playback_end.py <install> <packet> <out.tsv>`: 135 rows, all returned.
+
+### 144.1 The file's end
+
+`RecordGame::read_package@00952d90` run whole over a file at its end, the profile's two host calls answered. It asks
+`[RISE OF NATIONS] PlaybackContinue` of `rise2.ini` with the fallback `0`, and writes the answer back.
+
+| the line | `semaphore[0]`, from `0x10` | the halt key | a right press on ground | `check_accept_issue` |
+| --- | --- | --- | --- | --- |
+| absent, or 0 | `0x40`, the game decided | nothing | no order, a pick | 1 |
+| 1, or 2 | `0` | `halt` | `move_to` | 1 |
+
+- **So with no line the watcher's key and press give nothing.** The last column is the gate a chat and a diplomacy order ask,
+  and it passes under both: by it those two still go. Neither order was itself run.
+- A file already decided (`0x50`) stays decided whatever the line says. The bit `4` (a network game's) is cleared with `0x10`.
+- `semaphore[3] |= 1` stands after every end. Its two readers are Conquer the World's and the campaign's results (read).
+- Controls: a file not at its end, and the second read of one turn (`param_4` 1), leave the semaphore and ask no preference.
+
+### 144.2 The watcher's clock
+
+`TurnControl::issue_speed_up@00956bf0` and `issue_speed_down@00956b90` from each speed, 0 to 4:
+
+| the game | what moves | up from 0 to 4 | down from 0 to 4 | the package |
+| --- | --- | --- | --- | --- |
+| a playback | `playback_speed` alone | 1, 2, 3, 4, 4 | 0, 0, 1, 2, 3 | nothing |
+| live, or after the file's end | nothing yet | as it was | as it was | `35`, `36` |
+
+`get_frame_timing` answers `timings[playback_speed]` in the first (1 ms at 4) and `timings[speed]` in the second.
+
+**At the end the watcher's speed goes** (read): `TurnControl::do_frame_solo` puts `target_frame_time` back to
+`timings[speed]` on every turn, so the game goes on at `speed`, the header's `game_speed` as the file's own packages moved it.
+Ours skips those packages (`rondata/src/input.rs`, `Command::SpeedUp`) and keeps the watcher's speed (5637b).
+
+### 144.3 What is not established
+
+- Ours, on every row above: the build is the next word, in `docs/journal/2026-12-24-item-5637.md`.
+- The seat keys F1 to F8 under a playback, and which the shipped map leaves unbound (5637a).
+- The seat a select group switches (A-16), and `ReplayWin`, which `Game::run` opens under the bit: read, not built.
 
 ## 145. Reserved for the next item on the client track
 
