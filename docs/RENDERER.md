@@ -8304,7 +8304,8 @@ where all are. `HUD_GROUP_CELLS`: 36 of 36 groups, 396 of 396 entries in
 order (`panels.py --group`); as found none. An add whose cell an earlier
 one took has no button (`setup_selected@008165b0`), nor a box (4945): a
 Scout's spell 631 takes (0, 1) before the Citizens' `BUILD`. Not built:
-past 16 members, a hotkey group's name, a building group.
+past 16 members, a hotkey group's name, a building group
+but CLIENT_INPUT §131.1's.
 
 **A unit's spells (item 4911).** `slots::spell_adds` is `make_options`'
 loop: each craft `Sim::unit_crafts` offers at (`GRID_X`, 1) (`+0x5c`),
