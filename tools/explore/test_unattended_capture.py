@@ -1433,4 +1433,78 @@ class RunnerTest(unittest.TestCase):
         with self.assertRaises(ValueError):runner.verify_restored(output,profile)
 
 
+
+class ATakeCarriesItsFilesDefines(unittest.TestCase):
+    """The pass of 2026-12-25: run2971's first launch carried no
+    `RON_IGNORE_BROKEN_REPLAY`, which run2960 and run2967 of the same game
+    file had, and stood 45 minutes. The filed takes' receipts say what each
+    carried (`staged.tracer_defs`)."""
+
+    # A recording's identity prefix: the header, an empty version, its 54 bytes.
+    GAME = b'\x16\x42' + b'\0' * 58
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory(); self.addCleanup(tmp.cleanup)
+        self.golden = Path(tmp.name)
+        self.rcx = self.golden / 'recordings' / 'item1-row1.rcx'
+        self.rcx.parent.mkdir(); self.rcx.write_bytes(self.GAME)
+
+    def filed(self, name, launched, defs, success=True, sha=None):
+        d = self.golden / name; d.mkdir()
+        (d / 'receipt.json').write_text(json.dumps([{
+            'success': success, 'launched_at': launched, 'staged': {'tracer_defs': defs},
+            'recording': {'path': 'elsewhere.rcx', 'sha256': sha or runner.sha(self.rcx)}}]))
+
+    def ask(self, *defs):
+        return runner.refused_fewer_defs(self.rcx, list(defs), self.golden)
+
+    def test_a_launch_that_carries_fewer_than_the_newest_take_is_refused_by_name(self):
+        self.filed('run2960', '2026-12-24T20:47:55-0500', ['RON_CHECKSUMS', 'RON_IGNORE_BROKEN_REPLAY'])
+        self.filed('run2967', '2026-12-24T21:17:17-0500',
+                   ['RON_CHECKSUMS', 'RNG_FROM=4414', 'RON_IGNORE_BROKEN_REPLAY', 'RON_FAST_PLAYBACK'])
+        why = self.ask('RON_CHECKSUMS', 'RNG_FROM=21677')
+        for part in ('RON_IGNORE_BROKEN_REPLAY', 'run2967', 'item1-row1.rcx', '--defs-differ'):
+            self.assertIn(part, why)
+        # A define's value is the take's own, and the pace's defines are the runner's.
+        self.assertNotIn('RNG_FROM', why)
+        self.assertNotIn('RON_FAST_PLAYBACK', why)
+        self.assertIsNone(self.ask('RON_IGNORE_BROKEN_REPLAY', 'RON_CHECKSUMS', 'RNG_FROM=1', 'RON_RANGES'))
+
+    def test_the_newest_filed_take_of_this_file_alone_is_read(self):
+        self.assertIsNone(self.ask(), 'a first take has nothing to carry')
+        self.filed('run3', '2026-12-24T09:00:00-0500', ['RON_A'])
+        self.filed('run2', '2026-12-24T10:00:00-0500', ['RON_B'])
+        self.filed('run4', '2026-12-24T11:00:00-0500', ['RON_C'], success=False)
+        self.filed('run5', '2026-12-24T12:00:00-0500', ['RON_D'], sha='0' * 64)
+        self.filed('stalled-run6', '2026-12-24T13:00:00-0500', ['RON_E'])
+        (self.golden / 'run7').mkdir(); (self.golden / 'run7/receipt.json').write_text('{')
+        self.assertIsNone(self.ask('RON_B'))
+        self.assertIn('RON_B', self.ask('RON_A'))
+        self.assertIn('run2', self.ask('RON_A'))
+
+    def launch(self, *extra):
+        """`main` up to the check, on this archive: what it printed and how it ended."""
+        class Past(Exception): pass
+        import io
+        from contextlib import redirect_stdout
+        argv = ['x', '-', str(self.golden / 'run9'), '-', '--recording', str(self.rcx),
+                '--tracer-def', 'RON_CHECKSUMS', *extra]
+        out = io.StringIO()
+        with patch.object(sys, 'argv', argv), patch.dict(os.environ, {'RON_GOLDEN': str(self.golden)}), \
+             patch.object(runner, 'settle_timeout', side_effect=Past), redirect_stdout(out):
+            try: runner.main()
+            except Past: return 'past', out.getvalue()
+            except SystemExit as e: return e.code, out.getvalue()
+
+    def test_the_command_refuses_before_a_lane_is_taken_and_defs_differ_goes_on(self):
+        self.filed('run2967', '2026-12-24T21:17:17-0500', ['RON_CHECKSUMS', 'RON_IGNORE_BROKEN_REPLAY'])
+        code, said = self.launch()
+        self.assertEqual(code, 1, said)
+        # `waitrun.sh` reads this line as the capture's verdict at once.
+        self.assertTrue(said.startswith('=== capture failed: not launched: '), said)
+        self.assertIn('RON_IGNORE_BROKEN_REPLAY', said)
+        self.assertEqual(self.launch('--defs-differ')[0], 'past')
+        self.assertEqual(self.launch('--tracer-def', 'RON_IGNORE_BROKEN_REPLAY')[0], 'past')
+
+
 if __name__=='__main__':unittest.main()

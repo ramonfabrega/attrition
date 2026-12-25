@@ -735,6 +735,50 @@ def ranges_peak_gb(end_frame, mask=None, start=0):
     return -(-(frames * ranges_tenths(mask)) // 10000)
 
 
+# **A take carries its file's defines** (the pass of 2026-12-25). run2971's
+# first launch had no `RON_IGNORE_BROKEN_REPLAY`, which run2960 and run2967
+# of the same game file carried: the game stopped four minutes in, and stood
+# until a person ended it at 45. Every filed take's receipt says what it was
+# built with (`staged.tracer_defs`). The defines `paced` adds itself are the
+# runner's and no launch owes them; a define's value (`RNG_FROM`) is the
+# take's own, so names are compared.
+RUNNERS_OWN_DEFS = frozenset({'RON_FAST_PLAYBACK', 'RON_FAST_PLAYBACK_NO_SCENE'})
+
+
+def newest_take_of(recording, golden):
+    """`(run, tracer defines)` of the newest successful take filed under
+    `golden` as `run*` whose recording is this file, by its bytes; None
+    without one. A stalled or failed take has no such receipt."""
+    wanted, newest = sha(recording), None
+    for path in Path(golden).glob('run*/receipt.json'):
+        try:
+            takes = json.loads(path.read_text())
+        except (OSError, ValueError):
+            continue
+        for take in takes if isinstance(takes, list) else [takes]:
+            if not take.get('success') or (take.get('recording') or {}).get('sha256') != wanted:
+                continue
+            at = take.get('launched_at') or ''
+            if newest is None or at > newest[0]:
+                newest = (at, path.parent.name, (take.get('staged') or {}).get('tracer_defs') or [])
+    return newest and newest[1:]
+
+
+def refused_fewer_defs(recording, defs, golden):
+    """Why a playback's launch is refused for what it does not carry, or None."""
+    take = newest_take_of(recording, golden)
+    if take is None:
+        return None
+    run, had = take
+    names = {d.split('=', 1)[0] for d in defs or []}
+    missing = [d for d in had if d.split('=', 1)[0] not in names | RUNNERS_OWN_DEFS]
+    if not missing:
+        return None
+    return (f'{run}, the newest filed take of {Path(recording).name}, carried {", ".join(missing)} and this launch '
+            'does not: add --tracer-def for each (a chain reads its directory\'s `tracer-defs`), or say '
+            '--defs-differ')
+
+
 def free_gb(path=None):
     """Whole gigabytes free on the volume the archives live on."""
     return shutil.disk_usage(path or Path.home()).free // (1 << 30)
@@ -1981,6 +2025,9 @@ def parser():
                     help='sim-frames the call proxies log over; default 0-END')
     ap.add_argument('--tracer-def', action='append', dest='tracer_defs', metavar='NAME',
                     help='extra tracer.c define, repeatable (e.g. RON_TARGET_PROBE)')
+    ap.add_argument('--defs-differ', action='store_true',
+                    help="play a recording without a define its newest filed take carried, which is refused otherwise "
+                         "(run2971's first launch, 2026-12-25)")
     ap.add_argument('--pace', choices=('fast', 'real'),
                     help='a recording\'s playback speed: fast is the original\'s Very Fast with the scene hidden '
                          'and the call window closed; default: fast for a recording\'s state take (RON_CHECKSUMS '
@@ -2058,6 +2105,13 @@ def main():
         args.pace, args.tracer_defs, args.callwin = paced(args.pace, args.recording, args.tracer_defs, args.callwin)
     except ValueError as exc:
         ap.error(str(exc))
+    if args.recording is not None and not args.defs_differ:
+        why = refused_fewer_defs(args.recording, args.tracer_defs,
+                                 os.environ.get('RON_GOLDEN') or Path.home()/'ron-golden')
+        if why:
+            # `waitrun.sh` reads this line as the capture's verdict at once.
+            print(f'=== capture failed: not launched: {why}', flush=True)
+            raise SystemExit(1)
     args.maps=tuple(args.maps or (14,18))
     settle_timeout(args)
     signal.signal(signal.SIGTERM, interrupted)
