@@ -390,7 +390,6 @@ impl Sim {
         // Somebody at war with the target whose `weak` against it is 0. I am
         // asked too, and my word is this pass's: `6bcf27` stores it ahead of
         // the walk's read at `6bcf64` (item 5567, `docs/RECGAME.md` §221).
-        let last_pass = self.ai.ai[me].weak[t];
         self.ai.ai[me].weak[t] = weak;
         let someone_unafraid = (0..players).any(|l| {
             !self.leaders.defeated[l]
@@ -398,24 +397,6 @@ impl Sim {
                 && (self.diplos(l, t) == 0 || self.diplos(t, l) == 0)
                 && self.ai.ai[l].weak[t] == 0
         });
-        if std::env::var_os("RON_PROBE_5567").is_some()
-            && !self.not_at_war(me, t)
-            && (last_pass == 0) != (weak == 0)
-        {
-            let theirs = self.ai.ai[t].census.attack > self.ai.ai[me].census.attack * 3;
-            let others = (0..players).any(|l| {
-                !self.leaders.defeated[l]
-                    && l != t
-                    && l != me
-                    && (self.diplos(l, t) == 0 || self.diplos(t, l) == 0)
-                    && self.ai.ai[l].weak[t] == 0
-            });
-            let was = (weak != 0 || theirs) && !others && last_pass != 0;
-            let is = (weak != 0 || theirs) && !someone_unafraid;
-            if was != is {
-                eprintln!("PROBE5567 frame {frame} {me} to {t} weak {last_pass} {weak} clears {was} {is}");
-            }
-        }
         let my_attack = self.ai.ai[me].census.attack;
         let their_attack = self.ai.ai[t].census.attack;
         if (weak != 0 || their_attack > my_attack * 3) && !someone_unafraid {
