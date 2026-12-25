@@ -366,12 +366,9 @@ impl Sim {
     ///   since item 4298 carries the attack request: run1629's accept of
     ///   1186.
     ///
-    /// SEAM: the neutral propagation (a team-8 leader
-    /// under team style 7: each leader on one side's team and not the
-    /// other's lifted to the treaty, with its message) is not carried. scan:
-    /// `grep -h -m1 '^  TEAM_STYLE' gamelog-*.txt | sort | uniq -c` — 1,205
-    /// dumps at style 1 and 4 at style 0, none at 7, over 1,210 kept dumps
-    /// (2026-11-13).
+    /// Between the two, a treaty with a team-8 leader under team style 7
+    /// is carried to the other party's teammates
+    /// ([`Sim::carry_the_treaty`]).
     fn treaty_and_hires(&mut self, m: usize, x: usize) {
         let frame = self.frame;
         let d = self.leaders.tribute[m].dip[x];
@@ -383,6 +380,9 @@ impl Sim {
             if d.treaty == 1 {
                 self.leaders.declare[m].made_peace[x] = frame;
                 self.leaders.declare[x].made_peace[m] = frame;
+            }
+            if self.is_neutral(m) || self.is_neutral(x) {
+                self.carry_the_treaty(m, x);
             }
         }
         if !self.war_allowed() {
@@ -402,6 +402,32 @@ impl Sim {
                     let quiet = !self.cities.nation[party].human;
                     self.action_declare(party as Player, k as Player, 0, quiet, false);
                 }
+            }
+        }
+    }
+
+    /// **The treaty carried to the teammates** (`6d10b2`–`6d1194`, item 5641,
+    /// `docs/RECGAME.md` §261), when either party is a team-8 leader under
+    /// team style 7 ([`Sim::is_neutral`]): each third leader in play
+    /// (`leader_flags & 1`, which a defeat leaves) that `is_team` past frame 0
+    /// calls one party's and not the other's takes the pair's own `diplos`
+    /// with the other, where its own is lower. It is that leader's own
+    /// `set_diplo`, so its armies run; its `made_peace` is not stamped. The
+    /// notice (`notify_deal`) is the interface's.
+    fn carry_the_treaty(&mut self, m: usize, x: usize) {
+        for k in (0..self.leaders.tribute.len().min(SLOTS)).filter(|&k| k != m && k != x) {
+            let other = match (self.is_team(k, m, false), self.is_team(k, x, false)) {
+                (false, true) => m,
+                (true, false) => x,
+                _ => continue,
+            };
+            let level = if other == m {
+                self.diplos(x, m)
+            } else {
+                self.diplos(m, x)
+            };
+            if self.diplos(k, other) < level {
+                self.set_diplo(k as Player, other as Player, level);
             }
         }
     }

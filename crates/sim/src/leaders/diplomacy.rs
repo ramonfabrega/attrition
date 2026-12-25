@@ -570,19 +570,15 @@ impl Sim {
         match self.ai.lobby.team_style {
             // Item 4159, step VII-c: the elimination and victory arms of
             // team styles 0, 8 and 11 (`offers.rs`), then `LAB_006be428`.
-            0 | 8 | 11 => {
+            // Under style 7 a pair with a team-8 leader on either side takes
+            // them too (`6bde6b`–`6bdf23` to `6bdf83`; item 5641,
+            // `docs/RECGAME.md` §261).
+            style if matches!(style, 0 | 8 | 11) || self.is_neutral(me) || self.is_neutral(t) => {
                 self.store_view(me, t, aggression, strong, weak);
                 let Some(r) = self.style_zero_arms(me, t) else {
                     return;
                 };
                 rivals = r;
-            }
-            // `6bde6b`–`6bdf23`: a team-8 leader on either side.
-            7 if self.is_neutral(me) || self.is_neutral(t) => {
-                // SEAM: its arms are those of styles 0, 8 and 11, then the
-                // tail (item 5641, `docs/RECGAME.md` §261).
-                self.store_view(me, t, aggression, strong, weak);
-                return;
             }
             _ => {
                 // `6bdf25`: a stranger is wanted at war, an ally never. Team
