@@ -2990,6 +2990,19 @@ entirely ordinary; only `receipt.json` says `success: false`. Size it from the
 dumping (run106 wrote 3.6 blocks a second), and read the receipt before the
 dump.
 
+**A take that stops past frame 0 is ended at 120 s, and a playback that lacks
+a define of its file's says so** (2026-12-25). run2971's first launch had no
+`RON_IGNORE_BROKEN_REPLAY`, which run2960 and run2967 of the same game file
+carried; its trace stopped four minutes in and it stood to 45. The runner now
+reads the newest filed take of the file (`~/ron-golden/run*/receipt.json`, by
+the recording's SHA-256) and prints `DEFS DIFFER: <file> lacks <define>, which
+<run> carried` where the launch lacks one, to its output, the take's
+`build.log` and its receipt, and goes on; `--defs-strict` refuses. The defines
+that only record, and the pace's own, are never named. And
+a game whose trace, ranges and gamelog have not grown for
+`--trace-stall-seconds` (120; 0 is off) is closed, the install restored, the
+last line `STALLED … last frame N`, and nothing filed.
+
 **The window, the detail and the command file are the caller's** since this
 item (parked 341 closes here). `live_session.stage` took none of them: it
 hardwired `LogStartFrame 18` / `LogEndFrame 36` and forced every `gamelog.ini`

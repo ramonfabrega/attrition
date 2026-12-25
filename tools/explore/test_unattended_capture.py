@@ -2,11 +2,14 @@
 from pathlib import Path
 import tempfile
 import time
+import traceback
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 import json
 import os
+import signal
+import struct
 import subprocess
 import sys
 import unattended_capture as runner
@@ -817,17 +820,27 @@ class RunnerTest(unittest.TestCase):
         """A `Popen` that starts the next of `takes` — `('fault', None)` a
         fault that waits in winedbg, `('fault', 41)` one that exits,
         `('silent', None)` a stall, `('exit', 0)` a game that wrote a
-        gamelog — writing that take's `wine.log` as it launches."""
+        gamelog, `('play', [1, 2])` one whose trace writes those frames, one
+        a poll, and then nothing — writing that take's `wine.log` as it launches."""
         test=self
         pending=list(takes)
         class Game:
             pid=0
+            returncode=-9
             def __init__(self,kind,code):
                 self.kind,self.code,self.killed=kind,code,False
+                self.frames=[]
+                if kind=='play':
+                    self.frames,self.code=list(code),None
+                    (output/'gamelog.txt').write_text('FRAME 0\n')
+                    (output/'rontrace.log').write_bytes(bytes(32))
                 (output/'wine.log').write_text(test.RUN1419_FAULT if kind=='fault' else test.CLEAN)
                 if kind=='exit':(output/'gamelog.txt').write_text('FRAME 0\n')
             def wait(self,timeout=None):
                 if self.killed:return -9
+                if self.frames:
+                    f=self.frames.pop(0)
+                    with (output/'rontrace.log').open('ab') as t:t.write(struct.pack('<8I',2,f,0,0,0,0,0,f))
                 if self.code is None:raise subprocess.TimeoutExpired('game',timeout)
                 return self.code
             def poll(self):return None if self.code is None and not self.killed else self.code
@@ -838,10 +851,10 @@ class RunnerTest(unittest.TestCase):
             for g in games:g.killed=True
         return popen,killpg
 
-    def run_takes(self,takes,display=None,stall_probe=None,on_killpg=None):
+    def run_takes(self,takes,display=None,stall_probe=None,on_killpg=None,**more):
         output=self.root/'faults';output.mkdir()
         args=SimpleNamespace(install=self.root,profile=self.root,end_frame=36,seed=12345,timeout=100000,
-                             stall_seconds=300)
+                             stall_seconds=300,**more)
         popen,base_killpg=self.fake_takes(output,takes)
         def killpg(pid,sig):
             if on_killpg:on_killpg(pid,sig)
@@ -1407,6 +1420,46 @@ class RunnerTest(unittest.TestCase):
         self.assertEqual(ask(621,(620,10),900,120),((621,900),None))
         self.assertEqual(ask(620,(620,10),9000,0),(None,None))
 
+    def test_the_quiet_watch_counts_from_the_last_growth_past_frame_0(self):
+        ask=runner.quiet_verdict
+        self.assertEqual(ask(None,(32,),None,900,120),(None,None),'no frame yet: the stall rule\'s')
+        self.assertEqual(ask(0,(64,),((64,),0),900,120),(None,None),'on frame 0: not watched')
+        self.assertEqual(ask(5,(224,),None,10,120),(((224,),10),None))
+        self.assertEqual(ask(5,(224,),((224,),10),129,120),(((224,),10),None))
+        self.assertEqual(ask(5,(224,),((224,),10),130,120),(((224,),10),'stalled'))
+        self.assertEqual(ask(5,(256,),((224,),10),900,120),(((256,),900),None),'growth on one frame is a game alive')
+        self.assertEqual(ask(5,(224,),((224,),10),9000,0),(None,None))
+
+    def test_a_trace_that_stops_growing_past_frame_0_ends_the_take_as_sigterm_does(self):
+        # run2971's first launch, 2026-12-25: the trace stopped four minutes
+        # in and the take stood to 45, under `--timeout 3600`.
+        signals=[]
+        output,receipt,_,exc=self.run_takes([('play',[1,2,3])],on_killpg=lambda pid,sig:signals.append(sig),
+                                            trace_stall_seconds=120)
+        self.assertEqual(signals,[signal.SIGTERM])
+        said=''.join(traceback.format_exception_only(exc)).splitlines()[-1]
+        self.assertIn('STALLED',said);self.assertIn('last frame 3',said);self.assertIn('120 s',said)
+        self.assertEqual((receipt['success'],receipt['settings_restored'],receipt['stalled_at_frame']),(False,True,3))
+
+    def test_a_trace_at_its_end_frame_is_the_end_rule_s(self):
+        _,receipt,_,exc=self.run_takes([('play',[1,36])],trace_stall_seconds=30)
+        self.assertIn('ended by the runner (Loop 3938)',receipt['ended_by_runner'])
+        self.assertNotIn('STALLED',str(exc))
+
+    def test_a_stalled_take_files_nothing(self):
+        out=self.root/'run9'
+        def capture(args,output,style):
+            output.mkdir();(output/'receipt.json').write_text('{}')
+            raise RuntimeError('STALLED')
+        with patch.object(runner,'capture',side_effect=capture),self.assertRaises(RuntimeError):
+            runner.capture_all(SimpleNamespace(output=out,maps=(17,)))
+        self.assertTrue((out/'map-17/receipt.json').is_file())
+        self.assertFalse((out/'receipt.json').exists())
+
+    def test_every_take_is_watched_unless_told_otherwise(self):
+        args=runner.parser().parse_args(['-','o','-'])
+        self.assertEqual(args.trace_stall_seconds,120)
+
     def test_a_game_winding_down_is_waited_for_and_one_that_stays_refuses(self):
         now=[0.0]
         def sleep(s):now[0]+=s
@@ -1431,6 +1484,98 @@ class RunnerTest(unittest.TestCase):
         self.assertEqual(runner.verify_restored(output,profile),4)
         (profile/'PlayerProfile'/'Player.dat').write_bytes(b'changed')
         with self.assertRaises(ValueError):runner.verify_restored(output,profile)
+
+
+
+class ATakeCarriesItsFilesDefines(unittest.TestCase):
+    """The pass of 2026-12-25: run2971's first launch carried no
+    `RON_IGNORE_BROKEN_REPLAY`, which run2960 and run2967 of the same game
+    file had, and stood 45 minutes. The filed takes' receipts say what each
+    carried (`staged.tracer_defs`)."""
+
+    # A recording's identity prefix: the header, an empty version, its 54 bytes.
+    GAME = b'\x16\x42' + b'\0' * 58
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory(); self.addCleanup(tmp.cleanup)
+        self.golden = Path(tmp.name)
+        self.rcx = self.golden / 'recordings' / 'item1-row1.rcx'
+        self.rcx.parent.mkdir(); self.rcx.write_bytes(self.GAME)
+
+    def filed(self, name, launched, defs, success=True, sha=None):
+        d = self.golden / name; d.mkdir()
+        (d / 'receipt.json').write_text(json.dumps([{
+            'success': success, 'launched_at': launched, 'staged': {'tracer_defs': defs},
+            'recording': {'path': 'elsewhere.rcx', 'sha256': sha or runner.sha(self.rcx)}}]))
+
+    def ask(self, *defs):
+        return runner.defs_differ_line(self.rcx, list(defs), self.golden)
+
+    def test_a_launch_that_carries_fewer_than_the_newest_take_is_named(self):
+        self.filed('run2960', '2026-12-24T20:47:55-0500', ['RON_CHECKSUMS', 'RON_IGNORE_BROKEN_REPLAY'])
+        self.filed('run2967', '2026-12-24T21:17:17-0500',
+                   ['RON_CHECKSUMS', 'RNG_FROM=4414', 'RON_IGNORE_BROKEN_REPLAY', 'RON_FAST_PLAYBACK'])
+        why = self.ask('RON_CHECKSUMS', 'RNG_FROM=21677')
+        for part in ('RON_IGNORE_BROKEN_REPLAY', 'run2967', 'item1-row1.rcx', 'DEFS DIFFER: '):
+            self.assertIn(part, why)
+        # A define's value is the take's own, and the pace's defines are the runner's.
+        self.assertNotIn('RNG_FROM', why)
+        self.assertNotIn('RON_FAST_PLAYBACK', why)
+        self.assertIsNone(self.ask('RON_IGNORE_BROKEN_REPLAY', 'RON_CHECKSUMS', 'RNG_FROM=1', 'RON_RANGES'))
+
+    def test_the_newest_filed_take_of_this_file_alone_is_read(self):
+        self.assertIsNone(self.ask(), 'a first take has nothing to carry')
+        self.filed('run3', '2026-12-24T09:00:00-0500', ['RON_A'])
+        self.filed('run2', '2026-12-24T10:00:00-0500', ['RON_B'])
+        self.filed('run4', '2026-12-24T11:00:00-0500', ['RON_C'], success=False)
+        self.filed('run5', '2026-12-24T12:00:00-0500', ['RON_D'], sha='0' * 64)
+        self.filed('stalled-run6', '2026-12-24T13:00:00-0500', ['RON_E'])
+        (self.golden / 'run7').mkdir(); (self.golden / 'run7/receipt.json').write_text('{')
+        self.assertIsNone(self.ask('RON_B'))
+        self.assertIn('RON_B', self.ask('RON_A'))
+        self.assertIn('run2', self.ask('RON_A'))
+
+    def launch(self, *extra):
+        """`main` up to the check, on this archive: what it printed and how it ended."""
+        class Past(Exception): pass
+        import io
+        from contextlib import redirect_stdout
+        argv = ['x', '-', str(self.golden / 'run9'), '-', '--recording', str(self.rcx),
+                '--tracer-def', 'RON_CHECKSUMS', *extra]
+        out = io.StringIO()
+        with patch.object(sys, 'argv', argv), patch.dict(os.environ, {'RON_GOLDEN': str(self.golden)}), \
+             patch.object(runner, 'settle_timeout', side_effect=Past), redirect_stdout(out):
+            try: runner.main()
+            except Past: return 'past', out.getvalue()
+            except SystemExit as e: return e.code, out.getvalue()
+
+    LINE = 'DEFS DIFFER: item1-row1.rcx lacks RON_IGNORE_BROKEN_REPLAY, which run2967 carried'
+
+    def test_by_default_the_command_says_it_and_goes_on(self):
+        # The pass's ruling: 86 of 421 later takes would have been refused,
+        # and every one filed whole.
+        self.filed('run2967', '2026-12-24T21:17:17-0500', ['RON_CHECKSUMS', 'RON_IGNORE_BROKEN_REPLAY'])
+        self.assertEqual(self.launch(), ('past', self.LINE + '\n'))
+        self.assertEqual(self.launch('--defs-differ'), ('past', self.LINE + '\n'), 'accepted, and changes nothing')
+        self.assertEqual(self.launch('--tracer-def', 'RON_IGNORE_BROKEN_REPLAY'), ('past', ''))
+
+    def test_defs_strict_refuses_before_a_lane_is_taken(self):
+        self.filed('run2967', '2026-12-24T21:17:17-0500', ['RON_CHECKSUMS', 'RON_IGNORE_BROKEN_REPLAY'])
+        # `waitrun.sh` reads this line as the capture's verdict at once.
+        self.assertEqual(self.launch('--defs-strict'), (1, f'=== capture failed: not launched: {self.LINE}\n'))
+        self.assertEqual(self.launch('--defs-strict', '--tracer-def', 'RON_IGNORE_BROKEN_REPLAY')[0], 'past')
+
+    def test_a_define_that_only_records_is_never_named(self):
+        self.filed('run1', '2026-12-24T21:17:17-0500',
+                   ['RON_CHECKSUMS', 'RON_RANGES', 'RNG_MASK=0xfff', 'RNG_FROM=1', 'RON_STATE_FRAME=5', 'FS_MS=30000u',
+                    'RON_STATE_PLAN="p.h"', 'RON_TARGET_PROBE', 'RON_ORDER_CAPSULE', 'RON_SEARCH_CENSUS'])
+        self.assertIsNone(self.ask())
+
+    def test_the_take_s_own_log_and_receipt_carry_the_line(self):
+        case = RunnerTest(); case.setUp(); self.addCleanup(case.doCleanups)
+        output, receipt, _, _ = case.run_takes([('fault', 41)] * 3, defs_line=self.LINE)
+        self.assertEqual((output / 'build.log').read_text(), self.LINE + '\n')
+        self.assertEqual(receipt['defs_differ'], self.LINE)
 
 
 if __name__=='__main__':unittest.main()

@@ -1,7 +1,7 @@
 #!/bin/zsh
 # pass_takes.sh — the takes a pass owes its open rows, one game at a time.
 #
-#   zsh tools/pass_takes.sh <pass dir> [--away SECONDS] [--wait SECONDS]
+#   zsh tools/pass_takes.sh <pass dir> [--away SECONDS] [--wait SECONDS] [--defs-differ]
 #
 # `docs/LOOP.md`, act 9: a row that holds sums alone is taken by the pass,
 # with every line's ranges from four states before its first parting
@@ -42,14 +42,16 @@ set -u
 cd "$(dirname "$0")/.."
 export PATH=$HOME/.cargo/bin:$HOME/.bun/bin:/opt/homebrew/bin:$PATH
 
-dir="${1:?usage: pass_takes.sh <pass dir> [--away SECONDS] [--wait SECONDS]}"
+dir="${1:?usage: pass_takes.sh <pass dir> [--away SECONDS] [--wait SECONDS] [--defs-differ]}"
 shift
 away=900
 wait_for=0
+differ=()
 while (( $# )); do
   case "$1" in
     --away) away="${2:?seconds}"; shift 2 ;;
     --wait) wait_for="${2:?seconds}"; shift 2 ;;
+    --defs-differ) differ=(--defs-differ); shift ;;
     *) print -u2 "pass_takes: $1?"; exit 2 ;;
   esac
 done
@@ -71,7 +73,10 @@ fi
 # **`<pass dir>/tracer-defs`**, one define a line, is carried by every take
 # (the pass of 2026-12-16): a fighting battery's takes carry
 # `RON_IGNORE_BROKEN_REPLAY` (DECISIONS 188 §4), and the twenty-ninth's rows
-# would have stopped on the report's box without it. The pace is the
+# would have stopped on the report's box without it. A take that
+# lacks a define its game file's newest filed one carried (run2971, the pass
+# of 2026-12-25) prints `DEFS DIFFER: …`, copied into `takes.log`, and goes
+# on; `--defs-differ` is handed on to every take and changes nothing. The pace is the
 # runner's own: a recording's state take plays fast (DECISIONS 189 §1).
 more=()
 if [[ -f "$dir/tracer-defs" ]]; then
@@ -124,7 +129,7 @@ while IFS=$'\t' read -r run rcx end word; do
   line=(zsh tools/gamelog/viadriver.sh tools/explore/golden_capture.sh "$golden/$run"
         --recording "$golden/recordings/$rcx" --end-frame "$end" --allow-early-end --cover cover=1 --log-window 0 31
         --detail end:MISC --tracer-def RON_CHECKSUMS --tracer-def RON_RANGES --tracer-def RNG_MASK=0xfff
-        --tracer-def "RNG_FROM=$from" $more --timeout 3600 --stall-seconds 120)
+        --tracer-def "RNG_FROM=$from" $more $differ --timeout 3600 --stall-seconds 120)
   print "== $run $rcx end $end from $from $(date +%H:%M:%S) $(free) GB idle $idle s" >> "$log"
   # The capture files its own take here, with no `filerun.py` after it, so
   # the record is split and compressed by this script: runs 2455 and 2456
@@ -152,6 +157,7 @@ while IFS=$'\t' read -r run rcx end word; do
   fi
   zsh tools/gamelog/waitrun.sh "$vlog" > "$dir/wait-$run.txt" 2>&1
   code=$?
+  grep '^DEFS DIFFER: ' "$vlog" >> "$log"
   last=$(grep -o '"last_frame": *[0-9]*' "$dir/wait-$run.txt" | tail -1)
   print "$run waitrun exit $code $(date +%H:%M:%S) $(free) GB ${last:-no receipt}" >> "$log"
   (( code == 0 )) || verdict=1

@@ -12,14 +12,13 @@ On an authored ledger and an authored index:
 (c) an address finds the row whose listing holds it, in every spelling a
     lane writes one, and one outside every extent finds nothing;
 (d) the brief's lines are the open count and one line a row;
-(e) the repository's own ledger: the count its "Counts" section states is
-    the count the tool parses, so a pass that strikes a row and leaves the
-    count, or the other way round, is red;
-(f) `--write-count` writes that sentence from the rows, once, and refuses a
-    section that holds no such sentence, or two.
+(e) the repository's own ledger states no open count: the sentence "**<n>
+    open at the pass of ...**" put back is red, since every pair of landings
+    that strike rows conflicts on it at the merge;
+(f) `--write-count` takes such a sentence out wherever it stands, touches
+    nothing else, and prints the count.
 """
 import io
-import re
 import sys
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
@@ -110,39 +109,28 @@ class Ledger(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             f = Path(d) / 'ledger.md'
             f.write_text(LEDGER + counts)
-            with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+            out = io.StringIO()
+            with redirect_stdout(out), redirect_stderr(io.StringIO()):
                 code = ledger.main(['--ledger', str(f), '--write-count'])
-            return code, f.read_text().removeprefix(LEDGER)
+            return code, f.read_text().removeprefix(LEDGER), out.getvalue().splitlines()[-1]
 
-    def test_the_count_s_sentence_is_written_from_the_rows_and_once(self):
-        want = ("\n## Counts\n\n6 rows. Open: **2 open at the pass of 2026-12-22, second, less the rows struck since: "
-                "A-1's one and A-3's one**. ~~9 open at the pass of 2026-12-21~~. Held to them.\n")
+    def test_write_count_takes_the_sentence_out_and_prints_the_count(self):
+        want = '\n## Counts\n\n6 rows. ~~9 open at the pass of 2026-12-21~~. The rows hold it.\n'
         for said in ("**5 open at the pass of 2026-12-22, second, less item 5550's one: A-16's one**",
                      "**5 open at the pass of 2026-12-22, second: A-16's five**",
-                     '**2 open at the pass of 2026-12-22, second (A-1)**', '**7 open at the pass of 2026-12-22, second**'):
-            before = f'\n## Counts\n\n6 rows. Open: {said}. ~~9 open at the pass of 2026-12-21~~. Held to them.\n'
-            self.assertEqual(self.write_count(before), (0, want), said)
-        self.assertEqual(self.write_count(want), (0, want))  # idempotent
+                     '**2 open at the pass of 2026-12-22, second (A-1)**', '**7 open at the pass of today**'):
+            before = want.replace('6 rows. ', f'6 rows. {said}. ')
+            self.assertEqual(self.write_count(before), (0, want, '2'), said)
+            # Two of them, a merge's both sides, go together.
+            self.assertEqual(self.write_count(before.replace('6 rows. ', f'6 rows. {said}. ')), (0, want, '2'), said)
+        # With none there the file is as it stood: a lane's habit does no harm.
+        for counts in (want, '', '\n## Counts\n\nnone is open\n'):
+            self.assertEqual(self.write_count(counts), (0, counts, '2'), counts)
 
-    def test_a_count_with_no_sentence_or_two_is_refused_unwritten(self):
-        one = '**5 open at the pass of today**'
-        for counts in ('', '\n## Counts\n\nnone is open\n', f'\n## Counts\n\n{one}. {one}.\n', f'\n{one}\n'):
-            self.assertEqual(self.write_count(counts), (2, counts), counts)
-
-    def test_the_repository_s_sentence_can_be_written(self):
-        text = ledger.LEDGER.read_text()
-        new = ledger.with_count(text)
-        self.assertEqual(ledger.with_count(new), new)
-        self.assertEqual([r['line'] for r in ledger.rows(new)], [r['line'] for r in ledger.rows(text)])
-        self.assertIsNotNone(re.search(r'\*\*(\d+) open at the pass', new[new.index('## Counts'):]))
-
-    def test_the_repository_s_ledger_states_the_count_the_tool_parses(self):
-        text = ledger.LEDGER.read_text()
-        counts = text[text.index('## Counts'):]
-        stated = re.search(r'\*\*(\d+) open at the pass', counts)
-        self.assertIsNotNone(stated, 'the Counts section states "**<n> open at the pass"')
-        parsed = sum(ledger.is_open(r) for r in ledger.rows(text))
-        self.assertEqual(int(stated.group(1)), parsed)
+    def test_the_repository_s_ledger_states_no_open_count(self):
+        self.assertFalse(ledger.count_sentences(ledger.LEDGER.read_text()),
+                         'the open count is printed, never written: `python3 tools/ledger.py --write-count` '
+                         'takes the sentence out, `--count` says the number')
 
 
 if __name__ == '__main__':

@@ -61,6 +61,12 @@ class ThePassTakes(unittest.TestCase):
         self.assertIn('tools/archive_compress.py /golden/run9002\n', log)
         self.assertEqual(log.count('RNG_MASK=0xfff'), 2)
 
+    def test_defs_differ_is_handed_to_every_take_and_only_when_given(self):
+        # The runner accepts it and changes nothing (the pass of 2026-12-25).
+        self.assertNotIn('--defs-differ', takes(ROW, 20000)[1])
+        code, log = takes(ROW, 20000, ('--defs-differ',))
+        self.assertEqual((code, log.count(' --defs-differ')), (0, 2), log)
+
     def test_the_pass_dir_s_defines_ride_every_take_and_none_rides_without_the_file(self):
         # The pass of 2026-12-16: a fighting battery's takes carry
         # RON_IGNORE_BROKEN_REPLAY (DECISIONS 188 §4).

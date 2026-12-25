@@ -1079,8 +1079,9 @@ class TheBookingIsItsCommit(unittest.TestCase):
 
 
 class TheReadingsLedger(unittest.TestCase):
-    """Gate-5525's red: the driver struck a row, reworded the count's
-    sentence, and the ledger's own test read it at the offline step."""
+    """Gate-5525's red: the ledger's own test read the booking's ledger at
+    the offline step. Since the pass of 2026-12-25 the ledger states no open
+    count, and that test is red on one put back."""
 
     git, run_book = TheBookingIsItsCommit.git, TheBookingIsItsCommit.run_book
 
@@ -1089,36 +1090,34 @@ class TheReadingsLedger(unittest.TestCase):
         self.ledger = self.repo / book.READINGS[0]
         self.ledger.parent.mkdir(parents=True)
         self.ledger.write_text('# L\n\n- **A-1 / a mark** \u2014 RATIFIED. Read at: fight (0x00500100). early.\n\n'
-                               '## Counts\n\n**1 open at the pass of today**\n')
+                               '## Counts\n\n1 row.\n')
         for rel in book.READINGS[1:]:
             (self.repo / rel).write_text((book.ROOT / rel).read_text())
         self.git('add', '-A')
         self.git('commit', '-q', '-m', 'Book 4700: the ledger')
 
-    def strike(self, count):
+    def strike(self, count=''):
         text = self.ledger.read_text().replace('RATIFIED', 'BUILT `abc` (4728)')
-        self.ledger.write_text(text.replace('**1 open at the pass of today**', count))
+        self.ledger.write_text(text.replace('1 row.', f'1 row.{count}'))
 
-    def test_a_reworded_count_is_refused_and_the_failing_line_quoted(self):
-        self.strike('**none is open since the pass of today**')
+    def test_a_count_put_back_is_refused_even_a_right_one_and_the_failing_line_quoted(self):
+        self.strike(' **0 open at the pass of today**.')
         code, said = self.run_book('--check')
         self.assertEqual(code, 2, said)
-        self.assertIn('FAIL: test_the_repository_s_ledger_states_the_count_the_tool_parses', said)
-        self.assertIn('AssertionError: unexpectedly None', said)
-        self.assertNotIn('--write-count', said)  # it would refuse: there is no sentence
-
-    def test_a_strike_a_merge_brought_is_the_booking_s_too_and_ends_with_it(self):
-        self.strike('**1 open at the pass of today**')
-        self.git('commit', '-qam', 'Merge a lane')
-        code, said = self.run_book('--check')
-        self.assertEqual(code, 2, said)
-        self.assertIn('AssertionError: 1 != 0', said)
+        self.assertIn('FAIL: test_the_repository_s_ledger_states_no_open_count', said)
+        self.assertIn('AssertionError: ', said)
         self.assertIn('python3 tools/ledger.py --write-count', said)
+        self.assertNotIn('stale', said)
+
+    def test_a_count_a_merge_brought_is_the_booking_s_too_and_ends_with_it(self):
+        self.strike(' **1 open at the pass of today**.')
+        self.git('commit', '-qam', 'Merge a lane')
+        self.assertEqual(self.run_book('--check')[0], 2)
         self.assertEqual(self.run_book('--check', '--rev', 'HEAD')[0], 2)
         self.assertEqual(self.run_book('--check', '--rev', 'HEAD^')[0], 0)
 
-    def test_a_right_strike_books_and_a_still_ledger_runs_nothing(self):
-        self.strike('**0 open at the pass of today**')
+    def test_a_strike_books_with_no_count_and_a_still_ledger_runs_nothing(self):
+        self.strike()
         self.assertEqual(self.run_book('--check')[0], 0)
         self.git('checkout', '-q', '--', '.')
         (self.repo / book.READINGS[2]).write_text('raise SystemExit(1)\n')
