@@ -2047,8 +2047,7 @@ impl Sim {
     /// - `do_air_physics` flies the frame's step at the point
     ///   ([`Sim::plane_air_physics`]); a 0 return ends the call;
     /// - the unit's own `recharging` (`+0xae`) not 0, or the order's
-    ///   `returning` (`+0x2c`, read after the flight, whose `check_fuel`
-    ///   sets it), ends it;
+    ///   `returning` (`+0x2c`, after the flight's `check_fuel`), ends it;
     /// - `ObjectData::is_in_range@0064e4a0` of the point
     ///   ([`Sim::point_in_range`]): a missile that is not inside skips the
     ///   whole test and is in range;
@@ -2057,10 +2056,11 @@ impl Sim {
     /// - `set_attack(−1, −1)`, and a type without `0x400000`, not of the
     ///   Bomber line, with an ammo piece fires at once, `fire_ammo(−1, −1)`
     ///   — for a missile [`Sim::missile_round`]; every other plays
-    ///   `CHAR_ATTACK2` (`5ea56a`), run1505b's Bomber `0/7` on 846 and
+    ///   `CHAR_ATTACK2` (`5ea56a`), run1505b's Bomber `0/7` on 846,
     ///   run2968's Fighter `0/59` on 13,080 (item 5642, `docs/RECGAME.md`
     ///   §260). The piece (`+0x2cc`) is 0 for a type whose rounds are its
-    ///   animation's ([`Sim::launches_from_anim`]);
+    ///   animation's ([`Sim::launches_from_anim`]): both arms are
+    ///   [`Sim::plane_ground_release`];
     /// - a non-missile reloads `recharge() + 1` (`5ea585`), and a missile
     ///   dies ([`Sim::missile_dies`]).
     ///
@@ -2106,34 +2106,8 @@ impl Sim {
             self.missile_dies(u);
             return;
         }
-        if self.strafes(me)
-            || self.is_bomber(u)
-            || !self.profile(me).fires()
-            || self.launches_from_anim(u)
-        {
-            self.set_anim(u, crate::units::anim::ATTACK2, false, true);
-        } else {
-            self.fire_at_ground(u, g.at, frame);
-        }
+        self.plane_ground_release(u, g.at, frame);
         self.units[u].combat.recharging = self.reload_frames(u) + 1;
-    }
-
-    /// `Object::fire_ammo(−1, −1)@0064c8b0` of a plane on its air attack on
-    /// the ground: a round of the type's `fire_proj` from the figure's own
-    /// point, at the order's.
-    fn fire_at_ground(&mut self, u: usize, at: Pos, frame: i64) {
-        let me = crate::combat::Obj::Unit(u);
-        let (from, sz) = self.unit_fire_point(u);
-        let order = crate::orders::AttackGroundOrder {
-            at,
-            sea: false,
-            attack_unit: 0,
-        };
-        let angle = crate::movement::find_angle(at.x - from.x, at.y - from.y);
-        let piece = self.fire_proj(me);
-        self.fire_ammo_ground(
-            me, order, angle, frame, from, sz, 0, false, false, false, false, piece,
-        );
     }
 
     /// **`ObjectData::is_in_range@0064e4a0`, a unit's arm**, of a point:

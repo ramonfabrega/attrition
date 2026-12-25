@@ -1087,6 +1087,35 @@ impl Sim {
         );
     }
 
+    /// **A plane's release on its air attack on the ground**
+    /// (`Unit::do_air_attack_ground@005ea420`, item 5642, `docs/RECGAME.md`
+    /// §260): a type that strafes, the Bomber line and a type with no ammo
+    /// piece play `CHAR_ATTACK2`, whose events fire; any other takes
+    /// `Object::fire_ammo(−1, −1)@0064c8b0`, a round of its `fire_proj` from
+    /// the figure's own point at the order's.
+    pub(crate) fn plane_ground_release(&mut self, u: usize, at: Pos, frame: i64) {
+        let me = Obj::Unit(u);
+        if self.strafes(me)
+            || self.is_bomber(u)
+            || !self.profile(me).fires()
+            || self.launches_from_anim(u)
+        {
+            self.set_anim(u, crate::units::anim::ATTACK2, false, true);
+            return;
+        }
+        let (from, sz) = self.unit_fire_point(u);
+        let order = crate::orders::AttackGroundOrder {
+            at,
+            sea: false,
+            attack_unit: 0,
+        };
+        let angle = crate::movement::find_angle(at.x - from.x, at.y - from.y);
+        let piece = self.fire_proj(me);
+        self.fire_ammo_ground(
+            me, order, angle, frame, from, sz, 0, false, false, false, false, piece,
+        );
+    }
+
     /// The lead `Ammo::init@0067bbf0` pushes the landing by (`0067cf1a`'s
     /// block, shared by a unit shooter and a building's): a unit target
     /// whose order is a move or an air order, `sinx`/`cosx` of its
