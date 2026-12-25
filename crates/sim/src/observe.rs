@@ -609,6 +609,15 @@ pub mod fog {
     pub const VISIBLE: u8 = 3;
 }
 
+/// The ground a selection that gathers is sent to by a right press on it
+/// ([`Sim::gatherers_ground`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Underfoot {
+    Tree,
+    Mountain,
+    Oil,
+}
+
 impl Sim {
     /// **The crafts unit `i` can be handed** ([`UnitScene::crafts`]), in
     /// row order: each row `is_castable` passes for it. A read only; the
@@ -687,6 +696,68 @@ impl Sim {
                 b.ty.is_some_and(|t| self.is_hangar(t)) && !b.garrison.is_empty()
             })
             .collect()
+    }
+
+    /// **What a gatherer's press or pointer at `at` finds underfoot**
+    /// (`Console::execute_at_cursor@007c6630`, `:452` to `:497`; item 5668,
+    /// `docs/CLIENT_INPUT.md` §155): the tile's forest or mountain, or the
+    /// cell's oil where `who` has Oil available, on ground `who` has seen.
+    /// A tile of two kinds is the mountain's under a press and the oil's
+    /// under the pointer (`preview`, `:537`). Reads only.
+    pub fn gatherers_ground(&self, who: Player, at: Pos, preview: bool) -> Option<Underfoot> {
+        use crate::world::{cell, tile};
+        let mask = self.world.tile_mask(at.tile());
+        let mountain = mask & tile::OBJECT == tile::OBJECT_MOUNTAIN;
+        let oil = self.world.cell_data(at.cell()).flags & cell::OIL != 0
+            && self
+                .economy
+                .holdings
+                .get(usize::from(who))
+                .is_some_and(|h| h.available[crate::world::OIL_GOOD]);
+        let found = if mask & tile::SURFACE == tile::SURFACE_FOREST {
+            Underfoot::Tree
+        } else if mountain && !(preview && oil) {
+            Underfoot::Mountain
+        } else if oil {
+            Underfoot::Oil
+        } else {
+            return None;
+        };
+        let half = crate::world::UNITS_PER_CELL / 2;
+        self.was_seen_fog(at.x / half, at.y / half, who)
+            .then_some(found)
+    }
+
+    /// **The camp that ground's gatherers go to, and whether it has room**
+    /// (`:633` to `:710`, §155): `who`'s own finished Woodcutter's Camp or
+    /// Mine, the nearest whatever its room
+    /// ([`Sim::nearest_friendly_building`] at `0x600`: the reach is the
+    /// ring's cells), or the Oil Well, else the Oil Platform, whose
+    /// footprint covers the tile (`find_building_at@0065ab40`). The
+    /// Platform is read, not run. Reads only.
+    pub fn gatherers_camp(&self, who: Player, at: Pos, on: Underfoot) -> Option<(ObjId, bool)> {
+        use crate::cities::build::Ident;
+        let near =
+            |ident| self.nearest_friendly_building(who, at, ident, crate::cities::rally::REACH);
+        let over = |ident| {
+            let tile = at.tile();
+            self.buildings_round_tile(tile).into_iter().find(|&b| {
+                let bd = &self.buildings[b];
+                (bd.owner == who && bd.alive && bd.active)
+                    && self.building_ident(b) == ident
+                    && self.covers_tile(b, tile)
+            })
+        };
+        let b = match on {
+            Underfoot::Tree => near(Ident::Woodcutter),
+            Underfoot::Mountain => near(Ident::Mine),
+            Underfoot::Oil => over(Ident::OilWell).or_else(|| over(Ident::OilPlatform)),
+        }?;
+        let bd = &self.buildings[b];
+        let room = bd
+            .gather_max
+            .is_none_or(|most| (self.gather_chain(b).len() as i32) < most);
+        Some((ObjId { who, o: bd.index }, room))
     }
 
     /// **Whether a plane inside one of `airbases` reaches the target**,

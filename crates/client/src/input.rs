@@ -3098,6 +3098,33 @@ impl View<'_> {
             .any(|u| matches!(u.type_index, 0x32 | 0x33) && selection.contains(&u.id))
     }
 
+    /// **The gatherers' ground at a pixel** (`execute_at_cursor`'s
+    /// `LAB_007c81af`; items 5310 and 5668, §155), for the press and for the
+    /// pointer (`preview`): what it is, and the camp its gatherers go to
+    /// with whether that has room. `target` is the pixel's look: a unit at
+    /// war and a building of one's own side stand ahead of the ground, and
+    /// nothing else does. `None` too for a selection that does not gather,
+    /// and in a scene with no walk.
+    pub fn gatherers_ground(
+        &self,
+        selection: &[ObjId],
+        who: u8,
+        target: Option<Hit>,
+        (px, py): (i32, i32),
+        preview: bool,
+    ) -> Option<(sim::observe::Underfoot, Option<(ObjId, bool)>)> {
+        let ahead = matches!(
+            target,
+            Some(Hit::Enemy { unit: true, .. } | Hit::Own { .. } | Hit::Ally { .. })
+        );
+        if ahead || !self.gathers(selection) {
+            return None;
+        }
+        let (sim, at) = (self.sim?, ground_at(self, px, py)?);
+        let on = sim.gatherers_ground(who, at, preview)?;
+        Some((on, sim.gatherers_camp(who, at, on)))
+    }
+
     /// The unit a Move pick at `(px, py)` names (item 4349, §32.10):
     /// `execute_at_cursor`'s mode 3 asks `find_target(SEARCH_ALL, units)`,
     /// any slot's unit [`Eyes::admit`] passes, the nearest anchor within
@@ -8308,6 +8335,20 @@ impl Input {
                     return Some((frame, play, vec![self.group(view.scene), cmd]));
                 }
                 let target = view.target(self.eyes(), x, y);
+                // The gatherers' ground stands ahead of the spy's arms and
+                // of every unit but one at war (item 5668, §155): its
+                // nearest camp takes the selection, a full one takes
+                // nobody, and with none the press goes on. Ours shows no
+                // line and plays no sound (parked 5625a).
+                if let Some((_, Some((camp, room)))) =
+                    view.gatherers_ground(&self.selection, self.player, target, (x, y), false)
+                {
+                    let cmd = Command::Gather {
+                        ox: i32::from(camp.o),
+                        queued: self.dispatch_queue(),
+                    };
+                    return room.then(|| (frame, play, vec![self.group(view.scene), cmd]));
+                }
                 // What the spy arms issue stands ahead of what follows in
                 // the one package, and `ignore` goes on the attack.
                 let (mut cmds, mut ignore) = (Vec::new(), 0);

@@ -58,9 +58,12 @@ pub fn chosen(input: &Input, view: &View, px: i32, py: i32) -> i32 {
     if input.mods.ctrl {
         return MAIN;
     }
-    match view.target(input.eyes(), px, py) {
+    let target = view.target(input.eyes(), px, py);
+    if let Some(n) = resource(input, view, target, (px, py)) {
+        return n;
+    }
+    match target {
         Some(Hit::Enemy { id, .. }) if view.attacks(&input.selection) => reach(input, view, id),
-        None if view.gathers(&input.selection) => resource(input, view, px, py),
         _ => MAIN,
     }
 }
@@ -135,86 +138,25 @@ pub const TREE: (i32, i32) = (0x13, 0x2d);
 pub const MINE: (i32, i32) = (0x15, 0x2e);
 pub const OIL: (i32, i32) = (0x16, 0x2f);
 
-/// **The gatherers' terrain arm** (`execute_at_cursor:LAB_007c81af`, item
-/// 5310, `docs/CLIENT_INPUT.md` §44): with no object under the pointer,
-/// the ground point qualifies by its tile's forest (`is_tree_at`, `mask &
-/// 0x30 == 0x30`), its mountain (`is_mountain_at`, `mask & 3 == 2`) or its
-/// cell's oil (`is_oil_at`, `flags & 0x800`, with `type_avail(OIL)`), and
-/// `was_seen` of the viewer; then a tree asks the nearest of one's own
-/// active Woodcutters (`0x1a2`) within `0x600` (`find_building`'s
-/// `vector_dist`), oil the Oil Well (`0x1a5`) on its tile, a mountain the
-/// nearest Mine (`0x1a3`) within `0x600`, and the cursor is the arm's
-/// first when `num_gatherers < gather_max`, else its second.
-fn resource(input: &Input, view: &View, px: i32, py: i32) -> i32 {
-    use crate::input::{TILE, TILES_PER_CELL};
-    let Some(p) = crate::input::ground_at(view, px, py) else {
-        return MAIN;
+/// **The gatherers' terrain arm** (`execute_at_cursor:LAB_007c81af`, items
+/// 5310 and 5668, `docs/CLIENT_INPUT.md` §44 and §155): the ground and the
+/// camp a press there asks for ([`View::gatherers_ground`]), and the arm's
+/// first cursor where that camp has room, else its second. Ours: over oil
+/// the fallback past the well, any building of one's own within a tile, is
+/// the Oil Platform on the tile.
+fn resource(input: &Input, view: &View, target: Option<Hit>, at: (i32, i32)) -> Option<i32> {
+    use sim::observe::Underfoot;
+    let (on, camp) = view.gatherers_ground(&input.selection, input.player, target, at, true)?;
+    let (yes, no) = match on {
+        Underfoot::Tree => TREE,
+        Underfoot::Mountain => MINE,
+        Underfoot::Oil => OIL,
     };
-    let t = view.terrain;
-    let (tw, th) = (t.width * TILES_PER_CELL, t.height * TILES_PER_CELL);
-    let (tx, ty) = (p.x.div_euclid(TILE), p.y.div_euclid(TILE));
-    if tx < 0 || ty < 0 || tx >= tw || ty >= th {
-        return MAIN;
-    }
-    let mask = t.tiles.get((ty * tw + tx) as usize).copied().unwrap_or(0);
-    let cell = TILE * TILES_PER_CELL;
-    let (cx, cy) = (p.x / cell, p.y / cell);
-    let flags = t
-        .flags
-        .get((cy * t.width + cx) as usize)
-        .copied()
-        .unwrap_or(0);
-    let tree = mask & 0x30 == 0x30;
-    // `LeaderData::type_avail(OIL, 1)`: the leader's record's `available`
-    // (item 5312), the walk's holdings.
-    let oil = flags & 0x800 != 0
-        && view
-            .scene
-            .leaders
-            .iter()
-            .find(|l| l.who == input.player)
-            .is_some_and(|l| l.available[sim::world::OIL_GOOD]);
-    if !(tree || mask & 3 == 2 || oil) {
-        return MAIN;
-    }
-    // `was_seen` on the fog's half-cell grid: any level past UNSEEN.
-    if let Some(fog) = &view.scene.fog {
-        let half = cell / 2;
-        let i = (p.y / half) * t.width * 2 + p.x / half;
-        if fog
-            .get(i as usize)
-            .is_none_or(|&l| l == sim::observe::fog::UNSEEN)
-        {
-            return MAIN;
-        }
-    }
-    let own = |ti: i32| {
-        view.scene.buildings.iter().filter(move |b| {
-            b.id.who == input.player && b.active && b.ty.map(|t| t as i32 + 0x19e) == Some(ti)
-        })
-    };
-    let room = |b: &sim::observe::BuildingScene| {
-        b.gather.is_some_and(|(n, max)| max.is_none_or(|m| n < m))
-    };
-    let near = |ti: i32, (yes, no): (i32, i32)| {
-        own(ti)
-            .map(|b| (sim::world::vector_dist(b.pos.x - p.x, b.pos.y - p.y), b))
-            .filter(|&(d, _)| d <= 0x600)
-            .min_by_key(|&(d, b)| (d, b.id))
-            .map_or(no, |(_, b)| if room(b) { yes } else { no })
-    };
-    if tree {
-        near(0x1a2, TREE)
-    } else if oil {
-        // Ours: the well whose own tile is the point's stands for
-        // `find_building_at`'s footprint walk, and its fallback
-        // (`find_building` of any type within 1) is not read.
-        own(0x1a5)
-            .find(|b| (b.pos.x.div_euclid(TILE), b.pos.y.div_euclid(TILE)) == (tx, ty))
-            .map_or(OIL.1, |b| if room(b) { OIL.0 } else { OIL.1 })
+    Some(if camp.is_some_and(|(_, room)| room) {
+        yes
     } else {
-        near(0x1a3, MINE)
-    }
+        no
+    })
 }
 
 /// The window's pointer: the install's table, read on first use, each
@@ -394,6 +336,7 @@ mod tests {
     /// executable, at the site its reading names.
     #[test]
     fn the_gatherers_resource_cursors_are_the_original_s_k_of_m() {
+        use sim::cities::build::{BuildType, Ident};
         let install = install();
         let Some(pe) = rondata::pe::Pe::open(&install.join("riseofnations.exe").to_string_lossy())
         else {
@@ -415,30 +358,12 @@ mod tests {
             (TREE, MINE, OIL),
             ((wood, wood_no), (mine, mine_no), (oil, oil_no))
         );
-        let (tw, w) = (32usize, 8);
-        let mut terrain = TerrainScene {
-            width: w,
-            height: w,
-            tiles: vec![0; tw * tw],
-            flags: vec![0; 64],
-            ..TerrainScene::default()
-        };
         let (tree, rock) = ((20usize, 20usize), (8usize, 20usize));
-        terrain.tiles[tree.1 * tw + tree.0] = 0x30;
-        terrain.tiles[rock.1 * tw + rock.0] = 0x2;
         // An oil cell on plain tiles (`is_oil_at`, the cell's `flags &
         // 0x800`): tile (24, 8) is cell (6, 2).
         let well = (24usize, 8usize);
-        terrain.flags[(well.1 / 4) * w as usize + well.0 / 4] = 0x800;
         let at = |(x, y): (usize, usize)| (x as i32 * 192 + 96, y as i32 * 192 + 96);
-        let camp = |o: i16, ti: i32, (x, y): (i32, i32), n: i32| {
-            let mut b = crate::input::tests::city_building(0, o);
-            (b.city, b.trains, b.village, b.active) = (false, false, false, true);
-            (b.ty, b.orig_ty) = (Some((ti - 0x19e) as usize), Some((ti - 0x19e) as usize));
-            b.pos = sim::world::Pos { x, y };
-            b.gather = Some((n, Some(3)));
-            b
-        };
+        let camp = |ti: i32, at: (i32, i32), n: usize| (ti, at, n);
         let (t, r) = (at(tree), at(rock));
         let c = crate::pinned_camera();
         let mut soldier = unit(0, 6, 0x50, 0, 0, 0);
@@ -448,47 +373,80 @@ mod tests {
         // (camps, selection, the pointer, the original's arm); the oil
         // cases' selection is `5 | OILED`, the leader's `type_avail(OIL)`.
         const OILED: i16 = 0x100;
-        type Case = (Vec<sim::observe::BuildingScene>, i16, (i32, i32), i32);
+        type Case = (Vec<(i32, (i32, i32), usize)>, i16, (i32, i32), i32);
         let cases: Vec<Case> = vec![
-            (vec![camp(9, 0x1a5, o, 1)], 5 | OILED, o, oil),
-            (vec![camp(9, 0x1a5, o, 3)], 5 | OILED, o, oil_no),
+            (vec![camp(0x1a5, o, 1)], 5 | OILED, o, oil),
+            (vec![camp(0x1a5, o, 3)], 5 | OILED, o, oil_no),
             (vec![], 5 | OILED, o, oil_no),
-            (vec![camp(9, 0x1a5, o, 1)], 5, o, ground),
+            (vec![camp(0x1a5, o, 1)], 5, o, ground),
             (vec![], 5, t, wood_no),
-            (vec![camp(9, 0x1a2, (t.0 + 0x5c0, t.1), 2)], 5, t, wood),
-            (vec![camp(9, 0x1a2, (t.0 + 0x5c0, t.1), 3)], 5, t, wood_no),
-            (vec![camp(9, 0x1a2, (t.0 + 0x700, t.1), 0)], 5, t, wood_no),
-            (vec![camp(9, 0x1a3, (t.0 + 0x5c0, t.1), 0)], 5, t, wood_no),
-            (vec![camp(9, 0x1a3, (r.0, r.1 - 0x5c0), 1)], 5, r, mine),
-            (vec![camp(9, 0x1a3, (r.0, r.1 - 0x5c0), 3)], 5, r, mine_no),
+            (vec![camp(0x1a2, (t.0 + 0x5c0, t.1), 2)], 5, t, wood),
+            (vec![camp(0x1a2, (t.0 + 0x5c0, t.1), 3)], 5, t, wood_no),
+            // The reach is the ring's cells and not `0x600` units (`reach.py`,
+            // §155): two cells off on one axis is in it, and on both is not.
+            (vec![camp(0x1a2, (t.0 + 0x700, t.1), 0)], 5, t, wood),
+            (
+                vec![camp(0x1a2, (t.0 + 0x600, t.1 + 0x600), 0)],
+                5,
+                t,
+                wood_no,
+            ),
+            (vec![camp(0x1a3, (t.0 + 0x5c0, t.1), 0)], 5, t, wood_no),
+            (vec![camp(0x1a3, (r.0, r.1 - 0x5c0), 1)], 5, r, mine),
+            (vec![camp(0x1a3, (r.0, r.1 - 0x5c0), 3)], 5, r, mine_no),
             (vec![], 5, r, mine_no),
             (vec![], 5, at((14, 20)), ground),
             (vec![], 6, t, ground),
         ];
         let mut held = 0;
         for (buildings, o, (x, y), want) in &cases {
-            let mut available = [false; 6];
-            available[sim::world::OIL_GOOD] = o & OILED != 0;
+            let mut world = sim::World::new(8, 8);
+            for ((x, y), mask) in [(tree, 0x30), (rock, 0x2)] {
+                world.set_tile_mask(sim::Pos::new(x as i32, y as i32), mask);
+            }
+            let cell = sim::Cell::new(well.0 as i32 / 4, well.1 as i32 / 4);
+            let mut data = world.cell_data(cell);
+            data.flags |= 0x800;
+            world.set_cell_data(cell, data);
+            let mut s = sim::Sim::new(sim::Tuning::RON, world, 2);
+            s.economy
+                .holdings
+                .resize_with(2, sim::economy::Holdings::default);
+            s.economy.holdings[0].available[sim::world::OIL_GOOD] = o & OILED != 0;
+            for &(ti, (x, y), n) in buildings {
+                let ident = match ti {
+                    0x1a2 => Ident::Woodcutter,
+                    0x1a3 => Ident::Mine,
+                    _ => Ident::OilWell,
+                };
+                let ty = s.add_build_type(BuildType {
+                    ident,
+                    x_size: 2,
+                    y_size: 2,
+                    ..BuildType::default()
+                });
+                let b = s.add_building(0, sim::Pos::new(x, y), 0);
+                let hands: Vec<usize> = (0..n)
+                    .map(|i| {
+                        s.add_unit(sim::Unit::new(0, 20 + i as i16, sim::Pos::new(96, 96), 60))
+                    })
+                    .collect();
+                for (i, &u) in hands.iter().enumerate() {
+                    s.units[u].gather_down = hands.get(i + 1).copied();
+                }
+                let bd = &mut s.buildings[b];
+                (bd.ty, bd.gather_max) = (Some(ty), Some(3));
+                bd.gather_head = hands.first().copied();
+            }
             let scene = Scene {
                 units: units.clone(),
-                buildings: buildings.clone(),
-                leaders: vec![sim::observe::LeaderScene {
-                    who: 0,
-                    tribe: 0,
-                    nation: String::new(),
-                    ages: 0,
-                    bucket: [0; 6],
-                    income: [0; 6],
-                    over_cap: [false; 6],
-                    control: 0,
-                    pop_cap: 0,
-                    market: [None; 6],
-                    enemies: vec![1],
-                    available,
-                }],
                 ..Scene::default()
             };
-            let v = view(&c, &scene, &terrain);
+            let terrain = TerrainScene::default();
+            let v = View {
+                sim: Some(&s),
+                ..view(&c, &scene, &terrain)
+            };
             let mut input = Input::new(0);
             let o = &(o & !OILED);
             input.selection = vec![ObjId { who: 0, o: *o }];
@@ -510,7 +468,7 @@ mod tests {
 
     /// P22's resource count: of the cases, the cursor ours shows equals
     /// the arm's.
-    const INPUT_CURSOR_RESOURCE: (usize, usize) = (14, 14);
+    const INPUT_CURSOR_RESOURCE: (usize, usize) = (15, 15);
 
     /// **The enemy arm's reach is the original's, K of M** (P22's enemy;
     /// item 5312, `docs/CLIENT_INPUT.md` §48): a walk with an archer
