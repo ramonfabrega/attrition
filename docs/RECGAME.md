@@ -20138,11 +20138,14 @@ with neither of §248.3's two known arms built.*
 | 2047 | - | - | 6,890 | 6,890 | all twelve |
 
 - **Rows 2040, 2041 and 2042 part on the state §248.3 names**, one after its tick: 1,601 for the ally mask's gate on 1,600, and 1,297
-  for the stranger's `aggression` on 1,296. The tail it also names for row 2042, on 32, parts nothing before that. The frames agree; no value is read here.
+  for the stranger's `aggression` on 1,296. The tail it also names for row 2042, on 32, parts nothing before that. The windows' own bytes are §248.3's fields on rows 2040 and 2042.
 - **Row 2043 parts on state 0**, ahead of §248.3's 16: the start itself differs, not the style's pass.
 - **Row 2044 parts on two lines for 48 states of the last 65**, and both close again.
 - **Three of the four games the original closes are off its tick in ours** (`GAME_END` 172 of 175), each on a row long parted. Row 2040's is
   one tick late, not equal: its receipt's 12,335 is a count of frames, and the last is 12,334.
+- **The windows at the six first partings of rows 2040 and 2042 to 2046 are run2962 to run2967**, each printed in its section of
+  `docs/RUNS.md`; row 2041 has none. Row 2040's is one byte, `ally_mask` of slot 0, ours 1 and the original's 3; row 2043's is the
+  human's start, ours at (21144, 66456) and the original's at (5784, 47256).
 
 ## 249. A gather point's unit is the first of the point's own cell, and nineteen Citizens leave a capital: row 2036 of the fortieth (item 5612)
 
