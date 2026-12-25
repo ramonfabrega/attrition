@@ -20588,7 +20588,8 @@ tank. Ours read a copy taken before, so a plane that ran dry on the step would h
 
 **Row 2043 goes 1,433 → whole: twelve of twelve lines on all 15,067 states** (run2957), and ours ends it on 15,066, slots 6 and 7 the winners by the
 wonder, where the original does (15,373 before). Two builds: the pass and the treaty's carry move the first parting to 1,698 (`units`, `guys`, `leaders`), and
-the team-8 leader's own walk takes it to no parting.
+the team-8 leader's own walk takes it to no parting: on 1,697 slot 4 answers slot 5's peace, both on team 8, and the walk's last clause makes its `aggression[5]` 0 where
+the region pass had left 1.
 
 **The value diff** (run2969's ranges, state 1,433; both records are as the original's on 1,432):
 
