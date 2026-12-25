@@ -592,8 +592,15 @@ fn the_strip_s_rectangles_at_the_other_flags() {
 /// The score list's own table (`tools/recomp/score_list.py`), or why it is
 /// not read.
 pub(crate) fn score_table() -> Result<String, String> {
+    score_table_of("page0.tsv")
+}
+
+/// Its `--rules` table (item 5648, §149), or `page0.tsv`.
+pub(crate) fn score_table_of(name: &str) -> Result<String, String> {
     let home = std::env::var_os("HOME").unwrap_or_default();
-    let path = std::path::Path::new(&home).join("ron-data/score-list/page0.tsv");
+    let path = std::path::Path::new(&home)
+        .join("ron-data/score-list")
+        .join(name);
     let why = |e| {
         format!(
             "{}: {e}; `tools/recomp/score_list.py` writes it",

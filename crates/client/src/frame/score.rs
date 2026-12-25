@@ -49,8 +49,14 @@ pub struct Leader {
     pub team_score: i32,
     /// `LeaderData::get_team`.
     pub team: i32,
+    /// `+0x7dc` is 6 or 7: it resigned, or its connection was lost.
+    pub left: bool,
     /// Its team's share of the land, in whole hundredths.
     pub share: i32,
+    /// Its own `territory`, and `get_team_terr`, in cells.
+    pub land: (i32, i32),
+    /// `get_economic` and `get_team_economic`.
+    pub income: (i32, i32),
     pub wonders: i32,
     pub age: usize,
     /// Its next age is queued.
@@ -551,6 +557,9 @@ pub fn leaders(
                 score: sim.leader_score(who).score,
                 team_score: sim.team_score(who),
                 team: sim.get_team(who),
+                left: matches!(sim.leader_endgame(who).defeat_type, 6 | 7),
+                land: (sim.territory_of(who), sim.team_terr(who)),
+                income: (sim.mean_income(who), sim.team_income(who)),
                 share: match land {
                     0 => 0,
                     l => sim.team_terr(who).wrapping_mul(100) / l,
