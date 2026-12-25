@@ -14463,12 +14463,12 @@ gradient's width and every rectangle is equal
 
 A line a seated leader, 16 px high, the last 3 px over the window's bottom. The window is the military page's: 500 wide
 at the right edge, down to the screen's height less 196. **The order**, most first: the team's score times 8 plus the
-team, then the leader's own score; under `victory` 7 the team's land and the leader's. The columns stand from x 497
+team, then the leader's own score; under `victory` 7 the team's land and the leader's, in cells, and under 8 the income (§149). The columns stand from x 497
 leftward, each as wide as its widest string and 5 px from the next, and a column nobody fills takes nothing.
 
 | the column | what it says | when |
 | --- | --- | --- |
-| the relations | a letter a leader still in, `*` itself, `A` allied both ways, `P` neither at war, `W` | `team_style` 0, 7, 8 or 11 |
+| the relations | a letter a leader still in, or who resigned or was cut off (§149), `*` itself, `A` allied both ways, `P` neither at war, `W` | `team_style` 0, 7, 8 or 11, but under `victory` 8 and 9 |
 | the team's score, `/` | the mean of the team's | a game with teams (`semaphore[0] & 0x80`) |
 | the score | `score` | but under `victory` 8 and 9 |
 | the land | the team's share in whole hundredths, `%` | `victory` 0, 1 or 7 |
@@ -14516,7 +14516,7 @@ lanes' profile does.
   and at the line's top (`Buffer::write_raw_l@0050e470`).
 - The names are the lobby's rule (§117.6): a game loaded or played back shows the rule's, not the file's, and a person
   is `Player`.
-- `victory` 8's column and order, and 9's empty one: no packet, not built.
+- ~~`victory` 8's column and order, and 9's empty one: no packet, not built.~~ Built (§149).
 - The technologies' column is built and held to the packets, and no game of ours asks it: a playback in ours is item
   5524's.
 - The snail beside a slow player and the hidden columns of a game under `info.flags & 0x80` are a network game's.
@@ -15479,12 +15479,46 @@ lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
 own words and edits nothing here; the item's worker renames the heading
 and writes the section in the stub's place.
 
-## 149. Reserved for the next item on the client track
+## 149. The score list under Territory, an Economic game and a Tech Race, and a leader who left (item 5648, ledger A-20)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+`frame/score.rs` and `frame/pages.rs`, off `StatWin::setup_normal_entries@007ecc40`, `draw_normal_stats@007ebd20` and
+`on_redraw@007f0e70`. No packet holds these rules, so **the original's `on_redraw` was run on three packets with the
+lobby's `victory`, a leader's land or a leader's end poked**, 25 cases a packet (`tools/recomp/score_list.py --rules`,
+7 s): run2886, run1800, a game with teams, and run1822, five leaders. Every string, letter, gradient, rectangle and struck
+line is equal, and the diplomacy page's letters (`the_page_is_the_original_s_under_every_rule`): 150 comparisons, 46
+parted as found, 0 now.
+
+### 149.1 What `victory` changes
+
+| `victory` | the order, most first | the numbers | the letters and the strike |
+| --- | --- | --- | --- |
+| 7, Territory | `get_team_terr` × 8 + the team, then `territory`, both in cells | the score, and the land | as §136 |
+| 8, an Economic game | the team **×** `get_team_economic` × 8, then `get_economic` | the income, `+137`; `+14 / +12` in a game with teams | none |
+| 9, a Tech Race | the score's, as §136 | none | none |
+
+- **Under 8 the team is a factor and not an addend** (`0x7ecdb0`, an `imul`), so team 0's leaders stand under every
+  other's, whatever they earn, and by their own income among themselves. It reads as a slip, and it is what the game
+  shows.
+- Under 8 and 9 the arm that sets a line's flags is not entered (:353), so no line has a letter, whatever the team
+  style, every line has the gradient, and a beaten leader's is not struck through.
+- The 9 px over a team's first line ask the game for teams and not the line for a score: they stand under 8 and 9.
+- The `+` is the sign ahead of each number, and its width is the column's own beside the widest number's.
+
+### 149.2 A leader who left
+
+**A letter stands for a leader in play, or whose `defeat_type` (`+0x7dc`) is 6 or 7**, a resignation or a lost
+connection (`draw_normal_stats` :197; the diplomacy page's loop, `on_redraw` :132). Under 0, 1, 5, 8 and 9 it goes. Each
+line's rectangle is 8 px wider in the tool's face, one letter in ours. The kind is the simulation's own
+(`EndGame::defeat_type`, `docs/LEADERS.md` §10.2): nothing was added.
+
+`driven::grid::the_score_list_asks_how_a_leader_left_and_the_raw_land` holds the three off our own game, stood on
+run2886.
+
+### 149.3 What is not established
+
+- No take shows one of these pages: the picture is the run's, and no photograph's.
+- A person resigning under a running capital clock is type 1, whose letter goes; run by a poke of the word alone.
+- The order and the hidden numbers of a network game under `info.flags & 0x80` (:117, :353) are not built, as §136.5.
 
 ## 150. Reserved for the next item on the client track
 
