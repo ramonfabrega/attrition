@@ -46,6 +46,8 @@ pub enum Act {
     Out(usize, Option<i32>),
     /// Disband the site of this object number (item 5618).
     Site(i16),
+    /// Stop the lone unit's spell (item 5643).
+    Cast,
 }
 
 /// A button's picture.
@@ -96,6 +98,7 @@ impl Act {
             Act::Infinite => (OPTION_INFINITE, (-1, -1)),
             Act::Out(k, ty) => (OPTION_EJECT, (k as i32, ty.unwrap_or(-1))),
             Act::Site(o) => (OPTION_OBJECT, (i32::from(o), -1)),
+            Act::Cast => (OPTION_QUEUE, (-1, -1)),
         };
         let slot = slots::Slot {
             option,
@@ -164,10 +167,79 @@ pub(super) fn site(sim: &sim::Sim, seat: sim::Player, id: &sim::observe::ObjId) 
     (id.who == seat && b.alive && !b.active).then_some(at)
 }
 
+/// **The cast whose progress the panel of `id` shows** (item 5643,
+/// `update_progress@00824d20`'s unit arm, §145.3): the seat's own unit's,
+/// its current order any spell and the unit no decoy.
+fn cast(sim: &sim::Sim, seat: sim::Player, id: &sim::observe::ObjId) -> Option<(usize, i32)> {
+    let own = |u: &sim::Unit| u.alive() && u.owner == id.who && u.index == id.o;
+    let at = sim.units.iter().position(own)?;
+    let sim::orders::Body::Cast(c) = sim.current_order(at)?.body else {
+        return None;
+    };
+    (id.who == seat && !sim.units[at].decoy).then_some((at, c.spell))
+}
+
+/// **What that button wears**: a siege engine's pack or unpack for any
+/// type's, and any other spell itself.
+fn worn(craft: i32) -> i32 {
+    use sim::orders::spell;
+    match craft {
+        s if spell::is_pack(s) => spell::PACK,
+        s if spell::is_unpack(s) => spell::UNPACK,
+        s => s,
+    }
+}
+
+/// **The cast's line and how far it is** (§145.3): `spell_time` over the
+/// caster's own time for that spell.
+pub(super) fn cast_progress(
+    world: &crate::world::World,
+    id: &sim::observe::ObjId,
+) -> Option<selected::Progress> {
+    let sim = world.runner.sim();
+    let (at, craft) = cast(sim, world.console, id)?;
+    let u = &sim.units[at];
+    let line = match worn(craft) {
+        s @ (sim::orders::spell::PACK | sim::orders::spell::UNPACK) => {
+            let line = [selected::PACKING, selected::DEPLOYING];
+            let line = line[usize::from(s == sim::orders::spell::UNPACK)];
+            line.replace("$UNITTYPE0", world.names.units.get(u.ty?)?)
+        }
+        s => {
+            let frame = super::console_frame(world, world.console)?;
+            frame.slot_art.as_ref()?.craft_name(s)?.to_string()
+        }
+    };
+    Some(selected::Progress::new(
+        &line,
+        i64::from(u.spell_time),
+        i64::from(sim.cast_job_time(at, craft)),
+    ))
+}
+
+/// **The progress button alone**, a site's or a caster's: at its place under
+/// either bar, an open one's moved to `line`.
+fn progress_button(
+    world: &crate::world::World,
+    input: &crate::input::Input,
+    size: (i32, i32),
+    line: Option<selected::Progress>,
+) -> Option<Rect> {
+    let window = super::bar_windows(world, input, size);
+    let w = window.into_iter().find(|w| w.0 == BarWindow::Selected)?.1;
+    let (line, frame) = (line?, super::console_frame(world, input.player)?);
+    let place = queue::progress_place(input.bar_closed);
+    let span = match input.bar_closed {
+        false => moved(place, (3, 1 + frame.progress_wrap(&line))),
+        true => place,
+    };
+    Some(at_bar((w.x, w.y), span))
+}
+
 /// **The queue's and the garrison's buttons as they stand** for `input`'s
 /// selection on a `size` screen: a finished building, alone, its queue's
 /// the console's own only and its garrison's whoever's it shows (`update_queue@00824200`, `update_visibility@00806170`); a
-/// [`site`]'s or its builder's is the progress button. Empty under a closed
+/// [`site`]'s, its builder's or a [`cast`]'s is the progress button. Empty under a closed
 /// bar that shows nothing.
 ///
 /// Not built: an ally's or an infiltrated building's queue; a unit's own
@@ -184,27 +256,32 @@ pub fn laid(
     };
     let sim = world.runner.sim();
     if let Some(at) = site(sim, who, &id) {
-        let window = super::bar_windows(world, input, size);
-        let window = window.into_iter().find(|w| w.0 == BarWindow::Selected);
-        let line = super::build_progress(sim, who, &world.names, &sim.buildings[at]);
-        let frame = super::console_frame(world, who);
-        let (Some((_, w)), Some(line), Some(frame)) = (window, line, frame) else {
+        let b = &sim.buildings[at];
+        let line = super::build_progress(sim, who, &world.names, b);
+        let Some(rect) = progress_button(world, input, size, line) else {
             return Vec::new();
         };
-        let b = &sim.buildings[at];
-        let place = queue::progress_place(input.bar_closed);
-        let span = match input.bar_closed {
-            false => moved(place, (3, 1 + frame.progress_wrap(&line))),
-            true => place,
-        };
         return vec![Button {
-            rect: at_bar((w.x, w.y), span),
+            rect,
             act: Act::Site(b.index),
             number: 0,
             picture: b.ty.map_or(Picture::None, Picture::Building),
-            health: Some((b.health, b.hits)),
+            // Its builder's names a type and no object: no bar (item 5638).
+            health: input.building.then_some((b.health, b.hits)),
             look: Default::default(),
         }];
+    }
+    if let Some((_, craft)) = cast(sim, who, &id) {
+        let rect = progress_button(world, input, size, cast_progress(world, &id));
+        let button = |rect| Button {
+            rect,
+            act: Act::Cast,
+            number: 0,
+            picture: Picture::Cut(worn(craft)),
+            health: None,
+            look: Default::default(),
+        };
+        return rect.map(button).into_iter().collect();
     }
     let find = |b: &sim::cities::building::Building| {
         b.owner == id.who && b.index == id.o && b.alive && b.active
@@ -308,7 +385,7 @@ pub fn compose(
     // A closed bar's line, where a queue has one.
     let line = buttons
         .iter()
-        .any(|b| input.bar_closed && matches!(b.act, Act::Cancel(0) | Act::Site(_)));
+        .any(|b| input.bar_closed && matches!(b.act, Act::Cancel(0) | Act::Site(_) | Act::Cast));
     let line = line
         .then(|| super::selected_panel(world, &input.selection)?.progress)
         .flatten();

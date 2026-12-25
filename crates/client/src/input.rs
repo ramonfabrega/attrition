@@ -7787,7 +7787,9 @@ impl Input {
                 None
             }
             Event::Ping { x, y } => {
-                self.picking.take_if(|o| *o == OPTION_PING)?;
+                // The caller holds the ping's press; `picked_spot` spends
+                // whatever is armed by now (item 5640, §146.1).
+                self.exec_no_option();
                 Some((frame, play, vec![Command::Ping { x, y }]))
             }
             Event::StopSpell => {

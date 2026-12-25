@@ -307,6 +307,8 @@ impl Cell {
         // Item 5608: a queue's or a garrison's button.
         use crate::frame::buttons::{OPTION_EJECT, OPTION_INFINITE, OPTION_OBJECT, OPTION_QUEUE};
         match s.option {
+            // Item 5643: with no slot, a caster's.
+            OPTION_QUEUE if s.ty < 0 && s.grid.0 < 0 => return Some(Event::StopSpell),
             OPTION_QUEUE if s.ty < 0 => return Some(Event::Unqueue(s.grid.0)),
             OPTION_INFINITE if s.ty < 0 => return Some(Event::Infinite),
             OPTION_OBJECT if s.ty < 0 => {
