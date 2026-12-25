@@ -167,6 +167,16 @@ impl FreeRunner {
         self.built.clone()
     }
 
+    /// **The file at its end, with no `PlaybackContinue`** (item 5639,
+    /// `docs/CLIENT_INPUT.md` §144.1): `RecordGame::read_package@00952d90`
+    /// sets `semaphore[0] & 0x40`, the bit `Game::check_victory@005926b0`
+    /// latches, so the game is decided with nobody's victory and is not
+    /// asked again. Only a playback on a window calls it: a scored replay
+    /// steps past its file's last package and never comes here.
+    pub fn decide_at_the_file_s_end(&mut self) {
+        self.built.sim.leaders.victory_checked = true;
+    }
+
     /// A person's order, issued now: one package of the script's
     /// vocabulary (`recgame::Order`) for the frame about to be stepped,
     /// handed to the turn pump ([`Stream::pump`]) as a recording's package

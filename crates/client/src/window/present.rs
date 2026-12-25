@@ -60,8 +60,15 @@ impl App {
         if running && !stopped {
             let steps = self.clock.steps(now);
             for k in 0..steps {
+                // The watcher's clock counted these frames: past the
+                // file's end none of them is owed.
+                let ends = self.last_of_the_file();
                 self.session
-                    .phase("step", || self.world.step_live(k + 1 == steps));
+                    .phase("step", || self.world.step_live(ends || k + 1 == steps));
+                if ends {
+                    self.end_playback();
+                    break;
+                }
             }
             self.world.blend = world::Blend::Fraction(self.clock.alpha_mille(now));
             self.keep_on();
