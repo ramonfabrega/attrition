@@ -85,7 +85,7 @@ pub fn diplomacy(rules: Rules, leaders: &[Leader]) -> Vec<Row> {
         });
         let mut row = Row::of(text, Some(Spot::Leader(l.who)));
         if rules.lettered() {
-            let seated = leaders.iter().filter(|m| !m.defeated);
+            let seated = leaders.iter().filter(|m| m.lettered());
             row.letters = seated.map(|m| (m.who, l.letter(m.who))).collect();
         }
         rows.push(row);

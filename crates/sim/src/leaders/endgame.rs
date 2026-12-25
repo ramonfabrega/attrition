@@ -585,7 +585,7 @@ impl Sim {
     /// (`/ 16`, truncated) summed over the goods the leader has available,
     /// Knowledge (`3`) passed over, then divided by **five** and rounded up
     /// — a good not yet available adds nothing and still counts.
-    fn mean_income(&self, who: Player) -> i32 {
+    pub fn mean_income(&self, who: Player) -> i32 {
         let w = usize::from(who);
         let (Some(l), Some(h)) = (self.economy.ledgers.get(w), self.economy.holdings.get(w)) else {
             return 0;
@@ -607,7 +607,7 @@ impl Sim {
     /// **`LeaderData::get_team_economic@006d6400`**: the team's mean of
     /// [`Sim::mean_income`]. It asks no team bit, so allies count in a game
     /// without teams, where [`Sim::team_score`] leaves them out.
-    fn team_income(&self, who: Player) -> i32 {
+    pub fn team_income(&self, who: Player) -> i32 {
         self.team_mean(who, |p| self.mean_income(p))
     }
 
