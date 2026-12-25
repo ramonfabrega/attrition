@@ -1341,6 +1341,99 @@ class AClosedBatteryLeavesTheKeptList(unittest.TestCase):
         self.assertEqual(book.kept_closed(book.Tree(rev='101ac20f4')), [])
 
 
+class TheRowsAnItemSaysItStrikes(unittest.TestCase):
+    """Item 5654 said "one row struck", its lane struck none, and the driver
+    struck it at the booking by eye (2026-12-25)."""
+
+    git, run_book = TheBookingIsItsCommit.git, TheBookingIsItsCommit.run_book
+    ROW = '- **A-1 / mark {}** \u2014 {}. Read at: fight (0x00500100). early.\n'
+
+    def setUp(self):
+        TheBookingIsItsCommit.setUp(self)
+        self.ledger = self.repo / book.READINGS[0]
+        self.ledger.parent.mkdir(parents=True)
+        for rel in book.READINGS[1:]:
+            (self.repo / rel).write_text((book.ROOT / rel).read_text())
+        self.write()
+        self.says(4723, 'Its count is a row of the list, and one row\nstruck.')
+        self.git('add', '-A')
+        self.git('commit', '-q', '-m', 'Book 4700: the item')
+
+    def write(self, *struck):
+        self.ledger.write_text('# L\n\n' + ''.join(
+            self.ROW.format(n, 'BUILT `abc` (4728)' if n in struck else 'RATIFIED') for n in range(4)) + '\n## Counts\n')
+
+    def says(self, item, words):
+        text = self.queue.read_text()
+        was = book.items(text)[item]
+        self.queue.write_text(text.replace(was, was.rstrip('\n') + ' ' + words + '\n\n'))
+
+    def lands(self, item, *struck):
+        """A lane's branch, merged as the driver merges it."""
+        self.git('checkout', '-q', '-b', f'worktree-att-{item}')
+        (self.repo / f'{item}.rs').write_text('built\n')
+        if struck:
+            self.write(*struck)
+        self.git('add', '-A')
+        self.git('commit', '-q', '-m', f'Item {item}: built')
+        self.git('checkout', '-q', 'main')
+        self.git('merge', '-q', '--no-ff', '-m', f'Merge worktree-att-{item} (1 commits)', f'worktree-att-{item}')
+
+    def booked(self, *items, extra=()):
+        return self.run_book(*map(str, items), '-m', f'Book {" and ".join(map(str, items))}: it', *extra)
+
+    def test_a_lane_that_struck_none_is_refused_with_both_counts(self):
+        self.lands(4723)
+        head = self.git('rev-parse', 'HEAD')
+        code, said = self.booked(4723)
+        self.assertEqual(code, 2, said)
+        for part in ('item 4723 says `one row struck`', '4 open', '--strikes-differ'):
+            self.assertIn(part, said)
+        self.assertEqual(self.git('rev-parse', 'HEAD'), head)
+        code, said = self.booked(4723, extra=('--strikes-differ', ' '))
+        self.assertEqual(code, 2, said)
+        code, said = self.booked(4723, extra=('--strikes-differ', 'the row was struck at the drain'))
+        self.assertEqual(code, 0, said)
+        self.assertIn('the row was struck at the drain', said)
+
+    def test_a_lane_that_struck_it_books(self):
+        self.lands(4723, 0)
+        self.assertEqual(self.booked(4723)[0], 0)
+
+    def test_a_row_the_driver_strikes_after_the_merge_books(self):
+        self.lands(4723)
+        self.write(2)
+        code, said = self.booked(4723, extra=('--also', str(self.ledger)))
+        self.assertEqual(code, 0, said)
+
+    def test_another_lane_s_strike_is_not_this_one_s(self):
+        self.lands(4723)
+        self.lands(4726, 1)
+        code, said = self.booked(4723)
+        self.assertEqual(code, 2, said)
+        self.assertIn('struck 0', said)
+
+    def test_two_items_booked_together_are_read_together(self):
+        self.says(4726, 'Its count is the ledger, 2 rows struck.')
+        self.git('commit', '-qam', 'The words')
+        self.lands(4723, 0)
+        self.lands(4726, 0, 1)
+        code, said = self.booked(4723, 4726)
+        self.assertEqual(code, 2, said)
+        self.write(0, 1, 2)
+        self.assertEqual(self.booked(4723, 4726)[0], 0)
+
+    def test_an_item_that_strikes_nothing_or_names_no_number_asks_nothing(self):
+        self.lands(4726)
+        self.assertEqual(self.booked(4726)[0], 0)
+
+    @unittest.skipUnless(git_has('06f692dc0'), 'the history is not in this clone')
+    def test_item_5654_s_merge_is_refused_and_the_driver_s_strike_books(self):
+        for rev, want in (('06f692dc0', 1), ('a8f179fb4', 0)):
+            text = book.Tree(rev='06f692dc0').read('docs/QUEUE.md')
+            self.assertEqual(len(book.strike_refusals(text, [5654], book.Tree(rev=rev))), want)
+
+
 class TheBlindList(unittest.TestCase):
     """Gate-5661's red, eleven minutes in: item 5669, minted by the booking,
     cited a menu's handler no trace enters, and `blind::NEVER` did not list it."""

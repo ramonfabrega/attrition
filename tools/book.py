@@ -95,7 +95,15 @@ the ledger moved since the last booking, committed or not, the tree's
 `test_ledger.py` runs on the tree's ledger, and its red refuses: an open count
 written back into the file is one (the pass of 2026-12-25).
 
-**And a fold's list** (the same pass). Folding a battery onto the headline
+**And the rows an item says it strikes** (the pass of 2026-12-25,
+evening). Item 5654 said "one row struck" and its lane struck none. Where a
+leaving item's paragraph says `<n> row(s) struck`, a number or a word to
+twelve, the ledger's open count is that many below the count on the first
+parent of its lane's merge, another lane's strikes since then set aside, or
+the booking refuses with both counts; `--strikes-differ "<why>"` books it
+and prints the reason.
+
+**And a fold's list** (the pass of 2026-12-22, third). Folding a battery onto the headline
 owes a pin in `diff/handlers.rs` that nothing asked for (gate-5539 red). A
 battery that joined `SPENT` or `WHOLE_AS_FOUND` since the last booking
 prints the four places a fold writes, and `--check` on the working tree runs
@@ -1564,6 +1572,61 @@ def ledger_refusals(tree):
             f'step): {"; ".join(names)}: {"; ".join(why)}']
 
 
+NUMBERS = ('one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve')
+STRUCK = re.compile(r'\b(\d+|' + '|'.join(NUMBERS) + r')\s+rows?\s+struck\b', re.I)
+
+
+def says_struck(paragraph):
+    """`(count, its words)` of the ledger's rows an item says it strikes, by
+    its last such words (the count closes the paragraph); None without them."""
+    found = list(STRUCK.finditer(paragraph))
+    if not found:
+        return None
+    n = found[-1].group(1).lower()
+    return int(n) if n.isdigit() else NUMBERS.index(n) + 1, ' '.join(found[-1].group().split())
+
+
+def open_rows(tree):
+    """`ledger.py --count` of a tree."""
+    import ledger
+    return sum(ledger.is_open(r) for r in ledger.rows(tree.read(READINGS[0])))
+
+
+def strike_refusals(text, leaving, tree):
+    """The rows the leaving items say they strike against the ledger: the
+    open count on the first parent of their lanes' first merge, less the
+    count on this tree, less what any other lane merged since struck. So a
+    row the driver strikes after the merge counts, and another lane's never."""
+    paragraphs = items(text)
+    said = {n: says for n in leaving if (says := says_struck(paragraphs[n]))}
+    if not said:
+        return []
+    log = git(tree.root, 'log', '--first-parent', '--merges', '-400', '--format=%H %s', tree.rev or 'HEAD')
+    if log.returncode:
+        tree.notes.append(f'{tree.root} is no repository: the rows struck are not counted')
+        return []
+    merges = [line.split(' ', 1) for line in log.stdout.splitlines()]  # newest first
+    lane = {n: next((i for i, (_, subject) in enumerate(merges) if re.search(rf'\batt-{n}\b', subject)), None) for n in said}
+    unmerged = [n for n, i in lane.items() if i is None]
+    if unmerged:
+        return [f'item {n} says `{said[n][1]}` and no merge of `att-{n}` stands on the first parents to count them on: '
+                'say why with --strikes-differ "<why>"' for n in unmerged]
+    first = max(lane.values())
+
+    def at(rev):
+        return open_rows(Tree(tree.root, rev))
+    before, now = at(f'{merges[first][0]}^1'), open_rows(tree)
+    others = sum(at(f'{sha}^1') - at(sha) for i, (sha, _) in enumerate(merges[:first]) if i not in lane.values())
+    struck, want = before - now - others, sum(n for n, _ in said.values())
+    if struck == want:
+        return []
+    who = ' and '.join(f'item {n} says `{words}`' for n, (_, words) in said.items())
+    return [f'{who}, and the readings\' ledger has {before} open on the first parent of {merges[first][0][:9]} '
+            f'({merges[first][1]}) and {now} open here' + (f', {others} of them struck by other lanes' if others else '')
+            + f': struck {struck} where {want} {"was" if want == 1 else "were"} said. Strike the row in {READINGS[0]} '
+            '(its status to `BUILT <sha> (<item>)`; --also carries the file), or say why with --strikes-differ "<why>"']
+
+
 # ---- a fold's list (the same pass) ----
 
 HELD_OUT_RS = 'crates/rondata/src/diff/held_out.rs'
@@ -1875,6 +1938,8 @@ def main(argv=None):
                     help="the booking commit's message, a paragraph each: `Book <the items that leave>: …`")
     ap.add_argument('--also', type=Path, action='append', default=[],
                     help='another file of the booking, committed with the queue')
+    ap.add_argument('--strikes-differ', metavar='WHY',
+                    help='book though the ledger is not down by the rows the item says it strikes, and why')
     ap.add_argument('--dry-run', action='store_true')
     ap.add_argument('--check', action='store_true',
                     help='book nothing: hold the queue as it stands to the bounds and the pins')
@@ -1906,6 +1971,12 @@ def main(argv=None):
             out = book(out, args.old[0], args.successors.read_text() if args.successors else '',
                        args.after, args.before, args.line)
         problems = refusals(out, tree)
+        if not args.check:
+            strikes = strike_refusals(text, args.old, tree)
+            if strikes and (args.strikes_differ or '').strip():
+                tree.notes.append(f'{strikes[0]}: booked, --strikes-differ {args.strikes_differ.strip()!r}')
+            else:
+                problems += strikes
         owed = kept_closed(tree)
         if args.check and not args.rev:
             problems += owed
