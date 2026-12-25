@@ -2556,6 +2556,21 @@ pub(crate) mod tests {
         }
     }
 
+    #[test]
+    fn zz_probe_5664() {
+        let rec = file(4).unwrap();
+        for o in orders_in(&rec) {
+            if (14_870..14_890).contains(&o.0) || (16_070..16_090).contains(&o.0) {
+                println!("ORDER {:?}", o);
+            }
+        }
+        for o in orders_in(&rec) {
+            if o.0 % 600 == 480 {
+                println!("SPELL {:?}", o);
+            }
+        }
+    }
+
     /// **Each minted file, played back in ours, ends as
     /// [`FORTY_SECOND_PREDICTED`] says**, by the game-end walk
     /// ([`walk`](crate::diff::game_end::tests::walk)), and each leader that falls
