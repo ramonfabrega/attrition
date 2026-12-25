@@ -21565,6 +21565,16 @@ pub(crate) mod tests {
         window_agrees(forty_first, 5, "run2966/map-22", 22361, 22556);
     }
 
+    /// **Row 2045's who 2 is offered no Oil Well once its first city is lost**
+    /// (item 5651, `docs/RECGAME.md` §264): its cities stand in slots 1 to 5,
+    /// and `make_list[5]` holds the Fishermen (type 317) on 22,557, where ours
+    /// wrote the well (421). Every line of run2966's ranges, 22,555 to 22,612.
+    #[test]
+    fn row_2045_s_lost_capital_offers_no_oil_well_on_run2966_s_ranges() {
+        let forty_first = &super::super::held_forty_first::FORTY_FIRST;
+        window_agrees(forty_first, 5, "run2966/map-22", 22555, 22612);
+    }
+
     /// **Row 2046's Statue of Liberty does the same** (item 5633): on tick
     /// 4,417 who 6 gains the Advanced Fighter and the Stealth Bomber, the
     /// Airbase's half of the arm's domain test. Every line

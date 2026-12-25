@@ -168,7 +168,7 @@ fn city(sim: &mut Sim, t: &Types, who: Player, tx: i32, ty: i32) -> usize {
 /// One type's value in one city, straight out of the pipeline — before
 /// `check_income` and `make_me`.
 fn value(sim: &mut Sim, who: Player, c: usize, rec: usize) -> Option<Listing> {
-    let f = sim.city_facts(who, c, 0)?;
+    let f = sim.city_facts(who, c)?;
     let pass = u32::from(sim.tables.build_types[rec].has(flags::GATHERER));
     sim.building_value(who, &f, rec, pass)
 }
@@ -211,6 +211,37 @@ fn the_sweep_lists_what_a_first_city_can_build_and_nothing_else() {
     assert_eq!(f.o, -1, "the site is chosen at purchase time");
     // The farm out-values everything here, so it heads the list too.
     assert_eq!(sim.ai.ai[0].make_list.list[0].t, f.t);
+}
+
+/// **Only the city in the leader's slot 0 offers an Oil Well for a patch the
+/// leader knows** (`create_buildings:1546`, item 5651, `docs/RECGAME.md`
+/// §264): the loop counts dead slots, so a leader who has lost its first city
+/// offers none, whichever live city comes first.
+#[test]
+fn a_known_oil_patch_is_offered_by_city_slot_0_and_by_no_later_slot() {
+    for (lost, offered) in [(false, Some(0)), (true, None)] {
+        let (mut sim, t) = sim();
+        // The Farm's record under the well's name.
+        let well = t.farm;
+        sim.tables.build_types[well].ident = Ident::OilWell;
+        let first = city(&mut sim, &t, 0, 40, 40);
+        sim.ai.ai[0].city_ai[first].ter[5] = 0;
+        // The second slot is the first one's twin, so the slot alone differs.
+        let twin = sim.cities.cities[first].clone();
+        sim.cities.cities.push(twin);
+        let ai = sim.ai.ai[0].city_ai[first];
+        sim.ai.ai[0].city_ai.push(ai);
+        sim.ai.ai[0].oil_patches.push(0);
+        // Small enough that the listed product does not wrap.
+        sim.ai.ai[0].infra_mod = 2;
+        sim.cities.cities[first].alive = !lost;
+        sim.create_buildings(0);
+        assert_eq!(
+            listed(&sim, 0, well).map(|m| m.city),
+            offered.map(|_: i32| first as i32),
+            "slot 0 lost: {lost}"
+        );
+    }
 }
 
 #[test]

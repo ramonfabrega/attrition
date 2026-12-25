@@ -20482,8 +20482,7 @@ upgrades gained, their order and draws, and the types this owner was *not* given
 
 **Not established.**
 
-- The next parting, 22,557: who 2's `make_list[5]` moves in ours alone, from type 317 (Fishermen, `val` 25,999, `escrow` 0) to 421 (Oil Well, 60,600, 1).
-  No cause is read.
+- ~~The next parting, 22,557: who 2's `make_list[5]` moves in ours alone. No cause is read.~~ §264: an Oil Well offered from a slot other than 0.
 
 ## 258. A bribed figure's copy takes the old figure's stored height: row 2044 of the forty-first (item 5634)
 
@@ -20633,12 +20632,39 @@ A stub the pass lands so two rows' sections never touch adjacent lines
 words and edits nothing here; the item's worker renames the heading and
 writes the section in the stub's place.
 
-## 264. Reserved for the next item on the parity track
+## 264. A known oil patch is offered by city slot 0 alone: row 2045 of the forty-first is whole (item 5651)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**Row 2045 goes 22,557 → whole**: twelve lines of twelve on all 24,001 states (run2959).
+
+**The parted entry.** State 22,557, `leaders` record 2, `make_list[5]`, both sides alike on 22,556:
+
+| | `t` | `val` | `escrow` | `city` |
+|---|---|---|---|---|
+| ours before | 421, the Oil Well | 60,600 | 1 | 1 |
+| the original, and ours now | 317, the Fishermen | 25,999 | 0 | 1 |
+
+**Ours acted, the original did not.** Both ran `Leader::create_buildings@006c1be0` on that tick: its other offer, type 447 at 2,499,999 in the
+military category, lands on both sides.
+
+**The rule.** The gather arm takes oil for a city with no oil in its own ground when the leader knows a patch it has no well on
+(`gather_slots[OIL] < oil_patches.count`), **and only for the city the loop calls 0** (`:1546`). The loop (`:69`–`1719`) runs over every slot of
+`cities.lists[who]` to `city_mark` (`+0x408`), skips a dead slot by `city_flags & 1`, and adds 1 for a dead slot as for a live one. So 0 is the
+leader's first slot, not its first live city.
+
+**The record that shows it.** On 22,556 the original's `cities` line holds five cities of who 2, their `city` 1, 2, 3, 4 and 5: slot 0, its first
+city, is lost. No later slot may offer the well.
+
+**Built**: `Facts::ci` is `Sim::city_index_in_owner`, dead slots counted. It was the place in the list of live cities, which agrees until a leader
+loses its first city.
+
+**What backs it.** Diff-backed: every line of run2966 on 22,555 to 22,612 (`row_2045_s_lost_capital_offers_no_oil_well_on_run2966_s_ranges`), and
+the row's twelve sums to 24,000. The unit test `a_known_oil_patch_is_offered_by_city_slot_0_and_by_no_later_slot` holds both answers.
+
+**Two other live-city indices were read and left**: the scout's (`Sim::scout_find_city`) turns a ring of live cities, whose order dead slots do not
+change, and `Army::find_target`'s is only read back into the list it came from.
+
+**Not established**: that a city founded into a lost slot 0 offers the well again. Both sides fill the owner's first dead slot
+(`Cities::init_city@007352c0`, `Sim::init_city`), so it follows from the rule; no row was read for it.
 
 ## 265. Reserved for the next item on the parity track
 

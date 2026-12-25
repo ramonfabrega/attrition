@@ -15899,7 +15899,8 @@ Each claim is *diff-backed* unless marked.
    cell, from the listing's `[ebp-0x4c]`/`[ebp-0x60]`) and a score `>= best` takes it — so a tie goes to the **earlier** patch; the candidate is `cell · 0x300 +
    x_size · 0x60` per axis. With the flag set, no enemy within `0xf00` clears the bit. After the walk, `best > 0` and the candidate's cell `is_ocean` turns the type into
    the **Oil Platform**, and the common tail reads the platform's record. `best == 0` fails (`006e25dc`). This arm, `pick_oil_patch`, replaces the spiral for `OILWELL`.
-3. **`oil_ok`** (`create_buildings`, `gather_slots[OIL] < oil_patches.count`) now reads the count: the make list's oil value is wanted when a patch is known.
+3. **`oil_ok`** (`create_buildings`, `gather_slots[OIL] < oil_patches.count`) now reads the count: the make list's oil value is wanted when a patch is known. **Only for city slot 0**, dead slots counted
+   (item 5651, `docs/RECGAME.md` §264).
 4. **The value diff on the word's frame.** run656 parts on **275 more keys** before than after, all on block 9 and after: `2008`'s `build:x_internal`/`y_internal`/`city_down`,
    `2009`'s `city`/`constr_time`/`repeat_air`/`x_internal`/`y_internal` and `1/2010`, `1/2011` ("the dump holds it alone"), the make list's slots
    (`MAKE[1].val` 4,750,000 against 47,500, `MAKE[2..7].t`), `bucket[1:timber]` 19810 against 19710, `[4:metal]` 16700 against 16650, `[5:oil]` 19930

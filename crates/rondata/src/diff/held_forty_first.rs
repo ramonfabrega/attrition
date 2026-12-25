@@ -2168,23 +2168,12 @@ pub(crate) const FORTY_FIRST_SCORES: [Option<super::held_out::FirstScore>; 8] = 
         // Item 5633: 22,363 -> 22,557 (`leaders`, who 2's `make_list[5]`): a
         // finished Statue of Liberty gives its owner's open land upgrades,
         // who 3's Light Tank and Commando (run2966; `docs/RECGAME.md` §257).
+        // Item 5651: 22,557 -> none: the Oil Well for a known patch is offered
+        // from city slot 0 alone, and who 2's is lost (§264).
         moved: Some(super::held_out::Score {
             states: 24001,
-            agreed: [
-                22561, 22561, 24001, 22562, 22596, 22578, 22561, 22557, 22660, 24001, 23047, 22561,
-            ],
-            first: &[
-                ("units", (22561, Some(2584087533), 902827373)),
-                ("builds", (22561, Some(1265967267), 2672567215)),
-                ("ammo", (22562, Some(3211380304), 1409074894)),
-                ("deaths", (22596, Some(3156055580), 2773320944)),
-                ("groups", (22578, Some(1671712933), 4261632886)),
-                ("guys", (22561, Some(1364464540), 2940147719)),
-                ("leaders", (22557, Some(856558400), 3937733159)),
-                ("cities", (22660, Some(2418567473), 1654024436)),
-                ("goods", (23047, Some(75017196), 154315757)),
-                ("world", (22561, Some(1753760887), 1341145947)),
-            ],
+            agreed: [24001; 12],
+            first: &[],
             over: None,
         }),
     }),
