@@ -15685,7 +15685,8 @@ one found and `COUNT_ATTACK` not 0 (:3284 to :3323) answers by the relation. Not
 - **How one's own buildings were run**: no pixel of the packet names one, so `right_press.py --name` answers `find_target` with it. The
   control, a unit named both ways, is equal.
 - **Reader E's "an ally's Airbase with room is `MOVE_TO`" is not the reading**: `:3012` clears the room for any slot but the group's own, and
-  the press goes on to the ally's arm, `0xa`. No ally's Airbase stands on the packet, so this half is read.
+  the press goes on to the ally's arm, `0xa`. ~~No ally's Airbase stands on the packet, so this half is read.~~ Run since, on 0/2001 given
+  the Airbase's type: `0xa` (`pass-1240/reader-d/allybase.tsv`), and its cursor `0x2b` (§151.3).
 
 - **The queue** is the dispatch's (§33.1): 2 plain, with ctrl and with alt, 1 with shift, 0 with shift and alt. **Ctrl is no
   attack-move for buildings**; the gather point beside it takes `add_to_end` 1 with ctrl or shift, as before.
@@ -15849,7 +15850,10 @@ on a building, near and far.
 - **An Airbase beside a silo**: `0x3d` at war, `0x3e` at peace and `0x1e` on an ally's with planes aboard (run), −1 empty. Ours
   shows −1. A silo's own cursors with a missile inside and a carrier's (`0x2a`, `0x3f`) were not run.
 - ~~A building of one's own under an Airbase with planes aboard.~~ Run and built at item 5662 (§148.1): `0x1e`, and `0xb` over another
-  Airbase or a silo with room.
+  Airbase or a silo with room. ~~`0x1e` over a full one~~: **one's own full Airbase, and an ally's Airbase, show `0x2b`** (run, the
+  pass of 2026-12-25, evening, reader D's D1: `~/Library/Caches/attrition/pass-1240/reader-d/{full,allybasecursor}.tsv`; listing
+  `0x7c6ae1` to `0x7c6b36`, the preview alone). Read and not run: a silo that holds its missile, an ally's silo. Ours shows `0x1e`,
+  the full one's cell an ignored test (`an_airbase_s_cursor_over_one_s_own_full_airbase_is_its_own`).
 - **An unfinished Tower**, and a plane inside that has no tank left: not run.
 - The rule for "planes aboard" was run as the Airbase's chain empty or not (`inside_down`, `+0x28`). Every Airbase of the packet
   holds planes alone, so what else inside would count is not known.

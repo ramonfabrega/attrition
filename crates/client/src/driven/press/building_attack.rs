@@ -340,11 +340,36 @@ fn a_building_selection_that_attacks_answers_a_right_click_on_an_enemy_with_atta
 /// The right click and the pointer's cursor of an Airbase with a plane
 /// inside, over the seat's own (`run1164-seat1-own-press.tsv`, and
 /// `-named-*.tsv`, whose search is answered by the rig: no pixel of the
-/// packet names a building of the seat's own).
+/// packet names a building of the seat's own). The full Airbase, whose
+/// cursor parts, is the test below.
 #[test]
 fn an_airbase_s_right_click_on_one_s_own_flies_there() {
+    let wrong = own_flights(|name| name != FULL);
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// **Over one's own full Airbase the cursor is `0x2b`, and ours parts**: the
+/// press is as ours, the cursor alone is not. Item 5662 pinned `0x1e`, with
+/// no table behind it. Run by reader D of the pass of 2026-12-25, evening
+/// (D1): `right_press.py --cursor --who 1 --case air:1:2022 --name
+/// 1/2025:carry --own --only 2025 --answer 0x645330:10`, 43 three sights of
+/// three, `~/Library/Caches/attrition/pass-1240/reader-d/full.tsv`; an
+/// ally's Airbase is 43 too (`allybasecursor.tsv`), which no case here asks.
+/// The item that builds it drops the `#[ignore]`.
+#[test]
+#[ignore = "D1 of the pass of 2026-12-25, evening: ours gives 0x1e, the original 0x2b"]
+fn an_airbase_s_cursor_over_one_s_own_full_airbase_is_its_own() {
+    let wrong = own_flights(|name| name == FULL);
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+const FULL: &str = "a full Airbase";
+
+/// The cases of the two tests above that `asked` names, and what of them
+/// parts.
+fn own_flights(asked: impl Fn(&str) -> bool) -> Vec<String> {
     let Some((mut s, foe, _)) = mapped() else {
-        return;
+        return Vec::new();
     };
     let citizen = s.placed[&CITIZEN];
     let plane = s.placed[&PLANE];
@@ -385,11 +410,13 @@ fn an_airbase_s_right_click_on_one_s_own_flies_there() {
         ("itself", base, 10, 30),
         ("a Tower", tower, 10, 30),
         ("an Airbase with room", room, 1, 11),
-        ("a full Airbase", full, 10, 30),
+        (FULL, full, 10, 43),
         ("an empty silo", silo, 1, 11),
     ] {
         cases.push((name, id(sim, b), sim.buildings[b].pos, order, cursor));
     }
+    cases.retain(|c| asked(c.0));
+    assert!(!cases.is_empty());
     let mut wrong = Vec::new();
     for (name, target, pos, orders, cursor) in cases {
         let a = &mut s.d.app;
@@ -425,5 +452,5 @@ fn an_airbase_s_right_click_on_one_s_own_flies_there() {
         }
     }
     let _ = std::fs::remove_dir_all(&s.saves);
-    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    wrong
 }
