@@ -1869,6 +1869,10 @@ mod tests {
         // order.
         let one = [0, 0, 8, 8, 8, 8, 8, 8].map(Some);
         assert_eq!(order(&one, 7), [1, 0, 3, 7, 6, 2, 5, 4]);
+        // The neutrals first on the list: each pass opens on the turn the one
+        // before it left.
+        let late = [0, 8, 2, 1, 3, 3, 8, 8].map(Some);
+        assert_eq!(order(&late, 7), [0, 7, 3, 6, 2, 1, 5, 4]);
         // Nobody on a team: nothing is admitted before the eighth pass.
         assert_eq!(order(&[Some(8); 8], 7), list);
     }

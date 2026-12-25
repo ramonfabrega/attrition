@@ -351,7 +351,9 @@ the first seat and its teammates, then the rest on the eighth pass. The `k`-th e
 | the original, by run2964's units on state 0 | 7 | 6 | 5 | 1 | 0 | 4 | 3 | 2 |
 | ours before | 7 | 6 | 1 | 0 | 3 | 2 | 5 | 4 |
 
-*Diff-backed* there. A list whose turn lapses is a reading, held by a test of ours alone.
+*Diff-backed* there, whole: every line of run2964's ranges on states 0 to 250. The row takes three passes (7 6 5, then 1 0 4, then
+3 2), so the turn's carry from pass to pass is backed too. A list whose turn lapses is a reading, held by a test of ours alone. **The bound of seven shows nowhere**: over all 390,625 deals of eight seats to
+teams 0 to 3 and 8, by a transcription of the loop, no seat is admitted by the turn after the fifth pass, and any bound from the fifth pass on gives one order.
 
 ## 3. The start block, as compared
 
