@@ -152,7 +152,8 @@ fn want(
 /// A click drops the pick and its page and orders nothing; under the
 /// profile's `right_click_execute` it gives the pick's own order. A drag
 /// asks no pick: its order goes and the pick stands. With nothing selected
-/// neither does anything.
+/// neither orders anything, and the move that brings the pointer there has
+/// dropped every pick but the ping (item 5666, §153).
 #[test]
 fn a_right_button_on_the_main_view_under_a_pick() {
     let Some((mut s, foe, bare)) = staged() else {
@@ -195,9 +196,12 @@ fn a_right_button_on_the_main_view_under_a_pick() {
                     let got: Vec<_> = a.minted[n..].iter().map(|o| o.2.clone()).collect();
                     // The garrison pick looks for a building, and stands
                     // where it finds none.
-                    let stands = what != Arm::None
-                        && (!selected || drag || (execute && what == Arm::Garrison));
-                    let page = member == 1 && (!selected || drag);
+                    let stands = match (what, selected) {
+                        (Arm::None, _) => false,
+                        (_, false) => what == Arm::Pick(PING),
+                        _ => drag || (execute && what == Arm::Garrison),
+                    };
+                    let page = member == 1 && selected && drag;
                     let left = (a.input.armed(), a.input.page.is_some());
                     cells += 1;
                     if got != want || left != (stands, page) {
@@ -320,4 +324,60 @@ fn a_right_press_under_a_ping_held_on_the_main_view() {
         wrong.len(),
         wrong.join("\n")
     );
+}
+
+/// **A move over the main view with a pick armed**
+/// (`Console::on_mouse_move@007cef20` :183-:207; run, the instrument's `move`
+/// rows, item 5666, §153). With nothing selected every pick but the ping goes
+/// and its page with it, whatever button is down; `dragging` 4 has returned
+/// ahead of the test. With a selection every one stands.
+#[test]
+fn a_move_with_nothing_selected_drops_every_pick_but_the_ping() {
+    let Some((mut s, foe, bare)) = staged() else {
+        return;
+    };
+    let (mut wrong, mut cells) = (Vec::new(), 0);
+    for (what, member, ..) in table() {
+        for dragging in 0..5 {
+            for selected in [true, false] {
+                select(&mut s, member, foe);
+                s.d.move_to(bare.0, bare.1);
+                arm(&mut s, what);
+                if !selected {
+                    s.d.app.input.selection.clear();
+                }
+                s.d.app.input.page = Some(0);
+                s.d.app.dragging = dragging;
+                let n = s.d.app.minted.len();
+                s.d.move_to(bare.0 + 1, bare.1);
+                let a = &s.d.app;
+                let stands =
+                    selected || dragging == 4 || matches!(what, Arm::None | Arm::Pick(PING));
+                let want = (stands && what != Arm::None, stands, dragging, n);
+                let got = (
+                    a.input.armed(),
+                    a.input.page.is_some(),
+                    a.dragging,
+                    a.minted.len(),
+                );
+                cells += 1;
+                if got != want {
+                    wrong.push(format!(
+                        "{what:?} dragging {dragging} selected {selected}: \
+                         (armed, page, dragging, orders) {got:?}, not {want:?}"
+                    ));
+                }
+                s.d.app.dragging = 0;
+                s.d.app.input.exec_no_option();
+            }
+        }
+    }
+    let _ = std::fs::remove_dir_all(&s.saves);
+    assert!(
+        wrong.is_empty(),
+        "{} of {cells}:\n{}",
+        wrong.len(),
+        wrong.join("\n")
+    );
+    assert_eq!(cells, 13 * 5 * 2);
 }

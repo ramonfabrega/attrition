@@ -89,6 +89,7 @@ impl App {
             if over {
                 // `select_x2`/`select_y2` (:109-110; item 5585, §134.2).
                 self.input.main_at = at;
+                self.empty_drops_pick();
             }
             let measures = over && (self.left_down.is_some() || self.right_down.is_some());
             if let Some(right) = self.right_down.as_mut().filter(|_| measures) {
@@ -116,6 +117,21 @@ impl App {
             let ext = self.map_extent();
             self.feel
                 .middle_moved(&mut self.camera, self.cursor, h, ext);
+        }
+    }
+
+    /// **`Console::on_mouse_move@007cef20` :183-:207** (run, item 5666,
+    /// §153): with a pick armed, the slot's group empty and the option not
+    /// the ping, `Options::reset`: the pick and its page go. A held ping's
+    /// `dragging` 4 has returned ahead of it (:111).
+    fn empty_drops_pick(&mut self) {
+        if self.dragging != 4
+            && self.input.selection.is_empty()
+            && self.input.armed()
+            && self.input.picking != Some(input::OPTION_PING)
+        {
+            self.input.exec_no_option();
+            self.input.page = None;
         }
     }
 

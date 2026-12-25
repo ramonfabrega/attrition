@@ -10,7 +10,7 @@ its release `Console::on_right_up@007cd3c0(x, y)`, with `right_click@007c4e70`,
 **Answered**: `TerrainOut::convert_mouse_to_terrain`, which writes nothing, so
 the ground points are the pokes' (`PRESS`, `RELEASE`); `left_click@007c3bc0`
 where no pick is armed (its pick walk loads art no packet holds), recorded, and
-run where one is; the sound and the message window. Two tables:
+run where one is; the sound and the message window. Three tables:
 
 - `pick`: each pick by the profile's `prefs & 0x20`, clear and set, by the
   event: `click` (press and release), `drag` (`clicking` 0 between them, what
@@ -21,6 +21,9 @@ run where one is; the sound and the message window. Two tables:
   before the first release, `Escape` `selecting_spot` 0 before it.
 
     table  pick  prefs20  event  selection  data  armed  option  mode  drop_type  dragging  calls  stop
+
+- `move` (item 5666, §153): one `Console::on_mouse_move@007cef20` with each
+  pick armed, by `dragging` as it stood and by the selection.
 
 `armed` is `selecting_spot` after. The object under the pointer is none: the
 select box is put off the view after the press. A reading instrument: nothing
@@ -40,6 +43,7 @@ from panels import GROUP_SIZE  # noqa: E402
 from right_drag import CLICKING, DRAGGING, SELECT_X  # noqa: E402
 
 DOWN, LEFT_UP, RIGHT_UP, RIGHT_CLICK, LEFT_CLICK = 0x7CD8F0, 0x7CDE90, 0x7CD3C0, 0x7C4E70, 0x7C3BC0
+MOVE = 0x7CEF20
 MODE, DROP_TYPE = 0x74, 0xB0
 DRAG_X, DRAG_X2 = 0x308, 0x310
 PIXEL, PRESS, RELEASE = (500, 400), (24990, 24845), (25990, 24845)
@@ -136,6 +140,13 @@ def main(argv):
         for event, steps in orders.items():
             for sel, m in (("own", [88]), ("empty", [])):
                 row("ping", "ping", prefs20, event, sel, pokes=base(OPTION_PING, 0, 0, m, -1, prefs20), steps=steps)
+    for name, option, obj, b, members, drop in PICKS:
+        if option is None:
+            continue
+        for dragging in (0, 1, 2, 3, 4):
+            for sel, m in (("own", members), ("empty", [])):
+                row("move", name, 0, f"dragging {dragging}", sel, pokes=base(option, obj, b, m, drop, 0)
+                    + [(con + DRAGGING, word(dragging))], steps=[(MOVE, con, PIXEL)])
     with open(out, "w") as f:
         f.write("# table\tpick\tprefs20\tevent\tselection\tdata\tarmed\toption\tmode\tdrop_type\tdragging\tcalls\tstop\n")
         f.write("\n".join(rows) + "\n")
