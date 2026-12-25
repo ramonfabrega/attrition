@@ -7403,7 +7403,8 @@ impl Input {
     /// the seat's own inside it (`Options::exec@007188c0`'s
     /// `count(COUNT_WHO_INSIDE, who)`). The `group` is the building's
     /// slot's, and the order names the seat, the building and its slot. The
-    /// receiver drops both.
+    /// receiver refuses the first and carries the second out by the group of
+    /// the order before it (§152).
     fn eject_from_another(&mut self, view: &View) -> Option<Vec<Command>> {
         let &[id] = &self.selection[..] else {
             return None;

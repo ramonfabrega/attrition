@@ -1170,6 +1170,25 @@ pub fn group_eject_all(built: &mut Built, who: i32, buildings: &[i16], back_to_w
     list.len()
 }
 
+/// The `eject_all` (0x1a) that names another slot's building
+/// ([`sim::Sim::action_eject_from`]): `true` when the building stands and
+/// held a unit of `who`'s.
+fn eject_from(built: &mut Built, who: i32, eject_o: i32, eject_who: i32) -> bool {
+    let slot = |s: i32| sim::Player::try_from(s).ok();
+    let (Some(who), Some(whose), Ok(o)) = (slot(who), slot(eject_who), i16::try_from(eject_o))
+    else {
+        return false;
+    };
+    let Some(b) = built.sim.building_by_o(whose, o) else {
+        return false;
+    };
+    let sim = &built.sim;
+    let held = sim.buildings[b].garrison.iter();
+    let any = held.clone().any(|&u| sim.units[u].owner == who);
+    built.sim.command().action_eject_from(who, b);
+    any
+}
+
 /// A `group` of buildings (0x00) and the `buildmask` (0x21) behind it —
 /// `CommandPackage::process_buildmask@00947680`'s one call,
 /// `Group::action_buildmask(g, buildmask, set)` ([`sim::Sim::action_buildmask`]),
@@ -1736,6 +1755,11 @@ pub struct Stream {
     /// Per player, the objects and uids the last non-empty `group` recorded
     /// (`CommandPackage::last_objects_received`, `last_uids_received`).
     received: Vec<Vec<(i16, u16)>>,
+    /// Whether `CommandPackage::group` (`+0xc`) names a group: the last
+    /// `group` the receiver took, of whichever slot, had a live object. One
+    /// word for the stream, since a solo game and a playback put every
+    /// package through the one `local_package` (`docs/CLIENT_INPUT.md` §152).
+    grouped: bool,
     pump: bool,
 }
 
@@ -1746,6 +1770,7 @@ impl Stream {
             next: 0,
             selection: vec![Vec::new(); 8],
             received: vec![Vec::new(); 8],
+            grouped: false,
             pump: false,
         }
     }
@@ -1775,6 +1800,7 @@ impl Stream {
             next: 0,
             selection: vec![Vec::new(); 8],
             received: vec![Vec::new(); 8],
+            grouped: false,
             pump: true,
         }
     }
@@ -1862,8 +1888,9 @@ impl Stream {
                     return;
                 }
                 // `process_group@0094a0c0` :117: a group under another
-                // leader than the package's leaves the selection and every
-                // table alone (item 5569, `docs/CLIENT_INPUT.md` §128.5).
+                // leader than the package's leaves the selection, every
+                // table and the package's own `group` word alone (items
+                // 5569 and 5660, `docs/CLIENT_INPUT.md` §128.5, §152).
                 if i32::from(*who) != it.who {
                     done.skip(&it.cmd, "another slot's group, which the receiver refuses");
                     return;
@@ -1887,11 +1914,13 @@ impl Stream {
                             .sim
                             .command()
                             .process_group_play_repeat(player, play, &last);
+                        self.grouped = !self.selection[slot].is_empty();
                     } else {
                         self.received[slot] = built
                             .sim
                             .command()
                             .process_group_play(player, play, objects);
+                        self.grouped = !self.received[slot].is_empty();
                     }
                 }
             }
@@ -2240,11 +2269,10 @@ impl Stream {
                 group_guard(built, it.who, &objects, *ox, *whom, *queued)
             }
             Command::Halt => group_halt(built, it.who, &objects),
-            // **Item 5530's four** (`docs/RECGAME.md` §214.6). An
-            // `eject_all` that names another player's building, or a group
-            // of units told to send the Citizens alone back to work, which
-            // no button writes (`Options::do_back_to_work@0071c350` asks
-            // for buildings), is not carried.
+            // **Item 5530's four** (`docs/RECGAME.md` §214.6). A group of
+            // units told to send the Citizens alone back to work, which no
+            // button writes (`Options::do_back_to_work@0071c350` asks for
+            // buildings), is not carried.
             Command::SiegeAttack { ox, whom, queued } => {
                 group_siege_attack(built, it.who, &objects, *ox, *whom, *queued)
             }
@@ -2265,6 +2293,17 @@ impl Stream {
                 ..
             } if *who < 0 || (*eject_who < 0 && *who == it.who) => {
                 group_eject_units(built, it.who, &objects)
+            }
+            // **Another slot's building** (item 5660, `docs/CLIENT_INPUT.md`
+            // §152): the order's own words name the units and the building,
+            // and the group is asked only to be there.
+            Command::EjectAll {
+                who,
+                eject_o,
+                eject_who,
+                ..
+            } if *who >= 0 && *eject_who >= 0 => {
+                usize::from(self.grouped && eject_from(built, *who, *eject_o, *eject_who))
             }
             Command::Scramble => group_scramble(built, it.who, &objects),
             Command::StopSpell => stop_spell(built, it.who, &objects),

@@ -1722,8 +1722,8 @@ impl Sim {
     /// item 5628, `docs/RECGAME.md` §253): `copy_group@006fa690` leaves the
     /// field alone, so the slot's last group's stood until here.
     ///
-    /// SEAM: the `eject_o`/`eject_who` arm that pulls one
-    /// player's units out of another's building. A group of one boat, with
+    /// The `eject_o`/`eject_who` arm, which pulls one player's units out of
+    /// another's building, is [`Sim::action_eject_from`]. A group of one boat, with
     /// the two types (`0x140`, `0x13e`) that die when emptied, is
     /// [`Sim::boat_eject_all`] (item 3521).
     pub fn action_eject_all(
@@ -1752,6 +1752,29 @@ impl Sim {
             match eject_all_terms(back_to_work) {
                 (ty, _) if ty < 0 => self.eject_contents(b, false),
                 _ => self.eject_citizens_now(b),
+            }
+        }
+    }
+
+    /// **The other arm of `Group::action_eject_all@00710b40`** (item 5660,
+    /// `docs/CLIENT_INPUT.md` §152): `who`'s units out of building `b`,
+    /// another slot's. The chain is asked from its head for the first
+    /// object of `who`'s, which takes `Unit::come_out(0)` in this call, its
+    /// orders kept, and then from the head again; the holder's stay. The
+    /// group it is called on is not read, and its `form` stands.
+    ///
+    /// **Ours**: a `come_out` that refuses ends the walk. The original asks
+    /// the same unit again and never returns.
+    ///
+    /// SEAM: a container that is a unit, one's own aboard an ally's boat.
+    pub fn action_eject_from(&mut self, who: Player, b: usize) {
+        for _ in 0..self.units.len() {
+            let chain = &self.buildings[b].garrison;
+            let Some(&u) = chain.iter().find(|&&u| self.units[u].owner == who) else {
+                return;
+            };
+            if !self.come_out(u) {
+                return;
             }
         }
     }
