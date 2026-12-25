@@ -649,6 +649,69 @@ fn the_score_list_s_rectangles_are_run2886_s() {
     assert_eq!(laid(&d), []);
 }
 
+/// **The list's rules off our own game** (item 5648, §149): a leader who
+/// resigned keeps its letter where a routed one's goes, so each line's
+/// rectangle is one letter wider; and the order is the land's in cells under
+/// `victory` 7 and the team times its income under 8.
+#[test]
+fn the_score_list_asks_how_a_leader_left_and_the_raw_land() {
+    let laid = |d: &Driver| -> Vec<(usize, Corners)> {
+        let lines = frame::score_spots(&d.app.world, &d.app.input, (1920, 1080));
+        let who = |of| match of {
+            frame::score::Spot::Leader(who) => who,
+            _ => panic!("a leader's line: {of:?}"),
+        };
+        lines
+            .into_iter()
+            .map(|(of, r)| (who(of), corners(r)))
+            .collect()
+    };
+    let lefts = |d: &Driver| laid(d).iter().map(|l| l.1.0).collect::<Vec<_>>();
+    let mut wide = Vec::new();
+    for resigns in [true, false] {
+        let Some(mut d) = stood(&RUN2886) else {
+            return;
+        };
+        d.app.world.runner.sim_mut_for_a_test().ai.lobby.team_style = 0;
+        let before = lefts(&d);
+        let sim = d.app.world.runner.sim_mut_for_a_test();
+        match resigns {
+            true => sim.resign(1),
+            false => sim.defeat(1, 0, None),
+        }
+        assert!(sim.leaders.defeated[1]);
+        let after = lefts(&d);
+        let moved = before.iter().zip(&after).map(|(b, a)| a - b);
+        wide.push(moved.collect::<Vec<_>>());
+    }
+    let letter = wide[1][0];
+    assert!(letter > 0, "a routed leader's letter goes: {wide:?}");
+    assert_eq!(wide, [vec![0, 0], vec![letter, letter]]);
+
+    let Some(mut d) = stood(&RUN2886) else {
+        return;
+    };
+    // The lowest line is the first laid.
+    let top = |d: &Driver| laid(d).last().expect("a line").0;
+    let sim = d.app.world.runner.sim_mut_for_a_test();
+    let quarter = sim.land_size() / 4;
+    sim.ai.lobby.victory = 7;
+    for more in [0, 1] {
+        let sim = d.app.world.runner.sim_mut_for_a_test();
+        for w in [0, 1] {
+            sim.economy.holdings[w].territory = quarter + i32::from(w == more);
+        }
+        assert_eq!(top(&d), more, "one cell more");
+    }
+    let sim = d.app.world.runner.sim_mut_for_a_test();
+    sim.ai.lobby.victory = 8;
+    sim.economy.ledgers[0].income = [16_000; 6];
+    let earns = [0, 1].map(|w| sim.mean_income(w));
+    assert!(earns[0] > earns[1] && earns[1] > 0, "{earns:?}");
+    assert_eq!((sim.get_team(0), sim.get_team(1)), (0, 1));
+    assert_eq!(top(&d), 1, "team 0's income counts for nothing");
+}
+
 /// The middle of the strip's button for `area`, as it stands.
 fn strip_button(d: &Driver, area: Area) -> Option<(i32, i32)> {
     let laid = frame::strip_buttons(&d.app.world, &d.app.input);
