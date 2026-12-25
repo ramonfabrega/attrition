@@ -20248,12 +20248,42 @@ the slot at -1 already**, and the one that found 0 is this one. No closed row co
 **Not established**: the write on a group of units, and the arm that writes nothing, are read off the listing alone; none of the
 81 is of units.
 
-## 254. Reserved for the next item on the parity track
+## 254. A besieged city is passed over by an army's captains: row 2037 of the fortieth is whole (item 5629)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**Row 2037 goes 12,023 → whole** (run2934): its twelve lines agree on all 24,001 states. The fortieth is 8 of 8.
+
+**The value diff** (run2953's ranges, state 12,023; 515 ranges apart, and 0 now on every state to 12,273). Who 1's army 3, 17 units, `groups`
+record 71:
+
+| | ours as found | the original, and ours now |
+|---|---|---|
+| the city it relieves | the capital `1/2000` at (22368, 33888) | `1/2019` at (29280, 32352) |
+| the group's order | (27137, 39407), facing -490012672 | (27316, 39367), facing 186843136 |
+
+**The event.** On 12,022 `Army::do_mustering` releases the army to defend, and `Army::do_defending` asks `Army::find_besieged_city@006f58b0` in the
+same tick. The muster cell, (35, 51), is the same in both games; the muster angle is `find_angle` from its centre to the city chosen, and
+`Army::do_forming` lays the order 192 units along that angle. So two cities make two points 183 apart. **Both sides act alike, and the city
+they choose differs.**
+
+**The rule.** A city's score is divided by 4 for each other army of its owner that musters at it and has more than four **captains**:
+`6f5aa6` is `cmpl $5, 0x14(army)`, and `ArmyData` `+0x14` is `num_captains`. Ours read `num_standard`, `+0x18`, which leaves out
+the casters, the supply, the decoys and the anti-air guns.
+
+| who 1's city | level, own | army 1 there: captains, standard | cells | score as found | the original's rule |
+|---|---|---|---|---|---|
+| `1/2000` | 3000 × 10 | 11, 4 | 10 + 1 | 2727 | 681 |
+| `1/2019` | 2000 × 10 | none | 9 + 1 | 2000 | 2000 |
+
+**Why the sweep was green.** The function's emulated sweep read `0x14` in its own closure, under a method named `army_standard`; the port
+answered the same name from `num_standard`. The method is `army_captains` now, on both.
+
+**The other readers** of the two fields were set beside the port's: `release_mustering`, `process`' merge, `send_navy`, `find_useful_army` and
+`find_aggressive_army` each read the field the original does.
+
+- Tests: `a_besieged_city_with_an_army_of_five_captains_is_passed_over` (sim; red on five captains with four standard) and
+  `row_2037_s_army_relieves_the_original_s_city_on_run2953_s_ranges` (rondata).
+
+**Not established**: an ally's army at an ally's city takes the same division by the listing; no scored game is known to show it.
 
 ## 255. Reserved for the next item on the parity track
 

@@ -2070,24 +2070,11 @@ pub(crate) const FORTIETH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
         },
         // Item 5609: 3181 stood on `world`; the nine lines that parted from 8929 go on to 8950 and past it
         // (docs/RECGAME.md §245). Item 5612: `world` 3181 -> 12023, and the row parts first on 8950, `units` (§249).
-        // Item 5627: `units` 8950 -> 12023, with `groups`, `guys` and `world` (§250).
+        // Item 5627: `units` 8950 -> 12023, with `groups`, `guys` and `world` (§250). Item 5629: every line to the close (§254).
         moved: Some(super::held_out::Score {
             states: 24001,
-            agreed: [
-                12023, 12032, 24001, 12103, 12066, 12023, 12023, 12031, 12082, 24001, 13407, 12023,
-            ],
-            first: &[
-                ("units", (12023, Some(2924408022), 3537901113)),
-                ("builds", (12026, Some(268993070), 2187559084)),
-                ("ammo", (12028, Some(2623810326), 3530825396)),
-                ("deaths", (12066, Some(2733250114), 3548383662)),
-                ("groups", (12023, Some(1987288816), 1931384773)),
-                ("guys", (12023, Some(2962306121), 3231528169)),
-                ("leaders", (12031, Some(3670387848), 1429187775)),
-                ("cities", (12082, Some(3626536762), 3018231532)),
-                ("goods", (12285, Some(1843121729), 320589361)),
-                ("world", (12023, Some(3761447266), 3764199778)),
-            ],
+            agreed: [24001; 12],
+            first: &[],
             over: None,
         }),
     }),
