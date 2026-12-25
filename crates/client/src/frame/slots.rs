@@ -271,8 +271,9 @@ pub fn selected(
     else {
         return Vec::new();
     };
+    // Item 5655: another slot's lays the way out of the console's own.
     if b.owner != who {
-        return Vec::new();
+        return place(&another_s(sim, gi, who), art.cells);
     }
     let Some(bty) = b.ty else {
         return Vec::new();
@@ -301,10 +302,12 @@ pub fn selected(
     // The gather block (the export's lines 793 to 899) stands outside the
     // `is_active` block (139 to 792), and the research loop and upgrades
     // inside the next (from 1025): an unfinished building offers its
-    // rally point alone.
+    // rally point, and a Market its way out (item 5655).
     if !b.active {
         let rally = rally(sim, ti, market, is(MISSILESILO)).filter(|_| village || market);
-        return place(&Vec::from_iter(rally), art.cells);
+        let mut adds = garrison(sim, gi, false);
+        adds.extend(rally);
+        return place(&adds, art.cells);
     }
     // Item 4934: a Library alone draws `IFACELIBRARY`, not the grid.
     if library && !village && !market {
@@ -383,7 +386,8 @@ pub fn selected(
 /// 5650, `docs/CLIENT_INPUT.md` §131.1), `BuildOut::make_options@00629ed0`
 /// run on 79 cases: with somebody inside it, or inside another building of
 /// the selection (`held`, `COUNT_GARRISON`), `OPTION_EJECT_ALL` at (2, 3),
-/// a Market's at (3, 0), an Airbase's and a Missile Silo's not at all; and
+/// a Market's at (3, 0), an Airbase's, a Missile Silo's and a site's
+/// (`is_active`, asked past the Market's arm; item 5655) not at all; and
 /// ahead of it `OPTION_BACK_TO_WORK` at (1, 3) by the building's own type
 /// and garrison alone ([`sim::Sim::lays_back_to_work`]).
 pub(crate) fn garrison(sim: &sim::Sim, gi: usize, held: bool) -> Vec<Slot> {
@@ -401,12 +405,30 @@ pub(crate) fn garrison(sim: &sim::Sim, gi: usize, held: bool) -> Vec<Slot> {
     if is(MARKET) {
         return vec![Slot::typeless(OPTION_EJECT_ALL, (3, 0))];
     }
+    if !sim.buildings[gi].active {
+        return Vec::new();
+    }
     let work = sim
         .lays_back_to_work(gi)
         .then(|| Slot::typeless(OPTION_BACK_TO_WORK, (1, 3)));
     work.into_iter()
         .chain([Slot::typeless(OPTION_EJECT_ALL, (2, 3))])
         .collect()
+}
+
+/// **What another slot's building `gi` adds for `who`'s own units inside
+/// it** (item 5655, `docs/CLIENT_INPUT.md` §131.1), none where it holds
+/// none. An ally's, both ways, lays `OPTION_EJECT_ALL` at (2, 3) alone,
+/// ahead of every question of its type or its being finished; any other's
+/// the cells its owner would have ([`garrison`]).
+fn another_s(sim: &sim::Sim, gi: usize, who: sim::Player) -> Vec<Slot> {
+    if !crate::input::holds_own(sim, gi, who) {
+        return Vec::new();
+    }
+    if sim.is_ally(who, sim.buildings[gi].owner) {
+        return vec![Slot::typeless(crate::input::OPTION_EJECT_ALL, (2, 3))];
+    }
+    garrison(sim, gi, false)
 }
 
 /// **A group of buildings' garrison cells** (item 5650,
@@ -423,7 +445,9 @@ fn building_group(sim: &sim::Sim, who: sim::Player, sel: &[sim::observe::ObjId])
     let Some(members) = sel.iter().map(find).collect::<Option<Vec<_>>>() else {
         return Vec::new();
     };
-    let held = members.iter().any(|&b| sim.squads_inside(b) != 0);
+    // The population's count, in which a decoy is none (item 5655); a
+    // member's own is the squads'.
+    let held = members.iter().any(|&b| sim.num_inside(b) != 0);
     let adds: Vec<Vec<Slot>> = members.iter().map(|&b| garrison(sim, b, held)).collect();
     let Some(first) = adds.first() else {
         return Vec::new();

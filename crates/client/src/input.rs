@@ -4099,6 +4099,14 @@ pub const CANCEL_FIVE: i32 = -5;
 pub const CANCEL_ALL: i32 = -10;
 /// `OPTION_BACK_TO_WORK`: the bar's cell (item 5577, §131.1).
 pub const OPTION_BACK_TO_WORK: i32 = 30;
+/// **Whether building `b` holds a unit of `who`'s**, a decoy counted
+/// (`count_inside(COUNT_WHO_INSIDE, who)`; items 5569 and 5655): what lays
+/// Eject All on another slot's building, and what J asks there.
+pub(crate) fn holds_own(sim: &sim::Sim, b: usize, who: sim::Player) -> bool {
+    let own = |&u: &usize| sim.units[u].open() && sim.units[u].owner == who;
+    sim.buildings[b].garrison.iter().any(own)
+}
+
 /// `OPTION_EJECT_ALL`: the bar's cell (item 5564, §128.1).
 pub const OPTION_EJECT_ALL: i32 = 31;
 /// `OPTION_AIRSTRIKE` (item 5421, `docs/CLIENT_INPUT.md` §80.9): A's
@@ -7405,8 +7413,7 @@ impl Input {
         }
         let sim = view.sim?;
         let b = sim.building_by_o(id.who, id.o)?;
-        let own = |&u: &usize| sim.units[u].open() && sim.units[u].owner == self.player;
-        if !sim.buildings[b].garrison.iter().any(own) {
+        if !holds_own(sim, b, self.player) {
             return None;
         }
         let group = self

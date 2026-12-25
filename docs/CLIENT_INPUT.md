@@ -14190,10 +14190,20 @@ swept walk of `Group::action_eject_all@00710b40` and the all-clear's own ejectio
 - **The selection's `COUNT_GARRISON` is the block's second way in**: an empty city lays 31 while another building of the same
   selection holds somebody, whoever that is, and never 30, which counts the building's own. **It is the population's count
   (`num_inside(0)`), in which a decoy is 0**, where a building's own is the squads' (`num_inside(1)`): two Towers, a decoy in one,
-  lay nothing (run, the pass of 2026-12-25, reader D's D3; the ledger's A-23). Ours takes the squads' for both.
-- **Two arms the 79 cases do not hold** (the same pass, D1 and D2, run): an ally's building that holds the console's own units lays
-  31 at (2, 3) alone, whatever its type, and an unfinished building in a selection adds no 31, so the others' is dropped, but for
-  a Market's arm. Ours lays nothing for the first and keeps 31 in the second.
+  lay nothing (run, the pass of 2026-12-25, reader D's D3; the ledger's A-23). ~~Ours takes the squads' for both~~: ours takes
+  each where the original does (item 5655).
+- **What the 79 cases do not hold** (the same pass, D1 and D2; item 5655), run on 100 rows by `eject_cells.py --arms`
+  (`~/ron-data/eject-cells/run1164-arms.tsv`), all returned, and held by `driven::orders`:
+  - **An ally's building that holds the console's own units lays 31 at (2, 3), alone**, whatever its type: a Market's is there
+    and not at (3, 0), an Airbase's stands, a Citizen inside lays no 30, a decoy is somebody, and a site's is laid. The alliance
+    is both ways.
+  - **Another slot's that is no ally both ways** lays the 30 and 31 its owner would have, where it holds a unit of the console's.
+    With none inside, another slot's building lays nothing, its owner's own units inside or not.
+  - **Two of an ally's selected lay nothing**, the console's in one or in both.
+  - **A site adds no 31**, so alone it lays none and beside another the other's is dropped; a Market's arm asks no
+    `is_active`, and its site lays (3, 0).
+  - A decoy lays 30 and 31 on its own building, by its type, and is nobody to a selection of two unless each building holds
+    somebody of its own.
 
 ~~Ours lays both for a city selected alone~~: ours lays them for every building, on the squads inside (`num_inside(1)`), so a
 decoy alone inside lays the eject button (`frame::slots::garrison`, item 5650). `driven::orders` holds the 79 rows; as found
@@ -14228,6 +14238,12 @@ buildings**, whatever stands inside. `six_orders.py`'s filed rows hold it on twe
 A Barge's J writes the eject and its shift J nothing. The cell's press is the same arm. `driven::press::six` presses eight of
 them live and decided: 3 of its 90 presses red before, 0 now. **P21 moves 317 of 360 → 318**, `UNANSWERED` 43 → 42.
 
+**The cell on an ally's building** (item 5655), run from `Options::exec@0072c4b0(31, -1, 0)` on a City, a Tower, a Market and
+an Airbase of slot 1's: the `group` of slot 1's building and `1a` with the console, the building and its holder,
+`000101d007` `1a 00000000 00000000 d0070000 01000000`, J's own bytes (§128.5); two selected and Back to Work send nothing.
+`driven::press::beside` presses it through the window on eight types, and J beside it. The hit test ahead of `exec` was
+not run.
+
 ### 131.3 What the order does
 
 `action_eject_all` asks each building `eject_contents(0, −1, 0, 1)` for the eject button and `eject_contents(0, 0x32, 0, 0)`
@@ -14248,7 +14264,8 @@ both. With the type filter taken out (−1 for `0x32`) that test and the functio
 
 - ~~The bar lays no Tower's or Fort's cells at all; two buildings selected lay none in ours~~ (5577a): the garrison's two
   are laid (item 5650, §131.1). **The rest of those bars is not** (5650a): a Tower alone has 4 options in the original with
-  nobody inside, a Farm with somebody inside one more than 31, and a pair keeps what both add.
+  nobody inside, a Farm with somebody inside one more than 31, and a pair keeps what both add. So does another slot's that
+  is no ally and holds the console's own: 4 to 13 options, of which ours lays 30 and 31 (parked 5655a).
 - Three or more buildings selected are the pairs' rule, read off `purge`'s count and not run.
 - The order is on no recording and in no scored game: its effect on the original's own state past `come_out` is the
   all-clear's, not a run of this order.

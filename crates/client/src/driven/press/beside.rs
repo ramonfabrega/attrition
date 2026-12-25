@@ -283,3 +283,138 @@ fn every_building_keeps_its_rows_and_the_sixth_alone_meets_a_cell() {
     // The Senate's second choices, which wait for the first of their pair.
     assert_eq!(Vec::from_iter(refused), [624, 626, 628]);
 }
+
+/// Eject All on slot 1's building 2000 with slot 0's unit inside, as
+/// `GroupOut::issue_eject_all@00708b90` writes it from the cell's press
+/// (`Options::exec(31, -1, 0)`, run on a city, a Tower, a Market and an
+/// Airbase; item 5655).
+const THEIRS: &str = "000101d0071a0000000000000000d007000001000000";
+
+/// **The way out of an ally's building, pressed** (item 5655,
+/// `docs/CLIENT_INPUT.md` §131.2), sends what J sends there, the
+/// original's bytes, on every type. With nobody inside the page shows no
+/// button at all, so none is moved; two selected have no such cell.
+#[test]
+fn an_ally_s_way_out_sends_the_original_s_bytes() {
+    let Some(mut s) = medieval() else {
+        return;
+    };
+    let citizen = s.placed[&CITIZEN];
+    let sim = s.d.app.world.runner.sim_mut_for_a_test();
+    let u = sim.unit_by_o(0, citizen.o).expect("a Citizen");
+    let theirs = |b: &sim::Building| b.owner == 1 && b.alive;
+    let first = sim.buildings.iter().position(theirs).expect("slot 1's");
+    let village = sim.buildings[first].ty.expect("a type") as i32 + BUILD0;
+    let at = sim.buildings[first].pos;
+    (sim.leaders.allied[0][1], sim.leaders.allied[1][0]) = (true, true);
+    let types = [
+        village, 0x1b7, BARRACKS, UNIVERSITY, LIBRARY, MARKET, 0x1bf, 0x1a1,
+    ];
+    let mut wrong = Vec::new();
+    let mut last = first;
+    for ty in types {
+        let sim = s.d.app.world.runner.sim_mut_for_a_test();
+        let mut setup = sim.setup();
+        let spot = sim::Pos::new(at.x, at.y + 4_000);
+        let b = setup.init_build(1, (ty - BUILD0) as usize, spot, false);
+        setup.activate(b, false, true);
+        let id = |s: &Stage, b: usize| ObjId {
+            who: 1,
+            o: s.d.app.world.runner.sim().buildings[b].index,
+        };
+        let one = id(&s, b);
+        s.d.app.input.building = true;
+        s.d.app.input.selection = vec![one];
+        let shown = |s: &Stage| {
+            let cells = s.cells();
+            let rows = s.rows(&cells);
+            let rects = cells.iter().map(|c| c.rect);
+            Vec::from_iter(rects.chain(rows.iter().map(|r| r.rect)))
+        };
+        let way = |s: &Stage| {
+            let cells = s.cells();
+            let mut all = cells
+                .iter()
+                .filter(|c| c.slot.option == input::OPTION_EJECT_ALL);
+            all.next().map(|c| c.rect)
+        };
+        assert_eq!(shown(&s), [], "{ty:#x}: a page with nobody inside");
+        let sim = s.d.app.world.runner.sim_mut_for_a_test();
+        sim.buildings[b].garrison = vec![u];
+        let mut want = super::six::bytes(THEIRS);
+        want[3..5].copy_from_slice(&one.o.to_le_bytes());
+        want[14..18].copy_from_slice(&i32::from(one.o).to_le_bytes());
+        let cell = way(&s).expect("the way out");
+        for j in [false, true] {
+            s.d.app.input.sent = Default::default();
+            let n = s.d.app.minted.len();
+            if j {
+                s.press(0x4a);
+            } else {
+                let _ = s.click_at(cell);
+            }
+            let orders = s.d.app.minted[n..].iter();
+            let got: Vec<_> = orders.map(|o| rondata::commands::encode(&o.2)).collect();
+            if got.concat() != want {
+                wrong.push(format!("{ty:#x}, J {j}: {got:x?}, not {want:x?}"));
+            }
+        }
+        // Two of the ally's: no cell, and a click where it stood sends none.
+        let other = id(&s, last);
+        s.d.app.input.selection.push(other);
+        if way(&s).is_some() || s.click_at(cell).is_some() {
+            wrong.push(format!("{ty:#x}: two selected"));
+        }
+        s.d.app.world.runner.sim_mut_for_a_test().buildings[b].garrison = vec![];
+        last = b;
+    }
+    let _ = std::fs::remove_dir_all(&s.saves);
+    assert!(wrong.is_empty(), "{}:\n{}", wrong.len(), wrong.join("\n"));
+}
+
+/// **The slot's own page beside a decoy, and a site's** (item 5655): the
+/// buttons a building of the garrison's table shows with nobody inside
+/// send the same with a decoy in it, finished or not.
+#[test]
+fn a_building_s_buttons_answer_beside_a_decoy_and_on_a_site() {
+    let Some(mut s) = medieval() else {
+        return;
+    };
+    let (mut wrong, mut pressed) = (Vec::new(), 0);
+    let types = [
+        0x19e, 0x1a1, UNIVERSITY, 0x1a5, BARRACKS, 0x1ac, LIBRARY, MARKET, 0x1b7, 0x1b9, 0x1bb,
+        0x1bd, 0x1be, 0x1bf, 0x208, 0x216,
+    ];
+    for ty in types {
+        s.plant(ty);
+        s.d.app.input.building = true;
+        for done in [true, false] {
+            let sim = s.d.app.world.runner.sim_mut_for_a_test();
+            sim.buildings[s.plain].active = done;
+            let o = s.placed[&SOLDIER].o;
+            let u = sim.unit_by_o(0, o).expect("the soldier");
+            sim.units[u].decoy = true;
+            let cells = s.cells();
+            let mut page: Vec<_> = cells.iter().map(|c| c.rect).collect();
+            page.extend(s.rows(&cells).iter().map(|r| r.rect));
+            let sent: Vec<_> = page.iter().map(|&r| s.click_at(r)).collect();
+            s.hold(Some(SOLDIER));
+            for (r, was) in page.iter().zip(&sent) {
+                pressed += 1;
+                let now = s.click_at(*r);
+                if now != *was {
+                    wrong.push(format!("{ty:#x}, {done}, {r:?}: {now:?}, not {was:?}"));
+                }
+            }
+            s.hold(None);
+        }
+    }
+    let _ = std::fs::remove_dir_all(&s.saves);
+    println!("{pressed} buttons pressed");
+    assert!(
+        pressed > 0 && wrong.is_empty(),
+        "{}:\n{}",
+        wrong.len(),
+        wrong.join("\n")
+    );
+}
