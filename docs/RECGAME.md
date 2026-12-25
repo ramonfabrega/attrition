@@ -20724,7 +20724,7 @@ that the copy was laid out as the original lays it.
 
 ### 263.5 What is not established
 
-- ~~What the original does on any of the eight~~ (§263.6). **What each first parting is**: the frames are read there, and no value.
+- ~~What the original does on any of the eight~~ (§263.6). **What makes each first parting**: the fields are printed (run2980 to run2985), and no cause is read.
 - **That `cheat_view_all` moves no word of `guys` or `ammo`.** `GuyOut::graph_inc_frame@005dd200` and `AmmoOut::graphic_finish@006798b0` ask its bit beside "is it seen by the console"; argued, ~~not run~~ and held by both rows to 9,702 (§263.6).
 - A `trade` at the head has a copy to give on two packages of row 2050 and two of row 2051 alone: a Caravan soon holds a route it took itself, which carries no action bit in ours.
 - `board_ship`'s copy, the fifth of ours' empty bodies, which no row holds by design: its order comes of a move over water.
@@ -20749,8 +20749,8 @@ that the copy was laid out as the original lays it.
 | 2055 | 9,703 | `units` | not over | not over | `walls`, `items` |
 
 - **Six rows part on the state §263.3 names**, one after its tick: 865 for the `gather` lost on 864, 711 and 1,191 for the purse on 710 and 1,190, and
-  9,703 for the `patrol` at the end on 9,702. The frames agree; no value is read here.
-- **Rows 2050 and 2051, "none known", part on `units` alone** and agree on it on no later state; the other eleven lines are whole to the close and to 24,000.
+  9,703 for the `patrol` at the end on 9,702. The frames agree; the values, for six rows, are in the sections of run2980 to run2985.
+- **Rows 2050 and 2051, "none known", part on `units` alone**, one unit of type 59 holding one `trade` more in ours, and agree on it on no later state; the other eleven lines are whole to the close and to 24,000.
 - **The window's five and the shift click's six others part nothing before that patrol**: rows 2054 and 2055 agree on all twelve lines to 9,702,
   each over the five from 1,170 or 4,170 on, `cheat_view_all` among them.
 - **The original enters each of the seven handlers on two rows**, a tick before the order's own: 63 of 83 (§214).
