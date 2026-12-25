@@ -1274,5 +1274,71 @@ class TheBatterysSuccessor(unittest.TestCase):
         self.assertIn('Parity held out, fortieth', err.getvalue())
 
 
+class AClosedBatteryLeavesTheKeptList(unittest.TestCase):
+    """The thirty-ninth closed at item 5603 and stood on the gate's kept list
+    until item 5629's booking: eight Huge games in every tier-1 gate of a
+    tranche, and `--check` answered 0 on each of its queues."""
+
+    setUp, tearDown, run_book = Bounds.setUp, Bounds.tearDown, Bounds.run_book
+    KEPT, CLOSED = 'TIER1_KEPT_HELD_OUT_MODULES = (\n', 'TIER1_CLOSED_HELD_OUT_PREFIXES = (\n'
+
+    def hold(self, whole, lists, taken=8, argv=('--check',)):
+        """One battery in a module of its own, `whole` of `taken` rows whole."""
+        held = batteries(0).replace('    &SECOND,\n', '    &SECOND,\n    &super::held_ninetieth::NINETIETH,\n')
+        held = held.replace('[&str; 3] = ["first", "second", "third"]', '[&str; 3] = ["first", "second", "ninetieth"]')
+        rows = [score(k < whole) for k in range(taken)] + ['None,'] * (8 - taken)
+        (self.tree / book.HELD_OUT_RS).write_text(held)
+        (self.tree / book.HELD_OUT_RS).with_name('held_ninetieth.rs').write_text('\n'.join([
+            'pub(crate) const SCORES: [Option<FirstScore>; 8] = [', *rows, '];',
+            'pub(crate) const NINETIETH: Battery = Battery { label: "n", scores: &SCORES, line: L };']))
+        gate = (book.ROOT / book.GATE_PY).read_text()
+        for head, entry in ((self.KEPT, "    'held_ninetieth',  # open\n"),
+                            (self.CLOSED, "    'diff::held_ninetieth::tests::',\n"),
+                            ('TIER1_KEPT_CLOSED = (\n', "    'held_ninetieth',\n")):
+            if head in lists:
+                self.assertEqual(gate.count(head), 1)
+                gate = gate.replace(head, head + entry)
+        (self.tree / book.GATE_PY).write_text(gate)
+        self.queue.write_text(self.base)
+        return self.run_book(*argv)
+
+    def test_a_closed_battery_still_kept_or_not_closed_is_refused(self):
+        for lists in ((self.KEPT,), (), (self.KEPT, self.CLOSED)):
+            code, said = self.hold(8, lists)
+            self.assertEqual(code, 2, said)
+            for part in ('NINETIETH', '8 of 8', 'TIER1_CLOSED_HELD_OUT_PREFIXES', 'diff::held_ninetieth::tests::',
+                         'TIER1_KEPT_HELD_OUT_MODULES', book.GATE_PY):
+                self.assertIn(part, said)
+
+    def test_a_moved_an_open_or_an_untaken_battery_owes_nothing(self):
+        for whole, taken, lists in ((8, 8, (self.CLOSED,)), (7, 8, (self.KEPT,)), (7, 7, (self.KEPT,)),
+                                    (8, 8, (self.KEPT, 'TIER1_KEPT_CLOSED = (\n'))):
+            code, said = self.hold(whole, lists, taken)
+            self.assertEqual(code, 0, said)
+            self.assertNotIn('NINETIETH', said)
+
+    def test_a_booking_prints_it_and_is_written(self):
+        code, said = self.hold(8, (self.KEPT,), argv=('4723',))
+        self.assertEqual(code, 0, said)
+        self.assertIn('diff::held_ninetieth::tests::', said)
+
+    def test_a_list_it_cannot_read_refuses(self):
+        gate = self.tree / book.GATE_PY
+        gate.write_text(gate.read_text().replace(self.KEPT, 'TIER1_GONE = (\n'))
+        code, said = self.run_book('--check')
+        self.assertEqual(code, 2, said)
+        self.assertIn('cannot read TIER1_KEPT_HELD_OUT_MODULES', said)
+
+    def test_the_twenty_eighth_is_kept_closed_by_name(self):
+        self.assertEqual(book.kept_closed(book.Tree()), [])
+
+    @unittest.skipUnless(git_has('9d5f6e183') and git_has('101ac20f4'), 'the history is not in this clone')
+    def test_the_thirty_ninth_was_owed_from_5603_to_5629(self):
+        said = book.kept_closed(book.Tree(rev='9d5f6e183'))
+        self.assertEqual(len(said), 1, said)
+        self.assertIn('THIRTY_NINTH', said[0])
+        self.assertEqual(book.kept_closed(book.Tree(rev='101ac20f4')), [])
+
+
 if __name__ == '__main__':
     unittest.main()

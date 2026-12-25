@@ -143,15 +143,19 @@ GREEN_LOG = (RELEASE_LOG.partition('failures:')[0].replace(' ... FAILED', ' ... 
 WORD = ['the_gate_has_a_bounded_test_width']
 
 
-def git_fixture(commits=(), theirs=(), ours=(), theirs_diff=None, conflicts=None, shows=None):
+def git_fixture(commits=(), theirs=(), ours=(), theirs_diff=None, conflicts=None, shows=None, heads=()):
     """A `git` runner for the gate's own reads (`branch_paths`,
     `base_moved`), so no case reads the real tree. Item 3366: 3360's lane
     gate refused for a moved base, and seven of these cases failed above
     the refusal because they read the tree the gate ran in. `theirs_diff`
     (Loop 3694) is the base side's `-U0` hunk text by path; `conflicts`
     (item 4598) the paths `git merge-tree` names conflicted; `shows` a file's
-    text by `<rev>:<path>`."""
+    text by `<rev>:<path>`; `heads` what HEAD reads each time it is asked,
+    the last one from then on."""
+    heads = list(heads) or ['9a7edbeef']
     def run(args, **kwargs):
+        if args[:2] == ['git', 'rev-parse']:
+            return SimpleNamespace(stdout=(heads.pop(0) if len(heads) > 1 else heads[0]) + '\n', returncode=0)
         if args[:2] == ['git', 'merge-tree']:
             if conflicts is None:
                 raise AssertionError(f'the gate ran an unexpected git: {args}')
@@ -1504,6 +1508,45 @@ garbage
             self.assertIn('Base moved: 2 commit(s)', said)
             self.assertIn('Gate steps: 7 of 7 ran', said)
             self.assertIn('battery.rs', str(refused.exception))
+
+    def test_a_lane_gate_names_the_tree_it_ran_on_beside_the_base_s_commits(self):
+        # The pass of 2026-12-24: two lanes of the tranche read the SHA on
+        # `Base moved:`, the base's new tip, as the tree they had gated. The
+        # gate prints its own HEAD beside that line, says when HEAD moved
+        # while it ran, and `Base moved:` says its commits were not gated.
+        commits = ['c2729a5 Book 3337', '4a8c010 Book 3338']
+        for overlap in ([], ['docs/PARKED.md'], ['crates/rondata/src/diff/battery.rs']):
+            self.assertIn('c2729a5..4a8c010, NOT in the tree this gate read)',
+                          gate.base_line('worktree-replan-pdb', commits, overlap))
+        self.assertIn('NOT in the tree', gate.base_line('worktree-replan-pdb', ['c2729a5 x'], ['docs/AI.md'],
+                                                        row_lists=['docs/AI.md']))
+        def said(heads):
+            with tempfile.TemporaryDirectory() as tmp:
+                path=Path(tmp);(path/'Data').mkdir();(path/'Data/rules.xml').touch()
+                _, run = self.lane_run(RELEASE_LOG)
+                with patch('builtins.print') as printed:
+                    gate.gate(path, report_dir=path/'report', run=run, lane=True, tests=WORD,
+                              git=git_fixture(commits=commits, theirs=['docs/QUEUE.md'],
+                                              ours=['crates/sim/src/city.rs'], heads=heads))
+                policy = json.loads((path/'report'/'gate-policy.json').read_text())
+                self.assertEqual(policy['lane']['head'], heads[0])
+            lines = [str(c.args[0]) for c in printed.call_args_list if c.args]
+            at = next(i for i, line in enumerate(lines) if line.startswith('Base moved:'))
+            self.assertTrue(lines[at + 1].startswith('Gated tree:'), lines[at:])
+            return lines[at + 1]
+        line = said(['0urs1'])
+        self.assertIn('Gated tree: 0urs1,', line)
+        self.assertNotIn('moved', line)
+        self.assertNotIn('4a8c010', line)
+        line = said(['0urs1', '0urs2'])
+        self.assertIn('Gated tree: 0urs1,', line)
+        self.assertIn('HEAD moved during the gate, to 0urs2', line)
+        # A HEAD git cannot read is said, never guessed.
+        def broken(args, **kwargs):
+            raise subprocess.CalledProcessError(128, args)
+        self.assertIsNone(gate.head_now(run=broken))
+        self.assertIn('could not be read', gate.gated_line(None, None))
+        self.assertIn('could not be read', gate.gated_line('0urs1', None))
 
     def test_every_test_that_reads_the_handoff_is_one_of_the_commander_s_lines(self):
         # The other direction (the nineteenth pass): a handoff guard added
