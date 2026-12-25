@@ -38,8 +38,8 @@
 //! - `Error::report` returning non-zero (`int3`), the message strings and the sound: stubbed, not
 //!   recorded; the answer is held at 0.
 //!
-//! **The crate does not model** (a `SEAM` of [`SimAttack`]): the scenario ignore list, building
-//! groups (`+0x49`), the console's refusals, mana and the strafe retarget, a spy type.
+//! **The crate does not model** (a `SEAM` of [`SimAttack`]): the scenario ignore list, the
+//! console's refusals, mana and the strafe retarget, a spy type.
 
 use crate::Sim;
 use crate::combat::Obj;
@@ -506,15 +506,18 @@ const fn queue_pos(q: i32) -> QueuePos {
     }
 }
 
-/// This crate's [`AttackView`]: `h` is a unit index, the target an
-/// [`Obj`]. Where the crate models less than the original: no scenario
-/// ignore-orders list, no building groups (`+0x49`), no console (no
+/// This crate's [`AttackView`]: `h` is a unit index, or in a group of
+/// buildings (`+0x49`) a building's, the target an [`Obj`]. Where the
+/// crate models less than the original: no scenario ignore-orders list, no
+/// console (no
 /// refusal is heard), no mana (a strafing plane is skipped like any plane),
 /// no spy type (`ignore & 1` matches nothing), and the target's slot `+0x10`
 /// (a refusal's condition) answers false.
 pub(crate) struct SimAttack<'a> {
     pub(crate) sim: &'a mut Sim,
     pub(crate) g: &'a Group,
+    /// The members of a group of buildings (`+0x49`); empty for units.
+    pub(crate) builds: &'a [usize],
     pub(crate) target: Obj,
     pub(crate) insert: Option<crate::groups::group::Insert>,
 }
@@ -530,7 +533,8 @@ impl SimAttack<'_> {
 
 impl AttackHead for SimAttack<'_> {
     fn is_on_map(&mut self) -> bool {
-        self.sim.group_is_on_map(self.g)
+        // `GroupData::is_on_map@0070c450` answers 1 for buildings.
+        !self.builds.is_empty() || self.sim.group_is_on_map(self.g)
     }
     fn ignore_orders_on(&self) -> bool {
         false
@@ -546,7 +550,11 @@ impl AttackHead for SimAttack<'_> {
         self.g.who
     }
     fn count(&self) -> i32 {
-        self.g.list.len() as i32
+        if self.builds.is_empty() {
+            self.g.list.len() as i32
+        } else {
+            self.builds.len() as i32
+        }
     }
     fn refresh(&mut self) {}
 }
@@ -556,10 +564,14 @@ impl AttackView for SimAttack<'_> {
     type O = Option<usize>;
 
     fn building_group(&self) -> bool {
-        false
+        !self.builds.is_empty()
     }
     fn member(&self, i: i32) -> usize {
-        self.g.list[i as usize]
+        if self.builds.is_empty() {
+            self.g.list[i as usize]
+        } else {
+            self.builds[i as usize]
+        }
     }
     fn h_of(&self, x: i32) -> usize {
         usize::try_from(x).unwrap_or(0)
@@ -589,10 +601,14 @@ impl AttackView for SimAttack<'_> {
     fn order_list_clear(&mut self) {}
     fn nest(&mut self, _down: bool) {}
     fn obj_is_build(&mut self, _h: usize) -> bool {
-        false
+        !self.builds.is_empty()
     }
     fn report_not_build(&mut self) {}
-    fn mark_build(&mut self, _h: usize, _whom: i32, _wwho: i32) {}
+    /// Nobody is filtered (item 5653, `docs/GROUPS.md` §10.1): not by the
+    /// member's `attack`, the range, the treaty or the queue.
+    fn mark_build(&mut self, h: usize, _whom: i32, _wwho: i32) {
+        self.sim.order_building_attack(h, self.target);
+    }
     fn build_in_range(&mut self, _h: usize, _whom: i32, _wwho: i32) -> bool {
         true
     }

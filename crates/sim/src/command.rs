@@ -189,6 +189,17 @@ impl Command<'_> {
             .group_action_attack(g, target, mandatory, queue, ignore)
     }
 
+    /// [`Sim::group_action_attack_buildings`] (`groups/group/actions.rs`).
+    pub fn group_action_attack_buildings(
+        &mut self,
+        who: crate::world::Player,
+        buildings: &[usize],
+        target: Obj,
+    ) {
+        self.sim
+            .group_action_attack_buildings(who, buildings, target)
+    }
+
     /// [`Sim::group_action_siege_attack`] (`groups/group/actions.rs`).
     pub fn group_action_siege_attack(&mut self, g: &Group, target: Obj, queue: QueuePos) {
         self.sim.group_action_siege_attack(g, target, queue)

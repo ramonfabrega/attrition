@@ -841,19 +841,13 @@ fn cases(s: &Stage) -> Vec<Case> {
 /// files alone, and `leader_options` is built in `rondata::prefs`. The 53rd
 /// is item 5569's `siege_attack`, the 54th and 55th item 5592's `chat_set`
 /// and `ping`. `attack` left the count at item 5647, whose right press gives
-/// a city's: a unit's acts, and a building's does not yet.
-const EFFECTS: (usize, usize) = (49, 55);
+/// a city's, and is back since item 5653 marks one.
+const EFFECTS: (usize, usize) = (50, 55);
 
 /// **The cases that act on nothing, each with what it lacks**, the reason
 /// as `Applied` gives it, or `""` for one the pump calls answered and the
 /// simulation drops.
-const DROPPED: [(&str, &str); 6] = [
-    // `Group::action_attack@00712490` marks each building of the group with
-    // its target; `rondata::input::group_attack` lists units alone.
-    (
-        "attack, a city",
-        "the selection acted on nothing in the simulation",
-    ),
+const DROPPED: [(&str, &str); 5] = [
     // It moves an allied computer's army that asked for help, and the stage
     // holds none: `leaders::taunt::tests` has the thirteen rows that act.
     ("ping", ""),

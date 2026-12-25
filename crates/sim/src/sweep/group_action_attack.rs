@@ -241,6 +241,7 @@ fn the_emulated_original_agrees_on_every_row() {
                 fn mark_build(&mut self, h: i32, whom: i32, wwho: i32) {
                     let d = self.slot_ac(Self::o(h));
                     let f = rd16(&self.p[d], 0x60) | 4;
+                    // port: SimAttack::mark_build: +0x60 +0x7c +0x81
                     wr16(&mut self.p[d], 0x60, f);
                     wr16(&mut self.p[d], 0x7c, whom);
                     self.p[d][0x81] = wwho as u8;

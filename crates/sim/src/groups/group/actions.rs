@@ -2392,6 +2392,7 @@ impl Sim {
         let mut v = crate::groups::attack_view::SimAttack {
             sim: self,
             g,
+            builds: &[],
             target,
             insert: None,
         };
@@ -2403,5 +2404,32 @@ impl Sim {
             q,
             ignore,
         );
+    }
+
+    /// [`Self::group_action_attack`] on the group of buildings just pushed
+    /// ([`Self::push_command_buildings`]; item 5653, `docs/GROUPS.md`
+    /// §10.1): every one takes the mark `Build::do_attack@006228f0` reads.
+    /// `mandatory`, `queued` and `ignore` are behind the arm, so no caller
+    /// states them. The target is asked its open slot alone
+    /// (`CommandPackage::process_attack@00949c30:53`, `+8 & 1`).
+    pub fn group_action_attack_buildings(
+        &mut self,
+        who: crate::Player,
+        buildings: &[usize],
+        target: Obj,
+    ) {
+        if !self.slot_live(target) {
+            return;
+        }
+        let (whom, wwho) = crate::groups::attack_view::obj_key(self, target);
+        let mut v = crate::groups::attack_view::SimAttack {
+            sim: self,
+            g: &Group::stack(who),
+            builds: buildings,
+            target,
+            insert: None,
+        };
+        let q = crate::groups::attack_view::QUEUE_NEW;
+        crate::groups::attack_view::action_attack_steps(&mut v, whom, wwho, 1, q, 0);
     }
 }

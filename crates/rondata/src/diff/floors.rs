@@ -583,10 +583,12 @@ pub const MAPGEN: Mapgen = Mapgen {
 // seats the crate's own leaders and reads their `ally_mask` (`docs/LEADERS.md` §10.2).
 // Item 5646: `sweep-lines` 17,778 -> 17,797 (+19), a named rise: `sweep/city_get_empty_trade_routes.rs`
 // compares the value, a city asked of itself too, and not only free or taken (`docs/RECGAME.md` §262).
+// Item 5653: `sweep-lines` 17,797 -> 17,799 (+2), a named rise: the port's function named beside the mark
+// each of `action_attack`'s two sweeps writes (`docs/GROUPS.md` §10.1).
 pub const STRUCTURE: [(&str, u64); 6] = [
     ("flat", 12),
     ("test-tails", 0),
-    ("sweep-lines", 17_797),
+    ("sweep-lines", 17_799),
     ("names", 15),
     ("fields", 22),
     ("largest", 3_757),
