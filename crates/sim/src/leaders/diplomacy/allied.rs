@@ -17,9 +17,11 @@ impl Sim {
     /// war on `t` is wanted at difficulty 4 and up against a human, or when
     /// that leader's team scores under mine (`get_team_score`) and `t` scores
     /// under me (`+0x18`). Then `6bdb8f`: at difficulty 2 and under it is
-    /// never wanted of a human. SEAM: team style 7's team-8 seats enter it too.
+    /// never wanted of a human, which a team-8 `me` passes over. Under team
+    /// style 7 a team-8 leader on either side enters it too
+    /// (`6bd4d8`–`6bd57e`, item 5641).
     pub(super) fn ally_wants_war(&self, me: usize, t: usize) -> bool {
-        if !matches!(self.ai.lobby.team_style, 0 | 8 | 11) {
+        if !self.may_treat(me, t) {
             return false;
         }
         let players = self.territory.players.len().min(8);
@@ -32,7 +34,7 @@ impl Sim {
         let (mp, tp) = (me as crate::Player, t as crate::Player);
         let under = self.team_score(k as crate::Player) < self.team_score(mp)
             && self.leader_score(tp).score < self.leader_score(mp).score;
-        (diff > 3 && human || under) && !(diff < 3 && human)
+        (diff > 3 && human || under) && (self.is_neutral(me) || !(diff < 3 && human))
     }
 
     /// **The top scorer** (`6bd94d`–`6bd98a`, `6bdbbd`), from difficulty 2:

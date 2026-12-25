@@ -574,14 +574,14 @@ impl Sim {
     /// **`LeaderData::is_tribute_period@006d5b90(me, p)`**: whether `me`
     /// holds a fresh tribute from `p` or `p`'s side. Over the slots `i` in
     /// play but `me`, the first that qualifies — `i == p`, or `i` allied
-    /// with `p` both ways — decides on `me.tribute_stamp[i]`: 0 answers no,
+    /// with `p` both ways, neither on team 8 under team style 7 (`:24`–`:30`,
+    /// item 5641) — decides on `me.tribute_stamp[i]`: 0 answers no,
     /// younger than 3000 frames answers yes, an older stamp lets the walk
     /// go on.
     ///
     /// SEAM: at frame 0 the original qualifies `i` by an equal lobby team
     /// in 0..3 rather than the alliance; every stamp is 0 at frame 0, so
-    /// the answer is no either way. Team style 7's skip of a
-    /// team-8 leader is not carried (item 5641's).
+    /// the answer is no either way.
     pub fn is_tribute_period(&self, me: Player, p: Player) -> bool {
         let (m, x) = (me as usize, p as usize);
         let Some(stamps) = self.leaders.tribute.get(m).map(|t| t.tribute_stamp) else {
@@ -595,7 +595,7 @@ impl Sim {
             if i == m {
                 continue;
             }
-            if i == x || self.is_ally(i as Player, p) {
+            if i == x || self.is_team(i, x, false) {
                 if stamp == 0 {
                     return false;
                 }

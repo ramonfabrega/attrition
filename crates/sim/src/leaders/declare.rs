@@ -138,9 +138,10 @@ impl Sim {
     ///
     /// 7. **The allies' tail** (`006dadb5`), after the set: for each other
     ///    seated leader `i`, a defeated one too (`leader_flags & 1`, item
-    ///    5548), in slot order, allied to exactly one of the two
-    ///    (`LeaderData::is_team(i, ·, 0)`, which past frame 0 is
-    ///    `is_ally`), when `level` is below `i`'s own `diplos` toward the
+    ///    5548), in slot order, a teammate of exactly one of the two
+    ///    ([`Sim::is_team`]`(i, ·, 0)`: past frame 0 an ally, and under team
+    ///    style 7 never a team-8 leader's or a team-8 leader; the ledger's
+    ///    A-23, item 5641), when `level` is below `i`'s own `diplos` toward the
     ///    other one, `Leader::ally_diplo@006d0120(i, other, level)`: a
     ///    [`Sim::set_diplo`] and the console's message. So an ally is pulled
     ///    into its partner's war at every team style (item 4331: run1646's
@@ -210,7 +211,7 @@ impl Sim {
                 continue;
             }
             let ip = i as Player;
-            let other = match (self.is_ally(ip, me), self.is_ally(ip, t)) {
+            let other = match (self.is_team(i, m, false), self.is_team(i, x, false)) {
                 (false, true) => m,
                 (true, false) => x,
                 _ => continue,
