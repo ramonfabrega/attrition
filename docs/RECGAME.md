@@ -17455,8 +17455,8 @@ Every other line is now whole to 24,000. `units` and `guys` hold 23,970 of
 24,001 states. run2837's window, 20,873 to 21,130, agrees on all four of
 its lines.
 
-**Not established**: what parts on 21,876. `is_neutral` (team style 7) is
-the same `SEAM` as the timed arm's. The message and the sound are the
+**Not established**: ~~what parts on 21,876~~ (§206). ~~`is_neutral` (team style 7) is
+the same `SEAM` as the timed arm's.~~ Built since item 5641 (§261). The message and the sound are the
 console's, and carry no state. Which side of a pair declares when one is defeated
 (item 5481's parked 5481a): a defeated slot below its rival now declares
 and runs `armies_diplo_change` on its own armies, untested.
