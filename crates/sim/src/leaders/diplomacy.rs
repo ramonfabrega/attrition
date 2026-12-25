@@ -387,7 +387,10 @@ impl Sim {
         // which only a self-target would count: no caller sends one.
         let weak_divisor = self.leaders.declare[me].dow[me].max(1);
         weak /= weak_divisor;
-        // Somebody at war with the target whose `weak` against it is 0.
+        // Somebody at war with the target whose `weak` against it is 0. I am
+        // asked too, and my word is this pass's: `6bcf27` stores it ahead of
+        // the walk's read at `6bcf64` (item 5567, `docs/RECGAME.md` §221).
+        self.ai.ai[me].weak[t] = weak;
         let someone_unafraid = (0..players).any(|l| {
             !self.leaders.defeated[l]
                 && l != t
