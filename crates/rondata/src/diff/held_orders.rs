@@ -144,6 +144,8 @@ pub(super) struct Effect {
     /// The arms its packages enter ([`arm`]), each with its count, in the
     /// order they are first entered.
     pub(super) arms: Vec<(&'static str, usize)>,
+    /// The frame each of [`Self::arms`] is first entered on, in its order.
+    pub(super) firsts: Vec<i32>,
     /// The packages of this kind the stream delivered nothing of.
     pub(super) skipped: usize,
     /// The frames of the `siege_attack`s whose group holds an MLRS
@@ -495,6 +497,7 @@ pub(super) fn effects(
                     parted: None,
                     lasting: Vec::new(),
                     arms: Vec::new(),
+                    firsts: Vec::new(),
                     skipped: 0,
                     mlrs: Vec::new(),
                 });
@@ -541,7 +544,10 @@ pub(super) fn effects(
             let e = out.iter_mut().find(|e| e.kind == kind).expect("a twin");
             match e.arms.iter_mut().find(|a| a.0 == at) {
                 Some(a) => a.1 += 1,
-                None => e.arms.push((at, 1)),
+                None => {
+                    e.arms.push((at, 1));
+                    e.firsts.push(frame);
+                }
             }
         }
         for ((name, _), n) in &done.skipped {
