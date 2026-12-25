@@ -5826,6 +5826,87 @@ fn a_strike_on_a_mixed_group_sends_the_rest_to_attack() {
     assert!(!s.units[p].orders.is_empty(), "the plane takes its strike");
 }
 
+/// **A flight writes the group's `form` -1** (item 5574, `docs/RECGAME.md`
+/// §228; `Group::action_flight@006fb260:180`), run on a packet at 3 and at
+/// 0: a strike of planes alone and a flight home, which has passed its
+/// gates. A flight home to a building that takes no plane leaves it.
+#[test]
+fn a_strike_of_planes_alone_clears_the_form() {
+    for form in [3, 0] {
+        let mut s = sim();
+        let (base, target) = airbase_and_target(&mut s);
+        let barn = s.add_building(0, Pos::new(9000, 9000), 0);
+        let pt = flier(&mut s, false);
+        let us = [11616, 11700].map(|x| spawn(&mut s, 0, pt, Pos::new(x, 13920)));
+        let mut g = group_of(0, &us);
+        assert!(s.push_group(&mut g, true));
+        for (to, kind, want) in [
+            (target, Flight::Strike, -1),
+            (base, Flight::Home, -1),
+            (barn, Flight::Home, form),
+        ] {
+            s.gstate_mut(&g).unwrap().form = form;
+            s.group_action_flight(&g, Obj::Building(to), kind);
+            assert_eq!(s.gstate(&g).unwrap().form, want, "{kind:?} on {to}");
+        }
+    }
+}
+
+/// **A strike with a walker in it keeps the group's `form`**, and its two
+/// halves carry the group's `id` and `facing` (item 5574; the split stands
+/// ahead of the write). Seen on a city at zero health, where the walkers'
+/// `action_attack` is a march: each takes a group's move under the pool
+/// group's id with a stack copy's `order_num`, 0. The copy's `facing` is
+/// written back: the group's own, or 0 where a walker inside a building
+/// split the march and cleared the copy.
+#[test]
+fn a_mixed_strike_keeps_the_form_and_its_halves_carry_the_id() {
+    for within in [false, true] {
+        let mut s = sim();
+        let (base, _) = airbase_and_target(&mut s);
+        let village = s.add_build_type(crate::cities::build::BuildType {
+            ident: crate::cities::build::Ident::Village,
+            ..crate::cities::build::BuildType::default()
+        });
+        let city = s.add_building(1, Pos::new(21120, 16512), 0);
+        let bd = &mut s.buildings[city];
+        (bd.ty, bd.active) = (Some(village), true);
+        (bd.hits, bd.damage) = (100, 100);
+        bd.combat = Some(combat::Profile::default());
+        bd.sync_health();
+        assert!(s.capture_eligible(city));
+        let (pt, ft) = (flier(&mut s, false), fighter(&mut s));
+        let plane = spawn(&mut s, 0, pt, Pos::new(11616, 13920));
+        let walkers = [14400, 14544].map(|x| spawn(&mut s, 0, ft, Pos::new(x, 16000)));
+        if within {
+            s.units[walkers[1]].inside = Some(base);
+            s.units[walkers[1]].on_map = false;
+        }
+        let mut g = group_of(0, &[walkers[0], plane, walkers[1]]);
+        assert!(s.push_group(&mut g, true));
+        let st = s.gstate_mut(&g).unwrap();
+        (st.form, st.order_num, st.facing) = (3, 7, true);
+        s.group_action_flight(&g, Obj::Building(city), Flight::Strike);
+        let st = s.gstate(&g).unwrap();
+        assert_eq!((st.form, st.order_num, st.facing), (3, 7, !within));
+        if within {
+            continue;
+        }
+        let id = group_move_id(s.group_id(&g), s.frame, 0);
+        for w in walkers {
+            let ids: Vec<_> = s.units[w]
+                .orders
+                .iter()
+                .filter_map(|o| match o.body {
+                    Body::Move(ref m) => m.group.map(|gm| gm.id),
+                    _ => None,
+                })
+                .collect();
+            assert_eq!(ids, [id], "{w}: a group's move: {:?}", s.units[w].orders);
+        }
+    }
+}
+
 /// **A building push normalizes `last_group`'s slot** (item 4222):
 /// `Groups::push_group`'s `Group::equals_group@00708000` normalizes the last
 /// pushed slot before it compares, for a group of buildings as for one of
@@ -8025,5 +8106,46 @@ fn a_person_s_guard_lays_out_the_units_already_guarding_the_target() {
         }
         assert_eq!(spot(&s, away), Some((other, 7, 9)), "another's guard");
         assert_eq!(spot(&s, ship), Some((w, 7, 9)), "the ship's");
+    }
+}
+
+/// **The sweep filters neither a siege unit nor one off the map** (item
+/// 5574, `docs/RECGAME.md` §228; `Group::action_guard@006fcd30`, run on a
+/// packet): both are laid out again by a guard that asks for no siege. The
+/// members' own loop takes neither.
+#[test]
+fn a_person_s_guard_sweeps_a_siege_unit_and_one_off_the_map() {
+    for aboard in [false, true] {
+        let mut s = sim();
+        s.cities.nation[1].human = true;
+        let foot = fighter(&mut s);
+        let siege = {
+            let mut t = s.tables.unit_types[foot].clone();
+            t.combat.siege = true;
+            s.add_unit_type(t)
+        };
+        let old = spawn(
+            &mut s,
+            1,
+            if aboard { foot } else { siege },
+            Pos::new(0x1000, 0x1000),
+        );
+        let w = spawn(&mut s, 1, foot, Pos::new(0x1100, 0x1000));
+        let a = spawn(&mut s, 1, foot, Pos::new(0x1400, 0x1000));
+        s.units[old].on_map = !aboard;
+        let spot = |s: &Sim, u: usize| {
+            s.units[u].orders.iter().find_map(|o| match o.body {
+                Body::Guard(g) => Some((g.dx, g.dy)),
+                _ => None,
+            })
+        };
+        // A member: filtered, so it takes no guard at all.
+        s.group_action_guard(&group_of(1, &[old, a]), w, QueuePos::New, true);
+        assert_eq!(spot(&s, old), None, "a member");
+        assert!(spot(&s, a).is_some());
+        // Not a member and guarding already: swept.
+        s.add_guard_order(old, w, 7, 9, QueuePos::New);
+        s.group_action_guard(&group_of(1, &[a]), w, QueuePos::New, true);
+        assert_ne!(spot(&s, old), Some((7, 9)), "swept and laid out again");
     }
 }

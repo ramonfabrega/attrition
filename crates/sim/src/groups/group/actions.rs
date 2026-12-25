@@ -1893,14 +1893,7 @@ impl Sim {
     /// SEAMS: the empty-tank feedback is the interface's alone; the
     /// scenario's `ignore_orders` filter.
     pub fn group_action_air_patrol(&mut self, g: &Group, to: Pos, queue: QueuePos) {
-        let part = || Group {
-            scratch: Some(Scratch {
-                id: self.group_id(g),
-                facing: self.group_facing(g),
-            }),
-            ..Group::stack(g.who)
-        };
-        let (mut planes, mut rest) = (part(), part());
+        let (mut planes, mut rest) = (self.split_half(g), self.split_half(g));
         for &m in &g.list {
             if self.units[m].open() {
                 let to = if self.is_plane(m) {
@@ -1913,8 +1906,7 @@ impl Sim {
         }
         if !rest.list.is_empty() {
             self.group_action_air_patrol(&planes, to, queue);
-            let cleared = self.group_is_on_map(&rest) && self.split_move_group(&rest, to).is_some();
-            let facing = !cleared && self.group_facing(&rest);
+            let facing = !self.move_clears(&rest, to) && self.group_facing(&rest);
             let kind = MoveKind::MoveTo;
             self.group_action_move_to(&rest, to, queue, false, Angle(0), kind, false);
             if let Some(st) = self.gstate_mut(g) {
@@ -1955,6 +1947,26 @@ impl Sim {
                 self.add_air_patrol_order(m, to, home, true);
             }
         }
+    }
+
+    /// An empty group on the stack that carries `g`'s `id` and `facing`: one
+    /// half of the splits of [`Self::group_action_air_patrol`] and
+    /// [`Self::group_action_flight`], and of no other. A siege attack's and
+    /// a guard's stack groups carry an `id` of -1.
+    fn split_half(&self, g: &Group) -> Group {
+        Group {
+            scratch: Some(Scratch {
+                id: self.group_id(g),
+                facing: self.group_facing(g),
+            }),
+            ..Group::stack(g.who)
+        }
+    }
+
+    /// A move of the stack group `g` to `to` splits it again and clears the
+    /// copy, its `facing` with it (item 5559).
+    fn move_clears(&self, g: &Group, to: Pos) -> bool {
+        self.group_is_on_map(g) && self.split_move_group(g, to).is_some()
     }
 
     /// **`GroupData::is_in_air_range(o, whom)@0070b6b0`** (item 3911,
@@ -2243,7 +2255,12 @@ impl Sim {
     /// **A strike on a mixed group splits first**: the planes are flown by
     /// this call on a group of their own, and the rest take
     /// `action_attack(o, whom, mandatory 1, QUEUE_NEW)` (item 3991,
-    /// `docs/GOLDEN.md` §184). **A flight home asks `can_carry` of each
+    /// `docs/GOLDEN.md` §184). Both halves carry the group's `id` and
+    /// `facing`, and the `facing` the walkers' call leaves is written back.
+    /// **The group's `form` goes to -1 behind the split** (`:180`): a strike
+    /// of planes alone and a flight home past its gates clear it, and a
+    /// strike with a walker in it keeps it (item 5574, `docs/RECGAME.md`
+    /// §228). **A flight home asks `can_carry` of each
     /// member**, which counts the base's homed planes in the air too.
     ///
     /// SEAMs, none reached by run223: the `NUCLEARMISSILE` arm, the missile arm of each gate, the empty-tank
@@ -2284,8 +2301,7 @@ impl Sim {
         // the rest to `action_attack(o, whom, 1, QUEUE_NEW, 0)` — or
         // `action_guard` on an ally's target — and returns.
         if kind == Flight::Strike {
-            let mut air = Group::stack(g.who);
-            let mut rest = Group::stack(g.who);
+            let (mut air, mut rest) = (self.split_half(g), self.split_half(g));
             for &u in &g.list {
                 // `:133`-`:136`, vslot `+8` (item 5431, A-12).
                 if !self.units[u].open() {
@@ -2300,6 +2316,7 @@ impl Sim {
             if !rest.list.is_empty() {
                 self.group_action_flight(&air, target, Flight::Strike);
                 let whom = self.owner_of(target);
+                let mut cleared = false;
                 if whom < crate::world::PLAYER_SLOTS && self.is_ally(g.who, whom) {
                     // SEAM: `action_guard` on an ally's building, which
                     // this crate's guard does not take.
@@ -2307,10 +2324,20 @@ impl Sim {
                         self.group_action_guard(&rest, t, QueuePos::New, false);
                     }
                 } else {
+                    // The attack marches on a city at zero health alone.
+                    cleared = matches!(target, Obj::Building(b) if self.capture_eligible(b))
+                        && self.move_clears(&rest, self.pos_of(target));
                     self.group_action_attack(&rest, target, true, QueuePos::New, 0);
+                }
+                let facing = !cleared && self.group_facing(&rest);
+                if let Some(st) = self.gstate_mut(g) {
+                    st.facing = facing;
                 }
                 return;
             }
+        }
+        if let Some(st) = self.gstate_mut(g) {
+            st.form = -1;
         }
         let point = self.pos_of(target);
         for &u in &g.list {
