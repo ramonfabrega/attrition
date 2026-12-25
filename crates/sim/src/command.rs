@@ -355,6 +355,16 @@ impl Command<'_> {
         self.sim.process_cheat_ai_toggle()
     }
 
+    /// [`Sim::process_cheat_increase_buckets`] (`tech/gain.rs`).
+    pub fn process_cheat_increase_buckets(&mut self, who: Player) {
+        self.sim.process_cheat_increase_buckets(who)
+    }
+
+    /// [`Sim::process_cheat_zero_buckets`] (`tech/gain.rs`).
+    pub fn process_cheat_zero_buckets(&mut self, who: Player) {
+        self.sim.process_cheat_zero_buckets(who)
+    }
+
     /// [`Sim::process_rename_city`] (`cities/rename.rs`).
     pub fn process_rename_city(&mut self, who: Player, o: i16, name: &str) -> bool {
         self.sim.process_rename_city(who, o, name)

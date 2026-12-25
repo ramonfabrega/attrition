@@ -483,26 +483,32 @@ pub(crate) const FORTY_SECOND_ARMS: [Arms; 8] = [
     &[
         ("patrol", &[("a patrol given", 18)]),
         ("form", &[("formed, the patrol kept", 18)]),
-        ("halt", &[("every order dropped", 18)]),
+        ("halt", &[("an order kept", 5), ("every order dropped", 13)]),
         ("alarm", &[("the bell", 5), ("the all-clear", 2)]),
         ("recall", &[("the rally cleared", 7)]),
         ("treaty", &[("asked", 10)]),
         ("demand_tribute", &[("offered", 10)]),
         ("clear_tributes", &[("the record cleared", 10)]),
         ("clear_all", &[("the record cleared", 10)]),
-        ("declare", &[("refused", 9)]),
+        ("declare", &[("war", 1), ("refused", 8)]),
         ("chat_set", &[("a status changed", 38)]),
-        ("eject_all", &[("the garrison sent out", 6)]),
-        ("stop_spell", &[("a cast stopped", 38)]),
-        ("cheat_increase_buckets", &[("the purse as it stood", 38)]),
-        ("cheat_zero_buckets", &[("the purse as it stood", 9)]),
+        (
+            "eject_all",
+            &[("the garrison sent out", 5), ("nobody inside", 1)],
+        ),
+        (
+            "stop_spell",
+            &[("a cast stopped", 13), ("no cast stopped", 25)],
+        ),
+        ("cheat_increase_buckets", &[("the purse changed", 38)]),
+        ("cheat_zero_buckets", &[("the purse changed", 9)]),
     ],
     // row 2053
     &[
-        ("patrol", &[("a patrol given", 18)]),
-        ("form", &[("formed, the patrol kept", 18)]),
+        ("patrol", &[("nobody ordered", 4), ("a patrol given", 14)]),
+        ("form", &[("formed", 4), ("formed, the patrol kept", 14)]),
         ("halt", &[("every order dropped", 18)]),
-        ("attack_ground", &[("the ground arm", 8)]),
+        ("attack_ground", &[("nobody ordered", 8)]),
         ("alarm", &[("the bell", 5), ("the all-clear", 2)]),
         ("recall", &[("the rally cleared", 7)]),
         ("treaty", &[("asked", 24)]),
@@ -516,13 +522,16 @@ pub(crate) const FORTY_SECOND_ARMS: [Arms; 8] = [
             "reject",
             &[("withdrawn, code 0", 7), ("refused, code 2", 7)],
         ),
-        ("declare", &[("refused", 9)]),
+        ("declare", &[("war", 3), ("refused", 6)]),
         ("chat_set", &[("a status changed", 38)]),
-        ("ping", &[("nobody sent", 5)]),
+        ("ping", &[("an ally's army sent", 5)]),
         ("eject_all", &[("the garrison sent out", 6)]),
-        ("stop_spell", &[("a cast stopped", 38)]),
-        ("cheat_increase_buckets", &[("the purse as it stood", 37)]),
-        ("cheat_zero_buckets", &[("the purse as it stood", 10)]),
+        (
+            "stop_spell",
+            &[("a cast stopped", 31), ("no cast stopped", 7)],
+        ),
+        ("cheat_increase_buckets", &[("the purse changed", 37)]),
+        ("cheat_zero_buckets", &[("the purse changed", 10)]),
     ],
     // row 2054
     &[
@@ -639,9 +648,11 @@ pub(crate) const FORTY_SECOND_MLRS: [&[i32]; 8] = [
 ];
 
 /// The packages our stream does not act on, by kind, a row: at the mint the
-/// seven it does not map (`docs/RECGAME.md` §263.2), whole. Item 5665: rows
+/// seven it did not map (`docs/RECGAME.md` §263.2), whole; the purse's two act
+/// since item 5664 (§266), and the five left are the window's. Item 5665: rows
 /// 2048's and 2049's, whose groups were read off a walk that lost the copies
-/// and hold nobody ours has left.
+/// and hold nobody ours has left; item 5664: rows 2052's and 2053's, the same
+/// off a walk that kept its purse.
 #[cfg(test)]
 const FORTY_SECOND_SKIPS: [&[(&str, usize)]; 8] = [
     // row 2048
@@ -662,10 +673,16 @@ const FORTY_SECOND_SKIPS: [&[(&str, usize)]; 8] = [
         ("follow at the head", 10),
         ("guard at the head", 2),
     ],
-    &[],                                                           // row 2050
-    &[],                                                           // row 2051
-    &[("cheat_increase_buckets", 38), ("cheat_zero_buckets", 9)],  // row 2052
-    &[("cheat_increase_buckets", 37), ("cheat_zero_buckets", 10)], // row 2053
+    &[],                  // row 2050
+    &[],                  // row 2051
+    &[("stop_spell", 2)], // row 2052
+    &[
+        ("patrol", 4),
+        ("form", 4),
+        ("halt", 3),
+        ("attack_ground", 4),
+        ("stop_spell", 1),
+    ], // row 2053
     &[
         ("speed_up", 38),
         ("speed_down", 38),
@@ -2149,7 +2166,14 @@ pub(crate) const FORTY_SECOND_SCORES: [Option<super::held_out::FirstScore>; 8] =
             ],
             over: None,
         },
-        moved: None,
+        // Item 5664: whole, 711 -> 14,881 -> no parting: the purse's cheats act
+        // (run2983), and To Arms on a Merchant leaves the group's form (run2988).
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run2977: row 2053
     Some(super::held_out::FirstScore {
@@ -2174,7 +2198,13 @@ pub(crate) const FORTY_SECOND_SCORES: [Option<super::held_out::FirstScore>; 8] =
             ],
             over: None,
         },
-        moved: None,
+        // Item 5664: whole, 1,191 -> no parting: the purse's cheats act (run2984).
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run2978: row 2054
     Some(super::held_out::FirstScore {
