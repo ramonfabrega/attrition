@@ -21615,6 +21615,16 @@ pub(crate) mod tests {
         window_agrees(forty_second, 3, "run2980/map-18", 11172, 11424);
     }
 
+    /// **Row 2048's Citizen is given its gather back behind the walk inserted
+    /// ahead of it** (item 5665, `docs/RECGAME.md` §267): on 865 slot 0's `0/1`
+    /// holds the walk and the gather at the capital, where ours held the walk
+    /// alone. Every line of run2982's ranges, 863 to 1,115.
+    #[test]
+    fn row_2048_s_citizen_is_given_its_gather_back_on_run2982_s_ranges() {
+        let forty_second = &super::super::held_forty_second::FORTY_SECOND;
+        window_agrees(forty_second, 0, "run2982/map-10", 863, 1115);
+    }
+
     /// **Row 2046's Statue of Liberty does the same** (item 5633): on tick
     /// 4,417 who 6 gains the Advanced Fighter and the Stealth Bomber, the
     /// Airbase's half of the arm's domain test. Every line
