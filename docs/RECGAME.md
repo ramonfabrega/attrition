@@ -20070,7 +20070,7 @@ Lobby `k` is row `LIMIT_ROW0 + k`, run `run2954 + k`, each reserved until a pass
 | row | gained | defeated | what it is |
 |---|---|---|---|
 | 2044 | slot 6 on 5,128; 7 on 8,053; 5 on 10,674; 3 on 21,214 | slot 4 on 5,128 | the gain itself: the gainer's side holds 4's capital |
-| 2046 | slot 6 on 2,767; 0 on 7,724; 1, 3, 4 and 7 on 10,230 | 5 on 3,700, 2 on 6,438, 1 on 10,377, 4 on 17,621, 7 on 22,801 | each a capital lost to a holder's side |
+| 2046 | slot 6 on 2,767; 0 on 7,724; 1, 2, 3, 4 and 7 on 10,230 (item 5633) | ~~5 on 3,700, 2 on 6,438, 1 on 10,377, 4 on 17,621, 7 on 22,801~~ 5 on 3,700, 4 on 17,106 (item 5633) | each a capital lost to a holder's side |
 | 2047 | slot 1 on 6,890 | 5, 6 and 7 on 6,891 | the wonder race won at once, on the tick after the gain |
 
 ### 248.3 What each row is expected to part on
@@ -20106,7 +20106,7 @@ On ours' walks at `DIFFICULTY` 3 to 5 still running at 22,500, the human held 1 
 | 2043 | 751 | ~~12,141~~ ~~12,587 (item 5630)~~ 15,373 (item 5631): slots 6 and 7 win by the wonder; the human among the losers |
 | 2044 | 748 | not over at 24,000; slot 4 defeated |
 | 2045 | 412 | not over at 24,000, nobody defeated |
-| 2046 | 842 | 22,800: slots 0, 3 and 6 are left, one team; the human among the winners |
+| 2046 | 842 | ~~22,800: slots 0, 3 and 6 are left, one team; the human among the winners~~ not over at 24,000; slots 4 and 5 defeated (item 5633) |
 | 2047 | 648 | 6,890: slots 0 to 4 win by the wonder, at once; **it scores nothing past there** |
 
 The arms are `FORTY_FIRST_ARMS`, read off each file played back. The files enter no handler the fortieth's did not (56 of 83). Each of the 24 kinds acts on two files or more; `declare` acts on
@@ -20116,7 +20116,7 @@ two, rows 2040 and 2041, for row 2045's seven are refused and the other five row
 
 - ~~What the original does on any of the eight~~ (§248.6). **What each first parting is.**
 - Whether the tail of a style-7 pass at an ally changes anything where it is first missed, on 16 and 32; the first stranger's `aggression` is the surer parting.
-- ~~Whether §248.3's "none known" rows are whole~~: row 2047 is, rows 2044, 2045 and 2046 are not (§248.6); row 2044 is since item 5634 (§258). Rows 2044, 2046 and 2047 are the first battery rows at `STARTING_RESOURCES` 8.
+- ~~Whether §248.3's "none known" rows are whole~~: row 2047 is, rows 2044, 2045 and 2046 are not (§248.6); row 2044 is since item 5634 (§258), and rows 2045 and 2046 part later since item 5633 (§257). Rows 2044, 2046 and 2047 are the first battery rows at `STARTING_RESOURCES` 8.
 - The turn on a person who leads the score (above; parked 5622a).
 
 ### 248.6 The takes, as found
@@ -20443,7 +20443,7 @@ writes the section in the stub's place.
 ## 257. A finished Statue of Liberty takes its unit upgrades at once: rows 2045 and 2046 of the forty-first (item 5633)
 
 **Row 2045 goes 22,363 → 22,557** (`leaders`; then `units`, `builds`, `guys` and `world` on 22,561), **and row 2046 4,418 → 21,681** (`cities` alone;
-the other eleven lines whole, and ours no longer ends on 22,801). Read off the ranges and draws of run2966, and of run2967 for row 2046.
+the other eleven lines whole, and ours no longer ends on 22,801: two leaders fall where five did, and the original is not over either). Read off the ranges and draws of run2966, and of run2967 for row 2046.
 
 **The event is a wonder's finish, and both sides make it.** On tick 22,362 who 3 finishes building `3/2058`, type 537 (`0x219`, the Statue of
 Liberty): `num_buildings[123]` 0 → 1, `wonders_held` 1 → 2 and `last_building_finished[123]` → 2058 move alike. **The original acted, ours did not**:

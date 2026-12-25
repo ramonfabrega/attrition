@@ -184,7 +184,7 @@ pub(crate) const FORTY_FIRST_PREDICTED: [(i32, u8, u8, i32, i32); 8] = [
     (15_373, 0b1100_0000, 0b0011_1111, 1, 5), // row 2043, 12,587 to item 5631
     (-1, 0b0000_0000, 0b0001_0000, -1, 0),    // row 2044
     (-1, 0b0000_0000, 0b0000_0000, -1, -1),   // row 2045
-    (22_800, 0b0100_1001, 0b1011_0110, 0, 0), // row 2046
+    (-1, 0b0000_0000, 0b0011_0000, -1, 0),    // row 2046, 22,800 to item 5633
     (6_890, 0b0001_1111, 0b1110_0000, 1, 5),  // row 2047
 ];
 
@@ -221,7 +221,7 @@ const FORTY_FIRST_FALLS: [&[(usize, i32, i32)]; 8] = [
     // row 2045
     &[],
     // row 2046
-    &[(1, 0, 6), (2, 0, 0), (4, 0, 3), (5, 0, 6), (7, 0, 6)],
+    &[(4, 0, 6), (5, 0, 6)],
     // row 2047
     &[(5, 5, -1), (6, 5, -1), (7, 5, -1)],
 ];
@@ -456,18 +456,25 @@ pub(crate) const FORTY_FIRST_ARMS: [Arms; 8] = [
         ("eject_all", &[("the garrison sent out", 5)]),
         ("stop_spell", &[("a cast stopped", 38)]),
     ],
-    // row 2046
+    // row 2046, to 24,000 (22,800 to item 5633)
     &[
-        ("patrol", &[("a patrol given", 35)]),
-        ("form", &[("formed", 1), ("formed, the patrol kept", 35)]),
-        ("halt", &[("every order dropped", 36)]),
+        ("patrol", &[("a patrol given", 7), ("the air arm", 29)]),
+        (
+            "form",
+            &[
+                ("formed", 3),
+                ("formed, the patrol kept", 7),
+                ("not formed", 27),
+            ],
+        ),
+        ("halt", &[("every order dropped", 37)]),
         ("attack_ground", &[("the ground arm", 35)]),
-        ("alarm", &[("the bell", 5), ("the all-clear", 2)]),
+        ("alarm", &[("the bell", 4), ("the all-clear", 3)]),
         ("recall", &[("the rally cleared", 7)]),
-        ("trade", &[("a route given", 37)]),
+        ("trade", &[("a route given", 26), ("nobody ordered", 12)]),
         (
             "launch_patrol",
-            &[("no plane ready", 28), ("a plane sent", 7)],
+            &[("no plane ready", 29), ("a plane sent", 6)],
         ),
         ("flight", &[("no plane ready", 30), ("a plane sent", 5)]),
         ("treaty", &[("asked", 19)]),
@@ -479,18 +486,28 @@ pub(crate) const FORTY_FIRST_ARMS: [Arms; 8] = [
         ("propose_attack", &[("asked", 9)]),
         (
             "reject",
-            &[("withdrawn, code 0", 9), ("refused, code 2", 9)],
+            &[
+                ("withdrawn, code 0", 9),
+                ("refused, code 2", 9),
+                ("refused, code 2, no proposal", 1),
+            ],
         ),
         ("chat_set", &[("a status changed", 37)]),
         ("ping", &[("an ally's army sent", 37)]),
-        ("eject_all", &[("the garrison sent out", 6)]),
-        ("scramble", &[("a plane sent", 8)]),
-        ("stop_spell", &[("a cast stopped", 37)]),
+        (
+            "eject_all",
+            &[("the garrison sent out", 3), ("nobody inside", 3)],
+        ),
+        ("scramble", &[("a plane sent", 6), ("no plane ready", 2)]),
+        (
+            "stop_spell",
+            &[("a cast stopped", 36), ("no cast stopped", 2)],
+        ),
         (
             "siege_attack",
             &[
-                ("the siege attacks, the rest guards", 30),
-                ("the siege walks up, the rest guards", 6),
+                ("the siege attacks, the rest guards", 35),
+                ("nobody ordered", 1),
             ],
         ),
     ],
@@ -571,7 +588,7 @@ const FORTY_FIRST_SKIPS: [&[(&str, usize)]; 8] = [
     ], // row 2043, items 5630 and 5631
     &[],
     &[],
-    &[],
+    &[("eject_all", 1)], // row 2046, item 5633
     &[],
 ];
 
@@ -1911,7 +1928,8 @@ type Held = (usize, &'static [(i32, usize)], &'static [(i32, usize)]);
 /// §248.2): on row 2044 a capital the gainer already holds is its owner's defeat,
 /// on row 2046 each capital lost to a holder is, and on row 2047 the gainer's
 /// side wins the wonder race on the next tick. A prediction, re-pinned where a
-/// rule moves the walk.
+/// rule moves the walk: item 5633's Statue of Liberty took row 2046 from five
+/// defeats to two.
 #[cfg(test)]
 const FORTY_FIRST_GOVERNS: [Held; 3] = [
     (
@@ -1925,11 +1943,12 @@ const FORTY_FIRST_GOVERNS: [Held; 3] = [
             (2767, 6),
             (7724, 0),
             (10230, 1),
+            (10230, 2),
             (10230, 3),
             (10230, 4),
             (10230, 7),
         ],
-        &[(3700, 5), (6438, 2), (10377, 1), (17621, 4), (22801, 7)],
+        &[(3700, 5), (17106, 4)],
     ),
     (7, &[(6890, 1)], &[(6891, 5), (6891, 6), (6891, 7)]),
 ];
