@@ -15692,7 +15692,8 @@ before.
   own `queue_up`. **Red as found: 24 presses of the 24 made during sent nothing**, and none before or after.
 - `two_buildings_rows_stand_beside_the_way_out`: two Barracks, one holding somebody. Red as found.
 - `a_page_of_the_bar_s_own_has_no_rows_beside_it`: a city's, a Library's and a Market's page empty, held and (the first and
-  the last) with a queue, a group of units' and a build page.
+  the last) with a queue, a group of units' and a build page. In 48 bars, eight ages, each building's row has its own cell,
+  which takes it: `page_laid`'s arm for a building drops nothing more there.
 - `every_building_keeps_its_rows_and_the_sixth_alone_meets_a_cell`: 2,216 bars, the types `0x1a4` to `0x1be` but the
   Library and the Market, in eight ages, each row that can be queued at the queue's head, under either bar.
 
@@ -15700,7 +15701,9 @@ before.
 
 - **The sixth row of a line shares pixels with the queue's buttons** (5654a), under an open bar alone: row 6 stands at
   x 778 to 928, the buttons from x 791. The button takes the press, so with four or five queued, or a progress line that
-  takes two, a click on the row's middle cancels an entry of the queue. The rest of the row trains.
+  takes two, a click on the row's middle cancels an entry of the queue. The rest of the row trains. Five a line (tried)
+  leaves no row under a button and puts the eighth row of a Barracks or a Dock on the minimap, where the ninth is today, so
+  six stands.
 - The window is 1920 by 1080 in every test here; no other size was run.
 
 ## 151. Reserved for the next item on the client track
