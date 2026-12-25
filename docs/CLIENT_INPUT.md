@@ -14180,8 +14180,25 @@ swept walk of `Group::action_eject_all@00710b40` and the all-clear's own ejectio
 - **The selection's `COUNT_GARRISON` is the block's second way in**: an empty city lays 31 while another building of the same
   selection holds somebody, whoever that is, and never 30, which counts the building's own.
 
-Ours lays both for a city selected alone (`Sim::lays_back_to_work`), on the squads inside (`num_inside(1)`), so a decoy
-alone inside now lays the eject button, where the population count read 0.
+~~Ours lays both for a city selected alone~~: ours lays them for every building, on the squads inside (`num_inside(1)`), so a
+decoy alone inside lays the eject button (`frame::slots::garrison`, item 5650). `driven::orders` holds the 79 rows; as found
+50 parted.
+
+**Two buildings selected lay what both lay, run** (item 5650). The table's rows are one member's adds. The panel's are
+`SelectGroup::make_options@00716320`'s, and `eject_cells.py --group` runs it on 91 pairs, all returned
+(`~/ron-data/eject-cells/run1164-group.tsv`):
+
+- Each member adds its own, the first add's cell is kept, and `Options::purge@0072bfd0` drops an option that fewer members
+  added than the group holds.
+- **31** stands where either building holds somebody, at (2, 3), or at (3, 0) where the first is a Market; never beside an
+  Airbase or a Missile Silo, which add none.
+- **30** stands only where **each** of the two would lay it alone: two Towers with a Citizen in each, and not a Tower with a
+  Citizen beside an empty one.
+- The run needs `Options::rebuild` (`+0x90`) set: with it clear the function returns at once unless the group counts a Market.
+
+Ours is `slots::building_group`, and `driven::orders` holds the 91 rows on the panel's own cells. Pressed through the
+window, a Tower's 30 and 31, a Market's 31 and two Towers' 30 and 31 each send the `group` of every building selected and
+the `1a`: under 31 all come out, and under 30 the Citizens alone.
 
 ### 131.2 The packages, run
 
@@ -14214,8 +14231,10 @@ both. With the type filter taken out (−1 for `0x32`) that test and the functio
 
 ### 131.4 What is not established
 
-- **The bar lays no Tower's or Fort's cells at all**, so neither button shows there; J and shift J act on them (5577a).
-- **Two buildings selected** lay no cells in ours, so `COUNT_GARRISON`'s arm has none either (5577a).
+- ~~The bar lays no Tower's or Fort's cells at all; two buildings selected lay none in ours~~ (5577a): the garrison's two
+  are laid (item 5650, §131.1). **The rest of those bars is not** (5650a): a Tower alone has 4 options in the original with
+  nobody inside, a Farm with somebody inside one more than 31, and a pair keeps what both add.
+- Three or more buildings selected are the pairs' rule, read off `purge`'s count and not run.
 - The order is on no recording and in no scored game: its effect on the original's own state past `come_out` is the
   all-clear's, not a run of this order.
 - The acknowledgement (`S_BACK_TO_WORK_ACK`) is not played.
@@ -15351,7 +15370,8 @@ pans to the selection's first; held by `a_click_on_the_column_in_a_group_pans_to
 ### 145.5 Coverage
 
 **Diff-backed**: nothing; no dump prints a button. **Run in the original**: §145.1's quads; the rows, percents, quads and presses of
-§145.2 and §145.3; §145.4's two callees. **Of the drawn areas the count stands at 29 of 31**: §145.2 and §145.3 are drawn.
+§145.2 and §145.3; §145.4's two callees. **Of the drawn areas the count stands at ~~29~~ 30 of 31**: §145.2 and §145.3 are
+drawn, and the garrison's two cells on every building (§131.1, item 5650).
 
 **What is not established**:
 
