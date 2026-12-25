@@ -15,7 +15,8 @@
 # 30 puts the Citizen out and takes both away. A second Citizen builds a
 # Siege Factory, which trains a Trebuchet; sent into the factory it packs
 # first, a cast with its button and percent, and once inside the factory's
-# bar has 31 alone. A `where` before each still that shows a button.
+# bar has 31, beside the factory's train rows (item 5654), and
+# the last click queues a second Trebuchet there. A `where` before each still that shows a button.
 #
 #   client --install <install> --lobby --frame 1 --no-audio --logs <empty dir> \
 #       --saves <dir> --drive tools/drives/hold-somebody.drive --drive-out <dir>
@@ -100,3 +101,6 @@ click left 1330 760
 tick 2
 where
 still 07-factory-holds-a-trebuchet
+click left 235 1012
+tick 1000
+where

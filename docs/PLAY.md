@@ -82,13 +82,14 @@ finish line's own sentence (`docs/TRACKS.md`); **D** a word of Ramon's, by its `
 | P30 | The panel's HALT stops the unit that walks, and ends a Scout's exploring: the order reaches the simulation (`docs/CLIENT_INPUT.md` §110; the kinds still dropped are its §110.3, held by `driven::effects`' lister) | R | held | `a_halt_pressed_stops_the_unit_that_walks` |
 | P31 | A person's game is kept: every game started leaves a file of its own under `Recorded Games`, closed on its last frame at every end, and a client killed in play leaves one less than a minute behind (`docs/CLIENT_INPUT.md` §114) | D207 | held | `a_person_s_game_is_kept_at_its_end_and_when_the_client_is_killed` |
 | P32 | A hot key recalls what it holds: plain takes the group, or empties the selection on an empty key, a second press goes to it, shift joins it, ctrl stores the selection or the screen, ctrl shift empties the key, and F1 is the capital from the start; a keypad digit is the digit; alt and a nation's digit opens the negotiation with that leader, met and in the game; an F key seats the console on another leader in a revealed or decided game, or once the person is out of it, and F1 brings it back (`docs/CLIENT_INPUT.md` §116) | O | held | `a_hot_key_does_by_a_press_what_the_original_s_table_says` |
+| P33 | A building's train and research rows stand and answer while a unit is inside it and while something is queued, as they do with neither (`docs/CLIENT_INPUT.md` §150) | R | held | `a_building_s_rows_answer_with_somebody_inside_and_with_a_queue` |
 
 ## 3. Confidence, and what is not established
 
 *Rewritten by the pass of 2026-12-17, fourth, and amended by the fifth. The section as first written (one row
 held, the O rows' tables unread, P25 and P26 unprobed) is this file at `ec6f4ace1`.*
 
-- **31 of 32 rows are held, each by the test its cell names.** Each was seen red on the row's own fault by the
+- **32 of 33 rows are held, each by the test its cell names.** Each was seen red on the row's own fault by the
   landing that held it, and that landing's journal quotes the mutation. No pass has re-run those mutations.
 - **P7, P20 and P24 are Neon's, read by one Opus reader from the diff and not run**
   (`~/Library/Caches/attrition/pass-1220/neon-sound-review.md`): nothing blocked. P24's test indexes the lines it
