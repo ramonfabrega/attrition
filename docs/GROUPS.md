@@ -1689,7 +1689,8 @@ somebody goes in. **Amended by the pass of 2026-12-25** (reader E's E1 and E2, r
 - **34 of 34 is the rig's rate**, `recharging` poked 0 before each call. Through `Build::process` the Fort fires once in 16 frames,
   marked or not.
 - Read, not run (E3): a member with no attack takes the mark and never loses it; `Wall::swap_team@00640c00` :27 copies `+0x60` whole
-  and `Build::swap_team@00628210` neither `+0x7c` nor `+0x81`, so a captured building carries the bit without the pair; the `group`
+  and `Build::swap_team@00628210` neither `+0x7c` nor `+0x81`, so a captured building carries the bit without the pair (run since, item
+  5661 below); the `group`
   is pushed even when the target's slot is closed; a stop leaves the mark. An anti-air building's mark is unsettled (E4).
 
 **Ours, item 5653.** `rondata::input::group_attack` takes a group led by a building to `Sim::group_action_attack_buildings`, the steps
@@ -1705,8 +1706,25 @@ of each frame equal in four cases:
 | peace | 5/69 | marked on 0 and 1; on 2 unmarked, 4/62 the target, no shot; fires at 4/62 on 3 and 19 |
 | peace | 4/22, out of range | marked on 0 and 1; on 2 nobody; fires at 4/62 on 3 and 19 |
 
-**One reading**: a member with no attack keeps the mark, a stop leaves it, the push ahead of a closed target. **Not here**: the word in
-the checksum and the mark across a change of owner (item 5661). No recording or minted file on disk gives a building an `attack` (0 of
+**One reading**: ~~a member with no attack keeps the mark, a stop leaves it,~~ (run, below) the push ahead of a closed target.
+
+**The word and the change of owner, item 5661.** The mark is `0x4` of `build_masks` in the `builds` line (`build_masks_word`), and
+`Sim::swap_team_copy` carries it with no target. **Diff-backed** by the pass of 2026-12-25's run on run2319's packet
+(`Build::swap_team@00628210` whole, then `Build::process@0061edf0` a frame): the copy's number, word, target and two frames equal in
+four cases, `a_marked_building_taken_fires_a_phase_later_than_an_unmarked_one`; ours plays the whole frame, the run the copy alone.
+
+| the building, its captor | told | the copy's word | its target | the bit goes | first shot |
+|---|---|---|---|---|---|
+| Tower 7/2038, 4 | nobody | 0x5000 | none | | +19 |
+| Tower 7/2038, 4 | 5/69 | 0x5004 | none | +19 | **+51** |
+| Fort 7/2034, 5 | nobody | 0x5000 | none | | +69 |
+| Fort 7/2034, 5 | 4/62 | 0x5004 | none | +69 | **+101** |
+
+With no target `process` calls `do_attack` one frame in 32, and the call that clears the bit does not search. University 7/2007, with
+no attack, reads 0x1000 unmarked and 0x1004 marked, after a stop and after 70 frames too
+(`a_marked_university_prints_its_mark_and_keeps_it`). **Read, not run**: `Cities::capture_city@00733380` touches the mark nowhere round
+the swap; what it calls on the copy is `Build::activate@00623e20` (1, 1, 0), whose own write of the word is `Wall::activate`'s `|=
+0x1000`. That the `builds` line prints the word whole is `WallData::walk_data@00642510`'s range, read. No recording or minted file on disk gives a building an `attack` (0 of
 863 in 727 files, `no_group_on_disk_names_another_who`), nor does a script line (0 of 73), so no closed game scores the mark.
 
 By a grep of the export this arm alone sets the bit in a running game (`Build::add_attack_order` would, and nothing

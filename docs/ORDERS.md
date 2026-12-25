@@ -7209,8 +7209,8 @@ the code): `action_garrison`'s `QUEUE_FIRST` insert, its editor arm
 (`Game::semaphore` bit `0xb`), a worker's `QUEUE_FIRST`, a packing type's
 arms, `search`'s `find_garrison_build` from the command, and
 `is_entering_or_exiting`; ~~`action_eject_all`'s `back_to_work` filter~~ (built,
-`docs/CLIENT_INPUT.md` §131.3), its
-`eject_o`/`eject_who` arm, and the two types that die when emptied;
+`docs/CLIENT_INPUT.md` §131.3), ~~its
+`eject_o`/`eject_who` arm~~ (built, `docs/CLIENT_INPUT.md` §152), and the two types that die when emptied;
 `adjacent_to`'s sea arm.
 
 ## 30. The formation command, entered: no order of its own (item 723, 2026-09-25)
