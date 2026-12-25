@@ -15892,7 +15892,7 @@ released whole. The ledger's A-20.*
 
 `App::end_opened` answers the diplomacy screen's open question yes, first of its releases, as the popup is hidden ahead of the
 others. `Diplomacy::answer` sends the question's `whom` and `level`, and `order`, every diplomacy click's issuer, asks the
-seat. Red first in `driven::endwin`. Ours has no resign question, so id 3 has no site.
+seat. Red first in `driven::endwin`, 10 of 14 rows. Ours has no resign question, so id 3 has no site.
 
 ### 154.3 Where the order goes
 
