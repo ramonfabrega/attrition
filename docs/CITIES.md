@@ -1461,8 +1461,11 @@ auto-loaded into a fresh transport barge. The **Eject** button is
 computer's unit that is no plane, Citizen or Scholar, and the tail's EXIT
 order writes them for every captain, but only past frame 0 (`619ff2`). A
 Citizen trained during the setup keeps its birth point (`docs/START.md`
-§2.1). The EXIT is also gated on the host's `render_gpiece` (vslot
-`+0x34`) being nonzero, taken as true of every building here.
+§2.1). ~~The EXIT is also gated on the host's `render_gpiece` (vslot
+`+0x34`) being nonzero, taken as true of every building here.~~ The EXIT is
+also gated on **the host being a building** (`618076` sets the slot where the
+host's vslot `+0x20` answers, `619fe2` tests it), so a unit host gives none;
+`render_gpiece` is the order's `data1` alone (A-22, reader A's A1).
 
 **The sea arm is built and diff-backed (2026-09-01).** It is chosen on the
 *unit's* own `domain == 1` (`6183b6`), not the building's, and the

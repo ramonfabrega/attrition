@@ -4406,7 +4406,7 @@ Its fourth argument is never read (`retl $0x10`). The caller writes
 | route | `type` (the PDB's `SpecialType`) | caller, call site | what reaches it | run by | entered |
 |---|---|---|---|---|---|
 | the landing | 0 `SPECIAL_ENTER`: `data1` the base's vslot `+0x34`, `data2` 3 for a helicopter (the type's `+0x2b4` bit `& 0x20`) else 1, `data3`/`data4` the base's `o`/`who` | `Unit::land_plane@005e9950`, `5e9aca` | `Unit::do_air_physics@005e86d0`: a returning plane within a step and a half of its point, a flight home (`issue_flight@00941d40`, §25) | the `work` at `land_plane`'s tail (vslot `+0x188`) | **chapter seventeen**: run223, block 722, the Fighter `0/6` |
-| the exit | 1 `SPECIAL_EXIT`: `data1` the host's `+0x34`, `data2` 0, `data3`/`data4` the host's point, `ox`/`whom` the host | `Unit::come_out@00617c10`, `61a00d` | every `come_out` that reaches its tail (`619fe2`) while the host's `+0x34` is non-zero and `Game::frame` is not 0: `Build::train@0062f9b0` (every trained unit), `Build::process_ejection@006201e0` and `Object::eject_contents@0064cd20` (the eject), `Object::do_launch@0064f3b0` (a plane leaving its base), `CommandPackage::process_come_out@009465d0`, `do_cast`'s unload, the deaths that empty a container | `do_spec_anim` called directly, `61a0b1` | **every long capture**: run53 from frame 99 and run54 from 274 (coverage traces; the frame `Build::train` is first entered); **chapter thirteen**, run208 902 and 903, by reading |
+| the exit | 1 `SPECIAL_EXIT`: `data1` the host's `+0x34`, `data2` 0, `data3`/`data4` the host's point, `ox`/`whom` the host | `Unit::come_out@00617c10`, `61a00d` | every `come_out` that reaches its tail (`619fe2`) while ~~the host's `+0x34` is non-zero~~ the host is a building (`618076`; a unit host gives no EXIT; A-22, reader A's A1) and `Game::frame` is not 0: `Build::train@0062f9b0` (every trained unit), `Build::process_ejection@006201e0` and `Object::eject_contents@0064cd20` (the eject), `Object::do_launch@0064f3b0` (a plane leaving its base), `CommandPackage::process_come_out@009465d0`, `do_cast`'s unload, the deaths that empty a container | `do_spec_anim` called directly, `61a0b1` | **every long capture**: run53 from frame 99 and run54 from 274 (coverage traces; the frame `Build::train` is first entered); **chapter thirteen**, run208 902 and 903, by reading |
 | the default | 2 `SPECIAL_UNIT`, what `SpecialAnimOrder::clear@00484ec0` and the constructor write | none | nothing passes 2 | `do_spec_anim` returns at once | never |
 
 Setup's births (`Setup::build_units`, `place_unit`) call `come_out` on
@@ -4492,9 +4492,12 @@ tank (765) built first, and it names no score until then.
 - **Chapter thirteen's EXIT rests on the reading.** No draw is made off
   an Airbase, so the draw stream cannot see it, and run208 ran at
   `cover=0`. The train route is backed by the coverage traces.
-- **The vslot `+0x34` gate.** The folded COMDAT names it
+- ~~**The vslot `+0x34` gate.** The folded COMDAT names it
   `WallOut::get_gpiece@006424d0` (`render_gpiece`, `+0x68`). A host
-  without a piece skips the order, and nothing else changes.
+  without a piece skips the order, and nothing else changes.~~ There is
+  no such gate: `619fe2` tests the slot `618076` sets where the host is a
+  building (vslot `+0x20`), and `+0x34`'s answer (`618101`) is `data1`
+  alone (A-22, reader A's A1; read at the listing, not run).
 - **`data1` and `data2` are never read by `do_spec_anim`.** What they
   cue is the renderer's.
 
