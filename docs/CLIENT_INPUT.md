@@ -14004,9 +14004,10 @@ found, the war rows and three of the General's.
 **J on another slot's building.** `Options::exec@007188c0` :1467-:1475 lets the eject by without `can_activate` where a unit of
 the seat's own stands inside. `GroupOut::issue_eject_all@00708b90` :32 then wants exactly one member. The bytes are
 `000101d007`, then `1a 00000000 00000000 d0070000 01000000`: `back_to_work` 0, `who` the seat, `eject_o` the building,
-`eject_who` its slot. An empty one, two of them, shift J and a decided game write nothing (28 runs). The receiver drops it: the
-group's slot is not the sender's (`CommandPackage::process_group@0094a0c0` :117), and ours' stream now refuses there too, the
-selection left alone.
+`eject_who` its slot. An empty one, two of them, shift J and a decided game write nothing (28 runs). ~~The receiver drops it~~ **The
+receiver refuses the `group` alone**: its slot is not the sender's (`CommandPackage::process_group@0094a0c0` :117), and ours'
+stream refuses there too, the selection left alone. The eject behind it runs by the group of the order before it, and is
+dropped only where there is none (§152, item 5660).
 
 **A closed target.** `CommandPackage::process_siege_attack@00949ae0` :45-:47, run on run1007b's group 65
 (`tools/recomp/siege_attack.py`): with the target's `+8 & 1` set `action_siege_attack` is entered, attacks and guards; with it
@@ -15814,12 +15815,45 @@ on a building, near and far.
 - The rule for "planes aboard" was run as the Airbase's chain empty or not (`inside_down`, `+0x28`). Every Airbase of the packet
   holds planes alone, so what else inside would count is not known.
 
-## 152. Reserved for the next item on the client track
+## 152. An Eject All on another slot's building runs by the group of the order before it (item 5660)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+*Item 5660, 2026-12-25. Each rule is a run of the original on run1164's packet at 4,528 (`pass-1239/runner-5/eject_press.py`,
+`item-5660/eject_word.py`), but for the two marked as readings.*
+
+**The word that stands.** `CommandPackage::group` (`+0xc`) is the pool slot the package's orders act on, −1 for none.
+`process_group@0094a0c0` writes it twice: the slot of the group it pushed, or −1 where no listed object was live. A `group`
+of another slot's reaches neither write, so the order behind it finds the word of the last `group` taken.
+`Group::action_eject_all@00710b40` then reads its own four words, never the group's members, and so any group will do.
+
+| the packages, in order, 0/1 inside slot 1's 2000 | the word | 0/1 |
+|---|---|---|
+| the ally's eject, no order before it; the same twice | −1 | inside |
+| an order of the seat's own, then the ally's | 1 | **out, in that call** |
+| an own order, an own `group` whose one building is closed, then the ally's | 1, then −1 | inside |
+| **slot 1's own order through the same package**, then the ally's | 69, slot 1's | **out** |
+| an own order, then the ally's with that building closed | 1 | inside |
+| an own order, then the ally's, the chain 1/0, 0/1, 0/2 | 1 | 0/1 and 0/2 out, chain order; 1/0 stays |
+
+- **The word is one for the game, not one a slot** (a reading, `CommandManager::process_turn@0093ef10` :159 and :529 to
+  :534): a solo game and a playback put every package, whoever's, through the one `local_package`. So in a file with a second
+  seat, that seat's order is enough for the first seat's eject. A computer sends no package and never touches it.
+- **What comes out**: from the chain's head, the first object of `who`'s takes `Unit::come_out(0)`, its orders kept, and the head
+  is asked again. No frame passes between two, where one's own building lets out one squad a frame. The relation and the
+  building's type are not asked.
+- **Ours, not the original's**: a `come_out` that refuses ends the walk. The original asks the same unit for ever (a stubbed
+  refusal did not end in 60 M instructions).
+
+Ours is `Stream`'s `grouped` and `Sim::action_eject_from`. `input::tests::an_eject_from_an_ally_s_building_wants_an_order_before_it`
+holds seven rows; two were red before, the two that come out. The walk itself is the emulator's sweep of item 3261
+(`group_action_eject_all_eject_o`, 1,500 rows), which no caller in ours had reached. **No recording holds such a `group`**
+(`input::tests::no_group_on_disk_names_another_who`), so no closed game moves.
+
+**What is not established**:
+
+- A multiplayer game's live packages are other objects (`PackageFifo`), each with its own word: not run, and ours has no such game.
+- Any other order behind a refused `group`: the original acts on the group that stands, ours on the sender's own last selection
+  (parked 5660a). No button writes one.
+- A container that is a unit, one's own aboard an ally's boat: ours carries buildings alone (a reading, §128.5; parked 5660b).
 
 ## 153. A move with nothing selected drops every pick but the ping (item 5666)
 

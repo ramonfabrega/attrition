@@ -7380,7 +7380,8 @@ impl Input {
         // ours writes the issuing slot as the group's owner, so an order
         // made from it would move the slot's own object of that number.
         // A `group` that names its own slot is the original's (J's, item
-        // 5569, §128.5), and the receiver drops it.
+        // 5569, §128.5): the receiver refuses it and leaves the group of
+        // the order before standing (item 5660, §152).
         if !self.foreign() {
             return self.event_own(frame, ev, view);
         }
@@ -7414,7 +7415,8 @@ impl Input {
     /// the seat's own inside it (`Options::exec@007188c0`'s
     /// `count(COUNT_WHO_INSIDE, who)`). The `group` is the building's
     /// slot's, and the order names the seat, the building and its slot. The
-    /// receiver drops both.
+    /// receiver refuses the first and carries the second out by the group of
+    /// the order before it (§152).
     fn eject_from_another(&mut self, view: &View) -> Option<Vec<Command>> {
         let &[id] = &self.selection[..] else {
             return None;

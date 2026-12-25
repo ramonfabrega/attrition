@@ -719,6 +719,13 @@ impl Sim {
         // `regen_roads` by city 0's capture on 18137 and handed to who=3 by
         // the defeat walk, print 0x1100 as `3/2092`, `3/2094`, `3/2095` on
         // 18138 in the original and printed 0x1000 here).
+        //
+        // The mark (`0x4`) comes across with the word and its pair does not:
+        // `Build::swap_team@00628210` writes neither `+0x7c` nor `+0x81`, so
+        // the copy's first `do_attack` past its countdown finds nobody,
+        // clears the bit and has not searched (item 5661, `docs/GROUPS.md`
+        // §10.1).
+        bd.ordered = old.ordered;
         bd.under_attack = old.under_attack;
         bd.queue.infinite = old.queue.infinite;
         bd.repeat_air = old.repeat_air;
