@@ -98,6 +98,17 @@ class ThePassTakes(unittest.TestCase):
         self.assertEqual(done.returncode, 3, log)
         self.assertNotIn('--recording', log)
 
+    def test_a_wait_says_each_time_it_asks_how_long_ago_the_console_was_touched(self):
+        # run2990 waited thirteen minutes on one touch, its log empty until it launched (2026-12-25).
+        with tempfile.TemporaryDirectory() as tmp:
+            Path(tmp, 'takes.tsv').write_text(ROW)
+            env = dict(os.environ, RON_PASS_TAKES_DRY='1', RON_HID_IDLE='30', RON_AWAY_POLL='1')
+            subprocess.run(['zsh', str(TOOLS / 'pass_takes.sh'), tmp, '--wait', '2'], env=env, capture_output=True)
+            log = Path(tmp, 'takes.log').read_text()
+        self.assertEqual(log.splitlines()[:3], ['waiting: touched 30 s ago'] * 2
+                         + ['run9001 not launched: the console was touched 30 s ago, under 900 (DECISIONS 174 §1)'], log)
+        self.assertNotIn('waiting', takes(ROW, 20000)[1])
+
     def test_a_row_that_parts_on_state_0_is_taken_from_state_0(self):
         # The thirty-second's rows 19 and 160 part on state 0 (the pass of
         # 2026-12-18): the script refused a word under four, and the pass

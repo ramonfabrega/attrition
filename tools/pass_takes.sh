@@ -29,7 +29,8 @@
 # stops when the console wakes; `--wait` has it ask again each minute for
 # that long before it gives the game up (the pass of 2026-12-05: one touch
 # at 04:47 stopped four takes that the next quarter of an hour would have
-# let through). It stops at the first take that fails: a
+# let through), with a line in the log each time: `waiting: touched <n> s
+# ago`. It stops at the first take that fails: a
 # permission-shaped failure is a question, never a retry.
 #
 # `<pass dir>/takes.log` is the summary; each take's waiter writes
@@ -67,6 +68,7 @@ golden="${RON_GOLDEN:-$HOME/ron-golden}"
 free() { df -g "$HOME" | awk 'NR==2 {print $4}'; }
 
 if [[ -f "$dir/acts.log" && -z "${RON_PASS_TAKES_DRY:-}" ]]; then
+  grep -q '^== after dedup' "$dir/acts.log" || print "waiting: the pass's compressor and fold (acts.log, == after dedup)" >> "$log"
   until grep -q '^== after dedup' "$dir/acts.log"; do sleep 30; done
 fi
 
@@ -112,6 +114,9 @@ while IFS=$'\t' read -r run rcx end word; do
     idle=$(zsh tools/gamelog/away.sh "$away")
     gone=$?
     (( gone == 0 || waited >= wait_for )) && break
+    # A line each time it asks: run2990 waited thirteen minutes on one touch
+    # with nothing in the log (2026-12-25).
+    print "waiting: touched ${idle:-?} s ago" >> "$log"
     sleep $poll
     (( waited += poll ))
   done
