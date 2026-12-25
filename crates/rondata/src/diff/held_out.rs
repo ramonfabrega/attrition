@@ -21617,7 +21617,7 @@ pub(crate) mod tests {
         window_agrees(forty_second, 6, "run2989/map-8", 10299, 10551);
     }
 
-    /// **Row 2055's does the same** (item 5574): 16 members on 10,301. Every
+    /// **Row 2055's does the same** (item 5574), its group of 16 sent on 10,300. Every
     /// line of run2990's ranges, 10,299 to 10,551.
     #[test]
     fn row_2055_s_next_patrol_keeps_its_order_s_size_on_run2990_s_ranges() {
