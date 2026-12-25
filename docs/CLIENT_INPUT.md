@@ -15310,8 +15310,8 @@ Ours skips those packages (`rondata/src/input.rs`, `Command::SpeedUp`), so it go
 ## 145. The progress button's other wearers (item 5638)
 
 `IFaceSelected::update_progress@00824d20` lays one button at (139, 37) open and (38, 125) closed. A queue's is §140.1's and a
-site's §140.6's. Run here: `update_visibility@008277c0` whole, then `IFaceButton::on_redraw@007fc730` on the button. **All built:
-the builder's (§145.1, item 5638), a unit's at a cast and the column's click (§145.3, §145.4, item 5643), and the city's (§145.2,
+site's §140.6's. Run here: `update_visibility@008277c0` whole, then `IFaceButton::on_redraw@007fc730` on the button. **~~All built~~
+All built but an Airbase's or a Carrier's launch line (`is(0x15f)` and `is(0x1bf)`; §145.5; the pass of 2026-12-25): the builder's (§145.1, item 5638), a unit's at a cast and the column's click (§145.3, §145.4, item 5643), and the city's (§145.2,
 item 5644).**
 
 ### 145.1 Under a builder the site's button has no hit bar (built)
@@ -15370,15 +15370,65 @@ pans to the selection's first; held by `a_click_on_the_column_in_a_group_pans_to
 ### 145.5 Coverage
 
 **Diff-backed**: nothing; no dump prints a button. **Run in the original**: §145.1's quads; the rows, percents, quads and presses of
-§145.2 and §145.3; §145.4's two callees. **Of the drawn areas the count stands at ~~29~~ 30 of 31**: §145.2 and §145.3 are
-drawn, and the garrison's two cells on every building (§131.1, item 5650).
+§145.2 and §145.3; §145.4's two callees. ~~**Of the drawn areas the count stands at 30 of 31** (29 before item 5650): §145.2 and §145.3 are
+drawn, and the garrison's two cells on every building (§131.1, item 5650).~~ The table below is the count's one home, and
+`docs_guard`'s `the_areas_sentence_is_the_table_s` holds `docs/TRACKS.md` and the queue's handoff to it.
+
+**The live areas of the strip and the bar.** An area is live where the original takes the mouse on it. The state is one of
+four: `drawn`; `**not drawn**`; `**not drawn**, takes the mouse`; `**not drawn**, acts`. The first 28 are the forty-fifth pass's
+(`docs/audit/2026-12-23-fable-pass-forty-fifth.md`), read from the original's redraws and ours' layers.
+
+| # | area | ours | by, and what is left |
+|---|---|---|---|
+| 1 | the strip's resources | drawn |  |
+| 2 | its three toggles | drawn |  |
+| 3 | the market opened | drawn | 5595 |
+| 4 | its sales and purchases | drawn | 5595 |
+| 5 | the infrastructure opened | drawn | 5598 |
+| 6 | help and menu | drawn |  |
+| 7 | the queue column | drawn | 5617 |
+| 8 | the mini library's toggle | **not drawn**, takes the mouse | its act, `toggle@00813860`, is not built |
+| 9 | the score list, page 0 | drawn |  |
+| 10 | the score list, pages 5 to 7 | drawn | 5601, 5604 |
+| 11 | the options' cells ours lays | drawn |  |
+| 12 | cells 30 and 31 of any building that holds somebody (§131.1) | drawn | 5650; an ally's building lays 31 in the original and nothing in ours (the ledger's A-23) |
+| 13 | the pause button | drawn |  |
+| 14 | the map | drawn |  |
+| 15 | the minimap's four buttons | drawn |  |
+| 16 | stats, chat, diplo, ping, advanced | drawn |  |
+| 17 | `display` | drawn |  |
+| 18 | the selected panel | drawn |  |
+| 19 | its object's or members' buttons | drawn |  |
+| 20 | its queue's buttons | drawn | 5608 |
+| 21 | the garrison's window and icons | drawn | 5608 |
+| 22 | the Library's window | drawn |  |
+| 23 | the Market's window | drawn |  |
+| 24 | closed: the map, moved | drawn |  |
+| 25 | closed: `display` | drawn |  |
+| 26 | closed: the left window and its cells | drawn |  |
+| 27 | closed: the selected panel | drawn | 5608 |
+| 28 | closed: the garrison's | drawn | 5608 |
+| 29 | a site's progress button, under the site and its builder | drawn | 5618, §140.6 |
+| 30 | a unit's progress button at a cast | drawn | 5643, §145.3 |
+| 31 | an unassimilated city's progress button | drawn | 5644, §145.2 |
+| 32 | a building's own options window, `iface_options_building` | **not drawn** | below |
+
+- **Area 32** (the pass of 2026-12-25; the reader's D5): `IFaceMain::update_visibility@00809980` :180 to :190 hides `iface_options`
+  and shows this second window in its place, with the garrison's, for one selected building of the types `0x1ab` to `0x1b2`:
+  Barracks, Stable, Auto Plant, Siege Factory, Factory, Dock, Anchorage, Shipyard; :222 to :227 shows it for an Airbase
+  (`0x1bf`). It holds their trains. **Ours lays no cell of it**: the trains are the text roster's boxes, which are ours' own and
+  are not counted as the window drawn. Read, not run.
+- **Outside the count**: an Airbase's or a Carrier's launch button (id `0x16198`, a dead press while a plane inside has `+0x41`
+  set), one more wearer of the progress button than this section's head names, not built; an Airbase's window; a Carrier's
+  queue; a unit's garrison; the mini library open.
 
 **What is not established**:
 
 - **An unassimilated city was posed by a poke**, of the capital's byte and of its option list. No packet holds a real one.
 - The Turks' percent was not run: their factor is by reading.
 - The texture and the source rectangle of each quad: the rig answers the texture's lookup, so the cells are `on_redraw`'s by reading.
-- The line of a cast that is neither a pack nor an unpack, and its percent where `JOB_TIME` is 0.
+- The line of a cast that is neither a pack nor an unpack~~, and its percent where `JOB_TIME` is 0~~. The percent there is **0,
+  always** (`825b32` to `825b40`, the listing; not run); ours divides by 1 at the least and shows hundreds (the ledger's A-23).
 - A caster of another leader's, whose arm asks `GroupData::member` as well; ours lays none.
 - A merchant's `say_name`, which is not its type's `display_name`: ours writes the type's, as the panel's title does.
 
