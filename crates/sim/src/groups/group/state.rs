@@ -251,7 +251,9 @@ impl crate::groups::finish_insert_view::FinishInsertView for SimInsert<'_> {
 
     /// Case 15 (`finish_insert@0070e620:146`), which no copy reaches: a
     /// route's is null ([`copy_order`], item 5663).
-    fn action_trade(&mut self, _a: [i32; 5]) {}
+    fn action_trade(&mut self, _a: [i32; 5]) {
+        unreachable!("a route's copy is null");
+    }
 
     fn action_form(&mut self, a: [i32; 5]) {
         // `a[3]` is the leftover `ecx` (parked 3372f): the listing never reads it.
