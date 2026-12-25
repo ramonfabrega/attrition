@@ -657,8 +657,12 @@ pub fn group_form(
 /// names its target, and the `find_melee_target` retarget is the AI's
 /// `engagement` alone (`docs/GROUPS.md` §10).
 ///
-/// Returns the group's size, 0 when no listed object is a live unit of
-/// `who` in the simulation. The same seams as [`group_move_to`]'s.
+/// **A group of buildings is marked** ([`building_attack`]; item 5653,
+/// `docs/GROUPS.md` §10.1).
+///
+/// Returns the group's size, 0 when no listed object is a live unit or
+/// building of `who` in the simulation. The same seams as
+/// [`group_move_to`]'s.
 pub fn group_attack(
     built: &mut Built,
     who: i32,
@@ -668,6 +672,9 @@ pub fn group_attack(
     ignore: i32,
     queued: i32,
 ) -> usize {
+    if led_by_a_building(built, who, objects) {
+        return building_attack(built, who, objects, ox, whom);
+    }
     let player = who as sim::Player;
     let mut g = sim::groups::group::Group::stack(player);
     for &o in objects {
@@ -696,6 +703,36 @@ pub fn group_attack(
             .group_action_attack(&g, t, true, queue_pos(queued), ignore);
     }
     g.list.len()
+}
+
+/// [`group_attack`] on the player's own buildings
+/// ([`sim::Sim::group_action_attack_buildings`]). **The group is pushed
+/// whatever the target**, as `process_group` runs before
+/// `process_attack`'s test of the target's slot.
+///
+/// Returns the number of the player's live buildings named.
+fn building_attack(built: &mut Built, who: i32, buildings: &[i16], ox: i32, whom: i32) -> usize {
+    let player = who as sim::Player;
+    let list: Vec<usize> = buildings
+        .iter()
+        .filter_map(|&o| built.sim.building_by_o(player, o))
+        .collect();
+    built.sim.command().push_command_buildings(player, &list);
+    let target = i16::try_from(ox).ok().and_then(|o| {
+        listed_unit(built, whom, o)
+            .map(sim::combat::Obj::Unit)
+            .or_else(|| {
+                let b = built.sim.building_by_o(whom as sim::Player, o)?;
+                Some(sim::combat::Obj::Building(b))
+            })
+    });
+    if let Some(t) = target {
+        built
+            .sim
+            .command()
+            .group_action_attack_buildings(player, &list, t);
+    }
+    list.len()
 }
 
 /// A `group` and the `siege_attack` (0x05) behind it (item 5530):
@@ -2781,6 +2818,163 @@ mod tests {
         }
     }
 
+    /// Row 40 of the nineteenth battery at frame 5137, where run2319's
+    /// packet was taken.
+    fn row_40_at_5137() -> Option<Built> {
+        let dir = std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default())
+            .join("ron-golden/recordings");
+        let p = crate::testenv::experiment(&dir, "item5126-row040-24000.rcx")?;
+        let loaded = crate::load::load(&crate::testenv::install()?).unwrap();
+        let rec = crate::recgame::read(&p.to_string_lossy()).expect("row 40's file");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = Stream::pump(&rec);
+        for frame in 0..5137 {
+            stream.apply(frame, &mut built);
+            built.sim.command().tick();
+        }
+        assert_eq!(built.sim.frame, 5137);
+        Some(built)
+    }
+
+    /// Twenty frames of building `b`, a run of like frames once:
+    /// `mark:target:reload:the round's target`, as `process_mark.py`
+    /// prints the original's `(build_masks & 4, attack_whom/attack_ox,
+    /// recharging, Object::fire_ammo's target)`.
+    fn aimed(built: &mut Built, b: usize) -> String {
+        use sim::combat::Obj;
+        let mut runs: Vec<(String, usize)> = Vec::new();
+        for _ in 0..20 {
+            built.sim.command().tick();
+            let s = &built.sim;
+            let name = |o: Obj| match o {
+                Obj::Unit(u) => format!("{}/{}", s.units[u].owner, s.units[u].index),
+                Obj::Building(b) => format!("{}/{}", s.buildings[b].owner, s.buildings[b].index),
+            };
+            let shot = s
+                .combat
+                .projectiles
+                .iter()
+                .find(|p| p.shooter == Obj::Building(b) && p.cur_time <= 1);
+            let of = &s.buildings[b];
+            let line = format!(
+                "{}:{}:{}:{}",
+                4 * i32::from(of.ordered),
+                of.target.map_or("-1/-1".into(), name),
+                if of.recharging > 0 { "r+" } else { "r0" },
+                shot.and_then(|p| p.target).map_or("-".into(), name),
+            );
+            match runs.last_mut() {
+                Some((l, n)) if *l == line => *n += 1,
+                _ => runs.push((line, 1)),
+            }
+        }
+        let runs: Vec<String> = runs.iter().map(|(l, n)| format!("{l} x{n}")).collect();
+        runs.join(" ")
+    }
+
+    /// **A Fort is aimed by its `attack`** (item 5653, `docs/GROUPS.md`
+    /// §10.1): run2319's Fort 7/2034, 4/62 and 5/69 in its range. Each
+    /// line is the original's own, `Build::process@0061edf0` run on the
+    /// packet with the treaty with 5 poked (`process_mark.py`), its first
+    /// twenty frames.
+    #[test]
+    fn a_fort_told_one_of_two_enemies_fires_at_it() {
+        let Some(base) = row_40_at_5137() else {
+            return;
+        };
+        let fort = base.sim.building_by_o(7, 2034).expect("the Fort");
+        // `(at war with 5, told, the original's twenty frames)`.
+        let table = [
+            (
+                true,
+                None,
+                "0:4/62:r+:- x1 0:4/62:r0:- x1 0:5/69:r+:5/69 x1 0:5/69:r+:- x14 0:5/69:r0:- x1 \
+                 0:5/69:r+:5/69 x1 0:5/69:r+:- x1",
+            ),
+            // Held through the reload, and fired at on frames 2 and 18.
+            (
+                true,
+                Some((4, 62)),
+                "4:4/62:r+:- x1 4:4/62:r0:- x1 4:4/62:r+:4/62 x1 4:4/62:r+:- x14 4:4/62:r0:- x1 \
+                 4:4/62:r+:4/62 x1 4:4/62:r+:- x1",
+            ),
+            // Refused by `valid_target`: replaced in the same call.
+            (
+                false,
+                Some((5, 69)),
+                "4:5/69:r+:- x1 4:5/69:r0:- x1 0:4/62:r0:- x1 0:4/62:r+:4/62 x1 0:4/62:r+:- x14 \
+                 0:4/62:r0:- x1 0:4/62:r+:4/62 x1",
+            ),
+            // Out of range: nobody for one frame, then the search's.
+            (
+                false,
+                Some((4, 22)),
+                "4:4/22:r+:- x1 4:4/22:r0:- x1 0:-1/-1:r0:- x1 0:4/62:r+:4/62 x1 0:4/62:r+:- x14 \
+                 0:4/62:r0:- x1 0:4/62:r+:4/62 x1",
+            ),
+        ];
+        let mut parted = Vec::new();
+        for (war, told, theirs) in table {
+            let mut built = base.clone();
+            for v in [4, 5] {
+                let level = i32::from(v == 5 && !war);
+                built.sim.setup().set_diplo(7, v, level);
+                built.sim.setup().set_diplo(v, 7, level);
+            }
+            if let Some((whom, ox)) = told {
+                assert_eq!(group_attack(&mut built, 7, &[2034], ox, whom, 0, 2), 1);
+                // A stop leaves the mark (`Group::action_halt@0070d0c0`).
+                group_halt(&mut built, 7, &[2034]);
+            }
+            let ours = aimed(&mut built, fort);
+            if ours != theirs {
+                parted.push(format!("{told:?}\n  ours   {ours}\n  theirs {theirs}"));
+            }
+        }
+        assert!(parted.is_empty(), "{}", parted.join("\n"));
+    }
+
+    /// **Nobody of the group is filtered, and a closed target leaves the
+    /// group pushed** (item 5653, `docs/GROUPS.md` §10.1): a building with
+    /// no attack takes the mark beside one that has it, on every `queued`
+    /// and at peace, a unit listed behind them is dropped, and a target
+    /// whose slot is closed marks nobody and still seats the group.
+    #[test]
+    fn every_building_of_the_group_is_marked_and_a_closed_target_marks_none() {
+        let mut sim = sim::Sim::new(sim::Tuning::RON, sim::World::new(60, 60), 2);
+        let near = sim::Pos::new(14000, 31200);
+        let mine = sim.setup().add_unit(sim::Unit::new(0, 10, near, 50));
+        let foe = sim.setup().add_unit(sim::Unit::new(1, 10, near, 50));
+        let [a, b] =
+            [12000, 20000].map(|x| sim.setup().add_building(0, sim::Pos::new(x, 31200), 4));
+        sim.setup().set_diplo(0, 1, 1);
+        let o = |b: usize| sim.buildings[b].index;
+        let list = [o(a), o(b), sim.units[mine].index];
+        let ox = i32::from(sim.units[foe].index);
+        let base = bare_built(sim);
+        for queued in 0..3 {
+            let mut built = base.clone();
+            assert_eq!(group_attack(&mut built, 0, &list, ox, 1, 0, queued), 2);
+            for b in [a, b] {
+                let of = &built.sim.buildings[b];
+                assert!(of.ordered, "{queued}");
+                assert_eq!(of.target, Some(sim::combat::Obj::Unit(foe)));
+            }
+            assert!(built.sim.units[mine].orders.is_empty());
+        }
+        let mut built = base.clone();
+        let seated = |built: &Built| {
+            (0..=u8::MAX).any(|s| {
+                let g = built.sim.pool_building_group(0, s);
+                g.is_some_and(|(_, l)| l == list[..2])
+            })
+        };
+        assert!(!seated(&built));
+        assert_eq!(group_attack(&mut built, 0, &list, ox + 40, 1, 0, 2), 2);
+        assert!(!built.sim.buildings[a].ordered && !built.sim.buildings[b].ordered);
+        assert!(seated(&built), "the group is not pushed");
+    }
+
     /// `process_group`'s short form re-adds an object only when its uid
     /// passes the listing's test (`94a2f8`–`94a306`, `movswl` against
     /// `movzwl`): a uid of `0x8000` or more never does, and the selection
@@ -2937,6 +3131,67 @@ mod tests {
         assert!(at(30).is_empty());
     }
 
+    /// The recordings the corpus reads and the files minted and held out
+    /// under `~/ron-golden/recordings`.
+    fn every_file_on_disk() -> Vec<String> {
+        let mut files = crate::recgame::tests::recordings_on_disk();
+        let home = std::env::var("HOME").unwrap_or_default();
+        if let Ok(dir) = std::fs::read_dir(format!("{home}/ron-golden/recordings")) {
+            files.extend(dir.filter_map(|e| {
+                let p = e.ok()?.path();
+                (p.extension()? == "rcx").then(|| p.display().to_string())
+            }));
+        }
+        files
+    }
+
+    /// The `attack`s given a selection led by a building: `(frame, slot)`.
+    /// A `group` of none keeps the selection before it.
+    fn attacks_of_buildings(rec: &RecGame) -> Vec<(i32, i32)> {
+        let mut led = std::collections::BTreeMap::new();
+        let mut out = Vec::new();
+        for i in input(rec) {
+            match &i.cmd {
+                Command::Group { objects, .. } if !objects.is_empty() => {
+                    led.insert(i.play, objects[0] >= sim::units::unit::BUILD_BASE);
+                }
+                Command::Attack { .. } if led.get(&i.play) == Some(&true) => {
+                    out.push((i.frame, i.play));
+                }
+                _ => {}
+            }
+        }
+        out
+    }
+
+    #[test]
+    fn an_attack_is_a_building_s_by_the_group_before_it() {
+        let pack = |o: i16| crate::recgame::Package {
+            frame: 30,
+            play: 0,
+            valid: 0,
+            stamp: 0,
+            data: crate::commands::encode(&[
+                Command::Group {
+                    who: 0,
+                    objects: vec![o],
+                },
+                Command::Attack {
+                    ox: 1,
+                    whom: 1,
+                    ignore: 0,
+                    queued: 2,
+                },
+            ]),
+        };
+        let rec = |o| RecGame {
+            packages: vec![pack(o)],
+            ..Default::default()
+        };
+        assert_eq!(attacks_of_buildings(&rec(2000)), [(30, 0)]);
+        assert!(attacks_of_buildings(&rec(7)).is_empty());
+    }
+
     #[test]
     fn no_group_on_disk_names_another_who() {
         let g = |who: i8, leader: i32| Input {
@@ -2953,14 +3208,7 @@ mod tests {
             (1, 3),
             "the counter counts a group under another leader"
         );
-        let mut files = crate::recgame::tests::recordings_on_disk();
-        let home = std::env::var("HOME").unwrap_or_default();
-        if let Ok(dir) = std::fs::read_dir(format!("{home}/ron-golden/recordings")) {
-            files.extend(dir.filter_map(|e| {
-                let p = e.ok()?.path();
-                (p.extension()? == "rcx").then(|| p.display().to_string())
-            }));
-        }
+        let files = every_file_on_disk();
         if files.is_empty() {
             eprintln!("skipping: no .rcx on disk (set RON_RECGAME_DIR / RON_INSTALL)");
             return;
@@ -2971,6 +3219,9 @@ mod tests {
                 eprintln!("GROUPS WHO: unread {f}");
                 continue;
             };
+            // **No file on disk gives a building an `attack`** (item 5653):
+            // the closed games score nothing of the mark.
+            assert_eq!(attacks_of_buildings(&r), [], "{f}: a building's attack");
             let (o, a) = groups_naming_another_who(&input(&r));
             if o != 0 {
                 eprintln!("GROUPS WHO: {f}: {o} of {a} name another leader");
