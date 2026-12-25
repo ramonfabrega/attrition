@@ -1445,8 +1445,12 @@ impl Sim {
     /// takes its new spot. The sweep asks the slot's bit and the domain
     /// alone: neither the map, nor `is_plane`, nor the siege filter.
     ///
-    /// SEAM, none reached by a capture on file: `QUEUE_FIRST`'s insert
-    /// dance (taken as `QUEUE_NEW`); the building-target arm (every member
+    /// **At `QUEUE_FIRST` the guard is inserted** (`006fcd30:73`; item 5665,
+    /// `docs/RECGAME.md` §267), past the target's own slot and map tests:
+    /// the leader's orders copied, a halt, the guard at `QUEUE_NEW` with the
+    /// siege filter off, and the copies given behind it.
+    ///
+    /// SEAM, none reached by a capture on file: the building-target arm (every member
     /// `add_guard_order(o, who, −1, −1)`; this returns instead); and
     /// `Group::sort` inside `Form::compute`, a no-op on a list
     /// [`Self::group_add`] has just built captain-first.
@@ -1463,6 +1467,13 @@ impl Sim {
         // `006fcd30:70`-`:72`: the target's vslot `+8` (the slot's bit) and
         // `+0xbc`, never hit points (item 5401, `docs/RECGAME.md` §195.2).
         if !(self.units[target].open() && self.units[target].on_map) {
+            return;
+        }
+        if queue == QueuePos::First {
+            let insert = self.group_set_up_insert(g);
+            self.group_action_halt(g, 0);
+            self.group_action_guard(g, target, QueuePos::New, false);
+            self.group_finish_insert(g, insert);
             return;
         }
         if let Some(st) = self.gstate_mut(g) {
@@ -1585,17 +1596,23 @@ impl Sim {
     /// [`Sim::add_follow_order`]. **There is no `is_ally` test**: a player
     /// may follow anyone's unit.
     ///
-    /// SEAM, none reached by a capture on file: `QUEUE_FIRST`'s insert
-    /// dance (`set_up_insert`, `action_halt`, the follow at `QUEUE_NEW`,
-    /// `finish_insert`), taken here as `QUEUE_NEW`; the scenario's
+    /// **At `QUEUE_FIRST` the follow is inserted** (`006fd510:40`; item 5665,
+    /// `docs/RECGAME.md` §267), ahead of every test of the target:
+    /// `set_up_insert`, `action_halt`, the follow at `QUEUE_NEW`,
+    /// `finish_insert`. A target that is refused still halts the group and
+    /// gives the copies again.
+    ///
+    /// SEAM, none reached by a capture on file: the scenario's
     /// `ignore_orders` sweep; a buildings group, which the command's
     /// `process_group` cannot build from units.
     pub fn group_action_follow(&mut self, g: &Group, target: usize, queue: QueuePos) {
-        let queue = if queue == QueuePos::First {
-            QueuePos::New
-        } else {
-            queue
-        };
+        if queue == QueuePos::First {
+            let insert = self.group_set_up_insert(g);
+            self.group_action_halt(g, 0);
+            self.group_action_follow(g, target, QueuePos::New);
+            self.group_finish_insert(g, insert);
+            return;
+        }
         if let Some(st) = self.gstate_mut(g) {
             st.form = -1;
         }
