@@ -103,7 +103,9 @@ def main(argv):
         uc.hook_add(UC_HOOK_CODE, answer, begin=at, end=at)
     rows, bad = [], 0
     base = s.seat(WHO) + [
-        (FILE_CLOSE, RET), (LEFT_CLICK, bytes([0xC2, 8, 0])), (FILE_EXIST, b"\xb8\x01\0\0\0\xc3"), (GZREAD, b"\x31\xc0\xc3"), (INIT_THREAD_NOTIFY, RET), (SOUND_PLAY, SOUND_STUB), (SOUND_GLOBAL_PLAY, RET4),
+        (FILE_CLOSE, RET), (LEFT_CLICK, bytes([0xC2, 8, 0])), (FILE_EXIST, b"\xb8\x01\0\0\0\xc3"),
+        (GZREAD, b"\x31\xc0\xc3"), (INIT_THREAD_NOTIFY, RET), (SOUND_PLAY, SOUND_STUB),
+        (SOUND_GLOBAL_PLAY, RET4),
         (symbol(install, LOG_SAY), bytes([0xC2, 0x28, 0])), (symbol(install, ADD_MESSAGE), bytes([0xC2, 0x28, 0])),
         (symbol(install, GET_PROFILE), word(get_at)), (symbol(install, WRITE_PROFILE), word(write_at)),
         (s.package + 0x10, struct.pack("<h", 0))]
@@ -160,7 +162,7 @@ def main(argv):
                 clocks = (2, v) if name == "playback" else (v, 2)
                 pokes = [(s.semaphore, sem), (turn + SPEED, struct.pack("<ii", *clocks))]
                 _, _, speeds = run("speed", name, f"{key} from {v}", entry, turn, [], pokes)
-                _, ms, _ = run("timing", name, f"{key} from {v}", FRAME_TIMING, turn, [],
+                run("timing", name, f"{key} from {v}", FRAME_TIMING, turn, [],
                                pokes + [(turn + SPEED, struct.pack("<ii", *speeds))])
     with open(out, "w") as f:
         f.write("\n".join(rows) + "\n")
