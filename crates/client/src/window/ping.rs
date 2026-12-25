@@ -108,6 +108,12 @@ impl App {
         }
     }
 
+    /// `WorldMap::dragging` written 1 by the right press: the left's release
+    /// is not the ping's (item 5640, §146.2).
+    pub(super) fn ping_map_lost(&mut self) {
+        self.ping.on_map = false;
+    }
+
     /// `WorldMap::on_left_up@008c7b40` :46-:57: the pick at the point let
     /// go, on the map alone; off it the pick stands. `dragging` is 0 after.
     pub(super) fn ping_map_up(&mut self, (x, y): (i32, i32)) {
