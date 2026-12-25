@@ -59,6 +59,7 @@ impl App {
             recording: None,
             kept: None,
             playback: None,
+            playback_speed: pace::NORMAL,
             record_failed: false,
             args,
             camera,
@@ -268,6 +269,7 @@ impl App {
     pub(super) fn play_from(&mut self, choices: &rondata::lobby::Choices) {
         self.input.names = names_of(&self.args.install, choices);
         self.world.speed = pace::speed_of(Some(choices));
+        self.playback_speed = self.world.speed;
         self.clock = pace::PlayClock::new(self.world.speed, 0);
         self.playing = true;
         self.running = false;
@@ -353,11 +355,32 @@ impl App {
     /// `Game::semaphore[0] & 0x10`: a file is playing.
     /// `RecordGame::read_package@00952d90` clears the bit on the first turn
     /// that finds the file at its end, the one after the closing package's,
-    /// and the person's orders are taken again; that game is not recorded.
+    /// and that game is not recorded ([`Self::end_playback`]).
     pub(crate) fn playing_back(&self) -> bool {
         self.playback
             .as_ref()
             .is_some_and(|p| self.world.runner.frame() <= p.last)
+    }
+
+    /// Whether the next step is the closing package's, the last the file
+    /// plays.
+    pub(super) fn last_of_the_file(&self) -> bool {
+        self.playback
+            .as_ref()
+            .is_some_and(|p| self.world.runner.frame() == p.last)
+    }
+
+    /// **The file's end** (item 5639, `docs/CLIENT_INPUT.md` §144.1), on
+    /// the frame past the closing package's: without `PlaybackContinue`
+    /// the game is decided, so the watcher's press and key give no order;
+    /// under it the person plays on. The clock is the game's own again
+    /// (§144.2): `TurnControl::do_frame_solo@009556a0` takes
+    /// `timings[speed]`.
+    pub(super) fn end_playback(&mut self) {
+        self.clock.set_speed(self.world.speed);
+        if !self.args.playback_continue {
+            self.world.runner.decide_at_the_file_s_end();
+        }
     }
 
     /// The game ends and the page opens (`docs/PLAY.md` P3): the menu's
@@ -398,7 +421,7 @@ impl App {
     }
 
     /// `Game::semaphore[0] & 0x40`: `Game::check_victory@005926b0` has
-    /// decided the game.
+    /// decided the game, or a playback's end has ([`Self::end_playback`]).
     pub(crate) fn decided(&self) -> bool {
         self.world.runner.sim().leaders.victory_checked
     }

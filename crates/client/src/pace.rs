@@ -42,6 +42,14 @@ pub fn speed_up(speed: u8) -> u8 {
     }
 }
 
+/// The watcher's speed after its `+` over a playback
+/// (`TurnControl::speed_up@00956910` under `semaphore[0] & 0x10`): one
+/// faster, up to Hyper Fast, the last of [`TIMINGS`] (item 5639,
+/// `docs/CLIENT_INPUT.md` §144.2).
+pub fn watch_up(speed: u8) -> u8 {
+    (speed + 1).min(TIMINGS.len() as u8 - 1)
+}
+
 /// The speed after a `speed_down` command is processed
 /// (`CommandPackage::process_speed_down@00946290`): one slower, never
 /// below Very Slow.

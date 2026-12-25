@@ -4993,7 +4993,7 @@ attack-move and before §6's object arms. Each finds the object with `find_targe
   - a building (`is_build`, `+0x20`): Bribe when `WorldData::get_whose` of the cell under it is the issuer, else the
     Informer.
 
-  On an ally under locked teams it has Bribe and Counterintelligence arms of its own. They are not minted here.
+  On an ally's object, and on one's own, it has Bribe and Counterintelligence arms of its own (§143, item 5636).
 - **Where the dispatch stops.** An arm that has taken the object sets `local_34`, issued or not: the Spy arm for any
   enemy unit or building; the Scout line for an enemy Spy, or with a Commando for any enemy building or unit. A
   selection that cannot attack then returns at `7c9ee9`. The Scout line's issue falls through to the Spy arm
@@ -5053,8 +5053,8 @@ slot's unit it drew §6's `attack`, or §10's `follow` for a selection that cann
   - after a Commando's issue, the selection can attack (`COUNT_ATTACK`), so the dispatch reaches the attack branch at
     `7c9904`. Whether that also issues an `attack` is unread. The recordings carry the spell alone, and the layer
     stops (4303b);
-  - the Counterintelligence arms on one's own or an ally's infiltrated object, and the Spy arm's allied arms: not
-    minted, and no recording carries one;
+  - ~~the Counterintelligence arms on one's own or an ally's infiltrated object, and the Spy arm's allied arms: not
+    minted~~: run and minted by item 5636 (§143); no recording carries one;
   - `Sim::spell_valid_target` as the stand-in for `is_valid_target` is the crate's reading (`spells/cast.rs`), not
     rewired onto `spell_valid_target_view`'s whole walk.
 - **Not played** (4303a): no take plays a file of ours carrying one of these spells. §18.3's caster problem stands:
@@ -14030,13 +14030,10 @@ Citizen of the stage's; its seen rows are the run's on 0/5 with the target's num
 - What a siege engine does under the order in a played game: §214.7 of `docs/RECGAME.md` has the action; no capture here.
 - **`tell_no_war`'s line is not drawn** (parked 5625a): ours is silent to the person at peace.
 - An ally's unfinished building under a gatherer's press gives nothing by the reading (:860 to :1194), and ours does so; not run.
-- ~~A Spy at peace casts Bribe on a unit and on a building, by the reading (:1855 to :1901); built, not run: its arm faults in the
-  rig.~~ Run, and wrong: at peace the original sends `follow` on a unit and `move_to` on a building. Bribe is the arm for an ally
-  with `leader_flags & 2` clear, under locked teams. Ours still casts it at peace (A-22, reader E's E1; item 5636).
-- ~~On an ally's spy both spy arms cast Counterintelligence; ours sends the `guard` (parked 5625b).~~ The arm asks
-  `is_infiltrated` (vslot `+0xdc`), not `is(SPY)`: any unit or building of an ally's that another slot has infiltrated and the
-  seat has not, as §37.2 has it. An ally's Spy not so marked takes the `guard`. Ours sends the `guard` on both (A-22, reader E's
-  E3; item 5636).
+- ~~A Spy at peace casts Bribe on a unit and on a building, by the reading (:1855 to :1901); built, not run.~~ Run, and
+  wrong: `follow` on a unit, `move_to` on a building. Bribe is a defeated ally's, under locked teams: §143 (item 5636).
+- ~~On an ally's spy both spy arms cast Counterintelligence; ours sends the `guard` (parked 5625b).~~ It is on any object of
+  an ally's, or one's own, that another slot has infiltrated and the seat has not: §143 (item 5636).
 - A repair is refused where the building's cell is another's who is no ally (:1206); ours asks no owner, of one's own building
   or an ally's (§6.1).
 - The cursor over a unit at peace: ours shows the plain one, not run.
@@ -15023,7 +15020,8 @@ the console's own and the garrison anyone's its window shows (item 5619), in the
 - **A command that does not fit is dropped alone** (item 5625). `CommandPackage::add_command@0094bae0` :15 answers 0 where
   `0x200 < size + param_2`, and no caller here reads it. Run with 452 bytes standing: five of a click's twenty `come_out`s go in,
   507. It is every order's rule, not this click's: a garrison's 35 at most cannot fill a package. Ours, `Recording::accept`, asks
-  each command in turn, so a shorter one after a dropped one still goes in, and hands the pump and the file what went in; the
+  each command in turn, so a shorter one after a dropped one still goes in, **but a `group` that does not go in takes the
+  commands it stands before with it** (§143.3, item 5636), and hands the pump and the file what went in; the
   input keeps what the event did. As found the whole order was refused and the input put back. A pause that does not fit
   pauses nothing (ours: read, not run).
 - **The pictures against run2939 and run2940**, pixels within two levels
@@ -15122,7 +15120,7 @@ printed on the packet; and run2924's photograph, all 5,590 pixels of the two but
 - **A preference** (`prefs2_get`, ~~default 1~~) at that point: at 0 it sets `semaphore[0] & 0x40`, the decided game's bit,
   so no order comes back. ~~Its name is not read (5524a).~~ It is `PlaybackContinue`, of `rise2.ini`, and **it falls back to
   0** (`952f56`, `xorl %edx, %edx`; the pushed 1 is the write-back flag). So with no line in the file the original gives no
-  orders back. Ours gives them, and a test pins it (A-22, reader E's E5; item 5637).
+  orders back. ~~Ours gives them, and a test pins it~~ So does ours (§144.3; A-22, reader E's E5; items 5637 and 5639).
 - **Pause and speed** are the watcher's: `TurnControl::issue_toggle_pause@00956b40` and `issue_speed_up@00956bf0` act on
   the turn control under the bit and send nothing.
 
@@ -15131,7 +15129,7 @@ printed on the packet; and run2924's photograph, all 5,590 pixels of the two but
 `App::view_playback` takes the live recording's bytes, or the file of the playback standing; `recording::play_back`
 opens its header's world on frame 0 with every package in the pump; `adopt_world` and `play_from` hand it to the window.
 `App::playing_back` is the bit: a playback whose frame is not past its closing package's. Under it `App::input` and
-`App::issue_minted` drop the order, but for the speed keys, which move the window's clock. A pause stops the window's
+`App::issue_minted` drop the order, but for the speed keys, which move the watcher's own clock (§144.3). A pause stops the window's
 steps. The selection, the camera and the end window work as in a game. SAVE GAME refuses: nothing is recorded.
 
 **Ours, not the original's**: the bytes come from memory, not from the kept file. Both are `Snapshot::bytes` of the same
@@ -15143,32 +15141,152 @@ frame.
 | --- | --- | --- |
 | `a_game_is_its_own_playback_state_for_state` | the live game, two moves and a chat over 120 frames, against its file's playback: the generator and eleven checksum lines on each of frames 1 to 120, 0 part | the second move's target moved by 1 in x: parts on the frame after that package, none before |
 | `view_playback_plays_the_game_just_played_and_again` | the button after a resignation, twice: frame 0, every state equal to the live game's with the person clicking over it, the end window again | the button refused; the two guards taken out |
-| `a_playback_s_end_gives_the_person_the_orders` | a press, a key, a chat and a diplomacy order: 0 each on the closing package's frame, 1 each on the next | the two guards taken out |
+| `a_playback_s_end_gives_the_person_the_orders` | a press, a key, a chat and a diplomacy order: 0 each on the closing package's frame; on the next, by the preference (§144.3) | the two guards taken out |
 
 The end window's own rows (§111, §117.4) now compare View Playback's arm too, by Space and by the mouse.
 
 **What is not established**:
 
-- Nothing of §142.1 was run. The order's frame after the end: by the reading the turn that clears the bit runs no local
+- ~~Nothing of §142.1 was run.~~ The file's end and the speed keys are run (§144); the rest is not. The order's frame after the end: by the reading the turn that clears the bit runs no local
   package, so an order given on it runs a turn later than ours does.
 - The buildings' drawn piece is left out of the builds line, on both sides.
 - Only a solo game against the harness lobby's computer, of 120 frames, is compared.
 - What the original's selection, chat box and order pings show over a playback. Ours draws no ping there.
 - The console's seat when another seat's member is taken into an empty select group (A-16, parked 5524b).
 
-## 143. Reserved for the next item on the client track
+## 143. The spy arms at peace and on an ally's object, and a `group` that does not fit (item 5636, ledger A-21, A-22)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+*Three mends of the right press, each run on the original and each red first. The runs are run1164's packet, slot 1's seat,
+`Console::execute_at_cursor@007c6630` whole, a Citizen's type poked to the caster's.*
 
-## 144. Reserved for the next item on the client track
+### 143.1 The arms by the relation
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+The Scout line's arm (a member `is(SCOUT)`, a Commando too) and then the Spy's, each on the object its own
+`find_target(SEARCH_ALL, 3)` names. §37.2 has the enemy's arms. The others (:1651 to :1722, :1853 to :1901):
+
+| the object's owner | the Scout line | the Spy |
+|---|---|---|
+| at peace | nothing: the ordinary arm's `follow` on a unit, `move_to` on a building | the same |
+| an ally, defeated (`leader_flags & 2` clear), the teams locked | as below | **Bribe** (`0x275`), on a unit and a building, no more asked |
+| an ally, or the seat itself | **Counterintelligence** (`0x277`) where another slot has infiltrated the object and the seat has not | the same |
+
+- **The infiltration** is `ObjectData::is_infiltrated@00653750` asked with -1 and then with the seat: `infiltrated` (`+0x3a`)
+  is not 0, and the seat's bit is clear or the seat owns the object. It never asks `is(SPY)`: an ally's Spy with no mark takes
+  the `guard`.
+- **The teams' lock** is `Game::teams_locked@00594880`: `team_style` not 0, 8 or 11. With the ally defeated and the teams
+  open, the Spy's arm is the Counterintelligence's again.
+- **An arm with nothing to cast leaves the press to the ordinary arms**: `guard` on a unit, `move_to` on a building.
+- **Both arms in one press** where the selection holds both: two spells, the second `group` the repeat. On a defeated ally's
+  infiltrated object under locked teams that is Counterintelligence and then Bribe.
+
+### 143.2 The build and its count
+
+`Input::spy_arms` asks `View::stance`; `Input::spy_target` hands it the object. A building of one's own or an ally's is the
+gatherers' arm's first where the selection gathers, as :453 to :1283 stand ahead of these arms.
+`driven::press::allied::a_spy_s_right_click_asks_the_relation_and_who_is_in` clicks 306 cells through the window: the Spy, the
+Scout and the Commando, at peace, allied one way and allied, `infiltrated` 0, another's, the seat's and both, the ally in play
+and defeated, the teams open and locked, on a unit and on a building; one's own unit; and the Spy beside each of the other two.
+
+| the cells | as found | now |
+|---|---|---|
+| the Spy at peace, 64 | 0, a `spell` `0x275` on each | 64 |
+| the Spy on a defeated ally's under locked teams, 8 | 0, `guard` and `move_to` | 8 |
+| Counterintelligence on an ally's, 22, and on one's own unit, 3 | 0, `guard` and `move_to` | 25 |
+| two casters, 12 | 0 | 12 |
+| the rest, 197 | 197 | 197 |
+
+The runs behind them: reader E's 72 and 8 rows (`pass-1238/reader-e/`, the lock and the mark answered for the two functions),
+and 145 with `infiltrated` itself poked (`~/ron-data/right-press/run1164-seat1-spy-infiltrated.tsv`; nine more, on one's own
+building, name no pixel the search proves).
+
+### 143.3 A `group` that does not go in takes its command
+
+`CommandManager`'s orders of a selection are `if (add_group(..) != 0) add_command(..)`, `issue_spell@00941b80` :27 to :30 the
+shape, and `CommandPackage::add_group@0094bb60` answers 0 past 0x200 bytes. Run at war, N bytes standing and K Citizens
+selected, on an enemy's unit:
+
+| standing, selected | size after | what went in | ours, as found |
+|---|---|---|---|
+| 422, 35 | 512 | the `group`, 73, and the `attack`, 17 | the same |
+| 423, 35 | 496 | the `group` alone | the same |
+| **452, 35** | **452** | **nothing, though 469 fits** | **469: the `attack`, which the receiver gives to the group before** |
+| 491, 1 and 507, 1 | 496 and 512 | the `group` alone | the same |
+| 508, 1 | 508 | nothing | the same |
+
+`Recording::accept`: a refused `group` drops the commands up to the next one that goes in
+(`recording::tests::a_group_that_does_not_fit_takes_its_command`). Many commands under one `group` that went in, §140.5's click,
+still drop one at a time. The input keeps the group as sent, as `add_group` writes `last_*_sent` ahead of its bound, so the next
+order of the selection is the repeat.
+
+### 143.4 What is not established
+
+- One's own infiltrated building under a Spy or a Scout gives Counterintelligence by the reading (:1853 to :1876) and ours;
+  not run, and not a cell. Nor is one's own object under the seat's own defeat, a Bribe by the same reading.
+- A selection of a Citizen and a Spy on an ally's or one's own building: the gatherers' arm first, by the reading; not run.
+- Ally one way with a Spy: ours takes §128.5's row, run on the Artillery and the General; not run with a Spy.
+- The cursor each arm shows (`param_1` 1; `0x21` over a Counterintelligence, `0x1f` over a Bribe) is not drawn by ours.
+- What the receiver does with the two allied spells in a played game: no capture carries one.
+
+## 144. A playback's end and its watcher's clock (items 5637 and 5639)
+
+*2026-12-24. The original's side is run, on run1164's packet (frame 4528). ~~Ours is not built~~ Ours is built by
+item 5639 (§144.3).* `tools/recomp/playback_end.py <install> <packet> <out.tsv>`: 135 rows, all returned.
+
+### 144.1 The file's end
+
+`RecordGame::read_package@00952d90` run whole over a file at its end, the profile's two host calls answered. It asks
+`[RISE OF NATIONS] PlaybackContinue` of `rise2.ini` with the fallback `0`, and writes the answer back.
+
+| the line | `semaphore[0]`, from `0x10` | the halt key | a right press on ground | `check_accept_issue` |
+| --- | --- | --- | --- | --- |
+| absent, or 0 | `0x40`, the game decided | nothing | no order, a pick | 1 |
+| 1, or 2 | `0` | `halt` | `move_to` | 1 |
+
+- **So with no line the watcher's key and press give nothing.** The last column is the gate a chat and a diplomacy order ask,
+  and it passes under both: by it those two still go. Neither order was itself run.
+- A file already decided (`0x50`) stays decided whatever the line says. The bit `4` (a network game's) is cleared with `0x10`.
+- `semaphore[3] |= 1` stands after every end. Its two readers are Conquer the World's and the campaign's results (read).
+- Controls: a file not at its end, and the second read of one turn (`param_4` 1), leave the semaphore and ask no preference.
+
+### 144.2 The watcher's clock
+
+`TurnControl::issue_speed_up@00956bf0` and `issue_speed_down@00956b90` from each speed, 0 to 4:
+
+| the game | what moves | up from 0 to 4 | down from 0 to 4 | the package |
+| --- | --- | --- | --- | --- |
+| a playback | `playback_speed` alone | 1, 2, 3, 4, 4 | 0, 0, 1, 2, 3 | nothing |
+| live, or after the file's end | nothing yet | as it was | as it was | `35`, `36` |
+
+`get_frame_timing` answers `timings[playback_speed]` in the first (1 ms at 4) and `timings[speed]` in the second.
+
+**At the end the watcher's speed goes** (read): `TurnControl::do_frame_solo` puts `target_frame_time` back to
+`timings[speed]` on every turn, so the game goes on at `speed`, the header's `game_speed` as the file's own packages moved it.
+Ours skips those packages (`rondata/src/input.rs`, `Command::SpeedUp`), so it goes on at the header's (5637b).
+
+### 144.3 Ours
+
+- **The end**: on the frame past the closing package's `App::end_playback` sets the simulation's own bit,
+  `leaders.victory_checked`, through `FreeRunner::decide_at_the_file_s_end`. Every reader of a decided game follows it: the fog is
+  lifted, the press and the key give nothing. A scored replay never comes there: only a playback on a window calls it.
+- **The preference** is `PlaybackContinue` in the app's `settings.ini`, or `--playback-continue`, on at any value that is not 0.
+  **Ours writes nothing back**, and reads its own settings file, not `rise2.ini`.
+- **The clock**: `App::playback_speed`, the header's speed as the file opens. The keys step it from 0 to 4 and the window's clock
+  with it. `World::speed` stands, and with it the bar's line, which reads `turn_control->speed`
+  (`IFaceMainBase::draw_button_row_area@0080f7b0`). At the end the clock is the game's again. Frames the watcher's clock had
+  counted past the file's end are dropped.
+
+| test in `driven::playback` | what it compares | red |
+| --- | --- | --- |
+| `a_playback_s_end_gives_the_person_the_orders` | the bit and four acts' orders after the end: the line absent or 0, set and `[0, 0, 1, 1]`; 1 or 2, clear and `[1; 4]` | before the build: clear and `[1; 4]` on all four |
+| `the_watcher_s_speed_goes_to_hyper_fast_and_ends_with_the_file` | the frame time after each of twelve keys, up to 4 and down to 0; the bar's line; no order; the frame and the clock at the end; three live keys after it, 3 the most | before the build: the first key moved the game's speed |
+
+### 144.4 What is not established
+
+- A chat and a diplomacy order after a decided end: ours sends both, by the original's gate alone (§144.1).
+- The line the original writes when the watcher's speed moves (`TurnControl::speed_set@009567d0`): ours shows none.
+- The seat keys F1 to F8 under a playback, and which the shipped map leaves unbound (5637a).
+- The seat a select group switches (A-16), and `ReplayWin`, which `Game::run` opens under the bit and which draws `playback_speed`: read, not built.
+  Until it is, the watcher's speed is seen only in the pace.
 
 ## 145. Reserved for the next item on the client track
 

@@ -215,21 +215,99 @@ fn view_playback_plays_the_game_just_played_and_again() {
     }
 }
 
-/// **The file's end gives the orders back** (`RecordGame::read_package` at
-/// the end of the file): on the closing package's frame the same clicks
-/// give nothing, on the frame after it each gives its order, and nothing records them.
+/// **The file's end decides the game unless `PlaybackContinue` says
+/// otherwise** (`RecordGame::read_package@00952d90` at the end of the file,
+/// run on run1164's packet by `tools/recomp/playback_end.py`, §144.1). On
+/// the closing package's frame the person's acts give nothing. On the frame
+/// after it, by the settings file's line: absent or 0, the decided bit
+/// stands and the press and the key give nothing, the chat and the
+/// diplomacy order go on; 1 or 2, each gives its order. Nothing records
+/// them.
 #[test]
 fn a_playback_s_end_gives_the_person_the_orders() {
     let Some((mut d, live)) = played() else {
         return;
     };
     let last = live[live.len() - 1].0;
+    let bytes = Arc::new(file(&d));
+    let mut seen = Vec::new();
+    let lines = [
+        "",
+        "PlaybackContinue=0",
+        "PlaybackContinue=1",
+        "PlaybackContinue=2",
+    ];
+    for line in lines {
+        let flags = crate::app::settings_flags(line);
+        d.app.args.playback_continue = crate::parse_from(flags)
+            .expect("the flags parse")
+            .playback_continue;
+        d.app
+            .watch_file(Arc::clone(&bytes))
+            .expect("the file plays");
+        walk(&mut d, last);
+        assert!(d.app.playing_back() && !d.app.decided(), "{line:?}");
+        assert_eq!(acts(&mut d), [0; 4], "an order on the last frame, {line:?}");
+        walk(&mut d, last + 1);
+        assert!(!d.app.playing_back());
+        seen.push((line, d.app.decided(), acts(&mut d)));
+        assert!(d.app.recording.is_none() && d.app.kept.is_none());
+    }
+    let (decided, given) = ((true, [0, 0, 1, 1]), (false, [1; 4]));
+    let want: Vec<_> = lines
+        .into_iter()
+        .zip([decided, decided, given, given])
+        .map(|(line, (bit, orders))| (line, bit, orders))
+        .collect();
+    assert_eq!(
+        seen, want,
+        "the line, the decided bit, the four acts' orders"
+    );
+}
+
+/// **The watcher's clock is not the game's** (`TurnControl::issue_speed_up@
+/// 00956bf0` over a playback, run by `tools/recomp/playback_end.py`,
+/// §144.2). The keys step `playback_speed` alone, to Hyper Fast where a
+/// live game's stop at Fast, and send nothing; the bar's speed is the
+/// game's own and stands. At the file's end the clock is the game's again,
+/// on the frame after the closing package's, and the keys are orders.
+#[test]
+fn the_watcher_s_speed_goes_to_hyper_fast_and_ends_with_the_file() {
+    let Some((mut d, live)) = played() else {
+        return;
+    };
+    let last = live[live.len() - 1].0;
     let bytes = file(&d);
+    d.app.args.playback_continue = true;
     d.app.watch_file(Arc::new(bytes)).expect("the file plays");
-    walk(&mut d, last);
-    assert_eq!(acts(&mut d), [0; 4], "an order on the last frame");
-    walk(&mut d, last + 1);
-    assert!(!d.app.playing_back());
-    assert_eq!(acts(&mut d), [1; 4], "the orders after it");
-    assert!(d.app.recording.is_none() && d.app.kept.is_none());
+    let line = crate::frame::clock_line(&d.app.world);
+    let given = d.app.minted.len();
+    let mut seen = Vec::new();
+    for key in ["+", "+", "+", "-", "-", "-", "-", "-", "+", "+", "+", "+"] {
+        d.key(ch(key));
+        seen.push(d.app.clock.target);
+        assert_eq!(d.app.world.speed, pace::NORMAL, "{key} moved the game's");
+    }
+    let want = [3, 4, 4, 3, 2, 1, 0, 0, 1, 2, 3, 4].map(|s: usize| pace::TIMINGS[s]);
+    assert_eq!(seen, want, "the watcher's frame time after each key");
+    assert_eq!(
+        crate::frame::clock_line(&d.app.world),
+        line,
+        "the bar's line"
+    );
+    assert_eq!(d.app.minted.len(), given, "a speed key gave an order");
+
+    let mut ms = d.app.bare.map_or(0, |b| b.ms);
+    while d.app.playing_back() {
+        ms += 3;
+        d.tick(ms);
+    }
+    assert_eq!(d.app.world.runner.frame(), last + 1, "steps past the end");
+    assert_eq!(d.app.clock.target, pace::TIMINGS[usize::from(pace::NORMAL)]);
+    for (key, speed) in [("+", 3), ("+", 3), ("-", 2)] {
+        d.key(ch(key));
+        assert_eq!(d.app.world.speed, speed, "{key} after the end");
+        assert_eq!(d.app.clock.target, pace::TIMINGS[usize::from(speed)]);
+    }
+    assert_eq!(d.app.minted.len(), given + 3, "the keys after the end");
 }
