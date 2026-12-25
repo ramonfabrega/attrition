@@ -368,6 +368,14 @@ pub(crate) const SITES: &[Site] = &[
     ),
     site(
         SlotLive,
+        "groups/group/actions.rs",
+        "group_action_attack_buildings",
+        1,
+        "CommandPackage::process_attack@00949c30:53",
+        Agrees,
+    ),
+    site(
+        SlotLive,
         "air/deck.rs",
         "patrol_last",
         1,

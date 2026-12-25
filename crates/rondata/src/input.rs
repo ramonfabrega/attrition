@@ -3131,6 +3131,67 @@ mod tests {
         assert!(at(30).is_empty());
     }
 
+    /// The recordings the corpus reads and the files minted and held out
+    /// under `~/ron-golden/recordings`.
+    fn every_file_on_disk() -> Vec<String> {
+        let mut files = crate::recgame::tests::recordings_on_disk();
+        let home = std::env::var("HOME").unwrap_or_default();
+        if let Ok(dir) = std::fs::read_dir(format!("{home}/ron-golden/recordings")) {
+            files.extend(dir.filter_map(|e| {
+                let p = e.ok()?.path();
+                (p.extension()? == "rcx").then(|| p.display().to_string())
+            }));
+        }
+        files
+    }
+
+    /// The `attack`s given a selection led by a building: `(frame, slot)`.
+    /// A `group` of none keeps the selection before it.
+    fn attacks_of_buildings(rec: &RecGame) -> Vec<(i32, i32)> {
+        let mut led = std::collections::BTreeMap::new();
+        let mut out = Vec::new();
+        for i in input(rec) {
+            match &i.cmd {
+                Command::Group { objects, .. } if !objects.is_empty() => {
+                    led.insert(i.play, objects[0] >= sim::units::unit::BUILD_BASE);
+                }
+                Command::Attack { .. } if led.get(&i.play) == Some(&true) => {
+                    out.push((i.frame, i.play));
+                }
+                _ => {}
+            }
+        }
+        out
+    }
+
+    #[test]
+    fn an_attack_is_a_building_s_by_the_group_before_it() {
+        let pack = |o: i16| crate::recgame::Package {
+            frame: 30,
+            play: 0,
+            valid: 0,
+            stamp: 0,
+            data: crate::commands::encode(&[
+                Command::Group {
+                    who: 0,
+                    objects: vec![o],
+                },
+                Command::Attack {
+                    ox: 1,
+                    whom: 1,
+                    ignore: 0,
+                    queued: 2,
+                },
+            ]),
+        };
+        let rec = |o| RecGame {
+            packages: vec![pack(o)],
+            ..Default::default()
+        };
+        assert_eq!(attacks_of_buildings(&rec(2000)), [(30, 0)]);
+        assert!(attacks_of_buildings(&rec(7)).is_empty());
+    }
+
     #[test]
     fn no_group_on_disk_names_another_who() {
         let g = |who: i8, leader: i32| Input {
@@ -3147,14 +3208,7 @@ mod tests {
             (1, 3),
             "the counter counts a group under another leader"
         );
-        let mut files = crate::recgame::tests::recordings_on_disk();
-        let home = std::env::var("HOME").unwrap_or_default();
-        if let Ok(dir) = std::fs::read_dir(format!("{home}/ron-golden/recordings")) {
-            files.extend(dir.filter_map(|e| {
-                let p = e.ok()?.path();
-                (p.extension()? == "rcx").then(|| p.display().to_string())
-            }));
-        }
+        let files = every_file_on_disk();
         if files.is_empty() {
             eprintln!("skipping: no .rcx on disk (set RON_RECGAME_DIR / RON_INSTALL)");
             return;
@@ -3165,6 +3219,9 @@ mod tests {
                 eprintln!("GROUPS WHO: unread {f}");
                 continue;
             };
+            // **No file on disk gives a building an `attack`** (item 5653):
+            // the closed games score nothing of the mark.
+            assert_eq!(attacks_of_buildings(&r), [], "{f}: a building's attack");
             let (o, a) = groups_naming_another_who(&input(&r));
             if o != 0 {
                 eprintln!("GROUPS WHO: {f}: {o} of {a} name another leader");

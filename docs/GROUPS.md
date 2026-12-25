@@ -1658,7 +1658,8 @@ adjusted around the building. Measuring after that adjustment gives
 
 *2026-12-25. `tools/recomp/building_attack.py` runs `action_attack` whole, then `Build::do_attack@006228f0` whole on each building it
 marked, 34 frames on end with `recharging` poked 0, on run1164's packet (frame 4528) and run2319's; six tables, 42 marks, 28 lines of
-frames, every run returned (`~/ron-data/building-attack/`). **Ours does not build the arm yet**: the order is dropped.*
+frames, every run returned (`~/ron-data/building-attack/`). ~~Ours does not build the arm yet: the order is dropped.~~ **Built at item
+5653**, below.*
 
 **The mark.** Each member takes `build_masks |= 4` (`+0x60`), `attack_ox` (`+0x7c`) and `attack_whom` (`+0x81`), and no other byte of
 its 0xdc changes. `queued` 0, 1 and 2 write the same. Nothing is asked first: a target out of range, one at peace and a member that is
@@ -1690,6 +1691,23 @@ somebody goes in. **Amended by the pass of 2026-12-25** (reader E's E1 and E2, r
 - Read, not run (E3): a member with no attack takes the mark and never loses it; `Wall::swap_team@00640c00` :27 copies `+0x60` whole
   and `Build::swap_team@00628210` neither `+0x7c` nor `+0x81`, so a captured building carries the bit without the pair; the `group`
   is pushed even when the target's slot is closed; a stop leaves the mark. An anti-air building's mark is unsettled (E4).
+
+**Ours, item 5653.** `rondata::input::group_attack` takes a group led by a building to `Sim::group_action_attack_buildings`, the steps
+of `groups::attack_view` over the buildings, and `mark_build` writes the pair and the bit with nobody filtered. The group is pushed
+ahead of the target's test. **Diff-backed** (`a_fort_told_one_of_two_enemies_fires_at_it`): row 40's file played to run2319's frame,
+then twenty frames of Fort 7/2034 against the original's `Build::process` on the packet, the mark, the target, the reload and the round
+of each frame equal in four cases:
+
+| treaty with 5 | told | the original and ours |
+|---|---|---|
+| war | nobody | 5/69 taken and fired at on frames 2 and 18 |
+| war | 4/62 | marked throughout, 4/62 fired at on 2 and 18 |
+| peace | 5/69 | marked on 0 and 1; on 2 unmarked, 4/62 the target, no shot; fires at 4/62 on 3 and 19 |
+| peace | 4/22, out of range | marked on 0 and 1; on 2 nobody; fires at 4/62 on 3 and 19 |
+
+**One reading**: a member with no attack keeps the mark, a stop leaves it, the push ahead of a closed target. **Not here**: the word in
+the checksum and the mark across a change of owner (item 5661). No recording or minted file on disk gives a building an `attack` (0 of
+863 in 727 files, `no_group_on_disk_names_another_who`), nor does a script line (0 of 73), so no closed game scores the mark.
 
 By a grep of the export this arm alone sets the bit in a running game (`Build::add_attack_order` would, and nothing
 in the executable refers to it); `Build::find_target@00622c80`, `do_attack` and `Object::find_nearby_target@00648da0:490` clear it. `SpellType::cast_lock_gate` and `cast_unlock_gate` write 1 and 0 at
@@ -2250,7 +2268,9 @@ garrisoned leader. Nor is the `buildings` branch (`list[0]` instead of
 
 Still open:
 
-- **A building group's `attack` is run and not built** (§10.1, item 5652): which scored games' orders enter it is not counted.
+- ~~**A building group's `attack` is run and not built** (§10.1, item 5652): which scored games' orders enter it is not counted.~~ Built
+  at item 5653, and no file on disk enters it. **An anti-air building's mark was run by nobody** (reader E's E4): read, one told a
+  plane before its own search has sighted one turns at it and never fires, as `Wall::inc_time@0063fb60` winds on `near_o`.
 - ~~**`Group::target_opportunity` is how a squad engages, and the simulation
   does not have it.**~~ **It is not** (item 395, 2026-09-19,
   `docs/COMBAT.md` §21). `Unit::think_attack@005f5a80`'s tail does call

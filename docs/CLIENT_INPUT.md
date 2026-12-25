@@ -15635,7 +15635,7 @@ a building. 68 are the attack arm's, 20 the gather point's own count: a Tower's 
 
 **Ours' simulation drops it.** `Group::action_attack@00712490` marks each building of a building group (`build_masks | 4`, `+0x7c`
 the target, `+0x81` its slot); `rondata::input::group_attack` lists units alone, and `SimAttack::building_group` answers no.
-`driven::effects` holds a city's `attack` among the cases dropped, so the port of the mark turns it red. Parked 5647a.
+`driven::effects` holds a city's `attack` among the cases dropped, so the port of the mark turns it red. ~~Parked 5647a.~~ Built at item 5653 (`docs/GROUPS.md` §10.1).
 
 ### 148.4 What is not established
 
