@@ -120,27 +120,28 @@ impl App {
     }
 
     /// `Console::on_left_up@007cde90` :165-:172, the main view's: whether
-    /// the release was the ping's. The point is held to the map.
+    /// the release was the ping's. The hold alone is asked, so the ping goes
+    /// out whatever was disarmed or armed since the press (item 5640,
+    /// §146.1). The point is held to the map.
     pub(super) fn ping_view_up(&mut self, at: (i32, i32)) -> bool {
         if !std::mem::take(&mut self.ping.on_view) {
             return false;
         }
-        if self.ping_armed()
-            && let Some(point) = self.ping_ground(at)
-        {
+        if let Some(point) = self.ping_ground(at) {
             let point = held(point, self.world_extent());
             self.ping_at(point);
         }
         true
     }
 
-    /// `Options::picked_spot@00721c40` :344-:376.
+    /// `Options::picked_spot@00721c40` :316-:376: the ping's arm, ahead of
+    /// every other pick's, and `selecting_spot` 0 after it.
     fn ping_at(&mut self, (x, y): (i32, i32)) {
         if self.ping.kept < SPLINE {
             self.input(input::Event::Ping { x, y });
         } else {
             eprintln!("a drawn ping is not sent: `spline` is not built (5592a)");
-            self.input.picking = None;
+            self.input.exec_no_option();
         }
     }
 }

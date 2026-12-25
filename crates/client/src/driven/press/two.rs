@@ -249,6 +249,65 @@ fn the_armed_ping_on_the_main_view_pings_the_ground() {
     assert_eq!(on_map, [false, true], "one press off the map and one on it");
 }
 
+/// **A ping held on the main view goes out whatever was disarmed meanwhile**
+/// (`Console::on_left_up@007cde90` :165 asks `dragging == 4` alone; run,
+/// item 5640, §146.1): Escape under the held button, a pick's key, and
+/// Insert again each leave the release its one `ping`; the pick armed
+/// meanwhile gives no order of its own and is spent with it
+/// (`Options::picked_spot@00721c40` :316, :374). **Seen red** on the base.
+#[test]
+fn a_ping_held_on_the_main_view_outlives_its_pick() {
+    let Some((mut s, _, bare)) = map_pick::mapped() else {
+        return;
+    };
+    const ESCAPE: i32 = 0x1b;
+    const MOVE_TO: i32 = b'M' as i32;
+    let rows = [
+        ("Escape", ESCAPE, None),
+        ("Move To", MOVE_TO, Some(input::OPTION_MOVE_TO)),
+        ("Insert", wholekey::PING.1, Some(input::OPTION_PING)),
+    ];
+    let mut wrong = Vec::new();
+    for (name, key, armed) in rows {
+        s.set(&needs_nothing(), false);
+        s.d.app.camera = s.camera;
+        let held = s.d.app.input.selection.clone();
+        let (w, h) = s.d.app.map_extent().expect("the map's extent");
+        s.press(wholekey::PING.1);
+        s.d.move_to(bare.0, bare.1);
+        s.d.press(MouseButton::Left);
+        let n = s.d.app.minted.len();
+        s.press(key);
+        assert_eq!(s.d.app.input.picking, armed, "{name} under the button");
+        assert_eq!(s.d.app.minted.len(), n, "{name}: an order at the key");
+        let at = s.d.app.cursor;
+        let ground =
+            s.d.app
+                .under_view(|_, v| input::ground_at(v, at.0, at.1))
+                .expect("ground");
+        let want = ping((ground.x.clamp(0, w - 1), ground.y.clamp(0, h - 1)));
+        s.d.release(MouseButton::Left);
+        let a = &s.d.app;
+        let got: Vec<_> = a.minted[n..]
+            .iter()
+            .map(|o| rondata::commands::encode(&o.2))
+            .collect();
+        if got != [want.clone()] || a.input.armed() || a.dragging != 0 {
+            wrong.push(format!(
+                "{name}: {got:02x?} {:?}, not {want:02x?}",
+                a.input.picking
+            ));
+        }
+        assert_eq!(a.input.selection, held, "{name}: the selection");
+        // The hold is over: a second release is nobody's.
+        let n = a.minted.len();
+        s.d.release(MouseButton::Left);
+        assert_eq!(s.d.app.minted.len(), n, "{name}: a release with no press");
+    }
+    let _ = std::fs::remove_dir_all(&s.saves);
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
 fn needs_nothing() -> Needs {
     Needs {
         sel: Sel::Unit(CITIZEN),
