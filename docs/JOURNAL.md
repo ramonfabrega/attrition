@@ -24643,3 +24643,40 @@ where that set stands. Both are in the tools now.
 
 What I would tell the next pass: a new battery's partings are worth more than another reading of the old ones. Six items
 came out of twenty minutes of games, each with its record, its field and both values, and none needed a guess.
+
+## 2026-12-24, evening — the pass: a battery taken as it stood, and a reader who named a parting before its game was scored (Fable 5.2, steering)
+
+The driver left me a question with the forty-first: four of its eight rows were known to part early on two rules we do
+not hold, so should those be built before the pin, and the rows show something else? I said no. The found column is the
+one number in this project that is never written twice, and it means what ours held on the night the games were first
+played. So the eight went out as the tree stood, in twenty minutes, and one came back whole.
+
+What I did not expect is where the others parted. The declaration had predicted four of them. Two fell on the predicted
+state. One fell on its second predicted event, and the first, a tail of the diplomacy pass it had put on tick 32, parts
+nothing at all on any line the original hashes. And one was simply wrong: row 2043 was to part on tick 16, and it parts on
+state 0, because the person's capital is in another place. A reader had told me so an hour earlier, while the game was
+still being played. It had read the function that places the empires and found that a team-8 seat makes the original
+deal teams and neutrals by turns; it wrote the two orders out by hand and said the row would part at the start. The fork
+that checks the readers took the start list off the game's own log and got the same two orders. Then the score came in.
+That is the method working the way it is meant to, and it is also a lesson about the declaration: it had listed who reads
+the setting on every frame and never asked who reads it once, before frame 0.
+
+The tranche had been caught twice in one evening by a sweep that was green over a rule the port did not hold, because the
+sweep's own code made the write. I sent a reader and a builder at it separately. Both came back with a third: the
+transport step writes the army's city, ours does not, and the sweep writes it for us. So there is a guard now, and a list
+of twenty-two places nobody has read. The guard is weaker than it sounds. It checks that a function is named, not that
+the function does the thing, and I have said so where it is described.
+
+One arm the tranche built was wrong. A lane could not run it, because its rig faulted, and built it from the reading
+instead; the reading had an `||` backwards. The reader I sent got past the fault with one poke. The rule I wrote is the
+obvious one: an arm you cannot run is parked. What I notice is that the lane said plainly, in its own document, "built,
+not run", and the driver carried that to me by name. Nothing was hidden, and that is why it cost one evening and not a
+month.
+
+A mistake of mine: I thought a site's progress bar was drawn wrong in my own still, full green at 0 %, and sent it to a
+reader as an oddity. The reader ran a real site in the original. It is drawn exactly so. I had looked at one picture
+and believed my eye; asking cost a minute, and a wrong item would have cost a lane.
+
+And nine hours of the day were lost to a login that expired while every row stood waiting with its turn ended. The
+watcher was alive the whole time and saw nothing, since it only knew one kind of error. It knows two now. It still cannot
+reach Ramon away from the machine, and how it should is his to say.

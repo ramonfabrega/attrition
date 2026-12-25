@@ -323,6 +323,15 @@ regression from <old>" until the word passes it again. Holding the old word
 by leaving a right arm out is the parity gate the thesis names; landing the
 probe would pin what does not exist.
 
+**An arm a lane cannot run is parked, not built** (DECISIONS 214 §6): a
+lane whose rig faults on an arm writes the fault's site in its journal and
+parks the arm; the booking strikes no ledger row for it. **A mint may be cut
+on a landing not yet merged, and its predictions are walked again on the
+merged tree** (214 §10). **A sweep's own write names the port's function
+that makes it** (214 §5; `sweep_guard`, `tools/sweep_standins.py`): a lane
+that adds a `wr(m, …)` to a sweep's closure writes the comment or adds the
+run to `UNREAD`, which falls only.
+
 ## The chain
 
 Written for the commander; the driver runs it for every ccc lane. **Merge,
@@ -851,6 +860,12 @@ reason, 168 §3):
    that holds sums is solved first (`tools/adler_solve.py`, DECISIONS 167
    §6) and prints the one take its parted lines ask for when the solve
    fits nothing.
+   - **A declared battery is pinned on the tree as it stands when its
+     games are taken** (DECISIONS 214 §2): a rule known to be missing is the
+     battery's first leaf and is never built ahead of the pin. **A
+     declaration that plays a setting no declared game held lists that
+     setting's readers in the setup and the loaders too** (214 §3), and
+     `Game end:` is pinned as walked at the pin (214 §4).
    - **The pass takes it**, at once where the row holds no ranges at its
      word and after act 10's walk where it holds some (168 §11, 183 §4),
      **through `zsh tools/pass_takes.sh <pass dir> --wait <seconds>`**
@@ -933,7 +948,9 @@ reason, 168 §3):
    again at the address goes on the ledger as `RATIFIED`, a `FABLE:` row
    as written, and a test fix-after is written into the item that will
    touch its file, never onto the queue's lanes line (DECISIONS 206 §5). Such landings count against the
-   backstop's twenty.
+   backstop's twenty. **A reader of a landing that rests on a sweep reads the sweep's closure and view** (214
+   §5), **a finding on a poked object says so** (214 §7), and **a pass whose stills did not reach the tranche
+   writes the drive that does** (214 §11; `tools/drives/queue-site.drive`).
 
 **It never moves what is the user's**: the roster, the worker count, the
 phase, the finish line, the thesis, a hard constraint, or anything a

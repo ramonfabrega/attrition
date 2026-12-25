@@ -407,9 +407,12 @@ pub const RUBRIC_GROUPS: usize = 112;
 // 749 → 750 ported and 561 → 560 open at the pass of 2026-12-23
 // (`tools/rubric.py --record`, after item 5549, which the census took
 // 749 → 750 on its port count and 1,459 → 1,460 on its backed count).
-pub const RUBRIC_TERRITORY_PORTED: usize = 750;
+// 750 → 751 ported and 560 → 559 open at the pass of 2026-12-24, evening
+// (`tools/rubric.py --record`, after item 5624, which the census took
+// 750 → 751 on its port count: the unbuilt wonders' list).
+pub const RUBRIC_TERRITORY_PORTED: usize = 751;
 pub const RUBRIC_TERRITORY_REPLACED: usize = 331;
-pub const RUBRIC_TERRITORY_OPEN: usize = 560;
+pub const RUBRIC_TERRITORY_OPEN: usize = 559;
 /// **Lockstep since the fifty-first pass** (Ramon, 2026-10-22: the rubric
 /// answers how close the port is to a 1:1 sim). The ages and the unit types
 /// below are read from the dumps of **lockstep games** only — a game whose

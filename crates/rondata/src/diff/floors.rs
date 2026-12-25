@@ -575,10 +575,14 @@ pub const MAPGEN: Mapgen = Mapgen {
 // sweep that seats the crate's own leaders and reads their `endgame` (`docs/RECGAME.md` §218.1).
 // Item 5559: `largest` 3,758 -> 3,757 (-1), a fall, `ai/army.rs`: `find_target_probe` calls
 // `Group::stack` where it spelled the record out (`docs/RECGAME.md` §220).
+// The pass of 2026-12-24, evening: `flat` 11 -> 12 (+1), a named rise: `sweep_guard.rs`, a guard that
+// reads the sweeps' source, beside `docs_guard.rs` and `no_float.rs`; and `sweep-lines` 17,471 ->
+// 17,685 (+214), a named rise: the port's function named in a comment beside each run of a sweep's
+// own writes, 163 runs, and `UNREAD`'s 22 marked (`docs/DECISIONS.md` entry 214).
 pub const STRUCTURE: [(&str, u64); 6] = [
-    ("flat", 11),
+    ("flat", 12),
     ("test-tails", 0),
-    ("sweep-lines", 17_471),
+    ("sweep-lines", 17_685),
     ("names", 15),
     ("fields", 22),
     ("largest", 3_757),

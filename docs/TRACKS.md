@@ -74,27 +74,7 @@ finish line's own counter, parity on the declared set (entry 143 §2).
 | **play** | a person plays a whole game in the window and nothing in it stops them | `Play:`, the rows of `docs/PLAY.md` a test holds, each seen red on the fault its row names | the client's tests | **open**: `Play:`, `Client fidelity:`; the rows a game finds are a person's to add |
 | **census** | the territory count tells the truth about the original's 3,611 simulation functions | ported · replaced by design · open, the readers' marks landed row by row (`docs/audit/2026-11-06-territory-*.md`; lore's scoring of the `replaced` groups) | `tools/census.py`'s pins | `Rubric:`, `Census:`; filler for an idle lane |
 
-Earlier passes' paragraphs, 2026-11-22 to 2026-12-20's second, are in their records under `docs/audit/` and in entries 152 to 202; the nine from 2026-12-17, second, and the table's state column as it stood, dated 2026-11-14, are whole in `docs/audit/2026-12-18-tracks-history.md`.
-
-**At the pass of 2026-12-21** (entry 205): **checksum** — parity 287 of 288, held out 279 of 280, and 284 of 285 by
-games: three of the thirty-fifth's whole rows are the thirty-third's row 9 on every frame of the original's own sums,
-each game's one swept value moving no state (`docs/RECGAME.md` §208); row 1169 whole, row 1059 from 7,719 to 21,876, and the pass's take puts
-its leaf on one guy's `avg_speed`; the thirty-sixth is each end condition under the `VICTORY` that reads it, eight
-games, and ours has no arm for the score, the time limit, the chairs or the economy; **the client** — an app that
-finds the install, `Play:` 28 of 29; fidelity 6, 10, 10, 13, 3: F09 falls a third time, on the mouse's capture beside
-the field its item built, and F38 on Space over a focused button, each next built as the original's field; F06's
-oracle holds on two packets and the row waits on three arms no packet reaches; **renderer** — no seat; **the loop** —
-fifteen landings in 8.0 hours, thirteen gates and four red, none a lane's code; the booking tool now refuses the
-tranche's four slips, an emulator's fan-out joins the host budget, and the census reads no lister, port 747.
-
-**At the pass of 2026-12-21, second** (entry 206): **checksum** — parity 296 of 296, held out 288 of 288, 291 of 291
-by games; the thirty-sixth taken and whole on every line to each close, and ours over on the original's tick on two of
-its eight: `GAME_END` 145 of 151, the score goal, the time limit, the chairs and the income unbuilt, items 5484 to
-5486; the thirty-seventh is the ways of the end arms no game fired; **the client** — `Play:` 28 of 29; fidelity 6, 10,
-10, 13, 3: F09, F41 and F42 down on rows read at the address, and a row now moves up at a pass alone; the ledger
-holds nineteen rows; a reading has the live pump dropping orders the keys mint; **renderer** — no seat, the stills the
-last pass's to the byte; **the loop** — fifteen landings in 8.6 hours, thirteen gates and four red; the client tests'
-process storm ended at its source, every gate prints the host's creations, a capture's launch holds the display awake.
+Earlier passes' paragraphs, 2026-11-22 to 2026-12-21's second, are in their records under `docs/audit/` and in entries 152 to 206; those from 2026-12-17, second, on, and the table's state column as it stood, dated 2026-11-14, are whole in `docs/audit/2026-12-18-tracks-history.md`.
 
 **At the pass of 2026-12-21, third** (entry 208): **checksum** — parity 296 of 296, unmoved, and `GAME_END` 151 of 151
 by the tranche (the score goal, the income, the time limit and the chairs built); the thirty-seventh is declared and
@@ -174,6 +154,19 @@ of the strip and the bar are drawn, not the 23 the tranche counted, 2 take the m
 button is a 29th; the score list draws 8 of 9 pages, each seen on a drive's stills; **renderer** — no seat; **the
 loop** — twenty landings at 6.58 USD a landing, nine gates and one red, the driver's own omission, which the booking's
 check now refuses; an item of a layout is minted with its facts run, and the queue is at its eighteen.
+
+**At the pass of 2026-12-24, evening** (entry 214): **checksum** — parity 328 of 328 and the fortieth closed, from
+320 and 2 of 8 in the tranche: eight rules, each one record wide; the forty-first is taken as it stood, 1 of 8 whole as
+found, 42 % of its states: two rows at the ally mask's gate, one at the start itself, the empires' order under a team-8
+seat, which a reader named before its game was scored, one under team style 7, and three whose causes are unread: six
+items; ours ends 172 of the 175 games the original closes on its tick; six readers found no booked parity number wrong
+for the fourth pass running, and one built arm and one pinned test that are; the readings' ledger is 46 open, 27 new,
+eleven of them run in the original, and one row a landing struck is open again; a sweep's own writes are held by a
+guard after a third stood in for the port, 22 runs unread; **the client** — fidelity 6, 11, 9, 13, 3, unmoved; 27 of 31
+live areas of the strip and the bar are drawn, two more wearers of the progress button found; the score list draws its
+9 pages, and a drive's stills show the queue's column and a site's panel; **renderer** — no seat; **the loop** — twenty
+landings at 5.28 USD a landing, thirteen gates and one red; an expired login stopped every row for nine hours, and the
+watcher tells it now; a lane's gate names the tree it read; sixteen items stand in the queue.
 
 **The order of play** (the seventy-sixth pass, entry 116). The milestone
 first, one lobby deep, on the driver's own builders; the renderer beside it

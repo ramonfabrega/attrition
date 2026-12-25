@@ -240,6 +240,7 @@ is append-only and amended in place, as it always was.
 - 211 standing — The thirty-ninth taken and read by its seams, the handlers' base corrected, and what a file proves past its first parting (2026-12-23)
 - 212 standing — Twenty landings read, the pass's own rows run before they are built, a leaf's paragraph from a printer, and the areas that act unseen (2026-12-23, second)
 - 213 standing — The fortieth taken and its six leaves minted, the port's own "never" notes read, and a name asked of the tables that finds nothing is red (2026-12-24)
+- 214 standing — The forty-first taken as it stood, a sweep held at its own writes, an arm that was built unrun and wrong, and an expired login told (2026-12-24, evening)
 
 ## 1. Fidelity before divergence
 
@@ -26297,3 +26298,171 @@ the original (run2929 to run2936, run2942 to run2948), the rubric
 unmoved (ported 750, replaced by design 331, open 560 of 3,611), 3,460
 tests re-timed in 7,500 s, and its gate `gate-pass-1236.log`.
 
+## 214. The forty-first taken as it stood, a sweep held at its own writes, an arm that was built unrun and wrong, and an expired login told (2026-12-24, evening)
+
+*The pass of 2026-12-24, evening, the `steer` row (1a174345) on Fable 5.2,
+from 20:32 −05:00, off the tranche of 2026-12-24 (`commander` e8e380a1,
+Opus 5.6, twenty landings), drained whole at `a5fc64a87`
+(`gate-drain-1238.log`). The record is
+`docs/audit/2026-12-24-fable-pass-forty-seventh.md`. Ramon wrote nothing.*
+
+**§1. No booked parity number is wrong; one arm the tranche built is, and
+one pinned test.** Six Opus readers read the twenty landings and the
+port's own "uninitialised" notes, and a fork of the pass read every
+code-changing finding again at the address: 27 rows as A-22, 23 ratified,
+4 left for a run, none refused; eleven of the 23 were run in the original
+by a reader. Parity stands at 328 of 328 and the fortieth closed. The arm:
+a Spy's right press at peace was built as a Bribe off a reading of one
+`||`, read inverted; run, the original sends `follow` on a unit and
+`move_to` on a building (item 5636). The test: a playback's end was pinned
+giving the person the orders back, and the preference's fallback is 0
+(item 5637). No fidelity row moves: F40 stays Missing, F06, F09, F38 and
+F41 Divergent. The ledger is 25 → 46 open: 20 new, and one row item 5625
+struck is open again, since a `group` that does not fit a frame takes its
+command with it.
+
+**§2. A declared battery is pinned on the tree as it stands when its
+games are taken; a rule known to be missing is its first leaf and is
+never built ahead of the pin.** The driver asked whether item 5623 and
+team style 7 should be built first, so that four rows would show
+something else. They were not. The found column says what ours held when
+the games were first played, and it is never re-pinned; a column
+that had two known rules built into it first would read higher and mean
+less, and what the four rows show next is read off the `now` column one
+landing later, at no cost. **The forty-first reads 1 of 8 whole as
+found** (run2954 to run2961; 29 of 96 lines, 42 % of states, 56 % of the
+first 6,001): row 2047 whole; first partings 1,601 (rows 2040 and 2041),
+1,297 (2042), 0 (2043), 23,936 (2044), 22,363 (2045) and 4,418 (2046).
+The headline reads 329 of 336 at the battery's first leaf.
+
+**§3. A declaration's predicted partings are a reading, and its lister
+reads the setup as well as the frame.** Of the declaration's four
+predictions for the rows it knew would part, two held to the state (rows
+2040 and 2041), one held on its second event and not its first (row
+2042: the stranger's `aggression` on 1,296, where the tail predicted on
+tick 32 parts no scored line), and one was wrong (row 2043: predicted on
+tick 16, found on state 0). Row 2043's cause was named by a reader an
+hour before its game was scored: under team style 7 with a team-8 seat
+the original places the empires a team, then a neutral, by turns, and the
+person's capital stands elsewhere. Entry 205 §2's lister names the gate
+each swept value is read under; it had read the setting's per-frame
+readers and not the start builder's. **A battery that declares a setting
+no declared game held lists that setting's readers in the setup and the
+loaders too**, and the declaring lane says for each whether ours holds
+it. Row 2043's file is not minted again: the original plays the orders
+it is given, and a row's file is its game whatever the person's orders
+meant when they were minted.
+
+**§4. `Game end:` falls at a new battery's pin and is no regression.**
+The original closes four of the eight games and ours ends one of them on
+its tick; the line reads 172 of 175. The three off it are rows 2040 (one
+tick late), 2041 (not over) and 2043 (2,925 ticks early), each parted
+thousands of states before its end. The line is pinned as walked, as a
+row's score is pinned as found, and rises with the rows' leaves. The
+declaration's own prediction for row 2040 was a count of frames taken for
+a last frame; a predicted end is written as the last state.
+
+**§5. A sweep's own writes are held by a guard.** Twice in the tranche
+an emulated sweep stood green over a rule the port did not hold (items
+5628 and 5629), and the pass's reader and its builder each found a third,
+independently: the original's transport step writes the army's city, the
+port's does not, and the sweep's closure writes it itself. `sweep_guard`
+reads the sweeps' source: each run of a sweep's own writes names, in a
+comment, the port's function that makes the same write, and the function
+must exist with a body. 185 runs: 163 named, 22 pinned as `UNREAD`, which
+is item 5635 and falls only. **What the guard cannot see**: that the
+named function makes the write (it was read once, by one builder), an
+answer a sweep computes for itself, and a view's name against the type
+record's (`tools/sweep_standins.py` lists 496 named reads; 140 name a
+struct, and 356 cannot be checked without one). The reader frame carries
+the clause. The structure's pins rise by name: `flat` 11 → 12, the guard
+itself, and `sweep-lines` 17,471 → 17,685, the comments.
+
+**§6. An arm a lane cannot run is parked, not built.** Item 5625 built
+the Bribe with no run and no test because its rig faulted on that arm;
+the fault was past the point where the package is written, and one poke
+carried a reader's rig through it in minutes. A lane whose rig faults on
+an arm writes the fault's site in its journal and parks the arm with it;
+the booking strikes no ledger row for it. An arm built on a reading
+alone is a row a pass must find by reading the journal, and this one was
+wrong.
+
+**§7. A poked stand-in answers for what the object still is.** A lane
+pressed a site's button on a capital with its finished bit cleared, was
+refused as a capital, and reported the button dead; it took that back on
+real sites of two packets. A rig presses the packet's own object of the
+kind, and a finding on a poked object says so. Three of A-22's rows rest
+on a poke and say it (an unassimilated city, the second Library, a Spy
+made of a Citizen); the second Library's stays unsettled for that reason.
+
+**§8. The port's notes that say "uninitialised".** After item 5627's,
+six more were read at the listing: one is false as a note (a refused
+spot search stores its own entry point, which is what ours answers), one
+is true of the sweep's rig and not of the original, and four hold, one of
+them run on two packets with the stack poisoned. Three more stand-ins for
+an emptied path stack were found unread, item 5627's shape; they are one
+drafted item with 5627a. A note of ours that excuses a difference by
+what the original leaves in memory cites the listing that shows it.
+
+**§9. The loop's own, each built red first.** `driver_watch.py` classes
+a turn that ended on `Login expired` apart from an API error: it wakes
+no row, since the login is Ramon's to renew, and tells him once, by a
+marker (`~/Library/Caches/attrition/login-expired`), a local
+notification, and a command in `~/Library/Caches/attrition/notify-cmd`
+when that file exists. **The channel away from the Mac is Ramon's to
+choose**; until the file is written the notice reaches only the screen.
+A lane's gate prints `Gated tree:` with the commit it read, under a
+`Base moved:` that now says its commits are not in that tree: two lanes
+had quoted the base's tip as their own. `book.py --check` names a fifth
+write a fold owes, a closed battery still on the gate's kept list, where
+the thirty-ninth stood a tranche; `TIER1_KEPT_CLOSED` names the one kept
+there on purpose.
+
+**§10. A mint may be cut on a landing not yet merged; its predictions
+are pinned on the merged tree.** The driver let item 5622 mint on item
+5629's branch before that branch had gated. A minted file is the lobby
+and the person's orders, which the original plays whatever ours does, so
+nothing of the file depends on the unmerged rule; what does is ours'
+walk of it, and one predicted end did move on the merged tree. The lane
+re-walks its predictions after its update, as 5622 did.
+
+**§11. The stills did not reach the tranche.** Eighteen of the pass's
+nineteen came out the last pass's to the byte across a tranche that drew
+the queue's column and a site's progress button: the harness lobby's
+person queues nothing and builds nothing. `tools/drives/queue-site.drive`
+starts a research, queues a Citizen, places a Farm and selects its site;
+its seven stills show both. The site's bar reads full at 0 %, which
+looked wrong and is the original's: a reader ran a real site held at 0.
+
+**§12. The mint.** Nine items, 5630 to 5638, and sixteen in the queue:
+the forty-first's leaves (5630 the empires' order, a start item; 5623,
+held, now the battery's first leaf with the pins of each defeat's captor
+and type; 5631 team style 7 across the diplomacy family; 5632 to 5634,
+rows 2046, 2045 and 2044, each its window's print and no cause), 5635
+the sweeps' unread writes, and the client's three: 5636 the right press
+mended, 5637 a playback's end and its watcher, 5638 the progress
+button's other wearers. 5574 is widened by the flight order's `form`.
+Twelve more are drafted in the queue's form with what is neither run nor
+read under `PASS:` (`pass-1238/items-draft.md`): the old D, E and G, a
+caravan with no road, `do_defending`'s tie, the emptied path stack at
+every site, areas 8 and 12, the held ping, the score list's three rows,
+two right presses, Game Stats, and a site under another leader's builder.
+The turn on a person who leads the score stays parked: no game shows it.
+
+**§13. The disk, and the tranche and the pass, measured.** 129 GB free
+at the pass's start, 138 at the acts' end, of a floor of 100. The
+inventory at rest: the archives 135.3 GiB of 140, the build trees 32.4
+of 40 after the debug profile's clean (15.1 GiB), the caches 23.8 of 23
+and the project 226.6 of 220, both over for the third pass. The caches'
+14.2 GiB of emulator rows are hours of emulation to make again and are
+kept; **the two ceilings are put to Ramon again, 25 and 235**. The
+tranche: twenty landings, 105.55 USD, 5.28 a landing (6.58 the tranche
+before), 56.4 minutes of a landing's 66.3 waiting, five lanes past 300
+thousand tokens (fourteen), thirteen gates and one red, and nine hours
+lost to the login. The pass: eleven Opus agents (six readers, five
+builders) and two forks, fourteen games of the original (run2954 to
+run2967), 223 held-out tests scoring as pinned in 598 s with no drift,
+the draws battery as pinned, 330 seam walks with no hook an open row
+enters alone, the rubric ported 750 → 751 and open 560 → 559 (item
+5624's list), 3,485 tests re-timed in 7,873 s, and its gate
+`gate-pass-1238.log`.
