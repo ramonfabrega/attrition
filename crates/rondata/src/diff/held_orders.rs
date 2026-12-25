@@ -319,6 +319,17 @@ fn arm(was: &sim::Sim, is: &sim::Sim, cmds: &[Command]) -> &'static str {
                 _ => "nobody ordered",
             }
         }
+        Command::CheatIncreaseBuckets { .. } | Command::CheatZeroBuckets { .. } => {
+            match was.economy.ledgers[0].bucket == is.economy.ledgers[0].bucket {
+                true => "the purse as it stood",
+                false => "the purse changed",
+            }
+        }
+        Command::SpeedUp
+        | Command::SpeedDown
+        | Command::SpeedSet { .. }
+        | Command::Spline { .. }
+        | Command::CheatViewAll { .. } => "the window's own",
         _ => "no arm read",
     }
 }
@@ -528,6 +539,18 @@ pub(super) const SIX: [&str; 6] = [
     "scramble",
     "stop_spell",
     "siege_attack",
+];
+
+/// **The seven kinds a solo file can still add** (item 5649,
+/// `docs/RECGAME.md` §263): the purse's two and the window's five.
+pub(super) const SEVEN: [&str; 7] = [
+    "cheat_increase_buckets",
+    "cheat_zero_buckets",
+    "speed_up",
+    "speed_down",
+    "speed_set",
+    "spline",
+    "cheat_view_all",
 ];
 
 /// The works' order in a round: one building placed or one technology.
@@ -1171,17 +1194,113 @@ fn six_orders(s: &sim::Sim, frame: i32, capital: i16) -> Vec<Order> {
     }
 }
 
+/// **What the forty-second's human sends beside [`every_order`]'s and
+/// [`six_orders`]'** (item 5649; `docs/RECGAME.md` §263), each on frames of
+/// a round those rules leave free. `None` in [`orders_walk`] is the
+/// fortieth's rule, byte for byte.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Beside {
+    /// The purse's two cheats: the six goods up by 1,000 on every round from
+    /// `from`, and emptied on the rounds `r % 4 == zero`.
+    Purse { from: i32, zero: i32 },
+    /// The window's five from round `window`, and the shift click's orders
+    /// from round `shift`.
+    Clicks { window: i32, shift: i32 },
+}
+
+/// The two cheats' frames of a round.
+const PURSE_UP_AFTER: i32 = 110;
+const PURSE_ZERO_AFTER: i32 = 590;
+
+/// **The purse's two cheats** (`cheat_increase_buckets`,
+/// `cheat_zero_buckets`), slot 0's.
+fn purse(frame: i32, from: i32, zero: i32) -> Vec<Order> {
+    let (r, at) = (
+        frame / super::held_out::ROUND_EVERY,
+        frame % super::held_out::ROUND_EVERY,
+    );
+    let cmd = match at {
+        PURSE_UP_AFTER if r >= from => Command::CheatIncreaseBuckets { who: 0 },
+        PURSE_ZERO_AFTER if r % 4 == zero => Command::CheatZeroBuckets { who: 0 },
+        _ => return Vec::new(),
+    };
+    vec![(frame, 0, vec![cmd])]
+}
+
+/// The four of the turn control's, one every other frame.
+const SPEED_AFTER: i32 = 570;
+/// The reveal on, and off [`UNVEIL_AFTER`].
+const VIEW_AFTER: i32 = 580;
+const UNVEIL_AFTER: i32 = 584;
+const SPLINE_AFTER: i32 = 586;
+/// `spline_type` 3, the ping tool's (`PingSplineGenerator::init@0090ff20`).
+const SPLINE_KIND: u8 = 3;
+
+/// **The window's five**: `speed_up`, `speed_down` and `speed_set` twice, in
+/// the order that finds another speed each time and leaves Normal (2);
+/// `cheat_view_all` twice, on and off; and a `spline` of three points about
+/// the enemy's city, or about the capital where none stands. `speed_set`
+/// indexes the original's table with no bound: 0 to 4 only.
+fn window_five(s: &sim::Sim, frame: i32, home: sim::Pos) -> Vec<Order> {
+    use sim::ids::scale::UNITS_PER_TILE;
+    let cmd = match frame % super::held_out::ROUND_EVERY - SPEED_AFTER {
+        0 => Command::SpeedUp,
+        2 => Command::SpeedDown,
+        4 => Command::SpeedSet { speed: 3 },
+        6 => Command::SpeedSet { speed: 2 },
+        at if at == VIEW_AFTER - SPEED_AFTER || at == UNVEIL_AFTER - SPEED_AFTER => {
+            Command::CheatViewAll { who: 0 }
+        }
+        at if at == SPLINE_AFTER - SPEED_AFTER => {
+            let p = super::held_fought::nearest_enemy_city(s, home).unwrap_or(home);
+            let vert = |x: i32, y: i32| ((x as f32).to_bits(), (y as f32).to_bits());
+            Command::Spline {
+                kind: SPLINE_KIND,
+                flags: 0,
+                cmd: 0,
+                verts: vec![
+                    vert(p.x - UNITS_PER_TILE, p.y),
+                    vert(p.x, p.y - UNITS_PER_TILE),
+                    vert(p.x + UNITS_PER_TILE, p.y),
+                ],
+            }
+        }
+        _ => return Vec::new(),
+    };
+    vec![(frame, 0, vec![cmd])]
+}
+
+/// [`Beside`]'s orders on `frame`, read off the state they land on.
+fn beside_orders(s: &sim::Sim, frame: i32, capital: i16, beside: Option<Beside>) -> Vec<Order> {
+    let r = frame / super::held_out::ROUND_EVERY;
+    let home = s.building_by_o(0, capital).map(|b| s.buildings[b].pos);
+    let (Some(beside), Some(home)) = (beside, home) else {
+        return Vec::new();
+    };
+    if r == 0 {
+        return Vec::new();
+    }
+    match beside {
+        Beside::Purse { from, zero } => purse(frame, from, zero),
+        Beside::Clicks { window, .. } if r >= window => window_five(s, frame, home),
+        Beside::Clicks { .. } => Vec::new(),
+    }
+}
+
 /// **The rule walked on `rec`'s start** to the round `last`: the building
 /// `human`'s orders, the war from its first round, [`every_order`]'s and
 /// [`six_orders`]'. It walks on past our own close, since the original may
 /// play on. `breaks` is [`break_with_ally`]'s setting: with `None` the
-/// rule is the thirty-ninth's.
+/// rule is the thirty-ninth's. `beside` is the forty-second's
+/// ([`beside_orders`]); a file holds one package a frame, so a Caravan's
+/// route that would share one of its frames waits for the next.
 pub(super) fn orders_walk(
     loaded: &crate::load::Loaded,
     rec: &crate::recgame::RecGame,
     human: &super::held_out::Builds,
     last: i32,
     breaks: Option<i32>,
+    beside: Option<Beside>,
 ) -> super::held_fought::Fought {
     let type_index = crate::checksum::playback::recording_start(loaded, rec)
         .type_index
@@ -1197,8 +1316,15 @@ pub(super) fn orders_walk(
         super::held_out::Toggle::Pair,
         |_, _| true,
         |f, s| {
+            let more = beside_orders(s, f, capital, beside);
+            let before = traded;
             let mut o = every_order(s, f, capital, &type_index, &mut asked, &mut traded, breaks);
+            if !more.is_empty() && traded != before {
+                traded = before;
+                o.clear();
+            }
             o.extend(six_orders(s, f, capital));
+            o.extend(more);
             o
         },
     )
@@ -1653,12 +1779,56 @@ mod tests {
         let loaded = crate::load::load(&inst).unwrap();
         let built = crate::checksum::playback::recording_start(&loaded, &rec);
         let human = crate::diff::held_out::building_rule(&built, last).expect("the human");
-        let w = orders_walk(&loaded, &rec, &human, last, breaks);
+        let w = orders_walk(&loaded, &rec, &human, last, breaks, None);
         assert_eq!(w.over, None, "our game runs to the walk's end");
         let mut to = w.orders;
         to.retain(|o| o.0 <= frames);
         let (got, _) = effects(&inst, &loaded, &rec, &to, kinds, frames, true);
         Some((rec, to, got))
+    }
+
+    /// **The seven's wire bytes** (item 5649): what the original's handlers
+    /// read (`docs/COMMANDS.md` §3), each decoded back. The speeds are 0 to
+    /// 4, the reveal is even in number, and the spline's points are whole.
+    #[test]
+    fn the_seven_are_the_original_s_packages() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let Some(rec) = draft() else { return };
+        let loaded = crate::load::load(&inst).unwrap();
+        let built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let sim = &built.sim;
+        let home = sim.cities.cities[0].pos;
+        let round = |r: i32, f: &dyn Fn(i32) -> Vec<Order>| -> Vec<(i32, Vec<u8>)> {
+            let r = r * crate::diff::held_out::ROUND_EVERY;
+            let sent: Vec<Order> = (r..r + 600).flat_map(f).collect();
+            sent.iter()
+                .map(|o| {
+                    let wire = crate::commands::encode(&o.2);
+                    assert_eq!(crate::commands::decode(&wire).unwrap(), o.2);
+                    (o.0 - r, wire)
+                })
+                .collect()
+        };
+        let purse_of = |r| round(r, &|f| purse(f, 2, 1));
+        assert_eq!(purse_of(1), [(590, vec![0x42, 0, 0, 0, 0])]);
+        assert_eq!(purse_of(2), [(110, vec![0x41, 0, 0, 0, 0])]);
+        let mut five = round(1, &|f| window_five(sim, f, home));
+        let (at, spline) = five.pop().expect("the spline");
+        assert_eq!((at, &spline[..6]), (586, &[0x33, 3, 0, 0, 3, 0][..]));
+        assert_eq!(spline.len(), 6 + 3 * 8);
+        assert_eq!(
+            five,
+            [
+                (570, vec![0x35]),
+                (572, vec![0x36]),
+                (574, vec![0x34, 3, 0, 0, 0]),
+                (576, vec![0x34, 2, 0, 0, 0]),
+                (580, vec![0x3b, 0, 0, 0, 0]),
+                (584, vec![0x3b, 0, 0, 0, 0]),
+            ]
+        );
     }
 
     /// **The human ends their alliance by an order** (`docs/RECGAME.md`

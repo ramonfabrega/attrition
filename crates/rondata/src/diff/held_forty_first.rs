@@ -2505,6 +2505,7 @@ pub(crate) mod tests {
                 human,
                 FORTY_FIRST_ROUND_LAST,
                 FORTY_FIRST_PAGES[k].breaks,
+                None,
             )
             .orders;
             orders.retain(|o| o.0 <= FORTY_FIRST_FRAMES);
