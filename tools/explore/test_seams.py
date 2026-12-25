@@ -385,7 +385,12 @@ class TheLiveTree(unittest.TestCase):
     # `group_move_follower`'s step 10 that called it unmodelled is gone.
     # 12 → 11: item 5151 wired `think_spellcaster` from the human block
     # (`orders/think.rs`), parked 4351a's wiring, and its SEAM is gone.
-    DOORS = 11
+    # 11 → 10: the pass of 2026-12-25 mended the `SEAM` comments a runner
+    # and a reader found false (commit 0881dfeca: the plane orders' rows of
+    # `orders/order_list.rs`, right already through `Sim::close_orders`; the
+    # Senate arm's index in `tech/gain.rs`; `leaders/diplomacy/offers.rs`),
+    # and one of them stood on this list.
+    DOORS = 10
 
     def test_the_seams_a_door_outlived_are_the_pinned_count(self):
         self.assertEqual(len(seams.doors()), self.DOORS)
