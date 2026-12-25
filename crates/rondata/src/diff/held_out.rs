@@ -22919,7 +22919,9 @@ pub(crate) mod tests {
     /// The pass of 2026-12-24, evening, the forty-first (runs 2954 to 2961),
     /// every lobby on a later age: later-age (49, 127) -> (50, 135) with row
     /// 2047 (ended on 6890).
-    const AS_FOUND_BY_START_AGE: [(usize, usize); 2] = [(100, 137), (50, 135)];
+    /// 2026-12-25, the forty-second (runs 2972 to 2979), every lobby on a
+    /// later age: later-age (50, 135) -> (50, 143), none whole.
+    const AS_FOUND_BY_START_AGE: [(usize, usize); 2] = [(100, 137), (50, 143)];
 
     #[test]
     fn as_found_reads_by_start_age() {
