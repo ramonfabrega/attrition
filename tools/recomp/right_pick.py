@@ -10,7 +10,7 @@ its release `Console::on_right_up@007cd3c0(x, y)`, with `right_click@007c4e70`,
 **Answered**: `TerrainOut::convert_mouse_to_terrain`, which writes nothing, so
 the ground points are the pokes' (`PRESS`, `RELEASE`); `left_click@007c3bc0`
 where no pick is armed (its pick walk loads art no packet holds), recorded, and
-run where one is; the sound and the message window. Two tables:
+run where one is; the sound and the message window. Three tables:
 
 - `pick`: each pick by the profile's `prefs & 0x20`, clear and set, by the
   event: `click` (press and release), `drag` (`clicking` 0 between them, what
@@ -21,6 +21,12 @@ run where one is; the sound and the message window. Two tables:
   before the first release, `Escape` `selecting_spot` 0 before it.
 
     table  pick  prefs20  event  selection  data  armed  option  mode  drop_type  dragging  calls  stop
+
+- `move` (item 5666, §153): one `Console::on_mouse_move@007cef20` with each
+  pick armed, by `dragging` as it stood and by the selection: the pick's own,
+  `empty`, `dead` (its members' live bit, `+8 & 1`, clear) and `dead+1` (the
+  same with a live member of `BESIDE` with them). `num` is the group's
+  count after.
 
 `armed` is `selecting_spot` after. The object under the pointer is none: the
 select box is put off the view after the press. A reading instrument: nothing
@@ -40,6 +46,7 @@ from panels import GROUP_SIZE  # noqa: E402
 from right_drag import CLICKING, DRAGGING, SELECT_X  # noqa: E402
 
 DOWN, LEFT_UP, RIGHT_UP, RIGHT_CLICK, LEFT_CLICK = 0x7CD8F0, 0x7CDE90, 0x7CD3C0, 0x7C4E70, 0x7C3BC0
+MOVE = 0x7CEF20
 MODE, DROP_TYPE = 0x74, 0xB0
 DRAG_X, DRAG_X2 = 0x308, 0x310
 PIXEL, PRESS, RELEASE = (500, 400), (24990, 24845), (25990, 24845)
@@ -49,6 +56,17 @@ WATCHED = {0x72C040: "reset", 0x721C40: "picked_spot", 0x7C6630: "execute_at_cur
 # The site: option 0 with a type to drop, a Citizen selected.
 PICKS = [(n, o, obj, b, m, -1) for n, o, obj, b, m in ARMS] + [
     ("garrison", 26, 0, 0, [88], -1), ("site", 0, 0, 0, [1], 0x1A2), ("ping", OPTION_PING, 0, 0, [88], -1)]
+
+
+OBJECTS = 0xC0AB70
+# Live members of slot 1 to stand beside the dead ones: a unit's group's and a building's.
+BESIDE = [(1, 88), (2000, 2001)]
+
+
+def live_bit(p, o):
+    """The poke that clears object `o` of the seat's live bit."""
+    at = p.r.u32(p.r.u32(OBJECTS + 0x14 + SEAT * 0x1C) + 4 * o) + 8
+    return at, bytes([p.r.u32(at) & 0xFE])
 
 
 class Buttons(Presses):
@@ -136,6 +154,15 @@ def main(argv):
         for event, steps in orders.items():
             for sel, m in (("own", [88]), ("empty", [])):
                 row("ping", "ping", prefs20, event, sel, pokes=base(OPTION_PING, 0, 0, m, -1, prefs20), steps=steps)
+    for name, option, obj, b, members, drop in PICKS:
+        if option is None:
+            continue
+        for dragging in (0, 1, 2, 3, 4):
+            for sel, m in (("own", members), ("empty", []), ("dead", members), ("dead+1", members + [o for o in BESIDE[b] if o not in members][:1])):
+                gone = [live_bit(p, o) for o in members] if sel.startswith("dead") else []
+                row("move", name, 0, f"dragging {dragging}", sel, pokes=base(option, obj, b, m, drop, 0)
+                    + [(con + DRAGGING, word(dragging))] + gone, steps=[(MOVE, con, PIXEL)])
+                rows[-1] += f"\tnum {p.r.i32(group + 0xC)}"
     with open(out, "w") as f:
         f.write("# table\tpick\tprefs20\tevent\tselection\tdata\tarmed\toption\tmode\tdrop_type\tdragging\tcalls\tstop\n")
         f.write("\n".join(rows) + "\n")

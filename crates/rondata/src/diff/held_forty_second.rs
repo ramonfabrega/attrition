@@ -287,11 +287,17 @@ pub(crate) const FORTY_SECOND_ARMS: [Arms; 8] = [
         ("guard at the head", &[("the copy behind it", 34)]),
     ],
     // row 2049
+    // `form`, `attack_ground`, `siege_attack`, `stop_spell` and the three `at
+    // the head` moved with item 5567, past the row's first parting (865): in
+    // ours slot 2 drops its grudge on the person on 6,016.
     &[
         ("patrol", &[("a patrol given", 35)]),
-        ("form", &[("formed, the patrol kept", 34), ("formed", 1)]),
+        ("form", &[("formed, the patrol kept", 35)]),
         ("halt", &[("every order dropped", 35)]),
-        ("attack_ground", &[("the ground arm", 21)]),
+        (
+            "attack_ground",
+            &[("the ground arm", 15), ("nobody ordered", 6)],
+        ),
         ("alarm", &[("the bell", 5), ("the all-clear", 2)]),
         ("recall", &[("the rally cleared", 7)]),
         ("trade", &[("a route given", 1)]),
@@ -316,19 +322,37 @@ pub(crate) const FORTY_SECOND_ARMS: [Arms; 8] = [
         ("ping", &[("an ally's army sent", 36)]),
         ("eject_all", &[("the garrison sent out", 7)]),
         ("scramble", &[("a plane sent", 3)]),
-        ("stop_spell", &[("a cast stopped", 38)]),
-        ("siege_attack", &[("the siege attacks, the rest guards", 8)]),
+        (
+            "stop_spell",
+            &[("a cast stopped", 22), ("no cast stopped", 16)],
+        ),
+        (
+            "siege_attack",
+            &[
+                ("the siege attacks, the rest guards", 6),
+                ("the whole group attacks", 2),
+            ],
+        ),
         (
             "move_to at the head",
             &[
-                ("a gather lost", 38),
-                ("a craft lost", 38),
-                ("a garrison lost", 36),
-                ("a follow lost", 17),
+                ("a gather lost", 22),
+                ("a craft lost", 22),
+                ("a garrison lost", 26),
+                ("a follow lost", 11),
+                ("nobody ordered", 19),
+                ("nothing to copy", 25),
+                ("the copy lost", 4),
             ],
         ),
-        ("follow at the head", &[("the copy lost", 18)]),
-        ("guard at the head", &[("the copy behind it", 34)]),
+        (
+            "follow at the head",
+            &[("the copy lost", 13), ("nobody ordered", 5)],
+        ),
+        (
+            "guard at the head",
+            &[("the copy behind it", 31), ("nobody ordered", 3)],
+        ),
     ],
     // row 2050
     &[
@@ -441,26 +465,32 @@ pub(crate) const FORTY_SECOND_ARMS: [Arms; 8] = [
     &[
         ("patrol", &[("a patrol given", 18)]),
         ("form", &[("formed, the patrol kept", 18)]),
-        ("halt", &[("every order dropped", 18)]),
+        ("halt", &[("an order kept", 5), ("every order dropped", 13)]),
         ("alarm", &[("the bell", 5), ("the all-clear", 2)]),
         ("recall", &[("the rally cleared", 7)]),
         ("treaty", &[("asked", 10)]),
         ("demand_tribute", &[("offered", 10)]),
         ("clear_tributes", &[("the record cleared", 10)]),
         ("clear_all", &[("the record cleared", 10)]),
-        ("declare", &[("refused", 9)]),
+        ("declare", &[("war", 1), ("refused", 8)]),
         ("chat_set", &[("a status changed", 38)]),
-        ("eject_all", &[("the garrison sent out", 6)]),
-        ("stop_spell", &[("a cast stopped", 38)]),
+        (
+            "eject_all",
+            &[("the garrison sent out", 5), ("nobody inside", 1)],
+        ),
+        (
+            "stop_spell",
+            &[("a cast stopped", 13), ("no cast stopped", 25)],
+        ),
         ("cheat_increase_buckets", &[("the purse changed", 38)]),
         ("cheat_zero_buckets", &[("the purse changed", 9)]),
     ],
     // row 2053
     &[
-        ("patrol", &[("a patrol given", 18)]),
-        ("form", &[("formed, the patrol kept", 18)]),
+        ("patrol", &[("nobody ordered", 4), ("a patrol given", 14)]),
+        ("form", &[("formed", 4), ("formed, the patrol kept", 14)]),
         ("halt", &[("every order dropped", 18)]),
-        ("attack_ground", &[("the ground arm", 8)]),
+        ("attack_ground", &[("nobody ordered", 8)]),
         ("alarm", &[("the bell", 5), ("the all-clear", 2)]),
         ("recall", &[("the rally cleared", 7)]),
         ("treaty", &[("asked", 24)]),
@@ -474,11 +504,14 @@ pub(crate) const FORTY_SECOND_ARMS: [Arms; 8] = [
             "reject",
             &[("withdrawn, code 0", 7), ("refused, code 2", 7)],
         ),
-        ("declare", &[("refused", 9)]),
+        ("declare", &[("war", 3), ("refused", 6)]),
         ("chat_set", &[("a status changed", 38)]),
-        ("ping", &[("nobody sent", 5)]),
+        ("ping", &[("an ally's army sent", 5)]),
         ("eject_all", &[("the garrison sent out", 6)]),
-        ("stop_spell", &[("a cast stopped", 38)]),
+        (
+            "stop_spell",
+            &[("a cast stopped", 31), ("no cast stopped", 7)],
+        ),
         ("cheat_increase_buckets", &[("the purse changed", 37)]),
         ("cheat_zero_buckets", &[("the purse changed", 10)]),
     ],
@@ -601,12 +634,18 @@ pub(crate) const FORTY_SECOND_MLRS: [&[i32]; 8] = [
 /// since item 5664 (§266), and the five left are the window's.
 #[cfg(test)]
 const FORTY_SECOND_SKIPS: [&[(&str, usize)]; 8] = [
-    &[], // row 2048
-    &[], // row 2049
-    &[], // row 2050
-    &[], // row 2051
-    &[], // row 2052
-    &[], // row 2053
+    &[],                                                       // row 2048
+    &[("move_to at the head", 10), ("follow at the head", 1)], // row 2049
+    &[],                                                       // row 2050
+    &[],                                                       // row 2051
+    &[("stop_spell", 2)],                                      // row 2052
+    &[
+        ("patrol", 4),
+        ("form", 4),
+        ("halt", 3),
+        ("attack_ground", 4),
+        ("stop_spell", 1),
+    ], // row 2053
     &[
         ("speed_up", 38),
         ("speed_down", 38),

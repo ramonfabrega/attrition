@@ -481,6 +481,8 @@ fn a_peace_asked_of_a_stronger_leader_past_frame_9000_brings_goods() {
     assert_eq!(size(3, 5, [2, 2]), 400);
     assert_eq!(size(3, 0, [1, 3]), 800);
     assert_eq!(size(3, 0, [3, 1]), 400);
+    // Run as cell G1 of item 5567: a trail of 5.
+    assert_eq!(size(3, 0, [0, 5]), 1_400);
     // The walk: 250 gives 200, 99 and a good it cannot use nothing, and the
     // rest comes off the next, round the end.
     let walked = gifted(9_000, 1, 4, &|sim: &mut Sim| {
