@@ -14,16 +14,14 @@ const APART: i64 = 144 * 144;
 /// (`Options::picked_spot@00721c40` :344).
 const SPLINE: u32 = 3;
 
-/// `MiscAccess::ping_spline_gen`'s points, and which window's `dragging`
-/// is 4.
+/// `MiscAccess::ping_spline_gen`'s points, and whether the minimap's
+/// `dragging` is 4. The main view's is [`App`]'s own `dragging`.
 #[derive(Clone, Copy, Debug, Default)]
 pub(crate) struct Ping {
     kept: u32,
     last: Option<(i32, i32)>,
     /// `WorldMap::dragging` 4.
     on_map: bool,
-    /// `Console::dragging` 4.
-    on_view: bool,
 }
 
 /// A point held to the map, `0` to one short of its far side.
@@ -80,14 +78,15 @@ impl App {
         true
     }
 
-    /// `Console::down@007cd8f0` :44-:62, the main view's.
+    /// `Console::down@007cd8f0` :40-:62, the main view's: `dragging` 4,
+    /// whatever it was.
     pub(super) fn ping_view_down(&mut self, at: (i32, i32)) -> bool {
-        if !self.ping_armed() || self.ping.on_view {
+        if !self.ping_armed() || self.dragging == 4 {
             return false;
         }
         let extent = self.world_extent();
         let point = self.ping_ground(at);
-        (self.ping.kept, self.ping.last, self.ping.on_view) = (0, None, true);
+        (self.ping.kept, self.ping.last, self.dragging) = (0, None, 4);
         if let Some(point) = point {
             self.ping.add(point, extent);
         }
@@ -99,7 +98,7 @@ impl App {
     pub(super) fn ping_moved(&mut self, win: MouseWindow, at: (i32, i32)) {
         let point = match win {
             MouseWindow::Minimap if self.ping.on_map && self.ping_armed() => self.minimap_at(at),
-            MouseWindow::Console if self.ping.on_view => self.ping_ground(at),
+            MouseWindow::Console if self.dragging == 4 => self.ping_ground(at),
             _ => None,
         };
         if let Some(point) = point {
@@ -126,11 +125,14 @@ impl App {
     }
 
     /// `Console::on_left_up@007cde90` :165-:172, the main view's: whether
-    /// the release was the ping's. The hold alone is asked, so the ping goes
-    /// out whatever was disarmed or armed since the press (item 5640,
-    /// §146.1). The point is held to the map.
+    /// the release was the ping's. On `dragging` 4 the hold alone is asked,
+    /// so the ping goes out whatever was disarmed or armed since the press
+    /// (item 5640, §146.1). On any other but 0 and 2, a right press having
+    /// ORed its 2 in or the pick armed under the left button, the pick is
+    /// (`Options::picked_spot@00721c40` :316, through `left_click` :109 or
+    /// `on_left_up` :240; item 5645, §147.3). The point is held to the map.
     pub(super) fn ping_view_up(&mut self, at: (i32, i32)) -> bool {
-        if !std::mem::take(&mut self.ping.on_view) {
+        if self.dragging != 4 && (matches!(self.dragging, 0 | 2) || !self.ping_armed()) {
             return false;
         }
         if let Some(point) = self.ping_ground(at) {

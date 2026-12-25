@@ -365,11 +365,7 @@ fn a_right_press_on_the_minimap_takes_the_held_ping() {
             let a = &s.d.app;
             let sent = a.minted.len() - n;
             assert_eq!(a.input.picking, stands, "{name}, selected {selected}");
-            // The main view's click over a selection still orders in ours,
-            // which `Console::right_click@007c4e70` :32 does not (5640a).
-            if (name, selected) != ("main view", true) {
-                assert_eq!(sent, 0, "{name}, selected {selected}");
-            }
+            assert_eq!(sent, 0, "{name}, selected {selected}");
         }
     }
     let _ = std::fs::remove_dir_all(&s.saves);
