@@ -140,8 +140,12 @@ impl Recording {
     /// **An order into its turn's package, command by command**
     /// (`CommandPackage::add_command@0094bae0`, item 5625,
     /// `docs/CLIENT_INPUT.md` §140.5): one that would pass [`PACKAGE`] bytes
-    /// is dropped alone and in silence, and those after it are still tried.
-    /// The answer is what went in, `None` for nothing.
+    /// is dropped in silence, and those after it are still tried. **A `group`
+    /// takes the commands it stands before with it** (item 5636, §143): the
+    /// original's every order of a selection is `if (add_group(..))
+    /// add_command(..)`, so the command is not offered without it, and here
+    /// it would go to the group before. The answer is what went in, `None`
+    /// for nothing.
     ///
     /// Events between ticks share the turn's package. While the game is
     /// paused, each subsequent turn can carry another package at that frame.
@@ -153,9 +157,14 @@ impl Recording {
             .filter(|p| !self.paused && p.0 == order.0 && p.1 == order.1);
         let mut standing = previous.as_ref().map_or(0, |p| size(&p.2));
         let mut taken = order.clone();
+        let mut grouped = true;
         taken.2.retain(|c| {
+            let is_group = matches!(c, Command::Group { .. });
             let with = standing + size(std::slice::from_ref(c));
-            let fits = with <= PACKAGE;
+            let fits = with <= PACKAGE && (is_group || grouped);
+            if is_group {
+                grouped = fits;
+            }
             if fits {
                 standing = with;
             }
