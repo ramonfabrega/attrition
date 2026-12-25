@@ -119,8 +119,10 @@ fn style_7_without_a_neutral_takes_style_1_s_arm_and_the_tail() {
     for (teams, allied) in [([0, 1], false), ([1, 1], true)] {
         assert_eq!(pass(7, teams, allied), pass(1, teams, allied), "style 1's");
     }
-    for teams in [[0, 8], [8, 0], [8, 8]] {
-        assert_eq!(pass(7, teams, false).0, 0, "a team-8 leader, {teams:?}");
+    // A team-8 target is not wanted by this arm, nor by its own walk; a team-8
+    // `me` at war with nobody wants its stranger (item 5641, cell K6).
+    for (teams, want) in [([0, 8], 1), ([8, 0], 0), ([8, 8], 0)] {
+        assert_eq!(pass(7, teams, false).0, want, "a team-8 leader, {teams:?}");
     }
 }
 

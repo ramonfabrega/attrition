@@ -181,7 +181,7 @@ pub(crate) const FORTY_FIRST_PREDICTED: [(i32, u8, u8, i32, i32); 8] = [
     (12_334, 0b1100_0000, 0b0011_1111, 1, 5), // row 2040
     (16_060, 0b1000_1010, 0b0111_0101, 1, 5), // row 2041
     (-1, 0b0000_0000, 0b0000_0000, -1, -1),   // row 2042, 11,957 to item 5631
-    (15_373, 0b1100_0000, 0b0011_1111, 1, 5), // row 2043, 12,587 to item 5631
+    (15_066, 0b1100_0000, 0b0011_1111, 1, 5), // row 2043, 15,373 to item 5641
     (-1, 0b0000_0000, 0b0001_0000, -1, 0),    // row 2044
     (-1, 0b0000_0000, 0b0000_0000, -1, -1),   // row 2045
     (-1, 0b0000_0000, 0b0011_0000, -1, 0),    // row 2046, 22,800 to item 5633
@@ -372,14 +372,14 @@ pub(crate) const FORTY_FIRST_ARMS: [Arms; 8] = [
     // row 2043, walked again from the original's own start (item 5630): the
     // file's orders keep the places the mint gave them
     &[
-        ("patrol", &[("nobody ordered", 3), ("a patrol given", 19)]),
-        ("form", &[("formed", 3), ("formed, the patrol kept", 19)]),
-        ("halt", &[("every order dropped", 18), ("an order kept", 4)]),
-        ("attack_ground", &[("nobody ordered", 23)]),
+        ("patrol", &[("nobody ordered", 1), ("a patrol given", 20)]),
+        ("form", &[("formed", 1), ("formed, the patrol kept", 20)]),
+        ("halt", &[("every order dropped", 17), ("an order kept", 4)]),
+        ("attack_ground", &[("nobody ordered", 22)]),
         ("alarm", &[("the bell", 3), ("the all-clear", 1)]),
         ("recall", &[("the rally cleared", 4)]),
-        ("trade", &[("a route given", 4), ("nobody ordered", 4)]),
-        ("launch_patrol", &[("no plane ready", 18)]),
+        ("trade", &[("a route given", 3), ("nobody ordered", 4)]),
+        ("launch_patrol", &[("no plane ready", 17)]),
         ("flight", &[("no plane ready", 18)]),
         ("treaty", &[("asked", 12)]),
         ("tribute", &[("offered", 6)]),
@@ -395,9 +395,9 @@ pub(crate) const FORTY_FIRST_ARMS: [Arms; 8] = [
             "eject_all",
             &[("nobody inside", 1), ("the garrison sent out", 2)],
         ),
-        ("scramble", &[("no plane ready", 7)]),
+        ("scramble", &[("no plane ready", 6)]),
         ("stop_spell", &[("a cast stopped", 24)]),
-        ("siege_attack", &[("nobody ordered", 9)]),
+        ("siege_attack", &[("the whole group attacks", 9)]),
     ],
     // row 2044
     &[
@@ -577,15 +577,13 @@ const FORTY_FIRST_SKIPS: [&[(&str, usize)]; 8] = [
     &[],
     &[], // row 2042: whole since item 5646, and every package acts
     &[
-        ("patrol", 3),
-        ("form", 3),
-        ("halt", 3),
-        ("attack_ground", 9),
-        ("launch_patrol", 18),
+        ("patrol", 1),
+        ("form", 1),
+        ("attack_ground", 4),
+        ("launch_patrol", 17),
         ("flight", 18),
-        ("scramble", 7),
-        ("siege_attack", 2),
-    ], // row 2043, items 5630 and 5631
+        ("scramble", 6),
+    ], // row 2043: whole since item 5641, and its file's own start is not its game's
     &[],
     &[],
     &[("eject_all", 1)], // row 2046, item 5633
@@ -2078,6 +2076,8 @@ pub(crate) const FORTY_FIRST_SCORES: [Option<super::held_out::FirstScore>; 8] = 
     // team-8 seat. State 0 whole, `units` and `leaders` 0 -> 1,433. Item 5631:
     // its teams' own pairs take style 1's arm, past the parting: `ammo` 2,417 ->
     // 2,425, `deaths` 2,528 -> 2,508, and ours' end leaves the take's length.
+    // Item 5641: whole, 1,433 -> no parting, 15,067 states: a team-8 leader's
+    // pass, its own walk and its treaty's carry (run2969; `docs/RECGAME.md` §261).
     Some(super::held_out::FirstScore {
         last: Some(15066),
         found: super::held_out::Score {
@@ -2100,22 +2100,8 @@ pub(crate) const FORTY_FIRST_SCORES: [Option<super::held_out::FirstScore>; 8] = 
         },
         moved: Some(super::held_out::Score {
             states: 15067,
-            agreed: [
-                1433, 1458, 15067, 4339, 2508, 1441, 1441, 1433, 1486, 4110, 1826, 1441,
-            ],
-            first: &[
-                ("units", (1433, Some(3466173092), 3880098448)),
-                ("builds", (1458, Some(3805073562), 576802743)),
-                ("ammo", (2425, Some(2836925235), 1)),
-                ("deaths", (2508, Some(4259188525), 1)),
-                ("groups", (1441, Some(1625509662), 2876198687)),
-                ("guys", (1441, Some(1995832248), 3546610392)),
-                ("leaders", (1433, Some(3560964676), 1246823666)),
-                ("cities", (1486, Some(924345623), 1016882458)),
-                ("items", (1449, Some(3277281167), 3484899231)),
-                ("goods", (1745, Some(2523701689), 3308036545)),
-                ("world", (1441, Some(3513853367), 3092981175)),
-            ],
+            agreed: [15067; 12],
+            first: &[],
             over: None,
         }),
     }),

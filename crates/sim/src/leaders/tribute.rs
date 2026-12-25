@@ -366,12 +366,9 @@ impl Sim {
     ///   since item 4298 carries the attack request: run1629's accept of
     ///   1186.
     ///
-    /// SEAM: the neutral propagation (a team-8 leader
-    /// under team style 7: each leader on one side's team and not the
-    /// other's lifted to the treaty, with its message) is not carried. scan:
-    /// `grep -h -m1 '^  TEAM_STYLE' gamelog-*.txt | sort | uniq -c` — 1,205
-    /// dumps at style 1 and 4 at style 0, none at 7, over 1,210 kept dumps
-    /// (2026-11-13).
+    /// Between the two, a treaty with a team-8 leader under team style 7
+    /// is carried to the other party's teammates
+    /// ([`Sim::carry_the_treaty`]).
     fn treaty_and_hires(&mut self, m: usize, x: usize) {
         let frame = self.frame;
         let d = self.leaders.tribute[m].dip[x];
@@ -383,6 +380,9 @@ impl Sim {
             if d.treaty == 1 {
                 self.leaders.declare[m].made_peace[x] = frame;
                 self.leaders.declare[x].made_peace[m] = frame;
+            }
+            if self.is_neutral(m) || self.is_neutral(x) {
+                self.carry_the_treaty(m, x);
             }
         }
         if !self.war_allowed() {
@@ -402,6 +402,32 @@ impl Sim {
                     let quiet = !self.cities.nation[party].human;
                     self.action_declare(party as Player, k as Player, 0, quiet, false);
                 }
+            }
+        }
+    }
+
+    /// **The treaty carried to the teammates** (`6d10b2`–`6d1194`, item 5641,
+    /// `docs/RECGAME.md` §261), when either party is a team-8 leader under
+    /// team style 7 ([`Sim::is_neutral`]): each third leader in play
+    /// (`leader_flags & 1`, which a defeat leaves) that `is_team` past frame 0
+    /// calls one party's and not the other's takes the pair's own `diplos`
+    /// with the other, where its own is lower. It is that leader's own
+    /// `set_diplo`, so its armies run; its `made_peace` is not stamped. The
+    /// notice (`notify_deal`) is the interface's.
+    fn carry_the_treaty(&mut self, m: usize, x: usize) {
+        for k in (0..self.leaders.tribute.len().min(SLOTS)).filter(|&k| k != m && k != x) {
+            let other = match (self.is_team(k, m, false), self.is_team(k, x, false)) {
+                (false, true) => m,
+                (true, false) => x,
+                _ => continue,
+            };
+            let level = if other == m {
+                self.diplos(x, m)
+            } else {
+                self.diplos(m, x)
+            };
+            if self.diplos(k, other) < level {
+                self.set_diplo(k as Player, other as Player, level);
             }
         }
     }
@@ -548,14 +574,14 @@ impl Sim {
     /// **`LeaderData::is_tribute_period@006d5b90(me, p)`**: whether `me`
     /// holds a fresh tribute from `p` or `p`'s side. Over the slots `i` in
     /// play but `me`, the first that qualifies — `i == p`, or `i` allied
-    /// with `p` both ways — decides on `me.tribute_stamp[i]`: 0 answers no,
+    /// with `p` both ways, neither on team 8 under team style 7 (`:24`–`:30`,
+    /// item 5641) — decides on `me.tribute_stamp[i]`: 0 answers no,
     /// younger than 3000 frames answers yes, an older stamp lets the walk
     /// go on.
     ///
     /// SEAM: at frame 0 the original qualifies `i` by an equal lobby team
     /// in 0..3 rather than the alliance; every stamp is 0 at frame 0, so
-    /// the answer is no either way. Team style 7's skip of a
-    /// team-8 leader is not carried (item 5641's).
+    /// the answer is no either way.
     pub fn is_tribute_period(&self, me: Player, p: Player) -> bool {
         let (m, x) = (me as usize, p as usize);
         let Some(stamps) = self.leaders.tribute.get(m).map(|t| t.tribute_stamp) else {
@@ -569,7 +595,7 @@ impl Sim {
             if i == m {
                 continue;
             }
-            if i == x || self.is_ally(i as Player, p) {
+            if i == x || self.is_team(i, x, false) {
                 if stamp == 0 {
                     return false;
                 }

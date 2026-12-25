@@ -202,14 +202,14 @@ impl Sim {
     ///   (`invaders[t]`), `agendas[t] |= 0x18` and `t`'s
     ///   `got_diplo_message` is this frame; then the offers arm.
     /// - `aggression[t]` set, at war: the offers arm. At peace: at team
-    ///   styles 0, 8 and 11 with war allowed, the demand arm
+    ///   styles 0, 8 and 11, or with a team-8 leader on either side under
+    ///   style 7 (`:1310`–`:1338`, item 5641), with war allowed, the demand arm
     ///   ([`Sim::demand_or_declare`]); else, or when its gate refuses, the
     ///   rush-rules message (`LAB_006bed3f`).
     ///
     /// SEAM: the scenario's fixed diplomacy (`semaphore[1] & 0x10` or
     /// `semaphore[2] & 2` with `ScenarioData::diplomacy_setting`) is not
-    /// carried, nor team style 7's way into the demand arm (a team-8
-    /// leader on either side, item 5641's: its pass never comes here).
+    /// carried.
     pub(super) fn diplomacy_tail(
         &mut self,
         me: usize,
@@ -252,7 +252,7 @@ impl Sim {
                 self.ai.ai[t].got_diplo_message = frame;
             }
         } else if self.not_at_war(me, t) {
-            if matches!(self.ai.lobby.team_style, 0 | 8 | 11)
+            if self.may_treat(me, t)
                 && self.war_allowed()
                 && !self.is_tribute_period(me as Player, t as Player)
                 && frame >= plan_frame

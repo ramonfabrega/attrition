@@ -21534,6 +21534,17 @@ pub(crate) mod tests {
         window_agrees(forty_first, 3, "run2964/map-12", 0, 250);
     }
 
+    /// **Row 2043's who 1 makes peace with a team-8 leader** (item 5641,
+    /// `docs/RECGAME.md` §261): on 1,432 slot 1 asks slot 5 a peace, 5 accepts
+    /// it in the same tick, and slot 0, 1's teammate, is lifted to peace with
+    /// 5. Every line of run2969's ranges, 1,431 to 1,683: eleven words of
+    /// `leaders` and `5/334`'s order parted on 1,433.
+    #[test]
+    fn row_2043_s_teammates_make_peace_with_a_neutral_on_run2969_s_ranges() {
+        let forty_first = &super::super::held_forty_first::FORTY_FIRST;
+        window_agrees(forty_first, 3, "run2969/map-12", 1431, 1683);
+    }
+
     /// **Row 2044's fighter is born at its number's bribed occupant's height**
     /// (item 5634, `docs/RECGAME.md` §258): `3/22` prints `z` and `last_z` 48
     /// from 23,936 to its launch. Every line of run2965's ranges to the
@@ -22919,7 +22930,9 @@ pub(crate) mod tests {
     /// The pass of 2026-12-24, evening, the forty-first (runs 2954 to 2961),
     /// every lobby on a later age: later-age (49, 127) -> (50, 135) with row
     /// 2047 (ended on 6890).
-    const AS_FOUND_BY_START_AGE: [(usize, usize); 2] = [(100, 137), (50, 135)];
+    /// 2026-12-25, the forty-second (runs 2972 to 2979), every lobby on a
+    /// later age: later-age (50, 135) -> (50, 143), none whole.
+    const AS_FOUND_BY_START_AGE: [(usize, usize); 2] = [(100, 137), (50, 143)];
 
     #[test]
     fn as_found_reads_by_start_age() {
