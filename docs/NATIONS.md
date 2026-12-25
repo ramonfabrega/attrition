@@ -213,7 +213,7 @@ left out; a constant with no reader in the export is dead there too.
 | `EGYPTIAN_FARM_WEALTH` | 2 | BuildTypeData::calc_gather | modelled at holdings.rs | `egyptian_farm_wealth` |
 | `TURK_SIEGE_RANGE` | 3 | UnitData::max_range | modelled at stats.rs | `turk_siege_range` |
 | `TURK_SIEGE_LOS` | 3 | Unit::update_los | modelled at vision.rs | `turk_siege_los` |
-| `TURK_ASSIMILATE` | 200 | Build::process, IFaceSelected::update_progress | modelled at city.rs | `turk_assimilate` |
+| `TURK_ASSIMILATE` | 200 | Build::process, IFaceSelected::update_progress | modelled at city_views.rs | `turk_assimilate` |
 | `TURK_CITIZEN` | 33 | TypeData::get_cost | modelled at pricing.rs | `turk_citizen` |
 | `TURK_FREE_SIEGE` | 2 | Build::activate | modelled at nations.rs | `turk_free_siege` |
 | `TURK_FREE_SIEGE_UPGRADES` | 1 | Leader::gain_tech | loaded at load.rs | `turk_free_siege_upgrades` |

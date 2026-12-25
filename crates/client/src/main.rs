@@ -607,7 +607,8 @@ struct App {
     /// leaves it, item 5448); `on_left_up@007cde90` returns on 0 and 2
     /// and writes 0 on every other path; `on_right_up@007cd3c0` issues
     /// only from 2 and writes 0 on every path; `on_mouse_move@007cef20`
-    /// measures the left stroke while bit 1 stands. The minimap's presses
+    /// measures the left stroke while bit 1 stands. 4 is a ping held under
+    /// the left (item 5645, §147.3). The minimap's presses
     /// are `WorldMap`'s and leave it.
     dragging: u8,
     /// The armed ping's line (item 5592, `docs/CLIENT_INPUT.md` §138.3).

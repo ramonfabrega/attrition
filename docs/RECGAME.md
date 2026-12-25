@@ -20116,7 +20116,7 @@ two, rows 2040 and 2041, for row 2045's seven are refused and the other five row
 
 - ~~What the original does on any of the eight~~ (§248.6). **What each first parting is.**
 - Whether the tail of a style-7 pass at an ally changes anything where it is first missed, on 16 and 32; the first stranger's `aggression` is the surer parting.
-- ~~Whether §248.3's "none known" rows are whole~~: row 2047 is, rows 2044, 2045 and 2046 are not (§248.6); row 2044 is since item 5634 (§258), and rows 2045 and 2046 part later since item 5633 (§257). Rows 2044, 2046 and 2047 are the first battery rows at `STARTING_RESOURCES` 8.
+- ~~Whether §248.3's "none known" rows are whole~~: row 2047 is, rows 2044, 2045 and 2046 are not (§248.6); row 2044 is since item 5634 (§258), row 2042 since item 5646 (§262), and rows 2045 and 2046 part later since item 5633 (§257). Rows 2044, 2046 and 2047 are the first battery rows at `STARTING_RESOURCES` 8.
 - The turn on a person who leads the score (above; parked 5622a).
 
 ### 248.6 The takes, as found
@@ -20138,7 +20138,7 @@ with neither of §248.3's two known arms built.*
 | 2047 | - | - | 6,890 | 6,890 | all twelve |
 
 - **Rows 2040, 2041 and 2042 part on the state §248.3 names**, one after its tick: 1,601 for the ally mask's gate on 1,600, and 1,297
-  for the stranger's `aggression` on 1,296. The tail it also names for row 2042, on 32, parts nothing before that. **Row 2042's is built** (item 5631, §255): it parts next on 11,959, `units` and `cities`. The windows' own bytes are §248.3's fields on rows 2040 and 2042.
+  for the stranger's `aggression` on 1,296. The tail it also names for row 2042, on 32, parts nothing before that. **Row 2042's is built** (item 5631, §255), and the row is **whole** since item 5646 (§262). The windows' own bytes are §248.3's fields on rows 2040 and 2042.
 - **Row 2043 parts on state 0**, ahead of §248.3's 16: the start itself differs, not the style's pass. **Built** (item 5630,
   `docs/START.md` §2.2): the empires' order under the style. State 0 is whole on the twelve lines, and the row parts next on 1,433, `units` and
   `leaders`, for a cause not read. Its file keeps the orders minted for a human who stood a start cell away, so 37 of its packages find
@@ -20547,12 +20547,52 @@ A stub the pass lands so two rows' sections never touch adjacent lines
 words and edits nothing here; the item's worker renames the heading and
 writes the section in the stub's place.
 
-## 262. Reserved for the next item on the parity track
+## 262. A `trade` from a city to a building of its own: one route refuses it, and row 2042 is whole (item 5646)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**Row 2042 goes 11,959 → whole: twelve of twelve lines on all 24,001 states** (run2956). One record parted on 11,959, and all the rest followed it.
+
+**The order names no second city.** The person's package on frame 11,958 is `trade { ox: 2000, whom: 0, oxx: 2017, whose: 0, queued: 2 }` on the idle
+Caravan `0/16` (`TypeIndex` 59, land). `0/2017` is a finished Senate (`SENATE`, type 438), with its city flag (`+0x8 & 0x20`) clear and its city (`BuildData +0x72`) 0, which is the
+city of `0/2000`. The two ends are one city.
+
+**The handler is the same on both sides.** `CommandPackage::process_trade@00948b20` asks that both ends are open, `Group::action_trade@00701cc0` asks
+`is_trade` of the near one alone, and `Unit::add_trade_order@005e4dc0` writes 2017 as named. `queued` picks where the order goes and nothing here.
+
+**The far end is emptied by `do_trade`, on the same tick.** Past the two ends' own tests it asks `CityData::get_empty_trade_routes@007395c0` of
+each city toward the other (`5eda5d`, `5eda7d`), and an answer of 0 is `LAB_005eda11`: the order dies and `think_caravan(1)` lays one of its own, with no
+far end, `started` 0 and flag 4 clear. On the next tick the partner search fills it: `3/2000`.
+
+**The rule.** The function answers one less the vans of the city's own list that are linked (`caravan_flags & 2`) and have the city named for **either**
+end. Asked of two cities, that is the routes between them. Asked of a city and itself it is **every route the city has**, for each has the city for an end. The
+callers compare with 0 alone (`test eax, eax; je`), so:
+
+| the city's routes | the answer | the order |
+|---|---|---|
+| none | 1 | linked, the city to itself |
+| one | 0 | refused |
+| two or more | -1 or less | linked, the city to itself |
+
+City 0 had one, Caravan 2's to who 3. **The direction: ours acted.** It asked for a van with one end at each city, which no van between two cities is
+for a city and itself, and so linked it.
+
+| state 11,959, `0/16` | ours before | the original | ours now |
+|---|---|---|---|
+| `orders.count` | 2 (a move ahead) | 1 | 1 |
+| the trade's `oxx`, `whose`, `uid2` | 2017, 0, 116 | -1, -1, -1 | -1, -1, -1 |
+| its `started` | 1 | 0 | 0 |
+| city 0's `vans` | 2 | 1 | 1 |
+
+**A city joined to itself holds the van twice**: `do_trade` adds the link to each end's list (`:363`, `:371`), and `add@0046e550` asks nothing of what is
+there. `Sim::city_links` lists it so.
+
+**What backs it.** *Diff-backed*: the refusal by one route, on every line of run2970's ranges, 11,957 to 12,209
+(`row_2042_s_caravan_is_refused_its_own_city_on_run2970_s_ranges`), and the row's twelve sums. *Swept*: the function's answer, 240 values against the emulated
+original, 86 of them a city asked of itself, 0 to 4 vans (`sweep/city_get_empty_trade_routes.rs`). *The listing alone*: that none, and two or more, link.
+The unit test is `a_route_from_a_city_to_itself_is_refused_by_exactly_one_route`, each `queued` over 0 to 3 routes.
+
+**Not established.**
+- What the original does with a city linked to itself past the link: no scored game holds one.
+- The van listed twice: the reading of `do_trade`'s two calls, in no dump.
 
 ## 263. Reserved for the next item on the parity track
 

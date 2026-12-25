@@ -339,9 +339,8 @@ impl Sim {
     /// the other city is alive, its owner an ally, this player has seen it,
     /// and **neither** city already runs a route to the other.
     ///
-    /// `CityData::get_empty_trade_routes@007395c0` counts the entries of a
-    /// city's `vans` list that name the other city and answers `1 − count`,
-    /// so a pair of cities carries at most one route.
+    /// So a pair of cities carries at most one route
+    /// ([`Sim::empty_trade_routes`]).
     fn trade_pair_free(&self, who: Player, city: usize, other: usize) -> bool {
         let b = &self.cities.cities[other];
         if !b.alive || !self.is_ally(who, b.owner) {
@@ -365,17 +364,27 @@ impl Sim {
             .unwrap_or(0)
     }
 
-    /// One direction of the `vans` test: does any live route of any leader
-    /// already join these two.
+    /// **`CityData::get_empty_trade_routes@007395c0`** of `city` toward
+    /// `other`: one less the entries of `city`'s `vans` whose van is linked
+    /// and has `other` for **either** end. Every van of a city has that city
+    /// for an end, so a city asked of itself counts all its routes (item 5646,
+    /// `docs/RECGAME.md` §262).
+    ///
+    /// **Its callers ask it against 0** ([`Sim::trade_route_exists`]): a
+    /// count of two answers -1, which is open to them. The link's gate keeps
+    /// a pair of two cities at one, and only a city and itself reaches two.
+    pub(crate) fn empty_trade_routes(&self, city: usize, other: usize) -> i32 {
+        let ends = |&(k, w): &(i32, i32)| {
+            let van = &self.economy.caravans[w as usize].slots[k as usize];
+            van.city_a == Some(other) || van.city_b == Some(other)
+        };
+        1 - self.city_links(city).iter().filter(|l| ends(l)).count() as i32
+    }
+
+    /// [`Sim::empty_trade_routes`] answering 0, the one answer that refuses
+    /// (`test eax, eax; je` at `5eda62` and `5eda82`).
     fn trade_route_exists(&self, city: usize, other: usize) -> bool {
-        self.economy.caravans.iter().any(|l| {
-            l.slots[..l.mark].iter().any(|v| {
-                v.alive
-                    && v.linked
-                    && ((v.city_a == Some(city) && v.city_b == Some(other))
-                        || (v.city_a == Some(other) && v.city_b == Some(city)))
-            })
-        })
+        self.empty_trade_routes(city, other) == 0
     }
 
     /// `CityData::is_seen@00739560`.
@@ -595,6 +604,9 @@ impl Sim {
         // `get_empty_trade_routes@007395c0`, item 5584): either answering 0
         // is `LAB_005eda11`. The partner search never picks such a pair; a
         // person's order names one (rows 2027 and 2030 of the thirty-ninth).
+        // Nor does it pick the home itself, which a person's order names by a
+        // building of the home's own city: refused by one route of the city's,
+        // whatever its other end (item 5646, row 2042 of the forty-first).
         if self.trade_route_exists(ord.home, dest) {
             self.trade_give_up(u);
             return;

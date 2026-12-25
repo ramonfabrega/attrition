@@ -12601,6 +12601,106 @@ fn a_trade_sent_to_a_building_that_is_no_finished_city_is_refused() {
     }
 }
 
+/// **A person's `trade` to a building of the home's own city joins the city
+/// to itself, and one standing route refuses it** (`do_trade@005ed270`
+/// `5eda62`, `5eda82`, item 5646, `docs/RECGAME.md` §262).
+/// `get_empty_trade_routes@007395c0` takes a van whose **either** end is the
+/// city named, and every van of the city has the city for an end: it answers
+/// one less the city's routes. One is 0 and the order is given again with no
+/// far end, whatever `queued` said; none is 1 and two are -1, which both link.
+/// Row 2042 of the forty-first on 11,959 is the first, `queued` 2.
+#[test]
+fn a_route_from_a_city_to_itself_is_refused_by_exactly_one_route() {
+    use orders::QueuePos;
+    for routes in 0..=3usize {
+        for queue in [QueuePos::First, QueuePos::Last, QueuePos::New] {
+            let case = format!("{routes} routes, {queue:?}");
+            let mut w = World::new(60, 60);
+            w.fill_region(Terrain::Land, Cell::new(0, 0), Cell::new(59, 59));
+            let mut sim = Sim::new(Tuning::RON, w, 2);
+            for l in &mut sim.economy.ledgers {
+                l.bucket = [10_000; economy::RESOURCES];
+            }
+            let t = install_types(&mut sim);
+            sim.tech[1].epoch[tech::Line::Civic as usize] = 4;
+            let (b, home) = city_at(&mut sim, &t, 1, 56, 56);
+            let far = [(20, 56), (92, 56), (56, 20), (56, 92)]
+                .map(|(x, y)| city_at(&mut sim, &t, 1, x, y).1);
+            let market = sim
+                .place_building(1, t.market, tile_pos(64, 48))
+                .unwrap_or_else(|e| panic!("the market should place: {e:?}"));
+            finish(&mut sim, market);
+            assert_eq!(sim.buildings[market].city, Some(home), "the home's own");
+            let ty = sim.add_unit_type(citizen_type(t.village));
+            let caravan = crate::cities::nations::ty::CARAVAN;
+            while sim.tables.tech_tree.types.len() <= caravan {
+                sim.tables
+                    .tech_tree
+                    .add(tech::TypeDef::unit("Caravan", tech::UnitTraits::default()));
+            }
+            sim.tables.unit_types[ty].tree = Some(caravan);
+            sim.tables.unit_types[ty].cols.unit_flags2 |=
+                crate::ai::ai_load::uflags2::FLAG2_CARAVAN;
+            let van = |sim: &mut Sim, x: i32, y: i32| {
+                let u = spawn(sim, 1, ty, tile_pos(x, y));
+                let v = sim.init_caravan(1, u).expect("a slot");
+                sim.units[u].caravan = Some(v);
+                sim.economy.caravans[1].slots[v].unit = Some(u);
+                (u, v)
+            };
+            for &c in &far[..routes] {
+                let (u, v) = van(&mut sim, 50, 50);
+                sim.add_trade_order(u, home, (Some(c), None), QueuePos::New, true);
+                sim.do_trade(u);
+                assert!(sim.economy.caravans[1].slots[v].linked, "{case}: standing");
+            }
+            assert_eq!(sim.city_links(home).len(), routes, "{case}");
+
+            let (u, v) = van(&mut sim, 50, 62);
+            let mut g = crate::groups::group::Group::stack(1);
+            sim.group_add(&mut g, u);
+            assert!(sim.push_group(&mut g, true), "{case}: a group");
+            sim.group_action_trade(&g, b, Some(market), queue);
+            let o = trade_order_of(&sim, u);
+            assert_eq!(
+                (o.home, o.dest, o.far),
+                (home, Some(home), Some(market)),
+                "{case}: the handler lays what the package names"
+            );
+            sim.do_trade(u);
+            let linked = sim.economy.caravans[1].slots[v].linked_at > 0;
+            assert_eq!(linked, routes != 1, "{case}: only one refuses");
+            if routes == 1 {
+                assert_eq!(sim.units[u].orders.len(), 1, "{case}: think's own");
+                let (o, act) = (trade_order_of(&sim, u), sim.units[u].orders[0].flags);
+                assert_eq!((o.home, o.dest, o.far), (home, None, None), "{case}");
+                assert!(!o.started, "{case}");
+                assert_eq!(act & orders::flag::ACTION, 0, "{case}: think's flag");
+                assert_eq!(sim.city_links(home).len(), 1, "{case}: no link taken");
+            }
+        }
+    }
+}
+
+/// **A city joined to itself holds the link twice** (`do_trade:363` and
+/// `:371` each add to an end's `vans`, `ArrayBase<CaravanLink>::add@0046e550`
+/// asks nothing of what is there): so the next such order finds -1.
+#[test]
+fn a_city_joined_to_itself_lists_the_van_twice() {
+    let (mut sim, u, v, (home, far)) =
+        trade_first_call((1, 1), (10, 32), (50, 32), (46, 32), |_, _| ());
+    assert_eq!(sim.city_links(home), [(v as i32, 1)]);
+    assert_eq!(sim.empty_trade_routes(home, far), 0);
+    assert_eq!(sim.empty_trade_routes(home, home), 0);
+    let slot = &mut sim.economy.caravans[1].slots[v];
+    (slot.city_a, slot.city_b) = (Some(home), Some(home));
+    assert_eq!(sim.city_links(home), [(v as i32, 1); 2]);
+    assert_eq!(sim.empty_trade_routes(home, home), -1);
+    assert_eq!(sim.empty_trade_routes(home, far), 1);
+    sim.end_trade_route(u);
+    assert_eq!(sim.city_links(home), [], "both go with the route");
+}
+
 /// A route's first call for a Caravan at `van`, its home a city of
 /// `owners.0` at `home`, its far end a city of `owners.1` at `far`; the two
 /// leaders are allied, and no table asks Trade of them. `between` runs

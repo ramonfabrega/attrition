@@ -3957,6 +3957,11 @@ pub const OPTION_ATTACK_TO: i32 = 10;
 /// `OPTION_PING`, Insert's (item 5592, `docs/CLIENT_INPUT.md` §138.2): the
 /// one pick that asks no selection.
 pub const OPTION_PING: i32 = 86;
+/// The profile's `prefs & 0x20`, the Controls page's `right_click_execute`
+/// (`OptionsWinControl::do_save@0082b270` :27), clear in a fresh one
+/// (`PlayerProfile::default_mouse@005d01f0`): a right click gives the armed
+/// pick's order.
+pub const RIGHT_CLICK_EXECUTE: u32 = 0x20;
 pub const OPTION_TRANSPORT: i32 = 14;
 pub const OPTION_HALT: i32 = 25;
 pub const OPTION_GARRISON: i32 = 26;
@@ -7154,6 +7159,36 @@ impl Input {
         self.picking = None;
     }
 
+    /// **The main view's right click with a pick armed**
+    /// (`Console::right_click@007c4e70` :31-:42; run, item 5645, §147.1):
+    /// `Options::reset`, the panel's page with the pick, and no order. Under
+    /// the profile's [`RIGHT_CLICK_EXECUTE`] it is the left's
+    /// `picked_spot`, which leaves the page where it runs no `reset`: the
+    /// ping's arm, and a pick that stands. Another slot's selection fails
+    /// `can_activate`, and the pick stands.
+    fn right_picked(&mut self, frame: i32, view: &View, at: (i32, i32)) -> Option<Order> {
+        if self.foreign() {
+            return None;
+        }
+        if self.prefs.prefs & RIGHT_CLICK_EXECUTE == 0 {
+            self.exec_no_option();
+            self.page = None;
+            return None;
+        }
+        if self.picking == Some(OPTION_PING) {
+            let (w, h) = view.map_extent();
+            let p = ground_at(view, at.0, at.1)?;
+            self.exec_no_option();
+            let (x, y) = (p.x.clamp(0, w - 1), p.y.clamp(0, h - 1));
+            return Some((frame, i32::from(self.play), vec![Command::Ping { x, y }]));
+        }
+        let order = self.picked_spot(frame, view, at.into(), at).flatten();
+        if !self.armed() {
+            self.page = None;
+        }
+        order
+    }
+
     /// **Whether a decided game stops the option an event runs** (item
     /// 5519, `docs/CLIENT_INPUT.md` §113.6): `Options::exec@007188c0`
     /// returns under `semaphore[0] & 0x40` past its common block and its
@@ -8058,9 +8093,6 @@ impl Input {
                 None
             }
             Event::RightPress { x, y } => {
-                self.casting = None;
-                self.garrisoning = false;
-                self.picking = None;
                 // `Console::down` with `param_3` 1 writes the formation the
                 // Move pick's ground arm reads (item 4349, §32.10), cycled
                 // by the left presses since (item 5418, §82).
@@ -8068,6 +8100,9 @@ impl Input {
                 self.drag_live = false;
                 if self.selection.is_empty() {
                     return None;
+                }
+                if self.armed() {
+                    return self.right_picked(frame, view, (x, y));
                 }
                 if self.building {
                     // The building arm (`execute_at_cursor`, items 4249 and
@@ -8209,9 +8244,8 @@ impl Input {
                 ))
             }
             Event::RightDrag { x0, y0, x1, y1 } => {
-                self.casting = None;
-                self.garrisoning = false;
-                self.picking = None;
+                // No pick is asked on this path, and an armed one stands
+                // (`on_right_up` :104-:210; run, item 5645, §147.2).
                 let (form, width) = self.press_form(view);
                 let live = std::mem::take(&mut self.drag_live);
                 // `Console::on_right_up@007cd3c0` with `dragging` 2 (item

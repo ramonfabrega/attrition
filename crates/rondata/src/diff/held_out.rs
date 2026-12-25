@@ -21575,6 +21575,17 @@ pub(crate) mod tests {
         window_agrees(forty_first, 6, "run2967/map-17", 4416, 4668);
     }
 
+    /// **Row 2042's Caravan is refused a route from its city to itself** (item
+    /// 5646, `docs/RECGAME.md` §262): on 11,959 slot 0's `0/16`, told to trade
+    /// from the capital 2000 to 2017, a building of the same city, holds
+    /// `think_caravan`'s order with no far end, the city having one route.
+    /// Every line of run2970's ranges, 11,957 to 12,209.
+    #[test]
+    fn row_2042_s_caravan_is_refused_its_own_city_on_run2970_s_ranges() {
+        let forty_first = &super::super::held_forty_first::FORTY_FIRST;
+        window_agrees(forty_first, 2, "run2970/map-18", 11957, 12209);
+    }
+
     /// Game `k` of battery `b` against the ranges take under `run`, every line
     /// on every state of `lo..=hi`, each with a set.
     fn window_agrees(b: &Battery, k: usize, run: &str, lo: i32, hi: i32) {

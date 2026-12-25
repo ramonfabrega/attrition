@@ -14393,7 +14393,7 @@ against the run's. **Red first: 20 of 23 left presses and 9 of 10 releases parte
 
 - **How a patrol pick is armed**: no key or button of ours arms option 8. Its button asks `prefs & 2`, clear in the fresh
   profile. The arm is built and tested with the pick set by hand.
-- **`prefs & 0x20`**, clear in the fresh profile: under it the right release gives the order of every pick on the list but
+- **`prefs & 0x20`** (`right_click_execute`, §147.1), clear in the fresh profile: under it the right release gives the order of every pick on the list but
   move-to. One reading, not built.
 - **The box after a click**: `Console::left_click@007c3bc0` :143 leaves `select_x2` halfway to the press until the next
   move, and ours keeps the pointer's own pixel. Before the first move ours searches at (0, 0).
@@ -15291,9 +15291,9 @@ Ours skips those packages (`rondata/src/input.rs`, `Command::SpeedUp`), so it go
 ## 145. The progress button's other wearers (item 5638)
 
 `IFaceSelected::update_progress@00824d20` lays one button at (139, 37) open and (38, 125) closed. A queue's is §140.1's and a
-site's §140.6's. Run here: `update_visibility@008277c0` whole, then `IFaceButton::on_redraw@007fc730` on the button. **Built: the
-builder's (§145.1, item 5638), a unit's at a cast and the column's click (§145.3, §145.4, item 5643). The city's (§145.2) is run and
-not built.**
+site's §140.6's. Run here: `update_visibility@008277c0` whole, then `IFaceButton::on_redraw@007fc730` on the button. **All built:
+the builder's (§145.1, item 5638), a unit's at a cast and the column's click (§145.3, §145.4, item 5643), and the city's (§145.2,
+item 5644).**
 
 ### 145.1 Under a builder the site's button has no hit bar (built)
 
@@ -15301,7 +15301,7 @@ not built.**
 there under the builder: on run2906, a black 55 by 5 at (3, 31) and a green 53 by 3 over it under 2019, and the picture and the
 frame alone under builders 11 and 26. Ours: `frame::buttons::laid`, `health` `None` where the selection is a unit.
 
-### 145.2 A city not yet assimilated (run, not built)
+### 145.2 A city not yet assimilated (built, item 5644)
 
 - **Who**: a finished building that is a city (`flags & 0x20`), its `CityData +0x5f` (`race`) not its `+0x5e` (the owner). It is
   asked ahead of the queue, so the button stands over the queue's or with none queued; slots 1 and 2 and the infinite button stay.
@@ -15313,6 +15313,11 @@ frame alone under builders 11 and 26. Ours: `frame::buttons::laid`, `health` `No
 - **The percent** is the frame less `CityData +0x24`, times `(REASSIMILATION + 100) / 100` where the founder (`+0x60`) is the owner,
   then times `(TURK_ASSIMILATE + 100) / 100` for the Turks, over `ASSIMILATION_TIMER`. Nothing clamps it. Run: 0, 500 and 1,900
   frames give 0, 0.25 and 0.95; 300 for a founder 0.6; 2,600 gives 1.3. `Sim::assimilation_tick` holds the same terms.
+- **Ours**: `frame::buttons` (`assimilating`, `Act::Dead`), a cell of option `0xc1` with no event and not greyed, in slot 0's place;
+  `build_progress` writes the line for both bars. The count is `Sim::assimilation_elapsed`, the tick's own, which takes the Turks'
+  rate before the founder's: at the shipped rates, 3 and 4 whole, the two orders are one number. Held by
+  `an_unassimilated_city_s_button_is_dead`: run1164's capital with its race and stamp posed, with four queued and with none, under
+  either bar; the picture, the presses and the percents above.
 
 ### 145.3 A unit at a cast (built, item 5643)
 
@@ -15346,11 +15351,12 @@ pans to the selection's first; held by `a_click_on_the_column_in_a_group_pans_to
 ### 145.5 Coverage
 
 **Diff-backed**: nothing; no dump prints a button. **Run in the original**: §145.1's quads; the rows, percents, quads and presses of
-§145.2 and §145.3; §145.4's two callees. **Of the drawn areas the count stands at 28 of 31**: §145.3 is drawn, and §145.2 is one of the three left.
+§145.2 and §145.3; §145.4's two callees. **Of the drawn areas the count stands at 29 of 31**: §145.2 and §145.3 are drawn.
 
 **What is not established**:
 
 - **An unassimilated city was posed by a poke**, of the capital's byte and of its option list. No packet holds a real one.
+- The Turks' percent was not run: their factor is by reading.
 - The texture and the source rectangle of each quad: the rig answers the texture's lookup, so the cells are `on_redraw`'s by reading.
 - The line of a cast that is neither a pack nor an unpack, and its percent where `JOB_TIME` is 0.
 - A caster of another leader's, whose arm asks `GroupData::member` as well; ours lays none.
@@ -15389,21 +15395,82 @@ the minimap's Escape, and that a right click leaves the armed pick with nothing 
 
 ### 146.3 What is not established
 
-- **A right click on the main view with a pick armed orders nothing in the original** (5640a, one reading):
+- ~~**A right click on the main view with a pick armed orders nothing in the original** (5640a, one reading)~~ (run, §147.1):
   `Console::right_click@007c4e70` :32-:41 runs `Options::reset` and returns. Ours drops the pick and gives the click's order,
   under every pick.
-- **A right press on the main view under a held ping** (5640b, one reading): `Console::down@007cd8f0` :90 makes `dragging` 6,
+- ~~**A right press on the main view under a held ping** (5640b, one reading)~~ (run, and in one order the ping does go out,
+  §147.3): `Console::down@007cd8f0` :90 makes `dragging` 6,
   `on_right_up@007cd3c0` :84 issues from 2 alone and :212 writes 0 on every path, so neither release sends anything. Ours
   gives the right click's order and then the ping.
 - **A placement armed under the held button**: `drop_type` stands past the ping in the original, and ours clears it with the
   rest. What the console does with a `drop_type` and no `selecting_spot` is unread.
 
-## 147. Reserved for the next item on the client track
+## 147. The main view's right button under a pick and under a held ping (item 5645)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+*Item 5645, 2026-12-25. Run on the original: `tools/recomp/right_pick.py`, slot 1 seated on run1164's packet, 196 rows
+(`~/ron-data/right-pick/run1164.tsv`), the press `Console::down@007cd8f0` and the release `Console::on_right_up@007cd3c0` with
+all under them. Ours is pressed through the window and each package held to the run's, red first.*
+
+### 147.1 The click
+
+`Console::right_click@007c4e70` :31-:42, past `can_activate` and with `selecting_spot` set, runs `Options::reset` and returns:
+**no order, the pick gone, and the panel's mode standard**, so a build page shuts. One rule for every pick there is; none takes
+a road of its own. **Under the profile's `prefs & 0x20`** it gives the pick's order instead, `picked_spot` at the release. That
+bit is the Controls page's `right_click_execute` (`OptionsWinControl::do_save@0082b270` :27), clear in a fresh profile. Ours
+holds the whole `prefs` word (`rondata::prefs`), so both arms are built; no page of ours sets the bit yet.
+
+| the pick | click, `0x20` clear | click, `0x20` set | drag, either |
+|---|---|---|---|
+| none | the move | the move | the facing move |
+| attack-to | none, dropped | `move_to`, `ATTACK_TO`, −1, −1 | the facing move, **the pick stands** |
+| move-to | none, dropped | `move_to`, the press's form and width | the same |
+| patrol, attack-ground | none, dropped | `patrol`, `attack_ground` | the same |
+| airstrike, the Artillery; the plane | none, dropped | `launch_patrol`; `patrol` | the same; the plane's `patrol` |
+| gather, the Airport | none, dropped | `gather_point`, `action` 0 | none, the pick stands |
+| spell `0x284`, repair | none, dropped | none, dropped (nothing there) | the facing move, the pick stands |
+| garrison | none, dropped | none, **stands** (no building there) | the same |
+| a building's site | none, dropped | the run faults in the site's test | the same |
+| ping | none, dropped | `ping`, the mode kept | the same |
+
+**With nothing selected** no row orders and every pick stands: `down` :65 leaves `dragging` 0, and `on_right_up` :84 returns.
+`right_click`'s own `left_click` (:57) is behind the `can_activate` that `on_right_up` :90 asked first, so no click reaches it.
+
+### 147.2 The drag
+
+`on_right_up` asks `selecting_spot` nowhere, and only `right_click` does. So a right stroke past the slop gives its order (the
+facing move, a plane's patrol) and **leaves the pick armed**. Neither the item nor its reading had this. Ours dropped the pick.
+
+### 147.3 The held ping
+
+The ping's left press writes `dragging` 4. A right press over a selection ORs 2 in, and over none returns at :65.
+
+| the order, after the left press | sent, a selection | sent, none | the pick |
+|---|---|---|---|
+| left up | `ping` | `ping` | gone |
+| right down, **right up**, left up | nothing | nothing | stands |
+| right down, **left up**, right up | **`ping`** | `ping` | gone |
+| right down, Escape, left up, right up | nothing | `ping` | gone |
+| right down, Escape, right up, left up | nothing | nothing | gone |
+| the right held first: left down, left up, right up | `ping` | `ping` | gone |
+| the right held first: left down, right up, left up | nothing | nothing | stands |
+
+A move past the slop between them changes no row. **The reading (5640b) had "nothing at either release", and the third row
+refutes it**: on 6 the left's release is a click, and `left_click@007c3bc0` :109 gives the armed pick to `picked_spot`, whose
+ping arm asks the option or the hold (:316). The right's release orders nothing in any row, as read. By the same arm a ping
+armed with the left already down goes out at its release; ours gave an attack-move there.
+
+**Built.** `Input::right_picked` is the click; `Event::RightDrag` clears no pick. The ping's hold on the main view is
+`App::dragging` 4 now, as the original keeps it, and not a flag beside it. `driven::press::right_pick` is the two tables: **43 of
+103 cells and 11 of 20 rows wrong as found, 0 and 0 now.** Of the 43, 23 are the fresh profile's: 12 clicks, 11 drags.
+
+### 147.4 What is not established
+
+- **The minimap's `0x20` arm** (§134.3) is still one reading, and ours drops the pick there under either preference.
+- **A site under `0x20`**: the run faults inside the site's test; ours takes the left press's road.
+- **The object under the pointer**: the run's box is over nothing. With `0x20` set ours looks where the left's pick looks.
+- **The ping's points after the right press**: `on_mouse_move@007cef20` :111 adds to the line on 4 alone, so on 6 the count
+  stands (read). A ping that never opened a line of its own reads the last one's count in the original; ours sends a `ping`.
+- **A box after Escape under both buttons** starts at the ping's press in the original and at the right press in ours.
 
 ## 148. Reserved for the next item on the client track
 

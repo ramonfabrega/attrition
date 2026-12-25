@@ -3516,14 +3516,7 @@ impl Sim {
             self.cities.cities[c].assimilation_timer +=
                 1 - i64::from(self.tables.tuning.thecitizen_assimilation_speed);
         }
-        let mut e = frame - self.cities.cities[c].assimilation_timer;
-        if self.cities.nation[owner as usize].turks {
-            e = i64::from(self.tables.tuning.turk_assimilate + 100) * e / 100;
-        }
-        if self.cities.cities[c].founder == owner {
-            e = i64::from(self.tables.tuning.reassimilation + 100) * e / 100;
-        }
-        if e >= i64::from(self.tables.tuning.assimilation_timer) {
+        if self.assimilation_elapsed(c, frame) >= i64::from(self.tables.tuning.assimilation_timer) {
             self.assimilate(c);
         }
     }
