@@ -374,3 +374,77 @@ fn a_computer_target_s_strong_counts_no_third_party_at_war() {
     sim.diplomacy(1);
     assert_eq!(sim.ai.ai[1].strong[0], 2 << 5, "a human target counts");
 }
+
+/// **"Is anybody at war with the target unafraid of it" reads my own `weak`
+/// as this pass left it** (item 5567, run2866: seat 3 to seat 0 on 7,808,
+/// a peace offered; `docs/RECGAME.md` §221). `6bcf27` stores `weak` and the
+/// walk's read at `6bcf64` passes over nobody but the target, so a leader
+/// that is itself at war with the target answers with the word of this pass
+/// and never the last one's. The numbers are the run's cells: W1 the take
+/// (two cities and combat 13 against one and 20 in the one region), C2 a third leader
+/// at war with the target and unafraid, C3 that one afraid, C1 the target's
+/// combat 19, C4 and C5 its `attack` over three times mine with `weak` 0, by
+/// the last pass's word 0 and 32.
+#[test]
+fn a_leader_at_war_answers_the_unafraid_walk_with_this_pass_s_weak() {
+    // `(aggression[0], weak[0], strong[0], the treaty asked)`.
+    let pass = |combat: i32, attack: i32, last: i32, third: Option<i32>| {
+        let mut sim = Sim::new(Tuning::RON, World::new(2, 2), 4);
+        let r = usize::from(sim.world.add_region(crate::Terrain::Land));
+        for (l, nation) in sim.cities.nation.iter_mut().enumerate() {
+            nation.human = l == 0;
+        }
+        sim.ai.lobby.team_style = 0;
+        sim.ai.lobby.difficulty = 0;
+        sim.ai.lobby.rush_rules = 0;
+        sim.leaders.treaties[3][0] = 1;
+        sim.set_diplo(3, 0, 0);
+        // Seat 3's Stable, the line seat 0 has none of: `strong` 1.
+        sim.tables
+            .build_types
+            .push(crate::cities::build::BuildType {
+                ident: crate::cities::build::Ident::Stable,
+                flags: crate::cities::build::flags::NO_CITY,
+                ..Default::default()
+            });
+        let stable = sim.add_building(3, crate::Pos::default(), 0);
+        sim.buildings[stable].ty = Some(sim.tables.build_types.len() - 1);
+        for (l, cities, fight) in [(3, 2, 13), (0, 1, combat)] {
+            let census = &mut sim.ai.ai[l].census;
+            census.reg_cities = vec![0; r + 1];
+            census.reg_combat = vec![0; r + 1];
+            census.reg_defense = vec![0; r + 1];
+            census.reg_cities[r] = cities;
+            census.reg_combat[r] = fight;
+        }
+        sim.ai.ai[3].census.wars = 1;
+        sim.ai.ai[3].census.attack = 248;
+        sim.ai.ai[0].census.attack = attack;
+        sim.ai.ai[3].aggression[0] = 1;
+        sim.ai.ai[3].weak[0] = last;
+        if let Some(weak) = third {
+            sim.set_diplo(1, 0, 0);
+            sim.ai.ai[1].weak[0] = weak;
+        }
+        // The take's own cadence: `counteroffer` doubles 512, and
+        // `24 * 16 + 7,808` is 8,192.
+        sim.leaders.tribute[3].counteroffer[0] = 1;
+        sim.frame = 7_808;
+        sim.diplomacy(3);
+        let mine = &sim.ai.ai[3];
+        let deal = &sim.leaders.tribute[3].dip[0];
+        (
+            mine.aggression[0],
+            mine.weak[0],
+            mine.strong[0],
+            deal.treaty == 1 && deal.agree == 1,
+        )
+    };
+    assert_eq!(pass(20, 0, 0, None), (0, 32, 32, true), "W1");
+    assert_eq!(pass(20, 0, 32, None), (0, 32, 32, true), "C0");
+    assert_eq!(pass(20, 0, 0, Some(0)), (1, 32, 32, false), "C2");
+    assert_eq!(pass(20, 0, 0, Some(32)), (0, 32, 32, true), "C3");
+    assert_eq!(pass(19, 0, 0, None), (1, 0, 14 << 5, false), "C1");
+    assert_eq!(pass(19, 745, 0, None), (1, 0, 14 << 5, false), "C4");
+    assert_eq!(pass(19, 745, 32, None), (1, 0, 14 << 5, false), "C5");
+}
