@@ -566,7 +566,7 @@ pub(crate) fn compare_orders(
         // arrays whole, their length, the step, and the `GROUPORDER` row.
         if let sim::orders::Body::Patrol(p) = ours.body {
             let leader = built.unit_ids(p.leader);
-            let len = p.points.len() as i64;
+            let len = i64::from(p.len);
             let mut rows: Vec<(&'static str, Option<i64>, Option<i64>)> = vec![
                 (
                     "x_pos.length",
@@ -584,9 +584,15 @@ pub(crate) fn compare_orders(
                 ("id", Some(p.id), theirs.group_id),
                 ("form_id", Some(p.form_id as i64), theirs.form_id),
             ];
-            const X: [&str; 2] = ["x_pos[0]", "x_pos[1]"];
-            const Y: [&str; 2] = ["y_pos[0]", "y_pos[1]"];
-            for (i, pt) in p.points.iter().enumerate() {
+            const X: [&str; sim::orders::PATROL_POINTS] = [
+                "x_pos[0]", "x_pos[1]", "x_pos[2]", "x_pos[3]", "x_pos[4]", "x_pos[5]", "x_pos[6]",
+                "x_pos[7]",
+            ];
+            const Y: [&str; sim::orders::PATROL_POINTS] = [
+                "y_pos[0]", "y_pos[1]", "y_pos[2]", "y_pos[3]", "y_pos[4]", "y_pos[5]", "y_pos[6]",
+                "y_pos[7]",
+            ];
+            for (i, pt) in p.live().iter().enumerate() {
                 rows.push((X[i], Some(i64::from(pt.x)), theirs.patrol_x.get(i).copied()));
                 rows.push((Y[i], Some(i64::from(pt.y)), theirs.patrol_y.get(i).copied()));
             }
@@ -595,8 +601,8 @@ pub(crate) fn compare_orders(
                     compared::note(
                         "OrderDump",
                         &[match field {
-                            "x_pos.length" | "x_pos[0]" | "x_pos[1]" => "patrol_x",
-                            "y_pos.length" | "y_pos[0]" | "y_pos[1]" => "patrol_y",
+                            x if x.starts_with("x_pos") => "patrol_x",
+                            y if y.starts_with("y_pos") => "patrol_y",
                             "id" => "group_id",
                             f => f,
                         }],

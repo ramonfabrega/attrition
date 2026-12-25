@@ -136,8 +136,9 @@ pub fn redo_patrol_order_steps<V: RedoPatrolView>(v: &mut V) {
 /// The crate's view: the group's members, the saved [`PatrolOrder`] and the
 /// member's order list.
 ///
-/// SEAM: the saved order is two points ([`PatrolOrder`]), so `p_word(8)` is 2
-/// and the third-point loop's leaves answer nothing.
+/// **A point past the second is copied raw** (item 5574, `docs/RECGAME.md`
+/// §228). The arrays here are fixed, so `grow` has nothing to do and the
+/// two sizes answer 0; the walk derives a size from the length.
 pub struct SimRedoPatrol<'a> {
     pub sim: &'a mut Sim,
     pub g: &'a Group,
@@ -153,6 +154,17 @@ impl<'a> SimRedoPatrol<'a> {
             g,
             p,
             cur: None,
+        }
+    }
+}
+
+impl SimRedoPatrol<'_> {
+    /// The order `update_patrol_order` found.
+    fn new_order(&mut self) -> Option<&mut PatrolOrder> {
+        let (u, i) = self.cur?;
+        match &mut self.sim.units[u].orders[i].body {
+            Body::Patrol(x) => Some(x),
+            _ => None,
         }
     }
 }
@@ -184,7 +196,7 @@ impl RedoPatrolView for SimRedoPatrol<'_> {
     }
     fn p_word(&self, off: i32) -> i32 {
         match off {
-            8 => 2,
+            8 => i32::from(self.p.len),
             0x3c => self.p.waypoint as i32,
             0x44 => self.p.leader as i32,
             0x4c => self.p.id as i32,
@@ -219,20 +231,31 @@ impl RedoPatrolView for SimRedoPatrol<'_> {
             .update_patrol_order(m as usize, Some(i64::from(id)))
             .map(|i| (m as usize, i));
     }
-    fn o_word(&self, _off: i32) -> i32 {
-        0
+    fn o_word(&self, off: i32) -> i32 {
+        let Some((u, i)) = self.cur else { return 0 };
+        match (off, &self.sim.units[u].orders[i].body) {
+            (8 | 0x24, Body::Patrol(x)) => i32::from(x.len),
+            _ => 0,
+        }
     }
     fn o_short(&self, _off: i32) -> i32 {
         0
     }
     fn o_set(&mut self, off: i32, v: i32) {
-        if off == 0x3c
-            && let Some((u, i)) = self.cur
-            && let Body::Patrol(x) = &mut self.sim.units[u].orders[i].body
-        {
-            x.waypoint = v as usize;
+        if let Some(x) = self.new_order() {
+            match off {
+                8 | 0x24 => x.len = v as u8,
+                0x3c => x.waypoint = v as usize,
+                _ => {}
+            }
         }
     }
     fn grow(&mut self, _off: i32, _n: i32) {}
-    fn copy_point(&mut self, _off: i32) {}
+    fn copy_point(&mut self, off: i32) {
+        let k = off as usize / 4;
+        let p = self.p.points[k];
+        if let Some(x) = self.new_order() {
+            x.points[k] = p;
+        }
+    }
 }

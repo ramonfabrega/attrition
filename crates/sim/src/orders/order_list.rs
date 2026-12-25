@@ -1538,13 +1538,14 @@ impl Sim {
         pos: QueuePos,
     ) {
         let snap = |v: i32| (v >> 4) / 3 * 0x30 + 0x18;
+        let mut points = [Pos::new(0, 0); PATROL_POINTS];
+        points[0] = Pos::new(snap(from.x), snap(from.y));
+        points[1] = Pos::new(snap(to.x), snap(to.y));
         let order = Order {
             flags: flag::ACTION,
             body: Body::Patrol(PatrolOrder {
-                points: [
-                    Pos::new(snap(from.x), snap(from.y)),
-                    Pos::new(snap(to.x), snap(to.y)),
-                ],
+                points,
+                len: 2,
                 waypoint: 0,
                 leader,
                 id,

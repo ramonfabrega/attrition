@@ -3832,12 +3832,85 @@ fn a_patrol_is_one_group_patrol_order_a_member_from_the_group_s_place() {
         let p = p[0];
         assert_eq!(s.order_type(u), index::GROUP_PATROL);
         assert_eq!(
-            p.points,
+            p.live(),
             [Pos::new(10872, 7800), Pos::new(11160, 11928)],
             "the leader's place and the click, snapped"
         );
         assert_eq!((p.waypoint, p.leader, p.form_id), (0, a, i));
         assert_eq!(p.id, patrol(&s, a)[0].id);
+    }
+}
+
+/// The click a shift adds, off its 48-unit cell's centre, so a raw point
+/// and a snapped one are read apart.
+const SHIFTED: Pos = Pos::new(12000, 12000);
+const SHIFTED_CELL: Pos = Pos::new(12024, 12024);
+
+/// **A patrol under shift appends its point where the leader patrols**
+/// (item 5574, `docs/RECGAME.md` §228; `Group::action_patrol@
+/// 007030c0:85`-`:95`, `:152`), run on a packet: `NEW` then `LAST` leaves
+/// each member one patrol of three points, the third as clicked. The step
+/// and the id stand, `order_num` moves, and a leg rebuilds all three.
+#[test]
+fn a_patrol_under_shift_appends_where_the_leader_patrols() {
+    let (mut s, [a, b, c], _) = patrolling_squad();
+    let g = s.group_of(a).expect("the pushed squad");
+    let (was, num) = ([a, b, c].map(|u| patrol(&s, u)), s.group_order_num(&g));
+    s.group_action_patrol(&g, SHIFTED, QueuePos::Last);
+    let first = [Pos::new(10872, 7800), Pos::new(11160, 11928), SHIFTED];
+    for (u, was) in [a, b, c].into_iter().zip(was) {
+        let p = patrol(&s, u);
+        assert_eq!(p.len(), 1, "no second patrol on {u}");
+        assert_eq!(p[0].live(), first, "the third point raw");
+        assert_eq!((p[0].id, p[0].waypoint), (was[0].id, was[0].waypoint));
+    }
+    assert_eq!(s.group_order_num(&g), num + 1);
+    // The legs walk all three, and the first back again.
+    for step in [1, 2, 0] {
+        let p = patrol(&s, a)[0];
+        s.do_patrol(a, p);
+        for u in [a, b, c] {
+            let p = patrol(&s, u);
+            assert_eq!(p.len(), 1);
+            assert_eq!((p[0].live(), p[0].waypoint), (&first[..], step));
+            // The leg walked: the patrol is the head again.
+            s.kill_current_order(u);
+        }
+    }
+}
+
+/// **A member that does not patrol takes a new one, queued last** (item
+/// 5574), the leader's own appended; the new one's point is snapped.
+#[test]
+fn a_patrol_under_shift_is_a_new_one_where_the_member_has_none() {
+    let (mut s, [a, b, c], _) = patrolling_squad();
+    let g = s.group_of(a).expect("the pushed squad");
+    s.close_orders(b);
+    s.group_action_patrol(&g, SHIFTED, QueuePos::Last);
+    for u in [a, c] {
+        assert_eq!(patrol(&s, u).len(), 1);
+        assert_eq!(patrol(&s, u)[0].live().last(), Some(&SHIFTED));
+    }
+    let p = patrol(&s, b);
+    assert_eq!(p.len(), 1, "its own");
+    assert_eq!((p[0].len, p[0].points[1]), (2, SHIFTED_CELL));
+}
+
+/// **Where the leader does not patrol every member takes a new one**, one
+/// already patrolling too (item 5574): the leader is asked, not the member.
+#[test]
+fn a_patrol_under_shift_is_a_new_one_for_all_where_the_leader_has_none() {
+    let (mut s, [a, b, c], _) = patrolling_squad();
+    let g = s.group_of(a).expect("the pushed squad");
+    s.close_orders(a);
+    assert_eq!(s.group_find_leader(&g), Some(a));
+    s.group_action_patrol(&g, SHIFTED, QueuePos::Last);
+    assert_eq!(patrol(&s, a).len(), 1);
+    for u in [b, c] {
+        let p = patrol(&s, u);
+        assert_eq!(p.len(), 2, "a second patrol on {u}, queued last");
+        assert_eq!((p[0].len, p[1].len), (2, 2));
+        assert_eq!(p[1].points[1], SHIFTED_CELL);
     }
 }
 

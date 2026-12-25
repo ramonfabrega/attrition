@@ -1152,7 +1152,7 @@ impl Sim {
                 // `GroupOrder`'s vbptr, and the `GroupOrder` row (`+0x44..
                 // +0x58`). `Unit::add_patrol_order@005e4560` writes no
                 // `group_angle`: it stays `clear@00482c20`'s 0.
-                walk_patrol(sink, record, o.flags, p.waypoint, &p.points);
+                walk_patrol(sink, record, o.flags, p.waypoint, p.live());
                 sink.byte(record, "order.flags", o.flags);
                 let row = self.group_order_row(p.leader, p.id, p.form_id, 0);
                 sink.range(record, "order.group", &row);

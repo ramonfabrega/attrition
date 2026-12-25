@@ -665,14 +665,19 @@ pub struct TradeOrder {
 /// `GROUPORDER` row's leader, id and `form_id` — `add_patrol_order`'s
 /// `+0x44`, `+0x4c` and `+0x50`.
 ///
-/// SEAM: the arrays are two points. `add_patrol_order` sets both lengths
-/// to exactly 2, and only a shift-click's `QUEUE_LAST` append in
-/// `Group::action_patrol` (and `redo_patrol_order`'s copy of it) makes a
-/// third; no capture issues one.
+/// `add_patrol_order` sets both lengths to exactly 2; a shift-click's
+/// `QUEUE_LAST` append in `Group::action_patrol` makes the third on, and
+/// `redo_patrol_order` copies them (item 5574, `docs/RECGAME.md` §228).
+///
+/// SEAM: the original's arrays grow without bound; this crate holds
+/// [`PATROL_POINTS`] and passes over a point past them.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct PatrolOrder {
-    /// `x_pos[i]`/`y_pos[i]`, each snapped to the 48-unit grid.
-    pub points: [Pos; 2],
+    /// `x_pos[i]`/`y_pos[i]`, the first [`Self::len`] of them live: the
+    /// first two snapped to the 48-unit grid, an appended one as clicked.
+    pub points: [Pos; PATROL_POINTS],
+    /// `x_pos.length` (`+0x8`), which `y_pos.length` (`+0x24`) equals.
+    pub len: u8,
     /// `+0x3c` — the point the current leg walks to.
     pub waypoint: usize,
     /// `+0x44`/`+0x48` — the leader `Group::action_patrol` found; the one
@@ -683,6 +688,30 @@ pub struct PatrolOrder {
     /// `+0x50` — the member's index when `action_patrol` issued it, the
     /// **leader's** once `redo_patrol_order` has rebuilt it.
     pub form_id: usize,
+}
+
+impl PatrolOrder {
+    /// The live points, in order.
+    pub fn live(&self) -> &[Pos] {
+        &self.points[..usize::from(self.len)]
+    }
+
+    /// `SimpleArray::make_valid(length)` on both arrays and the store behind
+    /// it. False past [`PATROL_POINTS`].
+    pub fn push(&mut self, p: Pos) -> bool {
+        push_point(&mut self.points, &mut self.len, p)
+    }
+}
+
+/// `p` appended to a patrol's points; both patrol classes' append.
+fn push_point(points: &mut [Pos; PATROL_POINTS], len: &mut u8, p: Pos) -> bool {
+    let Some(slot) = points.get_mut(usize::from(*len)) else {
+        crate::seam!("patrol_points_full");
+        return false;
+    };
+    *slot = p;
+    *len += 1;
+    true
 }
 
 /// The fields of `GuardOrder` (`docs/ORDERS.md` §7.5, §24): the
@@ -802,8 +831,7 @@ pub struct StrafeOrder {
 /// `points[waypoint]` and steps the waypoint on within `0x240` of it.
 ///
 /// SEAM: the original's arrays grow without bound; this crate holds
-/// [`PATROL_POINTS`] and passes over a point past them.
-/// `Group::action_air_patrol`'s `QUEUE_LAST` append is not entered. **Homed
+/// [`PATROL_POINTS`] and passes over a point past them. **Homed
 /// on an Aircraft Carrier the points are relative to it** (item 5515,
 /// `docs/CLIENT_INPUT.md` §110.6).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -828,7 +856,8 @@ pub struct AirPatrolOrder {
     pub returning: bool,
 }
 
-/// The points an [`AirPatrolOrder`] carries here (its SEAM).
+/// The points an [`AirPatrolOrder`] or a [`PatrolOrder`] carries here (their
+/// SEAM).
 pub const PATROL_POINTS: usize = 8;
 
 impl AirPatrolOrder {
@@ -866,14 +895,7 @@ impl AirPatrolOrder {
     /// `SimpleArray::make_valid(length)` and the store behind it: the point
     /// appended to both arrays. False past [`PATROL_POINTS`].
     pub fn push(&mut self, p: Pos) -> bool {
-        let n = usize::from(self.len);
-        if n >= PATROL_POINTS {
-            crate::seam!("patrol_points_full");
-            return false;
-        }
-        self.points[n] = p;
-        self.len += 1;
-        true
+        push_point(&mut self.points, &mut self.len, p)
     }
 }
 
