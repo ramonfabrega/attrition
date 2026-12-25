@@ -19,16 +19,23 @@ const MOVE: &str = "000101580007601800006075000000000000000000000102003200";
 const REPAIR: &str = "000101010006d007000000000000020000000d000000";
 
 /// The run's package with its member, target and point the stage's.
-fn renamed(hex: &str, member: i16, target: ObjId, at: Option<(i32, i32)>) -> Vec<Command> {
+fn renamed(hex: &str, members: &[i16], target: ObjId, at: Option<(i32, i32)>) -> Vec<Command> {
     let mut cmds = rondata::commands::decode(&bytes(hex)).expect("a package");
     for c in &mut cmds {
         match c {
-            Command::Group { who, objects } => (*who, *objects) = (0, vec![member]),
+            // An empty one is the repeat of the group before it (§20).
+            Command::Group { who, objects } if objects.is_empty() => *who = 0,
+            Command::Group { who, objects } => (*who, *objects) = (0, members.to_vec()),
+            Command::Spell { ox, whom, .. } => {
+                (*ox, *whom) = (target.o.into(), target.who.into());
+            }
+            Command::Guard { ox, whom, .. } => {
+                (*ox, *whom) = (target.o.into(), target.who.into());
+            }
             Command::MoveTo { to_x, to_y, .. } => (*to_x, *to_y) = at.expect("a point"),
             Command::Attack { ox, whom, .. }
             | Command::SiegeAttack { ox, whom, .. }
             | Command::Follow { ox, whom, .. }
-            | Command::Guard { ox, whom, .. }
             | Command::SwarmAround { ox, whom, .. } => (*ox, *whom) = (target.o.into(), 1),
             c => panic!("{c:?} is not in the run"),
         }
@@ -100,6 +107,11 @@ fn click(
     if member == 167 {
         s.d.app.input.selection = vec![s.placed[&GENERAL]];
     }
+    press(s, id, diplo, mods)
+}
+
+/// The click of [`click`], the selection as it stands.
+fn press(s: &mut Stage, id: ObjId, diplo: [i32; 2], mods: M) -> Vec<Vec<Command>> {
     let sim = s.d.app.world.runner.sim_mut_for_a_test();
     for (a, b, level) in [(0, 1, diplo[0]), (1, 0, diplo[1])] {
         sim.leaders.at_war[a][b] = level == 0;
@@ -122,14 +134,14 @@ fn click(
 
 /// Whether `got` is the run's `hex`; a move's point is where ours' click
 /// met the ground.
-fn differs(got: &[Vec<Command>], hex: &str, member: i16, id: ObjId) -> Option<String> {
+fn differs(got: &[Vec<Command>], hex: &str, members: &[i16], id: ObjId) -> Option<String> {
     let at = got.iter().flatten().find_map(|c| match c {
         Command::MoveTo { to_x, to_y, .. } => Some((*to_x, *to_y)),
         _ => None,
     });
     let want = match hex {
         "" => vec![],
-        hex => vec![renamed(hex, member, id, at.or(Some((0, 0))))],
+        hex => vec![renamed(hex, members, id, at.or(Some((0, 0))))],
     };
     (got != want).then(|| format!("{got:?}, not {want:?}"))
 }
@@ -161,7 +173,7 @@ fn a_right_click_asks_what_the_other_leader_is() {
             b.health = b.hits - b.damage;
             let got = click(&mut s, member, id, foe, diplo, mods);
             let me = s.d.app.input.selection[0].o;
-            if let Some(e) = differs(&got, hex, me, id) {
+            if let Some(e) = differs(&got, hex, &[me], id) {
                 wrong.push(format!("{relation}, {name}: {e}"));
             }
         }
@@ -170,6 +182,106 @@ fn a_right_click_asks_what_the_other_leader_is() {
     assert!(
         wrong.is_empty(),
         "{} of 54:\n{}",
+        wrong.len(),
+        wrong.join("\n")
+    );
+}
+
+/// Counterintelligence and Bribe.
+const COUNTER: &str = "0001010100170500000000000000770200000000000000000000";
+const BRIBE: &str = "0001010100170500000000000000750200000000000000000000";
+
+/// **The spy arms at peace and on an ally's object** (item 5636,
+/// `docs/CLIENT_INPUT.md` §143), each cell the original's package on
+/// run1164's packet with the members' types, the two `diplos`, the target's
+/// `infiltrated`, slot 0's `leader_flags & 2` and the teams' lock poked
+/// (`~/ron-data/right-press/run1164-seat1-spy-infiltrated.tsv`).
+#[test]
+fn a_spy_s_right_click_asks_the_relation_and_who_is_in() {
+    let Some((mut s, foe, building)) = beside() else {
+        return;
+    };
+    // One's own unit, clear of the stage's, which stand on one point.
+    let own = {
+        let sim = s.d.app.world.runner.sim_mut_for_a_test();
+        let mut at = sim.units[sim.unit_by_o(1, foe.o).expect("the foe")].pos;
+        at.y -= 1500;
+        let u = sim.init_unit(0, (CITIZEN - UNIT0) as usize, at);
+        ObjId {
+            who: 0,
+            o: sim.units[u].index,
+        }
+    };
+    const SPY: i32 = 0x3a;
+    const SCOUT: i32 = 0x45;
+    const COMMANDO: i32 = 0x49;
+    // The seat is slot 0: bit 4 is a third slot's, bit 1 the seat's own.
+    let mut cells = Vec::new();
+    for ty in [SPY, SCOUT, COMMANDO] {
+        for inside in [0, 1, 5] {
+            for (defeated, locked) in [(false, false), (false, true), (true, true), (true, false)] {
+                let state = (inside, defeated, locked);
+                for (diplo, unit, plain) in [
+                    ([1, 1], FOLLOW, MOVE),
+                    ([1, 2], FOLLOW, MOVE),
+                    ([2, 2], GUARD, MOVE),
+                ] {
+                    let (on_unit, on_building) = if diplo != [2, 2] {
+                        (unit, plain)
+                    } else if ty == SPY && defeated && locked {
+                        (BRIBE, BRIBE)
+                    } else if inside == 4 {
+                        (COUNTER, COUNTER)
+                    } else {
+                        (unit, plain)
+                    };
+                    cells.push((vec![ty], foe, diplo, state, on_unit));
+                    cells.push((vec![ty], building, diplo, state, on_building));
+                }
+            }
+            // One's own unit: anyone's mark, and never the seat's.
+            if inside & 1 == 0 {
+                let want = if inside == 0 { GUARD } else { COUNTER };
+                cells.push((vec![ty], own, [2, 2], (inside, false, true), want));
+            }
+        }
+    }
+    for first in [SCOUT, COMMANDO] {
+        for id in [foe, building] {
+            for (state, want) in [((0, true, true), BRIBE)] {
+                cells.push((vec![first, SPY], id, [2, 2], state, want));
+            }
+        }
+    }
+    let mut wrong = Vec::new();
+    let all = cells.len();
+    for (types, id, diplo, (inside, defeated, locked), hex) in cells {
+        select(&mut s, 1, foe);
+        s.d.app.input.selection = types.iter().map(|t| s.placed[t]).collect();
+        let sim = s.d.app.world.runner.sim_mut_for_a_test();
+        sim.ai.lobby.team_style = i32::from(locked);
+        sim.leaders.defeated[1] = defeated;
+        match sim.unit_by_o(id.who, id.o) {
+            Some(u) => sim.units[u].infiltrated = inside,
+            None => {
+                let b = |b: &&mut sim::Building| (b.owner, b.index) == (id.who, id.o);
+                let b = sim.buildings.iter_mut().find(b).expect("the building");
+                b.infiltrated = inside;
+            }
+        }
+        let got = press(&mut s, id, diplo, M::empty());
+        let members: Vec<_> = types.iter().map(|t| s.placed[t].o).collect();
+        if let Some(e) = differs(&got, hex, &members, id) {
+            wrong.push(format!(
+                "{types:x?} on {id:?}, {diplo:?}, inside {inside}, defeated {defeated}, locked \
+                 {locked}: {e}"
+            ));
+        }
+    }
+    let _ = std::fs::remove_dir_all(&s.saves);
+    assert!(
+        wrong.is_empty(),
+        "{} of {all}:\n{}",
         wrong.len(),
         wrong.join("\n")
     );

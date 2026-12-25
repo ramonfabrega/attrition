@@ -2944,6 +2944,16 @@ impl View<'_> {
         }
     }
 
+    /// The Spy arm's question of an ally (item 5636, §143): its
+    /// `leader_flags & 2` is clear, which is a defeat, and
+    /// `Game::teams_locked@00594880` answers 1. No without the walk.
+    fn defeated_under_locked_teams(&self, who: u8) -> bool {
+        self.sim.is_some_and(|sim| {
+            sim.leaders.defeated.get(usize::from(who)) == Some(&true)
+                && !matches!(sim.ai.lobby.team_style, 0 | 8 | 11)
+        })
+    }
+
     /// The nearest unit to `(px, py)` within [`PICK_RADIUS`] that `eyes`
     /// admit and whose slot `of` passes, as [`Self::target`]'s looks take it.
     fn unit_near(&self, eyes: Eyes, px: i32, py: i32, of: impl Fn(u8) -> bool) -> Option<ObjId> {
@@ -6245,11 +6255,29 @@ impl Input {
         }
     }
 
+    /// The object the spy arms ask about, and whether it is a unit: their own
+    /// `find_target(SEARCH_ALL, 3)` over the press's look `hit`. A building
+    /// of one's own or an ally's is the gatherers' arm's first (:453 to
+    /// :1283); past it, a unit under the pointer stands before the building.
+    fn spy_target(&self, view: &View, hit: Hit, x: i32, y: i32) -> Option<(ObjId, bool)> {
+        match hit {
+            Hit::Enemy { id, unit } | Hit::Peace { id, unit } => Some((id, unit)),
+            Hit::Friend(id) => Some((id, true)),
+            Hit::Own { id, .. } | Hit::Ally { id, .. } => {
+                (!view.gathers(&self.selection)).then(|| match view.friend(self.eyes(), x, y) {
+                    Some(Hit::Friend(unit)) => (unit, true),
+                    _ => (id, false),
+                })
+            }
+        }
+    }
+
     /// **The right press's spy arms** (item 4303, `docs/CLIENT_INPUT.md`
     /// §37): `Console::execute_at_cursor@007c6630`'s Scout-line arm and then
-    /// its Spy arm, asked after the attack-move and before §6's arms, each
-    /// on another slot's object under the cursor. Each issues
-    /// `GroupOut::issue_spell(t, ox, whom, 0, 0)`, the point (0, 0):
+    /// its Spy arm, asked after the attack-move and before §6's arms, on the
+    /// object under the cursor ([`Self::spy_target`]). Each issues
+    /// `GroupOut::issue_spell(t, ox, whom, 0, 0)`, the point (0, 0). On an
+    /// enemy's:
     ///
     /// - **the Scout line** (a member `is(SCOUT)`): Counterintelligence on
     ///   a Spy; else, with a member `is(COMMANDO)`, Sabotage on a building,
@@ -6261,21 +6289,23 @@ impl Input {
     ///   under it is the issuer's (`WorldData::get_whose`), else the
     ///   Informer.
     ///
+    /// On an ally's, and one's own (item 5636, §143):
+    ///
+    /// - **the Spy**, where the owner is defeated (`leader_flags & 2` clear)
+    ///   and the teams are locked (`Game::teams_locked@00594880`): Bribe, on
+    ///   a unit and on a building, nothing more asked.
+    ///
+    /// At peace neither arm takes anything.
+    ///
     /// `None` when neither arm takes the object, and the dispatch goes on.
     /// `Some` of the commands when one does, which is empty when it
     /// refused: an arm that has taken the object sets the dispatch's flag
     /// (`local_34`), issued or not, and the dispatch returns. The Scout
     /// line's issue falls through to the Spy arm, so a selection holding
     /// both writes both, the second `group` the repeat (§20).
-    fn spy_arms(&mut self, scene: &Scene, hit: Hit) -> Option<Vec<Command>> {
+    fn spy_arms(&mut self, view: &View, id: ObjId, unit: bool) -> Option<Vec<Command>> {
         use sim::ids::spell::{BRIBE, COUNTERINTEL, INFORMER, SABOTAGE, SNIPER};
-        // At peace the Scout line has no arm, and the Spy's is Bribe on a
-        // unit and on a building alike (:1855 to :1901; read, not run).
-        let (id, unit, war) = match hit {
-            Hit::Enemy { id, unit } => (id, unit, true),
-            Hit::Peace { id, unit } => (id, unit, false),
-            _ => return None,
-        };
+        let scene = view.scene;
         let (scout, commando, spy) = scene
             .units
             .iter()
@@ -6289,31 +6319,40 @@ impl Input {
             scene.buildings.iter().find(|b| b.id == id)?.spy
         };
         let (mut taken, mut crafts) = (false, Vec::new());
-        if war && scout && (marks.spy || commando) {
-            taken = true;
-            crafts.extend(if marks.spy {
-                Some(COUNTERINTEL)
-            } else if !unit || marks.vehicle {
-                Some(SABOTAGE)
-            } else {
-                marks.sniper.then_some(SNIPER)
-            });
-        }
-        if spy {
-            taken = true;
-            crafts.extend(if !war {
-                Some(BRIBE)
-            } else if marks.spy {
-                Some(COUNTERINTEL)
-            } else if unit && marks.peasant {
-                Some(INFORMER)
-            } else if unit {
-                marks.bribe.then_some(BRIBE)
-            } else if marks.viewer_ground {
-                Some(BRIBE)
-            } else {
-                Some(INFORMER)
-            });
+        match view.stance(self.player, id.who) {
+            Stance::Peace => return None,
+            Stance::Ally => {
+                if spy && view.defeated_under_locked_teams(id.who) {
+                    crafts.push(BRIBE);
+                }
+                taken = !crafts.is_empty();
+            }
+            Stance::War => {
+                if scout && (marks.spy || commando) {
+                    taken = true;
+                    crafts.extend(if marks.spy {
+                        Some(COUNTERINTEL)
+                    } else if !unit || marks.vehicle {
+                        Some(SABOTAGE)
+                    } else {
+                        marks.sniper.then_some(SNIPER)
+                    });
+                }
+                if spy {
+                    taken = true;
+                    crafts.extend(if marks.spy {
+                        Some(COUNTERINTEL)
+                    } else if unit && marks.peasant {
+                        Some(INFORMER)
+                    } else if unit {
+                        marks.bribe.then_some(BRIBE)
+                    } else if marks.viewer_ground {
+                        Some(BRIBE)
+                    } else {
+                        Some(INFORMER)
+                    });
+                }
+            }
         }
         if !taken {
             return None;
@@ -8092,18 +8131,21 @@ impl Input {
                     };
                     return Some((frame, play, vec![self.group(view.scene), cmd]));
                 }
-                let hit = match view.target(self.eyes(), x, y) {
+                let target = view.target(self.eyes(), x, y);
+                if let Some((id, unit)) = target.and_then(|h| self.spy_target(view, h, x, y))
+                    && let Some(cmds) = self.spy_arms(view, id, unit)
+                {
+                    // The spy arms took the object: the dispatch stops,
+                    // whether or not a craft was issued (item 4303, §37).
+                    return (!cmds.is_empty()).then_some((frame, play, cmds));
+                }
+                let hit = match target {
                     // Only the gatherers' arm looks for an ally's building.
                     Some(Hit::Ally { .. }) if !view.gathers(&self.selection) => {
                         view.friend(self.eyes(), x, y)
                     }
                     hit => hit,
                 };
-                if let Some(cmds) = hit.and_then(|h| self.spy_arms(view.scene, h)) {
-                    // The spy arms took the object: the dispatch stops,
-                    // whether or not a craft was issued (item 4303, §37).
-                    return (!cmds.is_empty()).then_some((frame, play, cmds));
-                }
                 // The attack arm asks `is_seen` itself (:2712), with no
                 // reveal beside it: what the search named and the seat does
                 // not see takes the ground's move (item 5581, §133).
