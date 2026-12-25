@@ -20087,7 +20087,7 @@ By a probe on the files played back, reverted whole: ours' first chance of each 
 | 2044, 2046, 2047 | none known on a scored state | - | §241.2's readers are one reading each, and these rows enter four: the captor's defeat (2046), the gain's (2044), the wonder race at once (2047) and the turn on a holder or researcher (all three) |
 | 2045 | none known | - | a person's orders with every computer at `DIFFICULTY` 5 |
 
-**Item 5615's two bits show on no scored state of the eight**, by the original's own order:
+**Item 5615's two bits show on no scored state of the eight**, by the original's own order (built since, and the rows' scores stand; `docs/LEADERS.md` §10.2):
 
 - `0x200`, the loser's: `Leader::defeat@006ecb00` calls `defeat_by` first, which hands the loser's other cities to the captor. The last of them
   re-enters through `lost_a_city` and `defeat` with a third argument of 0, which clears the bit and sets `leader_flags & 0x40`; the outer call then returns at `0x40`. So the bit
