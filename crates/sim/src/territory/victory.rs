@@ -68,10 +68,12 @@ impl Sim {
                 }
                 continue;
             }
-            if self.ai.lobby.victory != 0 || self.side_holds_global_government(i) {
+            let held = self.side_holds_global_government(i);
+            if self.ai.lobby.victory != 0 || held {
                 self.victory(
                     i as crate::Player,
                     crate::leaders::endgame::VICTORY_TERRITORY,
+                    held,
                 );
             } else if self.ai.ai[i].popwin_timer == 0 {
                 let l = &mut self.ai.ai[i];
@@ -81,6 +83,7 @@ impl Sim {
                 self.victory(
                     i as crate::Player,
                     crate::leaders::endgame::VICTORY_TERRITORY,
+                    false,
                 );
             }
             return;

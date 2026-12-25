@@ -234,7 +234,7 @@ impl Sim {
                 .filter(|&k| k != x && k != y && self.leader_in_play(k as Player))
                 .any(|k| !self.is_ally(k as Player, a) && !self.is_ally(k as Player, b));
             if !outside {
-                self.victory(a, crate::leaders::endgame::VICTORY_CONQUEST);
+                self.victory(a, crate::leaders::endgame::VICTORY_CONQUEST, false);
                 self.leaders.game_over = true;
             }
         }

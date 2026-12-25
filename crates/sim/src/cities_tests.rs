@@ -4933,7 +4933,12 @@ fn a_countdown_s_captor_arm_runs_before_the_guard_and_spares_the_keep() {
         );
     }
     sim.frame = 2000;
-    sim.defeat(1, crate::leaders::endgame::DEFEAT_ELIMINATION, Some(0));
+    sim.defeat(
+        1,
+        crate::leaders::endgame::DEFEAT_ELIMINATION,
+        Some(0),
+        false,
+    );
     let e = sim.leader_endgame(1);
     assert!(sim.leaders.defeated[1]);
     assert_eq!(
@@ -5106,7 +5111,12 @@ fn a_defeat_s_hand_over_remasks_the_new_half() {
         .cell_data(crate::world::World::cell_of_tile(last))
         .bad;
     sim.frame = 2000;
-    sim.defeat(1, crate::leaders::endgame::DEFEAT_ELIMINATION, Some(0));
+    sim.defeat(
+        1,
+        crate::leaders::endgame::DEFEAT_ELIMINATION,
+        Some(0),
+        false,
+    );
     assert!(!sim.buildings[granary].alive, "the old half closes");
     assert!(
         (0..sim.buildings.len()).any(|b| sim.buildings[b].alive
@@ -5161,7 +5171,12 @@ fn a_defeat_cleans_the_loser_s_queues_with_no_refund() {
         sim.economy.ledgers[0].bucket = [4000; 6];
         sim.frame = 2000;
         sim.in_play = true;
-        sim.defeat(0, crate::leaders::endgame::DEFEAT_ELIMINATION, Some(1));
+        sim.defeat(
+            0,
+            crate::leaders::endgame::DEFEAT_ELIMINATION,
+            Some(1),
+            false,
+        );
         assert!(sim.leaders.defeated[0]);
         let handed = (0..sim.buildings.len())
             .filter(|&b| {
@@ -5246,7 +5261,12 @@ fn a_city_captured_in_play_reads_zero_enhancer_bytes() {
     );
     sim.frame = 2000;
     sim.in_play = true;
-    sim.defeat(1, crate::leaders::endgame::DEFEAT_ELIMINATION, Some(0));
+    sim.defeat(
+        1,
+        crate::leaders::endgame::DEFEAT_ELIMINATION,
+        Some(0),
+        false,
+    );
     let n = (0..sim.cities.cities.len())
         .find(|&k| sim.cities.cities[k].alive && sim.cities.cities[k].owner == 0)
         .expect("the captor's city");
@@ -19042,7 +19062,8 @@ fn a_defeated_ally_s_lost_city_still_holds_a_person_s_city() {
 /// **World Government on a taken capital** (item 5600): under `ELIMINATION`
 /// 1 a capital lost to a captor who holds the bonus is the defeat, type 1,
 /// though a city stands. Without the bonus, by another city, or under another
-/// setting it is not, and a loser with the Forbidden City stays in.
+/// setting it is not, and a loser with the Forbidden City stays in. The mark
+/// `leader_flags2 & 0x200` stands where the capital was the last city.
 #[test]
 fn a_capital_lost_to_world_government_is_the_defeat() {
     let fate = |mode: i32, held: bool, capital: bool, forbidden: bool| {
@@ -19066,6 +19087,44 @@ fn a_capital_lost_to_world_government_is_the_defeat() {
     assert_eq!(fate(1, true, false, false), None, "another city");
     assert_eq!(fate(0, true, true, false), None, "ELIMINATION 0");
     assert_eq!(fate(1, true, true, true), None, "the Forbidden City");
+
+    // **The mark** (item 5615; the original run, `defeat_at_once.py` on run2883): the capital taken by a holder leaves
+    // `leader_flags2` 0x202 and type 1 where it was the loser's last city. With another left, the captor arm takes that
+    // one too and its inner `defeat(0, by, 0)` is the call past the guard: 2 and type 0.
+    let taken = |held: bool, another: bool| {
+        let mut sim = world_sim();
+        let t = install_types(&mut sim);
+        let gg = sim.lay_world_government();
+        sim.ai.lobby.elimination = 1;
+        sim.tech[1].epoch[tech::Line::Civic as usize] = 1;
+        let (_, c) = city_at(&mut sim, &t, 1, 8, 8);
+        assert!(sim.cities.cities[c].capital);
+        if another {
+            let _ = city_at(&mut sim, &t, 1, 32, 32);
+        }
+        sim.tech[0].tech[gg] = held;
+        assert!(sim.capture_city(0, c, 1).is_some());
+        let word = |s: &Sim| {
+            let (one, two) = s.leader_flag_words(1);
+            (
+                one.unwrap() & 0x42,
+                two.unwrap(),
+                s.leader_endgame(1).defeat_type,
+            )
+        };
+        let first = word(&sim);
+        assert_eq!(sim.leader_flag_words(0).1, Some(0), "the captor's word");
+        // A later defeat stops at the guard, whatever it is given.
+        if sim.leaders.defeated[1] {
+            sim.defeat(1, crate::leaders::endgame::DEFEAT_ELIMINATION, None, !held);
+            assert_eq!(word(&sim), first, "held {held}, another {another}");
+        }
+        first
+    };
+    assert_eq!(taken(true, false), (0x40, 0x202, 1), "the last city");
+    assert_eq!(taken(false, false), (0x40, 2, 0), "the last city, no bonus");
+    assert_eq!(taken(true, true), (0x40, 2, 0), "another city left");
+    assert_eq!(taken(false, true), (2, 0, 0), "another left, no bonus");
 }
 
 /// **World Government gained** (item 5600): every city of the gainer's that
@@ -19073,7 +19132,7 @@ fn a_capital_lost_to_world_government_is_the_defeat() {
 /// capital it holds is defeated; under 0 it is not.
 #[test]
 fn world_government_gained_assimilates_and_defeats() {
-    for mode in [0, 1] {
+    for (mode, another) in [(0, true), (1, true), (1, false)] {
         let mut sim = world_sim();
         let t = install_types(&mut sim);
         let gg = sim.lay_world_government();
@@ -19081,18 +19140,25 @@ fn world_government_gained_assimilates_and_defeats() {
         sim.tech[0].epoch[tech::Line::Civic as usize] = 1;
         sim.tech[1].epoch[tech::Line::Civic as usize] = 1;
         let (_, taken) = city_at(&mut sim, &t, 0, 8, 8);
-        let (_, own) = city_at(&mut sim, &t, 1, 32, 32);
-        sim.cities.cities[own].capital = false;
+        if another {
+            let (_, own) = city_at(&mut sim, &t, 1, 32, 32);
+            sim.cities.cities[own].capital = false;
+        }
         let c = &mut sim.cities.cities[taken];
         (c.race, c.capital, c.was_capital) = (Some(1), false, 1 << 1);
         sim.gain_tech(0, gg);
         assert_eq!(sim.cities.cities[taken].race, Some(0), "mode {mode}");
         assert_eq!(sim.leaders.defeated[1], mode == 1, "mode {mode}");
         if mode == 1 {
-            // Asked as type 1; the captor arm hands the loser's own city over
-            // first, and the last one's loss writes 0 (item 5518).
+            // Asked as type 1 and marked; the captor arm hands the loser's own
+            // city over first, and the last one's loss writes 0 and no mark
+            // (items 5518 and 5615; run2230 and run2906). A loser with no city
+            // is posed, for no leader in play has none: it holds the argument.
             let e = sim.leader_endgame(1);
-            assert_eq!((e.defeat_type, e.defeated_by), (0, 0));
+            let f2 = sim.leader_flag_words(1).1.unwrap();
+            let want = if another { (0, 2) } else { (1, 0x202) };
+            assert_eq!((e.defeat_type, f2), want, "another {another}");
+            assert_eq!(e.defeated_by, 0);
         }
     }
 }
@@ -19130,7 +19196,7 @@ fn a_captor_with_world_government_takes_the_city_s_race_too() {
 /// on the frame.
 #[test]
 fn world_government_ends_the_wonder_race_at_once() {
-    for held in [false, true] {
+    for (victory, held) in [(0, false), (0, true), (1, false), (1, true)] {
         let mut sim = world_sim();
         let t = install_types(&mut sim);
         let gg = sim.lay_world_government();
@@ -19140,12 +19206,22 @@ fn world_government_ends_the_wonder_race_at_once() {
         sim.tables.build_types[rec].wonder_val = 8;
         sim.ai.ai[1].census.wonder_mark = 1;
         sim.ai.ai[1].census.wonder_slots = vec![Some(b)];
-        sim.ai.lobby.victory = 0;
+        sim.ai.lobby.victory = victory;
         sim.ai.lobby.wonder_win_points = 1;
         sim.tech[1].tech[gg] = held;
         sim.process_victory_wonder();
         let e = sim.leader_endgame(1);
-        assert_eq!((e.won, e.wonderwin_timer), (held, i32::from(!held)));
+        let won = held || victory == 1;
+        assert_eq!((e.won, e.wonderwin_timer), (won, i32::from(!won)));
+        // The winner's mark is the bonus and not the setting (item 5615; the original run on run2906): `VICTORY` 1 wins
+        // at once unmarked. The loser's is 2 alone.
+        let f2 = |s: &Sim, who| s.leader_flag_words(who).1.unwrap();
+        assert_eq!(f2(&sim, 1), if held { 0x100 } else { 0 });
+        assert_eq!(f2(&sim, 0), if won { 2 } else { 0 });
+        if won {
+            sim.victory(1, crate::leaders::endgame::VICTORY_WONDER, !held);
+            assert_eq!(f2(&sim, 1), if held { 0x100 } else { 0 }, "the guard");
+        }
     }
 }
 

@@ -282,7 +282,7 @@ impl Sim {
         }
         if self.retake_capital(p) - (self.frame - e.lost_capital_stamp) <= 0 {
             let by = self.capital_holder(p);
-            self.defeat(p, DEFEAT_ELIMINATION, Some(by));
+            self.defeat(p, DEFEAT_ELIMINATION, Some(by), false);
         }
     }
 }

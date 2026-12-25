@@ -2973,6 +2973,10 @@ before its explicit stores; same value). Nothing else resets any of them.
    stays); `Armies::leader_defeated`; `flags2 |= 2`; `musical_chairs =
    frame`; `defeat_type[who] = type`.
 
+**`0x200` stands only on a loser with no other city** (item 5615). Step 1's arm hands the loser's cities to the captor, and the last
+one's loss re-enters as `defeat(0, by, 0)`. That inner call is the one past the guard: it clears the bit and writes type 0, and
+the outer call returns at step 2. So the bit is written once a leader, as the type is, and a later call changes neither.
+
 So `defeated_by` and `defeat_type` are write-once; `defeat_stamp` is
 re-stamped by every later call while `defeated_by` stays −1, even on a
 defeated leader, which can also still receive `defeated_by` and run the
@@ -3003,7 +3007,11 @@ defeated). Set `0x20`, `flags2 & 0x100` ← `instant`, `victory_type[who] =
 type`. Then, for every other slot with `flags & 3 == 3`: set `0x80`; if
 that slot counts `who` as ally (`is_ally(that, who)`), `victory(type,
 instant)` for it, else `defeat(5, −1, 0)`. A prior winner not allied to a
-new winner can be defeated, since `defeat` tests only `0x40`. Pair
+new winner can be defeated, since `defeat` tests only `0x40`. The bit
+follows World Government on the winner's side and not `VICTORY`: under 1, 6
+or 7 a race is won at once either way, and marked only where the bonus is
+held. **The two marks were run in the original** (item 5615's 37 cells on
+run2883, run2906 and run2230); no dump holds either. Pair
 `victory_type` with the won flag: 0 is also conquest.
 
 Type by caller: 0 conquest (`Game::check_victory (005926b0)`,
@@ -3167,8 +3175,10 @@ landed:
 - **Step 3's two marks and the live gate** (item 4521, run1771's 5256 and
   5257; diff-backed): a defeated leader's hashed `leader_flags` carries
   `0x40` where it drops `2`, and `leader_flags2` carries `2`
-  (`checksum::leaders::leader_flag_words`; `instant` is 0 at every named
-  caller, so `0x200` is never set). `Leaders::process_all`'s slot step
+  (`checksum::leaders::leader_flag_words`; ~~`instant` is 0 at every named
+  caller, so `0x200` is never set~~ — `instant` is the last argument of
+  `Sim::defeat` and `Sim::victory`, written past each guard, and the word
+  carries `0x200` and `0x100`: item 5615). `Leaders::process_all`'s slot step
   sits behind `leader_flags & 2` whole, so `Sim::tick`'s income loop runs
   `gather`, `calc_wall_stats` and `calc_unit_stats` for a live slot only.
 - **The walk spares a fort, a Tower and a Lookout** (item 4867, parked

@@ -56,7 +56,7 @@ fn the_captor_stamp_runs_before_the_guard_and_the_type_is_write_once() {
         (-1, 5000, DEFEAT_RESIGN)
     );
     s.frame = 5638;
-    s.defeat(0, DEFEAT_CONQUEST, Some(1));
+    s.defeat(0, DEFEAT_CONQUEST, Some(1), false);
     let e = s.leader_endgame(0);
     assert_eq!(
         (e.defeated_by, e.defeat_stamp, e.defeat_type),
@@ -64,7 +64,7 @@ fn the_captor_stamp_runs_before_the_guard_and_the_type_is_write_once() {
         "run609's closing record: type 6, stamp and captor of the later call"
     );
     s.frame = 6000;
-    s.defeat(0, DEFEAT_CASCADE, None);
+    s.defeat(0, DEFEAT_CASCADE, None, false);
     assert_eq!(s.leader_endgame(0).defeat_stamp, 5638, "a captor stops it");
 }
 
@@ -75,7 +75,7 @@ fn the_captor_stamp_runs_before_the_guard_and_the_type_is_write_once() {
 fn a_conquest_records_the_captor_and_the_frame() {
     let mut s = sim();
     s.frame = 5639;
-    s.defeat(0, DEFEAT_CONQUEST, Some(1));
+    s.defeat(0, DEFEAT_CONQUEST, Some(1), false);
     let e = s.leader_endgame(0);
     assert_eq!((e.defeated_by, e.defeat_stamp, e.defeat_type), (1, 5639, 0));
     assert!(s.leaders.defeated[0]);
@@ -89,14 +89,14 @@ fn a_conquest_records_the_captor_and_the_frame() {
 fn a_territory_victory_defeats_the_unallied_rival_by_the_cascade() {
     let mut s = sim();
     s.frame = 17_380;
-    s.victory(1, VICTORY_TERRITORY);
+    s.victory(1, VICTORY_TERRITORY, false);
     let (w, l) = (s.leader_endgame(1), s.leader_endgame(0));
     assert_eq!((w.won, w.victory_type), (true, 2));
     assert_eq!(
         (l.defeated_by, l.defeat_stamp, l.defeat_type, l.victory_type),
         (-1, 17_380, DEFEAT_CASCADE, 0)
     );
-    s.victory(1, VICTORY_WONDER);
+    s.victory(1, VICTORY_WONDER, false);
     assert_eq!(s.leader_endgame(1).victory_type, 2);
 }
 
@@ -107,7 +107,7 @@ fn an_ally_wins_beside_the_winner() {
     s.leaders.allied[1][2] = true;
     s.leaders.allied[2][1] = true;
     s.frame = 900;
-    s.victory(1, VICTORY_TERRITORY);
+    s.victory(1, VICTORY_TERRITORY, false);
     assert_eq!(s.leader_endgame(2).victory_type, 2);
     assert!(s.leader_endgame(2).won);
     assert!(!s.leaders.defeated[2]);
@@ -201,7 +201,7 @@ fn a_live_human_defers_the_check_and_unallied_survivors_end_it_unwon() {
     let mut s = Sim::new(crate::Tuning::RON, World::new(60, 60), 3);
     one_human(&mut s);
     s.frame = 100;
-    s.defeat(2, DEFEAT_CONQUEST, Some(1));
+    s.defeat(2, DEFEAT_CONQUEST, Some(1), false);
     assert!(!s.leaders.victory_checked && !s.game_over());
     assert!(!s.leader_endgame(1).won);
     let mut t = Sim::new(crate::Tuning::RON, World::new(60, 60), 3);
@@ -561,9 +561,9 @@ fn a_chairs_round_defeats_the_lowest_score_on_its_frame() {
 fn a_defeat_restarts_the_chairs_round() {
     let mut s = seated(&[8; 4], &[40, 10, 70, 20]);
     s.frame = 1000;
-    s.defeat(0, DEFEAT_CONQUEST, None);
+    s.defeat(0, DEFEAT_CONQUEST, None, false);
     s.frame = 1500;
-    s.defeat(0, DEFEAT_CONQUEST, None);
+    s.defeat(0, DEFEAT_CONQUEST, None, false);
     assert!(stood(&mut s, 1800).is_empty());
     assert!(stood(&mut s, 2799).is_empty());
     assert_eq!(stood(&mut s, 2800), [1]);
@@ -722,9 +722,13 @@ impl Sim {
 /// **World Government wins a clock's victory at once** (item 5600): under
 /// `VICTORY` 0 the territory's holder starts a clock, and with the bonus held
 /// by it or a mutual ally it wins on the frame it holds the land.
+///
+/// Each winner is marked `leader_flags2 & 0x100` where the side holds the
+/// bonus, whatever `VICTORY` is, and a loser only 2 (item 5615; the original
+/// run on run2906, `VICTORY` 0 and 7).
 #[test]
 fn world_government_ends_the_territory_race_at_once() {
-    let won = |holder: Option<usize>, allied: bool| {
+    let ends = |victory: i32, holder: Option<usize>, allied: bool| {
         let mut s = sim();
         let gg = s.lay_world_government();
         let land = s.land_size();
@@ -735,11 +739,16 @@ fn world_government_ends_the_territory_race_at_once() {
             s.tech[h].tech[gg] = true;
         }
         s.frame = 1000;
+        s.ai.lobby.victory = victory;
         s.process_victory_territory();
-        s.leader_endgame(1).won
+        let f2 = |who| s.leader_flag_words(who).1.unwrap();
+        (s.leader_endgame(1).won, f2(1), f2(0))
     };
-    assert!(!won(None, false), "a clock");
-    assert!(won(Some(1), false), "its own");
-    assert!(!won(Some(0), false), "a stranger's");
-    assert!(won(Some(0), true), "an ally's");
+    assert_eq!(ends(0, None, false), (false, 0, 0), "a clock");
+    assert_eq!(ends(0, Some(1), false), (true, 0x100, 2), "its own");
+    assert_eq!(ends(0, Some(0), false), (false, 0, 0), "a stranger's");
+    assert_eq!(ends(0, Some(0), true), (true, 0x100, 0x100), "an ally's");
+    assert_eq!(ends(7, None, false), (true, 0, 2), "7, nobody's");
+    assert_eq!(ends(7, Some(0), false), (true, 0, 2), "7, a stranger's");
+    assert_eq!(ends(7, Some(0), true), (true, 0x100, 0x100), "7, an ally's");
 }

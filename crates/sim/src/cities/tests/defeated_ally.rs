@@ -70,7 +70,7 @@ fn a_fallen_leader_s_city_asks_the_captor_s_bit_for_its_allied_founder() {
                 sim.leaders.defeated[w] = true;
             }
             sim.frame = 2000;
-            sim.defeat(0, crate::leaders::endgame::DEFEAT_CONQUEST, Some(1));
+            sim.defeat(0, crate::leaders::endgame::DEFEAT_CONQUEST, Some(1), false);
             let held: Vec<Player> = sim
                 .cities
                 .cities
