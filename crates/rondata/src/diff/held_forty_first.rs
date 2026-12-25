@@ -323,22 +323,22 @@ pub(crate) const FORTY_FIRST_ARMS: [Arms; 8] = [
             "form",
             &[
                 ("formed, the patrol kept", 16),
-                ("formed", 3),
-                ("not formed", 16),
+                ("formed", 2),
+                ("not formed", 17),
             ],
         ),
-        ("halt", &[("every order dropped", 32), ("an order kept", 3)]),
+        ("halt", &[("every order dropped", 35)]),
         (
             "attack_ground",
             &[
                 ("the ground arm", 17),
-                ("nobody ordered", 17),
-                ("the air arm", 2),
+                ("nobody ordered", 4),
+                ("the air arm", 15),
             ],
         ),
         ("alarm", &[("the bell", 5), ("the all-clear", 2)]),
         ("recall", &[("the rally cleared", 7)]),
-        ("trade", &[("a route given", 16), ("nobody ordered", 6)]),
+        ("trade", &[("a route given", 22)]),
         (
             "launch_patrol",
             &[("no plane ready", 29), ("a plane sent", 3)],
@@ -364,8 +364,8 @@ pub(crate) const FORTY_FIRST_ARMS: [Arms; 8] = [
             "siege_attack",
             &[
                 ("the siege attacks, the rest guards", 3),
-                ("the whole group attacks", 8),
-                ("nobody ordered", 14),
+                ("the whole group attacks", 7),
+                ("nobody ordered", 15),
             ],
         ),
     ],
@@ -558,7 +558,7 @@ pub(crate) const FORTY_FIRST_MLRS: [&[i32]; 8] = [
 const FORTY_FIRST_SKIPS: [&[(&str, usize)]; 8] = [
     &[("launch_patrol", 5), ("flight", 5), ("scramble", 2)], // row 2040, item 5623
     &[],
-    &[("trade", 2)], // row 2042, item 5631
+    &[], // row 2042: whole since item 5646, and every package acts
     &[
         ("patrol", 3),
         ("form", 3),
