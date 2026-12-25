@@ -360,6 +360,172 @@ fn two_buildings_lay_the_garrison_cells_both_lay() {
     assert!(wrong.is_empty(), "{} of {rows}: {wrong:#?}", wrong.len());
 }
 
+/// One of `eject_cells.py --arms`' own rows: the types selected, what
+/// stands inside each and whether it is a decoy, whether each is finished,
+/// and the cells.
+type Arm = (
+    &'static [i32],
+    [Option<(i32, bool)>; 2],
+    [bool; 2],
+    &'static [(i32, i32, i32)],
+);
+
+/// **A site and a decoy inside** (item 5655, §131.1): the 15 rows of
+/// `eject_cells.py --arms` (`~/ron-data/eject-cells/run1164-arms.tsv`) on
+/// the slot's own buildings. A site adds no way out and so drops the
+/// other's, a Market's stands; a decoy is somebody to its own building and
+/// nobody to the selection.
+#[test]
+fn a_site_and_a_decoy_lay_the_original_s_garrison_cells() {
+    const TOWER: i32 = 0x1b7;
+    const MARKET: i32 = 0x1b4;
+    const SOLDIER: Option<(i32, bool)> = Some((0x84, false));
+    const DECOY: Option<(i32, bool)> = Some((0x84, true));
+    const FALSE_CITIZEN: Option<(i32, bool)> = Some((0x32, true));
+    const DONE: [bool; 2] = [true, true];
+    let arms: [Arm; 15] = [
+        (&[TOWER], [DECOY, None], DONE, &[EJECT]),
+        (&[TOWER], [FALSE_CITIZEN, None], DONE, &[WORK, EJECT]),
+        (&[TOWER, TOWER], [DECOY, None], DONE, &[]),
+        (&[TOWER, TOWER], [None, DECOY], DONE, &[]),
+        (&[TOWER, TOWER], [FALSE_CITIZEN, None], DONE, &[]),
+        (&[MARKET, TOWER], [DECOY, None], DONE, &[]),
+        (&[TOWER, TOWER], [DECOY, SOLDIER], DONE, &[EJECT]),
+        (&[TOWER], [SOLDIER, None], [false, true], &[]),
+        (&[MARKET], [SOLDIER, None], [false, true], &[(31, 3, 0)]),
+        (&[TOWER, TOWER], [SOLDIER, None], [true, false], &[]),
+        (&[TOWER, TOWER], [None, SOLDIER], [false, true], &[]),
+        (&[0x1ab, 0x1a1], [SOLDIER, None], [true, false], &[]),
+        (&[TOWER, MARKET], [SOLDIER, None], [true, false], &[EJECT]),
+        (&[MARKET, TOWER], [SOLDIER, None], [true, false], &[]),
+        (&[TOWER, TOWER], [SOLDIER, None], [false, false], &[]),
+    ];
+    let Some(mut d) = Driver::game() else {
+        return;
+    };
+    d.tick(0);
+    let first = a_city(&d);
+    let held = [first, another_city(&mut d, first)];
+    let mut wrong = Vec::new();
+    for (k, (types, insides, finished, want)) in arms.into_iter().enumerate() {
+        let units = insides.map(|x| x.map(|(ti, decoy)| (a_unit(&mut d, ti), decoy)));
+        let sim = d.app.world.runner.sim_mut_for_a_test();
+        for (((&b, ti), unit), done) in held.iter().zip(types).zip(units).zip(finished) {
+            if let Some((u, decoy)) = unit {
+                sim.units[u].decoy = decoy;
+            }
+            let b = &mut sim.buildings[b];
+            b.ty = Some((ti - rondata::load::BASE_BUILDTYPES) as usize);
+            b.garrison = unit.map(|u| u.0).into_iter().collect();
+            b.active = done;
+        }
+        select_building(&mut d, first);
+        if types.len() == 2 {
+            let o = d.app.world.runner.sim().buildings[held[1]].index;
+            d.app.input.selection.push(ObjId { who: 0, o });
+        }
+        let got = garrison_cells(&d);
+        if got != want {
+            wrong.push(format!("row {}, {types:x?}: {got:?}, not {want:?}", k + 1));
+        }
+    }
+    assert!(wrong.is_empty(), "{} of 15: {wrong:#?}", wrong.len());
+}
+
+/// **Another slot's building holding the console's own units** (item 5655,
+/// §131.1): the 85 rows of `eject_cells.py --arms` on slot 1's. An ally's
+/// lays Eject All alone at (2, 3) whatever its type, a site's too; one no
+/// ally both ways lays what the slot's own would; two selected and one
+/// with none of the console's inside lay nothing.
+#[test]
+fn another_slot_s_building_lays_the_way_out_of_the_console_s_own() {
+    const TOWER: i32 = 0x1b7;
+    let own = |ti: i32, citizen: bool| match ti {
+        0x1b4 => vec![(31, 3, 0)],
+        0x1bf => vec![],
+        0x1ab => vec![EJECT],
+        _ if citizen => vec![WORK, EJECT],
+        _ => vec![EJECT],
+    };
+    let Some(mut d) = Driver::game() else {
+        return;
+    };
+    d.tick(0);
+    let units = [0x84, 0x32, 0x84].map(|ti| a_unit(&mut d, ti));
+    let sim = d.app.world.runner.sim_mut_for_a_test();
+    let theirs = |b: &sim::Building| b.owner == 1 && b.alive && b.city.is_some();
+    let one = sim.buildings.iter().position(theirs).expect("slot 1's");
+    let (at, village) = (sim.buildings[one].pos, sim.buildings[one].ty);
+    let foreign = sim.units.iter().position(|u| u.owner == 1 && u.alive());
+    let mut setup = sim.setup();
+    let two = setup.init_build(
+        1,
+        village.unwrap(),
+        sim::Pos::new(at.x, at.y + 4_000),
+        false,
+    );
+    setup.activate(two, false, true);
+    let ids = [one, two].map(|b| ObjId {
+        who: 1,
+        o: sim.buildings[b].index,
+    });
+    let tower = Some((TOWER - rondata::load::BASE_BUILDTYPES) as usize);
+    let (mut rows, mut wrong) = (0, Vec::new());
+    let mut told = |d: &Driver, row: String, want: Vec<_>| {
+        rows += 1;
+        let got = garrison_cells(d);
+        if got != want {
+            wrong.push(format!("{row}: {got:?}, not {want:?}"));
+        }
+    };
+    let mut ally = |d: &mut Driver, a: bool, b: bool| {
+        let sim = d.app.world.runner.sim_mut_for_a_test();
+        (sim.leaders.allied[0][1], sim.leaders.allied[1][0]) = (a, b);
+    };
+    d.app.input.building = true;
+    d.app.input.selection = vec![ids[0]];
+    for (a, b) in [(true, true), (true, false), (false, true), (false, false)] {
+        ally(&mut d, a, b);
+        for ti in [0, TOWER, 0x1ab, 0x1b4, 0x1bf] {
+            for unit in [Some(units[0]), Some(units[1]), foreign, None] {
+                let sim = d.app.world.runner.sim_mut_for_a_test();
+                let ty = usize::try_from(ti - rondata::load::BASE_BUILDTYPES).ok();
+                sim.buildings[one].ty = ty.or(village);
+                sim.buildings[one].garrison = unit.into_iter().collect();
+                let want = match unit {
+                    None => vec![],
+                    _ if unit == foreign => vec![],
+                    _ if a && b => vec![EJECT],
+                    _ => own(ti, unit == Some(units[1])),
+                };
+                let inside = unit.map(|u| d.app.world.runner.sim().units[u].owner);
+                told(&d, format!("{ti:#x}, allied {a} {b}, {inside:?}'s"), want);
+            }
+        }
+    }
+    ally(&mut d, true, true);
+    let sim = d.app.world.runner.sim_mut_for_a_test();
+    (sim.buildings[one].ty, sim.buildings[two].ty) = (tower, tower);
+    sim.buildings[one].garrison = vec![units[0]];
+    sim.units[units[0]].decoy = true;
+    told(&d, "my decoy".into(), vec![EJECT]);
+    let sim = d.app.world.runner.sim_mut_for_a_test();
+    sim.units[units[0]].decoy = false;
+    sim.buildings[one].active = false;
+    told(&d, "a site".into(), vec![EJECT]);
+    d.app.world.runner.sim_mut_for_a_test().buildings[one].active = true;
+    d.app.input.selection = ids.to_vec();
+    for inside in [[true, false], [false, true], [true, true]] {
+        let sim = d.app.world.runner.sim_mut_for_a_test();
+        for ((b, u), holds) in [one, two].into_iter().zip([units[0], units[2]]).zip(inside) {
+            sim.buildings[b].garrison = holds.then_some(u).into_iter().collect();
+        }
+        told(&d, format!("two, {inside:?}"), vec![]);
+    }
+    assert_eq!(rows, 85, "the instrument's rows");
+    assert!(wrong.is_empty(), "{} of {rows}: {wrong:#?}", wrong.len());
+}
+
 /// **The garrison's cells pressed send the order of every building
 /// selected** (item 5650, §131.2): the `group` and `eject_all`, and what it
 /// empties. A Tower's, a Market's, and two buildings' at once.
