@@ -17,9 +17,11 @@
 //!   the dispatch reaches `LAB_007cb347`: [`MAIN`];
 //! - **ctrl's attack-move**: the preview returns at its first test, −1;
 //! - **an enemy, under a selection that attacks** (`COUNT_ATTACK`,
-//!   `LeaderData::is_enemy`): [`ATTACK`] when a member in its loop answers
+//!   `LeaderData::is_enemy`): ours shows [`ATTACK`] when a member answers
 //!   `ObjectData::is_in_range` ([`sim::Sim::reaches`], item 5312), else
-//!   [`NO_ATTACK`] (`LAB_007c9dae`);
+//!   [`NO_ATTACK`] (`LAB_007c9dae`). **The original asks units no reach**
+//!   but `GroupData::valid_target` (§48, struck); that loop is a building
+//!   selection's, and ours parts here (`INPUT_CURSOR_REACH`);
 //! - **buildings selected** ([`buildings`], item 5659, §151): the same two
 //!   of a city, a Tower or a Fort, and [`FLIGHT`] and [`FLIGHT_ALLY`] of an
 //!   Airbase with planes aboard;
@@ -117,7 +119,9 @@ fn buildings(input: &Input, view: &View, px: i32, py: i32) -> i32 {
 }
 
 /// **The enemy arm's loop** (`execute_at_cursor`, `0x7c7120` to
-/// `0x7c71aa`; item 5312, `docs/CLIENT_INPUT.md` §48): every member of the
+/// `0x7c71aa`; item 5312, `docs/CLIENT_INPUT.md` §48), a **building**
+/// selection's in the original and asked of units here too, wrongly
+/// (`INPUT_CURSOR_REACH`): every member of the
 /// group, each one whose slot is live and whose own `attack` is
 /// nonzero asked `ObjectData::is_in_range` of the target from where it
 /// stands; any yes is [`ATTACK`], none [`NO_ATTACK`]. The question is the
@@ -475,13 +479,15 @@ mod tests {
     /// the arm's.
     const INPUT_CURSOR_RESOURCE: (usize, usize) = (15, 15);
 
-    /// **The enemy arm's reach is the original's, K of M** (P22's enemy;
+    /// **A unit selection's cursor over an enemy, K of M** (P22's enemy;
     /// item 5312, `docs/CLIENT_INPUT.md` §48): a walk with an archer
     /// (range 5, `max_range · 0xc0 + 6` = 966), a melee soldier (`0x66`)
     /// and a citizen that does not attack, against enemies a tile, six
-    /// tiles and a quarter tile away. The cursor ours shows is the arm's:
-    /// `0xe` when a member reaches, else `0x1b`, each off its `push imm8`.
-    /// The expected side is the geometry, never [`sim::Sim::reaches`].
+    /// tiles and a quarter tile away. The expected side is a run of the
+    /// original (`INPUT_CURSOR_REACH`): over an enemy at war and seen,
+    /// infantry, a Citizen and the two together show `0xe` at any
+    /// distance, off its `push imm8`. Ours asks reach, and the four cells
+    /// whose attackers are out of it part, by name.
     #[test]
     fn the_enemy_arm_s_reach_is_the_original_s_k_of_m() {
         use sim::combat::{Profile, mask};
@@ -565,15 +571,15 @@ mod tests {
         // (selection, the enemy under the pointer, the original's arm)
         let cases: [(&[i16], i16, i32); 8] = [
             (&[a], e1, yes),
-            (&[a], e2, no),
-            (&[m], e1, no),
+            (&[a], e2, yes),
+            (&[m], e1, yes),
             (&[m], e3, yes),
             (&[m, a], e1, yes),
-            (&[m, a], e2, no),
-            (&[c, m], e2, no),
+            (&[m, a], e2, yes),
+            (&[c, m], e2, yes),
             (&[c, a], e3, yes),
         ];
-        let mut held = 0;
+        let mut parted = Vec::new();
         for (sel, e, want) in cases {
             let mut input = Input::new(0);
             input.selection = sel.iter().map(|&o| ObjId { who: 0, o }).collect();
@@ -587,10 +593,9 @@ mod tests {
                 "{sel:?} at E{e}: the look"
             );
             let got = chosen(&input, &v, px, py);
-            if got == want {
-                held += 1;
-            } else {
+            if got != want {
                 eprintln!("{sel:?} at E{e}: ours {got:#x}, theirs {want:#x}");
+                parted.push((sel, e, got));
             }
         }
         // A scene with no walk behind it has no reach to ask: ours, in reach.
@@ -599,14 +604,30 @@ mod tests {
         input.selection = vec![ObjId { who: 0, o: a }];
         let (px, py) = pixel(e2);
         assert_eq!(chosen(&input, &bare, px, py), ATTACK);
-        let count = (held, cases.len());
+        let count = (cases.len() - parted.len(), cases.len());
         println!("INPUT_CURSOR_REACH {count:?}");
         assert_eq!(count, INPUT_CURSOR_REACH);
+        // The four are those whose attackers do not reach.
+        let out: [(&[i16], i16, i32); 4] = [
+            (&[a], e2, no),
+            (&[m], e1, no),
+            (&[m, a], e2, no),
+            (&[c, m], e2, no),
+        ];
+        assert_eq!(parted, out);
     }
 
     /// P22's enemy count: of the cases, the cursor ours shows equals the
-    /// arm's.
-    const INPUT_CURSOR_REACH: (usize, usize) = (8, 8);
+    /// original's. Item 5312 pinned (8, 8) against a reading of the
+    /// **building** branch's `is_in_range` loop. The pass of 2026-12-25,
+    /// evening, ran a unit selection (reader D's D2,
+    /// `~/Library/Caches/attrition/gates/pass-1240-reader-d.md`; the table
+    /// `~/Library/Caches/attrition/pass-1240/reader-d/units-war.tsv`):
+    /// `execute_at_cursor@007c6630` :2688 to :2708 asks
+    /// `GroupData::valid_target@00708570`, which has no distance, and shows
+    /// `0xe` some 27,000 units away. (4, 8) as found; the item that gives
+    /// units `valid_target` turns it to (8, 8).
+    const INPUT_CURSOR_REACH: (usize, usize) = (4, 8);
 
     /// The listing's `push` before each `call Cursors::set`, the
     /// executable's own number for each arm.

@@ -3968,6 +3968,35 @@ fn a_leg_s_copy_comes_out_of_the_pool_and_goes_back() {
     assert_eq!(out, [4, 4, 4, 3], "the copy was given last");
 }
 
+/// **A leg's copy keeps the room of the order it was handed** (item 5574,
+/// `docs/RECGAME.md` §228; the pass of 2026-12-25, evening, reader B's B4):
+/// `copy_order@0072f900` asks the pool ahead of its switch, and
+/// `make_valid` never shrinks what an order's last use grew to. The test
+/// above copies into an empty pool, where a new order's 1 is the answer.
+#[test]
+fn a_leg_s_copy_keeps_the_room_of_the_order_it_was_handed() {
+    let (mut s, [a, b, c], to) = patrolling_squad();
+    let g = s.group_of(a).expect("the pushed squad");
+    let sizes = |s: &Sim| [a, b, c].map(|u| patrol(s, u)[0].size);
+    s.group_action_patrol(&g, SHIFTED, QueuePos::Last);
+    s.group_action_patrol(&g, to, QueuePos::New);
+    s.orders.patrols.cycle();
+    // Three at 4 in the pool: the copy takes the first of them, the members
+    // the other two and a new one.
+    let p = patrol(&s, a)[0];
+    s.do_patrol(a, p);
+    assert_eq!(sizes(&s), [4, 4, 2]);
+    for u in [a, b, c] {
+        s.kill_current_order(u);
+    }
+    s.orders.patrols.cycle();
+    // The members' dead three at 2, then the copy: the next leg's copy and
+    // the first two members take the 2s, the last member the copy's.
+    let p = patrol(&s, a)[0];
+    s.do_patrol(a, p);
+    assert_eq!(sizes(&s), [2, 2, 4], "the first leg's copy came back at 4");
+}
+
 /// **A Helicopter in a patrolled group is ordered like a ground unit**
 /// (item 3967, `docs/GOLDEN.md` §173): `Group::action_patrol@007030c0`
 /// hands off to the air patrol on a plane leader or `count(COUNT_DOMAIN,
