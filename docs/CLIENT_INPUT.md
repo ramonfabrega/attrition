@@ -15291,9 +15291,9 @@ Ours skips those packages (`rondata/src/input.rs`, `Command::SpeedUp`), so it go
 ## 145. The progress button's other wearers (item 5638)
 
 `IFaceSelected::update_progress@00824d20` lays one button at (139, 37) open and (38, 125) closed. A queue's is §140.1's and a
-site's §140.6's. Run here: `update_visibility@008277c0` whole, then `IFaceButton::on_redraw@007fc730` on the button. **Built: the
-builder's (§145.1, item 5638), a unit's at a cast and the column's click (§145.3, §145.4, item 5643). The city's (§145.2) is run and
-not built.**
+site's §140.6's. Run here: `update_visibility@008277c0` whole, then `IFaceButton::on_redraw@007fc730` on the button. **All built:
+the builder's (§145.1, item 5638), a unit's at a cast and the column's click (§145.3, §145.4, item 5643), and the city's (§145.2,
+item 5644).**
 
 ### 145.1 Under a builder the site's button has no hit bar (built)
 
@@ -15301,7 +15301,7 @@ not built.**
 there under the builder: on run2906, a black 55 by 5 at (3, 31) and a green 53 by 3 over it under 2019, and the picture and the
 frame alone under builders 11 and 26. Ours: `frame::buttons::laid`, `health` `None` where the selection is a unit.
 
-### 145.2 A city not yet assimilated (run, not built)
+### 145.2 A city not yet assimilated (built, item 5644)
 
 - **Who**: a finished building that is a city (`flags & 0x20`), its `CityData +0x5f` (`race`) not its `+0x5e` (the owner). It is
   asked ahead of the queue, so the button stands over the queue's or with none queued; slots 1 and 2 and the infinite button stay.
@@ -15313,6 +15313,11 @@ frame alone under builders 11 and 26. Ours: `frame::buttons::laid`, `health` `No
 - **The percent** is the frame less `CityData +0x24`, times `(REASSIMILATION + 100) / 100` where the founder (`+0x60`) is the owner,
   then times `(TURK_ASSIMILATE + 100) / 100` for the Turks, over `ASSIMILATION_TIMER`. Nothing clamps it. Run: 0, 500 and 1,900
   frames give 0, 0.25 and 0.95; 300 for a founder 0.6; 2,600 gives 1.3. `Sim::assimilation_tick` holds the same terms.
+- **Ours**: `frame::buttons` (`assimilating`, `Act::Dead`), a cell of option `0xc1` with no event and not greyed, in slot 0's place;
+  `build_progress` writes the line for both bars. The count is `Sim::assimilation_elapsed`, the tick's own, which takes the Turks'
+  rate before the founder's: at the shipped rates, 3 and 4 whole, the two orders are one number. Held by
+  `an_unassimilated_city_s_button_is_dead`: run1164's capital with its race and stamp posed, with four queued and with none, under
+  either bar; the picture, the presses and the percents above.
 
 ### 145.3 A unit at a cast (built, item 5643)
 
@@ -15346,11 +15351,12 @@ pans to the selection's first; held by `a_click_on_the_column_in_a_group_pans_to
 ### 145.5 Coverage
 
 **Diff-backed**: nothing; no dump prints a button. **Run in the original**: §145.1's quads; the rows, percents, quads and presses of
-§145.2 and §145.3; §145.4's two callees. **Of the drawn areas the count stands at 28 of 31**: §145.3 is drawn, and §145.2 is one of the three left.
+§145.2 and §145.3; §145.4's two callees. **Of the drawn areas the count stands at 29 of 31**: §145.2 and §145.3 are drawn.
 
 **What is not established**:
 
 - **An unassimilated city was posed by a poke**, of the capital's byte and of its option list. No packet holds a real one.
+- The Turks' percent was not run: their factor is by reading.
 - The texture and the source rectangle of each quad: the rig answers the texture's lookup, so the cells are `on_redraw`'s by reading.
 - The line of a cast that is neither a pack nor an unpack, and its percent where `JOB_TIME` is 0.
 - A caster of another leader's, whose arm asks `GroupData::member` as well; ours lays none.
