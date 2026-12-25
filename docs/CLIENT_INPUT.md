@@ -15668,12 +15668,43 @@ run2886.
 - A person resigning under a running capital clock is type 1, whose letter goes; run by a poke of the word alone.
 - The order and the hidden numbers of a network game under `info.flags & 0x80` (:117, :353) are not built, as §136.5.
 
-## 150. Reserved for the next item on the client track
+## 150. A building's train and research rows stand beside its queue's, garrison's and way-out buttons (item 5654)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+Ours' own rows and not the original's: the text roster (§32) is the one way in by the mouse to what a building trains or
+researches, but for a city, a Library and a Market, whose page ours lays as cells. The original shows these trains in the
+building's own options window (area 32 of §145's table), which ours does not lay (5650a).
+
+### 150.1 The rule
+
+`hud::page_laid` drops the rows beside a page of the bar's own. For a building it asked for any cell at all, which was
+right while the only cells were such a page's (item 4926). The queue's and the garrison's buttons became cells at item 5608,
+and options 30 and 31 on every building at item 5650, so one unit queued or one inside took the rows away and a press where
+one stood sent nothing. **It asks for a cell that names a type now**: a city's, a Library's and a Market's page each lay
+one, and the queue's, the garrison's and the way out have none. A group of units and a Citizen's build page drop theirs as
+before.
+
+### 150.2 How it is held
+
+`driven::press::beside`, by clicks in the window:
+
+- `a_building_s_rows_answer_with_somebody_inside_and_with_a_queue` (P33): a Siege Factory, a Barracks and a University in
+  the Medieval Age, each with one inside and with one queued. Every row is clicked before, during and after, and sends its
+  own `queue_up`. **Red as found: 24 presses of the 24 made during sent nothing**, and none before or after.
+- `two_buildings_rows_stand_beside_the_way_out`: two Barracks, one holding somebody. Red as found.
+- `a_page_of_the_bar_s_own_has_no_rows_beside_it`: a city's, a Library's and a Market's page empty, held and (the first and
+  the last) with a queue, a group of units' and a build page. In 48 bars, eight ages, each building's row has its own cell,
+  which takes it: `page_laid`'s arm for a building drops nothing more there.
+- `every_building_keeps_its_rows_and_the_sixth_alone_meets_a_cell`: 2,216 bars, the types `0x1a4` to `0x1be` but the
+  Library and the Market, in eight ages, each row that can be queued at the queue's head, under either bar.
+
+### 150.3 What is not established
+
+- **The sixth row of a line shares pixels with the queue's buttons** (5654a), under an open bar alone: row 6 stands at
+  x 778 to 928, the buttons from x 791. The button takes the press, so with four or five queued, or a progress line that
+  takes two, a click on the row's middle cancels an entry of the queue. The rest of the row trains. Five a line (tried)
+  leaves no row under a button and puts the eighth row of a Barracks or a Dock on the minimap, where the ninth is today, so
+  six stands.
+- The window is 1920 by 1080 in every test here; no other size was run.
 
 ## 151. Reserved for the next item on the client track
 
