@@ -2034,6 +2034,7 @@ pub(crate) mod tests {
         for (k, effects) in got.iter().enumerate() {
             let row = FORTY_SECOND_ROWS[k];
             let mut have: Vec<(&str, &[(&str, usize)])> = Vec::new();
+            let mut skipped: Vec<(&str, usize)> = Vec::new();
             for kind in kinds() {
                 let Some(e) = effects.iter().find(|e| e.kind == kind) else {
                     continue;
@@ -2044,6 +2045,10 @@ pub(crate) mod tests {
                         wrong.push(format!("row {row}: the MLRS packages are {:?}", e.mlrs));
                     }
                 }
+                if e.skipped > 0 {
+                    skipped.push((kind, e.skipped));
+                }
+                println!("FIRSTS {k} {kind} {:?} {:?}", e.arms, e.firsts);
                 let skips = FORTY_SECOND_SKIPS[k].iter().find(|s| s.0 == kind);
                 if e.skipped != skips.map_or(0, |s| s.1) {
                     wrong.push(format!("row {row}: the stream skips {} {kind}", e.skipped));
@@ -2054,6 +2059,7 @@ pub(crate) mod tests {
                 have.push((kind, &e.arms));
             }
             println!("ARMS {k} &{have:?}, // row {row}");
+            println!("SKIPS {k} &{skipped:?}, // row {row}");
             if have != FORTY_SECOND_ARMS[k] {
                 wrong.push(format!("row {row}: its arms are not the pinned"));
             }
@@ -2080,6 +2086,110 @@ pub(crate) mod tests {
             wrong.push(format!("the handlers entered: {of:?}"));
         }
         assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    }
+
+    /// **Every insert kind of rows 2048 to 2051 has a copy to give**, by the
+    /// arms [`the_forty_second_s_files_enter_each_kind_by_its_arm`] holds the
+    /// files to: an order at the head over a leader with no order of the
+    /// action bit is a `QUEUE_NEW`, and says nothing. Rows 2048 and 2049 go
+    /// over each of the four copies ours loses.
+    #[test]
+    fn the_forty_second_s_inserts_have_a_copy_to_give() {
+        for k in 0..4 {
+            let row = FORTY_SECOND_ROWS[k];
+            let words = |kind: &str| FIRST.iter().any(|w| w.1 == kind);
+            let heads: Vec<_> = FORTY_SECOND_ARMS[k].iter().filter(|a| words(a.0)).collect();
+            assert!(!heads.is_empty(), "row {row}: no order at a queue's head");
+            for (kind, arms) in heads {
+                let over =
+                    |a: &&(&str, usize)| !["nothing to copy", "nobody ordered"].contains(&a.0);
+                assert!(
+                    arms.iter().any(|a| over(&a)),
+                    "row {row}: {kind} never has a copy to give: {arms:?}"
+                );
+            }
+            if FORTY_SECOND_BESIDE[k] != Beside::InsertLost {
+                continue;
+            }
+            let moves = FORTY_SECOND_ARMS[k].iter();
+            let moves = moves.filter(|a| a.0 == "move_to at the head");
+            let lost: Vec<&str> = moves.flat_map(|a| a.1.iter().map(|x| x.0)).collect();
+            for copy in [
+                "a gather lost",
+                "a follow lost",
+                "a garrison lost",
+                "a craft lost",
+            ] {
+                assert!(
+                    lost.contains(&copy),
+                    "row {row}: {copy} is not among {lost:?}"
+                );
+            }
+        }
+    }
+
+    /// **Every order of the files at a queue's head or end is one a person can
+    /// send** (`docs/RECGAME.md` §263.2, the issuers' table): read off each
+    /// command's own print, not [`key`](crate::diff::held_orders::key)'s
+    /// list. A `garrison` and a `siege_attack` go nowhere at the head. The
+    /// terms keep to their rows; a speed is 0 to 4, an index of the original's
+    /// unbounded table; and the reveal is off at every round's end.
+    #[test]
+    fn the_forty_second_s_files_hold_only_what_a_person_can_send() {
+        const AT_HEAD: [&str; 12] = [
+            "move_to",
+            "attack",
+            "swarm_around",
+            "build",
+            "trade",
+            "form",
+            "follow",
+            "guard",
+            "gather",
+            "patrol",
+            "attack_ground",
+            "launch_patrol",
+        ];
+        for k in 0..8 {
+            let row = FORTY_SECOND_ROWS[k];
+            let Some(rec) = file(k) else { continue };
+            let (mut heads, mut ends, mut seven, mut views) = (0, 0, 0, 0);
+            for (f, _, cmds) in orders_in(&rec) {
+                for c in &cmds {
+                    let print = format!("{c:?}");
+                    let at = |q: &str| {
+                        print.contains(&format!("queued: {q},"))
+                            || print.contains(&format!("queued: {q} }}"))
+                    };
+                    if at("0") {
+                        heads += 1;
+                        assert!(AT_HEAD.contains(&c.name()), "row {row}, {f}: {print}");
+                    }
+                    if at("1") {
+                        ends += 1;
+                        let sent = AT_HEAD.contains(&c.name()) || c.name() == "garrison";
+                        assert!(sent, "row {row}, {f}: {print}");
+                    }
+                    seven += usize::from(SEVEN.contains(&c.name()));
+                    views += usize::from(c.name() == "cheat_view_all");
+                    if let Command::SpeedSet { speed } = c {
+                        assert!((0..=4).contains(speed), "row {row}, {f}: {print}");
+                    }
+                }
+                if f % 600 < 580 {
+                    assert_eq!(views % 2, 0, "row {row}, {f}: the reveal is left on");
+                }
+            }
+            assert_eq!(views % 2, 0, "row {row}: the reveal is left on");
+            let terms = (heads > 0, ends > 0, seven > 0);
+            let want = match FORTY_SECOND_BESIDE[k] {
+                Beside::InsertLost | Beside::InsertKept => (true, false, false),
+                Beside::Purse { .. } => (false, false, true),
+                Beside::Clicks { .. } => (false, true, true),
+            };
+            println!("QUEUED {k} {heads} at the head, {ends} at the end, {seven} of the seven");
+            assert_eq!(terms, want, "row {row}: its term's orders alone");
+        }
     }
 
     /// **The forty-second's games score as pinned**: each row's file against

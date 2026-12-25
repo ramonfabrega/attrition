@@ -166,9 +166,16 @@ const LASTING: i32 = 100;
 ///   orders that carry the action bit, and `finish_insert` gives each again
 ///   behind the new one. So the last order the leader then holds is of the
 ///   last copy's class ([`Order::index`](sim::orders::Order::index), the
-///   group's moves as their own), or the copy is lost.
+///   group's moves as their own), or the copy is lost. A `form` gives no
+///   order of its own there, so its copy stands alone.
 /// - At the end, a list that held an order is longer.
-fn queued_arm(was: &sim::Sim, is: &sim::Sim, members: &[usize], queued: i32) -> &'static str {
+fn queued_arm(
+    was: &sim::Sim,
+    is: &sim::Sim,
+    members: &[usize],
+    cmd: &Command,
+    queued: i32,
+) -> &'static str {
     use sim::orders::Body;
     let lists = |s: &sim::Sim| -> Vec<Vec<sim::orders::Order>> {
         let of = |&u: &usize| s.units[u].orders.iter().copied().collect();
@@ -202,8 +209,9 @@ fn queued_arm(was: &sim::Sim, is: &sim::Sim, members: &[usize], queued: i32) -> 
         (Body::Move(a), Body::Move(b)) => a.kind == b.kind,
         (a, b) => std::mem::discriminant(a) == std::mem::discriminant(b),
     };
-    match held.len() > 1 && held.iter().last().is_some_and(same) {
-        true => "the copy given again",
+    let own = usize::from(!matches!(cmd, Command::Form { .. }));
+    match held.len() > own && held.iter().last().is_some_and(same) {
+        true => "the copy behind it",
         false => match copy.body {
             Body::Gather(_) => "a gather lost",
             Body::Follow(_) => "a follow lost",
@@ -263,7 +271,7 @@ fn arm(was: &sim::Sim, is: &sim::Sim, cmds: &[Command]) -> &'static str {
         (0..was.units.len()).any(|u| base(was, u) && !holds(was, u) && holds(is, u))
     };
     if let Some(queued @ (0 | 1)) = queue_of(cmd) {
-        return queued_arm(was, is, &members(was), queued);
+        return queued_arm(was, is, &members(was), cmd, queued);
     }
     match *cmd {
         Command::Treaty { who, whom, treaty } => match deal(is, who, whom).treaty == treaty {
@@ -1348,8 +1356,10 @@ pub(super) enum Beside {
 struct Kept {
     /// The units the frame before's order went to.
     group: Vec<i16>,
-    /// The round's route, until the shift click's own is sent.
+    /// The round's route, until [`route_again`] sends it.
     route: Option<Order>,
+    /// Whether the route's Caravan was sent a `move_to` ahead of it.
+    walked: bool,
 }
 
 /// The two cheats' frames of a round.
@@ -1667,8 +1677,8 @@ const REFORM: i32 = 2;
 /// **Term B: an order at the head of a queue, over the orders ours gives
 /// again** (§263.1): a `move_to` over the war's march and over the patrol,
 /// an `attack` over a move, an `attack_ground` over another, a `form` over a
-/// move and a `swarm_around` over a move. The `trade` at the head is
-/// [`route`]'s, on the odd rounds.
+/// move and a `swarm_around` over a move. The `trade` over the round's route is
+/// [`route_again`]'s.
 fn inserts_kept(s: &sim::Sim, frame: i32, home: sim::Pos, k: &mut Kept) -> Vec<Order> {
     let at = frame % super::held_out::ROUND_EVERY;
     let first = i32::from(QUEUE_FIRST);
@@ -1751,7 +1761,7 @@ fn job(s: &sim::Sim) -> Option<(i32, i32)> {
 /// **Term D's shift click** (§263.1): seven kinds at the end of a queue, each
 /// two frames behind the same order at `QUEUE_NEW`: the rule's own `patrol`,
 /// `form` and `attack_ground` and the round's route, and an `attack`, a
-/// `follow` and a `guard` of its own. The route's second is [`shift_route`]'s.
+/// `follow` and a `guard` of its own. The route's second is [`route_again`]'s.
 fn shifted(s: &sim::Sim, frame: i32, home: sim::Pos, patrol: bool) -> Vec<Order> {
     let at = frame % super::held_out::ROUND_EVERY;
     let led = captains(s);
@@ -1804,18 +1814,39 @@ fn shifted(s: &sim::Sim, frame: i32, home: sim::Pos, patrol: bool) -> Vec<Order>
     package(frame, group, cmd)
 }
 
-/// **The round's route again, at the end of the queue**, two frames behind
-/// it or on the first frame past that no other package holds.
-fn shift_route(frame: i32, k: &mut Kept) -> Option<Order> {
+/// **The round's route again, at the head of the queue or its end**, two
+/// frames behind it or on the first frame past that no other package holds.
+/// A Caravan that has taken a route by itself holds none a copy is made of,
+/// so at the head it is sent home first, once, and the route two frames on.
+fn route_again(
+    s: &sim::Sim,
+    frame: i32,
+    home: Option<sim::Pos>,
+    at: i8,
+    k: &mut Kept,
+) -> Option<Order> {
     let round = frame % super::held_out::ROUND_EVERY;
     let due = k.route.as_ref().is_some_and(|o| o.0 + 2 <= frame);
     if !due || round <= super::held_fought::FIGHT_AFTER {
         return None;
     }
     let (_, who, mut cmds) = k.route.take()?;
-    if let Some(Command::Trade { queued, .. }) = cmds.last_mut() {
-        *queued = i32::from(QUEUE_LAST);
+    let [
+        Command::Group { objects, .. },
+        Command::Trade { queued, .. },
+    ] = cmds.as_mut_slice()
+    else {
+        return None;
+    };
+    let alone = objects.iter().all(|&o| !copied(s, o));
+    if at == QUEUE_FIRST && alone && !k.walked {
+        let first = vec![cmds[0].clone(), go(home?, QUEUE_NEW)];
+        k.walked = true;
+        k.route = Some((frame, who, cmds));
+        return Some((frame, who, first));
     }
+    k.walked = false;
+    *queued = i32::from(at);
     Some((frame, who, cmds))
 }
 
@@ -1823,12 +1854,12 @@ fn shift_route(frame: i32, k: &mut Kept) -> Option<Order> {
 fn beside_orders(
     s: &sim::Sim,
     frame: i32,
+    home: Option<sim::Pos>,
     capital: i16,
     beside: Option<Beside>,
     kept: &mut Kept,
 ) -> Vec<Order> {
     let r = frame / super::held_out::ROUND_EVERY;
-    let home = s.building_by_o(0, capital).map(|b| s.buildings[b].pos);
     let (Some(beside), Some(home)) = (beside, home) else {
         return Vec::new();
     };
@@ -1886,7 +1917,8 @@ pub(super) fn orders_walk(
         super::held_out::Toggle::Pair,
         |_, _| true,
         |f, s| {
-            let more = beside_orders(s, f, capital, beside, &mut kept);
+            let home = s.building_by_o(0, capital).map(|b| s.buildings[b].pos);
+            let more = beside_orders(s, f, home, capital, beside, &mut kept);
             let before = traded;
             let mut o = every_order(s, f, capital, &type_index, &mut asked, &mut traded, breaks);
             let six = six_orders(s, f, capital);
@@ -1895,26 +1927,18 @@ pub(super) fn orders_walk(
                 traded = before;
                 o.clear();
             }
-            if traded != before {
-                match beside {
-                    Some(Beside::Clicks { shift, .. }) if traded >= shift => {
-                        kept.route = o.first().cloned();
-                    }
-                    // The odd rounds' route, at the head.
-                    Some(Beside::InsertKept) if traded % 2 == 1 => {
-                        if let Some(Command::Trade { queued, .. }) =
-                            o.first_mut().and_then(|o| o.2.last_mut())
-                        {
-                            *queued = i32::from(QUEUE_FIRST);
-                        }
-                    }
-                    _ => {}
-                }
+            let again = match beside {
+                Some(Beside::Clicks { shift, .. }) if traded >= shift => Some(QUEUE_LAST),
+                Some(Beside::InsertKept) => Some(QUEUE_FIRST),
+                _ => None,
+            };
+            if traded != before && again.is_some() {
+                kept.route = o.first().cloned();
             }
             o.extend(six);
             o.extend(more);
-            if o.is_empty() {
-                o.extend(shift_route(f, &mut kept));
+            if let Some(at) = again.filter(|_| o.is_empty()) {
+                o.extend(route_again(s, f, home, at, &mut kept));
             }
             o
         },
