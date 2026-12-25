@@ -229,7 +229,7 @@ fn a_known_oil_patch_is_offered_by_city_slot_0_and_by_no_later_slot() {
         // The second slot is the first one's twin, so the slot alone differs.
         let twin = sim.cities.cities[first].clone();
         sim.cities.cities.push(twin);
-        let ai = sim.ai.ai[0].city_ai[first].clone();
+        let ai = sim.ai.ai[0].city_ai[first];
         sim.ai.ai[0].city_ai.push(ai);
         sim.ai.ai[0].oil_patches.push(0);
         // Small enough that the listed product does not wrap.
