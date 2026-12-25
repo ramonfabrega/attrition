@@ -1313,7 +1313,8 @@ const READ_AT_ADDRESS: (usize, usize) = (388, 393);
 /// 5532, whose [`Sim::leader_in_play`](crate::Sim) reads the leader's flag
 /// where two rows of the class X read its units. 174 of 249 with item
 /// 5559, whose build took the air patrol's seam and its row; 175 of 250
-/// with item 5602's economy page.
+/// with item 5602's economy page; 176 of 251 with item 5664's count of a
+/// craft's casters.
 const ALIVE_AGREE: (usize, usize) = (176, 251);
 
 /// The build's count (item 5082): the sites that agree with the original —
@@ -1331,8 +1332,9 @@ const ALIVE_AGREE: (usize, usize) = (176, 251);
 /// of 388 with item 5489's 15, 5 built by the same flip; 293 of 391 with
 /// item 5499's three `tregion_alt` rows, the trade order's; 295 of 390
 /// with item 5559's one row gone; 296 of 391 with item 5602's economy page;
-/// 297 of 392 with item 5653's building group.
-const AGREE: (usize, usize) = (297, 392);
+/// 297 of 392 with item 5653's building group; 298 of 393 with item 5664's
+/// count of a craft's casters.
+const AGREE: (usize, usize) = (298, 393);
 
 /// The production lines of `text` up to an inline `#[cfg(test)] mod`, each
 /// with its 1-based number and its enclosing function's name.
