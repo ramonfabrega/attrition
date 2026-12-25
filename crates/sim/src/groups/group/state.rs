@@ -65,9 +65,9 @@ impl Insert {
 /// current order's body where the record names a slot or a pair this crate
 /// holds as one index (`docs/GROUPS.md` §12).
 ///
-/// SEAM: `finish_insert`'s case 8, a `BOARD_SHIP`, reaches no action here:
-/// this crate has no such order ([`Body`]), and no command a player issues
-/// makes one (`docs/audit/2026-11-05-item-3887.md`).
+/// SEAM: the loop's case 8, a `BOARD_SHIP`, is given nothing: [`Body`] holds
+/// no board order, and no command a player issues makes one
+/// (`docs/audit/2026-11-05-item-3887.md`).
 pub(super) struct SimInsert<'a> {
     pub(super) sim: &'a mut Sim,
     /// The group the copies are re-issued to. **A seated record is read
