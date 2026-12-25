@@ -7369,7 +7369,8 @@ impl Input {
         // ours writes the issuing slot as the group's owner, so an order
         // made from it would move the slot's own object of that number.
         // A `group` that names its own slot is the original's (J's, item
-        // 5569, §128.5), and the receiver drops it.
+        // 5569, §128.5): the receiver refuses it and leaves the group of
+        // the order before standing (item 5660, §152).
         if !self.foreign() {
             return self.event_own(frame, ev, view);
         }
