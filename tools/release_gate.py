@@ -527,6 +527,8 @@ TIER1_CLOSED_HELD_OUT_PREFIXES = (
     'diff::held_thirty_fourth::tests::',  # closed at item 5453 (row 42 whole)
     'diff::held_thirty_seventh::tests::',  # closed at item 5532 (row 2015 whole)
     'diff::held_thirty_eighth::tests::',  # closed at item 5544 (row 2020 whole)
+    'diff::held_thirty_ninth::tests::',  # closed at item 5603 (row 2024 whole)
+    'diff::held_fortieth::tests::',  # closed at item 5629 (row 2037 whole)
     # Moved from the kept list by the pass of 2026-12-22, second (DECISIONS 210
     # §4): each closed tranches ago and stayed kept, six batteries of Huge
     # games a booking gate walked for nothing new. `Game end:`'s replay of
@@ -558,8 +560,6 @@ TIER1_CORE_HELD_OUT = (
 # closes it, or tier 1 grows by eight Huge games a battery and nothing says so.
 TIER1_KEPT_HELD_OUT_MODULES = (
     'held_twenty_eighth',  # the first battery whose human fights
-    'held_thirty_ninth',  # open: declared (item 5531), the human who gives every order
-    'held_fortieth',  # open: declared (item 5594), the human who gives every order and breaks with their ally
     'held_forty_first',  # open: declared (item 5622), no ally's sight, team style 7, difficulty 3 and up, World Government
 )
 
