@@ -20897,7 +20897,8 @@ row 2048's (run2982).
 | **craft (`0xe`)** | `action_spell(+0x20, +8, +0xc, +0x14, +0x18)`: **it takes no queue** | **the craft, over the new order**: at `QUEUE_NEW`, or in front of it for a craft that casts first (`g`, `+0x1c8 & 0x40`) |
 
 - **An insert over a To Arms is lost, not the craft.** On 1,110 `0/1` is told To Arms (`0x294`), on 1,111 to walk with `queued` 0; on 1,112 the
-  original's list is the `CAST_SPELL` alone, flags 4, and no `MOVE_TO`.
+  original's list is the `CAST_SPELL` alone. The list by itself does not say it, for the walk goes where the Citizen stands and ends at once;
+  **the diff does**: with the craft given at `QUEUE_LAST` instead, both rows part on 1,112, where given over the walk they agree.
 - **A worker's own search is no copy.** `add_gather_order@0061a5c0` sets the action bit by its argument, and `set_up_insert` takes a set bit only:
   the Citizen a person sends to gather gets its work back, the one its own search sent does not.
 - **`follow` and `guard` at the head are inserts too**: `action_follow@006fd510:40` ahead of every test of its target, `action_guard@006fcd30:73`
@@ -20910,7 +20911,7 @@ parting: the `follow` at the head over a march (6,272), the `guard` (6,280) and 
 more whole to the close and its `units` on all states but 54. **The arguments** are the sweep's, 800 rows of the emulated original
 (`group_finish_insert`, item 3372). Held by a unit test as well: `an_insert_gives_back_what_it_was_put_ahead_of`, the worker's own gather among them.
 
-**The next partings** (run2986, run2987), both of slot 0's idle foot and neither an insert's: the original finds an enemy and ours does not.
+**The next partings** (item 5670; run2986, run2987), both of slot 0's idle foot and neither an insert's: the original finds an enemy and ours does not.
 
 | row, state | the unit | the original | ours |
 |---|---|---|---|
