@@ -185,7 +185,9 @@ ocean is 65) and are stored `% 0x3f` in the 63-entry arrays.
    as `local_c[0x82506].field_0x11` off `who × 0x6eec`, which is `+0x6929`
    at a 0x1c stride. Diff-backed by run1772 (computer 2 on 5427, `271 2
    who..ally_mask` 0x15 → 0x17 in theirs; `Sim::gain_tech`). The
-   `fix_tech_flags` arm is not built (no `lose_tech` is reached here).
+   `fix_tech_flags` arm is not built ~~(no `lose_tech` is reached here)~~:
+   the cheats that lower an age or a level reach `lose_tech`
+   (`docs/LEADERS.md` §10.2; the readings' ledger, A-23).
 7. `invaders[who] = 0` on every active leader (the count of *my* units in
    *their* land; refilled in step 10). **Active is the slot's
    `leader_flags & 1`**, which `Leader::defeat@006ecb00` keeps, so a

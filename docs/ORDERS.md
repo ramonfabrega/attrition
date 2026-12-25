@@ -6610,7 +6610,8 @@ and then, in the same frame's unit loop, `Unit::do_guard@005e5c70`.
 
 `add_guard_order` is the generic `QUEUE_NEW` clear. It zeroes `UnitData
 +0xc0`, which is the path stack's `length`, and clears `unit_masks &
-0x4000000`, which this crate does not carry. It then records the target,
+0x4000000`, ~~which this crate does not carry~~ which is `explore_queued`
+here, cleared by `Sim::close_orders`. It then records the target,
 the post at the target's position, `idle = retry = 0` and the action bit.
 
 ### 24.4 `Unit::do_guard`, one frame

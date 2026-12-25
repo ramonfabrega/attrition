@@ -3121,6 +3121,15 @@ the lobby's "No Ally LOS". `Sim::ally_sight` is the gate, asked of the leader wh
 `ALLY_LOS`'s, never the lobby, and ors in every *seated* ally, a fallen one too (item 4529). So the technology's own gain does write
 the mask, and it was built; what was missing is that the next census keeps it.
 
+**Two writers more** (the pass of 2026-12-25, reader A's A2; read, not run):
+
+- `Leader::init (006e3930)`:596-:610, a second loop past the starting technologies, under the same gate, over the seated slots. The run
+  below stops ahead of it. Ours needs none, for `start_techs` runs before `init_diplos`: the same mask by another order, held by no test.
+- `Leader::fix_tech_flags (006d2480)`:16-:30, from every `Leader::lose_tech (006d2850)`: the own bit, then every seated ally under the
+  technology **alone, the lobby not asked**. So under `REVEAL_MAP` 1 a leader without Mathematics that loses any technology loses its
+  allies' sight until its next census. The cheats that lower an age or a level reach it (`Sim::set_leader_levels`), and ours writes no
+  mask there: the ledger's A-23.
+
 **Run in the original** (`tools/emu/sweep_leader_ally_mask.py`): the census's head, `init`'s loop and `set_diplo` whole, over the four
 corners of the two terms, 12,936 rows, each equal to the port's (`sweep::leader_ally_mask`). `has_preq` is answered there, so that it is
 `has_tech` of Mathematics rests on a reading of `LeaderData::has_preq (006db810)` and on the leaf. **Diff-backed at the census** by row

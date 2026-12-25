@@ -752,9 +752,11 @@ impl Sim {
     /// The capital indices are per leader: the position in
     /// [`Sim::cities_of`], as `target_gate`'s `find_capital` reads it.
     ///
-    /// SEAM: the original's per-leader city array keeps a dead city's slot
-    /// (`city_mark`); [`Sim::cities_of`] drops it, so an index past a lost
-    /// city reads its neighbour (parked 3597a).
+    /// ~~SEAM: an index past a lost city reads its neighbour~~ (parked
+    /// 3597a). The original's array keeps a dead city's slot and
+    /// [`Sim::cities_of`] drops it, but each index is read back into the
+    /// list it came from, and where the capital is another leader's mine
+    /// has none, so both sides answer 0 (A-23, reader B's B8).
     pub(crate) fn senate_avail(&self, who: Player, t: tech::TypeId) -> bool {
         let Some(rec) = self.build_record(t) else {
             return true;
