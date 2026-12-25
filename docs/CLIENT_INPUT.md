@@ -957,7 +957,7 @@ group and command `0x16`: `gather_point(x, y, action 0, add_to_end)`. A plain pr
 - one of a chain of type abilities.
 
 **What the layer does.**
-- `View::takes_gather_point` reads the training arm alone. It uses `BuildingScene::trains`, a read the scene door
+- `View::takes_gather_point` read the training arm alone, and reads the whole count since item 5647 (§148.2). It uses `BuildingScene::trains`, a read the scene door
   gained (`crates/sim/src/observe.rs`, `cities::build::is_training_building`); nothing the simulation computes
   changes.
 - `View::names_object` stands in for the two looks: any seen object of any slot within `PICK_RADIUS`.
@@ -1013,7 +1013,7 @@ after it walks to it, with every effect equal on both sides.
 - `COUNT_GATHER_POINT`'s arms.
 
 **Ours, not the original's:**
-- `takes_gather_point` reads the training arm alone;
+- ~~`takes_gather_point` reads the training arm alone~~ (the whole count, §148.2);
 - `names_object` is the nearest-anchor look, not `find_target`'s.
 
 **Not established:**
@@ -1668,7 +1668,7 @@ clearing of the rally point and the points' order are all inside that.
 **Ours, not the original's:**
 - the row's place, size and labels; the city panel's interface is not read;
 - the profile's preference bit is taken as set;
-- `COUNT_GATHER_POINT` is read by its training arm alone, as §11.2;
+- ~~`COUNT_GATHER_POINT` is read by its training arm alone, as §11.2~~ (the city's gather button still is; §148.2);
 - `Group::can_activate` is not read; the layer asks only that every member be a building of the scene;
 - the buttons are no key's event.
 
@@ -14285,8 +14285,8 @@ The reads of `.seen` in `crates/client/src/input.rs`, by line at `b31b9050a`:
 
 - **The Spy's arm on an unseen object**: its runs fault past the search, on seen objects too. Read: no `is_seen` in it.
 - A craft's pick and the cursor, above; the picks' gather point (`picked_spot` :1241), which the right press's stands for.
-- **A city that attacks gives `attack` on the right press**, seen or not under the reveal (`run1164-seat0.tsv`); ours' building
-  arm mints the gather point alone (parked 5578a).
+- ~~**A city that attacks gives `attack` on the right press**, seen or not under the reveal (`run1164-seat0.tsv`); ours' building
+  arm mints the gather point alone (parked 5578a).~~ Built, with a Tower's and a Fort's (item 5647, §148).
 - Caps Lock, the item's other row: it waits on the matrix under the toggle and is not touched here.
 
 ## 133. The pointer under a revealed map, built (item 5581, §132's rule)
@@ -14334,7 +14334,7 @@ the test asserts it is the only one.
 - **The gather cell's pick** (`Options::picked_spot@00721c40` :1241) takes the same argument; the right press's run stands
   for it.
 - The Spy's arm on an unseen object: §132.4's reading, no `is_seen` in it. Under the reveal ours' spy arms now take one.
-- `press_select` (F05), a city that attacks (5578a) and Caps Lock are as they were.
+- `press_select` (F05), ~~a city that attacks (5578a)~~ (§148) and Caps Lock are as they were.
 
 ## 134. The minimap under a pick (item 5585, ledger A-19)
 
@@ -15472,12 +15472,56 @@ armed with the left already down goes out at its release; ours gave an attack-mo
   stands (read). A ping that never opened a line of its own reads the last one's count in the original; ours sends a `ping`.
 - **A box after Escape under both buttons** starts at the ping's press in the original and at the right press in ours.
 
-## 148. Reserved for the next item on the client track
+## 148. The right press of buildings that attack (item 5647)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+*Item 5647, 2026-12-25. Run on the original: `tools/recomp/right_press.py` from slot 1's seat on run1164's packet (frame 4528),
+twelve tables, 822 rows (`~/ron-data/right-press/run1164-seat1-buildings-*.tsv`), beside item 5578's city. Ours is pressed through
+the window and each package held to the run's, red first.*
+
+### 148.1 The rule
+
+`Console::execute_at_cursor@007c6630` looks for `find_target(SEARCH_NON_ALLIED, 3)` (:2916), a unit and then a building, and with
+one found and `COUNT_ATTACK` not 0 (:3284 to :3323) answers by the relation. Nothing in the arm asks `is_seen`.
+
+| the selection | an enemy's | at peace, either way | an ally's |
+|---|---|---|---|
+| a city, a Bunker, a Redoubt, a Barracks with a Bunker, a University with a Bunker | **`attack(o, who, 0, queue)`** | **no order**, `tell_no_war` | `gather_point`: `action` 0 on a unit, 1 on a building |
+| a Barracks, a Senate | `gather_point`: 0 on a unit, 2 on a building | 0, 1 (the Senate not run) | the same as at the left |
+| **a Missile Silo with a Bunker** | **`gather_point`**: 0, 2 | 0, 1 | 0, 1 |
+| a Farm, a University, a Missile Silo, a Woodcutter's camp | nothing | nothing (a Farm's alone run) | nothing |
+| an Airbase, a Bunker beside it or not | `flight`, or `launch_patrol` with nothing found | no order, `tell_no_war` (with the Bunker; alone not run) | `flight` |
+
+- **The queue** is the dispatch's (§33.1): 2 plain, with ctrl and with alt, 1 with shift, 0 with shift and alt. **Ctrl is no
+  attack-move for buildings**; the gather point beside it takes `add_to_end` 1 with ctrl or shift, as before.
+- **What the fog hides and the reveal names is attacked too**, where a unit's selection moves (§132). Under the fog the search
+  finds nothing, and the press is the ground's gather point.
+- **A silo turns the attack off**: `COUNT_TYPE 0x208` enters the air's arms, and they search again over the allies (:3214), so
+  no enemy is left for the attack arm. The ledger's row did not have this.
+
+### 148.2 What was built
+
+`Event::RightPress`'s building arm asks `View::building_attacks` (the type's `attack`) and `View::no_ally` ahead of the gather
+point, unless the selection holds an Airbase or a silo. **`View::takes_gather_point` is the whole `COUNT_GATHER_POINT`** now: a
+Tower alone took no point at all, and a University and a silo took one. A finished building with a garrison limit, or that
+trains, or a Senate, Terracotta Army or Kremlin; never a University, nor a silo.
+
+**The count: 88 of 160 cells wrong as found, 0 now** (`driven::press::building_attack`): 80 selections and states, on a unit and on
+a building. 68 are the attack arm's, 20 the gather point's own count: a Tower's 8, a Senate's, a University's and a silo's 4 each.
+
+### 148.3 The order does nothing yet
+
+**Ours' simulation drops it.** `Group::action_attack@00712490` marks each building of a building group (`build_masks | 4`, `+0x7c`
+the target, `+0x81` its slot); `rondata::input::group_attack` lists units alone, and `SimAttack::building_group` answers no.
+`driven::effects` holds a city's `attack` among the cases dropped, so the port of the mark turns it red. Parked 5647a.
+
+### 148.4 What is not established
+
+- **The cursor over an enemy with such a selection**: the same arm sets `0xe` in range and `0x1b` out of it (:3357 and :3363, one
+  reading); ours shows the plain pointer for any buildings. Parked 5647b.
+- **An Airbase's right press**: run above, and ours gives a gather point. Parked 5647c.
+- **An unfinished building**: `COUNT_GATHER_POINT` asks `is_active` first and `COUNT_ATTACK` does not. Read, not run.
+- The Terracotta Army and the Kremlin: read in the count, on no packet run.
+- `tell_no_war`'s line and the ping are not shown, as for units (§128.5).
 
 ## 149. Reserved for the next item on the client track
 
