@@ -2291,12 +2291,12 @@ Still open:
   position. And `buildings != 0` takes `list[0]` where `find_leader` is
   taken otherwise. Neither is reached: no traced group has had a leader
   inside anything, and no simulated group is a building group.
-- **A building group's `attack`** (§10): a person's right press gives it now (item 5647, `docs/CLIENT_INPUT.md` §148), and
-  ours lists units alone, so no building is marked (parked 5647a).
   *Capture:* a `GROUPS` window over an army whose leader boards a
   transport or garrisons, read for the group's `(ox, oy)` and the
   member's own position on the same block.
 
+- **A building group's `attack`** (§10): a person's right press gives it now (item 5647, `docs/CLIENT_INPUT.md` §148), and
+  ours lists units alone, so no building is marked (parked 5647a).
 - ~~**§6.7 is not implemented at all**, and run20 measures the cost.~~
   **Implemented 2026-08-26**, `crates/sim/src/groups/grouppath.rs`; §12.4 has the
   table and §16 has what the listing corrected on the way. Of the three
