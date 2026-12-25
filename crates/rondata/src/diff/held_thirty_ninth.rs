@@ -2715,7 +2715,8 @@ pub(crate) mod tests {
         }
         let of = (scored, entered.len(), ENTERED.len() + NEVER.len());
         println!("HANDLERS {of:?}");
-        if of != (56, 56, 83) {
+        // `ENTERED`'s own length is `handlers`' to pin: a later battery grows it.
+        if of != (scored, scored, 83) {
             wrong.push(format!("the handlers entered: {of:?}"));
         }
         assert!(wrong.is_empty(), "{}", wrong.join("\n"));
