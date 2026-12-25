@@ -272,6 +272,19 @@ class Stubs:
             s, t = (self.wide(self.arg(k)) for k in (0, 1))
             i = s.find(t)
             self.ret(0, 0 if i < 0 else self.arg(0) + 2 * i)
+        elif name == "_wtoi":  # cdecl: (s) -> the leading decimal number, 0 where there is none (item 5637)
+            text, n = self.wide(self.arg(0)).lstrip(" \t\n\r\v\f"), 0
+            sign = -1 if text[:1] == "-" else 1
+            for c in text[1 if text[:1] in ("+", "-") else 0:]:
+                if c not in "0123456789":
+                    break
+                n = 10 * n + int(c)
+            self.ret(0, max(-(1 << 31), min((1 << 31) - 1, sign * n)))
+        elif name == "SHGetFolderPathW":  # stdcall: (window, folder, token, flags, path) -> S_OK (item 5637)
+            self.uc.mem_write(self.arg(4), "C:\\profile\0".encode("utf-16-le"))
+            self.ret(20, 0)
+        elif name == "_wmkdir":  # cdecl: (path) -> -1, the folder stands (item 5637)
+            self.ret(0, 0xFFFFFFFF)
         elif name in ("wcslen", "strlen"):  # cdecl: (s) -> its length in characters
             w = 2 if name == "wcslen" else 1
             s, n = self.arg(0), 0
