@@ -91,6 +91,7 @@ fn the_emulated_original_agrees_on_every_row() {
                 fn clear_box(&mut self) {
                     let f = &mut self.p[19][self.cell..self.cell + 2];
                     let v = u16::from_le_bytes([f[0], f[1]]) & 0x7fff;
+                    // port: SimGoody::clear_box: +0x0
                     f.copy_from_slice(&v.to_le_bytes());
                 }
                 fn started(&self) -> bool {
@@ -124,9 +125,11 @@ fn the_emulated_original_agrees_on_every_row() {
                 fn pay(&mut self, good: usize, amount: i32) {
                     let enc = &mut self.p[20 + self.owner];
                     let held = (rd(enc, 4 * good) ^ 0x8221).wrapping_add(amount);
+                    // port: SimGoody::pay: +4*good
                     wr(enc, 4 * good, held ^ 0x8221);
                     let total = &mut self.p[2 * self.owner];
                     let t = rd(total, 0).wrapping_add(amount);
+                    // port: SimGoody::pay: +0x0
                     wr(total, 0, t);
                 }
             }

@@ -167,6 +167,7 @@ fn the_emulated_original_agrees_on_every_row() {
             cur: [0; 4],
         };
         let out = crate::cities::build::update_hits_steps(&consts, &me, &mut q);
+        // port: Sim::update_hits: +0x20 +0x54
         wr(m, 0x20, out.full);
         wr(m, 0x54, out.current);
         i64::from(out.ret)

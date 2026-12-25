@@ -43,12 +43,15 @@ fn the_emulated_original_agrees_on_every_row() {
             },
             |f| f,
             |(_, p, log), f| {
+                // port: order_list::add_think_steps: +0x4 -- the flags it was handed back
                 p[2][4] = f;
                 log.push("s2:m+0xcc,p2+0x0".into());
             },
             |(_, _, log)| log.push("s3:m+0x0".into()),
             |(m, p, _)| {
                 let next = rd(&p[0], 0);
+                // port: none: +0xdc -- `head = head->next`, the list's own rotate; the port
+                // reorders its deque
                 wr(m, 0xdc, next);
             },
             |(_, _, log)| log.push("s4:m+0x0".into()),

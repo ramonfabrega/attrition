@@ -148,18 +148,24 @@ fn the_emulated_original_agrees_on_every_row() {
             fn store(&mut self, slot: i32, farm_type: u8) {
                 let at = slot as usize * 0xc0;
                 let rec = &mut self.c[1][at..at + 0xc0];
+                // port: SimFarmsHost::store: +0x8 +0x0 +0x4 -- a farm's record is its own building,
+                // new and so zero before it
                 rec[8..0xbc].fill(0);
                 wr(rec, 0, self.who as i32);
                 wr(rec, 4, self.o as i32);
                 for (k, h) in self.heights.iter().enumerate() {
+                    // port: SimFarmsHost::terrain_height: +0x48+4*k
                     wr(rec, 0x48 + 4 * k, *h);
                 }
+                // port: SimFarmsHost::store: +0xbc +0xbd +0xbe +0xbf -- `farm_type` and `valid`; a
+                // new record's last two are zero
                 rec[0xbc] = 1;
                 rec[0xbd] = farm_type;
                 rec[0xbe] = 0;
                 rec[0xbf] = 0;
                 if slot == rd(&self.c[4], 0) {
                     let n = slot + 1;
+                    // port: Sim::farms_add: +0x0 -- the count, by `farm_order`
                     wr(&mut self.c[4], 0, n);
                 }
             }

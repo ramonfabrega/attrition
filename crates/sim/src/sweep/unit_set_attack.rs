@@ -42,6 +42,7 @@ fn the_emulated_original_agrees_on_every_row() {
             mark,
             target,
             |(_, p, _), g, _| {
+                // port: Sim::set_attack_on: +0x8e +0x9f -- `aim`
                 p[1 + g][0x8e..0x90].copy_from_slice(&(a[0] as i16).to_le_bytes());
                 p[1 + g][0x9f] = a[1] as u8;
             },

@@ -103,6 +103,8 @@ fn the_emulated_original_agrees_on_every_row() {
             match found {
                 Some((id, ty)) => {
                     if a[4] != 0 {
+                        // port: Sim::find_new_air_target: +0x0 -- the out-argument, part of the
+                        // `Obj` it returns
                         wr(&mut p[0], 0, ty as i32);
                     }
                     i64::from(id)

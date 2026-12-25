@@ -184,6 +184,7 @@ fn the_emulated_original_agrees_on_every_row() {
                 if self.a[2] == 0 {
                     self.tok(3, "m+0x0", &[n(dom)]);
                     // `check_hit`'s stub lays the target (1, 1).
+                    // port: stub: +0x4c +0x48 -- `check_hit`'s stub lays the target (1, 1)
                     wr(self.m, 0x4c, 1);
                     wr(self.m, 0x48, 1);
                 }
@@ -289,6 +290,7 @@ fn the_emulated_original_agrees_on_every_row() {
                 if self.f(0x4c) >= 0 && self.f(0x48) >= 0 {
                     let w = self.obj(self.f(0x48), self.f(0x4c));
                     if self.p[w][8] & 1 == 0 {
+                        // port: Sim::land: +0x48 +0x4c
                         wr(self.m, 0x48, -1);
                         wr(self.m, 0x4c, -1);
                     }
@@ -335,6 +337,8 @@ fn the_emulated_original_agrees_on_every_row() {
                                 as usize
                                 * 2;
                             if self.p[41][at] & 0x30 != 0x20 {
+                                // port: Sim::stick: +0x4 +0x24 -- `flags = 1` whole and `cur_time =
+                                // 0`
                                 self.m[4] = 1;
                                 wr(self.m, 0x24, 0);
                                 return;
@@ -418,6 +422,7 @@ fn the_emulated_original_agrees_on_every_row() {
                     self.tok(22, "sp-0x60", &[n(0x50), n(f18), n(f1c)]);
                     let c = &mut self.p[4 * sp as usize + 2];
                     let v = rd(c, 0xc);
+                    // port: Sim::note_missile_landed: +0xc
                     wr(c, 0xc, v.wrapping_add(1));
                 }
                 self.hit_and_check(dom);
@@ -592,8 +597,10 @@ fn the_emulated_original_agrees_on_every_row() {
             fn nuke_blast(&mut self, sp: i32, si: i32) {
                 let row = 4 * sp as usize + 2;
                 let frame = rd(&self.c[4], 0x550);
+                // port: Sim::nuke_land: +0x0 -- the leader's nuke stamp
                 wr(&mut self.p[row], 0, frame);
                 let v = rd(&self.p[row], 8);
+                // port: Sim::nuke_land: +0x8 -- the leader's nukes used
                 wr(&mut self.p[row], 8, v.wrapping_add(1));
                 let nn = rd(&self.p[self.ty(sp, si)], 0x200);
                 let (f18, f1c) = (self.f(0x18), self.f(0x1c));

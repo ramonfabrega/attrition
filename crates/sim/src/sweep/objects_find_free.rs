@@ -47,6 +47,7 @@ fn the_emulated_original_agrees_on_every_row() {
             };
             crate::find_free_reusable(alive, hold, is_unit, rd16(&p[rec0 + i], 0x8e) < 0)
         });
+        // port: Sim::find_free: +0x0 -- the owner's mark
         wr(&mut p[0], 0, mark);
         i64::from(r)
     });

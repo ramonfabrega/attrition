@@ -142,7 +142,7 @@ class Source:
 
 INDEX = r'\[(?:[^\[\]]|\[(?:[^\[\]]|\[[^\[\]]*\])*\])*\]'
 PLACE = r'(?<![\w.])[A-Za-z_][\w.]*(?:\((?:[^()]|\([^()]*\))*\))?(?:' + INDEX + ')+'
-WR = re.compile(r'(?<!fn )\b(?:wr|w8|w16|w32|w64|wr\d+)\(')
+WR = re.compile(r'(?<!fn )(?<![\w.])(?:self\.)?(?:wr|w8|w16|w32|w64|wr\d+)\(')
 COPY = re.compile(r'(' + PLACE[:-1] + r'*)\s*\.(copy_from_slice|fill)\(')
 SET = re.compile(r'(' + PLACE + r')\s*(?:[-+|&^*]|<<|>>)?=(?![=>])')
 
@@ -176,7 +176,7 @@ def offset(expr):
     """An offset as the annotations spell it: a literal in hex, a range by
     its start, anything else as the sweep's own words without spaces."""
     expr = expr.split('..')[0] if '..' in expr else expr
-    expr = expr.strip() or '0'
+    expr = re.sub(r'\s+as\s+\w+', '', expr).strip() or '0'
     lit = re.fullmatch(r'(0x[0-9a-fA-F_]+|[0-9][0-9_]*)(?:usize)?', expr)
     return f'+{int(lit.group(1).replace("_", ""), 0):#x}' if lit else '+' + re.sub(r'\s+', '', expr)
 
@@ -185,11 +185,11 @@ def writes(src):
     """`(start, end, target, offset)` of every write to a window, in order."""
     code, out = src.code, []
     helpers = [(m.start(), closing(code, code.find('{', m.start())))
-               for m in re.finditer(r'\bfn (?:wr\d*|w\d+|unhex)\(', code)]
+               for m in re.finditer(r'\bfn (?:wr\d*|w\d+|unhex)\(|\blet wr\d+ = \|', code)]
     for m in WR.finditer(code):
         end = closing(code, m.end() - 1)
         args = split_args(code[m.end():end])
-        if code[:m.start()].endswith('.') and len(args) == 2:
+        if m.group(0).startswith('self.') and len(args) == 2:
             # A view's own writer, by address: `self.w32(node + 4, v)`.
             out.append((m.start(), end, 'an address', offset(args[0])))
         elif len(args) >= 3:
@@ -219,20 +219,21 @@ def runs(src):
     return out
 
 
+NOTE = re.compile(r'port: ([\w:]+(?:, [\w:]+)*): ((?:\+\S+(?: |$))+)(?:-- (.*))?')
+
+
 def annotation(src, run):
     """The `// port:` comment on the run's first line or in the comment block
-    just above it, else ''."""
+    just above it: `(who, offsets, why)`, or None when none parses."""
     at = src.line(run[0][0]) - 1
-    m = re.search(r'// port: (.*)', src.raw[at])
-    if m:
-        return m.group(1)
     block = []
     k = at - 1
     while k >= 0 and src.raw[k].lstrip().startswith('//'):
         block.insert(0, src.raw[k].strip().lstrip('/').strip())
         k -= 1
-    text = ' '.join(block)
-    return text[text.index('port: ') + 6:] if 'port: ' in text else ''
+    tail = re.search(r'// (port: .*)', src.raw[at])
+    m = NOTE.search(tail.group(1) if tail else ' '.join(block))
+    return (m.group(1), m.group(2).split(), m.group(3) or '') if m else None
 
 
 READ = re.compile(r'\brd\d*\(|\bfrom_le_bytes\(|(?<![\w.])(?:self\.)?[mcp](?:\[[^\[\]]*\])+')
@@ -379,8 +380,9 @@ def main(argv=None, out=None):
             total['annotated'] += bool(note)
             if args.counts or cls == 'c':
                 continue
+            said = f'port: {note[0]}' if note else 'no `// port:` comment'
             for a, _, target, off in run:
-                print(f'{src.name}:{src.line(a)}  b  {off}  {target}  {note or "no `// port:` comment"}', file=out)
+                print(f'{src.name}:{src.line(a)}  b  {off}  {target}  {said}', file=out)
         found, unnamed = names(src)
         total['unnamed'] += unnamed
         for line, name, win, off, struct in found:

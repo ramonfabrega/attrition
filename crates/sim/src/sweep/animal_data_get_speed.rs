@@ -49,6 +49,8 @@ fn the_emulated_original_agrees_on_every_row() {
                 if rd(m, 0xdc) == 0 {
                     return None;
                 }
+                // port: none: +0xd4 +0xcc +0xd0 -- the engine's list cursor, which the port indexes
+                // instead of keeping
                 wr(m, 0xd4, rd(&p[1], 4));
                 wr(m, 0xcc, rd(&p[2], 8));
                 m[0xd0] = p[2][0xc];

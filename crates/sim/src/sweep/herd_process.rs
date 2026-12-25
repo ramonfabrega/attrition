@@ -55,6 +55,7 @@ fn the_emulated_original_agrees_on_every_row() {
             calls.join("/")
         });
         if let Some((x, y)) = walked {
+            // port: Sim::herd_walk: +0x8 +0xc
             wr(m, 8, x);
             wr(m, 12, y);
         }

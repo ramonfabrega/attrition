@@ -152,10 +152,12 @@ fn the_emulated_original_agrees_on_every_row() {
                 fn mark_counted(&mut self) {
                     self.log.push(format!("s1:p{}+0x0", 3 + self.idx()));
                     let r = short(&self.p[10], 0x7a) as u16;
+                    // port: SimConstruct::mark_counted: +0x7a +0x61
                     self.p[10][0x7a..0x7c].copy_from_slice(&r.wrapping_add(1).to_le_bytes());
                     self.m[0x61] |= 8;
                 }
                 fn bump_helpers(&mut self) {
+                    // port: SimConstruct::bump_helpers: +0x64
                     self.m[0x64] = self.m[0x64].wrapping_add(1);
                 }
                 fn job_counter(&mut self) -> i32 {
@@ -163,6 +165,7 @@ fn the_emulated_original_agrees_on_every_row() {
                 }
                 fn add_progress(&mut self, share: i32) {
                     let (c2, c1) = (rd(self.m, 0x4c), rd(self.m, 0x48));
+                    // port: SimConstruct::add_progress: +0x4c +0x48
                     wr(self.m, 0x4c, c2.wrapping_add(share));
                     wr(self.m, 0x48, c1.wrapping_add(share));
                 }
@@ -216,6 +219,7 @@ fn the_emulated_original_agrees_on_every_row() {
                     self.log.push("s16:sp-0x30".into());
                 }
                 fn set_recalc_builds(&mut self) {
+                    // port: none: +0x22c -- `scene->recalc_builds`, which feeds the interface
                     self.c[3][0x22c] = 1;
                 }
             }

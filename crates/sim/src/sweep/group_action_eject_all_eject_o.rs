@@ -71,6 +71,7 @@ fn the_emulated_original_agrees_on_every_row() {
                         log.push(format!("s2:p{}+0x0,0", 8 * pl + 5 + idx));
                         for q in 0..3usize {
                             for j in 0..3usize {
+                                // port: stub: +0x28 -- `Unit::come_out`'s stub unlinks the objects
                                 p[8 * q + 1 + j][0x28..0x2a]
                                     .copy_from_slice(&(-1i16).to_le_bytes());
                             }

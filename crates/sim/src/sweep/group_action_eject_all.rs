@@ -69,6 +69,7 @@ fn the_emulated_original_agrees_on_every_row() {
             }
             lg.borrow_mut().push("s1:m+0x0".to_string());
             if crate::groups::group::eject_all_own_arm(player, eject_who, who) {
+                // port: Sim::group_action_eject_all: +0x10 -- item 5628
                 wr(m, 0x10, -1);
                 let count = rd(m, 0xc);
                 let (k5, k6, k4, k2) = (

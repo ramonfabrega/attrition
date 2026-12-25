@@ -60,10 +60,13 @@ fn the_emulated_original_agrees_on_every_row() {
         );
         let mut n = rd(&p[0], 4);
         for s in &slots {
+            // port: attack_pos::find_open_slots_steps: +8*n +8*n+4 -- the out-list, which it
+            // returns
             wr(&mut p[1], 8 * n as usize, s.x);
             wr(&mut p[1], 8 * n as usize + 4, s.y);
             n += 1;
         }
+        // port: attack_pos::find_open_slots_steps: +0x4 -- the out-list, which it returns
         wr(&mut p[0], 4, n);
         if log.is_empty() {
             log.push("-".into());

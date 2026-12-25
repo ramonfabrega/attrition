@@ -88,9 +88,11 @@ fn the_emulated_original_agrees_on_every_row() {
                     }
                     if base == 0x4 {
                         let n = rd(o, 0x8).max(1);
+                        // port: Sim::add_air_patrol_order: +0x8 -- the one point's count
                         wr(o, 0x8, n);
                     }
                 }
+                // port: Sim::add_air_patrol_order: +0x8 +0x24 +0x0 +0x44 +0x48 +0x3c +0x58 +0x4c
                 wr(o, 0x8, 1);
                 wr(o, 0x24, 1);
                 wr(&mut p[4], 0, at.x);
@@ -104,6 +106,7 @@ fn the_emulated_original_agrees_on_every_row() {
             |o| &mut o[d + 4],
             |(_, _, p, log), o| {
                 log.push(format!("s8:m+0xcc,p2+{d:#x}"));
+                // port: none: +0x2 -- no write: the window lent out is put back
                 p[2] = o;
             },
         );

@@ -122,6 +122,7 @@ fn the_emulated_original_agrees_on_every_row() {
                 self.a[13 + n.min(15)]
             }
             fn set_region(&mut self, r: Option<u16>) {
+                // port: TransSim::set_region: +0x8
                 wr(self.m, 8, i32::from(r.expect("a region")));
             }
             fn find_target(&mut self) -> bool {
@@ -133,6 +134,7 @@ fn the_emulated_original_agrees_on_every_row() {
             }
             fn region_home(&mut self) {
                 let r = self.cell_region();
+                // port: TransSim::region_home: +0x8
                 wr(self.m, 8, r);
             }
             fn target_city(&mut self, k: usize) {
@@ -150,10 +152,12 @@ fn the_emulated_original_agrees_on_every_row() {
                 let (cx, cy) = (rd32(self.city(k), 0xc), rd32(self.city(k), 0x10));
                 let (x, mut y) = (self.div3(cx), self.div3(cy));
                 y += if y >= rd32(&self.c[0], 4) - 1 { -1 } else { 1 };
+                // port: TransSim::muster_fallback: +0x48 +0x4c
                 wr(self.m, 0x48, x);
                 wr(self.m, 0x4c, y);
             }
             fn set_marching(&mut self) {
+                // port: TransSim::set_marching: +0x4
                 wr(self.m, 4, 2);
             }
         }

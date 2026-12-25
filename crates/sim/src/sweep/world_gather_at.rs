@@ -79,6 +79,7 @@ fn the_emulated_original_agrees_on_every_row() {
             let (x, y) = (rd(&p[1], 0), rd(&p[2], 0));
             let out = w.gather_at_with(Cell::new(x, y), a[4] != 0, &lands, flat);
             for (i, v) in out.iter().enumerate() {
+                // port: World::gather_at_with: +4*i -- the out-array, which it returns
                 wr(&mut p[0], 4 * i, *v);
             }
             0

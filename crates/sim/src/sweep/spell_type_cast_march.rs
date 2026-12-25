@@ -58,8 +58,10 @@ fn the_emulated_original_agrees_on_every_row() {
         wr(&mut p[10 + h], at + 8, end);
         wr(&mut p[6 + h], 8, count + 1);
         let v = rd(&p[4], 0x68) | 0x8000;
+        // port: Sim::cast_march: +0x68 -- `marching`
         wr(&mut p[4], 0x68, v);
         let v = rd(&p[who], 0) | 0x8000;
+        // port: Sim::cast_march: +0x0 -- `leaders.forced_march`
         wr(&mut p[who], 0, v);
         log.push(if rd(&p[14], 0) == a[1] {
             format!("{},47", a[1])

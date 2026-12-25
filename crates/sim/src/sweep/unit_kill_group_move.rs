@@ -39,6 +39,8 @@ fn the_emulated_original_agrees_on_every_row() {
         let node = |addr: i32| ((addr - NODES) / 0x10) as usize;
         let order = |c: &[Vec<u8>], k: usize| 4 + ((rd(&c[k], 8) - ORDERS) / 0x80) as usize;
         let at = |m: &mut [u8], c: &[Vec<u8>], k: usize| {
+            // port: none: +0xd4 +0xcc +0xd0 -- the engine's list cursor, which the port indexes
+            // instead of keeping
             wr(m, 0xd4, NODES + 0x10 * k as i32);
             wr(m, 0xcc, rd(&c[k], 8));
             m[0xd0] = c[k][0xc];
@@ -79,6 +81,7 @@ fn the_emulated_original_agrees_on_every_row() {
             },
             |(_, c, _), k| {
                 let o = order(c, k);
+                // port: Sim::unit_kill_group_move: +0x4
                 c[o][4] &= 0xfe;
             },
             |(_, _, log)| log.push("s4:m+0x0".into()),

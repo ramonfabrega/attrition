@@ -105,6 +105,7 @@ fn the_emulated_original_agrees_on_every_row() {
             for t in tok.into_inner() {
                 log.extend(t.split_whitespace().map(String::from));
             }
+            // port: roads::road_cost_steps: +0x1c -- the node's `z_val`, which it returns
             p[0][0x1c..0x1e].copy_from_slice(&(z_val as i16).to_le_bytes());
             i64::from(total)
         }

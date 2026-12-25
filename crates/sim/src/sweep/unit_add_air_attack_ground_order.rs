@@ -55,6 +55,8 @@ fn the_emulated_original_agrees_on_every_row() {
                 log.push(format!("s3:m+0x0,{}", index::AIR_ATTACK_GROUND));
                 log.push("s4:p3+0x0".into());
                 let o = &mut p[1];
+                // port: Sim::add_air_attack_ground_order: +0x4 +0x8 +0x1c +0x10 +0xc +0x2c +0x18
+                // +0x20
                 wr(o, 4, a[0]);
                 wr(o, 8, a[1]);
                 wr(o, 0x1c, a[3]);
@@ -75,6 +77,8 @@ fn the_emulated_original_agrees_on_every_row() {
             |(_, _, log), ()| log.push(format!("s5:m+0xcc,p1+{vb:#x}")),
             |(m, p, _)| {
                 let next = rd(&p[0], 0);
+                // port: none: +0xdc -- `head = head->next`, the list's own rotate; the port
+                // reorders its deque
                 wr(m, 0xdc, next);
             },
         );

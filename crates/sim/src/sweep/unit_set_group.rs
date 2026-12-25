@@ -58,6 +58,7 @@ fn the_emulated_original_agrees_on_every_row() {
                 } else {
                     &mut p[2 + k][..]
                 };
+                // port: Sim::set_group: +0x80
                 fig[0x80..0x82].copy_from_slice(&(a[0] as i16).to_le_bytes());
             }
             0

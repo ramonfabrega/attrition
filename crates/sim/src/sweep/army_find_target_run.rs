@@ -365,18 +365,22 @@ fn the_emulated_original_agrees_on_every_row() {
                 self.region_at(rd(b, 0x10) ^ 0x63637, rd(b, 0x14) ^ 0x63637)
             }
             fn set_hurry0(&mut self) {
+                // port: SimGate::set_hurry0: +0x2c
                 wr(self.m, 0x2c, 0);
             }
             fn set_rally(&mut self, v: i32) {
+                // port: SimGate::set_rally: +0x44
                 wr(self.m, 0x44, v);
             }
             fn set_target(&mut self, city: i32, leader: usize) {
+                // port: SimGate::set_target: +0x30 +0x34
                 wr(self.m, 0x30, city);
                 wr(self.m, 0x34, leader as i32);
             }
             fn mark_attacked(&mut self, leader: usize) {
                 let frame = rd(&self.c[1], 0x550);
                 let who = self.who() as i32;
+                // port: SimGate::mark_attacked: +0x0 +0x4
                 wr(&mut self.p[15 * leader + 12], 0, frame);
                 wr(&mut self.p[15 * leader + 12], 4, who);
             }
@@ -401,6 +405,7 @@ fn the_emulated_original_agrees_on_every_row() {
                 if y >= h * 0x300 {
                     y = h * 0x300 - 1;
                 }
+                // port: SimGate::set_point: +0x38 +0x3c
                 wr(self.m, 0x38, x);
                 wr(self.m, 0x3c, y);
             }
@@ -413,6 +418,7 @@ fn the_emulated_original_agrees_on_every_row() {
             }
             fn flip_angle(&mut self) {
                 let v = rd(self.m, 0x50).wrapping_add(i32::MIN);
+                // port: SimGate::flip_angle: +0x50
                 wr(self.m, 0x50, v);
             }
             fn probe(&mut self, _city: i32, _leader: usize) -> bool {

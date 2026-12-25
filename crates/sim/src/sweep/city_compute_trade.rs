@@ -62,10 +62,12 @@ fn the_emulated_original_agrees_on_every_row() {
                 calls.join("/")
             });
             let was = i16::from_le_bytes([m[0x52], m[0x53]]);
+            // port: Sim::compute_trade: +0x52
             m[0x52..0x54].copy_from_slice(&val.to_le_bytes());
             if was != val {
                 let w = &mut p[owner as usize];
                 let f = rd(w, 0) | 0x0200_0000;
+                // port: Sim::economy_changed: +0x0 -- the leader's `0x2000000`
                 wr(w, 0, f);
             }
             0

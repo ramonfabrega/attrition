@@ -47,6 +47,7 @@ fn the_emulated_original_agrees_on_every_row() {
                     l[9 + k as usize][0x93],
                 ]))
             },
+            // port: Sim::check_gatherers: +0x92
             |l, k, v| l[9 + k as usize][0x92..0x94].copy_from_slice(&(v as i16).to_le_bytes()),
             |_, k| {
                 let mut ask8 = || {
@@ -69,6 +70,7 @@ fn the_emulated_original_agrees_on_every_row() {
         );
         p.clone_from_slice(&links);
         if i16::from_le_bytes([m[0x70], m[0x71]]) >= 0 {
+            // port: Sim::check_gatherers: +0x70
             m[0x70..0x72].copy_from_slice(&(head as i16).to_le_bytes());
         }
         log.push(if gath.is_empty() {

@@ -49,6 +49,7 @@ fn the_emulated_original_agrees_on_every_row() {
                     } else {
                         f68 |= 0x20;
                     }
+                    // port: SimGather::out_flag: +0x68 -- `gather_here`, by `Sim::calc_gather`
                     wr(m, 0x68, f68);
                     if a[0] != 0 {
                         break 'done 0;
@@ -98,6 +99,8 @@ fn the_emulated_original_agrees_on_every_row() {
                 let lu =
                     5 * usize::from(m[9]) + 1 + usize::from(u16::from_le_bytes([m[0xa], m[0xb]]));
                 let f = rd(&p[lu], 0x68) & 0xfbff_ffffu32 as i32;
+                // port: Sim::add_move_facing_order_grouped: +0x68 +0xc0 -- by
+                // `Sim::add_move_order`: `explore_queued`, and the path emptied
                 wr(&mut p[lu], 0x68, f);
                 wr(&mut p[lu], 0xc0, 0);
                 let u = format!("p{lu}+0x0");
@@ -109,6 +112,9 @@ fn the_emulated_original_agrees_on_every_row() {
                 let xt = div(c, (tx * 0x300 + 0x180) >> 4) * 0x30 + 0x18;
                 let yt = div(c, (ty * 0x300 + 0x180) >> 4) * 0x30 + 0x18;
                 let o = &mut p[18];
+                // port: order::new_move_order, order::fill_move_order: +0x4 +0x8 +0xc +0x10 +0x2c
+                // +0x30 +0x34 +0x38 +disp+4 +0x4c +0x4e +0x44 +0x48 +0x18 +0x1c +0x24 +0x28 -- by
+                // `Sim::add_move_order`
                 wr(o, 4, xt);
                 wr(o, 8, yt);
                 wr(o, 0xc, a[5]);

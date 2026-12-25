@@ -41,13 +41,16 @@ fn the_emulated_original_agrees_on_every_row() {
             for i in 0..(n * n) as usize {
                 let bit = 1u8 << (i % 8);
                 if g.get(i as i32 / n, i as i32 % n) {
+                    // port: CollGrid::set: +0xc+i/8 -- read back from the port's grid
                     m[0xc + i / 8] |= bit;
                 } else {
+                    // port: CollGrid::set: +0xc+i/8 -- read back from the port's grid
                     m[0xc + i / 8] &= !bit;
                 }
             }
             // `+8`, the block's state: 0 once a bit is set, 2 on a clear of a clean block.
             if a[2] != 0 {
+                // port: CollGrid::set: +0x8 -- `blocks`, held as a bool
                 wr(m, 8, 0);
             } else if rd(m, 8) == 0 {
                 wr(m, 8, 2);

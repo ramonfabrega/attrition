@@ -472,6 +472,9 @@ mod soak;
 // targets under tests/; this module keeps sweeps that need crate-private APIs.
 #[cfg(test)]
 mod sweep;
+// The sweeps' own writes, each beside the port's function that makes it.
+#[cfg(test)]
+mod sweep_guard;
 
 /// The install-backed tests' one question: where is the game.
 #[cfg(test)]

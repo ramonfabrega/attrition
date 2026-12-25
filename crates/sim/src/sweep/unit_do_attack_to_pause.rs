@@ -61,6 +61,7 @@ fn the_emulated_original_agrees_on_every_row() {
             "-".into()
         });
         if pause {
+            // port: Sim::do_attack_to_pause: +0x18
             wr(&mut p[2], 0x18, 15);
         }
         0

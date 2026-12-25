@@ -63,6 +63,8 @@ fn the_emulated_original_agrees_on_every_row() {
         // Every head read writes the engine's iterator cache.
         if rd(m, 0xdc) != 0 {
             let node = rd(&p[0], 4);
+            // port: none: +0xd4 +0xcc +0xd0 -- the engine's list cursor, which the port indexes
+            // instead of keeping
             wr(m, 0xd4, node);
             wr(m, 0xcc, rd(&p[1], 8));
             m[0xd0] = p[1][0xc];

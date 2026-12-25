@@ -51,9 +51,11 @@ fn the_emulated_original_agrees_on_every_row() {
                 1,
             );
             for k in 0..64 {
+                // port: Sim::world_set_road_at: +2*k -- read back from the port's world
                 p[2][2 * k..2 * k + 2].copy_from_slice(&sim.world.tile_mask(tile(k)).to_le_bytes());
             }
             for i in 0..4 {
+                // port: Sim::world_set_road_at: +i*0x1c -- read back from the port's world
                 p[3][i * 0x1c..i * 0x1c + 2]
                     .copy_from_slice(&sim.world.cell_data(cell(i)).flags.to_le_bytes());
             }

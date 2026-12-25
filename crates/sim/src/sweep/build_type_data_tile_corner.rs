@@ -48,6 +48,7 @@ fn the_emulated_original_agrees_on_every_row() {
                     rd(m, 0x238),
                     crate::world::Pos::new(a[0], a[1]),
                 );
+                // port: place::tile_corner_of: +0x0 -- the two out-arguments, which it returns
                 wr(&mut p[0], 0, at.x);
                 wr(&mut p[1], 0, at.y);
                 0

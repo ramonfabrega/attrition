@@ -66,12 +66,15 @@ fn the_emulated_original_agrees_on_every_row() {
                 &mut cx,
                 n,
                 |(m, _, _)| {
+                    // port: Sim::update_action: +0x70 +0x74 +0x58
                     wr(m, 0x70, rd(m, 0x10) ^ 0x63637);
                     wr(m, 0x74, rd(m, 0x14) ^ 0x63637);
                     wr(m, 0x58, rd(m, 0x50));
                 },
                 |(m, c, seq), i| {
                     let k = seq[i];
+                    // port: none: +0xd4 +0xcc +0xd0 -- the engine's list cursor, which the port
+                    // indexes instead of keeping
                     wr(m, 0xd4, NODES + 0x10 * k as i32);
                     wr(m, 0xcc, rd(&c[k], 8));
                     m[0xd0] = c[k][0xc];
@@ -81,6 +84,7 @@ fn the_emulated_original_agrees_on_every_row() {
                 |(_, c, seq), i| rd(&c[4 + seq[i]], 0xc) == 0x12,
                 |(m, c, seq), i| {
                     let o = &c[4 + seq[i]];
+                    // port: Sim::update_action: +0x70 +0x74 +0x58
                     wr(m, 0x70, rd(o, 0x14));
                     wr(m, 0x74, rd(o, 0x18));
                     wr(m, 0x58, rd(o, 0x1c));

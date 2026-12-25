@@ -202,23 +202,29 @@ fn the_emulated_original_agrees_on_every_row() {
                     self.log
                         .push(format!("s7:r{who}+0x0,{good},p3+0x0,{}", i32::from(ally)));
                     for (k, v) in [1000, -77, 12345, 3, 999999, 0].into_iter().enumerate() {
+                        // port: stub: +4*k -- `calc_rare`'s stub lays the six rates
                         wr32(&mut self.p[3], 4 * k, v);
                     }
                 }
                 fn rates_zero(&mut self) {
                     for k in 0..6 {
+                        // port: none: +4*k -- the port keeps no rate array: the caller pays
+                        // `calc_rare` over the divisor
                         wr32(&mut self.p[3], 4 * k, 0);
                     }
                 }
                 fn rates_div(&mut self, n: i32) {
                     for k in 0..6 {
                         let v = rd32(&self.p[3], 4 * k);
+                        // port: SimGather::rates_div: +4*k -- the divisor, which the caller divides
+                        // by
                         wr32(&mut self.p[3], 4 * k, v.wrapping_div(n));
                     }
                 }
                 fn mask_set(&mut self, good: i32) {
                     let i = good.wrapping_sub(6);
                     let at = (0xc + (i >> 3)) as usize;
+                    // port: none: +at +0x8 -- no caller of the port passes `mask`
                     self.p[4][at] |= 1 << (i & 7);
                     wr32(&mut self.p[4], 8, 0);
                 }
@@ -227,16 +233,20 @@ fn the_emulated_original_agrees_on_every_row() {
                     let off = 4 * i64::from(good) - 0x18;
                     if off >= 0 {
                         let v = rd32(&self.p[5], off as usize);
+                        // port: none: +off -- no caller of the port passes `tally`
                         wr32(&mut self.p[5], off as usize, v.wrapping_add(1));
                     }
                 }
                 fn out_rare(&mut self, v: i32) {
+                    // port: SimGather::out_rare: +0x0
                     wr32(&mut self.p[0], 0, v);
                 }
                 fn out_flag(&mut self, v: i32) {
+                    // port: SimGather::out_flag: +0x0
                     wr32(&mut self.p[1], 0, v);
                 }
                 fn out_good(&mut self, v: i32) {
+                    // port: SimGather::out_good: +0x0
                     self.p[2][0..2].copy_from_slice(&(v as i16).to_le_bytes());
                 }
             }

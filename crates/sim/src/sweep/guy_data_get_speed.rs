@@ -48,6 +48,8 @@ fn the_emulated_original_agrees_on_every_row() {
                 let next = rd(&p[3], 4);
                 let order = rd(&p[4], 8);
                 let byte = p[4][0xc];
+                // port: none: +0xd4 +0xcc +0xd0 -- the engine's list cursor, which the port indexes
+                // instead of keeping
                 wr(&mut p[1], 0xd4, next);
                 wr(&mut p[1], 0xcc, order);
                 p[1][0xd0] = byte;

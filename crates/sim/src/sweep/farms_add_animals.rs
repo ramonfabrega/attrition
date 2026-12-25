@@ -87,6 +87,8 @@ fn the_emulated_original_agrees_on_every_row() {
                     for _ in 0..3 {
                         self.log.push(format!("s3:p{}+0x0", 7 + self.a[3] as usize));
                     }
+                    // port: Sim::spawn_pasture_animal: +0x150 +0x152 +0x154 -- `farm_animal`, the
+                    // build and the slot
                     self.p[10][0x150..0x152].copy_from_slice(&(s.index as u16).to_le_bytes());
                     self.p[10][0x152..0x154].copy_from_slice(&(s.player as u16).to_le_bytes());
                     self.p[10][0x154] = s.slot;
