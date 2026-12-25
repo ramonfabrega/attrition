@@ -265,26 +265,18 @@ fn every_building_lays_the_original_s_garrison_cells() {
             told(format!("{name}, {who}"), garrison_cells(&d), want);
         }
     }
-    let other = d.app.world.runner.sim().buildings[city].pos;
     let sim = d.app.world.runner.sim_mut_for_a_test();
     sim.buildings[city].ty = village;
     sim.buildings[city].garrison.clear();
-    // Another city: as the capital, but for whom it holds.
-    let spot = sim::Pos::new(other.x, other.y + 4_000);
-    let mut s = sim.setup();
-    let other = s.init_build(0, village.unwrap(), spot, false);
-    s.activate(other, false, true);
-    let id = |d: &Driver, b: usize| ObjId {
-        who: 0,
-        o: d.app.world.runner.sim().buildings[b].index,
-    };
+    // The building's own adds, another that holds somebody selected or not.
+    let other = another_city(&mut d, city);
     for k in [1, 4] {
         let sim = d.app.world.runner.sim_mut_for_a_test();
         sim.buildings[other].garrison = units[k].into_iter().collect();
-        for (held, want) in [(vec![city], vec![]), (vec![city, other], vec![EJECT])] {
-            let sel: Vec<_> = held.iter().map(|&b| id(&d, b)).collect();
-            let got = own_garrison_cells(&d, city, &sel);
-            let row = format!("city, {} in another, {} held", INSIDES[k].0, held.len());
+        let holds = d.app.world.runner.sim().squads_inside(other) != 0;
+        for (selected, want) in [(false, vec![]), (true, vec![EJECT])] {
+            let got = own_garrison_cells(&d, city, selected && holds);
+            let row = format!("city, {} in another, selected {selected}", INSIDES[k].0);
             told(row, got, want);
         }
     }
@@ -292,11 +284,167 @@ fn every_building_lays_the_original_s_garrison_cells() {
     assert!(wrong.is_empty(), "{} of {rows}: {wrong:#?}", wrong.len());
 }
 
-/// The garrison cells building `b` itself adds under the selection `sel`
-/// (`BuildOut::make_options` on one member), before the group's merge.
-fn own_garrison_cells(d: &Driver, b: usize, sel: &[ObjId]) -> Vec<(i32, i32, i32)> {
-    let _ = (d, b, sel);
-    vec![]
+/// **Two buildings selected lay what both lay** (item 5650, §131.1): the
+/// 91 rows of `eject_cells.py --group`
+/// (`~/ron-data/eject-cells/run1164-group.tsv`), the panel's own cells. A
+/// pair lays the eject button where either holds somebody, at the first's
+/// cell, and Back to Work where each of the two would alone.
+#[test]
+fn two_buildings_lay_the_garrison_cells_both_lay() {
+    const TOWER: i32 = 0x1b7;
+    const AIRBASE: i32 = 0x1bf;
+    const MARKET: i32 = 0x1b4;
+    const CITY: i32 = 0;
+    let market = (31, 3, 0);
+    // The pair, the eject cell, and whether both could lay Back to Work.
+    let pairs = [
+        (CITY, CITY, Some(EJECT), true),
+        (CITY, TOWER, Some(EJECT), true),
+        (TOWER, CITY, Some(EJECT), true),
+        (TOWER, TOWER, Some(EJECT), true),
+        (0x1bb, 0x1ab, Some(EJECT), false),
+        (0x1a1, 0x1a1, Some(EJECT), false),
+        (0x1a1, TOWER, Some(EJECT), false),
+        (MARKET, MARKET, Some(market), false),
+        (MARKET, TOWER, Some(market), false),
+        (TOWER, MARKET, Some(EJECT), false),
+        (TOWER, AIRBASE, None, false),
+        (AIRBASE, TOWER, None, false),
+        (0x208, TOWER, None, false),
+    ];
+    let Some(mut d) = Driver::game() else {
+        return;
+    };
+    d.tick(0);
+    let first = a_city(&d);
+    let second = another_city(&mut d, first);
+    let village = d.app.world.runner.sim().buildings[first].ty;
+    let [c1, c2] = [0; 2].map(|_| a_unit(&mut d, 0x32));
+    let [s1, s2] = [0; 2].map(|_| a_unit(&mut d, 0x84));
+    let insides = [
+        (None, None),
+        (Some(c1), None),
+        (None, Some(c2)),
+        (Some(s1), None),
+        (None, Some(s2)),
+        (Some(c1), Some(c2)),
+        (Some(s1), Some(c2)),
+    ];
+    select_building(&mut d, first);
+    let o = d.app.world.runner.sim().buildings[second].index;
+    d.app.input.selection.push(ObjId { who: 0, o });
+    let (mut rows, mut wrong) = (0, Vec::new());
+    for (one, two, eject, work) in pairs {
+        for (x, y) in insides {
+            let sim = d.app.world.runner.sim_mut_for_a_test();
+            for (b, ti, unit) in [(first, one, x), (second, two, y)] {
+                let ty = usize::try_from(ti - rondata::load::BASE_BUILDTYPES).ok();
+                sim.buildings[b].ty = ty.or(village);
+                sim.buildings[b].garrison = unit.into_iter().collect();
+            }
+            let mut want = Vec::new();
+            if work && (x, y) == (Some(c1), Some(c2)) {
+                want.push(WORK);
+            }
+            want.extend(eject.filter(|_| x.is_some() || y.is_some()));
+            let got = garrison_cells(&d);
+            rows += 1;
+            if got != want {
+                wrong.push(format!(
+                    "{one:#x} {x:?}, {two:#x} {y:?}: {got:?}, not {want:?}"
+                ));
+            }
+        }
+    }
+    assert_eq!(rows, 91, "the instrument's rows");
+    assert!(wrong.is_empty(), "{} of {rows}: {wrong:#?}", wrong.len());
+}
+
+/// **The garrison's cells pressed send the order of every building
+/// selected** (item 5650, §131.2): the `group` and `eject_all`, and what it
+/// empties. A Tower's, a Market's, and two buildings' at once.
+#[test]
+fn the_garrison_cells_pressed_empty_every_building_selected() {
+    // The types, the option pressed, and the squads left inside of a
+    // Citizen in each building and a Hoplite in the first.
+    let cases: [(&[i32], i32, i32); 5] = [
+        (&[0x1b7], 30, 1),
+        (&[0x1b7], 31, 0),
+        (&[0x1b4], 31, 0),
+        (&[0x1b7, 0x1b7], 30, 1),
+        (&[0x1b7, 0x1b7], 31, 0),
+    ];
+    for (types, option, left) in cases {
+        let Some(mut d) = Driver::game() else {
+            return;
+        };
+        d.tick(0);
+        let at = d.app.world.runner.sim().buildings[a_city(&d)].pos;
+        let mut held = Vec::new();
+        for (k, ti) in types.iter().enumerate() {
+            let spot = sim::Pos::new(at.x + 2_000 * k as i32, at.y + 4_000);
+            let ty = (ti - rondata::load::BASE_BUILDTYPES) as usize;
+            let mut s = d.app.world.runner.sim_mut_for_a_test().setup();
+            let b = s.init_build(0, ty, spot, false);
+            s.activate(b, false, true);
+            held.push(b);
+        }
+        for (k, &b) in held.iter().enumerate() {
+            for ti in [0x84, 0x32].into_iter().skip(k) {
+                let u = a_unit(&mut d, ti);
+                d.app.world.runner.sim_mut_for_a_test().go_inside(u, b);
+            }
+        }
+        let inside = |d: &Driver| -> i32 {
+            let sim = d.app.world.runner.sim();
+            held.iter().map(|&b| sim.squads_inside(b)).sum()
+        };
+        assert_eq!(
+            inside(&d),
+            types.len() as i32 + 1,
+            "{types:x?}: the garrison"
+        );
+        let objects: Vec<_> = held
+            .iter()
+            .map(|&b| d.app.world.runner.sim().buildings[b].index)
+            .collect();
+        select_building(&mut d, held[0]);
+        d.app.input.selection = objects.iter().map(|&o| ObjId { who: 0, o }).collect();
+        let sent = d.app.minted.len();
+        let (x, y) = cell(&d, option);
+        d.click(MouseButton::Left, x, y);
+        let want = vec![
+            Command::Group { who: 0, objects },
+            Command::EjectAll {
+                back_to_work: i32::from(option == 30),
+                who: -1,
+                eject_o: -1,
+                eject_who: -1,
+            },
+        ];
+        let got = d.app.minted.get(sent).map(|o| o.2.clone());
+        assert_eq!(got, Some(want), "{types:x?}, option {option}");
+        frames(&mut d, 6);
+        assert_eq!(inside(&d), left, "{types:x?}, option {option}: left");
+    }
+}
+
+/// Another finished city of slot 0's, south of its first.
+fn another_city(d: &mut Driver, first: usize) -> usize {
+    let sim = d.app.world.runner.sim_mut_for_a_test();
+    let (at, ty) = (sim.buildings[first].pos, sim.buildings[first].ty);
+    let mut s = sim.setup();
+    let b = s.init_build(0, ty.unwrap(), sim::Pos::new(at.x, at.y + 4_000), false);
+    s.activate(b, false, true);
+    b
+}
+
+/// The garrison cells building `b` itself adds, where another of the
+/// selection holds somebody (`held`) or none does.
+fn own_garrison_cells(d: &Driver, b: usize, held: bool) -> Vec<(i32, i32, i32)> {
+    let adds = frame::slots::garrison(d.app.world.runner.sim(), b, held);
+    let cell = |s: &frame::slots::Slot| (s.option, s.grid.0, s.grid.1);
+    adds.iter().map(cell).collect()
 }
 
 /// **Back to Work sends the Citizens out to what they did, and them alone**

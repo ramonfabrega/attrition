@@ -220,7 +220,8 @@ fn sales(sim: &sim::Sim, roster: &Roster, who: sim::Player) -> Vec<Slot> {
 /// **The slots of `sel` for player `who`** on `sim`'s state: the city arm
 /// of `make_options` for one of `who`'s finished city centres selected
 /// alone, placed on the grid, or the Library's window
-/// ([`super::library::window`], item 4934); empty for any other building.
+/// ([`super::library::window`], item 4934); any other building's garrison
+/// cells alone ([`garrison`], item 5650), and a group of buildings'.
 ///
 /// Its predicates, as the export reads them, and where ours stand in:
 /// - the building: `SelectGroup::make_options` asks the group's member and
@@ -249,6 +250,10 @@ pub fn selected(
 ) -> Vec<Slot> {
     // Item 4908: a group's cells, `SelectGroup::make_options@00716320`.
     if sel.len() > 1 {
+        let buildings = building_group(sim, who, sel);
+        if !buildings.is_empty() {
+            return place(&buildings, art.cells);
+        }
         return place(&group_arm(sim, art, who, sel), art.cells);
     }
     let [id] = sel else {
@@ -290,7 +295,8 @@ pub fn selected(
     // Item 4928: the Market's arm, its trains and its rally point.
     let market = is(MARKET);
     if !village && !library && !market {
-        return Vec::new();
+        // Item 5650: of any other building's bar, the garrison's cells alone.
+        return place(&garrison(sim, gi, false), art.cells);
     }
     // The gather block (the export's lines 793 to 899) stands outside the
     // `is_active` block (139 to 792), and the research loop and upgrades
@@ -330,16 +336,8 @@ pub fn selected(
                 },
             ),
     );
-    // Item 5564: the garrison's way out (the export's line 854), a city's
-    // with somebody inside it, and item 5577's Back to Work ahead of it
-    // (line 852). The block is any building's but a Market's and a hangar's
-    // (`docs/CLIENT_INPUT.md` §131.1); the bar lays no Tower's or Fort's yet.
-    if village && sim.squads_inside(gi) != 0 {
-        if sim.lays_back_to_work(gi) {
-            adds.push(Slot::typeless(crate::input::OPTION_BACK_TO_WORK, (1, 3)));
-        }
-        adds.push(Slot::typeless(crate::input::OPTION_EJECT_ALL, (2, 3)));
-    }
+    // Items 5564 and 5577: the garrison's way out, and Back to Work.
+    adds.extend(garrison(sim, gi, false));
     if village || market {
         adds.extend(rally(sim, ti, market, is(MISSILESILO)));
     }
@@ -379,6 +377,62 @@ pub fn selected(
         }
     }
     place(&adds, art.cells)
+}
+
+/// **What building `gi` adds for its garrison** (items 5564, 5577 and
+/// 5650, `docs/CLIENT_INPUT.md` §131.1), `BuildOut::make_options@00629ed0`
+/// run on 79 cases: with somebody inside it, or inside another building of
+/// the selection (`held`, `COUNT_GARRISON`), `OPTION_EJECT_ALL` at (2, 3),
+/// a Market's at (3, 0), an Airbase's and a Missile Silo's not at all; and
+/// ahead of it `OPTION_BACK_TO_WORK` at (1, 3) by the building's own type
+/// and garrison alone ([`sim::Sim::lays_back_to_work`]).
+pub(crate) fn garrison(sim: &sim::Sim, gi: usize, held: bool) -> Vec<Slot> {
+    use crate::input::{AIRPORT, OPTION_BACK_TO_WORK, OPTION_EJECT_ALL};
+    let types = &sim.tables.build_types;
+    let tree_of = |ti: i32| types.get(usize::try_from(ti - BASE_BUILDTYPES).ok()?)?.tree;
+    let bt = sim.buildings[gi].ty.and_then(|t| types.get(t)?.tree);
+    let is = |x: i32| {
+        bt.zip(tree_of(x))
+            .is_some_and(|(b, x)| sim.tables.tech_tree.is(b, x, false))
+    };
+    if !held && sim.squads_inside(gi) == 0 || is(AIRPORT) || is(MISSILESILO) {
+        return Vec::new();
+    }
+    if is(MARKET) {
+        return vec![Slot::typeless(OPTION_EJECT_ALL, (3, 0))];
+    }
+    let work = sim
+        .lays_back_to_work(gi)
+        .then(|| Slot::typeless(OPTION_BACK_TO_WORK, (1, 3)));
+    work.into_iter()
+        .chain([Slot::typeless(OPTION_EJECT_ALL, (2, 3))])
+        .collect()
+}
+
+/// **A group of buildings' garrison cells** (item 5650,
+/// `docs/CLIENT_INPUT.md` §131.1), `SelectGroup::make_options@00716320`
+/// run on 91 pairs: each member adds its own ([`garrison`]), the first
+/// add's cell is kept, and `Options::purge@0072bfd0` drops an option that
+/// fewer members added than the group holds. Empty for units, and where a
+/// member is another player's. The rest of a group's bar is not built.
+fn building_group(sim: &sim::Sim, who: sim::Player, sel: &[sim::observe::ObjId]) -> Vec<Slot> {
+    let find = |id: &sim::observe::ObjId| {
+        let is = |b: &sim::Building| b.owner == id.who && b.index == id.o && b.alive;
+        sim.buildings.iter().position(is).filter(|_| id.who == who)
+    };
+    let Some(members) = sel.iter().map(find).collect::<Option<Vec<_>>>() else {
+        return Vec::new();
+    };
+    let held = members.iter().any(|&b| sim.squads_inside(b) != 0);
+    let adds: Vec<Vec<Slot>> = members.iter().map(|&b| garrison(sim, b, held)).collect();
+    let Some(first) = adds.first() else {
+        return Vec::new();
+    };
+    let everyone = |s: &&Slot| {
+        let lays = |m: &Vec<Slot>| m.iter().any(|o| o.option == s.option);
+        adds.iter().all(lays)
+    };
+    first.iter().filter(everyone).copied().collect()
 }
 
 /// `LIBRARY`: with `MARKET`, the types whose `disband` button shows.
@@ -635,8 +689,8 @@ const SPY: usize = 0x3a;
 /// where both are greyed (`disable` becomes 0 when either is, else the
 /// two or'd). So the group's cells are the union of its members', placed
 /// as one list. Empty where a member is another player's (the original
-/// returns for a foreign group of more than one) or a building (a building
-/// group's arm, `Options::purge`, is not built).
+/// returns for a foreign group of more than one) or a building
+/// ([`building_group`]'s).
 pub fn group_arm(
     sim: &sim::Sim,
     art: &SlotArt,
