@@ -15334,8 +15334,8 @@ Ours skips those packages (`rondata/src/input.rs`, `Command::SpeedUp`), so it go
   and the original neither (§144.1, §129.1).~~ Neither side processes them (§144.3).
 - The pause key over a decided live game: the original's `issue_toggle_pause@00956b40` enters a package no turn takes, so its bit
   stands (read); ours' `Event::Pause` turns the bit at once (5656a). Over a playback both turn it at once.
-- `CommandPackage::add_command@0094bae0` runs `process_turn` itself under `semaphore[1] & 8`: a second way to a package that asks
-  no decided bit. No writer of that bit was found in the export (a grep); run1164's packet has it clear or not, unread.
+- `CommandPackage::add_command@0094bae0` runs `process_turn` itself under `semaphore[1] & 8`, asking no decided bit. That is the
+  editor's bit, clear on run1164's packet (`0x10a`), and no game of ours is the editor's.
 - The line the original writes when the watcher's speed moves (`TurnControl::speed_set@009567d0`): ours shows none.
 - The seat keys F1 to F8 under a playback, and which the shipped map leaves unbound (5637a).
 - The seat a select group switches (A-16), and `ReplayWin`, which `Game::run` opens under the bit and which draws `playback_speed`: read, not built.
