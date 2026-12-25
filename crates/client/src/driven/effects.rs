@@ -1080,12 +1080,12 @@ fn a_trade_whose_named_far_end_is_closed_is_no_order() {
     assert_eq!(got, [vec![], vec![TRADE_ROUTE]]);
 }
 
-/// **What an inserted order was laid over is laid again behind it** (item
-/// 5516): `Group::finish_insert@0070e620`'s cases `0xf` and `0x17` hand a
-/// route and a ground attack back to `action_trade` and
-/// `action_attack_ground` at `QUEUE_LAST`.
+/// **A ground attack an order is inserted over is laid again behind it, and a
+/// route is lost** (items 5516, 5663): `Group::finish_insert@0070e620`'s case
+/// `0x17` hands the attack back to `action_attack_ground` at `QUEUE_LAST`;
+/// `copy_order@0072f900` has no case for a route, whose copy is null.
 #[test]
-fn a_move_inserted_leaves_the_route_and_the_ground_attack_behind_it() {
+fn a_move_inserted_leaves_the_ground_attack_behind_it_and_loses_the_route() {
     let Some(mut s) = stage() else {
         return;
     };
@@ -1104,14 +1104,8 @@ fn a_move_inserted_leaves_the_route_and_the_ground_attack_behind_it() {
         let last = built.sim.units[u].orders.back().map(|o| o.body);
         (s.orders(&built.sim, unit), last)
     };
-    let (kinds, last) = behind("caravan", "trade");
-    assert_eq!(kinds, [MOVE_TO, TRADE_ROUTE]);
-    let city = s.built.sim.building_by_o(0, s.own["city"]).expect("staged");
-    let home = match last {
-        Some(sim::orders::Body::Trade(t)) => Some(t.home),
-        _ => None,
-    };
-    assert_eq!(home, s.built.sim.buildings[city].city, "its own home");
+    let (kinds, _) = behind("caravan", "trade");
+    assert_eq!(kinds, [MOVE_TO]);
     let (kinds, last) = behind("catapult", "attack_ground, a Catapult");
     assert_eq!(kinds, [MOVE_TO, ATTACK_GROUND]);
     let at = match last {

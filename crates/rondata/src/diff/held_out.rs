@@ -21586,6 +21586,24 @@ pub(crate) mod tests {
         window_agrees(forty_first, 5, "run2966/map-22", 22555, 22612);
     }
 
+    /// **Row 2050's Caravan loses the route a route is inserted over** (item
+    /// 5663, `docs/RECGAME.md` §265): on 11,209 slot 0's `0/16` holds its
+    /// walk and one `TRADE_ROUTE`, where ours held the copy behind them. Every
+    /// line of run2981's ranges, 11,207 to 11,459.
+    #[test]
+    fn row_2050_s_caravan_loses_the_route_inserted_over_on_run2981_s_ranges() {
+        let forty_second = &super::super::held_forty_second::FORTY_SECOND;
+        window_agrees(forty_second, 2, "run2981/map-21", 11207, 11459);
+    }
+
+    /// **Row 2051's Caravan does the same** (item 5663): slot 0's `0/16` on
+    /// 11,174. Every line of run2980's ranges, 11,172 to 11,424.
+    #[test]
+    fn row_2051_s_caravan_loses_the_route_inserted_over_on_run2980_s_ranges() {
+        let forty_second = &super::super::held_forty_second::FORTY_SECOND;
+        window_agrees(forty_second, 3, "run2980/map-18", 11172, 11424);
+    }
+
     /// **Row 2046's Statue of Liberty does the same** (item 5633): on tick
     /// 4,417 who 6 gains the Advanced Fighter and the Stealth Bomber, the
     /// Airbase's half of the arm's domain test. Every line
@@ -25963,6 +25981,7 @@ pub(crate) const SPENT: &[&Battery] = &[
     &super::held_thirty_ninth::THIRTY_NINTH,
     &super::held_fortieth::FORTIETH,
     &super::held_forty_first::FORTY_FIRST,
+    &super::held_forty_second::FORTY_SECOND,
 ];
 
 /// **The batteries whole as found** (the pass of 2026-12-06, DECISIONS 176

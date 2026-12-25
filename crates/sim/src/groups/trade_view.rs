@@ -14,8 +14,8 @@
 //!
 //! [`SimTrade`] is the view over this crate's simulation, and
 //! [`crate::Sim::group_action_trade`] the entry (item 5499,
-//! `docs/CLIENT_INPUT.md` §110.5), which `finish_insert` calls too for a
-//! route behind an inserted order (item 5516).
+//! `docs/CLIENT_INPUT.md` §110.5). `finish_insert`'s own call of it is dead:
+//! a route's copy is null (item 5663).
 
 pub use crate::groups::garrison_view::{GarrisonHead, garrison_head};
 
