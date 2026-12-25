@@ -98,7 +98,7 @@ impl Sim {
     ///   1)` (Paoli) takes 10 whatever the nation. The Sniper's 60 is 30 for
     ///   Spain: row 111's Spanish Elite Special Forces `1/1` shoots `0/36`
     ///   on frame 3414 with its clock at 30.
-    pub(crate) fn cast_job_time(&self, u: usize, spell: i32) -> i16 {
+    pub fn cast_job_time(&self, u: usize, spell: i32) -> i16 {
         use orders::spell;
         let t = self.spell_job_time(spell);
         let exactly = |x: tech::TypeId| {

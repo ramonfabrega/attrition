@@ -732,6 +732,8 @@ pub struct SlotArt {
     /// Item 4911: per craft record (`craftrules.xml`, rows `0x275..`), its
     /// `GRID_X` and its picture.
     crafts: Vec<(i32, Option<PageCell>)>,
+    /// Their names, in the same order (item 5643).
+    craft_names: Vec<String>,
     /// `IFACEBUTTONDATA`'s `tex` rectangle (the cell (0, 0) of every page):
     /// left, top, width, height.
     base: Crop,
@@ -901,10 +903,14 @@ impl SlotArt {
             .iter()
             .map(|r| (grid_of(r), rules_pic(r)))
             .collect();
-        let crafts = records(&read("craftrules.xml")?, "CRAFT")
+        let craft_text = read("craftrules.xml")?;
+        let craft_records = records(&craft_text, "CRAFT");
+        let crafts = craft_records
             .iter()
             .map(|r| (grid_of(r).0, rules_pic(r)))
             .collect();
+        let name = |r| tag_text(r, "NAME").unwrap_or_default().to_string();
+        let craft_names = craft_records.iter().map(|r| name(r)).collect();
         let iface = read("interface.xml")?;
         let class = iface
             .split("<IFACEBUTTONCLASS>")
@@ -968,6 +974,7 @@ impl SlotArt {
             unit_faces,
             techs,
             crafts,
+            craft_names,
             base,
             building_base,
             unit_base,
@@ -1051,6 +1058,12 @@ impl SlotArt {
     pub fn craft_column(&self, ty: i32) -> Option<i32> {
         let i = usize::try_from(ty - sim::ids::spell::FIRST).ok()?;
         self.crafts.get(i).map(|c| c.0).filter(|&x| x >= 0)
+    }
+
+    /// A craft's name, by its `TypeIndex` (item 5643).
+    pub fn craft_name(&self, ty: i32) -> Option<&str> {
+        let i = usize::try_from(ty - sim::ids::spell::FIRST).ok()?;
+        self.craft_names.get(i).map(String::as_str)
     }
 
     /// **A slot's picture**: its page, and the crop on it, moved by
