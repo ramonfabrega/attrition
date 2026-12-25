@@ -2656,6 +2656,51 @@ mod tests {
         }
     }
 
+    /// **The purse's two cheats through the stream** (item 5664,
+    /// `docs/RECGAME.md` §266), on the purse the original's own handlers were
+    /// run on (`tools/recomp/cheat_purse.py`): the increase adds 1,000 to each
+    /// of the six, a good the leader has not got with the rest, no floor under
+    /// it and no cap over; the zero writes the six to 0. The leader is the one
+    /// the order names, not the issuer. Neither raises the ledger's `dirty`,
+    /// and `score` and `score_economy` follow at the next score, not before.
+    #[test]
+    fn the_purse_s_two_cheats_write_the_six_buckets() {
+        use Command as C;
+        let mut sim = sim::Sim::new(sim::Tuning::RON, sim::World::new(8, 8), 3);
+        for (k, n) in sim.cities.nation.iter_mut().enumerate() {
+            n.human = k == 0;
+        }
+        let poked = [-5, 0, 7, 999, 98_999, 2_000_000];
+        for l in &mut sim.economy.ledgers {
+            l.bucket = poked;
+            l.dirty = false;
+        }
+        let mut have = [true; 6];
+        have[3] = false;
+        sim.economy.holdings[1].available = have;
+        let mut built = bare_built(sim);
+        let mut stream = Stream::pump_empty();
+        let mut send = |frame: i32, cmd: C, built: &mut Built| {
+            stream.push(&(frame, 0, vec![cmd]));
+            let skipped = stream.apply(frame, built).skipped;
+            assert!(skipped.is_empty(), "{skipped:?}");
+        };
+        let words = |b: &Built| {
+            let s = &b.sim.leaders.score[1];
+            (s.score, s.economy)
+        };
+        let was = words(&built);
+        send(1, C::CheatIncreaseBuckets { who: 1 }, &mut built);
+        let up = [995, 1_000, 1_007, 1_999, 99_999, 2_001_000];
+        assert_eq!(built.sim.economy.ledgers[1].bucket, up);
+        assert_eq!(built.sim.economy.ledgers[0].bucket, poked, "the issuer's");
+        assert_eq!(words(&built), was, "the score waits for its frame");
+        send(2, C::CheatZeroBuckets { who: 1 }, &mut built);
+        assert_eq!(built.sim.economy.ledgers[1].bucket, [0; 6]);
+        assert_eq!(built.sim.economy.ledgers[0].bucket, poked, "the issuer's");
+        assert!(!built.sim.economy.ledgers[1].dirty);
+    }
+
     /// **The census, against the disk** (item 4249): every recording the
     /// corpus reads decodes whole, and its input commands by kind are
     /// [`KINDS_ON_DISK`]. Install-gated, and loud when the corpus is absent.
