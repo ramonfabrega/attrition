@@ -1808,10 +1808,9 @@ the same two fixes. `row_100_s_jet_fighter_walks_its_air_patrol_order_on_run1721
 and `row_100_s_jet_fighter_turns_through_set_angle_at_its_airbase_on_run1721_s_ranges`
 hold every units range on 2743, and every units and guys range on 2744.
 
-*Not established*: an order that `OrdersMemManager::get_obj` recycles keeps
-the capacity its last use grew to (`clear` does not shrink it), and this crate
-does not carry the pool, so the size walked is a fresh object's (a `SEAM` at
-`patrol_array_size`). No range on disk has shown a recycled patrol yet.
+~~*Not established*: an order that `OrdersMemManager::get_obj` recycles keeps
+the capacity its last use grew to, and this crate does not carry the pool.~~
+Built by item 5574 (`docs/RECGAME.md` §228.3), diff-backed on a ground patrol.
 
 **A strafe walks six ranges** (item 4491, diff-backed on row 100, run1721). On
 2758 row 100's units line parted on range 2907, record 91: on tick 2757 the

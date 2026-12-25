@@ -114,7 +114,13 @@ fn sample(sim: &Sim) -> Sample {
                     (i64::from(g.at.x) * 65_536 + i64::from(g.at.y)) * 4 + i64::from(g.attack_unit)
                 }
                 orders::Body::Patrol(p) => {
-                    (p.id * 4 + p.waypoint as i64) * 65_536 + p.leader as i64 + p.form_id as i64
+                    let head = (p.id * 4 + p.waypoint as i64) * 65_536
+                        + p.leader as i64
+                        + p.form_id as i64;
+                    p.live().iter().skip(2).fold(head, |h, q| {
+                        h.wrapping_mul(31)
+                            .wrapping_add(i64::from(q.x) * 65_536 + i64::from(q.y))
+                    })
                 }
                 orders::Body::Strafe(sf) => {
                     (sf.home.map_or(-1, crate::combat::Obj::digest) * 4

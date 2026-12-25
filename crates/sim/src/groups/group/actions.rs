@@ -113,19 +113,17 @@ impl Sim {
     /// action-flagged orders, copied aside ahead of a halt. An attack copy
     /// carries its own `(ox, whom, uid)` and mandatory byte, which
     /// `finish_insert`'s case 10 re-issues (item 5042). A route's copy is
-    /// null (`copy_order@0072f900`, item 5663).
-    pub(crate) fn group_set_up_insert(&self, g: &Group) -> Insert {
-        let leader = self.group_find_leader(g);
-        let saved = leader
-            .map(|l| {
-                self.units[l]
-                    .orders
-                    .iter()
-                    .filter(|o| o.has(flag::ACTION))
-                    .map(super::state::copy_order)
-                    .collect()
-            })
-            .unwrap_or_default();
+    /// null (`copy_order@0072f900`, item 5663). The original copies from the
+    /// last order to the first, which is the order the pool is asked in.
+    pub(crate) fn group_set_up_insert(&mut self, g: &Group) -> Insert {
+        let mut saved = Vec::new();
+        if let Some(l) = self.group_find_leader(g) {
+            let orders = self.units[l].orders.iter().rev();
+            for o in orders.filter(|o| o.has(flag::ACTION)) {
+                saved.push(super::state::copy_order(o, &mut self.orders.patrols));
+            }
+        }
+        saved.reverse();
         Insert { saved }
     }
 
@@ -1812,10 +1810,14 @@ impl Sim {
     /// A plane leader or any plane member hands the whole call to
     /// `action_air_patrol` ([`Self::group_action_air_patrol`]).
     ///
-    /// SEAMS, none of which a player's command on land units reaches: the `QUEUE_LAST` arm reads
-    /// [`Self::group_loc_to`] and appends the click to each member's
-    /// existing patrol (`update_patrol_order`) instead of issuing one —
-    /// here it issues; a member off the map with type flag `0x20` gets a
+    /// **Under shift the leader is asked first** (`:85`-`:95`, `:152`; item
+    /// 5574, `docs/RECGAME.md` §228). Where it holds a patrol, a member
+    /// that holds one too has the click appended to it as clicked, and one
+    /// that does not takes a new patrol; where the leader holds none, every
+    /// member takes a new one, one already patrolling too. A new one goes
+    /// from [`Self::group_loc_to`], last in the queue.
+    ///
+    /// SEAMS, none of which a player's command on land units reaches: a member off the map with type flag `0x20` gets a
     /// plain move; the scenario's `ignore_orders` filter; a buildings
     /// group. `UnitData::is_busy@0060a370` is [`Self::is_busy`]: a head pack
     /// or unpack, never another cast — and a lone member's alone, since a
@@ -1854,6 +1856,7 @@ impl Sim {
         let Some(from) = from else {
             return;
         };
+        let appends = queue == QueuePos::Last && self.update_patrol_order(leader, None).is_some();
         let id = group_move_id(self.group_id(g), self.frame, self.group_order_num(g));
         for (i, &m) in g.list.iter().enumerate() {
             if !self.group_member_orderable(m) {
@@ -1861,6 +1864,13 @@ impl Sim {
             }
             let busy = self.is_busy(m);
             if busy {
+                continue;
+            }
+            if appends
+                && let Some(at) = self.update_patrol_order(m, None)
+                && let Body::Patrol(p) = &mut self.units[m].orders[at].body
+            {
+                p.push(to);
                 continue;
             }
             self.add_patrol_order(m, (from, to), id, i, leader, queue);
@@ -1890,20 +1900,15 @@ impl Sim {
     /// written back: the group's own, or 0 where the move split again and
     /// cleared the copy. run2884's 7,901 and run2885's 6,701.
     ///
-    /// SEAMS: a plane already on an `AIR_PATROL` under `QUEUE_LAST` appends the point to
-    /// its arrays (see [`crate::orders::PATROL_POINTS`]), here it is given
-    /// a new patrol (no package of a scored file sends one: item 5559's 70
-    /// are `QUEUE_NEW`); the empty-tank feedback is the interface's alone; the
+    /// **Under shift a plane whose current order is an `AIR_PATROL` has the
+    /// point appended to it** (`:203`, item 5574): the plane's own head is
+    /// asked, not the leader's list; the point is stored relative to a home
+    /// that is an open Carrier, and the action bit is set.
+    ///
+    /// SEAMS: the empty-tank feedback is the interface's alone; the
     /// scenario's `ignore_orders` filter.
     pub fn group_action_air_patrol(&mut self, g: &Group, to: Pos, queue: QueuePos) {
-        let part = || Group {
-            scratch: Some(Scratch {
-                id: self.group_id(g),
-                facing: self.group_facing(g),
-            }),
-            ..Group::stack(g.who)
-        };
-        let (mut planes, mut rest) = (part(), part());
+        let (mut planes, mut rest) = (self.split_half(g), self.split_half(g));
         for &m in &g.list {
             if self.units[m].open() {
                 let to = if self.is_plane(m) {
@@ -1916,8 +1921,7 @@ impl Sim {
         }
         if !rest.list.is_empty() {
             self.group_action_air_patrol(&planes, to, queue);
-            let cleared = self.group_is_on_map(&rest) && self.split_move_group(&rest, to).is_some();
-            let facing = !cleared && self.group_facing(&rest);
+            let facing = !self.move_clears(&rest, to) && self.group_facing(&rest);
             let kind = MoveKind::MoveTo;
             self.group_action_move_to(&rest, to, queue, false, Angle(0), kind, false);
             if let Some(st) = self.gstate_mut(g) {
@@ -1934,6 +1938,22 @@ impl Sim {
             if busy || self.profile(Obj::Unit(m)).has(crate::combat::mask::MISSILE) {
                 continue;
             }
+            if queue == QueuePos::Last
+                && let Some(Body::AirPatrol(p)) = self.current_order(m).map(|o| o.body)
+            {
+                let deck = p.home.and_then(Obj::unit).map(|c| &self.units[c]);
+                let from = match deck {
+                    Some(c) if c.open() => Pos::new(to.x - c.pos.x, to.y - c.pos.y),
+                    _ => to,
+                };
+                if let Some(o) = self.units[m].orders.front_mut()
+                    && let Body::AirPatrol(p) = &mut o.body
+                {
+                    p.push(from);
+                    o.flags |= flag::ACTION;
+                }
+                continue;
+            }
             let home = match self.current_air(m) {
                 Some(a) => a.home,
                 None => self.host_of(m),
@@ -1942,6 +1962,26 @@ impl Sim {
                 self.add_air_patrol_order(m, to, home, true);
             }
         }
+    }
+
+    /// An empty group on the stack that carries `g`'s `id` and `facing`: one
+    /// half of the splits of [`Self::group_action_air_patrol`] and
+    /// [`Self::group_action_flight`], and of no other. A siege attack's and
+    /// a guard's stack groups carry an `id` of -1.
+    fn split_half(&self, g: &Group) -> Group {
+        Group {
+            scratch: Some(Scratch {
+                id: self.group_id(g),
+                facing: self.group_facing(g),
+            }),
+            ..Group::stack(g.who)
+        }
+    }
+
+    /// A move of the stack group `g` to `to` splits it again and clears the
+    /// copy, its `facing` with it (item 5559).
+    fn move_clears(&self, g: &Group, to: Pos) -> bool {
+        self.group_is_on_map(g) && self.split_move_group(g, to).is_some()
     }
 
     /// **`GroupData::is_in_air_range(o, whom)@0070b6b0`** (item 3911,
@@ -2170,13 +2210,10 @@ impl Sim {
     /// (`docs/ORDERS.md` §27): after a group `QUEUE_FIRST` has halted every
     /// member, each one that is on the map, not a plane and not a missile
     /// (`obj_masks & 0x8000000`) is given the saved patrol again at
-    /// `QUEUE_LAST` — its two points, its id, its leader and **its
+    /// `QUEUE_LAST` — its points, its id, its leader and **its
     /// `form_id`, the leader's** — and then the saved `waypoint` is
     /// written into the new order (`update_patrol_order(id)`). run184's
     /// squad carries `form_id 0` on all three patrols from its first leg.
-    ///
-    /// SEAM: the copy of points past the second; see
-    /// [`crate::orders::PatrolOrder`].
     pub(crate) fn group_redo_patrol_order(&mut self, g: &Group, p: crate::orders::PatrolOrder) {
         let mut v = crate::groups::redo_patrol_view::SimRedoPatrol::new(self, g, p);
         crate::groups::redo_patrol_view::redo_patrol_order_steps(&mut v);
@@ -2233,7 +2270,12 @@ impl Sim {
     /// **A strike on a mixed group splits first**: the planes are flown by
     /// this call on a group of their own, and the rest take
     /// `action_attack(o, whom, mandatory 1, QUEUE_NEW)` (item 3991,
-    /// `docs/GOLDEN.md` §184). **A flight home asks `can_carry` of each
+    /// `docs/GOLDEN.md` §184). Both halves carry the group's `id` and
+    /// `facing`, and the `facing` the walkers' call leaves is written back.
+    /// **The group's `form` goes to -1 behind the split** (`:180`): a strike
+    /// of planes alone and a flight home past its gates clear it, and a
+    /// strike with a walker in it keeps it (item 5574, `docs/RECGAME.md`
+    /// §228). **A flight home asks `can_carry` of each
     /// member**, which counts the base's homed planes in the air too.
     ///
     /// SEAMs, none reached by run223: the `NUCLEARMISSILE` arm, the missile arm of each gate, the empty-tank
@@ -2274,8 +2316,7 @@ impl Sim {
         // the rest to `action_attack(o, whom, 1, QUEUE_NEW, 0)` — or
         // `action_guard` on an ally's target — and returns.
         if kind == Flight::Strike {
-            let mut air = Group::stack(g.who);
-            let mut rest = Group::stack(g.who);
+            let (mut air, mut rest) = (self.split_half(g), self.split_half(g));
             for &u in &g.list {
                 // `:133`-`:136`, vslot `+8` (item 5431, A-12).
                 if !self.units[u].open() {
@@ -2290,6 +2331,7 @@ impl Sim {
             if !rest.list.is_empty() {
                 self.group_action_flight(&air, target, Flight::Strike);
                 let whom = self.owner_of(target);
+                let mut cleared = false;
                 if whom < crate::world::PLAYER_SLOTS && self.is_ally(g.who, whom) {
                     // SEAM: `action_guard` on an ally's building, which
                     // this crate's guard does not take.
@@ -2297,10 +2339,20 @@ impl Sim {
                         self.group_action_guard(&rest, t, QueuePos::New, false);
                     }
                 } else {
+                    // The attack marches on a city at zero health alone.
+                    cleared = matches!(target, Obj::Building(b) if self.capture_eligible(b))
+                        && self.move_clears(&rest, self.pos_of(target));
                     self.group_action_attack(&rest, target, true, QueuePos::New, 0);
+                }
+                let facing = !cleared && self.group_facing(&rest);
+                if let Some(st) = self.gstate_mut(g) {
+                    st.facing = facing;
                 }
                 return;
             }
+        }
+        if let Some(st) = self.gstate_mut(g) {
+            st.form = -1;
         }
         let point = self.pos_of(target);
         for &u in &g.list {

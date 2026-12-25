@@ -48,8 +48,22 @@ pub(crate) struct Insert {
 /// `72fcb0`, entries `0xf` and `0x11`), and the default answers null: a route
 /// an order is inserted over is lost, `finish_insert`'s own case `0xf`
 /// never reached (item 5663, `docs/RECGAME.md` §265).
-pub(super) fn copy_order(o: &Order) -> Option<Order> {
-    (!matches!(o.body, Body::Trade(_) | Body::AirPatrol(_))).then_some(*o)
+///
+/// The copy is an order of the pool's (`get_obj`), asked ahead of the switch:
+/// a patrol's copy has the room its order kept, and an air patrol's null
+/// copy loses the order it was handed ([`crate::orders::PatrolPools`]).
+pub(super) fn copy_order(o: &Order, pools: &mut crate::orders::PatrolPools) -> Option<Order> {
+    let mut copy = *o;
+    match &mut copy.body {
+        Body::Trade(_) => return None,
+        Body::AirPatrol(_) => {
+            pools.get(true);
+            return None;
+        }
+        Body::Patrol(p) => p.size = crate::orders::patrol_size(pools.get(false), p.len),
+        _ => {}
+    }
+    Some(copy)
 }
 
 impl Insert {
@@ -169,7 +183,9 @@ impl crate::groups::finish_insert_view::FinishInsertView for SimInsert<'_> {
     }
 
     fn give_obj(&mut self) {
-        self.cur = None;
+        if let Some(o) = self.cur.take() {
+            self.sim.orders.patrols.give(&o.body);
+        }
     }
 
     fn action_move_near(&mut self, a: [i32; 11]) {

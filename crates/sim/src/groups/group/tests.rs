@@ -3832,13 +3832,140 @@ fn a_patrol_is_one_group_patrol_order_a_member_from_the_group_s_place() {
         let p = p[0];
         assert_eq!(s.order_type(u), index::GROUP_PATROL);
         assert_eq!(
-            p.points,
+            p.live(),
             [Pos::new(10872, 7800), Pos::new(11160, 11928)],
             "the leader's place and the click, snapped"
         );
         assert_eq!((p.waypoint, p.leader, p.form_id), (0, a, i));
         assert_eq!(p.id, patrol(&s, a)[0].id);
     }
+}
+
+/// The click a shift adds, off its 48-unit cell's centre, so a raw point
+/// and a snapped one are read apart.
+const SHIFTED: Pos = Pos::new(12000, 12000);
+const SHIFTED_CELL: Pos = Pos::new(12024, 12024);
+
+/// **A patrol under shift appends its point where the leader patrols**
+/// (item 5574, `docs/RECGAME.md` §228; `Group::action_patrol@
+/// 007030c0:85`-`:95`, `:152`), run on a packet: `NEW` then `LAST` leaves
+/// each member one patrol of three points, the third as clicked. The step
+/// and the id stand, `order_num` moves, and a leg rebuilds all three.
+#[test]
+fn a_patrol_under_shift_appends_where_the_leader_patrols() {
+    let (mut s, [a, b, c], _) = patrolling_squad();
+    let g = s.group_of(a).expect("the pushed squad");
+    let (was, num) = ([a, b, c].map(|u| patrol(&s, u)), s.group_order_num(&g));
+    s.group_action_patrol(&g, SHIFTED, QueuePos::Last);
+    let first = [Pos::new(10872, 7800), Pos::new(11160, 11928), SHIFTED];
+    for (u, was) in [a, b, c].into_iter().zip(was) {
+        let p = patrol(&s, u);
+        assert_eq!(p.len(), 1, "no second patrol on {u}");
+        assert_eq!(p[0].live(), first, "the third point raw");
+        assert_eq!((p[0].id, p[0].waypoint), (was[0].id, was[0].waypoint));
+    }
+    assert_eq!(s.group_order_num(&g), num + 1);
+    // The legs walk all three, and the first back again.
+    for step in [1, 2, 0] {
+        let p = patrol(&s, a)[0];
+        s.do_patrol(a, p);
+        for u in [a, b, c] {
+            let p = patrol(&s, u);
+            assert_eq!(p.len(), 1);
+            assert_eq!((p[0].live(), p[0].waypoint), (&first[..], step));
+            // The leg walked: the patrol is the head again.
+            s.kill_current_order(u);
+        }
+    }
+}
+
+/// **A member that does not patrol takes a new one, queued last** (item
+/// 5574), the leader's own appended; the new one's point is snapped.
+#[test]
+fn a_patrol_under_shift_is_a_new_one_where_the_member_has_none() {
+    let (mut s, [a, b, c], _) = patrolling_squad();
+    let g = s.group_of(a).expect("the pushed squad");
+    s.close_orders(b);
+    s.group_action_patrol(&g, SHIFTED, QueuePos::Last);
+    for u in [a, c] {
+        assert_eq!(patrol(&s, u).len(), 1);
+        assert_eq!(patrol(&s, u)[0].live().last(), Some(&SHIFTED));
+    }
+    let p = patrol(&s, b);
+    assert_eq!(p.len(), 1, "its own");
+    assert_eq!((p[0].len, p[0].points[1]), (2, SHIFTED_CELL));
+}
+
+/// **Where the leader does not patrol every member takes a new one**, one
+/// already patrolling too (item 5574): the leader is asked, not the member.
+#[test]
+fn a_patrol_under_shift_is_a_new_one_for_all_where_the_leader_has_none() {
+    let (mut s, [a, b, c], _) = patrolling_squad();
+    let g = s.group_of(a).expect("the pushed squad");
+    s.close_orders(a);
+    assert_eq!(s.group_find_leader(&g), Some(a));
+    s.group_action_patrol(&g, SHIFTED, QueuePos::Last);
+    assert_eq!(patrol(&s, a).len(), 1);
+    for u in [b, c] {
+        let p = patrol(&s, u);
+        assert_eq!(p.len(), 2, "a second patrol on {u}, queued last");
+        assert_eq!((p[0].len, p[1].len), (2, 2));
+        assert_eq!(p[1].points[1], SHIFTED_CELL);
+    }
+}
+
+/// **A patrol takes the room its order's last use grew to** (item 5574,
+/// `docs/RECGAME.md` §228): the dead order goes back to the pool at the
+/// frame's end and not before, last given first out. Row 2054 on 10,301:
+/// the group's 25 members patrol anew at size 4 where a new order is at 2.
+#[test]
+fn a_new_patrol_keeps_the_size_a_dead_one_grew_to() {
+    let (mut s, [a, b, c], to) = patrolling_squad();
+    let g = s.group_of(a).expect("the pushed squad");
+    let sizes = |s: &Sim| [a, b, c].map(|u| patrol(s, u)[0].size);
+    assert_eq!(sizes(&s), [2; 3], "new orders");
+    s.group_action_patrol(&g, SHIFTED, QueuePos::Last);
+    assert_eq!(sizes(&s), [4; 3], "the third point doubles the room");
+    // The dead three wait: the same frame's next patrols are new.
+    s.group_action_patrol(&g, to, QueuePos::New);
+    assert_eq!(sizes(&s), [2; 3]);
+    s.orders.patrols.cycle();
+    s.group_action_patrol(&g, to, QueuePos::New);
+    assert_eq!(sizes(&s), [4; 3]);
+    // Two at 2 dead behind a 4: the last given is on the bottom.
+    s.orders.patrols.cycle();
+    s.group_action_patrol(&g, to, QueuePos::New);
+    s.orders.patrols.cycle();
+    for (u, size) in [(a, 4), (b, 2), (c, 2)] {
+        let at = s.update_patrol_order(u, None).unwrap();
+        if let Body::Patrol(p) = &mut s.units[u].orders[at].body {
+            p.size = size;
+        }
+        s.close_orders(u);
+    }
+    s.orders.patrols.cycle();
+    s.group_action_patrol(&g, to, QueuePos::New);
+    assert_eq!(sizes(&s), [4, 2, 2], "first given, first out");
+}
+
+/// **A leg's insert takes its copy from the pool ahead of the members'
+/// patrols, and gives it back** (item 5574; `copy_order@0072f900`,
+/// `Group::finish_insert@0070e620:204`): a copy of three points in a new
+/// order grows it from 1 to 3, what is missing and not double.
+#[test]
+fn a_leg_s_copy_comes_out_of_the_pool_and_goes_back() {
+    use crate::orders::patrol_size;
+    assert_eq!([patrol_size(1, 2), patrol_size(2, 3)], [2, 4]);
+    assert_eq!([patrol_size(1, 3), patrol_size(4, 3)], [3, 4]);
+    let (mut s, [a, ..], _) = patrolling_squad();
+    let g = s.group_of(a).expect("the pushed squad");
+    s.group_action_patrol(&g, SHIFTED, QueuePos::Last);
+    let p = patrol(&s, a)[0];
+    s.do_patrol(a, p);
+    s.orders.patrols.cycle();
+    let mut out: Vec<u8> = (0..5).map(|_| s.orders.patrols.get(false)).collect();
+    assert_eq!(out.pop(), Some(1), "three patrols and the copy were given");
+    assert_eq!(out, [4, 4, 4, 3], "the copy was given last");
 }
 
 /// **A Helicopter in a patrolled group is ordered like a ground unit**
@@ -5751,6 +5878,87 @@ fn a_strike_on_a_mixed_group_sends_the_rest_to_attack() {
         assert_eq!(s.units[u].combat.target, Some(Obj::Unit(foe)));
     }
     assert!(!s.units[p].orders.is_empty(), "the plane takes its strike");
+}
+
+/// **A flight writes the group's `form` -1** (item 5574, `docs/RECGAME.md`
+/// §228; `Group::action_flight@006fb260:180`), run on a packet at 3 and at
+/// 0: a strike of planes alone and a flight home, which has passed its
+/// gates. A flight home to a building that takes no plane leaves it.
+#[test]
+fn a_strike_of_planes_alone_clears_the_form() {
+    for form in [3, 0] {
+        let mut s = sim();
+        let (base, target) = airbase_and_target(&mut s);
+        let barn = s.add_building(0, Pos::new(9000, 9000), 0);
+        let pt = flier(&mut s, false);
+        let us = [11616, 11700].map(|x| spawn(&mut s, 0, pt, Pos::new(x, 13920)));
+        let mut g = group_of(0, &us);
+        assert!(s.push_group(&mut g, true));
+        for (to, kind, want) in [
+            (target, Flight::Strike, -1),
+            (base, Flight::Home, -1),
+            (barn, Flight::Home, form),
+        ] {
+            s.gstate_mut(&g).unwrap().form = form;
+            s.group_action_flight(&g, Obj::Building(to), kind);
+            assert_eq!(s.gstate(&g).unwrap().form, want, "{kind:?} on {to}");
+        }
+    }
+}
+
+/// **A strike with a walker in it keeps the group's `form`**, and its two
+/// halves carry the group's `id` and `facing` (item 5574; the split stands
+/// ahead of the write). Seen on a city at zero health, where the walkers'
+/// `action_attack` is a march: each takes a group's move under the pool
+/// group's id with a stack copy's `order_num`, 0. The copy's `facing` is
+/// written back: the group's own, or 0 where a walker inside a building
+/// split the march and cleared the copy.
+#[test]
+fn a_mixed_strike_keeps_the_form_and_its_halves_carry_the_id() {
+    for within in [false, true] {
+        let mut s = sim();
+        let (base, _) = airbase_and_target(&mut s);
+        let village = s.add_build_type(crate::cities::build::BuildType {
+            ident: crate::cities::build::Ident::Village,
+            ..crate::cities::build::BuildType::default()
+        });
+        let city = s.add_building(1, Pos::new(21120, 16512), 0);
+        let bd = &mut s.buildings[city];
+        (bd.ty, bd.active) = (Some(village), true);
+        (bd.hits, bd.damage) = (100, 100);
+        bd.combat = Some(combat::Profile::default());
+        bd.sync_health();
+        assert!(s.capture_eligible(city));
+        let (pt, ft) = (flier(&mut s, false), fighter(&mut s));
+        let plane = spawn(&mut s, 0, pt, Pos::new(11616, 13920));
+        let walkers = [14400, 14544].map(|x| spawn(&mut s, 0, ft, Pos::new(x, 16000)));
+        if within {
+            s.units[walkers[1]].inside = Some(base);
+            s.units[walkers[1]].on_map = false;
+        }
+        let mut g = group_of(0, &[walkers[0], plane, walkers[1]]);
+        assert!(s.push_group(&mut g, true));
+        let st = s.gstate_mut(&g).unwrap();
+        (st.form, st.order_num, st.facing) = (3, 7, true);
+        s.group_action_flight(&g, Obj::Building(city), Flight::Strike);
+        let st = s.gstate(&g).unwrap();
+        assert_eq!((st.form, st.order_num, st.facing), (3, 7, !within));
+        if within {
+            continue;
+        }
+        let id = group_move_id(s.group_id(&g), s.frame, 0);
+        for w in walkers {
+            let ids: Vec<_> = s.units[w]
+                .orders
+                .iter()
+                .filter_map(|o| match o.body {
+                    Body::Move(ref m) => m.group.map(|gm| gm.id),
+                    _ => None,
+                })
+                .collect();
+            assert_eq!(ids, [id], "{w}: a group's move: {:?}", s.units[w].orders);
+        }
+    }
 }
 
 /// **A building push normalizes `last_group`'s slot** (item 4222):
@@ -7952,5 +8160,46 @@ fn a_person_s_guard_lays_out_the_units_already_guarding_the_target() {
         }
         assert_eq!(spot(&s, away), Some((other, 7, 9)), "another's guard");
         assert_eq!(spot(&s, ship), Some((w, 7, 9)), "the ship's");
+    }
+}
+
+/// **The sweep filters neither a siege unit nor one off the map** (item
+/// 5574, `docs/RECGAME.md` §228; `Group::action_guard@006fcd30`, run on a
+/// packet): both are laid out again by a guard that asks for no siege. The
+/// members' own loop takes neither.
+#[test]
+fn a_person_s_guard_sweeps_a_siege_unit_and_one_off_the_map() {
+    for aboard in [false, true] {
+        let mut s = sim();
+        s.cities.nation[1].human = true;
+        let foot = fighter(&mut s);
+        let siege = {
+            let mut t = s.tables.unit_types[foot].clone();
+            t.combat.siege = true;
+            s.add_unit_type(t)
+        };
+        let old = spawn(
+            &mut s,
+            1,
+            if aboard { foot } else { siege },
+            Pos::new(0x1000, 0x1000),
+        );
+        let w = spawn(&mut s, 1, foot, Pos::new(0x1100, 0x1000));
+        let a = spawn(&mut s, 1, foot, Pos::new(0x1400, 0x1000));
+        s.units[old].on_map = !aboard;
+        let spot = |s: &Sim, u: usize| {
+            s.units[u].orders.iter().find_map(|o| match o.body {
+                Body::Guard(g) => Some((g.dx, g.dy)),
+                _ => None,
+            })
+        };
+        // A member: filtered, so it takes no guard at all.
+        s.group_action_guard(&group_of(1, &[old, a]), w, QueuePos::New, true);
+        assert_eq!(spot(&s, old), None, "a member");
+        assert!(spot(&s, a).is_some());
+        // Not a member and guarding already: swept.
+        s.add_guard_order(old, w, 7, 9, QueuePos::New);
+        s.group_action_guard(&group_of(1, &[a]), w, QueuePos::New, true);
+        assert_ne!(spot(&s, old), Some((7, 9)), "swept and laid out again");
     }
 }

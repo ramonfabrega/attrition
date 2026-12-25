@@ -364,6 +364,7 @@ impl Sim {
         // targeted cast's "started" bit, for whatever order dies.
         self.units[u].casting = false;
         self.units[u].orders.pop_front();
+        self.orders.patrols.give(&order.body);
         self.new_head(u);
         if order.is_move() && order.has(flag::PATHED) {
             self.kill_current_path(u);
@@ -1071,9 +1072,12 @@ impl Sim {
             |s| {
                 s.update_action(u);
             },
-            |_| Order {
+            |s| Order {
                 flags: 0,
-                body: Body::AirPatrol(AirPatrolOrder::over(Pos::new(0, 0), home)),
+                body: Body::AirPatrol(AirPatrolOrder {
+                    size: s.orders.patrols.get(true),
+                    ..AirPatrolOrder::over(Pos::new(0, 0), home)
+                }),
             },
             // The home's vslot `+8`: a building's (`Window::get_button`, 0)
             // never answers; an open Carrier's does, and the point is stored
@@ -1538,13 +1542,18 @@ impl Sim {
         pos: QueuePos,
     ) {
         let snap = |v: i32| (v >> 4) / 3 * 0x30 + 0x18;
+        let mut points = [Pos::new(0, 0); PATROL_POINTS];
+        points[0] = Pos::new(snap(from.x), snap(from.y));
+        points[1] = Pos::new(snap(to.x), snap(to.y));
+        // A new head's list is closed before the pool is asked: what it
+        // gives waits for the frame's end, so the order of the two is moot.
+        let size = patrol_size(self.orders.patrols.get(false), 2);
         let order = Order {
             flags: flag::ACTION,
             body: Body::Patrol(PatrolOrder {
-                points: [
-                    Pos::new(snap(from.x), snap(from.y)),
-                    Pos::new(snap(to.x), snap(to.y)),
-                ],
+                points,
+                len: 2,
+                size,
                 waypoint: 0,
                 leader,
                 id,

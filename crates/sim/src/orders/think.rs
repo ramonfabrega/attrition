@@ -2057,7 +2057,7 @@ impl Sim {
     /// (`5f193c`-`5f1950`, and the leader's arm alike): the patrol at the
     /// head keeps the step, and the step is returned.
     fn step_patrol(&mut self, u: usize, p: &PatrolOrder) -> usize {
-        let waypoint = (p.waypoint + 1) % p.points.len();
+        let waypoint = (p.waypoint + 1) % p.live().len();
         if let Some(Body::Patrol(x)) = self.units[u].orders.front_mut().map(|o| &mut o.body) {
             x.waypoint = waypoint;
         }

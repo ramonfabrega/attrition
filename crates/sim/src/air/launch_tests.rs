@@ -1653,6 +1653,34 @@ fn a_mixed_group_s_patrol_flies_the_planes_and_marches_the_rest() {
     assert_eq!(g.list.len(), 4, "nobody leaves the group");
 }
 
+/// **A plane on an air patrol has a shifted point appended** (item 5574,
+/// `docs/RECGAME.md` §228; `Group::action_air_patrol@007029d0:203`): its
+/// current order is asked, its waypoint and home stand, and the point is as
+/// clicked. Without shift the patrol is given again, and a plane whose
+/// current order is no patrol takes a new one under shift.
+#[test]
+fn a_shifted_air_patrol_is_a_point_appended_to_the_plane_s_own() {
+    let mut s = sim();
+    let (base, _) = base_and_target(&mut s);
+    let plane = fighter_inside(&mut s, base, 0);
+    let at = s.buildings[base].pos;
+    let mut g = group_of(0, &[plane]);
+    assert!(s.push_group(&mut g, true));
+    let to = [1001, 2002, 3003].map(|d| Pos::new(at.x + d, at.y));
+    // No order at all: a new patrol, under shift as without.
+    s.group_action_patrol(&g, to[0], QueuePos::Last);
+    assert_eq!(patrol_of(&s, plane).0.live(), &to[..1]);
+    s.units[plane].orders[0].flags = 0;
+    s.group_action_patrol(&g, to[1], QueuePos::Last);
+    assert_eq!(s.units[plane].orders.len(), 1);
+    let (p, _) = patrol_of(&s, plane);
+    assert_eq!((p.live(), p.waypoint), (&to[..2], 0));
+    assert_eq!(p.home, Some(Obj::Building(base)));
+    assert!(s.units[plane].orders[0].has(crate::orders::flag::ACTION));
+    s.group_action_patrol(&g, to[2], QueuePos::New);
+    assert_eq!(patrol_of(&s, plane).0.live(), &to[2..], "given again");
+}
+
 /// **A walker inside a building splits the march again** (item 5559):
 /// `action_move_near@00704990`'s first pass pushes the walkers as a group
 /// of their own and the host as another, and clears the stack copy, whose

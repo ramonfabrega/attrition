@@ -21596,6 +21596,35 @@ pub(crate) mod tests {
         window_agrees(forty_second, 2, "run2981/map-21", 11207, 11459);
     }
 
+    /// **Row 2054's patrol under shift is a point appended** (item 5574,
+    /// `docs/RECGAME.md` §228): on 9,703 slot 0's `0/1009` holds two orders,
+    /// its patrol of three points, the third (16450, 31774) as
+    /// clicked, where ours held a second patrol of two. Every line of
+    /// run2985's ranges, 9,701 to 9,953.
+    #[test]
+    fn row_2054_s_shifted_patrol_appends_its_point_on_run2985_s_ranges() {
+        let forty_second = &super::super::held_forty_second::FORTY_SECOND;
+        window_agrees(forty_second, 6, "run2985/map-8", 9701, 9953);
+    }
+
+    /// **Row 2054's next patrol has the room the dead one grew to** (item
+    /// 5574, `docs/RECGAME.md` §228): on 10,301 the 25 members' new patrols
+    /// of two points are at size 4 in the original, ours at 2. Every line of
+    /// run2989's ranges, 10,299 to 10,551.
+    #[test]
+    fn row_2054_s_next_patrol_keeps_its_order_s_size_on_run2989_s_ranges() {
+        let forty_second = &super::super::held_forty_second::FORTY_SECOND;
+        window_agrees(forty_second, 6, "run2989/map-8", 10299, 10551);
+    }
+
+    /// **Row 2055's does the same** (item 5574), its group of 16 sent on 10,300. Every
+    /// line of run2990's ranges, 10,299 to 10,551.
+    #[test]
+    fn row_2055_s_next_patrol_keeps_its_order_s_size_on_run2990_s_ranges() {
+        let forty_second = &super::super::held_forty_second::FORTY_SECOND;
+        window_agrees(forty_second, 7, "run2990/map-6", 10299, 10551);
+    }
+
     /// **Row 2051's Caravan does the same** (item 5663): slot 0's `0/16` on
     /// 11,174. Every line of run2980's ranges, 11,172 to 11,424.
     #[test]

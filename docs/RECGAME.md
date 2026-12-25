@@ -19187,12 +19187,89 @@ On 2,701 the purse held 39 timber against 40, and on 2,901 the Dock was not fini
 **Not established**: the same arm on a unit's line, which is read from the one listing. No other
 scored row moves with it (`held_out_games_score`, 207 of 207), so none is known to enter it with a different answer.
 
-## 228. Reserved for the next item on the parity track
+## 228. A patrol under shift is a point appended, and a new order has the room its last use left: rows 2054 and 2055 of the forty-second (item 5574)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**Row 2054 goes 9,703 → 14,873 and row 2055 9,703 → 15,291** (run2978, run2979), where row 2055's `goods` is whole. Neither row is whole.
+
+### 228.1 The patrol under shift
+
+`Group::action_patrol@007030c0`, under `QUEUE_LAST` (:85-:95, :152-:178), asks **the leader** first: `Unit::update_patrol_order(-1)`, the first
+`GROUP_PATROL` anywhere in its list.
+
+| the leader | the member | what the member takes |
+|---|---|---|
+| patrols | patrols | the click appended to its own patrol, as clicked |
+| patrols | does not | a new patrol, queued last |
+| does not | either | a new patrol, queued last |
+
+A new patrol goes from `get_loc_to` to the click, both on their 48-unit cells; the appended point is on none. `order_num` steps in every case. **Run** by
+the pass (`pass-1235/reader-e/groups_run.py`, on run1164's packet). `Group::redo_patrol_order@00706d90` copies every point behind each leg.
+
+`Group::action_air_patrol@007029d0:203` asks **the plane's current order** and not its list: an `AIR_PATROL` takes the point, stored relative to a home
+that is an open Carrier, and the action bit. One reading, not run, and no scored file reaches it.
+
+**The value diff**, state 9,703 of row 2054 (run2985), slot 0's record 26 (slot 1009, type 104) after `patrol { 16450, 31774, queued 1 }` on 9,702:
+
+| field | ours, before | the original |
+|---|---|---|
+| `orders.count` | 3 | 2 |
+| the patrol's `x_pos` length, size | 2, 2 | 3, 4 |
+| its points' x | (13416, 25464) | (13416, 25464, 16450) |
+| `order.group` `id` | 9702902 | 9700900 |
+
+### 228.2 A strike's halves, and the flight's `form`
+
+`Group::action_flight@006fb260`: a strike on a group with a member that is no plane splits it (:116-:170). **Both halves carry the group's `id` and
+`facing`**, and the `facing` the walkers' call leaves on its copy is written back (:162, :167). Behind the split, :180 writes the group's **`form`** -1.
+
+| the call | `form` 3 becomes |
+|---|---|
+| a strike of planes alone | -1 |
+| a strike with a walker in it | 3 |
+| a flight home past its gates | -1 |
+| a flight home to a building that takes no plane | 3 |
+
+**Run** by the pass (`pass-1239/runner-2/flight_form.py`), at `form` 0 too. The write-back is a reading: the copy's `facing` differs from the group's own only where
+a march cleared the copy, and `action_attack` marches on a city at zero health alone. A siege attack's and a guard's stack groups carry an `id` of -1, as
+they did here. **The guard's sweep** filters neither a siege unit nor one off the map (`guard_sweep.py`, run); ours was right, and a test holds it now.
+
+### 228.3 The order's pool
+
+With 228.1 built both rows part next on 10,301, `units` alone, on a `patrol` at `QUEUE_NEW` sent on 10,300: **all 25 members of row 2054's group read
+the size of their patrol's two arrays 4 in the original and 2 in ours** (run2989), and nothing else parts. The order is a used one.
+
+- `OrdersMemManager::give_obj@00730bb0` clears a dead order and pushes it on its class's **dirty** stack. Its callers here are
+  `Unit::kill_current_order` and `Group::finish_insert@0070e620:204`, which gives each copy back when it is spent.
+- `cycle@00730e20` moves the dirty stack onto the **clean** one, last given first. `Game::do_frame@00591ef0:293`-`:294` calls it right behind
+  `frame + 1`, so an order that dies serves no order of its own frame.
+- `get_obj@00730ac0` pops the clean stack, or makes an order. `Unit::add_patrol_order`, `Unit::add_air_patrol_order` and `copy_order@0072f900` ask it.
+- `PatrolOrder::clear@00483ac0` empties the two arrays and **keeps their size**, 1 at least.
+- `SimpleArray<Coord>::make_valid@0046edd0` grows an array by its own size where that is enough and by what is missing where it is not: 1 → 2 → 4 a
+  point at a time, 1 → 3 for a copy of three points.
+
+`copy_order` asks the pool ahead of its switch, so an `AIR_PATROL`'s null copy (§265) loses the order it was handed. `set_up_insert@0070e520` copies from
+the last order to the first. The one pool serves every player, one stack a class; `init@00730cd0` lays in thirty orders at size 1, as a new one is.
+
+Ours: `orders::PatrolPools`, a stack of sizes for each of the two classes; `PatrolOrder::size` and `AirPatrolOrder::size`. With it run2989's and run2990's
+windows (10,299 to 10,551) hold no differing range.
+
+### 228.4 What backs it
+
+- `row_2054_s_shifted_patrol_appends_its_point_on_run2985_s_ranges` (9,701 to 9,953), `row_2054_s_next_patrol_keeps_its_order_s_size_on_run2989_s_ranges`
+  and `row_2055_s_next_patrol_keeps_its_order_s_size_on_run2990_s_ranges`: every line, every range.
+- In `groups::group::tests`: `a_patrol_under_shift_appends_where_the_leader_patrols` and its two siblings, one a row of 228.1's table;
+  `a_new_patrol_keeps_the_size_a_dead_one_grew_to`, `a_leg_s_copy_comes_out_of_the_pool_and_goes_back`; `a_strike_of_planes_alone_clears_the_form`,
+  `a_mixed_strike_keeps_the_form_and_its_halves_carry_the_id`, `a_person_s_guard_sweeps_a_siege_unit_and_one_off_the_map`. In `air::launch_tests`:
+  `a_shifted_air_patrol_is_a_point_appended_to_the_plane_s_own`.
+
+### 228.5 What is not established
+
+- **The next partings**, neither traced. Row 2054, 14,873, `groups` and `units` (run2991): who 1's slot 1015 holds an `ATTACK` in ours, group 79, and an
+  `ATTACK_TO` to (37512, 63912) in the original, group 75. Row 2055, 15,291, `guys` and `units` (run2992): slot 0's plane, slot 1262, holds a strafe over its
+  air patrol in ours and the patrol alone in the original, the state after an `attack` on `4/2023` given to a group that lists it.
+- **The air class's pool is a reading**: the closed rows hold with it, and none was seen to need it.
+- A patrol holds eight points here and any number there (`PATROL_POINTS`). A game loaded from a save starts with an empty pool.
+- `action_patrol`'s plain move for a Helicopter that is off the map, and the split's arm on an ally's building.
 
 ## 229. Reserved for the next item on the parity track
 
