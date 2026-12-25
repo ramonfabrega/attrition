@@ -167,7 +167,8 @@ ocean is 65) and are stored `% 0x3f` in the 63-entry arrays.
    same sum, one helper (`Sim::team_terr`).
 5. `filled_gather_slots[0..5] = 0`; `ally_mask = 1 << who`, or'd with
    `ScenarioData::ally_mask[who]` in a scenario/CtW game.
-6. **Meeting** (only with `ALLY_LOS` or `reveal_map`): for every other
+6. **Meeting** (only with `ALLY_LOS` or `reveal_map`, `Sim::ally_sight`,
+   item 5623; `docs/LEADERS.md` §10.2): for every other
    computer leader, `ally_mask |= bit` if allied both ways; and if not yet
    met, its first building or wall that is `is_seen(who)` meets both
    ways, inline. `Sim::census_meet`; GOLDEN §149.4. **The mask grows in

@@ -1291,6 +1291,43 @@ fn an_ally_lends_its_sight_only_from_its_own_turn_in_the_meeting_loop() {
     assert!(sim.has_met(3, 0), "seat 0's building holds 3's own bit");
 }
 
+/// **Step 6 runs under `has_preq(ALLY_LOS) || reveal_map`** (item 5623, `plan_strategy@006b9620:204`, row 2040's
+/// 1,601): under `REVEAL_MAP` 0 the census of a leader that holds the technology keeps its live ally in the mask and
+/// meets whoever that ally sees; without it the mask is the leader's own bit and nobody is met.
+#[test]
+fn under_reveal_map_0_the_census_s_meeting_asks_for_ally_los() {
+    let run = |held: bool| {
+        let mut world = World::new(40, 40);
+        world.fill_region(Terrain::Land, Cell::new(0, 0), Cell::new(39, 39));
+        assert!(world.set_fog(vec![0; 80 * 80]));
+        let mut sim = Sim::new(Tuning::RON, world, 3);
+        let mut tree = sim.tables.tech_tree.clone();
+        let math = tree.types.len();
+        tree.types.push(crate::tech::TypeDef::new(
+            "Mathematics",
+            crate::tech::Kind::Final,
+        ));
+        tree.roles.ally_los_preq = Some(math);
+        sim.set_tech_tree(tree);
+        for p in &mut sim.tech {
+            p.tech.resize(math + 1, false);
+        }
+        sim.tech[0].tech[math] = held;
+        sim.ai.lobby.reveal_map = 0;
+        sim.make_allies(0, 1);
+        let t = sim.add_build_type(bt(Ident::Woodcutter, None, "ga", 3, 3));
+        let b = sim.add_building(2, tile_pos(30, 30), 0);
+        sim.buildings[b].ty = Some(t);
+        sim.buildings[b].started = true;
+        sim.buildings[b].ever_seen = 0b010;
+        sim.census_ally_mask(0);
+        sim.census_meet(0);
+        (sim.ai.ai[0].census.ally_mask, sim.has_met(0, 2))
+    };
+    assert_eq!(run(true), (0b011, true), "held");
+    assert_eq!(run(false), (0b001, false), "not held");
+}
+
 /// **A defeated leader's cities still fill a region** (item 5536):
 /// `plan_strategy@006b9620:1540` sums `reg_cities` over `leader_flags & 1`,
 /// which a defeat keeps, so three of its cities and one of mine are the

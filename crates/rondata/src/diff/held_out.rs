@@ -21513,6 +21513,16 @@ pub(crate) mod tests {
         );
     }
 
+    /// **Row 2040's person keeps an ally's sight at the census** (item 5623,
+    /// `docs/LEADERS.md` §10.2): on 1,601 leader 0's `ally_mask` is 3. Every
+    /// line of run2962's ranges: that byte alone parted, ours 1, with the
+    /// census's loop under the lobby's `REVEAL_MAP` alone.
+    #[test]
+    fn row_2040_s_census_keeps_the_ally_s_bit_on_run2962_s_ranges() {
+        let forty_first = &super::super::held_forty_first::FORTY_FIRST;
+        window_agrees(forty_first, 0, "run2962/map-16", 1598, 1851);
+    }
+
     /// **Row 2043's empires stand on the original's start cells** (item 5630,
     /// `docs/START.md` §2.2): team style 7 with seats 4 and 5 on team 8 builds
     /// 7 6 5 1 0 4 3 2, a team, then a neutral, by turns. Every line of

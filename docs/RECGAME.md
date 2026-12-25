@@ -7960,7 +7960,7 @@ the whole mask before the meeting loop (`census_ally_mask`). Step 5 now seeds th
 cases. Seat 1 does not meet seat 0 through ally 3's bit. Seat 3 meets seat 2 through ally 1's bit, which is in by
 `i = 2`.
 
-**What is not established.** The census's `ALLY_LOS` arm is still unread (the step's `SEAM`). The original's object
+**What is not established.** ~~The census's `ALLY_LOS` arm is still unread~~ (item 5623, `docs/LEADERS.md` §10.2). The original's object
 walk also asks `obj_base[2]`'s list, which ours does not walk. Row 140's leaf (item 5138, 5957) is the same met-bit pair
 the other way round: there theirs set it and ours did not, and this rule only removes meetings. It was not scored here.
 
@@ -20445,6 +20445,34 @@ words and edits nothing here; the item's worker renames the heading and
 writes the section in the stub's place.
 
 ## 262. Reserved for the next item on the parity track
+
+A stub the pass lands so two rows' sections never touch adjacent lines
+(DECISIONS 184 §5): the booking assigns it by number in the queue's own
+words and edits nothing here; the item's worker renames the heading and
+writes the section in the stub's place.
+
+## 263. Reserved for the next item on the parity track
+
+A stub the pass lands so two rows' sections never touch adjacent lines
+(DECISIONS 184 §5): the booking assigns it by number in the queue's own
+words and edits nothing here; the item's worker renames the heading and
+writes the section in the stub's place.
+
+## 264. Reserved for the next item on the parity track
+
+A stub the pass lands so two rows' sections never touch adjacent lines
+(DECISIONS 184 §5): the booking assigns it by number in the queue's own
+words and edits nothing here; the item's worker renames the heading and
+writes the section in the stub's place.
+
+## 265. Reserved for the next item on the parity track
+
+A stub the pass lands so two rows' sections never touch adjacent lines
+(DECISIONS 184 §5): the booking assigns it by number in the queue's own
+words and edits nothing here; the item's worker renames the heading and
+writes the section in the stub's place.
+
+## 266. Reserved for the next item on the parity track
 
 A stub the pass lands so two rows' sections never touch adjacent lines
 (DECISIONS 184 §5): the booking assigns it by number in the queue's own
