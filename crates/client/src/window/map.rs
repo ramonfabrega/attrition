@@ -89,8 +89,11 @@ impl App {
     }
 
     /// **`WorldMap::on_right_down@008c7000`**: the capture taken when none
-    /// stands, the press's pixel kept as `down_x`/`down_y`.
+    /// stands, the press's pixel kept as `down_x`/`down_y`, and `dragging`
+    /// 1: a ping held under the left is let go, its pick still armed (item
+    /// 5640, `docs/CLIENT_INPUT.md` §146.2).
     pub(super) fn map_right_down(&mut self, at: (i32, i32)) {
+        self.ping_map_lost();
         self.take_capture(MouseWindow::Minimap);
         self.map_down = Some(at);
     }

@@ -249,6 +249,132 @@ fn the_armed_ping_on_the_main_view_pings_the_ground() {
     assert_eq!(on_map, [false, true], "one press off the map and one on it");
 }
 
+/// **A ping held on the main view goes out whatever was disarmed meanwhile**
+/// (`Console::on_left_up@007cde90` :165 asks `dragging == 4` alone; run,
+/// item 5640, §146.1): Escape under the held button, a pick's key, and
+/// Insert again each leave the release its one `ping`; the pick armed
+/// meanwhile gives no order of its own and is spent with it
+/// (`Options::picked_spot@00721c40` :316, :374). **Seen red** on the base.
+#[test]
+fn a_ping_held_on_the_main_view_outlives_its_pick() {
+    let Some((mut s, _, bare)) = map_pick::mapped() else {
+        return;
+    };
+    const ESCAPE: i32 = 0x1b;
+    const MOVE_TO: i32 = b'M' as i32;
+    let rows = [
+        ("Escape", ESCAPE, None),
+        ("Move To", MOVE_TO, Some(input::OPTION_MOVE_TO)),
+        ("Insert", wholekey::PING.1, Some(input::OPTION_PING)),
+    ];
+    let mut wrong = Vec::new();
+    for (name, key, armed) in rows {
+        s.set(&needs_nothing(), false);
+        s.d.app.camera = s.camera;
+        let held = s.d.app.input.selection.clone();
+        let (w, h) = s.d.app.map_extent().expect("the map's extent");
+        s.press(wholekey::PING.1);
+        s.d.move_to(bare.0, bare.1);
+        s.d.press(MouseButton::Left);
+        let n = s.d.app.minted.len();
+        s.press(key);
+        assert_eq!(s.d.app.input.picking, armed, "{name} under the button");
+        assert_eq!(s.d.app.minted.len(), n, "{name}: an order at the key");
+        let at = s.d.app.cursor;
+        let ground =
+            s.d.app
+                .under_view(|_, v| input::ground_at(v, at.0, at.1))
+                .expect("ground");
+        let want = ping((ground.x.clamp(0, w - 1), ground.y.clamp(0, h - 1)));
+        s.d.release(MouseButton::Left);
+        let a = &s.d.app;
+        let got: Vec<_> = a.minted[n..]
+            .iter()
+            .map(|o| rondata::commands::encode(&o.2))
+            .collect();
+        if got != [want.clone()] || a.input.armed() || a.dragging != 0 {
+            wrong.push(format!(
+                "{name}: {got:02x?} {:?}, not {want:02x?}",
+                a.input.picking
+            ));
+        }
+        assert_eq!(a.input.selection, held, "{name}: the selection");
+        // The hold is over: a second release is nobody's.
+        let n = a.minted.len();
+        s.d.release(MouseButton::Left);
+        assert_eq!(s.d.app.minted.len(), n, "{name}: a release with no press");
+    }
+    let _ = std::fs::remove_dir_all(&s.saves);
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// **A right press on the minimap takes the held ping away**
+/// (`WorldMap::on_right_down@008c7000` writes `dragging` 1 and
+/// `on_left_up@008c7b40` :46 asks 4; run, item 5640, §146.2): the left's
+/// release sends nothing and the pick stands, for the next press to send.
+/// **Seen red** on the base. Beside it what both sides already did (read):
+/// Escape under the held button drops the pick and the release sends
+/// nothing; a right click drops the armed pick with a selection and
+/// leaves it with none, on the minimap and on the main view.
+#[test]
+fn a_right_press_on_the_minimap_takes_the_held_ping() {
+    let Some((mut s, _, bare)) = map_pick::mapped() else {
+        return;
+    };
+    let at = (485, 996);
+    assert!(s.d.app.on_minimap(at));
+    let armed = Some(input::OPTION_PING);
+    s.set(&needs_nothing(), false);
+    s.press(wholekey::PING.1);
+    s.d.move_to(at.0, at.1);
+    let n = s.d.app.minted.len();
+    s.d.press(MouseButton::Left);
+    s.d.press(MouseButton::Right);
+    s.d.release(MouseButton::Left);
+    let sent: Vec<_> = s.d.app.minted[n..].iter().map(|o| o.2.clone()).collect();
+    assert_eq!((sent, s.d.app.input.picking), (vec![], armed));
+    // The left again, the right still down: a line of its own, and sent.
+    s.d.click(MouseButton::Left, at.0, at.1);
+    let point = s.d.app.minimap_point(at.0, at.1).expect("on the map");
+    let sent: Vec<_> = s.d.app.minted[n..]
+        .iter()
+        .map(|o| rondata::commands::encode(&o.2))
+        .collect();
+    assert_eq!(sent, [ping(point)]);
+    s.d.release(MouseButton::Right);
+
+    s.set(&needs_nothing(), false);
+    s.press(wholekey::PING.1);
+    s.d.move_to(at.0, at.1);
+    let n = s.d.app.minted.len();
+    s.d.press(MouseButton::Left);
+    s.press(0x1b);
+    s.d.release(MouseButton::Left);
+    assert_eq!((s.d.app.minted.len(), s.d.app.input.picking), (n, None));
+
+    for (selected, stands) in [(false, armed), (true, None)] {
+        for (name, to) in [("minimap", at), ("main view", bare)] {
+            s.set(&needs_nothing(), false);
+            s.d.app.camera = s.camera;
+            if !selected {
+                s.d.app.input.selection.clear();
+            }
+            s.press(wholekey::PING.1);
+            let n = s.d.app.minted.len();
+            s.d.click(MouseButton::Right, to.0, to.1);
+            let a = &s.d.app;
+            let sent = a.minted.len() - n;
+            assert_eq!(a.input.picking, stands, "{name}, selected {selected}");
+            // The main view's click over a selection still orders in ours,
+            // which `Console::right_click@007c4e70` :32 does not (5640a).
+            if (name, selected) != ("main view", true) {
+                assert_eq!(sent, 0, "{name}, selected {selected}");
+            }
+        }
+    }
+    let _ = std::fs::remove_dir_all(&s.saves);
+}
+
 fn needs_nothing() -> Needs {
     Needs {
         sel: Sel::Unit(CITIZEN),
