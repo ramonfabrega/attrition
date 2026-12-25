@@ -20116,7 +20116,7 @@ two, rows 2040 and 2041, for row 2045's seven are refused and the other five row
 
 - ~~What the original does on any of the eight~~ (§248.6). **What each first parting is.**
 - Whether the tail of a style-7 pass at an ally changes anything where it is first missed, on 16 and 32; the first stranger's `aggression` is the surer parting.
-- ~~Whether §248.3's "none known" rows are whole~~: row 2047 is, rows 2044, 2045 and 2046 are not (§248.6). Rows 2044, 2046 and 2047 are the first battery rows at `STARTING_RESOURCES` 8.
+- ~~Whether §248.3's "none known" rows are whole~~: row 2047 is, rows 2044, 2045 and 2046 are not (§248.6); row 2044 is since item 5634 (§258). Rows 2044, 2046 and 2047 are the first battery rows at `STARTING_RESOURCES` 8.
 - The turn on a person who leads the score (above; parked 5622a).
 
 ### 248.6 The takes, as found
@@ -20143,7 +20143,8 @@ with neither of §248.3's two known arms built.*
   `docs/START.md` §2.2): the empires' order under the style. State 0 is whole on the twelve lines, and the row parts next on 1,433, `units` and
   `leaders`, for a cause not read. Its file keeps the orders minted for a human who stood a start cell away, so 37 of its packages find
   nobody to act (`FORTY_FIRST_SKIPS`).
-- **Row 2044 parts on two lines for 48 states of the last 65**, and both close again.
+- **Row 2044 parts on two lines for 48 states of the last 65**, and both close again. **Whole** (item 5634, §258): a bribe's copy keeps the old
+  figure's stored height.
 - **Three of the four games the original closes are off its tick in ours** (`GAME_END` 172 of 175), each on a row long parted. Row 2040's is
   one tick late, not equal: its receipt's 12,335 is a count of frames, and the last is 12,334.
 - **The windows at the six first partings of rows 2040 and 2042 to 2046 are run2962 to run2967**, each printed in its section of
@@ -20446,12 +20447,45 @@ A stub the pass lands so two rows' sections never touch adjacent lines
 words and edits nothing here; the item's worker renames the heading and
 writes the section in the stub's place.
 
-## 258. Reserved for the next item on the parity track
+## 258. A bribed figure's copy takes the old figure's stored height: row 2044 of the forty-first (item 5634)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**Row 2044 goes 23,936 → whole: twelve of twelve lines on all 24,001 states** (run2958). `units` and `guys` were the two that parted, on 48 states,
+by one figure's `z` and `last_z`.
+
+**The event is a bribe, 34 ticks before the parting.** On tick 23,902 who 3 bribes a squad of three of who 5's Mechanized Infantry
+(`MECHINFANTRY`, type 104). `Unit::swap_team@006118d0` makes a copy of each figure, the dead ones too, and the dead third figure's copy takes the
+number `3/22` and is closed at once. On tick 23,935 the airbase `3/2002` finishes an Advanced Fighter (`ADVFIGHTER`, type 301), which takes the number. **A plane's figure is
+written no height at its birth**: it keeps what the number's dead occupant stored (CHECKSUM §23.9; §13.3).
+
+| tick 23,902, the squad of who 5 | copy | figure | stored `z` | the ground there |
+|---|---|---|---|---|
+| `5/101` | `3/15` | alive | 57 | 57 |
+| `5/160` | `3/16` | alive | 38 | 38 |
+| `5/89` | `3/22` | dead, at (34200, 29160) | **48** | **51** |
+
+**The rule.** `swap_team`'s per-guy loop copies `+0x14` with `+0xc` and `+0x10` (`006118d0:92`), so the copy's `z` is the old figure's *stored* one.
+Ours copied the point and read the ground under it again. The two are the same number until a terraform moves the ground under a figure
+it does not refresh (COLLISION §3.3), and no terraform refreshes a dead one. `last_z` (`+0x70`) is not in the loop: `set_new_location(…, 1, 1)`, just before it, writes
+the ground there on a live copy.
+
+**The direction: ours acted.** The original's 48 is a copy of the old figure's; ours computed 51.
+
+| state 23,936, `3/22` | ours before | the original | ours now |
+|---|---|---|---|
+| `z` | 51 | 48 | 48 |
+| `last_z` | 51 | 48 | 48 |
+
+**Why both lines closed again**: the plane leaves the airbase on 23,983, and its exit writes both heights from the ground.
+
+**What backs it.** *Diff-backed*: every line of run2965's ranges on 23,933 to 24,000
+(`row_2044_s_fighter_takes_a_bribed_figure_s_height_on_run2965_s_ranges`), and the row's twelve sums. The unit test is
+`a_bribed_figure_s_copy_keeps_the_old_figure_s_held_height`. Of the 172 figures bribes copy in this game (a probe on ours, not kept), that one alone stood
+off its ground.
+
+**Not established.**
+- A **live** figure held off its ground when it is bribed: the same line of the same loop, and no scored game is known to show one.
+- Which building's terraform moved the ground under `5/89`; it was not looked for.
+- `swap_team`'s second loop, for units carried inside the target, copies `+0x14` the same way; ours has no such loop (the `SEAM` of `spells/bribe.rs`).
 
 ## 259. Reserved for the next item on the parity track
 

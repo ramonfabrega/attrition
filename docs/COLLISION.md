@@ -571,6 +571,9 @@ for the building: run1797's Citizen `2/3`, held at 661 in `2/2018`, out on 3613 
 reads 770 (`row_133_s_citizen_comes_out_at_the_ground_under_its_spot_on_run1797`). The boat's arm rests on the reading
 alone: no capture yet lands a passenger a terraform held.
 
+**A bribe hands the stored height on** (item 5634, `docs/RECGAME.md` §258): `Unit::swap_team@006118d0:92` copies the old figure's stored `z`,
+not `last_z`. **Diff-backed** for a dead figure (row 2044, run2965).
+
 **Diff-backed**: run1812's units and guys ranges on 3357 to 3359, where who=2's Phalanx `2/76` (on no chain)
 keeps `z` 22 and its figure 21 under Smelter `2/2040`
 (`row_53_s_unchained_phalanx_keeps_its_height_under_the_smelter_on_run1812_s_ranges`); the walk's predicates

@@ -238,8 +238,7 @@ impl Sim {
         // 5316, `docs/RECGAME.md` §166): the per-guy loop (`006118d0:84`–
         // `:105`) copies `+0xc`, `+0x10` and `+0x14` after the arm above, so
         // guy 0 stands where the old figure stood, not on the point
-        // `set_new_location` gave the unit, and its `z` is the ground there
-        // ([`Sim::guy_z`]). A victim that stepped earlier in the frame has
+        // `set_new_location` gave the unit. A victim that stepped earlier in the frame has
         // its unit ahead of its figure: row 57's who 5 bribes `1/95` (TI 98)
         // on 9309, unit at (48890, 37147), figure at (48900, 37157), and the
         // copy `5/134`'s first `Guy::move` reads `last_x` 48900, `last_y`
@@ -251,6 +250,18 @@ impl Sim {
         self.units[m].movement.body.pos = body;
         if active && on_map && self.units[m].coll_at.is_some() {
             self.units[m].coll_at = Some(body);
+        }
+        // **And its `z` is the old figure's stored one, not the ground's**
+        // (item 5634, `docs/RECGAME.md` §258): the same loop copies `+0x14`
+        // (`:92`), so a height a terraform left under the old figure
+        // ([`Sim::hold_heights`]) rides to the copy. `last_z` is not copied.
+        // Row 2044's who 3 bribes `5/89` on tick 23,902, dead and held at 48
+        // over ground at 51, and the fighter born on the copy's number,
+        // `3/22`, reads 48 from 23,936.
+        if !self.units[o].guys.is_empty() && !self.units[m].guys.is_empty() {
+            let z = self.guy_stored_z(o, 0).0;
+            let ground = self.guy_stored_z(m, 0).0;
+            self.units[m].guys[0].z_held = (z != ground).then_some((body, z));
         }
         self.squad_update_gpiece(m);
     }

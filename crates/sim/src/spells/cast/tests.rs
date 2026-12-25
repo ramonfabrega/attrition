@@ -863,6 +863,40 @@ fn a_bribed_unit_s_trackless_crew_face_the_unit_s_angle() {
     }
 }
 
+/// **A bribed figure's copy takes the old figure's stored `z`, not the
+/// ground under it** (`Unit::swap_team@006118d0:92`, item 5634,
+/// `docs/RECGAME.md` §258): the per-guy loop copies `+0x14` with the point.
+/// Row 2044's who 3 bribes `5/89`'s squad on tick 23,902; that figure, dead,
+/// stands held at 48 where a terraform left the ground at 51, and its copy
+/// `3/22` hands the 48 on to the Advanced Fighter born on its number.
+///
+/// Its `last_z` is not in the loop: `set_new_location`'s `param_3` left the
+/// ground there.
+#[test]
+fn a_bribed_figure_s_copy_keeps_the_old_figure_s_held_height() {
+    for (held, dead) in [(None, false), (Some(48), false), (Some(48), true)] {
+        let (mut s, [_, spy, _, filler]) = casters(Tuning::RON);
+        let ty = s.units[filler].ty.expect("a type");
+        s.tables.unit_types[ty].hits = 20;
+        let target = s.init_unit(0, ty, Pos::new(3 * 768 + 24, 3 * 768 + 24));
+        let ground = s.guy_stored_z(target, 0).0;
+        assert_ne!(ground, 48, "the held height is not the ground's");
+        let at = s.units[target].movement.body.pos;
+        s.units[target].guys[0].z_held = held.map(|z| (at, z));
+        if dead {
+            s.units[target].health = 0;
+        }
+        s.units[spy].owner = 1;
+        let n = s.cast_bribe_unit(spy, target).expect("a copy is born");
+        assert_eq!(s.units[n].movement.body.pos, at, "the figure's point");
+        assert_eq!(
+            s.guy_stored_z(n, 0),
+            (held.unwrap_or(ground), ground),
+            "held {held:?}, dead {dead}: z, last_z"
+        );
+    }
+}
+
 /// **A bribed figure's copy lights its disc where it is set down**
 /// (`Unit::set_new_location@005f8d20`'s `update_seen(param_3 == 0)`, item
 /// 4838, `docs/VISION.md` §6). `Unit::swap_team` moves each live copy from
