@@ -20033,12 +20033,91 @@ Merchant follows a clear that has already made it.
 **Not established**: the row's case is diff-backed. The closing kill, the Dutch Merchant and the Fur Trapper are read off the
 listing alone. `playing` and `loading`, which gate the redraw, are not modelled: ours kills no order while a game loads.
 
-## 248. Reserved for the next item on the parity track
+## 248. The forty-first: no ally's sight, team style 7, a person's orders at difficulty 3 and up, and World Government held
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+*Item 5622, 2026-12-24: a declaration, its mint and its predictions. The battery is `diff::held_forty_first`; the rule is the fortieth's
+(`diff::held_orders`, §239), unchanged. **The original has played none of the eight**: every end, frame and arm here is ours', on the
+tree that holds item 5629. No declared game before these held any of the four settings (DECISIONS 213 §4).*
+
+### 248.1 Who researches World Government
+
+- **Computers do, so the rule needs no order for it.** From `STARTING_TECHNOLOGY` 8 ("All Technologies") on `STARTING_RESOURCES` 8
+  ("Infinite") several start it on frame 4, and the building human's own list queues it on 1,210. From start age 7 no walk's leader held it before 22,650.
+- **It is a last technology** (`Kind::Final`): it asks for the Information Age and the last of all four Library lines, whatever its row of
+  `techrules.xml` names. A human who researched the civic line alone never had it on offer.
+- `WONDERWIN` 12 and `POPWIN` 12 ("No Wonder Victory", "No Territory Victory") are read under `VICTORY` 0. They keep rows 2044 and 2046 going past the first
+  holder, who else wins either race at once (§241.2), as row 2047's does.
+- `REVEAL_MAP` 0 is **"No Ally LOS"** in `rules.xml`'s `revealmaps`; 1 is "Normal". The booking's "hidden map" is this value.
+
+### 248.2 The lobbies
+
+Lobby `k` is row `LIMIT_ROW0 + k`, run `run2954 + k`, each reserved until a pass takes it. All eight are the sweep's base page on the Huge map
+(90 by 90; New World's is 100) with eight seats, `VICTORY` 0 and seed 12345, held against `VICTORY` 2's sweep page and file as §223.1's.
+
+| row | the term | `TEAM_STYLE` | `MAP_STYLE` | `DIFFICULTY` | resources | start age | teams, by seat | slot 0 toward 1 to 7 | `sea_map` |
+|---|---|---|---|---|---|---|---|---|---|
+| 2040 | `REVEAL_MAP` 0 | 0 | 16 New World | 0 | 7 | 5 | 0 0 1 1 2 2 3 3 | apppppp | 3 |
+| 2041 | `REVEAL_MAP` 0; the break on 4,442, slot 2 | 8 | 11 African Watering Hole | 1 | 7 | 6 | 0 1 0 1 0 2 2 1 | papappp | 0 |
+| 2042 | `TEAM_STYLE` 7, no seat on team 8 | 7 | 18 East Indies | 0 | 7 | 5 | 0 1 1 0 2 3 3 2 | wwawwww | 3 |
+| 2043 | `TEAM_STYLE` 7, seats 4 and 5 on team 8 | 7 | 12 Mediterranean | 1 | 7 | 6 | 0 0 1 1 8 8 2 2 | awwwwww | 1 |
+| 2044 | `DIFFICULTY` 3; World Government; no race | 0 | 15 Warring States | 3 | 8 | 8 | 0 0 0 0 0 1 1 1 | aaaappp | 2 |
+| 2045 | `DIFFICULTY` 5 | 11 | 22 British Isles | 5 | 1 | 4 | 0 0 0 0 1 1 1 1 | aaapppp | 3 |
+| 2046 | World Government; no race | 8 | 17 Colonial Powers | 0 | 8 | 8 | 0 1 1 0 2 2 0 1 | ppappap | 4 |
+| 2047 | `DIFFICULTY` 4; World Government | 11 | 9 Himalayas | 4 | 8 | 8 | 0 0 0 0 0 1 1 1 | aaaappp | 0 |
+
+**The effects of World Government**, by state (`FORTY_FIRST_GOVERNS`, held by a test):
+
+| row | gained | defeated | what it is |
+|---|---|---|---|
+| 2044 | slot 6 on 5,128; 7 on 8,053; 5 on 10,674; 3 on 21,214 | slot 4 on 5,128 | the gain itself: the gainer's side holds 4's capital |
+| 2046 | slot 6 on 2,767; 0 on 7,724; 1, 3, 4 and 7 on 10,230 | 5 on 3,700, 2 on 6,438, 1 on 10,377, 4 on 17,621, 7 on 22,801 | each a capital lost to a holder's side |
+| 2047 | slot 1 on 6,890 | 5, 6 and 7 on 6,891 | the wonder race won at once, on the tick after the gain |
+
+### 248.3 What each row is expected to part on
+
+By a probe on the files played back, reverted whole: ours' first chance of each arm it is known to lack, by tick. The state is one later.
+
+| row | the arm | ours | the first chance |
+|---|---|---|---|
+| 2040 | the ally mask's gate, `has_preq(ALLY_LOS) \|\| reveal_map`, at the census (item 5623) | `census_meet` returns at `reveal_map` 0, so the census leaves the leader's own bit alone | 1,600: slot 0 holds the technology and has an ally. Slots 5, 1, 3, 2, 7, 6 and 4 follow from 1,675 to 2,100. `leaders` |
+| 2041 | the same | the same | 1,600, slot 0 with two allies; the others from 1,650 to 2,300 |
+| 2042 | style 7 with no team-8 leader in the pair takes style 1's rule: a stranger's `aggression` 1, then the pass's tail (A-21) | the pass ends ahead of both | the tail: 32, slot 7 at its ally 4. The `aggression`: 1,296, slot 3 at 6, ours' 0. Of 866 passes at a stranger ours stores 0 on every one |
+| 2043 | the same, and with a team-8 leader in the pair the arms of styles 0, 8 and 11 | the same | the tail: 16, slot 7 at 6. The arms: 1,560, slot 7 at 5; 500 passes are at or by a team-8 leader |
+| 2044, 2046, 2047 | none known on a scored state | - | §241.2's readers are one reading each, and these rows enter four: the captor's defeat (2046), the gain's (2044), the wonder race at once (2047) and the turn on a holder or researcher (all three) |
+| 2045 | none known | - | a person's orders with every computer at `DIFFICULTY` 5 |
+
+**Item 5615's two bits show on no scored state of the eight**, by the original's own order:
+
+- `0x200`, the loser's: `Leader::defeat@006ecb00` calls `defeat_by` first, which hands the loser's other cities to the captor. The last of them
+  re-enters through `lost_a_city` and `defeat` with a third argument of 0, which clears the bit and sets `leader_flags & 0x40`; the outer call then returns at `0x40`. So the bit
+  stands only on a loser with no other city, and all six defeats of rows 2044 and 2046 are of leaders who had one (ours' `defeat_type` is 0 on each, the inner call's).
+- `0x100`, the winner's: the victory ends the game on that tick, and the last scored state is the one before it.
+
+**The turn on a person who leads the score (A-21) is not claimed.** It opens at `(seed % 10 + 25) * 900`: 27,000 on this seed, and 22,500 on one that ends in 0.
+On ours' walks at `DIFFICULTY` 3 to 5 still running at 22,500, the human held 1 to 28 % of the top score, so a seed alone would not open it.
+
+### 248.4 The predictions
+
+| row | packages beyond the building human's | ours' end |
+|---|---|---|
+| 2040 | 785 | 12,335: slots 6 and 7 win by the wonder; the human among the losers |
+| 2041 | 825 | not over at 24,000, nobody defeated |
+| 2042 | 755 | 11,957: slots 4 and 7 win by the wonder; the human among the losers |
+| 2043 | 751 | 12,141: slots 6 and 7 win by the wonder; the human among the losers |
+| 2044 | 748 | not over at 24,000; slot 4 defeated |
+| 2045 | 412 | not over at 24,000, nobody defeated |
+| 2046 | 842 | 22,800: slots 0, 3 and 6 are left, one team; the human among the winners |
+| 2047 | 648 | 6,890: slots 0 to 4 win by the wonder, at once; **it scores nothing past there** |
+
+The arms are `FORTY_FIRST_ARMS`, read off each file played back. The files enter no handler the fortieth's did not (56 of 83). Each of the 24 kinds acts on two files or more; `declare` acts on
+two, rows 2040 and 2041, for row 2045's seven are refused and the other five rows send none.
+
+### 248.5 What is not established
+
+- What the original does on any of the eight.
+- Whether the tail of a style-7 pass at an ally changes anything where it is first missed, on 16 and 32; the first stranger's `aggression` is the surer parting.
+- Whether §248.3's "none known" rows are whole. Rows 2044, 2046 and 2047 are the first battery rows at `STARTING_RESOURCES` 8.
+- The turn on a person who leads the score (above; parked 5622a).
 
 ## 249. A gather point's unit is the first of the point's own cell, and nineteen Citizens leave a capital: row 2036 of the fortieth (item 5612)
 

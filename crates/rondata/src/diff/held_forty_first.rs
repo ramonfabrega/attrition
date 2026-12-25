@@ -16,7 +16,8 @@
 //! **Declared with its mint** (DECISIONS 197 §4), and taken by a pass: lobby
 //! `k` is row [`LIMIT_ROW0`]` + k`, run `run2954` plus `k`. Each file is played
 //! back in ours to [`FORTY_FIRST_PREDICTED`], and each kind by the arm it
-//! enters ([`FORTY_FIRST_ARMS`]).
+//! enters ([`FORTY_FIRST_ARMS`]); what World Government does in it is
+//! `FORTY_FIRST_GOVERNS`.
 
 use super::held_eighteenth::EIGHTEENTH_EIGHTS;
 use super::held_fortieth::BREAK_ROW0;
@@ -1796,6 +1797,37 @@ pub(crate) const FORTY_FIRST_HUMANS: &[Builds] = &[
 const FORTY_FIRST_BREAKS: [Option<(i32, i32)>; 8] =
     [None, Some((4442, 2)), None, None, None, None, None, None];
 
+/// A row's place, the states it gains World Governments on as `(state, who)`,
+/// and its defeats the same.
+type Held = (usize, &'static [(i32, usize)], &'static [(i32, usize)]);
+
+/// **World Government gained to an effect in ours** (`docs/RECGAME.md`
+/// §248.2): on row 2044 a capital the gainer already holds is its owner's defeat,
+/// on row 2046 each capital lost to a holder is, and on row 2047 the gainer's
+/// side wins the wonder race on the next tick. A prediction, re-pinned where a
+/// rule moves the walk.
+#[cfg(test)]
+const FORTY_FIRST_GOVERNS: [Held; 3] = [
+    (
+        4,
+        &[(5128, 6), (8053, 7), (10674, 5), (21214, 3)],
+        &[(5128, 4)],
+    ),
+    (
+        6,
+        &[
+            (2767, 6),
+            (7724, 0),
+            (10230, 1),
+            (10230, 3),
+            (10230, 4),
+            (10230, 7),
+        ],
+        &[(3700, 5), (6438, 2), (10377, 1), (17621, 4), (22801, 7)],
+    ),
+    (7, &[(6890, 1)], &[(6891, 5), (6891, 6), (6891, 7)]),
+];
+
 /// **The wars of the forty-first**, row for row with [`FORTY_FIRST_ROWS`]: the
 /// packages the file holds beyond its building human's, every kind of the
 /// rule's among them, as `(count, war_digest)`, pinned off the mint's walk and
@@ -2276,6 +2308,58 @@ pub(crate) mod tests {
             }
         }
         assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    }
+
+    /// **World Government is held to an effect on three of the eight**
+    /// ([`FORTY_FIRST_GOVERNS`]): each file played back in ours, the states
+    /// each leader gains it on and each is defeated on, to our close. Nothing
+    /// orders it but the building human's own list and the computers.
+    #[test]
+    fn the_forty_first_s_world_governments_are_gained_to_an_effect() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let loaded = crate::load::load(&inst).unwrap();
+        let play = |held: &Held| {
+            let rec = file(held.0)?;
+            let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+            built.sim.trace.trace_phases = false;
+            let mut stream = crate::input::Stream::pump(&rec);
+            let gg = built.sim.tables.tech_tree.roles.global_government_preq;
+            let gg = gg.expect("World Government's role");
+            let (mut gained, mut lost) = (Vec::new(), Vec::new());
+            for frame in 0..FORTY_FIRST_FRAMES {
+                stream.apply(frame, &mut built);
+                built.sim.command().tick();
+                let s = &built.sim;
+                for p in 0..8 {
+                    let tree = &s.tables.tech_tree;
+                    let known = |v: &[(i32, usize)]| v.iter().any(|x| x.1 == p);
+                    if !known(&gained) && tree.has_tech(&s.tables.setup, &s.tech[p], gg) {
+                        gained.push((frame + 1, p));
+                    }
+                    if !known(&lost) && s.leaders.defeated[p] {
+                        lost.push((frame + 1, p));
+                    }
+                }
+                if s.game_over() {
+                    break;
+                }
+            }
+            Some((gained, lost))
+        };
+        let mut wrong = Vec::new();
+        for (held, got) in FORTY_FIRST_GOVERNS
+            .iter()
+            .zip(eight_at_a_time(&FORTY_FIRST_GOVERNS, play))
+        {
+            let Some((gained, lost)) = got else { continue };
+            println!("GOVERNS ({}, &{gained:?}, &{lost:?}),", held.0);
+            if (gained.as_slice(), lost.as_slice()) != (held.1, held.2) {
+                wrong.push(format!("row {}", FORTY_FIRST_ROWS[held.0]));
+            }
+        }
+        assert!(wrong.is_empty(), "not as pinned: {}", wrong.join(", "));
     }
 
     /// **Each kind of each file by the arm it enters in ours**, held to
