@@ -18293,6 +18293,68 @@ fn a_finished_red_fort_takes_its_free_techs_before_its_sight() {
     );
 }
 
+/// **A finished Statue of Liberty takes every land upgrade its owner's
+/// prerequisites open** (item 5633, `docs/RECGAME.md` §257):
+/// `Build::activate@00623e20`, lines 1863–1882 (`626b2b`–`626c14`). A
+/// candidate is gained where `has_preq`, not `has_tech` and
+/// `type_eligible(c, 0)`: the loose question, which the Red Fort's arm does
+/// not ask, so a type already marked obsolete is gained too. No tech gained
+/// on the frame opens it, which is what the `gain_tech` block of the same
+/// wonder asks. Row 2045, who 3 on 22,363: the Light Tank and the Commando.
+#[test]
+fn a_finished_statue_of_liberty_takes_the_upgrades_its_owner_s_techs_open() {
+    let run = |held: usize, enabled: i32| {
+        let mut sim = world_sim();
+        let mut tree = tech::TechTree::new();
+        let line: Vec<tech::TypeId> = (0..17)
+            .map(|i| {
+                tree.add(tech::TypeDef::new(
+                    &format!("WONDER{i}"),
+                    tech::Kind::Building {
+                        auto: false,
+                        wonder: true,
+                    },
+                ))
+            })
+            .collect();
+        let plain = tech::UnitTraits::default();
+        let known = tree.add(tech::TypeDef::plain("KNOWN", 0));
+        let unheld = tree.add(tech::TypeDef::plain("UNHELD", 0));
+        let tank = tree.add(tech::TypeDef::unit("Light Tank", plain).needs(0, known));
+        let stale = tree.add(tech::TypeDef::unit("Obsolete", plain).needs(0, known));
+        let later = tree.add(tech::TypeDef::unit("Later", plain).needs(0, unheld));
+        let ship = tree.add(tech::TypeDef::unit("Ship", plain).needs(0, known));
+        tree.roles.wonder_line = line.clone();
+        tree.free_rules.push(tech::FreeRule {
+            gate: tech::Gate::Wonder(line[tech::wonder::STATUE_OF_LIBERTY]),
+            enabled,
+            candidates: vec![tank, stale, later],
+            shape: tech::Shape::Liberty,
+        });
+        sim.set_tech_tree(tree);
+        let t = install_types(&mut sim);
+        let mut wonder = bt(Ident::Wonder, Some(t.fort), "ean", 4, 4, 420, 1200, 0);
+        wonder.wonder = true;
+        wonder.tree = Some(line[held]);
+        let wonder = sim.add_build_type(wonder);
+        let _ = city_at(&mut sim, &t, 0, 32, 32);
+        sim.tech[0].tech[known] = true;
+        sim.tech[0].obs[stale] = true;
+        let w = sim.place_building(0, wonder, tile_pos(44, 32)).unwrap();
+        assert!(!sim.tech[0].tech[tank], "nothing before the finish");
+        finish(&mut sim, w);
+        [tank, stale, later, ship].map(|u| sim.tech[0].tech[u])
+    };
+    let statue = tech::wonder::STATUE_OF_LIBERTY;
+    assert_eq!(
+        run(statue, 1),
+        [true, true, false, false],
+        "the open upgrade and the obsolete one; not the unheld nor the ship"
+    );
+    assert_eq!(run(statue, 0), [false; 4], "LIBERTY_FREE_UPGRADES 0");
+    assert_eq!(run(tech::wonder::RED_FORT, 1), [false; 4], "another wonder");
+}
+
 /// **A building made mid-walk is reached only ahead of the cursor** (item
 /// 5169, `docs/RECGAME.md` §56). `Objects::process_all@0065dce0` walks the
 /// buildings leader by leader and reads each leader's count as it goes, so

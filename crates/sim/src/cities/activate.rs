@@ -513,17 +513,20 @@ impl Sim {
     /// `0x247..0x24a`) and Tikal (`is(0x214, 0)`, `TIKAL_TEMPLE_UPGRADES`)
     /// each walk their range: a candidate whose prerequisites the owner
     /// holds (`has_preq`), which it does not own (`has_tech`) and which is
-    /// `type_eligible(c, 1)` is `Leader::gain_tech(c, 0, 0, c, 1)`. The
+    /// `type_eligible(c, 1)` is `Leader::gain_tech(c, 0, 0, c, 1)`. **The
+    /// Statue of Liberty** (`is(0x219, 0)`, `LIBERTY_FREE_UPGRADES`, lines
+    /// 1863–1882, `626b2b`–`626c14`; item 5633, §257) walks the unit types
+    /// below `0x192` that are land or the Airbase's, and asks
+    /// `type_eligible(c, 0)`: it takes a type already marked obsolete. The
     /// ranges are the loader's wonder-gated [`crate::tech::FreeRule`]s, the
     /// same blocks `gain_tech` runs on a later gain; here they run once, on
-    /// the wonder's finish. Shipped, the Red Fort's two are on and the
-    /// other two off.
+    /// the wonder's finish. Shipped, the Red Fort's two and the Statue's
+    /// are on and the other two off.
     ///
     /// The Red Fort's arm also opens on `LeaderData +0x6d75 & 1`, a bit of
     /// `conquest_wonders` (Conquer the World, cut from v1) — not carried.
     /// The Hanging Gardens' arm (lines 1436–1660, `HANGING_GARDENS_UPGRADES`
-    /// 0) and the Statue of Liberty's (lines 1863–1882,
-    /// `LIBERTY_FREE_UPGRADES` 1) take other shapes and are not built here.
+    /// 0) takes another shape and is not built here.
     pub(crate) fn wonder_activation_grants(&mut self, b: usize, ty: usize) {
         use crate::tech::{Gate, Shape, wonder};
         if !self.is_wonder_building(ty) {
@@ -533,12 +536,16 @@ impl Sim {
             return;
         };
         let line = &self.tables.tech_tree.roles.wonder_line;
-        let arm = [wonder::COLOSSEUM, wonder::RED_FORT, wonder::TIKAL]
-            .iter()
-            .any(|&k| line.get(k) == Some(&tree_ty));
-        if !arm {
+        let is = |k: usize| line.get(k) == Some(&tree_ty);
+        let statue = is(wonder::STATUE_OF_LIBERTY);
+        if !(statue || is(wonder::COLOSSEUM) || is(wonder::RED_FORT) || is(wonder::TIKAL)) {
             return;
         }
+        let shape = if statue {
+            Shape::Liberty
+        } else {
+            Shape::PreqMatch
+        };
         let who = self.buildings[b].owner;
         let ranges: Vec<Vec<crate::tech::TypeId>> = self
             .tables
@@ -546,7 +553,7 @@ impl Sim {
             .free_rules
             .iter()
             .filter(|r| r.gate == Gate::Wonder(tree_ty) && r.enabled != 0)
-            .filter(|r| r.shape == Shape::PreqMatch)
+            .filter(|r| r.shape == shape)
             .map(|r| r.candidates.clone())
             .collect();
         for c in ranges.into_iter().flatten() {
@@ -554,7 +561,7 @@ impl Sim {
             let (setup, p) = (&self.tables.setup, &self.tech[who as usize]);
             if tree.has_preq(setup, p, c)
                 && !tree.has_tech(setup, p, c)
-                && tree.type_eligible(setup, p, c, true) != 0
+                && tree.type_eligible(setup, p, c, !statue) != 0
             {
                 let _ = self.gain_tech(who, c);
             }
