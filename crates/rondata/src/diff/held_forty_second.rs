@@ -98,7 +98,7 @@ pub(crate) const FORTY_SECOND_PAGES: [LobbyPage; 8] = [
         teams: &[0, 1, 1, 2, 2, 3, 3, 0],
         breaks: None,
     },
-    // Amazon Rainforest.
+    // Amazon Rainforest, no wonder nor territory victory.
     LobbyPage {
         sets: &[
             ("TEAM_STYLE", 0),
@@ -106,11 +106,13 @@ pub(crate) const FORTY_SECOND_PAGES: [LobbyPage; 8] = [
             ("DIFFICULTY", 1),
             ("STARTING_RESOURCES", 7),
             ("STARTING_TECHNOLOGY", 7),
+            ("WONDERWIN", 12),
+            ("POPWIN", 12),
         ],
         teams: &[0, 1, 1, 0, 0, 1, 1, 0],
         breaks: None,
     },
-    // Old World.
+    // Old World, no wonder nor territory victory.
     LobbyPage {
         sets: &[
             ("TEAM_STYLE", 8),
@@ -118,6 +120,8 @@ pub(crate) const FORTY_SECOND_PAGES: [LobbyPage; 8] = [
             ("DIFFICULTY", 1),
             ("STARTING_RESOURCES", 7),
             ("STARTING_TECHNOLOGY", 6),
+            ("WONDERWIN", 12),
+            ("POPWIN", 12),
         ],
         teams: &[0, 0, 1, 1, 1, 1, 0, 0],
         breaks: None,
@@ -187,13 +191,46 @@ pub(crate) const FORTY_SECOND_ROUND_LAST: i32 = SIXTEENTH_ROUND_LAST;
 /// 24,000), the winners' and losers' slot masks, the lowest winner's
 /// `victory_type` and the lowest loser's `defeat_type`. A prediction,
 /// re-pinned where a rule moves the walk.
-pub(crate) const FORTY_SECOND_PREDICTED: [(i32, u8, u8, i32, i32); 8] = [(0, 0, 0, 0, 0); 8];
+pub(crate) const FORTY_SECOND_PREDICTED: [(i32, u8, u8, i32, i32); 8] = [
+    (-1, 0b0000_0000, 0b0000_0000, -1, -1),   // row 2048
+    (-1, 0b0000_0000, 0b0000_0000, -1, -1),   // row 2049
+    (14_310, 0b1010_0000, 0b0101_1111, 1, 5), // row 2050
+    (-1, 0b0000_0000, 0b0000_0000, -1, -1),   // row 2051
+    (-1, 0b0000_0000, 0b0000_0000, -1, -1),   // row 2052
+    (-1, 0b0000_0000, 0b0000_0000, -1, -1),   // row 2053
+    (-1, 0b0000_0000, 0b0000_0000, -1, -1),   // row 2054
+    (-1, 0b0000_0000, 0b0000_0000, -1, -1),   // row 2055
+];
 
 /// **Each defeat of [`FORTY_SECOND_PREDICTED`]'s walks**, as `(slot,
 /// defeat_type, defeated_by)`, −1 for no captor. **Ours' word**: no take
 /// prints a defeat's captor or type.
 #[cfg(test)]
-const FORTY_SECOND_FALLS: [&[(usize, i32, i32)]; 8] = [&[]; 8];
+const FORTY_SECOND_FALLS: [&[(usize, i32, i32)]; 8] = [
+    // row 2048
+    &[],
+    // row 2049
+    &[],
+    // row 2050
+    &[
+        (0, 5, -1),
+        (1, 5, -1),
+        (2, 5, -1),
+        (3, 5, -1),
+        (4, 5, -1),
+        (6, 5, -1),
+    ],
+    // row 2051
+    &[],
+    // row 2052
+    &[],
+    // row 2053
+    &[],
+    // row 2054
+    &[],
+    // row 2055
+    &[],
+];
 
 /// A file's kinds in the rule's order, each with the arms its packages enter
 /// in ours up to our close, and the packages by each.
@@ -201,16 +238,381 @@ type Arms = &'static [(&'static str, &'static [(&'static str, usize)])];
 
 /// **Each kind by the arm it enters**, row for row with
 /// [`FORTY_SECOND_ROWS`]; a kind the rule never sends there is left out.
-pub(crate) const FORTY_SECOND_ARMS: [Arms; 8] = [&[]; 8];
+pub(crate) const FORTY_SECOND_ARMS: [Arms; 8] = [
+    // row 2048
+    &[
+        ("patrol", &[("a patrol given", 35)]),
+        ("form", &[("formed, the patrol kept", 34), ("formed", 1)]),
+        ("halt", &[("every order dropped", 35)]),
+        ("attack_ground", &[("the ground arm", 36)]),
+        ("alarm", &[("the bell", 5), ("the all-clear", 2)]),
+        ("recall", &[("the rally cleared", 7)]),
+        ("trade", &[("a route given", 2)]),
+        (
+            "launch_patrol",
+            &[("no plane ready", 28), ("a plane sent", 4)],
+        ),
+        ("flight", &[("no plane ready", 32)]),
+        ("treaty", &[("asked", 28)]),
+        ("tribute", &[("offered", 9)]),
+        ("accept", &[("committed", 27)]),
+        ("demand_tribute", &[("offered", 10)]),
+        ("clear_tributes", &[("the record cleared", 10)]),
+        ("clear_all", &[("the record cleared", 10)]),
+        ("propose_attack", &[("asked", 9)]),
+        (
+            "reject",
+            &[("withdrawn, code 0", 9), ("refused, code 2", 9)],
+        ),
+        ("declare", &[("war", 9)]),
+        ("chat_set", &[("a status changed", 38)]),
+        ("ping", &[("an ally's army sent", 36)]),
+        ("eject_all", &[("the garrison sent out", 6)]),
+        ("scramble", &[("a plane sent", 5)]),
+        ("stop_spell", &[("a cast stopped", 38)]),
+        (
+            "siege_attack",
+            &[("the siege attacks, the rest guards", 24)],
+        ),
+        (
+            "move_to at the head",
+            &[
+                ("a gather lost", 34),
+                ("a craft lost", 38),
+                ("a garrison lost", 35),
+                ("a follow lost", 17),
+            ],
+        ),
+        ("follow at the head", &[("the copy lost", 18)]),
+        ("guard at the head", &[("the copy behind it", 34)]),
+    ],
+    // row 2049
+    &[
+        ("patrol", &[("a patrol given", 35)]),
+        ("form", &[("formed, the patrol kept", 34), ("formed", 1)]),
+        ("halt", &[("every order dropped", 35)]),
+        ("attack_ground", &[("the ground arm", 21)]),
+        ("alarm", &[("the bell", 5), ("the all-clear", 2)]),
+        ("recall", &[("the rally cleared", 7)]),
+        ("trade", &[("a route given", 1)]),
+        (
+            "launch_patrol",
+            &[("a plane sent", 4), ("no plane ready", 27)],
+        ),
+        ("flight", &[("no plane ready", 32)]),
+        ("treaty", &[("asked", 28)]),
+        ("tribute", &[("offered", 9)]),
+        ("accept", &[("committed", 27)]),
+        ("demand_tribute", &[("offered", 10)]),
+        ("clear_tributes", &[("the record cleared", 10)]),
+        ("clear_all", &[("the record cleared", 10)]),
+        ("propose_attack", &[("asked", 9)]),
+        (
+            "reject",
+            &[("withdrawn, code 0", 9), ("refused, code 2", 9)],
+        ),
+        ("declare", &[("war", 9)]),
+        ("chat_set", &[("a status changed", 38)]),
+        ("ping", &[("an ally's army sent", 36)]),
+        ("eject_all", &[("the garrison sent out", 7)]),
+        ("scramble", &[("a plane sent", 3)]),
+        ("stop_spell", &[("a cast stopped", 38)]),
+        ("siege_attack", &[("the siege attacks, the rest guards", 8)]),
+        (
+            "move_to at the head",
+            &[
+                ("a gather lost", 38),
+                ("a craft lost", 38),
+                ("a garrison lost", 36),
+                ("a follow lost", 17),
+            ],
+        ),
+        ("follow at the head", &[("the copy lost", 18)]),
+        ("guard at the head", &[("the copy behind it", 34)]),
+    ],
+    // row 2050
+    &[
+        ("patrol", &[("a patrol given", 20)]),
+        ("form", &[("formed, the patrol kept", 16), ("formed", 4)]),
+        ("halt", &[("every order dropped", 20)]),
+        ("attack_ground", &[("the ground arm", 21)]),
+        ("alarm", &[("the bell", 3), ("the all-clear", 1)]),
+        ("recall", &[("the rally cleared", 4)]),
+        ("trade", &[("a route given", 4)]),
+        (
+            "launch_patrol",
+            &[("no plane ready", 16), ("a plane sent", 1)],
+        ),
+        ("flight", &[("no plane ready", 16), ("a plane sent", 1)]),
+        ("treaty", &[("asked", 16)]),
+        ("tribute", &[("offered", 5)]),
+        ("accept", &[("committed", 15)]),
+        ("demand_tribute", &[("offered", 6)]),
+        ("clear_tributes", &[("the record cleared", 6)]),
+        ("clear_all", &[("the record cleared", 6)]),
+        ("propose_attack", &[("asked", 5)]),
+        (
+            "reject",
+            &[("withdrawn, code 0", 5), ("refused, code 2", 5)],
+        ),
+        ("declare", &[("war", 6)]),
+        ("chat_set", &[("a status changed", 23)]),
+        ("ping", &[("nobody sent", 3), ("an ally's army sent", 18)]),
+        ("eject_all", &[("the garrison sent out", 3)]),
+        ("scramble", &[("a plane sent", 2)]),
+        ("stop_spell", &[("a cast stopped", 23)]),
+        (
+            "siege_attack",
+            &[
+                ("the siege attacks, the rest guards", 14),
+                ("the siege walks up, the rest guards", 1),
+            ],
+        ),
+        ("move_to at the head", &[("the copy behind it", 40)]),
+        (
+            "attack at the head",
+            &[("the copy behind it", 20), ("nothing to copy", 1)],
+        ),
+        ("swarm_around at the head", &[("the copy behind it", 10)]),
+        (
+            "trade at the head",
+            &[("the copy behind it", 2), ("nothing to copy", 2)],
+        ),
+        ("form at the head", &[("the copy behind it", 21)]),
+        ("attack_ground at the head", &[("the copy behind it", 21)]),
+    ],
+    // row 2051
+    &[
+        ("patrol", &[("a patrol given", 35)]),
+        ("form", &[("formed, the patrol kept", 31), ("formed", 4)]),
+        ("halt", &[("every order dropped", 35)]),
+        ("attack_ground", &[("the ground arm", 36)]),
+        ("alarm", &[("the bell", 5), ("the all-clear", 2)]),
+        ("recall", &[("the rally cleared", 7)]),
+        ("trade", &[("a route given", 7)]),
+        (
+            "launch_patrol",
+            &[("no plane ready", 30), ("a plane sent", 2)],
+        ),
+        ("flight", &[("no plane ready", 32)]),
+        ("treaty", &[("asked", 28)]),
+        ("tribute", &[("offered", 9)]),
+        ("accept", &[("committed", 27)]),
+        ("demand_tribute", &[("offered", 10)]),
+        ("clear_tributes", &[("the record cleared", 10)]),
+        ("clear_all", &[("the record cleared", 10)]),
+        ("propose_attack", &[("asked", 9)]),
+        (
+            "reject",
+            &[("withdrawn, code 0", 9), ("refused, code 2", 9)],
+        ),
+        ("declare", &[("war", 9)]),
+        ("chat_set", &[("a status changed", 38)]),
+        ("ping", &[("an ally's army sent", 36)]),
+        ("eject_all", &[("the garrison sent out", 6)]),
+        ("scramble", &[("a plane sent", 3)]),
+        ("stop_spell", &[("a cast stopped", 38)]),
+        (
+            "siege_attack",
+            &[("the siege attacks, the rest guards", 31)],
+        ),
+        ("move_to at the head", &[("the copy behind it", 70)]),
+        ("attack at the head", &[("the copy behind it", 36)]),
+        (
+            "swarm_around at the head",
+            &[("the copy behind it", 13), ("nothing to copy", 2)],
+        ),
+        (
+            "trade at the head",
+            &[("the copy behind it", 2), ("nothing to copy", 5)],
+        ),
+        ("form at the head", &[("the copy behind it", 36)]),
+        ("attack_ground at the head", &[("the copy behind it", 36)]),
+    ],
+    // row 2052
+    &[
+        ("patrol", &[("a patrol given", 18)]),
+        ("form", &[("formed, the patrol kept", 18)]),
+        ("halt", &[("every order dropped", 18)]),
+        ("alarm", &[("the bell", 5), ("the all-clear", 2)]),
+        ("recall", &[("the rally cleared", 7)]),
+        ("treaty", &[("asked", 10)]),
+        ("demand_tribute", &[("offered", 10)]),
+        ("clear_tributes", &[("the record cleared", 10)]),
+        ("clear_all", &[("the record cleared", 10)]),
+        ("declare", &[("refused", 9)]),
+        ("chat_set", &[("a status changed", 38)]),
+        ("eject_all", &[("the garrison sent out", 6)]),
+        ("stop_spell", &[("a cast stopped", 38)]),
+        ("cheat_increase_buckets", &[("the purse as it stood", 38)]),
+        ("cheat_zero_buckets", &[("the purse as it stood", 9)]),
+    ],
+    // row 2053
+    &[
+        ("patrol", &[("a patrol given", 18)]),
+        ("form", &[("formed, the patrol kept", 18)]),
+        ("halt", &[("every order dropped", 18)]),
+        ("attack_ground", &[("the ground arm", 8)]),
+        ("alarm", &[("the bell", 5), ("the all-clear", 2)]),
+        ("recall", &[("the rally cleared", 7)]),
+        ("treaty", &[("asked", 24)]),
+        ("tribute", &[("offered", 7)]),
+        ("accept", &[("committed", 15)]),
+        ("demand_tribute", &[("offered", 10)]),
+        ("clear_tributes", &[("the record cleared", 10)]),
+        ("clear_all", &[("the record cleared", 10)]),
+        ("propose_attack", &[("asked", 1)]),
+        (
+            "reject",
+            &[("withdrawn, code 0", 7), ("refused, code 2", 7)],
+        ),
+        ("declare", &[("refused", 9)]),
+        ("chat_set", &[("a status changed", 38)]),
+        ("ping", &[("nobody sent", 5)]),
+        ("eject_all", &[("the garrison sent out", 6)]),
+        ("stop_spell", &[("a cast stopped", 38)]),
+        ("cheat_increase_buckets", &[("the purse as it stood", 37)]),
+        ("cheat_zero_buckets", &[("the purse as it stood", 10)]),
+    ],
+    // row 2054
+    &[
+        ("patrol", &[("a patrol given", 35)]),
+        ("form", &[("formed, the patrol kept", 32), ("formed", 3)]),
+        ("halt", &[("every order dropped", 35)]),
+        ("attack_ground", &[("the ground arm", 36)]),
+        ("alarm", &[("the bell", 5), ("the all-clear", 2)]),
+        ("recall", &[("the rally cleared", 7)]),
+        ("trade", &[("a route given", 6)]),
+        (
+            "launch_patrol",
+            &[("no plane ready", 22), ("a plane sent", 10)],
+        ),
+        ("flight", &[("no plane ready", 27), ("a plane sent", 5)]),
+        ("treaty", &[("asked", 28)]),
+        ("tribute", &[("offered", 9)]),
+        ("accept", &[("committed", 27)]),
+        ("demand_tribute", &[("offered", 10)]),
+        ("clear_tributes", &[("the record cleared", 10)]),
+        ("clear_all", &[("the record cleared", 10)]),
+        ("propose_attack", &[("asked", 9)]),
+        (
+            "reject",
+            &[("withdrawn, code 0", 9), ("refused, code 2", 9)],
+        ),
+        ("declare", &[("war", 4)]),
+        ("chat_set", &[("a status changed", 38)]),
+        ("ping", &[("an ally's army sent", 36)]),
+        ("eject_all", &[("the garrison sent out", 6)]),
+        ("scramble", &[("a plane sent", 8)]),
+        ("stop_spell", &[("a cast stopped", 38)]),
+        (
+            "siege_attack",
+            &[("the siege attacks, the rest guards", 22)],
+        ),
+        ("speed_up", &[("the window's own", 38)]),
+        ("speed_down", &[("the window's own", 38)]),
+        ("speed_set", &[("the window's own", 76)]),
+        ("spline", &[("the window's own", 38)]),
+        ("cheat_view_all", &[("the window's own", 76)]),
+        ("attack at the end", &[("queued behind", 33)]),
+        ("patrol at the end", &[("queued behind", 23)]),
+        ("attack_ground at the end", &[("queued behind", 33)]),
+        ("trade at the end", &[("queued behind", 4)]),
+        ("form at the end", &[("queued behind", 33)]),
+        ("follow at the end", &[("queued behind", 33)]),
+        ("guard at the end", &[("queued behind", 33)]),
+    ],
+    // row 2055
+    &[
+        ("patrol", &[("a patrol given", 31)]),
+        ("form", &[("formed, the patrol kept", 31)]),
+        ("halt", &[("every order dropped", 31)]),
+        ("attack_ground", &[("the ground arm", 30)]),
+        ("alarm", &[("the bell", 5), ("the all-clear", 2)]),
+        ("recall", &[("the rally cleared", 7)]),
+        ("trade", &[("a route given", 5)]),
+        (
+            "launch_patrol",
+            &[("no plane ready", 27), ("a plane sent", 5)],
+        ),
+        ("flight", &[("no plane ready", 28), ("a plane sent", 4)]),
+        ("treaty", &[("asked", 28)]),
+        ("tribute", &[("offered", 9)]),
+        ("accept", &[("committed", 27)]),
+        ("demand_tribute", &[("offered", 10)]),
+        ("clear_tributes", &[("the record cleared", 10)]),
+        ("clear_all", &[("the record cleared", 10)]),
+        ("propose_attack", &[("asked", 9)]),
+        (
+            "reject",
+            &[("withdrawn, code 0", 9), ("refused, code 2", 9)],
+        ),
+        ("declare", &[("war", 2)]),
+        ("chat_set", &[("a status changed", 38)]),
+        ("ping", &[("an ally's army sent", 36)]),
+        ("eject_all", &[("the garrison sent out", 6)]),
+        ("scramble", &[("a plane sent", 8)]),
+        ("stop_spell", &[("a cast stopped", 38)]),
+        ("siege_attack", &[("the siege attacks, the rest guards", 9)]),
+        ("speed_up", &[("the window's own", 33)]),
+        ("speed_down", &[("the window's own", 33)]),
+        ("speed_set", &[("the window's own", 66)]),
+        ("spline", &[("the window's own", 33)]),
+        ("cheat_view_all", &[("the window's own", 66)]),
+        ("attack at the end", &[("queued behind", 32)]),
+        ("patrol at the end", &[("queued behind", 19)]),
+        (
+            "attack_ground at the end",
+            &[("queued behind", 27), ("given at once", 3)],
+        ),
+        ("trade at the end", &[("queued behind", 5)]),
+        ("form at the end", &[("queued behind", 31)]),
+        ("follow at the end", &[("queued behind", 25)]),
+        ("guard at the end", &[("queued behind", 20)]),
+    ],
+];
 
 /// **The `siege_attack`s whose group holds an MLRS**, by frame, row for row
 /// (`docs/RECGAME.md` §223.3).
-pub(crate) const FORTY_SECOND_MLRS: [&[i32]; 8] = [&[]; 8];
+pub(crate) const FORTY_SECOND_MLRS: [&[i32]; 8] = [
+    &[], // row 2048
+    &[], // row 2049
+    &[], // row 2050
+    &[], // row 2051
+    &[], // row 2052
+    &[], // row 2053
+    &[
+        7760, 8360, 8960, 9560, 10160, 10760, 11360, 14960, 15560, 16160, 16760, 17360, 17960,
+        18560, 19160, 19760, 20360, 20960, 21560, 22160, 22760, 23360,
+    ], // row 2054
+    &[], // row 2055
+];
 
 /// The packages our stream does not act on, by kind, a row: at the mint the
 /// seven it does not map (`docs/RECGAME.md` §263.2), whole.
 #[cfg(test)]
-const FORTY_SECOND_SKIPS: [&[(&str, usize)]; 8] = [&[]; 8];
+const FORTY_SECOND_SKIPS: [&[(&str, usize)]; 8] = [
+    &[],                                                           // row 2048
+    &[],                                                           // row 2049
+    &[],                                                           // row 2050
+    &[],                                                           // row 2051
+    &[("cheat_increase_buckets", 38), ("cheat_zero_buckets", 9)],  // row 2052
+    &[("cheat_increase_buckets", 37), ("cheat_zero_buckets", 10)], // row 2053
+    &[
+        ("speed_up", 38),
+        ("speed_down", 38),
+        ("speed_set", 76),
+        ("spline", 38),
+        ("cheat_view_all", 76),
+    ], // row 2054
+    &[
+        ("speed_up", 33),
+        ("speed_down", 33),
+        ("speed_set", 66),
+        ("spline", 33),
+        ("cheat_view_all", 66),
+    ], // row 2055
+];
 
 /// **The forty-second's rows, as declared** (item 5649, before any file): each
 /// lobby as the client builds it, printed by `RON_HELD_OUT_PRINT=42`.
@@ -314,7 +716,7 @@ pub(crate) const HELD_OUT_FORTY_SECOND: [HeldOut; 8] = [
     HeldOut {
         row: 2054,
         capture: "gamelog-run1012-greatlakes-dutch-diff4-start.txt",
-        info: "TEAM_STYLE 0; MAP_STYLE 8; MAP_SIZE 5; PLAYERS 7; MAX_OBSERVERS 0; GAME_SPEED 2; GAME_RULES 1; DIFFICULTY 1; STARTING_TOWN 2; STARTING_RESOURCES 7; STARTING_RESOURCES2 1; TECH_COST 3; REVEAL_MAP 1; POP_LIMIT 5; RUSH_RULES 0; CANNON_TIMES 0; STARTING_TECHNOLOGY 7; STARTING_TECHNOLOGY2 1; ENDING_TECHNOLOGY 7; ELIMINATION 1; VICTORY 0; WONDERWIN 5; SCORE_GOAL 4; POPWIN 8; TIME_LIMIT 1; CHAIRS 3; ECONWIN 2; SCENARIO_TYPE 0; SCRIPT_TYPE 0; MODS 0; (int)seed 12345; checksum_deep 0; checksum_window_size 256; checksum_failure_threshold 0; flags 0",
+        info: "TEAM_STYLE 0; MAP_STYLE 8; MAP_SIZE 5; PLAYERS 7; MAX_OBSERVERS 0; GAME_SPEED 2; GAME_RULES 1; DIFFICULTY 1; STARTING_TOWN 2; STARTING_RESOURCES 7; STARTING_RESOURCES2 1; TECH_COST 3; REVEAL_MAP 1; POP_LIMIT 5; RUSH_RULES 0; CANNON_TIMES 0; STARTING_TECHNOLOGY 7; STARTING_TECHNOLOGY2 1; ENDING_TECHNOLOGY 7; ELIMINATION 1; VICTORY 0; WONDERWIN 12; SCORE_GOAL 4; POPWIN 12; TIME_LIMIT 1; CHAIRS 3; ECONWIN 2; SCENARIO_TYPE 0; SCRIPT_TYPE 0; MODS 0; (int)seed 12345; checksum_deep 0; checksum_window_size 256; checksum_failure_threshold 0; flags 0",
         players: &[
             "flags 7; tribe 4; who 0; team 0; handicap 0; play 0; pauses 0; diff 2; pop_cap_frame 0; Player",
             "flags 1; tribe 22; who 1; team 1; handicap 0; play 1; pauses 0; diff 2; pop_cap_frame 0; Beatrix Wilhelmina Armgard",
@@ -325,12 +727,12 @@ pub(crate) const HELD_OUT_FORTY_SECOND: [HeldOut; 8] = [
             "flags 1; tribe 14; who 6; team 1; handicap 0; play 6; pauses 0; diff 2; pop_cap_frame 0; Emperor Shi Huangdi",
             "flags 1; tribe 7; who 7; team 0; handicap 0; play 7; pauses 0; diff 2; pop_cap_frame 0; Queen Cleopatra",
         ],
-        digest: 0xee4a85b674bd0011,
+        digest: 0x34e8c3a6f78afa20,
     },
     HeldOut {
         row: 2055,
         capture: "gamelog-run1012-greatlakes-dutch-diff4-start.txt",
-        info: "TEAM_STYLE 8; MAP_STYLE 6; MAP_SIZE 5; PLAYERS 7; MAX_OBSERVERS 0; GAME_SPEED 2; GAME_RULES 1; DIFFICULTY 1; STARTING_TOWN 2; STARTING_RESOURCES 7; STARTING_RESOURCES2 1; TECH_COST 3; REVEAL_MAP 1; POP_LIMIT 5; RUSH_RULES 0; CANNON_TIMES 0; STARTING_TECHNOLOGY 6; STARTING_TECHNOLOGY2 1; ENDING_TECHNOLOGY 7; ELIMINATION 1; VICTORY 0; WONDERWIN 5; SCORE_GOAL 4; POPWIN 8; TIME_LIMIT 1; CHAIRS 3; ECONWIN 2; SCENARIO_TYPE 0; SCRIPT_TYPE 0; MODS 0; (int)seed 12345; checksum_deep 0; checksum_window_size 256; checksum_failure_threshold 0; flags 0",
+        info: "TEAM_STYLE 8; MAP_STYLE 6; MAP_SIZE 5; PLAYERS 7; MAX_OBSERVERS 0; GAME_SPEED 2; GAME_RULES 1; DIFFICULTY 1; STARTING_TOWN 2; STARTING_RESOURCES 7; STARTING_RESOURCES2 1; TECH_COST 3; REVEAL_MAP 1; POP_LIMIT 5; RUSH_RULES 0; CANNON_TIMES 0; STARTING_TECHNOLOGY 6; STARTING_TECHNOLOGY2 1; ENDING_TECHNOLOGY 7; ELIMINATION 1; VICTORY 0; WONDERWIN 12; SCORE_GOAL 4; POPWIN 12; TIME_LIMIT 1; CHAIRS 3; ECONWIN 2; SCENARIO_TYPE 0; SCRIPT_TYPE 0; MODS 0; (int)seed 12345; checksum_deep 0; checksum_window_size 256; checksum_failure_threshold 0; flags 0",
         players: &[
             "flags 7; tribe 4; who 0; team 0; handicap 0; play 0; pauses 0; diff 2; pop_cap_frame 0; Player",
             "flags 1; tribe 22; who 1; team 0; handicap 0; play 1; pauses 0; diff 2; pop_cap_frame 0; Beatrix Wilhelmina Armgard",
@@ -341,7 +743,7 @@ pub(crate) const HELD_OUT_FORTY_SECOND: [HeldOut; 8] = [
             "flags 1; tribe 14; who 6; team 0; handicap 0; play 6; pauses 0; diff 2; pop_cap_frame 0; Emperor Shi Huangdi",
             "flags 1; tribe 7; who 7; team 0; handicap 0; play 7; pauses 0; diff 2; pop_cap_frame 0; Queen Cleopatra",
         ],
-        digest: 0xcc1006be1fcedac4,
+        digest: 0x359488ea6ccf99f9,
     },
 ];
 
@@ -1521,7 +1923,16 @@ pub(crate) const FORTY_SECOND_HUMANS: &[Builds] = &[
 /// packages the file holds beyond its building human's, every kind of the
 /// rule's among them, as `(count, war_digest)`, pinned off the mint's walk and
 /// held against each file.
-pub(crate) const FORTY_SECOND_WARS: [Option<(usize, u64)>; 8] = [None; 8];
+pub(crate) const FORTY_SECOND_WARS: [Option<(usize, u64)>; 8] = [
+    Some((1181, 0xc279c198eff1b787)), // row 2048
+    Some((1153, 0x57c0d2a89861a42b)), // row 2049
+    Some((1128, 0x7a877e808c9cbd39)), // row 2050
+    Some((1138, 0xec329e9204a30820)), // row 2051
+    Some((424, 0x83f7a9735f5d6512)),  // row 2052
+    Some((530, 0x3bf7bd620d9f21b3)),  // row 2053
+    Some((1380, 0xf2c0c75943d90a6a)), // row 2054
+    Some((1256, 0x8ab6f19c027a3a25)), // row 2055
+];
 
 /// **The forty-second's pins**, row for row with [`FORTY_SECOND_ROWS`]: none until
 /// a take. The `// runNNNN: row R` line over each entry is what `pin_found.py`
