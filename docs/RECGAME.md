@@ -20148,7 +20148,7 @@ with neither of §248.3's two known arms built.*
 - **Three of the four games the original closes are off its tick in ours** (`GAME_END` 172 of 175), each on a row long parted. Row 2040's is
   one tick late, not equal: its receipt's 12,335 is a count of frames, and the last is 12,334.
 - **The windows at the six first partings of rows 2040 and 2042 to 2046 are run2962 to run2967**, each printed in its section of
-  `docs/RUNS.md`; row 2041 has none. Row 2040's is one byte, `ally_mask` of slot 0, ours 1 and the original's 3; row 2043's is the
+  `docs/RUNS.md`; row 2041 has none of its own (it is **whole** since items 5623 and 5642, §260). Row 2040's is one byte, `ally_mask` of slot 0, ours 1 and the original's 3; row 2043's is the
   human's start, ours at (21144, 66456) and the original's at (5784, 47256).
 
 ## 249. A gather point's unit is the first of the point's own cell, and nineteen Citizens leave a capital: row 2036 of the fortieth (item 5612)
@@ -20494,12 +20494,45 @@ A stub the pass lands so two rows' sections never touch adjacent lines
 words and edits nothing here; the item's worker renames the heading and
 writes the section in the stub's place.
 
-## 260. Reserved for the next item on the parity track
+## 260. A Fighter's air attack on the ground plays its attack, and row 2041 is whole (item 5642)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**Row 2041 goes 13,081 → whole: twelve of twelve lines on all 16,061 states**, to the original's close (run2955).
+
+**The order.** On frame 12,900 the person sends the group `0/27`, `0/54`, `0/58`, `0/59` an `attack_ground` at (46944, 17760), queued last.
+`0/59` is a Fighter (`TypeIndex` 291, air, `unit_flags` `jw`), and it holds an `AIR_ATTACK_GROUND` alone on both sides on 13,079.
+
+**The frame.** Of the original's 140 draws on 13,080 the fourth is `Guy::set_anim+0xf2f < Unit::set_anim+0x56 <
+Unit::do_air_attack_ground+0x14f`: the return address of `set_anim(CHAR_ATTACK2, 0, 1)` at `5ea56a`. Ours returned before it, at a `SEAM` that let
+only a missile and the Bomber line release, so every later draw of the frame came one early. The other seven records that part follow from that.
+
+**The split, `Unit::do_air_attack_ground@005ea420`**, after the range and the facing test:
+
+| type | what it does |
+|---|---|
+| `unit_flags & 0x400000` (`w`, it strafes), or `is(0x130)` (the Bomber line), or `UnitType +0x2cc` 0 | `set_anim(CHAR_ATTACK2, 0, 1)`; the rounds are the animation's |
+| any other | `Object::fire_ammo(-1, -1)`, a round at the order's point in the call |
+
+Each but a missile then reloads `recharge() + 1`. `+0x2cc` is 0 for a type whose graphic has a `RELEASEEVENT`
+(`GraphicEvents::init_unit_events@008e2520`), the test `Sim::launches_from_anim` already is. Every plane that `unit_graphics.xml` names as a Biplane, Fighter,
+Bomber or Helicopter has one on `CHAR_ATTACK2`.
+
+**`returning` is read after the flight.** The test of the order's `+0x2c` follows `do_air_physics`, whose `check_fuel` sets it on an empty
+tank. Ours read a copy taken before, so a plane that ran dry on the step would have fired.
+
+**The value diff, state 13,081, `0/59`** (run2968):
+
+| field | ours before | the original | now |
+|---|---|---|---|
+| `recharging` | 0 | 31 | 31 |
+| figure `cur_anim`, `end_time` | 8, 5 | 12, 30 | 12, 30 |
+| its rounds on `ammo` | none | 2 | 2 |
+
+**What backs it.** The strafing arm and its rounds: run2968's ranges, 0 differing on 13,079 to 13,331. The rest of the split and the
+`returning` order: a reading, and unit tests (`crates/sim/src/air/launch_tests.rs`).
+
+**Not established.**
+- The `fire_ammo` arm in a game: no scored game is known to enter it. The Harrier (388) has no graphic under its own name and was not followed.
+- `Unit::do_strafe`'s same split is still a `SEAM` in `strafe_attack`, which plays the animation for every type.
 
 ## 261. Reserved for the next item on the parity track
 
