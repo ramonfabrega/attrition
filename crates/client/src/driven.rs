@@ -1400,9 +1400,12 @@ fn the_military_cycle_runs_in_the_window() {
         let general =
             kind(&|sim, i| sim.unit_cycle_hero(i) == (true, false)).expect("a general's type");
         sim.units[a].ty = keep;
-        sim.units[a].ty = Some(armed);
-        sim.units[b].ty = Some(general);
-        sim.units[c].ty = Some(armed);
+        // The whole type: with `type_index` left a Citizen's, the pair's press
+        // on a forest gathers (item 5668).
+        for (i, t) in [(a, armed), (b, general), (c, armed)] {
+            sim.units[i].ty = Some(t);
+            sim.units[i].type_index = rondata::load::BASE_UNITTYPES + t as i32;
+        }
         assert!(playfeel::military_of(sim, b).walks, "the general is walked");
         (a, b, c)
     };
