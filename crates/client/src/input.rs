@@ -3174,15 +3174,14 @@ impl View<'_> {
             .map(|id| (id, self.stance(eyes.who, id.who) == Stance::War))
     }
 
-    /// Whether an Airbase's look over the allies finds an ally's object or a
-    /// unit of `eyes`' own (item 5659, `docs/CLIENT_INPUT.md` §151). Ours: a
-    /// building of its own answers no, which no run has asked.
-    pub(crate) fn flies_to_ally(&self, eyes: Eyes, px: i32, py: i32) -> bool {
+    /// **The object an Airbase's look over the allies finds**,
+    /// `find_target(SEARCH_ALLIED, 3)`: a unit, else a building, of an ally or
+    /// one's own (items 5659 and 5662, `docs/CLIENT_INPUT.md` §151 and
+    /// §148.1).
+    pub(crate) fn ally_under(&self, eyes: Eyes, px: i32, py: i32) -> Option<ObjId> {
         let of = |w| self.stance(eyes.who, w) == Stance::Ally;
-        self.unit_near(eyes, px, py, of).is_some()
-            || self
-                .building_near(eyes, px, py, |w| w != eyes.who && of(w))
-                .is_some()
+        self.unit_near(eyes, px, py, of)
+            .or_else(|| self.building_near(eyes, px, py, of).map(|b| b.id))
     }
 
     /// [`trades`] on the view's scene.
@@ -6143,6 +6142,68 @@ impl Input {
         Some((frame, i32::from(who), vec![self.group(view.scene), cmd]))
     }
 
+    /// Whether the planes sent to `id` move house: an Airbase or a silo of the
+    /// seat's own that is not selected and has room (`0x7c6ae1`; §148.1).
+    pub(crate) fn flies_home(&self, sim: &sim::Sim, id: ObjId) -> bool {
+        id.who == self.player && !self.selection.contains(&id) && sim.hangar_has_room(id)
+    }
+
+    /// **The right press of a selection with an Airbase that holds planes**
+    /// (`Console::execute_at_cursor@007c6630` :2935 to :3284; item 5662,
+    /// `docs/CLIENT_INPUT.md` §148.1), `held` its Airbases with anybody
+    /// inside. The three keys go out as the order's own words.
+    ///
+    /// - An object of a slot that is no ally: `flight` with `ATTACK` at war
+    ///   and in a plane's reach; at war past it a red ping, at peace
+    ///   `tell_no_war`, and no order either way (ours shows neither).
+    /// - An ally's object, or one's own: `flight` with `ATTACK`, but with
+    ///   `MOVE_TO` at another Airbase or a silo of one's own ([`Self::flies_home`]).
+    /// - Nothing: `launch_patrol` to the ground, with the dispatch's queue.
+    fn fly(
+        &mut self,
+        frame: i32,
+        view: &View,
+        sim: &sim::Sim,
+        held: &[usize],
+        (x, y): (i32, i32),
+    ) -> Option<Order> {
+        let shift = i32::from(self.mods.shift);
+        let ctrl = i32::from(self.mods.ctrl);
+        let alt = i32::from(self.mods.alt && self.prefs.prefs & 0x400 == 0);
+        let target = match view.no_ally(self.eyes(), x, y) {
+            Some((id, war)) if war && sim.planes_reach(held, id) => Some(id),
+            Some(_) => return None,
+            None => view.ally_under(self.eyes(), x, y),
+        };
+        let cmd = match target {
+            Some(id) => Command::Flight {
+                ox: i32::from(id.o),
+                whom: i32::from(id.who),
+                shift,
+                ctrl,
+                alt,
+                orders: i32::from(if self.flies_home(sim, id) {
+                    sim::ids::order::MOVE_TO
+                } else {
+                    sim::ids::order::ATTACK
+                }),
+            },
+            None => {
+                let at = ground_at(view, x, y)?;
+                Command::LaunchPatrol {
+                    to_x: at.x,
+                    to_y: at.y,
+                    queued: self.dispatch_queue(),
+                    shift,
+                    ctrl,
+                    alt,
+                }
+            }
+        };
+        let cmds = vec![self.group(view.scene), cmd];
+        Some((frame, i32::from(self.player), cmds))
+    }
+
     /// **`GroupData::count(COUNT_MISSILES)`** on the selection (item 5437,
     /// §88.4): a member whose type has `unit_flags & 0x8000000`, as
     /// [`Input::picked_attack_ground`]'s silo arm asks it.
@@ -8204,9 +8265,15 @@ impl Input {
                     // show. An Airbase or a Missile Silo in the selection
                     // sends the press down the air's arms first, where the
                     // search is made again over the allies alone (:3214).
-                    let air = [sim::ids::ty::AIRBASE as i32, MISSILE_SILO]
-                        .into_iter()
-                        .any(|ty| holds_type(view.scene, &self.selection, ty));
+                    let holds = |ty| holds_type(view.scene, &self.selection, ty);
+                    let airbase = holds(sim::ids::ty::AIRBASE as i32);
+                    if airbase && let Some(sim) = view.sim {
+                        let held = sim.airbases_held(&self.selection);
+                        if !held.is_empty() {
+                            return self.fly(frame, view, sim, &held, (x, y));
+                        }
+                    }
+                    let air = airbase || holds(MISSILE_SILO);
                     if !air
                         && view.building_attacks(&self.selection)
                         && let Some((id, war)) = view.no_ally(self.eyes(), x, y)

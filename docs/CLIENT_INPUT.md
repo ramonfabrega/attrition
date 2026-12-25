@@ -15650,7 +15650,22 @@ one found and `COUNT_ATTACK` not 0 (:3284 to :3323) answers by the relation. Not
 | a Barracks, a Senate | `gather_point`: 0 on a unit, 2 on a building | 0, 1 (the Senate not run) | the same as at the left |
 | **a Missile Silo with a Bunker** | **`gather_point`**: 0, 2 | 0, 1 | 0, 1 |
 | a Farm, a University, a Missile Silo, a Woodcutter's camp | nothing | nothing (a Farm's alone run) | nothing |
-| an Airbase, a Bunker beside it or not | `flight`, or `launch_patrol` with nothing found | no order, `tell_no_war` (with the Bunker; alone not run) | `flight` |
+| an Airbase **with planes aboard**, a Bunker beside it or not | **`flight`** in a plane's reach, **no order** past it (a red ping) | no order, `tell_no_war` | **`flight`** |
+| an Airbase with nobody inside, a Bunker beside it or not | `gather_point`: 0, 2 | 0, 1 | 0, 1 |
+
+**The Airbase's arm** (item 5662; run, reader E's E6 and the tables `run1164-seat1-{airfar,buildings,own-press,named}*.tsv`):
+
+- **`flight(o, who, shift, ctrl, alt, orders)`** carries `orders` `0xa` (`ATTACK`) and the three keys as its own words, whatever the
+  target. **With nothing found it is `launch_patrol(x, y, queue, shift, ctrl, alt)`**, the queue the dispatch's.
+- **Planes aboard is asked, never the type alone**: an empty Airbase beside one that holds a plane sends both in the `group`.
+- **One's own is an ally's**: `flight` with `0xa` at a unit (itself, not its captain), a Tower, a full Airbase, and the selected Airbase
+  itself. **At another Airbase or a silo of one's own with room it is `flight` with `orders` 1** (`MOVE_TO`), and the cursor over it
+  `0xb`. Room is `num_aircraft_here(0)` under ten, or under one at a silo. `FILTER_CAN_CARRY` names the packet's Airbases and silos,
+  each called on its own (`Search::valid_filter@0067dbb0`).
+- **How one's own buildings were run**: no pixel of the packet names one, so `right_press.py --name` answers `find_target` with it. The
+  control, a unit named both ways, is equal.
+- **Reader E's "an ally's Airbase with room is `MOVE_TO`" is not the reading**: `:3012` clears the room for any slot but the group's own, and
+  the press goes on to the ally's arm, `0xa`. No ally's Airbase stands on the packet, so this half is read.
 
 - **The queue** is the dispatch's (§33.1): 2 plain, with ctrl and with alt, 1 with shift, 0 with shift and alt. **Ctrl is no
   attack-move for buildings**; the gather point beside it takes `add_to_end` 1 with ctrl or shift, as before.
@@ -15669,6 +15684,10 @@ trains, or a Senate, Terracotta Army or Kremlin; never a University, nor a silo.
 **The count: 88 of 160 cells wrong as found, 0 now** (`driven::press::building_attack`): 80 selections and states, on a unit and on
 a building. 68 are the attack arm's, 20 the gather point's own count: a Tower's 8, a Senate's, a University's and a silo's 4 each.
 
+**The Airbase's arm** (item 5662) is `Input::fly`, asked first: `Sim::airbases_held`, `Sim::planes_reach`, `View::ally_under` and
+`Sim::hangar_has_room`. **174 of 350 cells wrong as found, 0 now**, the 174 all an Airbase's with a plane inside; and six targets of
+one's own, order and cursor (`an_airbase_s_right_click_on_one_s_own_flies_there`).
+
 ### 148.3 The order does nothing yet
 
 ~~**Ours' simulation drops it.**~~ (It did until item 5653.) `Group::action_attack@00712490` marks each building of a building group (`build_masks | 4`, `+0x7c`
@@ -15678,9 +15697,9 @@ the target, `+0x81` its slot); `rondata::input::group_attack` lists units alone,
 ### 148.4 What is not established
 
 - ~~**The cursor over an enemy with such a selection.**~~ Run whole and built: §151 (item 5659).
-- **An Airbase's right press**: run above, and ours gives a gather point. ~~Parked 5647c.~~ **§148.1's row is an Airbase with planes
-  aboard** (reader E's E6, run): an empty one gives the gather point ours gives, 0 on a unit, 2 on an enemy's building and 1 on an
-  ally's, and beside a Tower does not attack. Aboard, peace gives `tell_no_war` alone. The ledger's A-23.
+- ~~An Airbase's right press.~~ Built, §148.1 (item 5662). **Not run**: an ally's Airbase, a Carrier of one's own under the pointer
+  (ours sends `0xa`), a unit and a building under one pixel, and **a silo with a missile inside**, whose press is read as a `flight`
+  too (`COUNT_GARRISON_WITH_TYPE 0x208`, :3034; ours gives none). The red ping and its line are not shown.
 - **An unfinished building**: `COUNT_GATHER_POINT` asks `is_active` first and `COUNT_ATTACK` does not. Read, not run.
 - The Terracotta Army and the Kremlin: read in the count, on no packet run.
 - `tell_no_war`'s line and the ping are not shown, as for units (§128.5).
@@ -15809,8 +15828,8 @@ on a building, near and far.
 
 - **An Airbase beside a silo**: `0x3d` at war, `0x3e` at peace and `0x1e` on an ally's with planes aboard (run), −1 empty. Ours
   shows −1. A silo's own cursors with a missile inside and a carrier's (`0x2a`, `0x3f`) were not run.
-- **A building of one's own under an Airbase with planes aboard**: the rig's search names none on this packet, at any pixel tried,
-  so the cell was not run. Ours shows −1.
+- ~~A building of one's own under an Airbase with planes aboard.~~ Run and built at item 5662 (§148.1): `0x1e`, and `0xb` over another
+  Airbase or a silo with room.
 - **An unfinished Tower**, and a plane inside that has no tank left: not run.
 - The rule for "planes aboard" was run as the Airbase's chain empty or not (`inside_down`, `+0x28`). Every Airbase of the packet
   holds planes alone, so what else inside would count is not known.
