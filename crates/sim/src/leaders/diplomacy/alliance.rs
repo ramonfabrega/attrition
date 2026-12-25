@@ -42,6 +42,12 @@ impl Sim {
             .count()
     }
 
+    /// **`LeaderData::is_neutral@006ebae0(l)`**: a seat on team 8 under team
+    /// style 7. Under any other style no seat is neutral, whatever its team.
+    pub(crate) fn is_neutral(&self, l: usize) -> bool {
+        self.ai.lobby.team_style == 7 && self.leaders.team.get(l).copied().unwrap_or(8) == 8
+    }
+
     /// **`LeaderData::is_team@006ebd30(me, l, live)`**: `me` itself; else
     /// under team style 7 a seat on team 8 is nobody's; else, in play
     /// without `live`, `is_ally`; else the same lobby team in 0..3 — and in
@@ -52,7 +58,7 @@ impl Sim {
         }
         let team = |p: usize| self.leaders.team.get(p).copied().unwrap_or(8);
         let style = self.ai.lobby.team_style;
-        if style == 7 && (team(me) == 8 || team(l) == 8) {
+        if self.is_neutral(me) || self.is_neutral(l) {
             return false;
         }
         if self.frame != 0 && !live {
@@ -160,7 +166,9 @@ impl Sim {
     ///
     /// SEAM: team style 7's arm (`6bf185`, a neutral seat's alliance under
     /// `1 − num_team_members(me, 1) + num_allies == 0`) is not reached:
-    /// [`Sim::diplomacy`] ends a style-7 pass before the tail. Multiplayer
+    /// [`Sim::diplomacy`] ends a style-7 pass at or by a team-8 leader
+    /// before the tail (item 5641's), and any other pair is refused here as
+    /// under style 1 (`6bf3a9`). Multiplayer
     /// (`semaphore[0] & 4`, which halves the price) is never set. The
     /// refusal's console message is the interface's.
     pub(super) fn alliance_asked(&mut self, me: usize, t: usize, rivals: Rivals) -> Option<i32> {
