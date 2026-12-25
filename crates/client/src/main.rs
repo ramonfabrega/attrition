@@ -302,6 +302,12 @@ struct Args {
     /// `--start-console`, or `StartConsole=1` in the app's settings file;
     /// off by default.
     start_console: bool,
+    /// **`PlaybackContinue`** (item 5639, `docs/CLIENT_INPUT.md` §144):
+    /// a playback's end gives the person the orders, where
+    /// `RecordGame::read_package@00952d90` decides the game without it.
+    /// `--playback-continue`, or `PlaybackContinue=1` in the app's
+    /// settings file; off by default, the original's own fallback.
+    playback_continue: bool,
 }
 
 /// The arguments `args` as the command line gives them (item 5292: the
@@ -349,6 +355,7 @@ fn parse_from(args: impl IntoIterator<Item = String>) -> Result<Args, String> {
         prefs: std::env::var_os("RON_PREFS").map(PathBuf::from),
         cheat_keys: false,
         start_console: false,
+        playback_continue: false,
         select: Vec::new(),
         paused: None,
         audio: true,
@@ -437,6 +444,7 @@ fn parse_from(args: impl IntoIterator<Item = String>) -> Result<Args, String> {
             "--no-audio" => a.audio = false,
             "--cheat-keys" => a.cheat_keys = true,
             "--start-console" => a.start_console = true,
+            "--playback-continue" => a.playback_continue = true,
             "--silhouette" => a.silhouette = Some(v()?.into()),
             "--zoom" => a.zoom = v()?.parse().map_err(|e| format!("--zoom: {e}"))?,
             "--look" => {

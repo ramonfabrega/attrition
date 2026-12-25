@@ -60,8 +60,12 @@ impl App {
         if running && !stopped {
             let steps = self.clock.steps(now);
             for k in 0..steps {
+                let watched = self.playing_back();
                 self.session
                     .phase("step", || self.world.step_live(k + 1 == steps));
+                if watched && !self.playing_back() {
+                    self.end_playback();
+                }
             }
             self.world.blend = world::Blend::Fraction(self.clock.alpha_mille(now));
             self.keep_on();
