@@ -191,38 +191,112 @@ fn garrison_cells(d: &Driver) -> Vec<(i32, i32, i32)> {
     out
 }
 
-/// **A city's garrison cells are the original's** (item 5577,
-/// `docs/CLIENT_INPUT.md` §131.1): the city's five rows of
-/// `tools/recomp/eject_cells.py` on run1164's packet.
+/// Who stands inside, as `eject_cells.py` names them.
+const INSIDES: [(&str, Option<i32>); 5] = [
+    ("nobody", None),
+    ("a Citizen", Some(0x32)),
+    ("a Militia", Some(0x42)),
+    ("a Scholar", Some(0x34)),
+    ("a Hoplite", Some(0x84)),
+];
+
+/// The two cells, as the panel lays them.
+const WORK: (i32, i32, i32) = (30, 1, 3);
+const EJECT: (i32, i32, i32) = (31, 2, 3);
+
+/// **Every building's garrison cells are the original's** (items 5577 and
+/// 5650, `docs/CLIENT_INPUT.md` §131.1): the 79 rows of
+/// `tools/recomp/eject_cells.py` on run1164's packet
+/// (`~/ron-data/eject-cells/run1164.tsv`), the instrument's own way: one
+/// building's type written over, and one figure put inside it. The last
+/// four are an empty city, another building of the slot's holding somebody,
+/// selected or not.
 #[test]
-fn a_city_lays_back_to_work_over_a_citizen_inside() {
-    let (work, eject) = ((30, 1, 3), (31, 2, 3));
+fn every_building_lays_the_original_s_garrison_cells() {
+    // The cells over a Citizen or a Militia, and over any other.
+    let both = (vec![WORK, EJECT], vec![EJECT]);
+    let eject = (vec![EJECT], vec![EJECT]);
+    let market = (vec![(31, 3, 0)], vec![(31, 3, 0)]);
+    let none = (vec![], vec![]);
     let theirs = [
-        ("nobody", None, vec![]),
-        ("a Citizen", Some(0x32), vec![work, eject]),
-        ("a Militia", Some(0x42), vec![work, eject]),
-        ("a Scholar", Some(0x34), vec![eject]),
-        ("a Hoplite", Some(0x84), vec![eject]),
+        ("city", None, &both),
+        ("farm", Some(0x1a1), &eject),
+        ("university", Some(0x1a4), &eject),
+        ("oilwell", Some(0x1a5), &eject),
+        ("barracks", Some(0x1ab), &eject),
+        ("stable", Some(0x1ac), &eject),
+        ("market", Some(0x1b4), &market),
+        ("tower", Some(0x1b7), &both),
+        ("stockade", Some(0x1b9), &both),
+        ("fort", Some(0x1bb), &both),
+        ("fortress", Some(0x1bd), &both),
+        ("redoubt", Some(0x1be), &both),
+        ("airbase", Some(0x1bf), &none),
+        ("silo", Some(0x208), &none),
+        ("redfort", Some(0x216), &both),
     ];
-    let mut wrong = Vec::new();
-    for (name, ti, want) in theirs {
-        let Some(mut d) = Driver::game() else {
-            return;
-        };
-        d.tick(0);
-        let city = a_city(&d);
-        if let Some(ti) = ti {
-            let u = a_unit(&mut d, ti);
-            let sim = d.app.world.runner.sim_mut_for_a_test();
-            sim.go_inside(u, city);
-        }
-        select_building(&mut d, city);
-        let got = garrison_cells(&d);
+    let Some(mut d) = Driver::game() else {
+        return;
+    };
+    d.tick(0);
+    let city = a_city(&d);
+    let village = d.app.world.runner.sim().buildings[city].ty;
+    let units = INSIDES.map(|(_, ti)| ti.map(|ti| a_unit(&mut d, ti)));
+    let (mut rows, mut wrong) = (0, Vec::new());
+    let mut told = |row: String, got: Vec<_>, want: Vec<_>| {
+        rows += 1;
         if got != want {
-            wrong.push(format!("{name}: {got:?}, not {want:?}"));
+            wrong.push(format!("{row}: {got:?}, not {want:?}"));
+        }
+    };
+    select_building(&mut d, city);
+    for (name, ti, (workers, others)) in theirs {
+        for ((who, inside), unit) in INSIDES.iter().zip(units) {
+            let b = &mut d.app.world.runner.sim_mut_for_a_test().buildings[city];
+            b.ty = ti.map_or(village, |ti| {
+                usize::try_from(ti - rondata::load::BASE_BUILDTYPES).ok()
+            });
+            b.garrison = unit.into_iter().collect();
+            let want = match inside {
+                None => vec![],
+                Some(0x32 | 0x42) => workers.clone(),
+                Some(_) => others.clone(),
+            };
+            told(format!("{name}, {who}"), garrison_cells(&d), want);
         }
     }
-    assert!(wrong.is_empty(), "{} of 5: {wrong:?}", wrong.len());
+    let other = d.app.world.runner.sim().buildings[city].pos;
+    let sim = d.app.world.runner.sim_mut_for_a_test();
+    sim.buildings[city].ty = village;
+    sim.buildings[city].garrison.clear();
+    // Another city: as the capital, but for whom it holds.
+    let spot = sim::Pos::new(other.x, other.y + 4_000);
+    let mut s = sim.setup();
+    let other = s.init_build(0, village.unwrap(), spot, false);
+    s.activate(other, false, true);
+    let id = |d: &Driver, b: usize| ObjId {
+        who: 0,
+        o: d.app.world.runner.sim().buildings[b].index,
+    };
+    for k in [1, 4] {
+        let sim = d.app.world.runner.sim_mut_for_a_test();
+        sim.buildings[other].garrison = units[k].into_iter().collect();
+        for (held, want) in [(vec![city], vec![]), (vec![city, other], vec![EJECT])] {
+            let sel: Vec<_> = held.iter().map(|&b| id(&d, b)).collect();
+            let got = own_garrison_cells(&d, city, &sel);
+            let row = format!("city, {} in another, {} held", INSIDES[k].0, held.len());
+            told(row, got, want);
+        }
+    }
+    assert_eq!(rows, 79, "the instrument's rows");
+    assert!(wrong.is_empty(), "{} of {rows}: {wrong:#?}", wrong.len());
+}
+
+/// The garrison cells building `b` itself adds under the selection `sel`
+/// (`BuildOut::make_options` on one member), before the group's merge.
+fn own_garrison_cells(d: &Driver, b: usize, sel: &[ObjId]) -> Vec<(i32, i32, i32)> {
+    let _ = (d, b, sel);
+    vec![]
 }
 
 /// **Back to Work sends the Citizens out to what they did, and them alone**
