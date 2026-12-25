@@ -2169,7 +2169,28 @@ pub(crate) const FORTY_FIRST_SCORES: [Option<super::held_out::FirstScore>; 8] = 
             ],
             over: None,
         },
-        moved: None,
+        // Item 5633: 22,363 -> 22,557 (`leaders`, who 2's `make_list[5]`): a
+        // finished Statue of Liberty gives its owner's open land upgrades,
+        // who 3's Light Tank and Commando (run2966; `docs/RECGAME.md` §257).
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [
+                22561, 22561, 24001, 22562, 22596, 22578, 22561, 22557, 22660, 24001, 23047, 22561,
+            ],
+            first: &[
+                ("units", (22561, Some(2584087533), 902827373)),
+                ("builds", (22561, Some(1265967267), 2672567215)),
+                ("ammo", (22562, Some(3211380304), 1409074894)),
+                ("deaths", (22596, Some(3156055580), 2773320944)),
+                ("groups", (22578, Some(1671712933), 4261632886)),
+                ("guys", (22561, Some(1364464540), 2940147719)),
+                ("leaders", (22557, Some(856558400), 3937733159)),
+                ("cities", (22660, Some(2418567473), 1654024436)),
+                ("goods", (23047, Some(75017196), 154315757)),
+                ("world", (22561, Some(1753760887), 1341145947)),
+            ],
+            over: None,
+        }),
     }),
     // run2960: row 2046
     Some(super::held_out::FirstScore {
@@ -2194,7 +2215,17 @@ pub(crate) const FORTY_FIRST_SCORES: [Option<super::held_out::FirstScore>; 8] = 
             ],
             over: Some(22801),
         },
-        moved: None,
+        // Item 5633, the same rule: 4,418 -> 21,681, `cities` alone, eleven
+        // lines whole, and ours no longer ends on 22,801 (run2967;
+        // `docs/RECGAME.md` §257).
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [
+                24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 22983, 24001, 24001, 24001,
+            ],
+            first: &[("cities", (21681, Some(2241245565), 4022579582))],
+            over: None,
+        }),
     }),
     // run2961: row 2047
     Some(super::held_out::FirstScore {

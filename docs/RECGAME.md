@@ -4273,7 +4273,7 @@ it): `a_finished_red_fort_takes_its_free_techs_before_its_sight`. **Row 101 is w
 18,685 → 24,001, all twelve lines 24,001 of 24,001; the eleventh (4, 8) → (5, 8). The mutation (the arm answered
 false) turns `the_eleventh_held_out_games_score_as_pinned` red on row 101 alone, at exactly the as-found 18685
 triple. The Colosseum and Tikal arms are one reading (shipped off); the Hanging Gardens' arm (lines 1436–1660) and
-the Statue of Liberty's (lines 1863–1882, shipped on) take other shapes and are not built; the Red Fort's arm's
+the Statue of Liberty's (lines 1863–1882, shipped on; since built, §257) take other shapes and are not built; the Red Fort's arm's
 second gate, `LeaderData +0x6d75 & 1` (in `conquest_wonders`, Conquer the World), is not carried.
 
 ## 20.4 Row 41: an unpacking Merchant stands on its heading (item 5017)
@@ -9612,8 +9612,8 @@ the domain arm (no land unit's prerequisite is a tech gained here), the graft of
 **Not established.**
 - That who 3 holds the Statue is read from the fix, not from a print. `LeaderData::has_wonder(0x219)` is not dumped.
   Ours' `PlayerTech::wonders` holds it on 11116, or the rule would not fire.
-- `Build::activate@00623e20`'s Liberty arm (lines 1863–1882), which runs on the Statue's finish, is still unbuilt
-  (`docs/TECH.md`, what is not established).
+- ~~`Build::activate@00623e20`'s Liberty arm (lines 1863–1882), which runs on the Statue's finish, is still unbuilt~~
+  (built by item 5633, §257).
 - The order of ours' step-13 blocks against the listing's is one reading. Only a gain that two blocks both answer
   could show a difference.
 
@@ -20440,12 +20440,51 @@ A stub the pass lands so two rows' sections never touch adjacent lines
 words and edits nothing here; the item's worker renames the heading and
 writes the section in the stub's place.
 
-## 257. Reserved for the next item on the parity track
+## 257. A finished Statue of Liberty takes its unit upgrades at once: rows 2045 and 2046 of the forty-first (item 5633)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**Row 2045 goes 22,363 → 22,557** (`leaders`; then `units`, `builds`, `guys` and `world` on 22,561), **and row 2046 4,418 → 21,681** (`cities` alone;
+the other eleven lines whole, and ours no longer ends on 22,801). Read off the ranges and draws of run2966, and of run2967 for row 2046.
+
+**The event is a wonder's finish, and both sides make it.** On tick 22,362 who 3 finishes building `3/2058`, type 537 (`0x219`, the Statue of
+Liberty): `num_buildings[123]` 0 → 1, `wonders_held` 1 → 2 and `last_building_finished[123]` → 2058 move alike. **The original acted, ours did not**:
+its trace has `Build::activate`'s wonder sound and then three `Guy::init_real` draws under `Leader::gain_tech`, on that tick.
+
+| who 3's record, state 22,363 | ours before | the original, and ours now |
+|---|---|---|
+| `tech` gains | none | 70, 72, **73** (Commando); 231 to **239** (Light Tank) |
+| `obs_flags` gains | none | 71, 72; 230 to 238; 264 |
+| unit slot 3209, an Explorer | type 71 | type 73 |
+| unit slot 3113, a Culverin Mahout | type 264, two figures | type 239, one figure |
+| `num_units` of the Light Tank | 0 | 2: a Cuirassier (230) and the Mahout |
+
+`units`, `guys`, `ammo` and `world` part on the same state as consequences: one leaf.
+
+**Row 2046 is the same event, with aircraft.** On tick 4,417 who 6 finishes building `6/2022`, a Statue, and the original gains the Advanced Fighter
+(301) and the Stealth Bomber (306): `num_units[249]` 2 → 0 and `[251]` 0 → 3, `[255]` 2 → 0 and `[256]` 0 → 3. Neither type is a land unit.
+
+**The rule.** `Build::activate@00623e20:1863`–`1882` (`626b2b`–`626c14` in the listing), when the finished building `is(0x219, 0)` and
+`liberty_free_upgrades` is not 0 (1 as shipped): for each type `u` in `0x32..0x192`, in order, `Leader::gain_tech(u, 0, 0, u, 1)` where all of these hold:
+
+- `has_preq(u)`;
+- `UnitTypeData +0x218` (`domain`) is 0, land, or `+0x40` (`where`) is `0x1bf`, the Airbase;
+- not `has_tech(u)`;
+- `type_eligible(u, 0)`. The Colosseum, Red Fort and Tikal arms ask it with 1 (§20.3.1).
+
+It differs from the same wonder's block in `gain_tech` (§67) twice: that one needs a prerequisite to be the tech just gained, and has no `has_tech` test.
+Ours had that block alone, so a finished Statue waited for its owner's next tech.
+
+**Built**: `Sim::wonder_activation_grants` takes the Statue's rule (`tech::Shape::Liberty`, whose candidates the loader already lists).
+
+**What backs it.** Diff-backed: every line of run2966 on 22,361 to 22,556 (`row_2045_s_statue_takes_its_owner_s_upgrades_on_run2966_s_ranges`)
+and of run2967 on 4,416 to 4,668 (`row_2046_s_statue_takes_its_owner_s_upgrades_on_run2967_s_ranges`): both halves of the domain test, the
+upgrades gained, their order and draws, and the types this owner was *not* given. Reading alone, with the unit test
+`a_finished_statue_of_liberty_takes_the_upgrades_its_owner_s_techs_open`: the loose `type_eligible`, on a type already marked obsolete.
+
+**Not established.**
+
+- The next parting, 22,557: who 2's `make_list[5]` moves in ours alone, from type 317 (Fishermen, `val` 25,999, `escrow` 0) to 421 (Oil Well, 60,600, 1).
+  No cause is read.
+- Row 2046's next, 21,681: `cities`, on some of the states to the end (22,983 of 24,001 agree). No cause is read, and no ranges are on disk there.
 
 ## 258. A bribed figure's copy takes the old figure's stored height: row 2044 of the forty-first (item 5634)
 

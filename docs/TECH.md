@@ -1349,11 +1349,11 @@ load is not established) and the never-cleared claim are a reading.
 
 ## What is not established
 
-- **`Build::activate@00623e20`'s Hanging Gardens (lines 1436–1660) and Statue of Liberty (lines 1863–1882)
-  free-tech arms are not built** (item 5021). Their Colosseum, Red Fort and Tikal siblings are
+- **`Build::activate@00623e20`'s Hanging Gardens free-tech arm (lines 1436–1660) is not built** (item 5021).
+  Its Colosseum, Red Fort and Tikal siblings are
   (`Sim::wonder_activation_grants`; the Red Fort's diff-backed by run1979 18685, `docs/RECGAME.md` §20.3.1).
-  Liberty ships on (`LIBERTY_FREE_UPGRADES` 1): a finished Statue gains no unit upgrades in ours until its
-  `gain_tech` rule (built by item 5183, `tech::Shape::Liberty`) fires on a later gain. The Red Fort's second gate, `LeaderData +0x6d75 & 1`
+  ~~The Statue of Liberty's (lines 1863–1882)~~ is built too (item 5633, diff-backed by run2966 22,363,
+  `docs/RECGAME.md` §257). The Red Fort's second gate, `LeaderData +0x6d75 & 1`
   (`conquest_wonders`, Conquer the World), is not carried.
 - **`Wonder::init@0073c5e0` is dead (item 3414, reading alone).** `report.py <exe> refs` finds no `call`, `jmp`
   or `jcc` to it, and no copy of its address or RVA anywhere in the image. The byte before it is the `ret` of
