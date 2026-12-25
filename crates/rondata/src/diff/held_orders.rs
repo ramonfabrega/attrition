@@ -211,8 +211,18 @@ fn queued_arm(
         (a, b) => std::mem::discriminant(a) == std::mem::discriminant(b),
     };
     let own = usize::from(!matches!(cmd, Command::Form { .. }));
+    // A craft's copy takes no queue: it is given over the inserted order, or in
+    // front of it (item 5665, `docs/RECGAME.md` §267).
+    if matches!(copy.body, Body::Cast(_)) && held.iter().any(same) {
+        return "a craft given again";
+    }
     match held.len() > own && held.iter().next_back().is_some_and(same) {
-        true => "the copy behind it",
+        true => match copy.body {
+            Body::Gather(_) => "a gather given again",
+            Body::Follow(_) => "a follow given again",
+            Body::Garrison { .. } => "a garrison given again",
+            _ => "the copy behind it",
+        },
         false => match copy.body {
             Body::Gather(_) => "a gather lost",
             Body::Follow(_) => "a follow lost",
@@ -1347,7 +1357,8 @@ pub(super) enum Beside {
         shift: i32,
         patrol: i32,
     },
-    /// Orders at the head of a queue over an order whose copy ours loses.
+    /// Orders at the head of a queue over a gather, a craft, a garrison and a
+    /// follow, whose copies ours lost to item 5665.
     InsertLost,
     /// And over the orders ours gives again.
     InsertKept,

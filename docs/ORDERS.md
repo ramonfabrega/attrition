@@ -6691,7 +6691,8 @@ coins agree draw for draw.
 - **The building-target arm** of `action_guard` and `do_guard`
   (`attack_dist ≤ 0x600`, the captain's one-unit `move_near`). Nothing
   here guards a building, and the arm returns.
-- **`QUEUE_FIRST`'s insert dance** in `action_guard`, taken as `QUEUE_NEW`.
+- ~~**`QUEUE_FIRST`'s insert dance** in `action_guard`, taken as `QUEUE_NEW`.~~ Built
+  (item 5665, `docs/RECGAME.md` §267).
 - ~~**The human leader's sweep** over the player's other guards.~~ Built,
   and held by row 2026 (item 5583, `docs/RECGAME.md` §231).
 - **`Group::sort` inside `Form::compute`** on the stack group. A no-op on a
@@ -7122,9 +7123,9 @@ the code):
 - the swap onto a **building** host, where `get_inside` stops: ours'
   `FollowOrder::target` names a unit, so that follow is still killed
   (parked 4965a);
-- `action_follow`'s `QUEUE_FIRST` insert (`set_up_insert`,
-  `action_halt`, `finish_insert`), taken as `QUEUE_NEW`, and the
-  scenario's `ignore_orders` sweep;
+- ~~`action_follow`'s `QUEUE_FIRST` insert (`set_up_insert`,
+  `action_halt`, `finish_insert`), taken as `QUEUE_NEW`~~ (built by item
+  5665, `docs/RECGAME.md` §267), and the scenario's `ignore_orders` sweep;
 - `is_seen`'s fog and stealth arms for another player's leader, carried
   as `target_is_seen`;
 - the ring and the leader's-place fallbacks, which no capture reached.
