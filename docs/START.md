@@ -328,6 +328,31 @@ ahead of `Map::make` (`docs/MAPGEN.md` §24.1); a seat on the random team
 is refused by name. Colonial Powers' outsiders under team style 7 are
 read and not built (§32.5).
 
+## 2.2 Team style 7: a team, then a neutral, by turns
+
+*Item 5630, 2026-12-24. Read at `Setup::build_game@005ac190` :738 to :851 and built in `empire_order`.*
+
+`build_game`'s empire loop goes over `start_list` again and again until every seat in play is built. Under team style 7 its first seven
+passes hold a turn:
+
+- **A seat is admitted only where the turn asks for it**: first a seat on a team, then a seat on team 8 (no team), and so on. The
+  team is the seat's own `PLAYER team`.
+- **Each seat so admitted turns it over.** A teammate built at once after its seat does not, and a seat on team 8 pulls none.
+- **The turn holds across the passes.** The same pass goes on down the list after a turn, so one pass can build several.
+- **From the eighth pass the turn is not asked**, and every seat left is built in the list's order, its teammates at once after it.
+
+A turn that can no longer be met keeps every seat out until then. So with nobody on team 8 the order is the other styles':
+the first seat and its teammates, then the rest on the eighth pass. The `k`-th empire built takes start cell `k` as before (§2 step 5).
+
+**Row 2043** (Mediterranean, teams 0 0 1 1 8 8 2 2), its list 7 6 1 0 3 2 5 4 off run2957's eight draws at `build_game+0xc37`:
+
+| start cell | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|---|---|
+| the original, by run2964's units on state 0 | 7 | 6 | 5 | 1 | 0 | 4 | 3 | 2 |
+| ours before | 7 | 6 | 1 | 0 | 3 | 2 | 5 | 4 |
+
+*Diff-backed* there. A list whose turn lapses is a reading, held by a test of ours alone.
+
 ## 3. The start block, as compared
 
 `rondata::diff::start::start_block` reads a `Sim` at frame 0 as records in
@@ -734,8 +759,8 @@ run2128 agrees on all twelve lines.
   default tileset
   draw's unavailable-name arm (a second
   draw, parked 3819b); ~~a team game's consecutive teammates~~ (built and
-  diff-backed on one lobby, item 4336, §2 step 5); team style 7's
-  alternation in `build_game`'s empire loop (not walked); the Large
+  diff-backed on one lobby, item 4336, §2 step 5); ~~team style 7's
+  alternation in `build_game`'s empire loop~~ (built, item 5630, §2.2); the Large
   Town list for the Lakota (bonus 0x13) or past one lobby;
   ~~`build_units` on a Nomad or City-only start~~ (built, item 5388,
   §2.1: a Nomad start is whole on state 0 of two of the survey's takes,

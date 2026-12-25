@@ -806,35 +806,49 @@ pub fn start_permutation(rng: &mut sim::combat::Rng, randomize: bool) -> [usize;
 /// at `build_game`'s teammate loop) builds no teammate early. `teams[w]` is
 /// seat `w`'s `PLAYER team` for each of the lobby's seats, `None` where no
 /// row names one; a seat past `teams` is not seated.
+///
+/// **Under team style 7 a team, then a neutral, by turns** (item 5630,
+/// §2.2): on the first seven passes over the list a seat is admitted only
+/// where its being on team 8 is what the turn asks for, a team first, and
+/// each seat so admitted turns it over. From the eighth pass every seat
+/// left is taken in the list's order. Any other style is done in one pass.
 pub fn empire_order(
     start_list: &[usize; 8],
     teams: &[Option<i64>],
     map_style: Option<i64>,
+    team_style: Option<i64>,
 ) -> Vec<usize> {
     let active = |w: usize| w < teams.len();
-    let team = |w: usize| {
-        teams
-            .get(w)
-            .copied()
-            .flatten()
-            .filter(|t| (0..4).contains(t))
-    };
+    let lobby_team = |w: usize| teams.get(w).copied().flatten();
+    let team = |w: usize| lobby_team(w).filter(|t| (0..4).contains(t));
+    let seated = (0..8).filter(|&w| active(w)).count();
     let mut built = [false; 8];
     let mut order = Vec::new();
-    for &who in start_list {
-        if !active(who) || built[who] {
-            continue;
-        }
-        built[who] = true;
-        order.push(who);
-        if map_style == Some(22) {
-            continue;
-        }
-        let Some(t) = team(who) else { continue };
-        for &mate in start_list {
-            if active(mate) && !built[mate] && team(mate) == Some(t) {
-                built[mate] = true;
-                order.push(mate);
+    let mut want_neutral = false;
+    let mut pass = 0;
+    while order.len() < seated {
+        pass += 1;
+        for &who in start_list {
+            if !active(who) || built[who] {
+                continue;
+            }
+            if team_style == Some(7) && pass < 8 {
+                if (lobby_team(who) == Some(8)) != want_neutral {
+                    continue;
+                }
+                want_neutral = !want_neutral;
+            }
+            built[who] = true;
+            order.push(who);
+            if map_style == Some(22) {
+                continue;
+            }
+            let Some(t) = team(who) else { continue };
+            for &mate in start_list {
+                if active(mate) && !built[mate] && team(mate) == Some(t) {
+                    built[mate] = true;
+                    order.push(mate);
+                }
             }
         }
     }
@@ -1502,8 +1516,8 @@ pub fn from_lobby(
         // 7. `build_empire(who, slot)` for each active seat in the
         // permutation's order, each seat's teammates at once after it
         // ([`empire_order`], item 4336), the k-th empire built taking
-        // start cell k (team style 7's alternation is not walked: no lobby
-        // on disk plays it). `build_cities`: the village at `snap_center` of the
+        // start cell k; team style 7 takes a team, then a neutral, by turns
+        // (§2.2). `build_cities`: the village at `snap_center` of the
         // start cell's corner, `Build::init` and `Build::activate(0, 0,
         // 0)` — finished and active, its `City::init` wearing the site
         // values down round it — then `compute_all_territory`.
@@ -1523,7 +1537,7 @@ pub fn from_lobby(
                     .and_then(|p| row_int(p, "team"))
             })
             .collect();
-        let order = empire_order(&start_list, &teams, map_made);
+        let order = empire_order(&start_list, &teams, map_made, int("TEAM_STYLE"));
         for (k, &who) in order.iter().enumerate() {
             let slot = empire_slot(k, who, randomize, |w| w < players);
             let (Some(ty), Some(&(sx, sy))) = (village, starts.get(slot)) else {
@@ -1818,10 +1832,45 @@ mod tests {
     fn a_seat_s_teammates_are_built_at_once_after_it() {
         let list = [2, 3, 0, 4, 1, 5, 6, 7];
         let sample = [Some(1), Some(1), Some(1), Some(0), Some(1)];
-        assert_eq!(empire_order(&list, &sample, Some(7)), [2, 0, 4, 1, 3]);
-        assert_eq!(empire_order(&list, &sample, Some(22)), [2, 3, 0, 4, 1]);
+        assert_eq!(empire_order(&list, &sample, Some(7), None), [2, 0, 4, 1, 3]);
+        assert_eq!(
+            empire_order(&list, &sample, Some(22), None),
+            [2, 3, 0, 4, 1]
+        );
         let unteamed = [Some(8); 5];
-        assert_eq!(empire_order(&list, &unteamed, Some(7)), [2, 3, 0, 4, 1]);
+        assert_eq!(
+            empire_order(&list, &unteamed, Some(7), None),
+            [2, 3, 0, 4, 1]
+        );
+    }
+
+    /// **Under team style 7 a team, then a neutral, by turns** (item 5630,
+    /// `docs/START.md` §2.2), on row 2043's own list and teams. The order
+    /// wanted is the original's, off no loop: run2964's units on state 0 stand
+    /// each seat at the start cell of that place (seat 0 at (5784, 47256), the
+    /// fifth cell), and the list is run2957's eight draws at
+    /// `Setup::build_game+0xc37`.
+    #[test]
+    fn team_style_7_builds_a_team_then_a_neutral_by_turns() {
+        let list = [7, 6, 1, 0, 3, 2, 5, 4];
+        let teams = [0, 0, 1, 1, 8, 8, 2, 2].map(Some);
+        let order =
+            |teams: &[Option<i64>], style| empire_order(&list, teams, Some(12), Some(style));
+        assert_eq!(order(&teams, 7), [7, 6, 5, 1, 0, 4, 3, 2]);
+        assert_eq!(order(&teams, 0), [7, 6, 1, 0, 3, 2, 5, 4]);
+        // Row 2042's teams, no seat on team 8: the flag keeps every seat out
+        // from the first turn to the eighth pass, which takes them as styles
+        // other than 7 do.
+        let whole = [0, 1, 1, 0, 2, 3, 3, 2].map(Some);
+        assert_eq!(order(&whole, 7), [7, 4, 6, 5, 1, 2, 0, 3]);
+        assert_eq!(order(&whole, 7), order(&whole, 0));
+        // One team: the flag is left asking for a team that is all built, so
+        // the neutrals past the first wait for the eighth pass, in the list's
+        // order.
+        let one = [0, 0, 8, 8, 8, 8, 8, 8].map(Some);
+        assert_eq!(order(&one, 7), [1, 0, 3, 7, 6, 2, 5, 4]);
+        // Nobody on a team: nothing is admitted before the eighth pass.
+        assert_eq!(order(&[Some(8); 8], 7), list);
     }
 
     /// **A map that keeps its starts gives a teammate built early its own
@@ -1835,7 +1884,7 @@ mod tests {
     fn a_kept_start_seats_a_teammate_built_early_on_its_own_cell() {
         let list = [0, 1, 2, 3, 4, 5, 6, 7];
         let teams = [0, 1, 0, 1, 2, 3, 2, 3].map(Some);
-        let order = empire_order(&list, &teams, Some(15));
+        let order = empire_order(&list, &teams, Some(15), None);
         assert_eq!(order, [0, 2, 1, 3, 4, 6, 5, 7]);
         let cells = |randomize: bool| -> Vec<usize> {
             order
