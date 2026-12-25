@@ -14393,7 +14393,7 @@ against the run's. **Red first: 20 of 23 left presses and 9 of 10 releases parte
 
 - **How a patrol pick is armed**: no key or button of ours arms option 8. Its button asks `prefs & 2`, clear in the fresh
   profile. The arm is built and tested with the pick set by hand.
-- **`prefs & 0x20`**, clear in the fresh profile: under it the right release gives the order of every pick on the list but
+- **`prefs & 0x20`** (`right_click_execute`, §147.1), clear in the fresh profile: under it the right release gives the order of every pick on the list but
   move-to. One reading, not built.
 - **The box after a click**: `Console::left_click@007c3bc0` :143 leaves `select_x2` halfway to the press until the next
   move, and ours keeps the pointer's own pixel. Before the first move ours searches at (0, 0).
@@ -15389,21 +15389,82 @@ the minimap's Escape, and that a right click leaves the armed pick with nothing 
 
 ### 146.3 What is not established
 
-- **A right click on the main view with a pick armed orders nothing in the original** (5640a, one reading):
+- ~~**A right click on the main view with a pick armed orders nothing in the original** (5640a, one reading)~~ (run, §147.1):
   `Console::right_click@007c4e70` :32-:41 runs `Options::reset` and returns. Ours drops the pick and gives the click's order,
   under every pick.
-- **A right press on the main view under a held ping** (5640b, one reading): `Console::down@007cd8f0` :90 makes `dragging` 6,
+- ~~**A right press on the main view under a held ping** (5640b, one reading)~~ (run, and in one order the ping does go out,
+  §147.3): `Console::down@007cd8f0` :90 makes `dragging` 6,
   `on_right_up@007cd3c0` :84 issues from 2 alone and :212 writes 0 on every path, so neither release sends anything. Ours
   gives the right click's order and then the ping.
 - **A placement armed under the held button**: `drop_type` stands past the ping in the original, and ours clears it with the
   rest. What the console does with a `drop_type` and no `selecting_spot` is unread.
 
-## 147. Reserved for the next item on the client track
+## 147. The main view's right button under a pick and under a held ping (item 5645)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+*Item 5645, 2026-12-25. Run on the original: `tools/recomp/right_pick.py`, slot 1 seated on run1164's packet, 196 rows
+(`~/ron-data/right-pick/run1164.tsv`), the press `Console::down@007cd8f0` and the release `Console::on_right_up@007cd3c0` with
+all under them. Ours is pressed through the window and each package held to the run's, red first.*
+
+### 147.1 The click
+
+`Console::right_click@007c4e70` :31-:42, past `can_activate` and with `selecting_spot` set, runs `Options::reset` and returns:
+**no order, the pick gone, and the panel's mode standard**, so a build page shuts. One rule for every pick there is; none takes
+a road of its own. **Under the profile's `prefs & 0x20`** it gives the pick's order instead, `picked_spot` at the release. That
+bit is the Controls page's `right_click_execute` (`OptionsWinControl::do_save@0082b270` :27), clear in a fresh profile. Ours
+holds the whole `prefs` word (`rondata::prefs`), so both arms are built; no page of ours sets the bit yet.
+
+| the pick | click, `0x20` clear | click, `0x20` set | drag, either |
+|---|---|---|---|
+| none | the move | the move | the facing move |
+| attack-to | none, dropped | `move_to`, `ATTACK_TO`, −1, −1 | the facing move, **the pick stands** |
+| move-to | none, dropped | `move_to`, the press's form and width | the same |
+| patrol, attack-ground | none, dropped | `patrol`, `attack_ground` | the same |
+| airstrike, the Artillery; the plane | none, dropped | `launch_patrol`; `patrol` | the same; the plane's `patrol` |
+| gather, the Airport | none, dropped | `gather_point`, `action` 0 | none, the pick stands |
+| spell `0x284`, repair | none, dropped | none, dropped (nothing there) | the facing move, the pick stands |
+| garrison | none, dropped | none, **stands** (no building there) | the same |
+| a building's site | none, dropped | the run faults in the site's test | the same |
+| ping | none, dropped | `ping`, the mode kept | the same |
+
+**With nothing selected** no row orders and every pick stands: `down` :65 leaves `dragging` 0, and `on_right_up` :84 returns.
+`right_click`'s own `left_click` (:57) is behind the `can_activate` that `on_right_up` :90 asked first, so no click reaches it.
+
+### 147.2 The drag
+
+`on_right_up` asks `selecting_spot` nowhere, and only `right_click` does. So a right stroke past the slop gives its order (the
+facing move, a plane's patrol) and **leaves the pick armed**. Neither the item nor its reading had this. Ours dropped the pick.
+
+### 147.3 The held ping
+
+The ping's left press writes `dragging` 4. A right press over a selection ORs 2 in, and over none returns at :65.
+
+| the order, after the left press | sent, a selection | sent, none | the pick |
+|---|---|---|---|
+| left up | `ping` | `ping` | gone |
+| right down, **right up**, left up | nothing | nothing | stands |
+| right down, **left up**, right up | **`ping`** | `ping` | gone |
+| right down, Escape, left up, right up | nothing | `ping` | gone |
+| right down, Escape, right up, left up | nothing | nothing | gone |
+| the right held first: left down, left up, right up | `ping` | `ping` | gone |
+| the right held first: left down, right up, left up | nothing | nothing | stands |
+
+A move past the slop between them changes no row. **The reading (5640b) had "nothing at either release", and the third row
+refutes it**: on 6 the left's release is a click, and `left_click@007c3bc0` :109 gives the armed pick to `picked_spot`, whose
+ping arm asks the option or the hold (:316). The right's release orders nothing in any row, as read. By the same arm a ping
+armed with the left already down goes out at its release; ours gave an attack-move there.
+
+**Built.** `Input::right_picked` is the click; `Event::RightDrag` clears no pick. The ping's hold on the main view is
+`App::dragging` 4 now, as the original keeps it, and not a flag beside it. `driven::press::right_pick` is the two tables: **43 of
+103 cells and 11 of 20 rows wrong as found, 0 and 0 now.** Of the 43, 23 are the fresh profile's: 12 clicks, 11 drags.
+
+### 147.4 What is not established
+
+- **The minimap's `0x20` arm** (§134.3) is still one reading, and ours drops the pick there under either preference.
+- **A site under `0x20`**: the run faults inside the site's test; ours takes the left press's road.
+- **The object under the pointer**: the run's box is over nothing. With `0x20` set ours looks where the left's pick looks.
+- **The ping's points after the right press**: `on_mouse_move@007cef20` :111 adds to the line on 4 alone, so on 6 the count
+  stands (read). A ping that never opened a line of its own reads the last one's count in the original; ours sends a `ping`.
+- **A box after Escape under both buttons** starts at the ping's press in the original and at the right press in ours.
 
 ## 148. Reserved for the next item on the client track
 
