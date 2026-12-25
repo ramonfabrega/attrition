@@ -21566,6 +21566,16 @@ pub(crate) mod tests {
         window_agrees(forty_first, 2, "run2970/map-18", 11957, 12209);
     }
 
+    /// **Row 2041's Fighter strikes the ground it is ordered at** (item 5642,
+    /// `docs/RECGAME.md` §260): on 13,081 slot 0's `0/59` (type 291), on an
+    /// `AIR_ATTACK_GROUND`, reads `recharging` 31 and has two rounds in the
+    /// air, ours 0 and none. Every line of run2968's ranges, 13,079 to 13,331.
+    #[test]
+    fn row_2041_s_fighter_strikes_the_ground_on_run2968_s_ranges() {
+        let forty_first = &super::super::held_forty_first::FORTY_FIRST;
+        window_agrees(forty_first, 1, "run2968/map-11", 13079, 13331);
+    }
+
     /// Game `k` of battery `b` against the ranges take under `run`, every line
     /// on every state of `lo..=hi`, each with a set.
     fn window_agrees(b: &Battery, k: usize, run: &str, lo: i32, hi: i32) {
