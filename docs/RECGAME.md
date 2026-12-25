@@ -20102,8 +20102,8 @@ On ours' walks at `DIFFICULTY` 3 to 5 still running at 22,500, the human held 1 
 |---|---|---|
 | 2040 | 785 | 12,335: slots 6 and 7 win by the wonder; the human among the losers |
 | 2041 | 825 | not over at 24,000, nobody defeated |
-| 2042 | 755 | 11,957: slots 4 and 7 win by the wonder; the human among the losers |
-| 2043 | 751 | ~~12,141~~ 12,587 (item 5630): slots 6 and 7 win by the wonder; the human among the losers |
+| 2042 | 755 | ~~11,957: slots 4 and 7 win by the wonder~~ not over at 24,000, nobody defeated (item 5631) |
+| 2043 | 751 | ~~12,141~~ ~~12,587 (item 5630)~~ 15,373 (item 5631): slots 6 and 7 win by the wonder; the human among the losers |
 | 2044 | 748 | not over at 24,000; slot 4 defeated |
 | 2045 | 412 | not over at 24,000, nobody defeated |
 | 2046 | 842 | 22,800: slots 0, 3 and 6 are left, one team; the human among the winners |
@@ -20138,7 +20138,7 @@ with neither of §248.3's two known arms built.*
 | 2047 | - | - | 6,890 | 6,890 | all twelve |
 
 - **Rows 2040, 2041 and 2042 part on the state §248.3 names**, one after its tick: 1,601 for the ally mask's gate on 1,600, and 1,297
-  for the stranger's `aggression` on 1,296. The tail it also names for row 2042, on 32, parts nothing before that. The windows' own bytes are §248.3's fields on rows 2040 and 2042.
+  for the stranger's `aggression` on 1,296. The tail it also names for row 2042, on 32, parts nothing before that. **Row 2042's is built** (item 5631, §255): it parts next on 11,959, `units` and `cities`. The windows' own bytes are §248.3's fields on rows 2040 and 2042.
 - **Row 2043 parts on state 0**, ahead of §248.3's 16: the start itself differs, not the style's pass. **Built** (item 5630,
   `docs/START.md` §2.2): the empires' order under the style. State 0 is whole on the twelve lines, and the row parts next on 1,433, `units` and
   `leaders`, for a cause not read. Its file keeps the orders minted for a human who stood a start cell away, so 37 of its packages find
@@ -20396,12 +20396,42 @@ answered the same name from `num_standard`. The method is `army_captains` now, o
 
 **Not established**: an ally's army at an ally's city takes the same division by the listing; no scored game is known to show it.
 
-## 255. Reserved for the next item on the parity track
+## 255. Under team style 7 a pair with no seat on team 8 takes style 1's rule: row 2042 parts on 11,959 (item 5631)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**Row 2042 goes 1,297 → 11,959**, `units` and `cities` (run2956, all 24,001 states). The cause of the new parting is not read.
+
+**The value diff** (run2963's ranges, state 1,297; both records are as the original's on 1,296, and every line is on 1,294 to 1,546 now):
+
+| record | field | ours as found | the original, and ours now |
+|---|---|---|---|
+| `leaders` 3 | `aggression[6]` (`+0x228`, byte 544 of `who..ally_mask`) | 0 | 1 |
+| `units` 11, `who` 8 | its orders | one, to (8664, 64680) | none |
+
+**The direction**: both sides hold 1 on 1,296, and ours alone stores 0 there. The unit of `who` 8, no leader's, is no leaf of its own: with the arm built its
+order is the original's. By what road it follows from the leader's byte is not read.
+
+**The rule** (`Leader::diplomacy@006bc950`, `6bde6b`–`6bdf7e`). The team-style arms of 0, 8 and 11 are `6bdf83`. Under style 7 each side's
+seat is asked for its lobby team, mine first, and either on team 8 goes there too (`LeaderData::is_neutral@006ebae0`'s test, inlined). Any other
+pair falls to `6bdf25`, where every other style goes: a stranger's `aggression` is 1 and a mutual ally's 0, then the pass's tail, `6be428`. Ours stored the
+region pass's own value and ended the pass there.
+
+**In the tail such a pair is style 1's at every site read**: the demand's gate (`:1311`, on to the message at `6bed3f`), the gift's window (`:1806`), the
+alliance asked (`:2065`, refused at `6bf3a9`), an attack asked on `t`'s own ally (`:1894`, refused at `6bfb4d`), and the two own proposals (`:2142`,
+`:2185`). So the tail needed no arm of its own.
+
+**The original was run** (`step4.py`, slot 3's pass whole, on run2230's packet, state 2,636; no packet on disk plays style 7, so `team_style` is
+**poked**, with the frame and the pair's `agendas`). Style 7 writes what style 1 writes, address for address and value for value, on six passes: a stranger at war, a
+stranger at peace and an ally, each with `agendas & 8` clear and set. The peace pass goes on to the one message (`agendas` 0x40, the target's
+`got_diplo_message`), and the ally's with the bit set draws the quiet coin. **The control**: with the target's seat poked to team 8 as well, the pass leaves by `6bdf83`.
+
+**In the crate**: `Sim::diplomacy_with`'s match, on `Sim::is_neutral`, which `is_team` asks too. A pair with a team-8 leader ends its pass as before (item 5641).
+
+- Tests: `style_7_without_a_neutral_takes_style_1_s_arm_and_the_tail` (sim; red at (0, 0, 0) for (1, 0x40, 1984)) and
+  `row_2042_s_strangers_are_wanted_at_war_on_run2963_s_ranges` (rondata).
+- **Ours no longer ends row 2042 by 24,000**, where it ended on 11,957; the original does not either. Row 2043, whose teams' own pairs take the arm too, keeps its first parting,
+  1,433, and moves past it (`ammo` 2,417 → 2,425, `deaths` 2,528 → 2,508); ours ends it on 15,373 where it was 12,587, and the original on 15,066.
+
+**Not established**: the attack asked on `t`'s own ally and the alliance asked, under style 7, by any run; they are the listing's alone.
 
 ## 256. Reserved for the next item on the parity track
 

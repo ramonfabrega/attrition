@@ -366,8 +366,8 @@ impl Sim {
     ///   since item 4298 carries the attack request: run1629's accept of
     ///   1186.
     ///
-    /// SEAM: the neutral propagation (`LeaderData::is_neutral`, a team-8
-    /// leader under team style 7: each leader on one side's team and not the
+    /// SEAM: the neutral propagation (a team-8 leader
+    /// under team style 7: each leader on one side's team and not the
     /// other's lifted to the treaty, with its message) is not carried. scan:
     /// `grep -h -m1 '^  TEAM_STYLE' gamelog-*.txt | sort | uniq -c` — 1,205
     /// dumps at style 1 and 4 at style 0, none at 7, over 1,210 kept dumps
@@ -554,8 +554,8 @@ impl Sim {
     ///
     /// SEAM: at frame 0 the original qualifies `i` by an equal lobby team
     /// in 0..3 rather than the alliance; every stamp is 0 at frame 0, so
-    /// the answer is no either way. Team style 7's neutral (team 8) skip is
-    /// not carried: the crate keeps no lobby team.
+    /// the answer is no either way. Team style 7's skip of a
+    /// team-8 leader is not carried (item 5641's).
     pub fn is_tribute_period(&self, me: Player, p: Player) -> bool {
         let (m, x) = (me as usize, p as usize);
         let Some(stamps) = self.leaders.tribute.get(m).map(|t| t.tribute_stamp) else {
