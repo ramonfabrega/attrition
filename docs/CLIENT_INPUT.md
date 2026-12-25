@@ -15515,7 +15515,8 @@ four: `drawn`; `**not drawn**`; `**not drawn**, takes the mouse`; `**not drawn**
 - The Turks' percent was not run: their factor is by reading.
 - The texture and the source rectangle of each quad: the rig answers the texture's lookup, so the cells are `on_redraw`'s by reading.
 - The line of a cast that is neither a pack nor an unpack~~, and its percent where `JOB_TIME` is 0~~. The percent there is **0,
-  always** (`825b32` to `825b40`, the listing; not run); ours divides by 1 at the least and shows hundreds (the ledger's A-23).
+  always** (`825b32` to `825b40`, the listing; not run); ~~ours divides by 1 at the least and shows hundreds (the ledger's A-23)~~
+  ours is 0 since item 5666.
 - A caster of another leader's, whose arm asks `GroupData::member` as well; ours lays none.
 - A merchant's `say_name`, which is not its type's `display_name`: ours writes the type's, as the panel's title does.
 
@@ -15591,7 +15592,7 @@ holds the whole `prefs` word (`rondata::prefs`), so both arms are built; no page
 
 **With nothing selected** no row orders and every pick stands: `down` :65 leaves `dragging` 0, and `on_right_up` :84 returns. **It
 stands only until the pointer moves**: `Console::on_mouse_move@007cef20` :197 to :203 drops every pick but the ping (run, the
-pass of 2026-12-25, reader C's C7; the ledger's A-23). Ours has no such arm.
+pass of 2026-12-25, reader C's C7; the ledger's A-23). ~~Ours has no such arm.~~ Built, item 5666: §153.
 `right_click`'s own `left_click` (:57) is behind the `can_activate` that `on_right_up` :90 asked first, so no click reaches it.
 
 ### 147.2 The drag
@@ -15820,12 +15821,45 @@ lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
 own words and edits nothing here; the item's worker renames the heading
 and writes the section in the stub's place.
 
-## 153. Reserved for the next item on the client track
+## 153. A move with nothing selected drops every pick but the ping (item 5666)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+*Item 5666, 2026-12-25. Run on the original: `tools/recomp/right_pick.py`'s `move` table, slot 1 seated on run1164's packet,
+240 rows (`~/ron-data/right-pick/run1164-move.tsv`; its other 196 rows are §147's, unchanged). Ours is moved through the window
+and each cell held to the run's, red first.*
+
+### 153.1 The rule
+
+`Console::on_mouse_move@007cef20` :183 to :207, the game `playing` and `selecting_spot` set: the console's select group counts
+nobody (`SelectGroup::get_num@007169f0`, vslot `+4`) and the option is not `OPTION_PING`, so **`Options::reset`**: the pick
+gone, `drop_type` −1, the panel's mode standard. One move, no slop, no order. By the selection, for `dragging` 0 to 3 alike:
+
+| the pick | the pick's own | nothing | its members dead | the dead and a live one |
+|---|---|---|---|---|
+| attack-to, move-to, patrol, attack-ground, airstrike (two), gather, spell `0x284`, repair, garrison, a building's site | stands | **gone, the page with it** | **gone** | stands |
+| ping | stands | stands | stands | stands |
+
+- **On `dragging` 4 every one stands**: the ping's hold adds its point and returns at :111, ahead of the test.
+- **The move is the console's own.** One the minimap or the bar takes, or a modal window, is another handler's. By reading: of
+  the minimap's handlers `WorldMap::on_right_up@008c7050` alone calls `reset`.
+
+### 153.2 How a person comes to hold a pick over nothing
+
+**The last member dies.** `get_num` counts the members whose object's `+8 & 1` stands and writes nothing: the group's count is
+1 after the move as before it (run). `SelectGroup::clear` and `kill` do run `reset`, but no death was found to call either: the two
+`close`s call `HotKeyGroups::kill@00714e30`, which walks the hot keys' groups alone (read). So the pick stands over a dead
+selection **until the pointer moves over the main view**, and goes then, the dead one still in the list. A tick drops nothing.
+
+Ours keeps a dead member in `Input::selection` too, so the arm asks who is alive and not whether the list is empty.
+
+**Built.** `App::empty_drops_pick`, called by `App::on_moved` for a move the main view takes. `driven::press::right_pick`:
+`a_move_with_nothing_selected_drops_every_pick_but_the_ping`, 44 of 130 cells wrong as found and 0 now, and
+`a_pick_over_a_dead_selection_goes_at_the_next_move`, by a death in a stepped game.
+
+### 153.3 What is not established
+
+- **The cursor after the reset** (`Cursors::set(-1)`): ours shows the main cursor over any empty selection.
+- **A click after the death with the pointer still**, the pick yet armed: not run on either side.
+- **A slot reused under the selection**: a member's number given to a new object counts as live in both, by reading.
 
 ## 154. Reserved for the next item on the client track
 

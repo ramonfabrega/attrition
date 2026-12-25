@@ -23,7 +23,10 @@ run where one is; the sound and the message window. Three tables:
     table  pick  prefs20  event  selection  data  armed  option  mode  drop_type  dragging  calls  stop
 
 - `move` (item 5666, §153): one `Console::on_mouse_move@007cef20` with each
-  pick armed, by `dragging` as it stood and by the selection.
+  pick armed, by `dragging` as it stood and by the selection: the pick's own,
+  `empty`, `dead` (its members' live bit, `+8 & 1`, clear) and `dead+1` (the
+  same with a live member of `BESIDE` with them). `num` is the group's
+  count after.
 
 `armed` is `selecting_spot` after. The object under the pointer is none: the
 select box is put off the view after the press. A reading instrument: nothing
@@ -53,6 +56,17 @@ WATCHED = {0x72C040: "reset", 0x721C40: "picked_spot", 0x7C6630: "execute_at_cur
 # The site: option 0 with a type to drop, a Citizen selected.
 PICKS = [(n, o, obj, b, m, -1) for n, o, obj, b, m in ARMS] + [
     ("garrison", 26, 0, 0, [88], -1), ("site", 0, 0, 0, [1], 0x1A2), ("ping", OPTION_PING, 0, 0, [88], -1)]
+
+
+OBJECTS = 0xC0AB70
+# Live members of slot 1 to stand beside the dead ones: a unit's group's and a building's.
+BESIDE = [(1, 88), (2000, 2001)]
+
+
+def live_bit(p, o):
+    """The poke that clears object `o` of the seat's live bit."""
+    at = p.r.u32(p.r.u32(OBJECTS + 0x14 + SEAT * 0x1C) + 4 * o) + 8
+    return at, bytes([p.r.u32(at) & 0xFE])
 
 
 class Buttons(Presses):
@@ -144,9 +158,11 @@ def main(argv):
         if option is None:
             continue
         for dragging in (0, 1, 2, 3, 4):
-            for sel, m in (("own", members), ("empty", [])):
+            for sel, m in (("own", members), ("empty", []), ("dead", members), ("dead+1", members + [o for o in BESIDE[b] if o not in members][:1])):
+                gone = [live_bit(p, o) for o in members] if sel.startswith("dead") else []
                 row("move", name, 0, f"dragging {dragging}", sel, pokes=base(option, obj, b, m, drop, 0)
-                    + [(con + DRAGGING, word(dragging))], steps=[(MOVE, con, PIXEL)])
+                    + [(con + DRAGGING, word(dragging))] + gone, steps=[(MOVE, con, PIXEL)])
+                rows[-1] += f"\tnum {p.r.i32(group + 0xC)}"
     with open(out, "w") as f:
         f.write("# table\tpick\tprefs20\tevent\tselection\tdata\tarmed\toption\tmode\tdrop_type\tdragging\tcalls\tstop\n")
         f.write("\n".join(rows) + "\n")

@@ -121,18 +121,28 @@ impl App {
     }
 
     /// **`Console::on_mouse_move@007cef20` :183-:207** (run, item 5666,
-    /// §153): with a pick armed, the slot's group empty and the option not
-    /// the ping, `Options::reset`: the pick and its page go. A held ping's
-    /// `dragging` 4 has returned ahead of it (:111).
+    /// §153): with a pick armed, nobody alive in the slot's group and the
+    /// option not the ping, `Options::reset`: the pick and its page go. A
+    /// held ping's `dragging` 4 has returned ahead of it (:111).
     fn empty_drops_pick(&mut self) {
         if self.dragging != 4
-            && self.input.selection.is_empty()
             && self.input.armed()
             && self.input.picking != Some(input::OPTION_PING)
+            && !self.any_selected_lives()
         {
             self.input.exec_no_option();
             self.input.page = None;
         }
+    }
+
+    /// `SelectGroup::get_num@007169f0` not 0: a member's live bit stands
+    /// (`+8 & 1`). The dead stay in the list (run, §153.2).
+    fn any_selected_lives(&self) -> bool {
+        let sim = self.world.runner.sim();
+        self.input.selection.iter().any(|id| {
+            sim.building_by_o(id.who, id.o).is_some()
+                || (sim.units.iter()).any(|u| u.alive() && u.owner == id.who && u.index == id.o)
+        })
     }
 
     /// A mouse button went down or up at the cursor.

@@ -381,3 +381,71 @@ fn a_move_with_nothing_selected_drops_every_pick_but_the_ping() {
     );
     assert_eq!(cells, 13 * 5 * 2);
 }
+
+/// **The last member dies under an armed pick** (the instrument's `dead`
+/// rows, item 5666, §153.2): how a person comes to hold a pick over nothing.
+/// `SelectGroup::get_num@007169f0` counts the live members, so the pick
+/// stands until the pointer moves over the main view and goes then, the dead
+/// one still in the list. The ping stands, and so does a pick with a live
+/// member left.
+#[test]
+fn a_pick_over_a_dead_selection_goes_at_the_next_move() {
+    let Some((mut s, foe, bare)) = staged() else {
+        return;
+    };
+    const GATHER: i32 = frame::slots::OPTION_GATHER;
+    let attack = Arm::Pick(input::OPTION_ATTACK_TO);
+    // The pick, the member that dies, a live one beside it, the pick after.
+    // The dead stay dead, so a row's own dies in it.
+    let rows = [
+        (attack, 1, Some(45), true),
+        (attack, 45, None, false),
+        (attack, 88, None, false),
+        (Arm::Spell, 88, None, false),
+        (Arm::Garrison, 88, None, false),
+        (Arm::Pick(PING), 88, None, true),
+        (Arm::Pick(GATHER), 2022, None, false),
+    ];
+    let mut wrong = Vec::new();
+    for (what, member, beside, stands) in rows {
+        let live = beside.map(|b| {
+            select(&mut s, b, foe);
+            s.d.app.input.selection[0]
+        });
+        select(&mut s, member, foe);
+        s.d.app.input.selection.extend(live);
+        arm(&mut s, what);
+        s.d.app.input.page = Some(0);
+        let dies = s.d.app.input.selection[0];
+        let sim = s.d.app.world.runner.sim_mut_for_a_test();
+        if let Some(b) = sim.building_by_o(dies.who, dies.o) {
+            sim.die_building(b);
+        } else if let Some(u) =
+            (sim.units.iter()).position(|u| u.alive() && u.owner == dies.who && u.index == dies.o)
+        {
+            sim.cheat_die_unit(u);
+        }
+        let held = s.d.app.input.selection.clone();
+        let state = |a: &App| (a.input.armed(), a.input.page.is_some());
+        let frame = s.d.app.world.runner.frame();
+        step_past(&mut s.d, frame);
+        let before = state(&s.d.app);
+        s.d.move_to(bare.0, bare.1);
+        s.d.move_to(bare.0 + 1, bare.1);
+        let got = (before, state(&s.d.app), s.d.app.input.selection == held);
+        let want = ((true, true), (stands, stands), true);
+        if got != want {
+            wrong.push(format!(
+                "{what:?} {member} beside {beside:?}: (before the move, after, kept) {got:?}, \
+                 not {want:?}"
+            ));
+        }
+    }
+    let _ = std::fs::remove_dir_all(&s.saves);
+    assert!(
+        wrong.is_empty(),
+        "{} of 7:\n{}",
+        wrong.len(),
+        wrong.join("\n")
+    );
+}

@@ -342,8 +342,10 @@ pub struct Progress {
 }
 
 impl Progress {
-    /// `msg`'s progress string at `done` of `of`.
+    /// `msg`'s progress string at `done` of `of`, and at 0 of a whole of 0:
+    /// a cast whose `JOB_TIME` is 0 (`825b32`-`825b40`, item 5666).
     pub fn new(msg: &str, done: i64, of: i64) -> Progress {
+        let done = if of == 0 { 0 } else { done };
         let mut p = Progress {
             line: String::new(),
             done,
