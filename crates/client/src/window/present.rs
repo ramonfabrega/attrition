@@ -46,7 +46,11 @@ impl App {
         // A modal window stops a solo game's steps, and nothing else here:
         // the sounds go on, and the clock is not rebased at its close
         // (item 5575, §129).
-        let stopped = self.window_stops();
+        // A decided game steps none either, window or not
+        // (`TurnControl::do_frame@00957dd0` returns 0 on `semaphore[0] &
+        // 0x40`; item 5656, §129.1): the clock is not asked, and what the
+        // person issues waits in a turn that never comes.
+        let stopped = self.window_stops() || self.decided();
         // Item 4943: the bar's clock under a standing pause, at the
         // wall clock's graphic tick.
         self.world.pause = self.input.paused.then(|| frame::left::graphic_tick(now));
@@ -67,6 +71,10 @@ impl App {
                     .phase("step", || self.world.step_live(ends || k + 1 == steps));
                 if ends {
                     self.end_playback();
+                    break;
+                }
+                // The step decided the game: the present's others go.
+                if self.decided() {
                     break;
                 }
             }

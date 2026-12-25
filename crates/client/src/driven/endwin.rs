@@ -112,7 +112,8 @@ fn the_game_s_end_opens_the_window_once_over_every_other() {
 /// `docs/CLIENT_INPUT.md` §109.5, F41), red first on ours' drop: the line
 /// typed in the window, the game ended, and `EndGameWin::exec`'s release
 /// issues the line's chat as its own Enter would (§109.2's `end / none /
-/// hi`); the file read back carries it in the frame's package. A second
+/// hi`). The game is decided by then, so no turn takes it and the file does
+/// not carry it, whatever the clock does after Examine Map. A second
 /// game's line, its last closed with Escape, sends nothing at the end.
 #[test]
 fn the_end_window_s_opening_sends_the_open_line() {
@@ -154,13 +155,16 @@ fn the_end_window_s_opening_sends_the_open_line() {
         vec![(frame, who, vec![chat.clone()])],
         "the end window's release sent the line"
     );
-    // The file: the recording saves the frames stepped, so its frame
-    // steps first, as the diplomacy screen's drive does; and none steps
-    // under the end window (item 5575, §129.1), so Examine Map shuts it.
+    // The game is decided, so the frame the line waits on never steps (item
+    // 5656, §129.1): `CommandManager::process_turn@0093ef10` alone writes a
+    // package to the file, and it is behind the same return.
     assert_eq!(d.app.world.runner.frame(), i64::from(frame));
     d.key(named(NamedKey::Escape));
     assert!(!d.app.end.open, "Escape did not examine the map");
-    super::step_past(&mut d, i64::from(frame));
+    for ms in (210..=1_200).step_by(10) {
+        d.tick(ms);
+    }
+    assert_eq!(d.app.world.runner.frame(), i64::from(frame));
     let path = fresh_path("end-chat");
     let last = d.app.world.runner.frame();
     d.app
@@ -171,20 +175,14 @@ fn the_end_window_s_opening_sends_the_open_line() {
         .expect("the recording saves");
     let rec = rondata::recgame::read(path.to_str().unwrap()).expect("the file reads back");
     let _ = std::fs::remove_file(&path);
-    let carried: Vec<rondata::recgame::Order> = rec
-        .packages
-        .iter()
-        .filter_map(|p| {
-            let cmds = rondata::commands::decode(&p.data).ok()?;
-            cmds.iter()
-                .any(|c| matches!(c, Command::Chat { .. }))
-                .then_some((p.frame, p.play, cmds))
-        })
-        .collect();
-    assert_eq!(
-        carried,
-        vec![(frame, who, vec![chat])],
-        "the file carries the release's chat in its frame's package"
+    let chats = |p: &rondata::recgame::Package| {
+        let cmds = rondata::commands::decode(&p.data).expect("the package reads back");
+        cmds.iter().any(|c| matches!(c, Command::Chat { .. }))
+    };
+    assert!(!rec.packages.is_empty());
+    assert!(
+        !rec.packages.iter().any(chats),
+        "the file carries a chat no turn took"
     );
     // The line's Escape writes `result` −1: the next line is held.
     let Some(mut d) = Driver::game() else {
