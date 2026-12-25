@@ -31,14 +31,15 @@ pub const REMEMBERED: &str = "install.txt";
 
 /// **The app's settings file** under [`support_dir`] (item 5472,
 /// `docs/CLIENT_INPUT.md` §106): `KEY=VALUE` lines, as the original's
-/// `rise2.ini` keeps its switches. Two keys are read: `StartConsole`, the
-/// original's own name, and `CheatKeys`, ours for `Console::cheat_keys`
-/// (the original's key name is not established, §70.4). Each is on at a
-/// value that is not 0; absent, missing or unreadable, both are off.
+/// `rise2.ini` keeps its switches. Three keys are read: `StartConsole` and
+/// `PlaybackContinue` (item 5639, §144), the original's own names, and
+/// `CheatKeys`, ours for `Console::cheat_keys` (the original's key name is
+/// not established, §70.4). Each is on at a value that is not 0; absent,
+/// missing or unreadable, all are off.
 pub const SETTINGS: &str = "settings.ini";
 
-/// The command line's flags [`SETTINGS`]' text turns on: `--cheat-keys`
-/// and `--start-console`.
+/// The command line's flags [`SETTINGS`]' text turns on: `--cheat-keys`,
+/// `--start-console` and `--playback-continue`.
 pub fn settings_flags(text: &str) -> Vec<String> {
     let on = |key: &str| {
         text.lines().any(|l| {
@@ -50,6 +51,7 @@ pub fn settings_flags(text: &str) -> Vec<String> {
     [
         ("CheatKeys", "--cheat-keys"),
         ("StartConsole", "--start-console"),
+        ("PlaybackContinue", "--playback-continue"),
     ]
     .into_iter()
     .filter(|(k, _)| on(k))
@@ -431,6 +433,11 @@ mod tests {
             settings_flags("CheatKeys=yes\nStartConsole"),
             Vec::<String>::new()
         );
+        assert_eq!(
+            settings_flags("PlaybackContinue=2"),
+            ["--playback-continue"]
+        );
+        assert!(settings_flags("PlaybackContinue=0").is_empty());
         let flags = settings_flags("CheatKeys=1\nStartConsole=1");
         let mut argv = vec!["--lobby".to_string()];
         argv.extend(flags);
