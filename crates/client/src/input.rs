@@ -2944,6 +2944,22 @@ impl View<'_> {
         }
     }
 
+    /// `ObjectData::is_infiltrated@00653750` asked with -1 and then with
+    /// `who` (item 5636, §143): another slot has infiltrated the object and
+    /// `who` has not. An object's owner never has. None without the walk.
+    fn infiltrated_by_another(&self, who: u8, id: ObjId) -> bool {
+        let Some(sim) = self.sim else {
+            return false;
+        };
+        let by = match self.unit_index(id) {
+            Some(u) => sim.units[u].infiltrated,
+            None => sim
+                .building_by_o(id.who, id.o)
+                .map_or(0, |b| sim.buildings[b].infiltrated),
+        };
+        by != 0 && (id.who == who || by & (1 << (who & 7)) == 0)
+    }
+
     /// The Spy arm's question of an ally (item 5636, §143): its
     /// `leader_flags & 2` is clear, which is a defeat, and
     /// `Game::teams_locked@00594880` answers 1. No without the walk.
@@ -6293,7 +6309,10 @@ impl Input {
     ///
     /// - **the Spy**, where the owner is defeated (`leader_flags & 2` clear)
     ///   and the teams are locked (`Game::teams_locked@00594880`): Bribe, on
-    ///   a unit and on a building, nothing more asked.
+    ///   a unit and on a building, nothing more asked;
+    /// - **either arm** else: Counterintelligence on what another slot has
+    ///   infiltrated and the seat has not (`ObjectData::is_infiltrated
+    ///   @00653750` asked with -1, then the seat), a Spy or not.
     ///
     /// At peace neither arm takes anything.
     ///
@@ -6322,8 +6341,14 @@ impl Input {
         match view.stance(self.player, id.who) {
             Stance::Peace => return None,
             Stance::Ally => {
+                let counter = view.infiltrated_by_another(self.player, id);
+                if scout && counter {
+                    crafts.push(COUNTERINTEL);
+                }
                 if spy && view.defeated_under_locked_teams(id.who) {
                     crafts.push(BRIBE);
+                } else if spy && counter {
+                    crafts.push(COUNTERINTEL);
                 }
                 taken = !crafts.is_empty();
             }

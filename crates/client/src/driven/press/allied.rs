@@ -187,9 +187,13 @@ fn a_right_click_asks_what_the_other_leader_is() {
     );
 }
 
-/// Counterintelligence and Bribe.
+/// Counterintelligence and Bribe, and both arms' two in one package: a
+/// Scout's line with a Spy on what another slot has infiltrated, the ally in
+/// play and defeated under locked teams.
 const COUNTER: &str = "0001010100170500000000000000770200000000000000000000";
 const BRIBE: &str = "0001010100170500000000000000750200000000000000000000";
+const COUNTER_TWICE: &str = "00020101000000170500000000000000770200000000000000000000000001170500000000000000770200000000000000000000";
+const COUNTER_BRIBE: &str = "00020101000000170500000000000000770200000000000000000000000001170500000000000000750200000000000000000000";
 
 /// **The spy arms at peace and on an ally's object** (item 5636,
 /// `docs/CLIENT_INPUT.md` §143), each cell the original's package on
@@ -218,7 +222,7 @@ fn a_spy_s_right_click_asks_the_relation_and_who_is_in() {
     // The seat is slot 0: bit 4 is a third slot's, bit 1 the seat's own.
     let mut cells = Vec::new();
     for ty in [SPY, SCOUT, COMMANDO] {
-        for inside in [0, 1, 5] {
+        for inside in [0, 4, 1, 5] {
             for (defeated, locked) in [(false, false), (false, true), (true, true), (true, false)] {
                 let state = (inside, defeated, locked);
                 for (diplo, unit, plain) in [
@@ -248,7 +252,11 @@ fn a_spy_s_right_click_asks_the_relation_and_who_is_in() {
     }
     for first in [SCOUT, COMMANDO] {
         for id in [foe, building] {
-            for (state, want) in [((0, true, true), BRIBE)] {
+            for (state, want) in [
+                ((4, false, true), COUNTER_TWICE),
+                ((4, true, true), COUNTER_BRIBE),
+                ((0, true, true), BRIBE),
+            ] {
                 cells.push((vec![first, SPY], id, [2, 2], state, want));
             }
         }
