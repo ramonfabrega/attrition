@@ -3914,6 +3914,60 @@ fn a_patrol_under_shift_is_a_new_one_for_all_where_the_leader_has_none() {
     }
 }
 
+/// **A patrol takes the room its order's last use grew to** (item 5574,
+/// `docs/RECGAME.md` §228): the dead order goes back to the pool at the
+/// frame's end and not before, last given first out. Row 2054 on 10,301:
+/// the group's 25 members patrol anew at size 4 where a new order is at 2.
+#[test]
+fn a_new_patrol_keeps_the_size_a_dead_one_grew_to() {
+    let (mut s, [a, b, c], to) = patrolling_squad();
+    let g = s.group_of(a).expect("the pushed squad");
+    let sizes = |s: &Sim| [a, b, c].map(|u| patrol(s, u)[0].size);
+    assert_eq!(sizes(&s), [2; 3], "new orders");
+    s.group_action_patrol(&g, SHIFTED, QueuePos::Last);
+    assert_eq!(sizes(&s), [4; 3], "the third point doubles the room");
+    // The dead three wait: the same frame's next patrols are new.
+    s.group_action_patrol(&g, to, QueuePos::New);
+    assert_eq!(sizes(&s), [2; 3]);
+    s.orders.patrols.cycle();
+    s.group_action_patrol(&g, to, QueuePos::New);
+    assert_eq!(sizes(&s), [4; 3]);
+    // Two at 2 dead behind a 4: the last given is on the bottom.
+    s.orders.patrols.cycle();
+    s.group_action_patrol(&g, to, QueuePos::New);
+    s.orders.patrols.cycle();
+    for (u, size) in [(a, 4), (b, 2), (c, 2)] {
+        let at = s.update_patrol_order(u, None).unwrap();
+        if let Body::Patrol(p) = &mut s.units[u].orders[at].body {
+            p.size = size;
+        }
+        s.close_orders(u);
+    }
+    s.orders.patrols.cycle();
+    s.group_action_patrol(&g, to, QueuePos::New);
+    assert_eq!(sizes(&s), [4, 2, 2], "first given, first out");
+}
+
+/// **A leg's insert takes its copy from the pool ahead of the members'
+/// patrols, and gives it back** (item 5574; `copy_order@0072f900`,
+/// `Group::finish_insert@0070e620:204`): a copy of three points in a new
+/// order grows it from 1 to 3, what is missing and not double.
+#[test]
+fn a_leg_s_copy_comes_out_of_the_pool_and_goes_back() {
+    use crate::orders::patrol_size;
+    assert_eq!([patrol_size(1, 2), patrol_size(2, 3)], [2, 4]);
+    assert_eq!([patrol_size(1, 3), patrol_size(4, 3)], [3, 4]);
+    let (mut s, [a, ..], _) = patrolling_squad();
+    let g = s.group_of(a).expect("the pushed squad");
+    s.group_action_patrol(&g, SHIFTED, QueuePos::Last);
+    let p = patrol(&s, a)[0];
+    s.do_patrol(a, p);
+    s.orders.patrols.cycle();
+    let mut out: Vec<u8> = (0..5).map(|_| s.orders.patrols.get(false)).collect();
+    assert_eq!(out.pop(), Some(1), "three patrols and the copy were given");
+    assert_eq!(out, [4, 4, 4, 3], "the copy was given last");
+}
+
 /// **A Helicopter in a patrolled group is ordered like a ground unit**
 /// (item 3967, `docs/GOLDEN.md` §173): `Group::action_patrol@007030c0`
 /// hands off to the air patrol on a plane leader or `count(COUNT_DOMAIN,

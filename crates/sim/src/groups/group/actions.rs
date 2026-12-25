@@ -113,19 +113,17 @@ impl Sim {
     /// action-flagged orders, copied aside ahead of a halt. An attack copy
     /// carries its own `(ox, whom, uid)` and mandatory byte, which
     /// `finish_insert`'s case 10 re-issues (item 5042). A route's copy is
-    /// null (`copy_order@0072f900`, item 5663).
-    pub(crate) fn group_set_up_insert(&self, g: &Group) -> Insert {
-        let leader = self.group_find_leader(g);
-        let saved = leader
-            .map(|l| {
-                self.units[l]
-                    .orders
-                    .iter()
-                    .filter(|o| o.has(flag::ACTION))
-                    .map(super::state::copy_order)
-                    .collect()
-            })
-            .unwrap_or_default();
+    /// null (`copy_order@0072f900`, item 5663). The original copies from the
+    /// last order to the first, which is the order the pool is asked in.
+    pub(crate) fn group_set_up_insert(&mut self, g: &Group) -> Insert {
+        let mut saved = Vec::new();
+        if let Some(l) = self.group_find_leader(g) {
+            let orders = self.units[l].orders.iter().rev();
+            for o in orders.filter(|o| o.has(flag::ACTION)) {
+                saved.push(super::state::copy_order(o, &mut self.orders.patrols));
+            }
+        }
+        saved.reverse();
         Insert { saved }
     }
 

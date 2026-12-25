@@ -137,8 +137,8 @@ pub fn redo_patrol_order_steps<V: RedoPatrolView>(v: &mut V) {
 /// member's order list.
 ///
 /// **A point past the second is copied raw** (item 5574, `docs/RECGAME.md`
-/// §228). The arrays here are fixed, so `grow` has nothing to do and the
-/// two sizes answer 0; the walk derives a size from the length.
+/// §228). The two arrays share one length and one size here, so the second's
+/// growth finds the first's done.
 pub struct SimRedoPatrol<'a> {
     pub sim: &'a mut Sim,
     pub g: &'a Group,
@@ -235,11 +235,13 @@ impl RedoPatrolView for SimRedoPatrol<'_> {
         let Some((u, i)) = self.cur else { return 0 };
         match (off, &self.sim.units[u].orders[i].body) {
             (8 | 0x24, Body::Patrol(x)) => i32::from(x.len),
+            (0xc | 0x28, Body::Patrol(x)) => i32::from(x.size),
             _ => 0,
         }
     }
+    /// `SimpleArray::increment`, -1 in every patrol (`clear@00483ac0`).
     fn o_short(&self, _off: i32) -> i32 {
-        0
+        -1
     }
     fn o_set(&mut self, off: i32, v: i32) {
         if let Some(x) = self.new_order() {
@@ -250,7 +252,11 @@ impl RedoPatrolView for SimRedoPatrol<'_> {
             }
         }
     }
-    fn grow(&mut self, _off: i32, _n: i32) {}
+    fn grow(&mut self, _off: i32, n: i32) {
+        if let Some(x) = self.new_order() {
+            x.size += n as u8;
+        }
+    }
     fn copy_point(&mut self, off: i32) {
         let k = off as usize / 4;
         let p = self.p.points[k];

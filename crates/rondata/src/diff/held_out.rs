@@ -21607,6 +21607,16 @@ pub(crate) mod tests {
         window_agrees(forty_second, 6, "run2985/map-8", 9701, 9953);
     }
 
+    /// **Row 2054's next patrol has the room the dead one grew to** (item
+    /// 5574, `docs/RECGAME.md` §228): on 10,301 the 25 members' new patrols
+    /// of two points are at size 4 in the original, ours at 2. Every line of
+    /// run2989's ranges, 10,299 to 10,551.
+    #[test]
+    fn row_2054_s_next_patrol_keeps_its_order_s_size_on_run2989_s_ranges() {
+        let forty_second = &super::super::held_forty_second::FORTY_SECOND;
+        window_agrees(forty_second, 6, "run2989/map-8", 10299, 10551);
+    }
+
     /// **Row 2051's Caravan does the same** (item 5663): slot 0's `0/16` on
     /// 11,174. Every line of run2980's ranges, 11,172 to 11,424.
     #[test]

@@ -678,6 +678,9 @@ pub struct PatrolOrder {
     pub points: [Pos; PATROL_POINTS],
     /// `x_pos.length` (`+0x8`), which `y_pos.length` (`+0x24`) equals.
     pub len: u8,
+    /// `x_pos.size` (`+0xc`), which `y_pos.size` (`+0x28`) equals: the room
+    /// the arrays have, kept from the order's last use ([`PatrolPools`]).
+    pub size: u8,
     /// `+0x3c` — the point the current leg walks to.
     pub waypoint: usize,
     /// `+0x44`/`+0x48` — the leader `Group::action_patrol` found; the one
@@ -690,6 +693,70 @@ pub struct PatrolOrder {
     pub form_id: usize,
 }
 
+/// **What `OrdersMemManager` keeps of a dead patrol order: the size its two
+/// arrays grew to** (item 5574, `docs/RECGAME.md` §228), one pool a class
+/// and one for every player.
+///
+/// `give_obj@00730bb0` clears an order and puts it on its class's dirty
+/// stack; `cycle@00730e20`, in `Game::do_frame` right behind the frame's
+/// increment, moves that stack onto the clean one, last given first; and
+/// `get_obj@00730ac0` takes the clean stack's top, or a new order where it
+/// is empty. `PatrolOrder::clear@00483ac0` empties the arrays and keeps
+/// their size, and the walk hands the size over. The thirty orders
+/// `init@00730cd0` lays in are at size 1, as a new one is, so an empty stack
+/// here answers for both.
+///
+/// SEAM: a game loaded from a save starts with no history here.
+#[derive(Clone, Debug, Default)]
+pub struct PatrolPools {
+    group: PatrolPool,
+    air: PatrolPool,
+}
+
+#[derive(Clone, Debug, Default)]
+struct PatrolPool {
+    clean: Vec<u8>,
+    dirty: Vec<u8>,
+}
+
+impl PatrolPools {
+    fn of(&mut self, air: bool) -> &mut PatrolPool {
+        if air { &mut self.air } else { &mut self.group }
+    }
+
+    /// `get_obj`: the size of the order handed out.
+    pub(crate) fn get(&mut self, air: bool) -> u8 {
+        self.of(air).clean.pop().unwrap_or(1)
+    }
+
+    /// `give_obj` of `body`; nothing for an order of another class.
+    pub(crate) fn give(&mut self, body: &Body) {
+        match body {
+            Body::Patrol(p) => self.group.dirty.push(p.size),
+            Body::AirPatrol(p) => self.air.dirty.push(p.size),
+            _ => {}
+        }
+    }
+
+    /// `cycle`.
+    pub(crate) fn cycle(&mut self) {
+        for p in [&mut self.group, &mut self.air] {
+            p.clean.extend(p.dirty.drain(..).rev());
+        }
+    }
+}
+
+/// `SimpleArray<Coord>::make_valid@0046edd0` at `increment` -1: an array of
+/// `size` made to hold `len` grows by its own size where that is enough,
+/// and by what is missing where it is not.
+pub(crate) fn patrol_size(size: u8, len: u8) -> u8 {
+    match len.saturating_sub(size) {
+        0 => size,
+        d if d <= size => size * 2,
+        _ => len,
+    }
+}
+
 impl PatrolOrder {
     /// The live points, in order.
     pub fn live(&self) -> &[Pos] {
@@ -699,18 +766,19 @@ impl PatrolOrder {
     /// `SimpleArray::make_valid(length)` on both arrays and the store behind
     /// it. False past [`PATROL_POINTS`].
     pub fn push(&mut self, p: Pos) -> bool {
-        push_point(&mut self.points, &mut self.len, p)
+        push_point((&mut self.points, &mut self.len, &mut self.size), p)
     }
 }
 
 /// `p` appended to a patrol's points; both patrol classes' append.
-fn push_point(points: &mut [Pos; PATROL_POINTS], len: &mut u8, p: Pos) -> bool {
+fn push_point((points, len, size): (&mut [Pos; PATROL_POINTS], &mut u8, &mut u8), p: Pos) -> bool {
     let Some(slot) = points.get_mut(usize::from(*len)) else {
         crate::seam!("patrol_points_full");
         return false;
     };
     *slot = p;
     *len += 1;
+    *size = patrol_size(*size, *len);
     true
 }
 
@@ -842,6 +910,8 @@ pub struct AirPatrolOrder {
     /// `x_pos.length` (`+0x8`), which `y_pos.length` (`+0x24`) equals on
     /// every path this crate takes.
     pub len: u8,
+    /// `x_pos.size`, as [`PatrolOrder::size`].
+    pub size: u8,
     /// `PatrolOrder::waypoint` (`+0x3c`).
     pub waypoint: usize,
     /// `AirOrder::oxx/whose` (`+0x44/+0x48`): the home base, a building or
@@ -868,6 +938,7 @@ impl AirPatrolOrder {
         AirPatrolOrder {
             points,
             len: 1,
+            size: 1,
             waypoint: 0,
             home,
             cruising_alt: CRUISING_ALT,
@@ -895,7 +966,7 @@ impl AirPatrolOrder {
     /// `SimpleArray::make_valid(length)` and the store behind it: the point
     /// appended to both arrays. False past [`PATROL_POINTS`].
     pub fn push(&mut self, p: Pos) -> bool {
-        push_point(&mut self.points, &mut self.len, p)
+        push_point((&mut self.points, &mut self.len, &mut self.size), p)
     }
 }
 

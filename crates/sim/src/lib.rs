@@ -162,6 +162,7 @@ impl Sim {
             units: Vec::new(),
             buildings: Vec::new(),
             orders: crate::orders::OrdersState {
+                patrols: crate::orders::PatrolPools::default(),
                 pushed: Vec::new(),
                 last_group: [0; 16],
                 hotkeys: std::collections::BTreeMap::new(),

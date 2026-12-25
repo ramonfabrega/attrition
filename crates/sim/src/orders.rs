@@ -266,4 +266,6 @@ pub struct OrdersState {
         Option<usize>,
         crate::groups::group::GroupState,
     )>,
+    /// `ordmgr`'s two patrol classes ([`crate::orders::PatrolPools`]).
+    pub(crate) patrols: crate::orders::PatrolPools,
 }

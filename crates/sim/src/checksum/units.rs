@@ -1133,7 +1133,7 @@ impl Sim {
                 // (`+0x20`) by `SimpleArray<Coord>::walk_data@00483cc0`, the
                 // flags byte again through `AirOrder`'s, and the `AirOrder`
                 // row (`+0x44..+0x5c`).
-                walk_patrol(sink, record, o.flags, ap.waypoint, ap.live());
+                walk_patrol(sink, record, o.flags, ap.waypoint, (ap.live(), ap.size));
                 sink.byte(record, "order.flags", o.flags);
                 let mut b = [0u8; 0x1c - 0x4];
                 let (oxx, whose) = self.home_ids(ap.home);
@@ -1152,7 +1152,7 @@ impl Sim {
                 // `GroupOrder`'s vbptr, and the `GroupOrder` row (`+0x44..
                 // +0x58`). `Unit::add_patrol_order@005e4560` writes no
                 // `group_angle`: it stays `clear@00482c20`'s 0.
-                walk_patrol(sink, record, o.flags, p.waypoint, p.live());
+                walk_patrol(sink, record, o.flags, p.waypoint, (p.live(), p.size));
                 sink.byte(record, "order.flags", o.flags);
                 let row = self.group_order_row(p.leader, p.id, p.form_id, 0);
                 sink.range(record, "order.group", &row);
@@ -1179,14 +1179,13 @@ impl Sim {
 /// walk_data@00482c70` and `AirPatrolOrder::walk_data@00483ed0` open with:
 /// the flags byte through `PatrolOrder`'s vbptr, `waypoint` (`+0x3c`), then
 /// `x_pos` (`+0x4`) and `y_pos` (`+0x20`) by `SimpleArray<Coord>::walk_data@
-/// 00483cc0`: the length and, past an empty one, the size
-/// ([`patrol_array_size`]), the increment, a byte and the values.
+/// 00483cc0`: the length and, past an empty one, the size, the increment, a byte and the values.
 fn walk_patrol(
     sink: &mut impl ChecksumSink,
     record: i16,
     flags: u8,
     waypoint: usize,
-    live: &[crate::Pos],
+    (live, size): (&[crate::Pos], u8),
 ) {
     sink.byte(record, "order.flags", flags);
     sink.i32_le(record, "order.waypoint", waypoint as i32);
@@ -1196,7 +1195,7 @@ fn walk_patrol(
         if n == 0 {
             continue;
         }
-        sink.i32_le(record, name, patrol_array_size(n) as i32);
+        sink.i32_le(record, name, i32::from(size));
         sink.i16_le(record, name, -1);
         sink.byte(record, name, 0);
         let mut buf = [0u8; 4 * crate::orders::PATROL_POINTS];
@@ -1206,18 +1205,6 @@ fn walk_patrol(
         }
         sink.range(record, name, &buf[..n * 4]);
     }
-}
-
-/// **A patrol order's array `size`** (`SimpleArray<Coord>`, `+0xc` and
-/// `+0x28`), the capacity its walk hands over after the length.
-/// `PatrolOrder::clear@00483ac0` keeps a capacity of at least 1 (it
-/// reallocates one slot only below 1), and `SimpleArray<Coord>::make_valid@
-/// 0046edd0` at `increment` −1 grows by the capacity itself when that
-/// suffices: 1, 2, 4, 8 as an Airbase's gather list appends. SEAM: an order
-/// the original's order pool recycles keeps the capacity its last use grew
-/// to, and this crate keeps no pool; this is a fresh object's.
-fn patrol_array_size(n: usize) -> usize {
-    n.max(1).next_power_of_two()
 }
 
 fn put_raw(b: &mut [u8], at: usize, width: usize, v: i64) {
