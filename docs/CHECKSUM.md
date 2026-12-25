@@ -1159,8 +1159,8 @@ changes.
   @0090bce0`), which the simulation does not load: the data layer hands it
   in (`rondata::free::placed_buildings`, the walk the renderer's K of M
   already holds to every dumped `gpiece`). **`frame_started` is
-  carried**. `build_masks` derives from the bits this crate keeps (`0x10`,
-  `0x20`, `0x40`, `0x88`, `0x100`, `0x800`, `0x1000`, `0x4000`), and
+  carried**. `build_masks` derives from the bits this crate keeps (`0x4`
+  since item 5661, `docs/GROUPS.md` §10.1, `0x10`, `0x20`, `0x40`, `0x88`, `0x100`, `0x800`, `0x1000`, `0x4000`), and
   **`0x400` is carried**. `demolition` is init's 0 (`Wall::init@0063e9b0`
   zeroes `+0x64`'s two bytes; no writer is read).
 - **`BuildData`**: `gather_down` derives (the newest gatherer), `city` (the

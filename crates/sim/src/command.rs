@@ -462,6 +462,11 @@ impl Command<'_> {
             .action_eject_all(back_to_work, who, buildings, eject_who, cmd_who)
     }
 
+    /// [`Sim::action_eject_from`] (`groups/group/actions.rs`).
+    pub fn action_eject_from(&mut self, who: Player, b: usize) {
+        self.sim.action_eject_from(who, b)
+    }
+
     /// [`Sim::action_gather_point`] (`cities/rally.rs`).
     pub fn action_gather_point(
         &mut self,

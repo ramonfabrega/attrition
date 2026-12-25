@@ -175,6 +175,9 @@ impl Sim {
     fn build_masks_word(&self, b: usize) -> u16 {
         let bd = &self.buildings[b];
         [
+            // The explicit attack order (`Group::action_attack@00712490`,
+            // item 5661, `docs/GROUPS.md` §10.1).
+            (0x4, bd.ordered),
             (0x10, bd.under_attack & 0x1 != 0),
             (0x20, bd.under_attack & 0x2 != 0),
             (0x40, bd.queue.infinite),
