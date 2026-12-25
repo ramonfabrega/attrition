@@ -57,7 +57,7 @@ value's place in the sweep; the thirty-sixth's, each end arm under its own
 are 2000 plus each game's place in the lister's order; the thirty-seventh's, the
 end arms' ways no game had fired, in `held_thirty_seventh.rs` (item 5504), whose
 rows are 2008 plus each game's place; the thirty-eighth's, the ends no closed game had
-fired, in `held_thirty_eighth.rs` (item 5521), whose rows are 2016 plus each page's place; the thirty-ninth the human who gives every order, in `held_thirty_ninth.rs` (item 5531), whose rows are 2024 plus each lobby's place; the fortieth the same human who also breaks with their ally, in `held_fortieth.rs` (item 5594), whose rows are 2032 plus each lobby's place. Their rows are the first, second, third, fourth, fifth, sixth, seventh, eighth, ninth, tenth, eleventh, twelfth and thirteenth batteries' numbers, so the print's run says which table a row is
+fired, in `held_thirty_eighth.rs` (item 5521), whose rows are 2016 plus each page's place; the thirty-ninth the human who gives every order, in `held_thirty_ninth.rs` (item 5531), whose rows are 2024 plus each lobby's place; the fortieth the same human who also breaks with their ally, in `held_fortieth.rs` (item 5594), whose rows are 2032 plus each lobby's place; the forty-first that human again on lobbies of settings no declared game held, in `held_forty_first.rs` (item 5622), whose rows are 2040 plus each lobby's place. Their rows are the first, second, third, fourth, fifth, sixth, seventh, eighth, ninth, tenth, eleventh, twelfth and thirteenth batteries' numbers, so the print's run says which table a row is
 ([`REPLAYED`]), and the log is keyed by row and run: a log scoring both
 holds both.
 """
@@ -100,7 +100,8 @@ FILES = {'SIXTEENTH_SCORES': ROOT / 'crates/rondata/src/diff/held_sixteenth.rs',
          'THIRTY_SEVENTH_SCORES': ROOT / 'crates/rondata/src/diff/held_thirty_seventh.rs',
          'THIRTY_EIGHTH_SCORES': ROOT / 'crates/rondata/src/diff/held_thirty_eighth.rs',
          'THIRTY_NINTH_SCORES': ROOT / 'crates/rondata/src/diff/held_thirty_ninth.rs',
-         'FORTIETH_SCORES': ROOT / 'crates/rondata/src/diff/held_fortieth.rs'}
+         'FORTIETH_SCORES': ROOT / 'crates/rondata/src/diff/held_fortieth.rs',
+         'FORTY_FIRST_SCORES': ROOT / 'crates/rondata/src/diff/held_forty_first.rs'}
 # A battery that plays rows again at another map size, by its const: the rows
 # it declares and the runs its takes are (item 5126: the nineteenth, residue 0
 # on the Huge map, run2258 + k). Its rows are found by row and run, the rest by
@@ -128,7 +129,8 @@ FILES = {'SIXTEENTH_SCORES': ROOT / 'crates/rondata/src/diff/held_sixteenth.rs',
 # 2008 + k, run2850 + k; the thirty-eighth (item 5521): the ends no closed game
 # had fired, rows 2016 + k, run2858 + k; the thirty-ninth (item 5531): the human
 # who gives every order, rows 2024 + k, run2890 + k; the fortieth (item 5594): the
-# same who breaks with their ally, rows 2032 + k, run2929 + k.
+# same who breaks with their ally, rows 2032 + k, run2929 + k; the forty-first (item
+# 5622): that human on settings no declared game held, rows 2040 + k, run2954 + k.
 
 # A value game's row is 1000 plus the value's place in the sweep
 # (`held_thirty_fifth::VALUE_ROW0`): no rule lobby's row, so no residue's. An
@@ -142,6 +144,7 @@ WAY_ROW0 = END_ROW0 + 8
 PAGE_ROW0 = WAY_ROW0 + 8
 ORDER_ROW0 = PAGE_ROW0 + 8  # `held_thirty_ninth::ORDER_ROW0`
 BREAK_ROW0 = ORDER_ROW0 + 8  # `held_fortieth::BREAK_ROW0`
+LIMIT_ROW0 = BREAK_ROW0 + 8  # `held_forty_first::LIMIT_ROW0`
 
 
 def residue_rows(residue):
@@ -171,14 +174,16 @@ REPLAYED = {'NINETEENTH_SCORES': (residue_rows(0), range(2258, 2266)),
             'THIRTY_SEVENTH_SCORES': (tuple(range(WAY_ROW0, WAY_ROW0 + 8)), range(2850, 2858)),
             'THIRTY_EIGHTH_SCORES': (tuple(range(PAGE_ROW0, PAGE_ROW0 + 8)), range(2858, 2866)),
             'THIRTY_NINTH_SCORES': (tuple(range(ORDER_ROW0, ORDER_ROW0 + 8)), range(2890, 2898)),
-            'FORTIETH_SCORES': (tuple(range(BREAK_ROW0, BREAK_ROW0 + 8)), range(2929, 2937))}
+            'FORTIETH_SCORES': (tuple(range(BREAK_ROW0, BREAK_ROW0 + 8)), range(2929, 2937)),
+            'FORTY_FIRST_SCORES': (tuple(range(LIMIT_ROW0, LIMIT_ROW0 + 8)), range(2954, 2962))}
 # The declared batteries' tables no take has scored whole: the only ones that may hold an
 # untaken row; a battery leaves when its eight are taken. None since the pass of 2026-12-22
 # took the thirty-seventh's and the thirty-eighth's sixteen (run2850 to run2865), until item
 # 5531 declared the thirty-ninth (run2890 to run2897), and none again since the pass of
 # 2026-12-23 took its eight, until item 5594 declared the fortieth (run2929 to run2936),
-# and none again since the pass of 2026-12-24 took those.
-UNTAKEN = ()
+# and none again since the pass of 2026-12-24 took those, until item 5622 declared the
+# forty-first (run2954 to run2961).
+UNTAKEN = ('FORTY_FIRST_SCORES',)
 # How a table outside `held_out.rs` spells the types: by path.
 QUAL = r'(?:super::held_out::)?'
 LINES = ('units', 'builds', 'walls', 'ammo', 'deaths', 'groups', 'guys', 'leaders', 'cities',

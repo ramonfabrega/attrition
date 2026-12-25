@@ -560,6 +560,7 @@ TIER1_CORE_HELD_OUT = (
 # closes it, or tier 1 grows by eight Huge games a battery and nothing says so.
 TIER1_KEPT_HELD_OUT_MODULES = (
     'held_twenty_eighth',  # the first battery whose human fights
+    'held_forty_first',  # open: declared (item 5622), no ally's sight, team style 7, difficulty 3 and up, World Government
 )
 
 

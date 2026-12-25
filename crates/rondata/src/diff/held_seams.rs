@@ -31,6 +31,7 @@
 
 use crate::diff::held_eighteenth::EIGHTEENTH;
 use crate::diff::held_fortieth::FORTIETH;
+use crate::diff::held_forty_first::FORTY_FIRST;
 use crate::diff::held_nineteenth::NINETEENTH;
 use crate::diff::held_orders::RULE_FILES;
 use crate::diff::held_out::tests::paths;
@@ -375,7 +376,7 @@ fn hook_rows(walks: &[Walk], hook: &str) -> Vec<(usize, u64)> {
 /// `CHAR_ATTACKWALK` keys, node 0, the last of its family parked 5007b;
 /// run2906's packet stores all eight, and their `pivot::RELEASES` rows
 /// agree with the original on every cell.
-const FALLBACK: [(&str, &[(usize, u64)]); 41] = [
+const FALLBACK: [(&str, &[(usize, u64)]); 42] = [
     ("first", &[]),
     ("second", &[]),
     ("third", &[]),
@@ -416,6 +417,7 @@ const FALLBACK: [(&str, &[(usize, u64)]); 41] = [
     ("thirty-eighth", &[]),
     ("thirty-ninth", &[]),
     ("fortieth", &[]),
+    ("forty-first", &[]),
     ("orders", &[]),
 ];
 
@@ -796,6 +798,16 @@ fn the_thirty_ninth_held_out_walks_list_the_seams_they_enter() {
 fn the_fortieth_held_out_walks_list_the_seams_they_enter() {
     if let Some(w) = count_battery(&FORTIETH, "fortieth") {
         seams_as_pinned("fortieth", &w);
+    }
+}
+
+/// The forty-first, a battery from its declaration (item 5622): the fortieth's
+/// human on lobbies of `REVEAL_MAP` 0, `TEAM_STYLE` 7, `DIFFICULTY` 3 to 5 and a
+/// World Government held.
+#[test]
+fn the_forty_first_held_out_walks_list_the_seams_they_enter() {
+    if let Some(w) = count_battery(&FORTY_FIRST, "forty-first") {
+        seams_as_pinned("forty-first", &w);
     }
 }
 
