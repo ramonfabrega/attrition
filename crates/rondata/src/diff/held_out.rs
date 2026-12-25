@@ -21495,14 +21495,30 @@ pub(crate) mod tests {
         fortieth_window_agrees(5, "run2953/map-15", 12020, 12273);
     }
 
-    /// Game `k` of the fortieth against the ranges take under `run`, every
-    /// line on every state of `lo..=hi`, each with a set.
+    /// **Row 2040's person keeps an ally's sight at the census** (item 5623,
+    /// `docs/LEADERS.md` §10.2): on 1,601 leader 0's `ally_mask` is 3. Every
+    /// line of run2962's ranges: that byte alone parted, ours 1, with the
+    /// census's loop under the lobby's `REVEAL_MAP` alone.
+    #[test]
+    fn row_2040_s_census_keeps_the_ally_s_bit_on_run2962_s_ranges() {
+        let forty_first = &super::super::held_forty_first::FORTY_FIRST;
+        window_agrees(forty_first, 0, "run2962/map-16", 1598, 1851);
+    }
+
+    /// Game `k` of the fortieth against the ranges take under `run`
+    /// ([`window_agrees`]).
     fn fortieth_window_agrees(k: usize, run: &str, lo: i32, hi: i32) {
+        window_agrees(&super::super::held_fortieth::FORTIETH, k, run, lo, hi);
+    }
+
+    /// Game `k` of battery `b` against the ranges take under `run`, every
+    /// line on every state of `lo..=hi`, each with a set.
+    fn window_agrees(b: &Battery, k: usize, run: &str, lo: i32, hi: i32) {
         let Some(inst) = crate::testenv::install() else {
             return;
         };
         let home = std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default());
-        let (Some(rcx), _) = paths(&super::super::held_fortieth::FORTIETH, k) else {
+        let (Some(rcx), _) = paths(b, k) else {
             eprintln!("skipping: the recording of {run}'s row is missing");
             return;
         };

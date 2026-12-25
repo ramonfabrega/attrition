@@ -3107,6 +3107,25 @@ ratio == 0`, `wonderwin_stamp < 0` and the flag is 0: `stamp += 1`.
 not allied to the owner with the flag adds one). The rest feed UI, stats
 and the save.
 
+**An ally's sight is lent under `has_preq(ALLY_LOS) || reveal_map != 0`** (item 5623), the one gate on an ally's bit in
+`ally_mask` (`LeaderData +0x6929`). `ALLY_LOS` (`0x2b0`) asks for Mathematics in the shipped rules, and `REVEAL_MAP` 0 is
+the lobby's "No Ally LOS". `Sim::ally_sight` is the gate, asked of the leader whose mask is written:
+
+| site | what it writes under the gate | outside it |
+|---|---|---|
+| `Leader::init (006e3930)`:229-:235 | each other slot `is_ally` names, both ways | the leader's own bit, always |
+| `Leader::set_diplo (006ec6a0)`:105-:109 | on a level of 2, each side's bit in the other's mask, each side by its own answer | leaving an alliance takes both bits, whatever is held |
+| `Leader::plan_strategy (006b9620)`:204-:218, the census | each **live** mutual ally, and the meeting's walk of an unmet leader's buildings | the leader's own bit, rewritten at every census |
+
+`Leader::gain_tech (006dcb60)`:437 is a fourth writer with a gate of its own: it asks only whether the technology gained is
+`ALLY_LOS`'s, never the lobby, and ors in every *seated* ally, a fallen one too (item 4529). So the technology's own gain does write
+the mask, and it was built; what was missing is that the next census keeps it.
+
+**Run in the original** (`tools/emu/sweep_leader_ally_mask.py`): the census's head, `init`'s loop and `set_diplo` whole, over the four
+corners of the two terms, 12,936 rows, each equal to the port's (`sweep::leader_ally_mask`). `has_preq` is answered there, so that it is
+`has_tech` of Mathematics rests on a reading of `LeaderData::has_preq (006db810)` and on the leaf. **Diff-backed at the census** by row
+2040 (run2962): on 1,601 slot 0's `ally_mask` is 3, ours 1 before. No scored game's leaf reaches the other two sites' preq.
+
 ## 10.3 In the crate
 
 Item 4185 (step V of 4159) built it: `crates/sim/src/leaders/endgame.rs`
