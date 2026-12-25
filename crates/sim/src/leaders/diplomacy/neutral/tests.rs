@@ -147,11 +147,16 @@ fn a_neutral_accepts_one_side_s_alliance() {
         sim.action_treaty(1, 5, 2);
         sim.action_respond(1, 5, 1);
         sim.diplomacy(5);
-        (sim.diplos(5, 1), sim.diplos(0, 5))
+        // The accept's commit forces the asker's next pass; a refusal does not.
+        (
+            sim.diplos(5, 1),
+            sim.diplos(0, 5),
+            sim.leaders.agendas[1][5],
+        )
     };
-    assert_eq!(asked(8, None), (2, 2), "K11");
-    assert_eq!(asked(3, None), (0, 0), "K12");
-    assert_eq!(asked(8, Some(2)), (0, 0), "K13");
+    assert_eq!(asked(8, None), (2, 2, 4), "K11");
+    assert_eq!(asked(3, None), (0, 0, 0), "K12");
+    assert_eq!(asked(8, Some(2)), (0, 0, 0), "K13");
 }
 
 /// K15 and K16: at its ally 1, with 4 the one other leader in play, a team-8
