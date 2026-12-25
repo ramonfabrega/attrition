@@ -1669,8 +1669,7 @@ pub fn come_out(g: &sim::observe::GarrisonScene) -> Command {
 /// **Whether a city's gather button issues** (item 4261): the gate of
 /// `Options::do_city_gather@0071cdb0`, a selection of buildings
 /// (`GroupData::buildings`) of which one takes a gather point
-/// (`COUNT_GATHER_POINT`, its training arm as [`View::takes_gather_point`]
-/// reads it) and one is a `VILLAGE` (`COUNT_TYPE` 0x19e).
+/// ([`View::takes_gather_point`]) and one is a `VILLAGE` (`COUNT_TYPE` 0x19e).
 /// **The selection holds a building of `ty`** (a `TypeIndex`), as
 /// `KeyMap::lookup@007d4780`'s typed arm asks it (`GroupData::count` of
 /// `COUNT_TYPE`): the city (`0x19e`) is any `village` building, whatever
@@ -3124,15 +3123,44 @@ impl View<'_> {
             .map(|(_, b)| b)
     }
 
-    /// `GroupData::count(COUNT_GATHER_POINT)` of a building selection, as
-    /// far as nonzero, on its training arm alone: whether a selected
-    /// building trains ([`sim::observe::BuildingScene::trains`]; item 4249,
-    /// `docs/CLIENT_INPUT.md` §11). Ours: the garrison-limit and type-ability
-    /// arms of the count are not read.
+    /// `GroupData::count(COUNT_GATHER_POINT)@00711720` of a building
+    /// selection, as far as nonzero: a finished building that holds a
+    /// garrison, trains, or is a Senate, the Terracotta Army or the Kremlin,
+    /// and is neither a University nor a Missile Silo (items 4249 and 5647,
+    /// `docs/CLIENT_INPUT.md` §11, §148).
     pub fn takes_gather_point(&self, selection: &[ObjId]) -> bool {
-        selection
-            .iter()
-            .any(|id| self.scene.buildings.iter().any(|b| b.id == *id && b.trains))
+        self.scene.buildings.iter().any(|b| {
+            let is = |ty| is_of_type(b, ty);
+            selection.contains(&b.id)
+                && b.active
+                && (b.garrison_limit != 0 || b.trains || GATHER_POINT_TYPES.into_iter().any(is))
+                && !b.university
+                && !is(MISSILE_SILO)
+        })
+    }
+
+    /// **`GroupData::count(COUNT_ATTACK)@00711720` of a building selection**,
+    /// as far as nonzero: a member whose type's `attack` (`+0x1e8`) is, a
+    /// city, a Tower or a Fort (item 5647, `docs/CLIENT_INPUT.md` §148).
+    /// None without the walk.
+    pub fn building_attacks(&self, selection: &[ObjId]) -> bool {
+        self.sim.is_some_and(|sim| {
+            selection
+                .iter()
+                .filter_map(|id| sim.buildings[sim.building_by_o(id.who, id.o)?].ty)
+                .any(|t| sim.tables.build_types[t].attack != 0)
+        })
+    }
+
+    /// **The object a building selection's attack arm looks for**,
+    /// `find_target(SEARCH_NON_ALLIED, 3)` (`Console::execute_at_cursor
+    /// @007c6630` :2916): a unit, then a building, of any slot that is no
+    /// ally, and whether its slot is at war with `eyes`' (item 5647, §148).
+    fn no_ally(&self, eyes: Eyes, px: i32, py: i32) -> Option<(ObjId, bool)> {
+        let of = |w| self.stance(eyes.who, w) != Stance::Ally;
+        self.unit_near(eyes, px, py, of)
+            .or_else(|| self.building_near(eyes, px, py, of).map(|b| b.id))
+            .map(|id| (id, self.stance(eyes.who, id.who) == Stance::War))
     }
 
     /// [`trades`] on the view's scene.
@@ -3973,6 +4001,11 @@ pub const OPTION_ATTACK_GROUND: i32 = 34;
 /// The Missile Silo's `TypeIndex` (`0x208`), entry 330's kind and the type
 /// `picked_spot`'s silo arm counts.
 pub const MISSILE_SILO: i32 = 0x208;
+
+/// The types `COUNT_GATHER_POINT` names beside a garrison and training
+/// ([`View::takes_gather_point`]): the Senate, the Terracotta Army and the
+/// Kremlin.
+const GATHER_POINT_TYPES: [i32; 3] = [0x1b6, 0x211, 0x21a];
 /// `KEYMAP_OPTION_ATTACK_GROUND` and `KEYMAP_OPTION_SILO_GROUND`, B on units
 /// and on the Missile Silo, both option 34 (§80.8).
 pub const ATTACK_GROUND_ENTRIES: [usize; 2] = [159, 330];
@@ -8105,6 +8138,28 @@ impl Input {
                     return self.right_picked(frame, view, (x, y));
                 }
                 if self.building {
+                    // The attack arm stands ahead of the gather point's
+                    // (:3284, item 5647, §148), and asks no `is_seen`: what
+                    // the search named is attacked, and one at peace ends
+                    // the press in `tell_no_war`, whose line ours does not
+                    // show. An Airbase or a Missile Silo in the selection
+                    // sends the press down the air's arms first, where the
+                    // search is made again over the allies alone (:3214).
+                    let air = [sim::ids::ty::AIRBASE as i32, MISSILE_SILO]
+                        .into_iter()
+                        .any(|ty| holds_type(view.scene, &self.selection, ty));
+                    if !air
+                        && view.building_attacks(&self.selection)
+                        && let Some((id, war)) = view.no_ally(self.eyes(), x, y)
+                    {
+                        let cmd = Command::Attack {
+                            ox: i32::from(id.o),
+                            whom: i32::from(id.who),
+                            ignore: 0,
+                            queued: self.dispatch_queue(),
+                        };
+                        return war.then(|| (frame, play, vec![self.group(view.scene), cmd]));
+                    }
                     // The building arm (`execute_at_cursor`, items 4249 and
                     // 4301, §11.4): a selection that takes a gather point
                     // names, in order, a building of any slot (`action` 2

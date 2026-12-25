@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """right_press.py — the order the original's right press and picks give on what the seat has not seen, on a packet.
 
-    uv run tools/recomp/right_press.py <install> <frame-snapshot.bin> <out.tsv> --who N --case NAME:B:ID[,ID...] [--case ...] [--modes 0,1,3] [--keep K] [--hide] [--keys a] [--diplo MINE,THEIRS] [--whole]
+    uv run tools/recomp/right_press.py <install> <frame-snapshot.bin> <out.tsv> --who N --case NAME:B:ID[,ID...] [--case ...] [--modes 0,1,3] [--keep K] [--hide] [--keys a] [--diplo MINE,THEIRS] [--whole] [--quiet]
 
 Item 5578's oracle (`docs/CLIENT_INPUT.md` §132). `Console::right_click@007c4e70`
 runs `Console::execute_at_cursor@007c6630(0, 0)`; `Options::picked_spot@00721c40`
@@ -29,7 +29,10 @@ object the packet shows stands for one the fog hides.
 it, 0 war, 1 peace, 2 allied (slots 0 and 1). `Console::tell_no_war@007cb6e0`,
 whose message faults outside the game, returns at its entry under `--diplo`, and a
 row whose press called it ends `tell_no_war`. `--whole` clears every other slot's
-building's damage (`ObjectData +0x24`). Rows:
+building's damage (`ObjectData +0x24`). `--quiet` (item 5647, §148) answers
+`SubObjectData::play_sound@006624f0` 0 at its entry: the attack arm plays the
+seen target's sound ahead of its order and reads no status back, and a unit's
+faults in `SoundRef::localize_sound`, which reads the disk. Rows:
 
     frame  who  case  mode  target  type  seen  pixel  sight  found  size  data  stop
 
@@ -61,6 +64,8 @@ DRAG_X2, DRAG_FORM = 0x310, 0x2E0
 LIFTS = range(0, 121, 6)
 # `is_seen(who, 0)`'s bodies (thiscall, two stack words) and `xor eax, eax; ret 8`.
 IS_SEEN = (0x607A60, 0x642BD0, 0x62E1A0)
+# `SubObjectData::play_sound` (thiscall, four stack words): `xor eax, eax; ret 16`.
+OBJECT_SOUND, SILENT = 0x6624F0, bytes([0x31, 0xC0, 0xC2, 0x10, 0x00])
 HIDDEN = bytes([0x31, 0xC0, 0xC2, 0x08, 0x00])
 SIGHTS = ("reveal", "fog", "beaten")
 
@@ -92,6 +97,8 @@ def main(argv):
     keys, told = (opts("--keys") or [""])[0], []
     if keys:
         hide.append((PREFS, struct.pack("<I", s.mem.u32(PREFS) & ~0x400)))
+    if "--quiet" in argv:
+        hide.append((OBJECT_SOUND, SILENT))
     if "--diplo" in argv:
         from unicorn import UC_HOOK_CODE
         mine, theirs = (int(d) for d in opts("--diplo")[0].split(","))
