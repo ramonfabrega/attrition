@@ -11030,6 +11030,7 @@ pub(crate) mod tests {
                     .iter()
                     .map(|&o| sim::observe::UnitScene {
                         spy: caster,
+                        attacks: false,
                         ..unit(who, o, 0x3a, 0, 0, 0)
                     })
                     .collect();
@@ -11106,14 +11107,18 @@ pub(crate) mod tests {
         let target = ObjId { who: 1, o: 9 };
         let shop = ObjId { who: 1, o: 2003 };
         // `casters` are slot 0's 5 and 6; the target, a unit or a building.
+        // A Spy's, a Scout's and a Commando's type attacks nothing (§143.5).
+        let attacks = |m: SpyMarks| !(m.spy || m.scout_line);
         let press = |casters: [SpyMarks; 2], mark: SpyMarks, building: bool| {
             let mut units = vec![
                 sim::observe::UnitScene {
                     spy: casters[0],
+                    attacks: attacks(casters[0]),
                     ..unit(0, 5, 0x3a, 0, 0, 0)
                 },
                 sim::observe::UnitScene {
                     spy: casters[1],
+                    attacks: attacks(casters[1]),
                     ..unit(0, 6, 0x3a, 0, 0, 0)
                 },
             ];
@@ -11154,35 +11159,35 @@ pub(crate) mod tests {
         let cast = |t, id: ObjId| spell(t, i32::from(id.o), i32::from(id.who), Pos { x: 0, y: 0 });
         let one = |t, id| Some(vec![group.clone(), cast(t, id)]);
         // The Spy arm.
-        assert_eq!(press([spy, none], spy, false), one(COUNTERINTEL, target));
+        assert_eq!(press([spy, spy], spy, false), one(COUNTERINTEL, target));
         let citizen = SpyMarks {
             peasant: true,
             bribe: true,
             ..Default::default()
         };
-        assert_eq!(press([spy, none], citizen, false), one(INFORMER, target));
+        assert_eq!(press([spy, spy], citizen, false), one(INFORMER, target));
         let bribable = SpyMarks {
             bribe: true,
             ..Default::default()
         };
-        assert_eq!(press([spy, none], bribable, false), one(BRIBE, target));
-        assert_eq!(press([spy, none], none, false), None, "taken, refused");
+        assert_eq!(press([spy, spy], bribable, false), one(BRIBE, target));
+        assert_eq!(press([spy, spy], none, false), None, "taken, refused");
         let ours = SpyMarks {
             viewer_ground: true,
             ..Default::default()
         };
-        assert_eq!(press([spy, none], ours, true), one(BRIBE, shop));
-        assert_eq!(press([spy, none], none, true), one(INFORMER, shop));
+        assert_eq!(press([spy, spy], ours, true), one(BRIBE, shop));
+        assert_eq!(press([spy, spy], none, true), one(INFORMER, shop));
         // The Scout line.
-        assert_eq!(press([scout, none], spy, false), one(COUNTERINTEL, target));
-        assert_eq!(press([commando, none], none, true), one(SABOTAGE, shop));
+        assert_eq!(press([scout, scout], spy, false), one(COUNTERINTEL, target));
+        assert_eq!(press([commando, commando], none, true), one(SABOTAGE, shop));
         let vehicle = SpyMarks {
             vehicle: true,
             sniper: true,
             ..Default::default()
         };
         assert_eq!(
-            press([commando, none], vehicle, false),
+            press([commando, commando], vehicle, false),
             one(SABOTAGE, target)
         );
         let snipable = SpyMarks {
@@ -11190,10 +11195,14 @@ pub(crate) mod tests {
             ..Default::default()
         };
         assert_eq!(
-            press([commando, none], snipable, false),
+            press([commando, commando], snipable, false),
             one(SNIPER, target)
         );
-        assert_eq!(press([commando, none], none, false), None, "taken, refused");
+        assert_eq!(
+            press([commando, commando], none, false),
+            None,
+            "taken, refused"
+        );
         // Both arms: the Scout line's issue, then the Spy's, one package.
         let both = SpyMarks {
             sniper: true,
