@@ -137,6 +137,12 @@ def gen():
                 v[rng.choice((4, 6))] = (b + 32768) % 65536 - 32768
             vs.append(v)
         row(t, a, b, vs)
+    for i in range(120):  # a city asked of itself: every van of it counts (item 5646)
+        t = i % 2
+        vs = [van(t, "here") for _ in range(i % 5)]
+        for v in vs:  # one end here, the other there: a loop is listed twice in a game
+            v[3], v[5] = (t, 1 - t) if rng.random() < 0.5 else (1 - t, t)
+        row(t, t, 0, vs)
     return rows
 
 
