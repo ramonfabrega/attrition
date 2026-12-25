@@ -244,7 +244,8 @@ driver's own row as `ListAgents` prints it, read at the row's first act
 and again after a clear: a landing line sent to the row's name is
 refused as ambiguous where an offline row of that name stands. `brief.py`
 prices the reading a brief names and refuses past 40,000 without
-`--reading-over`.
+`--reading-over`, and refuses an item whose paragraph says `not run` or
+`none run` without `--unrun "<why>"` (DECISIONS 212 §3).
 
 **A builder's brief is not composed from the frame.** The driver writes it:
 the goal, the score, what is ruled out, where to read, the machine facts,

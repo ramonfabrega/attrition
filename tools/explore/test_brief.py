@@ -628,7 +628,8 @@ class ABriefIsComposed(unittest.TestCase):
         queue = (ROOT / 'docs/QUEUE.md').read_text()
         for item, headline in brief.open_items(queue):
             kind = 'chapter' if 'Chapter' in headline else 'sweep' if 'sweep' in headline.lower() else 'residue'
-            text = self.compose(item, kind, queue=queue)
+            # An item that says it was not run seats with a reason alone (DECISIONS 212 §3).
+            text = self.compose(item, kind, queue=queue, unrun='the live queue composes')
             self.carried(headline, text)
 
     def test_a_title_the_queue_wraps_composes(self):
@@ -1116,6 +1117,51 @@ class TheWeekIsReadBeforeABrief(unittest.TestCase):
         self.assertIn('overridden: the pass', said)
         self.assertIn('books no item 99999', said)
         self.assertNotIn('99999', self.brief(self.reading(43), '--past-line', ' '))
+
+
+class AnItemNotRunIsNotSeated(unittest.TestCase):
+    """DECISIONS 212 §3: a row the original was never run on is run before
+    its item is seated. Items 5637 and 5652 were minted "read, not run" and
+    seated, and each lane landed at the run with no build, past 200 k."""
+
+    def compose(self, words, **kw):
+        queue = QUEUE.replace('widened on run382. No mechanism', f'widened on run382. {words} No mechanism')
+        self.assertNotEqual(queue, QUEUE)
+        return brief.compose(1133, 'residue', queue=queue, frame=brief.FRAME.read_text(), base='abc1234',
+                             model='Opus 5.6', runs=[], sections=[], read=[], note='', tests=['floors::'], **kw)
+
+    # The queue's own spellings on 2026-12-25, one broken over a line as it wraps them.
+    SPELLINGS = ('The arms, read and not run (`x.md`, C2).', 'Read, not run: the first act runs both.',
+                 'Both read, not run.', 'All read, not\n    run.', 'Two arms, none run.', 'READ, NOT RUN.')
+
+    def test_an_item_that_says_so_is_refused_with_its_words_and_the_entry(self):
+        for words in self.SPELLINGS:
+            with self.assertRaises(ValueError, msg=words) as e:
+                self.compose(words)
+            said = str(e.exception)
+            self.assertIn(' '.join(words.split())[:20], said)
+            for part in ('item 1133', 'DECISIONS 212 §3', '--unrun "<why>"'):
+                self.assertIn(part, said)
+
+    def test_a_reason_seats_it_and_the_brief_prints_it(self):
+        text = self.compose('Read, not run.', unrun='its first act is the run')
+        self.assertIn('its first act is the run', text)
+        self.assertIn('DECISIONS 212 §3', text)
+        with self.assertRaises(ValueError):
+            self.compose('Read, not run.', unrun='  ')
+
+    def test_other_words_and_another_item_s_refuse_nothing(self):
+        plain = self.compose('It does not running anything; the runner ran it, and none runs twice.')
+        self.assertNotIn('212 §3', plain)
+        # The words are read in the item's own paragraph alone.
+        queue = QUEUE.replace('(1120), at index 0.', '(1120), read, not run.')
+        self.assertNotEqual(queue, QUEUE)
+        brief.compose(1133, 'residue', queue=queue, frame=brief.FRAME.read_text(), base='abc1234',
+                      model='Opus 5.6', runs=[], sections=[], read=[], note='', tests=['floors::'])
+
+    def test_the_command_takes_the_reason(self):
+        self.assertEqual(brief.arguments(['1133', '--kind', 'residue', '--unrun', 'why']).unrun, 'why')
+        self.assertEqual(brief.arguments(['1133', '--kind', 'residue']).unrun, '')
 
 
 class TheReflexReadsTheQueue(unittest.TestCase):

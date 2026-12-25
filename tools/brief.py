@@ -33,6 +33,10 @@ in `crates/sim` is noted on stderr, since a lane that touches no sim path drops 
 the brief sends the lane to, by `--read`, the item or the note, with its size at bytes / 4 and the
 sum; past `READING_CEILING` it refuses unless `--reading-over "<why>"` is given, which it prints.
 
+**It seats no item that says it was not run** (the pass of 2026-12-25; DECISIONS 212 §3): a row the
+original was never run on is run before its item is seated, by whoever mints it. Where the item's
+paragraph says `not run` or `none run`, a refusal, unless `--unrun "<why>"` is given, which it prints.
+
 Why (the nineteenth pass, 2026-09-29): a brief was the previous brief,
 copied from the job's scratch directory and edited, and it had grown from
 4,700 characters to 11,000 in ten days. `tools/explore/test_brief.py`.
@@ -732,6 +736,25 @@ def reading_lines(rows, left, over='', ceiling=READING_CEILING):
     return out
 
 
+# "read, not run", "read and not run", "All read, not run", "none run": the
+# queue's spellings, over a line's wrap (DECISIONS 212 §3).
+UNRUN = re.compile(r'\b(?:not|none)\s+run\b', re.I)
+
+
+def unrun_lines(item, text, why=''):
+    """The brief's line for an item seated though its paragraph says it was
+    not run; with no reason given, a refusal that quotes the words."""
+    m = UNRUN.search(text)
+    if not m:
+        return []
+    if not why.strip():
+        words = ' '.join(text[max(0, m.start() - 60):m.end() + 40].split())
+        raise ValueError(f'item {item} says it was not run: "… {words} …". A row the original was never run on is run '
+                         'before its item is seated, by whoever mints it (DECISIONS 212 §3): run it and write what it '
+                         'answered into the item, or say why with --unrun "<why>"')
+    return [f'**Seated though the item says it was not run** (DECISIONS 212 §3): {why.strip()}', '']
+
+
 def driver_address(ref=''):
     """What a lane puts in `SendMessage`'s `to`, as the brief says it (the
     pass of 2026-12-23: `commander` was refused as ambiguous, an offline
@@ -753,7 +776,7 @@ def driver_address(ref=''):
 
 def compose(item, kind, *, queue, frame, base, model, runs, sections: list, read, note, tests=(),
             park=None, seams=None, briefs=None, filed=(), ledger=None, loop=None, price=None,
-            no_seams=False, driver_ref=''):
+            no_seams=False, driver_ref='', unrun=''):
     if kind not in KINDS:
         raise ValueError(f'no such kind of brief: {kind}; one of {sorted(KINDS)}')
     reserved_once(item, runs, note, briefs, filed)
@@ -761,6 +784,7 @@ def compose(item, kind, *, queue, frame, base, model, runs, sections: list, read
     items = open_items_text(queue)
     if item not in items:
         raise ValueError(f'docs/QUEUE.md books no item {item}; its open items are {sorted(items)}')
+    seated = unrun_lines(item, items[item], unrun)
     tests = [t for t in (tests or ()) if t]
     rows = row_filters(items[item], queue)
     tests = filters(kind, tests + [t for t in rows if t not in tests], row=bool(rows))
@@ -793,7 +817,7 @@ def compose(item, kind, *, queue, frame, base, model, runs, sections: list, read
     # and the commander's note of the other lane's names dropped a line).
     claims = [lane_worktree(n) for n, h in others if kind == 'sweep' and 'sweep' in h.lower()]
     out = [fill(body['opening']), '']
-    out += ['## The item, as the queue books it', '', items[item], '']
+    out += ['## The item, as the queue books it', '', items[item], ''] + seated
     if 'booked' in KINDS[kind]:
         out += [fill(body['booked']), '']
     out += ['## Read first', '']
@@ -925,6 +949,8 @@ def arguments(argv):
                          "announces its landing; without it the brief says how an ambiguous name is answered")
     ap.add_argument('--reading-over', default='', metavar='WHY',
                     help=f'compose with more than {READING_CEILING:,} tokens of named reading; the reason is printed in the brief')
+    ap.add_argument('--unrun', default='', metavar='WHY',
+                    help='seat an item whose paragraph says it was not run (DECISIONS 212 §3); the reason is printed in the brief')
     return ap.parse_args(item_first(argv))
 
 
@@ -965,7 +991,7 @@ def main():
                        note=note,
                        tests=args.tests, park=args.park,
                        seams=None if args.no_seams else run_seams, no_seams=args.no_seams,
-                       driver_ref=args.driver_ref, briefs=briefs,
+                       driver_ref=args.driver_ref, unrun=args.unrun, briefs=briefs,
                        filed=filed_runs((ROOT / 'docs/RUNS.md').read_text()),
                        ledger=readings.desk, loop=lambda: loop_notes(tranche_journals()),
                        price=lambda text: reading_lines(*reading(args.kind, args.read, text, note),
