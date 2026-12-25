@@ -1996,6 +1996,13 @@ fn a_click_on_the_column_selects_a_rival_s_site() {
     }
 }
 
+#[test]
+fn a_click_on_the_column_in_a_group_pans_to_its_first() {
+    if let Some(d) = stood(&RUN2881) {
+        column_clicked_in_a_group(d);
+    }
+}
+
 /// `IFaceButton::on_redraw@007fc730` run on the packets' own buttons.
 const DRAWN: [(&str, &[Drawn]); 7] = [
     (
@@ -2345,6 +2352,49 @@ fn column_clicked(mut d: Driver) {
     d.click(MouseButton::Left, x, y);
     assert!(still(&d) && d.app.feedback == sounds + 3, "unseen");
     assert_eq!(d.app.minted.len(), minted, "no order");
+}
+
+/// **A click on one of several selected pans to the selection's first**
+/// (item 5643, §145.4; `GroupData::get_loc@0070e030`): two of the seat's
+/// buildings at work, both selected, and each one's button.
+fn column_clicked_in_a_group(mut d: Driver) {
+    let sim = d.app.world.runner.sim_mut_for_a_test();
+    let own = |b: &&sim::cities::building::Building| b.alive && b.active && b.owner == 0;
+    let two: Vec<i16> = sim.buildings.iter().filter(own).map(|b| b.index).collect();
+    let [first, second, ..] = two[..] else {
+        panic!("two finished buildings: {two:?}");
+    };
+    let full = |sim: &sim::Sim| {
+        let mut b = sim.buildings.iter();
+        b.find(|b| !b.queue.items.is_empty())
+            .map(|b| b.queue.clone())
+    };
+    // A disband at the head is shown whatever the seat has.
+    let mut queue = full(sim).expect("a queue");
+    queue.items.truncate(1);
+    queue.items[0].disband = true;
+    for o in [first, second] {
+        let at = sim.building_by_o(0, o).expect("it stands");
+        sim.buildings[at].queue = queue.clone();
+    }
+    let ids = [first, second].map(|o| sim::observe::ObjId { who: 0, o });
+    let pans = ids.map(|id| {
+        d.app.feel.pan_to = None;
+        d.app.centre_on_building(id);
+        d.app.feel.pan_to.expect("a pan")
+    });
+    assert_ne!(pans[0], pans[1]);
+    let (who, prefs) = (d.app.input.player, d.app.input.prefs.prefs);
+    let laid = frame::column::laid(d.app.world.runner.sim(), who, prefs, 1920);
+    for id in ids {
+        d.app.input.take(ids.to_vec(), true);
+        d.app.feel.pan_to = None;
+        let of = laid.iter().find(|(e, _)| (e.who, e.o) == (id.who, id.o));
+        let (x, y) = of.expect("its button").1.centre();
+        d.click(MouseButton::Left, x, y);
+        assert_eq!(d.app.input.selection, ids);
+        assert_eq!(d.app.feel.pan_to, Some(pans[0]), "{id:?}'s button");
+    }
 }
 
 fn column_photographed(d: &Driver) {

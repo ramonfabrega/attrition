@@ -379,6 +379,130 @@ fn capital(d: &mut Driver) -> &mut sim::cities::building::Building {
     sim.buildings.iter_mut().find(own).expect("the capital")
 }
 
+/// **A caster's button in the original** (`docs/CLIENT_INPUT.md` §145.3, the
+/// three packets' own units): its type, the spell, `spell_time`, the
+/// button's `t`, `percent_done` in hundred-thousandths and the line.
+type Caster = (i32, i32, i16, i32, i64, &'static str);
+const CASTERS: [Caster; 3] = [
+    (61, 0x290, 25, 0x28c, 16_892, "Deploying "),
+    (317, 0x292, 0, 0x28c, 0, "Deploying "),
+    (265, 0x28b, 2, 0x28b, 2_500, "Packing "),
+];
+
+/// **The progress button under a unit at a cast** (item 5643, §145.3): the
+/// packets' three posed on a unit of the seat's, their picture and no hit
+/// bar, their percent, and a press that sends the unit's `group` and
+/// `stop_spell`; a spell that is neither pack nor unpack its own; none for a
+/// decoy, a rival's, or behind a move.
+#[test]
+fn a_caster_s_button_stands_and_stops_the_spell() {
+    use sim::orders::{Body, CastOrder, Order, QueuePos};
+    const CASTER: i16 = 3;
+    for (closed, (x, y)) in [(false, (794, 954)), (true, (354, 1042))] {
+        let Some(mut d) = city(closed) else {
+            return;
+        };
+        let sim = d.app.world.runner.sim();
+        let mut own = sim.units.iter();
+        let own = own.position(|u| u.alive() && u.owner == 0 && u.index == CASTER);
+        let own = own.expect("the caster");
+        let id = sim::observe::ObjId { who: 0, o: CASTER };
+        (d.app.input.selection, d.app.input.building) = (vec![id], false);
+        let pose = |d: &mut Driver, ty: i32, spell: i32, time: i16| {
+            let u = &mut d.app.world.runner.sim_mut_for_a_test().units[own];
+            u.ty = usize::try_from(ty - rondata::load::BASE_UNITTYPES).ok();
+            (u.type_index, u.spell_time) = (ty, time);
+            let (paid, target, at) = (true, None, sim::Pos { x: -1, y: -1 });
+            let body = Body::Cast(CastOrder {
+                spell,
+                paid,
+                target,
+                at,
+            });
+            u.orders.clear();
+            u.orders.push_back(Order { flags: 0, body });
+        };
+        let stands = |d: &Driver| {
+            let v = frame::buttons::laid(&d.app.world, &d.app.input, SIZE);
+            v.iter().map(|b| b.rect).collect::<Vec<_>>()
+        };
+        let line = |d: &Driver| {
+            let p = frame::selected_panel(&d.app.world, &d.app.input.selection);
+            p.and_then(|p| p.progress)
+        };
+        let rect = hud::Rect { x, y, w: 61, h: 39 };
+        for (k, (ty, spell, time, t, percent, verb)) in CASTERS.into_iter().enumerate() {
+            pose(&mut d, ty, spell, time);
+            assert_eq!(stands(&d), [rect], "{ty} at {spell:#x}, closed {closed}");
+            let p = line(&d).expect("its line");
+            println!("{ty} at {spell:#x}: {} of {}, {}", p.done, p.of, p.line);
+            assert_eq!((p.done * 200_000 / p.of + 1) / 2, percent, "{ty}");
+            assert!(p.line.starts_with(verb), "{}", p.line);
+            assert_eq!(hit_bar(&d, rect), None);
+            // The picture is `t`'s, as `t` itself cast wears it.
+            let drawn = |d: &Driver| {
+                let (px, o) =
+                    frame::buttons::compose(&d.app.world, &d.app.input, SIZE).expect("drawn");
+                let row = |k: i32| {
+                    let i = ((y - o.1 + k) as usize * px.w + (x - o.0) as usize) * 4;
+                    px.rgba[i..i + 61 * 4].to_vec()
+                };
+                (0..39).flat_map(row).collect::<Vec<u8>>()
+            };
+            let had = drawn(&d);
+            pose(&mut d, ty, t, time);
+            assert!(had == drawn(&d), "{ty}'s picture is {t:#x}'s");
+            let other = if t == 0x28b { 0x28c } else { 0x28b };
+            pose(&mut d, ty, other, time);
+            assert!(had != drawn(&d), "and not {other:#x}'s");
+            pose(&mut d, ty, spell, time);
+
+            let (cx, cy) = rect.centre();
+            assert_eq!(d.app.hit_test((cx, cy)), MouseWindow::Button(rect));
+            let minted = d.app.minted.len();
+            d.click(MouseButton::Left, cx, cy);
+            let [(_, 0, cmds)] = &d.app.minted[minted..] else {
+                panic!("{ty}: {:?}", &d.app.minted[minted..]);
+            };
+            // The second press repeats the group, which goes empty.
+            let objects = if k == 0 { vec![CASTER] } else { Vec::new() };
+            let group = Command::Group { who: 0, objects };
+            assert_eq!(cmds, &[group, Command::StopSpell], "{ty}");
+        }
+        // Neither a pack nor an unpack: the spell itself, by its own name.
+        pose(&mut d, CITIZEN, sim::orders::spell::TO_ARMS, 1);
+        assert_eq!(stands(&d), [rect]);
+        println!("0x294: {}", line(&d).expect("its line").line);
+        // A rival's at the same has none, nor a decoy, nor a unit with a
+        // move before it.
+        let sim = d.app.world.runner.sim_mut_for_a_test();
+        let orders = sim.units[own].orders.clone();
+        let rival = sim.units.iter_mut().find(|u| u.alive() && u.owner == 1);
+        let rival = rival.expect("a rival's unit");
+        rival.orders = orders;
+        let o = rival.index;
+        d.app.input.selection = vec![sim::observe::ObjId { who: 1, o }];
+        assert_eq!((stands(&d), line(&d)), (vec![], None), "a rival's");
+        d.app.input.selection = vec![id];
+        let decoy = |d: &mut Driver, is: bool| {
+            d.app.world.runner.sim_mut_for_a_test().units[own].decoy = is;
+        };
+        decoy(&mut d, true);
+        assert_eq!((stands(&d), line(&d)), (vec![], None), "a decoy");
+        decoy(&mut d, false);
+        let sim = d.app.world.runner.sim_mut_for_a_test();
+        let to = sim.buildings[0].pos;
+        sim.add_move_order(
+            own,
+            to,
+            sim::orders::MoveKind::MoveTo,
+            QueuePos::First,
+            false,
+        );
+        assert_eq!((stands(&d), line(&d)), (vec![], None), "on its way");
+    }
+}
+
 fn record(ti: i32) -> Option<usize> {
     usize::try_from(ti - rondata::load::BASE_BUILDTYPES).ok()
 }

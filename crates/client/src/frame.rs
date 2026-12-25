@@ -1523,8 +1523,8 @@ pub fn selected_panel(
 /// [`sim::Sim::construct_time_of`]).
 ///
 /// Not built: the function's gate past the console's own (an ally's, an
-/// infiltrated one's, the display's reveal), and its other arms: a unit's
-/// spell or the site its action builds, a city's assimilation, the limits
+/// infiltrated one's, the display's reveal), and its other arms: a city's
+/// assimilation, the limits
 /// that hold a trainer's queue ([`buttons::progress`] is the queue's own,
 /// item 5608), a launch.
 fn build_progress(
@@ -1720,9 +1720,10 @@ fn unit_panel(world: &crate::world::World, o: &sim::observe::ObjId) -> Option<se
         group: Vec::new(),
         disband: false,
         note: None,
-        // Item 5618: the site it is at work on.
+        // Item 5618: the site it is at work on; item 5643: its spell.
         progress: buttons::site(sim, world.console, o)
-            .and_then(|b| build_progress(sim, world.console, &world.names, &sim.buildings[b])),
+            .and_then(|b| build_progress(sim, world.console, &world.names, &sim.buildings[b]))
+            .or_else(|| buttons::cast_progress(world, o)),
     })
 }
 
