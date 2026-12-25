@@ -2429,7 +2429,7 @@ pub(crate) mod tests {
             let leader =
                 crate::commands::decode(&rec.packages[0].data).expect("frame 0")[0].clone();
             let mut orders =
-                orders_walk(&loaded, &rec, human, THIRTY_NINTH_ROUND_LAST, None).orders;
+                orders_walk(&loaded, &rec, human, THIRTY_NINTH_ROUND_LAST, None, None).orders;
             orders.retain(|o| o.0 <= THIRTY_NINTH_FRAMES);
             let war = war_of(k, &orders);
             eprintln!(

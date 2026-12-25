@@ -235,6 +235,10 @@ const NOT_A_DIFFER: &[(&str, &str)] = &[
         "parity held out's thirty-second (items 5317 and 5350): the lister of what the 248 declared games' lobbies cover, by map, the ages, the difficulty, the rules and the nations, and the eight rule lobbies least covered at the Huge size, declared on the Huge map with eight seats, its human fighting from round 1 by held_fought's war rule with the AI toggle a pair, a battery of held_out's, each client-recorded game scored by checksum::playback's twelve state checksums; it reads the rule lobbies' GAMEINFO blocks and no dumped record's fields",
     ),
     (
+        "diff/held_forty_second.rs",
+        "parity held out's forty-second (item 5649): the fortieth's human (`diff::held_orders`) with a setting beside it, on eight lobbies of the Huge map: two whose inserts at the head of a queue go over an order whose copy ours loses, two over the orders ours gives again, two with the purse's two cheats, and two with the window's five and the shift click's orders at a queue's end, each declared as a sweep page with only the named settings and the teams moved, its mint walked by the rule, and each file played back in ours to its predicted end, its kinds held by the arm each enters, a battery of held_out's scored by checksum::playback's twelve state checksums; it reads the rule lobbies' GAMEINFO blocks and no dumped record's fields",
+    ),
+    (
         "diff/held_forty_first.rs",
         "parity held out's forty-first (item 5622): the fortieth's human (`diff::held_orders`) on eight lobbies of the Huge map, two at `REVEAL_MAP` 0, two at `TEAM_STYLE` 7, three at `DIFFICULTY` 3 to 5 and three where a World Government is gained, each declared as a sweep page with only the named settings and the teams moved, its mint walked by the rule, and each file played back in ours to its predicted end, its kinds held by the arm each enters, a battery of held_out's scored by checksum::playback's twelve state checksums; it reads the rule lobbies' GAMEINFO blocks and no dumped record's fields",
     ),

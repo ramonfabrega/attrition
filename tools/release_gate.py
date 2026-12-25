@@ -561,6 +561,7 @@ TIER1_CORE_HELD_OUT = (
 TIER1_KEPT_HELD_OUT_MODULES = (
     'held_twenty_eighth',  # the first battery whose human fights
     'held_forty_first',  # open: declared (item 5622), no ally's sight, team style 7, difficulty 3 and up, World Government
+    'held_forty_second',  # open: declared (item 5649), orders at a queue's head and end, the purse's cheats, the window's five
 )
 
 # Those of the kept that stay kept once closed, by decision. `book.py --check`
