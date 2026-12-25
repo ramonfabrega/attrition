@@ -221,8 +221,9 @@ fn view_playback_plays_the_game_just_played_and_again() {
 /// the closing package's frame the person's acts give nothing. On the frame
 /// after it, by the settings file's line: absent or 0, the decided bit
 /// stands and the press and the key give nothing, the chat and the
-/// diplomacy order go on; 1 or 2, each gives its order. Nothing records
-/// them.
+/// diplomacy order are entered (and no turn takes them:
+/// [`a_decided_game_steps_no_frame`]); 1 or 2, each gives its order.
+/// Nothing records them.
 #[test]
 fn a_playback_s_end_gives_the_person_the_orders() {
     let Some((mut d, live)) = played() else {
@@ -310,4 +311,149 @@ fn the_watcher_s_speed_goes_to_hyper_fast_and_ends_with_the_file() {
         assert_eq!(d.app.clock.target, pace::TIMINGS[usize::from(speed)]);
     }
     assert_eq!(d.app.minted.len(), given + 3, "the keys after the end");
+}
+
+/// How many frames `ms` of presents 10 ms apart step.
+fn frames_in(d: &mut Driver, ms: u64) -> i64 {
+    let (from, at) = (d.app.world.runner.frame(), d.app.bare.map_or(0, |b| b.ms));
+    for k in 1..=ms / 10 {
+        d.tick(at + 10 * k);
+    }
+    d.app.world.runner.frame() - from
+}
+
+/// The harness game played by its person to frame 120 and resigned, the
+/// end window open on the frame the game was decided; the live states.
+fn resigned() -> Option<(Driver, Vec<State>)> {
+    let (mut d, mut live) = played()?;
+    let frame = d.app.world.runner.frame() as i32;
+    d.app
+        .issue_minted((frame, 0, vec![Command::Resign { play: 0 }]));
+    live.extend_from_slice(&walk(&mut d, 200)[1..]);
+    assert!(d.app.end.open && d.app.decided());
+    Some((d, live))
+}
+
+/// **A decided game steps no frame** (item 5656, `docs/CLIENT_INPUT.md`
+/// §129.1): `TurnControl::do_frame@00957dd0` returns 0 on `semaphore[0] &
+/// 0x40` ahead of the solo step (`Game::loop@00591570` whole on run1164's
+/// packet, no window modal, `pass-1239/reader-c/decided_loop.py`). The
+/// frames of three seconds, no window open: past a file's end by the
+/// settings line, after Examine Map, and on a file played past the frame it
+/// resigns on. A chat and a diplomacy order given there are entered and
+/// change nothing. **Red first**: ours stepped them all.
+#[test]
+fn a_decided_game_steps_no_frame() {
+    // A second at Normal is 14 or 15 frames of 67 ms.
+    let second = 14..=15;
+    let mut parted = Vec::new();
+    let mut row = |d: &mut Driver, name: &str, plays: bool| {
+        assert!(d.app.modal().is_none() && d.app.playing, "{name}");
+        assert_eq!(d.app.decided(), !plays, "{name}");
+        let stood = state(&d.app.world);
+        let given = acts(d);
+        let stepped: Vec<i64> = (0..3).map(|_| frames_in(d, 1_000)).collect();
+        let still = state(&d.app.world) == stood;
+        let agrees = if plays {
+            stepped.iter().all(|n| second.contains(n)) && !still
+        } else {
+            stepped == [0; 3] && still
+        };
+        if !agrees {
+            parted.push(format!(
+                "{name}: {stepped:?} frames, orders {given:?}, still {still}"
+            ));
+        }
+    };
+
+    let Some((mut d, live)) = played() else {
+        return;
+    };
+    let last = live[live.len() - 1].0;
+    let bytes = Arc::new(file(&d));
+    for (name, goes_on) in [("the file's end", false), ("and PlaybackContinue", true)] {
+        d.app.args.playback_continue = goes_on;
+        d.app
+            .watch_file(Arc::clone(&bytes))
+            .expect("the file plays");
+        walk(&mut d, last + 1);
+        assert_eq!(d.app.world.runner.frame(), last + 1);
+        row(&mut d, name, goes_on);
+    }
+
+    let (mut d, live) = resigned().expect("the harness game");
+    let ended = live[live.len() - 1].0;
+    // The game's file closed 40 frames past the resignation, which a game
+    // that stands still no longer writes.
+    let rec = d.app.recording.as_ref().expect("every game is recorded");
+    let long = Arc::new(rec.snapshot(ended + 40).bytes().expect("the file"));
+    d.key(named(NamedKey::Escape));
+    row(&mut d, "Examine Map", false);
+    let mut ran_out = false;
+    for (name, goes_on) in [
+        ("a file past its resignation", false),
+        ("the same, PlaybackContinue, Hyper Fast", true),
+    ] {
+        d.app.args.playback_continue = goes_on;
+        d.app.watch_file(Arc::clone(&long)).expect("the file plays");
+        if goes_on {
+            // At Hyper Fast a present steps up to four frames: the ones
+            // behind the deciding frame go.
+            for _ in 0..2 {
+                d.key(ch("+"));
+            }
+            assert_eq!(d.app.clock.target, pace::TIMINGS[4]);
+            frames_in(&mut d, 3_000);
+        } else {
+            walk(&mut d, ended + 41);
+        }
+        assert!(d.app.end.open, "{name}: the game's end opens the window");
+        assert_eq!(d.app.world.runner.frame(), ended, "{name}");
+        d.key(named(NamedKey::Escape));
+        row(&mut d, name, false);
+        // The playback's bit stands beside the decided one, for good.
+        ran_out |= !d.app.playing_back();
+    }
+    assert!(!ran_out, "a decided file ran to its end: {parted:#?}");
+    assert!(parted.is_empty(), "{} of 5 rows: {parted:#?}", parted.len());
+}
+
+/// **What goes on over a decided game** (item 5656): the graphic tick, the
+/// camera, a selection, F10's end window, and its View Playback from frame
+/// 0 at the speed's own pace, none of the time stood still owed to it.
+#[test]
+fn a_decided_game_stands_and_its_window_plays_on() {
+    let Some((mut d, live)) = resigned() else {
+        return;
+    };
+    let ended = live[live.len() - 1].0;
+    d.key(named(NamedKey::Escape));
+    assert!(d.app.modal().is_none());
+    let tick = d.app.world.graphic_tick;
+    assert_eq!(frames_in(&mut d, 1_500), 0);
+    assert!(d.app.world.graphic_tick > tick, "the graphic tick stood");
+
+    let (_, (x, y)) = own_on_screen(&d)[0];
+    d.click(MouseButton::Left, x, y);
+    assert!(!d.app.input.selection.is_empty(), "a press selects");
+    d.app.input.selection.clear();
+    let at = d.app.camera;
+    d.down(named(NamedKey::ArrowRight));
+    frames_in(&mut d, 200);
+    d.up(named(NamedKey::ArrowRight));
+    assert_ne!(d.app.camera, at, "a held arrow panned nothing");
+
+    d.key(named(NamedKey::F10));
+    assert!(d.app.end.open, "F10 opened no end window");
+    let (x, y) = endwin::centre(&d, Button::ViewPlayback);
+    d.click(MouseButton::Left, x, y);
+    assert!(d.app.playing_back() && !d.app.decided());
+    assert_eq!(d.app.world.runner.frame(), 0);
+    let burst = frames_in(&mut d, 60);
+    assert!(burst <= 1, "{burst} frames owed to the playback");
+    let pace = frames_in(&mut d, 1_000);
+    assert!((14..=15).contains(&pace), "{pace} frames in a second");
+    walk(&mut d, 400);
+    assert!(d.app.end.open, "the playback's own end");
+    assert_eq!(d.app.world.runner.frame(), ended);
 }
