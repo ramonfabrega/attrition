@@ -131,6 +131,11 @@ fn a_building_selection_s_cursor_over_an_object_is_the_original_s() {
     }
     let empty = stand(0, AIRBASE, 600, -900);
     let (their_tower, target) = (stand(1, TOWER, 9_000, 9_000), stand(1, BARRACKS, 0, 0));
+    // What stands sees nothing, and no technology shows the slot's own land,
+    // so a target is seen by its own bit alone.
+    let sim = s.d.app.world.runner.sim_mut_for_a_test();
+    sim.world.clear_seen();
+    sim.tech[0].tech.fill(false);
     let id = |s: &Stage, b: usize| {
         let b = &s.d.app.world.runner.sim().buildings[b];
         ObjId {
@@ -161,8 +166,10 @@ fn a_building_selection_s_cursor_over_an_object_is_the_original_s() {
                 let away = sim::Pos::new(capital.x - 9_000, capital.y);
                 sim.units[f].pos = if unit { at } else { away };
                 sim.buildings[target].pos = if unit { away } else { at };
+                sim.buildings[target].z = sim.world.object_z(sim.buildings[target].pos.tile());
                 let seen = u8::from(sight == Seen);
                 sim.units[f].visible = sim.units[f].visible & !1 | seen;
+                sim.buildings[target].ever_seen = 0;
                 let v = &mut sim.buildings[target].visible;
                 *v = *v & !1 | seen;
                 for (a, b, level) in [(0, 1, diplo[0]), (1, 0, diplo[1])] {
@@ -176,6 +183,15 @@ fn a_building_selection_s_cursor_over_an_object_is_the_original_s() {
                 a.input.picking = None;
                 a.world.fog = (sight != Reveal).then_some(0);
                 a.read_reveal();
+                let scene = a.world.runner.scene(Some(0));
+                let shown = if unit {
+                    scene.units.iter().any(|u| u.id == foe && u.seen)
+                } else {
+                    let o = scene.buildings.iter().find(|b| b.pos == at);
+                    o.is_some_and(|b| b.seen)
+                };
+                assert_eq!(shown, sight == Seen, "the target's sight");
+                assert_eq!(a.input.eyes().all, sight == Reveal);
                 (a.camera.loc_x, a.camera.loc_y) = (at.x as f32, at.y as f32);
                 let (x, y) = drawn(a, at);
                 assert!((0..1920).contains(&x) && (0..1080).contains(&y), "{x},{y}");
@@ -193,8 +209,28 @@ fn a_building_selection_s_cursor_over_an_object_is_the_original_s() {
             }
         }
     }
+    // A unit of the slot's own (`run1164-seat1-cursor-own*.tsv`).
+    let citizen = s.placed[&CITIZEN];
+    let sim = s.d.app.world.runner.sim_mut_for_a_test();
+    sim.leaders.allied[0][1] = false;
+    let u = sim.unit_by_o(0, citizen.o).expect("the stage's Citizen");
+    let at = sim::Pos::new(capital.x + 8_000, capital.y + 900);
+    sim.units[u].pos = at;
+    for (b, want) in [(own[&AIRBASE], 30), (empty, -1), (own[&TOWER], -1)] {
+        s.d.app.input.selection = vec![id(&s, b)];
+        s.d.app.input.building = true;
+        let a = &mut s.d.app;
+        (a.camera.loc_x, a.camera.loc_y) = (at.x as f32, at.y as f32);
+        let (x, y) = drawn(a, at);
+        s.d.move_to(x, y);
+        let got = s.d.app.pointer_number();
+        cells += 1;
+        if got != want {
+            wrong.push(format!("building {b} on one's own: {got}, not {want}"));
+        }
+    }
     let _ = std::fs::remove_dir_all(&s.saves);
-    assert_eq!(cells, 4 * rows.len());
+    assert_eq!(cells, 4 * rows.len() + 3);
     assert!(
         wrong.is_empty(),
         "{} of {cells}:\n{}",

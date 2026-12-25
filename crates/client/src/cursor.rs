@@ -20,7 +20,10 @@
 //!   `LeaderData::is_enemy`): [`ATTACK`] when a member in its loop answers
 //!   `ObjectData::is_in_range` ([`sim::Sim::reaches`], item 5312), else
 //!   [`NO_ATTACK`] (`LAB_007c9dae`);
-//! - **a selection that cannot attack, or none**: −1.
+//! - **buildings selected** ([`buildings`], item 5659, §151): the same two
+//!   of a city, a Tower or a Fort, and [`FLIGHT`] and [`FLIGHT_ALLY`] of an
+//!   Airbase with planes aboard;
+//! - **a selection that cannot attack, none, or another slot's**: −1.
 //!
 //! What it is over is [`crate::input::View::target`]'s look, the press's.
 //! The image is the install's: [`rondata::cursors::read`].
@@ -34,15 +37,25 @@ pub const MAIN: i32 = -1;
 pub const ATTACK: i32 = 0xe;
 /// An enemy none can reach (`LAB_007c9dae`).
 pub const NO_ATTACK: i32 = 0x1b;
+/// An enemy a plane inside a selected Airbase reaches.
+pub const FLIGHT: i32 = 0xa;
+/// An ally's object, or a unit of one's own, under the same selection.
+pub const FLIGHT_ALLY: i32 = 0x1e;
 
 /// The cursor number the preview passes for the pointer at `(px, py)`,
 /// with `input`'s selection and keys.
 ///
 /// Ours, not the original's: in a scene built by hand, with no walk behind
-/// it, a member that attacks counts as in reach; and a building
-/// selection's gather arm is not answered, so it shows −1.
+/// it, a member that attacks counts as in reach.
 pub fn chosen(input: &Input, view: &View, px: i32, py: i32) -> i32 {
-    if input.selection.is_empty() || input.building || input.mods.ctrl {
+    // Another slot's selection shows −1 whatever it is (run, §151.1).
+    if input.selection.is_empty() || input.foreign() {
+        return MAIN;
+    }
+    if input.building {
+        return buildings(input, view, px, py);
+    }
+    if input.mods.ctrl {
         return MAIN;
     }
     match view.target(input.eyes(), px, py) {
@@ -52,9 +65,52 @@ pub fn chosen(input: &Input, view: &View, px: i32, py: i32) -> i32 {
     }
 }
 
+/// **The cursor of a building selection** (item 5659,
+/// `docs/CLIENT_INPUT.md` §151), run on the original: no key changes it,
+/// and nothing asks whether the target is seen past the search.
+///
+/// - A Missile Silo among them: −1, a Tower beside it or not. Beside an
+///   Airbase with planes aboard it is a cursor of its own (`0x3d`, `0x3e`),
+///   which ours does not show.
+/// - An Airbase: −1 with nobody inside, a Tower beside it or not; else
+///   [`FLIGHT`] on an enemy a plane inside reaches, [`NO_ATTACK`] on one
+///   none does and on one at peace, [`FLIGHT_ALLY`] on an ally's object and
+///   on a unit of one's own. A building of one's own was not run: −1.
+/// - A selection that attacks: an enemy by [`reach`], [`NO_ATTACK`] on one
+///   at peace, −1 on an ally's.
+fn buildings(input: &Input, view: &View, px: i32, py: i32) -> i32 {
+    let Some(sim) = view.sim else {
+        return MAIN;
+    };
+    let (selection, eyes) = (&input.selection, input.eyes());
+    let holds = |ty| crate::input::holds_type(view.scene, selection, ty);
+    if holds(crate::input::MISSILE_SILO) {
+        return MAIN;
+    }
+    if holds(sim::ids::ty::AIRBASE as i32) {
+        let held = sim.airbases_held(selection);
+        if held.is_empty() {
+            return MAIN;
+        }
+        return match view.no_ally(eyes, px, py) {
+            Some((id, true)) if sim.planes_reach(&held, id) => FLIGHT,
+            Some(_) => NO_ATTACK,
+            None if view.flies_to_ally(eyes, px, py) => FLIGHT_ALLY,
+            None => MAIN,
+        };
+    }
+    match view.no_ally(eyes, px, py) {
+        Some(found) if view.building_attacks(selection) => match found {
+            (id, true) => reach(input, view, id),
+            _ => NO_ATTACK,
+        },
+        _ => MAIN,
+    }
+}
+
 /// **The enemy arm's loop** (`execute_at_cursor`, `0x7c7120` to
 /// `0x7c71aa`; item 5312, `docs/CLIENT_INPUT.md` §48): every member of the
-/// group, each one whose slot is live and whose `UnitData::attack` is
+/// group, each one whose slot is live and whose own `attack` is
 /// nonzero asked `ObjectData::is_in_range` of the target from where it
 /// stands; any yes is [`ATTACK`], none [`NO_ATTACK`]. The question is the
 /// walk's own ([`sim::Sim::reaches`]); a scene with no walk answers

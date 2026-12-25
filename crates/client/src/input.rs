@@ -3167,11 +3167,22 @@ impl View<'_> {
     /// `find_target(SEARCH_NON_ALLIED, 3)` (`Console::execute_at_cursor
     /// @007c6630` :2916): a unit, then a building, of any slot that is no
     /// ally, and whether its slot is at war with `eyes`' (item 5647, §148).
-    fn no_ally(&self, eyes: Eyes, px: i32, py: i32) -> Option<(ObjId, bool)> {
+    pub(crate) fn no_ally(&self, eyes: Eyes, px: i32, py: i32) -> Option<(ObjId, bool)> {
         let of = |w| self.stance(eyes.who, w) != Stance::Ally;
         self.unit_near(eyes, px, py, of)
             .or_else(|| self.building_near(eyes, px, py, of).map(|b| b.id))
             .map(|id| (id, self.stance(eyes.who, id.who) == Stance::War))
+    }
+
+    /// Whether an Airbase's look over the allies finds an ally's object or a
+    /// unit of `eyes`' own (item 5659, `docs/CLIENT_INPUT.md` §151). Ours: a
+    /// building of its own answers no, which no run has asked.
+    pub(crate) fn flies_to_ally(&self, eyes: Eyes, px: i32, py: i32) -> bool {
+        let of = |w| self.stance(eyes.who, w) == Stance::Ally;
+        self.unit_near(eyes, px, py, of).is_some()
+            || self
+                .building_near(eyes, px, py, |w| w != eyes.who && of(w))
+                .is_some()
     }
 
     /// [`trades`] on the view's scene.

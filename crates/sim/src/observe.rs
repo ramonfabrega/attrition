@@ -643,38 +643,59 @@ impl Sim {
     /// **Whether a selected member reaches the enemy under the pointer**, as
     /// `Console::execute_at_cursor`'s enemy arm asks it in its loop at
     /// `0x7c7120` (item 5312, `docs/CLIENT_INPUT.md` §48): a member whose
-    /// slot is live (`flags & 1`) and whose `UnitData::attack` (vslot
-    /// `+0x120`) is nonzero, asked `ObjectData::is_in_range` of the target
-    /// from where it stands — [`Sim::is_in_range_struck`], the slot and not
-    /// the health. `attacker` names a unit on the map; an id naming no live
-    /// object answers no. Reads only.
+    /// slot is live (`flags & 1`) and whose own `attack` (vslot `+0x120`,
+    /// `UnitData::attack` and `BuildData::attack`; item 5659, §151) is
+    /// nonzero, asked `ObjectData::is_in_range` of the target from where it
+    /// stands — [`Sim::is_in_range_struck`], the slot and not the health.
+    /// `attacker` names a unit on the map or a building; an id naming no
+    /// live object answers no. Reads only.
     pub fn reaches(&self, attacker: ObjId, target: ObjId) -> bool {
-        let unit = |id: ObjId| {
-            self.units
-                .iter()
-                .position(|u| u.on_map && u.alive() && u.owner == id.who && u.index == id.o)
-        };
-        let Some(a) = unit(attacker) else {
+        let Some(a) = self.on_the_map(attacker) else {
             return false;
         };
-        if self.units[a]
-            .ty
-            .is_none_or(|t| self.tables.unit_types[t].combat.attack == 0)
-        {
-            return false;
-        }
-        let t = match unit(target) {
-            Some(u) => Obj::Unit(u),
-            None => match self
-                .buildings
-                .iter()
-                .position(|b| b.alive && b.owner == target.who && b.index == target.o)
-            {
-                Some(b) => Obj::Building(b),
-                None => return false,
-            },
+        let attack = match a {
+            Obj::Unit(u) => self.units[u]
+                .ty
+                .map_or(0, |t| self.tables.unit_types[t].combat.attack),
+            Obj::Building(_) => self.attack_of(a),
         };
-        self.is_in_range_struck(Obj::Unit(a), t)
+        attack != 0
+            && self
+                .on_the_map(target)
+                .is_some_and(|t| self.is_in_range_struck(a, t))
+    }
+
+    /// The live object an id names: a unit on the map, or a building.
+    fn on_the_map(&self, id: ObjId) -> Option<Obj> {
+        self.units
+            .iter()
+            .position(|u| u.on_map && u.alive() && u.owner == id.who && u.index == id.o)
+            .map(Obj::Unit)
+            .or_else(|| self.building_by_o(id.who, id.o).map(Obj::Building))
+    }
+
+    /// **The Airbases of `selection` that hold anybody**, whose planes
+    /// `Console::execute_at_cursor`'s air arms ask about (item 5659,
+    /// `docs/CLIENT_INPUT.md` §151): with nobody inside any of them the arms
+    /// are not entered. Reads only.
+    pub fn airbases_held(&self, selection: &[ObjId]) -> Vec<usize> {
+        selection
+            .iter()
+            .filter_map(|id| self.building_by_o(id.who, id.o))
+            .filter(|&b| {
+                let b = &self.buildings[b];
+                b.ty.is_some_and(|t| self.is_hangar(t)) && !b.garrison.is_empty()
+            })
+            .collect()
+    }
+
+    /// **Whether a plane inside one of `airbases` reaches the target**,
+    /// `GroupData::is_in_air_range@0070b6b0` ([`Sim::is_in_air_range`]) of a
+    /// building selection, asked of an enemy (its return at `0x7c6d23`; item
+    /// 5659, §151). Reads only.
+    pub fn planes_reach(&self, airbases: &[usize], target: ObjId) -> bool {
+        self.on_the_map(target)
+            .is_some_and(|t| self.is_in_air_range(airbases, &[], t))
     }
 
     /// This tick's drawable state as `viewer` sees it, or everything when
