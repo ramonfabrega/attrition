@@ -452,8 +452,8 @@ pub(crate) const FORTY_SECOND_ARMS: [Arms; 8] = [
         ("chat_set", &[("a status changed", 38)]),
         ("eject_all", &[("the garrison sent out", 6)]),
         ("stop_spell", &[("a cast stopped", 38)]),
-        ("cheat_increase_buckets", &[("the purse as it stood", 38)]),
-        ("cheat_zero_buckets", &[("the purse as it stood", 9)]),
+        ("cheat_increase_buckets", &[("the purse changed", 38)]),
+        ("cheat_zero_buckets", &[("the purse changed", 9)]),
     ],
     // row 2053
     &[
@@ -479,8 +479,8 @@ pub(crate) const FORTY_SECOND_ARMS: [Arms; 8] = [
         ("ping", &[("nobody sent", 5)]),
         ("eject_all", &[("the garrison sent out", 6)]),
         ("stop_spell", &[("a cast stopped", 38)]),
-        ("cheat_increase_buckets", &[("the purse as it stood", 37)]),
-        ("cheat_zero_buckets", &[("the purse as it stood", 10)]),
+        ("cheat_increase_buckets", &[("the purse changed", 37)]),
+        ("cheat_zero_buckets", &[("the purse changed", 10)]),
     ],
     // row 2054
     &[
@@ -597,15 +597,16 @@ pub(crate) const FORTY_SECOND_MLRS: [&[i32]; 8] = [
 ];
 
 /// The packages our stream does not act on, by kind, a row: at the mint the
-/// seven it does not map (`docs/RECGAME.md` §263.2), whole.
+/// seven it did not map (`docs/RECGAME.md` §263.2), whole; the purse's two act
+/// since item 5664 (§266), and the five left are the window's.
 #[cfg(test)]
 const FORTY_SECOND_SKIPS: [&[(&str, usize)]; 8] = [
-    &[],                                                           // row 2048
-    &[],                                                           // row 2049
-    &[],                                                           // row 2050
-    &[],                                                           // row 2051
-    &[("cheat_increase_buckets", 38), ("cheat_zero_buckets", 9)],  // row 2052
-    &[("cheat_increase_buckets", 37), ("cheat_zero_buckets", 10)], // row 2053
+    &[], // row 2048
+    &[], // row 2049
+    &[], // row 2050
+    &[], // row 2051
+    &[], // row 2052
+    &[], // row 2053
     &[
         ("speed_up", 38),
         ("speed_down", 38),

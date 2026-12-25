@@ -21604,6 +21604,27 @@ pub(crate) mod tests {
         window_agrees(forty_second, 3, "run2980/map-18", 11172, 11424);
     }
 
+    /// **Row 2052's purse takes its 1,000 a good** (item 5664,
+    /// `docs/RECGAME.md` §266): `cheat_increase_buckets` on tick 710, so on
+    /// state 711 leader 0's six buckets are 1,000 more, and `score_economy`
+    /// 302 and `score` 495 for ours' 18 and 211, that tick's score reading
+    /// them. Every line of run2983's ranges, 707 to 961.
+    #[test]
+    fn row_2052_s_purse_is_raised_on_run2983_s_ranges() {
+        let forty_second = &super::super::held_forty_second::FORTY_SECOND;
+        window_agrees(forty_second, 4, "run2983/map-19", 709, 961);
+    }
+
+    /// **Row 2053's purse is emptied** (item 5664): `cheat_zero_buckets` on
+    /// tick 1,190, the six buckets 0 on state 1,191 and neither score moved,
+    /// a good under its start scoring 0. Every line of run2984's ranges,
+    /// 1,187 to 1,441.
+    #[test]
+    fn row_2053_s_purse_is_emptied_on_run2984_s_ranges() {
+        let forty_second = &super::super::held_forty_second::FORTY_SECOND;
+        window_agrees(forty_second, 5, "run2984/map-12", 1189, 1441);
+    }
+
     /// **Row 2046's Statue of Liberty does the same** (item 5633): on tick
     /// 4,417 who 6 gains the Advanced Fighter and the Stealth Bomber, the
     /// Airbase's half of the arm's domain test. Every line

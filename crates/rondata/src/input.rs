@@ -2102,6 +2102,22 @@ impl Stream {
             Command::CheatAiToggle => {
                 built.sim.command().process_cheat_ai_toggle();
             }
+            // **The purse's two cheats** (item 5664, `docs/RECGAME.md`
+            // §266): the order names its leader and no group. Neither
+            // handler asks `cheat_keys`; the issuer does.
+            Command::CheatIncreaseBuckets { who } | Command::CheatZeroBuckets { who } => {
+                match sim::Player::try_from(*who) {
+                    Ok(who) if usize::from(who) < built.sim.economy.ledgers.len() => {
+                        let mut c = built.sim.command();
+                        if matches!(it.cmd, Command::CheatIncreaseBuckets { .. }) {
+                            c.process_cheat_increase_buckets(who);
+                        } else {
+                            c.process_cheat_zero_buckets(who);
+                        }
+                    }
+                    _ => done.skip(&it.cmd, "who out of range"),
+                }
+            }
             // **The resignation** (item 5490, `docs/CLIENT_INPUT.md`
             // §110): `process_resign@009438c0` is `Player::resign(0)` on
             // `info.player[play]`, whose leader is the slot's `who`. The
