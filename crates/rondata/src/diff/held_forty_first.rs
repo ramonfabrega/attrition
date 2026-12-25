@@ -323,22 +323,22 @@ pub(crate) const FORTY_FIRST_ARMS: [Arms; 8] = [
             "form",
             &[
                 ("formed, the patrol kept", 16),
-                ("formed", 3),
-                ("not formed", 16),
+                ("formed", 2),
+                ("not formed", 17),
             ],
         ),
-        ("halt", &[("every order dropped", 32), ("an order kept", 3)]),
+        ("halt", &[("every order dropped", 35)]),
         (
             "attack_ground",
             &[
                 ("the ground arm", 17),
-                ("nobody ordered", 17),
-                ("the air arm", 2),
+                ("nobody ordered", 4),
+                ("the air arm", 15),
             ],
         ),
         ("alarm", &[("the bell", 5), ("the all-clear", 2)]),
         ("recall", &[("the rally cleared", 7)]),
-        ("trade", &[("a route given", 16), ("nobody ordered", 6)]),
+        ("trade", &[("a route given", 22)]),
         (
             "launch_patrol",
             &[("no plane ready", 29), ("a plane sent", 3)],
@@ -364,8 +364,8 @@ pub(crate) const FORTY_FIRST_ARMS: [Arms; 8] = [
             "siege_attack",
             &[
                 ("the siege attacks, the rest guards", 3),
-                ("the whole group attacks", 8),
-                ("nobody ordered", 14),
+                ("the whole group attacks", 7),
+                ("nobody ordered", 15),
             ],
         ),
     ],
@@ -558,7 +558,7 @@ pub(crate) const FORTY_FIRST_MLRS: [&[i32]; 8] = [
 const FORTY_FIRST_SKIPS: [&[(&str, usize)]; 8] = [
     &[("launch_patrol", 5), ("flight", 5), ("scramble", 2)], // row 2040, item 5623
     &[],
-    &[("trade", 2)], // row 2042, item 5631
+    &[], // row 2042: whole since item 5646, and every package acts
     &[
         ("patrol", 3),
         ("form", 3),
@@ -2056,24 +2056,13 @@ pub(crate) const FORTY_FIRST_SCORES: [Option<super::held_out::FirstScore>; 8] = 
             ],
             over: Some(11958),
         },
+        // Item 5646: whole, 11,959 -> no parting: a `trade` from a city to a
+        // building of its own is refused by the city's one route (run2970;
+        // `docs/RECGAME.md` §262).
         moved: Some(super::held_out::Score {
             states: 24001,
-            agreed: [
-                11959, 11978, 24001, 12853, 11975, 11998, 11960, 11972, 11959, 14216, 13339, 11963,
-            ],
-            first: &[
-                ("units", (11959, Some(2440728938), 3696197613)),
-                ("builds", (11965, Some(2019885348), 3260089361)),
-                ("ammo", (11960, Some(1229809376), 3434570962)),
-                ("deaths", (11975, Some(2053114401), 1081412188)),
-                ("groups", (11960, Some(1074165909), 2634578068)),
-                ("guys", (11960, Some(1622084101), 2195983416)),
-                ("leaders", (11967, Some(3228238156), 1058275663)),
-                ("cities", (11959, Some(2813041637), 1325046756)),
-                ("items", (14216, Some(1033307240), 1125581992)),
-                ("goods", (13339, Some(3035315502), 3816439150)),
-                ("world", (11963, Some(3169241463), 488556547)),
-            ],
+            agreed: [24001; 12],
+            first: &[],
             over: None,
         }),
     }),

@@ -769,12 +769,17 @@ impl Sim {
     /// city's `vans` holds them: the order they were made
     /// ([`crate::economy::caravan::Caravan::linked_at`]; item 4592, run1802's
     /// cities ranges on 3995, `docs/CHECKSUM.md` §12). `cara` is the
-    /// caravan's slot in its owner's list and `who` that owner.
+    /// caravan's slot in its owner's list and `who` that owner. **A van is
+    /// listed once an end** (`do_trade:363`, `:371`, two `add`s that ask
+    /// nothing): a city joined to itself holds it twice (item 5646).
     pub(crate) fn city_links(&self, c: usize) -> Vec<(i32, i32)> {
         let mut out = Vec::new();
         for (who, list) in self.economy.caravans.iter().enumerate() {
             for (k, v) in list.slots[..list.mark].iter().enumerate() {
-                if v.alive && v.linked && (v.city_a == Some(c) || v.city_b == Some(c)) {
+                if !(v.alive && v.linked) {
+                    continue;
+                }
+                for _ in [v.city_a, v.city_b].iter().filter(|&&e| e == Some(c)) {
                     out.push((v.linked_at, k as i32, who as i32));
                 }
             }
