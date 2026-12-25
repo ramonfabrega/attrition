@@ -496,6 +496,23 @@ fn the_age_note_stands_beside_one_entry_and_not_two() {
     assert_eq!([4, 2, 1, 0].map(&mut blinks), [false, false, true, true]);
 }
 
+const BLACK: [u8; 3] = [0, 0, 0];
+const GREEN: [u8; 3] = [0, 255, 0];
+
+/// The hit bar on the button at `r` as it is drawn, its back's corner and its
+/// first pixel: (3, 31) and (4, 32) of the button, 55 by 5 and 53 by 3 whole
+/// (`IFaceButton::on_redraw@007fc730`, run). `None` where the back is not
+/// black from end to end.
+fn hit_bar(d: &Driver, r: hud::Rect) -> Option<[[u8; 3]; 2]> {
+    let (t, o) = frame::buttons::compose(&d.app.world, &d.app.input, SIZE).expect("it is drawn");
+    let at = |x: i32, y: i32| {
+        let i = (((r.y - o.1 + y) as usize) * t.w + (r.x - o.0 + x) as usize) * 4;
+        [t.rgba[i], t.rgba[i + 1], t.rgba[i + 2]]
+    };
+    let back = (3..58).all(|x| at(x, 31) == BLACK && at(x, 35) == BLACK);
+    back.then(|| [at(3, 31), at(4, 32)])
+}
+
 /// **The progress button under a site and under its builder** (item 5618,
 /// `update_progress@00824d20`): 61 by 39 at (139, 37), (38, 125) under a
 /// closed bar, its press the site's `group` and `disband(0)`, as run2906's
@@ -540,7 +557,10 @@ fn a_site_s_button_stands_under_it_and_its_builder() {
             let p = frame::selected_panel(&d.app.world, &d.app.input.selection);
             let line = p.and_then(|p| p.progress).expect("its line").line;
             assert!(line.starts_with("Constructing Farm "), "{line}");
-            assert!(frame::buttons::compose(&d.app.world, &d.app.input, SIZE).is_some());
+            // Under the builder the picture and the frame alone (item 5638).
+            let bar = hit_bar(&d, r[0]);
+            let want = building.then_some([BLACK, GREEN]);
+            assert_eq!(bar, want, "{o}'s hit bar, closed {closed}");
             let (x, y) = r[0].centre();
             assert_eq!(d.app.hit_test((x, y)), MouseWindow::Button(r[0]));
             let had = d.app.minted.len();
