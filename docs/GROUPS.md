@@ -1615,7 +1615,7 @@ for `engagement` (`docs/ARMY.md` §11), which calls it with `mandatory = 0`,
 `QUEUE_NEW`, `ignore = 0`:
 
 - `is_on_map()` and `o >= 0`; a **building group** writes the three `Build`
-  fields per member instead and returns;
+  fields per member instead and returns (§10.1, run);
 - `QUEUE_FIRST` is `set_up_insert` / `action_halt(ignore)` / recurse
   `QUEUE_NEW` / `finish_insert`;
 - a **capturable** target (`BuildData::check_capture_eligible`) becomes
@@ -1653,6 +1653,32 @@ formation displacement of 179 before the individual destinations are
 adjusted around the building. Measuring after that adjustment gives
 696. Both checks hold for the entire recorded package.
 [City order and formation measurements](journal/2026-11-25-item-4704.md)
+
+### 10.1 The building arm, run (item 5652)
+
+*2026-12-25. `tools/recomp/building_attack.py` runs `action_attack` whole, then `Build::do_attack@006228f0` whole on each building it
+marked, 34 frames on end with `recharging` poked 0, on run1164's packet (frame 4528) and run2319's; six tables, 42 marks, 28 lines of
+frames, every run returned (`~/ron-data/building-attack/`). **Ours does not build the arm yet**: the order is dropped.*
+
+**The mark.** Each member takes `build_masks |= 4` (`+0x60`), `attack_ox` (`+0x7c`) and `attack_whom` (`+0x81`), and no other byte of
+its 0xdc changes. `queued` 0, 1 and 2 write the same. Nothing is asked first: a target out of range, one at peace and a member that is
+a city with no hits left are all marked. Two lines are read, not run: `CommandPackage::process_attack@00949c30` drops a target whose
+slot is closed (`+0x8 & 1`), and the console's own leader hears one refusal (`S_INVALID_ORDER`) for the first member out of range. The
+group's `order_num` is not bumped.
+
+**The consumer** is `do_attack`, `docs/COMBAT.md` §8.6. What a marked building does, beside the same building unmarked:
+
+| the building | the target | marked | unmarked |
+|---|---|---|---|
+| a city, four enemies in range (`get_garrison_arrows` poked 1, damage 0) | each of the four | **fires at that one on 34 of 34**, the retarget frame among them | fires at 7/73 on 34 of 34 |
+| a Tower | in range (`x`, `y` poked) | fires at it on 34 of 34 | no target: the search does not see a poked place |
+| a Tower | out of range | the first call clears the three, no shot | no target |
+| a Tower | in range, at peace | the first call searches again, which clears the bit, no shot | no target |
+| a city with nobody inside | in range or out | **keeps the mark on all 34**, no shot: it returns at no arrows, ahead of the target | no target |
+
+So the mark holds until the target is out of range or refused by `valid_target`, and a city marked while empty still holds it when
+somebody goes in. The bit's writers are four, by a grep of the export: this arm and `Build::add_attack_order@00622ce0` (which nothing
+calls by name) set it; `Build::find_target@00622c80`, `do_attack` and `Object::find_nearby_target@00648da0:490` clear it.
 
 ## 11. The captures
 
@@ -2209,6 +2235,7 @@ garrisoned leader. Nor is the `buildings` branch (`list[0]` instead of
 
 Still open:
 
+- **A building group's `attack` is run and not built** (§10.1, item 5652): which scored games' orders enter it is not counted.
 - ~~**`Group::target_opportunity` is how a squad engages, and the simulation
   does not have it.**~~ **It is not** (item 395, 2026-09-19,
   `docs/COMBAT.md` §21). `Unit::think_attack@005f5a80`'s tail does call
