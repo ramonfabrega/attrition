@@ -5786,8 +5786,8 @@ to be named first.
 **What is not established.** ~~Piece 4234 (the caravan's age-2 piece) still has no node~~ (§222); run2031's packet was not
 asked for it. Whether record 3's shooter on 7536 is `2/32` is not read.
 
-**What is not established.** `finish_insert`'s other unbuilt cases (gather, board, follow, spell, trade,
-attack-ground, garrison) still reach no action here (`SimInsert`'s SEAM). `object_holding` resolves the pair by
+**What is not established.** `finish_insert`'s other unbuilt cases (gather, board, follow, spell, ~~trade~~ (§265),
+~~attack-ground~~ (item 5516), garrison) still reach no action here (`SimInsert`'s SEAM). `object_holding` resolves the pair by
 owner and number alone, as `action_attack@00712490` takes no uid; a copy whose slot was reused since its order was
 written is read at the call, not diffed.
 
@@ -20770,7 +20770,7 @@ that the copy was laid out as the original lays it.
 
 - ~~What the original does on any of the eight~~ (§263.6). **What makes each first parting**: the fields are printed (run2980 to run2985), and no cause is read.
 - **That `cheat_view_all` moves no word of `guys` or `ammo`.** `GuyOut::graph_inc_frame@005dd200` and `AmmoOut::graphic_finish@006798b0` ask its bit beside "is it seen by the console"; argued, ~~not run~~ and held by both rows to 9,702 (§263.6).
-- A `trade` at the head has a copy to give on two packages of row 2050 and two of row 2051 alone: a Caravan soon holds a route it took itself, which carries no action bit in ours.
+- ~~A `trade` at the head has a copy to give on two packages of row 2050 and two of row 2051 alone~~ on one of each: the walk home it is sent on first. The other's is the route, whose copy is null (§265). A Caravan soon holds a route it took itself, which carries no action bit in ours.
 - `board_ship`'s copy, the fifth of ours' empty bodies, which no row holds by design: its order comes of a move over water.
 - Rows 2052 and 2053 muster no army in ours before 12,700 and 7,900, on standard resources with neither cheat acted on, so their kinds are fewer.
 
@@ -20834,12 +20834,38 @@ change, and `Army::find_target`'s is only read back into the list it came from.
 **Not established**: that a city founded into a lost slot 0 offers the well again. Both sides fill the owner's first dead slot
 (`Cities::init_city@007352c0`, `Sim::init_city`), so it follows from the rule; no row was read for it.
 
-## 265. Reserved for the next item on the parity track
+## 265. A route an order is inserted over is lost: rows 2050 and 2051 of the forty-second (item 5663)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**Row 2050 goes 11,209 → whole and row 2051 11,174 → whole**: twelve lines of twelve, on 14,311 states to the close (run2974) and on all
+24,001 (run2975). Neither parts again; the forty-second is 2 of 8.
+
+**The parted list.** Slot 0's unit 16, a Caravan (type 59). Each file's package of the tick before is `group {16}`, `trade` with `queued` 0,
+the route it walks already:
+
+| row | package | orders before, both sides | after, the original | after, ours |
+|---|---|---|---|---|
+| 2051 | 11,173: 2000 to 2017 | `MOVE_TO`, `TRADE_ROUTE` | `MOVE_TO`, `TRADE_ROUTE` | `MOVE_TO`, `TRADE_ROUTE`, `TRADE_ROUTE` |
+| 2050 | 11,208: 2000 to 2018 | `TRADE_ROUTE` | `MOVE_TO`, `TRADE_ROUTE` | `MOVE_TO`, `TRADE_ROUTE`, `TRADE_ROUTE` |
+
+The first two orders agree in every field, the route `started` with the action bit. **The one more is the third, the copy laid behind**: ours acted.
+
+**The rule.** `Group::set_up_insert@0070e520` adds `copy_order@0072f900` of each of the leader's action orders to a list, and
+`Group::finish_insert@0070e620` gives each entry again unless it is null. `copy_order` switches on the order's type through the table at `72fcb0`,
+and **`TRADE_ROUTE` (`0xf`) has no case**: its entry is the default's, `72fca2`, which answers 0. So does `AIR_PATROL`'s (`0x11`), which
+`finish_insert` has no case for either. `finish_insert`'s own case `0xf`, the call of `action_trade`, is never reached.
+
+- **Whatever is inserted over a route loses it**: a `move_to` with alt leaves the Caravan its move alone, and `think_caravan` finds it a route after.
+- **The null entry still counts.** `action_form@00707220` asks the list's length, so a `form` over a route is `QUEUE_FIRST` within and lays no move.
+
+**Built**: `copy_order` in `groups/group/state.rs`, a `None` in `Insert::saved`. Item 5516 had built the case `0xf` from `finish_insert` alone.
+
+**What backs it.** Diff-backed: every line of run2980 on 11,172 to 11,424 and of run2981 on 11,207 to 11,459
+(`row_2051_s_caravan_loses_the_route_inserted_over_on_run2980_s_ranges` and row 2050's), and both rows' twelve sums. **Run**: the original's
+`copy_order` on run1962's packet (frame 9,466), one order of each of the twelve kinds its slots 0 to 7 hold: ten answer a copy, the
+route of `0/225` and the air patrol of `0/370` answer 0, every frame returned.
+
+**Not established**: the move and the form over a route, by a record. Both follow from the null and are held by a unit test alone
+(`a_route_an_order_is_inserted_over_is_not_given_again`); no file holds either.
 
 ## 266. Reserved for the next item on the parity track
 

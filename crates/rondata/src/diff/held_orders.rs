@@ -166,7 +166,8 @@ const LASTING: i32 = 100;
 ///   orders that carry the action bit, and `finish_insert` gives each again
 ///   behind the new one. So the last order the leader then holds is of the
 ///   last copy's class ([`Order::index`](sim::orders::Order::index), the
-///   group's moves as their own), or the copy is lost. A `form` gives no
+///   group's moves as their own), or the copy is lost, as a route's is in
+///   the original (item 5663). A `form` gives no
 ///   order of its own there, so its copy stands alone.
 /// - At the end, a list that held an order is longer.
 fn queued_arm(
@@ -217,6 +218,7 @@ fn queued_arm(
             Body::Follow(_) => "a follow lost",
             Body::Garrison { .. } => "a garrison lost",
             Body::Cast(_) => "a craft lost",
+            Body::Trade(_) => "a route lost",
             _ => "the copy lost",
         },
     }

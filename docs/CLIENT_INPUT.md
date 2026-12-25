@@ -11750,7 +11750,7 @@ One reading each, no record behind any.
   second lays no order before it and kills a standing one. Off a base it exempts nobody (5528).
 - **`leader_options` is the 49th kind**: `rondata::prefs` builds it, where the scan did not look. The fresh profile's
   changes nothing, so the case is another's. `Sim::process_leader_options` pushes what changed (`@009441d0`).
-- **A route or a ground attack behind an inserted order is laid again** (`finish_insert@0070e620`, `0xf`, `0x17`).
+- **A ground attack behind an inserted order is laid again** (`finish_insert@0070e620`, `0x17`). ~~A route too (`0xf`)~~: its copy is null, and it is lost (item 5663, `docs/RECGAME.md` §265).
 
 Not established: a refused strike's feedback; a far end that is open and no city.
 
