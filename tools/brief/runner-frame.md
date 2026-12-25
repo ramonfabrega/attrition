@@ -31,6 +31,12 @@ packet's own or poked, and where a poke is the stage, run a second poke as the c
 inputs, the field written, the value before and after, in the original's own coordinates (the struct's field by the
 type record's name and offset).
 
+**A leaf minted from a printer is read on the take's own records first**, at the state before its parting, and the
+order or field that parts is traced to the state it was written on, before the paragraph says which side acted. Three
+of the three leaves the driver minted from printers in the tranche of 2026-12-25 were wrong in a clause or in
+direction, and each was right after one run: item 5673 had the direction backwards, item 5672 a record 120 that does not
+part and a group 79 that ours never gave, item 5670 a "unit 41" that is object 0/1.
+
 **The report**: `~/Library/Caches/attrition/gates/pass-<nnnn>-<your name>.md`, created at once with the model you run
 on in its first lines, appended as each cell is settled. For each item: the table of cells run; **the item's
 paragraph rewritten in the queue's form** (docs/QUEUE.md shows it: a number, a bold title, the kind and mark in the

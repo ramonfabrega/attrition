@@ -1160,7 +1160,9 @@ changes.
   in (`rondata::free::placed_buildings`, the walk the renderer's K of M
   already holds to every dumped `gpiece`). **`frame_started` is
   carried**. `build_masks` derives from the bits this crate keeps (`0x4`
-  since item 5661, `docs/GROUPS.md` §10.1, `0x10`, `0x20`, `0x40`, `0x88`, `0x100`, `0x800`, `0x1000`, `0x4000`), and
+  since item 5661, `docs/GROUPS.md` §10.1, `0x10`, `0x20`, `0x40`, ~~`0x88`~~ `0x8` and `0x80`, `0x100`, `0x800`, `0x1000`,
+  `0x4000`; `0x88` was listed as one bit and is two: `Build::init@00629740` sets both on a building that can carry aircraft and
+  the repeat button clears `0x80` alone, where ours writes the pair off `repeat_air`, the ledger's A-24, open), and
   **`0x400` is carried**. `demolition` is init's 0 (`Wall::init@0063e9b0`
   zeroes `+0x64`'s two bytes; no writer is read).
 - **`BuildData`**: `gather_down` derives (the newest gatherer), `city` (the

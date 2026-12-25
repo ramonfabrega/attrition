@@ -304,8 +304,10 @@ fn garrison_member<V: GarrisonView>(
 ///   not modelled (no list, no slot), nor the console's feedback line and
 ///   its sound (no console).
 /// - SEAM: the insert dance of the first queue position runs as its walk
-///   alone: the group has no insertion list here, so the set-up, the halt,
-///   the finish and the list's clear are nothing.
+///   alone: the set-up, the halt, the finish and the list's clear are
+///   nothing here, though the group has its insertion list
+///   (`Sim::group_set_up_insert`). Only a scenario's order gives a
+///   garrison at the head; no button of a person's sends one.
 /// - SEAM: the editor's instant garrison (the game's semaphore bit) is not modelled
 ///   and neither is the busy test (a unit entering or leaving a building);
 ///   the packing branch retains the active cast while clearing the later orders.

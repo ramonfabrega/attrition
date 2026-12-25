@@ -636,7 +636,10 @@ impl Sim {
     /// tribe's substitute for the lineage), `can_pay_cost` (run246: 10,
     /// affordable), the pack and unpack members' tests, a building caster's
     /// queue, the feedback and the sounds; and the unit-type and transport
-    /// arms. No capture reaches one.
+    /// arms. No capture reaches one. Entrench's refusal is run in the
+    /// original (`Group::action_spell@006fe1a0` on run1962's packet): no
+    /// General on the seat's or an ally's ground refuses the whole group.
+    /// It is the readings' ledger's A-24 row, open.
     pub fn group_action_spell(&mut self, g: &Group, s: i32, target: Option<Obj>, at: Pos) -> usize {
         // `:171`: a unit type whose `+0x218` is 2 is the carrier's button,
         // the plane's own type on the wire (item 3981, `crate::air::carrier_queue`).

@@ -1469,6 +1469,28 @@ wording, no number struck.
   `seams.py --item` reads the booking's nouns, and it missed the arm row 2041
   parted on, a `SEAM` inside `do_air_attack_ground`.
 
+## The brief checklist, from the pass of 2026-12-25, evening
+
+Five rows, from the journals of the twenty landings before it. The frame paid
+by condensing eleven older rows' wording, no number struck.
+
+- **`client` has no library target** (5663): its tests run by `zsh
+  tools/check.sh test -p client --bins <filter>`; `--lib` exits 101 having
+  run none, and the exit reads as a red.
+- **`guard.sh --pregate` wants `RON_INSTALL`** (5567) and exits without
+  running anything when it is unset. Its log's last line says which.
+- **A function is grepped in `crates/sim/src/sweep` and
+  `crates/sim/tests/sweep` before it is read or run** (5660, 5665). Item
+  3261's sweep held the walk item 5660 was booked to find, and item 3372's
+  every argument item 5665's booking called unread. A sweep may hold the
+  original against a copy in its own closure: read what of ours it calls.
+- **A build two rules wide is scored after each rule** (5641). The first
+  alone moved row 2043's parting to 1,698, and a driver told that number
+  prints a window the next commit makes needless.
+- **A refusal two gates give is one test** (5641), asserted on what the
+  refusing path does not write: with the outer gate broken open every
+  relation stayed as it was.
+
 ## How a second reading is run
 
 The rules are `CLAUDE.md`'s ("Every mechanic gets a blind second reading",

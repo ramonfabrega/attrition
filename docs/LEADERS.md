@@ -2790,7 +2790,8 @@ are `leaders::taunt::tests`.
   crossplay's block is not.
 - **SEAMs**: requests 6..15 (`TAUNT_NEED`, the production weights,
   `TAUNT_DEFEND`'s draw) store their head and do nothing else.
-  `LeaderData::is_neutral` is false: the crate keeps no lobby team.
+  ~~`LeaderData::is_neutral` is false: the crate keeps no lobby team.~~ Built since item 5641 (`Sim::is_neutral`;
+  `docs/RECGAME.md` §261).
 - ~~`Command::Ping` is not mapped, so there is no `action_ping`.~~ Built: §9.7.
 - **Checksum**: `last_taunt` and `taunt_frame` are emitted
   (`Sim::leader_taunt_leaf`), and since VII-c the ring (`incoming_taunt`,
