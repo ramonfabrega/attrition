@@ -246,6 +246,9 @@ refuses it, each time by `LAB_005eda11`:
 - a pair of cities that carries a route already: after the link's gate, either
   `get_empty_trade_routes` answers 0 (`5eda62`, `5eda82`). The search never
   picks such a pair. *Diff-backed*: row 2030;
+- a building of the **home's own city**, when that city has exactly one route:
+  the function counts a van with either end at the city named, so all of them
+  (item 5646, `docs/RECGAME.md` §262). *Diff-backed*: row 2042;
 - a finished building that is no city links **its city**, takes the road, and
   is refused at the arrival test, which asks the building `is_trade`
   (`:591`–`:600`). One reading; no capture sends one.
