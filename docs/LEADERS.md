@@ -2322,7 +2322,7 @@ where it refuses. None at style 1: `6bdf25` sets `aggression` on non-allies.
 - `is_tribute_period (006d5b90)` reads `tribute_stamp`: over slots `i`
   (not `me`, `leader_flags & 1`), the first that qualifies (`i == p`;
   `is_ally(L[i], p)` after frame 0, equal lobby team `0..3` at frame 0; not
-  a team-8 `i` or `p` under style 7, built by item 5641, `docs/RECGAME.md` §261) decides: stamp 0 → 0 for the whole
+  a team-8 `i` or `p` under style 7) decides: stamp 0 → 0 for the whole
   call (`6d5c8e`), `frame − stamp < 3000` → 1; an older stamp passes to
   the next slot (`6d5c9d`). Callers: `diplomacy` ×3, `Army::do_marching (006f3df0)`,
   `Army::find_target (006f69b0)`.
