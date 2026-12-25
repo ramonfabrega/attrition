@@ -2098,7 +2098,15 @@ pub(crate) const FORTY_FIRST_SCORES: [Option<super::held_out::FirstScore>; 8] = 
             ],
             over: None,
         },
-        moved: None,
+        // Item 5634: whole, `units` and `guys` 23,936 -> no parting: a bribed
+        // figure's copy takes the old figure's stored `z`, 48 for ours' 51
+        // (run2965; `docs/RECGAME.md` §258).
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run2959: row 2045
     Some(super::held_out::FirstScore {

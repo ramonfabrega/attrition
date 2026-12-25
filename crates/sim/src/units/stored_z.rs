@@ -27,7 +27,8 @@
 //! [`crate::Unit::z_held`], [`crate::units::anim::Guy::z_held`] and
 //! [`crate::units::anim::Guy::last_z_held`], set by [`Sim::wall_init_z`]
 //! from a snapshot taken before the terraform, and dropped where the
-//! original writes the field again.
+//! original writes the field again. A bribe's copy takes the old figure's
+//! ([`Sim::unit_swap_team`], item 5634, `docs/RECGAME.md` §258).
 //!
 //! Not established: a figure's held `z` is read only while its body stands
 //! on the point it was held at, so a `Guy::set_new_location` onto the same
