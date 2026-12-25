@@ -18861,7 +18861,9 @@ gave it as it stood, and `offers/tests.rs` holds it.
 ### 221.1 What is not established
 
 - **How many scored games the walk's own word turns** was not counted. Under a team style other than 0, 8 and 11 a stranger's
-  `aggression` is written over after it (`6bdf25`), so only those styles can show it. No closed row moved.
+  `aggression` is written over after it (`6bdf25`), so only those styles can show it. No closed row moved. Two games were
+  asked, by a probe since reverted: run2866's file is turned on 7,808 and again on 20,480 (slot 4 to slot 0), and row 2049
+  (`TEAM_STYLE` 11, open, first parted on 865) in ours on 6,016, 17,920 and 21,120. Every one is the same way, 0 to a `weak`.
 - That no other word of the pass is read back between the head and `store_view` is one reading: ours was grepped, and the
   original's reads are the runner's list of W1's (`weak` at `6bcf64` alone).
 

@@ -287,11 +287,17 @@ pub(crate) const FORTY_SECOND_ARMS: [Arms; 8] = [
         ("guard at the head", &[("the copy behind it", 34)]),
     ],
     // row 2049
+    // `form`, `attack_ground`, `siege_attack`, `stop_spell` and the three `at
+    // the head` moved with item 5567, past the row's first parting (865): in
+    // ours slot 2 drops its grudge on the person on 6,016.
     &[
         ("patrol", &[("a patrol given", 35)]),
-        ("form", &[("formed, the patrol kept", 34), ("formed", 1)]),
+        ("form", &[("formed, the patrol kept", 35)]),
         ("halt", &[("every order dropped", 35)]),
-        ("attack_ground", &[("the ground arm", 21)]),
+        (
+            "attack_ground",
+            &[("the ground arm", 15), ("nobody ordered", 6)],
+        ),
         ("alarm", &[("the bell", 5), ("the all-clear", 2)]),
         ("recall", &[("the rally cleared", 7)]),
         ("trade", &[("a route given", 1)]),
@@ -316,19 +322,37 @@ pub(crate) const FORTY_SECOND_ARMS: [Arms; 8] = [
         ("ping", &[("an ally's army sent", 36)]),
         ("eject_all", &[("the garrison sent out", 7)]),
         ("scramble", &[("a plane sent", 3)]),
-        ("stop_spell", &[("a cast stopped", 38)]),
-        ("siege_attack", &[("the siege attacks, the rest guards", 8)]),
+        (
+            "stop_spell",
+            &[("a cast stopped", 22), ("no cast stopped", 16)],
+        ),
+        (
+            "siege_attack",
+            &[
+                ("the siege attacks, the rest guards", 6),
+                ("the whole group attacks", 2),
+            ],
+        ),
         (
             "move_to at the head",
             &[
-                ("a gather lost", 38),
-                ("a craft lost", 38),
-                ("a garrison lost", 36),
-                ("a follow lost", 17),
+                ("a gather lost", 22),
+                ("a craft lost", 22),
+                ("a garrison lost", 26),
+                ("a follow lost", 11),
+                ("nobody ordered", 19),
+                ("nothing to copy", 25),
+                ("the copy lost", 4),
             ],
         ),
-        ("follow at the head", &[("the copy lost", 18)]),
-        ("guard at the head", &[("the copy behind it", 34)]),
+        (
+            "follow at the head",
+            &[("the copy lost", 13), ("nobody ordered", 5)],
+        ),
+        (
+            "guard at the head",
+            &[("the copy behind it", 31), ("nobody ordered", 3)],
+        ),
     ],
     // row 2050
     &[
@@ -593,7 +617,7 @@ pub(crate) const FORTY_SECOND_MLRS: [&[i32]; 8] = [
 #[cfg(test)]
 const FORTY_SECOND_SKIPS: [&[(&str, usize)]; 8] = [
     &[],                                                           // row 2048
-    &[],                                                           // row 2049
+    &[("move_to at the head", 10), ("follow at the head", 1)],     // row 2049
     &[],                                                           // row 2050
     &[],                                                           // row 2051
     &[("cheat_increase_buckets", 38), ("cheat_zero_buckets", 9)],  // row 2052
