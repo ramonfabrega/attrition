@@ -10,6 +10,7 @@ import io
 import os
 import re
 import shlex
+import struct
 import subprocess
 import sys
 import tempfile
@@ -250,6 +251,7 @@ def write_tree(tree):
                       (book.LEDGER_PY, (book.ROOT / book.LEDGER_PY).read_text()),
                       ('docs/DECISIONS.md', DECISIONS),
                       ('docs/RUNS.md', RUNS),
+                      (book.BLIND_RS, (book.ROOT / book.BLIND_RS).read_text()),
                       (book.HELD_OUT_RS, batteries(0)),
                       ('tools/gamelog/captures.txt', CAPTURES)):
         (tree / rel).parent.mkdir(parents=True, exist_ok=True)
@@ -1337,6 +1339,106 @@ class AClosedBatteryLeavesTheKeptList(unittest.TestCase):
         self.assertEqual(len(said), 1, said)
         self.assertIn('THIRTY_NINTH', said[0])
         self.assertEqual(book.kept_closed(book.Tree(rev='101ac20f4')), [])
+
+
+class TheBlindList(unittest.TestCase):
+    """Gate-5661's red, eleven minutes in: item 5669, minted by the booking,
+    cited a menu's handler no trace enters, and `blind::NEVER` did not list it."""
+
+    tearDown, run_book = Bounds.tearDown, Bounds.run_book
+    git_at = '016f67a8b'  # the mend
+
+    def setUp(self):
+        Bounds.setUp(self)
+        self.logs = Path(self.dir.name) / 'logs'
+        self.logs.mkdir()
+        os.environ['RON_GAMELOG_DIR'] = str(self.logs)
+        TrancheOf1221.export(self, 'Unit::seen', 'Unit::unseen', 'Unit::listed')
+        self.seen, self.unseen, self.listed = 'Unit::seen@00401000', 'Unit::unseen@00401001', 'Unit::listed@00401002'
+        self.blind(0x401002)
+        self.trace('a.log', (2, 0), base=0x1000000)
+        self.trace('b.log', (0, 0x1001000), base=0x1000000)
+        self.doc = self.tree / 'docs' / 'UNITS.md'
+        self.doc.write_text(f'`{self.listed}`\n')
+
+    def blind(self, *never):
+        src = (book.ROOT / book.BLIND_RS).read_text()
+        for name, value in (('TRACES: &[&str]', '"a.log", // the first\n "b.log"'),
+                            ('NEVER: &[u32]', ', '.join(f'{a:#x}' for a in never))):
+            head = src.index(f'const {name} = &[')
+            src = src[:head] + f'const {name} = &[{value}];' + src[src.index('\n];', head) + 3:]
+        (self.tree / book.BLIND_RS).write_text(src)
+
+    def trace(self, name, *records, base=0x400000):
+        rows = [(0x544E4F52, 2, base, 0, 0, 3, 0, 0), *((*r, *[0] * (8 - len(r))) for r in records)]
+        (self.logs / name).write_bytes(b''.join(struct.pack('<8I', *r) for r in rows) + b'cut')
+
+    def mint(self, *cites):
+        self.queue.write_text(self.base)
+        self.new.write_text('4728. **Row 133** (a rules item). It reads ' + ' and '.join(f'`{c}`' for c in cites) + '.\n')
+        return self.run_book('4723', '--with', str(self.new))
+
+    def test_a_minted_citation_no_trace_enters_is_refused_before_the_booking(self):
+        code, err = self.mint(self.seen, self.unseen)
+        self.assertEqual(code, 2, err)
+        self.assertIn('`Unit::unseen` at 00401001 is cited (QUEUE.md) and no trace in TRACES enters it', err)
+        self.assertIn('NEVER', err)
+        self.assertNotIn('Unit::seen`', err)
+        self.assertEqual(self.queue.read_text(), self.base)
+
+    def test_an_entered_a_listed_or_an_unknown_address_books(self):
+        code, err = self.mint(self.seen, self.listed, 'Unit::seen@00499999')
+        self.assertEqual(code, 0, err)
+
+    def test_a_citation_that_leaves_with_its_item_or_a_row_now_entered_is_refused(self):
+        self.doc.unlink()
+        code, err = self.mint(self.seen)
+        self.assertEqual(code, 2, err)
+        self.assertIn('`Unit::listed` at 00401002 is no longer cited', err)
+        self.blind(0x401000)
+        code, err = self.mint(self.seen, self.listed)
+        self.assertIn('`Unit::seen` at 00401000 is now entered', err)
+
+    def test_a_hooked_function_is_entered_by_its_record_and_a_territory_report_cites_nothing(self):
+        index = Path(os.environ['HOME']) / 'ghidra-projects' / 'decomp' / 'INDEX.tsv'
+        index.write_text(index.read_text() + '00591ef0\tGame::do_frame\tx.c\n')
+        audit = self.tree / 'docs' / 'audit'
+        audit.mkdir()
+        (audit / '2026-10-01-territory-units.md').write_text(f'`{self.unseen}`\n')
+        code, err = self.mint(self.seen, 'Game::do_frame@00591ef0')
+        self.assertEqual(code, 0, err)
+
+    def test_a_machine_without_a_trace_or_with_a_cold_one_says_it_skipped(self):
+        (self.logs / 'b.log').unlink()
+        code, err = self.mint(self.unseen)
+        self.assertEqual(code, 0, err)
+        self.assertIn('the blind list is not checked', err)
+
+    def test_the_grammar_is_the_rust_s_own_case(self):
+        body, _ = book.rust_fn(book.Tree(), book.BLIND_RS, 'a_citation_is_a_name_an_at_and_an_address')
+        text = book.unescape(re.search(r'let text = "((?:\\.|[^"\\])*)"', body, re.S).group(1))
+        want = [int(a.replace('_', ''), 16) for a in re.findall(r'0x([0-9a-f_]+)', body[body.index('vec!['):])]
+        self.assertEqual(len(want), 4)
+        self.assertEqual(book.cited(text), want)
+
+    def test_a_guard_that_changed_its_rule_refuses(self):
+        path = self.tree / book.BLIND_RS
+        path.write_text(path.read_text().replace('rel.contains("-territory-")', 'rel.contains("-land-")'))
+        code, err = self.mint(self.seen)
+        self.assertEqual(code, 2, err)
+        self.assertIn('citations', err)
+
+    @unittest.skipUnless(git_has('016f67a8b'), 'the history is not in this clone')
+    def test_item_5669_s_booking_is_refused_and_its_mend_is_not(self):
+        os.environ['HOME'] = REAL_HOME
+        del os.environ['RON_GAMELOG_DIR']
+        for rev, moved in (('016f67a8b^', True), ('016f67a8b', False)):
+            tree = book.Tree(rev=rev)
+            said = book.blind_refusals(tree.read('docs/QUEUE.md'), tree)
+            if tree.notes:
+                self.skipTest(tree.notes[0])
+            self.assertEqual(len(said), moved, said)
+            self.assertEqual(any('`MainMenuBase::on_key_click` at 0059a670 is cited (QUEUE.md)' in s for s in said), moved)
 
 
 if __name__ == '__main__':
