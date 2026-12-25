@@ -33,6 +33,22 @@ each of the leader's own calls run on the packet (`get_team_score`, `get_team`,
 face are a library's, which no packet holds: a character is 8 px wide and a
 line 16 high here, and the window 500 by 884.
 
+    uv run tools/recomp/score_list.py --rules <install> <out.tsv> <frame-snapshot.bin>...
+
+Item 5648's (§149): each packet once a case of `cases`, the lobby's `victory`
+or a leader's land or end poked, under the run's name and the case's,
+`run2886:victory 8`. Its `leader` rows carry four columns more,
+
+    territory  team_terr  economic  team_economic
+
+and its lines a row more,
+
+    run  strike  x  y  x2  y2       the surface's own line, at 0x7ecae9
+
+and behind them the same case's diplomacy page, `stat_mode` 7,
+
+    run  diplomacy  text  x  y  length  string
+
 A reading instrument: nothing here is a source, and no packet enters the repository.
 """
 import multiprocessing
@@ -53,6 +69,10 @@ column.SYMBOLS["?worldc@GameAccessConst@@2ABVWorld@@B"] = "world"
 symbols = column.symbols
 LEADER, RESEARCHING = 0x6EEC, 0x6DB510
 
+TERRITORY, TEAM_TERR, RESULT = 0x9D8, 0x6D62E0, 0x7DC
+ECONOMIC, TEAM_ECONOMIC = 0x6D6490, 0x6D6400
+STRIKE_RETURN = 0x7ECAEC  # behind the struck line's call of the surface
+
 RETURNED = "stopped: the frame returned"
 STAT_WIN = 0xE8F270  # `stat_win`, off `StatWin::init`'s `main_rect` (`+0x4a0`, 0xe8f710)
 ON_REDRAW = 0x7F0E70
@@ -63,8 +83,8 @@ RET = {WIDTH: b"\x8b\x44\x24\x08\xc1\xe0\x03\xc2\x08\x00".ljust(32, b"\x90") + b
        RAW: b"\xc2\x10\x00", CENT: b"\xc2\x14\x00", ART: b"\xc2\x14\x00", VISIBLE: b"\xb8\x01\x00\x00\x00\xc3"}
 
 
-def rows(rig):
-    """`(stop, [row])`: `on_redraw` run once at `stat_mode` 0."""
+def rows(rig, mode=0):
+    """`(stop, [row])`: `on_redraw` run once at `stat_mode` 0, or another."""
     from unicorn import UC_HOOK_CODE, UC_HOOK_MEM_READ_UNMAPPED
     from unicorn.x86_const import UC_X86_REG_ECX, UC_X86_REG_ESP
     uc, out = rig.uc, []
@@ -88,6 +108,8 @@ def rows(rig):
             rig.spot = uc.reg_read(UC_X86_REG_ECX)
             who, kind, x, y, w, h = a[:6]
             out.append(("spot", who, kind, x, y, x + w, y + h))
+        elif at == HEIGHT and u32(esp) == STRIKE_RETURN:
+            out.append(("strike", *a[:4]))
         elif at == ART:
             out.append(("art", f"{u32(esp):08x}", *struct.unpack("<ff", uc.mem_read(esp + 8, 8)), f"{a[3] & 0xFFFFFFFF:08x}"))
 
@@ -102,25 +124,72 @@ def rows(rig):
         return True
 
     pages = []
-    hooks = [uc.hook_add(UC_HOOK_MEM_READ_UNMAPPED, table)] + [uc.hook_add(UC_HOOK_CODE, seen, begin=a, end=a) for a in (RAW, CENT, SPOT, ART)]
+    hooks = [uc.hook_add(UC_HOOK_MEM_READ_UNMAPPED, table)] + [uc.hook_add(UC_HOOK_CODE, seen, begin=a, end=a) for a in (RAW, CENT, SPOT, ART, HEIGHT)]
     prefs = rig.s.mem.u32(PREFS)
-    pokes = list(RET.items()) + [(PREFS, struct.pack("<I", prefs | 4)), (STAT_MODE, struct.pack("<I", 0))]
+    pokes = list(RET.items()) + [(PREFS, struct.pack("<I", prefs | 4)), (STAT_MODE, struct.pack("<I", mode))] + rig.poked
     stop, _ = rig.run(ON_REDRAW, STAT_WIN, [], pokes, (STAT_WIN, 4))
     for h in hooks:
         uc.hook_del(h)
     return stop, out
 
 
+def cases(rig):
+    """`(name, pokes)` a case: the lobby's `victory`, the leaders' own land
+    under Territory, and a leader's end. `mates` are the first two seated
+    leaders of one team, or the first two."""
+    s, mem = rig.s, rig.s.mem
+    options, leaders = s.game + 0xC + 0x18, mem.u32(rig.leaders)
+    at = lambda w: leaders + w * LEADER  # noqa: E731
+    word = lambda v: struct.pack("<I", v & 0xFFFFFFFF)  # noqa: E731
+    seated = [w for w in range(8) if mem.u32(at(w)) & 1]
+    ally = lambda a, b: mem.u32(at(a) + 0x74 + 4 * b) == 2 == mem.u32(at(b) + 0x74 + 4 * a)  # noqa: E731
+    mates = next(((a, b) for a in seated for b in seated if a < b and ally(a, b)), seated[:2])
+    victory = lambda v: (options + 0x14, bytes([v]))  # noqa: E731
+    style = lambda v: (options, bytes([v]))  # noqa: E731
+    beaten = lambda w, r: [(at(w), word(mem.u32(at(w)) & ~2 | 0x40)), (at(w) + RESULT, word(r))]  # noqa: E731
+    for v in (0, 1, 6, 7, 8, 9):
+        yield f"victory {v}", [victory(v)]
+        yield f"victory {v} lettered", [style(0), victory(v)]
+    land = mem.u32(mem.u32(rig.world) + 0x78) // 4
+    for a, b in ((0, 1), (1, 0)):
+        yield f"victory 7, land {a} {b}", [victory(7), (at(mates[0]) + TERRITORY, word(land + a)), (at(mates[1]) + TERRITORY, word(land + b))]
+    for r in (0, 1, 5, 6, 7, 8, 9):
+        yield f"beaten {r}", [style(0), *beaten(seated[1], r)]
+    for v in (8, 9):
+        yield f"victory {v}, beaten 6", [style(0), victory(v), *beaten(seated[1], 6)]
+    yield "resigned, no letters", [style(1), *beaten(seated[1], 6)]
+    yield "all beaten", [style(0), *(p for w in seated for p in beaten(w, 9))]
+
+
+class Poked:
+    """The packet's memory with a case's pokes over it."""
+
+    def __init__(self, snap, poked):
+        self.snap, self.poked = snap, poked
+
+    def read(self, a, n):
+        out = bytearray(self.snap.read(a, n))
+        for at, v in self.poked:
+            for k, b in enumerate(v):
+                if a <= at + k < a + n:
+                    out[at + k - a] = b
+        return bytes(out)
+
+    def u32(self, a):
+        return struct.unpack("<I", self.read(a, 4))[0]
+
+
 def inputs(rig):
     """The `game` row and a `leader` row a seated leader."""
     from unicorn.x86_const import UC_X86_REG_EAX
-    s, mem = rig.s, rig.s.mem
+    s, poked = rig.s, getattr(rig, "poked", [])
+    mem = Poked(s.snap, poked)
     options = s.game + 0xC + 0x18
-    byte = lambda a: s.snap.read(a, 1)[0]  # noqa: E731
+    byte = lambda a: mem.read(a, 1)[0]  # noqa: E731
     world = mem.u32(rig.world)
 
     def call(entry, this, *args):
-        stop, _ = rig.run(entry, this, args, [], (STAT_WIN, 4))
+        stop, _ = rig.run(entry, this, args, poked, (STAT_WIN, 4))
         if stop != RETURNED:
             raise ValueError(f"{entry:08x}: {stop}")
         v = rig.uc.reg_read(UC_X86_REG_EAX)
@@ -144,12 +213,13 @@ def inputs(rig):
         if not flags & 1:
             continue
         ages = mem.u32(mem.u32(p + 0x6EB8) + 0xDC) ^ 0x62766
-        terr = call(0x6D62E0, p)
+        terr = call(TEAM_TERR, p)
+        more = (mem.u32(p + TERRITORY), terr, call(ECONOMIC, p), call(TEAM_ECONOMIC, p)) if poked else ()
         yield ("leader", who, flags, struct.unpack("<i", s.snap.read(p + 0x18, 4))[0], call(0x6D6520, p), call(0x6EC040, p),
                terr * 100 // total if total else 0, call(0x6EBB10, p), ages, call(RESEARCHING, p, 0x220 + ages, -1, 0, 0, 0) if ages < 7 else 0,
                mem.u32(p + 0x7DC), byte(p + 0x6928), mem.u32(p + 0x692C + seat * 0x5C), mem.u32(leaders + seat * LEADER + 0x94 + who * 4) & 1,
                "/".join(str(mem.u32(mem.u32(p + 0x6EB8) + a) ^ 0x63187) for a in range(0xE8, 0xF8, 4)), named(who),
-               ",".join(f"{mem.u32(p + 0x74 + 4 * k)}{mem.u32(leaders + k * LEADER + 0x74 + 4 * who)}" for k in range(8)))
+               ",".join(f"{mem.u32(p + 0x74 + 4 * k)}{mem.u32(leaders + k * LEADER + 0x74 + 4 * who)}" for k in range(8)), *more)
 
 
 def held(rig):
@@ -167,23 +237,34 @@ def held(rig):
 
 
 def packet(job):
-    install, path = job
-    run = path.split("/")[-3]
+    """`[(run, stop, rows)]`: the packet as it stands, or once a case."""
+    install, path, poked = job
+    run, got = path.split("/")[-3], []
     try:
         rig = Rig(Seat(install, path, 0))
         rig.leaders, rig.world = (symbols(install)[k] for k in ("leaders", "world"))
-        stop, out = rows(rig)
-        return run, stop, list(inputs(rig)) + out + list(held(rig))
+        for name, rig.poked in cases(rig) if poked else [("", [])]:
+            stop, out = rows(rig)
+            if poked:
+                other, page = rows(rig, 7)
+                out += [("diplomacy", *r) for r in page if r[0] == "text"]
+                got.append((f"{run}:{name}", stop if other == RETURNED else other, list(inputs(rig)) + out))
+            else:
+                out = [r for r in out if r[0] != "strike"]
+                got.append((run, stop, list(inputs(rig)) + out + list(held(rig))))
     except (KeyError, ValueError, struct.error) as e:
-        return run, f"not read: {e}", []
+        got.append((run, f"not read: {e}", []))
+    return got
 
 
 def main(argv):
+    poked = argv[:1] == ["--rules"]
+    argv = argv[poked:]
     if len(argv) < 3:
         sys.exit(__doc__)
     bad = 0
     with open(argv[1], "w") as f, fanout(4, label="score_list", memory_mib_each=3072) as width, multiprocessing.Pool(width) as pool:
-        for run, stop, out in pool.imap(packet, [(argv[0], p) for p in argv[2:]]):
+        for run, stop, out in (r for got in pool.imap(packet, [(argv[0], p, poked) for p in argv[2:]]) for r in got):
             if stop != RETURNED:
                 bad += 1
                 print(f"{run}: {stop}")

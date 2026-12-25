@@ -957,7 +957,7 @@ group and command `0x16`: `gather_point(x, y, action 0, add_to_end)`. A plain pr
 - one of a chain of type abilities.
 
 **What the layer does.**
-- `View::takes_gather_point` reads the training arm alone. It uses `BuildingScene::trains`, a read the scene door
+- `View::takes_gather_point` read the training arm alone, and reads the whole count since item 5647 (§148.2). It uses `BuildingScene::trains`, a read the scene door
   gained (`crates/sim/src/observe.rs`, `cities::build::is_training_building`); nothing the simulation computes
   changes.
 - `View::names_object` stands in for the two looks: any seen object of any slot within `PICK_RADIUS`.
@@ -1013,7 +1013,7 @@ after it walks to it, with every effect equal on both sides.
 - `COUNT_GATHER_POINT`'s arms.
 
 **Ours, not the original's:**
-- `takes_gather_point` reads the training arm alone;
+- ~~`takes_gather_point` reads the training arm alone~~ (the whole count, §148.2);
 - `names_object` is the nearest-anchor look, not `find_target`'s.
 
 **Not established:**
@@ -1668,7 +1668,7 @@ clearing of the rally point and the points' order are all inside that.
 **Ours, not the original's:**
 - the row's place, size and labels; the city panel's interface is not read;
 - the profile's preference bit is taken as set;
-- `COUNT_GATHER_POINT` is read by its training arm alone, as §11.2;
+- ~~`COUNT_GATHER_POINT` is read by its training arm alone, as §11.2~~ (the city's gather button still is; §148.2);
 - `Group::can_activate` is not read; the layer asks only that every member be a building of the scene;
 - the buttons are no key's event.
 
@@ -14285,8 +14285,8 @@ The reads of `.seen` in `crates/client/src/input.rs`, by line at `b31b9050a`:
 
 - **The Spy's arm on an unseen object**: its runs fault past the search, on seen objects too. Read: no `is_seen` in it.
 - A craft's pick and the cursor, above; the picks' gather point (`picked_spot` :1241), which the right press's stands for.
-- **A city that attacks gives `attack` on the right press**, seen or not under the reveal (`run1164-seat0.tsv`); ours' building
-  arm mints the gather point alone (parked 5578a).
+- ~~**A city that attacks gives `attack` on the right press**, seen or not under the reveal (`run1164-seat0.tsv`); ours' building
+  arm mints the gather point alone (parked 5578a).~~ Built, with a Tower's and a Fort's (item 5647, §148).
 - Caps Lock, the item's other row: it waits on the matrix under the toggle and is not touched here.
 
 ## 133. The pointer under a revealed map, built (item 5581, §132's rule)
@@ -14334,7 +14334,7 @@ the test asserts it is the only one.
 - **The gather cell's pick** (`Options::picked_spot@00721c40` :1241) takes the same argument; the right press's run stands
   for it.
 - The Spy's arm on an unseen object: §132.4's reading, no `is_seen` in it. Under the reveal ours' spy arms now take one.
-- `press_select` (F05), a city that attacks (5578a) and Caps Lock are as they were.
+- `press_select` (F05), ~~a city that attacks (5578a)~~ (§148) and Caps Lock are as they were.
 
 ## 134. The minimap under a pick (item 5585, ledger A-19)
 
@@ -14463,12 +14463,12 @@ gradient's width and every rectangle is equal
 
 A line a seated leader, 16 px high, the last 3 px over the window's bottom. The window is the military page's: 500 wide
 at the right edge, down to the screen's height less 196. **The order**, most first: the team's score times 8 plus the
-team, then the leader's own score; under `victory` 7 the team's land and the leader's. The columns stand from x 497
+team, then the leader's own score; under `victory` 7 the team's land and the leader's, in cells, and under 8 the income (§149). The columns stand from x 497
 leftward, each as wide as its widest string and 5 px from the next, and a column nobody fills takes nothing.
 
 | the column | what it says | when |
 | --- | --- | --- |
-| the relations | a letter a leader still in, `*` itself, `A` allied both ways, `P` neither at war, `W` | `team_style` 0, 7, 8 or 11 |
+| the relations | a letter a leader still in, or who resigned or was cut off (§149), `*` itself, `A` allied both ways, `P` neither at war, `W` | `team_style` 0, 7, 8 or 11, but under `victory` 8 and 9 |
 | the team's score, `/` | the mean of the team's | a game with teams (`semaphore[0] & 0x80`) |
 | the score | `score` | but under `victory` 8 and 9 |
 | the land | the team's share in whole hundredths, `%` | `victory` 0, 1 or 7 |
@@ -14516,7 +14516,7 @@ lanes' profile does.
   and at the line's top (`Buffer::write_raw_l@0050e470`).
 - The names are the lobby's rule (§117.6): a game loaded or played back shows the rule's, not the file's, and a person
   is `Player`.
-- `victory` 8's column and order, and 9's empty one: no packet, not built.
+- ~~`victory` 8's column and order, and 9's empty one: no packet, not built.~~ Built (§149).
 - The technologies' column is built and held to the packets, and no game of ours asks it: a playback in ours is item
   5524's.
 - The snail beside a slow player and the hidden columns of a game under `info.flags & 0x80` are a network game's.
@@ -15472,19 +15472,97 @@ armed with the left already down goes out at its release; ours gave an attack-mo
   stands (read). A ping that never opened a line of its own reads the last one's count in the original; ours sends a `ping`.
 - **A box after Escape under both buttons** starts at the ping's press in the original and at the right press in ours.
 
-## 148. Reserved for the next item on the client track
+## 148. The right press of buildings that attack (item 5647)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+*Item 5647, 2026-12-25. Run on the original: `tools/recomp/right_press.py` from slot 1's seat on run1164's packet (frame 4528),
+twelve tables, 822 rows (`~/ron-data/right-press/run1164-seat1-buildings-*.tsv`), beside item 5578's city. Ours is pressed through
+the window and each package held to the run's, red first.*
 
-## 149. Reserved for the next item on the client track
+### 148.1 The rule
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+`Console::execute_at_cursor@007c6630` looks for `find_target(SEARCH_NON_ALLIED, 3)` (:2916), a unit and then a building, and with
+one found and `COUNT_ATTACK` not 0 (:3284 to :3323) answers by the relation. Nothing in the arm asks `is_seen`.
+
+| the selection | an enemy's | at peace, either way | an ally's |
+|---|---|---|---|
+| a city, a Bunker, a Redoubt, a Barracks with a Bunker, a University with a Bunker | **`attack(o, who, 0, queue)`** | **no order**, `tell_no_war` | `gather_point`: `action` 0 on a unit, 1 on a building |
+| a Barracks, a Senate | `gather_point`: 0 on a unit, 2 on a building | 0, 1 (the Senate not run) | the same as at the left |
+| **a Missile Silo with a Bunker** | **`gather_point`**: 0, 2 | 0, 1 | 0, 1 |
+| a Farm, a University, a Missile Silo, a Woodcutter's camp | nothing | nothing (a Farm's alone run) | nothing |
+| an Airbase, a Bunker beside it or not | `flight`, or `launch_patrol` with nothing found | no order, `tell_no_war` (with the Bunker; alone not run) | `flight` |
+
+- **The queue** is the dispatch's (§33.1): 2 plain, with ctrl and with alt, 1 with shift, 0 with shift and alt. **Ctrl is no
+  attack-move for buildings**; the gather point beside it takes `add_to_end` 1 with ctrl or shift, as before.
+- **What the fog hides and the reveal names is attacked too**, where a unit's selection moves (§132). Under the fog the search
+  finds nothing, and the press is the ground's gather point.
+- **A silo turns the attack off**: `COUNT_TYPE 0x208` enters the air's arms, and they search again over the allies (:3214), so
+  no enemy is left for the attack arm. The ledger's row did not have this.
+
+### 148.2 What was built
+
+`Event::RightPress`'s building arm asks `View::building_attacks` (the type's `attack`) and `View::no_ally` ahead of the gather
+point, unless the selection holds an Airbase or a silo. **`View::takes_gather_point` is the whole `COUNT_GATHER_POINT`** now: a
+Tower alone took no point at all, and a University and a silo took one. A finished building with a garrison limit, or that
+trains, or a Senate, Terracotta Army or Kremlin; never a University, nor a silo.
+
+**The count: 88 of 160 cells wrong as found, 0 now** (`driven::press::building_attack`): 80 selections and states, on a unit and on
+a building. 68 are the attack arm's, 20 the gather point's own count: a Tower's 8, a Senate's, a University's and a silo's 4 each.
+
+### 148.3 The order does nothing yet
+
+**Ours' simulation drops it.** `Group::action_attack@00712490` marks each building of a building group (`build_masks | 4`, `+0x7c`
+the target, `+0x81` its slot); `rondata::input::group_attack` lists units alone, and `SimAttack::building_group` answers no.
+`driven::effects` holds a city's `attack` among the cases dropped, so the port of the mark turns it red. Parked 5647a.
+
+### 148.4 What is not established
+
+- **The cursor over an enemy with such a selection**: the same arm sets `0xe` in range and `0x1b` out of it (:3357 and :3363, one
+  reading); ours shows the plain pointer for any buildings. Parked 5647b.
+- **An Airbase's right press**: run above, and ours gives a gather point. Parked 5647c.
+- **An unfinished building**: `COUNT_GATHER_POINT` asks `is_active` first and `COUNT_ATTACK` does not. Read, not run.
+- The Terracotta Army and the Kremlin: read in the count, on no packet run.
+- `tell_no_war`'s line and the ping are not shown, as for units (§128.5).
+
+## 149. The score list under Territory, an Economic game and a Tech Race, and a leader who left (item 5648, ledger A-20)
+
+`frame/score.rs` and `frame/pages.rs`, off `StatWin::setup_normal_entries@007ecc40`, `draw_normal_stats@007ebd20` and
+`on_redraw@007f0e70`. No packet holds these rules, so **the original's `on_redraw` was run on three packets with the
+lobby's `victory`, a leader's land or a leader's end poked**, 25 cases a packet (`tools/recomp/score_list.py --rules`,
+7 s): run2886, run1800, a game with teams, and run1822, five leaders. Every string, letter, gradient, rectangle and struck
+line is equal, and the diplomacy page's letters (`the_page_is_the_original_s_under_every_rule`): 150 comparisons, 46
+parted as found, 0 now.
+
+### 149.1 What `victory` changes
+
+| `victory` | the order, most first | the numbers | the letters and the strike |
+| --- | --- | --- | --- |
+| 7, Territory | `get_team_terr` × 8 + the team, then `territory`, both in cells | the score, and the land | as §136 |
+| 8, an Economic game | the team **×** `get_team_economic` × 8, then `get_economic` | the income, `+137`; `+14 / +12` in a game with teams | none |
+| 9, a Tech Race | the score's, as §136 | none | none |
+
+- **Under 8 the team is a factor and not an addend** (`0x7ecdb0`, an `imul`), so team 0's leaders stand under every
+  other's, whatever they earn, and by their own income among themselves. It reads as a slip, and it is what the game
+  shows.
+- Under 8 and 9 the arm that sets a line's flags is not entered (:353), so no line has a letter, whatever the team
+  style, every line has the gradient, and a beaten leader's is not struck through.
+- The 9 px over a team's first line ask the game for teams and not the line for a score: they stand under 8 and 9.
+- The `+` is the sign ahead of each number, and its width is the column's own beside the widest number's.
+
+### 149.2 A leader who left
+
+**A letter stands for a leader in play, or whose `defeat_type` (`+0x7dc`) is 6 or 7**, a resignation or a lost
+connection (`draw_normal_stats` :197; the diplomacy page's loop, `on_redraw` :132). Under 0, 1, 5, 8 and 9 it goes. Each
+line's rectangle is 8 px wider in the tool's face, one letter in ours. The kind is the simulation's own
+(`EndGame::defeat_type`, `docs/LEADERS.md` §10.2): nothing was added.
+
+`driven::grid::the_score_list_asks_how_a_leader_left_and_the_raw_land` holds the three off our own game, stood on
+run2886.
+
+### 149.3 What is not established
+
+- No take shows one of these pages: the picture is the run's, and no photograph's.
+- A person resigning under a running capital clock is type 1, whose letter goes; run by a poke of the word alone.
+- The order and the hidden numbers of a network game under `info.flags & 0x80` (:117, :353) are not built, as §136.5.
 
 ## 150. Reserved for the next item on the client track
 
