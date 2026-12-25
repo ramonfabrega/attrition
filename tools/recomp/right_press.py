@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """right_press.py — the order the original's right press and picks give on what the seat has not seen, on a packet.
 
-    uv run tools/recomp/right_press.py <install> <frame-snapshot.bin> <out.tsv> --who N --case NAME:B:ID[,ID...] [--case ...] [--modes 0,1,3] [--keep K] [--hide] [--keys a] [--diplo MINE,THEIRS] [--whole] [--quiet] [--cursor] [--empty O] [--answer VA:N] [--only O,...] [--own]
+    uv run tools/recomp/right_press.py <install> <frame-snapshot.bin> <out.tsv> --who N --case NAME:B:ID[,ID...] [--case ...] [--modes 0,1,3] [--keep K] [--hide] [--keys a] [--diplo MINE,THEIRS] [--whole] [--quiet] [--cursor] [--empty O] [--answer VA:N] [--only O,...] [--own] [--of W]
 
 Item 5578's oracle (`docs/CLIENT_INPUT.md` §132). `Console::right_click@007c4e70`
 runs `Console::execute_at_cursor@007c6630(0, 0)`; `Options::picked_spot@00721c40`
@@ -39,7 +39,8 @@ given, comma-separated. `--empty O` pokes the seat's building `O` to hold nobody
 (`inside_down`, `+0x28`, -1); it may be given more than once. `--answer VA:N` makes each call of the function at
 `VA` answer `N`, written over `eax` where it returns; the calls are counted. `--only` looks at the
 other slots' objects of those numbers alone, which is what a seat facing a long roster wants, and `--own`
-looks at the seat's own objects instead. Rows:
+looks at the seat's own objects instead. `--of W` makes the cases slot W's objects,
+selected by the seat. Rows:
 
     frame  who  case  mode  target  type  seen  pixel  sight  found  size  data  stop
 
@@ -178,7 +179,7 @@ def main(argv):
             if kept[k] <= keep:
                 targets.append((w, o, ttype, x, y, px, at, seen))
     print(f"proved, by (building, seen): {kept}; {unproved} object(s) no pixel names")
-    rows, bad = [], 0
+    rows, bad, of = [], 0, int((opts("--of") or [who])[0])
     for case in opts("--case"):
         name, b, ids = case.split(":")
         ids = [int(i) for i in ids.split(",")]
@@ -187,7 +188,7 @@ def main(argv):
             for w, o, ttype, x, y, px, py, seen in targets:
                 for g in SIGHTS:
                     pokes = sight(s, who, g) + hide + box(px, py) + [
-                        (group + 0xC, struct.pack("<I", len(ids))), (group + 0x49, bytes([int(b), who])),
+                        (group + 0xC, struct.pack("<I", len(ids))), (group + 0x49, bytes([int(b), of])),
                         (group + 0x8CC, b"".join(struct.pack("<h", m) for m in ids)),
                         (s.console + DRAG_X2, struct.pack("<ii", x, y)),
                         (s.console + DRAG_FORM, struct.pack("<ii", 0, 50)), (s.package + 0x10, struct.pack("<h", 0))]
