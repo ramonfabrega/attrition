@@ -340,8 +340,15 @@
 /// ours is over on each tick by the wonder (type 1): row 2034 (run2931) on
 /// 11189, slots 3 to 5 the winners; row 2038 (run2935) on 13336 and row 2039
 /// (run2936) on 11040, slots 6 and 7. Row 2038 is whole to its close.
+/// The pass of 2026-12-24, evening, the forty-first as found (runs 2954 to
+/// 2961; `docs/RECGAME.md` §248.6): (171, 171) -> (172, 175). The original
+/// closes four of the eight, and ours ends one with it: row 2047 (run2961)
+/// on 6891, whole to its close. **Three are off their tick**, each parted
+/// long before: row 2040 (run2954) is over on 12336 where the original's
+/// close asks 12335, row 2041 (run2955) on no state to 16125 for 16061, and
+/// row 2043 (run2957) on 12142 for 15067.
 #[cfg(test)]
-pub(crate) const GAME_END: (usize, usize) = (171, 171);
+pub(crate) const GAME_END: (usize, usize) = (172, 175);
 
 /// How ours ends each closed row, run for run: `(run, won, defeated,
 /// victory_type, defeat_type)`, the two slot masks and the types of the
@@ -538,6 +545,12 @@ pub(crate) const ENDS: &[(usize, u8, u8, i32, i32)] = &[
     (2931, 56, 199, 1, 5),
     (2935, 192, 63, 1, 5),
     (2936, 192, 63, 1, 5),
+    // The pass of 2026-12-24, evening: the forty-first as found. All but
+    // the last are off the original's tick.
+    (2954, 192, 63, 1, 5),
+    (2955, 0, 0, -1, -1),
+    (2957, 192, 63, 1, 5),
+    (2961, 31, 224, 1, 5),
 ];
 
 #[cfg(test)]
