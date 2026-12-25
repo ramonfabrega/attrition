@@ -2,11 +2,14 @@
 from pathlib import Path
 import tempfile
 import time
+import traceback
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 import json
 import os
+import signal
+import struct
 import subprocess
 import sys
 import unattended_capture as runner
@@ -817,17 +820,27 @@ class RunnerTest(unittest.TestCase):
         """A `Popen` that starts the next of `takes` — `('fault', None)` a
         fault that waits in winedbg, `('fault', 41)` one that exits,
         `('silent', None)` a stall, `('exit', 0)` a game that wrote a
-        gamelog — writing that take's `wine.log` as it launches."""
+        gamelog, `('play', [1, 2])` one whose trace writes those frames, one
+        a poll, and then nothing — writing that take's `wine.log` as it launches."""
         test=self
         pending=list(takes)
         class Game:
             pid=0
+            returncode=-9
             def __init__(self,kind,code):
                 self.kind,self.code,self.killed=kind,code,False
+                self.frames=[]
+                if kind=='play':
+                    self.frames,self.code=list(code),None
+                    (output/'gamelog.txt').write_text('FRAME 0\n')
+                    (output/'rontrace.log').write_bytes(bytes(32))
                 (output/'wine.log').write_text(test.RUN1419_FAULT if kind=='fault' else test.CLEAN)
                 if kind=='exit':(output/'gamelog.txt').write_text('FRAME 0\n')
             def wait(self,timeout=None):
                 if self.killed:return -9
+                if self.frames:
+                    f=self.frames.pop(0)
+                    with (output/'rontrace.log').open('ab') as t:t.write(struct.pack('<8I',2,f,0,0,0,0,0,f))
                 if self.code is None:raise subprocess.TimeoutExpired('game',timeout)
                 return self.code
             def poll(self):return None if self.code is None and not self.killed else self.code
@@ -838,10 +851,10 @@ class RunnerTest(unittest.TestCase):
             for g in games:g.killed=True
         return popen,killpg
 
-    def run_takes(self,takes,display=None,stall_probe=None,on_killpg=None):
+    def run_takes(self,takes,display=None,stall_probe=None,on_killpg=None,**more):
         output=self.root/'faults';output.mkdir()
         args=SimpleNamespace(install=self.root,profile=self.root,end_frame=36,seed=12345,timeout=100000,
-                             stall_seconds=300)
+                             stall_seconds=300,**more)
         popen,base_killpg=self.fake_takes(output,takes)
         def killpg(pid,sig):
             if on_killpg:on_killpg(pid,sig)
@@ -1406,6 +1419,46 @@ class RunnerTest(unittest.TestCase):
         self.assertEqual(ask(620,(620,10),130,120),((620,10),'hang'))
         self.assertEqual(ask(621,(620,10),900,120),((621,900),None))
         self.assertEqual(ask(620,(620,10),9000,0),(None,None))
+
+    def test_the_quiet_watch_counts_from_the_last_growth_past_frame_0(self):
+        ask=runner.quiet_verdict
+        self.assertEqual(ask(None,(32,),None,900,120),(None,None),'no frame yet: the stall rule\'s')
+        self.assertEqual(ask(0,(64,),((64,),0),900,120),(None,None),'on frame 0: not watched')
+        self.assertEqual(ask(5,(224,),None,10,120),(((224,),10),None))
+        self.assertEqual(ask(5,(224,),((224,),10),129,120),(((224,),10),None))
+        self.assertEqual(ask(5,(224,),((224,),10),130,120),(((224,),10),'stalled'))
+        self.assertEqual(ask(5,(256,),((224,),10),900,120),(((256,),900),None),'growth on one frame is a game alive')
+        self.assertEqual(ask(5,(224,),((224,),10),9000,0),(None,None))
+
+    def test_a_trace_that_stops_growing_past_frame_0_ends_the_take_as_sigterm_does(self):
+        # run2971's first launch, 2026-12-25: the trace stopped four minutes
+        # in and the take stood to 45, under `--timeout 3600`.
+        signals=[]
+        output,receipt,_,exc=self.run_takes([('play',[1,2,3])],on_killpg=lambda pid,sig:signals.append(sig),
+                                            trace_stall_seconds=120)
+        self.assertEqual(signals,[signal.SIGTERM])
+        said=''.join(traceback.format_exception_only(exc)).splitlines()[-1]
+        self.assertIn('STALLED',said);self.assertIn('last frame 3',said);self.assertIn('120 s',said)
+        self.assertEqual((receipt['success'],receipt['settings_restored'],receipt['stalled_at_frame']),(False,True,3))
+
+    def test_a_trace_at_its_end_frame_is_the_end_rule_s(self):
+        _,receipt,_,exc=self.run_takes([('play',[1,36])],trace_stall_seconds=30)
+        self.assertIn('ended by the runner (Loop 3938)',receipt['ended_by_runner'])
+        self.assertNotIn('STALLED',str(exc))
+
+    def test_a_stalled_take_files_nothing(self):
+        out=self.root/'run9'
+        def capture(args,output,style):
+            output.mkdir();(output/'receipt.json').write_text('{}')
+            raise RuntimeError('STALLED')
+        with patch.object(runner,'capture',side_effect=capture),self.assertRaises(RuntimeError):
+            runner.capture_all(SimpleNamespace(output=out,maps=(17,)))
+        self.assertTrue((out/'map-17/receipt.json').is_file())
+        self.assertFalse((out/'receipt.json').exists())
+
+    def test_every_take_is_watched_unless_told_otherwise(self):
+        args=runner.parser().parse_args(['-','o','-'])
+        self.assertEqual(args.trace_stall_seconds,120)
 
     def test_a_game_winding_down_is_waited_for_and_one_that_stays_refuses(self):
         now=[0.0]

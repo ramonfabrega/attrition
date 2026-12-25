@@ -485,6 +485,36 @@ def hang_verdict(frame, seen, now, hang):
     return seen, 'hang' if now - seen[1] >= hang else None
 
 
+# Seconds a game past frame 0 may write nothing before the runner ends it
+# (the pass of 2026-12-25): run2971's first launch stopped four minutes in,
+# on the box its missing define would have skipped, and stood to 45 under
+# `--timeout 3600`. The slowest filed take wrote a frame in 24 s.
+TRACE_STALL = 120
+
+
+def growth_sizes(output, gamelog):
+    """What the game writes as it plays: the trace, its ranges and its
+    gamelog, in bytes. A frame that dumps for minutes grows the last."""
+    def size(path):
+        try:
+            return path.stat().st_size
+        except FileNotFoundError:
+            return 0
+    return tuple(size(p) for p in (output/'rontrace.log', output/'rontrace.ranges', gamelog))
+
+
+def quiet_verdict(frame, sizes, seen, now, quiet):
+    """`(seen, verdict)` for the wait loop: `seen` is the last sizes and the
+    clock when they were first read, and the verdict is `'stalled'` once
+    nothing has grown for `quiet` seconds past frame 0. Before that the
+    launch's own stall rule judges; `quiet` 0 asks nothing."""
+    if not quiet or not frame:
+        return None, None
+    if seen is None or seen[0] != sizes:
+        return (sizes, now), None
+    return seen, 'stalled' if now - seen[1] >= quiet else None
+
+
 def settle_timeout(args):
     """`--timeout` parses to None when not given: mark that, then take the
     default, so the pace line may raise a timeout nobody chose (Loop 3401b)."""
@@ -1448,7 +1478,7 @@ def capture(args, output, style, run=None, display=None, stall_probe=None):
         stall = getattr(args, 'stall_seconds', 0) or 0
         timeout = args.timeout
         deadline = launch + timeout
-        end_seen = stood = None
+        end_seen = stood = grown = None
         while True:
             try:
                 report['exit_code'] = process.wait(timeout=5)
@@ -1557,6 +1587,14 @@ def capture(args, output, style, run=None, display=None, stall_probe=None):
             if hung:
                 raise RuntimeError(f'the game stood on frame {stood[0]} for {now - stood[1]:.0f} s; '
                                    'ended by the runner (--hang-seconds)')
+            # A game at its end frame is the grace's above, not this one's.
+            frame = trace_frames_so_far(output/'rontrace.log')
+            grown, quiet = quiet_verdict(frame if end_seen is None else None, growth_sizes(output, gamelog),
+                                         grown, now, getattr(args, 'trace_stall_seconds', 0))
+            if quiet:
+                report['stalled_at_frame'] = frame
+                raise RuntimeError(f'STALLED: the trace has not grown for {now - grown[1]:.0f} s '
+                                   f'(--trace-stall-seconds), last frame {frame}')
             if now >= deadline:
                 raise subprocess.TimeoutExpired(LAUNCH, timeout)
         report['launch_to_exit_seconds'] = time.monotonic()-launch
@@ -1991,6 +2029,9 @@ def parser():
     ap.add_argument('--hang-seconds',type=int,default=0,
                     help='give up when the game stands on one frame this long; 0, the default, never does '
                          '(item 5502: a playback that waits on a package it cannot take)')
+    ap.add_argument('--trace-stall-seconds',type=int,default=TRACE_STALL,
+                    help=f'end a take past frame 0 whose trace, ranges and gamelog have not grown for this long, '
+                         f'STALLED and unfiled; default {TRACE_STALL}, 0 never does (run2971, 2026-12-25)')
     ap.add_argument('--startup-probe',action='store_true',help='observe WinMain Media Foundation calls')
     ap.add_argument('--map',type=int,action='append',dest='maps',metavar='STYLE',
                     help='map style, repeatable; default 14 then 18')
