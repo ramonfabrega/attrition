@@ -445,7 +445,9 @@ fn building_group(sim: &sim::Sim, who: sim::Player, sel: &[sim::observe::ObjId])
     let Some(members) = sel.iter().map(find).collect::<Option<Vec<_>>>() else {
         return Vec::new();
     };
-    let held = members.iter().any(|&b| sim.squads_inside(b) != 0);
+    // The population's count, in which a decoy is none (item 5655); a
+    // member's own is the squads'.
+    let held = members.iter().any(|&b| sim.num_inside(b) != 0);
     let adds: Vec<Vec<Slot>> = members.iter().map(|&b| garrison(sim, b, held)).collect();
     let Some(first) = adds.first() else {
         return Vec::new();

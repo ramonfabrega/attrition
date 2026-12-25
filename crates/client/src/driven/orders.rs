@@ -478,7 +478,7 @@ fn another_slot_s_building_lays_the_way_out_of_the_console_s_own() {
             wrong.push(format!("{row}: {got:?}, not {want:?}"));
         }
     };
-    let mut ally = |d: &mut Driver, a: bool, b: bool| {
+    let ally = |d: &mut Driver, a: bool, b: bool| {
         let sim = d.app.world.runner.sim_mut_for_a_test();
         (sim.leaders.allied[0][1], sim.leaders.allied[1][0]) = (a, b);
     };
