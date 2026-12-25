@@ -63,13 +63,13 @@ record 0's `who..ally_mask` byte 26913 is 0x01 in ours, 0x03 in the original; ro
 `tools/emu/callfn.py`. The landing adds the battery to `SPENT` and pins each defeat's captor and type (`diff/game_end.rs:660`). Its
 count is both rows' first parting, 1,601 → the next, the survey's s769 (1,251) and s586 (5,901), and one row struck.
 
-5631. **Team style 7 across the diplomacy family: row 2042 parts on 1,297** (a rules item, scoped; RECGAME §255; a parity seat).
-Run2963, 1,294 to 1,298: 1,296 agrees; on 1,297 `leaders` record 3 parts on byte 544 of `who..ally_mask` (ours 0, the original 1),
-`units` on `who` 8's record 11 (type 407: one order in ours, none in theirs) and `guys` on its `cur_anim` (1, 2). The ledger's two
-rows: `Leader::diplomacy@006bc950`'s arms and tail, the team-8 leader's walk (:706 to :755), `action_respond`, `process_taunt`,
-`get_team_terr`, `is_tribute_period`; this row needs style 1's arm and the tail alone. Read, not run; the tail §248.3 put on tick 32
-parts nothing before 1,297. First act: `leaf_moves.py --run`, then the pass on a packet (`step4.py`). Its count is row 2042's first
-parting, 1,297 → the next, and two rows struck.
+5631. **Team style 7 with no team-8 leader in the pair takes style 1's rule: row 2042 parts on 1,297** (a rules item, scoped;
+RECGAME §255; a parity seat). Run2963, 1,294 to 1,298: 1,296 agrees; on 1,297 `leaders` record 3 parts on byte 544 of
+`who..ally_mask` (ours 0, the original 1), `units` on `who` 8's record 11 (type 407: one order in ours, none in theirs) and `guys`
+on its `cur_anim` (1, 2). `Leader::diplomacy@006bc950`: such a pair takes style 1's arm, a stranger's `aggression` 1, then the
+pass's tail, which §248.3 put on tick 32 and which parts nothing before 1,297. Read, not run. The team-8 leader's arms are item
+5641's. First act: `leaf_moves.py --run`, then the pass on a packet (`step4.py`). Its count is row 2042's first parting, 1,297 →
+the next.
 
 5641. **A treaty with a team-8 leader under team style 7: row 2043 parts on 1,433** (a rules item, scoped; RECGAME §261; a parity
 seat, after 5631). Run2969, states 1,431 to 1,436: 1,432 agrees. On 1,433 leaders 5 and 1 have made peace in the original alone:
