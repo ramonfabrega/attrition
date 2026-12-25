@@ -5786,8 +5786,8 @@ to be named first.
 **What is not established.** ~~Piece 4234 (the caravan's age-2 piece) still has no node~~ (§222); run2031's packet was not
 asked for it. Whether record 3's shooter on 7536 is `2/32` is not read.
 
-**What is not established.** `finish_insert`'s other unbuilt cases (gather, board, follow, spell, ~~trade~~ (§265),
-~~attack-ground~~ (item 5516), garrison) still reach no action here (`SimInsert`'s SEAM). `object_holding` resolves the pair by
+**What is not established.** `finish_insert`'s other unbuilt cases (~~gather~~, board, ~~follow, spell~~ (§267), ~~trade~~ (§265),
+~~attack-ground~~ (item 5516), ~~garrison~~ (§267)) still reach no action here (`SimInsert`'s SEAM). `object_holding` resolves the pair by
 owner and number alone, as `action_attack@00712490` takes no uid; a copy whose slot was reused since its order was
 written is read at the call, not diffed.
 
@@ -20798,7 +20798,7 @@ that the copy was laid out as the original lays it.
 - **The window's five and the shift click's six others part nothing before that patrol**: rows 2054 and 2055 agree on all twelve lines to 9,702,
   each over the five from 1,170 or 4,170 on, `cheat_view_all` among them.
 - **The original enters each of the seven handlers on two rows**, a tick before the order's own: 63 of 83 (§214).
-- **One of the two games the original closes is off its tick in ours**, row 2048, long parted (`GAME_END` 175 of 177 here); row 2050 ends on the frame predicted.
+- ~~**One of the two games the original closes is off its tick in ours**, row 2048, long parted (`GAME_END` 175 of 177 here)~~ (on its tick: §267); row 2050 ends on the frame predicted.
 
 ## 264. A known oil patch is offered by city slot 0 alone: row 2045 of the forty-first is whole (item 5651)
 
@@ -20874,12 +20874,54 @@ A stub the pass lands so two rows' sections never touch adjacent lines
 words and edits nothing here; the item's worker renames the heading and
 writes the section in the stub's place.
 
-## 267. Reserved for the next item on the parity track
+## 267. An insert gives back what it was put ahead of, and a craft in the new order's place: rows 2048 and 2049 of the forty-second (item 5665)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**Row 2048 goes 865 → 4,736 and row 2049 865 → 3,232.** Row 2048 parts there in `units` alone, 54 states of its 10,658; its other eleven lines are
+whole to the close (run2972), and ours is over on the original's tick (`GAME_END` 177 of 177).
+
+**The parted list.** Slot 0's Citizen `0/1`, both rows: told to `gather` at 2001 on 862, then `move_to` with `queued` 0 on 864; the fields below are
+row 2048's (run2982).
+
+| state | the original | ours, before |
+|---|---|---|
+| 864 | `GATHER` at 2001, flags 4 | the same |
+| 865 | `MOVE_TO`, `GATHER` at 2001; `gather_down` 8; `group` -1 | `MOVE_TO`; `gather_down` -1; `group` 3 |
+
+**The rule.** `Group::finish_insert@0070e620` gives each copy again by its kind. Five of ours' cases were empty bodies; four are built:
+
+| copy | the call | what it leaves |
+|---|---|---|
+| gather (7) | `action_gather(+8, QUEUE_LAST)`: the building's number alone, read among the group's own player's | the work behind the new order |
+| garrison (`0x1a`) | `action_garrison(+8, +0xc, QUEUE_LAST, 0)`: the copy's `search` is dropped | the garrison behind it |
+| follow (`0xb`) | `action_follow(+8, +0xc, QUEUE_LAST)`: the host a swapped follow rides, not its leader | the follow behind it |
+| **craft (`0xe`)** | `action_spell(+0x20, +8, +0xc, +0x14, +0x18)`: **it takes no queue** | **the craft, over the new order**: at `QUEUE_NEW`, or in front of it for a craft that casts first (`g`, `+0x1c8 & 0x40`) |
+
+- **An insert over a To Arms is lost, not the craft.** On 1,110 `0/1` is told To Arms (`0x294`), on 1,111 to walk with `queued` 0; on 1,112 the
+  original's list is the `CAST_SPELL` alone, flags 4, and no `MOVE_TO`.
+- **A worker's own search is no copy.** `add_gather_order@0061a5c0` sets the action bit by its argument, and `set_up_insert` takes a set bit only:
+  the Citizen a person sends to gather gets its work back, the one its own search sent does not.
+- **`follow` and `guard` at the head are inserts too**: `action_follow@006fd510:40` ahead of every test of its target, `action_guard@006fcd30:73`
+  behind the target's slot and map tests and ahead of the ally's. Each copies, halts (`action_halt(0)`), gives itself at `QUEUE_NEW` and finishes. Ours
+  gave both at `QUEUE_NEW` and lost the copies.
+
+**What backs it.** Diff-backed: every line of run2982 on 863 to 1,115 (`row_2048_s_citizen_is_given_its_gather_back_on_run2982_s_ranges`), the
+gather and the craft; and the rows' twelve sums to 4,735 and to 3,231, which take in the garrison of 2,152. **Less strongly**, for they come past the
+parting: the `follow` at the head over a march (6,272), the `guard` (6,280) and the `follow` given back (6,872) rest on row 2048's `groups`, `guys` and nine
+more whole to the close and its `units` on all states but 54. **The arguments** are the sweep's, 800 rows of the emulated original
+(`group_finish_insert`, item 3372). Held by a unit test as well: `an_insert_gives_back_what_it_was_put_ahead_of`, the worker's own gather among them.
+
+**The next partings** (run2986, run2987), both of slot 0's idle foot and neither an insert's: the original finds an enemy and ours does not.
+
+| row, state | the unit | the original | ours |
+|---|---|---|---|
+| 2048, 4,736 | `0/1`, a Partisan (68), no order | `near_o`/`near_who` 71/3, a Special Forces (75) that explores | -1/-1 |
+| 2049, 3,232 | `0/41`, a Minuteman (67), no order | an `ATTACK` on `2/67`, a Commando (73) with no order; `groups` 7 `think_frame` 3,231 | no order; 0 |
+
+**Not the ally byte**: with `unit_stealth_hides` on the stored byte (A-23's row, whose own site it is) both partings stand as they were.
+
+**Not established.** Why ours finds neither: no search was read or run on either state. A `BOARD_SHIP`'s copy (case 8): this crate has no such
+order. A craft that does not cast first, given over an insert, rests on the reading. A copy whose building's number has gone to
+another since is looked up afresh and given nothing where no live building holds it; the original tests that in the action, and no file holds one.
 
 ## 268. Reserved for the next item on the parity track
 

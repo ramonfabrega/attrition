@@ -55939,3 +55939,21 @@ The driver's ranges take for the row's first parting (`docs/RECGAME.md` §263.6)
 - In place, `~/ron-golden/run2985/map-8/`: `gamelog_p.txt`, 5,072 bytes, SHA-256 `d3d5e4c9dcf928f0610370904f33acef626ebca21a253d33b169c95d3a8854b2`; `rontrace.ranges`, 873,299,144 bytes in 1 piece(s); `rontrace.log`, 208,066,656 bytes.
 
 **What it holds**: the leaf of `units` on 9,703. **Printed** (`print_ranges`, states 9,701 to 9,703): the two before agree; on 9,703 `who` 0's units part, from record 26, slot 1009, type 104, at (13488, 39229): `orders.count` ours 3, the original 2 (on 23 records), the order's `x_pos` 2 long in ours and 3 in the original, and `order.group`'s `id` ours 9702902, the original 9700900.
+
+## run2986 — parity held out, forty-second, row 2048: every line's ranges from 4,732, to 4,986, fast (2026-12-25, the driver, commander b335945e; filed by item 5665)
+
+The driver's ranges take for the row's second parting (`docs/RECGAME.md` §267). The file: `~/ron-golden/recordings/item5649-row2048-24000.rcx`, 72,445 bytes, SHA-256 `f729798ea226f55c2c36334266d79002e086801c39853cbe40866788076d5f95`. The take: `zsh tools/pass_takes.sh` (`pass-1240/leaf5665/takes.tsv`), one game of two, `--end-frame 4986`, the defines `RON_CHECKSUMS`, `RON_RANGES`, `RNG_MASK=0xfff`, `RNG_FROM=4732`, `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 13:07:45 −05:00, exited 13:08:54 (69 s launch to exit, 72.4 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 4,987 frames, last frame 4,986, `ended_early` false. Map 10. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- **Against its file's other takes** (`takes_agree.py --of`): against run2972, 4987 frames shared, to 4985: agree on every one; against run2982, 1116 frames shared, to 1114: agree on every one.
+- In place, `~/ron-golden/run2986/map-10/`: `gamelog_p.txt`, 5,071 bytes, SHA-256 `52ec34edfb892fc94a909d7d68c364e1b25957d872f1262694d3b2629c8eb0d2`; `rontrace.ranges`, 722,858,560 bytes in 1 piece(s); `rontrace.log`, 87,870,720 bytes.
+
+**What it holds**: the leaf of `units` on 4,736. **Printed** (`print_ranges`, states 4,733 to 4,738, on item 5665's tree): the three before agree; on 4,736 `who` 0's unit 1, type 68, at (10482, 22214), parts on `near_o` (ours -1, the original 71) and `near_who` (ours -1, the original 3), and on nothing else to 4,738. 4,732 holds no set.
+
+## run2987 — parity held out, forty-second, row 2049: every line's ranges from 3,228, to 3,482, fast (2026-12-25, the driver, commander b335945e; filed by item 5665)
+
+The driver's ranges take for the row's second parting (`docs/RECGAME.md` §267). The file: `~/ron-golden/recordings/item5649-row2049-24000.rcx`, 71,579 bytes, SHA-256 `d2327f967bbc7fd5b0d9983da2528f3fa87166a6a6248026aed0c9fc44da5eb3`. The take: `zsh tools/pass_takes.sh` (`pass-1240/leaf5665/takes.tsv`), one game of two, `--end-frame 3482`, the defines `RON_CHECKSUMS`, `RON_RANGES`, `RNG_MASK=0xfff`, `RNG_FROM=3228`, `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 13:09:08 −05:00, exited 13:10:08 (60 s launch to exit, 58.5 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 3,483 frames, last frame 3,482, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- **Against its file's other takes** (`takes_agree.py --of`): against run2973, 3483 frames shared, to 3481: agree on every one.
+- In place, `~/ron-golden/run2987/map-14/`: `gamelog_p.txt`, 5,072 bytes, SHA-256 `0312c03b15587b3032f9864822247e1a369e35c27d66725b65d41534e64821e3`; `rontrace.ranges`, 647,484,176 bytes in 1 piece(s); `rontrace.log`, 53,654,688 bytes.
+
+**What it holds**: the leaf of `units` and `groups` on 3,232. **Printed** (`print_ranges`, states 3,229 to 3,232, on item 5665's tree): the three before agree; on 3,232 `who` 0's unit 41, type 67, at (50496, 1564), holds no order in ours and an `ATTACK` on `2/67` in the original; `2/67`, type 73, at (48790, 1189), reads `targeted` 2 in ours and 3 in the original; and `groups` record 7 reads `think_frame` 0 in ours and 3,231 in the original. 3,228 holds no set.
