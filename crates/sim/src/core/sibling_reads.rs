@@ -1298,9 +1298,9 @@ fn sites() -> impl Iterator<Item = &'static Site> {
 /// at item 5062's tree; item 5454 adds the 237 rows of [`Family::Alive`],
 /// every one read, and item 5489 its 15 of the call by path. Item 5559
 /// takes one off each: `group_action_air_patrol`'s seam, built. Item 5602
-/// adds one to each, the economy page's walk, and item 5653 one, the
-/// building group's `attack`.
-const READ_AT_ADDRESS: (usize, usize) = (387, 392);
+/// adds one to each, the economy page's walk, item 5653 one, the
+/// building group's `attack`, and item 5664 one, `validate_spell`'s count.
+const READ_AT_ADDRESS: (usize, usize) = (388, 393);
 
 /// [`Family::Alive`]'s count (item 5454): the rows that agree with the
 /// original, of the family's 237. 0 at the lister's first act, with
@@ -1313,8 +1313,9 @@ const READ_AT_ADDRESS: (usize, usize) = (387, 392);
 /// 5532, whose [`Sim::leader_in_play`](crate::Sim) reads the leader's flag
 /// where two rows of the class X read its units. 174 of 249 with item
 /// 5559, whose build took the air patrol's seam and its row; 175 of 250
-/// with item 5602's economy page.
-const ALIVE_AGREE: (usize, usize) = (175, 250);
+/// with item 5602's economy page; 176 of 251 with item 5664's count of a
+/// craft's casters.
+const ALIVE_AGREE: (usize, usize) = (176, 251);
 
 /// The build's count (item 5082): the sites that agree with the original —
 /// [`Verdict::Agrees`] and [`Verdict::Built`] — of the lister's total.
@@ -1331,8 +1332,9 @@ const ALIVE_AGREE: (usize, usize) = (175, 250);
 /// of 388 with item 5489's 15, 5 built by the same flip; 293 of 391 with
 /// item 5499's three `tregion_alt` rows, the trade order's; 295 of 390
 /// with item 5559's one row gone; 296 of 391 with item 5602's economy page;
-/// 297 of 392 with item 5653's building group.
-const AGREE: (usize, usize) = (297, 392);
+/// 297 of 392 with item 5653's building group; 298 of 393 with item 5664's
+/// count of a craft's casters.
+const AGREE: (usize, usize) = (298, 393);
 
 /// The production lines of `text` up to an inline `#[cfg(test)] mod`, each
 /// with its 1-based number and its enclosing function's name.

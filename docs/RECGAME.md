@@ -20835,7 +20835,7 @@ ours' side are held by tests.*
 **A solo file can hold 7 of the 27 handlers no scored game enters**, and these files hold all seven, each on two rows: with them the count is 63
 of 83. Of the other 20, six are the network's (`quit` among them: a solo game calls `Player::quit` and makes no package) and fourteen are issued by nothing in the image.
 
-- **Ours acts on none of the seven.** The two cheats owe the purse; the five owe the simulation nothing: the turn control's speed, an arrow on the screen, and `semaphore[0]` bit 1, whose readers are drawing.
+- ~~**Ours acts on none of the seven.**~~ Of the two cheats since item 5664 (§266), of the five still not. The two cheats owe the purse; the five owe the simulation nothing: the turn control's speed, an arrow on the screen, and `semaphore[0]` bit 1, whose readers are drawing.
 - **A person sends `QUEUE_FIRST`** with alt on an armed button, the minimap or a drag, and with shift and alt on a plain right press; never on a
   `garrison` or a `siege_attack`, and the files hold neither there. `queued` was 2 on every order of every file of the rule until these.
 - `speed_set` indexes a table with no bound, so the files hold 0 to 4 alone.
@@ -20862,7 +20862,7 @@ By tick; the state is one later. "No race" is `WONDERWIN` 12 and `POPWIN` 12: wi
   bodies for them are empty (`groups/group/state.rs`). `action_follow@006fd510` (:40) and `action_guard@006fcd30` (:73) make an insert of `QUEUE_FIRST`; ours takes
   a `follow` as `QUEUE_NEW`, and hands a `guard`'s queue to the member's order, which leaves the march behind it where the original gives the march again as the group's.
 - **B**: one seam can only be met here, the leader's `+0x68 & 0x100` carried across the halt (`action_move_near@00704990`, :277, :282).
-- **C**: nothing of ours reads either package. Neither handler asks `cheat_keys`; the issuer does.
+- **C**: ~~nothing of ours reads either package~~ built since (§266). Neither handler asks `cheat_keys`; the issuer does.
 - **D**: `Group::action_patrol@007030c0` at `QUEUE_LAST` (:85 to :95, :152 to :165) adds the click to the patrol a member walks, and ours gives another
   patrol. It is the one of the seven known to differ, so it waits and the other six are read first. A parting behind a `spline` or a `cheat_view_all` with no
   shift order between would be the finding.
@@ -20891,7 +20891,8 @@ that the copy was laid out as the original lays it.
 - **That `cheat_view_all` moves no word of `guys` or `ammo`.** `GuyOut::graph_inc_frame@005dd200` and `AmmoOut::graphic_finish@006798b0` ask its bit beside "is it seen by the console"; argued, ~~not run~~ and held by both rows to 9,702 (§263.6).
 - ~~A `trade` at the head has a copy to give on two packages of row 2050 and two of row 2051 alone~~ on one of each: the walk home it is sent on first. The other's is the route, whose copy is null (§265). A Caravan soon holds a route it took itself, which carries no action bit in ours.
 - `board_ship`'s copy, the fifth of ours' empty bodies, which no row holds by design: its order comes of a move over water.
-- Rows 2052 and 2053 muster no army in ours before 12,700 and 7,900, on standard resources with neither cheat acted on, so their kinds are fewer.
+- Rows 2052 and 2053 muster no army in ours before 12,700 and 7,900, on standard resources with neither cheat acted on, so their kinds are fewer. With both
+  acting (§266) the files' orders meet another game than the mint's: `FORTY_SECOND_ARMS` and `FORTY_SECOND_SKIPS` say which find nobody.
 
 ### 263.6 The takes, as found
 
@@ -20986,12 +20987,47 @@ route of `0/225` and the air patrol of `0/370` answer 0, every frame returned.
 **Not established**: the move and the form over a route, by a record. Both follow from the null and are held by a unit test alone
 (`a_route_an_order_is_inserted_over_is_not_given_again`); no file holds either.
 
-## 266. Reserved for the next item on the parity track
+## 266. The purse's two cheats, and a craft no member casts: rows 2052 and 2053 of the forty-second (item 5664)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**Row 2053 goes 1,191 → whole and row 2052 711 → 14,881 → whole**: twelve lines of twelve on all 24,001 states of each (run2977, run2976). The
+forty-second is 4 of 8.
+
+**The two handlers.** `process_cheat_increase_buckets@00944c50` and `process_cheat_zero_buckets@00944b80` each make one call on the leader the
+order names:
+
+| order | function | the six buckets |
+|---|---|---|
+| `cheat_increase_buckets` | `Game::action_cheat_increase_buckets@00592ff0` | each 1,000 more |
+| `cheat_zero_buckets` | `Game::action_cheat_zero_buckets@00592e70` | each 0 |
+
+- **Nothing is asked.** A good the leader has not got is raised with the rest, a sum below 0 stays below it and none is capped. The console's `resource`
+  (`Sim::cheat_resource`) asks `type_avail` and stops at 0, so it is not this one. `cheat_keys` is the issuer's question.
+- **Nothing else of the leader's record is written.** Both raise the player's `accum_cheated`, which only the achievements read, and say a line on the screen.
+- **The score follows by itself.** On 711 `score` (byte 16 of the first range) and `score_economy` (byte 40) were 284 more in the original:
+  `Leader::compute_economy_score@006bc270` pays a twentieth of each bucket's excess over the start, and tick 710 is the human's scoring tick. On 1,191 neither
+  moved: a bucket below its start pays 0, and so does an empty one.
+
+**The second parting, row 2052 on 14,881**: `groups` alone, record 7, `form` ours −1 and the original 9, for 1,200 states. **Ours acted.** Tick 14,880's package is
+`group {1}`, `spell` 660 (To Arms), and slot 0's unit 1 is a Merchant (type 61): the file was minted on a game where it was a Citizen.
+
+- **The rule**: `Group::action_spell@006fe1a0` asks `GroupOut::validate_spell@007095e0` first and leaves on a refusal, and only then writes `form` −1.
+  For every craft `validate_spell` counts the members of the craft's lineage (`FROM`, `FROM2`) and those of them the target is wrong for, and refuses unless
+  the second is less than the first (`70a0cb`). With no such member both are 0.
+- **The lineage alone is asked of a unit** (`709ced`: `is_unit` passes it by the test of a building's activity). A Citizen whose leader holds no Militia, and one inside
+  a building, are counted; they cast nothing, and the `form` is written.
+
+**Built**: `Sim::process_cheat_increase_buckets` and `process_cheat_zero_buckets` (`tech/gain.rs`), their arm in `rondata::input`, and the count in
+`Sim::group_action_spell` (`spells/cast.rs`).
+
+**What backs it.** Diff-backed: every line of run2983 on 709 to 961, of run2984 on 1,189 to 1,441 and of run2988 on 14,878 to 15,131, and both rows' twelve sums to
+24,000. **Run**: both handlers whole on run1962's packet (`tools/recomp/cheat_purse.py`), three leaders, each on the packet's purse and on −5, 0, 7, 999, 98,999 and
+2,000,000: twelve runs, all returned; of the leader's record the six buckets alone changed.
+
+**Not established**
+
+- The Citizen without the Militia and the one inside a building, by a record: the listing and a unit test (`a_craft_no_member_casts_leaves_the_group_s_form`).
+- `validate_spell`'s own arms for Entrench and Paradrop, and the tribe's substitute for `FROM`, which ours does not ask.
+- A carrier's button (`action_spell` on a unit type) passes `validate_spell` and has its `form` written too; ours writes none there (parked 5664a).
 
 ## 267. An insert gives back what it was put ahead of, and a craft in the new order's place: rows 2048 and 2049 of the forty-second (item 5665)
 

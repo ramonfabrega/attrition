@@ -10,6 +10,9 @@ use crate::*;
 /// `leader_flags & 0x4000000` (`gain_tech@006dcb60`, `6dd988`).
 const MILITIA_LINE: tech::TypeId = 0x42;
 
+/// What `Game::action_cheat_increase_buckets@00592ff0` adds to a bucket.
+const CHEAT_INCREASE: i32 = 1_000;
+
 impl Sim {
     /// Installs a tech tree. Every player's tech state is reset to empty
     /// against it; call [`Sim::start_techs`] for each to lay down the starting
@@ -173,6 +176,26 @@ impl Sim {
                 *b = (*b + amount).max(0);
             }
         }
+    }
+
+    /// `Game::action_cheat_increase_buckets@00592ff0`, the
+    /// `cheat_increase_buckets` order: [`CHEAT_INCREASE`] added to each of
+    /// the six buckets as it stands. Unlike [`Sim::cheat_resource`] it asks
+    /// no `type_avail` and holds no floor under the sum. Like it, it raises
+    /// no flag. What else the original writes is the window's line and the
+    /// player's `accum_cheated`, which the achievements alone read
+    /// (`docs/RECGAME.md` §266, item 5664).
+    pub fn process_cheat_increase_buckets(&mut self, who: Player) {
+        for b in &mut self.economy.ledgers[usize::from(who)].bucket {
+            *b = b.wrapping_add(CHEAT_INCREASE);
+        }
+    }
+
+    /// `Game::action_cheat_zero_buckets@00592e70`, the `cheat_zero_buckets`
+    /// order: the six buckets at 0, and nothing else the simulation keeps
+    /// (`docs/RECGAME.md` §266, item 5664).
+    pub fn process_cheat_zero_buckets(&mut self, who: Player) {
+        self.economy.ledgers[usize::from(who)].bucket = [0; economy::RESOURCES];
     }
 
     /// `game->starting[g]` as one leader is paid it — the amount both

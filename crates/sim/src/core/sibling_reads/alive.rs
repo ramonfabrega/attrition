@@ -234,6 +234,7 @@ pub(super) const ALIVE: &[Site] = &[
     a("orders/think.rs", "do_follow", "Unit::do_follow@005e65d0 :43-46, :57-61, :83-87", B), // :2247 s4
     a("orders/topp.rs", "up", "Unit::target_opportunity@005fffc0 :66-77", N), // :147 s4
     a("spells/cast.rs", "has_ceo_shield", "ObjectData::has_general@00646b00 :42 -> HeroesData::find_hero@0073a1b0 :24-30", B), // :517 s5
+    a("spells/cast.rs", "group_action_spell", "GroupOut::validate_spell@007095e0 :321", B), // item 5664
     a("spells/cast.rs", "group_action_spell", "Group::action_spell@006fe1a0 :121-124 (best-mana), :451-452 (lay loop), also :183-184, :316-318", B), // :665 s5
     a("spells/cast.rs", "group_action_stop_spell", "Group::action_stop_spell@006fd7a0 :36-38", B), // :750 s5
     a("spells/cast.rs", "obj_alive", "no single original; its callers: Object::do_damage@0064a480 :194-195 (delivery.rs:255), Object::take_damage@00652020 :148-153 (delivery.rs:1557)", B), // :1356 s5

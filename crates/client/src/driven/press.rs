@@ -1548,6 +1548,7 @@ mod beside;
 mod building_attack;
 mod building_cursor;
 mod map_pick;
+mod resource;
 mod right_pick;
 mod six;
 mod two;

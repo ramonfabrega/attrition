@@ -631,8 +631,9 @@ impl Sim {
     /// `QUEUE_FIRST` behind a kill of its head casts for a `g` craft.
     /// Returns the orders laid.
     ///
-    /// SEAM: `validate_spell`'s refusals past the Informer's (a Bribe of a
-    /// building, a caster the type cannot hold), `can_pay_cost` (run246: 10,
+    /// SEAM: `validate_spell`'s refusals past the Informer's and the count of
+    /// casters (a Bribe of a building, Entrench's and Paradrop's own, the
+    /// tribe's substitute for the lineage), `can_pay_cost` (run246: 10,
     /// affordable), the pack and unpack members' tests, a building caster's
     /// queue, the feedback and the sounds; and the unit-type and transport
     /// arms. No capture reaches one.
@@ -656,6 +657,19 @@ impl Sim {
         // infiltrated by the caster's player refuses the Informer.
         if s == spell::INFORMER
             && target.is_some_and(|t| self.infiltrated_of(t) & Self::who_bit(g.who) != 0)
+        {
+            return 0;
+        }
+        // And the count every craft ends on (`709caf`..`70a0ce`, item 5664,
+        // `docs/RECGAME.md` §266): the members of the craft's lineage,
+        // refused where none of them has a valid target, so also where
+        // there is none. The lineage alone is asked, on the map or inside.
+        let line = |s: &Sim, u: usize| d.from.iter().flatten().any(|&t| s.unit_line_is(u, t));
+        if !g
+            .list
+            .iter()
+            .any(|&u| self.units[u].alive() && line(self, u))
+            || target.is_some_and(|t| !self.spell_valid_target(s, g.who, t))
         {
             return 0;
         }
