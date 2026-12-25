@@ -1,0 +1,102 @@
+# hold-somebody.drive (the pass of 2026-12-25, docs/CLIENT_INPUT.md §131.1,
+# §145.1, §145.3, §149): the tranche laid Back to Work and Eject All on every
+# building that holds somebody (item 5650), took the hit bar off a builder's
+# progress button (item 5638), gave a caster its button (item 5643) and wrote
+# the score list of an Economic game (item 5648), and the pass's fifteen
+# stills came out the last pass's to the byte: the harness lobby's person has
+# no tower, no siege engine and a Standard victory.
+#
+# The page first: Resources to x20, Start Age to Medieval, Victory to
+# Economic (each click is the row's next value), then Start. The Library
+# researches The Art of War while a Citizen stays selected; the Citizen
+# builds a Tower (a Keep in this age), seen under the builder, whose button
+# has no hit bar, and under the site, whose button has one. The Citizen goes
+# in by G and a click: the Keep's bar has options 30 and 31, and a click on
+# 30 puts the Citizen out and takes both away. A second Citizen builds a
+# Siege Factory, which trains a Trebuchet; sent into the factory it packs
+# first, a cast with its button and percent, and once inside the factory's
+# bar has 31 alone. A `where` before each still that shows a button.
+#
+#   client --install <install> --lobby --frame 1 --no-audio --logs <empty dir> \
+#       --saves <dir> --drive tools/drives/hold-somebody.drive --drive-out <dir>
+focus on
+enter
+click left 400 201
+click left 400 201
+click left 400 201
+click left 400 201
+click left 400 201
+click left 400 327
+click left 400 327
+click left 400 399
+click left 400 399
+click left 400 399
+click left 400 399
+click left 400 399
+click left 400 399
+click left 400 399
+click left 400 399
+where
+click left 400 975
+tick 1000
+still 01-economic-game
+click left 839 313
+tick 2
+click left 63 974
+tick 100
+click left 681 507
+tick 38000
+click left 96 976
+tick 100
+click left 222 936
+move 1200 600
+tick 100
+click left 1200 600
+tick 12000
+where
+still 02-builder-no-hit-bar
+click left 1200 600
+tick 2
+where
+still 03-site-hit-bar
+click left 839 313
+tick 2
+click left 102 974
+tick 80000
+where
+click left 719 534
+key g
+click left 1200 600
+tick 15000
+click left 1200 600
+tick 2
+where
+still 04-keep-holds-a-citizen
+click left 96 1058
+tick 1000
+where
+still 05-back-to-work-pressed
+click left 1488 320
+tick 2
+click left 96 976
+tick 100
+click left 159 936
+move 1330 760
+tick 100
+click left 1330 760
+tick 90000
+click left 1330 760
+tick 2
+click left 235 1012
+tick 60000
+click left 1247 818
+key g
+click left 1330 760
+tick 1000
+where
+still 06-trebuchet-packs
+tick 25000
+click left 1330 760
+tick 2
+where
+still 07-factory-holds-a-trebuchet

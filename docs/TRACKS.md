@@ -74,19 +74,7 @@ finish line's own counter, parity on the declared set (entry 143 §2).
 | **play** | a person plays a whole game in the window and nothing in it stops them | `Play:`, the rows of `docs/PLAY.md` a test holds, each seen red on the fault its row names | the client's tests | **open**: `Play:`, `Client fidelity:`; 30 of 32 live areas of the strip and the bar are drawn; 1 takes the mouse unseen and 0 act unseen (`docs/CLIENT_INPUT.md` §145.5); the rows a game finds are a person's to add |
 | **census** | the territory count tells the truth about the original's 3,611 simulation functions | ported · replaced by design · open, the readers' marks landed row by row (`docs/audit/2026-11-06-territory-*.md`; lore's scoring of the `replaced` groups) | `tools/census.py`'s pins | `Rubric:`, `Census:`; filler for an idle lane |
 
-Earlier passes' paragraphs, 2026-11-22 to 2026-12-21's second, are in their records under `docs/audit/` and in entries 152 to 206; those from 2026-12-17, second, on, and the table's state column as it stood, dated 2026-11-14, are whole in `docs/audit/2026-12-18-tracks-history.md`.
-
-**At the pass of 2026-12-21, third** (entry 208): **checksum** — parity 296 of 296, unmoved, and `GAME_END` 151 of 151
-by the tranche (the score goal, the income, the time limit and the chairs built); the thirty-seventh is declared and
-untaken: the original did not start on the capture lane from 23:19, three launches on both lanes, the cause not found;
-the supply is the ends outside `process_victory` (every declared game holds one `ELIMINATION` value) and the order
-handlers no scored game enters, 50 of 83 on the pinned traces; **the client** — `Play:` 30 of 31, P21 310 of 360 as a
-count of table rows, a press through the window its next instrument; fidelity 6, 10, 10, 13, 3: F09 falls a fifth time,
-on the panels the original's hit test names and ours does not, F06 and F38 beside it; a person's game is kept and read
-against the original by one command, which now reads the build that played it; **renderer** — no seat, no stills drawn;
-**the loop** — twenty landings in 5.8 hours on Opus 5.6, eleven gates and none red, six landings an instrument with no
-build; a drain's push makes its handover, an instrument and its build are two items, and a lane's reflex before a gate
-reads the gate's own list.
+Earlier passes' paragraphs, 2026-11-22 to 2026-12-21's third, are in their records under `docs/audit/` and in entries 152 to 208; those from 2026-12-17, second, on, and the table's state column as it stood, dated 2026-11-14, are whole in `docs/audit/2026-12-18-tracks-history.md`.
 
 **At the pass of 2026-12-22** (entry 209): **checksum** — parity 296 of 296 over the closed batteries, and rows again:
 the original started on the capture lane after a login at the console, the cause of the stall not found, and seventeen
@@ -167,6 +155,19 @@ live areas of the strip and the bar are drawn, two more wearers of the progress 
 9 pages, and a drive's stills show the queue's column and a site's panel; **renderer** — no seat; **the loop** — twenty
 landings at 5.28 USD a landing, thirteen gates and one red; an expired login stopped every row for nine hours, and the
 watcher tells it now; a lane's gate names the tree it read; sixteen items stand in the queue.
+
+**At the pass of 2026-12-25** (entry 215): **checksum** — parity 335 of 336, from 329 at the forty-first's fold: six of
+its seven parted rows closed in one tranche, each leaf one predicate wide; row 2043 stands on 1,433 and was run at the
+pass, ours stopping at two sites; ours ends 174 of the 175 games the original closes on its tick; five readers found no
+booked parity number wrong, the fifth pass running; the five seated items that said "read, not run" were each run
+before a lane takes them, every reading held, and `brief.py` seats none so worded; the forty-second is listed: a solo
+file can hold 7 of the 27 handlers no scored game enters, the ceiling 63 of 83, and its takes are the driver's at the
+declaration's booking; the readings' ledger is 46 open, 19 new, nine of them run by a reader; **the client** —
+fidelity 6, 10, 10, 13, 3, F22 down on a building selection's cursor; the areas' count is held to its table by a test
+(the play row above); a drive's still shows a building that holds somebody without its train buttons, the tranche's own
+break and the client's first item; a decided game steps no frame in the original and ours runs on; **renderer** — no
+seat; **the loop** — twenty landings at 4.35 USD a landing, twelve gates and one red; the ledger states no count, a take
+says the defines it lacks and a game that stops ends itself; fifteen items stand in the queue.
 
 **The order of play** (the seventy-sixth pass, entry 116). The milestone
 first, one lobby deep, on the driver's own builders; the renderer beside it

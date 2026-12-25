@@ -241,6 +241,7 @@ is append-only and amended in place, as it always was.
 - 212 standing — Twenty landings read, the pass's own rows run before they are built, a leaf's paragraph from a printer, and the areas that act unseen (2026-12-23, second)
 - 213 standing — The fortieth taken and its six leaves minted, the port's own "never" notes read, and a name asked of the tables that finds nothing is red (2026-12-24)
 - 214 standing — The forty-first taken as it stood, a sweep held at its own writes, an arm that was built unrun and wrong, and an expired login told (2026-12-24, evening)
+- 215 standing — Five seated items run before a lane takes them, the forty-second listed and its takes given to the driver, and a still that found what the tranche broke (2026-12-25)
 
 ## 1. Fidelity before divergence
 
@@ -24218,6 +24219,8 @@ until he had talked with the pass; the pass ran whole and held there.*
 - **Ruled and built**: a row with no pin whose run has no directory files
   no request (`held_out::tests::owed`). A pinned row whose run is gone is
   still asked and still missing.
+- *Amended by entry 215 §3 (2026-12-25): the driver takes and pins it at
+  the declaration's booking; a pass that finds one owed still takes it.*
 - **Ruled: a pass that finds a declared battery untaken takes it and
   pins it as found.** The game lane stands idle through a pass (entry
   160 §4). The second parity seat stood empty in the tranche with no row
@@ -25984,7 +25987,8 @@ messages; it reserved eight slots and ran two threads. Built, each red
 first: `brief.py` prices its reading, refuses `--no-seams` on a leaf and
 names the driver's row by ref; `seams.py` prints 5559's seam in 25 lines
 where it printed 334 and missed it; `queueledger.py` takes a reserved
-range in either spelling; `ledger.py --write-count`; `release_gate.py`'s
+range in either spelling; `ledger.py --write-count` (*amended by entry
+215 §4, 2026-12-25: the file states no count and the flag removes one*); `release_gate.py`'s
 `DIFF_OWES`; `filerun.py` refuses a tag whose map is not the receipt's;
 `tools/gate_wait.sh`; the sampler's test on run2880's real lines;
 `eight_at_a_time` walks what its caller reserved. **Not changed: the
@@ -26466,3 +26470,159 @@ the draws battery as pinned, 330 seam walks with no hook an open row
 enters alone, the rubric ported 750 → 751 and open 560 → 559 (item
 5624's list), 3,485 tests re-timed in 7,873 s, and its gate
 `gate-pass-1238.log`.
+
+## 215. Five seated items run before a lane takes them, the forty-second listed and its takes given to the driver, and a still that found what the tranche broke (2026-12-25)
+
+*The pass of 2026-12-25, morning, the `steer` row (27be6fd9) on Fable 5.2,
+from 06:25 −05:00, off the tranche of 2026-12-24, night (`commander`
+43718f03, Opus 5.6, twenty landings), drained whole at `e168de080`
+(`gate-drain-1239.log`). The record is
+`docs/audit/2026-12-25-fable-pass-forty-eighth.md`. Ramon wrote nothing.*
+
+**§1. No booked parity number is wrong; one sentence of the client's
+document is.** Five Opus readers read the twenty landings, and a fork of
+the pass read every code-changing finding again at the address: A-23, 19
+ratified, 3 left for a run, none refused; nine of the 19 were run in the
+original by a reader. Parity stands at 335 of 336. The sentence:
+`docs/CLIENT_INPUT.md` §129.1 said a decided game with no window "plays
+on", off a rig that had stubbed the function that answers; run whole, the
+original steps no frame once the game is decided, and ours runs on after
+a playback's end and after Examine Map (item 5656). **F22 comes down,
+Provisional to Divergent**: a building selection's cursor over an enemy
+is inside the row's question, was run in the original, and ours answers
+none; the inventory reads 6, 10, 10, 13, 3. F06, F09, F38 and F41 stay
+Divergent and F40 Missing. The ledger is 29 → 46 open: two A-22 rows
+mended a pass ago are struck, 19 are new.
+
+**§2. The pass had seated five items unrun, against entry 212 §3, and
+ran them.** Items 5637 and 5652 were minted "read, not run" by the last
+pass and each cost a lane that landed at the run with no build, past 200
+thousand tokens; the driver named it. Five more stood in the queue so:
+5641, 5635, 5615, 5616 and 5574. Three Opus runners ran each in the
+original, on packets and under the emulator, and every reading held:
+5641 whole (the passes make all eleven of row 2043's relation moves,
+value for value, and ours stops at two named sites); 5615 narrower (the
+flag stands only where the capital taken was the loser's last city);
+5574 corrected (the `form` is written after the split, and a strike with
+a walker keeps it); 5635 as a work list of 19 rows, five to build, seven
+to name, ten that owe no write. A fourth and a fifth ran the readers'
+own unrun findings before they were minted. **Ruled: what a pass mints,
+it runs first, by runners under a kept frame
+(`tools/brief/runner-frame.md`), and `brief.py` seats no item whose
+paragraph says `not run` without `--unrun "<why>"`.** The rule of 212 §3
+was prose for two passes and was broken by the pass that wrote it; it is
+a refusal now.
+
+**§3. The forty-second is listed at the pass, declared by a lane and
+taken by the driver.** The lister (`gates/pass-1239-builder-l.md`) found
+that a solo recording can hold 7 of the 27 handlers no scored game
+enters (three speeds, the camera's spline, three cheats); six are the
+network's, `quit` among them against `docs/RECGAME.md` §214.4, and
+nothing in the image issues the other 14. **The handlers' ceiling is 63
+of 83**, and a count "of 83" is read against it from here. No file of
+719 holds `QUEUE_FIRST`. The shape, ruled: four terms, two rows each,
+rows 2048 to 2055 on eight lobbies no declared game holds: an insert at
+the head over an order whose copy ours loses; over orders ours keeps;
+the purse's two cheats; and the window's five with `QUEUE_LAST`, its two
+rows giving the halves in opposite order so that neither is read only
+past the other's parting. The cheats' arms are not built ahead of the
+pin (entry 214 §2). The declaration grows `held_orders` by kinds no
+draft has walked, so it is a lane's item with its own gate (5649, first
+on the parity seats), not a pass's build. **And the takes are the
+driver's, at the declaration's booking** (`tools/battery_takes.sh`,
+`tools/pin_found.py`, then `tools/pass_takes.sh` for each parted row's
+window and `tools/leaf_moves.py`'s print into each leaf's item): entry
+198 §3 gave them to the pass that finds them owed, which put a whole
+tranche between a declaration and its first leaf; four items took their
+own batteries before that entry, with these same scripts. The pass still
+reads the leaves against each other and against the seam walk.
+
+**§4. The readings' ledger states no open count.** The sentence entry
+211 §5 gave `ledger.py --write-count` to write conflicted on every pair
+of landings that struck rows: three merges of six in one night, each a
+message and an update of a lane past 200 thousand tokens. The file holds
+no such sentence, a test is red when one is put back, `ledger.py
+--count` prints the number, and `--write-count` removes a sentence it
+finds. The queue's "the readings' ledger is N open" is the driver's at a
+booking; no guard holds it to the rows.
+
+**§5. A take says which defines it lacks, and a game that stops is
+ended.** run2971's first launch stood 45 minutes: the take's folder had
+no `tracer-defs`, the game launched without `RON_IGNORE_BROKEN_REPLAY`,
+and nothing watched it but the runner's hour. The runner now ends a game
+whose trace, ranges and log have not grown for 120 seconds past frame 0:
+it closes the game, restores the install, prints `STALLED` with the last
+frame and files nothing. And a launch that lacks a define its file's
+newest filed take carried prints `DEFS DIFFER` and goes on. **It says;
+it does not refuse**: replayed over 421 consecutive pairs of filed
+takes, a refusal would have stopped 86 that all filed whole, 24 of them
+lacking that very define; `--defs-strict` refuses. Neither was proven on
+a game: a fake trace and a fake child.
+
+**§6. A client item names two sites at most, and two rows of the
+frame.** Three client lanes of three ended past 215 thousand tokens with
+0, 1 and 3 builds; each had taken about 100 thousand tokens of tool
+results in 34 to 53 calls, mostly ranges of three files a call, none of
+it reading its brief named, so none of it priced. A client item of four
+sites is two items: 5653 is split from its carriers, and a building's
+cursor from an Airbase's press, each of the three drafted. The frame's two
+rows: a Bash line is plain syntax bash and zsh both read, since a
+zsh-only expansion stopped lane 5630 at a prompt nobody was there to
+answer; and a draw site that names a function is grepped in ours for a
+`SEAM` by that function, since `seams.py --item` reads the booking's
+nouns and missed the arm row 2041 parted on.
+
+**§7. The areas are counted from a table, with the original's
+thirty-second.** The queue read "30 of 31 live areas drawn; 2 take the
+mouse unseen and 1 acts unseen", and no pin held any of the three. Read
+again, it is 1 and 0, and the original lays a window for a Barracks to a
+Shipyard that the table left out. **Ruled: it is counted, 30 of 32, 1
+and 0, and a test holds the sentence to the table of
+`docs/CLIENT_INPUT.md` §145.5.**
+
+**§8. The stills did not reach the tranche again, and the drive that
+does found what the tranche broke.** All fifteen stills came out the
+last pass's to the byte. `tools/drives/hold-somebody.drive` garrisons a
+Citizen and a Trebuchet, selects a site under its builder and plays an
+Economic game; and its seventh still shows a Siege Factory with a
+Trebuchet inside laying Eject All and no train button, which a reader
+found by reading in the same hour: one cell on a building's bar, a unit
+queued or somebody inside, drops its whole roster to the mouse (item
+5654, the client's first). A lane's tests held the cells it laid and not
+the page it laid them on. **The drive is one of the pass's from here.**
+
+**§9. A city's slot is not its place among the live cities, three more
+times.** Item 5651's leaf was an index read as "the capital"; the driver
+asked for the grep it had not done. A reader found three more readers of
+a slot that ours answers from the live cities (the army's walk home, the
+script's `find_city_with_num`, a besieged city's bound), a runner ran
+all three on packets with a dead slot of the original's own making, and
+they are item 5658. No scored game is known to enter one.
+
+**§10. The mint.** Fifteen items, the queue's section at its bound.
+Parity's ten: 5649, 5641, 5567, 5635, 5615, 5616, 5574, 5580, 5597 and
+5658, each but 5567 and the two instruments a build with its run on
+disk. The client's five: 5654 the lost boxes, 5656 a decided game, 5655
+three cells of the garrison's bar, 5657 a Spy at war, 5653 a building's
+`attack`, its writer and its stream. Drafted in the queue's form
+(`pass-1239/mint/unminted-by-the-bound.md`, `items-draft.md`): a
+building's mark in the checksum's word and across a change of owner, a
+building's cursor, an Airbase's press, a war carried by team and not by
+alliance, the stored sight byte, a mouse move that drops a pick, and the
+last pass's that still stand.
+
+**§11. The disk, and the tranche and the pass, measured.** 136 GB free
+at the pass's start, 133 at the acts' end, of a floor of 100. The
+inventory at rest: the archives 135.1 GiB of 140, the build trees 36.5
+of 40, the caches 25.0 of 23 and the project 231.7 of 220, both over for
+the fourth pass and neither near the floor; the caches grow about a
+gibibyte a pass with the emulator's kept rows. **The two ceilings are
+put to Ramon again, 28 and 240.** The tranche: twenty landings, 86.93
+USD, 4.35 a landing (5.28 the tranche before), 52.2 minutes of a
+landing's 60.1 waiting, three lanes past 300 thousand tokens (five),
+twelve gates with the drain's and one red. The pass: fourteen Opus
+agents (five readers, five runners, four builders) and two forks, no
+game of the original, 223 held-out tests scoring as pinned in 614 s with
+no drift, the draws battery as pinned, 330 seam walks with no hook an
+open row enters alone, the rubric unmoved, 3,495 tests re-timed in 7,957
+s, and its gate `gate-pass-1239.log`.

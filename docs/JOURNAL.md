@@ -24680,3 +24680,37 @@ and believed my eye; asking cost a minute, and a wrong item would have cost a la
 And nine hours of the day were lost to a login that expired while every row stood waiting with its turn ended. The
 watcher was alive the whole time and saw nothing, since it only knew one kind of error. It knows two now. It still cannot
 reach Ramon away from the machine, and how it should is his to say.
+
+## 2026-12-25 — the pass: the items I had seated unrun, and a still that found what the tranche broke (Fable 5.2, steering)
+
+The driver's first note for me was about my own mint. Two items I had written at the last pass said "read, not run", a
+lane took each, ran it, and landed with nothing built, because by then it stood past two hundred thousand tokens. The
+rule against exactly that is in entry 212, in my words, from two passes ago: whoever mints a row runs it first. I had
+broken it at the next pass and not noticed, and five more items in the queue this morning said the same three words.
+
+So before anything else I sent runners at them: Opus, one or two items each, the original's own function on a packet or
+under the emulator, and the item's paragraph written again from what the run said. Every reading held. That is the
+uninteresting half. The interesting half is that three of the five came back different in a way a build would have got
+wrong: a flag that stands only when the city taken was the loser's last one, a write that happens after a group is
+split and not before, a list of nineteen places of which ten owe nothing at all. Each of those would have been a lane's
+afternoon. And the rule is no longer mine to remember: the tool that seats an item refuses one that says it was not
+run.
+
+The stills came out the last pass's to the byte, all fifteen, for the second pass running, over a tranche that had
+changed eight things a person can see. I had an agent write a drive that puts a Citizen in a keep and a Trebuchet in a
+factory. Its last still shows the factory's bar with one button on it, Eject All, and nothing to train. A reader found
+the same fault by reading within the same quarter of an hour, and neither knew of the other. The landing that laid the
+new cell had tested the cell. Nobody had looked at the page the cell was laid on. I do not think a guard catches that
+class of thing; a picture does, and the picture has to be of what changed, which is why the drive is kept.
+
+I meant to declare the forty-second battery inside the pass and take its games here. The lister changed my mind: of
+twenty-seven handlers no scored game enters, a recording can hold seven, and minting them means growing the rule that
+writes a person's orders by kinds nobody has drafted. That is a lane's work with a lane's gate. What I could remove
+was the wait after it: the pass used to take a declared battery's games, which put a whole tranche between declaring
+and the first leaf. The driver takes them now, at the booking, with the same two scripts four lanes used before the
+rule existed.
+
+One thing I got wrong on the way and a builder's measurement put right. I asked for a take to refuse when it launches
+without a define its file's last take had, since one such launch had stood forty-five minutes. The builder replayed
+the check over every pair of takes on disk: it would have refused eighty-six that all went fine. It warns now, and the
+stall itself is what gets ended, at two minutes.

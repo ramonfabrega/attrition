@@ -227,7 +227,8 @@ record. **The note of an item that builds names the files of each step
 and the context its first commit is owed at** (DECISIONS 209 §5): three
 build lanes ended near 200 k with nothing built, and the four briefed so
 each built, first commits at 100 k to 130 k. **An item holds one build**:
-a second folded into it at its seating is minted as its own item instead.
+a second folded into it at its seating is minted as its own item instead,
+**and a client item names two sites at most** (DECISIONS 215 §6).
 **And a run or a build, never both** (DECISIONS 210 §5): an item whose
 first act is a run, a comparison or a reading that may refute it ends at
 that answer, and the build is minted on it. Three client seats of one
@@ -651,9 +652,11 @@ past its trigger (`a_battery_past_its_trigger_has_its_successor_in_the_queue`).
   landing that declares pins the wars, the files reach the shared archive
   in the step that pushes the pin, and a declared battery whose wars read
   `None` is red in its own lane.
-- **A declared battery's games are taken and pinned by the pass that finds
-  them owed** (DECISIONS 198 §3: `tools/battery_takes.sh`,
-  `tools/pin_found.py`), and an untaken declared row files no fixture
+- **A declared battery's games are taken and pinned by the driver at the
+  declaration's booking** (DECISIONS 215 §3, amending 198 §3:
+  `tools/battery_takes.sh`, `tools/pin_found.py`, then each parted row's
+  window and `leaf_moves.py`'s print into its leaf's item; a pass that
+  finds them owed takes them), and an untaken declared row files no fixture
   request. `battery_takes.sh` holds the takes' rules (DECISIONS 188 §4,
   §5; a pair may name its own file's stem), **and a take is filed before
   it is scored: an unfiled take's score test skips** (213 §6).
@@ -948,9 +951,11 @@ reason, 168 §3):
    again at the address goes on the ledger as `RATIFIED`, a `FABLE:` row
    as written, and a test fix-after is written into the item that will
    touch its file, never onto the queue's lanes line (DECISIONS 206 §5). Such landings count against the
-   backstop's twenty. **A reader of a landing that rests on a sweep reads the sweep's closure and view** (214
+   backstop's twenty. **What a pass mints, it runs first** (DECISIONS 215 §2): Opus runners under
+   `tools/brief/runner-frame.md` run each item's unrun rows in the original and rewrite its paragraph, and
+   `brief.py` seats no item that says `not run`. **A reader of a landing that rests on a sweep reads the sweep's closure and view** (214
    §5), **a finding on a poked object says so** (214 §7), and **a pass whose stills did not reach the tranche
-   writes the drive that does** (214 §11; `tools/drives/queue-site.drive`).
+   writes the drive that does** (214 §11; `tools/drives/queue-site.drive`, and `hold-somebody.drive`, the pass's from 215 §8).
 
 **It never moves what is the user's**: the roster, the worker count, the
 phase, the finish line, the thesis, a hard constraint, or anything a

@@ -1,6 +1,6 @@
-# Every rondata release test's CPU alone, 2026-12-24, tools/suite_timings.py (tree 57738a53).
+# Every rondata release test's CPU alone, 2026-12-25, tools/suite_timings.py (tree 412d6801).
 # /usr/bin/time -l, one test per process, --test-threads 1; CPU seconds (user + sys), instructions retired (1e9), the test; -1 when unread.
-# Sum 9,888 CPU-seconds and 173.94e12 instructions over 3485 tests; the host's load 2.4 at the start and 2.6 at the end.
+# Sum 9,971 CPU-seconds and 175.38e12 instructions over 3495 tests; the host's load 3.3 at the start and 4.0 at the end.
 590.01	8802.37	diff::game_end::tests::every_game_the_original_closes_ends_on_its_tick_in_ours
 302.91	5041.87	diff::coverage::every_parsed_field_is_compared_by_the_instrument_or_pinned
 110.20	1773.38	diff::held_fortieth::tests::the_fortieth_s_files_enter_each_kind_by_its_arm
@@ -33,6 +33,7 @@
 35.94	532.03	diff::held_twenty_first::tests::the_twenty_first_held_out_games_score_as_pinned_row_45
 35.56	547.25	diff::held_twenty_fifth::tests::the_twenty_fifth_held_out_games_score_as_pinned_row_28
 35.51	679.78	diff::start::tests::every_lobby_s_start_built_from_its_choices
+35.44	526.62	diff::held_out::tests::row_2044_s_fighter_takes_a_bribed_figure_s_height_on_run2965_s_ranges
 35.36	555.23	diff::held_thirty_first::tests::the_thirty_first_held_out_games_score_as_pinned_row_37
 32.16	657.30	diff::held_thirty_fourth::tests::the_value_sweep_scores_as_found
 31.92	447.34	diff::held_eighteenth::tests::the_eighteenth_held_out_games_score_as_pinned_row_132
@@ -143,6 +144,7 @@
 12.41	212.98	diff::checksum_lines::candidates::word_packets_5
 12.39	215.90	mapgen::tests::great_lakes_s_mask_is_the_traced_stream
 12.19	169.92	diff::held_eighteenth::tests::row_132_s_army_3_5_does_not_charge_for_its_dead_mlrs_on_7745
+12.11	230.78	diff::held_out::tests::row_2045_s_statue_takes_its_owner_s_upgrades_on_run2966_s_ranges
 11.95	201.42	mapgen::tests::great_sahara_s_terrain_init_without_heights_is_734_to_5012
 11.80	201.07	diff::held_twenty_ninth::tests::the_twenty_ninth_held_out_games_score_as_pinned_row_21
 11.78	168.35	diff::held_eighteenth::tests::row_132_s_who_5_takes_global_prosperity_s_caps_and_rates_on_7684
@@ -194,6 +196,7 @@
 11.26	205.65	mapgen::tests::african_watering_hole_s_mask_is_the_traced_7807_and_stream
 11.26	199.51	mapgen::tests::australian_outback_s_place_all_and_tail_are_7859_to_7870
 11.24	198.89	mapgen::tests::british_isles_s_mask_is_the_traced_stream
+11.23	205.91	diff::held_out::tests::row_2045_s_lost_capital_offers_no_oil_well_on_run2966_s_ranges
 11.22	199.52	mapgen::tests::african_watering_hole_s_place_all_and_tail_are_7859_to_7870
 11.22	199.46	mapgen::tests::african_watering_hole_s_values_and_make_stream_are_the_trace_s
 11.21	199.47	mapgen::tests::australian_outback_s_rivers_are_5012_to_5118
@@ -334,7 +337,9 @@
 8.15	161.91	diff::held_out::tests::row_2037_s_army_relieves_the_original_s_city_on_run2953_s_ranges
 8.07	167.89	diff::sample::tests::the_sample_s_ranges_to_5350_name_each_first_parting
 7.96	126.85	diff::held_eighteenth::tests::row_112_s_airbase_skips_a_wonder_an_air_defense_gun_three_cells_off_guards_on_run2236
+7.96	155.23	diff::held_out::tests::row_2042_s_caravan_is_refused_its_own_city_on_run2970_s_ranges
 7.69	126.12	diff::held_twenty_fifth::tests::the_twenty_fifth_held_out_games_score_as_pinned_row_88
+7.67	144.21	diff::held_out::tests::row_2041_s_fighter_strikes_the_ground_on_run2968_s_ranges
 7.64	132.00	diff::checksum_lines::candidates::word_packets_2
 7.59	113.23	diff::held_twenty_fourth::tests::the_twenty_fourth_held_out_games_score_as_pinned_row_33
 7.58	126.57	diff::held_eighteenth::tests::the_eighteenth_held_out_games_score_as_pinned_row_72
@@ -527,6 +532,7 @@
 2.81	47.76	diff::held_out::tests::row_93_s_dead_fort_keeps_its_region_s_count_on_run1799_s_ranges
 2.81	54.42	diff::held_seventeenth::tests::the_seventeenth_held_out_games_score_as_pinned_row_149
 2.80	59.88	diff::testkit::indexed_road_setups_preserve_every_initial_field_except_audit_bodies
+2.80	59.33	diff::held_out::tests::row_2046_s_statue_takes_its_owner_s_upgrades_on_run2967_s_ranges
 2.78	56.35	diff::dutch_word::run917_dutch_closing_state
 2.76	53.59	diff::audit::dutch_word_corrections_change_nothing
 2.76	44.29	diff::greek_medieval_pair::greek_medieval_pair_run1388_s_closing_frame_is_widened_whole
@@ -586,6 +592,7 @@
 2.37	47.35	diff::held_twenty_fifth::tests::the_twenty_fifth_held_out_games_score_as_pinned_row_148
 2.34	47.36	diff::unit::tests::run65_s_window_is_the_original_s_unit_for_unit
 2.33	46.45	diff::world::tests::run39_s_sixth_farm_lights_the_cells_its_scout_then_paths_around
+2.32	47.92	diff::held_out::tests::row_2040_s_census_keeps_the_ally_s_bit_on_run2962_s_ranges
 2.30	39.00	diff::american_enlightenment_pair::american_enlightenment_pair_run1325d_s_closing_window_is_widened_whole
 2.30	45.58	diff::harness::tests::run76_s_window_is_the_ai_squad_s_march
 2.29	41.95	diff::british_classical_pair::british_classical_pair_run1316_s_closing_state
@@ -662,6 +669,7 @@
 1.98	40.80	diff::harness::tests::great_lakes_6994_issues_the_second_squad_s_walk_to_the_army
 1.98	34.14	diff::russian_information_pair::russian_information_pair_run1423c_s_closing_frame_is_widened_whole
 1.98	37.38	diff::third_pair::run667_s_closing_frame_is_widened_whole
+1.98	42.39	diff::held_out::tests::row_2042_s_strangers_are_wanted_at_war_on_run2963_s_ranges
 1.97	35.51	diff::dutch_medieval_pair::dutch_medieval_pair_run1273_s_closing_state
 1.97	38.37	diff::golden::every_object_s_z_is_the_ground_it_stands_on
 1.97	38.22	diff::harness::tests::run83_s_window_is_the_last_great_lakes_hole
@@ -956,6 +964,7 @@
 1.44	28.76	diff::second::tests::run508_s_word_frame_is_widened_whole
 1.44	27.27	diff::third_pair::run636_s_word_frame_is_widened_whole
 1.44	10.81	free::tests::the_terrain_s_corners_are_in_register
+1.44	32.21	diff::held_out::tests::row_2043_s_empires_stand_on_the_original_s_cells_on_run2964_s_ranges
 1.43	25.11	diff::turkish_information_pair::turkish_information_pair_run1454_s_closing_frame_is_widened_whole
 1.43	26.57	diff::audit::egyptian_word_corrections_change_nothing
 1.43	24.76	diff::audit::persian_gunpowder_pair_corrections_change_nothing
@@ -3486,3 +3495,4 @@
 0.00	0.07	load::tests::no_literal_is_looked_up_in_silence
 0.00	0.04	diff::held_forty_first::tests::the_forty_first_held_out_line_reads_as_pinned
 0.00	0.04	diff::held_forty_first::tests::the_forty_first_s_files_are_minted
+0.00	0.04	diff::start::tests::team_style_7_builds_a_team_then_a_neutral_by_turns
