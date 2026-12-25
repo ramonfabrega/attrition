@@ -199,8 +199,8 @@ fn queued_arm(
     let Some(leader) = was.group_find_leader(&g) else {
         return "nobody ordered";
     };
-    let copies = was.units[leader].orders.iter();
-    let copy = copies.filter(|o| o.has(sim::orders::flag::ACTION)).last();
+    let mut copies = was.units[leader].orders.iter();
+    let copy = copies.rfind(|o| o.has(sim::orders::flag::ACTION));
     let Some(copy) = copy else {
         return "nothing to copy";
     };
@@ -210,7 +210,7 @@ fn queued_arm(
         (a, b) => std::mem::discriminant(a) == std::mem::discriminant(b),
     };
     let own = usize::from(!matches!(cmd, Command::Form { .. }));
-    match held.len() > own && held.iter().last().is_some_and(same) {
+    match held.len() > own && held.iter().next_back().is_some_and(same) {
         true => "the copy behind it",
         false => match copy.body {
             Body::Gather(_) => "a gather lost",
