@@ -5446,8 +5446,9 @@ not what it shows. `rondata::cursors` reads it by those slots.
 - the ground, and one's own unit: no arm sets a cursor in the preview (the guard and follow arms issue only at
   `param_1` 0), so the dispatch reaches `LAB_007cb347`, −1;
 - ctrl: the attack-move's arm returns at once in the preview, −1;
-- an enemy, under a selection with `COUNT_ATTACK`: `0xe` (`LAB_007c71b0`) when a member's `ObjectData::is_in_range`
-  answers yes, else `0x1b` (`LAB_007c9dae`); an ally skips the arm, −1;
+- an enemy, under a selection with `COUNT_ATTACK`: ~~`0xe` (`LAB_007c71b0`) when a member's `ObjectData::is_in_range`
+  answers yes, else `0x1b` (`LAB_007c9dae`)~~ (that is a building selection's; units show
+  `0xe` where `GroupData::valid_target` answers yes, at any distance, else `0x1b`: run, §48); an ally skips the arm, −1;
 - a selection that cannot attack, or none: −1.
 
 **The count, `INPUT_CURSOR` (7, 7)** (`the_pointer_s_cursor_is_the_original_s_k_of_m`): seven cases of selection and
@@ -5455,8 +5456,8 @@ pointer, each cursor ours shows equal to the arm's. The expected number is read 
 before each `call Cursors::set` at the three labels, checked to call `0x7d06e0`. Each image is the table's, on
 disk. Seen red: the enemy arm answering −1 gives (5, 7); every other answering `0xe` gives (3, 7).
 
-**Ours, not the original's**: ~~`is_in_range` is not read (a member that attacks counts as in reach)~~ (read off the
-walk in §48; a scene built by hand still counts it in reach); another slot is
+**Ours, not the original's**: ~~`is_in_range` is not read (a member that attacks counts as in reach)~~ (~~read off the
+walk in §48~~ asked of units in §48 where the original asks no reach; a scene built by hand still counts it in reach); another slot is
 an enemy as the press's `Hit::Enemy` takes it, with no `is_enemy` test; the look is `View::target`'s.
 
 **Not established**: ~~the gatherers' resource arms~~ (answered in §44: the type is the Woodcutter, not a Lumber
@@ -5592,7 +5593,7 @@ scene's gather chain (§6's `room`); ~~the oil well on the point's tile stands f
 a scene built by hand, so the oil arm is not counted~~: `LeaderScene::available` since §48); `CIVILIANSPELL` is not read.
 
 **Not established**: ~~the oil arm's count; the enemy arm's reach (`0xe` against `0x1b`)~~ (both answered in §48:
-`INPUT_CURSOR_RESOURCE` 14 of 14, `INPUT_CURSOR_REACH` 8 of 8). No capture.
+`INPUT_CURSOR_RESOURCE` 14 of 14, `INPUT_CURSOR_REACH` ~~8 of 8~~ 4 of 8, the rule being another). No capture.
 
 
 ## 45. The University's cycle (item 5313)
@@ -5809,7 +5810,27 @@ beside the tables' bytes**; the entries' names for 102, 145 and 146 were not loo
 
 ## 48. The enemy arm's reach and the oil arm's count (item 5312)
 
-`docs/PLAY.md` P22, held. **Read from the listing** (`execute_at_cursor@007c6630`, `0x7c70d1` to `0x7c71b0`): with
+**Struck for a unit selection by the pass of 2026-12-25, evening (reader D's D2, run and read again at the address);
+P22 is open.** `execute_at_cursor@007c6630` :371 splits on the group's `buildings` byte (`+0x49`). The loop read below
+(:3325 to :3354) is the building branch's, and holds for §151's cities, Towers and Forts. **The unit branch** (:2688 to
+:2708) asks `GroupData::valid_target@00708570` of an enemy: any live captain's `ObjectData::valid_target_const
+@006472c0` (war, live, seen, on the map, its cell not forest, the domain masks) gives `0xe`, none `0x1b`, **and no
+distance is asked**. The two branches share both `push` sites, so the test's check of the sites passed on the wrong one.
+Run on run1164's packet (`~/Library/Caches/attrition/pass-1240/reader-d/units-{war,peace,ally}.tsv`, `Cursors::set`
+alone stubbed), infantry 1/130 shows `0xe` over city 0/2000 some 27,000 units off:
+
+| the selection | at war | at peace | an ally's | at war, unseen, named by the reveal |
+|---|---|---|---|---|
+| infantry, a Citizen, a Citizen with infantry | `0xe` | `0x1b` | −1 (a Citizen: its own arms) | `0x1b` |
+| a unit of type 282, no valid target ashore | `0x1b` | `0x1b` | −1 | `0x1b` |
+| a plane `0x130` aboard | `0xa` | `0x1b` | `0x1e` | `0xa` |
+| a member that is no captain, alone | −1 | −1 | −1 | −1 |
+
+Ours still asks reach of units, unmended: `INPUT_CURSOR_REACH` is **(4, 8) as found**, the archer six tiles off, the
+melee soldier a tile off, the two at six tiles, and the citizen with the melee soldier there parting, each `0x1b`
+for `0xe`. What follows is item 5312's text.
+
+~~`docs/PLAY.md` P22, held.~~ **Read from the listing** (`execute_at_cursor@007c6630`, `0x7c70d1` to `0x7c71b0`): with
 an enemy under the pointer and `COUNT_ATTACK` nonzero, the arm walks every member of the group (`+0xc` the count,
 the member's slot index at `+0x8cc`, the object off the owner's table at `0xc0ab84`). A member whose `flags & 1` is
 set and whose vslot `+0x120` (`UnitData::attack`) answers nonzero is asked `ObjectData::is_in_range@00648d70` on
@@ -5825,15 +5846,15 @@ live unit or building; `client::cursor::reach` asks it of every member behind `V
 **The oil arm's count**: `LeaderData::type_avail(OIL, 1)` is now `LeaderScene::available`, the walk's holdings
 written into the leader's record by `Sim::observe`, so a scene built by hand can say it. The arm itself is §44's.
 
-**The counts** (`client::cursor`): `INPUT_CURSOR_REACH` (8, 8), `the_enemy_arm_s_reach_is_the_original_s_k_of_m`:
+**The counts** (`client::cursor`): `INPUT_CURSOR_REACH` ~~(8, 8)~~ (4, 8), `the_enemy_arm_s_reach_is_the_original_s_k_of_m`:
 a walk of two slots at war on open land, ours an archer (`max_range` 5, so a reach of `5 · 0xc0 + 6` = 966), a melee
 soldier (`0x66`) and a citizen that does not attack, against enemies a tile, six tiles and 60 units away; each
-selection and pointer gives the arm's number by the geometry, read off the `push imm8` at each site.
+selection and pointer ~~gives the arm's number by the geometry~~ is held to the run's, read off the `push imm8` at each site.
 `INPUT_CURSOR_RESOURCE` (10, 10) → (14, 14): an Oil Well on the oil tile with room, full, none, and the same well
 with oil not available (the plain ground's −1).
 
 **Seen red** (`tools/mutate.py --timeout 1500 --edit … -- zsh tools/check.sh test -p client --release -- cursor::`),
-each exit 101:
+each exit 101, the two of `INPUT_CURSOR_REACH` against the (8, 8) struck above:
 
 | mutation | count |
 |---|---|
@@ -15801,7 +15822,7 @@ before.
 | **another slot's city or unit** | −1 | −1 | | | −1 |
 
 - **Reached, for a city or a Tower**, is any live member whose own attack is not 0 and that has the target in range: the
-  loop of §48, vslot `+0x120`, which for a building is `BuildData::attack`. A University beside a Tower is not asked, and the
+  loop of §48 (**this branch's alone**: §48 read it for units, which ask `valid_target`, as its head now says), vslot `+0x120`, which for a building is `BuildData::attack`. A University beside a Tower is not asked, and the
   order of the members changes nothing.
 - **Reached, for an Airbase**, is `GroupData::is_in_air_range@0070b6b0`: any plane inside any of the selected Airbases. It
   is asked of an enemy alone. With the call answered 0 the cursor is `0x1b`, and Airbase 1/2031 parts by itself, 0/1 out of
