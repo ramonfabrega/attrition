@@ -1507,7 +1507,16 @@ const FORTY_FIRST_BREAKS: [Option<(i32, i32)>; 8] = [None; 8];
 /// packages the file holds beyond its building human's, every kind of the
 /// rule's among them, as `(count, war_digest)`, pinned off the mint's walk and
 /// held against each file.
-pub(crate) const FORTY_FIRST_WARS: [Option<(usize, u64)>; 8] = [None; 8];
+pub(crate) const FORTY_FIRST_WARS: [Option<(usize, u64)>; 8] = [
+    Some((785, 0x69b0b04602f766d5)), // row 2040
+    Some((825, 0xb21176e15ab2e354)), // row 2041
+    Some((755, 0xe11a18e7af2cdd0d)), // row 2042
+    Some((751, 0x03854c6363ff53e2)), // row 2043
+    Some((748, 0xb7c0bbe7aaf579aa)), // row 2044
+    Some((412, 0xdc1d0ef8026808ae)), // row 2045
+    Some((842, 0x1fd35a40fe09c7f4)), // row 2046
+    Some((648, 0x72a60a7d412b7670)), // row 2047
+];
 
 /// **The forty-first's pins**, row for row with [`FORTY_FIRST_ROWS`]:
 /// as found by the pass of 2026-12-24. The `// runNNNN:
