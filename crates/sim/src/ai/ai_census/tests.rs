@@ -152,7 +152,7 @@ fn a_defeated_ally_s_territory_stays_in_the_team() {
     sim.make_allies(0, 1);
     sim.leaders.allied[0][3] = true;
     assert_eq!(sim.team_terr(0), 1137);
-    sim.defeat(1, crate::leaders::endgame::DEFEAT_CONQUEST, Some(2));
+    sim.defeat(1, crate::leaders::endgame::DEFEAT_CONQUEST, Some(2), false);
     assert!(sim.leaders.defeated[1]);
     assert_eq!(sim.team_terr(0), 1137, "the defeated ally still counts");
     assert_eq!(sim.team_terr(1), 1137, "and counts its own and its ally's");
@@ -183,14 +183,14 @@ fn a_defeated_leader_leaves_the_census_territory_folds() {
         (1377, 713, 587),
         "before the defeat every other team folds"
     );
-    sim.defeat(4, crate::leaders::endgame::DEFEAT_CONQUEST, Some(2));
+    sim.defeat(4, crate::leaders::endgame::DEFEAT_CONQUEST, Some(2), false);
     sim.census_territory(2);
     let cs = &sim.ai.ai[2].census;
     assert_eq!(
         cs.min_other_team_terr, 587,
         "the live ally 5 still brings its team's sum, defeated 4 included"
     );
-    sim.defeat(5, crate::leaders::endgame::DEFEAT_CONQUEST, Some(3));
+    sim.defeat(5, crate::leaders::endgame::DEFEAT_CONQUEST, Some(3), false);
     sim.census_territory(2);
     let cs = &sim.ai.ai[2].census;
     assert_eq!(

@@ -639,7 +639,12 @@ impl Sim {
     /// capture re-enters through `lost_a_city` and its `defeat(0)` writes the
     /// type and the tail; the outer call then returns at the guard. SEAM: a
     /// captor that is the loser takes none.
-    pub fn defeat(&mut self, who: Player, ty: i32, by: Option<Player>) {
+    ///
+    /// `instant` is the original's `param_3`: World Government's defeat "at
+    /// once" (item 5615). It is written past the guard, so the innermost
+    /// call's stands: a capital taken with another city left is marked by the
+    /// re-entered `defeat(0, by, 0)`, which is no mark.
+    pub fn defeat(&mut self, who: Player, ty: i32, by: Option<Player>, instant: bool) {
         let fresh = self.defeat_by_stamp(who, by);
         let by = by.filter(|&b| fresh && b != who && self.ai.lobby.elimination != 3);
         self.defeat_captor_arm(who, by);
@@ -647,6 +652,9 @@ impl Sim {
             return;
         }
         self.leaders.defeated[who as usize] = true;
+        if let Some(e) = self.endgame_mut(who) {
+            e.defeated_at_once = instant;
+        }
         self.note_defeat_type(who, ty);
         self.armies_leader_defeated(who);
         self.defeat_clean_queues(who);

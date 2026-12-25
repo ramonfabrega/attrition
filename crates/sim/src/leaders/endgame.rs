@@ -78,6 +78,11 @@ pub struct EndGame {
     pub victory_type: i32,
     /// `leader_flags & 0x20`: won. `Leader::victory`'s own guard reads it.
     pub won: bool,
+    /// `leader_flags2 & 0x100`: the victory was World Government's, "at
+    /// once" ([`Sim::victory`]'s `instant`; item 5615).
+    pub won_at_once: bool,
+    /// `leader_flags2 & 0x200`: so was the defeat ([`Sim::defeat`]'s).
+    pub defeated_at_once: bool,
     /// `wonderwin_stamp` (`+0x448`): the start frame while running, minus
     /// the banked time while stopped.
     pub wonderwin_stamp: i64,
@@ -102,6 +107,8 @@ impl Default for EndGame {
             defeat_type: 0,
             victory_type: 0,
             won: false,
+            won_at_once: false,
+            defeated_at_once: false,
             wonderwin_stamp: 0,
             wonderwin_timer: 0,
             lost_capital_stamp: 0,
@@ -226,7 +233,7 @@ impl Sim {
                     && self.holds_global_government(l)
             })
         {
-            self.defeat(who, DEFEAT_ELIMINATION, captor);
+            self.defeat(who, DEFEAT_ELIMINATION, captor, true);
             return;
         }
         let ty = match self.ai.lobby.elimination {
@@ -243,7 +250,7 @@ impl Sim {
             _ => (self.city_num(who) == 0).then_some(DEFEAT_CONQUEST),
         };
         if let Some(ty) = ty {
-            self.defeat(who, ty, captor);
+            self.defeat(who, ty, captor, false);
         }
     }
 
@@ -259,7 +266,7 @@ impl Sim {
             && self.ai.ai.get(w).is_some_and(|a| a.census.active == 0)
             && self.city_num(who) == 0
         {
-            self.defeat(who, DEFEAT_CONQUEST, None);
+            self.defeat(who, DEFEAT_CONQUEST, None, false);
         }
     }
 
@@ -304,10 +311,13 @@ impl Sim {
     /// `Build::clean_queue(0)` (item 4189). A wall holds no queue, so the
     /// walk here takes every live building of the winner's.
     ///
-    /// SEAM: `instant` (`flags2 & 0x100`), the `0x80` mark, the messages,
-    /// `Player::win` and the achievement are not carried; nothing this
-    /// crate holds reads them.
-    pub fn victory(&mut self, who: Player, ty: i32) {
+    /// `instant` is the original's `param_2`, written past the guard: 1
+    /// from either race's arm where the side holds World Government, and
+    /// handed to every ally that wins with `who` (item 5615).
+    ///
+    /// SEAM: the `0x80` mark, the messages, `Player::win` and the
+    /// achievement are not carried; nothing this crate holds reads them.
+    pub fn victory(&mut self, who: Player, ty: i32, instant: bool) {
         let w = usize::from(who);
         if w >= self.leaders.endgame.len()
             || self.leaders.endgame[w].won
@@ -316,6 +326,7 @@ impl Sim {
             return;
         }
         self.leaders.endgame[w].won = true;
+        self.leaders.endgame[w].won_at_once = instant;
         self.leaders.endgame[w].victory_type = ty;
         for b in 0..self.buildings.len() {
             if self.buildings[b].alive && self.buildings[b].owner == who {
@@ -328,9 +339,9 @@ impl Sim {
             }
             let j = j as Player;
             if self.is_ally(j, who) {
-                self.victory(j, ty);
+                self.victory(j, ty, instant);
             } else {
-                self.defeat(j, DEFEAT_CASCADE, None);
+                self.defeat(j, DEFEAT_CASCADE, None, false);
             }
         }
     }
@@ -391,7 +402,7 @@ impl Sim {
                     return;
                 }
             }
-            self.victory(c as Player, VICTORY_CONQUEST);
+            self.victory(c as Player, VICTORY_CONQUEST, false);
         }
         self.leaders.game_over = true;
     }
@@ -429,7 +440,7 @@ impl Sim {
         let n = self.leaders.endgame.len().min(8);
         for j in 0..n {
             if !self.leaders.defeated[j] {
-                self.defeat(j as Player, DEFEAT_ARMAGEDDON, None);
+                self.defeat(j as Player, DEFEAT_ARMAGEDDON, None, false);
             }
             self.compute_score(j as Player, true);
         }
@@ -493,9 +504,10 @@ impl Sim {
                 }
                 continue;
             }
-            if victory != 0 || nations <= 1 || self.side_holds_global_government(i) {
+            let held = self.side_holds_global_government(i);
+            if victory != 0 || nations <= 1 || held {
                 if !handled {
-                    self.victory(p, VICTORY_WONDER);
+                    self.victory(p, VICTORY_WONDER, held);
                 }
             } else if self.leaders.endgame[i].wonderwin_timer == 0 {
                 let e = &mut self.leaders.endgame[i];
@@ -505,7 +517,7 @@ impl Sim {
                 let remaining =
                     self.wonder_timer() - (frame - self.leaders.endgame[i].wonderwin_stamp);
                 if remaining == 0 {
-                    self.victory(p, VICTORY_WONDER);
+                    self.victory(p, VICTORY_WONDER, false);
                 }
             }
             handled = true;
@@ -539,7 +551,7 @@ impl Sim {
         for l in 0..self.territory.players.len().min(8) as Player {
             let holder = self.capital_holder(l);
             if l != who && holder != l && (holder == who || self.is_ally(who, holder)) {
-                self.defeat(l, DEFEAT_ELIMINATION, Some(who));
+                self.defeat(l, DEFEAT_ELIMINATION, Some(who), true);
             }
         }
     }
@@ -639,7 +651,7 @@ impl Sim {
         }
         let (who, best) = self.best_live(|p| self.team_score(p));
         if self.ai.lobby.score_goal.is_some_and(|goal| goal <= best) {
-            self.victory(who, VICTORY_SCORE);
+            self.victory(who, VICTORY_SCORE, false);
         }
     }
 
@@ -686,7 +698,7 @@ impl Sim {
             Some(self.best_live(|p| self.team_score(p)).0)
         };
         if let Some(p) = winner {
-            self.victory(p, VICTORY_TIME);
+            self.victory(p, VICTORY_TIME, false);
         }
     }
 
@@ -760,13 +772,13 @@ impl Sim {
             .unwrap_or(1);
         if matches!(self.ai.lobby.team_style, 0 | 8 | 11) || fewest < 2 {
             if let Some(p) = self.last_chair(|_| true) {
-                self.defeat(p, DEFEAT_CHAIRS, None);
+                self.defeat(p, DEFEAT_CHAIRS, None, false);
             }
             return;
         }
         for t in 0..4 {
             if let Some(p) = self.last_chair(|i| team(self, i) == t) {
-                self.defeat(p, DEFEAT_CHAIRS, None);
+                self.defeat(p, DEFEAT_CHAIRS, None, false);
             }
         }
     }
@@ -782,7 +794,7 @@ impl Sim {
         }
         let (who, best) = self.best_live(|p| self.team_income(p));
         if self.ai.lobby.income_goal.is_some_and(|goal| goal <= best) {
-            self.victory(who, VICTORY_INCOME);
+            self.victory(who, VICTORY_INCOME, false);
         }
     }
 

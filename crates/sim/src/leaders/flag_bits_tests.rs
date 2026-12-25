@@ -99,13 +99,17 @@ fn a_defeat_marks_both_flag_words() {
     let mut s = sim();
     assert_eq!(word(&s, 1, 0x42), 2, "a live leader holds the live bit");
     assert_eq!(s.leader_flag_words(1).1.unwrap() & 2, 0);
-    s.defeat(1, crate::leaders::endgame::DEFEAT_CONQUEST, Some(0));
+    s.defeat(1, crate::leaders::endgame::DEFEAT_CONQUEST, Some(0), false);
     assert_eq!(
         word(&s, 1, 0x42),
         0x40,
         "the defeated mark, not the live bit"
     );
-    assert_eq!(s.leader_flag_words(1).1.unwrap() & 0x202, 2, "param_3 is 0");
+    assert_eq!(
+        s.leader_flag_words(1).1.unwrap() & 0x202,
+        2,
+        "a conquest is no mark"
+    );
     assert_eq!(s.leader_endgame(1).defeated_by, 0);
     assert_eq!(word(&s, 0, 0x42), 2, "its leader's alone");
     assert_eq!(s.leader_flag_words(0).1.unwrap() & 2, 0);
@@ -117,7 +121,7 @@ fn a_defeat_marks_both_flag_words() {
 #[test]
 fn a_defeated_leader_s_stats_bits_stay_raised() {
     let mut s = sim();
-    s.defeat(1, crate::leaders::endgame::DEFEAT_CONQUEST, Some(0));
+    s.defeat(1, crate::leaders::endgame::DEFEAT_CONQUEST, Some(0), false);
     s.cities.wall_stats_dirty[0] = true;
     s.cities.wall_stats_dirty[1] = true;
     s.roster.unit_stats_dirty[1] = true;
@@ -136,7 +140,7 @@ fn a_defeated_leader_s_stats_bits_stay_raised() {
 #[test]
 fn a_defeated_leader_s_retarget_count_outlives_the_frame_head() {
     let mut s = sim();
-    s.defeat(1, crate::leaders::endgame::DEFEAT_CONQUEST, Some(0));
+    s.defeat(1, crate::leaders::endgame::DEFEAT_CONQUEST, Some(0), false);
     s.combat.retargets[0] = 3;
     s.combat.retargets[1] = 1;
     s.tick();

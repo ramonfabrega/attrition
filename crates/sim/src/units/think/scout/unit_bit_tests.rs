@@ -38,7 +38,7 @@ fn a_defeat_clears_the_live_units_bit_and_a_later_birth_keeps_it() {
     let land = unit_type(&mut s, Domain::Land);
     let before = spawn(&mut s, 1, land);
     assert!(s.unit_ai_bit(before));
-    s.defeat(1, crate::leaders::endgame::DEFEAT_CONQUEST, Some(2));
+    s.defeat(1, crate::leaders::endgame::DEFEAT_CONQUEST, Some(2), false);
     assert!(
         !s.unit_ai_bit(before),
         "the walk clears the live unit's bit"
@@ -70,7 +70,7 @@ fn a_captor_s_defeat_kills_the_loser_s_planes_and_spares_the_rest() {
     let plane = spawn(&mut s, 1, air);
     let foot = spawn(&mut s, 1, land);
     let theirs = spawn(&mut s, 2, air);
-    s.defeat(1, crate::leaders::endgame::DEFEAT_CONQUEST, Some(2));
+    s.defeat(1, crate::leaders::endgame::DEFEAT_CONQUEST, Some(2), false);
     assert!(!s.units[plane].alive(), "the loser's plane dies");
     assert!(s.units[foot].alive(), "a land unit stands");
     assert!(s.units[theirs].alive(), "the captor's plane flies on");

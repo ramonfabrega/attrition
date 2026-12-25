@@ -3074,7 +3074,7 @@ mod tests {
         let prefs = rondata::prefs::DEFAULT_PREFS;
         crate::endwin::paint(&mut p, &sim, 1, (1920, 1080), None, prefs);
         assert!(p.col.contains(&colour), "drawn in its colour");
-        sim.victory(0, 1);
+        sim.victory(0, 1, false);
         assert_eq!(endgame_headline(&sim, 0).map(|h| h.0), Some("VICTORY"));
         // The defeated bit is read ahead of the win (reader C's C8), and
         // the armageddon ahead of both.

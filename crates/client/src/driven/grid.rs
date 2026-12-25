@@ -677,7 +677,7 @@ fn the_score_list_asks_how_a_leader_left_and_the_raw_land() {
         let sim = d.app.world.runner.sim_mut_for_a_test();
         match resigns {
             true => sim.resign(1),
-            false => sim.defeat(1, 0, None),
+            false => sim.defeat(1, 0, None, false),
         }
         assert!(sim.leaders.defeated[1]);
         let after = lefts(&d);

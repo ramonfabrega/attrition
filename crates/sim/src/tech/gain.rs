@@ -480,7 +480,7 @@ impl Sim {
             .iter()
             .any(|e| matches!(e, tech::Gained::TechRaceWon))
         {
-            self.victory(who, crate::leaders::endgame::VICTORY_TECH_RACE);
+            self.victory(who, crate::leaders::endgame::VICTORY_TECH_RACE, false);
         }
         // Step 11's city arm: a gain that is a prerequisite of the city line
         // (Medieval for the Large City, Industrial for the Major) runs
