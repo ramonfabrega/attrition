@@ -85,7 +85,7 @@ fn ours(rules: Rules, seated: &[Leader]) -> (Vec<Entry>, Vec<Row>) {
     let page = entries(rules, seated);
     let width = |s: &str| 8 * s.chars().count() as i32;
     let mut ours = Vec::new();
-    for line in lay(&page, 884, &width, 16, (8, 12), &teamed) {
+    for line in lay(&page, 884, &width, 16, (8, 12), rules.team_game, &teamed) {
         for item in &line.items {
             ours.push(match item {
                 Item::Text(x, y, s) => Row::Text(*x, *y, s.clone()),

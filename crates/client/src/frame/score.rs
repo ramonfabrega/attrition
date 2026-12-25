@@ -127,7 +127,11 @@ pub struct Entry {
     pub land: String,
     pub score: String,
     pub team_score: String,
+    pub income: String,
+    pub team_income: String,
     pub wonder: String,
+    /// The line has letters, if none is left to have one, and no gradient.
+    pub lettered: bool,
     /// A letter a leader in the game: its slot, and what the line's leader
     /// is to it.
     pub letters: Vec<(usize, char)>,
@@ -140,16 +144,24 @@ fn say_age(n: usize) -> &'static str {
 
 /// **`setup_normal_entries`**: the entries, the first at the top. By the
 /// team's score and then the team, most first, and in one team by the
-/// leader's own; under `victory` 7 by the land, both counts raw (:103).
+/// leader's own; under `victory` 7 by the land, both counts raw (:103), and
+/// under 8 by the income (:111).
+///
+/// The score, the strike and the letters are one arm's (:353 to :401): under
+/// 8 the income stands in the score's place, under 9 nothing does, and
+/// neither page has a letter or a line through it.
 pub fn entries(rules: Rules, leaders: &[Leader]) -> Vec<Entry> {
     let own_team = leaders.iter().find(|l| l.who == rules.seat).map(|l| l.team);
     let mut order: Vec<&Leader> = leaders.iter().collect();
     order.sort_by_key(|l| {
-        let (team, own) = match rules.victory {
-            7 => (l.land.1, l.land.0),
-            _ => (l.team_score, l.score),
-        };
-        std::cmp::Reverse((team.wrapping_mul(8).wrapping_add(l.team), own))
+        let of = |team: i32| team.wrapping_mul(8).wrapping_add(l.team);
+        std::cmp::Reverse(match rules.victory {
+            7 => (of(l.land.1), l.land.0),
+            // The team *times* its income (`0x7ecdb0`, an `imul`), so team
+            // 0's leaders stand under every other's.
+            8 => (l.team.wrapping_mul(l.income.1).wrapping_mul(8), l.income.0),
+            _ => (of(l.team_score), l.score),
+        })
     });
     let of = |l: &&Leader| {
         let mut age = String::new();
@@ -160,10 +172,17 @@ pub fn entries(rules: Rules, leaders: &[Leader]) -> Vec<Entry> {
                 age.push_str(say_age(l.age + 1));
             }
         }
-        let lettered = rules.lettered();
+        let scored = !matches!(rules.victory, 8 | 9);
+        let lettered = scored && rules.lettered();
+        let number = |shown: bool, n: i32| match shown {
+            true => n.to_string(),
+            false => String::new(),
+        };
+        let earns = rules.victory == 8;
         Entry {
             who: l.who,
-            defeated: l.defeated,
+            defeated: scored && l.defeated,
+            lettered,
             name: if l.hidden(rules, own_team) {
                 "Computer"
             } else {
@@ -176,11 +195,10 @@ pub fn entries(rules: Rules, leaders: &[Leader]) -> Vec<Entry> {
                 0 | 1 | 7 => format!("{}%", l.share),
                 _ => String::new(),
             },
-            score: l.score.to_string(),
-            team_score: match rules.team_game {
-                true => l.team_score.to_string(),
-                false => String::new(),
-            },
+            score: number(scored, l.score),
+            team_score: number(scored && rules.team_game, l.team_score),
+            income: number(earns, l.income.0),
+            team_income: number(earns && rules.team_game, l.income.1),
             wonder: match rules.victory {
                 0 | 1 | 6 if l.wonders != 0 => format!("{} {WONDER}", l.wonders),
                 _ => String::new(),
@@ -239,18 +257,26 @@ type Column = fn(&Entry) -> &str;
 /// **`draw_normal_stats`' layout** in a window `h` high, the lowest line
 /// first. `width` is `Buffer::text_width`, `face` the face's height and
 /// `pointer` the pointer's size. `teamed` is `LeaderData::is_team` of a
-/// line's leader and the one above it, asked in a game with teams.
+/// line's leader and the one above it, asked in a game with teams,
+/// `team_game`.
 pub fn lay(
     entries: &[Entry],
     h: i32,
     width: &dyn Fn(&str) -> i32,
     face: i32,
     pointer: (i32, i32),
+    team_game: bool,
     teamed: &dyn Fn(usize, usize) -> bool,
 ) -> Vec<Line> {
     let widest = |f: Column| entries.iter().map(|e| width(f(e))).max().unwrap_or(0);
     let names = widest(|e| &e.name);
-    let (score, team) = (widest(|e| &e.score), widest(|e| &e.team_score));
+    // The income's pair and the score's, the team's first, and what stands
+    // before each number.
+    let pairs: [(&str, Column, Column); 2] = [
+        ("+", |e| &e.team_income, |e| &e.income),
+        ("", |e| &e.team_score, |e| &e.score),
+    ];
+    let pairs = pairs.map(|(sign, team, own)| (sign, (widest(team), team), (widest(own), own)));
     let columns: [(i32, Column); 3] = [
         (widest(|e| &e.land), |e| &e.land),
         (widest(|e| &e.techs), |e| &e.techs),
@@ -271,7 +297,7 @@ pub fn lay(
             x -= letter;
             items.push(Item::Letter(x, y, letter, c, who));
         }
-        if !e.letters.is_empty() {
+        if e.lettered {
             x -= GAP;
         }
         let mut text = |x: i32, s: &str| {
@@ -279,15 +305,18 @@ pub fn lay(
                 items.push(Item::Text(x - width(s), y, s.to_string()));
             }
         };
-        if score > 0 || team > 0 {
-            if team > 0 {
-                text(x, &e.team_score);
-                x -= GAP + team;
+        for (sign, team, own) in pairs {
+            if team.0 == 0 && own.0 == 0 {
+                continue;
+            }
+            if team_game {
+                text(x, &format!("{sign}{}", team.1(e)));
+                x -= GAP + width(sign) + team.0;
                 text(x, "/");
                 x -= GAP + width("/");
             }
-            text(x, &e.score);
-            x -= GAP + score;
+            text(x, &format!("{sign}{}", own.1(e)));
+            x -= GAP + width(sign) + own.0;
         }
         for (w, of) in columns {
             if w > 0 {
@@ -299,7 +328,7 @@ pub fn lay(
         let at = (x, (face - pointer.1) / 2 + y);
         items.push(Item::Pointer(at.0, at.1, e.who));
         x -= GAP;
-        if e.letters.is_empty() {
+        if !e.lettered {
             items.push(Item::Glow(x - names, y + 1, face - 2, e.who));
         }
         let mut name = e.name.clone();
@@ -314,7 +343,7 @@ pub fn lay(
         let spot = Some((Spot::Leader(e.who), (x, y + 1, WIDTH, y + face - 1)));
         out.push(Line { spot, items });
         y -= step;
-        if !e.team_score.is_empty() && i > 0 && !teamed(e.who, entries[i - 1].who) {
+        if team_game && i > 0 && !teamed(e.who, entries[i - 1].who) {
             y -= TEAM_GAP;
         }
     }
@@ -600,14 +629,15 @@ pub fn lines(
     face: &PlateFace,
     art: &ScoreArt,
 ) -> Vec<Line> {
-    let leaders = leaders(sim, seat, nations);
+    let (rules, leaders) = (rules(sim, seat), leaders(sim, seat, nations));
     let teamed = |a: usize, b: usize| leaders.iter().any(|l| l.who == a && l.allied(b));
     lay(
-        &entries(rules(sim, seat), &leaders),
+        &entries(rules, &leaders),
         size.1 - BOTTOM_MARGIN,
         &|s| art.width(face, s),
         face.height(),
         art.pointer(),
+        rules.team_game,
         &teamed,
     )
 }
