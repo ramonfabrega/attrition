@@ -21555,6 +21555,26 @@ pub(crate) mod tests {
         window_agrees(forty_first, 2, "run2963/map-18", 1294, 1546);
     }
 
+    /// **Row 2045's Statue of Liberty gives who 3 the Light Tank and the
+    /// Commando** (item 5633, `docs/RECGAME.md` §257): `tech` bits 239 and 73
+    /// on 22,363, ours neither until who 3's next tech. Every line of
+    /// run2966's ranges, 22,361 to 22,556.
+    #[test]
+    fn row_2045_s_statue_takes_its_owner_s_upgrades_on_run2966_s_ranges() {
+        let forty_first = &super::super::held_forty_first::FORTY_FIRST;
+        window_agrees(forty_first, 5, "run2966/map-22", 22361, 22556);
+    }
+
+    /// **Row 2046's Statue of Liberty does the same** (item 5633): on tick
+    /// 4,417 who 6 gains the Advanced Fighter and the Stealth Bomber, the
+    /// Airbase's half of the arm's domain test. Every line
+    /// of run2967's ranges, 4,416 to 4,668.
+    #[test]
+    fn row_2046_s_statue_takes_its_owner_s_upgrades_on_run2967_s_ranges() {
+        let forty_first = &super::super::held_forty_first::FORTY_FIRST;
+        window_agrees(forty_first, 6, "run2967/map-17", 4416, 4668);
+    }
+
     /// **Row 2042's Caravan is refused a route from its city to itself** (item
     /// 5646, `docs/RECGAME.md` §262): on 11,959 slot 0's `0/16`, told to trade
     /// from the capital 2000 to 2017, a building of the same city, holds
