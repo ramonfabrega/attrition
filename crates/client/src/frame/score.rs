@@ -70,6 +70,13 @@ pub struct Leader {
 }
 
 impl Leader {
+    /// It has a letter on each line: in play (`leader_flags & 2`), or gone
+    /// by its own hand or its connection's (`draw_normal_stats@007ebd20`
+    /// :197, and the diplomacy page's loop, `on_redraw@007f0e70` :132).
+    pub(super) fn lettered(&self) -> bool {
+        !self.defeated || self.left
+    }
+
     pub(super) fn allied(&self, l: usize) -> bool {
         l == self.who || self.stands.get(l) == Some(&(2, 2))
     }
@@ -205,7 +212,7 @@ pub fn entries(rules: Rules, leaders: &[Leader]) -> Vec<Entry> {
             },
             letters: leaders
                 .iter()
-                .filter(|m| lettered && !m.defeated)
+                .filter(|m| lettered && m.lettered())
                 .map(|m| (m.who, l.letter(m.who)))
                 .collect(),
         }
