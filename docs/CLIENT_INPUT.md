@@ -5933,10 +5933,9 @@ Two screens, read from their click handlers to the `CommandManager::issue_*` cal
   the war, when the lobby's team style forbids it against a non-neutral leader, when an alliance is younger than
   `ally_to_war_delay` frames, or when the game does not yet allow war (`Game::war_allowed`); it warns when the cost
   (`LeaderData::afford_dow`) cannot be paid. Otherwise it opens a confirmation popup, one kind for breaking a mutual
-  alliance and one for declaring war, the target in `extra_data`. **The popup's yes is `Options::exec`'s
-  `OPTION_DECLARE` arm**: `issue_declare(whom, 1)` when the two are allies (the alliance broken to peace),
-  `issue_declare(whom, 0)` when they are at peace (war). The route from the popup's yes to that arm is inferred
-  from the arm's shape and not traced call by call.
+  alliance and one for declaring war, the target in `extra_data`. ~~The popup's yes is `Options::exec`'s
+  `OPTION_DECLARE` arm, inferred from its shape.~~ **The popup's yes is `Popup::on_modal_end@007c13f0`** (run, item 5667,
+  §154): `issue_declare` with the popup's own leader and level, neither the relation nor the purse asked again.
 - **The negotiation screen** (`IFaceDiploNeg`, one other leader `whom`):
   - its treaty spots and checks (`on_spot_left_click`, `on_check_clicked`) mint `issue_treaty(whom, w)` with `w`
     1 (peace), 2 (alliance) or −1 (the ask withdrawn); `Options::exec`'s `OPTION_TREATY` arm mints the same, −1
@@ -6010,8 +6009,8 @@ declaration (`afford_dow`) are named here and not read.
 ### 50.5 Confidence, and what is not established
 
 One reading at the address, no diff. The order codes and payloads are checked twice (the issuers and ours'
-decoder agree); the screens' routing is one reading of their handlers. Not established: the popup's yes to
-`OPTION_DECLARE` (inferred), `afford_dow`'s cost, ~~`process_reject`'s code to `action_respond`~~ (§51.1), the help and
+decoder agree); the screens' routing is one reading of their handlers. Not established: ~~the popup's yes to
+`OPTION_DECLARE` (inferred)~~ (§154), `afford_dow`'s cost, ~~`process_reject`'s code to `action_respond`~~ (§51.1), the help and
 feedback text, and whether a computer answers within the frame or on its next `Leader::diplomacy` pass in the
 window (the offers arm's note says the latter for an accept).
 
@@ -6111,17 +6110,17 @@ by name (the addresses are the export's index):
 | accept | the same, then `LeaderOut::issue_accept` | `accept(whom)`; **`reject(whom)` when `dip[whom].agree == 1`** (the console's own commitment withdrawn) |
 | reject | the same | `reject(whom)` when `reject_concept` is 1 or 2, else `clear_all(whom)` (the listing at `008044dd`: each arm returns after its issue) |
 | clear the tributes | `Options::exec` only | `clear_tributes(whom)` |
-| declare | `Options::do_declare_war`, then `OPTION_DECLARE` | below |
+| declare | `Options::do_declare_war`, then ~~`OPTION_DECLARE`~~ the popup's own yes (§154) | below |
 
 **The declaration.** `do_declare_war(whom)` mints nothing; in order: the scenario's `war_blocked` (not carried, no
 scenario is); the level, 1 when the two are allied both ways and 0 otherwise, and at level 0 a refusal while
 `frame − max(broke_alliance) < ally_to_war_delay` (−1, so never for a past stamp); outside team styles 0, 8 and 11,
 a refusal unless the console's leader or `whom` is neutral (`LeaderData::is_neutral`: team style 7, team 8);
 `afford_dow` refused; at level 0, `Game::war_allowed` refused. Then a confirmation: break the alliance (allied
-both ways), declare war (at peace), or nothing (at war either way). The yes is `OPTION_DECLARE`, read against the
-records at the yes: `declare(whom, 1)` when `is_ally`, `declare(whom, 0)` when `is_peace`; then
-`LeaderOut::issue_declare` asks `afford_dow` again. Every `CommandManager::issue_*` mints only when both leaders are
-in play; ours reads `!defeated`. The playback bit (`semaphore[0] & 0x10`) and `check_accept_issue`'s network
+both ways), declare war (at peace), or nothing (at war either way). ~~The yes is `OPTION_DECLARE`, read against the
+records at the yes, and `LeaderOut::issue_declare` asks `afford_dow` again.~~ The yes sends the level asked, and asks
+nothing again (run, §154). Every `CommandManager::issue_*` mints only when both leaders are
+~~in play; ours reads `!defeated`~~ seated, a beaten one too (§154). The playback bit (`semaphore[0] & 0x10`) and `check_accept_issue`'s network
 tests are moot in a live solo client.
 
 ### 52.2 The tests, and their red
@@ -15516,7 +15515,8 @@ four: `drawn`; `**not drawn**`; `**not drawn**, takes the mouse`; `**not drawn**
 - The Turks' percent was not run: their factor is by reading.
 - The texture and the source rectangle of each quad: the rig answers the texture's lookup, so the cells are `on_redraw`'s by reading.
 - The line of a cast that is neither a pack nor an unpack~~, and its percent where `JOB_TIME` is 0~~. The percent there is **0,
-  always** (`825b32` to `825b40`, the listing; not run); ours divides by 1 at the least and shows hundreds (the ledger's A-23).
+  always** (`825b32` to `825b40`, the listing; not run); ~~ours divides by 1 at the least and shows hundreds (the ledger's A-23)~~
+  ours is 0 since item 5666.
 - A caster of another leader's, whose arm asks `GroupData::member` as well; ours lays none.
 - A merchant's `say_name`, which is not its type's `display_name`: ours writes the type's, as the panel's title does.
 
@@ -15592,7 +15592,7 @@ holds the whole `prefs` word (`rondata::prefs`), so both arms are built; no page
 
 **With nothing selected** no row orders and every pick stands: `down` :65 leaves `dragging` 0, and `on_right_up` :84 returns. **It
 stands only until the pointer moves**: `Console::on_mouse_move@007cef20` :197 to :203 drops every pick but the ping (run, the
-pass of 2026-12-25, reader C's C7; the ledger's A-23). Ours has no such arm.
+pass of 2026-12-25, reader C's C7; the ledger's A-23). ~~Ours has no such arm.~~ Built, item 5666: §153.
 `right_click`'s own `left_click` (:57) is behind the `can_activate` that `on_right_up` :90 asked first, so no click reaches it.
 
 ### 147.2 The drag
@@ -15649,7 +15649,22 @@ one found and `COUNT_ATTACK` not 0 (:3284 to :3323) answers by the relation. Not
 | a Barracks, a Senate | `gather_point`: 0 on a unit, 2 on a building | 0, 1 (the Senate not run) | the same as at the left |
 | **a Missile Silo with a Bunker** | **`gather_point`**: 0, 2 | 0, 1 | 0, 1 |
 | a Farm, a University, a Missile Silo, a Woodcutter's camp | nothing | nothing (a Farm's alone run) | nothing |
-| an Airbase, a Bunker beside it or not | `flight`, or `launch_patrol` with nothing found | no order, `tell_no_war` (with the Bunker; alone not run) | `flight` |
+| an Airbase **with planes aboard**, a Bunker beside it or not | **`flight`** in a plane's reach, **no order** past it (a red ping) | no order, `tell_no_war` | **`flight`** |
+| an Airbase with nobody inside, a Bunker beside it or not | `gather_point`: 0, 2 | 0, 1 | 0, 1 |
+
+**The Airbase's arm** (item 5662; run, reader E's E6 and the tables `run1164-seat1-{airfar,buildings,own-press,named}*.tsv`):
+
+- **`flight(o, who, shift, ctrl, alt, orders)`** carries `orders` `0xa` (`ATTACK`) and the three keys as its own words, whatever the
+  target. **With nothing found it is `launch_patrol(x, y, queue, shift, ctrl, alt)`**, the queue the dispatch's.
+- **Planes aboard is asked, never the type alone**: an empty Airbase beside one that holds a plane sends both in the `group`.
+- **One's own is an ally's**: `flight` with `0xa` at a unit (itself, not its captain), a Tower, a full Airbase, and the selected Airbase
+  itself. **At another Airbase or a silo of one's own with room it is `flight` with `orders` 1** (`MOVE_TO`), and the cursor over it
+  `0xb`. Room is `num_aircraft_here(0)` under ten, or under one at a silo. `FILTER_CAN_CARRY` names the packet's Airbases and silos,
+  each called on its own (`Search::valid_filter@0067dbb0`).
+- **How one's own buildings were run**: no pixel of the packet names one, so `right_press.py --name` answers `find_target` with it. The
+  control, a unit named both ways, is equal.
+- **Reader E's "an ally's Airbase with room is `MOVE_TO`" is not the reading**: `:3012` clears the room for any slot but the group's own, and
+  the press goes on to the ally's arm, `0xa`. No ally's Airbase stands on the packet, so this half is read.
 
 - **The queue** is the dispatch's (§33.1): 2 plain, with ctrl and with alt, 1 with shift, 0 with shift and alt. **Ctrl is no
   attack-move for buildings**; the gather point beside it takes `add_to_end` 1 with ctrl or shift, as before.
@@ -15668,6 +15683,10 @@ trains, or a Senate, Terracotta Army or Kremlin; never a University, nor a silo.
 **The count: 88 of 160 cells wrong as found, 0 now** (`driven::press::building_attack`): 80 selections and states, on a unit and on
 a building. 68 are the attack arm's, 20 the gather point's own count: a Tower's 8, a Senate's, a University's and a silo's 4 each.
 
+**The Airbase's arm** (item 5662) is `Input::fly`, asked first: `Sim::airbases_held`, `Sim::planes_reach`, `View::ally_under` and
+`Sim::hangar_has_room`. **174 of 350 cells wrong as found, 0 now**, the 174 all an Airbase's with a plane inside; and six targets of
+one's own, order and cursor (`an_airbase_s_right_click_on_one_s_own_flies_there`).
+
 ### 148.3 The order does nothing yet
 
 ~~**Ours' simulation drops it.**~~ (It did until item 5653.) `Group::action_attack@00712490` marks each building of a building group (`build_masks | 4`, `+0x7c`
@@ -15677,9 +15696,9 @@ the target, `+0x81` its slot); `rondata::input::group_attack` lists units alone,
 ### 148.4 What is not established
 
 - ~~**The cursor over an enemy with such a selection.**~~ Run whole and built: §151 (item 5659).
-- **An Airbase's right press**: run above, and ours gives a gather point. ~~Parked 5647c.~~ **§148.1's row is an Airbase with planes
-  aboard** (reader E's E6, run): an empty one gives the gather point ours gives, 0 on a unit, 2 on an enemy's building and 1 on an
-  ally's, and beside a Tower does not attack. Aboard, peace gives `tell_no_war` alone. The ledger's A-23.
+- ~~An Airbase's right press.~~ Built, §148.1 (item 5662). **Not run**: an ally's Airbase, a Carrier of one's own under the pointer
+  (ours sends `0xa`), a unit and a building under one pixel, and **a silo with a missile inside**, whose press is read as a `flight`
+  too (`COUNT_GARRISON_WITH_TYPE 0x208`, :3034; ours gives none). The red ping and its line are not shown.
 - **An unfinished building**: `COUNT_GATHER_POINT` asks `is_active` first and `COUNT_ATTACK` does not. Read, not run.
 - The Terracotta Army and the Kremlin: read in the count, on no packet run.
 - `tell_no_war`'s line and the ping are not shown, as for units (§128.5).
@@ -15808,8 +15827,8 @@ on a building, near and far.
 
 - **An Airbase beside a silo**: `0x3d` at war, `0x3e` at peace and `0x1e` on an ally's with planes aboard (run), −1 empty. Ours
   shows −1. A silo's own cursors with a missile inside and a carrier's (`0x2a`, `0x3f`) were not run.
-- **A building of one's own under an Airbase with planes aboard**: the rig's search names none on this packet, at any pixel tried,
-  so the cell was not run. Ours shows −1.
+- ~~A building of one's own under an Airbase with planes aboard.~~ Run and built at item 5662 (§148.1): `0x1e`, and `0xb` over another
+  Airbase or a silo with room.
 - **An unfinished Tower**, and a plane inside that has no tank left: not run.
 - The rule for "planes aboard" was run as the Airbase's chain empty or not (`inside_down`, `+0x28`). Every Airbase of the packet
   holds planes alone, so what else inside would count is not known.
@@ -15854,19 +15873,92 @@ holds seven rows; two were red before, the two that come out. The walk itself is
   (parked 5660a). No button writes one.
 - A container that is a unit, one's own aboard an ally's boat: ours carries buildings alone (a reading, §128.5; parked 5660b).
 
-## 153. Reserved for the next item on the client track
+## 153. A move with nothing selected drops every pick but the ping (item 5666)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+*Item 5666, 2026-12-25. Run on the original: `tools/recomp/right_pick.py`'s `move` table, slot 1 seated on run1164's packet,
+240 rows (`~/ron-data/right-pick/run1164-move.tsv`; its other 196 rows are §147's, unchanged). Ours is moved through the window
+and each cell held to the run's, red first.*
 
-## 154. Reserved for the next item on the client track
+### 153.1 The rule
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+`Console::on_mouse_move@007cef20` :183 to :207, the game `playing` and `selecting_spot` set: the console's select group counts
+nobody (`SelectGroup::get_num@007169f0`, vslot `+4`) and the option is not `OPTION_PING`, so **`Options::reset`**: the pick
+gone, `drop_type` −1, the panel's mode standard. One move, no slop, no order. By the selection, for `dragging` 0 to 3 alike:
+
+| the pick | the pick's own | nothing | its members dead | the dead and a live one |
+|---|---|---|---|---|
+| attack-to, move-to, patrol, attack-ground, airstrike (two), gather, spell `0x284`, repair, garrison, a building's site | stands | **gone, the page with it** | **gone** | stands |
+| ping | stands | stands | stands | stands |
+
+- **On `dragging` 4 every one stands**: the ping's hold adds its point and returns at :111, ahead of the test.
+- **The move is the console's own.** One the minimap or the bar takes, or a modal window, is another handler's. By reading: of
+  the minimap's handlers `WorldMap::on_right_up@008c7050` alone calls `reset`.
+
+### 153.2 How a person comes to hold a pick over nothing
+
+**The last member dies.** `get_num` counts the members whose object's `+8 & 1` stands and writes nothing: the group's count is
+1 after the move as before it (run). `SelectGroup::clear` and `kill` do run `reset`, but no death was found to call either: the two
+`close`s call `HotKeyGroups::kill@00714e30`, which walks the hot keys' groups alone (read). So the pick stands over a dead
+selection **until the pointer moves over the main view**, and goes then, the dead one still in the list. A tick drops nothing.
+
+Ours keeps a dead member in `Input::selection` too, so the arm asks who is alive and not whether the list is empty.
+
+**Built.** `App::empty_drops_pick`, called by `App::on_moved` for a move the main view takes. `driven::press::right_pick`:
+`a_move_with_nothing_selected_drops_every_pick_but_the_ping`, 44 of 130 cells wrong as found and 0 now, and
+`a_pick_over_a_dead_selection_goes_at_the_next_move`, by a death in a stepped game.
+
+### 153.3 What is not established
+
+- **The cursor after the reset** (`Cursors::set(-1)`): ours shows the main cursor over any empty selection.
+- **A click after the death with the pointer still**, the pick yet armed: not run on either side.
+- **A slot reused under the selection**: a member's number given to a new object counts as live in both, by reading.
+
+## 154. A question unanswered as the game ends is answered yes (item 5667, `docs/CLIENT_FIDELITY.md` F38)
+
+*2026-12-25. **Run**: `tools/recomp/popup_release.py` on run1164's packet, 64 rows, `popup` stood as the one modal window and
+released whole. The ledger's A-20.*
+
+### 154.1 The rule
+
+`Game::process_end_game@00591ce0` hides `popup` ahead of `EndGameWin::exec`; the hide releases it, and
+`Popup::on_modal_end@007c13f0` acts by `popup_id` unless `result` is under 0, which Escape or the no writes and nothing else.
+`EndGameWin::exec`'s own release loop gives the same row for row.
+
+| id | the question | the release, decided game | under `result` −1 |
+| --- | --- | --- | --- |
+| 0 | a war | command `26`, `treaty` 0, and `S_YOU_DECLARE_WAR` | nothing |
+| 1 | an alliance broken | command `26`, `treaty` 1 | nothing |
+| 2 | a disband | nothing: `Options::exec` returns ahead of its arm | nothing |
+| 3 | a resignation | solo: `Player::resign` at once, no package; under `semaphore[0] & 0xc`: command `46` | nothing |
+
+- **The question's own leader and level are sent.** The release calls `CommandManager::issue_declare@00942200` itself, never
+  `LeaderOut::issue_declare`. With the pair at war, at peace or allied, or the purse refused (`afford_dow` answering 0), the
+  package is the same 13 bytes.
+- **A person's yes is the same call**: `Popup::on_key_click@007c1960` with Enter, the same packages. ~~Ours' yes was
+  `Options::exec`'s `OPTION_DECLARE` arm, which reads the relation and the purse again~~: no popup reaches that arm.
+- **The issuer asks the seat, not the defeat.** `leaders.list[x] & 1` for both, and `Leader::defeat@006ecb00` clears bit 2 and
+  sets `0x40`: a beaten leader still issues and is still named (run, for `declare`). The other eight diplomacy issuers
+  hold the same test (read).
+- **Nothing opens id 2**: no instruction of the executable writes 2 to `popup.popup_id` by its address.
+
+### 154.2 Ours
+
+`App::end_opened` answers the diplomacy screen's open question yes, first of its releases, as the popup is hidden ahead of the
+others. `Diplomacy::answer` sends the question's `whom` and `level`, and `order`, every diplomacy click's issuer, asks the
+seat. Red first in `driven::endwin`, 10 of 14 rows. Ours has no resign question, so id 3 has no site.
+
+### 154.3 Where the order goes
+
+**Nowhere** (§129.1, run: `TurnControl::do_frame@00957dd0` returns ahead of the step on `semaphore[0] & 0x40`). The package
+waits on a frame the decided game never steps, no turn takes it, and `CommandManager::process_turn@0093ef10` alone writes one
+to the file. Ours holds it the same way: the frame does not move after the end (the test asserts it).
+
+### 154.4 What is not established
+
+- `process_end_game` was not run whole: its order (the hide, then `exec`) is a reading, and each half was run alone.
+- A network game's end, where a turn may still be exchanged: ours has none.
+- `S_YOU_DECLARE_WAR` at the yes and the release: ours plays no sound there (parked 5667a).
+- The overview still lists only undefeated leaders (`Diplomacy::others`); what `IFaceDiplo` does with a beaten one is not read here.
 
 ## 155. A Citizen's right press on a forest, a mountain or oil (item 5668)
 

@@ -2197,15 +2197,17 @@ mod tests {
     /// 6,701 -> `leaders` alone, 7,809, with the march of a mixed group's
     /// walkers (item 5559: unit `0/22`, a patrol of 30 members with planes
     /// among them on 6,700; path length ours 6, theirs 24).
-    /// 7,809 stands; past it a computer's peace brings goods (item 5571), and
-    /// ten lines are whole where `walls` and `items` were. `groups`, 9,541,
-    /// is whole with the `form` a `recall` leaves (item 5586).
+    /// Past it a computer's peace brings goods (item 5571), and ten lines are
+    /// whole where `walls` and `items` were. `groups`, 9,541, is whole with
+    /// the `form` a `recall` leaves (item 5586). `leaders` 7,809 -> whole,
+    /// 24,001, with the peace a computer at war offers when its own `weak` of
+    /// this pass is the only word at war with the target (item 5567: slot 3
+    /// to slot 0 on 7,808, `aggression[0]` ours 1, theirs 0; `agendas[0]` 0
+    /// and 8; `dip[0].treaty` -1 and 1). **Whole since.**
     const TAKE: crate::diff::held_out::Score = crate::diff::held_out::Score {
         states: 24_001,
-        agreed: [
-            24001, 24001, 24001, 24001, 24001, 24001, 24001, 7809, 24001, 24001, 24001, 24001,
-        ],
-        first: &[("leaders", (7809, Some(1218576185), 2356475865))],
+        agreed: [24001; 12],
+        first: &[],
         over: None,
     };
 
