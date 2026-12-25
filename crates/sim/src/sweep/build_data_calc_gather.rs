@@ -83,6 +83,7 @@ fn the_emulated_original_agrees_on_every_row() {
                 },
             );
             log.extend(rec.into_inner());
+            // port: holdings::build_calc_gather_steps: +0x0 -- the out-argument, which it returns
             wr(&mut p[1], 0, count);
             0
         }

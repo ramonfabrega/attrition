@@ -42,6 +42,7 @@ fn the_emulated_original_agrees_on_every_row() {
             if nodes == 0 {
                 0
             } else {
+                // port: Sim::set_all_pivots: +0x96 -- the turret's two flag words
                 wr(m, 0x96, 0);
                 let who = m[0x9f] as i8;
                 let obj = i16::from_le_bytes([m[0x8e], m[0x8f]]);
@@ -82,8 +83,10 @@ fn the_emulated_original_agrees_on_every_row() {
                         &mut t,
                     );
                     for k in 0..4 {
+                        // port: attack_step::pivot_steps: +0x30+4*k
                         wr(m, 0x30 + 4 * k, t.des[k]);
                     }
+                    // port: attack_step::pivot_steps: +0x96
                     wr(
                         m,
                         0x96,
@@ -98,6 +101,7 @@ fn the_emulated_original_agrees_on_every_row() {
                         ));
                     }
                     if !said.is_empty() && rd(&c[3], 4) < 0 {
+                        // port: none: +0x4 -- `Log::say`'s detail, the logger's and no game state
                         wr(&mut c[3], 4, 10);
                     }
                     i64::from(can)

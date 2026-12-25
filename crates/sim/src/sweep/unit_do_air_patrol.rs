@@ -134,6 +134,7 @@ fn the_emulated_original_agrees_on_every_row() {
                     rd32(&self.p[13], 0x3c)
                 }
                 fn set_waypoint(&mut self, w: i32) {
+                    // port: SimPatrol::set_waypoint: +0x3c
                     self.p[13][0x3c..0x40].copy_from_slice(&w.to_le_bytes());
                 }
                 fn returning(&self) -> bool {
@@ -259,6 +260,7 @@ fn the_emulated_original_agrees_on_every_row() {
                     i32::from(i16::from_le_bytes([self.m[0x98], self.m[0x99]]))
                 }
                 fn set_spell_time(&mut self, v: i32) {
+                    // port: SimPatrol::set_spell_time: +0x98
                     self.m[0x98..0x9a].copy_from_slice(&(v as i16).to_le_bytes());
                 }
             }

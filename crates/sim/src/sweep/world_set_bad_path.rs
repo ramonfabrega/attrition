@@ -33,6 +33,7 @@ fn the_emulated_original_agrees_on_every_row() {
                 p[3][0],
                 a[2] != 0,
             );
+            // port: World::set_bad_path_bit: +0x0
             p[2][..2].copy_from_slice(&w.to_le_bytes());
             p[3][0] = b;
             0

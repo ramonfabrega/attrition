@@ -34,11 +34,14 @@ fn the_emulated_original_agrees_on_every_row() {
                 ((1u32 << (a[2] & 31)) & 0xff) as u8
             };
             let (seen, seen2, changed) = crate::world::seen_step(p[2][0], p[4][0], k);
+            // port: World::set_seen: +0x0
             p[2][0] = seen;
             p[4][0] = seen2;
             if a[3] != 0 {
+                // port: World::set_seen3: +0x0
                 p[3][0] |= k;
             }
+            // port: World::set_seen: +0x0 -- `or_was_seen` and `wcoord_seen`
             p[5][0] |= k;
             p[6][0] |= k;
             i64::from(changed)

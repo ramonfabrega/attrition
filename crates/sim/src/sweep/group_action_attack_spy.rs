@@ -196,6 +196,7 @@ fn the_emulated_original_agrees_on_every_row() {
                 }
                 fn bump_order_num(&mut self) {
                     let v = rd32(self.m, 0x2c);
+                    // port: Sim::bump_order_num: +0x2c
                     wr32(self.m, 0x2c, v.wrapping_add(1));
                 }
                 fn console_is_who(&mut self) -> bool {

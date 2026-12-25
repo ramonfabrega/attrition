@@ -112,6 +112,7 @@ fn the_emulated_original_agrees_on_every_row() {
                         rd32(self.m, 4)
                     }
                     fn set_status(&mut self, s: i32) {
+                        // port: MarchToSim::set_status: +0x4
                         self.m[4..8].copy_from_slice(&s.to_le_bytes());
                     }
                     fn muster_angle(&self) -> Angle {
@@ -186,6 +187,7 @@ fn the_emulated_original_agrees_on_every_row() {
                     fn group_claim(&mut self, g: i32) {
                         let v = rd16(self.m, 2);
                         let o = g as usize * 0x9d4 + 8;
+                        // port: MarchToSim::group_claim: +o
                         self.c[1][o..o + 4].copy_from_slice(&v.to_le_bytes());
                     }
                     fn target_city_centre(&mut self) -> bool {

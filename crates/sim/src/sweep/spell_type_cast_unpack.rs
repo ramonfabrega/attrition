@@ -69,13 +69,17 @@ fn the_emulated_original_agrees_on_every_row() {
                     self.ys.push(ty);
                 }
                 fn merchant_deployed(&mut self) {
+                    // port: none: +0x22c -- `scene->recalc_builds`, which feeds the interface
                     self.c[1][0x22c] = 1;
                     let w = &mut self.p[self.who];
                     let v = rd(w, 0) | 0x2000000;
+                    // port: Sim::economy_changed: +0x0 -- the leader's `0x2000000`, by
+                    // `SimUnpack::merchant_deployed`
                     wr(w, 0, v);
                 }
                 fn clear_packed(&mut self) {
                     let v = rd(&self.p[5], 0x68) & 0xfff7ffffu32 as i32;
+                    // port: SimUnpack::clear_packed: +0x68
                     wr(&mut self.p[5], 0x68, v);
                 }
                 fn update_los(&mut self) {
@@ -88,6 +92,7 @@ fn the_emulated_original_agrees_on_every_row() {
                     self.log.push("s7:p5+0x0".into());
                 }
             }
+            // port: none: +0x90 -- `options->rebuild`, which feeds the interface
             wr(&mut c[0], 0x90, 1);
             log.push("s0:p4+0x0".into());
             let alive = a[2] != 0;
@@ -105,6 +110,8 @@ fn the_emulated_original_agrees_on_every_row() {
                 ys: Vec::new(),
             };
             if usable {
+                // port: none: +0x14c -- `announce_frame`, which feeds the interface
+                // (`ai/transport.rs`)
                 wr(&mut w.p[5], 0x14c, -1);
             }
             let tree = usize::try_from(rd(&w.p[6], 4)).ok();

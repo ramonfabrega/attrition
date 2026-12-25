@@ -89,6 +89,7 @@ fn the_emulated_original_agrees_on_every_row() {
                         rd32(self.m, 0x30) >= 0
                     }
                     fn clear_target(&mut self) {
+                        // port: MarchSim::clear_target: +0x30 +0x34
                         self.m[0x30..0x34].copy_from_slice(&(-1i32).to_le_bytes());
                         self.m[0x34..0x38].copy_from_slice(&(-1i32).to_le_bytes());
                     }
@@ -96,6 +97,7 @@ fn the_emulated_original_agrees_on_every_row() {
                         rd32(self.m, 4)
                     }
                     fn set_status(&mut self, s: i32) {
+                        // port: MarchSim::set_status: +0x4
                         self.m[4..8].copy_from_slice(&s.to_le_bytes());
                     }
                     fn target_valid(&mut self) -> bool {
@@ -145,6 +147,8 @@ fn the_emulated_original_agrees_on_every_row() {
                     fn find_target(&mut self) -> bool {
                         self.log[1] = "m+0x0".into();
                         if let Some(v) = self.found {
+                            // port: stub: +0x30 -- `find_target`'s stub lays the target; the port's
+                            // writer is `SimGate::set_target`
                             self.m[0x30..0x34].copy_from_slice(&v.to_le_bytes());
                         }
                         true

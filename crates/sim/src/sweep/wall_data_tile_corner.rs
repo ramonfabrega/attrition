@@ -34,6 +34,7 @@ fn the_emulated_original_agrees_on_every_row() {
                 ys,
                 crate::Pos::new(rd(m, 0x10) ^ 0x63637, rd(m, 0x14) ^ 0x63637),
             );
+            // port: place::tile_corner_of: +0x0 -- the two out-arguments, which it returns
             wr(&mut p[0], 0, c.x);
             wr(&mut p[1], 0, c.y);
             0

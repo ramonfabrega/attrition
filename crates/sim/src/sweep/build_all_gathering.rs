@@ -48,6 +48,8 @@ fn the_emulated_original_agrees_on_every_row() {
                     return None;
                 }
                 let (d, r) = (p[7 + 3 * u][4..8].to_vec(), p[8 + 3 * u].clone());
+                // port: none: +0xd4 +0xcc +0xd0 -- the engine's list cursor, which the port indexes
+                // instead of keeping
                 p[1 + u][0xd4..0xd8].copy_from_slice(&d);
                 p[1 + u][0xcc..0xd0].copy_from_slice(&r[8..12]);
                 p[1 + u][0xd0] = r[0xc];

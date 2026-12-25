@@ -56,6 +56,7 @@ fn the_emulated_original_agrees_on_every_row() {
                     return last;
                 }
                 copy = rec(a[4]);
+                // port: Sim::pool_slot_for: +w -- `last_group`
                 wr(&mut c[1], w, a[4]);
                 a[4]
             },
@@ -67,6 +68,7 @@ fn the_emulated_original_agrees_on_every_row() {
             },
             |p, k, slot| {
                 let u = &mut p[8 + member(k)];
+                // port: Sim::push_group: +0x80
                 u[0x80..0x82].copy_from_slice(&(slot as i16).to_le_bytes());
             },
             |p| rd(&p[0], 0xc),

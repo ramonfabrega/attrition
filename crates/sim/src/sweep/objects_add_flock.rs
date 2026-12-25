@@ -116,6 +116,7 @@ fn the_emulated_original_agrees_on_every_row() {
                 i64::from(rd(&self.p[2 * who as usize + 1], 0))
             }
             fn set_stamp(&mut self, who: i32, frame: i64) {
+                // port: SimFlock::set_stamp: +0x0
                 wr(&mut self.p[2 * who as usize + 1], 0, frame as i32);
             }
             fn frame(&self) -> i64 {
@@ -142,6 +143,7 @@ fn the_emulated_original_agrees_on_every_row() {
                     self.mallocs += 1;
                 }
                 let at = self.list + 8 * self.pushed as u32;
+                // port: SimFlock::push_cell: +at +at+4
                 self.w32(at, x as u32);
                 self.w32(at + 4, y as u32);
                 self.pushed += 1;
@@ -184,6 +186,7 @@ fn the_emulated_original_agrees_on_every_row() {
             }
             fn lift(&mut self, b: usize) {
                 let z = rd(&self.p[19 + b], 0x14);
+                // port: SimFlock::lift: +0x70 +0x14
                 wr(&mut self.p[19 + b], 0x70, z);
                 wr(&mut self.p[19 + b], 0x14, z.wrapping_add(200));
             }
@@ -196,6 +199,7 @@ fn the_emulated_original_agrees_on_every_row() {
                 let order_at = (self.a[9] as u32).wrapping_sub(0xa0 * (7 - j) as u32);
                 let off = rd(&self.p[28], 4);
                 let o = &mut self.p[37 + j];
+                // port: SimFlock::fly_to: +0x4 +0x8 +0x10 +0xc +0x2c +0x18 +0x1c +0x20 +(off+4)
                 wr(o, 4, at.x);
                 wr(o, 8, at.y);
                 wr(o, 0x10, 0);
@@ -212,6 +216,7 @@ fn the_emulated_original_agrees_on_every_row() {
                     self.log.push(format!("s6:p{}+0x0,20", 37 + j));
                     let m = self.seq(57, 9, self.mallocs) as u32;
                     self.mallocs += 1;
+                    // port: none: +m -- the node allocator's count word
                     self.w32(m, 1);
                     self.log.push(format!(
                         "s7:p{}+0x0,c9+{:#x},16,1,4648320,4449680",
@@ -221,32 +226,49 @@ fn the_emulated_original_agrees_on_every_row() {
                     m + 4
                 } else {
                     let l = len.max(1) - 1;
+                    // port: none: +0x0 -- the node recycler's count
                     wr(&mut self.c[4], 0, l);
                     rd(&self.p[6], 4 * l as usize) as u32
                 };
+                // port: SimFlock::fly_to: +node+0xc +node+8 +node+4 +node -- the order linked at
+                // the ring's tail, a `push_back` in the port
                 self.w8(node + 0xc, 0);
                 self.w32(node + 8, data);
                 self.w32(node + 4, 0);
                 self.w32(node, 0);
                 let head = rd(&self.p[12 + b], 0xdc) as u32;
                 if head != 0 {
+                    // port: SimFlock::fly_to: +node -- the order linked at the ring's tail, a
+                    // `push_back` in the port
                     self.w32(node, head);
                     let tail = self.r32(head + 4);
+                    // port: SimFlock::fly_to: +node+4 -- the order linked at the ring's tail, a
+                    // `push_back` in the port
                     self.w32(node + 4, tail);
                     let tail = self.r32(head + 4);
+                    // port: SimFlock::fly_to: +tail -- the order linked at the ring's tail, a
+                    // `push_back` in the port
                     self.w32(tail, node);
                     let h = rd(&self.p[12 + b], 0xdc) as u32;
+                    // port: SimFlock::fly_to: +h+4 +0xdc -- the order linked at the ring's tail, a
+                    // `push_back` in the port
                     self.w32(h + 4, node);
                     wr(&mut self.p[12 + b], 0xdc, node as i32);
                 } else {
+                    // port: SimFlock::fly_to: +0xdc +node -- the order linked at the ring's tail, a
+                    // `push_back` in the port
                     wr(&mut self.p[12 + b], 0xdc, node as i32);
                     self.w32(node, node);
                     let h = rd(&self.p[12 + b], 0xdc) as u32;
+                    // port: SimFlock::fly_to: +h+4 -- the order linked at the ring's tail, a
+                    // `push_back` in the port
                     self.w32(h + 4, h);
                 }
                 let metric = self.r8(node + 0xc);
                 let u = &mut self.p[12 + b];
                 let n = rd(u, 0xd8).wrapping_add(1);
+                // port: SimFlock::fly_to: +0xd8 +0xd4 +0xcc +0xd0 -- the list's count, by the push;
+                // the cursor is the engine's
                 wr(u, 0xd8, n);
                 wr(u, 0xd4, node as i32);
                 wr(u, 0xcc, data as i32);

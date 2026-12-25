@@ -74,20 +74,24 @@ fn the_emulated_original_agrees_on_every_row() {
                 log.push("s6:p7+0x0".into());
                 let uid = [p[3][0x30], p[3][0x31]];
                 let o = &mut p[5];
+                // port: Sim::add_strafe_order: +0x8 +0xc
                 wr(o, 8, ox);
                 wr(o, 0xc, whom);
                 match at {
                     Some((x, y)) => {
+                        // port: Sim::add_strafe_order: +0x10 +0x40 +0x44
                         o[0x10..0x12].copy_from_slice(&uid);
                         wr(o, 0x40, x);
                         wr(o, 0x44, y);
                     }
                     None => {
+                        // port: Sim::add_strafe_order: +0x10 +0x40 +0x44
                         o[0x10..0x12].copy_from_slice(&[0xff, 0xff]);
                         wr(o, 0x40, -1);
                         wr(o, 0x44, -1);
                     }
                 }
+                // port: Sim::add_strafe_order: +0x3c +0x28 +0x2c +0x1c +0x30
                 wr(o, 0x3c, i32::from(returning));
                 wr(o, 0x28, a[2]);
                 wr(o, 0x2c, a[3]);
@@ -109,6 +113,8 @@ fn the_emulated_original_agrees_on_every_row() {
             },
             |(m, p, _)| {
                 let next = rd(&p[4], 0);
+                // port: none: +0xdc -- `head = head->next`, the list's own rotate; the port
+                // reorders its deque
                 wr(m, 0xdc, next);
             },
         );

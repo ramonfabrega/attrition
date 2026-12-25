@@ -42,6 +42,8 @@ fn the_emulated_original_agrees_on_every_row() {
                 log.push("s0:c0+0x11c,1".into());
                 let ptr = a[2].wrapping_add(4);
                 log.push("s2:c0+0x11c,p10+0x4,120,1,6797104,6797088".into());
+                // port: none: +4*slot +0x0 -- the `Ammo` array's own growth; the port's rounds are
+                // a `Vec`
                 wr(&mut p[1], 4 * slot, ptr);
                 wr(&mut p[10], 0, 1); // the array-new count word
                 let cap = rd(&c[0], 0x124);
@@ -58,6 +60,7 @@ fn the_emulated_original_agrees_on_every_row() {
                     };
                     log.push(format!("s3:c0+0x11c,{arg}"));
                 }
+                // port: Sim::add_ammo_to_slot: +0x120 -- the count, by the insert
                 wr(&mut c[0], 0x120, n.max(slot as i32 + 1));
                 "p10+0x4".to_string()
             } else {
@@ -65,6 +68,7 @@ fn the_emulated_original_agrees_on_every_row() {
             };
             let counter = rd(&c[0], 0x1f8);
             log.push(format!("s4:{at},p0+0x0,{slot},{counter}"));
+            // port: Sim::add_ammo_to_slot: +0x1f8 -- `next_ammo_graph_index`
             wr(&mut c[0], 0x1f8, counter.wrapping_add(1));
             slot as i64
         }

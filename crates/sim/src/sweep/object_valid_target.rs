@@ -53,6 +53,7 @@ fn the_emulated_original_agrees_on_every_row() {
                     && p7[0x1c] != 0
             },
         );
+        // port: target_valid::valid_target_steps: +0x0 -- its out-word
         wr(&mut p[0], 0, out);
         i64::from(ok)
     });

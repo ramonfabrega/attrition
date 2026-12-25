@@ -153,12 +153,14 @@ fn the_emulated_original_agrees_on_every_row() {
                         rd32(self.m, 8)
                     }
                     fn set_hurry(&mut self, h: i32) {
+                        // port: SimMuster::set_hurry: +0x2c
                         wr32(self.m, 0x2c, h);
                     }
                     fn muster(&self) -> (i32, i32) {
                         (rd32(self.m, 0x48), rd32(self.m, 0x4c))
                     }
                     fn set_muster(&mut self, x: i32, y: i32) {
+                        // port: SimMuster::set_muster: +0x48 +0x4c
                         wr32(self.m, 0x48, x);
                         wr32(self.m, 0x4c, y);
                     }
@@ -172,6 +174,7 @@ fn the_emulated_original_agrees_on_every_row() {
                         r
                     }
                     fn set_angle(&mut self, a: i32) {
+                        // port: SimMuster::set_angle: +0x50
                         wr32(self.m, 0x50, a);
                     }
                     fn friend(&mut self, a: i32, b: i32) -> bool {
@@ -289,6 +292,8 @@ fn the_emulated_original_agrees_on_every_row() {
                     }
                     fn set_city_flags(&mut self, c: i32, f: i32) {
                         let rec = self.cities(c);
+                        // port: SimMuster::set_city_flags: +0x4 -- the one bit the steps move,
+                        // `0x2000`
                         self.p[rec][4..6].copy_from_slice(&(f as u16).to_le_bytes());
                     }
                     fn city_cell(&self, c: i32) -> (i32, i32) {

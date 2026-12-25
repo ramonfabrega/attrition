@@ -35,6 +35,7 @@ fn the_emulated_original_agrees_on_every_row() {
                 crate::units::anim::set_anim_walk(m[0xb5] as i8 as i32, rd(&p[0], 0), rd(m, 0xe8))
             {
                 if crate::units::anim::set_anim_clears(p[2][0x9c] as i8) {
+                    // port: Sim::set_anim: +0x9e -- `pending_attack`
                     p[2 + g][0x9e] = 0;
                 }
                 calls.push(format!("p{}+0x0,{},{},{}", 2 + g, a[0], a[1], a[2]));

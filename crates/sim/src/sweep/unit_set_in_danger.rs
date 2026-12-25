@@ -59,9 +59,11 @@ fn the_emulated_original_agrees_on_every_row() {
                 } else {
                     &mut p[1 + k][..]
                 };
+                // port: Sim::set_in_danger: +0x68
                 fig[0x68] |= 4;
                 let guys = fig[0xb5] as i8;
                 if guys > 0 && rd(&p[7 + 2 * k], 0) != 0 {
+                    // port: Sim::set_in_danger: +0x2 -- `guy_flag_0x20`
                     p[8 + 2 * k][2] |= 0x20;
                 }
             }

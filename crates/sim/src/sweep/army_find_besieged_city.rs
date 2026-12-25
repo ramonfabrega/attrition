@@ -127,6 +127,7 @@ fn the_emulated_original_agrees_on_every_row() {
                     fn city_flags(&mut self, j: i32, k: i32) -> i32 {
                         i32::from(u16::from_le_bytes([self.city(j, k)[4], self.city(j, k)[5]]))
                     }
+                    // record: CityData
                     fn city_reg(&self, j: i32, k: i32) -> i32 {
                         rd16(self.city(j, k), 0xa)
                     }
@@ -142,9 +143,11 @@ fn the_emulated_original_agrees_on_every_row() {
                             0,
                             "the objects table's second row is not laid"
                         );
+                        // record: CityData
                         let idx = rd16(self.city(j, k), 8) as usize;
                         rd32(&self.p[211 + idx], 4)
                     }
+                    // record: CityData
                     fn enemy_ship_near(&mut self, j: i32, k: i32) -> bool {
                         let c = self.city(j, k);
                         let (x, y) = (rd32(c, 0xc), rd32(c, 0x10));
@@ -159,15 +162,19 @@ fn the_emulated_original_agrees_on_every_row() {
                         );
                         self.a[2] >= 0
                     }
+                    // record: ArmyData
                     fn army_valid(&self, j: i32, s: i32) -> bool {
                         rd16(&self.p[65 + 17 * j as usize + s as usize], 0) != 0
                     }
+                    // record: ArmyData
                     fn army_in_city(&self, j: i32, s: i32, k: i32) -> bool {
                         rd32(&self.p[65 + 17 * j as usize + s as usize], 0x20) == k
                     }
+                    // record: ArmyData
                     fn army_captains(&self, j: i32, s: i32) -> i32 {
                         rd32(&self.p[65 + 17 * j as usize + s as usize], 0x14)
                     }
+                    // record: CityData
                     fn city_pos(&self, j: i32, k: i32) -> Pos {
                         let c = self.city(j, k);
                         Pos::new(rd32(c, 0xc), rd32(c, 0x10))
@@ -175,6 +182,7 @@ fn the_emulated_original_agrees_on_every_row() {
                     fn world_cells(&self) -> (i32, i32) {
                         (rd32(&self.c[0], 0), rd32(&self.c[0], 4))
                     }
+                    // record: CityData
                     fn find_muster_spot(&mut self, j: i32, k: i32) {
                         let b = rd16(self.city(j, k), 8);
                         self.push(3, format!("m+0x0,*,{b},{j},0"));
@@ -184,10 +192,12 @@ fn the_emulated_original_agrees_on_every_row() {
                     }
                     fn set_muster_from_pos(&mut self) {
                         let c = self.pos().cell();
+                        // port: BesiegedSim::set_muster_from_pos: +0x48 +0x4c
                         wr32(self.m, 0x48, c.x);
                         wr32(self.m, 0x4c, c.y);
                     }
                     fn set_muster_angle(&mut self, a: Angle) {
+                        // port: BesiegedSim::set_muster_angle: +0x50
                         wr32(self.m, 0x50, a.0);
                     }
                     fn find_angle(&mut self, dx: i32, dy: i32) -> Angle {
@@ -195,11 +205,13 @@ fn the_emulated_original_agrees_on_every_row() {
                         Angle(self.a[3])
                     }
                     fn set_pos(&mut self, p: Pos) {
+                        // port: BesiegedSim::set_pos: +0x38 +0x3c
                         wr32(self.m, 0x38, p.x);
                         wr32(self.m, 0x3c, p.y);
                     }
                     fn set_target(&mut self, j: i32, k: i32) {
                         let b = rd16(self.city(j, k), 8);
+                        // port: BesiegedSim::set_target: +0x30 +0x34
                         wr32(self.m, 0x30, b);
                         wr32(self.m, 0x34, j);
                     }

@@ -37,6 +37,8 @@ fn the_emulated_original_agrees_on_every_row() {
         let has = rd(m, 0xdc) != 0;
         if has {
             let (n1, ord) = (rd(&p[0], 4), rd(&p[1], 8));
+            // port: none: +0xd4 +0xcc +0xd0 -- the engine's list cursor, which the port indexes
+            // instead of keeping
             wr(m, 0xd4, n1);
             wr(m, 0xcc, ord);
             m[0xd0] = p[1][0xc];

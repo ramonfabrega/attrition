@@ -35,8 +35,10 @@ fn the_emulated_original_agrees_on_every_row() {
         // footprint walk is a helper). `a[0]` is the unused stack
         // argument, `a[1..7]` the six stubs' answers, `a[7]`/`a[8]`
         // what `tile_corner` wrote through its two out-pointers.
+        // port: Sim::wall_start: +0x8 -- `started`
         m[8] |= 2;
         let frame = rd(&c[1], 0x550);
+        // port: Sim::wall_start: +0x5c -- `frame_started`
         wr(m, 0x5c, frame);
         let (x, y) = (a[7], a[8]);
         let (xs, ys) = (rd(&p[0], 0x234), rd(&p[0], 0x238));
@@ -58,8 +60,10 @@ fn the_emulated_original_agrees_on_every_row() {
             // `+0x14` of the cell's `WData` (28 bytes, `(y >> 2) * w0 +
             // (x >> 2)`) and the half-cell byte of `seen2`.
             let wd = ((hy >> 1) * w0 + (hx >> 1)) as usize * 0x1c + 0x14;
+            // port: World::set_seen2_only: +wd
             p[1][wd] |= bit;
             let si = (stride * hy + hx) as usize;
+            // port: World::set_seen2_only: +si
             p[2][si] |= bit;
         }
         log.push("s4:m+0x0,0".into());

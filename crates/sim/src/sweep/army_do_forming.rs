@@ -136,6 +136,7 @@ fn the_emulated_original_agrees_on_every_row() {
                     fn group_claim(&mut self, g: i32) {
                         let v = rd16(self.m, 2);
                         let o = g as usize * 0x9d4 + 8;
+                        // port: FormSim::group_claim: +o
                         self.c[1][o..o + 4].copy_from_slice(&v.to_le_bytes());
                     }
                     fn hurry(&self) -> bool {

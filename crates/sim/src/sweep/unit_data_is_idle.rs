@@ -28,6 +28,8 @@ fn the_emulated_original_agrees_on_every_row() {
         let (mut sim, u) = super::sim_with_unit(crate::UnitType::default());
         let mut calls = "";
         if head {
+            // port: none: +0xd4 +0xcc +0xd0 -- the engine's list cursor, which the port indexes
+            // instead of keeping
             m[0xd4..0xd8].copy_from_slice(&node.to_le_bytes());
             m[0xcc..0xd0].copy_from_slice(&(if data { data_at } else { 0 }).to_le_bytes());
             m[0xd0] = nodebytes[0xc];

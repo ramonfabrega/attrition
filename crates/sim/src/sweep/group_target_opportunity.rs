@@ -453,6 +453,7 @@ fn the_emulated_original_agrees_on_every_row() {
                 if sc.members.len() > 1 && visits.len() > 1 {
                     multi += 1;
                 }
+                // port: Sim::group_target_opportunity: +0x38 -- read back from the port's group
                 wr(m, 0x38, s1.orders.pushed[0].state.opportunity as i32);
             }
             for l in &want_log {

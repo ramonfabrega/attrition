@@ -81,9 +81,11 @@ fn the_emulated_original_agrees_on_every_row() {
             }
             fn set_flags(&mut self) {
                 let v = rd(&self.p[4], 0x68) | 0x2800;
+                // port: SimAmbush::set_flags: +0x68 -- `cloak`, and `ambushing` for the `0x2000`
                 wr(&mut self.p[4], 0x68, v);
                 let who = self.a[1] as usize;
                 let v = rd(&self.p[who], 0) | 0x4000;
+                // port: SimAmbush::set_flags: +0x0 -- `leaders.ambush`
                 wr(&mut self.p[who], 0, v);
             }
             fn console_sound(&mut self) {

@@ -83,10 +83,13 @@ fn the_emulated_original_agrees_on_every_row() {
             |(_, p, _)| p[4][0] & 0x10 != 0,
             |(m, _, _)| {
                 let v = rd(m, 0x68) | 0x0400_0000;
+                // port: Sim::add_move_facing_order_grouped: +0x68 -- `explore_queued`
                 wr(m, 0x68, v);
             },
             |(m, _, _)| {
                 let v = rd(m, 0x68) & !0x0400_0000;
+                // port: Sim::add_move_facing_order_grouped: +0x68 +0xc0 -- `explore_queued`, and
+                // the path emptied
                 wr(m, 0x68, v);
                 wr(m, 0xc0, 0);
             },
@@ -107,6 +110,8 @@ fn the_emulated_original_agrees_on_every_row() {
                     unreachable!("a move")
                 };
                 let q = &mut p[w];
+                // port: order::new_move_order, order::fill_move_order: +0x4 +0x8 +0xc +0x10 +0x18
+                // +0x1c +0x24 +0x28 +0x2c +0x30 -- read back from the port's order
                 wr(q, 0x4, mo.dest.x);
                 wr(q, 0x8, mo.dest.y);
                 wr(q, 0xc, mo.angle.0);
@@ -118,9 +123,13 @@ fn the_emulated_original_agrees_on_every_row() {
                 wr(q, 0x2c, mo.waypoint.x);
                 wr(q, 0x30, mo.waypoint.y);
                 let last = mo.last.unwrap_or(Pos::new(-1, -1));
+                // port: order::new_move_order, order::fill_move_order: +0x34 +0x38 -- read back
+                // from the port's order
                 wr(q, 0x34, last.x);
                 wr(q, 0x38, last.y);
                 let orig = mo.orig.unwrap_or(Pos::new(-1, -1));
+                // port: order::new_move_order, order::fill_move_order: +0x44 +0x48 +0x4c +0x4e
+                // +0x60 -- read back from the port's order
                 wr(q, 0x44, orig.x);
                 wr(q, 0x48, orig.y);
                 // `+0x4c`/`+0x4e`: the destination's offset in its
@@ -132,6 +141,8 @@ fn the_emulated_original_agrees_on_every_row() {
             },
             |(m, p, _)| {
                 let next = rd(&p[5], 0);
+                // port: none: +0xdc -- `head = head->next`, the list's own rotate; the port
+                // reorders its deque
                 wr(m, 0xdc, next);
             },
             |(_, _, log), (who, o)| log.push(format!("s13:m+0x0,{who},{o},0,0,0")),
