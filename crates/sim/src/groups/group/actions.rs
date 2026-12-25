@@ -112,16 +112,17 @@ impl Sim {
     /// `Group::set_up_insert@0070e520` (§6.2, §17): the **leader's**
     /// action-flagged orders, copied aside ahead of a halt. An attack copy
     /// carries its own `(ox, whom, uid)` and mandatory byte, which
-    /// `finish_insert`'s case 10 re-issues (item 5042).
+    /// `finish_insert`'s case 10 re-issues (item 5042). A route's copy is
+    /// null (`copy_order@0072f900`, item 5663).
     pub(crate) fn group_set_up_insert(&self, g: &Group) -> Insert {
         let leader = self.group_find_leader(g);
-        let saved: Vec<Order> = leader
+        let saved = leader
             .map(|l| {
                 self.units[l]
                     .orders
                     .iter()
                     .filter(|o| o.has(flag::ACTION))
-                    .copied()
+                    .map(super::state::copy_order)
                     .collect()
             })
             .unwrap_or_default();
