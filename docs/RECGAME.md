@@ -18290,8 +18290,8 @@ human's rule alone (§215, §223).
 ### 214.1 The takes
 
 A scored game is one `checksum::playback` compares. `handlers::scored_takes` lists them off the constants that pin the
-scores: 652 takes as read, 678 at the pass of 2026-12-23, 686 at the next day's, every one made with `cover=1`, so none is unseen. The table is as
-read; the thirty-four since are its last two rows and the sixteen of the thirty-seventh and the thirty-eighth, folded.
+scores: 652 takes as read, 678 at the pass of 2026-12-23, 686 at the next day's and 694 at that
+evening's, every one made with `cover=1`, so none is unseen. The table is as read; the forty-two since are its last two rows and the sixteen of the thirty-seventh and the thirty-eighth, folded.
 
 | set | takes | handlers entered |
 |---|---|---|
@@ -18301,7 +18301,7 @@ read; the thirty-four since are its last two rows and the sixteen of the thirty-
 | the row sweep, the value sweep, the starts by size | 41, 168, 90 | 2 each |
 | the order files' sums takes, and their lockstep takes | 27, 27 | 28 each |
 | the human's rule: its two files (run2866, run2877) | 2 | 42 each |
-| the batteries scored since: the thirty-ninth, the fortieth | 8 each | all 24 of the rule's kinds, each |
+| the batteries scored since: the thirty-ninth, the fortieth, the forty-first | 8 each | all 24 of the rule's kinds, among each one's eight |
 
 The 2 are `process_all` and `process_leader_options`, the file's frame-0 package. **342 of the 652 takes
 enter those two alone**: the sweeps' and the starts' 299, the demand's file and 42 of the batteries' rows.
@@ -20036,8 +20036,8 @@ listing alone. `playing` and `loading`, which gate the redraw, are not modelled:
 ## 248. The forty-first: no ally's sight, team style 7, a person's orders at difficulty 3 and up, and World Government held
 
 *Item 5622, 2026-12-24: a declaration, its mint and its predictions. The battery is `diff::held_forty_first`; the rule is the fortieth's
-(`diff::held_orders`, §239), unchanged. **The original has played none of the eight**: every end, frame and arm here is ours', on the
-tree that holds item 5629. No declared game before these held any of the four settings (DECISIONS 213 §4).*
+(`diff::held_orders`, §239), unchanged. ~~The original has played none of the eight~~ **That evening's pass took all eight** (§248.6):
+every end, frame and arm of §248.1 to §248.4 is still ours', on the tree that holds item 5629. No declared game before these held any of the four settings (DECISIONS 213 §4).*
 
 ### 248.1 Who researches World Government
 
@@ -20114,10 +20114,35 @@ two, rows 2040 and 2041, for row 2045's seven are refused and the other five row
 
 ### 248.5 What is not established
 
-- What the original does on any of the eight.
+- ~~What the original does on any of the eight~~ (§248.6). **What each first parting is.**
 - Whether the tail of a style-7 pass at an ally changes anything where it is first missed, on 16 and 32; the first stranger's `aggression` is the surer parting.
-- Whether §248.3's "none known" rows are whole. Rows 2044, 2046 and 2047 are the first battery rows at `STARTING_RESOURCES` 8.
+- ~~Whether §248.3's "none known" rows are whole~~: row 2047 is, rows 2044, 2045 and 2046 are not (§248.6). Rows 2044, 2046 and 2047 are the first battery rows at `STARTING_RESOURCES` 8.
 - The turn on a person who leads the score (above; parked 5622a).
+
+### 248.6 The takes, as found
+
+*The pass of 2026-12-24, evening: run2954 to run2961, `docs/RUNS.md`, each scored on every state by `held_forty_first::`, on a tree
+with neither of §248.3's two known arms built.*
+
+**One of the eight is whole, row 2047**, to the original's close on 6,890.
+
+| row | first parting | on | the original's last frame | ours' | whole lines |
+|---|---|---|---|---|---|
+| 2040 | 1,601 | `leaders` | 12,334 | 12,335 | `walls` |
+| 2041 | 1,601 | `leaders` | 16,060 | not over by 16,125 | `walls` |
+| 2042 | 1,297 | `units`, `guys`, `leaders` | not over at 24,000 | 11,957 | `walls` |
+| 2043 | 0 | `units`, `builds`, `guys`, `leaders`, `cities`, `goods`, `world` | 15,066 | 12,141 | `walls` |
+| 2044 | 23,936 | `units`, `guys` | not over | not over | the ten others |
+| 2045 | 22,363 | `units`, `ammo`, `guys`, `leaders`, `world` | not over | not over | `walls`, `items` |
+| 2046 | 4,418 | `units`, `builds`, `guys`, `leaders` | not over | 22,800 | `walls` |
+| 2047 | - | - | 6,890 | 6,890 | all twelve |
+
+- **Rows 2040, 2041 and 2042 part on the state §248.3 names**, one after its tick: 1,601 for the ally mask's gate on 1,600, and 1,297
+  for the stranger's `aggression` on 1,296. The tail it also names for row 2042, on 32, parts nothing before that. The frames agree; no value is read here.
+- **Row 2043 parts on state 0**, ahead of §248.3's 16: the start itself differs, not the style's pass.
+- **Row 2044 parts on two lines for 48 states of the last 65**, and both close again.
+- **Three of the four games the original closes are off its tick in ours** (`GAME_END` 172 of 175), each on a row long parted. Row 2040's is
+  one tick late, not equal: its receipt's 12,335 is a count of frames, and the last is 12,334.
 
 ## 249. A gather point's unit is the first of the point's own cell, and nineteen Citizens leave a capital: row 2036 of the fortieth (item 5612)
 

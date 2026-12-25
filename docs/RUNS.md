@@ -55674,7 +55674,7 @@ Item 5622 declared eight lobbies on settings no declared game had held, with the
 - **The run**: lane 1, launched 20:35:45 −05:00, exited 20:37:52 (128 s launch to exit, 96.6 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 12,335 frames, closed by the original on 12,334. Map 16. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
 - In place, `~/ron-golden/run2954/map-16/`: `gamelog_p.txt`, 5,054 bytes, SHA-256 `88676bea0d9e4a34222615c478b2c79f384e677b8c41d9bd3bad3c1f607b7b27`; `rontrace.log`, 193,585,536 bytes.
 
-**What it holds**: Scored by `held_forty_first::`, pinned as found by the pass of 2026-12-24, evening.
+**What it holds**: Scored by `held_forty_first::`, pinned as found by the pass of 2026-12-24, evening: the original closes it on 12,334, and ours, walked on, is over one tick late (12,336 for 12,335); ours parts first on `leaders`, state 1,601, then on `goods`, 1,621, and `builds`, 1,644. `walls` is whole.
 
 ## run2955 — parity held out, forty-first, row 2041 (`TEAM_STYLE` 8, `REVEAL_MAP` 0, African Watering Hole) on the Huge map with eight seats: the human giving every order, to 24,000, fast (2026-12-24, the pass, evening)
 
@@ -55682,7 +55682,7 @@ Item 5622's file for the row (`docs/RECGAME.md` §248). The file: `~/ron-golden/
 - **The run**: lane 1, launched 20:38:06 −05:00, exited 20:41:03 (177 s launch to exit, 90.8 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 16,061 frames, closed by the original on 16,060. Map 11. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
 - In place, `~/ron-golden/run2955/map-11/`: `gamelog_p.txt`, 5,053 bytes, SHA-256 `3eab414a0fef4361e041943bd4d6eda68f70b37160fb8e8c201bc43498d17b72`; `rontrace.log`, 270,172,320 bytes.
 
-**What it holds**: Scored by `held_forty_first::`, pinned as found by the pass of 2026-12-24, evening.
+**What it holds**: Scored by `held_forty_first::`, pinned as found by the pass of 2026-12-24, evening: the original closes it on 16,060 and ours is not over by there; ours parts first on `leaders`, state 1,601, then on `builds`, 1,640, and `world`, 1,683. `walls` is whole.
 
 ## run2956 — parity held out, forty-first, row 2042 (`TEAM_STYLE` 7, East Indies) on the Huge map with eight seats: the human giving every order, to 24,000, fast (2026-12-24, the pass, evening)
 
@@ -55690,7 +55690,7 @@ Item 5622's file for the row (`docs/RECGAME.md` §248). The file: `~/ron-golden/
 - **The run**: lane 1, launched 20:41:29 −05:00, exited 20:45:48 (260 s launch to exit, 92.4 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 24,001 frames, last frame 24,000, `ended_early` false. Map 18. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
 - In place, `~/ron-golden/run2956/map-18/`: `gamelog_p.txt`, 5,073 bytes, SHA-256 `3c2135e3f29382dd81357e6ec129997f8739090fefdaf89c60fa116bbecf866a`; `rontrace.log`, 319,020,992 bytes.
 
-**What it holds**: Scored by `held_forty_first::`, pinned as found by the pass of 2026-12-24, evening.
+**What it holds**: Scored by `held_forty_first::`, pinned as found by the pass of 2026-12-24, evening: not over there at 24,000, where ours is over on 11,958; ours parts first on `units`, `guys` and `leaders`, state 1,297. `walls` is whole.
 
 ## run2957 — parity held out, forty-first, row 2043 (`TEAM_STYLE` 7 with two seats on no team, Mediterranean) on the Huge map with eight seats: the human giving every order, to 24,000, fast (2026-12-24, the pass, evening)
 
@@ -55698,7 +55698,7 @@ Item 5622's file for the row (`docs/RECGAME.md` §248). The file: `~/ron-golden/
 - **The run**: lane 1, launched 20:46:11 −05:00, exited 20:48:47 (156 s launch to exit, 96.6 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 15,067 frames, closed by the original on 15,066. Map 12. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
 - In place, `~/ron-golden/run2957/map-12/`: `gamelog_p.txt`, 5,051 bytes, SHA-256 `6523993f06e2686be98c57563c84457623a06e28a5fb2c33dd443b904edb4dff`; `rontrace.log`, 167,248,768 bytes.
 
-**What it holds**: Scored by `held_forty_first::`, pinned as found by the pass of 2026-12-24, evening.
+**What it holds**: Scored by `held_forty_first::`, pinned as found by the pass of 2026-12-24, evening: the original closes it on 15,066, where ours is over on 12,142; ours parts on state 0, on `units`, `builds`, `guys`, `leaders`, `cities`, `goods` and `world`. `walls` is whole.
 
 ## run2958 — parity held out, forty-first, row 2044 (`DIFFICULTY` 3 and World Government, Warring States) on the Huge map with eight seats: the human giving every order, to 24,000, fast (2026-12-24, the pass, evening)
 
@@ -55706,7 +55706,7 @@ Item 5622's file for the row (`docs/RECGAME.md` §248). The file: `~/ron-golden/
 - **The run**: lane 2, launched 20:36:29 −05:00, exited 20:43:22 (412 s launch to exit, 58.2 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 24,001 frames, last frame 24,000, `ended_early` false. Map 15. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
 - In place, `~/ron-golden/run2958/map-15/`: `gamelog_p.txt`, 5,075 bytes, SHA-256 `fbbc63e6f8842ed995fa91df9bd11ea3984632887f7edb975440c8afc3e06e76`; `rontrace.log`, 231,921,824 bytes.
 
-**What it holds**: Scored by `held_forty_first::`, pinned as found by the pass of 2026-12-24, evening.
+**What it holds**: Scored by `held_forty_first::`, pinned as found by the pass of 2026-12-24, evening: not over there in either; ours parts on `units` and `guys` alone, state 23,936, and both agree again on 23,953 of the 24,001 states. The other ten lines are whole.
 
 ## run2959 — parity held out, forty-first, row 2045 (`DIFFICULTY` 5, British Isles) on the Huge map with eight seats: the human giving every order, to 24,000, fast (2026-12-24, the pass, evening)
 
@@ -55714,7 +55714,7 @@ Item 5622's file for the row (`docs/RECGAME.md` §248). The file: `~/ron-golden/
 - **The run**: lane 2, launched 20:43:33 −05:00, exited 20:47:40 (247 s launch to exit, 97.2 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 24,001 frames, last frame 24,000, `ended_early` false. Map 22. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
 - In place, `~/ron-golden/run2959/map-22/`: `gamelog_p.txt`, 5,074 bytes, SHA-256 `d8f5b75028a0994354ce61e692d47c8586c767cf861fff5bb1bd7e532a9de964`; `rontrace.log`, 399,247,328 bytes.
 
-**What it holds**: Scored by `held_forty_first::`, pinned as found by the pass of 2026-12-24, evening.
+**What it holds**: Scored by `held_forty_first::`, pinned as found by the pass of 2026-12-24, evening: not over there in either; ours parts first on `units`, `ammo`, `guys`, `leaders` and `world`, state 22,363. `walls` and `items` are whole.
 
 ## run2960 — parity held out, forty-first, row 2046 (World Government, Colonial Powers) on the Huge map with eight seats: the human giving every order, to 24,000, fast (2026-12-24, the pass, evening)
 
@@ -55722,7 +55722,7 @@ Item 5622's file for the row (`docs/RECGAME.md` §248). The file: `~/ron-golden/
 - **The run**: lane 2, launched 20:47:55 −05:00, exited 20:52:54 (299 s launch to exit, 80.3 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 24,001 frames, last frame 24,000, `ended_early` false. Map 17. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
 - In place, `~/ron-golden/run2960/map-17/`: `gamelog_p.txt`, 5,076 bytes, SHA-256 `d617b38a19a29cc369a85683f23aba6385413835e1eeb36abd0c48ecb2efc1ca`; `rontrace.log`, 210,523,968 bytes.
 
-**What it holds**: Scored by `held_forty_first::`, pinned as found by the pass of 2026-12-24, evening.
+**What it holds**: Scored by `held_forty_first::`, pinned as found by the pass of 2026-12-24, evening: not over there at 24,000, where ours is over on 22,801; ours parts first on `units`, `builds`, `guys` and `leaders`, state 4,418. `walls` is whole.
 
 ## run2961 — parity held out, forty-first, row 2047 (`DIFFICULTY` 4 and World Government, Himalayas) on the Huge map with eight seats: the human giving every order, to 24,000, fast (2026-12-24, the pass, evening)
 
@@ -55730,4 +55730,4 @@ Item 5622's file for the row (`docs/RECGAME.md` §248). The file: `~/ron-golden/
 - **The run**: lane 1, launched 20:53:17 −05:00, exited 20:54:53 (96 s launch to exit, 71.6 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 6,891 frames, closed by the original on 6,890. Map 9. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
 - In place, `~/ron-golden/run2961/map-9/`: `gamelog_p.txt`, 5,052 bytes, SHA-256 `de0ae2655aee9181e76804d9b3786414ec41f689ed08d114adc8f4e1b12a8cd2`; `rontrace.log`, 120,260,512 bytes.
 
-**What it holds**: Scored by `held_forty_first::`, pinned as found by the pass of 2026-12-24, evening.
+**What it holds**: Scored by `held_forty_first::`, pinned as found by the pass of 2026-12-24, evening: **whole**: the original closes it on 6,890, the frame predicted, the twelve lines agree on all 6,891 states, and ours is over on the tick after.
