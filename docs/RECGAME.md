@@ -20513,7 +20513,7 @@ writes the section in the stub's place.
 **Row 2042 goes 11,959 → whole: twelve of twelve lines on all 24,001 states** (run2956). One record parted on 11,959, and all the rest followed it.
 
 **The order names no second city.** The person's package on frame 11,958 is `trade { ox: 2000, whom: 0, oxx: 2017, whose: 0, queued: 2 }` on the idle
-Caravan `0/16` (`TypeIndex` 59, land). `0/2017` is finished, of type 438, with its city flag (`+0x8 & 0x20`) clear and its city (`BuildData +0x72`) 0, which is the
+Caravan `0/16` (`TypeIndex` 59, land). `0/2017` is a finished Senate (`SENATE`, type 438), with its city flag (`+0x8 & 0x20`) clear and its city (`BuildData +0x72`) 0, which is the
 city of `0/2000`. The two ends are one city.
 
 **The handler is the same on both sides.** `CommandPackage::process_trade@00948b20` asks that both ends are open, `Group::action_trade@00701cc0` asks
