@@ -1023,3 +1023,101 @@ fn the_end_window_s_buttons_act_on_the_release() {
         }
     }
 }
+
+/// **A declaration asked and not answered is declared as the game ends**
+/// (item 5667, `docs/CLIENT_INPUT.md` §154, F38; the ledger's A-20).
+/// `Game::process_end_game@00591ce0` hides the popup ahead of the end
+/// window, the hide releases it, and `Popup::on_modal_end@007c13f0` issues
+/// `declare` with the popup's own leader and level unless `result` is under
+/// 0, which no key here wrote. Each row is `popup_release.py`'s on run1164's
+/// packet: the pair's relation, the purse and either leader's defeat are not
+/// asked again, by the release or by the person's own yes. A no issues
+/// nothing, and a yes is not issued twice. **Red first**: the release
+/// dropped every question, and the yes asked the relation and the purse.
+#[test]
+fn a_declaration_unanswered_as_the_game_ends_is_declared() {
+    use diplomacy::{Act, Click, Diplomacy};
+    use rondata::commands::Command;
+    let rows = [
+        // (the level asked, under the question, the answer, who falls).
+        (0, "", "none", "me"),
+        (0, "", "none", "they"),
+        (1, "", "none", "me"),
+        (1, "", "none", "they"),
+        (0, "war", "none", "they"),
+        (0, "poor", "none", "they"),
+        (1, "war", "none", "they"),
+        (0, "", "yes", "they"),
+        (1, "", "yes", "they"),
+        (0, "war", "yes", "they"),
+        (0, "poor", "yes", "they"),
+        (1, "peace", "yes", "they"),
+        (0, "", "no", "me"),
+        (1, "", "no", "they"),
+    ];
+    let mut parted = Vec::new();
+    for (level, under, answer, falls) in rows {
+        let name = format!("level {level}, {under:?} under it, {answer}, {falls} fall");
+        let Some(mut d) = Driver::game() else {
+            return;
+        };
+        d.tick(0);
+        d.tick(100);
+        let me = d.app.input.player;
+        let others = Diplomacy::others(d.app.world.runner.sim(), me);
+        let whom = others[0];
+        let sim = d.app.world.runner.sim_mut_for_a_test();
+        sim.set_diplo(me, whom, if level == 1 { 2 } else { 1 });
+        sim.ai.lobby.team_style = 0;
+        sim.ai.lobby.rush_rules = 0;
+        sim.economy.ledgers[usize::from(me)].bucket = [50_000; 6];
+        d.key(named(NamedKey::F9));
+        super::press_line(&mut d, Act::Do(whom, Click::Declare));
+        let asked = d.app.diplomacy.confirm.expect("the question is asked");
+        assert_eq!((asked.whom, asked.level), (whom, level), "{name}");
+        let sim = d.app.world.runner.sim_mut_for_a_test();
+        match under {
+            "war" => sim.set_diplo(me, whom, 0),
+            "peace" => sim.set_diplo(me, whom, 1),
+            "poor" => {
+                sim.economy.ledgers[usize::from(me)].bucket = [0; 6];
+                assert!(!sim.afford_dow(me, whom, level), "{name}: nothing is owed");
+            }
+            _ => {}
+        }
+        match answer {
+            "yes" => super::press_line(&mut d, Act::Yes),
+            "no" => super::press_line(&mut d, Act::No),
+            _ => {}
+        }
+        let sim = d.app.world.runner.sim_mut_for_a_test();
+        match falls {
+            "me" => sim.resign(me),
+            _ => others.iter().for_each(|&o| sim.resign(o)),
+        }
+        assert!(sim.game_over(), "{name}: the game goes on");
+        let frame = d.app.world.runner.frame();
+        d.tick(200);
+        assert!(d.app.end.open && !d.app.diplomacy.open, "{name}");
+        // A decided game steps no frame (§129.1): no turn takes the order.
+        assert_eq!(d.app.world.runner.frame(), frame, "{name}");
+        let declare = Command::Declare {
+            who: i32::from(me),
+            whom: i32::from(whom),
+            treaty: level,
+        };
+        let want = match answer {
+            "no" => vec![],
+            _ => vec![(frame as i32, i32::from(me), vec![declare])],
+        };
+        if d.app.issued != want {
+            parted.push(format!("{name}: {:?}", d.app.issued));
+        }
+    }
+    assert!(
+        parted.is_empty(),
+        "{} of {} rows part: {parted:#?}",
+        parted.len(),
+        rows.len()
+    );
+}
