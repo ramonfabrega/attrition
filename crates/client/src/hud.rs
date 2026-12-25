@@ -525,6 +525,11 @@ pub fn roster_beside(
 /// are those adds. So none stands; the keys stay. The Library adds 35
 /// research types and places five.
 ///
+/// Item 5654 (`docs/CLIENT_INPUT.md` §150): **only where a cell names a
+/// type**, as each page ours lays does. Of every other building's bar ours
+/// lays the queue's, the garrison's and the way out, none with a type, and
+/// the roster is the one way in by the mouse.
+///
 /// Item 4945: **a group's cells are its page too.** `SelectGroup::
 /// make_options@00716320` merges its members' adds, and `setup_selected`
 /// drops an add whose own cell an earlier one took: a Scout's spell 631
@@ -537,7 +542,8 @@ pub fn roster_beside(
 /// adds are not on the page at all.
 fn page_laid(input: &Input, sim: Option<&sim::Sim>, cells: &[Cell]) -> bool {
     let laid = sim.is_some() && !cells.is_empty();
-    let page = input.building && !input.roster.trains.is_empty();
+    let typed = cells.iter().any(|c| c.slot.ty >= 0);
+    let page = input.building && !input.roster.trains.is_empty() && typed;
     let group = !input.building && input.selection.len() > 1;
     laid && (page || group || build_page_laid(cells))
 }
