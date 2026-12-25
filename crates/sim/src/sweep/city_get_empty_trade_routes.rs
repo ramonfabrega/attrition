@@ -56,6 +56,12 @@ struct Van {
 /// some pair of cities is free — and with two cities there is only the one.
 /// `idle` is the wait threshold the caller found by the baseline row.
 fn port_free(vans: &[Van], idle: u8) -> bool {
+    let (mut s, u) = port(vans, idle);
+    s.think_caravan(u)
+}
+
+/// The simulation [`port_free`] asks, and its idle caravan.
+fn port(vans: &[Van], idle: u8) -> (Sim, usize) {
     let mut world = World::new(8, 8);
     world.fill_region(Terrain::Land, Cell::new(0, 0), Cell::new(7, 7));
     let mut s = Sim::new(Tuning::RON, world, 2);
@@ -81,7 +87,7 @@ fn port_free(vans: &[Van], idle: u8) -> bool {
             ..Caravan::default()
         };
     }
-    s.think_caravan(u)
+    (s, u)
 }
 
 /// Rows where the original and the port part, by cause, with the original's
@@ -110,7 +116,9 @@ const PARTED: &[(&str, i64, i64, &str)] = &[
 /// through `Sim::think_caravan` on two cities of one player, see
 /// [`port_free`]). The port's question is `result != 0`, which is what
 /// `do_trade@005ed270` asks of both calls; the original answers
-/// `1 − count`, so a pair listed twice is `-1` there and "taken" here.
+/// `1 − count`, so a pair listed twice is `-1`, free on both sides. A city
+/// asked of itself (`a == t`) is compared by value alone, as
+/// `Sim::empty_trade_routes` answers it.
 ///
 /// Compared: rows of the game's shape — arguments `(1 − t, 0)` (a city and
 /// its owner), every van of the city a flagged route between cities 0 and 1
@@ -132,7 +140,7 @@ fn the_emulated_original_agrees_on_every_row() {
         .find(|&i| port_free(&[], i))
         .expect("an idle count at which the baseline caravan thinks");
     let (mut agreed, mut in_domain, mut off_shape, mut off_parted, mut skipped) = (0, 0, 0, 0, 0);
-    let mut count2 = 0;
+    let (mut count2, mut valued) = (0, [0, 0]);
     for line in rows.lines() {
         let (a, original) = super::row(line);
         let (arg_a, arg_b, t, n) = (a[0], a[1], a[2], usize::try_from(a[3]).unwrap());
@@ -159,6 +167,20 @@ fn the_emulated_original_agrees_on_every_row() {
             })
             .count();
         assert_eq!(original, 1 - i64::try_from(count).unwrap(), "`{line}`");
+
+        // The value itself, of either city asked: a game's vans, one end here
+        // and the other there.
+        let joins = |v: &Van| {
+            (v.flags & 2 == 0 || v.flags & 1 != 0)
+                && (v.p[1], v.p[3]) == (0, 0)
+                && [[0, 1], [1, 0]].contains(&[v.p[0], v.p[2]])
+        };
+        if arg_b == 0 && matches!(arg_a, 0 | 1) && vans.iter().all(joins) {
+            let (sim, _) = port(&vans, idle);
+            let ours = sim.empty_trade_routes(t as usize, arg_a as usize);
+            assert_eq!(i64::from(ours), original, "the value on `{line}`");
+            valued[usize::from(arg_a == t)] += 1;
+        }
 
         let expressible = arg_a == 1 - t
             && arg_b == 0
@@ -188,14 +210,9 @@ fn the_emulated_original_agrees_on_every_row() {
             continue;
         }
         in_domain += 1;
-        if original < 0 {
-            // Two listed vans on one pair: the original's callers read the
-            // `-1` as free, the port as taken. Not a state the pairing rule
-            // lets a game reach.
-            count2 += 1;
-            assert!(!free, "`{line}`");
-            continue;
-        }
+        // Two listed vans on one pair: the original's callers read the `-1`
+        // as free, and the port does (item 5646).
+        count2 += i32::from(original < 0);
         assert_eq!(free, original != 0, "port on row `{line}`");
         agreed += 1;
     }
@@ -204,8 +221,10 @@ fn the_emulated_original_agrees_on_every_row() {
         eprintln!("PARTED `{line}`: original {o}, port {p}: {cause}");
     }
     eprintln!(
-        "{agreed} rows agree ({in_domain} in the game's shape, {count2} of those a pair listed twice, parted by design); {off_shape} off-shape rows the port can express, {off_parted} of them part; {skipped} the port cannot express"
+        "{agreed} rows agree ({in_domain} in the game's shape, {count2} of those a pair listed twice); {off_shape} off-shape rows the port can express, {off_parted} of them part; {skipped} the port cannot express"
     );
     assert!(agreed >= 200, "only {agreed} rows");
+    let [other, itself] = valued;
+    assert!(other >= 50 && itself >= 80, "{other} and {itself} values");
     assert!(off_parted >= 2, "the recorded partings no longer part");
 }
