@@ -62,8 +62,7 @@ class ThePassTakes(unittest.TestCase):
         self.assertEqual(log.count('RNG_MASK=0xfff'), 2)
 
     def test_defs_differ_is_handed_to_every_take_and_only_when_given(self):
-        # The pass of 2026-12-25: the runner refuses a take that carries
-        # fewer defines than its game file's newest filed one.
+        # The runner accepts it and changes nothing (the pass of 2026-12-25).
         self.assertNotIn('--defs-differ', takes(ROW, 20000)[1])
         code, log = takes(ROW, 20000, ('--defs-differ',))
         self.assertEqual((code, log.count(' --defs-differ')), (0, 2), log)

@@ -765,14 +765,20 @@ def ranges_peak_gb(end_frame, mask=None, start=0):
     return -(-(frames * ranges_tenths(mask)) // 10000)
 
 
-# **A take carries its file's defines** (the pass of 2026-12-25). run2971's
-# first launch had no `RON_IGNORE_BROKEN_REPLAY`, which run2960 and run2967
-# of the same game file carried: the game stopped four minutes in, and stood
-# until a person ended it at 45. Every filed take's receipt says what it was
-# built with (`staged.tracer_defs`). The defines `paced` adds itself are the
-# runner's and no launch owes them; a define's value (`RNG_FROM`) is the
-# take's own, so names are compared.
-RUNNERS_OWN_DEFS = frozenset({'RON_FAST_PLAYBACK', 'RON_FAST_PLAYBACK_NO_SCENE'})
+# **A take that lacks a define its file's last one carried says so** (the
+# pass of 2026-12-25). run2971's first launch had no
+# `RON_IGNORE_BROKEN_REPLAY`, which run2960 and run2967 of the same game file
+# carried, and stood until a person ended it at 45 minutes. Every filed
+# take's receipt says what it was built with (`staged.tracer_defs`). A line
+# and not a refusal: over 421 pairs of filed takes a refusal would have
+# stopped 86 that filed whole, and a take that does stop is ended by
+# `--trace-stall-seconds`; `--defs-strict` refuses. A define's value is the
+# take's own, so names are compared, and never those the runner adds itself
+# (`paced`) or that only say what a take records.
+RUNNERS_OWN_DEFS = frozenset({'RON_FAST_PLAYBACK', 'RON_FAST_PLAYBACK_NO_SCENE', 'RON_FAST_PLAYBACK_SUMS_ONLY',
+                              'RON_CHECKSUMS', 'RON_RANGES', 'RON_RANGES_CAP_MB', 'RNG_MASK', 'RNG_FROM',
+                              'RON_STATE_FRAME', 'RON_STATE_PLAN', 'FS_MS'})
+RECORDING_SUFFIXES = ('_PROBE', '_CAPSULE', '_CENSUS')
 
 
 def newest_take_of(recording, golden):
@@ -794,19 +800,16 @@ def newest_take_of(recording, golden):
     return newest and newest[1:]
 
 
-def refused_fewer_defs(recording, defs, golden):
-    """Why a playback's launch is refused for what it does not carry, or None."""
+def defs_differ_line(recording, defs, golden):
+    """The line for a playback that lacks a define its file's newest filed take carried, or None."""
     take = newest_take_of(recording, golden)
     if take is None:
         return None
     run, had = take
-    names = {d.split('=', 1)[0] for d in defs or []}
-    missing = [d for d in had if d.split('=', 1)[0] not in names | RUNNERS_OWN_DEFS]
-    if not missing:
-        return None
-    return (f'{run}, the newest filed take of {Path(recording).name}, carried {", ".join(missing)} and this launch '
-            'does not: add --tracer-def for each (a chain reads its directory\'s `tracer-defs`), or say '
-            '--defs-differ')
+    names = {d.split('=', 1)[0] for d in defs or []} | RUNNERS_OWN_DEFS
+    missing = [d for d in dict.fromkeys(had)
+               if (name := d.split('=', 1)[0]) not in names and not name.endswith(RECORDING_SUFFIXES)]
+    return f'DEFS DIFFER: {Path(recording).name} lacks {", ".join(missing)}, which {run} carried' if missing else None
 
 
 def free_gb(path=None):
@@ -1426,7 +1429,10 @@ def capture(args, output, style, run=None, display=None, stall_probe=None):
                               + ''.join(' -D' + d for d in getattr(args, 'tracer_defs', None) or []))
         report['staged']['build_defines'] = env['TRACER_DEFS']
         report['gamelog'] = gamelog.name
+        report['defs_differ'] = getattr(args, 'defs_line', None)
         with (output / 'build.log').open('w') as log:
+            if report['defs_differ']:
+                print(report['defs_differ'], file=log, flush=True)
             subprocess.run(['zsh', str(ROOT/'tools/trace/build.sh'), str(output)],
                            env=env, stdout=log, stderr=subprocess.STDOUT, check=True, timeout=180)
         report['build_seconds'] = time.monotonic()-started
@@ -2066,9 +2072,10 @@ def parser():
                     help='sim-frames the call proxies log over; default 0-END')
     ap.add_argument('--tracer-def', action='append', dest='tracer_defs', metavar='NAME',
                     help='extra tracer.c define, repeatable (e.g. RON_TARGET_PROBE)')
-    ap.add_argument('--defs-differ', action='store_true',
-                    help="play a recording without a define its newest filed take carried, which is refused otherwise "
-                         "(run2971's first launch, 2026-12-25)")
+    ap.add_argument('--defs-strict', action='store_true',
+                    help="refuse a recording's launch that lacks a define its newest filed take carried; without it "
+                         'the runner prints a DEFS DIFFER line and goes on')
+    ap.add_argument('--defs-differ', action='store_true', help='accepted, and changes nothing: going on is the default')
     ap.add_argument('--pace', choices=('fast', 'real'),
                     help='a recording\'s playback speed: fast is the original\'s Very Fast with the scene hidden '
                          'and the call window closed; default: fast for a recording\'s state take (RON_CHECKSUMS '
@@ -2146,13 +2153,16 @@ def main():
         args.pace, args.tracer_defs, args.callwin = paced(args.pace, args.recording, args.tracer_defs, args.callwin)
     except ValueError as exc:
         ap.error(str(exc))
-    if args.recording is not None and not args.defs_differ:
-        why = refused_fewer_defs(args.recording, args.tracer_defs,
-                                 os.environ.get('RON_GOLDEN') or Path.home()/'ron-golden')
-        if why:
+    args.defs_line = None
+    if args.recording is not None:
+        args.defs_line = defs_differ_line(args.recording, args.tracer_defs,
+                                          os.environ.get('RON_GOLDEN') or Path.home()/'ron-golden')
+        if args.defs_line and args.defs_strict:
             # `waitrun.sh` reads this line as the capture's verdict at once.
-            print(f'=== capture failed: not launched: {why}', flush=True)
+            print(f'=== capture failed: not launched: {args.defs_line}', flush=True)
             raise SystemExit(1)
+        if args.defs_line:
+            print(args.defs_line, flush=True)
     args.maps=tuple(args.maps or (14,18))
     settle_timeout(args)
     signal.signal(signal.SIGTERM, interrupted)

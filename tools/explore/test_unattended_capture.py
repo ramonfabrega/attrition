@@ -1509,14 +1509,14 @@ class ATakeCarriesItsFilesDefines(unittest.TestCase):
             'recording': {'path': 'elsewhere.rcx', 'sha256': sha or runner.sha(self.rcx)}}]))
 
     def ask(self, *defs):
-        return runner.refused_fewer_defs(self.rcx, list(defs), self.golden)
+        return runner.defs_differ_line(self.rcx, list(defs), self.golden)
 
-    def test_a_launch_that_carries_fewer_than_the_newest_take_is_refused_by_name(self):
+    def test_a_launch_that_carries_fewer_than_the_newest_take_is_named(self):
         self.filed('run2960', '2026-12-24T20:47:55-0500', ['RON_CHECKSUMS', 'RON_IGNORE_BROKEN_REPLAY'])
         self.filed('run2967', '2026-12-24T21:17:17-0500',
                    ['RON_CHECKSUMS', 'RNG_FROM=4414', 'RON_IGNORE_BROKEN_REPLAY', 'RON_FAST_PLAYBACK'])
         why = self.ask('RON_CHECKSUMS', 'RNG_FROM=21677')
-        for part in ('RON_IGNORE_BROKEN_REPLAY', 'run2967', 'item1-row1.rcx', '--defs-differ'):
+        for part in ('RON_IGNORE_BROKEN_REPLAY', 'run2967', 'item1-row1.rcx', 'DEFS DIFFER: '):
             self.assertIn(part, why)
         # A define's value is the take's own, and the pace's defines are the runner's.
         self.assertNotIn('RNG_FROM', why)
@@ -1549,15 +1549,33 @@ class ATakeCarriesItsFilesDefines(unittest.TestCase):
             except Past: return 'past', out.getvalue()
             except SystemExit as e: return e.code, out.getvalue()
 
-    def test_the_command_refuses_before_a_lane_is_taken_and_defs_differ_goes_on(self):
+    LINE = 'DEFS DIFFER: item1-row1.rcx lacks RON_IGNORE_BROKEN_REPLAY, which run2967 carried'
+
+    def test_by_default_the_command_says_it_and_goes_on(self):
+        # The pass's ruling: 86 of 421 later takes would have been refused,
+        # and every one filed whole.
         self.filed('run2967', '2026-12-24T21:17:17-0500', ['RON_CHECKSUMS', 'RON_IGNORE_BROKEN_REPLAY'])
-        code, said = self.launch()
-        self.assertEqual(code, 1, said)
+        self.assertEqual(self.launch(), ('past', self.LINE + '\n'))
+        self.assertEqual(self.launch('--defs-differ'), ('past', self.LINE + '\n'), 'accepted, and changes nothing')
+        self.assertEqual(self.launch('--tracer-def', 'RON_IGNORE_BROKEN_REPLAY'), ('past', ''))
+
+    def test_defs_strict_refuses_before_a_lane_is_taken(self):
+        self.filed('run2967', '2026-12-24T21:17:17-0500', ['RON_CHECKSUMS', 'RON_IGNORE_BROKEN_REPLAY'])
         # `waitrun.sh` reads this line as the capture's verdict at once.
-        self.assertTrue(said.startswith('=== capture failed: not launched: '), said)
-        self.assertIn('RON_IGNORE_BROKEN_REPLAY', said)
-        self.assertEqual(self.launch('--defs-differ')[0], 'past')
-        self.assertEqual(self.launch('--tracer-def', 'RON_IGNORE_BROKEN_REPLAY')[0], 'past')
+        self.assertEqual(self.launch('--defs-strict'), (1, f'=== capture failed: not launched: {self.LINE}\n'))
+        self.assertEqual(self.launch('--defs-strict', '--tracer-def', 'RON_IGNORE_BROKEN_REPLAY')[0], 'past')
+
+    def test_a_define_that_only_records_is_never_named(self):
+        self.filed('run1', '2026-12-24T21:17:17-0500',
+                   ['RON_CHECKSUMS', 'RON_RANGES', 'RNG_MASK=0xfff', 'RNG_FROM=1', 'RON_STATE_FRAME=5', 'FS_MS=30000u',
+                    'RON_STATE_PLAN="p.h"', 'RON_TARGET_PROBE', 'RON_ORDER_CAPSULE', 'RON_SEARCH_CENSUS'])
+        self.assertIsNone(self.ask())
+
+    def test_the_take_s_own_log_and_receipt_carry_the_line(self):
+        case = RunnerTest(); case.setUp(); self.addCleanup(case.doCleanups)
+        output, receipt, _, _ = case.run_takes([('fault', 41)] * 3, defs_line=self.LINE)
+        self.assertEqual((output / 'build.log').read_text(), self.LINE + '\n')
+        self.assertEqual(receipt['defs_differ'], self.LINE)
 
 
 if __name__=='__main__':unittest.main()

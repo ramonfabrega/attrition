@@ -73,9 +73,10 @@ fi
 # **`<pass dir>/tracer-defs`**, one define a line, is carried by every take
 # (the pass of 2026-12-16): a fighting battery's takes carry
 # `RON_IGNORE_BROKEN_REPLAY` (DECISIONS 188 §4), and the twenty-ninth's rows
-# would have stopped on the report's box without it. The runner refuses a take
-# that carries fewer than its game file's newest filed one (run2971, the pass
-# of 2026-12-25); `--defs-differ` is handed on to every take. The pace is the
+# would have stopped on the report's box without it. A take that
+# lacks a define its game file's newest filed one carried (run2971, the pass
+# of 2026-12-25) prints `DEFS DIFFER: …`, copied into `takes.log`, and goes
+# on; `--defs-differ` is handed on to every take and changes nothing. The pace is the
 # runner's own: a recording's state take plays fast (DECISIONS 189 §1).
 more=()
 if [[ -f "$dir/tracer-defs" ]]; then
@@ -156,6 +157,7 @@ while IFS=$'\t' read -r run rcx end word; do
   fi
   zsh tools/gamelog/waitrun.sh "$vlog" > "$dir/wait-$run.txt" 2>&1
   code=$?
+  grep '^DEFS DIFFER: ' "$vlog" >> "$log"
   last=$(grep -o '"last_frame": *[0-9]*' "$dir/wait-$run.txt" | tail -1)
   print "$run waitrun exit $code $(date +%H:%M:%S) $(free) GB ${last:-no receipt}" >> "$log"
   (( code == 0 )) || verdict=1

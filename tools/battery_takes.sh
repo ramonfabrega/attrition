@@ -81,6 +81,7 @@ for pair in "$@"; do
   log=$(sed -n 's/^log: //p' $out/launch-run$run.log | tail -1)
   [[ -z "$log" ]] && { print "TAKE FAILED run$run: no log line"; exit 9 }
   zsh tools/gamelog/waitrun.sh $log > $out/wait-run$run.log 2>&1; rc=$?
+  grep '^DEFS DIFFER: ' $log
   print "wait exit $rc $(date '+%T')"; tail -3 $out/wait-run$run.log | cut -c1-500
   (( rc )) && { print "TAKE FAILED run$run wait $rc"; exit $rc }
   python3 tools/gamelog/filerun.py run$run $tag > $out/file-run$run.log 2>&1
