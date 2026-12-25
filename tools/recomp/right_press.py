@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """right_press.py — the order the original's right press and picks give on what the seat has not seen, on a packet.
 
-    uv run tools/recomp/right_press.py <install> <frame-snapshot.bin> <out.tsv> --who N --case NAME:B:ID[,ID...] [--case ...] [--modes 0,1,3] [--keep K] [--hide] [--keys a] [--diplo MINE,THEIRS] [--whole] [--quiet]
+    uv run tools/recomp/right_press.py <install> <frame-snapshot.bin> <out.tsv> --who N --case NAME:B:ID[,ID...] [--case ...] [--modes 0,1,3] [--keep K] [--hide] [--keys a] [--diplo MINE,THEIRS] [--whole] [--quiet] [--cursor] [--empty O] [--answer VA:N] [--only O,...] [--own]
 
 Item 5578's oracle (`docs/CLIENT_INPUT.md` §132). `Console::right_click@007c4e70`
 runs `Console::execute_at_cursor@007c6630(0, 0)`; `Options::picked_spot@00721c40`
@@ -32,7 +32,14 @@ row whose press called it ends `tell_no_war`. `--whole` clears every other slot'
 building's damage (`ObjectData +0x24`). `--quiet` (item 5647, §148) answers
 `SubObjectData::play_sound@006624f0` 0 at its entry: the attack arm plays the
 seen target's sound ahead of its order and reads no status back, and a unit's
-faults in `SoundRef::localize_sound`, which reads the disk. Rows:
+faults in `SoundRef::localize_sound`, which reads the disk. `--cursor` (item 5659, §151) runs the handler in its preview,
+`execute_at_cursor(1, mode)` as `Console::on_mouse_move@007cef20` calls it:
+`Cursors::set@007d06e0` returns at its entry, and `data` is the numbers it was
+given, comma-separated. `--empty O` pokes the seat's building `O` to hold nobody
+(`inside_down`, `+0x28`, -1); it may be given more than once. `--answer VA:N` makes each call of the function at
+`VA` answer `N`, written over `eax` where it returns; the calls are counted. `--only` looks at the
+other slots' objects of those numbers alone, which is what a seat facing a long roster wants, and `--own`
+looks at the seat's own objects instead. Rows:
 
     frame  who  case  mode  target  type  seen  pixel  sight  found  size  data  stop
 
@@ -58,7 +65,8 @@ from right_drag import (FLAGS_AT, INIT_THREAD_NOTIFY, PLAYER_SIZE, PLAYERS_AT, R
 from recall_keys import LEADER_SIZE, LEADERS, symbol  # noqa: E402
 
 EXECUTE_AT_CURSOR, FIND_TARGET, TELL_NO_WAR = 0x7C6630, 0x7CBA20, 0x7CB6E0
-DIPLOS, DAMAGE = 0x74, 0x24
+CURSORS_SET = 0x7D06E0
+DIPLOS, DAMAGE, INSIDE_DOWN = 0x74, 0x24, 0x28
 SEARCH_ALL, UNITS_AND_BUILDINGS = 0, 3
 DRAG_X2, DRAG_FORM = 0x310, 0x2E0
 LIFTS = range(0, 121, 6)
@@ -110,6 +118,37 @@ def main(argv):
     if "--whole" in argv:
         hide += [(a + DAMAGE, bytes(4)) for w in range(8) if w != who
                  for o, _, a, _, _ in objects_of(s.mem, s.g["objects"], w) if o >= 2000]
+    for o in map(int, opts("--empty")):
+        hide += [(a + INSIDE_DOWN, struct.pack("<h", -1)) for n, _, a, _, _ in objects_of(s.mem, s.g["objects"], who)
+                 if n == o]
+    answered = []
+    preview, shown = "--cursor" in argv, []
+    if preview:
+        from unicorn import UC_HOOK_CODE
+        from unicorn.x86_const import UC_X86_REG_EIP, UC_X86_REG_ESP
+
+        def cursor_set(uc, *_):
+            """Thiscall, one stack word: the number kept, and back to the caller."""
+            esp = uc.reg_read(UC_X86_REG_ESP)
+            ret, n = struct.unpack("<Ii", uc.mem_read(esp, 8))
+            shown.append(n)
+            uc.reg_write(UC_X86_REG_ESP, esp + 8)
+            uc.reg_write(UC_X86_REG_EIP, ret)
+        rig.uc.hook_add(UC_HOOK_CODE, cursor_set, None, CURSORS_SET, CURSORS_SET)
+    for va, n in (map(lambda t: int(t, 0), a.split(":")) for a in opts("--answer")):
+        from unicorn import UC_HOOK_CODE
+        from unicorn.x86_const import UC_X86_REG_ESP
+        back = {}
+
+        def leave(uc, *_, n=n):
+            uc.reg_write(UC_X86_REG_EAX, n)
+
+        def enter(uc, *_, back=back, leave=leave):
+            ret = struct.unpack("<I", uc.mem_read(uc.reg_read(UC_X86_REG_ESP), 4))[0]
+            if ret not in back:
+                back[ret] = uc.hook_add(UC_HOOK_CODE, leave, None, ret, ret)
+            answered.append(ret)
+        rig.uc.hook_add(UC_HOOK_CODE, enter, None, va, va)
     word = s.console + 0x2EC  # dragged_stamp: the search writes the slot here
 
     def box(px, py):
@@ -121,9 +160,12 @@ def main(argv):
         o = signed(rig.uc.reg_read(UC_X86_REG_EAX))
         return (struct.unpack("<i", raw)[0], o) if stop == RETURNED and o >= 0 else None if stop == RETURNED else stop
 
+    only = {int(o) for a in opts("--only") for o in a.split(",")}
     targets, kept, unproved = [], {}, 0
-    for w in (w for w in range(8) if w != who):
+    for w in (w for w in range(8) if (w == who) == ("--own" in argv)):
         for o, ttype, addr, x, y in objects_of(s.mem, s.g["objects"], w):
+            if only and o not in only:
+                continue
             px, py = pixel(rig.m, x, y)
             at = next((py - d for d in LIFTS if found("reveal", px, py - d) == (w, o)), None)
             if at is None:
@@ -150,17 +192,20 @@ def main(argv):
                         (s.console + DRAG_X2, struct.pack("<ii", x, y)),
                         (s.console + DRAG_FORM, struct.pack("<ii", 0, 50)), (s.package + 0x10, struct.pack("<h", 0))]
                     told.clear()
-                    stop, raw = rig.run(EXECUTE_AT_CURSOR, s.console, [0, mode], pokes, (s.package + 0x10, 128), keys)
+                    shown.clear()
+                    stop, raw = rig.run(EXECUTE_AT_CURSOR, s.console, [int(preview), mode], pokes, (s.package + 0x10, 128), keys)
                     size = struct.unpack("<h", raw[:2])[0] if stop == RETURNED else None
                     bad += size is None
                     f = found(g, px, py)
                     rows.append(f"{s.snap.frame}\t{who}\t{name}\t{mode}\t{w}/{o}\t{ttype:#x}\t{seen}\t{px},{py}\t{g}\t"
                                 f"{'-' if f is None else '/'.join(map(str, f)) if isinstance(f, tuple) else f}\t{size}\t"
-                                f"{raw[2:2 + max(size or 0, 0)].hex()}\t# {stop}{' tell_no_war' if told else ''}")
+                                f"{','.join(map(str, shown)) if preview else raw[2:2 + max(size or 0, 0)].hex()}\t# {stop}{' tell_no_war' if told else ''}")
     with open(out, "w") as f:
         f.write("# frame\twho\tcase\tmode\ttarget\ttype\tseen\tpixel\tsight\tfound\tsize\tdata\tstop\n")
         f.write("\n".join(rows) + "\n")
     print("\n".join(rows[:60]))
+    if "--answer" in argv:
+        print(f"answered {len(answered)} call(s), back at {sorted(set(map(hex, answered)))}")
     print(f"{len(rows)} rows to {out}; {bad} run(s) that did not return")
     return 1 if bad else 0
 
