@@ -1196,6 +1196,86 @@ fn a_strafers_landing_walks_with_its_gun() {
     );
 }
 
+/// A plane 400 west of who=1's Barracks and heading at it, ordered to
+/// strike the ground there, home its Airbase.
+fn ground_striker(s: &mut Sim, strafes: bool) -> usize {
+    let (u, target, ..) = striking_fighter(s, strafes);
+    let to = s.buildings[target].pos;
+    s.units[u].pos = Pos::new(to.x - 400, to.y);
+    s.units[u].movement.body.pos = s.units[u].pos;
+    s.units[u].movement.heading = Angle::EAST;
+    s.units[u].movement.facing = Angle::EAST;
+    s.units[u].airframe.z = 1632;
+    let ty = s.units[u].ty.unwrap();
+    s.tables.unit_types[ty].combat.recharge = 30;
+    let home = s.buildings.iter().position(|b| b.owner == 0).unwrap();
+    s.add_air_attack_ground_order(u, to, Some(Obj::Building(home)), QueuePos::New, true);
+    for (anim, len) in [
+        (crate::units::anim::WALK, 31),
+        (crate::units::anim::SLOG, 31),
+        (crate::units::anim::ATTACK2, 30),
+    ] {
+        s.roster.art.lengths.insert((-1, anim), len);
+    }
+    u
+}
+
+/// **A Fighter's air attack on the ground plays `CHAR_ATTACK2` and reloads
+/// `recharge() + 1`** (item 5642, `docs/RECGAME.md` §260;
+/// `Unit::do_air_attack_ground@005ea420`, `5ea56a`): row 2041's `0/59`
+/// (type 291) on 13,080. A type that strafes, and one whose rounds are its
+/// animation's (`+0x2cc` 0), launch nothing in the call. Red before the
+/// build on the reload, 0 for 31.
+#[test]
+fn a_fighter_s_air_attack_on_the_ground_is_its_animation() {
+    for strafes in [true, false] {
+        let mut s = sim();
+        let u = ground_striker(&mut s, strafes);
+        if !strafes {
+            let piece = s.units[u].guys[0].gpiece;
+            s.roster.art.releases.insert(piece, Default::default());
+        }
+        s.work(u, 13_080);
+        let anim = crate::units::anim::category(s.units[u].guys[0].anim);
+        assert_eq!(anim, crate::units::anim::ATTACK2);
+        assert_eq!(s.units[u].combat.recharging, 31, "recharge() + 1");
+        assert!(s.combat.projectiles.is_empty(), "the animation's to fire");
+        s.work(u, 13_081);
+        assert_eq!(s.units[u].combat.recharging, 31, "reloading, no second");
+    }
+}
+
+/// **A plane that neither strafes nor releases from its animation fires at
+/// the order's point at once** (`5ea54c`, `Object::fire_ammo(−1, −1)`), and
+/// reloads the same (item 5642). Red before the build: no round.
+#[test]
+fn a_plane_with_no_release_event_fires_at_the_ground_at_once() {
+    let mut s = sim();
+    let u = ground_striker(&mut s, false);
+    s.work(u, 13_080);
+    assert_eq!(s.combat.projectiles.len(), 1);
+    assert_eq!(s.combat.projectiles[0].target, None, "at the ground");
+    let anim = crate::units::anim::category(s.units[u].guys[0].anim);
+    assert_ne!(anim, crate::units::anim::ATTACK2);
+    assert_eq!(s.units[u].combat.recharging, 31);
+}
+
+/// **A tank that runs dry on the step holds the shot** (item 5642): the
+/// original reads the order's `returning` (`+0x2c`) after `do_air_physics`,
+/// whose `check_fuel` sets it. Red with the order read before the flight.
+#[test]
+fn a_ground_strike_turned_home_on_the_step_does_not_fire() {
+    let mut s = sim();
+    let u = ground_striker(&mut s, true);
+    s.units[u].mana_burn = 400;
+    s.work(u, 13_080);
+    let Body::AirAttackGround(g) = s.units[u].orders[0].body else {
+        panic!("the strike stands")
+    };
+    assert!(g.returning, "the flight turned it home");
+    assert_eq!(s.units[u].combat.recharging, 0);
+}
+
 /// **An empty base counts nothing** (run265: `launch_frames` 0 from
 /// 778 on): the whole of `do_launch` is under `inside_down ≥ 0`. Made
 /// to fail with the counter above the test.
