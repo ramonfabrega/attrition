@@ -11497,8 +11497,8 @@ counted. Ours' window close exits at once, with no quit popup and no release. Wh
   the reading (§109.6); no packet row runs it.
 - A popup on the stack above the line. The end window's loop releases the top first, so a popup over the line
   would run its own `on_modal_end` before the line's. No key of ours opens one over the line.
-- What the original does with an issued chat after the game's end. The instrument names the call and not the
-  order's fate.
+- ~~What the original does with an issued chat after the game's end. The instrument names the call and not the
+  order's fate.~~ Nothing: the game is decided, so no turn takes the package or writes it to the file (§129.1).
 - The turn the original's release issues on. Ours mints it on the frame the window stands on when the end window
   opens, after the step that ended the game: the frame an input event there takes (§109.6).
 
@@ -11530,8 +11530,8 @@ The pin is §109.2's, as `INPUT_RELEASE` in `input::tests::minted_chat_line_rele
 first with 16 of 27 rows parting: the end window's 4 sends, plus 12 rows where `result` stayed 0 after an Escape.
 It is now 0 of 27. `driven::endwin::the_end_window_s_opening_sends_the_open_line` was red on the base's `main.rs`,
 which issued nothing. It runs `hi` typed into the window's line, the game resigned, and the end window's opening
-issuing `chat('hi')` with bits 3 and `taunt` −1 on frame 3. The saved file, read back, carries that order alone in
-frame 3's package. After an Escape, and after an F10, the next line sends nothing.
+issuing `chat('hi')` with bits 3 and `taunt` −1 on frame 3. ~~The saved file, read back, carries that order alone in
+frame 3's package.~~ The saved file does not carry it: the game is decided and frame 3 never steps (item 5656, §129.1). After an Escape, and after an F10, the next line sends nothing.
 
 ### 109.7 Two games, the second writer and the edit box (item 5496)
 
@@ -14055,7 +14055,8 @@ in ours first, in `driven::modal`.*
 `Game::loop@00591570` :34 to :41 returns ahead of `TurnControl::do_frame` when the game is solo (`semaphore[0] & 4` clear),
 `Window::modal` is set and `Options::mode` is neither `DIPLO_OPTIONS` nor `DIPLO_NEGOTIATE_OPTIONS`. ~~**Run**, live and decided.~~
 **Run**, live; the one decided row of that run stood under a modal window, and the run answered `TurnControl::do_frame` with 1.
-`App::window_stops` is that test: `App::modal` set and the diplomacy screen shut.
+`App::window_stops` is that test: `App::modal` set and the diplomacy screen shut. A decided game is a second test, `App::decided`,
+and `App::tick` asks both.
 
 | stops | plays on |
 | --- | --- |
@@ -14064,8 +14065,8 @@ in ours first, in `driven::modal`.*
 - **A decided game steps no frame** (the pass of 2026-12-25, reader C's C4; the ledger's A-23). `TurnControl::do_frame@00957dd0`
   :16 to :19 returns 0 on `semaphore[0] & 0x40`, ahead of the solo and the network step. Run with that function real
   (`Game::loop` whole, run1164's packet, no window modal): live and in a playback a frame is stepped; decided, `do_frame` alone.
-  So after a playback's default end, or Examine Map, the original stands still. Ours goes on stepping: `App::tick` asks no
-  `decided()`.
+  So after a playback's default end, or Examine Map, the original stands still. ~~Ours goes on stepping: `App::tick` asks no
+  `decided()`.~~ **So does ours** (item 5656, §144.3).
 
 - **The mode is asked, not the window**: a line in a screen is that screen's own box, and ours calls it the chat line. A test
   on "which window is modal" would stop it.
@@ -15265,7 +15266,7 @@ order of the selection is the repeat.
 ## 144. A playback's end and its watcher's clock (items 5637 and 5639)
 
 *2026-12-24. The original's side is run, on run1164's packet (frame 4528). ~~Ours is not built~~ Ours is built by
-item 5639 (§144.3).* `tools/recomp/playback_end.py <install> <packet> <out.tsv>`: 135 rows, all returned.
+items 5639 and 5656 (§144.3).* `tools/recomp/playback_end.py <install> <packet> <out.tsv>`: 135 rows, all returned.
 
 ### 144.1 The file's end
 
@@ -15304,24 +15305,37 @@ Ours skips those packages (`rondata/src/input.rs`, `Command::SpeedUp`), so it go
 
 - **The end**: on the frame past the closing package's `App::end_playback` sets the simulation's own bit,
   `leaders.victory_checked`, through `FreeRunner::decide_at_the_file_s_end`. ~~Every reader of a decided game follows it~~: the fog is
-  lifted, the press and the key give nothing. **The clock does not follow it**: `App::tick` steps on, where the original steps no
-  frame (§129.1; the ledger's A-23). A scored replay never comes there: only a playback on a window calls it.
+  lifted, the press and the key give nothing, ~~**The clock does not follow it**: `App::tick` steps on~~ and the clock stands
+  (item 5656, below). A scored replay never comes there: only a playback on a window calls it.
 - **The preference** is `PlaybackContinue` in the app's `settings.ini`, or `--playback-continue`, on at any value that is not 0.
   **Ours writes nothing back**, and reads its own settings file, not `rise2.ini`.
 - **The clock**: `App::playback_speed`, the header's speed as the file opens. The keys step it from 0 to 4 and the window's clock
   with it. `World::speed` stands, and with it the bar's line, which reads `turn_control->speed`
   (`IFaceMainBase::draw_button_row_area@0080f7b0`). At the end the clock is the game's again. Frames the watcher's clock had
   counted past the file's end are dropped.
+- **A decided game stands still** (item 5656): `App::tick` steps nothing under `App::decided`, and a present that owes several
+  frames stops at the one that decides the game. Neither the clock nor its base is touched, as `do_frame` returns ahead of
+  `check_new_frame_solo`; the bit goes only with the world, and a new world's clock starts at its first present, so nothing is
+  owed. The sounds, the graphic tick, the camera, a selection and the end window go on. A chat or a diplomacy order is entered in
+  a turn that never comes: no state moves and no file carries it.
+- **A game decided during its playback stops there, short of the file's end**, whatever the preference; the playback's bit
+  stands beside the decided one for good, so the person still gives no order.
 
 | test in `driven::playback` | what it compares | red |
 | --- | --- | --- |
 | `a_playback_s_end_gives_the_person_the_orders` | the bit and four acts' orders after the end: the line absent or 0, set and `[0, 0, 1, 1]`; 1 or 2, clear and `[1; 4]` | before the build: clear and `[1; 4]` on all four |
 | `the_watcher_s_speed_goes_to_hyper_fast_and_ends_with_the_file` | the frame time after each of twelve keys, up to 4 and down to 0; the bar's line; no order; the frame and the clock at the end; three live keys after it, 3 the most | before the build: the first key moved the game's speed |
+| `a_decided_game_steps_no_frame` | the frames of three seconds and the state, a chat and a diplomacy order entered: 0 and unmoved past a file's end, after Examine Map, and on a file 40 frames longer than its resignation, at Normal and at Hyper Fast; 14 or 15 a second under `PlaybackContinue=1` | before the build: 14 to 29 a second on the four; without the stop inside a present, 3 frames past the resignation at Hyper Fast |
+| `a_decided_game_stands_and_its_window_plays_on` | the graphic tick, a press, a held arrow, F10, View Playback from frame 0 at 14 or 15 frames a second | before the build: 37 frames in the second and a half |
 
 ### 144.4 What is not established
 
-- ~~A chat and a diplomacy order after a decided end: ours sends both, by the original's gate alone (§144.1).~~ Ours processes both
-  and the original neither (§144.1, §129.1).
+- ~~A chat and a diplomacy order after a decided end: ours sends both, by the original's gate alone (§144.1).~~ ~~Ours processes both
+  and the original neither (§144.1, §129.1).~~ Neither side processes them (§144.3).
+- The pause key over a decided live game: the original's `issue_toggle_pause@00956b40` enters a package no turn takes, so its bit
+  stands (read); ours' `Event::Pause` turns the bit at once (5656a). Over a playback both turn it at once.
+- `CommandPackage::add_command@0094bae0` runs `process_turn` itself under `semaphore[1] & 8`: a second way to a package that asks
+  no decided bit. No writer of that bit was found in the export (a grep); run1164's packet has it clear or not, unread.
 - The line the original writes when the watcher's speed moves (`TurnControl::speed_set@009567d0`): ours shows none.
 - The seat keys F1 to F8 under a playback, and which the shipped map leaves unbound (5637a).
 - The seat a select group switches (A-16), and `ReplayWin`, which `Game::run` opens under the bit and which draws `playback_speed`: read, not built.
