@@ -145,7 +145,7 @@ impl Sim {
     /// left them in [`crate::Holdings::territory`] (item 3516). A count of
     /// the live map took the sea too — run1162d's who=0 census read who=1's
     /// team as 462 on block 2601 where the original's field held 437.
-    fn territory_of(&self, who: Player) -> i32 {
+    pub fn territory_of(&self, who: Player) -> i32 {
         self.economy.holdings[who as usize].territory
     }
 
