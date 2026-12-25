@@ -5933,10 +5933,9 @@ Two screens, read from their click handlers to the `CommandManager::issue_*` cal
   the war, when the lobby's team style forbids it against a non-neutral leader, when an alliance is younger than
   `ally_to_war_delay` frames, or when the game does not yet allow war (`Game::war_allowed`); it warns when the cost
   (`LeaderData::afford_dow`) cannot be paid. Otherwise it opens a confirmation popup, one kind for breaking a mutual
-  alliance and one for declaring war, the target in `extra_data`. **The popup's yes is `Options::exec`'s
-  `OPTION_DECLARE` arm**: `issue_declare(whom, 1)` when the two are allies (the alliance broken to peace),
-  `issue_declare(whom, 0)` when they are at peace (war). The route from the popup's yes to that arm is inferred
-  from the arm's shape and not traced call by call.
+  alliance and one for declaring war, the target in `extra_data`. ~~The popup's yes is `Options::exec`'s
+  `OPTION_DECLARE` arm, inferred from its shape.~~ **The popup's yes is `Popup::on_modal_end@007c13f0`** (run, item 5667,
+  §154): `issue_declare` with the popup's own leader and level, neither the relation nor the purse asked again.
 - **The negotiation screen** (`IFaceDiploNeg`, one other leader `whom`):
   - its treaty spots and checks (`on_spot_left_click`, `on_check_clicked`) mint `issue_treaty(whom, w)` with `w`
     1 (peace), 2 (alliance) or −1 (the ask withdrawn); `Options::exec`'s `OPTION_TREATY` arm mints the same, −1
@@ -6010,8 +6009,8 @@ declaration (`afford_dow`) are named here and not read.
 ### 50.5 Confidence, and what is not established
 
 One reading at the address, no diff. The order codes and payloads are checked twice (the issuers and ours'
-decoder agree); the screens' routing is one reading of their handlers. Not established: the popup's yes to
-`OPTION_DECLARE` (inferred), `afford_dow`'s cost, ~~`process_reject`'s code to `action_respond`~~ (§51.1), the help and
+decoder agree); the screens' routing is one reading of their handlers. Not established: ~~the popup's yes to
+`OPTION_DECLARE` (inferred)~~ (§154), `afford_dow`'s cost, ~~`process_reject`'s code to `action_respond`~~ (§51.1), the help and
 feedback text, and whether a computer answers within the frame or on its next `Leader::diplomacy` pass in the
 window (the offers arm's note says the latter for an accept).
 
@@ -6111,17 +6110,17 @@ by name (the addresses are the export's index):
 | accept | the same, then `LeaderOut::issue_accept` | `accept(whom)`; **`reject(whom)` when `dip[whom].agree == 1`** (the console's own commitment withdrawn) |
 | reject | the same | `reject(whom)` when `reject_concept` is 1 or 2, else `clear_all(whom)` (the listing at `008044dd`: each arm returns after its issue) |
 | clear the tributes | `Options::exec` only | `clear_tributes(whom)` |
-| declare | `Options::do_declare_war`, then `OPTION_DECLARE` | below |
+| declare | `Options::do_declare_war`, then ~~`OPTION_DECLARE`~~ the popup's own yes (§154) | below |
 
 **The declaration.** `do_declare_war(whom)` mints nothing; in order: the scenario's `war_blocked` (not carried, no
 scenario is); the level, 1 when the two are allied both ways and 0 otherwise, and at level 0 a refusal while
 `frame − max(broke_alliance) < ally_to_war_delay` (−1, so never for a past stamp); outside team styles 0, 8 and 11,
 a refusal unless the console's leader or `whom` is neutral (`LeaderData::is_neutral`: team style 7, team 8);
 `afford_dow` refused; at level 0, `Game::war_allowed` refused. Then a confirmation: break the alliance (allied
-both ways), declare war (at peace), or nothing (at war either way). The yes is `OPTION_DECLARE`, read against the
-records at the yes: `declare(whom, 1)` when `is_ally`, `declare(whom, 0)` when `is_peace`; then
-`LeaderOut::issue_declare` asks `afford_dow` again. Every `CommandManager::issue_*` mints only when both leaders are
-in play; ours reads `!defeated`. The playback bit (`semaphore[0] & 0x10`) and `check_accept_issue`'s network
+both ways), declare war (at peace), or nothing (at war either way). ~~The yes is `OPTION_DECLARE`, read against the
+records at the yes, and `LeaderOut::issue_declare` asks `afford_dow` again.~~ The yes sends the level asked, and asks
+nothing again (run, §154). Every `CommandManager::issue_*` mints only when both leaders are
+~~in play; ours reads `!defeated`~~ seated, a beaten one too (§154). The playback bit (`semaphore[0] & 0x10`) and `check_accept_issue`'s network
 tests are moot in a live solo client.
 
 ### 52.2 The tests, and their red
@@ -15914,12 +15913,52 @@ Ours keeps a dead member in `Input::selection` too, so the arm asks who is alive
 - **A click after the death with the pointer still**, the pick yet armed: not run on either side.
 - **A slot reused under the selection**: a member's number given to a new object counts as live in both, by reading.
 
-## 154. Reserved for the next item on the client track
+## 154. A question unanswered as the game ends is answered yes (item 5667, `docs/CLIENT_FIDELITY.md` F38)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+*2026-12-25. **Run**: `tools/recomp/popup_release.py` on run1164's packet, 64 rows, `popup` stood as the one modal window and
+released whole. The ledger's A-20.*
+
+### 154.1 The rule
+
+`Game::process_end_game@00591ce0` hides `popup` ahead of `EndGameWin::exec`; the hide releases it, and
+`Popup::on_modal_end@007c13f0` acts by `popup_id` unless `result` is under 0, which Escape or the no writes and nothing else.
+`EndGameWin::exec`'s own release loop gives the same row for row.
+
+| id | the question | the release, decided game | under `result` −1 |
+| --- | --- | --- | --- |
+| 0 | a war | command `26`, `treaty` 0, and `S_YOU_DECLARE_WAR` | nothing |
+| 1 | an alliance broken | command `26`, `treaty` 1 | nothing |
+| 2 | a disband | nothing: `Options::exec` returns ahead of its arm | nothing |
+| 3 | a resignation | solo: `Player::resign` at once, no package; under `semaphore[0] & 0xc`: command `46` | nothing |
+
+- **The question's own leader and level are sent.** The release calls `CommandManager::issue_declare@00942200` itself, never
+  `LeaderOut::issue_declare`. With the pair at war, at peace or allied, or the purse refused (`afford_dow` answering 0), the
+  package is the same 13 bytes.
+- **A person's yes is the same call**: `Popup::on_key_click@007c1960` with Enter, the same packages. ~~Ours' yes was
+  `Options::exec`'s `OPTION_DECLARE` arm, which reads the relation and the purse again~~: no popup reaches that arm.
+- **The issuer asks the seat, not the defeat.** `leaders.list[x] & 1` for both, and `Leader::defeat@006ecb00` clears bit 2 and
+  sets `0x40`: a beaten leader still issues and is still named (run, for `declare`). The other eight diplomacy issuers
+  hold the same test (read).
+- **Nothing opens id 2**: no instruction of the executable writes 2 to `popup.popup_id` by its address.
+
+### 154.2 Ours
+
+`App::end_opened` answers the diplomacy screen's open question yes, first of its releases, as the popup is hidden ahead of the
+others. `Diplomacy::answer` sends the question's `whom` and `level`, and `order`, every diplomacy click's issuer, asks the
+seat. Red first in `driven::endwin`, 10 of 14 rows. Ours has no resign question, so id 3 has no site.
+
+### 154.3 Where the order goes
+
+**Nowhere** (§129.1, run: `TurnControl::do_frame@00957dd0` returns ahead of the step on `semaphore[0] & 0x40`). The package
+waits on a frame the decided game never steps, no turn takes it, and `CommandManager::process_turn@0093ef10` alone writes one
+to the file. Ours holds it the same way: the frame does not move after the end (the test asserts it).
+
+### 154.4 What is not established
+
+- `process_end_game` was not run whole: its order (the hide, then `exec`) is a reading, and each half was run alone.
+- A network game's end, where a turn may still be exchanged: ours has none.
+- `S_YOU_DECLARE_WAR` at the yes and the release: ours plays no sound there (parked 5667a).
+- The overview still lists only undefeated leaders (`Diplomacy::others`); what `IFaceDiplo` does with a beaten one is not read here.
 
 ## 155. Reserved for the next item on the client track
 
