@@ -63,6 +63,15 @@ on a derived class is read with the chain it calls**: one class's `close` alone 
 leaf's paragraph is checked against the record two states before** (`tools/leaf_moves.py`): six leaves of six were
 minted misread in one tranche (the pass of 2026-12-23, second).
 
+**A sweep is read at its closure and its view** (the pass of 2026-12-24, evening): three times in one tranche an
+emulated sweep under `crates/sim/src/sweep/` stood green over a rule the port did not hold, because the sweep's own
+closure wrote the field (`wr(m, …)`) or its view read an offset under a name the port answered with another field.
+Where a landing rests on a sweep, set each write of its closure beside the port's own (`python3
+tools/sweep_standins.py` lists them, and `sweep_guard`'s `UNREAD` the ones nobody has read) and each view accessor's
+offset beside the type record's name for it. **A poked stand-in answers for what the object still is**: a button
+pressed on a capital with one bit cleared was refused as a capital, and a lane reported the button dead; press a
+rig's button on the packet's own object of that kind, and say in the finding when the object was poked.
+
 **A fidelity row's move** (readers of the client only; `docs/CLIENT_FIDELITY.md` holds the rows, `docs/DECISIONS.md`
 entries 201 §5 and 206 §3 the rule): a landing leaves its row's state alone and the pass moves it. For each row your
 assignment names, make your table of the original's arms inside the row's own question *before* you read the
