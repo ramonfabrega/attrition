@@ -15122,7 +15122,7 @@ printed on the packet; and run2924's photograph, all 5,590 pixels of the two but
 - **A preference** (`prefs2_get`, ~~default 1~~) at that point: at 0 it sets `semaphore[0] & 0x40`, the decided game's bit,
   so no order comes back. ~~Its name is not read (5524a).~~ It is `PlaybackContinue`, of `rise2.ini`, and **it falls back to
   0** (`952f56`, `xorl %edx, %edx`; the pushed 1 is the write-back flag). So with no line in the file the original gives no
-  orders back. Ours gives them, and a test pins it (A-22, reader E's E5; item 5637).
+  orders back. ~~Ours gives them, and a test pins it~~ So does ours (§144.3; A-22, reader E's E5; items 5637 and 5639).
 - **Pause and speed** are the watcher's: `TurnControl::issue_toggle_pause@00956b40` and `issue_speed_up@00956bf0` act on
   the turn control under the bit and send nothing.
 
@@ -15131,7 +15131,7 @@ printed on the packet; and run2924's photograph, all 5,590 pixels of the two but
 `App::view_playback` takes the live recording's bytes, or the file of the playback standing; `recording::play_back`
 opens its header's world on frame 0 with every package in the pump; `adopt_world` and `play_from` hand it to the window.
 `App::playing_back` is the bit: a playback whose frame is not past its closing package's. Under it `App::input` and
-`App::issue_minted` drop the order, but for the speed keys, which move the window's clock. A pause stops the window's
+`App::issue_minted` drop the order, but for the speed keys, which move the watcher's own clock (§144.3). A pause stops the window's
 steps. The selection, the camera and the end window work as in a game. SAVE GAME refuses: nothing is recorded.
 
 **Ours, not the original's**: the bytes come from memory, not from the kept file. Both are `Snapshot::bytes` of the same
@@ -15143,7 +15143,7 @@ frame.
 | --- | --- | --- |
 | `a_game_is_its_own_playback_state_for_state` | the live game, two moves and a chat over 120 frames, against its file's playback: the generator and eleven checksum lines on each of frames 1 to 120, 0 part | the second move's target moved by 1 in x: parts on the frame after that package, none before |
 | `view_playback_plays_the_game_just_played_and_again` | the button after a resignation, twice: frame 0, every state equal to the live game's with the person clicking over it, the end window again | the button refused; the two guards taken out |
-| `a_playback_s_end_gives_the_person_the_orders` | a press, a key, a chat and a diplomacy order: 0 each on the closing package's frame, 1 each on the next | the two guards taken out |
+| `a_playback_s_end_gives_the_person_the_orders` | a press, a key, a chat and a diplomacy order: 0 each on the closing package's frame; on the next, by the preference (§144.3) | the two guards taken out |
 
 The end window's own rows (§111, §117.4) now compare View Playback's arm too, by Space and by the mouse.
 
@@ -15163,10 +15163,10 @@ lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
 own words and edits nothing here; the item's worker renames the heading
 and writes the section in the stub's place.
 
-## 144. A playback's end and its watcher's clock, run (item 5637)
+## 144. A playback's end and its watcher's clock (items 5637 and 5639)
 
-*2026-12-24. The original's side is run, on run1164's packet (frame 4528). **Ours is not built**: it still gives the orders
-back and stops the watcher at 3.* `tools/recomp/playback_end.py <install> <packet> <out.tsv>`: 135 rows, all returned.
+*2026-12-24. The original's side is run, on run1164's packet (frame 4528). ~~Ours is not built~~ Ours is built by
+item 5639 (§144.3).* `tools/recomp/playback_end.py <install> <packet> <out.tsv>`: 135 rows, all returned.
 
 ### 144.1 The file's end
 
@@ -15197,13 +15197,32 @@ back and stops the watcher at 3.* `tools/recomp/playback_end.py <install> <packe
 
 **At the end the watcher's speed goes** (read): `TurnControl::do_frame_solo` puts `target_frame_time` back to
 `timings[speed]` on every turn, so the game goes on at `speed`, the header's `game_speed` as the file's own packages moved it.
-Ours skips those packages (`rondata/src/input.rs`, `Command::SpeedUp`) and keeps the watcher's speed (5637b).
+Ours skips those packages (`rondata/src/input.rs`, `Command::SpeedUp`), so it goes on at the header's (5637b).
 
-### 144.3 What is not established
+### 144.3 Ours
 
-- Ours, on every row above: the build is the next word, in `docs/journal/2026-12-24-item-5637.md`.
+- **The end**: on the frame past the closing package's `App::end_playback` sets the simulation's own bit,
+  `leaders.victory_checked`, through `FreeRunner::decide_at_the_file_s_end`. Every reader of a decided game follows it: the fog is
+  lifted, the press and the key give nothing. A scored replay never comes there: only a playback on a window calls it.
+- **The preference** is `PlaybackContinue` in the app's `settings.ini`, or `--playback-continue`, on at any value that is not 0.
+  **Ours writes nothing back**, and reads its own settings file, not `rise2.ini`.
+- **The clock**: `App::playback_speed`, the header's speed as the file opens. The keys step it from 0 to 4 and the window's clock
+  with it. `World::speed` stands, and with it the bar's line, which reads `turn_control->speed`
+  (`IFaceMainBase::draw_button_row_area@0080f7b0`). At the end the clock is the game's again. Frames the watcher's clock had
+  counted past the file's end are dropped.
+
+| test in `driven::playback` | what it compares | red |
+| --- | --- | --- |
+| `a_playback_s_end_gives_the_person_the_orders` | the bit and four acts' orders after the end: the line absent or 0, set and `[0, 0, 1, 1]`; 1 or 2, clear and `[1; 4]` | before the build: clear and `[1; 4]` on all four |
+| `the_watcher_s_speed_goes_to_hyper_fast_and_ends_with_the_file` | the frame time after each of twelve keys, up to 4 and down to 0; the bar's line; no order; the frame and the clock at the end; three live keys after it, 3 the most | before the build: the first key moved the game's speed |
+
+### 144.4 What is not established
+
+- A chat and a diplomacy order after a decided end: ours sends both, by the original's gate alone (§144.1).
+- The line the original writes when the watcher's speed moves (`TurnControl::speed_set@009567d0`): ours shows none.
 - The seat keys F1 to F8 under a playback, and which the shipped map leaves unbound (5637a).
-- The seat a select group switches (A-16), and `ReplayWin`, which `Game::run` opens under the bit: read, not built.
+- The seat a select group switches (A-16), and `ReplayWin`, which `Game::run` opens under the bit and which draws `playback_speed`: read, not built.
+  Until it is, the watcher's speed is seen only in the pace.
 
 ## 145. Reserved for the next item on the client track
 
