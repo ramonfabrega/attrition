@@ -2818,6 +2818,89 @@ mod tests {
         }
     }
 
+    /// **An `eject_all` on another slot's building is carried out by the
+    /// `group` of the order before it** (item 5660, `docs/CLIENT_INPUT.md`
+    /// §152). Each row is a cell of the original's own run on run1164's
+    /// packet (`eject_press.py`, `eject_word.py`): the packages through
+    /// `CommandPackage::process_all@0094c500`, then who stands inside slot
+    /// 1's 2000 with no frame stepped. The chain is `1/0 0/1 0/2`.
+    #[test]
+    fn an_eject_from_an_ally_s_building_wants_an_order_before_it() {
+        let group = |who: i8, objects: &[i16]| Command::Group {
+            who,
+            objects: objects.to_vec(),
+        };
+        let eject = |who, eject_o, eject_who| Command::EjectAll {
+            back_to_work: 0,
+            who,
+            eject_o,
+            eject_who,
+        };
+        let theirs = || (0, vec![group(1, &[2000]), eject(0, 2000, 1)]);
+        let own = |o: i16| (0, vec![group(0, &[o]), eject(-1, -1, -1)]);
+        let slot_1 = || (1, vec![group(1, &[2001]), eject(-1, -1, -1)]);
+        let (all, left) = ("1/0 0/1 0/2", "1/0");
+        let rows = [
+            ("no order yet", vec![theirs()], all),
+            ("the press twice", vec![theirs(), theirs()], all),
+            ("an order of its own first", vec![own(2000), theirs()], left),
+            ("the own building gone", vec![own(2001), theirs()], all),
+            (
+                "an order, then one on a building gone",
+                vec![own(2000), own(2001), theirs()],
+                all,
+            ),
+            ("slot 1's order first", vec![slot_1(), theirs()], left),
+            (
+                "an order, their building closed",
+                vec![own(2000), (0, vec![group(1, &[2002]), eject(0, 2002, 1)])],
+                all,
+            ),
+        ];
+        let mut wrong = Vec::new();
+        for (what, packages, want) in rows {
+            let mut sim = sim::Sim::new(sim::Tuning::RON, sim::World::new(60, 60), 2);
+            let mut put = |who: u8, o: i16| {
+                let at = sim::Pos::new(14000 + 400 * i32::from(o), 31200);
+                let mut unit = sim::Unit::new(who, o, at, 50);
+                unit.on_map = true;
+                sim.setup().add_unit(unit)
+            };
+            let units = [put(1, 0), put(0, 1), put(0, 2)];
+            let mut raise = |who, x| {
+                let at = sim::Pos::new(x, 20000);
+                sim.setup().add_building(who, at, 4)
+            };
+            let mine = [raise(0, 4000), raise(0, 8000)];
+            let ally = [raise(1, 12000), raise(1, 16000), raise(1, 20000)];
+            let of = |b: usize| sim.buildings[b].index;
+            assert_eq!(mine.map(of), [2000, 2001]);
+            assert_eq!(ally.map(of), [2000, 2001, 2002]);
+            let host = if what.ends_with("closed") { 2 } else { 0 };
+            for u in units {
+                sim.go_inside(u, ally[host]);
+            }
+            sim.buildings[mine[1]].alive = false;
+            sim.buildings[ally[2]].alive = false;
+            let mut built = bare_built(sim);
+            let mut stream = Stream::pump_empty();
+            for (play, cmds) in packages {
+                stream.push(&(1, play, cmds));
+            }
+            stream.apply(1, &mut built);
+            let sim = &built.sim;
+            let inside = |u: &usize| sim.units[*u].inside == Some(ally[host]);
+            let name = |u: usize| format!("{}/{}", sim.units[u].owner, sim.units[u].index);
+            let held = &sim.buildings[ally[host]].garrison;
+            let got: Vec<_> = held.iter().map(|&u| name(u)).collect();
+            assert_eq!(units.iter().filter(|u| inside(u)).count(), got.len());
+            if got.join(" ") != want {
+                wrong.push(format!("{what}: {} inside, {want} wanted", got.join(" ")));
+            }
+        }
+        assert!(wrong.is_empty(), "{}:\n{}", wrong.len(), wrong.join("\n"));
+    }
+
     /// Row 40 of the nineteenth battery at frame 5137, where run2319's
     /// packet was taken.
     fn row_40_at_5137() -> Option<Built> {
