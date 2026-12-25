@@ -20103,7 +20103,7 @@ On ours' walks at `DIFFICULTY` 3 to 5 still running at 22,500, the human held 1 
 | 2040 | 785 | 12,335: slots 6 and 7 win by the wonder; the human among the losers |
 | 2041 | 825 | not over at 24,000, nobody defeated |
 | 2042 | 755 | 11,957: slots 4 and 7 win by the wonder; the human among the losers |
-| 2043 | 751 | 12,141: slots 6 and 7 win by the wonder; the human among the losers |
+| 2043 | 751 | ~~12,141~~ 12,587 (item 5630): slots 6 and 7 win by the wonder; the human among the losers |
 | 2044 | 748 | not over at 24,000; slot 4 defeated |
 | 2045 | 412 | not over at 24,000, nobody defeated |
 | 2046 | 842 | 22,800: slots 0, 3 and 6 are left, one team; the human among the winners |
@@ -20139,7 +20139,10 @@ with neither of §248.3's two known arms built.*
 
 - **Rows 2040, 2041 and 2042 part on the state §248.3 names**, one after its tick: 1,601 for the ally mask's gate on 1,600, and 1,297
   for the stranger's `aggression` on 1,296. The tail it also names for row 2042, on 32, parts nothing before that. The windows' own bytes are §248.3's fields on rows 2040 and 2042.
-- **Row 2043 parts on state 0**, ahead of §248.3's 16: the start itself differs, not the style's pass.
+- **Row 2043 parts on state 0**, ahead of §248.3's 16: the start itself differs, not the style's pass. **Built** (item 5630,
+  `docs/START.md` §2.2): the empires' order under the style. State 0 is whole on the twelve lines, and the row parts next on 1,433, `units` and
+  `leaders`, for a cause not read. Its file keeps the orders minted for a human who stood a start cell away, so 37 of its packages find
+  nobody to act (`FORTY_FIRST_SKIPS`).
 - **Row 2044 parts on two lines for 48 states of the last 65**, and both close again.
 - **Three of the four games the original closes are off its tick in ours** (`GAME_END` 172 of 175), each on a row long parted. Row 2040's is
   one tick late, not equal: its receipt's 12,335 is a count of frames, and the last is 12,334.

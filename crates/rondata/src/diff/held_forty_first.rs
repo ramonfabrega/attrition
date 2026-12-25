@@ -181,7 +181,7 @@ pub(crate) const FORTY_FIRST_PREDICTED: [(i32, u8, u8, i32, i32); 8] = [
     (12_334, 0b1100_0000, 0b0011_1111, 1, 5), // row 2040
     (16_060, 0b1000_1010, 0b0111_0101, 1, 5), // row 2041
     (11_957, 0b1001_0000, 0b0110_1111, 1, 5), // row 2042
-    (12_141, 0b1100_0000, 0b0011_1111, 1, 5), // row 2043
+    (12_587, 0b1100_0000, 0b0011_1111, 1, 5), // row 2043, 12,141 to item 5630
     (-1, 0b0000_0000, 0b0001_0000, -1, 0),    // row 2044
     (-1, 0b0000_0000, 0b0000_0000, -1, -1),   // row 2045
     (22_800, 0b0100_1001, 0b1011_0110, 0, 0), // row 2046
@@ -355,34 +355,35 @@ pub(crate) const FORTY_FIRST_ARMS: [Arms; 8] = [
         ("stop_spell", &[("a cast stopped", 19)]),
         ("siege_attack", &[("the siege attacks, the rest guards", 6)]),
     ],
-    // row 2043
+    // row 2043, walked again from the original's own start (item 5630): the
+    // file's orders keep the places the mint gave them
     &[
-        ("patrol", &[("a patrol given", 17)]),
-        ("form", &[("formed, the patrol kept", 16)]),
-        ("halt", &[("every order dropped", 16)]),
-        ("attack_ground", &[("the ground arm", 17)]),
-        ("alarm", &[("the bell", 2), ("the all-clear", 1)]),
-        ("recall", &[("the rally cleared", 3)]),
-        ("trade", &[("a route given", 2)]),
-        (
-            "launch_patrol",
-            &[("no plane ready", 8), ("a plane sent", 4)],
-        ),
-        ("flight", &[("no plane ready", 10), ("a plane sent", 3)]),
-        ("treaty", &[("asked", 9)]),
-        ("tribute", &[("offered", 4)]),
-        ("accept", &[("committed", 14)]),
+        ("patrol", &[("nobody ordered", 1), ("a patrol given", 16)]),
+        ("form", &[("formed", 1), ("formed, the patrol kept", 16)]),
+        ("halt", &[("every order dropped", 13), ("an order kept", 4)]),
+        ("attack_ground", &[("nobody ordered", 18)]),
+        ("alarm", &[("the bell", 3), ("the all-clear", 1)]),
+        ("recall", &[("the rally cleared", 4)]),
+        ("trade", &[("a route given", 1), ("nobody ordered", 2)]),
+        ("launch_patrol", &[("no plane ready", 13)]),
+        ("flight", &[("no plane ready", 14)]),
+        ("treaty", &[("asked", 10)]),
+        ("tribute", &[("offered", 5)]),
+        ("accept", &[("committed", 15)]),
         ("propose_attack", &[("asked", 5)]),
         (
             "reject",
             &[("withdrawn, code 0", 5), ("refused, code 2", 5)],
         ),
-        ("chat_set", &[("a status changed", 19)]),
+        ("chat_set", &[("a status changed", 20)]),
         ("ping", &[("an ally's army sent", 19)]),
-        ("eject_all", &[("the garrison sent out", 3)]),
-        ("scramble", &[("a plane sent", 5)]),
-        ("stop_spell", &[("a cast stopped", 19)]),
-        ("siege_attack", &[("the siege attacks, the rest guards", 8)]),
+        (
+            "eject_all",
+            &[("nobody inside", 1), ("the garrison sent out", 2)],
+        ),
+        ("scramble", &[("no plane ready", 5)]),
+        ("stop_spell", &[("a cast stopped", 20)]),
+        ("siege_attack", &[("the whole group attacks", 9)]),
     ],
     // row 2044
     &[
@@ -541,15 +542,37 @@ pub(crate) const FORTY_FIRST_MLRS: [&[i32]; 8] = [
 /// on row 2040).
 #[cfg(test)]
 const FORTY_FIRST_SKIPS: [&[(&str, usize)]; 8] = [
-    &[("launch_patrol", 5), ("flight", 5), ("scramble", 2)], // row 2040
-    &[],                                                     // row 2041
-    &[],                                                     // row 2042
-    &[],                                                     // row 2043
-    &[],                                                     // row 2044
-    &[],                                                     // row 2045
-    &[],                                                     // row 2046
-    &[],                                                     // row 2047
+    &[("launch_patrol", 5), ("flight", 5), ("scramble", 2)], // row 2040, item 5623
+    &[],
+    &[],
+    &[
+        ("patrol", 1),
+        ("form", 1),
+        ("attack_ground", 3),
+        ("launch_patrol", 13),
+        ("flight", 14),
+        ("scramble", 5),
+    ], // row 2043, item 5630
+    &[],
+    &[],
+    &[],
+    &[],
 ];
+
+/// **The first orders the rule names on row 2043's start now** (item 5630):
+/// the scout's point, the builder and the farm. Its file was minted on the
+/// start ours built before team style 7's turns (`docs/START.md` §2.2), seat 0
+/// on the fourth start cell and not the fifth, and is not minted again
+/// (DECISIONS 214 §3), so [`FORTY_FIRST_HUMANS`] and [`FORTY_FIRST_WARS`] read
+/// the file and this reads the rule.
+#[cfg(test)]
+const ROW_2043_RULED: Scripted = Scripted {
+    scout: 0,
+    scout_to: sim::Pos { x: 8184, y: 47256 },
+    capital: 2000,
+    builder: 13,
+    farm_at: sim::Pos { x: 6240, y: 44448 },
+};
 
 /// **The forty-first's rows, as declared** (item 5622, before any file): each
 /// lobby as the client builds it, printed by `RON_HELD_OUT_PRINT=41`.
@@ -684,7 +707,9 @@ pub(crate) const HELD_OUT_FORTY_FIRST: [HeldOut; 8] = [
     },
 ];
 
-/// **The building human each start gives**, printed with the table.
+/// **The building human each file's start gave**, printed with the table: what
+/// the rule names on each start still, but on row 2043's
+/// (`ROW_2043_RULED`).
 pub(crate) const FORTY_FIRST_HUMANS: &[Builds] = &[
     Builds {
         kinded: Kinded {
@@ -2016,6 +2041,8 @@ pub(crate) const FORTY_FIRST_SCORES: [Option<super::held_out::FirstScore>; 8] = 
         moved: None,
     }),
     // run2957: row 2043
+    // Item 5630 (2026-12-24): the empires' order under team style 7 with a
+    // team-8 seat. State 0 whole, `units` and `leaders` 0 -> 1,433.
     Some(super::held_out::FirstScore {
         last: Some(15066),
         found: super::held_out::Score {
@@ -2036,7 +2063,26 @@ pub(crate) const FORTY_FIRST_SCORES: [Option<super::held_out::FirstScore>; 8] = 
             ],
             over: Some(12142),
         },
-        moved: None,
+        moved: Some(super::held_out::Score {
+            states: 15067,
+            agreed: [
+                1433, 1458, 15067, 6753, 2528, 1441, 1441, 1433, 1486, 1862, 1820, 1441,
+            ],
+            first: &[
+                ("units", (1433, Some(3466173092), 3880098448)),
+                ("builds", (1458, Some(3805073562), 576802743)),
+                ("ammo", (2417, Some(3276213172), 1)),
+                ("deaths", (2528, Some(3204713960), 1)),
+                ("groups", (1441, Some(1625509662), 2876198687)),
+                ("guys", (1441, Some(1995832248), 3546610392)),
+                ("leaders", (1433, Some(3560964676), 1246823666)),
+                ("cities", (1486, Some(924345623), 1016882458)),
+                ("items", (1449, Some(3277281167), 3484899231)),
+                ("goods", (1745, Some(2523701689), 3308036545)),
+                ("world", (1441, Some(3513853367), 3092981175)),
+            ],
+            over: Some(12588),
+        }),
     }),
     // run2958: row 2044
     Some(super::held_out::FirstScore {
@@ -2203,7 +2249,8 @@ pub(crate) mod tests {
     /// settings and the teams moved; no two lobbies, and no earlier declared
     /// game, share a line; the teams are dealt as declared; the start is
     /// [`FORTY_FIRST_EXTENTS`]' square with [`FORTY_FIRST_SIDES`]; and the
-    /// building human is [`FORTY_FIRST_HUMANS`]'. `RON_HELD_OUT_PRINT=41`
+    /// building human is [`FORTY_FIRST_HUMANS`]', row 2043's first orders
+    /// [`ROW_2043_RULED`]. `RON_HELD_OUT_PRINT=41`
     /// prints both tables as Rust.
     #[test]
     fn the_forty_first_rows_are_each_lobby_on_the_huge_map_with_eight_seats() {
@@ -2304,6 +2351,13 @@ pub(crate) mod tests {
                 ),
                 "row {row}: the lobby, seated"
             );
+            if row == 2043 {
+                let first = &got.kinded.ordering.first;
+                assert_eq!(*first, ROW_2043_RULED, "row {row}: its first orders now");
+                let minted = &FORTY_FIRST_HUMANS[k].kinded.ordering.first;
+                assert_ne!(first, minted, "row {row}: the file's start is the rule's");
+                continue;
+            }
             assert_eq!(
                 Some(&got),
                 FORTY_FIRST_HUMANS.get(k),
