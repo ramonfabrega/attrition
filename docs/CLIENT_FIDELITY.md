@@ -55,7 +55,7 @@ undiscovered behaviours. It cannot certify a whole client or change `Play:` or
 | F19 | Original key assignment coverage (P6, P19, P21) | Missing | CLIENT_INPUT §47.5, 76 of 403 pressable entries answered at the merge. Keep the key lane's denominator |
 | F20 | Selection and camera after building cycles (P19) | Provisional | CLIENT_INPUT §§43, 45, 47. Compare tied weights, repeated presses and absence of a city |
 | F21 | Tree, mountain and enemy cursor decisions (P22) | Provisional | `cursor.rs` tests 7, 14 and 8 cases against branch constants. Exercise the dispatch itself |
-| F22 | Enemy reach and oil cursor branches (P22) | Provisional | CLIENT_INPUT §§42, 44, 48, built at items 5310 and 5312 from readings; oil is among F21's 14 cases and reach its 8. A member in forest and an enemy building are not among the reach cases (parked 5312a). Show the cursor over a reachable and an unreachable enemy and over oil on the unmodified game |
+| F22 | Enemy reach and oil cursor branches (P22) | Divergent | CLIENT_INPUT §§42, 44, 48, from readings, in F21's 14 and 8 cases; no member in forest, no enemy building (5312a). **Divergent** (the pass of 2026-12-25; A-23, E5, run, §148.4): over an enemy a building selection shows `0xe` in range, `0x1b` out of it and at peace; ours −1 (`cursor.rs:45`). Next: that table |
 | F23 | Minimap click and drag coordinates | Unverified | `minimap.rs` assumes the window rectangle. Compare all corners and a press released outside |
 | F24 | Hover names, prices and text layout (P1, P23) | Unverified | The help key table covers 1813 entries. Compare visible text and costs under discounts |
 | F25 | Rally line following a moving unit (P8) | Unverified | Compare endpoints after motion, disappearance and reselection |

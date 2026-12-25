@@ -1676,9 +1676,24 @@ group's `order_num` is not bumped.
 | a Tower | in range, at peace | the first call searches again, which clears the bit, no shot | no target |
 | a city with nobody inside | in range or out | **keeps the mark on all 34**, no shot: it returns at no arrows, ahead of the target | no target |
 
-So the mark holds until the target is out of range or refused by `valid_target`, and a city marked while empty still holds it when
-somebody goes in. By a grep of the export this arm alone sets the bit in a running game (`Build::add_attack_order` would, and nothing
-in the executable refers to it); `Build::find_target@00622c80`, `do_attack` and `Object::find_nearby_target@00648da0:490` clear it.
+~~So the mark holds until the target is out of range or refused by `valid_target`~~, and a city marked while empty still holds it when
+somebody goes in. **Amended by the pass of 2026-12-25** (reader E's E1 and E2, run through `Build::process@0061edf0` on run2319's Fort
+7/2034, only the treaty poked):
+
+- **The target is tested behind the countdown**, the hits, the jam and the arrows (`do_attack` :22). A building told a target out of
+  range keeps the mark until its reload ends, and fires at one that walks into range meanwhile.
+- **Refused is not "no target"**: the search runs in the same call. The Fort told 5/69 at peace goes to 4/62 with no shot, and fires
+  at 4/62 on the next frame. Out of range is -1/-1 for one frame, then the search's. The two "no shot" rows above are Towers with no
+  enemy to find.
+- **34 of 34 is the rig's rate**, `recharging` poked 0 before each call. Through `Build::process` the Fort fires once in 16 frames,
+  marked or not.
+- Read, not run (E3): a member with no attack takes the mark and never loses it; `Wall::swap_team@00640c00` :27 copies `+0x60` whole
+  and `Build::swap_team@00628210` neither `+0x7c` nor `+0x81`, so a captured building carries the bit without the pair; the `group`
+  is pushed even when the target's slot is closed; a stop leaves the mark. An anti-air building's mark is unsettled (E4).
+
+By a grep of the export this arm alone sets the bit in a running game (`Build::add_attack_order` would, and nothing
+in the executable refers to it); `Build::find_target@00622c80`, `do_attack` and `Object::find_nearby_target@00648da0:490` clear it. `SpellType::cast_lock_gate` and `cast_unlock_gate` write 1 and 0 at
+a building's `+0x81`, the byte that is `attack_whom`, and not the bit (E8).
 
 ## 11. The captures
 

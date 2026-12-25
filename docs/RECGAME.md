@@ -18340,7 +18340,8 @@ not the logs, most of which are cold. A take scored after it was written is red,
 | a person's, entered by an unscored capture (4) | `eject_all`, `scramble`, `siege_attack`, `stop_spell` | ~~neither~~ arm (§214.6) |
 | a person's, entered by no trace read (5) | `clear_all`, `clear_tributes`, `demand_tribute`, `reject`, `resign` | mints and arm |
 | the window's clock (2) | `speed_up`, `speed_down` | mints; skipped, since the simulation keeps nothing of it |
-| a person's or the lobby's, not minted (~~4~~ 3) | `quit`, `speed_set`, `cannon_time` | neither |
+| a person's or the lobby's, not minted (~~4~~ ~~3~~ 1) | ~~`quit`~~, `speed_set`, ~~`cannon_time`~~ | neither |
+| the network's alone (2; the pass of 2026-12-25, builder L) | `quit`: `CommandManager::issue_quit@00941360` :30 appends the command only with `semaphore & 4` set and no playback, and in a solo game calls `Player::quit` at once; `cannon_time`: with that bit clear its issuer says a line and returns (`CommandManager::issue_cannon_time (00941260)` :22) | neither; no solo recording can hold one |
 | the overview's status button (1) | `chat_set` | mints (`docs/CLIENT_INPUT.md` §138.1) and arm (§214.6) |
 | the minimap's ping (2) | `ping` (entered by an unscored capture), `spline` | `spline` neither; `ping` mints (`docs/CLIENT_INPUT.md` §138.3) and arm (§214.6) |
 | nothing issues it (~~6~~ 14, item 5529) | `begin`, `board_ship`, `cheat_init_unit`, `move_near`, `repair`; `transport`, `check_random`, `next_check_sum`, `cheat_give_techs`, `cheat_zero_techs`, `cheat_ai_speed_increase`, `cheat_ai_speed_normal`, `marwan`; and `console_cmd`, whose append always fails | `docs/COMMANDS.md` §4, §6 |
@@ -20416,8 +20417,13 @@ pair falls to `6bdf25`, where every other style goes: a stranger's `aggression` 
 region pass's own value and ended the pass there.
 
 **In the tail such a pair is style 1's at every site read**: the demand's gate (`:1311`, on to the message at `6bed3f`), the gift's window (`:1806`), the
-alliance asked (`:2065`, refused at `6bf3a9`), an attack asked on `t`'s own ally (`:1894`, refused at `6bfb4d`), and the two own proposals (`:2142`,
+alliance asked (`:2065`, refused at `6bf3a9`), ~~an attack asked on `t`'s own ally (`:1894`, refused at `6bfb4d`)~~, and the two own proposals (`:2142`,
 `:2185`). So the tail needed no arm of its own.
+
+**Amended by the pass of 2026-12-25** (reader A's A6): `:1889` to `:1927` ask about **`me`'s** ally, on the two words `:1857` to `:1861`
+have already refused on, so the arm is dead under every style; `t`'s own ally is refused at `:1871` to `:1875` with no style asked. The
+two own proposals' tests for style 7 (`:2141` to `:2149`, `:2184` to `:2190`) stand behind a disjunct that style 7 has already made
+true, so they are dead too, and the gift's (`:1807`) with them. **No arm is owed at any of the four**, a team-8 leader in the pair or not.
 
 **The original was run** (`step4.py`, slot 3's pass whole, on run2230's packet, state 2,636; no packet on disk plays style 7, so `team_style` is
 **poked**, with the frame and the pair's `agendas`). Style 7 writes what style 1 writes, address for address and value for value, on six passes: a stranger at war, a
@@ -20431,7 +20437,7 @@ stranger at peace and an ally, each with `agendas & 8` clear and set. The peace 
 - **Ours no longer ends row 2042 by 24,000**, where it ended on 11,957; the original does not either. Row 2043, whose teams' own pairs take the arm too, keeps its first parting,
   1,433, and moves past it (`ammo` 2,417 → 2,425, `deaths` 2,528 → 2,508); ours ends it on 15,373 where it was 12,587, and the original on 15,066.
 
-**Not established**: the attack asked on `t`'s own ally and the alliance asked, under style 7, by any run; they are the listing's alone.
+**Not established**: ~~the attack asked on `t`'s own ally and~~ the alliance asked, under style 7, by any run; ~~they are~~ it is the listing's alone.
 
 ## 256. Reserved for the next item on the parity track
 
@@ -20549,7 +20555,10 @@ only a missile and the Bomber line release, so every later draw of the frame cam
 | `unit_flags & 0x400000` (`w`, it strafes), or `is(0x130)` (the Bomber line), or `UnitType +0x2cc` 0 | `set_anim(CHAR_ATTACK2, 0, 1)`; the rounds are the animation's |
 | any other | `Object::fire_ammo(-1, -1)`, a round at the order's point in the call |
 
-Each but a missile then reloads `recharge() + 1`. `+0x2cc` is 0 for a type whose graphic has a `RELEASEEVENT`
+Each but a missile then reloads `recharge() + 1`. **`+0x2cc` is no property of the type** (the pass of 2026-12-25, reader B's B2):
+`UnitType::init@0061ab50` :544 writes 1, and the first figure's `execute_events` zeroes it as its graphic loads; run2940's packet
+reads 1 on every plane type, run2906's 0 on the six loaded. No road was found by which a plane fires before that. ~~`+0x2cc` is 0 for~~
+It goes to 0 for a type whose graphic has a `RELEASEEVENT`
 (`GraphicEvents::init_unit_events@008e2520`), the test `Sim::launches_from_anim` already is. Every plane that `unit_graphics.xml` names as a Biplane, Fighter,
 Bomber or Helicopter has one on `CHAR_ATTACK2`.
 
@@ -20568,8 +20577,12 @@ tank. Ours read a copy taken before, so a plane that ran dry on the step would h
 `returning` order: a reading, and unit tests (`crates/sim/src/air/launch_tests.rs`).
 
 **Not established.**
-- The `fire_ammo` arm in a game: no scored game is known to enter it. The Harrier (388) has no graphic under its own name and was not followed.
-- `Unit::do_strafe`'s same split is still a `SEAM` in `strafe_attack`, which plays the animation for every type.
+- ~~The `fire_ammo` arm in a game: no scored game is known to enter it. The Harrier (388) has no graphic under its own name and was not followed.~~
+  **No game of the install can enter it** (the pass of 2026-12-25, reader B's B1). The Harrier's `GRAPH` is the Advanced Fighter's and its
+  `TRIBE_MASK` is all zeroes, so no nation holds it; all 26 plane types have a `RELEASEEVENT` on `CHAR_ATTACK2`, and in 221 packets
+  their `+0x2cc` is 0 or 1 and never an ammo piece.
+- ~~`Unit::do_strafe`'s same split is still a `SEAM` in `strafe_attack`, which plays the animation for every type.~~ So does the original, by
+  the same reads; the `SEAM` is struck.
 
 ## 261. Reserved for the next item on the parity track
 
@@ -20618,12 +20631,16 @@ there. `Sim::city_links` lists it so.
 
 **What backs it.** *Diff-backed*: the refusal by one route, on every line of run2970's ranges, 11,957 to 12,209
 (`row_2042_s_caravan_is_refused_its_own_city_on_run2970_s_ranges`), and the row's twelve sums. *Swept*: the function's answer, 240 values against the emulated
-original, 86 of them a city asked of itself, 0 to 4 vans (`sweep/city_get_empty_trade_routes.rs`). *The listing alone*: that none, and two or more, link.
+original, 86 of them a city asked of itself, 0 to 4 vans (`sweep/city_get_empty_trade_routes.rs`). *The listing alone*: that none~~, and two or more, link~~
+links. **That two or more link, and that the van is then listed twice, is diff-backed by row 2046** (the pass of 2026-12-25, reader B's B3): in
+run2971's ranges `who` 0's city 0 has six routes on state 21,679, and on 21,680 its `vans` is (1, 2, 3, 4, 6, 8, 0, 0), to 21,931.
 The unit test is `a_route_from_a_city_to_itself_is_refused_by_exactly_one_route`, each `queued` over 0 to 3 routes.
 
 **Not established.**
-- What the original does with a city linked to itself past the link: no scored game holds one.
-- The van listed twice: the reading of `do_trade`'s two calls, in no dump.
+- ~~What the original does with a city linked to itself past the link: no scored game holds one.~~ Row 2046 holds one (above) and is whole
+  with it, but its van never delivers: the far end is another building of the city. A delivery pays by the list's entries, twice
+  (`City::compute_trade@00739640` :18 to :40), and ours once (reader B's B4; the ledger's A-23).
+- ~~The van listed twice: the reading of `do_trade`'s two calls, in no dump.~~ In run2971's (above).
 
 ## 263. Reserved for the next item on the parity track
 
@@ -20674,6 +20691,48 @@ words and edits nothing here; the item's worker renames the heading and
 writes the section in the stub's place.
 
 ## 266. Reserved for the next item on the parity track
+
+A stub the pass lands so two rows' sections never touch adjacent lines
+(DECISIONS 184 §5): the booking assigns it by number in the queue's own
+words and edits nothing here; the item's worker renames the heading and
+writes the section in the stub's place.
+
+## 267. Reserved for the next item on the parity track
+
+A stub the pass lands so two rows' sections never touch adjacent lines
+(DECISIONS 184 §5): the booking assigns it by number in the queue's own
+words and edits nothing here; the item's worker renames the heading and
+writes the section in the stub's place.
+
+## 268. Reserved for the next item on the parity track
+
+A stub the pass lands so two rows' sections never touch adjacent lines
+(DECISIONS 184 §5): the booking assigns it by number in the queue's own
+words and edits nothing here; the item's worker renames the heading and
+writes the section in the stub's place.
+
+## 269. Reserved for the next item on the parity track
+
+A stub the pass lands so two rows' sections never touch adjacent lines
+(DECISIONS 184 §5): the booking assigns it by number in the queue's own
+words and edits nothing here; the item's worker renames the heading and
+writes the section in the stub's place.
+
+## 270. Reserved for the next item on the parity track
+
+A stub the pass lands so two rows' sections never touch adjacent lines
+(DECISIONS 184 §5): the booking assigns it by number in the queue's own
+words and edits nothing here; the item's worker renames the heading and
+writes the section in the stub's place.
+
+## 271. Reserved for the next item on the parity track
+
+A stub the pass lands so two rows' sections never touch adjacent lines
+(DECISIONS 184 §5): the booking assigns it by number in the queue's own
+words and edits nothing here; the item's worker renames the heading and
+writes the section in the stub's place.
+
+## 272. Reserved for the next item on the parity track
 
 A stub the pass lands so two rows' sections never touch adjacent lines
 (DECISIONS 184 §5): the booking assigns it by number in the queue's own

@@ -907,8 +907,9 @@ impl Sim {
             |s, t| t.is_some_and(|t| s.valid_target(Obj::Unit(u), t)),
             |s, t| s.pos_of(t.expect("a live target")),
             |s, at| s.add_air_attack_ground_order(u, at, home, pos, action),
-            // SEAM: `unit_masks &= ~0x4000000` (`+0x68`), the defended
-            // return's bit, which this crate does not carry.
+            // ~~SEAM: `unit_masks &= ~0x4000000` (`+0x68`) is not carried~~:
+            // the bit is `explore_queued`, and `close_orders`, the next
+            // step, clears it.
             |s| s.units[u].path.clear(),
             |s| s.close_orders(u),
             |s| s.clear_partial_path(u),
@@ -974,9 +975,9 @@ impl Sim {
             self,
             pos,
             action,
-            // SEAM: `unit_masks &= ~0x4000000` under `QUEUE_NEW`, the
-            // defended return's bit, which this crate does not carry;
-            // `+0xc0 = 0` is the path.
+            // ~~SEAM: `unit_masks &= ~0x4000000` is not carried~~: the bit
+            // is `explore_queued`, and `close_orders`, the next step,
+            // clears it; `+0xc0 = 0` is the path.
             |s| s.units[u].path.clear(),
             |s| s.close_orders(u),
             |s| s.clear_partial_path(u),
@@ -1061,8 +1062,9 @@ impl Sim {
                     false,
                 );
             },
-            // SEAM: `unit_masks &= ~0x4000000`, the defended return's bit,
-            // which this crate does not carry; `+0xc0 = 0` is the path.
+            // ~~SEAM: `unit_masks &= ~0x4000000` is not carried~~: the bit
+            // is `explore_queued`, and `close_orders`, the next step,
+            // clears it; `+0xc0 = 0` is the path.
             |s| s.units[u].path.clear(),
             |s| s.close_orders(u),
             |s| s.clear_partial_path(u),
@@ -1257,9 +1259,12 @@ impl Sim {
     ///   `recharge() + 1`.
     ///
     /// SEAM: the other order behind a strike (`+0x100`'s arm), the
-    /// `0x400000` type arm, a non-bomber's `fire_ammo`, the missile's
-    /// death, and `BOMBING_MANA_COST` (0 in the shipped rules, and the
-    /// tank is not carried).
+    /// `0x400000` type arm, the missile's death, and `BOMBING_MANA_COST`
+    /// (0 in the shipped rules, and the tank is not carried).
+    ///
+    /// ~~A non-bomber's `fire_ammo`~~ is no seam: every plane type of the
+    /// install has a release event on `CHAR_ATTACK2`, so the original plays
+    /// the animation for each, as here (`docs/RECGAME.md` §260).
     pub(super) fn strafe_attack(
         &mut self,
         u: usize,
@@ -1483,7 +1488,7 @@ impl Sim {
     ///
     /// The `QUEUE_NEW` head is the generic one: the original clears
     /// `unit_masks & 0x4000000` (the deferred `EXPLORE_TO` conversion,
-    /// which this crate does not carry), zeroes `UnitData +0xc0` — the
+    /// `explore_queued`, which [`Self::close_orders`] clears), zeroes `UnitData +0xc0` — the
     /// path stack's `length`, so the stack is emptied — and then
     /// `close_orders`, `clear_partial_path`, `update_action`, which is
     /// [`Self::enqueue`]'s `New` arm exactly. `QUEUE_FIRST` rotates the

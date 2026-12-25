@@ -129,7 +129,7 @@ const UNREAD: &[(&str, &str, usize, &str)] = &[
         "unit_add_air_attack_ground_order.rs",
         "+0x68 +0xc0",
         1,
-        "the path is emptied; the `0x4000000` clear is a SEAM, though `explore_queued` is that bit",
+        "the path is emptied; the `0x4000000` clear is `Sim::close_orders`'s, on `explore_queued`",
     ),
     (
         "unit_add_air_patrol_order.rs",

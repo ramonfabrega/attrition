@@ -1454,6 +1454,21 @@ One row of the brief, from the sixty-eighth tranche
   inside the same call — a walk that reaches a slot proves nothing about
   an object that never outlives its creating call.
 
+## The brief checklist, from the pass of 2026-12-25
+
+Two rows, each a lane's loss in the tranche of twenty landings before it.
+The frame paid for them by condensing some fifteen rows'
+wording, no number struck.
+
+- **A Bash line is plain syntax that bash and zsh both read** (5630): no
+  `${(f)…}` and no other zsh-only expansion. The permission check reads the
+  line as a shell would and stops the lane at a prompt on one it cannot;
+  item 5630's lane stood at a prompt on such a line.
+- **A draw site that names a function is grepped in ours for a `SEAM` before
+  ours' draws are printed** (5642): `python3 tools/seams.py <function>`.
+  `seams.py --item` reads the booking's nouns, and it missed the arm row 2041
+  parted on, a `SEAM` inside `do_air_attack_ground`.
+
 ## How a second reading is run
 
 The rules are `CLAUDE.md`'s ("Every mechanic gets a blind second reading",

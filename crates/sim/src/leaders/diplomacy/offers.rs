@@ -488,8 +488,9 @@ impl Sim {
             }
             let free = v >= 1 && self.is_ally(mp, tp) && v <= stock / 3 && {
                 let stamp = self.leaders.tribute[me].gift_stamp[t];
-                // SEAM: team style 7's neutral (a team-8 leader under
-                // style 7) prices as styles 0, 8 and 11 do not.
+                // ~~SEAM: team style 7's neutral prices as styles 0, 8 and 11
+                // do not~~: the original's test for it is dead, and a team-8
+                // leader is asked the stamp, as here (A-23, reader A's A6).
                 matches!(self.ai.lobby.team_style, 0 | 8 | 11)
                     || stamp == 0
                     || frame - stamp >= GIFT_WINDOW

@@ -14053,12 +14053,19 @@ in ours first, in `driven::modal`.*
 ### 129.1 What stops the clock
 
 `Game::loop@00591570` :34 to :41 returns ahead of `TurnControl::do_frame` when the game is solo (`semaphore[0] & 4` clear),
-`Window::modal` is set and `Options::mode` is neither `DIPLO_OPTIONS` nor `DIPLO_NEGOTIATE_OPTIONS`. **Run**, live and decided.
+`Window::modal` is set and `Options::mode` is neither `DIPLO_OPTIONS` nor `DIPLO_NEGOTIATE_OPTIONS`. ~~**Run**, live and decided.~~
+**Run**, live; the one decided row of that run stood under a modal window, and the run answered `TurnControl::do_frame` with 1.
 `App::window_stops` is that test: `App::modal` set and the diplomacy screen shut.
 
 | stops | plays on |
 | --- | --- |
-| the menu, the chat line, ctrl Q's question, the rename box, the end window | the overview, the negotiation, a line typed in either, the `~` console, no window |
+| the menu, the chat line, ctrl Q's question, the rename box, the end window; **a decided game, with no window at all** | the overview, the negotiation, a line typed in either, the `~` console, no window ~~(live or decided)~~ **in a game not decided** |
+
+- **A decided game steps no frame** (the pass of 2026-12-25, reader C's C4; the ledger's A-23). `TurnControl::do_frame@00957dd0`
+  :16 to :19 returns 0 on `semaphore[0] & 0x40`, ahead of the solo and the network step. Run with that function real
+  (`Game::loop` whole, run1164's packet, no window modal): live and in a playback a frame is stepped; decided, `do_frame` alone.
+  So after a playback's default end, or Examine Map, the original stands still. Ours goes on stepping: `App::tick` asks no
+  `decided()`.
 
 - **The mode is asked, not the window**: a line in a screen is that screen's own box, and ours calls it the chat line. A test
   on "which window is modal" would stop it.
@@ -14178,7 +14185,12 @@ swept walk of `Group::action_eject_all@00710b40` and the all-clear's own ejectio
   lays the cell~~: the export and the run agree (the pass of 2026-12-23, second, reader D and the fork). It bites when item
   5577a is built from this section: a Market selected beside a building that holds somebody lays 31 at (3, 0).
 - **The selection's `COUNT_GARRISON` is the block's second way in**: an empty city lays 31 while another building of the same
-  selection holds somebody, whoever that is, and never 30, which counts the building's own.
+  selection holds somebody, whoever that is, and never 30, which counts the building's own. **It is the population's count
+  (`num_inside(0)`), in which a decoy is 0**, where a building's own is the squads' (`num_inside(1)`): two Towers, a decoy in one,
+  lay nothing (run, the pass of 2026-12-25, reader D's D3; the ledger's A-23). Ours takes the squads' for both.
+- **Two arms the 79 cases do not hold** (the same pass, D1 and D2, run): an ally's building that holds the console's own units lays
+  31 at (2, 3) alone, whatever its type, and an unfinished building in a selection adds no 31, so the others' is dropped, but for
+  a Market's arm. Ours lays nothing for the first and keeps 31 in the second.
 
 ~~Ours lays both for a city selected alone~~: ours lays them for every building, on the squads inside (`num_inside(1)`), so a
 decoy alone inside lays the eject button (`frame::slots::garrison`, item 5650). `driven::orders` holds the 79 rows; as found
@@ -14413,7 +14425,9 @@ against the run's. **Red first: 20 of 23 left presses and 9 of 10 releases parte
 - **How a patrol pick is armed**: no key or button of ours arms option 8. Its button asks `prefs & 2`, clear in the fresh
   profile. The arm is built and tested with the pick set by hand.
 - **`prefs & 0x20`** (`right_click_execute`, §147.1), clear in the fresh profile: under it the right release gives the order of every pick on the list but
-  move-to. One reading, not built.
+  move-to. ~~One reading, not built.~~ Run (the pass of 2026-12-25, reader C's C8, thirteen arms), not built: attack-to, patrol,
+  attack-ground, airstrike and gather give their package at the map's point, form and width −1, and the pick goes; so does the
+  ping, its `32`; a spell gives nothing and goes; **move-to, repair, garrison and a site give nothing, and the pick stands.**
 - **The box after a click**: `Console::left_click@007c3bc0` :143 leaves `select_x2` halfway to the press until the next
   move, and ours keeps the pointer's own pixel. Before the first move ours searches at (0, 0).
 - **`MessageWin::add_event`'s white ping** at the point: the run records the call, and ours' picture was not compared.
@@ -15241,7 +15255,9 @@ order of the selection is the repeat.
 
 - One's own infiltrated building under a Spy or a Scout gives Counterintelligence by the reading (:1853 to :1876) and ours;
   not run, and not a cell. Nor is one's own object under the seat's own defeat, a Bribe by the same reading.
-- A selection of a Citizen and a Spy on an ally's or one's own building: the gatherers' arm first, by the reading; not run.
+- ~~A selection of a Citizen and a Spy on an ally's or one's own building: the gatherers' arm first, by the reading; not run.~~ Run on
+  an ally's (the pass of 2026-12-25, reader C's C2), and ours holds: whole, nothing; damaged, `swarm_around` 13 and no spell, with
+  the building infiltrated by another or not. On one's own infiltrated building it is still not run: the rig's search names none.
 - Ally one way with a Spy: ours takes §128.5's row, run on the Artillery and the General; not run with a Spy.
 - The cursor each arm shows (`param_1` 1; `0x21` over a Counterintelligence, `0x1f` over a Bribe) is not drawn by ours.
 - What the receiver does with the two allied spells in a played game: no capture carries one.
@@ -15262,7 +15278,8 @@ item 5639 (§144.3).* `tools/recomp/playback_end.py <install> <packet> <out.tsv>
 | 1, or 2 | `0` | `halt` | `move_to` | 1 |
 
 - **So with no line the watcher's key and press give nothing.** The last column is the gate a chat and a diplomacy order ask,
-  and it passes under both: by it those two still go. Neither order was itself run.
+  and it passes under both~~: by it those two still go~~. **They do not go**: the gate accepts them and the package they enter is
+  never processed, for a decided game steps no frame (§129.1, the pass of 2026-12-25). Neither order was itself run.
 - A file already decided (`0x50`) stays decided whatever the line says. The bit `4` (a network game's) is cleared with `0x10`.
 - `semaphore[3] |= 1` stands after every end. Its two readers are Conquer the World's and the campaign's results (read).
 - Controls: a file not at its end, and the second read of one turn (`param_4` 1), leave the semaphore and ask no preference.
@@ -15280,13 +15297,15 @@ item 5639 (§144.3).* `tools/recomp/playback_end.py <install> <packet> <out.tsv>
 
 **At the end the watcher's speed goes** (read): `TurnControl::do_frame_solo` puts `target_frame_time` back to
 `timings[speed]` on every turn, so the game goes on at `speed`, the header's `game_speed` as the file's own packages moved it.
-Ours skips those packages (`rondata/src/input.rs`, `Command::SpeedUp`), so it goes on at the header's (5637b).
+Ours skips those packages (`rondata/src/input.rs`, `Command::SpeedUp`), so it goes on at the header's (5637b). A third package writes
+`speed` too, `speed_set` (reader C's C5, the pass of 2026-12-25); of 707 recordings walked none holds any of the three.
 
 ### 144.3 Ours
 
 - **The end**: on the frame past the closing package's `App::end_playback` sets the simulation's own bit,
-  `leaders.victory_checked`, through `FreeRunner::decide_at_the_file_s_end`. Every reader of a decided game follows it: the fog is
-  lifted, the press and the key give nothing. A scored replay never comes there: only a playback on a window calls it.
+  `leaders.victory_checked`, through `FreeRunner::decide_at_the_file_s_end`. ~~Every reader of a decided game follows it~~: the fog is
+  lifted, the press and the key give nothing. **The clock does not follow it**: `App::tick` steps on, where the original steps no
+  frame (§129.1; the ledger's A-23). A scored replay never comes there: only a playback on a window calls it.
 - **The preference** is `PlaybackContinue` in the app's `settings.ini`, or `--playback-continue`, on at any value that is not 0.
   **Ours writes nothing back**, and reads its own settings file, not `rise2.ini`.
 - **The clock**: `App::playback_speed`, the header's speed as the file opens. The keys step it from 0 to 4 and the window's clock
@@ -15301,7 +15320,8 @@ Ours skips those packages (`rondata/src/input.rs`, `Command::SpeedUp`), so it go
 
 ### 144.4 What is not established
 
-- A chat and a diplomacy order after a decided end: ours sends both, by the original's gate alone (§144.1).
+- ~~A chat and a diplomacy order after a decided end: ours sends both, by the original's gate alone (§144.1).~~ Ours processes both
+  and the original neither (§144.1, §129.1).
 - The line the original writes when the watcher's speed moves (`TurnControl::speed_set@009567d0`): ours shows none.
 - The seat keys F1 to F8 under a playback, and which the shipped map leaves unbound (5637a).
 - The seat a select group switches (A-16), and `ReplayWin`, which `Game::run` opens under the bit and which draws `playback_speed`: read, not built.
@@ -15310,8 +15330,8 @@ Ours skips those packages (`rondata/src/input.rs`, `Command::SpeedUp`), so it go
 ## 145. The progress button's other wearers (item 5638)
 
 `IFaceSelected::update_progress@00824d20` lays one button at (139, 37) open and (38, 125) closed. A queue's is §140.1's and a
-site's §140.6's. Run here: `update_visibility@008277c0` whole, then `IFaceButton::on_redraw@007fc730` on the button. **All built:
-the builder's (§145.1, item 5638), a unit's at a cast and the column's click (§145.3, §145.4, item 5643), and the city's (§145.2,
+site's §140.6's. Run here: `update_visibility@008277c0` whole, then `IFaceButton::on_redraw@007fc730` on the button. **~~All built~~
+All built but an Airbase's or a Carrier's launch line (`is(0x15f)` and `is(0x1bf)`; §145.5; the pass of 2026-12-25): the builder's (§145.1, item 5638), a unit's at a cast and the column's click (§145.3, §145.4, item 5643), and the city's (§145.2,
 item 5644).**
 
 ### 145.1 Under a builder the site's button has no hit bar (built)
@@ -15370,15 +15390,65 @@ pans to the selection's first; held by `a_click_on_the_column_in_a_group_pans_to
 ### 145.5 Coverage
 
 **Diff-backed**: nothing; no dump prints a button. **Run in the original**: §145.1's quads; the rows, percents, quads and presses of
-§145.2 and §145.3; §145.4's two callees. **Of the drawn areas the count stands at ~~29~~ 30 of 31**: §145.2 and §145.3 are
-drawn, and the garrison's two cells on every building (§131.1, item 5650).
+§145.2 and §145.3; §145.4's two callees. ~~**Of the drawn areas the count stands at 30 of 31** (29 before item 5650): §145.2 and §145.3 are
+drawn, and the garrison's two cells on every building (§131.1, item 5650).~~ The table below is the count's one home, and
+`docs_guard`'s `the_areas_sentence_is_the_table_s` holds `docs/TRACKS.md` and the queue's handoff to it.
+
+**The live areas of the strip and the bar.** An area is live where the original takes the mouse on it. The state is one of
+four: `drawn`; `**not drawn**`; `**not drawn**, takes the mouse`; `**not drawn**, acts`. The first 28 are the forty-fifth pass's
+(`docs/audit/2026-12-23-fable-pass-forty-fifth.md`), read from the original's redraws and ours' layers.
+
+| # | area | ours | by, and what is left |
+|---|---|---|---|
+| 1 | the strip's resources | drawn |  |
+| 2 | its three toggles | drawn |  |
+| 3 | the market opened | drawn | 5595 |
+| 4 | its sales and purchases | drawn | 5595 |
+| 5 | the infrastructure opened | drawn | 5598 |
+| 6 | help and menu | drawn |  |
+| 7 | the queue column | drawn | 5617 |
+| 8 | the mini library's toggle | **not drawn**, takes the mouse | its act, `toggle@00813860`, is not built |
+| 9 | the score list, page 0 | drawn |  |
+| 10 | the score list, pages 5 to 7 | drawn | 5601, 5604 |
+| 11 | the options' cells ours lays | drawn |  |
+| 12 | cells 30 and 31 of any building that holds somebody (§131.1) | drawn | 5650; an ally's building lays 31 in the original and nothing in ours (the ledger's A-23) |
+| 13 | the pause button | drawn |  |
+| 14 | the map | drawn |  |
+| 15 | the minimap's four buttons | drawn |  |
+| 16 | stats, chat, diplo, ping, advanced | drawn |  |
+| 17 | `display` | drawn |  |
+| 18 | the selected panel | drawn |  |
+| 19 | its object's or members' buttons | drawn |  |
+| 20 | its queue's buttons | drawn | 5608 |
+| 21 | the garrison's window and icons | drawn | 5608 |
+| 22 | the Library's window | drawn |  |
+| 23 | the Market's window | drawn |  |
+| 24 | closed: the map, moved | drawn |  |
+| 25 | closed: `display` | drawn |  |
+| 26 | closed: the left window and its cells | drawn |  |
+| 27 | closed: the selected panel | drawn | 5608 |
+| 28 | closed: the garrison's | drawn | 5608 |
+| 29 | a site's progress button, under the site and its builder | drawn | 5618, §140.6 |
+| 30 | a unit's progress button at a cast | drawn | 5643, §145.3 |
+| 31 | an unassimilated city's progress button | drawn | 5644, §145.2 |
+| 32 | a building's own options window, `iface_options_building` | **not drawn** | below |
+
+- **Area 32** (the pass of 2026-12-25; the reader's D5): `IFaceMain::update_visibility@00809980` :180 to :190 hides `iface_options`
+  and shows this second window in its place, with the garrison's, for one selected building of the types `0x1ab` to `0x1b2`:
+  Barracks, Stable, Auto Plant, Siege Factory, Factory, Dock, Anchorage, Shipyard; :222 to :227 shows it for an Airbase
+  (`0x1bf`). It holds their trains. **Ours lays no cell of it**: the trains are the text roster's boxes, which are ours' own and
+  are not counted as the window drawn. Read, not run.
+- **Outside the count**: an Airbase's or a Carrier's launch button (id `0x16198`, a dead press while a plane inside has `+0x41`
+  set), one more wearer of the progress button than this section's head names, not built; an Airbase's window; a Carrier's
+  queue; a unit's garrison; the mini library open.
 
 **What is not established**:
 
 - **An unassimilated city was posed by a poke**, of the capital's byte and of its option list. No packet holds a real one.
 - The Turks' percent was not run: their factor is by reading.
 - The texture and the source rectangle of each quad: the rig answers the texture's lookup, so the cells are `on_redraw`'s by reading.
-- The line of a cast that is neither a pack nor an unpack, and its percent where `JOB_TIME` is 0.
+- The line of a cast that is neither a pack nor an unpack~~, and its percent where `JOB_TIME` is 0~~. The percent there is **0,
+  always** (`825b32` to `825b40`, the listing; not run); ours divides by 1 at the least and shows hundreds (the ledger's A-23).
 - A caster of another leader's, whose arm asks `GroupData::member` as well; ours lays none.
 - A merchant's `say_name`, which is not its type's `display_name`: ours writes the type's, as the panel's title does.
 
@@ -15452,7 +15522,9 @@ holds the whole `prefs` word (`rondata::prefs`), so both arms are built; no page
 | a building's site | none, dropped | the run faults in the site's test | the same |
 | ping | none, dropped | `ping`, the mode kept | the same |
 
-**With nothing selected** no row orders and every pick stands: `down` :65 leaves `dragging` 0, and `on_right_up` :84 returns.
+**With nothing selected** no row orders and every pick stands: `down` :65 leaves `dragging` 0, and `on_right_up` :84 returns. **It
+stands only until the pointer moves**: `Console::on_mouse_move@007cef20` :197 to :203 drops every pick but the ping (run, the
+pass of 2026-12-25, reader C's C7; the ledger's A-23). Ours has no such arm.
 `right_click`'s own `left_click` (:57) is behind the `can_activate` that `on_right_up` :90 asked first, so no click reaches it.
 
 ### 147.2 The drag
@@ -15536,9 +15608,21 @@ the target, `+0x81` its slot); `rondata::input::group_attack` lists units alone,
 
 ### 148.4 What is not established
 
-- **The cursor over an enemy with such a selection**: the same arm sets `0xe` in range and `0x1b` out of it (:3357 and :3363, one
-  reading); ours shows the plain pointer for any buildings. Parked 5647b.
-- **An Airbase's right press**: run above, and ours gives a gather point. Parked 5647c.
+- **The cursor over an enemy with such a selection**: the same arm sets `0xe` in range and `0x1b` out of it (:3357 and :3363, ~~one
+  reading~~); ours shows the plain pointer for any buildings. ~~Parked 5647b.~~ Run by the pass of 2026-12-25 (reader E's E5,
+  `execute_at_cursor(1, 0)` on run1164; the ledger's A-23), and there is more to it:
+
+  | selected | at war | at peace | allied | nothing found |
+  |---|---|---|---|---|
+  | a city, a Tower, a University with a Tower | `0xe` in range (18 of 18, city 0/2000), else `0x1b` | `0x1b` | −1 | −1 |
+  | an Airbase, planes aboard | `0xa` | `0x1b` | `0x1e` | −1 |
+  | a silo with a Tower | −1 | −1 | −1 | −1 |
+
+  It asks each live member's own attack (slot `+0x120`), where the press asks the type's, and no `is_seen`. A silo's and a
+  carrier's own cursors were not run.
+- **An Airbase's right press**: run above, and ours gives a gather point. ~~Parked 5647c.~~ **§148.1's row is an Airbase with planes
+  aboard** (reader E's E6, run): an empty one gives the gather point ours gives, 0 on a unit, 2 on an enemy's building and 1 on an
+  ally's, and beside a Tower does not attack. Aboard, peace gives `tell_no_war` alone. The ledger's A-23.
 - **An unfinished building**: `COUNT_GATHER_POINT` asks `is_active` first and `COUNT_ATTACK` does not. Read, not run.
 - The Terracotta Army and the Kremlin: read in the count, on no packet run.
 - `tell_no_war`'s line and the ping are not shown, as for units (§128.5).
@@ -15599,6 +15683,76 @@ own words and edits nothing here; the item's worker renames the heading
 and writes the section in the stub's place.
 
 ## 152. Reserved for the next item on the client track
+
+A stub the pass lands so two client items' sections never touch adjacent
+lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
+own words and edits nothing here; the item's worker renames the heading
+and writes the section in the stub's place.
+
+## 153. Reserved for the next item on the client track
+
+A stub the pass lands so two client items' sections never touch adjacent
+lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
+own words and edits nothing here; the item's worker renames the heading
+and writes the section in the stub's place.
+
+## 154. Reserved for the next item on the client track
+
+A stub the pass lands so two client items' sections never touch adjacent
+lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
+own words and edits nothing here; the item's worker renames the heading
+and writes the section in the stub's place.
+
+## 155. Reserved for the next item on the client track
+
+A stub the pass lands so two client items' sections never touch adjacent
+lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
+own words and edits nothing here; the item's worker renames the heading
+and writes the section in the stub's place.
+
+## 156. Reserved for the next item on the client track
+
+A stub the pass lands so two client items' sections never touch adjacent
+lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
+own words and edits nothing here; the item's worker renames the heading
+and writes the section in the stub's place.
+
+## 157. Reserved for the next item on the client track
+
+A stub the pass lands so two client items' sections never touch adjacent
+lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
+own words and edits nothing here; the item's worker renames the heading
+and writes the section in the stub's place.
+
+## 158. Reserved for the next item on the client track
+
+A stub the pass lands so two client items' sections never touch adjacent
+lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
+own words and edits nothing here; the item's worker renames the heading
+and writes the section in the stub's place.
+
+## 159. Reserved for the next item on the client track
+
+A stub the pass lands so two client items' sections never touch adjacent
+lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
+own words and edits nothing here; the item's worker renames the heading
+and writes the section in the stub's place.
+
+## 160. Reserved for the next item on the client track
+
+A stub the pass lands so two client items' sections never touch adjacent
+lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
+own words and edits nothing here; the item's worker renames the heading
+and writes the section in the stub's place.
+
+## 161. Reserved for the next item on the client track
+
+A stub the pass lands so two client items' sections never touch adjacent
+lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
+own words and edits nothing here; the item's worker renames the heading
+and writes the section in the stub's place.
+
+## 162. Reserved for the next item on the client track
 
 A stub the pass lands so two client items' sections never touch adjacent
 lines (DECISIONS 192 §3): the booking assigns it by number in the queue's

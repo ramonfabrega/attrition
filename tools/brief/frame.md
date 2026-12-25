@@ -13,8 +13,8 @@ item is **{item}**, on {track}. I am `commander`, the driver, on `worktree-repla
 
 **The frame and the draw delta are the booking; the rest is the item
 before's hypothesis** — a mechanism, **the direction**: which side
-acted (778, 1076), which made a record, with the record that shows it. **A type or object a booking names is a
-supposition too** (1213): the arm's predicate says what enters.
+acted (778, 1076), which made a record, and the record. **A type or object a booking names is a
+supposition too** (1213): the arm's predicate decides.
 **Name each unit or building a booking names by `TypeIndex` and
 domain first** (1267): `RON_DEBUG_UNIT` (1846), or a packet's
 `+0x18 → +4` (5128).
@@ -22,10 +22,12 @@ domain first** (1267): `RON_DEBUG_UNIT` (1846), or a packet's
 ## lanes
 
 **Code is not fenced** (DECISIONS 55): touch what your word needs;
-the lanes below say where other words sit; a build where theirs
-touches: one line to me. **Grep the integration branch, `docs/AI.md` and the
+other words sit in the lanes below; a build that touches theirs:
+one line to me. **Grep the integration branch, `docs/AI.md` and the
 journals for a function before building it** (1601). **Your
-lane gate carries every lobby's `first_parting`** (1910, 2000).
+lane gate carries every lobby's `first_parting`** (1910, 2000). **A Bash
+line is plain syntax bash and zsh both read, never
+`${(f)…}`: another stops you at a prompt** (5630).
 
 ## before-reading
 
@@ -33,7 +35,7 @@ lane gate carries every lobby's `first_parting`** (1910, 2000).
    **and its seeds** (922); a completion's draws take two
    blocks' `BUILDDATA` (926); **a one-draw `inc_time` delta: its callers in theirs'
    trace** (2639); **the `cover=1` twin's per-frame coverage on the
-   frame names theirs' arm, before any packet** (3763, 3768).
+   frame names theirs' arm before a packet** (3763, 3768).
 2. **Both sides' event on the word's frame** (1076, 1085, 1088, 1097):
    `RON_STACKS` on both; the parting call's arguments; wound-first
    rounds: `RON_DEBUG_AMMO`; the
@@ -68,12 +70,12 @@ lane gate carries every lobby's `first_parting`** (1910, 2000).
    this crate reads: both values (769, 834, 1162, 1187); **agreeing is
    quiet, not proven** (898, 1039). **A standing
    row on a unit the block names, or the parted orders' target, walks
-   back through every earlier widening** (2180, 2264, 2738). **A leader
+   back every earlier widening** (2180, 2264, 2738). **A leader
    row: `diff` the whole `LEADERDATA` over the block, unread fields too**
    (2292); **a standing `num_units`/`control` row on the parted queue's
    player: the parked index first** (2781).
-7. **"Seams, read for you" below**, then `seams.py --field <parted
-   field>`, `--callees <writer>`, `--unwritten <Struct>` (1397,
+7. **"Seams, read for you" below**, **a draw site's function: `seams.py
+   <function>` ahead of ours' draws** (5642), then `seams.py --field <parted field>`, `--callees <writer>`, `--unwritten <Struct>` (1397,
    1382, 1400, 1560), **`--item` on `think_<type>` of a unit the draws
    name** (2827) **and the pair a `view` line names** (3553): the
    `SEAM`s and gap paragraphs (830, 860, 1146, 1159, 1193, 1240, 1253,
@@ -110,8 +112,8 @@ lane gate carries every lobby's `first_parting`** (1910, 2000).
 
 ## capture
 
-- **Grep the disk before booking a capture**; the booking cites what the
-  disk could not say; a round's packet asks if `AMMO` printed (1079,
+- **Grep the disk before booking a capture**, citing what it could not
+  say; a round's packet asks if `AMMO` printed (1079,
   783).
 - **A value no dump prints takes a packet, not a capture**, at
   `RON_STATE_FRAME=N−1` for a decision block N prints (2303, EMULATOR
@@ -120,13 +122,13 @@ lane gate carries every lobby's `first_parting`** (1910, 2000).
   `Objects::process_all` when a unit ahead writes its inputs** (4815),
   `step4.py --poke`/`--hook` (1869), **hooked at the caller's return**
   (2903), the address off `unitaddr.py <packet> <x> <y>` (1953); **a
-  bit's writer at a known offset: grep the executable before any
-  packet** (4001).
+  bit's writer at a known offset: grep the executable
+  first** (4001).
 - **The window is sized to the word**: six blocks before for
-  `samegame.py`, 250 after (799), **from the last dumped block when a
-  gap leaves it near** (3155); a `check:` wraps its count in `(… ||
+  `samegame.py`, 250 after (799), **from the last dumped block over a
+  near gap** (3155); a `check:` wraps its count in `(… ||
   true)` (1080); a measurement names its instrument (881);
-  **`--end-frame` is the game's last frame when the window reaches it**
+  **`--end-frame` is the game's last frame if the window reaches it**
   (1529); a self-ending lobby: `--allow-early-end` (1551); **a word at
   a lobby's last frame: the long's closing block first** (3086).
 - **`cover=1` runs on the click-free pool** (3429); `@` lines run on
@@ -143,8 +145,7 @@ lane gate carries every lobby's `first_parting`** (1910, 2000).
 
 ## chapter
 
-- **At most three arms of one staging; a parting ends it**: walked,
-  captured, pinned, written; **at the trace's end `word == hi − 1`; `Golden:` is mine** (1781).
+- **At most three arms of one staging; a parting ends it**; **at the trace's end `word == hi − 1`; `Golden:` is mine** (1781).
 - **A chapter's staging is walked before its capture** (794): a dump
   when every predicate prints (821), else a staging-only packet (808),
   via the command's entry (885); combat precondition first (828); **a
@@ -503,8 +504,8 @@ lane gate carries every lobby's `first_parting`** (1910, 2000).
   `tools/mutate.py`**, clean and committed (784, 907, 1391).
 - **A mutation is scored by the exit code and the failed tests' names**,
   `git diff --stat` non-empty first, **and means what it is for** (918,
-  1018); a built mechanism has a test that fails without it; one no walk
-  holds names its arm.
+  1018); a built mechanism's test fails without it; one no walk holds
+  names its arm.
 - **A re-pin's tests run green before a mutation is scored** (1083):
   `Pins::hold()` and the `pin*!` macros show each moved pin, `repin.py
   <log> --write` rewrites them (1349, 1411); "stands from N" is the
@@ -516,7 +517,7 @@ lane gate carries every lobby's `first_parting`** (1910, 2000).
   one slot** (5148); **kill a gate by `Gate pid:`, never `pkill -f`**
   (1527, 1713).
 - **A probe goes in behind one env guard, in one commit reverted
-  whole**, never stripped by pattern or `git checkout` (1727, 1717),
+  whole**, never by pattern or `git checkout` (1727, 1717),
   **committed before any other edit, never `commit -a` across it**
   (1864); **a new window names its `GROUND_INEXACT` row first** (1715);
   **an off-switch is diffed against the base before its off run is
@@ -565,7 +566,7 @@ lane gate carries every lobby's `first_parting`** (1910, 2000).
   3401, 3694); a re-pinned count is the merged tree's (1151). **Paperwork guards run under
   `--lane`** (3373); **never delete under `~/ron-data`** (3375).
 - **Constants and widenings are yours to pin, a row your rule moved too (`repin_held.py --row N --write`;
-  161 §2); the queue's lines mine**: what books and parks, the next word by frame and delta.
+  161 §2); the queue's lines mine**.
 - **Done and pushed: one line to me** (1412; 3503) —
   `SendMessage` to {row}: your origin tip SHA,
   `git log <base>..<branch>`, `Lane verdict:` and `Gate

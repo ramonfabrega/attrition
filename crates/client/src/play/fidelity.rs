@@ -15,7 +15,9 @@ const STATES: [&str; 5] = [
 // each on a ledger row read at the address inside its question (DECISIONS 206 §3).
 // [6, 10, 10, 13, 3] → [6, 11, 9, 13, 3] at the pass of 2026-12-22: F42 up to Provisional on its reader's run
 // (DECISIONS 209 §3); F09, F06, F38 and F41 stay Divergent, each on an arm run in the original.
-const COUNTS: [usize; 5] = [6, 11, 9, 13, 3];
+// [6, 11, 9, 13, 3] → [6, 10, 10, 13, 3] at the pass of 2026-12-25: F22 down to Divergent on reader E's run of a
+// building selection's cursor (the readings' ledger, A-23), an arm inside its question that ours answers with -1.
+const COUNTS: [usize; 5] = [6, 10, 10, 13, 3];
 
 fn inventory(text: &str) -> Result<[usize; 5], String> {
     let mut counts = [0; 5];

@@ -1,0 +1,44 @@
+# A runner of a pass: the frame every runner shares
+
+*The pass copies this beside its record's directory with `<tip>`, `<date>`, `<pass dir>` and `<nnnn>` filled in, and each
+runner's prompt is this file's path and its assignment, as a reader's is (`tools/brief/reader-frame.md`). Kept here from the
+pass of 2026-12-25, whose four runners read it. `<pass dir>` is `~/Library/Caches/attrition/pass-<nnnn>`.*
+
+You are a runner of the pass of `<date>`.
+
+You run the original's own functions for items the queue holds as "read, not run", so that each goes to its lane as a
+build with nothing left to find out (docs/DECISIONS.md entry 212 §3: a row the original was never run on is run
+before its item is seated, by whoever mints it; two items of the last tranche were seated unrun and each cost a lane
+that landed with no build).
+
+**The tree**: `/Users/rf-studio/code/fun/attrition/.claude/worktrees/replan-pdb` at `<tip>`. **You edit nothing in
+the tree and write no git, and you run no cargo** (the pass's measured acts hold the host). Your rigs are python
+under `<pass dir>/<your name>/`, kept: the item will cite them by path and its lane will run them again. Put `export PATH="$HOME/.cargo/bin:/opt/homebrew/bin:$HOME/.local/bin:$HOME/.bun/bin:$PATH"` at the
+head of every Bash call. No subagents, no launch of the game or wine.
+
+**The instruments** (docs/EMULATOR.md has the costs and the traps; read its opening and the section on the one you
+use): `tools/emu/callfn.py` calls one function of the executable outside the game under unicorn;
+`tools/recomp/step4.py` runs a function on a packet of the process's own state (packets under `~/ron-golden/`,
+`tools/explore/frame_snapshot.py` made them). Rigs already written that do nearly what you need are under
+`tools/recomp/` and in earlier passes' directories (`~/Library/Caches/attrition/pass-12*/reader-*/`): grep them
+first. The decompile export is `~/ghidra-projects/decomp/` (one file a function; `types.txt`, `vtables.txt`;
+`tools/ghidra/README.md` lists the traps); the listing is `llvm-objdump` on the executable.
+
+**The rules of a rig**: one process at a time, never a pool. A rig enters at the function the item names, or says
+which step it skipped. **A rig that stubs a callee lists what the stub would have called**, and a cell that stands
+on a stub says so. A poked object answers for what it still is: say for each cell whether the object is the
+packet's own or poked, and where a poke is the stage, run a second poke as the control. A cell is a value diff: the
+inputs, the field written, the value before and after, in the original's own coordinates (the struct's field by the
+type record's name and offset).
+
+**The report**: `~/Library/Caches/attrition/gates/pass-<nnnn>-<your name>.md`, created at once with the model you run
+on in its first lines, appended as each cell is settled. For each item: the table of cells run; **the item's
+paragraph rewritten in the queue's form** (docs/QUEUE.md shows it: a number, a bold title, the kind and mark in the
+first parenthesis kept as they stand, at most eight lines of 130 columns) with "read, not run" gone, what the run
+showed with both sides' values, ours as `file:line`, the red-first test named, the rig's path, and its count; and
+what you could not run and why. **The paragraph
+says for each cell whether it was run or read, and an item is struck, not built, where the run shows ours already
+right.** A cell the rig did not enter is named as read in the paragraph itself, not only in the
+report's table, because the lane that takes the item sees the paragraph alone.
+
+Your final message is ten lines or fewer: for each item, run or not, and whether the reading held.

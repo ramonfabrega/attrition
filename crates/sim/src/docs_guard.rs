@@ -818,6 +818,128 @@ fn the_queue_names_the_bounds_the_guard_holds() {
     );
 }
 
+/// The states of `docs/CLIENT_INPUT.md` §145.5's table, as its cells spell them.
+const AREA_STATES: [&str; 4] = [
+    "drawn",
+    "**not drawn**",
+    "**not drawn**, takes the mouse",
+    "**not drawn**, acts",
+];
+
+/// §145.5's rows by their state, [`AREA_STATES`]' order. An unnumbered, a
+/// skipped or an unknown state is an error, so no row leaves the count unseen.
+fn area_states(client_input: &str) -> Result<[usize; 4], String> {
+    let section = client_input
+        .split("\n### 145.5 ")
+        .nth(1)
+        .ok_or("no section 145.5")?;
+    let section = section.split("\n## ").next().unwrap_or(section);
+    let mut counts = [0; 4];
+    let rows = section
+        .lines()
+        .skip_while(|l| !l.starts_with("| # | area |"))
+        .skip(2)
+        .take_while(|l| l.starts_with('|'));
+    for (n, row) in (1..).zip(rows) {
+        let cells: Vec<&str> = row.split('|').map(str::trim).collect();
+        if cells.len() != 6 || cells[1] != n.to_string() {
+            return Err(format!("expected area {n} in four cells: {row}"));
+        }
+        let state = AREA_STATES
+            .iter()
+            .position(|s| *s == cells[3])
+            .ok_or_else(|| format!("unknown state in {row}"))?;
+        counts[state] += 1;
+    }
+    Ok(counts)
+}
+
+/// Every `N of M live areas of the strip and the bar are drawn; A takes the
+/// mouse unseen and B act unseen` of a text, its bold marks and line breaks
+/// aside: `[N, M, A, B]`.
+fn area_sentences(text: &str) -> Vec<[usize; 4]> {
+    let flat = text.replace("**", "");
+    let words: Vec<&str> = flat.split_whitespace().collect();
+    let form = "_ of _ live areas of the strip and the bar are drawn; \
+                _ takes the mouse unseen and _ act unseen";
+    let form: Vec<&str> = form.split_whitespace().collect();
+    words
+        .windows(form.len())
+        .filter_map(|w| {
+            let mut said = Vec::new();
+            for (word, want) in w.iter().zip(&form) {
+                if *want == "_" {
+                    said.push(word.trim_start_matches('(').parse().ok()?);
+                } else if word.trim_end_matches(['.', ',', ';', ')']) != want.trim_end_matches(';')
+                {
+                    return None;
+                }
+            }
+            said.try_into().ok()
+        })
+        .collect()
+}
+
+/// **The live areas' sentence is the table's** (the pass of 2026-12-25). The
+/// count of the strip's and the bar's areas stood in four documents and no
+/// pin held it: the handoff read `2 take the mouse unseen and 1 acts unseen`
+/// beside `30 of 31` through three landings, where one area at most could be
+/// unseen. `docs/CLIENT_INPUT.md` §145.5's table is its one home now;
+/// `docs/TRACKS.md` and the queue's handoff each say it once, in the one form
+/// [`area_sentences`] reads. A row that changes state moves the two with it.
+#[test]
+fn the_areas_sentence_is_the_table_s() {
+    let [drawn, unseen, takes, acts] = area_states(&read("CLIENT_INPUT.md")).unwrap();
+    let live = drawn + unseen + takes + acts;
+    assert!(live >= 32, "section 145.5's table reads {live} areas");
+    let want = [drawn, live, takes, acts];
+    let wrong: Vec<String> = ["TRACKS.md", "QUEUE.md"]
+        .into_iter()
+        .map(|name| (name, area_sentences(&read(name))))
+        .filter(|(_, said)| said[..] != [want])
+        .map(|(name, said)| format!("docs/{name} says {said:?}"))
+        .collect();
+    assert!(
+        wrong.is_empty(),
+        "docs/CLIENT_INPUT.md section 145.5 counts {want:?} (drawn, live, takes the mouse unseen, acts \
+         unseen), and each of the two says once: `{drawn} of {live} live areas of the strip and the \
+         bar are drawn; {takes} takes the mouse unseen and {acts} act unseen`: {wrong:?}"
+    );
+}
+
+/// The reader can fail: a state changed, a number skipped, a state it does
+/// not know; and the sentence is read across a line break, never in part.
+#[test]
+fn an_area_s_row_changed_moves_the_count() {
+    let table = |rows: &str| {
+        format!(
+            "x\n### 145.5 Coverage\n\n| # | area | ours | by |\n|---|---|---|---|\n{rows}\n\n## 146. y\n"
+        )
+    };
+    let of = |rows: &str| area_states(&table(rows));
+    assert_eq!(
+        of("| 1 | a | drawn | |\n| 2 | b | **not drawn**, takes the mouse | |"),
+        Ok([1, 0, 1, 0])
+    );
+    assert_eq!(
+        of("| 1 | a | **not drawn** | |\n| 2 | b | **not drawn**, acts | |"),
+        Ok([0, 1, 0, 1])
+    );
+    assert!(of("| 1 | a | drawn | |\n| 3 | b | drawn | |").is_err());
+    assert!(of("| 1 | a | half drawn | |").is_err());
+    assert_eq!(
+        area_sentences(
+            "**The client: 30 of 32 live areas of the strip\nand the bar are drawn**; 1 takes the \
+             mouse unseen and 0 act unseen."
+        ),
+        [[30, 32, 1, 0]]
+    );
+    assert!(
+        area_sentences("27 of 31 live areas of the strip and the bar are drawn, two more")
+            .is_empty()
+    );
+}
+
 /// **The opener is a paragraph of its own** (the pass of 2026-11-20,
 /// second; `docs/DECISIONS.md` entry 147 §8). `tools/handover.py wake`
 /// reads the queue's `**Opener:` paragraph by its blank lines and refuses
