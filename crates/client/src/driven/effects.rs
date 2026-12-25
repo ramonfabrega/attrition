@@ -847,13 +847,7 @@ const EFFECTS: (usize, usize) = (49, 55);
 /// **The cases that act on nothing, each with what it lacks**, the reason
 /// as `Applied` gives it, or `""` for one the pump calls answered and the
 /// simulation drops.
-const DROPPED: [(&str, &str); 6] = [
-    // `Group::action_attack@00712490` marks each building of the group with
-    // its target; `rondata::input::group_attack` lists units alone.
-    (
-        "attack, a city",
-        "the selection acted on nothing in the simulation",
-    ),
+const DROPPED: [(&str, &str); 5] = [
     // It moves an allied computer's army that asked for help, and the stage
     // holds none: `leaders::taunt::tests` has the thirteen rows that act.
     ("ping", ""),
