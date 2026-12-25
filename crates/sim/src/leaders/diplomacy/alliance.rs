@@ -151,8 +151,11 @@ impl Sim {
     ///
     /// 1. **Refused** — withdrawn if I had committed, else rejected
     ///    (`LAB_006bf3a9`) — when another leader is my ally at team styles
-    ///    0, 8 and 11 (`num_allies`), at any other style but 7, or while a
-    ///    victory clock runs ([`Sim::is_victory_timer`]).
+    ///    0, 8 and 11 (`num_allies`); under style 7 with a team-8 leader on
+    ///    either side, when I have an ally who is no teammate (`6bf185`,
+    ///    `1 − num_team_members(me, 1) + num_allies(me) != 0`, item 5641); at
+    ///    any other style or pair; or while a victory clock runs
+    ///    ([`Sim::is_victory_timer`]).
     /// 2. **Accepted at once** between two computers with `aggression[t]`
     ///    0: `action_respond(me, t, 1)`, then `counteroffer[t] = 0`.
     /// 3. **The price**: `(epoch + 1) · 200` at peace, `· 400` at war, my
@@ -164,17 +167,15 @@ impl Sim {
     /// A racer runs a clock, so the victory gate refuses before its −200
     /// is reached; it is ported as the listing has it.
     ///
-    /// SEAM: team style 7's arm (`6bf185`, a neutral seat's alliance under
-    /// `1 − num_team_members(me, 1) + num_allies == 0`) is not reached:
-    /// [`Sim::diplomacy`] ends a style-7 pass at or by a team-8 leader
-    /// before the tail (item 5641's), and any other pair is refused here as
-    /// under style 1 (`6bf3a9`). Multiplayer
-    /// (`semaphore[0] & 4`, which halves the price) is never set. The
-    /// refusal's console message is the interface's.
+    /// SEAM: multiplayer (`semaphore[0] & 4`, which halves the price) is
+    /// never set. The refusal's console message is the interface's.
     pub(super) fn alliance_asked(&mut self, me: usize, t: usize, rivals: Rivals) -> Option<i32> {
         let (mp, tp) = (me as Player, t as Player);
         let open = match self.ai.lobby.team_style {
             0 | 8 | 11 => self.num_allies(me) == 0,
+            _ if self.may_treat(me, t) => {
+                self.num_allies(me) + 1 == self.num_team_members(me, true)
+            }
             _ => false,
         };
         if !open || self.is_victory_timer() {

@@ -3,6 +3,7 @@
 //! run1575's taunt gift is the diff (`rondata::diff::diplomacy_take`).
 
 use crate::economy::Resource;
+use crate::leaders::diplomacy::neutral::tests::row_2043;
 use crate::{Sim, Tuning, World};
 
 const FOOD: usize = Resource::Food.index();
@@ -194,4 +195,60 @@ fn the_tribute_period_is_three_thousand_frames() {
     sim.frame = 0;
     sim.leaders.tribute[0].tribute_stamp[1] = 0;
     assert!(!sim.is_tribute_period(0, 1));
+}
+
+/// `t` answers the `treaty` that `p` asked and committed to.
+fn answered(sim: &mut Sim, t: crate::Player, p: crate::Player, treaty: i32) {
+    sim.action_treaty(p, t, treaty);
+    sim.action_respond(p, t, 1);
+    sim.action_respond(t, p, 1);
+}
+
+/// **A treaty with a team-8 leader is carried to the other party's
+/// teammates** (item 5641, `docs/RECGAME.md` §261; the original run whole on
+/// run2969's leaders, cells A1 to A8). The lifted leader's `made_peace` stays,
+/// a leader already as high is left, no pair without a neutral carries, and
+/// the teammates past frame 0 are the allies.
+#[test]
+fn a_neutral_s_treaty_is_carried_to_the_teammates() {
+    let toward_5 = |sim: &Sim| [0, 1, 2, 3, 4, 6, 7].map(|k| sim.diplos(k, 5));
+    // A1 and A2: either party answers.
+    for (t, p) in [(5, 1), (1, 5)] {
+        let mut sim = row_2043();
+        answered(&mut sim, t, p, 1);
+        assert_eq!(toward_5(&sim), [1, 1, 0, 0, 0, 0, 0], "{t} answers {p}");
+        assert_eq!(sim.diplos(5, 0), 1, "both ways");
+        let d = &sim.leaders.declare;
+        assert_eq!((d[1].made_peace[5], d[5].made_peace[1]), (1_432, 1_432));
+        assert_eq!((d[0].made_peace[5], d[5].made_peace[0]), (0, 0));
+    }
+    // A3: the control, seat 5 on team 3.
+    let mut sim = row_2043();
+    sim.leaders.team[5] = 3;
+    answered(&mut sim, 5, 1, 1);
+    assert_eq!(toward_5(&sim), [0, 1, 0, 0, 0, 0, 0]);
+    // The same teams under style 1.
+    let mut sim = row_2043();
+    sim.ai.lobby.team_style = 1;
+    answered(&mut sim, 5, 1, 1);
+    assert_eq!(toward_5(&sim), [0, 1, 0, 0, 0, 0, 0]);
+    // A5: 0 is allied with 5 already, and stays so.
+    let mut sim = row_2043();
+    sim.set_diplo(0, 5, 2);
+    answered(&mut sim, 5, 1, 1);
+    assert_eq!(toward_5(&sim), [2, 1, 0, 0, 0, 0, 0]);
+    // A6: both on team 8, 4 allied with 6.
+    let mut sim = row_2043();
+    sim.set_diplo(4, 6, 2);
+    answered(&mut sim, 5, 4, 1);
+    assert_eq!(toward_5(&sim), [0, 0, 0, 0, 1, 0, 0]);
+    // A7: an alliance.
+    let mut sim = row_2043();
+    answered(&mut sim, 5, 1, 2);
+    assert_eq!(toward_5(&sim), [2, 2, 0, 0, 0, 0, 0]);
+    // A8: 1 is allied with 2 besides, who is on another lobby team.
+    let mut sim = row_2043();
+    sim.set_diplo(1, 2, 2);
+    answered(&mut sim, 5, 1, 1);
+    assert_eq!(toward_5(&sim), [1, 1, 1, 0, 0, 0, 0]);
 }

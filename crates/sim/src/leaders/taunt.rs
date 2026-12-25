@@ -234,8 +234,7 @@ impl Sim {
     ///
     /// SEAM: `TAUNT_NEED` and the production requests (6..15, the AI's
     /// weights and `TAUNT_DEFEND`'s draw) are not carried; their head
-    /// stores are. A team-8 `r` under team style 7 is read as any
-    /// other here (item 5641's).
+    /// stores are.
     pub fn process_taunt(&mut self, r: Player, req: i32, s: Player) {
         let (x, y) = (r as usize, s as usize);
         if !self.taunt_live(x) || self.cities.nation[x].human || y >= RING || x == y {
@@ -254,7 +253,9 @@ impl Sim {
         if !self.economy.holdings[x].available[g] || !self.economy.holdings[y].available[g] {
             return;
         }
-        let unlocked = matches!(self.ai.lobby.team_style, 0 | 8 | 11);
+        // `teams_locked() == 0`, or `r` on team 8 under team style 7 (`:81`,
+        // `:89`, item 5641).
+        let unlocked = matches!(self.ai.lobby.team_style, 0 | 8 | 11) || self.is_neutral(x);
         let last = self.leaders.tribute[x].gift_stamp[y];
         if unlocked && last != 0 && frame - last < GIFT_WINDOW {
             return;

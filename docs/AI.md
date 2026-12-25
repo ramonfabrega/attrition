@@ -162,7 +162,8 @@ ocean is 65) and are stored `% 0x3f` in the 63-entry arrays.
    instead; in team style 7 a neutral (team 8) on either side skips both
    arms. Diff-backed: the 2017 sample's leader 2 reads 1137 on 18151 with
    its defeated ally 0's 338 in it (run1844), where a live-only sum read
-   799. The frame-0 and style-7 arms rest on this reading alone. The
+   799. The style-7 arm is built and was run
+   (item 5641, `docs/RECGAME.md` §261); the frame-0 arm rests on this reading alone. The
    capital's loss (`docs/LEADERS.md` §11) and the territory timers read the
    same sum, one helper (`Sim::team_terr`).
 5. `filled_gather_slots[0..5] = 0`; `ally_mask = 1 << who`, or'd with
@@ -21392,7 +21393,7 @@ it.
 
 **Built.** `Sim::end_the_peace` (`crates/sim/src/leaders/diplomacy.rs`), called before `strategy_all` in the frame step:
 the rule's frame, the team-style gate, and the pair walk through `allied_both` and `not_at_war`. Team style 7's
-neutrals are a `SEAM`; ~~a computer declarer's `diplo_change`~~ runs since item 4207, through `Sim::set_diplo`
+neutrals ~~are a `SEAM`~~ are passed over on both walks (item 5641, `docs/RECGAME.md` §261); ~~a computer declarer's `diplo_change`~~ runs since item 4207, through `Sim::set_diplo`
 (`docs/LEADERS.md` §7.5). `update_leader_list` is the interface's. Test:
 `diplomacy::tests::the_peace_s_end_declares_war_both_ways_on_its_one_frame` (4499 and 4501 nothing; 4500 both
 ways; mutual allies keep their peace; a one-way ally does not; rule 8 and team style 0 declare nothing). Two
@@ -21435,7 +21436,7 @@ parting inside its window: `active` ours 14 against theirs 13 on 4679. That is w
 **Not established.**
 - ~~A computer in slot 0: `diplo_change`'s `Army::process(army, 1)` is not carried~~ — carried by item 4207
   (`docs/LEADERS.md` §7.5); no capture puts a computer first, so no diff backs it.
-- Team style 7's neutral skip.
+- ~~Team style 7's neutral skip.~~ Built and run (item 5641, `docs/RECGAME.md` §261).
 - `update_leader_list`, which nothing in the simulation reads.
 
 **Diff-backed**: the arm, on run847's draw stream to 4859 and run855's `diplos` from 4538. **Reading only**: the

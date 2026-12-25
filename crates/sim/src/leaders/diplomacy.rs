@@ -128,17 +128,20 @@ impl Sim {
     /// (`gain_tech@006dcb60:2327`, `:2334`), which a defeat leaves set: a
     /// defeated leader declares and is declared on (item 5481, A-15).
     pub(crate) fn declare_war_on_all(&mut self) {
-        // SEAM: team style 7's neutral leaders (`LeaderData::is_neutral`,
-        // a player on team 8) neither declare nor are declared on (item
-        // 5641's; [`Sim::is_neutral`] is the test).
+        // Team style 7's neutral leaders ([`Sim::is_neutral`]) neither declare
+        // nor are declared on (`do_frame:226`, `:233`; `gain_tech:2329`,
+        // `:2335`); their stamps are zeroed with the rest.
         // The `+0x1f4` zeroed for each leader in play is **`attrition_stamp`**
         // (the base is the leader slot, `docs/LEADERS.md` §5.2), not the
         // editor's `update_leader_list`.
         self.zero_attrition_stamps();
         let players = self.territory.players.len().min(8);
-        for i in 0..players {
+        for i in (0..players)
+            .filter(|&i| !self.is_neutral(i))
+            .collect::<Vec<_>>()
+        {
             for j in 0..players {
-                if j == i {
+                if j == i || self.is_neutral(j) {
                     continue;
                 }
                 if !self.allied_both(i, j) && self.not_at_war(i, j) {
@@ -469,7 +472,6 @@ impl Sim {
         // The allied arm (`6bd47c`, item 5547, `allied.rs`): `aggression` is
         // cleared, a victory clock ends the pass, and the last other leader
         // may set it again. It then runs into the arms below like a stranger.
-        // SEAM: team style 7's walk of its own scores (`6bd6d4`–`6bd820`).
         if ally {
             if self.is_victory_timer() {
                 self.store_view(me, t, 0, strong, weak);
@@ -478,9 +480,13 @@ impl Sim {
             aggression = i32::from(self.ally_wants_war(me, t));
         }
 
-        // `006bc950:762–860`: a target at peace with me.
+        // `006bc950:762–860`: a target at peace with me. A team-8 leader
+        // under team style 7 runs its own walk (`6bd6d4`–`6bd820`, item 5641)
+        // and passes over this arm, the peace coin with it.
         let mut plan_war = false;
-        if !ally && self.diplos(me, t) != 0 && self.diplos(t, me) != 0 && target_human {
+        if self.is_neutral(me) {
+            aggression = self.neutral_wants_war(me, t, aggression);
+        } else if !ally && self.diplos(me, t) != 0 && self.diplos(t, me) != 0 && target_human {
             // The clearing arm (6bd871): the human target's `dow` on me
             // under 2 and its `blacken` under 4 (item 4159, step VII-b1's
             // leaves, read since step VII-c).
@@ -570,19 +576,15 @@ impl Sim {
         match self.ai.lobby.team_style {
             // Item 4159, step VII-c: the elimination and victory arms of
             // team styles 0, 8 and 11 (`offers.rs`), then `LAB_006be428`.
-            0 | 8 | 11 => {
+            // Under style 7 a pair with a team-8 leader on either side takes
+            // them too (`6bde6b`–`6bdf23` to `6bdf83`; item 5641,
+            // `docs/RECGAME.md` §261).
+            _ if self.may_treat(me, t) => {
                 self.store_view(me, t, aggression, strong, weak);
                 let Some(r) = self.style_zero_arms(me, t) else {
                     return;
                 };
                 rivals = r;
-            }
-            // `6bde6b`–`6bdf23`: a team-8 leader on either side.
-            7 if self.is_neutral(me) || self.is_neutral(t) => {
-                // SEAM: its arms are those of styles 0, 8 and 11, then the
-                // tail (item 5641, `docs/RECGAME.md` §261).
-                self.store_view(me, t, aggression, strong, weak);
-                return;
             }
             _ => {
                 // `6bdf25`: a stranger is wanted at war, an ally never. Team
@@ -608,6 +610,7 @@ impl Sim {
 
 mod alliance;
 mod allied;
+pub(super) mod neutral;
 mod offers;
 
 #[cfg(test)]
