@@ -20116,7 +20116,7 @@ two, rows 2040 and 2041, for row 2045's seven are refused and the other five row
 
 - ~~What the original does on any of the eight~~ (§248.6). **What each first parting is.**
 - Whether the tail of a style-7 pass at an ally changes anything where it is first missed, on 16 and 32; the first stranger's `aggression` is the surer parting.
-- ~~Whether §248.3's "none known" rows are whole~~: row 2047 is, rows 2044, 2045 and 2046 are not (§248.6); row 2044 is since item 5634 (§258), row 2042 since item 5646 (§262), and rows 2045 and 2046 part later since item 5633 (§257). Rows 2044, 2046 and 2047 are the first battery rows at `STARTING_RESOURCES` 8.
+- ~~Whether §248.3's "none known" rows are whole~~: row 2047 is, rows 2044, 2045 and 2046 are not (§248.6); row 2044 is since item 5634 (§258), row 2042 since item 5646 (§262), row 2046 since items 5633 and 5646 (§257), and row 2045 parts later since item 5633. Rows 2044, 2046 and 2047 are the first battery rows at `STARTING_RESOURCES` 8.
 - The turn on a person who leads the score (above; parked 5622a).
 
 ### 248.6 The takes, as found
@@ -20442,8 +20442,8 @@ writes the section in the stub's place.
 
 ## 257. A finished Statue of Liberty takes its unit upgrades at once: rows 2045 and 2046 of the forty-first (item 5633)
 
-**Row 2045 goes 22,363 → 22,557** (`leaders`; then `units`, `builds`, `guys` and `world` on 22,561), **and row 2046 4,418 → 21,681** (`cities` alone;
-the other eleven lines whole, and ours no longer ends on 22,801: two leaders fall where five did, and the original is not over either). Read off the ranges and draws of run2966, and of run2967 for row 2046.
+**Row 2045 goes 22,363 → 22,557** (`leaders`; then `units`, `builds`, `guys` and `world` on 22,561), **and row 2046 4,418 → 21,681** (`cities` alone,
+the other eleven lines whole), **which with item 5646's refused trade route (§262) is whole: twelve of twelve on all 24,001 states** (run2960; ours no longer ends on 22,801: two leaders fall where five did, and the original is not over either). Read off the ranges and draws of run2966, and of run2967 for row 2046.
 
 **The event is a wonder's finish, and both sides make it.** On tick 22,362 who 3 finishes building `3/2058`, type 537 (`0x219`, the Statue of
 Liberty): `num_buildings[123]` 0 → 1, `wonders_held` 1 → 2 and `last_building_finished[123]` → 2058 move alike. **The original acted, ours did not**:
@@ -20484,7 +20484,6 @@ upgrades gained, their order and draws, and the types this owner was *not* given
 
 - The next parting, 22,557: who 2's `make_list[5]` moves in ours alone, from type 317 (Fishermen, `val` 25,999, `escrow` 0) to 421 (Oil Well, 60,600, 1).
   No cause is read.
-- Row 2046's next, 21,681: `cities`, on some of the states to the end (22,983 of 24,001 agree). No cause is read, and no ranges are on disk there.
 
 ## 258. A bribed figure's copy takes the old figure's stored height: row 2044 of the forty-first (item 5634)
 

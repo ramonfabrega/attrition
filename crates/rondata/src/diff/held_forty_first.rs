@@ -2223,15 +2223,13 @@ pub(crate) const FORTY_FIRST_SCORES: [Option<super::held_out::FirstScore>; 8] = 
             ],
             over: Some(22801),
         },
-        // Item 5633, the same rule: 4,418 -> 21,681, `cities` alone, eleven
-        // lines whole, and ours no longer ends on 22,801 (run2967;
-        // `docs/RECGAME.md` §257).
+        // Whole. Item 5633, the same rule: 4,418 -> 21,681, `cities` alone,
+        // and ours no longer ends on 22,801 (run2967; `docs/RECGAME.md`
+        // §257); item 5646's refused trade route took the rest (§262).
         moved: Some(super::held_out::Score {
             states: 24001,
-            agreed: [
-                24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 22983, 24001, 24001, 24001,
-            ],
-            first: &[("cities", (21681, Some(2241245565), 4022579582))],
+            agreed: [24001; 12],
+            first: &[],
             over: None,
         }),
     }),
