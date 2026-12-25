@@ -21534,6 +21534,27 @@ pub(crate) mod tests {
         window_agrees(forty_first, 3, "run2964/map-12", 0, 250);
     }
 
+    /// **Row 2044's fighter is born at its number's bribed occupant's height**
+    /// (item 5634, `docs/RECGAME.md` §258): `3/22` prints `z` and `last_z` 48
+    /// from 23,936 to its launch. Every line of run2965's ranges to the
+    /// original's last state: `units` and `guys` parted on 48 states, ours 51,
+    /// with the bribe's copy on the ground under the old figure.
+    #[test]
+    fn row_2044_s_fighter_takes_a_bribed_figure_s_height_on_run2965_s_ranges() {
+        let forty_first = &super::super::held_forty_first::FORTY_FIRST;
+        window_agrees(forty_first, 4, "run2965/map-15", 23933, 24000);
+    }
+
+    /// **Row 2042's strangers are wanted at war** (item 5631,
+    /// `docs/RECGAME.md` §255): under team style 7 a pair with no seat on team
+    /// 8 takes style 1's arm, so who 3's `aggression[6]` is 1 on 1,296, ours
+    /// 0. Every line of run2963's ranges, 1,294 to 1,546.
+    #[test]
+    fn row_2042_s_strangers_are_wanted_at_war_on_run2963_s_ranges() {
+        let forty_first = &super::super::held_forty_first::FORTY_FIRST;
+        window_agrees(forty_first, 2, "run2963/map-18", 1294, 1546);
+    }
+
     /// Game `k` of battery `b` against the ranges take under `run`, every line
     /// on every state of `lo..=hi`, each with a set.
     fn window_agrees(b: &Battery, k: usize, run: &str, lo: i32, hi: i32) {

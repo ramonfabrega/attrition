@@ -129,8 +129,8 @@ impl Sim {
     /// defeated leader declares and is declared on (item 5481, A-15).
     pub(crate) fn declare_war_on_all(&mut self) {
         // SEAM: team style 7's neutral leaders (`LeaderData::is_neutral`,
-        // a player on team 8) neither declare nor are declared on — the
-        // crate carries no lobby team, and every capture is style 1.
+        // a player on team 8) neither declare nor are declared on (item
+        // 5641's; [`Sim::is_neutral`] is the test).
         // The `+0x1f4` zeroed for each leader in play is **`attrition_stamp`**
         // (the base is the leader slot, `docs/LEADERS.md` §5.2), not the
         // editor's `update_leader_list`.
@@ -577,14 +577,16 @@ impl Sim {
                 };
                 rivals = r;
             }
-            7 => {
-                // SEAM: team style 7's arms (a neutral team-8 leader); every
-                // capture is style 0 or 1.
+            // `6bde6b`–`6bdf23`: a team-8 leader on either side.
+            7 if self.is_neutral(me) || self.is_neutral(t) => {
+                // SEAM: its arms are those of styles 0, 8 and 11, then the
+                // tail (item 5641, `docs/RECGAME.md` §261).
                 self.store_view(me, t, aggression, strong, weak);
                 return;
             }
             _ => {
-                // `6bdf25`: a stranger is wanted at war, an ally never.
+                // `6bdf25`: a stranger is wanted at war, an ally never. Team
+                // style 7 comes here where neither is on team 8 (item 5631).
                 aggression = i32::from(!ally);
                 self.store_view(me, t, aggression, strong, weak);
             }

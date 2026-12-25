@@ -209,7 +209,7 @@ impl Sim {
     /// SEAM: the scenario's fixed diplomacy (`semaphore[1] & 0x10` or
     /// `semaphore[2] & 2` with `ScenarioData::diplomacy_setting`) is not
     /// carried, nor team style 7's way into the demand arm (a team-8
-    /// leader on either side); every capture is style 0 or 1.
+    /// leader on either side, item 5641's: its pass never comes here).
     pub(super) fn diplomacy_tail(
         &mut self,
         me: usize,
