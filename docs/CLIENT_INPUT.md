@@ -15915,7 +15915,8 @@ of 15, one case turned (`0x700` units off on one axis is in reach) and one added
 - **The lines, the sounds and the two pings are not built**: ours shows and plays nothing here (parked 5625a). The orders are.
 - **The pointer over the well**: the run's own pointer is 15 px from the well's anchor, which ours' pick takes (24 px, F05) and the
   original's does not, so the five oil cells are pressed on the well's corner tile, where the original was run again and answers
-  the same. Near the anchor ours answers as a press on the building (§6): the same orders, but `swarm_around` on an unfinished one.
+  the same. Near the anchor ours answers as a press on the building (§6): the same orders, but `swarm_around` on an unfinished one
+  and a `gather` with Oil not available.
 - **A mountain tile in an oil cell** is the mountain's under a press and the oil's under the pointer: read (`:537`), not run.
 - The formation of the ground's `move_to` was poked in the run, so no cell speaks to it (§32.10 does).
 - A selected Citizen's `CIVILIANSPELL` half of `COUNT_CAN_GATHER` is still not read (§44).
