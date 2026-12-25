@@ -29,7 +29,8 @@ and never the old conversation.
       What a resuming row reads first: the old row's opener, what it last
       said, and its last tool calls.
   driver_watch.py status
-      The watchers that have a process, and each one's log.
+      The watchers that have a process, and each one's log; an expired
+      login's marker first, when one stands.
 
   driver_watch.py stop <ref>
       Stop the watcher on <ref>: what `tools/handover.py reap` does first.
@@ -43,6 +44,16 @@ under the row, since a stop would kill it and a command that ends
 re-invokes the row by itself. A fresh row that stops the same way is
 replaced after twice the quiet, `MAX_WAKES` times at most. `touch
 ~/Library/Caches/attrition/watch-off` holds every watcher still.
+
+An expired login is told, not mended. On 2026-12-24 every row's turn ended
+at 05:15 on `Login expired · Run /login …` and stood to 14:04: a fresh row
+meets the same login, and only the user can renew it. So on that ending the
+watcher stops and spawns nothing. It writes `~/Library/Caches/attrition/
+login-expired` (the time and the row), posts one macOS notification, and,
+when `~/Library/Caches/attrition/notify-cmd` exists, runs its one line as a
+command with the message as the last argument. The marker is what makes it
+once: it goes when a watched row is answered by the model again, or a
+`/login` in it succeeds.
 
 Its first firing was false (DECISIONS 179 §2). The pass's row stopped on
 the 529 at 02:21 on 2026-12-07, a person cleared it at 10:22, and it
@@ -59,10 +70,12 @@ watcher before it stops the row.
 import glob
 import json
 import os
+import shlex
 import signal
 import subprocess
 import sys
 import time
+from datetime import datetime
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import handover  # noqa: E402
@@ -75,8 +88,16 @@ MAX_WAKES = 4
 GRACE_POLLS = 3
 STATE = os.path.expanduser('~/Library/Caches/attrition/watch')
 SWITCH = os.path.expanduser('~/Library/Caches/attrition/watch-off')
+# An expired login's marker, and the user's own way of being told: one line,
+# a command the message is appended to. No file, no hook.
+MARKER = os.path.expanduser('~/Library/Caches/attrition/login-expired')
+HOOK = os.path.expanduser('~/Library/Caches/attrition/notify-cmd')
+NOTIFY_S = 20
 PROJECTS = os.path.expanduser('~/.claude/projects')
 ERROR_PREFIX = 'API Error'
+EXPIRED_PREFIX = 'Login expired'
+RENEWED_PREFIX = '<local-command-stdout>Login successful'
+STAMP = '%Y-%m-%d %H:%M:%S %z'
 SYNTHETIC = '<synthetic>'
 TAIL_BYTES = 4 << 20
 # How much of a file's end is read for the row it belongs to.
@@ -148,6 +169,45 @@ def stalled(records):
     return text.split('\n')[0][:200], at
 
 
+def renewed(record):
+    """Whether a record shows the login working: the model's own answer, or
+    the output of a `/login` that succeeded."""
+    if record.get('type') == 'assistant':
+        return (record.get('message') or {}).get('model') != SYNTHETIC
+    return text_of(record).startswith(RENEWED_PREFIX)
+
+
+def expired(records):
+    """`(message, at)` when the harness's last answer in the conversation
+    is that the login expired and nothing since shows it renewed; None
+    otherwise. A user's record after it does not end it: on 2026-12-24 a
+    task's notification was answered by the same message seven minutes on."""
+    for record in reversed(spoken(records)):
+        if renewed(record):
+            return None
+        if record.get('type') != 'assistant':
+            continue
+        text = text_of(record).strip()
+        if not text.startswith(EXPIRED_PREFIX):
+            return None
+        try:
+            return text.split('\n')[0][:200], epoch(record.get('timestamp') or '')
+        except ValueError:
+            return None
+    return None
+
+
+def renewed_at(records):
+    """When the conversation last showed the login working, or None."""
+    for record in reversed(spoken(records)):
+        if renewed(record):
+            try:
+                return epoch(record.get('timestamp') or '')
+            except ValueError:
+                continue
+    return None
+
+
 def successors(row, rows):
     """The driver rows of `row`'s tree that have a process and were started
     after it, each described. A wake spawns a driver row, and a tree holds
@@ -168,8 +228,9 @@ def successors(row, rows):
 
 
 def verdict(row, records, mtime, now, running, quiet=QUIET_S, successors=()):
-    """`(act, why)` for one poll: `gone` (the watch is over), `wake`, or
-    `wait` with the condition that does not hold."""
+    """`(act, why)` for one poll: `gone` (the watch is over), `wake`,
+    `expired` (the login, which no fresh row mends), or `wait` with the
+    condition that does not hold."""
     session = (row or {}).get('session') or {}
     if row is None or session.get('state') == 'stopped' or row.get('archived'):
         return 'gone', 'the row is off the roster or stopped'
@@ -181,6 +242,10 @@ def verdict(row, records, mtime, now, running, quiet=QUIET_S, successors=()):
         return 'wait', 'its turn is running'
     if records is None:
         return 'wait', 'no transcript found for its session'
+    out = expired(records)
+    if out is not None:
+        message, at = out
+        return 'expired', f'{message} (since {time.strftime(STAMP, time.localtime(at))}); only the user can renew it'
     found = stalled(records)
     if found is None:
         return 'wait', 'its conversation does not end on an API error'
@@ -336,6 +401,53 @@ class Host:
         except OSError:
             pass
 
+    def marker(self):
+        """`(at, ref)` of the expired login that stands, or None."""
+        try:
+            with open(MARKER) as f:
+                day, clock, zone, ref = f.read().split()
+            return int(datetime.strptime(f'{day} {clock} {zone}', STAMP).timestamp()), ref
+        except (OSError, ValueError):
+            return None
+
+    def mark(self, at, ref):
+        os.makedirs(os.path.dirname(MARKER), exist_ok=True)
+        with open(MARKER, 'w') as f:
+            f.write(f'{time.strftime(STAMP, time.localtime(at))} {ref}\n')
+
+    def unmark(self):
+        try:
+            os.remove(MARKER)
+        except FileNotFoundError:
+            pass
+
+    def notify(self, message):
+        """The local notification, then the user's hook when there is one.
+        Neither goes through a shell, and neither's failure is raised."""
+        self._tell('the notification', ['osascript', '-e', 'on run argv', '-e',
+                                        'display notification (item 1 of argv) with title "attrition"',
+                                        '-e', 'end run', message])
+        try:
+            with open(HOOK) as f:
+                words = [os.path.expanduser(word) for word in shlex.split(f.readline())]
+        except FileNotFoundError:
+            return
+        except (OSError, ValueError) as e:
+            self.log(f'the notify hook {HOOK} cannot be read: {e}')
+            return
+        if words:
+            self._tell('the notify hook', words + [message])
+
+    def _tell(self, what, argv):
+        # Output to nowhere: a pipe a grandchild holds would outlast the timeout.
+        try:
+            code = subprocess.run(argv, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                  stderr=subprocess.DEVNULL, timeout=NOTIFY_S).returncode
+            if code != 0:
+                self.log(f'{what} exited {code}')
+        except (OSError, ValueError, subprocess.SubprocessError) as e:
+            self.log(f'{what} failed: {type(e).__name__}: {str(e)[:200]}')
+
     def log(self, line):
         print(f"{time.strftime('%Y-%m-%d %H:%M:%S %z')} {line}", flush=True)
 
@@ -351,11 +463,39 @@ def poll(host, ref, quiet=QUIET_S):
     return act, why, {'row': row, 'transcript': path, 'records': records}
 
 
+def mind_login(host, ref, act, facts, told):
+    """Tell the user of an expired login once, and lift the marker when the
+    login has worked since. Returns the occurrence that stands, `(at, ref)`
+    or None, which the loop hands back as `told`: with it a marker that
+    could not be written still does not repeat the notice."""
+    records = facts.get('records')
+    if records is None:
+        return told
+    standing = host.marker() or told
+    worked = renewed_at(records)
+    if standing and worked is not None and worked > standing[0]:
+        host.unmark()
+        host.log(f'{ref}: the login works again; the marker of {standing[1]} is lifted')
+        standing = None
+    if act != 'expired' or standing:
+        return standing
+    at = expired(records)[1]
+    row = facts['row']['session']
+    try:
+        host.mark(at, ref)
+    except OSError as e:
+        host.log(f'{ref}: the marker {MARKER} was not written: {e}')
+    host.log(f'{ref}: the user is told once that the login expired')
+    host.notify(f"Login expired: {row['name']} {ref} stopped at {time.strftime('%H:%M', time.localtime(at))}. "
+                'Run /login; every row waits on it.')
+    return at, ref
+
+
 def watch(host, ref, poll_s=POLL_S, quiet=QUIET_S, max_wakes=MAX_WAKES):
     """The loop. 0: the row is gone, the watch over. 1: `max_wakes` fresh
     rows each stopped on an API error, and no more is spawned."""
     wakes = 0
-    said = None
+    said = told = None
     seen, misses = False, 0
     while True:
         if host.held():
@@ -373,6 +513,10 @@ def watch(host, ref, poll_s=POLL_S, quiet=QUIET_S, max_wakes=MAX_WAKES):
         if (act, why.split(':')[0]) != said:
             host.log(f'{ref}: {act}: {why}')
             said = (act, why.split(':')[0])
+        try:
+            told = mind_login(host, ref, act, facts, told)
+        except OSError as e:
+            host.log(f'{ref}: the login marker: {e}')
         if act == 'gone':
             return 0
         if act == 'wake':
@@ -469,6 +613,11 @@ def main(argv=None):
         sys.stdout.write(notes(argv[1]))
         return 0
     if verb == 'status' and len(argv) == 1:
+        standing = Host().marker()
+        if standing:
+            at, ref = standing
+            print(f'login expired: since {time.strftime(STAMP, time.localtime(at))}, seen on {ref}; run /login '
+                  f'({MARKER})')
         for path in sorted(glob.glob(os.path.join(STATE, '*.pid'))):
             ref = os.path.basename(path)[:-4]
             pid = holder(ref)
