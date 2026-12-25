@@ -294,3 +294,102 @@ fn a_spy_s_right_click_asks_the_relation_and_who_is_in() {
         wrong.join("\n")
     );
 }
+
+/// **The spy arms at war, and the dispatch past them** (item 5657,
+/// `docs/CLIENT_INPUT.md` §143.5): each row of the original's table, the
+/// members placed in its order, the target's `infiltrated` poked, clicked
+/// through the window. The Informer on what the seat has infiltrated is
+/// refused; beside a member that attacks the `attack` follows the spells,
+/// its `ignore` the arms that took the object; under the reveal an object
+/// the seat does not see draws the ground's move in the attack's place. The
+/// lone Commando is the control: its type attacks nothing.
+#[test]
+fn a_spy_s_right_click_at_war_goes_on_to_the_attack() {
+    let Some((mut s, foe, building)) = beside() else {
+        return;
+    };
+    let (general, theirs) = {
+        let sim = s.d.app.world.runner.sim_mut_for_a_test();
+        let at = sim.units[sim.unit_by_o(1, foe.o).expect("the foe")].pos;
+        let mut place = |ty: i32, dx, dy| {
+            let (x, y) = (at.x + dx, at.y + dy);
+            let u = sim.init_unit(1, (ty - UNIT0) as usize, sim::Pos { x, y });
+            let o = sim.units[u].index;
+            ObjId { who: 1, o }
+        };
+        (place(GENERAL, 0, -1500), place(0x3a, 1500, 0))
+    };
+    let (mut wrong, mut all) = (Vec::new(), 0);
+    let rows = include_str!("spy_war_run1164.tsv").lines();
+    for row in rows.filter(|l| !l.starts_with('#')) {
+        let f: Vec<&str> = row.split('\t').collect();
+        let [members, target, sight, inside, hex] = f[..] else {
+            panic!("{row}");
+        };
+        let id = match target {
+            "citizen" => foe,
+            "bribable" => general,
+            "spy" => theirs,
+            "building" => building,
+            t => panic!("{t}"),
+        };
+        let types = members.split('+').map(|m| match m {
+            "citizen" => CITIZEN,
+            "spy" => 0x3a,
+            "scout" => 0x45,
+            "commando" => 0x49,
+            m => panic!("{m}"),
+        });
+        select(&mut s, 1, foe);
+        let selection: Vec<_> = types.map(|t| s.placed[&t]).collect();
+        let members: Vec<_> = selection.iter().map(|id| id.o).collect();
+        s.d.app.input.selection = selection;
+        // The run's seat is slot 1 and the stage's slot 0.
+        let inside: u8 = inside.parse().expect("the mark");
+        let inside = inside & !2 | (inside & 2) >> 1;
+        let seen = sight == "seen";
+        let sim = s.d.app.world.runner.sim_mut_for_a_test();
+        let (infiltrated, visible) = match sim.unit_by_o(id.who, id.o) {
+            Some(u) => {
+                let u = &mut sim.units[u];
+                // A Spy is seen once blown.
+                u.blown = seen;
+                (&mut u.infiltrated, &mut u.visible)
+            }
+            None => {
+                let b = |b: &&mut sim::Building| (b.owner, b.index) == (id.who, id.o);
+                let b = sim.buildings.iter_mut().find(b).expect("the building");
+                (&mut b.infiltrated, &mut b.visible)
+            }
+        };
+        *infiltrated = inside;
+        *visible = *visible & !1 | u8::from(seen);
+        let a = &mut s.d.app;
+        a.world.fog = seen.then_some(0);
+        a.read_reveal();
+        let scene = a.world.runner.scene(Some(0));
+        let shown = scene.units.iter().any(|u| u.id == id && u.seen)
+            || scene.buildings.iter().any(|b| b.id == id && b.seen);
+        assert_eq!(shown, seen, "{row}");
+        let mut got = press(&mut s, id, [0, 0], M::empty());
+        // The run pokes `drag_form` 0; a Citizen's press here holds its own.
+        for c in got.iter_mut().flatten() {
+            if let Command::MoveTo { form, .. } = c {
+                *form = 0;
+            }
+        }
+        let hex = if hex == "-" { "" } else { hex };
+        all += 1;
+        if let Some(e) = differs(&got, hex, &members, id) {
+            wrong.push(format!("{}: {e}", f[..4].join(" ")));
+        }
+    }
+    let _ = std::fs::remove_dir_all(&s.saves);
+    assert_eq!(all, 107);
+    assert!(
+        wrong.is_empty(),
+        "{} of {all}:\n{}",
+        wrong.len(),
+        wrong.join("\n")
+    );
+}
