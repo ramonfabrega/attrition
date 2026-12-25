@@ -18278,20 +18278,21 @@ of eight (`the_thirty_eighth_s_files_end_in_ours_as_predicted`).
 `tools/trace/handlers.py` and pinned by `diff::handlers`. The sort of §214.4 is a reading of this crate's code and
 of `docs/COMMANDS.md`, once.*
 
-**56 of the original's 83 `CommandPackage::process_*` handlers are entered by a game scored on the twelve state
+**~~56~~ 63 of the original's 83 `CommandPackage::process_*` handlers are entered by a game scored on the twelve state
 checksums; 31 by a game of the headline.** `process_set_transport` is on order files alone, and 24 on games of the
 human's rule alone (§215, §223).
 
 *The count's record.* 31 as read; ~~32 with `process_resign` by run2865~~. **That 32 was wrong from run2866 on** (the pass of
 2026-12-23): run2866 and run2877, the two files of the human's rule, are scored by `held_orders.rs` through
 `checksum::playback` and stood in no list, and each enters eighteen more. So it was 50, and the thirty-ninth's six make
-56. `every_take_the_orders_files_are_scored_on_is_listed` holds the list to the pins.
+56. `every_take_the_orders_files_are_scored_on_is_listed` holds the list to the pins. The forty-second's takes make it 63 (2026-12-25, §263.6), which a
+solo file can take no further.
 
 ### 214.1 The takes
 
 A scored game is one `checksum::playback` compares. `handlers::scored_takes` lists them off the constants that pin the
-scores: 652 takes as read, 678 at the pass of 2026-12-23, 686 at the next day's and 694 at that
-evening's, every one made with `cover=1`, so none is unseen. The table is as read; the forty-two since are its last two rows and the sixteen of the thirty-seventh and the thirty-eighth, folded.
+scores: 652 takes as read, 678 at the pass of 2026-12-23, 686 at the next day's, 694 at that
+evening's and 702 with the forty-second, every one made with `cover=1`, so none is unseen. The table is as read; the fifty since are its last three rows and the sixteen of the thirty-seventh and the thirty-eighth, folded.
 
 | set | takes | handlers entered |
 |---|---|---|
@@ -18302,6 +18303,7 @@ evening's, every one made with `cover=1`, so none is unseen. The table is as rea
 | the order files' sums takes, and their lockstep takes | 27, 27 | 28 each |
 | the human's rule: its two files (run2866, run2877) | 2 | 42 each |
 | the batteries scored since: the thirty-ninth, the fortieth, the forty-first | 8 each | all 24 of the rule's kinds, among each one's eight |
+| the forty-second | 8 | the seven of §263.2 beside them, each on two rows |
 
 The 2 are `process_all` and `process_leader_options`, the file's frame-0 package. **342 of the 652 takes
 enter those two alone**: the sweeps' and the starts' 299, the demand's file and 42 of the batteries' rows.
@@ -18326,11 +18328,12 @@ not the logs, most of which are cold. A take scored after it was written is red,
 `pause`, `player_speed`, `queue_up`, `rename_city`, `sell`, `set_transport`, `spell`, `stance`, `swarm_around`,
 `unitmask`, `unqueue`. **Three stand on the sample alone** (`camera`, `player_speed`, `spell`), and `guard` on 7 takes.
 
-### 214.4 The ~~52~~ 27 no scored game enters
+### 214.4 The ~~52~~ ~~27~~ 20 no scored game enters
 
-*The sort is of the 52 as read. **Twenty-five have left it**: `resign` by run2865, the first row's fourteen with
+*The sort is of the 52 as read. **Thirty-two have left it**: `resign` by run2865, the first row's fourteen with
 `clear_all`, `clear_tributes`, `demand_tribute` and `reject` by run2866, and `chat_set`, `eject_all`, `ping`, `scramble`,
-`siege_attack` and `stop_spell` by run2890 (the pass of 2026-12-23). `handlers::NEVER` names the 27 left.*
+`siege_attack` and `stop_spell` by run2890 (the pass of 2026-12-23); and, 2026-12-25, `cheat_increase_buckets` and `cheat_zero_buckets` by run2976,
+`speed_up`, `speed_down`, `speed_set`, `cheat_view_all` and `spline` by run2978. `handlers::NEVER` names the 20 left.*
 
 "Arm" is `input::Stream`'s: whether a package of the kind reaches the simulation. "Mints" is the client's.
 
@@ -18350,7 +18353,7 @@ not the logs, most of which are cold. A take scored after it was written is red,
 
 So the ceiling of what a mint can add without a new arm ~~is **19**, 31 to 50, and
 21 with the clock's two, which test nothing of the simulation~~ was 19 as read. All nineteen are entered (the pass of
-2026-12-23), and what is left with a mint is the clock's two.
+2026-12-23), and ~~what is left with a mint is the clock's two~~ the clock's two since the forty-second.
 
 ### 214.5 What is not established
 
@@ -20645,8 +20648,8 @@ The unit test is `a_route_from_a_city_to_itself_is_refused_by_exactly_one_route`
 ## 263. The forty-second: an order at the head of a queue or its end, the purse's cheats and the window's five
 
 *Item 5649, 2026-12-25: a declaration, its mint and its predictions. The battery is `diff::held_forty_second`; the rule is the fortieth's
-(`diff::held_orders`, §239) with a setting beside it. The original has played none of the eight: every end, frame and arm here is ours', on
-`c4a476ba`'s simulation. Which orders a file can hold and who issues them is the lister's reading of 2026-12-25, one reading; the bytes, the lobbies and
+(`diff::held_orders`, §239) with a setting beside it. ~~The original has played none of the eight~~ **All eight were taken the same day** (§263.6): every
+end, frame and arm of §263.1 to §263.4 is still ours', on `c4a476ba`'s simulation. Which orders a file can hold and who issues them is the lister's reading of 2026-12-25, one reading; the bytes, the lobbies and
 ours' side are held by tests.*
 
 ### 263.1 The terms
@@ -20721,11 +20724,37 @@ that the copy was laid out as the original lays it.
 
 ### 263.5 What is not established
 
-- What the original does on any of the eight, and what each first parting is.
-- **That `cheat_view_all` moves no word of `guys` or `ammo`.** `GuyOut::graph_inc_frame@005dd200` and `AmmoOut::graphic_finish@006798b0` ask its bit beside "is it seen by the console"; argued, not run. Rows 2054 and 2055 are the run.
+- ~~What the original does on any of the eight~~ (§263.6). **What makes each first parting**: the fields are printed (run2980 to run2985), and no cause is read.
+- **That `cheat_view_all` moves no word of `guys` or `ammo`.** `GuyOut::graph_inc_frame@005dd200` and `AmmoOut::graphic_finish@006798b0` ask its bit beside "is it seen by the console"; argued, ~~not run~~ and held by both rows to 9,702 (§263.6).
 - A `trade` at the head has a copy to give on two packages of row 2050 and two of row 2051 alone: a Caravan soon holds a route it took itself, which carries no action bit in ours.
 - `board_ship`'s copy, the fifth of ours' empty bodies, which no row holds by design: its order comes of a move over water.
 - Rows 2052 and 2053 muster no army in ours before 12,700 and 7,900, on standard resources with neither cheat acted on, so their kinds are fewer.
+
+### 263.6 The takes, as found
+
+*2026-12-25, the driver: run2972 to run2979, `docs/RUNS.md`, each scored on every state by `held_forty_second::`, on a tree with none of
+§263.3's arms built.*
+
+**None of the eight is whole; 30 lines of 96 are.**
+
+| row | first parting | on | the original's last frame | ours' | whole lines |
+|---|---|---|---|---|---|
+| 2048 | 865 | `units`, `builds`, `groups` | 10,657 | not over | `walls` |
+| 2049 | 865 | `units`, `builds`, `groups` | not over at 24,000 | not over | `walls` |
+| 2050 | 11,209 | `units` | 14,310 | 14,310 | the eleven others |
+| 2051 | 11,174 | `units` | not over | not over | the eleven others |
+| 2052 | 711 | `leaders` | not over | not over | `walls` |
+| 2053 | 1,191 | `leaders` | not over | not over | `walls` |
+| 2054 | 9,703 | `units` | not over | not over | `walls`, `items` |
+| 2055 | 9,703 | `units` | not over | not over | `walls`, `items` |
+
+- **Six rows part on the state §263.3 names**, one after its tick: 865 for the `gather` lost on 864, 711 and 1,191 for the purse on 710 and 1,190, and
+  9,703 for the `patrol` at the end on 9,702. The frames agree; the values, for six rows, are in the sections of run2980 to run2985.
+- **Rows 2050 and 2051, "none known", part on `units` alone**, one unit of type 59 holding one `trade` more in ours, and agree on it on no later state; the other eleven lines are whole to the close and to 24,000.
+- **The window's five and the shift click's six others part nothing before that patrol**: rows 2054 and 2055 agree on all twelve lines to 9,702,
+  each over the five from 1,170 or 4,170 on, `cheat_view_all` among them.
+- **The original enters each of the seven handlers on two rows**, a tick before the order's own: 63 of 83 (§214).
+- **One of the two games the original closes is off its tick in ours**, row 2048, long parted (`GAME_END` 175 of 177 here); row 2050 ends on the frame predicted.
 
 ## 264. A known oil patch is offered by city slot 0 alone: row 2045 of the forty-first is whole (item 5651)
 

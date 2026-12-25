@@ -143,6 +143,10 @@ fn the_scored_takes_are_the_pins_own() {
 /// (`held_orders::SIX`), each first by run2890. **The battery's fold (item
 /// 5568) moves no count**: its takes stand before run2866 in the order, so
 /// eighteen names' first take is run2890.
+///
+/// **56 -> 63 by the forty-second's takes** (2026-12-25), the ceiling of a solo
+/// file (`docs/RECGAME.md` §263.2): the purse's two first by run2976, the
+/// window's five by run2978.
 pub(super) const ENTERED: &[(&str, &str)] = &[
     ("process_accept", "run2890"),
     ("process_alarm", "run2890"),
@@ -156,6 +160,9 @@ pub(super) const ENTERED: &[(&str, &str)] = &[
     ("process_chat", "run1901"),
     ("process_chat_set", "run2890"),
     ("process_cheat_ai_toggle", "run1901"),
+    ("process_cheat_increase_buckets", "run2976"),
+    ("process_cheat_view_all", "run2978"),
+    ("process_cheat_zero_buckets", "run2976"),
     ("process_city_gather", "run1662"),
     ("process_clear_all", "run2890"),
     ("process_clear_tributes", "run2890"),
@@ -192,7 +199,11 @@ pub(super) const ENTERED: &[(&str, &str)] = &[
     ("process_sell", "run1662"),
     ("process_set_transport", "run1886"),
     ("process_siege_attack", "run2890"),
+    ("process_speed_down", "run2978"),
+    ("process_speed_set", "run2978"),
+    ("process_speed_up", "run2978"),
     ("process_spell", "run1662"),
+    ("process_spline", "run2978"),
     ("process_stance", "run1662"),
     ("process_stop_spell", "run2890"),
     ("process_swarm_around", "run1662"),
@@ -213,10 +224,7 @@ pub(super) const NEVER: &[&str] = &[
     "process_cheat_ai_speed_increase",
     "process_cheat_ai_speed_normal",
     "process_cheat_give_techs",
-    "process_cheat_increase_buckets",
     "process_cheat_init_unit",
-    "process_cheat_view_all",
-    "process_cheat_zero_buckets",
     "process_cheat_zero_techs",
     "process_check_random",
     "process_check_sums",
@@ -227,10 +235,6 @@ pub(super) const NEVER: &[&str] = &[
     "process_next_check_sum",
     "process_quit",
     "process_repair",
-    "process_speed_down",
-    "process_speed_set",
-    "process_speed_up",
-    "process_spline",
     "process_transport",
     "process_turn_data",
     "process_ungraceful_player_drop",
@@ -325,7 +329,7 @@ fn the_handlers_a_scored_game_enters_are_the_pinned_ones() {
         .collect();
     both.sort_unstable();
     assert_eq!(both, all, "a handler on neither list, on both or misnamed");
-    assert_eq!((ENTERED.len(), all.len()), (56, 83));
+    assert_eq!((ENTERED.len(), all.len()), (63, 83));
 }
 
 /// A take the digest holds without coverage, `-` for no log and `0` for a

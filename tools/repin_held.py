@@ -188,8 +188,9 @@ REPLAYED = {'NINETEENTH_SCORES': (residue_rows(0), range(2258, 2266)),
 # 2026-12-23 took its eight, until item 5594 declared the fortieth (run2929 to run2936),
 # and none again since the pass of 2026-12-24 took those, until item 5622 declared the
 # forty-first (run2954 to run2961), and none again since that day's evening pass took those,
-# until item 5649 declared the forty-second (run2972 to run2979).
-UNTAKEN = ('FORTY_SECOND_SCORES',)
+# until item 5649 declared the forty-second (run2972 to run2979), and none again since the
+# driver took those the same day.
+UNTAKEN = ()
 # How a table outside `held_out.rs` spells the types: by path.
 QUAL = r'(?:super::held_out::)?'
 LINES = ('units', 'builds', 'walls', 'ammo', 'deaths', 'groups', 'guys', 'leaders', 'cities',
