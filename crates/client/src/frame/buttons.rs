@@ -16,6 +16,8 @@ pub const OPTION_INFINITE: i32 = 0x40;
 /// `OPTION_OBJECT`, which on a lone unfinished building of the seat's runs
 /// as `OPTION_DISBAND` (item 5618): a site's button.
 pub const OPTION_OBJECT: i32 = 0xa7;
+/// "Assimilating" (item 5644): an option with a picture and no act.
+pub const OPTION_ASSIMILATING: i32 = 0xc1;
 
 /// `<BUTTON name="infinite_queue_off">`'s `tex` and `_on`'s, `TEX_COMMON`.
 const INFINITE_TEX: [Crop; 2] = [(448, 42, 14, 14), (463, 42, 14, 14)];
@@ -48,6 +50,9 @@ pub enum Act {
     Site(i16),
     /// Stop the lone unit's spell (item 5643).
     Cast,
+    /// Nothing: a city's not yet assimilated (item 5644). It is not dark,
+    /// and takes the mouse.
+    Dead,
 }
 
 /// A button's picture.
@@ -59,6 +64,8 @@ enum Picture {
     Whole(i32),
     /// A building record's, cut as [`Picture::Cut`] is.
     Building(usize),
+    /// An option's own, cut as [`Picture::Cut`] is.
+    Option(i32),
     /// The infinite queue's, lit or not.
     Infinite(bool),
     None,
@@ -99,6 +106,7 @@ impl Act {
             Act::Out(k, ty) => (OPTION_EJECT, (k as i32, ty.unwrap_or(-1))),
             Act::Site(o) => (OPTION_OBJECT, (i32::from(o), -1)),
             Act::Cast => (OPTION_QUEUE, (-1, -1)),
+            Act::Dead => (OPTION_ASSIMILATING, (-1, -1)),
         };
         let slot = slots::Slot {
             option,
@@ -165,6 +173,16 @@ pub(super) fn site(sim: &sim::Sim, seat: sim::Player, id: &sim::observe::ObjId) 
     })?;
     let b = &sim.buildings[at];
     (id.who == seat && b.alive && !b.active).then_some(at)
+}
+
+/// **The city that the finished city building `at` is still to assimilate**
+/// (item 5644, `update_progress@00824d20`'s arm ahead of the queue's,
+/// §145.2): its race not its owner's.
+pub(super) fn assimilating(sim: &sim::Sim, at: usize) -> Option<usize> {
+    let b = &sim.buildings[at];
+    let c = b.city.filter(|_| b.active && sim.building_is_city(at))?;
+    let city = &sim.cities.cities[c];
+    (city.alive && city.race != Some(city.owner)).then_some(c)
 }
 
 /// **The cast whose progress the panel of `id` shows** (item 5643,
@@ -239,8 +257,9 @@ fn progress_button(
 /// **The queue's and the garrison's buttons as they stand** for `input`'s
 /// selection on a `size` screen: a finished building, alone, its queue's
 /// the console's own only and its garrison's whoever's it shows (`update_queue@00824200`, `update_visibility@00806170`); a
-/// [`site`]'s, its builder's or a [`cast`]'s is the progress button. Empty under a closed
-/// bar that shows nothing.
+/// [`site`]'s, its builder's or a [`cast`]'s is the progress button, and an
+/// [`assimilating`] city's lies dead over its queue's or with none. Empty
+/// under a closed bar that shows nothing.
 ///
 /// Not built: an ally's or an infiltrated building's queue; a unit's own
 /// garrison; and an airbase's, whose window is another class and is laid
@@ -300,21 +319,36 @@ pub fn laid(
         let queued: Vec<column::What> = b.queue.items.iter().map(of).collect();
         let folds =
             b.ty.is_some_and(|t| t as i32 + BASE_BUILDTYPES == UNIVERSITY);
-        let line = progress(sim, &world.names, at);
+        let line = super::build_progress(sim, who, &world.names, b);
         let wrapped = line.map_or(0, |p| frame.progress_wrap(&p));
         let on = |s: Span| at_bar((w.x, w.y), s);
-        for q in queue::queue(&queued, closed, folds, wrapped > 0) {
+        let mut places = queue::queue(&queued, closed, folds, wrapped > 0);
+        let dead = assimilating(sim, at).is_some();
+        if dead && places.is_empty() {
+            places.push(queue::Queued {
+                slot: 0,
+                span: queue::progress_place(closed),
+                number: 0,
+            });
+        }
+        for q in places {
             // An open bar's redraw moves the progress button to its line.
             let span = match (q.slot, closed) {
                 (0, false) => moved(q.span, (3, 1 + wrapped)),
                 _ => q.span,
             };
+            let (act, number, picture) = if dead && q.slot == 0 {
+                (Act::Dead, 0, Picture::Option(OPTION_ASSIMILATING))
+            } else {
+                let ty = type_index(&world.names, queued[q.slot]);
+                let picture = ty.map_or(Picture::None, Picture::Cut);
+                (Act::Cancel(q.slot), q.number, picture)
+            };
             v.push(Button {
                 rect: on(span),
-                act: Act::Cancel(q.slot),
-                number: q.number,
-                picture: type_index(&world.names, queued[q.slot])
-                    .map_or(Picture::None, Picture::Cut),
+                act,
+                number,
+                picture,
                 health: None,
                 look: Default::default(),
             });
@@ -383,9 +417,9 @@ pub fn compose(
     let span = |r: Rect| (r.x, r.y, r.x + r.w, r.y + r.h);
     let mut spans: Vec<Span> = buttons.iter().map(|b| span(b.rect)).collect();
     // A closed bar's line, where a queue has one.
-    let line = buttons
-        .iter()
-        .any(|b| input.bar_closed && matches!(b.act, Act::Cancel(0) | Act::Site(_) | Act::Cast));
+    let progress =
+        |b: &Button| matches!(b.act, Act::Cancel(0) | Act::Site(_) | Act::Cast | Act::Dead);
+    let line = input.bar_closed && buttons.iter().any(progress);
     let line = line
         .then(|| super::selected_panel(world, &input.selection)?.progress)
         .flatten();
@@ -412,6 +446,17 @@ pub fn compose(
         frame.closed_progress(&mut t, o, corner, p);
     }
     for b in &buttons {
+        let of_slot = |option: i32, ty: i32, cut: bool| {
+            let of = slots::Slot {
+                option,
+                ty,
+                disable: 0,
+                grid: (-1, -1),
+            };
+            let button = cut.then_some((b.rect.w as usize, b.rect.h as usize));
+            let (page, cell) = slot.cut(&of, button)?;
+            Some((page, cell, None))
+        };
         let typed = |ty: i32, cut: bool| {
             let unit = usize::try_from(ty - BASE_UNITTYPES).ok();
             if let Some(r) = unit.filter(|_| ty < BASE_BUILDTYPES) {
@@ -421,19 +466,12 @@ pub fn compose(
                 let (page, cell, clip) = slot.unit(r, tier)?;
                 return Some((page, cell, cut.then_some(clip)));
             }
-            let of = slots::Slot {
-                option: -1,
-                ty,
-                disable: 0,
-                grid: (-1, -1),
-            };
-            let button = cut.then_some((b.rect.w as usize, b.rect.h as usize));
-            let (page, cell) = slot.cut(&of, button)?;
-            Some((page, cell, None))
+            of_slot(-1, ty, cut)
         };
         let (picture, plain) = match b.picture {
             Picture::Cut(ty) => (typed(ty, true), false),
             Picture::Whole(ty) => (typed(ty, false), false),
+            Picture::Option(option) => (of_slot(option, -1, true), false),
             Picture::Building(r) => {
                 let of = slot.building(r);
                 (of.map(|(page, cell, clip)| (page, cell, Some(clip))), false)

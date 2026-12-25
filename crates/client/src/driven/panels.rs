@@ -706,3 +706,126 @@ fn a_site_s_button_stands_under_it_and_its_builder() {
         assert_eq!(v, [], "on his way");
     }
 }
+
+/// `OPTION_ASSIMILATING`'s place in `options.xml`.
+const ASSIMILATING: i32 = frame::buttons::OPTION_ASSIMILATING;
+
+/// **A city not yet assimilated wears a dead button over its queue's** (item
+/// 5644, `docs/CLIENT_INPUT.md` §145.2): the capital's race and its stamp
+/// poked, with its queue and with none. It takes the mouse and its press sends
+/// nothing; the queue's other buttons stand and send what they did; its line
+/// is the original's percent, and its picture option `0xc1`'s.
+#[test]
+fn an_unassimilated_city_s_button_is_dead() {
+    for (closed, (x, y)) in [(false, (794, 954)), (true, (354, 1042))] {
+        let Some(mut d) = city(closed) else {
+            return;
+        };
+        let laid = |d: &Driver| frame::buttons::laid(&d.app.world, &d.app.input, SIZE);
+        let own = laid(&d);
+        let b = capital(&mut d).city.expect("its city");
+        let sim = d.app.world.runner.sim_mut_for_a_test();
+        sim.cities.cities[b].race = Some(1);
+        let rect = hud::Rect { x, y, w: 61, h: 39 };
+        let press = |d: &mut Driver, r: hud::Rect| {
+            let (x, y) = r.centre();
+            assert_eq!(d.app.hit_test((x, y)), MouseWindow::Button(r));
+            let had = d.app.minted.len();
+            d.click(MouseButton::Left, x, y);
+            d.click(MouseButton::Right, x, y);
+            d.app.minted[had..].to_vec()
+        };
+        // With the queue: slot 0's alone is dead, and the rest are its own.
+        let v = laid(&d);
+        assert_eq!((v.len(), v[0].rect), (own.len(), rect), "closed {closed}");
+        assert_eq!(v[1..], own[1..]);
+        assert_eq!(press(&mut d, rect), [], "a queue's head, closed {closed}");
+        assert!(!v[0].cell().slot.disable.is_positive(), "it is not greyed");
+        let sent = press(&mut d, v[1].rect);
+        let [(_, 0, cmds)] = &sent[..] else {
+            panic!("{sent:?}");
+        };
+        assert!(matches!(
+            cmds.last(),
+            Some(Command::Unqueue { unit: 1, .. })
+        ));
+        let queued = compose_at(&d, rect);
+
+        // With none: the dead one alone, beside the garrison's.
+        capital(&mut d).queue.items.clear();
+        let v = laid(&d);
+        assert_eq!((v.len(), v[0].rect), (5, rect), "no queue, closed {closed}");
+        assert_eq!(press(&mut d, rect), [], "no queue, closed {closed}");
+        assert_eq!(hit_bar(&d, rect), None);
+        assert!(queued == compose_at(&d, rect), "one picture, queue or none");
+
+        // Its picture is the option's, cut to the button, in the frame.
+        let art = frame::console_frame(&d.app.world, 0).expect("the art");
+        let slot = art.slot_art.as_ref().expect("the slots");
+        let of = frame::slots::Slot {
+            option: ASSIMILATING,
+            ty: -1,
+            disable: 0,
+            grid: (-1, -1),
+        };
+        let (_, whole) = slot.picture(&of).expect("the option's picture");
+        let (col, row) = (whole.0 / (whole.2 + 1), whole.1 / (whole.3 + 1));
+        assert_eq!((col, row), (1, 11), "TEX_ORDERS_0's {whole:?}");
+        let mut want = selection::Texels {
+            w: 61,
+            h: 39,
+            rgba: vec![0; 61 * 39 * 4],
+        };
+        let (face, over) = (slot.cut(&of, Some((61, 39))), slot.overlay(false));
+        let look = frame::selected::Look::default();
+        let whole = (0, 0, 61, 39);
+        frame::selected::object_button_as(
+            look,
+            &mut want,
+            (0, 0),
+            whole,
+            face,
+            None,
+            over,
+            None,
+            None,
+        );
+        assert!(want.rgba == queued, "option 0xc1's picture and the frame");
+
+        // The original's own percents (§145.2), the founder's and the Turks'.
+        for (frames, founder, turks, percent) in [
+            (0, 1, false, 0),
+            (500, 1, false, 25),
+            (1900, 1, false, 95),
+            (300, 0, false, 60),
+            (200, 1, true, 30),
+            (2600, 1, false, 130),
+        ] {
+            let sim = d.app.world.runner.sim_mut_for_a_test();
+            sim.cities.nation[0].turks = turks;
+            let c = &mut sim.cities.cities[b];
+            (c.founder, c.assimilation_timer) = (founder, sim.frame - frames);
+            let p = frame::selected_panel(&d.app.world, &d.app.input.selection);
+            let p = p.and_then(|p| p.progress).expect("its line");
+            println!("{frames} frames: {} of {}, {}", p.done, p.of, p.line);
+            assert_eq!(p.line, format!("Assimilating City {percent}%"));
+        }
+
+        // Assimilated, it has none; nor has a rival's.
+        let sim = d.app.world.runner.sim_mut_for_a_test();
+        sim.cities.cities[b].race = Some(0);
+        assert_eq!(laid(&d).len(), 4, "the garrison's alone");
+        let p = frame::selected_panel(&d.app.world, &d.app.input.selection);
+        assert_eq!(p.and_then(|p| p.progress), None);
+    }
+}
+
+/// What `compose` draws on the 61 by 39 at `r`.
+fn compose_at(d: &Driver, r: hud::Rect) -> Vec<u8> {
+    let (t, o) = frame::buttons::compose(&d.app.world, &d.app.input, SIZE).expect("it is drawn");
+    let row = |k: i32| {
+        let i = ((r.y - o.1 + k) as usize * t.w + (r.x - o.0) as usize) * 4;
+        t.rgba[i..i + r.w as usize * 4].to_vec()
+    };
+    (0..r.h).flat_map(row).collect()
+}

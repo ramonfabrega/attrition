@@ -326,6 +326,9 @@ pub const CONSTRUCTING: &str = "Constructing $BUILDINGNAME0";
 /// and one that unpacks, the unit's `say_name` for `$UNITTYPE0` (item 5643).
 pub const PACKING: &str = "Packing $UNITTYPE0";
 pub const DEPLOYING: &str = "Deploying $UNITTYPE0";
+/// `loc_str_array +0xa168`: its line for a city not yet assimilated (item
+/// 5644).
+pub const ASSIMILATING: &str = "Assimilating City";
 
 /// **What `update_progress@00824d20` hands the panel** (item 4986): the
 /// `progress_string` `setup_progress_bar_and_button@00825c60` makes of
