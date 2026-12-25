@@ -346,7 +346,8 @@
 /// on 6891, whole to its close. **Three are off their tick**, each parted
 /// long before: row 2040 (run2954) is over on 12336 where the original's
 /// close asks 12335, row 2041 (run2955) on no state to 16125 for 16061, and
-/// row 2043 (run2957) on 12142 for 15067.
+/// row 2043 (run2957) on 12142 for 15067 (12588 since item 5630 built its
+/// start as the original does, and still off).
 #[cfg(test)]
 pub(crate) const GAME_END: (usize, usize) = (172, 175);
 

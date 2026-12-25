@@ -21473,7 +21473,13 @@ pub(crate) mod tests {
     /// array, `0/12` at (59832, 25128).
     #[test]
     fn row_2036_s_nineteen_citizens_stand_where_the_original_s_do_on_run2945_s_ranges() {
-        fortieth_window_agrees(4, "run2945/map-8", 15438, 15690);
+        window_agrees(
+            &super::super::held_fortieth::FORTIETH,
+            4,
+            "run2945/map-8",
+            15438,
+            15690,
+        );
     }
 
     /// **Row 2037's follower walks on to the goal of the path it lost**
@@ -21482,7 +21488,13 @@ pub(crate) mod tests {
     /// entry alone parted, (54744, 25224) with the order's own point laid.
     #[test]
     fn row_2037_s_follower_walks_on_to_its_last_path_s_goal_on_run2951_s_ranges() {
-        fortieth_window_agrees(5, "run2951/map-15", 8949, 9199);
+        window_agrees(
+            &super::super::held_fortieth::FORTIETH,
+            5,
+            "run2951/map-15",
+            8949,
+            9199,
+        );
     }
 
     /// **Row 2037's army goes to the city the original relieves** (item 5629,
@@ -21492,17 +21504,34 @@ pub(crate) mod tests {
     /// 12,023 with the other army's `num_standard` asked for its captains.
     #[test]
     fn row_2037_s_army_relieves_the_original_s_city_on_run2953_s_ranges() {
-        fortieth_window_agrees(5, "run2953/map-15", 12020, 12273);
+        window_agrees(
+            &super::super::held_fortieth::FORTIETH,
+            5,
+            "run2953/map-15",
+            12020,
+            12273,
+        );
     }
 
-    /// Game `k` of the fortieth against the ranges take under `run`, every
-    /// line on every state of `lo..=hi`, each with a set.
-    fn fortieth_window_agrees(k: usize, run: &str, lo: i32, hi: i32) {
+    /// **Row 2043's empires stand on the original's start cells** (item 5630,
+    /// `docs/START.md` §2.2): team style 7 with seats 4 and 5 on team 8 builds
+    /// 7 6 5 1 0 4 3 2, a team, then a neutral, by turns. Every line of
+    /// run2964's ranges, state 0 to 250: seven lines parted on state 0 with the
+    /// style not asked, the human at (21144, 66456) for (5784, 47256).
+    #[test]
+    fn row_2043_s_empires_stand_on_the_original_s_cells_on_run2964_s_ranges() {
+        let forty_first = &super::super::held_forty_first::FORTY_FIRST;
+        window_agrees(forty_first, 3, "run2964/map-12", 0, 250);
+    }
+
+    /// Game `k` of battery `b` against the ranges take under `run`, every line
+    /// on every state of `lo..=hi`, each with a set.
+    fn window_agrees(b: &Battery, k: usize, run: &str, lo: i32, hi: i32) {
         let Some(inst) = crate::testenv::install() else {
             return;
         };
         let home = std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default());
-        let (Some(rcx), _) = paths(&super::super::held_fortieth::FORTIETH, k) else {
+        let (Some(rcx), _) = paths(b, k) else {
             eprintln!("skipping: the recording of {run}'s row is missing");
             return;
         };
@@ -25790,6 +25819,9 @@ pub(crate) const FIFTH: Battery = Battery {
 /// The fortieth joined when item 5610 made row 2033 whole (a detour's points are
 /// placed by the order's stored offset), all eight pinned as found by the pass of
 /// 2026-12-24.
+/// The forty-first joined when item 5630 moved row 2043 off state 0 to 1,433
+/// (under team style 7 the empires are built a team, then a neutral, by turns),
+/// all eight pinned as found by the pass of 2026-12-24, evening.
 #[cfg(test)]
 pub(crate) const SPENT: &[&Battery] = &[
     &FIRST,
@@ -25830,6 +25862,7 @@ pub(crate) const SPENT: &[&Battery] = &[
     &super::held_thirty_eighth::THIRTY_EIGHTH,
     &super::held_thirty_ninth::THIRTY_NINTH,
     &super::held_fortieth::FORTIETH,
+    &super::held_forty_first::FORTY_FIRST,
 ];
 
 /// **The batteries whole as found** (the pass of 2026-12-06, DECISIONS 176
