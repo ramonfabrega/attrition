@@ -140,13 +140,13 @@ fn say_age(n: usize) -> &'static str {
 
 /// **`setup_normal_entries`**: the entries, the first at the top. By the
 /// team's score and then the team, most first, and in one team by the
-/// leader's own; under `victory` 7 by the land.
+/// leader's own; under `victory` 7 by the land, both counts raw (:103).
 pub fn entries(rules: Rules, leaders: &[Leader]) -> Vec<Entry> {
     let own_team = leaders.iter().find(|l| l.who == rules.seat).map(|l| l.team);
     let mut order: Vec<&Leader> = leaders.iter().collect();
     order.sort_by_key(|l| {
         let (team, own) = match rules.victory {
-            7 => (l.share, l.share),
+            7 => (l.land.1, l.land.0),
             _ => (l.team_score, l.score),
         };
         std::cmp::Reverse((team.wrapping_mul(8).wrapping_add(l.team), own))
