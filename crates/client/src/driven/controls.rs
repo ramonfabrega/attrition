@@ -148,6 +148,8 @@ fn waiting_does_not_box_and_a_moved_build_keeps_both_points() {
             py: 500
         })
     );
+    // A site over nobody goes at the move (item 5666, §153).
+    d.app.input.selection = vec![own_unit(&d)];
     d.app.input.placing = Some(424);
     d.press(MouseButton::Left);
     d.move_to(531, 500);

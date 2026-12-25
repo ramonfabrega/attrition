@@ -55126,7 +55126,7 @@ The driver's ranges take for the first file's next leaf once item 5559 is built:
 - **Against its file's other takes** (`takes_agree.py --of`): against run2866, 8060 frames shared, to 8058: agree on every one; against run2872, 1972 frames shared, to 1970: agree on every one; against run2876, 2752 frames shared, to 2750: agree on every one; against run2885, 6952 frames shared, to 6950: agree on every one.
 - In place, `~/ron-golden/run2889/map-7/`: `gamelog_p.txt`, 5,065 bytes, SHA-256 `241fc86898435d3a5d3350f58b69e4a3cb5cf45e390c98950ef0879f74e046fd`; `rontrace.ranges`, 704,724,524 bytes in 1 piece(s); `rontrace.log`, 122,261,472 bytes.
 
-**What it holds**: the leaf, for item 5567. **Printed** (`print_ranges`, on 5559's build, states 7,807 to 7,811): 7,808 agrees; on 7,809 `leaders` alone, records 0 and 3: leader 3's `aggression[0]` and `counteroffer[0]` ours 1, the original's 0; `agendas[0]` 0 and 8; `dip[0]` `agree` 0 and 1, `treaty` −1 and 1. The order before it: frame 7,808, slot 0, `queue_up { unit: 59, num: 1 }` on object 2006.
+**What it holds**: the leaf, for item 5567 (built, `docs/RECGAME.md` §221: no range differs on 7,806 to 8,059). **Printed** (`print_ranges`, on 5559's build, states 7,807 to 7,811): 7,808 agrees; on 7,809 `leaders` alone, records 0 and 3: leader 3's `aggression[0]` and `counteroffer[0]` ours 1, the original's 0; `agendas[0]` 0 and 8; `dip[0]` `agree` 0 and 1, `treaty` −1 and 1. The order before it: frame 7,808, slot 0, `queue_up { unit: 59, num: 1 }` on object 2006.
 
 ## run2890 — parity held out, thirty-ninth, row 2024 (`TEAM_STYLE` 0, Great Lakes) on the Huge map with eight seats: the human giving every order, to 24,000, fast (2026-12-23, the pass)
 

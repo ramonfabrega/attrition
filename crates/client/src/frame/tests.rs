@@ -2835,6 +2835,10 @@ fn an_unfinished_building_draws_its_progress_line_and_bar() {
     // The bar's arithmetic: 135 wide, the half filled by `progress_bar0`.
     assert_eq!(Progress::new("x", 1, 2).filled(135), 67);
     assert_eq!(Progress::new("x", 3, 2).filled(135), 135, "held to the bar");
+    // A cast whose `JOB_TIME` is 0 (item 5666): `update_progress@00824d20`
+    // hands on 0 past the division, whatever its clock (`825b32`-`825b40`).
+    let none = Progress::new("x", 5, 0);
+    assert_eq!((none.line.as_str(), none.filled(135)), ("x 0%", 0));
     // Drawn.
     let Some(f) = super::console_frame(&world, c) else {
         println!("skipping: no console frame");

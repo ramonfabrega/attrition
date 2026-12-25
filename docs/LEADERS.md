@@ -1899,6 +1899,8 @@ sim reader.
 **Readers that change a decision.**
 
 - `dow`: own diagonal `dow[me][me]` floored at 1 divides `weak` (6bcf0a);
+  the quotient is stored (6bcf27) before the walk over who is at war with the
+  target reads it back as mine (6bcf64; `docs/RECGAME.md` §221);
   `leaders[t].dow[me] < 2` gates the peace arm for a human target (6bd871);
   `< 2`/`< 3` lift the alliance valuation by +100s (6bfdcd); `!= 0` picks a
   taunt (6c00cd). 6c0966 reads the diagonal too (always true for a

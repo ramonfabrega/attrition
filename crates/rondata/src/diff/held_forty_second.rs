@@ -308,9 +308,10 @@ pub(crate) const FORTY_SECOND_ARMS: [Arms; 8] = [
         ),
     ],
     // row 2049
+    // Measured with items 5567 and 5665 both in: past the row's first parting.
     &[
         ("patrol", &[("a patrol given", 35)]),
-        ("form", &[("formed, the patrol kept", 35)]),
+        ("form", &[("formed, the patrol kept", 34), ("formed", 1)]),
         ("halt", &[("every order dropped", 35)]),
         (
             "attack_ground",
@@ -342,37 +343,33 @@ pub(crate) const FORTY_SECOND_ARMS: [Arms; 8] = [
         ("scramble", &[("no plane ready", 3)]),
         (
             "stop_spell",
-            &[("a cast stopped", 9), ("no cast stopped", 29)],
+            &[("a cast stopped", 10), ("no cast stopped", 28)],
         ),
         ("siege_attack", &[("the siege attacks, the rest guards", 8)]),
         (
             "move_to at the head",
             &[
                 ("a gather given again", 16),
-                ("a craft given again", 8),
-                ("nothing to copy", 42),
-                ("nobody ordered", 33),
-                ("a garrison given again", 18),
-                ("a follow given again", 5),
-                ("the copy lost", 3),
-                ("the copy behind it", 4),
+                ("a craft given again", 9),
+                ("nothing to copy", 36),
+                ("nobody ordered", 34),
+                ("a garrison given again", 24),
+                ("a follow given again", 4),
+                ("the copy lost", 4),
+                ("the copy behind it", 2),
             ],
         ),
         (
             "follow at the head",
             &[
-                ("nobody ordered", 11),
+                ("nobody ordered", 14),
                 ("the copy lost", 2),
-                ("the copy behind it", 5),
+                ("the copy behind it", 2),
             ],
         ),
         (
             "guard at the head",
-            &[
-                ("nobody ordered", 8),
-                ("the copy behind it", 25),
-                ("nothing to copy", 1),
-            ],
+            &[("nobody ordered", 27), ("the copy behind it", 7)],
         ),
     ],
     // row 2050
@@ -661,7 +658,8 @@ const FORTY_SECOND_SKIPS: [&[(&str, usize)]; 8] = [
         ("flight", 4),
         ("scramble", 1),
         ("stop_spell", 1),
-        ("move_to at the head", 10),
+        ("move_to at the head", 14),
+        ("follow at the head", 10),
         ("guard at the head", 2),
     ],
     &[],                                                           // row 2050
@@ -2071,7 +2069,7 @@ pub(crate) const FORTY_SECOND_SCORES: [Option<super::held_out::FirstScore>; 8] =
         moved: Some(super::held_out::Score {
             states: 24001,
             agreed: [
-                3232, 3267, 24001, 11601, 3435, 3232, 3233, 3247, 3501, 14826, 3508, 3243,
+                3232, 3267, 24001, 10821, 3435, 3232, 3233, 3247, 3501, 14503, 3508, 3243,
             ],
             first: &[
                 ("units", (3232, Some(1263430382), 1911911324)),

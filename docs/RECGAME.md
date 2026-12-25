@@ -18805,7 +18805,7 @@ Items 5567 (7,809) and 5568 (8,344). Printed by this item off the driver's two t
 | 7,809 | `leaders` 0: `dip[3].treaty`, `agendas[3]`, `got_diplo_message` | −1, 0, 4,864 | 1, 4, 7,808 |
 | 8,344, item 5529's file | `units` and `guys`, unit `0/78` (an MLRS, `TypeIndex` 273), `des_turret_angles[0]` | 1195190272 | 1180837888 |
 
-- **7,809, item 5567: the original acted.** On 7,808 slot 3 offers slot 0 a treaty and ours does not; `leaders` alone parts. The
+- **7,809, item 5567 (built, §221): the original acted.** On 7,808 slot 3 offers slot 0 a treaty and ours does not; `leaders` alone parts. The
   package of that frame is the human's `queue_up` of type 59 on `0/2006`; nothing here ties it to the offer.
 - **8,344, item 5568 (built, §222): both sides aim the turret, 1.2° apart**, and every other field of the figure agrees. The nearest package is a
   `flight` 144 frames before.
@@ -18818,12 +18818,54 @@ Items 5567 (7,809) and 5568 (8,344). Printed by this item off the driver's two t
 - The copy's `(ox, oy)` of (0, 0), which a leader within `0x180` of the map's corner answers as its place: one reading
   and a fixture.
 
-## 221. Reserved for the next item on the parity track
+## 221. "Is anybody at war with it unafraid" asks the leader itself, by this pass's `weak`: the human's file is whole
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+*Item 5567, 2026-12-25. Against run2866 and run2889 (item 5522's file). Pinned by `diff::held_orders`,
+`the_orders_file_scores_as_pinned`; the walk by `a_leader_at_war_answers_the_unafraid_walk_with_this_pass_s_weak`.*
+
+**run2866's file is whole: `leaders`, its last parted line, 7,809 -> 24,001, and all twelve lines agree on the 24,001 states.** No
+range of run2889 differs over 7,806 to 8,059.
+
+`Leader::diplomacy@006bc950` drops its `aggression` on a target it is `weak` against, or whose `attack` is over three times
+its own, unless somebody at war with the target has a `weak` of 0 against it (`6bcf38` to `6bcfa8`). The walk passes over the
+target and the seats out of play, and not over the leader whose pass it is. That leader's `weak` was stored just before,
+divided, at `6bcf27`, and `6bcf64` reads it back. Ours held it in a local until the pass's end, so a leader at war with the
+target answered with its last pass's word.
+
+| on 7,808, slot 3 to slot 0 | ours, base | ours, built, and the original |
+|---|---|---|
+| the word the walk reads, `leaders[3].weak[0]` | 0, the last pass's | 32, this pass's |
+| `leaders` 3: `aggression[0]`, `counteroffer[0]`, `agendas[0]` | 1, 1, 0 | 0, 0, 8 |
+| `leaders` 3, `dip[0]`: `agree`, `treaty` | 0, -1 | 1, 1 |
+| `leaders` 0: `dip[3].treaty`, `agendas[3]`, `got_diplo_message` | -1, 0, 4,864 | 1, 4, 7,808 |
+
+**Run, not read** (`Leader::diplomacy` whole, on this take's own leaders and cities of 7,808, over run2230's packet; the
+driver's runner, pass 1240). `aggression[0]`, `weak[0]` and the peace, for slot 3 at war with slot 0:
+
+| cell | `aggression` | `weak` | the peace |
+|---|---|---|---|
+| W1, the take | 0 | 32 | offered |
+| C0, the last pass's word 32 | 0 | 32 | offered |
+| C2, slot 1 at war with slot 0 too, its `weak` 0 | 1 | 32 | no |
+| C3, the same, its `weak` 32 | 0 | 32 | offered |
+| C1, slot 0's combat 19, not over slot 3's | 1 | 0 | no |
+| C4 and C5, C1 with slot 0's `attack` 745 to 248, the last pass's word 0 and 32 | 1 | 0 | no |
+
+Ours gives all seven. **The change goes both ways**: as found it parted on W1, and by the last pass's word it would part on C5,
+where the old 32 counts it afraid and clears `aggression`. The arms after the walk were carried already, and
+no draw of the game's is spent.
+
+**The peace's gift** (§225) at a trail of 5 ages and a Commerce of 3 is 1,400 of one good, the runner's cell G1; ours' formula
+gave it as it stood, and `offers/tests.rs` holds it.
+
+### 221.1 What is not established
+
+- **How many scored games the walk's own word turns** was not counted. Under a team style other than 0, 8 and 11 a stranger's
+  `aggression` is written over after it (`6bdf25`), so only those styles can show it. No closed row moved. Two games were
+  asked, by a probe since reverted: run2866's file is turned on 7,808 and again on 20,480 (slot 4 to slot 0), and row 2049
+  (`TEAM_STYLE` 11, open, first parted on 865) in ours on 6,016, 17,920 and 21,120. Every one is the same way, 0 to a `weak`.
+- That no other word of the pass is read back between the head and `store_view` is one reading: ours was grepped, and the
+  original's reads are the runner's list of W1's (`weak` at `6bcf64` alone).
 
 ## 222. Five rows of the thirty-ninth and the human's second file: two turrets bear from their nodes
 
@@ -19070,7 +19112,7 @@ it. The start is the draw `% 6`; the goods given are the ranges':
 | row 2024 | 11,521 | 15,161 | `units` |
 | run2877's | 11,457 | 18,541 | `groups` |
 
-run2866's file stands at its first parting, `leaders` on 7,809; ten of its lines are now whole, where `walls` and `items` were.
+run2866's file ~~stands at~~ stood at its first parting, `leaders` on 7,809 (whole since, §221); ten of its lines are now whole, where `walls` and `items` were.
 
 **The size was asked of the original's own code**: its instructions run alone (`6bcb2c`–`6bcb5d`, `6c0fdb`–`6c1006`,
 `6c100e`–`6c1027`) under unicorn, on both leaders' ages 0 to 7, the target's Commerce 0 to 7 and the giver's 0 and 5: 1,024
@@ -19271,7 +19313,7 @@ that is no city as the far end is one reading and the unit test's: no scored gam
 ## 233. An idle gun formed on its own spot, and a recall's group: row 2024 and run2877's file (item 5586)
 
 Two orders of the person's leave one field each. **Row 2024's first parting moves 15,161 → 16,161, run2877's file's 18,541 →
-21,889.** run2866's file, whose first parting is `leaders`' on 7,809, has `groups` whole, where it parted on 9,541 after a
+21,889.** run2866's file, whose first parting was `leaders`' on 7,809 (§221), has `groups` whole, where it parted on 9,541 after a
 `recall` of building 2000 on 9,540.
 
 | game, state | record | field | ours, as found | the original, and ours now | stands |
