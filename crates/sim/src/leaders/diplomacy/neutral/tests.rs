@@ -190,37 +190,105 @@ fn a_neutral_ally_s_tribute_is_passed_over() {
     assert!(!sim.is_tribute_period(2, 6), "T2");
 }
 
-/// The other readers of a team-8 seat, by the listing alone: a declaration
-/// carries none in (`action_declare:162`–`:182`), the rush rules' peace end
-/// passes them by (`do_frame:226`, `:233`), `get_team_terr:29` leaves their
-/// allies out, and the gift's window binds them (`process_taunt:81`, `:89`).
-/// Style 1 is each one's control.
+/// **A neutral ally stays out of a declaration** (the ledger's A-23;
+/// `pass-1239/runner-4/declare_side.py`, run2230's packet): 1 declares on 0,
+/// and 5, allied with 0 and at peace with 1, on team 8 under style 7, stays at
+/// peace with 1 (A7.1). Under style 1, and on a team of its own, it goes to war
+/// (A7.2, A7.3). With 0 on team 8 instead, nobody follows it (A7.6).
 #[test]
-fn a_neutral_is_nobody_s_teammate_elsewhere() {
+fn an_allied_neutral_stays_out_of_its_partner_s_war() {
+    let toward_1 = |style: i32, neutral: usize| {
+        let mut sim = at_peace(&[0, 1]);
+        sim.ai.lobby.team_style = style;
+        sim.leaders.team = vec![0, 1, 0, 1, 2, 3, 2, 3];
+        if neutral < 8 {
+            sim.leaders.team[neutral] = 8;
+        }
+        sim.set_diplo(0, 1, 1);
+        sim.set_diplo(5, 0, 2);
+        sim.action_declare(1, 0, 0, true, false);
+        assert_eq!((sim.diplos(1, 0), sim.diplos(0, 1)), (0, 0));
+        (sim.diplos(5, 1), sim.diplos(1, 5))
+    };
+    assert_eq!(toward_1(7, 5), (1, 1), "A7.1");
+    assert_eq!(toward_1(1, 5), (0, 0), "A7.2");
+    assert_eq!(toward_1(7, 8), (0, 0), "A7.3");
+    assert_eq!(toward_1(7, 0), (1, 1), "A7.6");
+}
+
+/// **The rush rules' peace ends without the neutrals** (the ledger's A-23;
+/// `pass-1239/runner-5/peace_end.py`, run2230's packet), on the clock and on
+/// the age: a team-8 leader keeps its peace with everybody, another neutral
+/// too, and no ally takes it to war. Every `attrition_stamp` is zeroed, its own
+/// among them.
+#[test]
+fn the_peace_s_end_leaves_the_neutral_at_peace() {
+    let ended = |style: i32, neutrals: &[usize], by_age: bool| {
+        let mut sim = row_2043();
+        sim.ai.lobby.team_style = style;
+        sim.leaders.team = vec![0, 1, 0, 1, 2, 3, 2, 3];
+        for &n in neutrals {
+            sim.leaders.team[n] = 8;
+        }
+        for a in 0..8u8 {
+            for b in 0..a {
+                let mates = a % 2 == b % 2 && a / 4 == b / 4;
+                sim.set_diplo(a, b, if mates { 2 } else { 1 });
+            }
+        }
+        for t in &mut sim.leaders.tallies {
+            t.attrition_stamp = 777;
+        }
+        if by_age {
+            let mut tree = crate::tech::TechTree::new();
+            for n in 0..7 {
+                tree.add(crate::tech::TypeDef::age(&format!("Age {n}"), n));
+            }
+            sim.set_tech_tree(tree);
+            sim.ai.lobby.rush_rules = 5;
+            let industrial = sim.tables.tech_tree.ages[4].expect("the age's type");
+            sim.gain_tech(1, industrial);
+        } else {
+            sim.ai.lobby.rush_rules = 10;
+            sim.ai.lobby.rush_minutes = 5;
+            sim.frame = 4_500;
+            sim.end_the_peace();
+        }
+        assert!(sim.leaders.tallies.iter().all(|t| t.attrition_stamp == 0));
+        assert_eq!((sim.diplos(0, 1), sim.diplos(0, 2)), (0, 2));
+        let row = |w: usize| [0, 1, 2, 3, 4, 6, 7].map(|k| sim.diplos(w, k));
+        assert_eq!(row(5), [0, 1, 2, 3, 4, 6, 7].map(|k| sim.diplos(k, 5)));
+        (row(5), sim.diplos(6, 0), sim.diplos(7, 0))
+    };
+    let (kept, war) = ([1, 1, 1, 1, 1, 1, 2], [0, 0, 0, 0, 0, 0, 2]);
+    for by_age in [false, true] {
+        assert_eq!(ended(7, &[5], by_age), (kept, 0, 0));
+        assert_eq!(ended(1, &[5], by_age), (war, 0, 0), "style 1");
+        assert_eq!(ended(7, &[], by_age), (war, 0, 0), "no neutral");
+    }
+    assert_eq!(ended(7, &[5, 6], false), (kept, 1, 0));
+}
+
+/// Two more readers of a team-8 seat: `get_team_terr:29` leaves its allies'
+/// ground out on either side, and the gift's window binds it under a locked
+/// style (`process_taunt:81`, `:89`). Style 1 is the control.
+#[test]
+fn a_neutral_s_ground_is_its_own_and_its_gifts_wait() {
     let sites = |style: i32| {
-        let mut sim = at_peace(&ALL);
+        let mut sim = row_2043();
         sim.ai.lobby.team_style = style;
         sim.set_diplo(5, 0, 2);
-        sim.set_diplo(0, 2, 1);
-        sim.set_diplo(4, 0, 1);
         sim.economy.holdings[0].territory = 100;
+        sim.economy.holdings[1].territory = 20;
         sim.economy.holdings[5].territory = 7;
-        let terr = sim.team_terr(5);
-
+        let terr = (sim.team_terr(5), sim.team_terr(0));
         sim.economy.ledgers[5].bucket = [900; 6];
         sim.process_taunt(5, 1, 0);
-        let given = sim.economy.ledgers[5].bucket[0];
+        assert_eq!(sim.economy.ledgers[5].bucket[0], 600);
         sim.frame += 100;
         sim.process_taunt(5, 1, 0);
-        let refused = sim.economy.ledgers[5].bucket[0] == given;
-
-        let mut war = sim.clone();
-        war.declare_war_on_all();
-        let ended = (war.diplos(5, 3), war.diplos(0, 4), war.diplos(0, 2));
-
-        sim.action_declare(2, 0, 0, true, false);
-        (terr, refused, ended, sim.diplos(5, 2), sim.diplos(1, 2))
+        (terr, sim.economy.ledgers[5].bucket[0])
     };
-    assert_eq!(sites(7), (7, true, (1, 1, 0), 1, 0));
-    assert_eq!(sites(1), (107, false, (0, 0, 0), 0, 0));
+    assert_eq!(sites(7), ((7, 120), 600));
+    assert_eq!(sites(1), ((107, 127), 400));
 }

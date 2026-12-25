@@ -354,8 +354,11 @@
 /// wonder) since item 5642.
 /// Item 5631: row 2043's end goes 12588 to 15374 (`FORTY_FIRST_PREDICTED`), past
 /// the 64 states this walk goes beyond the original's, so it is over on none.
+/// Item 5641: (174, 175) -> (175, 175). Row 2043 is whole, and over on its
+/// tick, 15067, slots 6 and 7 the winners by the wonder. Every game the
+/// original closes ends on its tick in ours.
 #[cfg(test)]
-pub(crate) const GAME_END: (usize, usize) = (174, 175);
+pub(crate) const GAME_END: (usize, usize) = (175, 175);
 
 /// How ours ends each closed row, run for run: `(run, won, defeated,
 /// victory_type, defeat_type)`, the two slot masks and the types of the
@@ -556,7 +559,7 @@ pub(crate) const ENDS: &[(usize, u8, u8, i32, i32)] = &[
     // the last are off the original's tick.
     (2954, 192, 63, 1, 5),
     (2955, 138, 117, 1, 5),
-    (2957, 0, 0, -1, -1),
+    (2957, 192, 63, 1, 5),
     (2961, 31, 224, 1, 5),
 ];
 
