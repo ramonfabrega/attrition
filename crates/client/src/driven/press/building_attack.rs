@@ -280,7 +280,10 @@ fn a_building_selection_that_attacks_answers_a_right_click_on_an_enemy_with_atta
                 sim.leaders.at_war[a][b] = level == 0;
                 sim.leaders.allied[a][b] = level == 2;
             }
-            sim.tables.unit_types[plane_ty].mana = if sel.contains(&SHORT) { 1 } else { mana };
+            // The stage's Airbase stands farther from the foe than its
+            // plane flies: the long reach is ten of its own.
+            let mana = if sel.contains(&SHORT) { 1 } else { 10 * mana };
+            sim.tables.unit_types[plane_ty].mana = mana;
             let slots = [s.plain, second];
             let members: Vec<i16> = sel
                 .iter()
@@ -332,4 +335,95 @@ fn a_building_selection_that_attacks_answers_a_right_click_on_an_enemy_with_atta
         2 * rows.len(),
         wrong.join("\n")
     );
+}
+
+/// The right click and the pointer's cursor of an Airbase with a plane
+/// inside, over the seat's own (`run1164-seat1-own-press.tsv`, and
+/// `-named-*.tsv`, whose search is answered by the rig: no pixel of the
+/// packet names a building of the seat's own).
+#[test]
+fn an_airbase_s_right_click_on_one_s_own_flies_there() {
+    let Some((mut s, foe, _)) = mapped() else {
+        return;
+    };
+    let citizen = s.placed[&CITIZEN];
+    let plane = s.placed[&PLANE];
+    select(&mut s, 2022, foe);
+    let sim = s.d.app.world.runner.sim_mut_for_a_test();
+    let plane = sim.unit_by_o(0, plane.o).expect("the stage's plane");
+    let plane_ty = sim.units[plane].ty.expect("typed");
+    let at = sim.buildings[s.plain].pos;
+    let mut stand = |dx: i32, ty: i32| {
+        let b = sim.add_building(0, sim::Pos::new(at.x + dx, at.y), 0);
+        sim.buildings[b].active = true;
+        sim.buildings[b].ty = Some((ty - BUILD0) as usize);
+        b
+    };
+    let (room, full, tower, silo, base) = (
+        stand(1500, AIRBASE),
+        stand(3000, AIRBASE),
+        stand(4500, BUNKER),
+        stand(6000, SILO),
+        stand(7500, AIRBASE),
+    );
+    sim.buildings[base].garrison = vec![plane];
+    for _ in 0..10 {
+        let u = sim.init_unit(0, plane_ty, at);
+        sim.units[u].on_map = false;
+        sim.units[u].inside = Some(full);
+        sim.buildings[full].garrison.push(u);
+    }
+    let c = sim.unit_by_o(0, citizen.o).expect("the stage's Citizen");
+    sim.units[c].pos = sim::Pos::new(at.x - 1500, at.y);
+    let id = |sim: &sim::Sim, b: usize| ObjId {
+        who: 0,
+        o: sim.buildings[b].index,
+    };
+    let (me, there) = (id(sim, base), sim.units[c].pos);
+    let mut cases = vec![("the Citizen", citizen, there, 10, 30)];
+    for (name, b, order, cursor) in [
+        ("itself", base, 10, 30),
+        ("a Tower", tower, 10, 30),
+        ("an Airbase with room", room, 1, 11),
+        ("a full Airbase", full, 10, 30),
+        ("an empty silo", silo, 1, 11),
+    ] {
+        cases.push((name, id(sim, b), sim.buildings[b].pos, order, cursor));
+    }
+    let mut wrong = Vec::new();
+    for (name, target, pos, orders, cursor) in cases {
+        let a = &mut s.d.app;
+        a.input.selection = vec![me];
+        // A group sent twice goes out empty the second time.
+        a.input.sent = Default::default();
+        a.input.building = true;
+        (a.camera.loc_x, a.camera.loc_y) = (pos.x as f32, pos.y as f32);
+        let (x, y) = drawn(a, pos);
+        s.d.move_to(x, y);
+        let shown = s.d.app.pointer_number();
+        let n = s.d.app.minted.len();
+        s.d.click(MouseButton::Right, x, y);
+        let got: Vec<_> = s.d.app.minted[n..].iter().map(|o| o.2.clone()).collect();
+        let want = vec![vec![
+            Command::Group {
+                who: 0,
+                objects: vec![me.o],
+            },
+            Command::Flight {
+                ox: target.o.into(),
+                whom: 0,
+                shift: 0,
+                ctrl: 0,
+                alt: 0,
+                orders,
+            },
+        ]];
+        if !same(&got, &want) || shown != cursor {
+            wrong.push(format!(
+                "{name}: {got:?}, cursor {shown}; not {want:?}, {cursor}"
+            ));
+        }
+    }
+    let _ = std::fs::remove_dir_all(&s.saves);
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }

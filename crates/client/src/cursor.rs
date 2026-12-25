@@ -39,7 +39,9 @@ pub const ATTACK: i32 = 0xe;
 pub const NO_ATTACK: i32 = 0x1b;
 /// An enemy a plane inside a selected Airbase reaches.
 pub const FLIGHT: i32 = 0xa;
-/// An ally's object, or a unit of one's own, under the same selection.
+/// Another Airbase or a silo of one's own with room, under the same selection.
+pub const FLIGHT_HOME: i32 = 0xb;
+/// An ally's object, or one's own, under the same selection.
 pub const FLIGHT_ALLY: i32 = 0x1e;
 
 /// The cursor number the preview passes for the pointer at `(px, py)`,
@@ -75,7 +77,7 @@ pub fn chosen(input: &Input, view: &View, px: i32, py: i32) -> i32 {
 /// - An Airbase: −1 with nobody inside, a Tower beside it or not; else
 ///   [`FLIGHT`] on an enemy a plane inside reaches, [`NO_ATTACK`] on one
 ///   none does and on one at peace, [`FLIGHT_ALLY`] on an ally's object and
-///   on a unit of one's own. A building of one's own was not run: −1.
+///   on one's own, but [`FLIGHT_HOME`] on another Airbase or a silo with room.
 /// - A selection that attacks: an enemy by [`reach`], [`NO_ATTACK`] on one
 ///   at peace, −1 on an ally's.
 fn buildings(input: &Input, view: &View, px: i32, py: i32) -> i32 {
@@ -95,8 +97,11 @@ fn buildings(input: &Input, view: &View, px: i32, py: i32) -> i32 {
         return match view.no_ally(eyes, px, py) {
             Some((id, true)) if sim.planes_reach(&held, id) => FLIGHT,
             Some(_) => NO_ATTACK,
-            None if view.flies_to_ally(eyes, px, py) => FLIGHT_ALLY,
-            None => MAIN,
+            None => match view.ally_under(eyes, px, py) {
+                Some(id) if input.flies_home(sim, id) => FLIGHT_HOME,
+                Some(_) => FLIGHT_ALLY,
+                None => MAIN,
+            },
         };
     }
     match view.no_ally(eyes, px, py) {
