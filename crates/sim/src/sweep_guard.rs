@@ -22,7 +22,7 @@
 //! function is read. A named function is `Type::name` (an `impl` of `Type`)
 //! or `module::name` (a file of that name), outside `sweep/` and the tests,
 //! and **its body is not empty**: a view's method the port answers with `{}`
-//! holds nothing (`SimAttack::mark_build` is one). A write nobody has
+//! holds nothing (`SimAttack::strafe_retarget` is one). A write nobody has
 //! matched is a row of [`UNREAD`].
 //!
 //! What this cannot see: whether the named function makes *that* write (a
@@ -67,21 +67,9 @@ const UNREAD: &[(&str, &str, usize, &str)] = &[
     ),
     (
         "group_action_attack.rs",
-        "+0x60 +0x7c +0x81",
-        1,
-        "`SimAttack::mark_build` is empty; `Sim::order_building_attack` has no caller",
-    ),
-    (
-        "group_action_attack.rs",
         "+0xc +0x8 +0x10 +0x3c",
         1,
         "`SimAttack::strafe_retarget` is empty; `group_action_flight` re-points a strafe",
-    ),
-    (
-        "group_action_attack_spy.rs",
-        "+0x60 +0x7c +0x81",
-        1,
-        "as `group_action_attack.rs`",
     ),
     (
         "group_action_attack_spy.rs",

@@ -297,6 +297,7 @@ fn the_group_attack_reads_the_member_s_action_record() {
     let g = crate::groups::group::Group::stack(1);
     let (ka, wa) = obj_key(&s.sim, Obj::Unit(s.a));
     let mut v = SimAttack {
+        builds: &[],
         sim: &mut s.sim,
         g: &g,
         target: Obj::Unit(s.a),
@@ -306,6 +307,7 @@ fn the_group_attack_reads_the_member_s_action_record() {
     let mut s = stage();
     cleared(&mut s);
     let mut v = SimAttack {
+        builds: &[],
         sim: &mut s.sim,
         g: &g,
         target: Obj::Unit(s.b),
