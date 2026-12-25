@@ -137,8 +137,11 @@ impl App {
             self.input.page = None;
             self.input.take(vec![id], true);
         }
-        if !self.decided() {
-            self.centre_on_building(id);
+        // The selection's first, which is `id` where the click made it
+        // (`GroupData::get_loc@0070e030`; item 5643, §145.4).
+        let first = self.input.selection.first().copied();
+        if let Some(first) = first.filter(|_| !self.decided()) {
+            self.centre_on_building(first);
         }
     }
 

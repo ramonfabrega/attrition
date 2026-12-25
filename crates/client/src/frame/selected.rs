@@ -322,6 +322,10 @@ pub const PROGRESS_SHADOW: (i32, i32) = (-1, -1);
 /// unfinished building, `String::parse` putting its name (`+0x10c`) for
 /// `$BUILDINGNAME0`.
 pub const CONSTRUCTING: &str = "Constructing $BUILDINGNAME0";
+/// `loc_str_array +0xa1cc` and `+0xa1e0`: its lines for a unit that packs
+/// and one that unpacks, the unit's `say_name` for `$UNITTYPE0` (item 5643).
+pub const PACKING: &str = "Packing $UNITTYPE0";
+pub const DEPLOYING: &str = "Deploying $UNITTYPE0";
 
 /// **What `update_progress@00824d20` hands the panel** (item 4986): the
 /// `progress_string` `setup_progress_bar_and_button@00825c60` makes of
