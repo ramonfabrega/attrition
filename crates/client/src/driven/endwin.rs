@@ -81,7 +81,8 @@ fn the_game_s_end_opens_the_window_once_over_every_other() {
     d.tick(100);
     assert!(!d.app.end.open, "the window opened on a live game");
     d.key(named(NamedKey::F9));
-    d.key(named(NamedKey::F10));
+    // Posed: F10 reaches no game under a screen (item 5669, §156).
+    d.app.input.menu = true;
     d.app.input.line = Some(String::new());
     assert!(d.app.diplomacy.open && d.app.input.menu);
     d.app.world.runner.sim_mut_for_a_test().resign(0);

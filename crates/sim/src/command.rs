@@ -217,7 +217,7 @@ impl Command<'_> {
     }
 
     /// [`Sim::group_action_follow`] (`groups/group/actions.rs`).
-    pub fn group_action_follow(&mut self, g: &Group, target: usize, queue: QueuePos) {
+    pub fn group_action_follow(&mut self, g: &Group, target: Option<usize>, queue: QueuePos) {
         self.sim.group_action_follow(g, target, queue)
     }
 
