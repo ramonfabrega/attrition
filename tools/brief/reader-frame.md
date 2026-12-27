@@ -16,6 +16,11 @@ the host right now), no launch of the game, the app or wine, no subagents. `git 
 reading files, and a python tool that answers in seconds are yours. Put `export
 PATH="$HOME/.cargo/bin:/opt/homebrew/bin:$HOME/.local/bin:$HOME/.bun/bin:$PATH"` at the head of every Bash call.
 
+**What you wait on is a pid or a log's line**, by `zsh tools/wait_on.sh --pid <pid>` or `--line <file> <regex>`, never a
+name in a `pgrep -f` loop: it matches another waiter's shell, two builders of the pass of 2026-12-25 stood forty hours on
+each other, and `tools/killguard.py` refuses it. **A subagent that ends its turn on a wait has handed back; it waits
+inside its turn, bounded, or says the step is owed.**
+
 **The original**: the full decompile export is `~/ghidra-projects/decomp/` (one file a function, `grep -rl` by
 name or address; `types.txt` names a `field_0xNN`, `vtables.txt` names a vtable slot; `tools/ghidra/README.md`
 lists the traps). A journal or a document cites the original as `Name@address :line`; you open that function and

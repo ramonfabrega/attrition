@@ -39,6 +39,45 @@ class TheKillGuard(unittest.TestCase):
                     'grep -n pkill docs/LOOP.md', 'echo "pkill -f is banned"'):
             self.assertIsNone(killguard.offence(cmd), cmd)
 
+    def test_a_loop_that_waits_on_a_name_is_refused(self):
+        # The pass of 2026-12-25: builders N and T, each verbatim, 21 minutes
+        # apart. Each matched the other's `zsh -c` line and stood 40 hours.
+        for cmd in ('until ! pgrep -f "tools/pass_acts.sh" >/dev/null; do sleep 10; done; echo clear',
+                    'until ! pgrep -f "tools/pass_acts.sh" >/dev/null; do sleep 15; done; echo clear'):
+            why = killguard.offence(cmd)
+            self.assertIsNotNone(why, cmd)
+            for word in ('2026-12-25', 'forty hours', 'each other', 'zsh tools/wait_on.sh --pid <pid>',
+                         '--line <file> <regex>'):
+                self.assertIn(word, why)
+
+    def test_every_spelling_of_that_condition_is_refused(self):
+        for cmd in ('while pgrep -f gate_run >/dev/null; do sleep 5; done',
+                    'cd /tree\nwhile pgrep -fl gate_run | grep -v snapshot\ndo sleep 5\ndone',
+                    'until grep -q "^done" log && ! pgrep -f "tmp/dev.ts" >/dev/null; do sleep 2; done',
+                    'while sleep 5; /usr/bin/pgrep -n -f gate; do :; done',
+                    'while [ -n "$(pgrep -f gate_run)" ]; do sleep 5; done',
+                    'until [ -z $(pgrep -f gate_run) ]; do sleep 5; done',
+                    'until [ -z `pgrep -f gate_run` ]; do sleep 5; done',
+                    'if true; then until ! { pgrep -f gate; }; do sleep 5; done; fi',
+                    "nohup zsh -c 'until ! pgrep -f gate; do sleep 5; done' &",
+                    'zsh <<E\nuntil ! pgrep -f gate; do sleep 5; done\nE',
+                    "# don't stop\nuntil ! pgrep -f gate; do sleep 5; done"):
+            self.assertIsNotNone(killguard.offence(cmd), cmd)
+
+    def test_what_is_no_wait_on_a_name_passes(self):
+        for cmd in ('pgrep -fl pass_acts | head; date', 'pgrep -f pass_acts >/dev/null && echo acts',
+                    'until ! pgrep -x cargo >/dev/null; do sleep 5; done',
+                    'until ! pgrep riseofnations; do sleep 5; done',
+                    'while kill -0 4242 2>/dev/null; do sleep 5; done; pgrep -f gate',
+                    'while read -r pat; do pgrep -f "$pat"; done < pats.txt',
+                    'echo "until ! pgrep -f gate; do sleep 5; done"',
+                    'echo until ! pgrep -f gate',
+                    "grep -rn 'while pgrep -f' tools",
+                    'until grep -q "pgrep -f" log; do sleep 5; done',
+                    'zsh tools/wait_on.sh --pid 4242 --ceiling 600',
+                    "cat > notes.md <<'E'\nuntil ! pgrep -f gate; do sleep 5; done\nE\ndate"):
+            self.assertIsNone(killguard.offence(cmd), cmd)
+
     def test_the_hook_denies_through_its_json(self):
         payload = json.dumps({'tool_input': {'command': 'pkill -f sweep -n'}, 'session_id': 't'})
         out = subprocess.run([sys.executable, str(GUARD)], input=payload, capture_output=True, text=True)

@@ -253,7 +253,10 @@ line is plain syntax bash and zsh both read, never
   writes `\n` in its OLD and NEW** (3048).
 - **A wait is on what you started, by its pid or its own log, never a
   `pgrep -f` of a shared tool's name** — it matches a sibling's run and
-  its own shell (3406: 161 minutes on a finished batch).
+  another waiter's shell, never its own (3406: 161 minutes on a finished
+  batch; two waiters on each other, forty hours, 2026-12-25).
+  `tools/killguard.py` refuses such a loop; `zsh tools/wait_on.sh --pid
+  <pid>` or `--line <file> <regex>` waits under a ceiling.
 
 ## reading-item
 
