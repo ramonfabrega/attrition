@@ -658,6 +658,40 @@ fn an_attack_points_no_dry_landed_or_patrolling_plane() {
     assert_eq!(sf.at, None, "`xx`, `yy` stand");
 }
 
+/// **An attack that ignores Spies leaves a Spy its craft** (`Group::
+/// action_attack@00712490:318`-`:329`, item 5673, `docs/RECGAME.md` §271.2):
+/// under `ignore & 1` the Citizen beside it takes the attack and the Spy
+/// keeps the order it has; under 0, 2 and 4 both take it.
+#[test]
+fn an_attack_that_ignores_spies_leaves_a_spy_its_craft() {
+    for ignore in [0, 1, 2, 4] {
+        let mut s = sim();
+        let foot = fighter(&mut s);
+        let spy_ty = fighter(&mut s);
+        s.tables.unit_types[spy_ty].tree = Some(crate::units::think::scout::SPY);
+        let foe = spawn(&mut s, 1, foot, Pos::new(0x4000, 0x1000));
+        let citizen = spawn(&mut s, 0, foot, Pos::new(0x1000, 0x1000));
+        let spy = spawn(&mut s, 0, spy_ty, Pos::new(0x1000, 0x1400));
+        s.add_cast_order(spy, crate::ids::spell::UNPACK_MERCHANT);
+        let craft = s.units[spy].orders.clone();
+        assert_eq!(craft.len(), 1);
+        s.group_action_attack(
+            &group_of(0, &[spy, citizen]),
+            Obj::Unit(foe),
+            true,
+            QueuePos::New,
+            ignore,
+        );
+        let attacks = |u: usize| matches!(s.units[u].orders[0].body, Body::Attack(_));
+        assert!(attacks(citizen), "ignore {ignore}: the Citizen");
+        if ignore == 1 {
+            assert_eq!(s.units[spy].orders, craft, "its craft stands");
+        } else {
+            assert!(attacks(spy), "ignore {ignore}: the Spy too");
+        }
+    }
+}
+
 /// **A Bomber releases in range and within 15° of its nose, once, and
 /// reloads `recharge() + 1`** (`do_strafe+0x9d0`, `docs/ORDERS.md`
 /// §34.3): `CHAR_ATTACK2` on the figure and `recharging 31`, which is

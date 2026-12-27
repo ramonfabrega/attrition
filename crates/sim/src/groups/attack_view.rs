@@ -509,10 +509,8 @@ const fn queue_pos(q: i32) -> QueuePos {
 /// This crate's [`AttackView`]: `h` is a unit index, or in a group of
 /// buildings (`+0x49`) a building's, the target an [`Obj`]. Where the
 /// crate models less than the original: no scenario ignore-orders list, no
-/// console (no
-/// refusal is heard), no mana (a strafing plane is skipped like any plane),
-/// no spy type (`ignore & 1` matches nothing), and the target's slot `+0x10`
-/// (a refusal's condition) answers false.
+/// console (no refusal is heard), and the target's slot `+0x10` (a
+/// refusal's condition) answers false.
 pub(crate) struct SimAttack<'a> {
     pub(crate) sim: &'a mut Sim,
     pub(crate) g: &'a Group,
@@ -695,8 +693,8 @@ impl AttackView for SimAttack<'_> {
     fn u_is_special(&mut self, h: usize) -> bool {
         self.sim.is_special_unit(h)
     }
-    fn u_is_spy(&mut self, _h: usize) -> bool {
-        false
+    fn u_is_spy(&mut self, h: usize) -> bool {
+        self.sim.unit_is_spy(h)
     }
     fn u_is_plane(&mut self, h: usize) -> bool {
         self.sim.is_plane(h)
