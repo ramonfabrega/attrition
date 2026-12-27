@@ -2578,6 +2578,33 @@ impl View<'_> {
         }
     }
 
+    /// **A click's join** (`Console::left_click@007c3bc0` with no key, into
+    /// the cleared group, and under shift; item 5683, `docs/CLIENT_INPUT.md`
+    /// §60.5): `held` with `id` and its squad put in as [`View::add`] does.
+    /// A member stays where it stands.
+    fn joined(&self, held: &[ObjId], id: ObjId, building: bool) -> Vec<ObjId> {
+        let of = |&m| (m, self.order_type(m, building));
+        let mut group: Vec<_> = held.iter().map(of).collect();
+        self.add(&mut group, id, building);
+        group.into_iter().map(|(m, _)| m).collect()
+    }
+
+    /// **A click's toggle** (`Console::left_click@007c3bc0` under ctrl;
+    /// item 5683, §60.5): a member goes with its whole squad, and an object
+    /// that is none goes in at the end with its own, whatever the types,
+    /// while the group is under [`SELECT_CAP`].
+    fn toggled(&self, held: &[ObjId], id: ObjId, building: bool) -> Vec<ObjId> {
+        let squad = if building { vec![id] } else { self.squad(id) };
+        let mut group = held.to_vec();
+        if held.contains(&id) {
+            group.retain(|m| !squad.contains(m));
+        } else {
+            let new = squad.into_iter().filter(|m| !held.contains(m));
+            group.extend(new.take(SELECT_CAP.saturating_sub(held.len())));
+        }
+        group
+    }
+
     /// **The box's one cull** (`7ce5f6`–`7ce9f0`, `docs/CLIENT_INPUT.md`
     /// §112.1): a unit the mode refuses goes with its whole squad.
     fn cull(&self, group: &mut Vec<(ObjId, i32)>, keys: Mods, prefs: u32) {
@@ -5431,7 +5458,16 @@ impl Input {
     /// one whose [`unit_score`] or [`building_score`] along the pixel's line
     /// of sight is least, in one world-unit comparison; failing one, of its
     /// objects that declare none, the object whose anchor is nearest the
-    /// pixel within [`PICK_RADIUS`] (ours, §62.3); or none, which clears it.
+    /// pixel within [`PICK_RADIUS`] (ours, §62.3); or none.
+    ///
+    /// What the pick does to the group (item 5683, §60.5), by the keys:
+    ///
+    /// - **None**: the group is cleared, and the object goes in with its
+    ///   squad.
+    /// - **Shift**: the object joins with its squad ([`View::joined`]) an
+    ///   empty group or one of its own kind and slot, and nothing leaves.
+    /// - **Ctrl**, shift or not: a toggle ([`View::toggled`]) in a group of
+    ///   its kind and slot. An empty group stays empty.
     fn press_select(&mut self, view: &View, x: i32, y: i32) {
         self.press_select_at(view, (x, y), (x, y));
     }
@@ -5462,23 +5498,28 @@ impl Input {
                 .min_by_key(|(d, id, _)| (*d, *id))
                 .map(|(_, id, b)| (id, b))
         });
-        // The click's `SelectGroup::clear` writes `good_ox` and `item_ox`
-        // −1 (§101, §103).
-        self.good = None;
-        self.item = None;
-        match hit {
-            Some((id, b)) => {
-                self.selection = vec![id];
-                self.building = b;
-                self.group_who = id.who;
-            }
-            None => {
-                self.selection.clear();
-                self.group_who = 0;
-            }
-        }
         self.picked = hit.filter(|&(_, b)| !b).map(|(id, _)| id);
         self.page = None;
+        let Mods { shift, ctrl, .. } = self.mods;
+        if !shift && !ctrl {
+            // `SelectGroup::clear`, then the add into the empty group: each
+            // writes `good_ox` and `item_ox` −1 (§101, §103).
+            let group = hit.map_or_else(Vec::new, |(id, b)| view.joined(&[], id, b));
+            return self.take(group, hit.is_some_and(|(_, b)| b));
+        }
+        // Under a key the group stands over nothing, over the other kind
+        // and over another slot's object.
+        let Some((id, b)) = hit else { return };
+        let held = self.selection.first().map(|m| (m.who, self.building));
+        if held.is_some_and(|h| h != (id.who, b)) {
+            return;
+        }
+        let group = match (ctrl, held) {
+            (true, None) => return,
+            (true, Some(_)) => view.toggled(&self.selection, id, b),
+            (false, _) => view.joined(&self.selection, id, b),
+        };
+        self.take(group, b);
     }
 
     /// **`Console::find_first_target@007c5870` and `find_second_target
@@ -19784,7 +19825,9 @@ pub(crate) mod tests {
                         terms[t] += usize::from(alone.map(|(id, _)| id) == want);
                     }
                     input.press_select(&v, x, y);
-                    let got = input.selection.first().copied();
+                    // The object picked: a unit's captain leads the group
+                    // the click makes of its squad (§60.5).
+                    let got = input.picked.or(input.selection.first().copied());
                     all += 1;
                     if got == want {
                         agreed += 1;
@@ -20602,6 +20645,231 @@ pub(crate) mod tests {
     /// leaves the original's group, members and order, each beside its
     /// table's rows. Before item 5501's build: 311 of 992 and 49 of 80.
     const BOX_MODS_AGREED: [(usize, usize); 2] = [(992, 992), (80, 80)];
+
+    /// **The original's left click under the keys** (item 5683,
+    /// `docs/CLIENT_INPUT.md` §60.5): `Console::left_click@007c3bc0(0, 0)`
+    /// run on run2393's packet from seat 4, 420 rows of seven groups held,
+    /// fifteen targets and four key states, then 26 with an ally's unit
+    /// held, or an item and a good.
+    const CLICK_KEYS_RUN2393: &str = include_str!("click_keys_run2393.tsv");
+
+    /// **`CLICK_KEYS_AGREED`** (item 5683, §60.5): of
+    /// [`CLICK_KEYS_RUN2393`]'s rows, those where ours' press leaves the
+    /// original's group (its `who` byte, members and order), item and
+    /// good: with no key, with one key, and with both, each beside its
+    /// rows. As found, before the keys were read and with no squad: 94, 18
+    /// and 0.
+    const CLICK_KEYS_AGREED: [(usize, usize); 3] = [(110, 110), (226, 226), (110, 110)];
+
+    /// The objects of run2393's packet the rows name: slot, object,
+    /// `TypeIndex` (an enemy's and an ally's Citizen and Tower are the
+    /// seat's types).
+    const CLICK_KEYS_CAST: [(u8, i16, i32); 16] = [
+        (4, 1, 0x32),
+        (4, 2, 0x32),
+        (4, 23, 0xab),
+        (4, 24, 0xab),
+        (4, 25, 0xab),
+        (4, 41, 0x109),
+        (4, 202, 0xd1),
+        (6, 4, 0x32),
+        (6, 5, 0x32),
+        (2, 1, 0x32),
+        (4, 2000, 0x19e),
+        (4, 2015, 0x1b7),
+        (4, 2027, 0x1ab),
+        (4, 2028, 0x1ab),
+        (6, 2013, 0x1b7),
+        (2, 2011, 0x1b7),
+    ];
+
+    /// **A stage of hand-placed objects for a click** (item 5683): each of
+    /// `cast` (slot, object, `TypeIndex`; a building from 2000 on) 600
+    /// world units from the next, a unit with the gunner's sphere and a
+    /// building with the tower's box, and a walk whose units carry the
+    /// types, `squad` one squad, its captain first. The pixel of each.
+    fn click_stage(
+        cast: &[(u8, i16, i32)],
+        squad: &[ObjId],
+    ) -> (
+        Input,
+        sim::Sim,
+        Scene,
+        std::collections::BTreeMap<ObjId, (i32, i32)>,
+    ) {
+        let mut sim = sim::Sim::new(sim::Tuning::RON, sim::World::new(8, 8), 8);
+        let mut scene = Scene::default();
+        let mut input = picking(true);
+        input.build_volumes = std::sync::Arc::new([(TOWER_PIECE, vec![TOWER])].into());
+        let mut keys = std::collections::BTreeMap::new();
+        let mut pixels = std::collections::BTreeMap::new();
+        let (c, terrain, empty) = (pick_camera(1.0), TerrainScene::default(), Scene::default());
+        let probe = view(&c, &empty, &terrain);
+        let building = cast
+            .iter()
+            .any(|&(_, o, _)| o >= 2000)
+            .then(|| city_building(0, 2000));
+        for (k, &(who, o, ti)) in cast.iter().enumerate() {
+            let (id, k) = (ObjId { who, o }, k as i32);
+            let at = Pos {
+                x: PICK_AT.x + 600 * (k % 12 - 6),
+                y: PICK_AT.y + 600 * (k / 12),
+            };
+            if o >= 2000 {
+                let mut b = building.expect("a building's record");
+                (b.id, b.owner, b.pos, b.z, b.seen) = (id, who, at, 0, true);
+                b.ty = Some((ti - rondata::load::BASE_BUILDTYPES) as usize);
+                scene.buildings.push(b);
+                keys.insert(id, BuildKey::Piece(TOWER_PIECE));
+                pixels.insert(id, probe.pixel(at.x, at.y, 180));
+            } else {
+                let mut u = gunner(who, o, at);
+                (u.type_index, u.seen) = (ti, true);
+                scene.units.push(u);
+                let i = sim.add_unit(sim::Unit::new(who, o, at, 100));
+                sim.units[i].type_index = ti;
+                let [x, y, z] = gunner_centre(at);
+                pixels.insert(id, probe.pixel(x, y, z));
+            }
+        }
+        input.buildings = keys;
+        let slots: Vec<usize> = squad
+            .iter()
+            .map(|id| sim.unit_by_o_open(id.who, id.o).expect("a figure"))
+            .collect();
+        for w in slots.windows(2) {
+            sim.units[w[0]].o_down = Some(w[1]);
+            sim.units[w[1]].o_up = Some(w[0]);
+        }
+        (input, sim, scene, pixels)
+    }
+
+    /// **A left click under shift joins the selection and under ctrl
+    /// toggles** (item 5683, §60.5): every row of [`CLICK_KEYS_RUN2393`],
+    /// the keys in [`Input::mods`] as the window writes them, the press on
+    /// the target's own pixel, or on ground no object stands on.
+    #[test]
+    fn a_left_click_under_shift_joins_and_under_ctrl_toggles() {
+        if lobby().is_err() {
+            println!("skipping: no lobby for a building's record");
+            return;
+        }
+        let squad = [23, 24, 25].map(|o| ObjId { who: 4, o });
+        let (stage, sim, scene, pixels) = click_stage(&CLICK_KEYS_CAST, &squad);
+        let (c, terrain) = (pick_camera(1.0), TerrainScene::default());
+        let v = View {
+            sim: Some(&sim),
+            ..view(&c, &scene, &terrain)
+        };
+        let nowhere = v.pixel(PICK_AT.x, PICK_AT.y - 6000, 0);
+        let group = |f: &str| -> (u8, Vec<ObjId>) {
+            let (who, os) = f.split_once(':').expect("a slot and its members");
+            let who = who.parse().expect("a slot");
+            let members = os.split(',').filter(|o| *o != "-").map(|o| ObjId {
+                who,
+                o: o.parse().expect("an object"),
+            });
+            (who, members.collect())
+        };
+        let pair = |f: &str| {
+            let (a, b) = f.split_once(',').expect("the item and the good");
+            [a, b].map(|n| n.parse::<usize>().ok())
+        };
+        let mut got = [(0, 0); 3];
+        let mut parted = Vec::new();
+        for l in CLICK_KEYS_RUN2393.lines().filter(|l| !l.starts_with('#')) {
+            let f: Vec<&str> = l.split('\t').collect();
+            let mut input = stage.clone();
+            input.player = 4;
+            (input.mods.shift, input.mods.ctrl) = (f[0].contains('s'), f[0].contains('c'));
+            (input.group_who, input.selection) = group(f[1]);
+            input.building = input.selection.first().is_some_and(|id| id.o >= 2000);
+            [input.item, input.good] = pair(f[3]);
+            // A target the seat does not see is one the walk never meets.
+            let at = match f[2] {
+                "-" => nowhere,
+                t if t.ends_with('!') => nowhere,
+                t => pixels[&group(t).1[0]],
+            };
+            pressed(&mut input, &v, at.0, at.1);
+            let (who, members) = group(f[4]);
+            let building = members.first().is_some_and(|id| id.o >= 2000);
+            let k = f[0].trim_matches('-').len();
+            got[k].1 += 1;
+            if (input.group_who, &input.selection, input.building) == (who, &members, building)
+                && [input.item, input.good] == pair(f[5])
+            {
+                got[k].0 += 1;
+            } else {
+                parted.push(format!(
+                    "{l}: ours {}:{:?}",
+                    input.group_who,
+                    input.selection.iter().map(|id| id.o).collect::<Vec<_>>()
+                ));
+            }
+        }
+        println!("CLICK KEYS {got:?}");
+        assert_eq!(
+            got,
+            CLICK_KEYS_AGREED,
+            "{} parted: {:#?}",
+            parted.len(),
+            &parted[..parted.len().min(40)]
+        );
+    }
+
+    /// **A click's bound** (item 5683, §60.5; `ak2.py` on run2393's
+    /// packet): 125 to 128 members held, 70 of them Citizens and the rest
+    /// Archers, and a click on the Catapult 41, on the Archers' captain 23
+    /// of a squad of three, and on the Citizen 1. Where the original puts
+    /// what it adds, under shift then under ctrl: `(held, target, places)`.
+    /// Nothing stands past 128, and a squad goes in as far as it fits.
+    #[test]
+    fn a_click_under_a_key_stops_at_128() {
+        type Row = (usize, i16, [&'static [(usize, i16)]; 2]);
+        const ROWS: [Row; 12] = [
+            (125, 41, [&[(125, 41)]; 2]),
+            (125, 23, [&[(125, 23), (126, 24), (127, 25)]; 2]),
+            (125, 1, [&[(70, 1)], &[(125, 1)]]),
+            (126, 41, [&[(126, 41)]; 2]),
+            (126, 23, [&[(126, 23), (127, 24)]; 2]),
+            (126, 1, [&[(70, 1)], &[(126, 1)]]),
+            (127, 41, [&[(127, 41)]; 2]),
+            (127, 23, [&[(127, 23)]; 2]),
+            (127, 1, [&[(70, 1)], &[(127, 1)]]),
+            (128, 41, [&[]; 2]),
+            (128, 23, [&[]; 2]),
+            (128, 1, [&[]; 2]),
+        ];
+        let id = |o| ObjId { who: 4, o };
+        let mut cast: Vec<(u8, i16, i32)> = CLICK_KEYS_CAST[..6].to_vec();
+        cast.extend((0..128).map(|k| (4, 300 + k, if k < 70 { 0x32 } else { 0xab })));
+        let (stage, sim, scene, pixels) = click_stage(&cast, &[23, 24, 25].map(id));
+        let (c, terrain) = (pick_camera(1.0), TerrainScene::default());
+        let v = View {
+            sim: Some(&sim),
+            ..view(&c, &scene, &terrain)
+        };
+        for (n, target, places) in ROWS {
+            for (ctrl, places) in [false, true].into_iter().zip(places) {
+                let mut input = stage.clone();
+                input.player = 4;
+                (input.mods.shift, input.mods.ctrl) = (!ctrl, ctrl);
+                let held: Vec<ObjId> = (0..n as i16).map(|k| id(300 + k)).collect();
+                input.take(held.clone(), false);
+                let at = pixels[&id(target)];
+                let after = pressed(&mut input, &v, at.0, at.1);
+                let new: Vec<(usize, i16)> = after
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, m)| !held.contains(m))
+                    .map(|(k, m)| (k, m.o))
+                    .collect();
+                assert_eq!(new, places, "{n} held, {target}, ctrl {ctrl}");
+                assert_eq!(after.len(), n + places.len(), "none leaves");
+            }
+        }
+    }
 
     /// **run1992's game** (`docs/RUNS.md` run1992): row 41's file of the
     /// eleventh battery, walked to the packet's frame.
@@ -27421,11 +27689,29 @@ a u88 0 0/2000 hidden 1130,475 000101580005d00700000000000002000000 000101580007
         assert_eq!((equal, rows), INPUT_TRANSPORT);
     }
 
+    /// **The orders a script's events mint, the attack's group a squad**
+    /// (item 5683, `docs/CLIENT_INPUT.md` §60.5): the attacked script sends
+    /// the Slinger `0/7` alone at `1/0` on [`script::ATTACK_FRAME`], from a
+    /// press that took the one figure. The original's click takes the
+    /// captain and its squad, so the press mints the three. The files the
+    /// original played (run1571 on) hold the script's order, and are held
+    /// to the script and no longer to the press.
+    fn squad_sent(orders: &[Order]) -> Vec<Order> {
+        let mut orders = orders.to_vec();
+        let sent = orders.iter_mut().find(|o| o.0 == script::ATTACK_FRAME);
+        let Some(Command::Group { who: 0, objects }) = sent.and_then(|o| o.2.first_mut()) else {
+            panic!("the attack's group");
+        };
+        assert_eq!(*objects, [script::SLINGER]);
+        *objects = vec![script::SLINGER, script::SLINGER + 1, script::SLINGER + 2];
+        orders
+    }
+
     /// **`INPUT_PICKED_FILE`** (item 4352): the picked script's events,
     /// through the HUD (its views carrying the walk, as the window's do)
     /// and the layer under the opening camera, mint [`script::picked`]
-    /// field for field, of 35.
-    const INPUT_PICKED_FILE: usize = 35;
+    /// field for field, of 35, but the attack's group ([`squad_sent`]).
+    const INPUT_PICKED_FILE: usize = 34;
 
     /// **The picked count**: stage 0 on each pick's frame — the citizen is
     /// slot 0's, alive and where its press lands, the pick button stands
@@ -27499,7 +27785,7 @@ a u88 0 0/2000 hidden 1130,475 000101580005d00700000000000002000000 000101580007
             (picked.len(), INPUT_PICKED_FILE),
             "{ours:?}"
         );
-        assert_eq!(ours, picked);
+        assert_eq!(ours, squad_sent(&picked));
         drop(r);
         let home = std::env::var_os("HOME").unwrap_or_default();
         let (Ok(auto_explored), Ok(file)) = (
@@ -27510,7 +27796,7 @@ a u88 0 0/2000 hidden 1130,475 000101580005d00700000000000002000000 000101580007
             return;
         };
         assert_eq!(file.len(), PICKED_RCX_BYTES);
-        let written = written(&ours).unwrap();
+        let written = written(&picked).unwrap();
         assert!(written == file, "the file from the picked orders");
         assert!(written != auto_explored, "not the auto-explored file");
     }
@@ -27610,8 +27896,9 @@ a u88 0 0/2000 hidden 1130,475 000101580005d00700000000000002000000 000101580007
 
     /// **`INPUT_ARMS_FILE`** (item 4361): the arms' events, through the HUD
     /// (its views carrying the walk) and the layer under the opening
-    /// camera, mint [`script::picked_arms`] field for field, of 40.
-    const INPUT_ARMS_FILE: usize = 40;
+    /// camera, mint [`script::picked_arms`] field for field, of 40, but the
+    /// attack's group ([`squad_sent`]).
+    const INPUT_ARMS_FILE: usize = 39;
 
     /// **The arms' count**: stage 0 on each arm's frame — the citizen is
     /// slot 0's and where its press lands, the pick button stands where the
@@ -27699,7 +27986,7 @@ a u88 0 0/2000 hidden 1130,475 000101580005d00700000000000002000000 000101580007
             "{:?}",
             &ours[ours.len().saturating_sub(5)..]
         );
-        assert_eq!(ours, arms);
+        assert_eq!(ours, squad_sent(&arms));
         drop(r);
         let home = std::env::var_os("HOME").unwrap_or_default();
         let (Ok(picked), Ok(file)) = (
@@ -27710,7 +27997,7 @@ a u88 0 0/2000 hidden 1130,475 000101580005d00700000000000002000000 000101580007
             return;
         };
         assert_eq!(file.len(), ARMS_RCX_BYTES);
-        let written = written(&ours).unwrap();
+        let written = written(&arms).unwrap();
         assert!(written == file, "the file from the arms' orders");
         assert!(written != picked, "not the picked file");
     }
@@ -27745,8 +28032,9 @@ a u88 0 0/2000 hidden 1130,475 000101580005d00700000000000002000000 000101580007
 
     /// **`INPUT_TRANSPORT_FILE`** (item 4375): the transport file's events,
     /// through the HUD and the layer (`mint_with_sim`), mint
-    /// [`script::picked_transport`] field for field, of 41.
-    const INPUT_TRANSPORT_FILE: usize = 41;
+    /// [`script::picked_transport`] field for field, of 41, but the
+    /// attack's group ([`squad_sent`]).
+    const INPUT_TRANSPORT_FILE: usize = 40;
 
     /// **The transport file's count**: stage 0 on [`script::TRANSPORT_FRAME`]
     /// — the citizen is slot 0's and where the press lands, the standard
@@ -27820,7 +28108,7 @@ a u88 0 0/2000 hidden 1130,475 000101580005d00700000000000002000000 000101580007
             "{:?}",
             &ours[ours.len().saturating_sub(3)..]
         );
-        assert_eq!(ours, orders);
+        assert_eq!(ours, squad_sent(&orders));
         drop(r);
         let home = std::env::var_os("HOME").unwrap_or_default();
         let (Ok(arms), Ok(file)) = (
@@ -27831,7 +28119,7 @@ a u88 0 0/2000 hidden 1130,475 000101580005d00700000000000002000000 000101580007
             return;
         };
         assert_eq!(file.len(), TRANSPORT_RCX_BYTES);
-        let written = written(&ours).unwrap();
+        let written = written(&orders).unwrap();
         assert!(written == file, "the file from the transport orders");
         assert!(written != arms, "not the arms' file");
     }
@@ -27870,8 +28158,9 @@ a u88 0 0/2000 hidden 1130,475 000101580005d00700000000000002000000 000101580007
     /// **`INPUT_REPAIR_FILE`** (item 4383): the repair file's events,
     /// through the HUD and the layer (`mint_with_sim_beside`), mint
     /// [`script::picked_repair`]'s slot-0 orders field for field, of 42;
-    /// the computer's attack is the script's, injected on its frame.
-    const INPUT_REPAIR_FILE: usize = 42;
+    /// the computer's attack is the script's, injected on its frame. All
+    /// but slot 0's attack's group ([`squad_sent`]).
+    const INPUT_REPAIR_FILE: usize = 41;
 
     /// **The repair file's count**: stage 0 on [`script::REPAIR_FRAME`] —
     /// the citizen is slot 0's and where the press lands, REPAIR stands
@@ -27955,7 +28244,7 @@ a u88 0 0/2000 hidden 1130,475 000101580005d00700000000000002000000 000101580007
             "{:?}",
             &ours[ours.len().saturating_sub(3)..]
         );
-        assert_eq!(ours, orders);
+        assert_eq!(ours, squad_sent(&orders));
         drop(r);
         let home = std::env::var_os("HOME").unwrap_or_default();
         let (Ok(transport), Ok(file)) = (
@@ -27966,7 +28255,7 @@ a u88 0 0/2000 hidden 1130,475 000101580005d00700000000000002000000 000101580007
             return;
         };
         assert_eq!(file.len(), REPAIR_RCX_BYTES);
-        let written = written(&ours).unwrap();
+        let written = written(&orders).unwrap();
         assert!(written == file, "the file from the repair orders");
         assert!(written != transport, "not the transport file");
     }
