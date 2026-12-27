@@ -126,7 +126,7 @@ class TheWaiter(Case):
 
     def test_no_wait_is_unbounded_and_a_bad_line_is_refused(self):
         me = os.getpid()
-        for args, word in ((('--pid', me, '--ceiling', 14401), '14400'), (('--pid', me, '--ceiling', 0), 'ceiling'),
+        for args, word in ((('--pid', me, '--ceiling', 9001), '9000'), (('--pid', me, '--ceiling', 0), 'ceiling'),
                            (('--pid', me, '--ceiling', 'never'), 'ceiling'), (('--pid', me, '--ceiling'), 'ceiling'),
                            (('--pid',), 'no pid'), (('--pid', 'gate'), 'gate'), (('--pid', 0), '0'),
                            ((), 'usage'), (('--line', self.d / 'x'), 'usage'),

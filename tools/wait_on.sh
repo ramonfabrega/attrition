@@ -15,13 +15,12 @@
 # A pass's acts: `--pid $(cat <pass dir>/acts.pid)`, which `pass_acts.sh`
 # writes while it runs, or `--line <pass dir>/acts.log '^== done'`.
 #
-# The ceiling is 7200 s, and 14400 at most: a larger one is refused. The file
-# need not exist yet. A pid must be this user's own; a pid the system has
-# given to another process since is waited on until the ceiling.
-#
-# Under a driver row, a wait past 10800 s with nothing beneath it is what
-# `tools/driver_watch.py` takes for one that cannot end, and it replaces the
-# row: a ceiling over that is for a wait in a lane.
+# The ceiling is 7200 s, and 9000 at most: a larger one is refused, because
+# under a driver row a wait past 10800 s with nothing beneath it is what
+# `tools/driver_watch.py` takes for a dead one and replaces the row for
+# (DECISIONS 216 §12), and no wait this tool makes may reach that. The file
+# of `--line` need not exist yet. A pid must be this user's own; a pid the
+# system has given to another process since is waited on until the ceiling.
 #
 # In the foreground the Bash tool stops a call at 600 s: give `--ceiling 590`
 # with `timeout: 600000`, and call again on exit 3.
@@ -30,7 +29,7 @@
 # Exit status: 0 — `gone: …` (or `… was not alive`) or `matched: <the line>`;
 # 3 — `still there after <n> s: …`, the ceiling; 2 — a line it does not take.
 set -u
-most=14400
+most=9000
 ceiling=7200
 say_s=${WAIT_ON_SAY_S:-300}
 
