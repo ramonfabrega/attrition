@@ -619,8 +619,8 @@ pub(crate) const FORTY_SECOND_ARMS: [Arms; 8] = [
         (
             "attack_ground",
             &[
-                ("the ground arm", 22),
-                ("nobody ordered", 7),
+                ("the ground arm", 21),
+                ("nobody ordered", 8),
                 ("the air arm", 1),
             ],
         ),
@@ -671,27 +671,27 @@ pub(crate) const FORTY_SECOND_ARMS: [Arms; 8] = [
         (
             "patrol at the end",
             &[
-                ("given at once", 7),
+                ("given at once", 9),
                 ("queued behind", 4),
-                ("nobody ordered", 8),
+                ("nobody ordered", 6),
             ],
         ),
         (
             "attack_ground at the end",
             &[
-                ("queued behind", 19),
-                ("given at once", 4),
-                ("nobody ordered", 7),
+                ("queued behind", 20),
+                ("given at once", 2),
+                ("nobody ordered", 8),
             ],
         ),
         ("trade at the end", &[("queued behind", 5)]),
         (
             "form at the end",
-            &[("queued behind", 24), ("nobody ordered", 7)],
+            &[("queued behind", 23), ("nobody ordered", 8)],
         ),
         (
             "follow at the end",
-            &[("queued behind", 19), ("nobody ordered", 6)],
+            &[("queued behind", 18), ("nobody ordered", 7)],
         ),
         (
             "guard at the end",
@@ -722,7 +722,8 @@ pub(crate) const FORTY_SECOND_MLRS: [&[i32]; 8] = [
 /// 2048's and 2049's, whose groups were read off a walk that lost the copies
 /// and hold nobody ours has left; item 5664: rows 2052's and 2053's, the same
 /// off a walk that kept its purse; item 5574: rows 2054's and 2055's, off a
-/// walk that gave a second patrol.
+/// walk that gave a second patrol; item 5673: row 2055's again, off a walk
+/// that kept a strafe.
 #[cfg(test)]
 const FORTY_SECOND_SKIPS: [&[(&str, usize)]; 8] = [
     // row 2048
@@ -763,21 +764,21 @@ const FORTY_SECOND_SKIPS: [&[(&str, usize)]; 8] = [
     ], // row 2054
     &[
         ("patrol", 2),
-        ("form", 2),
-        ("halt", 2),
-        ("attack_ground", 2),
+        ("form", 3),
+        ("halt", 3),
+        ("attack_ground", 3),
         ("stop_spell", 1),
         ("speed_up", 33),
         ("speed_down", 33),
         ("speed_set", 66),
         ("spline", 33),
         ("cheat_view_all", 66),
-        ("attack at the end", 2),
+        ("attack at the end", 3),
         ("patrol at the end", 2),
-        ("attack_ground at the end", 2),
-        ("form at the end", 2),
+        ("attack_ground at the end", 3),
+        ("form at the end", 3),
         ("follow at the end", 3),
-        ("guard at the end", 4),
+        ("guard at the end", 5),
     ], // row 2055
 ];
 
@@ -2357,21 +2358,24 @@ pub(crate) const FORTY_SECOND_SCORES: [Option<super::held_out::FirstScore>; 8] =
         },
         // Item 5574: `units` 9,703 -> 15,291, the first parting `guys` and `units`, and
         // `goods` whole: the same two (run2990).
+        // Item 5673: 15,291 -> 22,688, the first parting `groups` and `units`, and `goods`
+        // to 23,804: an attack points a strafing plane, and the leash drops it (run2992).
         moved: Some(super::held_out::Score {
             states: 24001,
             agreed: [
-                15291, 15338, 24001, 15797, 15528, 15460, 15291, 15460, 15475, 24001, 24001, 15399,
+                22688, 22700, 24001, 22720, 22694, 22688, 22689, 22701, 22784, 24001, 23804, 22694,
             ],
             first: &[
-                ("units", (15291, Some(1345042479), 746237538)),
-                ("builds", (15338, Some(1590940737), 2915489282)),
-                ("ammo", (15454, Some(4020146637), 128421824)),
-                ("deaths", (15464, Some(1929365370), 1924974457)),
-                ("groups", (15460, Some(3403230810), 3621006944)),
-                ("guys", (15291, Some(1296642265), 2330342005)),
-                ("leaders", (15460, Some(1728360409), 2494541701)),
-                ("cities", (15460, Some(425901482), 3894853078)),
-                ("world", (15310, Some(3158199692), 2548518284)),
+                ("units", (22688, Some(1655526133), 12004558)),
+                ("builds", (22689, Some(4040233867), 3580695434)),
+                ("ammo", (22689, Some(3571208489), 192759398)),
+                ("deaths", (22694, Some(3025387530), 2976759817)),
+                ("groups", (22688, Some(514441812), 328516041)),
+                ("guys", (22689, Some(929767556), 1305158359)),
+                ("leaders", (22701, Some(3608293055), 4039781842)),
+                ("cities", (22725, Some(4127247017), 1990249156)),
+                ("goods", (23461, Some(345883459), 1084932860)),
+                ("world", (22694, Some(1344191403), 3870800739)),
             ],
             over: None,
         }),
