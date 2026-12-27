@@ -424,6 +424,7 @@ fn the_emulated_original_agrees_on_every_row() {
                     self.rec(32, &Self::tok(Self::u(h)), &[]);
                     self.rec(9, &Self::tok(34), &[]);
                     let w30 = rd16(&self.p[self.tw()], 0x30);
+                    // port: SimAttack::strafe_retarget: +0xc +0x8 +0x10 +0x3c
                     wr32(&mut self.p[36], 0xc, wwho);
                     wr32(&mut self.p[36], 8, whom);
                     wr16(&mut self.p[36], 0x10, w30);
