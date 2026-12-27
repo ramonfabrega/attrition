@@ -21251,6 +21251,29 @@ the gates are `FORTY_THIRD_GATES`, read off each file played back.
 - The files enter no new handler: the count stays 63 of 83 (§214).
 - The Despot's plunder and a building handed over a tier behind are the reserve, and were not walked.
 
+### 269.6 The takes, as found
+
+*2026-12-27, the driver: run2995 to run3002, `docs/RUNS.md`, each scored on every state by `held_forty_third::`, on a tree with none of the four
+rules built.*
+
+**None of the eight is whole; 10 lines of 96 are**, `walls` on each row, `items` on 2057 and 2062.
+
+| row | declared | first parting | on | the original's last frame | ours' |
+|---|---|---|---|---|---|
+| 2056 | 23,041 | 23,041 | `units`, `guys`, `leaders` | not over at 24,000 | not over |
+| 2057 | 23,041 | 23,041 | the same | not over | not over |
+| 2058 | 4,443 | 4,443 | `units`, `builds`, `groups`, `guys`, `leaders`, `world` | not over | not over |
+| 2059 | 4,443 | **3,218** | `units` alone; the five others of 2058 on 4,443 | 14,399 | 8,825 |
+| 2060 | 7,553 | 7,553 | `units`, `groups`, `guys` | not over | not over |
+| 2061 | 5,153 | 5,153 | `units`, `guys`, `world` | 10,415 | not over |
+| 2062 | 12,187 | **10,987** | `leaders` alone; `units`, `builds` and four more on 11,027 | not over | not over |
+| 2063 | 12,200 | **11,000** | the same; the others on 11,040 | not over | not over |
+
+- **Five rows part on the state declared.** The maps at seeds 12340 and 12350 are ours' to the byte for 23,041 states.
+- **Three part sooner, on nothing declared.** Row 2059's `units` parts 1,225 states before its term. Rows 2062 and 2063 part on `leaders` two states after
+  the press of the Disband, and on the Farm's `build` 40 states on, as §269.3 allowed: their term is not reached.
+- **Both games the original closes are off its tick in ours**, 2059 and 2061 (`GAME_END` 177 of 179).
+
 ## 270. A Dutch merchant that finds a building walks to its city: row 2054 of the forty-second is whole (item 5672)
 
 **Row 2054 goes 14,873 → whole**: twelve lines of twelve on all 24,001 states (run2978).
