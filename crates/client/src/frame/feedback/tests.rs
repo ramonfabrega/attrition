@@ -199,26 +199,35 @@ fn the_line_stands_under_a_pause_and_a_modal_window() {
     };
     d.tick(0);
     assert!(!drawn(&d.app), "nothing said");
+    let mut ms = 0;
+    let mut wait = |d: &mut crate::driven::Driver, ticks: u64| {
+        ms += ticks * 66;
+        d.tick(ms);
+    };
     for modal in [false, true] {
         d.app.input.paused = !modal;
         if modal {
-            d.app.diplomacy.open();
+            // The menu: the diplomacy screens are the two a game plays on
+            // under (`App::window_stops`).
+            d.app.input.menu = true;
         }
-        d.tick(66);
+        wait(&mut d, 1);
         let (tick, frame) = (d.app.world.graphic_tick, d.app.world.runner.frame());
         d.app.input.feedback.say(&Said::Goes(Underfoot::Tree), tick);
         assert!(drawn(&d.app), "said");
-        d.tick(225 * 66);
+        wait(&mut d, 225);
         assert_eq!(d.app.world.graphic_tick, tick + 225);
         assert!(drawn(&d.app), "its last tick, modal {modal}");
-        d.tick(66);
+        wait(&mut d, 1);
         assert!(!drawn(&d.app), "a tick past it, modal {modal}");
         assert_eq!(d.app.world.runner.frame(), frame, "the sim stood");
     }
 }
 
 /// **What empties it** (cells C1, C3, C4, R1 and R4): a click of either
-/// button, a page's button, a hot key's group; a pointer's move does not.
+/// button, an option, a group taken; a pointer's move does not, nor a right
+/// click with nothing selected, which never reaches `Console::right_click`
+/// (`on_right_up@007cd3c0`, `dragging` 2).
 #[test]
 fn a_click_and_an_option_empty_the_line() {
     use crate::input::Event;
@@ -236,7 +245,14 @@ fn a_click_and_an_option_empty_the_line() {
         }
     };
     each("a move", false, &|d| d.move_to(700, 500));
-    each("a right click, nothing selected", true, &|d| {
+    each("a right click, nothing selected", false, &|d| {
+        d.app.input.selection.clear();
+        d.click(Right, 700, 500)
+    });
+    each("a right click", true, &|d| {
+        let sim = d.app.world.runner.sim();
+        let u = sim.units.iter().find(|u| u.owner == 0).expect("a unit");
+        d.app.input.selection = vec![sim::observe::ObjId { who: 0, o: u.index }];
         d.click(Right, 700, 500)
     });
     each("a left click", true, &|d| d.click(Left, 700, 500));
