@@ -21725,6 +21725,25 @@ pub(crate) mod tests {
         window_agrees(forty_second, 7, "run2990/map-6", 10299, 10551);
     }
 
+    /// **Row 2055's plane is pointed at a building and leashed** (item 5673,
+    /// `docs/RECGAME.md` §271): on 15,291 slot 0's `0/67`, a strafe on `4/33`
+    /// over an air patrol, is sent at `4/2023` past the leash and holds the
+    /// patrol alone. Every line of run2992's ranges, 15,289 to 15,541.
+    #[test]
+    fn row_2055_s_strafe_is_leashed_on_run2992_s_ranges() {
+        let forty_second = &super::super::held_forty_second::FORTY_SECOND;
+        window_agrees(forty_second, 7, "run2992/map-6", 15289, 15541);
+    }
+
+    /// **Row 2055's Dutch merchant walks to its city past a building** (items
+    /// 5672 and 5673): on 22,688 who 1's `1/100` (type 62) takes the walk
+    /// to (22920, 60600). Every line of run2994's ranges, 22,686 to 22,938.
+    #[test]
+    fn row_2055_s_merchant_walks_to_its_city_on_run2994_s_ranges() {
+        let forty_second = &super::super::held_forty_second::FORTY_SECOND;
+        window_agrees(forty_second, 7, "run2994/map-6", 22686, 22938);
+    }
+
     /// **Row 2051's Caravan does the same** (item 5663): slot 0's `0/16` on
     /// 11,174. Every line of run2980's ranges, 11,172 to 11,424.
     #[test]

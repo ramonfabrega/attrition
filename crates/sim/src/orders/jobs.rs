@@ -1078,8 +1078,8 @@ impl Sim {
             .map_or(Worker::None, |t| self.tables.unit_types[t].worker)
     }
 
-    /// `BuildData::gather_max` against the chain: room for one more.
-    pub(super) fn gather_room(&self, b: usize) -> bool {
+    /// `BuildData::num_gatherers(0, 0)` below `gather_max`: room for one more.
+    pub(crate) fn gather_room(&self, b: usize) -> bool {
         self.buildings[b]
             .gather_max
             .is_none_or(|max| self.num_gatherers(b, false, false) < max)

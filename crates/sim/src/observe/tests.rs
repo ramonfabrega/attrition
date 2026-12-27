@@ -405,3 +405,79 @@ fn the_door_carries_the_road_mesh() {
     );
     assert!(r.roads.iter().all(|t| t.refs > 0 && t.footprint == 0));
 }
+
+/// **A camp's room is its gatherers at work** (item 5677,
+/// `docs/CLIENT_INPUT.md` §159; `BuildData::num_gatherers@00630450`): run on
+/// run1164's packet, a Woodcutter's Camp of 3 with 3 on its chain is full,
+/// and has room with one of them, or all three, off the map. An Oil
+/// Platform's are the Citizens inside it, and it is full by them (run883b's
+/// 2021, 1 of 1). The scene's count, which the press on the building asks,
+/// is the same. Red with the chain's length for the count.
+#[test]
+fn a_camp_s_room_counts_gatherers_at_work() {
+    use crate::cities::build::{BuildType, Ident, flags};
+    use crate::orders::{QueuePos, Worker};
+    let mut sim = Sim::new(
+        crate::core::tuning::Tuning::RON,
+        crate::world::World::new(16, 16),
+        2,
+    );
+    let citizen = sim.add_unit_type(crate::UnitType {
+        hits: 10,
+        worker: Worker::Citizen,
+        ..crate::UnitType::default()
+    });
+    let site = |sim: &mut Sim, ident, at, max| {
+        let ty = sim.add_build_type(BuildType {
+            ident,
+            flags: flags::GATHERER,
+            x_size: 4,
+            y_size: 4,
+            ..BuildType::default()
+        });
+        let b = sim.add_building(0, at, 0);
+        let bd = &mut sim.buildings[b];
+        (bd.ty, bd.alive, bd.active, bd.gather_max) = (Some(ty), true, true, Some(max));
+        b
+    };
+    let wood = Pos::new(0x800, 0x800);
+    let camp = site(&mut sim, Ident::Woodcutter, wood, 3);
+    let sea = Pos::new(0x1800, 0x1800);
+    let platform = site(&mut sim, Ident::OilPlatform, sea, 1);
+    let hands: Vec<usize> = (0..4)
+        .map(|i| {
+            let mut u = crate::Unit::new(0, i, wood, 10);
+            u.ty = Some(citizen);
+            sim.add_unit(u)
+        })
+        .collect();
+    for &u in &hands[..3] {
+        sim.add_gather_order(u, camp, QueuePos::New, false);
+    }
+    let asked = |sim: &Sim, b: usize, at, on| {
+        let id = ObjId {
+            who: 0,
+            o: sim.buildings[b].index,
+        };
+        let scene = sim.observe(None);
+        let shown = scene.buildings.iter().find(|s| s.id == id).unwrap().gather;
+        let (found, room) = sim
+            .gatherers_camp(0, at, on, true)
+            .expect("the camp is found");
+        assert_eq!(found, id);
+        (shown.unwrap().0, room)
+    };
+    let mut got = Vec::new();
+    for away in 0..=3 {
+        for (i, &u) in hands[..3].iter().enumerate() {
+            sim.units[u].on_map = i >= away;
+        }
+        assert_eq!(sim.gather_chain(camp).len(), 3, "the chain is whole");
+        got.push(asked(&sim, camp, wood, Underfoot::Tree));
+    }
+    assert_eq!(got, [(3, false), (2, true), (1, true), (0, true)]);
+    assert_eq!(asked(&sim, platform, sea, Underfoot::Oil), (0, true));
+    sim.units[hands[3]].on_map = false;
+    sim.buildings[platform].garrison.push(hands[3]);
+    assert_eq!(asked(&sim, platform, sea, Underfoot::Oil), (1, false));
+}

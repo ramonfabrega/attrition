@@ -3083,7 +3083,7 @@ mod tests {
         assert_eq!(said, "DEFEAT");
         let mut p = Painter::new((1920, 1080));
         let prefs = rondata::prefs::DEFAULT_PREFS;
-        crate::endwin::paint(&mut p, &sim, 1, (1920, 1080), None, prefs);
+        crate::endwin::paint(&mut p, &sim, 1, (1920, 1080), None, prefs, None);
         assert!(p.col.contains(&colour), "drawn in its colour");
         sim.victory(0, 1, false);
         assert_eq!(endgame_headline(&sim, 0).map(|h| h.0), Some("VICTORY"));

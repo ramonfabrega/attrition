@@ -269,7 +269,7 @@ The predicates, in the dispatch's order:
    ally.
 
 **Ours.** The client mints these arms from the scene (`input::View::target`, `Input::on_object`). `BuildingScene::gather`
-carries the gather test's inputs: the length of the building's `gather_down` chain, and `gather_max`. The look takes
+carries the gather test's inputs: ~~the length of the building's `gather_down` chain~~ `num_gatherers(0, 0)` (§159), and `gather_max`. The look takes
 the nearest anchor within 24 px. It looks for another slot's unit, then the slot's own building, then another slot's
 building. Another slot's building draws the attack, as the dispatch's attack search does, with units and buildings in
 its mask.
@@ -5587,8 +5587,8 @@ Each expected number is the site's `push imm8`, read off the executable at test 
 (8, 10).
 
 **Ours, not the original's**: the building's own TypeIndex (`0x19e + ty`) stands for `is`'s lineage; the nearest
-camp's tie ~~goes to the lower object, where `find_building`'s `<=` keeps the last found~~ is `find_building`'s own since §155; `num_gatherers` is the
-scene's gather chain (§6's `room`); ~~the oil well on the point's tile stands for `find_building_at`'s footprint walk~~
+camp's tie ~~goes to the lower object, where `find_building`'s `<=` keeps the last found~~ is `find_building`'s own since §155; ~~`num_gatherers` is the
+scene's gather chain (§6's `room`)~~ (its own count since §159); ~~the oil well on the point's tile stands for `find_building_at`'s footprint walk~~
 (the footprint since §155), and its any-building-within-1 fallback is not read; `type_avail(OIL)` is the walk's `holdings.available` (~~false in
 a scene built by hand, so the oil arm is not counted~~: `LeaderScene::available` since §48); `CIVILIANSPELL` is not read.
 
@@ -16031,7 +16031,7 @@ under the pointer, the ground is asked: the tile's forest, else its mountain, el
   found (cells off 1, 2) and one 1,980 off is not (−2, 2). 14 of 14 cells past `0x600` units say so, and it is what
   `docs/PRODUCTION.md`, "The gather point", has of the same function.
 - **Oil**: a finished Oil Well whose footprint covers the pointer's tile (`find_building_at@0065ab40`), no radius, else an Oil
-  Platform. **The Platform is read, not run.**
+  Platform. ~~The Platform is read, not run.~~ Run, §159.1.
 
 ### 155.2 Ours
 
@@ -16060,7 +16060,7 @@ of 15, one case turned (`0x700` units off on one axis is in reach) and one added
 - A selected Citizen's `CIVILIANSPELL` half of `COUNT_CAN_GATHER` is still not read (§44).
 - **The pointer's fallback to any building within a tile** (§44, parked 5668a) is next to nothing: run on the 49 tiles round each of
   three wells, the pointer and the press answer on the well's own 16 and nowhere else (the pass of 2026-12-25, evening, reader E's
-  E3, `pass-1240/reader-e/wellring.py`). An Oil Platform's outer tiles are not run.
+  E3, `pass-1240/reader-e/wellring.py`). ~~An Oil Platform's outer tiles are not run.~~ Run and built, §159.1.
 - **Not played**: no capture presses a tree.
 
 ## 156. The keys under a diplomacy screen, the game menu and a declaration's question (item 5669)
@@ -16181,7 +16181,7 @@ weapon's range; the twenty that part are the plane's aboard and are named there.
 - **A plane aboard shows −1 here** where the original shows `0xa`, `0x1b` and `0x1e` (parked 5675a). A plane in the air was not run.
 - **A Commando alone** shows `0xc` or `0x1b` at war and **a Spy alone** `0x3b` (run with the type poked, reader D's F22 table); ours −1.
 - A melee captain's refusal of a target on a forest is `valid_target_const`'s own, held by its sweep; no cursor row was run on one.
-- A one-way alliance and the keys were not run of units.
+- A one-way alliance was not run of units. ~~The keys.~~ Run, §159.1.
 
 ## 158. A trainer's options stand in a window of their own, and its trains on the original's grid (item 5676)
 
@@ -16239,12 +16239,56 @@ button in either. Ours: `slots::selected`, the columns off the rules' `GRID_X` a
   are one reading.
 - One nation was run (4, `LeaderData::tribe`), and no building with a research under way or neutralized.
 
-## 159. Reserved for the next item on the client track
+## 159. A camp's room is its gatherers at work, and alt alone shows the main cursor (item 5677)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+*Item 5677, 2026-12-27. Two rows of the ledger's A-24, the pass's reader E's E1 and E2 (`pass-1240/reader-e/room.py`, `preview.py`),
+and this item's runs of `Console::execute_at_cursor@007c6630` on run1164's, run823's and run883b's packets
+(`~/Library/Caches/attrition/item-5677/`; the enemy's tables `~/ron-data/right-press/run1164-seat1-cursor-units-keys-{a,sa,s,c}.tsv`).*
+
+### 159.1 The rule
+
+**Room is `BuildData::num_gatherers@00630450`(0, 0) below `gather_max`**: a member of the chain counts while it is on the map and its
+action is a gather at this building, and a Platform's Citizens count while they are inside it.
+
+| the camp | counted | the press | the pointer |
+|---|---|---|---|
+| a Woodcutter's Camp of 3, three on its chain and at work | 3 | nothing, FULL | `0x2d` |
+| the same, one of them off the map (poked) | 2 | `gather` | `0x13` |
+| the same, all three (poked) | 0 | `gather` | not run |
+| **an Oil Platform of 1, its Citizen inside** (run883b's 1/2021, run823's 1/2036) | 1 | nothing, FULL | `0x2f` |
+| **the same, nobody inside** (run883b's 1/2024) | 0 | `gather` | `0x16` |
+
+**A Platform's outer tiles** (three Platforms, the 49 tiles round each, room poked): the press gathers on all 16 of its footprint, and the
+pointer shows `0x16` on the nine within a tile of its anchor and **`0x2f`, room or not, on the other seven**. The press asks
+`find_building_at` of the footprint; the pointer asks §44's any-building search, a tile's distance from the anchor.
+
+**The keys, for a unit selection** (`:372` to `:373`, ahead of every arm):
+
+| under the pointer | none, shift, or shift with alt | alt | ctrl |
+|---|---|---|---|
+| a tree with room, full; a mountain; oil | its own (§44) | −1 | −1 |
+| an enemy at war, seen; unseen and named by the reveal (infantry, a Citizen) | `0xe`; `0x1b` | −1 | −1 |
+
+With `prefs & 0x400` set alt is not read, and the tree's `0x13` stands (run). The press under alt still gathers (§155's `K1`). A building
+selection's cursor turns on no key (§151.1).
+
+### 159.2 What was built
+
+`Sim::gatherers_camp` and the scene's `BuildingScene::gather`, which the press on the building asks (§6), count by
+`Sim::num_gatherers(b, false, false)`, the simulation's own; under the pointer a Platform is found within a tile of its anchor.
+`cursor::chosen` asks alt beside ctrl. All of it reads; no state moves.
+
+**The counts.** `INPUT_CURSOR_RESOURCE` is 20 cases under three states of the keys, none, alt, and shift with alt: **(35, 60) as found,
+(60, 60) now**. Through the window (`driven::press::resource`), the run's package byte for byte: 63 of 67 cells as found, 67 now; its
+gatherers hold a gather order each, where item 5668's stage linked them alone and no cell could tell the two counts apart.
+`observe::tests::a_camp_s_room_counts_gatherers_at_work` holds the two askers to one number.
+
+### 159.3 What is not established
+
+- **The off-map member was poked** (`inside_up`), on both sides; no order was run that puts one there.
+- The pointer with all three off the map faulted in the rig past its count (0).
+- `Console::on_mouse_move@007cef20` shows −1 on every move with `prefs & 0x400` set and no alt held (§42, read); ours does not ask.
+- The red "is FULL" line and its sound are still not drawn (parked 5625a).
 
 ## 160. Reserved for the next item on the client track
 
@@ -16253,12 +16297,56 @@ lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
 own words and edits nothing here; the item's worker renames the heading
 and writes the section in the stub's place.
 
-## 161. Reserved for the next item on the client track
+## 161. Why the game ended: the end window's line (item 5679, `docs/CLIENT_FIDELITY.md` F43)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+Under its title the original's end window says why the game ended. Ours drew a headline, the clock and the buttons.
+
+### 161.1 The rule
+
+**Established by a run** (`pass-1240/runner-6/end_reason.py`, 109 rows on each of run1164, run2883 and run2906, the endings
+poked on their leaders), and the walks' order by the listing.
+
+- `EndGameWin::exec@0083bcc0` sets six fields as the window opens, and the window holds them until `exec` runs again:
+  `mode` (2 with the armageddon reached, else 1 with the console's leader fallen, else 0), `victory_type`, `defeat_type`,
+  `instant_victory`, `instant_defeat` and `team_game`.
+- **A loser's**: its own `defeat_type` and `0x200`. Each won slot, 0 to 7, then writes `victory_type` and `team_game`, so
+  the last won slot's stand; any one's `0x100` raises `instant_victory`. With nobody won, `team_game` is 0.
+- **A winner's**: its own `victory_type` and `0x100`, and a walk over the fallen, slots 0 to 7, from `defeat_type` -1. A
+  resigned or dropped leader (6, 7) counts only while the type is -1, and any later one that is neither replaces it. A
+  second one after a type that is neither makes the type 0 and ends the walk. Each one counted raises `instant_defeat` by
+  its `0x200`, the one the walk ends on too.
+- `team_game` is `semaphore[0] & 0x80` or `num_team_members(slot, 0) > 1`: the winner's slot in both modes.
+- `EndGameWin::get_type_string@0083a420` turns the fields into an entry of `loc_str_array`, which is the STRING of that
+  index, from 0, in `Data/translated_strings.xml`: 1116 to 1186. It reads `num_players` (one rival, or more), `num_teams`
+  (under 3, "the other team"; else "another team") and `team_style` 3 besides. The table is `endwin::reason::Reason::entry`.
+- `EndGameWin::on_redraw@0083b160` draws it in `message_victory`'s or `message_defeat`'s rectangle, x 4 to 178 and y 32 to
+  95 of the window, in `FontFamily::get(0xe, 1)`, white over a black shade: wrapped at 174, each line centred, the block
+  moved down by half of what it leaves of the height. In mode 2 it draws the title alone.
+
+### 161.2 What is built
+
+- `crates/client/src/endwin/reason.rs`: `Reason::of` (the fields), `Reason::entry` (the table), `words` (the install's
+  sentences, read at run time; none enters the repo) and `paint`, in `georgiab.ttf` at 14, the caption's face.
+- `App::end_opened` takes the fields at both of the window's openings; `App::end_line` is the line while it is up.
+- `num_players` is the game's seats and `num_teams` the lobby teams 0 to 3 with a seat on them.
+
+### 161.3 The tests
+
+- `endwin::reason::tests::the_end_window_says_why`: 108 of the run's 109 rows, each by the leaders' own fields or by the
+  six fields as the run poked them. Red first, 107 parting (the 108th is the run's `EMPTY`). The row left out is Conquer
+  the World's loss, 1133, a mode v1 cuts.
+- `an_ally_s_win_reads_the_team_s_column`: run2906's case, the team by treaty with the bit clear.
+- `the_block_is_centred_in_its_height` (the run's y 55 and 47) and `every_line_lies_in_its_rectangle`, over all 71 sentences.
+- `driven::endwin::the_end_window_s_line_is_the_game_s_own_end`: the person's resignation is 1139 and the rival's 1165 over
+  the whole client, held while the window is up and gone with it.
+
+### 161.4 What is not established
+
+- **Read, not run**: two winners at once (the last slot's type, either's `0x100`), and that a skipped leader's `0x200`
+  is not read.
+- **Not built**: a scenario's own message, which stands ahead of the table, and Conquer the World's.
+- The face and the wrap are ours' readings of the caption's (§6.14 of `docs/RENDERER.md`) and of `Buffer::wrap`; no
+  photograph of the window has been set beside them. The headline above the line is still ours', in the overlay's font.
 
 ## 162. Reserved for the next item on the client track
 

@@ -32,6 +32,7 @@ impl App {
         let item_volumes = world.item_volumes.clone();
         let reveal = world.fog.is_none();
         let chat_words = input::Input::words_of(&args.install);
+        let end_words = endwin::reason::words(&args.install);
         let names = opened.as_ref().map(|c| names_of(&args.install, c));
         let click_drag = args
             .prefs
@@ -100,6 +101,7 @@ impl App {
             menu_press: false,
             diplomacy: diplomacy::Diplomacy::default(),
             end: endwin::EndWin::default(),
+            end_words,
             #[cfg(test)]
             issued: Vec::new(),
             #[cfg(test)]
