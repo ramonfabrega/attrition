@@ -384,7 +384,31 @@ fn the_left_window_lays_out() {
         <BUTTON name="butt_01" width="61" height="39"/>
       </POSITIONING>
     </POSITIONING>
-  </IFACEOPTIONS>"#;
+  </IFACEOPTIONS>
+  <IFACEOPTIONSBUILDINGS name="main" left="3" top="0" width="313" height="161">
+    <IFACERECT name="units" left="0" top="0" width="314" height="18"/>
+    <IFACERECT name="unit_upgrades" left="0" top="61" width="314" height="18"/>
+    <IFACETEX name="units_left" texture="TEX_CIV" left="211" top="59" width="10" height="18"/>
+    <IFACETEX name="units_mid" texture="TEX_CIV" left="222" top="59" width="44" height="18"/>
+    <IFACETEX name="units_right" texture="TEX_CIV" left="267" top="59" width="10" height="18"/>
+    <IFACETEX name="unit_upgrades_left" texture="TEX_CIV" left="211" top="78" width="10" height="18"/>
+    <IFACETEX name="unit_upgrades_mid" texture="TEX_CIV" left="222" top="78" width="44" height="18"/>
+    <IFACETEX name="unit_upgrades_right" texture="TEX_CIV" left="267" top="78" width="10" height="18"/>
+    <IFACERECT name="misc_tile" left="0" top="18" right_inverse="0" height="3"/>
+    <IFACETEX name="misc_tile" texture="TEX_CIV" left="155" top="0" width="28" height="3"/>
+    <IFACERECT name="misc" left="-4" top="16" width="6" height="7"/>
+    <IFACETEX name="misc" texture="TEX_CIV" left="10" top="26" width="6" height="7"/>
+    <IFACETEX name="blank_button" texture="TEX_CIV" left="211" top="20" width="60" height="38"/>
+    <POSITIONING x="0">
+      <POSITIONING y="20" inc_x="63">
+        <BUTTON name="butt_00" width="61" height="39"/>
+        <BUTTON name="butt_10" width="61" height="39"/>
+      </POSITIONING>
+      <POSITIONING y="81" inc_x="63">
+        <BUTTON name="butt_01" width="61" height="39"/>
+      </POSITIONING>
+    </POSITIONING>
+  </IFACEOPTIONSBUILDINGS>"#;
     use left::{Fill::*, Piece};
     let l = left::LeftLayout::parse(xml).expect("the window parses");
     assert_eq!(l.size, (316, 198));
@@ -405,6 +429,22 @@ fn the_left_window_lays_out() {
             p(blank, (3, 33, 64, 72), Stretch),
             p(blank, (66, 33, 127, 72), Stretch),
             p(blank, (3, 74, 64, 113), Stretch),
+        ]
+    );
+    // Item 5676: the buildings' window, each row at its own height, each
+    // heading its two ends and the middle tiled between.
+    let rows = vec![(3, 54, 64, 93), (66, 54, 127, 93), (3, 115, 64, 154)];
+    assert_eq!(l.building.1, rows);
+    assert_eq!(l.headings, [(3, 34, 317, 52), (3, 95, 317, 113)]);
+    assert_eq!(l.building.0[..5], l.pieces[..5]);
+    assert_eq!(
+        l.building.0[5..10],
+        [
+            p((155, 0, 28, 3), (3, 52, 316, 55), Tile),
+            p((10, 26, 6, 7), (-1, 50, 5, 57), Stretch),
+            p((211, 59, 10, 18), (3, 34, 13, 52), Stretch),
+            p((267, 59, 10, 18), (307, 34, 317, 52), Stretch),
+            p((222, 59, 44, 18), (13, 34, 307, 52), Tile),
         ]
     );
 }
