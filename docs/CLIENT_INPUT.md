@@ -6803,7 +6803,8 @@ unit, or an item and a good, held (`click_keys_run2393.tsv`, off `pass-1241/runn
 - **The squad** is the captain's whole chain whichever figure is clicked: a click on the Archers' figure 24 gives [23, 24, 25].
 - **The bound is 128** at each member put in, under both keys: a squad goes in as far as it fits (`a_click_under_a_key_stops_at_128`,
   `ak2.py`'s 24 rows).
-- **The item and the good** go to −1 when something is added and with the clear, and stand when nothing is.
+- **The item and the good** go to −1 when something is added and with the clear, and stand when nothing is (nothing held, and a click
+  on nothing or under ctrl).
 - **The leader** does not follow the order: `find_leader@0070ccb0` run on each group left names the same unit under either key.
 
 **Built** in `Input::press_select_at`, over `View::joined` (the box's own `View::add`) and `View::toggled`. As found ours read no key and
@@ -6822,7 +6823,7 @@ left `Input::building` set on an empty group; it is cleared now.
 **Not established**: a double click (`param_1` 1, `on_left_double_click@007cd1d0`) and `prefs & 0x400`'s arm (a left press that orders), not
 run; `SelectGroup::add@00716c10`'s refusal of a unit entering or leaving a building, read and not built; a held enemy's group under ctrl,
 which `can_activate` may refuse, not run; alt, which selects the unit's whole `GroupsData` group in the original (`ak2.py`, run) and is
-a plain click in ours.
+a plain click in ours. And no file the original played sends the squad: §8's attack goes by [7] (parked 5683a).
 
 ## 61. The research keys: `get_key_type`'s two research branches (item 5347, `docs/PLAY.md` P21)
 

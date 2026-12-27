@@ -5490,9 +5490,7 @@ impl Input {
             (true, Some(_)) => view.toggled(&self.selection, id, b),
             (false, _) => view.joined(&self.selection, id, b),
         };
-        if group != self.selection {
-            self.take(group, b);
-        }
+        self.take(group, b);
     }
 
     /// **`Console::find_first_target@007c5870` and `find_second_target
