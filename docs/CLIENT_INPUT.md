@@ -2252,8 +2252,7 @@ garrisoned script mints 25 of 25, and the recorded garrisons mint 6 of 6. The or
   (`ptype +0x218`, `unit_flags & 0x1800` and three type tests). `Options::exec@007188c0` calls
   `Options::do_garrison@0071d6b0`. With a selection that can act (`Group::can_activate`) and is not of buildings, it
   sets `selecting_spot` and the cursor. With its argument set it picks at the cursor at once. ~~That is the key path~~: the
-  key arms too (`on_key_down@007cc210` :159 calls `exec_keymap(.., 0)`); the 1 is `map_click@007c3b30` :29's, a mouse
-  button's (item 5682).
+  key arms too (`on_key_down@007cc210` :159 calls `exec_keymap(.., 0)`; item 5682).
 - **The pick.** `Options::picked_spot@00721c40`'s `OPTION_GARRISON` arm looks for an allied building under the
   pick, as `find_target(SEARCH_ALLIED, 2, FILTER_ALL)`. If it finds none it returns before `reset`, so the pick
   stands. Otherwise it calls `reset`, asks the building for a nonzero garrison limit
