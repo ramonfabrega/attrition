@@ -78,7 +78,7 @@ const ROWS: [Row; 6] = {
 
 /// The stage with the foe seen, and a finished building of slot 1's beside
 /// it, seen.
-fn beside() -> Option<(Stage, ObjId, ObjId)> {
+pub(super) fn beside() -> Option<(Stage, ObjId, ObjId)> {
     let (mut s, foe, _) = mapped()?;
     open_sight(&mut s, foe);
     let sim = s.d.app.world.runner.sim_mut_for_a_test();

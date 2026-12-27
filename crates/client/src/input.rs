@@ -1553,13 +1553,13 @@ pub fn renames(scene: &Scene, player: u8, selection: &[ObjId]) -> Option<i16> {
 /// `GroupData::test_garrison@0070b320`: a selection of units, not empty;
 /// the first member on the map that `UnitData::can_garrison@006099a0`
 /// admits (the building finished, `+0x4c`, and its type admitting the
-/// member's, [`sim::observe::UnitScene::enters`]) decides, by whether
+/// member's, [`View::admits`]) decides, by whether
 /// its slots fit (`num_inside + slots <= limit`). Then
-/// `GroupOut::issue_garrison@0070a9b0(ox, whom, QUEUE_NEW)`. Ours: the
-/// arm's second form, for a selection holding type `0x136`, is not read;
-/// a building of an ally is not named, since the scene names no alliance.
+/// `GroupOut::issue_garrison@0070a9b0(ox, whom, QUEUE_NEW)`. An ally's
+/// building is asked as one's own (item 5682, §23.6). Ours: the
+/// arm's second form, for a selection holding type `0x136`, is not read.
 pub fn garrisons(
-    scene: &Scene,
+    view: &View,
     player: u8,
     selection: &[ObjId],
     b: &sim::observe::BuildingScene,
@@ -1568,11 +1568,12 @@ pub fn garrisons(
         return None;
     }
     let first = selection.iter().find_map(|id| {
-        let u = scene
+        let u = view
+            .scene
             .units
             .iter()
             .find(|u| u.id == *id && u.owner == player)?;
-        (b.active && b.owner == u.owner && u.enters.contains(&b.id.o)).then_some(u)
+        (b.active && view.admits(u, b)).then_some(u)
     })?;
     (b.inside + first.garrison_cost <= b.garrison_limit).then_some(Command::Garrison {
         ox: i32::from(b.id.o),
@@ -3147,10 +3148,38 @@ impl View<'_> {
             .map(|(_, id)| id)
     }
 
-    /// The building of `who`'s a pick at `(px, py)` names, as
+    /// The building a garrison pick at `(px, py)` names, as
     /// `Options::picked_spot@00721c40`'s `OPTION_GARRISON` arm looks
-    /// (`find_target(SEARCH_ALLIED, buildings)`): the nearest anchor within
-    /// [`PICK_RADIUS`], as [`View::target`]'s own look takes it (item 4273).
+    /// (`find_target(SEARCH_ALLIED, buildings)`): the nearest of `eyes`'
+    /// slot's or an ally's that `eyes` admit (item 5682, §23.6).
+    pub fn allied_building(
+        &self,
+        eyes: Eyes,
+        px: i32,
+        py: i32,
+    ) -> Option<&sim::observe::BuildingScene> {
+        self.building_near(eyes, px, py, |w| self.stance(eyes.who, w) == Stance::Ally)
+    }
+
+    /// `UnitTypeData::can_garrison@0061d7d0` of the unit's type and the
+    /// building's: for the owner's own the scene's
+    /// [`sim::observe::UnitScene::enters`], for another slot's
+    /// [`sim::Sim::can_garrison`], which wants the walk (item 5682).
+    fn admits(&self, u: &sim::observe::UnitScene, b: &sim::observe::BuildingScene) -> bool {
+        if b.owner == u.owner {
+            return u.enters.contains(&b.id.o);
+        }
+        self.sim.is_some_and(|sim| {
+            let unit = self.unit_index(u.id).and_then(|i| sim.units[i].ty);
+            let building = sim.building_by_o(b.id.who, b.id.o);
+            unit.zip(building.and_then(|i| sim.buildings[i].ty))
+                .is_some_and(|(ut, bt)| sim.can_garrison(ut, bt))
+        })
+    }
+
+    /// The building of `who`'s own a Repair pick at `(px, py)` names: the
+    /// nearest anchor within [`PICK_RADIUS`], as [`View::target`]'s own look
+    /// takes it (item 4273).
     pub fn own_building(&self, who: u8, px: i32, py: i32) -> Option<&sim::observe::BuildingScene> {
         self.scene
             .buildings
@@ -6814,14 +6843,14 @@ impl Input {
             return Some(self.picked_pick(frame, view, spot, option));
         }
         if self.garrisoning {
-            // `picked_spot`'s `OPTION_GARRISON` arm: no building under the
-            // pick returns before `reset`, and the pick stands; any other
-            // spends it.
-            let Some(b) = view.own_building(self.player, x, y) else {
+            // `picked_spot`'s `OPTION_GARRISON` arm: no allied building
+            // under the pick returns before `reset`, and the pick stands;
+            // any other spends it.
+            let Some(b) = view.allied_building(self.eyes(), x, y) else {
                 return Some(None);
             };
             self.garrisoning = false;
-            let cmd = garrisons(view.scene, self.player, &self.selection, b);
+            let cmd = garrisons(view, self.player, &self.selection, b);
             return Some(cmd.map(|cmd| (frame, play, vec![self.group(view.scene), cmd])));
         }
         if let Some(t) = self.casting.take() {
