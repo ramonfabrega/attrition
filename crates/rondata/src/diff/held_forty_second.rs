@@ -308,7 +308,7 @@ pub(crate) const FORTY_SECOND_ARMS: [Arms; 8] = [
         ),
     ],
     // row 2049
-    // Measured with item 5670 in: past the row's first parting, 18,273.
+    // Measured with item 5680 in, the row whole: seven follows of the dead.
     &[
         ("patrol", &[("a patrol given", 35)]),
         ("form", &[("formed, the patrol kept", 34), ("formed", 1)]),
@@ -367,8 +367,8 @@ pub(crate) const FORTY_SECOND_ARMS: [Arms; 8] = [
         (
             "follow at the head",
             &[
-                ("nobody ordered", 9),
-                ("the copy lost", 2),
+                ("nobody ordered", 4),
+                ("refused, the copy given again", 7),
                 ("the copy behind it", 7),
             ],
         ),
@@ -2172,23 +2172,12 @@ pub(crate) const FORTY_SECOND_SCORES: [Option<super::held_out::FirstScore>; 8] =
         // run2987).
         // Item 5670: 3,232 -> 18,273, walls and items whole: the same rule (run2987;
         // the next leaf run2993).
+        // Item 5680: whole, 18,273 -> no parting, all 24,001 states: a follow of a
+        // dead unit at the head gives the march again (run2993).
         moved: Some(super::held_out::Score {
             states: 24001,
-            agreed: [
-                18273, 18293, 24001, 19017, 18419, 18273, 18273, 18283, 18501, 24001, 18530, 18276,
-            ],
-            first: &[
-                ("units", (18273, Some(1368993298), 1294813643)),
-                ("builds", (18293, Some(273920817), 2500571449)),
-                ("ammo", (18273, Some(588520973), 3941145509)),
-                ("deaths", (18419, Some(3886260847), 1256576254)),
-                ("groups", (18273, Some(3934582197), 4286706744)),
-                ("guys", (18273, Some(2746514938), 2232975524)),
-                ("leaders", (18283, Some(446837444), 1261909530)),
-                ("cities", (18501, Some(1164944176), 1235985201)),
-                ("goods", (18530, Some(1009614968), 1286439040)),
-                ("world", (18276, Some(2388248518), 2449458770)),
-            ],
+            agreed: [24001; 12],
+            first: &[],
             over: None,
         }),
     }),

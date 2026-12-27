@@ -7068,9 +7068,11 @@ three fields of its own, which the PDB names `oxx`, `whose` and `uid2`, to
    `queued` to `Group::action_follow@006fd510` on the pushed group
    (`rondata::input::group_follow` → `Sim::group_action_follow`).
 3. `action_follow` returns for a buildings group or a negative `ox` or
-   `whom`, sets the group's `form` to −1, and asks the leader
-   `is_valid_unit`, `is_on_map` and not `is_plane` (vslots `+0x8`,
-   `+0xbc`, `+0xc0`).
+   `whom`, **makes its insert at `QUEUE_FIRST`**, sets the group's `form`
+   to −1, and only then asks the leader `is_valid_unit`, `is_on_map` and
+   not `is_plane` (vslots `+0x8`, `+0xbc`, `+0xc0`): a dead leader at the
+   head still halts the group and gives its orders again (item 5680,
+   `docs/RECGAME.md` §273).
 4. Every member asked the same three, and not the leader's own
    `get_captain` (vslot `+0xe4`) of the same player, gets one
    `Unit::add_follow_order@005e3f60(ox, whom, queued)`. **There is no

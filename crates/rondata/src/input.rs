@@ -524,10 +524,13 @@ pub fn group_guard(
 /// `Group::action_follow(g, ox, whom, queued)`
 /// ([`sim::Sim::group_action_follow`]).
 ///
-/// The leader is `whom`'s object `ox`. `action_follow@006fd510` asks it
-/// `is_valid_unit`, as `action_guard` does, so a leader that is no unit of
-/// the simulation gives no order, and the group is still pushed, as
-/// `process_group` forces it.
+/// The leader is `whom`'s object `ox`. **Neither the package nor the
+/// insert tests it** (item 5680, `docs/RECGAME.md` §273): at `QUEUE_FIRST`
+/// `action_follow@006fd510` halts the group and gives its copies again
+/// before it asks the leader `is_valid_unit`, so a number no live unit
+/// holds is handed on as none. A negative `ox` or `whom` returns ahead of
+/// everything. The group is pushed in every case, as `process_group`
+/// forces it.
 ///
 /// Returns the group's size, 0 when no listed object is a live unit of
 /// `who` in the simulation. The same seams as [`group_move_to`]'s.
@@ -550,15 +553,16 @@ pub fn group_follow(
     if g.list.is_empty() || !built.sim.command().push_group(&mut g, true) {
         return 0;
     }
+    if ox < 0 || whom < 0 {
+        return g.list.len();
+    }
     let leader = i16::try_from(ox)
         .ok()
         .and_then(|o| unit_numbered(built, whom, o));
-    if let Some(t) = leader {
-        built
-            .sim
-            .command()
-            .group_action_follow(&g, t, queue_pos(queued));
-    }
+    built
+        .sim
+        .command()
+        .group_action_follow(&g, leader, queue_pos(queued));
     g.list.len()
 }
 
@@ -2915,6 +2919,64 @@ mod tests {
             let n = group_move_to(&mut built, 0, &objects, to, 0, false, 0, 1, -1, -1);
             assert_eq!(n, moved, "{objects:?}");
             assert_eq!(built.sim.units[unit].orders.is_empty(), moved == 0);
+        }
+    }
+
+    /// **A follow of a dead unit at the queue's head gives the march again**
+    /// (item 5680, `docs/RECGAME.md` §273). Each cell is one of the original's
+    /// own on run2993's state 18,272 (`pass-1241/runner-1/cells.py`): a group
+    /// of one on its march, `order_num` 1, then the package. The insert stands
+    /// ahead of the target's test, so a number nobody holds and a building's
+    /// both halt the group and give its move again, `order_num` 2; at
+    /// `QUEUE_NEW` the dead target writes `form` -1 and no more; a negative
+    /// `ox` or `whom` writes nothing; and a guard, whose package tests the
+    /// target first, nothing at either place.
+    #[test]
+    fn a_follow_of_a_dead_unit_at_the_head_gives_the_march_again() {
+        let mut sim = sim::Sim::new(sim::Tuning::RON, sim::World::new(60, 60), 2);
+        let mut unit = sim::Unit::new(0, 10, sim::Pos::new(14000, 31200), 50);
+        unit.on_map = true;
+        let unit = sim.setup().add_unit(unit);
+        let b = sim.setup().add_building(0, sim::Pos::new(12000, 31200), 4);
+        let (uo, bo) = (sim.units[unit].index, sim.buildings[b].index);
+        let dead = 33;
+        assert_eq!(sim.unit_by_o(0, dead), None);
+        let mut marched = bare_built(sim);
+        let to = sim::Pos::new(15360, 31200);
+        let n = group_move_to(&mut marched, 0, &[uo], to, 0, false, 2, 1, -1, -1);
+        assert_eq!(n, 1);
+        // The member's group's `order_num` and `form`, and its orders' indices.
+        let read = |built: &Built| {
+            let s = &built.sim;
+            let held = (0..10u8).flat_map(|k| s.pool_records(0, k));
+            let mut held = held.filter(|(_, l)| l.contains(&uo));
+            let (g, _) = held.next().expect("the member stands in a group");
+            assert!(held.next().is_none(), "one group holds the member");
+            let orders: Vec<_> = s.units[unit].orders.iter().map(|o| o.index()).collect();
+            (g.order_num, g.form, orders)
+        };
+        let before = read(&marched);
+        let march = vec![sim::orders::index::MOVE_TO];
+        assert_eq!((before.0, &before.2), (1, &march));
+        assert_ne!(before.1, -1, "a form a refused follow can clear");
+        let again = (2, before.1, march.clone());
+        let cleared = (1, -1, march);
+        type Give = fn(&mut Built, i32, &[i16], i32, i32, i32) -> usize;
+        let (follow, guard): (Give, Give) = (group_follow, group_guard);
+        let (dead, bo) = (i32::from(dead), i32::from(bo));
+        for (cell, give, ox, whom, queued, want) in [
+            ("the dead at the head", follow, dead, 0, 0, &again),
+            ("a building at the head", follow, bo, 0, 0, &again),
+            ("the dead, alone", follow, dead, 0, 2, &cleared),
+            ("no object", follow, -1, 0, 0, &before),
+            ("no player", follow, dead, -1, 0, &before),
+            ("no object, alone", follow, -1, 0, 2, &before),
+            ("a guard at the head", guard, dead, 0, 0, &before),
+            ("a guard, alone", guard, dead, 0, 2, &before),
+        ] {
+            let mut built = bare_built(marched.sim.clone());
+            assert_eq!(give(&mut built, 0, &[uo], ox, whom, queued), 1, "{cell}");
+            assert_eq!(&read(&built), want, "{cell}");
         }
     }
 

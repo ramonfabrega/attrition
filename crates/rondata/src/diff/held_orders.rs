@@ -216,6 +216,12 @@ fn queued_arm(
     if matches!(copy.body, Body::Cast(_)) && held.iter().any(same) {
         return "a craft given again";
     }
+    // A follow of a dead unit is refused behind its insert, and the copy stands
+    // alone (item 5680, §273).
+    let follows = |o: &sim::orders::Order| matches!(o.body, Body::Follow(_));
+    if matches!(cmd, Command::Follow { .. }) && !held.iter().any(follows) && held.iter().any(same) {
+        return "refused, the copy given again";
+    }
     match held.len() > own && held.iter().next_back().is_some_and(same) {
         true => match copy.body {
             Body::Gather(_) => "a gather given again",

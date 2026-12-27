@@ -272,7 +272,7 @@ impl crate::groups::finish_insert_view::FinishInsertView for SimInsert<'_> {
     fn action_follow(&mut self, _a: [i32; 3]) {
         if let Some(Body::Follow(f)) = self.cur.map(|o| o.body) {
             self.sim
-                .group_action_follow(&self.g, f.target, QueuePos::Last);
+                .group_action_follow(&self.g, Some(f.target), QueuePos::Last);
         }
     }
 
