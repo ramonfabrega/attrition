@@ -13491,7 +13491,7 @@ to a reading:
 | `~`, ctrl Q, Escape, Enter | the page |
 
 `App::key` asks the question first, unless the console has the keys. Its answers are whole keys, as
-`Popup::on_key_click@007c1960` compares them: shift Escape and shift Enter do nothing. `App::option_menu` runs `exec`
+`Popup::on_key_click@007c1960` compares them: shift Escape and ~~shift Enter~~ do nothing (shift Enter is a yes on a declaration's, run, §156.2; not run on this one). `App::option_menu` runs `exec`
 again under the question, whose release quits (item 5575). A key the console forwards is no longer the question's.
 
 ### 122.5 What is not established
@@ -15963,7 +15963,8 @@ released whole. The ledger's A-20.*
   `LeaderOut::issue_declare`. With the pair at war, at peace or allied, or the purse refused (`afford_dow` answering 0), the
   package is the same 13 bytes.
 - **A person's yes is the same call**: `Popup::on_key_click@007c1960` with Enter, the same packages; Escape is the no and every
-  other key is declined (read). True of ours' mouse alone: ours' question has no keys (the ledger's A-24, open). ~~Ours' yes was
+  other key is declined (read; ~~every other~~ Space, Tab and shift Enter act too, run, §156.2). ~~True of ours' mouse alone~~: ours'
+  question has its keys since item 5669. ~~Ours' yes was
   `Options::exec`'s `OPTION_DECLARE` arm, which reads the relation and the purse again~~: no popup reaches that arm.
 - **The issuer asks the seat, not the defeat.** `leaders.list[x] & 1` for both, and `Leader::defeat@006ecb00` clears bit 2 and
   sets `0x40`: a beaten leader still issues and is still named (run, for `declare`). The other eight diplomacy issuers
@@ -16046,12 +16047,80 @@ of 15, one case turned (`0x700` units off on one axis is in reach) and one added
   E3, `pass-1240/reader-e/wellring.py`). An Oil Platform's outer tiles are not run.
 - **Not played**: no capture presses a tree.
 
-## 156. Reserved for the next item on the client track
+## 156. The keys under a diplomacy screen, the game menu and a declaration's question (item 5669)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+*Item 5669, 2026-12-27. Run on the original, `Window::get_key_window@00a4f5b0`, `on_key` and `on_char` as `SysMessageHandler` calls
+them, on run1923b's packet (frame 3294, `IFaceDiplo` modal) and run1629's (frame 1190, `IFaceDiploNeg` modal). The rigs and tables are
+the pass's two runners' and one of this item's, `~/ron-data/modal-keys/`: `b1.tsv` and `b2.tsv` (128 rows, 126 returned),
+`more-5669.tsv` (48 rows, 46 returned), `c-run1629.tsv` and `c-run1923b.tsv` (32 rows each).*
+
+**`Console::on_key_down@007cc210` is entered in none of the rows with a window up**, and in 16 of 16 with nothing modal.
+
+### 156.1 The screens and the menu
+
+Each key is compared whole: shift Escape, shift Enter and shift P are no key of any of the three.
+
+| key | the overview | the negotiation | the game menu |
+|---|---|---|---|
+| Escape | closes | closes | closes |
+| F9 | closes | nothing: `lookup` on mode 20 is −1 | nothing |
+| F10 | nothing | nothing | closes |
+| Enter | sends its box | sends its box | the focused item |
+| Space | presses the focused button | the same | the focused item |
+| P, Pause | the pause command | the same | nothing |
+| alt and a nation's digit | that leader's negotiation (§116.7) | the same | nothing |
+| Delete, M, ctrl Q, `=`, E, alt M, alt I, alt shift 1 and 0 | nothing | nothing | nothing |
+
+`IFaceDiploBase::on_key_click@008017f0` answers 1 to every key; `MainMenuBase::on_key_click@0059a670` answers 0 to those it has no
+arm for, and the console it hands them to asks only a hidden window. **The menu's focus opens on its first item**
+(`MainMenuBase::exec@0059ac80` focuses `buttons[0]`), which is item 0, back to the game (`MainMenu::go@00599e20`,
+`MainMenu::on_modal_end@0059a1a0` case 0): so Enter and Space close it. The focus is a reading, the two keys are run.
+
+**Built**: `App::modal_key`, one gate at the head of `App::game_key`, on `App::modal_with_keys` and not `App::modal`: a key the `~`
+console forwards is the game's under any of them (§122.3), ten cells of the test. F9 forwarded over a negotiation does nothing either,
+as the console's own `lookup` asks the same mode (read).
+
+### 156.2 A declaration's question
+
+The question is opened by `Options::do_declare_war@007216b0` itself. The same answers over a screen and over none, on both packets:
+
+| key | the question | sent |
+|---|---|---|
+| Enter, shift Enter | gone, yes | one `declare` |
+| Space | the focused button: the yes, on which it opens | one `declare` |
+| Tab, then Space | gone, no | nothing |
+| Escape | gone, no | nothing |
+| F9, F10, Y, N, M, P, Pause, Delete, ctrl Q, alt M, alt I | stands | nothing |
+
+Enter and Escape are `Popup::on_key_click@007c1960`'s, Space `Button::on_key_click@00525400`'s, shift Enter
+`Window::key_click_event@00a509d0`'s own arm. The screen under the question stands after each. **Built**: `App::declaration_key`,
+asked where ctrl Q's question is, ahead of a line open in the screen; `Diplomacy::on_no` is the focus.
+
+### 156.3 The value diff
+
+`driven::modal::a_modal_screen_keeps_the_game_s_keys`: sixteen keys under nothing, the two screens, the menu and the question over each
+screen, ten console cells and two of Tab, 108 rows, the whole of what a key moves compared. **63 of 108 parted on the base, none
+now**: 9 keys of 16 on the overview, 10 on the negotiation, 14 on the menu, 14 on each question, and both Tab cells.
+
+### 156.4 Ours, not the original's
+
+- Enter under a screen opens a line, ours' form of the box the original's screen always shows (§117.6).
+- The mark on the question's focused button, `> `, and the menu's labels, whose `(P)` is gone with the key.
+
+### 156.5 What is not established
+
+- **Space and Tab on a diplomacy screen** walk and press its buttons in the original (run: the button is pressed; the walk is
+  `pass_focus`). Ours' screen has no focus, and both do nothing (parked 5669b).
+- **The menu's walk**: Up, Down, 8, 2 and Tab move its focus (read; the rig stops in `pass_focus` under the poked menu), and Enter is
+  then another item. Ours' menu has no focus, and its items are not the original's (parked 5669b).
+- **Ctrl Q's question** is the same `Popup` class. Its shift Enter, Space and Tab were not run, and ours takes Enter and Escape alone
+  (§122.4 read shift Enter as nothing, which the declaration's run contradicts; parked 5669a).
+- A key the `~` console takes with the question up clears the focus in the original (§111, run on the end window), so Space after it
+  would press nothing. Ours keeps the focus.
+- The game menu was up on no packet: it was poked modal, its style read. An alliance broken (`popup_id` 1) was not run: the same call
+  lays it.
+- The sounds of a screen's opening and closing by a key are not played.
+- §122.5's boxes stand as they were.
 
 ## 157. The pointer's cursor over an enemy with units selected (item 5675)
 
