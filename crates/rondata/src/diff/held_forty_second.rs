@@ -3000,6 +3000,7 @@ pub(crate) mod tests {
                 Beside::InsertLost | Beside::InsertKept => (true, false, false),
                 Beside::Purse { .. } => (false, false, true),
                 Beside::Clicks { .. } => (false, true, true),
+                Beside::Opens(_) => (false, false, false),
             };
             println!("QUEUED {k} {heads} at the head, {ends} at the end, {seven} of the seven");
             assert_eq!(terms, want, "row {row}: its term's orders alone");

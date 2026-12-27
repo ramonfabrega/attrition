@@ -239,6 +239,14 @@ const NOT_A_DIFFER: &[(&str, &str)] = &[
         "parity held out's forty-second (item 5649): the fortieth's human (`diff::held_orders`) with a setting beside it, on eight lobbies of the Huge map: two whose inserts at the head of a queue go over an order whose copy ours loses, two over the orders ours gives again, two with the purse's two cheats, and two with the window's five and the shift click's orders at a queue's end, each declared as a sweep page with only the named settings and the teams moved, its mint walked by the rule, and each file played back in ours to its predicted end, its kinds held by the arm each enters, a battery of held_out's scored by checksum::playback's twelve state checksums; it reads the rule lobbies' GAMEINFO blocks and no dumped record's fields",
     ),
     (
+        "diff/held_forty_third.rs",
+        "parity held out's forty-third (item 5671): the fortieth's human (`diff::held_orders`) with one of four terms beside it (`diff::held_gates`), on eight lobbies of the Huge map: two where the person leads the score, two with captains in an ally's capital when the alliance is ended, two with a General's Entrench abroad and two with a city razed over a site, each declared as a sweep page with only the named settings, the seed and the teams moved, minted, and scored by `held_out`'s pinned test",
+    ),
+    (
+        "diff/held_gates.rs",
+        "the forty-third's four terms (item 5671): the orders each adds to `diff::held_orders`' rule and the state each asks of our walk; its files are scored by `held_forty_third`'s pins",
+    ),
+    (
         "diff/held_forty_first.rs",
         "parity held out's forty-first (item 5622): the fortieth's human (`diff::held_orders`) on eight lobbies of the Huge map, two at `REVEAL_MAP` 0, two at `TEAM_STYLE` 7, three at `DIFFICULTY` 3 to 5 and three where a World Government is gained, each declared as a sweep page with only the named settings and the teams moved, its mint walked by the rule, and each file played back in ours to its predicted end, its kinds held by the arm each enters, a battery of held_out's scored by checksum::playback's twelve state checksums; it reads the rule lobbies' GAMEINFO blocks and no dumped record's fields",
     ),

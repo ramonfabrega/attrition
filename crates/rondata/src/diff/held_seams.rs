@@ -33,6 +33,7 @@ use crate::diff::held_eighteenth::EIGHTEENTH;
 use crate::diff::held_fortieth::FORTIETH;
 use crate::diff::held_forty_first::FORTY_FIRST;
 use crate::diff::held_forty_second::FORTY_SECOND;
+use crate::diff::held_forty_third::FORTY_THIRD;
 use crate::diff::held_nineteenth::NINETEENTH;
 use crate::diff::held_orders::RULE_FILES;
 use crate::diff::held_out::tests::paths;
@@ -377,7 +378,7 @@ fn hook_rows(walks: &[Walk], hook: &str) -> Vec<(usize, u64)> {
 /// `CHAR_ATTACKWALK` keys, node 0, the last of its family parked 5007b;
 /// run2906's packet stores all eight, and their `pivot::RELEASES` rows
 /// agree with the original on every cell.
-const FALLBACK: [(&str, &[(usize, u64)]); 43] = [
+const FALLBACK: [(&str, &[(usize, u64)]); 44] = [
     ("first", &[]),
     ("second", &[]),
     ("third", &[]),
@@ -420,6 +421,7 @@ const FALLBACK: [(&str, &[(usize, u64)]); 43] = [
     ("fortieth", &[]),
     ("forty-first", &[]),
     ("forty-second", &[]),
+    ("forty-third", &[]),
     ("orders", &[]),
 ];
 
@@ -820,6 +822,16 @@ fn the_forty_first_held_out_walks_list_the_seams_they_enter() {
 fn the_forty_second_held_out_walks_list_the_seams_they_enter() {
     if let Some(w) = count_battery(&FORTY_SECOND, "forty-second") {
         seams_as_pinned("forty-second", &w);
+    }
+}
+
+/// The forty-third, a battery from its declaration (item 5671): that human
+/// with captains in an ally's capital, a city razed over a site, the score's
+/// lead and an Entrench abroad.
+#[test]
+fn the_forty_third_held_out_walks_list_the_seams_they_enter() {
+    if let Some(w) = count_battery(&FORTY_THIRD, "forty-third") {
+        seams_as_pinned("forty-third", &w);
     }
 }
 
