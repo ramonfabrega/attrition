@@ -16086,9 +16086,10 @@ unfinished one keeps the ordinary window. Ours: `frame::Panels::building`, `left
 | an Airbase's `REPEAT`, `RECALL`, `SCRAMBLE` | (1, 3), (2, 3), (0, 3), finished or not |
 | a Dock's line's `TRANSPORT`, always greyed | (1, 3), finished or not |
 
-**The grid drops nothing.** The seven of a Medieval Barracks are four trains and three researches, and no two share a cell: over the
-nine types in eight ages the original adds none on a cell already taken. The question the item asked (which of two trains in one
-column stands) does not arise there. Ours: `slots::selected`, the columns off the rules' `GRID_X` and `GRID_Y`.
+**What the grid drops** (run, the nine types in eight ages): the seven of a Medieval Barracks are four trains and three researches,
+and all seven stand. Two trains of one column are a Stable's and an Auto Plant's in the last two ages: `0xfc`, `0xfd` and `0x101`
+are all added at column 1, and the first alone gets the cell (`slots::place`, §6.28 of `docs/RENDERER.md`). The other two have no
+button in either. Ours: `slots::selected`, the columns off the rules' `GRID_X` and `GRID_Y`.
 
 **The presses**: a train's or a research's `queue_up`; `SCRAMBLE` what G orders, `REPEAT` what E does and `RECALL` what Y does
 (§90, §128.1); a greyed cell nothing. The rows of text beside the window are gone for these nine (`hud::page_laid`).
@@ -16099,11 +16100,12 @@ column stands) does not arise there. Ours: `slots::selected`, the columns off th
 
 - `no_train_box_takes_a_click_on_the_minimap`: the nine types in eight ages. **Red as found: 171 of 380 boxes stood on the minimap,
   and each took its click**; now none.
-- `the_window_s_cells_are_the_original_s`, `TRAIN_GRID` **144 of 144 bars, 619 cells**: option, type, `disable` and cell, finished and
-  not, against `make_options` run whole (`tools/recomp/train_grid.py` on run1164's packet, `~/ron-data/train-grid/run1164.tsv`), the
-  nation, the ages, the technologies and the lobby's two ages posed as the test's.
-- `HUD_BUILDING_CELLS`, on the packets of our own walk: **305 → 314 of 314 buildings, 1,469 → 1,506 of 1,506 cells**, whole. The nine
-  that parted were a Barracks, two Auto Plants, a Factory and two Airbases, at five frames.
+- `the_window_s_cells_are_the_original_s`, `TRAIN_GRID` **144 of 144 bars, 612 cells** of 620 adds: option, type, `disable` and cell,
+  finished and not, against `make_options` run whole (`tools/recomp/train_grid.py` on run1164's packet,
+  `~/ron-data/train-grid/run1164.tsv`), the nation, the ages, the technologies and the lobby's two ages posed as the test's and the
+  slot's queues emptied. With a research on its train's row, 85.
+- `HUD_BUILDING_CELLS`, on the packets of our own walk, unposed: **305 → 309 of 314 buildings, 1,469 → 1,497 of 1,506 cells**: slot 1's
+  Barracks at four frames, a site at the first. The five left are its Tower at four frames and its University at one.
 - `a_trainer_s_buttons_share_no_pixel`: the window's cells and the queue's, with none queued and five, under either bar.
 - `every_cell_of_a_trainer_s_window_answers`: each cell pressed.
 
@@ -16113,8 +16115,9 @@ column stands) does not arise there. Ours: `slots::selected`, the columns off th
   `ON_THE_MINIMAP`; and a group of buildings' rows (5676b). Theirs are the ordinary window's cells, which ours does not lay.
 - `make_options`' second loop over the units (:453 to :720) offers an upgrade on a cell of row 1 the first left empty. It added nothing
   in the 144 runs, and ours does not have it. Its case, a line whose next type fails `check_predecessor`, was not met.
-- No picture was compared with the original's: no photograph of this window is on disk. The headings' face and ink are one reading.
-- One nation was run (4, `LeaderData::tribe`), and no building with a research under way, neutralized, or with a technology of its own.
+- No picture was compared with the original's: no photograph of this window was looked for in the captures. The headings' face and ink
+  are one reading.
+- One nation was run (4, `LeaderData::tribe`), and no building with a research under way or neutralized.
 
 ## 159. Reserved for the next item on the client track
 
