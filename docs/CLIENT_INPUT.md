@@ -4271,7 +4271,7 @@ both sides, 18 of 18 values. `INPUT_PICKED_FILE` is 35 of 35. No `crates/sim` ch
   (886, 554), (795, 474) and (680, 530); the pick button's centre in the standard panel the HUD draws for it, MOVE
   (391, 984), REPAIR (545, 1012), ATTACK (545, 984); the object pressed at (1082, 631), (1338, 463) and (873, 692).
 - **The count.** `minted_picked_at_the_opening_camera`: the auto-explored events and the nine presses, through the
-  HUD and the layer, mint `script::picked()` field for field, **`INPUT_PICKED_FILE` 35 of 35**, seen red pinned
+  HUD and the layer, mint `script::picked()` field for field, **`INPUT_PICKED_FILE` 35 of 35** (one under since §60.5), seen red pinned
   34. Its views carry the walk's sim (`mint_with_sim`), as the window's do. Without it the HUD draws no standard
   panel, and the button presses mint nothing.
 - **The file.** `~/ron-golden/recordings/item4352-picked-greatlakes-24000.rcx`, 59,729 bytes, SHA-256
@@ -4399,7 +4399,7 @@ effect is equal on both sides, 40 of 40 values. `INPUT_ARMS_FILE` is 40 of 40. N
   `Console::clear`'s (0, −1) pinned, the count read red at 39 of 40.
 - **The count.** `minted_arms_at_the_opening_camera`: the picked events and the fifteen presses and key, through
   the HUD and the layer (`mint_with_sim`), mint `script::picked_arms()` field for field. **`INPUT_ARMS_FILE` is 40
-  of 40.**
+  of 40** (one under since §60.5).
 - **The file.** `~/ron-golden/recordings/item4361-arms-greatlakes-24000.rcx`, 59,813 bytes, SHA-256
   `9a410084c5328cff5bd5a6f710508dcb8f75c9dc8de431d377980598f77d5311` (`the_arms_minted_packages_round_trip`). It holds
   the picked file's packages, then the five, stamped 37 to 41. The closing stamp goes from 37 to 42. The client's
@@ -4470,7 +4470,7 @@ effect is equal on both sides, 5 of 5 frames: none. `INPUT_TRANSPORT_FILE` is 41
   So `GroupData::can_transport` answers 0 and the press writes `set_transport(1)`.
 - **The count.** `minted_transport_at_the_opening_camera`: the arms' events, a press on the citizen and
   `Event::Transport`, through the HUD and the layer (`mint_with_sim`), mint the script field for field.
-  **`INPUT_TRANSPORT_FILE` is 41 of 41**, seen red at 40 with the script's flag at 0.
+  **`INPUT_TRANSPORT_FILE` is 41 of 41** (one under since §60.5), seen red at 40 with the script's flag at 0.
 - **The file.** `~/ron-golden/recordings/item4363-transport-greatlakes-24000.rcx` (named before the item was
   renumbered), 59,825 bytes, SHA-256 `7eea12c243d18cc9635d8c56241c586d70ad70cb4d4be2c134740b10a21f894f`
   (`the_transport_minted_packages_round_trip`). It is the arms' file's packages, then the one stamped 42; the
@@ -4532,7 +4532,7 @@ of 1,600 records parted, first on 7163 (parked 4383a). The arm's effect plays on
   (1127, 521), `hits` 1200 and `health` 1199. The Capital is built, alive and damaged, so the pick takes arm 2
   (§32.10.1).
 - **The count.** `minted_repair_at_the_opening_camera`: 43 orders, the 42 of slot 0's minted from the events
-  field for field. **`INPUT_REPAIR_FILE` is 42 of 42**. It read red at 41 with the script's swarm made `BUILD_AT`.
+  field for field. **`INPUT_REPAIR_FILE` is 42 of 42** (one under since §60.5). It read red at 41 with the script's swarm made `BUILD_AT`.
 - **The file.** `~/ron-golden/recordings/item4383-repair-greatlakes-24000.rcx`, 59,862 bytes, SHA-256
   `d3e5662832136b00a4828ff6dd93f5e7b54dc6ae79d812c78f5aeac5b6b7de04` (`the_repair_minted_packages_round_trip`).
   The stamps 43 and 44 are the two packages, `play` 1 and 0, and the closing stamp goes from 43 to 45. The events
@@ -6788,7 +6788,7 @@ Measured on the pinned camera: about 0.11, 0.22 and 0.44 px per world unit at th
 - `figure_score` and `unit_score` follow §60.1 for spheres: the centre offset ×3 and unturned, the halving inside
   half the radius, the last hit in a packet, and the least over a unit's figures.
 - `press_select` takes the least-scored of the slot's units that carry a sphere. Failing one, it takes the anchor
-  pick over the slot's buildings and its units that carry no sphere.
+  pick over the slot's buildings and its units that carry no sphere. What it then does to the group is §60.5.
 
 **Ours, not the original's:**
 
@@ -6821,6 +6821,43 @@ Not established:
 - the walk's order; ~~and the owner condition on later candidates (`iStack_54 < 0 ||` the selection group's byte)~~ (§91.2: the select group's `who` byte, run on the packet);
 - the figure's point as `GuyOut` reads it (the decompile's three `_padding_` fields): assumed to be the `FigureScene`
   point at its own `z`.
+
+### 60.5 What the click does to the group, by the keys (item 5683)
+
+*2026-12-27. **446 of 446 rows** (`CLICK_KEYS_AGREED`), 112 as found.* The original's side is run and not read: `Console::left_click
+@007c3bc0(0, 0)` whole on run2393's packet from seat 4, seven groups held by fifteen targets by four key states, and 26 rows with an ally's
+unit, or an item and a good, held (`click_keys_run2393.tsv`, off `pass-1241/runner-2/ak1.py` and `ak3.py`).
+
+| keys | over an object of the group's kind and slot | over the other kind, or another slot's | over nothing | into an empty group |
+|---|---|---|---|---|
+| none | the group is cleared, and the object goes in with its squad | the same | cleared, the `who` byte 0 | it, with its squad |
+| shift | it joins with its squad, before the first member of a greater type; a member stays where it stands | unchanged | unchanged | it, with its squad |
+| ctrl, shift or not | a member goes with its whole squad; one that is none goes in at the end, whatever the types | unchanged | unchanged | nothing |
+
+- **The squad** is the captain's whole chain whichever figure is clicked: a click on the Archers' figure 24 gives [23, 24, 25].
+- **The bound is 128** at each member put in, under both keys: a squad goes in as far as it fits (`a_click_under_a_key_stops_at_128`,
+  `ak2.py`'s 24 rows).
+- **The item and the good** go to −1 when something is added and with the clear, and stand when nothing is (nothing held, and a click
+  on nothing or under ctrl).
+- **The leader** does not follow the order: `find_leader@0070ccb0` run on each group left names the same unit under either key.
+
+**Built** in `Input::press_select_at`, over `View::joined` (the box's own `View::add`) and `View::toggled`. As found ours read no key and
+took the one figure: 94 of 110 with no key, 18 of 226 with one, 0 of 110 with both. A click on nothing with a building held also
+left `Input::building` set on an empty group; it is cleared now.
+
+**The plain click's squad moved five cells**, none of them a pick:
+
+- `a_left_click_s_pick_against_the_original_s_walk` compared the first member, now the captain. It reads the object picked, and
+  its count stands at 4,940 of 5,043.
+- The four files whose events are minted with the walk in the view (§32.11 to §32.15) carry §8's attack, sent by the Slinger `0/7`
+  alone. The press mints the squad [7, 8, 9], so `INPUT_PICKED_FILE`, `INPUT_ARMS_FILE`, `INPUT_TRANSPORT_FILE` and `INPUT_REPAIR_FILE` are
+  each one under their scripts, that order's group and nothing else (`squad_sent`). **The files stand**: the original played them, and
+  their bytes are now held to the script and no longer to the press.
+
+**Not established**: a double click (`param_1` 1, `on_left_double_click@007cd1d0`) and `prefs & 0x400`'s arm (a left press that orders), not
+run; `SelectGroup::add@00716c10`'s refusal of a unit entering or leaving a building, read and not built; a held enemy's group under ctrl,
+which `can_activate` may refuse, not run; alt, which selects the unit's whole `GroupsData` group in the original (`ak2.py`, run) and is
+a plain click in ours. And no file the original played sends the squad: §8's attack goes by [7] (parked 5683a).
 
 ## 61. The research keys: `get_key_type`'s two research branches (item 5347, `docs/PLAY.md` P21)
 
@@ -11994,7 +12031,8 @@ window as it opens, Tab's walk, ctrl keys doing nothing, the refused press, and 
 - **The three keys**, read once ahead of the walk: `ctrl_key@00481000` into `[ebp-0x14]` (`7ce2d7`),
   `shift_key@0046f860` into `esi` and `[ebp+0xc]` (`7ce2df`), `alt_key@00481020` into `[ebp-0x10]` (`7ce2e9`). So the
   decompile's `local_18` is ctrl, `param_2` shift and `local_14` alt.
-- **Shift keeps the group** (`7ce342`). Without it `SelectGroup::clear@00717270` runs, whatever ctrl and alt are.
+- **Shift keeps the group** (`7ce342`). Without it `SelectGroup::clear@00717270` runs, whatever ctrl and alt are. This is the box; a
+  click under the keys is §60.5, where ctrl keeps the group too.
 - **The kinds walked** (`7ce362`–`7ce3e2`): 0 the units, 1 the buildings, 2 the walls. An empty group walks 0 to 2, a kept
   group of units 0 alone, a kept group of buildings 1 and 2. At kind 1 the walk ends when the group holds units (`7ce3f0`).
 - **The slots**, `who + i & 7` in each kind: one whose leader is in use (`leader_flags & 1`) and, once the group holds a
