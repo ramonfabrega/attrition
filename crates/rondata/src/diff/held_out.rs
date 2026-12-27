@@ -21763,6 +21763,25 @@ pub(crate) mod tests {
         window_agrees(forty_second, 0, "run2982/map-10", 863, 1115);
     }
 
+    /// **Row 2048's Militia searches by the stance byte it was a Citizen
+    /// with** (item 5670, `docs/RECGAME.md` §268): `0/1`, byte 0, sees
+    /// `3/71` on 4,736 at the aggressive radius, where ours' ground-standing
+    /// one ended a ring short. Every line of run2986's ranges, 4,733 to 4,986.
+    #[test]
+    fn row_2048_s_militia_searches_by_its_stance_byte_on_run2986_s_ranges() {
+        let forty_second = &super::super::held_forty_second::FORTY_SECOND;
+        window_agrees(forty_second, 0, "run2986/map-10", 4733, 4986);
+    }
+
+    /// **Row 2049's Militia attacks by it** (item 5670): on 3,232 `0/1` is
+    /// given its attack on `2/67`, out of range, which ours' stand-ground one
+    /// refused. Every line of run2987's ranges, 3,229 to 3,482.
+    #[test]
+    fn row_2049_s_militia_attacks_by_its_stance_byte_on_run2987_s_ranges() {
+        let forty_second = &super::super::held_forty_second::FORTY_SECOND;
+        window_agrees(forty_second, 1, "run2987/map-14", 3229, 3482);
+    }
+
     /// **Row 2046's Statue of Liberty does the same** (item 5633): on tick
     /// 4,417 who 6 gains the Advanced Fighter and the Stealth Bomber, the
     /// Airbase's half of the arm's domain test. Every line
