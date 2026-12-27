@@ -224,8 +224,8 @@ pub(super) fn cast_progress(
             line.replace("$UNITTYPE0", world.names.units.get(u.ty?)?)
         }
         s => {
-            let frame = super::console_frame(world, world.console)?;
-            frame.slot_art.as_ref()?.craft_name(s)?.to_string()
+            let row = usize::try_from(s - sim::ids::spell::FIRST).ok()?;
+            world.names.crafts.get(row)?.clone()
         }
     };
     Some(selected::Progress::new(

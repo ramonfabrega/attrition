@@ -1002,6 +1002,10 @@ fn a_flight_minted_strikes() {
         s.queued("airbase", "plane in", cmd.clone()),
     ];
     assert_eq!(got, [[vec![], vec![STRAFE]], [vec![], vec![STRAFE]]]);
+    // A silo's missile takes the press of item 5678 as an attack on the
+    // target's point (`Sim::strike_from_inside`).
+    let got = s.queued("silo", "missile", cmd.clone());
+    assert_eq!(got, [vec![], vec![AIR_ATTACK_GROUND]]);
     // A plane on patrol strikes from its patrol's home (item 5499), and
     // the strafe is homed there.
     let home = s

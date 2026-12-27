@@ -1163,3 +1163,95 @@ fn a_declaration_unanswered_as_the_game_ends_is_declared() {
         rows.len()
     );
 }
+
+/// **Closing the window steps no decided game** (item 5681,
+/// `docs/CLIENT_INPUT.md` §154.3): the `declare` a question unanswered at
+/// the end issues waits on a frame no turn steps, so the close leaves the
+/// game on that frame and its kept file closes there without the order; so
+/// does View Playback, on the file it plays. In a game still going the
+/// order pending at the close is stepped, and the file carries it. **Red
+/// first**: the settle asked for a pending order alone, stepped the decided
+/// game once and wrote the `declare` to its file.
+#[test]
+fn closing_the_window_steps_no_decided_game() {
+    use diplomacy::{Act, Click, Diplomacy};
+    use rondata::commands::Command;
+    let mut parted = Vec::new();
+    // (whether the game is decided, whether View Playback closes it).
+    for (decided, viewed) in [(true, false), (true, true), (false, false)] {
+        let name = format!("decided {decided}, viewed {viewed}");
+        let dir = std::env::temp_dir().join(format!(
+            "attrition-5681-{decided}-{viewed}-{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&dir);
+        let Some(mut d) = Driver::page_with(&["--kept", dir.to_str().unwrap()]) else {
+            return;
+        };
+        d.start();
+        d.tick(0);
+        d.tick(100);
+        let me = d.app.input.player;
+        let whom = Diplomacy::others(d.app.world.runner.sim(), me)[0];
+        let sim = d.app.world.runner.sim_mut_for_a_test();
+        sim.set_diplo(me, whom, 1);
+        sim.ai.lobby.team_style = 0;
+        sim.ai.lobby.rush_rules = 0;
+        sim.economy.ledgers[usize::from(me)].bucket = [50_000; 6];
+        d.key(named(NamedKey::F9));
+        super::press_line(&mut d, Act::Do(whom, Click::Declare));
+        if decided {
+            d.app.world.runner.sim_mut_for_a_test().resign(me);
+            d.tick(200);
+            assert!(d.app.end.open && d.app.decided(), "{name}");
+        } else {
+            super::press_line(&mut d, Act::Yes);
+            assert!(!d.app.decided(), "{name}");
+        }
+        let frame = d.app.world.runner.frame();
+        let declare = Command::Declare {
+            who: i32::from(me),
+            whom: i32::from(whom),
+            treaty: 0,
+        };
+        let recording = d.app.recording.as_ref().expect("the game is recorded");
+        assert!(recording.pending(frame), "{name}: the order waits");
+        assert_eq!(
+            d.app.issued.last(),
+            Some(&(frame as i32, i32::from(me), vec![declare.clone()])),
+            "{name}"
+        );
+        if viewed {
+            d.app.view_playback().expect("the game plays back");
+            let last = d.app.playback.as_ref().expect("a playback").last;
+            if last != frame {
+                parted.push(format!("{name}: plays to {last}, not {frame}"));
+            }
+        } else {
+            let _ = d.app.close_recording();
+            let now = d.app.world.runner.frame();
+            if now != frame + i64::from(!decided) {
+                parted.push(format!("{name}: closed on {now}, ended on {frame}"));
+            }
+        }
+        let files: Vec<_> = std::fs::read_dir(&dir)
+            .expect("the kept directory")
+            .map(|e| e.expect("an entry").path())
+            .collect();
+        assert_eq!(files.len(), 1, "{name}: {files:?}");
+        let file = rondata::recgame::read(files[0].to_str().unwrap()).expect("it reads back");
+        let last = i64::from(file.packages.last().expect("a closing package").frame);
+        if last != frame + i64::from(!decided) {
+            parted.push(format!("{name}: the file closes on {last}, not {frame}"));
+        }
+        let carried = file
+            .packages
+            .iter()
+            .any(|p| rondata::commands::decode(&p.data).is_ok_and(|c| c.contains(&declare)));
+        if carried == decided {
+            parted.push(format!("{name}: the file carries the declare: {carried}"));
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+    assert!(parted.is_empty(), "{parted:#?}");
+}

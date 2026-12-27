@@ -1552,6 +1552,7 @@ mod building_cursor;
 mod map_pick;
 mod resource;
 mod right_pick;
+mod silo;
 mod six;
 mod two;
 mod unit_cursor;

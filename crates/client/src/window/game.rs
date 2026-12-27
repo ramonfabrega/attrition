@@ -172,9 +172,13 @@ impl App {
 
     /// The recording's last tick: an order the person gave on the frame
     /// about to be stepped is stepped into it, unless a standing pause
-    /// holds it (the window's exit and the menu's lobby).
+    /// holds it (the window's exit and the menu's lobby). **A decided game
+    /// is stepped by no end** (item 5681, `docs/CLIENT_INPUT.md` §154.3):
+    /// what is issued in one waits in a turn that never comes, and its file
+    /// closes without it.
     fn settle_recording(&mut self) {
         if let Some(rec) = &self.recording
+            && !self.decided()
             && rec.pending(self.world.runner.frame())
         {
             if self.input.paused {
