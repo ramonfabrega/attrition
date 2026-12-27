@@ -701,13 +701,27 @@ impl AttackView for SimAttack<'_> {
     fn u_is_plane(&mut self, h: usize) -> bool {
         self.sim.is_plane(h)
     }
-    fn u_mana_left(&mut self, _h: usize) -> i32 {
-        0
+    fn u_mana_left(&mut self, h: usize) -> i32 {
+        self.sim.mana_left(h)
     }
     fn u_order_type(&mut self, h: usize) -> i32 {
         i32::from(self.sim.order_type(h))
     }
-    fn strafe_retarget(&mut self, _h: usize, _whom: i32, _wwho: i32) {}
+    /// `00712490:362`-`:368` (item 5673, `docs/RECGAME.md` §271): the head
+    /// strafe's `ox`, `whom`, the target's `uid` and `returning` 0. `xx`,
+    /// `yy`, `mandatory` and the action bit stand, whatever the queue.
+    fn strafe_retarget(&mut self, h: usize, _whom: i32, _wwho: i32) {
+        let target = self.target;
+        if let Some(crate::orders::Order {
+            body: crate::orders::Body::Strafe(sf),
+            ..
+        }) = self.sim.units[h].orders.front_mut()
+        {
+            sf.target = Some(target);
+            sf.cleared_uid = None;
+            sf.returning = false;
+        }
+    }
     fn type_domain(&mut self, h: usize) -> i32 {
         self.sim.group_domain(h) as i32
     }
