@@ -170,3 +170,110 @@ fn the_original_s_spell_keys_cast_here() {
         "Y beside a Bomber"
     );
 }
+
+/// **Every craft's hover card has its name** (item 5681, the drive of
+/// pass-1240's fault 6): a unit of each type a craft is cast from
+/// (`craftrules.xml`'s `FROM` and `FROM2`) alone selected, then each
+/// building of the seat's own, a Market among them, every cell its bar lays is hovered, and the
+/// card's title is the type's own name off the install, never the number's
+/// fallback. **Red first**: a craft's `TypeIndex` is in none of the three
+/// tables the names read (19 cards of 11 crafts), nor is a sale's good (8).
+#[test]
+fn every_craft_s_card_has_its_name() {
+    const SIZE: (i32, i32) = (1920, 1080);
+    let Some(mut d) = Driver::game() else {
+        return;
+    };
+    d.tick(0);
+    d.tick(100);
+    let sim = d.app.world.runner.sim_mut_for_a_test();
+    sim.tech[0].ages = 9;
+    sim.tech[0].tech.iter_mut().for_each(|t| *t = true);
+    let from = sim.orders.spells.iter().flat_map(|s| s.from).flatten();
+    let casters: std::collections::BTreeSet<i32> = from
+        .map(|t| t as i32)
+        .filter(|t| sim::core::type_index::is_unit_type(*t))
+        .collect();
+    assert!(casters.contains(&0x36) && casters.contains(&0x3a));
+    let at = sim.units.iter().find(|u| u.owner == 0).expect("a unit").pos;
+    let mut selections: Vec<(String, bool, ObjId)> = casters
+        .iter()
+        .map(|&ty| (format!("unit {ty:#x}"), false, place(&mut d, ty, at)))
+        .collect();
+    // A Market's sales are typed by their good, which no table held either.
+    let markets = |b: &sim::cities::build::BuildType| b.ident == sim::cities::build::Ident::Market;
+    let sim = d.app.world.runner.sim_mut_for_a_test();
+    let market = sim.tables.build_types.iter().position(markets);
+    let mut setup = sim.setup();
+    let spot = sim::Pos::new(at.x, at.y + 4_000);
+    let market = setup.init_build(0, market.expect("a Market's record"), spot, false);
+    setup.activate(market, false, true);
+    let own = sim.buildings.iter().filter(|b| b.alive && b.owner == 0);
+    selections.extend(own.map(|b| {
+        let id = ObjId { who: 0, o: b.index };
+        (format!("building {:?}", b.orig_ty), true, id)
+    }));
+    d.tick(200);
+    let root = crate::driven::install_path();
+    let crafts = rondata::Install::new(&root).crafts().expect("the crafts");
+    let names: Vec<&str> = crafts
+        .iter()
+        .map(|(_, r)| r.text("NAME").unwrap_or("").trim())
+        .collect();
+    let (mut hovered, mut wrong) = (std::collections::BTreeSet::new(), Vec::new());
+    for (what, building, id) in selections {
+        d.app.input.selection = vec![id];
+        d.app.input.building = building;
+        let cells = crate::frame::laid_cells(&d.app.world, &d.app.input, SIZE);
+        let scene = d.app.world.runner.scene(Some(0));
+        for cell in &cells {
+            let Some(tip) = crate::playfeel::tooltip_for_hover(
+                Some(cell.rect.centre()),
+                std::slice::from_ref(cell),
+                &d.app.world.names,
+                &scene,
+                d.app.world.runner.sim(),
+                0,
+                rondata::help::DEFAULT_VERBOSITY,
+            ) else {
+                continue;
+            };
+            let ty = cell.slot.ty;
+            println!(
+                "{what}: option {:#x} type {ty}: {}",
+                cell.slot.option, tip.title
+            );
+            let craft = usize::try_from(ty - sim::ids::spell::FIRST).ok();
+            let craft = craft.and_then(|i| names.get(i));
+            if craft.is_some() {
+                hovered.insert(ty);
+            }
+            if craft.is_some_and(|n| tip.title != *n) || tip.title.starts_with("TYPE ") {
+                wrong.push(format!("{what}, type {ty}: {}", tip.title));
+            }
+        }
+    }
+    // The plain row's label, where no bar is laid.
+    for (i, n) in names.iter().enumerate() {
+        let t = sim::ids::spell::FIRST + i as i32;
+        let rect = hud::Rect {
+            x: 0,
+            y: 0,
+            w: 8,
+            h: 8,
+        };
+        let label = hud::SpellButton { t, rect }.label(&d.app.world.names);
+        assert_eq!(label, n.to_uppercase());
+    }
+    assert_eq!(names.len(), 55);
+    println!("{} crafts hovered: {hovered:?}", hovered.len());
+    assert!(
+        (634..=637).all(|t| hovered.contains(&t)),
+        "the General's four"
+    );
+    assert!(
+        [629, 631, 639].iter().all(|t| hovered.contains(t)),
+        "the Spy's"
+    );
+    assert!(wrong.is_empty(), "{} cards: {wrong:#?}", wrong.len());
+}
