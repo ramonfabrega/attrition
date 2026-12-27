@@ -71,7 +71,7 @@ finish line's own sentence (`docs/TRACKS.md`); **D** a word of Ramon's, by its `
 | P19 | A key finds the next idle Citizen, and another the capital | N | held | `a_busy_citizen_is_skipped_and_c_finds_the_city` |
 | P20 | An order is heard, and an age reached | N | held | `an_order_is_heard_and_an_age_reached` |
 | P21 | The original's keys do here what they do there: 331 of 360 answered (`the_original_s_keys_are_answered_k_of_m`; the cell is held to the pin by `the_play_list_s_keys_cell_is_the_pin`), and 329 do it when pressed through the window (308 in `every_answered_row_does_by_a_press_what_its_entry_does`, J, shift J, G and `\` in `driven::press::six`, Insert in `driven::press::two`, alt R, E, M and I, alt shift 1 to 0, F12 and shift F12 in `driven::grid`), the other two, the zoom on the keypad's 3 and 9, being on keys that arrive as the digits there and here (§113.6); thirteen more entries are a bare modifier on an unbound entry and answer no input, and three are bound to the wheel and an extra button, counted in neither (`docs/CLIENT_INPUT.md` §47.5); nor are the script editor's 40, bound in a mode no call sets, and the three that open a screen v1 cuts, the multiplayer stats window, the script editor and the script log (§76) | O | open | |
-| P22 | The pointer's cursor is the original's for what it is over: the ground, one's own unit and an enemy (`INPUT_CURSOR` 7 of 7, item 5308), a tree, a mountain and oil (`INPUT_CURSOR_RESOURCE` 15 of 15, items 5310, 5312 and 5668), and an enemy under units (`INPUT_CURSOR_REACH` **4 of 8**, `the_enemy_arm_s_reach_is_the_original_s_k_of_m`): ~~the enemy's reach, a member's `is_in_range` read off the walk (8 of 8, item 5312)~~ the original asks units `valid_target` and no distance, `0xe` where ours shows `0x1b` past range (run, the pass of 2026-12-25, evening; `docs/CLIENT_INPUT.md` §48); the three counts are `client::cursor`'s three tests | O | open | |
+| P22 | The pointer's cursor is the original's for what it is over: the ground, one's own unit and an enemy (`INPUT_CURSOR` 7 of 7, item 5308), a tree, a mountain and oil (`INPUT_CURSOR_RESOURCE` 15 of 15, items 5310, 5312 and 5668), and an enemy under units, by the captains that may attack it and at any distance (`INPUT_CURSOR_REACH` 8 of 8 against a run of the original, item 5675, `docs/CLIENT_INPUT.md` §157; ~~a member's `is_in_range`, item 5312~~): the three counts are `client::cursor`'s three tests. A plane aboard is not in the count: its own cursors part (§157.3) | O | held | `the_enemy_arm_s_reach_is_the_original_s_k_of_m` |
 | P23 | A button's help is the original's text: 1,813 of 1,813 keyed buttons, 898 technologies with no entry (`INPUT_HELP`) | O | held | `a_button_s_help_is_the_original_s_text_k_of_m` |
 | P24 | A unit answers an order in its own voice, and a fight is heard: 284 of 284 order-voice units, 292 of 292 combat/death units, 57 of 57 buildings, 8,277 of 8,277 `<FILE>` refs (`SOUND_ORDER_VOICES`, `SOUND_COMBAT_VOICES`, `SOUND_BUILDING_VOICES`, `SOUND_FILE_REFS`) | O | held | `a_unit_answers_in_its_own_voice_and_a_fight_is_heard` |
 | P25 | A game is saved and loaded from the menu | F | held | `a_game_saved_from_the_menu_loads_on_its_frame` |
@@ -89,11 +89,12 @@ finish line's own sentence (`docs/TRACKS.md`); **D** a word of Ramon's, by its `
 *Rewritten by the pass of 2026-12-17, fourth, and amended by the fifth. The section as first written (one row
 held, the O rows' tables unread, P25 and P26 unprobed) is this file at `ec6f4ace1`.*
 
-- **31 of 33 rows are held, each by the test its cell names.** Each was seen red on the row's own fault by the
+- **32 of 33 rows are held, each by the test its cell names.** Each was seen red on the row's own fault by the
   landing that held it, and that landing's journal quotes the mutation. No pass has re-run those mutations.
 - **P22 came down at the pass of 2026-12-25, evening**: its test's expected side was a reading of the building
   branch, and a run of the original gives units another rule (`docs/CLIENT_INPUT.md` §48). It was held 8 of 8 from
-  item 5312 and is 4 of 8 as found. It is held again when units ask `valid_target` and the count is whole.
+  item 5312 and was 4 of 8 as found. **It is held again since item 5675**: units ask `valid_target`, 8 of 8 against the
+  run (`docs/CLIENT_INPUT.md` §157).
 - **P7, P20 and P24 are Neon's, read by one Opus reader from the diff and not run**
   (`~/Library/Caches/attrition/pass-1220/neon-sound-review.md`): nothing blocked. P24's test indexes the lines it
   ~~played before it checks how many there are, so two of its four reds are index panics that name nothing; its
