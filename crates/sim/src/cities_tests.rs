@@ -13332,6 +13332,97 @@ fn a_craft_no_member_casts_leaves_the_group_s_form() {
     assert_eq!(form, 9, "a target it is wrong for");
 }
 
+/// **An Entrench is refused whole where no General of the group stands on
+/// the seat's or an ally's ground** (item 5687, `docs/RECGAME.md` §274;
+/// `GroupOut::validate_spell@007095e0` :409 to :443, run in the original by
+/// `entrench.py` on run1962's packet). On nobody's cell and on an enemy's the
+/// group's `form` stays at 9 and the General keeps its march; on its own the
+/// `form` goes and the cast is laid. Ambush, the control, is laid on all
+/// three. The refusal is the group's: one General at home carries the one
+/// abroad beside it, and soldiers at home carry nobody. An ally's cell and
+/// the Antipater (`0x169`), which no cell refuses, are read.
+#[test]
+fn an_entrench_abroad_is_refused_whole() {
+    use crate::orders::{Body, spell};
+    use crate::world::Owner;
+    let (mut sim, [_, _, general, foot], _) = untargeted_sim();
+    let general_t = sim.tables.unit_types[general].tree;
+    for s in [spell::ENTRENCH, spell::AMBUSH] {
+        sim.orders.spells[(s - spell::FIRST) as usize] = crate::orders::SpellType {
+            job_time: 5,
+            mana: 1000,
+            from: [general_t, None],
+            ..Default::default()
+        };
+    }
+    let (here, there) = (tile_pos(20, 20), tile_pos(40, 40));
+    assert_ne!(here.cell(), there.cell());
+    // The laid count, the group's `form` and each General's casts.
+    let pressed = |sim: &mut Sim, list: &[(usize, Pos)], s: i32| {
+        let mut g = crate::groups::group::Group::stack(0);
+        let mut units = Vec::new();
+        for &(ty, at) in list {
+            let u = sim.init_unit(0, ty, at);
+            sim.order_move(u, tile_pos(50, 20));
+            sim.group_add(&mut g, u);
+            units.push(u);
+        }
+        assert!(sim.push_group(&mut g, true));
+        sim.gstate_mut(&g).expect("the pushed group").form = 9;
+        let before: Vec<_> = units.iter().map(|&u| sim.units[u].orders.clone()).collect();
+        let laid = sim.group_action_spell(&g, s, None, Pos::new(0, 0));
+        let form = sim.gstate_mut(&g).expect("the pushed group").form;
+        if laid == 0 {
+            for (&u, b) in units.iter().zip(&before) {
+                assert_eq!(&sim.units[u].orders, b, "a refusal writes no order");
+            }
+        }
+        let cast = |o: &crate::orders::Order| matches!(o.body, Body::Cast(c) if c.spell == s);
+        let casts = units
+            .iter()
+            .filter(|&&u| sim.units[u].orders.iter().any(cast))
+            .count();
+        assert_eq!(casts, laid);
+        (laid, form)
+    };
+    let own = |sim: &mut Sim, at: Pos, who| sim.world.set_owner(at.cell(), who, Owner::None);
+    let (refused, went) = ((0, 9), (1, -1));
+    for (who, want) in [
+        (Owner::Player(0), went),
+        (Owner::None, refused),
+        (Owner::Player(1), refused),
+    ] {
+        own(&mut sim, here, who);
+        let one = [(general, here)];
+        assert_eq!(pressed(&mut sim, &one, spell::ENTRENCH), want, "{who:?}");
+        assert_eq!(pressed(&mut sim, &one, spell::AMBUSH), went, "{who:?}");
+    }
+
+    // The group's refusal: `here` is seat 1's, `there` the seat's own.
+    own(&mut sim, there, Owner::Player(0));
+    let pair = [(general, here), (general, there)];
+    assert_eq!(pressed(&mut sim, &pair, spell::ENTRENCH), (2, -1));
+    let led = [(general, here), (foot, there)];
+    assert_eq!(pressed(&mut sim, &led, spell::ENTRENCH), refused);
+
+    // The Antipater, on the enemy's; and a General there once it is an ally's.
+    let kept = std::mem::replace(&mut sim.tables.unit_types[general].type_index, 0x169);
+    assert_eq!(
+        pressed(&mut sim, &[(general, here)], spell::ENTRENCH),
+        went,
+        "the Antipater"
+    );
+    sim.tables.unit_types[general].type_index = kept;
+    sim.set_diplo(0, 1, 2);
+    sim.set_diplo(1, 0, 2);
+    assert!(sim.is_ally(0, 1));
+    assert_eq!(
+        pressed(&mut sim, &[(general, here)], spell::ENTRENCH),
+        went,
+        "an ally's"
+    );
+}
+
 /// **Civilian reads `rare`: a Militia never converted becomes the
 /// Citizen and keeps `rare` at `PEASANTS`** (item 1111, `docs/GOLDEN.md`
 /// §48; run422's C, `rare` 0 → 50 on 666, and A's, 50 kept on 706).
