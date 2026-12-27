@@ -169,6 +169,74 @@ fn the_question_the_end_window_releases_quits() {
     }
 }
 
+/// **Ctrl Q's question and each other window, in the order they opened**
+/// (item 5684, `docs/CLIENT_INPUT.md` §81.6): `Window::modal` is the last
+/// `Window::set_modal@00a55460` stacked (a reading, for these pairs). The
+/// `~` console alone opens one over another. The chat box and the diplomacy
+/// screen stand under the question or over it; the menu over it alone, ctrl
+/// Q shutting ours' menu. Each step's key, and the modal window after it.
+/// **Red first**, 4 of 7: a chat box or a screen over the question left it
+/// modal.
+#[test]
+fn the_question_and_the_windows_beside_it_are_modal_in_the_order_they_opened() {
+    use crate::Modal::{Chat, Diplomacy, Menu, Quit};
+    let chains: [&[(&str, Option<crate::Modal>)]; 7] = [
+        &[("ctrl+q", Some(Quit)), ("f10", Some(Menu))],
+        &[("f10", Some(Menu)), ("ctrl+q", Some(Quit))],
+        &[("ctrl+q", Some(Quit)), ("f9", Some(Diplomacy))],
+        &[("f9", Some(Diplomacy)), ("ctrl+q", Some(Quit))],
+        &[
+            ("ctrl+q", Some(Quit)),
+            ("shift+enter", Some(Chat)),
+            // The chat key again shuts the box (§109.7).
+            ("shift+enter", Some(Quit)),
+        ],
+        &[
+            ("shift+enter", Some(Chat)),
+            ("ctrl+q", Some(Quit)),
+            // The box under the question shuts, and the next is over it.
+            ("shift+enter", Some(Quit)),
+            ("shift+enter", Some(Chat)),
+        ],
+        // Asked again, the question is the last opened.
+        &[
+            ("ctrl+q", Some(Quit)),
+            ("f9", Some(Diplomacy)),
+            ("ctrl+q", Some(Quit)),
+            ("escape", Some(Quit)),
+            ("escape", Some(Diplomacy)),
+        ],
+    ];
+    let mut parted = Vec::new();
+    for chain in chains {
+        let Some(mut d) = Driver::game_with(&["--cheat-keys"]) else {
+            return;
+        };
+        d.tick(0);
+        d.app.input.selection.clear();
+        super::console::press(&mut d, "~");
+        assert!(d.app.input.console);
+        let mut said = String::new();
+        for &(key, want) in chain {
+            match key {
+                "f9" => d.key(named(NamedKey::F9)),
+                _ => super::console::press(&mut d, key),
+            }
+            let got = d.app.modal();
+            said += &format!("{key}: {got:?} ");
+            if got != want {
+                parted.push(format!("{said}, for {want:?}"));
+                break;
+            }
+        }
+    }
+    assert!(
+        parted.is_empty(),
+        "{} of 7 chains part: {parted:#?}",
+        parted.len()
+    );
+}
+
 /// **`ChatBox::result` is the chat box's alone** (§129.4, F41): the
 /// writers are `ChatBox::on_key_click@0093d760` and one site of
 /// `Options::exec@007188c0`; `IFaceDiploBase::on_key_click@008017f0` holds

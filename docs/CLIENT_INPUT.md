@@ -8995,6 +8995,56 @@ the game's frames keep stepping under the window (ours steps them); ~~the defaul
 profile, which decides whether the original's View Playback is enabled~~ (on: §111.1); and what `issue_quit(play, 1, 0)` does
 after it.
 
+### 81.6 Ctrl Q's question over the window takes the mouse (item 5684)
+
+*2026-12-27. The ledger's A-24 row on F38 (reader E's E7; 5552a), run and built.* **13 of 13 chains, 3 of 13 as found.**
+
+**The run.** `tools/recomp/end_focus.py` (§108.2's command, to `~/ron-data/end-focus/run1164-question.tsv`) exited 0 with
+96 rows, the first 83 as before. The 13 new ones add three steps to §117.4's: `?` runs `Window::set_modal(2)` on `popup`
+over the opened end window, `!` runs `Window::release_modal@00a552c0` on it, and `k` is a point on it. The pin, an arm a
+step (`0` none):
+
+| the chain | the original | ours, as found |
+| --- | --- | --- |
+| `? L+x L-x`, and `q`, and `p` | `00` | `0x`, `0q`, `0p` |
+| `? L+k L-x` | `00` | the same |
+| `L+x ? L-x` | `00` | `0x` |
+| `L+x ? L-k` | `00` | the same |
+| `? L+x ! L-x` | `00` | `0x` |
+| `? L+k ! L-x` | `00` | the same |
+| `L+x ? ! L-x` | `00` | `0x`: the press held through the question |
+| `L+x ? L-x ! L+o L-x` | `0000` | `0x`, the window gone |
+| `L+x ? L-x ! L+x L-x` | `000x` | `0x`, the window gone |
+| `? L+x L-x ! L+x L-x`, and `q` | `000x`, `000q` | `0x`, `0q`, the window gone |
+
+So the question takes the press and the release, wherever they fall; its opening drops the button the end window held; and
+answered no, the end window stands as it stood and acts again.
+
+**What is built.** `App::modal` names the question over whatever stood as it was asked (`App::under_question`), and its
+opening drops `EndWin::held` with the other holders. `driven::endwin::a_question_over_the_end_window_takes_the_press` holds
+the 13 chains.
+
+**The other pairs with the question.** `Window::modal` is the last window stacked. That is `set_modal`'s own code, and for
+these pairs a reading; which pairs can stand is ours'. The `~` console alone opens one over another:
+
+| beside the question | can stand under it | can stand over it | ours, as found |
+| --- | --- | --- | --- |
+| the end window | yes | no: its opening answers the question (§129.3) | named over it: wrong |
+| the menu | no: ctrl Q shuts ours' | yes, F10 | right, unchanged |
+| the chat box | yes | yes | always under it: wrong when over |
+| the diplomacy screen | yes | yes | always under it: wrong when over |
+
+`driven::modal::the_question_and_the_windows_beside_it_are_modal_in_the_order_they_opened` holds seven chains of the last
+three, 4 of 7 red in the order as found. The pairs without the question are not changed.
+
+**What is not established.**
+
+- **Who has the keys under the question over the end window.** The run's popup has no children, so its opening finds no
+  focus to set and leaves the end window's button focused; the original's has its own buttons. Ours is as §122.4 left it.
+  A window opened over the question has the mouse in ours, and the question the keys, once the console hides.
+- The popup is poked: its rectangle, no parent, and `on_modal_begin` and `on_modal_end` answered.
+- A chat box or a diplomacy screen over the end window with no question: ours still names the end window (parked 5552b).
+
 ## 82. A left press during a right drag cycles the formation (item 5418, `docs/CLIENT_FIDELITY.md` F09)
 
 *Item 5418, 2026-12-19. The original's arm was read at the address and run on run1164's packet, and ours was built
@@ -13568,7 +13618,8 @@ again under the question, whose release quits (item 5575). A key the console for
 
 ### 122.5 What is not established
 
-- **The mouse over the end window under the question**: `App::modal` still names the end window first (parked 5552a).
+- ~~**The mouse over the end window under the question**: `App::modal` still names the end window first (parked 5552a).~~
+  The question's, run and built: §81.6.
 - A chat box or a diplomacy screen opened over the end window from the console, once the console hides: ours gives the
   end window the keys (parked 5552b).
 - A plain chat box and a diplomacy screen open together, which only the console allows: ours has one line and drops it,

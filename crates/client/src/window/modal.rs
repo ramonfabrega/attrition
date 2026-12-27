@@ -272,20 +272,51 @@ impl App {
     /// opened, which every press, release, move and notch is given ahead
     /// of the holders and the hit test (`get_mouse_window@00a4ede0`; item
     /// 5517, §115.8).
+    ///
+    /// **Ctrl Q's question is over whatever stood as it was asked** (item
+    /// 5684, §81.6; over the end window, run) and under what the `~` console
+    /// opened since: a chat box, the diplomacy screen, or the menu, which
+    /// the asking shuts. The end window is never over it, its opening
+    /// answering it ([`Self::end_opened`]).
     pub(crate) fn modal(&self) -> Option<Modal> {
-        if self.end.open {
-            Some(Modal::End)
-        } else if self.input.menu {
-            Some(Modal::Menu)
-        } else if self.input.quitting {
-            Some(Modal::Quit)
-        } else if self.input.under.is_some() || (self.input.line.is_some() && !self.input.console) {
-            Some(Modal::Chat)
-        } else if self.diplomacy.open {
-            Some(Modal::Diplomacy)
-        } else {
-            None
+        if self.input.quitting {
+            return [Modal::Menu, Modal::Chat, Modal::Diplomacy]
+                .into_iter()
+                .find(|&m| self.stands(m) && !self.under_question.contains(&m))
+                .or(Some(Modal::Quit));
         }
+        [Modal::End, Modal::Menu, Modal::Chat, Modal::Diplomacy]
+            .into_iter()
+            .find(|&m| self.stands(m))
+    }
+
+    /// Whether a window is open, modal or under another.
+    fn stands(&self, window: Modal) -> bool {
+        match window {
+            Modal::End => self.end.open,
+            Modal::Menu => self.input.menu,
+            Modal::Quit => self.input.quitting,
+            Modal::Chat => {
+                self.input.under.is_some() || (self.input.line.is_some() && !self.input.console)
+            }
+            Modal::Diplomacy => self.diplomacy.open,
+        }
+    }
+
+    /// Ctrl Q's question asked, or asked again: over every window that
+    /// stands (item 5684, §81.6). Ours' menu shuts.
+    pub(super) fn ask_to_quit(&mut self) {
+        self.input.menu = false;
+        self.input.quitting = true;
+        self.under_question = vec![Modal::Chat, Modal::Diplomacy];
+        self.drop_shut_windows();
+    }
+
+    /// A window under the question that shut is over it when it opens again.
+    fn drop_shut_windows(&mut self) {
+        let mut under = std::mem::take(&mut self.under_question);
+        under.retain(|&m| self.stands(m));
+        self.under_question = under;
     }
 
     /// **Whether a modal window stops the game's steps** (item 5575,
@@ -313,6 +344,7 @@ impl App {
     /// screen's and the chat box's leave it, §115.4, §115.8). The middle
     /// button's pan is ours, and stops.
     pub(super) fn modal_opened(&mut self, stood: Option<Modal>) {
+        self.drop_shut_windows();
         let now = self.modal();
         if now.is_none() || now == stood {
             return;
@@ -369,9 +401,12 @@ impl App {
     /// A modal window opened over ours ([`Modal`]):
     /// `Window::set_modal@00a55460` :47-49 drops any other holder, and
     /// the modal window's own presses and releases write
-    /// `internal_capture` (§107.1 row 10, a reading).
+    /// `internal_capture` (§107.1 row 10, a reading). The end window's held
+    /// button is such a holder, and a question over it drops it (item 5684,
+    /// §81.6, run).
     fn modal_holds_mouse(&mut self) {
         self.mouse_capture = None;
         self.internal_capture = None;
+        self.end.held = None;
     }
 }
