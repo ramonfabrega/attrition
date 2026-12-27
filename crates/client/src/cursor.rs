@@ -534,6 +534,13 @@ mod tests {
                     );
                 }
             }
+            // `prefs & 0x400` (`prefs.py`, a tree and a camp with room): alt
+            // is not read under it.
+            if *want == wood {
+                (input.mods.alt, input.mods.shift) = (true, false);
+                input.prefs.prefs |= 0x400;
+                assert_eq!(chosen(&input, &v, px, py), wood, "alt under 0x400");
+            }
         }
         let count = (held, cases.len() * keys.len());
         println!("INPUT_CURSOR_RESOURCE {count:?}");
