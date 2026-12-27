@@ -8998,7 +8998,7 @@ these pairs a reading; which pairs can stand is ours'. The `~` console alone ope
 | the diplomacy screen | yes | yes | always under it: wrong when over |
 
 `driven::modal::the_question_and_the_windows_beside_it_are_modal_in_the_order_they_opened` holds seven chains of the last
-three. The pairs without the question are not changed.
+three, 4 of 7 red in the order as found. The pairs without the question are not changed.
 
 **What is not established.**
 

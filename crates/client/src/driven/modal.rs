@@ -175,7 +175,8 @@ fn the_question_the_end_window_releases_quits() {
 /// `~` console alone opens one over another. The chat box and the diplomacy
 /// screen stand under the question or over it; the menu over it alone, ctrl
 /// Q shutting ours' menu. Each step's key, and the modal window after it.
-/// **Red first**: a chat box or a screen over the question left it modal.
+/// **Red first**, 4 of 7: a chat box or a screen over the question left it
+/// modal.
 #[test]
 fn the_question_and_the_windows_beside_it_are_modal_in_the_order_they_opened() {
     use crate::Modal::{Chat, Diplomacy, Menu, Quit};
