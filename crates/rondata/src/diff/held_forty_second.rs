@@ -308,7 +308,7 @@ pub(crate) const FORTY_SECOND_ARMS: [Arms; 8] = [
         ),
     ],
     // row 2049
-    // Measured with item 5670 in: past the row's first parting, 18,273.
+    // Measured with item 5680 in, the row whole: seven follows of the dead.
     &[
         ("patrol", &[("a patrol given", 35)]),
         ("form", &[("formed, the patrol kept", 34), ("formed", 1)]),
@@ -367,8 +367,8 @@ pub(crate) const FORTY_SECOND_ARMS: [Arms; 8] = [
         (
             "follow at the head",
             &[
-                ("nobody ordered", 9),
-                ("the copy lost", 2),
+                ("nobody ordered", 4),
+                ("refused, the copy given again", 7),
                 ("the copy behind it", 7),
             ],
         ),
