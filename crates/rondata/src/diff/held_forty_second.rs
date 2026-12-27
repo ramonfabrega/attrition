@@ -2313,23 +2313,12 @@ pub(crate) const FORTY_SECOND_SCORES: [Option<super::held_out::FirstScore>; 8] =
         // Item 5574: `units` 9,703 -> 14,873, the first parting `groups` and `units`: a
         // patrol under shift is a point appended (run2985), and a new patrol has the
         // room its order's last use grew to (10,301, run2989).
+        // Item 5672: whole, 14,873 -> no parting: a Dutch merchant that finds a
+        // building walks to its city (run2991).
         moved: Some(super::held_out::Score {
             states: 24001,
-            agreed: [
-                14873, 14878, 24001, 15794, 14926, 14873, 14874, 14876, 14951, 24001, 21483, 14876,
-            ],
-            first: &[
-                ("units", (14873, Some(1980924069), 2281842552)),
-                ("builds", (14874, Some(1956059745), 1937644128)),
-                ("ammo", (14874, Some(3398246184), 1923355361)),
-                ("deaths", (14926, Some(215838772), 1753899364)),
-                ("groups", (14873, Some(733739321), 461633540)),
-                ("guys", (14874, Some(399852983), 1917403127)),
-                ("leaders", (14876, Some(852778327), 2348441260)),
-                ("cities", (14951, Some(4101030311), 4223648168)),
-                ("goods", (18683, Some(2062104422), 1987524453)),
-                ("world", (14876, Some(212665534), 1327563924)),
-            ],
+            agreed: [24001; 12],
+            first: &[],
             over: None,
         }),
     }),

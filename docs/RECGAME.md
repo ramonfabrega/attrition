@@ -21093,12 +21093,42 @@ A stub the pass lands so two rows' sections never touch adjacent lines
 words and edits nothing here; the item's worker renames the heading and
 writes the section in the stub's place.
 
-## 270. Reserved for the next item on the parity track
+## 270. A Dutch merchant that finds a building walks to its city: row 2054 of the forty-second is whole (item 5672)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**Row 2054 goes 14,873 → whole**: twelve lines of twelve on all 24,001 states (run2978).
+
+**The parting.** On 14,873 slot 1's Armed Merchant `1/119` (`MERCHANTDUTCH`, type 62, deployed, in no army, on its first idle frame):
+
+| field | ours, before | the original |
+|---|---|---|
+| the order | `ATTACK` (10) on 7/2073 | `ATTACK_TO` (2) to (37512, 63912) |
+| the path | none | 53 nodes |
+| `group` | 79 | 75 |
+
+Both sides' search found the building: its `targeted` goes 0 → 1 on both. What parted is what follows a find.
+
+**The rule.** `Unit::think_attack@005f5a80`'s search adds the `ATTACK` whatever it finds, and the function then asks the find's vslot `+0x18`,
+`is_unit`, once:
+
+- **A unit found** ends it with 1, and the think with it. The `ATTACK` stands.
+- **A building found** goes on to the tail, as no find does. Where the tail sends the unit to a city, its `QUEUE_NEW` walk takes the `ATTACK`'s place and
+  pushes a group of one. Where it sends nobody (the unit at home, or a person's) the `ATTACK` stands. The answer is 0 either way, and the think goes on:
+  `think_merchant` answers 1 for a deployed merchant and orders nothing.
+
+The soldier's arm had this clause since item 3367; the merchant's returned true for every find.
+
+**Built**: `Sim::think_attack_merchant` (`ai/army.rs`).
+
+**What backs it.** Diff-backed: every line of run2991 on 14,871 to 15,123, and the row's twelve sums to 24,000. **Run**: `think_attack` and the whole
+`Unit::think` on run2991's state 14,872 laid over run2906's packet, twelve cells with nothing on the path stubbed (the pass of 2026-12-25's runner 4): a
+building, a unit, both, no find, at home, a person's, packed, and another merchant's order taken away. The cell with no poke gives the take's order,
+group and 53 nodes. Unit test: `a_dutch_merchant_that_finds_a_building_walks_to_its_city`.
+
+**Not established**
+
+- A **packed** Dutch merchant's whole think: `think_merchant` runs ahead of `think_attack` there and reads the goods, which were the packet's.
+  `think_attack` entered past it does the same as deployed (run).
+- `think_attack`'s refusal at the head for a stance past 4, and the game-semaphore radius, which ours does not read here (§285 of `docs/AI.md`).
 
 ## 271. Reserved for the next item on the parity track
 
