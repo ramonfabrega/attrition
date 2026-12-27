@@ -15979,7 +15979,10 @@ seat. Red first in `driven::endwin`, 10 of 14 rows. Ours has no resign question,
 
 **Nowhere** (§129.1, run: `TurnControl::do_frame@00957dd0` returns ahead of the step on `semaphore[0] & 0x40`). The package
 waits on a frame the decided game never steps, no turn takes it, and `CommandManager::process_turn@0093ef10` alone writes one
-to the file. Ours holds it the same way: the frame does not move after the end (the test asserts it).
+to the file. Ours holds it the same way: the frame does not move after the end (the test asserts it). ~~Nor at the close~~: ours'
+settle stepped any pending order, so a close or View Playback took the `declare` on one frame more and wrote it. Since item 5681
+`App::settle_recording` steps no decided game: the file closes on the game's last frame without the order, and in a game still
+going the pending order is stepped and written (`closing_the_window_steps_no_decided_game`, each file read back).
 
 ### 154.4 What is not established
 
@@ -15987,6 +15990,17 @@ to the file. Ours holds it the same way: the frame does not move after the end (
 - A network game's end, where a turn may still be exchanged: ours has none.
 - `S_YOU_DECLARE_WAR` at the yes and the release: ours plays no sound there (parked 5667a).
 - The overview still lists only undefeated leaders (`Diplomacy::others`); what `IFaceDiplo` does with a beaten one is not read here.
+
+### 154.5 A craft's hover card (item 5681)
+
+Ours', beside the item above. A craft's `TypeIndex` (`0x275` to `0x2ab`) is in none of the unit, building and technology tables, so
+its card read `TYPE 636`. `Names::crafts` is `craftrules.xml`'s `NAME` by row, read off the install, and the card, the plain row's
+label and the cast's progress line take it. Held on every unit type a craft is cast from, a city and a Market
+(`every_craft_s_card_has_its_name`): 11 crafts on 19 cards, the General's four, the Spy's three. **A city lays no craft's cell in
+ours.** A Market's sale read `TYPE 0` by the same fallback, its type a good's, and reads the verb and the good.
+
+- **Not established**: the title's place and wording in the original's window. A craft's card has no help here, where
+  `Scene::set_help_type@008be140` builds `SPELLS/` and the row's `GRAPH` (read; parked 5681a).
 
 ## 155. A Citizen's right press on a forest, a mountain or oil (item 5668)
 

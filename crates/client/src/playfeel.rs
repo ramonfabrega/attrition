@@ -572,14 +572,21 @@ fn option_title(option: i32) -> Option<&'static str> {
     }
     Some(match option {
         OPTION_DISBAND => "DISBAND",
-        OPTION_SELL => "SELL RESOURCE",
-        OPTION_BUY => "BUY RESOURCE",
         0x117 => "RENAME CITY",
         0x1c => "ALARM",
         0x1d => "ALL CLEAR",
         0x33 => "GATHER POINT",
         _ => return None,
     })
+}
+
+/// The verb of a Market's sale, as its box's label has it.
+fn sale_verb(option: i32) -> Option<&'static str> {
+    match option {
+        OPTION_SELL => Some("SELL"),
+        OPTION_BUY => Some("BUY"),
+        _ => None,
+    }
 }
 
 /// Format non-zero resource costs (`[food, timber, wealth, knowledge, metal, oil]`).
@@ -605,7 +612,11 @@ pub fn tooltip_for_hover(
 ) -> Option<Tooltip> {
     let (hx, hy) = hover?;
     let cell = cells.iter().find(|c| c.rect.contains(hx, hy))?;
-    let mut title = if cell.slot.ty >= 0 {
+    let mut title = if let Some(verb) = sale_verb(cell.slot.option) {
+        // Item 5681: a sale's type is its good's.
+        let good = usize::try_from(cell.slot.ty).ok()?;
+        format!("{verb} {}", GOODS.get(good)?)
+    } else if cell.slot.ty >= 0 {
         names.of_type_index(cell.slot.ty)
     } else {
         option_title(cell.slot.option)?.to_string()

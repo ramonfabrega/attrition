@@ -75,6 +75,10 @@ pub struct Names {
     pub units: Vec<String>,
     pub builds: Vec<String>,
     pub techs: Vec<String>,
+    /// Each craft's, by its row from `TypeIndex` `0x275` (item 5681):
+    /// `craftrules.xml`'s `NAME`, which `typenames.xml`'s `SPELLS` repeats
+    /// word for word. Empty when loaded from tables alone.
+    pub crafts: Vec<String>,
     /// Each unit type's selection ring radius, in position units:
     /// `CIRCLE_RADIUS` (`ObjectTypeData +0x234` on a unit type) times
     /// `unit_block_radius`, as `UnitOut::draw_underlays@00614100` passes
@@ -146,6 +150,16 @@ impl Names {
             units: loaded.unit_names.clone(),
             builds: loaded.build_names.clone(),
             techs: loaded.tech_names.clone(),
+            crafts: loaded
+                .install_root
+                .as_deref()
+                .and_then(|i| rondata::Install::new(i).crafts().ok())
+                .map(|t| {
+                    let name =
+                        |r: &rondata::table::Record| r.text("NAME").unwrap_or("").trim().into();
+                    t.iter().map(|(_, r)| name(r)).collect()
+                })
+                .unwrap_or_default(),
             rings: loaded
                 .unit_types
                 .iter()
@@ -213,7 +227,8 @@ impl Names {
     /// `BASE_UNITTYPES` (0x32, the Citizen first), a building's from
     /// `BASE_BUILDTYPES` (`rondata::load::Loaded::type_index`), a
     /// technology's from `BASE_TECHTYPES` (0x220; The Art of War, the
-    /// attacked script's research, item 4195).
+    /// attacked script's research, item 4195), a craft's from `0x275`
+    /// (item 5681).
     pub fn of_type_index(&self, ti: i32) -> String {
         use rondata::load::{BASE_BUILDTYPES, BASE_TECHTYPES, BASE_UNITTYPES};
         let at = |table: &[String], base: i32| {
@@ -221,7 +236,9 @@ impl Names {
                 .ok()
                 .and_then(|i| table.get(i).cloned())
         };
-        let name = if ti >= BASE_TECHTYPES {
+        let name = if ti >= sim::ids::spell::FIRST {
+            at(&self.crafts, sim::ids::spell::FIRST)
+        } else if ti >= BASE_TECHTYPES {
             at(&self.techs, BASE_TECHTYPES)
         } else if ti >= BASE_BUILDTYPES {
             at(&self.builds, BASE_BUILDTYPES)
@@ -1014,12 +1031,9 @@ pub struct SpellButton {
 }
 
 impl SpellButton {
-    /// Its label: the craft's name as the crate names it, upper case.
-    pub fn label(&self) -> String {
-        sim::ids::spell::NAMED_SPELLS
-            .iter()
-            .find(|(_, t)| *t == self.t)
-            .map_or_else(|| format!("CRAFT {}", self.t), |(n, _)| n.to_uppercase())
+    /// Its label: the craft's name, upper case.
+    pub fn label(&self, names: &Names) -> String {
+        names.of_type_index(self.t).to_uppercase()
     }
 }
 
@@ -1785,7 +1799,7 @@ pub fn paint(
         p.rect(r.x, r.y, r.w, r.h, [0.12, 0.14, 0.18]);
         p.rect(r.x, r.y, r.w, SCALE, overlay::INK);
         let ty = r.y + (r.h - 7 * SCALE) / 2;
-        p.text(r.x + 3 * SCALE, ty, &b.label(), SCALE, overlay::INK);
+        p.text(r.x + 3 * SCALE, ty, &b.label(names), SCALE, overlay::INK);
     }
     if let Some(r) = rename_beside(input, scene, size, bar) {
         p.rect(r.x, r.y, r.w, r.h, [0.12, 0.14, 0.18]);
