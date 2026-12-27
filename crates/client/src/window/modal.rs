@@ -47,6 +47,8 @@ impl App {
     pub(crate) fn end_opened(&mut self) {
         let frame = self.world.runner.frame() as i32;
         let (sim, me) = (self.world.runner.sim(), self.input.player);
+        // `exec`'s six fields, which the window holds until it opens again.
+        self.end.reason = Some(endwin::reason::Reason::of(sim, me));
         if let Some(order) = self.diplomacy.answer(sim, me, frame, true) {
             self.issue_minted(order);
         }
@@ -109,6 +111,14 @@ impl App {
         }
     }
 
+    /// **Why the game ended**, the open end window's line (item 5679,
+    /// §161): `get_type_string` on the fields its `exec` left.
+    pub(crate) fn end_line(&self) -> Option<&str> {
+        let reason = self.end.reason.filter(|_| self.end.open)?;
+        let table = endwin::reason::Table::of(self.world.runner.sim());
+        reason.line(table, &self.end_words)
+    }
+
     /// What the end window's button or key asks: Examine Map shuts it,
     /// Quit leaves the game for the page, and View Playback plays the game
     /// just played (item 5524). A game ours has no file of keeps the window,
@@ -158,6 +168,62 @@ impl App {
             0x1b => self.input.quitting = false,
             _ => {}
         }
+    }
+
+    /// **A key under a declaration's question** (item 5669, §156.2; run):
+    /// Enter and shift Enter are its yes and Escape its no from either
+    /// button, Space is the focused button, and Tab and shift Tab walk the
+    /// two. The question takes every other key and does nothing.
+    pub(super) fn declaration_key(&mut self, key: &Key) {
+        let vk = wholekey::virtual_key(key, self.bare_key).unwrap_or(0);
+        let yes = match wholekey::whole(vk, self.input.mods) {
+            0x0d | 0x1000d => true,
+            0x1b => false,
+            0x20 => !self.diplomacy.on_no,
+            0x09 | 0x10009 => {
+                self.diplomacy.on_no = !self.diplomacy.on_no;
+                return;
+            }
+            _ => return,
+        };
+        let frame = self.world.runner.frame() as i32;
+        let (sim, me) = (self.world.runner.sim(), self.input.player);
+        if let Some(order) = self.diplomacy.answer(sim, me, frame, yes) {
+            self.issue_minted(order);
+        }
+    }
+
+    /// **A key under a diplomacy screen or the game menu** (item 5669,
+    /// §156.1; run), whether one of the two took it: each takes every key,
+    /// compared whole, and acts on a few. A key the `~` console forwards is
+    /// the game's ([`Self::modal_with_keys`]).
+    pub(super) fn modal_key(&mut self, key: &Key) -> bool {
+        let vk = wholekey::virtual_key(key, self.bare_key).unwrap_or(0);
+        let whole = wholekey::whole(vk, self.input.mods);
+        match self.modal_with_keys() {
+            // `MainMenuBase::on_key_click@0059a670`: Escape and F10 close
+            // it. Enter is the focused item, and Space its button's press:
+            // the first, back to the game (`MainMenu::go@00599e20`).
+            Some(Modal::Menu) => {
+                if matches!(whole, 0x1b | 0x79 | 0x0d | 0x20) {
+                    self.input.menu = false;
+                }
+            }
+            // `IFaceDiploBase::on_key_click@008017f0`.
+            Some(Modal::Diplomacy) => match whole {
+                0x1b => self.diplomacy.close(),
+                // F9 is bound in the overview's mode alone.
+                0x78 if self.diplomacy.whom.is_none() => self.diplomacy.close(),
+                0x13 | 0x50 => self.input(input::Event::Pause),
+                // Ours: the screen's own chat box is a line Enter opens.
+                0x0d => self.input(input::Event::Enter),
+                _ => {
+                    self.nation_key(key);
+                }
+            },
+            _ => return false,
+        }
+        true
     }
 
     /// **A press on the diplomacy screen** (item 5333, `docs/CLIENT_INPUT.md`

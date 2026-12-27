@@ -21120,10 +21120,10 @@ row 2049's to 18,272. The way back is reached there too: seven returns to the Ci
 crossing in any of them. Held by a test: `a_citizen_made_a_militia_takes_its_stance_byte` (the emulator's cells: 2, the byte, 2 for 0, 1 and 3, and the
 byte kept by an upgrade), `no_upgrade_crosses_the_combat_stance_kinds`.
 
-**The next parting** (run2993): row 2049 on 18,273. 18,272 is whole. The original gives slot 0's group in slot 4 a second move (`order_num` 2, ours 1): `0/23`
+**The next parting** (run2993; closed by item 5680, §273): row 2049 on 18,273. 18,272 is whole. The original gives slot 0's group in slot 4 a second move (`order_num` 2, ours 1): `0/23`
 (type 137) goes to (40296, 5736) with a path made again, where ours keeps (41448, 4968), and `0/22`'s `unit_masks` goes 12 → 14.
 
-**Not established.** What moves that group. A byte other than 0 on a Militia of a game: no file holds one, the emulator's cells alone. A person's own cast was
+**Not established.** ~~What moves that group.~~ A follow of a dead unit, at the head (§273). A byte other than 0 on a Militia of a game: no file holds one, the emulator's cells alone. A person's own cast was
 read, not run, for the packet stops in it; the rows' records show its result.
 
 ## 269. Reserved for the next item on the parity track
@@ -21184,12 +21184,56 @@ A stub the pass lands so two rows' sections never touch adjacent lines
 words and edits nothing here; the item's worker renames the heading and
 writes the section in the stub's place.
 
-## 273. Reserved for the next item on the parity track
+## 273. A follow of a dead unit at the head of the queue gives the march again: row 2049 of the forty-second (item 5680)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**Row 2049 goes 18,273 → whole: twelve of twelve lines on all 24,001 states** (run2973).
+
+**The package.** On tick 18,272 slot 0 sends `group [22]` and `follow { ox: 33, whom: 0, queued: 0 }`. `0/33` was a foot soldier (type 137) and is dead by
+then: no unit or building of the state holds the number. `0/22` and `0/23` (type 137) are one stack on the march.
+
+**The value diff**, state 18,273 (run2993):
+
+| the record | the field | the original | ours, before |
+|---|---|---|---|
+| `groups` 4 | `order_num`; `curr[1]` | 2; -204, 18 | 1; 203, -7 |
+| `0/22` | `unit_masks` | 14 | 12 |
+| `0/23` | the place; its move's goal; tolerance; `path.length` | 40006, 5829; 40296, 5736; 96; 15 | 40005, 5828; 41448, 4968; 384; 3 |
+| four figures of slots 4 and 5 | `end_time`, `cur_anim` | 80 70 35 30; 31 30 2 29 | 70 80 25 70; 30 31 0 30 |
+| `ammo` 0 | where it lands | 36235, 7660 | 36234, 7659 |
+
+**The direction**: the original acted. The figures and the ammo are not a second cause: `0/23`'s path, made again, draws once in `do_move` (draw 91 of the
+frame), and every draw behind it moves by one.
+
+**The rule.** `CommandPackage::process_follow@009479c0` tests nothing of the target, and `Group::action_follow@006fd510` asks in this order:
+
+1. `ox` and `whom` not negative, or nothing at all is written.
+2. At `QUEUE_FIRST`, the insert: `set_up_insert`, `action_halt(0)`, the follow at `QUEUE_NEW`, `finish_insert`. **The target has not been asked yet**, so the
+   group halts and its copies are given again whoever it is.
+3. The group's `form` goes to -1.
+4. The target's `is_valid_unit`, on the map, no plane.
+
+Each cell is the original's own, run on run2993's state 18,272 (`pass-1241/runner-1/cells.py`):
+
+| the package | what it leaves |
+|---|---|
+| a follow of the dead, `queued` 0 | the march given again: `order_num` 2 |
+| of a building, `queued` 0 | the same |
+| of the dead, `queued` 2 | `form` -1, and the orders as they stood |
+| `ox` -1, `queued` 0 | nothing |
+| a **guard** of the dead, `queued` 0 or 2 | nothing: `action_guard@006fcd30` tests the target ahead of its insert |
+
+**Built.** `rondata::input::group_follow` dropped the call when no live unit held the number. It now hands the target on as none, and
+`Sim::group_action_follow` takes an `Option`; its own order of tests was right since item 5665 (§267).
+
+**The client.** A press names a unit off the scene of the very frame its package is applied on, so a minted follow can name a dead unit only where an order
+ahead of it in the same turn closed it (read in ours, not run). A file played back can name one freely, and goes through the same receiver.
+
+**What backs it.** Diff-backed: every line of run2993 on 18,271 to 18,523
+(`row_2049_s_march_is_given_again_over_a_dead_leader_on_run2993_s_ranges`), and the row's twelve sums to the file's end. Held by
+`a_follow_of_a_dead_unit_at_the_head_gives_the_march_again`, the table above cell by cell, with a negative `whom` beside it.
+
+**Not established.** The packages of `garrison`, `swarm_around`, `trade`, `repair`, `board_ship` and `attack` test the target's slot themselves; that is a reading,
+and none was run on a dead target. A negative `whom` is the listing's one test with `ox`, run for `ox` alone.
 
 ## 274. Reserved for the next item on the parity track
 

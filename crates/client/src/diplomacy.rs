@@ -160,6 +160,9 @@ pub struct Diplomacy {
     pub whom: Option<Player>,
     /// The declaration awaiting its yes or no.
     pub confirm: Option<Confirm>,
+    /// The question's focus is on its no: it opens on the yes, and Tab
+    /// walks the two (`docs/CLIENT_INPUT.md` §156.2).
+    pub on_no: bool,
     /// The last refusal, shown until the next click.
     pub refused: Option<Refusal>,
 }
@@ -274,7 +277,7 @@ impl Diplomacy {
         self.refused = None;
         let out = mint(sim, me, whom, frame, click);
         match &out {
-            Outcome::Confirm(c) => self.confirm = Some(*c),
+            Outcome::Confirm(c) => (self.confirm, self.on_no) = (Some(*c), false),
             Outcome::Refused(r) => self.refused = Some(*r),
             _ => {}
         }
@@ -287,6 +290,7 @@ impl Diplomacy {
     /// asked again (run, item 5667, `docs/CLIENT_INPUT.md` §154).
     pub fn answer(&mut self, sim: &Sim, me: Player, frame: i32, yes: bool) -> Option<Order> {
         let c = self.confirm.take()?;
+        self.on_no = false;
         if !yes {
             return None;
         }
@@ -435,7 +439,12 @@ impl Diplomacy {
             return Vec::new();
         }
         if self.confirm.is_some() {
-            return vec![("[Yes]".into(), Act::Yes), ("[No]".into(), Act::No)];
+            // The mark on the focused one is ours.
+            let label = |l: &str, on: bool| if on { format!("> {l}") } else { l.to_string() };
+            return vec![
+                (label("[Yes]", !self.on_no), Act::Yes),
+                (label("[No]", self.on_no), Act::No),
+            ];
         }
         let declare = |whom: Player| -> Option<String> {
             match Self::row(sim, me, whom)?.relation {

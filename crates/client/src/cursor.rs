@@ -15,7 +15,8 @@
 //! - **the ground, and one's own unit**: no arm sets a cursor in the
 //!   preview (the guard and follow arms issue only when `param_1` is 0), so
 //!   the dispatch reaches `LAB_007cb347`: [`MAIN`];
-//! - **ctrl's attack-move**: the preview returns at its first test, −1;
+//! - **ctrl's attack-move, and alt with shift up**: the preview returns at
+//!   its first test, −1, for units (item 5677, §159);
 //! - **an enemy, under a selection that attacks** (`COUNT_ATTACK`,
 //!   `LeaderData::is_enemy`): [`ATTACK`] where a live captain may attack it
 //!   ([`may_attack`], item 5675, §157), at any distance, else [`NO_ATTACK`]
@@ -66,7 +67,9 @@ pub fn chosen(input: &Input, view: &View, px: i32, py: i32) -> i32 {
     if input.building {
         return buildings(input, view, px, py);
     }
-    if input.mods.ctrl {
+    // `:372` to `:373`, ahead of every arm; the press under alt goes on.
+    let (keys, alt_off) = (input.mods, input.prefs.prefs & 0x400 != 0);
+    if keys.ctrl || (keys.alt && !keys.shift && !alt_off) {
         return MAIN;
     }
     let target = view.target(input.eyes(), px, py);
@@ -196,7 +199,7 @@ pub const OIL: (i32, i32) = (0x16, 0x2f);
 /// camp a press there asks for ([`View::gatherers_ground`]), and the arm's
 /// first cursor where that camp has room, else its second. Ours: over oil
 /// the fallback past the well, any building of one's own within a tile, is
-/// the Oil Platform on the tile.
+/// the Oil Platform, which that distance finds a tile round its anchor.
 fn resource(input: &Input, view: &View, target: Option<Hit>, at: (i32, i32)) -> Option<i32> {
     use sim::observe::Underfoot;
     let (on, camp) = view.gatherers_ground(&input.selection, input.player, target, at, true)?;
@@ -416,17 +419,22 @@ mod tests {
         // 0x800`): tile (24, 8) is cell (6, 2).
         let well = (24usize, 8usize);
         let at = |(x, y): (usize, usize)| (x as i32 * 192 + 96, y as i32 * 192 + 96);
-        let camp = |ti: i32, at: (i32, i32), n: usize| (ti, at, n);
+        // (its type, where, on its chain or inside it, how many of those are
+        // off the map).
+        let short = |ti: i32, at: (i32, i32), n: usize, away: usize| (ti, at, n, away);
+        let camp = |ti, at, n| short(ti, at, n, 0);
         let (t, r) = (at(tree), at(rock));
         let c = crate::pinned_camera();
         let mut soldier = unit(0, 6, 0x50, 0, 0, 0);
         soldier.attacks = true;
         let units = vec![unit(0, 5, 0x32, 0, 0, 0), soldier];
         let o = at(well);
+        // A Platform over the oil cell, and the tile next to its anchor.
+        let (rig, deck) = ((26 * 192, 10 * 192), at((well.0 + 1, well.1 + 1)));
         // (camps, selection, the pointer, the original's arm); the oil
         // cases' selection is `5 | OILED`, the leader's `type_avail(OIL)`.
         const OILED: i16 = 0x100;
-        type Case = (Vec<(i32, (i32, i32), usize)>, i16, (i32, i32), i32);
+        type Case = (Vec<(i32, (i32, i32), usize, usize)>, i16, (i32, i32), i32);
         let cases: Vec<Case> = vec![
             (vec![camp(0x1a5, o, 1)], 5 | OILED, o, oil),
             (vec![camp(0x1a5, o, 3)], 5 | OILED, o, oil_no),
@@ -450,7 +458,20 @@ mod tests {
             (vec![], 5, r, mine_no),
             (vec![], 5, at((14, 20)), ground),
             (vec![], 6, t, ground),
+            // `room.py` and `preview.py` (item 5677, §159): three on the
+            // chain of three, one or all of them off the map.
+            (vec![short(0x1a2, (t.0 + 0x5c0, t.1), 3, 1)], 5, t, wood),
+            (vec![short(0x1a2, (t.0 + 0x5c0, t.1), 3, 3)], 5, t, wood),
+            // `platform.py` and `platring.py` (§159): a Platform's Citizens
+            // are inside it, and the pointer finds it a tile from its anchor
+            // and no farther, with room or not.
+            (vec![camp(0x1a6, rig, 1)], 5 | OILED, deck, oil),
+            (vec![camp(0x1a6, rig, 3)], 5 | OILED, deck, oil_no),
+            (vec![camp(0x1a6, rig, 1)], 5 | OILED, o, oil_no),
         ];
+        // The keys the run held, and whether they turn the pointer off
+        // (`preview.py`: alt with no shift is −1 over every ground).
+        let keys = [("", false), ("alt", true), ("shift alt", false)];
         let mut held = 0;
         for (buildings, o, (x, y), want) in &cases {
             let mut world = sim::World::new(8, 8);
@@ -466,30 +487,47 @@ mod tests {
                 .holdings
                 .resize_with(2, sim::economy::Holdings::default);
             s.economy.holdings[0].available[sim::world::OIL_GOOD] = o & OILED != 0;
-            for &(ti, (x, y), n) in buildings {
+            let citizen = s.add_unit_type(sim::UnitType {
+                hits: 60,
+                worker: sim::orders::Worker::Citizen,
+                ..sim::UnitType::default()
+            });
+            for &(ti, (x, y), n, away) in buildings {
                 let ident = match ti {
                     0x1a2 => Ident::Woodcutter,
                     0x1a3 => Ident::Mine,
+                    0x1a6 => Ident::OilPlatform,
                     _ => Ident::OilWell,
                 };
+                let platform = ident == Ident::OilPlatform;
+                let size = if platform { 4 } else { 2 };
                 let ty = s.add_build_type(BuildType {
                     ident,
-                    x_size: 2,
-                    y_size: 2,
+                    flags: sim::cities::build::flags::GATHERER,
+                    x_size: size,
+                    y_size: size,
                     ..BuildType::default()
                 });
                 let b = s.add_building(0, sim::Pos::new(x, y), 0);
-                let hands: Vec<usize> = (0..n)
-                    .map(|i| {
-                        s.add_unit(sim::Unit::new(0, 20 + i as i16, sim::Pos::new(96, 96), 60))
-                    })
-                    .collect();
-                for (i, &u) in hands.iter().enumerate() {
-                    s.units[u].gather_down = hands.get(i + 1).copied();
+                s.buildings[b].ty = Some(ty);
+                let mut hands = Vec::new();
+                for i in 0..n {
+                    let mut u = sim::Unit::new(0, 20 + i as i16, sim::Pos::new(96, 96), 60);
+                    u.ty = Some(citizen);
+                    let u = s.add_unit(u);
+                    if platform {
+                        s.buildings[b].garrison.push(u);
+                    } else {
+                        s.add_gather_order(u, b, sim::orders::QueuePos::New, false);
+                    }
+                    hands.push(u);
                 }
-                let bd = &mut s.buildings[b];
-                (bd.ty, bd.gather_max) = (Some(ty), Some(3));
-                bd.gather_head = hands.first().copied();
+                // After the last push, which prunes the chain.
+                for (i, u) in hands.into_iter().enumerate() {
+                    s.units[u].on_map = !platform && i >= away;
+                }
+                s.buildings[b].gather_max = Some(3);
+                assert_eq!(s.gather_chain(b).len(), if platform { 0 } else { n });
             }
             let scene = Scene {
                 units: units.clone(),
@@ -504,24 +542,35 @@ mod tests {
             let o = &(o & !OILED);
             input.selection = vec![ObjId { who: 0, o: *o }];
             let (px, py) = v.pixel(*x, *y, 0);
-            let got = chosen(&input, &v, px, py);
-            if got == *want {
-                held += 1;
-            } else {
-                eprintln!(
-                    "{o} at {x},{y} with {}: ours {got:#x}, theirs {want:#x}",
-                    buildings.len()
-                );
+            for (name, off) in keys {
+                input.mods.alt = name.contains("alt");
+                input.mods.shift = name.contains("shift");
+                let got = chosen(&input, &v, px, py);
+                let want = if off { ground } else { *want };
+                if got == want {
+                    held += 1;
+                } else {
+                    eprintln!(
+                        "{o} at {x},{y} with {buildings:x?} {name}: ours {got:#x}, theirs {want:#x}"
+                    );
+                }
+            }
+            // `prefs & 0x400` (`prefs.py`, a tree and a camp with room): alt
+            // is not read under it.
+            if *want == wood {
+                (input.mods.alt, input.mods.shift) = (true, false);
+                input.prefs.prefs |= 0x400;
+                assert_eq!(chosen(&input, &v, px, py), wood, "alt under 0x400");
             }
         }
-        let count = (held, cases.len());
+        let count = (held, cases.len() * keys.len());
         println!("INPUT_CURSOR_RESOURCE {count:?}");
         assert_eq!(count, INPUT_CURSOR_RESOURCE);
     }
 
     /// P22's resource count: of the cases, the cursor ours shows equals
     /// the arm's.
-    const INPUT_CURSOR_RESOURCE: (usize, usize) = (15, 15);
+    const INPUT_CURSOR_RESOURCE: (usize, usize) = (60, 60);
 
     /// **A unit selection's cursor over an enemy, K of M** (P22's enemy;
     /// item 5312, `docs/CLIENT_INPUT.md` §48): a walk with an archer
@@ -653,6 +702,15 @@ mod tests {
         input.selection = vec![ObjId { who: 0, o: a }];
         let (px, py) = pixel(e2);
         assert_eq!(chosen(&input, &bare, px, py), ATTACK);
+        // The keys (item 5677, §159): alt with no shift is −1, and shift
+        // with alt is the plain pointer's.
+        let mut input = Input::new(0);
+        input.selection = vec![ObjId { who: 0, o: a }];
+        let (px, py) = pixel(e1);
+        input.mods.alt = true;
+        assert_eq!(chosen(&input, &v, px, py), MAIN, "alt");
+        input.mods.shift = true;
+        assert_eq!(chosen(&input, &v, px, py), yes, "shift alt");
         let count = (cases.len() - parted.len(), cases.len());
         println!("INPUT_CURSOR_REACH {count:?}");
         assert_eq!(count, INPUT_CURSOR_REACH);

@@ -3612,7 +3612,7 @@ fn a_follow_is_one_follow_order_a_member_and_none_on_the_leader_itself() {
     let lead = spawn(&mut s, 0, t, Pos::new(11640, 11640));
     let mut g = group_of(0, &[a, b, c, lead]);
     assert!(s.push_group(&mut g, true));
-    s.group_action_follow(&g, lead, QueuePos::New);
+    s.group_action_follow(&g, Some(lead), QueuePos::New);
     for u in [a, b, c] {
         let [o] = s.units[u].orders.iter().copied().collect::<Vec<_>>()[..] else {
             panic!("one order on {u}: {:?}", s.units[u].orders);

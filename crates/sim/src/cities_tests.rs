@@ -12830,9 +12830,9 @@ fn an_insert_gives_back_what_it_was_put_ahead_of() {
     let garrison: Give = &|s, g, b, _| s.group_action_garrison(g, b, QueuePos::New);
     let garrisoned = kinds(true, garrison, ahead);
     assert_eq!(garrisoned, [index::MOVE_TO, index::GARRISON]);
-    let follow: Give = &|s, g, _, o| s.group_action_follow(g, o, QueuePos::New);
+    let follow: Give = &|s, g, _, o| s.group_action_follow(g, Some(o), QueuePos::New);
     assert_eq!(kinds(true, follow, ahead), [index::MOVE_TO, index::FOLLOW]);
-    let follow: Give = &|s, g, _, o| s.group_action_follow(g, o, QueuePos::First);
+    let follow: Give = &|s, g, _, o| s.group_action_follow(g, Some(o), QueuePos::First);
     assert_eq!(kinds(true, walked, follow), [index::FOLLOW, index::MOVE_TO]);
     let guard: Give = &|s, g, _, o| s.group_action_guard(g, o, QueuePos::First, false);
     assert_eq!(kinds(true, walked, guard), [index::GUARD, index::MOVE_TO]);

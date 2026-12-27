@@ -48,6 +48,43 @@ fn the_end_window_holds_the_keys_and_no_edge() {
     );
 }
 
+/// **The end window says why the game ended** (item 5679, §161), over the
+/// whole client: the person's resignation is entry 1139 and their rival's
+/// 1165, each the install's own sentence; the line is the window's while it
+/// is up, and gone with it; and a rival fallen under the open window does
+/// not reword it, `exec` having run.
+#[test]
+fn the_end_window_s_line_is_the_game_s_own_end() {
+    use crate::endwin::reason::{ENTRIES, Table};
+    let mut said = Vec::new();
+    for (who, entry) in [(0, 1139), (1, 1165)] {
+        let Some(mut d) = Driver::game() else {
+            return;
+        };
+        d.tick(0);
+        d.tick(100);
+        assert_eq!(d.app.end_line(), None, "a line on a live game");
+        d.app.world.runner.sim_mut_for_a_test().resign(who);
+        d.tick(200);
+        assert!(d.app.end.open, "slot {who}'s resignation opened no window");
+        let table = Table::of(d.app.world.runner.sim());
+        assert_eq!(table.players, 2);
+        let reason = d.app.end.reason.expect("a reason");
+        assert_eq!(reason.entry(table), Some(entry), "slot {who} resigned");
+        let line = d.app.end_line().expect("a line").to_string();
+        assert_eq!(line, d.app.end_words[entry - ENTRIES.start()]);
+        let sim = d.app.world.runner.sim_mut_for_a_test();
+        sim.leaders.endgame[1 - usize::from(who)].victory_type = 1;
+        sim.leaders.endgame[usize::from(who)].defeat_type = 5;
+        d.tick(300);
+        assert_eq!(d.app.end_line(), Some(line.as_str()), "reworded");
+        d.key(named(NamedKey::Escape));
+        assert_eq!(d.app.end_line(), None, "a line with no window");
+        said.push(line);
+    }
+    assert_ne!(said[0], said[1]);
+}
+
 /// The modifiers as the window delivers them.
 fn mods(d: &mut Driver, ctrl: bool, alt: bool, shift: bool) {
     let mut m = winit::keyboard::ModifiersState::empty();
@@ -81,7 +118,8 @@ fn the_game_s_end_opens_the_window_once_over_every_other() {
     d.tick(100);
     assert!(!d.app.end.open, "the window opened on a live game");
     d.key(named(NamedKey::F9));
-    d.key(named(NamedKey::F10));
+    // Posed: F10 reaches no game under a screen (item 5669, §156).
+    d.app.input.menu = true;
     d.app.input.line = Some(String::new());
     assert!(d.app.diplomacy.open && d.app.input.menu);
     d.app.world.runner.sim_mut_for_a_test().resign(0);
@@ -805,6 +843,10 @@ fn the_end_window_s_title_is_the_console_s_leader_s() {
         d.key(named(NamedKey::F10));
         assert!(d.app.end.open, "F10 opened no window");
         assert_eq!(title(&d), Some(says), "seat {seat} {beaten} {won}");
+        // The line's fields are the console's leader's too (item 5679).
+        let mode = d.app.end.reason.expect("a reason").mode;
+        let fell = mode == crate::endwin::reason::Mode::Defeat;
+        assert_eq!(fell, beaten, "the line's leader, seat {seat}");
     }
 }
 
