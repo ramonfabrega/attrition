@@ -364,8 +364,12 @@
 /// over on no state**.
 /// Item 5665: (176, 177) -> (177, 177). Row 2048, parted on 4736 alone in
 /// `units`, is over on its tick, slots 6 and 7 the winners by the wonder.
+/// The forty-third as found, 2026-12-27 (runs 2995 to 3002; `docs/RECGAME.md`
+/// §269.6): (177, 177) -> (177, 179). The original closes two of the eight and
+/// ours ends neither with it: row 2059 (run2998) on 14400, ours, parted from
+/// 3218, over on 8826; row 2061 (run3000) on 10416, ours over on no state.
 #[cfg(test)]
-pub(crate) const GAME_END: (usize, usize) = (177, 177);
+pub(crate) const GAME_END: (usize, usize) = (177, 179);
 
 /// How ours ends each closed row, run for run: `(run, won, defeated,
 /// victory_type, defeat_type)`, the two slot masks and the types of the
@@ -572,6 +576,9 @@ pub(crate) const ENDS: &[(usize, u8, u8, i32, i32)] = &[
     // tick.
     (2972, 192, 63, 1, 5),
     (2974, 160, 95, 1, 5),
+    // 2026-12-27: the forty-third as found, both off the original's tick.
+    (2998, 0, 1, -1, 0),
+    (3000, 0, 0, -1, -1),
 ];
 
 #[cfg(test)]
