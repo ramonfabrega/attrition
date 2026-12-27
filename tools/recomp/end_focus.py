@@ -84,6 +84,16 @@ map off the window, `w` the window off its buttons. The row's arms are
 written by the step that ran them: `L+x L-x` with `0x` ran `x`'s arm at the
 release.
 
+**The question's rows** (item 5684, §81.6). [`QUESTION`]'s chains add three
+steps to the mouse's: `?` opens ctrl Q's question over the end window
+(`popup`, `Window::set_modal(2)` run on it), `!` shuts it
+(`Window::release_modal@00a552c0`), and the letter `k` is its middle. **The
+popup is poked**: no packet holds it laid out, so it has no children, a
+rectangle off the end window and no parent, and its `on_modal_begin` (a
+sound) and `on_modal_end` (the answer's act) are answered. With no children
+the question's own opening finds no focus to set, so these rows say who has
+the mouse and nothing of who has the keys.
+
 `focus` is the focused button after the opening and after each key
 (`-` none, `e` the end window itself). The last line printed is the pin
 (`crates/client/src/driven/endwin.rs`, `ORIGINAL_END_FOCUS`): one code a
@@ -102,6 +112,7 @@ sys.path.insert(0, os.path.join(HERE, "..", "render"))
 sys.path.insert(0, os.path.join(HERE, "..", "emu"))
 
 SET_MODAL, GET_KEY_WINDOW, ON_KEY, ON_CHAR = 0xA55460, 0xA4F5B0, 0xA54EF0, 0xA54EC0
+RELEASE_MODAL = 0xA552C0
 MAP_VIRTUAL_KEY = 0xC8DC78
 BUTTON_VFTABLE = 0xB65198  # `vtables.txt`, `vtable Button::vftable`
 BUTTON_SIZE = 0x328  # `process_element`'s `_eh_vector_constructor_iterator_(…, 0x328, …)`
@@ -126,9 +137,12 @@ STUBS = {
     0x538110: ("Time::init", 5, 0),
     0x538190: ("Time::pulse", 0, 0),
     0x538250: ("Time::pulse", 0, 0),
+    0x7C1930: ("Popup::on_modal_begin", 0, 0),
+    0x7C13F0: ("Popup::on_modal_end", 0, 0),
     0x7CC210: ("Console::on_key_down", 1, 1),
     0x7CCF60: ("Console::on_key_click", 2, 1),
 }
+POPUP_SIZE = 0x1900  # past every `Window` field poked, `popup`'s own
 CONSOLE_WIN_SIZE = 0x554  # `types.txt`, `struct ConsoleWin`
 SYMBOLS = {
     "key_capture": "?key_capture@Window@@2PAV1@A",
@@ -139,6 +153,7 @@ SYMBOLS = {
     "current_popup": "?current_popup@BasePop@@2PAV1@A",
     "end_game_win": "?end_game_win@@3VEndGameWin@@A",
     "console_win": "?console_win@MiscAccess@@2PAVConsoleWin@@A",
+    "popup": "?popup@@3VPopup@@A",
     "int_str_array": "?int_str_array@@3PAVStringTable@@A",
 }
 # (name, virtual key, character or 0).
@@ -168,6 +183,10 @@ POINTS = {"o": (20, 20), "w": (110, 110), **{c: (225, 284 + 35 * i) for i, (c, _
 RECT_CLIENT, RECT_NONCLIENT, ORDER = 0x126, 0x12E, 0x80
 MOUSE = ("L+x L-x", "L+q L-q", "L+p L-p", "L+x L-o", "L+x ~o L-o", "L+x ~w L-w", "L+x ~o ~x L-x", "L+x ~q L-q",
          "L+x L-q", "L+w L-x", "L+w ~x L-x", "L+o ~x L-x", "L+x R+o R-o L-x", "L+s L-s", "~x L-x")
+# The question's steps: `?` opens it, `!` shuts it, `k` is a point on it.
+QUESTION = ("? L+x L-x", "? L+q L-q", "? L+p L-p", "? L+k L-x", "L+x ? L-x", "L+x ? L-k", "? L+x ! L-x", "? L+k ! L-x",
+            "L+x ? ! L-x", "L+x ? L-x ! L+o L-x", "L+x ? L-x ! L+x L-x", "? L+x L-x ! L+x L-x", "? L+q L-q ! L+q L-q")
+POINTS["k"] = (800, 750)
 # (Game Stats enabled, View Playback enabled): `record_games` off, on, and
 # Game Stats off under `semaphore[2] & 0x88`.
 ENABLED = ((1, 0), (1, 1), (0, 0))
@@ -269,6 +288,10 @@ def main(argv):
     page_in(console, CONSOLE_WIN_SIZE)
     held.append((console, CONSOLE_WIN_SIZE, bytes(uc.mem_read(console, CONSOLE_WIN_SIZE))))
     letter[console] = "c"
+    popup = g["popup"]
+    page_in(popup, POPUP_SIZE)
+    held.append((popup, POPUP_SIZE, bytes(uc.mem_read(popup, POPUP_SIZE))))
+    letter[popup] = "k"
 
     calls, arms = [], []
 
@@ -329,6 +352,11 @@ def main(argv):
             # border's is 0, and the window's own is in its parent.
             uc.mem_write(w + RECT_NONCLIENT, bytes(8))
             uc.mem_write(w + RECT_CLIENT, struct.pack("<4h", *r))
+        for field in (CHILDREN_COUNT, CHILDREN_LIST, PARENT, DEFAULT_FOCUS):
+            w32(popup + field, 0)
+        w32(popup + FLAGS, CREATED)
+        uc.mem_write(popup + RECT_NONCLIENT, bytes(8))
+        uc.mem_write(popup + RECT_CLIENT, struct.pack("<4h", 700, 900, 700, 800))
         calls.clear()
         arms.clear()
 
@@ -360,18 +388,29 @@ def main(argv):
                                 " ".join(calls) or "-"]))
         to.append("".join(trail) + "=" + arm)
     # The mouse's chains, each on the window opened anew.
-    mouse = []
-    for chain in MOUSE:
+    mouse, question = [], []
+    for chain, to in [(c, mouse) for c in MOUSE] + [(c, question) for c in QUESTION]:
         opened(1, 1, 0)
         run(SET_MODAL, (2,) + (0,) * 10 + (0,), end, chain)
         got = []
         for step in chain.split():
             arms.clear()
+            if step == "?":
+                run(SET_MODAL, (2,) + (0,) * 10 + (0,), popup, chain)
+                if u32(g["modal"]) != popup:
+                    sys.exit(f"end_focus.py: {chain}: the question is not modal")
+                continue
+            if step == "!":
+                run(RELEASE_MODAL, (), popup, chain)
+                w32(popup + FLAGS, CREATED)
+                if u32(g["modal"]) != end:
+                    sys.exit(f"end_focus.py: {chain}: the end window is not modal again")
+                continue
             x, y = POINTS[step[-1]]
             entry, state = MOUSE_ENTRY[step[:-1]]
             run(entry, (0, x, y) if state else (x, y), 0, chain)
             got.append("".join(arms) or "0")
-        mouse.append("".join(got))
+        to.append("".join(got))
         lines.append("\t".join(["1", "1", "0", chain, "-", "".join(got), " ".join(calls) or "-"]))
     for a, n, data in held:
         uc.mem_write(a, data)
@@ -382,6 +421,7 @@ def main(argv):
     print(" ".join(pin))
     print(" ".join(whole))
     print(" ".join(mouse))
+    print(" ; ".join(f"{c}={a}" for c, a in zip(QUESTION, question)))
     return 0
 
 
