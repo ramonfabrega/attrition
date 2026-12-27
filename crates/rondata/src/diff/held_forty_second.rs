@@ -308,14 +308,14 @@ pub(crate) const FORTY_SECOND_ARMS: [Arms; 8] = [
         ),
     ],
     // row 2049
-    // Measured with items 5567 and 5665 both in: past the row's first parting.
+    // Measured with item 5670 in: past the row's first parting, 18,273.
     &[
         ("patrol", &[("a patrol given", 35)]),
         ("form", &[("formed, the patrol kept", 34), ("formed", 1)]),
         ("halt", &[("every order dropped", 35)]),
         (
             "attack_ground",
-            &[("the ground arm", 8), ("nobody ordered", 13)],
+            &[("the ground arm", 13), ("nobody ordered", 8)],
         ),
         ("alarm", &[("the bell", 5), ("the all-clear", 2)]),
         ("recall", &[("the rally cleared", 7)]),
@@ -343,33 +343,38 @@ pub(crate) const FORTY_SECOND_ARMS: [Arms; 8] = [
         ("scramble", &[("no plane ready", 3)]),
         (
             "stop_spell",
-            &[("a cast stopped", 10), ("no cast stopped", 28)],
+            &[("a cast stopped", 14), ("no cast stopped", 24)],
         ),
-        ("siege_attack", &[("the siege attacks, the rest guards", 8)]),
+        (
+            "siege_attack",
+            &[
+                ("the whole group attacks", 1),
+                ("the siege attacks, the rest guards", 7),
+            ],
+        ),
         (
             "move_to at the head",
             &[
-                ("a gather given again", 16),
-                ("a craft given again", 9),
-                ("nothing to copy", 36),
-                ("nobody ordered", 34),
-                ("a garrison given again", 24),
-                ("a follow given again", 4),
+                ("a gather given again", 20),
+                ("a craft given again", 13),
+                ("nothing to copy", 40),
+                ("nobody ordered", 16),
+                ("a garrison given again", 28),
+                ("a follow given again", 8),
                 ("the copy lost", 4),
-                ("the copy behind it", 2),
             ],
         ),
         (
             "follow at the head",
             &[
-                ("nobody ordered", 14),
+                ("nobody ordered", 9),
                 ("the copy lost", 2),
-                ("the copy behind it", 2),
+                ("the copy behind it", 7),
             ],
         ),
         (
             "guard at the head",
-            &[("nobody ordered", 27), ("the copy behind it", 7)],
+            &[("nobody ordered", 8), ("the copy behind it", 26)],
         ),
     ],
     // row 2050
@@ -739,8 +744,7 @@ const FORTY_SECOND_SKIPS: [&[(&str, usize)]; 8] = [
         ("flight", 4),
         ("scramble", 1),
         ("stop_spell", 1),
-        ("move_to at the head", 14),
-        ("follow at the head", 10),
+        ("move_to at the head", 4),
         ("guard at the head", 2),
     ],
     &[],                  // row 2050
@@ -2131,12 +2135,12 @@ pub(crate) const FORTY_SECOND_SCORES: [Option<super::held_out::FirstScore>; 8] =
         // Item 5665: 865 -> 4,736, `units` alone, 54 of 10,658 states off from
         // there; eleven lines whole to the close: an insert gives back the gather,
         // the craft, the garrison and the follow (run2982; the next leaf run2986).
+        // Item 5670: whole, 4,736 -> no parting, to the close: a Militia made of a
+        // Citizen searches by its own stance byte (run2986).
         moved: Some(super::held_out::Score {
             states: 10658,
-            agreed: [
-                10604, 10658, 10658, 10658, 10658, 10658, 10658, 10658, 10658, 10658, 10658, 10658,
-            ],
-            first: &[("units", (4736, Some(683550659), 2659132433))],
+            agreed: [10658; 12],
+            first: &[],
             over: None,
         }),
     }),
@@ -2165,23 +2169,24 @@ pub(crate) const FORTY_SECOND_SCORES: [Option<super::held_out::FirstScore>; 8] =
         },
         // Item 5665: 865 -> 3,232, `units` and `groups`: the same (the next leaf
         // run2987).
+        // Item 5670: 3,232 -> 18,273, walls and items whole: the same rule (run2987;
+        // the next leaf run2993).
         moved: Some(super::held_out::Score {
             states: 24001,
             agreed: [
-                3232, 3267, 24001, 10821, 3435, 3232, 3233, 3247, 3501, 14503, 3508, 3243,
+                18273, 18293, 24001, 19017, 18419, 18273, 18273, 18283, 18501, 24001, 18530, 18276,
             ],
             first: &[
-                ("units", (3232, Some(1263430382), 1911911324)),
-                ("builds", (3252, Some(3155034639), 1465974864)),
-                ("ammo", (3233, Some(4003793827), 4002876560)),
-                ("deaths", (3269, Some(677583452), 2702249467)),
-                ("groups", (3232, Some(1878926806), 3187156609)),
-                ("guys", (3233, Some(1764217102), 1811272038)),
-                ("leaders", (3238, Some(917592605), 3686816278)),
-                ("cities", (3501, Some(814320797), 881167518)),
-                ("items", (3566, Some(3035380062), 3006544218)),
-                ("goods", (3508, Some(3786168403), 3953416279)),
-                ("world", (3243, Some(3682902515), 447193187)),
+                ("units", (18273, Some(1368993298), 1294813643)),
+                ("builds", (18293, Some(273920817), 2500571449)),
+                ("ammo", (18273, Some(588520973), 3941145509)),
+                ("deaths", (18419, Some(3886260847), 1256576254)),
+                ("groups", (18273, Some(3934582197), 4286706744)),
+                ("guys", (18273, Some(2746514938), 2232975524)),
+                ("leaders", (18283, Some(446837444), 1261909530)),
+                ("cities", (18501, Some(1164944176), 1235985201)),
+                ("goods", (18530, Some(1009614968), 1286439040)),
+                ("world", (18276, Some(2388248518), 2449458770)),
             ],
             over: None,
         }),

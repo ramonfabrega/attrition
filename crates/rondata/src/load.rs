@@ -3230,6 +3230,71 @@ impl BuildCols {
 mod tests {
     use super::*;
 
+    /// **Which upgrades cross the two kinds of combat stance** (item 5670,
+    /// `docs/RECGAME.md` §268): none. No `FROM`, `JUMP` or `GRAFT` edge, the
+    /// ones `Leader::gain_tech`'s walk re-types along, joins a type with
+    /// combat stances to one without, and the patriots a Senate re-types
+    /// among themselves are all of one kind. To Arms and its undoing are what
+    /// is left of `Unit::set_type`'s callers here, and both cross.
+    #[test]
+    fn no_upgrade_crosses_the_combat_stance_kinds() {
+        use sim::units::stance::{StanceType, stance_type};
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let loaded = load(&inst).unwrap();
+        let combat = |u: usize| {
+            let t = &loaded.unit_types[u];
+            stance_type(t.cols.role, t.cols.unit_flags2, t.type_index) == StanceType::Combat
+        };
+        let at = |id: TypeId| loaded.unit_tree.iter().position(|&t| t == id);
+        let mut edges = [0; 2];
+        let mut crossing = Vec::new();
+        for (u, &id) in loaded.unit_tree.iter().enumerate() {
+            let def = &loaded.tree.types[id];
+            for (a, b) in [
+                (def.from.and_then(at), Some(u)),
+                (Some(u), def.jump.and_then(at)),
+                (def.graft.and_then(at), Some(u)),
+            ] {
+                let (Some(a), Some(b)) = (a, b) else { continue };
+                edges[usize::from(combat(a))] += 1;
+                if combat(a) != combat(b) {
+                    crossing.push((
+                        loaded.unit_types[a].type_index,
+                        loaded.unit_types[b].type_index,
+                        loaded.unit_names[a].as_str(),
+                        loaded.unit_names[b].as_str(),
+                    ));
+                }
+            }
+        }
+        crossing.sort_unstable();
+        crossing.dedup();
+        assert!(edges.iter().all(|&n| n > 10), "both kinds: {edges:?}");
+        assert_eq!(crossing, []);
+        let patriots: Vec<bool> = (0..loaded.unit_types.len())
+            .filter(|&u| {
+                let kind = &loaded.tree.types[loaded.unit_tree[u]].kind;
+                kind.unit().is_some_and(|x| x.patriot)
+            })
+            .map(combat)
+            .collect();
+        assert!(patriots.len() > 1, "the patriots are loaded");
+        assert!(patriots.iter().all(|&c| c == patriots[0]), "{patriots:?}");
+        let kind = |ti: i32| {
+            let u = loaded.unit_types.iter().position(|t| t.type_index == ti);
+            combat(u.expect("the record"))
+        };
+        assert!(!kind(0x32), "the Citizen");
+        assert!([66, 67, 68].into_iter().all(kind), "the Militia's line");
+        eprintln!(
+            "edges {edges:?}, patriots {} combat {}",
+            patriots.len(),
+            patriots[0]
+        );
+    }
+
     /// `Leader::gain_tech@006dcb60`'s Russian and Chinese range blocks
     /// (item 3113): the loader hands the tree one rule per block, gated on
     /// the nation's power, with the run of tech types the listing walks.
