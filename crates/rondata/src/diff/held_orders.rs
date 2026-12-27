@@ -2610,7 +2610,7 @@ mod tests {
         };
         let int = |k: &str, or: i32| var(k).map_or(or, |v| v.parse().expect("a frame"));
         let breaks = int("RON_GATE_BREAKS", 7);
-        let (off, on) = (int("RON_GATE_OFF", 3_602), int("RON_GATE_ON", 20_402));
+        let (off, on) = (int("RON_GATE_OFF", 3_630), int("RON_GATE_ON", 20_430));
         let (term, breaks) = match term.as_str() {
             "lodged" => (Term::Lodged { breaks }, Some(breaks)),
             "leads" => (Term::Leads { off, on }, None),
