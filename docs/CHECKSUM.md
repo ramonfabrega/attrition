@@ -1162,7 +1162,7 @@ changes.
   carried**. `build_masks` derives from the bits this crate keeps (`0x4`
   since item 5661, `docs/GROUPS.md` §10.1, `0x10`, `0x20`, `0x40`, ~~`0x88`~~ `0x8` and `0x80`, `0x100`, `0x800`, `0x1000`,
   `0x4000`; `0x88` was listed as one bit and is two: `Build::init@00629740` sets both on a building that can carry aircraft and
-  the repeat button clears `0x80` alone, where ours writes the pair off `repeat_air`, the ledger's A-24, open), and
+  the repeat button clears `0x80` alone; ours takes `0x8` from the type since item 5674, `docs/RECGAME.md` §272), and
   **`0x400` is carried**. `demolition` is init's 0 (`Wall::init@0063e9b0`
   zeroes `+0x64`'s two bytes; no writer is read).
 - **`BuildData`**: `gather_down` derives (the newest gatherer), `city` (the
@@ -1295,9 +1295,9 @@ writer.
   `stance`, `max_age`, `infiltrate`, `infiltrate2`, `mtn`/`cliff`, the
   gather points (none set), and `build_masks` bits `0x10`, `0x20`,
   `0x40`, `0x80`, `0x8`, `0x100`, `0x800`, `0x4000`.
-- `0x8` of `build_masks` is emitted with `0x80` (`Build::init` sets both
+- ~~`0x8` of `build_masks` is emitted with `0x80` (`Build::init` sets both
   for a hangar); only the player's toggle clears `0x80`, and whether it
-  clears `0x8` is not read.
+  clears `0x8` is not read.~~ It does not (`docs/RECGAME.md` §272).
 - ~~A building whose cell held a unit before it was placed (its `down`
   would be that unit), a building on a good's or a box's cell, and~~ (the
   chain is held, §15; still no capture) a garrisoned building (which end
