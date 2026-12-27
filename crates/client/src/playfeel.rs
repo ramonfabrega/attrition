@@ -1759,7 +1759,7 @@ pub fn escape_menu_buttons(size: (i32, i32), paused: bool) -> [MenuButton; 6] {
         (MenuAction::Resume, "RESUME  (ESC)"),
         (
             MenuAction::TogglePause,
-            if paused { "UNPAUSE  (P)" } else { "PAUSE  (P)" },
+            if paused { "UNPAUSE" } else { "PAUSE" },
         ),
         (MenuAction::Save, "SAVE GAME"),
         (MenuAction::Load, "LOAD GAME"),
