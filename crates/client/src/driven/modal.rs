@@ -229,3 +229,217 @@ fn a_diplomacy_screen_s_line_leaves_the_chat_box_s_result() {
         parted.len()
     );
 }
+
+/// What a key can move, whole: the windows, the panels, the selection, the
+/// orders issued, the armed pick (M's, a move) and the feedback sound's count.
+#[derive(Clone, Debug, PartialEq)]
+struct Seen {
+    menu: bool,
+    quitting: bool,
+    screen: diplomacy::Diplomacy,
+    line: Option<String>,
+    stats: (u32, bool),
+    strip: String,
+    bar_closed: bool,
+    selection: Vec<sim::observe::ObjId>,
+    paused: bool,
+    picking: String,
+    cmds: Vec<rondata::commands::Command>,
+    feedback: usize,
+}
+
+fn seen(d: &Driver) -> Seen {
+    let i = &d.app.input;
+    let orders = d.app.issued.iter().chain(&d.app.minted);
+    Seen {
+        menu: i.menu,
+        quitting: i.quitting,
+        screen: d.app.diplomacy.clone(),
+        line: i.line.clone(),
+        stats: (i.stat_mode, i.stats_hidden),
+        strip: format!("{:?}", i.strip),
+        bar_closed: i.bar_closed,
+        selection: i.selection.clone(),
+        paused: i.paused,
+        picking: format!("{:?}", i.picking),
+        cmds: orders.flat_map(|(_, _, c)| c.clone()).collect(),
+        feedback: d.app.feedback as usize,
+    }
+}
+
+/// A key pressed with its modifiers and its bare key, as `window_event`
+/// hands it.
+fn press(d: &mut Driver, key: &Key, mods: input::Mods) {
+    (d.app.input.mods, d.app.ctrl) = (mods, mods.ctrl);
+    d.app.bare_key = match key {
+        Key::Character(c) => c.chars().next(),
+        _ => None,
+    };
+    d.key(key.clone());
+    d.app.bare_key = None;
+    (d.app.input.mods, d.app.ctrl) = (input::Mods::default(), false);
+}
+
+/// **Under a diplomacy screen, the game menu or a declaration's question no
+/// key reaches the game** (item 5669, `docs/CLIENT_INPUT.md` §156). The
+/// rows are the original's own handlers run on run1923b's and run1629's
+/// packets (`~/ron-data/modal-keys/`: `b1.tsv`, `b2.tsv`, `more-5669.tsv`
+/// and the question's `c-*.tsv`): `Console::on_key_down@007cc210` is
+/// entered in none with a window up and in every one with nothing modal.
+/// The whole of what a key can move is compared, so a key that does more
+/// than its row parts. The keys under nothing are the control: each must
+/// act. The last cells are the `~` console's: a key it forwards is the
+/// game's whatever is modal (§122.3).
+#[test]
+fn a_modal_screen_keeps_the_game_s_keys() {
+    use rondata::commands::Command;
+    const NONE: input::Mods = input::Mods {
+        shift: false,
+        ctrl: false,
+        alt: false,
+    };
+    const SHIFT: input::Mods = input::Mods {
+        shift: true,
+        ..NONE
+    };
+    const CTRL: input::Mods = input::Mods { ctrl: true, ..NONE };
+    const ALT: input::Mods = input::Mods { alt: true, ..NONE };
+    const ALT_SHIFT: input::Mods = input::Mods { alt: true, ..SHIFT };
+    let keys: Vec<(&str, Key, input::Mods)> = vec![
+        ("Delete", named(NamedKey::Delete), NONE),
+        ("M", ch("m"), NONE),
+        ("ctrl Q", ch("q"), CTRL),
+        ("F10", named(NamedKey::F10), NONE),
+        ("F9", named(NamedKey::F9), NONE),
+        ("Escape", named(NamedKey::Escape), NONE),
+        ("alt shift 1", ch("1"), ALT_SHIFT),
+        ("alt M", ch("m"), ALT),
+        ("alt I", ch("i"), ALT),
+        ("P", ch("p"), NONE),
+        ("Pause", named(NamedKey::Pause), NONE),
+        ("Enter", named(NamedKey::Enter), NONE),
+        ("shift Enter", named(NamedKey::Enter), SHIFT),
+        ("Space", named(NamedKey::Space), NONE),
+        ("=", ch("="), NONE),
+        ("alt 1", ch("1"), ALT),
+    ];
+    let windows = [
+        "nothing",
+        "the overview",
+        "the negotiation",
+        "the menu",
+        "the question",
+        "the question over a negotiation",
+        "the console over the overview",
+        "the console over the menu",
+    ];
+    let (mut parted, mut rows) = (Vec::new(), 0);
+    for window in windows {
+        for (name, key, mods) in &keys {
+            let Some(mut d) = game() else {
+                return;
+            };
+            let me = d.app.input.player;
+            let own = own_unit(&d);
+            d.app.input.selection = vec![own];
+            d.app.input.building = false;
+            let sim = d.app.world.runner.sim_mut_for_a_test();
+            sim.leaders.treaties[usize::from(me)][1] |= 1;
+            let asked = diplomacy::Confirm { whom: 1, level: 0 };
+            let screen = &mut d.app.diplomacy;
+            match window {
+                "the overview" | "the console over the overview" => screen.open(),
+                "the negotiation" => screen.negotiate(1),
+                "the menu" | "the console over the menu" => d.app.input.menu = true,
+                "the question" => {
+                    screen.open();
+                    screen.confirm = Some(asked);
+                }
+                "the question over a negotiation" => {
+                    screen.negotiate(1);
+                    screen.confirm = Some(asked);
+                }
+                _ => {}
+            }
+            let console = window.starts_with("the console");
+            if console {
+                // Forwarded, as `ConsoleWin` declines them (§104).
+                if !matches!(
+                    *name,
+                    "Delete" | "alt I" | "alt M" | "ctrl Q" | "alt shift 1"
+                ) {
+                    continue;
+                }
+                d.app.input.line = Some(String::new());
+                d.app.input.console = true;
+            }
+            rows += 1;
+            let before = seen(&d);
+            press(&mut d, key, *mods);
+            let got = seen(&d);
+            if window == "nothing" || console {
+                // The control. A Citizen's or a soldier's selection has no
+                // Space; it walks an empty list of events.
+                if got == before && *name != "Space" {
+                    parted.push(format!("{window}, {name}: nothing moved"));
+                }
+                continue;
+            }
+            let mut want = before.clone();
+            let question = window.starts_with("the question");
+            match (window, *name) {
+                ("the menu", "F10" | "Escape" | "Enter" | "Space") => want.menu = false,
+                ("the overview", "F9" | "Escape") | ("the negotiation", "Escape") => {
+                    want.screen = diplomacy::Diplomacy::default();
+                }
+                ("the overview" | "the negotiation", "P" | "Pause") => {
+                    let mut c = game().expect("the install");
+                    press(&mut c, key, *mods);
+                    want.cmds = seen(&c).cmds;
+                    want.paused = true;
+                    assert_eq!(want.cmds.len(), 1, "a pause is one command");
+                }
+                // Ours: the screen's own box is a line Enter opens.
+                ("the overview" | "the negotiation", "Enter") => want.line = Some(String::new()),
+                ("the overview" | "the negotiation", "alt 1") => want.screen.negotiate(1),
+                (_, "Enter" | "shift Enter" | "Space") if question => {
+                    want.screen.confirm = None;
+                    want.cmds = vec![Command::Declare {
+                        who: i32::from(me),
+                        whom: 1,
+                        treaty: 0,
+                    }];
+                }
+                (_, "Escape") if question => want.screen.confirm = None,
+                _ => {}
+            }
+            if got != want {
+                parted.push(format!("{window}, {name}: {got:?}\n want {want:?}"));
+            }
+        }
+    }
+    // Tab moves the question's focus to its no, and to its yes again.
+    for (tabs, yes) in [(1, false), (2, true)] {
+        let Some(mut d) = game() else {
+            return;
+        };
+        d.app.diplomacy.open();
+        d.app.diplomacy.confirm = Some(diplomacy::Confirm { whom: 1, level: 0 });
+        for _ in 0..tabs {
+            press(&mut d, &named(NamedKey::Tab), NONE);
+        }
+        let held = d.app.diplomacy.confirm.is_some();
+        press(&mut d, &named(NamedKey::Space), NONE);
+        rows += 1;
+        let (open, gone) = (d.app.diplomacy.open, d.app.diplomacy.confirm.is_none());
+        let sent = seen(&d).cmds.len();
+        if (held, open, gone, sent) != (true, true, true, usize::from(yes)) {
+            parted.push(format!("{tabs} Tab, Space: {held} {open} {gone} {sent}"));
+        }
+    }
+    assert!(
+        parted.is_empty(),
+        "{} of {rows} rows part: {parted:#?}",
+        parted.len()
+    );
+}

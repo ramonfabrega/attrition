@@ -31,6 +31,11 @@ impl App {
         if self.input.quitting && !console {
             return self.question_key(key);
         }
+        // A declaration's question is that popup too, ahead of a line open
+        // in the screen under it (item 5669, §156.2).
+        if self.diplomacy.confirm.is_some() && !console {
+            return self.declaration_key(key);
+        }
         if self.end.open && !console {
             // Space and Tab reach the focused button (item 5475, §108),
             // each key compared whole (item 5492, §111).
@@ -184,6 +189,10 @@ impl App {
 
     /// The keys with no entry line open: the game's (`Console::on_key_down`).
     pub(crate) fn game_key(&mut self, key: &Key) {
+        // A modal window has the keys ahead of the game (item 5669, §156).
+        if self.modal_key(key) {
+            return;
+        }
         // Ahead of the keymap (`Console::on_key_down@007cc210` :89).
         if self.anchor_key(key) {
             return;
@@ -333,26 +342,16 @@ impl App {
         }
         // The diplomacy screen (item 5333, `docs/CLIENT_INPUT.md` §54): F9
         // is `KEYMAP_OPTION_DIPLO` (entry 100, option 163), the screen
-        // opened or shut; Escape, while it is open, answers no to an open
-        // confirmation and else shuts it.
-        match key {
-            Key::Named(NamedKey::F9) => {
-                if self.diplomacy.open {
-                    self.diplomacy.close();
-                } else {
-                    self.diplomacy.open();
-                }
-                return;
+        // opened. With it open the key gets here from the `~` console
+        // alone, and the negotiation's mode binds it to nothing (`lookup`
+        // answers −1 on mode 20, item 5669, §156.1).
+        if matches!(key, Key::Named(NamedKey::F9)) {
+            if !self.diplomacy.open {
+                self.diplomacy.open();
+            } else if self.diplomacy.whom.is_none() {
+                self.diplomacy.close();
             }
-            Key::Named(NamedKey::Escape) if self.diplomacy.open => {
-                if self.diplomacy.confirm.is_some() {
-                    self.diplomacy.confirm = None;
-                } else {
-                    self.diplomacy.close();
-                }
-                return;
-            }
-            _ => {}
+            return;
         }
         // The form keys (item 5354, `docs/CLIENT_INPUT.md` §65): alt on a
         // letter, which a platform may hand over composed (alt F as `ƒ`)
