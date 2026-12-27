@@ -507,6 +507,16 @@ mod tests {
             let id = ENTRIES.start() + k;
             let laid = selected::wrap(&face, line, RECT.2 - RECT.0);
             assert!((1..=3).contains(&laid.len()), "{id}: {} lines", laid.len());
+            // A line's pen ends inside the rectangle; its last glyph's cell
+            // may be wider than its advance, by what the face says.
+            let mut over = 0;
+            for l in &laid {
+                let wide = face.text_width(l).expect("every glyph");
+                assert!(wide <= RECT.2 - RECT.0, "{id}: {wide} wide");
+                let last = l.chars().last().expect("a character");
+                let cell = face.cell(last).expect("a cell").w as i32;
+                over = over.max(cell - face.advance(last).expect("an advance"));
+            }
             let mut p = Painter::new((1000, 1000));
             paint(&mut p, (100, 200), &face, line);
             assert!(!p.pos.is_empty(), "{id} drew nothing");
@@ -514,10 +524,9 @@ mod tests {
             let py = |v: f32| ((1.0 - v) * 500.0).round() as i32 - 200;
             for q in &p.pos {
                 let (x, y) = (px(q[0]), py(q[1]));
-                // The shade is a pixel right and a pixel down of the glyph,
-                // and a last glyph's cell may pass its advance by one (1183).
+                // The shade is a pixel right and a pixel down of the glyph.
                 assert!(
-                    (RECT.0..=RECT.2 + 2).contains(&x) && (RECT.1..=RECT.3 + 1).contains(&y),
+                    (RECT.0..=RECT.2 + over + 1).contains(&x) && (RECT.1..=RECT.3 + 1).contains(&y),
                     "{id}: ({x}, {y}) is off the rectangle"
                 );
             }
