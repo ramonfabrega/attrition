@@ -30,6 +30,14 @@
 # (DECISIONS 158 §5). `acts.log` is the summary a record quotes; a step that
 # fails is written there with its exit and the script carries on.
 #
+# While it runs `<pass dir>/acts.pid` holds its pid, so whoever must wait for
+# the acts waits on that: `zsh tools/wait_on.sh --pid $(cat <pass dir>/acts.pid)`,
+# or `--line <pass dir>/acts.log '^== done'`. Never on its name: two builders
+# of the pass of 2026-12-25 did, and stood forty hours on each other's shells.
+# The file goes at any exit, a kill's too, which zsh takes once the act in
+# hand has ended (a SIGKILL leaves it, and `wait_on.sh` says that pid was not
+# alive).
+#
 # The script was written three times in three passes' job directories and
 # lost with each (the pass of 2026-11-30); it is kept here.
 set -u
@@ -59,6 +67,15 @@ free() { df -g "$HOME" | awk 'NR==2 {print $4}'; }
 mark() { print "== $1 $(date +%H:%M:%S) $(free) GB" >> "$acts"; }
 
 print "== tip $(git rev-parse --short=9 HEAD) disk $(date +%H:%M:%S) $(free) GB" > "$acts"
+
+# After the log is begun, so a waiter that reads the pid reads no earlier
+# run's `== done`; a later run's pid in the file is not this one's to remove.
+pid_file="$dir/acts.pid"
+print $$ > "$pid_file"
+trap '[[ "$(cat "$pid_file" 2>/dev/null)" == $$ ]] && rm -f "$pid_file"' EXIT
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 python3 tools/archive_compress.py > "$dir/compress.log" 2>&1
 print "compress exit $?" >> "$acts"
