@@ -5284,14 +5284,17 @@ fn a_city_captured_in_play_reads_zero_enhancer_bytes() {
 #[test]
 fn a_hangar_handed_over_keeps_its_word() {
     let mut sim = world_sim();
-    let _ = install_types(&mut sim);
+    let t = install_types(&mut sim);
     let airbase = sim.add_build_type(bt(Ident::Airbase, None, "ean", 4, 4, 420, 1200, 0));
-    let b = sim.init_build(1, airbase, tile_pos(6, 14), false);
+    let _ = city_at(&mut sim, &t, 1, 32, 32);
+    let b = sim.init_build(1, airbase, tile_pos(40, 32), false);
     finish(&mut sim, b);
+    assert!(sim.buildings[b].alive && sim.buildings[b].active);
     assert_eq!(sim.build_masks_word(b) & 0x88, 0x88, "init's pair");
-    sim.action_buildmask(&[b], 0x80);
+    assert_eq!(sim.action_buildmask(&[b], 0x80), 1);
+    assert_eq!(sim.build_masks_word(b) & 0x88, 0x8, "off");
     let n = sim.swap_team(b, 0).expect("the swap");
-    assert_eq!(sim.build_masks_word(n) & 0x88, 0x8);
+    assert_eq!(sim.build_masks_word(n) & 0x88, 0x8, "the new half");
     assert_eq!(sim.action_buildmask(&[n], 0x80), 1);
     assert_eq!(sim.build_masks_word(n) & 0x88, 0x88, "on again");
 }
