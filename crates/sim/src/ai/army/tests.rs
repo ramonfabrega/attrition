@@ -1984,7 +1984,10 @@ fn a_dutch_merchant_that_finds_a_building_walks_to_its_city() {
     let (mut sim, u, _) = stage();
     building(&mut sim);
     sim.cities.nation[1].human = true;
-    assert!(!sim.think_attack_merchant(u), "a person's: the think goes on");
+    assert!(
+        !sim.think_attack_merchant(u),
+        "a person's: the think goes on"
+    );
     let got = (sim.order_type(u), sim.units[u].combat.target);
     assert_eq!(got, want, "a person's");
 }
