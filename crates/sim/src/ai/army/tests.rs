@@ -1875,6 +1875,120 @@ fn think_attack_s_tail_picks_the_city_by_distance_over_danger() {
     assert_eq!(sim.think_attack_city(u), None, "a human's unit is not sent");
 }
 
+/// **A Dutch merchant that finds a building goes on to its city** (item
+/// 5672, `docs/RECGAME.md` §270): `think_attack@005f5a80`'s search adds the
+/// `ATTACK` for either kind of find, and only a unit's ends it there. A
+/// building's goes on to the tail, whose `QUEUE_NEW` walk takes the
+/// `ATTACK`'s place and pushes a group; at home, and for a person's
+/// merchant, the tail sends nobody and the `ATTACK` stands. Each arm is a
+/// deployed merchant's whole think on its first idle frame, so the
+/// `think_merchant` a building's find goes on to is asked and gives nothing.
+#[test]
+fn a_dutch_merchant_that_finds_a_building_walks_to_its_city() {
+    use crate::orders::index;
+    let merchant = 0x3e;
+    let stage = || {
+        let (mut sim, c) = sim_with_city();
+        sim.leaders.at_war[0][1] = true;
+        sim.leaders.at_war[1][0] = true;
+        let tree = &mut sim.tables.tech_tree;
+        while tree.types.len() <= merchant {
+            let of = crate::tech::UnitTraits::default();
+            tree.add(crate::tech::TypeDef::unit("filler", of));
+        }
+        sim.tech = (0..2)
+            .map(|_| crate::tech::PlayerTech::new(&sim.tables.tech_tree))
+            .collect();
+        let ty = sim.add_unit_type(crate::UnitType {
+            hits: 100,
+            tree: Some(merchant),
+            type_index: 0x3e,
+            combat: crate::combat::Profile {
+                attack: 15,
+                max_range: 4,
+                cost: 100,
+                uber_size: 1,
+                packs: true,
+                ..crate::combat::Profile::default()
+            },
+            ..crate::UnitType::default()
+        });
+        let at = Pos::new(0x1080, 0x1080);
+        let u = put(&mut sim, 1, ty, at);
+        sim.units[u].type_index = 0x3e;
+        sim.units[u].combat.packed = false;
+        sim.units[u].idle = 1;
+        sim.cities.cities[c].reg = sim.world.tregion(sim.cities.cities[c].pos.tile());
+        (sim, u, ty)
+    };
+    let building = |sim: &mut Sim| {
+        let bt = sim.add_build_type(crate::cities::build::BuildType {
+            x_size: 2,
+            y_size: 2,
+            ..crate::cities::build::BuildType::default()
+        });
+        let b = sim.add_building(0, Pos::new(0x1080 + 4 * 0xc0, 0x1080), 0);
+        sim.buildings[b].ty = Some(bt);
+        sim.buildings[b].started = true;
+        sim.buildings[b].active = true;
+        sim.buildings[b].hits = 800;
+        sim.buildings[b].health = 800;
+        sim.buildings[b].combat = Some(crate::combat::Profile {
+            attack: 10,
+            cost: 200,
+            x_size: 2,
+            y_size: 2,
+            ..crate::combat::Profile::default()
+        });
+        b
+    };
+    let home = |sim: &mut Sim, u: usize| {
+        let p = sim.units[u].pos;
+        let mine = crate::world::Owner::Player(1);
+        sim.world
+            .set_owner(p.cell(), mine, crate::world::Owner::None);
+        sim.world
+            .set_tile_mask(p.tile(), crate::world::tile::CITY_RADIUS);
+    };
+    let thought = |sim: &mut Sim, u: usize| {
+        let frame = 64 - i64::from(sim.units[u].index);
+        sim.think(u, frame);
+        (sim.order_type(u), sim.units[u].combat.target)
+    };
+
+    // A building, off its own ground: the walk, in the `ATTACK`'s place.
+    let (mut sim, u, _) = stage();
+    let b = building(&mut sim);
+    assert_eq!(
+        sim.find_melee_target(u, -1),
+        Some(Obj::Building(b)),
+        "the search finds the building"
+    );
+    assert_eq!(thought(&mut sim, u).0, index::ATTACK_TO, "a building");
+    assert_eq!(sim.units[u].orders.len(), 1, "and nothing under it");
+    assert!(sim.seat_of(u).is_some(), "in a group of its own");
+
+    // A unit: the `ATTACK` stands.
+    let (mut sim, u, ty) = stage();
+    let foe = put(&mut sim, 0, ty, Pos::new(0x1080 + 2 * 0xc0, 0x1080));
+    let want = (index::ATTACK, Some(Obj::Unit(foe)));
+    assert_eq!(thought(&mut sim, u), want, "a unit");
+
+    // A building, at home, and one a person's merchant finds.
+    let (mut sim, u, _) = stage();
+    let b = building(&mut sim);
+    home(&mut sim, u);
+    let want = (index::ATTACK, Some(Obj::Building(b)));
+    assert_eq!(thought(&mut sim, u), want, "at home");
+    assert_eq!(sim.units[u].orders.len(), 1, "think_merchant adds nothing");
+    let (mut sim, u, _) = stage();
+    building(&mut sim);
+    sim.cities.nation[1].human = true;
+    assert!(!sim.think_attack_merchant(u), "a person's: the think goes on");
+    let got = (sim.order_type(u), sim.units[u].combat.target);
+    assert_eq!(got, want, "a person's");
+}
+
 #[test]
 fn charge_drags_the_army_onto_the_attacker() {
     let (mut sim, c) = sim_with_city();
