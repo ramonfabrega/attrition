@@ -1600,10 +1600,16 @@ impl Sim {
     /// `finish_insert`. A target that is refused still halts the group and
     /// gives the copies again.
     ///
+    /// `target` is `None` for a number no unit holds, a dead unit's or a
+    /// building's (item 5680, §273): `process_follow@009479c0` tests nothing
+    /// before the call, so the insert runs for it, and past the insert the
+    /// `form` is cleared and `is_valid_unit` refuses it. The one test ahead
+    /// of both, `ox` and `whom` not negative, is the caller's.
+    ///
     /// SEAM, none reached by a capture on file: the scenario's
     /// `ignore_orders` sweep; a buildings group, which the command's
     /// `process_group` cannot build from units.
-    pub fn group_action_follow(&mut self, g: &Group, target: usize, queue: QueuePos) {
+    pub fn group_action_follow(&mut self, g: &Group, target: Option<usize>, queue: QueuePos) {
         if queue == QueuePos::First {
             let insert = self.group_set_up_insert(g);
             self.group_action_halt(g, 0);
@@ -1614,9 +1620,9 @@ impl Sim {
         if let Some(st) = self.gstate_mut(g) {
             st.form = -1;
         }
-        if !self.group_member_orderable(target) {
+        let Some(target) = target.filter(|&t| self.group_member_orderable(t)) else {
             return;
-        }
+        };
         let whom = self.units[target].owner;
         let cap = self.top_captain(target);
         for &m in &g.list {
