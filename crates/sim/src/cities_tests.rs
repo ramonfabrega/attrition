@@ -13221,6 +13221,45 @@ fn a_citizen_s_to_arms_keeps_its_damage_fraction_and_its_former_type() {
     assert!(u.orders.is_empty(), "the cast is spent");
 }
 
+/// **A Citizen made a Militia fights by its own stance byte** (item 5670,
+/// `docs/RECGAME.md` §268): `UnitData::get_combat_stance@00610a30` reads
+/// `+0xb1` once the type has combat stances and answers
+/// `COMBAT_STAND_GROUND` while it has none, and neither
+/// `cast_to_arms@00670880` nor `cast_civilian@006704a0` writes the byte. Rows
+/// 2048 and 2049's `0/1`, byte 0, searched AGGRESSIVE in theirs and
+/// STAND_GROUND in ours. The cells are `to_arms.py`'s: 2, the byte, 2.
+///
+/// Made to fail with `unit_set_type`'s reading of the byte dropped, both
+/// ways.
+#[test]
+fn a_citizen_made_a_militia_takes_its_stance_byte() {
+    use crate::ai::ai_load::role::ROLE_MILITARY;
+    use crate::combat::Stance;
+    let (mut sim, [citizen, militia, _, foot], militia_t) = untargeted_sim();
+    sim.tables.unit_types[militia].cols.role |= ROLE_MILITARY;
+    sim.tables.unit_types[foot].cols.role |= ROLE_MILITARY;
+    sim.gain_tech(0, militia_t);
+    let c = sim.init_unit(0, citizen, tile_pos(20, 20));
+    let read = |sim: &Sim| (sim.units[c].stance, sim.units[c].combat.stance);
+    for (byte, armed) in [
+        (0, Stance::Aggressive),
+        (1, Stance::Defensive),
+        (3, Stance::Raid),
+    ] {
+        sim.units[c].stance = byte;
+        assert_eq!(read(&sim), (byte, Stance::StandGround), "a Citizen");
+        sim.cast_to_arms(c);
+        assert_eq!(sim.units[c].ty, Some(militia));
+        assert_eq!(read(&sim), (byte, armed), "a Militia: its byte");
+        // An upgrade inside the combat kinds keeps the byte, and its reading.
+        sim.unit_set_type(c, foot);
+        assert_eq!(read(&sim), (byte, armed), "upgraded: the same byte");
+        sim.cast_civilian(c);
+        assert_eq!(sim.units[c].ty, Some(citizen));
+        assert_eq!(read(&sim), (byte, Stance::StandGround), "a Citizen again");
+    }
+}
+
 /// **A press on a group with no caster of the craft leaves its `form`**
 /// (item 5664, `docs/RECGAME.md` §266; run2988: To Arms on the Merchant
 /// `0/1` keeps the 9 of pool slot 7's group before):
