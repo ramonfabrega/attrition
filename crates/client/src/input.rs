@@ -6176,7 +6176,7 @@ impl Input {
     /// Whether the planes sent to `id` move house: an Airbase or a silo of the
     /// seat's own that is not selected and has room (`0x7c6ae1`; §148.1).
     pub(crate) fn flies_home(&self, sim: &sim::Sim, id: ObjId) -> bool {
-        id.who == self.player && !self.selection.contains(&id) && sim.hangar_has_room(id)
+        id.who == self.player && !self.selection.contains(&id) && sim.hangar_room(id) == Some(true)
     }
 
     /// **The right press of a selection with an Airbase that holds planes**

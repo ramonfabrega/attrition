@@ -760,20 +760,20 @@ impl Sim {
         Some((ObjId { who, o: bd.index }, room))
     }
 
-    /// **Whether `id` is a finished Airbase or Missile Silo with room**, as
-    /// `Console::execute_at_cursor` asks one's own under the pointer
+    /// **The room of a finished Airbase or Missile Silo**, as
+    /// `Console::execute_at_cursor` asks the one under the pointer
     /// (`num_aircraft_here(0) < num_aircraft_limit`, ten and one, `0x7c6ae1`;
-    /// item 5662, `docs/CLIENT_INPUT.md` §148.1). Reads only.
-    pub fn hangar_has_room(&self, id: ObjId) -> bool {
+    /// items 5662 and 5678, `docs/CLIENT_INPUT.md` §148.1 and §160): `None`
+    /// for anything else. Reads only.
+    pub fn hangar_room(&self, id: ObjId) -> Option<bool> {
         use crate::cities::build::Ident;
-        self.building_by_o(id.who, id.o).is_some_and(|b| {
-            let limit = match self.building_ident(b) {
-                Ident::Airbase => 10,
-                Ident::MissileSilo => 1,
-                _ => 0,
-            };
-            self.buildings[b].active && self.aircraft_homed(b) < limit
-        })
+        let b = self.building_by_o(id.who, id.o)?;
+        let limit = match self.building_ident(b) {
+            Ident::Airbase => 10,
+            Ident::MissileSilo => 1,
+            _ => return None,
+        };
+        (self.buildings[b].active).then(|| self.aircraft_homed(b) < limit)
     }
 
     /// **Whether a plane inside one of `airbases` reaches the target**,

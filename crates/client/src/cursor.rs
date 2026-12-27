@@ -44,6 +44,9 @@ pub const FLIGHT: i32 = 0xa;
 pub const FLIGHT_HOME: i32 = 0xb;
 /// An ally's object, or one's own, under the same selection.
 pub const FLIGHT_ALLY: i32 = 0x1e;
+/// An Airbase or a silo no plane may move to, under the same selection: one's
+/// own and full, or an ally's.
+pub const FLIGHT_FULL: i32 = 0x2b;
 
 /// The cursor number the preview passes for the pointer at `(px, py)`,
 /// with `input`'s selection and keys.
@@ -106,7 +109,8 @@ fn may_attack(input: &Input, view: &View, target: sim::observe::ObjId) -> i32 {
 /// - An Airbase: −1 with nobody inside, a Tower beside it or not; else
 ///   [`FLIGHT`] on an enemy a plane inside reaches, [`NO_ATTACK`] on one
 ///   none does and on one at peace, [`FLIGHT_ALLY`] on an ally's object and
-///   on one's own, but [`FLIGHT_HOME`] on another Airbase or a silo with room.
+///   on one's own, but on another Airbase or a silo [`FLIGHT_HOME`] with
+///   room, [`FLIGHT_FULL`] without or an ally's (item 5678, §160).
 /// - A selection that attacks: an enemy by [`reach`], [`NO_ATTACK`] on one
 ///   at peace, −1 on an ally's.
 fn buildings(input: &Input, view: &View, px: i32, py: i32) -> i32 {
@@ -128,6 +132,9 @@ fn buildings(input: &Input, view: &View, px: i32, py: i32) -> i32 {
             Some(_) => NO_ATTACK,
             None => match view.ally_under(eyes, px, py) {
                 Some(id) if input.flies_home(sim, id) => FLIGHT_HOME,
+                Some(id) if !selection.contains(&id) && sim.hangar_room(id).is_some() => {
+                    FLIGHT_FULL
+                }
                 Some(_) => FLIGHT_ALLY,
                 None => MAIN,
             },
