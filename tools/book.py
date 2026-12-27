@@ -193,6 +193,7 @@ It does not mint a number, or know the seats' order: the guard
 `queueledger.py` still read the file, and `tools/guard.sh the_handoff_s`
 is the reflex after it.
 """
+import itertools
 import argparse
 import ast
 import io
@@ -1442,6 +1443,8 @@ def export_refusals(text, tree):
 BLIND_TEST = 'the_blind_list_is_the_pinned_residue'
 TRACE_LOGS = 'ron-data/AppData/Roaming/Microsoft Games/Rise of Nations/Logs'  # `testenv::dump_dir`
 TRACE_MAGIC, IMAGE_BASE = 0x544E4F52, 0x00400000
+TRACE_PIECE = 32 << 20  # bytes of a trace read at once: a multiple of a record's 32
+TRACE_BUFFER = bytearray()
 CITED_AT = re.compile(r'@(?:\n[ \t]*)?(00[0-9a-f]{6})')
 NAME_END = re.compile(r'[A-Za-z0-9_:~<>]+\Z')
 
@@ -1474,22 +1477,55 @@ def documents(tree):
 
 
 ENTERED = {}
+SEEN = {}
 
 
-def entered(path, hooks):
+def entered(path, hooks, keep=None):
     """`blind.rs`' `entered`: the functions a trace's `HIT` records name, at
     the export's numbering, and each hook whose kind of record it holds.
-    None when the file is no trace. Read once a file."""
+    None when the file is no trace. Read once a file. `keep`, a frozenset,
+    is the addresses a caller will ask about: a log names up to a million
+    distinct ones, and 188 such sets kept whole were 1.1 GiB."""
     stat = path.stat()
     key = (str(path), stat.st_mtime_ns, stat.st_size)
-    if key not in ENTERED:
-        data = path.read_bytes()
-        words = memoryview(data)[:len(data) - len(data) % 32].cast('I')
-        if len(words) < 8 or words[0] != TRACE_MAGIC:
-            return None
-        kinds, base = words[8::8], words[2]
-        ENTERED[key] = ({(va - base + IMAGE_BASE) % 2 ** 32 for kind, va in zip(kinds, words[9::8]) if kind == 0},
-                        set(kinds))
+    if keep is not None or key not in ENTERED:
+        # A piece at a time: one log is 1.9 GiB, and read whole it took this
+        # tool's tests past the offline step's 1,024 MiB (the gate of 2026-12-27).
+        vas, kinds = set(), set()
+        with path.open('rb') as f:
+            head = f.read(32)
+            if len(head) < 32:
+                return None
+            first = memoryview(head).cast('I')
+            if first[0] != TRACE_MAGIC:
+                return None
+            base = first[2]
+            raw = None if keep is None else {(a - IMAGE_BASE + base) % 2 ** 32 for a in keep}
+            # One buffer for every piece of every log: a fresh 32 MiB of bytes
+            # a piece left the process at 900 MiB with 11 MiB of it Python's.
+            if len(TRACE_BUFFER) != TRACE_PIECE:
+                TRACE_BUFFER[:] = bytes(TRACE_PIECE)
+            while True:
+                got = f.readinto(TRACE_BUFFER)
+                words = memoryview(TRACE_BUFFER)[:got - got % 32].cast('I')
+                if not len(words):
+                    break
+                seen = words[0::8]
+                kinds.update(seen)
+                if raw is None:
+                    vas.update(va for kind, va in zip(seen, words[1::8]) if kind == 0)
+                else:  # asked of the set as it is read: the whole set of a log is never built
+                    vas.update(va for kind, va in zip(seen, words[1::8]) if kind == 0 and va in raw)
+                full = got == TRACE_PIECE
+                del words, seen
+                if not full:
+                    break
+        hits = {(va - base + IMAGE_BASE) % 2 ** 32 for va in vas}
+        if keep is not None:
+            # Not kept: a tree's `keep` is its own, so a replay over many trees
+            # held 188 sets a tree (132 MiB each) and never asked one twice.
+            return hits | {rva + IMAGE_BASE for rva, kind in hooks if kind in kinds}
+        ENTERED[key] = (hits, kinds)
     hits, kinds = ENTERED[key]
     return hits | {rva + IMAGE_BASE for rva, kind in hooks if kind in kinds}
 
@@ -1519,7 +1555,8 @@ def blind_refusals(text, tree):
     names = {int(f[0], 16): f[1] for f in (line.split('\t') for line in rust_lines(index.read_text())) if len(f) > 1
              and re.fullmatch(r'[0-9a-fA-F]{1,8}', f[0])}
     cites = {}
-    for rel, raw in [*((r, b) for r, b in documents(tree) if r != 'QUEUE.md'), ('QUEUE.md', text.encode())]:
+    for rel, raw in itertools.chain(((r, b) for r, b in documents(tree) if r != 'QUEUE.md'),
+                                    [('QUEUE.md', text.encode())]):
         if rel.startswith('audit/') and '-territory-' in rel:
             continue
         try:
@@ -1529,12 +1566,20 @@ def blind_refusals(text, tree):
         for a in cited(said):
             if a in names:
                 cites.setdefault(a, set()).add(rel)
-    seen = set()
-    for name in traces:
-        got = entered(logs / name, hooks)
-        if got is None:
-            raise Refused(f'{logs / name} is not a trace ({BLIND_TEST}, {at})')
-        seen |= got
+    # The union is kept, a set a tree's list and never a set a log: the same
+    # tree is asked many times in one booking, and each asking read 188 logs.
+    keep = frozenset(names) | frozenset(never)
+    stats = [(name, (logs / name).stat()) for name in traces]
+    key = (tuple((name, st.st_mtime_ns, st.st_size) for name, st in stats), tuple(map(tuple, hooks)), hash(keep))
+    if key not in SEEN:
+        seen = set()
+        for name in traces:
+            got = entered(logs / name, hooks, keep)
+            if got is None:
+                raise Refused(f'{logs / name} is not a trace ({BLIND_TEST}, {at})')
+            seen |= got
+        SEEN[key] = seen
+    seen = SEEN[key]
     blind, pinned = set(cites) - seen, set(never)
     out = [f'new on the blind list: `{names[a]}` at {a:08x} is cited ({", ".join(sorted(cites[a]))}) and no trace in '
            f'TRACES enters it: {BLIND_TEST} ({at}{tree.where()}) reds the gate on it. Add {a:#010x} to NEVER '

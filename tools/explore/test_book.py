@@ -1492,6 +1492,22 @@ class TheBlindList(unittest.TestCase):
         code, err = self.mint(self.seen, self.listed)
         self.assertIn('`Unit::seen` at 00401000 is now entered', err)
 
+    def test_a_trace_is_read_a_piece_at_a_time_and_never_whole(self):
+        """The gate of 2026-12-27 stopped the offline suite at 1,234 MiB of a 1,024 MiB
+        budget: `entered` read each trace whole, and one log is 1.9 GiB."""
+        self.trace('a.log', (0, 0x401000), (7, 0x1), (0, 0x401004), (0, 0x401008), (9, 0x2), (0, 0x40100c), (0, 0x401010))
+        path = self.logs / 'a.log'
+        book.ENTERED.clear()
+        whole, piece = Path.read_bytes, book.TRACE_PIECE
+        Path.read_bytes = lambda self: (_ for _ in ()).throw(AssertionError(f'{self} was read whole'))
+        book.TRACE_PIECE = 3 * 32
+        try:
+            got = book.entered(path, [(0x2000, 9), (0x3000, 5)])
+        finally:
+            Path.read_bytes, book.TRACE_PIECE = whole, piece
+            book.ENTERED.clear()
+        self.assertEqual(got, {0x401000, 0x401004, 0x401008, 0x40100c, 0x401010, 0x402000})
+
     def test_a_hooked_function_is_entered_by_its_record_and_a_territory_report_cites_nothing(self):
         index = Path(os.environ['HOME']) / 'ghidra-projects' / 'decomp' / 'INDEX.tsv'
         index.write_text(index.read_text() + '00591ef0\tGame::do_frame\tx.c\n')
