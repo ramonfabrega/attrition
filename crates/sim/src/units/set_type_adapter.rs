@@ -164,6 +164,7 @@ impl UnitSetTypeView for SimSetType<'_> {
         }
         self.sim.units[u].kind = self.sim.tables.unit_types[rec].kind;
         self.sim.units[u].type_index = self.sim.tables.unit_types[rec].type_index;
+        self.sim.reread_combat_stance(u);
         self.sim.note_hero_unit(u);
         self.sim.units[u].movement.speed = self.sim.own_speed(u, rec);
         self.sim.update_armor(u);
