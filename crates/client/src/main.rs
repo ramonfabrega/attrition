@@ -707,6 +707,10 @@ struct App {
     /// §80): the help keys' arm plays it. Counted as [`App::feedback`] is.
     #[cfg(test)]
     pref_changes: usize,
+    /// **The sounds the feedback line's presses have played** (item 5685),
+    /// by key. Kept with audio off, as [`App::feedback`] is.
+    #[cfg(test)]
+    refusals: Vec<&'static str>,
     /// **The help's level, `player_profile.prefs.verbosity`** (item 5400,
     /// §80): a new profile's, [`rondata::help::DEFAULT_VERBOSITY`], until a
     /// help key sets it ([`wholekey::next_verbosity`]). A profile's, so a

@@ -46,7 +46,7 @@
 use rondata::commands::Command;
 use rondata::recgame::Order;
 use sim::Pos;
-use sim::observe::{ObjId, Scene, TerrainScene};
+use sim::observe::{ObjId, Scene, TerrainScene, Underfoot};
 
 /// The world units of one tile (`UNITS_PER_TILE`), the grain of the tile
 /// heights an object stands at.
@@ -3846,6 +3846,9 @@ pub struct Input {
     pub chat_words: Vec<String>,
     /// The diplomacy screen that is up, as the window last fed an event.
     pub chat_screen: ChatScreen,
+    /// **The feedback line** (item 5685, §155.4): what a press told the
+    /// person, on the window's `graphic_tick` ([`Hilite::tick`]).
+    pub feedback: crate::frame::feedback::Feedback,
     /// Each slot's `Player::name` ([`rondata::lobby::Choices::names`]),
     /// which a line to one leader spells; a slot it has not mints none.
     pub names: Vec<String>,
@@ -6100,6 +6103,8 @@ impl Input {
             return None;
         }
         if owner.is_some_and(|o| sim.is_peace(who, o)) {
+            // `issue_attack_ground@0070ae60`'s, and the silo arm's own.
+            self.tell_no_war(view);
             return None;
         }
         let kept: Vec<(i16, u16)> = self
@@ -6198,7 +6203,10 @@ impl Input {
                         orders: i32::from(sim::ids::order::ATTACK),
                     }
                 }
-                Some(_) => return None,
+                Some(_) => {
+                    self.tell_no_war(view);
+                    return None;
+                }
             }
         } else {
             match self.find_target(view, x, y, UNITS_AND_BUILDINGS, |s| s != who) {
@@ -6216,7 +6224,10 @@ impl Input {
                         move_to(spot.ground(view)?, form, width, queued)
                     }
                 }
-                Some(t) if !sim.is_ally(who, t.who) => return None,
+                Some(t) if !sim.is_ally(who, t.who) => {
+                    self.tell_no_war(view);
+                    return None;
+                }
                 _ => match self.find_target(view, x, y, UNITS_ONLY, |_| true) {
                     Some(t) if sim.is_ally(who, t.who) => {
                         let (ox, whom) = of(t);
@@ -6257,7 +6268,7 @@ impl Input {
     ///
     /// - An object of a slot that is no ally: `flight` with `ATTACK` at war
     ///   and in a plane's reach; at war past it a red ping, at peace
-    ///   `tell_no_war`, and no order either way (ours shows neither).
+    ///   [`Self::tell_no_war`], and no order either way (ours shows no ping).
     /// - An ally's object, or one's own: `flight` with `ATTACK`, but with
     ///   `MOVE_TO` at another Airbase or a silo of one's own ([`Self::flies_home`]).
     /// - Nothing: `launch_patrol` to the ground, with the dispatch's queue.
@@ -6274,7 +6285,12 @@ impl Input {
         let alt = i32::from(self.mods.alt && self.prefs.prefs & 0x400 == 0);
         let target = match view.no_ally(self.eyes(), x, y) {
             Some((id, war)) if war && sim.planes_reach(held, id) => Some(id),
-            Some(_) => return None,
+            Some((_, war)) => {
+                if !war {
+                    self.tell_no_war(view);
+                }
+                return None;
+            }
             None => view.ally_under(self.eyes(), x, y),
         };
         let cmd = match target {
@@ -7124,7 +7140,11 @@ impl Input {
                     let (form, width) = self.drag_form.unwrap_or((0, -1));
                     move_to(spot.ground(view)?, form, width, queued)
                 }
-                Some(Hit::Peace { .. }) if attacks => return None,
+                // The press's own arm (:2666).
+                Some(Hit::Peace { .. }) if attacks => {
+                    self.tell_no_war(view);
+                    return None;
+                }
                 Some(Hit::Enemy { id, unit: true } | Hit::Peace { id, unit: true }) => {
                     Command::Follow {
                         ox: i32::from(id.o),
@@ -7406,11 +7426,53 @@ impl Input {
     /// `drop_type` −1, so a pick, a craft, a garrison and a placement armed
     /// all go. The mode is not set, so a build page stays, and the
     /// selection stays. No order is minted.
+    ///
+    /// The feedback line goes with them (`:196`; item 5685, §155.4).
     pub fn exec_no_option(&mut self) {
+        self.feedback.clear();
         self.placing = None;
         self.casting = None;
         self.garrisoning = false;
         self.picking = None;
+    }
+
+    /// **`MessageWin::add_feedback`** at the window's `graphic_tick`, with
+    /// `S_INVALID_ORDER` (item 5685, `docs/CLIENT_INPUT.md` §155.4).
+    fn say(&mut self, said: &crate::frame::feedback::Said) {
+        self.feedback.say(said, i64::from(self.hilite.tick));
+    }
+
+    /// **`Console::tell_no_war@007cb6e0`**: the person is told why nothing
+    /// at peace is attacked, and nothing is ordered.
+    fn tell_no_war(&mut self, view: &View) {
+        use crate::frame::feedback::{NoWar, Said};
+        if let Some(sim) = view.sim {
+            self.say(&Said::NoWar(NoWar::of(sim)));
+        }
+    }
+
+    /// Whether `ev` empties the feedback line before it acts (item 5685,
+    /// §155.4): a click of either button does, and the common block of
+    /// `Options::exec@007188c0` (`:196`), which every option runs. The
+    /// typing of a line, a release past the slop, a wheel's or a press's
+    /// formation, a ping and the minimap's press are none. A key is asked
+    /// by what it did ([`Input::event`]).
+    fn empties(&self, ev: Event) -> bool {
+        match ev {
+            Event::Key(_)
+            | Event::Enter
+            | Event::Backspace
+            | Event::Drag { .. }
+            | Event::RightDrag { .. }
+            | Event::FormPress { .. }
+            | Event::MapRightPress { .. }
+            | Event::Ping { .. }
+            | Event::Hotkey(_)
+            | Event::HotkeyEmpty(_)
+            | Event::HotkeyScreen { .. } => false,
+            Event::Escape => self.line.is_none(),
+            _ => true,
+        }
     }
 
     /// **The main view's right click with a pick armed**
@@ -7539,6 +7601,22 @@ impl Input {
     }
 
     pub fn event(&mut self, frame: i32, ev: Event, view: &View) -> Option<Order> {
+        if self.empties(ev) {
+            self.feedback.clear();
+        }
+        let key = matches!(ev, Event::Key(_)) && self.line.is_none();
+        let held = (self.page, self.placing, self.picking, self.armed());
+        let order = self.event_any(frame, ev, view);
+        // A key that ran an option: it ordered, armed or turned something.
+        let holds = (self.page, self.placing, self.picking, self.armed());
+        if key && (order.is_some() || holds != held) {
+            self.feedback.clear();
+        }
+        order
+    }
+
+    /// [`Input::event`] past the feedback line.
+    fn event_any(&mut self, frame: i32, ev: Event, view: &View) -> Option<Order> {
         // **Another slot's selection orders nothing** (item 5365, §69):
         // the original's receiver drops a group whose owner is not the
         // sender's slot (`CommandPackage::process_group@0094a0c0`), and
@@ -7607,7 +7685,10 @@ impl Input {
     }
 
     /// The select group replaced whole, as a hot key's recall does it.
+    /// `SelectGroup::clear@00717270` of the seat's group empties the
+    /// feedback line too (run, §155.4).
     pub fn take(&mut self, group: Vec<ObjId>, building: bool) {
+        self.feedback.clear();
         self.building = building && !group.is_empty();
         self.group_who = group.last().map_or(0, |id| id.who);
         self.selection = group;
@@ -8319,6 +8400,7 @@ impl Input {
                 // box the clear's 0 (§93.1); each writes `item_ox` and
                 // `good_ox` −1. A shift box that added nothing did neither.
                 if boxed.touched {
+                    self.feedback.clear();
                     self.group_who = self.selection.last().map_or(0, |id| id.who);
                     self.good = None;
                     self.item = None;
@@ -8489,11 +8571,24 @@ impl Input {
                 // The gatherers' ground stands ahead of the spy's arms and
                 // of every unit but one at war (item 5668, §155): its
                 // nearest camp takes the selection, a full one takes
-                // nobody, and with none the press goes on. Ours shows no
-                // line and plays no sound (parked 5625a).
-                if let Some((_, Some((camp, room)))) =
-                    view.gatherers_ground(&self.selection, self.player, target, (x, y), false)
-                {
+                // nobody, and with none the press goes on. Each says so
+                // but a well with room (item 5685, §155.4).
+                let ground =
+                    view.gatherers_ground(&self.selection, self.player, target, (x, y), false);
+                if let Some((on, camp)) = ground {
+                    use crate::frame::feedback::Said;
+                    let said = match camp {
+                        None => Some(Said::Build(on)),
+                        Some((_, true)) => (on != Underfoot::Oil).then_some(Said::Goes(on)),
+                        Some((camp, false)) => (view.sim)
+                            .and_then(|sim| sim.buildings[sim.building_by_o(camp.who, camp.o)?].ty)
+                            .map(Said::Full),
+                    };
+                    if let Some(said) = said {
+                        self.say(&said);
+                    }
+                }
+                if let Some((_, Some((camp, room)))) = ground {
                     let cmd = Command::Gather {
                         ox: i32::from(camp.o),
                         queued: self.dispatch_queue(),
@@ -8526,8 +8621,8 @@ impl Input {
                 // not see takes the ground's move (item 5581, §133).
                 let attacks = view.attacks(&self.selection);
                 if attacks && matches!(hit, Some(Hit::Peace { .. })) {
-                    // `Console::tell_no_war@007cb6e0`: a line to the person
-                    // and no order (:2666, item 5625). Ours shows none.
+                    // A line to the person and no order (:2666, item 5625).
+                    self.tell_no_war(view);
                     return None;
                 }
                 let blind =

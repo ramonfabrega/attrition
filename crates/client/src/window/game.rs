@@ -33,6 +33,11 @@ impl App {
         let reveal = world.fog.is_none();
         let chat_words = input::Input::words_of(&args.install);
         let end_words = endwin::reason::words(&args.install);
+        let builds = world.names.builds.clone();
+        let feedback = frame::feedback::Feedback {
+            words: frame::feedback::Words::read(&args.install, builds),
+            ..Default::default()
+        };
         let names = opened.as_ref().map(|c| names_of(&args.install, c));
         let click_drag = args
             .prefs
@@ -76,6 +81,7 @@ impl App {
                 item_volumes,
                 reveal,
                 chat_words,
+                feedback,
                 names: names.unwrap_or_default(),
                 ..input::Input::new(0)
             },
@@ -121,6 +127,8 @@ impl App {
             feedback: 0,
             #[cfg(test)]
             pref_changes: 0,
+            #[cfg(test)]
+            refusals: Vec::new(),
             verbosity: rondata::help::DEFAULT_VERBOSITY,
         }
     }
@@ -142,6 +150,10 @@ impl App {
             // The chat box is one window for the program's life (§109.7).
             chat_result: self.input.chat_result,
             chat_words: std::mem::take(&mut self.input.chat_words),
+            feedback: frame::feedback::Feedback {
+                words: std::mem::take(&mut self.input.feedback.words),
+                ..Default::default()
+            },
             // The profile's, which the original keeps between games.
             strip: self.input.strip,
             bar_closed: self.input.bar_closed,

@@ -176,6 +176,11 @@ fn a_right_click_asks_what_the_other_leader_is() {
             if let Some(e) = differs(&got, hex, &[me], id) {
                 wrong.push(format!("{relation}, {name}: {e}"));
             }
+            // At peace a press that attacks is told why (item 5685, §155.4).
+            let peace = hex.is_empty() && diplo[0] == 1;
+            if told(&mut s) != peace {
+                wrong.push(format!("{relation}, {name}: told {}", !peace));
+            }
         }
     }
     let _ = std::fs::remove_dir_all(&s.saves);
@@ -185,6 +190,65 @@ fn a_right_click_asks_what_the_other_leader_is() {
         wrong.len(),
         wrong.join("\n")
     );
+}
+
+/// Whether the last click said no war's first line, with `S_INVALID_ORDER`
+/// once and ahead of nothing else; a line of another text is a failure.
+pub(super) fn told(s: &mut Stage) -> bool {
+    use crate::frame::feedback::{INVALID_ORDER, NoWar, Said};
+    let a = &mut s.d.app;
+    let heard = std::mem::take(&mut a.refusals);
+    let line = std::mem::take(&mut a.input.feedback.text);
+    if line.is_empty() {
+        assert!(heard.is_empty(), "{heard:?} with no line");
+        return false;
+    }
+    let want = a.input.feedback.words.text(&Said::NoWar(NoWar::Declare));
+    assert_eq!((Some(line), heard), (want, vec![INVALID_ORDER]));
+    true
+}
+
+/// **The picks at peace** (item 5685, §155.4): the Attack pick, the
+/// airstrike's with a plane and with none, and the attack on the ground,
+/// each ordering nothing and saying why; at war none says a word.
+#[test]
+fn a_pick_at_peace_says_why_and_orders_nothing() {
+    use crate::input::{OPTION_AIRSTRIKE, OPTION_ATTACK_GROUND, OPTION_ATTACK_TO};
+    let Some((mut s, foe, _)) = beside() else {
+        return;
+    };
+    let sim = s.d.app.world.runner.sim_mut_for_a_test();
+    let at = sim.units[sim.unit_by_o(1, foe.o).expect("the foe")].pos;
+    let theirs = sim::world::Owner::Player(1);
+    sim.world
+        .set_owner(at.cell(), theirs, sim::world::Owner::None);
+    let mut wrong = Vec::new();
+    for level in [1, 0] {
+        for (member, option) in [
+            (88, OPTION_ATTACK_TO),
+            (45, OPTION_AIRSTRIKE),
+            (88, OPTION_AIRSTRIKE),
+            (88, OPTION_ATTACK_GROUND),
+        ] {
+            select(&mut s, member, foe);
+            let sim = s.d.app.world.runner.sim_mut_for_a_test();
+            for (a, b) in [(0, 1), (1, 0)] {
+                sim.leaders.at_war[a][b] = level == 0;
+                sim.leaders.allied[a][b] = false;
+            }
+            s.d.app.input.picking = Some(option);
+            let (x, y) = drawn(&s.d.app, at);
+            let n = s.d.app.minted.len();
+            s.d.click(MouseButton::Left, x, y);
+            let sent = s.d.app.minted.len() - n;
+            let got = (sent == 0, told(&mut s));
+            if got != (level == 1, level == 1) {
+                wrong.push(format!("{member} option {option} at {level}: {got:?}"));
+            }
+        }
+    }
+    let _ = std::fs::remove_dir_all(&s.saves);
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
 
 /// Counterintelligence and Bribe, and both arms' two in one package: a
