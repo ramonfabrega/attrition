@@ -268,8 +268,8 @@ pub fn paint(p: &mut Painter, (x, y): (i32, i32), face: &PlateFace, line: &str) 
     }
     // The panel is opaque, so the glyphs are laid already blended with it.
     for (row, texels) in t.rgba.chunks_exact(4 * w).enumerate() {
-        for (col, c) in texels.chunks_exact(4).enumerate() {
-            if c != back {
+        for (col, c) in texels.as_chunks::<4>().0.iter().enumerate() {
+            if *c != back {
                 let c = [c[0], c[1], c[2]].map(|v| f32::from(v) / 255.0);
                 p.rect(x + col as i32, y + row as i32, 1, 1, c);
             }
