@@ -21126,12 +21126,89 @@ byte kept by an upgrade), `no_upgrade_crosses_the_combat_stance_kinds`.
 **Not established.** ~~What moves that group.~~ A follow of a dead unit, at the head (§273). A byte other than 0 on a Militia of a game: no file holds one, the emulator's cells alone. A person's own cast was
 read, not run, for the packet stops in it; the rows' records show its result.
 
-## 269. Reserved for the next item on the parity track
+## 269. The forty-third: captains in an ally's capital, a city razed over a site, a person who leads, Entrench off one's ground
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+*Item 5671, 2026-12-27: a declaration, its mint and its predictions. The battery is `diff::held_forty_third`; the rule is the fortieth's
+(`diff::held_orders`, §239) with one of four terms beside it (`diff::held_gates`). **The original has played none of the eight**: every end, frame and
+gate below is ours', on `19107e4bb`'s simulation. The original's four rules are the readings' ledger's rows; Entrench's refusal was also run in the
+original (DECISIONS 216 §3). None is built here (DECISIONS 214 §2).*
+
+### 269.1 The terms, and the gate of each
+
+A term's **gate** is the state the original's rule asks for. Each was read off our walk with no rule built, and a row is declared because its gate opens.
+
+| rows | the term | what is sent beside the fortieth's orders | the gate |
+|---|---|---|---|
+| 2056, 2057 | a person leads the score | `cheat_ai_toggle` on 3,630 and 20,430, `cheat_increase_buckets` on each round's 110 | from `(seed % 10 + 25) * 900`, a computer's pass over slot 0 with slot 0 on top, two or fewer above the computer, difficulty over 2, met and no ally (`Leader::diplomacy@006bc950`) |
+| 2058, 2059 | captains in an ally's capital | up to four captains `garrison` in the lowest ally's capital from round 5, again two frames behind each of the army's orders | the alliance ended with a unit inside (`Leader::set_diplo@006ec6a0`, `Leader::eject_my_shit_from_his_ass@006d0220`) |
+| 2060, 2061 | Entrench off one's ground | a Fort, a General, a `move_to` to the nearest city of nobody on our side, and Entrench on a round's 352 and 512 while he stands abroad | no General of the group on the seat's or an ally's ground (`GroupOut::validate_spell@007095e0`) |
+| 2062, 2063 | a city razed over a site | `queue_up` of Disband (0x29a) at a second city with no member, a Farm in it 40 frames on, and `halt` to its builders | the city closes with the site standing (`City::close@00737550`, `Wall::decrement_stats@00642da0`) |
+
+- **A Disband goes to a bare city alone**, because the window refuses one with members (`GroupOut::validate_disband@0070a4a0`). The Farm therefore follows the press.
+- The lodged captains bring their squads: ten units are inside on both rows.
+
+### 269.2 The lobbies
+
+Lobby `k` is row `OPEN_ROW0 + k`, run `run2995 + k`. All eight are the sweep's base page on the Huge map (90 by 90) with eight seats and `VICTORY` 0.
+
+| row | `TEAM_STYLE` | `MAP_STYLE` | `DIFFICULTY` | resources | start age | teams, by seat | slot 0 toward 1 to 7 | `sea_map` |
+|---|---|---|---|---|---|---|---|---|
+| 2056 | 8 | 10 Southwest Mesa; seed 12340, no race | 3 | 1 | 2 | 0 1 2 3 3 2 1 0 | ppppppa | 0 |
+| 2057 | 0 | 8 Amazon Rainforest; seed 12350, no race | 4 | 1 | 3 | 0 1 1 2 2 0 3 3 | ppppapp | 0 |
+| 2058 | 11 | 6 Old World | 1 | 7 | 5 | 0 1 1 2 0 3 3 2 | pppappp | 0 |
+| 2059 | 0 | 15 Warring States | 0 | 7 | 6 | 0 0 1 1 2 2 3 3 | apppppp | 2 |
+| 2060 | 0 | 10 Southwest Mesa | 1 | 7 | 5 | 0 1 0 1 2 3 2 3 | pappppp | 0 |
+| 2061 | 8 | 15 Warring States | 1 | 7 | 5 | 0 1 2 3 0 1 2 3 | pppappp | 2 |
+| 2062 | 11 | 15 Warring States | 0 | 7 | 5 | 0 1 1 2 2 3 3 0 | ppppppa | 2 |
+| 2063 | 8 | 8 Amazon Rainforest | 1 | 7 | 6 | 0 1 2 2 1 0 3 3 | ppppapp | 0 |
+
+"No race" is `WONDERWIN` 12 and `POPWIN` 12. The other six stand on seed 12345, and an earlier declared row played each of their map styles there on the Huge map.
+
+- **The seeds are new.** 12345 opens the first term on 27,000, past the file. Two seeds have been declared before, 12345 and 424242.
+  **No take has checked a map at 12340 or 12350, so the first take of row 2056 and of row 2057 checks the map before it checks the term**: a parting on
+  `world`, or on an early state, is the map's.
+- Row 2056's teams are the sixth deal walked. In the first the person led as far, but no computer among the best three had a pass left before 24,000.
+
+### 269.3 What each is expected to part on, at ours' first chance
+
+| row | the gate opens in ours | the first parting expected |
+|---|---|---|
+| 2056 | 23,040: seat 6, two above it | `leaders` on 23,041: the original sets `agendas[0] \|= 0x20` on every path, and may declare war |
+| 2057 | 23,040: seat 6, two above it | the same |
+| 2058 | 4,442: ten inside seat 4's capital | `units` and `builds` on 4,443: the original puts them out |
+| 2059 | 4,442: ten inside seat 1's | the same |
+| 2060 | 7,552, then 9,352, 11,152, 12,952, 15,352 | `units` and `groups` on 7,553: ours lays the craft, the original refuses it |
+| 2061 | 5,152, then seven more to 11,752 | the same on 5,153 |
+| 2062 | the state of 12,187, then 14,475 | `leaders` on 12,187: ours counts the standing site in `num_queued`, the original has taken it down |
+| 2063 | the state of 12,200, then 14,295 | the same on 12,200 |
+
+- **Rows 2056 and 2057 rest on one pass each, and on two leaders above the computer, the most the rule allows.** If the original orders the best three otherwise,
+  neither row says anything of the term. The person leads by far: 15,535 to 2,985 and 17,120 to 4,131 on 22,500, in the drafts' walks.
+- **Rows 2062 and 2063 may part sooner**, on the Farm's `build` some 40 frames behind the presses of 10,985 and 10,998: whether the original takes a site in a
+  city that is razing was not read. Such a parting is a finding of its own.
+
+### 269.4 The predictions
+
+| row | packages beyond the building human's | ours' end |
+|---|---|---|
+| 2056 | 725 | not over at 24,000; slot 1 falls to slot 0 |
+| 2057 | 793 | not over at 24,000; slot 2 falls to slot 0 |
+| 2058 | 692 | not over, nobody defeated |
+| 2059 | 245 | 8,825: slot 0 falls to slot 5 |
+| 2060 | 670 | not over, nobody defeated |
+| 2061 | 438 | 11,961: slot 0 falls to slot 6 |
+| 2062 | 893 | not over, nobody defeated |
+| 2063 | 1,176 | the same |
+
+All are of games ours is known to play otherwise past the gate, so the ends of rows 2059 and 2061 say little. Each kind's arm is `FORTY_THIRD_ARMS`, and
+the gates are `FORTY_THIRD_GATES`, read off each file played back.
+
+### 269.5 What is not established
+
+- What the original does on any of the eight.
+- **The gates are ours' reading of the original's predicates.** One wrong in a clause would open here and stay shut there.
+- The files enter no new handler: the count stays 63 of 83 (§214).
+- The Despot's plunder and a building handed over a tier behind are the reserve, and were not walked.
 
 ## 270. A Dutch merchant that finds a building walks to its city: row 2054 of the forty-second is whole (item 5672)
 

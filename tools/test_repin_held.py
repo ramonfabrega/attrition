@@ -313,6 +313,12 @@ class RepinHeld(unittest.TestCase):
         self.assertEqual(rh.battery_of(2048, '2971'), None)
         self.assertEqual(rh.battery_of(2055, '2980'), None)
         self.assertEqual(rh.FILES[rh.battery_of(2051, '2975')].name, 'held_forty_second.rs')
+        # The forty-third is that human with one of four terms, rows 2056 + k (item 5671).
+        self.assertEqual(rh.battery_of(2056, '2995'), 'FORTY_THIRD_SCORES')
+        self.assertEqual(rh.battery_of(2063, '3002'), 'FORTY_THIRD_SCORES')
+        self.assertEqual(rh.battery_of(2056, '2994'), None)
+        self.assertEqual(rh.battery_of(2063, '3003'), None)
+        self.assertEqual(rh.FILES[rh.battery_of(2059, '2998')].name, 'held_forty_third.rs')
         log = LOG_33.replace('row 33 run1789', 'row 0 run1462') + LOG_33.replace('row 33 run1789', 'row 0 run2258')
         self.assertEqual(sorted(rh.parse(log)), [(0, '1462'), (0, '2258')])
         table = (TABLE.replace('SCORES_SIXTH', 'NINETEENTH_SCORES').replace('row 13', 'row 0')

@@ -32,7 +32,8 @@ pub(super) enum Term {
 pub(super) struct Held {
     /// The captains lodged, or on their way.
     lodged: Vec<i16>,
-    /// The razed city's building, and the frame of the press.
+    /// The razed city's building, and the first frame its next Farm may be
+    /// sent on.
     razed: Option<(i16, i32)>,
 }
 
@@ -46,8 +47,8 @@ const PURSE_UP_AFTER: i32 = 110;
 /// the round leaves free: a march that took a lodger off is taken back.
 const LODGE_AFTER: [i32; 6] = [22, 102, 162, 222, 350, 562];
 /// The first frame of a round [`Term::Razed`] uses, past the building
-/// human's and the levy's.
-const FREE_FROM: i32 = 24;
+/// human's, the levy's and the two trains', whose second is written ahead.
+const FREE_FROM: i32 = 64;
 /// The Farm goes in behind the press.
 const FARM_BEHIND: i32 = 40;
 /// The Fort's General, its march and its craft.
@@ -131,7 +132,7 @@ fn raze(s: &sim::Sim, frame: i32, held: &mut Held) -> Vec<Order> {
     if frame % ROUND_EVERY < FREE_FROM {
         return Vec::new();
     }
-    let Some((o, pressed)) = held.razed else {
+    let Some((o, next)) = held.razed else {
         // The window refuses a city with members (`validate_disband`).
         let bare = |c: &sim::cities::city::City| {
             let b = &s.buildings[c.building];
@@ -145,7 +146,7 @@ fn raze(s: &sim::Sim, frame: i32, held: &mut Held) -> Vec<Order> {
             return Vec::new();
         };
         let o = s.buildings[c.building].index;
-        held.razed = Some((o, frame));
+        held.razed = Some((o, frame + FARM_BEHIND));
         let (unit, num) = (sim::cities::queue_disband::DISBAND, 1);
         return package(frame, vec![o], Command::QueueUp { unit, num });
     };
@@ -154,9 +155,6 @@ fn raze(s: &sim::Sim, frame: i32, held: &mut Held) -> Vec<Order> {
         held.razed = None;
         return Vec::new();
     };
-    if frame < pressed + FARM_BEHIND {
-        return Vec::new();
-    }
     let at = |u: &sim::Unit, b: usize| {
         let on = |o: &sim::orders::Order| matches!(o.body, Body::Build(w) if w == b);
         u.orders.iter().any(on)
@@ -164,9 +162,10 @@ fn raze(s: &sim::Sim, frame: i32, held: &mut Held) -> Vec<Order> {
     let laid = sites(s, k);
     let Some(&site) = laid.first() else {
         // One a round: the walk there is long, and a builder killed is one.
-        if (frame - pressed - FARM_BEHIND) % ROUND_EVERY != 0 {
+        if frame < next {
             return Vec::new();
         }
+        held.razed = Some((o, frame + ROUND_EVERY));
         let ti = s
             .tables
             .build_types
