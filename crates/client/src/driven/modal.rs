@@ -263,7 +263,7 @@ fn seen(d: &Driver) -> Seen {
         paused: i.paused,
         picking: format!("{:?}", i.picking),
         cmds: orders.flat_map(|(_, _, c)| c.clone()).collect(),
-        feedback: d.app.feedback as usize,
+        feedback: d.app.feedback,
     }
 }
 
