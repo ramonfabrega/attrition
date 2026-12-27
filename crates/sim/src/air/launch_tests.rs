@@ -732,6 +732,55 @@ fn the_repeat_button_toggles_off_the_first_member() {
     }
 }
 
+/// **A hangar's word keeps `0x8` with its repeat off** (item 5674,
+/// `docs/RECGAME.md` §272): `Build::init@00629740` sets `0x88` under
+/// `can_carry(AIR)` and `Group::action_buildmask@006fc9a0` clears the
+/// button's `0x80` alone. run281's Airbase `0/2007` goes 4232 → 4104 on
+/// 1442.
+#[test]
+fn a_hangar_s_word_keeps_0x8_with_its_repeat_off() {
+    let mut s = sim();
+    let (base, target) = base_and_target(&mut s);
+    // `Build::init`'s and `Wall::activate`'s, which `add_building` runs
+    // neither of.
+    s.buildings[base].repeat_air = true;
+    s.buildings[base].activated = true;
+    assert_eq!(s.build_masks_word(base), 0x1088, "4232");
+    s.action_buildmask(&[base], 0x80);
+    assert_eq!(s.build_masks_word(base), 0x1008, "4104");
+    s.action_buildmask(&[base], 0x80);
+    assert_eq!(s.build_masks_word(base), 0x1088, "4232 again");
+    assert_eq!(s.build_masks_word(target) & 0x88, 0, "no hangar");
+}
+
+/// **The bit is `can_carry(AIR)`'s, which is strict** (item 5674): a silo
+/// has it, and a type made `FROM` the Airbase has neither bit, where the
+/// lineage test ([`Sim::object_can_carry_air`]) answers yes. No shipped
+/// type is made so (`rondata::load`'s
+/// `a_hangar_is_the_building_that_can_carry_aircraft`).
+#[test]
+fn a_hangar_s_bit_is_the_strict_test_s() {
+    use crate::cities::build::{BuildType, Ident};
+    let mut s = sim();
+    let (base, _) = base_and_target(&mut s);
+    let airbase = s.buildings[base].ty;
+    for (ident, from, lineage, want) in [
+        (Ident::MissileSilo, None, true, 0x8),
+        (Ident::Other, airbase, true, 0),
+        (Ident::Fort, None, false, 0),
+    ] {
+        let ty = s.add_build_type(BuildType {
+            ident,
+            from,
+            ..BuildType::default()
+        });
+        let b = s.add_building(0, Pos::new(13824, 13920), 0);
+        s.buildings[b].ty = Some(ty);
+        assert_eq!(s.object_can_carry_air(Obj::Building(b)), lineage);
+        assert_eq!(s.build_masks_word(b) & 0x88, want, "{ident:?}");
+    }
+}
+
 /// **A strafe with no target goes, and the bit spares what is behind
 /// it** (`005e9a43`'s `else if (!bVar2)`): under a repeating base the
 /// killed strafe's successor keeps its action bit. Made to fail with

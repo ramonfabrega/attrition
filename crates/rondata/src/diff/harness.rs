@@ -888,7 +888,7 @@ pub fn compare(built: &Built, frame: &Frame, players: usize) -> FrameResult {
             let mine = i64::from(ours.regen_roads);
             r.build_compared += 1;
             compared::note("BuildDump", &["build_masks"]);
-            compared::bits("BuildDump", "build_masks", 0x100 | 0x80 | 0x40);
+            compared::bits("BuildDump", "build_masks", 0x100 | 0x80 | 0x40 | 0x8);
             if mine != theirs {
                 r.build_diverged.push(BuildDivergence {
                     frame: frame.n,
@@ -912,6 +912,23 @@ pub fn compare(built: &Built, frame: &Frame, players: usize) -> FrameResult {
                     who: b.who,
                     o: b.o,
                     field: "repeat_air",
+                    ours: mine,
+                    theirs,
+                });
+            }
+            // **And `& 0x8`, the hangar's own** (item 5674,
+            // `docs/RECGAME.md` §272): `Build::init` sets it with `0x80`
+            // and the button leaves it. Read off the word this crate
+            // checksums, not off the type again, so the row holds the
+            // emission.
+            let theirs = i64::from(mask & 0x8 != 0);
+            let mine = i64::from(built.sim.build_masks_word(handle) & 0x8 != 0);
+            if mine != theirs {
+                r.build_diverged.push(BuildDivergence {
+                    frame: frame.n,
+                    who: b.who,
+                    o: b.o,
+                    field: "hangar",
                     ours: mine,
                     theirs,
                 });

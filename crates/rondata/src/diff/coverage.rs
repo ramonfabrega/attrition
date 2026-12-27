@@ -3890,9 +3890,10 @@ const UNREAD_BITS: &[(&str, u64)] = &[
     // blocks, with 3958's three cloak bits rowed. One row a word; the bits
     // are listed so a row that takes one names it.
     //
-    // `build_masks`: 0x8 0x10 0x20 0x400 0x1000 0x2000 0x4000 (0x40, 0x80,
-    // 0x100 are rowed — the infinite queue, repeat air, the replan flag).
-    ("BuildDump.build_masks", 0x7438),
+    // `build_masks`: 0x10 0x20 0x400 0x1000 0x2000 0x4000 (0x8, 0x40, 0x80,
+    // 0x100 are rowed — the hangar's own since item 5674, the infinite
+    // queue, repeat air, the replan flag).
+    ("BuildDump.build_masks", 0x7430),
     // `city_flags`: 0x200 0x400 0x800 0x1000, and every bit from 0x10000
     // to 0x80000000 (the eleven rowed bits are `harness::compare`'s
     // `flags` table).
