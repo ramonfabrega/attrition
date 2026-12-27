@@ -418,3 +418,44 @@ fn a_building_s_buttons_answer_beside_a_decoy_and_on_a_site() {
         wrong.join("\n")
     );
 }
+
+/// `IFaceMain::update_visibility@00809980`'s types for the second options
+/// window, `iface_options_building` (item 5676, §158).
+const WINDOWED: [i32; 9] = [
+    0x1ab, 0x1ac, 0x1ad, 0x1ae, 0x1af, 0x1b0, 0x1b1, 0x1b2, 0x1bf,
+];
+
+/// **No box a building shows stands on the minimap, and none takes a click
+/// there** (item 5676, §158): the nine types in eight ages, every cell and
+/// every row, each that touches the minimap's rectangle pressed there.
+#[test]
+fn no_train_box_takes_a_click_on_the_minimap() {
+    let Some(mut s) = medieval() else {
+        return;
+    };
+    let (mut boxes, mut shown, mut wrong) = (0, BTreeMap::new(), Vec::new());
+    for age in 0..8 {
+        s.age(age);
+        for ty in WINDOWED {
+            s.plant(ty);
+            let map = frame::bar_windows(&s.d.app.world, &s.d.app.input, SIZE)
+                .into_iter()
+                .find(|w| w.0 == frame::BarWindow::MiniMap)
+                .expect("the minimap")
+                .1;
+            let cells = s.cells();
+            let mut rects: Vec<_> = cells.iter().map(|c| c.rect).collect();
+            rects.extend(s.rows(&cells).iter().map(|r| r.rect));
+            boxes += rects.len();
+            *shown.entry(ty).or_insert(0) += rects.len();
+            for r in rects.into_iter().filter(|r| meets(*r, map)) {
+                let sent = s.click_at(r);
+                wrong.push(format!("age {age}, {ty:#x}, {r:?}: {sent:?}"));
+            }
+        }
+    }
+    let _ = std::fs::remove_dir_all(&s.saves);
+    println!("{boxes} boxes, {} on the minimap", wrong.len());
+    assert!(shown.values().all(|&n| n > 0), "{shown:?}");
+    assert!(wrong.is_empty(), "{}:\n{}", wrong.len(), wrong.join("\n"));
+}
