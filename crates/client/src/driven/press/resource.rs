@@ -13,6 +13,7 @@ use winit::keyboard::ModifiersState as M;
 const CAMP: i32 = 0x1a2;
 const MINE: i32 = 0x1a3;
 const WELL: i32 = 0x1a5;
+const PLATFORM: i32 = 0x1a6;
 const SCHOLAR: i32 = 0x34;
 const CARAVAN: i32 = 0x3b;
 
@@ -34,6 +35,8 @@ struct Site {
     ty: i32,
     at: (i32, i32),
     held: (usize, i32),
+    /// How many of those `held` are off the map (`room.py`'s poke).
+    away: usize,
     finished: bool,
 }
 
@@ -44,6 +47,7 @@ const fn site(o: i32, ty: i32, at: (i32, i32), held: (usize, i32)) -> Site {
         ty,
         at,
         held,
+        away: 0,
         finished: true,
     }
 }
@@ -294,6 +298,24 @@ fn table() -> Vec<Cell47> {
         let sites = [mine((3, 6))];
         row("reach, mountain", Mountain, tile(x, y), &sites, PLAIN, sent);
     }
+    // Item 5677 (§159). `room.py`: three of three on the chain, one or all
+    // of them off the map.
+    for away in [1, 3] {
+        let short = Site {
+            away,
+            ..far_camp((3, 3))
+        };
+        row("room", Tree, t8, &[short, open], PLAIN, Gather(2008, 2));
+    }
+    // `platform.py` on run883b: Platform 1/2021 with its one Citizen inside,
+    // and 1/2024 with nobody, on the tile by the anchor and on the corner's.
+    let full = site(2021, PLATFORM, (34176, 30336), (1, 1));
+    let empty = site(2024, PLATFORM, (28032, 31104), (0, 1));
+    for (name, d) in [("platform", 96), ("platform's corner", 288)] {
+        let at = |s: Site| (s.at.0 - d, s.at.1 - d);
+        row(name, Oil, at(full), &[full], PLAIN, Nothing);
+        row(name, Oil, at(empty), &[empty], PLAIN, Gather(2024, 2));
+    }
     t
 }
 
@@ -455,12 +477,24 @@ fn a_citizen_s_press_on_a_tree_gathers() {
             if r.how.among && site.held.0 > 0 {
                 chain[0] = taken[0].1;
             }
-            for (i, &u) in chain.iter().enumerate() {
-                sim.units[u].gather_down = chain.get(i + 1).copied();
-            }
             let bd = &mut sim.buildings[b];
             (bd.alive, bd.active) = (true, site.finished);
             bd.ty = Some((site.ty - BUILD0) as usize);
+            // Each at work there by its own order; the links are the row's.
+            let platform = site.ty == PLATFORM;
+            for &u in &chain {
+                sim.add_gather_order(u, b, sim::orders::QueuePos::New, false);
+            }
+            for (i, &u) in chain.iter().enumerate() {
+                let next = chain.get(i + 1).copied().filter(|_| !platform);
+                sim.units[u].gather_down = next;
+                sim.units[u].on_map = !platform && i >= site.away;
+            }
+            let bd = &mut sim.buildings[b];
+            bd.garrison.clear();
+            if platform {
+                bd.garrison = std::mem::take(&mut chain);
+            }
             bd.gather_head = chain.first().copied();
             bd.gather_max = Some(site.held.1);
             bd.visible |= 1;
