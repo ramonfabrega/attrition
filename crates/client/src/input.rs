@@ -20574,6 +20574,177 @@ pub(crate) mod tests {
     /// table's rows. Before item 5501's build: 311 of 992 and 49 of 80.
     const BOX_MODS_AGREED: [(usize, usize); 2] = [(992, 992), (80, 80)];
 
+    /// **The original's left click under the keys** (item 5683,
+    /// `docs/CLIENT_INPUT.md` §60.5): `Console::left_click@007c3bc0(0, 0)`
+    /// run on run2393's packet from seat 4, 420 rows of seven groups held,
+    /// fifteen targets and four key states, then 26 with an ally's unit
+    /// held, or an item and a good.
+    const CLICK_KEYS_RUN2393: &str = include_str!("click_keys_run2393.tsv");
+
+    /// **`CLICK_KEYS_AGREED`** (item 5683, §60.5): of
+    /// [`CLICK_KEYS_RUN2393`]'s rows, those where ours' press leaves the
+    /// original's group (its `who` byte, members and order), item and
+    /// good: with no key, with one key, and with both, each beside its
+    /// rows.
+    const CLICK_KEYS_AGREED: [(usize, usize); 3] = [(94, 110), (18, 226), (0, 110)];
+
+    /// The objects of run2393's packet the rows name: slot, object,
+    /// `TypeIndex` (an enemy's and an ally's Citizen and Tower are the
+    /// seat's types).
+    const CLICK_KEYS_CAST: [(u8, i16, i32); 16] = [
+        (4, 1, 0x32),
+        (4, 2, 0x32),
+        (4, 23, 0xab),
+        (4, 24, 0xab),
+        (4, 25, 0xab),
+        (4, 41, 0x109),
+        (4, 202, 0xd1),
+        (6, 4, 0x32),
+        (6, 5, 0x32),
+        (2, 1, 0x32),
+        (4, 2000, 0x19e),
+        (4, 2015, 0x1b7),
+        (4, 2027, 0x1ab),
+        (4, 2028, 0x1ab),
+        (6, 2013, 0x1b7),
+        (2, 2011, 0x1b7),
+    ];
+
+    /// **A stage of hand-placed objects for a click** (item 5683): each of
+    /// `cast` (slot, object, `TypeIndex`; a building from 2000 on) 600
+    /// world units from the next, a unit with the gunner's sphere and a
+    /// building with the tower's box, and a walk whose units carry the
+    /// types, `squad` one squad, its captain first. The pixel of each.
+    fn click_stage(
+        cast: &[(u8, i16, i32)],
+        squad: &[ObjId],
+    ) -> (
+        Input,
+        sim::Sim,
+        Scene,
+        std::collections::BTreeMap<ObjId, (i32, i32)>,
+    ) {
+        let mut sim = sim::Sim::new(sim::Tuning::RON, sim::World::new(8, 8), 8);
+        let mut scene = Scene::default();
+        let mut input = picking(true);
+        input.build_volumes = std::sync::Arc::new([(TOWER_PIECE, vec![TOWER])].into());
+        let mut keys = std::collections::BTreeMap::new();
+        let mut pixels = std::collections::BTreeMap::new();
+        let (c, terrain, empty) = (pick_camera(1.0), TerrainScene::default(), Scene::default());
+        let probe = view(&c, &empty, &terrain);
+        let building = cast
+            .iter()
+            .any(|&(_, o, _)| o >= 2000)
+            .then(|| city_building(0, 2000));
+        for (k, &(who, o, ti)) in cast.iter().enumerate() {
+            let (id, k) = (ObjId { who, o }, k as i32);
+            let at = Pos {
+                x: PICK_AT.x + 600 * (k % 12 - 6),
+                y: PICK_AT.y + 600 * (k / 12),
+            };
+            if o >= 2000 {
+                let mut b = building.expect("a building's record");
+                (b.id, b.owner, b.pos, b.z, b.seen) = (id, who, at, 0, true);
+                b.ty = Some((ti - rondata::load::BASE_BUILDTYPES) as usize);
+                scene.buildings.push(b);
+                keys.insert(id, BuildKey::Piece(TOWER_PIECE));
+                pixels.insert(id, probe.pixel(at.x, at.y, 180));
+            } else {
+                let mut u = gunner(who, o, at);
+                (u.type_index, u.seen) = (ti, true);
+                scene.units.push(u);
+                let i = sim.add_unit(sim::Unit::new(who, o, at, 100));
+                sim.units[i].type_index = ti;
+                let [x, y, z] = gunner_centre(at);
+                pixels.insert(id, probe.pixel(x, y, z));
+            }
+        }
+        input.buildings = keys;
+        let slots: Vec<usize> = squad
+            .iter()
+            .map(|id| sim.unit_by_o_open(id.who, id.o).expect("a figure"))
+            .collect();
+        for w in slots.windows(2) {
+            sim.units[w[0]].o_down = Some(w[1]);
+            sim.units[w[1]].o_up = Some(w[0]);
+        }
+        (input, sim, scene, pixels)
+    }
+
+    /// **A left click under shift joins the selection and under ctrl
+    /// toggles** (item 5683, §60.5): every row of [`CLICK_KEYS_RUN2393`],
+    /// the keys in [`Input::mods`] as the window writes them, the press on
+    /// the target's own pixel, or on ground no object stands on.
+    #[test]
+    fn a_left_click_under_shift_joins_and_under_ctrl_toggles() {
+        if lobby().is_err() {
+            println!("skipping: no lobby for a building's record");
+            return;
+        }
+        let squad = [23, 24, 25].map(|o| ObjId { who: 4, o });
+        let (stage, sim, scene, pixels) = click_stage(&CLICK_KEYS_CAST, &squad);
+        let (c, terrain) = (pick_camera(1.0), TerrainScene::default());
+        let v = View {
+            sim: Some(&sim),
+            ..view(&c, &scene, &terrain)
+        };
+        let nowhere = v.pixel(PICK_AT.x, PICK_AT.y - 6000, 0);
+        let group = |f: &str| -> (u8, Vec<ObjId>) {
+            let (who, os) = f.split_once(':').expect("a slot and its members");
+            let who = who.parse().expect("a slot");
+            let members = os.split(',').filter(|o| *o != "-").map(|o| ObjId {
+                who,
+                o: o.parse().expect("an object"),
+            });
+            (who, members.collect())
+        };
+        let pair = |f: &str| {
+            let (a, b) = f.split_once(',').expect("the item and the good");
+            [a, b].map(|n| n.parse::<usize>().ok())
+        };
+        let mut got = [(0, 0); 3];
+        let mut parted = Vec::new();
+        for l in CLICK_KEYS_RUN2393.lines().filter(|l| !l.starts_with('#')) {
+            let f: Vec<&str> = l.split('\t').collect();
+            let mut input = stage.clone();
+            input.player = 4;
+            (input.mods.shift, input.mods.ctrl) = (f[0].contains('s'), f[0].contains('c'));
+            (input.group_who, input.selection) = group(f[1]);
+            input.building = input.selection.first().is_some_and(|id| id.o >= 2000);
+            [input.item, input.good] = pair(f[3]);
+            // A target the seat does not see is one the walk never meets.
+            let at = match f[2] {
+                "-" => nowhere,
+                t if t.ends_with('!') => nowhere,
+                t => pixels[&group(t).1[0]],
+            };
+            pressed(&mut input, &v, at.0, at.1);
+            let (who, members) = group(f[4]);
+            let building = members.first().is_some_and(|id| id.o >= 2000);
+            let k = f[0].trim_matches('-').len();
+            got[k].1 += 1;
+            if (input.group_who, &input.selection, input.building) == (who, &members, building)
+                && [input.item, input.good] == pair(f[5])
+            {
+                got[k].0 += 1;
+            } else {
+                parted.push(format!(
+                    "{l}: ours {}:{:?}",
+                    input.group_who,
+                    input.selection.iter().map(|id| id.o).collect::<Vec<_>>()
+                ));
+            }
+        }
+        println!("CLICK KEYS {got:?}");
+        assert_eq!(
+            got,
+            CLICK_KEYS_AGREED,
+            "{} parted: {:#?}",
+            parted.len(),
+            &parted[..parted.len().min(40)]
+        );
+    }
+
     /// **run1992's game** (`docs/RUNS.md` run1992): row 41's file of the
     /// eleventh battery, walked to the packet's frame.
     const RUN1992_RCX: &str = "ron-golden/recordings/item4998-row041-24000.rcx";
