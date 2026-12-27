@@ -160,6 +160,7 @@ class TheTranscript(unittest.TestCase):
             host.row = lambda ref: row()
             host.transcript = lambda the_row: watch.transcript_of(self.FIRST, projects=tmp)
             host.running = lambda the_row: []
+            host.processes = lambda: {}
             host.successors = lambda the_row: []
             host.now = lambda: AT + 17400 + 6630
             act, why, facts = watch.poll(host, 'f36321f8')
@@ -232,6 +233,7 @@ class FakeHost:
         self.is_held, self.reap_code, self.after = held, reap_code, list(after)
         self.reaped, self.spawned, self.lines, self.followed, self.slept, self.left = [], [], [], [], 0, []
         self.standing, self.notices = None, []
+        self.table, self.wrote = {}, AT
 
     def now(self):
         return self.clock
@@ -266,6 +268,12 @@ class FakeHost:
 
     def running(self, the_row):
         return []
+
+    def processes(self):
+        return self.table
+
+    def touched(self, path):
+        return self.wrote
 
     def reap(self, ref):
         self.reaped.append(ref)
@@ -366,6 +374,172 @@ class TheLoop(unittest.TestCase):
         host = FakeHost({'f36321f8': [(row(), STOPPED)]}, reap_code=1)
         self.assertEqual(watch.watch(host, 'f36321f8'), 1)
         self.assertEqual(host.spawned, [])
+
+
+HOUR = 3600
+# Builder T's call of 2026-12-25 as `ps` prints it, the harness's words cut.
+WAITING = 'until ! pgrep -f "tools/pass_acts.sh" >/dev/null; do sleep 15; done; echo clear'
+WRAPPED = ("/bin/zsh -c source /Users/u/.claude/shell-snapshots/snapshot-zsh-a.sh 2>/dev/null || true && \\builtin setopt "
+           f"NO_EXTENDED_GLOB 2>/dev/null || true && eval '{WAITING}' < /dev/null && pwd -P >| /tmp/claude-6868-cwd")
+AWAITING = [OPENER, WORK, TURN]
+ROW_PID = 50366
+
+
+def under(age, *beneath, pid=700, command=WRAPPED):
+    """The table of a row with one shell `age` seconds old, and beneath it
+    a chain of commands, each the child of the one before."""
+    table = {ROW_PID: (1, 90000, 'claude bg-spare'), ROW_PID + 1: (ROW_PID, 90000, 'bun /x/server.ts'),
+             pid: (ROW_PID, age, command)}
+    for k, child in enumerate(beneath, 1):
+        table[pid + k] = (pid + k - 1, 3, child)
+    return table
+
+
+class TheStandingWait(unittest.TestCase):
+    """2026-12-25, 18:59 to 2026-12-27, 10:35 −05:00: the pass's turn had
+    ended cleanly on two builders, each in a loop on a name that matched the
+    other's shell, and no watcher looked."""
+
+    def poll(self, table, the_row=None, records=AWAITING, wrote=AT, after=()):
+        host = FakeHost({'f36321f8': [(the_row or row(), records)]}, after=after)
+        host.table, host.wrote = table, wrote
+        return watch.poll(host, 'f36321f8')[:2]
+
+    def test_a_wait_of_four_hours_with_nothing_beneath_it_wakes_the_row(self):
+        act, why = self.poll(under(4 * HOUR, 'sleep 15'))
+        self.assertEqual((act, why), ('wake', f'a wait under it has stood {4 * HOUR} s with nothing running beneath '
+                                              f'it: pid 700 {WAITING}'))
+
+    def test_waiters_of_every_kind_beneath_it_are_no_work(self):
+        for beneath in ((), ('/bin/zsh -c until x', '/usr/bin/pgrep -f x'), ('tail -f log',), ('-zsh', '(sleep)'),
+                        ('ugrep -G done',), ('bash wait.sh', 'cat log'), ('wc -l',), ('[ -f x ]',), ('test -f x',)):
+            self.assertEqual(self.poll(under(4 * HOUR, *beneath))[0], 'wake', beneath)
+
+    def test_one_of_two_hours_waits_and_says_how_long(self):
+        for age in (2 * HOUR, watch.STALL_S - 1):
+            act, why = self.poll(under(age, 'sleep 15'))
+            self.assertEqual(act, 'wait')
+            self.assertIn(f'pid 700 has stood {age} s', why)
+            self.assertIn(WAITING, why)
+        self.assertEqual(self.poll(under(watch.STALL_S, 'sleep 15'))[0], 'wake')
+
+    def test_work_beneath_it_is_no_wait(self):
+        for beneath in (('cargo test --release',), ('zsh tools/check.sh', '/opt/bin/python3 budget.py', 'sleep 5'),
+                        ('rustc --crate-name sim',), ('/x/target/release/deps/rondata-1a',), ('wineloader x.exe',)):
+            act, why = self.poll(under(4 * HOUR, *beneath))
+            self.assertEqual((act, why), ('wait', 'its conversation does not end on an API error'), beneath)
+
+    def test_work_under_another_shell_of_the_row_holds_it(self):
+        # A stop would kill it, and its end re-invokes the row.
+        table = {**under(4 * HOUR, 'sleep 15'), 800: (ROW_PID, 60, '/bin/zsh -c x'), 801: (800, 60, 'cargo test')}
+        act, why = self.poll(table)
+        self.assertEqual(act, 'wait')
+        self.assertIn('1 other command(s)', why)
+        # One more wait beside it is no work, and the older of the two is named.
+        table[801] = (800, 3, 'sleep 5')
+        act, why = self.poll(table)
+        self.assertEqual(act, 'wake')
+        self.assertIn('pid 700', why)
+
+    def test_a_turn_that_runs_and_a_row_a_successor_follows_are_left(self):
+        table = under(4 * HOUR, 'sleep 15')
+        self.assertEqual(self.poll(table, the_row=row(tempo='active')), ('wait', 'its turn is running'))
+        self.assertEqual(self.poll(table, after=['commander aa96f038 (working)'])[0], 'wait')
+        self.assertEqual(self.poll(table, records=LOGGED_OUT)[0], 'expired')
+
+    def test_a_subagent_still_writing_holds_it(self):
+        # A subagent's shells stand under the row and its turns do not show.
+        act, why = self.poll(under(4 * HOUR, 'sleep 15'), wrote=AT + 700 - watch.QUIET_S + 1)
+        self.assertEqual(act, 'wait')
+        self.assertIn('wrote', why)
+
+    def test_the_harness_s_own_children_and_another_row_s_are_not_its(self):
+        git = under(90000, 'sleep 1', command='/bin/sh -c git fsmonitor--daemon run')
+        self.assertEqual(self.poll(git), ('wait', 'its conversation does not end on an API error'))
+        other = under(4 * HOUR, 'sleep 15')
+        other[700] = (32474, 4 * HOUR, WRAPPED)
+        self.assertEqual(self.poll(other), ('wait', 'its conversation does not end on an API error'))
+
+    def test_a_row_that_ended_on_an_error_over_a_dead_wait_is_woken_too(self):
+        host = FakeHost({'f36321f8': [(row(), STOPPED)]})
+        host.running = lambda the_row: [(700, WRAPPED)]
+        host.table = under(2 * HOUR, 'sleep 15')
+        self.assertEqual(watch.poll(host, 'f36321f8')[0], 'wait')
+        host.table = under(4 * HOUR, 'sleep 15')
+        self.assertEqual(watch.poll(host, 'f36321f8')[0], 'wake')
+
+    def test_the_fresh_row_is_told_which_wait_stood_and_reads_no_old_conversation(self):
+        host = FakeHost({'f36321f8': [(row(), AWAITING)], 'fresh1': [(row(ref='fresh1'), AWAITING), (None, None)]})
+        host.table = under(4 * HOUR, 'sleep 15')
+        reap = host.reap
+        host.reap = lambda ref: host.table.clear() or reap(ref)
+        self.assertEqual(watch.watch(host, 'f36321f8'), 0)
+        self.assertEqual(host.reaped, ['f36321f8'])
+        (name, cwd, prompt, _), = host.spawned
+        self.assertEqual((name, cwd), ('steer', '/tree'))
+        for word in ('pid 700', f'{4 * HOUR} s', WAITING, 'driver_watch.py notes /projects/f36321f8-session.jsonl',
+                     'not to be reloaded', 'git status --short', 'Opener: the pass.'):
+            self.assertIn(word, prompt)
+        self.assertNotIn('API Error', prompt)
+        self.assertIn(f'f36321f8: wake: a wait under it has stood {4 * HOUR} s with nothing running beneath it: '
+                      f'pid 700 {WAITING}', host.lines)
+        self.assertEqual(host.followed, ['fresh1'])
+
+    def test_it_counts_against_the_same_bound_and_the_same_switch(self):
+        rows = {'f36321f8': [(row(), AWAITING)]}
+        rows.update({f'fresh{k}': [(row(ref=f'fresh{k}'), AWAITING)] for k in range(1, 9)})
+        host = FakeHost(rows)
+        host.table = under(4 * HOUR, 'sleep 15')
+        host.wrote = 0
+        self.assertEqual(watch.watch(host, 'f36321f8'), 1)
+        self.assertEqual(len(host.spawned), watch.MAX_WAKES)
+        still = FakeHost({'f36321f8': [(row(), AWAITING)]}, held=True)
+        still.table = under(4 * HOUR, 'sleep 15')
+        with self.assertRaises(AssertionError):
+            watch.watch(still, 'f36321f8')
+        self.assertEqual((still.reaped, still.spawned), ([], []))
+
+    def test_a_wait_that_begins_is_logged_once_not_at_every_poll(self):
+        host = FakeHost({'f36321f8': [(row(), AWAITING)] * 5 + [(None, None)]})
+        host.processes = lambda: under(int(host.clock - AT), 'sleep 15')
+        watch.watch(host, 'f36321f8')
+        self.assertEqual(len([line for line in host.lines if 'has stood' in line]), 1, host.lines)
+
+    def test_a_long_command_is_cut_and_one_in_no_harness_s_words_is_whole(self):
+        long = WRAPPED.replace(WAITING, 'until ' + 'x' * 500)
+        self.assertTrue(self.poll(under(4 * HOUR, command=long))[1].endswith('pid 700 until ' + 'x' * 194))
+        self.assertEqual(watch.words_of('zsh -c sleep 5'), 'zsh -c sleep 5')
+        self.assertEqual(watch.words_of("x && eval 'echo '\"'\"'a'\"'\"'\\012date' < /dev/null && pwd"), "echo 'a' date")
+
+    def test_check_prints_the_oldest_wait_and_its_age_whatever_the_turn(self):
+        for tempo in ('idle', 'active'):
+            for table, line in ((under(2 * HOUR, 'sleep 15'), f'oldest wait under it: pid 700, {2 * HOUR} s: {WAITING}'),
+                                ({}, 'no wait stands under it')):
+                host = FakeHost({'f36321f8': [(row(tempo=tempo), AWAITING)]})
+                host.table = table
+                out = io.StringIO()
+                with patch.object(watch, 'Host', lambda: host), contextlib.redirect_stdout(out):
+                    self.assertEqual(watch.main(['check', 'f36321f8']), 0)
+                self.assertIn(line, out.getvalue())
+                self.assertEqual((host.reaped, host.spawned), ([], []))
+
+    def test_the_real_host_reads_the_table_and_the_subagents_files(self):
+        self.assertEqual([watch.elapsed_s(t) for t in ('00:07', '07:40', '01:00:00', '01-18:46:24', '?')],
+                         [7, 460, 3600, 153984, 0])
+        real = handover.run
+        handover.run = lambda argv, stdin=None: type('Out', (), {
+            'stdout': '  700 50366 01-00:00:01 /bin/zsh -c until  x\n  701   700       00:03 sleep 15\n junk\n'})()
+        try:
+            self.assertEqual(watch.Host().processes(),
+                             {700: (50366, 86401, '/bin/zsh -c until  x'), 701: (700, 3, 'sleep 15')})
+        finally:
+            handover.run = real
+        with tempfile.TemporaryDirectory() as tmp:
+            path = write(Path(tmp) / 's.jsonl', AWAITING, AT)
+            self.assertEqual(watch.Host().touched(path), AT)
+            (Path(tmp) / 's/subagents').mkdir(parents=True)
+            write(Path(tmp) / 's/subagents/agent-a.jsonl', AWAITING, AT + 50)
+            self.assertEqual(watch.Host().touched(path), AT + 50)
 
 
 class TheExpiredLogin(unittest.TestCase):

@@ -19,6 +19,10 @@
 # need not exist yet. A pid must be this user's own; a pid the system has
 # given to another process since is waited on until the ceiling.
 #
+# Under a driver row, a wait past 10800 s with nothing beneath it is what
+# `tools/driver_watch.py` takes for one that cannot end, and it replaces the
+# row: a ceiling over that is for a wait in a lane.
+#
 # In the foreground the Bash tool stops a call at 600 s: give `--ceiling 590`
 # with `timeout: 600000`, and call again on exit 3.
 #

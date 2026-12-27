@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""driver_watch.py — a driver row whose turn ended on an API error is replaced by a fresh one.
+"""driver_watch.py — a driver row that stopped on an API error, or on a wait that cannot end, is replaced by a fresh one.
 
 `docs/DECISIONS.md` entry 178 §9 (Ramon, 2026-12-07). The pass of that day
 ran unattended from 01:11, and at 02:20 and 02:21 two requests running were
@@ -24,7 +24,8 @@ and never the old conversation.
   driver_watch.py run <ref>
       The loop, in the foreground: what `start` detaches.
   driver_watch.py check <ref>
-      One poll, printed. Stops and spawns nothing.
+      One poll, printed, and the oldest wait standing under the row with
+      its age. Stops and spawns nothing.
   driver_watch.py notes <transcript>
       What a resuming row reads first: the old row's opener, what it last
       said, and its last tool calls.
@@ -35,7 +36,7 @@ and never the old conversation.
   driver_watch.py stop <ref>
       Stop the watcher on <ref>: what `tools/handover.py reap` does first.
 
-It wakes only when all of these hold, and says which does not otherwise:
+On an API error it wakes only when all of these hold, and says which does not otherwise:
 the row is a driver of this tree with a process; no driver row started
 after it holds the tree; its turn is over (`job.tempo` is not `active`);
 the last record of its conversation is the harness's `API Error` message;
@@ -44,6 +45,20 @@ under the row, since a stop would kill it and a command that ends
 re-invokes the row by itself. A fresh row that stops the same way is
 replaced after twice the quiet, `MAX_WAKES` times at most. `touch
 ~/Library/Caches/attrition/watch-off` holds every watcher still.
+
+A wait that has stood is the second thing it wakes on. The pass of
+2026-12-25 ended its turn cleanly on two builders, each in the background in
+`until ! pgrep -f "tools/pass_acts.sh"`: each loop matched the other's
+shell, so neither ended, and the row stood forty hours with its watcher
+polling and nothing to say. So: when the turn is over, a shell the row
+started is `STALL_S` old, and its whole descendant tree is shells and
+`WAITERS`, the row is stopped and spawned fresh as above, under the same
+`MAX_WAKES` and the same switch. It does not fire while another shell of the
+row has work beneath it, which the stop would kill and whose end re-invokes
+the row, nor within `QUIET_S` of the last write to the row's transcript or
+a subagent's: a subagent's shells stand under the row, and its turns do not
+show in `job.tempo`. A run launched detached is not beneath the shell that
+waits on it, so a wait on one longer than `STALL_S` is taken for dead.
 
 An expired login is told, not mended. On 2026-12-24 every row's turn ended
 at 05:15 on `Login expired · Run /login …` and stood to 14:04: a fresh row
@@ -70,6 +85,7 @@ watcher before it stops the row.
 import glob
 import json
 import os
+import re
 import shlex
 import signal
 import subprocess
@@ -83,6 +99,14 @@ import handover  # noqa: E402
 POLL_S = 300
 QUIET_S = 600
 MAX_WAKES = 4
+# How long a wait stands before it is taken for one that cannot end: three
+# times the longest wait a rule allows, the hour of `tools/gamelog/waitrun.sh`.
+STALL_S = 10800
+# What a wait runs beneath its shell. `ugrep` is the `grep` of the harness's
+# own shells.
+WAITERS = handover.SHELLS + ('sleep', 'pgrep', 'tail', 'grep', 'ugrep', 'cat', 'wc', 'test', '[')
+HEAD_CHARS = 200
+DEAD_WAIT = 'a wait under it has stood'
 # A row just spawned is not on ccc's roster at once: this many polls may
 # miss it before a row never seen is taken for gone.
 GRACE_POLLS = 3
@@ -227,10 +251,73 @@ def successors(row, rows):
     return found
 
 
-def verdict(row, records, mtime, now, running, quiet=QUIET_S, successors=()):
+def elapsed_s(etime):
+    """Seconds of `ps`'s `[[dd-]hh:]mm:ss`; 0 for anything else, so a time
+    that cannot be read is never an old one."""
+    m = re.fullmatch(r'(?:(?:(\d+)-)?(\d+):)?(\d+):(\d+)', etime)
+    days, hours, minutes, seconds = (int(g or 0) for g in m.groups()) if m else (0, 0, 0, 0)
+    return ((days * 24 + hours) * 60 + minutes) * 60 + seconds
+
+
+def words_of(command):
+    """What a tool call ran, out of the shell line the harness wraps it in
+    (`… && eval '<the command>' < /dev/null && pwd -P …`), on one line; the
+    whole line when it is not so wrapped."""
+    m = re.search(r"&& eval '(.*)' \\?< /dev/null", command, re.S)
+    if m:
+        command = m.group(1).replace("'\"'\"'", "'").replace("'\\''", "'")
+    return ' '.join(command.replace('\\012', ' ').split())
+
+
+def standing(pid, table, me):
+    """`(waits, busy)` for the shells the row `pid` started, off `table`,
+    `{pid: (ppid, seconds, command)}`: `waits` is `(seconds, pid, command)`
+    for each whose whole descendant tree is waiters, the oldest first, and
+    `busy` counts those with anything else beneath them. Which children are
+    a tool call's is `handover.strays`'s to say."""
+    children = {}
+    for child, (parent, _, command) in table.items():
+        children.setdefault(parent, []).append((child, command))
+
+    def idle(parent):
+        for child, command in children.get(parent, ()):
+            name = os.path.basename((command.split() or ['?'])[0].strip('()')).lstrip('-')
+            if name not in WAITERS or not idle(child):
+                return False
+        return True
+
+    waits, busy = [], 0
+    for shell, command in handover.strays(pid, {k: (v[0], v[2]) for k, v in table.items()}, me) if pid else ():
+        if idle(shell):
+            waits.append((table[shell][1], shell, words_of(command)[:HEAD_CHARS]))
+        else:
+            busy += 1
+    return sorted(waits, key=lambda w: (-w[0], w[1])), busy
+
+
+def stood(waits, busy, still, quiet=QUIET_S):
+    """`(act, why)` on the oldest of a row's waits, its turn being over; None
+    when none stands. The words before the first colon name the state and
+    hold no number: the loop logs a state once."""
+    if not waits:
+        return None
+    age, pid, command = waits[0]
+    if age < STALL_S:
+        return 'wait', f'a wait stands under it: pid {pid} has stood {age} s, under {STALL_S} s: {command}'
+    if busy:
+        return 'wait', (f'a wait has stood too long under it and work runs beside it: pid {pid} has stood {age} s, and '
+                        f'{busy} other command(s) at work would be killed by a stop: {command}')
+    if still < quiet:
+        return 'wait', (f'a wait has stood too long under it and it is not quiet: pid {pid} has stood {age} s, and the '
+                        f'row or a subagent of it wrote {int(still)} s ago, under {quiet} s: {command}')
+    return 'wake', f'{DEAD_WAIT} {age} s with nothing running beneath it: pid {pid} {command}'
+
+
+def verdict(row, records, mtime, now, running, quiet=QUIET_S, successors=(), waits=(), busy=0, touched=0):
     """`(act, why)` for one poll: `gone` (the watch is over), `wake`,
     `expired` (the login, which no fresh row mends), or `wait` with the
-    condition that does not hold."""
+    condition that does not hold. `waits` and `busy` are `standing`'s,
+    `touched` the last write by the row or a subagent of it."""
     session = (row or {}).get('session') or {}
     if row is None or session.get('state') == 'stopped' or row.get('archived'):
         return 'gone', 'the row is off the roster or stopped'
@@ -247,8 +334,11 @@ def verdict(row, records, mtime, now, running, quiet=QUIET_S, successors=()):
         message, at = out
         return 'expired', f'{message} (since {time.strftime(STAMP, time.localtime(at))}); only the user can renew it'
     found = stalled(records)
+    dead = stood(waits, busy, now - max(mtime, touched), quiet)
     if found is None:
-        return 'wait', 'its conversation does not end on an API error'
+        return dead or ('wait', 'its conversation does not end on an API error')
+    if dead and dead[0] == 'wake':
+        return dead
     error, at = found
     still = now - max(at, mtime)
     if still < quiet:
@@ -327,16 +417,29 @@ def notes(path, texts=10, calls=14):
     return '\n'.join(out) + '\n'
 
 
-def resume_prompt(name, ref, transcript, error, at, now, opener):
+def ended_on_error(error, at, now):
+    """What stopped the row, and what was running under it, for the prompt."""
     stamp = time.strftime('%Y-%m-%d %H:%M:%S %z', time.localtime(at))
+    return (f'ended its turn at {stamp} on `{error}` and nothing followed for {int((now - at) / 60)} minutes',
+            'No command of its was running when it was stopped.')
+
+
+def ended_on_wait(age, pid, command):
+    return (f'ended its turn on a wait that never ended: the shell pid {pid} under it had stood {age} s with nothing '
+            f'running beneath it, on `{command}`',
+            'Nothing else was at work under it. That wait was its or a subagent\'s: read what it waited on '
+            '(a log, a pid) before you do the step it held, and wait again only by `zsh tools/wait_on.sh`, never on a '
+            'name. A subagent of its is gone with it, and its notes and its worktree stand.')
+
+
+def resume_prompt(name, ref, transcript, ended, commands, opener):
     return (
-        f'You are `{name}`, started fresh by `tools/driver_watch.py` to resume. The row `{ref}` ended its turn at '
-        f'{stamp} on `{error}` and nothing followed for {int((now - at) / 60)} minutes, so the watcher stopped it '
-        f'and spawned you (docs/DECISIONS.md entry 178 §9). Its conversation is not yours and is not to be '
-        f'reloaded. Read what it left, in this order: `git status --short` and `git log -3 --oneline`, since its '
+        f'You are `{name}`, started fresh by `tools/driver_watch.py` to resume. The row `{ref}` {ended}, so the '
+        f'watcher stopped it and spawned you (docs/DECISIONS.md entry 178 §9). Its conversation is not yours and is '
+        f'not to be reloaded. Read what it left, in this order: `git status --short` and `git log -3 --oneline`, since its '
         f'work may stand uncommitted in the tree; `python3 tools/driver_watch.py notes {transcript}`, its opener, '
         f'what it last said and its last tool calls; and, for a pass, its directory under '
-        f'`~/Library/Caches/attrition/`. No command of its was running when it was stopped. Carry on from where '
+        f'`~/Library/Caches/attrition/`. {commands} Carry on from where '
         f'it stopped, run nothing again that a log shows done, and say in your first line that you are a resumed '
         f'row. What it was opened with:\n\n{opener.strip()[:6000]}\n')
 
@@ -374,6 +477,25 @@ class Host:
     def running(self, row):
         pid = ((row or {}).get('session') or {}).get('pid')
         return handover.strays(pid, handover.process_table(), os.getpid()) if pid else []
+
+    def processes(self):
+        """`{pid: (ppid, seconds, command)}` of every process."""
+        table = {}
+        for line in handover.run(['ps', '-axo', 'pid=,ppid=,etime=,command=']).stdout.splitlines():
+            parts = line.split(None, 3)
+            if len(parts) == 4:
+                table[int(parts[0])] = (int(parts[1]), elapsed_s(parts[2]), parts[3])
+        return table
+
+    def touched(self, path):
+        """The last write to a transcript or to one of its subagents'."""
+        newest = 0
+        for file in [path] + glob.glob(os.path.join(path[:-len('.jsonl')], 'subagents', '*.jsonl')):
+            try:
+                newest = max(newest, os.path.getmtime(file))
+            except OSError:
+                continue
+        return newest
 
     def reap(self, ref):
         return handover.reap(ref)
@@ -459,8 +581,12 @@ def poll(host, ref, quiet=QUIET_S):
     records, mtime = host.read(path) if path else (None, 0)
     running = host.running(row) if row is not None else []
     after = host.successors(row) if row is not None else []
-    act, why = verdict(row, records, mtime, host.now(), running, quiet, after)
-    return act, why, {'row': row, 'transcript': path, 'records': records}
+    pid = ((row or {}).get('session') or {}).get('pid')
+    waits, busy = standing(pid, host.processes(), os.getpid()) if pid else ([], 0)
+    touched = host.touched(path) if path and waits else 0
+    act, why = verdict(row, records, mtime, host.now(), running, quiet, after, waits, busy, touched)
+    return act, why, {'row': row, 'transcript': path, 'records': records, 'waits': waits,
+                      'dead': act == 'wake' and why.startswith(DEAD_WAIT)}
 
 
 def mind_login(host, ref, act, facts, told):
@@ -493,7 +619,7 @@ def mind_login(host, ref, act, facts, told):
 
 def watch(host, ref, poll_s=POLL_S, quiet=QUIET_S, max_wakes=MAX_WAKES):
     """The loop. 0: the row is gone, the watch over. 1: `max_wakes` fresh
-    rows each stopped on an API error, and no more is spawned."""
+    rows each stopped, on an API error or a wait, and no more is spawned."""
     wakes = 0
     said = told = None
     seen, misses = False, 0
@@ -521,13 +647,13 @@ def watch(host, ref, poll_s=POLL_S, quiet=QUIET_S, max_wakes=MAX_WAKES):
             return 0
         if act == 'wake':
             if wakes >= max_wakes:
-                host.log(f'{ref}: {wakes} fresh rows each stopped on an API error; no more is spawned')
+                host.log(f'{ref}: {wakes} fresh rows each stopped on an API error or a wait; no more is spawned')
                 return 1
             session = facts['row']['session']
             name, cwd = session['name'], session['cwd']
-            error, at = stalled(facts['records'])
-            prompt = resume_prompt(name, ref, facts['transcript'], error, at, host.now(),
-                                   host.opener(facts['transcript']))
+            ended, commands = (ended_on_wait(*facts['waits'][0]) if facts['dead'] else
+                               ended_on_error(*stalled(facts['records']), host.now()))
+            prompt = resume_prompt(name, ref, facts['transcript'], ended, commands, host.opener(facts['transcript']))
             try:
                 code = host.reap(ref)
                 if code != 0:
@@ -637,6 +763,10 @@ def main(argv=None):
     if verb == 'check':
         act, why, facts = poll(Host(), ref)
         print(f"{ref}: {act}: {why} (transcript {facts.get('transcript')})")
+        for age, pid, command in facts['waits'][:1]:
+            print(f'{ref}: oldest wait under it: pid {pid}, {age} s: {command}')
+        if not facts['waits']:
+            print(f'{ref}: no wait stands under it')
         return 0
     host = Host()
     host.follow(ref)
