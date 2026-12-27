@@ -172,7 +172,7 @@ impl Sim {
 
     /// `WallData::build_masks` of a building, from the bits this crate
     /// keeps (`docs/CHECKSUM.md` §14).
-    fn build_masks_word(&self, b: usize) -> u16 {
+    pub fn build_masks_word(&self, b: usize) -> u16 {
         let bd = &self.buildings[b];
         [
             // The explicit attack order (`Group::action_attack@00712490`,

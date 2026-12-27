@@ -5277,6 +5277,25 @@ fn a_city_captured_in_play_reads_zero_enhancer_bytes() {
     );
 }
 
+/// **A hangar handed over with its repeat off keeps `0x8` and not `0x80`**
+/// (item 5674, `docs/RECGAME.md` §272): `Build::init` gives the new half
+/// both, and `Wall::swap_team@00640c00:27` writes the old half's word over
+/// them.
+#[test]
+fn a_hangar_handed_over_keeps_its_word() {
+    let mut sim = world_sim();
+    let _ = install_types(&mut sim);
+    let airbase = sim.add_build_type(bt(Ident::Airbase, None, "ean", 4, 4, 420, 1200, 0));
+    let b = sim.init_build(1, airbase, tile_pos(6, 14), false);
+    finish(&mut sim, b);
+    assert_eq!(sim.build_masks_word(b) & 0x88, 0x88, "init's pair");
+    sim.action_buildmask(&[b], 0x80);
+    let n = sim.swap_team(b, 0).expect("the swap");
+    assert_eq!(sim.build_masks_word(n) & 0x88, 0x8);
+    assert_eq!(sim.action_buildmask(&[n], 0x80), 1);
+    assert_eq!(sim.build_masks_word(n) & 0x88, 0x88, "on again");
+}
+
 /// **A hand-over carries `build_masks` whole** (item 4871, `docs/CITIES.md`
 /// §7.5): `Wall::swap_team@00640c00:27` copies the old half's `+0x60` short
 /// onto the new one. The sample's trainers `0/2008`, `0/2017` and `0/2025`,
