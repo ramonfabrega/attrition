@@ -9,6 +9,7 @@ The memcap suite uses fake RSS samples and small disposable child processes.
 """
 import argparse
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -56,6 +57,7 @@ SUITES = (
     'test_guard_reflex',  # the pass of 2026-12-06, second: the reflex runs every test that reads the queue
     'test_corpus_pins',  # the pass of 2026-12-07: a lane gate runs every test that counts the shared corpus
     'test_driver_watch',  # the same pass, DECISIONS 178 §9: a driver row stopped on an API error is spawned fresh
+    'test_hang_report',  # the pass of 2026-12-25, evening: a step's timeout names what was running
     'test_book',  # the pass of 2026-11-26, DECISIONS 159: a booking touches one item
     'test_isolated_tests',
     'test_runtime_policy',
@@ -160,6 +162,7 @@ HEAVY_SUITES = PROCESS_SUITES | {
     'test_viadriver', 'test_waitwin', 'test_unattended_capture',
     'test_release_gate', 'test_disk', 'test_census', 'test_pass_takes',
     'test_lane_lock', 'test_sweep_gen', 'test_driver_watch',
+    'test_hang_report',  # three fakes stopped at a two-second timeout, and a sample
     'test_book',  # 21 s alone (2026-12-21); no other light suite is over 5
 }
 
@@ -318,14 +321,21 @@ def run_workers(jobs, light_only=False):
                   f"with two workers, {res['skipped'] + counts['skipped']} skipped", flush=True)
             return 0
     with tempfile.TemporaryDirectory() as directory:
+        # `RON_OFFLINE_LOGS`, a directory: the workers' logs stand there, so a
+        # caller whose timeout kills this run can read what had not finished.
+        # A suite that runs this runner again is not told, or its workers'
+        # logs would be written over these.
+        logs = Path(os.environ.get('RON_OFFLINE_LOGS') or directory)
+        env = {k: v for k, v in os.environ.items() if k != 'RON_OFFLINE_LOGS'}
+
         def run_batch(item):
             idx, names = item
             summary = Path(directory) / f'worker-{idx}.json'
-            log = Path(directory) / f'worker-{idx}.log'
+            log = logs / f'worker-{idx}.log'
             with log.open('w', encoding='utf-8', errors='replace') as out:
                 proc = subprocess.run(
                     [sys.executable, __file__, '--worker-summary', str(summary), *names],
-                    stdout=out, stderr=subprocess.STDOUT)
+                    stdout=out, stderr=subprocess.STDOUT, env=env)
             return proc.returncode, summary, log
 
         with ThreadPoolExecutor(max_workers=jobs) as pool:

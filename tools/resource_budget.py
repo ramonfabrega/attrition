@@ -566,6 +566,10 @@ def supervise(command, *, directory=DEFAULT, cpu=1, memory_mib=MEMORY_MIB, limit
                 return 137
             if time.monotonic() - start > timeout:
                 print(f'resource budget: execution timeout {timeout}s', file=sys.stderr)
+                # Before the `finally` kills it: what was running, and whether
+                # it was only waiting for this budget (lane 5574's pre-gate).
+                import hang_report
+                hang_report.report(child.pid, directory)
                 return 124
             try:
                 child.wait(timeout=min(2.0, max(0.01, timeout - (time.monotonic() - start))))

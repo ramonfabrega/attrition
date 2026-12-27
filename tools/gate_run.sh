@@ -124,6 +124,7 @@ code=$?
 echo "$rows" >> "$log"
 if [ $code -eq 0 ]; then
   python3 tools/disk.py --sha "$sha" >> "$log" 2>&1 || echo "Disk: step failed: the builders step exited $?" >> "$log"
+  python3 tools/disk.py --incremental --older-than 6 >> "$log" 2>&1 || echo "Disk: step failed: the incremental step exited $?" >> "$log"
   python3 tools/disk.py --gc "$install" >> "$log" 2>&1 || echo "Disk: step failed: the oracle step exited $?" >> "$log"
   # The takes this gate's landings filed go cold here (DECISIONS 186 §2;
   # `tools/freeze_booked.py`): a scoped gate alone, since a whole one is a

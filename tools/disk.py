@@ -5,6 +5,8 @@ any gate, the merged lanes' build output.
 
     python3 tools/disk.py --sha <sha> [--repo DIR] [--worktrees DIR] [--dry-run]   # the builders step
     python3 tools/disk.py --lanes <sha> [--repo DIR] [--worktrees DIR] [--dry-run] # the lanes step
+    python3 tools/disk.py --lanes --landed [--dry-run]                             # the lanes step, before a merge
+    python3 tools/disk.py --incremental [--dry-run]                                # the incremental step
     python3 tools/disk.py --gc <install> [--dir DIR …]                              # the oracle step
 
 On 2026-11-12 the disk filled to 0 GB during a builder's test run. Two
@@ -68,6 +70,32 @@ merged lane is somebody working, and keeps its `target/`. The same refusals
 hold for a `target` that is a symlink or resolves outside its tree. It
 ends `Lanes: N cleaned, X GiB`.
 
+**`--lanes --landed`** (the pass of 2026-12-25, evening) asks no merge: an
+`att-*` tree whose HEAD is its branch's tip on `origin` (the tracking ref the
+lane's own push moved), whose status is clean and in which nothing builds or
+runs loses its `target/`, about 10 GB, and keeps its tree. A lane pushes
+once its gate is green, but a lane that pushes before it has done is not
+told apart: the driver runs this on the lanes' word that they landed.
+
+**The incremental step** (the same pass). With four lanes out the disk fell
+132 to 109 GB in fifty minutes: the gate tree's `target/release/incremental`
+held 11 GB of old sessions and the integration tree's 10. rustc keeps a
+folder `<crate>-<hash>` a configuration, with a session `s-*` a build
+inside, and removes no folder whose configuration went (a new flag, feature
+or toolchain). For every profile of every tree under `--worktrees`, each
+crate keeps its two newest folders and each folder its two newest sessions,
+as the driver kept them by hand. What goes costs a crate's next build its
+incremental state and nothing else. A tree is left whole while a `cargo` or
+`rustc` stands in it, a program of its `target/` runs, or cargo holds a
+profile's lock; the locks are held here while the step deletes, and a
+process list that cannot be read counts as a build at work.
+**`--older-than <hours>`** spares what was built since: one gate writes six
+`rondata` folders and four `sim` in the debug profile alone, a
+configuration each, and pruned to two every gate would build the rest
+again. `tools/gate_run.sh` runs the step after a green gate at 6 hours; by
+hand, for the disk, it runs without. It ends `Incremental: N
+folders and M sessions pruned, X GiB`.
+
 **The oracle step.** `cargo run -q -p rondata -- <install> --gc-oracle
 <dir> …` from this checkout (`rondata::diff::oracle::gc_tree`): every
 generation of every `.ron-oracle-v1` cache under each directory but the
@@ -92,11 +120,14 @@ a `Disk: LOW` line naming the remedy under 30 GB. A failure prints `Disk:
 step failed: …` and exits 1; the gate's verdict never depends on it.
 """
 import argparse
+import contextlib
+import fcntl
 import os
 import shutil
 import stat
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -144,17 +175,62 @@ def gib(n):
     return f'{n / (1 << 30):.2f} GiB'
 
 
-def verdict(tree, head, sha, line, repo):
-    """`None` when `tree` is a merged builder this step may act on, else why
-    it stays untouched."""
-    if head is None:
-        return 'no HEAD'
-    if head in line:
-        return f"on {sha[:10]}'s first-parent line (fresh, or cut from a booked tip)"
-    if git(repo, 'merge-base', '--is-ancestor', head, sha, check=False).returncode != 0:
-        return f'not merged into {sha[:10]} (in flight)'
-    if not tree.is_dir():
-        return 'no tree on disk'
+LSOF = '/usr/sbin/lsof'
+CARGO_LOCKS = ('.cargo-lock', '.cargo-build-lock', '.cargo-artifact-lock')
+
+
+def profiles(target):
+    """`target/<profile>` and `target/<triple>/<profile>`, by the lock cargo
+    leaves in each or the `incremental` it holds; no symlink is one."""
+    found = []
+    for d in [*Path(target).glob('*'), *Path(target).glob('*/*')]:
+        if (d.is_dir() and not d.is_symlink() and not d.parent.is_symlink() and d.parent.name != 'incremental'
+                and ((d / CARGO_LOCKS[0]).exists() or (d / 'incremental').is_dir())):
+            found.append(d)
+    return sorted(found)
+
+
+@contextlib.contextmanager
+def quiet(tree):
+    """Yields None with cargo's locks on `tree`'s profiles held here, so no
+    build starts under a removal, or why the tree is not quiet."""
+    held = []
+    try:
+        yield _at_work(tree, held)
+    finally:
+        for lock in held:
+            lock.close()
+
+
+def _at_work(tree, held):
+    root = os.path.realpath(tree)
+    for profile in profiles(Path(tree) / 'target'):
+        for name in CARGO_LOCKS:
+            if (profile / name).is_file():
+                lock = (profile / name).open('a')
+                held.append(lock)
+                try:
+                    fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                except BlockingIOError:
+                    return f'a build at work holds {profile.name}/{name}'
+    try:
+        # `-c` matches a name's start: cargo-clippy and clippy-driver with them. Exit 1 is no match.
+        cwds = subprocess.run([LSOF, '-w', '-a', '-d', 'cwd', '-c', 'cargo', '-c', 'rustc', '-c', 'rustdoc', '-c', 'clippy',
+                               '-Fn'], capture_output=True, text=True, timeout=30)
+        runs = subprocess.run(['ps', '-axww', '-o', 'args='], capture_output=True, text=True, timeout=30)
+        if cwds.returncode not in (0, 1) or runs.returncode != 0:
+            raise OSError(f'lsof exit {cwds.returncode}, ps exit {runs.returncode}')
+    except (OSError, subprocess.SubprocessError) as e:
+        return f'whether a build is at work cannot be read ({e})'
+    if any(l[1:] == root or l[1:].startswith(root + os.sep) for l in cwds.stdout.splitlines() if l.startswith('n')):
+        return 'a cargo or rustc is at work in it'
+    if any(f'{r}{os.sep}target{os.sep}' in l for l in runs.stdout.splitlines() for r in {root, str(tree)}):
+        return 'a program of its target/ is at work'
+    return None
+
+
+def target_refusal(tree):
+    """Why `tree`'s `target` is not one to remove, or None (none at all is None)."""
     target = tree / 'target'
     try:
         st = os.lstat(target)
@@ -167,6 +243,20 @@ def verdict(tree, head, sha, line, repo):
     if Path(os.path.realpath(target)).parent != Path(os.path.realpath(tree)):
         return 'target resolves outside the tree: refused'
     return None
+
+
+def verdict(tree, head, sha, line, repo):
+    """`None` when `tree` is a merged builder this step may act on, else why
+    it stays untouched."""
+    if head is None:
+        return 'no HEAD'
+    if head in line:
+        return f"on {sha[:10]}'s first-parent line (fresh, or cut from a booked tip)"
+    if git(repo, 'merge-base', '--is-ancestor', head, sha, check=False).returncode != 0:
+        return f'not merged into {sha[:10]} (in flight)'
+    if not tree.is_dir():
+        return 'no tree on disk'
+    return target_refusal(tree)
 
 
 def builders(sha, wt_dir, repo, dry_run=False, out=None):
@@ -280,6 +370,123 @@ def lanes(sha, wt_dir, repo, dry_run=False, out=None):
     print(f'Lanes: {cleaned} {w}cleaned, {gib(freed)}', file=out)
 
 
+def under(tree, wt_dir):
+    try:
+        Path(os.path.realpath(tree)).relative_to(wt_dir)
+        return True
+    except ValueError:
+        return False
+
+
+def not_landed(tree, head, branch):
+    """Why a lane's tree is not one whose work is all on origin, or None."""
+    if not tree.is_dir():
+        return 'no tree on disk'
+    if branch is None:
+        return 'no branch (detached)'
+    tip = git(tree, 'rev-parse', '--verify', '--quiet', f'refs/remotes/origin/{branch}', check=False).stdout.strip()
+    if not tip:
+        return 'no branch of that name on origin: not landed'
+    if tip != head:
+        return f"its HEAD is not origin's tip ({tip[:10]}): not landed"
+    status = git(tree, 'status', '--porcelain').stdout.splitlines()
+    if status:
+        return f'pushed and dirty ({len(status)} path(s)): a lane at work keeps its target/'
+    return target_refusal(tree)
+
+
+def landed(wt_dir, repo, dry_run=False, out=None):
+    """Clean the `target/` of every `att-*` tree under `wt_dir` whose HEAD
+    stands on origin's branch of the same name; the tree and branch stay."""
+    out = out or sys.stdout
+    wt_dir = Path(wt_dir).resolve()
+    freed = cleaned = 0
+    for tree, head, branch in worktrees(repo):
+        if not tree.name.startswith('att-') or not under(tree, wt_dir):
+            continue
+        h = (head or '-')[:10]
+        why = not_landed(tree, head, branch)
+        target = tree / 'target'
+        if why is None and not target.is_dir():
+            why = 'no target/'
+        if why is None:
+            with quiet(tree) as why:
+                if why is None:
+                    size = allocated(target)
+                    if not dry_run:
+                        shutil.rmtree(target)
+        if why is not None:
+            print(f'kept          {tree.name}  {h}  {why}', file=out)
+            continue
+        freed += size
+        cleaned += 1
+        print(f'{"would clean " if dry_run else "cleaned     "}  {tree.name}  {h}  target/ {gib(size)} '
+              f'{"to free" if dry_run else "freed"}; pushed, not merged by this step; the tree and its branch stay', file=out)
+    print(f'Lanes: {cleaned} {"would be " if dry_run else ""}cleaned, {gib(freed)}', file=out)
+
+
+KEPT = 2  # the newest folders of a crate, and the newest sessions of a folder
+
+
+def stale(incremental, older_than=0):
+    """`([folders], [sessions])` past the `KEPT` newest of `incremental`,
+    none built within `older_than` hours."""
+    def built(p):
+        return max(q.lstat().st_mtime for q in (p, *(q for q in p.glob('s-*') if q.is_dir())))
+
+    def past(paths):
+        rest = sorted(((built(p), p) for p in paths), reverse=True)[KEPT:]
+        return [p for when, p in rest if when < time.time() - older_than * 3600]
+    crates, sessions = {}, []
+    for d in incremental.iterdir():
+        if d.is_dir() and not d.is_symlink() and '-' in d.name:
+            crates.setdefault(d.name.rsplit('-', 1)[0], []).append(d)
+    folders = [d for held in crates.values() for d in past(held)]
+    for d in (d for held in crates.values() for d in held if d not in folders):
+        sessions += past(s for s in d.glob('s-*') if s.is_dir() and not s.is_symlink())
+    return folders, sessions
+
+
+def incremental(wt_dir, repo, dry_run=False, out=None, older_than=0):
+    """Prune every profile's `incremental` of every tree under `wt_dir`."""
+    out = out or sys.stdout
+    wt_dir = Path(wt_dir).resolve()
+    folders_gone = sessions_gone = freed = 0
+    for tree, _head, _branch in worktrees(repo):
+        if not under(tree, wt_dir) or not tree.is_dir():
+            continue
+        why = target_refusal(tree)
+        held = [] if why else [p / 'incremental' for p in profiles(tree / 'target')
+                               if (p / 'incremental').is_dir() and not (p / 'incremental').is_symlink()]
+        if why:
+            print(f'kept          {tree.name}  {why}', file=out)
+        if not any(any(stale(d, older_than)) for d in held):
+            continue
+        with quiet(tree) as why:
+            if why:
+                print(f'kept          {tree.name}  {why}', file=out)
+                continue
+            for d in held:
+                count = sum(1 for x in d.iterdir() if x.is_dir())
+                folders, sessions = stale(d, older_than)
+                if not folders and not sessions:
+                    continue
+                size = sum(allocated(p) for p in (*folders, *sessions))
+                if not dry_run:
+                    for p in (*folders, *sessions):
+                        shutil.rmtree(p)
+                    for s in sessions:  # `s-<time>-<random>-<svh>` beside its `s-<time>-<random>.lock`
+                        (s.parent / f'{s.name.rsplit("-", 1)[0]}.lock').unlink(missing_ok=True)
+                folders_gone += len(folders)
+                sessions_gone += len(sessions)
+                freed += size
+                print(f'{"would prune " if dry_run else "pruned      "}  {tree.name}  '
+                      f'{d.relative_to(tree / "target")}: {len(folders)} of {count} folders and {len(sessions)} sessions, '
+                      f'{gib(size)}', file=out)
+    print(f'Incremental: {folders_gone} folders and {sessions_gone} sessions {"would be " if dry_run else ""}pruned, '
+          f'{gib(freed)}', file=out)
+
+
 def oracle_dirs():
     """The golden archive, the data root, and the lane's logs where they are under neither."""
     sys.path.insert(0, str(HERE))
@@ -338,8 +545,13 @@ def main(argv=None):
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     step = ap.add_mutually_exclusive_group(required=True)
     step.add_argument('--sha', help='the builders step: the gated commit')
-    step.add_argument('--lanes', metavar='SHA', help="the lanes step: the commit a gate is about to run on")
+    step.add_argument('--lanes', metavar='SHA', nargs='?', const='',
+                      help='the lanes step: the commit a gate is about to run on, or --landed')
+    step.add_argument('--incremental', action='store_true', help='the incremental step')
     step.add_argument('--gc', metavar='INSTALL', help='the oracle step: the install rondata reads')
+    ap.add_argument('--older-than', type=float, default=0, metavar='HOURS',
+                    help='with --incremental: spare what was built within this many hours')
+    ap.add_argument('--landed', action='store_true', help='with --lanes: the pushed, clean lanes, merged or not')
     ap.add_argument('--repo', default='.', help='the builders step: the checkout git runs in, at <sha> '
                     '(`git branch -d` measures against its HEAD; default the current directory)')
     ap.add_argument('--worktrees', help="the builders' directory (default the repository's .claude/worktrees)")
@@ -347,15 +559,21 @@ def main(argv=None):
     ap.add_argument('--dir', action='append', help='the oracle step: a directory to collect (repeatable; '
                     'default the golden archive and the data root)')
     a = ap.parse_args(argv)
+    if a.landed != (a.lanes == ''):
+        ap.error('--lanes takes the gated commit, or --landed and no commit')
     code = 0
     try:
-        if a.sha or a.lanes:
+        if not a.gc:
             wt = a.worktrees
             if wt is None:
                 common = git(a.repo, 'rev-parse', '--path-format=absolute', '--git-common-dir').stdout.strip()
                 wt = Path(common).parent / '.claude' / 'worktrees'
             if a.sha:
                 builders(a.sha, wt, a.repo, a.dry_run)
+            elif a.incremental:
+                incremental(wt, a.repo, a.dry_run, older_than=a.older_than)
+            elif a.landed:
+                landed(wt, a.repo, a.dry_run)
             else:
                 lanes(a.lanes, wt, a.repo, a.dry_run)
         else:

@@ -95,7 +95,15 @@ the ledger moved since the last booking, committed or not, the tree's
 `test_ledger.py` runs on the tree's ledger, and its red refuses: an open count
 written back into the file is one (the pass of 2026-12-25).
 
-**And a fold's list** (the same pass). Folding a battery onto the headline
+**And the rows an item says it strikes** (the pass of 2026-12-25,
+evening). Item 5654 said "one row struck" and its lane struck none. Where a
+leaving item's paragraph says `<n> row(s) struck`, a number or a word to
+twelve, the ledger's open count is that many below the count on the first
+parent of its lane's merge, another lane's strikes since then set aside, or
+the booking refuses with both counts; `--strikes-differ "<why>"` books it
+and prints the reason.
+
+**And a fold's list** (the pass of 2026-12-22, third). Folding a battery onto the headline
 owes a pin in `diff/handlers.rs` that nothing asked for (gate-5539 red). A
 battery that joined `SPENT` or `WHOLE_AS_FOUND` since the last booking
 prints the four places a fold writes, and `--check` on the working tree runs
@@ -155,6 +163,17 @@ still read those. A slip written somewhere other than the queue,
 `docs/DECISIONS.md` or the fidelity table (a lane's brief, a journal:
 `View::boxed_item` stood in no committed queue) is not its to see.
 
+**And the blind list** (the pass of 2026-12-25, evening). Item 5669, minted
+through `--with`, cited `MainMenuBase::on_key_click`, a function no trace
+enters, and gate-5661 went red on it eleven minutes in (`016f67a8b`). So it
+also holds `blind.rs`' `the_blind_list_is_the_pinned_residue` over every
+document of the tree with the booked queue in its place: `TRACES`, `NEVER`
+and `HOOKS` read from the source, the citations and the traces read by
+`cited` and `entered` ported (about six seconds for the traces' 5.8 GB). It
+is a copy of the test's rule; `test_book.TheBlindList` holds it to the
+Rust's own case for the grammar and to the red and its mend. Without the
+export or a trace it says so and refuses nothing, as the test skips.
+
 **A booking is its commit, and this makes it** (the pass of 2026-12-22,
 second). The driver ran this into `| tail`; it refused, the pipe's exit was
 0, and the `git commit` that came next claimed item 5521's booking over the
@@ -176,11 +195,13 @@ is the reflex after it.
 """
 import argparse
 import ast
+import io
 import os
 import re
 import shlex
 import subprocess
 import sys
+import tarfile
 import tempfile
 from pathlib import Path
 
@@ -1416,6 +1437,115 @@ def export_refusals(text, tree):
             f'`{ours}::…`)' for n, item, i in item_texts(text) for name in unknown_functions(item, known, ours)]
 
 
+# ---- the blind list (the pass of 2026-12-25, evening) ----
+
+BLIND_TEST = 'the_blind_list_is_the_pinned_residue'
+TRACE_LOGS = 'ron-data/AppData/Roaming/Microsoft Games/Rise of Nations/Logs'  # `testenv::dump_dir`
+TRACE_MAGIC, IMAGE_BASE = 0x544E4F52, 0x00400000
+CITED_AT = re.compile(r'@(?:\n[ \t]*)?(00[0-9a-f]{6})')
+NAME_END = re.compile(r'[A-Za-z0-9_:~<>]+\Z')
+
+
+def cited(text):
+    """`blind.rs`' `cited`: every address written `name@00xxxxxx`, a line
+    break and its indentation allowed after the `@`."""
+    out = []
+    for m in CITED_AT.finditer(text):
+        name = NAME_END.search(text, max(0, m.start() - 400), m.start())
+        if name and re.search(r'[A-Za-z_]', name.group()):
+            out.append(int(m.group(1), 16))
+    return out
+
+
+def documents(tree):
+    """`(path under docs/, text)` of every `.md` of the tree, or of its commit."""
+    if tree.rev is None:
+        root = tree.root / 'docs'
+        for p in sorted(root.rglob('*.md')):
+            yield str(p.relative_to(root)), p.read_bytes()
+        return
+    got = subprocess.run(['git', 'archive', '--format=tar', tree.rev, 'docs'], cwd=tree.root, capture_output=True)
+    if got.returncode:
+        raise Refused(f'cannot read docs/{tree.where()}: {got.stderr.decode(errors="replace").strip()}')
+    with tarfile.open(fileobj=io.BytesIO(got.stdout)) as tar:
+        for m in tar:
+            if m.isfile() and m.name.endswith('.md'):
+                yield m.name.removeprefix('docs/'), tar.extractfile(m).read()
+
+
+ENTERED = {}
+
+
+def entered(path, hooks):
+    """`blind.rs`' `entered`: the functions a trace's `HIT` records name, at
+    the export's numbering, and each hook whose kind of record it holds.
+    None when the file is no trace. Read once a file."""
+    stat = path.stat()
+    key = (str(path), stat.st_mtime_ns, stat.st_size)
+    if key not in ENTERED:
+        data = path.read_bytes()
+        words = memoryview(data)[:len(data) - len(data) % 32].cast('I')
+        if len(words) < 8 or words[0] != TRACE_MAGIC:
+            return None
+        kinds, base = words[8::8], words[2]
+        ENTERED[key] = ({(va - base + IMAGE_BASE) % 2 ** 32 for kind, va in zip(kinds, words[9::8]) if kind == 0},
+                        set(kinds))
+    hits, kinds = ENTERED[key]
+    return hits | {rva + IMAGE_BASE for rva, kind in hooks if kind in kinds}
+
+
+def blind_refusals(text, tree):
+    """`blind.rs`' `BLIND_TEST` over the tree's documents, `text` standing
+    as the queue: a function cited, in the export and entered by no trace of
+    `TRACES` is exactly a row of `NEVER`, in both directions."""
+    index = export_index_path(tree)
+    if not index.is_file():
+        tree.unheld.append('the blind list')  # `export_refusals` says the export is not here
+        return []
+    _, at = rust_fn(tree, BLIND_RS, BLIND_TEST)
+    walk, walk_at = rust_fn(tree, BLIND_RS, 'citations')
+    left_out = 'rel.starts_with("audit/") && rel.contains("-territory-")'
+    if left_out not in walk:
+        raise Refused(f'cannot read citations from {walk_at}{tree.where()}: `{left_out}` is not there; the guard '
+                      'changed, and this reading with it')
+    (traces, _), (never, never_at), (hooks, _) = (tree.const(BLIND_RS, n) for n in ('TRACES', 'NEVER', 'HOOKS'))
+    logs = Path(os.environ.get('RON_GAMELOG_DIR') or Path(os.environ.get('HOME', '')) / TRACE_LOGS)
+    missing = [name for name in traces if not (logs / name).is_file()]
+    if missing:
+        tree.notes.append(f'no {missing[0]} in {logs} ({len(missing)} of {len(traces)} traces): the blind list is not '
+                          f'checked ({BLIND_TEST} skips or panics on a cold log), and it refuses nothing')
+        tree.unheld.append('the blind list')
+        return []
+    names = {int(f[0], 16): f[1] for f in (line.split('\t') for line in rust_lines(index.read_text())) if len(f) > 1
+             and re.fullmatch(r'[0-9a-fA-F]{1,8}', f[0])}
+    cites = {}
+    for rel, raw in [*((r, b) for r, b in documents(tree) if r != 'QUEUE.md'), ('QUEUE.md', text.encode())]:
+        if rel.startswith('audit/') and '-territory-' in rel:
+            continue
+        try:
+            said = raw.decode()
+        except UnicodeDecodeError:
+            continue  # the Rust reads such a file as empty
+        for a in cited(said):
+            if a in names:
+                cites.setdefault(a, set()).add(rel)
+    seen = set()
+    for name in traces:
+        got = entered(logs / name, hooks)
+        if got is None:
+            raise Refused(f'{logs / name} is not a trace ({BLIND_TEST}, {at})')
+        seen |= got
+    blind, pinned = set(cites) - seen, set(never)
+    out = [f'new on the blind list: `{names[a]}` at {a:08x} is cited ({", ".join(sorted(cites[a]))}) and no trace in '
+           f'TRACES enters it: {BLIND_TEST} ({at}{tree.where()}) reds the gate on it. Add {a:#010x} to NEVER '
+           f'({never_at}) in its order with a line that says why, and move the `Blind:` line; or name the function '
+           'with no address' for a in sorted(blind - pinned)]
+    out += [f'off the blind list: `{names.get(a, "?")}` at {a:08x} '
+            f'{"is now entered" if a in seen else "is no longer cited"}: {BLIND_TEST} ({at}{tree.where()}) reds the '
+            f'gate on it. Take it off NEVER ({never_at}), and move the `Blind:` line' for a in sorted(pinned - blind)]
+    return out
+
+
 # ---- the readings' ledger (the pass of 2026-12-22, third) ----
 
 READINGS = ('docs/audit/2026-11-28-readings-1128.md', 'tools/ledger.py', 'tools/explore/test_ledger.py')
@@ -1440,6 +1570,61 @@ def ledger_refusals(tree):
     why = [line for line in said if re.match(r'[\w.]*(?:Error|Exception)\b', line)] or said[-1:]
     return [f'{doc}{tree.where()} moved since {tree.base()[:9]} and its own test is red ({test}, the gate\'s offline '
             f'step): {"; ".join(names)}: {"; ".join(why)}']
+
+
+NUMBERS = ('one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve')
+STRUCK = re.compile(r'\b(\d+|' + '|'.join(NUMBERS) + r')\s+rows?\s+struck\b', re.I)
+
+
+def says_struck(paragraph):
+    """`(count, its words)` of the ledger's rows an item says it strikes, by
+    its last such words (the count closes the paragraph); None without them."""
+    found = list(STRUCK.finditer(paragraph))
+    if not found:
+        return None
+    n = found[-1].group(1).lower()
+    return int(n) if n.isdigit() else NUMBERS.index(n) + 1, ' '.join(found[-1].group().split())
+
+
+def open_rows(tree):
+    """`ledger.py --count` of a tree."""
+    import ledger
+    return sum(ledger.is_open(r) for r in ledger.rows(tree.read(READINGS[0])))
+
+
+def strike_refusals(text, leaving, tree):
+    """The rows the leaving items say they strike against the ledger: the
+    open count on the first parent of their lanes' first merge, less the
+    count on this tree, less what any other lane merged since struck. So a
+    row the driver strikes after the merge counts, and another lane's never."""
+    paragraphs = items(text)
+    said = {n: says for n in leaving if (says := says_struck(paragraphs[n]))}
+    if not said:
+        return []
+    log = git(tree.root, 'log', '--first-parent', '--merges', '-400', '--format=%H %s', tree.rev or 'HEAD')
+    if log.returncode:
+        tree.notes.append(f'{tree.root} is no repository: the rows struck are not counted')
+        return []
+    merges = [line.split(' ', 1) for line in log.stdout.splitlines()]  # newest first
+    lane = {n: next((i for i, (_, subject) in enumerate(merges) if re.search(rf'\batt-{n}\b', subject)), None) for n in said}
+    unmerged = [n for n, i in lane.items() if i is None]
+    if unmerged:
+        return [f'item {n} says `{said[n][1]}` and no merge of `att-{n}` stands on the first parents to count them on: '
+                'say why with --strikes-differ "<why>"' for n in unmerged]
+    first = max(lane.values())
+
+    def at(rev):
+        return open_rows(Tree(tree.root, rev))
+    before, now = at(f'{merges[first][0]}^1'), open_rows(tree)
+    others = sum(at(f'{sha}^1') - at(sha) for i, (sha, _) in enumerate(merges[:first]) if i not in lane.values())
+    struck, want = before - now - others, sum(n for n, _ in said.values())
+    if struck == want:
+        return []
+    who = ' and '.join(f'item {n} says `{words}`' for n, (_, words) in said.items())
+    return [f'{who}, and the readings\' ledger has {before} open on the first parent of {merges[first][0][:9]} '
+            f'({merges[first][1]}) and {now} open here' + (f', {others} of them struck by other lanes' if others else '')
+            + f': struck {struck} where {want} {"was" if want == 1 else "were"} said. Strike the row in {READINGS[0]} '
+            '(its status to `BUILT <sha> (<item>)`; --also carries the file), or say why with --strikes-differ "<why>"']
 
 
 # ---- a fold's list (the same pass) ----
@@ -1695,7 +1880,7 @@ def refusals(text, tree):
     return (item_refusals(text, tree) + byte_refusals(text, tree) + line_refusals(text, tree)
             + fidelity_refusals(text, tree) + run_refusals(text, tree) + merge_pin_refusals(text, tree)
             + decision_refusals(tree) + capture_refusals(text, tree) + export_refusals(text, tree)
-            + battery_refusals(text, tree) + packet_refusals(tree) + ledger_refusals(tree))
+            + battery_refusals(text, tree) + packet_refusals(tree) + ledger_refusals(tree) + blind_refusals(text, tree))
 
 
 def git(cwd, *argv):
@@ -1753,6 +1938,8 @@ def main(argv=None):
                     help="the booking commit's message, a paragraph each: `Book <the items that leave>: …`")
     ap.add_argument('--also', type=Path, action='append', default=[],
                     help='another file of the booking, committed with the queue')
+    ap.add_argument('--strikes-differ', metavar='WHY',
+                    help='book though the ledger is not down by the rows the item says it strikes, and why')
     ap.add_argument('--dry-run', action='store_true')
     ap.add_argument('--check', action='store_true',
                     help='book nothing: hold the queue as it stands to the bounds and the pins')
@@ -1784,6 +1971,12 @@ def main(argv=None):
             out = book(out, args.old[0], args.successors.read_text() if args.successors else '',
                        args.after, args.before, args.line)
         problems = refusals(out, tree)
+        if not args.check:
+            strikes = strike_refusals(text, args.old, tree)
+            if strikes and (args.strikes_differ or '').strip():
+                tree.notes.append(f'{strikes[0]}: booked, --strikes-differ {args.strikes_differ.strip()!r}')
+            else:
+                problems += strikes
         owed = kept_closed(tree)
         if args.check and not args.rev:
             problems += owed
@@ -1810,7 +2003,7 @@ def main(argv=None):
     if args.check:
         print(f'{len(numbers(text))} items; the bounds, the pins and the guards\' readings hold{tree.where()} '
               f'({", ".join(checked_lines(text, tree)) or "no scoreboard line"} read; the runs, the merge pins, '
-              f'the decisions\' index, the captures, the battery\'s successor, the closed batteries, the packets on disk and the export\'s names held'
+              f'the decisions\' index, the captures, the battery\'s successor, the closed batteries, the packets on disk, the export\'s names and the blind list held'
               f'{", but not " + " or ".join(tree.unheld) if tree.unheld else ""})')
         return 0
     said = []

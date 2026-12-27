@@ -10,6 +10,7 @@ import io
 import os
 import re
 import shlex
+import struct
 import subprocess
 import sys
 import tempfile
@@ -250,6 +251,7 @@ def write_tree(tree):
                       (book.LEDGER_PY, (book.ROOT / book.LEDGER_PY).read_text()),
                       ('docs/DECISIONS.md', DECISIONS),
                       ('docs/RUNS.md', RUNS),
+                      (book.BLIND_RS, (book.ROOT / book.BLIND_RS).read_text()),
                       (book.HELD_OUT_RS, batteries(0)),
                       ('tools/gamelog/captures.txt', CAPTURES)):
         (tree / rel).parent.mkdir(parents=True, exist_ok=True)
@@ -1337,6 +1339,199 @@ class AClosedBatteryLeavesTheKeptList(unittest.TestCase):
         self.assertEqual(len(said), 1, said)
         self.assertIn('THIRTY_NINTH', said[0])
         self.assertEqual(book.kept_closed(book.Tree(rev='101ac20f4')), [])
+
+
+class TheRowsAnItemSaysItStrikes(unittest.TestCase):
+    """Item 5654 said "one row struck", its lane struck none, and the driver
+    struck it at the booking by eye (2026-12-25)."""
+
+    git, run_book = TheBookingIsItsCommit.git, TheBookingIsItsCommit.run_book
+    ROW = '- **A-1 / mark {}** \u2014 {}. Read at: fight (0x00500100). early.\n'
+
+    def setUp(self):
+        TheBookingIsItsCommit.setUp(self)
+        self.ledger = self.repo / book.READINGS[0]
+        self.ledger.parent.mkdir(parents=True)
+        for rel in book.READINGS[1:]:
+            (self.repo / rel).write_text((book.ROOT / rel).read_text())
+        self.write()
+        self.says(4723, 'Its count is a row of the list, and one row\nstruck.')
+        self.git('add', '-A')
+        self.git('commit', '-q', '-m', 'Book 4700: the item')
+
+    def write(self, *struck):
+        self.ledger.write_text('# L\n\n' + ''.join(
+            self.ROW.format(n, 'BUILT `abc` (4728)' if n in struck else 'RATIFIED') for n in range(4)) + '\n## Counts\n')
+
+    def says(self, item, words):
+        text = self.queue.read_text()
+        was = book.items(text)[item]
+        self.queue.write_text(text.replace(was, was.rstrip('\n') + ' ' + words + '\n\n'))
+
+    def lands(self, item, *struck):
+        """A lane's branch, merged as the driver merges it."""
+        self.git('checkout', '-q', '-b', f'worktree-att-{item}')
+        (self.repo / f'{item}.rs').write_text('built\n')
+        if struck:
+            self.write(*struck)
+        self.git('add', '-A')
+        self.git('commit', '-q', '-m', f'Item {item}: built')
+        self.git('checkout', '-q', 'main')
+        self.git('merge', '-q', '--no-ff', '-m', f'Merge worktree-att-{item} (1 commits)', f'worktree-att-{item}')
+
+    def booked(self, *items, extra=()):
+        return self.run_book(*map(str, items), '-m', f'Book {" and ".join(map(str, items))}: it', *extra)
+
+    def test_a_lane_that_struck_none_is_refused_with_both_counts(self):
+        self.lands(4723)
+        head = self.git('rev-parse', 'HEAD')
+        code, said = self.booked(4723)
+        self.assertEqual(code, 2, said)
+        for part in ('item 4723 says `one row struck`', '4 open', '--strikes-differ'):
+            self.assertIn(part, said)
+        self.assertEqual(self.git('rev-parse', 'HEAD'), head)
+        code, said = self.booked(4723, extra=('--strikes-differ', ' '))
+        self.assertEqual(code, 2, said)
+        code, said = self.booked(4723, extra=('--strikes-differ', 'the row was struck at the drain'))
+        self.assertEqual(code, 0, said)
+        self.assertIn('the row was struck at the drain', said)
+
+    def test_a_lane_that_struck_it_books(self):
+        self.lands(4723, 0)
+        self.assertEqual(self.booked(4723)[0], 0)
+
+    def test_a_row_the_driver_strikes_after_the_merge_books(self):
+        self.lands(4723)
+        self.write(2)
+        code, said = self.booked(4723, extra=('--also', str(self.ledger)))
+        self.assertEqual(code, 0, said)
+
+    def test_another_lane_s_strike_is_not_this_one_s(self):
+        self.lands(4723)
+        self.lands(4726, 1)
+        code, said = self.booked(4723)
+        self.assertEqual(code, 2, said)
+        self.assertIn('struck 0', said)
+
+    def test_two_items_booked_together_are_read_together(self):
+        self.says(4726, 'Its count is the ledger, 2 rows struck.')
+        self.git('commit', '-qam', 'The words')
+        self.lands(4723, 0)
+        self.lands(4726, 0, 1)
+        code, said = self.booked(4723, 4726)
+        self.assertEqual(code, 2, said)
+        self.write(0, 1, 2)
+        self.assertEqual(self.booked(4723, 4726)[0], 0)
+
+    def test_an_item_that_strikes_nothing_or_names_no_number_asks_nothing(self):
+        self.lands(4726)
+        self.assertEqual(self.booked(4726)[0], 0)
+
+    @unittest.skipUnless(git_has('06f692dc0'), 'the history is not in this clone')
+    def test_item_5654_s_merge_is_refused_and_the_driver_s_strike_books(self):
+        for rev, want in (('06f692dc0', 1), ('a8f179fb4', 0)):
+            text = book.Tree(rev='06f692dc0').read('docs/QUEUE.md')
+            self.assertEqual(len(book.strike_refusals(text, [5654], book.Tree(rev=rev))), want)
+
+
+class TheBlindList(unittest.TestCase):
+    """Gate-5661's red, eleven minutes in: item 5669, minted by the booking,
+    cited a menu's handler no trace enters, and `blind::NEVER` did not list it."""
+
+    tearDown, run_book = Bounds.tearDown, Bounds.run_book
+    git_at = '016f67a8b'  # the mend
+
+    def setUp(self):
+        Bounds.setUp(self)
+        self.logs = Path(self.dir.name) / 'logs'
+        self.logs.mkdir()
+        os.environ['RON_GAMELOG_DIR'] = str(self.logs)
+        TrancheOf1221.export(self, 'Unit::seen', 'Unit::unseen', 'Unit::listed')
+        self.seen, self.unseen, self.listed = 'Unit::seen@00401000', 'Unit::unseen@00401001', 'Unit::listed@00401002'
+        self.blind(0x401002)
+        self.trace('a.log', (2, 0), base=0x1000000)
+        self.trace('b.log', (0, 0x1001000), base=0x1000000)
+        self.doc = self.tree / 'docs' / 'UNITS.md'
+        self.doc.write_text(f'`{self.listed}`\n')
+
+    def blind(self, *never):
+        src = (book.ROOT / book.BLIND_RS).read_text()
+        for name, value in (('TRACES: &[&str]', '"a.log", // the first\n "b.log"'),
+                            ('NEVER: &[u32]', ', '.join(f'{a:#x}' for a in never))):
+            head = src.index(f'const {name} = &[')
+            src = src[:head] + f'const {name} = &[{value}];' + src[src.index('\n];', head) + 3:]
+        (self.tree / book.BLIND_RS).write_text(src)
+
+    def trace(self, name, *records, base=0x400000):
+        rows = [(0x544E4F52, 2, base, 0, 0, 3, 0, 0), *((*r, *[0] * (8 - len(r))) for r in records)]
+        (self.logs / name).write_bytes(b''.join(struct.pack('<8I', *r) for r in rows) + b'cut')
+
+    def mint(self, *cites):
+        self.queue.write_text(self.base)
+        self.new.write_text('4728. **Row 133** (a rules item). It reads ' + ' and '.join(f'`{c}`' for c in cites) + '.\n')
+        return self.run_book('4723', '--with', str(self.new))
+
+    def test_a_minted_citation_no_trace_enters_is_refused_before_the_booking(self):
+        code, err = self.mint(self.seen, self.unseen)
+        self.assertEqual(code, 2, err)
+        self.assertIn('`Unit::unseen` at 00401001 is cited (QUEUE.md) and no trace in TRACES enters it', err)
+        self.assertIn('NEVER', err)
+        self.assertNotIn('Unit::seen`', err)
+        self.assertEqual(self.queue.read_text(), self.base)
+
+    def test_an_entered_a_listed_or_an_unknown_address_books(self):
+        code, err = self.mint(self.seen, self.listed, 'Unit::seen@00499999')
+        self.assertEqual(code, 0, err)
+
+    def test_a_citation_that_leaves_with_its_item_or_a_row_now_entered_is_refused(self):
+        self.doc.unlink()
+        code, err = self.mint(self.seen)
+        self.assertEqual(code, 2, err)
+        self.assertIn('`Unit::listed` at 00401002 is no longer cited', err)
+        self.blind(0x401000)
+        code, err = self.mint(self.seen, self.listed)
+        self.assertIn('`Unit::seen` at 00401000 is now entered', err)
+
+    def test_a_hooked_function_is_entered_by_its_record_and_a_territory_report_cites_nothing(self):
+        index = Path(os.environ['HOME']) / 'ghidra-projects' / 'decomp' / 'INDEX.tsv'
+        index.write_text(index.read_text() + '00591ef0\tGame::do_frame\tx.c\n')
+        audit = self.tree / 'docs' / 'audit'
+        audit.mkdir()
+        (audit / '2026-10-01-territory-units.md').write_text(f'`{self.unseen}`\n')
+        code, err = self.mint(self.seen, 'Game::do_frame@00591ef0')
+        self.assertEqual(code, 0, err)
+
+    def test_a_machine_without_a_trace_or_with_a_cold_one_says_it_skipped(self):
+        (self.logs / 'b.log').unlink()
+        code, err = self.mint(self.unseen)
+        self.assertEqual(code, 0, err)
+        self.assertIn('the blind list is not checked', err)
+
+    def test_the_grammar_is_the_rust_s_own_case(self):
+        body, _ = book.rust_fn(book.Tree(), book.BLIND_RS, 'a_citation_is_a_name_an_at_and_an_address')
+        text = book.unescape(re.search(r'let text = "((?:\\.|[^"\\])*)"', body, re.S).group(1))
+        want = [int(a.replace('_', ''), 16) for a in re.findall(r'0x([0-9a-f_]+)', body[body.index('vec!['):])]
+        self.assertEqual(len(want), 4)
+        self.assertEqual(book.cited(text), want)
+
+    def test_a_guard_that_changed_its_rule_refuses(self):
+        path = self.tree / book.BLIND_RS
+        path.write_text(path.read_text().replace('rel.contains("-territory-")', 'rel.contains("-land-")'))
+        code, err = self.mint(self.seen)
+        self.assertEqual(code, 2, err)
+        self.assertIn('citations', err)
+
+    @unittest.skipUnless(git_has('016f67a8b'), 'the history is not in this clone')
+    def test_item_5669_s_booking_is_refused_and_its_mend_is_not(self):
+        os.environ['HOME'] = REAL_HOME
+        del os.environ['RON_GAMELOG_DIR']
+        for rev, moved in (('016f67a8b^', True), ('016f67a8b', False)):
+            tree = book.Tree(rev=rev)
+            said = book.blind_refusals(tree.read('docs/QUEUE.md'), tree)
+            if tree.notes:
+                self.skipTest(tree.notes[0])
+            self.assertEqual(len(said), moved, said)
+            self.assertEqual(any('`MainMenuBase::on_key_click` at 0059a670 is cited (QUEUE.md)' in s for s in said), moved)
 
 
 if __name__ == '__main__':

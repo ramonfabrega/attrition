@@ -16924,6 +16924,98 @@ pub(crate) mod tests {
         !ledger.heads(&format!("run{run}"))
     }
 
+    /// What the scorer does with a taken row no pin names ([`unpinned_take`]).
+    #[derive(Debug, PartialEq, Eq)]
+    pub(crate) enum Unpinned {
+        /// Scored, and red for the pin it wants.
+        Score,
+        /// Not scored, and says why.
+        Skip(String),
+        /// Red without being scored: its section is owed.
+        Unfiled(String),
+    }
+
+    /// **A finished take with no section is red in a run by name, and
+    /// skipped in a gate** (the pass of 2026-12-25, evening). The
+    /// forty-second's nine score tests passed in 0.01 s each with nothing
+    /// scored: its takes (run2972 on) stood on disk with their receipts and
+    /// `docs/RUNS.md` headed none, so [`unfiled_here`] skipped each as
+    /// another tree's, and the driver, who had just taken them and ran the
+    /// tests to score them, read the exit. **In a gate** the skip stays: a
+    /// gate runs beside other trees' takes and could not pin them
+    /// (2026-12-02, two and a half hours of red gates).
+    pub(crate) fn unpinned_take(
+        ledger: &crate::corpus::Ledger,
+        row: impl std::fmt::Display,
+        run: impl std::fmt::Display,
+        take: &std::path::Path,
+        gated: bool,
+    ) -> Unpinned {
+        if in_flight(take) {
+            return Unpinned::Skip(format!(
+                "row {row} run{run} has no receipt and no pin, a take in flight"
+            ));
+        }
+        if !unfiled_here(ledger, &run) {
+            return Unpinned::Score;
+        }
+        if gated {
+            return Unpinned::Skip(format!(
+                "row {row} run{run} has no pin and no section in this tree's docs/RUNS.md, \
+                 another tree's take"
+            ));
+        }
+        Unpinned::Unfiled(format!(
+            "row {row} run{run}: the take is on disk with its receipt and docs/RUNS.md heads no \
+             `## run{run}` section, so nothing was scored: file the run, then score it"
+        ))
+    }
+
+    /// Whether `tools/release_gate.py` runs this test: it sets the first on
+    /// its steps and the second on its release run and its isolated tests.
+    fn under_a_gate() -> bool {
+        std::env::var_os("RON_GATE_RESOURCE_POLICY").is_some()
+            || std::env::var_os("RON_FIXTURE_AUDIT_DIR").is_some()
+    }
+
+    #[test]
+    fn a_finished_take_with_no_section_is_red_by_name_and_skipped_in_a_gate() {
+        let root = std::env::temp_dir().join(format!("attrition-unfiled-{}", std::process::id()));
+        let map = root.join("run2972/map-7");
+        std::fs::create_dir_all(&map).expect("the run directory");
+        let take = map.join("rontrace.log");
+        std::fs::write(&take, b"RONT").expect("the trace");
+        let none = crate::corpus::Ledger::parse("## run2971 \u{2014} another row\n");
+        let headed = crate::corpus::Ledger::parse("## run2972 \u{2014} row 2048\n");
+        let asked = |ledger, gated| unpinned_take(ledger, 2048, 2972, &take, gated);
+        let flying = asked(&none, false);
+        std::fs::write(root.join("run2972/receipt.json"), b"[]").expect("the receipt");
+        let (by_name, gated, filed) = (
+            asked(&none, false),
+            asked(&none, true),
+            asked(&headed, false),
+        );
+        std::fs::remove_dir_all(&root).expect("removed");
+        assert!(
+            matches!(&flying, Unpinned::Skip(w) if w.contains("in flight")),
+            "{flying:?}"
+        );
+        assert!(
+            matches!(&by_name, Unpinned::Unfiled(w)
+                if w.contains("run2972") && w.contains("row 2048") && w.contains("docs/RUNS.md")),
+            "a finished take, run by name: {by_name:?}"
+        );
+        assert!(
+            matches!(&gated, Unpinned::Skip(w) if w.contains("another tree's take")),
+            "{gated:?}"
+        );
+        assert_eq!(
+            filed,
+            Unpinned::Score,
+            "filed here: scored, and its pin asked"
+        );
+    }
+
     #[test]
     fn an_unpinned_take_this_tree_does_not_head_is_another_tree_s_to_pin() {
         let ledger = crate::corpus::Ledger::parse("## run1954 \u{2014} the tenth's row 96\n");
@@ -16991,22 +17083,19 @@ pub(crate) mod tests {
                 continue;
             };
             let pin = &b.scores[k];
-            if pin.is_none() && in_flight(&take) {
-                eprintln!(
-                    "skipping: row {} run{} has no receipt and no pin, a take in flight",
-                    held.row,
-                    b.run_of(k)
-                );
-                continue;
-            }
-            if pin.is_none() && unfiled_here(crate::corpus::Ledger::of_tree(), b.run_of(k)) {
-                eprintln!(
-                    "skipping: row {} run{} has no pin and no section in this tree's docs/RUNS.md, \
-                     another tree's take",
-                    held.row,
-                    b.run_of(k)
-                );
-                continue;
+            if pin.is_none() {
+                let ledger = crate::corpus::Ledger::of_tree();
+                match unpinned_take(ledger, held.row, b.run_of(k), &take, under_a_gate()) {
+                    Unpinned::Score => {}
+                    Unpinned::Skip(why) => {
+                        eprintln!("skipping: {why}");
+                        continue;
+                    }
+                    Unpinned::Unfiled(why) => {
+                        wrong.push(why);
+                        continue;
+                    }
+                }
             }
             // An unpinned take is scored to the original's own close, never
             // past its last checksum set (the sixteenth's, item 5080).

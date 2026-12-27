@@ -15,14 +15,17 @@ builder that merged its base is kept; with the dirt test left out, a dirty
 merged tree is reaped; with `git branch -D`, a branch `-d` refuses is
 deleted.
 """
+import fcntl
 import os
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
-from contextlib import redirect_stdout
+from contextlib import contextmanager, redirect_stderr, redirect_stdout
 from io import StringIO
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'tools'))
@@ -194,6 +197,173 @@ class Lanes(unittest.TestCase):
         self.assertEqual(code, 0, out)
         self.assertTrue((elsewhere / 'release' / 'rondata').is_file())
         self.assertIn('symlink', verdicts(out)['att-1'])
+
+
+class Landed(unittest.TestCase):
+    """`--lanes --landed` (the pass of 2026-12-25, evening): a lane that has
+    pushed its branch and is clean loses its `target/` before its merge; the
+    driver cleared each by hand, about 10 GB a lane."""
+
+    def setUp(self):
+        self.f = Fixture()
+        self.addCleanup(self.f.tmp.cleanup)
+        origin = Path(self.f.tmp.name) / 'origin.git'
+        git(self.f.root, 'init', '-q', '--bare', str(origin))
+        git(self.f.root, 'remote', 'add', 'origin', str(origin))
+        for name in ('att-2', 'att-3', 'att-4', 'att-5'):
+            tree = self.f.tree(name)
+            commit(tree, name, 'its work\n')
+            if name != 'att-3':  # never pushed
+                git(tree, 'push', '-q', 'origin', f'worktree-{name}')
+            self.f.targets[name] = built(tree)
+        commit(self.f.trees['att-4'], 'more', 'past its push\n')
+        (self.f.trees['att-5'] / 'scratch.txt').write_text('uncommitted\n')
+
+    def run_landed(self, *extra):
+        out = StringIO()
+        with redirect_stdout(out):
+            code = disk.main(['--lanes', '--landed', '--repo', str(self.f.root), '--worktrees', str(self.f.wt), *extra])
+        return code, out.getvalue()
+
+    def test_a_pushed_clean_lane_loses_its_target_and_no_other_does(self):
+        before = (self.f.registered(), self.f.branches())
+        code, out = self.run_landed()
+        self.assertEqual(code, 0, out)
+        standing = self.f.standing()
+        self.assertFalse(standing.pop('att-2'))
+        self.assertTrue(all(standing.values()), standing)
+        self.assertTrue((self.f.trees['att-2'] / 'att-2.txt').is_file())
+        self.assertEqual((self.f.registered(), self.f.branches()), before)
+        rows = verdicts(out)
+        self.assertRegex(rows['att-2'], r'^cleaned .*target/ .*pushed')
+        self.assertIn('no branch of that name on origin', rows['att-3'])
+        self.assertIn("is not origin's tip", rows['att-4'])
+        self.assertIn('dirty', rows['att-5'])
+        self.assertRegex(out, r'(?m)^Lanes: 1 cleaned, \d+\.\d\d GiB$')
+
+    def test_a_dry_run_and_a_build_at_work_clean_nothing(self):
+        self.assertRegex(verdicts(self.run_landed('--dry-run')[1])['att-2'], r'^would clean ')
+        self.assertTrue(self.f.targets['att-2'].is_dir())
+        with holding(self.f.targets['att-2'] / 'release'):
+            code, out = self.run_landed()
+        self.assertEqual(code, 0, out)
+        self.assertIn('at work', verdicts(out)['att-2'])
+        self.assertTrue(self.f.targets['att-2'].is_dir())
+
+    def test_landed_goes_with_the_lanes_step_alone(self):
+        for argv in (['--sha', 'HEAD', '--landed'], ['--lanes'], ['--incremental', '--landed']):
+            with self.assertRaises(SystemExit), redirect_stderr(StringIO()):
+                disk.main([*argv, '--repo', str(self.f.root), '--worktrees', str(self.f.wt)])
+
+
+@contextmanager
+def holding(profile):
+    """Cargo's own lock on a profile's directory, as a build holds it."""
+    with (profile / '.cargo-lock').open('a') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        yield
+
+
+class Incremental(unittest.TestCase):
+    """The prune of `incremental` (the same pass): the gate tree's release
+    held 11 GB of old sessions and the integration tree's 10. A crate has a
+    folder `<crate>-<hash>` a configuration and each a session `s-*` a
+    build; nothing removed a folder whose configuration went."""
+
+    def setUp(self):
+        self.f = Fixture()
+        self.addCleanup(self.f.tmp.cleanup)
+        self.gate = self.f.trees['gate']
+
+    def folder(self, tree, profile, name, age, sessions=1):
+        d = tree / 'target' / profile / 'incremental' / name
+        for k in range(sessions):
+            s = d / f's-{name}{k}-0abc-svh'
+            s.mkdir(parents=True)
+            (s / 'dep-graph.bin').write_bytes(b'\0' * 65536)
+            (d / f's-{name}{k}-0abc.lock').touch()
+            when = time.time() - age - 60 * (sessions - k)
+            os.utime(s, (when, when))
+        os.utime(d, (time.time() - age,) * 2)
+        return d
+
+    def prune(self, *extra):
+        out = StringIO()
+        with redirect_stdout(out):
+            code = disk.main(['--incremental', '--repo', str(self.f.root), '--worktrees', str(self.f.wt), *extra])
+        return code, out.getvalue()
+
+    def names(self, tree, profile):
+        return sorted(p.name for p in (tree / 'target' / profile / 'incremental').iterdir())
+
+    def test_each_crate_keeps_its_two_newest_in_every_profile_of_every_tree(self):
+        for tree, profile in ((self.gate, 'release'), (self.gate, 'debug'), (self.f.trees['agent-fresh'], 'release')):
+            for k, h in enumerate(('0a', '0b', '0c', '0d')):
+                self.folder(tree, profile, f'sim-{h}', 1000 * k)
+            self.folder(tree, profile, 'sim_probe-0a', 90000)
+            self.folder(tree, profile, 'sim_probe-0b', 80000)
+        code, out = self.prune()
+        self.assertEqual(code, 0, out)
+        for tree, profile in ((self.gate, 'release'), (self.gate, 'debug'), (self.f.trees['agent-fresh'], 'release')):
+            self.assertEqual(self.names(tree, profile), ['sim-0a', 'sim-0b', 'sim_probe-0a', 'sim_probe-0b'])
+        self.assertTrue((self.gate / 'target/release/rondata').is_file())
+        self.assertRegex(out, r'(?m)^pruned +gate  release/incremental: 2 of 6 folders and 0 sessions, ')
+        self.assertRegex(out, r'(?m)^Incremental: 6 folders and 0 sessions pruned, \d+\.\d\d GiB$')
+
+    def test_what_was_built_since_the_hours_given_is_spared(self):
+        # One gate writes six `rondata` folders in one profile, each a live configuration.
+        for k in range(5):
+            self.folder(self.gate, 'debug', f'rondata-0{k}', 60 * k if k < 4 else 7 * 3600)
+        code, out = self.prune('--older-than', '6')
+        self.assertEqual((code, self.names(self.gate, 'debug')), (0, [f'rondata-0{k}' for k in range(4)]), out)
+        self.assertEqual((self.prune()[0], self.names(self.gate, 'debug')), (0, ['rondata-00', 'rondata-01']))
+
+    def test_a_folder_keeps_its_two_newest_sessions(self):
+        d = self.folder(self.gate, 'release', 'sim-0a', 0, sessions=4)
+        code, out = self.prune()
+        self.assertEqual(code, 0, out)
+        self.assertEqual(sorted(p.name for p in d.iterdir()),
+                         ['s-sim-0a2-0abc-svh', 's-sim-0a2-0abc.lock', 's-sim-0a3-0abc-svh', 's-sim-0a3-0abc.lock'])
+
+    def old(self):
+        for k, h in enumerate(('0a', '0b', '0c')):
+            self.folder(self.gate, 'release', f'sim-{h}', 1000 * k)
+
+    def test_a_build_at_work_in_the_tree_keeps_it_whole(self):
+        self.old()
+        with holding(self.gate / 'target/release'):
+            code, out = self.prune()
+        self.assertEqual((code, len(self.names(self.gate, 'release'))), (0, 3), out)
+        self.assertRegex(out, r'(?m)^kept +gate .*at work')
+        # A `cargo test` whose build is over holds no lock and is still alive in the tree.
+        named = Path(self.f.tmp.name) / 'cargo'
+        # The kernel's name for a process is its file's: a link is the target's, and macOS kills a copied `sleep`.
+        subprocess.run(['cc', '-x', 'c', '-', '-o', str(named)], check=True, text=True,
+                       input='#include <unistd.h>\nint main(void) { sleep(60); return 0; }\n')
+        cargo = subprocess.Popen([str(named)], cwd=self.gate)
+        self.addCleanup(cargo.wait)
+        self.addCleanup(cargo.kill)
+        time.sleep(0.3)
+        code, out = self.prune()
+        self.assertEqual((code, len(self.names(self.gate, 'release'))), (0, 3), out)
+        self.assertIn('a cargo or rustc is at work in it', out)
+
+    def test_an_unreadable_process_list_is_a_build_at_work(self):
+        self.old()
+        with mock.patch.object(disk, 'LSOF', '/nowhere/lsof'):
+            code, out = self.prune()
+        self.assertEqual((code, len(self.names(self.gate, 'release'))), (0, 3), out)
+
+    def test_a_dry_run_and_a_symlink_remove_nothing(self):
+        self.old()
+        code, out = self.prune('--dry-run')
+        self.assertEqual((code, len(self.names(self.gate, 'release'))), (0, 3), out)
+        self.assertRegex(out, r'(?m)^would prune +gate ')
+        held, elsewhere = self.gate / 'target/release/incremental', Path(self.f.tmp.name) / 'elsewhere'
+        held.rename(elsewhere)
+        held.symlink_to(elsewhere)
+        self.assertEqual(self.prune()[0], 0)
+        self.assertEqual(len(list(elsewhere.iterdir())), 3)
 
 
 class Builders(unittest.TestCase):
@@ -520,6 +690,7 @@ class GateRun(unittest.TestCase):
         self.assertGreater(log.index('reaped '), log.index('Gate steps: '))
         self.assertIn('gc-oracle fake: 2 cache(s)', log)
         self.assertGreater(log.index('gc-oracle fake'), log.index('reaped '))
+        self.assertRegex(log, r'(?m)^Incremental: 0 folders and 0 sessions pruned, ')
         self.assertFalse(self.f.trees['agent-merged'].exists())
         self.assertNotIn('worktree-agent-merged', self.f.branches())
         self.assertTrue(self.f.targets['agent-fresh'].exists())
