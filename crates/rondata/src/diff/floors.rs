@@ -585,10 +585,12 @@ pub const MAPGEN: Mapgen = Mapgen {
 // compares the value, a city asked of itself too, and not only free or taken (`docs/RECGAME.md` §262).
 // Item 5653: `sweep-lines` 17,797 -> 17,799 (+2), a named rise: the port's function named beside the mark
 // each of `action_attack`'s two sweeps writes (`docs/GROUPS.md` §10.1).
+// Item 5673: `sweep-lines` 17,799 -> 17,801 (+2), a named rise: the port's function named beside the
+// strafe each of the same two sweeps writes, `UNREAD`'s two rows (`docs/RECGAME.md` §271).
 pub const STRUCTURE: [(&str, u64); 6] = [
     ("flat", 12),
     ("test-tails", 0),
-    ("sweep-lines", 17_799),
+    ("sweep-lines", 17_801),
     ("names", 15),
     ("fields", 22),
     ("largest", 3_757),

@@ -21247,12 +21247,72 @@ group and 53 nodes. Unit test: `a_dutch_merchant_that_finds_a_building_walks_to_
   `think_attack` entered past it does the same as deployed (run).
 - `think_attack`'s refusal at the head for a stance past 4, and the game-semaphore radius, which ours does not read here (§285 of `docs/AI.md`).
 
-## 271. Reserved for the next item on the parity track
+## 271. An attack points a strafing plane at its target, and spares a Spy (item 5673)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**How it was established**: the original run (cells below, two packets each), the listing's `Group::action_attack@00712490`
+read beside it, and run2992's own records. **The confidence**: the plane's arm is backed by a diff on row 2055 (states 15,291 on);
+the Spy's clause by the cells alone, since no captured game sends an `ignore` 1 with a Spy in the group that a dump prints.
+
+### 271.1 The plane's arm
+
+A member that is a plane (`is_plane`, vslot `+0xc0`) never takes an `ATTACK`. When it has fuel (`mana` less `mana_burn`, floored at
+0, is not 0) and its order is a `STRAFE`, `:346`-`:368` write that order's `+0x8` `ox`, `+0xc` `whom`, `+0x10` the target's `uid`
+and `+0x3c` `returning` 0. Nothing else is written: `xx`, `yy`, `mandatory` and the action bit stand, and `queued` 0, 1 and 2 write
+alike. A patrol alone, a dry plane and a plane in its base take nothing.
+
+`Unit::do_strafe@005eab00` then flies at the new target, and a strafe that is not `mandatory`, over an air patrol, on a target that
+does not fly, is killed when the target stands past `AIRCRAFT_RESPOND_RANGE` × 0x100 from the patrol's last point (`docs/ORDERS.md`
+§34.3; built before this item). So an `attack` sent at a far building ends the strafe, and the patrol's own search begins another.
+
+| the cell (`pass-1240/runner-5/cells.py`; run1437's 1/57, run1420's 1/113) | the original | ours |
+|---|---|---|
+| a strafe inside the leash, the attack's building outside it, `queued` 2 | `ox` 1 → 2000; orders 2 → 1 | the same |
+| `queued` 1 and 0 | alike | the same |
+| no attack | the strafe stands | the same |
+| `mandatory` 1 | pointed, and stands | the same |
+| dry; in its base; a patrol alone | no write | the same |
+| a strafe home (`returning` 1) | pointed, `returning` 0, `xx`, `yy` −1 | the same |
+
+Ours answered 0 for the fuel and wrote nothing (`SimAttack::u_mana_left`, `strafe_retarget`, `crates/sim/src/groups/attack_view.rs`).
+The tests are `an_attack_points_a_strafing_plane_and_the_leash_drops_it` and `an_attack_points_no_dry_landed_or_patrolling_plane`.
+
+### 271.2 The Spy's clause
+
+Under `ignore & 1` a member whose vslot `+0xb8` answers yes to the Spy (`0x3a`) is passed over (`:318`-`:329`): it takes no order
+and keeps the ones it has. Run (`~/Library/Caches/attrition/item-5673/spy_cells.py`, run1437 and run1420, 32 cells each): two
+Citizens, neither, one or both with the type record poked to `0x3a`, at a building and at a land unit, under `ignore` 0, 1, 2 and 4.
+
+| the group, under `ignore` 1 | `add_attack_order` on |
+|---|---|
+| two Citizens | both |
+| the second a Spy; the first a Spy | the Citizen alone |
+| both Spies | nobody |
+
+Under `ignore` 0, 2 and 4 every member takes the attack, a Spy too. Ours answered false for every member (`SimAttack::u_is_spy`);
+the test is `an_attack_that_ignores_spies_leaves_a_spy_its_craft`.
+
+### 271.3 The score
+
+**Row 2055's first parting 15,291 → 22,688**, on `units` and `groups` together, by the plane's arm alone; the Spy's clause moves
+nothing on it. The value diff, slot 0's plane `0/67` (type 291, a strafe on `4/33` over an air patrol) sent at `4/2023`:
+
+| state 15,291 | the original | ours, as found | ours now |
+|---|---|---|---|
+| its orders | 1, the patrol | 2, the strafe on `4/33` over it | 1, the patrol |
+| `path[0]` | (49152, 18624), `4/2023`'s point | (56564, 24780), `4/33`'s | (49152, 18624) |
+
+Every line of run2992's ranges agrees on 15,289 to 15,541 (`row_2055_s_strafe_is_leashed_on_run2992_s_ranges`), where 77,921 ranges
+differed.
+
+**The parting on 22,688 is §270's rule** (item 5672): `who` 1's merchant `1/100` (type 62) held an `ATTACK` with no path in ours and an
+`ATTACK_TO` on a path of 70 in the original (run2994, `row_2055_s_merchant_walks_to_its_city_on_run2994_s_ranges`). **With both rules
+row 2055 is whole**, 24,001 states on every line.
+
+### 271.4 What is not established
+
+- **An enemy plane as the attack's target**: no packet had one up. A plane of the same side is written alike, and the arm reads
+  nothing of the target's side or kind.
+- **A type that is a Spy by its lineage and not by its index**: the cells poke the record of `0x3a` itself.
 
 ## 272. Reserved for the next item on the parity track
 
