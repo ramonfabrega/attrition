@@ -344,9 +344,10 @@ pub struct BuildingScene {
     pub field: Option<FieldScene>,
     /// What a right press on it asks of a gather building (item 4179,
     /// `docs/CLIENT_INPUT.md` §6): for a gather type (`build_flags & 0x40`,
-    /// `BuildTypeData::is_gather_type`), the gatherers its chain holds
-    /// (`BuildData::gather_down`) and its slot count (`gather_max`, `None`
-    /// uncapped); `None` for every other building.
+    /// `BuildTypeData::is_gather_type`), its gatherers at work
+    /// (`BuildData::num_gatherers(0, 0)`, item 5677, §159) and its slot
+    /// count (`gather_max`, `None` uncapped); `None` for every other
+    /// building.
     pub gather: Option<(i32, Option<i32>)>,
     /// `BuildData::is_seen@0062e1a0` of the viewer, as
     /// [`Sim::build_is_seen`] ports it; `true` when there is no viewer
@@ -733,9 +734,19 @@ impl Sim {
     /// Mine, the nearest whatever its room
     /// ([`Sim::nearest_friendly_building`] at `0x600`: the reach is the
     /// ring's cells), or the Oil Well, else the Oil Platform, whose
-    /// footprint covers the tile (`find_building_at@0065ab40`). The
-    /// Platform is read, not run. Reads only.
-    pub fn gatherers_camp(&self, who: Player, at: Pos, on: Underfoot) -> Option<(ObjId, bool)> {
+    /// footprint covers the tile (`find_building_at@0065ab40`). Room is
+    /// `num_gatherers(0, 0)` below its most ([`Sim::gather_room`]): those at
+    /// work there, not the chain's length (item 5677, §159). Under the
+    /// pointer (`preview`) a Platform is found a tile from its anchor and no
+    /// farther, by another search of the original's (run, §159.1). Reads
+    /// only.
+    pub fn gatherers_camp(
+        &self,
+        who: Player,
+        at: Pos,
+        on: Underfoot,
+        preview: bool,
+    ) -> Option<(ObjId, bool)> {
         use crate::cities::build::Ident;
         let near =
             |ident| self.nearest_friendly_building(who, at, ident, crate::cities::rally::REACH);
@@ -751,13 +762,15 @@ impl Sim {
         let b = match on {
             Underfoot::Tree => near(Ident::Woodcutter),
             Underfoot::Mountain => near(Ident::Mine),
-            Underfoot::Oil => over(Ident::OilWell).or_else(|| over(Ident::OilPlatform)),
+            Underfoot::Oil => over(Ident::OilWell).or_else(|| {
+                over(Ident::OilPlatform).filter(|&b| {
+                    let (t, anchor) = (at.tile(), self.buildings[b].pos.tile());
+                    !preview || (t.x - anchor.x).abs().max((t.y - anchor.y).abs()) <= 1
+                })
+            }),
         }?;
-        let bd = &self.buildings[b];
-        let room = bd
-            .gather_max
-            .is_none_or(|most| (self.gather_chain(b).len() as i32) < most);
-        Some((ObjId { who, o: bd.index }, room))
+        let o = self.buildings[b].index;
+        Some((ObjId { who, o }, self.gather_room(b)))
     }
 
     /// **Whether `id` is a finished Airbase or Missile Silo with room**, as
@@ -919,7 +932,7 @@ impl Sim {
                         self.tables.build_types[t].flags & crate::cities::build::flags::GATHERER
                             != 0
                     })
-                    .map(|_| (self.gather_chain(i).len() as i32, b.gather_max)),
+                    .map(|_| (self.num_gatherers(i, false, false), b.gather_max)),
                 seen: viewer.is_none_or(|p| self.build_is_seen(i, p)),
                 site: self.is_force_construction(i, viewer),
                 trains: b.ty.is_some_and(|t| {

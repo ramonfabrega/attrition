@@ -40,6 +40,8 @@
 //! **Ours, not the original's**: Game Stats opens no window here and is
 //! drawn disabled. Quit's frontend is ours' page. View Playback plays the
 //! game just played from frame 0 ([`Act::Playback`], item 5524, §142).
+pub mod reason;
+
 use crate::hud::{self, Rect};
 use crate::overlay::{self, Painter};
 
@@ -155,6 +157,9 @@ pub struct EndWin {
     /// Which buttons are enabled, so the focus can rest on them, in
     /// [`Button::ALL`]'s order.
     focusable: [bool; 4],
+    /// Why the game ended, `exec`'s six fields as the window opened (item
+    /// 5679, §161).
+    pub reason: Option<reason::Reason>,
 }
 
 impl EndWin {
@@ -302,8 +307,9 @@ pub fn hit(size: (i32, i32), x: i32, y: i32) -> Option<Button> {
 }
 
 /// Draw the window: its title (`title_victory`, `title_defeat`,
-/// `title_arma` by `exec`'s mode), the game's time, and the four buttons,
-/// enabled as the profile's `prefs` have them.
+/// `title_arma` by `exec`'s mode), `why` the game ended in its face
+/// ([`reason`]), the game's time, and the four buttons, enabled as the
+/// profile's `prefs` have them.
 pub fn paint(
     p: &mut Painter,
     sim: &sim::Sim,
@@ -311,6 +317,7 @@ pub fn paint(
     size: (i32, i32),
     hover: Option<(i32, i32)>,
     prefs: u32,
+    why: Option<(&crate::selection::PlateFace, &str)>,
 ) {
     let (headline, accent) =
         crate::playfeel::endgame_headline(sim, player).unwrap_or(("GAME OVER", overlay::INK));
@@ -322,6 +329,9 @@ pub fn paint(
     p.rect(f.x, f.y + f.h - s, f.w, s, accent);
     // `title_*` at (0, 4), 170 wide; `time` at (134, 103).
     p.text(f.x + 8, f.y + 4 + s, headline, s, accent);
+    if let Some((face, line)) = why {
+        reason::paint(p, (f.x, f.y), face, line);
+    }
     let time = hud::clock(sim.frame);
     p.text(f.x + 134, f.y + 103, &time, s, overlay::INK);
     for (b, r) in buttons(size) {

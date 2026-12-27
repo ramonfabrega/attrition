@@ -663,6 +663,8 @@ struct App {
     diplomacy: diplomacy::Diplomacy,
     /// The end window over a game (item 5416, `docs/CLIENT_INPUT.md` §81).
     end: endwin::EndWin,
+    /// The sentences its line is one of (item 5679, §161), the install's.
+    end_words: Vec<String>,
     /// Every order the diplomacy screen issued, in order: what the
     /// headless driver reads to say a click minted it (item 5333).
     #[cfg(test)]
