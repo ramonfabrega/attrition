@@ -15685,7 +15685,7 @@ one found and `COUNT_ATTACK` not 0 (:3284 to :3323) answers by the relation. Not
   control, a unit named both ways, is equal.
 - **Reader E's "an ally's Airbase with room is `MOVE_TO`" is not the reading**: `:3012` clears the room for any slot but the group's own, and
   the press goes on to the ally's arm, `0xa`. ~~No ally's Airbase stands on the packet, so this half is read.~~ Run since, on 0/2001 given
-  the Airbase's type: `0xa` (`pass-1240/reader-d/allybase.tsv`), and its cursor `0x2b` (§151.3).
+  the Airbase's type: `0xa` (`pass-1240/reader-d/allybase.tsv`), and its cursor `0x2b` (§160).
 
 - **The queue** is the dispatch's (§33.1): 2 plain, with ctrl and with alt, 1 with shift, 0 with shift and alt. **Ctrl is no
   attack-move for buildings**; the gather point beside it takes `add_to_end` 1 with ctrl or shift, as before.
@@ -15705,7 +15705,7 @@ trains, or a Senate, Terracotta Army or Kremlin; never a University, nor a silo.
 a building. 68 are the attack arm's, 20 the gather point's own count: a Tower's 8, a Senate's, a University's and a silo's 4 each.
 
 **The Airbase's arm** (item 5662) is `Input::fly`, asked first: `Sim::airbases_held`, `Sim::planes_reach`, `View::ally_under` and
-`Sim::hangar_has_room`. **174 of 350 cells wrong as found, 0 now**, the 174 all an Airbase's with a plane inside; and six targets of
+`Sim::hangar_room`. **174 of 350 cells wrong as found, 0 now**, the 174 all an Airbase's with a plane inside; and six targets of
 one's own, order and cursor (`an_airbase_s_right_click_on_one_s_own_flies_there`).
 
 ### 148.3 The order does nothing yet
@@ -15717,9 +15717,9 @@ the target, `+0x81` its slot); `rondata::input::group_attack` lists units alone,
 ### 148.4 What is not established
 
 - ~~**The cursor over an enemy with such a selection.**~~ Run whole and built: §151 (item 5659).
-- ~~An Airbase's right press.~~ Built, §148.1 (item 5662). **Not run**: an ally's Airbase, a Carrier of one's own under the pointer
-  (ours sends `0xa`), a unit and a building under one pixel, and **a silo with a missile inside**, whose press is read as a `flight`
-  too (`COUNT_GARRISON_WITH_TYPE 0x208`, :3034; ours gives none). The red ping and its line are not shown.
+- ~~An Airbase's right press.~~ Built, §148.1 (item 5662). **Not run**: a Carrier of one's own under the pointer
+  (ours sends `0xa`), and a unit and a building under one pixel. ~~An ally's Airbase, and a silo with a missile inside.~~ Both run,
+  the silo's press built: §160 (item 5678). The red ping and its line are not shown.
 - **An unfinished building**: `COUNT_GATHER_POINT` asks `is_active` first and `COUNT_ATTACK` does not. Read, not run.
 - The Terracotta Army and the Kremlin: read in the count, on no packet run.
 - `tell_no_war`'s line and the ping are not shown, as for units (§128.5).
@@ -15819,7 +15819,7 @@ before.
 | a city, a Tower, a Fort, any of them beside a building that does not attack | `0xe` | `0x1b` | `0x1b` | −1 | −1 |
 | an Airbase with planes aboard, a Tower beside it or not | **`0xa`** | **`0x1b`** | `0x1b` | **`0x1e`** | −1 |
 | **an Airbase with nobody inside, a Tower beside it or not** | −1 | −1 | −1 | −1 | −1 |
-| a Missile Silo, a Tower beside it or not | −1 | −1 | −1 | −1 | −1 |
+| a Missile Silo **with nobody inside** (a missile inside: §160), a Tower beside it or not | −1 | −1 | −1 | −1 | −1 |
 | a Barracks, a Farm, a University, a Senate | −1 | −1 | −1 | −1 | −1 |
 | **another slot's city or unit** | −1 | −1 | | | −1 |
 
@@ -15848,13 +15848,9 @@ on a building, near and far.
 
 ### 151.3 What is not established
 
-- **An Airbase beside a silo**: `0x3d` at war, `0x3e` at peace and `0x1e` on an ally's with planes aboard (run), −1 empty. Ours
-  shows −1. A silo's own cursors with a missile inside and a carrier's (`0x2a`, `0x3f`) were not run.
+- ~~An Airbase beside a silo, and a silo's own cursors with a missile inside.~~ Run and built: §160 (item 5678).
 - ~~A building of one's own under an Airbase with planes aboard.~~ Run and built at item 5662 (§148.1): `0x1e`, and `0xb` over another
-  Airbase or a silo with room. ~~`0x1e` over a full one~~: **one's own full Airbase, and an ally's Airbase, show `0x2b`** (run, the
-  pass of 2026-12-25, evening, reader D's D1: `~/Library/Caches/attrition/pass-1240/reader-d/{full,allybasecursor}.tsv`; listing
-  `0x7c6ae1` to `0x7c6b36`, the preview alone). Read and not run: a silo that holds its missile, an ally's silo. Ours shows `0x1e`,
-  the full one's cell an ignored test (`an_airbase_s_cursor_over_one_s_own_full_airbase_is_its_own`).
+  Airbase or a silo with room. ~~`0x1e` over a full one~~: `0x2b`, and over an ally's (§160). No table held the `0x1e`.
 - **An unfinished Tower**, and a plane inside that has no tank left: not run.
 - The rule for "planes aboard" was run as the Airbase's chain empty or not (`inside_down`, `+0x28`). Every Airbase of the packet
   holds planes alone, so what else inside would count is not known.
@@ -15983,7 +15979,10 @@ seat. Red first in `driven::endwin`, 10 of 14 rows. Ours has no resign question,
 
 **Nowhere** (§129.1, run: `TurnControl::do_frame@00957dd0` returns ahead of the step on `semaphore[0] & 0x40`). The package
 waits on a frame the decided game never steps, no turn takes it, and `CommandManager::process_turn@0093ef10` alone writes one
-to the file. Ours holds it the same way: the frame does not move after the end (the test asserts it).
+to the file. Ours holds it the same way: the frame does not move after the end (the test asserts it). ~~Nor at the close~~: ours'
+settle stepped any pending order, so a close or View Playback took the `declare` on one frame more and wrote it. Since item 5681
+`App::settle_recording` steps no decided game: the file closes on the game's last frame without the order, and in a game still
+going the pending order is stepped and written (`closing_the_window_steps_no_decided_game`, each file read back).
 
 ### 154.4 What is not established
 
@@ -15991,6 +15990,17 @@ to the file. Ours holds it the same way: the frame does not move after the end (
 - A network game's end, where a turn may still be exchanged: ours has none.
 - `S_YOU_DECLARE_WAR` at the yes and the release: ours plays no sound there (parked 5667a).
 - The overview still lists only undefeated leaders (`Diplomacy::others`); what `IFaceDiplo` does with a beaten one is not read here.
+
+### 154.5 A craft's hover card (item 5681)
+
+Ours', beside the item above. A craft's `TypeIndex` (`0x275` to `0x2ab`) is in none of the unit, building and technology tables, so
+its card read `TYPE 636`. `Names::crafts` is `craftrules.xml`'s `NAME` by row, read off the install, and the card, the plain row's
+label and the cast's progress line take it. Held on every unit type a craft is cast from, a city and a Market
+(`every_craft_s_card_has_its_name`): 11 crafts on 19 cards, the General's four, the Spy's three. **A city lays no craft's cell in
+ours.** A Market's sale read `TYPE 0` by the same fallback, its type a good's, and reads the verb and the good.
+
+- **Not established**: the title's place and wording in the original's window. A craft's card has no help here, where
+  `Scene::set_help_type@008be140` builds `SPELLS/` and the row's `GRAPH` (read; parked 5681a).
 
 ## 155. A Citizen's right press on a forest, a mountain or oil (item 5668)
 
@@ -16276,12 +16286,57 @@ gatherers hold a gather order each, where item 5668's stage linked them alone an
 - `Console::on_mouse_move@007cef20` shows −1 on every move with `prefs & 0x400` set and no alt held (§42, read); ours does not ask.
 - The red "is FULL" line and its sound are still not drawn (parked 5625a).
 
-## 160. Reserved for the next item on the client track
+## 160. A full Airbase's cursor, and a loaded silo's press and pointer (item 5678)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+*Item 5678, 2026-12-27; `Console::execute_at_cursor@007c6630` :2905 to :3284. Run on run1164's packet at 4,528 by
+`tools/recomp/right_press.py`, slot 1 seated, over a unit and a city of slot 0's. **No packet holds a loaded silo, so the silo is
+posed**: `--hold 2020:45:TYPE` puts a unit inside it as a missile, `--put 2020:9000,30000` stands it near the target, and `--answer
+0x70b6b0:0` answers `is_in_air_range` no. Tables: `~/ron-data/right-press/run1164-seat1-silo-{press,cursor}-{v2,nuke}-{near,far,peace,ally}.tsv`.*
+
+### 160.1 The rule
+
+**A silo or an Airbase with anybody inside, over what is no ally's**, a Tower beside it or not:
+
+| selected | at war, reached | at war, not reached | at peace | an ally's |
+|---|---|---|---|---|
+| the press, any of them | `flight(o, who, keys, 0xa)` | no order | no order, `tell_no_war` | as below |
+| the cursor, a silo among them, **a Nuclear Missile inside** | **`0x2a`** | **`0x3f`** | **`0x3f`** | |
+| the cursor, a silo among them, none inside | **`0x3d`** | **`0x3e`** | **`0x3e`** | |
+| the cursor, no silo (§151) | `0xa` | `0x1b` | `0x1b` | |
+| **the silo alone, or with a Tower** | | | | −1; no order, or the Tower's gather point |
+| **an Airbase among them, whichever of the two is loaded** | | | | `0x1e`; `flight(…, 0xa)` |
+
+- **The missile picks the pair and the reach picks within it**: `0x3e` is not "out of reach" and `0x3f` "at peace", as the queue had
+  it. A V2 shows `0x3e` in both, a Nuclear Missile `0x3f` in both. The count is `COUNT_TYPE_INSIDE 0x13b`, by the type's line.
+- **An empty silo beside a loaded Airbase shows the silo's cursors** (`0x3d`, `0x3e`; item 5659's run), and an empty Airbase beside a
+  loaded silo lends the silo its ally's arm.
+- **Reached** is any plane or missile inside any of them (`is_in_air_range`, §151.1).
+
+**Under a loaded Airbase, over an Airbase or a silo that is not selected**: `0xb` on one's own with room, else **`0x2b`**: one's own
+with none (`num_aircraft_here(0) >= num_aircraft_limit`), and an ally's whatever its room (`0x7c6ae1` to `0x7c6b36`). It is the
+preview's alone; the press is `flight` with `0xa` (§148.1). Run on an Airbase, the count answered ten, and on slot 0's building given
+the type (`~/Library/Caches/attrition/pass-1240/reader-d/{full,allybase,allybasecursor}.tsv`).
+
+### 160.2 What was built
+
+`cursor::buildings` (`LAUNCH`, `NO_LAUNCH`, `FLIGHT_FULL`), and `Input::fly` entered for a loaded silo over what is no ally's.
+`Sim::hangar_room` (which was `hangar_has_room`) and `Sim::nuke_inside` read and write nothing. The order plays: a silo's missile takes
+the `flight` as an attack on the target's point (`driven::effects::a_flight_minted_strikes`).
+
+**The count**: `driven::press::silo`, 112 cells, seven selections, two missiles, four states, on a unit and on a building, press and
+cursor both: red first, **104 wrong as found**, 0 now. And the full Airbase's cell and an ally's
+(`an_airbase_s_cursor_over_one_s_own_full_airbase_is_its_own`), the first red first at 30 for 43.
+
+### 160.3 What is not established
+
+- **A silo under the pointer in the `0x2b` arm**, one's own with its missile or an ally's: read, not run. Ours shows `0x2b`.
+- **`FILTER_CAN_CARRY` is searched first** (:2960), so an Airbase under the pointer is found ahead of a unit beside it. Ours looks for a
+  unit first (`View::ally_under`). Read, not run.
+- **An empty Airbase beside another building with somebody inside** (a garrisoned Tower): `COUNT_WHO_INSIDE` counts any member's, so
+  the ally's arm would answer `0x1e`. Read, not run; ours −1.
+- The red ping past the reach, its line, and `tell_no_war`'s are not shown, as in §148.1.
+- `Group::action_flight`'s `can_nuke`, which ours does not ask, is `get_units(0x13b) != 0`: true of any slot that holds the missile
+  sent, so it refuses nothing here (read).
 
 ## 161. Why the game ended: the end window's line (item 5679, `docs/CLIENT_FIDELITY.md` F43)
 
@@ -16335,6 +16390,20 @@ poked on their leaders), and the walks' order by the listing.
   photograph of the window has been set beside them. The headline above the line is still ours', in the overlay's font.
 
 ## 162. Reserved for the next item on the client track
+
+A stub the pass lands so two client items' sections never touch adjacent
+lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
+own words and edits nothing here; the item's worker renames the heading
+and writes the section in the stub's place.
+
+## 163. Reserved for the next item on the client track
+
+A stub the pass lands so two client items' sections never touch adjacent
+lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
+own words and edits nothing here; the item's worker renames the heading
+and writes the section in the stub's place.
+
+## 164. Reserved for the next item on the client track
 
 A stub the pass lands so two client items' sections never touch adjacent
 lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
