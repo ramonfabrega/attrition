@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """right_press.py — the order the original's right press and picks give on what the seat has not seen, on a packet.
 
-    uv run tools/recomp/right_press.py <install> <frame-snapshot.bin> <out.tsv> --who N --case NAME:B:ID[,ID...] [--case ...] [--modes 0,1,3] [--keep K] [--hide] [--keys a] [--diplo MINE,THEIRS] [--whole] [--quiet] [--cursor] [--empty O] [--answer VA:N] [--only O,...] [--own] [--of W] [--name W/O[:carry]]
+    uv run tools/recomp/right_press.py <install> <frame-snapshot.bin> <out.tsv> --who N --case NAME:B:ID[,ID...] [--case ...] [--modes 0,1,3] [--keep K] [--hide] [--keys a] [--diplo MINE,THEIRS] [--whole] [--quiet] [--cursor] [--empty O] [--answer VA:N] [--only O,...] [--own] [--of W] [--name W/O[:carry]] [--hold B:U:TYPE] [--put O:X,Y]
 
 Item 5578's oracle (`docs/CLIENT_INPUT.md` §132). `Console::right_click@007c4e70`
 runs `Console::execute_at_cursor@007c6630(0, 0)`; `Options::picked_spot@00721c40`
@@ -43,7 +43,9 @@ looks at the seat's own objects instead. `--of W` makes the cases slot W's objec
 selected by the seat. `--name W/O` (item 5662, §148.1) answers
 `Console::find_target` itself, for an object no pixel names: `O` of slot `W` to a search
 over all or over the allies, nothing to one over the slots that are no ally, and to
-`FILTER_CAN_CARRY` only with `:carry`, which says it has the room. Rows:
+`FILTER_CAN_CARRY` only with `:carry`, which says it has the room. `--hold B:U:TYPE` (item 5678,
+§160) poses the seat's building `B` holding its unit `U` alone, given type `TYPE`: `inside_down` and its slot, the
+unit's own chain ended and its type word; `--put O:X,Y` stands the seat's object `O` at a point. Rows:
 
     frame  who  case  mode  target  type  seen  pixel  sight  found  size  data  stop
 
@@ -63,14 +65,16 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from box_walk import PREFS, Rig  # noqa: E402
 from panels import GROUP_SIZE  # noqa: E402
-from right_drag import (FLAGS_AT, INIT_THREAD_NOTIFY, PLAYER_SIZE, PLAYERS_AT, RET, RETURNED, SELECT_X, SOUND_PLAY,  # noqa: E402
+from right_drag import (FLAGS_AT, MASK, INIT_THREAD_NOTIFY, PLAYER_SIZE, PLAYERS_AT, RET, RETURNED, SELECT_X, SOUND_PLAY,  # noqa: E402
                         SOUND_STUB, Seat, objects_of, pixel, signed)
 
 from recall_keys import LEADER_SIZE, LEADERS, symbol  # noqa: E402
 
+TYPES = "?types@@3VTypes@@A"
+
 EXECUTE_AT_CURSOR, FIND_TARGET, TELL_NO_WAR = 0x7C6630, 0x7CBA20, 0x7CB6E0
 CURSORS_SET = 0x7D06E0
-DIPLOS, DAMAGE, INSIDE_DOWN = 0x74, 0x24, 0x28
+DIPLOS, DAMAGE, INSIDE_DOWN, INSIDE_WHO, TYPE_AT, AT_X = 0x74, 0x24, 0x28, 0x3E, 0x18, 0x10
 SEARCH_ALL, SEARCH_ALLIED, UNITS_AND_BUILDINGS = 0, 4, 3
 DRAG_X2, DRAG_FORM = 0x310, 0x2E0
 LIFTS = range(0, 121, 6)
@@ -125,6 +129,13 @@ def main(argv):
     for o in map(int, opts("--empty")):
         hide += [(a + INSIDE_DOWN, struct.pack("<h", -1)) for n, _, a, _, _ in objects_of(s.mem, s.g["objects"], who)
                  if n == o]
+    mine_at = {o: a for o, _, a, _, _ in objects_of(s.mem, s.g["objects"], who)}
+    for b, u, t in (map(lambda n: int(n, 0), a.split(":")) for a in opts("--hold")):
+        kind = s.mem.u32(s.mem.u32(symbol(install, TYPES) + 0x14) + 4 * t)
+        hide += [(mine_at[b] + INSIDE_DOWN, struct.pack("<h", u)), (mine_at[b] + INSIDE_WHO, bytes([who])),
+                 (mine_at[u] + INSIDE_DOWN, struct.pack("<h", -1)), (mine_at[u] + TYPE_AT, struct.pack("<I", kind))]
+    for o, x, y in (map(int, a.replace(":", ",").split(",")) for a in opts("--put")):
+        hide.append((mine_at[o] + AT_X, struct.pack("<II", (x & 0xFFFFFFFF) ^ MASK, (y & 0xFFFFFFFF) ^ MASK)))
     answered = []
     preview, shown = "--cursor" in argv, []
     if preview:

@@ -6179,9 +6179,10 @@ impl Input {
         id.who == self.player && !self.selection.contains(&id) && sim.hangar_room(id) == Some(true)
     }
 
-    /// **The right press of a selection with an Airbase that holds planes**
+    /// **The right press of a selection with an Airbase or a Missile Silo
+    /// that holds anybody**
     /// (`Console::execute_at_cursor@007c6630` :2935 to :3284; item 5662,
-    /// `docs/CLIENT_INPUT.md` §148.1), `held` its Airbases with anybody
+    /// `docs/CLIENT_INPUT.md` §148.1 and §160), `held` those with anybody
     /// inside. The three keys go out as the order's own words.
     ///
     /// - An object of a slot that is no ally: `flight` with `ATTACK` at war
@@ -8300,15 +8301,20 @@ impl Input {
                     // show. An Airbase or a Missile Silo in the selection
                     // sends the press down the air's arms first, where the
                     // search is made again over the allies alone (:3214).
+                    // With anybody inside either, one that is no ally ends
+                    // the press there; an ally's object, one's own and the
+                    // ground are an Airbase's alone (item 5678, §160).
                     let holds = |ty| holds_type(view.scene, &self.selection, ty);
                     let airbase = holds(sim::ids::ty::AIRBASE as i32);
-                    if airbase && let Some(sim) = view.sim {
+                    let air = airbase || holds(MISSILE_SILO);
+                    if air && let Some(sim) = view.sim {
                         let held = sim.airbases_held(&self.selection);
-                        if !held.is_empty() {
+                        if !held.is_empty()
+                            && (airbase || view.no_ally(self.eyes(), x, y).is_some())
+                        {
                             return self.fly(frame, view, sim, &held, (x, y));
                         }
                     }
-                    let air = airbase || holds(MISSILE_SILO);
                     if !air
                         && view.building_attacks(&self.selection)
                         && let Some((id, war)) = view.no_ally(self.eyes(), x, y)

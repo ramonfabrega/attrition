@@ -48,6 +48,11 @@ pub const FLIGHT_ALLY: i32 = 0x1e;
 /// own and full, or an ally's.
 pub const FLIGHT_FULL: i32 = 0x2b;
 
+/// An enemy a loaded silo's missile reaches, `(a Nuclear Missile inside, none)`.
+pub const LAUNCH: (i32, i32) = (0x2a, 0x3d);
+/// An enemy nothing inside reaches, or one at peace, under the same.
+pub const NO_LAUNCH: (i32, i32) = (0x3f, 0x3e);
+
 /// The cursor number the preview passes for the pointer at `(px, py)`,
 /// with `input`'s selection and keys.
 ///
@@ -100,13 +105,15 @@ fn may_attack(input: &Input, view: &View, target: sim::observe::ObjId) -> i32 {
 }
 
 /// **The cursor of a building selection** (item 5659,
-/// `docs/CLIENT_INPUT.md` §151), run on the original: no key changes it,
-/// and nothing asks whether the target is seen past the search.
+/// `docs/CLIENT_INPUT.md` §151 and §160), run on the original: no key
+/// changes it, and nothing asks whether the target is seen past the search.
 ///
-/// - A Missile Silo among them: −1, a Tower beside it or not. Beside an
-///   Airbase with planes aboard it is a cursor of its own (`0x3d`, `0x3e`),
-///   which ours does not show.
-/// - An Airbase: −1 with nobody inside, a Tower beside it or not; else
+/// - An Airbase or a Missile Silo: −1 with nobody inside any of them, a Tower
+///   beside it or not.
+/// - A silo among them, anybody inside: [`LAUNCH`] on an enemy reached,
+///   [`NO_LAUNCH`] on one that is not and on one at peace, by whether a
+///   Nuclear Missile is inside; on the rest an Airbase's, or −1 without one.
+/// - An Airbase without a silo:
 ///   [`FLIGHT`] on an enemy a plane inside reaches, [`NO_ATTACK`] on one
 ///   none does and on one at peace, [`FLIGHT_ALLY`] on an ally's object and
 ///   on one's own, but on another Airbase or a silo [`FLIGHT_HOME`] with
@@ -119,17 +126,24 @@ fn buildings(input: &Input, view: &View, px: i32, py: i32) -> i32 {
     };
     let (selection, eyes) = (&input.selection, input.eyes());
     let holds = |ty| crate::input::holds_type(view.scene, selection, ty);
-    if holds(crate::input::MISSILE_SILO) {
-        return MAIN;
-    }
-    if holds(sim::ids::ty::AIRBASE as i32) {
+    let silo = holds(crate::input::MISSILE_SILO);
+    let airbase = holds(sim::ids::ty::AIRBASE as i32);
+    if airbase || silo {
         let held = sim.airbases_held(selection);
         if held.is_empty() {
             return MAIN;
         }
         return match view.no_ally(eyes, px, py) {
-            Some((id, true)) if sim.planes_reach(&held, id) => FLIGHT,
-            Some(_) => NO_ATTACK,
+            Some((id, war)) => {
+                let (nuke, other) = match (war && sim.planes_reach(&held, id), silo) {
+                    (true, true) => LAUNCH,
+                    (false, true) => NO_LAUNCH,
+                    (true, false) => return FLIGHT,
+                    (false, false) => return NO_ATTACK,
+                };
+                if sim.nuke_inside(&held) { nuke } else { other }
+            }
+            None if !airbase => MAIN,
             None => match view.ally_under(eyes, px, py) {
                 Some(id) if input.flies_home(sim, id) => FLIGHT_HOME,
                 Some(id) if !selection.contains(&id) && sim.hangar_room(id).is_some() => {
