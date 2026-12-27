@@ -2295,6 +2295,59 @@ fn a_transporting_army_whose_search_answers_0_musters_on_its_city_s_cell() {
     }
 }
 
+/// **A transporting army's `city` is the attacked city it is sent to**
+/// (item 5635, `docs/RECGAME.md` §259): `Army::do_transporting@006f4690:102`
+/// writes `+0x20` between the target's owner and its building, and
+/// `find_besieged_city` then quarters that city for every other army. Two
+/// attacked cities of one score over the water: the transport takes the
+/// last, and the next army, which takes the last of a tie, is sent to the
+/// first.
+#[test]
+fn a_transporting_army_names_its_city() {
+    for (captains, next) in [(5, 0), (4, 1)] {
+        let (mut sim, home) = sim_with_city_slots(3);
+        let here = sim
+            .world
+            .fill_region(Terrain::Land, Cell::new(0, 0), Cell::new(29, 59));
+        let there = sim
+            .world
+            .fill_region(Terrain::Land, Cell::new(30, 0), Cell::new(59, 59));
+        sim.cities.cities[home].reg = Some(here);
+        let over = [0, 1].map(|_| {
+            let mut far = sim.cities.cities[home].clone();
+            far.capital = false;
+            far.pos = Pos::new(0x7800, 0x3000);
+            far.building = sim.add_building(1, far.pos, 1);
+            far.reg = Some(there);
+            far.no_heal = true;
+            sim.cities.cities.push(far);
+            sim.cities.cities.len() - 1
+        });
+        let strategy = &mut sim.ai.ai[1].census.strategy;
+        strategy.resize(usize::from(there) + 1, 0);
+        strategy[usize::from(there)] = 2;
+        let sent = sim.init_army(1, Some(home));
+        let a = &mut sim.ai.armies[1].list[sent];
+        a.city = None;
+        a.num_captains = captains;
+        sim.do_transporting(1, sent);
+        let a = &sim.ai.armies[1].list[sent];
+        assert_eq!(a.reg, Some(there), "sent over the water");
+        let building = |sim: &Sim, c: usize| Some(Obj::Building(sim.cities.cities[c].building));
+        assert_eq!(a.target, building(&sim, over[1]));
+        assert_eq!(a.city, Some(over[1]), "`+0x20` with the target");
+
+        let other = sim.init_army(1, Some(over[0]));
+        sim.ai.armies[1].list[other].city = None;
+        assert!(sim.find_besieged_city(1, other));
+        assert_eq!(
+            sim.ai.armies[1].list[other].target,
+            building(&sim, over[next]),
+            "beside an army of {captains} captains"
+        );
+    }
+}
+
 #[test]
 fn release_mustering_wants_five_and_the_city_count_before_the_thresholds() {
     let (mut sim, c) = sim_with_city();

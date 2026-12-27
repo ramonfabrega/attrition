@@ -54,12 +54,6 @@ const UNREAD: &[(&str, &str, usize, &str)] = &[
         "the splash walk writes each object to the round's pair; `Sim::land` does not",
     ),
     (
-        "army_do_transporting.rs",
-        "+0x34 +0x20 +0x30",
-        1,
-        "`TransSim::target_city` sets the target and not the army's `city` (`+0x20`)",
-    ),
-    (
         "coll_block_set.rs",
         "+0x8",
         1,
