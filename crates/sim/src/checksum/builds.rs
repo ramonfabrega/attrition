@@ -171,17 +171,22 @@ impl Sim {
     }
 
     /// `WallData::build_masks` of a building, from the bits this crate
-    /// keeps (`docs/CHECKSUM.md` §14).
+    /// keeps (`docs/CHECKSUM.md` §14). `0x8` is the type's and `0x80` the
+    /// button's: `Build::init@00629740:281` sets both under
+    /// `can_carry(AIR)`, whose strict test is [`Sim::is_hangar`], and
+    /// nothing clears `0x8` (item 5674, `docs/RECGAME.md` §272).
     pub fn build_masks_word(&self, b: usize) -> u16 {
         let bd = &self.buildings[b];
+        let hangar = bd.ty.is_some_and(|t| self.is_hangar(t));
         [
             // The explicit attack order (`Group::action_attack@00712490`,
             // item 5661, `docs/GROUPS.md` §10.1).
             (0x4, bd.ordered),
+            (0x8, hangar),
             (0x10, bd.under_attack & 0x1 != 0),
             (0x20, bd.under_attack & 0x2 != 0),
             (0x40, bd.queue.infinite),
-            (0x88, bd.repeat_air),
+            (0x80, bd.repeat_air),
             (0x100, bd.regen_roads),
             (0x400, bd.had_helpers),
             (0x800, bd.gather_bumped),

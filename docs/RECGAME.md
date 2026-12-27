@@ -21237,12 +21237,42 @@ row 2055 is whole**, 24,001 states on every line.
   nothing of the target's side or kind.
 - **A type that is a Spy by its lineage and not by its index**: the cells poke the record of `0x3a` itself.
 
-## 272. Reserved for the next item on the parity track
+## 272. A hangar's word in the checksum keeps `0x8` when its repeat is switched off (item 5674)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**How it was established**: read at the address by the readings of the pass of 2026-12-25 (the ledger's A-24) and here again, and the
+original's value is on disk: run281's Airbase `0/2007` reads 4232, then 4104 from state 1442 (`docs/GOLDEN.md` §32). **The
+confidence**: the Airbase is backed by a diff on that run; the Missile Silo by the reading alone.
+
+`Build::init@00629740` (`:278`-`:281`) ends on `build_masks |= 0x88` where `ObjectData::can_carry(AIR)` answers.
+`Group::action_buildmask@006fc9a0` turns the bits of its argument alone, and the repeat button's is `0x80`. No function of the export
+clears `0x8` by name. So `0x8` says the building is a hangar, and `0x80` that its aircraft repeat. Ours printed both off the one bool.
+
+| `0/2007` of run281 | the original | ours, as found | ours now |
+|---|---|---|---|
+| to 1441, the repeat on | 4232, `0x1088` | `0x1088` | the same |
+| from 1442, off | 4104, `0x1008` | `0x1000` | `0x1008` |
+
+**Whose bit it is.** `ObjectData::can_carry@00646c40` asks `is(0x1bf, 1) || is(0x15f, 1) || is(0x208, 1)`, the strict test, which a
+building type answers by equality: the Airbase and the Missile Silo (`0x15f`, the Aircraft Carrier, is a unit). That is
+`Sim::is_hangar`, and not the lineage test beside it (`Sim::object_can_carry_air`).
+
+| the building type | strict, `is_hangar` | by lineage | the word's `0x8` |
+|---|---|---|---|
+| the Airbase, the Missile Silo | yes | yes | set |
+| every other shipped type | no | no | clear |
+| one made `FROM` the Airbase (none is shipped) | no | yes | clear |
+
+**A building that changes hands** keeps it: `Build::init` gives the new half `0x88`, and `Wall::swap_team@00640c00:27` writes the old
+half's whole word over it, so a hangar handed over with its repeat off reads `0x8` alone. Ours reads `0x8` off the type now and
+copies `repeat_air`. Nothing shipped is made `FROM` either hangar, so neither is ever upgraded into another type.
+
+The tests: `a_hangar_s_word_keeps_0x8_with_its_repeat_off`, `a_hangar_s_bit_is_the_strict_test_s`,
+`a_hangar_handed_over_keeps_its_word`, and `a_hangar_is_the_building_that_can_carry_aircraft` on the install's own table. The harness
+compares the bit on every dumped building (`build:hangar`).
+
+**Not established**
+
+- A Missile Silo's word in the original: no dump was looked for that prints one with its repeat off.
 
 ## 273. A follow of a dead unit at the head of the queue gives the march again: row 2049 of the forty-second (item 5680)
 
