@@ -1012,26 +1012,6 @@ impl Sim {
     /// Citizen made a Militia fights by the byte it was a Citizen with.
     pub(crate) fn reread_combat_stance(&mut self, u: usize) {
         let Some(t) = self.units[u].ty else { return };
-        // PROBE 5670, reverted whole.
-        let probe_was = self.units[u].combat.stance;
-        let probe_now = if self.type_has_combat_stances(t) {
-            crate::groups::group::combat_stance_of(self.units[u].stance).unwrap_or(probe_was)
-        } else {
-            crate::combat::Stance::StandGround
-        };
-        if probe_was != probe_now && std::env::var_os("RON_PROBE_5670").is_some() {
-            eprintln!(
-                "PROBE5670 frame {} {}/{} -> TI {} rare {} byte {} {:?} -> {:?}",
-                self.frame,
-                self.units[u].owner,
-                self.units[u].index,
-                self.units[u].type_index,
-                self.units[u].rare,
-                self.units[u].stance,
-                probe_was,
-                probe_now
-            );
-        }
         if !self.type_has_combat_stances(t) {
             self.units[u].combat.stance = crate::combat::Stance::StandGround;
         } else if let Some(st) = crate::groups::group::combat_stance_of(self.units[u].stance) {
