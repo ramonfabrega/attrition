@@ -587,10 +587,12 @@ pub const MAPGEN: Mapgen = Mapgen {
 // each of `action_attack`'s two sweeps writes (`docs/GROUPS.md` §10.1).
 // Item 5673: `sweep-lines` 17,799 -> 17,801 (+2), a named rise: the port's function named beside the
 // strafe each of the same two sweeps writes, `UNREAD`'s two rows (`docs/RECGAME.md` §271).
+// Item 5635: `sweep-lines` 17,801 -> 17,841 (+40), a named rise: the port's function, or the reason it
+// has none, named beside the last 18 runs of `UNREAD` (`docs/RECGAME.md` §259).
 pub const STRUCTURE: [(&str, u64); 6] = [
     ("flat", 12),
     ("test-tails", 0),
-    ("sweep-lines", 17_801),
+    ("sweep-lines", 17_841),
     ("names", 15),
     ("fields", 22),
     ("largest", 3_757),

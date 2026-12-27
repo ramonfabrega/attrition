@@ -836,6 +836,38 @@ impl Sim {
         .map(|(_, o)| o)
     }
 
+    /// `ObjectsData::find_unit_with_radius@00659890`'s whole answer: the
+    /// first unit whose body covers `at`, at distance 0, else the last of
+    /// the nearest within `r_coll` of its `big_radius` (a negative `r_coll`
+    /// is no bound). The pair is `find_dist` (`+0x1fc`) and the unit, whose
+    /// owner is `find_who` (`+0x200`). `fits` is `valid_filter`, asked of
+    /// each open unit on the map, in the walk's order (item 5635).
+    pub fn nearest_unit_with_radius(
+        &self,
+        r_coll: i32,
+        at: crate::Pos,
+        mut fits: impl FnMut(usize) -> bool,
+    ) -> Option<(i32, usize)> {
+        let mut best: Option<(i32, usize)> = None;
+        self.walk_unit_radius(r_coll, at, |o| {
+            let u = &self.units[o];
+            if u.owner >= 8 || !u.open() || !u.on_map || !fits(o) {
+                return false;
+            }
+            let past = crate::world::vector_dist(at.x - u.pos.x, at.y - u.pos.y)
+                - self.profile(crate::combat::Obj::Unit(o)).big_radius;
+            if past <= 0 {
+                best = Some((0, o));
+                return true;
+            }
+            if (r_coll < 0 || past <= r_coll) && best.is_none_or(|(b, _)| past <= b) {
+                best = Some((past, o));
+            }
+            false
+        });
+        best
+    }
+
     /// **The routing's enemy arm** (`Unit::come_out@00617c10`,
     /// `61994e`..`619a9f`; item 4557): the last point is on `tb`, an
     /// enemy's building, and the trainee is armed. On the point's `action`
