@@ -3122,7 +3122,7 @@ impl View<'_> {
         }
         let (sim, at) = (self.sim?, ground_at(self, px, py)?);
         let on = sim.gatherers_ground(who, at, preview)?;
-        Some((on, sim.gatherers_camp(who, at, on)))
+        Some((on, sim.gatherers_camp(who, at, on, preview)))
     }
 
     /// The unit a Move pick at `(px, py)` names (item 4349, §32.10):
