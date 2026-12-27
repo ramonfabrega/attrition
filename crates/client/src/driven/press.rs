@@ -840,8 +840,9 @@ const DECIDED: (usize, usize) = (0, 167);
 const DECIDED_OPEN: usize = 139;
 
 /// The panel's cells an open game answers over the five selections of
-/// [`a_decided_game_s_panel_answers_no_button`].
-const PANEL_ACTED: usize = 26;
+/// [`a_decided_game_s_panel_answers_no_button`]; 26 before item 5676's
+/// trainers' window.
+const PANEL_ACTED: usize = 31;
 
 /// The console can keep a key, drop capture, or pass the key on to
 /// the game. Give this pass its own save and load, as in the live test.

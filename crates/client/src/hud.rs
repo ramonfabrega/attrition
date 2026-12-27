@@ -344,6 +344,10 @@ impl Cell {
             OPTION_GATHER => Event::Pick(OPTION_GATHER),
             crate::input::OPTION_BACK_TO_WORK => Event::BackToWork,
             crate::input::OPTION_EJECT_ALL => Event::EjectAll,
+            // Item 5676: an Airbase's three.
+            crate::frame::slots::OPTION_SCRAMBLE => Event::Scramble,
+            crate::frame::slots::OPTION_REPEAT => Event::AirRepeat,
+            crate::frame::slots::OPTION_RECALL => Event::AirRecall,
             // Item 4911: a spell's cell is the craft, `do_spell` on the
             // selection, as its roster button was.
             crate::input::OPTION_SPELL => Event::Spell(s.ty),

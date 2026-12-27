@@ -69,6 +69,11 @@ pub struct LeftLayout {
     /// Item 4731: the grid's buttons in the bar, row-major, the slots
     /// [`super::slots::draw`] fills.
     pub slots: Vec<Span>,
+    /// Item 5676: [`LeftLayout::pieces`] and [`LeftLayout::slots`] with
+    /// `iface_options_building` in the options' place.
+    pub building: (Vec<Piece>, Vec<Span>),
+    /// Item 5676: that window's two headings ([`HEADINGS`]) in the bar.
+    pub headings: [Span; 2],
     /// Item 5517: `IFaceOptions`' own rectangle, `left_window`'s corner
     /// plus `<IFACEOPTIONS name="main">`'s, and the pause button's: what
     /// the mouse's hit test asks.
@@ -246,61 +251,107 @@ impl LeftLayout {
             span,
             fill: Fill::Stretch,
         });
-        // The options grid, at its own corner in the left window.
+        // The options grid, at its own corner in the left window; item 5676,
+        // the buildings' in its place.
+        let mut windowed = pieces.clone();
+        let opts = tags(block(
+            xml,
+            "<IFACEOPTIONSBUILDINGS name=\"main\"",
+            "</IFACEOPTIONSBUILDINGS>",
+        )?);
+        let (own, building, at) = options(&opts, (lx0, ly0))?;
+        windowed.extend(own);
+        let heading = |name: &str| {
+            let (x0, y0, x1, y1) = named_rect(&opts, name, (at.2 - at.0, at.3 - at.1))?;
+            Ok::<_, String>((x0 + at.0, y0 + at.1, x1 + at.0, y1 + at.1))
+        };
+        let headings = [heading(HEADINGS[0].0)?, heading(HEADINGS[1].0)?];
         let opts = tags(block(
             xml,
             "<IFACEOPTIONS name=\"main\"",
             "</IFACEOPTIONS>",
         )?);
-        let head = opts[0];
-        let grid = (
-            lx0 + num(head, "left").unwrap_or(0),
-            ly0 + num(head, "top").unwrap_or(0),
-        );
-        let gsize = (
-            num(head, "width").ok_or("IFACEOPTIONS: no width")?,
-            num(head, "height").ok_or("IFACEOPTIONS: no height")?,
-        );
-        pieces.extend(pairs(&opts, "misc_tile", gsize, grid, Fill::Tile)?);
-        pieces.extend(pairs(&opts, "misc", gsize, grid, Fill::Stretch)?);
-        let blank = named_tex(&opts, "blank_button")?;
-        let slots: Vec<Span> = buttons(&opts)?
-            .into_iter()
-            .map(|(x0, y0, x1, y1)| (x0 + grid.0, y0 + grid.1, x1 + grid.0, y1 + grid.1))
-            .collect();
-        pieces.extend(slots.iter().map(|&span| Piece {
-            crop: blank,
-            span,
-            fill: Fill::Stretch,
-        }));
+        let (own, slots, options) = options(&opts, (lx0, ly0))?;
+        pieces.extend(own);
         Ok(LeftLayout {
             size: (width, height),
             mid_window: (mx0, my0),
             clock,
             pieces,
             slots,
+            building: (windowed, building),
+            headings,
             left_window,
-            options: (grid.0, grid.1, grid.0 + gsize.0, grid.1 + gsize.1),
+            options,
             pause,
         })
     }
 }
 
+/// **The buildings' window's headings** (item 5676), each its rectangle's
+/// name and its line (`loc_str_array +0xa064` and `+0xa078`).
+pub const HEADINGS: [(&str, &str); 2] = [("units", "Units"), ("unit_upgrades", "Unit Upgrades")];
+
+/// **An `IFaceOptions`' pieces, its buttons and its rectangle**, its record
+/// `opts`, in a left window at `at`, in the order `on_redraw@00815a50`
+/// draws them: the dividers, their feet, a heading's two ends and its middle
+/// between (`draw_expander@0051c450`), the blank under each button.
+fn options(opts: &[&str], at: (i32, i32)) -> Result<(Vec<Piece>, Vec<Span>, Span), String> {
+    let head = opts[0];
+    let grid = (
+        at.0 + num(head, "left").unwrap_or(0),
+        at.1 + num(head, "top").unwrap_or(0),
+    );
+    let size = (
+        num(head, "width").ok_or("IFACEOPTIONS: no width")?,
+        num(head, "height").ok_or("IFACEOPTIONS: no height")?,
+    );
+    let moved = |(x0, y0, x1, y1): Span| (x0 + grid.0, y0 + grid.1, x1 + grid.0, y1 + grid.1);
+    let mut pieces = pairs(opts, "misc_tile", size, grid, Fill::Tile)?;
+    pieces.extend(pairs(opts, "misc", size, grid, Fill::Stretch)?);
+    for (name, _) in HEADINGS {
+        let Ok(rect) = named_rect(opts, name, size) else {
+            continue;
+        };
+        let (x0, y0, x1, y1) = moved(rect);
+        let tex = |end: &str| named_tex(opts, &format!("{name}_{end}"));
+        let (left, mid, right) = (tex("left")?, tex("mid")?, tex("right")?);
+        let (a, b) = (x0 + left.2 as i32, x1 - right.2 as i32);
+        for (crop, span, fill) in [
+            (left, (x0, y0, a, y1), Fill::Stretch),
+            (right, (b, y0, x1, y1), Fill::Stretch),
+            (mid, (a, y0, b, y1), Fill::Tile),
+        ] {
+            pieces.push(Piece { crop, span, fill });
+        }
+    }
+    let blank = named_tex(opts, "blank_button")?;
+    let slots: Vec<Span> = buttons(opts)?.into_iter().map(moved).collect();
+    pieces.extend(slots.iter().map(|&span| Piece {
+        crop: blank,
+        span,
+        fill: Fill::Stretch,
+    }));
+    Ok((pieces, slots, moved((0, 0, size.0, size.1))))
+}
+
 /// The grid's buttons: the outer `POSITIONING`'s `x`, `y` and `inc_y`, each
-/// inner one a row at `inc_x`, each `BUTTON` its `width` × `height`.
+/// inner one a row at `inc_x`, at its own `y` where it writes one (the
+/// buildings' window), each `BUTTON` its `width` × `height`.
 fn buttons(tags: &[&str]) -> Result<Vec<Span>, String> {
     let outer = tags
         .iter()
-        .position(|t| t.starts_with("POSITIONING ") && attr(t, "inc_y").is_some())
+        .position(|t| t.starts_with("POSITIONING "))
         .ok_or("IFACEOPTIONS: no POSITIONING")?;
     let o = tags[outer];
     let (x, mut y) = (num(o, "x").unwrap_or(0), num(o, "y").unwrap_or(0));
-    let inc_y = num(o, "inc_y").ok_or("POSITIONING: no inc_y")?;
+    let inc_y = num(o, "inc_y").unwrap_or(0);
     let mut out = Vec::new();
     let mut row: Option<(i32, i32)> = None;
     for t in &tags[outer + 1..] {
         if t.starts_with("POSITIONING ") {
             row = Some((x, num(t, "inc_x").ok_or("POSITIONING: no inc_x")?));
+            y = num(t, "y").unwrap_or(y);
         } else if t.starts_with("BUTTON ") {
             let (bx, inc_x) = row.as_mut().ok_or("a BUTTON outside a row")?;
             let w = num(t, "width").ok_or("BUTTON: no width")?;
