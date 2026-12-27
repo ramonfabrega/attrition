@@ -108,6 +108,8 @@ fn the_emulated_original_agrees_on_every_row() {
             },
         );
         if scratch {
+            // port: none: +0x200 +0x1fc -- `find_who` and `find_dist`: every reader found
+            // stands after a `find_*` of its own, and no checksum walks them
             wr(m, 0x200, -1);
             wr(m, 0x1fc, 99_999_999);
         }

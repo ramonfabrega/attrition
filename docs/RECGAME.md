@@ -20652,12 +20652,53 @@ off its ground.
 - Which building's terraform moved the ground under `5/89`; it was not looked for.
 - `swap_team`'s second loop, for units carried inside the target, copies `+0x14` the same way; ours has no such loop (the `SEAM` of `spells/bribe.rs`).
 
-## 259. Reserved for the next item on the parity track
+## 259. A transporting army names its city, and a sweep's own writes are read to the last (item 5635)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**No scored row is known to part here, and none moved.** The count is `sweep_guard::UNREAD`: 18 runs of writes that a sweep made on our side
+of its comparison with no function of the port named for them, now 0.
+
+**The rule.** `Army::do_transporting@006f4690:100`-`:105`, with an attacked city chosen, writes three words: `+0x34` the leader, `+0x20` the
+city, `+0x30` its building. Ours wrote the target and left `city` as `do_mustering` had left it, `None`. `TRANSPORT.md` §8.2 had the word right; the
+sweep's closure wrote it for the port, so its 3,000 rows were green over the gap.
+
+**What reads it.** `Army::find_besieged_city@006f58b0:83`-`:89` quarters a city's score for each other valid army of its leader with that
+`city` and more than four captains. The original on a packet (`pass-1239/runner-2/transport_city.py`): army 6 of leader 1, eight captains, is
+transported, then army 0 looks for a besieged city.
+
+| | the original | with `city` put back, as ours left it | ours now |
+|---|---|---|---|
+| army 6's `city` after `do_transporting` | -1 → 5 | -1 | the city |
+| the building army 0 is sent to | `2050` | `2060` | the other city's |
+| army 6 at four captains | `2060` | `2060` | the same city's |
+
+The middle column is the original's own functions with that word poked; the last is `a_transporting_army_names_its_city`, two attacked cities of one score over the water; the packet itself was not
+loaded into ours.
+
+**The other 17 runs.** Seven have a function of the port that makes the write, and are named by it. Three of them, in
+`group_target_opportunity.rs`, copied the original's own answer into rows the sweep skips; they lay the stamp from the row's frame now, so those rows hold it.
+Ten owe no write, each `// port: none` with its reason:
+
+| the write | why the port has none |
+|---|---|
+| `UnitBalance`'s hit count (`ammo_do_damage`) | the balance harness's own tally |
+| the splash walk's pair (`ammo_do_damage`) | the walk's cursor; the round closes and is skipped |
+| a collision block's state 2 | tells its one reader to scan the bits, which ours always does |
+| `find_who`, `find_dist` (three sweeps, four runs) | each reader opened stands after a `find_*` of its own |
+| `ActiveSpell.start` (Ambush, Forced March) | the drawing's alone |
+| the -3 and its player on a goody's cell | the values just read, written back |
+
+**`find_unit_with_radius` is held to its answer.** Its sweep compared the sign alone and copied the original's pair. `Sim::nearest_unit_with_radius`
+is the whole search now, `unit_at_point` is that search with the seen filter, and the sweep holds the index, the owner (`+0x200`) and the
+distance (`+0x1fc`) on 3,000 rows. None parted.
+
+**What backs it.** *Run*: the three army words and the second army's choice, on the packet; the search, by the emulator. *Reading alone*: the
+ten reasons above, one reading (`gates/pass-1239-runner-2.md`).
+
+**Not established.**
+- Whether a scored game reaches a transport by an army of five captains with a second army looking after it.
+- `ActiveSpell.start` in a save of ours: the original's holds it, and nothing here was looked at.
+- The search's cell arm by the emulator: the rows' own `circle_radius` sends the original down the array on every one. §249 has the cell
+  arm's evidence.
 
 ## 260. A Fighter's air attack on the ground plays its attack, and row 2041 is whole (item 5642)
 

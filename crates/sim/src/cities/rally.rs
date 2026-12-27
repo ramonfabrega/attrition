@@ -830,23 +830,10 @@ impl Sim {
     /// point from the next cell, was found before the Citizen `0/63`
     /// standing on it.
     pub(crate) fn unit_at_point(&self, at: crate::Pos, who: Player) -> Option<usize> {
-        let mut best: Option<(i32, usize)> = None;
-        self.walk_unit_radius(1, at, |o| {
-            let u = &self.units[o];
-            if u.owner >= 8 || !u.alive() || !u.on_map {
-                return false;
-            }
-            let d = crate::world::vector_dist(at.x - u.pos.x, at.y - u.pos.y);
-            let past = d - self.profile(crate::combat::Obj::Unit(o)).big_radius;
-            if past > 1 || !self.target_seen_by(who, crate::combat::Obj::Unit(o)) {
-                return false;
-            }
-            if past <= 0 || best.is_none_or(|(b, _)| past <= b) {
-                best = Some((past, o));
-            }
-            past <= 0
-        });
-        best.map(|(_, o)| o)
+        self.nearest_unit_with_radius(1, at, |o| {
+            self.target_seen_by(who, crate::combat::Obj::Unit(o))
+        })
+        .map(|(_, o)| o)
     }
 
     /// **The routing's enemy arm** (`Unit::come_out@00617c10`,

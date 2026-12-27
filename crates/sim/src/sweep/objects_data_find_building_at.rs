@@ -40,6 +40,7 @@ fn the_emulated_original_agrees_on_every_row() {
             // hold a head (short +8 index, +10 type; tile records `p40`, stride 0x1c); an object
             // (`p[4 type + 1 + index]`) names the next in shorts +0x2c / +0x2e.
             let sh = |w: &[u8], o: usize| i32::from(i16::from_le_bytes([w[o], w[o + 1]]));
+            // port: none: +0x200 -- `find_who`: the port answers the building, whose owner it is
             wr(m, 0x200, -1);
             let (p1, p2, sa, sb, filt, a5) = (a[0], a[1], a[2], a[3], a[4], a[5]);
             let (w, h) = (rd(&c[0], 0), rd(&c[0], 4));
@@ -108,6 +109,7 @@ fn the_emulated_original_agrees_on_every_row() {
                             ok = ask(4, 30) != 0;
                         }
                         if ok {
+                            // port: none: +0x200 -- the building's owner, as above
                             wr(m, 0x200, ty);
                             res = i64::from(cur);
                             break 'tiles;

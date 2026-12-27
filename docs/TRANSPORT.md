@@ -876,6 +876,7 @@ when that fails the muster tile is the city's own cell, one row below it
 (or above it on the map's last row), and the muster angle stays as the
 search left it. The crate built that fallback with item 5225
 (`docs/RECGAME.md` §104); before it, the crate kept the search's own muster.
+The `city` write is the crate's since item 5635 (`docs/RECGAME.md` §259).
 Either way `status = 2` — marching — and return 1.
 
 So "transporting" is a **one-shot retarget**: it picks the region and hands
