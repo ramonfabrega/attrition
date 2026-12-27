@@ -277,7 +277,8 @@
 /// run whole on a V2 by `tools/emu/missile_close.py`), measured by `tools/census.py --layers` on the merged tree.
 /// 1459 → 1460 at item 5549's booking: the alliance rig is a sweep of the crate (`sweep/leader_set_diplo.rs`), measured
 /// by `tools/census.py --layers` on the merged tree.
-pub const SIMULATION_BACKED: usize = 1460;
+/// 1460 → 1462 at item 5635's booking: a sweep's own writes read to the last (`crates/sim`, `sweep_guard`), measured (1462, 751, 3611).
+pub const SIMULATION_BACKED: usize = 1462;
 /// Of those, the **port-backed**: a document's coverage section diffs the
 /// function, or `crates/sim` spells its own `Class::method` outside
 /// `sweep/` — a consumer this crate runs. The rest are **layout-backed**: a
