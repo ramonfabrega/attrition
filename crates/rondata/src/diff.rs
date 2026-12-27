@@ -175,6 +175,9 @@ mod held_forty_first;
 mod held_forty_second;
 #[cfg(test)]
 mod held_fought;
+/// The forty-third's four terms and their gates (item 5671).
+#[cfg(test)]
+mod held_gates;
 #[cfg(test)]
 mod held_nineteenth;
 /// The human who gives every order (item 5522).

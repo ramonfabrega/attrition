@@ -742,7 +742,7 @@ const EJECT_AFTER: i32 = 500;
 const SIEGE_AFTER: i32 = 560;
 
 /// One package of slot 0's.
-fn package(frame: i32, objects: Vec<i16>, cmd: Command) -> Vec<Order> {
+pub(super) fn package(frame: i32, objects: Vec<i16>, cmd: Command) -> Vec<Order> {
     if objects.is_empty() {
         return Vec::new();
     }
@@ -1362,6 +1362,8 @@ pub(super) enum Beside {
     InsertLost,
     /// And over the orders ours gives again.
     InsertKept,
+    /// One of the forty-third's (item 5671, [`super::held_gates`]).
+    Opens(super::held_gates::Term),
 }
 
 /// **What the walk keeps of [`Beside`]'s orders** between its frames.
@@ -1373,6 +1375,8 @@ struct Kept {
     route: Option<Order>,
     /// Whether the route's Caravan was sent a `move_to` ahead of it.
     walked: bool,
+    /// What a [`Beside::Opens`] keeps.
+    held: super::held_gates::Held,
 }
 
 /// The two cheats' frames of a round.
@@ -1440,7 +1444,7 @@ fn window_five(s: &sim::Sim, frame: i32, home: sim::Pos) -> Vec<Order> {
 /// A `move_to` with no turn and no form, as [`war_order`]'s.
 ///
 /// [`war_order`]: super::held_fought::war_order
-fn go(to: sim::Pos, queued: i8) -> Command {
+pub(super) fn go(to: sim::Pos, queued: i8) -> Command {
     Command::MoveTo {
         to_x: to.x,
         to_y: to.y,
@@ -1458,7 +1462,7 @@ fn go(to: sim::Pos, queued: i8) -> Command {
 const MOVE_TO: i8 = 1;
 
 /// Slot 0's units by object number.
-fn unit_of(s: &sim::Sim, o: i16) -> Option<&sim::Unit> {
+pub(super) fn unit_of(s: &sim::Sim, o: i16) -> Option<&sim::Unit> {
     let named = |u: &&sim::Unit| u.owner == 0 && u.alive() && u.index == o;
     s.units.iter().find(named)
 }
@@ -1475,7 +1479,7 @@ fn detour(s: &sim::Sim, objects: &[i16], home: sim::Pos) -> sim::Pos {
 }
 
 /// Slot 0's soldiers that lead a squad, or are one, by object number.
-fn captains(s: &sim::Sim) -> Vec<i16> {
+pub(super) fn captains(s: &sim::Sim) -> Vec<i16> {
     let all = super::held_fought::soldiers(s).into_iter().map(|(o, _)| o);
     all.filter(|&o| unit_of(s, o).is_some_and(|u| u.captain))
         .collect()
@@ -1529,7 +1533,7 @@ fn strike(s: &sim::Sim, frame: i32, n: usize, queued: i8) -> Vec<Order> {
 }
 
 /// Slot 0's Citizens on the map, by object number, each with its place.
-fn citizens(s: &sim::Sim) -> Vec<(i16, usize)> {
+pub(super) fn citizens(s: &sim::Sim) -> Vec<(i16, usize)> {
     let citizen = |u: &sim::Unit| {
         let ty = u.ty.map(|t| s.tables.unit_types[t].type_index);
         ty == Some(crate::script::CITIZEN)
@@ -1897,6 +1901,9 @@ fn beside_orders(
         }
         Beside::InsertLost => inserts_lost(s, frame, capital, home, kept),
         Beside::InsertKept => inserts_kept(s, frame, home, kept),
+        Beside::Opens(term) => {
+            super::held_gates::orders(s, frame, home, term, false, &mut kept.held)
+        }
     }
 }
 
@@ -1915,6 +1922,19 @@ pub(super) fn orders_walk(
     breaks: Option<i32>,
     beside: Option<Beside>,
 ) -> super::held_fought::Fought {
+    orders_walk_seen(loaded, rec, human, last, breaks, beside, |_, _| ())
+}
+
+/// [`orders_walk`], showing `each` every frame's state ahead of its packages.
+pub(super) fn orders_walk_seen(
+    loaded: &crate::load::Loaded,
+    rec: &crate::recgame::RecGame,
+    human: &super::held_out::Builds,
+    last: i32,
+    breaks: Option<i32>,
+    beside: Option<Beside>,
+    mut each: impl FnMut(i32, &sim::Sim),
+) -> super::held_fought::Fought {
     let type_index = crate::checksum::playback::recording_start(loaded, rec)
         .type_index
         .clone();
@@ -1928,7 +1948,10 @@ pub(super) fn orders_walk(
         last,
         super::held_fought::WAR_FROM_START,
         super::held_out::Toggle::Pair,
-        |_, _| true,
+        |f, s| {
+            each(f, s);
+            true
+        },
         |f, s| {
             let home = s.building_by_o(0, capital).map(|b| s.buildings[b].pos);
             let more = beside_orders(s, f, home, capital, beside, &mut kept);
@@ -1952,6 +1975,16 @@ pub(super) fn orders_walk(
             o.extend(more);
             if let Some(at) = again.filter(|_| o.is_empty()) {
                 o.extend(route_again(s, f, home, at, &mut kept));
+            }
+            if let (Some(Beside::Opens(term)), Some(home), true) = (beside, home, o.is_empty()) {
+                o.extend(super::held_gates::orders(
+                    s,
+                    f,
+                    home,
+                    term,
+                    true,
+                    &mut kept.held,
+                ));
             }
             o
         },
@@ -2564,6 +2597,57 @@ mod tests {
     /// The walk's length: the file's. At 12,000 a `scramble` rode three
     /// times, and a break of another kind left the walk with none.
     const SIX_FRAMES: i32 = FRAMES;
+
+    /// **A draft walked to a term's gate** (item 5671): opt-in by
+    /// `RON_GATE_DRAFT=<file>` and `RON_GATE_TERM`, printed.
+    #[test]
+    fn a_draft_opens_its_gate() {
+        use crate::diff::held_gates::{Gate, Term};
+        let var = |k: &str| std::env::var(k).ok();
+        let (Some(draft), Some(term)) = (var("RON_GATE_DRAFT"), var("RON_GATE_TERM")) else {
+            eprintln!("skipping: RON_GATE_DRAFT and RON_GATE_TERM name nothing");
+            return;
+        };
+        let int = |k: &str, or: i32| var(k).map_or(or, |v| v.parse().expect("a frame"));
+        let breaks = int("RON_GATE_BREAKS", 7);
+        let (off, on) = (int("RON_GATE_OFF", 3_602), int("RON_GATE_ON", 20_402));
+        let (term, breaks) = match term.as_str() {
+            "lodged" => (Term::Lodged { breaks }, Some(breaks)),
+            "leads" => (Term::Leads { off, on }, None),
+            "razed" => (Term::Razed, None),
+            "entrenched" => (Term::Entrenched, None),
+            other => panic!("no term {other}"),
+        };
+        let inst = crate::testenv::install().expect("an install");
+        let loaded = crate::load::load(&inst).unwrap();
+        let rec = crate::recgame::read(&draft).expect("the draft");
+        let start = crate::checksum::playback::recording_start(&loaded, &rec);
+        let last = int(
+            "RON_GATE_LAST",
+            crate::diff::held_sixteenth::SIXTEENTH_ROUND_LAST,
+        );
+        let human = crate::diff::held_out::building_rule(&start, last).expect("the human");
+        let s = &start.sim;
+        let sides: Vec<_> = (1..8u8)
+            .map(|p| (s.is_enemy(0, p), s.is_ally(0, p)))
+            .collect();
+        println!(
+            "DRAFT {draft}: {term:?}, sea {}, (war, ally) {sides:?}",
+            s.world.sea_map()
+        );
+        let mut gate = Gate::of(term);
+        let beside = Some(Beside::Opens(term));
+        let walked = orders_walk_seen(&loaded, &rec, &human, last, breaks, beside, |f, s| {
+            gate.see(f, s);
+        });
+        for (f, what) in &gate.seen {
+            println!("SEEN {f}: {what}");
+        }
+        for (f, what) in &gate.open {
+            println!("OPEN {f}: {what}");
+        }
+        println!("END over {:?}, {} openings", walked.over, gate.open.len());
+    }
 
     /// **The rule walked on our game now, and minted**: `RON_ORDERS_OUT=<file>`
     /// names it, never over one.

@@ -1,0 +1,475 @@
+//! **The forty-third's four terms** (item 5671; `docs/RECGAME.md` §269): what
+//! its human sends beside the fortieth's orders, and the state each term
+//! needs before the original's rule can act, its *gate*. Each rule is unbuilt
+//! in ours, so a gate is read off our walk's state alone ([`Gate`]).
+
+use super::held_orders::{captains, citizens, go, package, unit_of};
+use super::held_out::ROUND_EVERY;
+use crate::commands::Command;
+use crate::recgame::Order;
+use sim::cities::build::Ident;
+use sim::orders::Body;
+
+/// A term, `held_orders::Beside`'s `Opens`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Term {
+    /// Captains garrisoned in the ally's capital the break ends the alliance
+    /// with, from two rounds ahead of round `breaks`.
+    Lodged { breaks: i32 },
+    /// The computers off from frame `off` to frame `on`, and the purse up
+    /// each round: slot 0 leads the score.
+    Leads { off: i32, on: i32 },
+    /// A bare second city razed, and a Farm's site laid in it after the
+    /// press, its builders stopped.
+    Razed,
+    /// A General trained at a Fort, sent off the seat's ground and its
+    /// allies', and Entrench pressed there.
+    Entrenched,
+}
+
+/// What a term keeps between its frames.
+#[derive(Debug, Default)]
+pub(super) struct Held {
+    /// The captains lodged, or on their way.
+    lodged: Vec<i16>,
+    /// The razed city's building, and the frame of the press.
+    razed: Option<(i16, i32)>,
+}
+
+/// The captains a term lodges.
+const LODGED_MAX: usize = 4;
+/// `queued` 2, `QUEUE_NEW`.
+const QUEUE_NEW: i8 = 2;
+/// The purse's frame of a round, the forty-second's.
+const PURSE_UP_AFTER: i32 = 110;
+/// Two frames behind each of the army's orders, and on one of the frames
+/// the round leaves free: a march that took a lodger off is taken back.
+const LODGE_AFTER: [i32; 6] = [22, 102, 162, 222, 350, 562];
+/// The first frame of a round [`Term::Razed`] uses, past the building
+/// human's and the levy's.
+const FREE_FROM: i32 = 24;
+/// The Farm goes in behind the press.
+const FARM_BEHIND: i32 = 40;
+/// The Fort's General, its march and its craft.
+const GENERAL_AFTER: i32 = 44;
+const ABROAD_AFTER: i32 = 24;
+const ENTRENCH_AFTER: [i32; 2] = [352, 512];
+/// `GENERAL` and `GENERALGERMAN`.
+const GENERALS: [i32; 2] = [0x36, 0x39];
+const FORTS: [Ident; 2] = [Ident::Fort, Ident::RedFort];
+
+/// The ally [`break_with_ally`](super::held_orders) breaks with, and its
+/// capital's building.
+fn ally_capital(s: &sim::Sim) -> Option<(usize, usize)> {
+    let p =
+        (1..s.leaders.defeated.len()).find(|&p| !s.leaders.defeated[p] && s.is_ally(0, p as u8))?;
+    let mut all = s.cities.cities.iter();
+    let c = all.find(|c| c.alive && c.capital && usize::from(c.owner) == p)?;
+    Some((p, c.building))
+}
+
+/// `Term::Lodged`'s package on `frame`.
+fn lodge(s: &sim::Sim, frame: i32, breaks: i32, held: &mut Held) -> Vec<Order> {
+    let (r, at) = (frame / ROUND_EVERY, frame % ROUND_EVERY);
+    let done = s.leaders.declare[0].broke_alliance != [0; 8];
+    if done || r < breaks - 2 || !LODGE_AFTER.contains(&at) {
+        return Vec::new();
+    }
+    let Some((p, b)) = ally_capital(s) else {
+        return Vec::new();
+    };
+    let hall = &s.buildings[b];
+    held.lodged.retain(|&o| unit_of(s, o).is_some());
+    let mut can: Vec<(i64, i16)> = captains(s)
+        .into_iter()
+        .filter(|o| !held.lodged.contains(o))
+        .filter_map(|o| {
+            let u = unit_of(s, o)?;
+            let fits = u.ty.zip(hall.ty).is_some_and(|(u, b)| s.can_garrison(u, b));
+            let d = i64::from(u.pos.x - hall.pos.x).pow(2) + i64::from(u.pos.y - hall.pos.y).pow(2);
+            fits.then_some((d, o))
+        })
+        .collect();
+    can.sort_unstable();
+    let room = LODGED_MAX.saturating_sub(held.lodged.len());
+    held.lodged
+        .extend(can.into_iter().take(room).map(|(_, o)| o));
+    let out = |o: &i16| unit_of(s, *o).is_some_and(|u| u.inside.is_none());
+    let group: Vec<i16> = held.lodged.iter().copied().filter(out).collect();
+    let (ox, whom, queued) = (i32::from(hall.index), p as i32, i32::from(QUEUE_NEW));
+    package(frame, group, Command::Garrison { ox, whom, queued })
+}
+
+/// `Term::Leads`' package on `frame`.
+fn lead(frame: i32, off: i32, on: i32) -> Vec<Order> {
+    if frame == off || frame == on {
+        return vec![(frame, 0, vec![Command::CheatAiToggle])];
+    }
+    if frame % ROUND_EVERY == PURSE_UP_AFTER {
+        return vec![(frame, 0, vec![Command::CheatIncreaseBuckets { who: 0 }])];
+    }
+    Vec::new()
+}
+
+/// Slot 0's live city records with their building's, the capital left out.
+fn second_cities(s: &sim::Sim) -> impl Iterator<Item = (usize, &sim::cities::city::City)> {
+    let all = s.cities.cities.iter().enumerate();
+    all.filter(|(_, c)| c.alive && c.owner == 0 && !c.capital && !c.was_founding_capital)
+}
+
+/// The sites of city `c`.
+fn sites(s: &sim::Sim, c: usize) -> Vec<usize> {
+    let site = |b: &sim::cities::building::Building| b.alive && !b.active && b.city == Some(c);
+    let head = s.cities.cities[c].building;
+    (0..s.buildings.len())
+        .filter(|&b| b != head && site(&s.buildings[b]))
+        .collect()
+}
+
+/// `Term::Razed`'s package on a frame no other package holds.
+fn raze(s: &sim::Sim, frame: i32, held: &mut Held) -> Vec<Order> {
+    if frame % ROUND_EVERY < FREE_FROM {
+        return Vec::new();
+    }
+    let Some((o, pressed)) = held.razed else {
+        // The window refuses a city with members (`validate_disband`).
+        let bare = |c: &sim::cities::city::City| {
+            let b = &s.buildings[c.building];
+            let members =
+                |k: &sim::cities::building::Building| k.alive && k.owner == 0 && k.index != b.index;
+            b.active
+                && !c.members.iter().any(|&k| members(&s.buildings[k]))
+                && b.queue.count_disband() == 0
+        };
+        let Some((_, c)) = second_cities(s).find(|(_, c)| bare(c)) else {
+            return Vec::new();
+        };
+        let o = s.buildings[c.building].index;
+        held.razed = Some((o, frame));
+        let (unit, num) = (sim::cities::queue_disband::DISBAND, 1);
+        return package(frame, vec![o], Command::QueueUp { unit, num });
+    };
+    let head = s.building_by_o(0, o);
+    let Some((k, c)) = second_cities(s).find(|(_, c)| Some(c.building) == head) else {
+        held.razed = None;
+        return Vec::new();
+    };
+    if frame < pressed + FARM_BEHIND {
+        return Vec::new();
+    }
+    let at = |u: &sim::Unit, b: usize| {
+        let on = |o: &sim::orders::Order| matches!(o.body, Body::Build(w) if w == b);
+        u.orders.iter().any(on)
+    };
+    let laid = sites(s, k);
+    let Some(&site) = laid.first() else {
+        // One a round: the walk there is long, and a builder killed is one.
+        if (frame - pressed - FARM_BEHIND) % ROUND_EVERY != 0 {
+            return Vec::new();
+        }
+        let ti = s
+            .tables
+            .build_types
+            .iter()
+            .position(|b| b.ident == Ident::Farm);
+        let ti = ti.expect("the Farm") as i32 + crate::load::BASE_BUILDTYPES;
+        let order = super::held_fought::site_order(s, frame, c.pos, ti);
+        return order.into_iter().collect();
+    };
+    let crew = citizens(s)
+        .into_iter()
+        .filter(|&(_, u)| at(&s.units[u], site));
+    package(frame, crew.map(|(o, _)| o).collect(), Command::Halt)
+}
+
+/// Whether `p` is neither slot 0's ground nor an ally's.
+fn abroad(s: &sim::Sim, p: sim::Pos) -> bool {
+    match s.world.owner_at(p) {
+        sim::world::Owner::Player(w) => w != 0 && !s.is_ally(0, w),
+        _ => true,
+    }
+}
+
+/// Slot 0's Generals on the map, with their places.
+fn generals(s: &sim::Sim) -> Vec<(i16, sim::Pos)> {
+    let general = |u: &&sim::Unit| {
+        let ty = u.ty.map(|t| s.tables.unit_types[t].type_index);
+        u.owner == 0 && u.alive() && u.on_map && ty.is_some_and(|t| GENERALS.contains(&t))
+    };
+    let mut v: Vec<_> = s
+        .units
+        .iter()
+        .filter(general)
+        .map(|u| (u.index, u.pos))
+        .collect();
+    v.sort_unstable_by_key(|g| g.0);
+    v
+}
+
+/// `Term::Entrenched`'s package on `frame`.
+fn entrench(s: &sim::Sim, frame: i32, home: sim::Pos) -> Vec<Order> {
+    let at = frame % ROUND_EVERY;
+    let led = generals(s);
+    match at {
+        GENERAL_AFTER if led.len() < 2 => {
+            let tree = &s.tables.tech_tree;
+            let fort = s
+                .buildings
+                .iter()
+                .filter(|b| b.owner == 0 && b.alive && b.active)
+                .find_map(|b| {
+                    let here = s.tables.build_types[b.ty?].tree?;
+                    let mut all = s.tables.unit_types.iter();
+                    let unit = all.find(|t| {
+                        GENERALS.contains(&t.type_index)
+                            && t.tree.is_some_and(|id| {
+                                s.type_avail(0, id) == sim::tech::AVAILABLE
+                                    && tree.queue_here(here, id)
+                            })
+                    })?;
+                    Some((b.index, unit.type_index))
+                });
+            if let Some((o, unit)) = fort {
+                return package(frame, vec![o], Command::QueueUp { unit, num: 1 });
+            }
+            let mut types = s.tables.build_types.iter().enumerate();
+            let fort = types.find(|(_, b)| {
+                FORTS.contains(&b.ident)
+                    && b.tree
+                        .is_some_and(|id| s.type_avail(0, id) == sim::tech::AVAILABLE)
+            });
+            let ti = fort.map(|(t, _)| t as i32 + crate::load::BASE_BUILDTYPES);
+            ti.and_then(|ti| super::held_fought::site_order(s, frame, home, ti))
+                .into_iter()
+                .collect()
+        }
+        ABROAD_AFTER => {
+            let Some(&(o, p)) = led.first().filter(|g| !abroad(s, g.1)) else {
+                return Vec::new();
+            };
+            // The nearest city of nobody's on our side.
+            let far = |c: &&sim::cities::city::City| c.alive && !s.is_ally(0, c.owner);
+            let near =
+                s.cities.cities.iter().filter(far).min_by_key(|c| {
+                    i64::from(c.pos.x - p.x).pow(2) + i64::from(c.pos.y - p.y).pow(2)
+                });
+            near.map_or_else(Vec::new, |c| package(frame, vec![o], go(c.pos, QUEUE_NEW)))
+        }
+        at if ENTRENCH_AFTER.contains(&at) => {
+            let away = led.iter().filter(|g| abroad(s, g.1)).map(|g| g.0).take(1);
+            let (ox, whom, x, y) = (-1, -1, 0, 0);
+            let spell = sim::orders::spell::ENTRENCH;
+            let cast = Command::Spell {
+                ox,
+                whom,
+                spell,
+                x,
+                y,
+            };
+            package(frame, away.collect(), cast)
+        }
+        _ => Vec::new(),
+    }
+}
+
+/// `term`'s orders on `frame`, read off the state they land on; `free` is
+/// whether no other package of the rule's stands there.
+pub(super) fn orders(
+    s: &sim::Sim,
+    frame: i32,
+    home: sim::Pos,
+    term: Term,
+    free: bool,
+    held: &mut Held,
+) -> Vec<Order> {
+    match term {
+        Term::Lodged { breaks } => lodge(s, frame, breaks, held),
+        Term::Leads { off, on } => lead(frame, off, on),
+        Term::Razed if free => raze(s, frame, held),
+        Term::Razed => Vec::new(),
+        Term::Entrenched => entrench(s, frame, home),
+    }
+}
+
+/// **A term's gate, watched**: shown each frame's state ahead of its
+/// packages, it keeps a line for each frame the gate stands open on, and
+/// prints the walk to it.
+#[derive(Debug)]
+pub(super) struct Gate {
+    term: Term,
+    /// `(frame, what)`, each opening.
+    pub(super) open: Vec<(i32, String)>,
+    /// The walk's own words on the way: never read by a pin.
+    pub(super) seen: Vec<(i32, String)>,
+    /// The state before's: units inside an ally's, by ally.
+    inside: Vec<(i16, usize)>,
+    broke: bool,
+    /// Slot 0's live second cities, each with its sites.
+    cities: Vec<(usize, Vec<i16>)>,
+    crafts: usize,
+}
+
+impl Gate {
+    pub(super) fn of(term: Term) -> Self {
+        Gate {
+            term,
+            open: Vec::new(),
+            seen: Vec::new(),
+            inside: Vec::new(),
+            broke: false,
+            cities: Vec::new(),
+            crafts: 0,
+        }
+    }
+
+    /// The state ahead of `frame`'s packages.
+    pub(super) fn see(&mut self, frame: i32, s: &sim::Sim) {
+        match self.term {
+            Term::Lodged { .. } => self.see_lodged(frame, s),
+            Term::Leads { .. } => self.see_lead(frame, s),
+            Term::Razed => self.see_razed(frame, s),
+            Term::Entrenched => self.see_entrenched(frame, s),
+        }
+    }
+
+    /// **Open where the break lands with one of either side's units inside a
+    /// building of the other's** (`Leader::eject_my_shit_from_his_ass`).
+    fn see_lodged(&mut self, frame: i32, s: &sim::Sim) {
+        let broke = s.leaders.declare[0].broke_alliance != [0; 8];
+        if broke && !self.broke {
+            let was = std::mem::take(&mut self.inside);
+            let gone: Vec<_> = was
+                .iter()
+                .filter(|(_, p)| !s.is_ally(0, *p as u8))
+                .collect();
+            self.seen
+                .push((frame, format!("the break, {} inside", was.len())));
+            if !gone.is_empty() {
+                self.open
+                    .push((frame - 1, format!("inside the ally's: {gone:?}")));
+            }
+        }
+        self.broke = broke;
+        let now: Vec<(i16, usize)> = s
+            .units
+            .iter()
+            .filter(|u| u.owner == 0 && u.alive())
+            .filter_map(|u| {
+                let p = s.buildings[u.inside?].owner;
+                (p != 0).then_some((u.index, usize::from(p)))
+            })
+            .collect();
+        if now != self.inside {
+            self.seen.push((frame, format!("inside another's {now:?}")));
+        }
+        self.inside = now;
+    }
+
+    /// **Open on a computer's pass over slot 0 with slot 0 on top**
+    /// (`Leader::diplomacy@006bc950`'s `bVar33`, `:1084`): from
+    /// `(seed % 10 + 25) * 900`, at difficulty above 2, met, not at the
+    /// `& 4`, no mutual ally, and at most two scoring above the computer.
+    fn see_lead(&mut self, frame: i32, s: &sim::Sim) {
+        let from = (s.info_seed() as i32 % 10 + 25) * 900;
+        let score = |l: usize| s.leaders.score.get(l).map_or(0, |x| x.score);
+        let live = || (0..8usize).filter(|&l| !s.leaders.defeated[l]);
+        if frame % 1500 == 0 || frame == from {
+            let all: Vec<_> = (0..8).map(score).collect();
+            self.seen.push((frame, format!("scores {all:?}")));
+        }
+        if frame < from || s.ai.ai_off || s.ai_difficulty() <= 2 {
+            return;
+        }
+        if live().max_by_key(|&l| (score(l), l)) != Some(0) {
+            return;
+        }
+        for me in live().filter(|&me| me != 0) {
+            let above = live().filter(|&l| score(l) > score(me)).count();
+            let treaty = s.leaders.treaties[me][0];
+            let agenda = s.leaders.agendas[me][0];
+            let deal = &s.leaders.tribute[me];
+            let mut period: i64 = 0x800;
+            if deal.dip[0].agree != 1 {
+                if deal.tribute_demanded[0] != 0 {
+                    period = 0x2000;
+                }
+                if deal.counteroffer[0] != 0 {
+                    period *= 2;
+                }
+            }
+            if agenda & 8 == 0 {
+                period >>= 2;
+            }
+            let phase = me as i64 * 8 * (period >> 6) + i64::from(frame);
+            let passes = agenda & 4 != 0 || (period - 1) & phase == 0;
+            let allied = s.is_ally(0, me as u8) && s.is_ally(me as u8, 0);
+            if passes && treaty & 1 != 0 && treaty & 4 == 0 && !allied {
+                let line = format!("{me} passes over the top, {above} above it, treaty {treaty}");
+                match above < 3 {
+                    true => self.open.push((frame, line)),
+                    false => self.seen.push((frame, line)),
+                }
+            }
+        }
+    }
+
+    /// **Open where a city of slot 0's closes with a site standing in it**
+    /// (`City::close@00737550`).
+    fn see_razed(&mut self, frame: i32, s: &sim::Sim) {
+        let now: Vec<(usize, Vec<i16>)> = second_cities(s)
+            .map(|(k, _)| {
+                let laid = sites(s, k);
+                (k, laid.into_iter().map(|b| s.buildings[b].index).collect())
+            })
+            .collect();
+        for (k, laid) in &self.cities {
+            if now.iter().any(|n| n.0 == *k) {
+                continue;
+            }
+            let stand = |o: &&i16| {
+                let b = s.building_by_o(0, **o);
+                b.is_some_and(|b| s.buildings[b].alive && !s.buildings[b].active)
+            };
+            let left: Vec<_> = laid.iter().filter(stand).collect();
+            self.seen
+                .push((frame, format!("city {k} closed, sites {laid:?}")));
+            if !left.is_empty() {
+                self.open
+                    .push((frame, format!("city {k} closed, {left:?} standing")));
+            }
+        }
+        if now != self.cities {
+            let members = second_cities(s).map(|(k, c)| (k, c.members.len()));
+            let members: Vec<_> = members.collect();
+            self.seen
+                .push((frame, format!("cities {now:?}, members {members:?}")));
+        }
+        self.cities = now;
+    }
+
+    /// **Open where a General is under an Entrench off the seat's ground and
+    /// its allies'** (`GroupOut::validate_spell@007095e0`, which refuses it).
+    fn see_entrenched(&mut self, frame: i32, s: &sim::Sim) {
+        let under = |o: i16| {
+            let craft = |x: &sim::orders::Order| match x.body {
+                Body::Cast(c) => c.spell == sim::orders::spell::ENTRENCH,
+                _ => false,
+            };
+            unit_of(s, o).is_some_and(|u| u.orders.iter().any(craft))
+        };
+        let led = generals(s);
+        let cast: Vec<_> = led
+            .iter()
+            .filter(|g| under(g.0) && abroad(s, g.1))
+            .collect();
+        if cast.len() > self.crafts {
+            self.open
+                .push((frame - 1, format!("under Entrench abroad: {cast:?}")));
+        }
+        self.crafts = cast.len();
+        if frame % 600 == 510 {
+            let at: Vec<_> = led.iter().map(|g| (g.0, abroad(s, g.1))).collect();
+            self.seen.push((frame, format!("Generals, abroad {at:?}")));
+        }
+    }
+}
