@@ -2577,6 +2577,33 @@ impl View<'_> {
         }
     }
 
+    /// **A click's join** (`Console::left_click@007c3bc0` with no key, into
+    /// the cleared group, and under shift; item 5683, `docs/CLIENT_INPUT.md`
+    /// §60.5): `held` with `id` and its squad put in as [`View::add`] does.
+    /// A member stays where it stands.
+    fn joined(&self, held: &[ObjId], id: ObjId, building: bool) -> Vec<ObjId> {
+        let of = |&m| (m, self.order_type(m, building));
+        let mut group: Vec<_> = held.iter().map(of).collect();
+        self.add(&mut group, id, building);
+        group.into_iter().map(|(m, _)| m).collect()
+    }
+
+    /// **A click's toggle** (`Console::left_click@007c3bc0` under ctrl;
+    /// item 5683, §60.5): a member goes with its whole squad, and an object
+    /// that is none goes in at the end with its own, whatever the types,
+    /// while the group is under [`SELECT_CAP`].
+    fn toggled(&self, held: &[ObjId], id: ObjId, building: bool) -> Vec<ObjId> {
+        let squad = if building { vec![id] } else { self.squad(id) };
+        let mut group = held.to_vec();
+        if held.contains(&id) {
+            group.retain(|m| !squad.contains(m));
+        } else {
+            let new = squad.into_iter().filter(|m| !held.contains(m));
+            group.extend(new.take(SELECT_CAP.saturating_sub(held.len())));
+        }
+        group
+    }
+
     /// **The box's one cull** (`7ce5f6`–`7ce9f0`, `docs/CLIENT_INPUT.md`
     /// §112.1): a unit the mode refuses goes with its whole squad.
     fn cull(&self, group: &mut Vec<(ObjId, i32)>, keys: Mods, prefs: u32) {
@@ -5402,7 +5429,15 @@ impl Input {
     /// one whose [`unit_score`] or [`building_score`] along the pixel's line
     /// of sight is least, in one world-unit comparison; failing one, of its
     /// objects that declare none, the object whose anchor is nearest the
-    /// pixel within [`PICK_RADIUS`] (ours, §62.3); or none, which clears it.
+    /// pixel within [`PICK_RADIUS`] (ours, §62.3); or none.
+    ///
+    /// What the pick does to the group (item 5683, §60.5), by the keys:
+    ///
+    /// - **None**: the group is cleared, and the object goes in alone.
+    /// - **Shift**: the object joins with its squad ([`View::joined`]) an
+    ///   empty group or one of its own kind and slot, and nothing leaves.
+    /// - **Ctrl**, shift or not: a toggle ([`View::toggled`]) in a group of
+    ///   its kind and slot. An empty group stays empty.
     fn press_select(&mut self, view: &View, x: i32, y: i32) {
         self.press_select_at(view, (x, y), (x, y));
     }
@@ -5433,23 +5468,30 @@ impl Input {
                 .min_by_key(|(d, id, _)| (*d, *id))
                 .map(|(_, id, b)| (id, b))
         });
-        // The click's `SelectGroup::clear` writes `good_ox` and `item_ox`
-        // −1 (§101, §103).
-        self.good = None;
-        self.item = None;
-        match hit {
-            Some((id, b)) => {
-                self.selection = vec![id];
-                self.building = b;
-                self.group_who = id.who;
-            }
-            None => {
-                self.selection.clear();
-                self.group_who = 0;
-            }
-        }
         self.picked = hit.filter(|&(_, b)| !b).map(|(id, _)| id);
         self.page = None;
+        let Mods { shift, ctrl, .. } = self.mods;
+        if !shift && !ctrl {
+            // `SelectGroup::clear`, then the add into the empty group: each
+            // writes `good_ox` and `item_ox` −1 (§101, §103).
+            let group = hit.map_or_else(Vec::new, |(id, _)| vec![id]);
+            return self.take(group, hit.is_some_and(|(_, b)| b));
+        }
+        // Under a key the group stands over nothing, over the other kind
+        // and over another slot's object.
+        let Some((id, b)) = hit else { return };
+        let held = self.selection.first().map(|m| (m.who, self.building));
+        if held.is_some_and(|h| h != (id.who, b)) {
+            return;
+        }
+        let group = match (ctrl, held) {
+            (true, None) => return,
+            (true, Some(_)) => view.toggled(&self.selection, id, b),
+            (false, _) => view.joined(&self.selection, id, b),
+        };
+        if group != self.selection {
+            self.take(group, b);
+        }
     }
 
     /// **`Console::find_first_target@007c5870` and `find_second_target
@@ -20585,8 +20627,9 @@ pub(crate) mod tests {
     /// [`CLICK_KEYS_RUN2393`]'s rows, those where ours' press leaves the
     /// original's group (its `who` byte, members and order), item and
     /// good: with no key, with one key, and with both, each beside its
-    /// rows.
-    const CLICK_KEYS_AGREED: [(usize, usize); 3] = [(94, 110), (18, 226), (0, 110)];
+    /// rows. As found, before the keys were read and with no squad: 94, 18
+    /// and 0.
+    const CLICK_KEYS_AGREED: [(usize, usize); 3] = [(96, 110), (226, 226), (110, 110)];
 
     /// The objects of run2393's packet the rows name: slot, object,
     /// `TypeIndex` (an enemy's and an ally's Citizen and Tower are the
@@ -20743,6 +20786,59 @@ pub(crate) mod tests {
             parted.len(),
             &parted[..parted.len().min(40)]
         );
+    }
+
+    /// **A click's bound** (item 5683, §60.5; `ak2.py` on run2393's
+    /// packet): 125 to 128 members held, 70 of them Citizens and the rest
+    /// Archers, and a click on the Catapult 41, on the Archers' captain 23
+    /// of a squad of three, and on the Citizen 1. Where the original puts
+    /// what it adds, under shift then under ctrl: `(held, target, places)`.
+    /// Nothing stands past 128, and a squad goes in as far as it fits.
+    #[test]
+    fn a_click_under_a_key_stops_at_128() {
+        type Row = (usize, i16, [&'static [(usize, i16)]; 2]);
+        const ROWS: [Row; 12] = [
+            (125, 41, [&[(125, 41)]; 2]),
+            (125, 23, [&[(125, 23), (126, 24), (127, 25)]; 2]),
+            (125, 1, [&[(70, 1)], &[(125, 1)]]),
+            (126, 41, [&[(126, 41)]; 2]),
+            (126, 23, [&[(126, 23), (127, 24)]; 2]),
+            (126, 1, [&[(70, 1)], &[(126, 1)]]),
+            (127, 41, [&[(127, 41)]; 2]),
+            (127, 23, [&[(127, 23)]; 2]),
+            (127, 1, [&[(70, 1)], &[(127, 1)]]),
+            (128, 41, [&[]; 2]),
+            (128, 23, [&[]; 2]),
+            (128, 1, [&[]; 2]),
+        ];
+        let id = |o| ObjId { who: 4, o };
+        let mut cast: Vec<(u8, i16, i32)> = CLICK_KEYS_CAST[..6].to_vec();
+        cast.extend((0..128).map(|k| (4, 300 + k, if k < 70 { 0x32 } else { 0xab })));
+        let (stage, sim, scene, pixels) = click_stage(&cast, &[23, 24, 25].map(id));
+        let (c, terrain) = (pick_camera(1.0), TerrainScene::default());
+        let v = View {
+            sim: Some(&sim),
+            ..view(&c, &scene, &terrain)
+        };
+        for (n, target, places) in ROWS {
+            for (ctrl, places) in [false, true].into_iter().zip(places) {
+                let mut input = stage.clone();
+                input.player = 4;
+                (input.mods.shift, input.mods.ctrl) = (!ctrl, ctrl);
+                let held: Vec<ObjId> = (0..n as i16).map(|k| id(300 + k)).collect();
+                input.take(held.clone(), false);
+                let at = pixels[&id(target)];
+                let after = pressed(&mut input, &v, at.0, at.1);
+                let new: Vec<(usize, i16)> = after
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, m)| !held.contains(m))
+                    .map(|(k, m)| (k, m.o))
+                    .collect();
+                assert_eq!(new, places, "{n} held, {target}, ctrl {ctrl}");
+                assert_eq!(after.len(), n + places.len(), "none leaves");
+            }
+        }
     }
 
     /// **run1992's game** (`docs/RUNS.md` run1992): row 41's file of the
