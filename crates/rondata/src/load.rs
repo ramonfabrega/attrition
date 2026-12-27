@@ -3230,6 +3230,50 @@ impl BuildCols {
 mod tests {
     use super::*;
 
+    /// **Which upgrades cross the two kinds of combat stance** (item 5670,
+    /// `docs/RECGAME.md` §268): every `FROM` and `JUMP` edge between two unit
+    /// types of which one has combat stances and the other has none, by
+    /// `TypeIndex`. `Leader::gain_tech`'s walk re-types along these edges, and
+    /// `Unit::set_type` keeps the stance byte: at such an edge the reading
+    /// moves between the byte and `COMBAT_STAND_GROUND`.
+    #[test]
+    fn the_upgrades_that_cross_the_combat_stance_kinds() {
+        use sim::units::stance::{StanceType, stance_type};
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let loaded = load(&inst).unwrap();
+        let combat = |u: usize| {
+            let t = &loaded.unit_types[u];
+            stance_type(t.cols.role, t.cols.unit_flags2, t.type_index) == StanceType::Combat
+        };
+        let at = |id: TypeId| loaded.unit_tree.iter().position(|&t| t == id);
+        let mut edges = 0;
+        let mut crossing = Vec::new();
+        for (u, &id) in loaded.unit_tree.iter().enumerate() {
+            let def = &loaded.tree.types[id];
+            for (a, b) in [
+                (def.from.and_then(at), Some(u)),
+                (Some(u), def.jump.and_then(at)),
+            ] {
+                let (Some(a), Some(b)) = (a, b) else { continue };
+                edges += 1;
+                if combat(a) != combat(b) {
+                    crossing.push((
+                        loaded.unit_types[a].type_index,
+                        loaded.unit_types[b].type_index,
+                        loaded.unit_names[a].as_str(),
+                        loaded.unit_names[b].as_str(),
+                    ));
+                }
+            }
+        }
+        crossing.sort_unstable();
+        crossing.dedup();
+        assert!(edges > 100, "the lineage is loaded: {edges}");
+        assert_eq!(crossing, []);
+    }
+
     /// `Leader::gain_tech@006dcb60`'s Russian and Chinese range blocks
     /// (item 3113): the loader hands the tree one rule per block, gated on
     /// the nation's power, with the run of tech types the listing walks.

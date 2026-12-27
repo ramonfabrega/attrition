@@ -21075,7 +21075,8 @@ more whole to the close and its `units` on all states but 54. **The arguments** 
 
 **Not the ally byte**: with `unit_stealth_hides` on the stored byte (A-23's row, whose own site it is) both partings stand as they were.
 
-**Not established.** Why ours finds neither: no search was read or run on either state. A `BOARD_SHIP`'s copy (case 8): this crate has no such
+**Not established.** ~~Why ours finds neither: no search was read or run on either state.~~ Both are one rule, the unit's stance byte (§268, item
+5670). A `BOARD_SHIP`'s copy (case 8): this crate has no such
 order. A craft that does not cast first, given over an insert, rests on the reading. A copy whose building's number has gone to
 another since is looked up afresh and given nothing where no live building holds it; the original tests that in the action, and no file holds one.
 
