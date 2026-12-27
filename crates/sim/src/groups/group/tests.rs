@@ -527,6 +527,171 @@ fn the_patrol_s_search_pushes_its_strike_first_without_update_action() {
     assert_ne!(s.units[u].orders_pos, s.units[u].pos);
 }
 
+/// A Bomber up, its tank 500, its strafe on a unit of who=1's over a patrol
+/// the unit stands inside the leash of, and who=1's Barracks outside it: the
+/// stage of `an_attack_points_a_strafing_plane_and_the_leash_drops_it`.
+/// Answers the plane, the unit and the Barracks.
+fn strafing_over_a_patrol(s: &mut Sim, mandatory: bool) -> (usize, usize, usize) {
+    let (base, far) = airbase_and_target(s);
+    live_barracks(s, far);
+    // Seen, or `valid_target` refuses it.
+    s.buildings[far].ever_seen = 3;
+    let u = bomber(s, Pos::new(15000, 16512), Angle::EAST);
+    s.units[u].airframe.z = 1632;
+    let ty = s.units[u].ty.expect("the plane's type");
+    s.tables.unit_types[ty].mana = 500;
+    let foot = fighter(s);
+    let near = spawn(s, 1, foot, Pos::new(16000, 16512));
+    let home = Some(Obj::Building(base));
+    s.add_air_patrol_order(u, Pos::new(15500, 16000), home, false);
+    s.add_strafe_order(
+        u,
+        Some(Obj::Unit(near)),
+        home,
+        mandatory,
+        QueuePos::First,
+        false,
+    );
+    assert_eq!(s.units[u].orders.len(), 2, "a strafe over a patrol");
+    (u, near, far)
+}
+
+fn head_strafe(s: &Sim, u: usize) -> crate::orders::StrafeOrder {
+    match s.units[u].orders.front().map(|o| o.body) {
+        Some(Body::Strafe(sf)) => sf,
+        o => panic!("a strafe at the head, not {o:?}"),
+    }
+}
+
+/// **An attack points a strafing plane at its target, and the leash drops
+/// it** (`Group::action_attack@00712490:346`-`:368`, item 5673,
+/// `docs/RECGAME.md` §271). `ox`, `whom`, the uid and `returning` 0 are
+/// written, never `xx`, `yy`, whatever the queue; `do_strafe` then flies at
+/// the building's point and drops a strafe not `mandatory` on a target past
+/// the patrol's leash. run2992's `0/67` on 15,291: two orders, then one,
+/// its path at `4/2023`'s own point.
+#[test]
+fn an_attack_points_a_strafing_plane_and_the_leash_drops_it() {
+    for queue in [QueuePos::New, QueuePos::Last, QueuePos::First] {
+        let mut s = sim();
+        let (u, near, far) = strafing_over_a_patrol(&mut s, false);
+        let was = head_strafe(&s, u);
+        assert_eq!(was.target, Some(Obj::Unit(near)));
+        s.group_action_attack(&group_of(0, &[u]), Obj::Building(far), true, queue, 0);
+        assert_eq!(
+            head_strafe(&s, u),
+            crate::orders::StrafeOrder {
+                target: Some(Obj::Building(far)),
+                ..was
+            },
+            "{queue:?}: the target alone"
+        );
+        assert_eq!(s.units[u].orders.len(), 2, "{queue:?}: no order added");
+        s.work(u, 801);
+        assert_eq!(s.units[u].path[0].to, s.buildings[far].pos, "{queue:?}");
+        assert_eq!(s.units[u].orders.len(), 1, "{queue:?}: past the leash");
+        assert!(matches!(s.units[u].orders[0].body, Body::AirPatrol(_)));
+    }
+}
+
+/// The controls of `an_attack_points_a_strafing_plane_and_the_leash_drops_it`
+/// (runner 5's cells 3, 8, 10, 11 to 13, 16 and 17): no attack, and the strafe
+/// stands; a `mandatory` strafe is pointed and stands; a dry plane, a plane
+/// in its base and a patrol alone take nothing; a strafe home is turned
+/// round, its point left at none.
+#[test]
+fn an_attack_points_no_dry_landed_or_patrolling_plane() {
+    let attack = |s: &mut Sim, u: usize, far: usize| {
+        s.group_action_attack(
+            &group_of(0, &[u]),
+            Obj::Building(far),
+            true,
+            QueuePos::New,
+            0,
+        );
+    };
+    let mut s = sim();
+    let (u, _, _) = strafing_over_a_patrol(&mut s, false);
+    s.work(u, 801);
+    assert_eq!(s.units[u].orders.len(), 2, "no attack: the strafe stands");
+
+    let mut s = sim();
+    let (u, _, far) = strafing_over_a_patrol(&mut s, true);
+    attack(&mut s, u, far);
+    assert_eq!(head_strafe(&s, u).target, Some(Obj::Building(far)));
+    assert!(head_strafe(&s, u).mandatory);
+    s.work(u, 801);
+    assert_eq!(s.units[u].orders.len(), 2, "mandatory: no leash");
+
+    let mut s = sim();
+    let (u, near, far) = strafing_over_a_patrol(&mut s, false);
+    s.units[u].mana_burn = 500;
+    attack(&mut s, u, far);
+    assert_eq!(head_strafe(&s, u).target, Some(Obj::Unit(near)), "dry");
+    s.units[u].mana_burn = 0;
+    s.units[u].on_map = false;
+    attack(&mut s, u, far);
+    assert_eq!(
+        head_strafe(&s, u).target,
+        Some(Obj::Unit(near)),
+        "in its base"
+    );
+
+    s.units[u].on_map = true;
+    s.units[u].orders.pop_front();
+    let patrol = s.units[u].orders.clone();
+    attack(&mut s, u, far);
+    assert_eq!(s.units[u].orders, patrol, "a patrol alone");
+
+    let mut s = sim();
+    let (base, far) = airbase_and_target(&mut s);
+    live_barracks(&mut s, far);
+    let u = bomber(&mut s, Pos::new(15000, 16512), Angle::EAST);
+    let ty = s.units[u].ty.expect("the plane's type");
+    s.tables.unit_types[ty].mana = 500;
+    s.group_action_flight(&group_of(0, &[u]), Obj::Building(base), Flight::Home);
+    assert!(head_strafe(&s, u).returning && head_strafe(&s, u).at.is_none());
+    attack(&mut s, u, far);
+    let sf = head_strafe(&s, u);
+    assert_eq!(sf.target, Some(Obj::Building(far)));
+    assert!(!sf.returning, "turned round");
+    assert_eq!(sf.at, None, "`xx`, `yy` stand");
+}
+
+/// **An attack that ignores Spies leaves a Spy its craft** (`Group::
+/// action_attack@00712490:318`-`:329`, item 5673, `docs/RECGAME.md` §271.2):
+/// under `ignore & 1` the Citizen beside it takes the attack and the Spy
+/// keeps the order it has; under 0, 2 and 4 both take it.
+#[test]
+fn an_attack_that_ignores_spies_leaves_a_spy_its_craft() {
+    for ignore in [0, 1, 2, 4] {
+        let mut s = sim();
+        let foot = fighter(&mut s);
+        let spy_ty = fighter(&mut s);
+        s.tables.unit_types[spy_ty].tree = Some(crate::units::think::scout::SPY);
+        let foe = spawn(&mut s, 1, foot, Pos::new(0x4000, 0x1000));
+        let citizen = spawn(&mut s, 0, foot, Pos::new(0x1000, 0x1000));
+        let spy = spawn(&mut s, 0, spy_ty, Pos::new(0x1000, 0x1400));
+        s.add_cast_order(spy, crate::ids::spell::UNPACK_MERCHANT);
+        let craft = s.units[spy].orders.clone();
+        assert_eq!(craft.len(), 1);
+        s.group_action_attack(
+            &group_of(0, &[spy, citizen]),
+            Obj::Unit(foe),
+            true,
+            QueuePos::New,
+            ignore,
+        );
+        let attacks = |u: usize| matches!(s.units[u].orders[0].body, Body::Attack(_));
+        assert!(attacks(citizen), "ignore {ignore}: the Citizen");
+        if ignore == 1 {
+            assert_eq!(s.units[spy].orders, craft, "its craft stands");
+        } else {
+            assert!(attacks(spy), "ignore {ignore}: the Spy too");
+        }
+    }
+}
+
 /// **A Bomber releases in range and within 15° of its nose, once, and
 /// reloads `recharge() + 1`** (`do_strafe+0x9d0`, `docs/ORDERS.md`
 /// §34.3): `CHAR_ATTACK2` on the figure and `recharging 31`, which is
