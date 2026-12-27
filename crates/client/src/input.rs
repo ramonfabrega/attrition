@@ -5433,7 +5433,8 @@ impl Input {
     ///
     /// What the pick does to the group (item 5683, §60.5), by the keys:
     ///
-    /// - **None**: the group is cleared, and the object goes in alone.
+    /// - **None**: the group is cleared, and the object goes in with its
+    ///   squad.
     /// - **Shift**: the object joins with its squad ([`View::joined`]) an
     ///   empty group or one of its own kind and slot, and nothing leaves.
     /// - **Ctrl**, shift or not: a toggle ([`View::toggled`]) in a group of
@@ -5474,7 +5475,7 @@ impl Input {
         if !shift && !ctrl {
             // `SelectGroup::clear`, then the add into the empty group: each
             // writes `good_ox` and `item_ox` −1 (§101, §103).
-            let group = hit.map_or_else(Vec::new, |(id, _)| vec![id]);
+            let group = hit.map_or_else(Vec::new, |(id, b)| view.joined(&[], id, b));
             return self.take(group, hit.is_some_and(|(_, b)| b));
         }
         // Under a key the group stands over nothing, over the other kind
@@ -19797,7 +19798,9 @@ pub(crate) mod tests {
                         terms[t] += usize::from(alone.map(|(id, _)| id) == want);
                     }
                     input.press_select(&v, x, y);
-                    let got = input.selection.first().copied();
+                    // The object picked: a unit's captain leads the group
+                    // the click makes of its squad (§60.5).
+                    let got = input.picked.or(input.selection.first().copied());
                     all += 1;
                     if got == want {
                         agreed += 1;
@@ -20629,7 +20632,7 @@ pub(crate) mod tests {
     /// good: with no key, with one key, and with both, each beside its
     /// rows. As found, before the keys were read and with no squad: 94, 18
     /// and 0.
-    const CLICK_KEYS_AGREED: [(usize, usize); 3] = [(96, 110), (226, 226), (110, 110)];
+    const CLICK_KEYS_AGREED: [(usize, usize); 3] = [(110, 110), (226, 226), (110, 110)];
 
     /// The objects of run2393's packet the rows name: slot, object,
     /// `TypeIndex` (an enemy's and an ally's Citizen and Tower are the
@@ -27659,11 +27662,29 @@ a u88 0 0/2000 hidden 1130,475 000101580005d00700000000000002000000 000101580007
         assert_eq!((equal, rows), INPUT_TRANSPORT);
     }
 
+    /// **The orders a script's events mint, the attack's group a squad**
+    /// (item 5683, `docs/CLIENT_INPUT.md` §60.5): the attacked script sends
+    /// the Slinger `0/7` alone at `1/0` on [`script::ATTACK_FRAME`], from a
+    /// press that took the one figure. The original's click takes the
+    /// captain and its squad, so the press mints the three. The files the
+    /// original played (run1571 on) hold the script's order, and are held
+    /// to the script and no longer to the press.
+    fn squad_sent(orders: &[Order]) -> Vec<Order> {
+        let mut orders = orders.to_vec();
+        let sent = orders.iter_mut().find(|o| o.0 == script::ATTACK_FRAME);
+        let Some(Command::Group { who: 0, objects }) = sent.and_then(|o| o.2.first_mut()) else {
+            panic!("the attack's group");
+        };
+        assert_eq!(*objects, [script::SLINGER]);
+        *objects = vec![script::SLINGER, script::SLINGER + 1, script::SLINGER + 2];
+        orders
+    }
+
     /// **`INPUT_PICKED_FILE`** (item 4352): the picked script's events,
     /// through the HUD (its views carrying the walk, as the window's do)
     /// and the layer under the opening camera, mint [`script::picked`]
-    /// field for field, of 35.
-    const INPUT_PICKED_FILE: usize = 35;
+    /// field for field, of 35, but the attack's group ([`squad_sent`]).
+    const INPUT_PICKED_FILE: usize = 34;
 
     /// **The picked count**: stage 0 on each pick's frame — the citizen is
     /// slot 0's, alive and where its press lands, the pick button stands
@@ -27737,7 +27758,7 @@ a u88 0 0/2000 hidden 1130,475 000101580005d00700000000000002000000 000101580007
             (picked.len(), INPUT_PICKED_FILE),
             "{ours:?}"
         );
-        assert_eq!(ours, picked);
+        assert_eq!(ours, squad_sent(&picked));
         drop(r);
         let home = std::env::var_os("HOME").unwrap_or_default();
         let (Ok(auto_explored), Ok(file)) = (
@@ -27748,7 +27769,7 @@ a u88 0 0/2000 hidden 1130,475 000101580005d00700000000000002000000 000101580007
             return;
         };
         assert_eq!(file.len(), PICKED_RCX_BYTES);
-        let written = written(&ours).unwrap();
+        let written = written(&picked).unwrap();
         assert!(written == file, "the file from the picked orders");
         assert!(written != auto_explored, "not the auto-explored file");
     }
@@ -27848,8 +27869,9 @@ a u88 0 0/2000 hidden 1130,475 000101580005d00700000000000002000000 000101580007
 
     /// **`INPUT_ARMS_FILE`** (item 4361): the arms' events, through the HUD
     /// (its views carrying the walk) and the layer under the opening
-    /// camera, mint [`script::picked_arms`] field for field, of 40.
-    const INPUT_ARMS_FILE: usize = 40;
+    /// camera, mint [`script::picked_arms`] field for field, of 40, but the
+    /// attack's group ([`squad_sent`]).
+    const INPUT_ARMS_FILE: usize = 39;
 
     /// **The arms' count**: stage 0 on each arm's frame — the citizen is
     /// slot 0's and where its press lands, the pick button stands where the
@@ -27937,7 +27959,7 @@ a u88 0 0/2000 hidden 1130,475 000101580005d00700000000000002000000 000101580007
             "{:?}",
             &ours[ours.len().saturating_sub(5)..]
         );
-        assert_eq!(ours, arms);
+        assert_eq!(ours, squad_sent(&arms));
         drop(r);
         let home = std::env::var_os("HOME").unwrap_or_default();
         let (Ok(picked), Ok(file)) = (
@@ -27948,7 +27970,7 @@ a u88 0 0/2000 hidden 1130,475 000101580005d00700000000000002000000 000101580007
             return;
         };
         assert_eq!(file.len(), ARMS_RCX_BYTES);
-        let written = written(&ours).unwrap();
+        let written = written(&arms).unwrap();
         assert!(written == file, "the file from the arms' orders");
         assert!(written != picked, "not the picked file");
     }
@@ -27983,8 +28005,9 @@ a u88 0 0/2000 hidden 1130,475 000101580005d00700000000000002000000 000101580007
 
     /// **`INPUT_TRANSPORT_FILE`** (item 4375): the transport file's events,
     /// through the HUD and the layer (`mint_with_sim`), mint
-    /// [`script::picked_transport`] field for field, of 41.
-    const INPUT_TRANSPORT_FILE: usize = 41;
+    /// [`script::picked_transport`] field for field, of 41, but the
+    /// attack's group ([`squad_sent`]).
+    const INPUT_TRANSPORT_FILE: usize = 40;
 
     /// **The transport file's count**: stage 0 on [`script::TRANSPORT_FRAME`]
     /// — the citizen is slot 0's and where the press lands, the standard
@@ -28058,7 +28081,7 @@ a u88 0 0/2000 hidden 1130,475 000101580005d00700000000000002000000 000101580007
             "{:?}",
             &ours[ours.len().saturating_sub(3)..]
         );
-        assert_eq!(ours, orders);
+        assert_eq!(ours, squad_sent(&orders));
         drop(r);
         let home = std::env::var_os("HOME").unwrap_or_default();
         let (Ok(arms), Ok(file)) = (
@@ -28069,7 +28092,7 @@ a u88 0 0/2000 hidden 1130,475 000101580005d00700000000000002000000 000101580007
             return;
         };
         assert_eq!(file.len(), TRANSPORT_RCX_BYTES);
-        let written = written(&ours).unwrap();
+        let written = written(&orders).unwrap();
         assert!(written == file, "the file from the transport orders");
         assert!(written != arms, "not the arms' file");
     }
@@ -28108,8 +28131,9 @@ a u88 0 0/2000 hidden 1130,475 000101580005d00700000000000002000000 000101580007
     /// **`INPUT_REPAIR_FILE`** (item 4383): the repair file's events,
     /// through the HUD and the layer (`mint_with_sim_beside`), mint
     /// [`script::picked_repair`]'s slot-0 orders field for field, of 42;
-    /// the computer's attack is the script's, injected on its frame.
-    const INPUT_REPAIR_FILE: usize = 42;
+    /// the computer's attack is the script's, injected on its frame. All
+    /// but slot 0's attack's group ([`squad_sent`]).
+    const INPUT_REPAIR_FILE: usize = 41;
 
     /// **The repair file's count**: stage 0 on [`script::REPAIR_FRAME`] —
     /// the citizen is slot 0's and where the press lands, REPAIR stands
@@ -28193,7 +28217,7 @@ a u88 0 0/2000 hidden 1130,475 000101580005d00700000000000002000000 000101580007
             "{:?}",
             &ours[ours.len().saturating_sub(3)..]
         );
-        assert_eq!(ours, orders);
+        assert_eq!(ours, squad_sent(&orders));
         drop(r);
         let home = std::env::var_os("HOME").unwrap_or_default();
         let (Ok(transport), Ok(file)) = (
@@ -28204,7 +28228,7 @@ a u88 0 0/2000 hidden 1130,475 000101580005d00700000000000002000000 000101580007
             return;
         };
         assert_eq!(file.len(), REPAIR_RCX_BYTES);
-        let written = written(&ours).unwrap();
+        let written = written(&orders).unwrap();
         assert!(written == file, "the file from the repair orders");
         assert!(written != transport, "not the transport file");
     }
