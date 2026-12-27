@@ -21071,20 +21071,60 @@ more whole to the close and its `units` on all states but 54. **The arguments** 
 | row, state | the unit | the original | ours |
 |---|---|---|---|
 | 2048, 4,736 | `0/1`, a Partisan (68), no order | `near_o`/`near_who` 71/3, a Special Forces (75) that explores | -1/-1 |
-| 2049, 3,232 | `0/41`, a Minuteman (67), no order | an `ATTACK` on `2/67`, a Commando (73) with no order; `groups` 7 `think_frame` 3,231 | no order; 0 |
+| 2049, 3,232 | `0/1` (41 is its slot in the printer's list), a Minuteman (67), no order | an `ATTACK` on `2/67`, a Commando (73) with no order; `groups` 7 `think_frame` 3,231 | no order; 0 |
 
 **Not the ally byte**: with `unit_stealth_hides` on the stored byte (A-23's row, whose own site it is) both partings stand as they were.
 
-**Not established.** Why ours finds neither: no search was read or run on either state. A `BOARD_SHIP`'s copy (case 8): this crate has no such
+**Not established.** ~~Why ours finds neither: no search was read or run on either state.~~ Both are one rule, the unit's stance byte (§268, item
+5670). A `BOARD_SHIP`'s copy (case 8): this crate has no such
 order. A craft that does not cast first, given over an insert, rests on the reading. A copy whose building's number has gone to
 another since is looked up afresh and given nothing where no live building holds it; the original tests that in the action, and no file holds one.
 
-## 268. Reserved for the next item on the parity track
+## 268. A Citizen made a Militia fights by its own stance byte: rows 2048 and 2049 of the forty-second (item 5670)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**Row 2048 goes 4,736 → whole, to its close on 10,657, and row 2049 3,232 → 18,273.** One rule, both rows.
+
+**The value diff.** The unit is slot 0's Citizen `0/1` on both rows, sent To Arms, stance byte 0:
+
+| row, state | the field | the original | ours, before |
+|---|---|---|---|
+| 2048, 4,736 (run2986) | `0/1`, a Partisan (68): `near_o`, `near_who` | 71, 3 | -1, -1 |
+| 2049, 3,232 (run2987) | `0/1`, a Minuteman (67): `orders.count` | 1, an `ATTACK` on `2/67` | 0 |
+| the same | `2/67`: `targeted`; `groups` record 7: `think_frame` | 3; 3,231 | 2; 0 |
+
+**The direction**: the original acted. Ours' `combat.stance` was `StandGround` beside a byte of 0 on both (printed at the change of type, frames 1,114
+and 1,714).
+
+**The rule.** `UnitData::get_combat_stance@00610a30` keeps no word of its own. It answers the unit's `+0xb1` byte while its type has combat stances
+(military, and no packer) and `COMBAT_STAND_GROUND` (2) while it has none. `Unit::set_type@00612fa0` does not write the byte, nor do
+`SpellType::cast_to_arms@00670880` and `cast_civilian@006704a0`. So a Citizen of byte 0 answers 2, as a Militia 0, AGGRESSIVE, and as a Citizen again
+2. Two readers of it are the two partings (each run on its take's own state):
+
+- **The radius** of `Unit::find_melee_target@005ff9c0`: 0 adds `0x180`. Row 2048's search is 2496 and reaches a fourth ring; at 2304 it ends at three.
+- **The reach** `Object::find_nearby_target@00648da0` asks of a unit on STAND_GROUND: row 2049's `2/67` is 1,649 off, past 1,536, and is refused.
+
+**Built.** This crate keeps the answer apart as `combat.stance`, and wrote it at birth alone. `Sim::reread_combat_stance` (`units/store.rs`) reads it again
+where `Unit::set_type`'s adapter swaps the type, both ways.
+
+**Who crosses the two kinds**, of `Sim::unit_set_type`'s four callers:
+
+| caller | crosses |
+|---|---|
+| `cast_to_arms` | yes: the Citizen (`0x32`) to the Militia's line (66, 67, 68) |
+| `cast_civilian`, by the craft and by the alarm's all-clear | yes, back |
+| `upgrade_units_to` (`Leader::gain_tech`) | never: no `FROM`, `JUMP` or `GRAFT` edge of the data joins the two kinds; the byte is kept |
+| `senate_gov_hero` | never: the patriots are of one kind |
+
+**What backs it.** Diff-backed: every line of run2986 on 4,733 to 4,986 and of run2987 on 3,229 to 3,482, row 2048's twelve sums to its close and
+row 2049's to 18,272. The way back is reached there too: seven returns to the Citizen on row 2049 before 18,273. The 236 other score tests held; a print at each change of type found no
+crossing in any of them. Held by a test: `a_citizen_made_a_militia_takes_its_stance_byte` (the emulator's cells: 2, the byte, 2 for 0, 1 and 3, and the
+byte kept by an upgrade), `no_upgrade_crosses_the_combat_stance_kinds`.
+
+**The next parting** (run2993): row 2049 on 18,273. 18,272 is whole. The original gives slot 0's group in slot 4 a second move (`order_num` 2, ours 1): `0/23`
+(type 137) goes to (40296, 5736) with a path made again, where ours keeps (41448, 4968), and `0/22`'s `unit_masks` goes 12 → 14.
+
+**Not established.** What moves that group. A byte other than 0 on a Militia of a game: no file holds one, the emulator's cells alone. A person's own cast was
+read, not run, for the packet stops in it; the rows' records show its result.
 
 ## 269. Reserved for the next item on the parity track
 
@@ -21093,12 +21133,42 @@ A stub the pass lands so two rows' sections never touch adjacent lines
 words and edits nothing here; the item's worker renames the heading and
 writes the section in the stub's place.
 
-## 270. Reserved for the next item on the parity track
+## 270. A Dutch merchant that finds a building walks to its city: row 2054 of the forty-second is whole (item 5672)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**Row 2054 goes 14,873 → whole**: twelve lines of twelve on all 24,001 states (run2978).
+
+**The parting.** On 14,873 slot 1's Armed Merchant `1/119` (`MERCHANTDUTCH`, type 62, deployed, in no army, on its first idle frame):
+
+| field | ours, before | the original |
+|---|---|---|
+| the order | `ATTACK` (10) on 7/2073 | `ATTACK_TO` (2) to (37512, 63912) |
+| the path | none | 53 nodes |
+| `group` | 79 | 75 |
+
+Both sides' search found the building: its `targeted` goes 0 → 1 on both. What parted is what follows a find.
+
+**The rule.** `Unit::think_attack@005f5a80`'s search adds the `ATTACK` whatever it finds, and the function then asks the find's vslot `+0x18`,
+`is_unit`, once:
+
+- **A unit found** ends it with 1, and the think with it. The `ATTACK` stands.
+- **A building found** goes on to the tail, as no find does. Where the tail sends the unit to a city, its `QUEUE_NEW` walk takes the `ATTACK`'s place and
+  pushes a group of one. Where it sends nobody (the unit at home, or a person's) the `ATTACK` stands. The answer is 0 either way, and the think goes on:
+  `think_merchant` answers 1 for a deployed merchant and orders nothing.
+
+The soldier's arm had this clause since item 3367; the merchant's returned true for every find.
+
+**Built**: `Sim::think_attack_merchant` (`ai/army.rs`).
+
+**What backs it.** Diff-backed: every line of run2991 on 14,871 to 15,123, and the row's twelve sums to 24,000. **Run**: `think_attack` and the whole
+`Unit::think` on run2991's state 14,872 laid over run2906's packet, twelve cells with nothing on the path stubbed (the pass of 2026-12-25's runner 4): a
+building, a unit, both, no find, at home, a person's, packed, and another merchant's order taken away. The cell with no poke gives the take's order,
+group and 53 nodes. Unit test: `a_dutch_merchant_that_finds_a_building_walks_to_its_city`.
+
+**Not established**
+
+- A **packed** Dutch merchant's whole think: `think_merchant` runs ahead of `think_attack` there and reads the goods, which were the packet's.
+  `think_attack` entered past it does the same as deployed (run).
+- `think_attack`'s refusal at the head for a stance past 4, and the game-semaphore radius, which ours does not read here (§285 of `docs/AI.md`).
 
 ## 271. An attack points a strafing plane at its target, and spares a Spy (item 5673)
 

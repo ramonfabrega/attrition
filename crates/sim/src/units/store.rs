@@ -140,13 +140,10 @@ impl Sim {
         // `Combat` arm: `role & MILITARY` and not `unit_flags2 & 4`. The
         // loader fills the profile's `combat_role` and `packs` from those
         // two columns, and a hand-built type may set either spelling.
-        if self.units[i].ty.is_some_and(|t| {
-            let ty = &self.tables.unit_types[t];
-            let military =
-                ty.combat.combat_role || ty.cols.is(crate::ai::ai_load::role::ROLE_MILITARY);
-            let packs = ty.combat.packs || ty.cols.flag2(crate::ai::ai_load::uflags2::PACKS);
-            !military || packs
-        }) {
+        if self.units[i]
+            .ty
+            .is_some_and(|t| !self.type_has_combat_stances(t))
+        {
             self.units[i].combat.stance = crate::combat::Stance::StandGround;
         }
         if source {
@@ -995,6 +992,32 @@ impl Sim {
             crate::units::unit_set_type_view::SET_TYPE_NORMAL,
         );
     } // twin of Unit::set_type
+
+    /// `UnitTypeData::get_stance_type@0061d350`'s `Combat` arm: `role &
+    /// MILITARY` and not `unit_flags2 & 4`, in either spelling a type may
+    /// carry them in.
+    fn type_has_combat_stances(&self, t: usize) -> bool {
+        let ty = &self.tables.unit_types[t];
+        let military = ty.combat.combat_role || ty.cols.is(crate::ai::ai_load::role::ROLE_MILITARY);
+        let packs = ty.combat.packs || ty.cols.flag2(crate::ai::ai_load::uflags2::PACKS);
+        military && !packs
+    }
+
+    /// **The combat stance read again after a type change** (item 5670,
+    /// `docs/RECGAME.md` §268). `UnitData::get_combat_stance@00610a30` keeps
+    /// no word of its own: it answers the `+0xb1` byte for a type with
+    /// combat stances and `COMBAT_STAND_GROUND` for any other, and no step of
+    /// `Unit::set_type@00612fa0` writes the byte. This crate keeps the
+    /// answer apart as `combat.stance`, so the swap reads it again: a
+    /// Citizen made a Militia fights by the byte it was a Citizen with.
+    pub(crate) fn reread_combat_stance(&mut self, u: usize) {
+        let Some(t) = self.units[u].ty else { return };
+        if !self.type_has_combat_stances(t) {
+            self.units[u].combat.stance = crate::combat::Stance::StandGround;
+        } else if let Some(st) = crate::groups::group::combat_stance_of(self.units[u].stance) {
+            self.units[u].combat.stance = st;
+        }
+    }
 
     /// `SubObjectData::flags & 0x40` of a unit, the detector's bit, which
     /// `Object::update_seen@00651b80:107` reads for `seen3`.

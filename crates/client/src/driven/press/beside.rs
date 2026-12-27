@@ -2,6 +2,7 @@
 //! rows stand while its bar lays a queue's button, an occupant's or the way
 //! out, and a page of the bar's own stands them down.
 use super::*;
+use frame::slots::Slot;
 
 const SIEGE_FACTORY: i32 = 0x1ae;
 const UNIVERSITY: i32 = 0x1a4;
@@ -75,11 +76,31 @@ impl Stage {
         frame::laid_cells(&self.d.app.world, &self.d.app.input, SIZE)
     }
 
+    /// The minimap's window under an open bar.
+    fn minimap(&self) -> hud::Rect {
+        let mut windows =
+            frame::bar_windows(&self.d.app.world, &self.d.app.input, SIZE).into_iter();
+        let map = windows.find(|w| w.0 == frame::BarWindow::MiniMap);
+        map.expect("the minimap").1
+    }
+
     /// The rows drawn beside `cells`.
     fn rows(&self, cells: &[hud::Cell]) -> Vec<hud::RosterButton> {
         let scene = self.d.app.world.runner.scene(Some(0));
         let sim = Some(self.d.app.world.runner.sim());
         hud::roster_beside(&self.d.app.input, &scene, sim, SIZE, cells)
+    }
+
+    /// The trains and researches shown, the bar's typed cells and the rows
+    /// beside them: the type, whether it is greyed, and where.
+    fn offers(&self) -> Vec<(i32, bool, hud::Rect)> {
+        let cells = self.cells();
+        let typed = cells.iter().filter(|c| c.slot.ty >= 0);
+        let typed = typed.map(|c| (c.slot.ty, c.slot.disable != 0, c.rect));
+        let rows = self.rows(&cells).into_iter();
+        typed
+            .chain(rows.map(|r| (r.ty(), r.greyed(), r.rect)))
+            .collect()
     }
 
     /// What a click at a row's place sends: the last command, if any.
@@ -124,7 +145,7 @@ fn a_building_s_rows_answer_with_somebody_inside_and_with_a_queue() {
         s.plant(ty);
         let what = format!("{ty:#x}, {inside:?} inside, {queued:?} queued");
         let empty = s.cells();
-        let whole = s.rows(&empty);
+        let whole = s.offers();
         assert!(!whole.is_empty(), "{what}: rows with nobody inside");
         for phase in ["before", "during", "after"] {
             if phase == "during" {
@@ -139,17 +160,11 @@ fn a_building_s_rows_answer_with_somebody_inside_and_with_a_queue() {
                 sim.buildings[s.plain].queue.items.clear();
                 assert_eq!(s.cells(), empty, "{what}: the bar as it was");
             }
-            for row in &whole {
-                let want = (!row.greyed()).then_some(Command::QueueUp {
-                    unit: row.ty(),
-                    num: 1,
-                });
-                let got = s.click_at(row.rect);
+            for &(ty, greyed, rect) in &whole {
+                let want = (!greyed).then_some(Command::QueueUp { unit: ty, num: 1 });
+                let got = s.click_at(rect);
                 if got != want {
-                    wrong.push(format!(
-                        "{what}, {phase}, row {}: {got:?} for {want:?}",
-                        row.ty()
-                    ));
+                    wrong.push(format!("{what}, {phase}, row {ty}: {got:?} for {want:?}"));
                 }
             }
         }
@@ -189,7 +204,13 @@ fn a_page_of_the_bar_s_own_has_no_rows_beside_it() {
         let (all, beside) = (s.rows(&[]).len(), s.rows(&s.cells()).len());
         told.push((what, all > 0, beside));
     };
-    for (ty, trains) in [(0x19e, Some(CITIZEN)), (LIBRARY, None), (MARKET, Some(59))] {
+    let trainer = (BARRACKS, Some(HEAVY));
+    for (ty, trains) in [
+        (0x19e, Some(CITIZEN)),
+        (LIBRARY, None),
+        (MARKET, Some(59)),
+        trainer,
+    ] {
         if ty == 0x19e {
             s.plain = s.capital;
             s.select(Sel::City);
@@ -214,25 +235,32 @@ fn a_page_of_the_bar_s_own_has_no_rows_beside_it() {
     tell(&s, "a group".into());
     let _ = std::fs::remove_dir_all(&s.saves);
     println!("{told:?}");
-    assert_eq!(told.len(), 10);
+    assert_eq!(told.len(), 13);
     let wrong: Vec<_> = told.iter().filter(|t| !t.1 || t.2 != 0).collect();
     assert!(wrong.is_empty(), "{wrong:?}");
 }
 
+/// The buildings outside the trainers' window with a row on the minimap
+/// (5676a): theirs are the ordinary options' cells, which ours does not lay.
+const ON_THE_MINIMAP: [i32; 5] = [0x1b6, 0x1bb, 0x1bc, 0x1bd, 0x1be];
+
 /// **Every building that is no page of the bar's keeps its rows, whatever
-/// heads its queue** (§150.2), in each age and under either bar; and of
-/// them the sixth alone shares pixels with a cell, a queue's under an open
-/// bar. There the cell takes the press, as it lies over the row.
+/// heads its queue** (§150.2), in each age and under either bar; and none
+/// shares a pixel with a cell: the sixth row, which did, was a trainer's
+/// (item 5676). [`ON_THE_MINIMAP`]'s still stand on the minimap.
 #[test]
-fn every_building_keeps_its_rows_and_the_sixth_alone_meets_a_cell() {
+fn every_building_keeps_its_rows_and_none_meets_a_cell() {
     let Some(mut s) = medieval() else {
         return;
     };
     let (mut bars, mut met, mut wrong) = (0, BTreeMap::new(), Vec::new());
     let mut refused = std::collections::BTreeSet::new();
+    let mut over_map = std::collections::BTreeSet::new();
     for age in 0..8 {
         s.age(age);
-        for ty in (0x1a4..=0x1be).filter(|t| ![LIBRARY, MARKET].contains(t)) {
+        for ty in (0x1a4..=0x1be)
+            .filter(|t| ![LIBRARY, MARKET].contains(t) && !frame::slots::windowed(*t))
+        {
             s.plant(ty);
             let live: Vec<_> = s.rows(&[]).into_iter().filter(|b| !b.greyed()).collect();
             let trains = live
@@ -247,6 +275,10 @@ fn every_building_keeps_its_rows_and_the_sixth_alone_meets_a_cell() {
                 }
                 // The rows of this state, a research queued out of them.
                 let whole = s.rows(&[]);
+                let map = s.minimap();
+                if whole.iter().any(|r| meets(r.rect, map)) {
+                    over_map.insert(ty);
+                }
                 for more in [0, 1, 3] {
                     match trains {
                         Some(t) if more > 0 => assert!(s.queue(t.ty(), more)),
@@ -277,9 +309,9 @@ fn every_building_keeps_its_rows_and_the_sixth_alone_meets_a_cell() {
     let _ = std::fs::remove_dir_all(&s.saves);
     println!("{bars} bars, the rows that meet a cell: {met:?}, refused {refused:?}");
     assert!(wrong.is_empty(), "{} of {bars}: {wrong:#?}", wrong.len());
-    let queue = frame::buttons::OPTION_QUEUE;
-    let sixth: Vec<_> = met.keys().copied().collect();
-    assert_eq!(sixth, [(6, false, queue)]);
+    assert!(met.is_empty(), "{met:?}");
+    println!("on the minimap: {over_map:x?}");
+    assert_eq!(Vec::from_iter(over_map), ON_THE_MINIMAP);
     // The Senate's second choices, which wait for the first of their pair.
     assert_eq!(Vec::from_iter(refused), [624, 626, 628]);
 }
@@ -417,4 +449,235 @@ fn a_building_s_buttons_answer_beside_a_decoy_and_on_a_site() {
         wrong.len(),
         wrong.join("\n")
     );
+}
+
+/// `IFaceMain::update_visibility@00809980`'s types for the second options
+/// window, `iface_options_building` (item 5676, §158).
+const WINDOWED: [i32; 9] = [
+    0x1ab, 0x1ac, 0x1ad, 0x1ae, 0x1af, 0x1b0, 0x1b1, 0x1b2, 0x1bf,
+];
+
+/// **No box a building shows stands on the minimap, and none takes a click
+/// there** (item 5676, §158): the nine types in eight ages, every cell and
+/// every row, each that touches the minimap's rectangle pressed there.
+#[test]
+fn no_train_box_takes_a_click_on_the_minimap() {
+    let Some(mut s) = medieval() else {
+        return;
+    };
+    let (mut boxes, mut shown, mut wrong) = (0, BTreeMap::new(), Vec::new());
+    for age in 0..8 {
+        s.age(age);
+        for ty in WINDOWED {
+            s.plant(ty);
+            let map = s.minimap();
+            let cells = s.cells();
+            let mut rects: Vec<_> = cells.iter().map(|c| c.rect).collect();
+            rects.extend(s.rows(&cells).iter().map(|r| r.rect));
+            boxes += rects.len();
+            *shown.entry(ty).or_insert(0) += rects.len();
+            for r in rects.into_iter().filter(|r| meets(*r, map)) {
+                let sent = s.click_at(r);
+                wrong.push(format!("age {age}, {ty:#x}, {r:?}: {sent:?}"));
+            }
+        }
+    }
+    let _ = std::fs::remove_dir_all(&s.saves);
+    println!("{boxes} boxes, {} on the minimap", wrong.len());
+    assert!(shown.values().all(|&n| n > 0), "{shown:?}");
+    assert!(wrong.is_empty(), "{}:\n{}", wrong.len(), wrong.join("\n"));
+}
+
+impl Stage {
+    /// Slot 0's age, nation and technologies had, a bit each by
+    /// `TypeIndex`, and the lobby's first and last ages: `tools/recomp/train_grid.py`'s input line.
+    fn train_case(&self) -> String {
+        let sim = self.d.app.world.runner.sim();
+        let p = &sim.tech[0];
+        let mut had = [0u8; 101];
+        let units = sim.tables.unit_types.iter().map(|u| u.tree).zip(UNIT0..);
+        let builds = sim.tables.build_types.iter().map(|b| b.tree).zip(BUILD0..);
+        let techs = &self.d.app.world.names.roster.techs;
+        let techs = techs.iter().map(|t| (Some(t.1), t.0));
+        for (tree, ty) in units.chain(builds).chain(techs) {
+            if tree.is_some_and(|t| p.tech[t]) {
+                had[ty as usize / 8] |= 1 << (ty % 8);
+            }
+        }
+        let had: String = had.iter().map(|b| format!("{b:02x}")).collect();
+        let lobby = &sim.tables.setup;
+        format!(
+            "{} {} {had} {} {}\n",
+            p.ages, p.tribe, lobby.starting_age, lobby.ending
+        )
+    }
+}
+
+/// `~/ron-data/train-grid/run1164.tsv`, by (age, type, finished): the
+/// original's adds, in their order.
+fn train_grid() -> Option<BTreeMap<(i32, i32, bool), Vec<Slot>>> {
+    let home = std::path::PathBuf::from(std::env::var_os("HOME")?);
+    let text = std::fs::read_to_string(home.join("ron-data/train-grid/run1164.tsv")).ok()?;
+    let mut out = BTreeMap::new();
+    for line in text.lines() {
+        let row: Vec<i32> = line.split('\t').map(|v| v.parse().unwrap()).collect();
+        let [age, of, active, option, x, y, ty, disable] = row[..] else {
+            panic!("a row of eight: {line}");
+        };
+        assert_ne!(option, -1, "a run that did not return: {line}");
+        let add = Slot {
+            option,
+            ty,
+            disable,
+            grid: (x, y),
+        };
+        let adds: &mut Vec<_> = out.entry((age, of, active != 0)).or_default();
+        adds.push(add);
+    }
+    Some(out)
+}
+
+/// **The window's cells are the original's in every age** (item 5676,
+/// §158): `BuildOut::make_options@00629ed0` run for the nine types in eight
+/// ages, finished and not (`tools/recomp/train_grid.py` on run1164's
+/// packet, the nation, the ages, the technologies and the lobby the
+/// stage's own),
+/// against what the bar lays: option, type, `disable` and cell.
+#[test]
+fn the_window_s_cells_are_the_original_s() {
+    let Some(mut s) = medieval() else {
+        return;
+    };
+    let theirs = train_grid();
+    let (mut cases, mut wrong, mut count) = (String::new(), Vec::new(), (0, 0, 0));
+    for age in 0..8 {
+        s.age(age);
+        cases.push_str(&s.train_case());
+        for (ty, active) in WINDOWED.into_iter().flat_map(|t| [(t, true), (t, false)]) {
+            let Some(theirs) = &theirs else { continue };
+            s.plant(ty);
+            let sim = s.d.app.world.runner.sim_mut_for_a_test();
+            sim.buildings[s.plain].active = active;
+            let mut ours = frame::laid_slots(&s.d.app.world, &s.d.app.input);
+            let mut want = frame::slots::place(&theirs[&(age, ty, active)], (5, 4));
+            ours.sort_by_key(|c| (c.grid.1, c.grid.0));
+            want.sort_by_key(|c| (c.grid.1, c.grid.0));
+            count.0 += usize::from(ours == want);
+            count.1 += 1;
+            count.2 += want.len();
+            if ours != want {
+                let but = |a: &[Slot], b: &[Slot]| {
+                    Vec::from_iter(a.iter().filter(|s| !b.contains(s)).copied())
+                };
+                let (more, less) = (but(&ours, &want), but(&want, &ours));
+                wrong.push(format!(
+                    "age {age}, {ty:#x}, {active}: ours {more:?}, theirs {less:?}"
+                ));
+            }
+        }
+    }
+    let _ = std::fs::remove_dir_all(&s.saves);
+    if let Some(path) = std::env::var_os("RON_TRAIN_CASES") {
+        std::fs::write(path, &cases).expect("the cases' file");
+    }
+    if theirs.is_none() {
+        println!("skipping: no ~/ron-data/train-grid/run1164.tsv");
+        return;
+    }
+    println!("TRAIN_GRID {count:?}");
+    assert!(wrong.is_empty(), "{}:\n{}", wrong.len(), wrong.join("\n"));
+    assert_eq!(count, TRAIN_GRID);
+}
+
+/// (bars alike, bars, the original's cells) of
+/// [`the_window_s_cells_are_the_original_s`].
+const TRAIN_GRID: (usize, usize, usize) = (144, 144, 612);
+
+/// **No two of a trainer's buttons share a pixel** (item 5676, §158): the
+/// window's cells, the queue's and the rows, the nine types in eight ages,
+/// with none queued and with five, under either bar.
+#[test]
+fn a_trainer_s_buttons_share_no_pixel() {
+    let Some(mut s) = medieval() else {
+        return;
+    };
+    let (mut bars, mut queued, mut wrong) = (0, 0, Vec::new());
+    for age in 0..8 {
+        s.age(age);
+        for ty in WINDOWED {
+            s.plant(ty);
+            let cells = s.cells();
+            let train = cells
+                .iter()
+                .find(|c| c.slot.option == input::OPTION_TRAIN && c.slot.disable == 0);
+            for n in [0, 5] {
+                match train {
+                    Some(t) if n > 0 => {
+                        assert!(s.queue(t.slot.ty, n));
+                        queued += 1;
+                    }
+                    None if n > 0 => continue,
+                    _ => {}
+                }
+                for closed in [false, true] {
+                    s.d.app.input.bar_closed = closed;
+                    let cells = s.cells();
+                    let rows = s.rows(&cells);
+                    let rects: Vec<_> = cells
+                        .iter()
+                        .map(|c| c.rect)
+                        .chain(rows.iter().map(|r| r.rect))
+                        .collect();
+                    bars += 1;
+                    for (i, a) in rects.iter().enumerate() {
+                        for b in rects[..i].iter().filter(|b| meets(*a, **b)) {
+                            wrong.push(format!("age {age}, {ty:#x}, {n}, {closed}: {a:?} {b:?}"));
+                        }
+                    }
+                }
+                s.d.app.input.bar_closed = false;
+            }
+        }
+    }
+    let _ = std::fs::remove_dir_all(&s.saves);
+    println!("{bars} bars, {queued} with a queue");
+    assert!(queued > 0 && wrong.is_empty(), "{wrong:#?}");
+}
+
+/// **Every cell of a trainer's window sends its own order** (item 5676,
+/// §158), a greyed one none.
+#[test]
+fn every_cell_of_a_trainer_s_window_answers() {
+    let Some(mut s) = medieval() else {
+        return;
+    };
+    let (mut told, mut wrong) = (BTreeMap::new(), Vec::new());
+    for age in [2, 7] {
+        s.age(age);
+        for ty in WINDOWED {
+            s.plant(ty);
+            for c in s.cells() {
+                let (option, unit) = (c.slot.option, c.slot.ty);
+                if c.slot.disable == 0 && option == input::OPTION_GATHER {
+                    continue; // a pick, which sends nothing yet
+                }
+                let got = s.click_at(c.rect);
+                let right = match (c.slot.disable, option, &got) {
+                    (0, 47 | 48, Some(Command::QueueUp { unit: u, num: 1 })) => *u == unit,
+                    (0, 43, Some(Command::Scramble)) => true,
+                    (0, 44, Some(Command::Buildmask { .. })) => true,
+                    (0, 46, Some(Command::Recall)) => true,
+                    (d, _, None) => d != 0,
+                    _ => false,
+                };
+                *told.entry((option, c.slot.disable)).or_insert(0) += 1;
+                if !right {
+                    wrong.push(format!("age {age}, {ty:#x}, {:?}: {got:?}", c.slot));
+                }
+            }
+        }
+    }
+    let _ = std::fs::remove_dir_all(&s.saves);
+    println!("{told:?}");
+    assert!(wrong.is_empty(), "{}:\n{}", wrong.len(), wrong.join("\n"));
 }

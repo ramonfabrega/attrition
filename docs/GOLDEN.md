@@ -11958,7 +11958,7 @@ AGGRESSIVE, so it searched at 3456.
 
 **Built.** `Sim::add_unit` (`crates/sim/src/units/store.rs`): a type whose stance type is not `Combat` takes `combat.stance =
 StandGround` — every reader of vslot `+0xf4` in the original sees 2 for a packer, a worker, a caster or a type with no
-stances. That moved two closed floors (Great Sahara at Toughest 15432 → 15025, East Indies at Toughest 18140 →
+stances. (Written at birth alone until item 5670, which reads it again at a change of type: `docs/RECGAME.md` §268.) That moved two closed floors (Great Sahara at Toughest 15432 → 15025, East Indies at Toughest 18140 →
 17944): run589's packed cannon `1/132`, attack-moving, takes `0/2000` on 17944 and the original walks at it on 17945
 (a `MOVEORDER` pushed, `find_attack_pos < fight+0xcb4` the extra draw at Toughest's 15025). **`Unit::fight`'s chase
 gate reads `get_combat_stance() == 2 && !Unit::on_duty()`** (`005fe139`–`005fe151`), and this crate had the stance
