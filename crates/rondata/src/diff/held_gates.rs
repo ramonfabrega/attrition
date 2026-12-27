@@ -369,7 +369,7 @@ impl Gate {
     /// `(seed % 10 + 25) * 900`, at difficulty above 2, met, not at the
     /// `& 4`, no mutual ally, and at most two scoring above the computer.
     fn see_lead(&mut self, frame: i32, s: &sim::Sim) {
-        let from = (s.info_seed() as i32 % 10 + 25) * 900;
+        let from = (s.info_seed() % 10 + 25) * 900;
         let score = |l: usize| s.leaders.score.get(l).map_or(0, |x| x.score);
         let live = || (0..8usize).filter(|&l| !s.leaders.defeated[l]);
         if frame % 1500 == 0 || frame == from {
