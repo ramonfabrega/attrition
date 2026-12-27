@@ -177,6 +177,10 @@ pub struct MinimapFrame {
     pub face: Option<crate::selection::PlateFace>,
     /// Item 4731: the grid's buttons in the bar, and the slots' art.
     pub slot_spans: Vec<left::Span>,
+    /// Item 5676: the left window and the grid's buttons with the buildings'
+    /// options window in the options' place ([`Panels::building`]).
+    pub building: (Texels, Vec<left::Span>),
+    pub headings: [left::Span; 2],
     pub slot_art: Option<std::sync::Arc<slots::SlotArt>>,
     /// Item 5517: [`left::LeftLayout::options`] and `pause`.
     pub options: left::Span,
@@ -453,6 +457,11 @@ impl FrameArt {
             clock: self.left.clock,
             face: self.face.clone(),
             slot_spans: self.left.slots.clone(),
+            building: (
+                left::compose(self.left.size, &self.left.building.0, &atlas)?,
+                self.left.building.1.clone(),
+            ),
+            headings: self.left.headings,
             slot_art: self.slot_art.clone(),
             options: self.left.options,
             left_window: self.left.left_window,
@@ -504,15 +513,48 @@ impl MinimapFrame {
 
     /// **The left window with a Market's `sales` drawn** (item 4961,
     /// [`market::draw`]) over [`MinimapFrame::left_with`]'s.
+    #[cfg(test)]
     pub fn left_with_sales(
         &self,
         line: Option<&str>,
         slots: &[slots::Slot],
         sales: &[market::Sale],
     ) -> Texels {
-        let mut win = self.left.clone();
+        self.left_shown(false, line, slots, sales)
+    }
+
+    /// The grid's buttons in the options' window, or in the buildings'.
+    pub fn spans(&self, building: bool) -> &[left::Span] {
+        if building {
+            &self.building.1
+        } else {
+            &self.slot_spans
+        }
+    }
+
+    /// **The left window whole**, its options' window the buildings' where
+    /// `building` ([`Panels::building`], item 5676): that one's two
+    /// headings are written over their bars, `0xd4d4d4` in the clock's face
+    /// (`FontFamily::get(&fonts, 12, -1)`) by `write_cent_l`.
+    pub fn left_shown(
+        &self,
+        building: bool,
+        line: Option<&str>,
+        slots: &[slots::Slot],
+        sales: &[market::Sale],
+    ) -> Texels {
+        let mut win = if building {
+            self.building.0.clone()
+        } else {
+            self.left.clone()
+        };
+        if let (true, Some(face)) = (building, &self.face) {
+            for (rect, (_, text)) in self.headings.iter().zip(left::HEADINGS) {
+                left::write_cent_ink(&mut win, face, *rect, text, [0xd4; 3], true);
+            }
+        }
         if let Some(art) = &self.slot_art {
-            slots::draw(&mut win, &self.slot_spans, art.cells.0, art, slots);
+            slots::draw(&mut win, self.spans(building), art.cells.0, art, slots);
             // Item 4934: a Library's window in the grid's place.
             if let (Some(lib), Some(o)) = (&art.library, self.library_origin())
                 && slots.iter().any(library::is_window)
@@ -575,6 +617,7 @@ impl MinimapFrame {
     pub fn layers(
         &self,
         size: (i32, i32),
+        building: bool,
         line: Option<&str>,
         slots: &[slots::Slot],
         sales: &[market::Sale],
@@ -605,7 +648,7 @@ impl MinimapFrame {
         }));
         // Item 4724: the bar's left window; item 4727, its clock.
         let b = self.bar_origin(size);
-        let win = self.left_with_sales(line, slots, sales);
+        let win = self.left_shown(building, line, slots, sales);
         let (x1, y1) = (
             (b.0 + win.w as i32).min(size.0),
             (b.1 + win.h as i32).min(size.1),
@@ -1007,6 +1050,8 @@ pub struct Panels {
     /// The left window's one, whichever: the options', the buildings' and
     /// the Market's stand on one rectangle.
     pub options: bool,
+    /// Item 5676: that one is the buildings', `iface_options_building`.
+    pub building: bool,
     /// The Library's, over the whole of `left_window`, in its place.
     pub library: bool,
     pub selected: bool,
@@ -1074,8 +1119,9 @@ pub fn panels(world: &crate::world::World, input: &crate::input::Input) -> Panel
     if !shown || !b.active {
         return p;
     }
-    let library =
-        b.ty.is_some_and(|t| t as i32 + rondata::load::BASE_BUILDTYPES == slots::LIBRARY);
+    let ty = b.ty.map(|t| t as i32 + rondata::load::BASE_BUILDTYPES);
+    let library = ty == Some(slots::LIBRARY);
+    p.building = ty.is_some_and(slots::windowed);
     p.garrison = !library;
     p.library = library && b.city.is_some();
     p.options = !p.library;
@@ -1362,7 +1408,10 @@ pub fn laid_cells(
     }
     let mut cells = match console_frame(world, who) {
         Some(frame) => match &frame.slot_art {
-            Some(art) => cells_of(&frame, art, laid_slots(world, input), size),
+            Some(art) => {
+                let building = panels(world, input).building;
+                cells_of(&frame, art, laid_slots(world, input), size, building)
+            }
             None => Vec::new(),
         },
         None => Vec::new(),
@@ -1382,6 +1431,7 @@ fn cells_of(
     art: &slots::SlotArt,
     slots: Vec<slots::Slot>,
     size: (i32, i32),
+    building: bool,
 ) -> Vec<crate::hud::Cell> {
     let (bx, by) = frame.bar_origin(size);
     slots
@@ -1400,7 +1450,7 @@ fn cells_of(
                 return Some(crate::hud::Cell { slot, rect });
             }
             let i = usize::try_from(slot.grid.1 * art.cells.0 + slot.grid.0).ok()?;
-            let &(x0, y0, x1, y1) = frame.slot_spans.get(i)?;
+            let &(x0, y0, x1, y1) = frame.spans(building).get(i)?;
             // Item 5538: the options' window cuts its buttons (their first
             // row stands one above it), and that row is the world's.
             let (l, t, r, b) = frame.options;

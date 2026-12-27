@@ -15518,13 +15518,13 @@ four: `drawn`; `**not drawn**`; `**not drawn**, takes the mouse`; `**not drawn**
 | 29 | a site's progress button, under the site and its builder | drawn | 5618, §140.6 |
 | 30 | a unit's progress button at a cast | drawn | 5643, §145.3 |
 | 31 | an unassimilated city's progress button | drawn | 5644, §145.2 |
-| 32 | a building's own options window, `iface_options_building` | **not drawn** | below |
+| 32 | a building's own options window, `iface_options_building` | drawn | 5676, §158 |
 
 - **Area 32** (the pass of 2026-12-25; the reader's D5): `IFaceMain::update_visibility@00809980` :180 to :190 hides `iface_options`
   and shows this second window in its place, with the garrison's, for one selected building of the types `0x1ab` to `0x1b2`:
   Barracks, Stable, Auto Plant, Siege Factory, Factory, Dock, Anchorage, Shipyard; :222 to :227 shows it for an Airbase
-  (`0x1bf`). It holds their trains. **Ours lays no cell of it**: the trains are the text roster's boxes, which are ours' own and
-  are not counted as the window drawn. Read, not run.
+  (`0x1bf`). It holds their trains. ~~**Ours lays no cell of it**: the trains are the text roster's boxes, which are ours' own and
+  are not counted as the window drawn. Read, not run.~~ Drawn, and its adds run (§158).
 - **Outside the count**: an Airbase's or a Carrier's launch button (id `0x16198`, a dead press while a plane inside has `+0x41`
   set), one more wearer of the progress button than this section's head names, not built; an Airbase's window; a Carrier's
   queue; a unit's garrison; the mini library open.
@@ -15769,7 +15769,7 @@ run2886.
 
 Ours' own rows and not the original's: the text roster (§32) is the one way in by the mouse to what a building trains or
 researches, but for a city, a Library and a Market, whose page ours lays as cells. The original shows these trains in the
-building's own options window (area 32 of §145's table), which ours does not lay (5650a).
+building's own options window (area 32 of §145's table), ~~which ours does not lay (5650a)~~ which ours lays since item 5676 (§158).
 
 ### 150.1 The rule
 
@@ -15791,12 +15791,14 @@ before.
 - `a_page_of_the_bar_s_own_has_no_rows_beside_it`: a city's, a Library's and a Market's page empty, held and (the first and
   the last) with a queue, a group of units' and a build page. In 48 bars, eight ages, each building's row has its own cell,
   which takes it: `page_laid`'s arm for a building drops nothing more there.
-- `every_building_keeps_its_rows_and_the_sixth_alone_meets_a_cell`: 2,216 bars, the types `0x1a4` to `0x1be` but the
-  Library and the Market, in eight ages, each row that can be queued at the queue's head, under either bar.
+- ~~`every_building_keeps_its_rows_and_the_sixth_alone_meets_a_cell`: 2,216 bars~~
+  `every_building_keeps_its_rows_and_none_meets_a_cell` (item 5676): 498 bars, the types `0x1a4` to `0x1be` but the
+  Library, the Market and §158's nine, in eight ages, each row that can be queued at the queue's head, under either bar.
 
 ### 150.3 What is not established
 
-- **The sixth row of a line shares pixels with the queue's buttons** (5654a), under an open bar alone: row 6 stands at
+- ~~**The sixth row of a line shares pixels with the queue's buttons** (5654a)~~ No building's does: those with six were trainers
+  (§158). As it was, under an open bar alone: row 6 stands at
   x 778 to 928, the buttons from x 791. The button takes the press, so with four or five queued, or a progress line that
   takes two, a click on the row's middle cancels an entry of the queue. The rest of the row trains. Five a line (tried)
   leaves no row under a button and puts the eighth row of a Barracks or a Dock on the minimap, where the ninth is today, so
@@ -16098,12 +16100,61 @@ weapon's range; the twenty that part are the plane's aboard and are named there.
 - A melee captain's refusal of a target on a forest is `valid_target_const`'s own, held by its sweep; no cursor row was run on one.
 - A one-way alliance and the keys were not run of units.
 
-## 158. Reserved for the next item on the client track
+## 158. A trainer's options stand in a window of their own, and its trains on the original's grid (item 5676)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+### 158.1 The window
+
+`IFaceMain::update_visibility@00809980` hides `iface_options` and shows `iface_options_building` for the one building selected,
+finished, of the types `0x1ab` to `0x1b2` (Barracks, Stable, Auto Plant, Siege Factory, Factory, Dock, Anchorage, Shipyard) and
+`0x1bf` (Airbase). It is a second `IFaceOptions`, of the record `IFACEOPTIONSBUILDINGS`: the same rectangle and the same 5 by 4
+buttons, but **not the same rows**: two headings, "Units" and "Unit Upgrades", and the rows below them, 2 and 3 at one height. An
+unfinished one keeps the ordinary window. Ours: `frame::Panels::building`, `left::LeftLayout::building`, off `interface.xml`.
+
+### 158.2 The adds
+
+`BuildOut::make_options@00629ed0`, in its order:
+
+| add | cell |
+|---|---|
+| a train, clear or greyed (`OPTION_TRAIN`) | the type's own column and row (`+0x5c`, `+0x5d`), row 0 |
+| a unit's research (`OPTION_RESEARCH`), clear or greyed | the same column, **one row lower**; a type that `is(0x42)`, the Militia, keeps its row |
+| the way out, with somebody inside | §131.1 |
+| the rally point | (3, 3), finished or not |
+| an Airbase's `REPEAT`, `RECALL`, `SCRAMBLE` | (1, 3), (2, 3), (0, 3), finished or not |
+| a Dock's line's `TRANSPORT`, always greyed | (1, 3), finished or not |
+
+**What the grid drops** (run, the nine types in eight ages): the seven of a Medieval Barracks are four trains and three researches,
+and all seven stand. Two trains of one column are a Stable's and an Auto Plant's in the last two ages: types 252, 253 and 257
+are all added at column 1, and the first alone gets the cell (`slots::place`, §6.28 of `docs/RENDERER.md`). The other two have no
+button in either. Ours: `slots::selected`, the columns off the rules' `GRID_X` and `GRID_Y`.
+
+**The presses**: a train's or a research's `queue_up`; `SCRAMBLE` what G orders, `REPEAT` what E does and `RECALL` what Y does
+(§90, §128.1); a greyed cell nothing. The rows of text beside the window are gone for these nine (`hud::page_laid`).
+
+### 158.3 How it is held
+
+`driven::press::beside`, in the window:
+
+- `no_train_box_takes_a_click_on_the_minimap`: the nine types in eight ages. **Red as found: 171 of 380 boxes stood on the minimap,
+  and each took its click**; now none.
+- `the_window_s_cells_are_the_original_s`, `TRAIN_GRID` **144 of 144 bars, 612 cells** of 620 adds: option, type, `disable` and cell,
+  finished and not, against `make_options` run whole (`tools/recomp/train_grid.py` on run1164's packet,
+  `~/ron-data/train-grid/run1164.tsv`), the nation, the ages, the technologies and the lobby's two ages posed as the test's and the
+  slot's queues emptied. With a research on its train's row, 85.
+- `HUD_BUILDING_CELLS`, on the packets of our own walk, unposed: **305 → 309 of 314 buildings, 1,469 → 1,497 of 1,506 cells**: slot 1's
+  Barracks at four frames, a site at the first. The five left are its Tower at four frames and its University at one.
+- `a_trainer_s_buttons_share_no_pixel`: the window's cells and the queue's, with none queued and five, under either bar.
+- `every_cell_of_a_trainer_s_window_answers`: each cell pressed.
+
+### 158.4 What is not established
+
+- **Five other buildings' rows still stand on the minimap** (5676a): the Senate (`0x1b6`) and the four forts (`0x1bb` to `0x1be`),
+  `ON_THE_MINIMAP`; and a group of buildings' rows (5676b). Theirs are the ordinary window's cells, which ours does not lay.
+- `make_options`' second loop over the units (:453 to :720) offers an upgrade on a cell of row 1 the first left empty. It added nothing
+  in the 144 runs, and ours does not have it. Its case, a line whose next type fails `check_predecessor`, was not met.
+- No picture was compared with the original's: no photograph of this window was looked for in the captures. The headings' face and ink
+  are one reading.
+- One nation was run (4, `LeaderData::tribe`), and no building with a research under way or neutralized.
 
 ## 159. Reserved for the next item on the client track
 

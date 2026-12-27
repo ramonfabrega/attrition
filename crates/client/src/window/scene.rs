@@ -266,11 +266,12 @@ fn build_live(
         if let Some(input) = hud.filter(|input| input.bar_closed) {
             let shown = frame::panels(world, input);
             let left = (shown.options || shown.library)
-                .then(|| f.left_with_sales(line.as_deref(), &slots, &sales));
+                .then(|| f.left_shown(shown.building, line.as_deref(), &slots, &sales));
             minimap.extend(f.closed_layers(screen, left, figures, caption.as_deref()));
         } else {
             minimap.extend(f.layers(
                 screen,
+                hud.is_some_and(|input| frame::panels(world, input).building),
                 line.as_deref(),
                 &slots,
                 &sales,
@@ -482,6 +483,7 @@ pub(crate) fn still_minimap(
             let caption = frame::caption(world, world::CONSOLE);
             screen.extend(f.layers(
                 (size.0 as i32, size.1 as i32),
+                frame::panels(world, &input).building,
                 line.as_deref(),
                 &slots,
                 &sales,

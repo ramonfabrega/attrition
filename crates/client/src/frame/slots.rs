@@ -62,6 +62,24 @@ const MISSILESILO: i32 = 0x208;
 const RALLY_TYPES: [i32; 3] = [0x211, 0x21a, 0x1b6];
 /// `FORBIDDENCITY`, a city the rename skips.
 const FORBIDDENCITY: i32 = 0x213;
+/// `DOCK`, the head of the line whose bar shows `TRANSPORT`, greyed.
+const DOCK: i32 = 0x1b0;
+/// `MILITIA`, whose line's research keeps the row of its train.
+const MILITIA: i32 = 0x42;
+/// The Airbase's three (item 5676): `REPEAT` (1, 3), `RECALL` (2, 3) and
+/// `SCRAMBLE` (0, 3), in the order `make_options` adds them.
+pub const OPTION_REPEAT: i32 = 44;
+pub const OPTION_RECALL: i32 = 46;
+pub const OPTION_SCRAMBLE: i32 = 43;
+
+/// **Whether a building's options stand in its own window** (item 5676,
+/// `docs/CLIENT_INPUT.md` §158), `iface_options_building`:
+/// `IFaceMain::update_visibility@00809980`'s switch on the type of the one
+/// building selected, the Barracks to the Shipyard and the Airbase.
+pub fn windowed(ti: i32) -> bool {
+    (0x1ab..=0x1b2).contains(&ti) || ti == crate::input::AIRPORT
+}
+
 /// The upgrade loop's end, exclusive.
 const END_UPGRADES: i32 = 0x21f;
 
@@ -295,7 +313,23 @@ pub fn selected(
     let library = roster.library.is_some_and(|l| tree.is(bt, l, false));
     // Item 4928: the Market's arm, its trains and its rally point.
     let market = is(MARKET);
-    if !village && !library && !market {
+    // Item 5676: the trainers whose options have a window of their own.
+    let trainer = windowed(ti);
+    // What `make_options` adds a trainer past its rally point, finished or
+    // not: the Airbase's three, and a Dock's `TRANSPORT`, always greyed.
+    let past_rally: Vec<Slot> = if ti == crate::input::AIRPORT {
+        let air = [(OPTION_REPEAT, 1), (OPTION_RECALL, 2), (OPTION_SCRAMBLE, 0)];
+        air.map(|(o, x)| Slot::typeless(o, (x, 3))).into()
+    } else if trainer && is(DOCK) {
+        let transport = Slot::typeless(crate::input::OPTION_TRANSPORT, (1, 3));
+        vec![Slot {
+            disable: 1,
+            ..transport
+        }]
+    } else {
+        Vec::new()
+    };
+    if !village && !library && !market && !trainer {
         // Item 5650: of any other building's bar, the garrison's cells alone.
         return place(&garrison(sim, gi, false), art.cells);
     }
@@ -304,9 +338,11 @@ pub fn selected(
     // inside the next (from 1025): an unfinished building offers its
     // rally point, and a Market its way out (item 5655).
     if !b.active {
-        let rally = rally(sim, ti, market, is(MISSILESILO)).filter(|_| village || market);
+        let rally =
+            rally(sim, ti, market, is(MISSILESILO)).filter(|_| village || market || trainer);
         let mut adds = garrison(sim, gi, false);
         adds.extend(rally);
+        adds.extend(past_rally);
         return place(&adds, art.cells);
     }
     // Item 4934: a Library alone draws `IFACELIBRARY`, not the grid.
@@ -318,32 +354,41 @@ pub fn selected(
         adds.push(Slot::typeless(OPTION_RENAME_CITY, (3, 0)));
     }
     // The trains and the units' research (the loops at the export's lines
-    // 235 to 720), before the rally point and the alarm.
+    // 235 to 720), before the rally point and the alarm. Item 5676: a unit's
+    // research stands a row under its line's train, but for the Militia's.
+    let militia = sim.tables.unit_types[(MILITIA - BASE_UNITTYPES) as usize].tree;
+    let below = |ty: i32, option: i32| {
+        let u = sim.tables.unit_types[(ty - BASE_UNITTYPES) as usize].tree;
+        let line = u.zip(militia).is_some_and(|(u, m)| tree.is(u, m, false));
+        i32::from(option == crate::input::OPTION_RESEARCH && !line)
+    };
     adds.extend(
         roster
             .offered(sim, usize::from(who), ti, b.active)
             .into_iter()
-            .filter(|b| b.ty < BASE_TECHTYPES)
+            .filter(|b| (BASE_UNITTYPES..BASE_BUILDTYPES).contains(&b.ty))
             .filter_map(
                 |Button {
                      ty,
                      option,
                      disable,
                  }| {
+                    let (x, y) = art.grid(ty)?;
                     Some(Slot {
                         option,
                         ty,
                         disable,
-                        grid: art.grid(ty)?,
+                        grid: (x, y + below(ty, option)),
                     })
                 },
             ),
     );
     // Items 5564 and 5577: the garrison's way out, and Back to Work.
     adds.extend(garrison(sim, gi, false));
-    if village || market {
+    if village || market || trainer {
         adds.extend(rally(sim, ti, market, is(MISSILESILO)));
     }
+    adds.extend(past_rally);
     let centre = b
         .city
         .and_then(|c| sim.cities.cities.get(c))
