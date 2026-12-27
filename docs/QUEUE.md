@@ -53,7 +53,7 @@ In dependency order; **the roster is Ramon's** (DECISIONS 116, 128 §4). An item
 parenthesis: a `structure` item (`docs/STRUCTURE.md` §1), a `render` item (`docs/RENDERER.md` §6), a `start` item
 (`docs/START.md` §5), an `input` item (`docs/CLIENT_INPUT.md`) or a rules item, and **whole** or scoped, which is what its
 lane's gate reads (DECISIONS 133 §2). A residue or chapter item books only when another track's frame needs one.
-**The lanes** (the standing rules are `docs/LOOP.md`, "The lanes" and "The chain"; this line's retired clauses are `docs/audit/2026-11-09-loop-retired-clauses.md`): **out: 5672 and 5673 on parity, 5676 and 5669 on the client.** Parity's seats take 5680 next, then 5671, 5674, 5635, 5616, 5658, 5580 and 5597; a row's leaf takes a freed seat ahead of the ledger's items. The client's seats take 5677, 5678 and 5679 next. Drafted, the driver's to mint: `pass-1240/items-draft.md` Part 2. **The capture lane is up and a row's item may take**; a stall before the window is sampled before it is relaunched (`docs/ORACLE.md`), and a game that stops past frame 0 ends itself at two minutes (215 §5). **A booking is `book.py --message`, which makes the commit** (DECISIONS 209 §5). **A fidelity item strikes ledger rows and leaves its row's state to the pass** (DECISIONS 206 §3). The fifth seat, the gate lane's, stands empty with no item, Ramon's (DECISIONS 198 §6).
+**The lanes** (the standing rules are `docs/LOOP.md`, "The lanes" and "The chain"; this line's retired clauses are `docs/audit/2026-11-09-loop-retired-clauses.md`): **out: 5672 and 5673 on parity, 5676 and 5669 on the client.** Parity's seats take 5680 next, then 5671, 5674, 5635, 5616, 5658, 5580 and 5597; a row's leaf takes a freed seat ahead of the ledger's items. The client's seats take 5677, 5678 and 5679 next. Drafted, the driver's to mint: `pass-1240/items-draft.md` Part 2. **The capture lane is up and a row's item may take**; a stall before the window is sampled before it is relaunched (`docs/ORACLE.md`). **A booking is `book.py --message`, which makes the commit** (DECISIONS 209 §5). **A fidelity item strikes ledger rows and leaves its row's state to the pass** (DECISIONS 206 §3). The fifth seat, the gate lane's, stands empty with no item, Ramon's (DECISIONS 198 §6).
 
 5680. **A follow at the head of the queue of a unit that has died still halts the group and gives its march again: row 2049 parts
 on 18,273** (a rules item, scoped; RECGAME §273; a parity seat). Run on run2993's 18,272 (`pass-1241/runner-1/cells.py`): slot 0's
@@ -129,7 +129,7 @@ ledger, three rows struck; no scored row is known to move.
 
 5580. **The order kinds a scored game enters before its first parting, and three counts that cannot fail** (a rules item, scoped;
 RECGAME §229; a parity seat, an instrument). The handlers' count, 63 of 83, is the original's own coverage; from a take's first
-parting on, an arm's count is ours against ours (DECISIONS 211 §2): rows 2048, 2049, 2054 and 2055, and only 2049's test says so.
+parting on, an arm's count is ours against ours (DECISIONS 211 §2): rows 2049, 2054 and 2055, and only 2049's test says so.
 The build counts, a kind, the packages each scored take holds before its first parting, in the original's coverage, and pins the
 table; `THIRTY_NINTH_SKIPS` carries each skip's frame. Read: the four arms tests' handler count is `ENTERED` against itself
 (`held_forty_second.rs`: ask each kind of its rule on two of the battery's own runs in `order-handlers.tsv`); the window's five
