@@ -40,6 +40,8 @@
 //! **Ours, not the original's**: Game Stats opens no window here and is
 //! drawn disabled. Quit's frontend is ours' page. View Playback plays the
 //! game just played from frame 0 ([`Act::Playback`], item 5524, §142).
+pub mod reason;
+
 use crate::hud::{self, Rect};
 use crate::overlay::{self, Painter};
 
