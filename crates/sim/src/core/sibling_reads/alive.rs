@@ -123,7 +123,6 @@ pub(super) const ALIVE: &[Site] = &[
     a("cities/queue.rs", "upgrade_units_to", "Leader::gain_tech@006dcb60 :667", B), // :2229 s4
     a("cities/rally.rs", "homed_plane", "Build::add_gather_point@00622e70 :68", B), // :128 s4
     a("cities/rally.rs", "homed_planes", "Build::clear_gather@00623180 :55", B), // :363 s4
-    a("cities/rally.rs", "unit_at_point", "ObjectsData::find_unit_with_radius@00659890 :63-64 / :104-105", B), // :826 s4
     a("cities/site_recruit.rs", "oil_platform_abandoned", "ObjectsData::find_unit@0065ca80 :68-73 via Wall::process@00640450 :75-78 (radius -1, flags 0, FILTER_TARGET)", B), // :159 s4
     a("cities/site_recruit.rs", "find_idle_citizen", "ObjectsData::find_unit@0065ca80 :68-73 / :120-125 via Wall::process@00640450 :161-164 (0xf00, flags 0x200, FILTER_TYPE 0x32)", B), // :305 s4
     a("combat/attack_pos.rs", "attack_pos_delegate", "Unit::find_attack_pos@00601280 :65-69", M), // :272 s5

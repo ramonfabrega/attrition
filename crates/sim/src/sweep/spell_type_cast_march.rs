@@ -53,6 +53,8 @@ fn the_emulated_original_agrees_on_every_row() {
             "-".into()
         });
         let at = 12 * count as usize;
+        // port: none: +at +at+4 +at+8 +0x8 -- `Sim::cast_march` pushes the spell and its end;
+        // `start` (`+4`) is read by the drawing alone (`draw_underlays@00614100`)
         wr(&mut p[10 + h], at, crate::orders::spell::FORCED_MARCH);
         wr(&mut p[10 + h], at + 4, frame);
         wr(&mut p[10 + h], at + 8, end);

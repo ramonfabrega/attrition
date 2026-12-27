@@ -46,6 +46,8 @@ fn the_emulated_original_agrees_on_every_row() {
         let (mut t8, mut tbc) = (0usize, 0usize);
         let r = mine != 0 && {
             // `objects+0x200 = -1`, `+0x1fc = 99999999` (`65b496`, `65b4a2`).
+            // port: none: +0x200 +0x1fc -- `find_who` and `find_dist`: every reader found
+            // stands after a `find_*` of its own, and no checksum walks them
             wr(m, 0x200, -1);
             wr(m, 0x1fc, 99_999_999);
             let (wcx, wcy) = (div3(x >> 8), div3(y >> 8));
