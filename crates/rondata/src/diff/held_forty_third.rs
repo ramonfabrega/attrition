@@ -2229,7 +2229,7 @@ pub(crate) mod tests {
     /// **The forty-third's files carry the declared lobby and orders**: each
     /// file's option bytes and active slots are [`SWEEP_PLACE`]'s sweep
     /// file's (`item5383-v<KKK>-start254.rcx`), an independent mint, with only
-    /// the named settings and the teams moved; its slots are the
+    /// the named settings and the teams moved; its seed and its slots are the
     /// declaration's; its packages the frame-0 order, the building human's
     /// part, its war as [`FORTY_THIRD_WARS`] pins it, and the closing one.
     #[test]
@@ -2263,6 +2263,10 @@ pub(crate) mod tests {
             let declared = held.players.iter();
             let want: Vec<[i64; 6]> = declared.map(|p| KEYS.map(|key| field(p, key))).collect();
             assert_eq!(slots(&rec), want, "row {row}: the declared seats");
+            assert_eq!(
+                rec.seed, FORTY_THIRD_SEEDS[k],
+                "row {row}: the declared seed"
+            );
             let name = format!("item5383-v{SWEEP_PLACE:03}-start254.rcx");
             let sweep = crate::testenv::experiment(&recordings, &name)
                 .unwrap_or_else(|| panic!("row {row}: no {name}"));
