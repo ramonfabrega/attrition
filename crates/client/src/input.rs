@@ -1470,6 +1470,10 @@ pub enum Event {
     BackToWork,
     /// `OPTION_SCRAMBLE` (43), G on an Airbase (item 5564, §128.1).
     Scramble,
+    /// `OPTION_REPEAT` (44) and `OPTION_RECALL` (46), the cells of an
+    /// Airbase's window (item 5676, §158): what E and Y order there (§90).
+    AirRepeat,
+    AirRecall,
     /// `OPTION_QUEUE` (166) with no slot, the key `\\` whatever shift and
     /// ctrl (item 5564, §128.1): a building's cancel, a unit's `stop_spell`.
     StopSpell,
@@ -7408,6 +7412,8 @@ impl Input {
             | Event::EjectAll
             | Event::BackToWork
             | Event::Scramble
+            | Event::AirRepeat
+            | Event::AirRecall
             | Event::StopSpell
             | Event::Transport
             | Event::Pick(_)
@@ -7980,6 +7986,8 @@ impl Input {
                 };
                 Some((frame, play, vec![self.group(view.scene), cmd]))
             }
+            Event::AirRepeat => self.arm_air_repeat(frame, view),
+            Event::AirRecall => self.arm_recall(frame, view),
             Event::Scramble => {
                 // `scramble_aircraft@0071c5d0` asks no kind of the members.
                 if !self.orders_own() {
@@ -25750,7 +25758,13 @@ a u88 0 0/2000 hidden 1130,475 000101580005d00700000000000002000000 000101580007
     /// 26 with them. Made to fail: `SELL` greyed under 10,000, not 100,
     /// (289, 314, 1437, 1506, 1469), the Markets (10, 26). `BUY` greyed at
     /// the sell price moves nothing: no packet's wealth falls between.
-    const HUD_BUILDING_CELLS: (usize, usize, usize, usize, usize) = (305, 314, 1469, 1506, 1469);
+    ///
+    /// Item 5676: (305, 314, 1469, 1506, 1469) -> (309, 314, 1497, 1506,
+    /// 1497). The trainers' cells ([`crate::frame::slots::windowed`]), a
+    /// unit's research a row under its line's train: slot 1's Barracks at
+    /// four frames, a site at the first. What stands apart: its Tower (439)
+    /// at the four and its University (420) at the last.
+    const HUD_BUILDING_CELLS: (usize, usize, usize, usize, usize) = (309, 314, 1497, 1506, 1497);
     const HUD_LIBRARY_CELLS: (usize, usize) = (32, 32);
     const HUD_MARKET_CELLS: (usize, usize) = (26, 26);
 

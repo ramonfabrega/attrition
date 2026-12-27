@@ -1021,9 +1021,16 @@ impl Sim {
     /// function as a soldier, and of it a merchant can take only two
     /// things — its packed arm is skipped for `is(0x3e, 1)` and its army
     /// join for the three merchant ids (`5f5d53`–`5f5d94`). So: the melee
-    /// search with radius −1, as the soldier's, and when that finds
-    /// nothing, the tail's walk to a city ([`Self::think_attack_tail`]).
-    /// `true` is the function's `return 1`, a target found.
+    /// search with radius −1, as the soldier's, and when that finds no
+    /// unit, the tail's walk to a city ([`Self::think_attack_tail`]).
+    /// `true` is the function's `return 1`, a **unit** found.
+    ///
+    /// **A building found does not end it** (item 5672, `docs/RECGAME.md`
+    /// §270): the `return 1` asks the find's vslot `+0x18`, `is_unit`, as
+    /// the soldier's arm has it (item 3367). The building's `ATTACK` is
+    /// added all the same, and the tail's `QUEUE_NEW` walk takes its place
+    /// where the tail sends the merchant anywhere: run2991's `1/119`
+    /// (`TypeIndex` 62, land) on 14,873.
     ///
     /// SEAM: the head's `get_combat_stance() > 4` refusal and the
     /// game-semaphore radius `0x2d00` are not read, as the soldier's arm
@@ -1035,13 +1042,16 @@ impl Sim {
             && let Some(t) = self.find_melee_target(u, -1)
             && self.nearby_add(u, t)
         {
-            if matches!(t, Obj::Unit(_))
-                && let Some(seat) = self.seat_of(u)
-                && self.seat_list(seat).contains(&u)
-            {
-                self.group_target_opportunity(seat, t, u, true);
+            // A person's merchant, or one at home, keeps the `ATTACK` on a
+            // building: the tail sends neither.
+            if matches!(t, Obj::Unit(_)) {
+                if let Some(seat) = self.seat_of(u)
+                    && self.seat_list(seat).contains(&u)
+                {
+                    self.group_target_opportunity(seat, t, u, true);
+                }
+                return true;
             }
-            return true;
         }
         self.think_attack_tail(u);
         false

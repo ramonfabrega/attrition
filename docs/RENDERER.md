@@ -8400,7 +8400,7 @@ notes' unseen arms (4977). Case 9 (by eye on run1913's still). A
 - Not what puts a group's corner at (4, 4) (4936a). A held bar (4964a); a
   `_generic` back (4966).
 - A sea or air unit's arm, a building's cells but a centre's, a
-  Library's and a Market's (4901c, 4926); a spell's grey (`has_spell`),
+  Library's, a Market's and a trainer's (5676); a spell's grey (`has_spell`),
   no held add greyed; the rally with units inside, a garrison limit or
   `selecting_spot` (4928).
 - Not built (item 4890): `draw_stat`'s second range under FLAGS `k`,
