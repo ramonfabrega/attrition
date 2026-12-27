@@ -56108,7 +56108,7 @@ The window of row 2061's parting (`docs/RECGAME.md` §269.6), four states before
 - **Against its file's other takes** (`takes_agree.py --of`): against run3000, 5404 frames shared, to 5402: agree on every one.
 - In place, `~/ron-golden/run3005/map-15/`: `gamelog_p.txt`, 5,071 bytes, SHA-256 `12b50ca3233c21639ee9f433efbd4d18610fbf7e29a0155dca260d0cfcc7ee5c`; `rontrace.ranges`, 729,680,148 bytes in 1 piece(s); `rontrace.log`, 58,360,160 bytes.
 
-**What it holds**: to be printed by its leaf's item, `print_ranges`.
+**What it holds**: the leaf of `units`, `guys` and `world` on 5,153. **Printed** (`print_ranges`, the driver's print, ahead of item 5687): `who` 0's unit slot 1031, type 54, walks on to (53880, 20856) in the original, `path.length` 3 and `mana_burn` 0, where ours holds an Entrench, path 0 and 1000. Every line agrees on 5,151 to 5,402 since item 5687 (`docs/RECGAME.md` §274).
 
 ## run3006 — row 2056 of the forty-third, every line's ranges round the first parting, 23,041, the war on the person who leads (2026-12-27, the driver, commander 4d1da70d)
 
