@@ -652,7 +652,8 @@ corpus, where no capture has an ally.
   disjunction's second leg (`!is_packing_or_unpacking && think_attack`)
   reaches `think_attack` for an unpacked `MERCHANTDUTCH`, which skips its
   packed arm and army join and takes its `go_to_city` tail (run995's block
-  310, `1/1`'s `ATTACK_TO`, `group` 64); and `Guy::update_gpiece@005d8530`
+  310, `1/1`'s `ATTACK_TO`, `group` 64), on a building found as on no find
+  (item 5672, `docs/RECGAME.md` §270); and `Guy::update_gpiece@005d8530`
   reads a merchant as packed while its current order is a pack, re-pieced
   by `do_cast` on the pack's first frame (`005ecb3a`; run995's block 311,
   figure 0's `gpiece` 6348 with `end_time` 149).
