@@ -16124,7 +16124,7 @@ unfinished one keeps the ordinary window. Ours: `frame::Panels::building`, `left
 | a Dock's line's `TRANSPORT`, always greyed | (1, 3), finished or not |
 
 **What the grid drops** (run, the nine types in eight ages): the seven of a Medieval Barracks are four trains and three researches,
-and all seven stand. Two trains of one column are a Stable's and an Auto Plant's in the last two ages: `0xfc`, `0xfd` and `0x101`
+and all seven stand. Two trains of one column are a Stable's and an Auto Plant's in the last two ages: types 252, 253 and 257
 are all added at column 1, and the first alone gets the cell (`slots::place`, §6.28 of `docs/RENDERER.md`). The other two have no
 button in either. Ours: `slots::selected`, the columns off the rules' `GRID_X` and `GRID_Y`.
 
