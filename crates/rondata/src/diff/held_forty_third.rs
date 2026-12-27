@@ -430,10 +430,10 @@ pub(crate) const FORTY_THIRD_ARMS: [Arms; 8] = [
             &[
                 ("a patrol given", 1),
                 ("the air arm", 3),
-                ("nobody ordered", 2),
+                ("nobody ordered", 1),
             ],
         ),
-        ("form", &[("formed", 4), ("not formed", 1)]),
+        ("form", &[("formed", 3), ("not formed", 1)]),
         ("halt", &[("every order dropped", 5)]),
         (
             "attack_ground",
@@ -443,31 +443,31 @@ pub(crate) const FORTY_THIRD_ARMS: [Arms; 8] = [
         ("recall", &[("the rally cleared", 3)]),
         (
             "launch_patrol",
-            &[("no plane ready", 8), ("a plane sent", 5)],
+            &[("no plane ready", 5), ("a plane sent", 5)],
         ),
-        ("flight", &[("no plane ready", 9), ("a plane sent", 4)]),
-        ("treaty", &[("asked", 13)]),
+        ("flight", &[("no plane ready", 6), ("a plane sent", 4)]),
+        ("treaty", &[("asked", 11)]),
         ("tribute", &[("offered", 4)]),
-        ("accept", &[("committed", 11)]),
-        ("demand_tribute", &[("offered", 5)]),
-        ("clear_tributes", &[("the record cleared", 5)]),
-        ("clear_all", &[("the record cleared", 5)]),
+        ("accept", &[("committed", 10)]),
+        ("demand_tribute", &[("offered", 4)]),
+        ("clear_tributes", &[("the record cleared", 4)]),
+        ("clear_all", &[("the record cleared", 4)]),
         ("propose_attack", &[("asked", 3)]),
         (
             "reject",
-            &[("withdrawn, code 0", 4), ("refused, code 2", 4)],
+            &[("withdrawn, code 0", 3), ("refused, code 2", 3)],
         ),
-        ("declare", &[("war", 4)]),
-        ("chat_set", &[("a status changed", 19)]),
+        ("declare", &[("war", 3)]),
+        ("chat_set", &[("a status changed", 16)]),
         ("ping", &[("an ally's army sent", 12)]),
         (
             "eject_all",
             &[("the garrison sent out", 2), ("nobody inside", 1)],
         ),
-        ("scramble", &[("a plane sent", 4), ("no plane ready", 2)]),
+        ("scramble", &[("a plane sent", 4)]),
         (
             "stop_spell",
-            &[("a cast stopped", 13), ("no cast stopped", 6)],
+            &[("a cast stopped", 13), ("no cast stopped", 3)],
         ),
         (
             "siege_attack",
@@ -611,15 +611,7 @@ const FORTY_THIRD_SKIPS: [&[(&str, usize)]; 8] = [
     // row 2060
     &[("attack_ground", 2)],
     // row 2061
-    &[
-        ("patrol", 2),
-        ("form", 2),
-        ("halt", 2),
-        ("launch_patrol", 3),
-        ("flight", 3),
-        ("scramble", 2),
-        ("stop_spell", 6),
-    ],
+    &[("patrol", 1), ("form", 1), ("halt", 2), ("stop_spell", 3)],
     // row 2062
     &[],
     // row 2063
