@@ -2352,25 +2352,12 @@ pub(crate) const FORTY_SECOND_SCORES: [Option<super::held_out::FirstScore>; 8] =
         },
         // Item 5574: `units` 9,703 -> 15,291, the first parting `guys` and `units`, and
         // `goods` whole: the same two (run2990).
-        // Item 5673: 15,291 -> 22,688, the first parting `groups` and `units`, and `goods`
-        // to 23,804: an attack points a strafing plane, and the leash drops it (run2992).
+        // Item 5673: 15,291 -> whole: an attack points a strafing plane, and the leash drops
+        // it (run2992); its next parting, 22,688, was item 5672's Merchant (run2994).
         moved: Some(super::held_out::Score {
             states: 24001,
-            agreed: [
-                22688, 22700, 24001, 22720, 22694, 22688, 22689, 22701, 22784, 24001, 23804, 22694,
-            ],
-            first: &[
-                ("units", (22688, Some(1655526133), 12004558)),
-                ("builds", (22689, Some(4040233867), 3580695434)),
-                ("ammo", (22689, Some(3571208489), 192759398)),
-                ("deaths", (22694, Some(3025387530), 2976759817)),
-                ("groups", (22688, Some(514441812), 328516041)),
-                ("guys", (22689, Some(929767556), 1305158359)),
-                ("leaders", (22701, Some(3608293055), 4039781842)),
-                ("cities", (22725, Some(4127247017), 1990249156)),
-                ("goods", (23461, Some(345883459), 1084932860)),
-                ("world", (22694, Some(1344191403), 3870800739)),
-            ],
+            agreed: [24001; 12],
+            first: &[],
             over: None,
         }),
     }),

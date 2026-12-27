@@ -21228,7 +21228,8 @@ Every line of run2992's ranges agrees on 15,289 to 15,541 (`row_2055_s_strafe_is
 differed.
 
 **The parting on 22,688 is §270's rule** (item 5672): `who` 1's merchant `1/100` (type 62) held an `ATTACK` with no path in ours and an
-`ATTACK_TO` on a path of 70 in the original (run2994). With both rules row 2055 is whole, 24,001 states on every line.
+`ATTACK_TO` on a path of 70 in the original (run2994, `row_2055_s_merchant_walks_to_its_city_on_run2994_s_ranges`). **With both rules
+row 2055 is whole**, 24,001 states on every line.
 
 ### 271.4 What is not established
 
