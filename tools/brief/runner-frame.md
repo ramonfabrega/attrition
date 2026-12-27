@@ -31,6 +31,11 @@ packet's own or poked, and where a poke is the stage, run a second poke as the c
 inputs, the field written, the value before and after, in the original's own coordinates (the struct's field by the
 type record's name and offset).
 
+**A wait is on a process you started, by its pid or its own log**: `zsh tools/wait_on.sh --pid <pid>` or `--line <file>
+<regex>`, never a loop on `pgrep -f`, which matches another waiter's shell (two builders of the pass of 2026-12-25 waited
+on each other for forty hours) and which `tools/killguard.py` refuses. **A subagent that ends its turn on a wait has
+handed back; it waits inside its turn, bounded, or says the step is owed.**
+
 **A leaf minted from a printer is read on the take's own records first**, at the state before its parting, and the
 order or field that parts is traced to the state it was written on, before the paragraph says which side acted. Three
 of the three leaves the driver minted from printers in the tranche of 2026-12-25 were wrong in a clause or in
