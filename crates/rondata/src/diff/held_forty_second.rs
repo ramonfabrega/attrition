@@ -547,9 +547,9 @@ pub(crate) const FORTY_SECOND_ARMS: [Arms; 8] = [
         ("trade", &[("a route given", 6)]),
         (
             "launch_patrol",
-            &[("no plane ready", 25), ("a plane sent", 7)],
+            &[("no plane ready", 24), ("a plane sent", 8)],
         ),
-        ("flight", &[("no plane ready", 29), ("a plane sent", 3)]),
+        ("flight", &[("no plane ready", 28), ("a plane sent", 4)]),
         ("treaty", &[("asked", 28)]),
         ("tribute", &[("offered", 9)]),
         ("accept", &[("committed", 27)]),
