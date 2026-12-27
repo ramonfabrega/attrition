@@ -2251,7 +2251,9 @@ garrisoned script mints 25 of 25, and the recorded garrisons mint 6 of 6. The or
 - **The button.** `UnitOut::make_options@00615fc0` adds `OPTION_GARRISON` to a unit's panel by its type
   (`ptype +0x218`, `unit_flags & 0x1800` and three type tests). `Options::exec@007188c0` calls
   `Options::do_garrison@0071d6b0`. With a selection that can act (`Group::can_activate`) and is not of buildings, it
-  sets `selecting_spot` and the cursor. With its argument set, which is the key path, it picks at the cursor at once.
+  sets `selecting_spot` and the cursor. With its argument set it picks at the cursor at once. ~~That is the key path~~: the
+  key arms too (`on_key_down@007cc210` :159 calls `exec_keymap(.., 0)`); the 1 is `map_click@007c3b30` :29's, a mouse
+  button's (item 5682).
 - **The pick.** `Options::picked_spot@00721c40`'s `OPTION_GARRISON` arm looks for an allied building under the
   pick, as `find_target(SEARCH_ALLIED, 2, FILTER_ALL)`. If it finds none it returns before `reset`, so the pick
   stands. Otherwise it calls `reset`, asks the building for a nonzero garrison limit
@@ -2272,8 +2274,8 @@ garrisoned script mints 25 of 25, and the recorded garrisons mint 6 of 6. The or
 - **The HUD** (`hud::garrison_button`): with a unit selection one of whose members `enters` somewhere, one button,
   GARRISON, two rows above the bottom edge at the right. A press on it is `Event::Garrison`.
 - **The layer** (`crates/client/src/input.rs`): `Event::Garrison` with a unit selection sets `Input::garrisoning`. The
-  next left press is the pick. `View::own_building` takes the nearest of the slot's buildings within `PICK_RADIUS`,
-  and none keeps the pick. On one, `input::garrisons` is `picked_spot`'s arm and `test_garrison` read as above. It
+  next left press is the pick. `View::allied_building` takes the nearest of the slot's and its allies' buildings within
+  `PICK_RADIUS` (§23.6), and none keeps the pick. On one, `input::garrisons` is `picked_spot`'s arm and `test_garrison` read as above. It
   mints the selection's `group` and `garrison(o, who, 2)`, or nothing, and the pick is spent either way. A right
   press drops the pick. `garrison` is added to `MINTS`.
 - **The walk** (`crates/rondata/src/input.rs`): unchanged. The pump already takes `garrison` through
@@ -2343,7 +2345,7 @@ sites were checked. The playback backs the command's bytes and the Citizen's ent
 - **The button's predicate.** When `make_options` offers GARRISON is read only as far as its tests. The HUD shows it
   for a member that `enters` somewhere.
 - **The pick's second arm**, for a selection holding type `0x136`, is not minted.
-- **An ally's building.** The scene names no alliance, so the pick names the slot's own buildings only.
+- ~~**An ally's building.** The scene names no alliance, so the pick names the slot's own buildings only.~~ Built, §23.6.
 - **Entered by a capture** (item 4378, run1671b; `rondata::blind::TRACES`): KEYMAP_OPTION_GARRISON over the Chariot enters `Options::do_garrison` on 924. Its pick
   is not read off that take.
 - **The capital's `inside_down`** is written on its `BUILDDATA` record and not parsed (`gamelog::BuildDump`). The
@@ -2358,6 +2360,39 @@ sites were checked. The playback backs the command's bytes and the Citizen's ent
 
 - Where the GARRISON button stands, its label, and when it shows.
 - A right press drops the pick.
+
+### 23.6 An ally's building (item 5682)
+
+*The original was run, not read: `Options::do_garrison(0)`, then `Console::left_click(0, 0)`, on run2393's packet, seat 4 beside
+its ally 6 (`~/Library/Caches/attrition/pass-1241/runner-2/ai1.py`, `ai4.py`; `ai1.tsv`). Eight selections: a Citizen, Archers, a
+Horse, a Catapult, a General, a Scout, the Citizen with the Archers, the Archers with the Horse.*
+
+| the pick on | orders | the pick |
+|---|---|---|
+| an ally's Tower, whole, damaged or with one slot left; an enemy's Tower poked an ally's | `garrison(o, who, 2)` for all but the lone Catapult | spent |
+| an ally's Fort, city, damaged town | the same for all eight | spent |
+| an ally's unfinished city or Tower, a full Tower | none | spent |
+| the Tower at peace or at war; an enemy's | none | stands |
+| the ally's Tower unseen (the Citizen, the Archers) | none | stands |
+
+**The count**: the cells on an ally's, **80 of 80, 52 of them orders** (`ALLY_PICKS`; 0 of 80 as found, every pick standing). Each is
+driven through the window by `a_garrison_pick_takes_an_ally_s_building`. The 24 at peace, at war and unseen beside them stand on ours
+too, and so do eight with the alliance one way, which no run of the pick holds: that is `is_ally@006edb50`, read.
+
+- **The layer.** `View::allied_building` looks as `find_target(SEARCH_ALLIED)` does, by `View::stance` and the seat's eyes (`Eyes`,
+  §133). `View::admits` asks the two types: `UnitScene::enters` for the slot's own, `Sim::can_garrison` for an ally's, whose
+  buildings that list does not hold. The limit, the finished test and the room are asked of it as of one's own.
+- **The right press is no part of this** (run, with `prefs & 0x200` clear): over an ally's Tower or city a selection with a Citizen
+  sends nothing and any other a `move_to`, as §128.5 has it and as over one's own. Ours the same, 16 of 16
+  (`a_right_press_on_an_ally_s_tower_garrisons_nobody`).
+- **The order.** `Group::action_garrison@00700490`, run on a Group of the six types (`ai3.tsv`), orders all but the Catapult into the
+  ally's Tower, finished or not and full or not: whether it is finished and has room is the client's test alone. It refuses a slot not
+  allied both ways. On ours a Citizen and a Catapult picked into an ally's Tower: the Citizen alone is ordered, and goes inside
+  (`a_citizen_ordered_into_an_ally_s_tower_goes_in`).
+
+**Not established**: the original's lines for the refusals ("Building is FULL.", "This unit type is not allowed to garrison.", "This
+unit type cannot be garrisoned in this kind of building.") are run and ours shows none (parked 5682c). When the GARRISON button shows
+is still the slot's own buildings' alone (5682b). The entry itself was not run in the original on an ally's.
 
 ## 24. A building's infinite queue: the buildmask (item 4276)
 
@@ -14216,7 +14251,7 @@ swept walk of `Group::action_eject_all@00710b40` and the all-clear's own ejectio
   (`~/ron-data/eject-cells/run1164-arms.tsv`), all returned, and held by `driven::orders`:
   - **An ally's building that holds the console's own units lays 31 at (2, 3), alone**, whatever its type: a Market's is there
     and not at (3, 0), an Airbase's stands, a Citizen inside lays no 30, a decoy is somebody, and a site's is laid. The alliance
-    is both ways.
+    is both ways. How they get in, by the garrison pick, is §23.6.
   - **Another slot's that is no ally both ways** lays the 30 and 31 its owner would have, where it holds a unit of the console's.
     With none inside, another slot's building lays nothing, its owner's own units inside or not.
   - **Two of an ally's selected lay nothing**, the console's in one or in both.
