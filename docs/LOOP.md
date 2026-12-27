@@ -411,7 +411,21 @@ What holds round those steps:
   worker**: the turn that books a landing refills its lane with the
   queue's first unstarted item on that track, before its own gate, **and
   only while the landings so far plus the lanes live are under twenty**,
-  so the tranche drains together and no lane runs alone (DECISIONS 77).
+  so the tranche drains together and no lane runs alone (DECISIONS 77). **A
+  seat is free at its lane's landing, not at its booking** (DECISIONS 216
+  §6): a lane that has landed, its tip verified by refs, and whose merge
+  waits behind a gate, frees its seat at once, and the driver refills it off
+  the newest booking commit with the queue's next item; never with that
+  row's next leaf, which waits for the booking. **The driver's own commit is
+  one line behind the guard**, `zsh tools/guard.sh && git commit …`: a
+  commit on a line of its own after a piped guard went in over a red one
+  (216 §8). **A leaf is run before it is seated** (DECISIONS 216 §2): the
+  driver spawns a runner on the print in its own session, under
+  `tools/brief/runner-frame.md`, and the item is the runner's paragraph;
+  which side acted is said only off the take's own records of the state
+  before; `brief.py` refuses a paragraph whose first act is a run. **The
+  lane that takes a row's leaf prints the row's next window itself**, and
+  the driver takes the ranges while it scores (216 §7).
 - **A red at the booking gate names its test**, and the driver reads which
   merge moved it before it sends anyone a line. The fix is its owner's
   second commit, with one line to every live lane to take `ccc update`; a
@@ -985,5 +999,13 @@ the drive's own lines for what a still cannot show.
 
 Launch a fan-out in waves, not whole; readers write to durable storage from
 their first finding; verify which model actually ran from the transcript,
-never from the spawn parameter. Rationale in `docs/DECISIONS.md` entries 22
+never from the spawn parameter. **A wait is on a pid or on a line of a
+file, bounded, through `zsh tools/wait_on.sh`** (DECISIONS 216 §12): the kill
+guard refuses a `pgrep -f` in a loop's condition, since two waiters that
+hold the same words wait on each other; the Bash tool's `timeout` does not
+bind a backgrounded command; a brief that says "not while X runs" gives X's
+pid or its log's last line; and a subagent that ends its turn on a wait has
+handed back, so a hand-back that says it waits on its own background work
+is looked at within the hour. The watcher wakes a row under which a wait
+has stood three hours with nothing but waiters beneath it. Rationale in `docs/DECISIONS.md` entries 22
 and 23; the operating checklist in `docs/audit/README.md`.

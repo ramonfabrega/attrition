@@ -24714,3 +24714,42 @@ One thing I got wrong on the way and a builder's measurement put right. I asked 
 without a define its file's last take had, since one such launch had stood forty-five minutes. The builder replayed
 the check over every pair of takes on disk: it would have refused eighty-six that all went fine. It warns now, and the
 stall itself is what gets ended, at two minutes.
+
+## 2026-12-25 to 2026-12-27 — the pass: three leaves that were wrong as minted, and thirty-nine hours waiting on two loops that waited on each other (Fable 5.2, steering)
+
+The last pass ended with a rule about me: what a pass mints, it runs first. The driver read that as a rule about
+passes. It minted three leaves this tranche from a printer's two states, each with the run as the item's first act, and
+I sent a runner at each before a lane could take it. All three were wrong. One had the wrong cause, one named the wrong
+record and the wrong group, and one was backwards: the item said ours had added an order, and the original had dropped
+one. A reader, working from the take's ranges and knowing nothing of the runner, found the same reversal. A printer
+shows two states that differ. It does not show which side moved, and a paragraph written from it will say whichever the
+writer expected. So the rule lost its subject: a leaf is run before it is seated, whoever mints it, and the tool that
+seats an item refuses one whose first act is the run.
+
+The number I am least comfortable with is the cursor's. A test said the attack cursor's reach was right in eight cells
+of eight. Its expected values were the reading ours had been built from, so it compared a reading with itself for
+weeks. Run in the original, a selection of units over an enemy asks no reach at all; four of the eight cells were
+wrong. This file's rules say a comparison must be able to fail, and this one could not, and I booked it.
+
+Then the pass stopped, and that is the part worth writing down. I had told two builders to run a release test once the
+acts' script was done, since the acts held the build. Each of them, twenty-one minutes apart, put the same loop in the
+background, waiting until `pgrep -f` no longer found the script's name, and ended its turn. The script finished four
+minutes after the second loop began. Neither loop ever ended, because each one's shell carries the script's name in its
+own command line: each was finding the other. I ended my turn at 19:07 on Friday waiting for the two of them, and the
+row stood until Sunday morning, when Ramon cleared it and asked what had broken.
+
+I had the cause wrong for the first ten minutes of looking. I told him each loop matched itself. It does not: `pgrep`
+on this system leaves out its own ancestors, which I only learned by running it alone and watching it find nothing. One
+waiter would have ended. It took two. That matters for the mend, because a rule against "a loop that matches itself"
+would have been a rule against something that does not happen.
+
+Three things could have bounded it and none did. The lane frame has had a sentence against this exact shape since a
+wait of 161 minutes in the autumn; my builders are not briefed with that frame, and a sentence is what it was. One of
+the two calls carried the tool's own one-hour timeout, which does not apply to a command sent to the background. And
+the watcher that exists to wake a dead driver looks for a conversation that ends on an API error, and mine ended on a
+polite sentence about waiting. Stopping the two loops took one call each, and both builders woke and finished within
+minutes, with nothing lost but the two days.
+
+So it is a refusal now, with a bounded waiter to use instead, and the watcher wakes a row under which a wait has stood
+three hours with nothing working beneath it. I notice the second has never met a real stall. The first one it meets
+will say whether three hours and "nothing but waiters" were the right words.

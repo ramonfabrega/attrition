@@ -242,6 +242,7 @@ is append-only and amended in place, as it always was.
 - 213 standing — The fortieth taken and its six leaves minted, the port's own "never" notes read, and a name asked of the tables that finds nothing is red (2026-12-24)
 - 214 standing — The forty-first taken as it stood, a sweep held at its own writes, an arm that was built unrun and wrong, and an expired login told (2026-12-24, evening)
 - 215 standing — Five seated items run before a lane takes them, the forty-second listed and its takes given to the driver, and a still that found what the tranche broke (2026-12-25)
+- 216 standing — Three leaves a printer minted run before a lane takes them, the forty-third's terms, a cursor pinned to a reading, and a wait that stood forty hours (2026-12-25, evening, ended 2026-12-27)
 
 ## 1. Fidelity before divergence
 
@@ -26626,3 +26627,211 @@ game of the original, 223 held-out tests scoring as pinned in 614 s with
 no drift, the draws battery as pinned, 330 seam walks with no hook an
 open row enters alone, the rubric unmoved, 3,495 tests re-timed in 7,957
 s, and its gate `gate-pass-1239.log`.
+
+## 216. Three leaves a printer minted run before a lane takes them, the forty-third's terms, a cursor pinned to a reading, and a wait that stood forty hours (2026-12-25, evening, ended 2026-12-27)
+
+*The pass of 2026-12-25, evening, the `steer` row (abe43646) on Fable
+5.2, from 18:15 −05:00, off the tranche of that day (`commander`
+b335945e, Opus 5.6, twenty landings), drained whole at `4434d19e6`
+(`gate-drain-1240.log`). It stood from 19:07 that evening to 10:33 on
+2026-12-27 (§12) and was ended that morning by the same row with a new
+context, from `pass-1240/STATE.md`. The record is
+`docs/audit/2026-12-25-fable-pass-forty-ninth.md`. Ramon cleared the
+row and asked what had broken; he wrote nothing else.*
+
+**§1. No booked parity number is wrong; one of the client's pins was
+held to the reading it was built from.** Five Opus readers read the
+twenty landings, and a fork of the pass read every code-changing
+finding again at both sites: A-24, 21 ratified, none left for a run,
+none refused; 11 of its 15 ledger rows were run in the original by a
+reader. Parity stands at 340 of 344. The pin: `INPUT_CURSOR_REACH` read
+8 of 8, and its expected side was the reading ours was built from (item
+5312). Run in the original, a unit selection's cursor over an enemy
+asks whether the target is valid and asks no reach at all: the attack
+cursor from 27,000 units away, where a building selection's branch
+alone walks the range. Four of the eight cells part; the pass read the
+branch at the address. The pin is 4 of 8 as found with the four named,
+P22 comes down from held, `Play:` reads 31 of 33, and **F21 comes down,
+Provisional to Divergent**: the enemy's cursor is inside the row's own
+question. A new row, F43, Missing: the end window draws no reason line
+for any ending (run by a runner, every ending poked, since no packet
+holds a finished game). The inventory reads 6, 9, 11, 13, 4. F22, F38
+and F41 stay Divergent; 5552a and 5552b are not cut to a row of their
+own this pass. The ledger is 25 → 39 open: one A-21 row struck, 15 new,
+and two re-worded from the lister (§3).
+
+**§2. A leaf is run before it is seated, whoever mints it.** Entry 215
+§2 held the pass to that and left the driver out. The driver minted
+three leaves from printers, each with the run as its first act (5670,
+5672, 5673), and three Opus runners ran them: **three of three were
+wrong in a clause or in direction as minted.** 5670: rows 2048 and 2049
+are one rule and a new cause, a Citizen made a Militia fights by its
+own stance byte, which stays 0 and answers aggressive once its type
+changes; ours sets the stance at birth and never again. 5672: the unit
+is a deployed Merchant on its own idle think, no army's; only a unit
+find ends the think and a building goes on to the walk; the booking
+named the wrong record and the wrong group. 5673: the direction was
+reversed, the original held the strafe and dropped it, because an
+attack points a strafing plane at the new target and the leash then
+kills the strafe; ours keeps it. Reader B found the same reversal
+independently, from the take's ranges. 5635's plane arm is the same
+write and moves into 5673. **Ruled: the driver spawns a runner on the
+print in its own session, under `tools/brief/runner-frame.md`, and the
+item is the runner's paragraph; which side acted is said only off the
+take's own records of the state before; `brief.py` refuses a paragraph
+that says "the first act is which", "runs" or "names", with the same
+`--unrun "<why>"` way out, and seats an instrument's ("the first act is
+the lister").** Three runs cost about ten minutes each and each saved a
+lane.
+
+**§3. The forty-third's four terms.** The lister
+(`gates/pass-1240-builder-l.md`) counted over the coverage of all 702
+scored takes; no draft was walked, since the acts held the build. A
+person leading the score is entered by none, and what shuts it is the
+frame, 22,500 to 30,600 by the seed's last digit, not the difficulty,
+so the ledger's "nearness" row was re-worded. Nine takes enter an
+alliance's eject and all nine rows are whole without the rule in ours.
+The ledger's "no lobby fields one" of the hero's plunder was wrong: the
+unit is the Senate's patriot, and it pays differently only for a
+Russian loser's non-capital city. A nomad start is no term (5616 holds
+it). **Ruled, rows 2056 to 2063 on eight new lobbies: captains
+garrisoned in an ally's capital before the break; a second city razed
+with a Farm site laid after the press; a person leading the score, the
+computer switched off for a window and the purse's cheat each round on
+a seed ending in 0; and a General's Entrench cast off the seat's and
+its allies' ground**, which reader A ran in the original (refused
+whole, the control cast goes through) and ours gets wrong by reading: a
+rule known to be missing is a battery's first leaf (entry 214 §2). The
+patriot and a defeat handing over a building a tier behind are the
+reserve. Item 5671's first act is the draft walked to each gate, then
+the declaration with its mint; the takes are the driver's (215 §3).
+
+**§4. The mint: fifteen items.** Parity: 5670, 5672, 5673, 5671, 5674
+(new: a building's checksum word prints the hangar's bit off one bool;
+the value is on disk in a golden run), 5635 (its transport half and an
+unread list cut 20 to 2), 5616, 5658, 5580 (with the arms' counts that
+cannot fail on any file, take or change), 5597. The client: 5675 first
+(new: the cursor of §1, 4 to 8 of 8), 5676 (new: the trains' grid, the
+roster's boxes that take the minimap's clicks), 5669 (with a runner's
+keys: Enter, Escape, Space on the focused button, Tab then Space and
+shift Enter act under a question, and no other key does), 5677 (new: a
+camp's room by its gatherers, run; alt alone), 5678 (new: a full
+Airbase's cursor and a loaded silo, one seat). **5679, the end window's
+reason line, is drafted and not minted: the section's bound of 16,000
+bytes binds before the 18 items**, and it is the draft's first. Drafted
+beside it: a press under a question over the end window, a patrol's
+ninth point (run: the original has no cap, ours stops at eight), and
+the last pass's that still stand. The next mint is 5679.
+
+**§5. Seven mends of the loop's tools** (builder T, each red first).
+A booking that mints a citation applies the blind list's rule before it
+commits: a copy of the test's rule, held to the Rust's own grammar case
+and to the commit that turned gate-5661 red, about six seconds a
+booking. A booking holds "n rows struck" to the ledger's count across
+the lane's merge, with `--strikes-differ "<why>"`. **A finished take
+with no section in `docs/RUNS.md` is red when its score test is run by
+name, and still skipped inside a gate**: the pass asked for red
+everywhere, and the builder showed that red held every gate two and a
+half hours on 2026-12-02 (entry 171 §3); the narrower rule is the
+ruling, since the incident was a run by name. A step stopped at its
+timeout prints its live processes, whether it was a wait for the host's
+budget, the leases and a sample, and a pre-gate adds the tests started
+and not finished; what hung in lane 5574 stays unknown. `pass_takes.sh`
+says each minute what it waits on. `disk.py --incremental` prunes the
+build trees' old incremental folders and `--lanes --landed` clears a
+landed lane's build before its merge; **`gate_run.sh` runs the prune
+after a green gate with `--older-than 6`**, because one gate writes six
+live folders of one crate and keeping two would rebuild the rest.
+
+**§6. A seat is free at its lane's landing, not at its booking.** The
+driver refilled three seats before the booking gate's exit and each
+saved about 35 minutes at no cost; the chain's text had tied the spawn
+to the booking. A lane that has landed, its tip verified by refs, frees
+its seat at once, and the seat takes the queue's next item off the
+newest booking commit; never that row's next leaf, which waits for the
+booking it is printed from.
+
+**§7. The lane that takes a row's leaf prints the row's next window
+itself**, since the states are only its build's, and the driver takes
+the ranges while the lane scores. Three items ran so and none waited on
+a pass.
+
+**§8. The driver's own commit is one line behind the guard**, `zsh
+tools/guard.sh && git commit …`. A commit on a line of its own after a
+piped guard went in over a red one (fd41c92e7, the queue's section 33
+bytes over); nothing was pushed.
+
+**§9. The blind list is measured at the pass against the takes the
+batteries left, and a battery's takes join the traces at their
+filing.** One take joined by hand had taken eight rows off; nobody had
+measured the other 58 at `cover=1` of the fortieth to the forty-second.
+Builder N did: two of them enter all six rows any of the 58 does
+(run2978 five, the window's two speed orders and a reject; run2929 one,
+from frame 0), **no residue claim is refuted** by any of the 1,465
+coverage logs on disk, and the list reads never 383, residue 337, open
+46, with F43's citation in it. Four more open rows are entered by older
+takes on disk and are not joined: they are outside the three batteries,
+and each join is a thaw of a frozen log. The 45 rows open before F43
+were scanned for references (act 8): none is dead, 30 are called and 15
+are reached by a pointer alone; none goes to the residue. About 23 are
+within the click and key lines as they stand.
+
+**§10. The stills, a drive, and the pool's test.** The eight cameras
+were the last pass's to the byte; two of the hold drive's seven moved.
+`tools/drives/presses.drive` reaches the tranche's presses on a Tiny
+lobby of four seats, 19 stills, two runs to the byte. What it showed
+wrong, most visible first: Spies pressed on an enemy Tower cast
+nothing, because the view's "is a Spy" answers false for every unit
+(read at the line; into 5673 with the view's other two stand-ins); a
+person cannot garrison an ally's building; a flat magenta sheet stands
+beside the Airbase's tower; an Airbase's train row over the minimap
+takes its clicks (5676). The one break of item 5574's thirteen that
+failed nothing has a test now (builder F): a leg's copy keeps the room
+of the order it was handed.
+
+**§11. The measures, and the disk.** The four open rows score as the
+queue reads; 231 held-out tests score as pinned in 643 s and the drift
+re-pins nothing; the draws battery is as pinned; 338 seam walks, no
+hook an open row enters and no whole row does; the rubric is unmoved;
+3,529 tests re-timed in 8,235 s. The tranche: twenty landings, 108.79
+USD, 5.44 a landing (4.35 the tranche before), 74.6 minutes of waiting
+a landing (52.2), eight lanes past 300 thousand tokens, 17 gates and
+three red, none on a landing's code. **The disk's two lines are over
+for the fifth pass, the caches at 27.0 GiB of 23 and the project at
+240.6 of 220, and are put to Ramon again**: the archive holds 0.1 GiB a
+reap would free, so nothing regenerable is left to clear but the
+emulator's kept rows.
+
+**§12. A wait is on a pid or a line, bounded, and a wait that stands is
+woken.** The pass told two builders to run a release test once the
+acts' script had ended. Each backgrounded `until ! pgrep -f
+"tools/pass_acts.sh"; do sleep; done`, 21 minutes apart, and ended its
+turn. The script exited at 19:03:57. Neither loop did: **each matched
+the other's shell**, whose command line holds the same words (macOS
+`pgrep` leaves out its own ancestors, tested, so one waiter alone would
+have ended). The pass ended its own turn at 19:07 waiting on the two,
+and stood 39 hours 26 minutes until Ramon looked; the loops ran
+forty. Nothing bounded it:
+the lane frame's line against `pgrep -f` of a shared name was prose
+(from a wait of 161 minutes, item 3406) and the pass's builders are not
+briefed with that frame; the Bash tool's `timeout` on one of the two
+calls did not bound it, **because that timeout does not bind a
+backgrounded command**; and the watcher wakes a row only when its
+conversation ends on an API error, which this one did not. It was no
+limit (Fable read 48 % that evening), no restart and no disk. Stopping
+the two loops by their task ids woke both builders at once and each ran
+its test: the harness does resume a subagent whose background task
+ends. **Ruled, and built by builder W, each red first**: `killguard.py`
+refuses a `pgrep -f` in the condition of an `until` or a `while`;
+`tools/wait_on.sh` waits on a pid or on a line of a file under a
+ceiling of two hours unless told, never over two and a half (under the
+watcher's three), and exits 3 at the ceiling naming what it waited on; `pass_acts.sh` writes its pid for
+that; **the watcher wakes a row whose turn is over and under which a
+shell has stood three hours with nothing but waiters beneath it**, as
+it wakes one that ended on an API error: a fresh row that reads the
+tree and the old one's notes, under the same count and the same switch.
+Three hours is three times the longest wait a rule allows. A subagent
+that ends its turn on a wait has handed back to nobody who is waiting:
+it waits inside its turn or says the step is owed. `CLAUDE.md` names
+the tool's `timeout` on a backgrounded wait for a capture; that clause
+is Ramon's to mend.

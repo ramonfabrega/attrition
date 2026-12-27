@@ -74,20 +74,7 @@ finish line's own counter, parity on the declared set (entry 143 §2).
 | **play** | a person plays a whole game in the window and nothing in it stops them | `Play:`, the rows of `docs/PLAY.md` a test holds, each seen red on the fault its row names | the client's tests | **open**: `Play:`, `Client fidelity:`; 30 of 32 live areas of the strip and the bar are drawn; 1 takes the mouse unseen and 0 act unseen (`docs/CLIENT_INPUT.md` §145.5); the rows a game finds are a person's to add |
 | **census** | the territory count tells the truth about the original's 3,611 simulation functions | ported · replaced by design · open, the readers' marks landed row by row (`docs/audit/2026-11-06-territory-*.md`; lore's scoring of the `replaced` groups) | `tools/census.py`'s pins | `Rubric:`, `Census:`; filler for an idle lane |
 
-Earlier passes' paragraphs, 2026-11-22 to 2026-12-21's third, are in their records under `docs/audit/` and in entries 152 to 208; those from 2026-12-17, second, on, and the table's state column as it stood, dated 2026-11-14, are whole in `docs/audit/2026-12-18-tracks-history.md`.
-
-**At the pass of 2026-12-22** (entry 209): **checksum** — parity 296 of 296 over the closed batteries, and rows again:
-the original started on the capture lane after a login at the console, the cause of the stall not found, and seventeen
-games were taken; the thirty-seventh is 7 of 8 whole as found and the thirty-eighth 4 of 8, `GAME_END` 164 of 166; the
-one game whose human gives eighteen kinds of order parts on `leaders` at 1721 and on `units` at its first `patrol`, where
-342 of the 652 scored takes have a human who orders nothing, so a battery's page names its human's rule from here and
-the thirty-ninth is that rule on eight declared rows; **the client** — `Play:` 31 of 32; the keypad arrives folded by
-the window's procedure and four sites of the tranche were built on the other side, `PRESSED` 308 by the original's
-route; fidelity 6, 11, 9, 13, 3: F42 up on its reader's run, F09 down a sixth time on buttons nobody had named, and its
-instrument is now the hit test over the whole frame; **renderer** — no seat; the stills at rest are the last drawn set's
-to the byte and a drive shows a right click on the help button moving the Scout; **the loop** — nineteen landings in 8.2
-hours, twelve gates and none red; the booking tool makes its commit, the brief reads the week, a lane lands over the
-blind list's added rows, the readers' frame is kept, and the ledger holds 18 open rows.
+Earlier passes' paragraphs, 2026-11-22 to 2026-12-22's first, are in their records under `docs/audit/` and in entries 152 to 209; those from 2026-12-17, second, on, and the table's state column as it stood, dated 2026-11-14, are whole in `docs/audit/2026-12-18-tracks-history.md`.
 
 **At the pass of 2026-12-22, second** (entry 210): **checksum** — parity 312 of 312 and no battery open: the
 thirty-seventh and thirty-eighth closed in the tranche that found them, `GAME_END` 166 of 166, four of five rows on one
@@ -168,6 +155,20 @@ fidelity 6, 10, 10, 13, 3, F22 down on a building selection's cursor; the areas'
 break and the client's first item; a decided game steps no frame in the original and ours runs on; **renderer** — no
 seat; **the loop** — twenty landings at 4.35 USD a landing, twelve gates and one red; the ledger states no count, a take
 says the defines it lacks and a game that stops ends itself; fifteen items stand in the queue.
+
+**At the pass of 2026-12-25, evening** (entry 216): **checksum** — parity 340 of 344, from 335 of 336: row 2043 whole
+and the forty-first closed, the forty-second declared, taken by the driver, pinned at 0 of 8 and 4 of 8 by the tranche;
+its four open rows each have a cause run in the original (a Militia's stance byte, a Merchant's idle think on a
+building, an attack that retargets a strafing plane), and all three leaves the driver minted from a printer were wrong
+in a clause or in direction, so a leaf is run before it is seated whoever mints it; ours ends 177 of 177 games on the
+original's tick; the forty-third's four terms are ruled and no draft walked; the readings' ledger is 39 open, 15 new,
+11 of them run by a reader; the blind list is 46 open after 58 takes were measured against it; **the client** —
+fidelity 6, 9, 11, 13, 4: F21 down on a cursor pin that was held to the reading ours was built from, 4 of 8 in the
+original's run, and F43 new, the end window's reason line; `Play:` 31 of 33; a drive of 19 stills shows Spies that
+cast nothing on a Tower; **renderer** — no seat; **the loop** — twenty landings at 5.44 USD a landing, seventeen gates
+and three red, none on a landing's code; the pass stood 39 hours on two waits that matched each other, and a wait on a
+name is refused, a bounded waiter stands in its place and the watcher wakes a wait that has stood three hours; fifteen
+items stand in the queue.
 
 **The order of play** (the seventy-sixth pass, entry 116). The milestone
 first, one lobby deep, on the driver's own builders; the renderer beside it

@@ -15887,8 +15887,10 @@ of another slot's reaches neither write, so the order behind it finds the word o
   refusal did not end in 60 M instructions).
 
 Ours is `Stream`'s `grouped` and `Sim::action_eject_from`. `input::tests::an_eject_from_an_ally_s_building_wants_an_order_before_it`
-holds seven rows; two were red before, the two that come out. The walk itself is the emulator's sweep of item 3261
-(`group_action_eject_all_eject_o`, 1,500 rows), which no caller in ours had reached. **No recording holds such a `group`**
+holds seven rows; two were red before, the two that come out. ~~The walk itself is the emulator's sweep of item 3261
+(`group_action_eject_all_eject_o`, 1,500 rows), which no caller in ours had reached.~~ (The pass of 2026-12-25, evening, reader C's
+C3: that sweep holds the original's walk against a copy written in the test's own closure and calls one predicate of ours,
+`eject_all_own_arm`. `Sim::action_eject_from` is joined to no sweep, and the order the units come out in is asserted nowhere.) **No recording holds such a `group`**
 (`input::tests::no_group_on_disk_names_another_who`), so no closed game moves.
 
 **What is not established**:
@@ -15937,6 +15939,8 @@ Ours keeps a dead member in `Input::selection` too, so the arm asks who is alive
 - **The cursor after the reset** (`Cursors::set(-1)`): ours shows the main cursor over any empty selection.
 - **A click after the death with the pointer still**, the pick yet armed: not run on either side.
 - **A slot reused under the selection**: a member's number given to a new object counts as live in both, by reading.
+- **`Options::reset` also empties the message window's feedback and instruction lines** (read, the pass of 2026-12-25, evening,
+  reader E's E4). Ours draws neither, so whoever builds the lines clears them here (parked 5625a).
 
 ## 154. A question unanswered as the game ends is answered yes (item 5667, `docs/CLIENT_FIDELITY.md` F38)
 
@@ -15959,7 +15963,8 @@ released whole. The ledger's A-20.*
 - **The question's own leader and level are sent.** The release calls `CommandManager::issue_declare@00942200` itself, never
   `LeaderOut::issue_declare`. With the pair at war, at peace or allied, or the purse refused (`afford_dow` answering 0), the
   package is the same 13 bytes.
-- **A person's yes is the same call**: `Popup::on_key_click@007c1960` with Enter, the same packages. ~~Ours' yes was
+- **A person's yes is the same call**: `Popup::on_key_click@007c1960` with Enter, the same packages; Escape is the no and every
+  other key is declined (read). True of ours' mouse alone: ours' question has no keys (the ledger's A-24, open). ~~Ours' yes was
   `Options::exec`'s `OPTION_DECLARE` arm, which reads the relation and the purse again~~: no popup reaches that arm.
 - **The issuer asks the seat, not the defeat.** `leaders.list[x] & 1` for both, and `Leader::defeat@006ecb00` clears bit 2 and
   sets `0x40`: a beaten leader still issues and is still named (run, for `declare`). The other eight diplomacy issuers
@@ -16037,6 +16042,9 @@ of 15, one case turned (`0x700` units off on one axis is in reach) and one added
 - **A mountain tile in an oil cell** is the mountain's under a press and the oil's under the pointer: read (`:537`), not run.
 - The formation of the ground's `move_to` was poked in the run, so no cell speaks to it (§32.10 does).
 - A selected Citizen's `CIVILIANSPELL` half of `COUNT_CAN_GATHER` is still not read (§44).
+- **The pointer's fallback to any building within a tile** (§44, parked 5668a) is next to nothing: run on the 49 tiles round each of
+  three wells, the pointer and the press answer on the well's own 16 and nowhere else (the pass of 2026-12-25, evening, reader E's
+  E3, `pass-1240/reader-e/wellring.py`). An Oil Platform's outer tiles are not run.
 - **Not played**: no capture presses a tree.
 
 ## 156. Reserved for the next item on the client track

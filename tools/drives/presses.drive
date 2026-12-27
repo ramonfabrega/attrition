@@ -1,0 +1,252 @@
+# presses.drive (the pass of 2026-12-25, evening, docs/CLIENT_INPUT.md §131.1,
+# §143.5, §148.1, §151, §153, §154, §155, §129.1): the tranche's client
+# landings change what a press sends, and thirteen of the pass's fifteen
+# stills came out the last pass's to the byte: the harness lobby's person has
+# no war, no ally, no plane and no Spy.
+#
+# The page first: Custom Diplomacy, a Tiny map, a Large Town, Resources to
+# x20, the map All Visible, Start Age to All Technologies, two more seats, and
+# seats 1 and 3 on team 1. So seat 2 (William) and seat 4 are at peace with
+# the person, seat 3 is the ally, and every building is open from frame 1.
+#
+# 01, 02  a Citizen on a forest (item 5668): its camp full, cursor 45, and the
+#         press sends nothing; with room, cursor 19, and `Gather`.
+# 03      a Tower with a Citizen inside, boxed with a site: no Eject All
+#         (item 5655); the `where` before it has the Tower alone, 30 and 31.
+# 04 - 06 an Airbase with planes aboard (items 5659, 5662): a city at peace,
+#         cursor 27, nothing; the ally's Airbase, cursor 30, `Flight`; the
+#         ground, `LaunchPatrol`.
+# 07 - 09 war on William, then (item 5657) a Citizen and two Spies on a Tower,
+#         the `Spell` and the `Attack` after it; one of those Spies, its craft
+#         unspent; the same Spy alone, its craft spent, and the second press
+#         sends nothing.
+# 10 - 12 the Citizen places a Barracks and is killed; the pick stands until
+#         the pointer moves (item 5666).
+# 13 - 15 the Airbase over the city at war, cursor 10, `Flight`; a Tower out of
+#         range of it, cursor 27.
+# 16 - 19 war on seat 4 asked and not answered, the seat resigned: `Declare`
+#         goes out as the window opens (item 5667); the map examined, and the
+#         same frame five seconds later (item 5656).
+#
+# A minimap click with an Airbase selected keeps off y 1000 to 1024: the train
+# row's buttons lie over the minimap there and take it.
+#
+#   client --install <install> --lobby --frame 1 --no-audio --logs <empty dir> \
+#       --saves <dir> --drive tools/drives/presses.drive --drive-out <dir>
+focus on
+enter
+click left 400 57
+click left 400 57
+click left 400 57
+click left 400 57
+click left 400 57
+click left 400 57
+click left 400 57
+click left 400 57
+click left 400 57
+click left 400 57
+click left 400 93
+click left 400 93
+click left 400 93
+click left 400 93
+click left 400 93
+click left 400 183
+click left 400 201
+click left 400 201
+click left 400 201
+click left 400 201
+click left 400 201
+click left 400 255
+click left 400 255
+click left 400 327
+click left 400 327
+click left 400 327
+click left 400 327
+click left 400 327
+click left 400 327
+click left 400 327
+click left 400 327
+click left 400 939
+wheel -30
+click left 400 957
+wheel -60
+click left 400 651
+click left 400 831
+click left 400 993
+tick 1000
+drag left 370 520 420 560
+tick 2
+move 340 480
+tick 2
+still 01-forest-camp-full
+click right 340 480
+tick 100
+click right 800 850
+tick 100
+drag left 700 500 780 560
+tick 3000
+move 340 480
+tick 2
+still 02-forest-camp-has-room
+click right 340 480
+tick 100
+drag left 550 450 600 490
+tick 2
+click left 96 976
+click left 96 976
+move 1000 760
+tick 100
+click left 1000 760
+tick 100
+drag left 580 350 780 400
+tick 2
+click left 96 976
+click left 285 936
+move 1400 760
+tick 100
+click left 1400 760
+tick 2000
+drag left 480 600 520 650
+key g
+click left 598 585
+tick 100
+drag left 520 670 580 720
+tick 2
+click left 96 976
+click left 222 936
+move 620 730
+tick 100
+click left 620 730
+tick 5000
+drag left 540 680 580 730
+tick 2
+click right 700 880
+tick 8000
+click left 598 585
+tick 2
+where
+drag left 560 540 680 760
+tick 2
+where
+still 03-tower-beside-a-site
+tick 60000
+click left 1000 760
+tick 2
+click left 80 1012
+click left 80 1012
+click left 390 1012
+tick 32000
+drag left 1310 680 1360 730
+click left 1400 760
+tick 2
+click left 235 1012
+click left 235 1012
+tick 20000
+click left 1000 760
+tick 2
+click left 405 965
+tick 100
+move 478 624
+tick 100
+still 04-airbase-over-a-city-at-peace
+click right 478 624
+tick 100
+click left 562 990
+tick 100
+where
+move 1201 827
+tick 100
+still 05-airbase-over-an-allied-airbase
+click right 1201 827
+tick 100
+click left 520 944
+tick 100
+move 1300 600
+click right 1300 600
+tick 4000
+still 06-planes-on-patrol
+tick 20000
+drag left 1220 780 1400 900
+tick 2
+click left 405 965
+tick 100
+click right 1000 860
+click left 520 944
+tick 100
+drag left 760 330 810 570
+tick 2
+click left 405 965
+tick 100
+click right 900 880
+tick 60000
+key F9
+tick 2
+click left 840 236
+tick 2
+click left 672 236
+tick 2
+key F9
+tick 200
+mods shift
+drag left 1010 800 860 890
+mods
+tick 2
+click right 870 761
+tick 2500
+still 07-citizen-and-spies-at-a-tower
+click left 995 848
+tick 2
+still 08-that-spy-has-not-cast
+click right 870 761
+tick 2000
+still 09-the-same-spy-alone
+click right 870 761
+tick 200
+click left 862 799
+tick 2
+click left 96 976
+click left 33 936
+move 700 850
+tick 500
+still 10-placing-a-barracks
+tick 6000
+where
+still 11-the-citizen-is-dead
+move 720 840
+tick 2
+still 12-the-pointer-moved
+click left 520 944
+tick 100
+click left 1008 764
+tick 2
+click left 405 965
+tick 100
+move 478 624
+tick 100
+still 13-airbase-over-a-city-at-war
+click right 478 624
+tick 18000
+still 14-the-bomber-over-the-city
+click left 520 944
+tick 100
+click left 606 589
+tick 2
+click left 405 965
+tick 100
+move 478 624
+tick 100
+still 15-tower-over-a-city-out-of-range
+key F9
+tick 100
+click left 840 326
+tick 100
+still 16-a-war-asked
+resign
+tick 200
+where
+still 17-the-game-ends
+key Escape
+tick 100
+still 18-the-map-examined
+tick 5000
+still 19-five-seconds-later

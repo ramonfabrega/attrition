@@ -19,7 +19,9 @@ const STATES: [&str; 5] = [
 // building selection's cursor (the readings' ledger, A-23), an arm inside its question that ours answers with -1.
 // [6, 10, 10, 13, 3] → [6, 10, 10, 13, 4] at the pass of 2026-12-25, evening: F43, the end window's reason line,
 // a new row and Missing (the readings' ledger, A-24, reader A's A10).
-const COUNTS: [usize; 5] = [6, 10, 10, 13, 4];
+// [6, 10, 10, 13, 4] → [6, 9, 11, 13, 4] at the same pass: F21 down to Divergent, the enemy's cursor being in its
+// own question and the original's run parting ours on 4 of 8 cells (A-24, reader D's D2; DECISIONS 216 §1).
+const COUNTS: [usize; 5] = [6, 9, 11, 13, 4];
 
 fn inventory(text: &str) -> Result<[usize; 5], String> {
     let mut counts = [0; 5];
