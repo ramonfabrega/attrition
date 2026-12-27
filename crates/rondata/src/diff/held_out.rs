@@ -21706,6 +21706,17 @@ pub(crate) mod tests {
         window_agrees(forty_second, 6, "run2989/map-8", 10299, 10551);
     }
 
+    /// **Row 2054's Dutch merchant finds a building and walks to its city**
+    /// (item 5672, `docs/RECGAME.md` §270): on 14,873 slot 1's `1/119` (type
+    /// 62) holds an `ATTACK_TO` to (37512, 63912) in group 75, where ours held
+    /// the `ATTACK` on 7/2073 in group 79. Every line of run2991's ranges,
+    /// 14,871 to 15,123.
+    #[test]
+    fn row_2054_s_dutch_merchant_walks_to_its_city_on_run2991_s_ranges() {
+        let forty_second = &super::super::held_forty_second::FORTY_SECOND;
+        window_agrees(forty_second, 6, "run2991/map-8", 14871, 15123);
+    }
+
     /// **Row 2055's does the same** (item 5574), its group of 16 sent on 10,300. Every
     /// line of run2990's ranges, 10,299 to 10,551.
     #[test]

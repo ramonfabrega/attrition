@@ -511,7 +511,9 @@ by row 53's whole score (`docs/RECGAME.md` §13.2), and the unit test's
 heal-clock leg fails without it. ~~The merchant-lineage entry
 arm and the tail's `go_to_city`~~ were in that list until item 3369
 built both: `Sim::think_attack_merchant` (the lineage's leg, the melee
-search and then the tail) and `Sim::think_attack_tail`.
+search and then the tail) and `Sim::think_attack_tail`. **A building the
+merchant finds goes on to the tail too**; a unit alone ends it (item 5672,
+`docs/RECGAME.md` §270, *diff-backed* by row 2054's whole score).
 `think_attack_s_head_joins_a_military_unit_and_leaves_an_armed_citizen`
 and `think_attack_s_tail_picks_the_city_by_distance_over_danger` are the
 unit tests.
