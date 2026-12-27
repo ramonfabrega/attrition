@@ -16119,12 +16119,56 @@ lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
 own words and edits nothing here; the item's worker renames the heading
 and writes the section in the stub's place.
 
-## 161. Reserved for the next item on the client track
+## 161. Why the game ended: the end window's line (item 5679, `docs/CLIENT_FIDELITY.md` F43)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+Under its title the original's end window says why the game ended. Ours drew a headline, the clock and the buttons.
+
+### 161.1 The rule
+
+**Established by a run** (`pass-1240/runner-6/end_reason.py`, 109 rows on each of run1164, run2883 and run2906, the endings
+poked on their leaders), and the walks' order by the listing.
+
+- `EndGameWin::exec@0083bcc0` sets six fields as the window opens, and the window holds them until `exec` runs again:
+  `mode` (2 with the armageddon reached, else 1 with the console's leader fallen, else 0), `victory_type`, `defeat_type`,
+  `instant_victory`, `instant_defeat` and `team_game`.
+- **A loser's**: its own `defeat_type` and `0x200`. Each won slot, 0 to 7, then writes `victory_type` and `team_game`, so
+  the last won slot's stand; any one's `0x100` raises `instant_victory`. With nobody won, `team_game` is 0.
+- **A winner's**: its own `victory_type` and `0x100`, and a walk over the fallen, slots 0 to 7, from `defeat_type` -1. A
+  resigned or dropped leader (6, 7) counts only while the type is -1, and any later one that is neither replaces it. A
+  second one after a type that is neither makes the type 0 and ends the walk. Each one counted raises `instant_defeat` by
+  its `0x200`, the one the walk ends on too.
+- `team_game` is `semaphore[0] & 0x80` or `num_team_members(slot, 0) > 1`: the winner's slot in both modes.
+- `EndGameWin::get_type_string@0083a420` turns the fields into an entry of `loc_str_array`, which is the STRING of that
+  index, from 0, in `Data/translated_strings.xml`: 1116 to 1186. It reads `num_players` (one rival, or more), `num_teams`
+  (under 3, "the other team"; else "another team") and `team_style` 3 besides. The table is `endwin::reason::Reason::entry`.
+- `EndGameWin::on_redraw@0083b160` draws it in `message_victory`'s or `message_defeat`'s rectangle, x 4 to 178 and y 32 to
+  95 of the window, in `FontFamily::get(0xe, 1)`, white over a black shade: wrapped at 174, each line centred, the block
+  moved down by half of what it leaves of the height. In mode 2 it draws the title alone.
+
+### 161.2 What is built
+
+- `crates/client/src/endwin/reason.rs`: `Reason::of` (the fields), `Reason::entry` (the table), `words` (the install's
+  sentences, read at run time; none enters the repo) and `paint`, in `georgiab.ttf` at 14, the caption's face.
+- `App::end_opened` takes the fields at both of the window's openings; `App::end_line` is the line while it is up.
+- `num_players` is the game's seats and `num_teams` the lobby teams 0 to 3 with a seat on them.
+
+### 161.3 The tests
+
+- `endwin::reason::tests::the_end_window_says_why`: 108 of the run's 109 rows, each by the leaders' own fields or by the
+  six fields as the run poked them. Red first, 107 parting (the 108th is the run's `EMPTY`). The row left out is Conquer
+  the World's loss, 1133, a mode v1 cuts.
+- `an_ally_s_win_reads_the_team_s_column`: run2906's case, the team by treaty with the bit clear.
+- `the_block_is_centred_in_its_height` (the run's y 55 and 47) and `every_line_lies_in_its_rectangle`, over all 71 sentences.
+- `driven::endwin::the_end_window_s_line_is_the_game_s_own_end`: the person's resignation is 1139 and the rival's 1165 over
+  the whole client, held while the window is up and gone with it.
+
+### 161.4 What is not established
+
+- **Read, not run**: two winners at once (the last slot's type, either's `0x100`), and that a skipped leader's `0x200`
+  is not read.
+- **Not built**: a scenario's own message, which stands ahead of the table, and Conquer the World's.
+- The face and the wrap are ours' readings of the caption's (§6.14 of `docs/RENDERER.md`) and of `Buffer::wrap`; no
+  photograph of the window has been set beside them. The headline above the line is still ours', in the overlay's font.
 
 ## 162. Reserved for the next item on the client track
 

@@ -842,6 +842,10 @@ fn the_end_window_s_title_is_the_console_s_leader_s() {
         d.key(named(NamedKey::F10));
         assert!(d.app.end.open, "F10 opened no window");
         assert_eq!(title(&d), Some(says), "seat {seat} {beaten} {won}");
+        // The line's fields are the console's leader's too (item 5679).
+        let mode = d.app.end.reason.expect("a reason").mode;
+        let fell = mode == crate::endwin::reason::Mode::Defeat;
+        assert_eq!(fell, beaten, "the line's leader, seat {seat}");
     }
 }
 
