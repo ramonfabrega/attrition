@@ -3230,6 +3230,37 @@ impl BuildCols {
 mod tests {
     use super::*;
 
+    /// **`Sim::is_hangar` is `can_carry(AIR)` on every building type**
+    /// (item 5674, `docs/RECGAME.md` §272): `ObjectData::can_carry
+    /// @00646c40` asks the Airbase, the Aircraft Carrier and the Missile
+    /// Silo with the strict bit, which a building type answers by equality.
+    /// The lineage test names the same two: nothing shipped is made `FROM`
+    /// either.
+    #[test]
+    fn a_hangar_is_the_building_that_can_carry_aircraft() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let loaded = load(&inst).unwrap();
+        let sim = loaded.sim(sim::Tuning::RON, sim::World::new(32, 32), 2);
+        let types = &sim.tables.build_types;
+        assert!(types.len() > 100, "the table is loaded");
+        let mut hangars = Vec::new();
+        for (t, bt) in types.iter().enumerate() {
+            let id = BUILD0 + t;
+            let name = &loaded.build_names[t];
+            assert_eq!(bt.tree, Some(id), "{name}");
+            let strict = [0x1bf, 0x15f, 0x208].map(|x| loaded.tree.is(id, x, true));
+            let lineage = [0x1bf, 0x15f, 0x208].map(|x| loaded.tree.is(id, x, false));
+            assert_eq!(strict, lineage, "{name}");
+            assert_eq!(sim.is_hangar(t), strict.contains(&true), "{name}");
+            if sim.is_hangar(t) {
+                hangars.push(id);
+            }
+        }
+        assert_eq!(hangars, [0x1bf, 0x208]);
+    }
+
     /// **Which upgrades cross the two kinds of combat stance** (item 5670,
     /// `docs/RECGAME.md` §268): none. No `FROM`, `JUMP` or `GRAFT` edge, the
     /// ones `Leader::gain_tech`'s walk re-types along, joins a type with

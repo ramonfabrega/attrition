@@ -2154,7 +2154,10 @@ const UNBUILT: &[(&str, usize)] = &[
     ("ECONOMY.md", 10),
     // Item 4594 banked one (GOLDEN 4 -> 3): `0x1e00`, `Build::process`'s
     // repair recruit's reach, is `cities::site_recruit::CITY_REPAIR_RANGE`.
-    ("GOLDEN.md", 3),
+    // Item 5674 banked one here and one in PRODUCTION (3 -> 2, 2 -> 1):
+    // `0x1088`, an Airbase's `build_masks` with its repeat on, which
+    // `a_hangar_s_word_keeps_0x8_with_its_repeat_off` pins.
+    ("GOLDEN.md", 2),
     ("GOODY.md", 4),
     ("GROUPS.md", 2),
     // Item 4152 (a reader row): the spec writes the type indices, offsets,
@@ -2166,7 +2169,7 @@ const UNBUILT: &[(&str, usize)] = &[
     ("LEADERS.md", 8),
     ("MERCHANT.md", 2),
     ("ORDERS.md", 5),
-    ("PRODUCTION.md", 2),
+    ("PRODUCTION.md", 1),
     ("ROADS.md", 1),
     ("SCOUT.md", 1),
     ("TECH.md", 2),

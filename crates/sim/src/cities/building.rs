@@ -83,7 +83,8 @@ pub struct Building {
     /// @00472410`, the base's vslot `0xf0`. A plane that lands here keeps
     /// its order with the action bit cleared (`Unit::land_plane`), and
     /// `Object::do_launch` launches an unflagged order from it.
-    /// `Build::init@00629740` sets it, with `0x8`, on every building that
+    /// `Build::init@00629740` sets it, with `0x8` (the type's, not kept
+    /// here: `Sim::build_masks_word`), on every building that
     /// `can_carry(AIR)`; only the player's repeat-orders toggle
     /// (`Group::action_buildmask(0x80)`) clears it (`docs/ORDERS.md` §40).
     pub repeat_air: bool, // twin of WallData::has_repeat_air
