@@ -47,6 +47,8 @@ impl App {
     pub(crate) fn end_opened(&mut self) {
         let frame = self.world.runner.frame() as i32;
         let (sim, me) = (self.world.runner.sim(), self.input.player);
+        // `exec`'s six fields, which the window holds until it opens again.
+        self.end.reason = Some(endwin::reason::Reason::of(sim, me));
         if let Some(order) = self.diplomacy.answer(sim, me, frame, true) {
             self.issue_minted(order);
         }
@@ -107,6 +109,14 @@ impl App {
             self.end.exec(self.input.prefs.prefs);
             self.end_opened();
         }
+    }
+
+    /// **Why the game ended**, the open end window's line (item 5679,
+    /// §161): `get_type_string` on the fields its `exec` left.
+    pub(crate) fn end_line(&self) -> Option<&str> {
+        let reason = self.end.reason.filter(|_| self.end.open)?;
+        let table = endwin::reason::Table::of(self.world.runner.sim());
+        reason.line(table, &self.end_words)
     }
 
     /// What the end window's button or key asks: Examine Map shuts it,

@@ -53,6 +53,8 @@ pub(crate) struct LiveOverlay<'a> {
     verbosity: i32,
     /// The end window is open (item 5416, [`endwin`]).
     end: bool,
+    /// Its line, why the game ended (item 5679, [`endwin::reason`]).
+    why: Option<String>,
 }
 
 #[cfg(test)]
@@ -193,6 +195,11 @@ fn build_live(
                     screen,
                     input.hover,
                     input.prefs.prefs,
+                    world
+                        .frame_art
+                        .as_ref()
+                        .and_then(|art| art.caption_face())
+                        .zip(live.why.as_deref()),
                 );
             }
             if !live.diplomacy.is_empty() {
@@ -609,6 +616,7 @@ impl App {
         // under one of the main view's (item 5505, §115.2).
         let marquee = playfeel::Marquee::active(self.left_down, self.cursor);
         let diplomacy = self.diplomacy_lines();
+        let why = self.end_line().map(String::from);
         let live = LiveOverlay {
             marquee,
             pings: &mut self.order_pings,
@@ -616,6 +624,7 @@ impl App {
             diplomacy,
             verbosity: self.verbosity,
             end: self.end.open,
+            why,
         };
         draw(
             &self.session,

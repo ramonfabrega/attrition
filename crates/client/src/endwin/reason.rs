@@ -11,7 +11,7 @@
 //!
 //! The sentences are the install's and are read at run time ([`words`]).
 //! Not ours: a scenario's own message and Conquer the World's.
-use super::frame;
+use super::SIZE;
 use crate::frame::{left, selected};
 use crate::overlay::{self, Painter};
 use crate::selection::{PlateFace, Texels};
@@ -73,22 +73,207 @@ fn seats(sim: &sim::Sim) -> usize {
 }
 
 impl Reason {
-    /// The fields `exec` sets for the console on `seat`.
-    pub fn of(_sim: &sim::Sim, _seat: sim::Player) -> Reason {
-        Reason {
-            mode: Mode::Armageddon,
+    /// The fields `exec` sets for the console on `seat` (listing
+    /// `83be6b` to `83c090`).
+    ///
+    /// **A loser's** are its own `defeat_type` and mark; each won slot, 0 to
+    /// 7, then writes `victory_type` and `team_game`, so the last stands,
+    /// and any one's mark raises `instant_victory`.
+    ///
+    /// **A winner's** are its own `victory_type` and mark, and the walk over
+    /// the fallen: a resigned or dropped leader (6, 7) counts only while
+    /// none is held, and any later one replaces it; a second after one that
+    /// is neither makes the type 0 and ends the walk. Each one counted
+    /// raises `instant_defeat` by its mark, the one the walk ends on too.
+    pub fn of(sim: &sim::Sim, seat: sim::Player) -> Reason {
+        let fallen = |l: usize| sim.leaders.defeated.get(l).copied().unwrap_or(false);
+        let record = |l: usize| sim.leader_endgame(l as sim::Player);
+        // `semaphore[0] & 0x80`, or `num_team_members(l, 0) > 1`.
+        let team = |l: usize| {
+            sim.is_team_game() || (0..seats(sim)).any(|m| m != l && sim.is_team(l, m, false))
+        };
+        let me = usize::from(seat);
+        let own = record(me);
+        let mut r = Reason {
+            mode: Mode::Victory,
             victory_type: 0,
             defeat_type: 0,
             instant_victory: false,
             instant_defeat: false,
             team_game: false,
+        };
+        if sim.armageddon_reached() {
+            r.mode = Mode::Armageddon;
+        } else if fallen(me) {
+            r.mode = Mode::Defeat;
+            r.defeat_type = own.defeat_type;
+            r.instant_defeat = own.defeated_at_once;
+            for l in 0..seats(sim) {
+                let e = record(l);
+                if e.won {
+                    r.victory_type = e.victory_type;
+                    r.instant_victory |= e.won_at_once;
+                    r.team_game = team(l);
+                }
+            }
+        } else {
+            r.victory_type = own.victory_type;
+            r.instant_victory = own.won_at_once;
+            r.team_game = team(me);
+            r.defeat_type = -1;
+            for l in (0..seats(sim)).filter(|&l| fallen(l)) {
+                let e = record(l);
+                if matches!(e.defeat_type, 6 | 7) && r.defeat_type != -1 {
+                    continue;
+                }
+                r.instant_defeat |= e.defeated_at_once;
+                if !matches!(r.defeat_type, -1 | 6 | 7) {
+                    r.defeat_type = 0;
+                    break;
+                }
+                r.defeat_type = e.defeat_type;
+            }
         }
+        r
     }
 
     /// **`get_type_string`**: the entry the fields choose, `None` for its
     /// `EMPTY`.
-    pub fn entry(&self, _t: Table) -> Option<usize> {
-        None
+    pub fn entry(&self, t: Table) -> Option<usize> {
+        // An entry of a World Government's victory stands ahead of the
+        // plain one's.
+        let plain = |at_once: bool| usize::from(!at_once);
+        let held_out = t.team_style == 3;
+        Some(match (self.mode, self.team_game) {
+            (Mode::Armageddon, _) => 1159,
+            (Mode::Victory, team) => match (self.victory_type, team) {
+                (0, false) => match self.defeat_type {
+                    0 => 1160,
+                    1 | 2 => 1161 + plain(self.instant_defeat),
+                    3 => 1163,
+                    4 => 1164,
+                    6 if t.players == 2 => 1165,
+                    6 => 1121,
+                    7 if t.players == 2 => 1166,
+                    7 => 1167,
+                    _ => 1168,
+                },
+                (0, true) => match self.defeat_type {
+                    0 => 1116,
+                    1 | 2 => 1117 + plain(self.instant_defeat),
+                    3 => 1119,
+                    4 => 1120,
+                    6 => 1121,
+                    7 => 1122,
+                    _ => 1123,
+                },
+                (1, false) => 1169 + plain(self.instant_victory),
+                (1, true) => 1124 + plain(self.instant_victory),
+                (2, false) => 1171 + plain(self.instant_victory),
+                (2, true) => 1126 + plain(self.instant_victory),
+                (3, false) => 1173,
+                (3, true) => 1128,
+                (4, false) => 1174,
+                (4, true) => 1129,
+                (5, false) => 1175,
+                (5, true) => 1130,
+                (6, _) if held_out => 1131,
+                (6, false) => 1176,
+                (6, true) => 1132,
+                _ => return None,
+            },
+            (Mode::Defeat, team) => match (self.defeat_type, team) {
+                (0, _) => 1134,
+                (1 | 2, _) => 1135 + plain(self.instant_defeat),
+                (3, _) => 1137,
+                (4, false) => 1177,
+                (4, true) => 1138,
+                (5, false) => match self.victory_type {
+                    1 => 1179 + plain(self.instant_victory),
+                    2 => 1181 + plain(self.instant_victory),
+                    3 => 1183,
+                    4 => 1184,
+                    5 => 1185,
+                    6 if held_out => 1157,
+                    6 => 1186,
+                    _ => 1142,
+                },
+                // "The other team" of two, "another team" of three or more.
+                (5, true) => {
+                    let two = t.teams < 3;
+                    match self.victory_type {
+                        1 if two => 1145 + plain(self.instant_victory),
+                        1 => 1143 + plain(self.instant_victory),
+                        2 if two => 1149 + plain(self.instant_victory),
+                        2 => 1147 + plain(self.instant_victory),
+                        3 => 1151 + usize::from(two),
+                        4 => 1153 + usize::from(two),
+                        5 => 1155 + usize::from(two),
+                        6 if held_out => 1157,
+                        6 => 1158,
+                        _ => 1142,
+                    }
+                }
+                (6, _) | (7, true) => 1139,
+                (9, false) => 1178,
+                (9, true) => 1140,
+                (10, true) => 1141,
+                _ => 1142,
+            },
+        })
+    }
+
+    /// The line `on_redraw` draws, out of `words`: none in the armageddon's
+    /// mode, whose title stands alone.
+    pub fn line<'a>(&self, t: Table, words: &'a [String]) -> Option<&'a str> {
+        if self.mode == Mode::Armageddon {
+            return None;
+        }
+        let at = self.entry(t)?.checked_sub(*ENTRIES.start())?;
+        words.get(at).map(String::as_str).filter(|w| !w.is_empty())
+    }
+}
+
+/// The sentences of [`ENTRIES`], read from an install; none without one.
+pub fn words(install: &std::path::Path) -> Vec<String> {
+    let all = rondata::help::translated_strings(install).unwrap_or_default();
+    all.get(ENTRIES).map(<[_]>::to_vec).unwrap_or_default()
+}
+
+/// Where a line's block of `height` begins: the rectangle's top, down by
+/// half of what the block leaves of its height (`on_redraw`).
+pub fn top(height: i32) -> i32 {
+    RECT.1 + (RECT.3 - RECT.1 - height) / 2
+}
+
+/// **The line written** over the window's panel at `(x, y)`, its corner:
+/// `Buffer::wrap_height` and `wrap_cent` in `FontFamily::get(0xe, 1)`, the
+/// caption's face, white over a black shade.
+pub fn paint(p: &mut Painter, (x, y): (i32, i32), face: &PlateFace, line: &str) {
+    let (x0, _, x1, _) = RECT;
+    let lines = selected::wrap(face, line, x1 - x0);
+    let h = face.height();
+    let y0 = top(h * lines.len() as i32);
+    let back = overlay::PANEL.map(|c| (c * 255.0).round() as u8);
+    let back = [back[0], back[1], back[2], 255];
+    let (w, all) = (SIZE.0 as usize, SIZE.1 as usize);
+    let mut t = Texels {
+        w,
+        h: all,
+        rgba: back.repeat(w * all),
+    };
+    for (i, l) in lines.iter().enumerate() {
+        let at = y0 + h * i as i32;
+        left::write_cent_ink(&mut t, face, (x0, at, x1, at + h), l, [255; 3], true);
+    }
+    // The panel is opaque, so the glyphs are laid already blended with it.
+    for (row, texels) in t.rgba.chunks_exact(4 * w).enumerate() {
+        for (col, c) in texels.chunks_exact(4).enumerate() {
+            if c != back {
+                let c = [c[0], c[1], c[2]].map(|v| f32::from(v) / 255.0);
+                p.rect(x + col as i32, y + row as i32, 1, 1, c);
+            }
+        }
     }
 }
 
@@ -263,5 +448,79 @@ mod tests {
             parted.len(),
             rows.len()
         );
+    }
+    /// **A team by alliance alone** (run2906's own leaders, `semaphore[0] &
+    /// 0x80` clear and `team_game` 1): `num_team_members` past frame 0 asks
+    /// the treaty, a winner's of itself and a loser's of the winner.
+    #[test]
+    fn an_ally_s_win_reads_the_team_s_column() {
+        let mut sim = staged(&[WON, WON, fell(0, 0)], false);
+        sim.frame = 1;
+        let told = |sim: &sim::Sim, seat| Reason::of(sim, seat).entry(Table::of(sim));
+        assert_eq!(told(&sim, 0), Some(1160));
+        sim.make_allies(0, 1);
+        assert!(!sim.is_team_game());
+        assert_eq!(told(&sim, 0), Some(1116));
+        assert!(Reason::of(&sim, 2).team_game, "the winner's team");
+    }
+
+    /// The armageddon's mode, off the game's own count: a title and no line.
+    #[test]
+    fn the_armageddon_draws_no_line() {
+        let mut sim = staged(&[WON, fell(0, 0)], false);
+        let words = vec!["a line".to_string(); ENTRIES.count()];
+        let line = |sim: &sim::Sim| Reason::of(sim, 0).line(Table::of(sim), &words).is_some();
+        assert!(line(&sim));
+        sim.combat.nukes.armageddon = sim.get_armageddon();
+        assert_eq!(Reason::of(&sim, 0).mode, Mode::Armageddon);
+        assert!(!line(&sim));
+    }
+
+    /// `num_teams`: the lobby teams with a seat on them.
+    #[test]
+    fn the_teams_are_the_lobby_s() {
+        let mut sim = staged(&[PLAY; 6], false);
+        assert_eq!((Table::of(&sim).players, Table::of(&sim).teams), (6, 0));
+        sim.leaders.team = vec![0, 0, 1, 1, 3, 8];
+        assert_eq!(Table::of(&sim).teams, 3);
+    }
+
+    /// The run's `wrap_cent` rectangles: y 55 at a wrapped height of 16,
+    /// 47 at 32.
+    #[test]
+    fn the_block_is_centred_in_its_height() {
+        assert_eq!((top(16), top(32)), (55, 47));
+    }
+
+    /// Every sentence of the install's that a game of ours can end on lies
+    /// in the rectangle, in white on the panel, centred to the pixel.
+    #[test]
+    fn every_line_lies_in_its_rectangle() {
+        let Some(install) = crate::driven::install() else {
+            return;
+        };
+        let (file, ppem, ascent, height) = crate::frame::banner::CAPTION_FACE;
+        let face = PlateFace::load_face(&install, file, ppem, ascent, height).expect("the face");
+        let words = words(&install);
+        assert_eq!(words.len(), ENTRIES.count());
+        for (k, line) in words.iter().enumerate() {
+            let id = ENTRIES.start() + k;
+            let laid = selected::wrap(&face, line, RECT.2 - RECT.0);
+            assert!((1..=3).contains(&laid.len()), "{id}: {} lines", laid.len());
+            let mut p = Painter::new((1000, 1000));
+            paint(&mut p, (100, 200), &face, line);
+            assert!(!p.pos.is_empty(), "{id} drew nothing");
+            let px = |v: f32| ((v + 1.0) * 500.0).round() as i32 - 100;
+            let py = |v: f32| ((1.0 - v) * 500.0).round() as i32 - 200;
+            for q in &p.pos {
+                let (x, y) = (px(q[0]), py(q[1]));
+                // The shade is a pixel right and a pixel down of the glyph,
+                // and a last glyph's cell may pass its advance by one (1183).
+                assert!(
+                    (RECT.0..=RECT.2 + 2).contains(&x) && (RECT.1..=RECT.3 + 1).contains(&y),
+                    "{id}: ({x}, {y}) is off the rectangle"
+                );
+            }
+        }
     }
 }

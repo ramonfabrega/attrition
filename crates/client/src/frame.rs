@@ -394,6 +394,12 @@ impl FrameArt {
         })
     }
 
+    /// The caption's face, `FontFamily::get(fonts, 14, 1)`: the end
+    /// window's line is written in it too (item 5679).
+    pub fn caption_face(&self) -> Option<&crate::selection::PlateFace> {
+        self.caption_face.as_ref()
+    }
+
     /// The window cut from `code`'s atlas (`None`: interface.xml's own).
     pub fn frame(&self, code: Option<&'static str>) -> Option<std::sync::Arc<MinimapFrame>> {
         self.frame_for(code, true)
