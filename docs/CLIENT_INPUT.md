@@ -13257,30 +13257,16 @@ draws and presses nothing.
 | `display` | `interface.xml`'s, off the bar's right | yes |
 | the strip's three | `adjust_rects`' own, with the strip | yes |
 | the selected panel's `object`; one a member for a group | `interface.xml`'s, off `right_window`'s corner | yes |
-| the mini library's | 99 by 11, at y 25, centred; the half pixel's rounding is the original's at nine sizes, 1,024 to 3,840 wide (run) | yes, item 5686, below |
+| the mini library's | 99 by 11, at y 25, centred; the half pixel's rounding is run at nine sizes | yes |
 
 Fourteen chains join the 183 (`laid()`; 197 chains, 0 off their pins): on seven of the buttons, a right click is the
 button's, runs its parent's right click (vslot `+0x2d8`, recorded and not run) and orders nothing, and a cycling right drag let go there leaves `dragging` 2 and orders nothing. The mini
-library is shut in every packet read; opened, its window and its five buttons are not built (`toggle@00813860`).
+library is shut in every packet read.
 
-**The mini library's toggle** (built, item 5686). `IFaceMiniLibrary::on_button_redraw@00813f90` hands on one quad while the window
-is shut, 99 by 11, white, `max_button_tex` ((228, 233) of `TEX_LIBRARY_BACK`), the same up, hovered, down and disabled (run on
-run1164's packet, the last three poked). The page is the nation's, as the Library window's is (`library_file`).
-
-- **The banner lies over it** (the photographs). The run's quad is alone and does not say so: the banner's part-transparent foot
-  darkens the toggle's rows 1 to 7 on the first age's art. The Modern Age's has no shadow there.
-- Its pixels within two levels of the photographs', of 1,089 (`the_mini_library_s_toggle_is_drawn`):
-
-  | photograph | page | as found | the toggle over the banner | now |
-  |---|---|---|---|---|
-  | run1935, frame 3294, the Nubians' first age | `SA0` | 113, the shadow over the test's black | 420 | **1,089** |
-  | run1559b, frame 3294, their Modern Age | `MOD` | not counted | 1,089 | **1,089** |
-
-- The bar open and closed draw it alike, at x 634, 671 and 1231 on 1,367, 1,440 and 2,560 wide, the run's own rectangles. No
-  photograph was read with the bar closed.
-- **Its press opens a window ours has none of**, and is taken and does nothing in ours. In the original (run; run1164, run1923b):
-  `toggle@00813860`, sound `0x148`, the window's back 227 by 42, five research buttons with a tick a technology held, the toggle at
-  y 65 in `min_button_tex` ((228, 245)), and the state kept in the profile's `mini_lib_open`.
+**The mini library's toggle** (item 5686): `on_button_redraw@00813f90` hands on one white quad while shut, `max_button_tex` off the
+nation's `TEX_LIBRARY_BACK`, the same up, hovered and down (run). The banner's shadow lies over it: 1,089 of 1,089 pixels on two
+photographs, the Nubians' in two ages; none with the bar closed. **Not built**: the window its press opens (`toggle@00813860`, run;
+item 5686's journal).
 
 ### 118.6 Three more selections, and the queue column read (item 5540)
 

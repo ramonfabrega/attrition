@@ -2979,8 +2979,9 @@ pub(crate) fn drawn_part(
 const MINI_LIBRARY_TOGGLE: [usize; 2] = [99 * 11; 2];
 
 /// **The mini library's toggle is drawn** (item 5686), off the layers the
-/// screen is handed: the nation's page, two of them, against two
-/// photographs, the banner's shadow over it; and at three more window sizes,
+/// screen is handed: the nation's page, against two photographs of one
+/// nation in two ages, the banner's shadow over it, and against two more
+/// nations' own files; and at three more window sizes,
 /// with the bar open and closed, the same picture at the x the original's
 /// own `get_attrib_rect_ex` answers there.
 #[test]
@@ -3019,6 +3020,24 @@ fn the_mini_library_s_toggle_is_drawn() {
         println!("MINI_LIBRARY_TOGGLE: {code} {near} of {}", part.len());
         assert_eq!(near, want, "{code}'s toggle, theirs");
     }
+    // Every photograph on disk is the Nubians'. Two other nations in one age,
+    // each off its own file: the rows under the banner's shadow, 8 to 10.
+    let [koreans, americans] = [3, 7].map(|continent| {
+        let code = civ_code(continent, 3).expect("a nation's code");
+        let path = root
+            .join("art")
+            .join(format!("iface_{code}_library_full.tga"));
+        let page =
+            render::tga::decode(&std::fs::read(path).expect("the page")).expect("it decodes");
+        let part = drawn_part(&of(code).top_layers(size, None, None), size, at(911));
+        for (i, p) in part.iter().enumerate().skip(8 * 99) {
+            let texel = &page.rgba[((233 + i / 99) * page.width + 228 + i % 99) * 4..][..3];
+            let p = p.expect("drawn").map(|c| c.round() as u8);
+            assert_eq!(p, texel, "{code}'s pixel {i}");
+        }
+        part
+    });
+    assert_ne!(koreans, americans, "a nation's own");
     // The run's own rectangles (`pass-1241/runner-3/minilib-1164.txt`, R).
     let mod_ = of("MOD");
     let picture = drawn_part(&mod_.top_layers(size, None, None), size, at(911));
