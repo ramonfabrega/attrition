@@ -558,6 +558,46 @@ fn a_push_before_the_pushed_unit_s_process_takes_its_body_s_turn() {
     );
 }
 
+/// **A re-typed figure takes its own turn after a shove** (item 5725,
+/// `docs/RECGAME.md` §288): `Guy::init_real@005db6b0:161` zeroes `guy_flags`
+/// inside `Unit::set_type@00612fa0`, so a figure shoved and re-typed in one
+/// frame owes its own turn to the next `Guy::process`, ahead of the next
+/// shove. Row 2079's Armored Car `1/100`, 190 → 216 (turn speeds 64° and 23°)
+/// on 22,158, at the take's own angles: 157,034,496 its own and 137,200,256
+/// the second shove's, run in the original on a packet; with the bit put back
+/// there the second alone, which was ours.
+#[test]
+fn a_re_typed_figure_takes_its_own_turn_after_a_shove() {
+    let (mut sim, a, _b) = pair(
+        ucell_centre(Pos::new(20, 20)),
+        ucell_centre(Pos::new(30, 30)),
+    );
+    let turning = |degrees| crate::movement::Turning {
+        type_turn_speed: crate::movement::degrees_to_angle(degrees).0,
+        ..crate::movement::Turning::default()
+    };
+    let ty = sim.units[a].ty.expect("its type");
+    let m = &mut sim.units[a].movement;
+    m.turning = turning(64);
+    m.facing = Angle(-946_181_120);
+    m.frame_facing = m.facing;
+    m.heading = Angle(-407_371_776);
+    sim.push_turn(a, Angle(-407_371_776));
+    assert_eq!(sim.units[a].movement.facing, Angle(-564_406_272));
+    sim.unit_set_type(a, ty);
+    sim.units[a].movement.turning = turning(23);
+
+    sim.process_movement(a);
+    assert_eq!(
+        sim.units[a].movement.facing,
+        Angle(-407_371_776),
+        "its own turn"
+    );
+    sim.units[a].movement.heading = Angle(-150_470_656);
+    sim.push_turn(a, Angle(-150_470_656));
+    assert_eq!(sim.units[a].movement.facing, Angle(-270_171_520));
+}
+
 /// **Two pushes that turn the figure there and back still take its
 /// body's turn** (item 5196, `docs/RECGAME.md` §79). `Guy::do_turn`
 /// sets `guy_flags & 2` on each push that moves the angle, so a pair
