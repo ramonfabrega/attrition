@@ -73,7 +73,7 @@ impl Sim {
     /// The record in slot `slot` of `who`'s own city list, dead or alive. A
     /// dead record keeps its owner and `Cities::init_city@007352c0` takes the
     /// first dead one again, so a slot is the place among `who`'s records.
-    fn city_in_slot(&self, who: Player, slot: usize) -> Option<usize> {
+    pub(crate) fn city_in_slot(&self, who: Player, slot: usize) -> Option<usize> {
         let cities = self.cities.cities.iter().enumerate();
         cities
             .filter(|(_, c)| c.owner == who)
