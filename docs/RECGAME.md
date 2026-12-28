@@ -8903,8 +8903,9 @@ calls it on every figure: the squad from 0 (line 187) and the crew from the type
 figure pushed in `Objects::process_all` and re-typed by `gain_tech` later in the frame ends the frame with the bit
 clear. Ours' `reinit_guys_begin` dropped the `0x20` mark there (item 3287) and kept `turned`.
 
-**Built** (`crates/sim/src/units/anim.rs`): `Sim::reinit_guys_begin` clears `Movement::turned`. `turned` is read
-only by the units and guys lines, so nothing else moves.
+**Built** (`crates/sim/src/units/anim.rs`): `Sim::reinit_guys_begin` clears `Movement::turned`. ~~`turned` is read
+only by the units and guys lines, so nothing else moves.~~ Stale since item 5196 (§79): the figure's own turn is gated
+on it and on `frame_facing`, and the second half was missed here. Both go since item 5725 (§288).
 
 **Tests**: `a_set_type_clears_the_push_s_turn` (sim, `cities_tests`); the nineteenth's score (row 120's `moved`
 24001 on every line, `NINETEENTH_LINE` (5, 8) → (6, 8)).
@@ -22404,7 +22405,7 @@ writes the section in the stub's place.
 
 ## 288. A Library's own Disband leaves its count, one in a taken city is 25/16 as long, and a disbanded Farm's workers stop: rows 2078 and 2079 (item 5725)
 
-**Row 2078 goes 11,544 → whole; row 2079 goes 10,827 → 10,870 → 22,160.** Three rules, two of one press and a third the second uncovered.
+**Row 2078 goes 11,544 → whole; row 2079 goes 10,827 → 10,870 → 22,160 → whole.** Four rules: two of one press, and two that stood behind them.
 
 **The value diff**, on the original's own ranges (run3049, run3053):
 
@@ -22413,8 +22414,10 @@ writes the section in the stub's place.
 | 2078, 11,544 | leader 0's `num_queued[0x29a]`, the state's one byte | 1 | 0 |
 | 2079, 10,827 | the Farm `0/2017`; leader 0's `num_queued[0x29a]` | stands, its Disband at 7,600 of 11,718; 1 | closed; 0 |
 | 2079, 10,870 | the Citizen `0/27`, on the road to that Farm | no order, no path | a walk and the gather, 17 path points |
+| 2079, 22,160 (run3054) | the figure's `angle` of the Armored Car `1/100` | -270,171,520 | -427,206,016 |
 
-**The direction**: on 11,544 and 10,827 ours acted (the unqueue, the close) and the original did not; on 10,870 both close the Farm and the original acts besides.
+**The direction**: on 11,544 and 10,827 ours acted (the unqueue, the close) and the original did not; on 10,870 both close the Farm and the original acts besides;
+on 22,160 both turn the car and the original turns it twice.
 
 **1. The Library.** `Build::do_queue@0061e410`, in its Library arm (`:347`–`:361`), calls `finished` and returns when the building is closed by then, ahead of
 the `unqueue`. `Build::close` empties the queue of every other building, and an only Library's (`clean_queue`); a Library's with another standing keeps its
@@ -22446,12 +22449,21 @@ building's, so it could not open; it is gone.
 order behind the walk, so a man still on the road stops too, on the state the building closes. The loop stood in ours' steps and was swept
 (`sweep/object_disband.rs`); ours' building answered its gate no, on a note that these were builders, who drop their order by themselves.
 
-**What backs it.** Diff-backed: row 2078's twelve sums to 24,000, row 2079's to 22,159, and every line of run3049 on 11,542 to 11,793 and of run3053 on 10,825 to
-11,076 (`row_2078_s_razed_library_leaves_its_count_on_run3049_s_ranges`, `row_2079_s_farm_in_a_taken_city_stands_longer_on_run3053_s_ranges`). Run: both tables above. Held by `a_library_s_own_disband_leaves_its_count`, `a_disband_in_a_taken_city_is_longer` and
-`a_disbanded_farm_s_gatherers_lose_their_orders_with_it`.
+**What backs it.** Diff-backed: both rows' twelve sums to 24,000, and every line of run3049 on 11,542 to 11,793, of run3053 on 10,825 to 11,076 and of run3054 on
+22,158 to 22,409 (`row_2078_s_razed_library_leaves_its_count_on_run3049_s_ranges`, `row_2079_s_farm_in_a_taken_city_stands_longer_on_run3053_s_ranges`,
+`row_2079_s_re_typed_car_takes_its_own_turn_on_run3054_s_ranges`). Run: the three tables of rules 1, 2 and 4. Held by `a_library_s_own_disband_leaves_its_count`,
+`a_disband_in_a_taken_city_is_longer`, `a_disbanded_farm_s_gatherers_lose_their_orders_with_it` and `a_re_typed_figure_takes_its_own_turn_after_a_shove`.
 
-**Row 2079 from 22,160** (run3054): who 1's Armored Car `1/100` (TI 216), idle with no order and shoved aside, is one with the original's but for its figure's
-`angle`. From -564,406,272 toward `des_angle` -150,470,656 the original's turns 294,234,752 in the state and ours' 137,200,256. No Disband is in it, and it is not read here.
+**4. The re-type.** On 22,158 who 1's Armored Car `1/100` is shoved by its wagon `1/103` and re-typed (TI 190 to 216) in one frame. `Unit::set_type@00612fa0` zeroes
+the figure's `guy_flags` (§54), `& 2` with them, the bit that says the figure has turned; so on the next frame `Guy::move` gives it its own turn ahead of the next
+shove. Run in the original on a packet at the take's angles (`pass-1243/runner-turn/rig.py`):
+
+| the figure on 22,160, from -564,406,272 | its own turn | the shove's | it stands at |
+|---|---|---|---|
+| the original | 157,034,496 | 137,200,256 | -270,171,520, the take's |
+| the original, the bit put back after the re-type; ours, before | 0 | 137,200,256 | -427,206,016 |
+
+Ours keeps the bit in two fields: `Movement::turned`, a shove's, and the facing against `Movement::frame_facing`. The re-type cleared the first alone (item 5167).
 
 **Not established**
 

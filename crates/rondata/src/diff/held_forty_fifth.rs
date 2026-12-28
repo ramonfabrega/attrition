@@ -2227,25 +2227,12 @@ pub(crate) const FORTY_FIFTH_SCORES: [Option<super::held_out::FirstScore>; 8] = 
             ],
             over: None,
         },
-        // Item 5725: 5/4 twice in a taken city (10,870), then the Farm's workers
-        // lose their orders as it goes.
+        // Item 5725: 5/4 twice in a taken city (10,870), the Farm's workers lose
+        // their orders as it goes (22,160), and a re-typed figure its turn mark.
         moved: Some(super::held_out::Score {
             states: 24001,
-            agreed: [
-                22160, 22173, 24001, 22237, 22190, 22171, 22160, 22176, 22186, 24001, 22296, 22167,
-            ],
-            first: &[
-                ("units", (22160, Some(3227217844), 3843125313)),
-                ("builds", (22171, Some(4177647073), 1461639121)),
-                ("ammo", (22166, Some(857083379), 999886398)),
-                ("deaths", (22190, Some(3727437800), 3810471913)),
-                ("groups", (22171, Some(3437248489), 4136779543)),
-                ("guys", (22160, Some(2893200391), 3598630036)),
-                ("leaders", (22176, Some(1399930135), 3157540279)),
-                ("cities", (22186, Some(679654285), 310686602)),
-                ("goods", (22286, Some(3911921105), 4165676505)),
-                ("world", (22167, Some(644388974), 2018416414)),
-            ],
+            agreed: [24001; 12],
+            first: &[],
             over: None,
         }),
     }),
