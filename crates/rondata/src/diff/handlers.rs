@@ -8,10 +8,10 @@
 
 use super::held_fought::FOUGHT_RUN;
 use super::held_orders::RULE_RUNS;
-use super::held_out::{BATTERIES, Battery, folded};
+use super::held_out::{BATTERIES, Battery, FirstScore, folded};
 use super::held_thirty_fourth::{VALUE_FOUND, value_run};
 use super::held_thirty_third::{SWEEP_FOUND, SWEEP_ROWS, sweep_run};
-use super::recording_orders::ORDERS;
+use super::recording_orders::{ORDERS, SCORES_ORDERS};
 use super::start::by_size::takes_of;
 use std::path::PathBuf;
 
@@ -365,4 +365,222 @@ fn every_take_the_orders_files_are_scored_on_is_listed() {
         .filter(|run| !takes.iter().any(|t| t.name == **run))
         .collect();
     assert!(missing.is_empty(), "scored and in no list: {missing:?}");
+}
+
+/// Each handler a take of the original's enters, with the state its package
+/// lands on. The digest's frame is the trace's, one behind the package's own:
+/// a package of frame 0 is `@-1`, run2866's first `patrol`, of 2,500, is
+/// `@2499` (`held_orders`' acts).
+fn lands(text: &str) -> std::collections::HashMap<String, Vec<(String, i32)>> {
+    text.lines()
+        .filter(|l| !l.starts_with('#'))
+        .map(|l| {
+            let f: Vec<&str> = l.split('\t').collect();
+            let of = |h: &str| {
+                let (name, at) = h.split_once('@').expect("a handler and its frame");
+                (name.to_string(), at.parse::<i32>().unwrap() + 1)
+            };
+            let got = f[4].split(',').filter(|h| !h.is_empty()).map(of);
+            (f[1].to_string(), got.collect())
+        })
+        .collect()
+}
+
+/// The states the rule's two files first parted on **as found**
+/// (`docs/RECGAME.md` §215): run2866 on `leaders`, run2877 on `units`.
+const RULE_FOUND: [i32; 2] = [1_721, 2_501];
+
+/// **Each scored take that has a found column, with the first state it parted
+/// on as found**; `None` is a take whole as found, whose bound is its last
+/// state. In [`scored_takes`]' order. Left out, since no pin holds what they
+/// first parted on: the headline's eight outside the batteries, the kept game,
+/// the fought game, the demand's first file, the order files' lockstep takes
+/// and the starts by size, scored on one state.
+///
+/// With `now`, the state each parts on today: the pins' second column, and no
+/// parting on the rule's two files. A sweep has its found words alone.
+fn partings(now: bool) -> Vec<(String, Option<i32>)> {
+    let first = |p: &FirstScore| {
+        let score = p.moved.as_ref().filter(|_| now).unwrap_or(&p.found);
+        score.first.iter().map(|f| f.1.0).min()
+    };
+    let mut found = std::collections::HashMap::new();
+    for b in folded().into_iter().chain(BATTERIES.iter().copied()) {
+        for (k, p) in b.scores.iter().enumerate() {
+            if let Some(p) = p {
+                found.insert(format!("run{}", b.run_of(k)), first(p));
+            }
+        }
+    }
+    for (o, p) in ORDERS.iter().zip(&SCORES_ORDERS) {
+        if let Some(p) = p {
+            found.insert(format!("run{}", o.sums), first(p));
+        }
+    }
+    // A sweep's words: `whole`, or `units 137, builds 135, …`.
+    let words = |w: &str| {
+        let at = |line: &str| line.rsplit(' ').next().unwrap().parse::<i32>().unwrap();
+        (w != "whole").then(|| w.split(", ").map(at).min().unwrap())
+    };
+    for (k, w) in SWEEP_FOUND.iter().enumerate() {
+        if let Some(w) = w {
+            found.insert(format!("run{}", sweep_run(k)), words(w));
+        }
+    }
+    for (k, w) in VALUE_FOUND.iter().enumerate() {
+        if let Some(w) = w.filter(|w| !w.contains("refused")) {
+            found.insert(format!("run{}", value_run(k)), words(w));
+        }
+    }
+    for (run, at) in RULE_RUNS.iter().zip(RULE_FOUND) {
+        found.insert(format!("run{run}"), (!now).then_some(at));
+    }
+    let takes = scored_takes().into_iter();
+    takes
+        .filter_map(|t| found.get(&t.name).map(|f| (t.name.clone(), *f)))
+        .collect()
+}
+
+/// **The kinds of order a scored game enters before its first parting, as
+/// found** (item 5580, `docs/RECGAME.md` §229): the handler, the takes whose
+/// original enters it on a state our walk still agreed on, the takes that
+/// enter it at all, and the first take of the former. The takes are
+/// [`partings`]'; the entry is the original's coverage and never our
+/// stream's. A found column is never re-pinned, so a row moves with a new take
+/// alone.
+///
+/// **60 of the 61 as found; 61 today.** `set_transport`, on two files that
+/// parted on 6,861, is entered on 6,910. `camera` and `player_speed`, the
+/// other two of the 63, stand on the sample alone, which has no found column.
+/// The state a package lands on is the last that can say nothing of it: on
+/// seven takes a kind's first package lands on the state just ahead of the
+/// parting, and for `cheat_zero_buckets` (run2977) no other take is a witness.
+pub(super) const BEFORE: &[(&str, usize, usize, &str)] = &[
+    ("process_accept", 38, 49, "run2890"),
+    ("process_alarm", 36, 50, "run2890"),
+    ("process_all", 579, 590, "run1700"),
+    ("process_attack", 295, 317, "run1901"),
+    ("process_attack_ground", 35, 47, "run2890"),
+    ("process_build", 333, 340, "run1788"),
+    ("process_buildmask", 156, 227, "run1901"),
+    ("process_buy", 234, 290, "run1901"),
+    ("process_chat", 267, 311, "run1901"),
+    ("process_chat_set", 43, 48, "run2890"),
+    ("process_cheat_ai_toggle", 137, 210, "run1901"),
+    ("process_cheat_increase_buckets", 7, 8, "run2976"),
+    ("process_cheat_view_all", 2, 2, "run2978"),
+    ("process_cheat_zero_buckets", 1, 2, "run2977"),
+    ("process_city_gather", 218, 279, "run1901"),
+    ("process_clear_all", 42, 44, "run2890"),
+    ("process_clear_tributes", 42, 44, "run2890"),
+    ("process_come_out", 9, 9, "run1879"),
+    ("process_declare", 35, 43, "run2890"),
+    ("process_demand_tribute", 42, 44, "run2890"),
+    ("process_disband", 131, 205, "run1901"),
+    ("process_eject_all", 26, 46, "run2890"),
+    ("process_flight", 30, 44, "run2890"),
+    ("process_follow", 291, 316, "run1901"),
+    ("process_form", 35, 49, "run2890"),
+    ("process_garrison", 164, 235, "run1901"),
+    ("process_gather", 311, 322, "run1901"),
+    ("process_gather_point", 281, 315, "run1901"),
+    ("process_group", 333, 341, "run1788"),
+    ("process_guard", 2, 7, "run2978"),
+    ("process_halt", 35, 49, "run2890"),
+    ("process_hotkey", 169, 239, "run1901"),
+    ("process_launch_patrol", 30, 44, "run2890"),
+    ("process_leader_options", 579, 590, "run1700"),
+    ("process_move_to", 333, 340, "run1788"),
+    ("process_patrol", 36, 49, "run2890"),
+    ("process_pause", 250, 306, "run1901"),
+    ("process_ping", 38, 46, "run2890"),
+    ("process_propose_attack", 34, 48, "run2890"),
+    ("process_queue_up", 333, 340, "run1788"),
+    ("process_recall", 36, 50, "run2890"),
+    ("process_reject", 35, 49, "run2890"),
+    ("process_rename_city", 180, 246, "run1901"),
+    ("process_resign", 1, 1, "run2865"),
+    ("process_scramble", 29, 42, "run2890"),
+    ("process_sell", 234, 290, "run1901"),
+    ("process_set_transport", 0, 2, "-"),
+    ("process_siege_attack", 27, 42, "run2890"),
+    ("process_speed_down", 2, 2, "run2978"),
+    ("process_speed_set", 2, 2, "run2978"),
+    ("process_speed_up", 2, 2, "run2978"),
+    ("process_spell", 43, 48, "run2890"),
+    ("process_spline", 2, 2, "run2978"),
+    ("process_stance", 142, 217, "run1901"),
+    ("process_stop_spell", 43, 48, "run2890"),
+    ("process_swarm_around", 27, 27, "run2974"),
+    ("process_trade", 32, 45, "run2891"),
+    ("process_treaty", 46, 50, "run2890"),
+    ("process_tribute", 38, 49, "run2890"),
+    ("process_unitmask", 123, 197, "run1901"),
+    ("process_unqueue", 201, 268, "run1901"),
+];
+
+/// `(handler, before, at all, first take before)` a handler, off the takes'
+/// bounds and the digest.
+fn before(
+    bounds: &[(String, Option<i32>)],
+    lands: &std::collections::HashMap<String, Vec<(String, i32)>>,
+) -> Vec<(String, usize, usize, String)> {
+    let mut out = std::collections::BTreeMap::new();
+    for (run, parting) in bounds {
+        for (h, at) in &lands[run] {
+            let e = out.entry(h.clone()).or_insert((0, 0, String::from("-")));
+            e.1 += 1;
+            if parting.is_none_or(|p| *at < p) {
+                e.0 += 1;
+                if e.0 == 1 {
+                    e.2.clone_from(run);
+                }
+            }
+        }
+    }
+    out.into_iter().map(|(h, e)| (h, e.0, e.1, e.2)).collect()
+}
+
+/// **[`BEFORE`] is the takes' own.** `RON_KINDS_BEFORE=<file>` writes the
+/// table a take a line: the take, its found parting (`-` where whole), the
+/// handlers entered before it and those entered only from it on, each with the
+/// state its first package lands on.
+#[test]
+fn the_kinds_entered_before_a_first_parting_are_the_pinned_ones() {
+    let golden = PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join("ron-golden");
+    let Some(path) = crate::testenv::experiment(&golden, "order-handlers.tsv") else {
+        eprintln!("skipping: no ~/ron-golden/order-handlers.tsv (tools/trace/handlers.py)");
+        return;
+    };
+    let lands = lands(&std::fs::read_to_string(path).unwrap());
+    let bounds = partings(false);
+    if let Some(out) = std::env::var_os("RON_KINDS_BEFORE") {
+        let line = |(run, parting): &(String, Option<i32>)| {
+            let side = |before: bool| {
+                let on = |l: &&(String, i32)| parting.is_none_or(|p| l.1 < p) == before;
+                let all = lands[run].iter().filter(on);
+                let all: Vec<String> = all.map(|(h, at)| format!("{h}@{at}")).collect();
+                all.join(",")
+            };
+            let at = parting.map_or("-".into(), |p| p.to_string());
+            format!("{run}\t{at}\t{}\t{}\n", side(true), side(false))
+        };
+        std::fs::write(out, bounds.iter().map(line).collect::<String>()).unwrap();
+    }
+    let got = before(&bounds, &lands);
+    for (h, n, of, first) in &got {
+        println!("    ({h:?}, {n}, {of}, {first:?}),");
+    }
+    let parted = bounds.iter().filter(|b| b.1.is_some()).count();
+    let kinds = |got: &[(String, usize, usize, String)]| got.iter().filter(|g| g.1 > 0).count();
+    let now = kinds(&before(&partings(true), &lands));
+    println!(
+        "{} kinds as found and {now} now, of {}; {parted} of {} takes parted as found",
+        kinds(&got),
+        got.len(),
+        bounds.len()
+    );
+    let pinned = BEFORE.iter().map(|b| (b.0.into(), b.1, b.2, b.3.into()));
+    assert_eq!(got, pinned.collect::<Vec<_>>(), "re-pin BEFORE");
+    assert_eq!((kinds(&got), now, got.len()), (60, 61, 61));
 }
