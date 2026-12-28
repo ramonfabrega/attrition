@@ -4687,7 +4687,7 @@ In the order they are added (`input::sea_and_air_adds`, a craft's cell first, `s
   plane with a soldier in both orders, one aboard with one flying in both, a Citizen or a soldier with a Helicopter or a plane), and held by no test of ours.
 
 **What a press does** (`f7.tsv`, `Options::exec@0072c4b0` and the pick's `Console::left_click`), clicked through the window by
-`a_ship_s_and_a_plane_s_cells_act`: `UNIT_CELLS_ACT`, 50 cells of nine poses, of which 5 are laid and dead.
+`a_ship_s_and_a_plane_s_cells_act`: `UNIT_CELLS_ACT`, 50 cells of nine poses, of which ~~5 are~~ none is laid and dead (item 5718).
 
 | cell | the original's order or arm, and ours |
 |---|---|
@@ -4699,8 +4699,24 @@ In the order they are added (`input::sea_and_air_adds`, a craft's cell first, `s
 | AIRSTRIKE | the pick of §80.9; a Carrier's on the ground is `launch_patrol` |
 | a plane's CANCEL | the selection dropped, as Escape's |
 | a page | a Citizen's own page, whole (`f5.txt`, three pages equal) |
-| **DISEMBARK** | **dead in ours.** The original's pick writes `set_transport(1)`, the group again, empty, and `move_to(.., MOVE_TO)` at the point |
-| **TRANSFER** | **dead in ours.** The original's pick stands over the ground and over a building that is no Airbase |
+| DISEMBARK; TRANSFER | the picks below (item 5718; ~~dead in ours~~) |
+
+**The two picks** (item 5718; run, `pass-1242/runner-7/options.py`, 110 cells on run1164 and run1655, seat 1). `air_sea_picks.rs` presses
+the cell and lets the pick go on the run's 73 cells of the selections that hold one, each held to its order, the pointer, the line, the
+sound and whether it stands: **0 of 73 → 73** (45 and 28; `TRANSFER_PICKS`, `DISEMBARK_PICKS`).
+
+| | armed by | pointer, line | the pick |
+|---|---|---|---|
+| TRANSFER | the Fighter's, the Bomber's or the Helicopter's line among units, aboard or flying | 11, 2989 | one's own building under it, an Airbase, full or unfinished too: `flight(o, who, 0, 0, 0, MOVE_TO)`, `GARRISON_ORDER_ACK` (0x13c), spent, shift or not. Anything else, an ally's Airbase too: nothing, and it stands |
+| DISEMBARK | any units | 29, 2990 | wherever it falls: `group`, `set_transport(1)`, an empty `group`, `move_to(x, y, MOVE_TO)`, form and width −1, `disembark` 1, queued 2, shift 1, alt 0; `DISEMBARK_ACK` (0xae) and no voice; spent, shift or not |
+
+- The pointer stands with the pick: `on_mouse_move@007cef20` :169 asks the dispatch only with none armed (read). The search is
+  `SEARCH_FRIENDLY` over buildings, and the Airbase is asked for `TRANSFER_ACK`, its own voice (`picked_spot@00721c40`, read).
+- **The line is `add_instructions`' for these two picks alone**: the feedback line's box with no shadow and no clock (§155.5).
+- **By name**: a Helicopter arms TRANSFER and a warship DISEMBARK, and neither has the cell. The run's 22 cells of them are not pressed.
+- **On the simulation's side** (`driven/effects.rs`) `flight` stands: a plane inside, and one on patrol, goes home to the other Airbase.
+  `set_transport` and `move_to` stand; `disembark`'s byte is dropped (`docs/ORDERS.md`, the order's `0x20`, whose reader for a hull is
+  `PathFinder::astar_path@00683770` :447): the game is the same with it 0.
 
 `COUNT_PEASANTS` counts such a transport (`do_repair` arms on it, and not on one of Archers), so V, the pages' keys and a page's own
 building answer on it too.
@@ -4710,7 +4726,7 @@ building answer on it too.
 **What is not established**: ~~TRANSFER's pick on an Airbase; what the original does with a site laid under a transport's page (the pick
 armed, and the packet's ground refused the site); a Citizen behind another first passenger;~~ (run, the pass of 2026-12-28, `pass-1242/runner-7`: one's own Airbase takes
 `flight(o, who, 0, 0, 0, 1)` and spends the pick, 5702a; the click under a transport's page is a Citizen's, as ours; a Citizen behind another arms nothing, as ours) a land unit carrying others; a
-Carrier's craft cell greyed.
+Carrier's craft cell greyed; what `disembark` changes in a hull's path (5718a); a TRANSFER pick on a unit standing over an Airbase.
 
 ## 33. The shift's queue: the modifiers each issuer reads (item 4293)
 
@@ -16576,7 +16592,7 @@ a right click that empties nothing.
   (`driven::press::building_attack`; the six more are the other three selections under the reveal). **The red ping is not built.**
 - **The mini library open puts the original's line 55 px lower** (y 100, run). Ours opens no such window.
 - **The instruction line** (`add_instructions@007e9850`): the same box, no shadow, no clock; it and a feedback line empty each other.
-  Not ours. Nor is the copy a modal diplomacy screen's help box takes (run1923b).
+  Ours for TRANSFER's and DISEMBARK's picks (item 5718, §32.16) and no other. Not ours is the copy a modal diplomacy screen's help box takes (run1923b).
 - **What empties ours that was not run**: a pick made on the minimap; a key, by whether it ordered, armed or turned something. A key
   whose option did none of these empties the original's and leaves ours.
 - **The glyphs' pixels** are the hinter's of the plate's face (§6.14 of `docs/RENDERER.md`); no photograph shows the line. The size at a

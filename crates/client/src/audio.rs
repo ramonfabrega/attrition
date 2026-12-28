@@ -655,6 +655,8 @@ impl MixerState {
 pub fn key_for_order(order: &Order) -> Option<&'static str> {
     for cmd in &order.2 {
         match cmd {
+            // The pick's own sound alone (item 5718, §32.16).
+            Command::MoveTo { disembark: 1, .. } => return None,
             Command::MoveTo { .. }
             | Command::MoveNear { .. }
             | Command::Follow { .. }
@@ -995,6 +997,7 @@ impl VoiceRng {
 fn voice_cat_for_order(order: &Order) -> Option<SoundTypeCat> {
     for cmd in &order.2 {
         match cmd {
+            Command::MoveTo { disembark: 1, .. } => return None,
             Command::MoveTo { .. }
             | Command::MoveNear { .. }
             | Command::Follow { .. }
@@ -1622,6 +1625,20 @@ mod tests {
             Some("PAUSE")
         );
         assert_eq!(key_for_order(&(10, 1, vec![])), None);
+        // Item 5718: DISEMBARK's pick plays its own sound and no voice.
+        let landing = order(Command::MoveTo {
+            to_x: 100,
+            to_y: 200,
+            set_angle: 0,
+            angle: 0,
+            orders: 1,
+            queued: 2,
+            form: -1,
+            width: -1,
+            disembark: 1,
+        });
+        assert_eq!(key_for_order(&landing), None);
+        assert_eq!(voice_cat_for_order(&landing), None);
     }
 
     #[test]
