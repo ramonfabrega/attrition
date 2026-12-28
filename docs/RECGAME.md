@@ -18908,7 +18908,7 @@ nodes of the eight turreted pieces `the_turreted_pieces_with_no_node_are_counted
 ## 223. The thirty-ninth: the human who gives every order, on eight lobbies
 
 *Item 5531, 2026-12-23: a declaration, its mint and its predictions. The battery is `diff::held_thirty_ninth`, the rule
-`diff::held_orders` whole (§214.7, §215). ~~The original has played none of the eight~~ **The pass of 2026-12-23 took all
+`diff::held_orders` whole (§214.7, §215). The original has played none of the eight **The pass of 2026-12-23 took all
 eight** (§223.5); every effect in §223.1 to §223.3 is still ours'.*
 
 **The count: the handlers a scored game enters are ~~32~~ 50 of 83, and with these files 56**, by
@@ -19698,7 +19698,7 @@ have one leader with both types.
 ## 239. The fortieth: the human who also breaks with their ally, on eight lobbies, two of them the assassin's
 
 *Item 5594, 2026-12-23: a declaration, its mint and its predictions. The battery is `diff::held_fortieth`, the rule §223's
-(`diff::held_orders`) with one order more. ~~The original has played none of the eight~~ **The pass of 2026-12-24 took all
+(`diff::held_orders`) with one order more. The original has played none of the eight **The pass of 2026-12-24 took all
 eight** (§239.6); every effect in §239.1 to §239.4 is still ours'.*
 
 **As found, two games of eight are whole, rows 2035 and 2038.** Its files enter no handler the thirty-ninth's did not: the count stays 56 of 83.
@@ -20194,7 +20194,7 @@ listing alone. `playing` and `loading`, which gate the redraw, are not modelled:
 ## 248. The forty-first: no ally's sight, team style 7, a person's orders at difficulty 3 and up, and World Government held
 
 *Item 5622, 2026-12-24: a declaration, its mint and its predictions. The battery is `diff::held_forty_first`; the rule is the fortieth's
-(`diff::held_orders`, §239), unchanged. ~~The original has played none of the eight~~ **That evening's pass took all eight** (§248.6):
+(`diff::held_orders`, §239), unchanged. The original has played none of the eight **That evening's pass took all eight** (§248.6):
 every end, frame and arm of §248.1 to §248.4 is still ours', on the tree that holds item 5629. No declared game before these held any of the four settings (DECISIONS 213 §4).*
 
 ### 248.1 Who researches World Government
@@ -20887,7 +20887,7 @@ The unit test is `a_route_from_a_city_to_itself_is_refused_by_exactly_one_route`
 ## 263. The forty-second: an order at the head of a queue or its end, the purse's cheats and the window's five
 
 *Item 5649, 2026-12-25: a declaration, its mint and its predictions. The battery is `diff::held_forty_second`; the rule is the fortieth's
-(`diff::held_orders`, §239) with a setting beside it. ~~The original has played none of the eight~~ **All eight were taken the same day** (§263.6): every
+(`diff::held_orders`, §239) with a setting beside it. The original has played none of the eight **All eight were taken the same day** (§263.6): every
 end, frame and arm of §263.1 to §263.4 is still ours', on `c4a476ba`'s simulation. Which orders a file can hold and who issues them is the lister's reading of 2026-12-25, one reading; the bytes, the lobbies and
 ours' side are held by tests.*
 
@@ -21804,7 +21804,7 @@ the rest of the list above, `VICTORY` 1, and the war declared at peace with the 
 ## 279. The forty-fourth: a city closed over a site, a person who leads at peace, Science typed down, a captor an age ahead
 
 *Item 5691, 2026-12-28: a declaration, its mint and its predictions. The battery is `diff::held_forty_fourth`; the rule is the fortieth's
-(`diff::held_orders`, §239) with one of four terms beside it (`diff::held_gates`). ~~The original has played none of the eight~~ (taken, §279.6): every end, frame and
+(`diff::held_orders`, §239) with one of four terms beside it (`diff::held_gates`). The original has played none of the eight (taken, §279.6): every end, frame and
 gate below is ours', on the simulation of `d19a77dc0`. Each of the four rules was run in the original on a laid state before it was declared
 (DECISIONS 217 §3). The second is built in ours (§278); the other three are not.*
 
@@ -22164,8 +22164,8 @@ Farm's or University's raises no `num_buildings`, where a Camp's does), **and th
 ## 284. The forty-fifth: a patrol's ninth point, a Spy an `attack` spares, a level typed to its floor, a Disband's two
 
 *Item 5709, 2026-12-28: a declaration, its mint and its predictions. The battery is `diff::held_forty_fifth`; the rule is the fortieth's
-(`diff::held_orders`, §239) with one of five terms beside it (`diff::held_gates`). The original has played none of the eight: every end, frame and gate
-below is ours', on the simulation of `ea301d606`. Each rule was run in the original before it was declared (DECISIONS 218 §2;
+(`diff::held_orders`, §239) with one of five terms beside it (`diff::held_gates`). ~~The original has played none of the eight~~ (taken, §284.7): every end, frame and
+gate below is ours', on the simulation of `ea301d606`. Each rule was run in the original before it was declared (DECISIONS 218 §2;
 `gates/pass-1242-runner-{3,4,8}.md`), and none is built in ours.*
 
 ### 284.1 Every term's watcher on every file
@@ -22254,11 +22254,34 @@ Ours' walk reads no rules off a file, so the table stands for item 5722's files,
 
 ### 284.6 What is not established
 
-- What the original does on any of the eight. The takes of the first files, run3026 to run3037, do not say: no lobby could have started those games (§285).
+- ~~What the original does on any of the eight.~~ Taken: §284.7. The takes of the first files, run3026 to run3037, do not say: no lobby could have started those games (§285).
 - **The gates are ours' reading of the original's predicates.** One wrong in a clause would open here and stay shut there. The ninth point's
   "on the map and not busy" is held by no file: every click finds its members both.
 - Behind its first opening a row goes on in a state the original does not have, since each rule's effect stays: the later openings are ours' alone.
 - The reserves were not walked: a Refinery in no city (no walk opened its gate), the Despot's plunder, the Spanish map bit.
+
+### 284.7 The takes, as found
+
+*2026-12-28, the driver: run3038 to run3045, `docs/RUNS.md`, the files of §285.3, each scored on every state by `held_forty_fifth::`. None of the four rules
+is built in the tree that scored them.*
+
+**None of the eight is whole; 22 lines of 96 are.** The original closes none of the eight before 24,000, and neither does ours.
+
+| row | declared | first parting | on | the lines that part |
+|---|---|---|---|---|
+| 2072 | `units` on 2,515 | **2,515** | `units` | 11: all but `walls` |
+| 2073 | `units` on 5,753 | **5,753** | `units` | 11: all but `walls` |
+| 2074 | `units` on 11,671 | **11,671** | `units`, `groups`, `guys`, `world` | 11: all but `walls` |
+| 2075 | `units` on 7,471 | **7,471** | `units` | 10: all but `walls`, `items` |
+| 2076 | `leaders` on 12,203 | **12,203** | `builds`, `leaders` | 10: all but `walls`, `items` |
+| 2077 | `leaders`, `units` on 12,203 | **12,203** | `units`, `leaders` | 9: all but `walls`, `ammo`, `items` |
+| 2078 | `leaders` on 11,544 | **11,544** | `leaders` | 1: `leaders` |
+| 2079 | `builds`, `leaders`, `world` on about 10,827 | **10,827** | `units`, `builds`, `guys`, `leaders`, `world` | 11: all but `walls` |
+
+- **All eight part on the state declared for each**, row 2079 on the 10,827 its Farm's close foretold. Nothing parts sooner on any row.
+- **Row 2078 parts in `leaders` alone to the end**, as declared; its other eleven lines are whole.
+- Three rows part on more lines than §284.4 names: 2074 in `groups`, `guys` and `world` on the same state, 2076 in `builds`, 2079 in `units` and `guys`.
+- What parts behind a first parting is not read here: each rule's effect goes on, and the leaves are items 5723 to 5725.
 
 ## 285. A recording is played on its own rules: the forty-fifth's first files carried an Ancient game's (item 5722)
 

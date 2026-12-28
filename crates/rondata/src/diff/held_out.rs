@@ -23280,7 +23280,9 @@ pub(crate) mod tests {
     /// later age: later-age (50, 135) -> (50, 143), none whole.
     /// 2026-12-27, the forty-third (runs 2995 to 3002), every lobby on a later
     /// age: later-age (50, 143) -> (50, 151), none whole.
-    const AS_FOUND_BY_START_AGE: [(usize, usize); 2] = [(100, 137), (51, 159)];
+    /// 2026-12-28, the forty-fifth (runs 3038 to 3045), every lobby on a later
+    /// age: later-age (51, 159) -> (51, 167), none whole.
+    const AS_FOUND_BY_START_AGE: [(usize, usize); 2] = [(100, 137), (51, 167)];
 
     #[test]
     fn as_found_reads_by_start_age() {

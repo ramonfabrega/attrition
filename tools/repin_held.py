@@ -202,9 +202,11 @@ REPLAYED = {'NINETEENTH_SCORES': (residue_rows(0), range(2258, 2266)),
 # driver took those the same day, until item 5671 declared the forty-third (run2995 to
 # run3002), and none again since the driver took those the same day, until item 5691
 # declared the forty-fourth (run3008 to run3015), and none again since the driver took
-# those the same day, until item 5709 declared the forty-fifth (run3038 to run3045, of item 5722's files). The pinning that takes a battery's last row empties this in the same commit: `test_the_real_table_parses` is red
+# those the same day, until item 5709 declared the forty-fifth (run3038 to run3045, of item 5722's files), and none
+# again since the driver took those the same day. The pinning that takes a battery's last row empties
+# this in the same commit: `test_the_real_table_parses` is red
 # on a name that holds no untaken row.
-UNTAKEN = ('FORTY_FIFTH_SCORES',)
+UNTAKEN = ()
 # How a table outside `held_out.rs` spells the types: by path.
 QUAL = r'(?:super::held_out::)?'
 LINES = ('units', 'builds', 'walls', 'ammo', 'deaths', 'groups', 'guys', 'leaders', 'cities',
