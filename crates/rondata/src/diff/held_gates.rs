@@ -547,6 +547,11 @@ impl Gate {
             let all: Vec<_> = (0..8).map(score).collect();
             self.seen.push((frame, format!("scores {all:?}")));
         }
+        if self.open.last().is_some_and(|o| o.0 + 1 == frame) {
+            let war: Vec<_> = (1..8u8).map(|p| s.is_enemy(0, p)).collect();
+            self.seen
+                .push((frame, format!("behind the gate, at war {war:?}")));
+        }
         if frame < from || s.ai.ai_off || s.ai_difficulty() <= 2 {
             return;
         }

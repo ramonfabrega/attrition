@@ -1904,10 +1904,10 @@ pub(crate) const FORTY_FOURTH_HUMANS: &[Builds] = &[
 /// rule's among them, as `(count, war_digest)`, pinned off the mint's walk and
 /// held against each file.
 pub(crate) const FORTY_FOURTH_WARS: [Option<(usize, u64)>; 8] = [
-    Some((973, 0xc4af5bbfc1f076ee)), // row 2064
-    Some((956, 0x2b6b8f23c7390ec2)), // row 2065
-    Some((847, 0x5551a9e8e230dd98)), // row 2066
-    Some((795, 0x870b9fef9480726b)), // row 2067
+    Some((925, 0x4bc7f291c1e0bd8b)), // row 2064
+    Some((988, 0x1aa7dfc2600f93db)), // row 2065
+    Some((847, 0x93518f3eeb8fbe3c)), // row 2066
+    Some((795, 0xe1bc47cbcf7d4093)), // row 2067
     Some((791, 0x9ff6adfbe8c7ad24)), // row 2068
     Some((809, 0xec6fd1bbaaa8ada3)), // row 2069
     Some((839, 0x10b327f2c0a1668f)), // row 2070
