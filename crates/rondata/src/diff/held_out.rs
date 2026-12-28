@@ -21948,6 +21948,26 @@ pub(crate) mod tests {
         window_agrees(forty_third, 6, "run3007/map-15", 10985, 11236);
     }
 
+    /// **Row 2078's razed Library leaves its Disband counted** (item 5725,
+    /// `docs/RECGAME.md` §288): on 11,544 leader 0's `num_queued[0x29a]`
+    /// reads 1, ours 0, another Library of the seat's standing. Every line of
+    /// run3049's ranges, 11,542 to 11,793.
+    #[test]
+    fn row_2078_s_razed_library_leaves_its_count_on_run3049_s_ranges() {
+        let forty_fifth = &super::super::held_forty_fifth::FORTY_FIFTH;
+        window_agrees(forty_fifth, 6, "run3049/map-6", 11542, 11793);
+    }
+
+    /// **Row 2079's Farm in a taken city is 119 calls under its Disband**
+    /// (item 5725, `docs/RECGAME.md` §288): on 10,827 the original's stands
+    /// where ours had closed it after 76. Every line of run3053's ranges,
+    /// 10,825 to 11,076.
+    #[test]
+    fn row_2079_s_farm_in_a_taken_city_stands_longer_on_run3053_s_ranges() {
+        let forty_fifth = &super::super::held_forty_fifth::FORTY_FIFTH;
+        window_agrees(forty_fifth, 7, "run3053/map-17", 10825, 11076);
+    }
+
     /// Game `k` of battery `b` against the ranges take under `run`, every line
     /// on every state of `lo..=hi`, each with a set.
     fn window_agrees(b: &Battery, k: usize, run: &str, lo: i32, hi: i32) {
@@ -26319,6 +26339,7 @@ pub(crate) const SPENT: &[&Battery] = &[
     &super::held_forty_second::FORTY_SECOND,
     &super::held_forty_third::FORTY_THIRD,
     &super::held_forty_fourth::FORTY_FOURTH,
+    &super::held_forty_fifth::FORTY_FIFTH,
 ];
 
 /// **The batteries whole as found** (the pass of 2026-12-06, DECISIONS 176

@@ -18487,6 +18487,47 @@ fn a_disband_in_a_taken_city_is_longer() {
     );
 }
 
+/// **A disbanded Farm's gatherers lose every order as it goes** (item 5725,
+/// `docs/RECGAME.md` §288): `Object::disband@006455c0`'s head, for an active
+/// building of a gather type (type vslot `+0x90`), calls
+/// `Unit::clear_orders` on each of the owner's Citizens and Scholars whose
+/// action (`UnitData::get_action`, past the walk in front) is a gather at it.
+/// run3053's Citizen `0/27`, on the road to the Farm `0/2017`, has two orders
+/// on 10,869 and none on 10,870, the state it closes on. A Citizen of another
+/// Farm keeps his.
+#[test]
+fn a_disbanded_farm_s_gatherers_lose_their_orders_with_it() {
+    let mut sim = world_sim();
+    let t = install_types(&mut sim);
+    let _ = city_at(&mut sim, &t, 0, 32, 32);
+    let [gone, kept] = [(40, 32), (24, 32)].map(|(x, y)| {
+        let f = sim.place_building(0, t.farm, tile_pos(x, y)).unwrap();
+        finish(&mut sim, f);
+        f
+    });
+    let citizen = sim.add_unit_type(citizen_type(t.village));
+    sim.tables.unit_types[citizen].worker = Worker::Citizen;
+    let [walker, other] = [(48, 32, gone), (16, 32, kept)].map(|(x, y, f)| {
+        let u = spawn(&mut sim, 0, citizen, tile_pos(x, y));
+        sim.add_gather_order(u, f, QueuePos::New, false);
+        u
+    });
+    sim.tick();
+    sim.tick();
+    assert!(
+        sim.units[walker].orders.len() > 1,
+        "a walk before the gather"
+    );
+    assert!(sim.is_gathering_at(walker, gone, false));
+    let from = sim.units[walker].pos;
+    sim.disband_building(gone, false);
+    assert!(!sim.buildings[gone].alive);
+    assert!(sim.units[walker].orders.is_empty(), "every order, at once");
+    assert!(sim.units[walker].path.is_empty());
+    assert_eq!(sim.units[walker].orders_pos, from);
+    assert!(sim.is_gathering_at(other, kept, false), "another Farm's");
+}
+
 /// Two cities of player 0 out of each other's reach, and a Farm's and a
 /// Barracks' site placed in the first: `(sim, types, first city building,
 /// second city building, farm, barracks)`.

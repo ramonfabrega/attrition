@@ -21708,8 +21708,8 @@ Ours keeps no counter: the leaders line counts the entries off the queues (`chec
 first library that hands its queue on keeps the Disband at its head and moves no count (`Build::close@00628980:488`, `docs/GOLDEN.md` §175).
 
 **A Library's own finish is another** (run, the pass of 2026-12-28, `pass-1242/reader-a/lib2.py`): `Build::do_queue@0061e410` returns ahead of the unqueue where the
-Library is closed by then, so with another of the seat's standing the word stays 1 for good; an only Library, a Market, a Senate go 1 → 0. Ours takes every kind's to 0
-(read; the ledger's A-26). `a_queued_disband_is_counted` closes its Libraries by hand and passes either way.
+Library is closed by then, so with another of the seat's standing the word stays 1 for good; an only Library, a Market, a Senate go 1 → 0. ~~Ours takes every kind's to 0
+(read; the ledger's A-26).~~ Built, item 5725: §288. `a_queued_disband_is_counted` closes its Libraries by hand and passes either way.
 
 **2. The refusal.** `BuildTypeData::blocked_location@006375b0` walks the queue of the city a type would belong to and answers `RAZING_TOWN` (0x21) at a
 Disband (`docs/CITIES.md` §2.6.4). Run on state 11,026 for the site at (46272, 23616), `cells2.py`: a Farm and a Granary are refused; a Barracks, which
