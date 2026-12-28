@@ -1770,6 +1770,17 @@ def folded(tree):
     return out
 
 
+def unspent(tree):
+    """`{module: [the line `SPENT` takes, …]}` of the batteries the headline
+    does not fold yet, spelt as the list spells every other: what the first
+    leaf off each adds (`brief.spent_lines`)."""
+    out, on = {}, folded(tree)
+    for name, _, module in battery_scores(tree):
+        if name not in on:
+            out.setdefault(module, []).append(f'    &{"" if module == "held_out" else f"super::{module}::"}{name},')
+    return out
+
+
 # ---- the newest battery's successor (the pass of 2026-12-23, second) ----
 
 BATTERY_GUARDS = ('a_battery_past_its_trigger_has_its_successor_in_the_queue', 'a_free_seat_takes_the_successor')

@@ -1120,6 +1120,49 @@ class ARowsBriefSaysWhatItsBatterysCloseOwes(unittest.TestCase):
             self.assertIn("take 'held_forty_third' off TIER1_KEPT_HELD_OUT_MODULES", said[0])
 
 
+class ARowsBriefSaysTheLaneSpendsItsBattery(unittest.TestCase):
+    """Lane 5707 (2026-12-28) was told not to add the forty-fourth to `SPENT`,
+    since lane 5706 held the line, and its first lane gate, twenty minutes,
+    was red on `a_battery_with_a_row_s_leaf_test_is_spent` alone. Lane 5708
+    added the same bytes and lost nothing."""
+
+    ENTRY = '    &super::held_forty_third::FORTY_THIRD,'
+
+    def spend(self, item, open_rows=(2056, 2057, 2062, 2063), unspent=True):
+        rows = {'held_forty_second': {r: True for r in range(2048, 2056)},
+                'held_forty_third': {r: r not in open_rows for r in range(2056, 2064)}}
+        return '\n'.join(brief.spent_lines(item, brief.open_items_text(CLOSE_QUEUE), rows,
+                                           {'held_forty_third': [self.ENTRY]} if unspent else {}))
+
+    def test_each_lane_on_the_battery_is_told_the_same_bytes(self):
+        for item in (1133, 1127):
+            said = self.spend(item)
+            self.assertIn(f'```\n{self.ENTRY}\n```', said)
+            for part in ('`SPENT`', brief.SPENT_TEST, 'yourself', 'same bytes', 'never', 'the booking'):
+                self.assertIn(part, said)
+
+    def test_a_spent_battery_a_whole_row_and_no_row_ask_nothing(self):
+        self.assertEqual(self.spend(1133, unspent=False), '')
+        self.assertEqual(self.spend(1133, open_rows=(2056,)), '')
+        self.assertEqual(self.spend(1131), '')
+
+    def test_the_tree_the_forty_fourth_s_lanes_were_cut_from(self):
+        import book
+        import subprocess
+        if subprocess.run(['git', 'cat-file', '-e', '0710cdbca^{commit}'], cwd=brief.ROOT, capture_output=True).returncode:
+            self.skipTest('the tranche of 2026-12-28 is not in this clone')
+        tree = book.Tree(rev='0710cdbca')
+        items = brief.open_items_text(tree.read('docs/QUEUE.md'))
+        entry = '    &super::held_forty_fourth::FORTY_FOURTH,'
+        for item in (5706, 5707, 5708):
+            self.assertIn(entry, brief.spent_lines(item, items, book.battery_rows(tree), book.unspent(tree)))
+        self.assertEqual(brief.spent_lines(5703, items, book.battery_rows(tree), book.unspent(tree)), [])
+        # The line the lane that spent it wrote (`823124a57`), byte for byte.
+        after = book.Tree(rev='823124a57')
+        self.assertEqual(book.unspent(after), {})
+        self.assertIn(entry, after.read(book.HELD_OUT_RS).split('const SPENT:')[1].split('];')[0].split('\n'))
+
+
 class TheWeekIsReadBeforeABrief(unittest.TestCase):
     """The command itself, over a `lore` of the test's own on the PATH
     (the pass of 2026-12-22). Item 99999 is booked nowhere, so the

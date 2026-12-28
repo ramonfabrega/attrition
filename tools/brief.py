@@ -797,6 +797,26 @@ def close_lines(item, items, batteries, owed):
     return out
 
 
+def spent_lines(item, items, batteries, unspent):
+    """That a row item's lane adds its battery to `SPENT` itself (the pass of
+    2026-12-28). `unspent` is `book.unspent`: a battery no leaf has been read
+    off on the base, and the line the list takes. Every lane with a row of it
+    is told the same bytes, since two identical additions merge clean and a
+    lane told to leave the line to another (5707) is red at its own gate."""
+    mine, out = titled_rows(items[item]), []
+    for module, entries in unspent.items():
+        if not any(n in mine and not whole for n, whole in batteries.get(module, {}).items()):
+            continue
+        out += ['', '## The battery is spent by your leaf', '',
+                f'No leaf has been read off `{module}` on your base. The commit that lands your `row_<N>_s_…` test, or a '
+                f'row whole, adds the battery to `SPENT` in `crates/rondata/src/diff/held_out.rs` **yourself**, as the '
+                f"list's last line: `{SPENT_TEST}` is red without it, and red on the line with no leaf beside it. Write "
+                'exactly this and no word in the comment above the list:', '', '```', *entries, '```', '',
+                'Any other lane on this battery adds the same bytes, and two identical additions merge clean: never '
+                'leave it to that lane or to the booking.']
+    return out
+
+
 def driver_address(ref=''):
     """What a lane puts in `SendMessage`'s `to`, as the brief says it (the
     pass of 2026-12-23: `commander` was refused as ambiguous, an offline
@@ -1035,9 +1055,11 @@ def main():
     def close(items):
         try:
             tree = book.Tree()
-            return close_lines(args.item, items, book.battery_rows(tree), lambda rows: book.kept_closed(tree, rows))
+            rows = book.battery_rows(tree)
+            return (close_lines(args.item, items, rows, lambda whole: book.kept_closed(tree, whole))
+                    + spent_lines(args.item, items, rows, book.unspent(tree)))
         except book.Refused as e:
-            print(f"brief.py: what a battery's close owes is not read: {e}", file=sys.stderr)
+            print(f"brief.py: what a battery's close and its first leaf owe is not read: {e}", file=sys.stderr)
             return []
     base = subprocess.run(['git', 'rev-parse', '--short=8', 'HEAD'], cwd=ROOT,
                           capture_output=True, text=True, check=True).stdout.strip()
