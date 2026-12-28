@@ -282,6 +282,8 @@ class IsolatedGate(MockGateCase):
 
     def test_small_checks_share_capacity_and_scoped_gate_cannot_silently_widen(self):
         self.assertEqual(gate.phase_budget(['python3', 'tools/offline_tests.py']), (4, 1024))
+        # gate-5696 stopped at 1,048 MiB of a ceiling that was the reservation; the suite passes at 1,055.
+        self.assertEqual(gate.phase_limit(['python3', 'tools/offline_tests.py']), 3072)
         self.assertEqual(gate.phase_budget(['cargo', 'fmt', '--check']), (2, 1024))
         self.assertEqual(gate.phase_budget(['cargo', 'clippy']), (8, 8192))
         self.assertEqual(gate.phase_limit(['cargo', 'clippy']), 32768)
