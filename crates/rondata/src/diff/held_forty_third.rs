@@ -506,18 +506,42 @@ pub(crate) const FORTY_THIRD_ARMS: [Arms; 8] = [
     ],
     // row 2062
     &[
-        ("patrol", &[("a patrol given", 27), ("nobody ordered", 2)]),
-        ("form", &[("formed, the patrol kept", 21), ("formed", 10)]),
-        ("halt", &[("every order dropped", 158)]),
-        ("attack_ground", &[("the ground arm", 24)]),
+        (
+            "patrol",
+            &[
+                ("a patrol given", 17),
+                ("nobody ordered", 4),
+                ("the air arm", 8),
+            ],
+        ),
+        (
+            "form",
+            &[
+                ("formed, the patrol kept", 13),
+                ("formed", 15),
+                ("not formed", 3),
+            ],
+        ),
+        (
+            "halt",
+            &[("every order dropped", 144), ("an order kept", 14)],
+        ),
+        (
+            "attack_ground",
+            &[
+                ("the ground arm", 17),
+                ("nobody ordered", 6),
+                ("the air arm", 1),
+            ],
+        ),
         ("alarm", &[("the bell", 5), ("the all-clear", 2)]),
         ("recall", &[("the rally cleared", 7)]),
-        ("trade", &[("a route given", 8)]),
+        ("trade", &[("a route given", 5), ("nobody ordered", 3)]),
         (
             "launch_patrol",
             &[("no plane ready", 18), ("a plane sent", 14)],
         ),
-        ("flight", &[("no plane ready", 25), ("a plane sent", 7)]),
+        ("flight", &[("no plane ready", 26), ("a plane sent", 6)]),
         ("treaty", &[("asked", 21)]),
         ("tribute", &[("offered", 9)]),
         ("accept", &[("committed", 27)]),
@@ -532,31 +556,62 @@ pub(crate) const FORTY_THIRD_ARMS: [Arms; 8] = [
         ("declare", &[("war", 3)]),
         ("chat_set", &[("a status changed", 38)]),
         ("ping", &[("an ally's army sent", 36)]),
-        ("eject_all", &[("the garrison sent out", 8)]),
-        ("scramble", &[("a plane sent", 10)]),
-        ("stop_spell", &[("a cast stopped", 38)]),
+        (
+            "eject_all",
+            &[("the garrison sent out", 7), ("nobody inside", 1)],
+        ),
+        ("scramble", &[("a plane sent", 8), ("no plane ready", 2)]),
+        (
+            "stop_spell",
+            &[("a cast stopped", 21), ("no cast stopped", 17)],
+        ),
         (
             "siege_attack",
             &[
-                ("the siege attacks, the rest guards", 10),
-                ("the siege walks up, the rest guards", 2),
+                ("the siege attacks, the rest guards", 3),
+                ("nobody ordered", 6),
+                ("the whole group attacks", 3),
             ],
         ),
     ],
     // row 2063
     &[
-        ("patrol", &[("a patrol given", 35)]),
-        ("form", &[("formed, the patrol kept", 34), ("formed", 1)]),
-        ("halt", &[("every order dropped", 435)]),
-        ("attack_ground", &[("the ground arm", 36)]),
+        (
+            "patrol",
+            &[
+                ("a patrol given", 21),
+                ("nobody ordered", 1),
+                ("the air arm", 13),
+            ],
+        ),
+        (
+            "form",
+            &[
+                ("formed, the patrol kept", 21),
+                ("formed", 1),
+                ("not formed", 13),
+            ],
+        ),
+        (
+            "halt",
+            &[("every order dropped", 434), ("an order kept", 1)],
+        ),
+        (
+            "attack_ground",
+            &[
+                ("the ground arm", 31),
+                ("nobody ordered", 4),
+                ("the air arm", 1),
+            ],
+        ),
         ("alarm", &[("the bell", 5), ("the all-clear", 2)]),
         ("recall", &[("the rally cleared", 7)]),
         ("trade", &[("a route given", 4)]),
         (
             "launch_patrol",
-            &[("no plane ready", 26), ("a plane sent", 6)],
+            &[("no plane ready", 27), ("a plane sent", 5)],
         ),
-        ("flight", &[("no plane ready", 26), ("a plane sent", 5)]),
+        ("flight", &[("no plane ready", 27), ("a plane sent", 4)]),
         ("treaty", &[("asked", 28)]),
         ("tribute", &[("offered", 9)]),
         ("accept", &[("committed", 21)]),
@@ -572,11 +627,18 @@ pub(crate) const FORTY_THIRD_ARMS: [Arms; 8] = [
         ("chat_set", &[("a status changed", 38)]),
         ("ping", &[("an ally's army sent", 12)]),
         ("eject_all", &[("the garrison sent out", 6)]),
-        ("scramble", &[("a plane sent", 8)]),
-        ("stop_spell", &[("a cast stopped", 38)]),
+        ("scramble", &[("a plane sent", 7), ("no plane ready", 1)]),
+        (
+            "stop_spell",
+            &[("a cast stopped", 18), ("no cast stopped", 20)],
+        ),
         (
             "siege_attack",
-            &[("the siege attacks, the rest guards", 23)],
+            &[
+                ("the siege attacks, the rest guards", 16),
+                ("the whole group attacks", 6),
+                ("nobody ordered", 1),
+            ],
         ),
     ],
 ];
@@ -638,6 +700,8 @@ pub(crate) const FORTY_THIRD_MLRS: [&[i32]; 8] = [
 /// group that holds nobody ours has left. Rows 2058 and 2059 skip since item
 /// 5688 as the original does: each file was minted on a walk that kept the ten
 /// inside, and both rows are whole over the packages it no longer acts on.
+/// Rows 2062 and 2063 skip since item 5689 for the same reason: minted on a
+/// walk that laid the Farm the original refuses, and both whole.
 #[cfg(test)]
 const FORTY_THIRD_SKIPS: [&[(&str, usize)]; 8] = [
     // row 2056
@@ -663,9 +727,23 @@ const FORTY_THIRD_SKIPS: [&[(&str, usize)]; 8] = [
     // row 2061
     &[("patrol", 1), ("form", 1), ("halt", 2), ("stop_spell", 3)],
     // row 2062
-    &[],
+    &[
+        ("patrol", 3),
+        ("form", 4),
+        ("halt", 31),
+        ("attack_ground", 6),
+        ("trade", 1),
+        ("stop_spell", 10),
+        ("siege_attack", 3),
+    ],
     // row 2063
-    &[],
+    &[
+        ("patrol", 1),
+        ("form", 1),
+        ("halt", 6),
+        ("attack_ground", 2),
+        ("siege_attack", 1),
+    ],
 ];
 
 /// **The forty-third's rows, as declared** (item 5671, before any file): each

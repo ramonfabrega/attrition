@@ -2287,7 +2287,7 @@ agreed on 403 and 410, parted on 14 and 12, held no value for 210.
 | `sites[k].reg` | a cleared site (`compute_sites`' `Site::default()`) holds the clear's 0, not our region 0 renumbered |
 | `support[g]`, `bonus[g]` | 0 by every writer: `Leader::init`, `Leader::gather` (`support`), `Leader::calc_gather` (`bonus`) |
 | `resource_cap[6]` | `calc_resource_caps`' seventh pass, `economy::commerce_cap_seventh` (`docs/ECONOMY.md`, "The commerce cap") |
-| `num_queued` | keyed by `TypeIndex`: units at `0x32 + record`, a building's placed sites (`Sim::num_sites_of`) at `0x19e + record`, a technology at its own, and a queued `DISBAND` at `0x29a` (item 5689) |
+| `num_queued` | keyed by `TypeIndex`: units at `0x32 + record`, sites (`Sim::num_sites_of`) at `0x19e + record`, a technology, a queued `DISBAND` at theirs |
 | `num_buildings`, `reg_buildings` | `Sim::num_buildings_of`; finished buildings by land region (its own number) and record, `[64][129]` |
 | `hero_mark`, `special_mark`, `caravan_mark` | the slot lists' marks (`UnitsState::heroes`, `specials`; `Caravans::mark`) |
 | `lost_city_stamp` | `City::close`'s frame, else `Leader::init`'s −90 |
