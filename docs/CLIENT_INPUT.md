@@ -1757,6 +1757,8 @@ branch and was not kept.
 - the pack and unpack crafts' `dbg_pack_or_unpack` is not taken: the layer would mint a spell for them.
 
 **Not established:**
+- **An Entrench pressed abroad** (parked 5687a): `GroupOut::issue_spell@00709590` asks `validate_spell` and sends nothing where no General of the group
+  stands on the seat's or an ally's ground. Ours' button writes the `group` and the `spell`; the simulation refuses it (`docs/RECGAME.md` §274).
 - **A spell the original plays from our file.** The minted game's slot 0 needs a caster first (parked 4264b).
 - ~~**The right press's crafts** (11 recordings), `execute_at_cursor`'s Scout-line and Commando arms (parked 4264c).~~
   Built in item 4303 (§37): `INPUT_SPY_SPELLS` 11 of 11.
