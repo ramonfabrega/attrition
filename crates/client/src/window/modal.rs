@@ -75,6 +75,8 @@ impl App {
     /// turn takes it, the game being decided (§129.1). And a resignation's,
     /// case 3 of the same function (§154.1; item 5697).
     pub(crate) fn end_opened(&mut self) {
+        // Over whatever stood: the last opened.
+        self.opened_last(Modal::End);
         let frame = self.world.runner.frame() as i32;
         let (sim, me) = (self.world.runner.sim(), self.input.player);
         // `exec`'s six fields, which the window holds until it opens again.
@@ -110,6 +112,7 @@ impl App {
         if unanswered {
             self.question_yes();
         }
+        self.sync_windows();
     }
 
     /// The question answered yes. Ctrl Q's: the game is left for the page,
@@ -137,19 +140,20 @@ impl App {
     /// chat box, the diplomacy screen or ctrl Q's question opened over it
     /// from the `~` console is `modal` in its place, and `exec` runs again.
     pub(crate) fn option_menu(&mut self) {
-        let over = self.input.under.is_some() || self.diplomacy.open || self.input.quitting;
-        if self.end.open && !over {
-            return;
-        }
         let defeated = &self.world.runner.sim().leaders.defeated;
         let beaten = defeated.get(usize::from(self.input.player));
+        if self.decided() || beaten.copied().unwrap_or(false) {
+            self.input.menu = false;
+            if self.modal() != Some(Modal::End) {
+                self.end.exec(self.input.prefs.prefs);
+                self.end_opened();
+            }
+            return;
+        }
         self.input.menu = true;
+        self.opened_last(Modal::Menu);
         // `MainMenuBase::exec@0059ac80` focuses its first button.
         self.game_menu.focus = Some(0);
-        if self.decided() || beaten.copied().unwrap_or(false) {
-            self.end.exec(self.input.prefs.prefs);
-            self.end_opened();
-        }
     }
 
     /// **Why the game ended**, the open end window's line (item 5679,
@@ -199,18 +203,14 @@ impl App {
 
     /// The question asked ([`Self::ask`]) takes every key while it is the
     /// modal window ([`popup_key`]; item 5700, §156.6). Its yes takes an end
-    /// window under it with the game. Its no gives that window its focus
-    /// back: `Window::release_modal@00a552c0` ends in `set_focus` on the
-    /// window that is modal again (run).
+    /// window under it with the game. Its no gives the window under it its
+    /// focus back ([`Self::modal_opened`]).
     pub(super) fn question_key(&mut self, key: &Key) {
         let vk = wholekey::virtual_key(key, self.bare_key).unwrap_or(0);
         let whole = wholekey::whole(vk, self.input.mods);
         match popup_key(whole, &mut self.question_focus) {
             Some(Answer::Yes) => self.question_yes(),
-            Some(Answer::No) => {
-                (self.input.quitting, self.resigning) = (false, false);
-                self.end.modal_again();
-            }
+            Some(Answer::No) => (self.input.quitting, self.resigning) = (false, false),
             None => {}
         }
     }
@@ -324,21 +324,56 @@ impl App {
     /// of the holders and the hit test (`get_mouse_window@00a4ede0`; item
     /// 5517, §115.8).
     ///
-    /// **Ctrl Q's question is over whatever stood as it was asked** (item
-    /// 5684, §81.6; over the end window, run) and under what the `~` console
-    /// opened since: a chat box, the diplomacy screen, or the menu, which
-    /// the asking shuts. The end window is never over it, its opening
-    /// answering it ([`Self::end_opened`]).
+    /// **The windows stand in the order they opened** (item 5712, §122.6;
+    /// run, every pair of the five the `~` console can open over one
+    /// another): [`App::windows`], and over them one opened since it was
+    /// last brought up to date.
     pub(crate) fn modal(&self) -> Option<Modal> {
-        if self.input.quitting {
-            return [Modal::Menu, Modal::Chat, Modal::Diplomacy]
-                .into_iter()
-                .find(|&m| self.stands(m) && !self.under_question.contains(&m))
-                .or(Some(Modal::Quit));
+        let mut since = Self::WINDOWS.into_iter();
+        since
+            .find(|&m| self.stands(m) && !self.windows.contains(&m))
+            .or_else(|| {
+                let mut last = self.windows.iter().rev().copied();
+                last.find(|&m| self.stands(m))
+            })
+    }
+
+    /// The windows, the topmost first of two that opened at one key.
+    const WINDOWS: [Modal; 5] = [
+        Modal::End,
+        Modal::Menu,
+        Modal::Chat,
+        Modal::Diplomacy,
+        Modal::Quit,
+    ];
+
+    /// [`App::windows`] brought up to date: those shut are dropped, so one
+    /// that opens again is the last, and those opened since go over the rest.
+    fn sync_windows(&mut self) {
+        let mut windows = std::mem::take(&mut self.windows);
+        windows.retain(|&m| self.stands(m));
+        for m in Self::WINDOWS.into_iter().rev() {
+            if self.stands(m) && !windows.contains(&m) {
+                windows.push(m);
+            }
         }
-        [Modal::End, Modal::Menu, Modal::Chat, Modal::Diplomacy]
-            .into_iter()
-            .find(|&m| self.stands(m))
+        self.windows = windows;
+    }
+
+    /// The modal window ahead of a key or a press, for
+    /// [`Self::modal_opened`] after it: one that opened since the last is
+    /// under what this one opens.
+    pub(super) fn modal_before(&mut self) -> Option<Modal> {
+        self.sync_windows();
+        self.modal()
+    }
+
+    /// A window opened, or opened again where it stood under another: over
+    /// every one that stands.
+    fn opened_last(&mut self, window: Modal) {
+        self.sync_windows();
+        self.windows.retain(|&m| m != window);
+        self.windows.push(window);
     }
 
     /// Whether a window is open, modal or under another.
@@ -355,24 +390,16 @@ impl App {
     }
 
     /// A question asked, or asked again: over every window that stands
-    /// (item 5684, §81.6). Ours' menu shuts. The one `Popup` is ctrl Q's
-    /// and the menu's Quit Game's, or `resigning`, its Resign Game's (item
-    /// 5697, §162).
+    /// (item 5684, §81.6), the menu too (item 5712): its own Quit Game and
+    /// Resign Game shut it ahead of the asking ([`Self::menu_item`]). The
+    /// one `Popup` is ctrl Q's and the menu's Quit Game's, or `resigning`,
+    /// its Resign Game's (item 5697, §162).
     pub(super) fn ask(&mut self, resigning: bool) {
-        self.input.menu = false;
         self.input.quitting = true;
         self.resigning = resigning;
         // `Window::set_modal`'s `set_focus`, the first button's.
         self.question_focus = Some(Answer::Yes);
-        self.under_question = vec![Modal::Chat, Modal::Diplomacy];
-        self.drop_shut_windows();
-    }
-
-    /// A window under the question that shut is over it when it opens again.
-    fn drop_shut_windows(&mut self) {
-        let mut under = std::mem::take(&mut self.under_question);
-        under.retain(|&m| self.stands(m));
-        self.under_question = under;
+        self.opened_last(Modal::Quit);
     }
 
     /// **Whether a modal window stops the game's steps** (item 5575,
@@ -398,20 +425,26 @@ impl App {
     /// and leaves `dragging`; the menu's alone writes `moving_cam` 0 first
     /// (`MainMenuBase::exec@0059ac80` :24-26, a reading; the diplomacy
     /// screen's and the chat box's leave it, §115.4, §115.8). The middle
-    /// button's pan is ours, and stops. Ctrl Q's question, modal again as
-    /// the window over it shuts, has its focus on the yes (item 5700,
-    /// §156.7, run).
+    /// button's pan is ours, and stops.
+    ///
+    /// **Or modal again, as the one over it shut** (items 5700 and 5712,
+    /// §156.7, §122.6; run): `Window::release_modal@00a552c0` ends in
+    /// `set_focus` on it, its first button's: the question's yes, the
+    /// menu's Return to Game, the end window's Examine Map.
     pub(super) fn modal_opened(&mut self, stood: Option<Modal>) {
-        self.drop_shut_windows();
+        self.sync_windows();
         let now = self.modal();
         if now.is_none() || now == stood {
             return;
         }
-        if now == Some(Modal::Quit) {
-            self.question_focus = Some(Answer::Yes);
-        }
-        if now == Some(Modal::Menu) {
-            self.minimap_held = false;
+        match now {
+            Some(Modal::Quit) => self.question_focus = Some(Answer::Yes),
+            Some(Modal::Menu) => {
+                self.game_menu.focus = Some(0);
+                self.minimap_held = false;
+            }
+            Some(Modal::End) => self.end.modal_again(),
+            _ => {}
         }
         self.modal_holds_mouse();
         self.feel.middle_drag = None;

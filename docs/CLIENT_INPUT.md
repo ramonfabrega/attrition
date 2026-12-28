@@ -4310,9 +4310,35 @@ alone; `a_repair_pick_takes_an_ally_s_building`), and the seven lands by one's o
 
 - **One's own whole University takes nothing**, with room or not (reader E's E5, `pass-1242/reader-e/uni.py`, six of run2393's; a Camp with the same room is `gather`). Ours sends
   `gather` (the ledger's A-26): no cell of the 100 reaches the gather arm with room, and none is a University.
-- The pointer over a damaged building, `9` whatever the land (ours −1), and the green flash the order or its refusal leaves on the building (ours none): 5701b, 5701a.
+- The pointer over a damaged building, `9` whatever the land (ours −1): 5701b. ~~The green flash the order or its refusal leaves on the building (ours none): 5701a.~~ Built, below.
 - ~~A caravan alone on its owner's damaged building is not run; ours sends what a Citizen's press does.~~ It walks there and never repairs, and on a city it trades (5701c); ours
   sends what a Citizen's press does.
+
+**What a press marks** (item 5717). *Run on the same packet, seat 4: 19 presses, 120 drawings, and the flags of 121 units with an
+order (`~/Library/Caches/attrition/pass-1242/runner-7/ping.py`, `flags.py`). `draw_thick_rectangle`, `draw_unit_circles` and
+`draw_dest_preview` were recorded as calls and not drawn: no pixel is claimed.*
+
+| the press | marks |
+|---|---|
+| an attack, a guard, a garrison, a repair or its refusal by the land, one's own site | the object, GREEN |
+| a full camp, one at peace, an enemy only the reveal shows (the move goes out, and no waypoint) | the object, RED |
+| the ground, by press, move or patrol / by an attack-move | the minimap's waypoint, `add_event` −3 / −2, times 1, doober 1, the seat's neon |
+| a Repair pick with nothing to repair | nothing |
+
+- **The flash** is by the wall clock: lit 0 to 332 ms of each 500, dark to 499, the last lit millisecond 1,500. Lit, a building's
+  rectangle or a unit's circles in the flash's colour, selected or not; dark, nothing, its selection's own neither.
+- **The ground has no mark in the world.** With Shift held, a selected unit's flags stand at its ordered points: 71 of the 121,
+  none with no key, ctrl or alt. Read (`UnitOut::draw_orders@006075f0`): each move's destination and each patrol's point, where
+  the seat's side sees the ground.
+- **Read, and built on the reading**: follow, `siege_attack`, a spy's craft and a flight flash green; a trade its second city, else
+  its first; a gather point its building or unit, and on the ground nothing; an airstrike's launch is −2; the minimap's right press marks an
+  attack-move alone (`WorldMap::on_right_up@008c7050`); a craft's pick marks nothing; a ground order ends a flash.
+- **Read and not built**: a good's and a ruin's flash (`ping_good`, `ping_item`, a circle); the camp a city's gather point finds
+  under a forest (`Group::action_gather_point@006ff1b0`); the doober's boxes on the minimap.
+- **Ours, not the original's**: the flag's look, a pole and a pennant for every unit, where the original stands a waving model for the
+  group's leader and a textured square for the others.
+
+**The count**: the presses marked as theirs, **19 of 19** (1 as found; `a_press_flashes_what_it_names`), and the drawings 120 of 120.
 
 ## 32.11 The picks played by the original (item 4352)
 
@@ -5482,8 +5508,8 @@ line (red with the arm's Escape clearing the selection).
   go under the console, the chat line or the page still stops its arrow's pan. The double click keys on the unit
   the press picked (`Input::picked`), never a selection a press on the panel left standing, and a press that
   picks nothing ends the pair (item 5292; `docs/PLAY.md` P2 to P5 and P10, the tests in `driven`).
-- A gather point on a unit (action 3, `(o, who)` in its point) is drawn to that unit, and its order's ping
-  stands on it. A point naming an object the scene does not hold breaks the rally line there, and an "inside"
+- A gather point on a unit (action 3, `(o, who)` in its point) is drawn to that unit, and its press
+  flashes it (§32.10.6). A point naming an object the scene does not hold breaks the rally line there, and an "inside"
   point (`(−1, −1)`, any other action) is drawn at its building (`playfeel::gather_point_at`). The selection's
   rings and the rally lines read the scene as drawn (`World::as_drawn`): each figure at the blended point
   `draw_list` draws it at, and a unit's own point moved with its first figure. The ghost, the tooltip and every
@@ -9226,12 +9252,16 @@ these pairs a reading; which pairs can stand is ours'. The `~` console alone ope
 | beside the question | can stand under it | can stand over it | ours, as found |
 | --- | --- | --- | --- |
 | the end window | yes | no: its opening answers the question (§129.3) | named over it: wrong |
-| the menu | ~~no: ctrl Q shuts ours'~~ yes, from the `~` console: its no gives the menu back, the focus on Return to Game (run, 12 of 12 rows, the pass of 2026-12-28, reader D's D5); ours shuts it (the ledger's A-26). No from the menu's own Quit Game, which is released first | yes, F10 | ~~right, unchanged~~ wrong under it |
+| the menu | ~~no: ctrl Q shuts ours'~~ yes, from the `~` console: its no gives the menu back, the focus on Return to Game (run, 12 of 12 rows, the pass of 2026-12-28, reader D's D5); ~~ours shuts it (the ledger's A-26)~~ built, item 5712. No from the menu's own Quit Game, which is released first | yes, F10 | ~~right, unchanged~~ wrong under it |
 | the chat box | yes | yes | always under it: wrong when over |
 | the diplomacy screen | yes | yes | always under it: wrong when over |
 
 `driven::modal::the_question_and_the_windows_beside_it_are_modal_in_the_order_they_opened` holds seven chains of the last
-three, 4 of 7 red in the order as found. The pairs without the question are not changed.
+three, 4 of 7 red in the order as found. The pairs without the question are not changed (~~so~~ until item 5712, §122.6).
+
+**The menu under the question** (item 5712): `App::ask` leaves it standing, and the no gives it back, its focus on Return to Game.
+`driven::modal::ctrl_q_s_no_gives_the_menu_back` holds the run's 24 rows, 24 of 24 red with the menu shut under the question (8 by the
+window that has the keys after them), and 24 more with the end window under both; and the menu's own Quit Game, whose no is the game's.
 
 **What is not established.**
 
@@ -9243,7 +9273,7 @@ three, 4 of 7 red in the order as found. The pairs without the question are not 
 - **The question's own Yes and No take a click** in the original, two buttons `BasePop::exec` lays (read); ours' question is a notice with
   nothing to press.
 - The popup is poked: its rectangle, no parent, and `on_modal_begin` and `on_modal_end` answered.
-- A chat box or a diplomacy screen over the end window with no question: ours still names the end window (parked 5552b).
+- ~~A chat box or a diplomacy screen over the end window with no question: ours still names the end window (parked 5552b).~~ §122.6.
 
 ## 82. A left press during a right drag cycles the formation (item 5418, `docs/CLIENT_FIDELITY.md` F09)
 
@@ -13825,14 +13855,48 @@ again under the question, whose release quits (item 5575). A key the console for
 
 - ~~**The mouse over the end window under the question**: `App::modal` still names the end window first (parked 5552a).~~
   The question's, run and built: §81.6.
-- A chat box or a diplomacy screen opened over the end window from the console, once the console hides: ours gives the
-  end window the keys (parked 5552b). **Run** (the pass of 2026-12-28, reader D's D4, `end_over.py` on run1923b's packet, 48 of 48 rows): the window opened last has them, it
-  types and sends, and its close gives the end window's focus back. So Enter in that chat box leaves the game in ours alone (the ledger's A-26).
+- ~~A chat box or a diplomacy screen opened over the end window from the console, once the console hides: ours gives the
+  end window the keys (parked 5552b).~~ Built, §122.6. **Run** (the pass of 2026-12-28, reader D's D4, `end_over.py` on run1923b's packet, 48 of 48 rows): the window opened last has them, it
+  types and sends, and its close gives the end window's focus back. So Enter in that chat box left the game in ours alone (the ledger's A-26).
 - A plain chat box and a diplomacy screen open together, which only the console allows: ours has one line and drops it,
   where the original has a box for each and would send the plain one's.
 - What a diplomacy screen's box holds when it is next opened after the end: the original's still held its two characters.
 - ~~Which button of the question has the focus where no console cleared it, and so what Space does there.~~ The yes, which Space
   presses: run, §156.6.
+
+### 122.6 The windows stand in the order they opened (item 5712)
+
+*2026-12-28. **Run** on run1923b's packet, every step a key through `get_key_window`, `on_key` and `on_char`, by the pass
+(`pass-1242/reader-d/end_over.py`, `under_q.py`) and here (`~/Library/Caches/attrition/item-5712/pairs.py`, the same machine with 13 other
+openings, 312 rows, none stopped).* The chat box, the overview, the menu, ctrl Q's question and the end window stand in the order they
+opened, two deep and three, whichever they are. The last has every key. As it shuts, the one under it has them and its focus: the end
+window's Examine Map, the menu's Return to Game, the question's yes, the chat box's edit box. The `~` that hides the console types
+its character in the chat box only where no window is over that.
+
+| over the end window | the chat box | the overview | the menu |
+| --- | --- | --- | --- |
+| a letter, Space | typed | nothing | nothing |
+| Enter | shut, its text sent if any | its box sent, it stays | shut, no item |
+| Escape | shut, nothing sent | shut | shut |
+| F9; F10 | nothing; shut | shut; nothing | nothing; shut |
+| Tab | nothing | nothing | nothing |
+| then Space or Escape; Enter | Examine Map; Quit | the same | the same |
+
+**Built.** `App::windows` is the stack and `App::modal` its last that stands; `App::modal_opened` gives the focus back; `App::key` gives
+a line under the menu or a screen no key. `driven::modal`, each row under both ways of hiding, the window and its focus after each key, what is
+sent and the items pressed: `a_window_over_the_end_window_has_the_keys`, **72 of 72 rows parted, none now** (the 48 of the chat box and the
+overview, the menu's 24); `ctrl_q_s_no_gives_the_menu_back` (§81.6); `the_windows_stand_in_the_order_they_opened`, nine openings of
+`pairs.py`, 114 of 216, none now.
+
+**What is not established, or is ours.**
+
+- The menu over the end window is posed: in a decided game F10 opens the end window again (§117.2), and the run's game is live.
+- F10 from the console with the menu standing under another window stacks the original's one menu twice (`menu > question > menu`, run);
+  ours has it once, the last, so what is under it at the end is one window short.
+- A chat box opened over an open screen: ours has one line (§122.5), so `overview, chat` was run and is not compared; nor is a
+  screen's `issue_chat('')` (§156.4).
+- A chat box or the menu over a declaration's question: not run, and ours gives the question the keys.
+- Ours paints the end window over the chat line, the menu and the question's notice, whichever opened last.
 
 ## 123. The queue column on a queue that holds something to leave out (item 5553)
 
@@ -16092,7 +16156,7 @@ one found and `COUNT_ATTACK` not 0 (:3284 to :3323) answers by the relation. Not
 `Event::RightPress`'s building arm asks `View::building_attacks` (the type's `attack`) and `View::no_ally` ahead of the gather
 point, unless the selection holds an Airbase or a silo. **`View::takes_gather_point` is the whole `COUNT_GATHER_POINT`** now: a
 Tower alone took no point at all, and a University and a silo took one. A finished building with a garrison limit, or that
-trains, or a Senate, Terracotta Army or Kremlin; never a University, nor a silo.
+trains, or a Senate, Terracotta Army or Kremlin; never a University, nor a silo. (~~Finished~~: a site too, item 5705, §148.4.)
 
 **The count: 88 of 160 cells wrong as found, 0 now** (`driven::press::building_attack`): 80 selections and states, on a unit and on
 a building. 68 are the attack arm's, 20 the gather point's own count: a Tower's 8, a Senate's, a University's and a silo's 4 each.
@@ -16115,10 +16179,15 @@ the target, `+0x81` its slot); `rondata::input::group_attack` lists units alone,
   the silo's press built: §160 (item 5678). The red ping and its line are not shown.
 - ~~**An unfinished building**: `COUNT_GATHER_POINT` asks `is_active` first and `COUNT_ATTACK` does not. Read, not run.~~ **Neither asks it**: an
   unfinished city takes a gather point (run, the pass of 2026-12-27, evening: four of the packets' own, `pass-1241/runner-13/d2.py`; read again at
-  the address, `GroupData::count@00711720` :367 to :441). Ours asks that it be finished (`takes_gather_point`) and sends nothing.
+  the address, `GroupData::count@00711720` :367 to :441). ~~Ours asks that it be finished and sends nothing.~~ Built (item 5705):
+  `takes_gather_point` asks no `active`. **The other types, run**: one building of each of run1164's twenty types with its finished bit
+  cleared answers the ground as it does whole (`~/Library/Caches/attrition/item-5705/sites.tsv`): two sizes of city, a Senate, a Tower, a
+  Fort, a Barracks, `0x1ad`, `0x1af` and `0x1b4` the gather point, an Airbase with planes its patrol, ten none; fourteen sites of the
+  packets' own, nine types, none (`d2.py`). Count: 9 of 9 taking types silent → 0
+  (`building_attack::an_unfinished_city_takes_a_gather_point`, 50 cells). A site as the target of the press was not run.
 - The Terracotta Army and the Kremlin: read in the count, on no packet run.
-- `tell_no_war`'s line is shown for an Airbase or a silo with anybody inside (§155.4), and not for a building's own attack; no ping
-  is.
+- ~~`tell_no_war`'s line is not shown for a building's own attack.~~ It is (item 5705, §155.4). **No ping is**: the original pings the
+  named object red ahead of the sound and the line (run, `d1.tsv`); a refusal orders nothing, and ours pings from an order alone.
 
 ## 149. The score list under Territory, an Economic game and a Tech Race, and a leader who left (item 5648, ledger A-20)
 
@@ -16487,7 +16556,8 @@ mountain, 698 oil. Each comes with `S_INVALID_ORDER` (0x40), ahead of the gather
 
 **Ours**: `frame/feedback.rs` (the state, the words, the layout), `Input::say`, `Input::tell_no_war`, `Input::empties`, drawn by
 `frame::feedback_layers` under every panel. The sentences are read from the install at run time. **The presses of ours that tell no
-war**: a right press by a selection that attacks on what is at peace, and the Attack pick (one line of the original's, `:2668`); an
+war**: a right press by a selection that attacks on what is at peace, and the Attack pick (one line of the original's, `:2668`); a
+building's own attack (`:3308`, item 5705); an
 Airbase or a silo with anybody inside (`:2822`); the airstrike's pick, with a plane (`:1579`) and with none; the attack on the ground
 of a slot at peace (`GroupOut::issue_attack_ground@0070ae60`). Which press calls it is read; what the call does is run.
 
@@ -16500,7 +16570,10 @@ a right click that empties nothing.
 
 ### 155.5 What is not established of the line
 
-- **A building's own attack at peace** (`:3308`, read) tells no war in the original and is silent in ours: left by name (5685a).
+- ~~**A building's own attack at peace** (`:3308`, read) is silent in ours (5685a).~~ Run (`pass-1241/runner-13/d1.tsv`, 32 of 32 cells:
+  a Tower, a Fort, a city, a Barracks with a Tower and an unfinished Tower, on a unit and a city, at peace or allied one way either way,
+  the Tower unseen under the reveal too) and built (item 5705): no order, 0x40, the line. 38 cells silent → 0
+  (`driven::press::building_attack`; the six more are the other three selections under the reveal). **The red ping is not built.**
 - **The mini library open puts the original's line 55 px lower** (y 100, run). Ours opens no such window.
 - **The instruction line** (`add_instructions@007e9850`): the same box, no shadow, no clock; it and a feedback line empty each other.
   Not ours. Nor is the copy a modal diplomacy screen's help box takes (run1923b).
@@ -16645,7 +16718,7 @@ question's line marks its focused button `> `.
 
 **Not established.** The negotiation screen over the question, and a declaration's question over it (one `Popup` holds both; read). ~~The
 resignation's question is given the same body and was run on Enter and Escape alone (§162.1).~~ The resignation's question answers every key as this one: run, 25 of 25 (the
-pass of 2026-12-28, reader D's D13). The question raised over a standing menu, and a window over the end window with no question, are outside both tables and part: §81.6, §122.5. `~` with shift held. The rename box under
+pass of 2026-12-28, reader D's D13). The question raised over a standing menu, and a window over the end window with no question, are outside both tables ~~and part~~: built, §81.6, §122.6. `~` with shift held. The rename box under
 the console takes no `~` in ours, not run. A chat box left open under the question with a screen over both: ours has one line, and
 Enter in the screen sends it (§122.5).
 

@@ -31,6 +31,7 @@
 //! line at its middle, not a solid fill. (`int_str_array +0x1784`,
 //! `Effects`, is `set_poly_count_type`'s statistics name, not a texture.)
 
+use crate::marks::Is;
 use render::terrain::Heightfield;
 
 /// Half a tile, in world units: `0x60`.
@@ -181,9 +182,17 @@ fn clip_v(tri: &[([f32; 3], f32); 3], lo: f32, hi: f32) -> Vec<[[f32; 3]; 3]> {
 pub fn underlay(
     world: &crate::world::World,
     selection: &[sim::observe::ObjId],
+    flash: crate::marks::Flash,
 ) -> Vec<crate::gpu::ScreenLayer> {
     let mut layers: std::collections::BTreeMap<u8, crate::gpu::ScreenLayer> = Default::default();
-    if selection.is_empty() {
+    // Item 5717: a flashing building draws the flash's band or none.
+    let lit = flash.lit();
+    let calm = selection.iter().filter(|&&id| flash.is(id) == Is::Not);
+    let bands: Vec<_> = calm
+        .map(|&id| (id, None))
+        .chain(lit.map(|(id, colour)| (id, Some(colour))))
+        .collect();
+    if bands.is_empty() {
         return Vec::new();
     }
     let alphas = world.band_alphas();
@@ -194,7 +203,7 @@ pub fn underlay(
         height: t.height,
         corners: &t.corners,
     };
-    for id in selection {
+    for (id, colour) in bands {
         let Some(b) = placed.iter().find(|b| (b.who, b.o) == (id.who, id.o)) else {
             continue;
         };
@@ -205,7 +214,8 @@ pub fn underlay(
             continue;
         };
         let back = b.foundation.map_or(b.half_offset, |f| f.back);
-        let c = render::silhouette::team_unit(b.who).map(|v| f32::from(v) / 255.0);
+        let own = || render::silhouette::team_unit(b.who).map(|v| f32::from(v) / 255.0);
+        let c = colour.map_or_else(own, crate::marks::Colour::rgb);
         for tri in band_v(&field, rectangle(b.x, b.y, size, back)) {
             let tri = tri.map(|((x, y, z), v)| ([x as f32, y as f32, z as f32], f32::from(v)));
             let rows = alphas.map_or(1, |a| a.0.len());

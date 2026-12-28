@@ -248,7 +248,7 @@ impl Bay {
     }
 
     /// The vector turned by the whole degree `d`, each axis truncated.
-    pub(crate) fn offset(self, d: i64) -> (i64, i64) {
+    pub fn offset(self, d: i64) -> (i64, i64) {
         let (c, s) = cos_sin(d);
         let den = 1000i64 << 30;
         (
@@ -266,7 +266,7 @@ impl Bay {
 /// 361 headings admits (878 and 191 points), where run235's 49 bombs had
 /// left `(−71_064, 67_455)` and `(67_610, −16_464)`, a unit out at 53 and
 /// 20 headings — row 96's Bomber at 35° on 3604 among them.
-const BAYS: &[(i32, i8, u32, Bay)] = &[
+pub const BAYS: &[(i32, i8, u32, Bay)] = &[
     // **Piece 472, chapter two's bowmen** (`BOWMEN-ARAB`, `TypeIndex` 170;
     // item 5007, parked 4663a): run1579's `init_position` and `fit_bay.py`'s
     // centroids over 361 of 361 headings (regions of 221, 277 and 124

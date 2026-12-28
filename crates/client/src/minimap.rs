@@ -637,13 +637,12 @@ pub fn overlays(
     // before the texture pings it draws last.
     out.push(circles::draw(&circles::build(world, selection, size), size));
     if let Some(set) = world.ping_set.as_ref() {
-        let quads = pings::build(
-            set,
-            &world.pings.entries,
-            world.pings.tick,
-            size,
-            (cells.0 * CELL, cells.1 * CELL),
-        );
+        let extent = (cells.0 * CELL, cells.1 * CELL);
+        let mut quads = pings::build(set, &world.pings.entries, world.pings.tick, size, extent);
+        // Item 5717: the person's own waypoints, on the wall clock's tick.
+        let tick = world.graphic_tick as i32;
+        let own = pings::build(set, &world.waypoints, tick, size, extent);
+        quads.iter_mut().zip(own).for_each(|(q, o)| q.extend(o));
         out.extend(pings::draw(&quads, set, size));
     }
     out

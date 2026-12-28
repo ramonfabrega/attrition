@@ -275,10 +275,12 @@ impl App {
             self.input.exec_no_option();
             return;
         }
+        self.input.flash.now = self.now_ms();
         let order = match &mut self.recording {
             Some(rec) => rec.event(&mut self.input, screen, frame, ev, &view),
             None => hud::event(&mut self.input, screen, frame, ev, &view),
         };
+        self.take_waypoint();
         // What the press said comes ahead of the order's own voice (§155.4).
         for key in std::mem::take(&mut self.input.feedback.sounds) {
             #[cfg(test)]
@@ -287,7 +289,6 @@ impl App {
                 a.play_key(key);
             }
         }
-        let now = self.now_ms();
         // Under a playback the turn runs the file's packages alone
         // (`CommandManager::process_turn@0093ef10`): the order is dropped,
         // but for the speed keys, which are the watcher's own there.
@@ -298,9 +299,6 @@ impl App {
             return;
         }
         if let Some(order) = order {
-            if let Some(ping) = playfeel::ping_for_order(&order, &scene, &terrain, now) {
-                self.order_pings.push(ping);
-            }
             if let Some(a) = &mut self.audio {
                 a.on_order_in(&order, self.world.runner.sim());
             }
@@ -314,6 +312,26 @@ impl App {
             // time.
             self.take_speed(&order.2);
         }
+    }
+
+    /// The press's waypoint, on the minimap in the seat's neon
+    /// (`Console::ping_dest@007cb3d0`, item 5717): one time, doober 1.
+    fn take_waypoint(&mut self) {
+        let Some(((x, y), ping)) = self.input.waypoint.take() else {
+            return;
+        };
+        let stamp = self.world.graphic_tick as i32;
+        let live = |e: &minimap::pings::Entry| minimap::pings::alive(e, stamp - e.stamp);
+        self.world.waypoints.retain(live);
+        self.world.waypoints.push(minimap::pings::Entry {
+            x,
+            y,
+            ping,
+            stamp,
+            times: 1,
+            doober: 1,
+            colour: minimap::pings::neon(self.input.player),
+        });
     }
 
     /// The speed commands of `cmds` taken by the window's clock.

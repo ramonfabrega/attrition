@@ -61,7 +61,7 @@ impl App {
             middle_held: false,
             wheel_accum: (0.0, 0),
             forwarded: false,
-            under_question: Vec::new(),
+            windows: Vec::new(),
             resigning: false,
             question_focus: None,
             game_menu,
@@ -106,7 +106,6 @@ impl App {
             page,
             opened,
             feel: playfeel::CameraFeel::default(),
-            order_pings: Vec::new(),
             double_click: playfeel::DoubleClick::default(),
             audio,
             quit: false,
@@ -187,7 +186,8 @@ impl App {
         self.feel.middle_drag = None;
         self.feel.arrows.clear();
         self.feel.keypad.clear();
-        self.order_pings.clear();
+        self.world.waypoints.clear();
+        self.input.flash.clear();
         self.double_click.reset();
         self.events = event_walk::Walk::default();
     }
