@@ -230,10 +230,7 @@ impl Sim {
     ///   **And the Spanish**: `Setup::build_empire@005abb80` raises it for a
     ///   leader with `has_tribe_bonus(9)` once its cities and units stand,
     ///   and `Build::activate@00623e20` again on every city it founds;
-    ///   only `fix_tech_flags` clears it. SEAM: a Spanish leader that loses
-    ///   any technology to a typed cheat without Electronics loses the bit
-    ///   until its next city, and keeps it here (item 5707, `docs/RECGAME.md`
-    ///   §282). `has_tribe_bonus` is false until the leader has a city
+    ///   only `fix_tech_flags` clears it. `has_tribe_bonus` is false until the leader has a city
     ///   or a starting town, which is the order both writers keep. run958's
     ///   who=1 dumps `leader_flags` 4099 (`0x1003`) on every frame (item
     ///   3318, `docs/AI.md` §264).
@@ -244,6 +241,10 @@ impl Sim {
     ///   original's bit and not this one — no capture holds one.
     /// - **`num_units[0x141]`**, a **Fouché** standing ([`FOUCHE`]; the
     ///   count is read live, as the original keeps it). No capture holds one.
+    ///
+    /// SEAM: a Spanish leader without Electronics that loses a technology to
+    /// a typed cheat loses `0x1000` until its next city, and keeps it here
+    /// (item 5707, `docs/RECGAME.md` §282).
     ///
     /// The coverage pair's All Technologies start owns Electronics on frame
     /// 0, so its AI scores every cell of a site's 5×5 as seen — the water
