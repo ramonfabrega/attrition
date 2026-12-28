@@ -2736,6 +2736,58 @@ mod tests {
         println!("END over {:?}, {} openings", walked.over, gate.open.len());
     }
 
+    /// **Every battery's minted file carries its own lobby's rules** (item
+    /// 5722, `docs/RECGAME.md` §285), the unit levels among them: each class
+    /// of the rules section, the markers, the run state and the semaphore
+    /// against the install's build of the file's lobby
+    /// ([`parted`](crate::rules_section::parted)), and the header's seats and
+    /// map style against the file's own lobby. The original plays a
+    /// recording on the recording's rules, so a file that parts is a game no
+    /// lobby could have started.
+    #[test]
+    fn a_held_file_s_unit_levels_are_its_lobby_s() {
+        use crate::diff::held_out::{BATTERIES, tests::paths};
+        use crate::diff::held_thirty_seventh::tests::eight_at_a_time;
+        use crate::rules_section::{classes, parted, setup_of};
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let loaded = crate::load::load(&inst).unwrap();
+        let files: Vec<_> = BATTERIES
+            .iter()
+            .flat_map(|b| (0..b.table.len()).filter_map(|k| paths(b, k).0))
+            .collect();
+        let read = |p: &std::path::PathBuf| {
+            crate::recgame::read(&p.to_string_lossy()).expect("a battery's file")
+        };
+        // One build a lobby: the levels move with the start, the end and the
+        // unique units' flag alone (§16.7).
+        let mut lobbies: Vec<(sim::tech::Setup, Vec<_>)> = Vec::new();
+        for setup in eight_at_a_time(&files, |p| setup_of(&read(p))) {
+            if !lobbies.iter().any(|l| l.0 == setup) {
+                lobbies.push((setup, classes(&inst, &loaded, &setup)));
+            }
+        }
+        let off = eight_at_a_time(&files, |p| {
+            let rec = read(p);
+            let setup = setup_of(&rec);
+            parted(&rec, &lobbies.iter().find(|l| l.0 == setup).unwrap().1)
+        });
+        let wrong: Vec<String> = files
+            .iter()
+            .zip(off)
+            .filter(|(_, off)| !off.is_empty())
+            .map(|(p, off)| format!("{}: {}", p.display(), off.join("; ")))
+            .collect();
+        println!(
+            "RULES {} files in {} lobbies, {} part",
+            files.len(),
+            lobbies.len(),
+            wrong.len()
+        );
+        assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    }
+
     /// **The rule walked on our game now, and minted**: `RON_ORDERS_OUT=<file>`
     /// names it, never over one.
     #[test]
