@@ -92,21 +92,6 @@ impl Sim {
         // And the hero's and the special's slots, and a citizen's hold
         // doober (`docs/SCOUT.md` §16, `docs/ORDERS.md` §6.12).
         self.close_caster_slot(unit);
-        // `Unit::close@0060ee50`'s merchant arm: the leader's `0x2000000`
-        // for any merchant, and the footprint `cast_unpack` blocked given
-        // back when the trader is deployed — neither packed nor packing
-        // (`docs/MERCHANT.md` §3.2).
-        if self.is_merchant(unit) {
-            let who = self.units[unit].owner;
-            self.economy_changed(who);
-            let packing = matches!(
-                self.units[unit].orders.front().map(|o| &o.body),
-                Some(orders::Body::Cast(c)) if orders::spell::is_pack(c.spell)
-            );
-            if !self.units[unit].combat.packed && !packing {
-                self.merchant_footprint(unit, false);
-            }
-        }
         // `Object::close@00647160`'s off-map arm: `remove_from_inside`
         // ahead of `remove_from_world` (item 4806).
         let in_building = self.units[unit].inside.is_some();

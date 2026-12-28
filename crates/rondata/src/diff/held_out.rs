@@ -21640,7 +21640,17 @@ pub(crate) mod tests {
     #[test]
     fn row_2066_s_captor_makes_a_trainer_again_as_its_newest_on_run3016_s_ranges() {
         let forty_fourth = &super::super::held_forty_fourth::FORTY_FOURTH;
-        window_agrees(forty_fourth, 2, "run3016/map-10", 10261, 10514);
+        window_agrees(forty_fourth, 2, "run3016/map-10", 10262, 10515);
+    }
+
+    /// **Row 2066's Merchant dies as it packs, and its square stays blocked**
+    /// (item 5706, `docs/RECGAME.md` §281): slot 1's Dutch Merchant `1/28` under
+    /// a `PACK_MERCHANT`, on the tick to 23,589. Every line of run3023's ranges:
+    /// four cells' `blocked` and `bad` and sixteen tiles of `mask` parted there.
+    #[test]
+    fn row_2066_s_merchant_killed_as_it_packs_leaves_its_square_on_run3023_s_ranges() {
+        let forty_fourth = &super::super::held_forty_fourth::FORTY_FOURTH;
+        window_agrees(forty_fourth, 2, "run3023/map-10", 23586, 23839);
     }
 
     /// **Row 2070's five trainers come over a tier up** (item 5706, §281): three
@@ -21649,7 +21659,7 @@ pub(crate) mod tests {
     #[test]
     fn row_2070_s_five_trainers_come_over_a_tier_up_on_run3021_s_ranges() {
         let forty_fourth = &super::super::held_forty_fourth::FORTY_FOURTH;
-        window_agrees(forty_fourth, 6, "run3021/map-6", 14838, 15091);
+        window_agrees(forty_fourth, 6, "run3021/map-6", 14839, 15092);
     }
 
     /// **Row 2071's six trainers come over a tier up** (item 5706, §281): three
@@ -21658,7 +21668,7 @@ pub(crate) mod tests {
     #[test]
     fn row_2071_s_six_trainers_come_over_a_tier_up_on_run3022_s_ranges() {
         let forty_fourth = &super::super::held_forty_fourth::FORTY_FOURTH;
-        window_agrees(forty_fourth, 7, "run3022/map-17", 13675, 13928);
+        window_agrees(forty_fourth, 7, "run3022/map-17", 13676, 13929);
     }
 
     /// **Row 2056's computer turns on the person who leads** (item 5690,

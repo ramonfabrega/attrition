@@ -354,6 +354,14 @@ snapped, `t · 0xc0 / 0x30 · 0x30 + 0x18`), so the seat is a step of
 packed nor packing (and raises `0x2000000` for any merchant), and
 `SpellType::cast_pack@00670be0` gives them back on a re-pack.
 
+**One killed as it packs leaves its square blocked for good** (item 5706,
+`docs/RECGAME.md` §281). `close` asks `UnitData::is_packing@0060aa60` at `:170`
+to `:173` and closes the orders at `:601`, so the `PACK_MERCHANT` still heads
+the list and the four tiles are not given back; nothing else gives them back.
+Ours asked after the orders were gone and freed the square. Diff-backed by row
+2066's Dutch Merchant `1/28` on 23,589: four `BLOCKED` tiles, their `BAD_PATH`
+ring and the cells' `blocked` and `bad`, standing to the end of the game.
+
 **What run159 says** (`run159_s_word_frame_is_widened_whole`). East Indies'
 AI Merchant `1/20` finishes its 149-frame unpack on frame 7662: on block
 7663 its `CASTORDER` (`spell 656`) is gone, `unit_masks` loses `0x80000`,
