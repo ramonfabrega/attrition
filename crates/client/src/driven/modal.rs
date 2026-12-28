@@ -949,7 +949,9 @@ fn a_window_over_it_has_the_keys() {
                         theirs.push((top_then, None));
                         let sent = std::mem::take(&mut text);
                         if at == 0 && key == "Enter" && !sent.is_empty() {
-                            sends.push(sent);
+                            // `issue_chat(text, 1)`: the command's text names
+                            // the channel (§117.6).
+                            sends.push(format!("<All> {sent}"));
                         }
                     }
                     press_named(&mut d, key);
