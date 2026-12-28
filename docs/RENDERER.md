@@ -8290,7 +8290,7 @@ fresh profile (`input::other_unit_adds`): GARRISON (1, 3) under
 HALT (0, 3); TRANSPORT (1, 2) on the map, greyed as a citizen's; MOVE_TO
 (0, 0); ATTACK_TO (1, 0) under an attack; AUTO_EXPLORE (0, 2) but for a
 caravan. `HUD_UNIT_CELLS`: 67 of 67 units, 334 of 334 cells. Sea and
-air: `docs/CLIENT_INPUT.md` §32.16 (item 5702).
+air: CLIENT_INPUT §32.16.
 
 **A group's panel (item 4908).** `group_panel` is
 `update_selected@00823790`'s `multi` arm: an `object` button per live
