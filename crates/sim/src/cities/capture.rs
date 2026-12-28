@@ -702,6 +702,27 @@ impl Sim {
 }
 
 impl Sim {
+    /// The building record `Wall::swap_team@00640c00:18` makes a copy of
+    /// `ty` by: `LeaderData::current_upgrade` of the new owner, so a Stable
+    /// is an Auto Plant to an owner who holds one, a Dock a Shipyard two
+    /// tiers on, and nothing is ever taken down a tier (item 5706, ledger
+    /// A-20; `docs/CITIES.md` §7.5, 16 cells run). `ty` itself for a record
+    /// outside the tree.
+    pub(crate) fn newest_of_line(&self, who: Player, ty: usize) -> usize {
+        let Some(t) = self.tables.build_types[ty].tree else {
+            return ty;
+        };
+        let Some(p) = self.tech.get(who as usize) else {
+            return ty;
+        };
+        let tree = &self.tables.tech_tree;
+        let newest = tree.current_upgrade(&self.tables.setup, p, t);
+        if newest == t {
+            return ty;
+        }
+        self.build_record(newest).unwrap_or(ty)
+    }
+
     /// `Build::swap_team` → `Wall::swap_team`'s copy of building `b` onto
     /// its new owner's `n`: what the hand-over carries across
     /// (`docs/CITIES.md` §7.5; moved here from `cities/city.rs`'s
