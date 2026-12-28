@@ -1026,7 +1026,10 @@ impl Sim {
         form: i32,
         width: i32,
     ) {
-        let facing = self.group_facing(g);
+        // The parent's `facing` is read **behind** each push (`:195`, `:199`):
+        // the push kills the half out of the parent, and a parent killed
+        // empty is cleared, so the half that empties it takes 0 (item 5707,
+        // `docs/RECGAME.md` §282).
         match part.first() {
             Some(&Obj::Building(first)) => {
                 let owner = self.buildings[first].owner;
@@ -1040,6 +1043,7 @@ impl Sim {
                     }
                 }
                 self.push_buildings_group(g.who, &hosts);
+                let facing = self.group_facing(g);
                 let last = self.orders.last_group[g.who as usize];
                 if let Some(seat) = self.pool_seat(g.who, last) {
                     self.seat_parts(seat).1.facing = facing;
@@ -1056,6 +1060,7 @@ impl Sim {
                 // player's whoever the first member belongs to.
                 units.who = g.who;
                 self.push_group(&mut units, true);
+                let facing = self.group_facing(g);
                 if let Some(state) = self.gstate_mut(&units) {
                     state.facing = facing;
                 }
