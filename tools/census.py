@@ -474,10 +474,13 @@ def tests_in(text):
 def sweep_files(src):
     """Every `.rs` file a sweep test can stand in: under `src`, and under
     the crate's `tests/` beside it, where item 4009 moved the 1,305
-    standalone sweeps (`crates/sim/tests/sweep/`)."""
-    tests = os.path.join(os.path.dirname(os.path.normpath(src)), "tests")
-    return (glob.glob(os.path.join(src, "**", "*.rs"), recursive=True)
-            + glob.glob(os.path.join(tests, "**", "*.rs"), recursive=True))
+    standalone sweeps (`crates/sim/tests/sweep/`), and `rondata`'s
+    `diff/pivot_tables/`, where item 5721 moved the 79 whose kept tables are
+    read by the fixture door."""
+    crate = os.path.dirname(os.path.normpath(src))
+    tests = os.path.join(crate, "tests")
+    kept = os.path.join(os.path.dirname(crate), "rondata", "src", "diff", "pivot_tables")
+    return [p for d in (src, tests, kept) for p in glob.glob(os.path.join(d, "**", "*.rs"), recursive=True)]
 
 
 def sweep_backed(src, by_name, emu_dir=None):
