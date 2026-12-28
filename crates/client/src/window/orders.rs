@@ -276,6 +276,14 @@ impl App {
             Some(rec) => rec.event(&mut self.input, screen, frame, ev, &view),
             None => hud::event(&mut self.input, screen, frame, ev, &view),
         };
+        // What the press said comes ahead of the order's own voice (§155.4).
+        for key in std::mem::take(&mut self.input.feedback.sounds) {
+            #[cfg(test)]
+            self.refusals.push(key);
+            if let Some(a) = &mut self.audio {
+                a.play_key(key);
+            }
+        }
         let now = self.now_ms();
         // The host's double (`docs/CLIENT_INPUT.md` §66): the unit the
         // second press picked, whatever the first was over.

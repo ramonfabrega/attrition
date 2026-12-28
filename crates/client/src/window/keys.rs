@@ -344,6 +344,8 @@ impl App {
         // alone, and the negotiation's mode binds it to nothing (`lookup`
         // answers −1 on mode 20, item 5669, §156.1).
         if matches!(key, Key::Named(NamedKey::F9)) {
+            // An option's, whose common block empties the line (§155.4).
+            self.input.feedback.clear();
             if !self.diplomacy.open {
                 self.diplomacy.open();
             } else if self.diplomacy.whom.is_none() {

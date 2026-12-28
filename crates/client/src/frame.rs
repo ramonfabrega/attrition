@@ -23,6 +23,7 @@ pub mod banner;
 pub mod buttons;
 pub mod caps;
 pub mod column;
+pub mod feedback;
 pub mod group_page;
 pub mod left;
 pub mod library;
@@ -216,6 +217,9 @@ pub struct MinimapFrame {
     pub note_face: Option<crate::selection::PlateFace>,
     /// Item 4986: the progress line's face ([`selected::PROGRESS_FACE`]).
     pub progress_face: Option<crate::selection::PlateFace>,
+    /// Item 5685: the feedback line's face ([`feedback::FACE`]) and box,
+    /// `None` where the install has either not.
+    pub feedback: Option<(crate::selection::PlateFace, feedback::Scroll)>,
     /// Item 4966: the nation's `TEX_LIBRARY_BACK` ([`library_file`]),
     /// `None` for interface.xml's own (the slots' art's page).
     pub library_back: Option<std::sync::Arc<render::tga::Image>>,
@@ -310,6 +314,7 @@ pub struct FrameArt {
     label_face: Option<crate::selection::PlateFace>,
     note_face: Option<crate::selection::PlateFace>,
     progress_face: Option<crate::selection::PlateFace>,
+    feedback: Option<(crate::selection::PlateFace, feedback::Scroll)>,
     pub speeds: Vec<String>,
     /// Item 4745: `rules.xml`'s `startingtechs`, whose first is the
     /// caption's age with no age type.
@@ -369,6 +374,10 @@ impl FrameArt {
         let (file, ppem, ascent, height) = selected::PROGRESS_FACE;
         let progress_face =
             crate::selection::PlateFace::load_face(root, file, ppem, ascent, height).ok();
+        let (file, ppem, ascent, height) = feedback::FACE;
+        let feedback = crate::selection::PlateFace::load_face(root, file, ppem, ascent, height)
+            .ok()
+            .zip(feedback::Scroll::parse(&xml).ok());
         let rules = std::fs::read_to_string(root.join("Data").join("rules.xml")).ok();
         let categories = |id: &str| -> Vec<String> {
             rules
@@ -408,6 +417,7 @@ impl FrameArt {
             label_face,
             note_face,
             progress_face,
+            feedback,
             speeds,
             start_ages,
             nations,
@@ -508,6 +518,7 @@ impl FrameArt {
             label_face: self.label_face.clone(),
             note_face: self.note_face.clone(),
             progress_face: self.progress_face.clone(),
+            feedback: self.feedback.clone(),
             library_back,
             mini_toggle,
         })
@@ -2224,6 +2235,24 @@ pub fn score_layers(
         score::PHOTOGRAPH_MODE => f.tally_layers(size, &tally_lines(world, who)),
         page => f.page_layers(size, &score_lines(world, who, page, size)),
     }
+}
+
+/// **The feedback line** as layers (item 5685, [`feedback`]): the box and
+/// its text while the line stands at the window's `graphic_tick`.
+pub fn feedback_layers(
+    f: &MinimapFrame,
+    world: &crate::world::World,
+    input: &crate::input::Input,
+    size: (i32, i32),
+) -> Vec<crate::gpu::ScreenLayer> {
+    let laid = || {
+        let (face, scroll) = f.feedback.as_ref()?;
+        let line = input.feedback.standing(world.graphic_tick)?;
+        let laid = feedback::lay(face, line, size.0)?;
+        let t = feedback::compose(scroll, &f.civ, face, &laid).ok()?;
+        Some(texel_layers(size, &t, (laid.span.0, laid.span.1)))
+    };
+    laid().unwrap_or_default()
 }
 
 /// **Whether the idle citizens' button is lit** for `who` in `world` (item
