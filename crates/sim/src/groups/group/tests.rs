@@ -692,6 +692,66 @@ fn an_attack_that_ignores_spies_leaves_a_spy_its_craft() {
     }
 }
 
+/// **At the queue's head the halt spares the Spy too, and it takes the
+/// leader's copy behind its own** (`Group::action_attack@00712490:172`,
+/// `Group::action_halt@0070d0c0:76`, item 5723, `docs/RECGAME.md` §286), run on
+/// run1857b's packet: under `ignore` 1 at `queued` 0 a Spy with a craft goes
+/// from one order to two, the craft and the leader's walk. Under 0 the craft
+/// is lost to the attack, and at `queued` 1 and 2 the Spy is given nothing.
+#[test]
+fn an_attack_that_ignores_spies_spares_one_its_craft_at_every_queue_place() {
+    for queue in [QueuePos::First, QueuePos::Last, QueuePos::New] {
+        for ignore in [0, 1] {
+            let mut s = sim();
+            let foot = fighter(&mut s);
+            let spy_ty = fighter(&mut s);
+            s.tables.unit_types[spy_ty].tree = Some(crate::units::think::scout::SPY);
+            let foe = spawn(&mut s, 1, foot, Pos::new(0x4000, 0x1000));
+            let soldier = spawn(&mut s, 0, foot, Pos::new(0x1000, 0x1000));
+            let spy = spawn(&mut s, 0, spy_ty, Pos::new(0x1000, 0x1400));
+            let mut g = group_of(0, &[soldier, spy]);
+            assert!(s.push_group(&mut g, true));
+            assert_eq!(s.group_find_leader(&g), Some(soldier));
+            let to = Pos::new(0x2000, 0x3000);
+            let walk = MoveKind::MoveTo;
+            s.group_action_move_to(
+                &group_of(0, &[soldier]),
+                to,
+                QueuePos::New,
+                false,
+                Angle(0),
+                walk,
+                true,
+            );
+            s.add_cast_order(spy, crate::ids::spell::UNPACK_MERCHANT);
+            let craft = s.units[spy].orders[0].clone();
+            s.group_action_attack(&g, Obj::Unit(foe), true, queue, ignore);
+            let kinds = |u: usize| -> Vec<u8> {
+                let own = s.units[u].orders.iter();
+                own.map(crate::orders::Order::index).collect()
+            };
+            let at = format!("{queue:?}, ignore {ignore}");
+            // The soldier attacks, whatever the Spy does.
+            assert!(kinds(soldier).contains(&index::ATTACK), "{at}");
+            let kept = s.units[spy].orders.front() == Some(&craft);
+            match (queue, ignore) {
+                (QueuePos::First, 1) => {
+                    assert!(kept, "{at}: the craft stands, not {:?}", kinds(spy));
+                    assert_eq!(kinds(spy), [index::CAST_SPELL, index::GROUP_MOVE], "{at}");
+                }
+                (_, 1) => assert_eq!(kinds(spy), [index::CAST_SPELL], "{at}"),
+                (QueuePos::First, _) => {
+                    assert_eq!(kinds(spy), [index::ATTACK, index::GROUP_MOVE], "{at}");
+                }
+                (QueuePos::New, _) => assert_eq!(kinds(spy), [index::ATTACK], "{at}"),
+                (QueuePos::Last, _) => {
+                    assert_eq!(kinds(spy), [index::CAST_SPELL, index::ATTACK], "{at}");
+                }
+            }
+        }
+    }
+}
+
 /// **A Bomber releases in range and within 15° of its nose, once, and
 /// reloads `recharge() + 1`** (`do_strafe+0x9d0`, `docs/ORDERS.md`
 /// §34.3): `CHAR_ATTACK2` on the figure and `recharging 31`, which is
@@ -4039,6 +4099,39 @@ fn a_patrol_under_shift_appends_where_the_leader_patrols() {
             assert_eq!(p.len(), 1);
             assert_eq!((p[0].live(), p[0].waypoint), (&first[..], step));
             // The leg walked: the patrol is the head again.
+            s.kill_current_order(u);
+        }
+    }
+}
+
+/// **A patrol has no cap on its points** (`Group::action_patrol@
+/// 007030c0:161`-`:165`, item 5723, `docs/RECGAME.md` §286), run on three
+/// packets: the sixth shifted click leaves `num` and `size` 8 and 8, the
+/// seventh 9 and 16, the eighth 10 and 16. The legs walk every point and
+/// `redo_patrol_order@00706d90` copies all ten, then the first again.
+#[test]
+fn a_patrol_takes_a_tenth_point() {
+    let (mut s, [a, b, c], _) = patrolling_squad();
+    let g = s.group_of(a).expect("the pushed squad");
+    let mut all = patrol(&s, a)[0].live().to_vec();
+    for (num, size) in [(3, 4), (4, 4), (5, 8), (6, 8), (7, 8), (8, 8), (9, 16), (10, 16)] {
+        let to = Pos::new(SHIFTED.x - 200 * num, SHIFTED.y + 100 * num);
+        s.group_action_patrol(&g, to, QueuePos::Last);
+        all.push(to);
+        for u in [a, b, c] {
+            let p = patrol(&s, u);
+            assert_eq!(p.len(), 1, "one patrol on {u}");
+            assert_eq!(p[0].live(), all, "point {num} of {u}, as clicked");
+            assert_eq!(i32::from(p[0].size), size, "the room at {num}");
+        }
+    }
+    for step in (1..10).chain([0]) {
+        let p = patrol(&s, a)[0].clone();
+        s.do_patrol(a, p);
+        for u in [a, b, c] {
+            let p = patrol(&s, u);
+            assert_eq!((p.len(), p[0].waypoint), (1, step), "the leg of {u}");
+            assert_eq!(p[0].live(), all, "the redone patrol of {u}");
             s.kill_current_order(u);
         }
     }

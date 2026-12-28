@@ -1730,6 +1730,29 @@ fn a_shifted_air_patrol_is_a_point_appended_to_the_plane_s_own() {
     assert_eq!(patrol_of(&s, plane).0.live(), &to[2..], "given again");
 }
 
+/// **A plane's patrol has no cap on its points either** (`Group::
+/// action_air_patrol@007029d0:208`-`:224`, item 5723, `docs/RECGAME.md` §286),
+/// run on two packets: it starts at one point, so the eighth shifted click is
+/// the ninth, `num` 9 and `size` 16.
+#[test]
+fn an_air_patrol_takes_a_tenth_point() {
+    let mut s = sim();
+    let (base, _) = base_and_target(&mut s);
+    let plane = fighter_inside(&mut s, base, 0);
+    let at = s.buildings[base].pos;
+    let mut g = group_of(0, &[plane]);
+    assert!(s.push_group(&mut g, true));
+    let mut all = Vec::new();
+    for size in [1, 2, 4, 4, 8, 8, 8, 8, 16, 16] {
+        let to = Pos::new(at.x + 101 * (all.len() as i32 + 1), at.y);
+        s.group_action_patrol(&g, to, QueuePos::Last);
+        all.push(to);
+        let (p, _) = patrol_of(&s, plane);
+        assert_eq!(p.live(), all, "as clicked");
+        assert_eq!(i32::from(p.size), size, "the room at {}", all.len());
+    }
+}
+
 /// **A walker inside a building splits the march again** (item 5559):
 /// `action_move_near@00704990`'s first pass pushes the walkers as a group
 /// of their own and the host as another, and clears the stack copy, whose
