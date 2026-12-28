@@ -245,6 +245,7 @@ is append-only and amended in place, as it always was.
 - 216 standing — Three leaves a printer minted run before a lane takes them, the forty-third's terms, a cursor pinned to a reading, and a wait that stood forty hours (2026-12-25, evening, ended 2026-12-27)
 - 217 standing — Three of the client's booked claims wrong and no parity number, a battery's terms run before they are ruled, a pin lowered against the original's own file, and a merge under a running gate (2026-12-27, evening)
 - 218 standing — No booked number wrong and one sentence short of its causes, the forty-fifth's four terms each run, a gate that watched its own row alone, and a bound of two that counted a running gate's own (2026-12-28)
+- 219 standing — Ramon's word of 2026-12-28: the Options window and the tips' window come into scope as the original's, the game menu keeps no RETURN TO LOBBY, and the disk's two lines go to 30 and 245 (2026-12-28)
 
 ## 1. Fidelity before divergence
 
@@ -27150,3 +27151,31 @@ not the original's, F45's cell says so, and the draft is the next mint.
 **The disk: 134 GB free of a floor of 100; the caches read 26.6 GiB of
 23 and the project 228.9 of 220, over for the seventh pass and
 Ramon's.**
+
+## 219. Ramon's word of 2026-12-28: the Options window and the tips' window come into scope as the original's, the game menu keeps no RETURN TO LOBBY, and the disk's two lines go to 30 and 245 (2026-12-28)
+
+*Ramon, in the `commander` row (777b2956, Opus 5.6), answering what entry
+218 left with them.*
+
+**§1. The Options window and the tips' window are wanted, one to one, as
+part of a game's own flow.** Both had been parked by name (5697a, 5697b)
+under the line that cuts the interface's windows from the first version.
+Ramon: "we do want to add them eventually, so we can map 1:1". They are two
+client items behind the ones the queue holds, on runner 6's runs
+(`gates/pass-1242-runner-6.md`). The question the pass left with the tips'
+window, whether ours opens it unasked, is answered by the same word: a solo
+game's start opens it where the profile's `show_tips` is set, as the
+original's does. The rest of that line, Conquer the World and the other
+interface windows, is unmoved.
+
+**§2. RETURN TO LOBBY stays out of the game menu**, as the original's menu
+has none. The way back is Quit Game and its yes, which ends the game and
+opens the setup page; the end window's leave does the same.
+
+**§3. The disk's two lines are raised as entry 218's record asked**: the
+caches 23 to 30 GiB, the project 220 to 245. What can be cleaned is looked
+for beside it, and nothing of the archive goes without its own proof or
+Ramon's word.
+
+**§4. The game in `Attrition.app` is not asked for again** until Ramon is
+at the machine: they are away from it, and the app cannot be run there.
