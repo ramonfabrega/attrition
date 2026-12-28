@@ -2113,25 +2113,12 @@ pub(crate) const FORTY_THIRD_SCORES: [Option<super::held_out::FirstScore>; 8] = 
             over: None,
         },
         // Item 5690 (`docs/RECGAME.md` §278): 23,041 -> 23,113. Seat 6 turns
-        // on the person who leads; what parts next is an alliance it asks of 7.
+        // on the person who leads. Item 5699 (§280): 23,113 -> whole. It asks 7
+        // for an alliance against them.
         moved: Some(super::held_out::Score {
             states: 24001,
-            agreed: [
-                23113, 23113, 24001, 23116, 23261, 23113, 23113, 23113, 23128, 23309, 23113, 23113,
-            ],
-            first: &[
-                ("units", (23113, Some(141806607), 2841510149)),
-                ("builds", (23113, Some(3254698332), 3736715638)),
-                ("ammo", (23113, Some(3407288147), 3584825340)),
-                ("deaths", (23261, Some(3129387915), 132310659)),
-                ("groups", (23113, Some(3328137627), 2451202070)),
-                ("guys", (23113, Some(759502705), 1280144398)),
-                ("leaders", (23113, Some(2655415561), 2982307380)),
-                ("cities", (23128, Some(3970680795), 312526829)),
-                ("items", (23309, Some(1606891321), 1588148024)),
-                ("goods", (23113, Some(794497047), 3747287191)),
-                ("world", (23113, Some(4024528258), 359099225)),
-            ],
+            agreed: [24001; 12],
+            first: &[],
             over: None,
         }),
     }),
