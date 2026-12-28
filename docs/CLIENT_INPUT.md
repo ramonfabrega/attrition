@@ -15626,8 +15626,8 @@ four: `drawn`; `**not drawn**`; `**not drawn**, takes the mouse`; `**not drawn**
 | 8 | the mini library's toggle, shut | drawn | 5686, §118.5; its act, `toggle@00813860`, is not built |
 | 9 | the score list, page 0 | drawn |  |
 | 10 | the score list, pages 5 to 7 | drawn | 5601, 5604 |
-| 11 | the options' cells ours lays | drawn |  |
-| 12 | cells 30 and 31 of any building that holds somebody (§131.1) | drawn | 5650; an ally's building lays 31 in the original and nothing in ours (the ledger's A-23) |
+| 11 | the options' cells | **not drawn**, takes the mouse | left (5676a, 5676b): of a University, a Granary, a Lumber Mill, a Smelter, a Temple, a Senate, a Tower, Keep, Stockade or Bunker, a Fort, Castle, Fortress or Redoubt, two wonders, and a group of buildings (below); drawn: a city's, the Library's, the Market's, §158's nine types' and a unit's |
+| 12 | cells 30 and 31 of any building that holds somebody (§131.1) | drawn | 5650; ~~an ally's building lays 31 in the original and nothing in ours (the ledger's A-23)~~ an ally's, 5655 |
 | 13 | the pause button | drawn |  |
 | 14 | the map | drawn |  |
 | 15 | the minimap's four buttons | drawn |  |
@@ -15649,6 +15649,13 @@ four: `drawn`; `**not drawn**`; `**not drawn**, takes the mouse`; `**not drawn**
 | 31 | an unassimilated city's progress button | drawn | 5644, §145.2 |
 | 32 | a building's own options window, `iface_options_building` | drawn | 5676, §158 |
 
+- **Area 11** (the pass of 2026-12-27, evening; `docs/DECISIONS.md` entry 217). It was named "the options' cells ours lays", so its own
+  wording drew it. **An area is the original's and is named so**, and a row's state is its weakest claim; the guard refuses the word now.
+  Run, `make_options` whole on run1164's packet with slot 1's Barracks given each type (`pass-1241/reader-d/every_grid.py`): cells of the
+  University 2, Granary 2, Lumber Mill 2, Smelter 2, Temple 2, Senate 4, Tower, Keep and Stockade 3, Bunker 2, Fort 7, Castle and
+  Fortress 6, Redoubt 5, and the rally point of the Terra Cotta Army and the Kremlin. The buttons' presses from `OnLButtonDown`, in the
+  ordinary window: runner 12's L2 (`pass-1241/runner-12/`). Ours lays the way out alone there (`frame/slots.rs:332`), the empty options'
+  window takes the press where a cell stands, and the trains and technologies are §32's rows of text (5676a, 5676b).
 - **Area 32** (the pass of 2026-12-25; the reader's D5): `IFaceMain::update_visibility@00809980` :180 to :190 hides `iface_options`
   and shows this second window in its place, with the garrison's, for one selected building of the types `0x1ab` to `0x1b2`:
   Barracks, Stable, Auto Plant, Siege Factory, Factory, Dock, Anchorage, Shipyard; :222 to :227 shows it for an Airbase
@@ -15900,6 +15907,8 @@ run2886.
 Ours' own rows and not the original's: the text roster (§32) is the one way in by the mouse to what a building trains or
 researches, but for a city, a Library and a Market, whose page ours lays as cells. The original shows these trains in the
 building's own options window (area 32 of §145's table), ~~which ours does not lay (5650a)~~ which ours lays since item 5676 (§158).
+**That is 5650a's part of nine types.** What 5650 left of a Tower's, a Fort's, any other building's and a group's bar stands open, and is
+area 11 of that table (the pass of 2026-12-27, evening).
 
 ### 150.1 The rule
 
