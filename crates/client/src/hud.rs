@@ -46,9 +46,7 @@
 //! The HUD is drawn in a window, and under `--still` only with `--select`;
 //! never on a row's still ([`crate::still_of`] draws no overlay).
 
-use crate::input::{
-    BUILD_KEYS, Event, Input, OPTION_AUTO_EXPLORE, OPTION_GARRISON, TRAIN_KEYS, View,
-};
+use crate::input::{BUILD_KEYS, Event, Input, TRAIN_KEYS, View};
 use crate::overlay::{self, Painter};
 use rondata::recgame::Order;
 use sim::observe::{LeaderScene, Scene};
@@ -404,23 +402,11 @@ fn cell_trains(cells: &[Cell], ty: i32, option: Option<i32>) -> bool {
     })
 }
 
-/// Whether `cells` lay the typeless `option` (item 4887): a citizen's
-/// standard cell takes the box for the same order off.
+/// Whether `cells` lay the typeless `option` (item 4887).
 fn cell_lays(cells: &[Cell], option: i32) -> bool {
     cells
         .iter()
         .any(|c| c.slot.ty < 0 && c.slot.option == option)
-}
-
-/// Whether `cells` lay craft `t` as a spell's cell (item 4911): its row
-/// button then stands down.
-fn cell_lays_spell(cells: &[Cell], t: i32) -> bool {
-    // Item 5702: a Carrier's is typed with the plane it builds.
-    let plane = |ty: i32| ty < rondata::load::BASE_BUILDTYPES && t == crate::input::BUILDAIR;
-    cells.iter().any(|c| {
-        let spell = c.slot.option == crate::input::OPTION_SPELL;
-        spell && (c.slot.ty == t || plane(c.slot.ty))
-    })
 }
 
 /// Whether `cells` lay a citizen's build pages (item 4890):
@@ -446,6 +432,12 @@ fn cell_pages(cells: &[Cell]) -> bool {
 /// the bar lays nothing for (the Woodcutter's Camp) is one the original
 /// offers none of the seven, and over every building, unit and citizen of
 /// the packets it adds none (`HUD_BUILDING_BOXES`).
+///
+/// Item 5719: the crafts', GARRISON and EXPLORE too ([`spell_beside`],
+/// [`garrison_beside`], [`explore_beside`]). The bar's cells are the
+/// original's whole list of a selection, a pick's and a page's with it, so
+/// a box no cell answers for is one the original has no button for
+/// (`HUD_TEXT_BOXES`, `UNIT_BOXES`).
 fn keyed_boxes(bar: bool) -> bool {
     !bar
 }
@@ -477,6 +469,20 @@ pub(crate) fn keyed_offers(
         v.push(0x40);
     }
     v.extend((0x35..).zip(city_menu(input, scene, size)).map(|(o, _)| o));
+    v
+}
+
+/// **What the craft, GARRISON and EXPLORE boxes offer** `input`'s selection
+/// with no art (item 5719, a test's reading): each its cell's option and
+/// type.
+#[cfg(test)]
+pub(crate) fn text_offers(input: &Input, scene: &Scene, size: (i32, i32)) -> Vec<(i32, i32)> {
+    let crafts = spell_menu(input, scene, size).into_iter();
+    let mut v = Vec::from_iter(crafts.map(|b| (crate::input::OPTION_SPELL, b.t)));
+    let garrison = garrison_button(input, scene, size);
+    v.extend(garrison.map(|_| (crate::input::OPTION_GARRISON, -1)));
+    let explore = auto_explore_button(input, scene, size);
+    v.extend(explore.map(|_| (crate::input::OPTION_AUTO_EXPLORE, -1)));
     v
 }
 
@@ -927,9 +933,12 @@ pub fn rename_button(input: &Input, scene: &Scene, size: (i32, i32)) -> Option<R
 /// building of its owner's ([`sim::observe::UnitScene::enters`]), one
 /// button, GARRISON (`OPTION_GARRISON`, `Options::exec@007188c0`'s
 /// `do_garrison`); otherwise none. Two rows above the bottom edge, at the
-/// right. Where it stands, its label, and when it shows are ours: the
-/// original's `UnitOut::make_options@00615fc0` offers it by the unit's
-/// type, a predicate not read.
+/// right. Where it stands, its label, and when it shows are ours. The
+/// original's cell is by the unit's type alone, whoever's building stands:
+/// on land `other_unit_adds` (item 4901), at sea every type but a
+/// transport, a Merchant Fleet and a Carrier (item 5702, run;
+/// `docs/CLIENT_INPUT.md` §32.16). With the bar's art laid that cell is the
+/// way in and this box does not stand ([`garrison_beside`]).
 pub fn garrison_button(input: &Input, scene: &Scene, size: (i32, i32)) -> Option<Rect> {
     if input.building || input.line.is_some() {
         return None;
@@ -1070,6 +1079,27 @@ pub fn auto_explore_button(input: &Input, scene: &Scene, size: (i32, i32)) -> Op
     })
 }
 
+/// **The GARRISON box beside the bar** (item 5719): [`garrison_button`],
+/// and with the bar's art laid (`bar`) none ([`keyed_boxes`]). The press and
+/// the paint both ask here.
+fn garrison_beside(input: &Input, scene: &Scene, size: (i32, i32), bar: bool) -> Option<Rect> {
+    garrison_button(input, scene, size).filter(|_| keyed_boxes(bar))
+}
+
+/// The EXPLORE box beside the bar, as [`garrison_beside`].
+fn explore_beside(input: &Input, scene: &Scene, size: (i32, i32), bar: bool) -> Option<Rect> {
+    auto_explore_button(input, scene, size).filter(|_| keyed_boxes(bar))
+}
+
+/// The craft row beside the bar, as [`garrison_beside`].
+fn spell_beside(input: &Input, scene: &Scene, size: (i32, i32), bar: bool) -> Vec<SpellButton> {
+    if keyed_boxes(bar) {
+        spell_menu(input, scene, size)
+    } else {
+        Vec::new()
+    }
+}
+
 /// One of a unit's craft buttons (item 4264, `docs/CLIENT_INPUT.md` §18):
 /// the craft's row and where it stands.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -1159,7 +1189,6 @@ pub fn button_at(
         right: None,
     };
     let keyed = keyed_boxes(view.bar);
-    let offered = |option: i32| !cell_lays(cells, option) && !build_page_laid(cells);
     let scene = view.scene;
     market_menu(input, scene, size)
         .into_iter()
@@ -1172,9 +1201,9 @@ pub fn button_at(
                 .map(|b| clear(b.rect, Event::CityGather(b.t)))
         })
         .or_else(|| {
-            spell_menu(input, scene, size)
+            spell_beside(input, scene, size, view.bar)
                 .into_iter()
-                .find(|b| !cell_lays_spell(cells, b.t) && hit(&b.rect))
+                .find(|b| hit(&b.rect))
                 .map(|b| clear(b.rect, Event::Spell(b.t)))
         })
         .or_else(|| {
@@ -1183,8 +1212,8 @@ pub fn button_at(
                 .map(|r| clear(r, Event::Rename))
         })
         .or_else(|| {
-            garrison_button(input, scene, size)
-                .filter(|r| offered(OPTION_GARRISON) && hit(r))
+            garrison_beside(input, scene, size, view.bar)
+                .filter(hit)
                 .map(|r| clear(r, Event::Garrison))
         })
         .or_else(|| {
@@ -1204,8 +1233,8 @@ pub fn button_at(
                 .map(|r| clear(r, Event::Disband { all }))
         })
         .or_else(|| {
-            auto_explore_button(input, scene, size)
-                .filter(|r| offered(OPTION_AUTO_EXPLORE) && hit(r))
+            explore_beside(input, scene, size, view.bar)
+                .filter(hit)
                 .map(|r| clear(r, Event::AutoExplore))
         })
         .or_else(|| {
@@ -1833,10 +1862,7 @@ pub fn paint(
         let ty = r.y + (r.h - 7 * SCALE) / 2;
         p.text(r.x + 3 * SCALE, ty, b.label(), SCALE, overlay::INK);
     }
-    for b in spell_menu(input, scene, size)
-        .into_iter()
-        .filter(|b| !cell_lays_spell(cells, b.t))
-    {
+    for b in spell_beside(input, scene, size, bar) {
         let r = b.rect;
         p.rect(r.x, r.y, r.w, r.h, [0.12, 0.14, 0.18]);
         p.rect(r.x, r.y, r.w, SCALE, overlay::INK);
@@ -1849,9 +1875,7 @@ pub fn paint(
         let ty = r.y + (r.h - 7 * SCALE) / 2;
         p.text(r.x + 3 * SCALE, ty, "RENAME", SCALE, overlay::INK);
     }
-    if let Some(r) = garrison_button(input, scene, size)
-        .filter(|_| !cell_lays(cells, OPTION_GARRISON) && !build_page_laid(cells))
-    {
+    if let Some(r) = garrison_beside(input, scene, size, bar) {
         p.rect(r.x, r.y, r.w, r.h, [0.12, 0.14, 0.18]);
         p.rect(r.x, r.y, r.w, SCALE, overlay::INK);
         let ty = r.y + (r.h - 7 * SCALE) / 2;
@@ -1875,9 +1899,7 @@ pub fn paint(
         let ty = r.y + (r.h - 7 * SCALE) / 2;
         p.text(r.x + 3 * SCALE, ty, "DISBAND", SCALE, overlay::INK);
     }
-    if let Some(r) = auto_explore_button(input, scene, size)
-        .filter(|_| !cell_lays(cells, OPTION_AUTO_EXPLORE) && !build_page_laid(cells))
-    {
+    if let Some(r) = explore_beside(input, scene, size, bar) {
         p.rect(r.x, r.y, r.w, r.h, [0.12, 0.14, 0.18]);
         p.rect(r.x, r.y, r.w, SCALE, overlay::INK);
         let ty = r.y + (r.h - 7 * SCALE) / 2;

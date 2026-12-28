@@ -5,6 +5,8 @@ use super::*;
 use frame::slots::Slot;
 
 const AIRBASE: i32 = 0x1bf;
+const DOCK: i32 = 0x1b0;
+const SIZE: (i32, i32) = (1920, 1080);
 
 /// One row of `unit_cells.tsv`.
 struct Of {
@@ -48,6 +50,8 @@ fn table() -> Vec<Of> {
 /// The stage of the last age, every technology had.
 fn modern() -> Option<Stage> {
     let mut s = stage(true)?;
+    // A box of text asks for a building that takes the unit (item 5719).
+    s.plant(DOCK);
     s.plant(AIRBASE);
     Some(s)
 }
@@ -95,9 +99,20 @@ fn a_ship_s_and_a_plane_s_cells_are_the_original_s() {
     };
     let (mut own, mut poked, mut bare) = ([0; 2], [0; 2], 0);
     let mut wrong = Vec::new();
+    let (mut offers, mut alone) = (0, std::collections::BTreeMap::new());
     for of in table() {
         s.pose(of.ty, of.inside, of.passenger);
         let ours = s.bar();
+        // Item 5719: what a box of text offers and no cell lays; a Carrier's
+        // craft is laid under its plane's type.
+        let scene = s.d.app.world.runner.scene(Some(0));
+        for (option, t) in hud::text_offers(&s.d.app.input, &scene, SIZE) {
+            offers += 1;
+            let ty = |c: &Slot| c.ty == t || t == input::BUILDAIR;
+            if !ours.iter().any(|c| c.option == option && ty(c)) {
+                *alone.entry((of.ty, option, t)).or_insert(0) += 1;
+            }
+        }
         let same = ours == of.cells;
         if of.cells.is_empty() {
             bare += usize::from(same);
@@ -119,9 +134,17 @@ fn a_ship_s_and_a_plane_s_cells_are_the_original_s() {
     }
     let _ = std::fs::remove_dir_all(&s.saves);
     println!("UNIT_CELLS {own:?} {poked:?} {bare}");
+    let beside: usize = alone.values().sum();
+    println!("UNIT_BOXES {offers} {beside}: {alone:x?}");
     assert!(wrong.is_empty(), "{}:\n{}", wrong.len(), wrong.join("\n"));
     assert_eq!((own, poked, bare), UNIT_CELLS);
+    assert_eq!((offers, beside), UNIT_BOXES);
 }
+
+/// **Item 5719**: of the crafts', GARRISON's and EXPLORE's offers with no
+/// art on the same units, (all, those no cell lays). Every row's cells are
+/// the original's whole, so each of the second is a box of ours alone.
+const UNIT_BOXES: (usize, usize) = (206, 60);
 
 /// ([units whole, units] of the packets' own that have cells, the same of
 /// the poked transport's, the missiles that lay none).
@@ -261,4 +284,88 @@ fn a_loaded_transport_s_cell_greys_by_the_leader_s_level() {
         }
     }
     let _ = std::fs::remove_dir_all(&s.saves);
+}
+
+impl Stage {
+    /// The boxes of text `hud` offers the selection for a craft, GARRISON
+    /// and EXPLORE, whatever the bar lays.
+    fn text_boxes(&self) -> Vec<(String, hud::Rect)> {
+        let (world, input) = (&self.d.app.world, &self.d.app.input);
+        let scene = world.runner.scene(Some(0));
+        let crafts = hud::spell_menu(input, &scene, SIZE).into_iter();
+        let mut v = Vec::from_iter(crafts.map(|b| (b.label(&world.names), b.rect)));
+        let garrison = hud::garrison_button(input, &scene, SIZE);
+        v.extend(garrison.map(|r| ("GARRISON".into(), r)));
+        let explore = hud::auto_explore_button(input, &scene, SIZE);
+        v.extend(explore.map(|r| ("EXPLORE".into(), r)));
+        v
+    }
+
+    /// Whether `hud::paint` draws a box's ground at `r`, with the bar's art
+    /// laid or, for a script's bare layer, neither art nor cell.
+    fn paints(&self, r: hud::Rect, art: bool) -> bool {
+        let (world, input) = (&self.d.app.world, &self.d.app.input);
+        let scene = world.runner.scene(Some(0));
+        let cells = if art { self.cells() } else { Vec::new() };
+        let mut p = crate::overlay::Painter::new(SIZE);
+        let bar = art && frame::bar_laid(world, 0);
+        let sim = Some(world.runner.sim());
+        hud::paint(
+            &mut p,
+            input,
+            &scene,
+            sim,
+            &world.names,
+            SIZE,
+            &|_, _, _| None,
+            false,
+            &cells,
+            bar,
+            true,
+        );
+        let mut one = crate::overlay::Painter::new(SIZE);
+        one.rect(r.x, r.y, r.w, r.h, [0.0; 3]);
+        p.pos.chunks(one.pos.len()).any(|q| q == one.pos)
+    }
+}
+
+/// **No box of text stands beside the bar's art** (item 5719,
+/// `docs/CLIENT_INPUT.md` §163.1, §32.16), by the press and by the paint: a
+/// Citizen's build page, its Repair pick's `CANCEL` and a Carrier.
+#[test]
+fn no_text_box_stands_beside_the_bar() {
+    let Some(mut s) = modern() else {
+        return;
+    };
+    assert!(frame::bar_laid(&s.d.app.world, 0), "the bar's art");
+    let mut wrong = Vec::new();
+    for what in ["a build page", "a Repair pick", "a Carrier"] {
+        if what == "a Carrier" {
+            s.pose(CARRIER, false, None);
+        } else {
+            s.select(Sel::Unit(CITIZEN));
+        }
+        let i = &mut s.d.app.input;
+        i.page = (what == "a build page").then_some(0);
+        i.picking = (what == "a Repair pick").then_some(input::OPTION_REPAIR);
+        assert!(!s.cells().is_empty(), "{what}: the bar's cells");
+        let boxes = s.text_boxes();
+        let offered = if what == "a Carrier" {
+            "GARRISON"
+        } else {
+            "TO ARMS"
+        };
+        assert!(boxes.iter().any(|b| b.0 == offered), "{what}: {boxes:?}");
+        for (label, r) in boxes {
+            assert!(s.paints(r, false), "{what}: {label} with no art");
+            let at = r.centre();
+            let pressed = s.d.app.hit_test(at) == crate::MouseWindow::Button(r);
+            let painted = s.paints(r, true);
+            if pressed || painted {
+                wrong.push(format!("{what}: {label}, press {pressed}, paint {painted}"));
+            }
+        }
+    }
+    let _ = std::fs::remove_dir_all(&s.saves);
+    assert!(wrong.is_empty(), "{}:\n{}", wrong.len(), wrong.join("\n"));
 }
