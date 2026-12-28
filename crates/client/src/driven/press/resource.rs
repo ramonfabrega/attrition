@@ -417,12 +417,14 @@ fn home(s: &Stage, rows: &[Cell47]) -> Cell {
         .expect("a bare cell on the opening screen")
 }
 
-/// **The ledger's A-20**: a right press by a selection that gathers, on a
-/// tree, a mountain or oil, asks for the nearest camp of the seat's own.
-#[test]
-fn a_citizen_s_press_on_a_tree_gathers() {
+/// Every row pressed on one stage: `each` hears the row, the window after
+/// its press, the packages sent, the run's and the ground pressed.
+fn walk(
+    rows: &[Cell47],
+    mut each: impl FnMut(&Cell47, &mut App, Vec<Vec<Command>>, Vec<Vec<Command>>, Pos),
+) -> bool {
     let Some(mut s) = stage(false) else {
-        return;
+        return false;
     };
     let base = Needs {
         sel: Sel::Unit(CITIZEN),
@@ -433,8 +435,7 @@ fn a_citizen_s_press_on_a_tree_gathers() {
     };
     s.set(&base, false);
     s.d.app.camera = s.camera;
-    let rows = table();
-    let home = home(&s, &rows);
+    let home = home(&s, rows);
     let sim = s.d.app.world.runner.sim_mut_for_a_test();
     let spare = sim.buildings[s.capital].pos;
     let mut unit = |ty: i32| {
@@ -451,8 +452,7 @@ fn a_citizen_s_press_on_a_tree_gathers() {
         }
     }
     let mut stood: BTreeMap<(u8, i32, i32), usize> = BTreeMap::new();
-    let mut wrong = Vec::new();
-    for r in &rows {
+    for r in rows {
         let from = Pos::new(r.at.0, r.at.1).cell();
         let at = moved(r.at, from, home);
         let sim = s.d.app.world.runner.sim_mut_for_a_test();
@@ -540,14 +540,91 @@ fn a_citizen_s_press_on_a_tree_gathers() {
         s.d.app.deliver(Delivered::Modifiers(M::empty()));
         let got: Vec<_> = s.d.app.minted[n..].iter().map(|o| o.2.clone()).collect();
         let want = wanted(r.sent, &members, &named, at);
-        if !same(&got, &want, at) {
-            wrong.push(format!("{} at {:?}: {got:?}, not {want:?}", r.name, r.at));
-        }
+        each(r, &mut s.d.app, got, want, at);
         let sim = s.d.app.world.runner.sim_mut_for_a_test();
         sim.world.set_tile_mask(tile, held.0);
         sim.world.set_cell_data(cell, held.1);
     }
     let _ = std::fs::remove_dir_all(&s.saves);
+    true
+}
+
+/// **The ledger's A-20**: a right press by a selection that gathers, on a
+/// tree, a mountain or oil, asks for the nearest camp of the seat's own.
+#[test]
+fn a_citizen_s_press_on_a_tree_gathers() {
+    let (rows, mut wrong) = (table(), Vec::new());
+    walk(&rows, |r, _, got, want, at| {
+        if !same(&got, &want, at) {
+            wrong.push(format!("{} at {:?}: {got:?}, not {want:?}", r.name, r.at));
+        }
+    });
+    assert!(
+        wrong.is_empty(),
+        "{} of {}:\n{}",
+        wrong.len(),
+        rows.len(),
+        wrong.join("\n")
+    );
+}
+
+/// The line the run's own `add_feedback` was handed on each cell it
+/// printed (`a1.txt`, `a2.txt`, `b1.log`), by its slot of
+/// `translated_strings.xml` and the building it names; every other cell of
+/// `cases_a.py` said nothing.
+fn said(name: &str) -> Option<(usize, Option<i32>)> {
+    Some(match name {
+        "A2" | "A2p" | "Sf" | "Q" | "Q1" | "D3" | "N2" => (692, Some(CAMP)),
+        "A2m" => (692, Some(MINE)),
+        "A2o" => (692, Some(WELL)),
+        "A1" | "A2pc" | "S" | "W" | "W1" | "X" | "X2" | "U1" | "U2" | "D2" | "N" | "N1" | "K"
+        | "K1" => (695, None),
+        "A1m" | "A2mc" => (696, None),
+        "A3t" | "A4ut" | "A3x" | "D1" => (697, None),
+        "A3m" | "A4um" | "A3xm" | "R" => (699, None),
+        "A3o" | "A3xo" => (698, None),
+        _ => return None,
+    })
+}
+
+/// **The camps' eight lines** (item 5685, §155.4): each cell of the run
+/// says the sentence the run's setter was handed, read from the install by
+/// its key, with `S_INVALID_ORDER` once; a cell that said nothing says
+/// nothing here, and plays nothing.
+#[test]
+fn a_full_camp_s_press_says_so_and_plays_the_invalid_sound() {
+    use crate::frame::feedback::{DURATION, INVALID_ORDER};
+    let all = rondata::help::translated_strings(&crate::driven::install_path()).unwrap_or_default();
+    let rows: Vec<Cell47> = table()
+        .into_iter()
+        .filter(|r| {
+            !["reach", "room", "platform"]
+                .iter()
+                .any(|n| r.name.starts_with(n))
+        })
+        .collect();
+    let (mut wrong, mut told) = (Vec::new(), std::collections::BTreeSet::new());
+    let ran = walk(&rows, |r, a, _, _, _| {
+        let want = said(r.name).map(|(slot, ty)| {
+            let name = |t: i32| a.world.names.builds[(t - BUILD0) as usize].clone();
+            told.insert((slot, ty));
+            all[slot].replace("$BUILDINGNAME0", &ty.map(name).unwrap_or_default())
+        });
+        let sounds = std::mem::take(&mut a.refusals);
+        let line = &a.input.feedback;
+        let whole = line.duration == if want.is_some() { DURATION } else { 0 };
+        let heard = vec![INVALID_ORDER; usize::from(want.is_some())];
+        if line.text != want.clone().unwrap_or_default() || !whole || sounds != heard {
+            wrong.push(format!(
+                "{}: {:?} {sounds:?}, not {want:?}",
+                r.name, line.text
+            ));
+        }
+    });
+    if !ran {
+        return;
+    }
+    assert_eq!(told.len(), 8, "the camps' eight texts: {told:?}");
     assert!(
         wrong.is_empty(),
         "{} of {}:\n{}",
