@@ -2363,6 +2363,41 @@ fn a_rider_closed_aboard_at_sea_leaves_its_owner_above_what_heads_its_boarding_c
     assert_eq!((r_up, r_down), (-1, -1));
 }
 
+/// **A broken alliance puts a rider off the other side's boat, and one with
+/// no shore in reach dies aboard** (item 5688, `docs/RECGAME.md` §276):
+/// `Leader::eject_my_shit_from_his_ass@006d0220` asks the holder's owner
+/// alone, a unit's as a building's. Run in the original on a poke (B12, the
+/// unit host; B11, the refusal); no take shows it. The boat keeps the who
+/// its rider left it. Made to fail with a unit host passed over.
+#[test]
+fn a_broken_alliance_puts_a_rider_off_the_other_s_boat() {
+    for (radius, lives) in [(0, true), (48, false)] {
+        let mut f = fix();
+        let soldier = f.sim.add_unit_type(crate::UnitType {
+            hits: 100,
+            combat: crate::combat::Profile {
+                uber_size: 1,
+                // 0 takes the boat's own point at sea; a radius refuses.
+                block_radius: radius,
+                ..crate::combat::Profile::default()
+            },
+            ..crate::UnitType::default()
+        });
+        let boat = unit(&mut f.sim, 1, f.ship, tile_pos(46, 12));
+        f.sim.units[boat].on_map = true;
+        let rider = unit(&mut f.sim, 0, soldier, tile_pos(10, 10));
+        f.sim.units[rider].captain = true;
+        f.sim.set_diplo(0, 1, 2);
+        f.sim.board(rider, boat);
+        f.sim.set_diplo(0, 1, 1);
+        assert_eq!(f.sim.units[rider].alive(), lives, "radius {radius}");
+        assert_eq!(f.sim.units[rider].on_map, lives);
+        assert_eq!(f.sim.units[rider].inside_unit, None);
+        assert!(f.sim.units[boat].alive());
+        assert_eq!(f.sim.units[boat].inside_down_who, 0);
+    }
+}
+
 /// **A dying boat's riders come out clear of its own point** (item 4836,
 /// `docs/COLLISION.md` §27): `Unit::close@0060ee50` kills the boat's
 /// orders (`close_orders`, `:601`) before `Object::close` (`:602`) runs

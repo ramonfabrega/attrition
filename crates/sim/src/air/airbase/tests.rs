@@ -1747,6 +1747,34 @@ fn an_occupied_airbase_changing_hands_ejects_every_plane_at_once() {
     }
 }
 
+/// **A plane put out by a broken alliance strafes home, a Helicopter does
+/// not** (item 5688, `docs/RECGAME.md` §276): behind its `come_out`,
+/// `Leader::eject_my_shit_from_his_ass@006d0220` asks the unit's type,
+/// domain air and not `is(0x136)`, and gives `add_strafe_order(−1, −1, −1,
+/// −1, 1, QUEUE_NEW, 0)`. Run in the original on two pokes (B9, B10); no
+/// take shows it. Made to fail with the strafe dropped, and with the
+/// Helicopter not asked.
+#[test]
+fn a_broken_alliance_sends_a_plane_home_and_not_a_helicopter() {
+    let (mut s, b, planes) = hangar([0; 4]);
+    let t = air_type(&mut s, b, HELICOPTER, true, false);
+    let heli = *s.buildings[b].garrison.last().unwrap();
+    assert_eq!(s.units[heli].ty, Some(t));
+    // Every aircraft of slot 0 stands in slot 1's Airbase.
+    s.buildings[b].owner = 1;
+    s.set_diplo(0, 1, 2);
+    s.set_diplo(0, 1, 1);
+    assert!(s.buildings[b].garrison.is_empty());
+    for u in planes {
+        assert!(s.units[u].alive() && s.units[u].inside.is_none());
+        let (target, _, mandatory) = strike_of(&s, u).expect("a strafe order");
+        assert_eq!((target, mandatory), (None, true), "plane {u}");
+        assert_eq!(s.units[u].orders.len(), 1);
+    }
+    assert!(s.units[heli].alive() && s.units[heli].inside.is_none());
+    assert_eq!(strike_of(&s, heli), None);
+}
+
 /// **A silo's occupants die first** (item 4873, ledger A-8):
 /// `Build::swap_team@00628210:21`–`:26` runs `kill_contents` on a type
 /// that `is(0x208)`, the Missile Silo by lineage, before the eject.

@@ -21612,6 +21612,27 @@ pub(crate) mod tests {
         window_agrees(forty_first, 0, "run2962/map-16", 1598, 1851);
     }
 
+    /// **Row 2059's capital trains a Citizen behind six of an ally's** (item
+    /// 5688, `docs/RECGAME.md` §276): on 3,218 `0/27` reads `inside_down_who`
+    /// 1 and `1/82` `inside_up_who` 0. Every line of run3003's ranges: the
+    /// two bytes parted from 3,218 on with each read off the live link.
+    #[test]
+    fn row_2059_s_birth_behind_an_ally_keeps_his_who_on_run3003_s_ranges() {
+        let forty_third = &super::super::held_forty_third::FORTY_THIRD;
+        window_agrees(forty_third, 3, "run3003/map-15", 3215, 3468);
+    }
+
+    /// **Row 2058's broken alliance empties slot 4's capital** (item 5688,
+    /// `docs/RECGAME.md` §276): on 4,443 slot 0's ten stand outside, in
+    /// groups 7, 8, 3 and 5, and the capital's `inside_down_who` stays 0 until
+    /// 4,655. Every line of run3004's ranges: six lines parted from 4,443
+    /// with nobody walked.
+    #[test]
+    fn row_2058_s_broken_alliance_empties_the_capital_on_run3004_s_ranges() {
+        let forty_third = &super::super::held_forty_third::FORTY_THIRD;
+        window_agrees(forty_third, 2, "run3004/map-6", 4440, 4693);
+    }
+
     /// **Row 2043's empires stand on the original's start cells** (item 5630,
     /// `docs/START.md` §2.2): team style 7 with seats 4 and 5 on team 8 builds
     /// 7 6 5 1 0 4 3 2, a team, then a neutral, by turns. Every line of

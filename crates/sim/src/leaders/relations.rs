@@ -3,6 +3,10 @@
 //!
 //! Moved out of `lib.rs` unchanged by item 4014 (`docs/STRUCTURE.md` §5, move 6).
 
+use crate::air::airbase::HELICOPTER;
+use crate::combat::Obj;
+use crate::orders::QueuePos;
+use crate::territory::attrition::Domain;
 use crate::*;
 
 /// One lobby seat as `Leader::init`'s diplomacy reads it: `GameInfo`'s
@@ -192,9 +196,12 @@ impl Sim {
     ///   `semaphore` bit 0x16, [`Sim::game_over`]'s, ahead of the armies.
     ///   Only `TEAM_STYLE` 0, 8 and 11 let an alliance be made in play.
     ///
-    /// SEAM: the rest of the body — `eject_my_shit_from_his_ass`,
-    /// the third-party message and `recalc_borders` — is not carried here
-    /// (`docs/LEADERS.md` §10.2).
+    /// - **Leaving an alliance empties each side's hosts of the other's
+    ///   units** ([`Sim::eject_from_ally`], both ways, `a`'s first; item
+    ///   5688, `docs/RECGAME.md` §276), with the level not yet stored.
+    ///
+    /// SEAM: the rest of the body — the third-party message and
+    /// `recalc_borders` — is not carried here (`docs/LEADERS.md` §10.2).
     pub fn set_diplo(&mut self, a: Player, b: Player, level: i32) {
         let (x, y) = (a as usize, b as usize);
         if x >= self.leaders.at_war.len() || y >= self.leaders.at_war.len() || x == y {
@@ -225,6 +232,10 @@ impl Sim {
                 }
             }
         }
+        if was == 2 {
+            self.eject_from_ally(a, b);
+            self.eject_from_ally(b, a);
+        }
         for (p, q) in [(x, y), (y, x)] {
             self.leaders.at_war[p][q] = level == 0;
             self.leaders.allied[p][q] = level == 2;
@@ -240,6 +251,40 @@ impl Sim {
         }
         if x < self.ai.armies.len() {
             self.armies_diplo_change(a);
+        }
+    }
+
+    /// **`Leader::eject_my_shit_from_his_ass@006d0220`** with `who` as
+    /// `this` (item 5688, `docs/RECGAME.md` §276): every unit of `who`
+    /// inside a building or a unit of `whom`'s, by number and not by the
+    /// chain, takes `Unit::come_out(0)`, which brings its captain and squad.
+    ///
+    /// - One that comes out and is an aircraft, and not `is(0x136)`, takes
+    ///   the strafe home, `add_strafe_order(−1, −1, −1, −1, 1, QUEUE_NEW,
+    ///   0)`; the unit's type is asked, never the host's.
+    /// - **One with no room outside is killed**: vslot `+0x158`,
+    ///   `Unit::die(0, −1, 0)`, the unit alone and not its squad.
+    fn eject_from_ally(&mut self, who: Player, whom: Player) {
+        let mut mine: Vec<usize> = (0..self.units.len())
+            .filter(|&u| self.units[u].owner == who && self.units[u].alive())
+            .collect();
+        mine.sort_by_key(|&u| self.units[u].index);
+        for u in mine {
+            // Read at its turn: a squad leaves with its captain.
+            let boat = match self.inside_host(u) {
+                Some(Obj::Building(b)) if self.buildings[b].owner == whom => None,
+                Some(Obj::Unit(h)) if self.units[h].owner == whom => Some(h),
+                _ => continue,
+            };
+            let out = match boat {
+                None => self.come_out(u),
+                Some(h) => self.rider_come_out(u, h, self.units[h].movement.heading),
+            };
+            if !out {
+                self.die_rider(u, boat);
+            } else if self.unit_domain_of(u) == Domain::Air && !self.air_line_is(u, HELICOPTER) {
+                self.add_strafe_order(u, None, None, true, QueuePos::New, false);
+            }
         }
     }
 

@@ -2168,7 +2168,7 @@ impl Sim {
         }
     }
 
-    fn die_rider(&mut self, r: usize, boat: Option<usize>) {
+    pub(crate) fn die_rider(&mut self, r: usize, boat: Option<usize>) {
         if boat.is_some() && self.units[r].inside_unit == boat {
             self.close_inside_disc(r);
             self.remove_from_inside(r);
