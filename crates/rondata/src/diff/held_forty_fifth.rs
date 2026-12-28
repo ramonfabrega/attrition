@@ -2095,7 +2095,12 @@ pub(crate) const FORTY_FIFTH_SCORES: [Option<super::held_out::FirstScore>; 8] = 
             first: &[("leaders", (11544, Some(1249299073), 2120796802))],
             over: None,
         },
-        moved: None,
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run3045: row 2079
     Some(super::held_out::FirstScore {
@@ -2120,7 +2125,25 @@ pub(crate) const FORTY_FIFTH_SCORES: [Option<super::held_out::FirstScore>; 8] = 
             ],
             over: None,
         },
-        moved: None,
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [
+                22160, 22173, 24001, 22237, 22190, 22171, 22160, 22176, 22186, 24001, 22296, 22167,
+            ],
+            first: &[
+                ("units", (22160, Some(3227217844), 3843125313)),
+                ("builds", (22171, Some(4177647073), 1461639121)),
+                ("ammo", (22166, Some(857083379), 999886398)),
+                ("deaths", (22190, Some(3727437800), 3810471913)),
+                ("groups", (22171, Some(3437248489), 4136779543)),
+                ("guys", (22160, Some(2893200391), 3598630036)),
+                ("leaders", (22176, Some(1399930135), 3157540279)),
+                ("cities", (22186, Some(679654285), 310686602)),
+                ("goods", (22286, Some(3911921105), 4165676505)),
+                ("world", (22167, Some(644388974), 2018416414)),
+            ],
+            over: None,
+        }),
     }),
 ];
 
