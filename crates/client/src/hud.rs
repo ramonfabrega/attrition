@@ -1646,13 +1646,18 @@ pub const PAUSE_TEXT: &str = "PAUSED";
 /// window.
 pub const MENU_TEXT: &str = "MENU  ESC RETURNS";
 
-/// Ctrl Q's question (item 5298): ours, where the original opens its
-/// `Popup` 4 on a string of its own.
-pub const QUIT_TEXT: &str = "LEAVE THIS GAME?  ENTER YES  ESC NO";
-
 /// **Where the menu's notice stands**: centred, one line under the pause's.
 pub fn menu_rect(size: (i32, i32)) -> Rect {
     notice_rect(size, MENU_TEXT)
+}
+
+/// A notice drawn: a question's line (items 5298 and 5697), where the
+/// original opens its `Popup`.
+pub fn paint_notice(p: &mut Painter, size: (i32, i32), text: &str) {
+    let r = notice_rect(size, text);
+    p.rect(r.x, r.y, r.w, r.h, overlay::PANEL);
+    let (x, y) = (r.x + 2 * SCALE, r.y + 2 * SCALE);
+    p.text(x, y, text, SCALE, overlay::INK);
 }
 
 /// A notice's box for `text`, where the menu's stands.
@@ -1788,17 +1793,6 @@ pub fn paint(
             r.x + 2 * SCALE,
             r.y + 2 * SCALE,
             MENU_TEXT,
-            SCALE,
-            overlay::INK,
-        );
-    }
-    if input.quitting {
-        let r = notice_rect(size, QUIT_TEXT);
-        p.rect(r.x, r.y, r.w, r.h, overlay::PANEL);
-        p.text(
-            r.x + 2 * SCALE,
-            r.y + 2 * SCALE,
-            QUIT_TEXT,
             SCALE,
             overlay::INK,
         );

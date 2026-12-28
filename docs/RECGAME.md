@@ -21732,7 +21732,7 @@ the rest of the list above, `VICTORY` 1, and the war declared at peace with the 
 - **The draws a declaration spends at peace.** `Armies::diplo_change` was stubbed in every cell that declares, and neither row declares. The forty-fourth's
   term (item 5691).
 - The timed rush rules (over 8), and team style 7 with a leader of team 8 on either side, which reaches the same label: read, not run.
-- The alliance of row 2056's 23,113: what is asked of 7, at what price, and which answers 7 has (item 5699).
+- ~~The alliance of row 2056's 23,113: what is asked of 7, at what price, and which answers 7 has~~ (item 5699): §280.
 
 ## 279. The forty-fourth: a city closed over a site, a person who leads at peace, Science typed down, a captor an age ahead
 
@@ -21822,12 +21822,55 @@ Each kind's arm is `FORTY_FOURTH_ARMS`, and the gates are `FORTY_FOURTH_GATES`, 
   too, and a razing city's answers 0x21. A builder is sent home at six tiles so that neither side asks; no run says so.
 - The Despot's plunder is still the reserve and was not walked.
 
-## 280. Reserved for the next item on the parity track
+## 280. A computer allies with another against a third: row 2056 (item 5699)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**Row 2056 goes 23,113 → whole**, twelve lines of twelve on all 24,001 states (run2995), and the forty-third is 8 of 8.
+
+**The rule** (`Leader::diplomacy@006bc950`, `6c0a72` to `6c0f45`), run in the original on the take's own state 23,112 before it was built (the pass of
+2026-12-27, night, `pass-1242/runner-1`: `own.py`, `cells.py`, 55 cells, and `third.py`, 240 seeded pokes). A computer at peace with a target it wants no war
+with, past the gate of `docs/LEADERS.md` §8.2, looks for a third party to turn on:
+
+- **Who may be named**: a leader in play, neither of the two, and a mutual ally of neither.
+- **The holder of the asker's capital**, wherever it stands in the walk.
+- Else the heaviest, a tie to the lower slot. **The racing third party** (`VICTORY` 0) weighs 9,999 at any score. Any other scores at least both of the two,
+  and weighs 100: twice that from three halves of the asker's score, twice again from twice it, three times where it is the asker's enemy, three halves where
+  the target is *not* at war with it, twice where it is a person.
+- **Nothing for the top scorer.** The code would give 200 for 100 there, and `6c0da2` compares the candidate's *score* with the top scorer's *slot*. With the
+  intent written in, 65 of the 240 pokes part.
+
+**What is asked**: the target's `got_diplo_message` is this frame, the deal is cleared both ways, `treaty` 2 and `attacks[third]` 1 are written in both records,
+`agendas[target] |= 8` and the asker commits. No good, no price and no draw. The commit forces the target's pass, so a target of a higher slot answers on the
+same tick.
+
+**The value diff**, run3006's state 23,113, seat 6 asking seat 7 against slot 0:
+
+| field | the original | ours, before |
+|---|---|---|
+| `diplos` between 6 and 7 | 2 both ways | 1 |
+| `diplos` between 7 and 0 | 0 both ways | 1 |
+| `hire_stamp[0]`, leaders 6 and 7 | 23,112 | 0 |
+| `hire_who[0]`, leaders 6 and 7 | 7, 6 | −1 |
+| leader 6 `agendas[7]` | 0x4c | 0x40 |
+| leader 7 `got_diplo_message` | 23,112 | 22,152 |
+
+**The answer was ours already** (§7.2 of `docs/LEADERS.md`): between two computers with `aggression` 0 it is yes, and both are hired and declare. It is no where
+the target has an ally, or while a clock runs under `VICTORY` 0, so **every ask against a racing third party is refused**. It is a yes that makes no alliance
+where the asker has since taken an ally, or the target is allied with the third party. The runs' cells are held by
+`the_ally_asked_answers_on_the_same_tick`.
+
+**Built**: `Sim::attack_asked_on` and `Sim::propose_alliance` (`leaders/diplomacy/alliance.rs`), the second shared with the top scorer's alliance, which asks no
+attack; `Sim::own_alliance_against` is the gate of item 5537 with the third party as its answer.
+
+**What backs it.** Diff-backed: row 2056's twelve sums on every state, and every line of run3006 to 23,291; one ask, against a person, the enemy of the asker.
+**Run**: each weight, by the 240 pokes (`a_third_party_is_chosen_as_the_original_chose_it` holds their answers) and by `a_computer_allies_against_a_third`,
+each beside its control.
+
+**Not established**
+
+- `Armies::diplo_change(7)` was stubbed in the run; what the declaration does to 7's armies is by ours' play against the take.
+- A target of a lower slot than the asker's, whose own pass is past, answers on its next tick: read, not run.
+- Team style 7 with a leader of team 8 on either side, which shuts the gate: read, not run.
+- A target hired against the asker inside 13,500 frames answers no and declares (cell R6): run, and no test of ours holds it.
 
 ## 281. Reserved for the next item on the parity track
 

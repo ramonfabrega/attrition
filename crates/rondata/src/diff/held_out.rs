@@ -21636,12 +21636,13 @@ pub(crate) mod tests {
     /// **Row 2056's computer turns on the person who leads** (item 5690,
     /// `docs/RECGAME.md` §278): on 23,041 leader 6's `agendas[0]` reads 0x28
     /// and no treaty stands between 6 and 0, where ours held 0x8 and a peace
-    /// with 100 and 200 given. Every line of run3006's ranges from its first
-    /// state to the last ahead of 23,113, the row's next parting.
+    /// with 100 and 200 given. On 23,113 seats 6 and 7 are allied, each hired
+    /// against slot 0, and 7 is at war with it (item 5699, §280): eight lines
+    /// parted there with nothing asked. Every line of run3006's ranges.
     #[test]
     fn row_2056_s_computer_turns_on_the_leader_on_run3006_s_ranges() {
         let forty_third = &super::super::held_forty_third::FORTY_THIRD;
-        window_agrees(forty_third, 0, "run3006/map-10", 23038, 23112);
+        window_agrees(forty_third, 0, "run3006/map-10", 23038, 23291);
     }
 
     /// **Row 2043's empires stand on the original's start cells** (item 5630,
