@@ -50,6 +50,8 @@ fn table() -> Vec<Of> {
 /// The stage of the last age, every technology had.
 fn modern() -> Option<Stage> {
     let mut s = stage(true)?;
+    // A box of text asks for a building that takes the unit (item 5719).
+    s.plant(DOCK);
     s.plant(AIRBASE);
     Some(s)
 }
@@ -132,10 +134,17 @@ fn a_ship_s_and_a_plane_s_cells_are_the_original_s() {
     }
     let _ = std::fs::remove_dir_all(&s.saves);
     println!("UNIT_CELLS {own:?} {poked:?} {bare}");
-    println!("UNIT_BOXES {offers} offers, alone {alone:#x?}");
+    let beside: usize = alone.values().sum();
+    println!("UNIT_BOXES {offers} {beside}: {alone:x?}");
     assert!(wrong.is_empty(), "{}:\n{}", wrong.len(), wrong.join("\n"));
     assert_eq!((own, poked, bare), UNIT_CELLS);
+    assert_eq!((offers, beside), UNIT_BOXES);
 }
+
+/// **Item 5719**: of the crafts', GARRISON's and EXPLORE's offers with no
+/// art on the same units, (all, those no cell lays). Every row's cells are
+/// the original's whole, so each of the second is a box of ours alone.
+const UNIT_BOXES: (usize, usize) = (206, 60);
 
 /// ([units whole, units] of the packets' own that have cells, the same of
 /// the poked transport's, the missiles that lay none).
@@ -332,8 +341,6 @@ fn no_text_box_stands_beside_the_bar() {
     let mut wrong = Vec::new();
     for what in ["a build page", "a Repair pick", "a Carrier"] {
         if what == "a Carrier" {
-            // The box asks for a building of the slot's that takes it.
-            s.plant(DOCK);
             s.pose(CARRIER, false, None);
         } else {
             s.select(Sel::Unit(CITIZEN));

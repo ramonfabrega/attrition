@@ -27784,7 +27784,7 @@ figure2 0 0/2001 seen 1130,146 - -";
     /// selections of the three counts above, what the craft, GARRISON and
     /// EXPLORE boxes offer each ([`crate::hud::text_offers`]) and, of those,
     /// the ones no placed cell of ours lays: (offers, offers no cell lays).
-    const HUD_TEXT_BOXES: (usize, usize) = (0, 0);
+    const HUD_TEXT_BOXES: (usize, usize) = (398, 37);
 
     /// **The citizen's build pages, on our walk** (item 4337): every held
     /// packet's citizens, the original's pages (`UnitOut::make_options@00615fc0`
