@@ -2017,13 +2017,13 @@ is gone; a founder attacking an assimilated ex-city of theirs gets nothing.
 `founder`, `max_age = max(both)`, the gather list and a farm's slot carried
 over; a SPACEPROGRAM reveals the map to `A`. `Wall::swap_team`: `t =
 current_upgrade(A, B.type)` — **the building becomes A's current upgrade of
-that type**; `n = init_build(A, t, x, y, restore = 1)`; `build_masks`,
+that type** (RECGAME §281); `n = init_build(A, t, x, y, restore = 1)`; `build_masks`,
 `ever_seen*`, the `flags` (`0x40` excepted), `job_counter`, `job_counter_2`,
 `constr_time`, `construct_hits`, **`damage`**, `visible` copied;
 `update_hits(0)`; `update_los`. The `damage` copy is why `capture_city` resets
 the city to `hits − 10` afterwards; other captured buildings keep their damage.
 
-**Built to the letter by item 4463** (run1724's 3887, the Inca capital `4/2000`
+**Built by item 4463** (run1724's 3887, the Inca capital `4/2000`
 taken by the person; `docs/RECGAME.md` §7). Before it, the crate's copy
 carried none of `max_age`, the farm's slot, `flags & 0x10`/`0x80` or
 `visible`. Now `max_age` is a floor on the copy (`Building::max_age_floor`,
@@ -2042,8 +2042,6 @@ dies in `do_trade` and ends the route in the kill
 3888 → 3904, cities → 3891, units → 3906. **Not established:** the
 `build_masks` short (`+0x60`) the copy also takes, which the crate's derived
 bits do not carry; the copy's `+0x48..+0x54` words.
-
-**The captor's newest type** is built (item 5706, `docs/RECGAME.md` §281).
 
 Run1844 measures the ejection bit on all five buildings transferred
 on 13669. Both owners' resource records show the same ordered 142 tiles
@@ -2789,7 +2787,7 @@ does not clear it; `blocked_tcoord` never returns `ROCK` or `NO_OIL` and has
 lost the flat-gather `NO_RESOURCES` test; `snap_center`'s oil snap and its
 80-offset dock/mine search are absent, and §11 does not record that;
 ~~`Wall::swap_team` does not run the new owner's `current_upgrade`~~ (built by
-item 5706, §7.5);
+item 5706);
 `num_buildings` counts a finished building that belongs to no city;
 ~~`check_upgrade` has no `gain_tech` trigger~~ (landed with item 1174,
 `docs/AI.md` §98) ~~and `find_buildings` no Civic-tech
