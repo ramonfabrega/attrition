@@ -3363,15 +3363,14 @@ impl View<'_> {
     }
 
     /// `GroupData::count(COUNT_GATHER_POINT)@00711720` of a building
-    /// selection, as far as nonzero: a finished building that holds a
-    /// garrison, trains, or is a Senate, the Terracotta Army or the Kremlin,
-    /// and is neither a University nor a Missile Silo (items 4249 and 5647,
-    /// `docs/CLIENT_INPUT.md` §11, §148).
+    /// selection, as far as nonzero: a building, finished or not (item
+    /// 5705), that holds a garrison, trains, or is a Senate, the Terracotta
+    /// Army or the Kremlin, and is neither a University nor a Missile Silo
+    /// (items 4249 and 5647, `docs/CLIENT_INPUT.md` §11, §148).
     pub fn takes_gather_point(&self, selection: &[ObjId]) -> bool {
         self.scene.buildings.iter().any(|b| {
             let is = |ty| is_of_type(b, ty);
             selection.contains(&b.id)
-                && b.active
                 && (b.garrison_limit != 0 || b.trains || GATHER_POINT_TYPES.into_iter().any(is))
                 && !b.university
                 && !is(MISSILE_SILO)
@@ -8863,8 +8862,8 @@ impl Input {
                     // The attack arm stands ahead of the gather point's
                     // (:3284, item 5647, §148), and asks no `is_seen`: what
                     // the search named is attacked, and one at peace ends
-                    // the press in `tell_no_war`, whose line ours does not
-                    // show. An Airbase or a Missile Silo in the selection
+                    // the press in `tell_no_war` (item 5705, §155.4; its red
+                    // ping ours does not show). An Airbase or a Missile Silo in the selection
                     // sends the press down the air's arms first, where the
                     // search is made again over the allies alone (:3214).
                     // With anybody inside either, one that is no ally ends
@@ -8885,16 +8884,17 @@ impl Input {
                         && view.building_attacks(&self.selection)
                         && let Some((id, war)) = view.no_ally(self.eyes(), x, y)
                     {
+                        if !war {
+                            self.tell_no_war(view);
+                            return None;
+                        }
                         let cmd = Command::Attack {
                             ox: i32::from(id.o),
                             whom: i32::from(id.who),
                             ignore: 0,
                             queued: self.dispatch_queue(),
                         };
-                        return war
-                            .then(|| self.group(view))
-                            .flatten()
-                            .map(|g| (frame, play, vec![g, cmd]));
+                        return Some((frame, play, vec![self.group(view)?, cmd]));
                     }
                     // The building arm (`execute_at_cursor`, items 4249 and
                     // 4301, §11.4): a selection that takes a gather point
