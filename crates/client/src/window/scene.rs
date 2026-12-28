@@ -632,7 +632,8 @@ impl App {
         let diplomacy = self.diplomacy_lines();
         let why = self.end_line().map(String::from);
         let asked = self.input.quitting;
-        let question = asked.then(|| self.game_menu.words.question(self.resigning));
+        let words = &self.game_menu.words;
+        let question = asked.then(|| words.question(self.resigning, self.question_focus));
         let live = LiveOverlay {
             marquee,
             pings: &mut self.order_pings,

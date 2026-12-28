@@ -9113,7 +9113,7 @@ three, 4 of 7 red in the order as found. The pairs without the question are not 
   focus to set and leaves the end window's button focused; the original's has its own buttons. Ours is as §122.4 left it.
   A window opened over the question has the mouse in ours, and the question the keys, once the console hides. **Run since** (the pass of
   2026-12-27, evening, `pass-1241/runner-11`): raised here the question has no focus, Enter and shift Enter are its yes and Space and Tab do
-  nothing; and a window opened over it has the keys. Ours is not that.
+  nothing; and a window opened over it has the keys. **Built since**, both: §156.6 and §156.7 (item 5700).
 - **The question's own Yes and No take a click** in the original, two buttons `BasePop::exec` lays (read); ours' question is a notice with
   nothing to press.
 - The popup is poked: its rectangle, no parent, and `on_modal_begin` and `on_modal_end` answered.
@@ -13690,8 +13690,9 @@ to a reading:
 | `~`, ctrl Q, F10 | ~~the question released by `exec`'s loop, the end window~~ the page: the release answers yes (run, §129.3) |
 | `~`, ctrl Q, Escape, Enter | the page |
 
-`App::key` asks the question first, unless the console has the keys. Its answers are whole keys, as
-`Popup::on_key_click@007c1960` compares them: shift Escape and ~~shift Enter~~ do nothing (shift Enter is a yes on a declaration's, run, §156.2; not run on this one). `App::option_menu` runs `exec`
+`App::key` asks the question ~~first~~ while it is the modal window (one opened over it has the keys, §156.7), unless the console has
+them. Its answers are whole keys, as `Popup::on_key_click@007c1960` compares them: shift Escape does nothing, and shift Enter
+~~nothing~~ is a yes (run, §156.6). `App::option_menu` runs `exec`
 again under the question, whose release quits (item 5575). A key the console forwards is no longer the question's.
 
 ### 122.5 What is not established
@@ -13703,7 +13704,8 @@ again under the question, whose release quits (item 5575). A key the console for
 - A plain chat box and a diplomacy screen open together, which only the console allows: ours has one line and drops it,
   where the original has a box for each and would send the plain one's.
 - What a diplomacy screen's box holds when it is next opened after the end: the original's still held its two characters.
-- Which button of the question has the focus where no console cleared it, and so what Space does there.
+- ~~Which button of the question has the focus where no console cleared it, and so what Space does there.~~ The yes, which Space
+  presses: run, §156.6.
 
 ## 123. The queue column on a queue that holds something to leave out (item 5553)
 
@@ -16399,14 +16401,70 @@ now**: 9 keys of 16 on the overview, 10 on the negotiation, 14 on the menu, 14 o
 - ~~**The menu's walk**: Up, Down, 8, 2 and Tab move its focus (read; the rig stops in `pass_focus` under the poked menu), and Enter is
   then another item. Ours' menu has no focus, and its items are not the original's (parked 5669b).~~ Run and built, §162; 8 and 2 move
   nothing.
-- **Ctrl Q's question** is the same `Popup` class. Its shift Enter, Space and Tab were not run, and ours takes Enter and Escape alone
-  (§122.4 read shift Enter as nothing, which the declaration's run contradicts; parked 5669a).
-- A key the `~` console takes with the question up clears the focus in the original (§111, run on the end window), so Space after it
-  would press nothing. Ours keeps the focus.
+- ~~**Ctrl Q's question** is the same `Popup` class. Its shift Enter, Space and Tab were not run, and ours takes Enter and Escape alone
+  (§122.4 read shift Enter as nothing, which the declaration's run contradicts; parked 5669a).~~ Run and built, §156.6.
+- A key the `~` console takes with a declaration's question up clears the focus in the original (read: the code §156.6 ran on ctrl
+  Q's), so Space after it would press nothing. Ours keeps the focus.
 - The game menu was up on no packet: it was poked modal, its style read. An alliance broken (`popup_id` 1) was not run: the same call
   lays it.
 - The sounds of a screen's opening and closing by a key are not played.
 - §122.5's boxes stand as they were.
+
+### 156.6 Ctrl Q's question (item 5700)
+
+*2026-12-28. **Run** by the pass of 2026-12-27 (`pass-1241/runner-11/quit_over.py`, 138 rows, alike on run1923b's packet and
+run1629's): the question opened by ctrl Q itself, its own two buttons, each key through `get_key_window`, `on_key` and `on_char`. The
+end window's four buttons are poked.*
+
+| the keys | a live game's ctrl Q | from the `~` console, live | from it, over the end window |
+|---|---|---|---|
+| Enter, shift Enter | yes | yes | yes |
+| Escape | no | no | no, and the end window's focus is Examine Map |
+| Space | yes: the focus opens on it | nothing | nothing |
+| Tab or shift Tab, then Space | no | nothing | nothing |
+| Tab, Tab, Space | yes | nothing | nothing |
+| Tab, then Enter or shift Enter | yes | yes | yes |
+| ctrl Tab, Right or Down, then Space | yes | nothing | nothing |
+| Escape, then Space; Tab, Space; Enter | | | Examine Map; Game Stats; Quit |
+| 18 others: F9, F10, Y, N, M, P, Pause, Delete, ctrl Q, alt M, alt I, ctrl Enter, shift Escape, shift Space, the arrows | stands | stands | stands |
+
+**The focus.** It opens on the yes. The key that hides the console, Escape or `~`, is the capture's, and `get_key_window@00a4f5b0`
+writes `focus` 0 on it, so a question raised from the console has none. Answered no, `Window::release_modal@00a552c0` sets the focus on
+the window that is modal again.
+
+**Built.** `window::modal::popup_key`, the one body of this question, the resignation's and a declaration's; `App::question_focus`,
+which `App::ask` sets and `App::key` clears under the console; `EndWin::modal_again`.
+`driven::modal::ctrl_q_s_question_answers_every_key` compares the window that has the keys and its focus after each key. **19 of 138
+rows parted by the answer and the end window's act, 25 with the end window's focus, none now.**
+
+### 156.7 A window opened over ctrl Q's question (item 5700)
+
+*Run by the same pass (`over_question.py`, run1923b's packet, 96 rows with a window over the question and 128 controls), every step a
+key from the `~` console.* The window opened last has every key:
+
+| key | the chat box | the overview | the menu |
+|---|---|---|---|
+| a letter, Space | typed | nothing | nothing |
+| Enter | shut, its text sent if any | its box sent, it stays | shut, no item |
+| Escape | shut, nothing sent | shut | shut |
+| F9 | nothing | shut | nothing |
+| F10 | shut | nothing | shut |
+| Tab, shift Enter, ctrl Q | nothing | nothing | nothing |
+
+The question stands after it, **its focus the yes again**: Enter or Space quits, Escape is its no. **The `~` that hides the console over
+a chat box types its character there**, a WM_CHAR that comes after the hide; a screen has no focus and takes none.
+
+**Built**: `App::key` gives the question the keys only while `App::modal` names it, `App::modal_opened` sets its focus as a window over
+it shuts, and `App::console_key` types the `~`'s character. `driven::modal::a_window_over_it_has_the_keys` compares the window, the
+box's text and what is sent. **64 of 96 rows parted, none now.**
+
+**Ours, not the original's**: Enter in the overview opens its line (§156.4), so the runs' `issue_chat('')` is not compared; the
+question's line marks its focused button `> `.
+
+**Not established.** The negotiation screen over the question, and a declaration's question over it (one `Popup` holds both; read). The
+resignation's question is given the same body and was run on Enter and Escape alone (§162.1). `~` with shift held. The rename box under
+the console takes no `~` in ours, not run. A chat box left open under the question with a screen over both: ours has one line, and
+Enter in the screen sends it (§122.5).
 
 ## 157. The pointer's cursor over an enemy with units selected (item 5675)
 
@@ -16838,7 +16896,7 @@ menu raised from the console, and each question's yes: one `resign` and the end 
 - **The items under a playback, for a seat that is out, or with `semaphore[2]` set** (read, `MainMenu::go`): no Resign, Save or Load
   under a playback, Game Stats added; run1629's eight have it on `semaphore[0] & 2`. Ours lays the seven in every game, and a
   playback takes no order, so Resign Game's yes does nothing there (5697c).
-- The keys of the two questions beyond Enter and Escape: §156.5, item 5669a's.
+- The keys of the two questions beyond Enter and Escape: ctrl Q's are run, §156.6; the resignation's are given the same.
 - shift Up and shift Down, and the menu under a chat box opened over it from the console.
 
 ## 163. The bar under a pick: CANCEL, and the rally pick's clear (item 5698)

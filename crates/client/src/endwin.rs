@@ -35,8 +35,9 @@
 //! wrapping at the modal window. Each key is the whole key (item 5492,
 //! §111): ctrl Space, ctrl Tab or shift Enter is taken and does nothing.
 //! A key the `~` console takes over the window clears the focus
-//! (`Window::get_key_window@00a4f5b0` with a capture), and nothing sets it
-//! again: Space and Tab then do nothing, Enter and Escape still act.
+//! (`Window::get_key_window@00a4f5b0` with a capture): Space and Tab then
+//! do nothing, Enter and Escape still act. A question over it answered no
+//! sets it again ([`EndWin::modal_again`], item 5700).
 //! **Ours, not the original's**: Game Stats opens no window here and is
 //! drawn disabled. Quit's frontend is ours' page. View Playback plays the
 //! game just played from frame 0 ([`Act::Playback`], item 5524, §142).
@@ -196,10 +197,19 @@ impl EndWin {
     /// **A key a capture takes while the window is open** (item 5492,
     /// §111): `Window::get_key_window@00a4f5b0` :28 to :34 names the
     /// capture and writes `focus = 0`, the focused button being no
-    /// descendant of it. Nothing sets the focus again: Tab walks only
+    /// descendant of it. No key sets the focus again: Tab walks only
     /// from a window that has it (`Window::has_focus`).
     pub fn captured_key(&mut self) {
         self.focus = None;
+    }
+
+    /// **The window modal again** as ctrl Q's question over it is answered
+    /// no (item 5700, §156.6): `Window::release_modal@00a552c0` sets the
+    /// focus, the first enabled button where the window holds none (run).
+    pub fn modal_again(&mut self) {
+        if self.open && self.focus.is_none() {
+            self.walk(false);
+        }
     }
 
     /// Tab's walk (`Window::pass_focus@00a52240`): the next enabled

@@ -63,6 +63,7 @@ impl App {
             forwarded: false,
             under_question: Vec::new(),
             resigning: false,
+            question_focus: None,
             game_menu,
             console_win: console::ConsoleWin::new(
                 console::Clipboard::for_app(),

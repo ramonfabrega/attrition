@@ -706,3 +706,283 @@ fn the_game_menu_is_walked_and_pressed_by_the_keys() {
     assert!(d.app.page.is_some() && !d.app.playing && !d.app.quit);
     assert_eq!(resigned(&d), 0);
 }
+
+/// The key a run's row names, pressed with its modifiers.
+fn press_named(d: &mut Driver, name: &str) {
+    let (shift, rest) = name.strip_prefix("s-").map_or((false, name), |r| (true, r));
+    let (ctrl, rest) = rest.strip_prefix("c-").map_or((false, rest), |r| (true, r));
+    let (alt, rest) = rest.strip_prefix("a-").map_or((false, rest), |r| (true, r));
+    let key = match rest {
+        "Enter" => named(NamedKey::Enter),
+        "Escape" => named(NamedKey::Escape),
+        "Space" => named(NamedKey::Space),
+        "Tab" => named(NamedKey::Tab),
+        "F9" => named(NamedKey::F9),
+        "F10" => named(NamedKey::F10),
+        "Delete" => named(NamedKey::Delete),
+        "Pause" => named(NamedKey::Pause),
+        "Left" => named(NamedKey::ArrowLeft),
+        "Right" => named(NamedKey::ArrowRight),
+        "Up" => named(NamedKey::ArrowUp),
+        "Down" => named(NamedKey::ArrowDown),
+        c => ch(c),
+    };
+    press(d, &key, input::Mods { shift, ctrl, alt });
+}
+
+/// The window that has the keys, a letter: `L` the game left, `M` the menu,
+/// `D` the overview, `C` the chat box, the question `Y` with its focus on
+/// the yes, `N` on the no and `0` with none, `x` and `s` the end
+/// window with its focus on Examine Map or Game Stats and `e` with none,
+/// `.` none.
+fn top(d: &Driver) -> char {
+    use crate::Modal;
+    use crate::endwin::Button;
+    use crate::window::modal::Answer;
+    if d.app.page.is_some() {
+        return 'L';
+    }
+    match d.app.modal() {
+        // A line in the screen is ours' form of the screen's own box.
+        Some(Modal::Diplomacy | Modal::Chat) if d.app.diplomacy.open => 'D',
+        Some(Modal::Diplomacy) => 'D',
+        Some(Modal::Chat) => 'C',
+        Some(Modal::Menu) => 'M',
+        Some(Modal::Quit) => match d.app.question_focus {
+            Some(Answer::Yes) => 'Y',
+            Some(Answer::No) => 'N',
+            None => '0',
+        },
+        Some(Modal::End) => match d.app.end.focus {
+            Some(Button::ExamineMap) => 'x',
+            Some(Button::GameStats) => 's',
+            _ => 'e',
+        },
+        None => '.',
+    }
+}
+
+/// Every window shut and the console down, for the next row.
+fn all_shut(d: &mut Driver) {
+    let i = &mut d.app.input;
+    (i.quitting, i.menu, i.console, i.paused) = (false, false, false, false);
+    (i.line, i.under) = (None, None);
+    i.selection.clear();
+    i.building = false;
+    d.app.diplomacy = diplomacy::Diplomacy::default();
+    d.app.end.open = false;
+    (d.app.issued, d.app.minted) = (Vec::new(), Vec::new());
+    d.app.menu_pressed.clear();
+}
+
+/// `quit_over.py`'s chains, and [`top`] after each key: the question raised
+/// in a live game, from the `~` console over nothing, and from it over the
+/// end window, where the two keys that hide the console answer alike. The
+/// run's end window stands on a stub after its act; here it shuts.
+const QUESTION_KEYS: [(&str, &str, &str, &str); 35] = [
+    ("Enter", "L", "L", "L"),
+    ("s-Enter", "L", "L", "L"),
+    ("F9", "Y", "0", "0"),
+    ("Escape", ".", ".", "x"),
+    ("y", "Y", "0", "0"),
+    ("n", "Y", "0", "0"),
+    ("a-m", "Y", "0", "0"),
+    ("a-i", "Y", "0", "0"),
+    ("m", "Y", "0", "0"),
+    ("F10", "Y", "0", "0"),
+    ("Delete", "Y", "0", "0"),
+    ("c-q", "Y", "0", "0"),
+    ("p", "Y", "0", "0"),
+    ("Pause", "Y", "0", "0"),
+    ("Space", "L", "0", "0"),
+    ("Tab", "N", "0", "0"),
+    ("s-Escape", "Y", "0", "0"),
+    ("c-Enter", "Y", "0", "0"),
+    ("s-Space", "Y", "0", "0"),
+    ("Left", "Y", "0", "0"),
+    ("Right", "Y", "0", "0"),
+    ("Up", "Y", "0", "0"),
+    ("Down", "Y", "0", "0"),
+    ("Tab Space", "N.", "00", "00"),
+    ("Tab Tab Space", "NYL", "000", "000"),
+    ("s-Tab Space", "N.", "00", "00"),
+    ("Tab Enter", "NL", "0L", "0L"),
+    ("Tab s-Enter", "NL", "0L", "0L"),
+    ("Tab Escape", "N.", "0.", "0x"),
+    ("c-Tab Space", "YL", "00", "00"),
+    ("Right Space", "YL", "00", "00"),
+    ("Down Space", "YL", "00", "00"),
+    ("Escape Space", "..", "..", "x."),
+    // Not run in a live game.
+    ("Escape Tab Space", "", "", "xss"),
+    ("Escape Enter", ".C", ".C", "xL"),
+];
+
+/// **Ctrl Q's question answers every key** (item 5700,
+/// `docs/CLIENT_INPUT.md` §156.6; F38). The rows are the original's own
+/// handlers run on run1923b's packet and run1629's, the two alike
+/// (`pass-1241/runner-11/quit_over.py`, 138 rows). **Red first**: 19 rows
+/// by the question's answer and the end window's act.
+#[test]
+fn ctrl_q_s_question_answers_every_key() {
+    let (mut parted, mut rows) = (Vec::new(), 0);
+    let routes: [(&str, &[&str]); 4] = [
+        ("live", &["c-q"]),
+        ("live, from ~", &["`", "c-q", "Escape"]),
+        ("the end window, by Escape", &["`", "F10", "c-q", "Escape"]),
+        ("the end window, by ~", &["`", "F10", "c-q", "`"]),
+    ];
+    for (at, (route, keys)) in routes.into_iter().enumerate() {
+        let mut fresh: Option<Driver> = None;
+        for (chain, live, console, end) in QUESTION_KEYS {
+            let want = [live, console, end, end][at];
+            if want.is_empty() {
+                continue;
+            }
+            rows += 1;
+            let mut d = match fresh.take() {
+                Some(d) => d,
+                None => {
+                    let Some(mut d) = game() else {
+                        return;
+                    };
+                    if at > 1 {
+                        d.app.world.runner.sim_mut_for_a_test().resign(0);
+                        d.tick(1_100);
+                        assert!(d.app.end.open);
+                    }
+                    d
+                }
+            };
+            all_shut(&mut d);
+            for key in keys {
+                press_named(&mut d, key);
+            }
+            let up = (d.app.input.quitting, d.app.input.console, d.app.end.open);
+            assert_eq!(up, (true, false, at > 1), "{route}: the question");
+            let mut got = String::new();
+            for key in chain.split(' ') {
+                press_named(&mut d, key);
+                got.push(top(&d));
+            }
+            if got != want {
+                parted.push(format!("{route}, {chain}: {got}, for {want}"));
+            }
+            if d.app.page.is_none() {
+                fresh = Some(d);
+            }
+        }
+    }
+    assert_eq!(rows, 138);
+    assert!(
+        parted.is_empty(),
+        "{} of {rows} rows part: {parted:#?}",
+        parted.len()
+    );
+}
+
+/// `over_question.py`'s chains, and [`top`] after each key with the chat
+/// box, the overview and the menu opened over the question: the question's
+/// focus as in [`QUESTION_KEYS`].
+const OVER_KEYS: [(&str, &str, &str, &str); 16] = [
+    ("a", "C", "D", "M"),
+    ("Enter", "Y", "D", "Y"),
+    ("Escape", "Y", "Y", "Y"),
+    ("Space", "C", "D", "M"),
+    ("Tab", "C", "D", "M"),
+    ("s-Enter", "C", "D", "M"),
+    ("F9", "C", "Y", "M"),
+    ("F10", "Y", "D", "Y"),
+    ("c-q", "C", "D", "M"),
+    ("a Enter", "CY", "DD", "MY"),
+    ("Enter Enter", "YL", "DD", "YL"),
+    ("Escape Escape", "Y.", "Y.", "Y."),
+    ("Escape Enter", "YL", "YL", "YL"),
+    ("Escape a", "YY", "YY", "YY"),
+    ("Escape Space", "YL", "YL", "YL"),
+    ("Tab Space", "CC", "DD", "MM"),
+];
+
+/// **A window opened over ctrl Q's question has the keys** (item 5700,
+/// `docs/CLIENT_INPUT.md` §156.7; F38, F41), and the question stands after
+/// it, its focus the yes. The rows are the original's own handlers run on
+/// run1923b's packet (`pass-1241/runner-11/over_question.py`): the window
+/// that has the keys after each, what the chat box holds, and what it sent.
+/// The `~` that hides the console over a chat box types its character
+/// there. **Red first**: 64 of 96.
+#[test]
+fn a_window_over_it_has_the_keys() {
+    use rondata::commands::Command;
+    let (mut parted, mut rows) = (Vec::new(), 0);
+    let mut fresh: Option<Driver> = None;
+    for (hide, typed) in [("Escape", ""), ("`", "`")] {
+        for (at, open) in ["s-Enter", "F9", "F10"].into_iter().enumerate() {
+            for (chain, chat, screen, menu) in OVER_KEYS {
+                rows += 1;
+                let mut d = match fresh.take() {
+                    Some(d) => d,
+                    None => {
+                        let Some(d) = game() else {
+                            return;
+                        };
+                        d
+                    }
+                };
+                all_shut(&mut d);
+                for key in ["`", "c-q", open, hide] {
+                    press_named(&mut d, key);
+                }
+                assert!(d.app.input.quitting && !d.app.input.console);
+                // The box's text and what it sends, by the keys.
+                let (mut text, mut sends) = (typed.to_string(), Vec::new());
+                let want = [chat, screen, menu][at];
+                let (mut ours, mut theirs) = (Vec::new(), Vec::new());
+                for (key, top_then) in chain.split(' ').zip(want.chars()) {
+                    if at == 0 && top_then == 'C' {
+                        text += match key {
+                            "a" => "a",
+                            "Space" => " ",
+                            _ => "",
+                        };
+                        theirs.push((top_then, Some(text.clone())));
+                    } else {
+                        theirs.push((top_then, None));
+                        let sent = std::mem::take(&mut text);
+                        if at == 0 && key == "Enter" && !sent.is_empty() {
+                            // `issue_chat(text, 1)`: the command's text names
+                            // the channel (§117.6).
+                            sends.push(format!("<All> {sent}"));
+                        }
+                    }
+                    press_named(&mut d, key);
+                    let now = top(&d);
+                    let line = d.app.input.line.clone().filter(|_| now == 'C');
+                    ours.push((now, line));
+                }
+                let cmds = d.app.issued.iter().chain(&d.app.minted);
+                let sent: Vec<String> = cmds
+                    .flat_map(|(_, _, c)| c)
+                    .filter_map(|c| match c {
+                        Command::Chat { text, .. } => Some(text.clone()),
+                        _ => None,
+                    })
+                    .collect();
+                assert_eq!(d.app.menu_pressed, [], "{open}, {chain}");
+                if (&ours, &sent) != (&theirs, &sends) {
+                    parted.push(format!(
+                        "{open} hidden by {hide}, {chain}: {ours:?} {sent:?}, for {theirs:?} {sends:?}"
+                    ));
+                }
+                if d.app.page.is_none() {
+                    fresh = Some(d);
+                }
+            }
+        }
+    }
+    assert_eq!(rows, 96);
+    assert!(
+        parted.is_empty(),
+        "{} of {rows} rows part: {parted:#?}",
+        parted.len()
+    );
+}
