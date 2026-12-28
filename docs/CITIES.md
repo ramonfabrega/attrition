@@ -2023,7 +2023,7 @@ that type** (RECGAME §281); `n = init_build(A, t, x, y, restore = 1)`; `build_m
 `update_hits(0)`; `update_los`. The `damage` copy is why `capture_city` resets
 the city to `hits − 10` afterwards; other captured buildings keep their damage.
 
-**Built by item 4463** (run1724's 3887, the Inca capital `4/2000`
+**Built by item 4463** (run1724, 3887, the Inca capital `4/2000`
 taken by the person; `docs/RECGAME.md` §7). Before it, the crate's copy
 carried none of `max_age`, the farm's slot, `flags & 0x10`/`0x80` or
 `visible`. Now `max_age` is a floor on the copy (`Building::max_age_floor`,
