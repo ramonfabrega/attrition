@@ -2721,6 +2721,107 @@ mod tests {
         assert!(!built.sim.economy.ledgers[1].dirty);
     }
 
+    /// **A typed level cheat is obeyed** (item 5707, `docs/RECGAME.md`
+    /// §282): the original's own cells, `CommandPackage::process_chat
+    /// @009454f0` whole on the line (`pass-1241/runner-9/road.py`,
+    /// `fix_flags.py`). A level lost writes the loser's stored ally byte
+    /// again: its own bit, then each seated ally under Mathematics alone,
+    /// a fallen one's too, at any `REVEAL_MAP`; a level nobody stands above
+    /// writes nothing.
+    #[test]
+    fn a_typed_level_cheat_is_obeyed() {
+        use Command as C;
+        use sim::tech::{Kind, Line, TypeDef, UnitTraits};
+        // Slot 0 allied with 1 and 2; `math` says whether it holds the
+        // second Science level, the one `ALLY_LOS` asks for.
+        let game = |reveal: i32, math: bool, stored: u32| {
+            let mut sim = sim::Sim::new(sim::Tuning::RON, sim::World::new(8, 8), 3);
+            let mut tree = sim::tech::TechTree::new();
+            for line in [Line::Civic, Line::Science] {
+                for level in 0..3 {
+                    tree.add(TypeDef::new("level", Kind::Epoch { line, level }));
+                }
+            }
+            tree.add(TypeDef::unit("Scout", UnitTraits::default()));
+            let [civic, science] = [Line::Civic, Line::Science].map(|l| tree.epochs[l.index()]);
+            tree.roles.ally_los_preq = science[1];
+            sim.setup().set_tech_tree(tree);
+            let held = if math { 2 } else { 1 };
+            let have = civic[..3].iter().chain(&science[..held]).flatten();
+            for &t in have {
+                sim.tech[0].tech[t] = true;
+            }
+            sim.tech[0].epoch = [0, 3, 0, held as i32];
+            sim.tech[0].epochs = 3 + held as i32;
+            for (a, b) in [(0, 1), (1, 0), (0, 2), (2, 0)] {
+                sim.leaders.allied[a][b] = true;
+            }
+            sim.ai.lobby.reveal_map = reveal;
+            for w in 0..3 {
+                sim.setup().init_leader_ai(w, 0);
+                sim.ai.ai[w as usize].census.ally_mask = 1 << w;
+            }
+            sim.ai.ai[0].census.ally_mask = stored;
+            bare_built(sim)
+        };
+        let line = |text: &str, bits: i32, b: &mut Built| {
+            let mut stream = Stream::pump_empty();
+            let text = text.to_string();
+            let (taunt, taunt_num) = (0, 0);
+            let cmd = C::Chat {
+                bits,
+                taunt,
+                taunt_num,
+                text,
+            };
+            stream.push(&(1, 0, vec![cmd]));
+            stream.apply(1, b).skipped
+        };
+        let state = |b: &Built| (b.sim.tech[0].epoch, b.sim.ai.ai[0].census.ally_mask);
+        for reveal in [0, 1, 3] {
+            // The two allies' bits go with Mathematics; the lobby is not asked.
+            for text in [
+                "CHEAT science 1 0",
+                "CHEAT science 1",
+                "cheat Science 1 who=0",
+            ] {
+                let mut b = game(reveal, true, 0b111);
+                let skipped = line(text, 1, &mut b);
+                assert!(skipped.is_empty(), "{text}: {skipped:?}");
+                assert_eq!(state(&b), ([0, 3, 0, 1], 0b001), "{text} at {reveal}");
+            }
+            // Mathematics kept: a fallen ally's bit comes back.
+            let mut b = game(reveal, true, 0b011);
+            assert!(line("CHEAT civic 1 0", 1, &mut b).is_empty());
+            assert_eq!(state(&b), ([0, 1, 0, 2], 0b111), "civic at {reveal}");
+            // Mathematics never held.
+            let mut b = game(reveal, false, 0b111);
+            assert!(line("CHEAT science 0 0", 1, &mut b).is_empty());
+            assert_eq!(state(&b), ([0, 3, 0, 0], 0b001), "never held, {reveal}");
+            // The level already held: nothing is lost, and nothing written.
+            let mut b = game(reveal, true, 0b011);
+            assert!(line("CHEAT science 2 0", 1, &mut b).is_empty());
+            assert_eq!(state(&b), ([0, 3, 0, 2], 0b011), "nothing lost, {reveal}");
+        }
+        // What is no level's cheat acts on nothing and says which it is.
+        for (text, bits, why) in [
+            ("good luck", 1, "a line that asks nothing"),
+            ("science 1 0", 1, "a line that asks nothing"),
+            ("CHEAT science 1 0", -1, "a line that asks nothing"),
+            ("CHEAT science", 1, "`science`: no level named"),
+            (
+                "CHEAT resource 500",
+                1,
+                "`resource`: a typed cheat not modelled",
+            ),
+        ] {
+            let mut b = game(1, true, 0b011);
+            let told = format!("{:?}", line(text, bits, &mut b));
+            assert!(told.contains(why), "{text}: {told}");
+            assert_eq!(state(&b), ([0, 3, 0, 2], 0b011), "{text}");
+        }
+    }
+
     /// **The census, against the disk** (item 4249): every recording the
     /// corpus reads decodes whole, and its input commands by kind are
     /// [`KINDS_ON_DISK`]. Install-gated, and loud when the corpus is absent.
