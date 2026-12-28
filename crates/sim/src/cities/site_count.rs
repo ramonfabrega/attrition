@@ -82,7 +82,7 @@ impl Sim {
     /// An Oil Platform is counted with the leader's Oil Wells and an Oil Well
     /// with its Platforms (`0066598f`..`006659be`: the other type's pair,
     /// `+0x556c`/`+0x5d6c` and `+0x556e`/`+0x5d6e`).
-    pub(super) fn ramp_count(&self, who: Player, ty: usize) -> i32 {
+    pub(crate) fn ramp_count(&self, who: Player, ty: usize) -> i32 {
         let types = &self.tables.build_types;
         let twin = match types[ty].ident {
             Ident::OilWell => Some(Ident::OilPlatform),

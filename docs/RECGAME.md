@@ -21908,12 +21908,44 @@ A stub the pass lands so two rows' sections never touch adjacent lines
 words and edits nothing here; the item's worker renames the heading and
 writes the section in the stub's place.
 
-## 283. Reserved for the next item on the parity track
+## 283. A city's close takes its unfinished member out of `num_queued`: rows 2064 and 2065 (item 5708)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**Row 2065 goes 14,520 → whole** on the twelve lines; **row 2064 goes 12,427 → 18,729**, `leaders` alone.
+
+**The rule** (run: `pass-1241/runner-6`, C1 to C4 and F1; item 5691's K1 to K5). `City::close@00737550` calls `Wall::decrement_stats` on each member that is not
+`NO_CITY`. An unfinished one leaves the leader's `num_queued` of its type and stands; a new home does not count it again. The word is guarded at 0. So the
+orphan's own close takes another site's count, 1 → 0, and that site's finish finds nothing to take.
+
+**The writers of the word for a building's type**, each read: `Wall::set_type` (the old type down, the new one up), `Wall::activate@0063e4b0:67`,
+`Wall::close@0063f6e0` and `City::close`. A capture takes nothing: `Cities::capture_city@00733380` disbands the unfinished members ahead of its close. **The
+city's own building takes nothing** (run, V1 to V5, `item-5708/village.py`): its flags are clear by then, but a city's type is `NO_CITY`.
+
+**Built** (`crates/sim/src/cities/site_count.rs`). What is kept is the difference, `CitiesState::sites_taken`: the word is the live sites less it. Only a city's
+close raises it, and a site that leaves clamps it to the live sites left, which is the guard. A mark on the site cannot say it, since the orphan's close lowers
+the word for a site that still stands; a counter kept beside the buildings says the same with every road that lays a site to keep in step.
+
+**The price reads the two words** (`TypeData::get_cost@00664090`: `num_buildings + num_queued`). Ours counted live buildings, so the orphan's Farm made the next
+one dearer.
+
+**The value diff**
+
+| row, state | leader 0's field | the original | ours before | ours now |
+|---|---|---|---|---|
+| 2064, 12,427 (run3017); 2065, 14,520 (run3018) | `num_queued` of the Farm | 0 | 1 | 0 |
+| 2064, 18,720 to 18,728, by the sums | the line, under the old price count alone | | Adler's low half 4 over | agrees |
+
+**Row 2064's next, 18,729: a finished Farm the close leaves without a city.** Its third gate closes a city with a finished Farm in it. On the reassembly behind the
+close leader 0's food income goes 864 → 704 in ours and **864 → 544 in the original**; timber (1,120) and metal (376) agree. Ours reads 544 on 18,737, one
+reassembly later, and `leftover` keeps the difference. **The original's value is solved, not printed**: no ranges take reaches 18,729. Of 7,206 single incomes
+tried (six goods, each within 600 of ours) one gives both halves of the original's sum, and it gives 18,730's too.
+
+**What backs it.** Diff-backed: the city's close and the price, by row 2065's twelve sums on every state and row 2064's to 18,728. Run: F1. **Read, not run**: the
+orphan's finish (`Wall::activate`), and an unfinished building made another type.
+
+**Not established**
+
+- Why ours keeps the Farm's 160 for one reassembly more, and whether the Farm or its farmer is what the original leaves out.
+- No row holds an orphan's close beside a second site of its type (F1's case); a unit test does.
 
 ## 284. Reserved for the next item on the parity track
 

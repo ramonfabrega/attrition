@@ -2179,8 +2179,8 @@ armies released; `city_flags &= ~1`; **`Leader::lost_a_city(O, was_capital,
 race == who, captor)`**; every member: `city = −1`, a library's queue moved to
 the next library or cleared, `decrement_stats` unless `e` or its type is `NO_CITY`
 (the test at `737966`, run on a Barracks' and a Farm's site: `docs/RECGAME.md`
-§279.1; ours' `num_queued` counts live sites, so a Farm's that stands past the
-close stays counted there: item 5691, not built), `city_down = −1`,
+§279.1; the site stands and is not counted again: built, item 5708,
+`docs/RECGAME.md` §283), `city_down = −1`,
 and a surviving non-city member **re-finds its city**; `calc_pop_cap`;
 caravans re-path. `Cities::close_city` trims `city_mark`.
 

@@ -18271,15 +18271,12 @@ fn a_site_in_a_city() -> (Sim, Types, usize, usize, usize, usize) {
     (sim, t, first, second, farm, barracks)
 }
 
-/// `num_queued` of a building record, in the leaders line and at the reader
-/// every rule of the computer's asks, which must be one word.
+/// `num_queued` of a building record in the leaders line, which the computer's
+/// rules and the score must read as one word.
 fn sites_counted(sim: &Sim, rec: usize) -> i64 {
     let n = num_queued_leaf(sim, 0, 0x19e + rec);
-    assert_eq!(
-        i64::from(sim.num_sites_of(0, rec)),
-        n,
-        "one word, two readers"
-    );
+    let others = [sim.num_sites_of(0, rec), sim.building_counts(0).1[rec]];
+    assert_eq!(others.map(i64::from), [n; 2], "one word, three readers");
     n
 }
 
@@ -18299,6 +18296,7 @@ fn a_city_s_close_takes_its_site_out_of_num_queued() {
     assert!(sim.buildings[barracks].alive);
     assert_eq!(sites_counted(&sim, t.farm), 0, "taken, and the site stands");
     assert_eq!(sites_counted(&sim, t.barracks), 1, "NO_CITY: not taken");
+    assert_eq!(sim.ramp_count(0, t.farm), 0, "the price reads the word");
     // The site's own close finds the word at 0 and leaves it there, and the
     // next site is counted from there.
     sim.close_building(farm, false);
@@ -18332,6 +18330,25 @@ fn an_orphan_s_close_takes_another_site_s_count() {
         sim.init_build(0, t.farm, tile_pos(48, 40), false);
         assert_eq!(sites_counted(&sim, t.farm), 1);
     }
+}
+
+/// The two other roads of the word (item 5708). **A second city closed over the
+/// orphan takes nothing more**: the word is at 0. **An orphan made another type**
+/// (`Wall::set_type@00640da0`, read) is a site again, of the new type.
+#[test]
+fn an_orphan_is_taken_once_and_a_new_type_counts_it() {
+    let (mut sim, t, first, second, orphan, _) = a_site_in_a_city();
+    sim.close_building(first, false);
+    let c = sim.buildings[second].city.expect("the second city");
+    sim.add_to_city(orphan, c);
+    sim.close_building(second, false);
+    assert_eq!(sites_counted(&sim, t.farm), 0);
+    let next = sim.init_build(0, t.farm, tile_pos(48, 40), false);
+    assert_eq!(sites_counted(&sim, t.farm), 1, "taken once");
+    sim.mil_trainer_set_type(orphan, t.granary);
+    assert_eq!(sites_counted(&sim, t.granary), 1);
+    assert_eq!(sites_counted(&sim, t.farm), 0, "the old type's, guarded");
+    assert!(sim.buildings[next].alive);
 }
 
 /// **A city with a Disband in its queue takes no new site** (item 5689,
