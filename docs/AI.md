@@ -1459,9 +1459,10 @@ is included by both:
    the one producer `find_build` returns, and `BuildData::can_make`
    refuses one standing in an unassimilated city, so the call returns 0
    and the step blocks; `find_counters[0x1e]` moves on success alone.
-   *Not established*: `can_make`'s `is_neutralized` arm beside it is not
+   ~~*Not established*: `can_make`'s `is_neutralized` arm beside it is not
    read by the host's research check (no run on disk neutralizes a
-   producer).
+   producer).~~ That arm never acts: `is_neutralized` is `return 0`
+   (run, `docs/RECGAME.md` §283).
 2. **The statics.** `prev_step`, `needed_citizens`, `timer_started`,
    `fishermen_total` × 8, indexed by hand through `switch (who − 1)`
    ("ghetto array") because a `static` is one slot for every leader

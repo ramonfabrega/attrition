@@ -622,7 +622,9 @@ half is built as `Group::add` builds it: its first entry fixes the kind
 and the owner, so a half led by a building drops its units, and a
 building half takes the push alone (`action_move_near`'s body is the units
 arm). What is not established: no capture holds a selection that enters
-pass 2, and no emulator run checked it; the pushed record's own `who` is
+pass 2~~, and no emulator run checked it~~ (one was run by the pass of 2026-12-28, a barge
+and a warship sent onto land, the barge's half pushed first: `docs/RECGAME.md`
+§282.2); the pushed record's own `who` is
 the parent's here, the first member's in the original, which differs only
 for a host of another player.
 

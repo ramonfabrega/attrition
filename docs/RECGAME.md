@@ -21937,7 +21937,11 @@ owner's `current_upgrade` of the old one (`Sim::newest_of_line`). Run in the ori
 
 **A Merchant killed as it packs leaves its square blocked for good** (`Unit::close@0060ee50`): the four tiles are given back only where it is neither packed nor
 packing, asked at `:170` to `:173`, ahead of `close_orders` at `:601`. Ours held the predicate and asked it after the orders were closed, so the Merchant read as
-standing (`docs/MERCHANT.md` §3.2). The arm stands in `Sim::close_economy_arms`, where `close` has it. **Read, not run.**
+standing (`docs/MERCHANT.md` §3.2). The arm stands in `Sim::close_economy_arms`, where `close` has it.
+**Run** (the pass of 2026-12-28, `pass-1242/runner-2/merch.py`, `Unit::close` whole, 20 cells): the square stays for the Dutch `0x3e`, the Merchant `0x3d` and
+the Fur Trapper (type poked), killed or disbanded; it is given back at rest, under an unpack, and where a move heads the list with the pack second, for the
+head order alone is asked. A Caravan and a gun give back nothing. No Merchant deploys on a square so left (`good_merchant_spot` 0). That nothing else ever
+clears it is a reading of `World::set_blocked_at`'s callers.
 
 **The value diffs**, off the ranges takes run3016, run3021, run3022 and run3023:
 
@@ -21966,7 +21970,8 @@ end of row 2066's game, 412 states.
 - A Dock handed over: run in the original alone, no scored row holds one.
 - A garrisoned trainer across the swap: nobody ran one, and nothing is built for it.
 - The purse after the queue's refund, which the run did not read.
-- A Merchant killed as it packs, run in the original. The diff holds one death, of the Dutch type; the Merchant and the Fur Trapper are the same test (`0x3d`, `400`).
+- ~~A Merchant killed as it packs, run in the original. The diff holds one death, of the Dutch type; the Merchant and the Fur Trapper are the same test (`0x3d`, `400`).~~
+  Run, all three types, above; the diff still holds the Dutch one alone.
 
 ## 282. A typed level cheat is obeyed, and a split's second half: rows 2068 and 2069 (item 5707)
 
@@ -22017,6 +22022,10 @@ the push and copied 1.
 
 Nothing else parted there. **Built** in `Sim::push_move_part`; the control is a parent with a member neither half holds, which keeps its flag.
 
+**Run past the row's one split** (the pass of 2026-12-28, `pass-1242/runner-2/split.py`, 20 cells of `action_move_near`, `action_air_patrol` and
+`action_flight`, the parent's flag poked): the second half takes 0 where the two are the whole of a pooled parent, under any queue place, and the parent's flag
+where a rider stays inside or, under a patrol or a strike, the plane stays behind. The walkers' half is always the first pushed.
+
 ### 282.3 What backs it, and what is not established
 
 **Diff-backed**: the twelve sums of both rows on every state, and every line of run3019 and run3020 on 12,203 to 12,212 and of run3024 on 18,157 to 18,410.
@@ -22024,7 +22033,7 @@ Nothing else parted there. **Built** in `Sim::push_move_part`; the control is a 
 
 - **The Spanish `0x1000`** falls at a loss without Electronics and stands until the next city; ours answers it live from the nation. No row has a Spanish leader that
   loses a technology: the ledger's A-25 row stays open.
-- `max_age` at an age lost, and the kept flag of §282.2's control, are read, not run.
+- `max_age` at an age lost~~, and the kept flag of §282.2's control, are~~ is read, not run; the kept flag is run (§282.2).
 - A who by a player's name or colour is not read, and a networked game takes no cheat (`semaphore[0] & 4`): neither is asked in ours.
 - `cheat tech <who> <type> off` and the other 39 words change nothing here and are skipped by name.
 
@@ -22054,7 +22063,7 @@ one dearer.
 | 2064, 12,427 (run3017); 2065, 14,520 (run3018) | `num_queued` of the Farm | 0 | 1 | 0 |
 | 2064, 18,720 to 18,728, by the sums | the line, under the old price count alone | | Adler's low half 4 over | agrees |
 
-**The second rule, on row 2064's 18,729: a finished Farm in no city pays nothing.** The third gate's close leaves one so. `Leader::calc_gather@006ceee0` pays the
+**The second rule, on row 2064's 18,729: a finished Farm in no city pays nothing**, and of the gather buildings the University alone beside it. The third gate's close leaves one so. `Leader::calc_gather@006ceee0` pays the
 cities, the oil wells, and of the buildings with no city the Woodcutter's Camp (`0x1a2`) and the Mine (`0x1a3`) alone, by exact type (`docs/ECONOMY.md`, step 5).
 `Sim::gather_sites_outside_cities` said so in its comment and paid every gather building in no city. Both sides reassemble on 18,728.
 
@@ -22065,13 +22074,29 @@ cities, the oil wells, and of the buildings with no city the Woodcutter's Camp (
 The original's 544 was solved from the two sums of 18,729 before the take was made (`item-5708/solve.py`: one of 7,206 single incomes gives both halves), and
 run3025 prints it.
 
-**What backs it.** Diff-backed: the city's close, the price and the Farm, by the twelve sums of both rows on every state. Run: F1. **Read, not run**: the
-orphan's finish (`Wall::activate`), an unfinished building made another type, and that a University in no city pays nothing as a Farm does.
+**Which kinds pay in no city** (run, the pass of 2026-12-28, `pass-1242/runner-2/gcells.py`, `gcells2.py`, `plat.py`: `calc_gather` whole, the city closed, razed or
+never set):
+
+| kind | in its city | in no city |
+|---|---|---|
+| Farm; University | food 30; knowledge 175 | **not asked, 0** |
+| Camp; Mine | timber 150; metal 180 | 50; 60, without the city's bonuses |
+| Oil Well; Oil Platform | oil 35; never in one | 35; 35 |
+
+Ours pays the same (read). One cell parts and is out of reach: an unfinished Mine with gatherers arrived pays 60 there and nothing in ours.
+
+**What backs it.** Diff-backed: the city's close, the price and the Farm, by the twelve sums of both rows on every state. Run: F1; ~~**read, not run**: the
+orphan's finish (`Wall::activate`), an unfinished building made another type, and that a University in no city pays nothing as a Farm does~~ **the orphan's
+finish**, `Wall::activate` whole (`pass-1242/runner-2/act.py`, 15 cells: it takes one from `num_queued` and never below 0, counted or not, and an orphaned
+Farm's or University's raises no `num_buildings`, where a Camp's does), **and the University in no city**, above. **Read, not run**: an unfinished building made another type.
 
 **Not established**
 
 - No row holds an orphan's close beside a second site of its type (F1's case); a unit test does.
-- The walk skips a building whose vslot `+0x180` answers 1 (`docs/ECONOMY.md`: neutralized); ours does not ask it there.
+- ~~The walk skips a building whose vslot `+0x180` answers 1 (`docs/ECONOMY.md`: neutralized); ours does not ask it there.~~ The slot is
+  `WallData::is_neutralized@0063ed30`, `return 0` in all six vtables that have it, and answers 0 on 1,242 of 1,242 buildings of five packets (run, the pass of
+  2026-12-28, `pass-1242/runner-2/neut.py`): there is nothing to ask, and parked 5708a is closed by it.
+- An Oil Platform unfinished, and a leader's last city closed (the rig faults behind the lost capital's sound).
 
 ## 284. Reserved for the next item on the parity track
 
