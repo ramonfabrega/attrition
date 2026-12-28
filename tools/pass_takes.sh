@@ -1,7 +1,7 @@
 #!/bin/zsh
 # pass_takes.sh — the takes a pass owes its open rows, one game at a time.
 #
-#   zsh tools/pass_takes.sh <pass dir> [--away SECONDS] [--wait SECONDS] [--defs-differ]
+#   zsh tools/pass_takes.sh <pass dir> [--away SECONDS] [--wait SECONDS] [--defs-differ "<why>"]
 #
 # `docs/LOOP.md`, act 9: a row that holds sums alone is taken by the pass,
 # with every line's ranges from four states before its first parting
@@ -38,21 +38,25 @@
 # log and launches nothing (`tools/test_pass_takes.py`).
 #
 # Exit 0: every take's waiter exited 0. 1: a take failed, named in the log.
-# 3: a person is at the machine; the takes not launched are named. 2: usage.
+# 3: a person is at the machine; the takes not launched are named. 2: usage,
+# or a row refused before any launch.
 set -u
 cd "$(dirname "$0")/.."
 export PATH=$HOME/.cargo/bin:$HOME/.bun/bin:/opt/homebrew/bin:$PATH
 
-dir="${1:?usage: pass_takes.sh <pass dir> [--away SECONDS] [--wait SECONDS] [--defs-differ]}"
+dir="${1:?usage: pass_takes.sh <pass dir> [--away SECONDS] [--wait SECONDS] [--defs-differ \"<why>\"]}"
 shift
 away=900
 wait_for=0
 differ=()
+why=""
 while (( $# )); do
   case "$1" in
     --away) away="${2:?seconds}"; shift 2 ;;
     --wait) wait_for="${2:?seconds}"; shift 2 ;;
-    --defs-differ) differ=(--defs-differ); shift ;;
+    --defs-differ) why="${2:-}"
+      [[ -n "${why//[[:space:]]/}" && "$why" != --* ]] || { print -u2 'pass_takes: --defs-differ "<why>": say why in a sentence'; exit 2; }
+      differ=(--defs-differ); shift 2 ;;
     *) print -u2 "pass_takes: $1?"; exit 2 ;;
   esac
 done
@@ -75,10 +79,7 @@ fi
 # **`<pass dir>/tracer-defs`**, one define a line, is carried by every take
 # (the pass of 2026-12-16): a fighting battery's takes carry
 # `RON_IGNORE_BROKEN_REPLAY` (DECISIONS 188 §4), and the twenty-ninth's rows
-# would have stopped on the report's box without it. A take that
-# lacks a define its game file's newest filed one carried (run2971, the pass
-# of 2026-12-25) prints `DEFS DIFFER: …`, copied into `takes.log`, and goes
-# on; `--defs-differ` is handed on to every take and changes nothing. The pace is the
+# would have stopped on the report's box without it. The pace is the
 # runner's own: a recording's state take plays fast (DECISIONS 189 §1).
 more=()
 if [[ -f "$dir/tracer-defs" ]]; then
@@ -101,6 +102,41 @@ while IFS=$'\t' read -r run rcx end word; do
     exit 2
   fi
 done < "$takes"
+
+# **And no take lacks a define its game file's newest filed take carried**,
+# asked here of every row, before the first launch (the pass of 2026-12-27):
+# run2993 was taken with no `tracer-defs` where run2987 carried
+# `RON_IGNORE_BROKEN_REPLAY`, and the runner's `DEFS DIFFER` line was read
+# after the game; 23 of the 316 ranges takes on disk lacked it so. The rule is
+# the runner's own `defs_differ_line`, which leaves out what a take sets for
+# itself (`RNG_FROM`, `RNG_MASK`, the pace, a packet, a probe); the runner only
+# prints it, for a launch by hand may mean it. `--defs-differ "<why>"` takes
+# the row and writes the reason in the log.
+lacking=$(python3 - "$golden" "$takes" $more <<'PY'
+import sys
+from pathlib import Path
+sys.path[:0] = ['tools/explore', 'tools']
+from unattended_capture import defs_differ_line
+golden, takes, defs = Path(sys.argv[1]), Path(sys.argv[2]), [d for d in sys.argv[3:] if d != '--tracer-def']
+for row in takes.read_text().splitlines():
+    if row.strip() and not row.startswith('#'):
+        run, rcx = row.split('\t')[:2]
+        game = golden / 'recordings' / rcx
+        line = game.is_file() and defs_differ_line(game, defs, golden)  # no file: the capture's to refuse
+        if line:
+            print(f'{run}: {line}')
+PY
+) || { print -u2 "pass_takes: the rows' earlier takes could not be asked their defines"; exit 2; }
+if [[ -n "$lacking" ]]; then
+  print -r -- "$lacking" >> "$log"
+  if [[ -z "$why" ]]; then
+    said="nothing launched: put the define in $dir/tracer-defs, one a line, or say --defs-differ \"<why>\""
+    print -r -- "$said" >> "$log"
+    print -u2 -r -- "$lacking"$'\n'"pass_takes: $said"
+    exit 2
+  fi
+  print -r -- "--defs-differ: $why" >> "$log"
+fi
 
 verdict=0
 while IFS=$'\t' read -r run rcx end word; do
