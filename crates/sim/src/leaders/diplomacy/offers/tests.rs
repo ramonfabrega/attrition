@@ -644,3 +644,82 @@ fn a_holder_of_world_government_is_turned_on() {
     assert_eq!(pass(true, 0, 1, 1), (false, 1, 0), "no victory by it");
     assert_eq!(pass(true, 0, 0, 2), (false, 2, 0), "an ally's");
 }
+
+/// Six seats at team style 0, who=0 a person at war with who=1, a computer:
+/// 22,500 on seed 12,340 at difficulty 3, who=0 on top, two above who=1, no
+/// clock, and a `VICTORY` that asks for none.
+fn led() -> Sim {
+    let mut sim = Sim::new(Tuning::RON, World::new(2, 2), 6);
+    for l in 0..6 {
+        sim.cities.nation[l].human = l == 0;
+        sim.leaders.score[l].score = [100, 10, 50, 10, 5, 0][l];
+    }
+    sim.ai.lobby.team_style = 0;
+    sim.ai.lobby.difficulty = 3;
+    sim.ai.lobby.rush_rules = 0;
+    sim.ai.lobby.victory = 1;
+    sim.ai.lobby.seed = Some(12_340);
+    sim.set_diplo(0, 1, 0);
+    sim.frame = 22_500;
+    sim
+}
+
+/// **A computer turns on a person who leads the score** (item 5690,
+/// `docs/RECGAME.md` §278; `Leader::diplomacy@006bc950`): each term of the gate off in turn, as the
+/// original answered it on row 2056's 23,040. At war the bit is the whole of
+/// it; at peace it declares, where the rush rules allow.
+#[test]
+fn a_person_who_leads_is_turned_on() {
+    let pass = |change: &dyn Fn(&mut Sim)| {
+        let mut sim = led();
+        change(&mut sim);
+        let (seed, was) = (sim.rng.seed, sim.leaders.tribute[1].dip[0]);
+        let ended = sim.style_zero_arms(1, 0).is_none();
+        assert_eq!(sim.rng.seed, seed, "no draw");
+        assert_eq!(sim.leaders.tribute[1].dip[0], was, "nothing asked");
+        assert_eq!(sim.ai.ai[0].got_diplo_message, 0, "no stamp");
+        assert_eq!(sim.leaders.agendas[1][0] & 0x20 != 0, ended, "the bit");
+        (ended, sim.diplos(1, 0))
+    };
+    let (turned, not) = ((true, 0), (false, 0));
+    assert_eq!(pass(&|_| ()), turned);
+    assert_eq!(pass(&|s| s.ai.lobby.victory = 0), turned, "any VICTORY");
+    // The difficulty.
+    assert_eq!(pass(&|s| s.ai.lobby.difficulty = 2), not);
+    assert_eq!(pass(&|s| s.ai.lobby.difficulty = 4), turned);
+    // A person, and the top score: a tie goes to the higher slot.
+    assert_eq!(pass(&|s| s.cities.nation[0].human = false), not);
+    assert_eq!(pass(&|s| s.leaders.score[5].score = 100), not, "a tie");
+    assert_eq!(pass(&|s| s.leaders.score[5].score = 99), not, "three above");
+    // Under three above: an equal is not above, an ally of mine is, the
+    // defeated are not.
+    assert_eq!(pass(&|s| s.leaders.score[3].score = 11), not, "three above");
+    let ally = |s: &mut Sim| {
+        s.leaders.score[3].score = 11;
+        s.set_diplo(1, 3, 2);
+    };
+    assert_eq!(pass(&ally), not, "an ally counts");
+    let fallen = |s: &mut Sim| {
+        s.leaders.score[3].score = 11;
+        s.leaders.defeated[3] = true;
+    };
+    assert_eq!(pass(&fallen), turned, "the defeated do not");
+    // The frame, by the seed's last digit.
+    assert_eq!(pass(&|s| s.frame = 22_499), not);
+    let five = |frame: i64| {
+        move |s: &mut Sim| {
+            s.ai.lobby.seed = Some(12_345);
+            s.frame = frame;
+        }
+    };
+    assert_eq!(pass(&five(26_999)), not);
+    assert_eq!(pass(&five(27_000)), turned);
+    // Never a mutual ally; at peace the war is declared, or forbidden.
+    assert_eq!(pass(&|s| s.set_diplo(0, 1, 2)), (false, 2));
+    assert_eq!(pass(&|s| s.set_diplo(0, 1, 1)), (true, 0), "declared");
+    let rushed = |s: &mut Sim| {
+        s.set_diplo(0, 1, 1);
+        s.ai.lobby.rush_rules = 7;
+    };
+    assert_eq!(pass(&rushed), (true, 1), "the bit alone");
+}
