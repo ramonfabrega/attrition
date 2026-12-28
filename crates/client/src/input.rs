@@ -24365,7 +24365,7 @@ figure2 0 0/2001 seen 1130,146 - -";
         let terrain = r.terrain();
         let volumes = std::sync::Arc::new(unit_volumes().unwrap());
         let dressed = keyed_input(&r.scene(Some(1)), 1).unwrap();
-        let airbase = AIRBASE as usize - rondata::load::BASE_BUILDTYPES as usize;
+        let airbase = AIRBASE - rondata::load::BASE_BUILDTYPES as usize;
         let (mut rows, mut presses, mut pointers) = (0, 0, 0);
         let mut parted = Vec::new();
         for row in PLANE_PRESS.lines() {
