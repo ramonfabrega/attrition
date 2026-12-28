@@ -732,6 +732,11 @@ impl Sim {
             self.trade_give_up(u);
             return;
         };
+        // **With no road the arm entered names the city**, whether or not
+        // the call arrives (item 5692, `docs/CARAVAN.md` §7.1): `:444`–`:484`
+        // is the loaded one's and leaves the far end to the tail,
+        // `:592`–`:641` the empty one's and leaves the home.
+        let next = if ord.loaded { dest } else { home };
         let span = self.city_span(target);
         let here = self.units[u].pos;
         let c = self.cities.cities[target].pos;
@@ -760,7 +765,7 @@ impl Sim {
                 }
             }
         }
-        self.trade_walk(u, v, if ord.loaded { dest } else { home }, span);
+        self.trade_walk(u, v, next, span);
     }
 
     /// The city a `swapped` first call measures its arrival from
@@ -863,19 +868,20 @@ impl Sim {
         self.economy.caravans[who].slots[v].road.reverse();
     }
 
-    /// The no-road arm of §7.1: a spot beside the target city, and a move
-    /// to it if one was found close enough.
-    ///
-    /// SEAM: `UnitType::find_nearby_spot@0067d0d0`'s ring — between `span`
-    /// and `span + 0xc0` of the city, swept from `find_angle(1, 0)`,
-    /// `FILTER_NOT_ME` — is not modelled; this crate walks to the city's
-    /// own point. No traced game reaches the arm: a route whose `build_road`
-    /// answered 0 has no caravan on it.
+    /// The no-road arm of §7.1 (`5ee2ed`..`5ee3d9`): a move to
+    /// `UnitType::find_nearby_spot@0061de70`'s spot round `city`, on rings
+    /// from `span` to `span + 0xc0`, swept from the caravan's own side of it.
+    /// A search that finds none hands back its centre, so the walk is to the
+    /// city's own point. The gate is the **spot's** distance from the city
+    /// and never the caravan's: one half way has its order too (item 5692).
     fn trade_walk_no_road(&mut self, u: usize, city: usize, span: i32) {
-        crate::seam!("no_road_city_point");
-        let to = self.cities.cities[city].pos;
+        let c = self.cities.cities[city].pos;
         let here = self.units[u].pos;
-        if crate::world::vector_dist((to.x - here.x).abs(), (to.y - here.y).abs()) > span + 0xc6 {
+        let angle = crate::movement::find_angle(here.x - c.x, here.y - c.y);
+        let to = self
+            .find_nearby_spot(u, c, span, span + 0xc0, 0, angle, None)
+            .unwrap_or(c);
+        if crate::world::vector_dist(to.x - c.x, to.y - c.y) > span + 0xc6 {
             return;
         }
         self.add_move_order(

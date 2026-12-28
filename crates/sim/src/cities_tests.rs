@@ -12966,6 +12966,127 @@ fn a_refused_road_is_not_asked_again() {
     assert!(sim.rng == before, "no search, and no draw");
 }
 
+/// **A caravan with no road goes to the other city** (item 5692,
+/// `docs/CARAVAN.md` §7.1), on the original's own numbers: the ten cells are
+/// `Unit::do_trade@005ed270` run whole on run2230's packet, van `1/0`, its
+/// home at (13920, 16224) and its far city at (10080, 23136), the road's
+/// length 0 but in K. The arm the call entered names the city; the walk is
+/// to `find_nearby_spot@0061de70`'s spot round it, and to its own point where
+/// the search finds none (M1); a van half way has its order too (N3, N4).
+/// The tiles shut round the two cities are the packet's own.
+///
+/// K is the control, the road standing: this test's three points between the
+/// ends of the packet's road, walked pathed to the end the original walks to.
+#[test]
+fn a_van_with_no_road_goes_to_the_other_city() {
+    let (home_at, far_at) = (Pos::new(13920, 16224), Pos::new(10080, 23136));
+    // The packet's `tile::BLOCKED` 5 tiles round each city, north up: a city
+    // shuts six by six of its seven, the last row and column its street.
+    let home_shut = [
+        "...........",
+        ".........##",
+        "..######.##",
+        "..######.##",
+        "..######...",
+        "..######.##",
+        "..######.##",
+        "..######.##",
+        "...........",
+        ".....######",
+        ".....######",
+    ];
+    let far_shut = [
+        "...........",
+        "#..........",
+        "#.######...",
+        "#.######...",
+        "..######...",
+        "#.######...",
+        "#.######...",
+        "#.######...",
+        "#..........",
+        ".....####..",
+        ".....####..",
+    ];
+    let mid = Pos::new(12000, 19680);
+    let beside = |p: Pos| Pos::new(p.x + 624, p.y);
+    // The cell, the van's place, `loaded` before and after, a wall round
+    // home, and the goal.
+    let cells = [
+        ("N1", beside(far_at), false, true, false, (13656, 16824)),
+        ("N2", beside(home_at), true, false, false, (10632, 22776)),
+        ("N3", mid, false, false, false, (13608, 16824)),
+        ("N4", mid, true, true, false, (10584, 22728)),
+        ("N5", beside(home_at), false, false, false, (14520, 16488)),
+        ("N6", beside(far_at), true, true, false, (10776, 23160)),
+        ("M1", mid, false, false, true, (13944, 16248)),
+        ("M2", beside(far_at), false, true, true, (13944, 16248)),
+    ];
+    let set = || {
+        let tiles = |p: Pos| (p.tile().x, p.tile().y);
+        let (mut sim, u, v, (home, far)) =
+            trade_order_given((1, 1), tiles(home_at), tiles(far_at), (77, 84), |_, _| ());
+        assert_eq!(sim.cities.cities[home].pos, home_at);
+        assert_eq!(sim.cities.cities[far].pos, far_at);
+        for (at, shut) in [(home_at, home_shut), (far_at, far_shut)] {
+            for (y, row) in (-5..).zip(shut) {
+                for (x, c) in (-5..).zip(row.chars()) {
+                    let t = Pos::new(at.tile().x + x, at.tile().y + y);
+                    let m = sim.world.tile_mask(t) & !tile::BLOCKED;
+                    let m = m | if c == '#' { tile::BLOCKED } else { 0 };
+                    sim.world.set_tile_mask(t, m);
+                }
+            }
+        }
+        let slot = &mut sim.economy.caravans[1].slots[v];
+        (slot.city_a, slot.city_b) = (Some(home), Some(far));
+        (slot.linked, slot.linked_at) = (true, 1);
+        (sim, u, v)
+    };
+    let step = |sim: &mut Sim, u: usize, at: Pos, loaded: bool| {
+        sim.units[u].pos = at;
+        sim.units[u].movement.body.pos = at;
+        let last = sim.units[u].orders.len() - 1;
+        let mut o = trade_order_of(sim, u);
+        (o.started, o.loaded) = (true, loaded);
+        sim.units[u].orders[last].body = Body::Trade(o);
+        sim.do_trade(u);
+        let front = sim.units[u].orders[0];
+        let Body::Move(m) = front.body else {
+            panic!("a move: {front:?}")
+        };
+        let pathed = front.has(orders::flag::PATHED);
+        ((m.dest.x, m.dest.y), pathed, trade_order_of(sim, u).loaded)
+    };
+    for (cell, at, loaded, after, wall, goal) in cells {
+        let (mut sim, u, _) = set();
+        if wall {
+            wall_round(&mut sim, home_at, 2..=7);
+        }
+        assert_eq!(
+            step(&mut sim, u, at, loaded),
+            (goal, false, after),
+            "{cell}"
+        );
+    }
+    let end = |x: i32, y: i32| orders::PathData {
+        to: Pos::new(x, y),
+        tolerance: 0x60,
+        flags: 0,
+    };
+    for (cell, at, loaded, goal) in [
+        ("K1", beside(far_at), false, (13368, 16824)),
+        ("K2", beside(home_at), true, (10680, 23160)),
+    ] {
+        let (mut sim, u, v) = set();
+        let slot = &mut sim.economy.caravans[1].slots[v];
+        slot.road = vec![end(10656, 23136), end(12000, 19680), end(13344, 16800)];
+        slot.road_size = 4;
+        let (to, pathed, after) = step(&mut sim, u, at, loaded);
+        assert_eq!((to, pathed, after), (goal, true, !loaded), "{cell}");
+    }
+}
+
 /// The trade order standing on `u`, under whatever walk.
 fn trade_order_of(sim: &Sim, u: usize) -> orders::TradeOrder {
     match sim.units[u].orders.back().map(|o| o.body) {
