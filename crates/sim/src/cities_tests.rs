@@ -15377,6 +15377,193 @@ fn the_garrison_chain_s_words_name_the_order_of_entry() {
     assert_eq!(words(&sim, last), (-1, idx(&sim, tail)));
 }
 
+/// **The two inside `who` bytes are stored, and only a chain's next entry
+/// or exit writes them** (item 5688, `docs/RECGAME.md` §276):
+/// `Object::insert_inside@00647e90` gives the chain's bottom the newcomer's
+/// `who` and the newcomer the bottom's; `Object::remove_from_inside@
+/// 006480f0` hands the leaver's own two on and leaves them on it. Row
+/// 2059's 3,218: slot 1's capital, six of slot 0's figures in it, trains
+/// `1/82`; theirs reads `0/27` `inside_down_who` 1 and `1/82`
+/// `inside_up_who` 0, where ours read each owner. The cells after the birth
+/// are the original's own run (`train`, then the six out; the six out with
+/// no train; a unit into its own capital and out).
+///
+/// Made to fail on the bytes derived off the live link, and with either
+/// store of the two functions taken out.
+#[test]
+fn a_birth_behind_an_ally_keeps_his_who() {
+    let stage = || {
+        let (mut sim, t, _, militia) = alarm_sim();
+        let (host, _) = city_at(&mut sim, &t, 1, 32, 32);
+        let (own, _) = city_at(&mut sim, &t, 0, 50, 50);
+        sim.leaders.allied[0][1] = true;
+        sim.leaders.allied[1][0] = true;
+        let us: Vec<usize> = (0..2)
+            .map(|k| sim.init_unit(0, militia, tile_pos(36 + 2 * k, 36)))
+            .collect();
+        for &u in &us {
+            sim.go_inside(u, host);
+        }
+        (sim, host, own, militia, us)
+    };
+    // `inside_down_who` (`+0x3e`) and `inside_up_who` (`+0xb4`).
+    let down = |sim: &Sim, u: usize| sim.unit_object_bytes(u, &sim.cargo_chains())[0x3e - 0x20];
+    let up = |sim: &Sim, u: usize| sim.unit_record_bytes(u)[0xb4 - 0x48];
+    let head = |sim: &Sim, b: usize| sim.object_bytes(b)[0x3e - 0x20];
+
+    let (mut sim, host, own, militia, us) = stage();
+    assert_eq!(head(&sim, host), 0, "the capital names its guest's seat");
+    assert_eq!((down(&sim, us[0]), up(&sim, us[0])), (0, 1), "the head");
+    assert_eq!((down(&sim, us[1]), up(&sim, us[1])), (0, 0), "the tail");
+    let born = sim.build_train(host, militia).unit;
+    assert!(sim.units[born].on_map);
+    assert_eq!(down(&sim, us[1]), 1, "the tail keeps the birth's who");
+    assert_eq!((down(&sim, born), up(&sim, born)), (1, 0), "the birth");
+    assert_eq!(head(&sim, host), 0, "the capital");
+
+    // The guests out: the capital takes the 1 the tail was left with.
+    assert!(sim.come_out(us[0]));
+    assert_eq!(up(&sim, us[1]), 1, "the new head takes the leaver's");
+    assert_eq!(head(&sim, host), 0);
+    assert!(sim.come_out(us[1]));
+    assert_eq!(head(&sim, host), 1);
+    assert_eq!(down(&sim, us[1]), 1, "kept by the leaver");
+    // Into its own capital: the entry writes the up, never the down, and
+    // the exit hands the stale 1 to that capital.
+    sim.go_inside(us[1], own);
+    assert_eq!((down(&sim, us[1]), up(&sim, us[1])), (1, 0));
+    assert_eq!(head(&sim, own), 0);
+    assert!(sim.come_out(us[1]));
+    assert_eq!(head(&sim, own), 1);
+
+    // A death inside is an exit: the head takes the 1 its dead tail held,
+    // and hands it on.
+    let (mut sim, host, _, militia, us) = stage();
+    sim.build_train(host, militia);
+    sim.die_quietly(us[1]);
+    assert_eq!((down(&sim, us[0]), head(&sim, host)), (1, 0));
+    sim.die_quietly(us[0]);
+    assert_eq!(head(&sim, host), 1);
+
+    // With no birth, the emptied capital keeps its guests' seat.
+    let (mut sim, host, _, _, us) = stage();
+    for &u in &us {
+        assert!(sim.come_out(u));
+        assert_eq!(up(&sim, u), 1);
+    }
+    assert_eq!(head(&sim, host), 0, "empty, and still the guests'");
+}
+
+/// **Leaving an alliance puts each side's units out of the other's hosts**
+/// (item 5688, `docs/RECGAME.md` §276): `Leader::set_diplo@006ec6a0` off
+/// level 2 calls `Leader::eject_my_shit_from_his_ass@006d0220` both ways.
+/// Each walks its leader's units by number, not by the chain, and gives
+/// `Unit::come_out(0)` to one whose host is the other's; one with no room
+/// outside dies (vslot `+0x158`, `Unit::die(0, −1, 0)`). Row 2058's 4,443:
+/// slot 0's ten leave slot 4's capital, and ours kept them. The cells are
+/// the original's own run (B1, B2, B4, B6, B8, B11).
+///
+/// Made to fail with the walk by the chain, with either call dropped, with
+/// the host's owner not asked, with the other side's relation asked, and
+/// with a refused unit left inside.
+#[test]
+fn a_broken_alliance_empties_the_hosts() {
+    struct Stage {
+        sim: Sim,
+        /// Seat 1's city, holding seat 0's `guests` and one of its own.
+        host: usize,
+        guests: Vec<usize>,
+        theirs: usize,
+        /// Seat 0's city, holding seat 1's `lodger` and one of its own.
+        home: usize,
+        lodger: usize,
+        mine: usize,
+    }
+    let stage = || {
+        let (mut sim, t, _, militia) = alarm_sim();
+        let (host, _) = city_at(&mut sim, &t, 1, 32, 32);
+        let (home, _) = city_at(&mut sim, &t, 0, 60, 60);
+        sim.set_diplo(0, 1, 2);
+        let mut born = |who: Player, k: i32| sim.init_unit(who, militia, tile_pos(40 + 2 * k, 44));
+        let guests: Vec<usize> = (0..3).map(|k| born(0, k)).collect();
+        let mine = born(0, 3);
+        let theirs = born(1, 4);
+        let lodger = born(1, 5);
+        // The chain's order is not the numbers'.
+        for u in [guests[2], theirs, guests[0], guests[1]] {
+            sim.go_inside(u, host);
+        }
+        for u in [mine, lodger] {
+            sim.go_inside(u, home);
+        }
+        Stage {
+            sim,
+            host,
+            guests,
+            theirs,
+            home,
+            lodger,
+            mine,
+        }
+    };
+    let out = |s: &Stage| {
+        for &u in s.guests.iter().chain([&s.lodger]) {
+            assert!(
+                s.sim.units[u].alive() && s.sim.units[u].on_map,
+                "{u} is out"
+            );
+            assert_eq!(s.sim.units[u].inside, None);
+        }
+        assert_eq!(s.sim.buildings[s.host].garrison, vec![s.theirs]);
+        assert_eq!(s.sim.buildings[s.home].garrison, vec![s.mine]);
+    };
+    // Peace, war, and the other side's word: the same walk.
+    let mut spots = Vec::new();
+    for (a, b, level) in [(0, 1, 1), (0, 1, 0), (1, 0, 1)] {
+        let mut s = stage();
+        s.sim.set_diplo(a, b, level);
+        out(&s);
+        spots.push(
+            s.guests
+                .iter()
+                .map(|&u| s.sim.units[u].pos)
+                .collect::<Vec<_>>(),
+        );
+    }
+    assert_eq!(spots[0], spots[1]);
+    // By number: the lowest takes the spot a lone leaver would.
+    let mut lone = stage();
+    assert!(lone.sim.come_out(lone.guests[0]));
+    assert_eq!(spots[0][0], lone.sim.units[lone.guests[0]].pos);
+
+    // No alliance to leave, and an alliance held by the other side alone.
+    for other in [false, true] {
+        let mut s = stage();
+        s.sim.leaders.allied[0][1] = false;
+        s.sim.leaders.allied[1][0] = other;
+        s.sim.set_diplo(0, 1, 0);
+        assert_eq!(s.sim.buildings[s.host].garrison.len(), 4, "nobody walks");
+        assert_eq!(s.sim.buildings[s.home].garrison.len(), 2);
+    }
+
+    // No room outside: each dies where it is, and the hosts' own stay.
+    let mut s = stage();
+    let ty = s.sim.units[s.theirs].ty.unwrap();
+    s.sim.tables.unit_types[ty].combat.block_radius = 48;
+    for tx in 20..=45 {
+        for ty in 20..=45 {
+            s.sim.world.set_blocked_at(crate::Pos::new(tx, ty), true);
+        }
+    }
+    s.sim.set_diplo(0, 1, 1);
+    for &u in &s.guests {
+        assert!(!s.sim.units[u].alive(), "{u} had no room");
+    }
+    assert!(s.sim.units[s.lodger].alive() && s.sim.units[s.lodger].on_map);
+    assert_eq!(s.sim.buildings[s.host].garrison, vec![s.theirs]);
+    assert!(s.sim.units[s.theirs].alive());
+}
+
 /// **A type with no block comes out past a unit standing on the ring**
 /// (item 3780, `docs/AI.md` §378.1): `come_out`'s `block_radius == 0` arm
 /// asks `FILTER_ALL` with the unit's own `(o, who)`, and

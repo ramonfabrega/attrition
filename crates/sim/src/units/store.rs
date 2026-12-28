@@ -28,7 +28,7 @@ impl Sim {
     /// counts as nothing.
     ///
     /// SEAM: the container's slot `0x20` is not modelled, nor
-    /// `insert_inside`'s `in_a_building` — every caller here puts the unit in
+    /// the entry's `in_a_building` — every caller here puts the unit in
     /// a building.
     pub(crate) fn track_garrison(&mut self, u: usize, delta: i32) {
         use crate::units::remove_inside_view::{RemoveInsideView, SimRemoveInside};

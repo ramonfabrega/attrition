@@ -110,6 +110,7 @@ impl Sim {
         // `Object::close@00647160`'s off-map arm: `remove_from_inside`
         // ahead of `remove_from_world` (item 4806).
         let in_building = self.units[unit].inside.is_some();
+        self.splice_inside(unit);
         self.close_garrison_seat(unit);
         // **And its `add_to_world`, for a building's occupant as for a
         // boat's rider** (item 4944, `docs/COLLISION.md` §3.2):

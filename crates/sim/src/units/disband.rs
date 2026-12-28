@@ -489,7 +489,7 @@ impl Sim {
         while let Some(r) = (0..self.units.len())
             .find(|&r| self.units[r].inside_unit == Some(u) && self.units[r].alive())
         {
-            self.units[r].inside_unit = None;
+            self.remove_from_inside(r);
             self.disband_unit(r);
         }
         self.mark(SITE_DISBAND_DIE);

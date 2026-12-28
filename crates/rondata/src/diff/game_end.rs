@@ -370,8 +370,10 @@
 /// 3218, over on 8826; row 2061 (run3000) on 10416, ours over on no state.
 /// Item 5687: (177, 179) -> (178, 179). Row 2061 is whole, and over on its tick,
 /// slot 0 the loser (`docs/RECGAME.md` §274).
+/// Item 5688: (178, 179) -> (179, 179). Row 2059 is whole, and over on its
+/// tick, slot 0 defeated by slot 4.
 #[cfg(test)]
-pub(crate) const GAME_END: (usize, usize) = (178, 179);
+pub(crate) const GAME_END: (usize, usize) = (179, 179);
 
 /// How ours ends each closed row, run for run: `(run, won, defeated,
 /// victory_type, defeat_type)`, the two slot masks and the types of the
@@ -578,7 +580,8 @@ pub(crate) const ENDS: &[(usize, u8, u8, i32, i32)] = &[
     // tick.
     (2972, 192, 63, 1, 5),
     (2974, 160, 95, 1, 5),
-    // 2026-12-27: the forty-third as found, both off the original's tick.
+    // 2026-12-27: the forty-third, each on the original's tick since items 5687
+    // and 5688.
     (2998, 0, 1, -1, 0),
     (3000, 0, 1, -1, 0),
 ];

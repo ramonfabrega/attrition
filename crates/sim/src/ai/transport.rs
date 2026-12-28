@@ -1303,19 +1303,6 @@ impl Sim {
         sum
     }
 
-    /// **The stamp `Object::insert_inside@00647e90` would give a figure
-    /// appended to `boat`'s chain now** ([`Unit::boarded`], item 4511): one
-    /// past the last figure aboard. The bottom is the figure that entered
-    /// last, whatever its index.
-    pub(crate) fn board_stamp(&self, boat: usize) -> u32 {
-        self.units
-            .iter()
-            .filter(|x| x.alive() && x.inside_unit == Some(boat))
-            .map(|x| x.boarded)
-            .max()
-            .map_or(1, |m| m + 1)
-    }
-
     /// **A unit host's `inside_down` chain, head first** (item 4511): the
     /// live figures whose [`Unit::inside_unit`] is `boat`, in the order
     /// they entered ([`Unit::boarded`]). `Object::remove_from_inside@
@@ -1391,12 +1378,9 @@ impl Sim {
             self.update_ceo_position(f, Some(here), None);
             self.coll_remove(f);
             self.chain_remove(f);
-            let boarded = self.board_stamp(boat);
+            self.insert_inside(f, crate::combat::Obj::Unit(boat));
             {
                 let unit = &mut self.units[f];
-                unit.inside_unit = Some(boat);
-                unit.boarded = boarded;
-                unit.on_map = false;
                 unit.movement.dest = None;
                 unit.combat.target = None;
                 unit.combat.mandatory = false;
@@ -1828,16 +1812,14 @@ impl Sim {
             .position(|&g| g == boat)
             .unwrap_or(self.buildings[b].garrison.len());
         self.buildings[b].garrison.retain(|&g| g != boat);
+        self.splice_boat_inside(boat, b);
         let mut k = at;
         for &r in &riders {
-            self.units[r].inside_unit = None;
-            self.units[r].inside = Some(b);
             if self.units[r].o_up.is_none() {
                 self.buildings[b].garrison.insert(k, r);
                 k += 1;
             }
         }
-        self.units[boat].inside = None;
         // **And the boat heads its own cell once more** (item 4530,
         // `docs/COLLISION.md` §3.2): `remove_from_inside` ends in
         // `Object::add_to_world(boat)` (`006480f0`, after the splice), on
@@ -1855,7 +1837,7 @@ impl Sim {
     /// `come_out`'s `set_new_location(·, ·, 1, 1)` on a passenger: out of
     /// the boat, onto `at`, into both collision indices.
     fn land_passenger(&mut self, r: usize, at: crate::Pos) {
-        self.units[r].inside_unit = None;
+        self.remove_from_inside(r);
         self.units[r].pos = at;
         // `set_new_location`'s `find_tcoord_z` at the new tile (`LAB_005f9033`)
         // and `come_out`'s own store before it: no held height comes ashore

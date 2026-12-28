@@ -233,7 +233,7 @@ impl Sim {
         p(0x3b, 1, i64::from(bd.damage_frac));
         p(0x3c, 1, i64::from(bd.mylos));
         p(0x3d, 1, i64::from(bd.targeted));
-        p(0x3e, 1, inside.map_or(i64::from(bd.owner), |x| x.1));
+        p(0x3e, 1, i64::from(bd.inside_down_who));
         p(0x3f, 1, i64::from(chain.up_who));
         p(0x40, 1, i64::from(bd.visible));
         p(0x41, 1, i64::from(bd.launch_frames));
