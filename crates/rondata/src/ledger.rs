@@ -323,6 +323,10 @@ const NOT_A_DIFFER: &[(&str, &str)] = &[
         "the pivot tables (items 5568, 5570): the original's `get_position` under the emulator, cell by cell, against sim::data::pivot's nodes and releases; it reads no dumped record's fields",
     ),
     (
+        "diff/pivot_tables/launch.rs",
+        "the launch bays' sweeps (item 5721): the original's `get_position` under the emulator, heading by heading, against sim::data::launch's bays; it reads no dumped record's fields",
+    ),
+    (
         "diff/pivot_tables/release.rs",
         "the pivot releases' and nodes' sweeps (item 5721): the original's `get_position` under the emulator, cell by cell, against sim::data::pivot; it reads no dumped record's fields",
     ),

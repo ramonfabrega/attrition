@@ -6,6 +6,7 @@
 use sim::data::pivot::{offset_at, release_node, release_offset_at};
 use sim::units::anim::ATTACKWALK;
 
+mod launch;
 mod release;
 mod turn;
 
