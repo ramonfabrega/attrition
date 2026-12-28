@@ -581,6 +581,9 @@ struct App {
     /// resignation's, `Popup::popup_id` 3, and not ctrl Q's, 4 (item 5697,
     /// `docs/CLIENT_INPUT.md` §162).
     resigning: bool,
+    /// `Window::focus` under that question, `None` once a key the `~`
+    /// console captured cleared it (item 5700, §156.6).
+    question_focus: Option<window::modal::Answer>,
     /// The game menu's words and its focus (item 5697, §162).
     game_menu: gamemenu::GameMenu,
     /// Whether the last present stepped under the clock: a resume rebases

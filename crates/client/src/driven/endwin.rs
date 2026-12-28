@@ -1192,7 +1192,7 @@ fn a_question_over_the_end_window_takes_the_press() {
                 "p" => centre(&d, Button::ViewPlayback),
                 "q" => centre(&d, Button::Quit),
                 "k" => {
-                    let asked = d.app.game_menu.words.question(false);
+                    let asked = d.app.game_menu.words.question(false, d.app.question_focus);
                     let r = crate::hud::notice_rect(size, &asked);
                     (r.x + r.w / 2, r.y + r.h / 2)
                 }

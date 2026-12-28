@@ -5,6 +5,7 @@
 //! by their entry. The panel's width, its face and its colours are ours'.
 use crate::hud::Rect;
 use crate::overlay::{self, Painter};
+use crate::window::modal::Answer;
 
 /// The items, in the order the original adds them.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -96,10 +97,13 @@ impl Words {
         at.map_or("", |at| &self.items[at])
     }
 
-    /// The standing question's sentence, and ours' word on its two keys.
-    pub fn question(&self, resigning: bool) -> String {
+    /// The standing question's sentence, and ours' word on its two keys,
+    /// the button with the focus marked as a declaration's is.
+    pub fn question(&self, resigning: bool, focus: Option<Answer>) -> String {
         let asked = if resigning { &self.resign } else { &self.quit };
-        format!("{asked}  ENTER YES  ESC NO")
+        let mark = |a| if focus == Some(a) { "> " } else { "" };
+        let (yes, no) = (mark(Answer::Yes), mark(Answer::No));
+        format!("{asked}  {yes}ENTER YES  {no}ESC NO")
     }
 }
 

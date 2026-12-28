@@ -731,12 +731,14 @@ fn press_named(d: &mut Driver, name: &str) {
 }
 
 /// The window that has the keys, a letter: `L` the game left, `M` the menu,
-/// `D` the overview, `C` the chat box, the question, `x` and `s` the end
+/// `D` the overview, `C` the chat box, the question `Y` with its focus on
+/// the yes, `N` on the no and `0` with none, `x` and `s` the end
 /// window with its focus on Examine Map or Game Stats and `e` with none,
 /// `.` none.
 fn top(d: &Driver) -> char {
     use crate::Modal;
     use crate::endwin::Button;
+    use crate::window::modal::Answer;
     if d.app.page.is_some() {
         return 'L';
     }
@@ -746,7 +748,11 @@ fn top(d: &Driver) -> char {
         Some(Modal::Diplomacy) => 'D',
         Some(Modal::Chat) => 'C',
         Some(Modal::Menu) => 'M',
-        Some(Modal::Quit) => 'Q',
+        Some(Modal::Quit) => match d.app.question_focus {
+            Some(Answer::Yes) => 'Y',
+            Some(Answer::No) => 'N',
+            None => '0',
+        },
         Some(Modal::End) => match d.app.end.focus {
             Some(Button::ExamineMap) => 'x',
             Some(Button::GameStats) => 's',
@@ -772,8 +778,7 @@ fn all_shut(d: &mut Driver) {
 /// `quit_over.py`'s chains, and [`top`] after each key: the question raised
 /// in a live game, from the `~` console over nothing, and from it over the
 /// end window, where the two keys that hide the console answer alike. The
-/// question is `Y` with the focus on its yes, `N` on its no and `0` with
-/// none. The run's end window stands on a stub after its act; here it shuts.
+/// run's end window stands on a stub after its act; here it shuts.
 const QUESTION_KEYS: [(&str, &str, &str, &str); 35] = [
     ("Enter", "L", "L", "L"),
     ("s-Enter", "L", "L", "L"),
@@ -860,7 +865,6 @@ fn ctrl_q_s_question_answers_every_key() {
                 press_named(&mut d, key);
                 got.push(top(&d));
             }
-            let want = want.replace(['Y', 'N', '0'], "Q");
             if got != want {
                 parted.push(format!("{route}, {chain}: {got}, for {want}"));
             }
@@ -942,12 +946,7 @@ fn a_window_over_it_has_the_keys() {
                         };
                         theirs.push((top_then, Some(text.clone())));
                     } else {
-                        let then = if "YN0".contains(top_then) {
-                            'Q'
-                        } else {
-                            top_then
-                        };
-                        theirs.push((then, None));
+                        theirs.push((top_then, None));
                         let sent = std::mem::take(&mut text);
                         if at == 0 && key == "Enter" && !sent.is_empty() {
                             sends.push(sent);
