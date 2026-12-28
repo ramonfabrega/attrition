@@ -155,8 +155,9 @@ tranche's "for the Loop" lines and two measurements of its own.
 - **A parting that is a draw count asks the trace for its seeds
   first** (922): a draw record's seed makes every roll on the frame
   readable, so a candidate one side skips is named by arithmetic, with
-  no packet. **A completion's draws ask for the two consecutive
-  blocks' `BUILDDATA` beside them** (926).
+  no packet. ~~**A completion's draws ask for the two consecutive
+  blocks' `BUILDDATA` beside them** (926).~~ Retired by the pass of
+  2026-12-27, evening, to pay for the frame's rows of that tranche.
 ~~- **A route parting's brief cites every proxied step the disk holds**
   (914): run240's whole-game `calc_cost` proxies had been read for one
   tick since item 776, and walked whole they named 899's cause.~~
@@ -538,10 +539,10 @@ added these rows, each from the tranche's own receipts.
   session's shell** (3334; 3329's line): `launchctl managername` reads
   `Aqua` through RonDriver.app and `Background` from a session's tree,
   and the tool refuses the second before it stages.
-- **A road-node parting's first step is a whole-game log of ours' map
+- ~~**A road-node parting's first step is a whole-game log of ours' map
   around the tile** (3323; 3314's line), **and a blow larger than ours
   with `get_damage` agreeing is a packet scan for live `Ammo` first**
-  (3328, 3322: their method notes).
+  (3328, 3322: their method notes).~~ Retired with the `BUILDDATA` row.
 
 ## The brief checklist, from the forty-fourth pass
 
@@ -957,11 +958,11 @@ journals.
   against the reader's own vslot** (2198, 2175's Loop line): `0x40 &&
   !0x20` was copied into two readers where the original asks
   `is_supply` alone, and the successor pair's word sat on it.
-- **A mirror or `facing` parting lists every original `Unit::set_angle`
+- ~~**A mirror or `facing` parting lists every original `Unit::set_angle`
   caller this crate reaches without `unit_set_angle`** (2234, 2193's
   Loop line): a turn written through `Movement::set_facing` dropped the
   group arm in silence, and `seams.py --item` did not print the doc
-  that listed it.
+  that listed it.~~ Retired with the `BUILDDATA` row.
 - **A break that passes is read against the draw before the code**
   (2222, 2200's Loop line); **a table the image builds at boot reads as
   zeros under the emulator** (2216, 2187's Loop line): two of ten breaks

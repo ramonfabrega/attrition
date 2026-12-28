@@ -47,7 +47,7 @@ on in its first lines, appended as each cell is settled. For each item: the tabl
 paragraph rewritten in the queue's form** (docs/QUEUE.md shows it: a number, a bold title, the kind and mark in the
 first parenthesis kept as they stand, at most eight lines of 130 columns) with "read, not run" gone, what the run
 showed with both sides' values, ours as `file:line`, the red-first test named, the rig's path, and its count; and
-what you could not run and why. **The paragraph
+what you could not run and why. **A count whose "ours" column was read and not run says so beside the count.** **The paragraph
 says for each cell whether it was run or read, and an item is struck, not built, where the run shows ours already
 right.** A cell the rig did not enter is named as read in the paragraph itself, not only in the
 report's table, because the lane that takes the item sees the paragraph alone.

@@ -78,7 +78,9 @@ pressed on a capital with one bit cleared was refused as a capital, and a lane r
 rig's button on the packet's own object of that kind, and say in the finding when the object was poked.
 
 **A fidelity row's move** (readers of the client only; `docs/CLIENT_FIDELITY.md` holds the rows, `docs/DECISIONS.md`
-entries 201 §5 and 206 §3 the rule): a landing leaves its row's state alone and the pass moves it. For each row your
+entries 201 §5 and 206 §3 the rule): a landing leaves its row's state alone and the pass moves it. **An area's or a
+row's name is the original's, never "what ours lays"**: a row so named is drawn by its own wording and hid the options'
+cells of sixteen building types until a reader ran them (entry 217). For each row your
 assignment names, make your table of the original's arms inside the row's own question *before* you read the
 landing's, then say `MOVES UP`, `STAYS` or `COMES DOWN`, with the arm that decides it and whether an instrument ran
 that arm in the original.
