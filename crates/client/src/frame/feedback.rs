@@ -9,8 +9,10 @@
 //! The setter is handed `RED` at every call here. It is stored and never
 //! drawn: the line is white, and so ours keeps no colour.
 //!
-//! Not ours: the instruction line, which the same function draws from a
-//! setter of its own, and the copy a modal diplomacy screen takes.
+//! The instruction line (`MessageWin::add_instructions@007e9850`), which the
+//! same function draws in the same box, is ours for two picks alone, TRANSFER's
+//! and DISEMBARK's (item 5718, §32.16). Not ours: every other pick's, and the
+//! copy a modal diplomacy screen takes.
 use super::left::{self, Crop, Fill, Piece, Span};
 use crate::selection::{PlateFace, Texels};
 use sim::observe::Underfoot;
@@ -22,6 +24,11 @@ pub const DURATION: i64 = 45 * crate::minimap::pings::MESSAGE_LENGTH as i64;
 /// `SoundGlobal::play(S_INVALID_ORDER)`, global sound 0x40, by its key in
 /// `soundglobals.xml`.
 pub const INVALID_ORDER: &str = "INVALID_ORDER";
+
+/// `S_GARRISON_ORDER_ACK`, global sound 0x13c, TRANSFER's pick; and
+/// `S_DISEMBARK_ACK`, 0xae, DISEMBARK's (item 5718, §32.16).
+pub const GARRISON_ORDER_ACK: &str = "GARRISON_ORDER_ACK";
+pub const DISEMBARK_ACK: &str = "DISEMBARK_ACK";
 
 /// `feedback_size`'s face, as [`super::banner::CAPTION_FACE`]: Georgia
 /// Bold at 16, its line 19.
@@ -35,10 +42,11 @@ pub const OUT: (i32, i32) = (8, 4);
 
 /// **`translated_strings.xml`'s slots** of the lines (`loc_str_array`, 20
 /// bytes an entry), in [`Words`]' order: no war's four, the full camp's, the
-/// camps' five, the repair's two, the garrison pick's three, and the
-/// University's to a Citizen.
-pub const SLOTS: [usize; 16] = [
-    687, 1218, 1217, 1216, 692, 695, 696, 697, 699, 698, 2954, 694, 1645, 1644, 1643, 693,
+/// camps' five, the repair's two, the garrison pick's three, TRANSFER's and
+/// DISEMBARK's instructions, and the University's to a Citizen.
+pub const SLOTS: [usize; 18] = [
+    687, 1218, 1217, 1216, 692, 695, 696, 697, 699, 698, 2954, 694, 1645, 1644, 1643, 2989, 2990,
+    693,
 ];
 
 /// The key that opens the diplomacy screen, which the first line names.
@@ -158,8 +166,18 @@ impl Words {
             Said::Garrison(NoRoom::Full) => line(12),
             Said::Garrison(NoRoom::NotHere) => line(13),
             Said::Garrison(NoRoom::Never) => line(14),
-            Said::Study => line(15),
+            Said::Study => line(17),
         }
+    }
+
+    /// What the person is asked for while `option`'s pick is armed.
+    fn asks(&self, option: i32) -> Option<&str> {
+        let i = match option {
+            crate::input::OPTION_TRANSFER => 15,
+            crate::input::OPTION_DISEMBARK => 16,
+            _ => return None,
+        };
+        self.lines.get(i).map(String::as_str)
     }
 }
 
@@ -172,7 +190,10 @@ pub struct Feedback {
     pub text: String,
     pub clock: i64,
     pub duration: i64,
-    /// [`INVALID_ORDER`] once a line said, until the window plays it.
+    /// `instructions_message`, as the option whose pick asks it.
+    pub asks: Option<i32>,
+    /// [`INVALID_ORDER`] once a line said, and a pick's own, until the window
+    /// plays it.
     pub sounds: Vec<&'static str>,
 }
 
@@ -183,7 +204,21 @@ impl Feedback {
         self.sounds.push(INVALID_ORDER);
         if let Some(text) = self.words.text(said) {
             (self.text, self.clock, self.duration) = (text, tick, DURATION);
+            self.asks = None;
         }
+    }
+
+    /// `add_instructions` of `option`'s pick as it is armed: it empties the
+    /// feedback line, as that empties it.
+    pub fn instruct(&mut self, option: i32) {
+        self.clear();
+        self.asks = Some(option);
+    }
+
+    /// The instruction line, which has no clock: it stands while `picking`,
+    /// the armed pick, is the one that asked (`Options::reset` empties it).
+    pub fn asked(&self, picking: Option<i32>) -> Option<&str> {
+        self.words.asks(self.asks.filter(|_| self.asks == picking)?)
     }
 
     /// `MessageWin::clear_feedback@007e97e0`.
@@ -259,18 +294,20 @@ impl Scroll {
 }
 
 /// **The box and its text painted**: the picture, whose corner is
-/// `laid.span`'s. White over a black shadow one right and one down.
+/// `laid.span`'s. White, a feedback line's over a black shadow one right and
+/// one down, an instruction's with none.
 pub fn compose(
     scroll: &Scroll,
     atlas: &render::tga::Image,
     face: &PlateFace,
     laid: &Laid,
+    shadow: bool,
 ) -> Result<Texels, String> {
     let (l, t, r, b) = laid.span;
     let mut p = left::compose((r - l, b - t), &scroll.pieces((0, 0, r - l, b - t)), atlas)?;
     for (i, line) in laid.lines.iter().enumerate() {
         let at = (laid.at.0 - l, laid.at.1 - t + face.height() * i as i32);
-        left::write_l_ink(&mut p, face, at, line, [255; 3], Some((1, 1)));
+        left::write_l_ink(&mut p, face, at, line, [255; 3], shadow.then_some((1, 1)));
     }
     Ok(p)
 }

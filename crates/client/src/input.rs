@@ -6375,6 +6375,93 @@ impl Input {
         }
     }
 
+    /// **`Options::do_transfer@0071c9b0` and `do_disembark@0071c280`**, a
+    /// plane's cell and a loaded transport's (item 5718,
+    /// `docs/CLIENT_INPUT.md` §32.16): `Options::exec`'s common block, then,
+    /// where `Group::can_activate(0, −1)` holds, the pick with its pointer
+    /// ([`crate::cursor`]) and its line. TRANSFER's asks units with one of the
+    /// Fighter's, the Bomber's or the Helicopter's line (`COUNT_TYPE`),
+    /// aboard or flying; a Helicopter arms it and has no such cell, as a
+    /// warship DISEMBARK's.
+    fn arm_told(&mut self, option: i32, view: &View) {
+        const LINES: [usize; 3] = [0x11f, 0x130, HELICOPTER];
+        self.exec_no_option();
+        let flies = |id: &ObjId| {
+            view.sim.is_some_and(|sim| {
+                let u = sim.unit_by_o(id.who, id.o);
+                u.is_some_and(|u| LINES.iter().any(|&t| sim.unit_cycle_is(u, t)))
+            })
+        };
+        let arms = option != OPTION_TRANSFER || self.selection.iter().any(flies);
+        if arms && !self.selection.is_empty() && !self.foreign() {
+            self.picking = Some(option);
+            self.feedback.instruct(option);
+        }
+    }
+
+    /// `picked_spot`'s head, `Group::can_activate(1, −1)`: the slot's own
+    /// selection of units with a member alive on the map or of the air
+    /// ([`sim::Sim::unit_is_air`]). Without it an armed pick stands.
+    fn units_activate(&self, sim: &sim::Sim) -> bool {
+        !self.selection.is_empty()
+            && !self.foreign()
+            && self.selection.iter().any(|id| {
+                sim.units
+                    .iter()
+                    .rposition(|u| u.owner == id.who && u.index == id.o)
+                    .is_some_and(|u| {
+                        sim.units[u].alive() && (sim.units[u].on_map || sim.unit_is_air(u))
+                    })
+            })
+    }
+
+    /// **`picked_spot`'s `OPTION_TRANSFER` arm** (item 5718, §32.16): the
+    /// building of one's own under the pick (`find_target(SEARCH_FRIENDLY,
+    /// buildings)`), when it `can_carry(AIR)`, an Airbase, full or unfinished
+    /// too: the pick spent whatever is held, and `flight` with `MOVE_TO`, its
+    /// key words 0. Any other, or none: nothing, and the pick stands. The
+    /// Airbase is asked for a voice (`S_TRANSFER_ACK`), and none has one.
+    fn picked_transfer(&mut self, frame: i32, view: &View, (x, y): (i32, i32)) -> Option<Order> {
+        if !self.units_activate(view.sim?) {
+            return None;
+        }
+        let b = view.building_near(self.eyes(), x, y, |who| who == self.player)?;
+        if !is_of_type(b, sim::ids::ty::AIRBASE as i32) {
+            return None;
+        }
+        self.picking = None;
+        let sounds = &mut self.feedback.sounds;
+        sounds.push(crate::frame::feedback::GARRISON_ORDER_ACK);
+        let cmd = flight(b.id, sim::ids::order::MOVE_TO);
+        Some((frame, i32::from(self.play), vec![self.group(view)?, cmd]))
+    }
+
+    /// **`picked_spot`'s `OPTION_DISEMBARK` arm** (item 5718, §32.16): the
+    /// pick spent wherever it falls and whatever is held, then
+    /// `issue_set_transport(1)` and `issue_move_to` to the point, each behind
+    /// its `add_group`: the second repeats the first, and is written empty.
+    /// The queue is the minimap's ([`Self::map_queue`]).
+    fn picked_disembark(&mut self, frame: i32, view: &View, spot: Spot) -> Option<Order> {
+        if !self.units_activate(view.sim?) {
+            return None;
+        }
+        self.picking = None;
+        let at = spot.ground(view)?;
+        let mut to = move_to(at, -1, -1, self.map_queue());
+        if let Command::MoveTo { disembark, .. } = &mut to {
+            *disembark = 1;
+        }
+        let mut cmds = Vec::new();
+        for cmd in [Command::SetTransport { flag: 1 }, to] {
+            if let Some(group) = self.group(view) {
+                cmds.extend([group, cmd]);
+            }
+        }
+        let sounds = &mut self.feedback.sounds;
+        sounds.push(crate::frame::feedback::DISEMBARK_ACK);
+        (!cmds.is_empty()).then_some((frame, i32::from(self.play), cmds))
+    }
+
     /// **`Options::picked_spot@00721c40`'s `OPTION_ATTACK_GROUND` arm**
     /// (item 5417, `docs/CLIENT_INPUT.md` §80.8), at the release's point.
     ///
@@ -6494,18 +6581,7 @@ impl Input {
         let sim = view.sim?;
         let who = self.player;
         let (x, y) = spot.px;
-        if self.selection.is_empty() || self.selection.iter().any(|id| id.who != who) {
-            return None;
-        }
-        let activates = self.selection.iter().any(|id| {
-            sim.units
-                .iter()
-                .rposition(|u| u.owner == id.who && u.index == id.o)
-                .is_some_and(|u| {
-                    sim.units[u].alive() && (sim.units[u].on_map || sim.unit_is_air(u))
-                })
-        });
-        if !activates {
+        if !self.units_activate(sim) {
             return None;
         }
         if !self.mods.shift {
@@ -7464,6 +7540,12 @@ impl Input {
         }
         if option == OPTION_AIRSTRIKE {
             return self.picked_airstrike(frame, view, spot);
+        }
+        if option == OPTION_TRANSFER {
+            return self.picked_transfer(frame, view, spot.px);
+        }
+        if option == OPTION_DISEMBARK {
+            return self.picked_disembark(frame, view, spot);
         }
         if option == OPTION_REPAIR {
             if !(self.mods.ctrl || self.mods.shift) {
@@ -8707,6 +8789,10 @@ impl Input {
                     // Item 5702: a plane's cell and a loaded Carrier's.
                     OPTION_AIRSTRIKE => {
                         self.arm_airstrike();
+                        return None;
+                    }
+                    OPTION_TRANSFER | OPTION_DISEMBARK => {
+                        self.arm_told(option, view);
                         return None;
                     }
                     _ => false,

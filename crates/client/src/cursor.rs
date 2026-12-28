@@ -55,6 +55,9 @@ pub const FLIGHT_ALLY: i32 = 0x1e;
 /// An Airbase or a silo no plane may move to, under the same selection: one's
 /// own and full, or an ally's.
 pub const FLIGHT_FULL: i32 = 0x2b;
+/// While DISEMBARK's pick is armed (`Options::do_disembark@0071c280`).
+/// TRANSFER's is [`FLIGHT_HOME`]'s.
+pub const DISEMBARK: i32 = 0x1d;
 
 /// An enemy a loaded silo's missile reaches, `(a Nuclear Missile inside, none)`.
 pub const LAUNCH: (i32, i32) = (0x2a, 0x3d);
@@ -70,6 +73,13 @@ pub fn chosen(input: &Input, view: &View, px: i32, py: i32) -> i32 {
     // Another slot's selection shows −1 whatever it is (run, §151.1).
     if input.selection.is_empty() || input.foreign() {
         return MAIN;
+    }
+    // Item 5718 (§32.16): the arm sets it, and `on_mouse_move@007cef20` asks
+    // the dispatch only with no pick armed (:169), so it stands with the pick.
+    match input.picking {
+        Some(crate::input::OPTION_TRANSFER) => return FLIGHT_HOME,
+        Some(crate::input::OPTION_DISEMBARK) => return DISEMBARK,
+        _ => {}
     }
     if input.building {
         return buildings(input, view, px, py);
