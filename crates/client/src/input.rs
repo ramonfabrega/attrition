@@ -1443,6 +1443,12 @@ pub enum Event {
     /// cell, `OPTION_GATHER` (`do_gather@0071cf20`), for a building
     /// selection that takes a gather point ([`Input::picked_gather`]).
     Pick(i32),
+    /// A press on `OPTION_CLEAR_GATHER` (52; item 5698, `docs/CLIENT_INPUT.md`
+    /// §163), which the bar lays under the rally pick:
+    /// `Options::do_clear_gather@0071ce70`, for a building selection that
+    /// `can_activate` and counts `COUNT_GATHER_POINT`, writes its `group` and
+    /// `gather_point(−1, −1, 0, 0)`; the pick is spent.
+    ClearGather,
     /// A press on one of a building's train or research buttons, by the
     /// `TypeIndex` it queues (item 4290, `docs/CLIENT_INPUT.md` §32): the
     /// panel's `OPTION_TRAIN` and `OPTION_RESEARCH`, which
@@ -7544,6 +7550,23 @@ impl Input {
         self.picking = None;
     }
 
+    /// **`Options::exec@007188c0` with `OPTION_CANCEL`**, Escape's and the
+    /// bar's cell (run, §163.3): every option first clears `selecting_spot`
+    /// and `drop_type`, so any arm goes; then a page or an arm returns the
+    /// panel to `STANDARD_OPTIONS`, and with neither `SelectGroup::clear`
+    /// drops the selection. No order is minted.
+    fn cancel(&mut self) {
+        let armed = self.armed();
+        self.exec_no_option();
+        if self.page.take().is_none() && !armed {
+            self.selection.clear();
+            self.building = false;
+            self.group_who = 0;
+            self.good = None;
+            self.item = None;
+        }
+    }
+
     /// **`MessageWin::add_feedback`** at the window's `graphic_tick`, with
     /// `S_INVALID_ORDER` (item 5685, `docs/CLIENT_INPUT.md` §155.4).
     fn say(&mut self, said: &crate::frame::feedback::Said) {
@@ -7658,6 +7681,7 @@ impl Input {
             | Event::StopSpell
             | Event::Transport
             | Event::Pick(_)
+            | Event::ClearGather
             | Event::Train(_)
             | Event::Place(_) => true,
             Event::Press { .. }
@@ -7909,25 +7933,7 @@ impl Input {
                     self.menu = true;
                     return None;
                 }
-                // `Options::exec@007188c0` with `OPTION_CANCEL`: every
-                // option first clears `selecting_spot` and `drop_type`, so
-                // any arm goes; then a page or an arm returns the panel to
-                // `STANDARD_OPTIONS`, and with neither `SelectGroup::clear`
-                // drops the selection. No order is minted.
-                let armed = self.armed();
-                self.placing = None;
-                self.casting = None;
-                self.garrisoning = false;
-                self.picking = None;
-                if self.page.is_some() || armed {
-                    self.page = None;
-                } else {
-                    self.selection.clear();
-                    self.building = false;
-                    self.group_who = 0;
-                    self.good = None;
-                    self.item = None;
-                }
+                self.cancel();
                 None
             }
             Event::Rename => {
@@ -8397,6 +8403,20 @@ impl Input {
                     self.picking = Some(option);
                 }
                 None
+            }
+            Event::ClearGather => {
+                self.exec_no_option();
+                if !self.orders_own() || !self.building || !view.takes_gather_point(&self.selection)
+                {
+                    return None;
+                }
+                let cmd = Command::GatherPoint {
+                    x: -1,
+                    y: -1,
+                    action: 0,
+                    add_to_end: 0,
+                };
+                Some((frame, play, vec![self.group(view)?, cmd]))
             }
             Event::ComeOut(k) => {
                 if !self.building || self.line.is_some() {
@@ -9001,7 +9021,13 @@ impl Input {
                 let cmd = Command::QueueUp { unit, num };
                 Some((frame, play, vec![self.group(view)?, cmd]))
             }
+            Event::Page(OPTION_CANCEL) => {
+                self.cancel();
+                None
+            }
             Event::Page(option) => {
+                // The common block: a turn under a pick drops it (§163.3).
+                self.exec_no_option();
                 if self.selection.is_empty() || self.building {
                     return None;
                 }
