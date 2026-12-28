@@ -474,10 +474,6 @@ fn arm(was: &sim::Sim, is: &sim::Sim, cmds: &[Command]) -> &'static str {
         | Command::SpeedSet { .. }
         | Command::Spline { .. }
         | Command::CheatViewAll { .. } => "the window's own",
-        Command::Chat { .. } if was.tech[0].tech == is.tech[0].tech => {
-            "a line read, no technology moved"
-        }
-        Command::Chat { .. } => "a technology lost",
         _ => "no arm read",
     }
 }
@@ -2659,6 +2655,15 @@ mod tests {
         let walked = orders_walk_seen(&loaded, &rec, &human, last, breaks, beside, |f, s| {
             gate.see(f, s);
         });
+        // The packages by kind and by round, a term's crowding shown.
+        let mut by = std::collections::BTreeMap::new();
+        for (f, _, cmds) in &walked.orders {
+            let last = cmds.last().map_or("none", Command::name);
+            *by.entry((last, f / crate::diff::held_out::ROUND_EVERY))
+                .or_insert(0) += 1;
+        }
+        by.retain(|_, n| *n > 12);
+        println!("CROWDED {by:?}");
         for (f, what) in &gate.seen {
             println!("SEEN {f}: {what}");
         }

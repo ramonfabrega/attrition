@@ -27,7 +27,7 @@ pub(super) enum Term {
     /// allies', and Entrench pressed there.
     Entrenched,
     /// The forty-fourth's four (item 5691, §279): a Barracks' site laid in a
-    /// second city, its builders stopped, then the city's Disband pressed.
+    /// second city, its builders sent home, then the city's Disband pressed.
     Sited,
     /// [`Term::Leads`]' orders, for a computer at peace with slot 0.
     AtPeace { off: i32, on: i32 },
@@ -50,6 +50,8 @@ pub(super) struct Held {
     /// The razed city's building, and the first frame its next Farm may be
     /// sent on.
     razed: Option<(i16, i32)>,
+    /// The first frame [`Term::Sited`] may press a Disband again on.
+    press: i32,
 }
 
 /// The captains a term lodges.
@@ -66,6 +68,10 @@ const LODGE_AFTER: [i32; 6] = [22, 102, 162, 222, 350, 562];
 const FREE_FROM: i32 = 64;
 /// The Farm goes in behind the press.
 const FARM_BEHIND: i32 = 40;
+/// The tiles off a site its builder is sent home from.
+const CREW_REACH: i32 = 6;
+/// The frames between two presses of a Disband.
+const PRESS_EVERY: i32 = 120;
 /// The Fort's General, its march and its craft.
 const GENERAL_AFTER: i32 = 44;
 const ABROAD_AFTER: i32 = 24;
@@ -200,7 +206,7 @@ fn raze(s: &sim::Sim, frame: i32, held: &mut Held) -> Vec<Order> {
 /// since the window refuses a Disband at a city with a member that is not
 /// `NO_CITY`** (`GroupOut::validate_disband@0070a4a0`,
 /// `CityData::num_city_buildings@00737ae0`), and a Farm is one.
-fn sited(s: &sim::Sim, frame: i32, held: &mut Held) -> Vec<Order> {
+fn sited(s: &sim::Sim, frame: i32, home: sim::Pos, held: &mut Held) -> Vec<Order> {
     if frame % ROUND_EVERY < FREE_FROM {
         return Vec::new();
     }
@@ -208,21 +214,29 @@ fn sited(s: &sim::Sim, frame: i32, held: &mut Held) -> Vec<Order> {
     let can = |c: &sim::cities::city::City| {
         s.buildings[c.building].active && !s.city_disband_refused(c.building)
     };
-    // A site in a city: its builders off, then the press.
+    // A site in a city: the press, and a builder that comes near sent home. A
+    // `halt` would be one a frame, since an idle Citizen takes the site up again.
     for (k, c) in second_cities(s).filter(|(_, c)| can(c)) {
         let Some(&site) = sites(s, k).iter().find(|&&b| !s.buildings[b].started) else {
             continue;
         };
-        let at = |u: &sim::Unit| {
+        let to = s.buildings[site].pos;
+        let near = |u: &sim::Unit| {
             let on = |o: &sim::orders::Order| matches!(o.body, Body::Build(w) if w == site);
-            u.orders.iter().any(on)
+            let far = (u.pos.x - to.x).abs().max((u.pos.y - to.y).abs());
+            far < CREW_REACH * sim::ids::scale::UNITS_PER_TILE && u.orders.iter().any(on)
         };
-        let crew = citizens(s).into_iter().filter(|&(_, u)| at(&s.units[u]));
+        let crew = citizens(s).into_iter();
+        let crew = crew.filter(|&(_, u)| near(&s.units[u]));
         let crew: Vec<i16> = crew.map(|(o, _)| o).collect();
         if !crew.is_empty() {
-            return package(frame, crew, Command::Halt);
+            return package(frame, crew, go(home, QUEUE_NEW));
         }
-        if s.buildings[c.building].queue.count_disband() == 0 {
+        // A press the queue does not take, full of a round's trains, is not
+        // sent again on every frame.
+        let press = !s.disband_refused(&[c.building]) && frame >= held.press;
+        if press {
+            held.press = frame + PRESS_EVERY;
             let (unit, num) = (sim::cities::queue_disband::DISBAND, 1);
             let hall = s.buildings[c.building].index;
             return package(frame, vec![hall], Command::QueueUp { unit, num });
@@ -405,7 +419,7 @@ pub(super) fn orders(
         Term::Leads { off, on } | Term::AtPeace { off, on } | Term::Ahead { off, on } => {
             lead(frame, off, on)
         }
-        Term::Sited if free => sited(s, frame, held),
+        Term::Sited if free => sited(s, frame, home, held),
         Term::Sited => Vec::new(),
         Term::Typed { at } if frame == at => vec![(
             frame,
