@@ -18264,7 +18264,8 @@ fn a_site_in_a_city() -> (Sim, Types, usize, usize, usize, usize) {
     assert!(!sim.tables.build_types[t.farm].has(NO_CITY));
     let (first, c) = city_at(&mut sim, &t, 0, 16, 16);
     let second = sim.init_build(0, t.village, tile_pos(48, 48), false);
-    finish(&mut sim, second);
+    sim.activate(second, false, true);
+    assert!(sim.buildings[second].city.is_some_and(|x| x != c));
     let farm = sim.init_build(0, t.farm, tile_pos(24, 16), false);
     let barracks = sim.init_build(0, t.barracks, tile_pos(16, 24), false);
     assert_eq!(sim.buildings[farm].city, Some(c));
