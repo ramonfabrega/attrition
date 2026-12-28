@@ -4601,6 +4601,62 @@ of 1,600 records parted, first on 7163 (parked 4383a). The arm's effect plays on
 - **Not established**: whether the original gives `GROUP_ATTACK_TO` to any member when the group is the AI's own
   (4383a).
 
+## 32.16 A ship's, a plane's and a Helicopter's cells (item 5702)
+
+*Item 5702, 2026-12-28. **Run**: `UnitOut::make_options@00615fc0` with `Options::add` read off, `prefs & 2` clear, on 29 units of
+six packets (`pass-1241/runner-13/f2.py`) and on run1655's transport `1/102` with its type and its first passenger's poked
+(`item-5702/f3.py`, `f6.py`; both under `~/Library/Caches/attrition/`). Diff-backed: every row is a line of
+`driven/press/unit_cells.tsv`, option, type, `disable`, cell and order. **`UNIT_CELLS`: 26 of 26 units, as found 0**; the poked 107 of
+107, as found 0; the 3 missiles bare on both sides.*
+
+In the order they are added (`input::sea_and_air_adds`, a craft's cell first, `slots::spell_adds`):
+
+| unit | cells |
+|---|---|
+| a warship, a Helicopter | GARRISON (1, 3), HALT (0, 3), MOVE (0, 0), ATTACK (1, 0), EXPLORE (0, 2) |
+| a Fishing Boat, deployed | Pack `0x291` (1, 1), GARRISON, HALT, MOVE, EXPLORE |
+| a transport, empty | HALT, MOVE, EXPLORE |
+| a transport, loaded | HALT, TRANSPORT (1, 2), DISEMBARK (4, 1), MOVE, EXPLORE |
+| a Merchant Fleet, empty; loaded | HALT, MOVE; HALT, DISEMBARK, MOVE |
+| either of those two with a Citizen its **first** passenger | ahead of its own: the three pages (0..2, 1) and REPAIR (3, 1) |
+| a Carrier | the plane it builds (0, 1), REPEAT (1, 3), RECALL (2, 3), HALT, loaded AIRSTRIKE (1, 1), MOVE, ATTACK, EXPLORE |
+| a plane, on the map; aboard | AIRSTRIKE (0, 0), TRANSFER (2, 0), RETURN (0, 3); CANCEL (0, 3) for RETURN |
+| the Fighter-Bomber line (`0x134`, `0x135`) | a plane's without TRANSFER |
+| a missile | none |
+
+- **GARRISON is by the type alone**, whoever's building stands near: every sea type but a transport, a Fleet and a Carrier.
+- **A loaded transport's TRANSPORT is grey under the leader's military level**, whoever is aboard (`f4.txt`: `leader_flags` 0 and
+  `0x400` grey, `0x200` and `0x100` clear), where a Citizen's on land asks the civilian one.
+- **A Carrier's craft cell is typed with the plane**, the leader's current Fighter-Bomber, not with its craft `BUILDAIR` (`0x295`), and
+  so is the order.
+- **A mixed selection is the members' union** (`SelectGroup::make_options@00716320`, item 4908), of which these tables show nothing:
+  they are units alone. By `place`'s first loop, read, HALT, RETURN and CANCEL contend for (0, 3) and the first added has it.
+
+**What a press does** (`f7.tsv`, `Options::exec@0072c4b0` and the pick's `Console::left_click`), clicked through the window by
+`a_ship_s_and_a_plane_s_cells_act`: `UNIT_CELLS_ACT`, 50 cells of nine poses, of which 5 are laid and dead.
+
+| cell | the original's order or arm, and ours |
+|---|---|
+| HALT; EXPLORE | `halt`; `unitmask(0x100, −1)` |
+| MOVE, ATTACK, GARRISON, REPAIR | the pick; REPAIR's on a transport is a Citizen's, `swarm_around(.., 13)` under the transport's `group` |
+| TRANSPORT on a transport | `set_transport(0)` |
+| a Carrier's plane; a Fishing Boat's Pack | `spell(−1, −1, 0x135, 0, 0)`; the same of `0x291` |
+| REPEAT; RECALL and RETURN | `unitmask(0x200000, 1)`; `recall` (§90.2) |
+| AIRSTRIKE | the pick of §80.9; a Carrier's on the ground is `launch_patrol` |
+| a plane's CANCEL | the selection dropped, as Escape's |
+| a page | a Citizen's own page, whole (`f5.txt`, three pages equal) |
+| **DISEMBARK** | **dead in ours.** The original's pick writes `set_transport(1)`, the group again, empty, and `move_to(.., MOVE_TO)` at the point |
+| **TRANSFER** | **dead in ours.** The original's pick stands over the ground and over a building that is no Airbase |
+
+`COUNT_PEASANTS` counts such a transport (`do_repair` arms on it, and not on one of Archers), so V, the pages' keys and a page's own
+building answer on it too.
+
+**Ours, not the original's**: the cards' titles, REPEAT, RECALL, RETURN, AIRSTRIKE, TRANSFER and DISEMBARK, as §32.7's labels are.
+
+**What is not established**: TRANSFER's pick on an Airbase; what the original does with a site laid under a transport's page (the pick
+armed, and the packet's ground refused the site); a Citizen behind another first passenger; a land unit carrying others; a
+Carrier's craft cell greyed.
+
 ## 33. The shift's queue: the modifiers each issuer reads (item 4293)
 
 *Item 4293, 2026-11-16. Of the 508 orders the census of §30 missed, 200 carried `queued` 1, where every arm of the
@@ -6918,7 +6974,7 @@ a group of buildings names what it did. The selection stays the whole squad. `a_
 28, 26 and 28 of 30 by sight, the eight that part all the last case's on the ground.
 
 **Not established**: a double click (`param_1` 1, `on_left_double_click@007cd1d0`) and `prefs & 0x400`'s arm (a left press that orders), not
-run ~~of the double click~~ (the double click is run, §66.4); `SelectGroup::add@00716c10`'s refusal of a unit entering or leaving a building, read and not built; a held enemy's group under ctrl,
+run ~~of the double click~~ (the double click is run and built, §66.6); `SelectGroup::add@00716c10`'s refusal of a unit entering or leaving a building, read and not built; a held enemy's group under ctrl,
 which `can_activate` may refuse, not run; alt, which selects the unit's whole `GroupsData` group in the original (`ak2.py`, run) and is
 a plain click in ours; which test stops a figure with no captain in the group on the ground ahead of `add_group` (parked 5694a: no
 click or box of ours leaves such a group). ~~And no file the original played sends the squad: §8's attack goes by [7] (parked 5683a).~~ 5683a is struck: no file
@@ -7474,7 +7530,7 @@ false`, `right: true`. With 380 ms put back for one run, the driven test went re
 `playfeel::host_pairs` is §66.2's test. `DoubleClick::down` and `DoubleClick::up` take every press and release
 the window sees, whatever then takes it (`App::on_mouse`, before the page and the menu). They keep the held
 buttons for the `wParam`. A left press's answer waits in `take_left` for the release that makes it an
-`Event::Press`. There the selection takes the visible units of the type the second press picked, whatever the
+`Event::Press` or, let go a pixel off, an `Event::Click`. There the second press selects by §66.6, whatever the
 first press was over. `DOUBLE_CLICK_MS` is 500 and `DOUBLE_CLICK_RECT` is (4, 4).
 
 **Ours, not the original's:**
@@ -7484,14 +7540,6 @@ first press was over. `DOUBLE_CLICK_MS` is 500 and `DOUBLE_CLICK_RECT` is (4, 4)
 - Ours acts on the double at the release, and the original at the press. Theirs then suppresses the release's
   click inside 250 ms. A second press held longer than that ends, in theirs, with the release's single click.
   Ours keeps the type.
-- Ours acts only on a plain press with no order minted, and on a unit of the seat's. The original also doubles under Shift or Ctrl
-  (equal `wParam`). ~~Under Shift, `left_click` skips the clear and adds the type; Ctrl's arm is not read. By the
-  reading it also doubles on a building and takes the buildings of its type.~~ **Run** (the pass of 2026-12-27, evening: `left_click(1, 0)`
-  on run2393 from seat 4, five groups by five targets by four key states, 100 rows, the on-screen test answered yes;
-  `pass-1241/reader-c/dbl2.py`): **under ctrl it is the plain double**, the group cleared and every captain on screen of the type and slot
-  taken with his squad; **under shift**, ctrl or not, nothing is cleared and they join, and a group of the other kind or slot stands as it
-  was. It takes the buildings of a type too, and an ally's or an enemy's. Ours toggles twice under ctrl and ends where it began, adds one
-  squad under shift, and takes each figure on screen where the original takes a captain's whole squad.
 - The hwnd identity has no counterpart: ours is one window.
 
 ### 66.5 Confidence, and what is not established
@@ -7504,10 +7552,53 @@ Not established:
 
 - Windows' own block. Its rectangle may be centred differently, and Wine's halving is what the oracle runs;
 - that `SM_CXDOUBLECLK` is unscaled at the oracle's DPI (the sweep answers the registry's 4 as the metric);
-- ~~the effect's arms under Shift, Ctrl and on buildings, which are P2's and not swept;~~ run, §66.4, and not built;
+- ~~the effect's arms under Shift, Ctrl and on buildings, which are P2's and not swept;~~ run and built, §66.6, whose own list is there;
 - ~~why a press on the opening's first unit at its pixel picks building 2001 once a frame has been drawn with the
   unit selected (parked 5356a; the driven test moves only the clock).~~ The frames walk the citizen off its pixel,
   selected or not; the original's walk is the same: §68.
+
+### 66.6 What a double click selects, by the keys (item 5704)
+
+*2026-12-28. **100 of 100 rows, and 22 of 22** (`DOUBLE_CLICK_AGREED`), 26 and 2 as found.* The original's side is run and not read:
+`Console::left_click@007c3bc0(1, 0)` whole on run2393's packet from seat 4, the object picked posed and `MiscAccess::world_to_console
+@00583840` answering 0, "on the screen", for everything (`double_click_run2393.tsv`: the pass's `reader-c/dbl2.py`, five groups held by five
+targets by four key states, then twenty-two rows of `gates/item-5704/table5704.py`).
+
+| keys | what the second press does |
+|---|---|
+| none, or ctrl | the group is cleared, and the type goes in |
+| shift, ctrl or not | the type joins an empty group or one of its own kind and slot, before the first member of a greater type; over the other kind or slot the group stands |
+
+**The type** is, of the picked object's slot, in index order:
+
+- every unit of its `TypeIndex` that is on the map, squad by squad: a double on the Archers' figure 24 gives [23, 24, 25], then the next
+  captain's. A unit inside a building stays out (20 of the ally's 74 Citizens);
+- or every building of its type **and of its own `is_active`**: a finished one takes the finished ones, a site the sites alone (`4/2089`:
+  itself, and none of the 26 finished; `6/2078`: the two sites and none of the ten);
+- **and a decoy is another kind** (`unit_masks & 1`, `Unit::decoy`): a squad joins when its captain's bit is the picked one's, on any slot, the
+  seat's own too. Under the reveal a double on slot 1's unit 0 (`0x95`) takes 86 of 99 and leaves five squads, the 13 decoys; on the decoy 17 it takes
+  those 13. Posed (`gates/item-5704/decoy.txt`): 17's bit cleared, his squad joins; set on the captain 23, or on a Citizen of the seat's or the
+  ally's, that one is left; on a follower alone, nothing changes;
+- **of any slot, and only what the seat sees**: of slot 1's Citizens 9 under the fog and 53 under the reveal. In 54 pairs of a seen
+  object and hidden ones of its type (`gates/item-5704/fog.txt`), none hidden is taken under the fog;
+- up to the group's 128, by `SelectGroup::add`.
+
+**Built** in `Input::press_select_at` over `View::joined_type`, with `Input::double` written by the window before each event. As found the window
+widened a plain double on a unit of the seat's alone, the unit picked ahead of the rest (ten of the 74 rows that parted are that order and nothing else);
+under a key and on a building or another slot's object it did what a single click does.
+
+**A squad half on the screen**: ours asks the captain's point, and the captain brings his whole squad (`View::add`); a figure on the screen whose
+captain is off it brings nobody. The table shows whole squads placed at their captain's turn (109, 217 and 219 ahead of 133). It
+cannot show the half, because everything was on the screen.
+
+**Not established**:
+
+- which point of a figure or of a building `world_to_console` is asked, and whether a follower's is asked too. Ours asks the object's own
+  position at its own height, a captain's for a squad;
+- what a picked object whose point is off the screen does. Ours always takes it;
+- a double under ctrl on nothing. Ours is the single click's: the group stands;
+- the press under the reveal on an object the fog hides: ours' pick does not read the reveal (§93.3), and the rows pose the pick;
+- alt's group select (`ak2.py`, run and not built, §60.5).
 
 ## 67. The 114 entries with no option, by what `exec_keymap` does with each (item 5358, `docs/PLAY.md` P21)
 
@@ -9113,7 +9204,7 @@ three, 4 of 7 red in the order as found. The pairs without the question are not 
   focus to set and leaves the end window's button focused; the original's has its own buttons. Ours is as §122.4 left it.
   A window opened over the question has the mouse in ours, and the question the keys, once the console hides. **Run since** (the pass of
   2026-12-27, evening, `pass-1241/runner-11`): raised here the question has no focus, Enter and shift Enter are its yes and Space and Tab do
-  nothing; and a window opened over it has the keys. Ours is not that.
+  nothing; and a window opened over it has the keys. **Built since**, both: §156.6 and §156.7 (item 5700).
 - **The question's own Yes and No take a click** in the original, two buttons `BasePop::exec` lays (read); ours' question is a notice with
   nothing to press.
 - The popup is poked: its rectangle, no parent, and `on_modal_begin` and `on_modal_end` answered.
@@ -13690,8 +13781,9 @@ to a reading:
 | `~`, ctrl Q, F10 | ~~the question released by `exec`'s loop, the end window~~ the page: the release answers yes (run, §129.3) |
 | `~`, ctrl Q, Escape, Enter | the page |
 
-`App::key` asks the question first, unless the console has the keys. Its answers are whole keys, as
-`Popup::on_key_click@007c1960` compares them: shift Escape and ~~shift Enter~~ do nothing (shift Enter is a yes on a declaration's, run, §156.2; not run on this one). `App::option_menu` runs `exec`
+`App::key` asks the question ~~first~~ while it is the modal window (one opened over it has the keys, §156.7), unless the console has
+them. Its answers are whole keys, as `Popup::on_key_click@007c1960` compares them: shift Escape does nothing, and shift Enter
+~~nothing~~ is a yes (run, §156.6). `App::option_menu` runs `exec`
 again under the question, whose release quits (item 5575). A key the console forwards is no longer the question's.
 
 ### 122.5 What is not established
@@ -13703,7 +13795,8 @@ again under the question, whose release quits (item 5575). A key the console for
 - A plain chat box and a diplomacy screen open together, which only the console allows: ours has one line and drops it,
   where the original has a box for each and would send the plain one's.
 - What a diplomacy screen's box holds when it is next opened after the end: the original's still held its two characters.
-- Which button of the question has the focus where no console cleared it, and so what Space does there.
+- ~~Which button of the question has the focus where no console cleared it, and so what Space does there.~~ The yes, which Space
+  presses: run, §156.6.
 
 ## 123. The queue column on a queue that holds something to leave out (item 5553)
 
@@ -16399,14 +16492,70 @@ now**: 9 keys of 16 on the overview, 10 on the negotiation, 14 on the menu, 14 o
 - ~~**The menu's walk**: Up, Down, 8, 2 and Tab move its focus (read; the rig stops in `pass_focus` under the poked menu), and Enter is
   then another item. Ours' menu has no focus, and its items are not the original's (parked 5669b).~~ Run and built, §162; 8 and 2 move
   nothing.
-- **Ctrl Q's question** is the same `Popup` class. Its shift Enter, Space and Tab were not run, and ours takes Enter and Escape alone
-  (§122.4 read shift Enter as nothing, which the declaration's run contradicts; parked 5669a).
-- A key the `~` console takes with the question up clears the focus in the original (§111, run on the end window), so Space after it
-  would press nothing. Ours keeps the focus.
+- ~~**Ctrl Q's question** is the same `Popup` class. Its shift Enter, Space and Tab were not run, and ours takes Enter and Escape alone
+  (§122.4 read shift Enter as nothing, which the declaration's run contradicts; parked 5669a).~~ Run and built, §156.6.
+- A key the `~` console takes with a declaration's question up clears the focus in the original (read: the code §156.6 ran on ctrl
+  Q's), so Space after it would press nothing. Ours keeps the focus.
 - The game menu was up on no packet: it was poked modal, its style read. An alliance broken (`popup_id` 1) was not run: the same call
   lays it.
 - The sounds of a screen's opening and closing by a key are not played.
 - §122.5's boxes stand as they were.
+
+### 156.6 Ctrl Q's question (item 5700)
+
+*2026-12-28. **Run** by the pass of 2026-12-27 (`pass-1241/runner-11/quit_over.py`, 138 rows, alike on run1923b's packet and
+run1629's): the question opened by ctrl Q itself, its own two buttons, each key through `get_key_window`, `on_key` and `on_char`. The
+end window's four buttons are poked.*
+
+| the keys | a live game's ctrl Q | from the `~` console, live | from it, over the end window |
+|---|---|---|---|
+| Enter, shift Enter | yes | yes | yes |
+| Escape | no | no | no, and the end window's focus is Examine Map |
+| Space | yes: the focus opens on it | nothing | nothing |
+| Tab or shift Tab, then Space | no | nothing | nothing |
+| Tab, Tab, Space | yes | nothing | nothing |
+| Tab, then Enter or shift Enter | yes | yes | yes |
+| ctrl Tab, Right or Down, then Space | yes | nothing | nothing |
+| Escape, then Space; Tab, Space; Enter | | | Examine Map; Game Stats; Quit |
+| 18 others: F9, F10, Y, N, M, P, Pause, Delete, ctrl Q, alt M, alt I, ctrl Enter, shift Escape, shift Space, the arrows | stands | stands | stands |
+
+**The focus.** It opens on the yes. The key that hides the console, Escape or `~`, is the capture's, and `get_key_window@00a4f5b0`
+writes `focus` 0 on it, so a question raised from the console has none. Answered no, `Window::release_modal@00a552c0` sets the focus on
+the window that is modal again.
+
+**Built.** `window::modal::popup_key`, the one body of this question, the resignation's and a declaration's; `App::question_focus`,
+which `App::ask` sets and `App::key` clears under the console; `EndWin::modal_again`.
+`driven::modal::ctrl_q_s_question_answers_every_key` compares the window that has the keys and its focus after each key. **19 of 138
+rows parted by the answer and the end window's act, 25 with the end window's focus, none now.**
+
+### 156.7 A window opened over ctrl Q's question (item 5700)
+
+*Run by the same pass (`over_question.py`, run1923b's packet, 96 rows with a window over the question and 128 controls), every step a
+key from the `~` console.* The window opened last has every key:
+
+| key | the chat box | the overview | the menu |
+|---|---|---|---|
+| a letter, Space | typed | nothing | nothing |
+| Enter | shut, its text sent if any | its box sent, it stays | shut, no item |
+| Escape | shut, nothing sent | shut | shut |
+| F9 | nothing | shut | nothing |
+| F10 | shut | nothing | shut |
+| Tab, shift Enter, ctrl Q | nothing | nothing | nothing |
+
+The question stands after it, **its focus the yes again**: Enter or Space quits, Escape is its no. **The `~` that hides the console over
+a chat box types its character there**, a WM_CHAR that comes after the hide; a screen has no focus and takes none.
+
+**Built**: `App::key` gives the question the keys only while `App::modal` names it, `App::modal_opened` sets its focus as a window over
+it shuts, and `App::console_key` types the `~`'s character. `driven::modal::a_window_over_it_has_the_keys` compares the window, the
+box's text and what is sent. **64 of 96 rows parted, none now.**
+
+**Ours, not the original's**: Enter in the overview opens its line (§156.4), so the runs' `issue_chat('')` is not compared; the
+question's line marks its focused button `> `.
+
+**Not established.** The negotiation screen over the question, and a declaration's question over it (one `Popup` holds both; read). The
+resignation's question is given the same body and was run on Enter and Escape alone (§162.1). `~` with shift held. The rename box under
+the console takes no `~` in ours, not run. A chat box left open under the question with a screen over both: ours has one line, and
+Enter in the screen sends it (§122.5).
 
 ## 157. The pointer's cursor over an enemy with units selected (item 5675)
 
@@ -16838,7 +16987,7 @@ menu raised from the console, and each question's yes: one `resign` and the end 
 - **The items under a playback, for a seat that is out, or with `semaphore[2]` set** (read, `MainMenu::go`): no Resign, Save or Load
   under a playback, Game Stats added; run1629's eight have it on `semaphore[0] & 2`. Ours lays the seven in every game, and a
   playback takes no order, so Resign Game's yes does nothing there (5697c).
-- The keys of the two questions beyond Enter and Escape: §156.5, item 5669a's.
+- The keys of the two questions beyond Enter and Escape: ctrl Q's are run, §156.6; the resignation's are given the same.
 - shift Up and shift Down, and the menu under a chat box opened over it from the console.
 
 ## 163. The bar under a pick: CANCEL, and the rally pick's clear (item 5698)

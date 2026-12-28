@@ -1211,14 +1211,15 @@ away from the spot), return; no spot → `close()`.
 and last units** (`get_unit(0)`, `get_unit(num_units − 1)`), pushed with
 `Groups::push_group`; if `L.combat == 0` — the human has no soldiers —
 `find_building(target, SEARCH_FRIENDLY, L, −1, 0x200, FILTER_TYPE, FARM
-0x1a1)`. **The `−1` is the radius and the `0x200` is the flag word**, not
-the other way round (item 328): a negative radius takes
-`find_building@0065d260:36`'s *exhaustive* arm — every object, no
+0x1a1)`. **The `−1` is the radius and the `0x200` is the flag word**
+(item 328): a negative radius takes
+`find_building@0065d260:36`'s *exhaustive* arm — every finished one
+(`docs/RECGAME.md` §275), no
 distance bound, nearest by **tile**-space octagonal distance, ties to the
 last in walk order — and `0x200` is `param_6 & 0x200`, the **region**
 filter that confines the answer to the asking point's tile region.
-`docs/COMBAT.md` §17.1 has the citation; read the other way round the
-search finds no farm at all. Then the farm's `ever_seen |= 1 << me`
+`docs/COMBAT.md` §17.1 cites it; read the other way round the
+search finds no farm. Then the farm's `ever_seen |= 1 << me`
 (built by item 4616, `docs/RECGAME.md` §14.5: it is what makes `action_attack`'s
 `is_seen` answer 1, so the members take an ATTACK, not a move to the farm's point),
 `action_stance(5)`,

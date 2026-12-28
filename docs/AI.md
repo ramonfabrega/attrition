@@ -852,8 +852,9 @@ Read whole (506 lines). `compute_site_stats(wx, wy, city, unit, reg, &val,
     & 6` and `×3/2` per set bit 2 / bit 4; else `lack |= econ[g] & 6`.
     `have == 0` → `v = 2v/3`; `lack & ~have` → `/2` when `parity == 0`,
     else `×3/4`.
-11. **A nomad** (`city_num == 0`): the nearest citizen's distance
-    (`find_unit`, base type `0x32`) → `v /= (dist / 0xc00 + 1)`; and unless
+11. **A nomad** (`city_num == 0`): the distance of the nearest Citizen
+    **on the map** (`find_unit`, base type `0x32`; one inside a building or
+    a boat is no candidate, `docs/RECGAME.md` §275) → `v /= (dist / 0xc00 + 1)`; and unless
     `starting_resources == 8`, one of the five `corner_x/y` offsets must
     have bit 2 in its `+0xd` (wood nearby) or the site scores 0.
 12. **Distance term**: no citizen given → `k = 3`, `dist = 9`; else `k =

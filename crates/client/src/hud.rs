@@ -363,6 +363,10 @@ impl Cell {
             crate::frame::slots::OPTION_CLEAR_GATHER => Event::ClearGather,
             // Item 5696: a Missile Silo's, B's own pick.
             crate::input::OPTION_ATTACK_GROUND => Event::Pick(s.option),
+            // Item 5702: a plane's and a Carrier's. `OPTION_TRANSFER` and
+            // `OPTION_DISEMBARK` are laid and send nothing yet (§32.16).
+            crate::input::OPTION_AIRSTRIKE => Event::Pick(s.option),
+            crate::input::OPTION_RETURN => Event::AirRecall,
             crate::input::OPTION_BACK_TO_WORK => Event::BackToWork,
             crate::input::OPTION_EJECT_ALL => Event::EjectAll,
             // Item 5676: an Airbase's three.
@@ -411,9 +415,12 @@ fn cell_lays(cells: &[Cell], option: i32) -> bool {
 /// Whether `cells` lay craft `t` as a spell's cell (item 4911): its row
 /// button then stands down.
 fn cell_lays_spell(cells: &[Cell], t: i32) -> bool {
-    cells
-        .iter()
-        .any(|c| c.slot.option == crate::input::OPTION_SPELL && c.slot.ty == t)
+    // Item 5702: a Carrier's is typed with the plane it builds.
+    let plane = |ty: i32| ty < rondata::load::BASE_BUILDTYPES && t == crate::input::BUILDAIR;
+    cells.iter().any(|c| {
+        let spell = c.slot.option == crate::input::OPTION_SPELL;
+        spell && (c.slot.ty == t || plane(c.slot.ty))
+    })
 }
 
 /// Whether `cells` lay a citizen's build pages (item 4890):
@@ -609,9 +616,11 @@ fn page_laid(input: &Input, sim: Option<&sim::Sim>, cells: &[Cell]) -> bool {
 }
 
 /// Whether `cells` are a citizen's build page (item 5392) or the bar under
-/// a pick (item 5698): `CANCEL` among them, which no other panel lays.
+/// a pick (item 5698), or a unit's of the air (item 5702): `CANCEL` among
+/// them, or a plane's `AIRSTRIKE`. Each is the original's whole panel.
 fn build_page_laid(cells: &[Cell]) -> bool {
-    cell_lays(cells, crate::input::OPTION_CANCEL)
+    use crate::input::{OPTION_AIRSTRIKE, OPTION_CANCEL};
+    cell_lays(cells, OPTION_CANCEL) || cell_lays(cells, OPTION_AIRSTRIKE)
 }
 
 /// **The rename box beside the bar's cells** (item 4845): [`rename_button`]
