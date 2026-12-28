@@ -507,18 +507,42 @@ pub(crate) const FORTY_THIRD_ARMS: [Arms; 8] = [
     ],
     // row 2062
     &[
-        ("patrol", &[("a patrol given", 27), ("nobody ordered", 2)]),
-        ("form", &[("formed, the patrol kept", 21), ("formed", 10)]),
-        ("halt", &[("every order dropped", 158)]),
-        ("attack_ground", &[("the ground arm", 24)]),
+        (
+            "patrol",
+            &[
+                ("a patrol given", 17),
+                ("nobody ordered", 4),
+                ("the air arm", 8),
+            ],
+        ),
+        (
+            "form",
+            &[
+                ("formed, the patrol kept", 13),
+                ("formed", 15),
+                ("not formed", 3),
+            ],
+        ),
+        (
+            "halt",
+            &[("every order dropped", 144), ("an order kept", 14)],
+        ),
+        (
+            "attack_ground",
+            &[
+                ("the ground arm", 17),
+                ("nobody ordered", 6),
+                ("the air arm", 1),
+            ],
+        ),
         ("alarm", &[("the bell", 5), ("the all-clear", 2)]),
         ("recall", &[("the rally cleared", 7)]),
-        ("trade", &[("a route given", 8)]),
+        ("trade", &[("a route given", 5), ("nobody ordered", 3)]),
         (
             "launch_patrol",
             &[("no plane ready", 18), ("a plane sent", 14)],
         ),
-        ("flight", &[("no plane ready", 25), ("a plane sent", 7)]),
+        ("flight", &[("no plane ready", 26), ("a plane sent", 6)]),
         ("treaty", &[("asked", 21)]),
         ("tribute", &[("offered", 9)]),
         ("accept", &[("committed", 27)]),
@@ -533,31 +557,62 @@ pub(crate) const FORTY_THIRD_ARMS: [Arms; 8] = [
         ("declare", &[("war", 3)]),
         ("chat_set", &[("a status changed", 38)]),
         ("ping", &[("an ally's army sent", 36)]),
-        ("eject_all", &[("the garrison sent out", 8)]),
-        ("scramble", &[("a plane sent", 10)]),
-        ("stop_spell", &[("a cast stopped", 38)]),
+        (
+            "eject_all",
+            &[("the garrison sent out", 7), ("nobody inside", 1)],
+        ),
+        ("scramble", &[("a plane sent", 8), ("no plane ready", 2)]),
+        (
+            "stop_spell",
+            &[("a cast stopped", 21), ("no cast stopped", 17)],
+        ),
         (
             "siege_attack",
             &[
-                ("the siege attacks, the rest guards", 10),
-                ("the siege walks up, the rest guards", 2),
+                ("the siege attacks, the rest guards", 3),
+                ("nobody ordered", 6),
+                ("the whole group attacks", 3),
             ],
         ),
     ],
     // row 2063
     &[
-        ("patrol", &[("a patrol given", 35)]),
-        ("form", &[("formed, the patrol kept", 34), ("formed", 1)]),
-        ("halt", &[("every order dropped", 435)]),
-        ("attack_ground", &[("the ground arm", 36)]),
+        (
+            "patrol",
+            &[
+                ("a patrol given", 21),
+                ("nobody ordered", 1),
+                ("the air arm", 13),
+            ],
+        ),
+        (
+            "form",
+            &[
+                ("formed, the patrol kept", 21),
+                ("formed", 1),
+                ("not formed", 13),
+            ],
+        ),
+        (
+            "halt",
+            &[("every order dropped", 434), ("an order kept", 1)],
+        ),
+        (
+            "attack_ground",
+            &[
+                ("the ground arm", 31),
+                ("nobody ordered", 4),
+                ("the air arm", 1),
+            ],
+        ),
         ("alarm", &[("the bell", 5), ("the all-clear", 2)]),
         ("recall", &[("the rally cleared", 7)]),
         ("trade", &[("a route given", 4)]),
         (
             "launch_patrol",
-            &[("no plane ready", 26), ("a plane sent", 6)],
+            &[("no plane ready", 27), ("a plane sent", 5)],
         ),
-        ("flight", &[("no plane ready", 26), ("a plane sent", 5)]),
+        ("flight", &[("no plane ready", 27), ("a plane sent", 4)]),
         ("treaty", &[("asked", 28)]),
         ("tribute", &[("offered", 9)]),
         ("accept", &[("committed", 21)]),
@@ -573,11 +628,18 @@ pub(crate) const FORTY_THIRD_ARMS: [Arms; 8] = [
         ("chat_set", &[("a status changed", 38)]),
         ("ping", &[("an ally's army sent", 12)]),
         ("eject_all", &[("the garrison sent out", 6)]),
-        ("scramble", &[("a plane sent", 8)]),
-        ("stop_spell", &[("a cast stopped", 38)]),
+        ("scramble", &[("a plane sent", 7), ("no plane ready", 1)]),
+        (
+            "stop_spell",
+            &[("a cast stopped", 18), ("no cast stopped", 20)],
+        ),
         (
             "siege_attack",
-            &[("the siege attacks, the rest guards", 23)],
+            &[
+                ("the siege attacks, the rest guards", 16),
+                ("the whole group attacks", 6),
+                ("nobody ordered", 1),
+            ],
         ),
     ],
 ];
@@ -590,7 +652,8 @@ pub(crate) const FORTY_THIRD_ARMS: [Arms; 8] = [
 /// (item 5687's) closes its term's gate in ours, and the row then stands in
 /// [`FORTY_THIRD_REFUSED`]; one that acts on the state the gate reads (item
 /// 5688's: the state before the break) leaves it open. The original never opens
-/// the gates of 2062 and 2063: it refuses the Farm (`docs/RECGAME.md` §269.6).
+/// the gates of 2062 and 2063, nor does ours since item 5689: the Farm is
+/// refused (`docs/RECGAME.md` §269.6, §277).
 #[cfg(test)]
 const FORTY_THIRD_GATES: [&[i32]; 8] = [
     &[23040],                                            // row 2056
@@ -608,10 +671,27 @@ const FORTY_THIRD_GATES: [&[i32]; 8] = [
 /// Entrench whose group has no General on the seat's or an ally's ground.
 /// The gate is held open on no frame there, and the first refusal is the
 /// first opening declared.
+///
+/// **Rows 2062 and 2063** (item 5689, §277): the frames a Farm is pressed on
+/// in a city whose Disband stands, each refused, every one ahead of the close
+/// it was meant to stand through. No site stands at either file's closes, so
+/// their declared term, the ledger's A-20 row, is the forty-fourth's to enter.
 #[cfg(test)]
-const FORTY_THIRD_REFUSED: [(usize, &[i32]); 2] = [
+const FORTY_THIRD_REFUSED: [(usize, &[i32]); 4] = [
     (4, &[7552, 7712, 9352, 9512, 11152, 11312, 12952, 13112]), // row 2060
     (5, &[5152, 5312, 6952, 8152]),                             // row 2061
+    (6, &[11026]),                                              // row 2062
+    (7, &[11039, 13134]),                                       // row 2063
+];
+
+/// **The Disbands of the razed rows that meet no city** (item 5689,
+/// `docs/RECGAME.md` §277), by row: each was minted on a walk that laid the
+/// Farm the original refuses. On 13,274 slot 0 has no building 2014 left; on
+/// 19,479 its 2025 is a Forbidden City still a site.
+#[cfg(test)]
+const FORTY_THIRD_STRAYS: [(usize, &[i32]); 2] = [
+    (6, &[13274]), // row 2062
+    (7, &[19479]), // row 2063
 ];
 
 /// **The one turn on slot 0** of each of the two rows whose person leads (item
@@ -639,6 +719,8 @@ pub(crate) const FORTY_THIRD_MLRS: [&[i32]; 8] = [
 /// group that holds nobody ours has left. Rows 2058 and 2059 skip since item
 /// 5688 as the original does: each file was minted on a walk that kept the ten
 /// inside, and both rows are whole over the packages it no longer acts on.
+/// Rows 2062 and 2063 skip since item 5689 for the same reason: minted on a
+/// walk that laid the Farm the original refuses, and both whole.
 #[cfg(test)]
 const FORTY_THIRD_SKIPS: [&[(&str, usize)]; 8] = [
     // row 2056
@@ -664,9 +746,23 @@ const FORTY_THIRD_SKIPS: [&[(&str, usize)]; 8] = [
     // row 2061
     &[("patrol", 1), ("form", 1), ("halt", 2), ("stop_spell", 3)],
     // row 2062
-    &[],
+    &[
+        ("patrol", 3),
+        ("form", 4),
+        ("halt", 31),
+        ("attack_ground", 6),
+        ("trade", 1),
+        ("stop_spell", 10),
+        ("siege_attack", 3),
+    ],
     // row 2063
-    &[],
+    &[
+        ("patrol", 1),
+        ("form", 1),
+        ("halt", 6),
+        ("attack_ground", 2),
+        ("siege_attack", 1),
+    ],
 ];
 
 /// **The forty-third's rows, as declared** (item 5671, before any file): each
@@ -2219,7 +2315,14 @@ pub(crate) const FORTY_THIRD_SCORES: [Option<super::held_out::FirstScore>; 8] = 
             ],
             over: None,
         },
-        moved: None,
+        // Item 5689: whole, 10,987 -> 11,027 -> no parting: a queued Disband is
+        // counted, then its city refuses the Farm.
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run3002: row 2063
     Some(super::held_out::FirstScore {
@@ -2244,7 +2347,14 @@ pub(crate) const FORTY_THIRD_SCORES: [Option<super::held_out::FirstScore>; 8] = 
             ],
             over: None,
         },
-        moved: None,
+        // Item 5689: whole, 11,000 -> 11,040 -> no parting: a queued Disband is
+        // counted, then its city refuses the Farm.
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        }),
     }),
 ];
 
@@ -2270,7 +2380,7 @@ pub(crate) mod tests {
     use super::*;
     use crate::commands::Command;
     use crate::diff::held_fought::war_digest;
-    use crate::diff::held_gates::{Gate, refuses_entrench};
+    use crate::diff::held_gates::{Gate, refuses_entrench, refuses_razed_farm};
     use crate::diff::held_orders::{KINDS, SIX, effects, orders_walk};
     use crate::diff::held_out::{Toggle, building_orders_with, building_rule};
     use crate::diff::held_sixteenth::tests::{Desk, built, desk};
@@ -2823,7 +2933,10 @@ pub(crate) mod tests {
             let mut gate = Gate::of(FORTY_THIRD_BESIDE[k]);
             let last = last.unwrap_or(FORTY_THIRD_FRAMES);
             let mut presses = orders_in(&rec);
-            presses.retain(|o| matches!(o.2[..], [_, Command::Spell { spell, .. }] if spell == sim::orders::spell::ENTRENCH));
+            presses.retain(|o| matches!(o.2[..], [_, Command::Spell { spell, .. }] if spell == sim::orders::spell::ENTRENCH)
+                || matches!(o.2[..], [_, Command::Build { .. }]));
+            let refuses =
+                |s: &sim::Sim, o: &Order| refuses_entrench(s, &o.2) || refuses_razed_farm(s, &o.2);
             let mut refused = Vec::new();
             let (mut turns, mut was) = (Vec::new(), [(false, false); 8]);
             play(&loaded, &rec, last, |f, s| {
@@ -2836,7 +2949,7 @@ pub(crate) mod tests {
                     *was = (now, s.is_enemy(me as u8, 0));
                 }
                 let at = presses.iter().filter(|o| o.0 == f);
-                refused.extend(at.filter(|o| refuses_entrench(s, &o.2)).map(|o| o.0));
+                refused.extend(at.filter(|o| refuses(s, o)).map(|o| o.0));
             });
             Some((gate.open, refused, turns))
         };
@@ -2870,7 +2983,13 @@ pub(crate) mod tests {
                     "row {row}: its rule is built, and it opens on {at:?}"
                 ));
             }
-            if refused != *want || refused.first() != declared.first() {
+            // A Farm is refused ahead of the close declared; an Entrench is
+            // the opening itself.
+            let ahead = match FORTY_THIRD_BESIDE[k] {
+                Term::Razed => refused.first() < declared.first(),
+                _ => refused.first() == declared.first(),
+            };
+            if refused != *want || !ahead {
                 wrong.push(format!("row {row}: it is refused on {refused:?}"));
             }
         }
@@ -2880,7 +2999,7 @@ pub(crate) mod tests {
     /// **Every order of a term is one a person can send**: a `garrison` in
     /// another's building only while its owner is an ally; a Disband only at a
     /// city with no member (`GroupOut::validate_disband@0070a4a0`), the one seat
-    /// of a `queue_up` of it; an Entrench with no target; and the computers off
+    /// of a `queue_up` of it, [`FORTY_THIRD_STRAYS`] apart; an Entrench with no target; and the computers off
     /// from [`Term::Leads`]' one frame to its other. The terms keep to their rows.
     #[test]
     fn the_forty_third_s_files_hold_only_what_a_person_can_send() {
@@ -2897,7 +3016,7 @@ pub(crate) mod tests {
             orders.retain(|o| !base.contains(o));
             let last = Some(FORTY_THIRD_PREDICTED[k].0).filter(|&e| e >= 0);
             let last = last.unwrap_or(FORTY_THIRD_FRAMES);
-            let mut n = [0; 4];
+            let (mut n, mut strays) = ([0; 4], Vec::new());
             play(&loaded, &rec, last, |f, s| {
                 for (_, _, cmds) in orders.iter().filter(|o| o.0 == f) {
                     match cmds.as_slice() {
@@ -2921,9 +3040,12 @@ pub(crate) mod tests {
                             let [o] = objects[..] else {
                                 panic!("row {row}, {f}: a Disband of {objects:?}");
                             };
-                            let b = s.building_by_o(0, o).expect("the city's building");
                             let mut all = s.cities.cities.iter();
-                            let c = all.find(|c| c.alive && c.building == b).expect("a city");
+                            let head = s.building_by_o(0, o);
+                            let Some(c) = all.find(|c| c.alive && Some(c.building) == head) else {
+                                strays.push(f);
+                                continue;
+                            };
                             let live = c.members.iter().filter(|&&m| s.buildings[m].alive);
                             assert_eq!(live.count(), 0, "row {row}, {f}: a member stands");
                         }
@@ -2940,11 +3062,13 @@ pub(crate) mod tests {
                     }
                 }
             });
-            Some(n)
+            Some((n, strays))
         };
         for (k, n) in eight_at_a_time(&rows, sent).into_iter().enumerate() {
-            let Some(n) = n else { continue };
-            println!("SENT {k} {n:?}: toggles, garrisons, Disbands, Entrenches");
+            let Some((n, strays)) = n else { continue };
+            println!("SENT {k} {n:?}: toggles, garrisons, Disbands, Entrenches; strays {strays:?}");
+            let want = FORTY_THIRD_STRAYS.iter().find(|x| x.0 == k);
+            assert_eq!(strays, want.map_or(&[][..], |x| x.1), "row {k}: strays");
             let own = match FORTY_THIRD_BESIDE[k] {
                 Term::Leads { .. } => 0,
                 Term::Lodged { .. } => 1,

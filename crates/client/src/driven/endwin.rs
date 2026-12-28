@@ -85,6 +85,75 @@ fn the_end_window_s_line_is_the_game_s_own_end() {
     assert_ne!(said[0], said[1]);
 }
 
+/// **A leader out before the end reads the winner's victory** (item 5693,
+/// §161.1), over the whole client: three seats from the page under the
+/// wonder victory, one resigned while the rest play on, and the last one's
+/// wonder, which the frame's own `process_victory` answers. The rival who
+/// resigned is asked by F2 on the decided game (a solo game's one road to
+/// the row: the person's own end decides it, §161.4); then the person, with
+/// a second person seated. **Red first**: both read 1139, resigned.
+#[test]
+fn a_leader_out_before_a_wonder_s_victory_reads_the_wonder() {
+    use crate::endwin::reason::{ENTRIES, Table};
+    use rondata::lobby::{Event, SETTINGS};
+    let victory = SETTINGS.iter().position(|s| *s == "VICTORY");
+    let setting = victory.expect("the setting");
+    let mut said = Vec::new();
+    for out in [1u8, 0] {
+        let Some(mut d) = Driver::page() else {
+            return;
+        };
+        let page = d.app.page.as_mut().expect("the page");
+        for e in [Event::AddSeat, Event::Set { setting, value: 1 }] {
+            page.press(&e).expect("the page's own keys");
+        }
+        d.start();
+        d.tick(0);
+        d.tick(100);
+        let sim = d.app.world.runner.sim_mut_for_a_test();
+        assert_eq!((sim.leaders.endgame.len(), sim.ai.lobby.victory), (3, 1));
+        // The last seat's capital stands for its wonder, unmarked yet.
+        let own = |b: &sim::Building| b.owner == 2 && b.alive;
+        let b = sim.buildings.iter().position(own).expect("a capital");
+        let ty = sim.buildings[b].ty.expect("a type");
+        sim.cities.nation[2].human = out == 0;
+        sim.resign(out);
+        d.tick(200);
+        let sim = d.app.world.runner.sim_mut_for_a_test();
+        assert!(!sim.game_over(), "slot {out}'s resignation decided it");
+        sim.tables.build_types[ty].wonder = true;
+        sim.tables.build_types[ty].wonder_val = sim.ai.lobby.wonder_win_points;
+        sim.ai.ai[2].census.wonder_mark = 1;
+        sim.ai.ai[2].census.wonder_slots = vec![Some(b)];
+        d.tick(400);
+        let sim = d.app.world.runner.sim();
+        let ends = |l| {
+            let e = sim.leader_endgame(l);
+            (e.won, e.victory_type, e.defeat_type)
+        };
+        assert!(sim.game_over(), "the wonder won nothing");
+        assert_eq!(ends(2), (true, 1, 0), "the wonder's victory");
+        assert_eq!((ends(out).2, ends(1 - out).2), (6, 5), "resigned, beaten");
+        assert!(d.app.end.open, "the end opened no window");
+        for seat in 0..=out {
+            if d.app.input.player != seat {
+                d.key(named(NamedKey::Escape));
+                d.key(named(NamedKey::F2));
+                d.key(named(NamedKey::F10));
+            }
+            assert_eq!((d.app.input.player, d.app.end.open), (seat, true));
+            let table = Table::of(d.app.world.runner.sim());
+            let entry = d.app.end.reason.expect("a reason").entry(table);
+            let line = d.app.end_line().map(str::to_string);
+            said.push((out, seat, entry.unwrap_or(0)));
+            let word = entry.map(|e| d.app.end_words[e - ENTRIES.start()].clone());
+            assert_eq!(line, word, "the install's own sentence");
+        }
+    }
+    let want = [(1, 0, 1180), (1, 1, 1180), (0, 0, 1180)];
+    assert_eq!(said, want, "who resigned, the console's leader, the entry");
+}
+
 /// The modifiers as the window delivers them.
 fn mods(d: &mut Driver, ctrl: bool, alt: bool, shift: bool) {
     let mut m = winit::keyboard::ModifiersState::empty();

@@ -4273,7 +4273,7 @@ both sides, 18 of 18 values. `INPUT_PICKED_FILE` is 35 of 35. No `crates/sim` ch
   (886, 554), (795, 474) and (680, 530); the pick button's centre in the standard panel the HUD draws for it, MOVE
   (391, 984), REPAIR (545, 1012), ATTACK (545, 984); the object pressed at (1082, 631), (1338, 463) and (873, 692).
 - **The count.** `minted_picked_at_the_opening_camera`: the auto-explored events and the nine presses, through the
-  HUD and the layer, mint `script::picked()` field for field, **`INPUT_PICKED_FILE` 35 of 35** (one under since §60.5), seen red pinned
+  HUD and the layer, mint `script::picked()` field for field, **`INPUT_PICKED_FILE` 35 of 35**, seen red pinned
   34. Its views carry the walk's sim (`mint_with_sim`), as the window's do. Without it the HUD draws no standard
   panel, and the button presses mint nothing.
 - **The file.** `~/ron-golden/recordings/item4352-picked-greatlakes-24000.rcx`, 59,729 bytes, SHA-256
@@ -4401,7 +4401,7 @@ effect is equal on both sides, 40 of 40 values. `INPUT_ARMS_FILE` is 40 of 40. N
   `Console::clear`'s (0, −1) pinned, the count read red at 39 of 40.
 - **The count.** `minted_arms_at_the_opening_camera`: the picked events and the fifteen presses and key, through
   the HUD and the layer (`mint_with_sim`), mint `script::picked_arms()` field for field. **`INPUT_ARMS_FILE` is 40
-  of 40** (one under since §60.5).
+  of 40**.
 - **The file.** `~/ron-golden/recordings/item4361-arms-greatlakes-24000.rcx`, 59,813 bytes, SHA-256
   `9a410084c5328cff5bd5a6f710508dcb8f75c9dc8de431d377980598f77d5311` (`the_arms_minted_packages_round_trip`). It holds
   the picked file's packages, then the five, stamped 37 to 41. The closing stamp goes from 37 to 42. The client's
@@ -4472,7 +4472,7 @@ effect is equal on both sides, 5 of 5 frames: none. `INPUT_TRANSPORT_FILE` is 41
   So `GroupData::can_transport` answers 0 and the press writes `set_transport(1)`.
 - **The count.** `minted_transport_at_the_opening_camera`: the arms' events, a press on the citizen and
   `Event::Transport`, through the HUD and the layer (`mint_with_sim`), mint the script field for field.
-  **`INPUT_TRANSPORT_FILE` is 41 of 41** (one under since §60.5), seen red at 40 with the script's flag at 0.
+  **`INPUT_TRANSPORT_FILE` is 41 of 41**, seen red at 40 with the script's flag at 0.
 - **The file.** `~/ron-golden/recordings/item4363-transport-greatlakes-24000.rcx` (named before the item was
   renumbered), 59,825 bytes, SHA-256 `7eea12c243d18cc9635d8c56241c586d70ad70cb4d4be2c134740b10a21f894f`
   (`the_transport_minted_packages_round_trip`). It is the arms' file's packages, then the one stamped 42; the
@@ -4534,7 +4534,7 @@ of 1,600 records parted, first on 7163 (parked 4383a). The arm's effect plays on
   (1127, 521), `hits` 1200 and `health` 1199. The Capital is built, alive and damaged, so the pick takes arm 2
   (§32.10.1).
 - **The count.** `minted_repair_at_the_opening_camera`: 43 orders, the 42 of slot 0's minted from the events
-  field for field. **`INPUT_REPAIR_FILE` is 42 of 42** (one under since §60.5). It read red at 41 with the script's swarm made `BUILD_AT`.
+  field for field. **`INPUT_REPAIR_FILE` is 42 of 42**. It read red at 41 with the script's swarm made `BUILD_AT`.
 - **The file.** `~/ron-golden/recordings/item4383-repair-greatlakes-24000.rcx`, 59,862 bytes, SHA-256
   `d3e5662832136b00a4828ff6dd93f5e7b54dc6ae79d812c78f5aeac5b6b7de04` (`the_repair_minted_packages_round_trip`).
   The stamps 43 and 44 are the two packages, `play` 1 and 0, and the closing stamp goes from 43 to 45. The events
@@ -6852,18 +6852,36 @@ left `Input::building` set on an empty group; it is cleared now.
 - `a_left_click_s_pick_against_the_original_s_walk` compared the first member, now the captain. It reads the object picked, and
   its count stands at 4,940 of 5,043.
 - The four files whose events are minted with the walk in the view (§32.11 to §32.15) carry §8's attack, sent by the Slinger `0/7`
-  alone. The press mints the squad [7, 8, 9], so `INPUT_PICKED_FILE`, `INPUT_ARMS_FILE`, `INPUT_TRANSPORT_FILE` and `INPUT_REPAIR_FILE` are
-  each one under their scripts, that order's group and nothing else (`squad_sent`). **The files stand**: the original played them, ~~and
-  their bytes are now held to the script and no longer to the press~~ **and they are right: the fault is ours** (run, the pass of
-  2026-12-27, evening, nothing posed: `pass-1241/reader-c/squad.tsv`). The original selects the squad and **sends its captain alone**:
-  `CommandPackage::add_group@0094bb60` passes over a unit that is no captain, so [19, 20, 21] selected sends [19], byte for byte the
-  captain's press, and two squads send [19, 22]. Slinger `0/7` is the captain, and [7] is what the click sends. `Input::group` lacks that
-  filter (§80.7 has the rule, and two arms alone keep it); the four counts and `squad_sent` hold the fault until item 5694 builds it.
+  alone. ~~The press mints the squad [7, 8, 9], and the four counts are each one under their scripts.~~ The press selects the squad and
+  sends [7], its captain: `INPUT_PICKED_FILE` 35, `INPUT_ARMS_FILE` 40, `INPUT_TRANSPORT_FILE` 41 and `INPUT_REPAIR_FILE` 42, each its script
+  whole again (item 5694). The files were right, and item 5683 had lowered the pins to a fault of ours.
+
+**What is sent is the captains** (item 5694, 2026-12-27; run, nothing posed but the group and the last one sent). `CommandPackage::add_group@0094bb60`,
+which every order of a selection goes through (every `issue_*` of `CommandManager` that names a group calls it, by the export), passes over a
+member that is not live and a unit that is no captain. `tools/recomp/right_press.py --who 1` on run1164's packet, the right press on six objects of
+slot 0's under three sights (`~/ron-data/right-press/run1164-seat1-squads{,-second}.tsv`, 90 rows):
+
+| selected | sent |
+|---|---|
+| the squad 19 (captain), 20, 21 | [19] |
+| 19 to 24, two squads | [19, 22] |
+| the figure 20 and the captain 22 | [22] |
+| the figure 20 alone | nothing: neither the `group` nor the order behind it |
+| 20 alone, an empty group the last one sent | an empty `group` and the `follow` on a unit; nothing on the ground |
+
+The last two are `add_group`'s own: an empty list answers 0, and the caller's `if (add_group(..))` drops the order; but it is kept as the last
+sent, so the next empty list equals it, and goes out as any repeat does. **Built** as `Input::group` over `Input::goes_in`, and `Sent::add_group`
+answers `None` for the first and an empty `group` for a repeat. All 43 callers and the two arms that filtered for themselves
+(`picked_attack_ground`, `advance`) go through it: each order of units now names fewer objects where a squad is held (the presses and drags,
+the picks, the halt, stance and form, the queued orders, the box's group, and ctrl and a digit, whose slot the receiver fills from the captains);
+a group of buildings names what it did. The selection stays the whole squad. `a_squad_s_right_press_against_the_original_s_packet` holds the rows:
+28, 26 and 28 of 30 by sight, the eight that part all the last case's on the ground.
 
 **Not established**: a double click (`param_1` 1, `on_left_double_click@007cd1d0`) and `prefs & 0x400`'s arm (a left press that orders), not
 run ~~of the double click~~ (the double click is run, §66.4); `SelectGroup::add@00716c10`'s refusal of a unit entering or leaving a building, read and not built; a held enemy's group under ctrl,
 which `can_activate` may refuse, not run; alt, which selects the unit's whole `GroupsData` group in the original (`ak2.py`, run) and is
-a plain click in ours. ~~And no file the original played sends the squad: §8's attack goes by [7] (parked 5683a).~~ 5683a is struck: no file
+a plain click in ours; which test stops a figure with no captain in the group on the ground ahead of `add_group` (parked 5694a: no
+click or box of ours leaves such a group). ~~And no file the original played sends the squad: §8's attack goes by [7] (parked 5683a).~~ 5683a is struck: no file
 does because no click does.
 
 ## 61. The research keys: `get_key_type`'s two research branches (item 5347, `docs/PLAY.md` P21)
@@ -8892,8 +8910,8 @@ So did every lone, one-member and gatherer row.
 air alternative off (the plane's six rows part).
 
 **Not established.** Whether ours' other arms that build a group from a selection (`Input::group`) need
-`add_group`'s filter: ~~a person's box takes captains only (§57.2), so no row has shown one~~ they do (run, §60.5: a box and a click
-take the squad whole, and the original sends its captain). The pause gate of `can_activate`.
+`add_group`'s filter: ~~a person's box takes captains only (§57.2), so no row has shown one~~ they did, and have it (item 5694, §60.5: a box
+and a click take the squad whole, and the captain alone is sent; this arm's own filter is now theirs). The pause gate of `can_activate`.
 
 ### 80.8 `OPTION_ATTACK_GROUND`: B on units and on the Missile Silo (item 5417)
 
@@ -16557,7 +16575,7 @@ cursor both: red first, **104 wrong as found**, 0 now. And the full Airbase's ce
 - `Group::action_flight`'s `can_nuke`, which ours does not ask, is `get_units(0x13b) != 0`: true of any slot that holds the missile
   sent, so it refuses nothing here (read).
 
-## 161. Why the game ended: the end window's line (item 5679, `docs/CLIENT_FIDELITY.md` F43)
+## 161. Why the game ended: the end window's line (items 5679 and 5693, `docs/CLIENT_FIDELITY.md` F43)
 
 Under its title the original's end window says why the game ended. Ours drew a headline, the clock and the buttons.
 
@@ -16579,6 +16597,16 @@ poked on their leaders), and the walks' order by the listing.
 - `EndGameWin::get_type_string@0083a420` turns the fields into an entry of `loc_str_array`, which is the STRING of that
   index, from 0, in `Data/translated_strings.xml`: 1116 to 1186. It reads `num_players` (one rival, or more), `num_teams`
   (under 3, "the other team"; else "another team") and `team_style` 3 besides. The table is `endwin::reason::Reason::entry`.
+- **It asks `victory_type` first in both modes** (item 5693; run, `pass-1241/reader-e/e_reason.py` on run1164, 5,000 rows: every
+  `victory_type` 0 to 7, `defeat_type` -1 to 11, both marks, the team, three game settings). Under 1 to 6 the line is the
+  victory's and `defeat_type` is not read, a loser's as a winner's. Under 0 alone it is the defeat's: a loser's own, whose
+  type 5 is then 1142. Under 7 it is empty. A leader who resigned before another's wonder reads 1180, not 1139. Item 5679's
+  109 rows held no such cell, and ours asked a loser's defeat first: 1,728 of 1,728 cells of a victory 1 to 6 over a defeat
+  not of type 5 parted, and 312 of 312 of a loser's under 7.
+- **Who meets the cell in a solo game** (a reading of `check_victory`, `docs/LEADERS.md` §10.2; the walk is ours', §161.3): not
+  the person, whose own end decides the game at once, but a computer that fell while they played on, its console opened by
+  an F key and F10 (§116, §117.2). A second seated person is the other road. A victory on the very frame the person falls
+  is not walked.
 - `EndGameWin::on_redraw@0083b160` draws it in `message_victory`'s or `message_defeat`'s rectangle, x 4 to 178 and y 32 to
   95 of the window, in `FontFamily::get(0xe, 1)`, white over a black shade: wrapped at 174, each line centred, the block
   moved down by half of what it leaves of the height. In mode 2 it draws the title alone.
@@ -16592,6 +16620,11 @@ poked on their leaders), and the walks' order by the listing.
 
 ### 161.3 The tests
 
+- `endwin::reason::tests::a_loser_s_line_is_the_winner_s_victory`: the 4,992 cells of `get_type_string` alone, held whole in the
+  test by id (they are single-valued on the axis the rule names), so it reads no file. Red first, 1,728 and 312 parting.
+- `the_run_s_endings_of_three_seats_and_four`: that run's eight endings, `exec`'s fields and the entry.
+- `driven::endwin::a_leader_out_before_a_wonder_s_victory_reads_the_wonder`: over the whole client, a rival's resignation and then
+  the person's, a second person seated, each before a third seat's wonder. Red first, 1139 twice for 1180.
 - `endwin::reason::tests::the_end_window_says_why`: 108 of the run's 109 rows, each by the leaders' own fields or by the
   six fields as the run poked them. Red first, 107 parting (the 108th is the run's `EMPTY`). The row left out is Conquer
   the World's loss, 1133, a mode v1 cuts.
@@ -16602,8 +16635,9 @@ poked on their leaders), and the walks' order by the listing.
 
 ### 161.4 What is not established
 
-- **Read, not run**: two winners at once (the last slot's type, either's `0x100`), and that a skipped leader's `0x200`
-  is not read.
+- ~~**Read, not run**: two winners at once (the last slot's type, either's `0x100`), and that a skipped leader's `0x200`
+  is not read.~~ Both run, as read (`e_reason.py`'s `exec` rows, 1181 and 1162; item 5693).
+- No writer of `victory_type` 7 is known (a reading), so the empty line is the run's on a poked field.
 - **Not built**: a scenario's own message, which stands ahead of the table, and Conquer the World's.
 - The face and the wrap are ours' readings of the caption's (§6.14 of `docs/RENDERER.md`) and of `Buffer::wrap`; no
   photograph of the window has been set beside them. The headline above the line is still ours', in the overlay's font.

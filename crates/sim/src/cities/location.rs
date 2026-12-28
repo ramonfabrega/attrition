@@ -907,10 +907,16 @@ impl LocationView for SimLocation<'_> {
     fn bd_queue_len(&self, b: usize) -> i32 {
         self.sim.buildings[b].queue.items.len() as i32
     }
-    fn get_queue(&mut self, _b: usize, _q: i32) -> i32 {
-        // SEAM: the crate's queue items are crate types, not `TypeIndex`es,
-        // and no order the crate queues is a razing (`0x29a`, `0x29b`).
-        0
+    /// The entry's type as the one test on it asks: `DISBAND` (`0x29a`), or
+    /// 0 for any other. No queue holds a `RAZE` (`0x29b`): `could_queue`
+    /// refuses it, run (item 5689, `docs/RECGAME.md` §277).
+    fn get_queue(&mut self, b: usize, q: i32) -> i32 {
+        let q = usize::try_from(q).expect("a slot");
+        if self.sim.buildings[b].queue.items[q].disband {
+            crate::cities::queue_disband::DISBAND
+        } else {
+            0
+        }
     }
     fn bd_city(&self, b: usize) -> i32 {
         let Some(c) = self

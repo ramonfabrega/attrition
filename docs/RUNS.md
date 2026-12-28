@@ -56073,7 +56073,7 @@ Item 5671's file for the row (`docs/RECGAME.md` §269). The file: `~/ron-golden/
 - **The run**: lane 1, launched 17:57:04 −05:00, exited 18:06:00 (536 s launch to exit, 44.7 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 24,001 frames, last frame 24,000, `ended_early` false. Map 15. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
 - In place, `~/ron-golden/run3001/map-15/`: `gamelog_p.txt`, 5,076 bytes, SHA-256 `e3182a52e618913a56d84fef22c4ac390d34c9148009e4a870506bf7f21f32ea`; `rontrace.log`, 250,102,112 bytes.
 
-**What it holds**: Scored by `held_forty_third::`, pinned as found on 2026-12-27: not over there in either; ours parts first on `leaders` alone, state 10,987, two after the first Disband's press, then on `units`, `builds` and three more, 11,027, the Farm's `build`. `walls` and `items` are whole. The original refuses that Farm, so the file does not enter its declared term (`docs/RECGAME.md` §269.6).
+**What it holds**: Scored by `held_forty_third::`, pinned as found on 2026-12-27: not over there in either; ours parts first on `leaders` alone, state 10,987, two after the first Disband's press, then on `units`, `builds` and three more, 11,027, the Farm's `build`. `walls` and `items` are whole. The original refuses that Farm, so the file does not enter its declared term (`docs/RECGAME.md` §269.6). Whole since item 5689 (§277).
 
 ## run3002 — parity held out, forty-third, row 2063 (a city razed over a site, Amazon Rainforest) on the Huge map with eight seats: the human giving every order, to 24,000, fast (2026-12-27, the driver, commander 4d1da70d)
 
@@ -56081,7 +56081,7 @@ Item 5671's file for the row (`docs/RECGAME.md` §269). The file: `~/ron-golden/
 - **The run**: lane 2, launched 17:45:03 −05:00, exited 17:55:45 (642 s launch to exit, 37.4 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 24,001 frames, last frame 24,000, `ended_early` false. Map 8. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
 - In place, `~/ron-golden/run3002/map-8/`: `gamelog_p.txt`, 5,072 bytes, SHA-256 `356fe8d92bee151331ef95033dbca8b93732100f7652ea7975f7cb8aa62ad567`; `rontrace.log`, 244,536,096 bytes.
 
-**What it holds**: Scored by `held_forty_third::`, pinned as found on 2026-12-27: not over there in either; ours parts first on `leaders` alone, state 11,000, then on `units`, `builds` and three more, 11,040, as run3001's. `walls` is whole. It does not enter its declared term either.
+**What it holds**: Scored by `held_forty_third::`, pinned as found on 2026-12-27: not over there in either; ours parts first on `leaders` alone, state 11,000, then on `units`, `builds` and three more, 11,040, as run3001's. `walls` is whole. It does not enter its declared term either. Whole since item 5689 (§277).
 
 ## run3003 — row 2059 of the forty-third, every line's ranges round the first parting, 3,218, `units` alone (2026-12-27, the driver, commander 4d1da70d)
 
@@ -56126,4 +56126,4 @@ The window of row 2062's parting (`docs/RECGAME.md` §269.6), four states before
 - **Against its file's other takes** (`takes_agree.py --of`): against run3001, 11238 frames shared, to 11236: agree on every one.
 - In place, `~/ron-golden/run3007/map-15/`: `gamelog_p.txt`, 5,074 bytes, SHA-256 `53f4a4e2bd6502a6e4fcb834478fa2d3b12524c7f111d6b75aea6b48050658ca`; `rontrace.ranges`, 719,036,576 bytes in 1 piece(s); `rontrace.log`, 138,707,776 bytes.
 
-**What it holds**: the leaf of `leaders` on 10,987. **Printed** (`print_ranges`): 10,985 and 10,986 agree; on 10,987 record 0 alone parts, on one byte, 24,398 of `who..ally_mask`, ours 0, the original 1: `num_queued` of the Disband (0x29a). It backs item 5689.
+**What it holds**: the leaf of `leaders` on 10,987. **Printed** (`print_ranges`): 10,985 and 10,986 agree; on 10,987 record 0 alone parts, on one byte, 24,398 of `who..ally_mask`, ours 0, the original 1: `num_queued` of the Disband (0x29a). Every line agrees on 10,985 to 11,236 since item 5689 (`docs/RECGAME.md` §277).

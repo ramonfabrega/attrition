@@ -26882,7 +26882,8 @@ are all one typed answer. `Play:` reads 31 of 33. The inventory reads 6,
 nothing the driver read said so.** Rows 2062 and 2063 were declared for
 a city that closes over a standing site. Every Farm in both files stands
 forty frames behind a Disband still in its city's queue and the original
-refuses it: the rows are of item 5689's rule and no scored game enters
+refuses it (three of the five do, by item 5689's whole games; the other two
+Disbands meet no city, RECGAME §277): the rows are of item 5689's rule and no scored game enters
 the declared one. Rows 2056 and 2057 were declared for a computer that
 turns on the person who leads; both are at war when the term opens, so
 the arm that declares, and its draws, is entered by neither. The gates

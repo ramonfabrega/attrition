@@ -21898,6 +21898,17 @@ pub(crate) mod tests {
         window_agrees(forty_third, 5, "run3005/map-15", 5151, 5402);
     }
 
+    /// **Row 2062's razed city takes no Farm, and its Disband is counted**
+    /// (item 5689, `docs/RECGAME.md` §277): on 10,987 leader 0's
+    /// `num_queued[0x29a]` reads 1, ours 0, and on 11,027 there is no
+    /// `0/2016`, `buildings_built` 16, where ours laid the site and read 17.
+    /// Every line of run3007's ranges, 10,985 to 11,236.
+    #[test]
+    fn row_2062_s_razed_city_takes_no_farm_on_run3007_s_ranges() {
+        let forty_third = &super::super::held_forty_third::FORTY_THIRD;
+        window_agrees(forty_third, 6, "run3007/map-15", 10985, 11236);
+    }
+
     /// Game `k` of battery `b` against the ranges take under `run`, every line
     /// on every state of `lo..=hi`, each with a set.
     fn window_agrees(b: &Battery, k: usize, run: &str, lo: i32, hi: i32) {
