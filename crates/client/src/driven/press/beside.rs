@@ -34,7 +34,7 @@ impl Stage {
         (self.known, self.ages) = (p.tech.clone(), p.ages);
     }
 
-    fn select(&mut self, sel: Sel) {
+    pub(super) fn select(&mut self, sel: Sel) {
         let n = Needs {
             sel,
             page: None,
@@ -46,7 +46,7 @@ impl Stage {
     }
 
     /// A finished building of `ty` for the stage's own, in place of its last.
-    fn plant(&mut self, ty: i32) {
+    pub(super) fn plant(&mut self, ty: i32) {
         let sim = self.d.app.world.runner.sim_mut_for_a_test();
         let at = sim.buildings[self.capital].pos;
         let at = sim::Pos::new(at.x, at.y + 4_000);
@@ -72,7 +72,7 @@ impl Stage {
         })
     }
 
-    fn cells(&self) -> Vec<hud::Cell> {
+    pub(super) fn cells(&self) -> Vec<hud::Cell> {
         frame::laid_cells(&self.d.app.world, &self.d.app.input, SIZE)
     }
 
@@ -104,7 +104,7 @@ impl Stage {
     }
 
     /// What a click at a row's place sends: the last command, if any.
-    fn click_at(&mut self, r: hud::Rect) -> Option<Command> {
+    pub(super) fn click_at(&mut self, r: hud::Rect) -> Option<Command> {
         let n = self.d.app.minted.len();
         let selection = self.d.app.input.selection.clone();
         let (x, y) = r.centre();
