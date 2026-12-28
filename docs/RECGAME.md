@@ -21901,12 +21901,65 @@ A stub the pass lands so two rows' sections never touch adjacent lines
 words and edits nothing here; the item's worker renames the heading and
 writes the section in the stub's place.
 
-## 282. Reserved for the next item on the parity track
+## 282. A typed level cheat is obeyed, and a split's second half: rows 2068 and 2069 (item 5707)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**Both rows go 12,203 → whole**, twelve lines of twelve on all 24,001 states (run3012, run3013). Row 2069 went by way of 18,161, a second rule with no cheat in
+it (§282.2).
+
+### 282.1 The line, and what a technology lost writes
+
+`CommandPackage::process_chat@009454f0` hands a line that opens with `CHEAT `, no case asked, to the console when it is sent to leaders by their bits; a line to
+everyone (`bits` −1) is a line. Six words move levels: `CHEAT <age|military|civic|commerce|science|library> <level> <who>`, slot 0 in a playback with no who.
+Run in the original (`pass-1241/runner-9/road.py`, 14 cells). `Leader::set_epoch@006d26f0` and `set_age@006d25a0` lose every level at or above the one named, raise
+those under it, and drop what no longer follows; a level nobody stands above writes nothing.
+
+**Each technology lost** (`Leader::lose_tech@006d2850` → `fix_tech_flags@006d2480`; 114 cells of `fix_flags.py`):
+
+- `ally_mask` is written over: the own bit, then each *seated* ally, a fallen one too, **where Mathematics is still held**. `REVEAL_MAP` is not asked; at 1 it
+  only lets the leader's next census put the live allies back.
+- **Every region owes its border pass again** (`Regions::fix_all_borders`, the first call): on the next state the counts of all eight leaders start over.
+- `leader_flags |= 0xc000000`, and `set_epoch` ends in `calc_unit_stats` and `calc_wall_stats`: the sight Science lent goes on that tick.
+- `0x800`, `0x1000` and `0x2000` are written from what is held. **An age lost** writes the ages left into `max_age` of every building of the leader's (read).
+
+**The value diff**, state 12,203, run3019 (row 2068) and run3020 (row 2069); nothing of ours moved there before:
+
+| record, field | the original, 12,202 → 12,203 | ours, before |
+|---|---|---|
+| leader 0 `ally_mask`, row 2068; row 2069 | 0x81 → 0x01; 0x11 → 0x01 | 0x81; 0x11 |
+| leader 0 `flags`, byte 1 | 0x30 → 0x00 | 0x30 |
+| leader 0 `reg_terr[1]`, row 2068 | 606 → 0 | 606 |
+| leader 1 `reg_known_rares[1]`, `reg_terr[1]`, row 2068 | 0, 80 | 9, 1,090 |
+| unit 0/0 `mylos`; building 0/2000 `mylos` | 12; 21 | 24; 33 |
+| cities 0, 7, 12 and 15 `bordering`, row 2068 | 0 | 3 |
+
+**Built**: `golden::typed_cheat` and `type_level_cheat`, on the staged console's own token walk, behind the `Command::Chat` arm of `input.rs`; `Sim::fix_tech_flags`
+(`leaders/relations.rs`), from `set_leader_levels`. Any other typed cheat is skipped by a reason of its own.
+
+### 282.2 The second half of a split takes the facing of a parent it has emptied
+
+Row 2069's 18,161: slot 0's `form` on units 27, 101 and 102. Its insert replays a move to (50376, 26184), and `Group::action_move_near@00704990` splits the group,
+102 (type 322) apart from the two walkers. **`facing` is copied from the parent behind each push** (:194 to :199). `Groups::push_group` kills the half's members out
+of the parent, and a group killed empty is cleared (`Group::kill@00714110`). So the second half of two that are the whole parent copies 0; ours read the flag ahead of
+the push and copied 1.
+
+| on 18,160, unit 102 alone | the original | ours, before |
+|---|---|---|
+| `facing` copied onto its group (record 16): inferred there, traced in ours | 0 | 1 |
+| its order's `facing`, the copy turned over, for it faces away from the bearing: state 18,161 | 1 | 0 |
+| group record 16 `facing` once the unit has turned about, which flips it: state 18,161 | 1 | 0 |
+
+Nothing else parted there. **Built** in `Sim::push_move_part`; the control is a parent with a member neither half holds, which keeps its flag.
+
+### 282.3 What backs it, and what is not established
+
+**Diff-backed**: the twelve sums of both rows on every state, and every line of run3019 and run3020 on 12,203 to 12,212 and of run3024 on 18,157 to 18,410.
+**Run**: the ally byte with Mathematics lost, kept and never held, at `REVEAL_MAP` 0, 1 and 3 (`a_typed_level_cheat_is_obeyed`).
+
+- **The Spanish `0x1000`** falls at a loss without Electronics and stands until the next city; ours answers it live from the nation. No row has a Spanish leader that
+  loses a technology: the ledger's A-25 row stays open.
+- `max_age` at an age lost, and the kept flag of §282.2's control, are read, not run.
+- A who by a player's name or colour is not read, and a networked game takes no cheat (`semaphore[0] & 4`): neither is asked in ours.
+- `cheat tech <who> <type> off` and the other 39 words change nothing here and are skipped by name.
 
 ## 283. Reserved for the next item on the parity track
 

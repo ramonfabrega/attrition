@@ -134,7 +134,7 @@ housekeeping kinds (`Camera`, one a frame; `PlayerSpeed`, the turn pump's):
 | kind | n | into the simulation? |
 |---|---|---|
 | `Group` | 15 | yes — sets the selection |
-| `Chat` | 13 | no — a cheat line; its effect is `ConsoleWin::run_cmd`'s, not an order's |
+| `Chat` | 13 | no — a cheat line; its effect is `ConsoleWin::run_cmd`'s, not an order's (a level's cheat acts since item 5707, `docs/RECGAME.md` §282) |
 | `MoveTo` | 9 | **yes — nine move orders** |
 | `QueueUp` | 3 | no — production is not wired into the harness |
 | `SwarmAround` | 2 | no — the target site was created mid-run by a cheat and is not in the simulation |

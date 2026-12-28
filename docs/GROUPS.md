@@ -591,7 +591,8 @@ Two stack groups are built: **land** and **sea/air**. A unit whose type's
 represented in the second group by **its carrier**. If both halves are
 non-empty **and `group.army < 0`** — a player's selection, not an army's
 group — each is `push_group`ed with `force = 1`, has `facing` copied from
-the parent, and `action_move_near` recurses on it; then the parent is
+the parent **behind that push** (the half that empties the parent copies 0:
+item 5707, `docs/RECGAME.md` §282.2), and `action_move_near` recurses on it; then the parent is
 cleared and the call returns. **An army's group never splits**: the test is
 `*(int *)&this->field_0x8 < 0` at `70497e`/`704c5e`.
 

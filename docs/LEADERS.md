@@ -3140,8 +3140,8 @@ the mask, and it was built; what was missing is that the next census keeps it.
   below stops ahead of it. Ours needs none, for `start_techs` runs before `init_diplos`: the same mask by another order, held by no test.
 - `Leader::fix_tech_flags (006d2480)`:16-:30, from every `Leader::lose_tech (006d2850)`: the own bit, then every seated ally under the
   technology **alone, the lobby not asked**. So under `REVEAL_MAP` 1 a leader without Mathematics that loses any technology loses its
-  allies' sight until its next census. The cheats that lower an age or a level reach it (`Sim::set_leader_levels`), and ours writes no
-  mask there: the ledger's A-23.
+  allies' sight until its next census. The cheats that lower an age or a level reach it. ~~Ours writes no mask there.~~ Built, run and
+  diff-backed since (`Sim::fix_tech_flags`, item 5707, `docs/RECGAME.md` §282).
 
 **Run in the original** (`tools/emu/sweep_leader_ally_mask.py`): the census's head, `init`'s loop and `set_diplo` whole, over the four
 corners of the two terms, 12,936 rows, each equal to the port's (`sweep::leader_ally_mask`). `has_preq` is answered there, so that it is
