@@ -1562,30 +1562,42 @@ pub fn renames(scene: &Scene, player: u8, selection: &[ObjId]) -> Option<i16> {
 /// member's, [`View::admits`]) decides, by whether
 /// its slots fit (`num_inside + slots <= limit`). Then
 /// `GroupOut::issue_garrison@0070a9b0(ox, whom, QUEUE_NEW)`. An ally's
-/// building is asked as one's own (item 5682, §23.6). Ours: the
-/// arm's second form, for a selection holding type `0x136`, is not read.
+/// building is asked as one's own (item 5682, §23.6). A refusal is its
+/// reason (item 5703); a selection with no unit has none, and the original
+/// is silent on it. Ours: the arm's second form, for a selection holding
+/// type `0x136`, is not read.
 pub fn garrisons(
     view: &View,
     player: u8,
     selection: &[ObjId],
     b: &sim::observe::BuildingScene,
-) -> Option<Command> {
-    if b.garrison_limit == 0 || selection.is_empty() {
-        return None;
-    }
-    let first = selection.iter().find_map(|id| {
-        let u = view
-            .scene
-            .units
+) -> Result<Command, Option<crate::frame::feedback::NoRoom>> {
+    use crate::frame::feedback::NoRoom;
+    let units = || {
+        let of = |id: &ObjId| view.scene.units.iter().find(|u| u.id == *id);
+        selection
             .iter()
-            .find(|u| u.id == *id && u.owner == player)?;
-        (b.active && view.admits(u, b)).then_some(u)
-    })?;
-    (b.inside + first.garrison_cost <= b.garrison_limit).then_some(Command::Garrison {
-        ox: i32::from(b.id.o),
-        whom: i32::from(b.id.who),
-        queued: QUEUE_NEW,
-    })
+            .filter_map(of)
+            .filter(|u| u.owner == player)
+    };
+    if units().next().is_none() {
+        return Err(None);
+    }
+    if b.garrison_limit == 0 {
+        return Err(Some(NoRoom::HoldsNone));
+    }
+    match units().find(|u| b.active && view.admits(u, b)) {
+        Some(first) if b.inside + first.garrison_cost <= b.garrison_limit => {
+            Ok(Command::Garrison {
+                ox: i32::from(b.id.o),
+                whom: i32::from(b.id.who),
+                queued: QUEUE_NEW,
+            })
+        }
+        Some(_) => Err(Some(NoRoom::Full)),
+        None if units().any(|u| view.fortifies(u.id)) => Err(Some(NoRoom::NotHere)),
+        None => Err(Some(NoRoom::Never)),
+    }
 }
 
 /// **The `rename_city` a closed popup sends** (item 4268): `on_modal_end`'s
@@ -3297,6 +3309,16 @@ impl View<'_> {
             let building = sim.building_by_o(b.id.who, b.id.o);
             unit.zip(building.and_then(|i| sim.buildings[i].ty))
                 .is_some_and(|(ut, bt)| sim.can_garrison(ut, bt))
+        })
+    }
+
+    /// Whether the unit's type may enter a city, a Tower or a Fort
+    /// (`unit_flags & 0x1800`; item 5703). Never without the walk.
+    fn fortifies(&self, id: ObjId) -> bool {
+        self.sim.is_some_and(|sim| {
+            self.unit_index(id)
+                .and_then(|i| sim.units[i].ty)
+                .is_some_and(|t| sim.tables.unit_types[t].garrison.fortify)
         })
     }
 
@@ -7236,8 +7258,15 @@ impl Input {
                 return Some(None);
             };
             self.garrisoning = false;
-            let cmd = garrisons(view, self.player, &self.selection, b);
-            return Some(cmd.and_then(|cmd| Some((frame, play, vec![self.group(view)?, cmd]))));
+            return Some(match garrisons(view, self.player, &self.selection, b) {
+                Ok(cmd) => self.group(view).map(|g| (frame, play, vec![g, cmd])),
+                Err(why) => {
+                    if let Some(why) = why {
+                        self.say(&crate::frame::feedback::Said::Garrison(why));
+                    }
+                    None
+                }
+            });
         }
         if let Some(t) = self.casting.take() {
             // `picked_spot`'s `OPTION_SPELL` arm: `reset`, then a ground
