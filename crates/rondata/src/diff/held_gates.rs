@@ -2,7 +2,8 @@
 //! its human sends beside the fortieth's orders, and the state each term
 //! needs before the original's rule can act, its *gate*. Each rule was unbuilt
 //! in ours at the declaration, so a gate is read off our walk's state alone
-//! ([`Gate`]). Two are built since, items 5687 and 5688.
+//! ([`Gate`]). Three of the four are built since, items 5687, 5688 and 5690; the
+//! razed rows met another rule ahead of theirs, item 5689.
 
 use super::held_orders::{captains, citizens, go, package, unit_of};
 use super::held_out::ROUND_EVERY;
@@ -217,6 +218,24 @@ pub(super) fn refuses_entrench(s: &sim::Sim, cmds: &[Command]) -> bool {
     let led = generals(s);
     let mut named = led.iter().filter(|g| objects.contains(&g.0)).peekable();
     named.peek().is_some() && named.all(|g| abroad(s, g.1))
+}
+
+/// Whether the original refuses a Farm's package on `s` for the city it would
+/// stand in: that city holds a `DISBAND`, and the site's verdict is
+/// `RAZING_TOWN` (`BuildTypeData::blocked_location@006375b0`).
+#[cfg(test)]
+pub(super) fn refuses_razed_farm(s: &sim::Sim, cmds: &[Command]) -> bool {
+    let Some(&Command::Build { x, y, build, .. }) = cmds.last() else {
+        return false;
+    };
+    let ty = usize::try_from(build - crate::load::BASE_BUILDTYPES).ok();
+    let farm = |&t: &usize| s.tables.build_types.get(t).map(|b| b.ident) == Some(Ident::Farm);
+    let (Some(ty), at) = (ty.filter(farm), sim::Pos { x, y }) else {
+        return false;
+    };
+    let town = s.get_town(0, ty, at).map(|c| s.cities.cities[c].building);
+    town.is_some_and(|b| s.buildings[b].queue.count_disband() != 0)
+        && s.blocked_site(Some(0), ty, at, None) == sim::cities::place::Blocked::RazingTown
 }
 
 /// `Term::Entrenched`'s package on `frame`.

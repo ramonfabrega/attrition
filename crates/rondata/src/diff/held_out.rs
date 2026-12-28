@@ -21633,6 +21633,17 @@ pub(crate) mod tests {
         window_agrees(forty_third, 2, "run3004/map-6", 4440, 4693);
     }
 
+    /// **Row 2056's computer turns on the person who leads** (item 5690,
+    /// `docs/RECGAME.md` §278): on 23,041 leader 6's `agendas[0]` reads 0x28
+    /// and no treaty stands between 6 and 0, where ours held 0x8 and a peace
+    /// with 100 and 200 given. Every line of run3006's ranges from its first
+    /// state to the last ahead of 23,113, the row's next parting.
+    #[test]
+    fn row_2056_s_computer_turns_on_the_leader_on_run3006_s_ranges() {
+        let forty_third = &super::super::held_forty_third::FORTY_THIRD;
+        window_agrees(forty_third, 0, "run3006/map-10", 23038, 23112);
+    }
+
     /// **Row 2043's empires stand on the original's start cells** (item 5630,
     /// `docs/START.md` §2.2): team style 7 with seats 4 and 5 on team 8 builds
     /// 7 6 5 1 0 4 3 2, a team, then a neutral, by turns. Every line of
@@ -21885,6 +21896,17 @@ pub(crate) mod tests {
     fn row_2061_s_general_abroad_keeps_its_march_on_run3005_s_ranges() {
         let forty_third = &super::super::held_forty_third::FORTY_THIRD;
         window_agrees(forty_third, 5, "run3005/map-15", 5151, 5402);
+    }
+
+    /// **Row 2062's razed city takes no Farm, and its Disband is counted**
+    /// (item 5689, `docs/RECGAME.md` §277): on 10,987 leader 0's
+    /// `num_queued[0x29a]` reads 1, ours 0, and on 11,027 there is no
+    /// `0/2016`, `buildings_built` 16, where ours laid the site and read 17.
+    /// Every line of run3007's ranges, 10,985 to 11,236.
+    #[test]
+    fn row_2062_s_razed_city_takes_no_farm_on_run3007_s_ranges() {
+        let forty_third = &super::super::held_forty_third::FORTY_THIRD;
+        window_agrees(forty_third, 6, "run3007/map-15", 10985, 11236);
     }
 
     /// Game `k` of battery `b` against the ranges take under `run`, every line

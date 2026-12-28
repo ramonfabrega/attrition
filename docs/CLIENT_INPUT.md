@@ -14402,6 +14402,8 @@ decoy alone inside lays the eject button (`frame::slots::garrison`, item 5650). 
   Citizen beside an empty one.
 - The run needs `Options::rebuild` (`+0x90`) set: with it clear the function returns at once unless the group counts a Market.
 
+**The rest of a group's bar, and a lone building's**, is §158.5 (item 5696): the purge's count, and the one list the members share.
+
 Ours is `slots::building_group`, and `driven::orders` holds the 91 rows on the panel's own cells. Pressed through the
 window, a Tower's 30 and 31, a Market's 31 and two Towers' 30 and 31 each send the `group` of every building selected and
 the `1a`: under 31 all come out, and under 30 the Citizens alone.
@@ -14444,8 +14446,8 @@ both. With the type filter taken out (−1 for `0x32`) that test and the functio
 ### 131.4 What is not established
 
 - ~~The bar lays no Tower's or Fort's cells at all; two buildings selected lay none in ours~~ (5577a): the garrison's two
-  are laid (item 5650, §131.1). **The rest of those bars is not** (5650a): a Tower alone has 4 options in the original with
-  nobody inside, a Farm with somebody inside one more than 31, and a pair keeps what both add. So does another slot's that
+  are laid (item 5650, §131.1), and ~~the rest of those bars is not (5650a)~~ the rest since item 5696 (§158.5). **Not laid**: the rest of
+  another slot's that
   is no ally and holds the console's own: 4 to 13 options, of which ours lays 30 and 31 (parked 5655a).
 - Three or more buildings selected are the pairs' rule, read off `purge`'s count and not run.
 - The order is on no recording and in no scored game: its effect on the original's own state past `come_out` is the
@@ -15658,7 +15660,7 @@ four: `drawn`; `**not drawn**`; `**not drawn**, takes the mouse`; `**not drawn**
 | 8 | the mini library's toggle, shut | drawn | 5686, §118.5; its act, `toggle@00813860`, is not built |
 | 9 | the score list, page 0 | drawn |  |
 | 10 | the score list, pages 5 to 7 | drawn | 5601, 5604 |
-| 11 | the options' cells | **not drawn**, takes the mouse | left (5676a, 5676b): of a University, a Granary, a Lumber Mill, a Smelter, a Temple, a Senate, a Tower, Keep, Stockade or Bunker, a Fort, Castle, Fortress or Redoubt, two wonders, and a group of buildings (below); drawn: a city's, the Library's, the Market's, §158's nine types' and a unit's |
+| 11 | the options' cells | **not drawn**, takes the mouse | left: the bar under a pick, `CANCEL` and `CLEAR_GATHER` (item 5698), where ours keeps the selection's cells; drawn: every building's and a group's (item 5696, §158.5), and a unit's |
 | 12 | cells 30 and 31 of any building that holds somebody (§131.1) | drawn | 5650; ~~an ally's building lays 31 in the original and nothing in ours (the ledger's A-23)~~ an ally's, 5655 |
 | 13 | the pause button | drawn |  |
 | 14 | the map | drawn |  |
@@ -15686,8 +15688,9 @@ four: `drawn`; `**not drawn**`; `**not drawn**, takes the mouse`; `**not drawn**
   Run, `make_options` whole on run1164's packet with slot 1's Barracks given each type (`pass-1241/reader-d/every_grid.py`): cells of the
   University 2, Granary 2, Lumber Mill 2, Smelter 2, Temple 2, Senate 4, Tower, Keep and Stockade 3, Bunker 2, Fort 7, Castle and
   Fortress 6, Redoubt 5, and the rally point of the Terra Cotta Army and the Kremlin. The buttons' presses from `OnLButtonDown`, in the
-  ordinary window: runner 12's L2 (`pass-1241/runner-12/`). Ours lays the way out alone there (`frame/slots.rs:332`), the empty options'
-  window takes the press where a cell stands, and the trains and technologies are §32's rows of text (5676a, 5676b).
+  ordinary window: runner 12's L2 (`pass-1241/runner-12/`). ~~Ours lays the way out alone there (`frame/slots.rs:332`), the empty options'
+  window takes the press where a cell stands, and the trains and technologies are §32's rows of text (5676a, 5676b).~~ Ours lays them all since item 5696 (§158.5): **what is left of the area is
+  the bar under a pick**, item 5698's.
 - **Area 32** (the pass of 2026-12-25; the reader's D5): `IFaceMain::update_visibility@00809980` :180 to :190 hides `iface_options`
   and shows this second window in its place, with the garrison's, for one selected building of the types `0x1ab` to `0x1b2`:
   Barracks, Stable, Auto Plant, Siege Factory, Factory, Dock, Anchorage, Shipyard; :222 to :227 shows it for an Airbase
@@ -15941,8 +15944,9 @@ run2886.
 Ours' own rows and not the original's: the text roster (§32) is the one way in by the mouse to what a building trains or
 researches, but for a city, a Library and a Market, whose page ours lays as cells. The original shows these trains in the
 building's own options window (area 32 of §145's table), ~~which ours does not lay (5650a)~~ which ours lays since item 5676 (§158).
-**That is 5650a's part of nine types.** What 5650 left of a Tower's, a Fort's, any other building's and a group's bar stands open, and is
-area 11 of that table (the pass of 2026-12-27, evening).
+**That is 5650a's part of nine types.** ~~What 5650 left of a Tower's, a Fort's, any other building's and a group's bar stands open, and is
+area 11 of that table (the pass of 2026-12-27, evening).~~ The rest are cells since item 5696 (§158.5): with the bar's art no building
+has a row of text.
 
 ### 150.1 The rule
 
@@ -15960,12 +15964,13 @@ before.
 - `a_building_s_rows_answer_with_somebody_inside_and_with_a_queue` (P33): a Siege Factory, a Barracks and a University in
   the Medieval Age, each with one inside and with one queued. Every row is clicked before, during and after, and sends its
   own `queue_up`. **Red as found: 24 presses of the 24 made during sent nothing**, and none before or after.
-- `two_buildings_rows_stand_beside_the_way_out`: two Barracks, one holding somebody. Red as found.
+- ~~`two_buildings_rows_stand_beside_the_way_out`: two Barracks, one holding somebody. Red as found.~~ Two Barracks lay cells since item
+  5696: `two_barracks_lay_one_s_cells_in_the_ordinary_window`.
 - `a_page_of_the_bar_s_own_has_no_rows_beside_it`: a city's, a Library's and a Market's page empty, held and (the first and
   the last) with a queue, a group of units' and a build page. In 48 bars, eight ages, each building's row has its own cell,
   which takes it: `page_laid`'s arm for a building drops nothing more there.
 - ~~`every_building_keeps_its_rows_and_the_sixth_alone_meets_a_cell`: 2,216 bars~~
-  `every_building_keeps_its_rows_and_none_meets_a_cell` (item 5676): 498 bars, the types `0x1a4` to `0x1be` but the
+  ~~`every_building_keeps_its_rows_and_none_meets_a_cell`~~, now `every_building_lays_its_cells_and_no_row` (item 5696, §158.5) (item 5676): 498 bars, the types `0x1a4` to `0x1be` but the
   Library, the Market and §158's nine, in eight ages, each row that can be queued at the queue's head, under either bar.
 
 ### 150.3 What is not established
@@ -16501,16 +16506,64 @@ button in either. Ours: `slots::selected`, the columns off the rules' `GRID_X` a
 
 ### 158.4 What is not established
 
-- **Five other buildings' rows still stand on the minimap** (5676a): the Senate (`0x1b6`) and the four forts (`0x1bb` to `0x1be`),
-  `ON_THE_MINIMAP`; and a group of buildings' rows (5676b). Theirs are the ordinary window's cells, which ours does not lay.
-- `make_options`' second loop over the units (:453 to :720) offers an upgrade on a cell of row 1 the first left empty. It added nothing
-  in the 144 runs, and ours does not have it. Its case, a line whose next type fails `check_predecessor`, was not met.
+- ~~**Five other buildings' rows still stand on the minimap** (5676a), and a group of buildings' rows (5676b): theirs are the ordinary
+  window's cells, which ours does not lay.~~ Laid, every type's and a group's: §158.5.
+- ~~`make_options`' second loop over the units (:453 to :720) offers an upgrade on a cell of row 1 the first left empty: its case was not
+  met.~~ Met twice, a Missile Silo's and a Tower's, and built: §158.5.
 - **With a pick armed the bar is `CANCEL` alone**, at (4, 3), and `CLEAR_GATHER` at (0, 0) beside it under the rally pick (run, the pass of
   2026-12-27, evening, `pass-1241/reader-d/pick_grid.py`; the 144 bars pose no pick). Ours keeps the whole window and its cells act: item 5698.
 - An infiltrated enemy's trainer shows its trains, disabled, each with its owner's count, in the original (read); ours lays the headings alone.
 - No picture was compared with the original's: no photograph of this window was looked for in the captures. The headings' face and ink
   are one reading.
 - One nation was run (4, `LeaderData::tribe`), and no building with a research under way or neutralized.
+
+### 158.5 Every other type's options, and a group's (item 5696)
+
+**One building**, in the ordinary window: `slots::adds_of`, for every type, in `make_options`' order. Past what §158.2 and §131.1 say:
+
+| add | cell | which |
+|---|---|---|
+| the rally point | (3, 3) | a type that trains, or with a garrison limit (a Tower), or the Senate, the Terra Cotta Army and the Kremlin; **any other with somebody inside, a site too**; never a University's or a Missile Silo's |
+| a technology | its own; a government held, column 1 | the building's research, `Roster::researched` |
+| **the next of a trained unit's line** | under its train, where no add took the cell | `slots::next_in_line`: its `jump`, its `upgrade`, its `jump` again; greyed unless it may be researched now |
+| `OPTION_ATTACK_GROUND` (34) | (2, 0) | a Missile Silo with somebody inside, a site too |
+| `OPTION_UPGRADE` | (0, 3), always greyed | **a city, a Tower, a Fort and a Lookout alone** (:1322 to :1350): a Stable may queue an Auto Plant and shows none |
+
+**A group** (`slots::building_group`): **the members add to one list**, an add of an option and type that stands is counted on it, in its
+cell, and an option counted fewer times than the group holds members is dropped.
+
+- Two or three of a type lay one's cells, less the rename and the alarm. Two types lay what both add, mostly the rally point, at the first's cell.
+- **One that a member adds more than once outlives a member that adds none**: a held government, three times, so a Senate's stand beside
+  one or two others; the Militia's next at a Tower, by both loops, so it stands beside one Barracks (a run of this item).
+- **The order of the selection counts there**: with the Barracks first its own research has the cell (0, 1), the second loop adds
+  nothing, and the Militia's next is dropped (the same run).
+- Always the ordinary window, trainers' too; no garrison's; two Markets no sale. **A group of finished Libraries alone opens the Library's**
+  (`update_visibility` :75 to :99; `panels`).
+
+**How it is held** (`driven::press::beside`):
+
+- `every_selection_of_buildings_lays_the_original_s_cells`, `OPTION_GRID`: option, type, `disable` and cell against the original run whole
+  on the same selection (`tools/recomp/option_grid.py` on run1164's packet, `~/ron-data/train-grid/run1164-every.tsv`, 1,389 runs, all
+  returned). **826 of 826 alone**: 59 types in eight ages, held by a Citizen or a soldier in two, a site in one. **563 of 563 groups**:
+  the pass's 559 (366 of them on the packet's own technologies and types) and the four of the Tower's. Of the groups 278 lay more than
+  the way out; with the way out alone laid, as found, 277 part (three groups of Libraries aside, which laid nothing).
+- `HUD_BUILDING_CELLS`, unposed: **314 of 314 buildings, 1,506 of 1,506 cells** (309 and 1,497).
+- `ON_THE_MINIMAP` is empty: five types as found. `every_building_lays_its_cells_and_no_row` holds that no row of text stands beside a
+  building's cells, and no two boxes share a pixel, under either bar and with a queue.
+- `two_barracks_lay_one_s_cells_in_the_ordinary_window` (each train's press names every member), `two_libraries_open_the_library_s_window`,
+  `a_silo_s_cell_arms_the_ground_attack`.
+
+**Cells that take the mouse and do nothing**: the upgrade and a Dock's `TRANSPORT`, always greyed, in both. The rally point of a site, and of
+a type with no garrison limit that holds somebody (a Farm), arms no pick in ours: `COUNT_GATHER_POINT` is 0 there (§17's
+`takes_gather_point`). That the original's press does nothing there too is a reading, not run.
+
+**What is not established**:
+
+- `disable` of a merged add is the least of the members' (a reading of `Options::add`): no run has two that differ.
+- The way out's and the rally point's count of a member's own inside is the squads', and of the selection's the population's; no run has a
+  decoy beside the rally point.
+- `make_options`' flag of its own building (slot `+0x180`, :116), which greys the second loop's adds, is not read; it was 0 in the 1,389.
+- An ally's group, a scenario's, a neutralized building's, and four members but by the counts.
 
 ## 159. A camp's room is its gatherers at work, and alt alone shows the main cursor (item 5677)
 
