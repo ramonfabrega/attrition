@@ -6,6 +6,8 @@
 use sim::data::pivot::{offset_at, release_node, release_offset_at};
 use sim::units::anim::ATTACKWALK;
 
+mod turn;
+
 /// The kept table `name`, a path under the experiments' directory, or
 /// `None` on a machine without it, which the audit records.
 fn table(name: &str) -> Option<String> {
