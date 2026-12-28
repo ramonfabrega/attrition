@@ -111,7 +111,7 @@ impl DisbandView for Emu<'_> {
     fn on_map(&mut self) -> bool {
         self.a[ans(7)] != 0
     }
-    fn builders_gate(&mut self) -> bool {
+    fn gather_type(&mut self) -> bool {
         self.a[ans(14)] != 0
     }
     fn unit_count(&mut self) -> i32 {

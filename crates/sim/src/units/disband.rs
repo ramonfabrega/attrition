@@ -1,5 +1,5 @@
 //! `Object::disband@006455c0` as steps over a view (item 3346,
-//! `docs/CITIES.md` §9.2): the builders let go, the Lakota raze, the plunder
+//! `docs/CITIES.md` §9.2): the gatherers let go, the Lakota raze, the plunder
 //! of a captain's kill, the close or the death, and the goods that come back.
 //! [`disband_steps`] is the original's control flow in its order;
 //! [`DisbandView`] is what it reads and the callees it makes, which
@@ -14,15 +14,13 @@
 //! is one function for every object; the crate disbands buildings. So
 //! [`SimDisband`] answers the unit arms as the building arm reaches them
 //! (never: a building is not a unit, so there is no captain to plunder, no
-//! garrison to disband in the sweep's sense, no random draw), and the
-//! builders' loop as "no builders to let go" — the crate's builders drop
-//! their order in `Unit::work`'s liveness test instead, which is where
-//! `docs/CITIES.md` §9.2 puts the same effect. The Lakota message
+//! garrison to disband in the sweep's sense, no random draw). The Lakota message
 //! (`console->who == who`) is the original's user interface and the crate
 //! has none.
 
 use crate::Sim;
 use crate::num::single::Single;
+use crate::orders::{Body, Worker};
 
 /// The goods the loop walks: `TypeIndex` `BASE_GOODTYPES` up to six.
 const GOODS: i32 = 6;
@@ -53,8 +51,8 @@ pub trait DisbandView {
     /// Vslot `0xbc`: `UnitData::is_on_map` on a unit.
     fn on_map(&mut self) -> bool;
     /// `objects[who][index]->vtable[0xb0]()->[+0x18]->vtable[0x90]()`: the
-    /// gate on the builders' loop.
-    fn builders_gate(&mut self) -> bool;
+    /// `BuildTypeData::is_gather_type@00472bb0`, the gate on the gatherers' loop.
+    fn gather_type(&mut self) -> bool;
     /// `objects->count[who]` (`+0x15c + who * 4`), read every step of the loop.
     fn unit_count(&mut self) -> i32;
     /// `units[who][i]->flags & 1`.
@@ -139,8 +137,9 @@ pub fn disband_steps<V: DisbandView>(v: &mut V, param: i32) {
     let mut refund_arm = false;
     let mut message = false;
 
-    // The builders whose BUILD order targets this object let it go.
-    if v.in_use() && v.active() && v.builders_gate() {
+    // The workers whose gather order (kind 7) targets this object let it go
+    // (`docs/RECGAME.md` §288).
+    if v.in_use() && v.active() && v.gather_type() {
         let mut i = 0;
         while i < v.unit_count() {
             if v.unit_in_use(i)
@@ -251,10 +250,14 @@ pub fn disband_steps<V: DisbandView>(v: &mut V, param: i32) {
 pub struct SimDisband<'a> {
     pub sim: &'a mut Sim,
     pub b: usize,
+    /// The owner's live units in their own numbers' order, filled as the
+    /// gatherers' loop opens; `i` in the loop's methods is a place here.
+    pub units: Vec<usize>,
 }
 
 impl DisbandView for SimDisband<'_> {
-    type Order = ();
+    /// The unit and its action's place in its list.
+    type Order = (usize, usize);
     fn who(&mut self) -> i32 {
         i32::from(self.sim.buildings[self.b].owner)
     }
@@ -285,29 +288,53 @@ impl DisbandView for SimDisband<'_> {
     fn on_map(&mut self) -> bool {
         false
     }
-    fn builders_gate(&mut self) -> bool {
-        // The builders drop their order in `Unit::work`'s liveness test.
-        false
+    fn gather_type(&mut self) -> bool {
+        if !self.sim.is_gather_type(self.b) {
+            return false;
+        }
+        let who = self.sim.buildings[self.b].owner;
+        let units = &self.sim.units;
+        self.units = (0..units.len())
+            .filter(|&u| units[u].owner == who && units[u].alive())
+            .collect();
+        self.units.sort_by_key(|&u| units[u].index);
+        true
     }
     fn unit_count(&mut self) -> i32 {
-        0
+        self.units.len() as i32
     }
-    fn unit_in_use(&mut self, _i: i32) -> bool {
-        false
+    fn unit_in_use(&mut self, i: i32) -> bool {
+        self.sim.units[self.units[i as usize]].alive()
     }
-    fn unit_type(&mut self, _i: i32) -> i32 {
-        0
+    fn unit_type(&mut self, i: i32) -> i32 {
+        // The four types are the workers', the test `is_gathering_at` makes.
+        match self.sim.worker_of(self.units[i as usize]) {
+            Worker::None => 0,
+            Worker::Citizen => 0x32,
+            Worker::Scholar => 0x34,
+        }
     }
-    fn unit_action(&mut self, _i: i32) -> Option<()> {
-        None
+    fn unit_action(&mut self, i: i32) -> Option<(usize, usize)> {
+        let u = self.units[i as usize];
+        self.sim.action_of(u).map(|o| (u, o))
     }
-    fn order_kind(&mut self, _o: ()) -> i32 {
-        0
+    fn order_kind(&mut self, (u, o): (usize, usize)) -> i32 {
+        i32::from(self.sim.units[u].orders[o].index())
     }
-    fn updated_order_target(&mut self, _i: i32) -> (i32, i32) {
-        (-1, -1)
+    fn updated_order_target(&mut self, i: i32) -> (i32, i32) {
+        let u = self.units[i as usize];
+        let at = self.sim.update_action(u);
+        match at.map(|o| self.sim.units[u].orders[o].body) {
+            Some(Body::Gather(g)) => (
+                g.building as i32,
+                i32::from(self.sim.buildings[g.building].owner),
+            ),
+            _ => (-1, -1),
+        }
     }
-    fn unit_clear_orders(&mut self, _i: i32) {}
+    fn unit_clear_orders(&mut self, i: i32) {
+        self.sim.clear_orders(self.units[i as usize]);
+    }
     fn has_tribe_bonus(&mut self, who: i32, n: i32) -> bool {
         n == 0x13 && self.sim.cities.nation[who as usize].lakota
     }
