@@ -36,7 +36,7 @@
 //! §111): ctrl Space, ctrl Tab or shift Enter is taken and does nothing.
 //! A key the `~` console takes over the window clears the focus
 //! (`Window::get_key_window@00a4f5b0` with a capture): Space and Tab then
-//! do nothing, Enter and Escape still act. A question over it answered no
+//! do nothing, Enter and Escape still act. The window over it shut
 //! sets it again ([`EndWin::modal_again`], item 5700).
 //! **Ours, not the original's**: Game Stats opens no window here and is
 //! drawn disabled. Quit's frontend is ours' page. View Playback plays the
@@ -204,7 +204,7 @@ impl EndWin {
     }
 
     /// **The window modal again** as ctrl Q's question over it is answered
-    /// no (item 5700, §156.6): `Window::release_modal@00a552c0` sets the
+    /// no (item 5700, §156.6), or a window over it shuts (item 5712, §122.6): `Window::release_modal@00a552c0` sets the
     /// focus, the first enabled button where the window holds none (run).
     pub fn modal_again(&mut self) {
         if self.open && self.focus.is_none() {

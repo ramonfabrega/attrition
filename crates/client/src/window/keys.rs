@@ -55,9 +55,8 @@ impl App {
         }
         // The chat entry line (item 4250, `docs/CLIENT_INPUT.md` §12): open,
         // it takes every typed key, Return sends it and Escape closes it.
-        // One under ctrl Q's question has none while the menu or a screen is
-        // over it.
-        let covered = self.input.quitting && !matches!(modal, None | Some(Modal::Chat));
+        // One with the menu or a screen over it has none (item 5712, §122.6).
+        let covered = !matches!(modal, None | Some(Modal::Chat));
         if self.input.line.is_some() && !covered {
             if console {
                 return self.console_key(key);
@@ -118,10 +117,12 @@ impl App {
             console::Outcome::Hide => {
                 self.input.hide_console();
                 // `~` hides it at the key, and its `WM_CHAR` comes after, to
-                // the chat box under it (run, item 5700, §156.7). A screen
-                // has no focus then and takes none.
+                // the chat box under it (run, item 5700, §156.7), if no
+                // window is over that (run, item 5712, §122.6). A screen has
+                // no focus then and takes none.
                 let shut = self.input.chat_screen == input::ChatScreen::Shut;
-                if vk & 0xffff == 0xc0 && shut && self.input.renaming.is_none() {
+                let chat = shut && self.modal() == Some(Modal::Chat);
+                if vk & 0xffff == 0xc0 && chat && self.input.renaming.is_none() {
                     self.input.edit(ch, vk, &mut self.console_win.clipboard);
                 }
             }
@@ -575,7 +576,7 @@ impl App {
             *held = down;
         }
         if down {
-            let stood = self.modal();
+            let stood = self.modal_before();
             self.key(key);
             self.modal_opened(stood);
         }
