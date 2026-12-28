@@ -952,6 +952,9 @@ if peacocks:  cap = cap * (100 + PEACOCKS_POP) / 100
 if Colossus:  cap = cap + COLOSSUS_POP_CAP
 ```
 
+**The cap is stored, and only a cause of the leader's own computes it again** (item 5724, `docs/RECGAME.md` §287.1, with every caller). A Military level *lost* is
+none of them: the cap stands at the old level until the next.
+
 `peacocks` is the Peacocks bit of `rare` or `rare_conquest` (`LeaderData
 +0x6da6 & 8` or `+0x6dce & 8`, bit 19 = `PEACOCKS − BASE_RARE`; the listing
 at `006dc656`), and it applies on the scenario and ignore-cap paths too,

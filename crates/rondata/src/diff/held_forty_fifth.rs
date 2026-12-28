@@ -641,7 +641,7 @@ const FORTY_FIFTH_SKIPS: [&[(&str, usize)]; 8] = [
     &[],
     // row 2075
     &[],
-    // row 2076: orders to units the changed game has lost; the row is whole
+    // row 2076: six selections act on nothing in the changed game; the row is whole
     &[("form", 1), ("halt", 3), ("stop_spell", 2)],
     // row 2077
     &[],
