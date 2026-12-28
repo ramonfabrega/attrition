@@ -21948,6 +21948,47 @@ pub(crate) mod tests {
         window_agrees(forty_third, 6, "run3007/map-15", 10985, 11236);
     }
 
+    /// **Row 2072's patrol takes a ninth point** (item 5723,
+    /// `docs/RECGAME.md` §286): on 2,515 the seven soldiers of slot 0's army
+    /// (record 21, slot 437, the first) hold nine points in a room of 16, where
+    /// ours held 8 and 8. Every line of run3046's ranges, 2,513 to 2,764.
+    #[test]
+    fn row_2072_s_patrol_takes_a_ninth_point_on_run3046_s_ranges() {
+        let forty_fifth = &super::super::held_forty_fifth::FORTY_FIFTH;
+        window_agrees(forty_fifth, 0, "run3046/map-8", 2513, 2764);
+    }
+
+    /// **Row 2073's plane takes a ninth point** (item 5723,
+    /// `docs/RECGAME.md` §286): on 5,753 slot 0's plane (slot 1085, type 291)
+    /// holds nine points in a room of 16, where ours held 8 and 8. Every line of
+    /// run3050's ranges, 5,751 to 6,002.
+    #[test]
+    fn row_2073_s_plane_takes_a_ninth_point_on_run3050_s_ranges() {
+        let forty_fifth = &super::super::held_forty_fifth::FORTY_FIFTH;
+        window_agrees(forty_fifth, 1, "run3050/map-21", 5751, 6002);
+    }
+
+    /// **Row 2074's Spy walks on under an `attack` that spares it** (item 5723,
+    /// `docs/RECGAME.md` §286): on 11,671 slot 0's Spy (slot 643) holds its march
+    /// and the leader's copy behind it, and has stepped to (9768, 21897), where
+    /// ours stood at (9750, 21887) with the copy alone. Every line of run3047's
+    /// ranges, 11,669 to 11,920.
+    #[test]
+    fn row_2074_s_spy_keeps_its_march_on_run3047_s_ranges() {
+        let forty_fifth = &super::super::held_forty_fifth::FORTY_FIFTH;
+        window_agrees(forty_fifth, 2, "run3047/map-10", 11669, 11920);
+    }
+
+    /// **Row 2075's Spy keeps its march too** (item 5723,
+    /// `docs/RECGAME.md` §286): on 7,471 slot 0's Spy (slot 1172) holds two
+    /// orders, the first to (45280, 23419), where ours held the leader's copy
+    /// alone. Every line of run3051's ranges, 7,469 to 7,720.
+    #[test]
+    fn row_2075_s_spy_keeps_its_march_on_run3051_s_ranges() {
+        let forty_fifth = &super::super::held_forty_fifth::FORTY_FIFTH;
+        window_agrees(forty_fifth, 3, "run3051/map-19", 7469, 7720);
+    }
+
     /// Game `k` of battery `b` against the ranges take under `run`, every line
     /// on every state of `lo..=hi`, each with a set.
     fn window_agrees(b: &Battery, k: usize, run: &str, lo: i32, hi: i32) {
@@ -26319,6 +26360,7 @@ pub(crate) const SPENT: &[&Battery] = &[
     &super::held_forty_second::FORTY_SECOND,
     &super::held_forty_third::FORTY_THIRD,
     &super::held_forty_fourth::FORTY_FOURTH,
+    &super::held_forty_fifth::FORTY_FIFTH,
 ];
 
 /// **The batteries whole as found** (the pass of 2026-12-06, DECISIONS 176

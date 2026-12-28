@@ -7018,7 +7018,7 @@ home, 16).
 947, `docs/PRODUCTION.md` "The gather point"): the hangar loop and
 `clear_gather`'s half (`crate::rally`), `Build::train`'s `CARRY_AIR` arm
 (`Sim::build_train`), and an `AirPatrolOrder` that holds its points and
-walks them (`orders::PATROL_POINTS`, `air::do_air_patrol`); `do_launch`'s
+walks them (`AirPatrolOrder::points`, `air::do_air_patrol`); `do_launch`'s
 store is the waypoint. **The value diff, both sides** (ours before the
 build in brackets): 1602, each plane flags 4 (0), over P1 ((21120, 16512)),
 `0/6`'s `cruising_alt` 1600 (1700); 1702, each `length` 2 (1); 1741,
@@ -7047,7 +7047,7 @@ and `touch`ed after:
 **Not built and not reached**: the search round the last point and the
 strike only from the last leg are built from ORDERS §34.5 with no test and
 no capture (nothing enemy near either point); action 3 and
-`action_launch_flight`; a patrol of more than `PATROL_POINTS` (8) points.
+`action_launch_flight`; ~~a patrol of more than 8 points~~ (RECGAME §286).
 Chapters twenty-nine to thirty-one hold at their pins.
 
 ## 42. Chapter thirty-three — an Airbase's launch issuers: a strike and two launch patrols from the base, and an action-3 point followed by another (item 976)

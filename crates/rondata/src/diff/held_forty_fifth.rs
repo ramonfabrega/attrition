@@ -1934,8 +1934,7 @@ pub(crate) const FORTY_FIFTH_WARS: [Option<(usize, u64)>; 8] = [
     Some((840, 0x7640fdf9865f3576)),  // row 2079
 ];
 
-/// **The forty-fifth's pins**, row for row with [`FORTY_FIFTH_ROWS`]: none is
-/// taken yet. The `// runNNNN: row R` line over each entry is what `pin_found.py`
+/// **The forty-fifth's pins**, row for row with [`FORTY_FIFTH_ROWS`]. The `// runNNNN: row R` line over each entry is what `pin_found.py`
 /// and `repin_held.py` key on.
 pub(crate) const FORTY_FIFTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
     // run3038: row 2072
@@ -1961,7 +1960,13 @@ pub(crate) const FORTY_FIFTH_SCORES: [Option<super::held_out::FirstScore>; 8] = 
             ],
             over: None,
         },
-        moved: None,
+        // Item 5723: a patrol takes a ninth point, and the row is whole.
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run3039: row 2073
     Some(super::held_out::FirstScore {
@@ -1986,7 +1991,13 @@ pub(crate) const FORTY_FIFTH_SCORES: [Option<super::held_out::FirstScore>; 8] = 
             ],
             over: None,
         },
-        moved: None,
+        // Item 5723: a plane's patrol takes a ninth point, and the row is whole.
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run3040: row 2074
     Some(super::held_out::FirstScore {
@@ -2011,7 +2022,13 @@ pub(crate) const FORTY_FIFTH_SCORES: [Option<super::held_out::FirstScore>; 8] = 
             ],
             over: None,
         },
-        moved: None,
+        // Item 5723: the Spy keeps its march, and the row is whole.
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run3041: row 2075
     Some(super::held_out::FirstScore {
@@ -2035,7 +2052,13 @@ pub(crate) const FORTY_FIFTH_SCORES: [Option<super::held_out::FirstScore>; 8] = 
             ],
             over: None,
         },
-        moved: None,
+        // Item 5723: the Spy keeps its march, and the row is whole.
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run3042: row 2076
     Some(super::held_out::FirstScore {

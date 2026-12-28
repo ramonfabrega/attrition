@@ -107,9 +107,9 @@ const SPIES: [i32; 1] = [0x3a];
 /// (`Group::action_patrol@007030c0`), the eighth a plane's
 /// (`Group::action_air_patrol@007029d0`).
 const PATROL_AT: i32 = 100;
+const CLICKS: i32 = 9;
 /// The points a patrol holds where the next shifted click is its ninth.
 const FULL_PATROL: usize = 8;
-const CLICKS: i32 = 9;
 /// The planes' first click, behind the round's `launch_patrol`.
 const AIR_FROM: i32 = 344;
 /// The army's rounds with a long patrol.
