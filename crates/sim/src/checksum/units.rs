@@ -495,8 +495,8 @@ impl Sim {
         p(0x3b, 1, i64::from(un.damage_frac));
         p(0x3c, 1, i64::from(un.mylos));
         p(0x3d, 1, i64::from(un.combat.targeted));
-        // `inside_down_who`: `Object::init`'s owner while nothing is seated.
-        p(0x3e, 1, inside.map_or(i64::from(un.owner), |x| x.1));
+        // `inside_down_who`: stored ([`crate::units::inside_links`]).
+        p(0x3e, 1, i64::from(un.inside_down_who));
         p(0x3f, 1, i64::from(up_who));
         p(0x40, 1, i64::from(un.visible));
         // `launch_frames`: a launcher's clock (`Object::do_launch`), a
@@ -710,12 +710,8 @@ impl Sim {
         p(0xb1, 1, i64::from(un.stance));
         p(0xb2, 1, i64::from(un.safe));
         p(0xb3, 1, i64::from(un.collide_who));
-        // `inside_up_who`: `Unit::init:278`'s owner, the container's inside.
-        p(
-            0xb4,
-            1,
-            inside.map_or(i64::from(un.owner), |x| i64::from(x.1)),
-        );
+        // `inside_up_who`: stored ([`crate::units::inside_links`]).
+        p(0xb4, 1, i64::from(un.inside_up_who));
         p(0xb5, 1, crate::units::anim::SQUAD_SIZE as i64);
         // `play`: `process_group`'s write (`docs/ORDERS.md` §8.1).
         p(0xb6, 1, i64::from(un.play));

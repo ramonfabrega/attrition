@@ -88,7 +88,6 @@ pub(super) const ALIVE: &[Site] = &[
     a("ai/transport.rs", "same_damage", "Unit::same_damage@005f9400 :17-20", B), // :1227 s3
     a("ai/transport.rs", "same_damage", "Unit::same_damage@005f9400 :70-73", B), // :1247 s3
     a("ai/transport.rs", "total_damage", "UnitData::total_damage@00609c00 :28-31", B), // :1293 s3
-    a("ai/transport.rs", "board_stamp", "Object::insert_inside@00647e90 :16-21 → ObjectData::inside_bottom@00644000 :16-23", N), // :1317 s3
     a("ai/transport.rs", "cargo_chain", "ObjectData::inside_bottom@00644000 :16-23 (the chain itself, +0x28/+0x3e)", N), // :1333 s3
     a("ai/transport.rs", "cargo_chains", "ObjectData::inside_bottom@00644000 :16-23", N), // :1345 s3
     a("ai/transport.rs", "board", "Unit::go_inside@0061a2e0 :67-71", B), // :1414 s3
@@ -271,6 +270,7 @@ pub(super) const ALIVE: &[Site] = &[
     a("units/heal.rs", "ship_heal", "Unit::process_healing@005e0670 :39-70", N), // :692 s1
     a("units/heal.rs", "iroquois_heal", "Unit::process_healing@005e0670 :116-140", N), // :757 s1
     a("units/heal.rs", "civilian_heal", "Unit::process_healing@005e0670 :265-300", N), // :812 s1
+    a("units/inside_links.rs", "inside_chain", "Object::insert_inside@00647e90 :16-21 → ObjectData::inside_bottom@00644000 :16-23; Object::remove_from_inside@006480f0", N), // item 5688
     a("units/process.rs", "process_unit", "Animal::process@005d72c0 :8-21", N), // :45 s1
     a("units/process.rs", "process_unit", "Unit::process@00610bc0 :148-176", N), // :77 s1
     a("units/process.rs", "figures_after_work", "Unit::process@00610bc0 :538-549", N), // :234 s1

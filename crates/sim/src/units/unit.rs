@@ -142,9 +142,16 @@ pub struct Unit {
     /// boarded after it, and each figure's `inside_up` (`+0x82`) the one
     /// before it. [`Sim::cargo_chain`](crate::Sim::cargo_chain) sorts a
     /// host's riders by it; a building's chain is its
-    /// [`garrison`](crate::cities::building::Building::garrison) list
-    /// instead. 0 on a unit that has never boarded.
+    /// [`garrison`](crate::cities::building::Building::garrison) list,
+    /// captains alone, and its figures are stamped too (item 5688). 0 on a
+    /// unit that has never been inside.
     pub boarded: u32,
+    /// `inside_down_who` (`+0x3e`) and `inside_up_who` (`+0xb4`): stored,
+    /// and left behind by an exit ([`crate::units::inside_links`], item
+    /// 5688). The owner's at birth (`Object::init@00647750`,
+    /// `Unit::init@00612100`).
+    pub inside_down_who: crate::Player,
+    pub inside_up_who: crate::Player,
     /// **This frame's [`Sim::process_unit`] ran the map arm**: neither
     /// [`Unit::inside`] nor [`Unit::inside_unit`] was set at its head,
     /// where `Unit::process@00610bc0` reads `inside_up` (`:435`). The guys
@@ -1151,6 +1158,8 @@ impl Unit {
             inside: None,
             inside_unit: None,
             boarded: 0,
+            inside_down_who: owner,
+            inside_up_who: owner,
             processed_outside: false,
             max_health: health,
             orders: std::collections::VecDeque::new(),

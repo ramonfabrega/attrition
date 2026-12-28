@@ -9,6 +9,7 @@ pub mod disband;
 pub mod eject;
 pub mod garrison;
 pub mod heal;
+pub(crate) mod inside_links;
 pub mod process;
 pub mod remove_inside_view;
 pub(crate) mod set_type_adapter;

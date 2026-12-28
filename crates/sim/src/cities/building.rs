@@ -147,6 +147,10 @@ pub struct Building {
     pub city: Option<usize>,
     /// The garrison chain — squad captains, in the order they entered.
     pub garrison: Vec<usize>,
+    /// `inside_down_who` (`+0x3e`): stored, as a unit's is
+    /// ([`crate::units::inside_links`], item 5688). An emptied building
+    /// keeps the last leaver's. The owner's at `Object::init@00647750`.
+    pub inside_down_who: crate::Player,
     /// `ObjectData::launch_frames` (`+0x41`): a hangar's frames since its
     /// last launch, saturating at `FRAMES_BETWEEN_LAUNCHES`
     /// (`crate::air`'s `do_launch`, `docs/ORDERS.md` §38).
@@ -541,6 +545,7 @@ impl Sim {
             stance_set: None,
             city: None,
             garrison: Vec::new(),
+            inside_down_who: owner,
             launch_frames: 0,
             launching: Launching::default(),
             founder: owner,

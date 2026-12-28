@@ -399,10 +399,9 @@ impl Sim {
             // collision indices (`docs/COLLISION.md` §2, §3).
             self.coll_remove(f);
             self.chain_remove(f);
+            self.insert_inside(f, Obj::Building(b));
             {
                 let u = &mut self.units[f];
-                u.inside = Some(b);
-                u.on_map = false;
                 u.movement.dest = None;
                 u.combat.target = None;
                 u.combat.mandatory = false;
@@ -709,11 +708,7 @@ impl Sim {
         // garrison list right behind the unit.
         self.coll_remove(boat);
         self.chain_remove(boat);
-        {
-            let x = &mut self.units[boat];
-            x.inside = Some(b);
-            x.on_map = false;
-        }
+        self.insert_inside(boat, Obj::Building(b));
         let k = self.buildings[b]
             .garrison
             .iter()
@@ -752,16 +747,12 @@ impl Sim {
             self.chain_add(unit);
             self.coll_paint(unit, retained, false);
             self.chain_remove(unit);
-            let boarded = self.board_stamp(boat);
-            let u = &mut self.units[unit];
-            u.inside = None;
-            u.inside_unit = Some(boat);
-            u.boarded = boarded;
-            u.on_map = false;
+            self.remove_from_inside(unit);
+            self.insert_inside(unit, Obj::Unit(boat));
             return true;
         }
         self.buildings[b].garrison.retain(|&c| c != boat);
-        self.units[boat].inside = None;
+        self.remove_from_inside(boat);
         self.die_quietly(boat);
         false
     }
@@ -895,6 +886,7 @@ impl Sim {
         angle: Option<crate::movement::Angle>,
         turn: bool,
     ) {
+        self.remove_from_inside(f);
         let u = &mut self.units[f];
         // Guy 0's retained point: where the figure stood when it went in,
         // or where `Unit::init` seated it, since nothing moves it inside.
@@ -905,7 +897,6 @@ impl Sim {
                     a.0.wrapping_sub(u.movement.heading.0),
                 ))
             });
-        u.inside = None;
         u.on_map = true;
         u.pos = spot;
         // **The unit's `z` is the ground at the spot** (item 4684,

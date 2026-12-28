@@ -1527,6 +1527,7 @@ impl Sim {
             oil_slot: None,
             city: None,
             garrison: Vec::new(),
+            inside_down_who: who,
             launch_frames: 0,
             launching: crate::cities::building::Launching::default(),
             founder: who,

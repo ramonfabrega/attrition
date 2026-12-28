@@ -15277,6 +15277,74 @@ fn the_garrison_chain_s_words_name_the_order_of_entry() {
     assert_eq!(words(&sim, last), (-1, idx(&sim, tail)));
 }
 
+/// **The two inside `who` bytes are stored, and only a chain's next entry
+/// or exit writes them** (item 5688, `docs/RECGAME.md` §276):
+/// `Object::insert_inside@00647e90` gives the chain's bottom the newcomer's
+/// `who` and the newcomer the bottom's; `Object::remove_from_inside@
+/// 006480f0` hands the leaver's own two on and leaves them on it. Row
+/// 2059's 3,218: slot 1's capital, six of slot 0's figures in it, trains
+/// `1/82`; theirs reads `0/27` `inside_down_who` 1 and `1/82`
+/// `inside_up_who` 0, where ours read each owner. The cells after the birth
+/// are the original's own run (`train`, then the six out; the six out with
+/// no train; a unit into its own capital and out).
+///
+/// Made to fail on the bytes derived off the live link, and with either
+/// store of the two functions taken out.
+#[test]
+fn a_birth_behind_an_ally_keeps_his_who() {
+    let stage = || {
+        let (mut sim, t, _, militia) = alarm_sim();
+        let (host, _) = city_at(&mut sim, &t, 1, 32, 32);
+        let (own, _) = city_at(&mut sim, &t, 0, 50, 50);
+        sim.leaders.allied[0][1] = true;
+        sim.leaders.allied[1][0] = true;
+        let us: Vec<usize> = (0..2)
+            .map(|k| sim.init_unit(0, militia, tile_pos(36 + 2 * k, 36)))
+            .collect();
+        for &u in &us {
+            sim.go_inside(u, host);
+        }
+        (sim, host, own, militia, us)
+    };
+    // `inside_down_who` (`+0x3e`) and `inside_up_who` (`+0xb4`).
+    let down = |sim: &Sim, u: usize| sim.unit_object_bytes(u, &sim.cargo_chains())[0x3e - 0x20];
+    let up = |sim: &Sim, u: usize| sim.unit_record_bytes(u)[0xb4 - 0x48];
+    let head = |sim: &Sim, b: usize| sim.object_bytes(b)[0x3e - 0x20];
+
+    let (mut sim, host, own, militia, us) = stage();
+    assert_eq!(head(&sim, host), 0, "the capital names its guest's seat");
+    assert_eq!((down(&sim, us[0]), up(&sim, us[0])), (0, 1), "the head");
+    assert_eq!((down(&sim, us[1]), up(&sim, us[1])), (0, 0), "the tail");
+    let born = sim.build_train(host, militia).unit;
+    assert!(sim.units[born].on_map);
+    assert_eq!(down(&sim, us[1]), 1, "the tail keeps the birth's who");
+    assert_eq!((down(&sim, born), up(&sim, born)), (1, 0), "the birth");
+    assert_eq!(head(&sim, host), 0, "the capital");
+
+    // The guests out: the capital takes the 1 the tail was left with.
+    assert!(sim.come_out(us[0]));
+    assert_eq!(up(&sim, us[1]), 1, "the new head takes the leaver's");
+    assert_eq!(head(&sim, host), 0);
+    assert!(sim.come_out(us[1]));
+    assert_eq!(head(&sim, host), 1);
+    assert_eq!(down(&sim, us[1]), 1, "kept by the leaver");
+    // Into its own capital: the entry writes the up, never the down, and
+    // the exit hands the stale 1 to that capital.
+    sim.go_inside(us[1], own);
+    assert_eq!((down(&sim, us[1]), up(&sim, us[1])), (1, 0));
+    assert_eq!(head(&sim, own), 0);
+    assert!(sim.come_out(us[1]));
+    assert_eq!(head(&sim, own), 1);
+
+    // With no birth, the emptied capital keeps its guests' seat.
+    let (mut sim, host, _, _, us) = stage();
+    for &u in &us {
+        assert!(sim.come_out(u));
+        assert_eq!(up(&sim, u), 1);
+    }
+    assert_eq!(head(&sim, host), 0, "empty, and still the guests'");
+}
+
 /// **A type with no block comes out past a unit standing on the ring**
 /// (item 3780, `docs/AI.md` §378.1): `come_out`'s `block_radius == 0` arm
 /// asks `FILTER_ALL` with the unit's own `(o, who)`, and

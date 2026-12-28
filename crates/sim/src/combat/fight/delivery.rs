@@ -2171,7 +2171,7 @@ impl Sim {
     fn die_rider(&mut self, r: usize, boat: Option<usize>) {
         if boat.is_some() && self.units[r].inside_unit == boat {
             self.close_inside_disc(r);
-            self.units[r].inside_unit = None;
+            self.remove_from_inside(r);
             // **And it heads its retained cell's chain once more** (item
             // 4693, `docs/RECGAME.md` §14.4): `remove_from_inside`'s
             // `add_to_world` (`006480f0`, after the splice) threads it on
