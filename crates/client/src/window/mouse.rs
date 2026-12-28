@@ -153,7 +153,7 @@ impl App {
                 self.feel.middle_drag = None;
             }
         }
-        let stood = self.modal();
+        let stood = self.modal_before();
         self.button(button, down);
         self.modal_opened(stood);
     }

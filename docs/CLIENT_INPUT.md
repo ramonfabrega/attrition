@@ -9209,12 +9209,16 @@ these pairs a reading; which pairs can stand is ours'. The `~` console alone ope
 | beside the question | can stand under it | can stand over it | ours, as found |
 | --- | --- | --- | --- |
 | the end window | yes | no: its opening answers the question (§129.3) | named over it: wrong |
-| the menu | ~~no: ctrl Q shuts ours'~~ yes, from the `~` console: its no gives the menu back, the focus on Return to Game (run, 12 of 12 rows, the pass of 2026-12-28, reader D's D5); ours shuts it (the ledger's A-26). No from the menu's own Quit Game, which is released first | yes, F10 | ~~right, unchanged~~ wrong under it |
+| the menu | ~~no: ctrl Q shuts ours'~~ yes, from the `~` console: its no gives the menu back, the focus on Return to Game (run, 12 of 12 rows, the pass of 2026-12-28, reader D's D5); ~~ours shuts it (the ledger's A-26)~~ built, item 5712. No from the menu's own Quit Game, which is released first | yes, F10 | ~~right, unchanged~~ wrong under it |
 | the chat box | yes | yes | always under it: wrong when over |
 | the diplomacy screen | yes | yes | always under it: wrong when over |
 
 `driven::modal::the_question_and_the_windows_beside_it_are_modal_in_the_order_they_opened` holds seven chains of the last
-three, 4 of 7 red in the order as found. The pairs without the question are not changed.
+three, 4 of 7 red in the order as found. The pairs without the question are not changed (~~so~~ until item 5712, §122.6).
+
+**The menu under the question** (item 5712): `App::ask` leaves it standing, and the no gives it back, its focus on Return to Game.
+`driven::modal::ctrl_q_s_no_gives_the_menu_back` holds the run's 24 rows, 24 of 24 red with the menu shut under the question (8 by the
+window that has the keys after them), and 24 more with the end window under both; and the menu's own Quit Game, whose no is the game's.
 
 **What is not established.**
 
@@ -9226,7 +9230,7 @@ three, 4 of 7 red in the order as found. The pairs without the question are not 
 - **The question's own Yes and No take a click** in the original, two buttons `BasePop::exec` lays (read); ours' question is a notice with
   nothing to press.
 - The popup is poked: its rectangle, no parent, and `on_modal_begin` and `on_modal_end` answered.
-- A chat box or a diplomacy screen over the end window with no question: ours still names the end window (parked 5552b).
+- ~~A chat box or a diplomacy screen over the end window with no question: ours still names the end window (parked 5552b).~~ §122.6.
 
 ## 82. A left press during a right drag cycles the formation (item 5418, `docs/CLIENT_FIDELITY.md` F09)
 
@@ -13808,14 +13812,48 @@ again under the question, whose release quits (item 5575). A key the console for
 
 - ~~**The mouse over the end window under the question**: `App::modal` still names the end window first (parked 5552a).~~
   The question's, run and built: §81.6.
-- A chat box or a diplomacy screen opened over the end window from the console, once the console hides: ours gives the
-  end window the keys (parked 5552b). **Run** (the pass of 2026-12-28, reader D's D4, `end_over.py` on run1923b's packet, 48 of 48 rows): the window opened last has them, it
-  types and sends, and its close gives the end window's focus back. So Enter in that chat box leaves the game in ours alone (the ledger's A-26).
+- ~~A chat box or a diplomacy screen opened over the end window from the console, once the console hides: ours gives the
+  end window the keys (parked 5552b).~~ Built, §122.6. **Run** (the pass of 2026-12-28, reader D's D4, `end_over.py` on run1923b's packet, 48 of 48 rows): the window opened last has them, it
+  types and sends, and its close gives the end window's focus back. So Enter in that chat box left the game in ours alone (the ledger's A-26).
 - A plain chat box and a diplomacy screen open together, which only the console allows: ours has one line and drops it,
   where the original has a box for each and would send the plain one's.
 - What a diplomacy screen's box holds when it is next opened after the end: the original's still held its two characters.
 - ~~Which button of the question has the focus where no console cleared it, and so what Space does there.~~ The yes, which Space
   presses: run, §156.6.
+
+### 122.6 The windows stand in the order they opened (item 5712)
+
+*2026-12-28. **Run** on run1923b's packet, every step a key through `get_key_window`, `on_key` and `on_char`, by the pass
+(`pass-1242/reader-d/end_over.py`, `under_q.py`) and here (`~/Library/Caches/attrition/item-5712/pairs.py`, the same machine with 13 other
+openings, 312 rows, none stopped).* The chat box, the overview, the menu, ctrl Q's question and the end window stand in the order they
+opened, two deep and three, whichever they are. The last has every key. As it shuts, the one under it has them and its focus: the end
+window's Examine Map, the menu's Return to Game, the question's yes, the chat box's edit box. The `~` that hides the console types
+its character in the chat box only where no window is over that.
+
+| over the end window | the chat box | the overview | the menu |
+| --- | --- | --- | --- |
+| a letter, Space | typed | nothing | nothing |
+| Enter | shut, its text sent if any | its box sent, it stays | shut, no item |
+| Escape | shut, nothing sent | shut | shut |
+| F9; F10 | nothing; shut | shut; nothing | nothing; shut |
+| Tab | nothing | nothing | nothing |
+| then Space or Escape; Enter | Examine Map; Quit | the same | the same |
+
+**Built.** `App::windows` is the stack and `App::modal` its last that stands; `App::modal_opened` gives the focus back; `App::key` gives
+a line under the menu or a screen no key. `driven::modal`, each row under both ways of hiding, the window and its focus after each key, what is
+sent and the items pressed: `a_window_over_the_end_window_has_the_keys`, **72 of 72 rows parted, none now** (the 48 of the chat box and the
+overview, the menu's 24); `ctrl_q_s_no_gives_the_menu_back` (§81.6); `the_windows_stand_in_the_order_they_opened`, nine openings of
+`pairs.py`, 114 of 216, none now.
+
+**What is not established, or is ours.**
+
+- The menu over the end window is posed: in a decided game F10 opens the end window again (§117.2), and the run's game is live.
+- F10 from the console with the menu standing under another window stacks the original's one menu twice (`menu > question > menu`, run);
+  ours has it once, the last, so what is under it at the end is one window short.
+- A chat box opened over an open screen: ours has one line (§122.5), so `overview, chat` was run and is not compared; nor is a
+  screen's `issue_chat('')` (§156.4).
+- A chat box or the menu over a declaration's question: not run, and ours gives the question the keys.
+- Ours paints the end window over the chat line, the menu and the question's notice, whichever opened last.
 
 ## 123. The queue column on a queue that holds something to leave out (item 5553)
 
@@ -16626,7 +16664,7 @@ question's line marks its focused button `> `.
 
 **Not established.** The negotiation screen over the question, and a declaration's question over it (one `Popup` holds both; read). ~~The
 resignation's question is given the same body and was run on Enter and Escape alone (§162.1).~~ The resignation's question answers every key as this one: run, 25 of 25 (the
-pass of 2026-12-28, reader D's D13). The question raised over a standing menu, and a window over the end window with no question, are outside both tables and part: §81.6, §122.5. `~` with shift held. The rename box under
+pass of 2026-12-28, reader D's D13). The question raised over a standing menu, and a window over the end window with no question, are outside both tables ~~and part~~: built, §81.6, §122.6. `~` with shift held. The rename box under
 the console takes no `~` in ours, not run. A chat box left open under the question with a screen over both: ours has one line, and
 Enter in the screen sends it (§122.5).
 
