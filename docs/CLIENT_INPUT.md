@@ -2394,9 +2394,26 @@ too, and so do eight with the alliance one way, which no run of the pick holds: 
 **The Repair pick on an ally's** is §32.10.6 (item 5701): a damaged one, finished or not, is repaired where the garrison pick's
 finished test refuses a site.
 
-**Not established**: the original's lines for the refusals ("Building is FULL.", "This unit type is not allowed to garrison.", "This
-unit type cannot be garrisoned in this kind of building.") are run and ours shows none (parked 5682c). When the GARRISON button shows
-is still the slot's own buildings' alone (5682b). The entry itself was not run in the original on an ally's.
+**A refused pick says why** (item 5703; run on the same packet, `~/Library/Caches/attrition/pass-1241/runner-13/c1.py`, `c1.tsv`: 13
+targets by a Citizen, Archers, a Catapult, the last two together, a General). It orders nothing, is spent, and plays
+`S_INVALID_ORDER` with a line of §155.4's, one's own building and an ally's alike:
+
+| the pick finds | the line |
+|---|---|
+| a first member admitted that does not fit | 1645, "Building is FULL." |
+| none admitted, one of them of `unit_flags & 0x1800` (a Citizen, Archers, a General): a site | 1644, "This unit type cannot be garrisoned in this kind of building." |
+| none admitted, none such (the Catapult), whether the Tower is open, full or a site | 1643, "This unit type is not allowed to garrison." |
+| a building whose limit is 0 (a Farm) | none; the sound alone |
+
+At peace, at war, on a unit or on the ground it is silent and stands. **The count is the picks told: 0 of 28 as found → 28 of 28**, 23
+with a line and 5 the sound alone; whole, order, sound, line and what stands, the cells are 37 of 65 → 65
+(`driven::press::ally_garrison::a_refused_garrison_pick_says_why`, the sentences read off the install by slot). Ours: `garrisons`
+answers `NoRoom` where it answers no order. The mask is `Garrison::fortify`, asked of the walk. Run beside the table
+(`~/Library/Caches/attrition/item-5703/beyond.py`): a group of buildings spends the pick in silence, as ours does.
+
+**Not established**: when the GARRISON button shows is still the slot's own buildings' alone (5682b). The entry itself was not run in
+the original on an ally's. **A group left empty under the armed pick** leaves it standing in the original, in silence (run,
+`beyond.py`); ours spends it (5703a). The armed pick's pointer, 7 over what would do and `0x36` over what would not, is run and not ours.
 
 ## 24. A building's infinite queue: the buildmask (item 4276)
 
@@ -16465,6 +16482,8 @@ mountain, 698 oil. Each comes with `S_INVALID_ORDER` (0x40), ahead of the gather
 **`Console::tell_no_war@007cb6e0`** plays `S_INVALID_ORDER` first, once, and says one of four, by `rush_rules` `r`: while
 `Game::war_allowed` holds, 687 (declare war first, by the diplomacy key); else `r` 1 to 7, 1218 with age `r`'s name; 8, 1217; past
 8, 1216.
+
+**The garrison pick's three**, 1645, 1644 and 1643, and its sound alone are §23.6's (item 5703).
 
 **Ours**: `frame/feedback.rs` (the state, the words, the layout), `Input::say`, `Input::tell_no_war`, `Input::empties`, drawn by
 `frame::feedback_layers` under every panel. The sentences are read from the install at run time. **The presses of ours that tell no

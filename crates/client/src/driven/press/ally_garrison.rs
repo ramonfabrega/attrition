@@ -2,7 +2,9 @@
 //! leader's building, each cell what the original's own `do_garrison` and
 //! `left_click` did on run2393's packet, seat 4 beside its ally 6
 //! (`~/Library/Caches/attrition/pass-1241/runner-2/ai1.tsv`, `ai4.py`), the
-//! packet's types placed on the stage.
+//! packet's types placed on the stage. And item 5703: what a pick that orders
+//! nothing says, one's own buildings beside the ally's
+//! (`runner-13/c1.tsv`).
 use super::allied::beside;
 use super::map_pick::{drawn, select};
 use super::*;
@@ -13,8 +15,11 @@ const LEADER: i32 = 0x39;
 const SCOUT: i32 = 0x45;
 const CITY: i32 = 0x19e;
 const TOWN: i32 = 0x19f;
+const FARM: i32 = 0x1a1;
 const TOWER: i32 = 0x1b7;
 const FORT: i32 = 0x1bb;
+
+const APART: i32 = 1536;
 
 /// The run's eight selections; the fourth is the one a Tower's type refuses.
 const HELD: [&[i32]; 8] = [
@@ -161,13 +166,16 @@ const ROWS: [(&str, Over, Did); 14] = [
 const ALLY_PICKS: (usize, usize) = (80, 52);
 
 /// The stage, slot 1's building, its index in the sim's list, five of its
-/// units to fill it with, and the members by type.
+/// units to fill it with, and the members by type; slot 0's building of item
+/// 5703's cells, and what fills that.
 struct Set {
     s: Stage,
     foe: ObjId,
     id: ObjId,
     b: usize,
+    mine: usize,
     inmates: Vec<usize>,
+    crew: Vec<usize>,
     members: BTreeMap<i32, ObjId>,
 }
 
@@ -183,18 +191,26 @@ fn set() -> Option<Set> {
         members.insert(ty, ObjId { who: 0, o });
     }
     let citizen = (CITIZEN - UNIT0) as usize;
-    let inmates: Vec<usize> = (0..5).map(|_| sim.init_unit(1, citizen, at)).collect();
-    for &u in &inmates {
+    // The stage's learned slot has its Tower hold more than the bare five.
+    let [crew, inmates]: [Vec<usize>; 2] =
+        [(0, 16), (1, 5)].map(|(who, n)| (0..n).map(|_| sim.init_unit(who, citizen, at)).collect());
+    for &u in crew.iter().chain(&inmates) {
         // Off the map, as one inside is: no click finds it.
         sim.units[u].on_map = false;
         sim.units[u].visible = 0;
     }
+    // Two cells off, past the pick's radius.
+    let mut beside = sim.buildings[b].pos;
+    beside.x -= APART;
+    let mine = sim.add_building(0, beside, 0);
     Some(Set {
         s,
         foe,
         id,
         b,
+        mine,
         inmates,
+        crew,
         members,
     })
 }
@@ -229,7 +245,7 @@ impl Set {
             }
             assert_eq!(sim.num_inside(b), limit - left, "the slots left");
         }
-        assert_ne!(sim.garrison_limit(b), 0);
+        assert_eq!(sim.garrison_limit(b) == 0, over.ty == FARM);
         let sel: Vec<_> = held.iter().map(|t| self.members[t]).collect();
         self.s.d.app.input.selection.clone_from(&sel);
         sel.iter().map(|id| id.o).collect()
@@ -237,7 +253,13 @@ impl Set {
 
     /// The orders a click of `button` on the building mints.
     fn click(&mut self, button: MouseButton) -> Vec<Vec<Command>> {
-        let at = self.s.d.app.world.runner.sim().buildings[self.b].pos;
+        self.click_at(
+            button,
+            self.s.d.app.world.runner.sim().buildings[self.b].pos,
+        )
+    }
+
+    fn click_at(&mut self, button: MouseButton, at: sim::Pos) -> Vec<Vec<Command>> {
         let (x, y) = drawn(&self.s.d.app, at);
         let n = self.s.d.app.minted.len();
         self.s.d.click(button, x, y);
@@ -248,9 +270,13 @@ impl Set {
     /// The pick armed by the button and pressed on the building: what it
     /// minted, and whether it stands after.
     fn pick(&mut self) -> (Vec<Vec<Command>>, bool) {
+        self.pick_at(self.s.d.app.world.runner.sim().buildings[self.b].pos)
+    }
+
+    fn pick_at(&mut self, at: sim::Pos) -> (Vec<Vec<Command>>, bool) {
         self.s.d.app.input(input::Event::Garrison);
         assert!(self.s.d.app.input.garrisoning, "the pick is armed");
-        let got = self.click(MouseButton::Left);
+        let got = self.click_at(MouseButton::Left, at);
         let stands = self.s.d.app.input.garrisoning;
         self.s.d.app.input.garrisoning = false;
         (got, stands)
@@ -258,11 +284,15 @@ impl Set {
 
     /// The package of [`HELD`]'s member list into the building.
     fn order(&self, objects: Vec<i16>) -> Vec<Vec<Command>> {
+        self.order_into(self.id, objects)
+    }
+
+    fn order_into(&self, id: ObjId, objects: Vec<i16>) -> Vec<Vec<Command>> {
         vec![vec![
             Command::Group { who: 0, objects },
             Command::Garrison {
-                ox: self.id.o.into(),
-                whom: self.id.who.into(),
+                ox: id.o.into(),
+                whom: id.who.into(),
                 queued: 2,
             },
         ]]
@@ -381,4 +411,153 @@ fn a_citizen_ordered_into_an_ally_s_tower_goes_in() {
     assert_eq!(ordered, [true, false], "the Citizen alone is ordered");
     assert!(entered.is_some(), "the Citizen goes inside");
     assert!(!of(&set, members[1]).1);
+}
+
+/// Where item 5703's pick is pressed: the seat's own building, slot 1's,
+/// the seat's own unit or the bare ground.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum On {
+    Mine,
+    Theirs,
+    Unit,
+    Ground,
+}
+
+/// What the original did: the order, no order with the sound and this slot
+/// of `translated_strings.xml`, the sound alone, or nothing, the pick
+/// standing.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Told {
+    Orders,
+    Line(usize),
+    Sound,
+    Silent,
+}
+
+/// `c1.tsv`'s five selections: a Citizen, Archers, a Catapult, the last two
+/// together, a General.
+const PICKED: [&[i32]; 5] = [
+    &[CITIZEN],
+    &[ARCHERS],
+    &[CATAPULT],
+    &[CATAPULT, ARCHERS],
+    &[LEADER],
+];
+
+/// `c1.tsv`'s 13 targets by [`PICKED`].
+const TOLD: [(&str, On, Over, [Told; 5]); 13] = {
+    use Told::*;
+    const OPEN: [Told; 5] = [Orders, Orders, Line(1643), Orders, Orders];
+    const FULL: [Told; 5] = [Line(1645), Line(1645), Line(1643), Line(1645), Line(1645)];
+    const SITE: [Told; 5] = [Line(1644), Line(1644), Line(1643), Line(1644), Line(1644)];
+    const fn left(n: i32) -> Over {
+        Over {
+            left: Some(n),
+            ..ALLY
+        }
+    }
+    const fn site(ty: i32) -> Over {
+        Over {
+            ty,
+            done: false,
+            ..ALLY
+        }
+    }
+    const fn are(level: i32) -> Over {
+        Over {
+            diplo: [level; 2],
+            ..ALLY
+        }
+    }
+    [
+        ("own Tower", On::Mine, ALLY, OPEN),
+        ("own Tower, full", On::Mine, left(0), FULL),
+        ("own Tower, 4 of 5", On::Mine, left(1), OPEN),
+        ("own Tower, unfinished", On::Mine, site(TOWER), SITE),
+        ("own city", On::Mine, Over { ty: TOWN, ..ALLY }, [Orders; 5]),
+        (
+            "own Farm, limit 0",
+            On::Mine,
+            Over { ty: FARM, ..ALLY },
+            [Sound; 5],
+        ),
+        ("ally Tower", On::Theirs, ALLY, OPEN),
+        ("ally Tower, full", On::Theirs, left(0), FULL),
+        ("ally city, unfinished", On::Theirs, site(CITY), SITE),
+        ("peace Tower", On::Theirs, are(1), [Silent; 5]),
+        ("enemy Tower", On::Theirs, are(0), [Silent; 5]),
+        ("own unit", On::Unit, ALLY, [Silent; 5]),
+        ("the ground", On::Ground, ALLY, [Silent; 5]),
+    ]
+};
+
+/// Of [`TOLD`]'s 65 cells: those that do as the original's whole, and the
+/// refusals told of its 28. As found: `(37, 0)`.
+const PICKS_TOLD: (usize, usize) = (65, 28);
+
+/// **A refused garrison pick says why** (item 5703, §23.6): the sound, and
+/// "Building is FULL." where the first member admitted does not fit; with
+/// none admitted, one of two lines by whether a member goes on foot or
+/// flies; a building that holds nobody has the sound alone.
+#[test]
+fn a_refused_garrison_pick_says_why() {
+    use crate::frame::feedback::INVALID_ORDER;
+    let Some(mut set) = set() else {
+        return;
+    };
+    let lines = rondata::help::translated_strings(&crate::driven::install_path())
+        .expect("the install's strings");
+    let (theirs, inmates) = (set.b, set.inmates.clone());
+    let (mut wrong, mut count) = (Vec::new(), (0, 0));
+    for (name, on, over, told) in TOLD {
+        (set.b, set.inmates) = match on {
+            On::Mine => (set.mine, set.crew.clone()),
+            _ => (theirs, inmates.clone()),
+        };
+        for (held, told) in PICKED.into_iter().zip(told) {
+            let objects = set.pose(over, held);
+            let sim = set.s.d.app.world.runner.sim();
+            let b = &sim.buildings[set.b];
+            let id = ObjId {
+                who: b.owner,
+                o: b.index,
+            };
+            let mut at = b.pos;
+            match on {
+                On::Mine | On::Theirs => {}
+                On::Unit => {
+                    let o = set.s.placed[&CITIZEN].o;
+                    at = sim.units[sim.unit_by_o(0, o).expect("the Citizen")].pos;
+                }
+                On::Ground => at.y += APART,
+            }
+            let line = |slot: usize| (vec![INVALID_ORDER], lines[slot].clone());
+            let (orders, (heard, said)) = match told {
+                Told::Orders => (set.order_into(id, objects), (vec![], String::new())),
+                Told::Line(slot) => (vec![], line(slot)),
+                Told::Sound => (vec![], (vec![INVALID_ORDER], String::new())),
+                Told::Silent => (vec![], (vec![], String::new())),
+            };
+            let want = ((orders, told == Told::Silent), heard, said);
+            let a = &mut set.s.d.app;
+            a.refusals.clear();
+            a.input.feedback.clear();
+            let picked = set.pick_at(at);
+            let a = &mut set.s.d.app;
+            let got = (
+                picked,
+                std::mem::take(&mut a.refusals),
+                std::mem::take(&mut a.input.feedback.text),
+            );
+            if got == want {
+                count.0 += 1;
+                count.1 += usize::from(matches!(told, Told::Line(_) | Told::Sound));
+            } else {
+                wrong.push(format!("{name}, {held:x?}: {got:?}, not {want:?}"));
+            }
+        }
+    }
+    let _ = std::fs::remove_dir_all(&set.s.saves);
+    println!("PICKS TOLD {count:?}");
+    assert_eq!(count, PICKS_TOLD, "{}", wrong.join("\n"));
 }
