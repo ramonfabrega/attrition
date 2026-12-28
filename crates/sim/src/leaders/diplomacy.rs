@@ -220,7 +220,8 @@ impl Sim {
         // The score count and the top scorer (`local_64`, `local_70`,
         // [`Sim::score_rank`]) are read by the computer's own alliance
         // proposal (6c094d, 6c0956; [`Sim::top_scorer_alliance`], item 4496)
-        // and by the top-scorer arm ([`Sim::top_scorer_wanted`], item 5547).
+        // and by the top-scorer arm ([`Sim::top_scorer_wanted`], item 5547),
+        // and by the turn on a person who leads (item 5690).
         for t in 0..players {
             if t == me || self.leaders.defeated[t] {
                 continue;
