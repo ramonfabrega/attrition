@@ -3409,7 +3409,7 @@ fn spice_and_the_caravan_power_scale_a_route_on_the_computing_city_s_owner() {
     let slot = &mut sim.economy.caravans[1].slots[v];
     slot.city_a = Some(c1);
     slot.city_b = Some(c0);
-    slot.delivered = true;
+    (slot.linked, slot.delivered) = (true, true);
     assert_eq!(
         sim.trade_value(c0, c1),
         30,
@@ -12872,6 +12872,22 @@ fn trade_first_call(
     van: (i32, i32),
     between: impl FnOnce(&mut Sim, &Types),
 ) -> (Sim, usize, usize, (usize, usize)) {
+    let (mut sim, u, v, ends) = trade_order_given(owners, home, far, van, between);
+    sim.do_trade(u);
+    let slot = &sim.economy.caravans[owners.0 as usize].slots[v];
+    assert!(slot.linked_at > 0, "the pair is linked");
+    assert!(!slot.making_road, "the road is laid in the one call");
+    (sim, u, v, ends)
+}
+
+/// [`trade_first_call`] short of the call: the order given and not stepped.
+fn trade_order_given(
+    owners: (Player, Player),
+    home: (i32, i32),
+    far: (i32, i32),
+    van: (i32, i32),
+    between: impl FnOnce(&mut Sim, &Types),
+) -> (Sim, usize, usize, (usize, usize)) {
     let mut w = World::new(40, 40);
     w.fill_region(Terrain::Land, Cell::new(0, 0), Cell::new(39, 39));
     let mut sim = Sim::new(Tuning::RON, w, 2);
@@ -12893,11 +12909,207 @@ fn trade_first_call(
     sim.economy.caravans[owners.0 as usize].slots[v].unit = Some(u);
     let end = (Some(far), None);
     sim.add_trade_order(u, home, end, orders::QueuePos::New, true);
-    sim.do_trade(u);
-    let slot = &sim.economy.caravans[owners.0 as usize].slots[v];
-    assert!(slot.linked_at > 0, "the pair is linked");
-    assert!(!slot.making_road, "the road is laid in the one call");
     (sim, u, v, (home, far))
+}
+
+/// Every tile `off` tiles off `at`'s own shut (`tile::BLOCKED`).
+fn wall_round(sim: &mut Sim, at: Pos, off: std::ops::RangeInclusive<i32>) {
+    let (c, r) = (at.tile(), *off.end());
+    for x in -r..=r {
+        for y in -r..=r {
+            if off.contains(&x.abs().max(y.abs())) {
+                let t = Pos::new(c.x + x, c.y + y);
+                let m = sim.world.tile_mask(t);
+                sim.world.set_tile_mask(t, m | tile::BLOCKED);
+            }
+        }
+    }
+}
+
+/// **A road refused is not asked again** (item 5692, `docs/CARAVAN.md`
+/// §7.1): `astar_caravan_road@00685990` writes `making_road` (`+0x20`) 0 as
+/// it takes a parked search up, so the answer 0 leaves it 0. The original's
+/// own `build_road` on two cities cut apart (run2268's packet): -1 four
+/// times, then 0, `making_road` 0. This crate left it 1 behind a search that
+/// spanned frames, so `caravan_work` began the search again on every frame,
+/// some 3,200 draws of the game's stream each, and `do_trade` never went on.
+#[test]
+fn a_refused_road_is_not_asked_again() {
+    let begun = || {
+        let (mut sim, u, v, (home, _)) =
+            trade_order_given((1, 1), (60, 72), (100, 72), (66, 72), |_, _| ());
+        // Room for a flood of a few frames round the home, and no way out.
+        let at = sim.cities.cities[home].pos;
+        wall_round(&mut sim, at, 20..=21);
+        sim.do_trade(u);
+        assert!(
+            sim.economy.caravans[1].slots[v].making_road,
+            "it spans frames"
+        );
+        (sim, u, v)
+    };
+    let (mut sim, _, v) = begun();
+    let first = (0..40).position(|_| sim.caravan_build_road(1, v) == 0);
+    let first = first.expect("an answer 0");
+    assert!((1..20).contains(&first), "resumed, then answered: {first}");
+    let (mut sim, u, v) = begun();
+    for _ in 0..=first {
+        sim.caravan_work(u);
+    }
+    let van = &sim.economy.caravans[1].slots[v];
+    assert!(van.linked && van.road.is_empty() && van.search.is_none());
+    assert!(!van.making_road, "nothing is parked behind the answer 0");
+    let before = sim.rng;
+    for _ in 0..5 {
+        sim.caravan_work(u);
+    }
+    assert!(sim.rng == before, "no search, and no draw");
+}
+
+/// **A caravan with no road goes to the other city** (item 5692,
+/// `docs/CARAVAN.md` §7.1), on the original's own numbers: the ten cells are
+/// `Unit::do_trade@005ed270` run whole on run2230's packet, van `1/0`, its
+/// home at (13920, 16224) and its far city at (10080, 23136), the road's
+/// length 0 but in K. The arm the call entered names the city; the walk is
+/// to `find_nearby_spot@0061de70`'s spot round it, and to its own point where
+/// the search finds none (M1); a van half way has its order too (N3, N4).
+/// The tiles shut round the two cities are the packet's own.
+///
+/// K is the control, the road standing: this test's three points between the
+/// ends of the packet's road, walked pathed to the end the original walks to.
+#[test]
+fn a_van_with_no_road_goes_to_the_other_city() {
+    let (home_at, far_at) = (Pos::new(13920, 16224), Pos::new(10080, 23136));
+    // The packet's `tile::BLOCKED` 5 tiles round each city, north up: a city
+    // shuts six by six of its seven, the last row and column its street.
+    let home_shut = [
+        "...........",
+        ".........##",
+        "..######.##",
+        "..######.##",
+        "..######...",
+        "..######.##",
+        "..######.##",
+        "..######.##",
+        "...........",
+        ".....######",
+        ".....######",
+    ];
+    let far_shut = [
+        "...........",
+        "#..........",
+        "#.######...",
+        "#.######...",
+        "..######...",
+        "#.######...",
+        "#.######...",
+        "#.######...",
+        "#..........",
+        ".....####..",
+        ".....####..",
+    ];
+    let mid = Pos::new(12000, 19680);
+    let beside = |p: Pos| Pos::new(p.x + 624, p.y);
+    // The cell, the van's place, `loaded` before and after, a wall round
+    // home, and the goal.
+    let cells = [
+        ("N1", beside(far_at), false, true, false, (13656, 16824)),
+        ("N2", beside(home_at), true, false, false, (10632, 22776)),
+        ("N3", mid, false, false, false, (13608, 16824)),
+        ("N4", mid, true, true, false, (10584, 22728)),
+        ("N5", beside(home_at), false, false, false, (14520, 16488)),
+        ("N6", beside(far_at), true, true, false, (10776, 23160)),
+        ("M1", mid, false, false, true, (13944, 16248)),
+        ("M2", beside(far_at), false, true, true, (13944, 16248)),
+    ];
+    let set = || {
+        let tiles = |p: Pos| (p.tile().x, p.tile().y);
+        let (mut sim, u, v, (home, far)) =
+            trade_order_given((1, 1), tiles(home_at), tiles(far_at), (77, 84), |_, _| ());
+        assert_eq!(sim.cities.cities[home].pos, home_at);
+        assert_eq!(sim.cities.cities[far].pos, far_at);
+        for (at, shut) in [(home_at, home_shut), (far_at, far_shut)] {
+            for (y, row) in (-5..).zip(shut) {
+                for (x, c) in (-5..).zip(row.chars()) {
+                    let t = Pos::new(at.tile().x + x, at.tile().y + y);
+                    let m = sim.world.tile_mask(t) & !tile::BLOCKED;
+                    let m = m | if c == '#' { tile::BLOCKED } else { 0 };
+                    sim.world.set_tile_mask(t, m);
+                }
+            }
+        }
+        let slot = &mut sim.economy.caravans[1].slots[v];
+        (slot.city_a, slot.city_b) = (Some(home), Some(far));
+        (slot.linked, slot.linked_at) = (true, 1);
+        (sim, u, v)
+    };
+    let step = |sim: &mut Sim, u: usize, at: Pos, loaded: bool| {
+        sim.units[u].pos = at;
+        sim.units[u].movement.body.pos = at;
+        let last = sim.units[u].orders.len() - 1;
+        let mut o = trade_order_of(sim, u);
+        (o.started, o.loaded) = (true, loaded);
+        sim.units[u].orders[last].body = Body::Trade(o);
+        sim.do_trade(u);
+        let front = sim.units[u].orders[0];
+        let Body::Move(m) = front.body else {
+            panic!("a move: {front:?}")
+        };
+        let pathed = front.has(orders::flag::PATHED);
+        ((m.dest.x, m.dest.y), pathed, trade_order_of(sim, u).loaded)
+    };
+    for (cell, at, loaded, after, wall, goal) in cells {
+        let (mut sim, u, _) = set();
+        if wall {
+            wall_round(&mut sim, home_at, 2..=7);
+        }
+        assert_eq!(
+            step(&mut sim, u, at, loaded),
+            (goal, false, after),
+            "{cell}"
+        );
+    }
+    let end = |x: i32, y: i32| orders::PathData {
+        to: Pos::new(x, y),
+        tolerance: 0x60,
+        flags: 0,
+    };
+    for (cell, at, loaded, goal) in [
+        ("K1", beside(far_at), false, (13368, 16824)),
+        ("K2", beside(home_at), true, (10680, 23160)),
+    ] {
+        let (mut sim, u, v) = set();
+        let slot = &mut sim.economy.caravans[1].slots[v];
+        slot.road = vec![end(10656, 23136), end(12000, 19680), end(13344, 16800)];
+        slot.road_size = 4;
+        let (to, pathed, after) = step(&mut sim, u, at, loaded);
+        assert_eq!((to, pathed, after), (goal, true, !loaded), "{cell}");
+    }
+}
+
+/// **A van listed twice pays twice** (item 5692, `docs/CARAVAN.md` §7.2):
+/// `City::compute_trade@00739640` sums its `vans` entry by entry, run on
+/// run2230's packet: the one route 256 once and 512 listed twice, 0 while it
+/// has not delivered; a city joined to itself 192 once and 384 as
+/// `do_trade`'s two `add`s leave it.
+#[test]
+fn a_van_listed_twice_pays_twice() {
+    let (mut sim, _, v, (home, far)) =
+        trade_first_call((1, 1), (10, 32), (50, 32), (46, 32), |_, _| ());
+    let paid = |sim: &mut Sim, ends: (usize, usize), delivered: bool| {
+        let slot = &mut sim.economy.caravans[1].slots[v];
+        (slot.city_a, slot.city_b) = (Some(ends.0), Some(ends.1));
+        slot.delivered = delivered;
+        sim.compute_trade(home);
+        sim.cities.cities[home].trade_val
+    };
+    let once = sim.trade_value(home, far) * 8;
+    assert!(once > 0);
+    assert_eq!(paid(&mut sim, (home, far), true), once, "listed once");
+    let own = sim.trade_value(home, home) * 8;
+    assert!(own > 0);
+    assert_eq!(paid(&mut sim, (home, home), false), 0, "not delivered");
+    assert_eq!(paid(&mut sim, (home, home), true), own * 2, "listed twice");
 }
 
 /// The trade order standing on `u`, under whatever walk.
