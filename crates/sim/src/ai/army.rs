@@ -2039,20 +2039,17 @@ impl Sim {
     /// **The `0x200` is the flag word, not a radius.** The radius is the
     /// argument before it and it is **−1**, so `65d288`'s
     /// `param_5 < 0 || 9 < (param_5 + 0x2ff)/0x300` sends the search down
-    /// the *exhaustive* arm rather than the `circle_x`/`circle_y` grid:
-    /// every object of every leader `valid_search` admits, with no
-    /// distance bound at all. `0x200` is the flag the head reads as
-    /// `param_6 & 0x200` — the **region** filter, which pins the answer
-    /// to the tile region the asking point stands in.
+    /// the *exhaustive* arm rather than the `circle_x`/`circle_y` grid,
+    /// with no distance bound at all. `0x200` is the **region** filter,
+    /// which pins the answer to the asking point's tile region. The arm
+    /// asks `WallData::is_active@00472350`, `flags & 4`, of each candidate
+    /// ahead of the filter (item 5616, `docs/RECGAME.md` §275).
     ///
     /// The distance is measured in **tiles**, not position units
     /// (`65d2f4`: `div_3_table[x >> 6]` on both operands before the
     /// octagonal approximation), and the winner test is `<=` on both the
     /// running best and the bound, so a tie goes to the **last**
     /// candidate in walk order — by `(who, o)`, not slot (item 5088).
-    ///
-    /// **A candidate is finished**: the arm asks `WallData::is_active@00472350`,
-    /// `flags & 4`, ahead of the filter (item 5616, `docs/RECGAME.md` §275).
     pub(crate) fn find_probe_farm(&self, at: Pos, who: Player) -> Option<usize> {
         let (reg, a) = (self.world.tregion(at.tile()), at.tile());
         let mut best: Option<(i32, usize)> = None;
