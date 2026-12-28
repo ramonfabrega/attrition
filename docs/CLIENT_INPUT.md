@@ -4647,6 +4647,11 @@ In the order they are added (`input::sea_and_air_adds`, a craft's cell first, `s
 | a missile | none |
 
 - **GARRISON is by the type alone**, whoever's building stands near: every sea type but a transport, a Fleet and a Carrier.
+  **Ours had a box of text for it beside a Carrier** (still 15 of `tools/drives/bars.drive`), since a box asked whether a cell lays its
+  order and none does. Item 5719: with the bar's art no box of a craft, GARRISON or EXPLORE stands (`hud::keyed_boxes`), pressed or
+  painted. What the boxes alone offered the rows above, `UNIT_BOXES`, 60 of 206: EXPLORE on a plane, a missile and a Merchant Fleet, a
+  Carrier's GARRISON and a deployed Fishing Boat's Unpack `0x292`. **The original's table lays none of them.** The packets' land units
+  and groups, `HUD_TEXT_BOXES`, 37 of 398: a Caravan's EXPLORE, a Merchant's Pack or Unpack, a group's craft whose cell another took.
 - **A loaded transport's TRANSPORT is grey under the leader's military level**, whoever is aboard (`f4.txt`: `leader_flags` 0 and
   `0x400` grey, `0x200` and `0x100` clear), where a Citizen's on land asks the civilian one.
 - **A Carrier's craft cell is typed with the plane**, the leader's current Fighter-Bomber, not with its craft `BUILDAIR` (`0x295`), and
@@ -17142,6 +17147,8 @@ menu raised from the console, and each question's yes: one `resign` and the end 
 
 - **The page is asked first**: `UnitOut::make_options@00615fc0` asks `selecting_spot` in the standard mode alone, so a build page
   stands under a placement or a ping. The item's order, the pick ahead of the page, was wrong there.
+- **Nothing stands beside either** (item 5719): ours had TO ARMS in a box of text beside a Citizen's page and beside `CANCEL`, its press
+  sending spell 660. `no_text_box_stands_beside_the_bar`: red on both and on a Carrier (§32.16), by the press and the paint.
 - A Library's adds are `CANCEL` too, but in a city its own window hides the options' (`IFaceMain::update_visibility@00809980`; read).
 - A unit whose type has `0x8000000` of `+0x1e4` returns ahead of the question and adds nothing (read).
 

@@ -27809,6 +27809,12 @@ figure2 0 0/2001 seen 1130,146 - -";
     /// Merchant's Pack on run1590's 3596, (102, 103, 53, 53, 54).
     const HUD_SPELL_CELLS: (usize, usize, usize, usize, usize) = (103, 103, 53, 53, 53);
 
+    /// **`HUD_TEXT_BOXES`** (item 5719, `docs/CLIENT_INPUT.md` §32.16): the
+    /// selections of the three counts above, what the craft, GARRISON and
+    /// EXPLORE boxes offer each ([`crate::hud::text_offers`]) and, of those,
+    /// the ones no placed cell of ours lays: (offers, offers no cell lays).
+    const HUD_TEXT_BOXES: (usize, usize) = (398, 37);
+
     /// **The citizen's build pages, on our walk** (item 4337): every held
     /// packet's citizens, the original's pages (`UnitOut::make_options@00615fc0`
     /// in `BUILD_OPTIONS` mode, run by `tools/recomp/panels.py --citizens`)
@@ -27880,6 +27886,22 @@ figure2 0 0/2001 seen 1130,146 - -";
         };
         let mut group_row = (0, 0, 0, 0, 0);
         let mut units_row = (0, 0, 0, 0, 0);
+        let mut boxes_row = (0, 0);
+        let box_tally = |row: &mut (usize, usize),
+                         sim: &sim::Sim,
+                         ids: &[ObjId],
+                         laid: &[crate::frame::slots::Slot]| {
+            let mut input = Input::new(ids[0].who);
+            input.selection = ids.to_vec();
+            let scene = sim.observe(Some(ids[0].who));
+            for of in crate::hud::text_offers(&input, &scene, HUD_SIZE) {
+                row.0 += 1;
+                if !laid.iter().any(|c| (c.option, c.ty) == of) {
+                    row.1 += 1;
+                    println!("BOX ALONE frame {} {ids:?}: {of:?}", sim.frame);
+                }
+            }
+        };
         let mut units_frame = None;
         let mut cells_row = (0, 0, 0, 0, 0);
         let mut cells_routed = (0, 0);
@@ -27917,12 +27939,14 @@ figure2 0 0/2001 seen 1130,146 - -";
                             o,
                         })
                         .collect();
-                    let ours: Vec<CellAdd> =
-                        crate::frame::slots::group_arm(sim, &art, *gw as sim::Player, &ids)
-                            .iter()
-                            .filter(|c| c.option != OPTION_SPELL)
-                            .map(|c| (c.option, c.ty, c.disable, c.grid))
-                            .collect();
+                    let arm = crate::frame::slots::group_arm(sim, &art, *gw as sim::Player, &ids);
+                    let laid = crate::frame::slots::place(&arm, (5, 4));
+                    box_tally(&mut boxes_row, sim, &ids, &laid);
+                    let ours: Vec<CellAdd> = arm
+                        .iter()
+                        .filter(|c| c.option != OPTION_SPELL)
+                        .map(|c| (c.option, c.ty, c.disable, c.grid))
+                        .collect();
                     group_row.1 += 1;
                     group_row.0 += usize::from(*theirs == ours);
                     group_row.2 += theirs.iter().zip(&ours).filter(|(a, b)| a == b).count();
@@ -27946,6 +27970,7 @@ figure2 0 0/2001 seen 1130,146 - -";
                         (5, 4),
                     );
                     spell_tally(&mut spell_row, (*frame, *uw, *uo), &laid);
+                    box_tally(&mut boxes_row, sim, &[id], &laid);
                     let mut ours: Vec<_> = laid
                         .iter()
                         .filter(|c| c.option != OPTION_SPELL)
@@ -28086,6 +28111,7 @@ figure2 0 0/2001 seen 1130,146 - -";
                 (5, 4),
             );
             spell_tally(&mut spell_row, (*frame, *who, *object), &laid);
+            box_tally(&mut boxes_row, sim, &[id], &laid);
             let mut ours_cells: Vec<_> = laid
                 .iter()
                 .filter(|c| c.option != OPTION_SPELL)
@@ -28261,6 +28287,8 @@ figure2 0 0/2001 seen 1130,146 - -";
         assert_eq!(group_row, HUD_GROUP_CELLS);
         println!("HUD_SPELL_CELLS {spell_row:?}");
         assert_eq!(spell_row, HUD_SPELL_CELLS);
+        println!("HUD_TEXT_BOXES {boxes_row:?}");
+        assert_eq!(boxes_row, HUD_TEXT_BOXES);
         println!("HUD_STANDARD_CELLS_ROUTED {cells_routed:?}");
         assert_eq!(cells_row, HUD_STANDARD_CELLS);
         assert_eq!(cells_routed, HUD_STANDARD_CELLS_ROUTED);
