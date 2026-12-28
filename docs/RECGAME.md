@@ -21277,13 +21277,15 @@ rules built.*
   `build` of a Farm for the term stands 40 frames behind the `queue_up` of a Disband still queued: row 2062 on 11,026 and 13,314, row 2063 on 11,039,
   13,134 and 19,519. The original refuses a site at a city that is razing (`blocked_location@006375b0` answers 0x21; run on row 2062's state 11,026,
   `pass-1241/runner-6/cells2.py`), so no city closes over a site. The gates of §269.3 opened on a Farm ours lays and the original does not. Both rows are of the
-  Disband's rule (item 5689); a whole row there says nothing of the closing city's, the ledger's A-20 row, which no scored game enters; the forty-fourth takes that term.
+  Disband's rule (item 5689, §277); a whole row there says nothing of the closing city's, the ledger's A-20 row, which no scored game enters; the forty-fourth takes that term.
 - **Rows 2056 and 2057 enter their term by half**: the computer was at war with slot 0 already (run, row 2056's state 23,040, `pass-1241/runner-5`), so the pass
   sets `agendas[0]` and declares nothing. Neither row enters a declaration, and neither will say anything of its draws.
 - **Both games the original closes are off its tick in ours**, 2059 and 2061 (`GAME_END` 177 of 179).
 - **Since item 5687 rows 2060 and 2061 are whole** (§274), and row 2061 is over on the original's tick (`GAME_END` 178 of 179). Their gate is shut in ours by
   the rule itself: the frames of §269.3 stand as declared, and `the_forty_third_s_files_open_their_gates` holds the refused presses there instead.
 - **Rows 2058 and 2059 are whole since item 5688** (§276), and row 2059 is over on the original's tick (`GAME_END` 179 of 179).
+- **Rows 2062 and 2063 are whole since item 5689** (§277), over the Disband's rule. **Their declared term, a city's close over a standing site, is the
+  forty-fourth's**: neither gate opens in ours now, as neither did in the original, and the gate test holds the refused Farms instead.
 
 ## 270. A Dutch merchant that finds a building walks to its city: row 2054 of the forty-second is whole (item 5672)
 
@@ -21614,12 +21616,59 @@ has all ten outside, `0/22` at (59256, 48696), in groups 7, 8, 3 and 5; ours had
 - A figure regrown inside stands at the chain's bottom; ours prints `inside_down` and `inside_up` with it among its squad (5688a). No row parts on it.
 - A boat that dies into a platform and a barge off one carry the bytes by the same two functions; no game has two seats on one platform.
 
-## 277. Reserved for the next item on the parity track
+## 277. A queued Disband is counted, and its city takes no new site: rows 2062 and 2063 of the forty-third are whole (item 5689)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**Row 2062 goes 10,987 → 11,027 → whole, row 2063 11,000 → 11,040 → whole**: twelve of twelve lines on all 24,001 states of each (run3001, run3002).
+Two rules, scored one at a time: the count moved both rows to the Farm's `build`, the refusal to the end.
+
+**The value diff**, row 2062 (run3007):
+
+| state | the field | the original | ours, before |
+|---|---|---|---|
+| 10,987 | leader 0's `num_queued[0x29a]` (`+0x5f56`), the line's one byte | 1 | 0 |
+| 11,027 | `buildings_built`; the site `0/2016`; the orders of `0/70` | 16; none; none | 17; laid; two |
+
+**The direction**: on 10,987 the original acted and ours wrote nothing; on 11,027 ours acted, with one draw the original does not make. Row 2063 has no
+window: its two partings were read off the sums, and its whole lines say the same.
+
+**1. The count.** `Build::queue_up@00620f40` raises the leader's `num_queued` of whatever type it lays, a craft's as a unit's. Run on row 2062's state
+10,986 (`pass-1241/runner-6`, `cells1.py`, `cells3.py`, `cells4.py`; the Raze by this item, `gates/item-5689/cells5.py`):
+
+| the call | `num_queued[0x29a]` |
+|---|---|
+| `queue_up(0x29a, 1)` at the city, or at a Barracks | 0 → 1 |
+| a second press through `Group::action_queue_up` | refused by `researching`, 1 stands |
+| `unqueue`; `clean_queue`; the whole finish | 1 → 0 |
+| `queue_up(0x29b, 1)`, a Raze | refused, `could_queue` 0: nothing laid, neither word moves |
+
+Ours keeps no counter: the leaders line counts the entries off the queues (`checksum/leaders.rs`, `disbands`), a closed building's among them, since a
+first library that hands its queue on keeps the Disband at its head and moves no count (`Build::close@00628980:488`, `docs/GOLDEN.md` §175).
+
+**2. The refusal.** `BuildTypeData::blocked_location@006375b0` walks the queue of the city a type would belong to and answers `RAZING_TOWN` (0x21) at a
+Disband (`docs/CITIES.md` §2.6.4). Run on state 11,026 for the site at (46272, 23616), `cells2.py`: a Farm and a Granary are refused; a Barracks, which
+belongs to no town, is not; with the queue emptied or a Citizen alone in it the Farm is clear; a Citizen ahead of the Disband changes nothing. The rule
+stood in ours and its view of the queue answered 0 for every entry.
+
+**Who else reaches the refusal**, by ours' callers of `Sim::blocked_site`:
+
+- `Wall::do_construct@006434d0`, which asks it at a site's **first blow** alone: a site laid and not started when the Disband is pressed is taken down by the
+  first Citizen to strike it, and a started one stands. Read off the ported function, swept against the original; no file here meets it.
+- The computers' own placing (`cities/place.rs`, `ai/ai_sites.rs`, `ai/ai_place.rs`): one razing a city lays nothing in it meanwhile. No closed row moved.
+- The client's footprint under the pointer, which reads red there now.
+
+**The battery's term is not entered.** Every Farm of the two files is pressed 40 frames behind a Disband that still stands, and is refused, on 11,026 and
+13,314 (row 2062) and 11,039, 13,134 and 19,519 (row 2063). No city closes over a site in either. `the_forty_third_s_files_open_their_gates` holds
+that the declared gate opens on no frame, and that each of the five meets a Disband and the verdict (`refuses_razed_farm`). The term, a close over a standing
+site, is the ledger's A-20 row and the forty-fourth's.
+
+**What backs it.** Diff-backed: both rows' twelve sums to 24,000, and every line of run3007 on 10,985 to 11,236
+(`row_2062_s_razed_city_takes_no_farm_on_run3007_s_ranges`). Run: both tables. Held by `a_queued_disband_is_counted` and
+`a_disband_s_city_takes_no_farm`.
+
+**Not established**
+
+- A closed first library's kept Disband, still counted: the listing, one reading.
+- An unstarted site at a city whose Disband is pressed after it: the sweep of `do_construct` and the runs above, never the two together.
 
 ## 278. Reserved for the next item on the parity track
 

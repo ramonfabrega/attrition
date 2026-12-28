@@ -589,7 +589,8 @@ pub(crate) const FORTY_THIRD_ARMS: [Arms; 8] = [
 /// (item 5687's) closes its term's gate in ours, and the row then stands in
 /// [`FORTY_THIRD_REFUSED`]; one that acts on the state the gate reads (item
 /// 5688's: the state before the break) leaves it open. The original never opens
-/// the gates of 2062 and 2063: it refuses the Farm (`docs/RECGAME.md` §269.6).
+/// the gates of 2062 and 2063, nor does ours since item 5689: the Farm is
+/// refused (`docs/RECGAME.md` §269.6, §277).
 #[cfg(test)]
 const FORTY_THIRD_GATES: [&[i32]; 8] = [
     &[23040],                                            // row 2056
@@ -607,10 +608,17 @@ const FORTY_THIRD_GATES: [&[i32]; 8] = [
 /// Entrench whose group has no General on the seat's or an ally's ground.
 /// The gate is held open on no frame there, and the first refusal is the
 /// first opening declared.
+///
+/// **Rows 2062 and 2063** (item 5689, §277): the frames a Farm is pressed on
+/// in a city whose Disband stands, each refused, every one ahead of the close
+/// it was meant to stand through. No site stands at either file's closes, so
+/// their declared term, the ledger's A-20 row, is the forty-fourth's to enter.
 #[cfg(test)]
-const FORTY_THIRD_REFUSED: [(usize, &[i32]); 2] = [
+const FORTY_THIRD_REFUSED: [(usize, &[i32]); 4] = [
     (4, &[7552, 7712, 9352, 9512, 11152, 11312, 12952, 13112]), // row 2060
     (5, &[5152, 5312, 6952, 8152]),                             // row 2061
+    (6, &[11026, 13314]),                                       // row 2062
+    (7, &[11039, 13134, 19519]),                                // row 2063
 ];
 
 /// **The `siege_attack`s whose group holds an MLRS**, by frame, row for row
@@ -2182,7 +2190,14 @@ pub(crate) const FORTY_THIRD_SCORES: [Option<super::held_out::FirstScore>; 8] = 
             ],
             over: None,
         },
-        moved: None,
+        // Item 5689: whole, 10,987 -> 11,027 -> no parting: a queued Disband is
+        // counted, then its city refuses the Farm.
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run3002: row 2063
     Some(super::held_out::FirstScore {
@@ -2207,7 +2222,14 @@ pub(crate) const FORTY_THIRD_SCORES: [Option<super::held_out::FirstScore>; 8] = 
             ],
             over: None,
         },
-        moved: None,
+        // Item 5689: whole, 11,000 -> 11,040 -> no parting: a queued Disband is
+        // counted, then its city refuses the Farm.
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        }),
     }),
 ];
 
@@ -2233,7 +2255,7 @@ pub(crate) mod tests {
     use super::*;
     use crate::commands::Command;
     use crate::diff::held_fought::war_digest;
-    use crate::diff::held_gates::{Gate, refuses_entrench};
+    use crate::diff::held_gates::{Gate, refuses_entrench, refuses_razed_farm};
     use crate::diff::held_orders::{KINDS, SIX, effects, orders_walk};
     use crate::diff::held_out::{Toggle, building_orders_with, building_rule};
     use crate::diff::held_sixteenth::tests::{Desk, built, desk};
@@ -2784,12 +2806,15 @@ pub(crate) mod tests {
             let mut gate = Gate::of(FORTY_THIRD_BESIDE[k]);
             let last = last.unwrap_or(FORTY_THIRD_FRAMES);
             let mut presses = orders_in(&rec);
-            presses.retain(|o| matches!(o.2[..], [_, Command::Spell { spell, .. }] if spell == sim::orders::spell::ENTRENCH));
+            presses.retain(|o| matches!(o.2[..], [_, Command::Spell { spell, .. }] if spell == sim::orders::spell::ENTRENCH)
+                || matches!(o.2[..], [_, Command::Build { .. }]));
+            let refuses =
+                |s: &sim::Sim, o: &Order| refuses_entrench(s, &o.2) || refuses_razed_farm(s, &o.2);
             let mut refused = Vec::new();
             play(&loaded, &rec, last, |f, s| {
                 gate.see(f, s);
                 let at = presses.iter().filter(|o| o.0 == f);
-                refused.extend(at.filter(|o| refuses_entrench(s, &o.2)).map(|o| o.0));
+                refused.extend(at.filter(|o| refuses(s, o)).map(|o| o.0));
             });
             Some((gate.open, refused))
         };
@@ -2818,7 +2843,13 @@ pub(crate) mod tests {
                     "row {row}: its rule is built, and it opens on {at:?}"
                 ));
             }
-            if refused != *want || refused.first() != declared.first() {
+            // A Farm is refused ahead of the close declared; an Entrench is
+            // the opening itself.
+            let ahead = match FORTY_THIRD_BESIDE[k] {
+                Term::Razed => refused.first() < declared.first(),
+                _ => refused.first() == declared.first(),
+            };
+            if refused != *want || !ahead {
                 wrong.push(format!("row {row}: it is refused on {refused:?}"));
             }
         }
