@@ -56254,3 +56254,21 @@ The window of row 2071's parting (`docs/RECGAME.md` §279.6), four states before
 - In place, `~/ron-golden/run3022/map-17/`: `gamelog_p.txt`, 5,073 bytes, SHA-256 `fd74e074d048b861ac2ce360f73b9e92d052734c12c1143eacb8be4d5e567a72`; `rontrace.ranges`, 642,602,340 bytes in 1 piece(s); `rontrace.log`, 72,092,320 bytes.
 
 **What it holds**: the leaf of `builds` and `leaders` on 13,679, item 5706's. **Printed** (`print_ranges`): six buildings, 2039, 2044 and 2045 of 428 and 429, 2041, 2042 and 2046 of 430 and 431, and the counts.
+
+## run3023 — row 2066 of the forty-fourth, every line's ranges round its second parting, 23,589, sixteen tiles of the collision mask (2026-12-28, the driver, commander 56ae3139)
+
+The window of row 2066's parting once item 5706's rule closes 10,265 (`docs/RECGAME.md` §279.6), four states before it to 250 past it. The file: `~/ron-golden/recordings/item5691-row2066-24000.rcx`, 68,225 bytes, SHA-256 `5f4b7917c379e27f5207cec0cb58bc6a4f23ca1e11f2402a006e75b982680a05`. The take: `zsh tools/pass_takes.sh` on `pass-1242/leaf44b`, `--end-frame 23839`, the defines `RON_CHECKSUMS`, `RON_RANGES`, `RNG_MASK=0xfff`, `RNG_FROM=23585`, `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 05:19:44 −05:00, exited 05:28:55 (550 s launch to exit, 43.3 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 23,840 frames, last frame 23,839, `ended_early` false. Map 10. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- **Against its file's other takes** (`takes_agree.py --of`): against run3010, 23840 frames shared, to 23838: agree on every one; against run3016, 10516 frames shared, to 10514: agree on every one.
+- In place, `~/ron-golden/run3023/map-10/`: `gamelog_p.txt`, 5,072 bytes, SHA-256 `cb5959710582cba0e2634804a663e122caf54683e2e95a0526737ee6f76bb021`; `rontrace.ranges`, 660,768,896 bytes in 1 piece(s); `rontrace.log`, 183,267,616 bytes.
+
+**What it holds**: the leaf of `world` alone on 23,589, asked by item 5706. **Printed** (`print_ranges`, on the lane's build): cells 5722, 5723, 5812 and 5813, and 16 tiles of `mask`, 4 by 4, 0x20 to 0x60 in the original and clear in ours, to the end of the window's first three states; `units` and `guys` agree.
+
+## run3024 — row 2069 of the forty-fourth, every line's ranges round its second parting, 18,161, the facing of a queued form (2026-12-28, the driver, commander 56ae3139)
+
+The window of row 2069's parting once item 5707's rules close 12,203 (`docs/RECGAME.md` §279.6), four states before it to 250 past it. The file: `~/ron-golden/recordings/item5691-row2069-24000.rcx`, 68,086 bytes, SHA-256 `6dffb5bb93b84365d980be27ba18550d07da2637e3e9f17a0693bfe674e7e186`. The take: `zsh tools/pass_takes.sh` on `pass-1242/leaf44c`, `--end-frame 18411`, the defines `RON_CHECKSUMS`, `RON_RANGES`, `RNG_MASK=0xfff`, `RNG_FROM=18157`, `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 05:34:54 −05:00, exited 05:40:38 (344 s launch to exit, 53.5 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 18,412 frames, last frame 18,411, `ended_early` false. Map 19. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- **Against its file's other takes** (`takes_agree.py --of`): against run3013, 18412 frames shared, to 18410: agree on every one; against run3020, 12454 frames shared, to 12452: agree on every one.
+- In place, `~/ron-golden/run3024/map-19/`: `gamelog_p.txt`, 5,075 bytes, SHA-256 `ee2185421f49d8af544d6db4110ea14b5de2bbfe4e99f1cd6542c3644d0ff338`; `rontrace.ranges`, 873,448,916 bytes in 1 piece(s); `rontrace.log`, 271,664,448 bytes.
+
+**What it holds**: the leaf of `units` and `groups` on 18,161, asked by item 5707. **Printed** (`print_ranges`, on the lane's build): `facing` 0 ours and 1 theirs on group record 16 and on unit record 102's move, and nothing else on 18,160 to 18,163.
