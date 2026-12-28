@@ -418,7 +418,7 @@ fn a_modal_screen_keeps_the_game_s_keys() {
             match window {
                 "the overview" | "the console over the overview" => screen.open(),
                 "the negotiation" => screen.negotiate(1),
-                "the menu" | "the console over the menu" => d.app.input.menu = true,
+                "the menu" | "the console over the menu" => d.app.option_menu(),
                 "the question" => {
                     screen.open();
                     screen.confirm = Some(asked);
@@ -510,4 +510,196 @@ fn a_modal_screen_keeps_the_game_s_keys() {
         "{} of {rows} rows part: {parted:#?}",
         parted.len()
     );
+}
+
+/// The game menu as it stands: open, the row with the focus, the question
+/// up and which (3 the resignation's, 4 ctrl Q's), and the page.
+fn menu_state(d: &Driver) -> (bool, Option<usize>, Option<u8>, bool) {
+    let a = &d.app;
+    let question = a.input.quitting.then(|| if a.resigning { 3 } else { 4 });
+    let focus = a.game_menu.focus.filter(|_| a.input.menu);
+    (a.input.menu, focus, question, a.page.is_some())
+}
+
+/// **The game menu is the original's seven items, walked and pressed by the
+/// keys** (item 5697, `docs/CLIENT_INPUT.md` §162). The rows are
+/// `MainMenu::go@00599e20`'s own menu run on run1923b's packet and
+/// run1629's (`pass-1241/runner-11/`): `focus_walk.py`'s 98 a keyboard
+/// sends, seven positions by fourteen keys; `menu_acts.py`'s 18, each item
+/// by Enter and Space and the questions' answers; and `over_question.py`'s
+/// under a menu raised from the `~` console, whose focus the key that
+/// hides it clears. **Red first**: 40 of the 98, the walk and the six items
+/// that are not the first.
+#[test]
+fn the_game_menu_is_walked_and_pressed_by_the_keys() {
+    use crate::gamemenu::{ITEMS, Item};
+    use rondata::commands::Command;
+    let saves = std::env::temp_dir().join(format!("attrition-5697-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&saves);
+    let arg = saves.to_str().expect("a UTF-8 temp path");
+    let Some(mut d) = Driver::game_with(&["--cheat-keys", "--saves", arg]) else {
+        return;
+    };
+    d.tick(0);
+    frames_in(&mut d, 1_000);
+    let none = input::Mods::default();
+    let shift = input::Mods {
+        shift: true,
+        ..none
+    };
+    let ctrl = input::Mods { ctrl: true, ..none };
+    // The walk: a key, and where it takes the focus from a row.
+    let keys: [(&str, Key, input::Mods); 14] = [
+        ("Tab", named(NamedKey::Tab), none),
+        ("shift Tab", named(NamedKey::Tab), shift),
+        ("Up", named(NamedKey::ArrowUp), none),
+        ("Down", named(NamedKey::ArrowDown), none),
+        ("Left", named(NamedKey::ArrowLeft), none),
+        ("Right", named(NamedKey::ArrowRight), none),
+        ("8", ch("8"), none),
+        ("2", ch("2"), none),
+        ("Enter", named(NamedKey::Enter), none),
+        ("Space", named(NamedKey::Space), none),
+        ("shift Enter", named(NamedKey::Enter), shift),
+        ("shift Space", named(NamedKey::Space), shift),
+        ("Escape", named(NamedKey::Escape), none),
+        ("A", ch("a"), none),
+    ];
+    let (next, before) = ([1, 2, 3, 4, 5, 6, 0], [6, 0, 1, 2, 3, 4, 5]);
+    let mut parted = Vec::new();
+    for at in 0..ITEMS.len() {
+        for (name, key, mods) in &keys {
+            d.app.input.selection.clear();
+            (d.app.input.quitting, d.app.input.menu) = (false, false);
+            d.key(named(NamedKey::F10));
+            assert_eq!(menu_state(&d), (true, Some(0), None, false), "the opening");
+            d.app.game_menu.focus = Some(at);
+            d.app.menu_pressed.clear();
+            press(&mut d, key, *mods);
+            let (open, focus, ..) = menu_state(&d);
+            let got = (open, focus, d.app.menu_pressed.clone());
+            let want = match *name {
+                "Tab" | "Down" => (true, Some(next[at]), vec![]),
+                "shift Tab" | "Up" => (true, Some(before[at]), vec![]),
+                "Enter" | "Space" => (false, None, vec![ITEMS[at]]),
+                "Escape" => (false, None, vec![]),
+                _ => (true, Some(at), vec![]),
+            };
+            if got != want {
+                parted.push(format!("row {at}, {name}: {got:?}, for {want:?}"));
+            }
+        }
+    }
+    assert!(
+        parted.is_empty(),
+        "{} of 98 rows part: {parted:#?}",
+        parted.len()
+    );
+
+    // The acts: what each item does once the menu is gone, reached by the
+    // keys alone, and the two questions' answers.
+    let files = || std::fs::read_dir(&saves).map_or(0, Iterator::count);
+    let resigned = |d: &Driver| {
+        let cmds = d.app.issued.iter().flat_map(|(_, _, c)| c);
+        cmds.filter(|c| matches!(c, Command::Resign { play: 0 }))
+            .count()
+    };
+    for by in [NamedKey::Enter, NamedKey::Space] {
+        for (at, item) in ITEMS.into_iter().enumerate() {
+            d.app.input.selection.clear();
+            d.app.input.quitting = false;
+            d.key(named(NamedKey::F10));
+            for _ in 0..at {
+                d.key(named(NamedKey::ArrowDown));
+            }
+            let (had, frame_before) = (files(), frame(&d));
+            d.key(named(by));
+            let question = match item {
+                Item::Resign => Some(3),
+                Item::Quit => Some(4),
+                _ => None,
+            };
+            let what = format!("{item:?} by {by:?}");
+            assert_eq!(menu_state(&d), (false, None, question, false), "{what}");
+            let saved = usize::from(item == Item::Save);
+            assert_eq!(files(), had + saved, "{what}");
+            assert_eq!(frame(&d), frame_before, "{what}");
+            assert_eq!(resigned(&d), 0, "{what} sent the order unasked");
+            if question.is_some() {
+                assert!(d.app.modal().is_some() && d.app.window_stops());
+                d.key(named(NamedKey::Escape));
+                assert_eq!(menu_state(&d), (false, None, None, false), "{what}, no");
+                assert_eq!(resigned(&d), 0, "{what}, no");
+            }
+            // The next Load has a frame to go back over.
+            if item == Item::Save {
+                frames_in(&mut d, 500);
+                let later = frame(&d);
+                assert!(later > frame_before);
+                d.key(named(NamedKey::F10));
+                (0..3).for_each(|_| d.key(named(NamedKey::Tab)));
+                d.key(named(by));
+                assert_eq!(frame(&d), frame_before, "Load Game by {by:?}");
+            }
+        }
+    }
+    let _ = std::fs::remove_dir_all(&saves);
+
+    // Raised from the `~` console, by each key that hides it: the menu has
+    // no focus. Enter closes it and presses nothing, Space, Tab and the
+    // arrows do nothing, and one opened anew has its focus again.
+    for hide in [named(NamedKey::Escape), ch("~")] {
+        for (name, key, mods, closes) in [
+            ("A", ch("a"), none, false),
+            ("Enter", named(NamedKey::Enter), none, true),
+            ("Escape", named(NamedKey::Escape), none, true),
+            ("Space", named(NamedKey::Space), none, false),
+            ("Tab", named(NamedKey::Tab), none, false),
+            ("Down", named(NamedKey::ArrowDown), none, false),
+            ("shift Enter", named(NamedKey::Enter), shift, false),
+            ("F9", named(NamedKey::F9), none, false),
+            ("F10", named(NamedKey::F10), none, true),
+            ("ctrl Q", ch("q"), ctrl, false),
+        ] {
+            (d.app.input.menu, d.app.input.quitting) = (false, false);
+            d.app.menu_pressed.clear();
+            d.key(ch("~"));
+            d.key(named(NamedKey::F10));
+            assert!(d.app.input.console && d.app.input.menu);
+            d.key(hide.clone());
+            assert!(!d.app.input.console && d.app.input.line.is_none());
+            let what = format!("from the console by {hide:?}, {name}");
+            assert_eq!(menu_state(&d), (true, None, None, false), "{what}");
+            press(&mut d, &key, mods);
+            assert_eq!(menu_state(&d), (!closes, None, None, false), "{what}");
+            press(&mut d, &named(NamedKey::Space), none);
+            assert_eq!(d.app.menu_pressed, [], "{what}");
+        }
+    }
+    d.app.input.menu = false;
+    d.key(named(NamedKey::F10));
+    assert_eq!(menu_state(&d), (true, Some(0), None, false), "opened anew");
+
+    // The last two answers: the resignation's yes is one order and the
+    // game's end, and Quit Game's is the page.
+    d.key(named(NamedKey::ArrowUp));
+    d.key(named(NamedKey::ArrowUp));
+    d.key(named(NamedKey::Enter));
+    d.key(named(NamedKey::Enter));
+    assert_eq!(menu_state(&d), (false, None, None, false));
+    assert_eq!(resigned(&d), 1, "the yes is one resign");
+    frames_in(&mut d, 500);
+    assert!(d.app.world.runner.sim().leaders.defeated[0]);
+    assert!(d.app.end.open, "the resignation ended the game");
+    let Some(mut d) = game() else {
+        return;
+    };
+    d.app.input.selection.clear();
+    d.key(named(NamedKey::F10));
+    d.key(named(NamedKey::ArrowUp));
+    d.key(named(NamedKey::Enter));
+    assert_eq!(menu_state(&d), (false, None, Some(4), false));
+    d.key(named(NamedKey::Enter));
+    assert!(d.app.page.is_some() && !d.app.playing && !d.app.quit);
+    assert_eq!(resigned(&d), 0);
 }

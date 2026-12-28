@@ -5741,8 +5741,9 @@ the original plays.
   the header's lobby as the page's choices, the world opened on them, every
   package issued, run to the file's last frame, and a recording that holds
   the same orders, so a loaded game saved again carries its whole history.
-- **The menu** (`playfeel::escape_menu_buttons`) is six buttons: RESUME,
-  PAUSE, SAVE GAME, LOAD GAME, RETURN TO LOBBY, QUIT. SAVE GAME writes the
+- **The menu** ~~(`playfeel::escape_menu_buttons`) is six buttons: RESUME,
+  PAUSE, SAVE GAME, LOAD GAME, RETURN TO LOBBY, QUIT~~ (the original's
+  seven items since item 5697, §162). SAVE GAME writes the
   recording through the current frame (an order on the unstepped frame is
   not in it) and the game goes on; LOAD GAME replays the newest save and
   hands the window back on its last frame, the page's choices set to the
@@ -9389,7 +9390,7 @@ console flag set.
 | ctrl Q's question, `Popup` 4 (`Options::exec@007188c0`, `BasePop::exec@0052d970`) | 2 | the question, ctrl Q | §77.9's (1) |
 | the rename box, `Popup` 6 (`Options::exec`, option `0x117`) | 2 | the line, with `renaming` | §77.9's (1) |
 
-Every other popup over a game (the Resign, `Popup` 3, among them) stays under §77.9's "no window of ours".
+Every other popup over a game (~~the Resign, `Popup` 3, among them~~: ours' since item 5697, §162) stays under §77.9's "no window of ours".
 
 ### 85.2 What is built
 
@@ -16152,7 +16153,7 @@ released whole. The ledger's A-20.*
 
 `App::end_opened` answers the diplomacy screen's open question yes, first of its releases, as the popup is hidden ahead of the
 others. `Diplomacy::answer` sends the question's `whom` and `level`, and `order`, every diplomacy click's issuer, asks the
-seat. Red first in `driven::endwin`, 10 of 14 rows. Ours has no resign question, so id 3 has no site.
+seat. Red first in `driven::endwin`, 10 of 14 rows. ~~Ours has no resign question, so id 3 has no site.~~ It has since item 5697 (§162).
 
 ### 154.3 Where the order goes
 
@@ -16356,8 +16357,9 @@ now**: 9 keys of 16 on the overview, 10 on the negotiation, 14 on the menu, 14 o
 
 - **Space and Tab on a diplomacy screen** walk and press its buttons in the original (run: the button is pressed; the walk is
   `pass_focus`). Ours' screen has no focus, and both do nothing (parked 5669b).
-- **The menu's walk**: Up, Down, 8, 2 and Tab move its focus (read; the rig stops in `pass_focus` under the poked menu), and Enter is
-  then another item. Ours' menu has no focus, and its items are not the original's (parked 5669b).
+- ~~**The menu's walk**: Up, Down, 8, 2 and Tab move its focus (read; the rig stops in `pass_focus` under the poked menu), and Enter is
+  then another item. Ours' menu has no focus, and its items are not the original's (parked 5669b).~~ Run and built, §162; 8 and 2 move
+  nothing.
 - **Ctrl Q's question** is the same `Popup` class. Its shift Enter, Space and Tab were not run, and ours takes Enter and Escape alone
   (§122.4 read shift Enter as nothing, which the declaration's run contradicts; parked 5669a).
 - A key the `~` console takes with the question up clears the focus in the original (§111, run on the end window), so Space after it
@@ -16695,12 +16697,69 @@ poked on their leaders), and the walks' order by the listing.
 - The face and the wrap are ours' readings of the caption's (§6.14 of `docs/RENDERER.md`) and of `Buffer::wrap`; no
   photograph of the window has been set beside them. The headline above the line is still ours', in the overlay's font.
 
-## 162. Reserved for the next item on the client track
+## 162. The game menu's seven items, its focus and its two questions (item 5697)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+*2026-12-28. **Run** by the pass of 2026-12-27 (`pass-1241/runner-11/`: `focus_walk.py`, 112 rows on run1923b's packet and 128 on
+run1629's; `menu_acts.py`, 18 and 20; `over_question.py`'s menu rows), `MainMenu::go@00599e20` whole, its XML's writes poked. What is
+ours' by ruling is DECISIONS 217 §4.*
+
+### 162.1 The items
+
+| row | item, its number | y in the menu | pressed, the menu closes, then |
+|---|---|---|---|
+| 0 | Return to Game, 0 | 36 to 68 | nothing more |
+| 1 | Options, 1 | 76 to 108 | the options' window |
+| 2 | Save Game, 2 | 116 to 148 | the save screen |
+| 3 | Load Game, 3 | 156 to 188 | the load screen |
+| 4 | Show Tips, 6 | 196 to 228 | `IFaceTipWin::exec` |
+| 5 | Resign Game, 4 | 236 to 268 | question 3: Enter `issue_resign(play)`, Escape nothing |
+| 6 | Quit Game, 9 | 276 to 308 | question 4, ctrl Q's own: Enter `issue_quit(play, 0, 0)`, Escape nothing |
+
+The menu is centred and `40 n + 32` high, 384 to 696 on the 1920 by 1080 screen. The words are entries of
+`Data/translated_strings.xml`, from 0 (read: the offsets of `MainMenu::go` and `Options::exec@007188c0` over 20): the title 2602, the
+items 2603 to 2606, 2608, 2610 and 2614, question 3's sentence 2994 and question 4's in a solo game 3002.
+
+### 162.2 The focus
+
+- It opens on the first row. Tab and Down go on, shift Tab and Up back, round the ends.
+- Enter and Space press the row that has it. Escape and F10 close the menu and press nothing.
+- Left, Right, 8, 2, a letter, shift Enter and shift Space do nothing on every row.
+- **A key the `~` console captures clears it** (`get_key_window@00a4f5b0`), so a menu raised from the console has none once the console
+  hides, by Escape or by `~`: Space and Tab do nothing, Enter closes it and presses nothing. Opened anew it has the first row's.
+
+### 162.3 What is built
+
+- `crates/client/src/gamemenu.rs`: the items, their places, the words' entries, the focus and the drawing. `App::option_menu` sets the
+  focus as the menu opens, `App::modal_key` walks it, `App::key` clears it under the console, `App::menu_item` acts, by key or press.
+- `App::ask` puts either question up. The two are one `Popup`: `Input::quitting` says it stands and `App::resigning` which it is.
+- **Resign's yes is one `resign` of the leader ordered for**, command `F` in the turn's package: `issue_resign@00941170` calls
+  `Player::resign` at once only with `semaphore[0] & 0xc` clear, and 8 is set in the solo games on the packets (read; §154.1 has both
+  runs). Unanswered as the game ends it is answered yes, as §154's row 3.
+- PAUSE and RETURN TO LOBBY left the menu, and Quit Game no longer closes the application: its yes is the page, whose Escape does.
+
+### 162.4 The value diff
+
+`driven::modal::the_game_menu_is_walked_and_pressed_by_the_keys`, the open menu, the focused row and the item pressed on each: **40 of
+the 98 rows a keyboard sends parted on the base, none now** (Tab, shift Tab, Up and Down on seven rows each, Enter and Space on six).
+After them, 14 acts by the keys alone (a file for each save, the frame a load goes back to, each question and its no), 20 cells under a
+menu raised from the console, and each question's yes: one `resign` and the end window, and the page.
+`gamemenu::tests::the_rows_stand_where_the_original_lays_them` holds the seven places.
+
+### 162.5 Ours, not the original's
+
+- **Options and Show Tips open nothing**: the menu closes and the client prints that the window is not built (5697a, 5697b).
+- Save Game writes the next file and Load Game takes the newest (§46), with no screen.
+- The panel's width (the rig answered the original's), its face, its colours, the focus's border, and each question drawn as one line
+  with its two keys named.
+- A press on a row acts as it goes down. The mouse on the original's menu was not run, nor whether the pointer moves the focus.
+
+### 162.6 What is not established
+
+- **The items under a playback, for a seat that is out, or with `semaphore[2]` set** (read, `MainMenu::go`): no Resign, Save or Load
+  under a playback, Game Stats added; run1629's eight have it on `semaphore[0] & 2`. Ours lays the seven in every game, and a
+  playback takes no order, so Resign Game's yes does nothing there (5697c).
+- The keys of the two questions beyond Enter and Escape: §156.5, item 5669a's.
+- shift Up and shift Down, and the menu under a chat box opened over it from the console.
 
 ## 163. Reserved for the next item on the client track
 
