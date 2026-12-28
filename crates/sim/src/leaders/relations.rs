@@ -479,9 +479,6 @@ impl Sim {
         }
         if lost {
             self.fix_tech_flags(who);
-            // Read by the first level gained behind the loss, which computes
-            // the cap where the loss does not (§287).
-            self.sync_military_level(who);
             // `lose_tech@006d2850`'s age arm writes the ages left into
             // `max_age` (`+0x83`) of every building of the leader's, so one
             // taken from a player further on keeps nothing of it.
