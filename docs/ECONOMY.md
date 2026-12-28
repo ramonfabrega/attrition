@@ -239,7 +239,8 @@ sixteenths.
    **This is also where every owned rare resource pays**; see below.
 7. **Refineries**: `oil = oil * (refineries * REFINERY_BONUS + 100) / 100`.
    `REFINERY_BONUS` is `33% per refinery` and this is where "per refinery"
-   lives; every other enhancer is a per-city percentage.
+   lives; every other enhancer is a per-city percentage. The count is `num_buildings`,
+   which one left in no city is out of; ours counts it (the ledger's A-26).
 8. **Capitalism** adds `CAPITALISM_OIL_PROD * 16` to oil, after the refineries, while `has_preq(CAPITALISM_1)`
    holds (`006cf454`–`006cf47f`). Built in `economy::assemble`, and diff-backed by run879 (`docs/AI.md` §234).
 9. **Conquest rares** — one `LeaderData::calc_rare` per bit of

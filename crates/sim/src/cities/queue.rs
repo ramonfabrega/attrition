@@ -1812,7 +1812,10 @@ impl Sim {
         }
         if self.buildings[at].queue.items[slot].disband {
             // `Build::finished`'s spell arm, then `do_queue`'s unqueue of
-            // the entry — which the disband's close has already emptied.
+            // the entry, which the disband's close has already emptied but
+            // for a Library with another of the seat's standing. There the
+            // original returns ahead of the unqueue and the count stays 1;
+            // ours unqueues (`docs/RECGAME.md` §277, the ledger's A-26).
             let done = crate::cities::production::advance(
                 &mut self.buildings[at].queue.items[slot],
                 target,

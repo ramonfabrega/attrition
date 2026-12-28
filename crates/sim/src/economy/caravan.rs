@@ -1214,8 +1214,9 @@ impl Sim {
             let van = &mut self.economy.caravans[w].slots[v];
             // `astar_caravan_road@00685990` writes `+0x20 = 0` as it takes
             // the parked search up, and 1 again only where its budget stops
-            // it: behind the answer 0 it stays 0, and nobody asks again
-            // (item 5692, `docs/CARAVAN.md` §7.1).
+            // it: behind the answer 0 it stays 0, and only a caravan killed
+            // asks again ([`Sim::caravan_killed`]; item 5692,
+            // `docs/CARAVAN.md` §7.1).
             van.making_road = false;
             van.search.take().expect("the parked search")
         } else {

@@ -554,8 +554,9 @@ impl Sim {
         // The hires (`hire_stamp`, `+0x1b4`): a deal against `t` inside
         // 13500 frames wants the war (6bdc8a), and the mine coin clears it
         // only with none, or one older than 4500 (6bdce2). The stamps are
-        // written by an executed attack deal, which needs a request no
-        // crate path sets, so both read 0 in every walked game.
+        // written by an executed attack deal: since item 5699 a computer
+        // asks for one, and row 2056 holds it (`hire_stamp[0]` 23,112;
+        // `docs/RECGAME.md` §280).
         let hired = self.leaders.declare[me].hire_stamp[t];
         if hired != 0 && frame - hired < 13_500 {
             aggression = 1;

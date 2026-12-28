@@ -21672,6 +21672,10 @@ window: its two partings were read off the sums, and its whole lines say the sam
 Ours keeps no counter: the leaders line counts the entries off the queues (`checksum/leaders.rs`, `disbands`), a closed building's among them, since a
 first library that hands its queue on keeps the Disband at its head and moves no count (`Build::close@00628980:488`, `docs/GOLDEN.md` §175).
 
+**A Library's own finish is another** (run, the pass of 2026-12-28, `pass-1242/reader-a/lib2.py`): `Build::do_queue@0061e410` returns ahead of the unqueue where the
+Library is closed by then, so with another of the seat's standing the word stays 1 for good; an only Library, a Market, a Senate go 1 → 0. Ours takes every kind's to 0
+(read; the ledger's A-26). `a_queued_disband_is_counted` closes its Libraries by hand and passes either way.
+
 **2. The refusal.** `BuildTypeData::blocked_location@006375b0` walks the queue of the city a type would belong to and answers `RAZING_TOWN` (0x21) at a
 Disband (`docs/CITIES.md` §2.6.4). Run on state 11,026 for the site at (46272, 23616), `cells2.py`: a Farm and a Granary are refused; a Barracks, which
 belongs to no town, is not; with the queue emptied or a Citizen alone in it the Farm is clear; a Citizen ahead of the Disband changes nothing. The rule
@@ -21698,7 +21702,8 @@ three meets a Disband and the verdict (`refuses_razed_farm`); `the_forty_third_s
 **Not established**
 
 - A closed first library's kept Disband, still counted: the listing, one reading.
-- An unstarted site at a city whose Disband is pressed after it: the sweep of `do_construct` and the runs above, never the two together.
+- An unstarted site at a city whose Disband is pressed after it: the sweep of `do_construct` and the runs above, never the two together. No scored file enters it,
+  nor a computer's own site in a city it razes; the forty-fourth's first term with the builder left to walk on would.
 
 ## 278. A computer turns on a person who leads the score (item 5690)
 
@@ -21757,6 +21762,8 @@ the rest of the list above, `VICTORY` 1, and the war declared at peace with the 
 - **The draws a declaration spends at peace.** `Armies::diplo_change` was stubbed in every cell that declares, and neither row declares. The forty-fourth's
   term (item 5691).
 - The timed rush rules (over 8), and team style 7 with a leader of team 8 on either side, which reaches the same label: read, not run.
+- **Arms run and entered by no scored file** (the pass of 2026-12-28, reader A): `VICTORY` 1; a seed that does not end in 0 (12341 would, at 23,400); exactly three above, and a
+  tie at the top; a proposal the person has committed to, which no unit test holds either; the rush rules by age; `ELIMINATION` 1's holder arm falling through to the term.
 - ~~The alliance of row 2056's 23,113: what is asked of 7, at what price, and which answers 7 has~~ (item 5699): §280.
 
 ## 279. The forty-fourth: a city closed over a site, a person who leads at peace, Science typed down, a captor an age ahead
@@ -21777,6 +21784,11 @@ A term's **gate** is the state the original's rule asks for, read off our walk. 
 | 2068, 2069 | Science typed down | the line `CHEAT science 1 0` on 12,202 | slot 0 holds Mathematics, and a live ally's bit stands in its ally byte (`Leader::fix_tech_flags@006d2480`) |
 | 2070, 2071 | a captor an age ahead | the second term's | a leader falls to a captor who holds a newer type of a Stable, a Siege Factory or a Dock it is handed (`Leader::defeat_by@006d1c80`, `Build::swap_team@00628210`) |
 
+- **Two of the four openings are ours' own acts** (the pass of 2026-12-28, reader A's A3): the first's is our close of the city, and the fourth's is read off our handover, so it
+  stays shut where the original hands a building over and ours does not. The second and the third are states; the third is narrower than its rule, which loses the level
+  whoever is allied. No booked frame is wrong by it.
+- **A row watches its own term's gate alone**, so row 2066's parting on 10,265, which is the fourth term's, was watched by nobody (§279.6). Item 5709's first act is every
+  term's watcher on every file.
 - **The Farm goes first**, since the original refuses one at a city that is razing (§277).
 - **The window refuses that Disband** (`GroupOut::validate_disband@0070a4a0`): it counts the city's members that are not `NO_CITY`, and the site is one. The
   package is taken (`Group::action_queue_up@006fdbb0`, run with the site standing: `num_queued` of the Farm 1 → 0 at the finish, the site left).
@@ -21918,6 +21930,8 @@ each beside its control.
 - A target of a lower slot than the asker's, whose own pass is past, answers on its next tick: read, not run.
 - Team style 7 with a leader of team 8 on either side, which shuts the gate: read, not run.
 - A target hired against the asker inside 13,500 frames answers no and declares (cell R6): run, and no test of ours holds it.
+- **Row 2056 enters one ask, and it is all any file holds** (the pass of 2026-12-28, reader A). Run and entered by none: the capital's holder, the racer, a computer as the
+  third, a tie, no third found, a person asked. No cell holds the message to a person and the asker's passes behind it.
 
 ## 281. A captor an age ahead, and a Merchant killed as it packs: rows 2066, 2070, 2071 (item 5706)
 
@@ -21933,7 +21947,8 @@ owner's `current_upgrade` of the old one (`Sim::newest_of_line`). Run in the ori
 - `orig_type` is the new type and `hits` are made again by the new owner's bonuses; `damage`, `ever_seen`, `founder`, `recharging` and `max_age` come over; the
   queue is emptied and repaid ahead of the copy (`docs/CITIES.md` §7.5).
 - Only a defeat with a captor hands one over, and never under `ELIMINATION` 3. It leaves Towers, Lookouts and forts standing, a city's capture hands no trainer
-  over, and no other building has a newer type to become.
+  over, and no other building has a newer type to become (run, `current_upgrade` over every type 0x19e to 0x21e: the Stable's, the Siege Factory's, the Dock's,
+  the Tower's, the Fort's and the Lookout's lines alone answer another; reader B, the pass of 2026-12-28). Every other finished building goes over as it is.
 
 **A Merchant killed as it packs leaves its square blocked for good** (`Unit::close@0060ee50`): the four tiles are given back only where it is neither packed nor
 packing, asked at `:170` to `:173`, ahead of `close_orders` at `:601`. Ours held the predicate and asked it after the orders were closed, so the Merchant read as
@@ -21993,6 +22008,15 @@ those under it, and drop what no longer follows; a level nobody stands above wri
 - `leader_flags |= 0xc000000`, and `set_epoch` ends in `calc_unit_stats` and `calc_wall_stats`: the sight Science lent goes on that tick.
 - `0x800`, `0x1000` and `0x2000` are written from what is held. **An age lost** writes the ages left into `max_age` of every building of the leader's (read).
 
+**Three things the loss does otherwise in ours** (run in the original by the pass of 2026-12-28, `pass-1242/reader-b`: `loss.py`, `tail2.py`; ours read; none is entered by the
+rows' `science 1 0`; the ledger's A-26):
+
+- **The transports go with Written Word**: `fix_tech_flags` ends in `Leader::check_transport@006bc5f0`, which without the technology clears `0x700` of `leader_flags` and
+  `0x800000` of every live unit's `unit_masks`. `CHEAT science 0 2`: 185 units to 0; `science 1 2` keeps both. Ours calls it nowhere here.
+- **`pop_cap` stands**: nothing on the chain calls `calc_pop_cap@006dc490`. `CHEAT military 2 2` leaves 250, where ours recomputes 125 at once.
+- **What no longer follows goes in three passes**, the technologies, the units, the buildings, so a unit that hangs on a final technology goes with it. Ours' one pass in index order
+  asks the unit first and keeps its bit. Item 5707's journal, "nothing met it" of the tail, is superseded: three of the four finals always go in it.
+
 **The value diff**, state 12,203, run3019 (row 2068) and run3020 (row 2069); nothing of ours moved there before:
 
 | record, field | the original, 12,202 → 12,203 | ours, before |
@@ -22035,6 +22059,8 @@ where a rider stays inside or, under a patrol or a strike, the plane stays behin
   loses a technology: the ledger's A-25 row stays open.
 - `max_age` at an age lost~~, and the kept flag of §282.2's control, are~~ is read, not run; the kept flag is run (§282.2).
 - A who by a player's name or colour is not read, and a networked game takes no cheat (`semaphore[0] & 4`): neither is asked in ours.
+- **Two readings of the typed line where ours differs** (reader B's B5; the two typed cheats on disk meet neither): the line is obeyed only where an addressed leader is seated, and ours
+  obeys one sent to an empty seat alone; and `run_cmd@007d6a70` reads the trailing who only where `who=` left the console's own, so `age who=1 3 2` is player 1's there and 2's in ours.
 - `cheat tech <who> <type> off` and the other 39 words change nothing here and are skipped by name.
 
 ## 283. A city's close takes its unfinished member out of `num_queued`: rows 2064 and 2065 (item 5708)
@@ -22043,7 +22069,8 @@ where a rider stays inside or, under a patrol or a strike, the plane stays behin
 
 **The rule** (run: `pass-1241/runner-6`, C1 to C4 and F1; item 5691's K1 to K5). `City::close@00737550` calls `Wall::decrement_stats` on each member that is not
 `NO_CITY`. An unfinished one leaves the leader's `num_queued` of its type and stands; a new home does not count it again. The word is guarded at 0. So the
-orphan's own close takes another site's count, 1 → 0, and that site's finish finds nothing to take.
+orphan's own close takes another site's count, 1 → 0, and that site's finish finds nothing to take. **A wonder's site is taken too**, its type not being `NO_CITY`
+(read; ours takes it by the same flag, and no test names one).
 
 **The writers of the word for a building's type**, each read: `Wall::set_type` (the old type down, the new one up), `Wall::activate@0063e4b0:67`,
 `Wall::close@0063f6e0` and `City::close`. A capture takes nothing: `Cities::capture_city@00733380` disbands the unfinished members ahead of its close. **The
@@ -22083,7 +22110,8 @@ never set):
 | Camp; Mine | timber 150; metal 180 | 50; 60, without the city's bonuses |
 | Oil Well; Oil Platform | oil 35; never in one | 35; 35 |
 
-Ours pays the same (read). One cell parts and is out of reach: an unfinished Mine with gatherers arrived pays 60 there and nothing in ours.
+Ours pays the same (read). **A Refinery is another matter** (reader B's B3, run, `pass-1242/reader-b/ref.py`): the close takes a finished one out of `num_buildings`, by which
+oil is multiplied, so one left in no city scales nothing; ours counts it (the ledger's A-26). One cell parts and is out of reach: an unfinished Mine with gatherers arrived pays 60 there and nothing in ours.
 
 **What backs it.** Diff-backed: the city's close, the price and the Farm, by the twelve sums of both rows on every state. Run: F1; ~~**read, not run**: the
 orphan's finish (`Wall::activate`), an unfinished building made another type, and that a University in no city pays nothing as a Farm does~~ **the orphan's

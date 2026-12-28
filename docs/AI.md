@@ -1780,7 +1780,12 @@ from its first commit.
   slot 3). ~~`""` is the not-found value the scripts test with `== ""`~~: none
   does. They hand it on, and `get_city_index@009e2ba0` finds the leader's
   first live city in it (§3.1), so a build at "my second city" goes to the
-  first live city once slot 1 is lost. The one test is `economic`'s and
+  first live city once slot 1 is lost. **A third reader answers otherwise**:
+  `ScenarioFuncSet::find_city_id@009ef580` walks every seated leader's live
+  cities and takes the first whose `id` or name is the argument, so `""` is the
+  first seated leader's first live city (run on three packets, 2000 each; the
+  pass of 2026-12-28, reader C's C2). `train_unit_with_need` asks it with the
+  second city's name. Ours answers −1 (the ledger's A-26). The one test is `economic`'s and
   `defensive`'s `my_capital > -1`, false on `""`: with slot 0 lost the
   Woodcutter's Camp step blocks where it would have ended the script.
 - The `_global` hits for `CommandManager::issue_*` were all unwind
