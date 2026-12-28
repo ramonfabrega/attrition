@@ -242,17 +242,17 @@ pub(crate) const FORTY_FOURTH_ARMS: [Arms; 8] = [
     // row 2064
     &[
         ("patrol", &[("a patrol given", 35)]),
-        ("form", &[("formed, the patrol kept", 32), ("formed", 3)]),
+        ("form", &[("formed, the patrol kept", 35)]),
         ("halt", &[("every order dropped", 35)]),
-        ("attack_ground", &[("the ground arm", 36)]),
+        ("attack_ground", &[("the ground arm", 35)]),
         ("alarm", &[("the bell", 5), ("the all-clear", 2)]),
         ("recall", &[("the rally cleared", 7)]),
-        ("trade", &[("a route given", 5)]),
+        ("trade", &[("a route given", 6)]),
         (
             "launch_patrol",
-            &[("no plane ready", 25), ("a plane sent", 7)],
+            &[("no plane ready", 23), ("a plane sent", 9)],
         ),
-        ("flight", &[("no plane ready", 28), ("a plane sent", 4)]),
+        ("flight", &[("no plane ready", 29), ("a plane sent", 3)]),
         ("treaty", &[("asked", 28)]),
         ("tribute", &[("offered", 9)]),
         ("accept", &[("committed", 22)]),
@@ -272,7 +272,7 @@ pub(crate) const FORTY_FOURTH_ARMS: [Arms; 8] = [
         ("stop_spell", &[("a cast stopped", 38)]),
         (
             "siege_attack",
-            &[("the siege attacks, the rest guards", 17)],
+            &[("the siege attacks, the rest guards", 18)],
         ),
     ],
     // row 2065
@@ -283,7 +283,7 @@ pub(crate) const FORTY_FOURTH_ARMS: [Arms; 8] = [
         ("attack_ground", &[("the ground arm", 36)]),
         ("alarm", &[("the bell", 5), ("the all-clear", 2)]),
         ("recall", &[("the rally cleared", 7)]),
-        ("trade", &[("a route given", 10)]),
+        ("trade", &[("a route given", 11)]),
         (
             "launch_patrol",
             &[("no plane ready", 26), ("a plane sent", 6)],
@@ -303,8 +303,8 @@ pub(crate) const FORTY_FOURTH_ARMS: [Arms; 8] = [
         ("declare", &[("war", 9)]),
         ("chat_set", &[("a status changed", 38)]),
         ("ping", &[("an ally's army sent", 36)]),
-        ("eject_all", &[("the garrison sent out", 6)]),
-        ("scramble", &[("a plane sent", 5)]),
+        ("eject_all", &[("the garrison sent out", 7)]),
+        ("scramble", &[("a plane sent", 6)]),
         ("stop_spell", &[("a cast stopped", 38)]),
         (
             "siege_attack",
@@ -547,14 +547,14 @@ pub(crate) const FORTY_FOURTH_ARMS: [Arms; 8] = [
 /// one leaves it open.
 #[cfg(test)]
 const FORTY_FOURTH_GATES: [&[i32]; 8] = [
-    &[12427, 14795, 18389],        // row 2064
-    &[12113, 14312, 16306, 20278], // row 2065
-    &[22912, 23424, 23552, 23936], // row 2066
-    &[22912, 23424, 23936],        // row 2067
-    &[12202],                      // row 2068
-    &[12202],                      // row 2069
-    &[14842],                      // row 2070
-    &[13679],                      // row 2071
+    &[12427, 14492, 18728], // row 2064
+    &[14520, 16942, 20815], // row 2065
+    &[22912, 23552],        // row 2066
+    &[22912],               // row 2067
+    &[12202],               // row 2068
+    &[12202],               // row 2069
+    &[14842],               // row 2070
+    &[13679],               // row 2071
 ];
 
 /// **The `siege_attack`s whose group holds an MLRS**, by frame, row for row
@@ -570,10 +570,9 @@ pub(crate) const FORTY_FOURTH_MLRS: [&[i32]; 8] = [
     &[], // row 2071
 ];
 
-/// The packages our stream does not act on, by kind, a row: the orders of a
-/// group that holds nobody ours has left. Rows 2058 and 2059 skip since item
-/// 5688 as the original does: each file was minted on a walk that kept the ten
-/// inside, and both rows are whole over the packages it no longer acts on.
+/// The packages our stream does not act on, by kind, a row: none of the rule's
+/// kinds. The typed line of rows 2068 and 2069 is skipped whole, a `chat` and no
+/// kind of [`FORTY_FOURTH_ARMS`]' (`docs/RECGAME.md` §279.3).
 #[cfg(test)]
 const FORTY_FOURTH_SKIPS: [&[(&str, usize)]; 8] = [
     // row 2064
@@ -1933,7 +1932,7 @@ pub(crate) const FORTY_FOURTH_SCORES: [Option<super::held_out::FirstScore>; 8] =
 pub(crate) const FORTY_FOURTH_LINE: (usize, usize) = super::held_out::line_of(&FORTY_FOURTH_SCORES);
 
 /// **The forty-fourth battery**, a `Battery` from its declaration. Row `k` is
-/// `run2995 + k`, each reserved until the driver takes it (DECISIONS 191 §1).
+/// `run3008 + k`, each reserved until the driver takes it (DECISIONS 191 §1).
 pub(crate) const FORTY_FOURTH: super::held_out::Battery = super::held_out::Battery {
     label: FORTY_FOURTH_LABEL,
     item: 5691,
@@ -2555,7 +2554,7 @@ pub(crate) mod tests {
                             };
                             assert!(f == off || f == on, "row {row}, {f}: a toggle");
                         }
-                        [Command::Chat { text, bits, .. }] => {
+                        [Command::Chat { text, bits, .. }] if text.starts_with("CHEAT") => {
                             n[2] += 1;
                             assert_eq!((text.as_str(), *bits), (TYPED, 1), "row {row}, {f}");
                             assert_eq!(term, Term::Typed { at: f }, "row {row}: the line's frame");
