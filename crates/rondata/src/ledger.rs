@@ -243,8 +243,12 @@ const NOT_A_DIFFER: &[(&str, &str)] = &[
         "parity held out's forty-third (item 5671): the fortieth's human (`diff::held_orders`) with one of four terms beside it (`diff::held_gates`), on eight lobbies of the Huge map: two where the person leads the score, two with captains in an ally's capital when the alliance is ended, two with a General's Entrench abroad and two with a city razed over a site, each declared as a sweep page with only the named settings, the seed and the teams moved, minted, and scored by `held_out`'s pinned test",
     ),
     (
+        "diff/held_forty_fourth.rs",
+        "parity held out's forty-fourth (item 5691): the fortieth's human (`diff::held_orders`) with one of four terms beside it (`diff::held_gates`), on eight lobbies of the Huge map: two where a city closes over a Barracks' site, two where the person leads the score at peace with a computer, two with Science typed down and two where a leader falls to a captor an age ahead, each declared as a sweep page with only the named settings, the seed and the teams moved, minted, and scored by `held_out`'s pinned test",
+    ),
+    (
         "diff/held_gates.rs",
-        "the forty-third's four terms (item 5671): the orders each adds to `diff::held_orders`' rule and the state each asks of our walk; its files are scored by `held_forty_third`'s pins",
+        "the forty-third's four terms and the forty-fourth's (items 5671 and 5691): the orders each adds to `diff::held_orders`' rule and the state each asks of our walk; its files are scored by `held_forty_third`'s pins and `held_forty_fourth`'s",
     ),
     (
         "diff/held_forty_first.rs",

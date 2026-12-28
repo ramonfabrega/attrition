@@ -21759,12 +21759,93 @@ the rest of the list above, `VICTORY` 1, and the war declared at peace with the 
 - The timed rush rules (over 8), and team style 7 with a leader of team 8 on either side, which reaches the same label: read, not run.
 - ~~The alliance of row 2056's 23,113: what is asked of 7, at what price, and which answers 7 has~~ (item 5699): §280.
 
-## 279. Reserved for the next item on the parity track
+## 279. The forty-fourth: a city closed over a site, a person who leads at peace, Science typed down, a captor an age ahead
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+*Item 5691, 2026-12-28: a declaration, its mint and its predictions. The battery is `diff::held_forty_fourth`; the rule is the fortieth's
+(`diff::held_orders`, §239) with one of four terms beside it (`diff::held_gates`). **The original has played none of the eight**: every end, frame and
+gate below is ours', on the simulation of `d19a77dc0`. Each of the four rules was run in the original on a laid state before it was declared
+(DECISIONS 217 §3). The second is built in ours (§278); the other three are not.*
+
+### 279.1 The terms, and the gate of each
+
+A term's **gate** is the state the original's rule asks for, read off our walk. A gate watches the state the file meets, never an act of ours' (DECISIONS 217 §2).
+
+| rows | the term | what is sent beside the fortieth's orders | the gate |
+|---|---|---|---|
+| 2064, 2065 | a city closed over a site | a Farm's `build` in a second city, a `move_to` home to a builder within six tiles of it, then `queue_up` of Disband (0x29a) at that city | the city closes with the site standing that stood in it at the press (`City::close@00737550`, `Wall::decrement_stats@00642da0`) |
+| 2066, 2067 | a person who leads, at peace | `cheat_ai_toggle` on 3,630 and 20,430, `cheat_increase_buckets` on each round's 110 | §269.1's for rows 2056 and 2057, and the computer is not at war with slot 0 (`Leader::diplomacy@006bc950`, `Armies::diplo_change`) |
+| 2068, 2069 | Science typed down | the line `CHEAT science 1 0` on 12,202 | slot 0 holds Mathematics, and a live ally's bit stands in its ally byte (`Leader::fix_tech_flags@006d2480`) |
+| 2070, 2071 | a captor an age ahead | the second term's | a leader falls to a captor who holds a newer type of a Stable, a Siege Factory or a Dock it is handed (`Leader::defeat_by@006d1c80`, `Build::swap_team@00628210`) |
+
+- **The Farm goes first**, since the original refuses one at a city that is razing (§277).
+- **The window refuses that Disband** (`GroupOut::validate_disband@0070a4a0`): it counts the city's members that are not `NO_CITY`, and the site is one. The
+  package is taken (`Group::action_queue_up@006fdbb0`, run with the site standing: `num_queued` of the Farm 1 → 0 at the finish, the site left).
+- **A site the window lets pass is not the term.** A Barracks' site is `NO_CITY`, and `City::close` asks that flag (`737966`) ahead of `decrement_stats`: run
+  on row 2062's state 11,026, `num_queued` of the Barracks stays 1 over the close, where the Farm's goes 1 → 0 in the same rig. **So no press of the window
+  reaches the term**; a game of people reaches it by a city lost.
+
+### 279.2 The lobbies
+
+Lobby `k` is row `GATE_ROW0 + k`, run `run3008 + k`. All eight are the sweep's base page on the Huge map (90 by 90) with eight seats and `VICTORY` 0.
+
+| row | `TEAM_STYLE` | `MAP_STYLE` | `DIFFICULTY` | resources | start age | besides | teams, by seat | slot 0 toward 1 to 7 | `sea_map` |
+|---|---|---|---|---|---|---|---|---|---|
+| 2064 | 8 | 8 Amazon Rainforest | 0 | 7 | 6 | | 0 1 1 0 2 2 3 3 | ppapppp | 0 |
+| 2065 | 0 | 20 Sea Power | 0 | 7 | 6 | | 0 1 1 2 2 3 3 0 | ppppppa | 3 |
+| 2066 | 11 | 10 Southwest Mesa | 4 | 1 | 4 | seed 12340, no race | 0 0 1 1 2 2 3 3 | apppppp | 0 |
+| 2067 | 8 | 8 Amazon Rainforest | 4 | 1 | 3 | seed 12350, no race | 0 0 1 2 3 3 2 1 | apppppp | 0 |
+| 2068 | 8 | 6 Old World | 0 | 7 | 6 | `REVEAL_MAP` 0 | 0 1 2 3 3 2 1 0 | ppppppa | 0 |
+| 2069 | 0 | 19 East Meets West | 1 | 7 | 6 | | 0 1 2 3 0 1 2 3 | pppappp | 3 |
+| 2070 | 0 | 6 Old World | 0 | 7 | 4 | `ELIMINATION` 2 | 0 1 0 1 2 3 2 3 | pappppp | 0 |
+| 2071 | 8 | 17 Colonial Powers | 1 | 7 | 4 | `ELIMINATION` 2 | 0 1 1 2 0 3 3 2 | pppappp | 4 |
+
+"No race" is `WONDERWIN` 12 and `POPWIN` 12. The rest stand on seed 12345, `REVEAL_MAP` 1 and `ELIMINATION` 1.
+
+- **Rows 2066 and 2067 play the maps of rows 2056 and 2057**, which are ours' to the byte at those seeds (§269.6).
+- Eight deals of each term were walked. The first opened its gate on seven, the third on four, the fourth on two and the second on none; the second
+  opened on three of 24 more deals. One of those three also entered the alliance ours did not make then (`own_alliance`, item 5699, §280) and is not taken; **none of
+  the eight entered it**, and with it built the eight files are minted byte for byte the same.
+
+### 279.3 What each is expected to part on, at ours' first chance
+
+| row | the gate opens in ours | the first parting expected |
+|---|---|---|
+| 2064 | 12,427, 14,492, 18,728 | `leaders` on 12,427: ours counts the standing site in `num_queued`, the original has taken it down |
+| 2065 | 14,520, 16,942, 20,815 | the same on 14,520 |
+| 2066 | 22,912: seat 2, one above it; 23,552: seat 4, two above | none by the turn, which is built; `units` on 22,913 if the original's declaration draws the game's stream |
+| 2067 | 22,912: seat 2, one above it | the same |
+| 2068 | 12,202: ally 7 | `leaders` on 12,203 and more after: the original takes Science to 1, ours skips the line whole |
+| 2069 | 12,202: ally 4 | the same |
+| 2070 | 14,842: 6 falls to 0, three Stables and two Siege Factories a tier behind | `builds` and `leaders` on 14,842: the original makes each again as an Auto Plant or a Factory |
+| 2071 | 13,679: 2 falls to 0, three and three | the same on 13,679 |
+
+- **Rows 2066 and 2067 ask one thing**: what `Armies::diplo_change` draws on the frame war is declared. Every cell that declared had it stubbed (§278).
+- **Rows 2068 and 2069 part on the whole level lost, not on the ally byte alone.** The byte is what the pair of `REVEAL_MAP` 0 and 1 is for: at 1 the next census puts it
+  back within 200 frames, at 0 it stays. Past 12,202 the files' orders were walked with Mathematics still held, a state the original does not have.
+- Rows 2068 to 2071 open their gate once, so each says one thing of its term.
+
+### 279.4 The predictions
+
+| row | packages beyond the building human's | ours' end |
+|---|---|---|
+| 2064 | 925 | not over at 24,000, nobody defeated |
+| 2065 | 988 | the same |
+| 2066 | 847 | not over; slots 3 and 6 fall to slot 0 |
+| 2067 | 795 | not over; slot 4 falls to slot 1 |
+| 2068 | 791 | not over, nobody defeated |
+| 2069 | 809 | the same |
+| 2070 | 839 | not over; slot 6 falls to slot 0, its capital lost |
+| 2071 | 816 | not over; slot 2 falls to slot 0, its last city lost |
+
+Each kind's arm is `FORTY_FOURTH_ARMS`, and the gates are `FORTY_FOURTH_GATES`, read off each file played back.
+
+### 279.5 What is not established
+
+- What the original does on any of the eight.
+- **The gates are ours' reading of the original's predicates.** One wrong in a clause would open here and stay shut there.
+- **Whether the original keeps the unworked Farm of rows 2064 and 2065 to the close as ours does.** `Wall::do_construct` asks `blocked_site` of a standing site
+  too, and a razing city's answers 0x21. A builder is sent home at six tiles so that neither side asks; no run says so.
+- The Despot's plunder is still the reserve and was not walked.
 
 ## 280. A computer allies with another against a third: row 2056 (item 5699)
 
