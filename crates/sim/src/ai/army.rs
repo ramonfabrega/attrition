@@ -2050,12 +2050,15 @@ impl Sim {
     /// octagonal approximation), and the winner test is `<=` on both the
     /// running best and the bound, so a tie goes to the **last**
     /// candidate in walk order — by `(who, o)`, not slot (item 5088).
+    ///
+    /// **A candidate is finished**: the arm asks `WallData::is_active@00472350`,
+    /// `flags & 4`, ahead of the filter (item 5616, `docs/RECGAME.md` §275).
     pub(crate) fn find_probe_farm(&self, at: Pos, who: Player) -> Option<usize> {
         let (reg, a) = (self.world.tregion(at.tile()), at.tile());
         let mut best: Option<(i32, usize)> = None;
         for b in self.buildings_by_number() {
             let bd = &self.buildings[b];
-            if bd.owner != who || !bd.alive || self.building_ident(b) != Ident::Farm {
+            if bd.owner != who || !bd.alive || !bd.active || self.building_ident(b) != Ident::Farm {
                 continue;
             }
             let p = bd.pos.tile();
