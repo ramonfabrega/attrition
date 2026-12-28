@@ -14525,8 +14525,9 @@ swept walk of `Group::action_eject_all@00710b40` and the all-clear's own ejectio
   - **An ally's building that holds the console's own units lays 31 at (2, 3), alone**, whatever its type: a Market's is there
     and not at (3, 0), an Airbase's stands, a Citizen inside lays no 30, a decoy is somebody, and a site's is laid. The alliance
     is both ways. How they get in, by the garrison pick, is §23.6.
-  - **Another slot's that is no ally both ways** lays the 30 and 31 its owner would have, where it holds a unit of the console's.
+  - **Another slot's that is no ally both ways** lays the 30 and 31 its owner would have, where it holds a unit of the console's, dark, in its owner's whole bar (item 5720, §158.4).
     With none inside, another slot's building lays nothing, its owner's own units inside or not.
+  - **An ally's finished Library shows its own window over the 31** (item 5720, run).
   - **Two of an ally's selected lay nothing**, the console's in one or in both.
   - **A site adds no 31**, so alone it lays none and beside another the other's is dropped; a Market's arm asks no
     `is_active`, and its site lays (3, 0).
@@ -14594,8 +14595,8 @@ both. With the type filter taken out (−1 for `0x32`) that test and the functio
 
 - ~~The bar lays no Tower's or Fort's cells at all; two buildings selected lay none in ours~~ (5577a): the garrison's two
   are laid (item 5650, §131.1), and ~~the rest of those bars is not (5650a)~~ the rest since item 5696 (§158.5). **Not laid**: the rest of
-  another slot's that
-  is no ally and holds the console's own: 4 to 13 options, of which ours lays 30 and 31 (parked 5655a).
+  ~~another slot's that
+  is no ally and holds the console's own: 4 to 13 options, of which ours lays 30 and 31 (parked 5655a)~~ Laid whole and dark, item 5720 (§158.4).
 - Three or more buildings selected are the pairs' rule, read off `purge`'s count and not run.
 - The order is on no recording and in no scored game: its effect on the original's own state past `come_out` is the
   all-clear's, not a run of this order.
@@ -15807,7 +15808,7 @@ four: `drawn`; `**not drawn**`; `**not drawn**, takes the mouse`; `**not drawn**
 | 8 | the mini library's toggle, shut | drawn | 5686, §118.5; its act, `toggle@00813860`, is not built |
 | 9 | the score list, page 0 | drawn |  |
 | 10 | the score list, pages 5 to 7 | drawn | 5601, 5604 |
-| 11 | the options' cells | **not drawn**, takes the mouse | left, two things, item 5710's second act: another slot's building, no ally's, that holds the console's own or is infiltrated (5696a): 4 to 13 options in the original, of which ours lays 30 and 31 or none; **any player's bar once the game is decided** (E2, §145.6). Drawn: a captured city's and what stands in it (item 5710, §145.6), every other building's and a group's (item 5696, §158.5), a unit's, and the bar under a pick (item 5698, §163) |
+| 11 | the options' cells | drawn | 5696, §158.5; under a pick 5698, §163; a captured city's 5710, §145.6; another's bar and a decided game's 5720, §158.4, with the selections no run holds |
 | 12 | cells 30 and 31 of any building that holds somebody (§131.1) | drawn | 5650; ~~an ally's building lays 31 in the original and nothing in ours (the ledger's A-23)~~ an ally's, 5655 |
 | 13 | the pause button | drawn |  |
 | 14 | the map | drawn |  |
@@ -15837,7 +15838,9 @@ four: `drawn`; `**not drawn**`; `**not drawn**, takes the mouse`; `**not drawn**
   Fortress 6, Redoubt 5, and the rally point of the Terra Cotta Army and the Kremlin. The buttons' presses from `OnLButtonDown`, in the
   ordinary window: runner 12's L2 (`pass-1241/runner-12/`). ~~Ours lays the way out alone there (`frame/slots.rs:332`), the empty options'
   window takes the press where a cell stands, and the trains and technologies are §32's rows of text (5676a, 5676b).~~ Ours lays them all since item 5696 (§158.5): ~~**what is left of the area is
-  the bar under a pick**, item 5698's.~~ The bar under a pick stands since item 5698 (§163); ~~**what is left is another slot's building**, 5696a.~~ ~~**What is left is three things** (the pass of 2026-12-28, DECISIONS 218): 5696a's, and §145.6's two.~~ **Two**: the captured city's is built (§145.6).
+  the bar under a pick**, item 5698's.~~ The bar under a pick stands since item 5698 (§163); ~~**what is left is another slot's building**, 5696a.~~ ~~**What is left is three things** (the pass of 2026-12-28, DECISIONS 218): 5696a's, and §145.6's two.~~ ~~**Two**: the captured city's is built (§145.6).~~ **None since item 5720** (§158.4), which found three more
+  causes than were named and built them: another's unit infiltrated or with the console's own aboard, an ally's Library, another's bar under a pick. The state is
+  of the selections run; those with no run are named there.
 - **Area 32** (the pass of 2026-12-25; the reader's D5): `IFaceMain::update_visibility@00809980` :180 to :190 hides `iface_options`
   and shows this second window in its place, with the garrison's, for one selected building of the types `0x1ab` to `0x1b2`:
   Barracks, Stable, Auto Plant, Siege Factory, Factory, Dock, Anchorage, Shipyard; :222 to :227 shows it for an Airbase
@@ -15862,7 +15865,7 @@ four: `drawn`; `**not drawn**`; `**not drawn**, takes the mouse`; `**not drawn**
 
 *The pass of 2026-12-28, reader E's E1 and E2 (`pass-1242/reader-e/capt.py`): run on run1164's packet, slot 1's own buildings,
 `IFaceMain::update_visibility@00809980` then `IFaceOptions::update_visibility@00816df0` whole. Poked: the city's race byte, a building's `city`,
-the decided bit; the whole bar is the control of the same run. The simulation is not in it. ~~**Neither is built**~~ **The first is built (item 5710), the second is not** (the ledger's A-26).*
+the decided bit; the whole bar is the control of the same run. The simulation is not in it. ~~**Neither is built**~~ **Both are built, items 5710 and 5720** (the ledger's A-26).*
 
 **A city not yet assimilated.** `IFaceOptions::options_disabled@00817990` asks one selected captain and a building, and
 `setup_selected@008165b0` then lays seven options alone, each on row 3: the rally point and the ways out among them.
@@ -15903,7 +15906,7 @@ no city, which the run shows and `IFaceMain::update_visibility@00809980` :205 as
 
 **A decided game.** `SelectGroup::make_options@00716320` :29 refuses another leader's selection only while `semaphore[0] & 0x40` is clear. With the
 bit, slot 0's Village from slot 1's seat lays five buttons and its Citizen twelve; without it none. The presses are dead there on both sides
-(§122's decided gate); the pictures and the hovers are not.
+(§122's decided gate); the pictures and the hovers are not. Built, item 5720: §158.4's table.
 
 **Why no test saw the first**: `OPTION_GRID` holds the original's adds, laid by ours' own `place`, and the filter is a step of the laying; and no row
 of the 1,389, nor of `HUD_BUILDING_CELLS`, has a race that is not its owner's.
@@ -16779,15 +16782,39 @@ button in either. Ours: `slots::selected`, the columns off the rules' `GRID_X` a
 - **With a pick armed the bar is `CANCEL` alone**, at (4, 3), and `CLEAR_GATHER` at (0, 0) beside it under the rally pick (run, the pass of
   2026-12-27, evening, `pass-1241/reader-d/pick_grid.py`; the 144 bars pose no pick). ~~Ours keeps the whole window and its cells act: item
   5698.~~ Built: §163.
-- An infiltrated enemy's trainer shows its trains, disabled, each with its owner's count, in the original (read); ours lays the headings alone. An infiltrated enemy city lays
-  its owner's whole bar, five cells, and an infiltrated Camp nothing (run, the pass of 2026-12-28, reader E).
+- An infiltrated enemy's trainer shows its trains, disabled, each with its owner's count, in the original (read); ~~ours lays the headings alone~~ ours lays the trains, dark (item 5720, below); the counts are not compared.
+
+**Another's bar** (item 5720; `slots::shows`, `slots::selected`). Run on run1164's packet from slot 0's seat, slot 1's objects, the bits, the stances and who is inside poked:
+`make_options` whole on 826 lone buildings (`pass-1242/runner-6/r5696a.py`, `r5696d.py`), and the window, each button's flag and its press (`r5696w.py`, `r5720.py`, `r5720b.py` to `r5720f.py`, `r5720l.py`).
+
+| another's | the game undecided | decided (`semaphore` 0x40) |
+|---|---|---|
+| a building, no ally's, with the console's **own** bit of `infiltrated`, or holding one of the console's own | its owner's bar whole, **dark** | the same |
+| the same with neither, or with another's bit alone, an ally's among them | nothing | its owner's bar, dark; a site's too |
+| an ally's building, both ways | `EJECT_ALL` alone, **live**, where it holds one's own; else nothing, infiltrated or not | the same, and its press sends nothing |
+| **a unit**, an ally's too, with the bit, or **with one of the console's own aboard** | its owner's bar, dark | the same |
+| a unit with neither | nothing | its owner's bar, dark, an ally's too |
+| two or more | nothing, infiltrated or not | the group's bar, dark; an ally's units too, an ally's buildings none |
+| a finished Library, an ally's too, with the bit or decided | its own window in its owner's look, ten buttons of 32 not dark, and no press sends; an ally's `EJECT_ALL` is under it | the same, and for two |
+| a Library that is no ally's, holding one's own, no bit | the ordinary window: its researches, the way out, the rally point, dark | its own window |
+| a Market | its trains, rally point and eight sales, dark (the embargo answered 0) | the same |
+| any that lays a bar, under a pick | `CANCEL`, and `CLEAR_GATHER` under the rally pick, dark: **a press leaves the pick standing** | the same |
+
+Dark is the window's (`IFaceOptions::update_visibility@00816df0`): the add's own `disable` is as its owner has it, so ours keeps the two apart (`slots::DARK`). A half
+alliance is none. **Ours, red as found**: the infiltrated's bars 485 of 826 parting, the other ten poses' 2,289 of 3,481, the decided's 108 of 177, and 118 presses of 118
+sending; 24 of 45 selections, and 32 Libraries of 32. All 0 since, 118 sends of 2,111 presses, an ally's way out each. Held by `an_infiltrated_building_lays_its_owner_s_cells_dark` and
+`another_s_selection_lays_its_bar_where_the_original_does`.
+
+*Not established*: a decoy, a plane and a missile of another's, no run; two Libraries of an ally's; two captured cities of another's; the sales' ink where the bar is dark (ours
+red, as a greyed one's); a tip over a dark button. **A playback's bit, 0x10**, shows the garrison's and the trainers' window with no button in it, and a Library's whole (run): not
+built, ours shows the ordinary window empty.
 - No picture was compared with the original's: no photograph of this window was looked for in the captures. The headings' face and ink
   are one reading.
 - One nation was run (4, `LeaderData::tribe`), and no building with a research under way or neutralized.
 
 ### 158.5 Every other type's options, and a group's (item 5696)
 
-*Not here: a building in a city not yet assimilated, or in none (built, item 5710), and any player's once the game is decided (not built), which are §145.6's.*
+*Not here: a building in a city not yet assimilated, or in none (built, item 5710), and any player's once the game is decided (built, item 5720, §158.4), which are §145.6's.*
 
 **One building**, in the ordinary window: `slots::adds_of`, for every type, in `make_options`' order. Past what §158.2 and §131.1 say:
 
@@ -17092,7 +17119,7 @@ menu raised from the console, and each question's yes: one `resign` and the end 
 | a Citizen, a Scout, a soldier, a Citizen with a soldier | its own | `CANCEL` alone | not armed by a unit |
 | **a build page open** (pages 0 and 2) | the page | **the page, whole** | |
 | **an ally's building with one's own inside** | `EJECT_ALL` at (2, 3) | **the same** | |
-| another's, no ally's, with one's own inside | its own | `CANCEL` alone | |
+| another's, no ally's, with one's own inside | its own, dark | `CANCEL` alone, dark and dead (item 5720) | `CLEAR_GATHER` and `CANCEL`, dark |
 
 - **The page is asked first**: `UnitOut::make_options@00615fc0` asks `selecting_spot` in the standard mode alone, so a build page
   stands under a placement or a ping. The item's order, the pick ahead of the page, was wrong there.

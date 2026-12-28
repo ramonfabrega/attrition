@@ -253,7 +253,8 @@ pub fn categories(slots: &[Slot]) -> [bool; 5] {
         let Some(c) = usize::try_from(s.grid.1).ok().filter(|&r| r < 5) else {
             continue;
         };
-        if s.disable == 0 {
+        // Another's looks as its owner sees it (item 5720).
+        if s.disable & !super::slots::DARK == 0 {
             lit[c] = true;
         } else if c > 0 && s.disable & QUEUED != 0 {
             lit[c] = false;
