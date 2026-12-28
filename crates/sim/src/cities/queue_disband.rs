@@ -222,24 +222,28 @@ impl Sim {
     /// who=0's second Science epoch, holds its entry to 16800 = 42000 × 80 /
     /// 100 / 2 and goes on block 1076, where 21000 ran to 1117.
     ///
-    /// SEAM: the research block's other steps ([`Self::research_rares`]'s);
-    /// and `:597`–`:615`, a building in a city its owner does not hold, × 5
-    /// / 4 on both the inner and the outer call, which no staging reaches.
+    /// **A building of a city not yet assimilated takes 5 / 4 twice**
+    /// (`:600`–`:615`, the function's tail; item 5725, `docs/RECGAME.md`
+    /// §288): on the inner call and on the outer, each truncated, where the
+    /// city's `race` (`+0x5f`) is not the building's owner and the building
+    /// is a city or its type lacks `NO_CITY`
+    /// ([`Sim::building_unassimilated`]). A Farm of the taken city on row
+    /// 2070's 14,842 is 11,718 for 7,500.
+    ///
+    /// SEAM: the research block's other steps ([`Self::research_rares`]'s).
     pub(crate) fn disband_time(&self, at: usize) -> i32 {
         let b = &self.buildings[at];
         let Some(ty) = b.ty else { return 0 };
-        crate::seam!(
-            "city_not_held",
-            b.city
-                .is_some_and(|c| self.cities.cities[c].owner != b.owner)
-        );
+        let unassimilated = self.building_unassimilated(at);
+        let tail = |t: i32| if unassimilated { t * 5 / 4 } else { t };
         let tree = self.tables.build_types[ty].tree;
         let mut t = self.tables.build_types[ty].job_time * crate::cities::production::TIME_SCALE;
         if !tree.is_some_and(|id| self.tech[b.owner as usize].tech.get(id) == Some(&true)) {
-            let tail = self.research_tail(b.owner, tree);
-            t = crate::cities::production::adjusted(t, &tail)
+            let research = self.research_tail(b.owner, tree);
+            t = crate::cities::production::adjusted(t, &research)
                 .max(crate::cities::production::MIN_TIME);
         }
+        t = tail(t);
         if self.building_is(at, Ident::Village) {
             t = self.tables.tuning.disband_city_rate * t / 100;
         }
@@ -249,7 +253,7 @@ impl Sim {
         if self.cities.nation[b.owner as usize].lakota {
             t = self.tables.tuning.lakota_raze_speed * t / 100;
         }
-        t / 2
+        tail(t / 2)
     }
 
     /// The calls of `Build::do_queue` left to building `at`'s `DISBAND`, the
