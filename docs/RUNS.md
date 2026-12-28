@@ -56272,3 +56272,12 @@ The window of row 2069's parting once item 5707's rules close 12,203 (`docs/RECG
 - In place, `~/ron-golden/run3024/map-19/`: `gamelog_p.txt`, 5,075 bytes, SHA-256 `ee2185421f49d8af544d6db4110ea14b5de2bbfe4e99f1cd6542c3644d0ff338`; `rontrace.ranges`, 873,448,916 bytes in 1 piece(s); `rontrace.log`, 271,664,448 bytes.
 
 **What it holds**: the leaf of `units` and `groups` on 18,161, asked by item 5707. **Printed** (`print_ranges`, on the lane's build): `facing` 0 ours and 1 theirs on group record 16 and on unit record 102's move, and nothing else on 18,160 to 18,163.
+
+## run3025 — row 2064 of the forty-fourth, every line's ranges round its second parting, 18,729, the income of a Farm left in no city (2026-12-28, the driver, commander 56ae3139)
+
+The window of row 2064's parting once item 5708's rule closes 12,427 (`docs/RECGAME.md` §279.6), four states before it to 250 past it. The file: `~/ron-golden/recordings/item5691-row2064-24000.rcx`, 69,416 bytes, SHA-256 `82af5f5dd3dafa75a9bb4269f18523b944f6ddc3aa8e06ca043f5230758eec2f`. The take: `zsh tools/pass_takes.sh` on `pass-1242/leaf44d`, `--end-frame 18979`, the defines `RON_CHECKSUMS`, `RON_RANGES`, `RNG_MASK=0xfff`, `RNG_FROM=18725`, `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 06:10:04 −05:00, exited 06:18:14 (490 s launch to exit, 38.7 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 18,980 frames, last frame 18,979, `ended_early` false. Map 8. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- **Against its file's other takes** (`takes_agree.py --of`): against run3008, 18980 frames shared, to 18978: agree on every one; against run3017, 12678 frames shared, to 12676: agree on every one.
+- In place, `~/ron-golden/run3025/map-8/`: `gamelog_p.txt`, 5,072 bytes, SHA-256 `36c41c14ca2c121eafe0d1abdb223889a83f0b4e78e0c4d5fa30ce1e5b6fa678`; `rontrace.ranges`, 704,376,876 bytes in 1 piece(s); `rontrace.log`, 161,957,376 bytes.
+
+**What it holds**: the leaf of `leaders` on 18,729, asked by item 5708. **Printed** (`print_ranges`, on the driver's tree, without the lane's rule): two income words of leader 0, 0x2C0 ours and 0x220 theirs, on the tick both sides write `gather_stamp` 18,728.
