@@ -13263,8 +13263,8 @@ Fourteen chains join the 183 (`laid()`; 197 chains, 0 off their pins): on seven 
 button's, runs its parent's right click (vslot `+0x2d8`, recorded and not run) and orders nothing, and a cycling right drag let go there leaves `dragging` 2 and orders nothing. The mini
 library is shut in every packet read.
 
-**The mini library's toggle** (item 5686): `on_button_redraw@00813f90` hands on one white quad while shut, `max_button_tex` off the
-nation's `TEX_LIBRARY_BACK`, the same up, hovered and down (run). The banner's shadow lies over it: 1,089 of 1,089 pixels on the
+**The mini library's toggle** (item 5686): `on_button_redraw@00813f90` hands on one white quad, `max_button_tex` of the
+nation's `TEX_LIBRARY_BACK`, up, hovered and down (run). The banner's shadow lies over it: 1,089 of 1,089 pixels on the
 Nubians' photographs, two ages. **Not built**: the window its press opens (`toggle@00813860`; run, item 5686's journal).
 
 ### 118.6 Three more selections, and the queue column read (item 5540)
