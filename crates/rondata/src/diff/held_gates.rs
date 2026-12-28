@@ -205,6 +205,19 @@ fn generals(s: &sim::Sim) -> Vec<(i16, sim::Pos)> {
     v
 }
 
+/// Whether the original refuses an Entrench's package on `s`: its group
+/// names a General of slot 0's, and none of them stands on the seat's ground
+/// or an ally's (`GroupOut::validate_spell@007095e0`).
+#[cfg(test)]
+pub(super) fn refuses_entrench(s: &sim::Sim, cmds: &[Command]) -> bool {
+    let Some(Command::Group { objects, .. }) = cmds.first() else {
+        return false;
+    };
+    let led = generals(s);
+    let mut named = led.iter().filter(|g| objects.contains(&g.0)).peekable();
+    named.peek().is_some() && named.all(|g| abroad(s, g.1))
+}
+
 /// `Term::Entrenched`'s package on `frame`.
 fn entrench(s: &sim::Sim, frame: i32, home: sim::Pos) -> Vec<Order> {
     let at = frame % ROUND_EVERY;

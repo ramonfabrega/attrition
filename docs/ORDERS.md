@@ -8016,7 +8016,8 @@ alone restores the unit order but leaves the old formation in place.
 
 **`action_spell`'s default arm** (`GroupOut::validate_spell@007095e0`
 again first: the Informer, `DOUBLE_AGENT`, refuses an object its player
-has already infiltrated):
+has already infiltrated, and an Entrench is refused with no General of the
+group on the seat's or an ally's ground, `docs/RECGAME.md` §274):
 1. a craft carrying `m` (0x1000) — the Spy's three — goes to the one
    member with the most `mana_left` among those that `is_castable`
    (the head's lineage test: `FROM`/`FROM2`) and are not already casting

@@ -22,6 +22,8 @@ pub(crate) const PEASANTS: i32 = 0x32;
 pub(crate) const MILITIA: i32 = 0x42;
 const MINUTEMAN: i32 = 0x43;
 const PARTISAN: i32 = 0x44;
+/// The one General an Entrench asks no ground of.
+const ANTIPATER: i32 = 0x169;
 /// `TypeIndex` rows [`Sim::craft_rate`] asks (`enums/TypeIndex.txt`).
 const GENERAL: crate::tech::TypeId = 0x36;
 const SPY: crate::tech::TypeId = 0x3a;
@@ -632,14 +634,12 @@ impl Sim {
     /// Returns the orders laid.
     ///
     /// SEAM: `validate_spell`'s refusals past the Informer's and the count of
-    /// casters (a Bribe of a building, Entrench's and Paradrop's own, the
-    /// tribe's substitute for the lineage), `can_pay_cost` (run246: 10,
-    /// affordable), the pack and unpack members' tests, a building caster's
-    /// queue, the feedback and the sounds; and the unit-type and transport
-    /// arms. No capture reaches one. Entrench's refusal is run in the
-    /// original (`Group::action_spell@006fe1a0` on run1962's packet): no
-    /// General on the seat's or an ally's ground refuses the whole group.
-    /// It is the readings' ledger's A-24 row, open.
+    /// casters (a Bribe of a building, Paradrop's own, the tribe's
+    /// substitute for the lineage, and the game semaphore's `[2] & 0x10`,
+    /// a scenario's, which waives Entrench's ground), `can_pay_cost`
+    /// (run246: 10, affordable), the pack and unpack members' tests, a
+    /// building caster's queue, the feedback and the sounds; and the
+    /// unit-type and transport arms. No capture reaches one.
     pub fn group_action_spell(&mut self, g: &Group, s: i32, target: Option<Obj>, at: Pos) -> usize {
         // `:171`: a unit type whose `+0x218` is 2 is the carrier's button,
         // the plane's own type on the wire (item 3981, `crate::air::carrier_queue`).
@@ -666,8 +666,18 @@ impl Sim {
         // And the count every craft ends on (`709caf`..`70a0ce`, item 5664,
         // `docs/RECGAME.md` §266): the members of the craft's lineage,
         // refused where none of them has a valid target, so also where
-        // there is none. The lineage alone is asked, on the map or inside.
-        let line = |s: &Sim, u: usize| d.from.iter().flatten().any(|&t| s.unit_line_is(u, t));
+        // there is none. The lineage is asked, on the map or inside, and of
+        // an Entrench the ground too (:409 to :443, item 5687, §274): a
+        // member off the group's seat's and its allies' is refused, an
+        // Antipater apart. The refusal is the group's, so one General at
+        // home lets every one of them through.
+        let entrench = s == spell::ENTRENCH;
+        let line = |s: &Sim, u: usize| {
+            d.from.iter().flatten().any(|&t| s.unit_line_is(u, t))
+                && (!entrench
+                    || s.units[u].type_index == ANTIPATER
+                    || s.friendly_ground(g.who, s.units[u].pos))
+        };
         if !g
             .list
             .iter()
@@ -746,6 +756,13 @@ impl Sim {
             laid += 1;
         }
         laid
+    }
+
+    /// Whether the cell under `at` is `who`'s or an ally's
+    /// (`LeaderData::is_ally` of the owner byte `+0xf`): what an Entrench
+    /// asks under its General and again under each soldier.
+    fn friendly_ground(&self, who: Player, at: Pos) -> bool {
+        matches!(self.world.owner_at(at), crate::world::Owner::Player(p) if self.is_ally(who, p))
     }
 
     /// `Group::action_stop_spell@006fd7a0` (item 3913, `docs/GOLDEN.md`
@@ -1628,7 +1645,7 @@ impl Sim {
     /// (`GraphicEvents::add_entrench`) is not state.
     pub(crate) fn cast_entrench(&mut self, g: usize) {
         let r = self.hero_radius(g) * 0xc0;
-        let antipater = self.units[g].type_index == 0x169;
+        let antipater = self.units[g].type_index == ANTIPATER;
         for u in self.find_units_friendly(g, r) {
             let p = self.profile(Obj::Unit(u));
             if p.obj_masks & 0x20 == 0 || p.attack == 0 || !p.combat_role {
@@ -1645,11 +1662,8 @@ impl Sim {
             if self.nearest_enemy_attacker(who, at, 0x600).is_some() {
                 continue;
             }
-            if !antipater {
-                match self.world.owner_at(at) {
-                    crate::world::Owner::Player(p) if p == who || self.is_ally(who, p) => {}
-                    _ => continue,
-                }
+            if !antipater && !self.friendly_ground(who, at) {
+                continue;
             }
             let mut next = Some(u);
             while let Some(m) = next {
