@@ -1964,7 +1964,14 @@ pub(crate) const FORTY_THIRD_SCORES: [Option<super::held_out::FirstScore>; 8] = 
             ],
             over: None,
         },
-        moved: None,
+        // Item 5688 (`docs/RECGAME.md` §276): 4,443 -> whole. The alliance's
+        // end puts slot 0's ten out of slot 4's capital.
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run2998: row 2059
     Some(super::held_out::FirstScore {
@@ -1989,7 +1996,14 @@ pub(crate) const FORTY_THIRD_SCORES: [Option<super::held_out::FirstScore>; 8] = 
             ],
             over: Some(8826),
         },
-        moved: None,
+        // Item 5688 (`docs/RECGAME.md` §276): 3,218 -> 4,443 by the two inside
+        // `who` bytes, stored; whole by the ejection, on 4,443.
+        moved: Some(super::held_out::Score {
+            states: 14400,
+            agreed: [14400; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run2999: row 2060
     Some(super::held_out::FirstScore {

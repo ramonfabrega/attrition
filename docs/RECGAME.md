@@ -21480,12 +21480,47 @@ A stub the pass lands so two rows' sections never touch adjacent lines
 words and edits nothing here; the item's worker renames the heading and
 writes the section in the stub's place.
 
-## 276. Reserved for the next item on the parity track
+## 276. Leaving an alliance empties the hosts, and the two inside `who` bytes are stored (item 5688)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**The rules.** Both were run in the original on the takes' own states with nothing on the path stubbed (the pass of 2026-12-25's runner 4, `a.py` and
+`b.py`), before they were built.
+
+**1. The two bytes.** `inside_down_who` (`+0x3e`, a unit's and a building's) and `inside_up_who` (`+0xb4`, a unit's) are stored, and four functions
+write them:
+
+| | `inside_down_who` | `inside_up_who` |
+|---|---|---|
+| `Object::init@00647750`, `Unit::init@00612100` | the owner's | the owner's |
+| `Object::insert_inside@00647e90` | the chain's bottom takes the newcomer's owner; the newcomer's own is **not written** | the newcomer takes the bottom's owner |
+| `Object::remove_from_inside@006480f0` | the one above takes the leaver's | the one below, if any, takes the leaver's |
+
+The leaver keeps both. So a byte that is not its neighbour's owner stands only where a host and its occupants are of two seats, and until the next entry
+or exit writes it over: an emptied building keeps the last leaver's.
+
+**2. The walk.** `Leader::set_diplo@006ec6a0`, off level 2 to any other, with the level not yet stored and the two `ally_mask` bits cleared, calls
+`Leader::eject_my_shit_from_his_ass@006d0220` both ways, `this`'s units first. It asks `this`'s side of the relation alone.
+
+```text
+eject(who, whom):  for each unit of who, by number, inside a building or a unit of whom's:
+    come_out(unit, 0) == 0:  an aircraft that is not is(0x136): add_strafe_order(-1, -1, -1, -1, 1, QUEUE_NEW, 0)
+    else:                    Unit::die(unit, 0, -1, 0)
+```
+
+A captain takes its squad out with it, so a member is no longer inside at its own number. The host's own units stay.
+
+**Built**: `units/inside_links.rs` (`insert_inside`, `remove_from_inside`), which every path that seats or lifts a unit now goes through: train, garrison,
+land, board, disembark, a barge off a platform, a boat that dies into one, a regrown figure, a death inside, a disband. The walk is
+`Sim::eject_from_ally` (`leaders/relations.rs`).
+
+@@SCORE@@
+
+**Not established**
+
+- **Four arms of the walk no take shows**, each built and each run in the original on a poke: a plane's strafe home and a Helicopter's none, a unit for a
+  host, a unit with no room outside, a unit of the declared side's.
+- A squad's member that finds no room where its captain does: ours kills it at its own number; `come_out`'s second call on it is not run.
+- `Unit::swap_team@006118d0` writes `0xff` to both bytes of a pair it then closes (read). Ours does not.
+- A boat that dies into a platform and a barge off one carry the bytes by the same two functions; no game has two seats on one platform.
 
 ## 277. Reserved for the next item on the parity track
 

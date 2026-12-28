@@ -15336,6 +15336,15 @@ fn a_birth_behind_an_ally_keeps_his_who() {
     assert!(sim.come_out(us[1]));
     assert_eq!(head(&sim, own), 1);
 
+    // A death inside is an exit: the head takes the 1 its dead tail held,
+    // and hands it on.
+    let (mut sim, host, _, militia, us) = stage();
+    sim.build_train(host, militia);
+    sim.die_quietly(us[1]);
+    assert_eq!((down(&sim, us[0]), head(&sim, host)), (1, 0));
+    sim.die_quietly(us[0]);
+    assert_eq!(head(&sim, host), 1);
+
     // With no birth, the emptied capital keeps its guests' seat.
     let (mut sim, host, _, _, us) = stage();
     for &u in &us {
