@@ -571,8 +571,8 @@ pub(crate) const FORTY_FOURTH_MLRS: [&[i32]; 8] = [
 ];
 
 /// The packages our stream does not act on, by kind, a row: none of the rule's
-/// kinds. The typed line of rows 2068 and 2069 is skipped whole, a `chat` and no
-/// kind of [`FORTY_FOURTH_ARMS`]' (`docs/RECGAME.md` §279.3).
+/// kinds. The typed line of rows 2068 and 2069 is obeyed since item 5707, a
+/// `chat` and no kind of [`FORTY_FOURTH_ARMS`]' (`docs/RECGAME.md` §282).
 #[cfg(test)]
 const FORTY_FOURTH_SKIPS: [&[(&str, usize)]; 8] = [
     // row 2064
@@ -1995,7 +1995,12 @@ pub(crate) const FORTY_FOURTH_SCORES: [Option<super::held_out::FirstScore>; 8] =
             ],
             over: None,
         },
-        moved: None,
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run3013: row 2069
     Some(super::held_out::FirstScore {
@@ -2019,7 +2024,17 @@ pub(crate) const FORTY_FOURTH_SCORES: [Option<super::held_out::FirstScore>; 8] =
             ],
             over: None,
         },
-        moved: None,
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [
+                23401, 24001, 24001, 24001, 24001, 19961, 24001, 24001, 24001, 24001, 24001, 24001,
+            ],
+            first: &[
+                ("units", (18161, Some(3832865438), 3123045023)),
+                ("groups", (18161, Some(633917464), 3477524505)),
+            ],
+            over: None,
+        }),
     }),
     // run3014: row 2070
     Some(super::held_out::FirstScore {

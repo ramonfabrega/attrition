@@ -226,12 +226,14 @@ impl Sim {
     ///   raises it when the tech gained is the bonus's `preq0`
     ///   ([`crate::tech::Roles::explore_map_preq`], Electronics), and
     ///   `fix_tech_flags@006d2480` sets or clears it from `has_tech` of the
-    ///   same tech. A tech is never lost here, so holding it is the bit.
+    ///   same tech, so holding it is the bit.
     ///   **And the Spanish**: `Setup::build_empire@005abb80` raises it for a
     ///   leader with `has_tribe_bonus(9)` once its cities and units stand,
     ///   and `Build::activate@00623e20` again on every city it founds;
-    ///   only `fix_tech_flags` (from `lose_tech`, never reached here)
-    ///   clears it. `has_tribe_bonus` is false until the leader has a city
+    ///   only `fix_tech_flags` clears it. SEAM: a Spanish leader that loses
+    ///   any technology to a typed cheat without Electronics loses the bit
+    ///   until its next city, and keeps it here (item 5707, `docs/RECGAME.md`
+    ///   §282). `has_tribe_bonus` is false until the leader has a city
     ///   or a starting town, which is the order both writers keep. run958's
     ///   who=1 dumps `leader_flags` 4099 (`0x1003`) on every frame (item
     ///   3318, `docs/AI.md` §264).

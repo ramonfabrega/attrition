@@ -332,3 +332,54 @@ fn a_start_s_teammate_is_in_the_mask_of_a_leader_that_holds_ally_los() {
     // Each reads the rows of those before it: `is_ally` is both ways.
     assert_eq!(run(&[], 1), [0b001, 0b011, 0b111], "the lobby's");
 }
+
+/// **A technology lost owes the border pass and rewrites the ally byte** (item 5707, `Leader::fix_tech_flags@006d2480`,
+/// `docs/RECGAME.md` §282): from `set_age` and `set_epoch` alike, for the loser alone. **An age lost** writes the ages
+/// left on every building of its leader's (`lose_tech@006d2850`), one taken from a player further on with them.
+#[test]
+fn a_technology_lost_owes_the_borders_and_an_age_lost_writes_every_building() {
+    use crate::tech::{Kind, Line, TechTree, TypeDef};
+    let game = || {
+        let (mut sim, _) = three([8, 8, 8]);
+        let mut tree = TechTree::new();
+        for n in 0..3 {
+            tree.add(TypeDef::new("age", Kind::Age(n)));
+            let line = Line::Science;
+            tree.add(TypeDef::new("science", Kind::Epoch { line, level: n }));
+        }
+        tree.roles.ally_los_preq = tree.epochs[3][1];
+        sim.set_tech_tree(tree);
+        for p in &mut sim.tech {
+            p.tech.iter_mut().for_each(|t| *t = true);
+            (p.ages, p.epochs, p.epoch) = (3, 3, [0, 0, 0, 3]);
+        }
+        for w in 0..2 {
+            let b = sim.add_building(w, crate::Pos::new(0, 0), 1);
+            sim.buildings[b].max_age_floor = 5;
+        }
+        sim.make_allies(0, 1);
+        for w in 0..3 {
+            sim.ai.ai[w].census.ally_mask = 0b100;
+        }
+        sim.in_play = true;
+        sim.territory.borders_fixed = false;
+        sim
+    };
+    let state = |s: &Sim| {
+        (
+            [0, 1].map(|w: usize| s.ai.ai[w].census.ally_mask),
+            s.territory.borders_fixed,
+            [0, 1].map(|b| s.build_max_age(b)),
+        )
+    };
+    let mut sim = game();
+    sim.set_leader_epoch(0, 3, 3);
+    assert_eq!(state(&sim), ([0b100, 0b100], false, [5, 5]), "nothing lost");
+    sim.set_leader_epoch(0, 3, 2);
+    assert_eq!(state(&sim), ([0b011, 0b100], true, [5, 5]), "the bit kept");
+    sim.set_leader_epoch(0, 3, 1);
+    assert_eq!(state(&sim), ([0b001, 0b100], true, [5, 5]), "the bit lost");
+    let mut sim = game();
+    sim.set_leader_age(0, 2);
+    assert_eq!(state(&sim), ([0b011, 0b100], true, [2, 5]), "an age lost");
+}

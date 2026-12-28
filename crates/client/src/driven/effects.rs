@@ -855,7 +855,7 @@ const DROPPED: [(&str, &str); 5] = [
     ("pause", "the turn control's, not the simulation's"),
     ("speed_up", "the window's clock, not the simulation's"),
     ("speed_down", "the window's clock, not the simulation's"),
-    ("chat", "a line that asks nothing, or a cheat"),
+    ("chat", "a line that asks nothing"),
 ];
 
 #[test]
