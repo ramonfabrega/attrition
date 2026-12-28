@@ -1,5 +1,6 @@
 use super::*;
 use crate::cities::build::{BuildType, flags};
+use crate::combat::Obj;
 use crate::orders::{GatherOrder, Order, flag};
 use crate::tech::{TechTree, TypeDef, UnitTraits};
 use crate::world::World;
@@ -667,6 +668,46 @@ fn a_nomad_s_site_is_weighed_by_its_citizen_and_not_by_the_line() {
         });
         sim.units[u].ty = Some(ty);
         assert_eq!(score(&sim), want, "type {ti} of [{rung}, {graft}]");
+    }
+
+    // **And the Citizen is on the map** (item 5616, `docs/RECGAME.md`
+    // §275): run2822's leader 0 at three of its cells, the three Citizens
+    // where the packet has them, each score the original's own `*param_6`
+    // (`compute_site_stats@006cd040` whole, `inside_up` poked). Made to
+    // fail with every Citizen a candidate: the first column four times.
+    let (mut sim, kit) = self::kit(90, 90, 2);
+    sim.ai.lobby.starting_resources = 8;
+    let at = [(48_792, 2_712), (46_488, 2_712), (60_312, 16_536)];
+    let cz = at.map(|(x, y)| spawn(&mut sim, 1, kit.citizen_unit, Pos::new(x, y)));
+    let boat = spawn(&mut sim, 1, kit.citizen_unit, Pos::new(48_792, 9_000));
+    sim.units[boat].ty = None;
+    let hut = sim.add_building(1, Pos::new(60_000, 60_000), 8);
+    for (cell, val, [open, near, far, none]) in [
+        ((87, 11), 25, [12_480, 7_128, 12_480, 49_920]),
+        ((87, 12), 22, [10_974, 6_270, 10_974, 43_902]),
+        ((87, 13), 15, [7_488, 4_278, 7_488, 29_952]),
+    ] {
+        let c = Cell::new(cell.0, cell.1);
+        // Seen as one's own land; the ground has no second claimant.
+        sim.world.set_owner(c, Owner::Player(1), Owner::None);
+        let mut d = sim.world.cell_data(c);
+        d.val = val;
+        sim.world.set_cell_data(c, d);
+        for host in [Obj::Building(hut), Obj::Unit(boat)] {
+            let score = |inside: &[usize]| {
+                let mut s = sim.clone();
+                for &u in inside {
+                    s.insert_inside(u, host);
+                }
+                s.compute_site_stats(1, cell.0, cell.1, false, false, 0, false)
+                    .val
+            };
+            assert_eq!(
+                [score(&[]), score(&[cz[2]]), score(&[cz[1]]), score(&cz)],
+                [open, near, far, none],
+                "cell {cell:?}, inside {host:?}: none, the nearest, the farthest, all"
+            );
+        }
     }
 }
 
