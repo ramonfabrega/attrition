@@ -78,6 +78,41 @@ class TheKillGuard(unittest.TestCase):
                     "cat > notes.md <<'E'\nuntil ! pgrep -f gate; do sleep 5; done\nE\ndate"):
             self.assertIsNone(killguard.offence(cmd), cmd)
 
+    def test_a_command_after_a_gate_takes_its_exit_and_is_refused(self):
+        # The driver of 2026-12-27, in the background lane: gate-5683 was red
+        # and the compound exited `tail`'s 0.
+        for cmd in ('zsh tools/gate_run.sh HEAD ~/g/gate-5683.log --scope last --test-threads 8; tail -1 ~/g/gate-5683.log',
+                    'cd /tree && zsh tools/gate_run.sh HEAD g.log > run.log 2>&1; tail -1 g.log',
+                    'zsh tools/gate_run.sh HEAD g.log\ntail -1 g.log',
+                    'zsh tools/gate_run.sh HEAD g.log && echo green; date',
+                    # The tranche of 2026-12-23: the exit printed, and the harness's still 0.
+                    'zsh tools/gate_run.sh HEAD g.log; echo "runner exit $?"',
+                    'RON_INSTALL=/g python3 tools/release_gate.py /g --lane \\\n  --tests ai:: > g.log 2>&1; tail -3 g.log',
+                    "nohup zsh -c 'zsh tools/gate_run.sh HEAD g.log; tail -1 g.log' &"):
+            why = killguard.offence(cmd)
+            self.assertIsNotNone(why, cmd)
+            for word in ('`&&`', 'nothing', 'exit', '2026-12-27'):
+                self.assertIn(word, why)
+
+    def test_a_gate_that_keeps_its_exit_passes(self):
+        for cmd in ('zsh tools/gate_run.sh HEAD g.log --scope last --test-threads 8',
+                    'cd /tree; zsh tools/gate_run.sh HEAD g.log > run.log 2>&1',
+                    'zsh tools/gate_run.sh HEAD g.log &> run.log && python3 tools/handover.py push g.log',
+                    'zsh tools/gate_run.sh HEAD g.log;',
+                    'zsh tools/gate_run.sh HEAD g.log > /dev/null 2>&1; zsh tools/gate_wait.sh g.log',
+                    'grep -n "" tools/release_gate.py | head; date',
+                    'zsh tools/gate_run.sh HEAD g.log > run.log 2>&1 &\necho started',
+                    'if zsh tools/gate_run.sh HEAD g.log; then echo green; fi',
+                    # A lane's own line, by which 105 gates of three days ran: the exit is said.
+                    'python3 tools/release_gate.py /g --lane --tests ai:: \\\n  held:: > g.log 2>&1; echo "gate exit $?"; grep Lane g.log',
+                    'python3 tools/release_gate.py /g --lane > g.log 2>&1; e=$?; echo "gate $e"',
+                    'python3 tools/release_gate.py --help; date',
+                    'grep -n sha tools/gate_run.sh; date', 'zsh tools/gate_wait.sh g.log',
+                    'git log -3 -- tools/release_gate.py; date',
+                    "cat > n.md <<'E'\nzsh tools/gate_run.sh HEAD g.log; tail -1 g.log\nE\ndate",
+                    'echo "zsh tools/gate_run.sh HEAD g.log; tail"'):
+            self.assertIsNone(killguard.offence(cmd), cmd)
+
     def test_the_hook_denies_through_its_json(self):
         payload = json.dumps({'tool_input': {'command': 'pkill -f sweep -n'}, 'session_id': 't'})
         out = subprocess.run([sys.executable, str(GUARD)], input=payload, capture_output=True, text=True)

@@ -16,7 +16,7 @@ admission" — and the admission budget was suspected for a day
 (`docs/audit/2026-10-21-signals-3392-3394.md`). Parked 1713's rule, "kill a
 gate by its pid, never `pkill -f`", had been prose for a month.
 
-**The shape.** Four refusals, each an incident's own:
+**The shape.** Five refusals, each an incident's own:
   - `killall <name>` and `pkill -f <pattern>`: a signal by name reaches other
     lanes' processes on a shared box; kill by pid (`kill <pid>`, `pkill -P`).
   - `pgrep`/`pkill` with an option token after the first operand: that token
@@ -25,6 +25,13 @@ gate by its pid, never `pkill -f`", had been prose for a month.
     two waiters whose shells hold the same words match each other and neither
     ever ends. Builders N and T of the pass of 2026-12-25 stood forty hours so.
     `tools/wait_on.sh` waits on a pid or a log's line, under a ceiling.
+  - a command after a gate, by `;` or on the next line: the line's exit is
+    then that command's. The driver of 2026-12-27 ran `gate_run.sh …; tail -1
+    <log>` in the background lane, read exit 0 on a red gate and wrote GREEN;
+    2026-12-23's ended `; echo "runner exit $?"`. **`release_gate.py` followed
+    by a command that reads `$?` passes**: a lane's gate is run so (105
+    lines of the three days before this rule), and it says the exit. So does
+    `gate_wait.sh`, whose exit is the gate's.
 A `pgrep` that only reads passes; so does `kill` with a pid, and any mention
 of these words that is not a command (an `echo`, a `grep`).
 
@@ -34,6 +41,7 @@ The classifier refuses a session's edit of its own hooks, so that line is
 the user's to add (the forty-seventh pass, DECISIONS 86).
 """
 
+import itertools
 import json
 import re
 import shlex
@@ -46,6 +54,11 @@ SHELLS = ('zsh', 'bash', 'sh')
 OPENERS = ('if', 'then', 'elif', 'else', 'do', 'while', 'until', '{', '!', 'time', 'nohup', 'command', 'exec', 'eval')
 PUNCTUATION = ';&|()\n'
 HEREDOC = re.compile(r'(?<!<)<<-?[ \t]*([\'"]?)(\w+)\1')
+GATES = ('gate_run.sh', 'release_gate.py')
+# What may stand between a command's start and the gate it runs.
+RUNS = re.compile(r'\w+=.*|-.*|(?:.*/)?(?:python[\d.]*|zsh|bash|sh|env|nice|caffeinate)|' + '|'.join(
+    re.escape(w) for w in OPENERS), re.S)
+CLOSERS = ('}', 'done', 'fi')
 SUBSTITUTION = re.compile(r'\$\((.*)\)|`([^`]*)`', re.S)
 
 
@@ -105,7 +118,7 @@ def _tokens(command):
     out, opens = [], True
     for word in words:
         out.append((word, opens))
-        opens = not word.strip(PUNCTUATION) or (opens and word in OPENERS)
+        opens = (word != '' and not word.strip(PUNCTUATION)) or (opens and word in OPENERS)
     return out
 
 
@@ -149,6 +162,51 @@ def wait_on_a_name(command):
     return None
 
 
+def after_a_gate(command):
+    """`(the gate's script, the command that takes its exit)` where a line
+    runs a gate and then another command, by `;` or a newline; None when the
+    gate's exit is the line's, or is read (an `if`, an `||`, the
+    background)."""
+    tokens = _tokens(_without_heredocs(command.replace('\\\n', ' ')))
+    start = 0
+    for i, (word, opens) in enumerate(tokens):
+        if opens and (i == 0 or not tokens[i - 1][1] or tokens[i - 1][0] not in OPENERS):
+            start = i
+        name = word.rsplit('/', 1)[-1]
+        before = [w for w, _ in tokens[start:i]]
+        if opens and name in SHELLS:
+            for (option, _), (script, _) in zip(tokens[i + 1:], tokens[i + 2:]):
+                if not option.startswith('-'):
+                    break
+                if re.match(r'-[a-z]*c$', option):
+                    found = after_a_gate(script)
+                    if found:
+                        return found
+        if name not in GATES or not all(RUNS.fullmatch(w) for w in before):
+            continue
+        for j in range(i + 1, len(tokens)):
+            tok, last = tokens[j][0], tokens[j - 1][0]
+            if tok in ('--help', '-h'):
+                break
+            if tok.strip(PUNCTUATION):
+                continue
+            following = next((k for k in range(j + 1, len(tokens)) if tokens[k][0].strip(PUNCTUATION)), None)
+            if tok == '&' and (last.endswith('>') or (following == j + 1 and tokens[following][0].startswith('>'))):
+                continue  # `2>&1`, `&> file`
+            if '||' in tok or (tok.strip('\n') == '&') or following is None:
+                break
+            if not re.search(r'[;\n]', tok) or tokens[following][0] in CLOSERS:
+                continue
+            if tokens[following][0] in ('then', 'do'):
+                break
+            rest = [w for w, _ in itertools.takewhile(lambda t: t[0].strip(PUNCTUATION), tokens[following:])]
+            if (name == 'release_gate.py' and any('$?' in w for w in rest)) or any(
+                    w.endswith('gate_wait.sh') for w in rest):
+                break
+            return name, ' '.join(rest)
+    return None
+
+
 def offence(command):
     """Why `command` is refused, or None."""
     for argv in _commands(command):
@@ -180,6 +238,12 @@ def offence(command):
                 "builders of a pass did, and stood forty hours after the run they waited on had exited. Wait on "
                 "what was started, under a ceiling: `zsh tools/wait_on.sh --pid <pid>`, or "
                 "`zsh tools/wait_on.sh --line <file> <regex>`")
+    gate = after_a_gate(command)
+    if gate:
+        return (f"`{gate[1][:60]}` stands after `{gate[0]}`, so the line's exit is its own and never the gate's: on "
+                "2026-12-27 a `; tail -1 <log>` read exit 0 on a red gate and GREEN was written from it. Follow a gate "
+                "with `&&` or with nothing: `gate_run.sh` prints its `gate exit <n>` line as its last act, and a log "
+                "is read in the next call")
     return None
 
 
