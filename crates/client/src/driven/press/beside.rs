@@ -242,7 +242,7 @@ fn a_page_of_the_bar_s_own_has_no_rows_beside_it() {
 
 /// The buildings outside the trainers' window with a row on the minimap
 /// (5676a): theirs are the ordinary options' cells, which ours does not lay.
-const ON_THE_MINIMAP: [i32; 5] = [0x1b6, 0x1bb, 0x1bc, 0x1bd, 0x1be];
+const ON_THE_MINIMAP: [i32; 0] = [];
 
 /// **Every building that is no page of the bar's keeps its rows, whatever
 /// heads its queue** (§150.2), in each age and under either bar; and none
