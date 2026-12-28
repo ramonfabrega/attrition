@@ -6974,7 +6974,7 @@ a group of buildings names what it did. The selection stays the whole squad. `a_
 28, 26 and 28 of 30 by sight, the eight that part all the last case's on the ground.
 
 **Not established**: a double click (`param_1` 1, `on_left_double_click@007cd1d0`) and `prefs & 0x400`'s arm (a left press that orders), not
-run ~~of the double click~~ (the double click is run, §66.4); `SelectGroup::add@00716c10`'s refusal of a unit entering or leaving a building, read and not built; a held enemy's group under ctrl,
+run ~~of the double click~~ (the double click is run and built, §66.6); `SelectGroup::add@00716c10`'s refusal of a unit entering or leaving a building, read and not built; a held enemy's group under ctrl,
 which `can_activate` may refuse, not run; alt, which selects the unit's whole `GroupsData` group in the original (`ak2.py`, run) and is
 a plain click in ours; which test stops a figure with no captain in the group on the ground ahead of `add_group` (parked 5694a: no
 click or box of ours leaves such a group). ~~And no file the original played sends the squad: §8's attack goes by [7] (parked 5683a).~~ 5683a is struck: no file
@@ -7530,7 +7530,7 @@ false`, `right: true`. With 380 ms put back for one run, the driven test went re
 `playfeel::host_pairs` is §66.2's test. `DoubleClick::down` and `DoubleClick::up` take every press and release
 the window sees, whatever then takes it (`App::on_mouse`, before the page and the menu). They keep the held
 buttons for the `wParam`. A left press's answer waits in `take_left` for the release that makes it an
-`Event::Press`. There the selection takes the visible units of the type the second press picked, whatever the
+`Event::Press` or, let go a pixel off, an `Event::Click`. There the second press selects by §66.6, whatever the
 first press was over. `DOUBLE_CLICK_MS` is 500 and `DOUBLE_CLICK_RECT` is (4, 4).
 
 **Ours, not the original's:**
@@ -7540,14 +7540,6 @@ first press was over. `DOUBLE_CLICK_MS` is 500 and `DOUBLE_CLICK_RECT` is (4, 4)
 - Ours acts on the double at the release, and the original at the press. Theirs then suppresses the release's
   click inside 250 ms. A second press held longer than that ends, in theirs, with the release's single click.
   Ours keeps the type.
-- Ours acts only on a plain press with no order minted, and on a unit of the seat's. The original also doubles under Shift or Ctrl
-  (equal `wParam`). ~~Under Shift, `left_click` skips the clear and adds the type; Ctrl's arm is not read. By the
-  reading it also doubles on a building and takes the buildings of its type.~~ **Run** (the pass of 2026-12-27, evening: `left_click(1, 0)`
-  on run2393 from seat 4, five groups by five targets by four key states, 100 rows, the on-screen test answered yes;
-  `pass-1241/reader-c/dbl2.py`): **under ctrl it is the plain double**, the group cleared and every captain on screen of the type and slot
-  taken with his squad; **under shift**, ctrl or not, nothing is cleared and they join, and a group of the other kind or slot stands as it
-  was. It takes the buildings of a type too, and an ally's or an enemy's. Ours toggles twice under ctrl and ends where it began, adds one
-  squad under shift, and takes each figure on screen where the original takes a captain's whole squad.
 - The hwnd identity has no counterpart: ours is one window.
 
 ### 66.5 Confidence, and what is not established
@@ -7560,10 +7552,53 @@ Not established:
 
 - Windows' own block. Its rectangle may be centred differently, and Wine's halving is what the oracle runs;
 - that `SM_CXDOUBLECLK` is unscaled at the oracle's DPI (the sweep answers the registry's 4 as the metric);
-- ~~the effect's arms under Shift, Ctrl and on buildings, which are P2's and not swept;~~ run, §66.4, and not built;
+- ~~the effect's arms under Shift, Ctrl and on buildings, which are P2's and not swept;~~ run and built, §66.6, whose own list is there;
 - ~~why a press on the opening's first unit at its pixel picks building 2001 once a frame has been drawn with the
   unit selected (parked 5356a; the driven test moves only the clock).~~ The frames walk the citizen off its pixel,
   selected or not; the original's walk is the same: §68.
+
+### 66.6 What a double click selects, by the keys (item 5704)
+
+*2026-12-28. **100 of 100 rows, and 22 of 22** (`DOUBLE_CLICK_AGREED`), 26 and 2 as found.* The original's side is run and not read:
+`Console::left_click@007c3bc0(1, 0)` whole on run2393's packet from seat 4, the object picked posed and `MiscAccess::world_to_console
+@00583840` answering 0, "on the screen", for everything (`double_click_run2393.tsv`: the pass's `reader-c/dbl2.py`, five groups held by five
+targets by four key states, then twenty-two rows of `gates/item-5704/table5704.py`).
+
+| keys | what the second press does |
+|---|---|
+| none, or ctrl | the group is cleared, and the type goes in |
+| shift, ctrl or not | the type joins an empty group or one of its own kind and slot, before the first member of a greater type; over the other kind or slot the group stands |
+
+**The type** is, of the picked object's slot, in index order:
+
+- every unit of its `TypeIndex` that is on the map, squad by squad: a double on the Archers' figure 24 gives [23, 24, 25], then the next
+  captain's. A unit inside a building stays out (20 of the ally's 74 Citizens);
+- or every building of its type **and of its own `is_active`**: a finished one takes the finished ones, a site the sites alone (`4/2089`:
+  itself, and none of the 26 finished; `6/2078`: the two sites and none of the ten);
+- **and a decoy is another kind** (`unit_masks & 1`, `Unit::decoy`): a squad joins when its captain's bit is the picked one's, on any slot, the
+  seat's own too. Under the reveal a double on slot 1's unit 0 (`0x95`) takes 86 of 99 and leaves five squads, the 13 decoys; on the decoy 17 it takes
+  those 13. Posed (`gates/item-5704/decoy.txt`): 17's bit cleared, his squad joins; set on the captain 23, or on a Citizen of the seat's or the
+  ally's, that one is left; on a follower alone, nothing changes;
+- **of any slot, and only what the seat sees**: of slot 1's Citizens 9 under the fog and 53 under the reveal. In 54 pairs of a seen
+  object and hidden ones of its type (`gates/item-5704/fog.txt`), none hidden is taken under the fog;
+- up to the group's 128, by `SelectGroup::add`.
+
+**Built** in `Input::press_select_at` over `View::joined_type`, with `Input::double` written by the window before each event. As found the window
+widened a plain double on a unit of the seat's alone, the unit picked ahead of the rest (ten of the 74 rows that parted are that order and nothing else);
+under a key and on a building or another slot's object it did what a single click does.
+
+**A squad half on the screen**: ours asks the captain's point, and the captain brings his whole squad (`View::add`); a figure on the screen whose
+captain is off it brings nobody. The table shows whole squads placed at their captain's turn (109, 217 and 219 ahead of 133). It
+cannot show the half, because everything was on the screen.
+
+**Not established**:
+
+- which point of a figure or of a building `world_to_console` is asked, and whether a follower's is asked too. Ours asks the object's own
+  position at its own height, a captain's for a squad;
+- what a picked object whose point is off the screen does. Ours always takes it;
+- a double under ctrl on nothing. Ours is the single click's: the group stands;
+- the press under the reveal on an object the fog hides: ours' pick does not read the reveal (§93.3), and the rows pose the pick;
+- alt's group select (`ak2.py`, run and not built, §60.5).
 
 ## 67. The 114 entries with no option, by what `exec_keymap` does with each (item 5358, `docs/PLAY.md` P21)
 
