@@ -2618,10 +2618,75 @@ mod tests {
     /// times, and a break of another kind left the walk with none.
     const SIX_FRAMES: i32 = FRAMES;
 
+    /// `rec` in the lobby of `deal`, `<seed> <teams> NAME=VALUE...`: its seed,
+    /// its active slots' teams and its settings moved, **and what a header says of
+    /// them again, moved with them** (item 5722): the rules section, built in the
+    /// lobby they make, and the blob's seats and map style. The forty-fifth's first
+    /// eight files were drafted without the last, and carried an Ancient game's
+    /// unit levels into lobbies that start at 4 to 6 (`docs/RECGAME.md` §285).
+    fn dealt(
+        mut rec: crate::recgame::RecGame,
+        deal: &str,
+        inst: &crate::Install,
+        loaded: &crate::load::Loaded,
+    ) -> crate::recgame::RecGame {
+        let mut words = deal.split_whitespace();
+        rec.seed = words.next().expect("a seed").parse().expect("a seed");
+        let mut team = || words.next().expect("a team").parse().expect("a team");
+        for slot in rec.slots.iter_mut().filter(|s| s.active()) {
+            slot.team = team();
+        }
+        for set in words {
+            let (key, v) = set.split_once('=').expect("NAME=VALUE");
+            let at = crate::diff::held_thirty_sixth::tests::setting(key);
+            rec.options[at] = v.parse().expect("a value");
+        }
+        let setup = crate::rules_section::setup_of(&rec);
+        let lent = crate::rules_section::lent_from_install(inst, loaded, &setup);
+        rec.rules = Some(lent.expect("the lobby's rules").rules);
+        rec.world_style = u32::from(rec.options[1]);
+        let seats = rec.slots.iter().filter(|s| s.active() && s.who < 8);
+        rec.random_info = seats.map(|s| (s.team, u32::from(s.tribe))).collect();
+        rec
+    }
+
+    /// **A dealt draft carries its lobby's rules, and a mint refuses one that
+    /// does not** (item 5722): the sweep page of an Ancient start dealt a start
+    /// of 5, then the same with the page's own rules section put back.
+    #[test]
+    fn a_dealt_draft_carries_its_lobby_s_rules() {
+        let recordings = std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default())
+            .join("ron-golden/recordings");
+        let page = crate::testenv::experiment(&recordings, "item5383-v080-start254.rcx");
+        let (Some(page), Some(inst)) = (page, crate::testenv::install()) else {
+            return;
+        };
+        let loaded = crate::load::load(&inst).unwrap();
+        let page = crate::recgame::read(&page.to_string_lossy()).expect("the sweep page");
+        let deal = "12345 0 1 2 3 0 1 2 3 STARTING_TECHNOLOGY=5 MAP_STYLE=8";
+        let mut rec = dealt(page.clone(), deal, &inst, &loaded);
+        let refused =
+            |rec: &crate::recgame::RecGame| crate::rules_section::of_its_lobby(&inst, &loaded, rec);
+        assert_eq!(refused(&page), Ok(()), "the page, in its own lobby");
+        assert_eq!(refused(&rec), Ok(()), "the page, dealt");
+        let mut style = rec.clone();
+        style.world_style = page.world_style;
+        let why = "another lobby's rules: world_style: 14 for 8";
+        assert_eq!(refused(&style), Err(why.to_string()), "the page's style");
+        let mut seats = rec.clone();
+        seats.random_info = page.random_info;
+        let why = "another lobby's rules: random_info: another lobby's seats";
+        assert_eq!(refused(&seats), Err(why.to_string()), "the page's teams");
+        rec.rules = page.rules;
+        let why =
+            "another lobby's rules: rules.types.units: 274 military_level words, 0 other bytes";
+        assert_eq!(refused(&rec), Err(why.to_string()), "the page's own rules");
+    }
+
     /// **A draft walked to a term's gate** (item 5671): opt-in by
-    /// `RON_GATE_DRAFT=<file>` and `RON_GATE_TERM`, printed. `RON_GATE_DEAL`,
-    /// `<seed> <teams> NAME=VALUE...`, moves the file's lobby first, and
-    /// `RON_GATE_OUT` names the file the draft so moved is written to.
+    /// `RON_GATE_DRAFT=<file>` and `RON_GATE_TERM`, printed. `RON_GATE_DEAL`
+    /// moves the file's lobby first ([`dealt`]), and `RON_GATE_OUT` names the
+    /// file the draft so moved is written to.
     #[test]
     fn a_draft_opens_its_gate() {
         use crate::diff::held_gates::{Gate, Term};
@@ -2666,17 +2731,7 @@ mod tests {
         let loaded = crate::load::load(&inst).unwrap();
         let mut rec = crate::recgame::read(&draft).expect("the draft");
         if let Some(deal) = var("RON_GATE_DEAL") {
-            let mut words = deal.split_whitespace();
-            rec.seed = words.next().expect("a seed").parse().expect("a seed");
-            let mut team = || words.next().expect("a team").parse().expect("a team");
-            for slot in rec.slots.iter_mut().filter(|s| s.active()) {
-                slot.team = team();
-            }
-            for set in words {
-                let (key, v) = set.split_once('=').expect("NAME=VALUE");
-                let at = crate::diff::held_thirty_sixth::tests::setting(key);
-                rec.options[at] = v.parse().expect("a value");
-            }
+            rec = dealt(rec, &deal, &inst, &loaded);
         }
         if let Some(out) = var("RON_GATE_OUT") {
             let mut f = std::fs::File::create_new(&out).expect("an unused path");
@@ -2734,6 +2789,58 @@ mod tests {
             println!("BESIDE {f} {whose:?}: {what}");
         }
         println!("END over {:?}, {} openings", walked.over, gate.open.len());
+    }
+
+    /// **Every battery's minted file carries its own lobby's rules** (item
+    /// 5722, `docs/RECGAME.md` §285), the unit levels among them: each class
+    /// of the rules section, the markers, the run state and the semaphore
+    /// against the install's build of the file's lobby
+    /// ([`parted`](crate::rules_section::parted)), and the header's seats and
+    /// map style against the file's own lobby. The original plays a
+    /// recording on the recording's rules, so a file that parts is a game no
+    /// lobby could have started.
+    #[test]
+    fn a_held_file_s_unit_levels_are_its_lobby_s() {
+        use crate::diff::held_out::{BATTERIES, tests::paths};
+        use crate::diff::held_thirty_seventh::tests::eight_at_a_time;
+        use crate::rules_section::{classes, parted, setup_of};
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let loaded = crate::load::load(&inst).unwrap();
+        let files: Vec<_> = BATTERIES
+            .iter()
+            .flat_map(|b| (0..b.table.len()).filter_map(|k| paths(b, k).0))
+            .collect();
+        let read = |p: &std::path::PathBuf| {
+            crate::recgame::read(&p.to_string_lossy()).expect("a battery's file")
+        };
+        // One build a lobby: the levels move with the start, the end and the
+        // unique units' flag alone (§16.7).
+        let mut lobbies: Vec<(sim::tech::Setup, Vec<_>)> = Vec::new();
+        for setup in eight_at_a_time(&files, |p| setup_of(&read(p))) {
+            if !lobbies.iter().any(|l| l.0 == setup) {
+                lobbies.push((setup, classes(&inst, &loaded, &setup)));
+            }
+        }
+        let off = eight_at_a_time(&files, |p| {
+            let rec = read(p);
+            let setup = setup_of(&rec);
+            parted(&rec, &lobbies.iter().find(|l| l.0 == setup).unwrap().1)
+        });
+        let wrong: Vec<String> = files
+            .iter()
+            .zip(off)
+            .filter(|(_, off)| !off.is_empty())
+            .map(|(p, off)| format!("{}: {}", p.display(), off.join("; ")))
+            .collect();
+        println!(
+            "RULES {} files in {} lobbies, {} part",
+            files.len(),
+            lobbies.len(),
+            wrong.len()
+        );
+        assert!(wrong.is_empty(), "{}", wrong.join("\n"));
     }
 
     /// **The rule walked on our game now, and minted**: `RON_ORDERS_OUT=<file>`

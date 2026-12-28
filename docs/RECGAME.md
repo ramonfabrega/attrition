@@ -22195,7 +22195,7 @@ own term opens in `open`, another's in `beside`, pinned as `_GATES` and `_OTHERS
 
 ### 284.3 The lobbies
 
-Lobby `k` is row `NEXT_ROW0 + k`, run `run3026 + k`. All eight are the sweep's base page on the Huge map (90 by 90) with eight seats, `VICTORY` 0,
+Lobby `k` is row `NEXT_ROW0 + k`, run `run3038 + k` (run3026 to run3037 are takes of the first files, §285). All eight are the sweep's base page on the Huge map (90 by 90) with eight seats, `VICTORY` 0,
 `REVEAL_MAP` 1 and seed 12345.
 
 | row | `TEAM_STYLE` | `MAP_STYLE` | `DIFFICULTY` | resources | start age | `ELIMINATION` | teams, by seat | slot 0 toward 1 to 7 | `sea_map` |
@@ -22249,20 +22249,72 @@ patrols, the Spy and Military opened on all eight, Science on four, the Library 
 
 Each kind's arm is `FORTY_FIFTH_ARMS`, and the gates are `FORTY_FIFTH_GATES`, read off each file played back.
 
+**The first eight files, `item5709-row<RRRR>-24000.rcx`, were wrong** (§285): each carried an Ancient game's unit levels in a lobby that starts at 4 to 6.
+Ours' walk reads no rules off a file, so the table stands for item 5722's files, whose packages are the same.
+
 ### 284.6 What is not established
 
-- What the original does on any of the eight.
+- What the original does on any of the eight. The takes of the first files, run3026 to run3037, do not say: no lobby could have started those games (§285).
 - **The gates are ours' reading of the original's predicates.** One wrong in a clause would open here and stay shut there. The ninth point's
   "on the map and not busy" is held by no file: every click finds its members both.
 - Behind its first opening a row goes on in a state the original does not have, since each rule's effect stays: the later openings are ours' alone.
 - The reserves were not walked: a Refinery in no city (no walk opened its gate), the Despot's plunder, the Spanish map bit.
 
-## 285. Reserved for the next item on the parity track
+## 285. A recording is played on its own rules: the forty-fifth's first files carried an Ancient game's (item 5722)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+*Item 5722, 2026-12-28. The cause was run by the pass that took the games (`gates/pass-1243-runner-discount.md`); this item built the test, the draft's mend and
+the eight files again. No rule of the simulation moved.*
+
+### 285.1 What parted, and why it was no rule
+
+The takes of the first files, run3026 to run3033, part from ours first on 983 to 1,433, on `builds` and `leaders`: a computer at Military 2 queues a unit, and
+the original charges the full price where ours takes 2 % off.
+
+- **Run in the original** (`TypeData::get_cost@00664090`, Riflemen, food): at Military 2 it charges 94 at `military_level` 0 and 96 at 5. Ours' price is right
+  for a lobby that starts at 5, where `Types::finalize_grafting@00669840` leaves the level at 0.
+- **The files said 5.** 274 `military_level` words of each file's rules section were the full game's, a start of 0, in lobbies that start at 4, 5 and 6.
+- **Read**: a playback takes the file's rules section over the one the lobby built (`RecordGame::read_rules@00953610`). Ours builds from the install in the
+  file's lobby and reads no rules off the file. The two agree on every file whose section is its lobby's.
+
+### 285.2 The draft
+
+The forty-fourth's drafts were the client's own idle recordings, whose header is `recgame::from_install` in the page's lobby. The forty-fifth's were one sweep
+file, of an Ancient start, with its seed, teams and settings moved by `RON_GATE_DEAL`. Two things a header says of its lobby stayed the sweep page's:
+
+| the field | in the eight | the original's use |
+|---|---|---|
+| the units' `military_level`, 274 words of the rules section | a start of 0 | the rules of the playback |
+| the random-game blob's teams and map style (§4.1) | the sweep's teams, style 14 | read and freed unused |
+
+`dealt` (`diff::held_orders`) now builds the rules section again in the lobby it makes, and moves the blob with it. `rules_section::of_its_lobby` says whether a
+recording's header is its lobby's. The forty-fifth's mint refuses a draft that is not, and one whose header is not its page's byte for byte.
+
+### 285.3 The files
+
+`item5722-row<RRRR>-24000.rcx`, SHA-256, its first sixteen digits. The packages are the first files' byte for byte, and each header is the one its page writes,
+byte for byte. The first column is the file with the old blob put back, so with the 274 words alone put right: it is the hash the pass foretold, on all eight.
+
+| row | unpacked, the levels alone | unpacked, as minted | the file |
+|---|---|---|---|
+| 2072 | `2f976b7c613fcab5` | `5a9e92895df8fb37` | `be4e867f7b3379d9` |
+| 2073 | `e99a8b6481a63c7a` | `4c471886d3153ace` | `1a6c840b02b112c5` |
+| 2074 | `2a7007b1fb20be79` | `21b054c52fbadf50` | `26ebb08c91c7c4ab` |
+| 2075 | `f86993e15a6e2c0c` | `6effaedabcae7a14` | `83cd58ddddfef3f4` |
+| 2076 | `3e65bee388c32d68` | `7ed1db9ea07901c0` | `f0f54c267942c585` |
+| 2077 | `7cdb17e9c2d0cb71` | `2ff39f1c141d0195` | `ca77cb1bde0b9a1b` |
+| 2078 | `02b10a2a6d8be978` | `f88ae673fad0ebe2` | `ba1ec2ec6c7ab11b` |
+| 2079 | `9a3760cc5996a729` | `68042c65c443c248` | `6fca09e89635cb28` |
+
+### 285.4 What backs it, and what is not established
+
+- **`a_held_file_s_unit_levels_are_its_lobby_s`** reads every battery's file: the markers, the run state, the semaphore, each class of the rules section and
+  the blob, against the install's build of the file's lobby. Of 360 files in 15
+  lobbies it was red on eight, the forty-fifth's first, each on the 274 words and the blob and on no other byte; it is red on none.
+- `a_dealt_draft_carries_its_lobby_s_rules` holds the mend and the refusal, on the sweep page dealt a start of 5.
+- **Not established**: `RecordGame::read_rules` was read and not run, and neither was the order of its call behind `finalize_grafting`. The takes back it: the
+  original charged what only the file's levels give.
+- The windows were taken on rows 2072, 2074, 2075 and 2077. On the other four the cause is given by the files' words and ours' queues.
+- **Ours does not play a file on the file's rules**, as the original does. It is a difference on a file no lobby wrote, and on no other.
 
 ## 286. Reserved for the next item on the parity track
 
