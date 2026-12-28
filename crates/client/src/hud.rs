@@ -1522,6 +1522,8 @@ pub fn bar_rect(text: &str, size: (i32, i32)) -> Rect {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Ring {
     pub owner: sim::Player,
+    /// The flash's, in place of the owner's (item 5717).
+    pub flash: Option<crate::marks::Colour>,
     pub points: Vec<(i32, i32, i32)>,
 }
 
@@ -1542,12 +1544,20 @@ pub const RING_POINTS: usize = 32;
 /// The member at the hilite index (item 5369, [`crate::hilite`]) draws a
 /// second ring after the selection's, `draw_underlays`' own branch: its
 /// radius grown by `0x60`, or `0x30` while `graphic_tick & 4`.
+///
+/// The unit a press flashes ([`crate::marks`], item 5717) draws its circles
+/// in the flash's colour while lit, selected or not, and none while dark.
 pub fn rings(input: &Input, scene: &Scene, names: &Names) -> Vec<Ring> {
     let mut out = Vec::new();
     let hilited = input.hilite.member(&input.selection);
-    let members = input.selection.iter().map(|id| (id, false));
-    for (id, hilite) in members.chain(hilited.iter().map(|id| (id, true))) {
-        if let Some(u) = scene.units.iter().find(|u| u.id == *id) {
+    let lit = input.flash.lit();
+    let members = input.selection.iter().map(|&id| (id, false));
+    let calm = members
+        .chain(hilited.iter().map(|&id| (id, true)))
+        .filter(|&(id, _)| input.flash.is(id) == crate::marks::Is::Not)
+        .map(|(id, hilite)| (id, hilite, None));
+    for (id, hilite, flash) in calm.chain(lit.map(|(id, c)| (id, false, Some(c)))) {
+        if let Some(u) = scene.units.iter().find(|u| u.id == id) {
             let r = u.ty.and_then(|t| names.rings.get(t)).copied().unwrap_or(0);
             if r <= 0 {
                 continue;
@@ -1569,6 +1579,7 @@ pub fn rings(input: &Input, scene: &Scene, names: &Names) -> Vec<Ring> {
                     .collect();
                 out.push(Ring {
                     owner: u.owner,
+                    flash,
                     points,
                 });
             }
@@ -1752,8 +1763,8 @@ pub fn paint(
     art_panel: bool,
 ) {
     for ring in rings(input, scene, names) {
-        let c = render::silhouette::team_unit(ring.owner);
-        let c = c.map(|v| f32::from(v) / 255.0);
+        let own = || render::silhouette::team_unit(ring.owner).map(|v| f32::from(v) / 255.0);
+        let c = ring.flash.map_or_else(own, crate::marks::Colour::rgb);
         let px: Vec<Option<(i32, i32)>> = ring
             .points
             .iter()

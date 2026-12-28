@@ -57,6 +57,7 @@ impl App {
         // Item 4977: the panel's clock, the same wall clock.
         self.world.graphic_tick = frame::left::graphic_tick(now);
         self.input.hilite.tick = self.world.graphic_tick as i32;
+        self.input.flash.now = now;
         if running && !self.running {
             self.clock.rebase(now);
         }

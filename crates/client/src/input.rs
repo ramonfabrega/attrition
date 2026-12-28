@@ -4158,6 +4158,13 @@ pub struct Input {
     pub mods: Mods,
     /// The selection's hilite index (item 5369, [`crate::hilite`]).
     pub hilite: crate::hilite::Hilite,
+    /// The object the last press flashes (item 5717, [`crate::marks`]).
+    pub flash: crate::marks::Flash,
+    /// The point the last press sent to the minimap, and its kind, until the
+    /// window takes it.
+    pub waypoint: Option<((i32, i32), i32)>,
+    /// Whether the press under way has said its own mark.
+    pub marked: bool,
     /// The unit a press selected under it ([`Input::press_select`]'s
     /// pick), until the window clears it for the next event: never a
     /// selection a press on the panel left standing. The tests' alone.
@@ -6509,6 +6516,7 @@ impl Input {
                 }
                 Some(t) if !sim.is_ally(who, t.who) => {
                     self.tell_no_war(view);
+                    self.mark_red(t);
                     return None;
                 }
                 _ => match self.find_target(view, x, y, UNITS_ONLY, |_| true) {
@@ -6564,6 +6572,7 @@ impl Input {
         };
         if !sim.is_ally(who, t.who) && !sim.is_enemy(who, t.who) {
             self.tell_no_war(view);
+            self.mark_red(t);
             return None;
         }
         Some(flight(t, sim::ids::order::ATTACK))
@@ -6639,9 +6648,10 @@ impl Input {
         let alt = i32::from(self.mods.alt && self.prefs.prefs & 0x400 == 0);
         let target = match view.no_ally(self.eyes(), x, y) {
             Some((id, war)) if war && sim.planes_reach(held, id) => Some(id),
-            Some((_, war)) => {
+            Some((id, war)) => {
                 if !war {
                     self.tell_no_war(view);
+                    self.mark_red(id);
                 }
                 return None;
             }
@@ -7370,12 +7380,15 @@ impl Input {
         }
         let add_to_end = i32::from(std::mem::replace(&mut self.placing_gather_points, held));
         let cmd = match view.gather_target(self.eyes(), x, y) {
-            Some(GatherHit::Building { pos, enemy, .. }) => Command::GatherPoint {
-                x: pos.x,
-                y: pos.y,
-                action: 1 + i32::from(enemy),
-                add_to_end,
-            },
+            Some(GatherHit::Building { id, pos, enemy, .. }) => {
+                self.mark_green(id);
+                Command::GatherPoint {
+                    x: pos.x,
+                    y: pos.y,
+                    action: 1 + i32::from(enemy),
+                    add_to_end,
+                }
+            }
             Some(GatherHit::Unit { o, who, .. }) => Command::GatherPoint {
                 x: i32::from(o),
                 y: i32::from(who),
@@ -7452,6 +7465,7 @@ impl Input {
             } else if View::damaged(b) {
                 if view.foreign_land(b.id.who, b.id) {
                     self.say(&crate::frame::feedback::Said::RepairPicked);
+                    self.mark_green(b.id);
                     return None;
                 }
                 swarm(REPAIR)
@@ -7500,13 +7514,15 @@ impl Input {
                     queued,
                 },
                 // The attack arm's own `is_seen` (:2712): the press's move.
-                Some(Hit::Enemy { .. }) if attacks => {
+                Some(Hit::Enemy { id, .. }) if attacks => {
+                    self.mark_red(id);
                     let (form, width) = self.drag_form.unwrap_or((0, -1));
                     move_to(spot.ground(view)?, form, width, queued)
                 }
                 // The press's own arm (:2666).
-                Some(Hit::Peace { .. }) if attacks => {
+                Some(Hit::Peace { id, .. }) if attacks => {
                     self.tell_no_war(view);
+                    self.mark_red(id);
                     return None;
                 }
                 Some(Hit::Enemy { id, unit: true } | Hit::Peace { id, unit: true }) => {
@@ -7823,6 +7839,27 @@ impl Input {
         self.feedback.say(said, i64::from(self.hilite.tick));
     }
 
+    /// **The press's mark** (item 5717, [`crate::marks`]): an object flashes,
+    /// and a point is the minimap's and ends the flash (`ping_dest`).
+    fn mark(&mut self, mark: crate::marks::Mark) {
+        self.marked = true;
+        match mark {
+            crate::marks::Mark::Object(id, colour) => self.flash.press(id, colour),
+            crate::marks::Mark::Ground(at, kind) => {
+                self.flash.clear();
+                self.waypoint = Some((at, kind));
+            }
+        }
+    }
+
+    fn mark_red(&mut self, id: ObjId) {
+        self.mark(crate::marks::Mark::Object(id, crate::marks::Colour::Red));
+    }
+
+    fn mark_green(&mut self, id: ObjId) {
+        self.mark(crate::marks::Mark::Object(id, crate::marks::Colour::Green));
+    }
+
     /// **`Console::tell_no_war@007cb6e0`**: the person is told why nothing
     /// at peace is attacked, and nothing is ordered.
     fn tell_no_war(&mut self, view: &View) {
@@ -7988,7 +8025,15 @@ impl Input {
         }
         let key = matches!(ev, Event::Key(_)) && self.line.is_none();
         let held = (self.page, self.placing, self.picking, self.armed());
+        let (pick, casting) = (self.picking, self.casting.is_some());
+        self.marked = false;
         let order = self.event_any(frame, ev, view);
+        if !self.marked
+            && let Some(order) = &order
+            && let Some(mark) = crate::marks::of(order, ev, pick, casting)
+        {
+            self.mark(mark);
+        }
         // A key that ran an option: it ordered, armed or turned something.
         let holds = (self.page, self.placing, self.picking, self.armed());
         if key && (order.is_some() || holds != held) {
@@ -8907,6 +8952,7 @@ impl Input {
                             if self.selection.contains(&id) && self.prefs.prefs & 0x202 == 0 {
                                 return None;
                             }
+                            self.mark_green(id);
                             Command::GatherPoint {
                                 x: pos.x,
                                 y: pos.y,
@@ -8985,6 +9031,9 @@ impl Input {
                     if let Some(said) = said {
                         self.say(&said);
                     }
+                    if let Some((camp, false)) = camp {
+                        self.mark_red(camp);
+                    }
                 }
                 if let Some((_, Some((camp, room)))) = ground {
                     let cmd = Command::Gather {
@@ -9045,13 +9094,17 @@ impl Input {
                 // reveal beside it: what the search named and the seat does
                 // not see takes the ground's move (item 5581, §133).
                 let attacks = view.attacks(&self.selection);
-                if attacks && matches!(hit, Some(Hit::Peace { .. })) {
+                if attacks && let Some(Hit::Peace { id, .. }) = hit {
                     // A line to the person and no order (:2666, item 5625).
                     self.tell_no_war(view);
+                    self.mark_red(id);
                     return None;
                 }
                 let blind =
                     |h: &Hit| matches!(h, Hit::Enemy { id, .. } if attacks && !view.seen(*id));
+                if let Some(Hit::Enemy { id, .. }) = hit.filter(blind) {
+                    self.mark_red(id);
+                }
                 if let Some(mut cmd) = hit
                     .filter(|h| !blind(h))
                     .and_then(|h| self.on_object(h, attacks))
@@ -9066,6 +9119,7 @@ impl Input {
                         && view.foreign_land(self.player, id)
                     {
                         self.say(&crate::frame::feedback::Said::RepairPressed);
+                        self.mark_green(id);
                         return None;
                     }
                     if let Command::Attack { ignore: kinds, .. } = &mut cmd {
@@ -9077,6 +9131,15 @@ impl Input {
                 if matches!(hit, Some(Hit::Own { .. } | Hit::Ally { .. })) {
                     // One's own finished, undamaged building with no room:
                     // nothing (§6.1); an ally's whole or unfinished one the same.
+                    // A full camp's refusal flashes it (item 5717).
+                    if let Some(Hit::Own {
+                        id,
+                        room: Some(false),
+                        ..
+                    }) = hit
+                    {
+                        self.mark_red(id);
+                    }
                     return None;
                 }
                 // The main view's formation, for one unit as for many

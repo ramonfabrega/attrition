@@ -210,6 +210,9 @@ pub struct World {
     /// `graphic_tick` it draws them at: the sim's alert stream, laid by
     /// [`World::run_to`] (item 4605).
     pub(crate) pings: crate::minimap::pings::Live,
+    /// The minimap's waypoints of the person's own orders, stamped with
+    /// [`Self::graphic_tick`] (item 5717, [`crate::marks`]).
+    pub(crate) waypoints: Vec<crate::minimap::pings::Entry>,
     /// Pose each figure at its slot and clock (item 4067). On by default
     /// since item 4069 drew the original's facing (`guy_placement`): posed,
     /// candidate C reads 6 of 23, at rest 2 (`docs/RENDERER.md` §5.3);
@@ -1811,6 +1814,7 @@ impl World {
             blip_atlas: install_art.blip_atlas.clone(),
             ping_set: install_art.ping_set.clone(),
             pings: Default::default(),
+            waypoints: Vec::new(),
             shadows: true,
             shadow_mirror: false,
             unit_shadows: false,
