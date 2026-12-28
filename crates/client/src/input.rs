@@ -24143,6 +24143,43 @@ figure2 0 0/2001 seen 1130,146 - -";
         );
     }
 
+    /// **`add_group` passes over what is not live** (`+0x8 & 1`; item 5694,
+    /// §60.5): the captain 19 and the Barracks 2012 of run1164's walk go
+    /// in, and closed they do not, the figures 20 and 21 being no captains.
+    #[test]
+    fn a_dead_member_goes_into_no_group() {
+        let Some(r) = run1164_walk() else {
+            return;
+        };
+        let (scene, terrain, c) = (r.scene(None), r.terrain(), run1164_camera());
+        let mut sim = r.sim().clone();
+        for closed in [false, true] {
+            if closed {
+                let u = sim.unit_by_o(1, 19).unwrap();
+                sim.units[u].health = 0;
+                let b = sim.building_by_o(1, 2012).unwrap();
+                sim.buildings[b].alive = false;
+            }
+            let v = View {
+                sim: Some(&sim),
+                ..view(&c, &scene, &terrain)
+            };
+            for (members, building, sent) in [(&[19, 20, 21][..], false, 19), (&[2012], true, 2012)]
+            {
+                let mut input = Input {
+                    selection: members.iter().map(|&o| ObjId { who: 1, o }).collect(),
+                    building,
+                    ..Input::new(1)
+                };
+                let want = (!closed).then_some(Command::Group {
+                    who: 1,
+                    objects: vec![sent],
+                });
+                assert_eq!(input.group(&v), want, "{members:?}, closed {closed}");
+            }
+        }
+    }
+
     /// Each row of [`RIGHT_PRESS`] or [`ALT_PRESS`] pressed on ours' walk:
     /// [`RIGHT_PRESS_ACTS`] that hold, the rows that agree under the reveal,
     /// the fog and with the seat beaten, and those that part. `None` without
