@@ -2,7 +2,7 @@
 //! its human sends beside the fortieth's orders, and the state each term
 //! needs before the original's rule can act, its *gate*. Each rule was unbuilt
 //! in ours at the declaration, so a gate is read off our walk's state alone
-//! ([`Gate`]). Two are built since, items 5687 and 5688.
+//! ([`Gate`]). Three are built since, items 5687, 5688 and 5690.
 
 use super::held_orders::{captains, citizens, go, package, unit_of};
 use super::held_out::ROUND_EVERY;

@@ -2291,7 +2291,8 @@ these two.
 
 **The pass at a mutual ally** is no end of it: §8.7 (item 5547).
 
-**The victory arm** turns on a holder or researcher of World Government: `docs/RECGAME.md` §241 (item 5600).
+**The victory arm** turns on a holder or researcher of World Government: `docs/RECGAME.md` §241 (item 5600). **It turns on a person who leads the
+score too**, whatever `VICTORY` is: §278 there (item 5690).
 
 **What a computer says of its own** (item 5537; `6c0a2e`–`6c15e8`). With
 nothing committed to `me`, no proposal standing and `aggression[k]` (+0x210)
@@ -2534,9 +2535,9 @@ left at 0, refused by its bucket clause (11,057 ≥ 3,000). The four tributes ar
   their ally, on 6,080. The last other leader by score, the victory clock,
   the top scorer and the hire an ally left are one reading of the listing
   and fixtures: no walk is known to turn on them.
-  `6be004`'s own top-scorer test (a human from difficulty 3, past
+  ~~`6be004`'s own top-scorer test (a human from difficulty 3, past
   `(seed % 10 + 25)·900`, under three leaders over me) is read as false
-  (parked 5547a).
+  (parked 5547a)~~ built by item 5690: `docs/RECGAME.md` §278.
 - **The nuke ring's order inside one cell** (item 4377): the chain head
   first, its next link read after the strike, as the listing walks it;
   no capture strikes two buildings in one cell. The silo strike's wonder
