@@ -278,3 +278,16 @@ a plane 164	2031 full	fog	-	11	group 1:164 flight(2031,1,keys 000,orders 0x1)
 helicopter 157	2022 full	fog	-	43	group 1:157 move_to(35040,15456,angle 0/0,orders 1,queued 2)	
 plane 45 and infantry 130	2022 full	fog	-	11	group 1:45,130 flight(2022,1,keys 000,orders 0x1)	
 a plane 45	2025 unfinished	fog	-	30	group 1:45 flight(2025,1,keys 000,orders 0xa)	
+bomber aboard	2031 beside 1/130	fog	-	11	group 1:45 flight(2031,1,keys 000,orders 0x1)	
+bomber aboard	2031 beside 0/8	fog	-	11	group 1:45 flight(2031,1,keys 000,orders 0x1)	
+bomber aboard	2022 silo	fog	-	43	group 1:45 flight(2022,1,keys 000,orders 0xa)	
+bomber aboard	2031 silo	fog	-	43	group 1:45 flight(2031,1,keys 000,orders 0xa)	
+Citizen+bomber aboard	own Airbase 2	fog	-	0	nothing	
+bomber aboard+Citizen	own city	fog	-	0	nothing	
+infantry+Citizen	own city	fog	-	0	nothing	
+infantry	2000 unfinished	fog	-	-1	group 1:130 move_to(40800,16992,angle 0/0,orders 1,queued 2)	
+General	2012 whole	fog	-	-1	group 1:167 move_to(43392,19584,angle 0/0,orders 1,queued 2)	
+General	2012 unfinished	fog	-	-1	group 1:167 move_to(43392,19584,angle 0/0,orders 1,queued 2)	
+Artillery	2012 whole	fog	-	-1	group 1:88 move_to(43392,19584,angle 0/0,orders 1,queued 2)	
+helicopter flying	2031 unfinished	fog	-	-1	group 1:157 move_to(40416,21024,angle 0/0,orders 1,queued 2)	
+infantry+bomber aboard	2031 beside 0/8	fog	-	43	group 1:130,45 flight(2031,1,keys 000,orders 0xa)	

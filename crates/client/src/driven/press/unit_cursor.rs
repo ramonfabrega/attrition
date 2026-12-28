@@ -74,8 +74,7 @@ fn table() -> Vec<Row> {
     t
 }
 
-/// **Every cell is the original's but a plane's aboard**, whose arm ours has
-/// not (parked 5675a): its cells are held as found, by name.
+/// **Every cell is the original's**, a plane's aboard since item 5695.
 #[test]
 fn a_unit_selection_s_cursor_over_an_object_is_the_original_s() {
     let Some((mut s, foe, _)) = mapped() else {
@@ -140,7 +139,10 @@ fn a_unit_selection_s_cursor_over_an_object_is_the_original_s() {
                 let f = sim.unit_by_o(1, foe.o).expect("the foe");
                 // The one asked about stands at the spot, the other far off.
                 let away = sim::Pos::new(capital.x - 9_000, capital.y);
-                sim.units[f].pos = if unit { at } else { away };
+                let stands = if unit { at } else { away };
+                // The plane's search scores the figure, which stands at the body.
+                sim.units[f].pos = stands;
+                sim.units[f].movement.body.pos = stands;
                 sim.buildings[target].pos = if unit { away } else { at };
                 sim.buildings[target].z = sim.world.object_z(sim.buildings[target].pos.tile());
                 let seen = u8::from(sight == Seen);
@@ -171,17 +173,12 @@ fn a_unit_selection_s_cursor_over_an_object_is_the_original_s() {
     }
     let _ = std::fs::remove_dir_all(&s.saves);
     println!("INPUT_CURSOR_UNITS {:?}", (cells - parted.len(), cells));
-    let (aboard, others): (Vec<_>, Vec<_>) = parted.into_iter().partition(|p| p.0 == [Aboard]);
-    assert!(
-        others.is_empty(),
-        "{} of {cells}:\n{others:#?}",
-        others.len()
+    assert_eq!(
+        (cells - parted.len(), cells),
+        INPUT_CURSOR_UNITS,
+        "{parted:#?}"
     );
-    // As found: ours shows −1 for each, but where nothing is found.
-    assert!(aboard.iter().all(|p| p.5 == -1), "{aboard:#?}");
-    assert_eq!((cells - aboard.len(), cells), INPUT_CURSOR_UNITS);
 }
 
-/// The run's cells ours shows, of those asked: the twenty that part are a
-/// plane's aboard.
-const INPUT_CURSOR_UNITS: (usize, usize) = (140, 160);
+/// The run's cells ours shows, of those asked.
+const INPUT_CURSOR_UNITS: (usize, usize) = (160, 160);
