@@ -88,8 +88,9 @@ pub trait ArmyProcessView {
     /// The target object's cell, `(x, y)`.
     fn target_cell(&mut self) -> (i32, i32);
 
-    /// The leader's city list: its length, and the `i`th city's liveness and
-    /// point. `scan` is the original's cursor at `+0x20`.
+    /// The leader's city list: its live count (`city_num`, the walk's bound),
+    /// and slot `i`'s liveness and point, dead slots counted. `scan` is the
+    /// original's cursor, the army's `city` at `+0x20`.
     fn city_count(&self) -> i32;
     fn set_scan(&mut self, i: i32);
     fn city_alive(&mut self, i: i32) -> bool;
