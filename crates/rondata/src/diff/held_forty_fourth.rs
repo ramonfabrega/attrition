@@ -1995,6 +1995,8 @@ pub(crate) const FORTY_FOURTH_SCORES: [Option<super::held_out::FirstScore>; 8] =
             ],
             over: None,
         },
+        // Item 5707 (`docs/RECGAME.md` §282): the typed line is obeyed, and a
+        // technology lost writes the ally byte and owes the border pass.
         moved: Some(super::held_out::Score {
             states: 24001,
             agreed: [24001; 12],
@@ -2024,15 +2026,12 @@ pub(crate) const FORTY_FOURTH_SCORES: [Option<super::held_out::FirstScore>; 8] =
             ],
             over: None,
         },
+        // Item 5707 (§282): the same, to 18,161; then the second half of a
+        // split takes the facing of a parent it has emptied.
         moved: Some(super::held_out::Score {
             states: 24001,
-            agreed: [
-                23401, 24001, 24001, 24001, 24001, 19961, 24001, 24001, 24001, 24001, 24001, 24001,
-            ],
-            first: &[
-                ("units", (18161, Some(3832865438), 3123045023)),
-                ("groups", (18161, Some(633917464), 3477524505)),
-            ],
+            agreed: [24001; 12],
+            first: &[],
             over: None,
         }),
     }),
