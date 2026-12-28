@@ -1778,7 +1778,7 @@ from its first commit.
   run on three packets: run1857b's slots 0 and 3 live, 2 gives `""` and 4
   slot 3). ~~`""` is the not-found value the scripts test with `== ""`~~: none
   does. They hand it on, and `get_city_index@009e2ba0` finds the leader's
-  first live city in it (§13), so a build at "my second city" goes to the
+  first live city in it (§3.1), so a build at "my second city" goes to the
   first live city once slot 1 is lost. The one test is `economic`'s and
   `defensive`'s `my_capital > -1`, false on `""`: with slot 0 lost the
   Woodcutter's Camp step blocks where it would have ended the script.
