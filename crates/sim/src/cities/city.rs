@@ -619,6 +619,9 @@ impl Sim {
         let members = std::mem::take(&mut self.cities.cities[c].members);
         for m in members {
             self.buildings[m].city = None;
+            // `737966`, ahead of the re-homing: an unfinished member leaves
+            // `num_queued` and stands (item 5708).
+            self.city_close_takes(m);
             if self.buildings[m].alive && !self.building_is_city(m) {
                 self.find_city(m);
             }
@@ -1153,27 +1156,7 @@ impl Sim {
                 .filter(|b| b.alive && b.owner == who && b.ty.is_some_and(line))
                 .count() as i32
         } else {
-            // An Oil Platform is counted with the leader's Oil Wells and an
-            // Oil Well with its Platforms (`get_cost@00664090`,
-            // `0066598f`..`006659be`: the other type's `num_buildings +
-            // num_queued`, `+0x556c`/`+0x5d6c` and `+0x556e`/`+0x5d6e`).
-            let sibling = match self.tables.build_types[ty].ident {
-                Ident::OilWell => Some(Ident::OilPlatform),
-                Ident::OilPlatform => Some(Ident::OilWell),
-                _ => None,
-            };
-            let n = self
-                .buildings
-                .iter()
-                .filter(|b| {
-                    b.alive
-                        && b.owner == who
-                        && (b.ty == Some(ty)
-                            || sibling.is_some_and(|s| {
-                                b.ty.is_some_and(|k| self.tables.build_types[k].ident == s)
-                            }))
-                })
-                .count() as i32;
+            let n = self.ramp_count(who, ty);
             self.tables.build_types[ty]
                 .tree
                 .map_or(n, |t| cost::building_family_count(t, n))
@@ -2399,6 +2382,8 @@ impl Sim {
             bd.job_counter = 0;
             bd.job_counter_2 = 0;
         }
+        // `Wall::activate@0063e4b0:67`–`:69`, `num_queued`'s guarded decrement.
+        self.site_left(who, Some(ty));
         self.activate_air_defense_counter(b);
         self.activate_enhancer_byte(b);
         self.terra_cotta_activate(b);
@@ -2866,6 +2851,11 @@ impl Sim {
             self.close_pasture_animals(b);
         }
         self.buildings[b].alive = false;
+        // `Wall::close@0063f6e0`, an unfinished one's guarded decrement of
+        // `num_queued`, ahead of the city arms below (F1, item 5708).
+        if !self.buildings[b].active {
+            self.site_left(who, self.buildings[b].ty);
+        }
         // `Object::close@00647160` → `remove_from_world`: a building's type
         // never blocks while dead (`blocks_while_dead`, type slot `+0x120`,
         // is `UnitTypeData`'s alone), so it leaves its cell's chain here

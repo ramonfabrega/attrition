@@ -204,6 +204,9 @@ impl Sim {
                 built[r] += 1;
             }
         }
+        for (r, n) in sites.iter_mut().enumerate() {
+            *n -= self.sites_taken_of(who, r);
+        }
         let u16_of = |v: Vec<i32>| v.into_iter().map(|x| i32::from(x as u16)).collect();
         (u16_of(built), u16_of(sites))
     }

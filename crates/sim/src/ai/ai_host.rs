@@ -576,13 +576,9 @@ impl ScriptHost<'_> {
         self.sim.num_buildings_of(w, rec)
     }
 
-    /// `num_queued[t]` for a building: placed sites not yet active.
+    /// `num_queued[t]` for a building ([`Sim::num_sites_of`]).
     fn num_sites(&self, w: Player, rec: usize) -> i32 {
-        self.sim
-            .buildings
-            .iter()
-            .filter(|b| b.alive && !b.active && b.owner == w && b.ty == Some(rec))
-            .count() as i32
+        self.sim.num_sites_of(w, rec)
     }
 
     /// The price of one of `t` for `w` — the type's own `get_cost`.

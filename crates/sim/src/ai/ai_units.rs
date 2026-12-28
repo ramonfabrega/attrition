@@ -2273,8 +2273,11 @@ impl Sim {
         if active && trainer(self, self.buildings[b].ty) {
             self.mil_trainer_close(b);
         }
-        self.buildings[b].ty = Some(ty);
+        let old = self.buildings[b].ty.replace(ty);
         let w = self.buildings[b].owner as usize;
+        // The pair's other arm, an unfinished one's: `num_queued` of the old
+        // type down, guarded, and of the new one up (item 5708).
+        self.site_left(self.buildings[b].owner, old);
         if active && trainer(self, Some(ty)) && w < self.ai.ai.len() {
             self.ai.ai[w].mil_trainers.push(b);
         }

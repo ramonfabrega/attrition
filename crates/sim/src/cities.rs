@@ -23,6 +23,7 @@ pub mod random_age;
 pub mod random_team;
 pub mod random_tribe;
 pub mod rename;
+pub mod site_count;
 pub mod site_recruit;
 pub mod starting_resources;
 pub mod tcoord;
@@ -86,6 +87,10 @@ pub struct CitiesState {
     /// for a type. The score list's page 8 and the queue's column show its
     /// order, which no field of a building gives back.
     pub unbuilt_wonders: Vec<Vec<usize>>,
+    /// The live sites a leader's `num_queued` leaves out, by player and
+    /// building record: what `City::close@00737550` took ([`site_count`], item
+    /// 5708). No entry is none.
+    pub sites_taken: std::collections::BTreeMap<(crate::Player, usize), i32>,
     /// `CityData +0x56..=+0x58`, the granary, lumber mill and smelter bytes
     /// as `City::calc_gather@00737c60` last wrote them, by city index (item
     /// 4450). The original writes them only inside `Leader::calc_gather`'s

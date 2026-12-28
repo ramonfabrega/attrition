@@ -77,14 +77,6 @@ impl Sim {
                 }))
     }
 
-    /// `num_queued[t]` for a building: placed sites not yet active.
-    pub fn num_sites_of(&self, who: Player, rec: usize) -> i32 {
-        self.buildings
-            .iter()
-            .filter(|b| b.alive && !b.active && b.owner == who && b.ty == Some(rec))
-            .count() as i32
-    }
-
     /// `get_buildings(t)`: the finished buildings of this record plus those
     /// of every record it upgrades to — `docs/AI.md` §2.12, §2.14.
     pub fn buildings_of_line(&self, who: Player, rec: usize) -> i32 {
