@@ -3061,6 +3061,7 @@ pub(crate) mod tests {
                 Term::Lodged { .. } => 1,
                 Term::Razed => 2,
                 Term::Entrenched => 3,
+                other => panic!("{other:?} is the forty-fourth's"),
             };
             for (t, &n) in n.iter().enumerate() {
                 let row = FORTY_THIRD_ROWS[k];

@@ -2622,6 +2622,15 @@ mod tests {
             "leads" => (Term::Leads { off, on }, None),
             "razed" => (Term::Razed, None),
             "entrenched" => (Term::Entrenched, None),
+            "sited" => (Term::Sited, None),
+            "at-peace" => (Term::AtPeace { off, on }, None),
+            "typed" => (
+                Term::Typed {
+                    at: int("RON_GATE_AT", 12_202),
+                },
+                None,
+            ),
+            "ahead" => (Term::Ahead { off, on }, None),
             other => panic!("no term {other}"),
         };
         let inst = crate::testenv::install().expect("an install");
@@ -2643,9 +2652,28 @@ mod tests {
         );
         let mut gate = Gate::of(term);
         let beside = Some(Beside::Opens(term));
+        #[cfg(feature = "seam-count")]
+        sim::core::seam::start();
         let walked = orders_walk_seen(&loaded, &rec, &human, last, breaks, beside, |f, s| {
+            #[cfg(feature = "seam-count")]
+            sim::core::seam::at(f + 1);
             gate.see(f, s);
         });
+        // The gaps ours enters, each by its first state: a row whose gate
+        // stands behind one is not declared on it.
+        #[cfg(feature = "seam-count")]
+        for (name, e) in sim::core::seam::take() {
+            println!("SEAM {}: {name}, {} times", e.first, e.count);
+        }
+        // The packages by kind and by round, a term's crowding shown.
+        let mut by = std::collections::BTreeMap::new();
+        for (f, _, cmds) in &walked.orders {
+            let last = cmds.last().map_or("none", Command::name);
+            *by.entry((last, f / crate::diff::held_out::ROUND_EVERY))
+                .or_insert(0) += 1;
+        }
+        by.retain(|_, n| *n > 12);
+        println!("CROWDED {by:?}");
         for (f, what) in &gate.seen {
             println!("SEEN {f}: {what}");
         }

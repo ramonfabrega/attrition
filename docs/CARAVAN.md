@@ -520,14 +520,54 @@ Library refused, so not the original's game) and this crate, which read
 the popped path at 0, panicked; `a_road_of_one_point_walks_to_that_point`
 holds the arm. **A reading alone**: no capture holds a one-point road.
 
-With no road — `build_road` answered 0 — the arm instead asks
-`UnitType::find_nearby_spot` for a point between `local_38` and `local_38 +
-0xc0` of the *other* city, swept from ~~`find_angle(1, 0)`~~ a
-`find_angle` whose register arguments the decompiler does not name (§11.3;
-not re-read) under
-`FILTER_NOT_ME`, and moves there only if it came back inside `local_38 +
-0xc6`. `local_38` is deliberately the footprint of the city the arrival
-test used, not of the one being walked to.
+**With no road** (`build_road` answered 0; item 5692, run) the arm asks
+`UnitType::find_nearby_spot@0061de70` for a point between `local_38` and
+`local_38 + 0xc0` of a city, under `FILTER_NOT_ME`, and moves there,
+unpathed. `local_38` is the footprint of the city the arrival test used, not
+of the one being walked to.
+
+- **The arm the call entered names the city**, whether or not the call
+  arrives: entered empty it is the home, entered loaded the far end. So a
+  van that arrives goes to the *other* city, and one that is empty at home
+  stays at home for good.
+- **The sweep starts on the caravan's own side of that city**:
+  `find_angle(van − city)` (listing `5ee2ed`..`5ee349`).
+- **The gate is the spot's distance from the city**, `local_38 + 0xc6`, and
+  not the caravan's: a van half way has its order too.
+- **A sweep that finds nothing answers 1 and hands back its centre**, which
+  passes the gate: the walk is to the city's own point.
+
+`do_trade` run whole on run2230's packet (van `1/0`, home (13920, 16224),
+far (10080, 23136), span 672, the road's length poked 0):
+
+| the van | `loaded` | the walk |
+|---|---|---|
+| arrives at the far city | 0 → 1 | (13656, 16824), the home |
+| arrives at home | 1 → 0 | (10632, 22776), the far city |
+| half way, empty | 0 | (13608, 16824), the home |
+| half way, loaded | 1 | (10584, 22728), the far city |
+| at home, empty | 0 | (14520, 16488), the home |
+| at the far city, loaded | 1 | (10776, 23160), the far city |
+| half way, empty, no spot round home | 0 | (13944, 16248), the home's centre |
+| arrives at the far city, no spot round home | 0 → 1 | (13944, 16248), the home's centre |
+
+The swapped first call (`docs/RECGAME.md` §251) agrees: a van beside its
+far city, that city walled off, loads and is sent home, (13656, 16824).
+~~This crate walked to the city's own point, named the city the van stood
+at, and gave no order half way.~~ `a_van_with_no_road_goes_to_the_other_city`
+holds the eight cells on the original's numbers, a road standing beside them.
+
+**An answer 0 is final.** `astar_caravan_road@00685990` writes `making_road`
+0 as it takes a parked search up and 1 again only where the budget stops it,
+so behind the answer 0 `Unit::work` does not ask again (run2268's packet, two
+cities cut apart: −1 four times, then 0, `making_road` 0). This crate left it
+1 when the search had spanned frames, and searched again for good, some 3,200
+draws of the game's stream a frame; no row of the readings' ledger had it.
+`a_refused_road_is_not_asked_again` holds it.
+
+**What gives the answer 0**: a city closed in by buildings that are begun, on
+one region. A city across water is refused before the link (§11.1). No scored
+game has entered the arm, so what backs it is the runs, not a diff.
 
 ### 7.2 `City::compute_trade@00739640` — what a route is worth
 
@@ -547,6 +587,11 @@ city gathers — so a trade route's income is a city rate in sixteenths, not
 a lump. The `& 4` gate is why it is worth nothing until the caravan has
 completed a **round trip**: the bit is written only where a carrying
 caravan reaches the home city.
+
+**A van listed twice pays twice** (item 5692, run on the same packet): the
+sum is over the entries of `vans`, and `do_trade` adds one an end, so a city
+joined to itself holds the van twice: 384 against 192 for one entry. ~~This
+crate counted each caravan once.~~ `a_van_listed_twice_pays_twice`.
 
 **Three calls, and a new route is one of them** (item 1275):
 `do_trade@005ed270:476–478` at the close of a round trip,
@@ -725,9 +770,9 @@ original_s_node_for_node`, and its Great Lakes sibling on run73):
   frame the caravan comes home.
 - `Caravan::restart_trade_route@0073d070`, `Caravans::new_danger@0073e0c0`
   and `Caravan::verify_road@0073d950` — no traced game enters any of them.
-- §7.1's **no-road arm**, and `UnitType::find_nearby_spot`'s ring inside
-  it: a route whose `build_road` answers 0 has no caravan on it in any
-  capture, and this crate walks to the city's own point instead.
+- §7.1's **no-road arm**: a route whose `build_road` answers 0 has no
+  caravan on it in any capture. The arm is **run** (item 5692), eight cells
+  of `do_trade` on a packet with the road poked empty.
 
 **Not established at all:** what a fallen city does to a route mid-trip —
 `Caravan::verify_road` and `restart_trade_route` are the functions and
