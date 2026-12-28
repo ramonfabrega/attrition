@@ -2043,17 +2043,7 @@ dies in `do_trade` and ends the route in the kill
 `build_masks` short (`+0x60`) the copy also takes, which the crate's derived
 bits do not carry; the copy's `+0x48..+0x54` words.
 
-**The captor's newest type, built by item 5706** (`Sim::newest_of_line`; ledger
-A-20; `docs/RECGAME.md` §281). **Run**, the tiers poked on run2906's packet: 12
-cells of `Build::swap_team` and 4 of `Leader::defeat` whole. A Stable is an Auto
-Plant to a captor who holds one, a Siege Factory a Factory, a Dock or an
-Anchorage a Shipyard; on the same tier, or handed to a captor behind, it stays.
-`orig_type` is the new type, `hits` are made again by the new owner's bonuses,
-`damage`, `ever_seen`, `founder`, `recharging` and `max_age` come over, and the
-queue is emptied and repaid first. No other building has a line that a hand-over
-meets: a defeat leaves Towers, Lookouts and forts standing, and a city's capture
-hands no trainer over. **Not established**: a garrisoned trainer across the swap,
-which nobody ran, and the purse after the refund, which the run did not read.
+**The captor's newest type** is built (item 5706, `docs/RECGAME.md` §281).
 
 Run1844 measures the ejection bit on all five buildings transferred
 on 13669. Both owners' resource records show the same ordered 142 tiles

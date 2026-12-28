@@ -21900,8 +21900,15 @@ each beside its control.
 run3015). The forty-fourth is 4 of 8.
 
 **A trainer handed over is made again as the captor's newest** (`Wall::swap_team@00640c00`, from `Build::swap_team@00628210`): the copy's type is the new
-owner's `current_upgrade` of the old one. Run in the original, the tiers poked (the pass of 2026-12-27, evening, `pass-1241/runner-8`: `swap.py`, `swap2.py`);
-what comes over and which events call it is `docs/CITIES.md` §7.5. `Sim::newest_of_line`.
+owner's `current_upgrade` of the old one (`Sim::newest_of_line`). Run in the original, the tiers poked on run2906's packet (the pass of 2026-12-27, evening,
+`pass-1241/runner-8`: `swap.py`, 12 cells of the swap and 4 of `Leader::defeat` whole):
+
+- A Stable is an Auto Plant to a captor who holds one, a Siege Factory a Factory, a Dock or an Anchorage a Shipyard, two tiers in one. On the same tier, or handed
+  to a captor behind, the type stays.
+- `orig_type` is the new type and `hits` are made again by the new owner's bonuses; `damage`, `ever_seen`, `founder`, `recharging` and `max_age` come over; the
+  queue is emptied and repaid ahead of the copy (`docs/CITIES.md` §7.5).
+- Only a defeat with a captor hands one over, and never under `ELIMINATION` 3. It leaves Towers, Lookouts and forts standing, a city's capture hands no trainer
+  over, and no other building has a newer type to become.
 
 **A Merchant killed as it packs leaves its square blocked for good** (`Unit::close@0060ee50`): the four tiles are given back only where it is neither packed nor
 packing, asked at `:170` to `:173`, ahead of `close_orders` at `:601`. Ours held the predicate and asked it after the orders were closed, so the Merchant read as
@@ -21933,6 +21940,7 @@ end of row 2066's game, 412 states.
 
 - A Dock handed over: run in the original alone, no scored row holds one.
 - A garrisoned trainer across the swap: nobody ran one, and nothing is built for it.
+- The purse after the queue's refund, which the run did not read.
 - A Merchant killed as it packs, run in the original. The diff holds one death, of the Dutch type; the Merchant and the Fur Trapper are the same test (`0x3d`, `400`).
 
 ## 282. Reserved for the next item on the parity track
