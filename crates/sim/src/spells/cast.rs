@@ -815,7 +815,7 @@ impl Sim {
     /// disk prints a `SPECIALANIMORDER` (`docs/GOLDEN.md` §30; scan: `find
     /// -L ~/ron-golden -maxdepth 4 -name 'gamelog*.txt' | xargs grep -l
     /// SPECIALANIMORDER`, none of 2362 files, links followed, 2026-11-08).
-    pub(crate) fn is_busy(&self, u: usize) -> bool {
+    pub fn is_busy(&self, u: usize) -> bool {
         self.is_packing_or_unpacking(u)
     } // absorbs UnitData::is_entering_or_exiting
 

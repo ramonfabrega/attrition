@@ -585,6 +585,25 @@ const FORTY_FOURTH_GATES: [&[i32]; 8] = [
     &[13679],               // row 2071
 ];
 
+/// **The frames another term's rule opens on**, by
+/// [`Gate`](super::held_gates::Gate)'s `beside`: every watcher is shown every
+/// file since item 5709 (`docs/RECGAME.md` §284.1). Row 2066 parted on the first
+/// of its own, 10,265, which the declaration's one watcher a row passed over.
+#[cfg(test)]
+const FORTY_FOURTH_OTHERS: [&[(i32, super::held_gates::Rule)]; 8] = {
+    use super::held_gates::Rule::{Ahead, Razed};
+    [
+        &[(12427, Razed), (14492, Razed), (18728, Razed)], // row 2064
+        &[(14520, Razed), (16942, Razed)],                 // row 2065
+        &[(10265, Ahead)],                                 // row 2066
+        &[],                                               // row 2067
+        &[],                                               // row 2068
+        &[],                                               // row 2069
+        &[],                                               // row 2070
+        &[],                                               // row 2071
+    ]
+};
+
 /// **The `siege_attack`s whose group holds an MLRS**, by frame, row for row
 /// (`docs/RECGAME.md` §223.3).
 pub(crate) const FORTY_FOURTH_MLRS: [&[i32]; 8] = [
@@ -2156,7 +2175,7 @@ pub(crate) mod tests {
     use super::*;
     use crate::commands::Command;
     use crate::diff::held_fought::war_digest;
-    use crate::diff::held_gates::{Gate, TYPED};
+    use crate::diff::held_gates::{Gate, Rule, TYPED, sent_on};
     use crate::diff::held_orders::{KINDS, SIX, effects, orders_walk};
     use crate::diff::held_out::{Toggle, building_orders_with, building_rule};
     use crate::diff::held_sixteenth::tests::{Desk, built, desk};
@@ -2708,15 +2727,30 @@ pub(crate) mod tests {
             let last = Some(FORTY_FOURTH_PREDICTED[k].0).filter(|&e| e >= 0);
             let last = last.unwrap_or(FORTY_FOURTH_FRAMES);
             let mut gate = Gate::of(FORTY_FOURTH_BESIDE[k]);
-            play(&loaded, &rec, last, |f, s| gate.see(f, s));
-            Some(gate.open)
+            let sent = orders_in(&rec);
+            play(&loaded, &rec, last, |f, s| {
+                gate.see(f, s, sent_on(&sent, f))
+            });
+            Some((gate.open, gate.beside))
         };
         let mut wrong = Vec::new();
         for (k, open) in eight_at_a_time(&rows, opens).into_iter().enumerate() {
-            let Some(open) = open else { continue };
+            let Some((open, beside)) = open else {
+                continue;
+            };
             let row = FORTY_FOURTH_ROWS[k];
             for (f, what) in &open {
                 println!("OPEN {k} {f}: {what}");
+            }
+            for (f, whose, what) in &beside {
+                println!("BESIDE {k} {f} {whose:?}: {what}");
+            }
+            let others: Vec<(i32, Rule)> = beside.iter().map(|b| (b.0, b.1)).collect();
+            println!("OTHERS {k} &{others:?}, // row {row}");
+            if others != FORTY_FOURTH_OTHERS[k] {
+                wrong.push(format!(
+                    "row {row}: another term's gate opens on {others:?}"
+                ));
             }
             let at: Vec<i32> = open.iter().map(|o| o.0).collect();
             println!("GATES {k} &{at:?}, // row {row}");

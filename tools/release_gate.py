@@ -572,6 +572,7 @@ TIER1_CORE_HELD_OUT = (
 # closes it, or tier 1 grows by eight Huge games a battery and nothing says so.
 TIER1_KEPT_HELD_OUT_MODULES = (
     'held_twenty_eighth',  # the first battery whose human fights
+    'held_forty_fifth',  # open: declared (item 5709), a patrol's ninth point, a Spy spared, a level typed to its floor, a Disband's two
 )
 
 # Those of the kept that stay kept once closed, by decision. `book.py --check`
