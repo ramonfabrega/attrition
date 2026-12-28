@@ -6,6 +6,8 @@ prose until the pass of 2026-12-05; here it is asked before every game, off
 the console's idle seconds (`tools/gamelog/away.sh`). Every case runs dry:
 no game is launched by this suite.
 """
+import hashlib
+import json
 import os
 from pathlib import Path
 import shutil
@@ -64,8 +66,15 @@ class ThePassTakes(unittest.TestCase):
     def test_defs_differ_is_handed_to_every_take_and_only_when_given(self):
         # The runner accepts it and changes nothing (the pass of 2026-12-25).
         self.assertNotIn('--defs-differ', takes(ROW, 20000)[1])
-        code, log = takes(ROW, 20000, ('--defs-differ',))
-        self.assertEqual((code, log.count(' --defs-differ')), (0, 2), log)
+        code, log = takes(ROW, 20000, ('--defs-differ', 'a probe of the box'))
+        self.assertEqual((code, log.count(' --defs-differ --timeout')), (0, 2), log)
+        for bare in (('--defs-differ',), ('--defs-differ', '--wait', '5'), ('--defs-differ', ' ')):
+            with tempfile.TemporaryDirectory() as tmp:
+                Path(tmp, 'takes.tsv').write_text(ROW)
+                done = subprocess.run(['zsh', str(TOOLS / 'pass_takes.sh'), tmp, *bare], capture_output=True, text=True,
+                                      env=dict(os.environ, RON_PASS_TAKES_DRY='1', RON_HID_IDLE='20000'))
+                self.assertEqual(done.returncode, 2, bare)
+                self.assertIn('why', done.stderr)
 
     def test_the_pass_dir_s_defines_ride_every_take_and_none_rides_without_the_file(self):
         # The pass of 2026-12-16: a fighting battery's takes carry
@@ -136,6 +145,54 @@ class ThePassTakes(unittest.TestCase):
         self.assertNotIn('--recording', log)
 
 
+class ARowsEarlierTakeIsAskedItsDefines(unittest.TestCase):
+    """run2993 (2026-12-27) was taken with no `tracer-defs` beside its
+    `takes.tsv`, where run2979 and run2987 of the same game file carried
+    `RON_IGNORE_BROKEN_REPLAY`, and the runner's `DEFS DIFFER` line was read
+    after the game. 23 of the 316 ranges takes on disk lack it so."""
+
+    def chain(self, had, defs=None, extra=(), rows='run9003\tb.rcx\t4000\t100\nrun9001\ta.rcx\t4208\t3444\n'):
+        with tempfile.TemporaryDirectory() as tmp:
+            golden = Path(tmp, 'golden')
+            (golden / 'recordings').mkdir(parents=True)
+            (golden / 'run8000').mkdir()
+            for name in 'ab':
+                (golden / 'recordings' / f'{name}.rcx').write_text(f'the game {name}')
+            (golden / 'run8000/receipt.json').write_text(json.dumps({
+                'success': True, 'launched_at': '2026-12-26T10:00:00-0500', 'staged': {'tracer_defs': had},
+                'recording': {'path': 'a.rcx', 'sha256': hashlib.sha256(b'the game a').hexdigest()}}))
+            where = Path(tmp, 'pass')
+            where.mkdir()
+            (where / 'takes.tsv').write_text(rows)
+            if defs:
+                (where / 'tracer-defs').write_text(defs)
+            done = subprocess.run(['zsh', str(TOOLS / 'pass_takes.sh'), str(where), *extra], capture_output=True, text=True,
+                                  env=dict(os.environ, RON_PASS_TAKES_DRY='1', RON_HID_IDLE='20000', RON_GOLDEN=str(golden)))
+            return done.returncode, (where / 'takes.log').read_text(), done.stderr
+
+    HAD = ['RON_CHECKSUMS', 'RON_RANGES', 'RNG_MASK=0xfff', 'RNG_FROM=17', 'RON_IGNORE_BROKEN_REPLAY']
+
+    def test_a_take_that_lacks_a_define_stops_before_the_first_launch(self):
+        code, log, err = self.chain(self.HAD)
+        self.assertEqual(code, 2, log)
+        for said in (log, err):
+            for word in ('run9001', 'a.rcx lacks RON_IGNORE_BROKEN_REPLAY, which run8000 carried', 'tracer-defs',
+                         '--defs-differ "<why>"'):
+                self.assertIn(word, said)
+        self.assertNotIn('--recording', log)  # not even the first row's, whose file has no take
+
+    def test_the_window_s_own_and_a_define_that_is_carried_stop_nothing(self):
+        self.assertEqual(self.chain(self.HAD[:-1])[0], 0)
+        code, log, _ = self.chain(self.HAD, defs='RON_IGNORE_BROKEN_REPLAY\n')
+        self.assertEqual((code, log.count('--recording')), (0, 2), log)
+
+    def test_a_reason_takes_it_and_stands_in_the_log(self):
+        code, log, _ = self.chain(self.HAD, extra=('--defs-differ', 'the report box itself is the question'))
+        self.assertEqual((code, log.count('--recording')), (0, 2), log)
+        self.assertIn('a.rcx lacks RON_IGNORE_BROKEN_REPLAY, which run8000 carried', log)
+        self.assertIn('the report box itself is the question', log)
+
+
 class EachTakeIsCompressedAsItIsFiled(unittest.TestCase):
     """The tranche of 2026-12-23 left twenty-three takes raw: 18 GiB came
     back at the pass's compress, the disk at 73 GB against a floor of 100.
@@ -147,6 +204,11 @@ class EachTakeIsCompressedAsItIsFiled(unittest.TestCase):
             for name in ('tools/gamelog', 'tools/trace', 'golden', 'pass'):
                 (root / name).mkdir(parents=True)
             shutil.copy(TOOLS / 'pass_takes.sh', root / 'tools/pass_takes.sh')
+            (root / 'tools/explore').mkdir()
+            (root / 'tools/explore/unattended_capture.py').write_text('def defs_differ_line(*_):\n    return None\n')
+            (root / 'golden/recordings').mkdir()
+            for name in ('item-row034.rcx', 'item-row097.rcx'):
+                (root / 'golden/recordings' / name).write_text('')
             said = f'print -r -- "${{0:t}} $*" >> {root}/calls\n'
             for name, body in (('away.sh', 'print 9999'), ('viadriver.sh', said + 'print "log: /x.log"'),
                                ('waitrun.sh', f'exit {wait}')):

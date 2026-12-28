@@ -389,6 +389,12 @@ COMMANDERS_LINES = (
     # commander's at booking, with the `Census:` line; a lane reports the
     # count it measured.
     'the_census_s_simulation_share_is_pinned',
+    # The live areas' sentence (the pass of 2026-12-27): the queue's and the
+    # tracks' are the booking's, `docs/CLIENT_INPUT.md` section 145.5's table
+    # is the lane's. `tools/guard.sh` holds the table's own half under
+    # `RON_LANE`, a step before this forgiveness is read: a table that does
+    # not parse stops the gate there.
+    'the_areas_sentence_is_the_table_s',
     # The journal's gate quote (Loop 3277, the forty-fourth pass): the
     # guard asks the lane's journal to quote `Lane verdict:` and `Gate
     # minutes:`, lines that exist only once this gate has run, so fourteen
@@ -1786,7 +1792,8 @@ LANE_GREEN = 'Lane verdict: green, nothing red'
 # gate stopped at the guard twice, the lane ran its filters by hand and
 # landed, and the booking gate went red 38.9 minutes later on two client
 # pins no gate had run. The forgiveness of `COMMANDERS_LINES` is the release
-# step's; a red here says what to do instead.
+# step's; `tools/guard.sh` leaves out two of them under `RON_LANE` and
+# forgives the areas' sentence itself; a red here says what to do instead.
 LANE_GUARD_RED = ('Lane guard: red before the release step, so this gate printed no verdict and ran none of '
                   "the lane's pins. A red that names `docs/QUEUE.md` is the base's and the driver's to mend: "
                   'send the driver one line naming the test, take `ccc update <ref>` when the base has moved, '

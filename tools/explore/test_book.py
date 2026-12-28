@@ -37,8 +37,11 @@ running move no column.
 
 ## How to maintain this file
 
-- A line.
+- A line: 32 of 32 live areas of the strip and the bar are drawn; 0 takes the mouse unseen and 0 act unseen.
 """
+AREAS = '32 of 32 live areas of the strip and the bar are drawn; 0 takes the mouse unseen and 0 act unseen'
+AREAS_TABLE = ('# x\n\n### 145.5 Coverage\n\n| # | area | ours | by |\n|---|---|---|---|\n'
+               + ''.join(f'| {n} | area {n} | drawn | x |\n' for n in range(1, 33)))
 
 NEW = """4728. **Row 133's units from 3690** (a rules item). Item 4723 built the refusal. It stops when two
 landings running move no column.
@@ -250,6 +253,8 @@ def write_tree(tree):
                       ('tools/explore/test_release_gate.py', (book.ROOT / book.GATE_TEST).read_text()),
                       (book.LEDGER_PY, (book.ROOT / book.LEDGER_PY).read_text()),
                       ('docs/DECISIONS.md', DECISIONS),
+                      ('docs/CLIENT_INPUT.md', AREAS_TABLE),
+                      ('docs/TRACKS.md', f'{AREAS}\n'),
                       ('docs/RUNS.md', RUNS),
                       (book.BLIND_RS, (book.ROOT / book.BLIND_RS).read_text()),
                       (book.HELD_OUT_RS, batteries(0)),
@@ -338,6 +343,52 @@ class Bounds(unittest.TestCase):
     def test_an_item_s_own_bytes_are_not_its_section_s(self):
         self.new.write_text('4728. **Long** ' + 'x' * 4000 + '\n')
         self.assertEqual(self.run_book('4723', '--with', str(self.new))[0], 0)
+
+    # (3b) the section whole: the bound that bound gate-5670
+
+    def test_a_section_over_its_whole_ceiling_is_refused_with_its_bytes(self):
+        self.new.write_text('4728. **Long** ' + 'x' * 16000 + '\n')
+        code, err = self.run_book('4723', '--with', str(self.new))
+        self.assertEqual(code, 2, err)
+        self.assertRegex(err, r'"The queue" would hold 1[67],\d{3} bytes whole')
+        self.assertIn('SECTION_CEILING = 16,000', err)
+        self.assertIn('a_section_over_the_ceiling_may_not_grow', err)
+        self.assertEqual(self.queue.read_text(), self.base)
+
+    def test_the_ceiling_is_the_guard_s_own(self):
+        guard = self.tree / book.GUARD
+        moved = guard.read_text().replace('const SECTION_CEILING: usize = 16_000;', 'const SECTION_CEILING: usize = 400;')
+        guard.write_text(moved)
+        code, err = self.run_book('4723', '--with', str(self.new))
+        self.assertEqual(code, 2, err)
+        self.assertIn('SECTION_CEILING = 400', err)
+        # A pinned section is held to its row, and a rule that changed shape refuses.
+        guard.write_text(moved.replace('const OVER: &[(&str, &str, usize)] = &[',
+                                       'const OVER: &[(&str, &str, usize)] = &[("QUEUE.md", "The queue", 9_000),'))
+        self.assertEqual(self.run_book('4723', '--with', str(self.new), '--dry-run')[0], 0)
+        guard.write_text(moved.replace('if size > bound {', 'if size >= bound {'))
+        code, err = self.run_book('4723', '--with', str(self.new))
+        self.assertEqual(code, 2, err)
+        self.assertIn('the guard changed', err)
+
+    def test_the_bytes_are_counted_as_the_rust_counts_its_own_cases(self):
+        # `struck_text_is_not_counted_against_a_section`'s five texts, read from the guard.
+        body, _ = book.rust_fn(book.Tree(), book.GUARD, 'struck_text_is_not_counted_against_a_section')
+        texts = {k: book.unescape(v) for k, v in re.findall(r'let (\w+) = "((?:\\.|[^"\\])*)";', body)}
+        self.assertEqual(sorted(texts), ['live', 'multi', 'struck', 'unpaired'])
+        size = {k: [n for _, n in book.sections_whole(v)] for k, v in texts.items()}
+        self.assertEqual(size['live'], [0, len('## A\n\nthe claim stands here\n\n'), len('## B\n\nanother\n')])
+        self.assertEqual(size['struck'][1], size['live'][1] + 4 + len(' **struck**') - len('the claim stands here'))
+        self.assertEqual(size['struck'][2], size['live'][2])
+        self.assertEqual(size['multi'][1:], [len('## A\n\n~~\n\n') + 2, len('## B\n\n~~~~\n')])
+        self.assertEqual(size['unpaired'][1:], [len('## A\n\n~~never closed\nmore live text\n\n'),
+                                                len('## B\n\n~~~~ live\n')])
+
+    @unittest.skipUnless(git_has('f484b06dc'), 'the tranche of 2026-12-27 is not in this clone')
+    def test_book_5670_s_queue_is_refused_at_16_007(self):
+        out = book.section_refusals(show('f484b06dc'), book.Tree(rev='f484b06dc'))
+        self.assertEqual(len(out), 1, out)
+        self.assertIn('"The queue" would hold 16,007 bytes whole', out[0])
 
     # (2) a score line the tree's pins have moved
 
@@ -1339,6 +1390,113 @@ class AClosedBatteryLeavesTheKeptList(unittest.TestCase):
         self.assertEqual(len(said), 1, said)
         self.assertIn('THIRTY_NINTH', said[0])
         self.assertEqual(book.kept_closed(book.Tree(rev='101ac20f4')), [])
+
+
+STUB = ('## {n}. Reserved for the next item on the {track} track\n\nA stub the pass lands so two rows\' sections never '
+        'touch adjacent lines.\n\n')
+
+
+class AnItemsOwnSection(unittest.TestCase):
+    """The pass of 2026-12-24 minted item 5616 on `RECGAME §238`, which item
+    5593 had landed on, and it stood so through two passes (`333539bdb`
+    renamed it)."""
+
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.dir.cleanup)
+        d = Path(self.dir.name)
+        self.tree = d / 'tree'
+        write_tree(self.tree)
+        no_archive(self, d)
+        (self.tree / 'docs/RECGAME.md').write_text(
+            '# x\n\n## 7. The terms of a battery\n\nx\n\n' + STUB.format(n=8, track='parity')
+            + '## 9. A bell rings (item 4001)\n\nx\n\n## 10. Two bells (items 4002 and 4728, the build)\n\nx\n\n'
+            + STUB.format(n=11, track='parity') + STUB.format(n=12, track='parity').replace('A stub', 'Item 4003: a stub')
+            + STUB.format(n=13, track='parity'))
+        (self.tree / 'docs/CLIENT_INPUT.md').write_text((self.tree / 'docs/CLIENT_INPUT.md').read_text()
+                                                        + '\n## 200. A cursor (item 4004)\n\nx\n')
+        self.queue, self.new = d / 'QUEUE.md', d / 'new.md'
+        self.base = QUEUE.replace('(a rules item). The leaf', '(a rules item, scoped; RECGAME §11; a parity seat). The leaf')
+        self.assertNotEqual(self.base, QUEUE)
+        self.queue.write_text(self.base)
+
+    def mint(self, inside, argv=()):
+        self.new.write_text(f'4728. **A leaf** ({inside}). It builds RECGAME §9.\n')
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err), contextlib.redirect_stdout(io.StringIO()):
+            code = book.main(['--queue', str(self.queue), '--tree', str(self.tree), '4723', '--with', str(self.new), *argv])
+        return code, err.getvalue()
+
+    def test_a_section_another_item_holds_is_refused_and_the_free_stub_named(self):
+        for n, why in ((9, 'item 4001'), (11, 'item 4671'), (12, 'item 4003'), (99, 'no section')):
+            code, err = self.mint(f'a rules item, scoped; RECGAME §{n};\na parity seat')
+            self.assertEqual(code, 2, (n, err))
+            for word in ('item 4728', f'RECGAME §{n}', why, 'the next free stub is §8', '§13'):
+                self.assertIn(word, err)
+            self.assertEqual(self.queue.read_text(), self.base)
+        # The handoff's own clause: a stub left behind in the assigned range is not the next.
+        self.base = self.base.replace('Other: 3690 stands here too', 'Other: 3690 stands here too. Pools: AI §4–§9; '
+                                      'RECGAME §7–§13, §7 to §12 assigned; GOLDEN §1–§2.')
+        self.queue.write_text(self.base)
+        self.assertIn('the next free stub is §13 (free: §13)', self.mint('a rules item; RECGAME §9')[1])
+
+    def test_a_free_stub_its_own_section_and_a_section_amended_by_word_book(self):
+        for inside in ('RECGAME §8', 'RECGAME §10', 'RECGAME §7', 'RECGAME §9, amended in place', 'RECGAME §9.4',
+                       'CLIENT_INPUT §200', 'ARMY §6', 'a rules item'):
+            code, err = self.mint(f'a rules item, scoped; {inside}; a parity seat', ('--dry-run',))
+            self.assertEqual(code, 0, (inside, err))
+
+    def test_check_holds_the_queue_as_it_stands(self):
+        self.queue.write_text(self.base.replace('RECGAME §11', 'RECGAME §9'))
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err), contextlib.redirect_stdout(io.StringIO()):
+            code = book.main(['--queue', str(self.queue), '--tree', str(self.tree), '--check'])
+        self.assertEqual(code, 2, err.getvalue())
+        self.assertIn('item 4671', err.getvalue())
+        # A booking that does not touch the paragraph is not stopped by it.
+        self.assertEqual(self.mint('a rules item')[0], 0)
+
+    @unittest.skipUnless(git_has('ad6844fa0'), 'the pass of 2026-12-24 is not in this clone')
+    def test_item_5616_as_it_was_minted_is_refused_and_its_mend_is_not(self):
+        for rev, said in (('ad6844fa0', 1), ('90d66b930', 0)):
+            out = book.own_section_refusals(show(rev), book.Tree(rev=rev))
+            self.assertEqual(len(out), said, (rev, out))
+        self.assertIn('RECGAME §238', book.own_section_refusals(show('ad6844fa0'), book.Tree(rev='ad6844fa0'))[0])
+
+
+class TheLiveAreasSentence(unittest.TestCase):
+    """Item 5676 (2026-12-27) drew an area: the table is the lane's, and
+    the queue's and the tracks' sentence the booking's."""
+
+    setUp, tearDown, run_book = Bounds.setUp, Bounds.tearDown, Bounds.run_book
+
+    def test_a_table_the_two_sentences_do_not_say_is_refused_with_the_sentence(self):
+        self.assertEqual(self.run_book('--check')[0], 0)
+        doc = self.tree / 'docs/CLIENT_INPUT.md'
+        doc.write_text(doc.read_text().replace('| 5 | area 5 | drawn |', '| 5 | area 5 | **not drawn**, acts |'))
+        code, err = self.run_book('--check')
+        self.assertEqual(code, 2, err)
+        owed = '31 of 32 live areas of the strip and the bar are drawn; 0 takes the mouse unseen and 1 act unseen'
+        self.assertIn(f'`{owed}`', err)
+        self.assertIn('docs/TRACKS.md', err)
+        self.assertIn('docs/QUEUE.md', err)
+        (self.tree / 'docs/TRACKS.md').write_text(f'x **{owed}** y\n')
+        code, err = self.run_book('--check')
+        self.assertEqual(code, 2)
+        self.assertNotIn('docs/TRACKS.md says', err)
+        code, err = self.run_book('4723', '--line', AREAS, owed.replace('strip and', 'strip\nand'))
+        self.assertEqual(code, 0, err)
+
+    def test_a_table_it_cannot_read_refuses(self):
+        doc = self.tree / 'docs/CLIENT_INPUT.md'
+        doc.write_text(doc.read_text().replace('| 5 | area 5 | drawn |', '| 5 | area 5 | half drawn |'))
+        code, err = self.run_book('--check')
+        self.assertEqual(code, 2)
+        self.assertIn('unknown state', err)
+
+    def test_the_reading_is_the_rust_s_on_the_tree(self):
+        self.assertEqual(book.area_refusals(show('HEAD'), book.Tree(rev='HEAD')), [])
+        self.assertEqual(sum(book.area_states(book.Tree(rev='HEAD'))), 32)
 
 
 class TheRowsAnItemSaysItStrikes(unittest.TestCase):

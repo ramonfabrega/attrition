@@ -1319,6 +1319,68 @@ garbage
         guard=(root/'tools/guard.sh').read_text()
         self.assertIn('RON_LANE', guard)
 
+    def guard_over(self, lane, said, code):
+        """`guard.sh --built` over a cargo whose areas test says `said` and exits `code`:
+        `(exit, output, the cargo calls)`. A run of `docs_guard` that does not skip that test is red with it."""
+        name = 'the_areas_sentence_is_the_table_s'
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root/'tools').mkdir()
+            (root/'bin').mkdir()
+            (root/'tools/guard.sh').write_text((gate.ROOT/'tools/guard.sh').read_text())
+            (root/'tools/nations_census.py').write_text('')
+            (root/'said').write_text(said)
+            cargo = root/'bin/cargo'
+            cargo.write_text(f"""#!/bin/sh
+echo "$*" >> calls
+case "$*" in
+  *"--skip {name}"*) ;;
+  *"--lib docs_guard"*) cat said; exit {code} ;;
+esac
+echo "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+""")
+            cargo.chmod(0o700)
+            env = dict(os.environ, PATH=str(root/'bin')+os.pathsep+os.environ['PATH'], RON_LANE=lane,
+                       RON_GUARD_ADMITTED='1', RON_GUARD_PRIOR_STEPS_DONE='1')
+            done = subprocess.run(['zsh', str(root/'tools/guard.sh'), '--built'], env=env, capture_output=True,
+                                  text=True, timeout=20)
+            return done.returncode, done.stdout + done.stderr, (root/'calls').read_text().splitlines()
+
+    def test_a_lane_that_moves_the_areas_table_is_forgiven_the_two_sentences_at_the_guard(self):
+        # Lane 5676 (2026-12-27): its landing drew an area, the queue's and
+        # the tracks' sentence was the driver's to write, and its gate
+        # stopped at the guard step with no `Lane verdict:`.
+        name = 'the_areas_sentence_is_the_table_s'
+        rust = (gate.ROOT/'crates/sim/src/docs_guard.rs').read_text()
+        body = rust.split(f'fn {name}()')[1].split('\n}\n')[0]
+        self.assertIn('section 145.5 counts {want:?}', body)
+        self.assertIn('`{drawn} of {live} live areas', body)
+        owed = '31 of 32 live areas of the strip and the bar are drawn; 0 takes the mouse unseen and 1 act unseen'
+        parsed = ('panicked at crates/sim/src/docs_guard.rs:903:5:\ndocs/CLIENT_INPUT.md section 145.5 counts '
+                  '[31, 32, 0, 1] (drawn, live, takes the mouse unseen, acts unseen), and each of the two says once: '
+                  f'`{owed}`: ["docs/QUEUE.md says [[30, 32, 1, 1]]"]\n')
+        code, said, calls = self.guard_over('1', parsed, 101)
+        self.assertEqual(code, 0, said)
+        self.assertIn('Lane guard: forgiven', said)
+        self.assertIn(owed, said)
+        self.assertTrue(any('no_float' in c for c in calls), 'and the guard goes on')
+        # A table that does not parse is the lane's own; so is a count under the guard's floor, or a build error.
+        for own in ('called `Result::unwrap()` on an `Err` value: "expected area 3 in four cells: | 4 |"',
+                    "section 145.5's table reads 31 areas", 'error[E0425]: cannot find value'):
+            code, said, calls = self.guard_over('1', own, 101)
+            self.assertNotEqual(code, 0, own)
+            self.assertIn(own, said)
+            self.assertNotIn('forgiven', said)
+        # The driver's gate holds it as it did.
+        code, said, _ = self.guard_over('', parsed, 101)
+        self.assertNotEqual(code, 0)
+        self.assertNotIn('forgiven', said)
+        # A lane whose sentences agree says nothing, and the release step forgives what the guard did.
+        code, said, _ = self.guard_over('1', '', 0)
+        self.assertEqual(code, 0, said)
+        self.assertNotIn('Lane guard', said)
+        self.assertTrue(gate.lane_verdict([f'sim::docs_guard::{name}'])[0])
+
     def test_the_census_s_pin_is_one_of_the_commander_s_lines(self):
         # Loop 2367 (the thirty-fourth pass): two sweep lanes re-pinned
         # `census::SIMULATION_BACKED` in the same landing and seven of the

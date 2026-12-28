@@ -15,6 +15,12 @@
 # last line, which stays `gate exit <code>`; a failed step never changes it.
 # A scoped gate's `Freeze:` line follows them the same way.
 #
+# **Its last act is to print the log's last line, `gate exit <code>`, on
+# stdout** (the pass of 2026-12-27, evening), so no caller needs a second
+# command: the driver's `gate_run.sh …; tail -1 <log>` in the background
+# exited 0 on a red gate, the compound's exit being `tail`'s, and GREEN was
+# written from it. `tools/killguard.py` refuses such a line.
+#
 # **Wait on it with `tools/gate_wait.sh <log>`**, which ends when this does
 # and takes the gate's exit: `<log>.pid` holds the pid to watch, from before
 # the queue for the lock to the exit, and a killed gate leaves it behind.
@@ -23,7 +29,7 @@ if [ $# -lt 2 ]; then echo "usage: gate_run.sh <sha> <log> [gate flags…]" >&2;
 # **A lane's gate is not run here** (2026-12-22): this holds the gate tree's
 # lock for the whole run, and a booking gate waited behind one.
 if (( ${argv[(I)--lane]} > 2 )); then
-  echo "gate exit 90 (a lane gates in its own tree: python3 tools/release_gate.py <install> --test-threads 4 --lane --tests <filters>)" | tee "$2" >&2
+  echo "gate exit 90 (a lane gates in its own tree: python3 tools/release_gate.py <install> --test-threads 4 --lane --tests <filters>)" | tee "$2"
   exit 90
 fi
 # **One gate at a time on the gate tree** (the tranche of 2026-12-11): a
@@ -38,7 +44,12 @@ if [ -z "${GATE_RUN_PRINT_FLAGS:-}" ]; then
   # `exec` keeps this pid for `lockf`; the script it runs writes its own.
   # Moved into place, so a waiter never reads it half written.
   echo $$ 2>/dev/null > "$2.pid.$$" && mv -f "$2.pid.$$" "$2.pid"
-  if [ -n "${GATE_RUN_LOCKED:-}" ]; then pidfile="${2:a}.pid"; trap 'rm -f "$pidfile"' EXIT; fi
+  if [ -n "${GATE_RUN_LOCKED:-}" ]; then 
+    pidfile="${2:a}.pid"; gatelog="${2:a}"
+    # The log's own line where it ends on this exit (it says why); never a line an older gate of that name left.
+    trap 'code=$?; rm -f "$pidfile"; said="$(tail -n 1 "$gatelog" 2>/dev/null)"
+          [[ "$said" == "gate exit $code"(| *) ]] || said="gate exit $code"; print -r -- "$said"' EXIT
+  fi
 fi
 if [ -z "${GATE_RUN_LOCKED:-}" ] && [ -z "${GATE_RUN_PRINT_FLAGS:-}" ]; then
   lock="$(cd "$(dirname "$0")" && cd "$(git rev-parse --git-common-dir)" && pwd)/gate-run.lock" || exit 98

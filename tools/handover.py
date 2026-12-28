@@ -64,7 +64,7 @@ The driver's two lines (`docs/DECISIONS.md` entry 135). The tranche of
 of twenty, and its driver went from 81 k to 536 k without naming its 400 k
 line: both were prose. A landing is an item's journal added after the commit
 that added the newest pass record (`PASS_RECORDS`); `tools/brief.py`
-refuses a brief at BACKSTOP, and a scoped gate is refused once the count
+refuses a brief at BACKSTOP, the lanes out counted with the landings, and a scoped gate is refused once the count
 passes what the seats could still hold. The depth is `tools/ctx.py`'s.
 """
 import argparse
@@ -194,11 +194,27 @@ def landings_since_pass(cwd=None, tip='HEAD'):
     return len(items), sha
 
 
-def brief_line(count, waiver=None):
-    """`(ok, line)` for a lane's brief: none is composed at the backstop."""
-    if count is None or count < BACKSTOP or waiver:
+def lanes_live(rows, item=None, tip='HEAD', cwd=None):
+    """The `lane-<N>` rows whose item has no journal in `tip`: a lane out, or
+    landed and not merged yet. ccc's rows and not the `att-<N>` worktrees: a
+    lane spawned a minute ago has no commit, so its branch reads as merged,
+    and one merged keeps its tree until the reap; and the journal is what
+    `landings_since_pass` counts, so a lane is a landing or live, never both.
+    `item`, the one a brief is for, is its own seat."""
+    out = subprocess.run(['git', 'ls-tree', '--name-only', tip, f'{JOURNALS}/'], cwd=cwd, capture_output=True, text=True)
+    landed = {m.group(1) for name in out.stdout.splitlines() if (m := ITEM_JOURNAL.search(name))} | {str(item)}
+    names = [(row.get('session') or {}).get('name') or '' for row in rows if not row.get('archived')]
+    return sorted({n for n in names if (m := re.match(r'lane-(\d+)', n)) and m.group(1) not in landed})
+
+
+def brief_line(count, waiver=None, live=()):
+    """`(ok, line)` for a lane's brief: none is composed at the backstop, the
+    landings and the `live` lanes counted together (`docs/LOOP.md`, "The
+    chain": item 5686 was seated at 17 landings with three lanes out)."""
+    if count is None or count + len(live) < BACKSTOP or waiver:
         return True, ''
-    return False, (f'{count} landings since the last pass, and the backstop is {BACKSTOP}: no lane is '
+    out = f' and {len(live)} lane{"" if len(live) == 1 else "s"} out ({", ".join(live)})' if live else ''
+    return False, (f'{count} landings since the last pass{out}, and the backstop is {BACKSTOP}: no lane is '
                    'refilled. Book what is out, gate whole, and hand over with the push: python3 tools/handover.py '
                    "push <the gate's log> --then steer --opener-file <file> (docs/LOOP.md, 'Supply calls the pass')")
 

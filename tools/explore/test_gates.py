@@ -492,7 +492,7 @@ class TheLastGreenGate(unittest.TestCase):
                                  cwd=d, capture_output=True, text=True, env=env)
             self.assertEqual(out.returncode, 90, out.stderr)
             self.assertFalse((Path(d) / '.git' / 'gate-run.lock').exists())
-            for said in (out.stderr, log.read_text()):
+            for said in (out.stdout, log.read_text()):
                 self.assertIn('gate exit 90', said)
                 self.assertIn('python3 tools/release_gate.py <install> --test-threads 4 --lane --tests <filters>', said)
 
@@ -533,6 +533,24 @@ class TheLastGreenGate(unittest.TestCase):
                 other.wait()
             self.assertEqual(self.wait(log)[0], 3)
 
+    def test_a_gate_that_never_ran_says_its_last_line_too(self):
+        import subprocess
+        with tempfile.TemporaryDirectory() as d:
+            self.git(d, 'init', '-q')
+            self.git(d, 'commit', '-q', '--allow-empty', '-m', 'c')
+            (Path(d) / 'tools').mkdir()
+            script = Path(d) / 'tools' / 'gate_run.sh'
+            script.write_text((ROOT / 'tools' / 'gate_run.sh').read_text())
+            env = {k: v for k, v in os.environ.items() if not k.startswith('GATE_RUN')}
+            for sha, flags, code in (('nosuch', (), 96), ('HEAD', ('--scope', 'last'), 91), ('HEAD', ('--lane',), 90)):
+                log = Path(d) / f'gate-{code}.log'
+                out = subprocess.run(['zsh', str(script), sha, log.name, *flags], cwd=d, capture_output=True, text=True,
+                                     env=env)
+                self.assertEqual(out.returncode, code, out.stderr)
+                self.assertRegex(out.stdout, rf'\Agate exit {code} \(.*\)\n\Z')
+                self.assertEqual(out.stdout, log.read_text().splitlines()[-1] + '\n')
+                self.assertFalse(Path(f'{log}.pid').exists())
+
     def test_the_wait_holds_to_the_end_of_a_queued_gate_past_its_last_step(self):
         # The log's `gate exit` comes minutes after `release_gate.py`'s last
         # step, and a queued gate has not opened its log at all.
@@ -562,7 +580,7 @@ class TheLastGreenGate(unittest.TestCase):
                     time.sleep(0.3)
                     begun = time.monotonic()
                     gate = subprocess.Popen(['zsh', str(tools / 'gate_run.sh'), 'HEAD', log.name], cwd=d,
-                                            env=dict(env, FAKE_EXIT=str(code)))
+                                            env=dict(env, FAKE_EXIT=str(code)), stdout=subprocess.PIPE, text=True)
                     while not record.exists() and time.monotonic() - begun < 1:
                         time.sleep(0.02)
                     self.assertTrue(record.exists(), 'a queued gate has recorded its pid')
@@ -570,7 +588,9 @@ class TheLastGreenGate(unittest.TestCase):
                     waited, said = self.wait(log, tools)
                     self.assertEqual(waited, code, said + (log.read_text() if log.exists() else ''))
                     self.assertEqual(log.read_text().splitlines()[-1], f'gate exit {code}')
-                    self.assertEqual(gate.wait(), code)
+                    # And the gate says it itself: no caller needs a `tail` whose exit hides this one's.
+                    self.assertEqual(gate.communicate()[0], f'gate exit {code}\n')
+                    self.assertEqual(gate.returncode, code)
                     self.assertFalse(record.exists(), 'the record goes with the gate')
                     holder.wait()
 

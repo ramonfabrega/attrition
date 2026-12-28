@@ -10,11 +10,16 @@ A two-row declaration in a temporary file, rows 9 and 29 as run2582 and run2583,
 (f) a log with no `HELD OUT row` line is refused, exit 2;
 (g) a row whose take is an earlier declared game's, unnamed in `diff::twins::TWINS`, is refused, exit 1, and
     nothing is written; the twin check is handed the log's rows (item 5473);
+(i) a declaration whose `None` rows stand under no run comment (item 5671's `None, // row 2056`) is refused, exit 1,
+    the form it wants printed for each, and nothing is written, whether or not the log scores another row;
+(j) a pinning prints the acts it still owes, each with its file and what holds it, the tests it names standing in
+    the tree, and one battery's own: its rows the original closed, its takes the digest lacks;
 (h) `twins.unnamed` itself: a new row equal to an earlier run's take is a twin unless named, equal to a later
     run's take it is the root, and a named twin passes.
 """
 import contextlib
 import io
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -35,6 +40,13 @@ FOLDED = '''pub(crate) const SCORES: [Option<super::held_out::FirstScore>; 2] = 
     // run2582: row 9
     None, // run2583: row 29
     None,
+];
+'''
+# As item 5671's module wrote the forty-third's eight (642721845).
+UNKEYED = '''pub(crate) const FORTY_THIRD_LABEL: &str = "Parity held out, forty-third";
+pub(crate) const SCORES: [Option<super::held_out::FirstScore>; 2] = [
+    None, // row 9
+    None, // row 29
 ];
 '''
 TWELVE = '[24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001]'
@@ -98,6 +110,57 @@ class PinFound(unittest.TestCase):
         self.assertEqual(codes[0], 1)  # (e)
         self.assertEqual(first, DECLARED)
         self.assertIn('row 9 run2583: not an untaken entry', err)
+
+    def test_rows_it_cannot_key_are_refused_by_the_form_it_wants(self):
+        codes, first, _, _, err = self.run_tool(UNKEYED, WHOLE + CLOSED)
+        self.assertEqual(codes[0], 1)  # (i)
+        self.assertEqual(first, UNKEYED)
+        self.assertIn('2 untaken rows', err)
+        self.assertIn('    // run2582: row 9\n    None,\n    // run2583: row 29\n    None,\n', err)
+        # One row keyed and scored, the other not keyed: nothing is pinned in silence.
+        half = UNKEYED.replace('    None, // row 9\n', '    // run2582: row 9\n    None,\n')
+        codes, first, _, _, err = self.run_tool(half, WHOLE)
+        self.assertEqual(codes[0], 1)
+        self.assertEqual(first, half)
+        self.assertIn('// runNNNN: row 29', err)
+
+    def test_a_row_the_log_does_not_score_may_stay_untaken(self):
+        codes, first, _, _, err = self.run_tool(DECLARED, WHOLE)
+        self.assertEqual(codes[0], 0, err)
+        self.assertIn('    // run2583: row 29\n    None,\n', first)
+
+    def test_a_pinning_prints_the_acts_it_owes(self):
+        label = 'pub(crate) const FORTY_THIRD_LABEL: &str = "Parity held out, forty-third";\n'
+        codes, _, _, out, err = self.run_tool(label + DECLARED, WHOLE + CLOSED)
+        self.assertEqual(codes[0], 0, err)  # (j)
+        owed = out.partition('still owed')[2]
+        for word in ('AS_FOUND_BY_START_AGE', 'held_out.rs', 'as_found_reads_by_start_age', 'order-handlers.tsv',
+                     'RON_SCORED_TAKES', 'tools/trace/handlers.py', 'ENTERED', 'handlers.rs', 'GAME_END', 'ENDS',
+                     'game_end.rs', 'docs/RECGAME.md', '`Parity held out, forty-third:`', '`Parity:`', '`Game end:`',
+                     'UNTAKEN', 'tools/repin_held.py', 'docs/RUNS.md'):
+            self.assertIn(word, owed)
+        self.assertIn('run2583', next(line for line in owed.splitlines() if 'GAME_END' in line))
+        self.assertNotIn('run2582', next(line for line in owed.splitlines() if 'GAME_END' in line))
+
+    def test_the_acts_name_tests_and_constants_that_stand(self):
+        for act in pin_found.ACTS:
+            for rel, words in act.stands:
+                text = (pin_found.ROOT / rel).read_text()
+                for word in words:
+                    self.assertIn(word, text, f'{act.what}: {rel} has no `{word}`')
+        self.assertGreaterEqual(len(pin_found.ACTS), 8)
+
+    def test_the_acts_cover_what_two_pinnings_touched(self):
+        # The forty-second's (0f236ecd9) and the forty-third's (3c9e66c75, 4d99beb3b).
+        named = {rel for act in pin_found.ACTS for rel, _ in act.stands}
+        for rev, at_least in (('0f236ecd9', 7), ('3c9e66c75', 3), ('4d99beb3b', 1)):
+            got = subprocess.run(['git', 'show', '--name-only', '--format=', rev], cwd=pin_found.ROOT,
+                                 capture_output=True, text=True)
+            if got.returncode:
+                self.skipTest('the history is not in this clone')
+            touched = [f for f in got.stdout.split() if not f.startswith('crates/rondata/src/diff/held_forty_')]
+            self.assertGreaterEqual(len(touched), at_least - 1)
+            self.assertEqual([f for f in touched if f not in named], [])
 
     def test_an_unnamed_twin_is_refused(self):
         self.twin_of[(29, 2583)] = (9, 2501)

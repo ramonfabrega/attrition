@@ -70,7 +70,18 @@ if [ "$RON_GUARD_PRIOR_STEPS_DONE" != "1" ]; then
 fi
 if [ -n "$RON_LANE" ]; then
   # The journal's gate quote cannot exist before the lane's gate has run (3277).
-  cargo test -q "${PROFILE[@]}" -p sim --lib docs_guard -- --skip an_item_number_is_minted_once_and_in_its_file_s_form --skip a_journal_quotes_its_lane_verdict_and_gate_minutes
+  cargo test -q "${PROFILE[@]}" -p sim --lib docs_guard -- --skip an_item_number_is_minted_once_and_in_its_file_s_form --skip a_journal_quotes_its_lane_verdict_and_gate_minutes --skip the_areas_sentence_is_the_table_s
+  # The live areas' sentence (the pass of 2026-12-27): a lane moves
+  # `docs/CLIENT_INPUT.md` section 145.5's table, and the queue's and the
+  # tracks' sentence are the booking's. Lane 5676's gate stopped here with no
+  # `Lane verdict:`. Forgiven only where the test read the table and says its
+  # counts: a table that does not parse is the lane's own red.
+  if ! areas=$(cargo test -q "${PROFILE[@]}" -p sim --lib docs_guard::the_areas_sentence_is_the_table_s 2>&1); then
+    print -r -- "$areas"
+    [[ "$areas" == *"section 145.5 counts ["* ]] || exit 1
+    owed=$(print -r -- "$areas" | grep -oE '`[0-9]+ of [0-9]+ live areas[^`]*`' | head -1)
+    print -r -- "Lane guard: forgiven, the areas' sentence of docs/QUEUE.md and docs/TRACKS.md, the driver's to write at the booking: ${owed:-the counts above}. Say it in your done line"
+  fi
 else
   cargo test -q "${PROFILE[@]}" -p sim --lib docs_guard
 fi

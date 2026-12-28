@@ -760,6 +760,43 @@ def unrun_lines(item, text, why=''):
             + why.strip(), '']
 
 
+TITLE = re.compile(r'\d+\. \*\*(.*?)\*\*')
+TITLE_ROWS = re.compile(r'\brows? (\d{2,4}(?:(?:, | and |, and )\d{2,4})*)', re.I)
+
+
+def titled_rows(item_text):
+    """The rows an item's title names (`rows 2062 and 2063`)."""
+    title = TITLE.match(' '.join(item_text.split()))
+    return {int(n) for run in TITLE_ROWS.findall(title.group(1) if title else '') for n in re.findall(r'\d+', run)}
+
+
+def close_lines(item, items, batteries, owed):
+    """What a row item's battery owes at its close (the pass of 2026-12-27):
+    lane 5673 landed the forty-second's last row, and its second gate was red
+    on `release_gate.py`'s two lists. `batteries` is `book.battery_rows`,
+    `owed(rows)` the paragraph `book.py --check` prints once `rows` are whole.
+    **A battery with rows open in other lanes is said too**, as what the last
+    to land owes: 5673 was seated with two others' rows open and was last."""
+    mine, out = titled_rows(items[item]), []
+    for module, rows in batteries.items():
+        still = {n for n, whole in rows.items() if not whole}
+        said = owed(still) if mine & still else []
+        if not said:
+            continue
+        left = sorted(still - mine)
+        if left:
+            whose = {n: next((i for i, text in items.items() if i != item and n in titled_rows(text)), None) for n in left}
+            named = ', '.join(f'{n} ({"item " + str(whose[n]) if whose[n] else "no item"})' for n in left)
+            head = (f'**The last lane of `{module}` to land closes it, and it may be yours**: beside your rows {named} '
+                    f'{"is" if len(left) == 1 else "are"} open. Where every row reads whole on your tree after a '
+                    '`ccc update`, this is yours to write before the gate that follows')
+        else:
+            head = (f'**Your rows are the last open of `{module}`**: once they are whole the battery closes, and this is '
+                    'yours to write before your first gate')
+        out += ['', "## The battery's close", '', f'{head} (the offline step is red until it is): ' + ' '.join(said) + '.']
+    return out
+
+
 def driver_address(ref=''):
     """What a lane puts in `SendMessage`'s `to`, as the brief says it (the
     pass of 2026-12-23: `commander` was refused as ambiguous, an offline
@@ -781,7 +818,7 @@ def driver_address(ref=''):
 
 def compose(item, kind, *, queue, frame, base, model, runs, sections: list, read, note, tests=(),
             park=None, seams=None, briefs=None, filed=(), ledger=None, loop=None, price=None,
-            no_seams=False, driver_ref='', unrun=''):
+            no_seams=False, driver_ref='', unrun='', close=None):
     if kind not in KINDS:
         raise ValueError(f'no such kind of brief: {kind}; one of {sorted(KINDS)}')
     reserved_once(item, runs, note, briefs, filed)
@@ -860,6 +897,8 @@ def compose(item, kind, *, queue, frame, base, model, runs, sections: list, read
             f'`## Parked`, as `- **{item}a. <title>**`, then `{item}b`; when it is about a mechanic, add one '
             'line under that document\'s "What is not established". There is no parked file to append to '
             '(DECISIONS 125); the old rows are `docs/audit/parked-archive.md`.']
+    if close is not None:
+        out += close(items)
     if no_seams and kind in ('residue', 'chapter') and on_a_leaf(items[item]):
         raise ValueError(f'item {item} stands on a leaf, and its brief carries the seams print: --no-seams is for '
                          'an item with none (item 5559: its leaf stood on a seam the code named)')
@@ -962,11 +1001,17 @@ def arguments(argv):
 def main():
     args = arguments(sys.argv[1:])
     # The backstop (DECISIONS 135): no lane is refilled at twenty landings
-    # since the last pass. A refusal is exit 2 with nothing on stdout, which
+    # since the last pass, the lanes out counted with them. A refusal is exit 2 with nothing on stdout, which
     # the chain's `[ -s brief.md ]` already stops on.
     sys.path.insert(0, str(ROOT / 'tools'))
     import handover
-    ok, line = handover.brief_line(handover.landings_since_pass(cwd=ROOT)[0], os.environ.get(handover.WAIVER))
+    waiver, live = os.environ.get(handover.WAIVER), ()
+    if not waiver:
+        try:
+            live = handover.lanes_live(handover.roster(), item=args.item, cwd=ROOT)
+        except (SystemExit, OSError, ValueError) as e:
+            print(f"brief.py: the lanes out are not read, and the backstop counts the landings alone: {e}", file=sys.stderr)
+    ok, line = handover.brief_line(handover.landings_since_pass(cwd=ROOT)[0], waiver, live)
     if not ok:
         print(f'brief.py: {line}', file=sys.stderr)
         sys.exit(2)
@@ -985,6 +1030,15 @@ def main():
     briefs = {f.name: f.read_text() for f in sorted(args.briefs.glob('brief*.md'))} if args.briefs and args.briefs.is_dir() else {}
     briefs = standing(briefs, landed_items(f.name for f in (ROOT / 'docs/journal').glob('*-item-*.md')))
     import ledger as readings
+    import book
+
+    def close(items):
+        try:
+            tree = book.Tree()
+            return close_lines(args.item, items, book.battery_rows(tree), lambda rows: book.kept_closed(tree, rows))
+        except book.Refused as e:
+            print(f"brief.py: what a battery's close owes is not read: {e}", file=sys.stderr)
+            return []
     base = subprocess.run(['git', 'rev-parse', '--short=8', 'HEAD'], cwd=ROOT,
                           capture_output=True, text=True, check=True).stdout.strip()
     note = args.note_file.read_text() if args.note_file else ''
@@ -998,7 +1052,7 @@ def main():
                        seams=None if args.no_seams else run_seams, no_seams=args.no_seams,
                        driver_ref=args.driver_ref, unrun=args.unrun, briefs=briefs,
                        filed=filed_runs((ROOT / 'docs/RUNS.md').read_text()),
-                       ledger=readings.desk, loop=lambda: loop_notes(tranche_journals()),
+                       close=close, ledger=readings.desk, loop=lambda: loop_notes(tranche_journals()),
                        price=lambda text: reading_lines(*reading(args.kind, args.read, text, note),
                                                         over=args.reading_over.strip()))
     except ValueError as e:
