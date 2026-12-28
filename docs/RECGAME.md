@@ -21473,11 +21473,11 @@ declaration's, which was walked on ours parted.
 
 **What backs it.** Diff-backed: both rows' twelve sums to their ends, and every line of run3005 on 5,151 to 5,402
 (`row_2061_s_general_abroad_keeps_its_march_on_run3005_s_ranges`). Run: the table. Held by `an_entrench_abroad_is_refused_whole`, the table's six cells with
-the mixed pair, the soldiers at home, an ally's cell and the Antipater.
+the mixed pair, the soldiers at home, an ally's cell, one of a leader at peace and the Antipater.
 
 **Not established**
 
-- An ally's cell and the Antipater, by a run or a record: the listing, one reading ratified at the address.
+- An ally's cell, one of a leader at peace and the Antipater, by a run or a record: the listing, one reading ratified at the address.
 - The mixed pair, by a run: the listing's count ("refused unless fewer are wrong than counted").
 - The game semaphore's `[2] & 0x10`, a scenario's, which waives the ground; and Paradrop's own arm. Ours asks neither.
 - **Ours' button sends the order the original's does not** (parked 5687a): `docs/CLIENT_INPUT.md` §18.3.

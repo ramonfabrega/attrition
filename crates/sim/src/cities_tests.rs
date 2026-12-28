@@ -13339,8 +13339,9 @@ fn a_craft_no_member_casts_leaves_the_group_s_form() {
 /// group's `form` stays at 9 and the General keeps its march; on its own the
 /// `form` goes and the cast is laid. Ambush, the control, is laid on all
 /// three. The refusal is the group's: one General at home carries the one
-/// abroad beside it, and soldiers at home carry nobody. An ally's cell and
-/// the Antipater (`0x169`), which no cell refuses, are read.
+/// abroad beside it, and soldiers at home carry nobody. An ally's cell, one
+/// of a leader at peace and the Antipater (`0x169`), which no cell refuses,
+/// are read.
 #[test]
 fn an_entrench_abroad_is_refused_whole() {
     use crate::orders::{Body, spell};
@@ -13413,6 +13414,14 @@ fn an_entrench_abroad_is_refused_whole() {
         "the Antipater"
     );
     sim.tables.unit_types[general].type_index = kept;
+    sim.set_diplo(0, 1, 1);
+    sim.set_diplo(1, 0, 1);
+    assert!(!sim.is_enemy(0, 1) && !sim.is_ally(0, 1));
+    assert_eq!(
+        pressed(&mut sim, &[(general, here)], spell::ENTRENCH),
+        refused,
+        "a leader's at peace"
+    );
     sim.set_diplo(0, 1, 2);
     sim.set_diplo(1, 0, 2);
     assert!(sim.is_ally(0, 1));
