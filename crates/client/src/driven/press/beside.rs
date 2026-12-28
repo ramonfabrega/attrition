@@ -1233,3 +1233,167 @@ fn the_cells_under_a_pick_act() {
     assert_eq!((i.page, i.picking), (Some(1), None));
     let _ = std::fs::remove_dir_all(&s.saves);
 }
+
+/// **A captured city's bar is its rally point and its ways out** (item 5710,
+/// `docs/CLIENT_INPUT.md` §145.6): `IFaceMain::update_visibility@00809980`
+/// then the window's own, run whole on run1164's packet with the city's race
+/// poked to another's, or the building's city to none, and here the cells it
+/// laid. A Barracks and an Airbase are exempt; a Market's sales stand over
+/// what is left; a Library's window has no button; two captured cities pass
+/// the filter and lay `OPTION_ASSIMILATE`.
+#[test]
+fn a_captured_city_s_bar_is_the_ways_out() {
+    const TEMPLE: i32 = 0x1b5;
+    const SENATE: i32 = 0x1b6;
+    const AIRBASE: i32 = 0x1bf;
+    const ASSIMILATE: i32 = frame::slots::OPTION_ASSIMILATE;
+    let Some(mut s) = medieval() else {
+        return;
+    };
+    s.age(6);
+    // The packet's Market sells all four goods.
+    let sim = s.d.app.world.runner.sim_mut_for_a_test();
+    for g in [0, 1, 4, 5] {
+        sim.economy.holdings[0].available[g] = true;
+    }
+    sim.economy.ledgers[0].bucket = [10_000; 6];
+    let of = |option: i32, grid| Slot::typeless(option, grid);
+    let gather = || vec![of(input::OPTION_GATHER, (3, 3))];
+    let eject = || vec![of(input::OPTION_EJECT_ALL, (2, 3))];
+    let laid = |s: &Stage| {
+        let mut v = frame::laid_slots(&s.d.app.world, &s.d.app.input);
+        v.sort_by_key(|c| (c.grid.1, c.grid.0));
+        v
+    };
+    let race = |s: &mut Stage, bodies: &[usize], race: u8| {
+        let sim = s.d.app.world.runner.sim_mut_for_a_test();
+        for &b in bodies {
+            let c = sim.buildings[b].city.expect("in a city");
+            sim.cities.cities[c].race = Some(race);
+        }
+    };
+    let (mut rows, mut wrong) = (0, Vec::new());
+    let mut tell = |what: String, ours: Vec<Slot>, want: Vec<Slot>| {
+        rows += 1;
+        if ours != want {
+            wrong.push(format!("{what}: ours {ours:?}, theirs {want:?}"));
+        }
+    };
+    // What stands in the capital, by its type, finished and held; `None` for
+    // the bar it lays whole.
+    let sales = [(60, 2), (57, 3)].into_iter().flat_map(|(option, y)| {
+        [(0, 1), (1, 2), (4, 3), (5, 4)].map(|(ty, x)| Slot {
+            ty,
+            ..of(option, (x, y))
+        })
+    });
+    let sales = Vec::from_iter(sales);
+    let by_type: [(i32, bool, i32, Option<Vec<Slot>>); 11] = [
+        (UNIVERSITY, true, 2, Some(eject())),
+        (UNIVERSITY, false, 0, Some(vec![])),
+        (TEMPLE, true, 0, Some(vec![])),
+        (SENATE, true, 0, Some(gather())),
+        (SENATE, false, 0, Some(gather())),
+        (LIBRARY, true, 0, Some(vec![])),
+        (MARKET, true, 0, Some(sales.clone())),
+        (MARKET, true, 2, Some(sales)),
+        (
+            MARKET,
+            false,
+            0,
+            Some(vec![of(input::OPTION_GATHER, (4, 3))]),
+        ),
+        (BARRACKS, true, 0, None),
+        (AIRBASE, true, 0, None),
+    ];
+    let capital = s.capital;
+    let city = s.d.app.world.runner.sim().buildings[capital].city;
+    for (ty, active, inside, want) in by_type {
+        s.plant(ty);
+        let body = s.plain;
+        s.pose_group(&[body], &[(ty, active, inside)]);
+        let pose = |s: &mut Stage, city: Option<usize>, by: u8| {
+            race(s, &[capital], by);
+            let sim = s.d.app.world.runner.sim_mut_for_a_test();
+            sim.buildings[body].city = city;
+        };
+        pose(&mut s, city, 0);
+        let whole = laid(&s);
+        let want = want.unwrap_or_else(|| whole.clone());
+        pose(&mut s, city, 1);
+        let what = format!("{ty:#x}, finished {active}, inside {inside}");
+        tell(format!("{what}, captured"), laid(&s), want.clone());
+        if active {
+            pose(&mut s, None, 0);
+            tell(format!("{what}, in no city"), laid(&s), want);
+            s.d.app.input.picking = Some(input::OPTION_ATTACK_GROUND);
+            pose(&mut s, city, 1);
+            let exempt = [BARRACKS, AIRBASE].contains(&ty);
+            let cancel = exempt.then(|| of(input::OPTION_CANCEL, (4, 3)));
+            let cancel = Vec::from_iter(cancel);
+            tell(format!("{what}, captured, a pick"), laid(&s), cancel);
+            s.d.app.input.exec_no_option();
+        }
+    }
+    // The city itself, empty, held, a site, under two picks.
+    s.select(Sel::City);
+    race(&mut s, &[capital], 0);
+    assert!(laid(&s).len() > 3, "a whole city's: {:?}", laid(&s));
+    race(&mut s, &[capital], 1);
+    tell("a city".into(), laid(&s), gather());
+    for pick in [input::OPTION_GATHER, input::OPTION_ATTACK_GROUND] {
+        s.d.app.input.picking = Some(pick);
+        tell(format!("a city under {pick}"), laid(&s), vec![]);
+        s.d.app.input.exec_no_option();
+    }
+    let soldier = s.placed[&SOLDIER].o;
+    let sim = s.d.app.world.runner.sim_mut_for_a_test();
+    let soldier = sim.unit_by_o(0, soldier).expect("placed");
+    sim.buildings[capital].garrison = vec![soldier];
+    let both = Vec::from_iter(eject().into_iter().chain(gather()));
+    tell("a city, held".into(), laid(&s), both);
+    let sim = s.d.app.world.runner.sim_mut_for_a_test();
+    sim.buildings[capital].garrison.clear();
+    sim.buildings[capital].active = false;
+    tell("a city's site".into(), laid(&s), gather());
+    let sim = s.d.app.world.runner.sim_mut_for_a_test();
+    sim.buildings[capital].active = true;
+    // Two cities pass the filter; one captured of the two lays no 193.
+    let two = s.plant_group(0x1a0, 2);
+    let train = |disable: i32| Slot {
+        ty: CITIZEN,
+        disable,
+        ..of(input::OPTION_TRAIN, (0, 0))
+    };
+    let point = gather()[0];
+    race(&mut s, &two, 0);
+    tell("two cities".into(), laid(&s), vec![train(0), point]);
+    race(&mut s, &two[..1], 1);
+    tell("two, one captured".into(), laid(&s), vec![train(0), point]);
+    race(&mut s, &two, 1);
+    let want = vec![train(2), of(ASSIMILATE, (1, 0)), point];
+    tell("two captured".into(), laid(&s), want);
+    let cancel = of(input::OPTION_CANCEL, (4, 3));
+    for (pick, want) in [
+        (
+            input::OPTION_GATHER,
+            vec![of(52, (0, 0)), of(ASSIMILATE, (1, 0)), cancel],
+        ),
+        (
+            input::OPTION_ATTACK_GROUND,
+            vec![of(ASSIMILATE, (0, 0)), cancel],
+        ),
+    ] {
+        s.d.app.input.picking = Some(pick);
+        tell(format!("two captured under {pick}"), laid(&s), want);
+        s.d.app.input.exec_no_option();
+    }
+    let _ = std::fs::remove_dir_all(&s.saves);
+    println!("CAPTURED_BARS {} of {rows}", rows - wrong.len());
+    assert!(
+        wrong.is_empty(),
+        "{} of {rows}:\n{}",
+        wrong.len(),
+        wrong.join("\n")
+    );
+}
