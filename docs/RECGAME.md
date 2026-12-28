@@ -22393,7 +22393,8 @@ stops there. `pop_issues` counts that frame's visits of a train held at the cap 
 
 - **Diff-backed**: the twelve sums of both rows on every state, and every line of run3048's and run3052's ranges on 12,200 to 12,453.
 - **Run in the original**: both rules on run1962's, run1293's and run2906's leaders (`pass-1242/runner-8`, C).
-- **Read**: the table of causes. MUTATIONS
+- **Read**: the table of causes, and **no row holds one of them against a stale cap**. Row 2076 stays whole with every leader's cap computed at any city's event, and whole
+  without the Granary call: both are held by `a_lost_level_leaves_the_cap` alone. The original's cap still reads 75 on 12,453, the window's last state; when it falls was not looked for.
 - The order of a level set's tail (the ledger's A-26 row on it) is not touched: no line of the two rows reaches it.
 
 ## 288. Reserved for the next item on the parity track
