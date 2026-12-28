@@ -13264,9 +13264,8 @@ button's, runs its parent's right click (vslot `+0x2d8`, recorded and not run) a
 library is shut in every packet read.
 
 **The mini library's toggle** (item 5686): `on_button_redraw@00813f90` hands on one white quad while shut, `max_button_tex` off the
-nation's `TEX_LIBRARY_BACK`, the same up, hovered and down (run). The banner's shadow lies over it: 1,089 of 1,089 pixels on two
-photographs, the Nubians' in two ages; none with the bar closed. **Not built**: the window its press opens (`toggle@00813860`, run;
-item 5686's journal).
+nation's `TEX_LIBRARY_BACK`, the same up, hovered and down (run). The banner's shadow lies over it: 1,089 of 1,089 pixels on the
+Nubians' photographs, two ages. **Not built**: the window its press opens (`toggle@00813860`; run, item 5686's journal).
 
 ### 118.6 Three more selections, and the queue column read (item 5540)
 
