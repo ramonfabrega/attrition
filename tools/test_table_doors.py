@@ -67,6 +67,11 @@ class TableDoors(unittest.TestCase):
         test, readers = next(r for r in doors.listed(SOURCES) if r[0].name == 'through_a_helper')
         self.assertEqual(doors.tables(test, readers), [doors.HOME / 'ron-data/grid/run1.tsv'])
 
+    def test_the_simulation_reads_no_table_past_the_door(self):
+        """Its 79 went behind `crates/rondata/src/diff/pivot_tables` (item 5721);
+        a new oracle test of `sim`'s goes there too, or the gate skips it in silence."""
+        self.assertEqual([t.name for t, _ in doors.listed(doors.sources('sim'))], [])
+
 
 if __name__ == '__main__':
     unittest.main()
