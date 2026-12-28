@@ -537,6 +537,7 @@ TIER1_CLOSED_HELD_OUT_PREFIXES = (
     'diff::held_fortieth::tests::',  # closed at item 5629 (row 2037 whole)
     'diff::held_forty_first::tests::',  # closed at item 5641 (row 2043 whole)
     'diff::held_forty_second::tests::',  # closed at item 5673 (row 2055 whole)
+    'diff::held_forty_third::tests::',  # closed at item 5699 (row 2056 whole)
     # Moved from the kept list by the pass of 2026-12-22, second (DECISIONS 210
     # §4): each closed tranches ago and stayed kept, six batteries of Huge
     # games a booking gate walked for nothing new. `Game end:`'s replay of
@@ -568,7 +569,6 @@ TIER1_CORE_HELD_OUT = (
 # closes it, or tier 1 grows by eight Huge games a battery and nothing says so.
 TIER1_KEPT_HELD_OUT_MODULES = (
     'held_twenty_eighth',  # the first battery whose human fights
-    'held_forty_third',  # open: declared (item 5671), an ally's capital garrisoned, a city razed, a leading person, Entrench abroad
 )
 
 # Those of the kept that stay kept once closed, by decision. `book.py --check`

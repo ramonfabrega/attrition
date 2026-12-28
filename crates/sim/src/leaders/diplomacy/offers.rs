@@ -648,8 +648,9 @@ impl Sim {
     /// (`6c0a3f`–`6c15e8`; item 5537, `docs/LEADERS.md` §8.2): nothing
     /// committed to me, no proposal standing, `aggression[t]` 0.
     ///
-    /// 1. The alliance at peace, where its gate ([`Sim::own_alliance_wanted`])
-    ///    lets it.
+    /// 1. The alliance at peace against a third party, where its gate
+    ///    ([`Sim::own_alliance_against`]) finds one, and nothing after it
+    ///    (item 5699).
     /// 2. **The peace at war** (`6c0fa1`–`6c1299`): the deal is cleared
     ///    both ways and a peace asked, with goods from frame 9,000 while
     ///    `weak[t]` ([`Sim::own_peace_gift`]); `t.got_diplo_message` is this
@@ -657,12 +658,9 @@ impl Sim {
     ///    pass.
     /// 3. The message at peace ([`Sim::say_no_war`]). The peace runs on into
     ///    it (`6c12a9`, `6c13a5`), where the pair, still at war, is refused.
-    ///
-    /// SEAM: the alliance itself is not carried: its third party's weight,
-    /// the treaty and the attack asked of `t` (`6c0d8b`–`6c0f45`).
     fn own_proposals(&mut self, me: usize, t: usize, rivals: Rivals) {
-        if self.own_alliance_wanted(me, t, rivals) {
-            crate::seam!("own_alliance");
+        if let Some(k) = self.own_alliance_against(me, t, rivals) {
+            self.propose_alliance(me, t, Some(k));
             return;
         }
         if !self.not_at_war(me, t) {
@@ -730,23 +728,27 @@ impl Sim {
     /// `6bca37`); not a human target under a seed divisible by eight; not a
     /// target of `blacken` 2 and up with neither rival noted; my score under
     /// the target's; neither of us with an ally; team style 0, 8 or 11; and
-    /// a third party to ask an attack on: in play, allied with neither, and
-    /// one of the rivals or scoring at least both of us. No draw.
-    pub(super) fn own_alliance_wanted(&self, me: usize, t: usize, rivals: Rivals) -> bool {
+    /// a third party to ask an attack on, the answer
+    /// ([`Sim::attack_asked_on`]). No draw.
+    pub(super) fn own_alliance_against(
+        &self,
+        me: usize,
+        t: usize,
+        rivals: Rivals,
+    ) -> Option<usize> {
         if t == me || !self.not_at_war(me, t) || self.allied_both(me, t) || !self.war_allowed() {
-            return false;
+            return None;
         }
         let seed = self.info_seed();
         let gate = ((me as i32 * 7).wrapping_add(seed) % 15 + 15) * 900;
         if self.frame < i64::from(gate) || (self.cities.nation[t].human && seed & 7 == 0) {
-            return false;
+            return None;
         }
-        let noted = |k: usize| rivals.capital == Some(k) || rivals.racer == Some(k);
         if self.leaders.declare[t].blacken >= 2
             && rivals.capital.is_none()
             && rivals.racer.is_none()
         {
-            return false;
+            return None;
         }
         let score = |l: usize| self.leaders.score.get(l).map_or(0, |s| s.score);
         if score(me) >= score(t)
@@ -754,17 +756,9 @@ impl Sim {
             || self.num_allies(t) != 0
             || !matches!(self.ai.lobby.team_style, 0 | 8 | 11)
         {
-            return false;
+            return None;
         }
-        let players = self.territory.players.len().min(8);
-        (0..players).any(|k| {
-            k != me
-                && k != t
-                && !self.leaders.defeated[k]
-                && !self.allied_both(k, me)
-                && !self.allied_both(k, t)
-                && (noted(k) || score(k) >= score(me).max(score(t)))
-        })
+        self.attack_asked_on(me, t, rivals)
     }
 
     /// **The peace's one message** (`6c13ad`–`6c15e8`): at peace or allied

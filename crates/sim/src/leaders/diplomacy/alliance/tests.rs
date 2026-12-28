@@ -413,7 +413,7 @@ fn a_computer_allies_against_a_third() {
 }
 
 /// The original's answers on 240 seeded pokes of row 2056's 23,112, seat 6
-/// at 4,118 points on seat 7 at 4,119: `Leader::diplomacy@006bc950` run whole
+/// at 3,635 points on seat 7 at 4,119: `Leader::diplomacy@006bc950` run whole
 /// under the emulator by the pass of 2026-12-27, night
 /// (`pass-1242/runner-1/third.py`, seed 1242; 240 of 240). A row is `scores:
 /// relations:asked on`, a digit a seat for seats 0, 2, 3, 4 and 5: the
@@ -474,7 +474,7 @@ fn a_third_party_is_chosen_as_the_original_chose_it() {
     for row in rows {
         let digit = |i: usize| row.as_bytes()[i] as char;
         let got = asked_on(Rivals::default(), &|s: &mut Sim| {
-            (s.leaders.score[6].score, s.leaders.score[7].score) = (4118, 4119);
+            (s.leaders.score[6].score, s.leaders.score[7].score) = (3635, 4119);
             s.leaders.defeated[1] = true;
             for (i, k) in [0, 2, 3, 4, 5].into_iter().enumerate() {
                 s.leaders.score[k].score = POKED[digit(i).to_digit(16).unwrap() as usize];
