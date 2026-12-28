@@ -11,8 +11,9 @@
 //! **Ours was known to be wrong on all four at the declaration**, each a rule the
 //! original holds and ours lacked (DECISIONS 214 §2); a row stands here because its
 //! walk opened the term's gate ([`FORTY_THIRD_GATES`]). What each was expected to
-//! part on is §269.3's. Two of the four are built since: Entrench's refusal (item
-//! 5687) and the broken alliance (item 5688).
+//! part on is §269.3's. Three of the four are built since: Entrench's refusal (item
+//! 5687), the broken alliance (item 5688) and the person who leads (item 5690),
+//! whose two rows were at war already: neither enters the war it declares.
 //!
 //! **Declared with its mint** (DECISIONS 197 §4), and taken by the driver.
 
@@ -692,6 +693,14 @@ const FORTY_THIRD_STRAYS: [(usize, &[i32]); 2] = [
     (6, &[13274]), // row 2062
     (7, &[19479]), // row 2063
 ];
+
+/// **The one turn on slot 0** of each of the two rows whose person leads (item
+/// 5690, `docs/RECGAME.md` §278): the frame whose pass sets `agendas[0]`'s
+/// 0x20, the computer, and whether the two were at war ahead of it. They were,
+/// so neither row enters the war the turn declares at peace; the forty-fourth
+/// has that arm (§269.6).
+#[cfg(test)]
+const FORTY_THIRD_TURN: (i32, usize, bool) = (23040, 6, true);
 
 /// **The `siege_attack`s whose group holds an MLRS**, by frame, row for row
 /// (`docs/RECGAME.md` §223.3).
@@ -2103,7 +2112,28 @@ pub(crate) const FORTY_THIRD_SCORES: [Option<super::held_out::FirstScore>; 8] = 
             ],
             over: None,
         },
-        moved: None,
+        // Item 5690 (`docs/RECGAME.md` §278): 23,041 -> 23,113. Seat 6 turns
+        // on the person who leads; what parts next is an alliance it asks of 7.
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [
+                23113, 23113, 24001, 23116, 23261, 23113, 23113, 23113, 23128, 23309, 23113, 23113,
+            ],
+            first: &[
+                ("units", (23113, Some(141806607), 2841510149)),
+                ("builds", (23113, Some(3254698332), 3736715638)),
+                ("ammo", (23113, Some(3407288147), 3584825340)),
+                ("deaths", (23261, Some(3129387915), 132310659)),
+                ("groups", (23113, Some(3328137627), 2451202070)),
+                ("guys", (23113, Some(759502705), 1280144398)),
+                ("leaders", (23113, Some(2655415561), 2982307380)),
+                ("cities", (23128, Some(3970680795), 312526829)),
+                ("items", (23309, Some(1606891321), 1588148024)),
+                ("goods", (23113, Some(794497047), 3747287191)),
+                ("world", (23113, Some(4024528258), 359099225)),
+            ],
+            over: None,
+        }),
     }),
     // run2996: row 2057
     Some(super::held_out::FirstScore {
@@ -2127,7 +2157,14 @@ pub(crate) const FORTY_THIRD_SCORES: [Option<super::held_out::FirstScore>; 8] = 
             ],
             over: None,
         },
-        moved: None,
+        // Item 5690 (`docs/RECGAME.md` §278): 23,041 -> whole. Seat 6 turns on
+        // the person who leads.
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run2997: row 2058
     Some(super::held_out::FirstScore {
@@ -2880,7 +2917,9 @@ pub(crate) mod tests {
     /// never opens would say nothing of its term. **Where ours has the rule**
     /// the gate opens on no frame, and what is held in its place is the press
     /// the rule refuses, on the frames of [`FORTY_THIRD_REFUSED`], the first
-    /// of them the first opening declared.
+    /// of them the first opening declared. A leading person's gate is a pass's
+    /// own state, so it opens with the rule built too, and the turns it takes
+    /// are held beside it ([`FORTY_THIRD_TURN`]).
     #[test]
     fn the_forty_third_s_files_open_their_gates() {
         let Some(inst) = crate::testenv::install() else {
@@ -2899,16 +2938,24 @@ pub(crate) mod tests {
             let refuses =
                 |s: &sim::Sim, o: &Order| refuses_entrench(s, &o.2) || refuses_razed_farm(s, &o.2);
             let mut refused = Vec::new();
+            let (mut turns, mut was) = (Vec::new(), [(false, false); 8]);
             play(&loaded, &rec, last, |f, s| {
                 gate.see(f, s);
+                for (me, was) in was.iter_mut().enumerate().skip(1) {
+                    let now = s.leaders.agendas[me][0] & 0x20 != 0;
+                    if now && !was.0 {
+                        turns.push((f - 1, me, was.1));
+                    }
+                    *was = (now, s.is_enemy(me as u8, 0));
+                }
                 let at = presses.iter().filter(|o| o.0 == f);
                 refused.extend(at.filter(|o| refuses(s, o)).map(|o| o.0));
             });
-            Some((gate.open, refused))
+            Some((gate.open, refused, turns))
         };
         let mut wrong = Vec::new();
         for (k, open) in eight_at_a_time(&rows, opens).into_iter().enumerate() {
-            let Some((open, refused)) = open else {
+            let Some((open, refused, turns)) = open else {
                 continue;
             };
             let row = FORTY_THIRD_ROWS[k];
@@ -2918,6 +2965,11 @@ pub(crate) mod tests {
             let at: Vec<i32> = open.iter().map(|o| o.0).collect();
             println!("GATES {k} &{at:?}, // row {row}");
             println!("REFUSED {k} &{refused:?}, // row {row}");
+            println!("TURNS {k} &{turns:?}, // row {row}");
+            let leads = matches!(FORTY_THIRD_BESIDE[k], Term::Leads { .. });
+            if leads && turns != [FORTY_THIRD_TURN] {
+                wrong.push(format!("row {row}: its turns are {turns:?}"));
+            }
             let declared = FORTY_THIRD_GATES[k];
             assert!(!declared.is_empty(), "row {row}: no gate declared");
             let Some((_, want)) = FORTY_THIRD_REFUSED.iter().find(|b| b.0 == k) else {
