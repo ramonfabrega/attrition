@@ -1207,10 +1207,13 @@ impl Sim {
         // and `clear_temp_road` throws the parked one away.
         let resume = Self::road_gate(&mut self.economy.caravans[w].slots[v]);
         let mut st = if resume {
-            self.economy.caravans[w].slots[v]
-                .search
-                .take()
-                .expect("the parked search")
+            let van = &mut self.economy.caravans[w].slots[v];
+            // `astar_caravan_road@00685990` writes `+0x20 = 0` as it takes
+            // the parked search up, and 1 again only where its budget stops
+            // it: behind the answer 0 it stays 0, and nobody asks again
+            // (item 5692, `docs/CARAVAN.md` §7.1).
+            van.making_road = false;
+            van.search.take().expect("the parked search")
         } else {
             let Some(st) = self.start_road(ends.0, ends.1) else {
                 return -1;

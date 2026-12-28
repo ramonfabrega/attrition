@@ -12872,6 +12872,22 @@ fn trade_first_call(
     van: (i32, i32),
     between: impl FnOnce(&mut Sim, &Types),
 ) -> (Sim, usize, usize, (usize, usize)) {
+    let (mut sim, u, v, ends) = trade_order_given(owners, home, far, van, between);
+    sim.do_trade(u);
+    let slot = &sim.economy.caravans[owners.0 as usize].slots[v];
+    assert!(slot.linked_at > 0, "the pair is linked");
+    assert!(!slot.making_road, "the road is laid in the one call");
+    (sim, u, v, ends)
+}
+
+/// [`trade_first_call`] short of the call: the order given and not stepped.
+fn trade_order_given(
+    owners: (Player, Player),
+    home: (i32, i32),
+    far: (i32, i32),
+    van: (i32, i32),
+    between: impl FnOnce(&mut Sim, &Types),
+) -> (Sim, usize, usize, (usize, usize)) {
     let mut w = World::new(40, 40);
     w.fill_region(Terrain::Land, Cell::new(0, 0), Cell::new(39, 39));
     let mut sim = Sim::new(Tuning::RON, w, 2);
@@ -12893,11 +12909,61 @@ fn trade_first_call(
     sim.economy.caravans[owners.0 as usize].slots[v].unit = Some(u);
     let end = (Some(far), None);
     sim.add_trade_order(u, home, end, orders::QueuePos::New, true);
-    sim.do_trade(u);
-    let slot = &sim.economy.caravans[owners.0 as usize].slots[v];
-    assert!(slot.linked_at > 0, "the pair is linked");
-    assert!(!slot.making_road, "the road is laid in the one call");
     (sim, u, v, (home, far))
+}
+
+/// Every tile `off` tiles off `at`'s own shut (`tile::BLOCKED`).
+fn wall_round(sim: &mut Sim, at: Pos, off: std::ops::RangeInclusive<i32>) {
+    let (c, r) = (at.tile(), *off.end());
+    for x in -r..=r {
+        for y in -r..=r {
+            if off.contains(&x.abs().max(y.abs())) {
+                let t = Pos::new(c.x + x, c.y + y);
+                let m = sim.world.tile_mask(t);
+                sim.world.set_tile_mask(t, m | tile::BLOCKED);
+            }
+        }
+    }
+}
+
+/// **A road refused is not asked again** (item 5692, `docs/CARAVAN.md`
+/// §7.1): `astar_caravan_road@00685990` writes `making_road` (`+0x20`) 0 as
+/// it takes a parked search up, so the answer 0 leaves it 0. The original's
+/// own `build_road` on two cities cut apart (run2268's packet): -1 four
+/// times, then 0, `making_road` 0. This crate left it 1 behind a search that
+/// spanned frames, so `caravan_work` began the search again on every frame,
+/// some 3,200 draws of the game's stream each, and `do_trade` never went on.
+#[test]
+fn a_refused_road_is_not_asked_again() {
+    let begun = || {
+        let (mut sim, u, v, (home, _)) =
+            trade_order_given((1, 1), (60, 72), (100, 72), (66, 72), |_, _| ());
+        // Room for a flood of a few frames round the home, and no way out.
+        let at = sim.cities.cities[home].pos;
+        wall_round(&mut sim, at, 20..=21);
+        sim.do_trade(u);
+        assert!(
+            sim.economy.caravans[1].slots[v].making_road,
+            "it spans frames"
+        );
+        (sim, u, v)
+    };
+    let (mut sim, _, v) = begun();
+    let first = (0..40).position(|_| sim.caravan_build_road(1, v) == 0);
+    let first = first.expect("an answer 0");
+    assert!((1..20).contains(&first), "resumed, then answered: {first}");
+    let (mut sim, u, v) = begun();
+    for _ in 0..=first {
+        sim.caravan_work(u);
+    }
+    let van = &sim.economy.caravans[1].slots[v];
+    assert!(van.linked && van.road.is_empty() && van.search.is_none());
+    assert!(!van.making_road, "nothing is parked behind the answer 0");
+    let before = sim.rng;
+    for _ in 0..5 {
+        sim.caravan_work(u);
+    }
+    assert!(sim.rng == before, "no search, and no draw");
 }
 
 /// The trade order standing on `u`, under whatever walk.
