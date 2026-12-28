@@ -35,9 +35,10 @@ pub const OUT: (i32, i32) = (8, 4);
 
 /// **`translated_strings.xml`'s slots** of the lines (`loc_str_array`, 20
 /// bytes an entry), in [`Words`]' order: no war's four, the full camp's, the
-/// camps' five, the repair's two, and the garrison pick's three.
-pub const SLOTS: [usize; 15] = [
-    687, 1218, 1217, 1216, 692, 695, 696, 697, 699, 698, 2954, 694, 1645, 1644, 1643,
+/// camps' five, the repair's two, the garrison pick's three, and the
+/// University's to a Citizen.
+pub const SLOTS: [usize; 16] = [
+    687, 1218, 1217, 1216, 692, 695, 696, 697, 699, 698, 2954, 694, 1645, 1644, 1643, 693,
 ];
 
 /// The key that opens the diplomacy screen, which the first line names.
@@ -58,7 +59,8 @@ pub struct Words {
 pub enum Said {
     /// `Console::tell_no_war@007cb6e0`.
     NoWar(NoWar),
-    /// The ground's camp has no room: the building's type.
+    /// The camp of the ground, or the one pressed, has no room: the
+    /// building's type.
     Full(usize),
     /// The gatherers go to the camp of a forest or a mountain.
     Goes(Underfoot),
@@ -72,6 +74,8 @@ pub enum Said {
     RepairPressed,
     /// The garrison pick refused (item 5703, §23.6).
     Garrison(NoRoom),
+    /// A Citizen's press on a University (item 5715, §6.1).
+    Study,
 }
 
 /// **Why a garrison pick orders nothing**: `Options::picked_spot@00721c40`'s
@@ -154,6 +158,7 @@ impl Words {
             Said::Garrison(NoRoom::Full) => line(12),
             Said::Garrison(NoRoom::NotHere) => line(13),
             Said::Garrison(NoRoom::Never) => line(14),
+            Said::Study => line(15),
         }
     }
 }
