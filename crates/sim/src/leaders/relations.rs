@@ -463,6 +463,8 @@ impl Sim {
             return Vec::new();
         }
         let n = n.clamp(0, tech::LEVELS as i32) as usize;
+        let ages = self.tech[w].ages;
+        let mut lost = false;
         for &t in row[n..].iter().rev().flatten() {
             if self
                 .tables
@@ -472,6 +474,20 @@ impl Sim {
                 self.tables
                     .tech_tree
                     .lose_tech(&self.tables.setup, &mut self.tech[w], t);
+                lost = true;
+            }
+        }
+        if lost {
+            self.fix_tech_flags(who);
+            // `lose_tech@006d2850`'s age arm writes the ages left into
+            // `max_age` (`+0x83`) of every building of the leader's, so one
+            // taken from a player further on keeps nothing of it.
+            if self.tech[w].ages != ages {
+                for b in &mut self.buildings {
+                    if b.alive && b.owner == who {
+                        b.max_age_floor = 0;
+                    }
+                }
             }
         }
         let mut events = Vec::new();
@@ -484,11 +500,43 @@ impl Sim {
                 events.extend(self.gain_tech(who, t));
             }
         }
-        self.tables
+        if self
+            .tables
             .tech_tree
-            .drop_unfollowed(&self.tables.setup, &mut self.tech[w]);
+            .drop_unfollowed(&self.tables.setup, &mut self.tech[w])
+        {
+            self.fix_tech_flags(who);
+        }
         self.apply_gained(who);
         events
+    }
+
+    /// `Leader::fix_tech_flags@006d2480`, from every technology
+    /// `Leader::lose_tech` takes (item 5707, `docs/RECGAME.md` §282): the
+    /// border pass is owed again (`Regions::fix_all_borders`, its first
+    /// call), and `ally_mask` (`LeaderData +0x6929`) is written over — the
+    /// own bit, then, **under `ALLY_LOS`'s technology alone**, each seated
+    /// leader `is_ally` names. The lobby's `REVEAL_MAP` is not asked here,
+    /// where [`Sim::ally_sight`] asks it everywhere else, and a seat is
+    /// `leader_flags & 1`: a fallen ally's bit comes back. Run on 114 cells
+    /// (`docs/audit/2026-11-28-readings-1128.md`, the A-23 row).
+    ///
+    /// The bonus bits it rewrites, `0x800`, `0x1000` and `0x2000`, are read
+    /// live from what is held ([`Sim::holds_bonus`]).
+    fn fix_tech_flags(&mut self, who: Player) {
+        self.territory.gain_fix_owed = true;
+        let w = who as usize;
+        let mut mask = 1u32 << w;
+        if self.holds_bonus(who, self.tables.tech_tree.roles.ally_los_preq) {
+            for u in 0..self.territory.players.len().min(8) {
+                if u != w && self.leaders.allied[w][u] && self.leaders.allied[u][w] {
+                    mask |= 1 << u;
+                }
+            }
+        }
+        if let Some(l) = self.ai.ai.get_mut(w) {
+            l.census.ally_mask = mask;
+        }
     }
 
     /// `a` declares war on `b`: [`Sim::set_diplo`] at level 0, so the

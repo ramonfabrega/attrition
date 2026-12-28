@@ -2021,9 +2021,18 @@ impl Stream {
                 }
             }
             // **A line's request to its allies** (item 5530,
-            // `docs/LEADERS.md` §9.2). Any other line is the window's, and a
-            // cheat's effect is `ConsoleWin::run_cmd`'s, outside the
-            // simulation.
+            // `docs/LEADERS.md` §9.2), and **a typed cheat** ahead of it
+            // (item 5707, `docs/RECGAME.md` §282): the original hands a
+            // line that opens with the prefix to the console and sends no
+            // taunt. Any other line is the window's.
+            Command::Chat { bits, text, .. }
+                if crate::golden::typed_cheat(*bits, text).is_some() =>
+            {
+                let line = crate::golden::typed_cheat(*bits, text).unwrap_or("");
+                if let Err(why) = crate::golden::type_level_cheat(line, built) {
+                    done.skip(&it.cmd, why);
+                }
+            }
             Command::Chat { bits, taunt, .. } if *taunt > 0 => {
                 match sim::Player::try_from(it.who) {
                     Ok(who) => built.sim.command().process_chat(who, *bits, *taunt),
@@ -2031,7 +2040,7 @@ impl Stream {
                 }
             }
             Command::Chat { .. } => {
-                done.skip(&it.cmd, "a line that asks nothing, or a cheat");
+                done.skip(&it.cmd, "a line that asks nothing");
             }
             // Item 5530 (`docs/LEADERS.md` §9.7): the two name no group.
             Command::ChatSet { status } => match sim::Player::try_from(it.who) {
@@ -2808,12 +2817,8 @@ mod tests {
             ("good luck", 1, "a line that asks nothing"),
             ("science 1 0", 1, "a line that asks nothing"),
             ("CHEAT science 1 0", -1, "a line that asks nothing"),
-            ("CHEAT science", 1, "`science`: no level named"),
-            (
-                "CHEAT resource 500",
-                1,
-                "`resource`: a typed cheat not modelled",
-            ),
+            ("CHEAT science", 1, "a level cheat that names no level"),
+            ("CHEAT resource 500", 1, "a typed cheat that is no level's"),
         ] {
             let mut b = game(1, true, 0b011);
             let told = format!("{:?}", line(text, bits, &mut b));

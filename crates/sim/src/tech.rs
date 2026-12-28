@@ -2427,18 +2427,25 @@ impl TechTree {
 
     /// The tail of `set_age`/`set_epoch`: every owned non-age tech, unit and
     /// building whose prerequisites no longer hold is lost.
-    pub(crate) fn drop_unfollowed(&self, setup: &Setup, p: &mut PlayerTech) {
+    ///
+    /// The answer is whether a technology went, which is whether
+    /// `Leader::fix_tech_flags` ran: a unit's or a building's loss does not
+    /// reach it.
+    pub(crate) fn drop_unfollowed(&self, setup: &Setup, p: &mut PlayerTech) -> bool {
+        let mut lost = false;
         for t in 0..self.types.len() {
             let k = self.kind(t);
             if k.is_tech() && !matches!(k, Kind::Age(_)) {
                 if self.has_tech(setup, p, t) && !self.has_preq(setup, p, t) {
                     self.lose(setup, p, t, 0);
+                    lost = true;
                 }
             } else if (k.is_unit() || k.is_building()) && p.tech[t] && !self.has_preq(setup, p, t) {
                 self.lose(setup, p, t, 0);
             }
         }
         self.reset_obs_flags(setup, p);
+        lost
     }
 
     // ---- the starting position ----
