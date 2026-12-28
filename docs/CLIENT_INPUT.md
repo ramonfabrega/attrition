@@ -15793,7 +15793,7 @@ four: `drawn`; `**not drawn**`; `**not drawn**, takes the mouse`; `**not drawn**
 | 8 | the mini library's toggle, shut | drawn | 5686, §118.5; its act, `toggle@00813860`, is not built |
 | 9 | the score list, page 0 | drawn |  |
 | 10 | the score list, pages 5 to 7 | drawn | 5601, 5604 |
-| 11 | the options' cells | **not drawn**, takes the mouse | left: another slot's building, no ally's, that holds the console's own (5696a) or is infiltrated (§158.4): 4 to 13 options in the original, of which ours lays 30 and 31 or none; drawn: every building's and a group's (item 5696, §158.5), a unit's, and the bar under a pick (item 5698, §163) |
+| 11 | the options' cells | **not drawn**, takes the mouse | left, three things: another slot's building, no ally's, that holds the console's own or is infiltrated (5696a): 4 to 13 options in the original, of which ours lays 30 and 31 or none; **a city not yet assimilated, a building in it, or one in no city** (E1, §145.6); **any player's bar once the game is decided** (E2, §145.6). Drawn: every other building's and a group's (item 5696, §158.5), a unit's, and the bar under a pick (item 5698, §163) |
 | 12 | cells 30 and 31 of any building that holds somebody (§131.1) | drawn | 5650; ~~an ally's building lays 31 in the original and nothing in ours (the ledger's A-23)~~ an ally's, 5655 |
 | 13 | the pause button | drawn |  |
 | 14 | the map | drawn |  |
@@ -15823,7 +15823,7 @@ four: `drawn`; `**not drawn**`; `**not drawn**, takes the mouse`; `**not drawn**
   Fortress 6, Redoubt 5, and the rally point of the Terra Cotta Army and the Kremlin. The buttons' presses from `OnLButtonDown`, in the
   ordinary window: runner 12's L2 (`pass-1241/runner-12/`). ~~Ours lays the way out alone there (`frame/slots.rs:332`), the empty options'
   window takes the press where a cell stands, and the trains and technologies are §32's rows of text (5676a, 5676b).~~ Ours lays them all since item 5696 (§158.5): ~~**what is left of the area is
-  the bar under a pick**, item 5698's.~~ The bar under a pick stands since item 5698 (§163); **what is left is another slot's building**, 5696a.
+  the bar under a pick**, item 5698's.~~ The bar under a pick stands since item 5698 (§163); ~~**what is left is another slot's building**, 5696a.~~ **What is left is three things** (the pass of 2026-12-28, DECISIONS 218): 5696a's, and §145.6's two.
 - **Area 32** (the pass of 2026-12-25; the reader's D5): `IFaceMain::update_visibility@00809980` :180 to :190 hides `iface_options`
   and shows this second window in its place, with the garrison's, for one selected building of the types `0x1ab` to `0x1b2`:
   Barracks, Stable, Auto Plant, Siege Factory, Factory, Dock, Anchorage, Shipyard; :222 to :227 shows it for an Airbase
@@ -15843,6 +15843,34 @@ four: `drawn`; `**not drawn**`; `**not drawn**, takes the mouse`; `**not drawn**
   ours is 0 since item 5666.
 - A caster of another leader's, whose arm asks `GroupData::member` as well; ours lays none.
 - A merchant's `say_name`, which is not its type's `display_name`: ours writes the type's, as the panel's title does.
+
+### 145.6 What a captured city's buildings lay, and everyone's bar once the game is decided
+
+*The pass of 2026-12-28, reader E's E1 and E2 (`pass-1242/reader-e/capt.py`): run on run1164's packet, slot 1's own buildings,
+`IFaceMain::update_visibility@00809980` then `IFaceOptions::update_visibility@00816df0` whole. Poked: the city's race byte, a building's `city`,
+the decided bit; the whole bar is the control of the same run. The simulation is not in it. **Neither is built** (the ledger's A-26).*
+
+**A city not yet assimilated.** `IFaceOptions::options_disabled@00817990` asks one selected captain and a building, and
+`setup_selected@008165b0` then lays seven options alone, each on row 3: the rally point and the ways out among them.
+
+| selected | assimilated | the city's race not its owner's |
+|---|---|---|
+| the city | `TRAIN`, rename, alarm, upgrade, the rally point | the rally point, at (3, 3); with somebody inside, `EJECT_ALL` too |
+| its University, somebody inside | `TRAIN`, `RESEARCH`, `EJECT_ALL` | `EJECT_ALL` |
+| its Temple | two researches | nothing |
+| a Barracks or an Airbase in it (`BUILD_FLAGS` `0x10`) | its own | the same: exempt |
+| a Senate; a University, somebody inside; in no city | its own | the rally point; `EJECT_ALL` |
+
+Two such cities selected together pass the filter and lay `OPTION_ASSIMILATE` (193) at the first free cell, the Citizen greyed, the upgrade and
+the rally point. Under the rally pick an unassimilated city's bar is empty and a whole one's is `CLEAR_GATHER` and `CANCEL`. The filter's
+answers 2 to 4 are read, not run: a building of another class, the console's or an ally's 3 and another's 4.
+
+**A decided game.** `SelectGroup::make_options@00716320` :29 refuses another leader's selection only while `semaphore[0] & 0x40` is clear. With the
+bit, slot 0's Village from slot 1's seat lays five buttons and its Citizen twelve; without it none. The presses are dead there on both sides
+(§122's decided gate); the pictures and the hovers are not.
+
+**Why no test saw the first**: `OPTION_GRID` holds the original's adds, laid by ours' own `place`, and the filter is a step of the laying; and no row
+of the 1,389, nor of `HUD_BUILDING_CELLS`, has a race that is not its owner's.
 
 ## 146. A held ping ends on its release, and a right press on the minimap takes it away (item 5640, ledger A-22)
 
