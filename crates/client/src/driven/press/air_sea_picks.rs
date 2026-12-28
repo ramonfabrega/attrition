@@ -131,7 +131,12 @@ impl Picks {
         self.s.d.click(MouseButton::Left, x, y);
         let a = &mut self.s.d.app;
         a.input.mods = Default::default();
-        let minted = a.minted[n..].iter().map(|o| o.2.clone()).collect();
+        let minted: Vec<Vec<Command>> = a.minted[n..].iter().map(|o| o.2.clone()).collect();
+        for cmds in &minted {
+            let bytes = rondata::commands::encode(cmds);
+            let back = rondata::commands::decode(&bytes);
+            assert_eq!(&back.expect("a package"), cmds, "the package's bytes");
+        }
         let stands = a.input.picking.take() == Some(option);
         Did {
             arms,
