@@ -9,6 +9,7 @@ use super::map_pick::{drawn, select};
 use super::*;
 use crate::frame::feedback::{INVALID_ORDER, Said};
 use crate::input::OPTION_REPAIR;
+use crate::marks::Colour;
 use sim::world::Owner;
 use winit::keyboard::ModifiersState as M;
 
@@ -16,10 +17,16 @@ const BUILD_AT: i32 = sim::ids::order::BUILD_AT as i32;
 const REPAIR: i32 = sim::ids::order::REPAIR as i32;
 
 const ARCHERS: i32 = 0xab;
+const SCHOLAR: i32 = 0x34;
 const CITY: i32 = 0x19e;
 const TOWN: i32 = 0x19f;
 const FARM: i32 = 0x1a1;
 const TOWER: i32 = 0x1b7;
+const CAMP: i32 = 0x1a2;
+const MINE: i32 = 0x1a3;
+const UNIVERSITY: i32 = 0x1a4;
+const WELL: i32 = 0x1a5;
+const PLATFORM: i32 = 0x1a6;
 
 /// Two cells, past the pick's radius.
 const APART: i32 = 1536;
@@ -42,8 +49,11 @@ use Of::*;
 enum Did {
     /// `swarm_around` with this kind.
     Swarm(i32),
+    Gathers,
     /// No order, the sound and the line.
     Refused,
+    /// The same, the line by its slot of `translated_strings.xml`.
+    Line(usize),
     Nothing,
 }
 use Did::*;
@@ -62,6 +72,8 @@ struct Over {
     land: Option<u8>,
     /// Both words between slot 2 and slot 0, and between it and slot 1.
     third: [i32; 2],
+    /// How many gather there, of how many (item 5715).
+    held: (usize, i32),
 }
 
 const ALLY: Over = Over {
@@ -73,6 +85,7 @@ const ALLY: Over = Over {
     diplo: ALLIED,
     land: Some(1),
     third: [0, 0],
+    held: (0, 0),
 };
 
 const OWN: Over = Over {
@@ -87,6 +100,11 @@ struct Set {
     theirs: usize,
     mine: usize,
     archers: ObjId,
+    /// Citizens to gather in one's own building.
+    hands: Vec<usize>,
+    scholar: ObjId,
+    /// The install's `translated_strings.xml`.
+    texts: Vec<String>,
 }
 
 fn set() -> Option<Set> {
@@ -104,12 +122,20 @@ fn set() -> Option<Set> {
     }
     let u = sim.init_unit(0, (ARCHERS - UNIT0) as usize, sim.units[0].pos);
     let o = sim.units[u].index;
+    let u = sim.init_unit(0, (SCHOLAR - UNIT0) as usize, sim.units[0].pos);
+    let scholar = sim.units[u].index;
+    let hands = (0..5)
+        .map(|_| sim.init_unit(0, (CITIZEN - UNIT0) as usize, sim.units[0].pos))
+        .collect();
     Some(Set {
         s,
         foe,
         theirs,
         mine,
         archers: ObjId { who: 0, o },
+        hands,
+        scholar: ObjId { who: 0, o: scholar },
+        texts: rondata::help::translated_strings(&crate::driven::install_path())?,
     })
 }
 
@@ -150,13 +176,37 @@ impl Set {
         (of.hits, of.construct_hits) = (4000, 1000);
         of.damage = if over.damaged { 500 } else { 0 };
         of.health = of.hits_now() - of.damage;
-        // The run's gatherer has no room.
-        of.gather_max = Some(0);
+        of.gather_max = Some(over.held.1);
+        of.garrison.clear();
+        of.gather_head = None;
         of.visible = of.visible & !1 | u8::from(over.seen);
         let cell = of.pos.cell();
         let land = over.land.map_or(Owner::None, Owner::Player);
         sim.world.set_owner(cell, land, Owner::None);
         assert_eq!(sim.world.owner(cell), land, "the land, on the map");
+        // Each at work there by its own order: a Platform's inside, the
+        // others down the chain.
+        let hands = &self.hands[..over.held.0];
+        for &u in hands {
+            sim.add_gather_order(u, b, sim::orders::QueuePos::New, false);
+        }
+        for (i, &u) in hands.iter().enumerate() {
+            sim.units[u].gather_down = hands.get(i + 1).copied();
+            sim.units[u].on_map = true;
+        }
+        if over.ty == PLATFORM {
+            for &u in hands {
+                (sim.units[u].gather_down, sim.units[u].on_map) = (None, false);
+            }
+            sim.buildings[b].garrison = hands.to_vec();
+        } else {
+            sim.buildings[b].gather_head = hands.first().copied();
+        }
+        assert_eq!(
+            sim.num_gatherers(b, false, false),
+            hands.len() as i32,
+            "those at work there: {over:?}"
+        );
         if archers {
             self.s.d.app.input.selection.push(self.archers);
         }
@@ -198,23 +248,30 @@ impl Set {
         of: Option<Of>,
         did: Did,
         said: &Said,
+        queued: i32,
     ) -> (Vec<Vec<Command>>, Vec<&'static str>, String) {
         let a = &self.s.d.app;
+        let on = |of| &a.world.runner.sim().buildings[self.at(of)];
+        let sent = |cmd| {
+            let objects = a.input.selection.iter().map(|id| id.o).collect();
+            let group = Command::Group { who: 0, objects };
+            (vec![vec![group, cmd]], vec![], String::new())
+        };
         match (did, of) {
-            (Swarm(orders), Some(of)) => {
-                let b = &a.world.runner.sim().buildings[self.at(of)];
-                let objects = a.input.selection.iter().map(|id| id.o).collect();
-                let swarm = Command::SwarmAround {
-                    ox: b.index.into(),
-                    whom: b.owner.into(),
-                    queued: 2,
-                    orders,
-                };
-                (
-                    vec![vec![Command::Group { who: 0, objects }, swarm]],
-                    vec![],
-                    String::new(),
-                )
+            (Swarm(orders), Some(of)) => sent(Command::SwarmAround {
+                ox: on(of).index.into(),
+                whom: on(of).owner.into(),
+                queued,
+                orders,
+            }),
+            (Gathers, Some(of)) => sent(Command::Gather {
+                ox: on(of).index.into(),
+                queued,
+            }),
+            (Line(slot), Some(of)) => {
+                let name = &a.world.names.builds[on(of).ty.expect("a type")];
+                let line = self.texts[slot].replace("$BUILDINGNAME0", name);
+                (vec![], vec![INVALID_ORDER], line)
             }
             (Refused, _) => {
                 let line = a.input.feedback.words.text(said).expect("a line");
@@ -225,8 +282,9 @@ impl Set {
     }
 }
 
-/// `b1.tsv`'s 25 targets, `None` the ground.
-const PICKS: [(&str, Option<Over>, Did); 25] = {
+/// `b1.tsv`'s 25 targets, `None` the ground, and `pick.tsv`'s two with room
+/// (item 5715).
+const PICKS: [(&str, Option<Over>, Did); 27] = {
     const fn site(o: Over) -> Over {
         Over { done: false, ..o }
     }
@@ -308,13 +366,31 @@ const PICKS: [(&str, Option<Over>, Did); 25] = {
             Some(whole(Over { ty: FARM, ..OWN })),
             Nothing,
         ),
+        (
+            "own University, whole, with room",
+            Some(whole(Over {
+                ty: UNIVERSITY,
+                held: (0, 3),
+                ..OWN
+            })),
+            Nothing,
+        ),
+        (
+            "own Camp, whole, with room",
+            Some(whole(Over {
+                ty: CAMP,
+                held: (0, 3),
+                ..OWN
+            })),
+            Gathers,
+        ),
         ("the ground", None, Nothing),
     ]
 };
 
 /// The cells of [`PICKS`] that do as the original's, with a Citizen in the
 /// selection. As found: 68.
-const REPAIR_PICKS: usize = 100;
+const REPAIR_PICKS: usize = 108;
 
 /// **The Repair pick takes an ally's damaged building**, finished or not, as
 /// it takes one's own, and is spent on anything (item 5701, §32.10.6).
@@ -335,7 +411,7 @@ fn a_repair_pick_takes_an_ally_s_building() {
             set.s.d.app.input(input::Event::Pick(OPTION_REPAIR));
             assert_eq!(set.s.d.app.input.picking, Some(OPTION_REPAIR), "armed");
             let of = over.map(|o| o.of);
-            let want = set.want(of, did, &Said::RepairPicked);
+            let want = set.want(of, did, &Said::RepairPicked, 2);
             let got = set.click(of, MouseButton::Left, mods);
             let stands = set.s.d.app.input.picking.take().is_some();
             if got == want && stands == !mods.is_empty() {
@@ -346,7 +422,7 @@ fn a_repair_pick_takes_an_ally_s_building() {
         }
     }
     let _ = std::fs::remove_dir_all(&set.s.saves);
-    println!("REPAIR PICKS {count} of 100");
+    println!("REPAIR PICKS {count} of 108");
     assert_eq!(count, REPAIR_PICKS, "{}", wrong.join("\n"));
 }
 
@@ -407,7 +483,7 @@ fn no_repair_is_ordered_on_a_foreigner_s_land() {
                     _ => (MouseButton::Right, Said::RepairPressed),
                 };
                 let did = if ordered { Swarm(REPAIR) } else { Refused };
-                let want = set.want(Some(tower.of), did, &said);
+                let want = set.want(Some(tower.of), did, &said, 2);
                 let got = set.click(Some(tower.of), button, M::empty());
                 if got == want {
                     count[way] += 1;
@@ -424,4 +500,273 @@ fn no_repair_is_ordered_on_a_foreigner_s_land() {
     let _ = std::fs::remove_dir_all(&set.s.saves);
     println!("REPAIRS BY LAND, pick and press: {count:?} of 14 each");
     assert_eq!(count, [14, 14], "{}", wrong.join("\n"));
+}
+
+/// The run's words on a building with no room, for a Citizen at a
+/// University, and on a foreigner's land.
+const FULL: Did = Line(692);
+const STUDY: Did = Line(693);
+const LAND: Did = Line(694);
+
+/// Who is selected beside the Citizen, or shift held.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum With {
+    None,
+    Archers,
+    Scholar,
+    Shift,
+}
+
+/// A cell of the run: its name, the target, what is with the Citizen, the
+/// number `Cursors::set` is given last, and the press.
+type Cell = (&'static str, Over, With, i32, Did);
+
+/// **The 92 cells of a selection with a Citizen** over a building of the
+/// seat's own or an ally's, of the original's own handler on run2393's packet
+/// (`~/Library/Caches/attrition/pass-1242/runner-7/cursor.tsv`, 72, and
+/// `cursor2.tsv`, 20), and the Platform's eight of `item-5715/args.txt` and
+/// `nobody.txt` there, and the Scholar's 14. The run poked its Universities' slots, not who is
+/// inside: nothing there counts them.
+fn cells() -> Vec<Cell> {
+    const fn whole(o: Over) -> Over {
+        Over {
+            damaged: false,
+            ..o
+        }
+    }
+    const fn site(o: Over) -> Over {
+        Over { done: false, ..o }
+    }
+    const fn of(ty: i32, held: (usize, i32), damaged: bool) -> Over {
+        Over {
+            ty,
+            held,
+            damaged,
+            ..OWN
+        }
+    }
+    let (repairs, builds, no) = (Swarm(REPAIR), Swarm(BUILD_AT), Nothing);
+    let mut t = Vec::new();
+    let camp = |o: Over| Over { ty: CAMP, ..o };
+    let far = Over {
+        land: Some(2),
+        ..ALLY
+    };
+    let mut both = |name, over, pointer, press| {
+        t.push((name, over, With::None, pointer, press));
+        t.push((name, over, With::Archers, pointer, press));
+    };
+    both("own Tower, whole", whole(OWN), 0, no);
+    both("own Tower, damaged", OWN, 9, repairs);
+    both("own Tower site", site(whole(OWN)), 16, builds);
+    both("own Tower site, damaged", site(OWN), 16, builds);
+    both("own city, whole", whole(Over { ty: CITY, ..OWN }), 0, no);
+    both("own city, damaged", Over { ty: CITY, ..OWN }, 9, repairs);
+    both("own 0x1b5, damaged", Over { ty: 0x1b5, ..OWN }, 9, repairs);
+    both("ally Tower, whole", whole(ALLY), 0, no);
+    both("ally Tower, damaged", ALLY, 9, repairs);
+    both("ally Tower site", site(whole(ALLY)), 0, no);
+    both("ally Tower site, damaged", site(ALLY), 0, no);
+    both("ally town, damaged", Over { ty: TOWN, ..ALLY }, 9, repairs);
+    both("ally Camp, whole", whole(camp(ALLY)), 0, no);
+    both("ally Camp, damaged", camp(ALLY), 9, repairs);
+    both("ally Tower, on an enemy's land", far, 9, LAND);
+    let gathers = Gathers;
+    // The room of each, then its slots all taken: the pointer whole with
+    // room, damaged with room, and full.
+    for (name, ty, room, full, [w, d, f], [pw, pd, pf]) in [
+        (
+            "own Farm",
+            FARM,
+            (1, 4),
+            (1, 1),
+            [44, 9, 44],
+            [gathers, gathers, FULL],
+        ),
+        (
+            "own Camp",
+            CAMP,
+            (3, 6),
+            (3, 3),
+            [19, 19, 45],
+            [gathers, gathers, FULL],
+        ),
+        (
+            "own Mine",
+            MINE,
+            (5, 8),
+            (5, 5),
+            [21, 21, 46],
+            [gathers, gathers, FULL],
+        ),
+        (
+            "own University",
+            UNIVERSITY,
+            (0, 3),
+            (0, 0),
+            [48, 9, 48],
+            [STUDY, repairs, STUDY],
+        ),
+    ] {
+        both(name, of(ty, room, false), w, pw);
+        both(name, of(ty, room, true), d, pd);
+        both(name, of(ty, full, false), f, pf);
+        both(name, of(ty, full, true), 9, repairs);
+        both(name, site(of(ty, full, false)), 16, builds);
+    }
+    t.push(("own Tower, whole", whole(OWN), With::Shift, 0, no));
+    t.push(("own Tower, damaged", OWN, With::Shift, 9, repairs));
+    // `cursor2.tsv`: nobody inside, then its own gatherers; whole, damaged.
+    // Then the Platform, which the packet has none of and the run poked.
+    for (name, ty, held, w, d, pw, pd) in [
+        ("own Farm", FARM, (0, 1), 18, 18, gathers, gathers),
+        ("own Farm", FARM, (1, 1), 44, 9, FULL, repairs),
+        ("own Camp", CAMP, (0, 3), 19, 19, gathers, gathers),
+        ("own Camp", CAMP, (3, 3), 45, 9, FULL, repairs),
+        ("own Mine", MINE, (0, 6), 21, 21, gathers, gathers),
+        ("own Mine", MINE, (5, 6), 21, 21, gathers, gathers),
+        ("own Well", WELL, (0, 6), 22, 22, gathers, gathers),
+        ("own Well", WELL, (5, 6), 47, 9, gathers, gathers),
+        ("own University", UNIVERSITY, (0, 7), 48, 9, STUDY, repairs),
+        ("own University", UNIVERSITY, (0, 0), 48, 9, STUDY, repairs),
+        ("own Platform", PLATFORM, (0, 1), 22, 22, gathers, gathers),
+        ("own Platform", PLATFORM, (0, 0), 22, 22, FULL, repairs),
+        ("own Platform", PLATFORM, (5, 9), 47, 9, gathers, gathers),
+        ("own Platform", PLATFORM, (5, 0), 47, 9, FULL, repairs),
+    ] {
+        t.push((name, of(ty, held, false), With::None, w, pw));
+        t.push((name, of(ty, held, true), With::None, d, pd));
+    }
+    // `both.txt`: a Scholar beside the Citizen, in either order.
+    for (name, over, pointer, press) in [
+        ("own University", of(UNIVERSITY, (0, 3), false), 26, gathers),
+        ("own University", of(UNIVERSITY, (0, 3), true), 9, gathers),
+        ("own University", of(UNIVERSITY, (0, 0), false), 26, FULL),
+        ("own University", of(UNIVERSITY, (0, 0), true), 9, repairs),
+        (
+            "own University site",
+            site(of(UNIVERSITY, (0, 0), false)),
+            16,
+            builds,
+        ),
+        ("own Camp", of(CAMP, (3, 9), false), 0, gathers),
+        ("own Camp", of(CAMP, (3, 9), true), 9, gathers),
+        ("own Camp", of(CAMP, (3, 3), false), 0, FULL),
+        ("own Camp", of(CAMP, (3, 3), true), 9, repairs),
+        ("own Farm", of(FARM, (0, 1), false), 0, gathers),
+        ("own Farm", of(FARM, (1, 4), false), 0, gathers),
+        ("own Tower, whole", whole(OWN), 0, no),
+        ("own Tower, damaged", OWN, 9, repairs),
+        ("own Tower site", site(whole(OWN)), 16, builds),
+    ] {
+        t.push((name, over, With::Scholar, pointer, press));
+    }
+    t
+}
+
+/// Every cell posed, the pointer moved over its building: `each` hears it
+/// with the building's pixel.
+fn over_each(mut each: impl FnMut(&Cell, &mut Set, (i32, i32))) -> bool {
+    let Some(mut set) = set() else {
+        return false;
+    };
+    for cell in &cells() {
+        let (_, over, with, ..) = *cell;
+        set.pose(over, with == With::Archers);
+        if with == With::Scholar {
+            set.s.d.app.input.selection.push(set.scholar);
+        }
+        let keys = if with == With::Shift {
+            M::SHIFT
+        } else {
+            M::empty()
+        };
+        let a = &set.s.d.app;
+        let at = drawn(a, a.world.runner.sim().buildings[set.at(over.of)].pos);
+        set.s.d.app.deliver(Delivered::Modifiers(keys));
+        set.s.d.move_to(at.0, at.1);
+        each(cell, &mut set, at);
+        set.s.d.app.deliver(Delivered::Modifiers(M::empty()));
+    }
+    let _ = std::fs::remove_dir_all(&set.s.saves);
+    true
+}
+
+/// **A Citizen's pointer over a building says what his press does** (item
+/// 5715, §6.1): the image of the number the original's preview gives, 0 and
+/// −1 one image.
+#[test]
+fn a_citizen_s_pointer_over_a_building() {
+    use rondata::cursors::shown;
+    let (mut wrong, mut count) = (Vec::new(), 0);
+    let ran = over_each(|&(name, over, with, want, _), set, _| {
+        let got = set.s.d.app.pointer_number();
+        count += 1;
+        if shown(got) != shown(want) {
+            wrong.push(format!(
+                "{name}, {:?} damaged {}, {with:?}: {got}, not {want}",
+                over.held, over.damaged
+            ));
+        }
+    });
+    if !ran {
+        return;
+    }
+    println!("CITIZEN POINTER {} part of {count}", wrong.len());
+    assert_eq!(count, 114);
+    assert!(
+        wrong.is_empty(),
+        "{} part:\n{}",
+        wrong.len(),
+        wrong.join("\n")
+    );
+}
+
+/// **A University takes no Citizen**, and what has no room says so (item
+/// 5715, §6.1): each cell's press sends the run's order, or none with the
+/// invalid sound and the install's own line, and flashes the building as the
+/// run's does.
+#[test]
+fn a_university_takes_no_citizen() {
+    let (mut wrong, mut count) = (Vec::new(), 0);
+    let ran = over_each(|&(name, over, with, _, press), set, _| {
+        let (mods, queued) = match with {
+            With::Shift => (M::SHIFT, 1),
+            _ => (M::empty(), 2),
+        };
+        set.s.d.app.input.flash = Default::default();
+        let got = set.click(Some(over.of), MouseButton::Right, mods);
+        let want = set.want(Some(over.of), press, &Said::RepairPressed, queued);
+        // The object flashes green for an order and for the land's refusal,
+        // red for the rest (item 5717, the run's own pings).
+        let b = &set.s.d.app.world.runner.sim().buildings[set.at(over.of)];
+        let id = ObjId {
+            who: b.owner,
+            o: b.index,
+        };
+        let marked = match press {
+            Nothing => None,
+            FULL | STUDY => Some((id, Colour::Red)),
+            _ => Some((id, Colour::Green)),
+        };
+        let flash = set.s.d.app.input.flash.lit();
+        count += 1;
+        if got != want || flash != marked {
+            wrong.push(format!(
+                "{name}, {:?} damaged {}, {with:?}: {got:?}, {flash:?}, not {want:?}, {marked:?}",
+                over.held, over.damaged
+            ));
+        }
+    });
+    if !ran {
+        return;
+    }
+    println!("CITIZEN PRESS {} part of {count}", wrong.len());
+    assert_eq!(count, 114);
+    assert!(
+        wrong.is_empty(),
+        "{} part:\n{}",
+        wrong.len(),
+        wrong.join("\n")
+    );
 }

@@ -585,7 +585,7 @@ struct App {
     /// `Window::focus` under that question, `None` once a key the `~`
     /// console captured cleared it (item 5700, §156.6).
     question_focus: Option<window::modal::Answer>,
-    /// The game menu's words and its focus (item 5697, §162).
+    /// The game menu's words, items and focus (item 5697, §162).
     game_menu: gamemenu::GameMenu,
     /// Whether the last present stepped under the clock: a resume rebases
     /// it, so a pause or the page is never caught up.
@@ -667,10 +667,10 @@ struct App {
     /// No window, and a drive's stills to draw (item 5389): the device
     /// the window would hold, on no surface.
     off: Option<gpu::Gpu>,
-    /// A left press shut the modal window it went down on: its release is
-    /// that window's too (`docs/PLAY.md` P4). Ours', whose buttons there
+    /// A left press shut the diplomacy screen it went down on: its release
+    /// is that window's too (`docs/PLAY.md` P4). Ours', whose lines there
     /// act at the press.
-    menu_press: bool,
+    screen_press: bool,
     /// The diplomacy screen (item 5333, `docs/CLIENT_INPUT.md` §54): F9
     /// opens it, a press on its lines is its buttons.
     diplomacy: diplomacy::Diplomacy,

@@ -1706,6 +1706,9 @@ pub fn holds_type(scene: &Scene, selection: &[ObjId], ty: i32) -> bool {
     })
 }
 
+/// The Scholar's `TypeIndex`.
+const SCHOLAR: i32 = 0x34;
+
 /// **A building is of `ty`** (a `TypeIndex`), as [`holds_type`] asks it of
 /// each member: the city (`0x19e`) is any `village` building, whatever its
 /// size; any other type its own index.
@@ -3236,6 +3239,20 @@ impl View<'_> {
             .units
             .iter()
             .any(|u| matches!(u.type_index, 0x32 | 0x33) && selection.contains(&u.id))
+    }
+
+    /// A member is a Scholar: with one beside the Citizen a University
+    /// gathers as a camp does (run, item 5715, §6.1).
+    pub fn studies(&self, selection: &[ObjId]) -> bool {
+        self.scene
+            .units
+            .iter()
+            .any(|u| u.type_index == SCHOLAR && selection.contains(&u.id))
+    }
+
+    /// The building `id` names.
+    pub fn building(&self, id: ObjId) -> Option<&sim::observe::BuildingScene> {
+        self.scene.buildings.iter().find(|b| b.id == id)
     }
 
     /// **The gatherers' ground at a pixel** (`execute_at_cursor`'s
@@ -6912,7 +6929,9 @@ impl Input {
     /// - one's own finished building that is damaged, and full or not a
     ///   gather type: `swarm_around(…, REPAIR)`;
     /// - one's own finished building that is undamaged and not a gather
-    ///   building with room (the city, a full camp): nothing.
+    ///   building with room (the city, a full camp): nothing. The press takes
+    ///   a University's room away from a Citizen, and says why a full camp or
+    ///   a University takes nobody (item 5715).
     fn on_object(&self, hit: Hit, attacks: bool) -> Option<Command> {
         let queued = self.dispatch_queue();
         match hit {
@@ -7508,8 +7527,8 @@ impl Input {
     ///   buildings)`): one's own unfinished, `swarm_around(BUILD_AT)`;
     ///   damaged, an ally's site too, `swarm_around(REPAIR)`, or the refusal
     ///   where the land is no ally's of the building's owner (item 5701,
-    ///   §32.10.6); else one's own gather building with room, `gather`; else
-    ///   nothing. Every arm's queue is `QUEUE_NEW`.
+    ///   §32.10.6); else one's own gather building with room, `gather`, but
+    ///   a University (item 5715); else nothing. Every arm's queue is `QUEUE_NEW`.
     fn picked_pick(&mut self, frame: i32, view: &View, spot: Spot, option: i32) -> Option<Order> {
         let play = i32::from(self.play);
         let (x, y) = spot.px;
@@ -7551,7 +7570,7 @@ impl Input {
                     return None;
                 }
                 swarm(REPAIR)
-            } else if own && room == Some(true) {
+            } else if own && room == Some(true) && !b.university {
                 Command::Gather {
                     ox,
                     queued: QUEUE_NEW,
@@ -9174,6 +9193,23 @@ impl Input {
                     {
                         view.friend(self.eyes(), x, y)
                     }
+                    // A University has no room for a Citizen (run, item
+                    // 5715, §6.1).
+                    Some(Hit::Own {
+                        id,
+                        active,
+                        damaged,
+                        ..
+                    }) if view.building(id).is_some_and(|b| b.university)
+                        && !view.studies(&self.selection) =>
+                    {
+                        Some(Hit::Own {
+                            id,
+                            active,
+                            damaged,
+                            room: None,
+                        })
+                    }
                     hit => hit,
                 };
                 // The attack arm asks `is_seen` itself (:2712), with no
@@ -9217,14 +9253,22 @@ impl Input {
                 if matches!(hit, Some(Hit::Own { .. } | Hit::Ally { .. })) {
                     // One's own finished, undamaged building with no room:
                     // nothing (§6.1); an ally's whole or unfinished one the same.
-                    // A full camp's refusal flashes it (item 5717).
-                    if let Some(Hit::Own {
-                        id,
-                        room: Some(false),
-                        ..
-                    }) = hit
+                    // Where a Citizen would gather he is told why not and it
+                    // flashes red (items 5715 and 5717): the University's line,
+                    // or the full one's.
+                    if let Some(Hit::Own { id, room, .. }) = hit
+                        && view.gathers(&self.selection)
+                        && let Some(b) = view.building(id)
                     {
-                        self.mark_red(id);
+                        use crate::frame::feedback::Said;
+                        let said = match room {
+                            None => b.university.then_some(Said::Study),
+                            Some(_) => b.ty.map(Said::Full),
+                        };
+                        if let Some(said) = said {
+                            self.say(&said);
+                            self.mark_red(id);
+                        }
                     }
                     return None;
                 }
