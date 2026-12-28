@@ -173,22 +173,112 @@ fn a_building_s_rows_answer_with_somebody_inside_and_with_a_queue() {
     assert!(wrong.is_empty(), "{}:\n{}", wrong.len(), wrong.join("\n"));
 }
 
-/// **Two buildings' rows stand beside the way out they share**, as one's do.
+/// **Two or three Barracks lay one's cells** (item 5696,
+/// `docs/CLIENT_INPUT.md` §131.1), in the ordinary window, whose first row
+/// stands above the trainers' own, with no row of text and none on the
+/// minimap; a train's press names every one, and the way out stands beside
+/// them where one holds somebody.
 #[test]
-fn two_buildings_rows_stand_beside_the_way_out() {
+fn two_barracks_lay_one_s_cells_in_the_ordinary_window() {
     let Some(mut s) = medieval() else {
         return;
     };
-    s.plant(BARRACKS);
-    let first = s.d.app.input.selection.clone();
-    s.plant(BARRACKS);
-    s.d.app.input.selection.extend(first);
-    let whole = s.rows(&s.cells());
-    assert_eq!((s.cells(), whole.len()), (vec![], 7));
-    s.hold(Some(SOLDIER));
-    assert!(!s.cells().is_empty(), "the way out");
-    assert_eq!(s.rows(&s.cells()), whole);
+    let options = |cells: &[hud::Cell]| Vec::from_iter(cells.iter().map(|c| c.slot));
+    s.plant_group(BARRACKS, 1);
+    let one = s.cells();
+    assert_eq!(one.len(), 8, "seven of its own and the rally point");
+    for n in [2, 3] {
+        let bodies = s.plant_group(BARRACKS, n);
+        let cells = s.cells();
+        assert_eq!(options(&cells), options(&one), "{n}");
+        assert_eq!(s.rows(&cells), [], "{n}: rows of text");
+        let map = s.minimap();
+        assert!(cells.iter().all(|c| !meets(c.rect, map)), "{n}");
+        for (c, alone) in cells.iter().zip(&one) {
+            let above = alone.rect.y - c.rect.y;
+            // `window.py`: a first row at 916 for a group's, 937 for one's,
+            // and the last at 1039 for both.
+            assert_eq!(above > 0, c.slot.grid.1 < 2, "{n}: {c:?}, {alone:?}");
+        }
+        let objects = bodies
+            .iter()
+            .map(|&b| s.d.app.world.runner.sim().buildings[b].index);
+        let objects = Vec::from_iter(objects);
+        let live = cells
+            .iter()
+            .filter(|c| c.slot.option == input::OPTION_TRAIN);
+        for (k, c) in live.enumerate() {
+            let sent = s.d.app.minted.len();
+            let unit = c.slot.ty;
+            assert_eq!(s.click_at(c.rect), Some(Command::QueueUp { unit, num: 1 }));
+            let objects = if k == 0 { objects.clone() } else { vec![] };
+            let group = Command::Group { who: 0, objects };
+            assert_eq!(s.d.app.minted[sent].2[0], group, "{n}, {unit}");
+        }
+        s.pose_group(&bodies, &vec![(BARRACKS, true, 0); n]);
+        s.plain = bodies[n - 1];
+        s.hold(Some(SOLDIER));
+        let held = options(&s.cells());
+        let more = Vec::from_iter(held.iter().filter(|c| !options(&one).contains(c)));
+        assert_eq!(more.len(), 1, "{n}: {more:?}");
+        assert_eq!(
+            (more[0].option, more[0].grid),
+            (input::OPTION_EJECT_ALL, (2, 3))
+        );
+    }
     let _ = std::fs::remove_dir_all(&s.saves);
+}
+
+/// **Two Libraries open the Library's own window** (item 5696), and one that
+/// is not finished, or a Barracks beside them, does not.
+#[test]
+fn two_libraries_open_the_library_s_window() {
+    let Some(mut s) = medieval() else {
+        return;
+    };
+    let bodies = s.plant_group(LIBRARY, 2);
+    let city = s.d.app.world.runner.sim().buildings[s.capital].city;
+    for &b in &bodies {
+        s.d.app.world.runner.sim_mut_for_a_test().buildings[b].city = city;
+    }
+    let mut told = Vec::new();
+    for (second, done) in [(LIBRARY, true), (LIBRARY, false), (BARRACKS, true)] {
+        s.pose_group(&bodies, &[(LIBRARY, true, 0), (second, done, 0)]);
+        let library = frame::panels(&s.d.app.world, &s.d.app.input).library;
+        let cells = s.cells();
+        let own = cells.iter().filter(|c| frame::library::is_window(&c.slot));
+        told.push((library, own.count(), cells.len()));
+        assert_eq!(s.rows(&cells), [], "{second:#x}, {done}");
+    }
+    s.pose_group(&bodies[..1], &[(LIBRARY, true, 0)]);
+    let one = s.cells();
+    let _ = std::fs::remove_dir_all(&s.saves);
+    let whole = one.iter().filter(|c| frame::library::is_window(&c.slot));
+    assert!(!one.is_empty());
+    let whole = (true, whole.count(), told[0].2);
+    assert_eq!(told, [whole, (false, 0, 0), (false, 0, 0)]);
+}
+
+/// **A Missile Silo's ground attack is its B** (item 5696): the cell at
+/// (2, 0), with somebody inside, arms the pick and sends nothing.
+#[test]
+fn a_silo_s_cell_arms_the_ground_attack() {
+    let Some(mut s) = medieval() else {
+        return;
+    };
+    s.age(7);
+    s.plant(input::MISSILE_SILO);
+    let ground = |s: &Stage| {
+        let mut cells = s.cells().into_iter();
+        cells.find(|c| c.slot.option == input::OPTION_ATTACK_GROUND)
+    };
+    assert_eq!(ground(&s), None, "nobody inside");
+    s.hold(Some(SOLDIER));
+    let cell = ground(&s).expect("the ground attack");
+    assert_eq!(cell.slot.grid, (2, 0));
+    assert_eq!(s.click_at(cell.rect), None);
+    let _ = std::fs::remove_dir_all(&s.saves);
+    assert_eq!(s.d.app.input.picking, Some(input::OPTION_ATTACK_GROUND));
 }
 
 /// **A page of the bar's own stands its rows down**: a city's, a Library's
@@ -240,20 +330,19 @@ fn a_page_of_the_bar_s_own_has_no_rows_beside_it() {
     assert!(wrong.is_empty(), "{wrong:?}");
 }
 
-/// The buildings outside the trainers' window with a row on the minimap
-/// (5676a): theirs are the ordinary options' cells, which ours does not lay.
+/// The buildings with a box on the minimap: five before item 5696, the
+/// Senate and the four forts, whose rows of text ran under it.
 const ON_THE_MINIMAP: [i32; 0] = [];
 
-/// **Every building that is no page of the bar's keeps its rows, whatever
-/// heads its queue** (§150.2), in each age and under either bar; and none
-/// shares a pixel with a cell: the sixth row, which did, was a trainer's
-/// (item 5676). [`ON_THE_MINIMAP`]'s still stand on the minimap.
+/// **Every building's options are its cells, and none stands on the
+/// minimap, whatever heads its queue** (item 5696, §158.4; §150.2), in each
+/// age and under either bar: no row of text, and no two boxes share a pixel.
 #[test]
-fn every_building_keeps_its_rows_and_none_meets_a_cell() {
+fn every_building_lays_its_cells_and_no_row() {
     let Some(mut s) = medieval() else {
         return;
     };
-    let (mut bars, mut met, mut wrong) = (0, BTreeMap::new(), Vec::new());
+    let (mut bars, mut wrong) = (0, Vec::new());
     let mut refused = std::collections::BTreeSet::new();
     let mut over_map = std::collections::BTreeSet::new();
     for age in 0..8 {
@@ -262,41 +351,37 @@ fn every_building_keeps_its_rows_and_none_meets_a_cell() {
             .filter(|t| ![LIBRARY, MARKET].contains(t) && !frame::slots::windowed(*t))
         {
             s.plant(ty);
-            let live: Vec<_> = s.rows(&[]).into_iter().filter(|b| !b.greyed()).collect();
-            let trains = live
-                .iter()
-                .find(|b| b.ty() < BUILD0 && b.button.option == input::OPTION_TRAIN);
-            for head in &live {
+            let live = Vec::from_iter(s.cells().into_iter().filter(|c| c.slot.disable == 0));
+            let typed = live.iter().filter(|c| c.slot.ty >= 0);
+            let trains = live.iter().find(|c| c.slot.option == input::OPTION_TRAIN);
+            for head in typed.map(|c| c.slot.ty) {
                 let sim = s.d.app.world.runner.sim_mut_for_a_test();
                 sim.buildings[s.plain].queue.items.clear();
-                if !s.queue(head.ty(), 1) {
-                    refused.insert(head.ty());
+                if !s.queue(head, 1) {
+                    refused.insert(head);
                     continue;
-                }
-                // The rows of this state, a research queued out of them.
-                let whole = s.rows(&[]);
-                let map = s.minimap();
-                if whole.iter().any(|r| meets(r.rect, map)) {
-                    over_map.insert(ty);
                 }
                 for more in [0, 1, 3] {
                     match trains {
-                        Some(t) if more > 0 => assert!(s.queue(t.ty(), more)),
+                        Some(t) if more > 0 => assert!(s.queue(t.slot.ty, more)),
                         _ if more > 0 => continue,
                         _ => {}
                     }
+                    let map = s.minimap();
                     for closed in [false, true] {
                         s.d.app.input.bar_closed = closed;
                         let cells = s.cells();
                         bars += 1;
-                        if cells.is_empty() || s.rows(&cells) != whole {
-                            wrong.push(format!("age {age}, {ty:#x}, {} queued", head.ty()));
+                        let rows = s.rows(&cells);
+                        let boxes = cells.iter().map(|c| c.rect);
+                        let boxes = Vec::from_iter(boxes.chain(rows.iter().map(|r| r.rect)));
+                        let shared = (1..boxes.len())
+                            .any(|i| boxes[..i].iter().any(|b| meets(*b, boxes[i])));
+                        if cells.is_empty() || !rows.is_empty() || shared {
+                            wrong.push(format!("age {age}, {ty:#x}, {head} queued, {closed}"));
                         }
-                        for (k, row) in whole.iter().enumerate() {
-                            let over = |c: &&hud::Cell| meets(c.rect, row.rect);
-                            for c in cells.iter().filter(over) {
-                                *met.entry((k + 1, closed, c.slot.option)).or_insert(0) += 1;
-                            }
+                        if !closed && boxes.iter().any(|b| meets(*b, map)) {
+                            over_map.insert(ty);
                         }
                     }
                     s.d.app.input.bar_closed = false;
@@ -307,10 +392,12 @@ fn every_building_keeps_its_rows_and_none_meets_a_cell() {
         }
     }
     let _ = std::fs::remove_dir_all(&s.saves);
-    println!("{bars} bars, the rows that meet a cell: {met:?}, refused {refused:?}");
-    assert!(wrong.is_empty(), "{} of {bars}: {wrong:#?}", wrong.len());
-    assert!(met.is_empty(), "{met:?}");
-    println!("on the minimap: {over_map:x?}");
+    println!("{bars} bars, refused {refused:?}, on the minimap: {over_map:x?}");
+    assert!(
+        bars > 0 && wrong.is_empty(),
+        "{} of {bars}: {wrong:#?}",
+        wrong.len()
+    );
     assert_eq!(Vec::from_iter(over_map), ON_THE_MINIMAP);
     // The Senate's second choices, which wait for the first of their pair.
     assert_eq!(Vec::from_iter(refused), [624, 626, 628]);
