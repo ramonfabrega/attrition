@@ -148,6 +148,8 @@ pub(super) struct Effect {
     pub(super) firsts: Vec<i32>,
     /// The packages of this kind the stream delivered nothing of.
     pub(super) skipped: usize,
+    /// The frame of each of [`Self::skipped`].
+    pub(super) skips: Vec<i32>,
     /// The frames of the `siege_attack`s whose group holds an MLRS
     /// ([`MLRS`]), which walks in ours (parked 5563a).
     pub(super) mlrs: Vec<i32>,
@@ -364,18 +366,25 @@ fn arm(was: &sim::Sim, is: &sim::Sim, cmds: &[Command]) -> &'static str {
         Command::Form { form, .. } => {
             let formed = |&u: &usize| i32::from(is.units[u].form) == form;
             match (
+                walkers().is_empty(),
                 walkers().iter().all(formed),
                 given(|b| matches!(b, Body::Patrol(_))),
             ) {
-                (true, true) => "formed, the patrol kept",
-                (true, false) => "formed",
+                (true, ..) => "nobody ordered",
+                (_, true, true) => "formed, the patrol kept",
+                (_, true, false) => "formed",
                 _ => "not formed",
             }
         }
-        Command::Halt => match walkers().iter().all(|&u| is.is_idle(u)) {
-            true => "every order dropped",
-            false => "an order kept",
-        },
+        Command::Halt => {
+            let idle = |s: &sim::Sim| walkers().iter().all(|&u| s.is_idle(u));
+            match (walkers().is_empty(), idle(was), idle(is)) {
+                (true, ..) => "nobody ordered",
+                (_, true, true) => "no order to drop",
+                (_, _, true) => "every order dropped",
+                _ => "an order kept",
+            }
+        }
         Command::Alarm | Command::Recall => {
             let city = |s: &sim::Sim| {
                 let b = s.building_by_o(0, *objects?.first()?)?;
@@ -473,6 +482,7 @@ fn arm(was: &sim::Sim, is: &sim::Sim, cmds: &[Command]) -> &'static str {
         | Command::SpeedDown
         | Command::SpeedSet { .. }
         | Command::Spline { .. }
+        // Our stream skips the five; the original's coverage is their witness.
         | Command::CheatViewAll { .. } => "the window's own",
         _ => "no arm read",
     }
@@ -525,6 +535,7 @@ pub(super) fn effects(
                     arms: Vec::new(),
                     firsts: Vec::new(),
                     skipped: 0,
+                    skips: Vec::new(),
                     mlrs: Vec::new(),
                 });
             }
@@ -582,6 +593,7 @@ pub(super) fn effects(
             let of = sent.filter(|c| c.name() == *name).map(key).next();
             if let Some(e) = out.iter_mut().find(|e| Some(e.kind) == of) {
                 e.skipped += n;
+                e.skips.extend(std::iter::repeat_n(frame, *n));
             }
         }
         for (what, n) in &done.skipped {

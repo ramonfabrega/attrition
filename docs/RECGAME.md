@@ -18358,6 +18358,7 @@ So the ceiling of what a mint can add without a new arm ~~is **19**, 31 to 50, a
 ### 214.5 What is not established
 
 - **Entered is not covered.** A handler entered once has run one of its arms; which arms is not asked here.
+- **Nor is it entered on an agreeing state**: that count is §229, 60 of 61 as found.
 - The sort's issuers for `speed_set`, `cannon_time` ~~and `chat_set`~~ were not read at their call sites, and
   whether a single-player game reaches them is open.
 - "Neither" says the stream has no arm for the package. Whether the simulation has the action under it was not read.
@@ -19271,12 +19272,46 @@ windows (10,299 to 10,551) hold no differing range.
 - A patrol holds eight points here and any number there (`PATROL_POINTS`). A game loaded from a save starts with an empty pool.
 - `action_patrol`'s plain move for a Helicopter that is off the map, and the split's arm on an ally's building.
 
-## 229. Reserved for the next item on the parity track
+## 229. The order kinds a scored game enters before its first parting
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+*Item 5580, 2026-12-28. An instrument: no rule of the simulation moves and no row parts. The entries are the original's own
+coverage (§214.1's digest) and the partings the pins' found columns; `diff::handlers::BEFORE` holds the join.*
+
+**As found, 60 of 61 kinds of order were entered by some take ahead of its first parting. Today it is 61 of 61, since every
+row is whole.** §214's 63 count entry on any state; past a parting an entry is ours against ours (DECISIONS 211 §2).
+
+- **The takes** are the 590 with a found column: the batteries, the order files' sums takes, the two sweeps and the rule's two
+  files. 201 of them parted as found; the bound of the 389 others is their last state. The headline's eight outside the
+  batteries, the kept game, the fought game, the demand's first file, the order files' lockstep takes and the starts by size
+  have no found column and are out.
+- **The two of the 63 that are not asked** are `camera` and `player_speed`, on the sample alone (§214.3).
+- **The one that fell is `set_transport`**: its two files, run1886 and run1887, parted on 6,861 and enter it on 6,910.
+- **"Before" is the state the first package lands on**, one past the trace's frame: run2866's `patrol` of 2,500 is `@2499`. On
+  seven takes that state is the last ahead of the parting, so the parting may be the package's own effect. Asked for one agreeing
+  state after it, the count is 59: `cheat_zero_buckets` has no other witness than run2977, which parted on the purse it empties.
+- **It counts takes, not packages.** Coverage records a function's first entry, so how many of a kind's packages stand ahead of a
+  parting is not in it.
+- `RON_KINDS_BEFORE=<file>` writes the table a take a line; the kept one is `~/ron-golden/order-kinds-before.tsv`.
+
+### 229.1 Three counts that could not fail
+
+| the count | why it could not | now |
+|---|---|---|
+| the handlers of the thirty-ninth to the forty-second's arms tests | each added its kinds to `ENTERED`, which holds them, and compared the length with itself | `handlers::own_takes_enter`: the original enters each kind on 3, 3, 2 and 2 of the battery's own takes or more, ahead of today's parting, and 49, 49, 49 and 58 handlers between them |
+| the window's five (`speed_up`, `speed_down`, `speed_set`, `spline`, `cheat_view_all`) | `arm` called them acting for being in the file | they act on no file of ours; the test holds that the stream skips every one, and the original enters each on two takes (rows 2054, 2055) |
+| `halt` and `form` | "every member is idle" and "every member is formed" hold of no members | "nobody ordered" with no member that walks; a `halt` of units that held no order is "no order to drop". Neither counts as acting |
+
+**No kind falls below its threshold.** The arms pins fall on 22 rows of 48: `form` on nobody on rows 2037, 2043, 2053, 2055,
+2058, 2061, 2062 and 2063, `halt` on nobody on eight, and a `halt` with nothing to drop on 19 (278 on row 2063, 42 on 2062, 4 on
+2055, one on each other). Row 2053's seven are 4 `form` and 3 `halt`, all skipped by the stream. The thirty-ninth's skips now
+carry their frames.
+
+### 229.2 What this has *not* established
+
+- That a `halt` on nobody finds nobody in the original too. Coverage names the handler and not what it did; the rows are whole
+  on all twelve lines, which is the evidence there is.
+- The place in a queue. An order at the head and one at the end enter one handler, so the original's coverage is no witness of
+  `FIRST` or `LAST`; the rows' whole lines are.
 
 ## 230. An age seats its aircraft's heights: rows 2028 and 2029 of the thirty-ninth
 
