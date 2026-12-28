@@ -21633,6 +21633,34 @@ pub(crate) mod tests {
         window_agrees(forty_third, 2, "run3004/map-6", 4440, 4693);
     }
 
+    /// **Row 2066's captor makes a beaten leader's trainer again as its newest**
+    /// (item 5706, `docs/RECGAME.md` §281): on 10,265 `0/2031`, founded by 6,
+    /// reads type 429 with the captor's count of it, where ours kept 428. Every
+    /// line of run3016's ranges.
+    #[test]
+    fn row_2066_s_captor_makes_a_trainer_again_as_its_newest_on_run3016_s_ranges() {
+        let forty_fourth = &super::super::held_forty_fourth::FORTY_FOURTH;
+        window_agrees(forty_fourth, 2, "run3016/map-10", 10261, 10514);
+    }
+
+    /// **Row 2070's five trainers come over a tier up** (item 5706, §281): three
+    /// Stables and two Siege Factories of leader 6's, on 14,842. Every line of
+    /// run3021's ranges.
+    #[test]
+    fn row_2070_s_five_trainers_come_over_a_tier_up_on_run3021_s_ranges() {
+        let forty_fourth = &super::super::held_forty_fourth::FORTY_FOURTH;
+        window_agrees(forty_fourth, 6, "run3021/map-6", 14838, 15091);
+    }
+
+    /// **Row 2071's six trainers come over a tier up** (item 5706, §281): three
+    /// Stables and three Siege Factories of leader 2's, on 13,679. Every line of
+    /// run3022's ranges.
+    #[test]
+    fn row_2071_s_six_trainers_come_over_a_tier_up_on_run3022_s_ranges() {
+        let forty_fourth = &super::super::held_forty_fourth::FORTY_FOURTH;
+        window_agrees(forty_fourth, 7, "run3022/map-17", 13675, 13928);
+    }
+
     /// **Row 2056's computer turns on the person who leads** (item 5690,
     /// `docs/RECGAME.md` §278): on 23,041 leader 6's `agendas[0]` reads 0x28
     /// and no treaty stands between 6 and 0, where ours held 0x8 and a peace
