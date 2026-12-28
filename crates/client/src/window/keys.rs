@@ -335,9 +335,7 @@ impl App {
             if let Key::Character(c) = key
                 && c.eq_ignore_ascii_case("q")
             {
-                self.input.menu = false;
-                self.input.quitting = true;
-                return;
+                return self.ask_to_quit();
             }
         }
         // The diplomacy screen (item 5333, `docs/CLIENT_INPUT.md` §54): F9

@@ -24,6 +24,8 @@ fn the_emulated_original_agrees_on_every_row() {
         return;
     };
     let mut n = 0;
+    // Rows that missed, that found a body over the point, and one beside it.
+    let mut found = [0; 3];
     for line in rows.lines().filter(|l| !l.trim().is_empty()) {
         let (lhs, rhs) = line
             .split_once(" -> ")
@@ -43,24 +45,25 @@ fn the_emulated_original_agrees_on_every_row() {
             let (a, m, c, p) = (&a[..], &mut m[..], &mut c[..], &mut p[..]);
             let _ = (&a, &m, &c, &p);
             {
-                // The port is the crate's own `Sim::find_unit_with_radius`, driven on a `Sim` built from the row's windows
-                // (the array arm: `r < 0`, or the `circle_radius` draw above `total_units`). c0 the `objects` record (counts
-                // at `+0x15c + 4 * who`, the nearest-so-far pair at `+0x1fc`/`+0x200`); p16..p23 the leaders' flag word
-                // (bit 0: the player is in the game); p32.. the objects (is_active stub reads `+0x20`, is_on_map `+0x24`,
-                // the point is `+0x10`/`+0x14` xor 0x63637), p48.. the types (`big_radius` `+0x244`). a[0], a[1] the point,
-                // a[4] the radius (-1: unbounded, mapped to a huge `r_coll`), a[6] the filter, a[12..] valid_filter's answers.
+                // The port is the crate's own `Sim::nearest_unit_with_radius`, driven on a `Sim` built from the row's
+                // windows (the array arm: `r < 0`, or the `circle_radius` draw above `total_units`), and
+                // `Sim::find_unit_with_radius`, its yes or no. c0 the `objects` record (counts at `+0x15c + 4 * who`,
+                // the nearest-so-far pair at `+0x1fc`/`+0x200`); p16..p23 the leaders' flag word (bit 0: the player is
+                // in the game); p32.. the objects (is_active stub reads `+0x20`, is_on_map `+0x24`, the point is
+                // `+0x10`/`+0x14` xor 0x63637), p48.. the types (`big_radius` `+0x244`). a[0], a[1] the point, a[3]
+                // the asker, a[4] the radius (-1: unbounded), a[6] the filter, a[12..] valid_filter's answers.
                 use crate::world::Pos;
                 use crate::{Sim, Tuning, Unit, UnitType, World};
                 let mut s = Sim::new(Tuning::RON, World::new(8, 8), 8);
-                let mut exempt: Option<usize> = None;
-                let mut calls = 0usize;
                 let filtered = (1..=0x17).contains(&a[6]);
-                for pl in 0..4usize {
+                // Last first: a radius of 0 is one cell under the shipped `circle_radius`, so ours goes down that
+                // cell's chain, newest first, where the row's own table sends the original down the array.
+                for pl in (0..4usize).rev() {
                     if rd(&p[16 + pl], 0) & 1 == 0 {
                         continue;
                     }
                     let count = rd(&c[0], 0x15c + 4 * pl) as usize;
-                    for j in 0..count {
+                    for j in (0..count).rev() {
                         let k = 2 * pl + j;
                         let obj = &p[32 + k];
                         let prof = &p[48 + k];
@@ -71,65 +74,53 @@ fn the_emulated_original_agrees_on_every_row() {
                             },
                             ..UnitType::default()
                         });
-                        let active = rd(obj, 0x20) != 0;
-                        let on_map = rd(obj, 0x24) != 0;
                         let mut u = Unit::new(
                             pl as u8,
-                            k as i16,
+                            j as i16,
                             Pos::new(rd(obj, 0x10) ^ 0x63637, rd(obj, 0x14) ^ 0x63637),
-                            i32::from(active),
+                            i32::from(rd(obj, 0x20) != 0),
                         );
                         u.ty = Some(t);
-                        u.on_map = on_map;
-                        let idx = s.add_unit(u);
-                        // `valid_filter` is asked of each unit that is active and on the map, in order; a no is a unit the
-                        // filter drops, which the crate spells as its one exemption, then as an off-map unit.
-                        if active && on_map && filtered {
-                            let ans = a[12 + calls.min(7)];
-                            calls += 1;
-                            if ans == 0 {
-                                if exempt.is_none() {
-                                    exempt = Some(idx);
-                                } else {
-                                    s.units[idx].on_map = false;
-                                }
-                            }
-                        }
+                        u.on_map = rd(obj, 0x24) != 0;
+                        s.add_unit(u);
                     }
                 }
-                let r = if a[4] < 0 { 1 << 28 } else { a[4] };
-                let hit = s.find_unit_with_radius(r, Pos::new(a[0], a[1]), exempt);
-                // The crate answers whether some unit qualifies; the original's index and nearest distance are not
-                // modelled: held to what the bool implies, and the two words laid as the original wrote them.
-                let wc = unhex(after.trim().split(';').nth(1).expect("c0 after"));
-                let d = rd(&wc, 0x1fc);
-                let who = rd(&wc, 0x200);
-                if hit {
-                    assert!(
-                        d >= 0 && (a[4] < 0 || d <= a[4]),
-                        "find_unit_with_radius — hit, 0x1fc {d}, row `{line}`"
-                    );
-                    assert!(
-                        (0..4).contains(&who),
-                        "find_unit_with_radius — hit, who {who}, row `{line}`"
-                    );
-                } else {
-                    assert_eq!(
-                        d, 99_999_999,
-                        "find_unit_with_radius — miss, 0x1fc, row `{line}`"
-                    );
-                    assert_eq!(
-                        who, a[3],
-                        "find_unit_with_radius — miss, 0x200, row `{line}`"
-                    );
+                let at = Pos::new(a[0], a[1]);
+                // `valid_filter`'s answers, in the order the walk asks.
+                let (mut calls, mut dropped) = (0usize, Vec::new());
+                let hit = s.nearest_unit_with_radius(a[4], at, |o| {
+                    if !filtered {
+                        return true;
+                    }
+                    let yes = a[12 + calls.min(7)] != 0;
+                    calls += 1;
+                    if !yes {
+                        dropped.push(o);
+                    }
+                    yes
+                });
+                // The yes or no, with the units the filter dropped taken off the map.
+                for &o in &dropped {
+                    s.units[o].on_map = false;
                 }
+                let r = if a[4] < 0 { 1 << 28 } else { a[4] };
+                assert_eq!(
+                    s.find_unit_with_radius(r, at, None),
+                    hit.is_some(),
+                    "find_unit_with_radius — the yes or no, row `{line}`"
+                );
+                // A miss leaves the pair as the original's head lays it: 99,999,999 and the asker.
+                let (d, who) = hit.map_or((99_999_999, a[3]), |(d, o)| {
+                    (d, i32::from(s.units[o].owner))
+                });
                 wr(&mut c[0], 0x1fc, d);
                 wr(&mut c[0], 0x200, who);
-                if hit == (want_eax >= 0) {
-                    want_eax
-                } else {
-                    i64::MIN
-                }
+                found[match hit {
+                    None => 0,
+                    Some((0, _)) => 1,
+                    Some(_) => 2,
+                }] += 1;
+                hit.map_or(-1, |(_, o)| i64::from(s.units[o].index))
             }
         };
         assert_eq!(got, want_eax, "find_unit_with_radius — eax, row `{line}`");
@@ -155,5 +146,9 @@ fn the_emulated_original_agrees_on_every_row() {
         n += 1;
     }
     assert!(n >= 3000, "only {n} rows");
+    assert!(
+        found.iter().all(|&k| k > 0),
+        "an arm no row takes: {found:?}"
+    );
     eprintln!("ObjectsData::find_unit_with_radius@00659890: {n} rows agree");
 }

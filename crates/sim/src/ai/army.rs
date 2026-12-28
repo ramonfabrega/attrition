@@ -3362,8 +3362,8 @@ pub(crate) trait TransView {
     fn has_target(&self) -> bool;
     /// `reg` back to the region the army's cell lies in.
     fn region_home(&mut self);
-    /// The target becomes city `c`'s centre building (the original also
-    /// writes `field_0x34 = who`, `field_0x20 = c`).
+    /// The target becomes city `c`'s centre building (`+0x34`, `+0x30`),
+    /// and the army's `city` (`+0x20`) the city itself.
     fn target_city(&mut self, c: usize);
     /// `Army::find_muster_spot(target, who, 1)`.
     fn find_muster_spot(&mut self, c: usize) -> bool;
@@ -3523,7 +3523,9 @@ impl TransView for TransSim<'_> {
     }
     fn target_city(&mut self, c: usize) {
         let target = Obj::Building(self.sim.cities.cities[c].building);
-        self.army().target = Some(target);
+        let a = self.army();
+        a.target = Some(target);
+        a.city = Some(c);
     }
     fn find_muster_spot(&mut self, c: usize) -> bool {
         let target = Obj::Building(self.sim.cities.cities[c].building);

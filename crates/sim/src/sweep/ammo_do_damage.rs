@@ -165,6 +165,8 @@ fn the_emulated_original_agrees_on_every_row() {
             fn hits_inc(&mut self, who: i32) {
                 let at = 0x7fc + 4 * who as usize;
                 let v = rd(&self.c[4], at);
+                // port: none: +at -- `UnitBalance`'s hit count, kept for the balance
+                // harness alone (`Setup::build_empire@005abb80` sets the bit)
                 wr(&mut self.c[4], at, v.wrapping_add(1));
             }
             fn close(&mut self) {
@@ -463,6 +465,9 @@ fn the_emulated_original_agrees_on_every_row() {
                     }
                     let (mut pl, mut ix) = (first_pl, first);
                     loop {
+                        // port: none: +0x48 +0x4c -- the splash walk's cursor, which `Sim::land`
+                        // keeps in a local: the splash closes the round, and `check_ammo`
+                        // skips a closed one
                         wr(self.m, 0x48, pl);
                         wr(self.m, 0x4c, ix);
                         let ow = self.obj(pl, ix);

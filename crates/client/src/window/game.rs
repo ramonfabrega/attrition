@@ -52,6 +52,7 @@ impl App {
             middle_held: false,
             wheel_accum: (0.0, 0),
             forwarded: false,
+            under_question: Vec::new(),
             console_win: console::ConsoleWin::new(
                 console::Clipboard::for_app(),
                 console::words(&args.install),

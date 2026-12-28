@@ -1300,7 +1300,9 @@ fn sites() -> impl Iterator<Item = &'static Site> {
 /// takes one off each: `group_action_air_patrol`'s seam, built. Item 5602
 /// adds one to each, the economy page's walk, item 5653 one, the
 /// building group's `attack`, and item 5664 one, `validate_spell`'s count.
-const READ_AT_ADDRESS: (usize, usize) = (388, 393);
+/// Item 5635 takes one off each, `unit_at_point`'s, whose search is
+/// `Sim::nearest_unit_with_radius` and asks `Unit::open`.
+const READ_AT_ADDRESS: (usize, usize) = (387, 392);
 
 /// [`Family::Alive`]'s count (item 5454): the rows that agree with the
 /// original, of the family's 237. 0 at the lister's first act, with
@@ -1314,8 +1316,8 @@ const READ_AT_ADDRESS: (usize, usize) = (388, 393);
 /// where two rows of the class X read its units. 174 of 249 with item
 /// 5559, whose build took the air patrol's seam and its row; 175 of 250
 /// with item 5602's economy page; 176 of 251 with item 5664's count of a
-/// craft's casters.
-const ALIVE_AGREE: (usize, usize) = (176, 251);
+/// craft's casters; 175 of 250 with item 5635, `unit_at_point`'s row gone.
+const ALIVE_AGREE: (usize, usize) = (175, 250);
 
 /// The build's count (item 5082): the sites that agree with the original —
 /// [`Verdict::Agrees`] and [`Verdict::Built`] — of the lister's total.
@@ -1333,8 +1335,8 @@ const ALIVE_AGREE: (usize, usize) = (176, 251);
 /// item 5499's three `tregion_alt` rows, the trade order's; 295 of 390
 /// with item 5559's one row gone; 296 of 391 with item 5602's economy page;
 /// 297 of 392 with item 5653's building group; 298 of 393 with item 5664's
-/// count of a craft's casters.
-const AGREE: (usize, usize) = (298, 393);
+/// count of a craft's casters; 297 of 392 with item 5635's one row gone.
+const AGREE: (usize, usize) = (297, 392);
 
 /// The production lines of `text` up to an inline `#[cfg(test)] mod`, each
 /// with its 1-based number and its enclosing function's name.

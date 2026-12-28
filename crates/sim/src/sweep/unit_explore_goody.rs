@@ -40,8 +40,8 @@ fn the_emulated_original_agrees_on_every_row() {
             //
             // **The port is the crate's own steps**, `crate::gaia::goody::explore_goody_steps`, over a view of
             // the windows. The original's chain walk over the items and objects at the cell
-            // (`ObjectsData::find_goody_at`'s caller and the `-3` repair) has no crate method — the
-            // simulation keeps no item chain — so it is inline here.
+            // (`ObjectsData::find_goody_at`'s caller and the `-3` repair) is `Sim::find_goody_at` and
+            // `Sim::repair_goody_chain` over the simulation's own chains, so it is inline here.
             use crate::gaia::goody::{GoodyView, explore_goody_steps};
             let rd16 = |w: &[u8], o: usize| i32::from(i16::from_le_bytes([w[o], w[o + 1]]));
             let wr16 = |w: &mut [u8], o: usize, v: i32| {
@@ -64,11 +64,13 @@ fn the_emulated_original_agrees_on_every_row() {
                     let obj = &mut p[arr + next as usize];
                     let (n, w) = (rd16(obj, 0x2c), rd16(obj, 0x2e));
                     if n == -3 {
+                        // port: Sim::repair_goody_chain: +0x2c
                         wr16(obj, 0x2c, -1);
                     }
                     (next, who) = (n, w);
                 }
             } else if region == -3 {
+                // port: none: +cell+8 +cell+10 -- the -3 and the who just read, written back
                 wr16(&mut p[19], cell + 8, -3);
                 wr16(&mut p[19], cell + 10, who);
             }
