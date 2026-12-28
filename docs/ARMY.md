@@ -918,7 +918,7 @@ Not found → `muster = cell(x, y)`, `status = (status & ~0x22) | 0x10`.
 **`Army::find_besieged_city@006f58b0`** — the city to relieve. Over every
 active leader `i` that is me or my ally (both `diplos` at 2), every city
 `c` of `i` below **my** `city_mark` (the loop bound is
-`leaders[who].city_mark`, not `i`'s — §18) that is active, in **my
+`leaders[who].city_mark`, not `i`'s) that is active, in **my
 region** (a land army) or in a region `is_coast` of my sea (a navy), and
 **attacked** (`flags & 2`):
 
@@ -930,6 +930,13 @@ for each valid army of i, other than me, with city == c and num_captains > 4: v 
 v /= vector_dist(|x − c.x|, |y − c.y|) / 0x300 + 1                         # cells from my point
 best = max v (>=, so the last equal wins)
 ```
+
+**The bound was run** (item 5658, run2266 f 8889): at the mark of 7 an
+ally's besieged slot 7 is never reached; with the mark poked to 8 it is the
+target. The mark is one past my last live slot: `Cities::close_city@00733310`
+lowers it past every dead tail slot (4 → 1 with 3 closed over dead 2 and 1)
+and leaves it for a dead slot below. `Sim::city_mark` is that; ours counted a
+lost tail before.
 
 With a best: a land army takes `angle = find_angle(c − muster centre)`,
 `muster = cell(x, y)`, `x, y = c.x, c.y + 0x300` clamped to the world,
@@ -2125,13 +2132,7 @@ Checks, cheapest first (`rondata::diff`, `army_tests`):
     `Owner::Ambiguous` so. No dump has shown a `−2`;
   - the class of a cell with none of the four flags is its `land` byte,
     0–3 on every map so far, and the score is the same for any class.
-- ~~**`find_besieged_city`'s loop bound**~~ **Answered** (item 5658): it is
-  the **calling** leader's `city_mark` for every ally's list (§10), one past
-  the last live slot. The original run on run2266 f 8889: at the mark of 7 an
-  ally's besieged slot 7 is never reached, and with the mark poked to 8 it is
-  the target. `Cities::close_city@00733310` lowers the mark past every dead
-  tail slot (4 → 1 with 3 closed over dead 2 and 1) and leaves it for a dead
-  slot below. `Sim::city_mark` is that; ours counted a lost tail to 5658.
+- ~~**`find_besieged_city`'s loop bound**~~ Answered, §10 (item 5658): the calling leader's `city_mark`, by run.
 - **`rally_dist`** is written (`0x1200` on a new target) and never read
   in the family or anywhere the export shows. Dumped, so diffed, so kept.
 - **`role`** is the OR of the groups' `GroupData::role` words; nothing in

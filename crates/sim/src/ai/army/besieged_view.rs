@@ -31,7 +31,7 @@ pub(crate) trait BesiegedView {
     /// `j` is the caller's own id or both diplomacy rows hold 2.
     fn friendly(&mut self, j: i32) -> bool;
     /// The caller's leader's `city_mark` (`+0x408`): the loop bound for
-    /// **every** ally's list (`docs/ARMY.md` §18).
+    /// **every** ally's list (`docs/ARMY.md` §10).
     fn city_bound(&self) -> i32;
     /// The city's flag word: bit 0 active, bit 1 attacked.
     fn city_flags(&mut self, j: i32, k: i32) -> i32;
