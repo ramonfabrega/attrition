@@ -2815,13 +2815,13 @@ pub(crate) mod tests {
     /// **Each kind of each file by the arm it enters in ours**, held to
     /// [`FORTY_SECOND_ARMS`] up to our close, so that a kind entered by its
     /// wrong arm shows; every one acts on two files or more, and
-    /// the stream delivers each but [`FORTY_SECOND_SKIPS`]. **The handlers' count is
-    /// here**: the ones a scored game enters
-    /// ([`ENTERED`](crate::diff::handlers::ENTERED)) with these files' own, 63 of
-    /// the original's 83, which a solo file can take no further (§263.2).
+    /// the stream delivers each but [`FORTY_SECOND_SKIPS`]. **The original's word on
+    /// the kinds is its own coverage of these takes** ([`own_takes_enter`]):
+    /// each on two of them or more, and 58 handlers between them.
+    ///
+    /// [`own_takes_enter`]: crate::diff::handlers::own_takes_enter
     #[test]
     fn the_forty_second_s_files_enter_each_kind_by_its_arm() {
-        use crate::diff::handlers::{ENTERED, NEVER};
         let Some(inst) = crate::testenv::install() else {
             return;
         };
@@ -2884,21 +2884,12 @@ pub(crate) mod tests {
                 wrong.push(format!("{kind} acts on {n} files"));
             }
         }
-        let mut entered: std::collections::BTreeSet<String> =
-            ENTERED.iter().map(|e| e.0.to_string()).collect();
-        entered.extend(acts.keys().map(|k| {
-            let name = k.split(' ').next().expect("a name");
-            format!("process_{name}")
-        }));
-        let known = |h: &String| NEVER.contains(&h.as_str()) || ENTERED.iter().any(|e| e.0 == h);
-        if let Some(h) = entered.iter().find(|h| !known(h)) {
-            wrong.push(format!("{h} is no handler of the original's"));
-        }
-        let of = (entered.len(), ENTERED.len() + NEVER.len());
-        println!("HANDLERS {of:?}");
-        if of != (63, 83) {
-            wrong.push(format!("the handlers entered: {of:?}"));
-        }
+        wrong.extend(crate::diff::handlers::own_takes_enter(
+            &FORTY_SECOND,
+            &kinds(),
+            2,
+            58,
+        ));
         assert!(wrong.is_empty(), "{}", wrong.join("\n"));
     }
 

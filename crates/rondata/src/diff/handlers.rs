@@ -584,3 +584,79 @@ fn the_kinds_entered_before_a_first_parting_are_the_pinned_ones() {
     assert_eq!(got, pinned.collect::<Vec<_>>(), "re-pin BEFORE");
     assert_eq!((kinds(&got), now, got.len()), (60, 61, 61));
 }
+
+/// **What is wrong with a battery's count of handlers, off the original's
+/// coverage of its own takes** (item 5580): each of `kinds` is entered on
+/// `least` of them or more, and they enter `count` handlers between them. A
+/// handler counts for a take where its first package lands ahead of the state
+/// the take parts on today. The arms tests used to add their kinds to
+/// [`ENTERED`], which holds them, and compare the length with itself.
+///
+/// Nothing is asked of a battery with no take yet, or with no digest on disk.
+pub(super) fn own_takes_enter(
+    b: &Battery,
+    kinds: &[&str],
+    least: usize,
+    count: usize,
+) -> Vec<String> {
+    let golden = PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join("ron-golden");
+    let Some(path) = crate::testenv::experiment(&golden, "order-handlers.tsv") else {
+        eprintln!("skipping: no ~/ron-golden/order-handlers.tsv (tools/trace/handlers.py)");
+        return Vec::new();
+    };
+    let own: Vec<String> = (0..b.table.len())
+        .filter(|&k| b.scores[k].is_some())
+        .map(|k| format!("run{}", b.run_of(k)))
+        .collect();
+    if own.is_empty() {
+        return Vec::new();
+    }
+    let mut bounds = partings(true);
+    bounds.retain(|t| own.contains(&t.0));
+    assert_eq!(bounds.len(), own.len(), "{}: a take has no pin", b.label);
+    let got = before(&bounds, &lands(&std::fs::read_to_string(path).unwrap()));
+    short(&got, kinds, least, count)
+}
+
+/// [`own_takes_enter`]'s verdict on the takes' rows, [`before`]'s.
+fn short(
+    got: &[(String, usize, usize, String)],
+    kinds: &[&str],
+    least: usize,
+    count: usize,
+) -> Vec<String> {
+    let mut wrong = Vec::new();
+    for kind in kinds {
+        let name = format!("process_{}", kind.split(' ').next().expect("a name"));
+        let n = got.iter().find(|g| g.0 == name).map_or(0, |g| g.1);
+        if n < least {
+            wrong.push(format!("the original enters {name} on {n} of the takes"));
+        }
+    }
+    let entered = got.iter().filter(|g| g.1 > 0).count();
+    println!("HANDLERS {entered}");
+    if entered != count {
+        wrong.push(format!("the takes enter {entered} handlers, not {count}"));
+    }
+    wrong
+}
+
+/// A kind entered on one take of two, one entered past its take's parting and
+/// one entered nowhere are each short, and so is a count that moved.
+#[test]
+fn a_kind_its_takes_do_not_enter_is_short() {
+    let text = "s\trun1\t9\t-\tprocess_halt@4,process_form@4\ns\trun2\t9\t-\tprocess_halt@9\n";
+    let rows = |parting| {
+        before(
+            &[("run1".into(), None), ("run2".into(), parting)],
+            &lands(text),
+        )
+    };
+    let whole = rows(None);
+    assert!(short(&whole, &["halt", "halt at the head"], 2, 2).is_empty());
+    assert_eq!(short(&whole, &["form"], 2, 2).len(), 1);
+    assert_eq!(short(&whole, &["speed_up"], 1, 2).len(), 1);
+    assert_eq!(short(&whole, &["halt"], 2, 3).len(), 1);
+    assert_eq!(short(&rows(Some(10)), &["halt"], 2, 2).len(), 1);
+    assert!(short(&rows(Some(11)), &["halt"], 2, 2).is_empty());
+}

@@ -2641,14 +2641,13 @@ pub(crate) mod tests {
     /// **Each kind of each file by the arm it enters in ours**, held to
     /// [`THIRTY_NINTH_ARMS`] up to our close, so that a kind entered by its
     /// wrong arm shows; every one of the 24 acts on three files or more, and
-    /// the stream delivers each but [`THIRTY_NINTH_SKIPS`]. **The item's count is here**: the handlers a
-    /// scored game enters ([`ENTERED`](crate::diff::handlers::ENTERED)), that
-    /// with these files' own, and the original's 83. The first two are one
-    /// number since the eight were taken: the original enters all 24 too. The
-    /// declaration read 32 for a base that was 50 (`docs/RECGAME.md` §223).
+    /// the stream delivers each but [`THIRTY_NINTH_SKIPS`]. **The original's word on the
+    /// 24 is its own coverage of these takes** ([`own_takes_enter`]): each kind
+    /// on three of them or more, and 49 handlers between them.
+    ///
+    /// [`own_takes_enter`]: crate::diff::handlers::own_takes_enter
     #[test]
     fn the_thirty_ninth_s_files_enter_each_kind_by_its_arm() {
-        use crate::diff::handlers::{ENTERED, NEVER};
         let Some(inst) = crate::testenv::install() else {
             return;
         };
@@ -2705,20 +2704,12 @@ pub(crate) mod tests {
                 wrong.push(format!("{kind} acts on {n} files"));
             }
         }
-        let mut entered: std::collections::BTreeSet<String> =
-            ENTERED.iter().map(|e| e.0.to_string()).collect();
-        let scored = entered.len();
-        entered.extend(acts.keys().map(|k| format!("process_{k}")));
-        let known = |h: &String| NEVER.contains(&h.as_str()) || ENTERED.iter().any(|e| e.0 == h);
-        if let Some(h) = entered.iter().find(|h| !known(h)) {
-            wrong.push(format!("{h} is no handler of the original's"));
-        }
-        let of = (scored, entered.len(), ENTERED.len() + NEVER.len());
-        println!("HANDLERS {of:?}");
-        // `ENTERED`'s own length is `handlers`' to pin: a later battery grows it.
-        if of != (scored, scored, 83) {
-            wrong.push(format!("the handlers entered: {of:?}"));
-        }
+        wrong.extend(crate::diff::handlers::own_takes_enter(
+            &THIRTY_NINTH,
+            &kinds(),
+            3,
+            49,
+        ));
         assert!(wrong.is_empty(), "{}", wrong.join("\n"));
     }
 
