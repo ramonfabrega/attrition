@@ -796,9 +796,9 @@ pub fn page_arm(
 /// standard adds ([`crate::input::standard_adds`], the add order of the
 /// roster's plain panel), each at the cell the export passes
 /// `Options::add` ([`crate::input::standard_cell`]), not yet placed.
-/// Any other land unit of `who`'s gets its own standard cells (item 4901,
+/// Any other unit of `who`'s gets its own standard cells (items 4901, 5702,
 /// [`crate::input::other_unit_adds`]). Empty for any other selection: a
-/// group (whose union is [`group_arm`]'s), a unit of the sea or the air (whose arms are not built), or a
+/// group (whose union is [`group_arm`]'s), a missile, or a
 /// citizen's build page (the caller passes no selection while one is
 /// open). A spell's add has no cell
 /// here and stays a row of the roster.
@@ -878,7 +878,8 @@ const THESENATOR: usize = 0x161;
 ///
 /// Not built: `disable` is 0 (`LeaderData::has_spell`'s research and
 /// `type_avail`, `is_busy` and `is_casting` grey it; no held add is
-/// greyed); `BUILDAIR`'s row (a carrier's, at sea). Checked against the
+/// greyed). A Carrier's `BUILDAIR` is typed with the plane it builds, the
+/// leader's Fighter-Bomber (item 5702). Checked against the
 /// original's adds on every held packet (`HUD_SPELL_CELLS`).
 pub fn spell_adds(sim: &sim::Sim, art: &SlotArt, u: usize) -> Vec<Slot> {
     use sim::ids::spell::{FIRST, TRANSPORT};
@@ -900,9 +901,14 @@ pub fn spell_adds(sim: &sim::Sim, art: &SlotArt, u: usize) -> Vec<Slot> {
             } else {
                 art.craft_column(c.t)?
             };
+            let ty = if c.t == crate::input::BUILDAIR {
+                crate::input::trained_as(Some(sim), usize::from(unit.owner), 0x134)
+            } else {
+                c.t
+            };
             Some(Slot {
                 option: crate::input::OPTION_SPELL,
-                ty: c.t,
+                ty,
                 disable: 0,
                 grid: (x, 1),
             })
