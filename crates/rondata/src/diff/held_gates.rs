@@ -27,7 +27,21 @@ pub(super) enum Term {
     /// A General trained at a Fort, sent off the seat's ground and its
     /// allies', and Entrench pressed there.
     Entrenched,
+    /// The forty-fourth's four (item 5691, §279): a Farm's site laid in a
+    /// second city, its builders sent home, then the city's Disband pressed.
+    Sited,
+    /// [`Term::Leads`]' orders, for a computer at peace with slot 0.
+    AtPeace { off: i32, on: i32 },
+    /// `CHEAT science 1 0` typed on frame `at`.
+    Typed { at: i32 },
+    /// [`Term::Leads`]' orders, for a leader slot 0 beats an age behind it.
+    Ahead { off: i32, on: i32 },
 }
+
+/// The line [`Term::Typed`] sends: Science down to level 1, under
+/// Mathematics' 2, slot 0's (`CHEAT <epoch> <level> <who>`,
+/// `ConsoleWin::run_cmd`).
+pub(super) const TYPED: &str = "CHEAT science 1 0";
 
 /// What a term keeps between its frames.
 #[derive(Debug, Default)]
@@ -37,6 +51,8 @@ pub(super) struct Held {
     /// The razed city's building, and the first frame its next Farm may be
     /// sent on.
     razed: Option<(i16, i32)>,
+    /// The first frame [`Term::Sited`] may press a Disband again on.
+    press: i32,
 }
 
 /// The captains a term lodges.
@@ -53,6 +69,10 @@ const LODGE_AFTER: [i32; 6] = [22, 102, 162, 222, 350, 562];
 const FREE_FROM: i32 = 64;
 /// The Farm goes in behind the press.
 const FARM_BEHIND: i32 = 40;
+/// The tiles off a site its builder is sent home from.
+const CREW_REACH: i32 = 6;
+/// The frames between two presses of a Disband.
+const PRESS_EVERY: i32 = 120;
 /// The Fort's General, its march and its craft.
 const GENERAL_AFTER: i32 = 44;
 const ABROAD_AFTER: i32 = 24;
@@ -181,6 +201,96 @@ fn raze(s: &sim::Sim, frame: i32, held: &mut Held) -> Vec<Order> {
         .into_iter()
         .filter(|&(_, u)| at(&s.units[u], site));
     package(frame, crew.map(|(o, _)| o).collect(), Command::Halt)
+}
+
+/// The unfinished buildings of city `c` a close takes out of `num_queued`: those
+/// not `NO_CITY` (`City::close@00737550`, the test at `737966`).
+fn counted_sites(s: &sim::Sim, c: usize) -> Vec<usize> {
+    let bare = |b: &usize| {
+        let ty = s.buildings[*b].ty;
+        ty.is_some_and(|t| !s.tables.build_types[t].has(sim::cities::build::flags::NO_CITY))
+    };
+    sites(s, c).into_iter().filter(bare).collect()
+}
+
+/// `Term::Sited`'s package on a frame no other package holds. **The window's own
+/// Disband is refused there**: it counts the members the close takes out, by the
+/// one flag, so a site it lets stand is one the close leaves counted
+/// (`docs/RECGAME.md` §279.1). The package is the road the original was run on.
+fn sited(s: &sim::Sim, frame: i32, home: sim::Pos, held: &mut Held) -> Vec<Order> {
+    if frame % ROUND_EVERY < FREE_FROM {
+        return Vec::new();
+    }
+    let wait = held.razed.map_or(0, |r| r.1);
+    let can = |c: &sim::cities::city::City| s.buildings[c.building].active;
+    // A site in a city: the press, and a builder that comes near sent home. A
+    // `halt` would be one a frame, since an idle Citizen takes the site up again.
+    for (k, c) in second_cities(s).filter(|(_, c)| can(c)) {
+        let laid = counted_sites(s, k);
+        let Some(&site) = laid.iter().find(|&&b| !s.buildings[b].started) else {
+            continue;
+        };
+        let to = s.buildings[site].pos;
+        let near = |u: &sim::Unit| {
+            let on = |o: &sim::orders::Order| matches!(o.body, Body::Build(w) if w == site);
+            let far = (u.pos.x - to.x).abs().max((u.pos.y - to.y).abs());
+            far < CREW_REACH * sim::ids::scale::UNITS_PER_TILE && u.orders.iter().any(on)
+        };
+        let crew = citizens(s).into_iter();
+        let crew = crew.filter(|&(_, u)| near(&s.units[u]));
+        let crew: Vec<i16> = crew.map(|(o, _)| o).collect();
+        if !crew.is_empty() {
+            return package(frame, crew, go(home, QUEUE_NEW));
+        }
+        // A press the queue does not take, full of a round's trains, is not
+        // sent again on every frame.
+        let press = !s.disband_refused(&[c.building]) && frame >= held.press;
+        if press {
+            held.press = frame + PRESS_EVERY;
+            let (unit, num) = (sim::cities::queue_disband::DISBAND, 1);
+            let hall = s.buildings[c.building].index;
+            return package(frame, vec![hall], Command::QueueUp { unit, num });
+        }
+    }
+    let free =
+        |c: &sim::cities::city::City| can(c) && s.buildings[c.building].queue.count_disband() == 0;
+    let Some((_, c)) = second_cities(s).find(|(_, c)| free(c)) else {
+        return Vec::new();
+    };
+    // One a round.
+    if frame < wait {
+        return Vec::new();
+    }
+    held.razed = Some((s.buildings[c.building].index, frame + ROUND_EVERY));
+    let mut types = s.tables.build_types.iter();
+    let ti = types.position(|b| b.ident == Ident::Farm);
+    let ti = ti.expect("the Farm") as i32 + crate::load::BASE_BUILDTYPES;
+    let order = super::held_fought::site_order(s, frame, c.pos, ti);
+    order.into_iter().collect()
+}
+
+/// Whether slot 0 holds Mathematics, by it an ally's sight, and a live ally
+/// whose bit stands in its stored byte: what [`TYPED`] takes away.
+fn sees_by_ally(s: &sim::Sim) -> Option<Vec<u8>> {
+    let id = s.tables.tech_tree.roles.ally_los_preq?;
+    let held = s.tables.tech_tree.has_tech(&s.tables.setup, &s.tech[0], id);
+    let byte = s.ai.ai.first()?.census.ally_mask;
+    let ally =
+        |p: &u8| s.is_ally(0, *p) && !s.leaders.defeated[usize::from(*p)] && byte >> p & 1 != 0;
+    let allies: Vec<u8> = (1..8u8).filter(ally).collect();
+    (held && !allies.is_empty()).then_some(allies)
+}
+
+/// The type `t` a building of `who`'s is made again as: the newest of its
+/// line `who` holds.
+fn newest(s: &sim::Sim, who: usize, t: usize) -> usize {
+    let tree = &s.tables.tech_tree;
+    let Some(id) = s.tables.build_types[t].tree else {
+        return t;
+    };
+    let up = tree.current_upgrade(&s.tables.setup, &s.tech[who], id);
+    let mut all = s.tables.build_types.iter();
+    all.position(|b| b.tree == Some(up)).unwrap_or(t)
 }
 
 /// Whether `p` is neither slot 0's ground nor an ally's.
@@ -316,7 +426,22 @@ pub(super) fn orders(
 ) -> Vec<Order> {
     match term {
         Term::Lodged { breaks } => lodge(s, frame, breaks, held),
-        Term::Leads { off, on } => lead(frame, off, on),
+        Term::Leads { off, on } | Term::AtPeace { off, on } | Term::Ahead { off, on } => {
+            lead(frame, off, on)
+        }
+        Term::Sited if free => sited(s, frame, home, held),
+        Term::Sited => Vec::new(),
+        Term::Typed { at } if frame == at => vec![(
+            frame,
+            0,
+            vec![Command::Chat {
+                bits: 1,
+                taunt: 0,
+                taunt_num: 0,
+                text: TYPED.to_string(),
+            }],
+        )],
+        Term::Typed { .. } => Vec::new(),
         Term::Razed if free => raze(s, frame, held),
         Term::Razed => Vec::new(),
         Term::Entrenched => entrench(s, frame, home),
@@ -339,6 +464,13 @@ pub(super) struct Gate {
     /// Slot 0's live second cities, each with its sites.
     cities: Vec<(usize, Vec<i16>)>,
     crafts: usize,
+    /// Slot 0's cities under a Disband, each with the sites that stood in it
+    /// when it was pressed.
+    pressed: Vec<(usize, Vec<i16>)>,
+    /// The state before's trainers a line of types goes on from, by leader:
+    /// `(owner, place, type)`.
+    trainers: Vec<(usize, sim::Pos, usize)>,
+    fallen: [bool; 8],
 }
 
 impl Gate {
@@ -351,6 +483,9 @@ impl Gate {
             broke: false,
             cities: Vec::new(),
             crafts: 0,
+            pressed: Vec::new(),
+            trainers: Vec::new(),
+            fallen: [false; 8],
         }
     }
 
@@ -358,7 +493,10 @@ impl Gate {
     pub(super) fn see(&mut self, frame: i32, s: &sim::Sim) {
         match self.term {
             Term::Lodged { .. } => self.see_lodged(frame, s),
-            Term::Leads { .. } => self.see_lead(frame, s),
+            Term::Leads { .. } | Term::AtPeace { .. } => self.see_lead(frame, s),
+            Term::Sited => self.see_sited(frame, s),
+            Term::Typed { at } => self.see_typed(frame, s, at),
+            Term::Ahead { .. } => self.see_ahead(frame, s),
             Term::Razed => self.see_razed(frame, s),
             Term::Entrenched => self.see_entrenched(frame, s),
         }
@@ -409,6 +547,11 @@ impl Gate {
             let all: Vec<_> = (0..8).map(score).collect();
             self.seen.push((frame, format!("scores {all:?}")));
         }
+        if self.open.last().is_some_and(|o| o.0 + 1 == frame) {
+            let war: Vec<_> = (1..8u8).map(|p| s.is_enemy(0, p)).collect();
+            self.seen
+                .push((frame, format!("behind the gate, at war {war:?}")));
+        }
         if frame < from || s.ai.ai_off || s.ai_difficulty() <= 2 {
             return;
         }
@@ -436,8 +579,12 @@ impl Gate {
             let passes = agenda & 4 != 0 || (period - 1) & phase == 0;
             let allied = s.is_ally(0, me as u8) && s.is_ally(me as u8, 0);
             if passes && treaty & 1 != 0 && treaty & 4 == 0 && !allied {
-                let line = format!("{me} passes over the top, {above} above it, treaty {treaty}");
-                match above < 3 {
+                let war = s.is_enemy(0, me as u8);
+                let line = format!(
+                    "{me} passes over the top, {above} above it, treaty {treaty}, war {war}"
+                );
+                let calm = !war || matches!(self.term, Term::Leads { .. });
+                match above < 3 && calm {
                     true => self.open.push((frame, line)),
                     false => self.seen.push((frame, line)),
                 }
@@ -477,6 +624,103 @@ impl Gate {
                 .push((frame, format!("cities {now:?}, members {members:?}")));
         }
         self.cities = now;
+    }
+
+    /// **Open where a city of slot 0's closes over a site that stood in it
+    /// before its Disband was pressed** (`City::close@00737550`,
+    /// `Wall::decrement_stats@00642da0`): the original refuses a town's site
+    /// behind the press, so a site laid later is not counted.
+    fn see_sited(&mut self, frame: i32, s: &sim::Sim) {
+        let live = |b: usize| s.buildings[b].alive && !s.buildings[b].active;
+        let gone = |k: usize| !s.cities.cities[k].alive;
+        for (k, laid) in std::mem::take(&mut self.pressed) {
+            if !gone(k) {
+                self.pressed.push((k, laid));
+                continue;
+            }
+            let stand = |o: &&i16| s.building_by_o(0, **o).is_some_and(live);
+            let left: Vec<_> = laid.iter().filter(stand).collect();
+            let line = format!("city {k} closed, {left:?} of {laid:?} standing");
+            match left.is_empty() {
+                true => self.seen.push((frame, line)),
+                false => self.open.push((frame, line)),
+            }
+        }
+        for (k, c) in second_cities(s) {
+            let under = s.buildings[c.building].queue.count_disband() != 0;
+            let known = self.pressed.iter().any(|p| p.0 == k);
+            if under && !known {
+                let laid = counted_sites(s, k)
+                    .into_iter()
+                    .map(|b| s.buildings[b].index);
+                let laid: Vec<i16> = laid.collect();
+                self.seen
+                    .push((frame, format!("city {k} under a Disband, sites {laid:?}")));
+                self.pressed.push((k, laid));
+            }
+        }
+    }
+
+    /// **Open on the typed line's frame where slot 0 sees by an ally**
+    /// (`Leader::fix_tech_flags@006d2480`).
+    fn see_typed(&mut self, frame: i32, s: &sim::Sim, at: i32) {
+        if frame % 1200 != 2 && frame != at {
+            return;
+        }
+        let line = format!("sees by {:?}", sees_by_ally(s));
+        match frame == at && sees_by_ally(s).is_some() {
+            true => self.open.push((frame, line)),
+            false => self.seen.push((frame, line)),
+        }
+    }
+
+    /// **Open where a leader falls to a captor with a newer type for a
+    /// trainer it is handed** (`Leader::defeat_by@006d1c80`,
+    /// `Build::swap_team@00628210`): the type is the state before's, so the
+    /// gate stands where the rule is built.
+    fn see_ahead(&mut self, frame: i32, s: &sim::Sim) {
+        let was = std::mem::take(&mut self.trainers);
+        for p in 0..8usize {
+            let end = s.leader_endgame(p as u8);
+            if !s.leaders.defeated[p] || std::mem::replace(&mut self.fallen[p], true) {
+                continue;
+            }
+            let (by, ty) = (end.defeated_by, end.defeat_type);
+            let mut handed = Vec::new();
+            for &(_, at, t) in was.iter().filter(|w| w.0 == p) {
+                let now = s.buildings.iter().find(|b| b.alive && b.pos == at);
+                let Some(o) = now.map(|b| usize::from(b.owner)).filter(|&o| o != p) else {
+                    continue;
+                };
+                handed.push((o, t, newest(s, o, t)));
+            }
+            let had: Vec<_> = was.iter().filter(|w| w.0 == p).map(|w| w.2).collect();
+            let line = format!("{p} falls to {by}, type {ty}: trainers {had:?}, handed {handed:?}");
+            match by >= 0 && handed.iter().any(|h| h.1 != h.2) {
+                true => self.open.push((frame, line)),
+                false => self.seen.push((frame, line)),
+            }
+        }
+        let line_of = |t: usize| {
+            // A Dock's three types share an `Ident`.
+            let line = [Ident::Stable, Ident::SiegeFactory, Ident::Dock];
+            line.contains(&s.tables.build_types[t].ident)
+        };
+        self.trainers = s
+            .buildings
+            .iter()
+            .filter(|b| b.alive && b.active)
+            .filter_map(|b| {
+                let t = b.ty.filter(|&t| line_of(t))?;
+                Some((usize::from(b.owner), b.pos, t))
+            })
+            .collect();
+        if frame % 3000 == 0 {
+            let ages: Vec<_> = s.tech.iter().take(8).map(|t| t.ages).collect();
+            let had: Vec<_> = self.trainers.iter().map(|w| w.0).collect();
+            self.seen
+                .push((frame, format!("ages {ages:?}, old trainers of {had:?}")));
+        }
     }
 
     /// **Open where a General is under an Entrench off the seat's ground and
