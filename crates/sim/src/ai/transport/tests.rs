@@ -151,6 +151,59 @@ fn the_level_is_granted_by_a_dock_and_revoked_with_it() {
     assert!(!f.sim.unit_can_transport(c));
 }
 
+/// **A technology lost ends in `check_transport`** (item 5724, `Leader::fix_tech_flags@006d2480:62`,
+/// `docs/RECGAME.md` §287): a leader left without the transport's technology loses the level and every live unit's
+/// bit, one a hand set included, with its Dock standing. A loss that keeps the technology keeps both, and so does
+/// another leader's.
+#[test]
+fn a_lost_transport_leaves_every_unit() {
+    use crate::tech::{Kind, Line, TechTree, TypeDef};
+    let mut f = fix();
+    f.sim.tables.unit_types[f.scout].tree = None;
+    let mut tree = TechTree::new();
+    let line = Line::Science;
+    for n in 0..3 {
+        tree.add(TypeDef::new("science", Kind::Epoch { line, level: n }));
+    }
+    tree.roles.transport_preq = tree.epochs[3][0];
+    f.sim.set_tech_tree(tree);
+    let mut units = Vec::new();
+    for who in 0..2 {
+        f.sim.set_leader_epoch(who, 3, 3);
+        let b = place_dock(
+            &mut f.sim,
+            who,
+            f.dock,
+            tile_pos(30, 8 + 8 * i32::from(who)),
+        );
+        f.sim.activate(b, false, true);
+        units.push([
+            unit(&mut f.sim, who, f.citizen, tile_pos(4, 4)),
+            unit(&mut f.sim, who, f.ship, tile_pos(36, 4)),
+        ]);
+    }
+    for of in &units {
+        f.sim.units[of[1]].auto_transport = true;
+    }
+    let state = |f: &Fix, w: usize| {
+        (
+            f.sim.transport_level(w as Player),
+            units[w].map(|u| f.sim.units[u].auto_transport),
+        )
+    };
+    let whole = (TransportType::Civilian, [true, true]);
+    assert_eq!([state(&f, 0), state(&f, 1)], [whole; 2]);
+    f.sim.set_leader_epoch(1, 3, 1);
+    assert_eq!(
+        [state(&f, 0), state(&f, 1)],
+        [whole; 2],
+        "the technology kept"
+    );
+    f.sim.set_leader_epoch(1, 3, 0);
+    assert_eq!(state(&f, 0), whole, "another leader's");
+    assert_eq!(state(&f, 1), (TransportType::None, [false, false]), "lost");
+}
+
 #[test]
 fn scouts_stay_off_without_the_option_and_the_veto_holds() {
     let mut f = fix();
