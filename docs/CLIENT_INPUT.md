@@ -16394,31 +16394,71 @@ planes-ally}.tsv`. It takes the place of §48's reach for units; a building sele
   captain 1/130 in its place gives `0xe`.
 - **The arm is entered by `COUNT_ATTACK`**, a captain whose type attacks; without one the cursor is −1, at war too.
 - **A plane ~~aboard~~ is another arm**, ahead of this one: with `GroupData::is_in_air_range` told to answer 0 it was never called.
-  It is entered by any member that `is_plane`, aboard or in the air (:1511 to :1518; a Helicopter in the air is not one). **Its right
-  press is its own too**: `flight` on an object, `patrol` on the ground, no order at peace, where ours sends `attack`, `guard`, `follow`
-  or `move_to` (run, the pass of 2026-12-27, evening: `pass-1241/runner-13/a1.tsv`; pointer and press, 80 of 108 cells part).
+  It is entered by any member that `is_plane`, aboard or in the air (:1511 to :1518; a Helicopter in the air is not one, and one inside a
+  building is). Its right press is its own too, ~~where ours sends `attack`, `guard`, `follow` or `move_to`~~ and ours since item 5695: §157.4.
 
 ### 157.2 What was built
 
 `cursor::may_attack`, off `cursor::chosen`, for a target at war or at peace: `Sim::valid_target_const`, the simulation's own, of each live
 captain of the selection. `Sim::reaches` is a building selection's alone. The question borrows the walk and writes nothing.
 
-**The counts.** `INPUT_CURSOR_REACH` **(4, 8) → (8, 8)**, held to the run and to no reading: the archer six tiles off, the melee soldier one
+**The counts at item 5675.** `INPUT_CURSOR_REACH` **(4, 8) → (8, 8)**, held to the run and to no reading: the archer six tiles off, the melee soldier one
 tile off, the two at six and the Citizen with the melee soldier there each showed `0x1b` for `0xe`. Through the window,
 `driven::press::unit_cursor`, `INPUT_CURSOR_UNITS` **(140, 160)**: every cell of the table on a unit and on a building, near and past any
-weapon's range; the twenty that part are the plane's aboard and are named there.
+weapon's range; the twenty that part are the plane's aboard and are named there. **(160, 160)** since item 5695.
 
 **Ours, not the original's**: a scene with no walk behind it shows `0xe`.
 
 ### 157.3 What is not established
 
-- **A plane aboard shows −1 here** where the original shows `0xa`, `0x1b` and `0x1e` (parked 5675a; item 5695). ~~A plane in the air was not run.~~
-  Run on run1164's own Bombers, nothing posed: one in the air shows the same three, and ours infantry's (`0xe` at war, −1 on an ally's).
+- ~~**A plane aboard shows −1 here** (parked 5675a). A plane in the air was not run.~~ Run, and built: §157.4.
 - **A Commando alone** shows `0xc` or `0x1b` at war and **a Spy alone** `0x3b` (run with the type poked, reader D's F22 table); ours −1.
 - **A trader's cursor is open** (run, the same pass; `pass-1241/reader-c/lone.tsv`): a Caravan over a City shows `0x35`, at war, at peace and
   allied, and beside infantry at peace; ours −1, and `0x1b` beside infantry.
 - A melee captain's refusal of a target on a forest is `valid_target_const`'s own, held by its sweep; no cursor row was run on one.
-- A one-way alliance was not run of units. ~~The keys.~~ Run, §159.1.
+- ~~A one-way alliance was not run of units.~~ `0x1b` and no order, of infantry, a plane and a Helicopter (§157.4). ~~The keys.~~ Run, §159.1.
+
+### 157.4 The right press and the pointer with a plane selected (item 5695)
+
+*Item 5695, 2026-12-28. Run on the original by the pass of 2026-12-27, evening, run1164's packet, slot 1's seat, on its own Bombers, a Fighter and
+a Helicopter: `~/ron-data/right-press/run1164-seat1-plane-press{,-full}.tsv`; the searches, a Silo and one's own buildings by this item:
+`run1164-seat1-{plane-search,units-own-buildings}.tsv`, each beside its script.*
+
+Behind ctrl, alt's siege arm and a Citizen's two arms (§6, §155), ahead of a spy's and of the attack's, in this order:
+
+1. **The Airbase** (`execute_at_cursor@007c6630` :1412 to :1476), for a selection with **any member of the air**, a Helicopter too. It looks
+   for a finished Airbase or Missile Silo, one's own or an ally's, and **passes over whatever else stands nearer**, a unit of anyone's or an
+   enemy's city. One's own Airbase with room (`num_aircraft_here` under 10), or that is the **first member's** home, full or not: `flight(o,
+   who, 0, 0, 0, 1)` and `0xb`. Refused (full, an ally's, a Silo, or a first member that does not fly): the pointer is `0x2b`, and the
+   press goes on to the next arm, whose own search takes the nearest object, that Airbase or not.
+2. **The plane's** (:1511 to :1617), for **any** member that `is_plane`, aboard or flying, in either order, or a captain inside whose type
+   flies like a helicopter. One search over every slot, the nearest object, seen or not:
+
+| over | the pointer | the press |
+|---|---|---|
+| an enemy's | `0xa` | `flight(o, who, 0, 0, 0, 0xa)` |
+| an ally's, or one's own, an unfinished Airbase too | `0x1e` | the same |
+| at peace, an alliance one way | `0x1b` | none: `tell_no_war` |
+| the ground | −1 | `patrol(x, y, queue)`, 2 plain and under alt, 1 under shift |
+
+Under alt the press is the plain one and the pointer −1; ctrl's attack-move is ahead of both. `flight`'s key words are 0 whatever is held.
+
+**One's own building under units that do not gather** (run; the table's own five cells, an Artillery and a General beside them): `move_to` its
+ground, finished or not, a unit of one's own there taking `guard` first. §6.1's rows of one's own building are a selection with a
+Citizen's; ours gave these selections nothing, and `swarm_around` on an unfinished one.
+
+**Ours**: `Input::hangar_under` and `Sim::lands_at`, `Input::flies` and `View::flies`, `Input::flight_at` (the Airstrike pick's plane arm, now
+one function for both), and `cursor::air`. **The count**: `PLANE_PRESSED`, `a_plane_s_right_press_flies_it`, every row the run wrote but the poked
+missiles', **(94, 128) → (280, 280) of 280**, presses and pointers, and 13 of this item's rows beside them, 293 in all; of the two Bombers' 108 cells the item counts, 80 parted and none does.
+
+**Not established**:
+
+- A Helicopter inside a building, over one's own Airbase: the rig faulted. Ours lands it.
+- A Carrier selected is an arm of its own (run, not built); a Carrier **under** a plane shows `0x2b` or `0x1e` by the plane's type, and ours `0x1e`.
+- A refused Airbase with another's unit nearer: the original's `flight` goes to the unit, and ours' by the same search; no row holds it.
+- A missile selected shows its own numbers (`0x3d`, `0x3e`, `0x2a`, `0x3f`); no person selects one.
+- A trader over one's own building is given nothing here, where the original trades or walks (§157.3).
+- The green and red pings are not drawn.
 
 ## 158. A trainer's options stand in a window of their own, and its trains on the original's grid (item 5676)
 

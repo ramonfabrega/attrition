@@ -2928,11 +2928,28 @@ const TRADE_SEARCH_FLAGS: u32 = 0x802;
 /// (`SEARCH_ALL`) and its ground arm's first look (`SEARCH_NON_FRIENDLY`,
 /// whose `0x10` and `0x20` the daemon never reads): units, then
 /// buildings.
-const UNITS_AND_BUILDINGS: u32 = 3;
+pub(crate) const UNITS_AND_BUILDINGS: u32 = 3;
 
 /// The ground arm's second look, `find_target(SEARCH_ALL, 1, FILTER_ALL)`:
 /// units alone (bit 1 clear stops the daemon's classes at the units).
 const UNITS_ONLY: u32 = 1;
+
+/// The Airbase arm's look as far as it is read (item 5695, §157.4): the run's
+/// is `find_target(SEARCH_ALLIED, 3)` under a filter no unit of the packet's
+/// passes, a nearer one passed over.
+const BUILDINGS_ONLY: u32 = 2;
+
+/// `flight(ox, whom, 0, 0, 0, orders)`, as a selection of units sends it.
+fn flight(t: ObjId, orders: u8) -> Command {
+    Command::Flight {
+        ox: i32::from(t.o),
+        whom: i32::from(t.who),
+        shift: 0,
+        ctrl: 0,
+        alt: 0,
+        orders: i32::from(orders),
+    }
+}
 
 /// **The seat's eyes** (item 5581, `docs/CLIENT_INPUT.md` §133): the slot a
 /// search looks for, and whether it sees everything ([`Input::sees_all`]).
@@ -3415,6 +3432,21 @@ impl View<'_> {
                 .rposition(|u| u.owner == id.who && u.index == id.o)
                 .is_some_and(|u| sim.units[u].open() && sim.is_plane(u))
         })
+    }
+
+    /// **What enters the plane arm** (`execute_at_cursor` :1511 to :1518; item
+    /// 5695, §157.4): any member that [`View::has_plane`] counts, aboard or in
+    /// the air, or a captain off the map whose type flies like a helicopter.
+    pub fn flies(&self, selection: &[ObjId]) -> bool {
+        self.has_plane(selection)
+            || self.sim.is_some_and(|sim| {
+                let mut members = selection.iter();
+                members.any(|id| {
+                    sim.unit_by_o(id.who, id.o).is_some_and(|u| {
+                        sim.units[u].captain && !sim.units[u].on_map && sim.unit_is_air(u)
+                    })
+                })
+            })
     }
 
     /// **`SubObjectData::is_seen` (vslot `+0x48`) of an object on the
@@ -5647,10 +5679,22 @@ impl Input {
         flags: u32,
         admit: impl Fn(u8) -> bool,
     ) -> Option<ObjId> {
+        self.find_object(view, x, y, flags, |id| admit(id.who))
+    }
+
+    /// [`Self::find_target`] under a filter that asks the object itself.
+    fn find_object(
+        &self,
+        view: &View,
+        x: i32,
+        y: i32,
+        flags: u32,
+        admit: impl Fn(ObjId) -> bool,
+    ) -> Option<ObjId> {
         let who = self.player;
         let order = |id: ObjId, class: u8| (class, id.who.wrapping_sub(who) & 7, id.o);
         let all = self.sees_all();
-        let gate = |id: ObjId, seen: bool| admit(id.who) && (all || id.who == who || seen);
+        let gate = |id: ObjId, seen: bool| admit(id) && (all || id.who == who || seen);
         let units = || {
             view.scene
                 .units
@@ -6205,32 +6249,7 @@ impl Input {
         let queued = self.dispatch_queue();
         let of = |t: ObjId| (i32::from(t.o), i32::from(t.who));
         let cmd = if view.has_plane(&self.selection) {
-            let patrol = |at: Pos| Command::Patrol {
-                to_x: at.x,
-                to_y: at.y,
-                queued: queued as i8,
-            };
-            match self.find_target(view, x, y, UNITS_AND_BUILDINGS, |_| true) {
-                None => patrol(spot.ground(view)?),
-                Some(t) if sim.is_ally(who, t.who) && self.counts_missile(sim) => {
-                    patrol(spot.ground(view)?)
-                }
-                Some(t) if sim.is_ally(who, t.who) || sim.is_enemy(who, t.who) => {
-                    let (ox, whom) = of(t);
-                    Command::Flight {
-                        ox,
-                        whom,
-                        shift: 0,
-                        ctrl: 0,
-                        alt: 0,
-                        orders: i32::from(sim::ids::order::ATTACK),
-                    }
-                }
-                Some(_) => {
-                    self.tell_no_war(view);
-                    return None;
-                }
-            }
+            self.flight_at(view, sim, spot, queued)?
         } else {
             match self.find_target(view, x, y, UNITS_AND_BUILDINGS, |s| s != who) {
                 Some(t) if sim.is_enemy(who, t.who) => {
@@ -6275,6 +6294,76 @@ impl Input {
             }
         };
         Some((frame, i32::from(who), vec![self.group(view)?, cmd]))
+    }
+
+    /// **The plane arm** (`execute_at_cursor@007c6630` :1511 to :1617,
+    /// `0x7cb09f`), the Airstrike pick's and the right press's (items 5421 and
+    /// 5695, §80.9, §157.4): what the one search over every slot names takes
+    /// `flight` with `ATTACK`, its key words 0, seen or not, an ally's and
+    /// one's own too; one at peace [`Self::tell_no_war`] and no order; the
+    /// ground `patrol`, and an ally's object under a missile.
+    fn flight_at(
+        &mut self,
+        view: &View,
+        sim: &sim::Sim,
+        spot: Spot,
+        queued: i32,
+    ) -> Option<Command> {
+        let (who, (x, y)) = (self.player, spot.px);
+        let target = self
+            .find_target(view, x, y, UNITS_AND_BUILDINGS, |_| true)
+            .filter(|t| !(sim.is_ally(who, t.who) && self.counts_missile(sim)));
+        let Some(t) = target else {
+            let at = spot.ground(view)?;
+            return Some(Command::Patrol {
+                to_x: at.x,
+                to_y: at.y,
+                queued: queued as i8,
+            });
+        };
+        if !sim.is_ally(who, t.who) && !sim.is_enemy(who, t.who) {
+            self.tell_no_war(view);
+            return None;
+        }
+        Some(flight(t, sim::ids::order::ATTACK))
+    }
+
+    /// Whether the press or the pointer is the plane arm's: a selection that
+    /// [`View::flies`], but not over a building of one's own or an ally's with
+    /// a Citizen in it, whose arm is ahead (run, item 5695, §157.4). `target`
+    /// is the pixel's look.
+    pub(crate) fn flies(&self, view: &View, target: Option<Hit>) -> bool {
+        view.flies(&self.selection) && !self.gatherers_building(view, target)
+    }
+
+    fn gatherers_building(&self, view: &View, target: Option<Hit>) -> bool {
+        matches!(target, Some(Hit::Own { .. } | Hit::Ally { .. })) && view.gathers(&self.selection)
+    }
+
+    /// **The Airbase arm** (`execute_at_cursor` :1412 to :1476,
+    /// `COUNT_CAN_AIR_GARRISON`; item 5695, §157.4), ahead of the plane's, of a
+    /// selection with a member of the air: the finished hangar of an ally or
+    /// one's own at the pixel, whatever else stands nearer, and whether the
+    /// selection lands there ([`sim::Sim::lands_at`] of its first member).
+    /// Refused, the pointer is still this arm's and the press goes on.
+    pub(crate) fn hangar_under(
+        &self,
+        view: &View,
+        target: Option<Hit>,
+        (x, y): (i32, i32),
+    ) -> Option<(ObjId, bool)> {
+        let sim = view.sim?;
+        let mut members = self.selection.iter();
+        let airborne = members.any(|id| {
+            sim.unit_by_o(id.who, id.o)
+                .is_some_and(|u| sim.unit_is_air(u))
+        });
+        if !airborne || self.gatherers_building(view, target) {
+            return None;
+        }
+        let admit = |id: ObjId| sim.is_ally(self.player, id.who) && sim.hangar_room(id).is_some();
+        let id = self.find_object(view, x, y, BUILDINGS_ONLY, admit)?;
+        Some((id, sim.lands_at(self.selection[0], id)))
     }
 
     /// Whether the planes sent to `id` move house: an Airbase or a silo of the
@@ -8631,6 +8720,22 @@ impl Input {
                         .flatten()
                         .map(|g| (frame, play, vec![g, cmd]));
                 }
+                // The air's two arms, ahead of the spy's and of the attack's
+                // (item 5695, §157.4): an Airbase the first member may land at,
+                // then a plane's flight or patrol.
+                if let Some(sim) = view.sim {
+                    let cmd = match self.hangar_under(view, target, (x, y)) {
+                        Some((base, true)) => Some(flight(base, sim::ids::order::MOVE_TO)),
+                        _ if self.flies(view, target) => {
+                            let queued = self.dispatch_queue();
+                            Some(self.flight_at(view, sim, Spot::from((x, y)), queued)?)
+                        }
+                        _ => None,
+                    };
+                    if let Some(cmd) = cmd {
+                        return Some((frame, play, vec![self.group(view)?, cmd]));
+                    }
+                }
                 // What the spy arms issue stands ahead of what follows in
                 // the one package, and `ignore` goes on the attack.
                 let (mut cmds, mut ignore) = (Vec::new(), 0);
@@ -8646,8 +8751,16 @@ impl Input {
                     ignore = kinds;
                 }
                 let hit = match target {
-                    // Only the gatherers' arm looks for an ally's building.
+                    // Only the gatherers' arm looks for a building of an
+                    // ally's or one's own: any other selection walks there
+                    // (run, item 5695, §157.4). A trader's arm is not built,
+                    // and one's own building still gives it nothing.
                     Some(Hit::Ally { .. }) if !view.gathers(&self.selection) => {
+                        view.friend(self.eyes(), x, y)
+                    }
+                    Some(Hit::Own { .. })
+                        if !view.gathers(&self.selection) && !view.trades_drag(&self.selection) =>
+                    {
                         view.friend(self.eyes(), x, y)
                     }
                     hit => hit,
@@ -18535,6 +18648,7 @@ pub(crate) mod tests {
                         (queued, z)
                     }
                     Command::Gather { ox, queued } => {
+                        scene.units.iter_mut().for_each(|u| u.type_index = 0x32);
                         let mut b = building(ox, true);
                         b.gather = Some((0, Some(5)));
                         scene.buildings.push(b);
@@ -18543,6 +18657,9 @@ pub(crate) mod tests {
                     Command::SwarmAround {
                         ox, queued, orders, ..
                     } => {
+                        // A Citizen's orders: nobody else's press gives them
+                        // (item 5695, §157.4).
+                        scene.units.iter_mut().for_each(|u| u.type_index = 0x32);
                         let mut b = building(ox, orders != BUILD_AT);
                         if orders == REPAIR {
                             b.health = b.hits - 1;
@@ -24185,6 +24302,241 @@ figure2 0 0/2001 seen 1130,146 - -";
                 assert_eq!(input.group(&v), want, "{members:?}, closed {closed}");
             }
         }
+    }
+
+    /// **The right press and the pointer of a selection with a plane** (item
+    /// 5695, `docs/CLIENT_INPUT.md` §157), the run's own rows as it wrote them:
+    /// `~/ron-data/right-press/run1164-seat1-plane-press{,-full}.tsv`, frame
+    /// 4528, slot 1's seat, without the poked missiles and the two cells that
+    /// faulted (a Helicopter aboard over one's own Airbase). `full`:
+    /// `num_aircraft_here` answered 10. The last 13 are item 5695's own,
+    /// `run1164-seat1-{plane-search,plane-search-refused,units-own-buildings}`:
+    /// `beside` a unit that stands at the Airbase's middle, whose volume is the
+    /// nearer to the pixel, the run's `farther` rows. Its `nearer` ones, equal but
+    /// for a refused Airbase's `flight` at the unit, are held by no row.
+    const PLANE_PRESS: &str = include_str!("input/plane_press.tsv");
+
+    /// **`PLANE_PRESSED`**: `(presses, pointers, rows)` of [`PLANE_PRESS`]
+    /// that are ours too.
+    const PLANE_PRESSED: (usize, usize, usize) = (293, 293, 293);
+
+    /// The run's words for an order.
+    fn words(cmds: &[Command]) -> String {
+        let one = |c: &Command| match c {
+            Command::Group { who, objects } => {
+                let ids: Vec<String> = objects.iter().map(i16::to_string).collect();
+                format!("group {who}:{}", ids.join(","))
+            }
+            Command::Flight {
+                ox,
+                whom,
+                shift,
+                ctrl,
+                alt,
+                orders,
+            } => format!("flight({ox},{whom},keys {shift}{ctrl}{alt},orders {orders:#x})"),
+            Command::Patrol { to_x, to_y, queued } => {
+                format!("patrol({to_x},{to_y},queued {queued})")
+            }
+            Command::MoveTo {
+                to_x,
+                to_y,
+                orders,
+                queued,
+                ..
+            } => format!("move_to({to_x},{to_y},angle 0/0,orders {orders},queued {queued})"),
+            Command::Attack {
+                ox,
+                whom,
+                ignore,
+                queued,
+            } => format!("attack({ox},{whom},{ignore},{queued})"),
+            Command::Guard { ox, whom, queued } => format!("guard({ox},{whom},{queued})"),
+            other => format!("{other:?}"),
+        };
+        cmds.iter().map(one).collect::<Vec<_>>().join(" ")
+    }
+
+    /// **A plane's right press flies it, and the pointer says so** (item
+    /// 5695, §157): every row of [`PLANE_PRESS`] on ours' walk of the packet's
+    /// game. A target's relation, its sight, an ally's Airbase and a full one
+    /// are the run's pokes, made on a copy of the walk. The run's stroke ends
+    /// at the target's own position and ours at the ground under its pixel, so
+    /// that point is read as the run's.
+    #[test]
+    fn a_plane_s_right_press_flies_it() {
+        use sim::ids::ty::AIRBASE;
+        let Some(r) = run1164_walk() else {
+            return;
+        };
+        let terrain = r.terrain();
+        let volumes = std::sync::Arc::new(unit_volumes().unwrap());
+        let dressed = keyed_input(&r.scene(Some(1)), 1).unwrap();
+        let airbase = AIRBASE - rondata::load::BASE_BUILDTYPES as usize;
+        let (mut rows, mut presses, mut pointers) = (0, 0, 0);
+        let mut parted = Vec::new();
+        for row in PLANE_PRESS.lines() {
+            let f: Vec<&str> = row.split('\t').collect();
+            let [case, target, sight, keys, cursor, package, said] = f[..] else {
+                panic!("{row}")
+            };
+            let members: &[i16] = match case {
+                "bomber aboard" | "a plane 45" => &[45],
+                "fighter aboard" => &[68],
+                "bomber flying" => &[115],
+                "bomber flying 2" => &[127],
+                "helicopter flying" | "helicopter aboard (poke)" | "helicopter 157" => &[157],
+                "bomber aboard+infantry" | "plane 45 and infantry 130" => &[45, 130],
+                "infantry+bomber aboard" => &[130, 45],
+                "bomber+helicopter flying" => &[115, 157],
+                "infantry" => &[130],
+                "infantry+Citizen" => &[130, 1],
+                "Citizen+bomber aboard" => &[1, 45],
+                "bomber aboard+Citizen" => &[45, 1],
+                "General" => &[167],
+                "Artillery" => &[88],
+                "a plane 163" => &[163],
+                "a plane 164" => &[164],
+                _ => panic!("{row}"),
+            };
+            let (who, o) = match target {
+                "enemy unit" | "peace unit" | "one-way ally unit" | "ally unit" => (0, 8),
+                "enemy city" | "peace city" | "ally city" => (0, 2000),
+                "ally's Airbase (type poked)" => (0, 2001),
+                "own unit" => (1, 130),
+                "own city" => (1, 2000),
+                "own Airbase" => (1, 2022),
+                "own Airbase 2" => (1, 2031),
+                "ground" => (0, 8),
+                own => (1, own[..4].parse().unwrap()),
+            };
+            let id = ObjId { who, o };
+            let mut sim = r.sim().clone();
+            if who == 0 && target != "ground" {
+                let word = target.split([' ', '\'']).next().unwrap();
+                sim.leaders.at_war[0][1] = word == "enemy";
+                sim.leaders.at_war[1][0] = word == "enemy";
+                sim.leaders.allied[0][1] = matches!(word, "ally" | "one-way");
+                sim.leaders.allied[1][0] = word == "ally";
+            }
+            if case == "helicopter aboard (poke)" {
+                let u = sim.unit_by_o(1, 157).unwrap();
+                sim.units[u].on_map = false;
+            }
+            if let Some(b) = sim.building_by_o(who, o) {
+                if target.starts_with("ally's") {
+                    sim.buildings[b].ty = Some(airbase);
+                }
+                sim.buildings[b].active &= !target.ends_with("unfinished");
+                if target.ends_with("silo") {
+                    let silo = MISSILE_SILO - rondata::load::BASE_BUILDTYPES;
+                    sim.buildings[b].ty = Some(silo as usize);
+                }
+                if let Some((_, over)) = target.split_once(" beside ") {
+                    let (who, o) = over.split_once('/').unwrap();
+                    let u = sim.unit_by_o(who.parse().unwrap(), o.parse().unwrap());
+                    let (at, u) = (sim.buildings[b].pos, &mut sim.units[u.unwrap()]);
+                    // The search scores its figures, which stand at the body.
+                    (u.pos, u.movement.body.pos) = (at, at);
+                    u.guys.iter_mut().for_each(|g| g.follow = None);
+                    sim.leaders.at_war[0][1] = true;
+                    sim.leaders.at_war[1][0] = true;
+                }
+                if target.ends_with("full") {
+                    // Every other plane of the seat's is at home there.
+                    for u in 0..sim.units.len() {
+                        let un = &sim.units[u];
+                        let mine = un.owner == 1 && !members.contains(&un.index);
+                        if mine && un.alive() && sim.is_plane(u) {
+                            sim.units[u].inside = Some(b);
+                        }
+                    }
+                }
+            }
+            if sight == "reveal-unseen" {
+                sim.world.clear_seen();
+                if let Some(u) = sim.unit_by_o(who, o) {
+                    sim.units[u].visible &= !2;
+                } else if let Some(b) = sim.building_by_o(who, o) {
+                    sim.buildings[b].visible &= !2;
+                    sim.buildings[b].ever_seen = 0;
+                }
+            }
+            let scene = sim.observe(Some(1));
+            let (at, z) = (scene.units.iter().map(|u| (u.id, u.pos, u.z)))
+                .chain(scene.buildings.iter().map(|b| (b.id, b.pos, b.z)))
+                .find_map(|p| (p.0 == id).then_some((p.1, p.2)))
+                .unwrap();
+            let c = camera_at(at);
+            let v = View {
+                sim: Some(&sim),
+                ..view(&c, &scene, &terrain)
+            };
+            let (x, y) = v.pixel(at.x, at.y, z);
+            let x = if target != "ground" {
+                x
+            } else {
+                // Bare ground off the unit whose position the run's stroke took.
+                let bare = (0..60).map(|k| 40 + 20 * k).find(|&x| {
+                    let near = |p: Pos, z| {
+                        let (a, b) = v.pixel(p.x, p.y, z);
+                        (a - x).pow(2) + (b - y).pow(2) < 150 * 150
+                    };
+                    !scene.units.iter().any(|u| near(u.pos, u.z))
+                        && !scene.buildings.iter().any(|b| near(b.pos, b.z))
+                });
+                bare.expect("bare ground")
+            };
+            assert_eq!(v.seen(id), who == 1 || sight == "fog", "{row}: is_seen");
+            let ground = ground_at(&v, x, y).unwrap();
+            let mut input = Input {
+                selection: members.iter().map(|&o| ObjId { who: 1, o }).collect(),
+                volumes: volumes.clone(),
+                build_volumes: dressed.build_volumes.clone(),
+                buildings: dressed.buildings.clone(),
+                sites: dressed.sites.clone(),
+                mods: Mods {
+                    shift: keys == "s",
+                    ctrl: keys == "c",
+                    alt: keys == "a",
+                },
+                reveal: sight == "reveal-unseen",
+                ..Input::new(1)
+            };
+            let shown = crate::cursor::chosen(&input, &v, x, y);
+            let order = input.event(1, Event::RightPress { x, y }, &v);
+            let mut got = order.map_or("nothing".into(), |mut o| {
+                for cmd in &mut o.2 {
+                    if let Command::MoveTo { to_x, to_y, .. } | Command::Patrol { to_x, to_y, .. } =
+                        cmd
+                        && (*to_x, *to_y) == (ground.x, ground.y)
+                    {
+                        (*to_x, *to_y) = (at.x, at.y);
+                    }
+                }
+                words(&o.2)
+            });
+            if !input.feedback.sounds.is_empty() {
+                got += " tell_no_war";
+            }
+            let want = format!("{package} {said}");
+            rows += 1;
+            presses += usize::from(got == want.trim_end());
+            let same = {
+                use rondata::cursors::shown as image;
+                image(shown) == image(cursor.parse().unwrap())
+            };
+            pointers += usize::from(same);
+            if got != want.trim_end() || !same {
+                parted.push(format!("{row}: ours {shown} {got}"));
+            }
+        }
+        println!(
+            "PLANE_PRESSED {:?}\n{}",
+            (presses, pointers, rows),
+            parted.join("\n")
+        );
+        assert_eq!((presses, pointers, rows), PLANE_PRESSED);
     }
 
     /// Each row of [`RIGHT_PRESS`] or [`ALT_PRESS`] pressed on ours' walk:
