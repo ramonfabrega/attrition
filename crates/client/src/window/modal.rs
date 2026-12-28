@@ -22,6 +22,16 @@ pub(crate) enum Modal {
     Diplomacy,
 }
 
+/// **A mouse button on a window's own buttons** (items 5497 and 5713,
+/// §117.4, §162.5): a left press holds the button under it
+/// (`Window::internal_capture`), and the release over that same button is
+/// its click, which is answered. Any other button's press or release drops
+/// the hold. `over` is what a left button is over, and `None` for the rest.
+fn clicked<T: Copy + PartialEq>(held: &mut Option<T>, over: Option<T>, down: bool) -> Option<T> {
+    let was = std::mem::replace(held, over.filter(|_| down));
+    over.filter(|_| !down && was == over)
+}
+
 /// A question's two buttons, `Popup`'s, and so its answers.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Answer {
@@ -150,10 +160,20 @@ impl App {
             }
             return;
         }
+        self.menu_go();
+    }
+
+    /// **`MainMenu::go@00599e20`**: the game menu laid for the game's state
+    /// and opened (item 5713, §162.6).
+    pub(crate) fn menu_go(&mut self) {
+        self.read_reveal();
+        self.game_menu.open(gamemenu::State {
+            playback: self.playing_back(),
+            reveal: self.world.fog.is_none(),
+            over: self.decided() || self.input.out,
+        });
         self.input.menu = true;
         self.opened_last(Modal::Menu);
-        // `MainMenuBase::exec@0059ac80` focuses its first button.
-        self.game_menu.focus = Some(0);
     }
 
     /// **Why the game ended**, the open end window's line (item 5679,
@@ -181,23 +201,29 @@ impl App {
         }
     }
 
-    /// A mouse button on the open end window (item 5497, §117.4): a left
-    /// press holds the button under it (`Window::internal_capture`), and
-    /// the release over that same button is its click. Any other button's
-    /// press or release drops the hold.
+    /// A mouse button on the open end window ([`clicked`]).
     pub(super) fn end_mouse(&mut self, left: bool, down: bool, at: (i32, i32)) {
         let over = self
             .size()
             .and_then(|size| endwin::hit(size, at.0, at.1))
             .filter(|_| left);
-        let held = std::mem::replace(&mut self.end.held, over.filter(|_| down));
-        if !down
-            && over.is_some()
-            && held == over
-            && let Some(b) = over
+        if let Some(b) = clicked(&mut self.end.held, over, down)
             && let Some(act) = self.end.press(b)
         {
             self.end_act(act);
+        }
+    }
+
+    /// A mouse button on the open game menu ([`clicked`]; item 5713,
+    /// §162.5, run): the item acts as the button lets go over it. The
+    /// pointer moves no focus.
+    pub(super) fn menu_mouse(&mut self, left: bool, down: bool, at: (i32, i32)) {
+        let over = self
+            .size()
+            .and_then(|size| self.game_menu.hit(size, at))
+            .filter(|_| left);
+        if let Some(item) = clicked(&mut self.game_menu.held, over, down) {
+            self.menu_item(item);
         }
     }
 
@@ -280,8 +306,8 @@ impl App {
     /// **A press on the diplomacy screen** (item 5333, `docs/CLIENT_INPUT.md`
     /// §54): the line under `(x, y)` of the panel drawn, and its button's
     /// act, with the press's shift and alt; nothing off the panel or with
-    /// the screen shut.
-    fn diplomacy_press(&mut self, at: (i32, i32)) {
+    /// the screen shut. In ours it acts at the press.
+    pub(super) fn diplomacy_press(&mut self, at: (i32, i32)) {
         if !self.diplomacy.open {
             return;
         }
@@ -450,25 +476,10 @@ impl App {
         self.feel.middle_drag = None;
     }
 
-    /// A left press on a modal window: its own button under the pixel,
-    /// which in ours acts at the press (items 5333 and 4696); the end
-    /// window's act at the release ([`Self::end_mouse`]). The question and the chat box have none of ours' to press.
-    pub(super) fn modal_press(&mut self, modal: Modal, (x, y): (i32, i32)) {
-        match modal {
-            Modal::Menu => {
-                let item = self.size().and_then(|size| gamemenu::hit(size, (x, y)));
-                if let Some(item) = item {
-                    self.menu_item(item);
-                }
-            }
-            Modal::Diplomacy => self.diplomacy_press((x, y)),
-            Modal::End | Modal::Quit | Modal::Chat => {}
-        }
-    }
-
     /// **An item of the game menu pressed** (item 5697, §162): the menu
     /// closes, then the item acts (`MainMenu::on_modal_end@0059a1a0`).
-    /// Options and Show Tips open windows ours has not built, and say so.
+    /// Options, Game Stats and Show Tips open windows ours has not built,
+    /// and say so.
     fn menu_item(&mut self, item: gamemenu::Item) {
         use gamemenu::Item;
         #[cfg(test)]
@@ -476,7 +487,7 @@ impl App {
         self.input.menu = false;
         match item {
             Item::Return => {}
-            Item::Options | Item::Tips => {
+            Item::Options | Item::Stats | Item::Tips => {
                 println!("MENU item {}: its window is not built", item.id());
             }
             Item::Save => {
@@ -499,10 +510,11 @@ impl App {
     /// the modal window's own presses and releases write
     /// `internal_capture` (§107.1 row 10, a reading). The end window's held
     /// button is such a holder, and a question over it drops it (item 5684,
-    /// §81.6, run).
+    /// §81.6, run); the menu's held item is another.
     fn modal_holds_mouse(&mut self) {
         self.mouse_capture = None;
         self.internal_capture = None;
         self.end.held = None;
+        self.game_menu.held = None;
     }
 }

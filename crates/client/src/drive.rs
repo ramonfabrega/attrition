@@ -385,7 +385,7 @@ pub fn whereabouts(app: &App) -> Vec<String> {
         }
     }
     if app.input.menu {
-        for (item, r) in gamemenu::buttons(size) {
+        for (item, r) in app.game_menu.buttons(size) {
             out.push(format!(
                 "menu button at ({}, {}): item {} {}{}",
                 r.x + r.w / 2,
