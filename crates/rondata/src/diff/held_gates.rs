@@ -448,14 +448,57 @@ pub(super) fn orders(
     }
 }
 
-/// **A term's gate, watched**: shown each frame's state ahead of its
-/// packages, it keeps a line for each frame the gate stands open on, and
-/// prints the walk to it.
+/// The packages of `frame` in `orders`, which stand by frame.
+#[cfg(test)]
+pub(super) fn sent_on(orders: &[Order], frame: i32) -> &[Order] {
+    let from = orders.partition_point(|o| o.0 < frame);
+    let to = orders.partition_point(|o| o.0 <= frame);
+    &orders[from..to]
+}
+
+/// **A rule of the original's with a watcher**: every term's, whatever file is
+/// walked. A row whose file enters another term's rule parts on that one, and
+/// row 2066 did, unwatched, on 10,265 (item 5709, `docs/RECGAME.md` §284.1).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub(super) enum Rule {
+    /// [`Term::Lodged`]'s.
+    Lodged,
+    /// [`Term::Leads`]' and [`Term::AtPeace`]'s, whoever is at war.
+    Leads,
+    Razed,
+    Entrenched,
+    Sited,
+    Typed,
+    Ahead,
+}
+
+impl Term {
+    /// The rule the term's orders are sent for.
+    const fn rule(self) -> Rule {
+        match self {
+            Term::Lodged { .. } => Rule::Lodged,
+            Term::Leads { .. } | Term::AtPeace { .. } => Rule::Leads,
+            Term::Razed => Rule::Razed,
+            Term::Entrenched => Rule::Entrenched,
+            Term::Sited => Rule::Sited,
+            Term::Typed { .. } => Rule::Typed,
+            Term::Ahead { .. } => Rule::Ahead,
+        }
+    }
+}
+
+/// **Every term's gate, watched on one file**: shown each frame's state ahead
+/// of its packages, and the packages, it keeps a line for each frame a gate
+/// stands open on, the file's own term's apart from the others', and prints
+/// the walk to it.
 #[derive(Debug)]
 pub(super) struct Gate {
     term: Term,
-    /// `(frame, what)`, each opening.
+    /// `(frame, what)`, each opening of the file's own term.
     pub(super) open: Vec<(i32, String)>,
+    /// `(frame, whose, what)`, each opening of another term's rule: a second
+    /// leaf of the row's where ours has not built it.
+    pub(super) beside: Vec<(i32, Rule, String)>,
     /// The walk's own words on the way: never read by a pin.
     pub(super) seen: Vec<(i32, String)>,
     /// The state before's: units inside an ally's, by ally.
@@ -478,6 +521,7 @@ impl Gate {
         Gate {
             term,
             open: Vec::new(),
+            beside: Vec::new(),
             seen: Vec::new(),
             inside: Vec::new(),
             broke: false,
@@ -489,16 +533,23 @@ impl Gate {
         }
     }
 
-    /// The state ahead of `frame`'s packages.
-    pub(super) fn see(&mut self, frame: i32, s: &sim::Sim) {
-        match self.term {
-            Term::Lodged { .. } => self.see_lodged(frame, s),
-            Term::Leads { .. } | Term::AtPeace { .. } => self.see_lead(frame, s),
-            Term::Sited => self.see_sited(frame, s),
-            Term::Typed { at } => self.see_typed(frame, s, at),
-            Term::Ahead { .. } => self.see_ahead(frame, s),
-            Term::Razed => self.see_razed(frame, s),
-            Term::Entrenched => self.see_entrenched(frame, s),
+    /// The state ahead of `frame`'s packages, and the packages. **Every
+    /// watcher is shown every file.**
+    pub(super) fn see(&mut self, frame: i32, s: &sim::Sim, sent: &[Order]) {
+        self.see_lodged(frame, s);
+        self.see_lead(frame, s);
+        self.see_sited(frame, s);
+        self.see_typed(frame, s, sent);
+        self.see_ahead(frame, s);
+        self.see_razed(frame, s);
+        self.see_entrenched(frame, s);
+    }
+
+    /// An opening of `rule`'s on `frame`.
+    fn opens(&mut self, frame: i32, rule: Rule, what: String) {
+        match self.term.rule() == rule {
+            true => self.open.push((frame, what)),
+            false => self.beside.push((frame, rule, what)),
         }
     }
 
@@ -515,8 +566,11 @@ impl Gate {
             self.seen
                 .push((frame, format!("the break, {} inside", was.len())));
             if !gone.is_empty() {
-                self.open
-                    .push((frame - 1, format!("inside the ally's: {gone:?}")));
+                self.opens(
+                    frame - 1,
+                    Rule::Lodged,
+                    format!("inside the ally's: {gone:?}"),
+                );
             }
         }
         self.broke = broke;
@@ -585,7 +639,7 @@ impl Gate {
                 );
                 let calm = !war || matches!(self.term, Term::Leads { .. });
                 match above < 3 && calm {
-                    true => self.open.push((frame, line)),
+                    true => self.opens(frame, Rule::Leads, line),
                     false => self.seen.push((frame, line)),
                 }
             }
@@ -601,6 +655,7 @@ impl Gate {
                 (k, laid.into_iter().map(|b| s.buildings[b].index).collect())
             })
             .collect();
+        let mut gone = Vec::new();
         for (k, laid) in &self.cities {
             if now.iter().any(|n| n.0 == *k) {
                 continue;
@@ -613,9 +668,11 @@ impl Gate {
             self.seen
                 .push((frame, format!("city {k} closed, sites {laid:?}")));
             if !left.is_empty() {
-                self.open
-                    .push((frame, format!("city {k} closed, {left:?} standing")));
+                gone.push(format!("city {k} closed, {left:?} standing"));
             }
+        }
+        for line in gone {
+            self.opens(frame, Rule::Razed, line);
         }
         if now != self.cities {
             let members = second_cities(s).map(|(k, c)| (k, c.members.len()));
@@ -626,25 +683,31 @@ impl Gate {
         self.cities = now;
     }
 
-    /// **Open where a city of slot 0's closes over a site that stood in it
-    /// before its Disband was pressed** (`City::close@00737550`,
+    /// **Open where the clock of a Disband ends at a city of slot 0's with a
+    /// site in it that stood there before the press** (`City::close@00737550`,
     /// `Wall::decrement_stats@00642da0`): the original refuses a town's site
-    /// behind the press, so a site laid later is not counted.
+    /// behind the press, so a site laid later is not counted. The frame is the
+    /// state behind the clock's last call, the first the close shows on; ours'
+    /// own close is not asked.
     fn see_sited(&mut self, frame: i32, s: &sim::Sim) {
         let live = |b: usize| s.buildings[b].alive && !s.buildings[b].active;
-        let gone = |k: usize| !s.cities.cities[k].alive;
         for (k, laid) in std::mem::take(&mut self.pressed) {
-            if !gone(k) {
+            let c = &s.cities.cities[k];
+            if !c.alive || s.buildings[c.building].queue.count_disband() == 0 {
+                continue;
+            }
+            if s.disband_calls_left(c.building) != Some(1) {
                 self.pressed.push((k, laid));
                 continue;
             }
             let stand = |o: &&i16| s.building_by_o(0, **o).is_some_and(live);
             let left: Vec<_> = laid.iter().filter(stand).collect();
-            let line = format!("city {k} closed, {left:?} of {laid:?} standing");
+            let line = format!("city {k} closes, {left:?} of {laid:?} standing");
             match left.is_empty() {
-                true => self.seen.push((frame, line)),
-                false => self.open.push((frame, line)),
+                true => self.seen.push((frame + 1, line)),
+                false => self.opens(frame + 1, Rule::Sited, line),
             }
+            self.pressed.push((k, laid));
         }
         for (k, c) in second_cities(s) {
             let under = s.buildings[c.building].queue.count_disband() != 0;
@@ -661,23 +724,26 @@ impl Gate {
         }
     }
 
-    /// **Open on the typed line's frame where slot 0 sees by an ally**
-    /// (`Leader::fix_tech_flags@006d2480`).
-    fn see_typed(&mut self, frame: i32, s: &sim::Sim, at: i32) {
-        if frame % 1200 != 2 && frame != at {
+    /// **Open where the line that takes Mathematics lands and slot 0 sees by an
+    /// ally** (`Leader::fix_tech_flags@006d2480`).
+    fn see_typed(&mut self, frame: i32, s: &sim::Sim, sent: &[Order]) {
+        let typed = |c: &Command| matches!(c, Command::Chat { text, .. } if text == TYPED);
+        let lands = sent.iter().any(|o| o.2.iter().any(typed));
+        if frame % 1200 != 2 && !lands {
             return;
         }
         let line = format!("sees by {:?}", sees_by_ally(s));
-        match frame == at && sees_by_ally(s).is_some() {
-            true => self.open.push((frame, line)),
+        match lands && sees_by_ally(s).is_some() {
+            true => self.opens(frame, Rule::Typed, line),
             false => self.seen.push((frame, line)),
         }
     }
 
-    /// **Open where a leader falls to a captor with a newer type for a
-    /// trainer it is handed** (`Leader::defeat_by@006d1c80`,
-    /// `Build::swap_team@00628210`): the type is the state before's, so the
-    /// gate stands where the rule is built.
+    /// **Open where a leader falls to a captor who holds a newer type of a
+    /// trainer it had** (`Leader::defeat_by@006d1c80`,
+    /// `Build::swap_team@00628210`): the captor's tier against the state
+    /// before's types. Whether ours hands one over is not asked. None goes over
+    /// under `ELIMINATION` 3 (§281).
     fn see_ahead(&mut self, frame: i32, s: &sim::Sim) {
         let was = std::mem::take(&mut self.trainers);
         for p in 0..8usize {
@@ -686,19 +752,16 @@ impl Gate {
                 continue;
             }
             let (by, ty) = (end.defeated_by, end.defeat_type);
-            let mut handed = Vec::new();
-            for &(_, at, t) in was.iter().filter(|w| w.0 == p) {
-                let now = s.buildings.iter().find(|b| b.alive && b.pos == at);
-                let Some(o) = now.map(|b| usize::from(b.owner)).filter(|&o| o != p) else {
-                    continue;
-                };
-                handed.push((o, t, newest(s, o, t)));
-            }
             let had: Vec<_> = was.iter().filter(|w| w.0 == p).map(|w| w.2).collect();
-            let line = format!("{p} falls to {by}, type {ty}: trainers {had:?}, handed {handed:?}");
-            match by >= 0 && handed.iter().any(|h| h.1 != h.2) {
-                true => self.open.push((frame, line)),
-                false => self.seen.push((frame, line)),
+            let captor = usize::try_from(by).ok().filter(|&o| o != p);
+            let behind: Vec<_> = captor.map_or_else(Vec::new, |o| {
+                let up = had.iter().map(|&t| (t, newest(s, o, t)));
+                up.filter(|h| h.0 != h.1).collect()
+            });
+            let line = format!("{p} falls to {by}, type {ty}: trainers {had:?}, behind {behind:?}");
+            match behind.is_empty() {
+                true => self.seen.push((frame, line)),
+                false => self.opens(frame, Rule::Ahead, line),
             }
         }
         let line_of = |t: usize| {
@@ -739,8 +802,11 @@ impl Gate {
             .filter(|g| under(g.0) && abroad(s, g.1))
             .collect();
         if cast.len() > self.crafts {
-            self.open
-                .push((frame - 1, format!("under Entrench abroad: {cast:?}")));
+            self.opens(
+                frame - 1,
+                Rule::Entrenched,
+                format!("under Entrench abroad: {cast:?}"),
+            );
         }
         self.crafts = cast.len();
         if frame % 600 == 510 {

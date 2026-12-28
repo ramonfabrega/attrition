@@ -1928,10 +1928,11 @@ pub(super) fn orders_walk(
     breaks: Option<i32>,
     beside: Option<Beside>,
 ) -> super::held_fought::Fought {
-    orders_walk_seen(loaded, rec, human, last, breaks, beside, |_, _| ())
+    orders_walk_seen(loaded, rec, human, last, breaks, beside, |_, _, _| ())
 }
 
-/// [`orders_walk`], showing `each` every frame's state ahead of its packages.
+/// [`orders_walk`], showing `each` every frame's state ahead of its packages, and
+/// this rule's own packages of the frame.
 pub(super) fn orders_walk_seen(
     loaded: &crate::load::Loaded,
     rec: &crate::recgame::RecGame,
@@ -1939,7 +1940,7 @@ pub(super) fn orders_walk_seen(
     last: i32,
     breaks: Option<i32>,
     beside: Option<Beside>,
-    mut each: impl FnMut(i32, &sim::Sim),
+    mut each: impl FnMut(i32, &sim::Sim, &[Order]),
 ) -> super::held_fought::Fought {
     let type_index = crate::checksum::playback::recording_start(loaded, rec)
         .type_index
@@ -1954,10 +1955,7 @@ pub(super) fn orders_walk_seen(
         last,
         super::held_fought::WAR_FROM_START,
         super::held_out::Toggle::Pair,
-        |f, s| {
-            each(f, s);
-            true
-        },
+        |_, _| true,
         |f, s| {
             let home = s.building_by_o(0, capital).map(|b| s.buildings[b].pos);
             let more = beside_orders(s, f, home, capital, beside, &mut kept);
@@ -1992,6 +1990,7 @@ pub(super) fn orders_walk_seen(
                     &mut kept.held,
                 ));
             }
+            each(f, s, &o);
             o
         },
     )
@@ -2654,10 +2653,10 @@ mod tests {
         let beside = Some(Beside::Opens(term));
         #[cfg(feature = "seam-count")]
         sim::core::seam::start();
-        let walked = orders_walk_seen(&loaded, &rec, &human, last, breaks, beside, |f, s| {
+        let walked = orders_walk_seen(&loaded, &rec, &human, last, breaks, beside, |f, s, sent| {
             #[cfg(feature = "seam-count")]
             sim::core::seam::at(f + 1);
-            gate.see(f, s);
+            gate.see(f, s, sent);
         });
         // The gaps ours enters, each by its first state: a row whose gate
         // stands behind one is not declared on it.
@@ -2679,6 +2678,9 @@ mod tests {
         }
         for (f, what) in &gate.open {
             println!("OPEN {f}: {what}");
+        }
+        for (f, whose, what) in &gate.beside {
+            println!("BESIDE {f} {whose:?}: {what}");
         }
         println!("END over {:?}, {} openings", walked.over, gate.open.len());
     }
