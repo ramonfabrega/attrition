@@ -250,7 +250,7 @@ pub fn disband_steps<V: DisbandView>(v: &mut V, param: i32) {
 pub struct SimDisband<'a> {
     pub sim: &'a mut Sim,
     pub b: usize,
-    /// The owner's live units in their own numbers' order, filled as the
+    /// The owner's units in their own numbers' order, filled as the
     /// gatherers' loop opens; `i` in the loop's methods is a place here.
     pub units: Vec<usize>,
 }
@@ -295,7 +295,7 @@ impl DisbandView for SimDisband<'_> {
         let who = self.sim.buildings[self.b].owner;
         let units = &self.sim.units;
         self.units = (0..units.len())
-            .filter(|&u| units[u].owner == who && units[u].alive())
+            .filter(|&u| units[u].owner == who)
             .collect();
         self.units.sort_by_key(|&u| units[u].index);
         true

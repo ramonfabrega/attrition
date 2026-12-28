@@ -251,6 +251,7 @@ pub(super) const ALIVE: &[Site] = &[
     a("units/anim.rs", "init_guys", "Unit::init@00612100 :486", NC), // :1531 s1
     a("units/disband.rs", "group_action_disband", "Group::action_disband@0070e260 :66-69", B), // :409 s1
     a("units/disband.rs", "disband_unit", "Object::disband@006455c0 :163-170", M), // :490 s1
+    a("units/disband.rs", "unit_in_use", "Object::disband@006455c0 :77 (the gatherers' loop)", B), // item 5725
     a("units/garrison.rs", "squad_of", "Unit::go_inside@0061a2e0 :67-78 (the squad walk squad_of serves at garrison.rs:371/:519)", B), // :209 s1
     a("units/garrison.rs", "captain_of", "UnitData::get_captain@00610ab0 :8-15", N), // :217 s1
     a("units/garrison.rs", "captain_of", "UnitData::get_captain@00610ab0 :8-15", N), // :224 s1
