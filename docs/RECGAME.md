@@ -3677,8 +3677,8 @@ whose Civic word reads 4, including one a cascade gains. The killer
 `cities_tests::the_civic_four_arm_counts_the_steps_before_the_free_attrition_techs` gains Civic 1 to 4 for a nation
 with power 13 and a free-tech rule over four steps, the third needing the fourth Civic.
 
-**Not established.** The pop-cap half is ours' wholesale `recompute_pop_caps` rather than one leader's
-`calc_pop_cap`; ours has no lag on that value, so the two agree, and no capture parts on it. Whether the Colosseum
+**Not established.** ~~The pop-cap half is ours' wholesale `recompute_pop_caps` rather than one leader's
+`calc_pop_cap`.~~ It is one leader's since item 5724 (§287). Whether the Colosseum
 always activates before the epoch's gain within one pass is this game's order, not a rule.
 
 ## 19.4 Row 56: the Brig's three launch keys (item 4995)
@@ -9262,7 +9262,7 @@ virtual_reality` had no writer.
 **Built**: `Roles::virtual_reality_preq` (bonus row 11, `load.rs`), `Tuning::global_prosperity` (25, in
 `ron_slots`), `Holdings::virtual_reality` off `Sim::holds_virtual_reality_bonus`, read in `assemble`
 (`economy::global_prosperity`), in `commerce_cap_slot` after the clamp (set every frame beside the republic
-tier), and in `recompute_pop_caps`. `docs/ECONOMY.md` §15.3 is amended in place.
+tier), and in `recompute_pop_cap`. `docs/ECONOMY.md` §15.3 is amended in place.
 
 - Tests: `row_132_s_who_5_takes_global_prosperity_s_caps_and_rates_on_7684` (rondata),
   `global_prosperity_lifts_every_cap_and_a_quarter_on_all_but_knowledge` (sim), and the loader's role check in
@@ -22044,7 +22044,7 @@ those under it, and drop what no longer follows; a level nobody stands above wri
 - `leader_flags |= 0xc000000`, and `set_epoch` ends in `calc_unit_stats` and `calc_wall_stats`: the sight Science lent goes on that tick.
 - `0x800`, `0x1000` and `0x2000` are written from what is held. **An age lost** writes the ages left into `max_age` of every building of the leader's (read).
 
-**Three things the loss does otherwise in ours** (run in the original by the pass of 2026-12-28, `pass-1242/reader-b`: `loss.py`, `tail2.py`; ours read; none is entered by the
+**Three things the loss did otherwise in ours; the first two are built (item 5724, §287)** (run in the original by the pass of 2026-12-28, `pass-1242/reader-b`: `loss.py`, `tail2.py`; ours read; none is entered by the
 rows' `science 1 0`; the ledger's A-26):
 
 - **The transports go with Written Word**: `fix_tech_flags` ends in `Leader::check_transport@006bc5f0`, which without the technology clears `0x700` of `leader_flags` and
@@ -22396,12 +22396,56 @@ step in the original and stands in ours. With the one rule built all four lines 
 - **Not established**: a patrol of more than twelve points was run nowhere, and a row's round sends nine clicks, ten points at the most. A Spy whose leader's copy is a follow or a
   guard is the ledger's own row (A-25). `is_entering_or_exiting` is still no gate of ours' halt (`SimHalt`).
 
-## 287. Reserved for the next item on the parity track
+## 287. A level lost leaves the population cap and takes the transports: rows 2076 and 2077 (item 5724)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**Both rows go 12,203 → whole**, twelve lines of twelve on all 24,001 states (run3042, run3043). Two rules of one chain, each row on its own.
+
+### 287.1 The rules
+
+**A technology lost ends in `Leader::check_transport`** (`Leader::lose_tech@006d2850` → `fix_tech_flags@006d2480:62`). Without the transport's technology it clears
+`0x700` of `leader_flags` and `0x800000` of every live unit's `unit_masks`, a Dock or none; with it, a leader whose level stands is left alone.
+
+**Nothing on a loss computes the population cap.** `Leader::set_epoch@006d26f0` and `set_age@006d25a0` lose, gain and drop, and `calc_pop_cap@006dc490` is called by none of the three
+but through `gain_tech`. So the cap stands at the level that was lost until **that leader's** next own cause (every caller, by name in the export; the two scenario
+editor's and `ScenarioFuncSet::set_population_cap` left out):
+
+| the cause | the call |
+|---|---|
+| a Military level gained | `gain_tech@006dcb60:941` |
+| the fourth Civic gained | `gain_tech:432` |
+| the technology of a `GRANARY2` to `GRANARY5` bonus gained | `gain_tech:519` and `:1287` |
+| the rare mask changed | `calc_gather@006ceee0:353` |
+| a city founded, levelled, closed or taken | `City::init:185`, `City::check_upgrade:89`, `Build::finished:148`, `Build::activate:531`, `City::close:187` and `Build::close:209` for the loser, `Cities::capture_city:1187` for the captor |
+| a Colossus finished or closed | `Build::activate:1795`, `Build::close:328` |
+
+**The value diff**, state 12,203, run3048 (row 2076) and run3052 (row 2077); the two sides agree on every range of 12,202:
+
+| record, field | the original | ours, before |
+|---|---|---|
+| row 2076, leader 0 `pop_cap` | 75 | 25 |
+| leader 0 `pop_issues` (`+0x7e8`) | 0 | 5 |
+| building `0/2006` (a Market), its Merchant's (type 61) `job_counter` | 19,400 → 19,500 | 19,400, held |
+| row 2077, leader 0 `leader_flags`, byte 1 | 0x00 | 0x07 |
+| `unit_masks`, unit 0/18 (type 75), and 99 more, each less 0x800000 | 4,106 | 8,392,714 |
+
+**The Market is the cap's own, and it is ours that stood.** Its head is a Caravan done at 24,720 at the caravan limit, behind which the queue works the next kind it can: the
+Merchant gains 100 on each state from 12,200 on. The population is asked ahead of that limit, so at a cap of 25 the head answers for the population and the queue
+stops there. `pop_issues` counts that frame's visits of a train held at the cap (`docs/LEADERS.md` §12.2). §284.4 named neither.
+
+### 287.2 What is built
+
+- `Sim::fix_tech_flags` ends in `Sim::check_transport` (`leaders/relations.rs`).
+- `Sim::apply_gained` recomputes the cap where the Military level rose (`tech/gain.rs`), and `Sim::gain_tech` at a Granary bonus' technology, which ours had nowhere.
+- **`Sim::recompute_pop_cap` is one leader's.** Ours computed all eight at any leader's cause, which could not show while no cap was ever stale; it would have dropped
+  slot 0's at the next city a computer founded. `Muster::cap_unset`, which kept a Nomad's 0 from it, is gone with it.
+
+### 287.3 What backs it, and what is not established
+
+- **Diff-backed**: the twelve sums of both rows on every state, and every line of run3048's and run3052's ranges on 12,200 to 12,453.
+- **Run in the original**: both rules on run1962's, run1293's and run2906's leaders (`pass-1242/runner-8`, C).
+- **Read**: the table of causes, and **no row holds one of them against a stale cap**. Row 2076 stays whole with every leader's cap computed at any city's event, and whole
+  without the Granary call: both are held by `a_lost_level_leaves_the_cap` alone. The original's cap still reads 75 on 12,453, the window's last state; when it falls was not looked for.
+- The order of a level set's tail (the ledger's A-26 row on it) is not touched: no line of the two rows reaches it.
 
 ## 288. A Library's own Disband leaves its count, one in a taken city is 25/16 as long, and a disbanded Farm's workers stop: rows 2078 and 2079 (item 5725)
 

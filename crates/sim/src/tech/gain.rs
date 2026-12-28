@@ -65,6 +65,11 @@ impl Sim {
         // where restoring read `0b`.
         let wall_stats_were = self.cities.wall_stats_dirty[who as usize];
         let unit_stats_were = self.roster.unit_stats_dirty[who as usize];
+        // A start laid again over a higher one computes the cap too: the
+        // original's setup lays one start, and it is no loss.
+        if self.sync_military_level(who) != 0 {
+            self.recompute_pop_cap(who);
+        }
         self.apply_gained(who);
         if events.is_empty() {
             self.cities.wall_stats_dirty[who as usize] = wall_stats_were;
@@ -356,11 +361,17 @@ impl Sim {
         for mut at in arms {
             let w = who as usize;
             std::mem::swap(&mut self.tech[w], &mut *at);
-            self.roster.muster[w].cap_unset = false;
-            self.recompute_pop_caps();
+            self.recompute_pop_cap(who);
             self.calc_anti_attrition(who);
             self.calc_attrition(who);
             std::mem::swap(&mut self.tech[w], &mut *at);
+        }
+        // **A Granary technology computes the cap** (item 5724): `:510`–`:521`
+        // asks each of `GRANARY2..5` whether the gain is its prerequisite and
+        // calls `calc_pop_cap`, and `:1280`–`:1291` asks and calls again. It
+        // shows on a cap a level lost left standing (`docs/RECGAME.md` §287).
+        if self.tables.tech_tree.roles.granary_preq.contains(&Some(t)) {
+            self.recompute_pop_cap(who);
         }
         // **Global Government** (`:476`–`:499`, item 5600), past the Civic arm.
         if self.tables.tech_tree.roles.global_government_preq == Some(t) {
@@ -865,6 +876,16 @@ impl Sim {
             })
     }
 
+    /// The Military level the population cap is indexed by, off the tree: the
+    /// original reads `epoch[0]` itself. The answer is how far it moved.
+    pub(crate) fn sync_military_level(&mut self, who: Player) -> i32 {
+        let level = self.tech[who as usize].military_level();
+        let m = &mut self.roster.muster[who as usize];
+        let moved = level as i32 - m.military_level as i32;
+        m.military_level = level;
+        moved
+    }
+
     /// After the tree changed: the researched bits follow it, and so does the
     /// Military level the population cap is indexed by — and the wall stats
     /// are stale, since a tech can change a site's clock and a building's
@@ -883,11 +904,12 @@ impl Sim {
         // block 1283).
         self.sync_researched();
         self.sync_goods_available(who);
-        let level = self.tech[who as usize].military_level();
-        if self.roster.muster[who as usize].military_level != level {
-            self.roster.muster[who as usize].military_level = level;
-            self.roster.muster[who as usize].cap_unset = false;
-            self.recompute_pop_caps();
+        // **A level gained computes the cap, and a level lost leaves it**
+        // (item 5724, `docs/RECGAME.md` §287): `gain_tech:941` calls
+        // `calc_pop_cap` for a Military epoch, and nothing on
+        // `Leader::set_epoch@006d26f0`'s loss does.
+        if self.sync_military_level(who) > 0 {
+            self.recompute_pop_cap(who);
         }
         // The Military epoch's sibling: a **Civic** epoch widens every one of
         // this leader's cities, because `compute_reg_territory` reads the

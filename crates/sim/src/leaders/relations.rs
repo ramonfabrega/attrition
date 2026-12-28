@@ -521,6 +521,10 @@ impl Sim {
     /// `leader_flags & 1`: a fallen ally's bit comes back. Run on 114 cells
     /// (`docs/audit/2026-11-28-readings-1128.md`, the A-23 row).
     ///
+    /// **Its last call is `check_transport`** (`:62`, item 5724, §287): a
+    /// leader left without the transport's technology loses its level's
+    /// three bits and every live unit's `0x800000`.
+    ///
     /// The bonus bits it rewrites, `0x800`, `0x1000` and `0x2000`, are read
     /// live from what is held ([`Sim::holds_bonus`]).
     fn fix_tech_flags(&mut self, who: Player) {
@@ -537,6 +541,7 @@ impl Sim {
         if let Some(l) = self.ai.ai.get_mut(w) {
             l.census.ally_mask = mask;
         }
+        self.check_transport(who);
     }
 
     /// `a` declares war on `b`: [`Sim::set_diplo`] at level 0, so the

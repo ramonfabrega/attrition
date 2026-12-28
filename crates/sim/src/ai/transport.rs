@@ -379,7 +379,8 @@ impl Sim {
     }
 
     /// `Leader::check_transport@006bc5f0` (§4). Run when a dock is finished
-    /// or lost and after every technology gained.
+    /// or lost and after every technology gained or lost
+    /// (`Leader::fix_tech_flags@006d2480:62`, item 5724).
     pub fn check_transport(&mut self, who: Player) {
         let w = who as usize;
         if w >= self.ai.transport.len() || self.ai.transport[w].locked {

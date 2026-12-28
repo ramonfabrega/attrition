@@ -21989,6 +21989,26 @@ pub(crate) mod tests {
         window_agrees(forty_fifth, 3, "run3051/map-19", 7469, 7720);
     }
 
+    /// **Row 2076's cap stands where Military fell to its floor** (item 5724,
+    /// `docs/RECGAME.md` §287): on 12,203 leader 0's `pop_cap` reads 75, ours
+    /// 25, and its Market `0/2006` works the Merchant behind a Caravan at the
+    /// limit, 19,400 to 19,500, where ours' stood capped with 5 `pop_issues`.
+    /// Every line of run3048's ranges.
+    #[test]
+    fn row_2076_s_cap_stands_where_military_fell_on_run3048_s_ranges() {
+        let forty_fifth = &super::super::held_forty_fifth::FORTY_FIFTH;
+        window_agrees(forty_fifth, 4, "run3048/map-15", 12200, 12453);
+    }
+
+    /// **Row 2077's transports go with Science** (item 5724, §287): on 12,203
+    /// leader 0's `0x700` and its units' `0x800000` are gone, where ours kept
+    /// both. Every line of run3052's ranges.
+    #[test]
+    fn row_2077_s_transports_go_with_science_on_run3052_s_ranges() {
+        let forty_fifth = &super::super::held_forty_fifth::FORTY_FIFTH;
+        window_agrees(forty_fifth, 5, "run3052/map-20", 12200, 12453);
+    }
+
     /// **Row 2078's razed Library leaves its Disband counted** (item 5725,
     /// `docs/RECGAME.md` §288): on 11,544 leader 0's `num_queued[0x29a]`
     /// reads 1, ours 0, another Library of the seat's standing. Every line of

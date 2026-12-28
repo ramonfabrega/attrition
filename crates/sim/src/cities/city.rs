@@ -627,7 +627,7 @@ impl Sim {
             }
         }
         self.close_city_caravans(c);
-        self.sync_pop_cities();
+        self.sync_pop_cities(owner);
         self.sync_territory();
     }
 
@@ -1043,8 +1043,9 @@ impl Sim {
     /// `Leader::calc_pop_cap`'s city term: every live city's level into the
     /// owner's [`cost::PopBonuses::cities`] — and, on the same walk,
     /// [`Sim::sync_leader_pop`], because the original updates the two
-    /// together.
-    pub fn sync_pop_cities(&mut self) {
+    /// together. The cap is recomputed for `who` alone, whose city it is:
+    /// each of the five writers below calls its own leader's `calc_pop_cap`.
+    pub fn sync_pop_cities(&mut self, who: Player) {
         for m in &mut self.roster.muster {
             m.bonuses.cities.clear();
         }
@@ -1059,11 +1060,9 @@ impl Sim {
             };
             let owner = self.cities.cities[c].owner as usize;
             self.roster.muster[owner].bonuses.cities.push(level);
-            // `City::init@00737050` calls its owner's `calc_pop_cap`.
-            self.roster.muster[owner].cap_unset = false;
         }
         self.sync_leader_pop();
-        self.recompute_pop_caps();
+        self.recompute_pop_cap(who);
     }
 
     /// `LeaderData::pop` (`+0x95c`) and `reg_pop` (`+0xe62`), which
@@ -2410,7 +2409,7 @@ impl Sim {
         // 0)`) recomputes its owner's cap, whose last term is
         // `COLOSSUS_POP_CAP` (item 3326, `docs/AI.md` §266).
         if self.is_colossus(ty) {
-            self.recompute_pop_caps();
+            self.recompute_pop_cap(who);
         }
         // `Build::activate`'s wonder count and record, its fort record and
         // `Fort::init`'s count, and the oil-well record — ahead of the city
@@ -2459,7 +2458,7 @@ impl Sim {
             // the Indian bonus. Row 2021's `3/2000` on 1683, 81 cells' `val`
             // (item 5539, run2873).
             self.sync_has_city(who);
-            self.sync_pop_cities();
+            self.sync_pop_cities(who);
             self.sync_territory();
         } else {
             // `Build::activate@00623e20`, lines 160-445: the arm the type's
@@ -2939,7 +2938,7 @@ impl Sim {
         // the same `wonder >= 0` arm; `0x20f` is inside the arm's type range,
         // so its slot is its activation alone.
         if self.buildings[b].active && self.buildings[b].ty.is_some_and(|t| self.is_colossus(t)) {
-            self.recompute_pop_caps();
+            self.recompute_pop_cap(who);
         }
         self.trace.removed.push(b);
         self.forget(Obj::Building(b));
@@ -3354,7 +3353,7 @@ impl Sim {
             bd.sync_health();
             // `capture_city:1186`, after the damage: the `+0x160`.
             self.update_build_los(nb);
-            self.sync_pop_cities();
+            self.sync_pop_cities(a);
             self.sync_territory();
         }
         newcity

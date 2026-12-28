@@ -445,19 +445,45 @@ pub(crate) const FORTY_FIFTH_ARMS: [Arms; 8] = [
     ],
     // row 2076
     &[
-        ("patrol", &[("a patrol given", 33)]),
-        ("form", &[("formed, the patrol kept", 25), ("formed", 7)]),
+        (
+            "patrol",
+            &[
+                ("a patrol given", 31),
+                ("the air arm", 1),
+                ("nobody ordered", 1),
+            ],
+        ),
+        (
+            "form",
+            &[
+                ("formed, the patrol kept", 24),
+                ("formed", 5),
+                ("not formed", 2),
+                ("nobody ordered", 1),
+            ],
+        ),
         (
             "halt",
-            &[("every order dropped", 32), ("no order to drop", 1)],
+            &[
+                ("every order dropped", 29),
+                ("nobody ordered", 3),
+                ("an order kept", 1),
+            ],
         ),
-        ("attack_ground", &[("the ground arm", 33)]),
+        (
+            "attack_ground",
+            &[
+                ("the ground arm", 22),
+                ("nobody ordered", 10),
+                ("the air arm", 1),
+            ],
+        ),
         ("alarm", &[("the bell", 5), ("the all-clear", 2)]),
         ("recall", &[("the rally cleared", 7)]),
-        ("trade", &[("a route given", 4)]),
+        ("trade", &[("a route given", 3), ("nobody ordered", 1)]),
         (
             "launch_patrol",
-            &[("no plane ready", 19), ("a plane sent", 13)],
+            &[("no plane ready", 16), ("a plane sent", 16)],
         ),
         ("flight", &[("no plane ready", 22), ("a plane sent", 10)]),
         ("treaty", &[("asked", 28)]),
@@ -474,14 +500,22 @@ pub(crate) const FORTY_FIFTH_ARMS: [Arms; 8] = [
         ("declare", &[("war", 8)]),
         ("chat_set", &[("a status changed", 38)]),
         ("ping", &[("an ally's army sent", 11)]),
-        ("eject_all", &[("the garrison sent out", 7)]),
-        ("scramble", &[("a plane sent", 11)]),
-        ("stop_spell", &[("a cast stopped", 38)]),
+        (
+            "eject_all",
+            &[("the garrison sent out", 6), ("nobody inside", 1)],
+        ),
+        ("scramble", &[("a plane sent", 10), ("no plane ready", 1)]),
+        (
+            "stop_spell",
+            &[("a cast stopped", 33), ("no cast stopped", 5)],
+        ),
         (
             "siege_attack",
             &[
-                ("the siege attacks, the rest guards", 13),
-                ("the siege walks up, the rest guards", 2),
+                ("the siege attacks, the rest guards", 8),
+                ("the whole group attacks", 3),
+                ("the siege walks up, the rest guards", 1),
+                ("nobody ordered", 3),
             ],
         ),
     ],
@@ -516,7 +550,10 @@ pub(crate) const FORTY_FIFTH_ARMS: [Arms; 8] = [
         ("ping", &[("nobody sent", 4), ("an ally's army sent", 5)]),
         ("eject_all", &[("the garrison sent out", 5)]),
         ("scramble", &[("a plane sent", 3)]),
-        ("stop_spell", &[("a cast stopped", 38)]),
+        (
+            "stop_spell",
+            &[("a cast stopped", 36), ("no cast stopped", 2)],
+        ),
     ],
     // row 2078
     &[
@@ -693,8 +730,8 @@ const FORTY_FIFTH_SKIPS: [&[(&str, usize)]; 8] = [
     &[],
     // row 2075
     &[("attack_ground", 5)],
-    // row 2076
-    &[],
+    // row 2076: six selections act on nothing in the changed game; the row is whole
+    &[("form", 1), ("halt", 3), ("stop_spell", 2)],
     // row 2077
     &[],
     // row 2078
@@ -2171,7 +2208,13 @@ pub(crate) const FORTY_FIFTH_SCORES: [Option<super::held_out::FirstScore>; 8] = 
             ],
             over: None,
         },
-        moved: None,
+        // Item 5724: a level lost leaves the population cap where it stood (§287); 12,203 -> whole.
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run3043: row 2077
     Some(super::held_out::FirstScore {
@@ -2194,7 +2237,13 @@ pub(crate) const FORTY_FIFTH_SCORES: [Option<super::held_out::FirstScore>; 8] = 
             ],
             over: None,
         },
-        moved: None,
+        // Item 5724: a technology lost ends in `check_transport` (§287); 12,203 -> whole.
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run3044: row 2078
     Some(super::held_out::FirstScore {

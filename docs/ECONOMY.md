@@ -387,7 +387,7 @@ after the assignment (`calc_gather@006ceee0:353`), and `calc_pop_cap`'s tail
 same at `0x6dce`) multiplies the cap by `(PEACOCKS_POP + 100) / 100`, `+10%`
 as shipped, on every path through the function. Until item 1147 this crate
 had the term in `cost::pop_cap` and nothing ever set it, and the change arm
-did not recompute the cap at all. Now `Sim::recompute_pop_caps` reads the
+did not recompute the cap at all. Now `Sim::recompute_pop_cap` reads the
 live mask ([`economy::PEACOCKS`]) and the change arm calls it. run416 is the
 capture: Great Sahara's AI has a merchant `1/18` on Peacocks (`rare 25`), and
 its `pop_cap` is **55** where the Military table gives 50. The Mercenaries

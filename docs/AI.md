@@ -11885,7 +11885,7 @@ change arm (`Sim::tick`, `Leader::gather`'s tail) never recomputed the cap.
 ### 91.3 The build
 
 - `economy::PEACOCKS` (25).
-- `Sim::recompute_pop_caps` reads the live mask for each player, as the
+- `Sim::recompute_pop_cap` reads the live mask, as the
   original's test reads it on every call.
 - The rare mask's change arm calls it.
 
@@ -24098,7 +24098,7 @@ who=1's `pop_cap` 110 against 160. Theirs is at Military 3 (100), holds Peacocks
 (`wonder_mark 1`); `Leader::calc_pop_cap@006dc490`'s last statement adds `COLOSSUS_POP_CAP` (50) when
 `has_wonder(0x20f)`. Ours carried the term in `cost::pop_cap` and never set it. On 19181 theirs' `MAKE[0].val` is
 888888 (ours 8461), and on 19182 theirs makes a second item at its capital (`MAKE[1]`, `cat 4`, 118500), queued at
-`1/2014` on 19183. Built: `recompute_pop_caps` reads `has_wonder(0x20f)` live, beside Peacocks, and a Colossus'
+`1/2014` on 19183. Built: `recompute_pop_cap` reads `has_wonder(0x20f)` live, beside Peacocks, and a Colossus'
 activation (`Build::activate:1795`) and close (`Build::close:328`) recompute it. **Value diff**: run961d's widening
 went to **41** keys, the standing set alone. **The word moves 19182 → 24000, the long's last frame.** The same term
 closes a second lobby's row: run817's widening (`sahara_coverage`) went 279 → 278, who=1's `pop_cap` 220 against
