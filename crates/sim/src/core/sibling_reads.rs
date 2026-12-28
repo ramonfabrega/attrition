@@ -1339,6 +1339,7 @@ const ALIVE_AGREE: (usize, usize) = (177, 252);
 /// 297 of 392 with item 5653's building group; 298 of 393 with item 5664's
 /// count of a craft's casters; 297 of 392 with item 5635's one row gone.
 /// Item 5688: (297, 392) -> (298, 393), `eject_from_ally`'s site.
+/// Item 5725: (298, 393) -> (299, 394), a disband's gatherers.
 const AGREE: (usize, usize) = (299, 394);
 
 /// The production lines of `text` up to an inline `#[cfg(test)] mod`, each
