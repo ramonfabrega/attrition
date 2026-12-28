@@ -385,12 +385,18 @@ pub fn whereabouts(app: &App) -> Vec<String> {
         }
     }
     if app.input.menu {
-        for b in playfeel::escape_menu_buttons(size, app.input.paused) {
+        for (item, r) in gamemenu::buttons(size) {
             out.push(format!(
-                "menu button at ({}, {}): {}",
-                b.rect.x + b.rect.w / 2,
-                b.rect.y + b.rect.h / 2,
-                b.label
+                "menu button at ({}, {}): item {} {}{}",
+                r.x + r.w / 2,
+                r.y + r.h / 2,
+                item.id(),
+                app.game_menu.words.item(item),
+                if app.game_menu.focused() == Some(item) {
+                    " (the focus)"
+                } else {
+                    ""
+                }
             ));
         }
     }

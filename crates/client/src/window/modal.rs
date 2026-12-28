@@ -43,7 +43,8 @@ impl App {
     /// **So is a declaration's** (item 5667, §154): cases 0 and 1 issue
     /// `declare`, ahead of the other windows' releases, as
     /// `process_end_game` hides the popup ahead of `EndGameWin::exec`. No
-    /// turn takes it, the game being decided (§129.1).
+    /// turn takes it, the game being decided (§129.1). And a resignation's,
+    /// case 3 of the same function (§154.1; item 5697).
     pub(crate) fn end_opened(&mut self) {
         let frame = self.world.runner.frame() as i32;
         let (sim, me) = (self.world.runner.sim(), self.input.player);
@@ -82,10 +83,19 @@ impl App {
         }
     }
 
-    /// Ctrl Q's question answered yes: the game is left for the page, and
-    /// an end window under the question goes with it.
+    /// The question answered yes. Ctrl Q's: the game is left for the page,
+    /// and an end window under the question goes with it. The
+    /// resignation's: the order of the leader ordered for
+    /// (`CommandManager::issue_resign@00941170`), and the game goes on to
+    /// its end (item 5697, §162).
     fn question_yes(&mut self) {
         self.input.quitting = false;
+        if std::mem::take(&mut self.resigning) {
+            let play = i32::from(self.input.play);
+            let frame = self.world.runner.frame() as i32;
+            let cmds = vec![rondata::commands::Command::Resign { play }];
+            return self.issue_minted((frame, play, cmds));
+        }
         self.end.open = false;
         self.return_to_lobby();
     }
@@ -97,7 +107,7 @@ impl App {
     /// §119.1): the window open with nothing over it is left as it stands. A
     /// chat box, the diplomacy screen or ctrl Q's question opened over it
     /// from the `~` console is `modal` in its place, and `exec` runs again.
-    pub(super) fn option_menu(&mut self) {
+    pub(crate) fn option_menu(&mut self) {
         let over = self.input.under.is_some() || self.diplomacy.open || self.input.quitting;
         if self.end.open && !over {
             return;
@@ -105,6 +115,8 @@ impl App {
         let defeated = &self.world.runner.sim().leaders.defeated;
         let beaten = defeated.get(usize::from(self.input.player));
         self.input.menu = true;
+        // `MainMenuBase::exec@0059ac80` focuses its first button.
+        self.game_menu.focus = Some(0);
         if self.decided() || beaten.copied().unwrap_or(false) {
             self.end.exec(self.input.prefs.prefs);
             self.end_opened();
@@ -156,8 +168,8 @@ impl App {
         }
     }
 
-    /// The question ctrl Q asked takes the keys until it is answered:
-    /// Enter leaves the game for the page, Escape stays, each compared
+    /// The question asked ([`Self::ask`]) takes the keys until it is
+    /// answered: Enter is its yes, Escape its no, each compared
     /// whole (`Popup::on_key_click@007c1960`); a key it declines goes no
     /// further, the popup being modal (`Window::key_down_event`). An end
     /// window under it goes with the game.
@@ -165,7 +177,7 @@ impl App {
         let vk = wholekey::virtual_key(key, self.bare_key).unwrap_or(0);
         match wholekey::whole(vk, self.input.mods) {
             0x0d => self.question_yes(),
-            0x1b => self.input.quitting = false,
+            0x1b => (self.input.quitting, self.resigning) = (false, false),
             _ => {}
         }
     }
@@ -201,14 +213,20 @@ impl App {
         let vk = wholekey::virtual_key(key, self.bare_key).unwrap_or(0);
         let whole = wholekey::whole(vk, self.input.mods);
         match self.modal_with_keys() {
-            // `MainMenuBase::on_key_click@0059a670`: Escape and F10 close
-            // it. Enter is the focused item, and Space its button's press:
-            // the first, back to the game (`MainMenu::go@00599e20`).
-            Some(Modal::Menu) => {
-                if matches!(whole, 0x1b | 0x79 | 0x0d | 0x20) {
-                    self.input.menu = false;
-                }
-            }
+            // `MainMenuBase::on_key_click@0059a670` and its button's (item
+            // 5697, §162.2): Escape and F10 close it, Enter and Space press
+            // the focused row, and Enter with no focus closes it alone.
+            Some(Modal::Menu) => match whole {
+                0x1b | 0x79 => self.input.menu = false,
+                0x09 | 0x28 => self.game_menu.walk(false),
+                0x10009 | 0x26 => self.game_menu.walk(true),
+                0x0d | 0x20 => match self.game_menu.focused() {
+                    Some(item) => self.menu_item(item),
+                    None if whole == 0x0d => self.input.menu = false,
+                    None => {}
+                },
+                _ => {}
+            },
             // `IFaceDiploBase::on_key_click@008017f0`.
             Some(Modal::Diplomacy) => match whole {
                 0x1b => self.diplomacy.close(),
@@ -303,11 +321,14 @@ impl App {
         }
     }
 
-    /// Ctrl Q's question asked, or asked again: over every window that
-    /// stands (item 5684, §81.6). Ours' menu shuts.
-    pub(super) fn ask_to_quit(&mut self) {
+    /// A question asked, or asked again: over every window that stands
+    /// (item 5684, §81.6). Ours' menu shuts. The one `Popup` is ctrl Q's
+    /// and the menu's Quit Game's, or `resigning`, its Resign Game's (item
+    /// 5697, §162).
+    pub(super) fn ask(&mut self, resigning: bool) {
         self.input.menu = false;
         self.input.quitting = true;
+        self.resigning = resigning;
         self.under_question = vec![Modal::Chat, Modal::Diplomacy];
         self.drop_shut_windows();
     }
@@ -324,7 +345,7 @@ impl App {
     /// game while `Window::modal` is set, but in `Options::mode`'s two
     /// diplomacy modes. The mode is asked, not which window is modal, so a
     /// screen that is up plays on whatever stands over it.
-    pub(super) fn window_stops(&self) -> bool {
+    pub(crate) fn window_stops(&self) -> bool {
         self.modal().is_some() && !self.diplomacy.open
     }
 
@@ -361,40 +382,42 @@ impl App {
     /// window's act at the release ([`Self::end_mouse`]). The question and the chat box have none of ours' to press.
     pub(super) fn modal_press(&mut self, modal: Modal, (x, y): (i32, i32)) {
         match modal {
-            Modal::Menu => self.menu_act((x, y)),
+            Modal::Menu => {
+                let item = self.size().and_then(|size| gamemenu::hit(size, (x, y)));
+                if let Some(item) = item {
+                    self.menu_item(item);
+                }
+            }
             Modal::Diplomacy => self.diplomacy_press((x, y)),
             Modal::End | Modal::Quit | Modal::Chat => {}
         }
     }
 
-    /// The escape menu's button under `(x, y)`, and what it does.
-    fn menu_act(&mut self, (x, y): (i32, i32)) {
-        let Some(size) = self.size() else {
-            return;
-        };
-        let Some(action) = playfeel::escape_menu_hit(size, self.input.paused, x, y) else {
-            return;
-        };
-        match action {
-            playfeel::MenuAction::Resume => self.input.menu = false,
-            playfeel::MenuAction::TogglePause => {
-                self.input.menu = false;
-                self.input(input::Event::Pause);
+    /// **An item of the game menu pressed** (item 5697, §162): the menu
+    /// closes, then the item acts (`MainMenu::on_modal_end@0059a1a0`).
+    /// Options and Show Tips open windows ours has not built, and say so.
+    fn menu_item(&mut self, item: gamemenu::Item) {
+        use gamemenu::Item;
+        #[cfg(test)]
+        self.menu_pressed.push(item);
+        self.input.menu = false;
+        match item {
+            Item::Return => {}
+            Item::Options | Item::Tips => {
+                println!("MENU item {}: its window is not built", item.id());
             }
-            playfeel::MenuAction::Save => {
-                self.input.menu = false;
+            Item::Save => {
                 if let Err(e) = self.save_game() {
                     eprintln!("save: {e}");
                 }
             }
-            playfeel::MenuAction::Load => {
-                self.input.menu = false;
+            Item::Load => {
                 if let Err(e) = self.load_game() {
                     eprintln!("load: {e}");
                 }
             }
-            playfeel::MenuAction::Lobby => self.return_to_lobby(),
-            playfeel::MenuAction::Quit => self.quit = true,
+            Item::Resign => self.ask(true),
+            Item::Quit => self.ask(false),
         }
     }
 

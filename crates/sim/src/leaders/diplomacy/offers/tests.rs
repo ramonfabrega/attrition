@@ -361,7 +361,7 @@ fn past_its_gate_an_alliance_wanted_keeps_the_message() {
         sim.ai.lobby.seed = Some(12_345);
         sim.frame = 19_800;
         set(&mut sim);
-        sim.own_alliance_wanted(1, 2, Rivals::default())
+        sim.own_alliance_against(1, 2, Rivals::default()).is_some()
     };
     assert!(wants(&|_| ()));
     assert!(!wants(&|s| s.frame = 19_799));

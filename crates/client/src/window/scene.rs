@@ -53,6 +53,10 @@ pub(crate) struct LiveOverlay<'a> {
     verbosity: i32,
     /// The end window is open (item 5416, [`endwin`]).
     end: bool,
+    /// The game menu's words and focus, drawn while `Input::menu`.
+    menu: &'a gamemenu::GameMenu,
+    /// The standing question's line (items 5298 and 5697).
+    question: Option<String>,
     /// Its line, why the game ended (item 5679, [`endwin::reason`]).
     why: Option<String>,
 }
@@ -185,7 +189,10 @@ fn build_live(
                 playfeel::paint_tooltip(&mut p, &tip, screen);
             }
             if input.menu {
-                playfeel::paint_escape_menu(&mut p, screen, input.paused, input.hover);
+                gamemenu::paint(&mut p, screen, live.menu, input.hover);
+            }
+            if let Some(line) = &live.question {
+                hud::paint_notice(&mut p, screen, line);
             }
             if live.end {
                 endwin::paint(
@@ -624,6 +631,8 @@ impl App {
         let marquee = playfeel::Marquee::active(self.left_down, self.cursor);
         let diplomacy = self.diplomacy_lines();
         let why = self.end_line().map(String::from);
+        let asked = self.input.quitting;
+        let question = asked.then(|| self.game_menu.words.question(self.resigning));
         let live = LiveOverlay {
             marquee,
             pings: &mut self.order_pings,
@@ -631,6 +640,8 @@ impl App {
             diplomacy,
             verbosity: self.verbosity,
             end: self.end.open,
+            menu: &self.game_menu,
+            question,
             why,
         };
         draw(

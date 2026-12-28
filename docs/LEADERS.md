@@ -1944,7 +1944,7 @@ sim reader.
   ~~The third parties' hire arms~~ (6bdd57 cannot pass; 6bdd87 is
   `Sim::ally_left_the_hire`, item 5547). **SEAMs** left: style
   7's alliance gate, ~~the computer's own proposals past the top scorer's~~
-  the computer's own alliance at peace (items 5537 and 5571
+  ~~the computer's own alliance at peace~~ (item 5699; items 5537 and 5571
   carry the rest, §8.2, `Sim::own_proposals`; item 4496 the top scorer's,
   `Sim::top_scorer_alliance` in
   `leaders/diplomacy/alliance.rs`, its draw at 6c0980 and its emitter), the
@@ -2304,8 +2304,8 @@ nothing committed to `me`, no proposal standing and `aggression[k]` (+0x210)
    divisible by 8; not `k.blacken >= 2` with neither rival noted; `me`'s
    score under `k`'s; neither with an ally; style 0, 8 or 11 (7's team-8
    seats refused); and a third party in play, allied with neither, that is
-   a noted rival or scores at least both. The proposal (`6c0d8b`–
-   `6c0f45`) is a SEAM; its gate is `Sim::own_alliance_wanted`.
+   a noted rival or scores at least both, asked on with the alliance
+   (`Sim::own_alliance_against`; `docs/RECGAME.md` §280).
 2. **A peace**, at war (`6c0fa1`): `action_clear_all`, `action_treaty(me, k,
    1)`, **the gift** (`6c0fdb`–`6c10f5`), `k.got_diplo_message = frame`,
    `agendas[k] |= 8`, `action_respond(me, k, 1)`. The gift, from frame 9,000

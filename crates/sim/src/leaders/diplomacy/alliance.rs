@@ -270,13 +270,85 @@ impl Sim {
         {
             return false;
         }
+        self.propose_alliance(me, t, None);
+        true
+    }
+
+    /// **The alliance I ask of my own**, and commit to: `t` told this frame,
+    /// the deal cleared both ways, `treaty` 2, with the attack on `against`
+    /// where one is asked, `agendas[t] |= 8`. No good, no price and no draw.
+    /// The commit forces `t`'s pass, which answers.
+    pub(super) fn propose_alliance(&mut self, me: usize, t: usize, against: Option<usize>) {
         let (mp, tp) = (me as Player, t as Player);
         self.ai.ai[t].got_diplo_message = self.frame;
         self.action_clear_all(mp, tp);
         self.action_treaty(mp, tp, 2);
+        if let Some(k) = against {
+            self.action_attack(mp, tp, k as i32, 1);
+        }
         self.leaders.agendas[me][t] |= 8;
         self.action_respond(mp, tp, 1);
-        true
+    }
+
+    /// **Whom `t` is asked to attack with me** (`6c0bd4`–`6c0e2f`; item 5699,
+    /// `docs/RECGAME.md` §280): of the leaders in play that are neither of
+    /// us nor a mutual ally of either, my capital's holder, who ends the
+    /// walk; else the heaviest, a tie to the lower slot.
+    ///
+    /// - The racing third party weighs 9,999 at any score.
+    /// - Any other scores at least both of us, and weighs 100: twice that
+    ///   from three halves of my score and twice again from twice it, three
+    ///   times my enemy, three halves where `t` is not at war with it, and
+    ///   twice a person.
+    ///
+    /// **The top scorer weighs no more.** The listing gives 200 where the
+    /// candidate's *score* equals the top scorer's *slot* (`6c0da2`), which
+    /// takes a score of 0 to 7; not carried.
+    pub(super) fn attack_asked_on(&self, me: usize, t: usize, rivals: Rivals) -> Option<usize> {
+        let score = |l: usize| self.leaders.score.get(l).map_or(0, |s| s.score);
+        let mine = score(me);
+        let players = self.territory.players.len().min(8);
+        let (mut best, mut chosen) = (0, None);
+        for k in 0..players {
+            if k == me
+                || k == t
+                || self.leaders.defeated[k]
+                || self.allied_both(k, me)
+                || self.allied_both(k, t)
+            {
+                continue;
+            }
+            if rivals.capital == Some(k) {
+                return Some(k);
+            }
+            let weight = if rivals.racer == Some(k) {
+                9_999
+            } else if score(k) >= mine.max(score(t)) {
+                let mut w = 100;
+                if score(k) >= mine * 3 / 2 {
+                    w *= 2;
+                }
+                if score(k) >= mine * 2 {
+                    w *= 2;
+                }
+                if !self.not_at_war(me, k) {
+                    w *= 3;
+                }
+                if self.not_at_war(t, k) {
+                    w = w * 3 / 2;
+                }
+                if self.cities.nation[k].human {
+                    w *= 2;
+                }
+                w
+            } else {
+                continue;
+            };
+            if best < weight {
+                (best, chosen) = (weight, Some(k));
+            }
+        }
+        chosen
     }
 }
 

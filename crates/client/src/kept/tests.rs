@@ -72,14 +72,12 @@ fn a_game_is_named_as_the_original_names_it() {
 }
 
 /// **Every end a game comes to in the window closes its file** on the
-/// game's last frame: RETURN TO LOBBY, ctrl Q answered, the end window's
+/// game's last frame: the menu's Quit Game and ctrl Q answered, the end window's
 /// Quit, a LOAD GAME over the live game, and the loop's own end, which is
 /// the close button's and Cmd Q's. Each is a new file, and no earlier one
 /// is touched.
 #[test]
 fn every_end_closes_the_game_s_file() {
-    use crate::playfeel::MenuAction;
-    use winit::event::MouseButton;
     let dir = scratch("ends");
     let Some(mut d) = started(&dir) else {
         return;
@@ -103,12 +101,10 @@ fn every_end_closes_the_game_s_file() {
     };
 
     play(&mut d, 1_000);
-    d.open_menu();
-    let (x, y) = d.menu_button(MenuAction::Lobby);
-    d.click(MouseButton::Left, x, y);
+    d.quit_game();
     let last = d.app.world.runner.frame();
     assert!(last > 10 && d.app.recording.is_none() && d.app.kept.is_none());
-    ended("RETURN TO LOBBY", last);
+    ended("Quit Game", last);
     let note = d.app.page.as_ref().unwrap().note.clone().unwrap();
     assert!(note.starts_with("GAME KEPT: Playback - "), "{note}");
 
