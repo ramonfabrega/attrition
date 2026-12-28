@@ -44,8 +44,6 @@ pub(crate) const DIPLOMACY_SCALE: i32 = 2;
 /// on `--still`, `--headless`, or `--silhouette`).
 pub(crate) struct LiveOverlay<'a> {
     marquee: Option<playfeel::Marquee>,
-    pings: &'a mut Vec<playfeel::OrderPing>,
-    now_ms: u64,
     /// The diplomacy screen's lines while it is open (item 5333), drawn
     /// over everything at [`diplomacy::origin`].
     diplomacy: Vec<String>,
@@ -173,7 +171,9 @@ fn build_live(
                 &terrain,
                 &project,
             );
-            playfeel::paint_pings(&mut p, live.pings, live.now_ms, &project);
+            if input.mods.shift {
+                marks::paint_flags(&mut p, input, world.runner.sim(), &terrain, &project);
+            }
             if let Some(m) = live.marquee {
                 playfeel::paint_marquee(&mut p, m);
             }
@@ -250,7 +250,7 @@ fn build_live(
         })
         .unwrap_or_default();
     let underlay = hud.map_or_else(Default::default, |input| {
-        selection::underlay(world, &input.selection)
+        selection::underlay(world, &input.selection, input.flash)
     });
     // Item 4410: a city's plate wants its name, the founding one (item
     // 4418) or a rename's; a city with none draws no plate.
@@ -467,7 +467,7 @@ pub(crate) fn still_minimap(
     gpu.silhouette_order = order;
     let back = minimap.then(|| minimap::background(world, &gpu));
     let b = build(world, camera, size, 0.0, None);
-    let underlay = selection::underlay(world, selection);
+    let underlay = selection::underlay(world, selection, Default::default());
     let mut screen = selection::plates(world, camera, (size.0 as i32, size.1 as i32), names);
     screen.extend(selection::bars(
         world,
@@ -610,6 +610,26 @@ pub(crate) fn still_window(
     rgba
 }
 
+#[cfg(test)]
+impl App {
+    /// The frame's overlay triangles, with nothing open.
+    pub(crate) fn overlay_drawn(&mut self) -> (Vec<[f32; 3]>, Vec<[f32; 3]>) {
+        let size = self.size().expect("a size");
+        let size = (size.0 as u32, size.1 as u32);
+        let live = LiveOverlay {
+            marquee: None,
+            diplomacy: Vec::new(),
+            verbosity: self.verbosity,
+            end: false,
+            menu: &self.game_menu,
+            question: None,
+            why: None,
+        };
+        let (world, input) = (&mut self.world, Some(&self.input));
+        build_live(world, &self.camera, size, 0.0, input, Some(live)).overlay
+    }
+}
+
 impl App {
     /// **The frame the window shows**, into `target` or read back: the
     /// page's lines while it is up, else the game under its live overlay
@@ -628,6 +648,7 @@ impl App {
         }
         // The minimap's press starts no stroke, and its follow may stand
         // under one of the main view's (item 5505, §115.2).
+        self.input.flash.now = now;
         let marquee = playfeel::Marquee::active(self.left_down, self.cursor);
         let diplomacy = self.diplomacy_lines();
         let why = self.end_line().map(String::from);
@@ -636,8 +657,6 @@ impl App {
         let question = asked.then(|| words.question(self.resigning, self.question_focus));
         let live = LiveOverlay {
             marquee,
-            pings: &mut self.order_pings,
-            now_ms: now,
             diplomacy,
             verbosity: self.verbosity,
             end: self.end.open,

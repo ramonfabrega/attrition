@@ -4339,9 +4339,35 @@ alone; `a_repair_pick_takes_an_ally_s_building`), and the seven lands by one's o
 - ~~One's own whole University: ours sends `gather`.~~ **It takes nothing**, with room or not, and says nothing (reader E's E5,
   `pass-1242/reader-e/uni.py`, six of run2393's; a Camp with the same room is `gather`). Built by item 5715: two rows more, 108 of 108.
 - ~~The pointer over a damaged building, `9` whatever the land: ours −1.~~ Built by item 5715 (§6.1).
-- The green flash the order or its refusal leaves on the building (ours none): 5701a.
+- ~~The green flash the order or its refusal leaves on the building (ours none): 5701a.~~ Built, below.
 - ~~A caravan alone on its owner's damaged building is not run; ours sends what a Citizen's press does.~~ It walks there and never repairs, and on a city it trades (5701c); ours
   sends what a Citizen's press does.
+
+**What a press marks** (item 5717). *Run on the same packet, seat 4: 19 presses, 120 drawings, and the flags of 121 units with an
+order (`~/Library/Caches/attrition/pass-1242/runner-7/ping.py`, `flags.py`). `draw_thick_rectangle`, `draw_unit_circles` and
+`draw_dest_preview` were recorded as calls and not drawn: no pixel is claimed.*
+
+| the press | marks |
+|---|---|
+| an attack, a guard, a garrison, a repair or its refusal by the land, one's own site | the object, GREEN |
+| a full camp, one at peace, an enemy only the reveal shows (the move goes out, and no waypoint) | the object, RED |
+| the ground, by press, move or patrol / by an attack-move | the minimap's waypoint, `add_event` −3 / −2, times 1, doober 1, the seat's neon |
+| a Repair pick with nothing to repair | nothing |
+
+- **The flash** is by the wall clock: lit 0 to 332 ms of each 500, dark to 499, the last lit millisecond 1,500. Lit, a building's
+  rectangle or a unit's circles in the flash's colour, selected or not; dark, nothing, its selection's own neither.
+- **The ground has no mark in the world.** With Shift held, a selected unit's flags stand at its ordered points: 71 of the 121,
+  none with no key, ctrl or alt. Read (`UnitOut::draw_orders@006075f0`): each move's destination and each patrol's point, where
+  the seat's side sees the ground.
+- **Read, and built on the reading**: follow, `siege_attack`, a spy's craft and a flight flash green; a trade its second city, else
+  its first; a gather point its building or unit, and on the ground nothing; an airstrike's launch is −2; the minimap's right press marks an
+  attack-move alone (`WorldMap::on_right_up@008c7050`); a craft's pick marks nothing; a ground order ends a flash.
+- **Read and not built**: a good's and a ruin's flash (`ping_good`, `ping_item`, a circle); the camp a city's gather point finds
+  under a forest (`Group::action_gather_point@006ff1b0`); the doober's boxes on the minimap.
+- **Ours, not the original's**: the flag's look, a pole and a pennant for every unit, where the original stands a waving model for the
+  group's leader and a textured square for the others.
+
+**The count**: the presses marked as theirs, **19 of 19** (1 as found; `a_press_flashes_what_it_names`), and the drawings 120 of 120.
 
 ## 32.11 The picks played by the original (item 4352)
 
@@ -5511,8 +5537,8 @@ line (red with the arm's Escape clearing the selection).
   go under the console, the chat line or the page still stops its arrow's pan. The double click keys on the unit
   the press picked (`Input::picked`), never a selection a press on the panel left standing, and a press that
   picks nothing ends the pair (item 5292; `docs/PLAY.md` P2 to P5 and P10, the tests in `driven`).
-- A gather point on a unit (action 3, `(o, who)` in its point) is drawn to that unit, and its order's ping
-  stands on it. A point naming an object the scene does not hold breaks the rally line there, and an "inside"
+- A gather point on a unit (action 3, `(o, who)` in its point) is drawn to that unit, and its press
+  flashes it (§32.10.6). A point naming an object the scene does not hold breaks the rally line there, and an "inside"
   point (`(−1, −1)`, any other action) is drawn at its building (`playfeel::gather_point_at`). The selection's
   rings and the rally lines read the scene as drawn (`World::as_drawn`): each figure at the blended point
   `draw_list` draws it at, and a unit's own point moved with its first figure. The ghost, the tooltip and every

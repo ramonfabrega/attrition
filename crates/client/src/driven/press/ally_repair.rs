@@ -9,6 +9,7 @@ use super::map_pick::{drawn, select};
 use super::*;
 use crate::frame::feedback::{INVALID_ORDER, Said};
 use crate::input::OPTION_REPAIR;
+use crate::marks::Colour;
 use sim::world::Owner;
 use winit::keyboard::ModifiersState as M;
 
@@ -723,7 +724,8 @@ fn a_citizen_s_pointer_over_a_building() {
 
 /// **A University takes no Citizen**, and what has no room says so (item
 /// 5715, §6.1): each cell's press sends the run's order, or none with the
-/// invalid sound and the install's own line.
+/// invalid sound and the install's own line, and flashes the building as the
+/// run's does.
 #[test]
 fn a_university_takes_no_citizen() {
     let (mut wrong, mut count) = (Vec::new(), 0);
@@ -732,12 +734,26 @@ fn a_university_takes_no_citizen() {
             With::Shift => (M::SHIFT, 1),
             _ => (M::empty(), 2),
         };
+        set.s.d.app.input.flash = Default::default();
         let got = set.click(Some(over.of), MouseButton::Right, mods);
         let want = set.want(Some(over.of), press, &Said::RepairPressed, queued);
+        // The object flashes green for an order and for the land's refusal,
+        // red for the rest (item 5717, the run's own pings).
+        let b = &set.s.d.app.world.runner.sim().buildings[set.at(over.of)];
+        let id = ObjId {
+            who: b.owner,
+            o: b.index,
+        };
+        let marked = match press {
+            Nothing => None,
+            FULL | STUDY => Some((id, Colour::Red)),
+            _ => Some((id, Colour::Green)),
+        };
+        let flash = set.s.d.app.input.flash.lit();
         count += 1;
-        if got != want {
+        if got != want || flash != marked {
             wrong.push(format!(
-                "{name}, {:?} damaged {}, {with:?}: {got:?}, not {want:?}",
+                "{name}, {:?} damaged {}, {with:?}: {got:?}, {flash:?}, not {want:?}, {marked:?}",
                 over.held, over.damaged
             ));
         }
