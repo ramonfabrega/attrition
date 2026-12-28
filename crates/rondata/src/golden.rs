@@ -2188,6 +2188,58 @@ fn parse_amount(tok: &str) -> Option<i32> {
     t[..end].parse::<i32>().ok()
 }
 
+/// The age family's effect: `Leader::set_age`, `Leader::set_epoch`, and
+/// `library`, which is the four epochs and then the age. False on any other.
+fn set_levels(cheat: &Cheat, built: &mut Built) -> bool {
+    let mut sim = built.sim.setup();
+    match *cheat {
+        Cheat::Age { who, level } => {
+            sim.set_leader_age(who as sim::Player, level);
+        }
+        Cheat::Library { who, level } => {
+            for cat in 0..4 {
+                sim.set_leader_epoch(who as sim::Player, cat, level);
+            }
+            sim.set_leader_age(who as sim::Player, level);
+        }
+        Cheat::Epoch { who, cat, level } => {
+            sim.set_leader_epoch(who as sim::Player, cat, level);
+        }
+        _ => return false,
+    }
+    true
+}
+
+/// The six words [`type_level_cheat`] obeys.
+const LEVEL_WORDS: [&str; 6] = ["age", "military", "civic", "commerce", "science", "library"];
+
+/// **The cheat in a typed line, prefix off** (item 5707, `docs/RECGAME.md`
+/// §282): `CommandPackage::process_chat@009454f0` hands the console a line
+/// that opens with `get_cheat_string`'s `CHEAT `, no case asked, when it is
+/// sent to leaders by their bits. A line to everyone (`bits` −1) is a line.
+/// SEAM: `semaphore[0] & 4`, a networked game, takes no cheat.
+pub(crate) fn typed_cheat(bits: i32, text: &str) -> Option<&str> {
+    const PREFIX: &str = "CHEAT ";
+    let head = text.get(..PREFIX.len())?;
+    (bits & 0xff != 0 && bits != -1 && head.eq_ignore_ascii_case(PREFIX))
+        .then(|| &text[PREFIX.len()..])
+}
+
+/// **A typed level cheat's effect** ([`typed_cheat`]'s line): `<age|military|
+/// civic|commerce|science|library> <level> <who>`, the console's seat, slot
+/// 0 in a playback, with no who. The error names why any other line was
+/// not obeyed.
+pub(crate) fn type_level_cheat(line: &str, built: &mut Built) -> Result<(), &'static str> {
+    let word = command_word(line);
+    if set_levels(&parse_as(line, 0), built) {
+        Ok(())
+    } else if LEVEL_WORDS.contains(&word.as_str()) {
+        Err("a level cheat that names no level")
+    } else {
+        Err("a typed cheat that is no level's")
+    }
+}
+
 /// **The console's cursor on the staged channel**, `console_win +0x518/
 /// +0x51c` (`mouse_coord_x/y`) — the point `bird` reads.
 ///
@@ -2231,25 +2283,8 @@ fn run(
             built.sim.ai.ai_off = state.map_or(!built.sim.ai.ai_off, |on| !on);
             done.ran += 1;
         }
-        Cheat::Age { who, level } => {
-            built.sim.setup().set_leader_age(who as sim::Player, level);
-            done.ran += 1;
-        }
-        Cheat::Library { who, level } => {
-            for cat in 0..4 {
-                built
-                    .sim
-                    .setup()
-                    .set_leader_epoch(who as sim::Player, cat, level);
-            }
-            built.sim.setup().set_leader_age(who as sim::Player, level);
-            done.ran += 1;
-        }
-        Cheat::Epoch { who, cat, level } => {
-            built
-                .sim
-                .setup()
-                .set_leader_epoch(who as sim::Player, cat, level);
+        cheat @ (Cheat::Age { .. } | Cheat::Library { .. } | Cheat::Epoch { .. }) => {
+            set_levels(&cheat, built);
             done.ran += 1;
         }
         Cheat::Diplo { level, target } => {

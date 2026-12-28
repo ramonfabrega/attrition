@@ -388,7 +388,7 @@ pub(crate) const FORTY_FOURTH_ARMS: [Arms; 8] = [
     // row 2068
     &[
         ("patrol", &[("a patrol given", 35)]),
-        ("form", &[("formed, the patrol kept", 34), ("formed", 1)]),
+        ("form", &[("formed, the patrol kept", 33), ("formed", 2)]),
         ("halt", &[("every order dropped", 35)]),
         ("attack_ground", &[("the ground arm", 36)]),
         ("alarm", &[("the bell", 5), ("the all-clear", 2)]),
@@ -419,17 +419,29 @@ pub(crate) const FORTY_FOURTH_ARMS: [Arms; 8] = [
         (
             "siege_attack",
             &[
-                ("the siege attacks, the rest guards", 13),
+                ("the siege attacks, the rest guards", 11),
                 ("the siege walks up, the rest guards", 11),
+                ("the whole group attacks", 1),
+                ("nobody ordered", 1),
             ],
         ),
     ],
     // row 2069
     &[
-        ("patrol", &[("a patrol given", 34)]),
-        ("form", &[("formed, the patrol kept", 33), ("formed", 1)]),
+        ("patrol", &[("a patrol given", 33), ("the air arm", 1)]),
+        (
+            "form",
+            &[
+                ("formed, the patrol kept", 32),
+                ("formed", 1),
+                ("not formed", 1),
+            ],
+        ),
         ("halt", &[("every order dropped", 34)]),
-        ("attack_ground", &[("the ground arm", 30)]),
+        (
+            "attack_ground",
+            &[("the ground arm", 26), ("nobody ordered", 4)],
+        ),
         ("alarm", &[("the bell", 5), ("the all-clear", 2)]),
         ("recall", &[("the rally cleared", 7)]),
         ("trade", &[("a route given", 3)]),
@@ -437,7 +449,7 @@ pub(crate) const FORTY_FOURTH_ARMS: [Arms; 8] = [
             "launch_patrol",
             &[("no plane ready", 26), ("a plane sent", 6)],
         ),
-        ("flight", &[("no plane ready", 29), ("a plane sent", 3)]),
+        ("flight", &[("no plane ready", 30), ("a plane sent", 2)]),
         ("treaty", &[("asked", 28)]),
         ("tribute", &[("offered", 9)]),
         ("accept", &[("committed", 27)]),
@@ -453,11 +465,14 @@ pub(crate) const FORTY_FOURTH_ARMS: [Arms; 8] = [
         ("chat_set", &[("a status changed", 38)]),
         ("ping", &[("an ally's army sent", 36)]),
         ("eject_all", &[("the garrison sent out", 6)]),
-        ("scramble", &[("a plane sent", 8)]),
+        ("scramble", &[("a plane sent", 7), ("no plane ready", 1)]),
         ("stop_spell", &[("a cast stopped", 38)]),
         (
             "siege_attack",
-            &[("the siege attacks, the rest guards", 13)],
+            &[
+                ("the siege attacks, the rest guards", 10),
+                ("the whole group attacks", 3),
+            ],
         ),
     ],
     // row 2070
@@ -571,8 +586,8 @@ pub(crate) const FORTY_FOURTH_MLRS: [&[i32]; 8] = [
 ];
 
 /// The packages our stream does not act on, by kind, a row: none of the rule's
-/// kinds. The typed line of rows 2068 and 2069 is skipped whole, a `chat` and no
-/// kind of [`FORTY_FOURTH_ARMS`]' (`docs/RECGAME.md` §279.3).
+/// kinds. The typed line of rows 2068 and 2069 is obeyed since item 5707, a
+/// `chat` and no kind of [`FORTY_FOURTH_ARMS`]' (`docs/RECGAME.md` §282).
 #[cfg(test)]
 const FORTY_FOURTH_SKIPS: [&[(&str, usize)]; 8] = [
     // row 2064
@@ -585,8 +600,8 @@ const FORTY_FOURTH_SKIPS: [&[(&str, usize)]; 8] = [
     &[],
     // row 2068
     &[],
-    // row 2069
-    &[],
+    // row 2069: on 18,900 and 19,500, units dead by then; the row is whole
+    &[("attack_ground", 2)],
     // row 2070
     &[],
     // row 2071
@@ -2018,7 +2033,14 @@ pub(crate) const FORTY_FOURTH_SCORES: [Option<super::held_out::FirstScore>; 8] =
             ],
             over: None,
         },
-        moved: None,
+        // Item 5707 (`docs/RECGAME.md` §282): the typed line is obeyed, and a
+        // technology lost writes the ally byte and owes the border pass.
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run3013: row 2069
     Some(super::held_out::FirstScore {
@@ -2042,7 +2064,14 @@ pub(crate) const FORTY_FOURTH_SCORES: [Option<super::held_out::FirstScore>; 8] =
             ],
             over: None,
         },
-        moved: None,
+        // Item 5707 (§282): the same, to 18,161; then the second half of a
+        // split takes the facing of a parent it has emptied.
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run3014: row 2070
     Some(super::held_out::FirstScore {

@@ -6506,6 +6506,42 @@ fn a_transport_and_a_warship_ordered_onto_land_split_on_the_transport_flag() {
     }
 }
 
+/// **Each half takes the parent's `facing` behind its own push** (item 5707, `docs/RECGAME.md` §282;
+/// `action_move_near@00704990:194`-`:199`): `push_group` kills the half's members out of the parent, and a group killed
+/// empty is cleared (`Group::kill@00714110`). So the second half of two that are the whole parent takes 0, row 2069's
+/// 18,161, and the second beside a member that neither half holds takes the flag.
+#[test]
+fn the_second_half_of_a_split_takes_the_facing_of_a_parent_it_has_emptied() {
+    let mut sim = sim();
+    let land = fighter(&mut sim);
+    let mut sea_type = sim.tables.unit_types[land].clone();
+    sea_type.combat.domain = Domain::Sea;
+    sea_type.kind.domain = Domain::Sea;
+    let sea = sim.add_unit_type(sea_type);
+    let pos = Pos::new(6000, 6000);
+    let walker = spawn(&mut sim, 0, land, pos);
+    let rider = spawn(&mut sim, 0, land, pos);
+    let boat = spawn(&mut sim, 0, sea, pos);
+    sim.board(rider, boat);
+    for (flag, other, want) in [
+        (true, boat, [true, false]),
+        (true, rider, [true, true]),
+        (false, boat, [false, false]),
+    ] {
+        let mut s = sim.clone();
+        let mut g = group_of(0, &[walker, other]);
+        assert!(s.push_group(&mut g, true));
+        s.gstate_mut(&g).unwrap().facing = flag;
+        let (to, kind) = (Pos::new(7200, 7200), MoveKind::MoveTo);
+        s.group_action_move_to(&g, to, QueuePos::New, false, Angle(0), kind, true);
+        let facing = [walker, boat].map(|u| {
+            let seat = s.pool_seat(0, s.units[u].group_ptr.unwrap()).unwrap();
+            s.seat_parts(seat).1.facing
+        });
+        assert_eq!(facing, want, "flag {flag}, member {other}");
+    }
+}
+
 /// Pass 1's B is pushed under the parent's `who`, whatever its first
 /// member's owner (listing `704ccd`): a land figure and player 1's boat
 /// carrying player 0's rider leave B in player 0's pool.

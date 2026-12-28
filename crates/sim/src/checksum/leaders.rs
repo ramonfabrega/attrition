@@ -1808,8 +1808,8 @@ impl Sim {
             f |= CAPITAL_PLUNDERED;
         }
         // The three bonus bits (item 4400): `Leader::init`, `gain_tech` and
-        // `fix_tech_flags` turn a held bonus into them, and a technology is
-        // never lost here, so holding it is the bit — as
+        // `fix_tech_flags` turn a held bonus into them, so holding it is
+        // the bit — as
         // `Sim::sees_every_cell` and `sees_every_unit` read them.
         // `0x1000` explore the map (or the Spanish tribe bonus), `0x800`
         // reveal the enemy (or the Space Program), `0x2000` the territory
