@@ -114,14 +114,13 @@ fn a_nomad_leader_s_cap_is_zero_until_its_own_cause() {
     assert!(born > 0, "a leader's cap as this crate builds it");
     s.nomad_start(0, Cell::new(3, 3));
     assert_eq!(s.roster.muster[0].cap, 0);
-    s.recompute_pop_caps();
+    s.recompute_pop_cap(1);
     assert_eq!(s.roster.muster[0].cap, 0, "another leader's recompute");
     assert_eq!(s.roster.muster[1].cap, born, "the other leader's own cap");
-    s.roster.muster[0].cap_unset = false;
-    s.recompute_pop_caps();
+    s.recompute_pop_cap(0);
     assert_eq!(s.roster.muster[0].cap, born, "its own cause computes it");
     s.roster.muster[1].military_level = 1;
-    s.recompute_pop_caps();
+    s.recompute_pop_cap(1);
     let raised = s.roster.muster[1].cap;
     s.nomad_start(1, Cell::new(4, 4));
     assert_eq!(s.roster.muster[1].cap, raised, "a Military start keeps it");

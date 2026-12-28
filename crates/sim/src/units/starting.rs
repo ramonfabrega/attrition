@@ -29,7 +29,7 @@ impl Sim {
     /// d; `docs/START.md` §2.1): the leader's `home_reg` is the start
     /// cell's region, and no city is built. So `Leader::calc_pop_cap` does
     /// not run for it, and its `pop_cap` stays the 0 `Leader::init` left
-    /// ([`crate::units::unit::Muster::cap_unset`]) unless a starting
+    /// until a cause of its own ([`Sim::recompute_pop_cap`]), unless a starting
     /// Military tech has computed it already: the survey's Nomad lobby
     /// s011 prints `pop_cap` 0 for each of its eight leaders on state 1,
     /// where this crate held 25.
@@ -40,7 +40,6 @@ impl Sim {
         let m = &mut self.roster.muster[who as usize];
         if m.military_level == 0 {
             m.cap = 0;
-            m.cap_unset = true;
         }
     }
 

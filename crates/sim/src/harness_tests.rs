@@ -1202,7 +1202,7 @@ fn the_population_cap_refuses_before_the_price_does() {
 
     // The Art of War raises the cap, and the same order goes through.
     sim.roster.muster[0].military_level = 1;
-    sim.recompute_pop_caps();
+    sim.recompute_pop_cap(0);
     assert_eq!(sim.roster.muster[0].cap, 50);
     sim.produce(0, citizen, at)
         .expect("room once the Military line has one tech in it");
@@ -1484,7 +1484,7 @@ fn a_stuck_head_lets_a_research_entry_behind_it_advance() {
 
     // Room appears and the head is handed over at once.
     sim.roster.muster[0].military_level = 1;
-    sim.recompute_pop_caps();
+    sim.recompute_pop_cap(0);
     sim.tick();
     assert_eq!(sim.units.len(), 1);
 }
@@ -1516,7 +1516,7 @@ fn the_population_cap_stalls_a_queue_at_full_progress() {
     // A Military tech raises the cap and the stalled item is handed over at
     // once.
     sim.roster.muster[0].military_level = 1;
-    sim.recompute_pop_caps();
+    sim.recompute_pop_cap(0);
     sim.tick();
     assert_eq!(sim.units.len(), 1);
     assert!(sim.buildings[hall].queue.items.is_empty());
