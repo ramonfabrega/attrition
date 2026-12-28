@@ -213,16 +213,20 @@ impl App {
         let vk = wholekey::virtual_key(key, self.bare_key).unwrap_or(0);
         let whole = wholekey::whole(vk, self.input.mods);
         match self.modal_with_keys() {
-            // `MainMenuBase::on_key_click@0059a670`: Escape and F10 close
-            // it. Enter is the focused item, and Space its button's press:
-            // the first, back to the game (`MainMenu::go@00599e20`).
-            Some(Modal::Menu) => {
-                if matches!(whole, 0x0d | 0x20) {
-                    self.menu_item(gamemenu::Item::Return);
-                } else if matches!(whole, 0x1b | 0x79) {
-                    self.input.menu = false;
-                }
-            }
+            // `MainMenuBase::on_key_click@0059a670` and its button's (item
+            // 5697, §162.2): Escape and F10 close it, Enter and Space press
+            // the focused row, and Enter with no focus closes it alone.
+            Some(Modal::Menu) => match whole {
+                0x1b | 0x79 => self.input.menu = false,
+                0x09 | 0x28 => self.game_menu.walk(false),
+                0x10009 | 0x26 => self.game_menu.walk(true),
+                0x0d | 0x20 => match self.game_menu.focused() {
+                    Some(item) => self.menu_item(item),
+                    None if whole == 0x0d => self.input.menu = false,
+                    None => {}
+                },
+                _ => {}
+            },
             // `IFaceDiploBase::on_key_click@008017f0`.
             Some(Modal::Diplomacy) => match whole {
                 0x1b => self.diplomacy.close(),

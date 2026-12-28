@@ -516,7 +516,7 @@ fn a_modal_screen_keeps_the_game_s_keys() {
 /// up and which (3 the resignation's, 4 ctrl Q's), and the page.
 fn menu_state(d: &Driver) -> (bool, Option<usize>, Option<u8>, bool) {
     let a = &d.app;
-    let question = a.input.quitting.then(|| if a.resigning { 3 } else { 4 });
+    let question = a.input.quitting.then_some(if a.resigning { 3 } else { 4 });
     let focus = a.game_menu.focus.filter(|_| a.input.menu);
     (a.input.menu, focus, question, a.page.is_some())
 }
@@ -607,8 +607,10 @@ fn the_game_menu_is_walked_and_pressed_by_the_keys() {
     for by in [NamedKey::Enter, NamedKey::Space] {
         for (at, item) in ITEMS.into_iter().enumerate() {
             d.app.input.selection.clear();
-            d.app.input.quitting = false;
+            (d.app.input.quitting, d.app.input.menu) = (false, false);
+            d.app.menu_pressed.clear();
             d.key(named(NamedKey::F10));
+            assert_eq!(menu_state(&d), (true, Some(0), None, false), "the opening");
             for _ in 0..at {
                 d.key(named(NamedKey::ArrowDown));
             }
@@ -621,6 +623,7 @@ fn the_game_menu_is_walked_and_pressed_by_the_keys() {
             };
             let what = format!("{item:?} by {by:?}");
             assert_eq!(menu_state(&d), (false, None, question, false), "{what}");
+            assert_eq!(d.app.menu_pressed, [item], "{what}");
             let saved = usize::from(item == Item::Save);
             assert_eq!(files(), had + saved, "{what}");
             assert_eq!(frame(&d), frame_before, "{what}");
