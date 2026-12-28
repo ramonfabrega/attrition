@@ -753,7 +753,8 @@ fn the_camel_archer_s_rounds_leave_from_its_pivot() {
 /// for each of the four rows, agrees with [`release_offset_at`] on every
 /// cell, its [`Release::float_lands`] included; and its pivot node's
 /// `sweep 143 4 0 0` with [`offset_at`] on every degree. The tables stay
-/// outside git (`RON_RELEASE_TABLE_143`, the directory holding them).
+/// outside git (`RON_RELEASE_TABLE_143`, the directory holding them:
+/// `~/ron-data/lab-experiments/2026-10-29-item-3770/`).
 #[test]
 fn the_original_s_release_agrees_on_every_cell_for_piece_143() {
     let Ok(dir) = std::env::var("RON_RELEASE_TABLE_143") else {

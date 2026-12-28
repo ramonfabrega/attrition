@@ -122,11 +122,11 @@ def tables(test, readers):
     names = []
     for f in [test, *readers]:
         for s in f.literals:
-            if '/' in s and not re.search(r'[{\s]', s):
+            if '/' in s and not re.search(r'[{<*\s]', s):
                 names.append(s)
     names += test.doc_paths + [p for f in readers for p in f.doc_paths]
     out = []
-    for name in names:
+    for name in (n for n in names if not re.search(r'[<*]', n)):
         name = name.lstrip('~/').rstrip('/.')
         options = [HOME / name, HOME / 'ron-data' / name, HOME / 'ron-data/lab-experiments' / name]
         path = next((p for p in options if p.exists()), None)
@@ -150,18 +150,18 @@ def main(argv=None):
     parser.add_argument('--count', action='store_true', help='the last lines alone')
     args = parser.parse_args(argv)
     for crate in args.crates or CRATES:
-        rows, missing = listed(sources(crate)), 0
+        rows, missing = listed(sources(crate)), {}
         for test, readers in rows:
             paths = tables(test, readers)
             state = 'no path named' if not paths else 'on disk' if all(p.exists() for p in paths) else 'MISSING'
-            missing += state != 'on disk'
+            missing[state] = missing.get(state, 0) + 1
             if args.count:
                 continue
             variables = ','.join(sorted({v for f in readers for v in f.variables})) or '-'
             shown = ' '.join(('' if p.exists() else '!') + str(p).replace(str(HOME), '~') for p in paths) or '-'
             print(f'{state}\t{test.file}:{test.line}\t{test.name}\t{variables}\t{shown}')
         print(f'{crate}: {len(rows)} tests read a kept table past the fixture door; '
-              f'{missing} of them name a table that is not on disk, or none')
+              f'''{missing.get('MISSING', 0)} of them name one that is not on disk, {missing.get('no path named', 0)} name none this reads''')
     return 0
 
 
