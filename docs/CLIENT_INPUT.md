@@ -7669,6 +7669,8 @@ targets by four key states, then twenty-two rows of `gates/item-5704/table5704.p
 |---|---|
 | none, or ctrl | the group is cleared, and the type goes in |
 | shift, ctrl or not | the type joins an empty group or one of its own kind and slot, before the first member of a greater type; over the other kind or slot the group stands |
+| any, on nothing | the group stands, and the good held with it; a build page closes and the feedback line clears |
+| any, under an armed pick | nothing: the pick stands, nobody is taken, nothing is sent; `placing_gather_points` alone goes to 0 |
 
 **The type** is, of the picked object's slot, in index order:
 
@@ -7677,8 +7679,9 @@ targets by four key states, then twenty-two rows of `gates/item-5704/table5704.p
 - or every building of its type **and of its own `is_active`**: a finished one takes the finished ones, a site the sites alone (`4/2089`:
   itself, and none of the 26 finished; `6/2078`: the two sites and none of the ten);
 - **and a decoy is another kind** (`unit_masks & 1`, `Unit::decoy`): a squad joins when its captain's bit is the picked one's, on any slot, the
-  seat's own too. **With a decoy picked no type is read**: slot 3's decoy 246 (type `0x105`) takes 251 and 253 (`0x85`) (run, the pass of
-  2026-12-28, reader E's E6; ours asks the type, the ledger's A-26, and the 13 below are all of one). Under the reveal a double on slot 1's unit 0 (`0x95`) takes 86 of 99 and leaves five squads, the 13 decoys; on the decoy 17 it takes
+  seat's own too. **With a decoy picked no type is read** (:573 to :583): slot 3's decoy 246 (type `0x105`) takes 251 and 253 (`0x85`), and
+  either takes him. The bit asked is the captain's, whichever figure is picked: with 24's alone set a double on 24 takes the plain Archers,
+  with 23's alone his squad. Under the reveal a double on slot 1's unit 0 (`0x95`) takes 86 of 99 and leaves five squads, the 13 decoys; on the decoy 17 it takes
   those 13. Posed (`gates/item-5704/decoy.txt`): 17's bit cleared, his squad joins; set on the captain 23, or on a Citizen of the seat's or the
   ally's, that one is left; on a follower alone, nothing changes;
 - **of any slot, and only what the seat sees**: of slot 1's Citizens 9 under the fog and 53 under the reveal. In 54 pairs of a seen
@@ -7693,13 +7696,25 @@ under a key and on a building or another slot's object it did what a single clic
 captain is off it brings nobody. The table shows whole squads placed at their captain's turn (109, 217 and 219 ahead of 133). It
 cannot show the half, because everything was on the screen.
 
-**Run since, and ours parts** (the pass of 2026-12-28, reader E's E7 and E8, `dbl.py`, `off.py`; the ledger's A-26), so item 5704's journal, whose words for
-F16's cell are "what a double selects is the original's by the keys", is superseded:
+**The arms** (item 5714; 19 of 19 rows, 3 as found, and of the pass's own seven 2). `double_click_arms_run2393.tsv` is the same press of the same packet
+(`item-5714/arms5714.py`; its first seven rows are reader E's `dbl.py`, run again and equal): ten rows on decoys and their controls, four on
+nothing, five under the Move and the rally pick. Read, and each borne out by a row:
 
-- **a double on nothing keeps the selection**, under no key, ctrl or shift (`Console::left_click` :145 to :150 clears for a single click alone). Ours clears it under no key;
-- **a double under an armed pick does nothing**: the pick stands, and nothing is taken or sent (:130 to :133). Ours gives the pick's order again;
-- **the picked object passes the screen test as the rest do**, asked at its captain's own x and y and the terrain's height there; no follower's point is asked. With the answer
-  "off the screen" nobody is taken. Ours always takes the picked one, and asks the object's own height.
+- **a double on nothing keeps the selection**, under no key, ctrl or shift: the clear is armed for a single click alone (:145 to :150). The
+  control, a single click on nothing, clears. The click's end runs `Options::reset` over a group that holds somebody, and clears the feedback line;
+- **a double under an armed pick returns ahead of `picked_spot`** (:120 to :133). It asks `selecting_spot` and no option, so ours asks
+  every arm of its own: `Input::picked_spot`, `Input::armed`.
+
+Through the window a second click 100 ms after a Move pick's ground keeps the group, and under shift orders nothing more; 500 ms after it
+clears the group, or orders again (`driven::a_double_after_a_move_pick_orders_once_and_keeps_the_group`).
+
+**Ours, not the original's**: the double acts at the release (§66.4). The original drops that release only inside half the double's time,
+250 ms: a second press held longer ends, in theirs, in the single click's work, the pick's order or the clear, and in ours in nothing. A second press let
+go as a drag inside it is dropped whole in theirs, and in ours it is the drag it is. Both are read (`Console::on_left_up@007cde90` :126 to :136), neither run.
+
+**Run, and ours parts** (reader E's E8, `off.py`): **the picked object passes the screen test as the rest do**, asked at its captain's own x and y and
+the terrain's height there; no follower's point is asked. With the answer "off the screen" nobody is taken. Ours always takes the picked one, and asks
+the object's own height.
 
 **Not established**:
 

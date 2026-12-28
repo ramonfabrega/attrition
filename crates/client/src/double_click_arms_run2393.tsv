@@ -1,0 +1,23 @@
+# A double's arms (item 5714): the sight, the keys (s shift, c ctrl), the group before, the object picked (- nothing),
+# the units of slot 4 posed as decoys, the option of the pick armed (- none), then the group after, selecting_spot,
+# placing_gather_points (1 before) and the orders sent. Console::left_click@007c3bc0(1, 0) on run2393's packet, seat 4,
+# MiscAccess::world_to_console answered 0 (on screen): item-5714/arms5714.py. The first seven are pass-1242/reader-e/dbl.py's.
+reveal	-	4:-	3:246	-	-	3:251,253,246	0	0	0
+fog	-	4:-	4:2	2,23	-	4:2,23,24,25	0	0	0
+fog	-	4:-	4:23	2,23	-	4:2,23,24,25	0	0	0
+fog	-	4:1,2	-	-	-	4:1,2	0	0	0
+fog	c	4:1,2	-	-	-	4:1,2	0	0	0
+fog	s	4:1,2	-	-	-	4:1,2	0	0	0
+fog	-	4:1	4:2	-	9	4:1	1	0	0
+fog	-	4:-	-	-	-	4:-	0	0	0
+fog	c	4:1	4:2	-	9	4:1	1	0	0
+fog	s	4:1	4:2	-	9	4:1	1	0	0
+fog	-	4:2027	4:2	-	51	4:2027	1	0	0
+fog	-	4:1	-	-	9	4:1	1	0	0
+fog	-	4:-	4:24	24	-	4:23,24,25,38,39,58,62,64,71,72,73,109,217,219,133,134,161,162,180,269,270,271	0	0	0
+fog	-	4:-	4:24	23	-	4:23,24,25	0	0	0
+fog	-	4:-	4:24	2,23	-	4:2,23,24,25	0	0	0
+reveal	-	4:-	3:0	-	-	3:0,195,196,29,60,61,36,37,38,42,43,44,80,82,120,121,122,124,134,226,125,176,215,127,208,209,150,151,152,153,154,155,171,172,173,177,189,191,182,213,238,186,187,197,198,199,201,202,203,205,206,207,216,217,218,227,228,229,234,235,236,239,240,241,247,248,249,257,258,259,260,261,262	0	0	0
+reveal	-	4:-	3:253	-	-	3:251,253,246	0	0	0
+reveal	-	4:-	3:251	-	-	3:251,253,246	0	0	0
+reveal	s	4:-	3:246	-	-	3:251,253,246	0	0	0
