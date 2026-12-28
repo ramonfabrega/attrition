@@ -1508,7 +1508,7 @@ fn siege(s: &sim::Sim) -> Vec<i16> {
 }
 
 /// The enemy buildings nearest `from`, the nearest first.
-fn targets(s: &sim::Sim, from: sim::Pos) -> Vec<(i32, i32)> {
+pub(super) fn targets(s: &sim::Sim, from: sim::Pos) -> Vec<(i32, i32)> {
     let mut v: Vec<_> = s
         .buildings
         .iter()
@@ -1961,6 +1961,9 @@ pub(super) fn orders_walk_seen(
             let more = beside_orders(s, f, home, capital, beside, &mut kept);
             let before = traded;
             let mut o = every_order(s, f, capital, &type_index, &mut asked, &mut traded, breaks);
+            if let Some(Beside::Opens(term)) = beside {
+                o.retain(|o| !super::held_gates::left_out(term, f, &o.2));
+            }
             let six = six_orders(s, f, capital);
             let taken = !(more.is_empty() && six.is_empty());
             if beside.is_some() && traded != before && taken {
@@ -2604,7 +2607,9 @@ mod tests {
     const SIX_FRAMES: i32 = FRAMES;
 
     /// **A draft walked to a term's gate** (item 5671): opt-in by
-    /// `RON_GATE_DRAFT=<file>` and `RON_GATE_TERM`, printed.
+    /// `RON_GATE_DRAFT=<file>` and `RON_GATE_TERM`, printed. `RON_GATE_DEAL`,
+    /// `<seed> <teams> NAME=VALUE...`, moves the file's lobby first, and
+    /// `RON_GATE_OUT` names the file the draft so moved is written to.
     #[test]
     fn a_draft_opens_its_gate() {
         use crate::diff::held_gates::{Gate, Term};
@@ -2630,11 +2635,41 @@ mod tests {
                 None,
             ),
             "ahead" => (Term::Ahead { off, on }, None),
+            "foot" => (Term::Patrolled { air: false }, None),
+            "air" => (Term::Patrolled { air: true }, None),
+            "spared" => (Term::Spared, None),
+            "military" | "science" => {
+                let at = int("RON_GATE_AT", 12_202);
+                let line = match term.as_str() {
+                    "military" => "CHEAT military 0 0",
+                    _ => "CHEAT science 0 0",
+                };
+                (Term::Floored { at, line }, None)
+            }
+            "shelved" => (Term::Shelved, None),
+            "taken" => (Term::Taken { off, on }, None),
             other => panic!("no term {other}"),
         };
         let inst = crate::testenv::install().expect("an install");
         let loaded = crate::load::load(&inst).unwrap();
-        let rec = crate::recgame::read(&draft).expect("the draft");
+        let mut rec = crate::recgame::read(&draft).expect("the draft");
+        if let Some(deal) = var("RON_GATE_DEAL") {
+            let mut words = deal.split_whitespace();
+            rec.seed = words.next().expect("a seed").parse().expect("a seed");
+            let mut team = || words.next().expect("a team").parse().expect("a team");
+            for slot in rec.slots.iter_mut().filter(|s| s.active()) {
+                slot.team = team();
+            }
+            for set in words {
+                let (key, v) = set.split_once('=').expect("NAME=VALUE");
+                let at = crate::diff::held_thirty_sixth::tests::setting(key);
+                rec.options[at] = v.parse().expect("a value");
+            }
+        }
+        if let Some(out) = var("RON_GATE_OUT") {
+            let mut f = std::fs::File::create_new(&out).expect("an unused path");
+            std::io::Write::write_all(&mut f, &crate::recgame::write_gz(&rec)).unwrap();
+        }
         let start = crate::checksum::playback::recording_start(&loaded, &rec);
         let last = int(
             "RON_GATE_LAST",

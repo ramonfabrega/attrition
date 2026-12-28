@@ -36,6 +36,20 @@ pub(super) enum Term {
     Typed { at: i32 },
     /// [`Term::Leads`]' orders, for a leader slot 0 beats an age behind it.
     Ahead { off: i32, on: i32 },
+    /// The forty-fifth's four (item 5709, §284): a patrol given eight shifted
+    /// clicks and more, the army's in one row and its planes' in flight in the
+    /// other.
+    Patrolled { air: bool },
+    /// A Spy on a march, and an `attack` at the head of its group's queue that
+    /// spares Spies.
+    Spared,
+    /// A level cheat typed to its floor, on the first round past `at` its
+    /// gate stands open on.
+    Floored { at: i32, line: &'static str },
+    /// A Library in a second city razed by its own Disband.
+    Shelved,
+    /// [`Term::Leads`]' orders, and a Disband at a Farm of a city just taken.
+    Taken { off: i32, on: i32 },
 }
 
 /// The line [`Term::Typed`] sends: Science down to level 1, under
@@ -53,12 +67,18 @@ pub(super) struct Held {
     razed: Option<(i16, i32)>,
     /// The first frame [`Term::Sited`] may press a Disband again on.
     press: i32,
+    /// The planes' clicks of [`Term::Patrolled`]: the round and how many.
+    clicks: (i32, i32),
+    /// [`Term::Floored`]'s line, sent.
+    typed: bool,
 }
 
 /// The captains a term lodges.
 const LODGED_MAX: usize = 4;
 /// `queued` 2, `QUEUE_NEW`.
 const QUEUE_NEW: i8 = 2;
+/// `queued` 1, `QUEUE_LAST`: a shifted click.
+const QUEUE_LAST: i8 = 1;
 /// The purse's frame of a round, the forty-second's.
 const PURSE_UP_AFTER: i32 = 110;
 /// Two frames behind each of the army's orders, and on one of the frames
@@ -80,6 +100,26 @@ const ENTRENCH_AFTER: [i32; 2] = [352, 512];
 /// `GENERAL` and `GENERALGERMAN`.
 const GENERALS: [i32; 2] = [0x36, 0x39];
 const FORTS: [Ident; 2] = [Ident::Fort, Ident::RedFort];
+/// `SPY`.
+const SPIES: [i32; 1] = [0x3a];
+/// The army's patrol of a round and its shifted clicks, two frames apart, the
+/// eighth ahead of the round's `form`: the seventh is a soldier's ninth point
+/// (`Group::action_patrol@007030c0`), the eighth a plane's
+/// (`Group::action_air_patrol@007029d0`).
+const PATROL_AT: i32 = 100;
+const CLICKS: i32 = 9;
+/// The planes' first click, behind the round's `launch_patrol`.
+const AIR_FROM: i32 = 344;
+/// The army's rounds with a long patrol.
+const PATROL_ROUNDS: i32 = 4;
+/// The Spy's march, and the attack.
+const SPY_MARCH_AFTER: i32 = 262;
+const SPY_ATTACK_AFTER: i32 = 270;
+/// `Command::Attack`'s `ignore` bit that passes over a Spy.
+const SPARE_SPIES: i32 = 1;
+/// The frames of an assimilation left that a Farm's Disband is pressed with:
+/// past the original's 119 calls.
+const TAKEN_LEFT: i64 = 200;
 
 /// The ally [`break_with_ally`](super::held_orders) breaks with, and its
 /// capital's building.
@@ -269,6 +309,337 @@ fn sited(s: &sim::Sim, frame: i32, home: sim::Pos, held: &mut Held) -> Vec<Order
     order.into_iter().collect()
 }
 
+/// The place of a [`Term::Patrolled`] click, `n` from 0: about `from`, two and
+/// three tiles off, so that a round walks past the eighth leg.
+fn leg(from: sim::Pos, n: i32) -> sim::Pos {
+    let ring = [
+        (2, 0),
+        (2, 2),
+        (0, 3),
+        (-2, 2),
+        (-2, 0),
+        (-2, -2),
+        (0, -3),
+        (2, -2),
+        (3, 0),
+        (3, 3),
+    ];
+    let (x, y) = ring[n as usize % ring.len()];
+    let tile = sim::ids::scale::UNITS_PER_TILE;
+    sim::Pos {
+        x: from.x + x * tile,
+        y: from.y + y * tile,
+    }
+}
+
+/// A shifted `patrol` of `group` about its first member, the `n`-th click.
+fn click(s: &sim::Sim, frame: i32, group: Vec<i16>, n: i32) -> Vec<Order> {
+    let Some(from) = group.first().and_then(|&o| unit_of(s, o)).map(|u| u.pos) else {
+        return Vec::new();
+    };
+    let to = leg(from, n);
+    let queued = if n == 0 { QUEUE_NEW } else { QUEUE_LAST };
+    let (to_x, to_y) = (to.x, to.y);
+    package(frame, group, Command::Patrol { to_x, to_y, queued })
+}
+
+/// The round's own orders [`Term::Patrolled`]'s long rounds leave out: its
+/// `patrol`, and the `form` and the `halt` that would end the walk.
+pub(super) fn left_out(term: Term, frame: i32, cmds: &[Command]) -> bool {
+    let own = |c: &Command| {
+        matches!(
+            c,
+            Command::Patrol { .. } | Command::Form { .. } | Command::Halt
+        )
+    };
+    term == Term::Patrolled { air: false } && long_round(frame) && cmds.last().is_some_and(own)
+}
+
+const fn long_round(frame: i32) -> bool {
+    let r = frame / ROUND_EVERY;
+    r >= PATROL_ROUNDS && r % PATROL_ROUNDS == 0
+}
+
+/// Slot 0's planes under a patrol in the air.
+fn patrolling(s: &sim::Sim) -> Vec<i16> {
+    let up = |&(k, u): &(usize, &sim::Unit)| {
+        let first = u.orders.front().map(|o| o.body);
+        u.owner == 0
+            && u.alive()
+            && u.on_map
+            && s.is_plane(k)
+            && matches!(first, Some(Body::AirPatrol(_)))
+    };
+    let mut v: Vec<i16> = s
+        .units
+        .iter()
+        .enumerate()
+        .filter(up)
+        .map(|(_, u)| u.index)
+        .collect();
+    v.sort_unstable();
+    v
+}
+
+/// `Term::Patrolled`'s package on `frame`.
+fn patrol(s: &sim::Sim, frame: i32, air: bool, free: bool, held: &mut Held) -> Vec<Order> {
+    let (r, at) = (frame / ROUND_EVERY, frame % ROUND_EVERY);
+    if !air {
+        let n = at - PATROL_AT;
+        if free || !long_round(frame) || n < 0 || n % 2 != 0 || n / 2 >= CLICKS {
+            return Vec::new();
+        }
+        let army = super::held_fought::soldiers(s).into_iter().map(|(o, _)| o);
+        let foot = |o: &i16| {
+            !s.units
+                .iter()
+                .enumerate()
+                .any(|(k, u)| u.owner == 0 && u.alive() && u.index == *o && s.is_plane(k))
+        };
+        return click(s, frame, army.filter(foot).collect(), n / 2);
+    }
+    if held.clicks.0 != r {
+        held.clicks = (r, 0);
+    }
+    if !free || at < AIR_FROM || held.clicks.1 > CLICKS {
+        return Vec::new();
+    }
+    let sent = click(s, frame, patrolling(s), held.clicks.1);
+    held.clicks.1 += i32::from(!sent.is_empty());
+    sent
+}
+
+/// Slot 0's Spies on the map.
+fn spies(s: &sim::Sim) -> Vec<i16> {
+    let spy = |u: &&sim::Unit| {
+        let ty = u.ty.map(|t| s.tables.unit_types[t].type_index);
+        u.owner == 0 && u.alive() && u.on_map && ty.is_some_and(|t| SPIES.contains(&t))
+    };
+    let mut v: Vec<i16> = s.units.iter().filter(spy).map(|u| u.index).collect();
+    v.sort_unstable();
+    v
+}
+
+/// `Term::Spared`'s package on `frame`: a Spy trained at a Fort, sent far with
+/// a captain, and named with it in the attack eight frames on.
+fn spared(s: &sim::Sim, frame: i32, home: sim::Pos) -> Vec<Order> {
+    let led = spies(s);
+    let pair = || -> Vec<i16> {
+        let captain = captains(s).into_iter().find(|o| !led.contains(o));
+        led.first()
+            .copied()
+            .zip(captain)
+            .map_or_else(Vec::new, |(a, b)| vec![a, b])
+    };
+    match frame % ROUND_EVERY {
+        GENERAL_AFTER if led.len() < 2 => from_fort(s, frame, home, &SPIES),
+        SPY_MARCH_AFTER => super::held_fought::nearest_enemy_city(s, home)
+            .map_or_else(Vec::new, |p| package(frame, pair(), go(p, QUEUE_NEW))),
+        SPY_ATTACK_AFTER => {
+            let group = pair();
+            let Some(from) = group.first().and_then(|&o| unit_of(s, o)) else {
+                return Vec::new();
+            };
+            let near = super::held_orders::targets(s, from.pos);
+            near.first().map_or_else(Vec::new, |&(ox, whom)| {
+                let (ignore, queued) = (SPARE_SPIES, 0);
+                let attack = Command::Attack {
+                    ox,
+                    whom,
+                    ignore,
+                    queued,
+                };
+                package(frame, group, attack)
+            })
+        }
+        _ => Vec::new(),
+    }
+}
+
+/// A building of `idents` slot 0 may raise, about `at`.
+fn raise(s: &sim::Sim, frame: i32, at: sim::Pos, idents: &[Ident]) -> Vec<Order> {
+    let mut types = s.tables.build_types.iter().enumerate();
+    let ty = types.find(|(_, b)| {
+        idents.contains(&b.ident)
+            && b.tree
+                .is_some_and(|id| s.type_avail(0, id) == sim::tech::AVAILABLE)
+    });
+    let ti = ty.map(|(t, _)| t as i32 + crate::load::BASE_BUILDTYPES);
+    ti.and_then(|ti| super::held_fought::site_order(s, frame, at, ti))
+        .into_iter()
+        .collect()
+}
+
+/// A unit of `types` queued at slot 0's Fort, or the Fort.
+fn from_fort(s: &sim::Sim, frame: i32, home: sim::Pos, types: &[i32]) -> Vec<Order> {
+    let tree = &s.tables.tech_tree;
+    let mine = |b: &&sim::cities::building::Building| b.owner == 0 && b.alive && b.active;
+    let fort = s.buildings.iter().filter(mine).find_map(|b| {
+        let here = s.tables.build_types[b.ty?].tree?;
+        let mut all = s.tables.unit_types.iter();
+        let unit = all.find(|t| {
+            types.contains(&t.type_index)
+                && t.tree.is_some_and(|id| {
+                    s.type_avail(0, id) == sim::tech::AVAILABLE && tree.queue_here(here, id)
+                })
+        })?;
+        Some((b.index, unit.type_index))
+    });
+    if let Some((o, unit)) = fort {
+        return package(frame, vec![o], Command::QueueUp { unit, num: 1 });
+    }
+    raise(s, frame, home, &FORTS)
+}
+
+/// Slot 0's buildings of `ident`, `(place, building)`.
+fn mine_of(
+    s: &sim::Sim,
+    ident: Ident,
+) -> impl Iterator<Item = (usize, &sim::cities::building::Building)> {
+    let all = s.buildings.iter().enumerate();
+    all.filter(move |(_, b)| {
+        let is = b.ty.is_some_and(|t| s.tables.build_types[t].ident == ident);
+        b.owner == 0 && b.alive && is
+    })
+}
+
+/// `Term::Floored`'s package on `frame`: the line, once, on a state its gate
+/// stands open on; and a Dock until then for the one that asks it.
+fn floored(
+    s: &sim::Sim,
+    frame: i32,
+    home: sim::Pos,
+    (at, line): (i32, &str),
+    free: bool,
+    held: &mut Held,
+) -> Vec<Order> {
+    if held.typed {
+        return Vec::new();
+    }
+    if !free {
+        if frame < at || frame % ROUND_EVERY != 2 || floor(s, line).is_none() {
+            return Vec::new();
+        }
+        held.typed = true;
+        let chat = Command::Chat {
+            bits: 1,
+            taunt: 0,
+            taunt_num: 0,
+            text: line.to_string(),
+        };
+        return vec![(frame, 0, vec![chat])];
+    }
+    let wait = held.razed.map_or(0, |r| r.1);
+    let docks = mine_of(s, Ident::Dock).next().is_some();
+    if !line.contains("science") || docks || frame < wait || frame % ROUND_EVERY < FREE_FROM {
+        return Vec::new();
+    }
+    held.razed = Some((0, frame + ROUND_EVERY / 2));
+    let about = std::iter::once(home).chain(second_cities(s).map(|(_, c)| c.pos));
+    about
+        .map(|p| raise(s, frame, p, &[Ident::Dock]))
+        .find(|o| !o.is_empty())
+        .unwrap_or_default()
+}
+
+/// What a typed level cheat takes that ours keeps, on `s`: `(rule, words)`.
+/// A Military level lost leaves the population cap where it stands
+/// (`Leader::set_epoch`: no store on the loss's chain); Written Word lost ends
+/// in `Leader::check_transport@006bc5f0`, which takes the three transport bits
+/// and every live unit's own.
+fn floor(s: &sim::Sim, line: &str) -> Option<(Rule, String)> {
+    let mut words = line.strip_prefix("CHEAT ")?.split(' ');
+    let (word, to, who) = (words.next()?, words.next()?, words.next()?);
+    let (to, who): (usize, usize) = (to.parse().ok()?, who.parse().ok()?);
+    let m = &s.roster.muster[who];
+    match word {
+        "military" => {
+            let held = s.tech[who].military_level();
+            let less = sim::economy::cost::pop_cap(&s.tables.tuning, to, m.limit, &m.bonuses);
+            let line = format!("{who}: Military {held} to {to}, cap {} for {less}", m.cap);
+            (held > to && less < m.cap).then_some((Rule::Cap, line))
+        }
+        "science" if to == 0 => {
+            let up = s.ai.transport[who].level() != sim::ai::transport::TransportType::None;
+            let own = |u: &&sim::Unit| usize::from(u.owner) == who && u.alive() && u.auto_transport;
+            let n = s.units.iter().filter(own).count();
+            let line = format!("{who}: {n} units with the transport bit");
+            (up && n != 0).then_some((Rule::Transport, line))
+        }
+        _ => None,
+    }
+}
+
+/// Whether Library `b` closes ahead of its Disband's unqueue
+/// (`Build::do_queue@0061e410`, the pass of 2026-12-28's cells): another of its
+/// owner's stands in a city, lower or in a city its owner holds as its own.
+fn another_library(s: &sim::Sim, b: usize) -> bool {
+    let me = &s.buildings[b];
+    let other = |(k, o): (usize, &sim::cities::building::Building)| {
+        let library =
+            o.ty.is_some_and(|t| s.tables.build_types[t].ident == Ident::Library);
+        let own = o.city.map(|c| s.cities.cities[c].race == Some(o.owner));
+        k != b
+            && library
+            && o.owner == me.owner
+            && o.alive
+            && o.active
+            && own.is_some_and(|own| own || o.index < me.index)
+    };
+    s.buildings.iter().enumerate().any(other)
+}
+
+/// `Term::Shelved`'s package on a frame no other package holds.
+fn shelved(s: &sim::Sim, frame: i32, held: &mut Held) -> Vec<Order> {
+    if frame % ROUND_EVERY < FREE_FROM {
+        return Vec::new();
+    }
+    let own = |c: usize| {
+        let c = &s.cities.cities[c];
+        c.alive && c.owner == 0 && c.race == Some(0) && !c.capital && !c.was_founding_capital
+    };
+    let mut there = mine_of(s, Ident::Library).filter(|(_, b)| b.city.is_some_and(own));
+    if let Some((k, b)) = there.next() {
+        let press = b.active && b.queue.items.is_empty() && another_library(s, k);
+        return match press && frame >= held.press {
+            true => {
+                held.press = frame + PRESS_EVERY;
+                package(frame, vec![b.index], Command::Disband { all: 0 })
+            }
+            false => Vec::new(),
+        };
+    }
+    if frame < held.razed.map_or(0, |r| r.1) {
+        return Vec::new();
+    }
+    let Some((_, c)) = second_cities(s).find(|&(k, _)| own(k)) else {
+        return Vec::new();
+    };
+    held.razed = Some((0, frame + ROUND_EVERY));
+    raise(s, frame, c.pos, &[Ident::Library])
+}
+
+/// The frames city `c`'s assimilation has left.
+fn assimilation_left(s: &sim::Sim, c: usize) -> i64 {
+    i64::from(s.tables.tuning.assimilation_timer) - s.assimilation_elapsed(c, s.frame)
+}
+
+/// `Term::Taken`'s Disband on a frame no other package holds.
+fn taken(s: &sim::Sim, frame: i32, held: &mut Held) -> Vec<Order> {
+    if frame % ROUND_EVERY < FREE_FROM || frame < held.press {
+        return Vec::new();
+    }
+    let fresh = |(k, b): &(usize, &sim::cities::building::Building)| {
+        let left = b.city.map_or(0, |c| assimilation_left(s, c));
+        b.active && b.queue.items.is_empty() && s.building_unassimilated(*k) && left > TAKEN_LEFT
+    };
+    let Some((_, b)) = mine_of(s, Ident::Farm).find(fresh) else {
+        return Vec::new();
+    };
+    held.press = frame + PRESS_EVERY;
+    package(frame, vec![b.index], Command::Disband { all: 0 })
+}
+
 /// Whether slot 0 holds Mathematics, by it an ally's sight, and a live ally
 /// whose bit stands in its stored byte: what [`TYPED`] takes away.
 fn sees_by_ally(s: &sim::Sim) -> Option<Vec<u8>> {
@@ -353,38 +724,7 @@ fn entrench(s: &sim::Sim, frame: i32, home: sim::Pos) -> Vec<Order> {
     let at = frame % ROUND_EVERY;
     let led = generals(s);
     match at {
-        GENERAL_AFTER if led.len() < 2 => {
-            let tree = &s.tables.tech_tree;
-            let fort = s
-                .buildings
-                .iter()
-                .filter(|b| b.owner == 0 && b.alive && b.active)
-                .find_map(|b| {
-                    let here = s.tables.build_types[b.ty?].tree?;
-                    let mut all = s.tables.unit_types.iter();
-                    let unit = all.find(|t| {
-                        GENERALS.contains(&t.type_index)
-                            && t.tree.is_some_and(|id| {
-                                s.type_avail(0, id) == sim::tech::AVAILABLE
-                                    && tree.queue_here(here, id)
-                            })
-                    })?;
-                    Some((b.index, unit.type_index))
-                });
-            if let Some((o, unit)) = fort {
-                return package(frame, vec![o], Command::QueueUp { unit, num: 1 });
-            }
-            let mut types = s.tables.build_types.iter().enumerate();
-            let fort = types.find(|(_, b)| {
-                FORTS.contains(&b.ident)
-                    && b.tree
-                        .is_some_and(|id| s.type_avail(0, id) == sim::tech::AVAILABLE)
-            });
-            let ti = fort.map(|(t, _)| t as i32 + crate::load::BASE_BUILDTYPES);
-            ti.and_then(|ti| super::held_fought::site_order(s, frame, home, ti))
-                .into_iter()
-                .collect()
-        }
+        GENERAL_AFTER if led.len() < 2 => from_fort(s, frame, home, &GENERALS),
         ABROAD_AFTER => {
             let Some(&(o, p)) = led.first().filter(|g| !abroad(s, g.1)) else {
                 return Vec::new();
@@ -426,9 +766,24 @@ pub(super) fn orders(
 ) -> Vec<Order> {
     match term {
         Term::Lodged { breaks } => lodge(s, frame, breaks, held),
-        Term::Leads { off, on } | Term::AtPeace { off, on } | Term::Ahead { off, on } => {
+        Term::Taken { .. } if free => taken(s, frame, held),
+        Term::Leads { off, on }
+        | Term::AtPeace { off, on }
+        | Term::Ahead { off, on }
+        | Term::Taken { off, on }
+            if !free =>
+        {
             lead(frame, off, on)
         }
+        Term::Leads { .. } | Term::AtPeace { .. } | Term::Ahead { .. } | Term::Taken { .. } => {
+            Vec::new()
+        }
+        Term::Patrolled { air } => patrol(s, frame, air, free, held),
+        Term::Spared if free => Vec::new(),
+        Term::Spared => spared(s, frame, home),
+        Term::Floored { at, line } => floored(s, frame, home, (at, line), free, held),
+        Term::Shelved if free => shelved(s, frame, held),
+        Term::Shelved => Vec::new(),
         Term::Sited if free => sited(s, frame, home, held),
         Term::Sited => Vec::new(),
         Term::Typed { at } if frame == at => vec![(
@@ -470,6 +825,17 @@ pub(super) enum Rule {
     Sited,
     Typed,
     Ahead,
+    /// A soldier's ninth point, or a plane's.
+    Ninth,
+    Spared,
+    /// A Military level lost, the population cap's.
+    Cap,
+    /// Written Word lost, the transport bits'.
+    Transport,
+    Library,
+    Taken,
+    /// A finished Refinery left in no city: a reserve, no term's.
+    Refinery,
 }
 
 impl Term {
@@ -483,6 +849,14 @@ impl Term {
             Term::Sited => Rule::Sited,
             Term::Typed { .. } => Rule::Typed,
             Term::Ahead { .. } => Rule::Ahead,
+            Term::Patrolled { .. } => Rule::Ninth,
+            Term::Spared => Rule::Spared,
+            Term::Floored { line, .. } => match line.as_bytes()[6] {
+                b'm' => Rule::Cap,
+                _ => Rule::Transport,
+            },
+            Term::Shelved => Rule::Library,
+            Term::Taken { .. } => Rule::Taken,
         }
     }
 }
@@ -514,6 +888,19 @@ pub(super) struct Gate {
     /// `(owner, place, type)`.
     trainers: Vec<(usize, sim::Pos, usize)>,
     fallen: [bool; 8],
+    /// The state before's buildings with a Disband queued.
+    razing: Vec<usize>,
+}
+
+/// The units of package `cmds`, named by its `group` half.
+fn named(s: &sim::Sim, cmds: &[Command]) -> Vec<usize> {
+    let Some(Command::Group { objects, .. }) = cmds.first() else {
+        return Vec::new();
+    };
+    let own =
+        |(_, u): &(usize, &sim::Unit)| u.owner == 0 && u.alive() && objects.contains(&u.index);
+    let all = s.units.iter().enumerate();
+    all.filter(own).map(|(k, _)| k).collect()
 }
 
 impl Gate {
@@ -530,6 +917,7 @@ impl Gate {
             pressed: Vec::new(),
             trainers: Vec::new(),
             fallen: [false; 8],
+            razing: Vec::new(),
         }
     }
 
@@ -543,6 +931,10 @@ impl Gate {
         self.see_ahead(frame, s);
         self.see_razed(frame, s);
         self.see_entrenched(frame, s);
+        self.see_ninth(frame, s, sent);
+        self.see_spared(frame, s, sent);
+        self.see_floor(frame, s, sent);
+        self.see_disbands(frame, s);
     }
 
     /// An opening of `rule`'s on `frame`.
@@ -784,6 +1176,139 @@ impl Gate {
             self.seen
                 .push((frame, format!("ages {ages:?}, old trainers of {had:?}")));
         }
+    }
+
+    /// **Open where a shifted `patrol` lands on a patrol of eight points**
+    /// (`Group::action_patrol@007030c0`, `action_air_patrol@007029d0`): a member
+    /// on the map and not busy, a soldier in a group with no plane, or a plane
+    /// under its own.
+    fn see_ninth(&mut self, frame: i32, s: &sim::Sim, sent: &[Order]) {
+        for (.., cmds) in sent {
+            let Some(Command::Patrol { queued: 1, .. }) = cmds.last() else {
+                continue;
+            };
+            let group = named(s, cmds);
+            let air = group.iter().any(|&k| s.is_plane(k));
+            let points = |&k: &usize| {
+                let u = &s.units[k];
+                let of = |o: &sim::orders::Order| match o.body {
+                    Body::Patrol(p) if !air => Some(p.len),
+                    Body::AirPatrol(p) if air => Some(p.len),
+                    _ => None,
+                };
+                let first = usize::from(air).max(usize::from(!air) * u.orders.len());
+                let n = u.orders.iter().take(first).find_map(of)?;
+                (u.on_map && !s.is_busy(k)).then_some((u.index, n))
+            };
+            let all: Vec<_> = group.iter().filter_map(points).collect();
+            let full: Vec<i16> = all.iter().filter(|p| p.1 >= 8).map(|p| p.0).collect();
+            if !full.is_empty() {
+                let line = format!("a ninth point, air {air}: {full:?} of {all:?}");
+                self.opens(frame, Rule::Ninth, line);
+            }
+        }
+    }
+
+    /// **Open where an `attack` that spares Spies lands at the head of the queue
+    /// of a group with a Spy that holds an order** (`Group::action_halt@0070d0c0`).
+    fn see_spared(&mut self, frame: i32, s: &sim::Sim, sent: &[Order]) {
+        for (.., cmds) in sent {
+            let Some(&Command::Attack {
+                ox,
+                whom,
+                ignore,
+                queued: 0,
+            }) = cmds.last()
+            else {
+                continue;
+            };
+            if ignore & SPARE_SPIES == 0 {
+                continue;
+            }
+            let led = spies(s);
+            let has = |&k: &usize| led.contains(&s.units[k].index);
+            let spies: Vec<_> = named(s, cmds)
+                .into_iter()
+                .filter(has)
+                .map(|k| (s.units[k].index, s.units[k].orders.len(), s.is_busy(k)))
+                .collect();
+            let line = format!("spared {spies:?} (orders, busy), at {whom}/{ox}");
+            match spies.iter().any(|p| p.1 != 0) {
+                true => self.opens(frame, Rule::Spared, line),
+                false => self.seen.push((frame, line)),
+            }
+        }
+    }
+
+    /// **Open where a level cheat lands that takes what [`floor`] names.**
+    fn see_floor(&mut self, frame: i32, s: &sim::Sim, sent: &[Order]) {
+        for c in sent.iter().flat_map(|o| &o.2) {
+            if let Command::Chat { text, .. } = c
+                && let Some((rule, line)) = floor(s, text)
+            {
+                self.opens(frame, rule, line);
+            }
+        }
+        if frame % 1800 == 2 {
+            let docks = mine_of(s, Ident::Dock).filter(|(_, b)| b.active).count();
+            let line = format!(
+                "{docks} Docks; {:?}; {:?}",
+                floor(s, "CHEAT military 0 0"),
+                floor(s, "CHEAT science 0 0")
+            );
+            self.seen.push((frame, line));
+        }
+    }
+
+    /// **Three rules of a Disband's, whoever's.** A Library's with another of
+    /// the seat's standing, on the state behind its clock's last call
+    /// ([`another_library`]); a finished Refinery in a city whose own Disband
+    /// ends, the same; and a building in a city taken and not yet assimilated
+    /// (`ObjectData::train_time@006508c0`, 25/16 as long), on the frame the press
+    /// lands, with the state ours closes it on.
+    fn see_disbands(&mut self, frame: i32, s: &sim::Sim) {
+        let has = |(_, b): &(usize, &sim::cities::building::Building)| {
+            b.alive && b.queue.count_disband() != 0
+        };
+        let now: Vec<usize> = s
+            .buildings
+            .iter()
+            .enumerate()
+            .filter(has)
+            .map(|b| b.0)
+            .collect();
+        for &k in &now {
+            let b = &s.buildings[k];
+            let id = (b.owner, b.index);
+            let is = |b: usize, ident| {
+                let ty = s.buildings[b].ty;
+                ty.is_some_and(|t| s.tables.build_types[t].ident == ident)
+            };
+            let left = s.disband_calls_left(k);
+            let ends = left == Some(1);
+            if ends && is(k, Ident::Library) && another_library(s, k) {
+                let line = format!("Library {id:?} ends its Disband, another stands");
+                self.opens(frame + 1, Rule::Library, line);
+            }
+            if ends && let Some(c) = b.city.filter(|_| s.building_is_city(k)) {
+                let members = &s.cities.cities[c].members;
+                let left = |&&m: &&usize| s.buildings[m].active && is(m, Ident::Refinery);
+                if members.iter().any(|m| left(&m)) {
+                    let line = format!("city {id:?} ends its Disband over a Refinery");
+                    self.opens(frame + 1, Rule::Refinery, line);
+                }
+            }
+            if self.razing.contains(&k) || !s.building_unassimilated(k) {
+                continue;
+            }
+            let to = b.city.map_or(0, |c| assimilation_left(s, c));
+            let line = format!("{id:?} pressed, {left:?} calls left, {to} to its assimilation");
+            match left.is_some_and(|n| i64::from(n) < to) {
+                true => self.opens(frame - 1, Rule::Taken, line),
+                false => self.seen.push((frame - 1, line)),
+            }
+        }
+        self.razing = now;
     }
 
     /// **Open where a General is under an Entrench off the seat's ground and
