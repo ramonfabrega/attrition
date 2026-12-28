@@ -655,6 +655,8 @@ impl MixerState {
 pub fn key_for_order(order: &Order) -> Option<&'static str> {
     for cmd in &order.2 {
         match cmd {
+            // The pick's own sound alone (item 5718, §32.16).
+            Command::MoveTo { disembark: 1, .. } => return None,
             Command::MoveTo { .. }
             | Command::MoveNear { .. }
             | Command::Follow { .. }
@@ -995,6 +997,7 @@ impl VoiceRng {
 fn voice_cat_for_order(order: &Order) -> Option<SoundTypeCat> {
     for cmd in &order.2 {
         match cmd {
+            Command::MoveTo { disembark: 1, .. } => return None,
             Command::MoveTo { .. }
             | Command::MoveNear { .. }
             | Command::Follow { .. }

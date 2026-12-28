@@ -361,9 +361,11 @@ impl Cell {
             crate::frame::slots::OPTION_CLEAR_GATHER => Event::ClearGather,
             // Item 5696: a Missile Silo's, B's own pick.
             crate::input::OPTION_ATTACK_GROUND => Event::Pick(s.option),
-            // Item 5702: a plane's and a Carrier's. `OPTION_TRANSFER` and
-            // `OPTION_DISEMBARK` are laid and send nothing yet (§32.16).
-            crate::input::OPTION_AIRSTRIKE => Event::Pick(s.option),
+            // Item 5702: a plane's and a Carrier's; item 5718: a plane's
+            // and a loaded transport's (§32.16).
+            crate::input::OPTION_AIRSTRIKE
+            | crate::input::OPTION_TRANSFER
+            | crate::input::OPTION_DISEMBARK => Event::Pick(s.option),
             crate::input::OPTION_RETURN => Event::AirRecall,
             crate::input::OPTION_BACK_TO_WORK => Event::BackToWork,
             crate::input::OPTION_EJECT_ALL => Event::EjectAll,
