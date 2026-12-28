@@ -789,6 +789,25 @@ impl Sim {
         (self.buildings[b].active).then(|| self.aircraft_homed(b) < limit)
     }
 
+    /// **Whether a selection led by `first` lands at the hangar `base`**
+    /// (`Console::execute_at_cursor@007c6630` :1412 to :1476; item 5695,
+    /// `docs/CLIENT_INPUT.md` §157.4), run on the original: `first` flies, and
+    /// `base` is a finished Airbase of its own slot that has room or is its
+    /// home, full or not. A Missile Silo lands nobody. Reads only.
+    pub fn lands_at(&self, first: ObjId, base: ObjId) -> bool {
+        let (Some(u), Some(b)) = (
+            self.unit_by_o_open(first.who, first.o),
+            self.building_by_o(base.who, base.o),
+        ) else {
+            return false;
+        };
+        let home = || self.home_base(u) == Some(Obj::Building(b));
+        base.who == first.who
+            && self.unit_is_air(u)
+            && self.building_ident(b) == crate::cities::build::Ident::Airbase
+            && self.hangar_room(base).is_some_and(|room| room || home())
+    }
+
     /// **Whether a plane inside one of `airbases` reaches the target**,
     /// `GroupData::is_in_air_range@0070b6b0` ([`Sim::is_in_air_range`]) of a
     /// building selection, asked of an enemy (its return at `0x7c6d23`; item

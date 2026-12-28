@@ -22,6 +22,9 @@
 //!   ([`may_attack`], item 5675, §157), at any distance, else [`NO_ATTACK`]
 //!   (`LAB_007c9dae`): at peace, on a target the fog hides and the reveal
 //!   names, and for a type that takes no such target;
+//! - **units with one of the air's among them** ([`air`], item 5695, §157.4):
+//!   an Airbase's [`FLIGHT_HOME`] or [`FLIGHT_FULL`], then a plane's
+//!   [`FLIGHT`], [`NO_ATTACK`] and [`FLIGHT_ALLY`];
 //! - **buildings selected** ([`buildings`], item 5659, §151): the same two
 //!   of a city, a Tower or a Fort, and [`FLIGHT`] and [`FLIGHT_ALLY`] of an
 //!   Airbase with planes aboard;
@@ -39,9 +42,11 @@ pub const MAIN: i32 = -1;
 pub const ATTACK: i32 = 0xe;
 /// An enemy none may attack or reaches (`LAB_007c9dae`).
 pub const NO_ATTACK: i32 = 0x1b;
-/// An enemy a plane inside a selected Airbase reaches.
+/// An enemy a plane inside a selected Airbase reaches, or any enemy under a
+/// selected plane.
 pub const FLIGHT: i32 = 0xa;
-/// Another Airbase or a silo of one's own with room, under the same selection.
+/// Another Airbase or a silo of one's own with room, under the same selection;
+/// under a selected plane, an Airbase it may land at.
 pub const FLIGHT_HOME: i32 = 0xb;
 /// An ally's object, or one's own, under the same selection.
 pub const FLIGHT_ALLY: i32 = 0x1e;
@@ -76,12 +81,38 @@ pub fn chosen(input: &Input, view: &View, px: i32, py: i32) -> i32 {
     if let Some(n) = resource(input, view, target, (px, py)) {
         return n;
     }
+    if let Some(n) = air(input, view, target, (px, py)) {
+        return n;
+    }
     match target {
         Some(Hit::Enemy { id, .. } | Hit::Peace { id, .. }) if view.attacks(&input.selection) => {
             may_attack(input, view, id)
         }
         _ => MAIN,
     }
+}
+
+/// **The air's two arms over units** (`execute_at_cursor@007c6630` :1412 to
+/// :1617; item 5695, `docs/CLIENT_INPUT.md` §157.4), the press's own: an
+/// Airbase the first member lands at, [`FLIGHT_HOME`], or any other finished
+/// one or silo, [`FLIGHT_FULL`]; then, with a plane anywhere in the selection,
+/// [`FLIGHT`] over an enemy, [`NO_ATTACK`] over one at peace, [`FLIGHT_ALLY`]
+/// over an ally's or one's own, and −1 over the ground.
+fn air(input: &Input, view: &View, target: Option<Hit>, (px, py): (i32, i32)) -> Option<i32> {
+    let (sim, who) = (view.sim?, input.player);
+    if let Some((_, lands)) = input.hangar_under(view, target, (px, py)) {
+        return Some(if lands { FLIGHT_HOME } else { FLIGHT_FULL });
+    }
+    if !input.flies(view, target) {
+        return None;
+    }
+    let all = crate::input::UNITS_AND_BUILDINGS;
+    Some(match input.find_target(view, px, py, all, |_| true) {
+        Some(t) if sim.is_ally(who, t.who) => FLIGHT_ALLY,
+        Some(t) if sim.is_enemy(who, t.who) => FLIGHT,
+        Some(_) => NO_ATTACK,
+        None => MAIN,
+    })
 }
 
 /// **The enemy arm of a unit selection** (`execute_at_cursor@007c6630`
