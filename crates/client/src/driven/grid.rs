@@ -1580,6 +1580,48 @@ fn a_closed_bar_draws_its_minimap_where_it_is_hit() {
     assert_eq!(spans[1].1 - spans[0].1, 1258);
 }
 
+/// **The mini library's toggle stands under the pointer and the press**
+/// (item 5686): on run1164's packet, bar open and closed, the window's own
+/// layers draw one picture there up, hovered, down and let go, and every
+/// pixel of it is the button's to the mouse. Its press opens nothing.
+#[test]
+fn the_mini_library_s_toggle_draws_the_same_under_a_press() {
+    let Some(mut d) = stood(&RUN1164) else {
+        return;
+    };
+    let toggle = hud::Rect {
+        x: 911,
+        y: 25,
+        w: 99,
+        h: 11,
+    };
+    let side = minimap::BACK as usize;
+    d.app.world.minimap.as_mut().expect("the map").rgba = vec![0; side * side * 4];
+    let camera = d.app.camera;
+    let draw = |d: &mut Driver| {
+        let input = d.app.input.clone();
+        let built = crate::build(&mut d.app.world, &camera, (1920, 1080), 0.0, Some(&input));
+        frame::tests::drawn_part(built.screen_layers(), (1920, 1080), toggle)
+    };
+    for closed in [false, true] {
+        d.app.input.bar_closed = closed;
+        d.move_to(900, 300);
+        let up = draw(&mut d);
+        assert!(up.iter().all(Option::is_some), "closed {closed}: a hole");
+        let minted = d.app.minted.len();
+        d.move_to(960, 30);
+        assert_eq!(draw(&mut d), up, "closed {closed}: hovered");
+        d.press(MouseButton::Left);
+        assert_eq!(draw(&mut d), up, "closed {closed}: down");
+        d.release(MouseButton::Left);
+        assert_eq!(draw(&mut d), up, "closed {closed}: let go");
+        assert_eq!(d.app.minted.len(), minted, "closed {closed}: an order");
+        for (x, y) in [(911, 25), (1009, 25), (911, 35), (1009, 35)] {
+            assert_eq!(d.app.hit_test((x, y)), MouseWindow::Button(toggle));
+        }
+    }
+}
+
 /// **The picture is where the mouse finds it** (item 5560): under each word,
 /// what the box draws stands inside the strip's three windows and reaches
 /// their right side, and every button that shows is drawn. Closed, the
