@@ -575,9 +575,9 @@ struct App {
     /// The key at hand is one the `~` console handed to the game
     /// ([`Self::modal_with_keys`]).
     forwarded: bool,
-    /// The windows that stood as ctrl Q's question was asked and stand yet,
-    /// so are under it ([`Self::modal`]; item 5684).
-    under_question: Vec<Modal>,
+    /// The modal windows that stand, the last opened last ([`Self::modal`];
+    /// items 5684 and 5712).
+    windows: Vec<Modal>,
     /// The question that stands ([`input::Input::quitting`]) is the
     /// resignation's, `Popup::popup_id` 3, and not ctrl Q's, 4 (item 5697,
     /// `docs/CLIENT_INPUT.md` §162).

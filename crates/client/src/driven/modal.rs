@@ -171,10 +171,9 @@ fn the_question_the_end_window_releases_quits() {
 
 /// **Ctrl Q's question and each other window, in the order they opened**
 /// (item 5684, `docs/CLIENT_INPUT.md` §81.6): `Window::modal` is the last
-/// `Window::set_modal@00a55460` stacked (a reading, for these pairs). The
-/// `~` console alone opens one over another. The chat box and the diplomacy
-/// screen stand under the question or over it; the menu over it alone, ctrl
-/// Q shutting ours' menu. Each step's key, and the modal window after it.
+/// `Window::set_modal@00a55460` stacked (run since, item 5712). The `~`
+/// console alone opens one over another. The chat box, the diplomacy screen
+/// and the menu stand under the question or over it. Each step's key, and the modal window after it.
 /// **Red first**, 4 of 7: a chat box or a screen over the question left it
 /// modal.
 #[test]
@@ -985,4 +984,294 @@ fn a_window_over_it_has_the_keys() {
         "{} of {rows} rows part: {parted:#?}",
         parted.len()
     );
+}
+
+/// [`top`], with the menu's focus on Return to Game as `R`: the run's
+/// `IFaceButton[RETURN_TO_GAME#0]`. `M` is the menu with none.
+fn stood(d: &Driver) -> char {
+    match top(d) {
+        'M' if d.app.game_menu.focus == Some(0) => 'R',
+        c => c,
+    }
+}
+
+/// A run's opening as ours is driven to it: its name, whether the end
+/// window stands first, and the keys between the `~` that opens the console
+/// and the one that hides it.
+type Opening = (&'static str, End, &'static [&'static str]);
+
+/// How the end window comes to stand under an opening.
+#[derive(Clone, Copy, PartialEq)]
+enum End {
+    /// It does not: a live game.
+    No,
+    /// The game decided, and F10 from the console opens it again.
+    Decided,
+    /// Opened over a live game, as the runs' own is: there F10 is the
+    /// menu's, and in a decided game the end window's.
+    Posed,
+}
+
+/// **The rows of a run, each opening hidden by Escape and by `~`**: the
+/// window that has the keys and its focus after each key, what the chat box
+/// sends, and the menu's items pressed. Each column of `chains` is an
+/// opening's, its first letter what stands before the first key and an
+/// empty cell not compared. Answers the rows and those that part, or `None`
+/// with no install.
+fn run_rows<const N: usize>(
+    openings: [Opening; N],
+    chains: &[(&str, [&str; N])],
+) -> Option<(usize, Vec<String>)> {
+    use rondata::commands::Command;
+    let (mut parted, mut rows) = (Vec::new(), 0);
+    for (at, (name, end, keys)) in openings.into_iter().enumerate() {
+        let mut fresh: Option<Driver> = None;
+        for (hide, typed) in [("Escape", ""), ("`", "`")] {
+            for (chain, wants) in chains {
+                let want = wants[at];
+                if want.is_empty() {
+                    continue;
+                }
+                rows += 1;
+                let mut d = match fresh.take() {
+                    Some(d) => d,
+                    None => {
+                        let mut d = game()?;
+                        if end == End::Decided {
+                            d.app.world.runner.sim_mut_for_a_test().resign(0);
+                            d.tick(1_100);
+                            assert!(d.app.end.open);
+                        }
+                        d
+                    }
+                };
+                all_shut(&mut d);
+                // The console, then the end window, then the rest: the run's
+                // order, since the end window takes a `~` pressed over it.
+                press_named(&mut d, "`");
+                assert!(d.app.input.console, "{name}, {chain}: no console");
+                if end == End::Posed {
+                    d.app.end.exec(d.app.input.prefs.prefs);
+                }
+                for key in keys {
+                    press_named(&mut d, key);
+                }
+                let up = (d.app.input.console, d.app.end.open);
+                assert_eq!(up, (true, end != End::No), "{name}, {chain}: {hide}");
+                press_named(&mut d, hide);
+                (d.app.issued, d.app.minted) = (Vec::new(), Vec::new());
+                let mut got = String::from(stood(&d));
+                // The menu stands, whatever is over it.
+                let menu = end != End::Decided && keys.contains(&"F10");
+                if d.app.input.menu != menu {
+                    got.push_str("(menu shut)");
+                }
+                let mut was = want.chars().next().unwrap_or('.');
+                // The `~` that hides the console types in the box that is
+                // modal, and in none under another window.
+                let mut text = if was == 'C' { typed } else { "" }.to_string();
+                let (mut sends, mut items) = (Vec::new(), 0);
+                for (key, now) in chain.split(' ').zip(want.chars().skip(1)) {
+                    press_named(&mut d, key);
+                    got.push(stood(&d));
+                    match (was, key) {
+                        ('C', "a") => text += "a",
+                        ('C', "Space") => text += " ",
+                        ('C', "Enter") if !text.is_empty() => {
+                            sends.push(format!("<All> {}", std::mem::take(&mut text)));
+                        }
+                        ('C', _) if now != 'C' => text.clear(),
+                        ('R', "Enter" | "Space") => items += 1,
+                        _ => {}
+                    }
+                    was = now;
+                }
+                let cmds = d.app.issued.iter().chain(&d.app.minted);
+                let sent: Vec<String> = cmds
+                    .flat_map(|(_, _, c)| c)
+                    .filter_map(|c| match c {
+                        Command::Chat { text, .. } => Some(text.clone()),
+                        _ => None,
+                    })
+                    .collect();
+                let pressed = d.app.menu_pressed.len();
+                if (got.as_str(), &sent, pressed) != (want, &sends, items) {
+                    parted.push(format!(
+                        "{name} hidden by {hide}, {chain}: {got} {sent:?} {pressed}, for {want} {sends:?} {items}"
+                    ));
+                }
+                // Left once, an Enter on the page starts another game.
+                if !got.contains('L') {
+                    fresh = Some(d);
+                }
+            }
+        }
+    }
+    Some((rows, parted))
+}
+
+/// The run's rows compared, and how many.
+fn all_agree(ran: Option<(usize, Vec<String>)>, count: usize) {
+    let Some((rows, parted)) = ran else {
+        return;
+    };
+    assert_eq!(rows, count);
+    assert!(
+        parted.is_empty(),
+        "{} of {rows} rows part: {parted:#?}",
+        parted.len()
+    );
+}
+
+/// **A window opened over the end window has the keys** (item 5712,
+/// `docs/CLIENT_INPUT.md` §122.6; F38, F41), and its close gives the end
+/// window's focus back, on Examine Map. The rows are the original's own
+/// handlers run on run1923b's packet (`pass-1242/reader-d/end_over.py`, the
+/// chat box and the overview, 48; `under_q.py`, the menu, 24). The run's end
+/// window stands on a stub after its act; here it shuts. **Red first**: 72
+/// of 72, and Enter in the chat box left the game.
+#[test]
+fn a_window_over_the_end_window_has_the_keys() {
+    let ran = run_rows(
+        [
+            ("the chat box", End::Decided, &["F10", "s-Enter"]),
+            ("the overview", End::Decided, &["F10", "F9"]),
+            ("the menu", End::Posed, &["F10"]),
+        ],
+        &[
+            ("a", ["CC", "DD", "MM"]),
+            ("Enter", ["Cx", "DD", "Mx"]),
+            ("Escape", ["Cx", "Dx", "Mx"]),
+            ("Space", ["CC", "DD", "MM"]),
+            ("Tab", ["CC", "DD", "MM"]),
+            ("F9", ["CC", "Dx", "MM"]),
+            ("F10", ["Cx", "DD", "Mx"]),
+            ("a Enter", ["CCx", "DDD", "MMx"]),
+            ("Escape Space", ["Cx.", "Dx.", "Mx."]),
+            ("Escape Enter", ["CxL", "DxL", "MxL"]),
+            ("Escape Escape", ["Cx.", "Dx.", "Mx."]),
+            ("Enter Enter", ["CxL", "DDD", "MxL"]),
+        ],
+    );
+    all_agree(ran, 72);
+}
+
+/// **Ctrl Q's no gives back the menu it was asked over** (item 5712,
+/// `docs/CLIENT_INPUT.md` §81.6; F38), the focus on Return to Game. The rows
+/// are the original's own handlers run on run1923b's packet
+/// (`pass-1242/reader-d/under_q.py`): the question over a standing menu, 24,
+/// and over the menu over the end window, 24. The run's `issue_quit` is a
+/// stub; here a yes is the page. From the menu's own Quit Game the menu is
+/// released first (`MainMenu::on_modal_end@0059a1a0`), and the no is the
+/// game's. **Red first**: the 24 over the menu
+/// alone, which the asking shut, 8 of them by the window with the keys.
+#[test]
+fn ctrl_q_s_no_gives_the_menu_back() {
+    let ran = run_rows(
+        [
+            ("over the menu", End::No, &["F10", "c-q"]),
+            ("over both", End::Posed, &["F10", "c-q"]),
+        ],
+        &[
+            ("a", ["00", "00"]),
+            ("Enter", ["0L", "0L"]),
+            ("Escape", ["0R", "0R"]),
+            ("Space", ["00", "00"]),
+            ("Tab", ["00", "00"]),
+            ("F9", ["00", "00"]),
+            ("F10", ["00", "00"]),
+            ("a Enter", ["00L", "00L"]),
+            ("Escape Space", ["0R.", "0Rx"]),
+            ("Escape Enter", ["0R.", "0Rx"]),
+            ("Escape Escape", ["0R.", "0Rx"]),
+            ("Enter Enter", ["0L", "0L"]),
+        ],
+    );
+    all_agree(ran, 48);
+    let Some(mut d) = game() else {
+        return;
+    };
+    d.app.input.selection.clear();
+    let mut got = String::new();
+    for key in ["F10", "Up", "Enter", "Escape"] {
+        press_named(&mut d, key);
+        got.push(stood(&d));
+    }
+    assert_eq!(got, "RMY.", "from the menu's own Quit Game");
+}
+
+/// **Every other pair stands in the order it opened** (item 5712,
+/// `docs/CLIENT_INPUT.md` §122.6): the chat box, the overview and the menu
+/// over one another in a live game, and three deep. The rows are the
+/// original's own handlers run on run1923b's packet
+/// (`item-5712/pairs.py`, 312 rows; its openings that need two boxes, or one
+/// menu stacked twice, are not ours'). **Red first**: 114 of 216.
+#[test]
+fn the_windows_stand_in_the_order_they_opened() {
+    let ran = run_rows(
+        [
+            ("menu, chat", End::No, &["F10", "s-Enter"]),
+            ("chat, menu", End::No, &["s-Enter", "F10"]),
+            ("menu, overview", End::No, &["F10", "F9"]),
+            ("overview, menu", End::No, &["F9", "F10"]),
+            ("chat, overview", End::No, &["s-Enter", "F9"]),
+            ("menu, chat, question", End::No, &["F10", "s-Enter", "c-q"]),
+            ("end, chat, menu", End::Posed, &["s-Enter", "F10"]),
+            ("end, chat, question", End::Posed, &["s-Enter", "c-q"]),
+            ("end, question, chat", End::Posed, &["c-q", "s-Enter"]),
+        ],
+        &[
+            ("a", ["CC", "MM", "DD", "MM", "DD", "00", "MM", "00", "CC"]),
+            (
+                "Enter",
+                ["CR", "MC", "DD", "MD", "DD", "0L", "MC", "0L", "CY"],
+            ),
+            (
+                "Escape",
+                ["CR", "MC", "DR", "MD", "DC", "0C", "MC", "0C", "CY"],
+            ),
+            (
+                "Space",
+                ["CC", "MM", "DD", "MM", "DD", "00", "MM", "00", "CC"],
+            ),
+            (
+                "Tab",
+                ["CC", "MM", "DD", "MM", "DD", "00", "MM", "00", "CC"],
+            ),
+            ("F9", ["CC", "MM", "DR", "MM", "DC", "00", "MM", "00", "CC"]),
+            (
+                "F10",
+                ["CR", "MC", "DD", "MD", "DD", "00", "MC", "00", "CY"],
+            ),
+            (
+                "a Enter",
+                [
+                    "CCR", "MMC", "DDD", "MMD", "DDD", "00L", "MMC", "00L", "CCY",
+                ],
+            ),
+            (
+                "Escape Space",
+                [
+                    "CR.", "MCC", "DR.", "MDD", "DCC", "0CC", "MCC", "0CC", "CYL",
+                ],
+            ),
+            (
+                "Escape Enter",
+                [
+                    "CR.", "MC.", "DR.", "MDD", "DC.", "0CR", "MCx", "0Cx", "CYL",
+                ],
+            ),
+            (
+                "Escape Escape",
+                [
+                    "CR.", "MC.", "DR.", "MD.", "DC.", "0CR", "MCx", "0Cx", "CYx",
+                ],
+            ),
+            (
+                "Enter Enter",
+                ["CR.", "MC.", "DDD", "MDD", "DDD", "0L", "MCx", "0L", "CYL"],
+            ),
+        ],
+    );
+    all_agree(ran, 216);
 }
