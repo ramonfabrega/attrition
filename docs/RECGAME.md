@@ -21670,7 +21670,7 @@ the same function, with another frame, difficulty and count.
 
 Seat 6 and seat 7, both computers, ally and are each hired against slot 0, and 7's army is ordered at slot 0's units on the same tick. The game's stream has
 no draw from it. **By inference, not run**, it is the computer's own alliance of `docs/LEADERS.md` §8.2, whose gate ours holds and whose proposal
-(`6c0d8b` to `6c0f45`) is a seam: `Sim::own_proposals`.
+(`6c0d8b` to `6c0f45`) is a seam: `Sim::own_proposals`. It is item 5699's.
 
 **What backs it.** Diff-backed: row 2057's twelve sums on every state; row 2056's to 23,112, and every line of run3006 on 23,038 to 23,112; both at war, at
 `VICTORY` 0, difficulty 3 and 4, seeds ending in 0. **Run** in the original on the state, and held by `a_person_who_leads_is_turned_on`, each term off in turn:
@@ -21681,7 +21681,7 @@ the rest of the list above, `VICTORY` 1, and the war declared at peace with the 
 - **The draws a declaration spends at peace.** `Armies::diplo_change` was stubbed in every cell that declares, and neither row declares. The forty-fourth's
   term (item 5691).
 - The timed rush rules (over 8), and team style 7 with a leader of team 8 on either side, which reaches the same label: read, not run.
-- The alliance of row 2056's 23,113: what is asked of 7, at what price, and which answers 7 has.
+- The alliance of row 2056's 23,113: what is asked of 7, at what price, and which answers 7 has (item 5699).
 
 ## 279. Reserved for the next item on the parity track
 
