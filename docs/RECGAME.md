@@ -21738,7 +21738,7 @@ the rest of the list above, `VICTORY` 1, and the war declared at peace with the 
 
 *Item 5691, 2026-12-28: a declaration, its mint and its predictions. The battery is `diff::held_forty_fourth`; the rule is the fortieth's
 (`diff::held_orders`, §239) with one of four terms beside it (`diff::held_gates`). **The original has played none of the eight**: every end, frame and
-gate below is ours', on the simulation of `87e999723`. Each of the four rules was run in the original on a laid state before it was declared
+gate below is ours', on the simulation of `d19a77dc0`. Each of the four rules was run in the original on a laid state before it was declared
 (DECISIONS 217 §3). The second is built in ours (§278); the other three are not.*
 
 ### 279.1 The terms, and the gate of each
@@ -21778,8 +21778,8 @@ Lobby `k` is row `GATE_ROW0 + k`, run `run3008 + k`. All eight are the sweep's b
 
 - **Rows 2066 and 2067 play the maps of rows 2056 and 2057**, which are ours' to the byte at those seeds (§269.6).
 - Eight deals of each term were walked. The first opened its gate on seven, the third on four, the fourth on two and the second on none; the second
-  opened on three of 24 more deals. One of those three also enters the alliance ours does not make (`own_alliance`, item 5699) and is not taken; **none of the
-  eight enters it.**
+  opened on three of 24 more deals. One of those three also entered the alliance ours did not make then (`own_alliance`, item 5699, §280) and is not taken; **none of
+  the eight entered it**, and with it built the eight files are minted byte for byte the same.
 
 ### 279.3 What each is expected to part on, at ours' first chance
 
