@@ -21784,11 +21784,11 @@ A term's **gate** is the state the original's rule asks for, read off our walk. 
 | 2068, 2069 | Science typed down | the line `CHEAT science 1 0` on 12,202 | slot 0 holds Mathematics, and a live ally's bit stands in its ally byte (`Leader::fix_tech_flags@006d2480`) |
 | 2070, 2071 | a captor an age ahead | the second term's | a leader falls to a captor who holds a newer type of a Stable, a Siege Factory or a Dock it is handed (`Leader::defeat_by@006d1c80`, `Build::swap_team@00628210`) |
 
-- **Two of the four openings are ours' own acts** (the pass of 2026-12-28, reader A's A3): the first's is our close of the city, and the fourth's is read off our handover, so it
-  stays shut where the original hands a building over and ours does not. The second and the third are states; the third is narrower than its rule, which loses the level
-  whoever is allied. No booked frame is wrong by it.
-- **A row watches its own term's gate alone**, so row 2066's parting on 10,265, which is the fourth term's, was watched by nobody (§279.6). Item 5709's first act is every
-  term's watcher on every file.
+- ~~**Two of the four openings are ours' own acts** (the pass of 2026-12-28, reader A's A3): the first's is our close of the city, and the fourth's is read off our handover, so it
+  stays shut where the original hands a building over and ours does not.~~ Both read the state before since item 5709 (§284.1). The second and the third are states; the
+  third is narrower than its rule, which loses the level whoever is allied. No booked frame is wrong by it.
+- ~~**A row watches its own term's gate alone**, so row 2066's parting on 10,265, which is the fourth term's, was watched by nobody (§279.6).~~ Every term's watcher is on
+  every file since item 5709 (§284.1).
 - **The Farm goes first**, since the original refuses one at a city that is razing (§277).
 - **The window refuses that Disband** (`GroupOut::validate_disband@0070a4a0`): it counts the city's members that are not `NO_CITY`, and the site is one. The
   package is taken (`Group::action_queue_up@006fdbb0`, run with the site standing: `num_queued` of the Farm 1 → 0 at the finish, the site left).
@@ -22126,12 +22126,100 @@ Farm's or University's raises no `num_buildings`, where a Camp's does), **and th
   2026-12-28, `pass-1242/runner-2/neut.py`): there is nothing to ask, and parked 5708a is closed by it.
 - An Oil Platform unfinished, and a leader's last city closed (the rig faults behind the lost capital's sound).
 
-## 284. Reserved for the next item on the parity track
+## 284. The forty-fifth: a patrol's ninth point, a Spy an `attack` spares, a level typed to its floor, a Disband's two
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+*Item 5709, 2026-12-28: a declaration, its mint and its predictions. The battery is `diff::held_forty_fifth`; the rule is the fortieth's
+(`diff::held_orders`, §239) with one of five terms beside it (`diff::held_gates`). The original has played none of the eight: every end, frame and gate
+below is ours', on the simulation of `ea301d606`. Each rule was run in the original before it was declared (DECISIONS 218 §2;
+`gates/pass-1242-runner-{3,4,8}.md`), and none is built in ours.*
+
+### 284.1 Every term's watcher on every file
+
+Row 2066 parted on the forty-fourth's fourth term, which nobody watched on it (§279.6). So `Gate::see` shows every file to every term's watcher: a file's
+own term opens in `open`, another's in `beside`, pinned as `_GATES` and `_OTHERS`.
+
+- **Row 2066's file opens the captor's gate on 10,265**, the frame it parted on. No booked frame of the forty-fourth moved.
+- The city's close is read off the Disband's clock (`Sim::disband_calls_left`), and the captor's tier off the types that stood in the state before. Neither
+  asks what ours then does.
+
+### 284.2 The terms, and the gate of each
+
+| rows | the term | what is sent beside the fortieth's orders | the gate |
+|---|---|---|---|
+| 2072 | a soldier's ninth point | on 100 to 116 of every fourth round a `patrol` and eight shifted, two frames apart; that round's own `patrol`, `form` and `halt` left out | a shifted `patrol` lands on a patrol of eight points: a member on the map and not busy, in a group with no plane (`Group::action_patrol@007030c0`) |
+| 2073 | a plane's | from 344 of each round, a `patrol` and nine shifted to the planes under an air patrol | the same, a plane under its own (`Group::action_air_patrol@007029d0`) |
+| 2074, 2075 | a Spy spared | a Fort, a Spy; a far `move_to` to it and a captain on 262, then an `attack` of the two on 270, `ignore` 1, `queued` 0 | the `attack` lands and a named Spy on the map holds an order (`Group::action_halt@0070d0c0`, `ignore & 1` and `is(0x3a, 0)`) |
+| 2076 | Military to its floor | the line `CHEAT military 0 0` on 202 of the first round from 12,202 its gate stands on | slot 0 holds a Military level, and the cap at level 0 is below its own (`Leader::set_epoch@006d26f0`: no store of the cap behind a loss) |
+| 2077 | Science to its floor | a Dock, then `CHEAT science 0 0` the same way | slot 0 has the transport, and a live unit of its the transport bit (`Leader::check_transport@006bc5f0`, off `Leader::fix_tech_flags@006d2480`) |
+| 2078 | a Library's own Disband | a Library in a second city, then its `disband`, again and again | the Disband's last call, another of slot 0's Libraries standing in a city (`Build::do_queue@0061e410`) |
+| 2079 | a Disband in a city just taken | the computers off from 3,630 to 20,430 and the purse, as §279.1's fourth; then `disband` at a Farm of the city taken, 200 frames and more ahead of its assimilation | the press lands at a building of a city not yet assimilated, and ends ahead of that (`ObjectData::train_time@006508c0`, 25/16 as long) |
+
+- **A round of row 2072 leaves the `halt` out**, or nobody would walk the legs past the eighth.
+- **Never a Library in the taken city**: it would enter both rules.
+- **The Spy is given a `move_to` and no craft**, so that its mana is not asked.
+
+### 284.3 The lobbies
+
+Lobby `k` is row `NEXT_ROW0 + k`, run `run3026 + k`. All eight are the sweep's base page on the Huge map (90 by 90) with eight seats, `VICTORY` 0,
+`REVEAL_MAP` 1 and seed 12345.
+
+| row | `TEAM_STYLE` | `MAP_STYLE` | `DIFFICULTY` | resources | start age | `ELIMINATION` | teams, by seat | slot 0 toward 1 to 7 | `sea_map` |
+|---|---|---|---|---|---|---|---|---|---|
+| 2072 | 8 | 8 Amazon Rainforest | 0 | 7 | 5 | 1 | 0 1 2 3 0 1 2 3 | pppappp | 0 |
+| 2073 | 8 | 21 Nile Delta | 0 | 7 | 6 | 1 | 0 0 1 1 2 2 3 3 | apppppp | 3 |
+| 2074 | 0 | 10 Southwest Mesa | 0 | 7 | 5 | 1 | 0 1 1 2 2 3 3 0 | ppppppa | 0 |
+| 2075 | 0 | 19 East Meets West | 1 | 7 | 5 | 1 | 0 1 1 0 2 2 3 3 | ppapppp | 3 |
+| 2076 | 8 | 15 Warring States | 0 | 7 | 6 | 1 | 0 1 1 2 2 3 3 0 | ppppppa | 2 |
+| 2077 | 0 | 20 Sea Power | 1 | 6 | 6 | 1 | 0 1 1 2 0 3 3 2 | pppappp | 3 |
+| 2078 | 0 | 6 Old World | 0 | 7 | 6 | 1 | 0 0 1 1 2 2 3 3 | apppppp | 0 |
+| 2079 | 0 | 17 Colonial Powers | 1 | 7 | 4 | 2 | 0 1 2 3 0 1 2 3 | pppappp | 4 |
+
+`REVEAL_MAP` is 1 on both typed rows, so that the ally's byte of §279.3 is not a second thing to part on. Eight deals of each term were walked: the
+patrols, the Spy and Military opened on all eight, Science on four, the Library and the taken Farm on five each. No reserve was needed.
+
+### 284.4 What each is expected to part on, at ours' first chance
+
+| row | the gate opens in ours | the first parting expected |
+|---|---|---|
+| 2072 | 2,514 and 2,516, then each 2,400 | `units` on 2,515: the original's list holds nine points, ours eight |
+| 2073 | 5,752 and 5,753, then each round | `units` on 5,753, the same |
+| 2074 | 11,670, then most rounds | `units` on 11,671: the original's Spy keeps its march and takes the captain's copy behind it, ours has the copy alone |
+| 2075 | 7,470, the same | `units` on 7,471 |
+| 2076 | 12,202: Military 2 to 0, cap 75 for 25 | `leaders` on 12,203: the original's cap stands |
+| 2077 | 12,202: 99 units with the bit | `leaders` and `units` on 12,203: three bits of `leader_flags`, and `unit_masks & 0x800000` of each |
+| 2078 | 11,544, then about each 550 | `leaders` on 11,544, and no other line to the end: `num_queued` of Disband stays 1 |
+| 2079 | 10,751, five in all | `builds`, `leaders` and `world` about 10,827, when ours' Farm closes and the original's stands 43 calls more |
+
+- **Rows 2072 and 2073 walk the ninth leg**: a full patrol of ours leaves its eighth point for its first on 2,631 and on 6,458, where the original's goes on to
+  a ninth. From there the rows can part on where the units stand, beside the list.
+- **The gaps the eight enter** (`--features seam-count`, on 24,000 frames): `bird_stands`, `land_slot_zero`, `supply_wagon_gate`, `americans_barracks`,
+  `attacker_shot_redoubt`, `final_loc_attack` and `sideways_at_building`, which the forty-fourth's whole games enter too, and on rows 2072 and 2073
+  `patrol_points_full`, the term's own. **So no row has a second leaf to declare by a gap.**
+- **By a rule with no hook, none is known either.** Row 2079's city comes by a leader who falls on 10,750 to a captor an age ahead: §279.1's fourth, built
+  (§281). The two lines take slot 0's own levels, so no computer has lost one, and neither reaches the finals of the ledger's A-26 tail.
+- **A person's Spy stands in no scored game before rows 2074 and 2075**, so what a Spy of slot 0's does by itself is asked there for the first time.
+
+### 284.5 The predictions
+
+| row | packages beyond the building human's | ours' end |
+|---|---|---|
+| 2072 | 800 | not over at 24,000, nobody defeated |
+| 2073 | 1,130 | the same |
+| 2074 | 693 | the same |
+| 2075 | 754 | the same |
+| 2076 | 746 | the same |
+| 2077 | 603 | the same |
+| 2078 | 861 | the same |
+| 2079 | 840 | not over; slot 5 falls to slot 0, its last city lost |
+
+Each kind's arm is `FORTY_FIFTH_ARMS`, and the gates are `FORTY_FIFTH_GATES`, read off each file played back.
+
+### 284.6 What is not established
+
+- What the original does on any of the eight.
+- **The gates are ours' reading of the original's predicates.** One wrong in a clause would open here and stay shut there.
+- Behind its first opening a row goes on in a state the original does not have, since each rule's effect stays: the later openings are ours' alone.
+- The reserves were not walked: a Refinery in no city (no walk opened its gate), the Despot's plunder, the Spanish map bit.
 
 ## 285. Reserved for the next item on the parity track
 

@@ -43,7 +43,7 @@ pub(super) enum Term {
     /// A Spy on a march, and an `attack` at the head of its group's queue that
     /// spares Spies.
     Spared,
-    /// A level cheat typed to its floor, on the first round past `at` its
+    /// A level cheat typed to its floor, on the first round from `at` its
     /// gate stands open on.
     Floored { at: i32, line: &'static str },
     /// A Library in a second city razed by its own Disband.
@@ -117,6 +117,9 @@ const SPY_MARCH_AFTER: i32 = 262;
 const SPY_ATTACK_AFTER: i32 = 270;
 /// `Command::Attack`'s `ignore` bit that passes over a Spy.
 const SPARE_SPIES: i32 = 1;
+/// [`Term::Floored`]'s frame of a round, [`Term::Typed`]'s 12,202: no other package
+/// stands there, and a file holds one a frame.
+const LINE_AFTER: i32 = 202;
 /// The frames of an assimilation left that a Farm's Disband is pressed with:
 /// past the original's 119 calls.
 const TAKEN_LEFT: i64 = 200;
@@ -517,7 +520,7 @@ fn floored(
         return Vec::new();
     }
     if !free {
-        if frame < at || frame % ROUND_EVERY != 2 || floor(s, line).is_none() {
+        if frame < at || frame % ROUND_EVERY != LINE_AFTER || floor(s, line).is_none() {
             return Vec::new();
         }
         held.typed = true;

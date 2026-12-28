@@ -2707,6 +2707,10 @@ mod tests {
                 .or_insert(0) += 1;
         }
         by.retain(|_, n| *n > 12);
+        // A file holds one package a frame, and the mint refuses a second.
+        for w in walked.orders.windows(2).filter(|w| w[0].0 == w[1].0) {
+            println!("DOUBLED {}: {:?}, {:?}", w[0].0, w[0].2, w[1].2);
+        }
         println!("CROWDED {by:?}");
         for (f, what) in &gate.seen {
             println!("SEEN {f}: {what}");
