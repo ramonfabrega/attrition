@@ -1593,7 +1593,7 @@ enum Lays {
 /// `docs/CLIENT_INPUT.md` §158.4): units, groups, Libraries, a Market and
 /// the bars under a pick, each selection run on run1164's packet from the
 /// other seat (`pass-1242/runner-6/r5720.py`, `r5720b.py`, `r5720c.py`,
-/// `r5720d.py`, `r5720l.py`), and its buttons pressed.
+/// `r5720d.py`, `r5720f.py`, `r5720l.py`), and its buttons pressed.
 #[test]
 fn another_s_selection_lays_its_bar_where_the_original_does() {
     use Lays::{Bare, Out, Picked, Whole};
@@ -1733,6 +1733,43 @@ fn another_s_selection_lays_its_bar_where_the_original_does() {
             wrong.push(format!("{row:?}: ours {ours:?}, theirs {expected:?}"));
         }
     }
+    // Another's transport, neither marked nor decided, with a Citizen of the
+    // seat's own aboard, by its type: the buttons of the run (`r5720f.py`).
+    let ferries: [(i32, &[i32]); 3] = [
+        (0x13e, &[9, 0, 1, 2, 3, 32, 25]),
+        (0x140, &[9, 0, 1, 2, 3, 32, 33, 14, 25]),
+        (CITIZEN, &[9, 10, 27, 0, 1, 2, 3, 33, 14, 25, 26]),
+    ];
+    s.d.app.input.selection = vec![ObjId {
+        who: 0,
+        o: units[0],
+    }];
+    s.d.app.input.building = false;
+    for (ty, theirs) in ferries {
+        for (aboard, allied) in [(false, false), (true, false), (true, true)] {
+            let sim = s.d.app.world.runner.sim_mut_for_a_test();
+            sim.leaders.victory_checked = false;
+            (sim.leaders.allied[1][0], sim.leaders.allied[0][1]) = (allied, allied);
+            let u = sim.unit_by_o(0, units[0]).expect("it");
+            (sim.units[u].ty, sim.units[u].infiltrated) = (Some((ty - UNIT0) as usize), 0);
+            sim.units[own[0]].inside_unit = aboard.then_some(u);
+            let mut ours = laid(&mut s, 1);
+            let dark = ours.iter().all(|c| c.disable & DARK != 0);
+            // A craft's cell is by the type and what it may cast.
+            ours.retain(|c| c.option != input::OPTION_SPELL);
+            let ours = Vec::from_iter(ours.iter().map(|c| c.option));
+            let mut theirs = if aboard { theirs.to_vec() } else { vec![] };
+            let (mut a, _) = (ours.clone(), theirs.sort_unstable());
+            a.sort_unstable();
+            if a != theirs || !dark {
+                wrong.push(format!(
+                    "{ty:#x}, {aboard}, {allied}: {ours:?}, dark {dark}"
+                ));
+            }
+        }
+    }
+    let sim = s.d.app.world.runner.sim_mut_for_a_test();
+    sim.units[own[0]].inside_unit = None;
     // A Library that shows nothing and holds the seat's own: its adds in the
     // ordinary window, eight ages, finished and not.
     let sim = s.d.app.world.runner.sim_mut_for_a_test();

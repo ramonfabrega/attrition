@@ -327,8 +327,8 @@ fn dark(mut laid: Vec<Slot>) -> Vec<Slot> {
 /// zeroes its flags (`+8`): `alive` here. A city at no hits waiting for a
 /// capture keeps its cells, a razed one loses them (item 5538).
 ///
-/// Another's selection (item 5720): one alone that [`shows`], or a building
-/// that holds one of `who`'s, lays its owner's bar whole and [`dark`]; more
+/// Another's selection (item 5720): one alone that [`shows`], or that holds
+/// one of `who`'s, a building inside and a unit aboard, lays its owner's bar whole and [`dark`]; more
 /// than one only once the game is decided. An ally's building lays
 /// [`another_s`] alone, live, its units and its Library as any other's.
 pub fn selected(
@@ -375,9 +375,13 @@ pub fn selected(
         return Vec::new();
     };
     let this = |u: &&sim::Unit| u.alive() && u.owner == owner && u.index == id.o;
-    if let Some(u) = sim.units.iter().find(this)
-        && shows(sim, who, owner, u.infiltrated)
-    {
+    if let Some(u) = sim.units.iter().position(|u| this(&u)) {
+        let mut aboard = sim.cargo_chain(u).into_iter();
+        if !shows(sim, who, owner, sim.units[u].infiltrated)
+            && !aboard.any(|c| sim.units[c].owner == who)
+        {
+            return Vec::new();
+        }
         return lit(place(&unit_arm(sim, art, owner, sel), art.cells));
     }
     let Some(gi) = standing(id) else {
