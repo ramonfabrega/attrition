@@ -78,6 +78,7 @@ mod expose;
 mod farms;
 mod fire;
 mod frame;
+mod gamemenu;
 mod goods;
 mod gpu;
 mod ground;
@@ -576,6 +577,12 @@ struct App {
     /// The windows that stood as ctrl Q's question was asked and stand yet,
     /// so are under it ([`Self::modal`]; item 5684).
     under_question: Vec<Modal>,
+    /// The question that stands ([`input::Input::quitting`]) is the
+    /// resignation's, `Popup::popup_id` 3, and not ctrl Q's, 4 (item 5697,
+    /// `docs/CLIENT_INPUT.md` §162).
+    resigning: bool,
+    /// The game menu's words and its focus (item 5697, §162).
+    game_menu: gamemenu::GameMenu,
     /// Whether the last present stepped under the clock: a resume rebases
     /// it, so a pause or the page is never caught up.
     running: bool,
@@ -647,7 +654,7 @@ struct App {
     double_click: playfeel::DoubleClick,
     /// Live window audio engine (`None` under `--no-audio` or headless/tests).
     audio: Option<audio::AudioEngine>,
-    /// The window is to close: Q, the menu's QUIT, Escape on the page.
+    /// The window is to close: Escape on the page.
     /// `window_event` hands it to the event loop (item 5292: the headless
     /// driver reads it where there is no loop).
     quit: bool,
@@ -672,6 +679,9 @@ struct App {
     /// headless driver reads to say a click minted it (item 5333).
     #[cfg(test)]
     issued: Vec<rondata::recgame::Order>,
+    /// The game menu's items pressed, in order (item 5697).
+    #[cfg(test)]
+    menu_pressed: Vec<gamemenu::Item>,
     /// Every event handed to the input layer, in order: what the headless
     /// driver reads to say a click reached the game (item 5292).
     #[cfg(test)]

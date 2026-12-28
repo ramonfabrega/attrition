@@ -33,6 +33,10 @@ impl App {
         let reveal = world.fog.is_none();
         let chat_words = input::Input::words_of(&args.install);
         let end_words = endwin::reason::words(&args.install);
+        let game_menu = gamemenu::GameMenu {
+            words: gamemenu::Words::read(&args.install),
+            focus: None,
+        };
         let builds = world.names.builds.clone();
         let feedback = frame::feedback::Feedback {
             words: frame::feedback::Words::read(&args.install, builds),
@@ -58,6 +62,8 @@ impl App {
             wheel_accum: (0.0, 0),
             forwarded: false,
             under_question: Vec::new(),
+            resigning: false,
+            game_menu,
             console_win: console::ConsoleWin::new(
                 console::Clipboard::for_app(),
                 console::words(&args.install),
@@ -111,6 +117,8 @@ impl App {
             end_words,
             #[cfg(test)]
             issued: Vec::new(),
+            #[cfg(test)]
+            menu_pressed: Vec::new(),
             #[cfg(test)]
             fed: Vec::new(),
             #[cfg(test)]
@@ -323,7 +331,7 @@ impl App {
 
     /// **The menu's LOAD GAME** (item 5318): the newest save replayed to
     /// its last frame and the window handed back on it. A `--record` game
-    /// it replaces is saved to its file first, as RETURN TO LOBBY does.
+    /// it replaces is saved to its file first, as the menu's Quit Game does.
     pub(crate) fn load_game(&mut self) -> Result<PathBuf, String> {
         let path = recording::newest_save(&self.args.saves)
             .ok_or_else(|| format!("no saved game in {}", self.args.saves.display()))?;
@@ -402,8 +410,8 @@ impl App {
         }
     }
 
-    /// The game ends and the page opens (`docs/PLAY.md` P3): the menu's
-    /// RETURN TO LOBBY, and ctrl Q answered. Its recording is saved now,
+    /// The game ends and the page opens (`docs/PLAY.md` P3): ctrl Q's
+    /// question answered yes, which the menu's Quit Game asks too. Its recording is saved now,
     /// never replaced by the next Start's, and that Start opens a new world
     /// even on the same choices.
     pub(crate) fn return_to_lobby(&mut self) {

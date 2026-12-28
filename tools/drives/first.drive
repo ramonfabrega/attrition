@@ -73,14 +73,14 @@ release left
 still 16-boxed
 
 # Escape drops the selection, Escape again opens the menu. A second of
-# the clock under it; a hover on SAVE GAME; the press.
+# the clock under it; a hover on Save Game; the press.
 key Escape
 key Escape
 still 17-menu
 tick 1000
-move 960 515
+move 960 516
 still 18-menu-hover
-click left 960 515
+click left 960 516
 still 19-saved
 
 # The diplomacy screen, opened and shut by its key.
@@ -106,9 +106,9 @@ tick 1000
 still 24-edge
 move 960 500
 
-# The menu's LOAD GAME: the save of a moment ago.
+# The menu's Load Game: the save of a moment ago.
 key Escape
-click left 960 565
+click left 960 556
 tick 100
 still 25-loaded
 
