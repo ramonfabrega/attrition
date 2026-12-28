@@ -248,18 +248,16 @@ impl Host for ScriptHost<'_> {
                 }
                 None => Value::Str(String::new()),
             },
-            "find_city_with_num" => match self.leader_any(a(0)) {
-                Some(w) => {
-                    let n = a(1);
-                    let name = (n >= 1)
-                        .then(|| self.cities_of(w).get((n - 1) as usize).copied())
-                        .flatten()
-                        .map(city_name)
-                        .unwrap_or_default();
-                    Value::Str(name)
-                }
-                None => Value::Str(String::new()),
-            },
+            // `009eff00`: the city in slot n - 1, and no city where that slot
+            // is dead (item 5658). Its bound, `city_mark`, hides dead slots alone.
+            "find_city_with_num" => Value::Str(
+                self.leader_any(a(0))
+                    .zip(usize::try_from(a(1).wrapping_sub(1)).ok())
+                    .and_then(|(w, slot)| self.sim.city_in_slot(w, slot))
+                    .filter(|&c| self.sim.cities.cities[c].alive)
+                    .map(city_name)
+                    .unwrap_or_default(),
+            ),
             "find_city_id" => {
                 let name = s(0);
                 let found = self

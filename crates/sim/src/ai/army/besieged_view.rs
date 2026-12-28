@@ -30,8 +30,8 @@ pub(crate) trait BesiegedView {
     fn leader_active(&mut self, j: i32) -> bool;
     /// `j` is the caller's own id or both diplomacy rows hold 2.
     fn friendly(&mut self, j: i32) -> bool;
-    /// The caller's leader's city count: the loop bound for **every**
-    /// ally's list (`docs/ARMY.md` §18).
+    /// The caller's leader's `city_mark` (`+0x408`): the loop bound for
+    /// **every** ally's list (`docs/ARMY.md` §10).
     fn city_bound(&self) -> i32;
     /// The city's flag word: bit 0 active, bit 1 attacked.
     fn city_flags(&mut self, j: i32, k: i32) -> i32;
@@ -192,14 +192,7 @@ impl BesiegedSim<'_> {
         &self.sim.ai.armies[self.who as usize].list[self.slot]
     }
     fn nth_city(&self, j: i32, k: i32) -> Option<usize> {
-        self.sim
-            .cities
-            .cities
-            .iter()
-            .enumerate()
-            .filter(|(_, c)| c.owner == j as Player)
-            .map(|(i, _)| i)
-            .nth(usize::try_from(k).ok()?)
+        self.sim.city_in_slot(j as Player, usize::try_from(k).ok()?)
     }
 }
 
@@ -230,12 +223,7 @@ impl BesiegedView for BesiegedSim<'_> {
         self.sim.is_ally(self.who, j as Player)
     }
     fn city_bound(&self) -> i32 {
-        self.sim
-            .cities
-            .cities
-            .iter()
-            .filter(|c| c.owner == self.who)
-            .count() as i32
+        self.sim.city_mark(self.who)
     }
     fn city_flags(&mut self, j: i32, k: i32) -> i32 {
         self.nth_city(j, k).map_or(0, |c| {

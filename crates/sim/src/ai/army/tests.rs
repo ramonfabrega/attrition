@@ -4198,3 +4198,146 @@ fn the_target_score_asks_the_army_s_owner_for_world_government() {
         assert_eq!(gate.has_preq(), want, "held by {holder}");
     }
 }
+
+/// `who`'s city list, each record after `like`: one a slot, live where
+/// `live` names it, each four cells east of the last.
+fn city_slots(
+    sim: &mut Sim,
+    like: &crate::cities::city::City,
+    who: Player,
+    slots: usize,
+    live: &[usize],
+) -> Vec<usize> {
+    (0..slots)
+        .map(|k| {
+            let mut city = like.clone();
+            city.alive = live.contains(&k);
+            (city.owner, city.founder, city.race) = (who, who, Some(who));
+            city.capital = k == 0;
+            city.pos = Pos::new(0x1800 + k as i32 * 0xc00, 0x3000 + i32::from(who) * 0x1800);
+            city.building = sim.add_building(who, city.pos, 1);
+            sim.cities.cities.push(city);
+            let c = sim.cities.cities.len() - 1;
+            sim.buildings[sim.cities.cities[c].building].city = Some(c);
+            c
+        })
+        .collect()
+}
+
+/// [`sim_with_city`] on one land region, its city's record taken out and
+/// handed back as [`city_slots`]'s pattern.
+fn sim_with_no_city() -> (Sim, crate::cities::city::City) {
+    let (mut sim, home) = sim_with_city();
+    let land = sim
+        .world
+        .fill_region(Terrain::Land, Cell::new(0, 0), Cell::new(59, 59));
+    let mut like = sim.cities.cities.remove(home);
+    like.reg = Some(land);
+    (sim, like)
+}
+
+/// **An army with nobody left walks its leader's slots up to the live
+/// count** (item 5658; `Army::process@006f93d0:64`-`:83`): from slot 0, dead
+/// ones counted, to `city_num`. A live city under that is where the group is
+/// sent before the army closes; one past it is never reached, and the army
+/// closes with no order. `close` halts the group either way, so what is left
+/// is its record: sent, `order_num` steps, `form_num` is the captains' and
+/// `ox`, `oy` the city's; not sent, the four stand. The rows are the
+/// original's cells on run1948 f 9357 (`pass-1239/runner-4/city_slots.py b5`).
+#[test]
+fn an_army_with_nobody_left_is_sent_to_a_slot_under_the_live_count() {
+    // (cell, live slots of 4, the slot sent to, the army's `city` after)
+    for (cell, live, sent, scan) in [
+        ("5.1", &[0, 1, 3][..], Some(0), 0),
+        ("5.2", &[3], None, 1),
+        ("5.3", &[0], Some(0), 0),
+        ("5.4", &[1, 3], Some(1), 1),
+        ("5.5", &[1], None, 1),
+        ("no city at all", &[], None, 0),
+    ] {
+        let (mut sim, like) = sim_with_no_city();
+        let list = city_slots(&mut sim, &like, 1, 4, live);
+        let ty = soldier_type(&mut sim);
+        let slot = sim.init_army(1, None);
+        for i in 0..3 {
+            let u = put(&mut sim, 1, ty, Pos::new(0x4800 + i * 0x300, 0x6000));
+            sim.units[u].decoy = true;
+            sim.army_add_unit(1, slot, u);
+        }
+        let a = &mut sim.ai.armies[1].list[slot];
+        a.status = 18;
+        a.group.order_num = 18;
+        a.group.form_num = 1;
+        let pool = a.group.pool.expect("the army's group is pushed");
+        sim.army_normalize(1, slot);
+        let a = &sim.ai.armies[1].list[slot];
+        assert_eq!((a.num_captains, a.num_standard), (3, 0), "run1948's army 2");
+
+        sim.army_process(1, slot, true);
+        let a = &sim.ai.armies[1].list[slot];
+        assert!(!a.valid, "{cell}: closed");
+        let line = sim.checksum_groups();
+        let rec = line
+            .ranges
+            .iter()
+            .find(|r| r.record == 64 + i16::from(pool) && r.field == "id..march")
+            .expect("the closed group's record");
+        let word = |f: usize| i32::from_le_bytes(rec.bytes[f - 4..f].try_into().unwrap());
+        let at = sent.map_or(Pos::new(0, 0), |k| sim.cities.cities[list[k]].pos);
+        assert_eq!(
+            [0x18, 0x1c, 0x2c, 0x44].map(word),
+            if sent.is_some() {
+                [at.x, at.y, 19, 3]
+            } else {
+                [0, 0, 18, 1]
+            },
+            "{cell}: `ox`, `oy`, `order_num`, `form_num`"
+        );
+        assert_eq!(word(0x10), -1, "{cell}: halted");
+        let a = &sim.ai.armies[1].list[slot];
+        assert_eq!(
+            a.city,
+            Some(list[scan]),
+            "{cell}: the walk's cursor, `+0x20`"
+        );
+    }
+}
+
+/// **A besieged city is looked for up to the army's own leader's
+/// `city_mark`** (item 5658; `Army::find_besieged_city@006f58b0:40`, `:106`),
+/// in every friendly leader's list, and `Cities::close_city@00733310` lowers
+/// the mark past each dead tail slot and leaves it for a dead slot below. The
+/// ally's slot 7 is run2266 f 8889's (`pass-1239/runner-4/city_slots.py b7`):
+/// never reached at the mark of 7, taken at 8.
+#[test]
+fn a_besieged_city_is_looked_for_up_to_the_army_s_own_mark() {
+    for (cell, slots, live, besieged, found) in [
+        (
+            "7.3, the tail lost",
+            8,
+            &[0, 1, 2, 3, 4, 5, 6][..],
+            7,
+            false,
+        ),
+        ("7.4, the mark 8", 8, &[0, 1, 2, 3, 4, 5, 6, 7], 7, true),
+        ("a dead slot below the tail", 8, &[0, 7], 7, true),
+        ("7.7, slot 6 lost too", 8, &[0, 1, 2, 3, 4, 5], 6, false),
+        ("7.1, past the dead 2 and 1", 4, &[0], 1, false),
+        ("7.1, under the mark", 4, &[0], 0, true),
+    ] {
+        let (mut sim, like) = sim_with_no_city();
+        city_slots(&mut sim, &like, 1, slots, live);
+        let ally = city_slots(&mut sim, &like, 0, 8, &[0, 1, 2, 3, 4, 5, 6, 7]);
+        sim.leaders.allied[0][1] = true;
+        sim.leaders.allied[1][0] = true;
+        sim.cities.cities[ally[besieged]].no_heal = true;
+        let own = sim.city_in_slot(1, 0);
+        let slot = sim.init_army(1, own);
+        assert_eq!(sim.find_besieged_city(1, slot), found, "{cell}");
+        let want = found.then(|| Obj::Building(sim.cities.cities[ally[besieged]].building));
+        assert_eq!(
+            sim.ai.armies[1].list[slot].target, want,
+            "{cell}: the target"
+        );
+    }
+}

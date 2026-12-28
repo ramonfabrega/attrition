@@ -3629,16 +3629,16 @@ impl crate::ai::army::army_process_view::ArmyProcessView for SimProcess<'_> {
         (c.x, c.y)
     }
     fn city_count(&self) -> i32 {
-        self.s.cities_of(self.who).len() as i32
+        self.s.city_num(self.who)
     }
-    fn set_scan(&mut self, _i: i32) {}
-    fn city_alive(&mut self, i: i32) -> bool {
-        let c = self.s.cities_of(self.who)[i as usize];
-        self.s.cities.cities[c].alive
+    fn set_scan(&mut self, i: i32) {
+        self.am().city = self.s.city_in_slot(self.who, i as usize);
     }
-    fn city_pos(&mut self, i: i32) -> Pos {
-        let c = self.s.cities_of(self.who)[i as usize];
-        self.s.cities.cities[c].pos
+    fn city_alive(&mut self, _i: i32) -> bool {
+        self.s.cities.cities[self.a().city.expect("under the live count")].alive
+    }
+    fn city_pos(&mut self, _i: i32) -> Pos {
+        self.s.cities.cities[self.a().city.expect("a live slot")].pos
     }
     fn peer(&mut self, k: usize) -> crate::ai::army::army_process_view::Peer {
         let b = &self.s.ai.armies[self.who as usize].list[k];
