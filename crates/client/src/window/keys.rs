@@ -25,14 +25,17 @@ impl App {
             self.end.captured_key();
         }
         if console {
-            // The game menu's focus too (item 5697, §162.2).
+            // The game menu's focus too (item 5697, §162.2), and ctrl Q's
+            // question's (item 5700, §156.6).
             self.game_menu.focus = None;
+            self.question_focus = None;
         }
-        // Ctrl Q's question, while up, is asked first: it is `BasePop::
-        // current_popup`, the key window ahead of the modal one
-        // (`get_key_window` :13 to :26, a reading; item 5552, §122.4). Under
-        // the console a key is the console's, and the game's if forwarded.
-        if self.input.quitting && !console {
+        // Ctrl Q's question has the keys while it is the modal window: one
+        // opened over it from the console has them ahead of it (run, item
+        // 5700, §156.7). Under the console a key is the console's, and the
+        // game's if forwarded.
+        let modal = self.modal().filter(|_| !console);
+        if modal == Some(Modal::Quit) {
             return self.question_key(key);
         }
         // A declaration's question is that popup too, ahead of a line open
@@ -40,7 +43,7 @@ impl App {
         if self.diplomacy.confirm.is_some() && !console {
             return self.declaration_key(key);
         }
-        if self.end.open && !console {
+        if modal == Some(Modal::End) {
             // Space and Tab reach the focused button (item 5475, §108),
             // each key compared whole (item 5492, §111).
             let vk = wholekey::virtual_key(key, self.bare_key).unwrap_or(0);
@@ -52,7 +55,10 @@ impl App {
         }
         // The chat entry line (item 4250, `docs/CLIENT_INPUT.md` §12): open,
         // it takes every typed key, Return sends it and Escape closes it.
-        if self.input.line.is_some() {
+        // One under ctrl Q's question has none while the menu or a screen is
+        // over it.
+        let covered = self.input.quitting && !matches!(modal, None | Some(Modal::Chat));
+        if self.input.line.is_some() && !covered {
             if console {
                 return self.console_key(key);
             }
@@ -109,7 +115,16 @@ impl App {
                 self.input.line = Some(String::new());
                 self.input.console = true;
             }
-            console::Outcome::Hide => self.input.hide_console(),
+            console::Outcome::Hide => {
+                self.input.hide_console();
+                // `~` hides it at the key, and its `WM_CHAR` comes after, to
+                // the chat box under it (run, item 5700, §156.7). A screen
+                // has no focus then and takes none.
+                let shut = self.input.chat_screen == input::ChatScreen::Shut;
+                if vk & 0xffff == 0xc0 && shut && self.input.renaming.is_none() {
+                    self.input.edit(ch, vk, &mut self.console_win.clipboard);
+                }
+            }
             console::Outcome::Forward => {
                 // `MiscAccess::console->on_key_down`: ours' game keys, as
                 // with no line open. The console is a key capture, so its

@@ -19632,7 +19632,7 @@ no unique unit**; it never follows `FROM`. For a building it is the type alone.
 | `Build::process`, `Wall::process` | `61feb6`, `640802` | 1, `0x32` | `find_idle_citizen` | strict |
 | `Object::do_launch` | `64f975`, `64faf1`, `64fc75` | 1, `0x20b` | `enemy_air_defense_near` | the type alone |
 | `Leader::produce_building` | `6e226e` | 1, `0x1b7` | `tower_near` | the type alone |
-| `Army::find_target` | `6f8436` | 1, `0x1a1` | `find_probe_farm` | the type alone |
+| `Army::find_target` | `6f8436` | 1, `0x1a1` | `find_probe_farm` | the type alone; that it is finished is the search's own test (§275) |
 | `FarmsData::get_nearest_farm_type` | `8d73f1` | 1, `0x1a1` | `nearest_farm_type` | the type alone |
 | `Leader::create_units` | `6c56f5` | 2, `0x1b0` | `find_dock_near` | the line |
 | `Leader::compute_sites` | `6ccc35`, `6ccda3` | 2, `0x32` | `site_reference` | the line |
@@ -21547,12 +21547,37 @@ the mixed pair, the soldiers at home, an ally's cell, one of a leader at peace a
 - The game semaphore's `[2] & 0x10`, a scenario's, which waives the ground; and Paradrop's own arm. Ours asks neither.
 - **Ours' button sends the order the original's does not** (parked 5687a): `docs/CLIENT_INPUT.md` §18.3.
 
-## 275. Reserved for the next item on the parity track
+## 275. A nomad's Citizen is on the map, and the probe's farm is finished (item 5616)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+Two of the computer's searches put a test of their own ahead of the filter, and ours asked the filter alone.
+
+| the caller | the search | its own test | ours, as found |
+|---|---|---|---|
+| `Leader::compute_site_stats@006cd040`, `6cd822`, a leader with no city | `ObjectsData::find_unit@0065ca80`, flags 0 | `UnitData::is_on_map@0046ce30`: `inside_up` (`+0x82`) negative | a Citizen in a building or a boat was a candidate |
+| `Army::find_target@006f69b0`, `6f8436`, the easiest computer's probe | `ObjectsData::find_building@0065d260`, flags `0x200` | `WallData::is_active@00472350`: `flags & 4` | a farm still building was a candidate |
+
+**Ours' `Unit::on_map` is `inside_up`'s sign and nothing else** (`sweep/unit_is_on_map.rs`), and `Building::active` is the one
+bit; neither asks hits or orders.
+
+**The value diff**, `*param_6` on run2822's packet (frame 50, leader 0, Citizens 0, 1 and 2 on the map; 2 is the nearest):
+
+| cell | none inside | the nearest inside | the farthest inside | all inside |
+|---|---|---|---|---|
+| (87,11) | 12,480 | **7,128** | 12,480 | 49,920 |
+| (87,12) | 10,974 | **6,270** | 10,974 | 43,902 |
+| (87,13) | 7,488 | **4,278** | 7,488 | 29,952 |
+| ours as found, (87,11) | 12,480 | 12,480 | 12,480 | 12,480 |
+
+With the Citizen as `param_4`, which is how a nomad's `compute_sites` asks, each is a third and `*param_7` is 2 in place of 9.
+`param_8` 1 gives the same as 0 on these cells. The farm: run2906's leader 7 asked at its unfinished farm 2050 answers 2042,
+finished, 4 tiles off; 2050 once it is finished; 2023, 5 tiles off, with 2042 unfinished.
+
+- **How established**: run in the original under the emulator, 60 of 60 Citizens and 8 of 8 farms on three packets, with the bit
+  poked both ways, and `compute_site_stats` whole on the table's cells. No captured game is known to part on either.
+- Tests: `a_nomad_s_site_is_weighed_by_its_citizen_and_not_by_the_line` holds the table's 24 figures, the host a building and a boat;
+  `the_probe_s_farm_tie_goes_to_the_later_number` holds the three farms.
+- **Not established**: `Army::find_target` whole, of which only the search was run, with its call's arguments; and `param_8` 1 where
+  the site slides, for none of these cells does.
 
 ## 276. Leaving an alliance empties the hosts, and the two inside `who` bytes are stored (item 5688)
 

@@ -720,8 +720,10 @@ impl Sim {
             let mut best: Option<i32> = None;
             for u in 0..self.units.len() {
                 let x = &self.units[u];
-                // `6cd822`: `FILTER_TYPE 0x32`, strict (item 5593).
-                if x.owner != who || !x.alive() || !self.unit_is_the_citizen(u, true) {
+                // `6cd822`: `FILTER_TYPE 0x32`, strict (item 5593), and on
+                // the map: `find_unit@0065ca80` asks `is_on_map@0046ce30`
+                // of each candidate its flag word 0 leaves (item 5616).
+                if x.owner != who || !x.alive() || !x.on_map || !self.unit_is_the_citizen(u, true) {
                     continue;
                 }
                 let d = vector_dist(x.pos.x - centre.x, x.pos.y - centre.y);
