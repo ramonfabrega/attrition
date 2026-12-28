@@ -8875,7 +8875,7 @@ a second client. Both mint one `build` on the same frame, and the two recordings
   is the bar's, moved (−1, −1); **ours**: where that move leaves the page (a picture in its page's first row or
   column, six of the first page's fourteen) a build page's cell is drawn unmoved on that axis, where the bar
   elsewhere draws nothing. What the original samples at −1 is not read.
-- **Not established**: `options_disabled`, which `place` does not build; a page with more buildings than
+- **Not established**: ~~`options_disabled`, which `place` does not build~~ (built ahead of it, item 5710, §145.6); a page with more buildings than
   cells (none on disk); whether a nation's page differs (the 36 packets are the lobbies on disk).
 - **Ours**: the page stays open after a placement, as it did; what the original shows then is not read.
 
@@ -15807,7 +15807,7 @@ four: `drawn`; `**not drawn**`; `**not drawn**, takes the mouse`; `**not drawn**
 | 8 | the mini library's toggle, shut | drawn | 5686, §118.5; its act, `toggle@00813860`, is not built |
 | 9 | the score list, page 0 | drawn |  |
 | 10 | the score list, pages 5 to 7 | drawn | 5601, 5604 |
-| 11 | the options' cells | **not drawn**, takes the mouse | left, three things: another slot's building, no ally's, that holds the console's own or is infiltrated (5696a): 4 to 13 options in the original, of which ours lays 30 and 31 or none; **a city not yet assimilated, a building in it, or one in no city** (E1, §145.6); **any player's bar once the game is decided** (E2, §145.6). Drawn: every other building's and a group's (item 5696, §158.5), a unit's, and the bar under a pick (item 5698, §163) |
+| 11 | the options' cells | **not drawn**, takes the mouse | left, two things, item 5710's second act: another slot's building, no ally's, that holds the console's own or is infiltrated (5696a): 4 to 13 options in the original, of which ours lays 30 and 31 or none; **any player's bar once the game is decided** (E2, §145.6). Drawn: a captured city's and what stands in it (item 5710, §145.6), every other building's and a group's (item 5696, §158.5), a unit's, and the bar under a pick (item 5698, §163) |
 | 12 | cells 30 and 31 of any building that holds somebody (§131.1) | drawn | 5650; ~~an ally's building lays 31 in the original and nothing in ours (the ledger's A-23)~~ an ally's, 5655 |
 | 13 | the pause button | drawn |  |
 | 14 | the map | drawn |  |
@@ -15837,7 +15837,7 @@ four: `drawn`; `**not drawn**`; `**not drawn**, takes the mouse`; `**not drawn**
   Fortress 6, Redoubt 5, and the rally point of the Terra Cotta Army and the Kremlin. The buttons' presses from `OnLButtonDown`, in the
   ordinary window: runner 12's L2 (`pass-1241/runner-12/`). ~~Ours lays the way out alone there (`frame/slots.rs:332`), the empty options'
   window takes the press where a cell stands, and the trains and technologies are §32's rows of text (5676a, 5676b).~~ Ours lays them all since item 5696 (§158.5): ~~**what is left of the area is
-  the bar under a pick**, item 5698's.~~ The bar under a pick stands since item 5698 (§163); ~~**what is left is another slot's building**, 5696a.~~ **What is left is three things** (the pass of 2026-12-28, DECISIONS 218): 5696a's, and §145.6's two.
+  the bar under a pick**, item 5698's.~~ The bar under a pick stands since item 5698 (§163); ~~**what is left is another slot's building**, 5696a.~~ ~~**What is left is three things** (the pass of 2026-12-28, DECISIONS 218): 5696a's, and §145.6's two.~~ **Two**: the captured city's is built (§145.6).
 - **Area 32** (the pass of 2026-12-25; the reader's D5): `IFaceMain::update_visibility@00809980` :180 to :190 hides `iface_options`
   and shows this second window in its place, with the garrison's, for one selected building of the types `0x1ab` to `0x1b2`:
   Barracks, Stable, Auto Plant, Siege Factory, Factory, Dock, Anchorage, Shipyard; :222 to :227 shows it for an Airbase
@@ -15862,7 +15862,7 @@ four: `drawn`; `**not drawn**`; `**not drawn**, takes the mouse`; `**not drawn**
 
 *The pass of 2026-12-28, reader E's E1 and E2 (`pass-1242/reader-e/capt.py`): run on run1164's packet, slot 1's own buildings,
 `IFaceMain::update_visibility@00809980` then `IFaceOptions::update_visibility@00816df0` whole. Poked: the city's race byte, a building's `city`,
-the decided bit; the whole bar is the control of the same run. The simulation is not in it. **Neither is built** (the ledger's A-26).*
+the decided bit; the whole bar is the control of the same run. The simulation is not in it. ~~**Neither is built**~~ **The first is built (item 5710), the second is not** (the ledger's A-26).*
 
 **A city not yet assimilated.** `IFaceOptions::options_disabled@00817990` asks one selected captain and a building, and
 `setup_selected@008165b0` then lays seven options alone, each on row 3: the rally point and the ways out among them.
@@ -15875,9 +15875,31 @@ the decided bit; the whole bar is the control of the same run. The simulation is
 | a Barracks or an Airbase in it (`BUILD_FLAGS` `0x10`) | its own | the same: exempt |
 | a Senate; a University, somebody inside; in no city | its own | the rally point; `EJECT_ALL` |
 
-Two such cities selected together pass the filter and lay `OPTION_ASSIMILATE` (193) at the first free cell, the Citizen greyed, the upgrade and
-the rally point. Under the rally pick an unassimilated city's bar is empty and a whole one's is `CLEAR_GATHER` and `CANCEL`. The filter's
-answers 2 to 4 are read, not run: a building of another class, the console's or an ally's 3 and another's 4.
+**What item 5710 ran beside it** (`gates/item-5710/race5710.py`, `lib5710.py`, `mar5710.py`; seat 1, the same packet):
+
+| selected | the city's race not its owner's, or the building in no city |
+|---|---|
+| a site, of the city or the Senate; of the University or the Temple | the rally point; nothing |
+| **a Market** | **its sales, all eight live, and nothing else**: `IFaceMarket::setup_selected@008134d0` calls the options' own, filter and all, then lays rows 2 and 3 over it. The rally point and the way out go to (4, 3) and (3, 3), under them |
+| a Market's site, the ordinary window | the rally point at **(4, 3)**: its own column, the filter's row |
+| a Library | its window, with no button of the 32 (`IFaceLibrary::options_disabled@00806b50`) |
+| any of these but the exempt, with a pick armed | nothing: `CANCEL` and `CLEAR_GATHER` are not of the seven |
+
+The Market's was run with the nuclear embargo answered 0, the whole Market's sales the control: this packet is under one, and the sales' loop then
+**hides the cells it would have used**, the rally point's with them. Ours has no embargo (§6.28 of `docs/RENDERER.md`).
+
+**Two such cities selected together pass the filter**: `OPTION_ASSIMILATE` (193) at the first free cell, clear, and its press nothing; the train greyed,
+`disable` 2 (`BuildData::can_make` is 0 there, by the building; ours asked the leader's `type_avail`); the rally point. With one of the two captured the
+bar is the whole ones'. Under the rally pick the two lay `CLEAR_GATHER`, 193 and `CANCEL`, under another 193 and `CANCEL`. The filter's answers 2 to 4 are
+a neutralized building's, which none is.
+
+**Ours** (`frame::slots`): `ways_out_alone`, the filter's question; `filtered`, its seven options on row 3, ahead of `place` and of the Market's sales, and
+behind `under_a_pick`. For a type that needs a city it is the simulation's `Sim::building_unassimilated`, which reads as `BuildData::is_unassimilated@0062d470`;
+the filter asks a city's by its type (`is(VILLAGE)`) and not by its bit, and adds the building of no city. Held by `a_captured_city_s_bar_is_the_ways_out`,
+37 bars: ours' adds against the buttons the original laid, typed from the runs. **Red as found, 24 of the 37**; the 13 alike were an exempt type's and bars already empty.
+
+*Not established*: a Market with a good not on offer, whose cell the sales do not take (by the loop, what the filter left there stands); the Library's window in
+no city, which the run shows and `IFaceMain::update_visibility@00809980` :205 asks a city for: ours lays no button either way.
 
 **A decided game.** `SelectGroup::make_options@00716320` :29 refuses another leader's selection only while `semaphore[0] & 0x40` is clear. With the
 bit, slot 0's Village from slot 1's seat lays five buttons and its Citizen twelve; without it none. The presses are dead there on both sides
@@ -16658,15 +16680,16 @@ a Helicopter: `~/ron-data/right-press/run1164-seat1-plane-press{,-full}.tsv`; th
 Behind ctrl, alt's siege arm and a Citizen's two arms (§6, §155), ahead of a spy's and of the attack's, in this order:
 
 1. **The Airbase** (`execute_at_cursor@007c6630` :1412 to :1476), for a selection with **any member of the air**, a Helicopter too, but **no
-   Fighter-Bomber** (the line of `0x134`, which `COUNT_CAN_AIR_GARRISON` leaves out: run, the type posed, the pass of 2026-12-28, reader D's D9; ours counts it and sends it
-   to land, the ledger's A-26). It looks
+   Fighter-Bomber** (the line of `0x134`, a carrier's plane, which `COUNT_CAN_AIR_GARRISON` leaves out: run, the type posed, the pass of
+   2026-12-28; ours since item 5711): alone, its pointer over one's own Airbase is `0x1e` and its press `flight(.., 0xa)`, the next arm's.
+   Beside a Bomber the arm is entered: the Bomber first, both land; the Fighter-Bomber first, refused. It looks
    for a finished Airbase or Missile Silo, one's own or an ally's, and **passes over whatever else stands nearer**, a unit of anyone's or an
    enemy's city. One's own Airbase with room (`num_aircraft_here` under 10), or that is the **first member's** home, full or not: `flight(o,
-   who, 0, 0, 0, 1)` and `0xb`. Refused (full, an ally's, a Silo, or a first member that does not fly): the pointer is `0x2b`, and the
+   who, 0, 0, 0, 1)` and `0xb`. Refused (full, an ally's, a Silo, or a first member that does not fly or is a Fighter-Bomber): the pointer is `0x2b`, and the
    press goes on to the next arm, whose own search takes the nearest object, that Airbase or not.
 2. **The plane's** (:1511 to :1617), for **any** member that `is_plane`, aboard or flying, in either order, or ~~a captain inside whose type
    flies like a helicopter~~ **the group's leader** (`GroupData::find_leader`, captains on the map first) where it is inside and flies like a helicopter: with one figure on the map
-   beside it the arm is not entered (run, both orders, reader D's D10; ours lets any member bring it, the ledger's A-26). One search over every slot, the nearest object, seen or not:
+   beside it the arm is not entered (run, both orders, and beside a second Helicopter in the air; ours since item 5711). One search over every slot, the nearest object, seen or not:
 
 | over | the pointer | the press |
 |---|---|---|
@@ -16685,9 +16708,16 @@ Citizen's; ours gave these selections nothing, and `swarm_around` on an unfinish
 one function for both), and `cursor::air`. **The count**: `PLANE_PRESSED`, `a_plane_s_right_press_flies_it`, every row the run wrote but the poked
 missiles', **(94, 128) → (280, 280) of 280**, presses and pointers, and 13 of this item's rows beside them, 293 in all; of the two Bombers' 108 cells the item counts, 80 parted and none does.
 
+**The leader's rows** (item 5711; `~/ron-data/right-press/run1164-seat1-plane-leader.{tsv,py}`, the pass's reader D; the type and the off-map word
+posed): nine selections over nine targets, 75 rows, held whole by `a_carrier_s_plane_does_not_land_at_an_airbase` (36) and
+`a_helicopter_aboard_flies_only_where_it_leads` (39). **26 of 75 parted as found, 6 and 20, and none does.** `Sim::lands_at` is
+`Sim::base_can_carry` of a finished hangar of the seat's own, where a second copy of it stood; `View::leader` is `find_leader` for the three
+places that ask it.
+
 **Not established**:
 
-- A Helicopter inside a building, over one's own Airbase: the rig faulted. Ours lands it.
+- A Helicopter inside a building, over one's own Airbase, leading or alone: the rig faulted, six rows more. Ours lands it.
+- A Fighter-Bomber off a Carrier of its own: the rows are Bombers given its type, and their home an Airbase.
 - A Carrier selected is an arm of its own (run, not built); a Carrier **under** a plane shows `0x2b` or `0x1e` by the plane's type, and ours `0x1e`.
 - A refused Airbase with another's unit nearer: the original's `flight` goes to the unit, and ours' by the same search; no row holds it.
 - A missile selected shows its own numbers (`0x3d`, `0x3e`, `0x2a`, `0x3f`); no person selects one.
@@ -16757,7 +16787,7 @@ button in either. Ours: `slots::selected`, the columns off the rules' `GRID_X` a
 
 ### 158.5 Every other type's options, and a group's (item 5696)
 
-*Not here: a building in a city not yet assimilated, or in none, and any player's once the game is decided, which are §145.6's and not built.*
+*Not here: a building in a city not yet assimilated, or in none (built, item 5710), and any player's once the game is decided (not built), which are §145.6's.*
 
 **One building**, in the ordinary window: `slots::adds_of`, for every type, in `make_options`' order. Past what §158.2 and §131.1 say:
 
@@ -17111,9 +17141,9 @@ Ours: `frame::laid_slots` and `slots::under_a_pick`; `Input::cancel`, which Esca
 
 ### 163.5 What is not established
 
-- **`IFaceOptions::options_disabled`'s filter** is not built (§6.28 of `docs/RENDERER.md`): for a building it names (an unassimilated
+- ~~**`IFaceOptions::options_disabled`'s filter** is not built (§6.28 of `docs/RENDERER.md`)~~ Built, item 5710: for a building it names (an unassimilated
   city), `setup_selected@008165b0` shows seven options, the rally point among them and neither `CANCEL` nor the clear, so there the bar
-  under the rally pick ~~would be empty (read)~~ is empty (run, §145.6). Ours shows both.
+  under the rally pick ~~would be empty (read)~~ is empty (run, §145.6), in ours too.
 - The original's options list is `CANCEL` alone under a pick for the keys that look in it too (5698a).
 - `SelectGroup::flash` on the clear is not drawn; no picture of either cell was compared.
 

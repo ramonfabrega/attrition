@@ -129,7 +129,7 @@ pub const OPTION_DISBAND: i32 = 0xf;
 ///    top-down and x within each.
 ///
 /// An add at its own taken cell (x ≥ 0) reaches neither later loop.
-/// `options_disabled`'s row 3 and its option filter are not built.
+/// `options_disabled`'s row 3 and its option filter are [`filtered`]'s.
 pub fn place(adds: &[Slot], (cols, rows): (i32, i32)) -> Vec<Slot> {
     let skipped = |s: &Slot| s.option == OPTION_SELL || s.option == OPTION_BUY;
     let mut out: Vec<Slot> = Vec::new();
@@ -165,6 +165,60 @@ pub fn place(adds: &[Slot], (cols, rows): (i32, i32)) -> Vec<Slot> {
         }
     }
     out
+}
+
+/// `OPTION_ASSIMILATE`, at no cell of its own: a captured city's first add,
+/// which one alone never shows ([`filtered`]) and two together do.
+pub const OPTION_ASSIMILATE: i32 = 0xc1;
+
+/// **Whether building `gi`, selected alone, lays its ways out and nothing
+/// else** (item 5710, `docs/CLIENT_INPUT.md` §145.6),
+/// `IFaceOptions::options_disabled@00817990`: a city (`is(VILLAGE)`) whose
+/// race is not its owner's; else, for a type that needs a city, one in such
+/// a city or in none. A Barracks and an Airbase need none and are exempt.
+/// Its answers 2 to 4 are for a neutralized building, which none is.
+fn ways_out_alone(sim: &sim::Sim, gi: usize) -> bool {
+    let b = &sim.buildings[gi];
+    let types = &sim.tables.build_types;
+    let Some(t) = b.ty.and_then(|t| types.get(t)) else {
+        return false;
+    };
+    let village = types[(VILLAGE - BASE_BUILDTYPES) as usize].tree;
+    let is_city = t
+        .tree
+        .zip(village)
+        .is_some_and(|(t, v)| sim.tables.tech_tree.is(t, v, false));
+    match b.city {
+        Some(c) if is_city => sim.city_unassimilated(c),
+        Some(_) => sim.building_unassimilated(gi),
+        None => !is_city && !t.has(sim::cities::build::flags::NO_CITY),
+    }
+}
+
+/// **`setup_selected`'s option filter** (item 5710): of the adds of one
+/// building that [`ways_out_alone`] answers for, the seven it lays, each on
+/// row 3 whatever its own (a Market's site has its rally point at (4, 3));
+/// any other's as they are.
+fn filtered(sim: &sim::Sim, gi: usize, mut adds: Vec<Slot>) -> Vec<Slot> {
+    use crate::input::{OPTION_BACK_TO_WORK, OPTION_EJECT_ALL};
+    /// `OPTION_DISBAND`'s neighbour, which no building adds.
+    const NEXT_TO_DISBAND: i32 = OPTION_DISBAND + 1;
+    if ways_out_alone(sim, gi) {
+        adds.retain(|s| {
+            matches!(
+                s.option,
+                OPTION_EJECT_ALL
+                    | OPTION_ALARM
+                    | OPTION_ALL_CLEAR
+                    | OPTION_BACK_TO_WORK
+                    | OPTION_GATHER
+                    | OPTION_DISBAND
+                    | NEXT_TO_DISBAND
+            )
+        });
+        adds.iter_mut().for_each(|s| s.grid.1 = 3);
+    }
+    adds
 }
 
 /// **A Market's window lays its sales** (item 4960, `docs/RENDERER.md`
@@ -291,16 +345,22 @@ pub fn selected(
     };
     // Item 5655: another slot's lays the way out of the console's own.
     if id.who != who {
-        return place(&another_s(sim, gi, who), art.cells);
+        return place(&filtered(sim, gi, another_s(sim, gi, who)), art.cells);
     }
-    // Item 4934: a Library alone draws `IFACELIBRARY`, not the grid.
+    // Item 4934: a Library alone draws `IFACELIBRARY`, not the grid. Item
+    // 5710: with no button in a captured city or in none
+    // (`IFaceLibrary::options_disabled@00806b50`).
     if library(gi) {
+        if ways_out_alone(sim, gi) {
+            return Vec::new();
+        }
         return super::library::window(sim, roster, who);
     }
     let mut adds = Adds::default();
     adds_of(sim, roster, art, gi, None, &mut adds);
     let adds = adds.slots();
-    let placed = place(&adds, art.cells);
+    // The Market's sales go over what the filter left, live (item 5710).
+    let placed = place(&filtered(sim, gi, adds.clone()), art.cells);
     if sim.buildings[gi].ty == Some((MARKET - BASE_BUILDTYPES) as usize) {
         return market_lay(placed, &adds);
     }
@@ -322,8 +382,11 @@ pub fn selected(
 /// - the next of a trained unit's line ([`next_in_line`], :453 to :720);
 /// - the garrison's way out ([`garrison`]) and the rally point ([`rally`],
 ///   item 4928), which stands outside the `is_active` block (139 to 792);
-/// - the alarm: the building is its city's centre and the selection under
+/// - the alarm: the building is its city's centre, the city's race its
+///   owner's (item 5710) and the selection under
 ///   two; `OPTION_ALL_CLEAR` when the city's alarm is up;
+/// - ahead of them all, [`OPTION_ASSIMILATE`] of a city whose race is not
+///   (item 5710), whose trains are greyed: `BuildData::can_make` is 0 there;
 /// - a Missile Silo's `OPTION_ATTACK_GROUND` at (2, 0) with somebody
 ///   inside, a site's too;
 /// - a Market's sales and the technologies ([`research`]);
@@ -359,6 +422,10 @@ fn adds_of(
     let is = |x: i32| tree_of(x).is_some_and(|x| tree.is(bt, x, false));
     let (village, market, silo) = (is(VILLAGE), is(MARKET), is(MISSILESILO));
     let inside = held || sim.squads_inside(gi) != 0;
+    let captured = sim.building_unassimilated(gi);
+    if captured && sim.building_is_city(gi) {
+        adds.add(Slot::typeless(OPTION_ASSIMILATE, (-1, -1)));
+    }
     if b.active {
         if village && alone && !is(FORBIDDENCITY) {
             adds.add(Slot::typeless(OPTION_RENAME_CITY, (3, 0)));
@@ -376,11 +443,13 @@ fn adds_of(
             Some(Slot {
                 option: u.option,
                 ty: u.ty,
-                disable: u.disable,
+                disable: if captured { 2 } else { u.disable },
                 grid: (x, y + below(u.ty, u.option)),
             })
         }));
-        next_in_line(sim, roster, art, who, ti, adds);
+        if !captured {
+            next_in_line(sim, roster, art, who, ti, adds);
+        }
     }
     // Items 5564 and 5577: the garrison's way out, and Back to Work.
     adds.extend(garrison(sim, gi, held));
@@ -412,7 +481,7 @@ fn adds_of(
     let centre = b
         .city
         .and_then(|c| sim.cities.cities.get(c))
-        .filter(|c| c.building == gi && village && alone);
+        .filter(|c| c.building == gi && village && alone && !captured);
     if let Some(c) = centre {
         let option = if c.alarm {
             OPTION_ALL_CLEAR
@@ -695,6 +764,9 @@ fn rally(sim: &sim::Sim, ti: i32, market: bool, silo: bool, holds: bool) -> Opti
 /// not, a unit or a group. An ally's building returns ahead of the question
 /// and keeps `laid`; another's is asked where it holds one of `who`'s. A
 /// unit whose type has `0x8000000` of `obj_masks` adds nothing.
+///
+/// Item 5710: a building [`ways_out_alone`] answers for lays neither, and two
+/// captured cities their [`OPTION_ASSIMILATE`] too, at the first free cell.
 pub fn under_a_pick(
     sim: &sim::Sim,
     who: sim::Player,
@@ -721,7 +793,22 @@ pub fn under_a_pick(
     }
     let clear = rally.then(|| Slot::typeless(OPTION_CLEAR_GATHER, (0, 0)));
     let cancel = Slot::typeless(crate::input::OPTION_CANCEL, (4, 3));
-    clear.into_iter().chain([cancel]).collect()
+    let assimilate = laid.iter().any(|s| s.option == OPTION_ASSIMILATE);
+    let assimilate = assimilate.then(|| Slot::typeless(OPTION_ASSIMILATE, (-1, -1)));
+    let adds = clear
+        .into_iter()
+        .chain([cancel])
+        .chain(assimilate)
+        .collect();
+    let alone = match sel {
+        [id] => sim.building_by_o(id.who, id.o),
+        _ => None,
+    };
+    let adds = match alone {
+        Some(gi) => filtered(sim, gi, adds),
+        None => adds,
+    };
+    place(&adds, (5, 4))
 }
 
 /// **The technologies' research** (item 4926): `make_options`' research
