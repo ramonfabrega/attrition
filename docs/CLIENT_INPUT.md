@@ -6858,7 +6858,7 @@ left `Input::building` set on an empty group; it is cleared now.
   2026-12-27, evening, nothing posed: `pass-1241/reader-c/squad.tsv`). The original selects the squad and **sends its captain alone**:
   `CommandPackage::add_group@0094bb60` passes over a unit that is no captain, so [19, 20, 21] selected sends [19], byte for byte the
   captain's press, and two squads send [19, 22]. Slinger `0/7` is the captain, and [7] is what the click sends. `Input::group` lacks that
-  filter (§80.7 has the rule, and two arms alone keep it); the four counts and `squad_sent` hold the fault until it is built.
+  filter (§80.7 has the rule, and two arms alone keep it); the four counts and `squad_sent` hold the fault until item 5694 builds it.
 
 **Not established**: a double click (`param_1` 1, `on_left_double_click@007cd1d0`) and `prefs & 0x400`'s arm (a left press that orders), not
 run ~~of the double click~~ (the double click is run, §66.4); `SelectGroup::add@00716c10`'s refusal of a unit entering or leaving a building, read and not built; a held enemy's group under ctrl,
@@ -9053,7 +9053,11 @@ three, 4 of 7 red in the order as found. The pairs without the question are not 
 
 - **Who has the keys under the question over the end window.** The run's popup has no children, so its opening finds no
   focus to set and leaves the end window's button focused; the original's has its own buttons. Ours is as §122.4 left it.
-  A window opened over the question has the mouse in ours, and the question the keys, once the console hides.
+  A window opened over the question has the mouse in ours, and the question the keys, once the console hides. **Run since** (the pass of
+  2026-12-27, evening, `pass-1241/runner-11`): raised here the question has no focus, Enter and shift Enter are its yes and Space and Tab do
+  nothing; and a window opened over it has the keys. Ours is not that.
+- **The question's own Yes and No take a click** in the original, two buttons `BasePop::exec` lays (read); ours' question is a notice with
+  nothing to press.
 - The popup is poked: its rectangle, no parent, and `on_modal_begin` and `on_modal_end` answered.
 - A chat box or a diplomacy screen over the end window with no question: ours still names the end window (parked 5552b).
 
@@ -13618,8 +13622,8 @@ present's count of modal windows, and `App::anchor_key` were left alone.
 
 **Half a run, half a reading.** Run (`pass-1233/c/ctrlq_end.py`, run2821's packet): ctrl Q under the console reaches
 `Options::exec@007188c0`, live and decided alike, where the run stops. Read: `OPTION_QUIT` does not test the decided bit
-and opens `Popup` 4 (:210 to :262), and `get_key_window` :13 to :26 gives the keys to `BasePop::current_popup` ahead of
-the modal window. **No instrument has pressed a key on that popup over the end window**, so these chains are ours held
+and opens `Popup` 4 (:210 to :262), and `get_key_window` :13 to :26 gives the keys to ~~`BasePop::current_popup`~~ `Window::focus` ahead of
+the modal window (the right answer off the wrong field: `current_popup` is 0 with the question open, run, the pass of 2026-12-27, evening). **No instrument has pressed a key on that popup over the end window**, so these chains are ours held
 to a reading:
 
 | the chain | what stands after |
@@ -16259,6 +16263,10 @@ a right click that empties nothing.
   1024 screen is 14 by `fonts.xml` (read); ours writes 16 at every width.
 - **The silo's arm of the ground pick** plays the invalid sound a second time and pings (`picked_spot@00721c40`, read); ours plays one.
 - Ours names the diplomacy key F9, which it does not let the person rebind; the original writes 688, with no key, where none is bound.
+- **`tell_no_war` has eight call sites, and two are unbuilt** (read, the pass of 2026-12-27, evening): a craft refused on a target at peace
+  (`GroupOut::validate_spell@007095e0` :580) and the console's own missile on the turn it is handled (`Group::action_air_attack_ground@00703d80` :336).
+- **The order's own voice follows a refused ground attack** by other than silos: `picked_spot` does not read the refusal, so the green ping and
+  the attack's two sounds come behind the line (read, the same pass); ours plays the one sound.
 - The rest of `add_feedback`'s 128 calls, in 53 functions.
 
 ## 156. The keys under a diplomacy screen, the game menu and a declaration's question (item 5669)
@@ -16379,9 +16387,11 @@ weapon's range; the twenty that part are the plane's aboard and are named there.
 
 ### 157.3 What is not established
 
-- **A plane aboard shows −1 here** where the original shows `0xa`, `0x1b` and `0x1e` (parked 5675a). ~~A plane in the air was not run.~~
+- **A plane aboard shows −1 here** where the original shows `0xa`, `0x1b` and `0x1e` (parked 5675a; item 5695). ~~A plane in the air was not run.~~
   Run on run1164's own Bombers, nothing posed: one in the air shows the same three, and ours infantry's (`0xe` at war, −1 on an ally's).
 - **A Commando alone** shows `0xc` or `0x1b` at war and **a Spy alone** `0x3b` (run with the type poked, reader D's F22 table); ours −1.
+- **A trader's cursor is open** (run, the same pass; `pass-1241/reader-c/lone.tsv`): a Caravan over a City shows `0x35`, at war, at peace and
+  allied, and beside infantry at peace; ours −1, and `0x1b` beside infantry.
 - A melee captain's refusal of a target on a forest is `valid_target_const`'s own, held by its sweep; no cursor row was run on one.
 - A one-way alliance was not run of units. ~~The keys.~~ Run, §159.1.
 
@@ -16437,6 +16447,9 @@ button in either. Ours: `slots::selected`, the columns off the rules' `GRID_X` a
   `ON_THE_MINIMAP`; and a group of buildings' rows (5676b). Theirs are the ordinary window's cells, which ours does not lay.
 - `make_options`' second loop over the units (:453 to :720) offers an upgrade on a cell of row 1 the first left empty. It added nothing
   in the 144 runs, and ours does not have it. Its case, a line whose next type fails `check_predecessor`, was not met.
+- **With a pick armed the bar is `CANCEL` alone**, at (4, 3), and `CLEAR_GATHER` at (0, 0) beside it under the rally pick (run, the pass of
+  2026-12-27, evening, `pass-1241/reader-d/pick_grid.py`; the 144 bars pose no pick). Ours keeps the whole window and its cells act: item 5698.
+- An infiltrated enemy's trainer shows its trains, disabled, each with its owner's count, in the original (read); ours lays the headings alone.
 - No picture was compared with the original's: no photograph of this window was looked for in the captures. The headings' face and ink
   are one reading.
 - One nation was run (4, `LeaderData::tribe`), and no building with a research under way or neutralized.
@@ -16610,6 +16623,34 @@ own words and edits nothing here; the item's worker renames the heading
 and writes the section in the stub's place.
 
 ## 164. Reserved for the next item on the client track
+
+A stub the pass lands so two client items' sections never touch adjacent
+lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
+own words and edits nothing here; the item's worker renames the heading
+and writes the section in the stub's place.
+
+## 165. Reserved for the next item on the client track
+
+A stub the pass lands so two client items' sections never touch adjacent
+lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
+own words and edits nothing here; the item's worker renames the heading
+and writes the section in the stub's place.
+
+## 166. Reserved for the next item on the client track
+
+A stub the pass lands so two client items' sections never touch adjacent
+lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
+own words and edits nothing here; the item's worker renames the heading
+and writes the section in the stub's place.
+
+## 167. Reserved for the next item on the client track
+
+A stub the pass lands so two client items' sections never touch adjacent
+lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
+own words and edits nothing here; the item's worker renames the heading
+and writes the section in the stub's place.
+
+## 168. Reserved for the next item on the client track
 
 A stub the pass lands so two client items' sections never touch adjacent
 lines (DECISIONS 192 §3): the booking assigns it by number in the queue's

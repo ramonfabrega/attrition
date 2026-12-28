@@ -56117,7 +56117,7 @@ The window of row 2056's parting (`docs/RECGAME.md` §269.6), four states before
 - **Against its file's other takes** (`takes_agree.py --of`): against run2995, 23292 frames shared, to 23290: agree on every one.
 - In place, `~/ron-golden/run3006/map-10/`: `gamelog_p.txt`, 5,071 bytes, SHA-256 `a7598a1e4a7f805947ef3be27e2156ebc0e07be97d974aee6cb27f68d822d884`; `rontrace.ranges`, 728,937,704 bytes in 1 piece(s); `rontrace.log`, 106,414,400 bytes.
 
-**What it holds**: the leaf of `units`, `guys` and `leaders` on 23,041. **Printed** (`print_ranges`, the driver's print): the states before agree; on 23,041 leader 6's `agendas[0]` reads 0x8 in ours and 0x28 in the original, and ours alone writes a treaty with a gift of 100 and 200 between 6 and 0 (`dip`, `tributes`, `escrow`, `encrypt`); `who` 0's planes of records 192 and 200, type 287, part on `cruising_alt`. `diplos` is 0 on both sides: the two were at war already.
+**What it holds**: the leaf of `units`, `guys` and `leaders` on 23,041. **Printed** (`print_ranges`, the driver's print): the states before agree; on 23,041 leader 6's `agendas[0]` reads 0x8 in ours and 0x28 in the original, and ours alone writes a treaty with a gift of 100 and 200 between 6 and 0 (`dip`, `tributes`, `escrow`, `encrypt`); `who` 0's planes of records 192 and 200, type 287, part on `cruising_alt`. `diplos` is 0 on both sides: the two were at war already. It backs item 5690.
 
 ## run3007 — row 2062 of the forty-third, every line's ranges round the first parting, 10,987, after a Disband's press (2026-12-27, the driver, commander 4d1da70d)
 
@@ -56126,4 +56126,4 @@ The window of row 2062's parting (`docs/RECGAME.md` §269.6), four states before
 - **Against its file's other takes** (`takes_agree.py --of`): against run3001, 11238 frames shared, to 11236: agree on every one.
 - In place, `~/ron-golden/run3007/map-15/`: `gamelog_p.txt`, 5,074 bytes, SHA-256 `53f4a4e2bd6502a6e4fcb834478fa2d3b12524c7f111d6b75aea6b48050658ca`; `rontrace.ranges`, 719,036,576 bytes in 1 piece(s); `rontrace.log`, 138,707,776 bytes.
 
-**What it holds**: the leaf of `leaders` on 10,987. **Printed** (`print_ranges`): 10,985 and 10,986 agree; on 10,987 record 0 alone parts, on one byte, 24,398 of `who..ally_mask`, ours 0, the original 1: `num_queued` of the Disband (0x29a).
+**What it holds**: the leaf of `leaders` on 10,987. **Printed** (`print_ranges`): 10,985 and 10,986 agree; on 10,987 record 0 alone parts, on one byte, 24,398 of `who..ally_mask`, ours 0, the original 1: `num_queued` of the Disband (0x29a). It backs item 5689.

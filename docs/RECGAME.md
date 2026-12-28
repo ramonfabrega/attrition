@@ -21277,7 +21277,7 @@ rules built.*
   `build` of a Farm for the term stands 40 frames behind the `queue_up` of a Disband still queued: row 2062 on 11,026 and 13,314, row 2063 on 11,039,
   13,134 and 19,519. The original refuses a site at a city that is razing (`blocked_location@006375b0` answers 0x21; run on row 2062's state 11,026,
   `pass-1241/runner-6/cells2.py`), so no city closes over a site. The gates of §269.3 opened on a Farm ours lays and the original does not. Both rows are of the
-  Disband's rule (item 5689); a whole row there says nothing of the closing city's, the ledger's A-20 row, which no scored game enters.
+  Disband's rule (item 5689); a whole row there says nothing of the closing city's, the ledger's A-20 row, which no scored game enters; the forty-fourth takes that term.
 - **Rows 2056 and 2057 enter their term by half**: the computer was at war with slot 0 already (run, row 2056's state 23,040, `pass-1241/runner-5`), so the pass
   sets `agendas[0]` and declares nothing. Neither row enters a declaration, and neither will say anything of its draws.
 - **Both games the original closes are off its tick in ours**, 2059 and 2061 (`GAME_END` 177 of 179).
