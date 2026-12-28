@@ -3563,10 +3563,6 @@ impl SimProcess<'_> {
     fn am(&mut self) -> &mut Army {
         &mut self.s.ai.armies[self.who as usize].list[self.slot]
     }
-    /// The leader's city record in slot `i`, dead or alive.
-    fn city(&self, i: i32) -> Option<usize> {
-        self.s.city_in_slot(self.who, i as usize)
-    }
 }
 
 impl crate::ai::army::army_process_view::ArmyProcessView for SimProcess<'_> {
@@ -3632,19 +3628,17 @@ impl crate::ai::army::army_process_view::ArmyProcessView for SimProcess<'_> {
         let c = self.s.pos_of(t).cell();
         (c.x, c.y)
     }
-    /// `city_num` (`+0x3f8`), the live count, over an index that is a slot:
-    /// a live city past it is never reached (item 5658).
     fn city_count(&self) -> i32 {
         self.s.city_num(self.who)
     }
     fn set_scan(&mut self, i: i32) {
-        self.am().city = self.city(i);
+        self.am().city = self.s.city_in_slot(self.who, i as usize);
     }
-    fn city_alive(&mut self, i: i32) -> bool {
-        self.city(i).is_some_and(|c| self.s.cities.cities[c].alive)
+    fn city_alive(&mut self, _i: i32) -> bool {
+        self.s.cities.cities[self.a().city.expect("under the live count")].alive
     }
-    fn city_pos(&mut self, i: i32) -> Pos {
-        self.s.cities.cities[self.city(i).expect("a live slot")].pos
+    fn city_pos(&mut self, _i: i32) -> Pos {
+        self.s.cities.cities[self.a().city.expect("a live slot")].pos
     }
     fn peer(&mut self, k: usize) -> crate::ai::army::army_process_view::Peer {
         let b = &self.s.ai.armies[self.who as usize].list[k];
