@@ -252,6 +252,18 @@ impl Sim {
         t / 2
     }
 
+    /// The calls of `Build::do_queue` left to building `at`'s `DISBAND`, the
+    /// one that finishes it counted ([`crate::cities::production::advance`]'s
+    /// test: the target met by the counter the call finds). `None` where it
+    /// holds none, or none whose clock runs.
+    pub fn disband_calls_left(&self, at: usize) -> Option<i32> {
+        let items = &self.buildings[at].queue.items;
+        let slot = items.iter().position(|i| i.disband)?;
+        let (target, accel) = self.slot_plan(at, slot)?;
+        let left = (target - items[slot].job_counter).max(0);
+        (accel > 0).then(|| (left + accel - 1) / accel + 1)
+    }
+
     /// **`Build::finished@00628490`'s spell arm** for a `DISBAND` entry:
     /// `has_spell(0x29a)` (yes, [`Sim::queue_disband`]'s SEAM), then
     /// `SpellType::cast(o, who, 0, 0)` — [`Sim::disband_castable`] at the

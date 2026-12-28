@@ -1520,7 +1520,7 @@ fn siege(s: &sim::Sim) -> Vec<i16> {
 }
 
 /// The enemy buildings nearest `from`, the nearest first.
-fn targets(s: &sim::Sim, from: sim::Pos) -> Vec<(i32, i32)> {
+pub(super) fn targets(s: &sim::Sim, from: sim::Pos) -> Vec<(i32, i32)> {
     let mut v: Vec<_> = s
         .buildings
         .iter()
@@ -1940,10 +1940,11 @@ pub(super) fn orders_walk(
     breaks: Option<i32>,
     beside: Option<Beside>,
 ) -> super::held_fought::Fought {
-    orders_walk_seen(loaded, rec, human, last, breaks, beside, |_, _| ())
+    orders_walk_seen(loaded, rec, human, last, breaks, beside, |_, _, _| ())
 }
 
-/// [`orders_walk`], showing `each` every frame's state ahead of its packages.
+/// [`orders_walk`], showing `each` every frame's state ahead of its packages, and
+/// this rule's own packages of the frame.
 pub(super) fn orders_walk_seen(
     loaded: &crate::load::Loaded,
     rec: &crate::recgame::RecGame,
@@ -1951,7 +1952,7 @@ pub(super) fn orders_walk_seen(
     last: i32,
     breaks: Option<i32>,
     beside: Option<Beside>,
-    mut each: impl FnMut(i32, &sim::Sim),
+    mut each: impl FnMut(i32, &sim::Sim, &[Order]),
 ) -> super::held_fought::Fought {
     let type_index = crate::checksum::playback::recording_start(loaded, rec)
         .type_index
@@ -1966,15 +1967,15 @@ pub(super) fn orders_walk_seen(
         last,
         super::held_fought::WAR_FROM_START,
         super::held_out::Toggle::Pair,
-        |f, s| {
-            each(f, s);
-            true
-        },
+        |_, _| true,
         |f, s| {
             let home = s.building_by_o(0, capital).map(|b| s.buildings[b].pos);
             let more = beside_orders(s, f, home, capital, beside, &mut kept);
             let before = traded;
             let mut o = every_order(s, f, capital, &type_index, &mut asked, &mut traded, breaks);
+            if let Some(Beside::Opens(term)) = beside {
+                o.retain(|o| !super::held_gates::left_out(term, f, &o.2));
+            }
             let six = six_orders(s, f, capital);
             let taken = !(more.is_empty() && six.is_empty());
             if beside.is_some() && traded != before && taken {
@@ -2004,6 +2005,7 @@ pub(super) fn orders_walk_seen(
                     &mut kept.held,
                 ));
             }
+            each(f, s, &o);
             o
         },
     )
@@ -2617,7 +2619,9 @@ mod tests {
     const SIX_FRAMES: i32 = FRAMES;
 
     /// **A draft walked to a term's gate** (item 5671): opt-in by
-    /// `RON_GATE_DRAFT=<file>` and `RON_GATE_TERM`, printed.
+    /// `RON_GATE_DRAFT=<file>` and `RON_GATE_TERM`, printed. `RON_GATE_DEAL`,
+    /// `<seed> <teams> NAME=VALUE...`, moves the file's lobby first, and
+    /// `RON_GATE_OUT` names the file the draft so moved is written to.
     #[test]
     fn a_draft_opens_its_gate() {
         use crate::diff::held_gates::{Gate, Term};
@@ -2643,11 +2647,41 @@ mod tests {
                 None,
             ),
             "ahead" => (Term::Ahead { off, on }, None),
+            "foot" => (Term::Patrolled { air: false }, None),
+            "air" => (Term::Patrolled { air: true }, None),
+            "spared" => (Term::Spared, None),
+            "military" | "science" => {
+                let at = int("RON_GATE_AT", 12_202);
+                let line = match term.as_str() {
+                    "military" => "CHEAT military 0 0",
+                    _ => "CHEAT science 0 0",
+                };
+                (Term::Floored { at, line }, None)
+            }
+            "shelved" => (Term::Shelved, None),
+            "taken" => (Term::Taken { off, on }, None),
             other => panic!("no term {other}"),
         };
         let inst = crate::testenv::install().expect("an install");
         let loaded = crate::load::load(&inst).unwrap();
-        let rec = crate::recgame::read(&draft).expect("the draft");
+        let mut rec = crate::recgame::read(&draft).expect("the draft");
+        if let Some(deal) = var("RON_GATE_DEAL") {
+            let mut words = deal.split_whitespace();
+            rec.seed = words.next().expect("a seed").parse().expect("a seed");
+            let mut team = || words.next().expect("a team").parse().expect("a team");
+            for slot in rec.slots.iter_mut().filter(|s| s.active()) {
+                slot.team = team();
+            }
+            for set in words {
+                let (key, v) = set.split_once('=').expect("NAME=VALUE");
+                let at = crate::diff::held_thirty_sixth::tests::setting(key);
+                rec.options[at] = v.parse().expect("a value");
+            }
+        }
+        if let Some(out) = var("RON_GATE_OUT") {
+            let mut f = std::fs::File::create_new(&out).expect("an unused path");
+            std::io::Write::write_all(&mut f, &crate::recgame::write_gz(&rec)).unwrap();
+        }
         let start = crate::checksum::playback::recording_start(&loaded, &rec);
         let last = int(
             "RON_GATE_LAST",
@@ -2666,10 +2700,10 @@ mod tests {
         let beside = Some(Beside::Opens(term));
         #[cfg(feature = "seam-count")]
         sim::core::seam::start();
-        let walked = orders_walk_seen(&loaded, &rec, &human, last, breaks, beside, |f, s| {
+        let walked = orders_walk_seen(&loaded, &rec, &human, last, breaks, beside, |f, s, sent| {
             #[cfg(feature = "seam-count")]
             sim::core::seam::at(f + 1);
-            gate.see(f, s);
+            gate.see(f, s, sent);
         });
         // The gaps ours enters, each by its first state: a row whose gate
         // stands behind one is not declared on it.
@@ -2685,12 +2719,19 @@ mod tests {
                 .or_insert(0) += 1;
         }
         by.retain(|_, n| *n > 12);
+        // A file holds one package a frame, and the mint refuses a second.
+        for w in walked.orders.windows(2).filter(|w| w[0].0 == w[1].0) {
+            println!("DOUBLED {}: {:?}, {:?}", w[0].0, w[0].2, w[1].2);
+        }
         println!("CROWDED {by:?}");
         for (f, what) in &gate.seen {
             println!("SEEN {f}: {what}");
         }
         for (f, what) in &gate.open {
             println!("OPEN {f}: {what}");
+        }
+        for (f, whose, what) in &gate.beside {
+            println!("BESIDE {f} {whose:?}: {what}");
         }
         println!("END over {:?}, {} openings", walked.over, gate.open.len());
     }

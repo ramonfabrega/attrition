@@ -2393,7 +2393,7 @@ pub(crate) mod tests {
     use super::*;
     use crate::commands::Command;
     use crate::diff::held_fought::war_digest;
-    use crate::diff::held_gates::{Gate, refuses_entrench, refuses_razed_farm};
+    use crate::diff::held_gates::{Gate, refuses_entrench, refuses_razed_farm, sent_on};
     use crate::diff::held_orders::{KINDS, SIX, effects, orders_walk};
     use crate::diff::held_out::{Toggle, building_orders_with, building_rule};
     use crate::diff::held_sixteenth::tests::{Desk, built, desk};
@@ -2945,7 +2945,8 @@ pub(crate) mod tests {
             let last = Some(FORTY_THIRD_PREDICTED[k].0).filter(|&e| e >= 0);
             let mut gate = Gate::of(FORTY_THIRD_BESIDE[k]);
             let last = last.unwrap_or(FORTY_THIRD_FRAMES);
-            let mut presses = orders_in(&rec);
+            let sent = orders_in(&rec);
+            let mut presses = sent.clone();
             presses.retain(|o| matches!(o.2[..], [_, Command::Spell { spell, .. }] if spell == sim::orders::spell::ENTRENCH)
                 || matches!(o.2[..], [_, Command::Build { .. }]));
             let refuses =
@@ -2953,7 +2954,7 @@ pub(crate) mod tests {
             let mut refused = Vec::new();
             let (mut turns, mut was) = (Vec::new(), [(false, false); 8]);
             play(&loaded, &rec, last, |f, s| {
-                gate.see(f, s);
+                gate.see(f, s, sent_on(&sent, f));
                 for (me, was) in was.iter_mut().enumerate().skip(1) {
                     let now = s.leaders.agendas[me][0] & 0x20 != 0;
                     if now && !was.0 {

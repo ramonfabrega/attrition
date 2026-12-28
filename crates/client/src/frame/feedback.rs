@@ -35,9 +35,9 @@ pub const OUT: (i32, i32) = (8, 4);
 
 /// **`translated_strings.xml`'s slots** of the lines (`loc_str_array`, 20
 /// bytes an entry), in [`Words`]' order: no war's four, the full camp's, the
-/// camps' five, and the repair's two.
-pub const SLOTS: [usize; 12] = [
-    687, 1218, 1217, 1216, 692, 695, 696, 697, 699, 698, 2954, 694,
+/// camps' five, the repair's two, and the garrison pick's three.
+pub const SLOTS: [usize; 15] = [
+    687, 1218, 1217, 1216, 692, 695, 696, 697, 699, 698, 2954, 694, 1645, 1644, 1643,
 ];
 
 /// The key that opens the diplomacy screen, which the first line names.
@@ -70,6 +70,24 @@ pub enum Said {
     /// The right press there (`Console::execute_at_cursor@007c6630` :1206):
     /// the same words with no full stop.
     RepairPressed,
+    /// The garrison pick refused (item 5703, §23.6).
+    Garrison(NoRoom),
+}
+
+/// **Why a garrison pick orders nothing**: `Options::picked_spot@00721c40`'s
+/// garrison limit of 0, then `GroupData::test_garrison@0070b320`'s three
+/// lines.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum NoRoom {
+    /// The building holds nobody: the sound, and no line.
+    HoldsNone,
+    /// The first member admitted does not fit.
+    Full,
+    /// None is admitted, and one could enter a city, a Tower or a Fort
+    /// (`unit_flags & 0x1800`): a site has this too.
+    NotHere,
+    /// None is admitted, and none could.
+    Never,
 }
 
 /// `tell_no_war`'s four texts.
@@ -132,6 +150,10 @@ impl Words {
             Said::Build(Underfoot::Oil) => line(9),
             Said::RepairPicked => line(10),
             Said::RepairPressed => line(11),
+            Said::Garrison(NoRoom::HoldsNone) => None,
+            Said::Garrison(NoRoom::Full) => line(12),
+            Said::Garrison(NoRoom::NotHere) => line(13),
+            Said::Garrison(NoRoom::Never) => line(14),
         }
     }
 }

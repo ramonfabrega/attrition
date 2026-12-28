@@ -170,6 +170,8 @@ mod held_eighteenth;
 #[cfg(test)]
 mod held_fortieth;
 #[cfg(test)]
+mod held_forty_fifth;
+#[cfg(test)]
 mod held_forty_first;
 #[cfg(test)]
 mod held_forty_fourth;
@@ -179,8 +181,8 @@ mod held_forty_second;
 mod held_forty_third;
 #[cfg(test)]
 mod held_fought;
-/// The forty-third's four terms and the forty-fourth's, with their gates (items
-/// 5671 and 5691).
+/// The terms of the forty-third, the forty-fourth and the forty-fifth, with their
+/// gates (items 5671, 5691 and 5709).
 #[cfg(test)]
 mod held_gates;
 #[cfg(test)]

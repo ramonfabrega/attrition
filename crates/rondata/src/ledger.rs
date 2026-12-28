@@ -247,8 +247,12 @@ const NOT_A_DIFFER: &[(&str, &str)] = &[
         "parity held out's forty-fourth (item 5691): the fortieth's human (`diff::held_orders`) with one of four terms beside it (`diff::held_gates`), on eight lobbies of the Huge map: two where a city closes over a Barracks' site, two where the person leads the score at peace with a computer, two with Science typed down and two where a leader falls to a captor an age ahead, each declared as a sweep page with only the named settings, the seed and the teams moved, minted, and scored by `held_out`'s pinned test",
     ),
     (
+        "diff/held_forty_fifth.rs",
+        "parity held out's forty-fifth (item 5709): the fortieth's human (`diff::held_orders`) with one of five terms beside it (`diff::held_gates`), on eight lobbies of the Huge map: one where a soldiers' patrol is given a ninth point and one where a plane's is, two where an `attack` spares a Spy, one with Military and one with Science typed to its floor, one where a Library ends its own Disband and one where a Farm of a city just taken is pressed, each declared as a sweep page with only the named settings and the teams moved, minted, and scored by `held_out`'s pinned test",
+    ),
+    (
         "diff/held_gates.rs",
-        "the forty-third's four terms and the forty-fourth's (items 5671 and 5691): the orders each adds to `diff::held_orders`' rule and the state each asks of our walk; its files are scored by `held_forty_third`'s pins and `held_forty_fourth`'s",
+        "the terms of the forty-third, the forty-fourth and the forty-fifth (items 5671, 5691 and 5709): the orders each adds to `diff::held_orders`' rule and the state each asks of our walk, every term's watched on every file; its files are scored by the three batteries' pins",
     ),
     (
         "diff/held_forty_first.rs",
