@@ -435,8 +435,9 @@ fn a_site_and_a_decoy_lay_the_original_s_garrison_cells() {
 /// **Another slot's building holding the console's own units** (item 5655,
 /// §131.1): the 85 rows of `eject_cells.py --arms` on slot 1's. An ally's
 /// lays Eject All alone at (2, 3) whatever its type, a site's too; one no
-/// ally both ways lays what the slot's own would; two selected and one
-/// with none of the console's inside lay nothing.
+/// ally both ways lays what the slot's own would, dark (item 5720:
+/// `window5696a.txt`, a press on either sends nothing at war or at peace);
+/// two selected and one with none of the console's inside lay nothing.
 #[test]
 fn another_slot_s_building_lays_the_way_out_of_the_console_s_own() {
     const TOWER: i32 = 0x1b7;
@@ -474,8 +475,12 @@ fn another_slot_s_building_lays_the_way_out_of_the_console_s_own() {
     let mut told = |d: &Driver, row: String, want: Vec<_>| {
         rows += 1;
         let got = garrison_cells(d);
-        if got != want {
-            wrong.push(format!("{row}: {got:?}, not {want:?}"));
+        let allied = &d.app.world.runner.sim().leaders.allied;
+        let live = allied[0][1] && allied[1][0];
+        let laid = frame::laid_slots(&d.app.world, &d.app.input);
+        let mut ours = laid.iter().filter(|s| [30, 31].contains(&s.option));
+        if got != want || ours.any(|s| (s.disable == 0) != live) {
+            wrong.push(format!("{row}: {got:?}, not {want:?}, live {live}"));
         }
     };
     let ally = |d: &mut Driver, a: bool, b: bool| {

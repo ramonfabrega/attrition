@@ -59,6 +59,8 @@ SUITES = (
     'test_driver_watch',  # the same pass, DECISIONS 178 §9: a driver row stopped on an API error is spawned fresh
     'test_hang_report',  # the pass of 2026-12-25, evening: a step's timeout names what was running
     'test_wait_on',  # the same pass, DECISIONS 216 §12: a wait on a pid or a line, under a ceiling
+    'test_table_doors',  # item 5597: the tests that read a kept table past the fixture door
+
     'test_book',  # the pass of 2026-11-26, DECISIONS 159: a booking touches one item
     'test_isolated_tests',
     'test_runtime_policy',
@@ -165,6 +167,8 @@ HEAVY_SUITES = PROCESS_SUITES | {
     'test_lane_lock', 'test_sweep_gen', 'test_driver_watch',
     'test_hang_report',  # three fakes stopped at a two-second timeout, and a sample
     'test_wait_on',  # real sleeps waited out, sixteen seconds
+    'test_table_doors',  # item 5597: the tests that read a kept table past the fixture door
+
     'test_book',  # 21 s alone (2026-12-21); no other light suite is over 5
 }
 
