@@ -547,6 +547,91 @@ pub fn lent(rec: &crate::recgame::RecGame, class: &str) -> Vec<u8> {
     }
 }
 
+/// **What a recording carries that its own lobby's install build does not**
+/// (item 5722, `docs/RECGAME.md` §285): each class of `lobby`, [`classes`] in
+/// [`setup_of`]'s lobby, that parts from `rec`'s, a line each. The units'
+/// line counts their `military_level` words apart from their other bytes. A
+/// playback takes the recording's rules over the lobby's
+/// (`RecordGame::read_rules@00953610`), so a file that parts here is played
+/// by the original on another lobby's rules.
+///
+/// Ahead of them the header's random-game blob, which a playback reads and
+/// frees unused (§4.1): each active seat's team and nation, and the map
+/// style, the lobby's own in every file a lobby wrote.
+#[cfg(test)]
+pub(crate) fn parted(rec: &crate::recgame::RecGame, lobby: &[Class]) -> Vec<String> {
+    /// The unit's last stretch, `research_premium_cost` through
+    /// `relative_value`; `military_level` is the word ahead of it.
+    const BEHIND_LEVEL: usize = 0x2f4;
+    let mut out = Vec::new();
+    let seats: Vec<(i8, u32)> = rec
+        .active()
+        .filter(|s| s.who < 8)
+        .map(|s| (s.team, u32::from(s.tribe)))
+        .collect();
+    if rec.random_info != seats {
+        out.push("random_info: another lobby's seats".to_string());
+    }
+    let style = u32::from(rec.options[1]);
+    if rec.world_style != style {
+        out.push(format!("world_style: {} for {style}", rec.world_style));
+    }
+    for class in lobby {
+        let ours = class.built.as_ref().expect("the install builds it");
+        let theirs = lent(rec, class.name);
+        if theirs.len() != ours.len() {
+            out.push(format!(
+                "{}: {} bytes for {}",
+                class.name,
+                theirs.len(),
+                ours.len()
+            ));
+            continue;
+        }
+        let off = |r: std::ops::Range<usize>| r.filter(|&i| ours[i] != theirs[i]).count();
+        let bytes = off(0..ours.len());
+        if bytes == 0 {
+            continue;
+        }
+        if class.name != "rules.types.units" {
+            out.push(format!("{}: {bytes} bytes", class.name));
+            continue;
+        }
+        let spans = type_spans(&rec.rules.as_ref().expect("a units class").types).unwrap();
+        let units = spans.iter().filter(|s| s.class == TypeClass::Unit);
+        let ends: Vec<usize> = units.map(|s| s.bytes.end).collect();
+        let base = ends[ends.len() - 1] - ours.len();
+        let levels: Vec<usize> = ends
+            .iter()
+            .map(|end| end - base - BEHIND_LEVEL)
+            .map(|end| off(end - 4..end))
+            .filter(|&n| n > 0)
+            .collect();
+        out.push(format!(
+            "{}: {} military_level words, {} other bytes",
+            class.name,
+            levels.len(),
+            bytes - levels.iter().sum::<usize>()
+        ));
+    }
+    out
+}
+
+/// **A mint's draft carries its own lobby's rules, or is refused** (item
+/// 5722): [`parted`] against the install's build of `rec`'s lobby, empty.
+#[cfg(test)]
+pub(crate) fn of_its_lobby(
+    inst: &crate::Install,
+    loaded: &Loaded,
+    rec: &crate::recgame::RecGame,
+) -> Result<(), String> {
+    let off = parted(rec, &classes(inst, loaded, &setup_of(rec)));
+    if off.is_empty() {
+        return Ok(());
+    }
+    Err(format!("another lobby's rules: {}", off.join("; ")))
+}
+
 /// **What a donor lends, built from the install** (item 4834,
 /// `docs/RECGAME.md` §16.8): the three section markers, `Game`'s run-state
 /// stretch, the semaphore and the whole rules section, assembled from
