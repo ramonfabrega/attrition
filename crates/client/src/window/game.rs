@@ -61,7 +61,7 @@ impl App {
             middle_held: false,
             wheel_accum: (0.0, 0),
             forwarded: false,
-            under_question: Vec::new(),
+            windows: Vec::new(),
             resigning: false,
             question_focus: None,
             game_menu,
