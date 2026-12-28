@@ -119,8 +119,12 @@ booking and `--rev` print the command alone.
 The thirty-ninth closed at item 5603 and stood on `release_gate.py`'s kept
 list to item 5629's booking, its eight games in every tier-1 gate between.
 A battery whose rows all read whole is on the closed list and off the kept
-one, or `--check` refuses; as with a fold's list, a booking and `--rev`
-print the write alone. `TIER1_KEPT_CLOSED` names those kept by decision.
+one, or `--check` refuses, **and so does the booking** (the pass of
+2026-12-28: at the forty-fourth's close no lane held the move, the last two
+leaves being two lanes', and the booking only printed it): the refusal names
+both lines of `release_gate.py`, and a move made in the tree is refused too
+until `--also tools/release_gate.py` puts it in the commit. `--rev` prints
+the write alone. `TIER1_KEPT_CLOSED` names those kept by decision.
 
 **And the battery's two guards** (the pass of 2026-12-23, second). The
 drain's gate went red in three minutes on a queue `--check` had passed: the
@@ -1974,6 +1978,31 @@ def battery_rows(tree):
     return out
 
 
+def tuple_lines(text, name, entry):
+    """`(the line `entry` stands on, the last line of the entries closed at
+    an item)` in the tuple `name` of `release_gate.py`'s text, from 1; None
+    for one it does not hold."""
+    lines = text.split('\n')
+    top = next((i for i, line in enumerate(lines) if line.startswith(f'{name} = (')), None)
+    if top is None:
+        return None, None
+    end = next((i for i in range(top, len(lines)) if lines[i].startswith(')')), len(lines))
+    at = next((i + 1 for i in range(top, end) if lines[i].strip().startswith(f"'{entry}'")), None)
+    closed = max((i + 1 for i in range(top, end) if '# closed at item' in lines[i]), default=None)
+    return at, closed
+
+
+def left_behind(tree, also):
+    """What a booking's commit would still owe the lists where the move
+    stands in the tree alone: `kept_closed` of the last commit, while
+    `release_gate.py` is changed since it and not among `also`."""
+    if any(p.resolve() == (tree.root / GATE_PY).resolve() for p in also):
+        return []
+    if git(tree.root, 'diff', '--quiet', 'HEAD', '--', GATE_PY).returncode != 1:
+        return []
+    return [f'{line}. The tree has the move and this commit would not' for line in kept_closed(Tree(tree.root, 'HEAD'))]
+
+
 def kept_closed(tree, whole=()):
     """What a closed battery still owes the gate's lists: a module whose
     batteries read every row whole leaves `TIER1_KEPT_HELD_OUT_MODULES` for
@@ -2000,10 +2029,14 @@ def kept_closed(tree, whole=()):
         if (all(p is not None and row_whole(p) for _, rows in held for p in rows)
                 or (numbered and all(w or n in whole for n, w in numbered.items()))):
             n = sum(len(rows) for _, rows in held)
+            src = tree.read(GATE_PY)
+            off = tuple_lines(src, 'TIER1_KEPT_HELD_OUT_MODULES', module)[0]
+            after = tuple_lines(src, 'TIER1_CLOSED_HELD_OUT_PREFIXES', prefix)[1]
             out.append(f'{", ".join(name for name, _ in held)} reads {n} of {n} rows whole, and a closed battery owes the '
                        f"gate's lists a write: in {GATE_PY}{tree.where()}, take '{module}' off "
-                       f"TIER1_KEPT_HELD_OUT_MODULES and put '{prefix}' on TIER1_CLOSED_HELD_OUT_PREFIXES, or every "
-                       'tier-1 gate plays its games again')
+                       f"TIER1_KEPT_HELD_OUT_MODULES{f' ({GATE_PY}:{off})' if off else ''} and put '{prefix}' on "
+                       f"TIER1_CLOSED_HELD_OUT_PREFIXES{f', after {GATE_PY}:{after}' if after else ''}, or every "
+                       f'tier-1 gate plays its games again (a booking carries it: --also {GATE_PY})')
     return out
 
 
@@ -2281,10 +2314,12 @@ def main(argv=None):
         elif not args.rev:
             problems += own_section_refusals(out, tree)
         owed = kept_closed(tree)
-        if args.check and not args.rev:
-            problems += owed
-        else:
+        if commits and not owed:
+            owed = left_behind(tree, args.also)
+        if args.rev:
             tree.notes += owed
+        else:
+            problems += owed
         joined = folds(tree)
         if joined:
             print(f'book.py: {fold_list(joined)}', file=sys.stderr, flush=True)

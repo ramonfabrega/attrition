@@ -1101,6 +1101,31 @@ class TheBookingIsItsCommit(unittest.TestCase):
         self.assertEqual(book.numbers(self.git('show', 'HEAD:docs/QUEUE.md')), [4728, 4726])
         self.assertEqual(self.git('rev-parse', 'HEAD^'), self.base)
 
+    def test_a_close_s_move_left_out_of_the_commit_is_refused(self):
+        # The move made in the tree and not named by `--also` satisfied the
+        # lists' reading and would have stayed behind as a changed file.
+        gate = self.repo / book.GATE_PY
+        kept, closed = 'TIER1_KEPT_HELD_OUT_MODULES = (\n', 'TIER1_CLOSED_HELD_OUT_PREFIXES = (\n'
+        rel = self.repo / book.HELD_OUT_RS
+        rel.write_text(rel.read_text().replace('    &SECOND,\n', '    &SECOND,\n    &super::held_ninetieth::NINETIETH,\n')
+                       .replace('[&str; 3] = ["first", "second", "third"]', '[&str; 3] = ["first", "second", "ninetieth"]'))
+        rel.with_name('held_ninetieth.rs').write_text('\n'.join([
+            'pub(crate) const SCORES: [Option<FirstScore>; 8] = [', *[score(True)] * 8, '];',
+            'pub(crate) const NINETIETH: Battery = Battery { label: "n", scores: &SCORES, line: L };']))
+        was = gate.read_text()
+        gate.write_text(was.replace(kept, kept + "    'held_ninetieth',\n"))
+        self.git('add', '-A')
+        self.git('commit', '-qm', 'The last row is whole')
+        head = self.git('rev-parse', 'HEAD')
+        gate.write_text(was.replace(closed, closed + "    'diff::held_ninetieth::tests::',\n"))
+        code, said = self.run_book('4723', '-m', 'Book 4723: x')
+        self.assertEqual(code, 2, said)
+        self.assertIn('--also tools/release_gate.py', said)
+        self.assertEqual(self.git('rev-parse', 'HEAD'), head)
+        code, said = self.run_book('4723', '-m', 'Book 4723: x', '--also', str(gate))
+        self.assertEqual(code, 0, said)
+        self.assertIn(book.GATE_PY, self.git('show', '--format=', '--name-only', 'HEAD').split())
+
     def test_another_file_joins_by_name_and_no_other_way(self):
         (self.repo / 'docs' / 'STUBS.md').write_text('new\n')
         (self.repo / 'tools' / 'gamelog' / 'captures.txt').write_text('edited\n' + CAPTURES)
@@ -1369,10 +1394,21 @@ class AClosedBatteryLeavesTheKeptList(unittest.TestCase):
             self.assertEqual(code, 0, said)
             self.assertNotIn('NINETIETH', said)
 
-    def test_a_booking_prints_it_and_is_written(self):
+    def test_a_booking_that_closes_it_is_refused(self):
+        # The forty-fourth's close (2026-12-28): its last two leaves were two
+        # lanes', neither held the move, and a booking only printed it.
         code, said = self.hold(8, (self.KEPT,), argv=('4723',))
-        self.assertEqual(code, 0, said)
-        self.assertIn('diff::held_ninetieth::tests::', said)
+        self.assertEqual(code, 2, said)
+        self.assertEqual(self.queue.read_text(), self.base)
+        gate = (self.tree / book.GATE_PY).read_text().split('\n')
+        off = gate.index("    'held_ninetieth',  # open") + 1
+        last = max(i for i, line in enumerate(gate, 1) if '# closed at item' in line)
+        for part in ("'diff::held_ninetieth::tests::'", f'after {book.GATE_PY}:{last}', f'({book.GATE_PY}:{off})',
+                     '--also tools/release_gate.py', 'nothing committed'):
+            self.assertIn(part, said)
+        # Moved, it books; and an open one's booking owes nothing.
+        self.assertEqual(self.hold(8, (self.CLOSED,), argv=('4723',))[0], 0)
+        self.assertEqual(self.hold(7, (self.KEPT,), argv=('4723',))[0], 0)
 
     def test_a_list_it_cannot_read_refuses(self):
         gate = self.tree / book.GATE_PY
