@@ -4062,10 +4062,13 @@ pub struct Input {
     /// The selection's hilite index (item 5369, [`crate::hilite`]).
     pub hilite: crate::hilite::Hilite,
     /// The unit a press selected under it ([`Input::press_select`]'s
-    /// pick), until the window clears it for the next event: what the
-    /// window's double click keys on (ours, `docs/PLAY.md` P10), never a
-    /// selection a press on the panel left standing.
+    /// pick), until the window clears it for the next event: never a
+    /// selection a press on the panel left standing. The tests' alone.
+    #[cfg(test)]
     pub picked: Option<ObjId>,
+    /// The host's double (`docs/CLIENT_INPUT.md` §66): the event in hand is
+    /// the second press of one. The window writes it before each event.
+    pub double: bool,
     /// **The select group's `who` byte** (item 5446, `docs/CLIENT_INPUT.md`
     /// §91.2, §93): `SelectGroup +0x4a`, which `Group::add` sets to the
     /// slot of the object it last added and `Group::clear` sets 0. A left
@@ -5596,9 +5599,45 @@ impl Input {
                 .min_by_key(|(d, id, _)| (*d, *id))
                 .map(|(_, id, b)| (id, b))
         });
-        self.picked = hit.filter(|&(_, b)| !b).map(|(id, _)| id);
+        #[cfg(test)]
+        {
+            self.picked = hit.filter(|&(_, b)| !b).map(|(id, _)| id);
+        }
         self.page = None;
         let Mods { shift, ctrl, .. } = self.mods;
+        if self.double
+            && !shift
+            && !ctrl
+            && let Some((anchor, false)) = hit
+        {
+            let screen = view
+                .size
+                .unwrap_or((view.screen.scaled_xs, view.screen.scaled_ys));
+            let project = |x: i32, y: i32, z: i32| {
+                let a = render::camera::world_to_screen(
+                    &view.matrix,
+                    &view.screen,
+                    x,
+                    y,
+                    z,
+                    Some(screen),
+                );
+                (!a.off_screen).then_some((a.x, a.y))
+            };
+            let all = crate::playfeel::visible_same_type(
+                anchor,
+                self.player,
+                view.scene,
+                screen,
+                &project,
+            );
+            if all.len() > 1 {
+                let group = view.joined(&[], anchor, false);
+                self.take(group, false);
+                self.selection = all;
+                return;
+            }
+        }
         if !shift && !ctrl {
             // `SelectGroup::clear`, then the add into the empty group: each
             // writes `good_ox` and `item_ox` −1 (§101, §103).
@@ -21169,6 +21208,190 @@ pub(crate) mod tests {
             "{} parted: {:#?}",
             parted.len(),
             &parted[..parted.len().min(40)]
+        );
+    }
+
+    /// **The original's double click** (item 5704, `docs/CLIENT_INPUT.md`
+    /// §66.4): `Console::left_click@007c3bc0(1, 0)` run on run2393's packet
+    /// from seat 4 with every object on screen: 100 rows of five groups
+    /// held, five targets and four key states, then twenty of the fog
+    /// against the reveal and of a site against finished buildings.
+    const DOUBLE_CLICK_RUN2393: &str = include_str!("double_click_run2393.tsv");
+
+    /// Every object in use of the rows' slots and types on that packet.
+    const DOUBLE_CLICK_CAST: &str = include_str!("double_click_run2393_cast.tsv");
+
+    /// **`DOUBLE_CLICK_AGREED`** (item 5704, §66.4): of the hundred rows
+    /// and of the twenty, those where ours' double leaves the original's
+    /// group: its `who` byte, members, order and kind.
+    const DOUBLE_CLICK_AGREED: [(usize, usize); 2] = [(100, 100), (20, 20)];
+
+    /// **A double click selects the type on screen, under ctrl too, and
+    /// under shift adds it** (item 5704, §66.4): every row of
+    /// [`DOUBLE_CLICK_RUN2393`], the press at the target's own pixel. A
+    /// stage holds the target's slot and type and the group held, each
+    /// 200 world units from the next and the target apart, all on screen.
+    /// The rig poses the pick, so the target is always seen here; every
+    /// other object is as slot 4 sees it.
+    #[test]
+    fn a_double_click_selects_the_type_by_the_keys() {
+        if lobby().is_err() {
+            println!("skipping: no lobby for a building's record");
+            return;
+        }
+        struct Member {
+            id: ObjId,
+            ti: i32,
+            active: bool,
+            on_map: bool,
+            seen: bool,
+            up: i16,
+        }
+        let lines = |t: &'static str| t.lines().filter(|l| !l.starts_with('#'));
+        let cast: Vec<Member> = lines(DOUBLE_CLICK_CAST)
+            .map(|l| {
+                let f: Vec<i32> = l
+                    .split('\t')
+                    .map(|n| n.parse().expect("a number"))
+                    .collect();
+                Member {
+                    id: ObjId {
+                        who: f[0] as u8,
+                        o: f[1] as i16,
+                    },
+                    ti: f[2],
+                    active: f[3] != 0,
+                    on_map: f[4] != 0,
+                    seen: f[5] != 0,
+                    up: f[6] as i16,
+                }
+            })
+            .collect();
+        let group = |f: &str| -> (u8, Vec<ObjId>) {
+            let (who, os) = f.split_once(':').expect("a slot and its members");
+            let who = who.parse().expect("a slot");
+            let members = os.split(',').filter(|o| *o != "-").map(|o| ObjId {
+                who,
+                o: o.parse().expect("an object"),
+            });
+            (who, members.collect())
+        };
+        let (c, terrain) = (pick_camera(1.0), TerrainScene::default());
+        let mut got = [(0, 0); 2];
+        let mut parted = Vec::new();
+        for (n, l) in lines(DOUBLE_CLICK_RUN2393).enumerate() {
+            let f: Vec<&str> = l.split('\t').collect();
+            let (held, target) = (group(f[2]), group(f[3]).1[0]);
+            let of = |id: ObjId| cast.iter().find(|m| m.id == id).expect("in the cast");
+            let ti = of(target).ti;
+            let on: Vec<&Member> = cast
+                .iter()
+                .filter(|m| m.id.who == target.who && m.ti == ti || held.1.contains(&m.id))
+                .collect();
+            let (mut input, mut sim, mut scene, _) = click_stage(
+                &on.iter()
+                    .map(|m| (m.id.who, m.id.o, m.ti))
+                    .collect::<Vec<_>>(),
+                &[],
+            );
+            for m in on.iter().filter(|m| m.up >= 0) {
+                let at = |o| sim.unit_by_o_open(m.id.who, o).expect("a figure");
+                let (i, up) = (at(m.id.o), at(m.up));
+                (sim.units[i].o_up, sim.units[up].o_down) = (Some(up), Some(i));
+            }
+            let captain = |m: &Member| {
+                let mut m = m;
+                while m.up >= 0 {
+                    m = of(ObjId { o: m.up, ..m.id });
+                }
+                m.id.o
+            };
+            let place = |k: usize, id: ObjId| {
+                let k = k as i32;
+                let (x, y) = if id == target {
+                    (0, -1500)
+                } else {
+                    (200 * (k % 12 - 6), 200 * (k / 12))
+                };
+                Pos {
+                    x: PICK_AT.x + x,
+                    y: PICK_AT.y + y,
+                }
+            };
+            for (k, m) in on.iter().enumerate() {
+                let at = place(k, m.id);
+                let seen = m.seen || m.id == target;
+                if let Some(u) = scene.units.iter_mut().find(|u| u.id == m.id) {
+                    (u.pos, u.seen, u.captain, u.figures[0].pos) = (at, seen, captain(m), at);
+                    u.ty = Some(m.ti as usize);
+                }
+                if let Some(b) = scene.buildings.iter_mut().find(|b| b.id == m.id) {
+                    (b.pos, b.seen, b.active) = (at, seen, m.active);
+                }
+            }
+            scene.units.retain(|u| of(u.id).on_map);
+            let v = View {
+                sim: Some(&sim),
+                ..view(&c, &scene, &terrain)
+            };
+            let (w, h) = (v.screen.scaled_xs, v.screen.scaled_ys);
+            for m in &on {
+                let p = place(on.iter().position(|o| o.id == m.id).unwrap(), m.id);
+                let (x, y) = v.pixel(p.x, p.y, 0);
+                assert!(
+                    (0..w).contains(&x) && (0..h).contains(&y),
+                    "{:?} is off the screen",
+                    m.id
+                );
+            }
+            input.player = 4;
+            input.reveal = f[0] == "reveal";
+            (input.group_who, input.selection) = held.clone();
+            input.building = held.1.first().is_some_and(|id| id.o >= 2000);
+            (input.mods.shift, input.mods.ctrl) = (f[1].contains('s'), f[1].contains('c'));
+            input.double = true;
+            let p = place(on.iter().position(|o| o.id == target).unwrap(), target);
+            let at = if target.o >= 2000 {
+                v.pixel(p.x, p.y, 180)
+            } else {
+                let [x, y, z] = gunner_centre(p);
+                v.pixel(x, y, z)
+            };
+            assert_eq!(
+                input.walk_pick(&v, at.0, at.1, false, true),
+                Some((target, target.o >= 2000)),
+                "{l}: the pick"
+            );
+            pressed(&mut input, &v, at.0, at.1);
+            let (who, members) = group(f[4]);
+            let building = members.first().is_some_and(|id| id.o >= 2000);
+            let k = usize::from(n >= 100);
+            got[k].1 += 1;
+            if (input.group_who, &input.selection, input.building) == (who, &members, building) {
+                got[k].0 += 1;
+            } else {
+                let os = |g: &[ObjId]| {
+                    let os: Vec<_> = g.iter().take(6).map(|id| id.o).collect();
+                    format!("{os:?} of {}", g.len())
+                };
+                parted.push(format!(
+                    "{} {} {} {}: theirs {who}:{} ours {}:{}",
+                    f[0],
+                    f[1],
+                    f[2],
+                    f[3],
+                    os(&members),
+                    input.group_who,
+                    os(&input.selection)
+                ));
+            }
+        }
+        println!("DOUBLE CLICK {got:?}");
+        assert_eq!(
+            got,
+            DOUBLE_CLICK_AGREED,
+            "{} parted: {parted:#?}",
+            parted.len()
         );
     }
 

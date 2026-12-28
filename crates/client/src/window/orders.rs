@@ -261,11 +261,14 @@ impl App {
             cells: &cells,
             bar: frame::bar_laid(&self.world, self.input.player),
         };
-        let is_plain_press = matches!(ev, input::Event::Press { .. })
-            && !self.input.mods.shift
-            && !self.input.mods.ctrl;
-        let double = matches!(ev, input::Event::Press { .. }) && self.double_click.take_left();
-        self.input.picked = None;
+        // The host's double (`docs/CLIENT_INPUT.md` §66), which the pick of
+        // the second press reads.
+        self.input.double =
+            matches!(ev, input::Event::Press { .. }) && self.double_click.take_left();
+        #[cfg(test)]
+        {
+            self.input.picked = None;
+        }
         // A decided game's one gate (item 5519, `docs/CLIENT_INPUT.md`
         // §113.6): the option's common block runs, and its arm does not.
         if self.decided() && hud::stopped(&self.input, screen, ev, &view) {
@@ -285,38 +288,6 @@ impl App {
             }
         }
         let now = self.now_ms();
-        // The host's double (`docs/CLIENT_INPUT.md` §66): the unit the
-        // second press picked, whatever the first was over.
-        if order.is_none()
-            && is_plain_press
-            && double
-            && let Some(anchor) = self.input.picked
-        {
-            {
-                let m = self.camera.to_screen_matrix();
-                let project = |x: i32, y: i32, z: i32| {
-                    let a = render::camera::world_to_screen(
-                        &m,
-                        &pinned_screen(),
-                        x,
-                        y,
-                        z,
-                        Some(screen),
-                    );
-                    (!a.off_screen).then_some((a.x, a.y))
-                };
-                let all = playfeel::visible_same_type(
-                    anchor,
-                    self.input.player,
-                    &scene,
-                    screen,
-                    &project,
-                );
-                if all.len() > 1 {
-                    self.input.selection = all;
-                }
-            }
-        }
         // Under a playback the turn runs the file's packages alone
         // (`CommandManager::process_turn@0093ef10`): the order is dropped,
         // but for the speed keys, which are the watcher's own there.
