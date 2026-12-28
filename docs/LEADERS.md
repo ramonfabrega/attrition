@@ -2304,9 +2304,8 @@ nothing committed to `me`, no proposal standing and `aggression[k]` (+0x210)
    divisible by 8; not `k.blacken >= 2` with neither rival noted; `me`'s
    score under `k`'s; neither with an ally; style 0, 8 or 11 (7's team-8
    seats refused); and a third party in play, allied with neither, that is
-   a noted rival or scores at least both. The alliance is asked with an
-   attack on that third party (`Sim::own_alliance_against`; item 5699,
-   `docs/RECGAME.md` §280).
+   a noted rival or scores at least both, asked on with the alliance
+   (`Sim::own_alliance_against`; `docs/RECGAME.md` §280).
 2. **A peace**, at war (`6c0fa1`): `action_clear_all`, `action_treaty(me, k,
    1)`, **the gift** (`6c0fdb`–`6c10f5`), `k.got_diplo_message = frame`,
    `agendas[k] |= 8`, `action_respond(me, k, 1)`. The gift, from frame 9,000
