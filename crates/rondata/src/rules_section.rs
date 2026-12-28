@@ -617,6 +617,21 @@ pub(crate) fn parted(rec: &crate::recgame::RecGame, lobby: &[Class]) -> Vec<Stri
     out
 }
 
+/// **A mint's draft carries its own lobby's rules, or is refused** (item
+/// 5722): [`parted`] against the install's build of `rec`'s lobby, empty.
+#[cfg(test)]
+pub(crate) fn of_its_lobby(
+    inst: &crate::Install,
+    loaded: &Loaded,
+    rec: &crate::recgame::RecGame,
+) -> Result<(), String> {
+    let off = parted(rec, &classes(inst, loaded, &setup_of(rec)));
+    if off.is_empty() {
+        return Ok(());
+    }
+    Err(format!("another lobby's rules: {}", off.join("; ")))
+}
+
 /// **What a donor lends, built from the install** (item 4834,
 /// `docs/RECGAME.md` §16.8): the three section markers, `Game`'s run-state
 /// stretch, the semaphore and the whole rules section, assembled from

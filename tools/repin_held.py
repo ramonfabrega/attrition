@@ -190,7 +190,7 @@ REPLAYED = {'NINETEENTH_SCORES': (residue_rows(0), range(2258, 2266)),
             'FORTY_SECOND_SCORES': (tuple(range(QUEUE_ROW0, QUEUE_ROW0 + 8)), range(2972, 2980)),
             'FORTY_THIRD_SCORES': (tuple(range(OPEN_ROW0, OPEN_ROW0 + 8)), range(2995, 3003)),
             'FORTY_FOURTH_SCORES': (tuple(range(GATE_ROW0, GATE_ROW0 + 8)), range(3008, 3016)),
-            'FORTY_FIFTH_SCORES': (tuple(range(NEXT_ROW0, NEXT_ROW0 + 8)), range(3026, 3034))}
+            'FORTY_FIFTH_SCORES': (tuple(range(NEXT_ROW0, NEXT_ROW0 + 8)), range(3038, 3046))}
 # The declared batteries' tables no take has scored whole: the only ones that may hold an
 # untaken row; a battery leaves when its eight are taken. None since the pass of 2026-12-22
 # took the thirty-seventh's and the thirty-eighth's sixteen (run2850 to run2865), until item
@@ -202,7 +202,7 @@ REPLAYED = {'NINETEENTH_SCORES': (residue_rows(0), range(2258, 2266)),
 # driver took those the same day, until item 5671 declared the forty-third (run2995 to
 # run3002), and none again since the driver took those the same day, until item 5691
 # declared the forty-fourth (run3008 to run3015), and none again since the driver took
-# those the same day, until item 5709 declared the forty-fifth (run3026 to run3033). The pinning that takes a battery's last row empties this in the same commit: `test_the_real_table_parses` is red
+# those the same day, until item 5709 declared the forty-fifth (run3038 to run3045, of item 5722's files). The pinning that takes a battery's last row empties this in the same commit: `test_the_real_table_parses` is red
 # on a name that holds no untaken row.
 UNTAKEN = ('FORTY_FIFTH_SCORES',)
 # How a table outside `held_out.rs` spells the types: by path.
