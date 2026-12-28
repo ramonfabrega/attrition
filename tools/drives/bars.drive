@@ -1,0 +1,199 @@
+# bars.drive (the pass of 2026-12-28, docs/CLIENT_INPUT.md §162, §156.6,
+# §66.6, §158.5, §163, §32.16, §32.10.6): the tranche's client landings
+# change the bar, the options' grid, the game menu and the picks, and
+# twenty-one of the pass's twenty-seven stills came out the last pass's to
+# the byte: the cameras select the capital and a few units, and
+# `presses.drive` presses none of it.
+#
+# The page is `presses.drive`'s: Custom Diplomacy, a Tiny map, a Large Town,
+# Resources to x20, the map All Visible, Start Age to All Technologies, two
+# more seats, seats 1 and 3 on team 1. Every building is open from frame 1,
+# seat 3 is the ally, and the lake south of the person's town takes a Dock.
+#
+# 01, 02  the game menu's seven items (item 5697): the focus on the first
+#         row, then on the third, Down twice.
+# 03, 04  Quit Game by Down four times and Enter: its question, the focus on
+#         the yes (item 5700); Escape is its no, and the game stands.
+# 05, 06  a double under ctrl (item 5704): the Special Forces, then ctrl and a
+#         press on a Farm's Citizen, both in the group; the second press
+#         clears it and takes the ten Citizens, the Special Forces out.
+# 07, 08  the Library's own window, and the Tower's cells (item 5696): the
+#         upgrade grey and the rally point.
+# 09      a Citizen's Barracks armed from the page: the page stands whole
+#         under a placement (item 5698, §163.1), and is not CANCEL alone.
+# 10      a University (item 5696): the Scholar, and no rally point.
+# 11      two Barracks boxed (item 5696): one's trains and the rally point, in
+#         the ordinary window.
+# 12, 13  one Barracks, then its rally pick by R (item 5698): the clear at the
+#         first cell, CANCEL at the last, the trains gone.
+# 14, 15  a Battleship's five cells and a Carrier's seven (item 5702).
+# 16      a Jet Fighter in the air on its patrol (item 5702): AIRSTRIKE,
+#         TRANSFER, RETURN.
+# 17      a Citizen's Repair pick over the ally's Airbase (item 5701): CANCEL
+#         alone (item 5698). The Airbase is whole, so a press there would be
+#         silent: an ally's damaged building is what it repairs.
+#
+# Not here: item 5693's line, which a solo game shows on a fallen rival's
+# console alone (§161.1).
+#
+#   client --install <install> --lobby --frame 1 --no-audio --logs <empty dir> \
+#       --saves <dir> --drive tools/drives/bars.drive --drive-out <dir>
+focus on
+enter
+click left 400 57
+click left 400 57
+click left 400 57
+click left 400 57
+click left 400 57
+click left 400 57
+click left 400 57
+click left 400 57
+click left 400 57
+click left 400 57
+click left 400 93
+click left 400 93
+click left 400 93
+click left 400 93
+click left 400 93
+click left 400 183
+click left 400 201
+click left 400 201
+click left 400 201
+click left 400 201
+click left 400 201
+click left 400 255
+click left 400 255
+click left 400 327
+click left 400 327
+click left 400 327
+click left 400 327
+click left 400 327
+click left 400 327
+click left 400 327
+click left 400 327
+click left 400 939
+wheel -30
+click left 400 957
+wheel -60
+click left 400 651
+click left 400 831
+click left 400 993
+tick 1000
+key Escape
+tick 2
+still 01-game-menu
+key Down
+key Down
+tick 2
+still 02-menu-down-twice
+key Down
+key Down
+key Down
+key Down
+key Enter
+tick 2
+still 03-quit-asked
+key Escape
+tick 2
+still 04-quit-answered-no
+click left 839 727
+mods ctrl
+click left 742 508
+tick 50
+still 05-ctrl-click
+click left 742 508
+mods
+tick 2
+still 06-ctrl-double
+click left 1081 298
+tick 2
+still 07-library
+click left 598 585
+tick 2
+still 08-tower
+drag left 370 520 420 560
+click left 96 976
+click left 96 976
+move 1450 780
+tick 100
+click left 1450 780
+tick 100
+drag left 550 450 600 490
+click left 96 976
+click left 33 936
+move 700 780
+tick 100
+still 09-building-pick
+click left 700 780
+tick 100
+drag left 580 350 780 400
+click left 33 976
+click left 285 936
+move 1150 640
+tick 100
+click left 1150 640
+tick 100
+drag left 720 500 770 550
+click left 96 976
+click left 33 936
+move 1000 800
+tick 100
+click left 1000 800
+tick 100
+drag left 600 300 650 340
+click left 96 976
+click left 33 976
+click left 500 970
+move 400 560
+tick 100
+click left 400 560
+tick 100
+click left 520 944
+tick 100
+drag left 820 700 860 750
+click right 1250 860
+tick 60000
+click left 1149 650
+tick 2
+still 10-university
+drag left 680 720 1060 840
+tick 2
+still 11-two-barracks-boxed
+click left 727 770
+tick 2
+still 12-barracks
+key r
+move 800 860
+tick 2
+still 13-rally-pick
+key Escape
+click left 1451 780
+click left 33 956
+click left 500 970
+tick 2
+click left 400 560
+click left 33 956
+click left 159 956
+move 1300 300
+tick 60000
+click left 587 482
+tick 2
+still 14-battleship
+click left 587 602
+tick 2
+still 15-carrier
+click left 520 944
+tick 100
+click left 1451 780
+click right 1100 860
+tick 6000
+click left 866 680
+tick 2
+still 16-plane-in-the-air
+drag left 440 360 530 400
+click left 562 990
+tick 100
+click left 222 976
+move 1201 827
+tick 100
+still 17-repair-pick-over-an-ally

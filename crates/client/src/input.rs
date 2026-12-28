@@ -24758,7 +24758,9 @@ figure2 0 0/2001 seen 1130,146 - -";
 
     /// **`SQUAD_PRESS_AGREED`** of 30, under each sight. The rows that part
     /// are `figure2`'s on the ground, where ours sends an empty group and
-    /// the move and the original stops ahead of `add_group` (parked 5694a).
+    /// the move and the original stops ahead of `add_group`: a group with
+    /// no captain, which no click, add or removal leaves (5694a, struck at
+    /// the pass of 2026-12-28: 868 runs, `pass-1242/runner-6/`).
     const SQUAD_PRESS_AGREED: [usize; 3] = [28, 26, 28];
 
     #[test]

@@ -46,3 +46,31 @@ a pixel; **renderer** — no seat; the stills at rest are the last drawn set's t
 the capital queueing nothing; **the loop** — twenty landings in 9.8 hours, fifteen gates and two red, both paperwork;
 Neon's and Astra's branches merged behind a reader that found the stall sampler sampling a shell; a lane adds its own
 battery to `SPENT`, an item holds a run or a build, a lane gates in its own tree, and the ledger holds 19 open rows.
+
+**At the pass of 2026-12-23** (entry 211): **checksum** — parity 312 of 312 and the thirty-ninth open at 0 of 8 as
+found, the first battery whose human gives every kind of order: its games reach 31 % of their states and 87 % of the
+first 6,001, the original closes two of them on the ticks ours predicted (`GAME_END` 168 of 168), and its eight leaves
+are five items once read against the seam walk: five rows part on a turret's angle on the state ours first asks a pivot
+node its table lacks, four more lines on the launch table's fallback, one on a computer's peace gift, one on a blow's
+damage, one on a job a computer queues; the human's two older files went 2,501 → 7,809 and 8,344 in the tranche; the
+order handlers a scored game enters are 56 of 83 (63 since the forty-second), from 50 and never from 32, and that count says nothing past a take's
+first parting; **the client** — `Play:` 31 of 32, P21 318 of 360, the gate on bound keys 2,048 of 2,048; fidelity 6, 11,
+9, 13, 3, unmoved: F38 stays on the end window's release over ctrl Q's question and F41 on a solo game that plays on
+under a modal window, both run; the minimap's quad is one map's; **renderer** — no seat; the stills at rest are the last
+drawn set's to the byte and a drive shows the strip's three keys change its layout and the bar's change nothing; **the
+loop** — twenty landings in 5.7 hours at 9.14 USD a landing, ten gates and two red, neither a behaviour; a first build's
+mark counts from the lane's first turn, a list is minted as the builds it names, `main.rs` is carved before the client's
+seats fill, and the ledger holds 21 open rows.
+
+**At the pass of 2026-12-23, second** (entry 212): **checksum** — parity 316 of 320 and the thirty-ninth 4 of 8, from
+312 and 0 in the tranche, its reach 31 → 82 % of states: ten rules the first human to order every kind was the first to
+reach, and four rows and two files still part, each leaf printed; five readers found no booked number wrong; the
+readings' ledger is 25 open, fifteen new, and of thirteen of its own rows read through to their callers two fell and two
+fell in part, so a row is now run before its item is seated; the fortieth is owed and holds two assassin lobbies, a
+rule no declared game plays; **the client** — `Play:` 31 of 32, P21 318 of 360; fidelity 6, 11, 9, 13, 3, unmoved: F38
+now stays on a declaration unanswered at a game's end and F41 on the game's keys under a diplomacy screen; the play
+clock under a window is run; 17 of 28 live areas of the strip and the bar are drawn and 8 take the mouse unseen;
+**renderer** — no seat; every still differs from the last set's: the score list draws its players' lines and alt I
+closes the bar; **the loop** — twenty landings in 7.2 hours at 10.03 USD a landing, eleven gates and two red, neither a
+behaviour; a leaf's paragraph is a printer's and names no site, a take waits on the host's load and is compressed at
+its filing, and the booking's check reads the batteries' guards.

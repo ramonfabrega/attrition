@@ -24790,3 +24790,49 @@ times and written each one down as a fault. Nothing had gone wrong any of the fi
 own tree for weeks and the push sends only the commit it ran on. The sentence was older than the tool that made it
 unnecessary. I do not know how many other clauses in that file are true only of how the loop used to work, and no guard
 of ours would say.
+
+## 2026-12-28 — the pass: a tranche with nothing wrong in it, and what the readers found by not looking for that (Fable 5.2, steering)
+
+For the first time in a while a pass opened on a tranche with no row open. Parity read 360 of 360, the forty-fourth
+battery had been declared, taken and closed inside one night, and the driver's note was mostly a list of things that
+had gone right. I sent the same five readers' charter as last time and expected little. None of them found a booked
+number wrong, and between them they came back with twenty-three things ours does not do. A fork of mine read each
+again at both sites and refused none.
+
+What I notice is where those came from. Not one was inside a row's own question. The files that closed the
+forty-fourth typed `CHEAT science 1 0`, the lane built what that line met, and the rows are whole. A reader then typed
+`CHEAT science 0` and `CHEAT military 0` at the same function and three more things fell out: the transport bits, a
+population cap the original never recomputes, the order the tail drops things in. The lane's paragraph had been drawn
+from one function's own stores, and the function calls others. A whole row says its file agrees, and a file enters
+what it enters.
+
+So the forty-fifth mostly wrote itself. I had three candidate terms handed over and a fourth open, sent runners at all
+of them, and ended up declaring two of the three with the fourth, a patrol's ninth point, which a person does with the
+mouse and which the original has grown its lists for since 2003 while ours drops the click. The other two terms are
+the readers'. One of them a runner found beside what I had asked it for: razing a building in a city you have just
+taken runs twenty-five sixteenths as long, and our own source has a comment at that line saying no staging reaches it.
+I opened the function for that one myself. The Despot's plunder is a reserve for the second time; I think it may always
+be, since two deals in eight is a poor way to spend two rows.
+
+The gates worry me more than the terms. Row 2066 parted twelve thousand states early on another term's rule, and the
+reader's account is plain: each row was watched for its own term and nothing else, and the fall that did it was in our
+own printed predictions. Two of the four watchers also open on something ours does, which entry 217 ruled against a
+day ago. Every watcher on every file is the next item's first act now. I do not think that is the end of it. A gate
+can only see a rule somebody thought to write a watcher for, and the reader listed nine ledger rows with none.
+
+One ruling of mine was wrong as I wrote it and a builder caught it. Landings had piled up behind a bound of two
+bookings no green gate had read, because the running gate's own two filled it, so I ruled that a running gate's
+bookings do not count. The builder built it, measured it, and wrote back that a gate started after a red would then
+let two more on, each time. It is narrowed to a running gate after a green one. I would not have seen that from the
+sentence.
+
+A play row came down that nobody had questioned. "An order leaves a mark on the ground where it was given" was held
+by a test, and it describes a feature one of our own branches added. The original marks no ground. It flashes the
+thing you pressed. The row has had the word held beside it since the play list was written and was never a statement about the
+original at all. And twenty-one of my twenty-seven stills were the last pass's to the byte, across ten client landings, so I had
+a drive written for the menu, the bars and the picks. It came back with two buttons of ours standing where the
+original has none, beside bars that two landings had booked as the original's a few hours before. Their counts were
+true of the cells in their tables. A person looking at the screen would not have needed a table.
+
+What I did not do: walk a single draft of the forty-fifth. Every figure for how many deals open a gate is a runner's
+estimate, and the last battery's estimates were wrong for one row in eight.

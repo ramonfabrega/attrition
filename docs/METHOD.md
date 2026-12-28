@@ -119,6 +119,13 @@ own dump is how we *know*, and it keeps knowing on every later commit.
   way to settle it, it is run rather than deferred (the recipe is
   `docs/ORACLE.md`, "Running a check: the recipe in one place").
 
+- **A parting on several lines is asked "one cause or two" by a splice,
+  before a build.** Hand ours the original's act as commands in a copy of
+  the recording: the lines that then agree followed from the one cause, and
+  a line that still parts is a second leaf with its own state. Row 2056's
+  parting on 23,113 was eight lines and one cause, shown so in thirteen
+  minutes (the tranche of 2026-12-28, `gates/pass-1242-runner-1.md`).
+
 The reason reading does not go away is coverage, and it is measurable: the
 trace's report (`tools/trace/report.py … blind docs/`) lists the functions
 `docs/` cites that have never executed in any traced game. A diff can only

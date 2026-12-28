@@ -25,8 +25,8 @@ const STATES: [&str; 5] = [
 // line drawn (item 5679) and a loser's text parting on 1,728 of 1,728 cells of reader E's run (DECISIONS 217).
 // [6, 9, 12, 13, 3] → [6, 10, 13, 13, 4] at the pass of 2026-12-28 (DECISIONS 218): F43 up to Provisional (item 5693),
 // F44 cut from it and Missing, a scenario's line and Conquer the World's; F45, the options' grid, and F46, the Repair
-// pick, two new rows and Divergent.
-const COUNTS: [usize; 5] = [6, 10, 13, 13, 4];
+// pick, two new rows and Divergent; F26, the confirmation pulse, Unverified to Divergent on runner 7's run (218 §1).
+const COUNTS: [usize; 5] = [6, 10, 14, 12, 4];
 
 fn inventory(text: &str) -> Result<[usize; 5], String> {
     let mut counts = [0; 5];

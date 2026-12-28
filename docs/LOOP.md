@@ -327,7 +327,11 @@ probe would pin what does not exist.
 
 **An arm a lane cannot run is parked, not built** (DECISIONS 214 §6): a
 lane whose rig faults on an arm writes the fault's site in its journal and
-parks the arm; the booking strikes no ledger row for it. **A mint may be cut
+parks the arm; the booking strikes no ledger row for it. **A lane strikes
+the ledger row it builds in the ledger's own file and quotes the row's
+title in its journal; the driver strikes none, and `book.py` refuses a
+booking whose journal says BUILT what the ledger holds open** (218 §5;
+`--strikes-differ` waives it). **A mint may be cut
 on a landing not yet merged, and its predictions are walked again on the
 merged tree** (214 §10). **A sweep's own write names the port's function
 that makes it** (214 §5; `sweep_guard`, `tools/sweep_standins.py`): a lane
@@ -349,11 +353,14 @@ authority.
    line names, or the lane is told to push and the waiter's `LANDED` is
    waited for.
 2. `ccc merge <ref> --no-ff`, never a raw `git merge`, **and never over
-   two bookings no green gate has read**: `python3 tools/gates.py
-   ~/Library/Caches/attrition/gates --ungated` first, which names the
-   bookings past the last green gate and exits 1 at two (DECISIONS 202
-   §5). Its 1 is answered by a gate, a red's fix or a line to Ramon,
-   never by a third booking.
+   two bookings no green gate has read or a running gate is reading**:
+   `python3 tools/gates.py ~/Library/Caches/attrition/gates --ungated`
+   first, which exits 1 at two (DECISIONS 202 §5, 218 §5). It counts past
+   the running gate's commit while the last finished gate is green; after
+   a red, a stop or a gate that died it counts every booking past the last
+   green one until a gate ends green, a running one or not, and its line
+   names the case. Its 1 is answered by a gate, a red's fix or a line to
+   Ramon, never by a third booking.
 3. **The booking commit, its queue edit made by `python3 tools/book.py
    <item> --with <the next word's file> --line <old> <new> --message 'Book
    <item>: …'`** (DECISIONS 159 §3), **which makes the commit itself, the
@@ -362,8 +369,9 @@ authority.
    other item is refused, **and so is one whose queue holds an item over
    its lines, a score line off the tree's pin or a section over its bytes**
    (`book.py --check` asks without booking; DECISIONS 203 §5). **A booking that closes a battery moves its
-   prefix to the gate's closed list, and its own gate still runs the
-   battery**: tier 1 leaves a prefix to tier 2 once the pushed tree lists
+   prefix to the gate's closed list** (`--also tools/release_gate.py`;
+   `book.py` refuses without it and names both lines, 218 §5), **and its
+   own gate still runs the battery**: tier 1 leaves a prefix to tier 2 once the pushed tree lists
    it (203 §4). **No
    spawn and no `ccc update` between the merge and its booking commit**:
    the tree is red in that window.
@@ -549,7 +557,11 @@ to do by hand; each is a line of the log the driver reads beside `gate exit
 - **The gate clears the disk** (DECISIONS 128 §1, 129 §2, 164 §6):
   `tools/disk.py` after a green gate (the stale oracle cache generations,
   the merged and clean builder trees) and `disk.py --lanes` before any
-  (the `target/` of merged, clean lane trees). The log's `Disk:` lines say
+  (the `target/` of merged, clean lane trees), **and `disk.py --lanes
+  --landed` at each landing held behind a gate**, which takes a landed,
+  unmerged lane's `target/`: five lane trees and two gates read 89 GB
+  under a floor of 100, and three landings gave 13, 19 and 10 GiB back
+  (the tranche of 2026-12-28, DECISIONS 218 §6). The log's `Disk:` lines say
   what went and what is free, `LOW` under 30 GB, **and `Host top:` beside
   `Host load:`** what loads the host. A capture is never removed this way
   (DECISIONS 84 (iv)), and is filed once: `filerun.py` makes the archive's
@@ -689,7 +701,8 @@ past its trigger (`a_battery_past_its_trigger_has_its_successor_in_the_queue`).
   found, and the battery joins `SPENT` at that leaf, never at its
   declaration** (DECISIONS 151 §2, 170 §3, §4; held by
   `a_battery_with_a_row_s_leaf_test_is_spent`): **the lane that lands a
-  row's first leaf adds the battery, a pin and so the worker's, and the
+  row's first leaf adds the battery, a pin and so the worker's, in its
+  brief's own bytes whether or not another lane adds it (218 §5), and the
   booking writes `Parity:`** (DECISIONS 210 §5; the lane's gate forgives the
   queue's line and no pin, `brief.py` names the test in a row's filters,
   and `book.py --check` prints what a fold owes: `SPENT`, `Parity:`,
@@ -898,7 +911,15 @@ reason, 168 §3):
      take's own ranges, and the term goes to the next battery; a term's
      gate watches the state the file meets, never an act of ours'**
      (DECISIONS 217 §2). **A term is run in the original before it is
-     ruled** (217 §3).
+     ruled** (217 §3). **A declaration's walk runs every term's watcher
+     on every file, and each row's prediction is the first state any of
+     them opens on** (218 §2): row 2066 met another term's rule 12,648
+     states before its own gate, in a file whose fall ours had itself
+     predicted, because each row was watched for its own term alone. **A
+     rule a row's file meets that is neither its term's nor built is its
+     second leaf and is said at the declaration**, and the readers'
+     ledger rows a file's orders can enter are read against each draft
+     before it is minted.
    - **The pass takes it**, at once where the row holds no ranges at its
      word and after act 10's walk where it holds some (168 §11, 183 §4),
      **through `zsh tools/pass_takes.sh <pass dir> --wait <seconds>`**

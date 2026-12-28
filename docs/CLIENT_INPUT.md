@@ -6983,7 +6983,7 @@ a group of buildings names what it did. The selection stays the whole squad. `a_
 **Not established**: a double click (`param_1` 1, `on_left_double_click@007cd1d0`) and `prefs & 0x400`'s arm (a left press that orders), not
 run ~~of the double click~~ (the double click is run and built, §66.6); `SelectGroup::add@00716c10`'s refusal of a unit entering or leaving a building, read and not built; a held enemy's group under ctrl,
 which `can_activate` may refuse, not run; alt, which selects the unit's whole `GroupsData` group in the original (`ak2.py`, run) and is
-a plain click in ours; which test stops a figure with no captain in the group on the ground ahead of `add_group` (parked 5694a: no
+a plain click in ours; ~~which test stops a figure with no captain in the group on the ground ahead of `add_group`~~ (5694a, struck at the pass of 2026-12-28: the test is `GroupData::get_o` answering -1, no click, add or removal leaves a group with no captain in 868 runs, and none stands among 10,158 figures of 221 packets, `pass-1242/runner-6/`; parked as: no
 click or box of ours leaves such a group; the pin counts `figure`'s press there as agreeing, both sending nothing, but the original never enters `add_group` and ours
 does, so the last group sent differs after it: reader D's D15, unsettled). ~~And no file the original played sends the squad: §8's attack goes by [7] (parked 5683a).~~ 5683a is struck: no file
 does because no click does.
@@ -16861,8 +16861,8 @@ gatherers hold a gather order each, where item 5668's stage linked them alone an
 ## 160. A full Airbase's cursor, and a loaded silo's press and pointer (item 5678)
 
 *Item 5678, 2026-12-27; `Console::execute_at_cursor@007c6630` :2905 to :3284. Run on run1164's packet at 4,528 by
-`tools/recomp/right_press.py`, slot 1 seated, over a unit and a city of slot 0's. **No packet holds a loaded silo, so the silo is
-posed**: `--hold 2020:45:TYPE` puts a unit inside it as a missile, `--put 2020:9000,30000` stands it near the target, and `--answer
+`tools/recomp/right_press.py`, slot 1 seated, over a unit and a city of slot 0's. **~~No packet holds a loaded silo~~, so the silo is
+posed** (run1816 and run1426b hold one: runner 5 of the pass of 2026-12-28, `gates/pass-1242-runner-5.md`; these tables' silo is still the posed one): `--hold 2020:45:TYPE` puts a unit inside it as a missile, `--put 2020:9000,30000` stands it near the target, and `--answer
 0x70b6b0:0` answers `is_in_air_range` no. Tables: `~/ron-data/right-press/run1164-seat1-silo-{press,cursor}-{v2,nuke}-{near,far,peace,ally}.tsv`.*
 
 ### 160.1 The rule

@@ -1,6 +1,6 @@
-# Every rondata release test's CPU alone, 2026-12-27, tools/suite_timings.py (tree 7f816155).
+# Every rondata release test's CPU alone, 2026-12-28, tools/suite_timings.py (tree 2881dcb3).
 # /usr/bin/time -l, one test per process, --test-threads 1; CPU seconds (user + sys), instructions retired (1e9), the test; -1 when unread.
-# Sum 10,809 CPU-seconds and 190.81e12 instructions over 3559 tests; the host's load 3.2 at the start and 4.8 at the end.
+# Sum 11,261 CPU-seconds and 199.14e12 instructions over 3582 tests; the host's load 5.8 at the start and 3.7 at the end.
 590.01	8802.37	diff::game_end::tests::every_game_the_original_closes_ends_on_its_tick_in_ours
 302.91	5041.87	diff::coverage::every_parsed_field_is_compared_by_the_instrument_or_pinned
 110.20	1773.38	diff::held_fortieth::tests::the_fortieth_s_files_enter_each_kind_by_its_arm
@@ -11,10 +11,14 @@
 94.26	1602.35	diff::held_forty_second::tests::the_forty_second_s_files_enter_each_kind_by_its_arm
 92.97	1737.27	free::ages::the_draw_list_across_the_ages_resolves
 89.61	1454.39	diff::held_thirty_ninth::tests::the_thirty_ninth_s_files_end_in_ours_as_predicted
+82.25	1418.96	diff::held_forty_fourth::tests::the_forty_fourth_s_files_enter_each_kind_by_its_arm
 78.27	1332.22	diff::held_forty_third::tests::the_forty_third_s_files_enter_each_kind_by_its_arm
 74.85	1341.23	diff::held_forty_second::tests::the_forty_second_s_files_end_in_ours_as_predicted
+69.29	1189.12	diff::held_forty_fourth::tests::the_forty_fourth_s_files_open_their_gates
+68.98	1189.43	diff::held_forty_fourth::tests::the_forty_fourth_s_files_hold_only_what_the_original_takes
 67.82	1135.65	diff::held_forty_third::tests::the_forty_third_s_files_hold_only_what_a_person_can_send
 67.59	1135.92	diff::held_forty_third::tests::the_forty_third_s_files_open_their_gates
+66.06	1194.04	diff::held_forty_fourth::tests::the_forty_fourth_s_files_end_in_ours_as_predicted
 65.25	1139.11	diff::held_forty_third::tests::the_forty_third_s_files_end_in_ours_as_predicted
 61.19	795.41	diff::held_twenty_seventh::tests::the_twenty_seventh_held_out_games_score_as_pinned_row_26
 59.83	1108.89	lobby::tests::the_page_starts_every_lobby_on_disk
@@ -56,12 +60,14 @@
 26.54	490.00	diff::held_thirty_eighth::tests::the_thirty_eighth_s_files_end_in_ours_as_predicted
 26.37	403.18	diff::held_thirtieth::tests::the_thirtieth_held_out_games_score_as_pinned_row_111
 26.09	398.73	diff::held_twenty_first::tests::the_twenty_first_held_out_games_score_as_pinned_row_105
+25.98	499.07	diff::held_forty_fourth::tests::the_forty_fourth_held_out_games_score_as_pinned_row_2069
 25.93	439.91	diff::held_out::tests::row_2033_s_detour_reads_its_order_s_signed_offset_on_run2943_s_ranges
 25.91	359.89	diff::held_twenty_first::tests::the_twenty_first_held_out_games_score_as_pinned_row_65
 25.54	351.41	diff::held_twenty_first::tests::the_twenty_first_held_out_games_score_as_pinned_row_85
 24.64	387.24	diff::held_nineteenth::tests::the_nineteenth_held_out_games_score_as_pinned_row_40
 24.43	474.71	diff::held_forty_second::tests::the_forty_second_held_out_games_score_as_pinned_row_2054
 24.31	454.75	diff::held_fortieth::tests::the_fortieth_held_out_games_score_as_pinned_row_2037
+24.11	452.22	diff::held_forty_fourth::tests::the_forty_fourth_held_out_games_score_as_pinned_row_2065
 23.97	428.78	mapgen::tests::east_indies_s_heights_are_the_start_dump_s_grid
 23.94	426.44	mapgen::tests::east_indies_s_heights_at_894_are_the_start_dump_s_grid
 23.82	363.54	diff::held_thirty_third::tests::the_thirty_third_held_out_games_score_as_pinned_row_29
@@ -116,6 +122,8 @@
 18.24	278.36	diff::held_twenty_seventh::tests::the_twenty_seventh_held_out_games_score_as_pinned_row_86
 18.08	369.52	diff::held_orders::tests::the_orders_file_scores_as_pinned
 18.05	345.39	diff::sample::tests::the_sample_s_ranges_from_11501_to_19001_name_each_first_parting
+17.82	362.89	diff::held_forty_fourth::tests::the_forty_fourth_held_out_games_score_as_pinned_row_2064
+17.74	352.20	diff::held_forty_fourth::tests::the_forty_fourth_held_out_games_score_as_pinned_row_2068
 17.54	263.44	diff::held_thirty_third::tests::the_thirty_third_held_out_games_score_as_pinned_row_89
 17.35	284.72	diff::held_twenty_ninth::tests::the_twenty_ninth_held_out_games_score_as_pinned_row_101
 17.18	319.32	diff::held_thirty_first::tests::the_thirty_first_held_out_games_score_as_pinned_row_157
@@ -134,6 +142,7 @@
 15.15	297.31	diff::held_thirty_seventh::tests::the_thirty_seventh_s_eight_each_fire_a_way_no_game_has
 15.01	233.72	diff::held_thirtieth::tests::the_thirtieth_held_out_games_score_as_pinned_row_71
 15.00	289.60	diff::held_forty_second::tests::the_forty_second_held_out_games_score_as_pinned_row_2050
+14.86	307.44	diff::held_forty_fourth::tests::the_forty_fourth_held_out_games_score_as_pinned_row_2071
 14.73	254.68	diff::held_out::tests::row_2029_s_helicopter_lets_an_attack_helicopter_pass_on_run2923
 14.45	274.42	diff::held_thirty_fourth::tests::the_thirty_fourth_held_out_games_score_as_pinned_row_102
 14.35	312.23	diff::held_thirty_fourth::tests::the_thirty_fourth_held_out_games_score_as_pinned_row_139
@@ -157,6 +166,7 @@
 12.58	274.18	diff::held_forty_second::tests::the_forty_second_held_out_games_score_as_pinned_row_2052
 12.56	228.37	diff::held_thirty_fourth::tests::the_thirty_fourth_held_out_games_score_as_pinned_row_42
 12.51	158.73	diff::roman_word::run899b_s_road_search_on_18026_holds_node_for_node
+12.48	262.66	diff::held_forty_fourth::tests::the_forty_fourth_held_out_games_score_as_pinned_row_2070
 12.46	235.70	diff::held_fortieth::tests::the_fortieth_held_out_games_score_as_pinned_row_2034
 12.43	243.62	diff::held_thirty_second::tests::the_thirty_second_held_out_games_score_as_pinned_row_24
 12.41	212.98	diff::checksum_lines::candidates::word_packets_5
@@ -327,11 +337,13 @@
 9.81	192.60	diff::held_orders::tests::the_break_ends_an_alliance_once_and_only_where_it_is_set
 9.70	188.70	diff::held_thirty_second::tests::the_thirty_second_held_out_games_score_as_pinned_row_14
 9.70	197.91	diff::held_forty_third::tests::the_forty_third_held_out_games_score_as_pinned_row_2056
+9.66	201.19	diff::held_forty_fourth::tests::the_forty_fourth_held_out_games_score_as_pinned_row_2066
 9.55	153.42	diff::held_twenty_seventh::tests::the_twenty_seventh_held_out_games_score_as_pinned_row_66
 9.53	184.42	diff::held_forty_third::tests::the_forty_third_held_out_games_score_as_pinned_row_2061
 9.51	159.07	diff::checksum_lines::candidates::word_packets_6
 9.45	185.65	diff::held_thirty_second::tests::the_thirty_second_held_out_games_score_as_pinned_row_160
 9.39	166.77	diff::held_twenty_fourth::tests::the_twenty_fourth_held_out_games_score_as_pinned_row_13
+9.33	198.48	diff::held_forty_fourth::tests::the_forty_fourth_held_out_games_score_as_pinned_row_2067
 9.32	166.75	diff::held_twenty_first::tests::the_twenty_first_held_out_games_score_as_pinned_row_25
 9.31	150.42	diff::held_twenty_sixth::tests::the_twenty_sixth_held_out_games_score_as_pinned_row_78
 9.27	183.88	diff::held_thirty_first::tests::the_thirty_first_held_out_games_score_as_pinned_row_17
@@ -416,6 +428,7 @@
 6.33	129.11	diff::held_out::tests::row_2037_s_follower_walks_on_to_its_last_path_s_goal_on_run2951_s_ranges
 6.22	133.07	diff::held_out::tests::row_2020_s_fortress_is_spaced_from_a_defeated_leader_s_city_on_run2875_s_ranges
 6.17	129.40	diff::held_thirty_fifth::tests::the_thirty_fifth_held_out_games_score_as_pinned_row_1035
+6.17	124.44	diff::held_out::tests::row_2062_s_razed_city_takes_no_farm_on_run3007_s_ranges
 6.13	90.17	diff::held_eighteenth::tests::row_132_s_elite_special_forces_0_0_casts_counterintelligence_on_3_122_on_4872
 5.90	100.20	diff::held_twentieth::tests::the_twentieth_held_out_games_score_as_pinned_row_50
 5.85	90.57	diff::held_out::tests::row_2029_s_age_climbs_its_helicopters_on_run2914
@@ -425,6 +438,7 @@
 5.79	122.45	diff::held_out::tests::row_2039_s_eject_all_writes_its_group_s_form_on_run2952_s_ranges
 5.77	113.55	diff::held_out::tests::row_2024_s_pieces_walk_to_a_fallen_city_as_a_group_on_run2927
 5.77	96.13	diff::held_out::tests::row_2026_s_escort_is_laid_out_with_the_leader_s_guards_on_run2912
+5.76	114.49	diff::held_out::tests::row_2066_s_merchant_killed_as_it_packs_leaves_its_square_on_run3023_s_ranges
 5.56	134.32	diff::checksum_lines::packets::run1575_take_packet
 5.48	90.90	diff::held_out::tests::row_86_s_army_on_a_shared_index_claims_the_record_it_sends_home_on_run2466_s_ranges
 5.45	92.91	diff::held_nineteenth::tests::the_nineteenth_held_out_games_score_as_pinned_row_100
@@ -434,9 +448,11 @@
 5.25	102.93	diff::held_twenty_third::tests::the_twenty_third_held_out_games_score_as_pinned_row_143
 5.23	120.41	diff::diplomacy_take::run1628_s_window_diplomacy_is_read_off_its_record
 5.23	123.92	diff::held_forty_third::tests::the_forty_third_rows_are_each_lobby_on_the_huge_map_with_eight_seats
+5.23	107.80	diff::held_out::tests::row_2071_s_six_trainers_come_over_a_tier_up_on_run3022_s_ranges
 5.19	100.40	diff::held_out::tests::row_2025_s_freighter_patrols_for_its_passenger_on_run2920_s_ranges
 5.18	100.78	diff::held_thirty_fourth::tests::the_thirty_fourth_held_out_games_score_as_pinned_row_64
 5.12	123.00	diff::checksum_lines::packets::run1629_take_packet
+5.11	109.60	diff::held_out::tests::row_2056_s_computer_turns_on_the_leader_on_run3006_s_ranges
 5.06	120.71	diff::held_fortieth::tests::the_fortieth_rows_are_each_lobby_on_the_huge_map_with_eight_seats
 5.05	77.96	diff::held_twenty_second::tests::the_twenty_second_held_out_games_score_as_pinned_row_95
 5.04	110.71	diff::leader::tests::the_merchant_slots_are_the_original_s_own
@@ -457,6 +473,7 @@
 4.51	78.88	diff::held_twenty_third::tests::the_twenty_third_held_out_games_score_as_pinned_row_83
 4.50	84.45	diff::held_twenty_first::tests::the_twenty_first_rows_are_the_rule_s_on_the_huge_map_with_eight_seats
 4.43	74.47	diff::held_out::tests::row_86_s_army_on_a_shared_index_walks_and_normalizes_the_record_on_run2466_s_ranges
+4.43	94.27	diff::held_out::tests::row_2070_s_five_trainers_come_over_a_tier_up_on_run3021_s_ranges
 4.41	93.41	diff::held_thirty_ninth::tests::the_thirty_ninth_rows_are_each_lobby_on_the_huge_map_with_eight_seats
 4.40	77.07	diff::held_eighteenth::tests::the_eighteenth_held_out_games_score_as_pinned_row_52
 4.38	69.12	diff::held_twenty_second::tests::the_twenty_second_held_out_games_score_as_pinned_row_75
@@ -486,6 +503,7 @@
 4.04	79.81	diff::harness::tests::run125_s_word_frame_is_widened_whole
 4.02	81.03	diff::harness::tests::run71_s_five_thousand_frames_reach_past_the_word
 4.01	69.19	diff::persian_classical_pair::persian_classical_pair_run1327b_s_closing_window_is_widened_whole
+3.99	98.11	diff::held_forty_fourth::tests::the_forty_fourth_rows_are_each_lobby_on_the_huge_map_with_eight_seats
 3.98	80.75	diff::held_sixteenth::tests::the_sixteenth_held_out_games_score_as_pinned_row_127
 3.96	66.34	diff::held_eighteenth::tests::row_72_s_muster_keeps_the_last_of_a_tied_enemy_on_5611
 3.93	68.63	diff::held_twenty_eighth::tests::the_twenty_eighth_held_out_games_score_as_pinned_row_96
@@ -616,6 +634,7 @@
 2.46	49.48	diff::harness::tests::run39_s_islands_game_is_the_second_map_s_score
 2.46	42.93	diff::held_out::tests::row_94_s_citizen_walks_near_the_building_it_was_gathered_onto_on_run2061
 2.46	27.22	writers::a_field_the_sim_writes_is_read_by_something
+2.45	54.23	diff::held_out::tests::row_2066_s_captor_makes_a_trainer_again_as_its_newest_on_run3016_s_ranges
 2.44	47.85	diff::world::tests::a_far_wander_sweeps_from_the_literal_bearing
 2.44	49.98	diff::endpoint::tests::great_lakes_endpoint_is_pinned
 2.44	47.84	diff::harness::tests::run134_s_pool_list_is_the_original_s
@@ -2847,6 +2866,7 @@
 0.03	0.63	diff::held_forty_first::tests::the_forty_first_s_files_carry_the_declared_lobby_and_orders
 0.03	0.67	diff::held_forty_second::tests::the_forty_second_s_files_carry_the_declared_lobby_and_orders
 0.03	0.63	diff::held_forty_third::tests::the_forty_third_s_files_carry_the_declared_lobby_and_orders
+0.03	0.65	diff::held_forty_fourth::tests::the_forty_fourth_s_files_carry_the_declared_lobby_and_orders
 0.02	0.28	artdata::tests::every_surf_section_model_the_install_ships_decodes
 0.02	0.47	diff::ammo::tests::run100_and_run109_agree_on_where_the_bow_hand_is_off_the_ground
 0.02	0.17	diff::floors::tests::a_golden_widening_s_window_reaches_its_trace_s_end
@@ -3560,3 +3580,6 @@
 0.00	0.04	diff::held_orders::tests::a_draft_opens_its_gate
 0.00	0.05	diff::held_out::tests::a_finished_take_with_no_section_is_red_by_name_and_skipped_in_a_gate
 0.00	0.04	input::tests::a_follow_of_a_dead_unit_at_the_head_gives_the_march_again
+0.00	0.04	diff::held_forty_fourth::tests::the_forty_fourth_held_out_line_reads_as_pinned
+0.00	0.04	diff::held_forty_fourth::tests::the_forty_fourth_s_files_are_minted
+0.00	0.04	input::tests::a_typed_level_cheat_is_obeyed

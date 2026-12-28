@@ -42,6 +42,12 @@ of the three leaves the driver minted from printers in the tranche of 2026-12-25
 direction, and each was right after one run: item 5673 had the direction backwards, item 5672 a record 120 that does not
 part and a group 79 that ours never gave, item 5670 a "unit 41" that is object 0/1.
 
+**A write list is of the function and of everything it calls.** A paragraph that says what a rule writes was once drawn
+from one function's own stores (the leader's block and the masks), and the take's print showed four more fields move on
+the same frame, each stored by a callee (item 5707, the tranche of 2026-12-28). Diff the packet's whole records before and
+after the call, not the fields the function names, and list what moved by its record and field; a list read off the
+function's own stores says so, and names the callees it did not follow.
+
 **The report**: `~/Library/Caches/attrition/gates/pass-<nnnn>-<your name>.md`, created at once with the model you run
 on in its first lines, appended as each cell is settled. For each item: the table of cells run; **the item's
 paragraph rewritten in the queue's form** (docs/QUEUE.md shows it: a number, a bold title, the kind and mark in the
