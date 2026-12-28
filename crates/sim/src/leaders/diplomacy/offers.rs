@@ -122,10 +122,11 @@ impl Sim {
     ///   file; item 5600, `docs/RECGAME.md` §241), is turned on the same
     ///   way; else a third party racing a clock is noted
     ///   (`LAB_006be372`).
+    /// - **A person who leads the score** ([`Sim::leading_person`]), whatever
+    ///   `VICTORY` is and with no clock asked, unless my mutual ally: the
+    ///   same way (item 5690, `docs/RECGAME.md` §278).
     ///
-    /// SEAM: the top-scorer arm (`LAB_006be004`'s `bVar33`) turns on a
-    /// human top scorer from difficulty 3 and past frame 22,500 at the least;
-    /// it is read as false; the human third party racing a clock that
+    /// SEAM: the human third party racing a clock that
     /// `LAB_006be372` finds (`local_58`) feeds the attack valuation, which
     /// is not carried, and the alliance's price; the elimination arm reads
     /// `gamec`'s flag as the game's.
@@ -144,7 +145,7 @@ impl Sim {
                 }
             }
         }
-        if self.ai.lobby.victory == 0 && t != me && !self.allied_both(me, t) {
+        if t != me && !self.allied_both(me, t) {
             let gg = self.tables.tech_tree.roles.global_government_preq;
             let racing = self.ai.ai[t].popwin_timer != 0
                 || self
@@ -154,7 +155,7 @@ impl Sim {
                     .is_some_and(|e| e.wonderwin_timer != 0)
                 || self.holds_global_government(t as Player)
                 || gg.is_some_and(|g| self.researching(t as Player, g));
-            if racing {
+            if (self.ai.lobby.victory == 0 && racing) || self.leading_person(me, t) {
                 self.turn_on(me, t);
                 return None;
             }
@@ -163,7 +164,22 @@ impl Sim {
         Some(rivals)
     }
 
-    /// The elimination and victory arms' tail (`LAB_006be17f` to
+    /// **`t` is a person who leads the score** (`Leader::diplomacy@006bc950`
+    /// `:1082`–`:1100`, `bVar33`; item 5690, `docs/RECGAME.md` §278): from
+    /// difficulty 3 and from frame `(seed % 10 + 25) · 900`, `t` a human and
+    /// the top scorer, under three leaders in play over `me`, my allies
+    /// counted ([`Sim::score_rank`]). [`Sim::top_scorer_wanted`] is another
+    /// rule, with another frame and count.
+    fn leading_person(&self, me: usize, t: usize) -> bool {
+        let (above, top) = self.score_rank(me);
+        self.cities.nation[t].human
+            && self.ai_difficulty() > 2
+            && self.frame >= i64::from(self.info_seed() % 10 + 25) * 900
+            && top == Some(t)
+            && above < 3
+    }
+
+    /// The elimination, victory and leading arms' tail (`LAB_006be17f` to
     /// `LAB_006be187`): a proposal `t` has committed to is answered —
     /// withdrawn if I had committed too, else rejected — and then, unless
     /// already at war, I declare (`action_declare(me, t, 0, quiet)`) where
