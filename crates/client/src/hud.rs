@@ -480,6 +480,20 @@ pub(crate) fn keyed_offers(
     v
 }
 
+/// **What the craft, GARRISON and EXPLORE boxes offer** `input`'s selection
+/// with no art (item 5719, a test's reading): each its cell's option and
+/// type.
+#[cfg(test)]
+pub(crate) fn text_offers(input: &Input, scene: &Scene, size: (i32, i32)) -> Vec<(i32, i32)> {
+    let crafts = spell_menu(input, scene, size).into_iter();
+    let mut v = Vec::from_iter(crafts.map(|b| (crate::input::OPTION_SPELL, b.t)));
+    let garrison = garrison_button(input, scene, size);
+    v.extend(garrison.map(|_| (OPTION_GARRISON, -1)));
+    let explore = auto_explore_button(input, scene, size);
+    v.extend(explore.map(|_| (OPTION_AUTO_EXPLORE, -1)));
+    v
+}
+
 /// [`keyed_boxes`] for a test (item 4910).
 #[cfg(test)]
 pub(crate) fn keyed_for(bar: bool) -> bool {

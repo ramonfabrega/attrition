@@ -12,7 +12,7 @@ const TREBUCHET: i32 = 266;
 /// The infantry a Medieval Barracks trains.
 const HEAVY: i32 = 84;
 const SCHOLAR: i32 = 0x34;
-const SIZE: (i32, i32) = (1920, 1080);
+pub(super) const SIZE: (i32, i32) = (1920, 1080);
 
 /// The stage in the Medieval Age, its technologies had.
 fn medieval() -> Option<Stage> {
