@@ -728,7 +728,10 @@ impl Sim {
                 continue;
             };
             let oil = self.is_kind(b, Ident::OilWell) || self.is_kind(b, Ident::OilPlatform);
-            if !oil && self.buildings[b].city.is_some() {
+            // By exact type, `0x1a2` and `0x1a3`: a Farm or a University a
+            // city's close left without a home pays nothing (item 5708).
+            let wild = matches!(self.building_ident(b), Ident::Woodcutter | Ident::Mine);
+            if !oil && !(wild && self.buildings[b].city.is_none()) {
                 continue;
             }
             out.push(self.site_of(b, resource, levels));

@@ -18414,6 +18414,106 @@ fn a_queued_disband_is_counted() {
     assert_eq!(count(&sim), 1, "the closed first library keeps its own");
 }
 
+/// Two cities of player 0 out of each other's reach, and a Farm's and a
+/// Barracks' site placed in the first: `(sim, types, first city building,
+/// second city building, farm, barracks)`.
+fn a_site_in_a_city() -> (Sim, Types, usize, usize, usize, usize) {
+    use crate::cities::build::flags::NO_CITY;
+    let mut sim = world_sim();
+    let t = install_types(&mut sim);
+    sim.tables.build_types[t.barracks].flags |= NO_CITY;
+    assert!(!sim.tables.build_types[t.farm].has(NO_CITY));
+    let (first, c) = city_at(&mut sim, &t, 0, 16, 16);
+    let second = sim.init_build(0, t.village, tile_pos(48, 48), false);
+    sim.activate(second, false, true);
+    assert!(sim.buildings[second].city.is_some_and(|x| x != c));
+    let farm = sim.init_build(0, t.farm, tile_pos(24, 16), false);
+    let barracks = sim.init_build(0, t.barracks, tile_pos(16, 24), false);
+    assert_eq!(sim.buildings[farm].city, Some(c));
+    (sim, t, first, second, farm, barracks)
+}
+
+/// `num_queued` of a building record in the leaders line, which the computer's
+/// rules and the score must read as one word.
+fn sites_counted(sim: &Sim, rec: usize) -> i64 {
+    let n = num_queued_leaf(sim, 0, 0x19e + rec);
+    let others = [sim.num_sites_of(0, rec), sim.building_counts(0).1[rec]];
+    assert_eq!(others.map(i64::from), [n; 2], "one word, three readers");
+    n
+}
+
+/// **A city's close takes its unfinished member out of `num_queued`** (item
+/// 5708, `docs/RECGAME.md` §283). Run in the original on row 2062's state
+/// (`pass-1241/runner-6`, C1 and C3; item 5691's K1 to K5):
+/// `City::close@00737550` calls `Wall::decrement_stats` on each member that
+/// is not `NO_CITY`, the Farm's word goes 1 → 0, the site stands and is not
+/// counted again; a Barracks' site (`NO_CITY`) stays counted.
+#[test]
+fn a_city_s_close_takes_its_site_out_of_num_queued() {
+    let (mut sim, t, first, _, farm, barracks) = a_site_in_a_city();
+    assert_eq!(sites_counted(&sim, t.farm), 1);
+    assert_eq!(sites_counted(&sim, t.barracks), 1);
+    sim.close_building(first, false);
+    assert!(sim.buildings[farm].alive && !sim.buildings[farm].active);
+    assert!(sim.buildings[barracks].alive);
+    assert_eq!(sites_counted(&sim, t.farm), 0, "taken, and the site stands");
+    assert_eq!(sites_counted(&sim, t.barracks), 1, "NO_CITY: not taken");
+    assert_eq!(sim.ramp_count(0, t.farm), 0, "the price reads the word");
+    // The site's own close finds the word at 0 and leaves it there, and the
+    // next site is counted from there.
+    sim.close_building(farm, false);
+    assert_eq!(sites_counted(&sim, t.farm), 0, "guarded at 0");
+    sim.init_build(0, t.farm, tile_pos(40, 48), false);
+    assert_eq!(sites_counted(&sim, t.farm), 1);
+}
+
+/// **The orphan's own close takes another site's count** (item 5708; F1,
+/// run): the word is a stored counter guarded at 0, so with a second Farm
+/// site counted, the uncounted one's close is 1 → 0 with the second
+/// standing. **Its finish is the same guarded decrement** (`Wall::activate
+/// @0063e4b0:67`, read and not run).
+#[test]
+fn an_orphan_s_close_takes_another_site_s_count() {
+    for finished in [false, true] {
+        let (mut sim, t, first, _, orphan, _) = a_site_in_a_city();
+        sim.close_building(first, false);
+        let other = sim.init_build(0, t.farm, tile_pos(40, 48), false);
+        assert_eq!(sites_counted(&sim, t.farm), 1, "the second site's");
+        if finished {
+            sim.activate(orphan, false, true);
+        } else {
+            sim.close_building(orphan, false);
+        }
+        assert_eq!(sites_counted(&sim, t.farm), 0, "finished: {finished}");
+        assert!(sim.buildings[other].alive && !sim.buildings[other].active);
+        // The second's own finish has nothing left to take.
+        sim.activate(other, false, true);
+        assert_eq!(sites_counted(&sim, t.farm), 0);
+        sim.init_build(0, t.farm, tile_pos(48, 40), false);
+        assert_eq!(sites_counted(&sim, t.farm), 1);
+    }
+}
+
+/// The two other roads of the word (item 5708). **A second city closed over the
+/// orphan takes nothing more**: the word is at 0. **An orphan made another type**
+/// (`Wall::set_type@00640da0`, read) is a site again, of the new type.
+#[test]
+fn an_orphan_is_taken_once_and_a_new_type_counts_it() {
+    let (mut sim, t, first, second, orphan, _) = a_site_in_a_city();
+    sim.close_building(first, false);
+    let c = sim.buildings[second].city.expect("the second city");
+    sim.add_to_city(orphan, c);
+    sim.close_building(second, false);
+    assert_eq!(sites_counted(&sim, t.farm), 0);
+    let next = sim.init_build(0, t.farm, tile_pos(48, 40), false);
+    assert_eq!(sites_counted(&sim, t.farm), 1, "taken once");
+    sim.close_building(next, false);
+    assert_eq!(sites_counted(&sim, t.farm), 0);
+    sim.mil_trainer_set_type(orphan, t.granary);
+    assert_eq!(sites_counted(&sim, t.granary), 1);
+    assert_eq!(sites_counted(&sim, t.farm), 0, "the old type's, guarded");
+}
+
 /// **A city with a Disband in its queue takes no new site** (item 5689,
 /// `docs/RECGAME.md` §277): `BuildTypeData::blocked_location@006375b0`
 /// answers `RAZING_TOWN` (0x21) for a type that belongs to a town, wherever

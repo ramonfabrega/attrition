@@ -2657,7 +2657,7 @@ impl Sim {
                 }
                 for (rec, &n) in pre.sites_by_rec[w].iter().enumerate() {
                     if 0x19e + rec < cap {
-                        v[0x19e + rec] = i32::from(n);
+                        v[0x19e + rec] = i32::from(n) - self.sites_taken_of(who, rec);
                     }
                 }
                 for (id, &n) in t.queued.iter().enumerate() {

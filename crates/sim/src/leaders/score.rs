@@ -188,7 +188,7 @@ impl Sim {
     /// finished building is counted only where the leader counts it
     /// ([`Sim::leader_counts_building`]: in a city, or of a type that needs
     /// none).
-    pub(super) fn building_counts(&self, who: Player) -> (Vec<i32>, Vec<i32>) {
+    pub(crate) fn building_counts(&self, who: Player) -> (Vec<i32>, Vec<i32>) {
         let mut built = vec![0i32; BUILD_RECORDS];
         let mut sites = vec![0i32; BUILD_RECORDS];
         for (i, b) in self.buildings.iter().enumerate() {
@@ -203,6 +203,9 @@ impl Sim {
             } else if self.leader_counts_building(i) {
                 built[r] += 1;
             }
+        }
+        for (r, n) in sites.iter_mut().enumerate() {
+            *n -= self.sites_taken_of(who, r);
         }
         let u16_of = |v: Vec<i32>| v.into_iter().map(|x| i32::from(x as u16)).collect();
         (u16_of(built), u16_of(sites))
