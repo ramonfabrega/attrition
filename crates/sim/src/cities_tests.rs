@@ -17979,6 +17979,96 @@ fn a_second_library_s_own_disband_is_cancelled_where_it_stands() {
     assert_eq!(sim.tech[0].queued[tech], 0);
 }
 
+/// `LeaderData::num_queued[ty]` as the leaders line folds it.
+fn num_queued_leaf(sim: &Sim, who: Player, ty: usize) -> i64 {
+    sim.leader_image(who)
+        .iter()
+        .flat_map(|r| &r.leaves)
+        .find(|l| l.name == "num_queued")
+        .and_then(|l| l.values.as_ref().map(|v| v[ty]))
+        .expect("the leaf")
+}
+
+/// **A queued Disband is counted in its leader's `num_queued[0x29a]`**
+/// (item 5689, `docs/RECGAME.md` §277). Run in the original on run3007's own
+/// state: `Build::queue_up@00620f40` takes the word 0 → 1 at a city and at a
+/// Barracks alike; `unqueue`, `clean_queue` and the whole finish 1 → 0; a
+/// Raze (`0x29b`) is refused by `could_queue` and counted nowhere.
+///
+/// The last cell is the listing's alone (`Build::close@00628980:488`–`:521`):
+/// a first library that closes with the Disband at its head hands the rest
+/// on and keeps that entry, and no count moves.
+#[test]
+fn a_queued_disband_is_counted() {
+    const DISBAND: usize = crate::cities::queue_disband::DISBAND as usize;
+    let mut sim = world_sim();
+    let t = install_types(&mut sim);
+    let (city, c) = city_at(&mut sim, &t, 0, 32, 32);
+    let b = sim.place_building(0, t.barracks, tile_pos(40, 40)).unwrap();
+    finish(&mut sim, b);
+    let count = |sim: &Sim| {
+        let n = |ty| num_queued_leaf(sim, 0, ty);
+        assert_eq!(n(DISBAND + 1), 0, "no Raze is ever counted");
+        assert_eq!(num_queued_leaf(sim, 1, DISBAND), 0, "another's is not");
+        n(DISBAND)
+    };
+    assert_eq!(count(&sim), 0);
+    for at in [city, b] {
+        assert!(sim.queue_disband(at));
+        assert_eq!(count(&sim), 1, "laid at {at}");
+        assert_eq!(sim.action_unqueue(at, 0), 1);
+        assert_eq!(count(&sim), 0, "cancelled at {at}");
+        assert!(sim.queue_disband(at));
+        sim.clean_queue(at, true);
+        assert_eq!(count(&sim), 0, "cleaned at {at}");
+    }
+    // The whole finish: the entry's clock past its time, and the building goes.
+    assert_eq!(sim.action_queue_disband(&[b]), 1);
+    assert_eq!(count(&sim), 1);
+    sim.buildings[b].queue.items[0].job_counter = 1_000_000;
+    sim.tick();
+    assert!(!sim.buildings[b].alive, "the Barracks is disbanded");
+    assert_eq!(count(&sim), 0, "finished");
+
+    let first = sim.add_library(0, tile_pos(40, 32), 8);
+    let next = sim.add_library(0, tile_pos(24, 32), 8);
+    for l in [first, next] {
+        sim.buildings[l].city = Some(c);
+    }
+    assert!(sim.queue_disband(first));
+    sim.close_building(first, false);
+    assert_eq!(sim.buildings[first].queue.count_disband(), 1);
+    assert_eq!(count(&sim), 1, "the closed first library keeps its own");
+}
+
+/// **A city with a Disband in its queue takes no new site** (item 5689,
+/// `docs/RECGAME.md` §277): `BuildTypeData::blocked_location@006375b0`
+/// answers `RAZING_TOWN` (0x21) for a type that belongs to a town, wherever
+/// in the queue the Disband stands. Run in the original on run3007's state
+/// 11,026: a Farm and a Granary are refused, a Barracks (`NO_CITY`) is not,
+/// a Citizen alone refuses nothing and one ahead of the Disband changes
+/// nothing.
+#[test]
+fn a_disband_s_city_takes_no_farm() {
+    let mut sim = world_sim();
+    let t = install_types(&mut sim);
+    let (city, _) = city_at(&mut sim, &t, 0, 32, 32);
+    let at = tile_pos(40, 32);
+    let verdicts = |sim: &Sim| {
+        [t.farm, t.granary, t.barracks].map(|ty| sim.blocked_site(Some(0), ty, at, None))
+    };
+    let clear = [Blocked::Clear; 3];
+    let razing = [Blocked::RazingTown, Blocked::RazingTown, Blocked::Clear];
+    assert_eq!(verdicts(&sim), clear);
+    assert!(sim.queue_disband(city));
+    assert_eq!(verdicts(&sim), razing, "the Disband alone");
+    let citizen = crate::cities::production::Item::queued(0, &[0; economy::RESOURCES]);
+    sim.buildings[city].queue.items.insert(0, citizen);
+    assert_eq!(verdicts(&sim), razing, "a Citizen ahead of it");
+    sim.buildings[city].queue.items.pop();
+    assert_eq!(verdicts(&sim), clear, "the Citizen alone");
+}
+
 /// **A closing first library hands its queue to the next, and a closed
 /// building's technology comes off its own count** (item 3969,
 /// `docs/GOLDEN.md` §175; parked T71-7). `Build::close@00628980:468`–`:521`
