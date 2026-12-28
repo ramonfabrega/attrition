@@ -308,9 +308,11 @@ def last_green(rows):
 # 2026-12-28). A landing may be merged and booked under a running gate
 # (DECISIONS 217 §6), and the two bookings that gate was reading filled the
 # bound: five landings stood unmerged behind one gate of 16 to 58 minutes.
-# So the count starts at a running gate's commit; a gate that ended red, was
-# stopped or died without a verdict is worth nothing, and the count goes back
-# to the last green one.
+# So the count starts at a running gate's commit, **where the last finished
+# gate ended green**; after one that ended red, was stopped or died without a
+# verdict the count stays at the last green one until a gate ends green,
+# whether or not one is running: else each red-then-gate turn let two more
+# bookings on.
 UNGATED_BOUND = 2
 
 
@@ -344,21 +346,31 @@ def ungated(shas, *, run=subprocess.run, head='HEAD'):
     return None, []
 
 
-def ungated_line(base, standing, *, newest=None, running=False):
-    """The line `--ungated` prints, and its exit. `newest` is the newest
-    gate's row, and `running` says `base` is the commit it is reading."""
+def ungated_line(base, standing, *, finished=None, live=None, credited=False):
+    """The line `--ungated` prints, and its exit. `finished` is the row of
+    the newest gate that ended and `live` the running one's; `credited` says
+    `base` is the commit the running one is reading."""
     if base is None:
         return 'no green gate beside these logs ran on an ancestor of HEAD: gate whole before another merge', 1
-    log = Path(newest['path']).name if newest else ''
-    line = (f'{len(standing)} booking(s) stand past {base[:9]}, the commit a running gate is reading ({log})' if running
-            else f"{len(standing)} booking(s) stand past the last green gate's commit {base[:9]}")
-    if newest and not running and newest['verdict'] != 'green':
-        ended = 'ended with no verdict' if newest['verdict'] in ('unfinished', 'no receipt') else newest['verdict']
-        line += f' (the newest gate, {log}, {ended})'
+    if credited:
+        line = (f'{len(standing)} booking(s) stand past {base[:9]}, the commit a running gate is reading '
+                f"({Path(live['path']).name})")
+    else:
+        line = f"{len(standing)} booking(s) stand past the last green gate's commit {base[:9]}"
+    red = finished is not None and finished['verdict'] != 'green'
+    if red:
+        verdict, log = finished['verdict'], Path(finished['path']).name
+        ended = 'ended with no verdict' if verdict in ('unfinished', 'no receipt') else f'was {verdict}'
+        if live:
+            line += (f" (a gate is running on {live['sha'][:9]} ({Path(live['path']).name}), but the last finished gate "
+                     f'({log}) {ended}: counted from the last green)')
+        else:
+            line += f' (the newest gate, {log}, {ended})'
     if standing:
         line += ': ' + '; '.join(s[:60] for s in standing)
     if len(standing) >= UNGATED_BOUND:
-        return line + f' — gate before another merge (the bound is {UNGATED_BOUND}; DECISIONS 202 §5)', 1
+        owed = 'no merge until a gate ends green' if red and live else 'gate before another merge'
+        return line + f' — {owed} (the bound is {UNGATED_BOUND}; DECISIONS 202 §5)', 1
     return line, 0
 
 
@@ -370,7 +382,8 @@ def main(argv=None):
     ap.add_argument('--last-green', action='store_true',
                     help='print the commits the green booking and whole gates ran on, newest gate first')
     ap.add_argument('--ungated', action='store_true',
-                    help='print the bookings no gate has read or is reading: those past a running gate\'s commit, '
+                    help='print the bookings no gate has read or is reading: those past a running gate\'s commit '
+                         'where the last finished gate was green, '
                          'else past the last green one\'s; exit 1 at the bound')
     args = ap.parse_args(argv)
     paths = args.paths or [os.path.join(os.environ.get('CLAUDE_JOB_DIR', '.'), 'tmp')]
@@ -393,17 +406,18 @@ def main(argv=None):
         sys.stdout.write(''.join(s + '\n' for s in shas))
         return 0 if shas else 1
     if args.ungated:
-        newest = newest_gate(table)
+        live = newest_gate(table)
+        if live and not (live['verdict'] == 'unfinished' and is_running(live['path'])):
+            live = None
+        finished = newest_gate([r for r in table if r is not live])
         base, standing = ungated(last_green(table))
-        running = newest is not None and newest['verdict'] == 'unfinished' and is_running(newest['path'])
-        if running:
-            read, past = ungated([newest['sha']])
+        credited = False
+        if live and base is not None and finished['verdict'] == 'green':
+            read, past = ungated([live['sha']])
             # Off HEAD's line, or behind the green one, it reads nothing here.
-            if read is not None and (base is None or len(past) <= len(standing)):
-                base, standing = read, past
-            else:
-                newest, running = None, False
-        line, code = ungated_line(base, standing, newest=newest, running=running)
+            if read is not None and len(past) <= len(standing):
+                base, standing, credited = read, past, True
+        line, code = ungated_line(base, standing, finished=finished, live=live, credited=credited)
         print(line)
         return code
     total = totals(table)

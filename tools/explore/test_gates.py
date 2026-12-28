@@ -774,7 +774,7 @@ class UngatedUnderARunningGate(unittest.TestCase):
         self.assertIn(f"1 booking(s) stand past the last green gate's commit {self.shas[2][:9]}", line)
 
     def test_a_gate_that_ended_other_than_green_counts_from_the_last_green_one(self):
-        for end, said in (('gate exit 1\n', 'red'), ('gate exit 143\n', 'stopped (exit 143)'),
+        for end, said in (('gate exit 1\n', 'was red'), ('gate exit 143\n', 'was stopped (exit 143)'),
                           ('', 'ended with no verdict')):
             with self.subTest(end=end):
                 self.log('gate-now', self.shas[2], 200, end)
@@ -783,6 +783,32 @@ class UngatedUnderARunningGate(unittest.TestCase):
                 self.assertIn(f"3 booking(s) stand past the last green gate's commit {self.shas[0][:9]}", line)
                 self.assertIn('the newest gate, gate-now.log', line)
                 self.assertIn(said, line)
+
+    def test_a_gate_running_past_one_that_ended_other_than_green_lets_nothing_on(self):
+        # A red is answered by a green: else each red-then-gate turn lets two
+        # more bookings on, as the tranche of 2026-12-20 went eleven deep.
+        self.log('gate-now', self.shas[2], 300, '', pid=self.gate_process())
+        for end, said in (('gate exit 1\n', 'was red'), ('gate exit 143\n', 'was stopped (exit 143)'),
+                          ('', 'ended with no verdict')):
+            with self.subTest(end=end):
+                self.log('gate-red', self.shas[1], 200, end)
+                line, code = self.ask()
+                self.assertEqual(code, 1, line)
+                self.assertIn(f"3 booking(s) stand past the last green gate's commit {self.shas[0][:9]}", line)
+                self.assertIn(f'a gate is running on {self.shas[2][:9]} (gate-now.log), but the last finished gate '
+                              f'(gate-red.log) {said}: counted from the last green', line)
+        # A gate that ends green answers it, and the running one is credited again.
+        self.log('gate-mend', self.shas[1], 250, 'gate exit 0\n')
+        line, code = self.ask()
+        self.assertEqual(code, 0, line)
+        self.assertIn('1 booking(s) stand past ' + self.shas[2][:9], line)
+
+    def test_a_running_gate_with_no_green_one_before_it_is_not_credited(self):
+        (self.logs / 'gate-green.log').unlink()
+        self.log('gate-now', self.shas[2], 200, '', pid=self.gate_process())
+        line, code = self.ask()
+        self.assertEqual(code, 1, line)
+        self.assertIn('no green gate', line)
 
     def test_a_dead_gate_s_record_a_strangers_and_a_queued_one_s_are_no_running_gate(self):
         # `gate-5684.log.pid` stands beside its log since 2026-12-27, its gate killed.
