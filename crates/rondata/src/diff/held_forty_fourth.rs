@@ -1928,15 +1928,13 @@ pub(crate) const FORTY_FOURTH_SCORES: [Option<super::held_out::FirstScore>; 8] =
             first: &[("leaders", (12427, Some(471651197), 3840136060))],
             over: None,
         },
-        // Item 5708: 12,427 -> 18,729. The close takes the Farm's site out of
-        // `num_queued`, and the price reads the word: agreeing over the first two
-        // gates. The next is leader 0's food income, ours 704, theirs 544.
+        // Item 5708: 12,427 -> 18,729 -> whole. The close takes the Farm's site
+        // out of `num_queued`, and the price reads the word; on 18,729 a finished
+        // Farm left in no city stops paying, food 704 -> 544 (run3025).
         moved: Some(super::held_out::Score {
             states: 24001,
-            agreed: [
-                24001, 24001, 24001, 24001, 24001, 24001, 24001, 18729, 24001, 24001, 24001, 24001,
-            ],
-            first: &[("leaders", (18729, Some(3429833293), 1543838060))],
+            agreed: [24001; 12],
+            first: &[],
             over: None,
         }),
     }),

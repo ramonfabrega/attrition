@@ -21910,7 +21910,7 @@ writes the section in the stub's place.
 
 ## 283. A city's close takes its unfinished member out of `num_queued`: rows 2064 and 2065 (item 5708)
 
-**Row 2065 goes 14,520 → whole** on the twelve lines; **row 2064 goes 12,427 → 18,729**, `leaders` alone.
+**Row 2064 goes 12,427 → 18,729 → whole and row 2065 14,520 → whole**, the twelve lines on all 24,001 states of each. Two rules, one a row further than the booking.
 
 **The rule** (run: `pass-1241/runner-6`, C1 to C4 and F1; item 5691's K1 to K5). `City::close@00737550` calls `Wall::decrement_stats` on each member that is not
 `NO_CITY`. An unfinished one leaves the leader's `num_queued` of its type and stands; a new home does not count it again. The word is guarded at 0. So the
@@ -21934,18 +21934,24 @@ one dearer.
 | 2064, 12,427 (run3017); 2065, 14,520 (run3018) | `num_queued` of the Farm | 0 | 1 | 0 |
 | 2064, 18,720 to 18,728, by the sums | the line, under the old price count alone | | Adler's low half 4 over | agrees |
 
-**Row 2064's next, 18,729: a finished Farm the close leaves without a city.** Its third gate closes a city with a finished Farm in it. On the reassembly behind the
-close leader 0's food income goes 864 → 704 in ours and **864 → 544 in the original**; timber (1,120) and metal (376) agree. Ours reads 544 on 18,737, one
-reassembly later, and `leftover` keeps the difference. **The original's value is solved, not printed**: no ranges take reaches 18,729. Of 7,206 single incomes
-tried (six goods, each within 600 of ours) one gives both halves of the original's sum, and it gives 18,730's too.
+**The second rule, on row 2064's 18,729: a finished Farm in no city pays nothing.** The third gate's close leaves one so. `Leader::calc_gather@006ceee0` pays the
+cities, the oil wells, and of the buildings with no city the Woodcutter's Camp (`0x1a2`) and the Mine (`0x1a3`) alone, by exact type (`docs/ECONOMY.md`, step 5).
+`Sim::gather_sites_outside_cities` said so in its comment and paid every gather building in no city. Both sides reassemble on 18,728.
 
-**What backs it.** Diff-backed: the city's close and the price, by row 2065's twelve sums on every state and row 2064's to 18,728. Run: F1. **Read, not run**: the
-orphan's finish (`Wall::activate`), and an unfinished building made another type.
+| row, state | leader 0's field | the original | ours before | ours now |
+|---|---|---|---|---|
+| 2064, 18,729 (run3025) | the food income, both words | 544 | 704 | 544 |
+
+The original's 544 was solved from the two sums of 18,729 before the take was made (`item-5708/solve.py`: one of 7,206 single incomes gives both halves), and
+run3025 prints it.
+
+**What backs it.** Diff-backed: the city's close, the price and the Farm, by the twelve sums of both rows on every state. Run: F1. **Read, not run**: the
+orphan's finish (`Wall::activate`), an unfinished building made another type, and that a University in no city pays nothing as a Farm does.
 
 **Not established**
 
-- Why ours keeps the Farm's 160 for one reassembly more, and whether the Farm or its farmer is what the original leaves out.
 - No row holds an orphan's close beside a second site of its type (F1's case); a unit test does.
+- The walk skips a building whose vslot `+0x180` answers 1 (`docs/ECONOMY.md`: neutralized); ours does not ask it there.
 
 ## 284. Reserved for the next item on the parity track
 
