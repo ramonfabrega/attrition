@@ -274,15 +274,24 @@ fn a_deployed_merchant_sits_on_its_corner_and_blocks_its_square() {
         s.economy.ledgers[1].dirty,
         "and the leader's 0x2000000 is up"
     );
-    // Its death gives the square back.
-    s.units[u].health = 0;
-    s.close_supply(u);
-    assert!(
-        square
-            .iter()
-            .all(|&p| s.world.tile_mask(p) & tile::BLOCKED == 0),
-        "a dead merchant's square is clear again"
-    );
+    // Its death gives the square back, and **one killed as it packs leaves it
+    // blocked for good** (item 5706, `docs/MERCHANT.md` §3.2): `Unit::close`
+    // asks `is_packing` ahead of its `close_orders`. Row 2066's Dutch Merchant
+    // `1/28` dies under a `PACK_MERCHANT` on the tick to 23,589, and the
+    // original's four tiles stand blocked to the game's end.
+    for packing in [false, true] {
+        let mut s = s.clone();
+        if packing {
+            s.add_cast_order_at(u, crate::orders::spell::PACK, QueuePos::New);
+        }
+        assert_eq!(s.is_packing(u), packing);
+        s.economy.ledgers[1].dirty = false;
+        s.cheat_die_unit(u);
+        assert!(!s.units[u].alive() && s.units[u].orders.is_empty());
+        let blocked = square.map(|p| s.world.tile_mask(p) & tile::BLOCKED != 0);
+        assert_eq!(blocked, [packing; 4], "killed as it packs: {packing}");
+        assert!(s.economy.ledgers[1].dirty, "either way the bit goes up");
+    }
 }
 
 /// The re-seat's own gate: a tile `good_merchant_spot` refuses kills
