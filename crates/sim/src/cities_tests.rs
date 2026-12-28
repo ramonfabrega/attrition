@@ -3409,7 +3409,7 @@ fn spice_and_the_caravan_power_scale_a_route_on_the_computing_city_s_owner() {
     let slot = &mut sim.economy.caravans[1].slots[v];
     slot.city_a = Some(c1);
     slot.city_b = Some(c0);
-    slot.delivered = true;
+    (slot.linked, slot.delivered) = (true, true);
     assert_eq!(
         sim.trade_value(c0, c1),
         30,
@@ -13085,6 +13085,31 @@ fn a_van_with_no_road_goes_to_the_other_city() {
         let (to, pathed, after) = step(&mut sim, u, at, loaded);
         assert_eq!((to, pathed, after), (goal, true, !loaded), "{cell}");
     }
+}
+
+/// **A van listed twice pays twice** (item 5692, `docs/CARAVAN.md` §7.2):
+/// `City::compute_trade@00739640` sums its `vans` entry by entry, run on
+/// run2230's packet: the one route 256 once and 512 listed twice, 0 while it
+/// has not delivered; a city joined to itself 192 once and 384 as
+/// `do_trade`'s two `add`s leave it.
+#[test]
+fn a_van_listed_twice_pays_twice() {
+    let (mut sim, _, v, (home, far)) =
+        trade_first_call((1, 1), (10, 32), (50, 32), (46, 32), |_, _| ());
+    let paid = |sim: &mut Sim, ends: (usize, usize), delivered: bool| {
+        let slot = &mut sim.economy.caravans[1].slots[v];
+        (slot.city_a, slot.city_b) = (Some(ends.0), Some(ends.1));
+        slot.delivered = delivered;
+        sim.compute_trade(home);
+        sim.cities.cities[home].trade_val
+    };
+    let once = sim.trade_value(home, far) * 8;
+    assert!(once > 0);
+    assert_eq!(paid(&mut sim, (home, far), true), once, "listed once");
+    let own = sim.trade_value(home, home) * 8;
+    assert!(own > 0);
+    assert_eq!(paid(&mut sim, (home, home), false), 0, "not delivered");
+    assert_eq!(paid(&mut sim, (home, home), true), own * 2, "listed twice");
 }
 
 /// The trade order standing on `u`, under whatever walk.

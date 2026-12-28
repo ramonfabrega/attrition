@@ -917,10 +917,10 @@ impl Sim {
     /// its gatherers (`crate::economy::city_rates`), and a change marks the
     /// leader's economy dirty.
     ///
-    /// The original walks the city's own route list (`+0x84`, `+0x78`
-    /// long); this crate keeps no such list and walks every leader's slots
-    /// below its mark for the routes with an end here. An end's leader is
-    /// the city's owner today.
+    /// The original walks the city's own `vans` (`+0x84`, `+0x78` long)
+    /// **entry by entry**, which here is [`Sim::city_links`]: a route from a
+    /// city to itself is listed twice and pays twice (item 5692,
+    /// `docs/CARAVAN.md` §7.2). An end's leader is the city's owner today.
     pub(crate) fn compute_trade(&mut self, city: usize) {
         let was = self.cities.cities[city].trade_val;
         let owner = self.cities.cities[city].owner;
@@ -929,11 +929,9 @@ impl Sim {
             None => (-1, 0),
         };
         let routes: Vec<TradeRoute> = self
-            .economy
-            .caravans
-            .iter()
-            .flat_map(|w| w.slots[..w.mark].iter())
-            .filter(|van| van.city_a == Some(city) || van.city_b == Some(city))
+            .city_links(city)
+            .into_iter()
+            .map(|(k, w)| &self.economy.caravans[w as usize].slots[k as usize])
             .map(|van| TradeRoute {
                 delivered: van.delivered,
                 a: end(van.city_a),
