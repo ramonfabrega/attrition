@@ -339,6 +339,52 @@ class Bounds(unittest.TestCase):
         self.new.write_text('4728. **Long** ' + 'x' * 4000 + '\n')
         self.assertEqual(self.run_book('4723', '--with', str(self.new))[0], 0)
 
+    # (3b) the section whole: the bound that bound gate-5670
+
+    def test_a_section_over_its_whole_ceiling_is_refused_with_its_bytes(self):
+        self.new.write_text('4728. **Long** ' + 'x' * 16000 + '\n')
+        code, err = self.run_book('4723', '--with', str(self.new))
+        self.assertEqual(code, 2, err)
+        self.assertRegex(err, r'"The queue" would hold 1[67],\d{3} bytes whole')
+        self.assertIn('SECTION_CEILING = 16,000', err)
+        self.assertIn('a_section_over_the_ceiling_may_not_grow', err)
+        self.assertEqual(self.queue.read_text(), self.base)
+
+    def test_the_ceiling_is_the_guard_s_own(self):
+        guard = self.tree / book.GUARD
+        moved = guard.read_text().replace('const SECTION_CEILING: usize = 16_000;', 'const SECTION_CEILING: usize = 400;')
+        guard.write_text(moved)
+        code, err = self.run_book('4723', '--with', str(self.new))
+        self.assertEqual(code, 2, err)
+        self.assertIn('SECTION_CEILING = 400', err)
+        # A pinned section is held to its row, and a rule that changed shape refuses.
+        guard.write_text(moved.replace('const OVER: &[(&str, &str, usize)] = &[',
+                                       'const OVER: &[(&str, &str, usize)] = &[("QUEUE.md", "The queue", 9_000),'))
+        self.assertEqual(self.run_book('4723', '--with', str(self.new), '--dry-run')[0], 0)
+        guard.write_text(moved.replace('if size > bound {', 'if size >= bound {'))
+        code, err = self.run_book('4723', '--with', str(self.new))
+        self.assertEqual(code, 2, err)
+        self.assertIn('the guard changed', err)
+
+    def test_the_bytes_are_counted_as_the_rust_counts_its_own_cases(self):
+        # `struck_text_is_not_counted_against_a_section`'s five texts, read from the guard.
+        body, _ = book.rust_fn(book.Tree(), book.GUARD, 'struck_text_is_not_counted_against_a_section')
+        texts = {k: book.unescape(v) for k, v in re.findall(r'let (\w+) = "((?:\\.|[^"\\])*)";', body)}
+        self.assertEqual(sorted(texts), ['live', 'multi', 'struck', 'unpaired'])
+        size = {k: [n for _, n in book.sections_whole(v)] for k, v in texts.items()}
+        self.assertEqual(size['live'], [0, len('## A\n\nthe claim stands here\n\n'), len('## B\n\nanother\n')])
+        self.assertEqual(size['struck'][1], size['live'][1] + 4 + len(' **struck**') - len('the claim stands here'))
+        self.assertEqual(size['struck'][2], size['live'][2])
+        self.assertEqual(size['multi'][1:], [len('## A\n\n~~\n\n') + 2, len('## B\n\n~~~~\n')])
+        self.assertEqual(size['unpaired'][1:], [len('## A\n\n~~never closed\nmore live text\n\n'),
+                                                len('## B\n\n~~~~ live\n')])
+
+    @unittest.skipUnless(git_has('f484b06dc'), 'the tranche of 2026-12-27 is not in this clone')
+    def test_book_5670_s_queue_is_refused_at_16_007(self):
+        out = book.section_refusals(show('f484b06dc'), book.Tree(rev='f484b06dc'))
+        self.assertEqual(len(out), 1, out)
+        self.assertIn('"The queue" would hold 16,007 bytes whole', out[0])
+
     # (2) a score line the tree's pins have moved
 
     def test_a_checksum_line_the_census_moved_is_refused(self):

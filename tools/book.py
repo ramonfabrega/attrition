@@ -39,6 +39,10 @@ it writes, the queue it would write is held to:
   by that guard's own reading of an item;
 - its `QUEUE_SECTION_BYTES` (`a_queue_section_is_bounded_in_bytes`), each
   section's bytes outside its items, the section's longest line named;
+- its `SECTION_CEILING` (`a_section_over_the_ceiling_may_not_grow`), each
+  section whole, its items in: the bound that binds. A copy of that test's
+  rule, its constants the Rust's (the pass of 2026-12-27: `f484b06dc` wrote
+  "The queue" at 16,007 bytes of 16,000 and gate-5670 went red on it);
 - each scoreboard line in `SCORE_LINES` against the constants its Rust
   guard renders it from (`rondata::diff::floors`' `checksum_line`,
   `structure_line`, `renderer_line`, `start_line`, `lobby_line`): a lane
@@ -196,6 +200,7 @@ is the reflex after it.
 import itertools
 import argparse
 import ast
+import bisect
 import io
 import os
 import re
@@ -696,6 +701,69 @@ def byte_refusals(text, tree):
                    f'QUEUE_SECTION_BYTES\' ceiling of {ceiling:,} ({at}{tree.where()}); its longest line, '
                    f'docs/QUEUE.md:{n} `{line[:48]}…`, is {size:,} bytes. A standing rule is docs/LOOP.md\'s '
                    'and a booking\'s story its journal\'s: cut what is not state, and never raise the ceiling')
+    return out
+
+
+def sections_whole(text):
+    """`[(heading, bytes)]` of every `## ` section, the preamble first under
+    '', as `docs_guard.rs`' `sections`: from its heading's line to the next,
+    newlines in, less what a `~~` pair within the section strikes."""
+    raw, out, starts, pos = text.encode(), [['', 0]], [], 0
+    for line in rust_lines(text):
+        size = len(line.encode()) + 1
+        if line.startswith('## '):
+            out.append([line[3:], 0])
+            starts.append(pos)
+        out[-1][1] += size
+        pos += size
+    opened = None
+    for m in re.finditer(rb'~~', raw):
+        i = m.start()
+        if raw[max(i - 1, 0):i] == b'~' or raw[i + 2:i + 3] == b'~':
+            continue  # a `~~~` fence
+        section = bisect.bisect_right(starts, i)
+        if opened is not None and bisect.bisect_right(starts, opened) == section:
+            out[section][1] -= max(i - opened, 0)
+            opened = None
+        else:
+            opened = i + 2
+    return [tuple(s) for s in out]
+
+
+SECTION_GUARD = 'a_section_over_the_ceiling_may_not_grow'
+# The guard's rule, as its body and `sections`' spell it: this reading is a copy.
+SECTION_RULE = ((SECTION_GUARD, ('let bound = pin.unwrap_or(SECTION_CEILING);', 'if size > bound {',
+                                 'if size <= SECTION_CEILING {')),
+                ('sections', ('line.strip_prefix("## ")', '+= line.len() + 1', 'text.match_indices("~~")')))
+
+
+def section_refusals(text, tree):
+    """`docs_guard.rs`' `SECTION_GUARD` over the queue: every `## ` section
+    whole, its items in, at `SECTION_CEILING` or its row of `OVER`."""
+    for name, shapes in SECTION_RULE:
+        body, at = rust_fn(tree, GUARD, name)
+        gone = [s for s in shapes if s not in body]
+        if gone:
+            raise Refused(f'cannot read {name} from {at}{tree.where()}: `{gone[0]}` is not there; the guard changed, '
+                          'and this reading with it')
+        if name == SECTION_GUARD:
+            guard_at = at
+    ceiling, ceiling_at = tree.bound('SECTION_CEILING')
+    over, over_at = tree.const(GUARD, 'OVER')
+    pins = {heading: pin for name, heading, pin in over if name == 'QUEUE.md'}
+    out = []
+    for heading, size in sections_whole(text):
+        bound = pins.get(heading, ceiling)
+        label = f'"{heading}"' if heading else 'preamble'
+        if size > bound:
+            named = (f'its row of OVER, {bound:,} ({over_at}{tree.where()})' if heading in pins
+                     else f'SECTION_CEILING = {bound:,} ({ceiling_at}{tree.where()})')
+            out.append(f"docs/QUEUE.md's {label} would hold {size:,} bytes whole, its items in, against {named}: "
+                       f'{size - bound:,} to cut. {SECTION_GUARD} ({guard_at}) reds the gate on it. Shorten an item '
+                       'of this booking, or the lanes line')
+        elif heading in pins and size <= ceiling:
+            out.append(f"docs/QUEUE.md's {label} is {size:,} bytes, under SECTION_CEILING = {ceiling:,} "
+                       f'({ceiling_at}{tree.where()}) with a row in OVER ({over_at}): delete the row')
     return out
 
 
@@ -1922,7 +1990,8 @@ def refusals(text, tree):
     """What the paperwork guards would refuse in the queue `text`, against
     the bounds and pins `tree` holds: `[]` when nothing. Raises `Refused`
     when a bound or pin cannot be read."""
-    return (item_refusals(text, tree) + byte_refusals(text, tree) + line_refusals(text, tree)
+    return (item_refusals(text, tree) + byte_refusals(text, tree) + section_refusals(text, tree)
+            + line_refusals(text, tree)
             + fidelity_refusals(text, tree) + run_refusals(text, tree) + merge_pin_refusals(text, tree)
             + decision_refusals(tree) + capture_refusals(text, tree) + export_refusals(text, tree)
             + battery_refusals(text, tree) + packet_refusals(tree) + ledger_refusals(tree) + blind_refusals(text, tree))
