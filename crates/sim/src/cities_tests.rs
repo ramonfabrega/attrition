@@ -18414,6 +18414,79 @@ fn a_queued_disband_is_counted() {
     assert_eq!(count(&sim), 1, "the closed first library keeps its own");
 }
 
+/// **A Library's own Disband leaves its count** (item 5725,
+/// `docs/RECGAME.md` §288): `Build::do_queue@0061e410:357`, in the Library
+/// arm, returns on the building `finished` has closed, ahead of the unqueue.
+/// Run in the original on the takes of rows 2066, 2070 and 2071: 1 → 1 with
+/// another Library standing, 1 → 0 (`Build::close`'s `clean_queue`) for the
+/// control, an only Library. Two such Disbands leave 2, by the same reading.
+#[test]
+fn a_library_s_own_disband_leaves_its_count() {
+    const DISBAND: usize = crate::cities::queue_disband::DISBAND as usize;
+    let mut sim = world_sim();
+    let t = install_types(&mut sim);
+    let (_, c) = city_at(&mut sim, &t, 0, 32, 32);
+    let [first, second, last] = [(40, 32), (24, 32), (32, 40)].map(|(x, y)| {
+        let l = sim.add_library(0, tile_pos(x, y), 8);
+        sim.buildings[l].city = Some(c);
+        l
+    });
+    assert_eq!(sim.first_library(0), Some(first));
+    let raze = |sim: &mut Sim, at: usize| {
+        assert_eq!(sim.action_queue_disband(&[at]), 1);
+        sim.buildings[at].queue.items[0].job_counter = 1_000_000;
+        sim.tick();
+        assert!(!sim.buildings[at].alive, "{at} is disbanded");
+        num_queued_leaf(sim, 0, DISBAND)
+    };
+    assert_eq!(raze(&mut sim, second), 1, "not the first");
+    assert_eq!(raze(&mut sim, first), 2, "the first, another standing");
+    sim.tick();
+    assert_eq!(num_queued_leaf(&sim, 0, DISBAND), 2, "and for good");
+    // The control: an only Library's goes with the close's `clean_queue`.
+    assert_eq!(raze(&mut sim, last), 2, "an only Library adds none");
+}
+
+/// **A Disband in a taken city is 25/16 as long** (item 5725,
+/// `docs/RECGAME.md` §288): `ObjectData::train_time@006508c0:603`–`:615`
+/// takes 5/4 where the city's `race` is not the building's owner, on the
+/// inner call for the building's own type and on the outer, each truncated.
+/// Run in the original on row 2070's 14,842: a Farm 11,718 for 7,500 and 119
+/// calls for 76, a City 187,500 for 120,000, and a Woodcutter (`NO_CITY`) in
+/// the same city its own 7,500. The control is the city assimilated.
+#[test]
+fn a_disband_in_a_taken_city_is_longer() {
+    use crate::cities::build::flags::NO_CITY;
+    let mut sim = world_sim();
+    let t = install_types(&mut sim);
+    assert!(sim.tables.build_types[t.barracks].has(NO_CITY));
+    let (city, c) = city_at(&mut sim, &t, 0, 32, 32);
+    let farm = sim.place_building(0, t.farm, tile_pos(40, 32)).unwrap();
+    let barracks = sim.place_building(0, t.barracks, tile_pos(32, 40)).unwrap();
+    for b in [farm, barracks] {
+        finish(&mut sim, b);
+        assert_eq!(sim.buildings[b].city, Some(c));
+    }
+    let times = |sim: &Sim| [farm, barracks, city].map(|b| sim.disband_time(b));
+    let own = times(&sim);
+    assert_eq!(own[0], 7_500, "a Farm of the capital");
+    sim.cities.cities[c].race = Some(1);
+    let taken = times(&sim);
+    assert_eq!(taken[0], 11_718, "a Farm of a taken city");
+    assert_eq!(taken[1], own[1], "a `NO_CITY` type's is its own");
+    assert_eq!(taken[2], own[2] * 25 / 16, "the city's own");
+
+    // The calls to the close, both ways.
+    assert_eq!(sim.action_queue_disband(&[farm]), 1);
+    assert_eq!(sim.disband_calls_left(farm), Some(119));
+    sim.cities.cities[c].race = Some(0);
+    assert_eq!(
+        sim.disband_calls_left(farm),
+        Some(76),
+        "assimilated under it"
+    );
+}
+
 /// Two cities of player 0 out of each other's reach, and a Farm's and a
 /// Barracks' site placed in the first: `(sim, types, first city building,
 /// second city building, farm, barracks)`.
