@@ -351,7 +351,7 @@ made. Those rows are the repair, the nothing, the attack and the predicates' ord
   `0x600` units, and gathers there. The scene does not carry the terrain object, so the layer does not mint this (parked 4179d).
 - ~~**Is seen.** The attack asks `is_seen`; an unseen enemy is moved to instead. The layer does not test the fog.~~
   The layer tests it, and the fog's press is played (§10).
-- **The repair's territory test**, and **the University's** Citizen arm.
+- ~~**The repair's territory test**~~ (§32.10.6), and **the University's** Citizen arm.
 - **The room test's count.** `num_gatherers` counts the chain's units that `is_gathering_at` the building, plus a few
   types' insiders. The layer takes the chain's length.
 - **Allies.** The scene names an owner, not an alliance. The layer treats every other slot as an enemy.
@@ -2391,6 +2391,9 @@ too, and so do eight with the alliance one way, which no run of the pick holds: 
   allied both ways. On ours a Citizen and a Catapult picked into an ally's Tower: the Citizen alone is ordered, and goes inside
   (`a_citizen_ordered_into_an_ally_s_tower_goes_in`).
 
+**The Repair pick on an ally's** is §32.10.6 (item 5701): a damaged one, finished or not, is repaired where the garrison pick's
+finished test refuses a site.
+
 **Not established**: the original's lines for the refusals ("Building is FULL.", "This unit type is not allowed to garrison.", "This
 unit type cannot be garrisoned in this kind of building.") are run and ours shows none (parked 5682c). When the GARRISON button shows
 is still the slot's own buildings' alone (5682b). The entry itself was not run in the original on an ally's.
@@ -4164,7 +4167,8 @@ Read off the export by this item's one reader: `Options::do_move_to@0071d260`, `
   1. A building of the selection's own slot (`+0x4a`) that is not built (`flags & 4` clear):
      `swarm_around(ox, whom, QUEUE_NEW, BUILD_AT)`.
   2. Otherwise, alive (`SubObjectData::flags & 1`) and damaged (`ObjectData::damage`, `+0x24`): the cell's owner
-     must be nobody, the viewer or an ally, then `swarm_around(…, REPAIR)`.
+     must be nobody, ~~the viewer or an ally~~ the building's owner or an ally of its (run, §32.10.6), then
+     `swarm_around(…, REPAIR)`.
   3. Otherwise, a built gather building of one's own whose `num_gatherers` is below its maximum, for a selection
      with `COUNT_CAN_GATHER`: `gather(ox, QUEUE_NEW)`.
   4. Otherwise nothing.
@@ -4201,7 +4205,7 @@ selection was held then, and (0, −1) before any right press.
   garrison, the craft and the placement, and the others clear it.
 - `Input::picked_pick` is `picked_spot`'s three arms, taken before the garrison's. The Move pick's unit look is
   `View::any_unit`. The Attack pick's is `View::look` with one's own buildings skipped. The Repair pick's is
-  `View::own_building`.
+  ~~`View::own_building`~~ `View::allied_building` (item 5701, §32.10.6).
 - `Input::drag_form` is written at every main-view right press and right drag, and `None` stands for
   `Console::clear`'s (0, −1).
 - `standard_panel` hands the three buttons `Event::Pick`; `Event::Unbuilt` is now `OPTION_TRANSPORT`'s alone.
@@ -4247,12 +4251,47 @@ carries one still, but the original played a pick's `follow` from the minted fil
   ground, the Attack pick's `guard` and ground, and the Repair pick's `BUILD_AT` (run1663, §32.13). The Repair
   pick's `REPAIR` alone is still one reading (4361a).
 - **Not built**:
-  - the Repair pick's territory test (the cell's owner), as the right press's is not (§6.1);
+  - ~~the Repair pick's territory test (the cell's owner), as the right press's is not (§6.1)~~ (item 5701, §32.10.6);
   - ~~an ally's building or unit, since the layer names no ally~~ (item 5625, §128.5);
   - the ground's transport arm for a point in another region (:2486, `LeaderData::can_transport`);
   - mode 1's `+0x48` refusal (an unattackable enemy gets `MOVE_TO` with the press's form).
 - **Not established**: whether the original's `find_target(SEARCH_ALL, units)` admits the selection's own members
   (the layer does).
+
+### 32.10.6 An ally's building, and whose land it stands on (item 5701)
+
+*The original was run, not read: `Options::do_repair(0)`, then `Console::left_click(0, 0)`, and the plain press's
+`execute_at_cursor(0, 0)`, on run2393's packet, seat 4 beside its ally 6
+(`~/Library/Caches/attrition/pass-1241/runner-13/b1.py`, `b2.py`). The ally's damaged town and its unfinished city are the
+packet's own; every other damage, site, relation and land is a poke, each beside its control.*
+
+| the Repair pick, a Citizen in the selection, on | orders |
+|---|---|
+| an ally's damaged building, finished **or not** | `swarm_around(o, who, 2, 13)`, `REPAIR` and never `BUILD_AT` |
+| an ally's whole one, or its site with `damage` 0 | none, silent |
+| one at peace, at war, allied one way, or an ally's unseen; the ground | none, silent |
+| one's own site, on any land | `swarm_around(…, 6)` |
+| one's own or an ally's, damaged, on a foreigner's land | none; sound `0x40` and slot 2954's line |
+
+Each is spent, but stands with shift or ctrl held. **A site's `damage` is not what it lacks**: `hits(0)` of one is
+`construct_hits`, so an ally's undamaged site stands far below its type's hits and is not repaired.
+
+**Whose alliance the land is asked of differs.** The land is a foreigner's where its slot (`WorldData::get_whose`, nobody's
+never) is no ally, both ways, of:
+
+- the **building's owner**, for the pick;
+- the **seat**, for the plain right press (`:1206`), whose line is slot 694, the same words with no full stop.
+
+The two part on an ally's building alone: on land of the seat's ally that is none of the owner's the press repairs and the pick
+refuses, and the other way about. Peace is refused as war is.
+
+**The count**: the pick's cells with a Citizen, **100 of 100** (68 as found: 24 orders missing, 4 sent that are refused, 4 lines
+alone; `a_repair_pick_takes_an_ally_s_building`), and the seven lands by one's own and the ally's Tower, **14 of 14 for the press**
+(8 as found) and 14 of 14 for the pick (`no_repair_is_ordered_on_a_foreigner_s_land`).
+
+**Not established**: the pointer over a damaged building, `9` whatever the land (run; ours −1), and the green ping the refusal
+leaves on the building (run; ours none). A caravan alone on its owner's damaged building is not run; ours sends what a Citizen's
+press does.
 
 ## 32.11 The picks played by the original (item 4352)
 
