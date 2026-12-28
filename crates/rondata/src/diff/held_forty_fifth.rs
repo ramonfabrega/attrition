@@ -2059,7 +2059,13 @@ pub(crate) const FORTY_FIFTH_SCORES: [Option<super::held_out::FirstScore>; 8] = 
             ],
             over: None,
         },
-        moved: None,
+        // Item 5724: a level lost leaves the population cap where it stood (§287); 12,203 -> whole.
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run3043: row 2077
     Some(super::held_out::FirstScore {
@@ -2082,7 +2088,13 @@ pub(crate) const FORTY_FIFTH_SCORES: [Option<super::held_out::FirstScore>; 8] = 
             ],
             over: None,
         },
-        moved: None,
+        // Item 5724: a technology lost ends in `check_transport` (§287); 12,203 -> whole.
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run3044: row 2078
     Some(super::held_out::FirstScore {
