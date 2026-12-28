@@ -231,16 +231,41 @@ type Arms = &'static [(&'static str, &'static [(&'static str, usize)])];
 pub(crate) const FORTY_FIFTH_ARMS: [Arms; 8] = [
     // row 2072
     &[
-        ("patrol", &[("a patrol given", 35)]),
-        ("form", &[("formed, the patrol kept", 22), ("formed", 4)]),
-        ("halt", &[("every order dropped", 26)]),
-        ("attack_ground", &[("the ground arm", 33)]),
+        (
+            "patrol",
+            &[
+                ("a patrol given", 8),
+                ("the air arm", 26),
+                ("nobody ordered", 1),
+            ],
+        ),
+        (
+            "form",
+            &[
+                ("formed, the patrol kept", 4),
+                ("not formed", 16),
+                ("formed", 4),
+                ("nobody ordered", 2),
+            ],
+        ),
+        (
+            "halt",
+            &[
+                ("every order dropped", 19),
+                ("no order to drop", 5),
+                ("nobody ordered", 2),
+            ],
+        ),
+        (
+            "attack_ground",
+            &[("the ground arm", 16), ("nobody ordered", 17)],
+        ),
         ("alarm", &[("the bell", 5), ("the all-clear", 2)]),
         ("recall", &[("the rally cleared", 7)]),
         ("trade", &[("a route given", 2)]),
         (
             "launch_patrol",
-            &[("no plane ready", 29), ("a plane sent", 3)],
+            &[("no plane ready", 27), ("a plane sent", 5)],
         ),
         ("flight", &[("no plane ready", 32)]),
         ("treaty", &[("asked", 28)]),
@@ -254,18 +279,31 @@ pub(crate) const FORTY_FIFTH_ARMS: [Arms; 8] = [
             "reject",
             &[("withdrawn, code 0", 9), ("refused, code 2", 9)],
         ),
-        ("declare", &[("war", 9)]),
+        ("declare", &[("war", 8), ("refused", 1)]),
         ("chat_set", &[("a status changed", 38)]),
         ("ping", &[("an ally's army sent", 12)]),
         ("eject_all", &[("the garrison sent out", 6)]),
-        ("scramble", &[("a plane sent", 4)]),
+        ("scramble", &[("a plane sent", 3), ("no plane ready", 1)]),
         ("stop_spell", &[("a cast stopped", 38)]),
-        ("siege_attack", &[("the siege attacks, the rest guards", 9)]),
+        (
+            "siege_attack",
+            &[
+                ("the whole group attacks", 5),
+                ("the siege attacks, the rest guards", 4),
+            ],
+        ),
     ],
     // row 2073
     &[
-        ("patrol", &[("a patrol given", 35), ("the air arm", 30)]),
-        ("form", &[("formed, the patrol kept", 34), ("formed", 1)]),
+        ("patrol", &[("a patrol given", 15), ("the air arm", 50)]),
+        (
+            "form",
+            &[
+                ("formed, the patrol kept", 15),
+                ("not formed", 15),
+                ("formed", 5),
+            ],
+        ),
         ("halt", &[("every order dropped", 35)]),
         ("attack_ground", &[("the ground arm", 36)]),
         ("alarm", &[("the bell", 5), ("the all-clear", 2)]),
@@ -273,7 +311,7 @@ pub(crate) const FORTY_FIFTH_ARMS: [Arms; 8] = [
         ("trade", &[("a route given", 4)]),
         (
             "launch_patrol",
-            &[("no plane ready", 28), ("a plane sent", 4)],
+            &[("no plane ready", 27), ("a plane sent", 5)],
         ),
         ("flight", &[("no plane ready", 32)]),
         ("treaty", &[("asked", 28)]),
@@ -291,19 +329,31 @@ pub(crate) const FORTY_FIFTH_ARMS: [Arms; 8] = [
         ("chat_set", &[("a status changed", 38)]),
         ("ping", &[("an ally's army sent", 36)]),
         ("eject_all", &[("the garrison sent out", 6)]),
-        ("scramble", &[("a plane sent", 5)]),
-        ("stop_spell", &[("a cast stopped", 38)]),
+        ("scramble", &[("a plane sent", 4), ("no plane ready", 1)]),
+        (
+            "stop_spell",
+            &[("a cast stopped", 23), ("no cast stopped", 15)],
+        ),
         (
             "siege_attack",
-            &[("the siege attacks, the rest guards", 27)],
+            &[
+                ("the siege attacks, the rest guards", 20),
+                ("the whole group attacks", 7),
+            ],
         ),
     ],
     // row 2074
     &[
-        ("patrol", &[("a patrol given", 20)]),
-        ("form", &[("formed, the patrol kept", 18), ("formed", 2)]),
+        ("patrol", &[("a patrol given", 8), ("the air arm", 12)]),
+        (
+            "form",
+            &[("formed, the patrol kept", 8), ("not formed", 12)],
+        ),
         ("halt", &[("every order dropped", 20)]),
-        ("attack_ground", &[("the ground arm", 21)]),
+        (
+            "attack_ground",
+            &[("the ground arm", 18), ("nobody ordered", 3)],
+        ),
         ("alarm", &[("the bell", 5), ("the all-clear", 2)]),
         ("recall", &[("the rally cleared", 7)]),
         ("trade", &[("a route given", 2)]),
@@ -325,30 +375,47 @@ pub(crate) const FORTY_FIFTH_ARMS: [Arms; 8] = [
         ),
         ("declare", &[("war", 5)]),
         ("chat_set", &[("a status changed", 38)]),
-        ("ping", &[("an ally's army sent", 36)]),
+        ("ping", &[("an ally's army sent", 35), ("nobody sent", 1)]),
         ("eject_all", &[("the garrison sent out", 8)]),
         ("scramble", &[("a plane sent", 2)]),
-        ("stop_spell", &[("a cast stopped", 38)]),
+        (
+            "stop_spell",
+            &[("a cast stopped", 36), ("no cast stopped", 2)],
+        ),
         (
             "siege_attack",
-            &[("the siege attacks, the rest guards", 19)],
+            &[
+                ("the siege attacks, the rest guards", 18),
+                ("the whole group attacks", 1),
+            ],
         ),
     ],
     // row 2075
     &[
-        ("patrol", &[("a patrol given", 27)]),
-        ("form", &[("formed, the patrol kept", 27)]),
+        ("patrol", &[("a patrol given", 22), ("the air arm", 5)]),
+        (
+            "form",
+            &[
+                ("formed, the patrol kept", 21),
+                ("formed", 2),
+                ("not formed", 4),
+            ],
+        ),
         ("halt", &[("every order dropped", 27)]),
         (
             "attack_ground",
-            &[("the ground arm", 22), ("nobody ordered", 3)],
+            &[
+                ("the ground arm", 12),
+                ("nobody ordered", 12),
+                ("the air arm", 1),
+            ],
         ),
         ("alarm", &[("the bell", 5), ("the all-clear", 2)]),
         ("recall", &[("the rally cleared", 7)]),
-        ("trade", &[("a route given", 5)]),
+        ("trade", &[("a route given", 3), ("nobody ordered", 2)]),
         (
             "launch_patrol",
-            &[("no plane ready", 18), ("a plane sent", 3)],
+            &[("no plane ready", 16), ("a plane sent", 5)],
         ),
         ("flight", &[("no plane ready", 21)]),
         ("treaty", &[("asked", 28)]),
@@ -370,7 +437,10 @@ pub(crate) const FORTY_FIFTH_ARMS: [Arms; 8] = [
         ("stop_spell", &[("a cast stopped", 38)]),
         (
             "siege_attack",
-            &[("the siege attacks, the rest guards", 16)],
+            &[
+                ("the siege attacks, the rest guards", 14),
+                ("the whole group attacks", 2),
+            ],
         ),
     ],
     // row 2076
@@ -537,30 +607,33 @@ pub(crate) const FORTY_FIFTH_ARMS: [Arms; 8] = [
 /// has the rule, so a landing that builds one leaves it open.
 #[cfg(test)]
 const FORTY_FIFTH_GATES: [&[i32]; 8] = [
+    // row 2072
     &[
-        2514, 2516, 4914, 4916, 7314, 7316, 9714, 9716, 12114, 12116, 14514, 14516,
-    ], // row 2072
+        2514, 2516, 4914, 4916, 7316, 9716, 12114, 12116, 14516, 19314, 19316, 21716,
+    ],
+    // row 2073
     &[
         5752, 5753, 6352, 6353, 6952, 6953, 7552, 7553, 8152, 8153, 8752, 8753, 9352, 9353, 9952,
         9953, 10552, 10553, 11152, 11153, 11752, 11753, 12352, 12353, 12952, 12953, 13552, 13553,
         14152, 14153, 14749, 14750, 14751, 14752, 14753, 15352, 15353, 15952, 15953, 16552, 16553,
         17152, 17153, 17752, 17753, 18352, 18353, 18952, 18953, 19552, 19553, 20152, 20153, 20752,
         20753, 21352, 21353, 21952, 21953, 22552, 22553, 23152, 23153,
-    ], // row 2073
-    &[
-        11670, 12270, 12870, 13470, 17070, 17670, 18270, 18870, 19470, 20070, 21270, 21870, 22470,
-        23070,
-    ], // row 2074
-    &[
-        7470, 8070, 8670, 9270, 9870, 10470, 11070, 11670, 12270, 12870, 15870, 17070,
-    ], // row 2075
-    &[12202], // row 2076
-    &[12202], // row 2077
+    ],
+    // row 2074
+    &[11670, 12270, 12870, 13470, 17070, 17670, 18270],
+    // row 2075
+    &[7470, 8070, 8670, 9270, 11070, 12270],
+    // row 2076
+    &[12202],
+    // row 2077
+    &[12202],
+    // row 2078
     &[
         11544, 12097, 12686, 13279, 13828, 14435, 15035, 15638, 16333, 16835, 17354, 17949, 18547,
         19146, 19747, 20344, 20943, 21875, 22676, 23082,
-    ], // row 2078
-    &[10751, 10871, 10991, 11111, 11231], // row 2079
+    ],
+    // row 2079
+    &[10751, 10871, 10991, 11111, 11231],
 ];
 
 /// **The frames another term's rule opens on**, by
@@ -597,13 +670,18 @@ pub(crate) const FORTY_FIFTH_MLRS: [&[i32]; 8] = [
 #[cfg(test)]
 const FORTY_FIFTH_SKIPS: [&[(&str, usize)]; 8] = [
     // row 2072
-    &[],
+    &[
+        ("patrol", 1),
+        ("form", 1),
+        ("halt", 1),
+        ("attack_ground", 1),
+    ],
     // row 2073
     &[],
     // row 2074
     &[],
     // row 2075
-    &[],
+    &[("attack_ground", 5)],
     // row 2076
     &[],
     // row 2077
@@ -1934,8 +2012,7 @@ pub(crate) const FORTY_FIFTH_WARS: [Option<(usize, u64)>; 8] = [
     Some((840, 0x7640fdf9865f3576)),  // row 2079
 ];
 
-/// **The forty-fifth's pins**, row for row with [`FORTY_FIFTH_ROWS`]: none is
-/// taken yet. The `// runNNNN: row R` line over each entry is what `pin_found.py`
+/// **The forty-fifth's pins**, row for row with [`FORTY_FIFTH_ROWS`]. The `// runNNNN: row R` line over each entry is what `pin_found.py`
 /// and `repin_held.py` key on.
 pub(crate) const FORTY_FIFTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
     // run3038: row 2072
@@ -1961,7 +2038,13 @@ pub(crate) const FORTY_FIFTH_SCORES: [Option<super::held_out::FirstScore>; 8] = 
             ],
             over: None,
         },
-        moved: None,
+        // Item 5723: a patrol takes a ninth point, and the row is whole.
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run3039: row 2073
     Some(super::held_out::FirstScore {
@@ -1986,7 +2069,13 @@ pub(crate) const FORTY_FIFTH_SCORES: [Option<super::held_out::FirstScore>; 8] = 
             ],
             over: None,
         },
-        moved: None,
+        // Item 5723: a plane's patrol takes a ninth point, and the row is whole.
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run3040: row 2074
     Some(super::held_out::FirstScore {
@@ -2011,7 +2100,13 @@ pub(crate) const FORTY_FIFTH_SCORES: [Option<super::held_out::FirstScore>; 8] = 
             ],
             over: None,
         },
-        moved: None,
+        // Item 5723: the Spy keeps its march, and the row is whole.
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run3041: row 2075
     Some(super::held_out::FirstScore {
@@ -2035,7 +2130,13 @@ pub(crate) const FORTY_FIFTH_SCORES: [Option<super::held_out::FirstScore>; 8] = 
             ],
             over: None,
         },
-        moved: None,
+        // Item 5723: the Spy keeps its march, and the row is whole.
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run3042: row 2076
     Some(super::held_out::FirstScore {
@@ -2761,8 +2862,10 @@ pub(crate) mod tests {
     }
 
     /// **Every order of a term is one the original takes, and a term keeps to its
-    /// row.** A long patrol is a round of eight shifted clicks and more, of a group
-    /// with no plane or of planes alone; the attack that spares Spies stands at the
+    /// row.** A long patrol is a round of eight shifted clicks and more, and the
+    /// row's first is of a group with no plane or of planes alone (a later round
+    /// names numbers other units hold by then, since item 5723 built the rule:
+    /// the row whole on its take says the original took it); the attack that spares Spies stands at the
     /// queue's head, on a live enemy, and names a Spy and a captain; a line is typed
     /// once; a Disband is at one finished Library in a second city of slot 0's own,
     /// or at one Farm in a city taken and not yet assimilated, by the package's own
@@ -2807,7 +2910,7 @@ pub(crate) mod tests {
                                 true => (round, clicks.1 + 1),
                                 false => (round, 1),
                             };
-                            if clicks.1 == 8 {
+                            if clicks.1 == 8 && n[0] + n[1] == 0 {
                                 let live = objects.iter().filter_map(|&o| unit(o));
                                 let planes: Vec<bool> = live.map(|k| s.is_plane(k)).collect();
                                 let air = planes.contains(&true);

@@ -196,7 +196,7 @@ impl RedoPatrolView for SimRedoPatrol<'_> {
     }
     fn p_word(&self, off: i32) -> i32 {
         match off {
-            8 => i32::from(self.p.len),
+            8 => self.p.points.len() as i32,
             0x3c => self.p.waypoint as i32,
             0x44 => self.p.leader as i32,
             0x4c => self.p.id as i32,
@@ -234,8 +234,8 @@ impl RedoPatrolView for SimRedoPatrol<'_> {
     fn o_word(&self, off: i32) -> i32 {
         let Some((u, i)) = self.cur else { return 0 };
         match (off, &self.sim.units[u].orders[i].body) {
-            (8 | 0x24, Body::Patrol(x)) => i32::from(x.len),
-            (0xc | 0x28, Body::Patrol(x)) => i32::from(x.size),
+            (8 | 0x24, Body::Patrol(x)) => x.points.len() as i32,
+            (0xc | 0x28, Body::Patrol(x)) => x.size as i32,
             _ => 0,
         }
     }
@@ -246,7 +246,8 @@ impl RedoPatrolView for SimRedoPatrol<'_> {
     fn o_set(&mut self, off: i32, v: i32) {
         if let Some(x) = self.new_order() {
             match off {
-                8 | 0x24 => x.len = v as u8,
+                // Both axes are one list here; a slot is written by `copy_point`.
+                8 | 0x24 => x.points.resize(v as usize, Pos::new(0, 0)),
                 0x3c => x.waypoint = v as usize,
                 _ => {}
             }
@@ -254,7 +255,7 @@ impl RedoPatrolView for SimRedoPatrol<'_> {
     }
     fn grow(&mut self, _off: i32, n: i32) {
         if let Some(x) = self.new_order() {
-            x.size += n as u8;
+            x.size += n as usize;
         }
     }
     fn copy_point(&mut self, off: i32) {

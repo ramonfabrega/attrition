@@ -783,7 +783,7 @@ impl Sim {
         let Some(Order {
             body: Body::Move(mut mo),
             flags,
-        }) = self.current_order(u).copied()
+        }) = self.current_order(u).cloned()
         else {
             return Did::Nothing;
         };
@@ -1806,7 +1806,7 @@ impl Sim {
         let Some(Order {
             body: Body::Move(mo),
             ..
-        }) = self.current_order(u).copied()
+        }) = self.current_order(u).cloned()
         else {
             return;
         };
@@ -2204,7 +2204,7 @@ impl Sim {
         // pointer to the move and so does not care; here the write has to
         // find it again, one place back.
         let i = usize::from(matches!(
-            self.units[u].orders.front().map(|o| o.body),
+            self.units[u].orders.front().map(|o| &o.body),
             Some(Body::Cast(_))
         ));
         if let Some(order) = self.units[u].orders.get_mut(i) {

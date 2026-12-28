@@ -564,9 +564,9 @@ pub(crate) fn compare_orders(
         }
         // **The patrol's own row**, field for field (item 693): both point
         // arrays whole, their length, the step, and the `GROUPORDER` row.
-        if let sim::orders::Body::Patrol(p) = ours.body {
+        if let sim::orders::Body::Patrol(p) = &ours.body {
             let leader = built.unit_ids(p.leader);
-            let len = i64::from(p.len);
+            let len = p.points.len() as i64;
             let mut rows: Vec<(&'static str, Option<i64>, Option<i64>)> = vec![
                 (
                     "x_pos.length",
@@ -584,17 +584,50 @@ pub(crate) fn compare_orders(
                 ("id", Some(p.id), theirs.group_id),
                 ("form_id", Some(p.form_id as i64), theirs.form_id),
             ];
-            const X: [&str; sim::orders::PATROL_POINTS] = [
-                "x_pos[0]", "x_pos[1]", "x_pos[2]", "x_pos[3]", "x_pos[4]", "x_pos[5]", "x_pos[6]",
+            // A patrol's points have no bound: one past the names is named so.
+            const X: [&str; 16] = [
+                "x_pos[0]",
+                "x_pos[1]",
+                "x_pos[2]",
+                "x_pos[3]",
+                "x_pos[4]",
+                "x_pos[5]",
+                "x_pos[6]",
                 "x_pos[7]",
+                "x_pos[8]",
+                "x_pos[9]",
+                "x_pos[10]",
+                "x_pos[11]",
+                "x_pos[12]",
+                "x_pos[13]",
+                "x_pos[14]",
+                "x_pos[15]",
             ];
-            const Y: [&str; sim::orders::PATROL_POINTS] = [
-                "y_pos[0]", "y_pos[1]", "y_pos[2]", "y_pos[3]", "y_pos[4]", "y_pos[5]", "y_pos[6]",
+            const Y: [&str; 16] = [
+                "y_pos[0]",
+                "y_pos[1]",
+                "y_pos[2]",
+                "y_pos[3]",
+                "y_pos[4]",
+                "y_pos[5]",
+                "y_pos[6]",
                 "y_pos[7]",
+                "y_pos[8]",
+                "y_pos[9]",
+                "y_pos[10]",
+                "y_pos[11]",
+                "y_pos[12]",
+                "y_pos[13]",
+                "y_pos[14]",
+                "y_pos[15]",
             ];
             for (i, pt) in p.live().iter().enumerate() {
-                rows.push((X[i], Some(i64::from(pt.x)), theirs.patrol_x.get(i).copied()));
-                rows.push((Y[i], Some(i64::from(pt.y)), theirs.patrol_y.get(i).copied()));
+                let (x, y) = match (X.get(i), Y.get(i)) {
+                    (Some(&x), Some(&y)) => (x, y),
+                    _ => ("x_pos[16..]", "y_pos[16..]"),
+                };
+                rows.push((x, Some(i64::from(pt.x)), theirs.patrol_x.get(i).copied()));
+                rows.push((y, Some(i64::from(pt.y)), theirs.patrol_y.get(i).copied()));
             }
             for (field, mine, logged) in rows {
                 if mine.is_some() && logged.is_some() {
@@ -913,7 +946,7 @@ pub(crate) fn compare_orders(
         .zip(them.orders_front_first())
         .enumerate()
     {
-        let sim::orders::Body::AirPatrol(p) = ours.body else {
+        let sim::orders::Body::AirPatrol(p) = ours.body.clone() else {
             continue;
         };
         if i64::from(ours.index()) != theirs.index {

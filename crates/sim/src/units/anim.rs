@@ -2600,7 +2600,7 @@ impl Sim {
         // (`get_strafe_order`, `this − 0x4c`) hands over the `AttackOrder`
         // part's own `ox/whom/uid` — the target `add_strafe_order` writes
         // at `+0x8/+0xc/+0x10`. A strafe home has none, and is refused.
-        let (ground, ordered) = match self.current_order(u).map(|o| o.body) {
+        let (ground, ordered) = match self.current_order(u).map(|o| o.body.clone()) {
             Some(crate::orders::Body::AttackGround(g)) => (Some(g), None),
             // **And an air attack on the ground** (kind `0x18`, the same
             // arm as `0x17`: `005d9b0e`), its `ATTACKGROUNDORDER` base's

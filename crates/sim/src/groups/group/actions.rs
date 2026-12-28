@@ -1950,7 +1950,7 @@ impl Sim {
                 continue;
             }
             if queue == QueuePos::Last
-                && let Some(Body::AirPatrol(p)) = self.current_order(m).map(|o| o.body)
+                && let Some(Body::AirPatrol(p)) = self.current_order(m).map(|o| &o.body)
             {
                 let deck = p.home.and_then(Obj::unit).map(|c| &self.units[c]);
                 let from = match deck {

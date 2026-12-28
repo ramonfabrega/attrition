@@ -19269,7 +19269,7 @@ windows (10,299 to 10,551) hold no differing range.
   `ATTACK_TO` to (37512, 63912) in the original, group 75. Row 2055, 15,291, `guys` and `units` (run2992): slot 0's plane, slot 1262, holds a strafe over its
   air patrol in ours and the patrol alone in the original, the state after an `attack` on `4/2023` given to a group that lists it.
 - **The air class's pool is a reading**: the closed rows hold with it, and none was seen to need it.
-- A patrol holds eight points here and any number there (`PATROL_POINTS`). A game loaded from a save starts with an empty pool.
+- ~~A patrol holds eight points here and any number there.~~ Any number in both: §286. A game loaded from a save starts with an empty pool.
 - `action_patrol`'s plain move for a Helicopter that is off the map, and the split's arm on an ally's building.
 
 ## 229. The order kinds a scored game enters before its first parting
@@ -21410,11 +21410,11 @@ Citizens, neither, one or both with the type record poked to `0x3a`, at a buildi
 Under `ignore` 0, 2 and 4 every member takes the attack, a Spy too. Ours answered false for every member (`SimAttack::u_is_spy`);
 the test is `an_attack_that_ignores_spies_leaves_a_spy_its_craft`.
 
-**This holds at `queued` 1 and 2 alone; at the queue's head ours is wrong** (run, the pass of 2026-12-27, evening:
+**This holds at `queued` 1 and 2 alone; at the queue's head ours was wrong, and is right since item 5723 (§286)** (run, the pass of 2026-12-27, evening:
 `pass-1241/reader-a/spy_first2.py`, both packets). At `queued` 0 the action halts the group first, with its own `ignore` as the halt's mask
 (`:172`), and `Group::action_halt@0070d0c0` spares a Spy under bit 1: the Spy keeps its craft, and `finish_insert` gives it the leader's copy
-behind it, 1 order to 2. Ours' halt answers that there is no Spy (`SimHalt::unit_is_3a`) and clears the craft. Open: the readings' ledger, A-25. No
-minted file sends `ignore` 1.
+behind it, 1 order to 2. Ours' halt answered that there is no Spy (`SimHalt::unit_is_3a`) and cleared the craft. The forty-fifth's rows 2074 and
+2075 send it.
 
 ### 271.3 The score
 
@@ -22339,12 +22339,61 @@ byte for byte. The first column is the file with the old blob put back, so with 
 - The windows were taken on rows 2072, 2074, 2075 and 2077. On the other four the cause is given by the files' words and ours' queues.
 - **Ours does not play a file on the file's rules**, as the original does. It is a difference on a file no lobby wrote, and on no other.
 
-## 286. Reserved for the next item on the parity track
+## 286. A patrol has no cap on its points, and a halt under `ignore` 1 passes a Spy by: rows 2072 to 2075 of the forty-fifth (item 5723)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+*Item 5723, 2026-12-28. Both rules were run in the original by the pass before (`gates/pass-1242-runner-4.md`, "P"; `pass-1242-runner-3.md`, "3,
+continued"); no decompile was opened here.*
+
+### 286.1 The patrol
+
+`Group::action_patrol@007030c0`, `action_air_patrol@007029d0` and `redo_patrol_order@00706d90` ask no bound of `x_pos` and `y_pos`: a click grows
+both by `SimpleArray<Coord>::make_valid`. Run on three packets of soldiers and two of planes: the eighth point fills a room of 8, the ninth
+makes it 16, and the twelfth stands in it.
+
+Ours held a fixed eight and dropped the ninth. The eight were there because an order was a plain copy of its bytes. **The points are a list now**
+(`PatrolOrder::points`, `AirPatrolOrder::points`), their number is the list's own, and an order is cloned where it was copied.
+
+### 286.2 The Spy
+
+`Group::action_attack@00712490` at `queued` 0 copies the leader's orders, halts the group with its own `ignore` as the mask, attacks, and gives the
+copies back. `Group::action_halt@0070d0c0` under bit 1 passes over a member that is a Spy (`0x3a`), and so does the attack (§271.2). So the Spy keeps
+its orders and takes the leader's copy behind them. Ours' halt said nobody was a Spy; it asks `Sim::unit_is_spy` now.
+
+### 286.3 The value diff
+
+Each on the state declared for it, ours as found → now, which is the original's:
+
+| row, state | the record | the field | ours, as found → now |
+|---|---|---|---|
+| 2072, 2,515 (run3046) | units 21, slot 437, and the six soldiers with it | `x_pos`, `y_pos` length; size | 8 → 9; 8 → 16 |
+| | | the ninth point | none → (28899, 55656) |
+| 2073, 5,753 (run3050) | units 63, slot 1085, a plane of type 291 | length; size | 8 → 9; 8 → 16 |
+| 2074, 11,671 (run3047) | units 31, slot 643, the Spy | `orders.count` | 1 → 2 |
+| | | the head's `dest_x`, `dest_y` | 40632, 53688 → 10668, 22380 |
+| | | `x`, `y` | 9750, 21887 → 9768, 21897 |
+| 2075, 7,471 (run3051) | units 34, slot 1172, the Spy | `orders.count` | 1 → 2 |
+| | | the head's `dest_x`, `dest_y` | 56760, 42024 → 45280, 23419 |
+
+**Row 2074's `groups`, `guys` and `world` are the Spy's step and no second cause.** The print of 11,671 holds 76 ranges. Every one that names a unit
+names slot 643; `guys` parts on its own record 31, `groups` on record 1's `new_speed` and offsets, and `world` on one block, 2532. The Spy has walked a
+step in the original and stands in ours. With the one rule built all four lines agree.
+
+**All four rows are whole**, twelve lines on 24,001 states each, and so is every line of the four windows.
+
+### 286.4 What backs it, and what is not established
+
+- `row_2072_s_…`, `row_2073_s_…`, `row_2074_s_…` and `row_2075_s_…` in `held_out.rs`: each window, every line, 252 states.
+- `a_patrol_takes_a_tenth_point`: the lengths and the rooms of the run, then ten legs. A leg goes in at the head of the queue, so
+  `redo_patrol_order` copies all ten points each time: **this and row 2072's legs hold the redone patrol**.
+- `an_air_patrol_takes_a_tenth_point`; `an_attack_that_ignores_spies_spares_one_its_craft_at_every_queue_place`, `ignore` 0 and 1 at `queued` 0, 1, 2.
+- **The order given back keeps its room for the next patrol, in both classes, and the takes hold it** (read and not run by the pass). With the
+  room a dead order hands on held at 8 (`PatrolPools::give`), row 2072 parts on 2,537 and row 2073 on 7,576, each in `units` alone, and
+  the other eleven lines stay whole. With `redo_patrol_order`'s copy held at eight points, row 2072 parts from 2,518 on eleven lines.
+- **The later rounds of the four files name numbers other units hold.** The files were minted in walks without the rules, so from a ninth leg, or a Spy
+  that walks on, the games are not the ones the mint saw: a long patrol of row 2072 on 7,316 and of 2073 on 15,952 names planes and soldiers
+  together. The original takes them, the rows being whole. The battery's gates, arms and skips are pinned anew on the walk as it is.
+- **Not established**: a patrol of more than twelve points was run nowhere, and a row's round sends nine clicks, ten points at the most. A Spy whose leader's copy is a follow or a
+  guard is the ledger's own row (A-25). `is_entering_or_exiting` is still no gate of ours' halt (`SimHalt`).
 
 ## 287. Reserved for the next item on the parity track
 

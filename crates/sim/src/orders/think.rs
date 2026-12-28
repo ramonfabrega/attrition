@@ -303,7 +303,7 @@ impl Sim {
                 self.detect_boat_collision(u, at, false);
             }
         }
-        match self.current_order(u).map(|o| o.body) {
+        match self.current_order(u).map(|o| o.body.clone()) {
             None => self.do_idle(u, frame),
             Some(Body::Move(m)) => {
                 // `pUVar1 == param_1` after the step: the tails below run
@@ -372,7 +372,7 @@ impl Sim {
             return;
         }
         let same = matches!(
-            self.current_order(u).map(|o| o.body),
+            self.current_order(u).map(|o| &o.body),
             Some(Body::Move(m)) if m.kind == MoveKind::ExploreTo && m.dest == dest
         );
         if !same || !self.is_captain(u) {
@@ -420,7 +420,7 @@ impl Sim {
             return;
         }
         let same = matches!(
-            self.current_order(u).map(|o| o.body),
+            self.current_order(u).map(|o| &o.body),
             Some(Body::Move(m)) if m.kind == MoveKind::AttackTo && m.group.is_none() && m.dest == dest
         );
         if !same {
@@ -798,7 +798,7 @@ impl Sim {
     /// SEAM: the order's `tolerance` (`MoveOrder +0x14`), which arm 1
     /// zeroes, is not a field this crate's move carries.
     pub(crate) fn pack_before_move(&mut self, u: usize) -> PackArm {
-        let Some(&head) = self.current_order(u) else {
+        let Some(head) = self.current_order(u).cloned() else {
             return PackArm::Not;
         };
         let Body::Move(m) = head.body else {
@@ -878,7 +878,7 @@ impl Sim {
     /// leader reviews `[GROUP_MOVE][MOVE_TO][ATTACK]` on 714 and enters
     /// `Group::is_moving_to`; a follower never does.
     pub(super) fn check_target_path_review(&mut self, u: usize, frame: i64) {
-        let Some(Body::Move(m)) = self.current_order(u).map(|o| o.body) else {
+        let Some(Body::Move(m)) = self.current_order(u).map(|o| o.body.clone()) else {
             return;
         };
         if self.units[u].phase(frame).rem_euclid(16) != 0 {
@@ -1045,7 +1045,7 @@ impl Sim {
             |s| i32::from(s.order_type(u)),
             |s| s.current_order(u).is_some_and(|o| o.has(flag::ACTION)),
             |s| s.group_of(u),
-            |s| match s.current_order(u).map(|o| o.body) {
+            |s| match s.current_order(u).map(|o| &o.body) {
                 Some(Body::Move(MoveOrder {
                     group: Some(gm), ..
                 })) => gm.id,
@@ -2068,7 +2068,7 @@ impl Sim {
         let Some(Order {
             body: Body::Guard(mut g),
             ..
-        }) = self.current_order(u).copied()
+        }) = self.current_order(u).cloned()
         else {
             return;
         };

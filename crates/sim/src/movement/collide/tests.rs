@@ -1083,7 +1083,7 @@ fn a_unit_on_its_own_waypoint_stands_when_its_turn_completes() {
             m.has_waypoint = true;
         }
         if beneath {
-            let under = *sim.units[x].orders.back().expect("the move");
+            let under = sim.units[x].orders.back().expect("the move").clone();
             sim.units[x].orders.push_front(under);
         }
         sim.units[x].movement.facing = crate::movement::Angle(0);

@@ -153,7 +153,7 @@ fn an_empty_sea_is_decided_by_the_ring_index_and_lands_on_the_typo() {
     }
     s.units[u].idle = 1;
     assert!(s.think_fish(u, 0), "it takes a move order");
-    let Some(Body::Move(m)) = s.units[u].orders.front().map(|o| o.body) else {
+    let Some(Body::Move(m)) = s.units[u].orders.front().map(|o| &o.body) else {
         panic!("a move order")
     };
     assert_eq!(
@@ -176,7 +176,7 @@ fn a_good_in_range_beats_every_empty_cell() {
     });
     s.units[u].idle = 1;
     assert!(s.think_fish(u, 0));
-    let Some(Body::Move(m)) = s.units[u].orders.front().map(|o| o.body) else {
+    let Some(Body::Move(m)) = s.units[u].orders.front().map(|o| &o.body) else {
         panic!("a move order")
     };
     assert_eq!(m.dest.cell(), Cell::new(17, 18), "the fish, at distance 5");
@@ -197,7 +197,7 @@ fn a_boat_on_its_fish_unpacks_with_the_fisherman_s_own_spell() {
     });
     s.units[u].idle = 1;
     assert!(s.think_fish(u, 0));
-    let Some(Body::Cast(c)) = s.units[u].orders.front().map(|o| o.body) else {
+    let Some(Body::Cast(c)) = s.units[u].orders.front().map(|o| &o.body) else {
         panic!("a cast order")
     };
     assert_eq!(c.spell, UNPACK_FISHERMEN, "run58 block 4949: `spell 658`");
@@ -246,7 +246,7 @@ fn the_deploy_waits_out_its_job_time_and_then_clears_the_packed_bit() {
         assert!(s.units[u].combat.packed, "still packed on step {step}");
         assert!(
             matches!(
-                s.units[u].orders.front().map(|o| o.body),
+                s.units[u].orders.front().map(|o| &o.body),
                 Some(Body::Cast(_))
             ),
             "and the order is still the cast on step {step}"
@@ -286,7 +286,7 @@ fn a_human_s_packed_boat_on_its_fish_walks_and_casts_with_ai_off() {
     s.world
         .set_tile_mask(t, m | crate::world::tile::AS_BUILDING);
     s.work(u, 0);
-    let bodies: Vec<Body> = s.units[u].orders.iter().map(|o| o.body).collect();
+    let bodies: Vec<Body> = s.units[u].orders.iter().map(|o| o.body.clone()).collect();
     assert!(
         matches!(bodies.as_slice(), [Body::Move(_), Body::Cast(c)] if c.spell == UNPACK_FISHERMEN),
         "the walk in front of the Fisherman's unpack: {bodies:?}"
@@ -331,7 +331,7 @@ fn a_human_s_boat_takes_no_tail_with_the_cheat_off() {
         s.units[u]
             .orders
             .iter()
-            .map(|o| o.body)
+            .map(|o| o.body.clone())
             .collect::<Vec<Body>>()
     };
     assert!(
@@ -434,7 +434,7 @@ fn a_good_another_unit_is_standing_on_is_not_a_candidate() {
     s.world.set_cell_data(at.cell(), d);
     s.units[u].idle = 1;
     assert!(s.think_fish(u, 0));
-    let Some(Body::Move(m)) = s.units[u].orders.front().map(|o| o.body) else {
+    let Some(Body::Move(m)) = s.units[u].orders.front().map(|o| &o.body) else {
         panic!("a move order")
     };
     assert_ne!(
@@ -472,7 +472,7 @@ fn a_deployed_boat_is_its_own_cell_s_claim() {
     );
     s.units[u].idle = 1;
     assert!(s.think_fish(u, 0));
-    let Some(Body::Move(m)) = s.units[u].orders.front().map(|o| o.body) else {
+    let Some(Body::Move(m)) = s.units[u].orders.front().map(|o| &o.body) else {
         panic!("a move order")
     };
     assert_ne!(
@@ -520,7 +520,7 @@ fn a_bird_over_a_deployed_boat_does_not_free_its_fish() {
     assert_eq!(s.cell_chain(at.cell()), vec![o], "nor unthreaded");
     s.units[u].idle = 1;
     assert!(s.think_fish(u, 0));
-    let Some(Body::Move(m)) = s.units[u].orders.front().map(|o| o.body) else {
+    let Some(Body::Move(m)) = s.units[u].orders.front().map(|o| &o.body) else {
         panic!("a move order")
     };
     assert_ne!(m.dest.cell(), Cell::new(17, 18), "the boat's claim holds");

@@ -386,7 +386,7 @@ fn think_farm_animal_s_phase_and_its_covers_tile() {
     // Arrived and off the farm: now it *is* the reference, the farm
     // does not cover its tile, and nothing is drawn.
     let Some(crate::orders::Body::Gather(mut go)) =
-        s.action_of(g).map(|i| s.units[g].orders[i].body)
+        s.action_of(g).map(|i| s.units[g].orders[i].body.clone())
     else {
         panic!("the gather order is the action")
     };
@@ -482,7 +482,7 @@ fn the_walk_lands_on_the_slot_s_corner_of_the_tile_it_picks() {
         let dir = (crate::combat::Rng::new(s.rng.seed).roll() & 7) as usize;
         let (mx, my) = crate::world::MOVE_8[dir];
         s.think_farm_animal(u);
-        let Some(crate::orders::Body::Move(mo)) = s.units[u].orders.front().map(|o| o.body) else {
+        let Some(crate::orders::Body::Move(mo)) = s.units[u].orders.front().map(|o| &o.body) else {
             panic!("animal {slot} took no MOVE_TO");
         };
         let edge = |c: i32| match c {
@@ -505,7 +505,7 @@ fn the_walk_lands_on_the_slot_s_corner_of_the_tile_it_picks() {
     // points on each axis, so the table is doing work.
     let xs: std::collections::BTreeSet<i32> = animals
         .iter()
-        .map(|&u| match s.units[u].orders.front().map(|o| o.body) {
+        .map(|&u| match s.units[u].orders.front().map(|o| &o.body) {
             Some(crate::orders::Body::Move(m)) => m.dest.x % 192,
             _ => unreachable!(),
         })

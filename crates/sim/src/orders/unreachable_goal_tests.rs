@@ -72,7 +72,7 @@ fn an_unreachable_goal_kills_the_move_and_keeps_the_guard() {
     });
     for _ in 0..4 {
         if !matches!(
-            s.units[u].orders.front().map(|o| o.body),
+            s.units[u].orders.front().map(|o| &o.body),
             Some(Body::Move(_))
         ) {
             break;
@@ -81,7 +81,7 @@ fn an_unreachable_goal_kills_the_move_and_keeps_the_guard() {
     }
     assert!(
         matches!(
-            s.units[u].orders.front().map(|o| o.body),
+            s.units[u].orders.front().map(|o| &o.body),
             Some(Body::Guard(_))
         ),
         "the guard stands under the dead move: {:?}",

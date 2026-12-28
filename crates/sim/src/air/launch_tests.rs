@@ -192,7 +192,7 @@ fn a_strike_on_a_plane_inside_its_base_is_a_strafe_home_to_it() {
     let (base, target) = base_and_target(&mut s);
     let u = fighter_inside(&mut s, base, 400);
     s.group_action_flight(&group_of(0, &[u]), Obj::Building(target), Flight::Strike);
-    let o = s.units[u].orders.front().copied().expect("a strike");
+    let o = s.units[u].orders.front().cloned().expect("a strike");
     assert_eq!(o.flags & flag::ACTION, flag::ACTION);
     let Body::Strafe(sf) = o.body else {
         panic!("a strafe")
@@ -223,7 +223,7 @@ fn a_strike_beyond_the_tank_s_reach_binds_a_missile_only() {
             s.buildings[target].ever_seen = 0;
         }
         s.group_action_flight(&group_of(0, &[u]), Obj::Building(target), Flight::Strike);
-        let o = s.units[u].orders.front().copied();
+        let o = s.units[u].orders.front().cloned();
         assert!(
             matches!(o.map(|o| o.body), Some(Body::Strafe(sf)) if sf.target == Some(Obj::Building(target))),
             "unseen {unseen}: a plane takes the strike"
@@ -265,7 +265,7 @@ fn a_plane_landing_at_a_repeating_base_keeps_its_order_unflagged() {
         assert_eq!(s.units[u].inside, Some(base), "{repeat}: inside");
         if repeat {
             assert_eq!(s.units[u].orders.len(), 1, "the patrol stays");
-            let o = s.units[u].orders.front().copied().unwrap();
+            let o = s.units[u].orders.front().cloned().unwrap();
             assert_eq!(o.flags & flag::ACTION, 0, "its action bit cleared");
             let Body::AirPatrol(p) = o.body else {
                 panic!("a patrol")
@@ -386,10 +386,13 @@ fn a_computer_s_base_sends_its_plane_over_a_city_under_attack() {
         let id = i64::from(s.buildings[base].index);
         s.frame = 32 * 30 - id + if on_cadence { 0 } else { 1 };
         s.do_launch(base);
-        let patrol = s.units[u].orders.front().and_then(|o| match o.body {
-            crate::orders::Body::AirPatrol(p) => Some(p.current()),
-            _ => None,
-        });
+        let patrol = s.units[u]
+            .orders
+            .front()
+            .and_then(|o| match o.body.clone() {
+                crate::orders::Body::AirPatrol(p) => Some(p.current()),
+                _ => None,
+            });
         if sorties {
             assert_eq!(patrol, Some(pos), "no sortie over the city");
         } else {
@@ -508,7 +511,7 @@ fn an_aircraft_trained_at_an_airbase_stays_inside_with_no_order() {
 /// The front patrol of `u`, which the tests below expect.
 fn patrol_of(s: &Sim, u: usize) -> (crate::orders::AirPatrolOrder, u8) {
     match s.units[u].orders.front() {
-        Some(o) => match o.body {
+        Some(o) => match o.body.clone() {
             Body::AirPatrol(p) => (p, o.flags),
             ref b => panic!("0/{}: not a patrol: {b:?}", s.units[u].index),
         },
@@ -603,7 +606,7 @@ fn the_clear_at_an_airbase_sends_a_flying_plane_home_and_empties_one_inside() {
         !s.buildings[base].launching.contains(&inside),
         "out of launching"
     );
-    let o = s.units[flying].orders.front().copied().expect("an order");
+    let o = s.units[flying].orders.front().cloned().expect("an order");
     let Body::Strafe(sf) = o.body else {
         panic!("a strafe home: {:?}", o.body)
     };
@@ -809,7 +812,7 @@ fn a_killed_strafe_home_leaves_the_order_behind_it_flagged() {
     assert_eq!(s.units[u].orders.len(), 2);
     s.land_plane(u);
     assert_eq!(s.units[u].orders.len(), 1, "the strafe went");
-    let o = s.units[u].orders.front().copied().unwrap();
+    let o = s.units[u].orders.front().cloned().unwrap();
     assert!(matches!(o.body, Body::AirPatrol(_)));
     assert_eq!(o.flags & flag::ACTION, flag::ACTION, "untouched");
 }
@@ -856,7 +859,7 @@ fn a_strike_from_inside_waits_for_the_tank_and_leaves_on_the_exit() {
     assert_eq!(af.last_bank.bits(), 0);
     assert_eq!(af.last_pitch.bits(), 0, "the pitch moved and zeroed");
     assert!(matches!(
-        s.units[u].orders.front().map(|o| o.body),
+        s.units[u].orders.front().map(|o| &o.body),
         Some(Body::Strafe(_))
     ));
     let _ = Angle(0);
@@ -882,7 +885,7 @@ fn a_strike_from_inside_waits_for_the_war_to_be_allowed() {
         }
         s.group_action_flight(&group_of(0, &[u]), Obj::Building(target), Flight::Strike);
         matches!(
-            s.units[u].orders.front().map(|o| o.body),
+            s.units[u].orders.front().map(|o| &o.body),
             Some(Body::Strafe(_))
         )
     };
@@ -1102,14 +1105,14 @@ fn a_dry_strike_with_a_patrol_behind_it_dies_in_the_tail() {
     );
     assert_eq!(s.units[u].orders.len(), 2);
     assert!(matches!(
-        s.units[u].orders.front().map(|o| o.body),
+        s.units[u].orders.front().map(|o| &o.body),
         Some(Body::Strafe(_))
     ));
     s.units[u].mana_burn = 400;
     s.work(u, 767);
     assert_eq!(s.units[u].orders.len(), 1, "the strike is killed");
     assert!(matches!(
-        s.units[u].orders.front().map(|o| o.body),
+        s.units[u].orders.front().map(|o| &o.body),
         Some(Body::AirPatrol(_))
     ));
 }
@@ -1350,7 +1353,7 @@ fn an_empty_tank_turns_a_strike_for_home() {
     s.come_out(u);
     s.units[u].mana_burn = 400;
     s.plane_air_physics(u, Some(Pos::new(21120, 16512)), 1178);
-    let Some(Body::Strafe(sf)) = s.units[u].orders.front().map(|o| o.body) else {
+    let Some(Body::Strafe(sf)) = s.units[u].orders.front().map(|o| &o.body) else {
         panic!("a strafe")
     };
     assert!(sf.returning);
@@ -1393,7 +1396,7 @@ fn a_blow_on_a_base_sends_its_last_full_biplane_at_the_striker() {
     s.attempt_launch(base, at);
     assert!(s.units[a].orders.is_empty(), "not the first full one");
     assert!(s.units[c].orders.is_empty(), "nor the one refuelling");
-    let o = s.units[b].orders.front().copied().expect("a patrol");
+    let o = s.units[b].orders.front().cloned().expect("a patrol");
     assert_eq!(o.flags & flag::ACTION, flag::ACTION, "the action bit");
     let Body::AirPatrol(p) = o.body else {
         panic!("an air patrol")
@@ -1434,7 +1437,7 @@ fn returning_from(s: &mut Sim, base: usize, at: Pos) -> usize {
 }
 
 fn patrol_home(s: &Sim, u: usize) -> Option<usize> {
-    match s.units[u].orders.front().map(|o| o.body) {
+    match s.units[u].orders.front().map(|o| &o.body) {
         Some(Body::AirPatrol(p)) => p.home.and_then(crate::combat::Obj::building),
         _ => None,
     }
@@ -1728,6 +1731,29 @@ fn a_shifted_air_patrol_is_a_point_appended_to_the_plane_s_own() {
     assert!(s.units[plane].orders[0].has(crate::orders::flag::ACTION));
     s.group_action_patrol(&g, to[2], QueuePos::New);
     assert_eq!(patrol_of(&s, plane).0.live(), &to[2..], "given again");
+}
+
+/// **A plane's patrol has no cap on its points either** (`Group::
+/// action_air_patrol@007029d0:208`-`:224`, item 5723, `docs/RECGAME.md` §286),
+/// run on two packets: it starts at one point, so the eighth shifted click is
+/// the ninth, `num` 9 and `size` 16.
+#[test]
+fn an_air_patrol_takes_a_tenth_point() {
+    let mut s = sim();
+    let (base, _) = base_and_target(&mut s);
+    let plane = fighter_inside(&mut s, base, 0);
+    let at = s.buildings[base].pos;
+    let mut g = group_of(0, &[plane]);
+    assert!(s.push_group(&mut g, true));
+    let mut all = Vec::new();
+    for size in [1, 2, 4, 4, 8, 8, 8, 8, 16, 16] {
+        let to = Pos::new(at.x + 101 * (all.len() as i32 + 1), at.y);
+        s.group_action_patrol(&g, to, QueuePos::Last);
+        all.push(to);
+        let (p, _) = patrol_of(&s, plane);
+        assert_eq!(p.live(), all, "as clicked");
+        assert_eq!(p.size, size, "the room at {}", all.len());
+    }
 }
 
 /// **A walker inside a building splits the march again** (item 5559):

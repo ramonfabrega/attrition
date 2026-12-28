@@ -54,7 +54,7 @@ fn sweeper() -> (crate::Sim, usize) {
 /// The box the unit is aimed at, if it has been given one — the cell
 /// centre `get_goody_box` orders, read back off the order.
 fn aimed_at(s: &crate::Sim, u: usize) -> Option<Cell> {
-    match s.units[u].orders.front().map(|o| o.body) {
+    match s.units[u].orders.front().map(|o| &o.body) {
         Some(crate::orders::Body::Move(m)) => Some(m.dest.cell()),
         _ => None,
     }
@@ -89,7 +89,7 @@ fn the_sweep_orders_a_walk_to_the_box_s_cell_centre() {
     let before = s.rng.seed;
     assert!(s.find_goody_box(u), "the box at (3, 2) is one cell east");
     assert_eq!(aimed_at(&s, u), Some(Cell::new(3, 2)));
-    let m = match s.units[u].orders.front().map(|o| o.body) {
+    let m = match s.units[u].orders.front().map(|o| &o.body) {
         Some(crate::orders::Body::Move(m)) => m,
         other => panic!("an EXPLORE_TO, not {other:?}"),
     };
