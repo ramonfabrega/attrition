@@ -12,8 +12,6 @@ use crate::hud::{self, Cell, GOODS, Names};
 use crate::input::Stroke;
 use crate::overlay::{self, Painter};
 use render::draw::Placed;
-use rondata::commands::Command;
-use rondata::recgame::Order;
 use sim::observe::{ObjId, Scene, TerrainScene};
 
 /// Closest orthographic zoom (`parallel_distance`, ~3.25× closer than default
@@ -34,9 +32,6 @@ pub const PAN_SPEED_FACTOR: f32 = 0.70;
 pub const EDGE_MARGIN_PX: i32 = 2;
 /// Upper bound on per-frame `dt` so window stalls never teleport the camera.
 pub const MAX_DT_S: f32 = 0.1;
-
-/// Lifetime of a ground order confirmation pulse, in milliseconds.
-pub const PING_DURATION_MS: u64 = 450;
 
 /// Maximum per-tick displacement (eight tiles of 192 = 1,536 world units) interpolated
 /// between `last` and current positions; larger jumps (teleports, garrison
@@ -317,34 +312,6 @@ pub fn paint_marquee(p: &mut Painter, m: Marquee) {
     p.rect(m.x1 - border, m.y0, border, h, col);
 }
 
-/// Visual flavour of a ground order confirmation pulse.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum PingKind {
-    Move,
-    Attack,
-    Gather,
-}
-
-impl PingKind {
-    fn colour(self) -> [f32; 3] {
-        match self {
-            Self::Move => [0.30, 0.95, 0.45],
-            Self::Attack => [0.98, 0.28, 0.25],
-            Self::Gather => [0.98, 0.85, 0.30],
-        }
-    }
-}
-
-/// A transient ground marker confirming an issued order.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct OrderPing {
-    pub x: i32,
-    pub y: i32,
-    pub z: i32,
-    pub started_ms: u64,
-    pub kind: PingKind,
-}
-
 fn object_pos(scene: &Scene, who: i32, ox: i32) -> Option<(i32, i32, i32)> {
     let target = ObjId {
         who: u8::try_from(who).ok()?,
@@ -359,7 +326,7 @@ fn object_pos(scene: &Scene, who: i32, ox: i32) -> Option<(i32, i32, i32)> {
     None
 }
 
-fn terrain_height(t: &TerrainScene, x: i32, y: i32) -> i32 {
+pub(crate) fn terrain_height(t: &TerrainScene, x: i32, y: i32) -> i32 {
     let (w, h) = (t.width * 4, t.height * 4);
     let (tx, ty) = (x / 192, y / 192);
     if tx < 0 || ty < 0 || tx >= w || ty >= h {
@@ -370,125 +337,6 @@ fn terrain_height(t: &TerrainScene, x: i32, y: i32) -> i32 {
         .copied()
         .unwrap_or(0)
         .max(0)
-}
-
-/// Extract a visual ground confirmation ping from a freshly minted order.
-pub fn ping_for_order(
-    order: &Order,
-    scene: &Scene,
-    terrain: &TerrainScene,
-    now_ms: u64,
-) -> Option<OrderPing> {
-    let height = |x: i32, y: i32| terrain_height(terrain, x, y);
-    for cmd in &order.2 {
-        match *cmd {
-            Command::MoveTo { to_x, to_y, .. } | Command::MoveNear { to_x, to_y, .. } => {
-                return Some(OrderPing {
-                    x: to_x,
-                    y: to_y,
-                    z: height(to_x, to_y),
-                    started_ms: now_ms,
-                    kind: PingKind::Move,
-                });
-            }
-            Command::AttackGround { to_x, to_y, .. } => {
-                return Some(OrderPing {
-                    x: to_x,
-                    y: to_y,
-                    z: height(to_x, to_y),
-                    started_ms: now_ms,
-                    kind: PingKind::Attack,
-                });
-            }
-            Command::Attack { ox, whom, .. } | Command::SiegeAttack { ox, whom, .. } => {
-                if let Some((x, y, z)) = object_pos(scene, whom, ox) {
-                    return Some(OrderPing {
-                        x,
-                        y,
-                        z,
-                        started_ms: now_ms,
-                        kind: PingKind::Attack,
-                    });
-                }
-            }
-            // Action 3 names `(o, who)` in `(x, y)` (item 5296, P8): the
-            // ping is at the object; an "inside" point has no ground.
-            Command::GatherPoint {
-                x, y, action: 3, ..
-            } => {
-                if let Some((x, y, z)) = object_pos(scene, y, x) {
-                    return Some(OrderPing {
-                        x,
-                        y,
-                        z,
-                        started_ms: now_ms,
-                        kind: PingKind::Gather,
-                    });
-                }
-            }
-            Command::GatherPoint { x, y, .. } if x >= 0 && y >= 0 => {
-                return Some(OrderPing {
-                    x,
-                    y,
-                    z: height(x, y),
-                    started_ms: now_ms,
-                    kind: PingKind::Gather,
-                });
-            }
-            Command::Gather { ox, .. } => {
-                if let Some((x, y, z)) = object_pos(scene, order.1, ox) {
-                    return Some(OrderPing {
-                        x,
-                        y,
-                        z,
-                        started_ms: now_ms,
-                        kind: PingKind::Gather,
-                    });
-                }
-            }
-            Command::Follow { ox, whom, .. } | Command::Guard { ox, whom, .. } => {
-                if let Some((x, y, z)) = object_pos(scene, whom, ox) {
-                    return Some(OrderPing {
-                        x,
-                        y,
-                        z,
-                        started_ms: now_ms,
-                        kind: PingKind::Move,
-                    });
-                }
-            }
-            _ => {}
-        }
-    }
-    None
-}
-
-/// Expire finished pings and draw active shrinking diamond markers onto `p`.
-pub fn paint_pings(
-    p: &mut Painter,
-    pings: &mut Vec<OrderPing>,
-    now_ms: u64,
-    project: &dyn Fn(i32, i32, i32) -> Option<(i32, i32)>,
-) {
-    pings.retain(|ping| now_ms.saturating_sub(ping.started_ms) < PING_DURATION_MS);
-    for ping in pings.iter() {
-        let Some((cx, cy)) = project(ping.x, ping.y, ping.z) else {
-            continue;
-        };
-        let elapsed = now_ms.saturating_sub(ping.started_ms) as f32 / PING_DURATION_MS as f32;
-        let radius = ((1.0 - elapsed) * 18.0 + 4.0).round() as i32;
-        let ry = (radius * 2 / 3).max(3);
-        let col = ping.kind.colour();
-        let pts = [
-            (cx, cy - ry),
-            (cx + radius, cy),
-            (cx, cy + ry),
-            (cx - radius, cy),
-        ];
-        for k in 0..4 {
-            p.line(pts[k], pts[(k + 1) % 4], 2, col);
-        }
-    }
 }
 
 /// Sort key identifying a single figure across adjacent sim ticks.
@@ -1879,90 +1727,6 @@ mod tests {
     }
 
     #[test]
-    fn order_pings_paint_and_expire() {
-        let mut pings = vec![OrderPing {
-            x: 1000,
-            y: 2000,
-            z: 100,
-            started_ms: 100,
-            kind: PingKind::Attack,
-        }];
-        let mut p = Painter::new((1920, 1080));
-        paint_pings(&mut p, &mut pings, 250, &|_, _, _| Some((400, 300)));
-        assert_eq!(pings.len(), 1);
-        assert_eq!(p.pos.len(), 4 * 6, "4 diamond edges");
-
-        let mut p2 = Painter::new((1920, 1080));
-        paint_pings(&mut p2, &mut pings, 100 + PING_DURATION_MS, &|_, _, _| {
-            Some((400, 300))
-        });
-        assert!(pings.is_empty(), "expired after PING_DURATION_MS");
-        assert!(p2.pos.is_empty());
-    }
-
-    #[test]
-    fn ping_for_order_extracts_move_attack_and_gather_points() {
-        let terrain = TerrainScene {
-            width: 4,
-            height: 4,
-            tile_z: vec![50; 16 * 16],
-            corners: Vec::new(),
-            land: Vec::new(),
-            land_sub: Vec::new(),
-            flags: Vec::new(),
-            region: Vec::new(),
-            region2: Vec::new(),
-            mountains: Vec::new(),
-            tiles: Vec::new(),
-            version: 0,
-        };
-        let scene = Scene::default();
-
-        let mv = (
-            12,
-            0,
-            vec![Command::MoveTo {
-                to_x: 384,
-                to_y: 576,
-                set_angle: 0,
-                angle: 0,
-                orders: 0,
-                queued: 0,
-                form: 0,
-                width: 0,
-                disembark: 0,
-            }],
-        );
-        let p = ping_for_order(&mv, &scene, &terrain, 1000).expect("move ping");
-        assert_eq!((p.x, p.y, p.z, p.kind), (384, 576, 50, PingKind::Move));
-
-        let atk = (
-            12,
-            0,
-            vec![Command::AttackGround {
-                to_x: 768,
-                to_y: 768,
-                queued: 0,
-            }],
-        );
-        let p = ping_for_order(&atk, &scene, &terrain, 1000).expect("attack ping");
-        assert_eq!((p.x, p.y, p.z, p.kind), (768, 768, 50, PingKind::Attack));
-
-        let gp = (
-            12,
-            0,
-            vec![Command::GatherPoint {
-                x: 192,
-                y: 384,
-                action: 0,
-                add_to_end: 0,
-            }],
-        );
-        let p = ping_for_order(&gp, &scene, &terrain, 1000).expect("gather ping");
-        assert_eq!((p.x, p.y, p.z, p.kind), (192, 384, 50, PingKind::Gather));
-    }
-
-    #[test]
     fn format_cost_omits_zero_goods_and_tooltip_paints_clamped() {
         assert_eq!(format_cost([0; 6]), None);
         assert_eq!(
@@ -2820,64 +2584,6 @@ mod tests {
                 (200, 150, 202, 400),
                 (498, 150, 500, 400)
             ]
-        );
-    }
-
-    /// **P15, an order's mark stands on the ground where it was given**:
-    /// a height per tile, so the row and the column of the height table
-    /// cannot be swapped; an attack on a unit marks the unit.
-    #[test]
-    fn an_order_s_mark_stands_at_its_point_and_height() {
-        let (w, h) = (4, 4);
-        let terrain = TerrainScene {
-            width: w,
-            height: h,
-            tile_z: (0..16 * 16).collect(),
-            corners: Vec::new(),
-            land: Vec::new(),
-            land_sub: Vec::new(),
-            flags: Vec::new(),
-            region: Vec::new(),
-            region2: Vec::new(),
-            mountains: Vec::new(),
-            tiles: Vec::new(),
-            version: 0,
-        };
-        let mut world = sim::Sim::new(sim::Tuning::RON, sim::World::new(8, 8), 3);
-        world.add_unit(sim::Unit::new(2, 7, sim::Pos::new(1_000, 1_500), 100));
-        let mut scene = world.observe(None);
-        scene.units[0].z = 33;
-        let mv = (
-            12,
-            0,
-            vec![Command::MoveTo {
-                to_x: 3 * 192 + 5,
-                to_y: 5 * 192 + 9,
-                set_angle: 0,
-                angle: 0,
-                orders: 0,
-                queued: 0,
-                form: 0,
-                width: 0,
-                disembark: 0,
-            }],
-        );
-        let p = ping_for_order(&mv, &scene, &terrain, 1000).expect("move ping");
-        assert_eq!((p.x, p.y, p.z), (3 * 192 + 5, 5 * 192 + 9, 5 * 16 + 3));
-        let atk = (
-            12,
-            0,
-            vec![Command::Attack {
-                ox: 7,
-                whom: 2,
-                ignore: 0,
-                queued: 0,
-            }],
-        );
-        let p = ping_for_order(&atk, &scene, &terrain, 1000).expect("attack ping");
-        assert_eq!(
-            (p.x, p.y, p.z, p.kind),
-            (1_000, 1_500, 33, PingKind::Attack)
         );
     }
 
