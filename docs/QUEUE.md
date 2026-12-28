@@ -52,7 +52,7 @@ In dependency order; **the roster is Ramon's** (DECISIONS 116, 128 §4). An item
 parenthesis: a `structure` item (`docs/STRUCTURE.md` §1), a `render` item (`docs/RENDERER.md` §6), a `start` item
 (`docs/START.md` §5), an `input` item (`docs/CLIENT_INPUT.md`) or a rules item, and **whole** or scoped, which is what its
 lane's gate reads (DECISIONS 133 §2). A residue or chapter item books only when another track's frame needs one.
-**The lanes** (the standing rules are `docs/LOOP.md`, "The lanes" and "The chain"; this line's retired clauses are `docs/audit/2026-11-09-loop-retired-clauses.md`): **out: 5709 and 5721 (parity), 5719 and 5703 (the client).** Parity's next is the forty-fifth's first leaf, then the ledger's families, **and no ledger row a term or a reserve of the forty-fifth stands on is seated before its pin** (A-24's patrol; A-25's `attack` that ignores Spies and its Spanish map bit; A-26's `check_transport`, population cap, Library's Disband, Disband in a taken city and Refinery in no city; A-21's plunder). The client's next are 5705, then 5712 to 5718. Drafts: `pass-1242/items-draft.md` Part 2, its next ITEM-D9; one that says read is run first. **The capture lane is up and a row's item may take**; a stall before the window is sampled before it is relaunched (`docs/ORACLE.md`). **A booking is `book.py --message`, which makes the commit** (DECISIONS 209 §5). **A fidelity item strikes ledger rows and leaves its row's state to the pass** (DECISIONS 206 §3). The fifth seat, the gate lane's, stands empty with no item, Ramon's (DECISIONS 198 §6).
+**The lanes** (the standing rules are `docs/LOOP.md`, "The lanes" and "The chain"; this line's retired clauses are `docs/audit/2026-11-09-loop-retired-clauses.md`): **out: 5709 and 5721 (parity), 5703 and 5712 (the client).** Parity's next is the forty-fifth's first leaf, then the ledger's families, **and no ledger row a term or a reserve of the forty-fifth stands on is seated before its pin** (A-24's patrol; A-25's `attack` that ignores Spies and its Spanish map bit; A-26's `check_transport`, population cap, Library's Disband, Disband in a taken city and Refinery in no city; A-21's plunder). The client's next are 5705, then 5713 to 5718. Drafts: `pass-1242/items-draft.md` Part 2, its next ITEM-D9; one that says read is run first. **The capture lane is up and a row's item may take**; a stall before the window is sampled before it is relaunched (`docs/ORACLE.md`). **A booking is `book.py --message`, which makes the commit** (DECISIONS 209 §5). **A fidelity item strikes ledger rows and leaves its row's state to the pass** (DECISIONS 206 §3). The fifth seat, the gate lane's, stands empty with no item, Ramon's (DECISIONS 198 §6).
 
 5709. **Parity held out, forty-fifth, to be declared: four terms run and ruled** (a rules item, whole; RECGAME §284; a parity
 seat, its shape Ramon's until the declaration; DECISIONS 218 §2). Rows 2072 to 2079, two a term, each rule run in the original and
@@ -68,13 +68,6 @@ parity seat that finds no row; an instrument). `python3 tools/table_doors.py --c
 every gate, their tables all on disk and all 79 green with every variable set (item 5597; its journal has the move's recipe and
 traps): each is moved behind `crates/rondata/src/diff/pivot_tables.rs`' door, where a missing table is counted and red. Its count
 is the lister's for sim, 79 → 0. Left: the client's, up to 176 by the same lister, which has no door (parked 5597a).
-
-5719. **Beside the bar's art no text box of ours stands: a craft's, GARRISON and EXPLORE** (an input item, scoped;
-CLIENT_INPUT §163.1, §32.16; a client seat). The original, run: under a pick CANCEL alone, 45 of 45; a Carrier lays no GARRISON.
-Ours, run by `tools/drives/bars.drive` (stills 09, 15, 17): TO ARMS beside a build page and beside CANCEL, a press sending
-spell 660; GARRISON beside a Carrier, arming its pick. The cause, read: `spell_menu`, `garrison_button` and
-`auto_explore_button` ask whether a cell lays their order, not `keyed_boxes` as the rest do (`crates/client/src/hud.rs:1175`,
-`:1836`). Red first: `no_text_box_stands_beside_the_bar`. Its count is the stills with such a box, 3 of 17 → 0.
 
 5703. **A refused garrison pick says why** (an input item, scoped; CLIENT_INPUT §23.6, §155.4; a client seat).
 Run (`pass-1241/runner-13/c1.py`; run2393; full and unfinished Towers poked, the ally's unfinished city its own):
