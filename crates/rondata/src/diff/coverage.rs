@@ -639,11 +639,15 @@ fn drive(text: &str, out: &mut Paths) {
 /// Item 4464 gave the unit `myarmor`, `Unit::update_armor`'s cache, for
 /// the units line (run1725's 3937). The dump's reader beside `diff::unit`
 /// is not built, and no widening has measured it (parked 4464c).
+///
+/// Item 5688 stored `inside_up_who` for the units line, where run3003's and
+/// run3004's ranges hold it; the dump's reader is parked 5688b.
 const UNREAD_UNIT_FIELDS_OWED: &[(&str, u32)] = &[
     // Carried since item 4476 for the units line; the golden reader is its
     // parked 4476a.
     ("cavarch_uid", 4476),
     ("hero", 4118),
+    ("inside_up_who", 5688),
     ("myarmor", 4464),
     ("special", 4118),
 ];
