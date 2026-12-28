@@ -1,12 +1,12 @@
 //! Item 5702 (`docs/CLIENT_INPUT.md` §32.16): the bar of a ship, a plane and
 //! a Helicopter, against `UnitOut::make_options@00615fc0` run on six
 //! packets' own units and on a transport with other passengers.
-use super::beside::SIZE;
 use super::*;
 use frame::slots::Slot;
 
 const AIRBASE: i32 = 0x1bf;
 const DOCK: i32 = 0x1b0;
+const SIZE: (i32, i32) = (1920, 1080);
 
 /// One row of `unit_cells.tsv`.
 struct Of {
