@@ -1545,6 +1545,7 @@ fn the_library_s_w_queues_the_line_s_next() {
 
 mod allied;
 mod ally_garrison;
+mod ally_repair;
 mod alt_siege;
 mod beside;
 mod building_attack;

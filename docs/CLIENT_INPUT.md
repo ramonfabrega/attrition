@@ -351,7 +351,7 @@ made. Those rows are the repair, the nothing, the attack and the predicates' ord
   `0x600` units, and gathers there. The scene does not carry the terrain object, so the layer does not mint this (parked 4179d).
 - ~~**Is seen.** The attack asks `is_seen`; an unseen enemy is moved to instead. The layer does not test the fog.~~
   The layer tests it, and the fog's press is played (§10).
-- **The repair's territory test**, and **the University's** Citizen arm.
+- ~~**The repair's territory test**~~ (§32.10.6), and **the University's** Citizen arm.
 - **The room test's count.** `num_gatherers` counts the chain's units that `is_gathering_at` the building, plus a few
   types' insiders. The layer takes the chain's length.
 - **Allies.** The scene names an owner, not an alliance. The layer treats every other slot as an enemy.
@@ -2391,6 +2391,9 @@ too, and so do eight with the alliance one way, which no run of the pick holds: 
   allied both ways. On ours a Citizen and a Catapult picked into an ally's Tower: the Citizen alone is ordered, and goes inside
   (`a_citizen_ordered_into_an_ally_s_tower_goes_in`).
 
+**The Repair pick on an ally's** is §32.10.6 (item 5701): a damaged one, finished or not, is repaired where the garrison pick's
+finished test refuses a site.
+
 **Not established**: the original's lines for the refusals ("Building is FULL.", "This unit type is not allowed to garrison.", "This
 unit type cannot be garrisoned in this kind of building.") are run and ours shows none (parked 5682c). When the GARRISON button shows
 is still the slot's own buildings' alone (5682b). The entry itself was not run in the original on an ally's.
@@ -4164,7 +4167,8 @@ Read off the export by this item's one reader: `Options::do_move_to@0071d260`, `
   1. A building of the selection's own slot (`+0x4a`) that is not built (`flags & 4` clear):
      `swarm_around(ox, whom, QUEUE_NEW, BUILD_AT)`.
   2. Otherwise, alive (`SubObjectData::flags & 1`) and damaged (`ObjectData::damage`, `+0x24`): the cell's owner
-     must be nobody, the viewer or an ally, then `swarm_around(…, REPAIR)`.
+     must be nobody, ~~the viewer or an ally~~ the building's owner or an ally of its (run, §32.10.6), then
+     `swarm_around(…, REPAIR)`.
   3. Otherwise, a built gather building of one's own whose `num_gatherers` is below its maximum, for a selection
      with `COUNT_CAN_GATHER`: `gather(ox, QUEUE_NEW)`.
   4. Otherwise nothing.
@@ -4201,7 +4205,7 @@ selection was held then, and (0, −1) before any right press.
   garrison, the craft and the placement, and the others clear it.
 - `Input::picked_pick` is `picked_spot`'s three arms, taken before the garrison's. The Move pick's unit look is
   `View::any_unit`. The Attack pick's is `View::look` with one's own buildings skipped. The Repair pick's is
-  `View::own_building`.
+  ~~`View::own_building`~~ `View::allied_building` (item 5701, §32.10.6).
 - `Input::drag_form` is written at every main-view right press and right drag, and `None` stands for
   `Console::clear`'s (0, −1).
 - `standard_panel` hands the three buttons `Event::Pick`; `Event::Unbuilt` is now `OPTION_TRANSPORT`'s alone.
@@ -4247,12 +4251,47 @@ carries one still, but the original played a pick's `follow` from the minted fil
   ground, the Attack pick's `guard` and ground, and the Repair pick's `BUILD_AT` (run1663, §32.13). The Repair
   pick's `REPAIR` alone is still one reading (4361a).
 - **Not built**:
-  - the Repair pick's territory test (the cell's owner), as the right press's is not (§6.1);
+  - ~~the Repair pick's territory test (the cell's owner), as the right press's is not (§6.1)~~ (item 5701, §32.10.6);
   - ~~an ally's building or unit, since the layer names no ally~~ (item 5625, §128.5);
   - the ground's transport arm for a point in another region (:2486, `LeaderData::can_transport`);
   - mode 1's `+0x48` refusal (an unattackable enemy gets `MOVE_TO` with the press's form).
 - **Not established**: whether the original's `find_target(SEARCH_ALL, units)` admits the selection's own members
   (the layer does).
+
+### 32.10.6 An ally's building, and whose land it stands on (item 5701)
+
+*The original was run, not read: `Options::do_repair(0)`, then `Console::left_click(0, 0)`, and the plain press's
+`execute_at_cursor(0, 0)`, on run2393's packet, seat 4 beside its ally 6
+(`~/Library/Caches/attrition/pass-1241/runner-13/b1.py`, `b2.py`). The ally's damaged town and its unfinished city are the
+packet's own; every other damage, site, relation and land is a poke, each beside its control.*
+
+| the Repair pick, a Citizen in the selection, on | orders |
+|---|---|
+| an ally's damaged building, finished **or not** | `swarm_around(o, who, 2, 13)`, `REPAIR` and never `BUILD_AT` |
+| an ally's whole one, or its site with `damage` 0 | none, silent |
+| one at peace, at war, allied one way, or an ally's unseen; the ground | none, silent |
+| one's own site, on any land | `swarm_around(…, 6)` |
+| one's own or an ally's, damaged, on a foreigner's land | none; sound `0x40` and slot 2954's line |
+
+Each is spent, but stands with shift or ctrl held. **A site's `damage` is not what it lacks**: `hits(0)` of one is
+`construct_hits`, so an ally's undamaged site stands far below its type's hits and is not repaired.
+
+**Whose alliance the land is asked of differs.** The land is a foreigner's where its slot (`WorldData::get_whose`, nobody's
+never) is no ally, both ways, of:
+
+- the **building's owner**, for the pick;
+- the **seat**, for the plain right press (`:1206`), whose line is slot 694, the same words with no full stop.
+
+The two part on an ally's building alone: on land of the seat's ally that is none of the owner's the press repairs and the pick
+refuses, and the other way about. Peace is refused as war is.
+
+**The count**: the pick's cells with a Citizen, **100 of 100** (68 as found: 24 orders missing, 4 sent that are refused, 4 lines
+alone; `a_repair_pick_takes_an_ally_s_building`), and the seven lands by one's own and the ally's Tower, **14 of 14 for the press**
+(8 as found) and 14 of 14 for the pick (`no_repair_is_ordered_on_a_foreigner_s_land`).
+
+**Not established**: the pointer over a damaged building, `9` whatever the land (run; ours −1), and the green ping the refusal
+leaves on the building (run; ours none). A caravan alone on its owner's damaged building is not run; ours sends what a Citizen's
+press does.
 
 ## 32.11 The picks played by the original (item 4352)
 
@@ -15661,7 +15700,7 @@ four: `drawn`; `**not drawn**`; `**not drawn**, takes the mouse`; `**not drawn**
 | 8 | the mini library's toggle, shut | drawn | 5686, §118.5; its act, `toggle@00813860`, is not built |
 | 9 | the score list, page 0 | drawn |  |
 | 10 | the score list, pages 5 to 7 | drawn | 5601, 5604 |
-| 11 | the options' cells | **not drawn**, takes the mouse | left: the bar under a pick, `CANCEL` and `CLEAR_GATHER` (item 5698), where ours keeps the selection's cells; drawn: every building's and a group's (item 5696, §158.5), and a unit's |
+| 11 | the options' cells | **not drawn**, takes the mouse | left: another slot's building, no ally's, that holds the console's own (5696a) or is infiltrated (§158.4): 4 to 13 options in the original, of which ours lays 30 and 31 or none; drawn: every building's and a group's (item 5696, §158.5), a unit's, and the bar under a pick (item 5698, §163) |
 | 12 | cells 30 and 31 of any building that holds somebody (§131.1) | drawn | 5650; ~~an ally's building lays 31 in the original and nothing in ours (the ledger's A-23)~~ an ally's, 5655 |
 | 13 | the pause button | drawn |  |
 | 14 | the map | drawn |  |
@@ -15690,8 +15729,8 @@ four: `drawn`; `**not drawn**`; `**not drawn**, takes the mouse`; `**not drawn**
   University 2, Granary 2, Lumber Mill 2, Smelter 2, Temple 2, Senate 4, Tower, Keep and Stockade 3, Bunker 2, Fort 7, Castle and
   Fortress 6, Redoubt 5, and the rally point of the Terra Cotta Army and the Kremlin. The buttons' presses from `OnLButtonDown`, in the
   ordinary window: runner 12's L2 (`pass-1241/runner-12/`). ~~Ours lays the way out alone there (`frame/slots.rs:332`), the empty options'
-  window takes the press where a cell stands, and the trains and technologies are §32's rows of text (5676a, 5676b).~~ Ours lays them all since item 5696 (§158.5): **what is left of the area is
-  the bar under a pick**, item 5698's.
+  window takes the press where a cell stands, and the trains and technologies are §32's rows of text (5676a, 5676b).~~ Ours lays them all since item 5696 (§158.5): ~~**what is left of the area is
+  the bar under a pick**, item 5698's.~~ The bar under a pick stands since item 5698 (§163); **what is left is another slot's building**, 5696a.
 - **Area 32** (the pass of 2026-12-25; the reader's D5): `IFaceMain::update_visibility@00809980` :180 to :190 hides `iface_options`
   and shows this second window in its place, with the garrison's, for one selected building of the types `0x1ab` to `0x1b2`:
   Barracks, Stable, Auto Plant, Siege Factory, Factory, Dock, Anchorage, Shipyard; :222 to :227 shows it for an Airbase
@@ -16513,7 +16552,8 @@ button in either. Ours: `slots::selected`, the columns off the rules' `GRID_X` a
 - ~~`make_options`' second loop over the units (:453 to :720) offers an upgrade on a cell of row 1 the first left empty: its case was not
   met.~~ Met twice, a Missile Silo's and a Tower's, and built: §158.5.
 - **With a pick armed the bar is `CANCEL` alone**, at (4, 3), and `CLEAR_GATHER` at (0, 0) beside it under the rally pick (run, the pass of
-  2026-12-27, evening, `pass-1241/reader-d/pick_grid.py`; the 144 bars pose no pick). Ours keeps the whole window and its cells act: item 5698.
+  2026-12-27, evening, `pass-1241/reader-d/pick_grid.py`; the 144 bars pose no pick). ~~Ours keeps the whole window and its cells act: item
+  5698.~~ Built: §163.
 - An infiltrated enemy's trainer shows its trains, disabled, each with its owner's count, in the original (read); ours lays the headings alone.
 - No picture was compared with the original's: no photograph of this window was looked for in the captures. The headings' face and ink
   are one reading.
@@ -16801,12 +16841,75 @@ menu raised from the console, and each question's yes: one `resign` and the end 
 - The keys of the two questions beyond Enter and Escape: §156.5, item 5669a's.
 - shift Up and shift Down, and the menu under a chat box opened over it from the console.
 
-## 163. Reserved for the next item on the client track
+## 163. The bar under a pick: CANCEL, and the rally pick's clear (item 5698)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+*Item 5698, 2026-12-28; the finding is the pass's reader D's D1. Run on run1164's packet from slot 1's seat
+(`tools/recomp/pick_grid.py`, `~/ron-data/train-grid/run1164-pick.tsv`: 76 bars, 15 presses, all returned). A pick is
+`Options::selecting_spot`; ours is `Input::armed`.*
+
+### 163.1 What the options hold
+
+`SelectGroup::make_options@00716320` whole, the option armed poked:
+
+| the selection | no pick | under a pick | under the rally pick (51) |
+|---|---|---|---|
+| a Barracks, an Airbase, a Dock, a Market, a silo, a city; a site; two Barracks | its own | **`CANCEL` (67) at (4, 3) alone** | **`CLEAR_GATHER` (52) at (0, 0)**, then `CANCEL` |
+| a Citizen, a Scout, a soldier, a Citizen with a soldier | its own | `CANCEL` alone | not armed by a unit |
+| **a build page open** (pages 0 and 2) | the page | **the page, whole** | |
+| **an ally's building with one's own inside** | `EJECT_ALL` at (2, 3) | **the same** | |
+| another's, no ally's, with one's own inside | its own | `CANCEL` alone | |
+
+- **The page is asked first**: `UnitOut::make_options@00615fc0` asks `selecting_spot` in the standard mode alone, so a build page
+  stands under a placement or a ping. The item's order, the pick ahead of the page, was wrong there.
+- A Library's adds are `CANCEL` too, but in a city its own window hides the options' (`IFaceMain::update_visibility@00809980`; read).
+- A unit whose type has `0x8000000` of `+0x1e4` returns ahead of the question and adds nothing (read).
+
+### 163.2 The picks ours arms
+
+| pick | armed from |
+|---|---|
+| the rally point, 51 | buildings: the cell, R |
+| attack ground, 34 | buildings: a Missile Silo's cell, B; units: B |
+| airstrike, 36 | units: A on planes alone |
+| move, 9; attack, 10; repair, 3 | units: the cell; M, A, V |
+| garrison, 26 (`garrisoning`) | units: the cell, G |
+| a spell, 4 (`casting`) | units: the cell, its key |
+| a placement (`placing`) | units: a page's cell, which stands on its page; a build key |
+| the ping, 86 | any selection and none: Insert |
+
+`OPTION_PATROL` is taken by the minimap (§134) and armed by nothing.
+
+### 163.3 The presses
+
+`Options::exec@0072c4b0(option, -1, 0)`, from each state:
+
+| pressed | the pick | the page | the selection | sent |
+|---|---|---|---|---|
+| `CANCEL` under a pick (a Barracks, a city, a Citizen; three picks) | dropped | closed | stands | nothing |
+| `CANCEL` on a page, no pick | | closed | stands | nothing |
+| `CANCEL` with neither (no cell lays it: Escape) | | | **cleared** | nothing |
+| `CLEAR_GATHER`, one Barracks and two | dropped | | stands | `group`, `gather_point(-1, -1, 0, 0)` |
+
+`exec`'s common block drops the pick for every option, so `NEXT` and `BACK` under a ping drop it as they turn (read); ours did not.
+Ours: `frame::laid_slots` and `slots::under_a_pick`; `Input::cancel`, which Escape and the cell share; `Event::ClearGather`.
+
+### 163.4 How it is held
+
+`driven::press::beside`:
+
+- `under_a_pick_the_bar_is_cancel_alone`, `PICK_GRID`: **8 of 45 bars as found, 45 of 45 now**; the item's four, 0 of 4 → 4 of 4. The
+  8 are those a pick leaves alone, the page's six, the ally's and the Library's.
+- `the_cells_under_a_pick_act`, through the window: on a Barracks, an Airbase, a Market and a city, `CLEAR_GATHER` sends the
+  original's bytes and the simulation's rally point is gone after; `CANCEL` drops the pick and the bar is as it was; **a press where
+  any other cell stood sends nothing and the pick stands**. A soldier's, and a page's `NEXT` under a ping.
+
+### 163.5 What is not established
+
+- **`IFaceOptions::options_disabled`'s filter** is not built (§6.28 of `docs/RENDERER.md`): for a building it names (an unassimilated
+  city), `setup_selected@008165b0` shows seven options, the rally point among them and neither `CANCEL` nor the clear, so there the bar
+  under the rally pick would be empty (read). Ours shows both.
+- The original's options list is `CANCEL` alone under a pick for the keys that look in it too (5698a).
+- `SelectGroup::flash` on the clear is not drawn; no picture of either cell was compared.
 
 ## 164. Reserved for the next item on the client track
 
