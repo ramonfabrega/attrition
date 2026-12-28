@@ -117,16 +117,13 @@ impl Sim {
         if let Some(&first) = riders.first() {
             self.units[first].inside_up_who = up_who;
         }
-        let mut boarded = self
-            .inside_chain(Obj::Building(b), None)
-            .pop()
-            .map_or(1, |x| self.units[x].boarded + 1);
-        for r in riders {
+        let bottom = self.inside_chain(Obj::Building(b), None).pop();
+        let from = bottom.map_or(1, |x| self.units[x].boarded + 1);
+        for (boarded, r) in (from..).zip(riders) {
             let un = &mut self.units[r];
             un.inside_unit = None;
             un.inside = Some(b);
             un.boarded = boarded;
-            boarded += 1;
         }
     }
 }

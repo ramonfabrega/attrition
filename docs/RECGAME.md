@@ -21067,7 +21067,7 @@ order names:
 **Not established**
 
 - The Citizen without the Militia and the one inside a building, by a record: the listing and a unit test (`a_craft_no_member_casts_leaves_the_group_s_form`).
-- `validate_spell`'s own arms for Entrench and Paradrop, and the tribe's substitute for `FROM`, which ours does not ask.
+- `validate_spell`'s own arms for ~~Entrench and~~ Paradrop, and the tribe's substitute for `FROM`, which ours does not ask. Entrench's is built (§274).
 - A carrier's button (`action_spell` on a unit type) passes `validate_spell` and has its `form` written too; ours writes none there (parked 5664a).
 
 ## 267. An insert gives back what it was put ahead of, and a craft in the new order's place: rows 2048 and 2049 of the forty-second (item 5665)
@@ -21237,7 +21237,7 @@ Lobby `k` is row `OPEN_ROW0 + k`, run `run2995 + k`. All eight are the sweep's b
 | 2058 | 692 | not over, nobody defeated |
 | 2059 | 245 | 8,825: slot 0 falls to slot 5 |
 | 2060 | 670 | not over, nobody defeated |
-| 2061 | 438 | 11,961: slot 0 falls to slot 6 |
+| 2061 | 438 | ~~11,961~~ 10,415 since item 5687, the original's: slot 0 falls to slot 6 |
 | 2062 | 893 | not over, nobody defeated |
 | 2063 | 1,176 | the same |
 
@@ -21273,7 +21273,9 @@ rules built.*
 - **Three part sooner, on nothing declared.** Row 2059's `units` parts 1,225 states before its term. Rows 2062 and 2063 part on `leaders` two states after
   the press of the Disband, and on the Farm's `build` 40 states on, as §269.3 allowed: their term is not reached.
 - **Both games the original closes are off its tick in ours**, 2059 and 2061 (`GAME_END` 177 of 179).
-- **Rows 2058 and 2059 are whole since item 5688** (§276).
+- **Since item 5687 rows 2060 and 2061 are whole** (§274), and row 2061 is over on the original's tick (`GAME_END` 178 of 179). Their gate is shut in ours by
+  the rule itself: the frames of §269.3 stand as declared, and `the_forty_third_s_files_open_their_gates` holds the refused presses there instead.
+- **Rows 2058 and 2059 are whole since item 5688** (§276), and row 2059 is over on the original's tick (`GAME_END` 179 of 179).
 
 ## 270. A Dutch merchant that finds a building walks to its city: row 2054 of the forty-second is whole (item 5672)
 
@@ -21467,12 +21469,60 @@ ahead of it in the same turn closed it (read in ours, not run). A file played ba
 **Not established.** The packages of `garrison`, `swarm_around`, `trade`, `repair`, `board_ship` and `attack` test the target's slot themselves; that is a reading,
 and none was run on a dead target. A negative `whom` is the listing's one test with `ox`, run for `ox` alone.
 
-## 274. Reserved for the next item on the parity track
+## 274. An Entrench is refused whole off the seat's and its allies' ground: rows 2060 and 2061 of the forty-third are whole (item 5687)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**Row 2060 goes 7,553 → whole, twelve of twelve lines on all 24,001 states (run2999); row 2061 goes 5,153 → whole, twelve of twelve on all 10,416, to
+the original's close (run3000).**
+
+**The package.** On tick 5,152 of row 2061 slot 0 presses Entrench (`0x27d`) on its one General, on ground that is neither its own nor an ally's. Row 2060's
+is the same press on 7,552.
+
+**The value diff**, row 2061, state 5,153 (run3005), `who` 0's unit slot 1031, type 54:
+
+| the field | the original | ours, before |
+|---|---|---|
+| its place | 52720, 23105 | 52679, 23114 |
+| its order | a move to (53880, 20856), `path.length` 3 | a cast, `path.length` 0 |
+| `mana_burn`; `spell_time` | 0; 0 | 1000; 1 |
+| `cavarch_who` | 0 | −1 |
+
+**The direction**: ours acted. The original wrote nothing, and the General walked on.
+
+**The rule.** `Group::action_spell@006fe1a0` asks `GroupOut::validate_spell@007095e0` first (§266), and for an Entrench that function's count has one test
+more, :409 to :443: a member of the lineage counts only where its own cell is the group's seat's or an ally's (`LeaderData::is_ally`), the Antipater
+(`0x169`) apart. The craft is refused where none is left. Run in the original on run1962's packet, four Generals (`pass-1240/reader-a/entrench.py`):
+
+| the cell under the General | Entrench | Ambush, the control |
+|---|---|---|
+| its own | laid; `form` −1 | laid; `form` −1 |
+| nobody's | refused; `form` 9 and both orders as they stood | laid; −1 |
+| an enemy's | the same | laid; −1 |
+
+- **The refusal is the group's.** One General at home lets the whole press through, and the one abroad beside it casts too. Soldiers at home carry nobody:
+  they are not of the lineage.
+- It is not the ground `SpellType::cast_entrench@00672820` asks under each soldier when the cast is spent. That one stays, and both read
+  `Sim::friendly_ground`.
+
+**Who else reaches it.** Three callers of `Sim::group_action_spell` move: a `spell` package (`rondata::input`), ours' own client through `sim::command`, and
+a cast given again behind an insert (`finish_insert`, §267). **No computer does**: `Unit::think_spellcaster@005f27a0` lays its casts by `add_cast_order`
+and chooses among Forced March, Ambush, the Decoy and the spies' crafts, never Entrench. A direct call of `cast_entrench` is a cast already laid.
+
+**The battery's gates.** The gate of §269.1 is a General under an Entrench abroad *in ours*, so it opens on no frame now.
+`the_forty_third_s_files_open_their_gates` keeps the declared frames and holds, on these two rows, that the gate stays shut and that the press is refused
+on the frames of `FORTY_THIRD_REFUSED`, the first of them the first declared:
+eight on row 2060 (7,552 to 13,112) and four on row 2061 (5,152, 5,312, 6,952, 8,152). Beyond the first, the frames are the original's game's and not the
+declaration's, which was walked on ours parted.
+
+**What backs it.** Diff-backed: both rows' twelve sums to their ends, and every line of run3005 on 5,151 to 5,402
+(`row_2061_s_general_abroad_keeps_its_march_on_run3005_s_ranges`). Run: the table. Held by `an_entrench_abroad_is_refused_whole`, the table's six cells with
+the mixed pair, the soldiers at home, an ally's cell, one of a leader at peace and the Antipater.
+
+**Not established**
+
+- An ally's cell, one of a leader at peace and the Antipater, by a run or a record: the listing, one reading ratified at the address.
+- The mixed pair, by a run: the listing's count ("refused unless fewer are wrong than counted").
+- The game semaphore's `[2] & 0x10`, a scenario's, which waives the ground; and Paradrop's own arm. Ours asks neither.
+- **Ours' button sends the order the original's does not** (parked 5687a): `docs/CLIENT_INPUT.md` §18.3.
 
 ## 275. Reserved for the next item on the parity track
 

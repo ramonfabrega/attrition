@@ -195,7 +195,7 @@ pub(crate) const FORTY_THIRD_PREDICTED: [(i32, u8, u8, i32, i32); 8] = [
     (-1, 0b0000_0000, 0b0000_0000, -1, -1),    // row 2058
     (14_399, 0b0000_0000, 0b0000_0001, -1, 0), // row 2059: 8,825 before item 5688
     (-1, 0b0000_0000, 0b0000_0000, -1, -1),    // row 2060
-    (11_961, 0b0000_0000, 0b0000_0001, -1, 0), // row 2061
+    (10_415, 0b0000_0000, 0b0000_0001, -1, 0), // row 2061
     (-1, 0b0000_0000, 0b0000_0000, -1, -1),    // row 2062
     (-1, 0b0000_0000, 0b0000_0000, -1, -1),    // row 2063
 ];
@@ -403,16 +403,22 @@ pub(crate) const FORTY_THIRD_ARMS: [Arms; 8] = [
     ],
     // row 2060
     &[
-        ("patrol", &[("a patrol given", 20)]),
-        ("form", &[("formed, the patrol kept", 19), ("formed", 1)]),
+        ("patrol", &[("a patrol given", 16), ("the air arm", 4)]),
+        (
+            "form",
+            &[("formed, the patrol kept", 16), ("not formed", 4)],
+        ),
         ("halt", &[("every order dropped", 20)]),
-        ("attack_ground", &[("the ground arm", 17)]),
+        (
+            "attack_ground",
+            &[("the ground arm", 6), ("nobody ordered", 11)],
+        ),
         ("alarm", &[("the bell", 5), ("the all-clear", 2)]),
         ("recall", &[("the rally cleared", 7)]),
-        ("trade", &[("a route given", 7)]),
+        ("trade", &[("a route given", 5), ("nobody ordered", 2)]),
         (
             "launch_patrol",
-            &[("no plane ready", 16), ("a plane sent", 4)],
+            &[("no plane ready", 18), ("a plane sent", 2)],
         ),
         ("flight", &[("no plane ready", 20)]),
         ("treaty", &[("asked", 28)]),
@@ -430,41 +436,72 @@ pub(crate) const FORTY_THIRD_ARMS: [Arms; 8] = [
         ("chat_set", &[("a status changed", 38)]),
         ("ping", &[("an ally's army sent", 36)]),
         ("eject_all", &[("the garrison sent out", 7)]),
-        ("scramble", &[("a plane sent", 3), ("no plane ready", 1)]),
-        ("stop_spell", &[("a cast stopped", 38)]),
-        ("siege_attack", &[("the siege attacks, the rest guards", 8)]),
+        ("scramble", &[("a plane sent", 1), ("no plane ready", 3)]),
+        (
+            "stop_spell",
+            &[("a cast stopped", 33), ("no cast stopped", 5)],
+        ),
+        (
+            "siege_attack",
+            &[
+                ("the siege attacks, the rest guards", 5),
+                ("the whole group attacks", 3),
+            ],
+        ),
     ],
     // row 2061
     &[
-        ("patrol", &[("a patrol given", 5), ("nobody ordered", 1)]),
-        ("form", &[("formed", 2), ("formed, the patrol kept", 3)]),
+        (
+            "patrol",
+            &[
+                ("a patrol given", 1),
+                ("the air arm", 3),
+                ("nobody ordered", 1),
+            ],
+        ),
+        ("form", &[("formed", 3), ("not formed", 1)]),
         ("halt", &[("every order dropped", 5)]),
-        ("attack_ground", &[("the ground arm", 3)]),
+        (
+            "attack_ground",
+            &[("the ground arm", 2), ("nobody ordered", 1)],
+        ),
         ("alarm", &[("the bell", 2), ("the all-clear", 1)]),
         ("recall", &[("the rally cleared", 3)]),
         (
             "launch_patrol",
-            &[("no plane ready", 5), ("a plane sent", 8)],
+            &[("no plane ready", 5), ("a plane sent", 5)],
         ),
-        ("flight", &[("no plane ready", 9), ("a plane sent", 4)]),
-        ("treaty", &[("asked", 13)]),
+        ("flight", &[("no plane ready", 6), ("a plane sent", 4)]),
+        ("treaty", &[("asked", 11)]),
         ("tribute", &[("offered", 4)]),
-        ("accept", &[("committed", 11)]),
-        ("demand_tribute", &[("offered", 5)]),
-        ("clear_tributes", &[("the record cleared", 5)]),
-        ("clear_all", &[("the record cleared", 5)]),
+        ("accept", &[("committed", 10)]),
+        ("demand_tribute", &[("offered", 4)]),
+        ("clear_tributes", &[("the record cleared", 4)]),
+        ("clear_all", &[("the record cleared", 4)]),
         ("propose_attack", &[("asked", 3)]),
         (
             "reject",
-            &[("withdrawn, code 0", 4), ("refused, code 2", 4)],
+            &[("withdrawn, code 0", 3), ("refused, code 2", 3)],
         ),
-        ("declare", &[("war", 4)]),
-        ("chat_set", &[("a status changed", 19)]),
+        ("declare", &[("war", 3)]),
+        ("chat_set", &[("a status changed", 16)]),
         ("ping", &[("an ally's army sent", 12)]),
-        ("eject_all", &[("the garrison sent out", 3)]),
-        ("scramble", &[("a plane sent", 6)]),
-        ("stop_spell", &[("a cast stopped", 19)]),
-        ("siege_attack", &[("the siege attacks, the rest guards", 4)]),
+        (
+            "eject_all",
+            &[("the garrison sent out", 2), ("nobody inside", 1)],
+        ),
+        ("scramble", &[("a plane sent", 4)]),
+        (
+            "stop_spell",
+            &[("a cast stopped", 13), ("no cast stopped", 3)],
+        ),
+        (
+            "siege_attack",
+            &[
+                ("the siege attacks, the rest guards", 3),
+                ("the whole group attacks", 1),
+            ],
+        ),
     ],
     // row 2062
     &[
@@ -546,7 +583,9 @@ pub(crate) const FORTY_THIRD_ARMS: [Arms; 8] = [
 /// **The frames each row's gate opens on in ours**, to our close, by
 /// [`Gate`](super::held_gates::Gate) on the file played back: the computers'
 /// passes over a leading person, the break, the frame an Entrench is laid
-/// abroad, the frame a city closes over a site.
+/// abroad, the frame a city closes over a site. **As declared** (item 5671),
+/// on a tree with none of the four rules built: a rule built closes its
+/// term's gate in ours, and the row then stands in [`FORTY_THIRD_REFUSED`].
 #[cfg(test)]
 const FORTY_THIRD_GATES: [&[i32]; 8] = [
     &[23040],                                            // row 2056
@@ -557,6 +596,17 @@ const FORTY_THIRD_GATES: [&[i32]; 8] = [
     &[5152, 6352, 6952, 8152, 9352, 9952, 10552, 11752], // row 2061
     &[12187, 14475],                                     // row 2062
     &[12200, 14295],                                     // row 2063
+];
+
+/// **The rows whose term's rule is built** (item 5687, `docs/RECGAME.md`
+/// §274), each with the frames the original's rule refuses a press on: an
+/// Entrench whose group has no General on the seat's or an ally's ground.
+/// The gate is held open on no frame there, and the first refusal is the
+/// first opening declared.
+#[cfg(test)]
+const FORTY_THIRD_REFUSED: [(usize, &[i32]); 2] = [
+    (4, &[7552, 7712, 9352, 9512, 11152, 11312, 12952, 13112]), // row 2060
+    (5, &[5152, 5312, 6952, 8152]),                             // row 2061
 ];
 
 /// **The `siege_attack`s whose group holds an MLRS**, by frame, row for row
@@ -597,9 +647,9 @@ const FORTY_THIRD_SKIPS: [&[(&str, usize)]; 8] = [
         ("stop_spell", 3),
     ],
     // row 2060
-    &[],
+    &[("attack_ground", 2)],
     // row 2061
-    &[],
+    &[("patrol", 1), ("form", 1), ("halt", 2), ("stop_spell", 3)],
     // row 2062
     &[],
     // row 2063
@@ -2066,7 +2116,14 @@ pub(crate) const FORTY_THIRD_SCORES: [Option<super::held_out::FirstScore>; 8] = 
             ],
             over: None,
         },
-        moved: None,
+        // Item 5687: whole, 7,553 -> no parting, all 24,001 states: an Entrench
+        // pressed on a General abroad is refused.
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run3000: row 2061
     Some(super::held_out::FirstScore {
@@ -2091,7 +2148,13 @@ pub(crate) const FORTY_THIRD_SCORES: [Option<super::held_out::FirstScore>; 8] = 
             ],
             over: None,
         },
-        moved: None,
+        // Item 5687: whole, 5,153 -> no parting, to the close: the same (run3005).
+        moved: Some(super::held_out::Score {
+            states: 10416,
+            agreed: [10416; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run3001: row 2062
     Some(super::held_out::FirstScore {
@@ -2166,7 +2229,7 @@ pub(crate) mod tests {
     use super::*;
     use crate::commands::Command;
     use crate::diff::held_fought::war_digest;
-    use crate::diff::held_gates::Gate;
+    use crate::diff::held_gates::{Gate, refuses_entrench};
     use crate::diff::held_orders::{KINDS, SIX, effects, orders_walk};
     use crate::diff::held_out::{Toggle, building_orders_with, building_rule};
     use crate::diff::held_sixteenth::tests::{Desk, built, desk};
@@ -2700,7 +2763,10 @@ pub(crate) mod tests {
     /// **Each row opens its gate before ours' end**: the state the original's
     /// rule asks for stands, by [`Gate`], on the frames of
     /// [`FORTY_THIRD_GATES`], read off the file played back. A row whose gate
-    /// never opens would say nothing of its term.
+    /// never opens would say nothing of its term. **Where ours has the rule**
+    /// the gate opens on no frame, and what is held in its place is the press
+    /// the rule refuses, on the frames of [`FORTY_THIRD_REFUSED`], the first
+    /// of them the first opening declared.
     #[test]
     fn the_forty_third_s_files_open_their_gates() {
         let Some(inst) = crate::testenv::install() else {
@@ -2713,20 +2779,43 @@ pub(crate) mod tests {
             let last = Some(FORTY_THIRD_PREDICTED[k].0).filter(|&e| e >= 0);
             let mut gate = Gate::of(FORTY_THIRD_BESIDE[k]);
             let last = last.unwrap_or(FORTY_THIRD_FRAMES);
-            play(&loaded, &rec, last, |f, s| gate.see(f, s));
-            Some(gate.open)
+            let mut presses = orders_in(&rec);
+            presses.retain(|o| matches!(o.2[..], [_, Command::Spell { spell, .. }] if spell == sim::orders::spell::ENTRENCH));
+            let mut refused = Vec::new();
+            play(&loaded, &rec, last, |f, s| {
+                gate.see(f, s);
+                let at = presses.iter().filter(|o| o.0 == f);
+                refused.extend(at.filter(|o| refuses_entrench(s, &o.2)).map(|o| o.0));
+            });
+            Some((gate.open, refused))
         };
         let mut wrong = Vec::new();
         for (k, open) in eight_at_a_time(&rows, opens).into_iter().enumerate() {
-            let Some(open) = open else { continue };
+            let Some((open, refused)) = open else {
+                continue;
+            };
             let row = FORTY_THIRD_ROWS[k];
             for (f, what) in &open {
                 println!("OPEN {k} {f}: {what}");
             }
             let at: Vec<i32> = open.iter().map(|o| o.0).collect();
             println!("GATES {k} &{at:?}, // row {row}");
-            if at.is_empty() || at != FORTY_THIRD_GATES[k] {
-                wrong.push(format!("row {row}: its gate opens on {at:?}"));
+            println!("REFUSED {k} &{refused:?}, // row {row}");
+            let declared = FORTY_THIRD_GATES[k];
+            assert!(!declared.is_empty(), "row {row}: no gate declared");
+            let Some((_, want)) = FORTY_THIRD_REFUSED.iter().find(|b| b.0 == k) else {
+                if at != declared {
+                    wrong.push(format!("row {row}: its gate opens on {at:?}"));
+                }
+                continue;
+            };
+            if !at.is_empty() {
+                wrong.push(format!(
+                    "row {row}: its rule is built, and it opens on {at:?}"
+                ));
+            }
+            if refused != *want || refused.first() != declared.first() {
+                wrong.push(format!("row {row}: it is refused on {refused:?}"));
             }
         }
         assert!(wrong.is_empty(), "{}", wrong.join("\n"));

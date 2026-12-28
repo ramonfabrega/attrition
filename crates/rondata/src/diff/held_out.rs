@@ -21875,6 +21875,18 @@ pub(crate) mod tests {
         window_agrees(forty_first, 1, "run2968/map-11", 13079, 13331);
     }
 
+    /// **Row 2061's General abroad keeps its march** (item 5687,
+    /// `docs/RECGAME.md` §274): on tick 5,152 an Entrench is pressed on slot
+    /// 0's General (slot 1031, type 54), on ground neither its seat's nor an
+    /// ally's, and on 5,153 it holds its move to (53880, 20856) and
+    /// `mana_burn` 0, where ours held the cast and 1000. Every line of
+    /// run3005's ranges, 5,151 to 5,402.
+    #[test]
+    fn row_2061_s_general_abroad_keeps_its_march_on_run3005_s_ranges() {
+        let forty_third = &super::super::held_forty_third::FORTY_THIRD;
+        window_agrees(forty_third, 5, "run3005/map-15", 5151, 5402);
+    }
+
     /// Game `k` of battery `b` against the ranges take under `run`, every line
     /// on every state of `lo..=hi`, each with a set.
     fn window_agrees(b: &Battery, k: usize, run: &str, lo: i32, hi: i32) {
@@ -23195,6 +23207,8 @@ pub(crate) mod tests {
     /// 2047 (ended on 6890).
     /// 2026-12-25, the forty-second (runs 2972 to 2979), every lobby on a
     /// later age: later-age (50, 135) -> (50, 143), none whole.
+    /// 2026-12-27, the forty-third (runs 2995 to 3002), every lobby on a later
+    /// age: later-age (50, 143) -> (50, 151), none whole.
     const AS_FOUND_BY_START_AGE: [(usize, usize); 2] = [(100, 137), (50, 151)];
 
     #[test]
@@ -26185,6 +26199,9 @@ pub(crate) const FIFTH: Battery = Battery {
 /// The forty-first joined when item 5630 moved row 2043 off state 0 to 1,433
 /// (under team style 7 the empires are built a team, then a neutral, by turns),
 /// all eight pinned as found by the pass of 2026-12-24, evening.
+/// The forty-third joined when item 5687 made rows 2060 and 2061 whole (an
+/// Entrench with no General of the group on the seat's or an ally's ground
+/// is refused), all eight pinned as found on 2026-12-27.
 #[cfg(test)]
 pub(crate) const SPENT: &[&Battery] = &[
     &FIRST,
@@ -26227,6 +26244,7 @@ pub(crate) const SPENT: &[&Battery] = &[
     &super::held_fortieth::FORTIETH,
     &super::held_forty_first::FORTY_FIRST,
     &super::held_forty_second::FORTY_SECOND,
+    &super::held_forty_third::FORTY_THIRD,
 ];
 
 /// **The batteries whole as found** (the pass of 2026-12-06, DECISIONS 176
