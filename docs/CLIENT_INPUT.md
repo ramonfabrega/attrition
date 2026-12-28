@@ -6853,13 +6853,18 @@ left `Input::building` set on an empty group; it is cleared now.
   its count stands at 4,940 of 5,043.
 - The four files whose events are minted with the walk in the view (§32.11 to §32.15) carry §8's attack, sent by the Slinger `0/7`
   alone. The press mints the squad [7, 8, 9], so `INPUT_PICKED_FILE`, `INPUT_ARMS_FILE`, `INPUT_TRANSPORT_FILE` and `INPUT_REPAIR_FILE` are
-  each one under their scripts, that order's group and nothing else (`squad_sent`). **The files stand**: the original played them, and
-  their bytes are now held to the script and no longer to the press.
+  each one under their scripts, that order's group and nothing else (`squad_sent`). **The files stand**: the original played them, ~~and
+  their bytes are now held to the script and no longer to the press~~ **and they are right: the fault is ours** (run, the pass of
+  2026-12-27, evening, nothing posed: `pass-1241/reader-c/squad.tsv`). The original selects the squad and **sends its captain alone**:
+  `CommandPackage::add_group@0094bb60` passes over a unit that is no captain, so [19, 20, 21] selected sends [19], byte for byte the
+  captain's press, and two squads send [19, 22]. Slinger `0/7` is the captain, and [7] is what the click sends. `Input::group` lacks that
+  filter (§80.7 has the rule, and two arms alone keep it); the four counts and `squad_sent` hold the fault until it is built.
 
 **Not established**: a double click (`param_1` 1, `on_left_double_click@007cd1d0`) and `prefs & 0x400`'s arm (a left press that orders), not
-run; `SelectGroup::add@00716c10`'s refusal of a unit entering or leaving a building, read and not built; a held enemy's group under ctrl,
+run ~~of the double click~~ (the double click is run, §66.4); `SelectGroup::add@00716c10`'s refusal of a unit entering or leaving a building, read and not built; a held enemy's group under ctrl,
 which `can_activate` may refuse, not run; alt, which selects the unit's whole `GroupsData` group in the original (`ak2.py`, run) and is
-a plain click in ours. And no file the original played sends the squad: §8's attack goes by [7] (parked 5683a).
+a plain click in ours. ~~And no file the original played sends the squad: §8's attack goes by [7] (parked 5683a).~~ 5683a is struck: no file
+does because no click does.
 
 ## 61. The research keys: `get_key_type`'s two research branches (item 5347, `docs/PLAY.md` P21)
 
@@ -7421,9 +7426,14 @@ first press was over. `DOUBLE_CLICK_MS` is 500 and `DOUBLE_CLICK_RECT` is (4, 4)
 - Ours acts on the double at the release, and the original at the press. Theirs then suppresses the release's
   click inside 250 ms. A second press held longer than that ends, in theirs, with the release's single click.
   Ours keeps the type.
-- Ours acts only on a plain press with no order minted. The original also doubles under Shift or Ctrl (equal
-  `wParam`). Under Shift, `left_click` skips the clear and adds the type; Ctrl's arm is not read. By the
-  reading it also doubles on a building and takes the buildings of its type.
+- Ours acts only on a plain press with no order minted, and on a unit of the seat's. The original also doubles under Shift or Ctrl
+  (equal `wParam`). ~~Under Shift, `left_click` skips the clear and adds the type; Ctrl's arm is not read. By the
+  reading it also doubles on a building and takes the buildings of its type.~~ **Run** (the pass of 2026-12-27, evening: `left_click(1, 0)`
+  on run2393 from seat 4, five groups by five targets by four key states, 100 rows, the on-screen test answered yes;
+  `pass-1241/reader-c/dbl2.py`): **under ctrl it is the plain double**, the group cleared and every captain on screen of the type and slot
+  taken with his squad; **under shift**, ctrl or not, nothing is cleared and they join, and a group of the other kind or slot stands as it
+  was. It takes the buildings of a type too, and an ally's or an enemy's. Ours toggles twice under ctrl and ends where it began, adds one
+  squad under shift, and takes each figure on screen where the original takes a captain's whole squad.
 - The hwnd identity has no counterpart: ours is one window.
 
 ### 66.5 Confidence, and what is not established
@@ -7436,7 +7446,7 @@ Not established:
 
 - Windows' own block. Its rectangle may be centred differently, and Wine's halving is what the oracle runs;
 - that `SM_CXDOUBLECLK` is unscaled at the oracle's DPI (the sweep answers the registry's 4 as the metric);
-- the effect's arms under Shift, Ctrl and on buildings, which are P2's and not swept;
+- ~~the effect's arms under Shift, Ctrl and on buildings, which are P2's and not swept;~~ run, §66.4, and not built;
 - ~~why a press on the opening's first unit at its pixel picks building 2001 once a frame has been drawn with the
   unit selected (parked 5356a; the driven test moves only the clock).~~ The frames walk the citizen off its pixel,
   selected or not; the original's walk is the same: §68.
@@ -8882,8 +8892,8 @@ So did every lone, one-member and gatherer row.
 air alternative off (the plane's six rows part).
 
 **Not established.** Whether ours' other arms that build a group from a selection (`Input::group`) need
-`add_group`'s filter: a person's box takes captains only (§57.2), so no row has shown one. The pause gate of
-`can_activate`.
+`add_group`'s filter: ~~a person's box takes captains only (§57.2), so no row has shown one~~ they do (run, §60.5: a box and a click
+take the squad whole, and the original sends its captain). The pause gate of `can_activate`.
 
 ### 80.8 `OPTION_ATTACK_GROUND`: B on units and on the Missile Silo (item 5417)
 
@@ -15856,7 +15866,9 @@ the target, `+0x81` its slot); `rondata::input::group_attack` lists units alone,
 - ~~An Airbase's right press.~~ Built, §148.1 (item 5662). **Not run**: a Carrier of one's own under the pointer
   (ours sends `0xa`), and a unit and a building under one pixel. ~~An ally's Airbase, and a silo with a missile inside.~~ Both run,
   the silo's press built: §160 (item 5678). The red ping and its line are not shown.
-- **An unfinished building**: `COUNT_GATHER_POINT` asks `is_active` first and `COUNT_ATTACK` does not. Read, not run.
+- ~~**An unfinished building**: `COUNT_GATHER_POINT` asks `is_active` first and `COUNT_ATTACK` does not. Read, not run.~~ **Neither asks it**: an
+  unfinished city takes a gather point (run, the pass of 2026-12-27, evening: four of the packets' own, `pass-1241/runner-13/d2.py`; read again at
+  the address, `GroupData::count@00711720` :367 to :441). Ours asks that it be finished (`takes_gather_point`) and sends nothing.
 - The Terracotta Army and the Kremlin: read in the count, on no packet run.
 - `tell_no_war`'s line is shown for an Airbase or a silo with anybody inside (§155.4), and not for a building's own attack; no ping
   is.

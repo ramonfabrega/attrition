@@ -1,7 +1,8 @@
 //! **The forty-third's four terms** (item 5671; `docs/RECGAME.md` §269): what
 //! its human sends beside the fortieth's orders, and the state each term
-//! needs before the original's rule can act, its *gate*. Each rule is unbuilt
-//! in ours, so a gate is read off our walk's state alone ([`Gate`]).
+//! needs before the original's rule can act, its *gate*. Each rule was unbuilt
+//! in ours at the declaration, so a gate is read off our walk's state alone
+//! ([`Gate`]). Two are built since, items 5687 and 5688.
 
 use super::held_orders::{captains, citizens, go, package, unit_of};
 use super::held_out::ROUND_EVERY;

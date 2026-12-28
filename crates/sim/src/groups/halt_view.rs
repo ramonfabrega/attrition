@@ -105,7 +105,9 @@ fn halt_member<V: HaltView>(v: &mut V, p: i32, m: i32, mask: i32) {
 ///   not (item 4973, parked 4973a, `docs/RECGAME.md` §19.1).
 ///   [`SimHalt::command`] builds it for a `halt` command alone, whose
 ///   caller is the package's (item 5490, `docs/CLIENT_INPUT.md` §110).
-/// - SEAM: there is no spy type, so mask bit `1` exempts no one.
+/// - SEAM: mask bit `1` exempts no one here. The Spy's type is known
+///   (`Sim::unit_is_spy`, item 5673), and the original's halt spares it
+///   (`docs/RECGAME.md` §271.2; the readings' ledger, A-25).
 /// - Every group in the simulation is a unit group.
 pub struct SimHalt<'a> {
     pub sim: &'a mut crate::Sim,
