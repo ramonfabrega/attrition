@@ -2652,9 +2652,19 @@ mod tests {
         );
         let mut gate = Gate::of(term);
         let beside = Some(Beside::Opens(term));
+        #[cfg(feature = "seam-count")]
+        sim::core::seam::start();
         let walked = orders_walk_seen(&loaded, &rec, &human, last, breaks, beside, |f, s| {
+            #[cfg(feature = "seam-count")]
+            sim::core::seam::at(f + 1);
             gate.see(f, s);
         });
+        // The gaps ours enters, each by its first state: a row whose gate
+        // stands behind one is not declared on it.
+        #[cfg(feature = "seam-count")]
+        for (name, e) in sim::core::seam::take() {
+            println!("SEAM {}: {name}, {} times", e.first, e.count);
+        }
         // The packages by kind and by round, a term's crowding shown.
         let mut by = std::collections::BTreeMap::new();
         for (f, _, cmds) in &walked.orders {

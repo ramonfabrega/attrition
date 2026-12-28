@@ -26,7 +26,7 @@ pub(super) enum Term {
     /// A General trained at a Fort, sent off the seat's ground and its
     /// allies', and Entrench pressed there.
     Entrenched,
-    /// The forty-fourth's four (item 5691, §279): a Barracks' site laid in a
+    /// The forty-fourth's four (item 5691, §279): a Farm's site laid in a
     /// second city, its builders sent home, then the city's Disband pressed.
     Sited,
     /// [`Term::Leads`]' orders, for a computer at peace with slot 0.
@@ -202,22 +202,31 @@ fn raze(s: &sim::Sim, frame: i32, held: &mut Held) -> Vec<Order> {
     package(frame, crew.map(|(o, _)| o).collect(), Command::Halt)
 }
 
-/// `Term::Sited`'s package on a frame no other package holds. **A Barracks,
-/// since the window refuses a Disband at a city with a member that is not
-/// `NO_CITY`** (`GroupOut::validate_disband@0070a4a0`,
-/// `CityData::num_city_buildings@00737ae0`), and a Farm is one.
+/// The unfinished buildings of city `c` a close takes out of `num_queued`: those
+/// not `NO_CITY` (`City::close@00737550`, the test at `737966`).
+fn counted_sites(s: &sim::Sim, c: usize) -> Vec<usize> {
+    let bare = |b: &usize| {
+        let ty = s.buildings[*b].ty;
+        ty.is_some_and(|t| !s.tables.build_types[t].has(sim::cities::build::flags::NO_CITY))
+    };
+    sites(s, c).into_iter().filter(bare).collect()
+}
+
+/// `Term::Sited`'s package on a frame no other package holds. **The window's own
+/// Disband is refused there**: it counts the members the close takes out, by the
+/// one flag, so a site it lets stand is one the close leaves counted
+/// (`docs/RECGAME.md` §279.1). The package is the road the original was run on.
 fn sited(s: &sim::Sim, frame: i32, home: sim::Pos, held: &mut Held) -> Vec<Order> {
     if frame % ROUND_EVERY < FREE_FROM {
         return Vec::new();
     }
     let wait = held.razed.map_or(0, |r| r.1);
-    let can = |c: &sim::cities::city::City| {
-        s.buildings[c.building].active && !s.city_disband_refused(c.building)
-    };
+    let can = |c: &sim::cities::city::City| s.buildings[c.building].active;
     // A site in a city: the press, and a builder that comes near sent home. A
     // `halt` would be one a frame, since an idle Citizen takes the site up again.
     for (k, c) in second_cities(s).filter(|(_, c)| can(c)) {
-        let Some(&site) = sites(s, k).iter().find(|&&b| !s.buildings[b].started) else {
+        let laid = counted_sites(s, k);
+        let Some(&site) = laid.iter().find(|&&b| !s.buildings[b].started) else {
             continue;
         };
         let to = s.buildings[site].pos;
@@ -253,8 +262,8 @@ fn sited(s: &sim::Sim, frame: i32, home: sim::Pos, held: &mut Held) -> Vec<Order
     }
     held.razed = Some((s.buildings[c.building].index, frame + ROUND_EVERY));
     let mut types = s.tables.build_types.iter();
-    let ti = types.position(|b| b.ident == Ident::Barracks);
-    let ti = ti.expect("the Barracks") as i32 + crate::load::BASE_BUILDTYPES;
+    let ti = types.position(|b| b.ident == Ident::Farm);
+    let ti = ti.expect("the Farm") as i32 + crate::load::BASE_BUILDTYPES;
     let order = super::held_fought::site_order(s, frame, c.pos, ti);
     order.into_iter().collect()
 }
@@ -635,7 +644,9 @@ impl Gate {
             let under = s.buildings[c.building].queue.count_disband() != 0;
             let known = self.pressed.iter().any(|p| p.0 == k);
             if under && !known {
-                let laid = sites(s, k).into_iter().map(|b| s.buildings[b].index);
+                let laid = counted_sites(s, k)
+                    .into_iter()
+                    .map(|b| s.buildings[b].index);
                 let laid: Vec<i16> = laid.collect();
                 self.seen
                     .push((frame, format!("city {k} under a Disband, sites {laid:?}")));
