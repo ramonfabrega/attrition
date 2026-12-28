@@ -21539,6 +21539,7 @@ has all ten outside, `0/22` at (59256, 48696), in groups 7, 8, 3 and 5; ours had
   host, a unit with no room outside, a unit of the declared side's.
 - A squad's member that finds no room where its captain does: ours kills it at its own number; `come_out`'s second call on it is not run.
 - `Unit::swap_team@006118d0` writes `0xff` to both bytes of a pair it then closes (read). Ours does not.
+- A figure regrown inside stands at the chain's bottom; ours prints `inside_down` and `inside_up` with it among its squad (5688a). No row parts on it.
 - A boat that dies into a platform and a barge off one carry the bytes by the same two functions; no game has two seats on one platform.
 
 ## 277. Reserved for the next item on the parity track
