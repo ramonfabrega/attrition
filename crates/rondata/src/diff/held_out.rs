@@ -22009,6 +22009,16 @@ pub(crate) mod tests {
         window_agrees(forty_fifth, 7, "run3053/map-17", 10825, 11076);
     }
 
+    /// **Row 2079's Armored Car takes its own turn after its re-type** (item
+    /// 5725, `docs/RECGAME.md` §288): on 22,160 the figure of `1/100` stands
+    /// at -270,171,520, ours at -427,206,016. Every line of run3054's ranges,
+    /// 22,158 to 22,409.
+    #[test]
+    fn row_2079_s_re_typed_car_takes_its_own_turn_on_run3054_s_ranges() {
+        let forty_fifth = &super::super::held_forty_fifth::FORTY_FIFTH;
+        window_agrees(forty_fifth, 7, "run3054/map-17", 22158, 22409);
+    }
+
     /// Game `k` of battery `b` against the ranges take under `run`, every line
     /// on every state of `lo..=hi`, each with a set.
     fn window_agrees(b: &Battery, k: usize, run: &str, lo: i32, hi: i32) {
