@@ -1392,6 +1392,78 @@ class AClosedBatteryLeavesTheKeptList(unittest.TestCase):
         self.assertEqual(book.kept_closed(book.Tree(rev='101ac20f4')), [])
 
 
+STUB = ('## {n}. Reserved for the next item on the {track} track\n\nA stub the pass lands so two rows\' sections never '
+        'touch adjacent lines.\n\n')
+
+
+class AnItemsOwnSection(unittest.TestCase):
+    """The pass of 2026-12-24 minted item 5616 on `RECGAME §238`, which item
+    5593 had landed on, and it stood so through two passes (`333539bdb`
+    renamed it)."""
+
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.dir.cleanup)
+        d = Path(self.dir.name)
+        self.tree = d / 'tree'
+        write_tree(self.tree)
+        no_archive(self, d)
+        (self.tree / 'docs/RECGAME.md').write_text(
+            '# x\n\n## 7. The terms of a battery\n\nx\n\n' + STUB.format(n=8, track='parity')
+            + '## 9. A bell rings (item 4001)\n\nx\n\n## 10. Two bells (items 4002 and 4728, the build)\n\nx\n\n'
+            + STUB.format(n=11, track='parity') + STUB.format(n=12, track='parity').replace('A stub', 'Item 4003: a stub')
+            + STUB.format(n=13, track='parity'))
+        (self.tree / 'docs/CLIENT_INPUT.md').write_text((self.tree / 'docs/CLIENT_INPUT.md').read_text()
+                                                        + '\n## 200. A cursor (item 4004)\n\nx\n')
+        self.queue, self.new = d / 'QUEUE.md', d / 'new.md'
+        self.base = QUEUE.replace('(a rules item). The leaf', '(a rules item, scoped; RECGAME §11; a parity seat). The leaf')
+        self.assertNotEqual(self.base, QUEUE)
+        self.queue.write_text(self.base)
+
+    def mint(self, inside, argv=()):
+        self.new.write_text(f'4728. **A leaf** ({inside}). It builds RECGAME §9.\n')
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err), contextlib.redirect_stdout(io.StringIO()):
+            code = book.main(['--queue', str(self.queue), '--tree', str(self.tree), '4723', '--with', str(self.new), *argv])
+        return code, err.getvalue()
+
+    def test_a_section_another_item_holds_is_refused_and_the_free_stub_named(self):
+        for n, why in ((9, 'item 4001'), (11, 'item 4671'), (12, 'item 4003'), (99, 'no section')):
+            code, err = self.mint(f'a rules item, scoped; RECGAME §{n};\na parity seat')
+            self.assertEqual(code, 2, (n, err))
+            for word in ('item 4728', f'RECGAME §{n}', why, 'the next free stub is §8', '§13'):
+                self.assertIn(word, err)
+            self.assertEqual(self.queue.read_text(), self.base)
+        # The handoff's own clause: a stub left behind in the assigned range is not the next.
+        self.base = self.base.replace('Other: 3690 stands here too', 'Other: 3690 stands here too. Pools: AI §4–§9; '
+                                      'RECGAME §7–§13, §7 to §12 assigned; GOLDEN §1–§2.')
+        self.queue.write_text(self.base)
+        self.assertIn('the next free stub is §13 (free: §13)', self.mint('a rules item; RECGAME §9')[1])
+
+    def test_a_free_stub_its_own_section_and_a_section_amended_by_word_book(self):
+        for inside in ('RECGAME §8', 'RECGAME §10', 'RECGAME §7', 'RECGAME §9, amended in place', 'RECGAME §9.4',
+                       'CLIENT_INPUT §200', 'ARMY §6', 'a rules item'):
+            code, err = self.mint(f'a rules item, scoped; {inside}; a parity seat', ('--dry-run',))
+            self.assertEqual(code, 0, (inside, err))
+
+    def test_check_holds_the_queue_as_it_stands(self):
+        self.queue.write_text(self.base.replace('RECGAME §11', 'RECGAME §9'))
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err), contextlib.redirect_stdout(io.StringIO()):
+            code = book.main(['--queue', str(self.queue), '--tree', str(self.tree), '--check'])
+        self.assertEqual(code, 2, err.getvalue())
+        self.assertIn('item 4671', err.getvalue())
+        # A booking that does not touch the paragraph is not stopped by it.
+        self.assertEqual(self.mint('a rules item')[0], 0)
+
+    @unittest.skipUnless(git_has('ad6844fa0'), 'the pass of 2026-12-24 is not in this clone')
+    def test_item_5616_as_it_was_minted_is_refused_and_its_mend_is_not(self):
+        for rev, said in (('ad6844fa0', 1), ('90d66b930', 0)):
+            out = book.own_section_refusals(show(rev), book.Tree(rev=rev))
+            self.assertEqual(len(out), said, (rev, out))
+        self.assertIn('RECGAME §238', book.own_section_refusals(show('ad6844fa0'), book.Tree(rev='ad6844fa0'))[0])
+
+
 class TheLiveAreasSentence(unittest.TestCase):
     """Item 5676 (2026-12-27) drew an area: the table is the lane's, and
     the queue's and the tracks' sentence the booking's."""

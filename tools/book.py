@@ -178,11 +178,15 @@ is a copy of the test's rule; `test_book.TheBlindList` holds it to the
 Rust's own case for the grammar and to the red and its mend. Without the
 export or a trace it says so and refuses nothing, as the test skips.
 
-**And the live areas' sentence** (the pass of 2026-12-27).
-`docs/CLIENT_INPUT.md` section 145.5's table is a lane's to move and the
-sentence of `docs/TRACKS.md` and the handoff the booking's
+**And the live areas' sentence, and an item's own section** (the pass of
+2026-12-27). `docs/CLIENT_INPUT.md` section 145.5's table is a lane's to move
+and the sentence of `docs/TRACKS.md` and the handoff the booking's
 (`the_areas_sentence_is_the_table_s`; a lane's guard forgives it): the refusal
-prints the sentence owed.
+prints the sentence owed. And item 5616 was minted on `RECGAME §238`, which
+item 5593 had written, and no guard asks it: where an item a booking mints or
+rewrites (`--check`, every item) names as its own a section another item holds,
+the refusal names the next free stub ([`own_section_refusals`]). `--rev` asks
+the first alone.
 
 **A booking is its commit, and this makes it** (the pass of 2026-12-22,
 second). The driver ran this into `| tail`; it refused, the pipe's exit was
@@ -2076,6 +2080,80 @@ def area_refusals(text, tree):
                 '; --also carries docs/TRACKS.md' if any(name == AREAS_SAID[0] for name, _ in wrong) else '')]
 
 
+# ---- an item's own section (the same pass) ----
+
+POOL_GUARD = 'a_track_s_stub_pool_holds_two_unassigned_sections'
+# On these tracks a landing writes its section in a stub's place. A client
+# item amends the section it names (5681 to 5686 each did), so there a
+# heading that names another item is no slip.
+OWN_SECTION_TRACKS = ('AI', 'rules', 'parity')
+ITEM_PARENTHESIS = re.compile(r'\d+\. \*\*.*?\*\* ?\(([^)]*)\)')
+SECTIONS_NAMED = r'\b{name} ((?:§\d+(?:\.\d+)*(?:, (?=§)| and (?=§))?)+)(, amended in place)?'
+
+
+def items_named(text):
+    """The numbers after each `item ` or `items ` of a text."""
+    return {int(n) for run in re.findall(r'\bitems? (\d{3,5}(?:(?:, | and |, and )\d{3,5})*)', text, re.I)
+            for n in re.findall(r'\d+', run)}
+
+
+def own_section_refusals(text, tree, only=None):
+    """An item's first parenthesis names a document's section as its own
+    (`RECGAME §278`): in a document with a stub pool, that is a free stub, the
+    section its own landing wrote, or one whose heading names nobody. Refused:
+    a section headed by another item, on `OWN_SECTION_TRACKS` and without
+    `, amended in place` after it; a stub another live item names, or whose
+    body names another's; a number the document has not. `only` is the items a
+    booking mints or rewrites; every item without it."""
+    pool, at = rust_fn(tree, GUARD, POOL_GUARD)
+    tracks = dict(re.findall(r'\("(\w+)\.md", "(\w+)"\)', pool))
+    mark = literal(pool, r'let mark = format!\(STR\)', "a stub's mark", at, tree)
+    if not tracks:
+        raise Refused(f'cannot read the pools from {POOL_GUARD} ({at}{tree.where()}): the guard changed')
+    named = []  # (item, document, section, amended), in the queue's order
+    for n, paragraph in items(text).items():
+        inside = ITEM_PARENTHESIS.match(' '.join(paragraph.split()))
+        for name in tracks if inside else ():
+            for m in re.finditer(SECTIONS_NAMED.format(name=name), inside.group(1)):
+                named += [(n, name, int(s), bool(m.group(2))) for s in re.findall(r'§(\d+)(?![\d.]*\d)', m.group(1))]
+    out, read = [], {}
+    for n, name, section, amended in named:
+        if amended or (only is not None and n not in only):
+            continue
+        if name not in read:
+            parts = re.split(r'(?m)^## (?=\d+\. )', tree.read(f'docs/{name}.md'))[1:]
+            read[name] = {int(p.partition('. ')[0]): p.partition('\n')[::2] for p in parts}
+        have, stub = read[name], mark.replace('{track}', tracks[name])
+        heading, body = have.get(section, (None, ''))
+        others = [o for o, d, s, _ in named if (d, s) == (name, section) and o != n]
+        if heading is None:
+            why = f'docs/{name}.md has no section {section}'
+        elif stub in heading:
+            # A booking is refused for its own item; `--check` for the later of the two.
+            order = list(items(text))
+            taken = [o for o in others if only is not None or order.index(o) < order.index(n)]
+            holder = taken or sorted(items_named(body) - {n})
+            why = f"it is item {holder[0]}'s already" if holder else None
+        else:
+            holders = items_named(heading)
+            why = (f'item {min(holders)} holds it (`{heading[:72]}`)'
+                   if holders and n not in holders and tracks[name] in OWN_SECTION_TRACKS else None)
+        if why is None:
+            continue
+        used = {s for _, d, s, _ in named if d == name}
+        # The handoff's `Pools:` clause: `RECGAME §98–§281, §98 to §279 assigned`. A stub left behind in the assigned
+        # range (§115, §192) is no lane's next.
+        pools = re.search(rf'\bPools: .*?\b{name} §\d+–§\d+(?:, §\d+ to §(\d+) assigned)?', text)
+        past = int(pools.group(1) or 0) if pools else 0
+        free = [s for s, (h, b) in sorted(have.items())
+                if stub in h and s > past and s not in used and not items_named(b)]
+        out.append(f"item {n} names {name} §{section} as its own, and {why}{tree.where()}: "
+                   + (f'the next free stub is §{free[0]} (free: {", ".join(f"§{s}" for s in free)})'
+                      if free else f'docs/{name}.md has no free stub ({POOL_GUARD}, {at})')
+                   + (f'; an item that amends it says `{name} §{section}, amended in place`' if heading and stub not in heading else ''))
+    return out
+
+
 def git(cwd, *argv):
     return subprocess.run(['git', *argv], cwd=cwd, capture_output=True, text=True)
 
@@ -2170,6 +2248,10 @@ def main(argv=None):
                 tree.notes.append(f'{strikes[0]}: booked, --strikes-differ {args.strikes_differ.strip()!r}')
             else:
                 problems += strikes
+            was, now = items(text), items(out)
+            problems += own_section_refusals(out, tree, {n for n in now if now[n] != was.get(n)})
+        elif not args.rev:
+            problems += own_section_refusals(out, tree)
         owed = kept_closed(tree)
         if args.check and not args.rev:
             problems += owed
@@ -2196,7 +2278,7 @@ def main(argv=None):
     if args.check:
         print(f'{len(numbers(text))} items; the bounds, the pins and the guards\' readings hold{tree.where()} '
               f'({", ".join(checked_lines(text, tree)) or "no scoreboard line"} read; the runs, the merge pins, '
-              f'the decisions\' index, the live areas, the items\' own sections, the captures, the battery\'s successor, the closed batteries, the packets on disk, the export\'s names and the blind list held'
+              f'the decisions\' index, the live areas, {"" if args.rev else "the items own sections, "}the captures, the battery\'s successor, the closed batteries, the packets on disk, the export\'s names and the blind list held'
               f'{", but not " + " or ".join(tree.unheld) if tree.unheld else ""})')
         return 0
     said = []
