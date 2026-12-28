@@ -16,17 +16,28 @@ copy with one path changed; the pass of 2026-12-18, second, used it a fourth
 time and kept it here. `tools/repin_held.py` is the other half: it writes a
 pinned row's `moved` and never touches `found`.
 
+**After the pins it prints the acts the pinning still owes** ([`ACTS`]), each
+with its file and the test or the command that holds it: what the pinnings of
+the forty-second (`0f236ecd9`) and the forty-third (`3c9e66c75`, `4d99beb3b`)
+touched. The forty-third's left two of them out, and gate-5683 was red on both
+45 minutes in. It checks none of them: their tests do, once the pins stand (run
+before, the handlers' test passes, the takes not being scored yet).
+
 It refuses, and writes nothing: a log with no `HELD OUT row` line (exit 2);
 a line whose row is not an untaken entry under its own run's comment (exit
-1), which is also what a second run of one log meets; **and a row whose take
+1), which is also what a second run of one log meets; a table that holds
+`None` rows under no run comment (exit 1, the form it wants printed: item 5671
+wrote `None, // row 2056`); **and a row whose take
 equals an earlier declared game's on every frame that `diff::twins::TWINS`
 does not name** (exit 1; item 5473, DECISIONS 205 §3): the twin is named,
 with its digest, before its row is pinned, so the headline's count by games
 never meets it as a new game. `tools/twins.py` prints the line to write.
 Tests: `tools/test_pin_found.py`.
 """
+import os
 import re
 import sys
+from collections import namedtuple
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -38,6 +49,94 @@ FIRST = re.compile(r'\("(\w+)", \((\d+), (Some\(\d+\)|None), (\d+)\)\)')
 # cargo fmt folds `// runNNNN: row R` onto the `None,` before it.
 FOLDED = re.compile(r'^    None, (// run\d+: row \d+)$', re.M)
 WHOLE_STATES = 24001
+ROOT = Path(__file__).resolve().parent.parent
+DIFF = 'crates/rondata/src/diff'
+TABLE = re.compile(r'(?ms)^(?:pub(?:\(\w+\))? )?const \w+: \[Option<(?:\w+::)*FirstScore>; \d+\] = \[\n(.*?)^\];')
+UNTAKEN = re.compile(r'(?m)^(?P<above>[^\n]*)\n(?=    None,(?P<tail>[^\n]*)$)')
+LABEL = re.compile(r'"Parity held out, ([a-z-]+)"')
+
+# What a pinning owes once the pins stand: `what`, a line of the print
+# (`{closed}`, `{digest}`, `{section}`, `{ordinal}` filled from the log and the
+# tree), and `stands`, `(file, words)` a test checks are still there.
+Act = namedtuple('Act', 'what stands')
+ACTS = (
+    Act('the as-found tally by start age: AS_FOUND_BY_START_AGE in ' + DIFF + '/held_out.rs, held by '
+        '`diff::held_out::tests::as_found_reads_by_start_age` (its red prints the pair)',
+        ((DIFF + '/held_out.rs', ('const AS_FOUND_BY_START_AGE', 'fn as_found_reads_by_start_age')),)),
+    Act("the handlers' digest, ~/ron-golden/order-handlers.tsv{digest}: `RON_SCORED_TAKES=<file>` on "
+        '`diff::handlers::the_scored_takes_are_the_pins_own`, then `python3 tools/trace/handlers.py <file> --out '
+        '~/ron-golden/order-handlers.tsv`; after the pins, whose takes the list is',
+        ((DIFF + '/handlers.rs', ('fn the_scored_takes_are_the_pins_own', 'RON_SCORED_TAKES')),
+         ('tools/trace/handlers.py', ('--out',)))),
+    Act("the handlers' pin: ENTERED, NEVER and the count in " + DIFF + '/handlers.rs, held by '
+        '`diff::handlers::the_handlers_a_scored_game_enters_are_the_pinned_ones` (it stands where the takes enter '
+        'no new handler)',
+        ((DIFF + '/handlers.rs', ('const ENTERED', 'const NEVER',
+                                  'fn the_handlers_a_scored_game_enters_are_the_pinned_ones')),)),
+    Act('GAME_END and ENDS in ' + DIFF + '/game_end.rs, {closed}, held by '
+        '`diff::game_end::tests::every_game_the_original_closes_ends_on_its_tick_in_ours`',
+        ((DIFF + '/game_end.rs', ('const GAME_END', 'const ENDS',
+                                  'fn every_game_the_original_closes_ends_on_its_tick_in_ours')),)),
+    Act('the takes as found: docs/RECGAME.md {section}, a row a take, what is whole and what parts sooner than '
+        'declared; no test holds it', (('docs/RECGAME.md', ('The takes, as found',)),)),
+    Act("the takes' and the windows' sections: docs/RUNS.md, by `python3 tools/runs_section.py`; queueledger.py "
+        'holds a run the queue names', (('docs/RUNS.md', ('## run',)), ('tools/runs_section.py', ('--write',)))),
+    Act('UNTAKEN in tools/repin_held.py: the battery leaves it once its eight are taken; tools/test_repin_held.py '
+        'reads it', (('tools/repin_held.py', ('UNTAKEN = (',)), ('tools/test_repin_held.py', ('rh.UNTAKEN',)))),
+    Act("docs/QUEUE.md, the driver's at the booking: `Parity held out, {ordinal}:` (the battery's own "
+        '`…_held_out_line_reads_as_pinned`), `Game end:` (`the_handoff_s_game_end_line_is_the_pin`), and `Parity:` '
+        'where the battery folds, whole as found (`the_handoff_s_parity_line_is_the_pinned_sample`)',
+        ((DIFF + '/game_end.rs', ('fn the_handoff_s_game_end_line_is_the_pin',)),
+         (DIFF + '/sample.rs', ('fn the_handoff_s_parity_line_is_the_pinned_sample',)),
+         ('docs/QUEUE.md', ('Parity held out, ', 'Parity: ', 'Game end: ')))),
+)
+
+
+def unkeyed(text):
+    """The words after each `None` entry of the module's score tables that
+    stands under no `// runNNNN: row R` line of its own."""
+    out = []
+    for table in TABLE.finditer(FOLDED.sub(r'    None,\n    \1', text)):
+        for m in UNTAKEN.finditer('\n' + table.group(1)):
+            if not re.fullmatch(r'    // run\d+: row \d+', m.group('above')):
+                out.append(m.group('tail').strip())
+    return out
+
+
+def wanted(tails, log):
+    """The form each unkeyed row wants, its run the log's where it scores it."""
+    runs = dict(pinned_rows(log))
+    rows = [int(m.group(1)) if (m := re.search(r'\brow (\d+)', tail)) else None for tail in tails]
+    return ''.join(f'    // run{runs.get(row, "NNNN")}: row {"R" if row is None else row}\n    None,\n' for row in rows)
+
+
+def acts(text, log):
+    """[`ACTS`] for the battery just pinned, a line each."""
+    scored = [LINE.match(line.strip()) for line in log.splitlines()]
+    scored = [(f'run{m.group(2)}', int(m.group(3))) for m in scored if m]
+    closed = [run for run, states in scored if states != WHOLE_STATES]
+    try:
+        digest = (Path(os.environ.get('HOME', '')) / 'ron-golden/order-handlers.tsv').read_text()
+        lacks = [run for run, _ in scored if f'\t{run}\t' not in digest]
+    except OSError:
+        lacks = [run for run, _ in scored]
+    label = LABEL.search(text)
+    ordinal = label.group(1) if label else '<ordinal>'
+    head = re.search(rf'(?m)^## (\d+)\. The {ordinal}\b', (ROOT / 'docs/RECGAME.md').read_text())
+    fill = {
+        '{closed}': (f'for the {len(closed)} the original closed ({", ".join(closed)})' if closed
+                     else 'which stand: the original closed none of these'),
+        '{digest}': f' (it lacks {", ".join(lacks)})' if lacks else ' (it holds these takes)',
+        '{section}': f"§{head.group(1)}'s `The takes, as found`" if head else "the battery's `The takes, as found`",
+        '{ordinal}': ordinal,
+    }
+    out = []
+    for act in ACTS:
+        line = act.what
+        for k, v in fill.items():
+            line = line.replace(k, v)
+        out.append(line)
+    return out
 
 
 def entry(row, run, states, agreed, first, over):
@@ -87,6 +186,12 @@ def main(argv):
         print(__doc__.split('\n\n')[1], file=sys.stderr)
         return 2
     module, log = Path(argv[0]), Path(argv[1])
+    bare = unkeyed(module.read_text())
+    if bare:
+        print(f'pin_found: {len(bare)} untaken row{"" if len(bare) == 1 else "s"} of {module} under no run comment; '
+              f'nothing written. It keys on a line of its own above each:\n{wanted(bare, log.read_text())}',
+              file=sys.stderr)
+        return 1
     try:
         text, notes = pin(module.read_text(), log.read_text())
     except LookupError as e:
@@ -104,6 +209,8 @@ def main(argv):
         return 1
     module.write_text(text)
     print('\n'.join(notes))
+    print('pin_found: the pins are written, and the pinning is still owed:')
+    print('\n'.join(f'  {k}. {line}' for k, line in enumerate(acts(text, log.read_text()), 1)))
     return 0
 
 
