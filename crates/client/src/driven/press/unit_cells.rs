@@ -58,7 +58,7 @@ fn modern() -> Option<Stage> {
 
 impl Stage {
     /// A unit of slot 0's stood as `of` has it, selected alone.
-    fn pose(&mut self, ty: i32, inside: bool, passenger: Option<i32>) -> ObjId {
+    pub(super) fn pose(&mut self, ty: i32, inside: bool, passenger: Option<i32>) -> ObjId {
         let base = self.plain;
         let sim = self.d.app.world.runner.sim_mut_for_a_test();
         let at = sim.buildings[base].pos;
@@ -152,9 +152,9 @@ const UNIT_CELLS: ([usize; 2], [usize; 2], usize) = ([26, 26], [107, 107], 3);
 
 /// **What each cell's press does is the original's**, clicked through the
 /// window (`item-5702/f7.tsv`: `Options::exec@0072c4b0` run on the packets'
-/// units), but for the two laid and dead: `OPTION_DISEMBARK` and
-/// `OPTION_TRANSFER`, whose picks are not built. Every cell has its picture
-/// and its card's title.
+/// units); what the picks then do is `air_sea_picks`' for `OPTION_DISEMBARK`
+/// and `OPTION_TRANSFER` (item 5718). Every cell has its picture and its
+/// card's title.
 #[test]
 fn a_ship_s_and_a_plane_s_cells_act() {
     use input::*;
@@ -213,9 +213,8 @@ fn a_ship_s_and_a_plane_s_cells_act() {
             let sends = |c| (c, (None, false, None));
             let want = match c.option {
                 OPTION_BUILD..=OPTION_BUILD_WONDER => (None, (None, false, Some(c.option))),
-                OPTION_REPAIR | OPTION_MOVE_TO | OPTION_ATTACK_TO | OPTION_AIRSTRIKE => {
-                    pick(c.option)
-                }
+                OPTION_REPAIR | OPTION_MOVE_TO | OPTION_ATTACK_TO | OPTION_AIRSTRIKE
+                | OPTION_TRANSFER | OPTION_DISEMBARK => pick(c.option),
                 OPTION_GARRISON => (None, (None, true, None)),
                 OPTION_SPELL => sends(spell(c.ty)),
                 OPTION_HALT => sends(Some(Command::Halt)),
@@ -223,13 +222,10 @@ fn a_ship_s_and_a_plane_s_cells_act() {
                 OPTION_AUTO_EXPLORE => sends(mask(0x100, -1)),
                 frame::slots::OPTION_REPEAT => sends(mask(AIR_REPEAT_MASK, 1)),
                 frame::slots::OPTION_RECALL | OPTION_RETURN => sends(Some(Command::Recall)),
-                OPTION_DISEMBARK | OPTION_TRANSFER => {
-                    dead += 1;
-                    sends(None)
-                }
                 o => panic!("{what}: option {o}"),
             };
             acts += 1;
+            dead += usize::from((&got, armed) == (&None, (None, false, None)));
             if (got.clone(), armed) != want {
                 wrong.push(format!("{what}: {got:?} {armed:?}, not {want:?}"));
             }
@@ -255,8 +251,9 @@ fn a_ship_s_and_a_plane_s_cells_act() {
     assert_eq!((acts, dead), UNIT_CELLS_ACT);
 }
 
-/// (cells pressed, those laid and dead).
-const UNIT_CELLS_ACT: (usize, usize) = (50, 5);
+/// (cells pressed, those laid and dead: neither an order nor an arm). As
+/// found `(50, 5)`, TRANSFER and DISEMBARK.
+const UNIT_CELLS_ACT: (usize, usize) = (50, 0);
 
 /// **A loaded transport's `OPTION_TRANSPORT` greys under the leader's
 /// military level**, whoever is aboard (`item-5702/f4.txt`: `leader_flags`

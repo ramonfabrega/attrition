@@ -13,7 +13,9 @@
 //! shown every file ([`FORTY_FIFTH_OTHERS`]). What each is expected to part on
 //! is §284.4's.
 //!
-//! **Declared with its mint** (DECISIONS 197 §4), and taken by the driver.
+//! **Declared with its mint** (DECISIONS 197 §4), minted again by item 5722
+//! (§285: the first eight files carried another lobby's unit levels), and
+//! taken by the driver.
 
 use super::held_eighteenth::EIGHTEENTH_EIGHTS;
 use super::held_fortieth::LobbyPage;
@@ -150,7 +152,7 @@ pub(super) const FORTY_FIFTH_BESIDE: [Term; 8] = [
 
 /// **A lobby's row is `NEXT_ROW0 + k`**, `k` its place in
 /// [`FORTY_FIFTH_PAGES`]: the eight after the forty-fourth's block at
-/// [`GATE_ROW0`]. The row names a game's file (`item5709-row<RRRR>-24000.rcx`),
+/// [`GATE_ROW0`]. The row names a game's file (`item5722-row<RRRR>-24000.rcx`),
 /// its take's tag and its pin.
 pub(crate) const NEXT_ROW0: usize = GATE_ROW0 + 8;
 
@@ -1936,14 +1938,14 @@ pub(crate) const FORTY_FIFTH_WARS: [Option<(usize, u64)>; 8] = [
 /// taken yet. The `// runNNNN: row R` line over each entry is what `pin_found.py`
 /// and `repin_held.py` key on.
 pub(crate) const FORTY_FIFTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
-    // run3026: row 2072
-    None, // run3027: row 2073
-    None, // run3028: row 2074
-    None, // run3029: row 2075
-    None, // run3030: row 2076
-    None, // run3031: row 2077
-    None, // run3032: row 2078
-    None, // run3033: row 2079
+    // run3038: row 2072
+    None, // run3039: row 2073
+    None, // run3040: row 2074
+    None, // run3041: row 2075
+    None, // run3042: row 2076
+    None, // run3043: row 2077
+    None, // run3044: row 2078
+    None, // run3045: row 2079
     None,
 ];
 
@@ -1951,11 +1953,13 @@ pub(crate) const FORTY_FIFTH_SCORES: [Option<super::held_out::FirstScore>; 8] = 
 pub(crate) const FORTY_FIFTH_LINE: (usize, usize) = super::held_out::line_of(&FORTY_FIFTH_SCORES);
 
 /// **The forty-fifth battery**, a `Battery` from its declaration. Row `k` is
-/// `run3026 + k`, each reserved until the driver takes it (DECISIONS 191 §1).
+/// `run3038 + k`, each reserved until the driver takes it (DECISIONS 191 §1).
+/// The files are item 5722's; item 5709's eight and their takes, run3026 to
+/// run3037, are no row's (`docs/RECGAME.md` §285).
 pub(crate) const FORTY_FIFTH: super::held_out::Battery = super::held_out::Battery {
     label: FORTY_FIFTH_LABEL,
-    item: 5709,
-    run: 3026,
+    item: 5722,
+    run: 3038,
     runs: &[],
     items: &[],
     table: &HELD_OUT_FORTY_FIFTH,
@@ -1976,7 +1980,7 @@ pub(crate) mod tests {
     use crate::diff::held_thirty_fifth::tests::value_page;
     use crate::diff::held_thirty_fourth::{VALUE_BASE_ROW, VALUE_SWEEP};
     use crate::diff::held_thirty_ninth::tests::IDLE;
-    use crate::diff::held_thirty_seventh::tests::eight_at_a_time;
+    use crate::diff::held_thirty_seventh::tests::{draft, eight_at_a_time, lent_of};
     use crate::diff::held_thirty_sixth::tests::{page_with, setting};
     use crate::lobby::Choices;
     use crate::recgame::{Order, RecGame};
@@ -2168,6 +2172,22 @@ pub(crate) mod tests {
         war.cloned().collect()
     }
 
+    /// **Where `rec`'s header parts from the one row `k`'s page writes**, by
+    /// the client's own road (`recgame::from_built` in the page's lobby): the
+    /// first byte, and each side's length. Its packages are not asked.
+    fn header_parts(d: &Desk, inst: &crate::Install, k: usize, rec: &RecGame) -> Option<String> {
+        let c = page(d, k).expect("the page");
+        let bare = |rec: &RecGame| {
+            let mut rec = rec.clone();
+            rec.packages.clear();
+            crate::recgame::write(&rec)
+        };
+        let page = draft(&c, &lent_of(d, inst, &c)).expect("the page's header");
+        let (want, got) = (bare(&page), bare(rec));
+        let at = want.iter().zip(&got).position(|(a, b)| a != b);
+        (want != got).then(|| format!("at {at:x?}, {} bytes for {}", got.len(), want.len()))
+    }
+
     /// Row `k`'s recording's name.
     fn battery_file_name(k: usize) -> String {
         format!(
@@ -2179,10 +2199,13 @@ pub(crate) mod tests {
 
     /// **The forty-fifth's files are minted**: opt-in by
     /// `RON_FORTY_FIFTH_DRAFTS=<dir>`, holding `row<RRRR>.rcx` for each row,
-    /// the client's idle recording of its page (`client --record --headless
-    /// --page-of <base capture>`, `--set` each of the page's and `MAP_SIZE=5`,
-    /// `--seat 20 --seat 21 --seat 12 --seat 10 --seat 14 --seat 7`, `--team
-    /// <seat>=<t>` a seat, `--frame 1`), and `RON_FORTY_FIFTH_OUT=<dir>`. The
+    /// and `RON_FORTY_FIFTH_OUT=<dir>`. A draft is [`SWEEP_PLACE`]'s sweep file
+    /// dealt the row's settings, teams and seed, its rules section built again
+    /// in that lobby (`held_orders`' `a_draft_opens_its_gate`: `RON_GATE_DRAFT`,
+    /// `RON_GATE_DEAL`, `RON_GATE_OUT`). **A draft that carries another lobby's
+    /// rules is refused** (item 5722, `docs/RECGAME.md` §285): item 5709's
+    /// carried an Ancient game's unit levels, and its eight files were thrown
+    /// out with their takes. The
     /// start each draft's header builds must give the row's human; the rule
     /// walks our game on it past our own close, and the file closes on
     /// [`FORTY_FIFTH_FRAMES`]. Never over a file.
@@ -2197,6 +2220,7 @@ pub(crate) mod tests {
         };
         let inst = crate::testenv::install().expect("an install");
         let loaded = crate::load::load(&inst).unwrap();
+        let d = desk().expect("the pages");
         let only = std::env::var("RON_FORTY_FIFTH_ROWS").unwrap_or_default();
         let named = |k: &usize| only.is_empty() || only.contains(&FORTY_FIFTH_ROWS[*k].to_string());
         let rows: Vec<usize> = (0..8).filter(named).collect();
@@ -2204,6 +2228,13 @@ pub(crate) mod tests {
             let row = FORTY_FIFTH_ROWS[k];
             let draft = std::path::Path::new(&drafts).join(format!("row{row}.rcx"));
             let mut rec = crate::recgame::read(&draft.to_string_lossy()).expect("the draft");
+            crate::rules_section::of_its_lobby(&inst, &loaded, &rec)
+                .unwrap_or_else(|why| panic!("row {row}: the draft carries {why}"));
+            assert_eq!(
+                header_parts(&d, &inst, k, &rec),
+                None,
+                "row {row}: the draft's header is its page's"
+            );
             let start = crate::checksum::playback::recording_start(&loaded, &rec);
             let human = &FORTY_FIFTH_HUMANS[k];
             assert_eq!(
@@ -2276,7 +2307,8 @@ pub(crate) mod tests {
     /// file's option bytes and active slots are [`SWEEP_PLACE`]'s sweep
     /// file's (`item5383-v<KKK>-start254.rcx`), an independent mint, with only
     /// the named settings and the teams moved; its seed and its slots are the
-    /// declaration's; its packages the frame-0 order, the building human's
+    /// declaration's; its header is byte for byte the one its page writes
+    /// ([`header_parts`]); its packages the frame-0 order, the building human's
     /// part, its war as [`FORTY_FIFTH_WARS`] pins it, and the closing one.
     #[test]
     fn the_forty_fifth_s_files_carry_the_declared_lobby_and_orders() {
@@ -2303,9 +2335,17 @@ pub(crate) mod tests {
         };
         let recordings = std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default())
             .join("ron-golden/recordings");
+        let (inst, d) = (crate::testenv::install(), desk());
         for (k, held) in HELD_OUT_FORTY_FIFTH.iter().enumerate() {
             let row = held.row;
             let Some(rec) = file(k) else { continue };
+            if let (Some(inst), Some(d)) = (&inst, &d) {
+                assert_eq!(
+                    header_parts(d, inst, k, &rec),
+                    None,
+                    "row {row}: the header its page writes"
+                );
+            }
             let declared = held.players.iter();
             let want: Vec<[i64; 6]> = declared.map(|p| KEYS.map(|key| field(p, key))).collect();
             assert_eq!(slots(&rec), want, "row {row}: the declared seats");

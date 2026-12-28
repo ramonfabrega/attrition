@@ -4310,9 +4310,35 @@ alone; `a_repair_pick_takes_an_ally_s_building`), and the seven lands by one's o
 
 - **One's own whole University takes nothing**, with room or not (reader E's E5, `pass-1242/reader-e/uni.py`, six of run2393's; a Camp with the same room is `gather`). Ours sends
   `gather` (the ledger's A-26): no cell of the 100 reaches the gather arm with room, and none is a University.
-- The pointer over a damaged building, `9` whatever the land (ours −1), and the green flash the order or its refusal leaves on the building (ours none): 5701b, 5701a.
+- The pointer over a damaged building, `9` whatever the land (ours −1): 5701b. ~~The green flash the order or its refusal leaves on the building (ours none): 5701a.~~ Built, below.
 - ~~A caravan alone on its owner's damaged building is not run; ours sends what a Citizen's press does.~~ It walks there and never repairs, and on a city it trades (5701c); ours
   sends what a Citizen's press does.
+
+**What a press marks** (item 5717). *Run on the same packet, seat 4: 19 presses, 120 drawings, and the flags of 121 units with an
+order (`~/Library/Caches/attrition/pass-1242/runner-7/ping.py`, `flags.py`). `draw_thick_rectangle`, `draw_unit_circles` and
+`draw_dest_preview` were recorded as calls and not drawn: no pixel is claimed.*
+
+| the press | marks |
+|---|---|
+| an attack, a guard, a garrison, a repair or its refusal by the land, one's own site | the object, GREEN |
+| a full camp, one at peace, an enemy only the reveal shows (the move goes out, and no waypoint) | the object, RED |
+| the ground, by press, move or patrol / by an attack-move | the minimap's waypoint, `add_event` −3 / −2, times 1, doober 1, the seat's neon |
+| a Repair pick with nothing to repair | nothing |
+
+- **The flash** is by the wall clock: lit 0 to 332 ms of each 500, dark to 499, the last lit millisecond 1,500. Lit, a building's
+  rectangle or a unit's circles in the flash's colour, selected or not; dark, nothing, its selection's own neither.
+- **The ground has no mark in the world.** With Shift held, a selected unit's flags stand at its ordered points: 71 of the 121,
+  none with no key, ctrl or alt. Read (`UnitOut::draw_orders@006075f0`): each move's destination and each patrol's point, where
+  the seat's side sees the ground.
+- **Read, and built on the reading**: follow, `siege_attack`, a spy's craft and a flight flash green; a trade its second city, else
+  its first; a gather point its building or unit, and on the ground nothing; an airstrike's launch is −2; the minimap's right press marks an
+  attack-move alone (`WorldMap::on_right_up@008c7050`); a craft's pick marks nothing; a ground order ends a flash.
+- **Read and not built**: a good's and a ruin's flash (`ping_good`, `ping_item`, a circle); the camp a city's gather point finds
+  under a forest (`Group::action_gather_point@006ff1b0`); the doober's boxes on the minimap.
+- **Ours, not the original's**: the flag's look, a pole and a pennant for every unit, where the original stands a waving model for the
+  group's leader and a textured square for the others.
+
+**The count**: the presses marked as theirs, **19 of 19** (1 as found; `a_press_flashes_what_it_names`), and the drawings 120 of 120.
 
 ## 32.11 The picks played by the original (item 4352)
 
@@ -4661,7 +4687,7 @@ In the order they are added (`input::sea_and_air_adds`, a craft's cell first, `s
   plane with a soldier in both orders, one aboard with one flying in both, a Citizen or a soldier with a Helicopter or a plane), and held by no test of ours.
 
 **What a press does** (`f7.tsv`, `Options::exec@0072c4b0` and the pick's `Console::left_click`), clicked through the window by
-`a_ship_s_and_a_plane_s_cells_act`: `UNIT_CELLS_ACT`, 50 cells of nine poses, of which 5 are laid and dead.
+`a_ship_s_and_a_plane_s_cells_act`: `UNIT_CELLS_ACT`, 50 cells of nine poses, of which ~~5 are~~ none is laid and dead (item 5718).
 
 | cell | the original's order or arm, and ours |
 |---|---|
@@ -4673,8 +4699,24 @@ In the order they are added (`input::sea_and_air_adds`, a craft's cell first, `s
 | AIRSTRIKE | the pick of §80.9; a Carrier's on the ground is `launch_patrol` |
 | a plane's CANCEL | the selection dropped, as Escape's |
 | a page | a Citizen's own page, whole (`f5.txt`, three pages equal) |
-| **DISEMBARK** | **dead in ours.** The original's pick writes `set_transport(1)`, the group again, empty, and `move_to(.., MOVE_TO)` at the point |
-| **TRANSFER** | **dead in ours.** The original's pick stands over the ground and over a building that is no Airbase |
+| DISEMBARK; TRANSFER | the picks below (item 5718; ~~dead in ours~~) |
+
+**The two picks** (item 5718; run, `pass-1242/runner-7/options.py`, 110 cells on run1164 and run1655, seat 1). `air_sea_picks.rs` presses
+the cell and lets the pick go on the run's 73 cells of the selections that hold one, each held to its order, the pointer, the line, the
+sound and whether it stands: **0 of 73 → 73** (45 and 28; `TRANSFER_PICKS`, `DISEMBARK_PICKS`).
+
+| | armed by | pointer, line | the pick |
+|---|---|---|---|
+| TRANSFER | the Fighter's, the Bomber's or the Helicopter's line among units, aboard or flying | 11, 2989 | one's own building under it, an Airbase, full or unfinished too: `flight(o, who, 0, 0, 0, MOVE_TO)`, `GARRISON_ORDER_ACK` (0x13c), spent, shift or not. Anything else, an ally's Airbase too: nothing, and it stands |
+| DISEMBARK | any units | 29, 2990 | wherever it falls: `group`, `set_transport(1)`, an empty `group`, `move_to(x, y, MOVE_TO)`, form and width −1, `disembark` 1, queued 2, shift 1, alt 0; `DISEMBARK_ACK` (0xae) and no voice; spent, shift or not |
+
+- The pointer stands with the pick: `on_mouse_move@007cef20` :169 asks the dispatch only with none armed (read). The search is
+  `SEARCH_FRIENDLY` over buildings, and the Airbase is asked for `TRANSFER_ACK`, its own voice (`picked_spot@00721c40`, read).
+- **The line is `add_instructions`' for these two picks alone**: the feedback line's box with no shadow and no clock (§155.5).
+- **By name**: a Helicopter arms TRANSFER and a warship DISEMBARK, and neither has the cell. The run's 22 cells of them are not pressed.
+- **On the simulation's side** (`driven/effects.rs`) `flight` stands: a plane inside, and one on patrol, goes home to the other Airbase.
+  `set_transport` and `move_to` stand; `disembark`'s byte is dropped (`docs/ORDERS.md`, the order's `0x20`, whose reader for a hull is
+  `PathFinder::astar_path@00683770` :447): the game is the same with it 0.
 
 `COUNT_PEASANTS` counts such a transport (`do_repair` arms on it, and not on one of Archers), so V, the pages' keys and a page's own
 building answer on it too.
@@ -4684,7 +4726,7 @@ building answer on it too.
 **What is not established**: ~~TRANSFER's pick on an Airbase; what the original does with a site laid under a transport's page (the pick
 armed, and the packet's ground refused the site); a Citizen behind another first passenger;~~ (run, the pass of 2026-12-28, `pass-1242/runner-7`: one's own Airbase takes
 `flight(o, who, 0, 0, 0, 1)` and spends the pick, 5702a; the click under a transport's page is a Citizen's, as ours; a Citizen behind another arms nothing, as ours) a land unit carrying others; a
-Carrier's craft cell greyed.
+Carrier's craft cell greyed; what `disembark` changes in a hull's path (5718a); a TRANSFER pick on a unit standing over an Airbase.
 
 ## 33. The shift's queue: the modifiers each issuer reads (item 4293)
 
@@ -5482,8 +5524,8 @@ line (red with the arm's Escape clearing the selection).
   go under the console, the chat line or the page still stops its arrow's pan. The double click keys on the unit
   the press picked (`Input::picked`), never a selection a press on the panel left standing, and a press that
   picks nothing ends the pair (item 5292; `docs/PLAY.md` P2 to P5 and P10, the tests in `driven`).
-- A gather point on a unit (action 3, `(o, who)` in its point) is drawn to that unit, and its order's ping
-  stands on it. A point naming an object the scene does not hold breaks the rally line there, and an "inside"
+- A gather point on a unit (action 3, `(o, who)` in its point) is drawn to that unit, and its press
+  flashes it (§32.10.6). A point naming an object the scene does not hold breaks the rally line there, and an "inside"
   point (`(−1, −1)`, any other action) is drawn at its building (`playfeel::gather_point_at`). The selection's
   rings and the rally lines read the scene as drawn (`World::as_drawn`): each figure at the blended point
   `draw_list` draws it at, and a unit's own point moved with its first figure. The ghost, the tooltip and every
@@ -16550,7 +16592,7 @@ a right click that empties nothing.
   (`driven::press::building_attack`; the six more are the other three selections under the reveal). **The red ping is not built.**
 - **The mini library open puts the original's line 55 px lower** (y 100, run). Ours opens no such window.
 - **The instruction line** (`add_instructions@007e9850`): the same box, no shadow, no clock; it and a feedback line empty each other.
-  Not ours. Nor is the copy a modal diplomacy screen's help box takes (run1923b).
+  Ours for TRANSFER's and DISEMBARK's picks (item 5718, §32.16) and no other. Not ours is the copy a modal diplomacy screen's help box takes (run1923b).
 - **What empties ours that was not run**: a pick made on the minimap; a key, by whether it ordered, armed or turned something. A key
   whose option did none of these empties the original's and leaves ours.
 - **The glyphs' pixels** are the hinter's of the plate's face (§6.14 of `docs/RENDERER.md`); no photograph shows the line. The size at a

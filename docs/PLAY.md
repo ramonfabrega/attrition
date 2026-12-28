@@ -64,7 +64,7 @@ finish line's own sentence (`docs/TRACKS.md`); **D** a word of Ramon's, by its `
 | P12 | A held arrow pans at one rate, whatever the key's repeat | N | held | `a_held_arrow_pans_at_one_rate_whatever_the_presents` |
 | P13 | The pointer at the window's edge scrolls, and the camera stops at the map's edge | N | held | `the_pointer_at_each_edge_scrolls_that_way_and_stops_at_the_map` |
 | P14 | A drag draws its box while it is dragged | N | held | `the_dragged_box_is_drawn_on_its_four_sides` |
-| P15 | An order's mark is the original's: a press on an object flashes it, a ground order shows on the minimap and, under Shift, as a flag at a unit's ordered point, and nothing is marked on the ground. **Down at the pass of 2026-12-28** (DECISIONS 218 §1): the row read "an order leaves a mark on the ground where it was given", a feature of `neon/client-playfeel` whose test nobody had seen red, and the original marks no ground (runner 7's run, `pass-1242/runner-7/ping.py`, 19 presses on run2393, 1 of them marked as the original marks it; `docs/CLIENT_FIDELITY.md` F26). `an_order_s_mark_stands_at_its_point_and_height` holds ours' diamond until item 5717 turns it | O | open | |
+| P15 | An order's mark is the original's: a press on an object flashes it, refused too, green or red, three times in 1.5 s, its selection's own mark hidden meanwhile; a ground order shows on the minimap and, under Shift, as a flag at a unit's ordered point; nothing is marked on the ground (`docs/CLIENT_INPUT.md` §32.10.6, item 5717). The original's 19 presses and 120 drawings are a run; its rectangle, circles and flag were recorded as calls and not drawn, so no pixel is claimed, and the flag's look is ours. A good's and a ruin's flash is read and not built. Beside the cell's test: `a_flash_is_drawn_three_times_and_hides_the_selection_s_own`, `a_ground_order_leaves_no_mark`, `a_ground_order_shows_on_the_minimap_and_a_flag_under_shift` | O | held | `a_press_flashes_what_it_names` |
 | P16 | A figure moves between ticks, and a figure that jumped is not slid | N | held | `a_figure_whose_piece_changed_is_not_slid` |
 | P17 | The end of a game is said on screen | N | held | `the_end_of_a_game_is_said_to_each_side` |
 | P18 | The page's rows answer the mouse | N | held | `a_click_on_a_page_line_is_the_row_drawn_there` |
@@ -89,8 +89,11 @@ finish line's own sentence (`docs/TRACKS.md`); **D** a word of Ramon's, by its `
 *Rewritten by the pass of 2026-12-17, fourth, and amended by the fifth. The section as first written (one row
 held, the O rows' tables unread, P25 and P26 unprobed) is this file at `ec6f4ace1`.*
 
-- **31 of 33 rows are held, each by the test its cell names.** Each was seen red on the row's own fault by the
+- **32 of 33 rows are held, each by the test its cell names.** Each was seen red on the row's own fault by the
   landing that held it, and that landing's journal quotes the mutation. No pass has re-run those mutations.
+- **P15 came down at the pass of 2026-12-28 and is held again since item 5717**: the row read "an order leaves a mark
+  on the ground where it was given", a feature of ours, and the original marks no ground (`docs/DECISIONS.md` entry
+  218 §1). The diamond and its test, `an_order_s_mark_stands_at_its_point_and_height`, are gone.
 - **P22 came down at the pass of 2026-12-25, evening**: its test's expected side was a reading of the building
   branch, and a run of the original gives units another rule (`docs/CLIENT_INPUT.md` §48). It was held 8 of 8 from
   item 5312 and was 4 of 8 as found. ~~**It is held again since item 5675**~~ Item 5675 held it again: units ask

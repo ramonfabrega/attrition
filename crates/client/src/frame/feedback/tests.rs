@@ -263,3 +263,39 @@ fn a_click_and_an_option_empty_the_line() {
     each("the common block", true, &|d| d.app.input.exec_no_option());
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
+
+/// **The instruction line** (item 5718, §32.16): it stands while its own pick
+/// does, with no clock, in the feedback line's box, and each empties the
+/// other (`add_instructions@007e9850`, `add_feedback@007e9ab0`).
+#[test]
+fn a_pick_s_instruction_stands_with_it_and_no_longer() {
+    use crate::input::{OPTION_DISEMBARK as LAND, OPTION_REPAIR, OPTION_TRANSFER as HOUSE};
+    let Some(mut d) = crate::driven::Driver::game() else {
+        return;
+    };
+    d.tick(0);
+    let drawn = |a: &crate::App| {
+        let f = super::super::console_frame(&a.world, 0).expect("the frame");
+        super::super::feedback_layers(&f, &a.world, &a.input, (1920, 1080)).len()
+    };
+    let camp = Said::Goes(Underfoot::Tree);
+    d.app.input.feedback.say(&camp, 0);
+    let one = drawn(&d.app);
+    assert!(one > 0, "a line");
+    for (option, i) in [(HOUSE, 15), (LAND, 16)] {
+        d.app.input.picking = Some(option);
+        let f = &mut d.app.input.feedback;
+        f.instruct(option);
+        assert_eq!(f.text, "", "the feedback line goes");
+        assert_eq!(f.asked(Some(option)), Some(f.words.lines[i].as_str()));
+        for other in [None, Some(OPTION_REPAIR)] {
+            assert_eq!(f.asked(other), None, "another pick's");
+        }
+    }
+    assert_eq!(drawn(&d.app), one, "drawn as the feedback line is");
+    d.app.input.feedback.say(&camp, 0);
+    assert_eq!(d.app.input.feedback.asked(Some(LAND)), None, "said over");
+    d.app.input.feedback.instruct(LAND);
+    d.app.input.exec_no_option();
+    assert_eq!(drawn(&d.app), 0, "the pick gone, the line with it");
+}

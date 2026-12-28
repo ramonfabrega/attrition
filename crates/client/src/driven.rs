@@ -820,8 +820,8 @@ fn own_on_screen(d: &Driver) -> Vec<(sim::observe::ObjId, (i32, i32))> {
 /// **P8**: a gather point set on a unit is drawn to the unit. Slot 0's
 /// City selected, a right press on one of its own units mints the
 /// action-3 point `(o, who)`; once the sim holds it, the rally line ends at
-/// the unit and the order's ping stands on the unit, not at the world
-/// point `(o, who)`.
+/// the unit and the press flashes the unit (item 5717), the world point
+/// `(o, who)` marked nowhere.
 #[test]
 fn a_gather_point_on_a_unit_is_drawn_to_the_unit() {
     let Some(mut d) = Driver::game() else {
@@ -841,9 +841,9 @@ fn a_gather_point_on_a_unit_is_drawn_to_the_unit() {
     for (u, (x, y)) in own_on_screen(&d) {
         d.app.input.selection = vec![city];
         d.app.input.building = true;
-        let pings = d.app.order_pings.len();
+        d.app.input.flash.clear();
         d.click(MouseButton::Right, x, y);
-        if d.app.order_pings.len() > pings {
+        if let Some((flashed, _)) = d.app.input.flash.lit() {
             let at = d.app.bare.unwrap().ms;
             d.tick(at + 1);
             d.tick(at + 1_000);
@@ -854,12 +854,12 @@ fn a_gather_point_on_a_unit_is_drawn_to_the_unit() {
                 .last()
                 .is_some_and(|p| p.action == 3 && p.pos.y == i32::from(u.who))
             {
-                named = Some((u, d.app.order_pings.len() - 1));
+                named = Some(flashed);
                 break;
             }
         }
     }
-    let (_, ping) = named.expect("no unit on the opening screen took an action-3 gather point");
+    let flashed = named.expect("no unit on the opening screen took an action-3 gather point");
     let sim = d.app.world.runner.sim();
     let b = sim.building_by_o(city.who, city.o).unwrap();
     let p = *sim.buildings[b].gather.last().unwrap();
@@ -883,24 +883,8 @@ fn a_gather_point_on_a_unit_is_drawn_to_the_unit() {
         p.pos.x,
         p.pos.y
     );
-    // The ping was taken at the press, on the scene of that frame: on the
-    // unit's place then, never the world point `(o, who)`.
-    let ping = d.app.order_pings[ping];
-    assert!(
-        (ping.x, ping.y) != (p.pos.x, p.pos.y),
-        "the ping stands at the world point (o, who) = ({}, {})",
-        p.pos.x,
-        p.pos.y
-    );
-    let d2 = i64::from(ping.x - unit.pos.x).pow(2) + i64::from(ping.y - unit.pos.y).pow(2);
-    assert!(
-        d2 <= 1_536 * 1_536,
-        "the ping ({}, {}) is not at the unit ({}, {})",
-        ping.x,
-        ping.y,
-        unit.pos.x,
-        unit.pos.y
-    );
+    assert_eq!(flashed, target, "the press flashes the unit it named");
+    assert!(d.app.world.waypoints.is_empty(), "and marks no ground");
 }
 
 /// **P9**: a ring stands on the figure as drawn between ticks. A unit
@@ -1100,12 +1084,9 @@ fn a_game_saved_from_the_menu_loads_on_its_frame() {
     d.tick(0);
     let (_, (x, y)) = own_on_screen(&d)[0];
     d.click(MouseButton::Left, x, y);
-    let pings = d.app.order_pings.len();
+    let minted = d.app.minted.len();
     d.click(MouseButton::Right, x + 200, y + 40);
-    assert!(
-        d.app.order_pings.len() > pings,
-        "the right click gave an order"
-    );
+    assert!(d.app.minted.len() > minted, "the right click gave an order");
     d.tick(1_000);
     d.open_menu();
     let (sx, sy) = d.menu_button(gamemenu::Item::Save);

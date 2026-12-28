@@ -1024,6 +1024,86 @@ fn a_flight_minted_strikes() {
     assert_eq!(got, [(AIR_PATROL, home, false), (STRAFE, home, false)]);
 }
 
+/// **TRANSFER's `flight` with `MOVE_TO`** (item 5718, `docs/CLIENT_INPUT.md`
+/// §32.16): a plane inside one Airbase and one on patrol from it go home to
+/// another, and neither takes an order for the base it stands in.
+#[test]
+fn a_transfer_minted_sends_the_plane_to_the_other_airbase() {
+    let Some(mut s) = stage() else {
+        return;
+    };
+    let sim = &mut s.built.sim;
+    let at = sim::Pos::new(s.at.x, s.at.y + 4_000);
+    let ty = (sim::ids::ty::AIRBASE as i32 - BUILDS) as usize;
+    let mut setup = sim.setup();
+    let other = setup.init_build(0, ty, at, false);
+    setup.activate(other, false, true);
+    let base = |s: &Stage, o: i16| {
+        s.built
+            .sim
+            .building_by_o(0, o)
+            .map(sim::combat::Obj::Building)
+    };
+    let (home, other) = (s.own["airbase"], s.built.sim.buildings[other].index);
+    let to = |o: i16| Command::Flight {
+        ox: o.into(),
+        whom: 0,
+        shift: 0,
+        ctrl: 0,
+        alt: 0,
+        orders: i32::from(sim::ids::order::MOVE_TO),
+    };
+    for name in ["plane in", "plane"] {
+        let strafe = |sim: &sim::Sim| {
+            let u = sim.unit_by_o(0, s.own[name]).expect("staged");
+            match sim.units[u].orders.front().map(|o| o.body) {
+                Some(sim::orders::Body::Strafe(sf)) => Some((sf.home, sf.returning, sf.target)),
+                _ => None,
+            }
+        };
+        let got = s.both(&[name], to(other), strafe);
+        assert_eq!(got, [None, Some((base(&s, other), true, None))], "{name}");
+    }
+    let got = s.queued("plane in", "plane in", to(home));
+    assert_eq!(got, [vec![], vec![]], "its own base");
+}
+
+/// **DISEMBARK's package on the game** (item 5718, §32.16): the loaded hull
+/// takes the `move_to` to the point. Its `disembark` byte is dropped, a seam
+/// (`docs/ORDERS.md`, the order's `0x20`): the game is the same with it 0.
+#[test]
+fn a_disembark_minted_moves_the_hull_and_its_last_byte_is_a_seam() {
+    let Some(mut s) = stage() else {
+        return;
+    };
+    let sim = &mut s.built.sim;
+    let hull = sim.init_unit(0, (0x142 - UNITS) as usize, s.at);
+    let rider = sim.unit_by_o(0, s.own["scout"]).expect("staged");
+    sim.setup().board(rider, hull);
+    let o = s.built.sim.units[hull].index;
+    let sent = |disembark| {
+        let to = Command::MoveTo {
+            to_x: s.to.x,
+            to_y: s.to.y,
+            set_angle: 0,
+            angle: 0,
+            orders: 1,
+            queued: 2,
+            form: -1,
+            width: -1,
+            disembark,
+        };
+        let flag = Command::SetTransport { flag: 1 };
+        s.after(vec![group_of(&[o]), flag, group_of(&[]), to])
+    };
+    let (built, skipped) = sent(1);
+    assert_eq!(skipped, Vec::<&str>::new());
+    let u = &built.sim.units[hull];
+    let orders: Vec<u8> = u.orders.iter().map(|o| o.index()).collect();
+    assert_eq!(orders, [sim::ids::order::MOVE_TO]);
+    assert_eq!(digest(&built), digest(&sent(0).0), "the seam");
+}
+
 #[test]
 fn a_trade_minted_sends_the_caravan() {
     let Some(s) = stage() else {
