@@ -303,7 +303,33 @@ def last_green(rows):
 # gate: a done line that arrives under a gate is merged at its exit, and a
 # red is mended before the next merge. Two is the bound, for the batch a
 # turn may book; `--ungated` exits 1 at it, and the chain asks before a merge.
+#
+# **The bound is of bookings no gate has read or is reading** (the pass of
+# 2026-12-28). A landing may be merged and booked under a running gate
+# (DECISIONS 217 §6), and the two bookings that gate was reading filled the
+# bound: five landings stood unmerged behind one gate of 16 to 58 minutes.
+# So the count starts at a running gate's commit; a gate that ended red, was
+# stopped or died without a verdict is worth nothing, and the count goes back
+# to the last green one.
 UNGATED_BOUND = 2
+
+
+def is_running(log, *, run=subprocess.run):
+    """Whether `gate_run.sh` still writes `log`: the pid it keeps in
+    `<log>.pid` is a live shell on that script. A killed gate leaves its
+    record behind, and a gate queued on the gate tree's lock has a record
+    whose process is `lockf`: its log, if one stands, is an older gate's."""
+    try:
+        pid = int(Path(f'{log}.pid').read_text())
+    except (OSError, ValueError):
+        return False
+    command = run(['/bin/ps', '-o', 'command=', '-p', str(pid)], capture_output=True, text=True).stdout
+    return 'gate_run.sh' in command and 'lockf' not in command.split(' ', 1)[0]
+
+
+def newest_gate(rows):
+    """The newest booking or whole gate that took a commit, or None."""
+    return max((r for r in rows if r['sha'] and r['scope'] != 'lane'), key=lambda r: r['begun'], default=None)
 
 
 def ungated(shas, *, run=subprocess.run, head='HEAD'):
@@ -318,11 +344,17 @@ def ungated(shas, *, run=subprocess.run, head='HEAD'):
     return None, []
 
 
-def ungated_line(base, standing):
-    """The line `--ungated` prints, and its exit."""
+def ungated_line(base, standing, *, newest=None, running=False):
+    """The line `--ungated` prints, and its exit. `newest` is the newest
+    gate's row, and `running` says `base` is the commit it is reading."""
     if base is None:
         return 'no green gate beside these logs ran on an ancestor of HEAD: gate whole before another merge', 1
-    line = f"{len(standing)} booking(s) stand past the last green gate's commit {base[:9]}"
+    log = Path(newest['path']).name if newest else ''
+    line = (f'{len(standing)} booking(s) stand past {base[:9]}, the commit a running gate is reading ({log})' if running
+            else f"{len(standing)} booking(s) stand past the last green gate's commit {base[:9]}")
+    if newest and not running and newest['verdict'] != 'green':
+        ended = 'ended with no verdict' if newest['verdict'] in ('unfinished', 'no receipt') else newest['verdict']
+        line += f' (the newest gate, {log}, {ended})'
     if standing:
         line += ': ' + '; '.join(s[:60] for s in standing)
     if len(standing) >= UNGATED_BOUND:
@@ -338,7 +370,8 @@ def main(argv=None):
     ap.add_argument('--last-green', action='store_true',
                     help='print the commits the green booking and whole gates ran on, newest gate first')
     ap.add_argument('--ungated', action='store_true',
-                    help='print the bookings standing past the last green gate; exit 1 at the bound')
+                    help='print the bookings no gate has read or is reading: those past a running gate\'s commit, '
+                         'else past the last green one\'s; exit 1 at the bound')
     args = ap.parse_args(argv)
     paths = args.paths or [os.path.join(os.environ.get('CLAUDE_JOB_DIR', '.'), 'tmp')]
     logs = []
@@ -360,7 +393,17 @@ def main(argv=None):
         sys.stdout.write(''.join(s + '\n' for s in shas))
         return 0 if shas else 1
     if args.ungated:
-        line, code = ungated_line(*ungated(last_green(table)))
+        newest = newest_gate(table)
+        base, standing = ungated(last_green(table))
+        running = newest is not None and newest['verdict'] == 'unfinished' and is_running(newest['path'])
+        if running:
+            read, past = ungated([newest['sha']])
+            # Off HEAD's line, or behind the green one, it reads nothing here.
+            if read is not None and (base is None or len(past) <= len(standing)):
+                base, standing = read, past
+            else:
+                newest, running = None, False
+        line, code = ungated_line(base, standing, newest=newest, running=running)
         print(line)
         return code
     total = totals(table)

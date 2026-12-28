@@ -691,5 +691,116 @@ class Ungated(unittest.TestCase):
         self.assertIn('no green gate', line)
 
 
+class UngatedUnderARunningGate(unittest.TestCase):
+    """The pass of 2026-12-28: five landings stood unmerged behind one gate
+    of 16 to 58 minutes, because the two bookings it was reading filled the
+    bound of two. A running gate's commit is what the count starts at; a
+    gate that ended red, was stopped or died with no verdict is worth
+    nothing, and the count goes back to the last green one. Through the
+    command itself, on a repository of its own."""
+
+    def setUp(self):
+        import subprocess
+        self.subprocess = subprocess
+        self.dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.dir.cleanup)
+        self.repo = Path(self.dir.name) / 'repo'
+        self.logs = Path(self.dir.name) / 'gates'
+        self.repo.mkdir()
+        self.logs.mkdir()
+        self.git('init', '-q')
+        self.shas = [self.commit(s) for s in ('Base', 'Book 1: a', 'Book 2: b', 'Book 3: c')]
+        self.log('gate-green', self.shas[0], 100, 'gate exit 0\n')
+
+    def git(self, *args):
+        return self.subprocess.run(['git', '-C', str(self.repo), '-c', 'user.name=t', '-c', 'user.email=t@t', *args],
+                                   capture_output=True, text=True, check=True).stdout.strip()
+
+    def commit(self, subject):
+        self.git('commit', '-q', '--allow-empty', '-m', subject)
+        return self.git('rev-parse', 'HEAD')
+
+    def log(self, name, sha, begun, end, pid=None):
+        (self.logs / f'{name}.log').write_text(GREEN.format(sha=sha, begun=begun, second='', end=end))
+        if pid is not None:
+            (self.logs / f'{name}.log.pid').write_text(f'{pid}\n')
+
+    def process(self, *argv):
+        child = self.subprocess.Popen(argv)
+        self.addCleanup(child.wait)
+        self.addCleanup(child.kill)
+        return child.pid
+
+    def gate_process(self):
+        # What `<log>.pid` names while a gate runs: a shell on `gate_run.sh`.
+        script = Path(self.dir.name) / 'gate_run.sh'
+        script.write_text('while :; do sleep 0.2; done\n')
+        return self.process('/bin/zsh', str(script))
+
+    def ask(self):
+        out = self.subprocess.run([sys.executable, str(ROOT / 'tools' / 'gates.py'), str(self.logs), '--ungated'],
+                                  cwd=self.repo, capture_output=True, text=True)
+        self.assertEqual(out.stderr, '')
+        return out.stdout, out.returncode
+
+    def test_the_count_is_past_the_running_gate_s_commit(self):
+        self.log('gate-now', self.shas[2], 200, '', pid=self.gate_process())
+        line, code = self.ask()
+        self.assertEqual(code, 0, line)
+        self.assertIn(f"1 booking(s) stand past {self.shas[2][:9]}, the commit a running gate is reading (gate-now.log)",
+                      line)
+        self.assertIn('Book 3', line)
+        self.assertNotIn('Book 2', line)
+        # And the bound holds past it.
+        self.commit('Book 4: d')
+        line, code = self.ask()
+        self.assertEqual(code, 1, line)
+        self.assertIn('2 booking(s)', line)
+        self.assertIn('gate-now.log', line)
+
+    def test_a_running_gate_off_heads_line_or_behind_the_green_one_moves_nothing(self):
+        self.git('checkout', '-q', '--orphan', 'other')
+        stranger = self.commit('stranger')
+        self.git('checkout', '-q', '--detach', self.shas[3])
+        pid = self.gate_process()
+        self.log('gate-now', stranger, 200, '', pid=pid)
+        self.assertEqual(self.ask()[1], 1)
+        self.assertIn('3 booking(s) stand past the last green gate', self.ask()[0])
+        self.assertNotIn('no verdict', self.ask()[0])  # it runs; it only reads another line
+        self.log('gate-green', self.shas[2], 100, 'gate exit 0\n')
+        self.log('gate-now', self.shas[1], 200, '', pid=pid)
+        line, code = self.ask()
+        self.assertEqual(code, 0)
+        self.assertIn(f"1 booking(s) stand past the last green gate's commit {self.shas[2][:9]}", line)
+
+    def test_a_gate_that_ended_other_than_green_counts_from_the_last_green_one(self):
+        for end, said in (('gate exit 1\n', 'red'), ('gate exit 143\n', 'stopped (exit 143)'),
+                          ('', 'ended with no verdict')):
+            with self.subTest(end=end):
+                self.log('gate-now', self.shas[2], 200, end)
+                line, code = self.ask()
+                self.assertEqual(code, 1)
+                self.assertIn(f"3 booking(s) stand past the last green gate's commit {self.shas[0][:9]}", line)
+                self.assertIn('the newest gate, gate-now.log', line)
+                self.assertIn(said, line)
+
+    def test_a_dead_gate_s_record_a_strangers_and_a_queued_one_s_are_no_running_gate(self):
+        # `gate-5684.log.pid` stands beside its log since 2026-12-27, its gate killed.
+        dead = self.subprocess.Popen(['true'])
+        dead.wait()
+        lock = Path(self.dir.name) / 'gate-run.lock'
+        self.process('/usr/bin/lockf', '-k', str(lock), 'sleep', '60')
+        # A gate queued on the lock has not begun: the log of its name is an older one's.
+        queued = self.process('/usr/bin/lockf', '-k', str(lock), '/bin/zsh', 'gate_run.sh')
+        for name, pid in (('dead', dead.pid), ('stranger', self.process('sleep', '60')), ('queued', queued),
+                          ('empty', '')):
+            with self.subTest(name):
+                self.log('gate-now', self.shas[2], 200, '', pid=pid)
+                line, code = self.ask()
+                self.assertEqual(code, 1, line)
+                self.assertIn('3 booking(s) stand past the last green gate', line)
+                self.assertIn('gate-now.log, ended with no verdict', line)
+
+
 if __name__ == '__main__':
     unittest.main()
