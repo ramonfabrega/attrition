@@ -907,7 +907,8 @@ first gates everything a "built it" should do and nothing a transfer should.
 **The common part, `Wall::activate`**: `ever_seen_completed |= ally_mask`;
 **not started → `start`**; **`flags |= 4`**; `build_masks |= 0x1000`;
 `job_counter = job_counter_2 = 0`; `build_flags & 0x10` or (a Build in a
-city) → `increment_stats` (§4.2); `num_queued[type]--`; dirty flags.
+city) → `increment_stats` (§4.2); `num_queued[type]--`, never below 0 and whether or not it is counted (run,
+`docs/RECGAME.md` §283); dirty flags.
 
 **`Build::activate`**, before it: `LIBRARY` → `new_library`
 (`docs/PRODUCTION.md`); `recharging = 0`; **a city, Chinese with

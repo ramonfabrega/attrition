@@ -10,8 +10,9 @@
 //!
 //! **Each of the four rules was run in the original first** (DECISIONS 217 §3), and
 //! a row stands here because its walk opened the term's gate
-//! ([`FORTY_FOURTH_GATES`]), a state the file meets and no act of ours'
-//! (217 §2). What each is expected to part on is §279.3's.
+//! ([`FORTY_FOURTH_GATES`]). DECISIONS 217 §2 asks that it be a state the file
+//! meets; two of the four are read off an act of ours' (§279.1: the city's close,
+//! the handover). What each is expected to part on is §279.3's.
 //!
 //! **Declared with its mint** (DECISIONS 197 §4), and taken by the driver.
 

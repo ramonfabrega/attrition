@@ -360,7 +360,8 @@ to `:173` and closes the orders at `:601`, so the `PACK_MERCHANT` still heads
 the list and the four tiles are not given back; nothing else gives them back.
 Ours asked after the orders were gone and freed the square. Diff-backed by row
 2066's Dutch Merchant `1/28` on 23,589: four `BLOCKED` tiles, their `BAD_PATH`
-ring and the cells' `blocked` and `bad`, standing to the end of the game.
+ring and the cells' `blocked` and `bad`, standing to the end of the game. Run
+for all three types, 20 cells, by the pass of 2026-12-28 (§281 there).
 
 **What run159 says** (`run159_s_word_frame_is_widened_whole`). East Indies'
 AI Merchant `1/20` finishes its 149-frame unpack on frame 7662: on block
@@ -467,9 +468,11 @@ agree on all 630 blocks of `[11270, 11899]` where they stood (24, 24) off —
 and the footprint is witnessed there by its consequences, a sheep's
 two-waypoint walk, a city's `filled`, and a region's `reg_land`
 (`run159_s_word_frame_is_widened_whole`); on Great Lakes it is a tile-mask
-diff, run93's block 7932 (§3.2). The release on
+diff, run93's block 7932 (§3.2). ~~The release on
 death and on a re-pack is reading only: no capture has a deployed merchant
-die or pack.
+die or pack.~~ The release on death is run, at rest given back and packing left,
+with `cast_pack`'s (the pass of 2026-12-28, `docs/RECGAME.md` §281); the packing
+one is diff-backed by row 2066.
 
 **Diff-backed on run74 too, since 2026-09-04** — a hundred blocks of Great
 Lakes over `[5700, 5800)` at the cheap per-frame detail, holding the AI

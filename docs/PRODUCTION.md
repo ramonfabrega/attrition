@@ -195,7 +195,8 @@ was empty — an extra zeroing of slot 0's counter.
 
 `Build::process` calls `do_queue(0)` **once, every frame the building is
 processed** — it returns before the call only for a building that is not
-`is_active`, or, in the subclasses, one that is neutralized. There is no
+`is_active`~~, or, in the subclasses, one that is neutralized~~ (none ever is:
+`docs/RECGAME.md` §283). There is no
 phasing modulo here, unlike the per-unit upkeep in `docs/ATTRITION.md`, and no
 gating on the building's index. The head of every live queue in the game
 advances on every frame. (An earlier draft said "unconditionally"; the two

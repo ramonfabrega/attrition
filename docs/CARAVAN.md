@@ -553,20 +553,33 @@ far (10080, 23136), span 672, the road's length poked 0):
 
 The swapped first call (`docs/RECGAME.md` §251) agrees: a van beside its
 far city, that city walled off, loads and is sent home, (13656, 16824).
+**That is the pair of one leader. With two leaders' cities the swapped call walks
+to the far owner's building of the home's number** (run, the pass of 2026-12-28,
+`pass-1242/reader-c/two.py`, `has_preq` stubbed): it has exchanged the owners and
+not the building numbers. Van `1/0`, home `1/2000`, far `5/2000`: the far capital,
+where this crate goes home (the ledger's A-22, re-opened in part). Item 5692's
+journal, "ours reads the ends unswapped there, as the run has them", is superseded:
+its run had one leader.
 ~~This crate walked to the city's own point, named the city the van stood
 at, and gave no order half way.~~ `a_van_with_no_road_goes_to_the_other_city`
 holds the eight cells on the original's numbers, a road standing beside them.
 
-**An answer 0 is final.** `astar_caravan_road@00685990` writes `making_road`
+**An answer 0 is final** for the van that has it. `astar_caravan_road@00685990` writes `making_road`
 0 as it takes a parked search up and 1 again only where the budget stops it,
 so behind the answer 0 `Unit::work` does not ask again (run2268's packet, two
 cities cut apart: −1 four times, then 0, `making_road` 0). This crate left it
 1 when the search had spanned frames, and searched again for good, some 3,200
 draws of the game's stream a frame; no row of the readings' ledger had it.
-`a_refused_road_is_not_asked_again` holds it.
+`a_refused_road_is_not_asked_again` holds it. **One exception**:
+`Caravans::new_danger@0073e0c0` restarts a linked route whose road is empty
+wherever the killing was; ours does too (`caravan_killed`).
 
 **What gives the answer 0**: a city closed in by buildings that are begun, on
-one region. A city across water is refused before the link (§11.1). No scored
+one region. A city across water is refused before the link (§11.1). A route whose
+two ends are one city's centre has no road either and nothing parked
+(`find_road@00688a40`, read). *Read and not met*: a sweep whose last ring lands
+over the gate gives no order, and a road whose every node is an open road tile
+has length 0 there and 1 here. No scored
 game has entered the arm, so what backs it is the runs, not a diff.
 
 ### 7.2 `City::compute_trade@00739640` — what a route is worth

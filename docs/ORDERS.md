@@ -4661,11 +4661,11 @@ moves fall out of dispatching once on the front at the top of `work`.
   row (`UnitType +0x308`) or a `UNITS=3` start dump.
 - Whether `OrderList::log_data` reaches the file at `UNITS=3` — confirmed by
   the dumps cited here (it does).
-- **§6.6's two unexercised gates.** `is_neutralized` is not modelled at all
-  (nothing in `crates/sim` infiltrates), and the Dutch `0x640` is in the
-  arithmetic but no run pays that bonus, so neither has ever been executed.
-  Both would fall out of a capture with a spy, or with `has_tribe_bonus(0x16)`
-  in the lobby.
+- **§6.6's ~~two unexercised gates~~ one unexercised gate.** ~~`is_neutralized` is not modelled at all
+  (nothing in `crates/sim` infiltrates), and~~ `is_neutralized` is `return 0` in every
+  building's vtable and never acts (run, `docs/RECGAME.md` §283). The Dutch `0x640` is in the
+  arithmetic but no run pays that bonus, so it has never been executed.
+  It would fall out of a capture with `has_tribe_bonus(0x16)` in the lobby.
 
 **Not established — combat and group**
 

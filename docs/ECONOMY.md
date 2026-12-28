@@ -229,15 +229,18 @@ sixteenths.
 4. **Every oil well**, via `BuildData::calc_gather`.
 5. **Buildings outside a city** — the Woodcutter's Camp (`0x1a2`) and the Mine
    (`0x1a3`), via the same call. The filter is: the object is active, its
-   `city` link is negative, it is not neutralized, and its type is one of those
-   two.
+   `city` link is negative, ~~it is not neutralized,~~ and its type is one of those
+   two (vslot `+0x180`, `is_neutralized`, is `return 0`: run, `docs/RECGAME.md`
+   §283). **So the Farm and the University alone pay nothing in no city** (run,
+   the same).
 6. **Every idle fisherman and merchant**, via `Unit::do_gather`. The test is
    `is(0x13d)` (the Fisherman lineage) *or* `UnitData::is_merchant`, and
    `UnitData::order_type == NONE` — a merchant walking somewhere earns nothing.
    **This is also where every owned rare resource pays**; see below.
 7. **Refineries**: `oil = oil * (refineries * REFINERY_BONUS + 100) / 100`.
    `REFINERY_BONUS` is `33% per refinery` and this is where "per refinery"
-   lives; every other enhancer is a per-city percentage.
+   lives; every other enhancer is a per-city percentage. The count is `num_buildings`,
+   which one left in no city is out of; ours counts it (the ledger's A-26).
 8. **Capitalism** adds `CAPITALISM_OIL_PROD * 16` to oil, after the refineries, while `has_preq(CAPITALISM_1)`
    holds (`006cf454`–`006cf47f`). Built in `economy::assemble`, and diff-backed by run879 (`docs/AI.md` §234).
 9. **Conquest rares** — one `LeaderData::calc_rare` per bit of
@@ -1790,6 +1793,7 @@ far as anything read goes they are as dead as `calc_support`.
 
 ## What is not established
 
+- **Steps 4 and 5 for a building in no city are run** (the pass of 2026-12-28, `docs/RECGAME.md` §283's table: the Farm, the University, the Camp, the Mine, the Oil Well and the Platform, `Leader::calc_gather` whole); an unfinished Platform is not. Step 6 was run beside it: a Merchant or a Fisherman pays the same with a city closed, and ours of these two was not compared.
 - **A land unit leaving an Oil Platform** (item 4817, parked 4817a): `Unit::come_out@00617c10`'s `617e35` arm gives it a Transport Barge, whose own exit raises the owner's `0x2000000`; `SimComeOut` models no barge and answers `host_is(0x1a6)` no for a land unit, so neither the barge nor that raise is built. The University and a ship's exit from a platform raise (`617f0e`..`6180ea`).
 
 - ~~**The mine's slot cap** (item 4615): `calc_gather`'s mine arm pays `min(max(slots, 0), gatherers)`, the Inca wealth on the capped count; ours pays every arrived miner, since `mine_slots` lacks the nation and wonder terms the cap would need. No capture has a mine with more arrived miners than its range's size.~~ Built by item 4933 (run1919's 8008, "What a city gives"). Still open: the mine arm's `german_miners`, `taj_farms` and `kremlin_farms`, which neither the cap nor `gather_max` carries.

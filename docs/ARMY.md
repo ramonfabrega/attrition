@@ -936,7 +936,9 @@ ally's besieged slot 7 is never reached; with the mark poked to 8 it is the
 target. The mark is one past my last live slot: `Cities::close_city@00733310`
 lowers it past every dead tail slot (4 → 1 with 3 closed over dead 2 and 1)
 and leaves it for a dead slot below. `Sim::city_mark` is that; ours counted a
-lost tail before.
+lost tail before. Of the test's six cells two are the run's answers (7.3, 7.4);
+the other four follow from the bound and are ours' own, "7.7" and "7.1" by name
+among them (reader C, the pass of 2026-12-28).
 
 With a best: a land army takes `angle = find_angle(c − muster centre)`,
 `muster = cell(x, y)`, `x, y = c.x, c.y + 0x300` clamped to the world,
