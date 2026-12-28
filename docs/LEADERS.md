@@ -2289,10 +2289,10 @@ these two.
   `(int)seed`, 12345 on run1646), which `Setup::build_game` gives
   `game_random` and does not change (`Sim::info_seed`, item 4387).
 
-**The pass at a mutual ally** is no end of it: §8.7 (item 5547).
+**A mutual ally's pass**: §8.7.
 
-**The victory arm** turns on a holder or researcher of World Government: `docs/RECGAME.md` §241 (item 5600). **It turns on a person who leads the
-score too**, whatever `VICTORY` is: §278 there (item 5690).
+**The victory arm** turns on World Government's holder or researcher and on a person who
+leads the score: `docs/RECGAME.md` §241, §278.
 
 **What a computer says of its own** (item 5537; `6c0a2e`–`6c15e8`). With
 nothing committed to `me`, no proposal standing and `aggression[k]` (+0x210)

@@ -614,16 +614,13 @@ const FORTY_THIRD_REFUSED: [(usize, &[i32]); 2] = [
     (5, &[5152, 5312, 6952, 8152]),                             // row 2061
 ];
 
-/// **The turns on slot 0** of the two rows whose person leads (item 5690,
-/// `docs/RECGAME.md` §278): the frame whose pass sets `agendas[0]`'s 0x20, the
-/// computer, and whether the two were at war ahead of it. Both were, so
-/// neither row enters the war the turn declares at peace; the forty-fourth has
-/// that arm (§269.6).
+/// **The one turn on slot 0** of each of the two rows whose person leads (item
+/// 5690, `docs/RECGAME.md` §278): the frame whose pass sets `agendas[0]`'s
+/// 0x20, the computer, and whether the two were at war ahead of it. They were,
+/// so neither row enters the war the turn declares at peace; the forty-fourth
+/// has that arm (§269.6).
 #[cfg(test)]
-const FORTY_THIRD_TURNS: [(usize, &[(i32, usize, bool)]); 2] = [
-    (0, &[(23040, 6, true)]), // row 2056
-    (1, &[(23040, 6, true)]), // row 2057
-];
+const FORTY_THIRD_TURN: (i32, usize, bool) = (23040, 6, true);
 
 /// **The `siege_attack`s whose group holds an MLRS**, by frame, row for row
 /// (`docs/RECGAME.md` §223.3).
@@ -2812,7 +2809,7 @@ pub(crate) mod tests {
     /// the rule refuses, on the frames of [`FORTY_THIRD_REFUSED`], the first
     /// of them the first opening declared. A leading person's gate is a pass's
     /// own state, so it opens with the rule built too, and the turns it takes
-    /// are held beside it ([`FORTY_THIRD_TURNS`]).
+    /// are held beside it ([`FORTY_THIRD_TURN`]).
     #[test]
     fn the_forty_third_s_files_open_their_gates() {
         let Some(inst) = crate::testenv::install() else {
@@ -2831,12 +2828,12 @@ pub(crate) mod tests {
             let (mut turns, mut was) = (Vec::new(), [(false, false); 8]);
             play(&loaded, &rec, last, |f, s| {
                 gate.see(f, s);
-                for me in 1..8 {
+                for (me, was) in was.iter_mut().enumerate().skip(1) {
                     let now = s.leaders.agendas[me][0] & 0x20 != 0;
-                    if now && !was[me].0 {
-                        turns.push((f - 1, me, was[me].1));
+                    if now && !was.0 {
+                        turns.push((f - 1, me, was.1));
                     }
-                    was[me] = (now, s.is_enemy(me as u8, 0));
+                    *was = (now, s.is_enemy(me as u8, 0));
                 }
                 let at = presses.iter().filter(|o| o.0 == f);
                 refused.extend(at.filter(|o| refuses_entrench(s, &o.2)).map(|o| o.0));
@@ -2856,9 +2853,8 @@ pub(crate) mod tests {
             println!("GATES {k} &{at:?}, // row {row}");
             println!("REFUSED {k} &{refused:?}, // row {row}");
             println!("TURNS {k} &{turns:?}, // row {row}");
-            if let Some((_, want)) = FORTY_THIRD_TURNS.iter().find(|b| b.0 == k)
-                && turns != *want
-            {
+            let leads = matches!(FORTY_THIRD_BESIDE[k], Term::Leads { .. });
+            if leads && turns != [FORTY_THIRD_TURN] {
                 wrong.push(format!("row {row}: its turns are {turns:?}"));
             }
             let declared = FORTY_THIRD_GATES[k];
