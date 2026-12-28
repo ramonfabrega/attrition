@@ -737,6 +737,30 @@ fn refineries_are_counted_across_the_whole_nation() {
     assert_eq!(sim.economy.holdings[1].refineries, 1);
 }
 
+/// **A finished Farm in no city pays nothing** (item 5708, `docs/RECGAME.md`
+/// §283): `Leader::calc_gather@006ceee0`'s walk over the buildings with no city
+/// takes the Woodcutter's Camp (`0x1a2`) and the Mine (`0x1a3`) by exact type.
+/// Row 2064's third close leaves a Farm so, and the original's food falls by its
+/// 160 at the reassembly behind the close.
+#[test]
+fn a_farm_in_no_city_pays_nothing_and_a_camp_does() {
+    let mut sim = world_sim();
+    let t = install(&mut sim);
+    let city = build(&mut sim, 0, t.village, 16, 16);
+    let farm = build(&mut sim, 0, t.farm, 24, 16);
+    sim.plant_camp_forest(tile_pos(56, 56));
+    let camp = build(&mut sim, 0, t.camp, 56, 56);
+    assert!(sim.buildings[farm].city.is_some());
+    assert_eq!(sim.buildings[camp].city, None);
+    sim.close_building(city, false);
+    let bd = &sim.buildings[farm];
+    assert!(bd.alive && bd.active && bd.city.is_none());
+    let paid: Vec<_> = (sim.gather_sites_outside_cities(0).iter())
+        .map(|s| s.resource)
+        .collect();
+    assert_eq!(paid, [Resource::Timber]);
+}
+
 #[test]
 fn an_oil_well_pays_outside_the_city_loop_even_when_it_stands_in_a_city() {
     // The city loop skips `is(OILWELL)` and `is(OILPLATFORM)` explicitly,
