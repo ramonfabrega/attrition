@@ -1108,12 +1108,15 @@ pub struct Panels {
 /// is (`good_ox`, `item_ox`). Else the selected panel and the options'
 /// show. The garrison's shows for one object alone (`position_windows
 /// @00809250` hides it under two captains or more) that is the console's,
-/// an ally's or a building it has infiltrated, and a building only
+/// an ally's, a building it has infiltrated or, once the game is decided,
+/// anyone's (item 5720), and a building only
 /// finished; never for the Library (`0x1b3`), whose own window takes the
 /// options' place while it stands in a city.
 ///
-/// Not built: the display's reveal (`semaphore & 0x50`), which shows any
-/// player's. A group of finished Libraries alone opens the Library's window,
+/// The original's question of a decided game is `semaphore & 0x50`, the
+/// options' `0x40` ([`slots::shows`]): a playback's `0x10` shows any player's
+/// garrison and trainers' window with no button in it (run), and is not
+/// built. A group of finished Libraries alone opens the Library's window,
 /// as one does (item 5696; run on two).
 ///
 /// Under a closed bar the two side windows stand only for a selection
@@ -1156,7 +1159,9 @@ pub fn panels(world: &crate::world::World, input: &crate::input::Input) -> Panel
         b.active && b.ty == Some((slots::LIBRARY - rondata::load::BASE_BUILDTYPES) as usize)
     };
     let [(owner, building)] = captains[..] else {
-        let own = |c: &(_, Option<&sim::Building>)| c.0 == who && c.1.is_some_and(library);
+        let own = |c: &(_, Option<&sim::Building>)| {
+            slots::shows(sim, who, c.0, 0) && c.1.is_some_and(library)
+        };
         let first = captains.first().and_then(|c| c.1);
         p.library = captains.iter().all(own) && first.is_some_and(|b| b.city.is_some());
         p.options = !p.library;
@@ -1164,10 +1169,10 @@ pub fn panels(world: &crate::world::World, input: &crate::input::Input) -> Panel
     };
     let ours = owner == who || sim.is_ally(who, owner);
     let Some(b) = building else {
-        p.garrison = ours;
+        p.garrison = ours || slots::shows(sim, who, owner, 0);
         return p;
     };
-    let shown = ours || b.infiltrated & 1u8.checked_shl(who.into()).unwrap_or(0) != 0;
+    let shown = ours || slots::shows(sim, who, owner, b.infiltrated);
     if !shown || !b.active {
         return p;
     }
