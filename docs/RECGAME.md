@@ -22386,7 +22386,12 @@ step in the original and stands in ours. With the one rule built all four lines 
 - `a_patrol_takes_a_tenth_point`: the lengths and the rooms of the run, then ten legs. A leg goes in at the head of the queue, so
   `redo_patrol_order` copies all ten points each time: **this and row 2072's legs hold the redone patrol**.
 - `an_air_patrol_takes_a_tenth_point`; `an_attack_that_ignores_spies_spares_one_its_craft_at_every_queue_place`, `ignore` 0 and 1 at `queued` 0, 1, 2.
-@@SIZE@@
+- **The order given back keeps its room for the next patrol, in both classes, and the takes hold it** (read and not run by the pass). With the
+  room a dead order hands on held at 8 (`PatrolPools::give`), row 2072 parts on 2,537 and row 2073 on 7,576, each in `units` alone, and
+  the other eleven lines stay whole. With `redo_patrol_order`'s copy held at eight points, row 2072 parts from 2,518 on eleven lines.
+- **The later rounds of the four files name numbers other units hold.** The files were minted in walks without the rules, so from a ninth leg, or a Spy
+  that walks on, the games are not the ones the mint saw: a long patrol of row 2072 on 7,316 and of 2073 on 15,952 names planes and soldiers
+  together. The original takes them, the rows being whole. The battery's gates, arms and skips are pinned anew on the walk as it is.
 - **Not established**: a patrol of more than twelve points was run nowhere, and a row's round sends nine clicks, ten points at the most. A Spy whose leader's copy is a follow or a
   guard is the ledger's own row (A-25). `is_entering_or_exiting` is still no gate of ours' halt (`SimHalt`).
 
