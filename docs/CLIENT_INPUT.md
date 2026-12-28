@@ -254,7 +254,7 @@ The case read is one selected Citizen of the human's, no modifier held, and the 
 | one's own unfinished building | `swarm_around` (`GroupOut::issue_swarm_around@0070afc0`) | `ox`, `whom`, `QUEUE_NEW`, `BUILD_AT` (6) |
 | one's own finished gather building with room | `gather` (`GroupOut::issue_gather@0070aa20`) | `ox`, `QUEUE_NEW` |
 | one's own finished building, damaged, and full or not a gather type | `swarm_around` | `ox`, `whom`, `QUEUE_NEW`, `REPAIR` (13) |
-| one's own finished building, undamaged, not a gather building with room (the city, a full camp) | nothing | |
+| one's own finished building, undamaged, not a gather building with room (the city) | nothing; a full camp and a University say so (item 5715, below) | |
 | an enemy unit, seen | `attack` (`GroupOut::issue_attack@0070b060`) | `ox`, `whom`, `ignore` 0, `QUEUE_NEW` |
 | the ground | `move_to` | §1's fields |
 
@@ -262,8 +262,8 @@ The predicates, in the dispatch's order:
 
 1. **An enemy unit under the cursor is looked for first**, then a friendly building.
 2. **Built** is the object's `is_active` slot (`flags & 4`).
-3. **A gather type** is `build_flags & 0x40`, the letter `g` of `BUILD_FLAGS`: the Woodcutter's camp, the Farm and the
-   Mine.
+3. **A gather type** is `build_flags & 0x40`, the letter `g` of `BUILD_FLAGS`: the Woodcutter's camp, the Farm, the
+   Mine, the Well, the Platform, and the University to a Scholar alone (item 5715).
 4. **Room** is `BuildData::num_gatherers@00630450` below `gather_max`.
 5. **Damaged** is `ObjectData +0x24` nonzero. A repair also asks that the cell's owner be nobody, the player or an
    ally.
@@ -273,6 +273,34 @@ carries the gather test's inputs: ~~the length of the building's `gather_down` c
 the nearest anchor within 24 px. It looks for another slot's unit, then the slot's own building, then another slot's
 building. Another slot's building draws the attack, as the dispatch's attack search does, with units and buildings in
 its mask.
+
+**What a Citizen's pointer and press do over a building** (item 5715), **run** on run2393's packet, seat 4, the preview
+`execute_at_cursor(1, 0)` and the press `(0, 0)` (`~/Library/Caches/attrition/pass-1242/runner-7/cursor.tsv`, `cursor2.tsv`, 92 cells;
+`~/Library/Caches/attrition/item-5715/`, `args.py`, `nobody.py`, `both.py`). Damage, sites, slots, the Well's and the Platform's types
+and nobody inside are pokes. Archers beside him or shift change no number; ctrl or alt held, −1.
+
+| the building | the pointer | the press |
+|---|---|---|
+| one's own site, damaged or not | 16 | `BUILD_AT` |
+| an ally's: finished and damaged, on any land; else | 9; 0 | `REPAIR`, or the land's refusal (§32.10.6); nothing |
+| a Farm, a Well or a Platform **with nobody at work there**, whatever its room or damage | 18, 22, 22 | by the room, below |
+| a Camp or a Mine **with room**, damaged or not | 19, 21 | `gather` |
+| any other of one's own, damaged | 9 | `gather` with room (a Farm, a Well, a Platform), else `REPAIR` |
+| the rest whole: a Farm, a Camp, a Mine, a Well or a Platform | 44, 45, 46, 47, 47 | `gather` with room, else slot 692's line |
+| a whole University, with room or not | 48 | **no order**, slot 693's line |
+| anything else whole | 0, the image of −1 | nothing |
+
+- **The pointer of a Farm, a Well and a Platform is not their press's**: with one at work of four a Farm shows 44, its full one's, and
+  takes him; with nobody and no slot it shows 18 and refuses.
+- The count is `num_gatherers(0, 0)` in both, asked of every type but the University (its arguments, `args.txt`).
+- **A Scholar beside the Citizen**, in either order (14 targets): the University is a gather building, `gather` with room and 692's line
+  without, its pointer 26, or 9 damaged; the pointer over every other finished building is 9 damaged, else 0; the presses are the
+  Citizen's.
+
+**Ours**: `cursor::citizen` and the press's arm. As found → now, of the 92: the pointer 79 → 0, the press 17 → 0; with the Platform's
+eight and the Scholar's fourteen, **114 of 114 each** (`a_citizen_s_pointer_over_a_building`, `a_university_takes_no_citizen`).
+**Not built**: a Scholar alone, who gathers at a University with room, damaged too, and is told slot 1645's line at a full one (run,
+`scholar.tsv`); ours walks him there. **Not run**: an ally's building with a Scholar beside the Citizen, taken as a Citizen's.
 
 ### 6.2 The third script
 
@@ -351,7 +379,7 @@ made. Those rows are the repair, the nothing, the attack and the predicates' ord
   `0x600` units, and gathers there. The scene does not carry the terrain object, so the layer does not mint this (parked 4179d).
 - ~~**Is seen.** The attack asks `is_seen`; an unseen enemy is moved to instead. The layer does not test the fog.~~
   The layer tests it, and the fog's press is played (§10).
-- ~~**The repair's territory test**~~ (§32.10.6), and **the University's** Citizen arm.
+- ~~**The repair's territory test**~~ (§32.10.6), and ~~**the University's** Citizen arm~~ (§6.1, item 5715).
 - **The room test's count.** `num_gatherers` counts the chain's units that `is_gathering_at` the building, plus a few
   types' insiders. The layer takes the chain's length.
 - **Allies.** The scene names an owner, not an alliance. The layer treats every other slot as an enemy.
@@ -4308,9 +4336,10 @@ alone; `a_repair_pick_takes_an_ally_s_building`), and the seven lands by one's o
 
 **Where ours parts** (run, the pass of 2026-12-28):
 
-- **One's own whole University takes nothing**, with room or not (reader E's E5, `pass-1242/reader-e/uni.py`, six of run2393's; a Camp with the same room is `gather`). Ours sends
-  `gather` (the ledger's A-26): no cell of the 100 reaches the gather arm with room, and none is a University.
-- The pointer over a damaged building, `9` whatever the land (ours −1), and the green flash the order or its refusal leaves on the building (ours none): 5701b, 5701a.
+- ~~One's own whole University: ours sends `gather`.~~ **It takes nothing**, with room or not, and says nothing (reader E's E5,
+  `pass-1242/reader-e/uni.py`, six of run2393's; a Camp with the same room is `gather`). Built by item 5715: two rows more, 108 of 108.
+- ~~The pointer over a damaged building, `9` whatever the land: ours −1.~~ Built by item 5715 (§6.1).
+- The green flash the order or its refusal leaves on the building (ours none): 5701a.
 - ~~A caravan alone on its owner's damaged building is not run; ours sends what a Citizen's press does.~~ It walks there and never repairs, and on a city it trades (5701c); ours
   sends what a Citizen's press does.
 
@@ -16484,6 +16513,9 @@ mountain, 698 oil. Each comes with `S_INVALID_ORDER` (0x40), ahead of the gather
 8, 1216.
 
 **The garrison pick's three**, 1645, 1644 and 1643, and its sound alone are §23.6's (item 5703).
+
+**A press on one's own building that takes nobody** (item 5715, §6.1; run): 692 with its name for a full Farm, Camp, Mine, Well or
+Platform, and 693 for a Citizen at a whole University, each with `S_INVALID_ORDER` and a red flash. The Repair pick there is silent.
 
 **Ours**: `frame/feedback.rs` (the state, the words, the layout), `Input::say`, `Input::tell_no_war`, `Input::empties`, drawn by
 `frame::feedback_layers` under every panel. The sentences are read from the install at run time. **The presses of ours that tell no
