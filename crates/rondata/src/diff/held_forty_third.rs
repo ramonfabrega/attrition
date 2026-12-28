@@ -193,7 +193,7 @@ pub(crate) const FORTY_THIRD_PREDICTED: [(i32, u8, u8, i32, i32); 8] = [
     (-1, 0b0000_0000, 0b0000_0010, -1, 0),     // row 2056
     (-1, 0b0000_0000, 0b0000_0100, -1, 0),     // row 2057
     (-1, 0b0000_0000, 0b0000_0000, -1, -1),    // row 2058
-    (8_825, 0b0000_0000, 0b0000_0001, -1, 0),  // row 2059
+    (14_399, 0b0000_0000, 0b0000_0001, -1, 0), // row 2059: 8,825 before item 5688
     (-1, 0b0000_0000, 0b0000_0000, -1, -1),    // row 2060
     (11_961, 0b0000_0000, 0b0000_0001, -1, 0), // row 2061
     (-1, 0b0000_0000, 0b0000_0000, -1, -1),    // row 2062
@@ -212,7 +212,7 @@ const FORTY_THIRD_FALLS: [&[(usize, i32, i32)]; 8] = [
     // row 2058
     &[],
     // row 2059
-    &[(0, 0, 5)],
+    &[(0, 0, 4)],
     // row 2060
     &[],
     // row 2061
@@ -306,16 +306,33 @@ pub(crate) const FORTY_THIRD_ARMS: [Arms; 8] = [
     ],
     // row 2058
     &[
-        ("patrol", &[("a patrol given", 24)]),
-        ("form", &[("formed, the patrol kept", 21), ("formed", 3)]),
+        (
+            "patrol",
+            &[
+                ("a patrol given", 10),
+                ("the air arm", 12),
+                ("nobody ordered", 2),
+            ],
+        ),
+        (
+            "form",
+            &[
+                ("formed, the patrol kept", 9),
+                ("not formed", 12),
+                ("formed", 3),
+            ],
+        ),
         ("halt", &[("every order dropped", 24)]),
-        ("attack_ground", &[("the ground arm", 25)]),
+        (
+            "attack_ground",
+            &[("the ground arm", 19), ("nobody ordered", 6)],
+        ),
         ("alarm", &[("the bell", 5), ("the all-clear", 2)]),
         ("recall", &[("the rally cleared", 7)]),
-        ("trade", &[("a route given", 3)]),
+        ("trade", &[("a route given", 2), ("nobody ordered", 1)]),
         (
             "launch_patrol",
-            &[("no plane ready", 29), ("a plane sent", 3)],
+            &[("no plane ready", 27), ("a plane sent", 5)],
         ),
         ("flight", &[("no plane ready", 32)]),
         ("treaty", &[("asked", 28)]),
@@ -333,27 +350,36 @@ pub(crate) const FORTY_THIRD_ARMS: [Arms; 8] = [
         ("chat_set", &[("a status changed", 38)]),
         ("ping", &[("an ally's army sent", 4)]),
         ("eject_all", &[("the garrison sent out", 6)]),
-        ("scramble", &[("a plane sent", 4)]),
-        ("stop_spell", &[("a cast stopped", 38)]),
+        ("scramble", &[("a plane sent", 3), ("no plane ready", 1)]),
+        (
+            "stop_spell",
+            &[("a cast stopped", 33), ("no cast stopped", 5)],
+        ),
         (
             "siege_attack",
-            &[("the siege attacks, the rest guards", 13)],
+            &[
+                ("the siege attacks, the rest guards", 10),
+                ("the whole group attacks", 3),
+            ],
         ),
     ],
     // row 2059
     &[
-        ("patrol", &[("a patrol given", 11)]),
-        ("form", &[("formed, the patrol kept", 9), ("formed", 2)]),
+        ("patrol", &[("a patrol given", 10), ("nobody ordered", 1)]),
+        ("form", &[("formed, the patrol kept", 10), ("formed", 1)]),
         ("halt", &[("every order dropped", 11)]),
-        ("attack_ground", &[("the ground arm", 12)]),
+        (
+            "attack_ground",
+            &[("the ground arm", 11), ("nobody ordered", 1)],
+        ),
         ("alarm", &[("the bell", 1), ("the all-clear", 1)]),
         ("recall", &[("the rally cleared", 2)]),
-        ("trade", &[("a route given", 2)]),
+        ("trade", &[("a route given", 1), ("nobody ordered", 1)]),
         (
             "launch_patrol",
-            &[("a plane sent", 5), ("no plane ready", 3)],
+            &[("a plane sent", 6), ("no plane ready", 2)],
         ),
-        ("flight", &[("no plane ready", 8)]),
+        ("flight", &[("no plane ready", 6), ("a plane sent", 2)]),
         ("treaty", &[("asked", 10)]),
         ("tribute", &[("offered", 3)]),
         ("accept", &[("committed", 7)]),
@@ -369,11 +395,11 @@ pub(crate) const FORTY_THIRD_ARMS: [Arms; 8] = [
         ("chat_set", &[("a status changed", 14)]),
         ("ping", &[("an ally's army sent", 4)]),
         ("scramble", &[("a plane sent", 2)]),
-        ("stop_spell", &[("a cast stopped", 13)]),
         (
-            "siege_attack",
-            &[("the siege walks up, the rest guards", 1)],
+            "stop_spell",
+            &[("a cast stopped", 10), ("no cast stopped", 3)],
         ),
+        ("siege_attack", &[("nobody ordered", 1)]),
     ],
     // row 2060
     &[
@@ -547,7 +573,9 @@ pub(crate) const FORTY_THIRD_MLRS: [&[i32]; 8] = [
 ];
 
 /// The packages our stream does not act on, by kind, a row: the orders of a
-/// group that holds nobody ours has left.
+/// group that holds nobody ours has left. Rows 2058 and 2059 skip since item
+/// 5688 as the original does: each file was minted on a walk that kept the ten
+/// inside, and both rows are whole over the packages it no longer acts on.
 #[cfg(test)]
 const FORTY_THIRD_SKIPS: [&[(&str, usize)]; 8] = [
     // row 2056
@@ -555,9 +583,19 @@ const FORTY_THIRD_SKIPS: [&[(&str, usize)]; 8] = [
     // row 2057
     &[],
     // row 2058
-    &[],
+    &[
+        ("patrol", 2),
+        ("form", 3),
+        ("halt", 3),
+        ("attack_ground", 3),
+    ],
     // row 2059
-    &[],
+    &[
+        ("patrol", 1),
+        ("halt", 1),
+        ("attack_ground", 1),
+        ("stop_spell", 3),
+    ],
     // row 2060
     &[],
     // row 2061

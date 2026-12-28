@@ -19,9 +19,10 @@
 //!
 //! The tail is [`garrison_tail`], shared with `Object::insert_inside@00647e90`'s
 //! mirror (`delta` +1; that function is not swept). The crate keeps no
-//! `inside_up`/`inside_down` words — a unit's holder is one pointer
+//! `inside_up`/`inside_down` numbers — a unit's holder is one pointer
 //! (`Unit::inside`, `Unit::inside_unit`) — so [`SimRemoveInside`]'s splice is
-//! empty and says it is in a chain.
+//! empty and says it is in a chain; the two `who` bytes it would move are
+//! [`super::inside_links`]'s (item 5688).
 
 /// The garrison counters the tail moves: `LeaderData +0xa28`, `+0xa2c`,
 /// `+0xa30`, `+0xa34`.

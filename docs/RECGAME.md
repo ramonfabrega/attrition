@@ -21273,6 +21273,7 @@ rules built.*
 - **Three part sooner, on nothing declared.** Row 2059's `units` parts 1,225 states before its term. Rows 2062 and 2063 part on `leaders` two states after
   the press of the Disband, and on the Farm's `build` 40 states on, as §269.3 allowed: their term is not reached.
 - **Both games the original closes are off its tick in ours**, 2059 and 2061 (`GAME_END` 177 of 179).
+- **Rows 2058 and 2059 are whole since item 5688** (§276).
 
 ## 270. A Dutch merchant that finds a building walks to its city: row 2054 of the forty-second is whole (item 5672)
 
@@ -21512,7 +21513,25 @@ A captain takes its squad out with it, so a member is no longer inside at its ow
 land, board, disembark, a barge off a platform, a boat that dies into one, a regrown figure, a death inside, a disband. The walk is
 `Sim::eject_from_ally` (`leaders/relations.rs`).
 
-@@SCORE@@
+**The value diff.** Row 2059's 3,218: slot 1's capital `1/2000`, six of slot 0's figures in it, trains the Citizen `1/82`.
+
+| | the original | ours, before |
+|---|---|---|
+| `0/27`, the tail: `inside_down_who` | 1 | 0 |
+| `1/82`, born and out: `inside_up_who` | 0 | 1 |
+
+Row 2058's 4,443: slot 0 leaves its alliance with slot 4, whose capital `4/2000` holds slot 0's `0/22` to `0/27` and `0/30` to `0/33`. The original
+has all ten outside, `0/22` at (59256, 48696), in groups 7, 8, 3 and 5; ours had them inside. The capital's `inside_down_who` stays 0 until it trains on
+4,655.
+
+| row | as found | the bytes alone | both |
+|---|---|---|---|
+| 2058 | 4,443 | 4,443 | **whole**, 24,001 states |
+| 2059 | 3,218 | 4,443 | **whole**, 14,400 states, the original's last |
+
+**What backs it.** Diff-backed: every line of run3003 on 3,215 to 3,468 and of run3004 on 4,440 to 4,693, and both rows' twelve sums. Unit tests:
+`a_birth_behind_an_ally_keeps_his_who`, `a_broken_alliance_empties_the_hosts`, `a_broken_alliance_sends_a_plane_home_and_not_a_helicopter`,
+`a_broken_alliance_puts_a_rider_off_the_other_s_boat`.
 
 **Not established**
 

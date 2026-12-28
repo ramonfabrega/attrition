@@ -2045,7 +2045,8 @@ three-seat lobby at style 0, moves every §7 leaf the window reaches but
 `Armies::diplo_change(this)` on every level (`Leader::set_diplo
 (006ec6a0)`; an equal set returns first), which held the word past 1099;
 it is **1150 of 1150 computed** (`run1575_s_word_is_pinned_as_found`).
-Not ported from `set_diplo`: the alliance-break eject, ~~the `ally_mask`
+Not ported from `set_diplo`: ~~the alliance-break eject~~ (built by item 5688,
+`docs/RECGAME.md` §276), ~~the `ally_mask`
 bits (4206c)~~ (ported by item 4388, below), the third-party message, ~~the alliance's victory test~~
 (ported by item 5529, §10.2), `recalc_borders`.
 
