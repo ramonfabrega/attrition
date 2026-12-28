@@ -475,7 +475,10 @@ pub(crate) const THIRTY_NINTH_ARMS: [Arms; 8] = [
     &[
         ("patrol", &[("a patrol given", 23)]),
         ("form", &[("formed, the patrol kept", 23)]),
-        ("halt", &[("every order dropped", 24)]),
+        (
+            "halt",
+            &[("no order to drop", 1), ("every order dropped", 23)],
+        ),
         ("alarm", &[("the bell", 5), ("the all-clear", 2)]),
         ("recall", &[("the rally cleared", 7)]),
         ("trade", &[("a route given", 8)]),
@@ -547,7 +550,8 @@ pub(crate) const THIRTY_NINTH_MLRS: [&[i32]; 8] = [
     &[],                       // row 2031
 ];
 
-/// The packages our stream cannot act on, by kind, a row (item 5570). The
+/// The packages our stream cannot act on, by kind, a row, each by its frame
+/// (item 5570; the frames, item 5580). The
 /// files were minted off our walks of 2026-12-22, and their orders name
 /// units by number; a rule that moves a walk leaves a late package naming
 /// units our walk no longer holds ("the selection acted on nothing"). Row
@@ -557,15 +561,19 @@ pub(crate) const THIRTY_NINTH_MLRS: [&[i32]; 8] = [
 /// that row being whole (item 5573). Any other
 /// skip on a state the walk shares with the original is a defect of ours.
 #[cfg(test)]
-const THIRTY_NINTH_SKIPS: [&[(&str, usize)]; 8] = [
-    &[("attack_ground", 1)],                                   // row 2024
-    &[],                                                       // row 2025
-    &[],                                                       // row 2026
-    &[],                                                       // row 2027
-    &[("patrol", 1), ("attack_ground", 2), ("stop_spell", 3)], // row 2028
-    &[],                                                       // row 2029
-    &[],                                                       // row 2030
-    &[("stop_spell", 2)],                                      // row 2031
+const THIRTY_NINTH_SKIPS: [&[(&str, &[i32])]; 8] = [
+    &[("attack_ground", &[14_700])], // row 2024
+    &[],                             // row 2025
+    &[],                             // row 2026
+    &[],                             // row 2027
+    &[
+        ("patrol", &[22_900]),
+        ("attack_ground", &[17_100, 17_700]),
+        ("stop_spell", &[11_882, 12_482, 13_082]),
+    ], // row 2028
+    &[],                             // row 2029
+    &[],                             // row 2030
+    &[("stop_spell", &[22_682, 23_282])], // row 2031
 ];
 
 /// **The thirty-ninth's rows, as declared** (item 5531, before any file): each
@@ -2581,7 +2589,7 @@ pub(crate) mod tests {
     /// pass of 2026-12-23, item 5568). A kind counts as acting on a file
     /// only by a label off this list. With five of them listed, a file whose
     /// every tribute read "a purse too short" still counted the kind.
-    pub(crate) const IDLE: [&str; 19] = [
+    pub(crate) const IDLE: [&str; 21] = [
         "no plane ready",
         "nobody ordered",
         "nobody sent",
@@ -2601,6 +2609,8 @@ pub(crate) mod tests {
         "the statuses as they stood",
         "no cast stopped",
         "no arm read",
+        "no order to drop",
+        "the window's own",
     ];
 
     /// **The four kinds whose label is a fall-through part their twins**
@@ -2641,14 +2651,13 @@ pub(crate) mod tests {
     /// **Each kind of each file by the arm it enters in ours**, held to
     /// [`THIRTY_NINTH_ARMS`] up to our close, so that a kind entered by its
     /// wrong arm shows; every one of the 24 acts on three files or more, and
-    /// the stream delivers each but [`THIRTY_NINTH_SKIPS`]. **The item's count is here**: the handlers a
-    /// scored game enters ([`ENTERED`](crate::diff::handlers::ENTERED)), that
-    /// with these files' own, and the original's 83. The first two are one
-    /// number since the eight were taken: the original enters all 24 too. The
-    /// declaration read 32 for a base that was 50 (`docs/RECGAME.md` §223).
+    /// the stream delivers each but [`THIRTY_NINTH_SKIPS`]. **The original's word on the
+    /// 24 is its own coverage of these takes** ([`own_takes_enter`]): each kind
+    /// on three of them or more, and 49 handlers between them.
+    ///
+    /// [`own_takes_enter`]: crate::diff::handlers::own_takes_enter
     #[test]
     fn the_thirty_ninth_s_files_enter_each_kind_by_its_arm() {
-        use crate::diff::handlers::{ENTERED, NEVER};
         let Some(inst) = crate::testenv::install() else {
             return;
         };
@@ -2686,8 +2695,11 @@ pub(crate) mod tests {
                     }
                 }
                 let skips = THIRTY_NINTH_SKIPS[k].iter().find(|s| s.0 == kind);
-                if e.skipped != skips.map_or(0, |s| s.1) {
-                    wrong.push(format!("row {row}: the stream skips {} {kind}", e.skipped));
+                if e.skips != skips.map_or(&[][..], |s| s.1) {
+                    wrong.push(format!(
+                        "row {row}: the stream skips {kind} on {:?}",
+                        e.skips
+                    ));
                 }
                 if e.arms.iter().any(|a| !IDLE.contains(&a.0)) {
                     *acts.entry(kind).or_insert(0) += 1;
@@ -2705,20 +2717,12 @@ pub(crate) mod tests {
                 wrong.push(format!("{kind} acts on {n} files"));
             }
         }
-        let mut entered: std::collections::BTreeSet<String> =
-            ENTERED.iter().map(|e| e.0.to_string()).collect();
-        let scored = entered.len();
-        entered.extend(acts.keys().map(|k| format!("process_{k}")));
-        let known = |h: &String| NEVER.contains(&h.as_str()) || ENTERED.iter().any(|e| e.0 == h);
-        if let Some(h) = entered.iter().find(|h| !known(h)) {
-            wrong.push(format!("{h} is no handler of the original's"));
-        }
-        let of = (scored, entered.len(), ENTERED.len() + NEVER.len());
-        println!("HANDLERS {of:?}");
-        // `ENTERED`'s own length is `handlers`' to pin: a later battery grows it.
-        if of != (scored, scored, 83) {
-            wrong.push(format!("the handlers entered: {of:?}"));
-        }
+        wrong.extend(crate::diff::handlers::own_takes_enter(
+            &THIRTY_NINTH,
+            &kinds(),
+            3,
+            49,
+        ));
         assert!(wrong.is_empty(), "{}", wrong.join("\n"));
     }
 

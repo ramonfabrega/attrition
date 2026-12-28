@@ -16683,15 +16683,16 @@ a Helicopter: `~/ron-data/right-press/run1164-seat1-plane-press{,-full}.tsv`; th
 Behind ctrl, alt's siege arm and a Citizen's two arms (§6, §155), ahead of a spy's and of the attack's, in this order:
 
 1. **The Airbase** (`execute_at_cursor@007c6630` :1412 to :1476), for a selection with **any member of the air**, a Helicopter too, but **no
-   Fighter-Bomber** (the line of `0x134`, which `COUNT_CAN_AIR_GARRISON` leaves out: run, the type posed, the pass of 2026-12-28, reader D's D9; ours counts it and sends it
-   to land, the ledger's A-26). It looks
+   Fighter-Bomber** (the line of `0x134`, a carrier's plane, which `COUNT_CAN_AIR_GARRISON` leaves out: run, the type posed, the pass of
+   2026-12-28; ours since item 5711): alone, its pointer over one's own Airbase is `0x1e` and its press `flight(.., 0xa)`, the next arm's.
+   Beside a Bomber the arm is entered: the Bomber first, both land; the Fighter-Bomber first, refused. It looks
    for a finished Airbase or Missile Silo, one's own or an ally's, and **passes over whatever else stands nearer**, a unit of anyone's or an
    enemy's city. One's own Airbase with room (`num_aircraft_here` under 10), or that is the **first member's** home, full or not: `flight(o,
-   who, 0, 0, 0, 1)` and `0xb`. Refused (full, an ally's, a Silo, or a first member that does not fly): the pointer is `0x2b`, and the
+   who, 0, 0, 0, 1)` and `0xb`. Refused (full, an ally's, a Silo, or a first member that does not fly or is a Fighter-Bomber): the pointer is `0x2b`, and the
    press goes on to the next arm, whose own search takes the nearest object, that Airbase or not.
 2. **The plane's** (:1511 to :1617), for **any** member that `is_plane`, aboard or flying, in either order, or ~~a captain inside whose type
    flies like a helicopter~~ **the group's leader** (`GroupData::find_leader`, captains on the map first) where it is inside and flies like a helicopter: with one figure on the map
-   beside it the arm is not entered (run, both orders, reader D's D10; ours lets any member bring it, the ledger's A-26). One search over every slot, the nearest object, seen or not:
+   beside it the arm is not entered (run, both orders, and beside a second Helicopter in the air; ours since item 5711). One search over every slot, the nearest object, seen or not:
 
 | over | the pointer | the press |
 |---|---|---|
@@ -16710,9 +16711,16 @@ Citizen's; ours gave these selections nothing, and `swarm_around` on an unfinish
 one function for both), and `cursor::air`. **The count**: `PLANE_PRESSED`, `a_plane_s_right_press_flies_it`, every row the run wrote but the poked
 missiles', **(94, 128) → (280, 280) of 280**, presses and pointers, and 13 of this item's rows beside them, 293 in all; of the two Bombers' 108 cells the item counts, 80 parted and none does.
 
+**The leader's rows** (item 5711; `~/ron-data/right-press/run1164-seat1-plane-leader.{tsv,py}`, the pass's reader D; the type and the off-map word
+posed): nine selections over nine targets, 75 rows, held whole by `a_carrier_s_plane_does_not_land_at_an_airbase` (36) and
+`a_helicopter_aboard_flies_only_where_it_leads` (39). **26 of 75 parted as found, 6 and 20, and none does.** `Sim::lands_at` is
+`Sim::base_can_carry` of a finished hangar of the seat's own, where a second copy of it stood; `View::leader` is `find_leader` for the three
+places that ask it.
+
 **Not established**:
 
-- A Helicopter inside a building, over one's own Airbase: the rig faulted. Ours lands it.
+- A Helicopter inside a building, over one's own Airbase, leading or alone: the rig faulted, six rows more. Ours lands it.
+- A Fighter-Bomber off a Carrier of its own: the rows are Bombers given its type, and their home an Airbase.
 - A Carrier selected is an arm of its own (run, not built); a Carrier **under** a plane shows `0x2b` or `0x1e` by the plane's type, and ours `0x1e`.
 - A refused Airbase with another's unit nearer: the original's `flight` goes to the unit, and ours' by the same search; no row holds it.
 - A missile selected shows its own numbers (`0x3d`, `0x3e`, `0x2a`, `0x3f`); no person selects one.

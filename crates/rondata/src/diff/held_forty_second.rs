@@ -511,8 +511,18 @@ pub(crate) const FORTY_SECOND_ARMS: [Arms; 8] = [
     // row 2053
     &[
         ("patrol", &[("nobody ordered", 4), ("a patrol given", 14)]),
-        ("form", &[("formed", 4), ("formed, the patrol kept", 14)]),
-        ("halt", &[("every order dropped", 18)]),
+        (
+            "form",
+            &[("nobody ordered", 4), ("formed, the patrol kept", 14)],
+        ),
+        (
+            "halt",
+            &[
+                ("nobody ordered", 3),
+                ("every order dropped", 14),
+                ("no order to drop", 1),
+            ],
+        ),
         ("attack_ground", &[("nobody ordered", 8)]),
         ("alarm", &[("the bell", 5), ("the all-clear", 2)]),
         ("recall", &[("the rally cleared", 7)]),
@@ -617,10 +627,17 @@ pub(crate) const FORTY_SECOND_ARMS: [Arms; 8] = [
             &[
                 ("formed, the patrol kept", 20),
                 ("not formed", 7),
-                ("formed", 4),
+                ("nobody ordered", 4),
             ],
         ),
-        ("halt", &[("every order dropped", 31)]),
+        (
+            "halt",
+            &[
+                ("every order dropped", 23),
+                ("nobody ordered", 4),
+                ("no order to drop", 4),
+            ],
+        ),
         (
             "attack_ground",
             &[
@@ -2815,13 +2832,13 @@ pub(crate) mod tests {
     /// **Each kind of each file by the arm it enters in ours**, held to
     /// [`FORTY_SECOND_ARMS`] up to our close, so that a kind entered by its
     /// wrong arm shows; every one acts on two files or more, and
-    /// the stream delivers each but [`FORTY_SECOND_SKIPS`]. **The handlers' count is
-    /// here**: the ones a scored game enters
-    /// ([`ENTERED`](crate::diff::handlers::ENTERED)) with these files' own, 63 of
-    /// the original's 83, which a solo file can take no further (§263.2).
+    /// the stream delivers each but [`FORTY_SECOND_SKIPS`]. **The original's word on
+    /// the kinds is its own coverage of these takes** ([`own_takes_enter`]):
+    /// each on two of them or more, and 58 handlers between them.
+    ///
+    /// [`own_takes_enter`]: crate::diff::handlers::own_takes_enter
     #[test]
     fn the_forty_second_s_files_enter_each_kind_by_its_arm() {
-        use crate::diff::handlers::{ENTERED, NEVER};
         let Some(inst) = crate::testenv::install() else {
             return;
         };
@@ -2845,6 +2862,7 @@ pub(crate) mod tests {
         }
         let got: Vec<_> = got.into_iter().flatten().collect();
         let (mut wrong, mut acts) = (Vec::new(), std::collections::BTreeMap::new());
+        let five = &SEVEN[2..];
         for (k, effects) in got.iter().enumerate() {
             let row = FORTY_SECOND_ROWS[k];
             let mut have: Vec<(&str, &[(&str, usize)])> = Vec::new();
@@ -2867,6 +2885,12 @@ pub(crate) mod tests {
                 if e.skipped != skips.map_or(0, |s| s.1) {
                     wrong.push(format!("row {row}: the stream skips {} {kind}", e.skipped));
                 }
+                // Our stream skips every package of the window's five, so they
+                // act on no file here and the original alone is their witness.
+                let sent: usize = e.arms.iter().map(|a| a.1).sum();
+                if five.contains(&kind) && e.skipped != sent {
+                    wrong.push(format!("row {row}: the stream takes {kind}"));
+                }
                 if e.arms.iter().any(|a| !IDLE.contains(&a.0)) {
                     *acts.entry(kind).or_insert(0) += 1;
                 }
@@ -2880,25 +2904,16 @@ pub(crate) mod tests {
         }
         for kind in kinds() {
             let n = acts.get(kind).copied().unwrap_or(0);
-            if n < 2 {
+            if n < 2 && !five.contains(&kind) {
                 wrong.push(format!("{kind} acts on {n} files"));
             }
         }
-        let mut entered: std::collections::BTreeSet<String> =
-            ENTERED.iter().map(|e| e.0.to_string()).collect();
-        entered.extend(acts.keys().map(|k| {
-            let name = k.split(' ').next().expect("a name");
-            format!("process_{name}")
-        }));
-        let known = |h: &String| NEVER.contains(&h.as_str()) || ENTERED.iter().any(|e| e.0 == h);
-        if let Some(h) = entered.iter().find(|h| !known(h)) {
-            wrong.push(format!("{h} is no handler of the original's"));
-        }
-        let of = (entered.len(), ENTERED.len() + NEVER.len());
-        println!("HANDLERS {of:?}");
-        if of != (63, 83) {
-            wrong.push(format!("the handlers entered: {of:?}"));
-        }
+        wrong.extend(crate::diff::handlers::own_takes_enter(
+            &FORTY_SECOND,
+            &kinds(),
+            2,
+            58,
+        ));
         assert!(wrong.is_empty(), "{}", wrong.join("\n"));
     }
 
