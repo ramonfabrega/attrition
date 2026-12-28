@@ -797,6 +797,30 @@ def close_lines(item, items, batteries, owed):
     return out
 
 
+def spent_lines(item, items, batteries, unspent):
+    """That a row item's lane adds its battery to `SPENT` itself (the pass of
+    2026-12-28). `unspent` is `book.unspent`: a battery no leaf has been read
+    off on the base, and the line the list takes. Every lane with a row of it
+    is told the same bytes, since two identical additions merge clean and a
+    lane told to leave the line to another (5707) is red at its own gate."""
+    mine, out = titled_rows(items[item]), []
+    for module, entries in unspent.items():
+        if not any(n in mine and not whole for n, whole in batteries.get(module, {}).items()):
+            continue
+        out += ['', '## The battery is spent by your leaf', '',
+                f'No leaf has been read off `{module}` on your base. The commit that lands your `row_<N>_s_…` test, or a '
+                f'row whole, adds the battery to `SPENT` in `crates/rondata/src/diff/held_out.rs` **yourself**, as the '
+                f"list's last line: `{SPENT_TEST}` is red without it, and red on the line with no leaf beside it. Write "
+                'exactly this and no word in the comment above the list:', '', '```', *entries, '```', '',
+                'Any other lane on this battery adds the same bytes, and two identical additions merge clean: never '
+                'leave it to that lane or to the booking.']
+    return out
+
+
+# A ledger row's status once a lane has built it, as `tools/ledger.py` reads it.
+STRUCK_AS = 'BUILT `<sha>` (item {item}; <document and section>)'
+
+
 def driver_address(ref=''):
     """What a lane puts in `SendMessage`'s `to`, as the brief says it (the
     pass of 2026-12-23: `commander` was refused as ambiguous, an offline
@@ -897,6 +921,13 @@ def compose(item, kind, *, queue, frame, base, model, runs, sections: list, read
             f'`## Parked`, as `- **{item}a. <title>**`, then `{item}b`; when it is about a mechanic, add one '
             'line under that document\'s "What is not established". There is no parked file to append to '
             '(DECISIONS 125); the old rows are `docs/audit/parked-archive.md`.']
+    # Lanes 5635 and 5693 (the pass of 2026-12-28) said it in their journals
+    # alone; 5693's paragraph names no ledger row, so every brief says it.
+    out += ["- **A row of the readings' ledger that you build is struck by you, in the file**, whether or not your item "
+            'names it: in `docs/audit/2026-11-28-readings-1128.md`, on the row\'s own line, the status between `** — ` '
+            f'and `. Read at:` goes from RATIFIED to {STRUCK_AS.format(item=item)}, and '
+            '`python3 tools/ledger.py --count` falls by the rows you struck. Your journal quotes the row\'s title; '
+            'the strike is never left to the journal alone and never to the booking.']
     if close is not None:
         out += close(items)
     if no_seams and kind in ('residue', 'chapter') and on_a_leaf(items[item]):
@@ -921,7 +952,7 @@ def compose(item, kind, *, queue, frame, base, model, runs, sections: list, read
                 'address and no landing has built. A leaf whose writer sits in one of these functions is '
                 'that row\'s term until a diff says otherwise: `python3 tools/ledger.py <function or '
                 'address>` prints the row whole, with its rule and ours\' site, **before you read the '
-                'listing**; a landing that builds one names the row in its journal.', '', '```']
+                'listing**; a landing that builds one strikes it in the file, as said above.', '', '```']
         out += ledger()
         out += ['```']
         # The pass of 2026-12-20, second: items 5431 and 5436 built one site.
@@ -1035,9 +1066,11 @@ def main():
     def close(items):
         try:
             tree = book.Tree()
-            return close_lines(args.item, items, book.battery_rows(tree), lambda rows: book.kept_closed(tree, rows))
+            rows = book.battery_rows(tree)
+            return (close_lines(args.item, items, rows, lambda whole: book.kept_closed(tree, whole))
+                    + spent_lines(args.item, items, rows, book.unspent(tree)))
         except book.Refused as e:
-            print(f"brief.py: what a battery's close owes is not read: {e}", file=sys.stderr)
+            print(f"brief.py: what a battery's close and its first leaf owe is not read: {e}", file=sys.stderr)
             return []
     base = subprocess.run(['git', 'rev-parse', '--short=8', 'HEAD'], cwd=ROOT,
                           capture_output=True, text=True, check=True).stdout.strip()

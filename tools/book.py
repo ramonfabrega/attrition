@@ -105,7 +105,13 @@ leaving item's paragraph says `<n> row(s) struck`, a number or a word to
 twelve, the ledger's open count is that many below the count on the first
 parent of its lane's merge, another lane's strikes since then set aside, or
 the booking refuses with both counts; `--strikes-differ "<why>"` books it
-and prints the reason.
+and prints the reason. **And a row the item's journal says is `BUILT`** (the
+pass of 2026-12-28: item 5693's paragraph named no row, its journal said one
+was struck, and the ledger held it open): a paragraph of the journal that
+names the ledger and says `BUILT` or `this strikes` is held to the ledger, by
+the row's title where it quotes one and else by its family's open count
+([`built_refusals`]). A booking refuses, under the same flag; `--check` names
+them for every lane merged since the last booking and refuses nothing.
 
 **And a fold's list** (the pass of 2026-12-22, third). Folding a battery onto the headline
 owes a pin in `diff/handlers.rs` that nothing asked for (gate-5539 red). A
@@ -119,8 +125,12 @@ booking and `--rev` print the command alone.
 The thirty-ninth closed at item 5603 and stood on `release_gate.py`'s kept
 list to item 5629's booking, its eight games in every tier-1 gate between.
 A battery whose rows all read whole is on the closed list and off the kept
-one, or `--check` refuses; as with a fold's list, a booking and `--rev`
-print the write alone. `TIER1_KEPT_CLOSED` names those kept by decision.
+one, or `--check` refuses, **and so does the booking** (the pass of
+2026-12-28: at the forty-fourth's close no lane held the move, the last two
+leaves being two lanes', and the booking only printed it): the refusal names
+both lines of `release_gate.py`, and a move made in the tree is refused too
+until `--also tools/release_gate.py` puts it in the commit. `--rev` prints
+the write alone. `TIER1_KEPT_CLOSED` names those kept by decision.
 
 **And the battery's two guards** (the pass of 2026-12-23, second). The
 drain's gate went red in three minutes on a queue `--check` had passed: the
@@ -1696,7 +1706,7 @@ def ledger_refusals(tree):
 
 
 NUMBERS = ('one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve')
-STRUCK = re.compile(r'\b(\d+|' + '|'.join(NUMBERS) + r')\s+rows?\s+struck\b', re.I)
+STRUCK = re.compile(r'\b(\d+|' + '|'.join(NUMBERS) + r')\s+(?:ledger\s+)?rows?\s+struck\b', re.I)
 
 
 def says_struck(paragraph):
@@ -1750,6 +1760,69 @@ def strike_refusals(text, leaving, tree):
             '(its status to `BUILT <sha> (<item>)`; --also carries the file), or say why with --strikes-differ "<why>"']
 
 
+SAYS_BUILT = re.compile(r'\bBUILT\b|\bthis strikes\b')
+SAYS_NONE = re.compile(r'\b(?:none|no)\b[^.;:]{0,40}\b(?:struck|built)\b', re.I)
+
+
+def merged_lanes(tree, since=None):
+    """`[(sha, item)]` of the lanes' merges on the first parents, newest first."""
+    log = git(tree.root, 'log', '--first-parent', '--merges', '-400', '--format=%H %s',
+              f'{since}..{tree.rev or "HEAD"}' if since else tree.rev or 'HEAD')
+    found = ((line.split(' ', 1)[0], re.search(r'\batt-(\d+)\b', line)) for line in log.stdout.splitlines())
+    return [(sha, int(m[1])) for sha, m in found if m]
+
+
+def journal_of(tree, item):
+    """`(path, text)` of the item's journal, or None."""
+    if tree.rev is None:
+        names = [f'docs/journal/{f.name}' for f in (tree.root / 'docs/journal').glob(f'*-item-{item}.md')]
+    else:
+        got = git(tree.root, 'ls-tree', '--name-only', tree.rev, 'docs/journal/')
+        names = [f for f in got.stdout.splitlines() if f.endswith(f'-item-{item}.md')]
+    return (max(names), tree.read(max(names))) if names else None
+
+
+def built_refusals(leaving, tree):
+    """The open rows of the readings' ledger that a leaving item's journal
+    says are built. A paragraph (or a bullet) that names the ledger and says
+    `BUILT` or `this strikes` is read, and not one that says none was. An
+    open row whose title it quotes is named; where it quotes none, the
+    families it names (`A-24`) whose open count is no lower than on the first
+    parent of the lane's first merge, each with its open rows. Another lane's
+    strike in the family hides one; nothing invents one."""
+    import ledger
+    out, merges = [], None
+    for item in leaving:
+        found = journal_of(tree, item)
+        if found is None:
+            continue
+        path, text = found
+        for paragraph in re.split(r'\n\s*\n|\n(?=\s*[-*] )', text):
+            words = ' '.join(paragraph.split())
+            if not ('ledger' in words.lower() and SAYS_BUILT.search(words)) or SAYS_NONE.search(words):
+                continue
+            rows = ledger.rows(tree.read(READINGS[0]))
+            now = [r for r in rows if ledger.is_open(r)]
+            named = [r for r in now if r['title'] in words]
+            if not named and not any(r['title'] in words for r in rows):
+                merges = merged_lanes(tree) if merges is None else merges
+                first = next((sha for sha, n in reversed(merges) if n == item), None)
+                if first is None:
+                    continue
+                was = [r for r in ledger.rows(Tree(tree.root, f'{first}^1').read(READINGS[0])) if ledger.is_open(r)]
+                for family in sorted(set(re.findall(r'\bA-\d+\b', words))):
+                    held = [r for r in now if r['family'] == family]
+                    if len(held) >= sum(r['family'] == family for r in was):
+                        named += held
+            if named:
+                which = '; '.join(f'{r["family"]} / {r["title"]}' for r in named)
+                out.append(f'{path}{tree.where()} says is built (`{words[:90]}`) what {READINGS[0]} holds open'
+                           f'{", one of" if len(named) > 1 else ""}: {which}. Item {item} is booked with the row struck in '
+                           f'the file (its status, from RATIFIED, to BUILT `<sha>` (item {item}; <document and section>); '
+                           '--also carries the file), or say why with --strikes-differ "<why>"')
+    return out
+
+
 # ---- a fold's list (the same pass) ----
 
 HELD_OUT_RS = 'crates/rondata/src/diff/held_out.rs'
@@ -1767,6 +1840,17 @@ def folded(tree):
         if len(found) != 1:
             raise Refused(f'cannot read {name} from {HELD_OUT_RS}{tree.where()}: {len(found)} found')
         out += [e.strip().lstrip('&').rsplit('::', 1)[-1] for e in found[0].split(',') if e.strip()]
+    return out
+
+
+def unspent(tree):
+    """`{module: [the line `SPENT` takes, …]}` of the batteries the headline
+    does not fold yet, spelt as the list spells every other: what the first
+    leaf off each adds (`brief.spent_lines`)."""
+    out, on = {}, folded(tree)
+    for name, _, module in battery_scores(tree):
+        if name not in on:
+            out.setdefault(module, []).append(f'    &{"" if module == "held_out" else f"super::{module}::"}{name},')
     return out
 
 
@@ -1963,6 +2047,31 @@ def battery_rows(tree):
     return out
 
 
+def tuple_lines(text, name, entry):
+    """`(the line `entry` stands on, the last line of the entries closed at
+    an item)` in the tuple `name` of `release_gate.py`'s text, from 1; None
+    for one it does not hold."""
+    lines = text.split('\n')
+    top = next((i for i, line in enumerate(lines) if line.startswith(f'{name} = (')), None)
+    if top is None:
+        return None, None
+    end = next((i for i in range(top, len(lines)) if lines[i].startswith(')')), len(lines))
+    at = next((i + 1 for i in range(top, end) if lines[i].strip().startswith(f"'{entry}'")), None)
+    closed = max((i + 1 for i in range(top, end) if '# closed at item' in lines[i]), default=None)
+    return at, closed
+
+
+def left_behind(tree, also):
+    """What a booking's commit would still owe the lists where the move
+    stands in the tree alone: `kept_closed` of the last commit, while
+    `release_gate.py` is changed since it and not among `also`."""
+    if any(p.resolve() == (tree.root / GATE_PY).resolve() for p in also):
+        return []
+    if git(tree.root, 'diff', '--quiet', 'HEAD', '--', GATE_PY).returncode != 1:
+        return []
+    return [f'{line}. The tree has the move and this commit would not' for line in kept_closed(Tree(tree.root, 'HEAD'))]
+
+
 def kept_closed(tree, whole=()):
     """What a closed battery still owes the gate's lists: a module whose
     batteries read every row whole leaves `TIER1_KEPT_HELD_OUT_MODULES` for
@@ -1989,10 +2098,14 @@ def kept_closed(tree, whole=()):
         if (all(p is not None and row_whole(p) for _, rows in held for p in rows)
                 or (numbered and all(w or n in whole for n, w in numbered.items()))):
             n = sum(len(rows) for _, rows in held)
+            src = tree.read(GATE_PY)
+            off = tuple_lines(src, 'TIER1_KEPT_HELD_OUT_MODULES', module)[0]
+            after = tuple_lines(src, 'TIER1_CLOSED_HELD_OUT_PREFIXES', prefix)[1]
             out.append(f'{", ".join(name for name, _ in held)} reads {n} of {n} rows whole, and a closed battery owes the '
                        f"gate's lists a write: in {GATE_PY}{tree.where()}, take '{module}' off "
-                       f"TIER1_KEPT_HELD_OUT_MODULES and put '{prefix}' on TIER1_CLOSED_HELD_OUT_PREFIXES, or every "
-                       'tier-1 gate plays its games again')
+                       f"TIER1_KEPT_HELD_OUT_MODULES{f' ({GATE_PY}:{off})' if off else ''} and put '{prefix}' on "
+                       f"TIER1_CLOSED_HELD_OUT_PREFIXES{f', after {GATE_PY}:{after}' if after else ''}, or every "
+                       f'tier-1 gate plays its games again (a booking carries it: --also {GATE_PY})')
     return out
 
 
@@ -2260,9 +2373,9 @@ def main(argv=None):
                        args.after, args.before, args.line)
         problems = refusals(out, tree)
         if not args.check:
-            strikes = strike_refusals(text, args.old, tree)
+            strikes = strike_refusals(text, args.old, tree) + built_refusals(args.old, tree)
             if strikes and (args.strikes_differ or '').strip():
-                tree.notes.append(f'{strikes[0]}: booked, --strikes-differ {args.strikes_differ.strip()!r}')
+                tree.notes += [f'{said}: booked, --strikes-differ {args.strikes_differ.strip()!r}' for said in strikes]
             else:
                 problems += strikes
             was, now = items(text), items(out)
@@ -2270,10 +2383,14 @@ def main(argv=None):
         elif not args.rev:
             problems += own_section_refusals(out, tree)
         owed = kept_closed(tree)
-        if args.check and not args.rev:
-            problems += owed
-        else:
+        if args.check and tree.base():
+            tree.notes += built_refusals(sorted({n for _, n in merged_lanes(tree, tree.base())}), tree)
+        if commits and not owed:
+            owed = left_behind(tree, args.also)
+        if args.rev:
             tree.notes += owed
+        else:
+            problems += owed
         joined = folds(tree)
         if joined:
             print(f'book.py: {fold_list(joined)}', file=sys.stderr, flush=True)
