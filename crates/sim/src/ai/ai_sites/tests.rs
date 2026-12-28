@@ -675,6 +675,8 @@ fn a_nomad_s_site_is_weighed_by_its_citizen_and_not_by_the_line() {
     // where the packet has them, each score the original's own `*param_6`
     // (`compute_site_stats@006cd040` whole, `inside_up` poked). Made to
     // fail with every Citizen a candidate: the first column four times.
+    // With a reference unit, as a nomad's `compute_sites` asks, each is a
+    // third at `dist` 2, run on the same cells.
     let (mut sim, kit) = self::kit(90, 90, 2);
     sim.ai.lobby.starting_resources = 8;
     let at = [(48_792, 2_712), (46_488, 2_712), (60_312, 16_536)];
@@ -694,19 +696,24 @@ fn a_nomad_s_site_is_weighed_by_its_citizen_and_not_by_the_line() {
         d.val = val;
         sim.world.set_cell_data(c, d);
         for host in [Obj::Building(hut), Obj::Unit(boat)] {
-            let score = |inside: &[usize]| {
+            let score = |inside: &[usize], unit: bool| {
                 let mut s = sim.clone();
                 for &u in inside {
                     s.insert_inside(u, host);
                 }
-                s.compute_site_stats(1, cell.0, cell.1, false, false, 0, false)
-                    .val
+                let st = s.compute_site_stats(1, cell.0, cell.1, false, unit, 0, false);
+                (st.val, st.dist)
             };
-            assert_eq!(
-                [score(&[]), score(&[cz[2]]), score(&[cz[1]]), score(&cz)],
-                [open, near, far, none],
-                "cell {cell:?}, inside {host:?}: none, the nearest, the farthest, all"
-            );
+            for (inside, want) in [
+                (&[][..], open),
+                (&cz[2..], near),
+                (&cz[1..2], far),
+                (&cz[..], none),
+            ] {
+                let got = [score(inside, false), score(inside, true)];
+                let want = [(want, 9), (want / 3, 2)];
+                assert_eq!(got, want, "cell {cell:?}, {inside:?} inside {host:?}");
+            }
         }
     }
 }
