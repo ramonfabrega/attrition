@@ -233,8 +233,10 @@ pub(crate) const RUN1814B_DRAWN: i64 = 3280;
 /// Item 4898: the capital's band blended as on the HDR target (draw 115's
 /// `TL_FAKE_LIGHT`, `docs/HUD.md` §3, "In HDR"): 830,841 → 831,405 and
 /// 833,126 → 833,809.
+/// Item 5686: the mini library's toggle, 1,089 of its 1,089 pixels: 831,405
+/// → 832,494 and 833,809 → 834,898.
 pub(crate) const RUN1814B_3295_WINDOW_WORLD: [usize; 6] =
-    [1_700_580, 831_405, 833_809, 1_213, 1_217, 1_215];
+    [1_700_580, 832_494, 834_898, 1_213, 1_217, 1_216];
 
 /// **`RUN1814B_3294_HOIST_WRONG`** (item 4768): the made-to-fail, the
 /// hoist at 8000 ms over its own pixels: 193 agree with none drawn, 118
