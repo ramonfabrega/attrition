@@ -474,6 +474,10 @@ fn arm(was: &sim::Sim, is: &sim::Sim, cmds: &[Command]) -> &'static str {
         | Command::SpeedSet { .. }
         | Command::Spline { .. }
         | Command::CheatViewAll { .. } => "the window's own",
+        Command::Chat { .. } if was.tech[0].tech == is.tech[0].tech => {
+            "a line read, no technology moved"
+        }
+        Command::Chat { .. } => "a technology lost",
         _ => "no arm read",
     }
 }
