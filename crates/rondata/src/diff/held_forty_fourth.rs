@@ -1960,13 +1960,12 @@ pub(crate) const FORTY_FOURTH_SCORES: [Option<super::held_out::FirstScore>; 8] =
         },
         // Item 5706 (`docs/RECGAME.md` §281): a trainer handed to a captor an
         // age ahead is made again as the captor's newest,
-        // `builds` and `leaders` whole; `world` on 23,589 is another cause.
+        // (10,265 → 23,589), and a Merchant killed as it packs leaves its square
+        // blocked (`world`, 23,589 → whole).
         moved: Some(super::held_out::Score {
             states: 24001,
-            agreed: [
-                24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 23589,
-            ],
-            first: &[("world", (23589, Some(3347703393), 725674328))],
+            agreed: [24001; 12],
+            first: &[],
             over: None,
         }),
     }),
