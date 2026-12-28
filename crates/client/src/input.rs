@@ -3091,7 +3091,7 @@ impl View<'_> {
             return Some(Hit::Enemy { id, unit: true });
         }
         if friendly_buildings && let Some(b) = self.building_near(eyes, px, py, is(Stance::Ally)) {
-            let damaged = b.health < b.hits;
+            let damaged = Self::damaged(b);
             return Some(if b.id.who == eyes.who {
                 Hit::Own {
                     id: b.id,
@@ -3221,9 +3221,28 @@ impl View<'_> {
         })
     }
 
-    /// The building of `who`'s own a Repair pick at `(px, py)` names: the
-    /// nearest anchor within [`PICK_RADIUS`], as [`View::target`]'s own look
-    /// takes it (item 4273).
+    /// `ObjectData::damage` (`+0x24`), as far as nonzero: a site's hits are
+    /// its `construct_hits`, so an undamaged one stands below its type's
+    /// (item 5701, §32.10.6).
+    fn damaged(b: &sim::observe::BuildingScene) -> bool {
+        b.health < if b.active { b.hits } else { b.construct_hits }
+    }
+
+    /// **Whether a repair of `id` is refused by the land it stands on** (item
+    /// 5701, §32.10.6): a slot's that is no ally of `who`. Never without the
+    /// walk.
+    fn foreign_land(&self, who: u8, id: ObjId) -> bool {
+        use sim::world::Owner;
+        let land = self.sim.and_then(|sim| {
+            let b = sim.building_by_o(id.who, id.o)?;
+            Some(sim.world.owner_at(sim.buildings[b].pos))
+        });
+        matches!(land, Some(Owner::Player(w)) if self.stance(who, w) != Stance::Ally)
+    }
+
+    /// The building of `who`'s own at `(px, py)`: the nearest anchor within
+    /// [`PICK_RADIUS`], as [`View::target`]'s own look takes it (item 4273).
+    #[cfg(test)]
     pub fn own_building(&self, who: u8, px: i32, py: i32) -> Option<&sim::observe::BuildingScene> {
         self.scene
             .buildings
@@ -7165,11 +7184,13 @@ impl Input {
     ///   `follow` and its building the ground's (item 5581, §133). Both
     ///   modes skip the dispatch's ctrl, spy, gather, build, repair and
     ///   garrison arms, each of which asks mode 0.
-    /// - **Repair** `reset`s unless ctrl or shift is held, then takes one's
-    ///   own building (`find_target(SEARCH_ALLIED, buildings)`, the layer
-    ///   naming no ally): unfinished, `swarm_around(BUILD_AT)`; alive and
-    ///   damaged, `swarm_around(REPAIR)`; else a built gather building with
-    ///   room, `gather`; else nothing. Every arm's queue is `QUEUE_NEW`.
+    /// - **Repair** `reset`s unless ctrl or shift is held, then takes a
+    ///   building of one's own or an ally's (`find_target(SEARCH_ALLIED,
+    ///   buildings)`): one's own unfinished, `swarm_around(BUILD_AT)`;
+    ///   damaged, an ally's site too, `swarm_around(REPAIR)`, or the refusal
+    ///   where the land is no ally's of the building's owner (item 5701,
+    ///   §32.10.6); else one's own gather building with room, `gather`; else
+    ///   nothing. Every arm's queue is `QUEUE_NEW`.
     fn picked_pick(&mut self, frame: i32, view: &View, spot: Spot, option: i32) -> Option<Order> {
         let play = i32::from(self.play);
         let (x, y) = spot.px;
@@ -7186,7 +7207,8 @@ impl Input {
             if !(self.mods.ctrl || self.mods.shift) {
                 self.picking = None;
             }
-            let b = view.own_building(self.player, x, y)?;
+            let b = view.allied_building(self.eyes(), x, y)?;
+            let own = b.id.who == self.player;
             let (ox, whom) = (i32::from(b.id.o), i32::from(b.id.who));
             let swarm = |orders| Command::SwarmAround {
                 ox,
@@ -7195,11 +7217,15 @@ impl Input {
                 orders,
             };
             let room = b.gather.map(|(n, max)| max.is_none_or(|m| n < m));
-            let cmd = if !b.active {
+            let cmd = if own && !b.active {
                 swarm(BUILD_AT)
-            } else if b.health < b.hits {
+            } else if View::damaged(b) {
+                if view.foreign_land(b.id.who, b.id) {
+                    self.say(&crate::frame::feedback::Said::RepairPicked);
+                    return None;
+                }
                 swarm(REPAIR)
-            } else if room == Some(true) {
+            } else if own && room == Some(true) {
                 Command::Gather {
                     ox,
                     queued: QUEUE_NEW,
@@ -8780,6 +8806,18 @@ impl Input {
                     .filter(|h| !blind(h))
                     .and_then(|h| self.on_object(h, attacks))
                 {
+                    // The repair asks whose land it is, of the seat's
+                    // alliance and not the owner's (:1206; item 5701,
+                    // §32.10.6).
+                    if let (
+                        Command::SwarmAround { orders: REPAIR, .. },
+                        Some(Hit::Own { id, .. } | Hit::Ally { id, .. }),
+                    ) = (&cmd, hit)
+                        && view.foreign_land(self.player, id)
+                    {
+                        self.say(&crate::frame::feedback::Said::RepairPressed);
+                        return None;
+                    }
                     if let Command::Attack { ignore: kinds, .. } = &mut cmd {
                         *kinds = ignore;
                     }
@@ -9850,7 +9888,7 @@ pub(crate) mod tests {
                     o: script::FARM_SITE,
                 },
                 active: false,
-                damaged: true,
+                damaged: false,
                 room: Some(true),
             },
         ),
