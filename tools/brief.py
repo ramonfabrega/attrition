@@ -817,6 +817,10 @@ def spent_lines(item, items, batteries, unspent):
     return out
 
 
+# A ledger row's status once a lane has built it, as `tools/ledger.py` reads it.
+STRUCK_AS = 'BUILT `<sha>` (item {item}; <document and section>)'
+
+
 def driver_address(ref=''):
     """What a lane puts in `SendMessage`'s `to`, as the brief says it (the
     pass of 2026-12-23: `commander` was refused as ambiguous, an offline
@@ -917,6 +921,13 @@ def compose(item, kind, *, queue, frame, base, model, runs, sections: list, read
             f'`## Parked`, as `- **{item}a. <title>**`, then `{item}b`; when it is about a mechanic, add one '
             'line under that document\'s "What is not established". There is no parked file to append to '
             '(DECISIONS 125); the old rows are `docs/audit/parked-archive.md`.']
+    # Lanes 5635 and 5693 (the pass of 2026-12-28) said it in their journals
+    # alone; 5693's paragraph names no ledger row, so every brief says it.
+    out += ["- **A row of the readings' ledger that you build is struck by you, in the file**, whether or not your item "
+            'names it: in `docs/audit/2026-11-28-readings-1128.md`, on the row\'s own line, the status between `** — ` '
+            f'and `. Read at:` goes from RATIFIED to {STRUCK_AS.format(item=item)}, and '
+            '`python3 tools/ledger.py --count` falls by the rows you struck. Your journal quotes the row\'s title; '
+            'the strike is never left to the journal alone and never to the booking.']
     if close is not None:
         out += close(items)
     if no_seams and kind in ('residue', 'chapter') and on_a_leaf(items[item]):
@@ -941,7 +952,7 @@ def compose(item, kind, *, queue, frame, base, model, runs, sections: list, read
                 'address and no landing has built. A leaf whose writer sits in one of these functions is '
                 'that row\'s term until a diff says otherwise: `python3 tools/ledger.py <function or '
                 'address>` prints the row whole, with its rule and ours\' site, **before you read the '
-                'listing**; a landing that builds one names the row in its journal.', '', '```']
+                'listing**; a landing that builds one strikes it in the file, as said above.', '', '```']
         out += ledger()
         out += ['```']
         # The pass of 2026-12-20, second: items 5431 and 5436 built one site.

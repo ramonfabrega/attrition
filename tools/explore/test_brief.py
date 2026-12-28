@@ -1163,6 +1163,33 @@ class ARowsBriefSaysTheLaneSpendsItsBattery(unittest.TestCase):
         self.assertIn(entry, after.read(book.HELD_OUT_RS).split('const SPENT:')[1].split('];')[0].split('\n'))
 
 
+class ABriefSaysALedgerRowIsStruckInTheFile(unittest.TestCase):
+    """Lanes 5635 and 5693 wrote in their journals that a row of the
+    readings' ledger was struck and left the ledger as it was; the driver
+    struck both at the booking. Item 5693's paragraph names no ledger row,
+    so the sentence stands in every brief and not in some items' alone."""
+
+    def test_every_kind_says_it(self):
+        for kind in brief.KINDS:
+            text = brief.compose(1133, kind, queue=QUEUE, frame=brief.FRAME.read_text(), base='abc1234', model='Opus 5.6',
+                                 runs=[], sections=[], read=[], note='',
+                                 tests=[] if kind in ('sweep', 'reading', 'coverage', 'structure') else ['floors::'])
+            said = [line for line in text.split('\n') if line.startswith("- **A row of the readings' ledger")]
+            self.assertEqual(len(said), 1, kind)
+            for part in ('in the file', '`docs/audit/2026-11-28-readings-1128.md`', 'BUILT `<sha>` (item 1133',
+                         'ledger.py --count', 'never to the booking'):
+                self.assertIn(part, said[0], kind)
+
+    def test_the_form_it_names_is_the_one_the_ledger_reads(self):
+        import ledger
+        row = next(r for r in ledger.rows(ledger.LEDGER.read_text()) if ledger.is_open(r))
+        status = brief.STRUCK_AS.format(item=1133).replace('<sha>', '0123abc').replace('<document and section>', 'docs/X.md 3')
+        struck = row['line'].replace(f"** \u2014 {row['status']}. Read at: ", f'** \u2014 {status}. Read at: ', 1)
+        self.assertNotEqual(struck, row['line'])
+        again = ledger.rows(struck)
+        self.assertEqual([(r['title'], ledger.is_open(r)) for r in again], [(row['title'], False)])
+
+
 class TheWeekIsReadBeforeABrief(unittest.TestCase):
     """The command itself, over a `lore` of the test's own on the PATH
     (the pass of 2026-12-22). Item 99999 is booked nowhere, so the

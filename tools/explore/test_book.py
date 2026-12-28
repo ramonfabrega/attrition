@@ -1621,6 +1621,62 @@ class TheRowsAnItemSaysItStrikes(unittest.TestCase):
         self.lands(4726)
         self.assertEqual(self.booked(4726)[0], 0)
 
+    def test_one_ledger_row_struck_is_a_count_too(self):
+        # Items 5668 to 5674 and 5706 to 5708 wrote it so, and none was asked.
+        self.says(4726, 'Its count is one ledger row struck (A-1).')
+        self.git('commit', '-qam', 'The words')
+        self.lands(4726)
+        code, said = self.booked(4726)
+        self.assertEqual(code, 2, said)
+        self.assertIn('item 4726 says `one ledger row struck`', said)
+
+    def journal(self, item, words):
+        path = self.repo / 'docs' / 'journal' / f'2026-12-28-item-{item}.md'
+        path.parent.mkdir(exist_ok=True)
+        path.write_text(f'# Item {item}\n\nBuilt.\n\n{words}\n')
+
+    def test_a_row_the_journal_says_is_built_and_the_ledger_holds_open(self):
+        self.journal(4726, "- **The ledger's row this strikes** (one, BUILT): A-1's mark,\n  open again.\n- Another.")
+        self.lands(4726)
+        code, said = self.run_book('--check')
+        self.assertEqual(code, 0, said)
+        self.assertIn('Item 4726', said)
+        code, said = self.booked(4726)
+        self.assertEqual(code, 2, said)
+        for part in ('docs/journal/2026-12-28-item-4726.md', 'A-1 / mark 0', '--strikes-differ', "BUILT `<sha>` (item 4726"):
+            self.assertIn(part, said)
+        self.assertEqual(self.booked(4726, extra=('--strikes-differ', 'a pass struck it'))[0], 0)
+
+    def test_a_title_the_journal_quotes_is_the_row_named(self):
+        self.journal(4726, 'Ledger row: "A-1 / mark 2", BUILT `0123abc`.')
+        self.lands(4726, 0)  # another of the family is down, and this one is not
+        code, said = self.booked(4726)
+        self.assertEqual(code, 2, said)
+        self.assertIn('A-1 / mark 2', said)
+        self.assertNotIn('mark 3', said)
+
+    def test_a_row_struck_a_plan_and_none_struck_ask_nothing(self):
+        for words, struck in (('Ledger row: "A-1 / mark 0", BUILT `0123abc`.', (0,)),
+                              ("Ledger rows: A-1's mark narrowed. None struck, none BUILT.", ()),
+                              ("Then the ledger's two rows are struck. A-1's is a build of its own.", ()),
+                              ('The ledger: A-9 / a family with no open row, BUILT.', ())):
+            with self.subTest(words):
+                self.doCleanups()
+                self.setUp()
+                self.journal(4726, words)
+                self.lands(4726, *struck)
+                code, said = self.booked(4726)
+                self.assertEqual(code, 0, said)
+                self.assertNotIn('says is built', said)
+
+    @unittest.skipUnless(git_has('e0dc0f0c6'), 'the history is not in this clone')
+    def test_item_5693_s_row_is_named_until_the_driver_struck_it(self):
+        self.assertEqual(book.built_refusals([5693], book.Tree(rev='e0dc0f0c6')), [])
+        said = book.built_refusals([5693], book.Tree(rev='e0dc0f0c6^'))
+        self.assertEqual(len(said), 1, said)
+        self.assertIn('item-5693.md', said[0])
+        self.assertIn('A-24 / ', said[0])
+
     @unittest.skipUnless(git_has('06f692dc0'), 'the history is not in this clone')
     def test_item_5654_s_merge_is_refused_and_the_driver_s_strike_books(self):
         for rev, want in (('06f692dc0', 1), ('a8f179fb4', 0)):
