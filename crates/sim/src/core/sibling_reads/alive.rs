@@ -191,6 +191,7 @@ pub(super) const ALIVE: &[Site] = &[
     a("groups/halt_view.rs", "obj_alive", "Group::action_halt@0070d0c0:37", B), // :148 s2
     a("groups/redo_patrol_view.rs", "obj_alive", "Group::redo_patrol_order@00706d90:26", B), // :172 s2
     a("groups/swarm_around_view.rs", "m_alive", "Group::action_swarm_around@0070fbe0:179", B), // :594 s2
+    a("leaders/relations.rs", "eject_from_ally", "Leader::eject_my_shit_from_his_ass@006d0220 :17-19 (vslot +8, SubObjectData::is_active)", B), // item 5688
     a("leaders/resign.rs", "defeat_unit_walk", "Leader::defeat@006ecb00 :107", B), // :98 s4
     a("leaders/stat_pages.rs", "economy_page", "StatWin::setup_entries@007ed7b0 :1037", B), // :145, item 5602
     a("leaders/score.rs", "plunder_victim", "Object::take_damage@00652020 :517-528", N), // :309 s4
