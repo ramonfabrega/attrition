@@ -283,7 +283,7 @@ impl Sim {
     /// tiles anyway.
     pub fn is_packing(&self, u: usize) -> bool {
         matches!(
-            self.current_order(u).map(|o| o.body),
+            self.current_order(u).map(|o| &o.body),
             Some(crate::orders::Body::Cast(c)) if crate::orders::spell::is_pack(c.spell)
         )
     }
@@ -293,7 +293,7 @@ impl Sim {
     /// unpack (`+0x54`).
     pub fn is_packing_or_unpacking(&self, u: usize) -> bool {
         matches!(
-            self.current_order(u).map(|o| o.body),
+            self.current_order(u).map(|o| &o.body),
             Some(crate::orders::Body::Cast(c))
                 if crate::orders::spell::is_pack(c.spell) || crate::orders::spell::is_unpack(c.spell)
         )

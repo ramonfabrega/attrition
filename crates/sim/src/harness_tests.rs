@@ -5290,7 +5290,7 @@ fn an_unpack_brings_the_units_angle_to_guy_zero_s_and_the_crew_with_it() {
         "the figure is behind the unit"
     );
     sim.add_cast_order_at(unit, crate::orders::spell::UNPACK, QueuePos::New);
-    let Some(Body::Cast(c)) = sim.current_order(unit).map(|o| o.body) else {
+    let Some(Body::Cast(c)) = sim.current_order(unit).map(|o| o.body.clone()) else {
         panic!("a cast order")
     };
     sim.do_cast(unit, c);
@@ -5348,7 +5348,7 @@ fn a_monarch_halves_a_siege_unit_s_unpack() {
             usize::try_from(crate::orders::spell::UNPACK - crate::orders::spell::FIRST).unwrap();
         sim.orders.spells[row].job_time = 80;
         sim.add_cast_order_at(unit, crate::orders::spell::UNPACK, QueuePos::New);
-        let Some(Body::Cast(c)) = sim.current_order(unit).map(|o| o.body) else {
+        let Some(Body::Cast(c)) = sim.current_order(unit).map(|o| o.body.clone()) else {
             panic!("a cast order")
         };
         sim.do_cast(unit, c);
@@ -5388,7 +5388,7 @@ fn a_pack_brings_the_units_angle_to_guy_zero_s_too() {
     sim.units[unit].combat.packed = false;
     sim.units[unit].movement.heading = movement::Angle::NORTH;
     sim.add_cast_order_at(unit, crate::orders::spell::PACK, QueuePos::New);
-    let Some(Body::Cast(c)) = sim.current_order(unit).map(|o| o.body) else {
+    let Some(Body::Cast(c)) = sim.current_order(unit).map(|o| o.body.clone()) else {
         panic!("a cast order")
     };
     sim.do_cast(unit, c);

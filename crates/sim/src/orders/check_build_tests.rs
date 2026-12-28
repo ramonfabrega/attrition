@@ -60,7 +60,7 @@ fn a_build_queued_behind_a_move_is_collected_once() {
         false,
     );
     s.add_build_order(u, site, QueuePos::Last, true);
-    let kinds: Vec<Body> = s.units[u].orders.iter().map(|o| o.body).collect();
+    let kinds: Vec<Body> = s.units[u].orders.iter().map(|o| o.body.clone()).collect();
     assert!(
         matches!(
             kinds.as_slice(),
@@ -72,7 +72,7 @@ fn a_build_queued_behind_a_move_is_collected_once() {
     let got: Vec<(Body, bool)> = s.units[u]
         .orders
         .iter()
-        .map(|o| (o.body, o.has(flag::ACTION)))
+        .map(|o| (o.body.clone(), o.has(flag::ACTION)))
         .collect();
     assert_eq!(
         got,
@@ -89,6 +89,6 @@ fn a_build_queued_behind_a_finished_one_is_collected_once() {
     s.add_build_order(u, done, QueuePos::New, true);
     s.add_build_order(u, site, QueuePos::Last, true);
     s.do_build(u, 0);
-    let got: Vec<Body> = s.units[u].orders.iter().map(|o| o.body).collect();
+    let got: Vec<Body> = s.units[u].orders.iter().map(|o| o.body.clone()).collect();
     assert_eq!(got, vec![Body::Build(site)]);
 }

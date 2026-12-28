@@ -1445,7 +1445,7 @@ mod bodies {
             built.tick();
             let u = find(&built, 1, 28);
             let unit = &built.sim.units[u];
-            let retry = match unit.orders.front().map(|o| o.body) {
+            let retry = match unit.orders.front().map(|o| &o.body) {
                 Some(sim::orders::Body::Move(m)) => i64::from(m.retry),
                 _ => -1,
             };

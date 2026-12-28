@@ -39,7 +39,7 @@ fn a_building_across_the_walk_is_attacked_at_war_and_noted_at_peace() {
     sim.leaders.at_war[0][1] = true;
     assert!(sim.resolve_block(u), "at war the walk stops");
     assert!(matches!(
-        sim.units[u].orders.front().map(|o| o.body),
+        sim.units[u].orders.front().map(|o| &o.body),
         Some(Body::Attack(_))
     ));
     assert_eq!(sim.units[u].combat.target, Some(Obj::Building(b)));

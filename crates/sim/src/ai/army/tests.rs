@@ -1018,7 +1018,10 @@ fn do_forming_walks_the_army_to_the_projected_muster_origin() {
     // which is 0 — due north, `y − 0xc0`).
     let want = step_along(cell_centre(Cell { x: 20, y: 20 }), Angle(0), 0xc0);
     for u in [a, b] {
-        let o = *sim.current_order(u).expect("an order from do_forming");
+        let o = sim
+            .current_order(u)
+            .expect("an order from do_forming")
+            .clone();
         // Two of them in a land formation, so the order the original
         // hands each is a `GroupAttackToOrder` — `GROUP_ATTACK_TO`,
         // not the plain `ATTACK_TO` (item 237; §1.2).

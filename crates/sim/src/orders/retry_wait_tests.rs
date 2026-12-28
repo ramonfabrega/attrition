@@ -49,7 +49,7 @@ fn a_leader_whose_step_waits_on_its_retry_drops_the_group_order() {
     let Some(Order {
         body: Body::Move(mo),
         ..
-    }) = s.current_order(a).copied()
+    }) = s.current_order(a).cloned()
     else {
         panic!("the member holds no move");
     };
@@ -60,7 +60,7 @@ fn a_leader_whose_step_waits_on_its_retry_drops_the_group_order() {
     let Some(Order {
         body: Body::Move(mut mo),
         flags,
-    }) = s.current_order(leader).copied()
+    }) = s.current_order(leader).cloned()
     else {
         panic!("the leader holds no move");
     };
@@ -77,7 +77,7 @@ fn a_leader_whose_step_waits_on_its_retry_drops_the_group_order() {
     let Some(Order {
         body: Body::Move(after),
         ..
-    }) = s.current_order(leader).copied()
+    }) = s.current_order(leader).cloned()
     else {
         panic!("the leader's move is gone");
     };

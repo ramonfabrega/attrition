@@ -292,7 +292,7 @@ impl Sim {
     /// `param_1 == 0`); the gather arm's `remove_gatherer` is gated on
     /// nothing but the building (§3.2, `docs/GOLDEN.md` §52).
     pub(super) fn kill_order(&mut self, u: usize, closing: bool) {
-        let Some(order) = self.units[u].orders.front().copied() else {
+        let Some(order) = self.units[u].orders.front().cloned() else {
             return;
         };
         // Before the teardown: a dying **move** carries the mirror its
@@ -418,7 +418,7 @@ impl Sim {
         let Some(Order {
             flags,
             body: Body::Move(m),
-        }) = self.units[u].orders.front().copied()
+        }) = self.units[u].orders.front().cloned()
         else {
             return;
         };
@@ -588,7 +588,7 @@ impl Sim {
                 // `005e55c0:34`–`:42`: the current order's own `(ox, whom)`
                 // (vslot `+0xcc`), both non-negative, as `objects[whom][ox]`
                 // holds it now (item 5084).
-                match sim.current_order(u).map(|o| o.body) {
+                match sim.current_order(u).map(|o| o.body.clone()) {
                     Some(Body::Attack(AttackOrder {
                         target: Some((ox, whom, _)),
                         ..
@@ -1127,7 +1127,7 @@ impl Sim {
     /// `xx/yy`); a flying unit escorted, projected ahead past `0xc00`; a
     /// missile, a helicopter, and a strike with no point left (`is_valid(xx, yy)` false turns it for home).
     pub(super) fn do_strafe(&mut self, u: usize, frame: i64) {
-        let Some(Body::Strafe(sf)) = self.current_order(u).map(|o| o.body) else {
+        let Some(Body::Strafe(sf)) = self.current_order(u).map(|o| o.body.clone()) else {
             return;
         };
         let mut goal = None;
@@ -1282,10 +1282,10 @@ impl Sim {
         if !air_target
             && self.units[u].orders.len() > 1
             && !sf.mandatory
-            && let Some(Body::AirPatrol(p)) = self.units[u].orders.get(1).map(|o| o.body)
+            && let Some(Body::AirPatrol(p)) = self.units[u].orders.get(1).map(|o| &o.body)
         {
             let at = self.pos_of(t);
-            let last = self.patrol_last(u, &p);
+            let last = self.patrol_last(u, p);
             let d = crate::world::vector_dist(at.x - last.x, at.y - last.y);
             if d > self.tables.tuning.aircraft_respond_range * 0x100 {
                 self.kill_current_order(u);
@@ -1297,7 +1297,7 @@ impl Sim {
         // `5eb0f4`, item 1937): `check_fuel` sets it on an empty tank inside
         // `do_air_physics`, and a strike flying home does not release.
         let now_returning = matches!(
-            self.current_order(u).map(|o| o.body),
+            self.current_order(u).map(|o| &o.body),
             Some(Body::Strafe(StrafeOrder {
                 returning: true,
                 ..
@@ -1355,7 +1355,7 @@ impl Sim {
         if self.units[u].orders.len() < 2 {
             return;
         }
-        let Some(Body::Strafe(sf)) = self.current_order(u).map(|o| o.body) else {
+        let Some(Body::Strafe(sf)) = self.current_order(u).map(|o| &o.body) else {
             return;
         };
         if sf.mandatory {
@@ -1370,7 +1370,7 @@ impl Sim {
         if (frame + 2 * i64::from(self.units[u].index)) & 31 != 0 {
             return;
         }
-        let Some(Body::AirPatrol(p)) = self.units[u].orders.get(1).map(|o| o.body) else {
+        let Some(Body::AirPatrol(p)) = self.units[u].orders.get(1).map(|o| &o.body) else {
             crate::seam!("behind_not_patrol", self.units[u].orders.get(1).is_some());
             return;
         };
@@ -1378,7 +1378,7 @@ impl Sim {
         // (`0x5eb7a3`, item 1200) — the patrol's own search, at its last
         // point: chapter forty-one's Biplane re-points from `0/8` to
         // `0/7` on 852 (`docs/GOLDEN.md` §50).
-        let last = self.patrol_last(u, &p);
+        let last = self.patrol_last(u, p);
         let found = if self.is_bomber(u) {
             self.find_new_bomber_target(u, last)
         } else {
@@ -1542,17 +1542,14 @@ impl Sim {
         pos: QueuePos,
     ) {
         let snap = |v: i32| (v >> 4) / 3 * 0x30 + 0x18;
-        let mut points = [Pos::new(0, 0); PATROL_POINTS];
-        points[0] = Pos::new(snap(from.x), snap(from.y));
-        points[1] = Pos::new(snap(to.x), snap(to.y));
+        let points = [from, to].map(|p| Pos::new(snap(p.x), snap(p.y)));
         // A new head's list is closed before the pool is asked: what it
         // gives waits for the frame's end, so the order of the two is moot.
         let size = patrol_size(self.orders.patrols.get(false), 2);
         let order = Order {
             flags: flag::ACTION,
             body: Body::Patrol(PatrolOrder {
-                points,
-                len: 2,
+                points: points.to_vec(),
                 size,
                 waypoint: 0,
                 leader,
@@ -1570,7 +1567,7 @@ impl Sim {
         self.units[u]
             .orders
             .iter()
-            .position(|o| matches!(o.body, Body::Patrol(p) if id.is_none_or(|i| p.id == i)))
+            .position(|o| matches!(&o.body, Body::Patrol(p) if id.is_none_or(|i| p.id == i)))
     }
 
     /// `Unit::update_guard_order(o, who)@005e3220` — the first `GUARD` in

@@ -737,7 +737,7 @@ fn a_step_into_the_sea_becomes_a_boat_with_the_walker_inside() {
     assert_eq!(f.sim.units[u].pos, tile_pos(30, 14), "and it does not move");
     assert_eq!(f.sim.rng.seed, before, "the conversion spends no draw");
     assert!(matches!(
-        f.sim.units[u].orders.front().map(|o| o.body),
+        f.sim.units[u].orders.front().map(|o| &o.body),
         Some(crate::orders::Body::Cast(c)) if c.spell == crate::orders::spell::TRANSPORT
     ));
     assert_eq!(
@@ -821,7 +821,7 @@ fn a_squad_member_waits_on_its_captain_s_transport_cast() {
     );
     assert!(
         matches!(
-            f.sim.units[member].orders.front().map(|o| o.body),
+            f.sim.units[member].orders.front().map(|o| &o.body),
             Some(crate::orders::Body::Cast(c)) if c.paid
         ),
         "the cast stays at the head, paid"
@@ -1498,7 +1498,7 @@ fn a_landed_squad_takes_the_boat_s_queued_attack_off_the_copy() {
     f.sim.process_unit(boat, 1, &mut Vec::new());
     assert!(!f.sim.units[boat].alive(), "the boat stepped ashore");
     assert!(f.sim.units[rider].on_map, "its passenger is out");
-    let orders: Vec<_> = f.sim.units[rider].orders.iter().map(|o| o.body).collect();
+    let orders: Vec<_> = f.sim.units[rider].orders.iter().map(|o| &o.body).collect();
     assert_eq!(orders.len(), 1, "the attack alone: {orders:?}");
     let crate::orders::Body::Attack(a) = orders[0] else {
         panic!("an attack, not {:?}", orders[0]);
@@ -3045,7 +3045,7 @@ fn a_caravan_s_shore_test_asks_with_the_base_barge_not_its_fleet() {
     );
     assert!(
         matches!(
-            f.sim.units[u].orders.front().map(|o| o.body),
+            f.sim.units[u].orders.front().map(|o| &o.body),
             Some(crate::orders::Body::Cast(c))
                 if c.spell == crate::orders::spell::TRANSPORT && c.paid
         ),

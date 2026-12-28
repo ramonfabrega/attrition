@@ -769,7 +769,7 @@ impl Sim {
     fn checksum_order(&self, sink: &mut impl ChecksumSink, u: usize, k: usize) {
         let unit = &self.units[u];
         let record = unit.index;
-        let o = unit.orders[k];
+        let o = unit.orders[k].clone();
         sink.i32_le(record, "order.type", i32::from(o.index()));
         sink.byte(record, "order.node", 0);
         let target = |b: usize| -> [u8; 10] {
@@ -1181,7 +1181,7 @@ fn walk_patrol(
     record: i16,
     flags: u8,
     waypoint: usize,
-    (live, size): (&[crate::Pos], u8),
+    (live, size): (&[crate::Pos], usize),
 ) {
     sink.byte(record, "order.flags", flags);
     sink.i32_le(record, "order.waypoint", waypoint as i32);
@@ -1191,15 +1191,12 @@ fn walk_patrol(
         if n == 0 {
             continue;
         }
-        sink.i32_le(record, name, i32::from(size));
+        sink.i32_le(record, name, size as i32);
         sink.i16_le(record, name, -1);
         sink.byte(record, name, 0);
-        let mut buf = [0u8; 4 * crate::orders::PATROL_POINTS];
-        for (b, p) in buf.as_chunks_mut::<4>().0.iter_mut().zip(live) {
-            let v = if axis == 0 { p.x } else { p.y };
-            *b = v.to_le_bytes();
-        }
-        sink.range(record, name, &buf[..n * 4]);
+        let of = |p: &crate::Pos| if axis == 0 { p.x } else { p.y };
+        let buf: Vec<u8> = live.iter().flat_map(|p| of(p).to_le_bytes()).collect();
+        sink.range(record, name, &buf);
     }
 }
 

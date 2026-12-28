@@ -522,7 +522,7 @@ impl Sim {
         if self.economy.caravans[who as usize].slots[v].making_road {
             return;
         }
-        let Some(Body::Trade(mut ord)) = self.current_order(u).map(|o| o.body) else {
+        let Some(Body::Trade(mut ord)) = self.current_order(u).map(|o| o.body.clone()) else {
             return;
         };
         if !self.cities.cities[ord.home].alive {

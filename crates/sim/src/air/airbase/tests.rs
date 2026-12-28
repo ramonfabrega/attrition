@@ -434,7 +434,7 @@ fn a_strike_on_one_s_own_unit_is_flown_at_the_unit() {
     let Some(crate::orders::Order {
         body: crate::orders::Body::Strafe(sf),
         ..
-    }) = s.units[f6].orders.front().copied()
+    }) = s.units[f6].orders.front().cloned()
     else {
         panic!("the escort stands");
     };
@@ -637,7 +637,7 @@ fn a_helicopter_launched_on_the_ground_takes_a_move_to_the_cell_centre() {
             .iter()
             .all(|&u| s.units[u].orders.is_empty())
     );
-    let o = s.units[h].orders.front().copied().expect("the move");
+    let o = s.units[h].orders.front().cloned().expect("the move");
     assert_eq!(
         o.flags & crate::orders::flag::ACTION,
         crate::orders::flag::ACTION
@@ -710,7 +710,7 @@ fn a_missile_or_a_helicopter_under_a_point_reads_the_first_point_alone() {
     let point = |pos| crate::cities::rally::GatherPoint { pos, action: 0 };
     s.buildings[b].gather = vec![point(ground), point(Pos::new(7680, 11520))];
     let h = s.build_train(b, heli).unit;
-    let o = s.units[h].orders.front().copied().expect("a move");
+    let o = s.units[h].orders.front().cloned().expect("a move");
     let crate::orders::Body::Move(mv) = o.body else {
         panic!("an ATTACK_TO, not {:?}", o.body);
     };
@@ -737,14 +737,14 @@ fn a_missile_or_a_helicopter_under_a_point_reads_the_first_point_alone() {
     s.buildings[enemy].ever_seen = 3;
     s.buildings[b].gather = vec![point(Pos::new(13824, 14976))];
     let u = s.build_train(b, heli).unit;
-    let o = s.units[u].orders.front().copied().expect("a strike");
+    let o = s.units[u].orders.front().cloned().expect("a strike");
     let crate::orders::Body::Strafe(sf) = o.body else {
         panic!("a STRAFE, not {:?}", o.body);
     };
     assert_eq!(sf.target, Some(Obj::Building(enemy)));
     assert!(sf.mandatory && o.flags & crate::orders::flag::ACTION != 0);
     let u = s.build_train(b, v2).unit;
-    let o = s.units[u].orders.front().copied().expect("a strike");
+    let o = s.units[u].orders.front().cloned().expect("a strike");
     let crate::orders::Body::AirAttackGround(g) = o.body else {
         panic!("an AIRATTACKGROUNDORDER, not {:?}", o.body);
     };
@@ -763,7 +763,7 @@ fn a_missile_or_a_helicopter_under_a_point_reads_the_first_point_alone() {
     ) = (4, 4);
     s.buildings[b].gather = vec![point(Pos::new(8544, 14688))];
     let u = s.build_train(b, heli).unit;
-    let o = s.units[u].orders.front().copied().expect("a flight home");
+    let o = s.units[u].orders.front().cloned().expect("a flight home");
     let crate::orders::Body::Strafe(sf) = o.body else {
         panic!("a STRAFE home, not {:?}", o.body);
     };
@@ -1189,7 +1189,7 @@ fn a_missile_s_strike_from_its_silo_is_an_air_attack_on_the_point() {
         Keys::default(),
     );
     assert_eq!(s.units[v2].orders.len(), 1, "one order");
-    let o = s.units[v2].orders[0];
+    let o = s.units[v2].orders[0].clone();
     assert_eq!(o.index(), crate::orders::index::AIR_ATTACK_GROUND);
     assert_eq!(o.flags, crate::orders::flag::ACTION, "flags 4");
     let crate::orders::Body::AirAttackGround(g) = o.body else {
@@ -1373,7 +1373,7 @@ fn a_computer_s_silo_strikes_an_enemy_city_with_its_nuke() {
         s.frame = 128 * 30 - id + if case == "off the cadence" { 32 } else { 0 };
         s.buildings[silo].launch_frames = crate::air::FRAMES_BETWEEN_LAUNCHES;
         s.do_launch(silo);
-        let order = s.units[m].orders.front().copied();
+        let order = s.units[m].orders.front().cloned();
         if strikes {
             let o = order.expect("the nuke is ordered");
             assert_eq!(o.flags, crate::orders::flag::ACTION, "the action bit");
@@ -1491,7 +1491,7 @@ fn the_silo_strike_walks_the_forts_and_wonders_after_the_cities() {
         let o = s.units[m]
             .orders
             .front()
-            .copied()
+            .cloned()
             .expect("the nuke is ordered");
         let crate::orders::Body::AirAttackGround(g) = o.body else {
             panic!("an air attack on the ground")
@@ -1855,7 +1855,7 @@ fn ground_attack(s: &mut Sim, silo: usize, of: &[usize], at: Pos) -> Vec<usize> 
 fn a_silo_s_ground_attack_sends_its_first_missile() {
     let (mut s, silo, v2, at) = silo_with_two();
     assert_eq!(ground_attack(&mut s, silo, &v2, at), [1, 0]);
-    let o = s.units[v2[0]].orders[0];
+    let o = s.units[v2[0]].orders[0].clone();
     assert_eq!(o.flags, crate::orders::flag::ACTION);
     let crate::orders::Body::AirAttackGround(g) = o.body else {
         panic!("an air attack on the ground")

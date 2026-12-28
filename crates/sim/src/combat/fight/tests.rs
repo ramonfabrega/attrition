@@ -2514,7 +2514,7 @@ fn a_hero_or_supply_unit_flees_on_the_attacker_s_ring() {
             false,
             10,
         );
-        match sim.units[me].orders.front().map(|o| o.body) {
+        match sim.units[me].orders.front().map(|o| &o.body) {
             Some(crate::orders::Body::Move(m)) => {
                 assert_eq!(m.kind, crate::orders::MoveKind::FleeTo);
                 Some(0x4000 - m.dest.x)
@@ -2590,7 +2590,7 @@ fn a_hit_citizen_flees_away_from_whoever_hit_it() {
         false,
         10,
     );
-    let front = sim.units[me].orders.front().copied().expect("an order");
+    let front = sim.units[me].orders.front().cloned().expect("an order");
     let crate::orders::Body::Move(m) = front.body else {
         panic!("the hit citizen did not flee: {front:?}");
     };
@@ -2670,7 +2670,7 @@ fn a_packed_packer_flees_and_an_unpacked_one_does_not() {
             false,
             10,
         );
-        sim.units[me].orders.front().map(|o| o.body)
+        sim.units[me].orders.front().map(|o| o.body.clone())
     };
     let flees = |b: Option<crate::orders::Body>| matches!(b, Some(crate::orders::Body::Move(m)) if m.kind == crate::orders::MoveKind::FleeTo);
     assert!(
@@ -3495,7 +3495,7 @@ fn a_packer_mid_pack_keeps_its_cast_through_a_new_clear() {
     assert!(sim.clear_keeping_pack(me));
     assert_eq!(sim.units[me].orders.len(), 1, "the march is cleared");
     assert!(
-        matches!(sim.units[me].orders.front().map(|o| o.body), Some(Body::Cast(c)) if c.spell == spell::PACK),
+        matches!(sim.units[me].orders.front().map(|o| &o.body), Some(Body::Cast(c)) if c.spell == spell::PACK),
         "the pack is not at the head: {:?}",
         sim.units[me].orders
     );
@@ -3516,7 +3516,7 @@ fn an_unpacked_packer_told_to_march_packs_before_it_walks() {
     let frame = sim.frame;
     sim.work(me, frame);
     assert!(
-        matches!(sim.units[me].orders.front().map(|o| o.body), Some(Body::Cast(c)) if c.spell == spell::PACK),
+        matches!(sim.units[me].orders.front().map(|o| &o.body), Some(Body::Cast(c)) if c.spell == spell::PACK),
         "no pack at the head: {:?}",
         sim.units[me].orders
     );
@@ -3530,7 +3530,7 @@ fn an_unpacked_packer_told_to_march_packs_before_it_walks() {
     }
     assert!(sim.units[me].combat.packed, "cast_pack never set the bit");
     assert!(
-        matches!(sim.units[me].orders.front().map(|o| o.body), Some(Body::Move(m)) if m.kind == MoveKind::AttackTo),
+        matches!(sim.units[me].orders.front().map(|o| &o.body), Some(Body::Move(m)) if m.kind == MoveKind::AttackTo),
         "the march is not back at the head: {:?}",
         sim.units[me].orders
     );
@@ -3539,7 +3539,7 @@ fn an_unpacked_packer_told_to_march_packs_before_it_walks() {
     sim.work(me, frame);
     assert!(
         matches!(
-            sim.units[me].orders.front().map(|o| o.body),
+            sim.units[me].orders.front().map(|o| &o.body),
             Some(Body::Move(_))
         ),
         "a packed packer packed again"
@@ -3573,7 +3573,7 @@ fn an_unpacked_packer_s_short_move_dies_or_holds() {
     let near = Pos::new(0x4000 + 100, 0x4000);
     sim.add_move_order(me, near, MoveKind::MoveTo, QueuePos::New, true);
     assert_eq!(sim.pack_before_move(me), PackArm::Held);
-    let front = sim.units[me].orders.front().map(|o| o.body);
+    let front = sim.units[me].orders.front().map(|o| &o.body);
     assert!(
         matches!(front, Some(Body::Move(m)) if m.dest == Pos::new(0x4000, 0x4000)),
         "inside the block radius: {front:?}"
@@ -3630,14 +3630,14 @@ fn a_held_short_move_keeps_the_offset_it_was_made_with() {
         QueuePos::New,
         true,
     );
-    let Some(Body::Move(made)) = sim.units[me].orders.front().map(|o| o.body) else {
+    let Some(Body::Move(made)) = sim.units[me].orders.front().map(|o| &o.body) else {
         panic!("no move at the head");
     };
     let off = block_offset(made.dest);
     assert_eq!(made.off, off, "the order is made with its point's offset");
     assert_ne!(off, block_offset(at), "the staging needs two offsets");
     assert_eq!(sim.pack_before_move(me), PackArm::Held);
-    let Some(Body::Move(held)) = sim.units[me].orders.front().map(|o| o.body) else {
+    let Some(Body::Move(held)) = sim.units[me].orders.front().map(|o| &o.body) else {
         panic!("no move at the head");
     };
     assert_eq!(held.dest, at, "the arm moves the point onto the unit");
@@ -3719,7 +3719,7 @@ fn packer_on_post(tree: Option<crate::tech::TypeId>) -> (Sim, usize) {
 #[test]
 fn a_packed_packer_on_its_post_unpacks_when_its_idle_runs_out() {
     use crate::orders::{Body, spell};
-    let head = |sim: &Sim, u: usize| sim.units[u].orders.front().map(|o| o.body);
+    let head = |sim: &Sim, u: usize| sim.units[u].orders.front().map(|o| o.body.clone());
     for (tree, threshold, want) in [
         (Some(0x7b), 0x1e, spell::UNPACK_MACHINEGUN),
         (None, 0x46, spell::UNPACK),
@@ -3740,7 +3740,7 @@ fn a_packed_packer_on_its_post_unpacks_when_its_idle_runs_out() {
             );
             if casts {
                 assert!(
-                    matches!(sim.units[guard].orders.get(1).map(|o| o.body),
+                    matches!(sim.units[guard].orders.get(1).map(|o| o.body.clone()),
                         Some(Body::Guard(g)) if g.idle == threshold),
                     "the guard stands under the cast, its idle counted"
                 );
@@ -3796,7 +3796,9 @@ fn get_job_time_shortens_the_pack_and_unpack_by_type() {
     sim.add_cast_order(u, spell::UNPACK);
     for n in 1..=20 {
         assert!(sim.units[u].combat.packed, "unpacked before frame {n}");
-        let Some(crate::orders::Body::Cast(c)) = sim.units[u].orders.front().map(|o| o.body) else {
+        let Some(crate::orders::Body::Cast(c)) =
+            sim.units[u].orders.front().map(|o| o.body.clone())
+        else {
             panic!("the cast left on frame {n}");
         };
         sim.do_cast(u, c);
@@ -3843,7 +3845,7 @@ fn a_packed_packer_in_range_unpacks_before_it_strikes() {
     let frame = sim.frame;
     sim.work(me, frame);
     assert!(
-        matches!(sim.units[me].orders.front().map(|o| o.body), Some(Body::Cast(c)) if c.spell == spell::UNPACK),
+        matches!(sim.units[me].orders.front().map(|o| &o.body), Some(Body::Cast(c)) if c.spell == spell::UNPACK),
         "no unpack at the head: {:?}",
         sim.units[me].orders
     );
@@ -3896,7 +3898,7 @@ fn a_human_s_packed_siege_engine_unpacks_before_it_searches() {
             let frame = sim.frame;
             sim.tick();
             if let Some(o) = sim.units[me].orders.front() {
-                return Some((idle, frame, o.body, sim.units[me].combat.target));
+                return Some((idle, frame, o.body.clone(), sim.units[me].combat.target));
             }
         }
         None
@@ -3981,7 +3983,7 @@ fn an_unpacked_siege_engine_fires_on_the_ground_under_its_target() {
     let u = &sim.units[me];
     let kinds: Vec<u8> = u.orders.iter().map(|o| o.index()).collect();
     assert_eq!(kinds, vec![index::ATTACK_GROUND, index::ATTACK]);
-    let head = u.orders[0];
+    let head = u.orders[0].clone();
     let Body::AttackGround(g) = head.body else {
         unreachable!()
     };
@@ -3998,7 +4000,7 @@ fn an_unpacked_siege_engine_fires_on_the_ground_under_its_target() {
     let mut pushes = 0;
     for _ in 0..=reload {
         sim.tick();
-        let head = sim.units[me].orders.front().copied();
+        let head = sim.units[me].orders.front().cloned();
         if let Some(o) = head
             && let Body::AttackGround(g) = o.body
             && sim.units[me].combat.recharging == reload + 1
@@ -4236,14 +4238,14 @@ fn the_re_search_s_find_is_written_over_the_head_attack() {
             Some((sim.units[added].index, sim.units[added].owner))
         };
         sim.units[me].unit_masks2 = 0;
-        let before = sim.units[me].orders.front().copied();
+        let before = sim.units[me].orders.front().cloned();
         sim.research_retarget(me, Obj::Unit(find), entry);
         let frozen = sim.units[me].unit_masks2 & crate::combat::umask2::NOT_FIRING != 0;
         if case == "write" {
             let Some(crate::orders::Order {
                 body: crate::orders::Body::Attack(a),
                 ..
-            }) = sim.units[me].orders.front().copied()
+            }) = sim.units[me].orders.front().cloned()
             else {
                 panic!("{case}: the head is an ATTACK");
             };
@@ -4256,7 +4258,7 @@ fn the_re_search_s_find_is_written_over_the_head_attack() {
             assert!(frozen, "{case}: the frame is frozen");
         } else {
             assert_eq!(
-                sim.units[me].orders.front().copied(),
+                sim.units[me].orders.front().cloned(),
                 before,
                 "{case}: the head stands"
             );
@@ -5745,7 +5747,7 @@ fn a_bomber_takes_a_fighter_strafing_it_low() {
         sim.valid_target(Obj::Unit(both_gun), h),
         "a plane flying high"
     );
-    let strafe = sim.units[fighter].orders[0];
+    let strafe = sim.units[fighter].orders[0].clone();
     sim.units[high_only].orders.push_back(strafe);
     assert!(
         !sim.valid_target(Obj::Unit(both_gun), h),
@@ -8859,7 +8861,7 @@ fn packed_ai_siege_takes_its_army_target_before_the_attack_move_search() {
         sim.add_move_order(me, dest, MoveKind::AttackTo, QueuePos::New, true);
         let dest = sim.units[me].orders[0].move_dest().unwrap();
         sim.do_attack_to_tail(me, 15, dest);
-        let mandatory = matches!(sim.units[me].orders.front().map(|o| o.body),
+        let mandatory = matches!(sim.units[me].orders.front().map(|o| &o.body),
             Some(Body::Attack(_)) if sim.units[me].combat.mandatory);
         assert_eq!(
             mandatory,
@@ -10566,7 +10568,7 @@ fn fight_reads_the_head_order_s_target_and_mandatory_byte_not_the_copy() {
     let foe_id = sim.attack_target_id(Obj::Unit(foe));
     assert!(
         !matches!(
-            sim.units[me].orders.front().map(|o| o.body),
+            sim.units[me].orders.front().map(|o| &o.body),
             Some(Body::Attack(a)) if a.target == Some(foe_id)
         ),
         "the dead head's order is dropped: {:?}",
@@ -10650,7 +10652,7 @@ fn a_land_unit_struck_by_a_ship_it_cannot_reach_steps_away_from_it() {
     let (sim, me, foe, _) = hit(false);
     assert!(
         matches!(
-            sim.units[me].orders.front().map(|o| o.body),
+            sim.units[me].orders.front().map(|o| &o.body),
             Some(Body::Attack(_))
         ),
         "a land attacker is attacked"
@@ -10727,11 +10729,11 @@ fn the_step_away_s_sweep_takes_an_occupied_shore_spot() {
     sim.target_opportunity(me, Obj::Unit(foe), 7137);
     assert!(
         matches!(
-            sim.units[me].orders.front().map(|o| o.body),
+            sim.units[me].orders.front().map(|o| &o.body),
             Some(Body::Attack(_))
         ),
         "it attacks, not steps away: {:?}",
-        sim.units[me].orders.front().map(|o| o.body)
+        sim.units[me].orders.front().map(|o| &o.body)
     );
 }
 

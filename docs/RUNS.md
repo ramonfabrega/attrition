@@ -56517,3 +56517,12 @@ The window of row 2079's parting (`docs/RECGAME.md` §284.7), four states before
 - In place, `~/ron-golden/run3053/map-17/`: `gamelog_p.txt`, 5,074 bytes, SHA-256 `f18d14cd8d1bc473e69b0b4629594c42289a4068105ee2b7d992a0ef47fe3ad3`; `rontrace.ranges`, 646,386,936 bytes in 1 piece(s); `rontrace.log`, 108,918,784 bytes.
 
 **What it holds**: the leaf on 10,827. **Printed** (`print_ranges`): the Farm 0/2017 stands in the original and is closed in ours, its tiles free in `world` and `city_down` past it; slot 0's counts one apart. Item 5725's.
+
+## run3054 — row 2079 of the forty-fifth, every line's ranges round its second parting, 22,160 (2026-12-28, the driver, commander 777b2956)
+
+The window of the state row 2079 parts on with item 5725's rules built, four states before it to 250 past it. The file: `~/ron-golden/recordings/item5722-row2079-24000.rcx`, 69,225 bytes, SHA-256 `6fca09e89635cb288fd72b9e82b17fd2a970ee56270e38543f26c3e23364af52`. The take: `zsh tools/pass_takes.sh` on `pass-1243/leaf45e`, `--end-frame 22410`, the defines `RON_CHECKSUMS`, `RON_RANGES`, `RNG_MASK=0xfff`, `RNG_FROM=22156`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 16:11:19 −05:00, exited 16:21:37 (618 s launch to exit, 36.3 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 22,411 frames, last frame 22,410, `ended_early` false. Map 17. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- **Against its file's other takes** (`takes_agree.py --of`): against run3045, 22411 frames shared, to 22409: agree on every one; against run3053, 11078 frames shared, to 11076: agree on every one.
+- In place, `~/ron-golden/run3054/map-17/`: `gamelog_p.txt`, 5,076 bytes, SHA-256 `ee6f409e1995189a0505349f01b04ae0ece4750ccc32b41d76eaab529a0dc3f8`; `rontrace.ranges`, 770,024,828 bytes in 1 piece(s); `rontrace.log`, 199,291,584 bytes.
+
+**What it holds**: the second leaf of row 2079, on 22,160, `units` and `guys` first. Not printed at its filing: item 5725 reads it.

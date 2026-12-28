@@ -364,7 +364,7 @@ impl Sim {
         let Some(Order {
             body: Body::Build(b),
             flags,
-        }) = self.current_order(u).copied()
+        }) = self.current_order(u).cloned()
         else {
             return;
         };
@@ -891,7 +891,7 @@ impl Sim {
         let Some(Order {
             body: Body::Repair(b),
             flags,
-        }) = self.current_order(u).copied()
+        }) = self.current_order(u).cloned()
         else {
             return;
         };
@@ -916,7 +916,7 @@ impl Sim {
             // The redirected order's action bit is a constant 0, so the
             // original order's flags are not read here (R3 G6).
             flags: _,
-        }) = self.current_order(u).copied()
+        }) = self.current_order(u).cloned()
         else {
             return;
         };
@@ -1212,7 +1212,7 @@ impl Sim {
             || match self
                 .action_of(u)
                 .and_then(|i| unit.orders.get(i))
-                .map(|o| o.body)
+                .map(|o| &o.body)
             {
                 Some(Body::Gather(g)) => Some((g.building == b, i32::from(g.been_there))),
                 _ => None,
@@ -1250,7 +1250,7 @@ impl Sim {
         self.worker_is_gathering(u) && {
             let unit = &self.units[u];
             matches!(
-                self.action_of(u).and_then(|i| unit.orders.get(i)).map(|o| o.body),
+                self.action_of(u).and_then(|i| unit.orders.get(i)).map(|o| &o.body),
                 Some(Body::Gather(g)) if self.gather_is_non_flat(g.building)
             )
         }
@@ -1267,7 +1267,7 @@ impl Sim {
         }
         let unit = &self.units[u];
         matches!(
-            self.action_of(u).and_then(|i| unit.orders.get(i)).map(|o| o.body),
+            self.action_of(u).and_then(|i| unit.orders.get(i)).map(|o| &o.body),
             Some(Body::Gather(g)) if self.buildings[g.building].owner == unit.owner
         )
     }
@@ -1340,7 +1340,7 @@ impl Sim {
     pub(super) fn all_gathering(&mut self, b: usize) -> bool {
         self.check_gatherers(b);
         all_at_work(self.gather_chain(b), |u| {
-            match self.units[u].orders.front().map(|o| o.body) {
+            match self.units[u].orders.front().map(|o| &o.body) {
                 Some(Body::Gather(g)) => Some((g.goto_build, g.wait)),
                 _ => None,
             }
@@ -1358,7 +1358,7 @@ impl Sim {
         let Some(Order {
             body: Body::Gather(g),
             ..
-        }) = self.current_order(u).copied()
+        }) = self.current_order(u).cloned()
         else {
             return;
         };

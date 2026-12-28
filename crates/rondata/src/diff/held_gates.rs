@@ -108,6 +108,8 @@ const SPIES: [i32; 1] = [0x3a];
 /// (`Group::action_air_patrol@007029d0`).
 const PATROL_AT: i32 = 100;
 const CLICKS: i32 = 9;
+/// The points a patrol holds where the next shifted click is its ninth.
+const FULL_PATROL: usize = 8;
 /// The planes' first click, behind the round's `launch_patrol`.
 const AIR_FROM: i32 = 344;
 /// The army's rounds with a long patrol.
@@ -366,7 +368,7 @@ const fn long_round(frame: i32) -> bool {
 /// Slot 0's planes under a patrol in the air.
 fn patrolling(s: &sim::Sim) -> Vec<i16> {
     let up = |&(k, u): &(usize, &sim::Unit)| {
-        let first = u.orders.front().map(|o| o.body);
+        let first = u.orders.front().map(|o| &o.body);
         u.owner == 0
             && u.alive()
             && u.on_map
@@ -1198,9 +1200,9 @@ impl Gate {
             let air = group.iter().any(|&k| s.is_plane(k));
             let points = |&k: &usize| {
                 let u = &s.units[k];
-                let of = |o: &sim::orders::Order| match o.body {
-                    Body::Patrol(p) if !air => Some(p.len),
-                    Body::AirPatrol(p) if air => Some(p.len),
+                let of = |o: &sim::orders::Order| match &o.body {
+                    Body::Patrol(p) if !air => Some(p.points.len()),
+                    Body::AirPatrol(p) if air => Some(p.points.len()),
                     _ => None,
                 };
                 let first = usize::from(air).max(usize::from(!air) * u.orders.len());
@@ -1208,7 +1210,11 @@ impl Gate {
                 (u.on_map && !s.is_busy(k)).then_some((u.index, n))
             };
             let all: Vec<_> = group.iter().filter_map(points).collect();
-            let full: Vec<i16> = all.iter().filter(|p| p.1 >= 8).map(|p| p.0).collect();
+            let full: Vec<i16> = all
+                .iter()
+                .filter(|p| p.1 >= FULL_PATROL)
+                .map(|p| p.0)
+                .collect();
             if !full.is_empty() {
                 let line = format!("a ninth point, air {air}: {full:?} of {all:?}");
                 self.opens(frame, Rule::Ninth, line);
@@ -1216,26 +1222,26 @@ impl Gate {
         }
     }
 
-    /// Prints where a full patrol of slot 0's leaves its eighth point: the leg
-    /// the original walks to a ninth.
+    /// Prints where a patrol of slot 0's of eight points or more leaves its
+    /// eighth: the leg to a ninth.
     fn see_ninth_leg(&mut self, frame: i32, s: &sim::Sim) {
         let own = s.units.iter().filter(|u| u.owner == 0 && u.alive());
         let at = |u: &sim::Unit| {
-            let (len, at) = u.orders.iter().find_map(|o| match o.body {
-                Body::Patrol(p) => Some((p.len, p.waypoint)),
-                Body::AirPatrol(p) => Some((p.len, p.waypoint)),
+            let (len, at) = u.orders.iter().find_map(|o| match &o.body {
+                Body::Patrol(p) => Some((p.points.len(), p.waypoint)),
+                Body::AirPatrol(p) => Some((p.points.len(), p.waypoint)),
                 _ => None,
             })?;
-            (usize::from(len) == sim::orders::PATROL_POINTS).then_some((u.index, at))
+            (len >= FULL_PATROL).then_some((u.index, at))
         };
         let full: Vec<_> = own.filter_map(at).collect();
         for &(o, at) in &full {
-            if at + 1 != sim::orders::PATROL_POINTS && self.eighth.contains(&o) {
+            if at + 1 != FULL_PATROL && self.eighth.contains(&o) {
                 let line = format!("{o} leaves a full patrol's eighth point for {at}");
                 self.seen.push((frame, line));
             }
         }
-        let last = |p: &&(i16, usize)| p.1 + 1 == sim::orders::PATROL_POINTS;
+        let last = |p: &&(i16, usize)| p.1 + 1 == FULL_PATROL;
         self.eighth = full.iter().filter(last).map(|p| p.0).collect();
     }
 

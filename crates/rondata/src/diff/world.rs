@@ -561,7 +561,11 @@ mod tests {
 
         // §9: the explore order, at a tile centre inside ring 5 of the
         // AI's city.
-        let order = *built.sim.units[scout].orders.front().expect("an order");
+        let order = built.sim.units[scout]
+            .orders
+            .front()
+            .expect("an order")
+            .clone();
         let sim::orders::Body::Move(m) = order.body else {
             panic!("not a move: {order:?}");
         };
@@ -3169,7 +3173,11 @@ mod tests {
         let scout = (0..built.sim.units.len())
             .find(|&u| built.sim.units[u].owner == 1 && built.sim.units[u].index == 0)
             .expect("1/0");
-        let order = *built.sim.units[scout].orders.front().expect("an order");
+        let order = built.sim.units[scout]
+            .orders
+            .front()
+            .expect("an order")
+            .clone();
         let sim::orders::Body::Move(m) = order.body else {
             panic!("not a move: {order:?}");
         };
@@ -3321,7 +3329,11 @@ mod tests {
         let scout = (0..built.sim.units.len())
             .find(|&u| built.sim.units[u].owner == 1 && built.sim.units[u].index == 0)
             .expect("1/0");
-        let order = *built.sim.units[scout].orders.front().expect("an order");
+        let order = built.sim.units[scout]
+            .orders
+            .front()
+            .expect("an order")
+            .clone();
         let sim::orders::Body::Move(m) = order.body else {
             panic!("not a move: {order:?}");
         };
@@ -3975,7 +3987,11 @@ mod tests {
             .sim
             .unit_by_o(1, 0)
             .expect("run39 dumps player 1's `1/0`");
-        let order = *built.sim.units[scout].orders.front().expect("an order");
+        let order = built.sim.units[scout]
+            .orders
+            .front()
+            .expect("an order")
+            .clone();
         let sim::orders::Body::Move(m) = order.body else {
             panic!("not a move: {order:?}");
         };

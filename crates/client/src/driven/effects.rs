@@ -1015,7 +1015,7 @@ fn a_flight_minted_strikes() {
         .map(sim::combat::Obj::Building);
     let got = s.both(&["plane"], cmd, |sim| {
         let u = sim.unit_by_o(0, s.own["plane"]).expect("staged");
-        match sim.units[u].orders.front().map(|o| o.body) {
+        match sim.units[u].orders.front().map(|o| &o.body) {
             Some(sim::orders::Body::Strafe(sf)) => (STRAFE, sf.home, sf.returning),
             Some(sim::orders::Body::AirPatrol(p)) => (AIR_PATROL, p.home, p.returning),
             other => panic!("{other:?}"),
@@ -1056,7 +1056,7 @@ fn a_transfer_minted_sends_the_plane_to_the_other_airbase() {
     for name in ["plane in", "plane"] {
         let strafe = |sim: &sim::Sim| {
             let u = sim.unit_by_o(0, s.own[name]).expect("staged");
-            match sim.units[u].orders.front().map(|o| o.body) {
+            match sim.units[u].orders.front().map(|o| &o.body) {
                 Some(sim::orders::Body::Strafe(sf)) => Some((sf.home, sf.returning, sf.target)),
                 _ => None,
             }
@@ -1185,7 +1185,7 @@ fn a_move_inserted_leaves_the_ground_attack_behind_it_and_loses_the_route() {
         let laid = s.order_of(case);
         let (built, _) = s.after(vec![group_of(&[s.own[unit]]), laid, first]);
         let u = built.sim.unit_by_o(0, s.own[unit]).expect("staged");
-        let last = built.sim.units[u].orders.back().map(|o| o.body);
+        let last = built.sim.units[u].orders.back().map(|o| o.body.clone());
         (s.orders(&built.sim, unit), last)
     };
     let (kinds, _) = behind("caravan", "trade");
