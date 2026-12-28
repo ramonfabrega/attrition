@@ -71,23 +71,10 @@ finish line's own counter, parity on the declared set (entry 143 §2).
 | **lobby** | our own screen producing the start's choices | a page of client code; no counter | the client's tests | `Lobby:`, `Hud:` |
 | **AI** (phase 5) | a computer opponent plays a whole game against a person in our client | the held-out battery, games nobody tuned for scored on their first try; then the original replaying games played here against the computer | the diff suite; the original on the capture lane | **ported as far as the captures reach**: `Held-out:`; what remains is the branches no capture entered, which a person's play will enter and the milestone's oracle will score |
 | **save and replay** | a game saved as seed plus orders, replayable here and written back into the original's recorded-game container | a saved game replays to the same hash; the original replays one of ours | the diff suite; the original on the capture lane | **step 3 stands**: `Recording:` |
-| **play** | a person plays a whole game in the window and nothing in it stops them | `Play:`, the rows of `docs/PLAY.md` a test holds, each seen red on the fault its row names | the client's tests | **open**: `Play:`, `Client fidelity:`; 32 of 32 live areas of the strip and the bar are drawn; 0 takes the mouse unseen and 0 act unseen (`docs/CLIENT_INPUT.md` §145.5); the rows a game finds are a person's to add |
+| **play** | a person plays a whole game in the window and nothing in it stops them | `Play:`, the rows of `docs/PLAY.md` a test holds, each seen red on the fault its row names | the client's tests | **open**: `Play:`, `Client fidelity:`; 31 of 32 live areas of the strip and the bar are drawn; 1 takes the mouse unseen and 0 act unseen (`docs/CLIENT_INPUT.md` §145.5); the rows a game finds are a person's to add |
 | **census** | the territory count tells the truth about the original's 3,611 simulation functions | ported · replaced by design · open, the readers' marks landed row by row (`docs/audit/2026-11-06-territory-*.md`; lore's scoring of the `replaced` groups) | `tools/census.py`'s pins | `Rubric:`, `Census:`; filler for an idle lane |
 
-Earlier passes' paragraphs, 2026-11-22 to 2026-12-22's first, are in their records under `docs/audit/` and in entries 152 to 209; those from 2026-12-17, second, on, and the table's state column as it stood, dated 2026-11-14, are whole in `docs/audit/2026-12-18-tracks-history.md`.
-
-**At the pass of 2026-12-22, second** (entry 210): **checksum** — parity 312 of 312 and no battery open: the
-thirty-seventh and thirty-eighth closed in the tranche that found them, `GAME_END` 166 of 166, four of five rows on one
-family, a defeated leader read by the wrong bit, which a reader then ran at every site: the landings' sites match and
-three older ones do not; the human's file was taken a second time, with its `reject` mended, and parts where the first
-does, on the patrol's body at 2,501 and one frame after the human's `accept` at 3,843, so the thirty-ninth is declared
-now and taken once both leaves land; **the client** — `Play:` 31 of 32, P32 485 of 485, 293 of them now on a side
-generated from the original; fidelity 6, 11, 9, 13, 3, unmoved: the arms that held F38 and F41 are built and each row
-stays on another that was run, F09 on the score list's lines, which no packet holds; the grid's last 16 cells are half
-a pixel; **renderer** — no seat; the stills at rest are the last drawn set's to the byte and a drive shows shift V on
-the capital queueing nothing; **the loop** — twenty landings in 9.8 hours, fifteen gates and two red, both paperwork;
-Neon's and Astra's branches merged behind a reader that found the stall sampler sampling a shell; a lane adds its own
-battery to `SPENT`, an item holds a run or a build, a lane gates in its own tree, and the ledger holds 19 open rows.
+Earlier passes' paragraphs, 2026-11-22 to 2026-12-22, second, are in their records under `docs/audit/` and in entries 152 to 210; those from 2026-12-17, second, on, and the table's state column as it stood, dated 2026-11-14, are whole in `docs/audit/2026-12-18-tracks-history.md`.
 
 **At the pass of 2026-12-23** (entry 211): **checksum** — parity 312 of 312 and the thirty-ninth open at 0 of 8 as
 found, the first battery whose human gives every kind of order: its games reach 31 % of their states and 87 % of the
@@ -169,6 +156,20 @@ cast nothing on a Tower; **renderer** — no seat; **the loop** — twenty landi
 and three red, none on a landing's code; the pass stood 39 hours on two waits that matched each other, and a wait on a
 name is refused, a bounded waiter stands in its place and the watcher wakes a wait that has stood three hours; fifteen
 items stand in the queue.
+
+**At the pass of 2026-12-27, evening** (entry 217): **checksum** — parity 348 of 352, from 340 of 344: the forty-second
+closed on the original's own sums and the forty-third declared, taken and 4 of 8; its four open rows each have a leaf
+run in the original, and two of its four terms are entered by no file (a city's close over a standing site, a
+declaration on the person who leads), so a term's gate watches the state the file meets and both go to the
+forty-fourth, whose four terms were each run before they were ruled and none walked; ours ends 179 of 179 games on the
+original's tick; five readers found no booked parity number wrong; the readings' ledger is 29 open, seven new and one a
+landing struck open again; **the client** — fidelity 6, 9, 12, 13, 3: F43 up to Divergent, its line drawn and a loser's
+text wrong on 1,728 cells; four pins a lane lowered on a reading were right as they stood, the original sending a
+squad's captain alone; 31 of 32 live areas drawn and 1 taking the mouse unseen, a row having been named for what ours
+lays; `Play:` 31 of 33, P22 down on any plane; the game menu ruled to the original's seven items; all 27 stills moved;
+**renderer** — no seat; **the loop** — twenty-one landings at 5.27 USD a landing, fifteen gates and three red, none on
+a landing's code; a landing may be merged under a running gate, the gate's call stands alone, and `book.py` holds the
+queue's section whole; fourteen items stand in the queue.
 
 **The order of play** (the seventy-sixth pass, entry 116). The milestone
 first, one lobby deep, on the driver's own builders; the renderer beside it

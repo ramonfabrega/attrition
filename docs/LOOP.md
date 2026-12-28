@@ -380,7 +380,9 @@ authority.
    ran on, whole or scoped, never the pass's (168 §5); a scoped booking
    gate is tier 1 (189 §2) and leaves the closed batteries' score tests to
    the drain's whole gate, and a row's lane names its own row's test, one
-   row a test. A booking gate forgives nothing. **A gate is waited on by
+   row a test. A booking gate forgives nothing. **The gate's call stands
+   alone**: it prints its `gate exit <n>` last and exits it, and
+   `killguard.py` refuses a command after it (217 §5). **A gate is waited on by
    `zsh tools/gate_wait.sh <log>`**, alone or last on its line, in the
    background lane (DECISIONS 211 §5): its exit is the gate's, and 3 is a
    gate that ended with no verdict. A wrapper that ended `; echo` read a
@@ -405,13 +407,16 @@ What holds round those steps:
 - **The booking gate takes every landing that is merged when it starts**
   (DECISIONS 131 §4): the driver merges and books every lane and builder
   that is done, then gates the tip once and pushes it. **A landing that
-  arrives while a gate runs is merged at the gate's exit**, never under
-  it.
+  arrives while a gate runs may be merged and booked under it** (DECISIONS
+  217 §6): the gate runs in its own tree on its own commit, `handover.py
+  push` pushes that commit alone, and what was merged after it stays local
+  until a gate of its own. **A parting is scored on the tree with every
+  landed, unmerged lane's rule before it is given a runner** (217 §7).
 - **The spawn follows the booking commit, and the gate runs beside the new
   worker**: the turn that books a landing refills its lane with the
   queue's first unstarted item on that track, before its own gate, **and
-  only while the landings so far plus the lanes live are under twenty**,
-  so the tranche drains together and no lane runs alone (DECISIONS 77). **A
+  only while the landings so far plus the lanes live are under twenty**
+  (`brief.py` counts both, 217 §5), so the tranche drains together and no lane runs alone (DECISIONS 77). **A
   seat is free at its lane's landing, not at its booking** (DECISIONS 216
   §6): a lane that has landed, its tip verified by refs, and whose merge
   waits behind a gate, frees its seat at once, and the driver refills it off
@@ -460,7 +465,9 @@ What holds round those steps:
 
 - **A brief reserves what two lanes could take in silence**: the run
   number, and the section number when another lane is in the same
-  document. **A reserved section is one of the document's stub pool**:
+  document; **a booking that names a stub another item holds is refused,
+  and an item that means another's section says `, amended in place`**
+  (217 §5). **A reserved section is one of the document's stub pool**:
   `## N. Reserved for the next item on the <track> track`, landed six deep
   at a tranche's opening and refilled when two remain, assigned by number
   in the queue's words and never by an edit to the document (`docs_guard`
@@ -487,7 +494,10 @@ What holds round those steps:
   queue's lines are the commander's to write.** A worker whose gate is red
   only on those lines has done its half, **which its gate says, under
   `--lane`, in a `Lane verdict:` line the landing quotes**, never the
-  worker's own reading of a log. The re-pin is split on purpose: **the
+  worker's own reading of a log. **The areas' table is the lane's and its
+  sentence the booking's** (217 §5). **A pin that moves down against a file
+  or a table the original wrote is a claim about the original: its function
+  is run before the pin moves** (217 §1). The re-pin is split on purpose: **the
   word's delta in the constant's comment, the word's block in the widening
   test, and each says which.**
 
@@ -668,7 +678,8 @@ past its trigger (`a_battery_past_its_trigger_has_its_successor_in_the_queue`).
   `None` is red in its own lane.
 - **A declared battery's games are taken and pinned by the driver at the
   declaration's booking** (DECISIONS 215 §3, amending 198 §3:
-  `tools/battery_takes.sh`, `tools/pin_found.py`, then each parted row's
+  `tools/battery_takes.sh`, `tools/pin_found.py`, which prints the acts
+  the pinning owes, then each parted row's
   window and `leaf_moves.py`'s print into its leaf's item; a pass that
   finds them owed takes them), and an untaken declared row files no fixture
   request. `battery_takes.sh` holds the takes' rules (DECISIONS 188 §4,
@@ -882,7 +893,12 @@ reason, 168 §3):
      battery's first leaf and is never built ahead of the pin. **A
      declaration that plays a setting no declared game held lists that
      setting's readers in the setup and the loaders too** (214 §3), and
-     `Game end:` is pinned as walked at the pin (214 §4).
+     `Game end:` is pinned as walked at the pin (214 §4). **A declared row
+     whose take does not enter its term is said so at its pinning, by the
+     take's own ranges, and the term goes to the next battery; a term's
+     gate watches the state the file meets, never an act of ours'**
+     (DECISIONS 217 §2). **A term is run in the original before it is
+     ruled** (217 §3).
    - **The pass takes it**, at once where the row holds no ranges at its
      word and after act 10's walk where it holds some (168 §11, 183 §4),
      **through `zsh tools/pass_takes.sh <pass dir> --wait <seconds>`**
@@ -892,7 +908,8 @@ reason, 168 §3):
      at a time behind the compressor, the record from four states before
      the word, the original's own close allowed, `away.sh` asked before
      every game (Ramon's rule, 174 §1), each take's tree compressed at
-     its filing (212 §6).
+     its filing (212 §6), and a take that lacks a define its row's newest
+     take carried refused before the launch (217 §5).
    - **Each take is read against the row's others as it is filed**
      (`takes_agree.py --of`, 183 §2) and **filed in `docs/RUNS.md` by the
      pass** (191 §1; `tools/runs_section.py`, 192 §4).

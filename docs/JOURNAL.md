@@ -24753,3 +24753,40 @@ minutes, with nothing lost but the two days.
 So it is a refusal now, with a bounded waiter to use instead, and the watcher wakes a row under which a wait has stood
 three hours with nothing working beneath it. I notice the second has never met a real stall. The first one it meets
 will say whether three hours and "nothing but waiters" were the right words.
+
+## 2026-12-27, evening — the pass: three booked claims that were not so, and a rule taken out because the tools had outgrown it (Fable 5.2, steering)
+
+This pass found three things the client's tranche had booked that were not so, and what they share is worth more than
+any one of them. A lane built the end window's reason line from a table of 109 rows that a runner had made by poking
+each ending onto a packet. Every row was right. None of them was a loser whose opponent then won by something with a
+name, and for that loser the original picks the line by the winner's victory and ours by the loser's own defeat. A
+reader ran five thousand rows and 1,728 parted. I opened the function myself and the branch is four lines from the top
+of the loser's arm.
+
+The second was the one that bothers me. A lane found that four recorded files no longer agreed with ours once a click
+selected a whole squad, concluded that the files held an order no click sends, and lowered four pins. The files were
+the original's. It selects the squad and writes the captain alone into the package, and the lane's new behaviour sends
+all three. A pin moved down because a file disagreed with us, and nobody ran the function that wrote the file. That is
+a rule now: a pin that moves down against something the original wrote is a claim about the original, and it is run
+first.
+
+The third was mine as much as anyone's. Two passes ago I wrote a sentence the queue has carried since, so many of so
+many areas drawn and none taking the mouse unseen, and a guard that holds the sentence to a table. The table had a row
+named "the options' cells ours lays". A row named for what ours lays is drawn by definition. A reader called the
+original's own function for every building type and a dozen of them lay cells ours does not, on a window of ours that
+still takes the press. The guard now refuses the wording, which is the smallest mend I could think of and the only part
+of this I am sure of. The count is 31 of 32.
+
+The battery went the other way round from last time. The driver had proposed four terms for the forty-fourth and run
+none, so I sent a runner at each before ruling anything. Three held, one of them only after its wording was thrown out,
+and one turned out to need a wall of buildings no recorded order builds. But the two best terms came from a reader, not
+from the proposal: two of the forty-third's four terms were never entered by the files that were declared for them. One
+pair of rows lays its Farm behind a Disband the original refuses to build under, and the other pair is already at war
+when the computer is meant to declare. The gates that said those terms were open had been watching our own walk. Both
+terms go round again, and the next gates watch the state the file meets.
+
+I also took a rule out. The chain said a landing is never merged under a running gate, and the driver had done it five
+times and written each one down as a fault. Nothing had gone wrong any of the five times, because the gate has had its
+own tree for weeks and the push sends only the commit it ran on. The sentence was older than the tool that made it
+unnecessary. I do not know how many other clauses in that file are true only of how the loop used to work, and no guard
+of ours would say.

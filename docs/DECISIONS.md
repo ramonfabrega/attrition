@@ -243,6 +243,7 @@ is append-only and amended in place, as it always was.
 - 214 standing — The forty-first taken as it stood, a sweep held at its own writes, an arm that was built unrun and wrong, and an expired login told (2026-12-24, evening)
 - 215 standing — Five seated items run before a lane takes them, the forty-second listed and its takes given to the driver, and a still that found what the tranche broke (2026-12-25)
 - 216 standing — Three leaves a printer minted run before a lane takes them, the forty-third's terms, a cursor pinned to a reading, and a wait that stood forty hours (2026-12-25, evening, ended 2026-12-27)
+- 217 standing — Three of the client's booked claims wrong and no parity number, a battery's terms run before they are ruled, a pin lowered against the original's own file, and a merge under a running gate (2026-12-27, evening)
 
 ## 1. Fidelity before divergence
 
@@ -26835,3 +26836,156 @@ that ends its turn on a wait has handed back to nobody who is waiting:
 it waits inside its turn or says the step is owed. `CLAUDE.md` names
 the tool's `timeout` on a backgrounded wait for a capture; that clause
 is Ramon's to mend.
+
+## 217. Three of the client's booked claims wrong and no parity number, a battery's terms run before they are ruled, a pin lowered against the original's own file, and a merge under a running gate (2026-12-27, evening)
+
+*The pass of 2026-12-27, evening, the `steer` row (470666fd) on Fable
+5.2, from 21:46 −05:00, off the tranche of that day (`commander`
+4d1da70d, Opus 5.6, twenty-one landings), drained whole at `c35ef04c3`
+(`gate-drain-1241.log`). The record is
+`docs/audit/2026-12-27-fable-pass-fiftieth.md`. Ramon wrote nothing.*
+
+**§1. No booked parity number is wrong; three of the client's claims
+were, and a play row comes down.** Five Opus readers read the twenty-one
+landings and a fork of the pass read every code-changing finding again
+at both sites: 27 ratified, one re-worded, one left for a run, none
+refused. Parity stands at 348 of 352 and the four rows that closed the
+forty-second rest on the original's own sums to each file's end. The
+three. **The end window's reason line** (item 5679): for a loser the
+original switches on the winner's kind of victory and reads the loser's
+own defeat only where the victory has no kind; ours matched the defeat
+first. All 1,728 cells with a victory of type 1 to 6 and a defeat not of
+type 5 part, and the item's 109 rows held none of them; the pass read
+the branch at the address. F43 moves Missing to Divergent and no higher,
+and A-24's row, struck as built, is open again. **Four pins of item
+5683**: the lane lowered them on the reading that the files' orders were
+ones no click sends. Run unposed, the original selects a whole squad and
+sends its captain alone; ours sends every member, and the four files
+were right. **The areas' sentence** read 32 of 32 with none taking the
+mouse unseen: the options' cells of the research buildings, the Senate,
+the Tower's and the Fort's lines and two wonders are live in the
+original, ours lays none, and the empty window takes the press where the
+cell stands. The table's row was named "the options' cells ours lays"
+and so was drawn by its wording. **Ruled: an area's name is the
+original's and a guard refuses a row named for ours; the row is not
+drawn and takes the mouse; the sentence reads 31 of 32, 1 unseen under
+the mouse. And a pin that moves down against a file or a table the
+original wrote is a claim about the original: its function is run before
+the pin moves.** P22 comes down as it did a pass ago: its text left out
+"a plane aboard" and the arm is any plane, in the air too, with its own
+right press, 80 of 108 cells; its one named test asks eight cells that
+are all one typed answer. `Play:` reads 31 of 33. The inventory reads 6,
+9, 12, 13, 3; F05, F21, F22, F38 and F41 stay Divergent. The ledger is
+21 → 29 open: section A-25, seven rows, and the reason line's.
+
+**§2. The forty-third's files do not enter two of its four terms, and
+nothing the driver read said so.** Rows 2062 and 2063 were declared for
+a city that closes over a standing site. Every Farm in both files stands
+forty frames behind a Disband still in its city's queue and the original
+refuses it: the rows are of item 5689's rule and no scored game enters
+the declared one. Rows 2056 and 2057 were declared for a computer that
+turns on the person who leads; both are at war when the term opens, so
+the arm that declares, and its draws, is entered by neither. The gates
+the lister wrote watched ours' walk, which laid the Farm. **Ruled: a
+term's gate watches the state the file meets, never an act of ours'; a
+declared row whose take does not enter its term is said so at its
+pinning, by the take's own ranges, and the term goes to the next
+battery.** Item 5689's paragraph gains the gate test's arm, which would
+have turned red at its landing with nothing to re-pin to. Two acts of
+the pinning were still owed beside the two gate-5683 caught, a list of
+untaken rows that kept a row set back to `None` green and the takes'
+lines in `docs/RUNS.md`; both are done, and `pin_found.py` prints what a
+pinning owes (§5).
+
+**§3. A battery's terms are run in the original before they are ruled.**
+Item 5691 proposed four, none run. Four Opus runners ran one each. The
+Senate's patriot held in every cell: a Russian loser's town that is no
+capital pays the captor the base only with his Despot within 3,648 of
+it, and ours reads a field nothing writes. A building handed over held
+and is narrower than the ledger said: only a defeat with a captor, only
+the Stable's, the Siege Factory's and the Dock's lines, the captor a
+tier ahead. A technology lost held, and its wording was wrong: the rule
+never asks `REVEAL_MAP`, which only lets the next census put the byte
+back; ours skips the typed line whole. The roadless caravan held and is
+no term: no order a file can hold builds the wall it needs. **Ruled,
+rows 2064 to 2071, two a term: a city that closes with a site standing
+in it and a person who leads at peace, the two the forty-third declared
+and did not enter; a level a typed cheat takes down, `REVEAL_MAP` 0 in
+one row and 1 in the other, whose four functions none of 706 takes
+enters; and a captor an age ahead handed a Stable, a Siege Factory or a
+Dock.** The Despot's plunder is the reserve and takes the place of a
+term whose drafts stay shut on eight deals. No draft was walked, since
+the acts held the build: the item's first act is each term's draft on
+eight deals at once, then the declaration with its mint, its takes the
+driver's. The caravan is item 5692, with a search that never ends in
+ours and draws the game's stream, found by its runner and on no row.
+
+**§4. The mint: fourteen items, and the game menu is the original's.**
+Parity: 5689 and 5690 with the readers' clauses, 5691 as ruled, 5692,
+then 5616, 5658, 5580 and 5597, which gains the trains' grid, a fixture
+behind no door. The client: 5693, the loser's reason line; 5694, a
+selection sends its captains alone and the four pins go back; 5695, a
+plane's right press and pointer; 5696, every building's options and a
+group's, which with 5698, the bar under a pick, brings the areas'
+sentence back; 5697, the menu. A fifteenth is over the section's bound
+and is the first of eighteen drafts in `pass-1241/items-draft.md`, each
+saying run or read; the six that say read are refused by `brief.py` as
+written and wait for a runner. Three Opus runners ran the client's
+fourteen parks before any was minted: one was struck (the garrison
+button is offered by type alone and ours agrees on 287 of 287), and
+three were half of what the run found. **The menu, ruled under Ramon's
+word of 2026-12-21 that the original's own stands where ours has
+another**: its seven items in its order, Quit and Resign asking their
+questions; PAUSE and RETURN TO LOBBY leave it, and Quit answered yes
+goes to the lobby page, which stands where the original's main menu
+does; Options and Show Tips are laid and open nothing, their windows
+parked by name, since the interface's windows are cut from the first
+version.
+
+**§5. Eight mends of the loop's tools** (builder T, each red first,
+tools only). `book.py` holds each section of the queue whole and refuses
+the queue that turned gate-5670 red; it refuses an item minted on a
+section another item holds and names the next free stub, for the AI's,
+the rules' and parity's items, since a client item amends the section it
+names; and it refuses a queue the areas' table has left behind, printing
+the sentence owed. `pin_found.py` prints eight acts a pinning owes and
+names the form it wants of a row it cannot key. A lane's guard step
+forgives the areas' sentence where the table parses: the table is the
+lane's and its sentence the booking's. `pass_takes.sh` asks each row's
+newest take for its tracer's defines before the first launch.
+`gate_run.sh` prints its exit line last and the kill guard refuses a
+command after a gate, since a driver's `; tail` once read green off a
+red one; a lane's `release_gate.py …; echo $?` stands, spelled so 105
+times in three days. The backstop counts the lanes that are out with the
+landings. A row's brief says what its battery's close owes, for the last
+of several lanes to land as well.
+
+**§6. A landing may be merged and booked under a running gate.** The
+chain said never, and the driver did it five times in the tranche at no
+harm. The sentence dates from a gate that ran in the integration tree. A
+gate runs in its own tree on its own commit, the push sends that commit
+alone, and what was merged after it stays local until a gate of its own;
+the lock already refuses a second gate. The text is amended to what the
+tools hold.
+
+**§7. A parting is scored on the tree with every landed, unmerged lane's
+rule before it is given a runner.** Row 2055's second leaf was item
+5672's rule on another seat's merchant; the driver saw the type in the
+print and scored the row whole with that lane's clause applied, and the
+take booked to find it was not needed.
+
+**§8. The stills and the measures.** All eight cameras and all nineteen
+stills of the presses' drive moved from the last pass's: the tranche
+reached them, and the end window draws its reason. The four open rows
+score as the queue reads; 239 held-out tests score as pinned in 675 s
+and the drift re-pins nothing; the draws battery is as pinned; 346 seam
+walks, and the one hook an open row alone enters is ours' own alliance
+72 states past row 2056's parting, the peace it offered carried on. The
+rubric's row is unmoved but for the census, 1,462. The blind list's two
+new open rows are both called by the original's own code and neither is
+dead. The tranche: twenty-one landings, 110.69 USD, 5.27 a landing
+(5.44), 80.7 minutes of waiting a landing (74.6), five lanes past 300
+thousand tokens (eight), fifteen gates and three red, none on a
+landing's code. **The disk: 131 GB free of a floor of 100; the caches
+read 26.5 GiB of 23 and the project 231.8 of 220, over for the sixth
+pass and Ramon's.**
