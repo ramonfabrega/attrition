@@ -109,6 +109,11 @@ impl Slot {
     }
 }
 
+/// **A button of another's bar** (item 5720, `docs/CLIENT_INPUT.md` §158.4):
+/// drawn dark and dead though its add is not greyed, whose own `disable`
+/// stands beside this bit (`IFaceOptions::update_visibility@00816df0`).
+pub const DARK: i32 = 0x100;
+
 /// `OPTION_SELL` and `OPTION_BUY`: `setup_selected`'s three loops skip
 /// both (`0x3c`, `0x39`); a Market's window lays them ([`market_lay`]).
 pub const OPTION_SELL: i32 = 0x3c;
@@ -295,6 +300,20 @@ fn sales(sim: &sim::Sim, roster: &Roster, who: sim::Player) -> Vec<Slot> {
     out
 }
 
+/// **Whether an object of `owner`'s that `infiltrated` marks shows `who` its
+/// bar** (item 5720, `docs/CLIENT_INPUT.md` §158.4): his own, one his own bit
+/// marks (no ally's does), or anyone's once the game is decided.
+pub(crate) fn shows(sim: &sim::Sim, who: sim::Player, owner: sim::Player, infiltrated: u8) -> bool {
+    let bit = 1u8.checked_shl(who.into()).unwrap_or(0);
+    owner == who || infiltrated & bit != 0 || sim.leaders.victory_checked
+}
+
+/// Another's buttons: [`DARK`], each add's own `disable` beside it.
+fn dark(mut laid: Vec<Slot>) -> Vec<Slot> {
+    laid.iter_mut().for_each(|s| s.disable |= DARK);
+    laid
+}
+
 /// **The slots of `sel` for player `who`** on `sim`'s state: one of
 /// `who`'s buildings selected alone, its adds ([`adds_of`]) placed on the
 /// grid; a group of them, what every one adds ([`building_group`]); the
@@ -307,6 +326,11 @@ fn sales(sim: &sim::Sim, roster: &Roster, who: sim::Player) -> Vec<Slot> {
 /// no hits, and what ends it is `Object::close@00647160`, whose last write
 /// zeroes its flags (`+8`): `alive` here. A city at no hits waiting for a
 /// capture keeps its cells, a razed one loses them (item 5538).
+///
+/// Another's selection (item 5720): one alone that [`shows`], or that holds
+/// one of `who`'s, a building inside and a unit aboard, lays its owner's bar whole and [`dark`]; more
+/// than one only once the game is decided. An ally's building lays
+/// [`another_s`] alone, live, its units and its Library as any other's.
 pub fn selected(
     sim: &sim::Sim,
     roster: &Roster,
@@ -322,39 +346,67 @@ pub fn selected(
         let b = &sim.buildings[gi];
         b.active && b.ty == Some((LIBRARY - BASE_BUILDTYPES) as usize)
     };
+    let Some(owner) = sel.first().map(|id| id.who) else {
+        return Vec::new();
+    };
+    let ally = owner != who && sim.is_ally(who, owner);
+    let lit = |laid| if owner == who { laid } else { dark(laid) };
     // Item 4908: a group's cells, `SelectGroup::make_options@00716320`.
     if sel.len() > 1 {
-        let own = |id: &sim::observe::ObjId| standing(id).filter(|_| id.who == who);
+        if !shows(sim, who, owner, 0) {
+            return Vec::new();
+        }
+        let own = |id: &sim::observe::ObjId| standing(id).filter(|_| id.who == owner);
         let Some(members) = sel.iter().map(own).collect::<Option<Vec<_>>>() else {
-            return place(&group_arm(sim, art, who, sel), art.cells);
+            return lit(place(&group_arm(sim, art, owner, sel), art.cells));
         };
         if members.iter().all(|&gi| library(gi)) {
-            return super::library::window(sim, roster, who);
+            return lit(super::library::window(sim, roster, owner));
         }
-        return place(&building_group(sim, roster, art, &members), art.cells);
+        if ally {
+            return Vec::new();
+        }
+        return lit(place(
+            &building_group(sim, roster, art, &members),
+            art.cells,
+        ));
     }
     let [id] = sel else {
         return Vec::new();
     };
-    let units = unit_arm(sim, art, who, sel);
-    if !units.is_empty() {
-        return place(&units, art.cells);
+    let this = |u: &&sim::Unit| u.alive() && u.owner == owner && u.index == id.o;
+    if let Some(u) = sim.units.iter().position(|u| this(&u)) {
+        let mut aboard = sim.cargo_chain(u).into_iter();
+        if !shows(sim, who, owner, sim.units[u].infiltrated)
+            && !aboard.any(|c| sim.units[c].owner == who)
+        {
+            return Vec::new();
+        }
+        return lit(place(&unit_arm(sim, art, owner, sel), art.cells));
     }
     let Some(gi) = standing(id) else {
         return Vec::new();
     };
+    let shown = shows(sim, who, owner, sim.buildings[gi].infiltrated);
+    // Its window ahead of the ally's way out, which the window hides.
+    let window = library(gi) && (shown || ally);
     // Item 5655: another slot's lays the way out of the console's own.
-    if id.who != who {
+    if ally && !window {
         return place(&filtered(sim, gi, another_s(sim, gi, who)), art.cells);
+    }
+    if !shown && !window && !crate::input::holds_own(sim, gi, who) {
+        return Vec::new();
     }
     // Item 4934: a Library alone draws `IFACELIBRARY`, not the grid. Item
     // 5710: with no button in a captured city or in none
     // (`IFaceLibrary::options_disabled@00806b50`).
-    if library(gi) {
+    // Item 5720: one of another's that shows nothing holds one of `who`'s and
+    // stands in the ordinary window.
+    if window {
         if ways_out_alone(sim, gi) {
             return Vec::new();
         }
-        return super::library::window(sim, roster, who);
+        return lit(super::library::window(sim, roster, owner));
     }
     let mut adds = Adds::default();
     adds_of(sim, roster, art, gi, None, &mut adds);
@@ -362,9 +414,9 @@ pub fn selected(
     // The Market's sales go over what the filter left, live (item 5710).
     let placed = place(&filtered(sim, gi, adds.clone()), art.cells);
     if sim.buildings[gi].ty == Some((MARKET - BASE_BUILDTYPES) as usize) {
-        return market_lay(placed, &adds);
+        return lit(market_lay(placed, &adds));
     }
-    placed
+    lit(placed)
 }
 
 /// **What building `gi` adds** to the list (`BuildOut::make_options
@@ -639,19 +691,16 @@ pub(crate) fn garrison(sim: &sim::Sim, gi: usize, held: bool) -> Vec<Slot> {
         .collect()
 }
 
-/// **What another slot's building `gi` adds for `who`'s own units inside
-/// it** (item 5655, `docs/CLIENT_INPUT.md` §131.1), none where it holds
-/// none. An ally's, both ways, lays `OPTION_EJECT_ALL` at (2, 3) alone,
-/// ahead of every question of its type or its being finished; any other's
-/// the cells its owner would have ([`garrison`]).
+/// **What an ally's building `gi` adds for `who`'s own units inside it**
+/// (item 5655, `docs/CLIENT_INPUT.md` §131.1), none where it holds none:
+/// `OPTION_EJECT_ALL` at (2, 3) alone, ahead of every question of its type,
+/// its being finished or the game's being decided. Any other's lays its
+/// owner's bar (item 5720).
 fn another_s(sim: &sim::Sim, gi: usize, who: sim::Player) -> Vec<Slot> {
     if !crate::input::holds_own(sim, gi, who) {
         return Vec::new();
     }
-    if sim.is_ally(who, sim.buildings[gi].owner) {
-        return vec![Slot::typeless(crate::input::OPTION_EJECT_ALL, (2, 3))];
-    }
-    garrison(sim, gi, false)
+    vec![Slot::typeless(crate::input::OPTION_EJECT_ALL, (2, 3))]
 }
 
 /// How often `make_options`' research loop adds a government already held:
@@ -762,8 +811,9 @@ fn rally(sim: &sim::Sim, ti: i32, market: bool, silo: bool, holds: bool) -> Opti
 /// with none: `CANCEL` at (4, 3) alone, behind the rally pick's
 /// (`rally`) `OPTION_CLEAR_GATHER` at (0, 0), for a building, finished or
 /// not, a unit or a group. An ally's building returns ahead of the question
-/// and keeps `laid`; another's is asked where it holds one of `who`'s. A
-/// unit whose type has `0x8000000` of `obj_masks` adds nothing.
+/// and keeps `laid`; another's selection is asked where it lays a bar, and
+/// its buttons are [`DARK`]: a press on them leaves the pick standing (item
+/// 5720). A unit whose type has `0x8000000` of `obj_masks` adds nothing.
 ///
 /// Item 5710: a building [`ways_out_alone`] answers for lays neither, and two
 /// captured cities their [`OPTION_ASSIMILATE`] too, at the first free cell.
@@ -774,8 +824,10 @@ pub fn under_a_pick(
     laid: Vec<Slot>,
     rally: bool,
 ) -> Vec<Slot> {
-    if let Some(theirs) = sel.iter().find(|id| id.who != who)
-        && (laid.is_empty() || sim.is_ally(who, theirs.who))
+    let theirs = sel.iter().find(|id| id.who != who);
+    if let Some(theirs) = theirs
+        && (laid.is_empty()
+            || sim.is_ally(who, theirs.who) && sim.building_by_o(theirs.who, theirs.o).is_some())
     {
         return laid;
     }
@@ -808,7 +860,8 @@ pub fn under_a_pick(
         Some(gi) => filtered(sim, gi, adds),
         None => adds,
     };
-    place(&adds, (5, 4))
+    let laid = place(&adds, (5, 4));
+    if theirs.is_some() { dark(laid) } else { laid }
 }
 
 /// **The technologies' research** (item 4926): `make_options`' research
