@@ -22355,7 +22355,7 @@ writes the section in the stub's place.
 
 ## 288. A Library's own Disband leaves its count, one in a taken city is 25/16 as long, and a disbanded Farm's workers stop: rows 2078 and 2079 (item 5725)
 
-**Row 2078 goes 11,544 → whole; row 2079 goes 10,827 → 10,870 → @@2079@@.** Three rules, two of one press and a third the second uncovered.
+**Row 2078 goes 11,544 → whole; row 2079 goes 10,827 → 10,870 → 22,160.** Three rules, two of one press and a third the second uncovered.
 
 **The value diff**, on the original's own ranges (run3049, run3053):
 
@@ -22397,8 +22397,12 @@ building's, so it could not open; it is gone.
 order behind the walk, so a man still on the road stops too, on the state the building closes. The loop stood in ours' steps and was swept
 (`sweep/object_disband.rs`); ours' building answered its gate no, on a note that these were builders, who drop their order by themselves.
 
-**What backs it.** Diff-backed: @@backed@@. Run: both tables above. Held by `a_library_s_own_disband_leaves_its_count`, `a_disband_in_a_taken_city_is_longer` and
+**What backs it.** Diff-backed: row 2078's twelve sums to 24,000, row 2079's to 22,159, and every line of run3049 on 11,542 to 11,793 and of run3053 on 10,825 to
+11,076 (`row_2078_s_razed_library_leaves_its_count_on_run3049_s_ranges`, `row_2079_s_farm_in_a_taken_city_stands_longer_on_run3053_s_ranges`). Run: both tables above. Held by `a_library_s_own_disband_leaves_its_count`, `a_disband_in_a_taken_city_is_longer` and
 `a_disbanded_farm_s_gatherers_lose_their_orders_with_it`.
+
+**Row 2079 from 22,160** (run3054): who 1's Armored Car `1/100` (TI 216), idle with no order and shoved aside, is one with the original's but for its figure's
+`angle`. From -564,406,272 toward `des_angle` -150,470,656 the original's turns 294,234,752 in the state and ours' 137,200,256. No Disband is in it, and it is not read here.
 
 **Not established**
 

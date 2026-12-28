@@ -2095,6 +2095,7 @@ pub(crate) const FORTY_FIFTH_SCORES: [Option<super::held_out::FirstScore>; 8] = 
             first: &[("leaders", (11544, Some(1249299073), 2120796802))],
             over: None,
         },
+        // Item 5725: a closed Library's Disband is not unqueued.
         moved: Some(super::held_out::Score {
             states: 24001,
             agreed: [24001; 12],
@@ -2125,6 +2126,8 @@ pub(crate) const FORTY_FIFTH_SCORES: [Option<super::held_out::FirstScore>; 8] = 
             ],
             over: None,
         },
+        // Item 5725: 5/4 twice in a taken city (10,870), then the Farm's workers
+        // lose their orders as it goes.
         moved: Some(super::held_out::Score {
             states: 24001,
             agreed: [
