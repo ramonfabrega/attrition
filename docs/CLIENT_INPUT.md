@@ -16332,14 +16332,17 @@ planes-ally}.tsv`. It takes the place of §48's reach for units; a building sele
 | an AA Battery beside a figure that is no captain | `0x1b` | | | | |
 | an AA Battery beside a captain | `0xe` | | | | |
 | a figure that is no captain, alone | −1 | −1 | −1 | −1 | −1 |
-| **a plane aboard, alone or beside infantry** | **`0xa`** | **`0xa`** (alone) | `0x1b` (alone) | **`0x1e`** | −1 |
+| **a plane, aboard or in the air, alone or beside infantry** | **`0xa`** | **`0xa`** | `0x1b` | **`0x1e`**, one's own too | −1 |
 
 - **No distance is asked.** Infantry 1/130 shows `0xe` some 27,000 units from its target.
 - **`0xe` is one live captain that may attack**: `GroupData::valid_target@00708570` asks `ObjectData::valid_target_const@006472c0` of each
   live member that `is_captain`. A member that is no captain is never asked: figure 1/21 beside the AA Battery leaves it `0x1b`, and the
   captain 1/130 in its place gives `0xe`.
 - **The arm is entered by `COUNT_ATTACK`**, a captain whose type attacks; without one the cursor is −1, at war too.
-- **A plane aboard is another arm**, ahead of this one: with `GroupData::is_in_air_range` told to answer 0 it was never called.
+- **A plane ~~aboard~~ is another arm**, ahead of this one: with `GroupData::is_in_air_range` told to answer 0 it was never called.
+  It is entered by any member that `is_plane`, aboard or in the air (:1511 to :1518; a Helicopter in the air is not one). **Its right
+  press is its own too**: `flight` on an object, `patrol` on the ground, no order at peace, where ours sends `attack`, `guard`, `follow`
+  or `move_to` (run, the pass of 2026-12-27, evening: `pass-1241/runner-13/a1.tsv`; pointer and press, 80 of 108 cells part).
 
 ### 157.2 What was built
 
@@ -16355,7 +16358,8 @@ weapon's range; the twenty that part are the plane's aboard and are named there.
 
 ### 157.3 What is not established
 
-- **A plane aboard shows −1 here** where the original shows `0xa`, `0x1b` and `0x1e` (parked 5675a). A plane in the air was not run.
+- **A plane aboard shows −1 here** where the original shows `0xa`, `0x1b` and `0x1e` (parked 5675a). ~~A plane in the air was not run.~~
+  Run on run1164's own Bombers, nothing posed: one in the air shows the same three, and ours infantry's (`0xe` at war, −1 on an ally's).
 - **A Commando alone** shows `0xc` or `0x1b` at war and **a Spy alone** `0x3b` (run with the type poked, reader D's F22 table); ours −1.
 - A melee captain's refusal of a target on a forest is `valid_target_const`'s own, held by its sweep; no cursor row was run on one.
 - A one-way alliance was not run of units. ~~The keys.~~ Run, §159.1.
