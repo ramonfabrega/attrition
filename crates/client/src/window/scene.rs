@@ -254,6 +254,11 @@ fn build_live(
     let framed = hud.and_then(|input| frame::console_frame(world, input.player));
     let mut minimap = minimap;
     if let Some(f) = &framed {
+        // Item 5685: the feedback line, under every panel.
+        if let Some(input) = hud {
+            let at = (size.0 as i32, size.1 as i32);
+            minimap.splice(0..0, frame::feedback_layers(f, world, input, at));
+        }
         let line = frame::clock_line(world);
         let slots = hud.map_or_else(Vec::new, |input| frame::laid_slots(world, input));
         let sales = hud.map_or_else(Vec::new, |input| {

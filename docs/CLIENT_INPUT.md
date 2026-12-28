@@ -14175,7 +14175,7 @@ Citizen of the stage's; its seen rows are the run's on 0/5 with the target's num
 - A unit selection of another slot's, a boat with one's own aboard, would pass J's gate too. Ours sends nothing there.
 - The flash and the acknowledgement the alt arm plays ahead of its search (:374-:379) are not compared.
 - What a siege engine does under the order in a played game: §214.7 of `docs/RECGAME.md` has the action; no capture here.
-- **`tell_no_war`'s line is not drawn** (parked 5625a): ours is silent to the person at peace.
+- ~~**`tell_no_war`'s line is not drawn** (parked 5625a): ours is silent to the person at peace.~~ Built, §155.4.
 - An ally's unfinished building under a gatherer's press gives nothing by the reading (:860 to :1194), and ours does so; not run.
 - ~~A Spy at peace casts Bribe on a unit and on a building, by the reading (:1855 to :1901); built, not run.~~ Run, and
   wrong: `follow` on a unit, `move_to` on a building. Bribe is a defeated ally's, under locked teams: §143 (item 5636).
@@ -15847,7 +15847,8 @@ the target, `+0x81` its slot); `rondata::input::group_attack` lists units alone,
   the silo's press built: §160 (item 5678). The red ping and its line are not shown.
 - **An unfinished building**: `COUNT_GATHER_POINT` asks `is_active` first and `COUNT_ATTACK` does not. Read, not run.
 - The Terracotta Army and the Kremlin: read in the count, on no packet run.
-- `tell_no_war`'s line and the ping are not shown, as for units (§128.5).
+- `tell_no_war`'s line is shown for an Airbase or a silo with anybody inside (§155.4), and not for a building's own attack; no ping
+  is.
 
 ## 149. The score list under Territory, an Economic game and a Tech Race, and a leader who left (item 5648, ledger A-20)
 
@@ -16062,7 +16063,8 @@ Ours keeps a dead member in `Input::selection` too, so the arm asks who is alive
 - **A click after the death with the pointer still**, the pick yet armed: not run on either side.
 - **A slot reused under the selection**: a member's number given to a new object counts as live in both, by reading.
 - **`Options::reset` also empties the message window's feedback and instruction lines** (read, the pass of 2026-12-25, evening,
-  reader E's E4). Ours draws neither, so whoever builds the lines clears them here (parked 5625a).
+  reader E's E4). ~~Ours draws neither, so whoever builds the lines clears them here (parked 5625a).~~ The feedback line is built and
+  is emptied here (§155.4); the instruction line is not.
 
 ## 154. A question unanswered as the game ends is answered yes (item 5667, `docs/CLIENT_FIDELITY.md` F38)
 
@@ -16141,9 +16143,9 @@ under the pointer, the ground is asked: the tile's forest, else its mountain, el
 
 | the camp | the order | the person sees |
 |---|---|---|
-| found, with room | `gather` at it, §33.1's queue (`2`; shift `1`; shift and alt `0`), whatever the number sent | forest and mountain: a red line and the invalid sound first, then the gather's; oil: the gather's alone; a green ping |
-| found, full | none, though a farther one has room, and for one who gathers there already | the red "is FULL" line, the invalid sound, a red ping |
-| none | the ground's `move_to` | the red "build one" line, the invalid sound; `right_resource` 1 |
+| found, with room | `gather` at it, §33.1's queue (`2`; shift `1`; shift and alt `0`), whatever the number sent | forest and mountain: a line and the invalid sound first, then the gather's; oil: the gather's alone; a green ping |
+| found, full | none, though a farther one has room, and for one who gathers there already | the "is FULL" line, the invalid sound, a red ping |
+| none | the ground's `move_to` | the "build one" line, the invalid sound; `right_resource` 1 |
 | not `was_seen`, or Oil not available | the ground's `move_to` | nothing |
 
 - **Forest and mountain**: the nearest finished Woodcutter's Camp, or Mine, of the slot itself (`find_building@0065d260`, kind 1,
@@ -16171,7 +16173,7 @@ of 15, one case turned (`0x700` units off on one axis is in reach) and one added
 
 ### 155.3 What is not established
 
-- **The lines, the sounds and the two pings are not built**: ours shows and plays nothing here (parked 5625a). The orders are.
+- **The two pings are not built**, nor the sounds 5667a names. ~~The lines and the invalid sound~~ are, §155.4.
 - **The pointer over the well**: the run's own pointer is 15 px from the well's anchor, which ours' pick takes (24 px, F05) and the
   original's does not, so the five oil cells are pressed on the well's corner tile, where the original was run again and answers
   the same. Near the anchor ours answers as a press on the building (§6): the same orders, but `swarm_around` on an unfinished one
@@ -16183,6 +16185,56 @@ of 15, one case turned (`0x700` units off on one axis is in reach) and one added
   three wells, the pointer and the press answer on the well's own 16 and nowhere else (the pass of 2026-12-25, evening, reader E's
   E3, `pass-1240/reader-e/wellring.py`). ~~An Oil Platform's outer tiles are not run.~~ Run and built, §159.1.
 - **Not played**: no capture presses a tree.
+
+### 155.4 The feedback line (item 5685)
+
+`MessageWin::add_feedback@007e9ab0` holds one line and `MessageWin::on_redraw@007ea640` draws it. **Run on run1164's packet**
+(`~/Library/Caches/attrition/pass-1241/runner-3/`, `feedback.py`, `timing.py`; the camps' cells
+`~/Library/Caches/attrition/pass-1240/runner-2/`), but where a row says read.
+
+| what | the original |
+|---|---|
+| it stands | `graphic_tick` from the setter's through 225 more (`message_length` 5 × 45), 66 ms of wall clock each, paused or under a modal window; no fade |
+| it goes | at tick 226; when another is said, which takes its place and its clock; at `clear_feedback@007e97e0` |
+| what empties it | `Options::reset`, `Options::set_mode`, `SelectGroup::clear` of the seat's group, a right click ahead of its dispatch, a left click; the common block of every option (`Options::exec@007188c0` `:196`, read) |
+| the text | white, black 1 right and 1 down, Georgia Bold 16, line 19, its top at y 45; x `(W − w) / 2`, `w` the lesser of its width and `W / 2`, and one more; wrapped at `W / 2` |
+| the box | the nine `scroll` pieces of `<IFACERENDERMANAGER>` on `TEX_CIV`, 8 px out at the sides, 4 above and below; the corners as they are, the rest tiled from the first texel |
+| the colour handed in | stored, never drawn: every caller here hands `RED` and the line is white |
+
+**The camps' eight texts** (§155.1's rows; `translated_strings.xml` by slot): "is FULL" 692, with the building's name, for a camp, a
+Mine and a Well; the camp's and the Mine's with room 695 and 696 (a Well with room says nothing); "build one" 697 forest, 699
+mountain, 698 oil. Each comes with `S_INVALID_ORDER` (0x40), ahead of the gather's own sound.
+
+**`Console::tell_no_war@007cb6e0`** plays `S_INVALID_ORDER` first, once, and says one of four, by `rush_rules` `r`: while
+`Game::war_allowed` holds, 687 (declare war first, by the diplomacy key); else `r` 1 to 7, 1218 with age `r`'s name; 8, 1217; past
+8, 1216.
+
+**Ours**: `frame/feedback.rs` (the state, the words, the layout), `Input::say`, `Input::tell_no_war`, `Input::empties`, drawn by
+`frame::feedback_layers` under every panel. The sentences are read from the install at run time. **The presses of ours that tell no
+war**: a right press by a selection that attacks on what is at peace, and the Attack pick (one line of the original's, `:2668`); an
+Airbase or a silo with anybody inside (`:2822`); the airstrike's pick, with a plane (`:1579`) and with none; the attack on the ground
+of a slot at peace (`GroupOut::issue_attack_ground@0070ae60`). Which press calls it is read; what the call does is run.
+
+**The value diff**, as found → now: the camps' cells whose line parted, 35 of 47 → 0
+(`driven::press::resource::a_full_camp_s_press_says_so_and_plays_the_invalid_sound`, the run's sentence and the sound on each cell,
+silence on the other 12); the texts said, 0 of 12 → 12. The text's corner, its lines and its box equal the run's on eight
+(text, width) pairs, four widths and one line that wraps, and the pieces are F1's and F9's quads one for one (`frame/feedback/tests.rs`).
+Broken on purpose, each red: one tick less, a well with room that speaks, a word at war past a plane's reach, a box one pixel taller, and
+a right click that empties nothing.
+
+### 155.5 What is not established of the line
+
+- **A building's own attack at peace** (`:3308`, read) tells no war in the original and is silent in ours: left by name (5685a).
+- **The mini library open puts the original's line 55 px lower** (y 100, run). Ours opens no such window.
+- **The instruction line** (`add_instructions@007e9850`): the same box, no shadow, no clock; it and a feedback line empty each other.
+  Not ours. Nor is the copy a modal diplomacy screen's help box takes (run1923b).
+- **What empties ours that was not run**: a pick made on the minimap; a key, by whether it ordered, armed or turned something. A key
+  whose option did none of these empties the original's and leaves ours.
+- **The glyphs' pixels** are the hinter's of the plate's face (§6.14 of `docs/RENDERER.md`); no photograph shows the line. The size at a
+  1024 screen is 14 by `fonts.xml` (read); ours writes 16 at every width.
+- **The silo's arm of the ground pick** plays the invalid sound a second time and pings (`picked_spot@00721c40`, read); ours plays one.
+- Ours names the diplomacy key F9, which it does not let the person rebind; the original writes 688, with no key, where none is bound.
+- The rest of `add_feedback`'s 128 calls, in 53 functions.
 
 ## 156. The keys under a diplomacy screen, the game menu and a declaration's question (item 5669)
 
@@ -16409,7 +16461,7 @@ gatherers hold a gather order each, where item 5668's stage linked them alone an
 - **The off-map member was poked** (`inside_up`), on both sides; no order was run that puts one there.
 - The pointer with all three off the map faulted in the rig past its count (0).
 - `Console::on_mouse_move@007cef20` shows −1 on every move with `prefs & 0x400` set and no alt held (§42, read); ours does not ask.
-- The red "is FULL" line and its sound are still not drawn (parked 5625a).
+- ~~The red "is FULL" line and its sound are still not drawn (parked 5625a).~~ Built, §155.4; the line is white.
 
 ## 160. A full Airbase's cursor, and a loaded silo's press and pointer (item 5678)
 
@@ -16459,7 +16511,7 @@ cursor both: red first, **104 wrong as found**, 0 now. And the full Airbase's ce
   unit first (`View::ally_under`). Read, not run.
 - **An empty Airbase beside another building with somebody inside** (a garrisoned Tower): `COUNT_WHO_INSIDE` counts any member's, so
   the ally's arm would answer `0x1e`. Read, not run; ours −1.
-- The red ping past the reach, its line, and `tell_no_war`'s are not shown, as in §148.1.
+- The red ping past the reach and its line are not shown, as in §148.1; `tell_no_war`'s is (§155.4).
 - `Group::action_flight`'s `can_nuke`, which ours does not ask, is `get_units(0x13b) != 0`: true of any slot that holds the missile
   sent, so it refuses nothing here (read).
 

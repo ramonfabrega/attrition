@@ -320,6 +320,17 @@ fn a_building_selection_that_attacks_answers_a_right_click_on_an_enemy_with_atta
             s.d.app.deliver(Delivered::Modifiers(M::empty()));
             let got: Vec<_> = s.d.app.minted[n..].iter().map(|o| o.2.clone()).collect();
             let want = wanted(hex, &members, id, pos);
+            // An Airbase with a plane inside says why at peace (item 5685,
+            // §155.4); a building's own attack does not yet.
+            let sim = s.d.app.world.runner.sim();
+            let peace = !sim.is_enemy(0, 1) && !sim.is_ally(0, 1);
+            let held = sel.iter().any(|ty| [AIRBASE, SHORT].contains(ty));
+            let told = super::allied::told(&mut s);
+            if told != (peace && held && hex.is_empty()) {
+                wrong.push(format!(
+                    "{sel:x?} on {id:?}, {diplo:?}, {sight:?}: told {told}"
+                ));
+            }
             if !same(&got, &want) {
                 wrong.push(format!(
                     "{sel:x?} on {id:?}, {diplo:?}, {sight:?}, {mods:?}: {got:?}, not {want:?}"
