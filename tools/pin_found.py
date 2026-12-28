@@ -73,6 +73,11 @@ ACTS = (
         'no new handler)',
         ((DIFF + '/handlers.rs', ('const ENTERED', 'const NEVER',
                                   'fn the_handlers_a_scored_game_enters_are_the_pinned_ones')),)),
+    Act("the kinds entered before a take's first parting as found: BEFORE in " + DIFF + '/handlers.rs, held by '
+        '`diff::handlers::the_kinds_entered_before_a_first_parting_are_the_pinned_ones` (its red prints the rows; a '
+        'new take moves its counts)',
+        ((DIFF + '/handlers.rs', ('const BEFORE',
+                                  'fn the_kinds_entered_before_a_first_parting_are_the_pinned_ones')),)),
     Act('GAME_END and ENDS in ' + DIFF + '/game_end.rs, {closed}, held by '
         '`diff::game_end::tests::every_game_the_original_closes_ends_on_its_tick_in_ours`',
         ((DIFF + '/game_end.rs', ('const GAME_END', 'const ENDS',

@@ -316,7 +316,10 @@ pub(crate) const FORTY_FOURTH_ARMS: [Arms; 8] = [
     &[
         ("patrol", &[("a patrol given", 35)]),
         ("form", &[("formed, the patrol kept", 34), ("formed", 1)]),
-        ("halt", &[("every order dropped", 36)]),
+        (
+            "halt",
+            &[("no order to drop", 1), ("every order dropped", 35)],
+        ),
         ("attack_ground", &[("the ground arm", 31)]),
         ("alarm", &[("the bell", 5), ("the all-clear", 2)]),
         ("recall", &[("the rally cleared", 7)]),
@@ -356,7 +359,10 @@ pub(crate) const FORTY_FOURTH_ARMS: [Arms; 8] = [
     &[
         ("patrol", &[("a patrol given", 35)]),
         ("form", &[("formed, the patrol kept", 35)]),
-        ("halt", &[("every order dropped", 36)]),
+        (
+            "halt",
+            &[("no order to drop", 1), ("every order dropped", 35)],
+        ),
         ("attack_ground", &[("the ground arm", 28)]),
         ("alarm", &[("the bell", 5), ("the all-clear", 2)]),
         ("recall", &[("the rally cleared", 7)]),
@@ -480,7 +486,10 @@ pub(crate) const FORTY_FOURTH_ARMS: [Arms; 8] = [
     &[
         ("patrol", &[("a patrol given", 35)]),
         ("form", &[("formed, the patrol kept", 34), ("formed", 1)]),
-        ("halt", &[("every order dropped", 36)]),
+        (
+            "halt",
+            &[("no order to drop", 1), ("every order dropped", 35)],
+        ),
         ("attack_ground", &[("the ground arm", 31)]),
         ("alarm", &[("the bell", 5), ("the all-clear", 2)]),
         ("recall", &[("the rally cleared", 7)]),
@@ -520,7 +529,10 @@ pub(crate) const FORTY_FOURTH_ARMS: [Arms; 8] = [
     &[
         ("patrol", &[("a patrol given", 34)]),
         ("form", &[("formed, the patrol kept", 31), ("formed", 3)]),
-        ("halt", &[("every order dropped", 35)]),
+        (
+            "halt",
+            &[("no order to drop", 1), ("every order dropped", 34)],
+        ),
         ("attack_ground", &[("the ground arm", 29)]),
         ("alarm", &[("the bell", 5), ("the all-clear", 2)]),
         ("recall", &[("the rally cleared", 7)]),

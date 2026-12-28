@@ -327,7 +327,10 @@ pub(crate) const FORTY_FIRST_ARMS: [Arms; 8] = [
                 ("not formed", 17),
             ],
         ),
-        ("halt", &[("every order dropped", 35)]),
+        (
+            "halt",
+            &[("every order dropped", 34), ("no order to drop", 1)],
+        ),
         (
             "attack_ground",
             &[
@@ -373,8 +376,18 @@ pub(crate) const FORTY_FIRST_ARMS: [Arms; 8] = [
     // file's orders keep the places the mint gave them
     &[
         ("patrol", &[("nobody ordered", 1), ("a patrol given", 20)]),
-        ("form", &[("formed", 1), ("formed, the patrol kept", 20)]),
-        ("halt", &[("every order dropped", 17), ("an order kept", 4)]),
+        (
+            "form",
+            &[("nobody ordered", 1), ("formed, the patrol kept", 20)],
+        ),
+        (
+            "halt",
+            &[
+                ("no order to drop", 1),
+                ("every order dropped", 16),
+                ("an order kept", 4),
+            ],
+        ),
         ("attack_ground", &[("nobody ordered", 22)]),
         ("alarm", &[("the bell", 3), ("the all-clear", 1)]),
         ("recall", &[("the rally cleared", 4)]),
@@ -403,7 +416,10 @@ pub(crate) const FORTY_FIRST_ARMS: [Arms; 8] = [
     &[
         ("patrol", &[("a patrol given", 36)]),
         ("form", &[("formed", 3), ("formed, the patrol kept", 34)]),
-        ("halt", &[("every order dropped", 37)]),
+        (
+            "halt",
+            &[("no order to drop", 1), ("every order dropped", 36)],
+        ),
         ("attack_ground", &[("the ground arm", 34)]),
         ("alarm", &[("the bell", 6), ("the all-clear", 1)]),
         ("recall", &[("the rally cleared", 7)]),
@@ -467,7 +483,10 @@ pub(crate) const FORTY_FIRST_ARMS: [Arms; 8] = [
                 ("not formed", 27),
             ],
         ),
-        ("halt", &[("every order dropped", 37)]),
+        (
+            "halt",
+            &[("no order to drop", 1), ("every order dropped", 36)],
+        ),
         ("attack_ground", &[("the ground arm", 35)]),
         ("alarm", &[("the bell", 4), ("the all-clear", 3)]),
         ("recall", &[("the rally cleared", 7)]),
@@ -515,7 +534,10 @@ pub(crate) const FORTY_FIRST_ARMS: [Arms; 8] = [
     &[
         ("patrol", &[("a patrol given", 9)]),
         ("form", &[("formed", 1), ("formed, the patrol kept", 9)]),
-        ("halt", &[("every order dropped", 10)]),
+        (
+            "halt",
+            &[("no order to drop", 1), ("every order dropped", 9)],
+        ),
         ("attack_ground", &[("the ground arm", 8)]),
         ("alarm", &[("the bell", 1), ("the all-clear", 1)]),
         ("recall", &[("the rally cleared", 2)]),
@@ -2734,14 +2756,13 @@ pub(crate) mod tests {
     /// **Each kind of each file by the arm it enters in ours**, held to
     /// [`FORTY_FIRST_ARMS`] up to our close, so that a kind entered by its
     /// wrong arm shows; every one of the 24 acts on two files or more, and
-    /// the stream delivers each but [`FORTY_FIRST_SKIPS`]. **The handlers' count is
-    /// here**: the ones a scored game enters
-    /// ([`ENTERED`](crate::diff::handlers::ENTERED)), that with these files' own,
-    /// and the original's 83. The first two are one number: the rule's kinds are
-    /// the fortieth's, and what is new is the settings they are given under.
+    /// the stream delivers each but [`FORTY_FIRST_SKIPS`]. **The original's word on
+    /// the kinds is its own coverage of these takes** ([`own_takes_enter`]):
+    /// each on two of them or more, and 49 handlers between them.
+    ///
+    /// [`own_takes_enter`]: crate::diff::handlers::own_takes_enter
     #[test]
     fn the_forty_first_s_files_enter_each_kind_by_its_arm() {
-        use crate::diff::handlers::{ENTERED, NEVER};
         let Some(inst) = crate::testenv::install() else {
             return;
         };
@@ -2807,20 +2828,12 @@ pub(crate) mod tests {
                 wrong.push(format!("{kind} acts on {n} files"));
             }
         }
-        let mut entered: std::collections::BTreeSet<String> =
-            ENTERED.iter().map(|e| e.0.to_string()).collect();
-        let scored = entered.len();
-        entered.extend(acts.keys().map(|k| format!("process_{k}")));
-        let known = |h: &String| NEVER.contains(&h.as_str()) || ENTERED.iter().any(|e| e.0 == h);
-        if let Some(h) = entered.iter().find(|h| !known(h)) {
-            wrong.push(format!("{h} is no handler of the original's"));
-        }
-        let of = (scored, entered.len(), ENTERED.len() + NEVER.len());
-        println!("HANDLERS {of:?}");
-        // `ENTERED`'s own length is `handlers`' to pin: a later battery grows it.
-        if of != (scored, scored, 83) {
-            wrong.push(format!("the handlers entered: {of:?}"));
-        }
+        wrong.extend(crate::diff::handlers::own_takes_enter(
+            &FORTY_FIRST,
+            &kinds(),
+            2,
+            49,
+        ));
         assert!(wrong.is_empty(), "{}", wrong.join("\n"));
     }
 

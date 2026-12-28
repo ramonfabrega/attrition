@@ -146,7 +146,7 @@ impl Sim {
 
     /// `is(0x134)`: the Fighter-Bomber line, the one a carrier carries and the
     /// one no Airbase does.
-    pub(crate) fn is_carrier_plane(&self, u: usize) -> bool {
+    pub fn is_carrier_plane(&self, u: usize) -> bool {
         self.air_line_is(u, FIGHTERBOMBER as usize)
     }
 
