@@ -236,8 +236,7 @@ impl Driver {
     /// The centre of the menu's button for `item`, at the driver's size.
     pub fn menu_button(&self, item: gamemenu::Item) -> (i32, i32) {
         let size = self.app.size().expect("the driver has a size");
-        let (_, r) = gamemenu::buttons(size)
-            .into_iter()
+        let (_, r) = (self.app.game_menu.buttons(size).into_iter())
             .find(|&(i, _)| i == item)
             .expect("the menu has the button");
         (r.x + r.w / 2, r.y + r.h / 2)
@@ -333,9 +332,10 @@ fn an_arrow_let_go_under_the_console_stops() {
 }
 
 /// **P4**: a press on a button of the menu leaves no click, no drag and no
-/// box behind it. Return to Game closes the menu on the press; its release reaches
-/// no layer as a press, leaves no marquee's anchor, and a middle button
-/// let go under the menu leaves no drag that pans the camera after.
+/// box behind it. Return to Game closes the menu as the button lets go
+/// (item 5713); neither half reaches a layer as a press or leaves a
+/// marquee's anchor, and a middle button let go under the menu leaves no
+/// drag that pans the camera after.
 #[test]
 fn a_menu_press_leaves_nothing_behind() {
     let Some(mut d) = Driver::game() else {
@@ -350,11 +350,9 @@ fn a_menu_press_leaves_nothing_behind() {
     let (x, y) = d.menu_button(gamemenu::Item::Return);
     d.move_to(x, y);
     d.press(MouseButton::Left);
-    assert!(
-        !d.app.input.menu,
-        "Return to Game closes the menu on the press"
-    );
+    assert!(d.app.input.menu, "the press alone closed the menu");
     d.release(MouseButton::Left);
+    assert!(!d.app.input.menu, "Return to Game closes the menu");
     assert_eq!(
         &d.app.fed[fed..],
         &[],
