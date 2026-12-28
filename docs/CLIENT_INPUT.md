@@ -4601,6 +4601,62 @@ of 1,600 records parted, first on 7163 (parked 4383a). The arm's effect plays on
 - **Not established**: whether the original gives `GROUP_ATTACK_TO` to any member when the group is the AI's own
   (4383a).
 
+## 32.16 A ship's, a plane's and a Helicopter's cells (item 5702)
+
+*Item 5702, 2026-12-28. **Run**: `UnitOut::make_options@00615fc0` with `Options::add` read off, `prefs & 2` clear, on 29 units of
+six packets (`pass-1241/runner-13/f2.py`) and on run1655's transport `1/102` with its type and its first passenger's poked
+(`item-5702/f3.py`, `f6.py`; both under `~/Library/Caches/attrition/`). Diff-backed: every row is a line of
+`driven/press/unit_cells.tsv`, option, type, `disable`, cell and order. **`UNIT_CELLS`: 26 of 26 units, as found 0**; the poked 107 of
+107, as found 0; the 3 missiles bare on both sides.*
+
+In the order they are added (`input::sea_and_air_adds`, a craft's cell first, `slots::spell_adds`):
+
+| unit | cells |
+|---|---|
+| a warship, a Helicopter | GARRISON (1, 3), HALT (0, 3), MOVE (0, 0), ATTACK (1, 0), EXPLORE (0, 2) |
+| a Fishing Boat, deployed | Pack `0x291` (1, 1), GARRISON, HALT, MOVE, EXPLORE |
+| a transport, empty | HALT, MOVE, EXPLORE |
+| a transport, loaded | HALT, TRANSPORT (1, 2), DISEMBARK (4, 1), MOVE, EXPLORE |
+| a Merchant Fleet, empty; loaded | HALT, MOVE; HALT, DISEMBARK, MOVE |
+| either of those two with a Citizen its **first** passenger | ahead of its own: the three pages (0..2, 1) and REPAIR (3, 1) |
+| a Carrier | the plane it builds (0, 1), REPEAT (1, 3), RECALL (2, 3), HALT, loaded AIRSTRIKE (1, 1), MOVE, ATTACK, EXPLORE |
+| a plane, on the map; aboard | AIRSTRIKE (0, 0), TRANSFER (2, 0), RETURN (0, 3); CANCEL (0, 3) for RETURN |
+| the Fighter-Bomber line (`0x134`, `0x135`) | a plane's without TRANSFER |
+| a missile | none |
+
+- **GARRISON is by the type alone**, whoever's building stands near: every sea type but a transport, a Fleet and a Carrier.
+- **A loaded transport's TRANSPORT is grey under the leader's military level**, whoever is aboard (`f4.txt`: `leader_flags` 0 and
+  `0x400` grey, `0x200` and `0x100` clear), where a Citizen's on land asks the civilian one.
+- **A Carrier's craft cell is typed with the plane**, the leader's current Fighter-Bomber, not with its craft `BUILDAIR` (`0x295`), and
+  so is the order.
+- **A mixed selection is the members' union** (`SelectGroup::make_options@00716320`, item 4908), of which these tables show nothing:
+  they are units alone. By `place`'s first loop, read, HALT, RETURN and CANCEL contend for (0, 3) and the first added has it.
+
+**What a press does** (`f7.tsv`, `Options::exec@0072c4b0` and the pick's `Console::left_click`), clicked through the window by
+`a_ship_s_and_a_plane_s_cells_act`: `UNIT_CELLS_ACT`, 50 cells of nine poses, of which 5 are laid and dead.
+
+| cell | the original's order or arm, and ours |
+|---|---|
+| HALT; EXPLORE | `halt`; `unitmask(0x100, −1)` |
+| MOVE, ATTACK, GARRISON, REPAIR | the pick; REPAIR's on a transport is a Citizen's, `swarm_around(.., 13)` under the transport's `group` |
+| TRANSPORT on a transport | `set_transport(0)` |
+| a Carrier's plane; a Fishing Boat's Pack | `spell(−1, −1, 0x135, 0, 0)`; the same of `0x291` |
+| REPEAT; RECALL and RETURN | `unitmask(0x200000, 1)`; `recall` (§90.2) |
+| AIRSTRIKE | the pick of §80.9; a Carrier's on the ground is `launch_patrol` |
+| a plane's CANCEL | the selection dropped, as Escape's |
+| a page | a Citizen's own page, whole (`f5.txt`, three pages equal) |
+| **DISEMBARK** | **dead in ours.** The original's pick writes `set_transport(1)`, the group again, empty, and `move_to(.., MOVE_TO)` at the point |
+| **TRANSFER** | **dead in ours.** The original's pick stands over the ground and over a building that is no Airbase |
+
+`COUNT_PEASANTS` counts such a transport (`do_repair` arms on it, and not on one of Archers), so V, the pages' keys and a page's own
+building answer on it too.
+
+**Ours, not the original's**: the cards' titles, REPEAT, RECALL, RETURN, AIRSTRIKE, TRANSFER and DISEMBARK, as §32.7's labels are.
+
+**What is not established**: TRANSFER's pick on an Airbase; what the original does with a site laid under a transport's page (the pick
+armed, and the packet's ground refused the site); a Citizen behind another first passenger; a land unit carrying others; a
+Carrier's craft cell greyed.
+
 ## 33. The shift's queue: the modifiers each issuer reads (item 4293)
 
 *Item 4293, 2026-11-16. Of the 508 orders the census of §30 missed, 200 carried `queued` 1, where every arm of the

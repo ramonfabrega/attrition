@@ -4161,6 +4161,8 @@ pub const OPTION_SPELL: i32 = 4;
 pub const OPTION_PATROL: i32 = 8;
 /// Paradrop's `TypeIndex`, the one craft the minimap takes a pick of.
 pub const PARADROP: i32 = 0x284;
+/// A Carrier's craft, the plane it builds (item 5702, §32.16).
+pub(crate) const BUILDAIR: i32 = 0x295;
 pub const OPTION_MOVE_TO: i32 = 9;
 /// `OPTION_GATHER`, the rally point: the bar's cell (3, 3) for a city
 /// (item 4845), which arms a pick ([`Event::Pick`]).
@@ -4179,6 +4181,12 @@ pub const OPTION_HALT: i32 = 25;
 pub const OPTION_GARRISON: i32 = 26;
 pub const OPTION_ALARM_PEASANT: i32 = 27;
 pub const OPTION_AUTO_EXPLORE: i32 = 33;
+/// `OPTION_DISEMBARK`, `OPTION_TRANSFER` and `OPTION_RETURN` (item 5702,
+/// `docs/CLIENT_INPUT.md` §32.16): a loaded transport's cell, a plane's, and
+/// a flying plane's (Y's option).
+pub const OPTION_DISEMBARK: i32 = 32;
+pub const OPTION_TRANSFER: i32 = 35;
+pub const OPTION_RETURN: i32 = 45;
 /// `OPTION_ATTACK_GROUND` (item 5417, `docs/CLIENT_INPUT.md` §80.8): B's
 /// option, entries 159 (a unit selection) and 330 (the Missile Silo's).
 pub const OPTION_ATTACK_GROUND: i32 = 34;
@@ -4400,9 +4408,8 @@ pub(crate) fn citizen_of(sim: &sim::Sim, who: sim::Player, id: ObjId) -> Option<
 /// (DISBAND, PATROL, FORM, STANCE, GUARD, ADVANCE, ATTACK_GROUND) add
 /// nothing. A spell's add is [`crate::frame::slots::spell_adds`]' (item
 /// 4911).
-/// Not built, and empty: a unit of the sea or the air, one carrying
-/// others (`num_inside`), an aircraft carrier's `REPEAT`/`RECALL`, and the
-/// type's `+0x1e4 & 0x8000000`, which returns before any add (unread).
+/// A unit of the sea or the air is [`sea_and_air_adds`]' (item 5702). Not
+/// built: a land unit carrying others (`num_inside`).
 /// Checked against the original's adds on every held packet
 /// (`panels.py --units`, `HUD_UNIT_CELLS`).
 pub(crate) fn other_unit_adds(
@@ -4430,7 +4437,7 @@ pub(crate) fn other_unit_adds(
     }
     let ut = &sim.tables.unit_types[t];
     if !matches!(ut.kind.domain, sim::territory::attrition::Domain::Land) {
-        return Vec::new();
+        return sea_and_air_adds(sim, who, u);
     }
     let typeless = |option, disable| Button {
         ty: -1,
@@ -4461,6 +4468,101 @@ pub(crate) fn other_unit_adds(
         out.push((typeless(OPTION_AUTO_EXPLORE, 0), (0, 2)));
     }
     out
+}
+
+/// **A ship's, a plane's and a Helicopter's standard cells** (item 5702,
+/// `docs/CLIENT_INPUT.md` §32.16), `UnitOut::make_options@00615fc0` run on
+/// six packets' units, its adds in order:
+/// - a missile: none;
+/// - a plane: `OPTION_AIRSTRIKE` (0, 0); `OPTION_TRANSFER` (2, 0), but for
+///   the Fighter-Bomber line, a Carrier's; at (0, 3) `OPTION_RETURN` on the
+///   map and `OPTION_CANCEL` aboard;
+/// - any other: with a Citizen its first passenger, a transport's or a
+///   Merchant Fleet's three pages and `OPTION_REPAIR`; `OPTION_GARRISON` (1,
+///   3) by its type alone, no transport's, Fleet's nor Carrier's; a Carrier's
+///   `OPTION_REPEAT` (1, 3) and `OPTION_RECALL` (2, 3); `OPTION_HALT` (0, 3);
+///   loaded, a Carrier's `OPTION_AIRSTRIKE` (1, 1), another's
+///   `OPTION_TRANSPORT` (1, 2), a Fleet's aside, greyed as the land's, and
+///   `OPTION_DISEMBARK` (4, 1); `OPTION_MOVE_TO` (0, 0);
+///   `OPTION_ATTACK_TO` (1, 0) with an attack; `OPTION_AUTO_EXPLORE` (0, 2),
+///   a Fleet's aside.
+fn sea_and_air_adds(sim: &sim::Sim, who: sim::Player, u: usize) -> Vec<(Button, (i32, i32))> {
+    use crate::frame::slots::{OPTION_RECALL, OPTION_REPEAT};
+    /// `FIGHTERBOMBER`, the line a Carrier carries.
+    const FIGHTERBOMBER: usize = 0x134;
+    let add = |option, disable, grid| {
+        let ty = -1;
+        let b = Button {
+            ty,
+            option,
+            disable,
+        };
+        (b, grid)
+    };
+    let unit = &sim.units[u];
+    if sim.is_missile(u) {
+        return Vec::new();
+    }
+    if sim.is_plane(u) {
+        let mut out = vec![add(OPTION_AIRSTRIKE, 0, (0, 0))];
+        if !sim.unit_cycle_is(u, FIGHTERBOMBER) {
+            out.push(add(OPTION_TRANSFER, 0, (2, 0)));
+        }
+        let home = if unit.on_map {
+            OPTION_RETURN
+        } else {
+            OPTION_CANCEL
+        };
+        out.push(add(home, 0, (0, 3)));
+        return out;
+    }
+    let cols = unit.ty.map(|t| &sim.tables.unit_types[t].cols);
+    let hull = cols.is_some_and(|c| c.flag(sim::ai::ai_load::uflags::FLAG_TRANSPORT));
+    let fleet = cols.is_some_and(|c| c.flag2(sim::ai::ai_load::uflags2::FLAG2_CARAVAN));
+    let carrier = sim.is_carrier(u);
+    let loaded = !sim.cargo_chain(u).is_empty();
+    let mut out = Vec::new();
+    if ferries_a_citizen(sim, u) {
+        let two = two_pages(sim);
+        let pages = (0..pages_of(sim)).chain([OPTION_REPAIR]);
+        out.extend(pages.filter_map(|o| Some(add(o, 0, standard_cell(o, two)?))));
+    }
+    if !hull && !carrier {
+        out.push(add(OPTION_GARRISON, 0, (1, 3)));
+    }
+    if carrier {
+        out.push(add(OPTION_REPEAT, 0, (1, 3)));
+        out.push(add(OPTION_RECALL, 0, (2, 3)));
+    }
+    out.push(add(OPTION_HALT, 0, (0, 3)));
+    if loaded && carrier {
+        out.push(add(OPTION_AIRSTRIKE, 0, (1, 1)));
+    } else if loaded {
+        if !fleet {
+            let low = sim.transport_level(who) < sim.unit_transport_type(u);
+            out.push(add(OPTION_TRANSPORT, i32::from(low), (1, 2)));
+        }
+        out.push(add(OPTION_DISEMBARK, 0, (4, 1)));
+    }
+    out.push(add(OPTION_MOVE_TO, 0, (0, 0)));
+    if sim.profile(sim::combat::Obj::Unit(u)).attack != 0 {
+        out.push(add(OPTION_ATTACK_TO, 0, (1, 0)));
+    }
+    if !fleet {
+        out.push(add(OPTION_AUTO_EXPLORE, 0, (0, 2)));
+    }
+    out
+}
+
+/// **Whether unit `u` is a transport or a Merchant Fleet whose first
+/// passenger is a Citizen** (item 5702, §32.16): the original lays it the
+/// build pages, and `COUNT_PEASANTS` counts it.
+fn ferries_a_citizen(sim: &sim::Sim, u: usize) -> bool {
+    let types = &sim.tables.unit_types;
+    let hull = |t: usize| types[t].cols.flag(sim::ai::ai_load::uflags::FLAG_TRANSPORT);
+    let citizen = |t: usize| CITIZENS.contains(&(t as i32 + rondata::load::BASE_UNITTYPES));
+    sim.units[u].ty.is_some_and(hull)
+        && (sim.cargo_chain(u).first()).is_some_and(|&p| sim.units[p].ty.is_some_and(citizen))
 }
 
 /// **A citizen's standard adds with no scene** (item 4887): [`standard_panel`]
@@ -5201,7 +5303,7 @@ impl Input {
     /// the selection [`Input::panel`] offers the pages to.
     pub fn bar_page(&self, sim: &sim::Sim) -> Option<i32> {
         self.page
-            .filter(|_| !self.building && self.line.is_none() && self.citizen(sim).is_some())
+            .filter(|_| !self.building && self.line.is_none() && self.builds(sim))
     }
 
     /// The first of the slot's own live citizens in the selection, by its
@@ -5211,6 +5313,24 @@ impl Input {
         self.selection
             .iter()
             .find_map(|&id| citizen_of(sim, self.player, id))
+    }
+
+    /// **Whether the selection is offered the build pages** (item 5702,
+    /// §32.16): it holds one of the slot's own citizens, or a transport of
+    /// its own with one its first passenger.
+    fn builds(&self, sim: &sim::Sim) -> bool {
+        let ferries = |id: &ObjId| {
+            let u = sim.unit_by_o(id.who, id.o);
+            id.who == self.player
+                && u.is_some_and(|u| sim.units[u].alive() && ferries_a_citizen(sim, u))
+        };
+        self.citizen(sim).is_some() || !self.building && self.selection.iter().any(ferries)
+    }
+
+    /// `GroupData::count(COUNT_PEASANTS)` of the selection, not zero.
+    fn counts_peasants(&self, view: &View) -> bool {
+        let peasant = |u: &sim::observe::UnitScene| self.selection.contains(&u.id) && u.spy.peasant;
+        view.scene.units.iter().any(peasant) || view.sim.is_some_and(|sim| self.builds(sim))
     }
 
     /// **The placement's ghost** (item 4695, `docs/CLIENT_INPUT.md` §39):
@@ -5259,7 +5379,7 @@ impl Input {
         };
         // A roster read from no install (the scripts' default) has no
         // pages to ask: the citizen alone is asked.
-        self.citizen(sim).is_some()
+        self.builds(sim)
             && (self.roster.pages.is_empty()
                 || self
                     .roster
@@ -6096,14 +6216,11 @@ impl Input {
     /// University's and 436's (building kinds a unit selection never
     /// counts) and the Spy's and 0x49's spells, which
     /// [`Self::spell_key`] takes first.
-    fn repair_reach(&self, k: char, scene: &Scene) -> bool {
+    fn repair_reach(&self, k: char, view: &View) -> bool {
         k == REPAIR_KEY
             && self.mods == Mods::default()
             && !self.building
-            && scene
-                .units
-                .iter()
-                .any(|u| self.selection.contains(&u.id) && u.spy.peasant)
+            && self.counts_peasants(view)
     }
 
     /// **`exec_keymap`'s default arm for entry 392** (item 5433, §88.2):
@@ -6111,15 +6228,11 @@ impl Input {
     /// `Options::do_repair@0071ccb0(0)`: where `Group::can_activate(0, −1)`
     /// holds (the slot's own selection, with members), the selection is
     /// not of buildings and counts `COUNT_PEASANTS`, the pick, option 3.
-    fn arm_repair(&mut self, scene: &Scene) {
+    fn arm_repair(&mut self, view: &View) {
         self.exec_no_option();
         let own =
             !self.selection.is_empty() && self.selection.iter().all(|id| id.who == self.player);
-        let peasant = scene
-            .units
-            .iter()
-            .any(|u| self.selection.contains(&u.id) && u.spy.peasant);
-        if own && !self.building && peasant {
+        if own && !self.building && self.counts_peasants(view) {
             self.picking = Some(OPTION_REPAIR);
         }
     }
@@ -7438,7 +7551,7 @@ impl Input {
         let &(.., option) = PAGE_OPENERS
             .iter()
             .find(|r| r.0 == k && r.1 == shift && r.2 == ctrl)?;
-        if sim.is_some_and(|sim| self.citizen(sim).is_none()) {
+        if sim.is_some_and(|sim| !self.builds(sim)) {
             return None;
         }
         Some(option)
@@ -8415,11 +8528,12 @@ impl Input {
                 let arms = match option {
                     OPTION_MOVE_TO => true,
                     OPTION_ATTACK_TO => view.attacks(&self.selection),
-                    OPTION_REPAIR => view
-                        .scene
-                        .units
-                        .iter()
-                        .any(|u| self.selection.contains(&u.id) && u.spy.peasant),
+                    OPTION_REPAIR => self.counts_peasants(view),
+                    // Item 5702: a plane's cell and a loaded Carrier's.
+                    OPTION_AIRSTRIKE => {
+                        self.arm_airstrike();
+                        return None;
+                    }
                     _ => false,
                 };
                 if arms {
@@ -8487,7 +8601,11 @@ impl Input {
                 if self.building {
                     return None;
                 }
-                let craft = selection_craft(view.scene, &self.selection, t)?;
+                // A Carrier's cell is typed with the plane it builds, and so
+                // is its order (run, §32.16); its craft is `BUILDAIR`.
+                let units = rondata::load::BASE_UNITTYPES..rondata::load::BASE_BUILDTYPES;
+                let row = if units.contains(&t) { BUILDAIR } else { t };
+                let craft = selection_craft(view.scene, &self.selection, row)?;
                 if craft.targeted {
                     self.placing = None;
                     self.garrisoning = false;
@@ -9223,8 +9341,8 @@ impl Input {
                     // `OPTION_REPAIR` (item 5433, §88.2): entry 392, plain V
                     // on a selection holding a citizen, after the spell
                     // rows on V (381, 386) and no opener's key.
-                    if self.repair_reach(k, view.scene) {
-                        self.arm_repair(view.scene);
+                    if self.repair_reach(k, view) {
+                        self.arm_repair(view);
                         return None;
                     }
                     if let Some(option) = self.page_opener(k, view.sim) {

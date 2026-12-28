@@ -566,7 +566,7 @@ pub fn wrap(line: &str, cols: usize) -> Vec<String> {
     rows
 }
 
-fn option_title(option: i32) -> Option<&'static str> {
+pub(crate) fn option_title(option: i32) -> Option<&'static str> {
     if let Some(label) = hud::page_label(option) {
         return Some(label);
     }
@@ -576,6 +576,13 @@ fn option_title(option: i32) -> Option<&'static str> {
         0x1c => "ALARM",
         0x1d => "ALL CLEAR",
         0x33 => "GATHER POINT",
+        // Item 5702: a ship's and a plane's.
+        crate::input::OPTION_DISEMBARK => "DISEMBARK",
+        crate::input::OPTION_TRANSFER => "TRANSFER",
+        crate::input::OPTION_AIRSTRIKE => "AIRSTRIKE",
+        crate::input::OPTION_RETURN => "RETURN",
+        crate::frame::slots::OPTION_REPEAT => "REPEAT",
+        crate::frame::slots::OPTION_RECALL => "RECALL",
         _ => return None,
     })
 }
