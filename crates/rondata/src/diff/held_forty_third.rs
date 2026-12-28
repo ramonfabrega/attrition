@@ -679,8 +679,18 @@ const FORTY_THIRD_GATES: [&[i32]; 8] = [
 const FORTY_THIRD_REFUSED: [(usize, &[i32]); 4] = [
     (4, &[7552, 7712, 9352, 9512, 11152, 11312, 12952, 13112]), // row 2060
     (5, &[5152, 5312, 6952, 8152]),                             // row 2061
-    (6, &[11026, 13314]),                                       // row 2062
-    (7, &[11039, 13134, 19519]),                                // row 2063
+    (6, &[11026]),                                              // row 2062
+    (7, &[11039, 13134]),                                       // row 2063
+];
+
+/// **The Disbands of the razed rows that meet no city** (item 5689,
+/// `docs/RECGAME.md` §277), by row: each was minted on a walk that laid the
+/// Farm the original refuses. On 13,274 slot 0 has no building 2014 left; on
+/// 19,479 its 2025 is a Forbidden City still a site.
+#[cfg(test)]
+const FORTY_THIRD_STRAYS: [(usize, &[i32]); 2] = [
+    (6, &[13274]), // row 2062
+    (7, &[19479]), // row 2063
 ];
 
 /// **The `siege_attack`s whose group holds an MLRS**, by frame, row for row
@@ -2937,7 +2947,7 @@ pub(crate) mod tests {
     /// **Every order of a term is one a person can send**: a `garrison` in
     /// another's building only while its owner is an ally; a Disband only at a
     /// city with no member (`GroupOut::validate_disband@0070a4a0`), the one seat
-    /// of a `queue_up` of it; an Entrench with no target; and the computers off
+    /// of a `queue_up` of it, [`FORTY_THIRD_STRAYS`] apart; an Entrench with no target; and the computers off
     /// from [`Term::Leads`]' one frame to its other. The terms keep to their rows.
     #[test]
     fn the_forty_third_s_files_hold_only_what_a_person_can_send() {
@@ -2954,7 +2964,7 @@ pub(crate) mod tests {
             orders.retain(|o| !base.contains(o));
             let last = Some(FORTY_THIRD_PREDICTED[k].0).filter(|&e| e >= 0);
             let last = last.unwrap_or(FORTY_THIRD_FRAMES);
-            let mut n = [0; 4];
+            let (mut n, mut strays) = ([0; 4], Vec::new());
             play(&loaded, &rec, last, |f, s| {
                 for (_, _, cmds) in orders.iter().filter(|o| o.0 == f) {
                     match cmds.as_slice() {
@@ -2978,9 +2988,12 @@ pub(crate) mod tests {
                             let [o] = objects[..] else {
                                 panic!("row {row}, {f}: a Disband of {objects:?}");
                             };
-                            let b = s.building_by_o(0, o).expect("the city's building");
                             let mut all = s.cities.cities.iter();
-                            let c = all.find(|c| c.alive && c.building == b).expect("a city");
+                            let head = s.building_by_o(0, o);
+                            let Some(c) = all.find(|c| c.alive && Some(c.building) == head) else {
+                                strays.push(f);
+                                continue;
+                            };
                             let live = c.members.iter().filter(|&&m| s.buildings[m].alive);
                             assert_eq!(live.count(), 0, "row {row}, {f}: a member stands");
                         }
@@ -2997,11 +3010,13 @@ pub(crate) mod tests {
                     }
                 }
             });
-            Some(n)
+            Some((n, strays))
         };
         for (k, n) in eight_at_a_time(&rows, sent).into_iter().enumerate() {
-            let Some(n) = n else { continue };
-            println!("SENT {k} {n:?}: toggles, garrisons, Disbands, Entrenches");
+            let Some((n, strays)) = n else { continue };
+            println!("SENT {k} {n:?}: toggles, garrisons, Disbands, Entrenches; strays {strays:?}");
+            let want = FORTY_THIRD_STRAYS.iter().find(|x| x.0 == k);
+            assert_eq!(strays, want.map_or(&[][..], |x| x.1), "row {k}: strays");
             let own = match FORTY_THIRD_BESIDE[k] {
                 Term::Leads { .. } => 0,
                 Term::Lodged { .. } => 1,

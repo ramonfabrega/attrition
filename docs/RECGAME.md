@@ -21274,8 +21274,8 @@ rules built.*
 - **Three part sooner, on nothing declared.** Row 2059's `units` parts 1,225 states before its term. Rows 2062 and 2063 part on `leaders` two states after
   the press of the Disband, and on the Farm's `build` 40 states on, as §269.3 allowed: their term is not reached.
 - **Rows 2062 and 2063 do not enter their term at all, by the files' own orders** (the pass of 2026-12-27, evening; `pass-1241/reader-b/orders.py`). Each
-  `build` of a Farm for the term stands 40 frames behind the `queue_up` of a Disband still queued: row 2062 on 11,026 and 13,314, row 2063 on 11,039,
-  13,134 and 19,519. The original refuses a site at a city that is razing (`blocked_location@006375b0` answers 0x21; run on row 2062's state 11,026,
+  `build` of a Farm for the term stands 40 frames behind the `queue_up` of a Disband~~ still queued: row 2062 on 11,026 and 13,314, row 2063 on 11,039,
+  13,134 and 19,519~~; it still stands on 11,026 and on 11,039 and 13,134, and the other two meet none (§277). The original refuses a site at a city that is razing (`blocked_location@006375b0` answers 0x21; run on row 2062's state 11,026,
   `pass-1241/runner-6/cells2.py`), so no city closes over a site. The gates of §269.3 opened on a Farm ours lays and the original does not. Both rows are of the
   Disband's rule (item 5689, §277); a whole row there says nothing of the closing city's, the ledger's A-20 row, which no scored game enters; the forty-fourth takes that term.
 - **Rows 2056 and 2057 enter their term by half**: the computer was at war with slot 0 already (run, row 2056's state 23,040, `pass-1241/runner-5`), so the pass
@@ -21656,10 +21656,12 @@ stood in ours and its view of the queue answered 0 for every entry.
 - The computers' own placing (`cities/place.rs`, `ai/ai_sites.rs`, `ai/ai_place.rs`): one razing a city lays nothing in it meanwhile. No closed row moved.
 - The client's footprint under the pointer, which reads red there now.
 
-**The battery's term is not entered.** Every Farm of the two files is pressed 40 frames behind a Disband that still stands, and is refused, on 11,026 and
-13,314 (row 2062) and 11,039, 13,134 and 19,519 (row 2063). No city closes over a site in either. `the_forty_third_s_files_open_their_gates` holds
-that the declared gate opens on no frame, and that each of the five meets a Disband and the verdict (`refuses_razed_farm`). The term, a close over a standing
-site, is the ledger's A-20 row and the forty-fourth's.
+**The battery's term is not entered.** A Farm is pressed 40 frames behind each Disband. Three meet it standing and are refused, on 11,026 (row 2062) and on
+11,039 and 13,134 (row 2063). The other two do not, in a game that is the original's to the end: the Disband of 13,274 names slot 0's building 2014,
+which is gone, and that of 19,479 its 2025, a Forbidden City still a site; their Farms, on 13,314 and 19,519, are the capital's and clear.
+No city closes over a site in either file. `the_forty_third_s_files_open_their_gates` holds that the declared gate opens on no frame, and that each of the
+three meets a Disband and the verdict (`refuses_razed_farm`); `the_forty_third_s_files_hold_only_what_a_person_can_send` holds the two that meet no city
+(`FORTY_THIRD_STRAYS`). The term, a close over a standing site, is the ledger's A-20 row and the forty-fourth's.
 
 **What backs it.** Diff-backed: both rows' twelve sums to 24,000, and every line of run3007 on 10,985 to 11,236
 (`row_2062_s_razed_city_takes_no_farm_on_run3007_s_ranges`). Run: both tables. Held by `a_queued_disband_is_counted` and
