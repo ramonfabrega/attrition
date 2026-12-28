@@ -703,6 +703,56 @@ fn a_double_click_under_the_keys_takes_the_type() {
     assert_eq!(twice(&mut d, none, 100, 1), plain, "let go a pixel off");
 }
 
+/// **A quick second click after a Move pick's ground** (item 5714,
+/// `docs/CLIENT_INPUT.md` §66.6), through the window: the first gives the
+/// order and spends the pick, and the second, a double on nothing, keeps
+/// the group; under shift the pick stands and the second orders nothing.
+/// 500 ms apart they are two clicks: the group goes, and shift's second
+/// orders again.
+#[test]
+fn a_double_after_a_move_pick_orders_once_and_keeps_the_group() {
+    use winit::keyboard::ModifiersState;
+    let Some(mut d) = Driver::game() else {
+        return;
+    };
+    let (u, _) = *pairable(&d)
+        .first()
+        .expect("the opening screen holds two units of one type");
+    // Ground a Move pick orders on: the first bare pixel is off the map.
+    let (gx, gy) = bare_ground_where(&mut d, |d, (x, y)| {
+        d.app.input.take(vec![u], false);
+        d.app.input.picking = Some(crate::input::OPTION_MOVE_TO);
+        let before = d.app.minted.len();
+        // Apart from the search's own click, or this one is a double.
+        d.app.bare.as_mut().expect("bare").ms += 1_000;
+        d.click(MouseButton::Left, x, y);
+        d.app.input.picking = None;
+        d.app.minted.len() > before
+    });
+    let mut clock = 1_000_000;
+    let mut twice = |d: &mut Driver, keys: ModifiersState, gap: u64| {
+        clock += 5_000;
+        d.app.input.take(vec![u], false);
+        d.app.input.picking = Some(crate::input::OPTION_MOVE_TO);
+        d.app.deliver(crate::Delivered::Modifiers(keys));
+        let before = d.app.minted.len();
+        for ms in [clock, clock + gap] {
+            d.app.bare.as_mut().expect("bare").ms = ms;
+            d.click(MouseButton::Left, gx, gy);
+        }
+        d.app
+            .deliver(crate::Delivered::Modifiers(ModifiersState::empty()));
+        let armed = d.app.input.picking.take().is_some();
+        let orders = d.app.minted.len() - before;
+        (orders, armed, d.app.input.selection.len())
+    };
+    let (none, shift) = (ModifiersState::empty(), ModifiersState::SHIFT);
+    assert_eq!(twice(&mut d, none, 100), (1, false, 1), "a double");
+    assert_eq!(twice(&mut d, none, 500), (1, false, 0), "two clicks");
+    assert_eq!(twice(&mut d, shift, 100), (1, true, 1), "a double, shift");
+    assert_eq!(twice(&mut d, shift, 500), (2, true, 1), "two clicks, shift");
+}
+
 /// **P10**: two clicks on a button of the panel, one unit selected, take
 /// nothing more: the unit stays the selection.
 #[test]

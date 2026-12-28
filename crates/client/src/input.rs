@@ -2608,11 +2608,12 @@ impl View<'_> {
     }
 
     /// **A double click's join** (`Console::left_click@007c3bc0(1, 0)`;
-    /// item 5704, `docs/CLIENT_INPUT.md` §66.4): `held` with every object
-    /// of `id`'s slot, type and `is_active` put in as [`View::add`] does,
-    /// in index order. Of units those on the map that are captains, each
-    /// with its squad, and a decoy's (`unit_masks & 1`) are the decoys
-    /// alone, as an unfinished building's are the unfinished ones.
+    /// items 5704 and 5714, `docs/CLIENT_INPUT.md` §66.6): `held` with
+    /// every object of `id`'s slot, type and `is_active` put in as
+    /// [`View::add`] does, in index order. Of units those on the map that
+    /// are captains, each with its squad. Where `id`'s captain is a decoy
+    /// (`unit_masks & 1`) no type is asked: they are the slot's decoys, of
+    /// every type; else no decoy is one of them.
     /// Each is the viewer's own, or seen, or any under the reveal, and its
     /// own point is on the screen (the point is ours, §66.5). What was
     /// picked is on it wherever its point falls.
@@ -2649,20 +2650,23 @@ impl View<'_> {
         } else {
             let units = &self.scene.units;
             let base = units.iter().find(|u| u.id == id);
-            let like = |u: &&sim::observe::UnitScene| {
-                base.is_some_and(|a| {
-                    u.id.who == id.who && u.ty.is_some() && u.type_index == a.type_index
-                })
-            };
             let decoy = |id: ObjId| {
                 let unit = self.sim.zip(self.unit_index(id));
                 unit.is_some_and(|(s, i)| s.units[i].decoy)
+            };
+            let decoys = decoy(picked);
+            let like = |u: &&sim::observe::UnitScene| {
+                base.is_some_and(|a| {
+                    u.id.who == id.who
+                        && u.ty.is_some()
+                        && decoy(u.id) == decoys
+                        && (decoys || u.type_index == a.type_index)
+                })
             };
             units
                 .iter()
                 .filter(like)
                 .filter(|u| u.captain == u.id.o)
-                .filter(|u| decoy(u.id) == decoy(id))
                 .filter(|u| u.id == picked || eyes.admit(u.id.who, u.seen) && on_screen(u.pos, u.z))
                 .map(|u| u.id)
                 .collect()
@@ -5789,7 +5793,12 @@ impl Input {
     ///   its kind and slot. An empty group stays empty.
     /// - **A double** ([`Input::double`]; item 5704, §66.4), ctrl or not:
     ///   the object's whole type ([`View::joined_type`]) in its place, into
-    ///   the cleared group, or under shift into the one that stands.
+    ///   the cleared group, or under shift into the one that stands. Over
+    ///   nothing the group stands under every key (:145 to :150; item
+    ///   5714, §66.6).
+    ///
+    /// Whatever the group, the click's end closes a build page and clears
+    /// the feedback line.
     fn press_select(&mut self, view: &View, x: i32, y: i32) {
         self.press_select_at(view, (x, y), (x, y));
     }
@@ -5825,9 +5834,15 @@ impl Input {
             self.picked = hit.filter(|&(_, b)| !b).map(|(id, _)| id);
         }
         self.page = None;
+        self.placing_gather_points = false;
+        self.feedback.clear();
         let Mods { shift, ctrl, .. } = self.mods;
-        // A double that hit reads ctrl as no key (item 5704, §66.4).
-        let double = self.double && hit.is_some();
+        // A double reads ctrl as no key, and over nothing it clears no
+        // group (items 5704 and 5714, §66.6).
+        let double = self.double;
+        if double && hit.is_none() {
+            return;
+        }
         let ctrl = ctrl && !double;
         let eyes = self.eyes();
         let joined = |held: &[ObjId], id: ObjId, b: bool| {
@@ -7240,10 +7255,14 @@ impl Input {
         // :399, ahead of every arm and of every `reset`: under
         // `semaphore[0] & 0x40` an armed pick orders nothing and stands
         // (item 5526, §119.4).
-        let armed = self.picking.is_some()
-            || self.garrisoning
-            || self.casting.is_some()
-            || self.placing.is_some();
+        let armed = self.armed();
+        // `Console::left_click@007c3bc0(1, 0)` :120 to :133: a double under
+        // any pick returns ahead of `picked_spot`, and the pick stands
+        // (item 5714, `docs/CLIENT_INPUT.md` §66.6).
+        if armed && self.double {
+            self.placing_gather_points = false;
+            return Some(None);
+        }
         if armed && view.sim.is_some_and(|s| s.leaders.victory_checked) {
             return Some(None);
         }
