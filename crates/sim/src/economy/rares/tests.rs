@@ -1039,17 +1039,23 @@ fn peacocks_raise_the_owner_s_pop_cap_by_a_tenth() {
     for m in &mut s.roster.muster {
         m.military_level = 1;
     }
-    s.recompute_pop_caps();
+    for w in 0..2 {
+        s.recompute_pop_cap(w);
+    }
     assert_eq!((s.roster.muster[0].cap, s.roster.muster[1].cap), (50, 50));
     s.economy.ledgers[1].rare = 1 << (economy::PEACOCKS - economy::BASE_RARE);
-    s.recompute_pop_caps();
+    for w in 0..2 {
+        s.recompute_pop_cap(w);
+    }
     assert_eq!(
         (s.roster.muster[0].cap, s.roster.muster[1].cap),
         (50, 55),
         "Great Sahara's 55: 50 x 110 / 100"
     );
     s.economy.ledgers[1].rare = 1 << (economy::WHALES - economy::BASE_RARE);
-    s.recompute_pop_caps();
+    for w in 0..2 {
+        s.recompute_pop_cap(w);
+    }
     assert_eq!(s.roster.muster[1].cap, 50, "no other rare moves it");
 }
 
@@ -1063,7 +1069,9 @@ fn the_rare_mask_s_change_recomputes_the_pop_cap() {
     for m in &mut s.roster.muster {
         m.military_level = 1;
     }
-    s.recompute_pop_caps();
+    for w in 0..2 {
+        s.recompute_pop_cap(w);
+    }
     let bit = 1u64 << (economy::PEACOCKS - economy::BASE_RARE);
     s.economy.holdings[1].rare_owned = bit;
     s.economy.ledgers[1].dirty = false;

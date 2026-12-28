@@ -1074,18 +1074,9 @@ pub struct Muster {
     /// leaders line.
     pub units_built: i32,
     /// The cap it is measured against. Recomputed from scratch by
-    /// [`Sim::recompute_pop_caps`] rather than maintained incrementally,
+    /// [`Sim::recompute_pop_cap`] rather than maintained incrementally,
     /// because `Leader::calc_pop_cap` recomputes it from scratch too.
     pub cap: i32,
-    /// **`Leader::calc_pop_cap@006dc490` has not run for this leader**
-    /// (item 5388, arm d; `docs/START.md` §2.1). `Leader::init` zeroes
-    /// `pop_cap`, and the cap is computed for one leader at a time: at its
-    /// city's `City::init`, its Military tech, its rare mask's change. A
-    /// leader on a Nomad start has had none of them, and its `pop_cap`
-    /// reads 0 until one comes; [`Sim::recompute_pop_caps`], which
-    /// recomputes every leader at once, leaves an unset cap alone, and the
-    /// callers that stand for one leader's cause clear the flag first.
-    pub cap_unset: bool,
     /// The player's Military library level, `epoch[0]` — how many of the seven
     /// Military techs they hold, from The Art of War up. It indexes `POP_CAP`,
     /// and it is not the age. An input until there is a tech layer to produce

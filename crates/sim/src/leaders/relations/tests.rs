@@ -383,3 +383,44 @@ fn a_technology_lost_owes_the_borders_and_an_age_lost_writes_every_building() {
     sim.set_leader_age(0, 2);
     assert_eq!(state(&sim), ([0b011, 0b100], true, [2, 5]), "an age lost");
 }
+
+/// **A Military level lost leaves the population cap where it stood** (item 5724, `docs/RECGAME.md` §287): nothing on
+/// `Leader::set_epoch@006d26f0`'s loss calls `calc_pop_cap`, run on run1962's and run2906's own leaders. The cap falls
+/// at the next of its own callers for that leader, a Granary technology gained being one (`gain_tech@006dcb60:510`-
+/// `:521`), a city of its own founded or closed another, and another leader's leaves it. **A level gained computes it on the spot**.
+#[test]
+fn a_lost_level_leaves_the_cap() {
+    use crate::tech::{Kind, Line, TechTree, TypeDef};
+    let (mut sim, _) = three([8, 8, 8]);
+    let mut tree = TechTree::new();
+    let line = Line::Military;
+    for n in 0..3 {
+        tree.add(TypeDef::new("military", Kind::Epoch { line, level: n }));
+    }
+    let granary = tree.add(TypeDef::new("granary", Kind::Final));
+    tree.roles.granary_preq[0] = Some(granary);
+    sim.set_tech_tree(tree);
+    let of = sim.tables.tuning.pop_cap;
+    let caps = |s: &Sim| [0, 1].map(|w: usize| s.roster.muster[w].cap);
+    for w in 0..2 {
+        sim.set_leader_epoch(w, 0, 3);
+    }
+    assert!(of[1] < of[3] && of[0] < of[1]);
+    assert_eq!(caps(&sim), [of[3], of[3]], "gained");
+    sim.set_leader_epoch(0, 0, 0);
+    assert_eq!(sim.tech[0].epoch[0], 0);
+    assert_eq!(caps(&sim), [of[3], of[3]], "lost, and the cap stands");
+    sim.gain_tech(1, granary);
+    sim.sync_pop_cities(1);
+    assert_eq!(caps(&sim), [of[3], of[3]], "another leader's cause");
+    sim.set_leader_epoch(0, 0, 1);
+    assert_eq!(caps(&sim), [of[1], of[3]], "a level gained computes it");
+    sim.set_leader_epoch(0, 0, 0);
+    assert_eq!(caps(&sim), [of[1], of[3]], "lost again");
+    sim.gain_tech(0, granary);
+    assert_eq!(caps(&sim), [of[0], of[3]], "its own cause");
+    sim.set_leader_epoch(1, 0, 0);
+    assert_eq!(caps(&sim), [of[0], of[3]], "the other's lost");
+    sim.sync_pop_cities(1);
+    assert_eq!(caps(&sim), [of[0], of[0]], "and a city of its own");
+}

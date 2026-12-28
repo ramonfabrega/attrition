@@ -3385,7 +3385,7 @@ fn a_city_ready_twice_counts_its_inner_upgrade_twice() {
     finish(&mut sim, p);
     assert_eq!(sim.city_level_of(c), 3, "a Town and then a Metropolis");
     assert_eq!(pop(&sim), (7, 7), "the Town's step to five, twice");
-    sim.sync_pop_cities();
+    sim.sync_pop_cities(0);
     assert_eq!(pop(&sim), (7, 7), "and a recount keeps the overlap");
 }
 
@@ -3539,10 +3539,10 @@ fn a_leader_s_pop_is_one_three_five_by_city_level() {
     assert_eq!(pop(&sim, 1).0, 1);
     // The Large City is three and the Major City five — `2 · level − 1`.
     sim.buildings[b].ty = Some(t.town);
-    sim.sync_pop_cities();
+    sim.sync_pop_cities(0);
     assert_eq!(pop(&sim, 0), (3, 3), "a Large City is worth three");
     sim.buildings[b].ty = Some(t.metropolis);
-    sim.sync_pop_cities();
+    sim.sync_pop_cities(0);
     assert_eq!(pop(&sim, 0), (5, 5), "a Major City is worth five");
     // A city that dies leaves with its own value, not with one.
     sim.close_building(b, true);
@@ -6047,13 +6047,13 @@ fn a_chinese_assimilation_s_town_keeps_the_village_s_pop() {
             crate::ai::Census::reg(&s.ai.ai[0].census.reg_pop, reg),
         )
     };
-    sim.sync_pop_cities();
+    sim.sync_pop_cities(0);
     assert_eq!(pop(&sim), (1, 1), "the captured Village is worth one");
     sim.in_play = true;
     sim.assimilate(nc);
     assert_eq!(sim.city_level_of(nc), 2, "the Village is a Town");
     // The census sweep's recount, the writer that read 19 on 13775.
-    sim.sync_pop_cities();
+    sim.sync_pop_cities(0);
     assert_eq!(pop(&sim), (1, 1), "the sum keeps the Village's one");
     // `City::close` takes the Town's three off the sum.
     let nb = sim.cities.cities[nc].building;
@@ -6688,7 +6688,9 @@ fn a_finished_colossus_raises_its_owner_s_pop_cap_and_its_loss_lowers_it() {
     for m in &mut sim.roster.muster {
         m.military_level = 3;
     }
-    sim.recompute_pop_caps();
+    for w in 0..2 {
+        sim.recompute_pop_cap(w);
+    }
     assert_eq!(
         (sim.roster.muster[0].cap, sim.roster.muster[1].cap),
         (100, 100)

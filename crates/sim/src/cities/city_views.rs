@@ -404,7 +404,8 @@ impl CheckUpgradeView for SimUpgrade<'_> {
     fn repop(&mut self, _before: i32) {
         let now = 2 * self.sim.city_level_of(self.c) - 1;
         self.sim.offset_pop(self.c, now - self.set);
-        self.sim.sync_pop_cities();
+        self.sim
+            .sync_pop_cities(self.sim.cities.cities[self.c].owner);
     }
     fn fix_borders(&mut self) {
         self.sim.sync_territory();

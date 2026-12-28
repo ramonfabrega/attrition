@@ -645,53 +645,46 @@ impl Sim {
         id
     }
 
-    /// Recomputes every player's population cap from scratch —
-    /// `Leader::calc_pop_cap`, which the original also calls wholesale
-    /// whenever anything that feeds it changes.
+    /// **`Leader::calc_pop_cap@006dc490`**: one leader's population cap,
+    /// from scratch. It is the leader's own cause that calls it — a city
+    /// founded, levelled, taken or closed, the rare mask's change, a
+    /// Colossus opened or closed, a Military level, the fourth Civic or a
+    /// Granary technology gained — **and a technology lost is none of
+    /// them** (item 5724, `docs/RECGAME.md` §287): the cap stands at the
+    /// level that was lost until the next of these, and another leader's
+    /// cause leaves it.
     ///
     /// The peacocks term is read off the live rare mask, as the original's
     /// `testb $0x8, 0x6da6(%esi)` reads it on every call ([`economy::PEACOCKS`]),
     /// so a recompute for any other cause sees the mask as it stands. The
     /// Colossus term is `has_wonder(0x20f)`, asked live on the same call
     /// (`006dc490`'s last statement, item 3326, `docs/AI.md` §266).
-    pub fn recompute_pop_caps(&mut self) {
+    pub fn recompute_pop_cap(&mut self, who: Player) {
+        let w = usize::from(who);
         let peacocks = 1u64 << (economy::PEACOCKS - economy::BASE_RARE);
-        let colossus: Vec<bool> = (0..self.roster.muster.len())
-            .map(|who| {
-                u8::try_from(who)
-                    .is_ok_and(|p| self.wonders_held(p) & (1 << tech::wonder::COLOSSUS) != 0)
-            })
-            .collect();
-        let vr: Vec<bool> = (0..self.roster.muster.len())
-            .map(|who| u8::try_from(who).is_ok_and(|p| self.holds_virtual_reality_bonus(p)))
-            .collect();
-        for (who, m) in self.roster.muster.iter_mut().enumerate() {
-            m.bonuses.peacocks = self
-                .economy
-                .ledgers
-                .get(who)
-                .is_some_and(|l| l.rare & peacocks != 0);
-            m.bonuses.colossus = colossus[who];
-            // `Leader::calc_pop_cap`'s `has_tribe_bonus(3)` (`:68`–`73`): the
-            // flag [`cost::pop_cap`]'s Bantu arm reads, which had no writer
-            // until the Bantu word's block 1 printed who=1's cap at 50
-            // against this crate's 25 (run978, `docs/AI.md` §276).
-            m.bonuses.bantu = self.cities.nation.get(who).is_some_and(|n| n.bantu);
-            // `:80`: `has_preq(VIRTUAL_REALITY_BONUS)` sets the cap to the
-            // lobby's limit (item 5172).
-            m.bonuses.virtual_reality = vr[who];
-            // A leader `calc_pop_cap` has not run for keeps `Leader::init`'s
-            // 0 (`Muster::cap_unset`).
-            if m.cap_unset {
-                continue;
-            }
-            m.cap = crate::economy::cost::pop_cap(
-                &self.tables.tuning,
-                m.military_level,
-                m.limit,
-                &m.bonuses,
-            );
-        }
+        let colossus = self.wonders_held(who) & (1 << tech::wonder::COLOSSUS) != 0;
+        let virtual_reality = self.holds_virtual_reality_bonus(who);
+        let rare = self.economy.ledgers.get(w).map_or(0, |l| l.rare);
+        // `:68`–`73`, `has_tribe_bonus(3)`: the flag [`cost::pop_cap`]'s
+        // Bantu arm reads, which had no writer until the Bantu word's block 1
+        // printed who=1's cap at 50 against this crate's 25 (run978,
+        // `docs/AI.md` §276).
+        let bantu = self.cities.nation.get(w).is_some_and(|n| n.bantu);
+        let Some(m) = self.roster.muster.get_mut(w) else {
+            return;
+        };
+        m.bonuses.peacocks = rare & peacocks != 0;
+        m.bonuses.colossus = colossus;
+        m.bonuses.bantu = bantu;
+        // `:80`: `has_preq(VIRTUAL_REALITY_BONUS)` sets the cap to the
+        // lobby's limit (item 5172).
+        m.bonuses.virtual_reality = virtual_reality;
+        m.cap = crate::economy::cost::pop_cap(
+            &self.tables.tuning,
+            m.military_level,
+            m.limit,
+            &m.bonuses,
+        );
     }
 
     /// `Unit::init@00612100` on one object number — the pass of

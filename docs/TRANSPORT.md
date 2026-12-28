@@ -142,7 +142,8 @@ Called from `Build::activate` and `Build::close` when the building
 `is(DOCK)` (0x1b0, the lineage test — so a Shipyard or any later upgrade
 counts), from `Leader::gain_building` / `lose_building` under the same
 test, unconditionally at the end of `Leader::gain_tech`, and from
-`Leader::fix_tech_flags`; and by the scenario editor's three transport
+`Leader::fix_tech_flags`, at every technology lost (built by item 5724,
+`docs/RECGAME.md` §287); and by the scenario editor's three transport
 toggles. Run21 enters it at frame 201 — a `gain_tech`, long before the
 first dock.
 
