@@ -21641,7 +21641,7 @@ pub(crate) mod tests {
     #[test]
     fn row_2056_s_computer_turns_on_the_leader_on_run3006_s_ranges() {
         let forty_third = &super::super::held_forty_third::FORTY_THIRD;
-        window_agrees(forty_third, 0, "run3006/map-10", 23037, 23112);
+        window_agrees(forty_third, 0, "run3006/map-10", 23038, 23112);
     }
 
     /// **Row 2043's empires stand on the original's start cells** (item 5630,

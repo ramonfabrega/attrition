@@ -21672,7 +21672,7 @@ Seat 6 and seat 7, both computers, ally and are each hired against slot 0, and 7
 no draw from it. **By inference, not run**, it is the computer's own alliance of `docs/LEADERS.md` §8.2, whose gate ours holds and whose proposal
 (`6c0d8b` to `6c0f45`) is a seam: `Sim::own_proposals`.
 
-**What backs it.** Diff-backed: row 2057's twelve sums on every state; row 2056's to 23,112, and every line of run3006 on 23,037 to 23,112; both at war, at
+**What backs it.** Diff-backed: row 2057's twelve sums on every state; row 2056's to 23,112, and every line of run3006 on 23,038 to 23,112; both at war, at
 `VICTORY` 0, difficulty 3 and 4, seeds ending in 0. **Run** in the original on the state, and held by `a_person_who_leads_is_turned_on`, each term off in turn:
 the rest of the list above, `VICTORY` 1, and the war declared at peace with the rush rules' refusal of it.
 
