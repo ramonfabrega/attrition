@@ -53,7 +53,7 @@ In dependency order; **the roster is Ramon's** (DECISIONS 116, 128 §4). An item
 parenthesis: a `structure` item (`docs/STRUCTURE.md` §1), a `render` item (`docs/RENDERER.md` §6), a `start` item
 (`docs/START.md` §5), an `input` item (`docs/CLIENT_INPUT.md`) or a rules item, and **whole** or scoped, which is what its
 lane's gate reads (DECISIONS 133 §2). A residue or chapter item books only when another track's frame needs one.
-**The lanes** (the standing rules are `docs/LOOP.md`, "The lanes" and "The chain"; this line's retired clauses are `docs/audit/2026-11-09-loop-retired-clauses.md`): **out: 5713, 5714 and 5715 (the client); landed behind the gate: 5718.** Parity's next, once the forty-fifth is played again and pinned, are its leaves, then the ledger's families, **and no ledger row a term or a reserve of the forty-fifth stands on is seated before its pin** (A-24's patrol; A-25's `attack` that ignores Spies and its Spanish map bit; A-26's `check_transport`, population cap, Library's Disband, Disband in a taken city and Refinery in no city; A-21's plunder). The client's next is 5716. Drafts: `pass-1242/items-draft.md` Part 2, its next ITEM-D9; one that says read is run first. **The capture lane is up and a row's item may take**; a stall before the window is sampled before it is relaunched (`docs/ORACLE.md`). **A booking is `book.py --message`, which makes the commit** (DECISIONS 209 §5). **A fidelity item strikes ledger rows and leaves its row's state to the pass** (DECISIONS 206 §3). The fifth seat, the gate lane's, stands empty with no item, Ramon's (DECISIONS 198 §6).
+**The lanes** (the standing rules are `docs/LOOP.md`, "The lanes" and "The chain"; this line's retired clauses are `docs/audit/2026-11-09-loop-retired-clauses.md`): **out: 5713, 5714 and 5715 (the client).** Parity's next, once the forty-fifth is played again and pinned, are its leaves, then the ledger's families, **and no ledger row a term or a reserve of the forty-fifth stands on is seated before its pin** (A-24's patrol; A-25's `attack` that ignores Spies and its Spanish map bit; A-26's `check_transport`, population cap, Library's Disband, Disband in a taken city and Refinery in no city; A-21's plunder). The client's next is 5716. Drafts: `pass-1242/items-draft.md` Part 2, its next ITEM-D9; one that says read is run first. **The capture lane is up and a row's item may take**; a stall before the window is sampled before it is relaunched (`docs/ORACLE.md`). **A booking is `book.py --message`, which makes the commit** (DECISIONS 209 §5). **A fidelity item strikes ledger rows and leaves its row's state to the pass** (DECISIONS 206 §3). The fifth seat, the gate lane's, stands empty with no item, Ramon's (DECISIONS 198 §6).
 
 5713. **The game menu's items follow the game's state, and an item acts as the button lets go over it** (an input item, scoped;
 CLIENT_INPUT §162.5, §162.6; a client seat). Run on run1923b and run1629 (`pass-1242/runner-6/r5697c.py`, 14 states, `r5697m.py`,
@@ -90,15 +90,6 @@ building, a damaged one too, `move_to`. With soldiers along the same, but at pea
 read: on one's own the repair, the build or nothing, on another's city the ground's move (`crates/client/src/input.rs:9013`),
 pointer −1, and 0x13f no trader (`:3500`). Red first: `a_caravan_s_right_press_trades_or_walks`. It takes parked 5695a. Its count
 is the cells that part, the press 53 of 88, the pointer 27 → 0.
-
-5718. **TRANSFER's pick sends the planes to one's own Airbase, and DISEMBARK's lands the passengers where it falls** (an input
-item, scoped; CLIENT_INPUT §32.16; a client seat). Run from seat 1 (`pass-1242/runner-7/options.py`, 110 cells; run1164, run1655):
-TRANSFER arms with a plane or a Helicopter selected, pointer 11, text 2989; one's own Airbase, full (answered) or unfinished
-(poked) too, takes `flight(o, who, 0, 0, 0, 1)`, sound 0x13c, spent; on anything else, an ally's Airbase (poked) too, nothing, and
-the pick stands. DISEMBARK: pointer 29, text 2990; wherever it falls `group`, `set_transport(1)`, an empty `group`, and
-`move_to(x, y, MOVE_TO)` with form and width −1 and `disembark` 1; sound 0xae, spent. Ours, read: both are laid and neither arms
-(`crates/client/src/hud.rs:366`). Red first: `a_transfer_pick_takes_an_airbase_alone`, `a_disembark_pick_lands_where_it_falls`.
-Its count is the cells of selections that hold the option, 0 of 73 → 73, and `UNIT_CELLS_ACT`'s dead, 5 of 50 → 0.
 
 ## Direct branch handoff
 
