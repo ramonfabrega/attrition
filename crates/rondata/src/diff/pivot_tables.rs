@@ -6,18 +6,38 @@
 use sim::data::pivot::{offset_at, release_node, release_offset_at};
 use sim::units::anim::ATTACKWALK;
 
+mod release;
 mod turn;
+
+/// The experiments' directory, which every table's name is under.
+fn lab() -> std::path::PathBuf {
+    std::path::PathBuf::from(std::env::var_os("HOME").unwrap_or_default())
+        .join("ron-data/lab-experiments")
+}
 
 /// The kept table `name`, a path under the experiments' directory, or
 /// `None` on a machine without it, which the audit records.
 fn table(name: &str) -> Option<String> {
-    let lab = std::path::PathBuf::from(std::env::var_os("HOME").unwrap_or_default())
-        .join("ron-data/lab-experiments");
-    let Some(path) = crate::testenv::experiment(&lab, name) else {
+    let Some(path) = crate::testenv::experiment(&lab(), name) else {
         eprintln!("skipping: no {name}");
         return None;
     };
     Some(std::fs::read_to_string(path).expect("a kept table"))
+}
+
+/// The file names in the kept directory `dir`, or `None` where it is gone:
+/// the directory's own name is asked of the door then, so the audit has its
+/// missing row. Each file is asked by the [`table`] that reads it.
+fn names(dir: &str) -> Option<Vec<String>> {
+    let Ok(entries) = lab().join(dir).read_dir() else {
+        assert_eq!(table(dir), None, "{dir}: a directory");
+        return None;
+    };
+    Some(
+        entries
+            .map(|e| e.expect("entry").file_name().into_string().expect("utf-8"))
+            .collect(),
+    )
 }
 
 /// The first `N` integers of a table's row.
