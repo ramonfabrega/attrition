@@ -796,7 +796,7 @@ impl Sim {
     /// home, full or not. A Missile Silo lands nobody. Reads only.
     pub fn lands_at(&self, first: ObjId, base: ObjId) -> bool {
         let (Some(u), Some(b)) = (
-            self.unit_by_o(first.who, first.o),
+            self.unit_by_o_open(first.who, first.o),
             self.building_by_o(base.who, base.o),
         ) else {
             return false;
