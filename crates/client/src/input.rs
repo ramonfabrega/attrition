@@ -21911,7 +21911,8 @@ pub(crate) mod tests {
         let cast = double_cast();
         let on: Vec<&DoubleMember> = cast.iter().filter(|m| m.id.who == 4).collect();
         let on = &on[..2];
-        let arms: [(&str, fn(&mut Input)); 4] = [
+        type Arm = (&'static str, fn(&mut Input));
+        let arms: [Arm; 4] = [
             ("attack", |i| i.picking = Some(OPTION_ATTACK_TO)),
             ("garrison", |i| i.garrisoning = true),
             ("a craft", |i| i.casting = Some(0)),
