@@ -144,6 +144,7 @@ impl Reason {
         // plain one's.
         let plain = |at_once: bool| usize::from(!at_once);
         let held_out = t.team_style == 3;
+        let two = t.teams < 3;
         Some(match (self.mode, self.team_game) {
             (Mode::Armageddon, _) => 1159,
             (Mode::Victory, team) => match (self.victory_type, team) {
@@ -182,43 +183,38 @@ impl Reason {
                 (6, true) => 1132,
                 _ => return None,
             },
-            (Mode::Defeat, team) => match (self.defeat_type, team) {
-                (0, _) => 1134,
-                (1 | 2, _) => 1135 + plain(self.instant_defeat),
-                (3, _) => 1137,
-                (4, false) => 1177,
-                (4, true) => 1138,
-                (5, false) => match self.victory_type {
-                    1 => 1179 + plain(self.instant_victory),
-                    2 => 1181 + plain(self.instant_victory),
-                    3 => 1183,
-                    4 => 1184,
-                    5 => 1185,
-                    6 if held_out => 1157,
-                    6 => 1186,
+            // The winner's victory first; the loser's own end only where no
+            // victory of 1 to 6 stands (item 5693).
+            (Mode::Defeat, team) => match (self.victory_type, team) {
+                (0, _) => match (self.defeat_type, team) {
+                    (0, _) => 1134,
+                    (1 | 2, _) => 1135 + plain(self.instant_defeat),
+                    (3, _) => 1137,
+                    (4, false) => 1177,
+                    (4, true) => 1138,
+                    (6, _) | (7, true) => 1139,
+                    (9, false) => 1178,
+                    (9, true) => 1140,
+                    (10, true) => 1141,
                     _ => 1142,
                 },
+                (1, false) => 1179 + plain(self.instant_victory),
+                (2, false) => 1181 + plain(self.instant_victory),
+                (3, false) => 1183,
+                (4, false) => 1184,
+                (5, false) => 1185,
+                (6, _) if held_out => 1157,
+                (6, false) => 1186,
                 // "The other team" of two, "another team" of three or more.
-                (5, true) => {
-                    let two = t.teams < 3;
-                    match self.victory_type {
-                        1 if two => 1145 + plain(self.instant_victory),
-                        1 => 1143 + plain(self.instant_victory),
-                        2 if two => 1149 + plain(self.instant_victory),
-                        2 => 1147 + plain(self.instant_victory),
-                        3 => 1151 + usize::from(two),
-                        4 => 1153 + usize::from(two),
-                        5 => 1155 + usize::from(two),
-                        6 if held_out => 1157,
-                        6 => 1158,
-                        _ => 1142,
-                    }
-                }
-                (6, _) | (7, true) => 1139,
-                (9, false) => 1178,
-                (9, true) => 1140,
-                (10, true) => 1141,
-                _ => 1142,
+                (1, true) if two => 1145 + plain(self.instant_victory),
+                (1, true) => 1143 + plain(self.instant_victory),
+                (2, true) if two => 1149 + plain(self.instant_victory),
+                (2, true) => 1147 + plain(self.instant_victory),
+                (3, true) => 1151 + usize::from(two),
+                (4, true) => 1153 + usize::from(two),
+                (5, true) => 1155 + usize::from(two),
+                (6, true) => 1158,
+                _ => return None,
             },
         })
     }
@@ -449,6 +445,161 @@ mod tests {
             rows.len()
         );
     }
+
+    /// One row of the run's table: the axis' value, then the entry by
+    /// `team_game`, the mark at once, and the setting ([`SETTINGS`]).
+    type Row = (i32, [[[usize; 3]; 2]; 2]);
+
+    /// `num_players`, `num_teams` and `team_style`, as the run poked them.
+    const SETTINGS: [(usize, usize, i32); 3] = [(2, 2, 0), (3, 3, 0), (2, 2, 3)];
+
+    /// **The original's whole table, by id** (`pass-1241/reader-e/
+    /// e-run1164.tsv`: `get_type_string` alone on every cell of
+    /// `victory_type` 0 to 7, `defeat_type` -1 to 11, both marks, the team
+    /// and [`SETTINGS`]). Its 4,992 cells are single-valued on these two
+    /// axes: a victory of 1 to 6 by itself and `instant_victory`, and only
+    /// under 0 the defeat by itself and `instant_defeat`. A winner's half,
+    /// then a loser's. Under 7 every cell is `EMPTY`.
+    #[rustfmt::skip]
+    const BY_VICTORY: [[Row; 6]; 2] = [
+        [
+            (1, [[[1170, 1170, 1170], [1169, 1169, 1169]], [[1125, 1125, 1125], [1124, 1124, 1124]]]),
+            (2, [[[1172, 1172, 1172], [1171, 1171, 1171]], [[1127, 1127, 1127], [1126, 1126, 1126]]]),
+            (3, [[[1173, 1173, 1173], [1173, 1173, 1173]], [[1128, 1128, 1128], [1128, 1128, 1128]]]),
+            (4, [[[1174, 1174, 1174], [1174, 1174, 1174]], [[1129, 1129, 1129], [1129, 1129, 1129]]]),
+            (5, [[[1175, 1175, 1175], [1175, 1175, 1175]], [[1130, 1130, 1130], [1130, 1130, 1130]]]),
+            (6, [[[1176, 1176, 1131], [1176, 1176, 1131]], [[1132, 1132, 1131], [1132, 1132, 1131]]]),
+        ],
+        [
+            (1, [[[1180, 1180, 1180], [1179, 1179, 1179]], [[1146, 1144, 1146], [1145, 1143, 1145]]]),
+            (2, [[[1182, 1182, 1182], [1181, 1181, 1181]], [[1150, 1148, 1150], [1149, 1147, 1149]]]),
+            (3, [[[1183, 1183, 1183], [1183, 1183, 1183]], [[1152, 1151, 1152], [1152, 1151, 1152]]]),
+            (4, [[[1184, 1184, 1184], [1184, 1184, 1184]], [[1154, 1153, 1154], [1154, 1153, 1154]]]),
+            (5, [[[1185, 1185, 1185], [1185, 1185, 1185]], [[1156, 1155, 1156], [1156, 1155, 1156]]]),
+            (6, [[[1186, 1186, 1157], [1186, 1186, 1157]], [[1158, 1158, 1157], [1158, 1158, 1157]]]),
+        ],
+    ];
+
+    /// [`BY_VICTORY`]'s other half, `victory_type` 0.
+    #[rustfmt::skip]
+    const BY_DEFEAT: [[Row; 13]; 2] = [
+        [
+            (-1, [[[1168, 1168, 1168], [1168, 1168, 1168]], [[1123, 1123, 1123], [1123, 1123, 1123]]]),
+            (0, [[[1160, 1160, 1160], [1160, 1160, 1160]], [[1116, 1116, 1116], [1116, 1116, 1116]]]),
+            (1, [[[1162, 1162, 1162], [1161, 1161, 1161]], [[1118, 1118, 1118], [1117, 1117, 1117]]]),
+            (2, [[[1162, 1162, 1162], [1161, 1161, 1161]], [[1118, 1118, 1118], [1117, 1117, 1117]]]),
+            (3, [[[1163, 1163, 1163], [1163, 1163, 1163]], [[1119, 1119, 1119], [1119, 1119, 1119]]]),
+            (4, [[[1164, 1164, 1164], [1164, 1164, 1164]], [[1120, 1120, 1120], [1120, 1120, 1120]]]),
+            (5, [[[1168, 1168, 1168], [1168, 1168, 1168]], [[1123, 1123, 1123], [1123, 1123, 1123]]]),
+            (6, [[[1165, 1121, 1165], [1165, 1121, 1165]], [[1121, 1121, 1121], [1121, 1121, 1121]]]),
+            (7, [[[1166, 1167, 1166], [1166, 1167, 1166]], [[1122, 1122, 1122], [1122, 1122, 1122]]]),
+            (8, [[[1168, 1168, 1168], [1168, 1168, 1168]], [[1123, 1123, 1123], [1123, 1123, 1123]]]),
+            (9, [[[1168, 1168, 1168], [1168, 1168, 1168]], [[1123, 1123, 1123], [1123, 1123, 1123]]]),
+            (10, [[[1168, 1168, 1168], [1168, 1168, 1168]], [[1123, 1123, 1123], [1123, 1123, 1123]]]),
+            (11, [[[1168, 1168, 1168], [1168, 1168, 1168]], [[1123, 1123, 1123], [1123, 1123, 1123]]]),
+        ],
+        [
+            (-1, [[[1142, 1142, 1142], [1142, 1142, 1142]], [[1142, 1142, 1142], [1142, 1142, 1142]]]),
+            (0, [[[1134, 1134, 1134], [1134, 1134, 1134]], [[1134, 1134, 1134], [1134, 1134, 1134]]]),
+            (1, [[[1136, 1136, 1136], [1135, 1135, 1135]], [[1136, 1136, 1136], [1135, 1135, 1135]]]),
+            (2, [[[1136, 1136, 1136], [1135, 1135, 1135]], [[1136, 1136, 1136], [1135, 1135, 1135]]]),
+            (3, [[[1137, 1137, 1137], [1137, 1137, 1137]], [[1137, 1137, 1137], [1137, 1137, 1137]]]),
+            (4, [[[1177, 1177, 1177], [1177, 1177, 1177]], [[1138, 1138, 1138], [1138, 1138, 1138]]]),
+            (5, [[[1142, 1142, 1142], [1142, 1142, 1142]], [[1142, 1142, 1142], [1142, 1142, 1142]]]),
+            (6, [[[1139, 1139, 1139], [1139, 1139, 1139]], [[1139, 1139, 1139], [1139, 1139, 1139]]]),
+            (7, [[[1142, 1142, 1142], [1142, 1142, 1142]], [[1139, 1139, 1139], [1139, 1139, 1139]]]),
+            (8, [[[1142, 1142, 1142], [1142, 1142, 1142]], [[1142, 1142, 1142], [1142, 1142, 1142]]]),
+            (9, [[[1178, 1178, 1178], [1178, 1178, 1178]], [[1140, 1140, 1140], [1140, 1140, 1140]]]),
+            (10, [[[1142, 1142, 1142], [1142, 1142, 1142]], [[1141, 1141, 1141], [1141, 1141, 1141]]]),
+            (11, [[[1142, 1142, 1142], [1142, 1142, 1142]], [[1142, 1142, 1142], [1142, 1142, 1142]]]),
+        ],
+    ];
+
+    /// **Red first** (item 5693): a loser's line is chosen by the winner's
+    /// victory, and by the loser's own defeat only where that is 0. 1,728
+    /// of the 2,184 cells of a loser under a victory of 0 to 6 parted, all
+    /// of them a victory of 1 to 6 over a defeat not of type 5.
+    #[test]
+    fn a_loser_s_line_is_the_winner_s_victory() {
+        let row = |rows: &[Row], at: i32| rows.iter().find(|r| r.0 == at).expect("a row").1;
+        // Cells and parted cells: a winner's; a loser's under no victory or
+        // the cascade's defeat; a loser's else; and either's under 7.
+        let mut count = [(0, 0); 4];
+        let mut first = [const { None }; 4];
+        for cell in 0..2 * 8 * 13 * 2 * 2 * 2 * 3 {
+            let mut left = cell;
+            let mut axis = |n: usize| {
+                let at = left % n;
+                left /= n;
+                at
+            };
+            let (setting, team, lost, won, mode) = (axis(3), axis(2), axis(2), axis(2), axis(2));
+            let (d, v) = (axis(13) as i32 - 1, axis(8) as i32);
+            let want = match v {
+                0 => row(&BY_DEFEAT[mode], d)[team][lost][setting],
+                7 => 0,
+                _ => row(&BY_VICTORY[mode], v)[team][won][setting],
+            };
+            let r = Reason {
+                mode: [Mode::Victory, Mode::Defeat][mode],
+                victory_type: v,
+                defeat_type: d,
+                instant_victory: won == 1,
+                instant_defeat: lost == 1,
+                team_game: team == 1,
+            };
+            let (players, teams, team_style) = SETTINGS[setting];
+            let got = r.entry(Table {
+                players,
+                teams,
+                team_style,
+            });
+            let kind = match (mode, v) {
+                (_, 7) => 3,
+                (0, _) => 0,
+                (_, 0) => 1,
+                _ if d == 5 => 1,
+                _ => 2,
+            };
+            count[kind].0 += 1;
+            if got.unwrap_or(0) != want {
+                count[kind].1 += 1;
+                first[kind].get_or_insert(format!("{r:?}: ours {got:?}, the original's {want}"));
+            }
+        }
+        assert_eq!(
+            count,
+            [(2184, 0), (456, 0), (1728, 0), (624, 0)],
+            "cells and parted cells; the first of each kind: {first:#?}"
+        );
+    }
+
+    /// **The same run's eight endings** of three seats and four (its `exec`
+    /// rows): the last won slot's type under any one's mark, a skipped
+    /// leader's `0x200` unread, and the walk over the fallen past two.
+    #[test]
+    fn the_run_s_endings_of_three_seats_and_four() {
+        let rows: [(&[Poked], usize); 8] = [
+            (&[fell(6, 0), PLAY, won(1, 0)], 1180),
+            (&[fell(0, 0), fell(5, 0), won(2, 0)], 1182),
+            (&[fell(1, 0), fell(5, 0), won(6, 0)], 1186),
+            (&[fell(5, 0), won(1, 0x100), won(2, 0)], 1181),
+            (&[WON, fell(1, 0), fell(6, 0x200)], 1162),
+            (&[WON, fell(1, 0), fell(1, 0), fell(1, 0x200)], 1160),
+            (&[WON, fell(6, 0), fell(6, 0x200)], 1121),
+            (&[WON, fell(6, 0), fell(0, 0), fell(1, 0)], 1160),
+        ];
+        for (poked, want) in rows {
+            let sim = staged(poked, false);
+            // `num_players` is poked 3 in every one.
+            let table = Table {
+                players: 3,
+                ..Table::of(&sim)
+            };
+            assert_eq!(Reason::of(&sim, 0).entry(table), Some(want), "{poked:?}");
+        }
+    }
+
     /// **A team by alliance alone** (run2906's own leaders, `semaphore[0] &
     /// 0x80` clear and `team_game` 1): `num_team_members` past frame 0 asks
     /// the treaty, a winner's of itself and a loser's of the winner.
