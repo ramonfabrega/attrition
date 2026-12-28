@@ -240,6 +240,16 @@ pub(super) const NEVER: &[&str] = &[
     "process_ungraceful_player_drop",
 ];
 
+/// The kept digest's text; `None`, said on stderr, on a machine without it.
+fn digest_text() -> Option<String> {
+    let golden = PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join("ron-golden");
+    let Some(path) = crate::testenv::experiment(&golden, "order-handlers.tsv") else {
+        eprintln!("skipping: no ~/ron-golden/order-handlers.tsv (tools/trace/handlers.py)");
+        return None;
+    };
+    Some(std::fs::read_to_string(path).unwrap())
+}
+
 /// The kept digest's rows, `name -> (coverage records, handlers)`.
 type Digest = std::collections::HashMap<String, (u64, Vec<String>)>;
 
@@ -283,12 +293,9 @@ fn table(takes: &[Take], digest: &Digest) -> (Vec<(String, String)>, Vec<String>
 /// digest stands for the logs, which are cold and are not read here.
 #[test]
 fn the_handlers_a_scored_game_enters_are_the_pinned_ones() {
-    let golden = PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join("ron-golden");
-    let Some(path) = crate::testenv::experiment(&golden, "order-handlers.tsv") else {
-        eprintln!("skipping: no ~/ron-golden/order-handlers.tsv (tools/trace/handlers.py)");
+    let Some(text) = digest_text() else {
         return;
     };
-    let text = std::fs::read_to_string(path).unwrap();
     let digest = parse(&text);
     // The reader's known positive: run1668's minted `set_transport`.
     assert!(
@@ -547,12 +554,10 @@ fn before(
 /// state its first package lands on.
 #[test]
 fn the_kinds_entered_before_a_first_parting_are_the_pinned_ones() {
-    let golden = PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join("ron-golden");
-    let Some(path) = crate::testenv::experiment(&golden, "order-handlers.tsv") else {
-        eprintln!("skipping: no ~/ron-golden/order-handlers.tsv (tools/trace/handlers.py)");
+    let Some(text) = digest_text() else {
         return;
     };
-    let lands = lands(&std::fs::read_to_string(path).unwrap());
+    let lands = lands(&text);
     let bounds = partings(false);
     if let Some(out) = std::env::var_os("RON_KINDS_BEFORE") {
         let line = |(run, parting): &(String, Option<i32>)| {
@@ -599,9 +604,7 @@ pub(super) fn own_takes_enter(
     least: usize,
     count: usize,
 ) -> Vec<String> {
-    let golden = PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join("ron-golden");
-    let Some(path) = crate::testenv::experiment(&golden, "order-handlers.tsv") else {
-        eprintln!("skipping: no ~/ron-golden/order-handlers.tsv (tools/trace/handlers.py)");
+    let Some(text) = digest_text() else {
         return Vec::new();
     };
     let own: Vec<String> = (0..b.table.len())
@@ -614,7 +617,7 @@ pub(super) fn own_takes_enter(
     let mut bounds = partings(true);
     bounds.retain(|t| own.contains(&t.0));
     assert_eq!(bounds.len(), own.len(), "{}: a take has no pin", b.label);
-    let got = before(&bounds, &lands(&std::fs::read_to_string(path).unwrap()));
+    let got = before(&bounds, &lands(&text));
     short(&got, kinds, least, count)
 }
 
