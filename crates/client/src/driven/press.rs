@@ -497,6 +497,9 @@ impl Stage {
     /// The state [`Needs`] names, on a window with nothing else open.
     fn set(&mut self, n: &Needs, decided: bool) {
         let a = &mut self.d.app;
+        // A pose has no press behind it: the clock stands, and the last
+        // pose's on this pixel would make its own a double (item 5714).
+        a.double_click.reset();
         let sim = a.world.runner.sim_mut_for_a_test();
         sim.leaders.victory_checked = decided;
         sim.tech[0].tech.clone_from(&self.known);

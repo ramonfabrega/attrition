@@ -1281,7 +1281,8 @@ mod tests {
         );
         assert!(d.app.input.armed(), "the refused press let the Farm go");
         d.app.world.runner.sim_mut_for_a_test().economy.ledgers[who].bucket = held;
-        run(&mut d.app, "click left 1100 620\n", &out).expect("the drive");
+        // Past the double's time: a double under a pick does nothing (§66.6).
+        run(&mut d.app, "tick 500\nclick left 1100 620\n", &out).expect("the drive");
         assert!(
             matches!(
                 d.app.minted.first().and_then(|o| o.2.last()),
