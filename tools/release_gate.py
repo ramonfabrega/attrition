@@ -166,10 +166,12 @@ def phase_limit(command, *, drain=False):
         return 16384
     if len(command) >= 2 and command[0] == 'cargo' and command[1] == 'run':
         return 16384
+    if any(str(a).endswith('offline_tests.py') for a in command):
+        return 3072  # six workers' peaks sum to 760-1,055 MiB by how they fall together (gate-5696, red at 1,048 of 1,024)
     if any(str(a).endswith('memcap.sh') for a in command):
         return None
     if (not is_clock(command)
-            and not any(str(a).endswith(('offline_tests.py', 'source_pins.sh')) for a in command)
+            and not any(str(a).endswith('source_pins.sh') for a in command)
             and 'fmt' not in command):
         return 32768
     return None
