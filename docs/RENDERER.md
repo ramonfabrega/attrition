@@ -8341,7 +8341,8 @@ The back is the nation's (4966, `frame::library_file`):
 or is the Terracotta Army, Kremlin or Senate: `OPTION_GATHER` at (4, 0)
 for `is(0x1b4)`, else (3, 3) unless `is(0x208)` or a University
 (`slots::rally`). An unfinished one lays it alone.
-`HUD_BUILDING_CELLS`: 305 of 314, 445 of 482, the Markets 26 of 26.
+`HUD_BUILDING_CELLS`: 305 of 314, 445 of 482, the Markets 26 of 26;
+314 of 314 since item 5696 (`docs/CLIENT_INPUT.md` §158.5).
 **Its sales (item 4960).** `setup_selected`'s loops skip `SELL` and
 `BUY` (`slots::place`); `IFaceMarket::setup_selected@008134d0` lays
 them at (c, 2) and (c, 3), c 1 to 4 for food, timber, metal and oil
