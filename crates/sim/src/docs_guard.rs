@@ -845,6 +845,18 @@ fn area_states(client_input: &str) -> Result<[usize; 4], String> {
         if cells.len() != 6 || cells[1] != n.to_string() {
             return Err(format!("expected area {n} in four cells: {row}"));
         }
+        // An area is the original's. Row 11 read "the options' cells ours
+        // lays" until 2026-12-27: drawn by its own name, with the Senate's,
+        // the towers' and the forts' cells live there and laid by nothing
+        // here (`docs/DECISIONS.md` entry 217).
+        if cells[2]
+            .split(|c: char| !c.is_alphanumeric())
+            .any(|w| w == "ours")
+        {
+            return Err(format!(
+                "area {n} is named for what ours lays, so it cannot be undrawn; name the original's: {row}"
+            ));
+        }
         let state = AREA_STATES
             .iter()
             .position(|s| *s == cells[3])
@@ -927,6 +939,13 @@ fn an_area_s_row_changed_moves_the_count() {
     );
     assert!(of("| 1 | a | drawn | |\n| 3 | b | drawn | |").is_err());
     assert!(of("| 1 | a | half drawn | |").is_err());
+    // A row named for what ours lays is refused by its name alone.
+    let named = of("| 1 | the options' cells ours lays | drawn | |");
+    assert!(named.unwrap_err().contains("named for what ours lays"));
+    assert_eq!(
+        of("| 1 | the trainers' colours | drawn | ours is one |"),
+        Ok([1, 0, 0, 0])
+    );
     assert_eq!(
         area_sentences(
             "**The client: 30 of 32 live areas of the strip\nand the bar are drawn**; 1 takes the \

@@ -17,7 +17,8 @@ acted (778, 1076), which made a record, and the record. **A type or object a boo
 supposition too** (1213): the arm's predicate decides.
 **Name each unit or building a booking names by `TypeIndex` and
 domain first** (1267): `RON_DEBUG_UNIT` (1846), or a packet's
-`+0x18 → +4` (5128).
+`+0x18 → +4` (5128); `print_ranges`' unit is
+`record`, not `unit slot` (5670).
 
 ## lanes
 
@@ -28,13 +29,13 @@ journals and `crates/sim/{src,tests}/sweep` for a function before
 you read, run or build it** (1601, 5660, 5665). **Your
 lane gate carries every lobby's `first_parting`** (1910, 2000). **A Bash
 line is plain syntax bash and zsh both read, never
-`${(f)…}`: another stops you at a prompt** (5630).
+`${(f)…}`: another stops you at a prompt** (5630); two paths in one
+variable are one zsh word (5669).
 
 ## before-reading
 
 1. **The draw delta on the word's frame**, both sides, from the trace,
-   **and its seeds** (922); a completion's draws take two
-   blocks' `BUILDDATA` (926); **a one-draw `inc_time` delta: its callers in theirs'
+   **and its seeds** (922); **a one-draw `inc_time` delta: its callers in theirs'
    trace** (2639); **the `cover=1` twin's per-frame coverage on the
    frame names theirs' arm before a packet** (3763, 3768).
 2. **Both sides' event on the word's frame** (1076, 1085, 1088, 1097):
@@ -87,16 +88,11 @@ line is plain syntax bash and zsh both read, never
    pass** (1981, 1739, 1601, 2145, 2896). **A parked row is wording,
    not a citation**: grep its nouns in the export's index, `NEVER` and
    struck text (1010, 1033).
-9. **A road-node parting: log ours' map around the tile all game**
-   (3323); **a larger blow, `get_damage` agreeing: the packet's
-   live `Ammo` first** (3328, 3322).
 
 ## reading
 
 - **A flag predicate standing in for a lineage is checked at each
-  reader against its vslot** (2198). **A mirror or `facing`
-  parting lists every original `Unit::set_angle` caller this crate
-  reaches without `unit_set_angle`** (2234).
+  reader against its vslot** (2198).
 - **Arithmetic reads the listing first**, end to end (730, 766); slices
   overlap a line, headers trimmed by pattern (1032).
 - **A premise that names a callee's tail cites the caller's branch**
@@ -133,7 +129,7 @@ line is plain syntax bash and zsh both read, never
   (1529); a self-ending lobby: `--allow-early-end` (1551); **a word at
   a lobby's last frame: the long's closing block first** (3086).
 - **`cover=1` runs on the click-free pool** (3429); `@` lines run on
-  your tree's DLL (936); a new pair: its `GAME INFO` line (979, 992).
+  your tree's DLL (936); a new pair: its `GAME INFO` (979, 992).
 - **Launch through `viadriver.sh golden_capture.sh`, never your shell:
   it refuses a `Background` launch** (3334); **wait with
   `waitrun.sh <viadriver log>`** — the launcher's `log:`, not your
@@ -161,9 +157,9 @@ line is plain syntax bash and zsh both read, never
 - **`success: true`, nothing staged** (1170): `stage_walk` first;
   **other players' units hold `be` over the pump** (1205); **`@`
   lines: `issuesmatch.py --none-refused`** (966, 1256); **ids
-  off `RON_STAGE_ALL`**, `add N <type>` is N squads (1730);
-  **`runwiring.py --chapter N`: places, staged count** (2914); **a
-  row that cannot fit says where** (932, 949); **a piece is its
+  off `RON_STAGE_ALL`** (1730);
+  **`runwiring.py --chapter N`: places, staged count** (2914); a
+  row that cannot fit says where (932, 949); **a piece is its
   record's `type`, not its `add` place** (2970, 2654, 3852).
 
 ## sweep
@@ -494,6 +490,14 @@ line is plain syntax bash and zsh both read, never
   rounding (§1).
 - **The pins are yours** (`INPUT_*`, the script's constants,
   `*_WALKED`); the queue's `Recording:` line is mine.
+- **An area's or a row's name is the original's, never "what ours
+  lays"**: that one is drawn by its wording (DECISIONS 217).
+- **The driven stage plays under the reveal**: a cell unseen sets
+  `world.fog = Some(0)` and calls `read_reveal` (5682).
+- **A test minted with no walk in its view sees no squad**: its green
+  says nothing of what a click selects (5683).
+- **Two readings that differ are run, not weighed**: `right_press.py
+  --only 8,2000` answers in a second; `--hold`, `--put` pose (5675, 5678).
 - **`client` has no library target**: its tests run by `zsh
   tools/check.sh test -p client --bins <filter>`, and `--lib` exits 101
   having run none (5663).
@@ -510,7 +514,8 @@ line is plain syntax bash and zsh both read, never
   `tools/mutate.py`**, clean and committed (784, 907, 1391).
 - **A mutation is scored by the exit code and the failed tests' names**,
   `git diff --stat` non-empty first, **and means what it is for** (918,
-  1018); one no walk holds names its arm.
+  1018); one no walk holds names its arm; **a queued build
+  compiles the mutant** (5679).
 - **A build two rules wide is scored after each; a refusal two gates
   give is one test, on what the refusing path does not write** (5641).
 - **A re-pin's tests are green before a mutation is scored** (1083):
@@ -545,6 +550,7 @@ line is plain syntax bash and zsh both read, never
 - **At a trace's end, `runwiring.py runNNN` says what the word owes**
   (1729); a `Pair`'s word and a golden `WANT_CH*` list are consts
   `repin.py --write` rewrites (1767, 2071).
+- **A row gone whole: its battery's arms test, before the gate** (5672).
 - Read your RUNS row (1285); say if you moved a word (1289).
 
 ## landing
@@ -558,9 +564,9 @@ line is plain syntax bash and zsh both read, never
 - **`python3 tools/ctx.py` after the first act**: past 200 k, no build
   begun: land the first act, end done (134 §9).
 - **Documents by the file tool, not a backgrounded `&&` (1781);
-  commit, `zsh tools/guard.sh --pregate` green (no `RON_INSTALL`: it
-  runs nothing) (5567), gate; no suite (2409,
-  2415).** Parks: your journal (1812). The gate: `python3
+  commit, `zsh tools/guard.sh --pregate` green (with
+  `RON_INSTALL`, `sim`'s and `rondata`'s release tests built) (5567, 5675),
+  gate; no suite (2409, 2415).** Parks: your journal (1812). The gate: `python3
   tools/release_gate.py ~/code/fun/attrition/game --test-threads 4
   --lane --item {item} --tests {tests}{widen}` (1567, 1623, 3313), to a
   file, backgrounded; read its exit; quote `Lane verdict:`, `Gate
@@ -573,7 +579,9 @@ line is plain syntax bash and zsh both read, never
   3401, 3694); a re-pinned count is the merged tree's (1151). **Paperwork guards run under
   `--lane`** (3373); **never delete under `~/ron-data`** (3375).
 - **Constants and widenings are yours to pin, a row your rule moved too (`repin_held.py --row N --write`;
-  161 §2); the queue's lines mine**.
+  161 §2); the queue's lines mine**. **A pin moved down against a file or
+  table the original wrote is a claim about the original: run its
+  function first** (5683).
 - **Done and pushed: one line to me** (1412; 3503) —
   `SendMessage` to {row}: your origin tip SHA,
   `git log <base>..<branch>`, `Lane verdict:` and `Gate

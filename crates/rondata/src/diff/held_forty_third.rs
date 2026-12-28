@@ -8,10 +8,11 @@
 //! ([`held_orders`](super::held_orders)) with one of
 //! [`Term`](super::held_gates::Term)'s four beside it, two rows a term.
 //!
-//! **Ours is known to be wrong on all four**, each a rule the original holds and
-//! ours lacks (DECISIONS 214 §2); a row stands here because its walk opens the
-//! term's gate ([`FORTY_THIRD_GATES`]). What each is expected to part on is
-//! §269.3's.
+//! **Ours was known to be wrong on all four at the declaration**, each a rule the
+//! original holds and ours lacked (DECISIONS 214 §2); a row stands here because its
+//! walk opened the term's gate ([`FORTY_THIRD_GATES`]). What each was expected to
+//! part on is §269.3's. Two of the four are built since: Entrench's refusal (item
+//! 5687) and the broken alliance (item 5688).
 //!
 //! **Declared with its mint** (DECISIONS 197 §4), and taken by the driver.
 
@@ -584,8 +585,11 @@ pub(crate) const FORTY_THIRD_ARMS: [Arms; 8] = [
 /// [`Gate`](super::held_gates::Gate) on the file played back: the computers'
 /// passes over a leading person, the break, the frame an Entrench is laid
 /// abroad, the frame a city closes over a site. **As declared** (item 5671),
-/// on a tree with none of the four rules built: a rule built closes its
-/// term's gate in ours, and the row then stands in [`FORTY_THIRD_REFUSED`].
+/// on a tree with none of the four rules built. A rule that refuses a press
+/// (item 5687's) closes its term's gate in ours, and the row then stands in
+/// [`FORTY_THIRD_REFUSED`]; one that acts on the state the gate reads (item
+/// 5688's: the state before the break) leaves it open. The original never opens
+/// the gates of 2062 and 2063: it refuses the Farm (`docs/RECGAME.md` §269.6).
 #[cfg(test)]
 const FORTY_THIRD_GATES: [&[i32]; 8] = [
     &[23040],                                            // row 2056

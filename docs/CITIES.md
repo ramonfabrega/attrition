@@ -2796,8 +2796,9 @@ where the original asks `is(TOWER, 0)`, so a Keep takes the Senate bonus
 the Nubian `MARKET` clause has the same shape); `update_hits`' garrison eject
 has no `can_carry(AIR)` exemption though `Sim::is_hangar` exists;
 `Build::activate` lacks the rival-wonder disband, the senate capital move and
-`wonders_built`, and §11 does not record them; §2.6.4's `RAZING_TOWN` verdict
-is missing; `check_capture`'s building tally admits inactive and
+`wonders_built`, and §11 does not record them; ~~§2.6.4's `RAZING_TOWN` verdict
+is missing~~ (the verdict is built in `cities/location.rs`, and its view never
+answers it: item 5689); `check_capture`'s building tally admits inactive and
 water-domain buildings; and `defeat_by`'s tail is missing — stockpile
 tribute, planes, `clean_queue` — with its trainer predicate a hand-written
 type list.

@@ -56025,7 +56025,7 @@ Item 5671 declared eight lobbies of four terms, two rows each, every one a rule 
 - **The run**: lane 1, launched 17:31:51 −05:00, exited 17:35:49 (237 s launch to exit, 101.1 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 24,001 frames, last frame 24,000, `ended_early` false. Map 10. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
 - In place, `~/ron-golden/run2995/map-10/`: `gamelog_p.txt`, 5,071 bytes, SHA-256 `5c5b0fac2622213cdbf0999ff311a78134c0203be36fca7580867c4c0b6c8633`; `rontrace.log`, 149,519,648 bytes.
 
-**What it holds**: to be scored by `held_forty_third::`.
+**What it holds**: Scored by `held_forty_third::`, pinned as found on 2026-12-27: not over there in either; ours parts first on `units`, `guys` and `leaders`, state 23,041, the state declared, one after seat 6 turns on slot 0. `walls` is whole.
 
 ## run2996 — parity held out, forty-third, row 2057 (a person leads the score, Amazon Rainforest) on the Huge map with eight seats: the human giving every order, to 24,000, fast (2026-12-27, the driver, commander 4d1da70d)
 
@@ -56033,7 +56033,7 @@ Item 5671's file for the row (`docs/RECGAME.md` §269). The first take of a map 
 - **The run**: lane 2, launched 17:32:35 −05:00, exited 17:36:29 (234 s launch to exit, 102.7 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 24,001 frames, last frame 24,000, `ended_early` false. Map 8. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
 - In place, `~/ron-golden/run2996/map-8/`: `gamelog_p.txt`, 5,064 bytes, SHA-256 `bbc8a6b7d61d97c2212227022220ee9def97b736272aca0467d307fea02cc58d`; `rontrace.log`, 111,128,192 bytes.
 
-**What it holds**: to be scored by `held_forty_third::`.
+**What it holds**: Scored by `held_forty_third::`, pinned as found on 2026-12-27: not over there in either; ours parts first on `units`, `guys` and `leaders`, state 23,041, as run2995's. `walls` and `items` are whole.
 
 ## run2997 — parity held out, forty-third, row 2058 (captains in an ally's capital, Old World) on the Huge map with eight seats: the human giving every order, to 24,000, fast (2026-12-27, the driver, commander 4d1da70d)
 
@@ -56041,7 +56041,7 @@ Item 5671's file for the row (`docs/RECGAME.md` §269). The file: `~/ron-golden/
 - **The run**: lane 1, launched 17:36:13 −05:00, exited 17:42:07 (355 s launch to exit, 67.7 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 24,001 frames, last frame 24,000, `ended_early` false. Map 6. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
 - In place, `~/ron-golden/run2997/map-6/`: `gamelog_p.txt`, 5,075 bytes, SHA-256 `6b9141dc765fbe1b12e2f75384c3f4e062d35f9327bf06206ec708f9e06df2c2`; `rontrace.log`, 220,260,896 bytes.
 
-**What it holds**: to be scored by `held_forty_third::`.
+**What it holds**: Scored by `held_forty_third::`, pinned as found on 2026-12-27: not over there in either; ours parts first on `units`, `builds`, `groups`, `guys`, `leaders` and `world`, state 4,443, one after slot 0 leaves the alliance. `walls` is whole. **Whole since item 5688** (`docs/RECGAME.md` §276).
 
 ## run2998 — parity held out, forty-third, row 2059 (captains in an ally's capital, Warring States) on the Huge map with eight seats: the human giving every order, to 24,000, fast (2026-12-27, the driver, commander 4d1da70d)
 
@@ -56049,7 +56049,7 @@ Item 5671's file for the row (`docs/RECGAME.md` §269). The file: `~/ron-golden/
 - **The run**: lane 2, launched 17:36:58 −05:00, exited 17:41:09 (251 s launch to exit, 57.4 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 14,400 frames, closed by the original on 14,399. Map 15. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
 - In place, `~/ron-golden/run2998/map-15/`: `gamelog_p.txt`, 5,055 bytes, SHA-256 `7fd07f559899ae58f1c3edef9fdd6684ae8b65cf6675bf1b089f7b6d4577936f`; `rontrace.log`, 208,394,304 bytes.
 
-**What it holds**: to be scored by `held_forty_third::`.
+**What it holds**: Scored by `held_forty_third::`, pinned as found on 2026-12-27: the original closes it on 14,399 and ours on 8,825; ours parts first on `units` alone, state 3,218, then on `builds` and four more, 4,443, as run2997's. `walls` is whole. **Whole since item 5688**, over on the original's tick (§276).
 
 ## run2999 — parity held out, forty-third, row 2060 (Entrench off one's ground, Southwest Mesa) on the Huge map with eight seats: the human giving every order, to 24,000, fast (2026-12-27, the driver, commander 4d1da70d)
 
@@ -56057,7 +56057,7 @@ Item 5671's file for the row (`docs/RECGAME.md` §269). The file: `~/ron-golden/
 - **The run**: lane 1, launched 17:42:53 −05:00, exited 17:51:38 (525 s launch to exit, 45.7 frames a second), exit 0, `success` true, relaunched: [{"reason": "page_fault", "after_seconds": 15.040985374944285, "log": "wine-fault-1.log", "fault": "wine: Unhandled page fault on read access to 00004ECD at address 7BF21139 (thread 011c), starting debugger...", "exit_code": null, "wineserver_k": 0}], page faults 1. 24,001 frames, last frame 24,000, `ended_early` false. Map 10. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
 - In place, `~/ron-golden/run2999/map-10/`: `gamelog_p.txt`, 5,074 bytes, SHA-256 `584374ec1b31f43818adc53c12e79fc851db3309b48b086953763d2d62f8777f`; `rontrace.log`, 185,015,744 bytes.
 
-**What it holds**: to be scored by `held_forty_third::`.
+**What it holds**: Scored by `held_forty_third::`, pinned as found on 2026-12-27: not over there in either; ours parts first on `units`, `groups` and `guys`, state 7,553, one after an Entrench abroad. `walls` is whole. **Whole since item 5687** (`docs/RECGAME.md` §274).
 
 ## run3000 — parity held out, forty-third, row 2061 (Entrench off one's ground, Warring States) on the Huge map with eight seats: the human giving every order, to 24,000, fast (2026-12-27, the driver, commander 4d1da70d)
 
@@ -56065,7 +56065,7 @@ Item 5671's file for the row (`docs/RECGAME.md` §269). The file: `~/ron-golden/
 - **The run**: lane 2, launched 17:41:20 −05:00, exited 17:44:50 (209 s launch to exit, 49.8 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 10,416 frames, closed by the original on 10,415. Map 15. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
 - In place, `~/ron-golden/run3000/map-15/`: `gamelog_p.txt`, 5,054 bytes, SHA-256 `76fbacb57f470b45ad6568ea5c3f829487022669ff73b56fd9fffb224c9e01b4`; `rontrace.log`, 94,493,440 bytes.
 
-**What it holds**: to be scored by `held_forty_third::`.
+**What it holds**: Scored by `held_forty_third::`, pinned as found on 2026-12-27: the original closes it on 10,415 and ours is not over by there; ours parts first on `units`, `guys` and `world`, state 5,153, one after an Entrench abroad. `walls` is whole. **Whole since item 5687**, over on the original's tick (§274).
 
 ## run3001 — parity held out, forty-third, row 2062 (a city razed over a site, Warring States) on the Huge map with eight seats: the human giving every order, to 24,000, fast (2026-12-27, the driver, commander 4d1da70d)
 
@@ -56073,7 +56073,7 @@ Item 5671's file for the row (`docs/RECGAME.md` §269). The file: `~/ron-golden/
 - **The run**: lane 1, launched 17:57:04 −05:00, exited 18:06:00 (536 s launch to exit, 44.7 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 24,001 frames, last frame 24,000, `ended_early` false. Map 15. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
 - In place, `~/ron-golden/run3001/map-15/`: `gamelog_p.txt`, 5,076 bytes, SHA-256 `e3182a52e618913a56d84fef22c4ac390d34c9148009e4a870506bf7f21f32ea`; `rontrace.log`, 250,102,112 bytes.
 
-**What it holds**: to be scored by `held_forty_third::`.
+**What it holds**: Scored by `held_forty_third::`, pinned as found on 2026-12-27: not over there in either; ours parts first on `leaders` alone, state 10,987, two after the first Disband's press, then on `units`, `builds` and three more, 11,027, the Farm's `build`. `walls` and `items` are whole. The original refuses that Farm, so the file does not enter its declared term (`docs/RECGAME.md` §269.6).
 
 ## run3002 — parity held out, forty-third, row 2063 (a city razed over a site, Amazon Rainforest) on the Huge map with eight seats: the human giving every order, to 24,000, fast (2026-12-27, the driver, commander 4d1da70d)
 
@@ -56081,7 +56081,7 @@ Item 5671's file for the row (`docs/RECGAME.md` §269). The file: `~/ron-golden/
 - **The run**: lane 2, launched 17:45:03 −05:00, exited 17:55:45 (642 s launch to exit, 37.4 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 24,001 frames, last frame 24,000, `ended_early` false. Map 8. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
 - In place, `~/ron-golden/run3002/map-8/`: `gamelog_p.txt`, 5,072 bytes, SHA-256 `356fe8d92bee151331ef95033dbca8b93732100f7652ea7975f7cb8aa62ad567`; `rontrace.log`, 244,536,096 bytes.
 
-**What it holds**: to be scored by `held_forty_third::`.
+**What it holds**: Scored by `held_forty_third::`, pinned as found on 2026-12-27: not over there in either; ours parts first on `leaders` alone, state 11,000, then on `units`, `builds` and three more, 11,040, as run3001's. `walls` is whole. It does not enter its declared term either.
 
 ## run3003 — row 2059 of the forty-third, every line's ranges round the first parting, 3,218, `units` alone (2026-12-27, the driver, commander 4d1da70d)
 
@@ -56090,7 +56090,7 @@ The window of row 2059's parting (`docs/RECGAME.md` §269.6), four states before
 - **Against its file's other takes** (`takes_agree.py --of`): against run2998, 3469 frames shared, to 3467: agree on every one.
 - In place, `~/ron-golden/run3003/map-15/`: `gamelog_p.txt`, 5,070 bytes, SHA-256 `b7d591423083817c0012424b1915ed0e36c9ce27ac7bfbeb1c2490a1abaef7b2`; `rontrace.ranges`, 640,236,400 bytes in 1 piece(s); `rontrace.log`, 45,424,512 bytes.
 
-**What it holds**: to be printed by its leaf's item, `print_ranges`.
+**What it holds**: the leaf of `units` on 3,218. **Printed** (`print_ranges`, the driver's print, ahead of item 5688): 3,214 holds no set and 3,215 to 3,217 agree; on 3,218 two units part on one byte each: `who` 0's record 27, slot 669, type 102, at (43035, 22217), reads `inside_down_who` 0 in ours and 1 in the original, and `who` 1's record 82, slot 783, type 50, at (41928, 23256), reads `inside_up_who` 1 in ours and 0 in the original. Every line agrees on 3,215 to 3,468 since item 5688 (`docs/RECGAME.md` §276).
 
 ## run3004 — row 2058 of the forty-third, every line's ranges round the first parting, 4,443, the alliance left (2026-12-27, the driver, commander 4d1da70d)
 
@@ -56099,7 +56099,7 @@ The window of row 2058's parting (`docs/RECGAME.md` §269.6), four states before
 - **Against its file's other takes** (`takes_agree.py --of`): against run2997, 4694 frames shared, to 4692: agree on every one.
 - In place, `~/ron-golden/run3004/map-6/`: `gamelog_p.txt`, 5,073 bytes, SHA-256 `868a3bda4427cb409e9d0b6c5a1700dfbbd1260bed668709a876e1571c25812a`; `rontrace.ranges`, 681,638,964 bytes in 1 piece(s); `rontrace.log`, 74,758,432 bytes.
 
-**What it holds**: to be printed by its leaf's item, `print_ranges`.
+**What it holds**: the leaf of six lines on 4,443. **Printed** (`print_ranges`, the driver's print, ahead of item 5688): the states before agree; on 4,443 slot 0's ten lodgers part, from `who` 0's record 22, slot 513, type 137: inside at (59194, 46722) in ours, `inside_up` 27, `group` 9, and outside at (59256, 48696) in the original, `inside_up` -1, `group` 7. Every line agrees on 4,440 to 4,693 since item 5688 (`docs/RECGAME.md` §276).
 
 ## run3005 — row 2061 of the forty-third, every line's ranges round the first parting, 5,153, an Entrench abroad (2026-12-27, the driver, commander 4d1da70d)
 
@@ -56117,7 +56117,7 @@ The window of row 2056's parting (`docs/RECGAME.md` §269.6), four states before
 - **Against its file's other takes** (`takes_agree.py --of`): against run2995, 23292 frames shared, to 23290: agree on every one.
 - In place, `~/ron-golden/run3006/map-10/`: `gamelog_p.txt`, 5,071 bytes, SHA-256 `a7598a1e4a7f805947ef3be27e2156ebc0e07be97d974aee6cb27f68d822d884`; `rontrace.ranges`, 728,937,704 bytes in 1 piece(s); `rontrace.log`, 106,414,400 bytes.
 
-**What it holds**: to be printed by its leaf's item, `print_ranges`.
+**What it holds**: the leaf of `units`, `guys` and `leaders` on 23,041. **Printed** (`print_ranges`, the driver's print): the states before agree; on 23,041 leader 6's `agendas[0]` reads 0x8 in ours and 0x28 in the original, and ours alone writes a treaty with a gift of 100 and 200 between 6 and 0 (`dip`, `tributes`, `escrow`, `encrypt`); `who` 0's planes of records 192 and 200, type 287, part on `cruising_alt`. `diplos` is 0 on both sides: the two were at war already. It backs item 5690.
 
 ## run3007 — row 2062 of the forty-third, every line's ranges round the first parting, 10,987, after a Disband's press (2026-12-27, the driver, commander 4d1da70d)
 
@@ -56126,4 +56126,4 @@ The window of row 2062's parting (`docs/RECGAME.md` §269.6), four states before
 - **Against its file's other takes** (`takes_agree.py --of`): against run3001, 11238 frames shared, to 11236: agree on every one.
 - In place, `~/ron-golden/run3007/map-15/`: `gamelog_p.txt`, 5,074 bytes, SHA-256 `53f4a4e2bd6502a6e4fcb834478fa2d3b12524c7f111d6b75aea6b48050658ca`; `rontrace.ranges`, 719,036,576 bytes in 1 piece(s); `rontrace.log`, 138,707,776 bytes.
 
-**What it holds**: to be printed by its leaf's item, `print_ranges`.
+**What it holds**: the leaf of `leaders` on 10,987. **Printed** (`print_ranges`): 10,985 and 10,986 agree; on 10,987 record 0 alone parts, on one byte, 24,398 of `who..ally_mask`, ours 0, the original 1: `num_queued` of the Disband (0x29a). It backs item 5689.

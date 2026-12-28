@@ -21,7 +21,9 @@ const STATES: [&str; 5] = [
 // a new row and Missing (the readings' ledger, A-24, reader A's A10).
 // [6, 10, 10, 13, 4] → [6, 9, 11, 13, 4] at the same pass: F21 down to Divergent, the enemy's cursor being in its
 // own question and the original's run parting ours on 4 of 8 cells (A-24, reader D's D2; DECISIONS 216 §1).
-const COUNTS: [usize; 5] = [6, 9, 11, 13, 4];
+// [6, 9, 11, 13, 4] → [6, 9, 12, 13, 3] at the pass of 2026-12-27, evening: F43 up from Missing to Divergent, the
+// line drawn (item 5679) and a loser's text parting on 1,728 of 1,728 cells of reader E's run (DECISIONS 217).
+const COUNTS: [usize; 5] = [6, 9, 12, 13, 3];
 
 fn inventory(text: &str) -> Result<[usize; 5], String> {
     let mut counts = [0; 5];

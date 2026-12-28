@@ -21235,13 +21235,14 @@ Lobby `k` is row `OPEN_ROW0 + k`, run `run2995 + k`. All eight are the sweep's b
 | 2056 | 725 | not over at 24,000; slot 1 falls to slot 0 |
 | 2057 | 793 | not over at 24,000; slot 2 falls to slot 0 |
 | 2058 | 692 | not over, nobody defeated |
-| 2059 | 245 | 8,825: slot 0 falls to slot 5 |
+| 2059 | 245 | ~~8,825: slot 0 falls to slot 5~~ 14,399 since item 5688, the original's: slot 0 falls to slot 4 |
 | 2060 | 670 | not over, nobody defeated |
 | 2061 | 438 | ~~11,961~~ 10,415 since item 5687, the original's: slot 0 falls to slot 6 |
 | 2062 | 893 | not over, nobody defeated |
 | 2063 | 1,176 | the same |
 
-All are of games ours is known to play otherwise past the gate, so the ends of rows 2059 and 2061 say little. Each kind's arm is `FORTY_THIRD_ARMS`, and
+All are of games ours is known to play otherwise past the gate, ~~so the ends of rows 2059 and 2061 say little~~ and rows 2059 and 2061 ended on
+another tick for it until their rules were built. Each kind's arm is `FORTY_THIRD_ARMS`, and
 the gates are `FORTY_THIRD_GATES`, read off each file played back.
 
 ### 269.5 What is not established
@@ -21266,12 +21267,19 @@ rules built.*
 | 2059 | 4,443 | **3,218** | `units` alone; the five others of 2058 on 4,443 | 14,399 | 8,825 |
 | 2060 | 7,553 | 7,553 | `units`, `groups`, `guys` | not over | not over |
 | 2061 | 5,153 | 5,153 | `units`, `guys`, `world` | 10,415 | not over |
-| 2062 | 12,187 | **10,987** | `leaders` alone; `units`, `builds` and four more on 11,027 | not over | not over |
+| 2062 | 12,187 | **10,987** | `leaders` alone; `units`, `builds` and three more on 11,027 | not over | not over |
 | 2063 | 12,200 | **11,000** | the same; the others on 11,040 | not over | not over |
 
 - **Five rows part on the state declared.** The maps at seeds 12340 and 12350 are ours' to the byte for 23,041 states.
 - **Three part sooner, on nothing declared.** Row 2059's `units` parts 1,225 states before its term. Rows 2062 and 2063 part on `leaders` two states after
   the press of the Disband, and on the Farm's `build` 40 states on, as §269.3 allowed: their term is not reached.
+- **Rows 2062 and 2063 do not enter their term at all, by the files' own orders** (the pass of 2026-12-27, evening; `pass-1241/reader-b/orders.py`). Each
+  `build` of a Farm for the term stands 40 frames behind the `queue_up` of a Disband still queued: row 2062 on 11,026 and 13,314, row 2063 on 11,039,
+  13,134 and 19,519. The original refuses a site at a city that is razing (`blocked_location@006375b0` answers 0x21; run on row 2062's state 11,026,
+  `pass-1241/runner-6/cells2.py`), so no city closes over a site. The gates of §269.3 opened on a Farm ours lays and the original does not. Both rows are of the
+  Disband's rule (item 5689); a whole row there says nothing of the closing city's, the ledger's A-20 row, which no scored game enters; the forty-fourth takes that term.
+- **Rows 2056 and 2057 enter their term by half**: the computer was at war with slot 0 already (run, row 2056's state 23,040, `pass-1241/runner-5`), so the pass
+  sets `agendas[0]` and declares nothing. Neither row enters a declaration, and neither will say anything of its draws.
 - **Both games the original closes are off its tick in ours**, 2059 and 2061 (`GAME_END` 177 of 179).
 - **Since item 5687 rows 2060 and 2061 are whole** (§274), and row 2061 is over on the original's tick (`GAME_END` 178 of 179). Their gate is shut in ours by
   the rule itself: the frames of §269.3 stand as declared, and `the_forty_third_s_files_open_their_gates` holds the refused presses there instead.
@@ -21296,7 +21304,9 @@ Both sides' search found the building: its `targeted` goes 0 → 1 on both. What
 
 - **A unit found** ends it with 1, and the think with it. The `ATTACK` stands.
 - **A building found** goes on to the tail, as no find does. Where the tail sends the unit to a city, its `QUEUE_NEW` walk takes the `ATTACK`'s place and
-  pushes a group of one. Where it sends nobody (the unit at home, or a person's) the `ATTACK` stands. The answer is 0 either way, and the think goes on:
+  pushes a group of one. Where it sends nobody (the unit at home, or a person's; **and four exits read and not walked by the run**: no city of its own
+  in the unit's land region, the best city within 0x480, a leader without `leader_flags & 2`, `leader_flags2 & 8`) the `ATTACK` stands. The answer is 0
+  either way, and the think goes on:
   `think_merchant` answers 1 for a deployed merchant and orders nothing.
 
 The soldier's arm had this clause since item 3367; the merchant's returned true for every find.
@@ -21310,6 +21320,8 @@ group and 53 nodes. Unit test: `a_dutch_merchant_that_finds_a_building_walks_to_
 
 **Not established**
 
+- **The tail's four other exits with a building found**: no cell and no test runs one. Ours takes the first three through `think_attack_city`
+  and `go_to_city`; the fourth, `leader_flags2 & 8`, is a seam.
 - A **packed** Dutch merchant's whole think: `think_merchant` runs ahead of `think_attack` there and reads the goods, which were the packet's.
   `think_attack` entered past it does the same as deployed (run).
 - `think_attack`'s refusal at the head for a stance past 4, and the game-semaphore radius, which ours does not read here (§285 of `docs/AI.md`).
@@ -21357,6 +21369,12 @@ Citizens, neither, one or both with the type record poked to `0x3a`, at a buildi
 
 Under `ignore` 0, 2 and 4 every member takes the attack, a Spy too. Ours answered false for every member (`SimAttack::u_is_spy`);
 the test is `an_attack_that_ignores_spies_leaves_a_spy_its_craft`.
+
+**This holds at `queued` 1 and 2 alone; at the queue's head ours is wrong** (run, the pass of 2026-12-27, evening:
+`pass-1241/reader-a/spy_first2.py`, both packets). At `queued` 0 the action halts the group first, with its own `ignore` as the halt's mask
+(`:172`), and `Group::action_halt@0070d0c0` spares a Spy under bit 1: the Spy keeps its craft, and `finish_insert` gives it the leader's copy
+behind it, 1 order to 2. Ours' halt answers that there is no Spy (`SimHalt::unit_is_3a`) and clears the craft. Open: the readings' ledger, A-25. No
+minted file sends `ignore` 1.
 
 ### 271.3 The score
 
@@ -21587,7 +21605,11 @@ has all ten outside, `0/22` at (59256, 48696), in groups 7, 8, 3 and 5; ours had
 
 - **Four arms of the walk no take shows**, each built and each run in the original on a poke: a plane's strafe home and a Helicopter's none, a unit for a
   host, a unit with no room outside, a unit of the declared side's.
-- A squad's member that finds no room where its captain does: ours kills it at its own number; `come_out`'s second call on it is not run.
+- ~~A squad's member that finds no room where its captain does: ours kills it at its own number; `come_out`'s second call on it is not run.~~
+  **Run, and ours is wrong** (the pass of 2026-12-27, evening, `pass-1241/reader-b/b13.py`, the captain lifted out by a poke): a member asked out with its
+  captain already outside calls its captain's `come_out`, which finds a spot round itself, never refuses, and brings the member out with it; the
+  captain moves and nobody dies. That is what the comment in `rider_come_out` says of the original. Ours' `come_out` answers false there and the walk
+  kills the member. And past a member with no spot the original's exit stops, where ours tries the next (read). Both open: the readings' ledger, A-25.
 - `Unit::swap_team@006118d0` writes `0xff` to both bytes of a pair it then closes (read). Ours does not.
 - A figure regrown inside stands at the chain's bottom; ours prints `inside_down` and `inside_up` with it among its squad (5688a). No row parts on it.
 - A boat that dies into a platform and a barge off one carry the bytes by the same two functions; no game has two seats on one platform.

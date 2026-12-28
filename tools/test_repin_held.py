@@ -379,8 +379,10 @@ class RepinHeld(unittest.TestCase):
                     self.assertEqual(len(got[1]), 12)
                 seen += 1
         self.assertGreaterEqual(seen, 56)
-        # Only a battery named untaken may hold a row no take has scored.
-        self.assertLessEqual({c for c, _ in untaken}, set(rh.UNTAKEN))
+        # Only a battery named untaken may hold a row no take has scored, and a battery so
+        # named holds one: the forty-third stood in the list through the day its eight were
+        # taken, and a taken row set back to `None` was green (the pass of 2026-12-27, evening).
+        self.assertEqual({c for c, _ in untaken}, set(rh.UNTAKEN))
         # And a battery none of whose eight rows is found under its residue is keyed to the
         # wrong one, unless no take has scored any: the fourteenth was declared on residue
         # 19, taken on 14, and every row's re-pin was refused until the pass of 2026-12-05.
