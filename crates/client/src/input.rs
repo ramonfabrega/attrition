@@ -27862,7 +27862,7 @@ figure2 0 0/2001 seen 1130,146 - -";
                          sim: &sim::Sim,
                          ids: &[ObjId],
                          laid: &[crate::frame::slots::Slot]| {
-            let mut input = Input::new(ids[0].who as u8);
+            let mut input = Input::new(ids[0].who);
             input.selection = ids.to_vec();
             let scene = sim.observe(Some(ids[0].who));
             for of in crate::hud::text_offers(&input, &scene, HUD_SIZE) {

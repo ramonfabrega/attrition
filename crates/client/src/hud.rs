@@ -46,9 +46,7 @@
 //! The HUD is drawn in a window, and under `--still` only with `--select`;
 //! never on a row's still ([`crate::still_of`] draws no overlay).
 
-use crate::input::{
-    BUILD_KEYS, Event, Input, OPTION_AUTO_EXPLORE, OPTION_GARRISON, TRAIN_KEYS, View,
-};
+use crate::input::{BUILD_KEYS, Event, Input, TRAIN_KEYS, View};
 use crate::overlay::{self, Painter};
 use rondata::recgame::Order;
 use sim::observe::{LeaderScene, Scene};
@@ -482,9 +480,9 @@ pub(crate) fn text_offers(input: &Input, scene: &Scene, size: (i32, i32)) -> Vec
     let crafts = spell_menu(input, scene, size).into_iter();
     let mut v = Vec::from_iter(crafts.map(|b| (crate::input::OPTION_SPELL, b.t)));
     let garrison = garrison_button(input, scene, size);
-    v.extend(garrison.map(|_| (OPTION_GARRISON, -1)));
+    v.extend(garrison.map(|_| (crate::input::OPTION_GARRISON, -1)));
     let explore = auto_explore_button(input, scene, size);
-    v.extend(explore.map(|_| (OPTION_AUTO_EXPLORE, -1)));
+    v.extend(explore.map(|_| (crate::input::OPTION_AUTO_EXPLORE, -1)));
     v
 }
 
