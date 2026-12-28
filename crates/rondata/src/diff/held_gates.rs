@@ -890,6 +890,8 @@ pub(super) struct Gate {
     fallen: [bool; 8],
     /// The state before's buildings with a Disband queued.
     razing: Vec<usize>,
+    /// The state before's units of slot 0 on a full patrol's last point.
+    eighth: Vec<i16>,
 }
 
 /// The units of package `cmds`, named by its `group` half.
@@ -918,6 +920,7 @@ impl Gate {
             trainers: Vec::new(),
             fallen: [false; 8],
             razing: Vec::new(),
+            eighth: Vec::new(),
         }
     }
 
@@ -932,6 +935,7 @@ impl Gate {
         self.see_razed(frame, s);
         self.see_entrenched(frame, s);
         self.see_ninth(frame, s, sent);
+        self.see_ninth_leg(frame, s);
         self.see_spared(frame, s, sent);
         self.see_floor(frame, s, sent);
         self.see_disbands(frame, s);
@@ -1207,6 +1211,29 @@ impl Gate {
                 self.opens(frame, Rule::Ninth, line);
             }
         }
+    }
+
+    /// Prints where a full patrol of slot 0's leaves its eighth point: the leg
+    /// the original walks to a ninth.
+    fn see_ninth_leg(&mut self, frame: i32, s: &sim::Sim) {
+        let own = s.units.iter().filter(|u| u.owner == 0 && u.alive());
+        let at = |u: &sim::Unit| {
+            let (len, at) = u.orders.iter().find_map(|o| match o.body {
+                Body::Patrol(p) => Some((p.len, p.waypoint)),
+                Body::AirPatrol(p) => Some((p.len, p.waypoint)),
+                _ => None,
+            })?;
+            (usize::from(len) == sim::orders::PATROL_POINTS).then_some((u.index, at))
+        };
+        let full: Vec<_> = own.filter_map(at).collect();
+        for &(o, at) in &full {
+            if at + 1 != sim::orders::PATROL_POINTS && self.eighth.contains(&o) {
+                let line = format!("{o} leaves a full patrol's eighth point for {at}");
+                self.seen.push((frame, line));
+            }
+        }
+        let last = |p: &&(i16, usize)| p.1 + 1 == sim::orders::PATROL_POINTS;
+        self.eighth = full.iter().filter(last).map(|p| p.0).collect();
     }
 
     /// **Open where an `attack` that spares Spies lands at the head of the queue

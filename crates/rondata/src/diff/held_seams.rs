@@ -31,6 +31,7 @@
 
 use crate::diff::held_eighteenth::EIGHTEENTH;
 use crate::diff::held_fortieth::FORTIETH;
+use crate::diff::held_forty_fifth::FORTY_FIFTH;
 use crate::diff::held_forty_first::FORTY_FIRST;
 use crate::diff::held_forty_fourth::FORTY_FOURTH;
 use crate::diff::held_forty_second::FORTY_SECOND;
@@ -379,7 +380,7 @@ fn hook_rows(walks: &[Walk], hook: &str) -> Vec<(usize, u64)> {
 /// `CHAR_ATTACKWALK` keys, node 0, the last of its family parked 5007b;
 /// run2906's packet stores all eight, and their `pivot::RELEASES` rows
 /// agree with the original on every cell.
-const FALLBACK: [(&str, &[(usize, u64)]); 45] = [
+const FALLBACK: [(&str, &[(usize, u64)]); 46] = [
     ("first", &[]),
     ("second", &[]),
     ("third", &[]),
@@ -424,6 +425,7 @@ const FALLBACK: [(&str, &[(usize, u64)]); 45] = [
     ("forty-second", &[]),
     ("forty-third", &[]),
     ("forty-fourth", &[]),
+    ("forty-fifth", &[]),
     ("orders", &[]),
 ];
 
@@ -844,6 +846,16 @@ fn the_forty_third_held_out_walks_list_the_seams_they_enter() {
 fn the_forty_fourth_held_out_walks_list_the_seams_they_enter() {
     if let Some(w) = count_battery(&FORTY_FOURTH, "forty-fourth") {
         seams_as_pinned("forty-fourth", &w);
+    }
+}
+
+/// The forty-fifth, a battery from its declaration (item 5709): that human
+/// with a patrol of nine points, an `attack` that spares a Spy, a level typed to
+/// its floor and a Disband of a Library and of a Farm just taken.
+#[test]
+fn the_forty_fifth_held_out_walks_list_the_seams_they_enter() {
+    if let Some(w) = count_battery(&FORTY_FIFTH, "forty-fifth") {
+        seams_as_pinned("forty-fifth", &w);
     }
 }
 
