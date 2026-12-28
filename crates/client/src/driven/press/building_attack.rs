@@ -22,6 +22,8 @@ const AIRBASE: i32 = 0x1bf;
 /// reaches it all.
 const EMPTY: i32 = AIRBASE | 0x1000;
 const SHORT: i32 = AIRBASE | 0x2000;
+/// A Tower nobody has finished (item 5705).
+const SITE: i32 = BUNKER | 0x4000;
 
 /// The packet's Citizen 0/5 and its city 0/2000, and what follows the
 /// `group` in a row: `attack` with `QUEUE_NEW`, `QUEUE_LAST` and
@@ -92,6 +94,8 @@ const WAR: [i32; 2] = [0, 0];
 const PEACE: [i32; 2] = [1, 1];
 /// Slot 1 has allied the seat, which has not: peace, by `is_ally`.
 const ONE_WAY: [i32; 2] = [1, 2];
+/// The seat has allied slot 1, which has not.
+const ONE_WAY_MINE: [i32; 2] = [2, 1];
 const ALLIED: [i32; 2] = [2, 2];
 
 /// `(the selection, diplos, the sight, the keys, on the unit, on the
@@ -128,10 +132,17 @@ fn table() -> Vec<Row> {
         t.push((sel, WAR, Fog, no, POINT[0], GROUND));
         t.push((sel, PEACE, Seen, no, "", ""));
         t.push((sel, ONE_WAY, Seen, no, "", ""));
+        t.push((sel, ONE_WAY_MINE, Seen, no, "", ""));
         t.push((sel, PEACE, Reveal, no, "", ""));
         t.push((sel, PEACE, Fog, no, POINT[0], GROUND));
         t.push((sel, ALLIED, Seen, M::SHIFT, POINT[1], POINT_CITY[1]));
     }
+    // One unfinished attacks as a whole one does (`pass-1241/runner-13/d1.tsv`).
+    t.push((&[SITE], WAR, Seen, no, ATTACK[0], ATTACK_CITY[0]));
+    for diplo in [PEACE, ONE_WAY, ONE_WAY_MINE] {
+        t.push((&[SITE], diplo, Seen, no, "", ""));
+    }
+    t.push((&[SITE], ALLIED, Seen, no, POINT[0], POINT_CITY[0]));
     // A silo sends the search over the allies alone, so nothing is attacked.
     for sel in [&[BARRACKS][..], &[SILO, BUNKER], &[SENATE]] {
         t.push((sel, WAR, Seen, no, POINT[0], POINT_ENEMY_CITY[0]));
@@ -293,6 +304,7 @@ fn a_building_selection_that_attacks_answers_a_right_click_on_an_enemy_with_atta
                     if ty != VILLAGE {
                         let b = &mut sim.buildings[slot];
                         b.ty = Some(((ty & 0xfff) - BUILD0) as usize);
+                        b.active = ty != SITE;
                         b.garrison.clear();
                         if ty == AIRBASE || ty == SHORT {
                             b.garrison.push(plane);
@@ -320,13 +332,12 @@ fn a_building_selection_that_attacks_answers_a_right_click_on_an_enemy_with_atta
             s.d.app.deliver(Delivered::Modifiers(M::empty()));
             let got: Vec<_> = s.d.app.minted[n..].iter().map(|o| o.2.clone()).collect();
             let want = wanted(hex, &members, id, pos);
-            // An Airbase with a plane inside says why at peace (item 5685,
-            // §155.4); a building's own attack does not yet.
+            // At peace a press that orders nothing says why, a plane's
+            // (item 5685, §155.4) and a building's own attack (item 5705).
             let sim = s.d.app.world.runner.sim();
             let peace = !sim.is_enemy(0, 1) && !sim.is_ally(0, 1);
-            let held = sel.iter().any(|ty| [AIRBASE, SHORT].contains(ty));
             let told = super::allied::told(&mut s);
-            if told != (peace && held && hex.is_empty()) {
+            if told != (peace && hex.is_empty()) {
                 wrong.push(format!(
                     "{sel:x?} on {id:?}, {diplo:?}, {sight:?}: told {told}"
                 ));
@@ -344,6 +355,90 @@ fn a_building_selection_that_attacks_answers_a_right_click_on_an_enemy_with_atta
         "{} of {}:\n{}",
         wrong.len(),
         2 * rows.len(),
+        wrong.join("\n")
+    );
+}
+
+/// **An unfinished building takes a gather point where a whole one does**
+/// (item 5705, `docs/CLIENT_INPUT.md` §148.4): `COUNT_GATHER_POINT` asks no
+/// `is_active`. Run on the ground: four cities the packets hold unfinished
+/// and fourteen others of nine types, which send nothing (`pass-1241/runner-13/
+/// d2.py`), and one building of each of run1164's twenty types with its
+/// finished bit cleared, each answering as it does whole (`item-5705/
+/// sites.tsv`; the Airbase there holds planes, and is not posed here).
+/// The type, and whether the point is sent.
+const SITES: [(i32, bool); 25] = [
+    (VILLAGE, true),
+    (0x1a0, true),
+    (SENATE, true),
+    (BUNKER, true),
+    (REDOUBT, true),
+    (BARRACKS, true),
+    (0x1ad, true),
+    (0x1af, true),
+    (0x1b4, true),
+    (FARM, false),
+    (0x1a2, false),
+    (0x1a3, false),
+    (UNIVERSITY, false),
+    (0x1a5, false),
+    (0x1a7, false),
+    (0x1a8, false),
+    (0x1a9, false),
+    (0x1b3, false),
+    (0x1b5, false),
+    (SILO, false),
+    (0x209, false),
+    (0x20f, false),
+    (0x214, false),
+    (0x219, false),
+    (0x21b, false),
+];
+
+#[test]
+fn an_unfinished_city_takes_a_gather_point() {
+    let Some((mut s, foe, _)) = mapped() else {
+        return;
+    };
+    let mut wrong = Vec::new();
+    for active in [true, false] {
+        for (ty, takes) in SITES {
+            select(&mut s, 2022, foe);
+            open_sight(&mut s, foe);
+            // The stage's capital stands for a city, its Tower for the rest.
+            let slot = if (VILLAGE..=0x1a0).contains(&ty) {
+                s.capital
+            } else {
+                s.plain
+            };
+            let sim = s.d.app.world.runner.sim_mut_for_a_test();
+            let b = &mut sim.buildings[slot];
+            (b.ty, b.active) = (Some((ty - BUILD0) as usize), active);
+            b.garrison.clear();
+            let o = b.index;
+            let at = sim.units[sim.unit_by_o(1, foe.o).expect("the foe")].pos;
+            let at = sim::Pos::new(at.x, at.y + 1500);
+            let a = &mut s.d.app;
+            a.input.selection = vec![ObjId { who: 0, o }];
+            a.input.building = true;
+            let (x, y) = drawn(a, at);
+            let n = a.minted.len();
+            s.d.click(MouseButton::Right, x, y);
+            let got: Vec<_> = s.d.app.minted[n..].iter().map(|o| o.2.clone()).collect();
+            let hex = if takes { GROUND } else { "" };
+            let want = wanted(hex, &[o], foe, at);
+            let told = super::allied::told(&mut s);
+            if told || !same(&got, &want) {
+                wrong.push(format!("{ty:#x}, finished {active}: {got:?}, told {told}"));
+            }
+        }
+    }
+    let _ = std::fs::remove_dir_all(&s.saves);
+    assert!(
+        wrong.is_empty(),
+        "{} of {}:\n{}",
+        wrong.len(),
+        2 * SITES.len(),
         wrong.join("\n")
     );
 }
