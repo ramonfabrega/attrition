@@ -52,7 +52,7 @@ In dependency order; **the roster is Ramon's** (DECISIONS 116, 128 §4). An item
 parenthesis: a `structure` item (`docs/STRUCTURE.md` §1), a `render` item (`docs/RENDERER.md` §6), a `start` item
 (`docs/START.md` §5), an `input` item (`docs/CLIENT_INPUT.md`) or a rules item, and **whole** or scoped, which is what its
 lane's gate reads (DECISIONS 133 §2). A residue or chapter item books only when another track's frame needs one.
-**The lanes** (the standing rules are `docs/LOOP.md`, "The lanes" and "The chain"; this line's retired clauses are `docs/audit/2026-11-09-loop-retired-clauses.md`): **out: 5709 and 5580 (parity), 5719 and 5720 (the client).** Parity's next is 5597; a row's leaf takes a freed seat ahead of the ledger's items, **and no ledger row a term or a reserve of the forty-fifth stands on is seated before its pin** (A-24's patrol; A-25's `attack` that ignores Spies and its Spanish map bit; A-26's `check_transport`, population cap, Library's Disband, Disband in a taken city and Refinery in no city; A-21's plunder). The client's next are 5703 and 5705, then 5712 to 5718. Drafts: `pass-1242/items-draft.md` Part 2, its next ITEM-D9; one that says read is run first. **The capture lane is up and a row's item may take**; a stall before the window is sampled before it is relaunched (`docs/ORACLE.md`). **A booking is `book.py --message`, which makes the commit** (DECISIONS 209 §5). **A fidelity item strikes ledger rows and leaves its row's state to the pass** (DECISIONS 206 §3). The fifth seat, the gate lane's, stands empty with no item, Ramon's (DECISIONS 198 §6).
+**The lanes** (the standing rules are `docs/LOOP.md`, "The lanes" and "The chain"; this line's retired clauses are `docs/audit/2026-11-09-loop-retired-clauses.md`): **out: 5709 and 5597 (parity), 5719 and 5720 (the client).** Parity's next is the forty-fifth's first leaf, then the ledger's families, **and no ledger row a term or a reserve of the forty-fifth stands on is seated before its pin** (A-24's patrol; A-25's `attack` that ignores Spies and its Spanish map bit; A-26's `check_transport`, population cap, Library's Disband, Disband in a taken city and Refinery in no city; A-21's plunder). The client's next are 5703 and 5705, then 5712 to 5718. Drafts: `pass-1242/items-draft.md` Part 2, its next ITEM-D9; one that says read is run first. **The capture lane is up and a row's item may take**; a stall before the window is sampled before it is relaunched (`docs/ORACLE.md`). **A booking is `book.py --message`, which makes the commit** (DECISIONS 209 §5). **A fidelity item strikes ledger rows and leaves its row's state to the pass** (DECISIONS 206 §3). The fifth seat, the gate lane's, stands empty with no item, Ramon's (DECISIONS 198 §6).
 
 5709. **Parity held out, forty-fifth, to be declared: four terms run and ruled** (a rules item, whole; RECGAME §284; a parity
 seat, its shape Ramon's until the declaration; DECISIONS 218 §2). Rows 2072 to 2079, two a term, each rule run in the original and
@@ -62,15 +62,6 @@ patrol's ninth point, a soldier's and a plane's; an `attack` that ignores Spies 
 standing and one in a city just taken. Reserves: a Refinery in no city, the Despot's plunder, the Spanish map bit. First: `see()`
 of `diff::held_gates` runs every term's watcher on every file, and `see_sited` and `see_ahead` read the state; then each term's
 draft on eight deals, the declaration, its mint. Its count is its line as found.
-
-5580. **The order kinds a scored game enters before its first parting, and three counts that cannot fail** (a rules item, scoped;
-RECGAME §229; a parity seat, an instrument). The handlers' count, 63 of 83, is the original's own coverage; from a take's first
-parting on, an arm's count is ours against ours (DECISIONS 211 §2). No scored row parts today: the bound is what the next battery's rows need.
-The build counts, a kind, the packages each scored take holds before its first parting, in the original's coverage, and pins the
-table; `THIRTY_NINTH_SKIPS` carries each skip's frame. Read: the four arms tests' handler count is `ENTERED` against itself
-(`held_forty_second.rs`: ask each kind of its rule on two of the battery's own runs in `order-handlers.tsv`); the window's five
-act by being in the file (`held_orders.rs`, `arm`); `halt` and `form` on nobody count as acted (`held_orders.rs:361`, `:369`; row
-2053 pins 7 such). Its count is the kinds entered before a parting on some take, as found → 24 as the rows' leaves land.
 
 5597. **The oracle tests that skip on every gate ask the fixture door** (a structure item, scoped; a parity seat that finds no
 row; an instrument). About eighty tests of `crates/sim` hold a release, node or turn table of ours to the original's, cell for
