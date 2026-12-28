@@ -53,7 +53,7 @@ In dependency order; **the roster is Ramon's** (DECISIONS 116, 128 §4). An item
 parenthesis: a `structure` item (`docs/STRUCTURE.md` §1), a `render` item (`docs/RENDERER.md` §6), a `start` item
 (`docs/START.md` §5), an `input` item (`docs/CLIENT_INPUT.md`) or a rules item, and **whole** or scoped, which is what its
 lane's gate reads (DECISIONS 133 §2). A residue or chapter item books only when another track's frame needs one.
-**The lanes** (the standing rules are `docs/LOOP.md`, "The lanes" and "The chain"; this line's retired clauses are `docs/audit/2026-11-09-loop-retired-clauses.md`): **out: 5722 (parity), 5714 and 5715 (the client); landed behind the gate: 5705, 5717, 5718, 5721.** Parity's next, once the forty-fifth is played again and pinned, are its leaves, then the ledger's families, **and no ledger row a term or a reserve of the forty-fifth stands on is seated before its pin** (A-24's patrol; A-25's `attack` that ignores Spies and its Spanish map bit; A-26's `check_transport`, population cap, Library's Disband, Disband in a taken city and Refinery in no city; A-21's plunder). The client's next are 5713 and 5716. Drafts: `pass-1242/items-draft.md` Part 2, its next ITEM-D9; one that says read is run first. **The capture lane is up and a row's item may take**; a stall before the window is sampled before it is relaunched (`docs/ORACLE.md`). **A booking is `book.py --message`, which makes the commit** (DECISIONS 209 §5). **A fidelity item strikes ledger rows and leaves its row's state to the pass** (DECISIONS 206 §3). The fifth seat, the gate lane's, stands empty with no item, Ramon's (DECISIONS 198 §6).
+**The lanes** (the standing rules are `docs/LOOP.md`, "The lanes" and "The chain"; this line's retired clauses are `docs/audit/2026-11-09-loop-retired-clauses.md`): **out: 5722 (parity), 5714 and 5715 (the client); landed behind the gate: 5717, 5718, 5721.** Parity's next, once the forty-fifth is played again and pinned, are its leaves, then the ledger's families, **and no ledger row a term or a reserve of the forty-fifth stands on is seated before its pin** (A-24's patrol; A-25's `attack` that ignores Spies and its Spanish map bit; A-26's `check_transport`, population cap, Library's Disband, Disband in a taken city and Refinery in no city; A-21's plunder). The client's next are 5713 and 5716. Drafts: `pass-1242/items-draft.md` Part 2, its next ITEM-D9; one that says read is run first. **The capture lane is up and a row's item may take**; a stall before the window is sampled before it is relaunched (`docs/ORACLE.md`). **A booking is `book.py --message`, which makes the commit** (DECISIONS 209 §5). **A fidelity item strikes ledger rows and leaves its row's state to the pass** (DECISIONS 206 §3). The fifth seat, the gate lane's, stands empty with no item, Ramon's (DECISIONS 198 §6).
 
 5722. **The forty-fifth's eight files carry an Ancient game's unit levels: they are minted again** (a rules item, scoped; an
 instrument; RECGAME §285; a parity seat). Run (`pass-1243/runner-discount/rig.py`, `all_files.py`): `finalize_grafting@00669840` in
@@ -68,14 +68,6 @@ parity seat that finds no row; an instrument). `python3 tools/table_doors.py --c
 every gate, their tables all on disk and all 79 green with every variable set (item 5597; its journal has the move's recipe and
 traps): each is moved behind `crates/rondata/src/diff/pivot_tables.rs`' door, where a missing table is counted and red. Its count
 is the lister's for sim, 79 → 0. Left: the client's, up to 176 by the same lister, which has no door (parked 5597a).
-
-5705. **A building's attack at peace says no war, and an unfinished building takes a gather point** (an input item, scoped;
-CLIENT_INPUT §148.4, §155.5; a client seat). Run (`pass-1241/runner-13/d1.py`, `d2.py`): a right click by a Tower, a Fort, a city
-or a Barracks with a Tower on a unit or a city at peace, or allied one way, orders nothing, pings red, plays 0x40 and says item
-5685's no-war line, seen or not, 32 of 32 cells; on an ally's it is the gather point, as ours. Four cities the packets hold
-unfinished send `gather_point` on the ground: the count asks no `is_active`. Ours, read: `war.then(..)` in silence
-(`crates/client/src/input.rs:8480`), and `b.active` (`:3233`). Red first: `building_attack.rs`'s `told` row turned, and
-`an_unfinished_city_takes_a_gather_point`. Its count is 32 cells silent and 4 with no order → 0. Left: the ping.
 
 5713. **The game menu's items follow the game's state, and an item acts as the button lets go over it** (an input item, scoped;
 CLIENT_INPUT §162.5, §162.6; a client seat). Run on run1923b and run1629 (`pass-1242/runner-6/r5697c.py`, 14 states, `r5697m.py`,
