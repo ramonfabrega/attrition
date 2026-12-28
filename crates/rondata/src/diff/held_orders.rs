@@ -2622,6 +2622,15 @@ mod tests {
             "leads" => (Term::Leads { off, on }, None),
             "razed" => (Term::Razed, None),
             "entrenched" => (Term::Entrenched, None),
+            "sited" => (Term::Sited, None),
+            "at-peace" => (Term::AtPeace { off, on }, None),
+            "typed" => (
+                Term::Typed {
+                    at: int("RON_GATE_AT", 12_202),
+                },
+                None,
+            ),
+            "ahead" => (Term::Ahead { off, on }, None),
             other => panic!("no term {other}"),
         };
         let inst = crate::testenv::install().expect("an install");
