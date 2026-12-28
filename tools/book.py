@@ -1950,11 +1950,26 @@ def gate_tuple(tree, name):
         raise Refused(f'cannot read {name} from {GATE_PY}{tree.where()}: {e}')
 
 
-def kept_closed(tree):
+def battery_rows(tree):
+    """`{module: {row: whole}}` of every battery module whose score entries
+    each stand under a `// runNNNN: row R` line of their own; a row no take
+    has scored is not whole. A module of older spelling is left out."""
+    out = {}
+    for name, rows, module in battery_scores(tree):
+        keyed = re.findall(r'(?m)^    // run\w+: row (\d+)\n    (?:Some\(|None,)', tree.read(HELD_OUT_RS.replace(
+            'held_out.rs', f'{module}.rs')))
+        if len(keyed) == len(rows):
+            out[module] = {int(n): p is not None and row_whole(p) for n, p in zip(keyed, rows)}
+    return out
+
+
+def kept_closed(tree, whole=()):
     """What a closed battery still owes the gate's lists: a module whose
     batteries read every row whole leaves `TIER1_KEPT_HELD_OUT_MODULES` for
     `TIER1_CLOSED_HELD_OUT_PREFIXES`, but for those `TIER1_KEPT_CLOSED`
-    keeps (this script's own copy's, for a tree from before that name)."""
+    keeps (this script's own copy's, for a tree from before that name).
+    `whole` is rows to read as whole: what a close would owe, for the brief
+    of the lane that may bring it (`brief.close_lines`)."""
     lists = {name: gate_tuple(tree, name) for name in ('TIER1_KEPT_HELD_OUT_MODULES', 'TIER1_CLOSED_HELD_OUT_PREFIXES')}
     for name, value in lists.items():
         if value is None:
@@ -1970,7 +1985,9 @@ def kept_closed(tree):
         prefix = f'diff::{module}::tests::'
         if module in stay or (module not in kept and prefix in closed):
             continue
-        if all(p is not None and row_whole(p) for _, rows in held for p in rows):
+        numbered = battery_rows(tree).get(module, {}) if whole else {}
+        if (all(p is not None and row_whole(p) for _, rows in held for p in rows)
+                or (numbered and all(w or n in whole for n, w in numbered.items()))):
             n = sum(len(rows) for _, rows in held)
             out.append(f'{", ".join(name for name, _ in held)} reads {n} of {n} rows whole, and a closed battery owes the '
                        f"gate's lists a write: in {GATE_PY}{tree.where()}, take '{module}' off "

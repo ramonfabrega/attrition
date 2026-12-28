@@ -1063,6 +1063,63 @@ class TheFrameNamesRowsTheWayCccDoes(unittest.TestCase):
         self.assertNotIn('ccc update att-', text)
 
 
+CLOSE_QUEUE = QUEUE.replace("1133. **Great Sahara's word: frame 8, ours 6 draws against 7** (1066),\n", """1133. **A Disband in a queue is counted: rows 2062
+and 2063** (a rules item, scoped),
+""").replace("1127. **East Indies' second word: frame 6151, ours 9 draws against 8**\n",
+             "1127. **A computer turns on the person who leads: rows 2056 and 2057**\n")
+
+
+class ARowsBriefSaysWhatItsBatterysCloseOwes(unittest.TestCase):
+    """Lane 5673 (2026-12-27) landed the forty-second's last row, seated at
+    13:14 while rows 2049 and 2054 were open in two lanes beside it, and its
+    second gate was red on `release_gate.py`'s two lists, which its brief did
+    not name."""
+
+    def close(self, item, open_rows, queue=CLOSE_QUEUE):
+        rows = {'held_forty_second': {r: True for r in range(2048, 2056)},
+                'held_forty_third': {r: r not in open_rows for r in range(2056, 2064)}}
+        self.asked = []
+
+        def owed(whole):
+            self.asked.append(set(whole))
+            return [f'FORTY_THIRD reads 8 of 8 with {sorted(whole)}']
+        return '\n'.join(brief.close_lines(item, brief.open_items_text(queue), rows, owed))
+
+    def test_the_last_open_rows_name_the_close_as_the_lane_s_own(self):
+        said = self.close(1133, {2062, 2063})
+        self.assertIn('the last open of `held_forty_third`', said)
+        self.assertIn('FORTY_THIRD reads 8 of 8 with [2062, 2063]', said)
+        self.assertIn('before your first gate', said)
+
+    def test_rows_open_in_another_lane_make_it_the_last_to_land_s(self):
+        said = self.close(1133, {2056, 2062, 2063})
+        self.assertIn('2056 (item 1127)', said)
+        self.assertIn('ccc update', said)
+        self.assertEqual(self.asked, [{2056, 2062, 2063}])
+        self.assertIn('2059 (no item)', self.close(1133, {2059, 2062}))
+
+    def test_an_item_with_no_open_row_owes_nothing(self):
+        self.assertEqual(self.close(1131, {2062, 2063}), '')
+        self.assertEqual(self.close(1133, {2056}), '')
+        self.assertEqual(self.asked, [])
+
+    def test_the_brief_carries_it(self):
+        text = brief.compose(1133, 'residue', queue=CLOSE_QUEUE, frame=brief.FRAME.read_text(), base='abc1234',
+                             model='Opus 5.6', runs=[], sections=[], read=[], note='', tests=['floors::'],
+                             close=lambda items: ['## The close', f'{len(items)} items read'])
+        self.assertIn('## The close\n3 items read\n', text)
+
+    def test_the_tree_s_own_rows_and_words(self):
+        import book
+        rows = book.battery_rows(book.Tree())
+        self.assertEqual(sorted(rows['held_forty_third']), list(range(2056, 2064)))
+        self.assertTrue(all(rows['held_forty_second'].values()))
+        said = book.kept_closed(book.Tree(), whole=rows['held_forty_third'])
+        if 'held_forty_third' in book.gate_tuple(book.Tree(), 'TIER1_KEPT_HELD_OUT_MODULES'):
+            self.assertEqual(len(said), 1, said)
+            self.assertIn("take 'held_forty_third' off TIER1_KEPT_HELD_OUT_MODULES", said[0])
+
+
 class TheWeekIsReadBeforeABrief(unittest.TestCase):
     """The command itself, over a `lore` of the test's own on the PATH
     (the pass of 2026-12-22). Item 99999 is booked nowhere, so the
