@@ -4062,18 +4062,18 @@ const BASE_FINALTYPES: i32 = 0x243;
 /// The end of the research loop (the spells start at `0x275`).
 const END_TECHTYPES: i32 = 0x275;
 /// `TypeData::is_gov_type@004706a0`: `0x26e < type < 0x275`.
-const GOV_TYPES: std::ops::Range<i32> = 0x26f..0x275;
+pub(crate) const GOV_TYPES: std::ops::Range<i32> = 0x26f..0x275;
 
 /// The `TypeIndex`es `BuildOut::make_options@00629ed0`'s train loop names
 /// (`enums/TypeIndex.txt` of the export).
 const MILITIA: i32 = 0x42;
-const RIFLEMAN: i32 = 0x64;
+pub(crate) const RIFLEMAN: i32 = 0x64;
 const INFANTRY: i32 = 0x66;
 const MECHINFANTRY: i32 = 0x68;
-const MACHINEGUN: i32 = 0x7b;
-const BOMBARDSHIP: i32 = 0x15a;
-const DREADNOUGHT: i32 = 0x15c;
-const AIRCRAFTCARRIER: i32 = 0x15f;
+pub(crate) const MACHINEGUN: i32 = 0x7b;
+pub(crate) const BOMBARDSHIP: i32 = 0x15a;
+pub(crate) const DREADNOUGHT: i32 = 0x15c;
+pub(crate) const AIRCRAFTCARRIER: i32 = 0x15f;
 
 /// `OPTION_TRAIN` and `OPTION_RESEARCH` (`OptionIndex`, the export's
 /// `enums/`), the two kinds of button the panel's loops add.
@@ -8259,6 +8259,13 @@ impl Input {
                     return None;
                 }
                 if self.building {
+                    // Item 5696: a Missile Silo's cell is its B
+                    // (`do_attack_ground` with `param` 0).
+                    if option == OPTION_ATTACK_GROUND
+                        && holds_type(view.scene, &self.selection, MISSILE_SILO)
+                    {
+                        self.arm_attack_ground();
+                    }
                     return None;
                 }
                 let arms = match option {
@@ -26162,7 +26169,10 @@ a u88 0 0/2000 hidden 1130,475 000101580005d00700000000000002000000 000101580007
     /// unit's research a row under its line's train: slot 1's Barracks at
     /// four frames, a site at the first. What stands apart: its Tower (439)
     /// at the four and its University (420) at the last.
-    const HUD_BUILDING_CELLS: (usize, usize, usize, usize, usize) = (309, 314, 1497, 1506, 1497);
+    ///
+    /// Item 5696: (309, 314, 1497, 1506, 1497) -> (314, 314, 1506, 1506,
+    /// 1506). Every type's cells: that Tower's and that University's.
+    const HUD_BUILDING_CELLS: (usize, usize, usize, usize, usize) = (314, 314, 1506, 1506, 1506);
     const HUD_LIBRARY_CELLS: (usize, usize) = (32, 32);
     const HUD_MARKET_CELLS: (usize, usize) = (26, 26);
 
