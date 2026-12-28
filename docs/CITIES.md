@@ -2043,6 +2043,18 @@ dies in `do_trade` and ends the route in the kill
 `build_masks` short (`+0x60`) the copy also takes, which the crate's derived
 bits do not carry; the copy's `+0x48..+0x54` words.
 
+**The captor's newest type, built by item 5706** (`Sim::newest_of_line`; ledger
+A-20; `docs/RECGAME.md` §281). **Run**, the tiers poked on run2906's packet: 12
+cells of `Build::swap_team` and 4 of `Leader::defeat` whole. A Stable is an Auto
+Plant to a captor who holds one, a Siege Factory a Factory, a Dock or an
+Anchorage a Shipyard; on the same tier, or handed to a captor behind, it stays.
+`orig_type` is the new type, `hits` are made again by the new owner's bonuses,
+`damage`, `ever_seen`, `founder`, `recharging` and `max_age` come over, and the
+queue is emptied and repaid first. No other building has a line that a hand-over
+meets: a defeat leaves Towers, Lookouts and forts standing, and a city's capture
+hands no trainer over. **Not established**: a garrisoned trainer across the swap,
+which nobody ran, and the purse after the refund, which the run did not read.
+
 Run1844 measures the ejection bit on all five buildings transferred
 on 13669. Both owners' resource records show the same ordered 142 tiles
 at the camp. Closing its old record leaves those tiles claimed.
@@ -2781,14 +2793,13 @@ missing call.
 
 **The rest are stated, unimplemented or implemented differently, and
 unreached** — ~~nothing on disk captures a city or eliminates a player~~
-(false since items 4871 and 5081, whose defeat walks hand trainers over;
-the `swap_team` line below is live and stands on the readings' ledger,
-A-20, the pass of 2026-12-23, second).
+(false since items 4871 and 5081, whose defeat walks hand trainers over).
 Grouped: `Wall::do_construct` does not bump `recharging` and `Build::activate`
 does not clear it; `blocked_tcoord` never returns `ROCK` or `NO_OIL` and has
 lost the flat-gather `NO_RESOURCES` test; `snap_center`'s oil snap and its
 80-offset dock/mine search are absent, and §11 does not record that;
-`Wall::swap_team` does not run the new owner's `current_upgrade`;
+~~`Wall::swap_team` does not run the new owner's `current_upgrade`~~ (built by
+item 5706, §7.5);
 `num_buildings` counts a finished building that belongs to no city;
 ~~`check_upgrade` has no `gain_tech` trigger~~ (landed with item 1174,
 `docs/AI.md` §98) ~~and `find_buildings` no Civic-tech

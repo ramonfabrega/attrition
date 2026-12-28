@@ -5431,6 +5431,8 @@ fn a_stable_handed_to_a_captor_an_age_ahead_is_an_auto_plant() {
         let b = sim
             .setup()
             .init_build(1, recs[was], tile_pos(40, 32), false);
+        // Started already: `do_construct` refuses a Dock its ground on land.
+        sim.buildings[b].started = true;
         finish(&mut sim, b);
         sim.buildings[b].damage = 23;
         sim.buildings[b].recharging = 7;
@@ -5457,7 +5459,12 @@ fn a_stable_handed_to_a_captor_an_age_ahead_is_an_auto_plant() {
             "what comes over"
         );
         assert_eq!(new.pos, old.pos, "it stands where it stood");
-        assert!(new.active && new.queue.items.is_empty());
+        assert_eq!(
+            (old.alive, old.active, new.active, new.queue.items.len()),
+            (true, true, true, 0),
+            "a {} to a holder of {held:?}",
+            NAMES[was]
+        );
     }
     assert!(parted.is_empty(), "{}", parted.join("\n"));
 }
