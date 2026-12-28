@@ -962,11 +962,17 @@ def arguments(argv):
 def main():
     args = arguments(sys.argv[1:])
     # The backstop (DECISIONS 135): no lane is refilled at twenty landings
-    # since the last pass. A refusal is exit 2 with nothing on stdout, which
+    # since the last pass, the lanes out counted with them. A refusal is exit 2 with nothing on stdout, which
     # the chain's `[ -s brief.md ]` already stops on.
     sys.path.insert(0, str(ROOT / 'tools'))
     import handover
-    ok, line = handover.brief_line(handover.landings_since_pass(cwd=ROOT)[0], os.environ.get(handover.WAIVER))
+    waiver, live = os.environ.get(handover.WAIVER), ()
+    if not waiver:
+        try:
+            live = handover.lanes_live(handover.roster(), item=args.item, cwd=ROOT)
+        except (SystemExit, OSError, ValueError) as e:
+            print(f"brief.py: the lanes out are not read, and the backstop counts the landings alone: {e}", file=sys.stderr)
+    ok, line = handover.brief_line(handover.landings_since_pass(cwd=ROOT)[0], waiver, live)
     if not ok:
         print(f'brief.py: {line}', file=sys.stderr)
         sys.exit(2)

@@ -94,6 +94,18 @@ class DriverLineTests(unittest.TestCase):
         self.assertIn('20 landings since the last pass', line)
         self.assertIn("handover.py push <the gate's log> --then steer", line)
 
+    def test_the_lanes_that_are_out_count_against_the_backstop(self):
+        # Item 5686 was seated at 17 landings with three lanes live (2026-12-27).
+        three = ['lane-5682', 'lane-5684', 'lane-5685']
+        ok, line = handover.brief_line(17, live=three)
+        self.assertFalse(ok)
+        for word in ('17 landings since the last pass', '3 lanes out', 'lane-5682, lane-5684, lane-5685', 'is 20'):
+            self.assertIn(word, line)
+        self.assertTrue(handover.brief_line(16, live=three)[0])
+        self.assertIn('1 lane out', handover.brief_line(19, live=['lane-1'])[1])
+        self.assertTrue(handover.brief_line(17, waiver='a word of Ramon', live=three)[0])
+        self.assertTrue(handover.brief_line(None, live=three)[0])
+
     def test_a_scoped_gate_is_refused_past_what_the_seats_held(self):
         ok, line = handover.landings_line(19, scoped=True)
         self.assertTrue(ok)
@@ -759,6 +771,20 @@ class LandingsTests(unittest.TestCase):
     def test_no_pass_record_is_no_count(self):
         self.land(1)
         self.assertEqual(handover.landings_since_pass(self.dir), (None, None))
+
+    def test_a_lane_is_live_until_its_item_s_journal_is_in_the_tree(self):
+        self.commit('docs/audit/2026-01-01-fable-pass-first.md')
+        self.land(1001)
+
+        def row(name, **more):
+            return {'session': {'name': name}, 'archived': False, **more}
+        rows = [row('lane-1001', job={'tempo': 'active'}),  # merged, its goodbye still running: a landing, once
+                row('lane-1002', job={'tempo': 'active'}), row('lane-1003', job={'tempo': 'idle'}),
+                row('lane-1004'), row('lane-1005'), row('commander'), row('lane-notes'), {}]
+        rows[3]['archived'] = True
+        self.assertEqual(handover.lanes_live(rows, cwd=self.dir), ['lane-1002', 'lane-1003', 'lane-1005'])
+        # The item a brief is written for is its own seat, spawned again or not.
+        self.assertEqual(handover.lanes_live(rows, item=1003, cwd=self.dir), ['lane-1002', 'lane-1005'])
 
     def test_landings_are_the_items_journalled_since_the_record_was_added(self):
         self.land(1)
