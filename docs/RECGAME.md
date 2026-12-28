@@ -21247,7 +21247,7 @@ the gates are `FORTY_THIRD_GATES`, read off each file played back.
 
 ### 269.5 What is not established
 
-- What the original does on any of the eight.
+- ~~What the original does on any of the eight.~~ Taken: §279.6.
 - **The gates are ours' reading of the original's predicates.** One wrong in a clause would open here and stay shut there.
 - The files enter no new handler: the count stays 63 of 83 (§214).
 - The Despot's plunder and a building handed over a tier behind are the reserve, and were not walked.
@@ -21762,7 +21762,7 @@ the rest of the list above, `VICTORY` 1, and the war declared at peace with the 
 ## 279. The forty-fourth: a city closed over a site, a person who leads at peace, Science typed down, a captor an age ahead
 
 *Item 5691, 2026-12-28: a declaration, its mint and its predictions. The battery is `diff::held_forty_fourth`; the rule is the fortieth's
-(`diff::held_orders`, §239) with one of four terms beside it (`diff::held_gates`). **The original has played none of the eight**: every end, frame and
+(`diff::held_orders`, §239) with one of four terms beside it (`diff::held_gates`). ~~The original has played none of the eight~~ (taken, §279.6): every end, frame and
 gate below is ours', on the simulation of `d19a77dc0`. Each of the four rules was run in the original on a laid state before it was declared
 (DECISIONS 217 §3). The second is built in ours (§278); the other three are not.*
 
@@ -21847,6 +21847,28 @@ Each kind's arm is `FORTY_FOURTH_ARMS`, and the gates are `FORTY_FOURTH_GATES`, 
   too, and a razing city's answers 0x21. A builder is sent home at six tiles so that neither side asks; no run says so.
 - The Despot's plunder is still the reserve and was not walked.
 
+### 279.6 The takes, as found
+
+*2026-12-28, the driver: run3008 to run3015, `docs/RUNS.md`, each scored on every state by `held_forty_fourth::`, on a tree with the second term built and
+none of the other three.*
+
+**One of the eight is whole, row 2067; 67 lines of 96 are.** The original closes none of the eight before 24,000, and neither does ours.
+
+| row | declared | first parting | on | the lines that part |
+|---|---|---|---|---|
+| 2064 | 12,427 | 12,427 | `leaders` | `leaders` alone; it agrees again on 1,371 of the states after |
+| 2065 | 14,520 | 14,520 | `leaders` | `leaders` alone; it agrees again on 2,503 |
+| 2066 | none, or 22,913 | **10,265** | `builds`, `leaders` | those two, and `world` on 23,589 |
+| 2067 | none, or 22,913 | none | | none: whole to 24,000 on the twelve |
+| 2068 | 12,203 | 12,203 | `units`, `builds`, `leaders`, `cities` | ten; `walls` and `items` stand |
+| 2069 | 12,203 | 12,203 | `units`, `builds`, `leaders` | ten; `walls` and `items` stand |
+| 2070 | 14,842 | 14,842 | `builds`, `leaders` | those two |
+| 2071 | 13,679 | 13,679 | `builds`, `leaders` | those two |
+
+- **Six rows part on the state declared**, on the lines §279.3 names, rows 2068 and 2069 on `units` and `builds` beside `leaders`.
+- **Row 2067 is whole over a declaration at peace**: the war declared on 22,913 agrees on the twelve lines, `units` among them.
+- **Row 2066 parts 12,648 states before its gate, on nothing declared.** `units` agrees to its end, over its own declaration of 22,913.
+
 ## 280. A computer allies with another against a third: row 2056 (item 5699)
 
 **Row 2056 goes 23,113 → whole**, twelve lines of twelve on all 24,001 states (run2995), and the forty-third is 8 of 8.
@@ -21905,6 +21927,27 @@ words and edits nothing here; the item's worker renames the heading and
 writes the section in the stub's place.
 
 ## 282. Reserved for the next item on the parity track
+
+A stub the pass lands so two rows' sections never touch adjacent lines
+(DECISIONS 184 §5): the booking assigns it by number in the queue's own
+words and edits nothing here; the item's worker renames the heading and
+writes the section in the stub's place.
+
+## 283. Reserved for the next item on the parity track
+
+A stub the pass lands so two rows' sections never touch adjacent lines
+(DECISIONS 184 §5): the booking assigns it by number in the queue's own
+words and edits nothing here; the item's worker renames the heading and
+writes the section in the stub's place.
+
+## 284. Reserved for the next item on the parity track
+
+A stub the pass lands so two rows' sections never touch adjacent lines
+(DECISIONS 184 §5): the booking assigns it by number in the queue's own
+words and edits nothing here; the item's worker renames the heading and
+writes the section in the stub's place.
+
+## 285. Reserved for the next item on the parity track
 
 A stub the pass lands so two rows' sections never touch adjacent lines
 (DECISIONS 184 §5): the booking assigns it by number in the queue's own
