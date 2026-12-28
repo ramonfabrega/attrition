@@ -3593,7 +3593,6 @@ impl SimPatrol<'_> {
         }
     }
 
-    /// `x_pos[i]`/`y_pos[i]`, `i` a step within the live points.
     fn point(&self, i: i32) -> Pos {
         let p = self.patrol();
         p.points[usize::try_from(i).unwrap_or(0).min(p.points.len() - 1)]
