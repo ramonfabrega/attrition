@@ -37,8 +37,11 @@ running move no column.
 
 ## How to maintain this file
 
-- A line.
+- A line: 32 of 32 live areas of the strip and the bar are drawn; 0 takes the mouse unseen and 0 act unseen.
 """
+AREAS = '32 of 32 live areas of the strip and the bar are drawn; 0 takes the mouse unseen and 0 act unseen'
+AREAS_TABLE = ('# x\n\n### 145.5 Coverage\n\n| # | area | ours | by |\n|---|---|---|---|\n'
+               + ''.join(f'| {n} | area {n} | drawn | x |\n' for n in range(1, 33)))
 
 NEW = """4728. **Row 133's units from 3690** (a rules item). Item 4723 built the refusal. It stops when two
 landings running move no column.
@@ -250,6 +253,8 @@ def write_tree(tree):
                       ('tools/explore/test_release_gate.py', (book.ROOT / book.GATE_TEST).read_text()),
                       (book.LEDGER_PY, (book.ROOT / book.LEDGER_PY).read_text()),
                       ('docs/DECISIONS.md', DECISIONS),
+                      ('docs/CLIENT_INPUT.md', AREAS_TABLE),
+                      ('docs/TRACKS.md', f'{AREAS}\n'),
                       ('docs/RUNS.md', RUNS),
                       (book.BLIND_RS, (book.ROOT / book.BLIND_RS).read_text()),
                       (book.HELD_OUT_RS, batteries(0)),
@@ -1385,6 +1390,41 @@ class AClosedBatteryLeavesTheKeptList(unittest.TestCase):
         self.assertEqual(len(said), 1, said)
         self.assertIn('THIRTY_NINTH', said[0])
         self.assertEqual(book.kept_closed(book.Tree(rev='101ac20f4')), [])
+
+
+class TheLiveAreasSentence(unittest.TestCase):
+    """Item 5676 (2026-12-27) drew an area: the table is the lane's, and
+    the queue's and the tracks' sentence the booking's."""
+
+    setUp, tearDown, run_book = Bounds.setUp, Bounds.tearDown, Bounds.run_book
+
+    def test_a_table_the_two_sentences_do_not_say_is_refused_with_the_sentence(self):
+        self.assertEqual(self.run_book('--check')[0], 0)
+        doc = self.tree / 'docs/CLIENT_INPUT.md'
+        doc.write_text(doc.read_text().replace('| 5 | area 5 | drawn |', '| 5 | area 5 | **not drawn**, acts |'))
+        code, err = self.run_book('--check')
+        self.assertEqual(code, 2, err)
+        owed = '31 of 32 live areas of the strip and the bar are drawn; 0 takes the mouse unseen and 1 act unseen'
+        self.assertIn(f'`{owed}`', err)
+        self.assertIn('docs/TRACKS.md', err)
+        self.assertIn('docs/QUEUE.md', err)
+        (self.tree / 'docs/TRACKS.md').write_text(f'x **{owed}** y\n')
+        code, err = self.run_book('--check')
+        self.assertEqual(code, 2)
+        self.assertNotIn('docs/TRACKS.md says', err)
+        code, err = self.run_book('4723', '--line', AREAS, owed.replace('strip and', 'strip\nand'))
+        self.assertEqual(code, 0, err)
+
+    def test_a_table_it_cannot_read_refuses(self):
+        doc = self.tree / 'docs/CLIENT_INPUT.md'
+        doc.write_text(doc.read_text().replace('| 5 | area 5 | drawn |', '| 5 | area 5 | half drawn |'))
+        code, err = self.run_book('--check')
+        self.assertEqual(code, 2)
+        self.assertIn('unknown state', err)
+
+    def test_the_reading_is_the_rust_s_on_the_tree(self):
+        self.assertEqual(book.area_refusals(show('HEAD'), book.Tree(rev='HEAD')), [])
+        self.assertEqual(sum(book.area_states(book.Tree(rev='HEAD'))), 32)
 
 
 class TheRowsAnItemSaysItStrikes(unittest.TestCase):

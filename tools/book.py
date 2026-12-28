@@ -178,6 +178,12 @@ is a copy of the test's rule; `test_book.TheBlindList` holds it to the
 Rust's own case for the grammar and to the red and its mend. Without the
 export or a trace it says so and refuses nothing, as the test skips.
 
+**And the live areas' sentence** (the pass of 2026-12-27).
+`docs/CLIENT_INPUT.md` section 145.5's table is a lane's to move and the
+sentence of `docs/TRACKS.md` and the handoff the booking's
+(`the_areas_sentence_is_the_table_s`; a lane's guard forgives it): the refusal
+prints the sentence owed.
+
 **A booking is its commit, and this makes it** (the pass of 2026-12-22,
 second). The driver ran this into `| tail`; it refused, the pipe's exit was
 0, and the `git commit` that came next claimed item 5521's booking over the
@@ -1200,7 +1206,7 @@ DECISIONS_MD = 'docs/DECISIONS.md'
 DECISIONS_GUARD = 'every_decision_has_an_index_row'
 CAPTURE_GUARD = 'a_capture_booked_on_a_map_cites_the_window_the_disk_holds'
 EXPORT_GUARD = 'a_function_a_booking_names_is_in_the_export'
-STR = r'"((?:\\.|[^"\\])*)"'
+STR = r'"((?:\\[\s\S]|[^"\\])*)"'
 RUST_SKIP = re.compile(r'"(?:\\.|[^"\\])*"|//[^\n]*|/\*.*?\*/|\'(?:\\u\{[0-9a-fA-F]+\}|\\.|[^\\\'])\'', re.S)
 
 
@@ -1994,7 +2000,80 @@ def refusals(text, tree):
             + line_refusals(text, tree)
             + fidelity_refusals(text, tree) + run_refusals(text, tree) + merge_pin_refusals(text, tree)
             + decision_refusals(tree) + capture_refusals(text, tree) + export_refusals(text, tree)
-            + battery_refusals(text, tree) + packet_refusals(tree) + ledger_refusals(tree) + blind_refusals(text, tree))
+            + battery_refusals(text, tree) + area_refusals(text, tree) + packet_refusals(tree) + ledger_refusals(tree) + blind_refusals(text, tree))
+
+
+# ---- the live areas' sentence (the pass of 2026-12-27) ----
+
+AREAS_GUARD = 'the_areas_sentence_is_the_table_s'
+AREAS_DOC, AREAS_SAID = 'docs/CLIENT_INPUT.md', ('docs/TRACKS.md', 'docs/QUEUE.md')
+
+
+def area_states(tree):
+    """`docs_guard.rs`' `area_states`: section 145.5's rows by `AREA_STATES`."""
+    states, _ = tree.const(GUARD, 'AREA_STATES')
+    _, _, section = tree.read(AREAS_DOC).partition('\n### 145.5 ')
+    lines = rust_lines(section.split('\n## ')[0])
+    head = next((i for i, line in enumerate(lines) if line.startswith('| # | area |')), None)
+    if head is None:
+        raise Refused(f'cannot read section 145.5 of {AREAS_DOC}{tree.where()}: no `| # | area |` table')
+    counts = [0] * len(states)
+    for n, row in enumerate(itertools.takewhile(lambda line: line.startswith('|'), lines[head + 2:]), 1):
+        cells = [c.strip() for c in row.split('|')]
+        if len(cells) != 6 or cells[1] != str(n):
+            raise Refused(f'cannot read section 145.5 of {AREAS_DOC}{tree.where()}: expected area {n} in four cells: {row}')
+        if cells[3] not in states:
+            raise Refused(f'cannot read section 145.5 of {AREAS_DOC}{tree.where()}: unknown state in {row}')
+        counts[states.index(cells[3])] += 1
+    return counts
+
+
+def area_sentences(text, form):
+    """`docs_guard.rs`' `area_sentences`: every sentence of `form` in a text,
+    its bold marks and line breaks aside, as its numbers."""
+    words, form, out = text.replace('**', '').split(), form.split(), []
+    for i in range(len(words) - len(form) + 1):
+        said = []
+        for word, want in zip(words[i:], form):
+            if want == '_':
+                n = rust_int(word.lstrip('('), signed=False)
+                if n is None:
+                    break
+                said.append(n)
+            elif word.rstrip('.,;)') != want.rstrip(';'):
+                break
+        else:
+            out.append(said)
+    return out
+
+
+def area_refusals(text, tree):
+    """`AREAS_GUARD`: the queue and the tracks each say the live areas once,
+    as section 145.5's table counts them. A tree from before the guard owes
+    nothing."""
+    if f'fn {AREAS_GUARD}(' not in tree.read(GUARD):
+        return []
+    body, at = rust_fn(tree, GUARD, AREAS_GUARD)
+    reader, reader_at = rust_fn(tree, GUARD, 'area_sentences')
+    form = literal(reader, r'let form = STR', "the sentence's form", reader_at, tree)
+    floor = re.findall(r'live >= (\d+)', body)
+    if len(floor) != 1 or form.count('_') != 4:
+        raise Refused(f'cannot read {AREAS_GUARD} from {at}{tree.where()}: the guard changed, and this reading with it')
+    drawn, unseen, takes, acts = area_states(tree)
+    live = drawn + unseen + takes + acts
+    if live < int(floor[0]):
+        return [f"section 145.5's table in {AREAS_DOC}{tree.where()} reads {live} areas, under {floor[0]} ({AREAS_GUARD}, {at})"]
+    want = [drawn, live, takes, acts]
+    wrong = [(name, said) for name in AREAS_SAID
+             if (said := area_sentences(text if name == AREAS_SAID[1] else tree.read(name), form)) != [want]]
+    if not wrong:
+        return []
+    numbers_in = iter(want)
+    owed = re.sub('_', lambda _: str(next(numbers_in)), form)
+    return [f"section 145.5's table in {AREAS_DOC}{tree.where()} counts {want}, and the booking owes the sentence "
+            f'`{owed}`, once, in ' + ' and '.join(f'{name} (it says {said or "none"})' for name, said in wrong)
+            + f': {AREAS_GUARD} ({at}) reds the gate on it' + (
+                '; --also carries docs/TRACKS.md' if any(name == AREAS_SAID[0] for name, _ in wrong) else '')]
 
 
 def git(cwd, *argv):
@@ -2117,7 +2196,7 @@ def main(argv=None):
     if args.check:
         print(f'{len(numbers(text))} items; the bounds, the pins and the guards\' readings hold{tree.where()} '
               f'({", ".join(checked_lines(text, tree)) or "no scoreboard line"} read; the runs, the merge pins, '
-              f'the decisions\' index, the captures, the battery\'s successor, the closed batteries, the packets on disk, the export\'s names and the blind list held'
+              f'the decisions\' index, the live areas, the items\' own sections, the captures, the battery\'s successor, the closed batteries, the packets on disk, the export\'s names and the blind list held'
               f'{", but not " + " or ".join(tree.unheld) if tree.unheld else ""})')
         return 0
     said = []
