@@ -4957,17 +4957,21 @@ impl Default for Sent {
 
 impl Sent {
     /// `add_group`'s write: the `group` for `who`'s `objects`, as no
-    /// objects when it repeats the last one sent.
-    pub fn add_group(&mut self, who: i8, objects: Vec<(i16, u16)>) -> Command {
+    /// objects when it repeats the last one sent. **`None` is its 0**, a
+    /// list left empty by the captains' filter: nothing is written, and the
+    /// sender's `if (add_group(..))` drops the order behind it (item 5694,
+    /// §60.5). It is kept as the last sent all the same, so the next empty
+    /// list of that slot is a repeat, and goes out with its order.
+    pub fn add_group(&mut self, who: i8, objects: Vec<(i16, u16)>) -> Option<Command> {
         if who == self.who && objects == self.objects {
-            return Command::Group {
+            return Some(Command::Group {
                 who,
                 objects: Vec::new(),
-            };
+            });
         }
-        let list = objects.iter().map(|&(o, _)| o).collect();
+        let list: Vec<i16> = objects.iter().map(|&(o, _)| o).collect();
         (self.who, self.objects) = (who, objects);
-        Command::Group { who, objects: list }
+        (!list.is_empty()).then_some(Command::Group { who, objects: list })
     }
 }
 
@@ -5312,14 +5316,48 @@ impl Input {
     }
 
     /// The `group` the selection makes, as `add_group` writes it: no
-    /// objects when it repeats the last group sent ([`Sent`]).
-    fn group(&mut self, scene: &sim::observe::Scene) -> Command {
-        let objects = self
-            .selection
+    /// objects when it repeats the last group sent, and `None`, with no
+    /// order behind it, when no member goes in ([`Sent::add_group`]).
+    fn group(&mut self, view: &View) -> Option<Command> {
+        self.group_of(view, &self.selection.clone())
+    }
+
+    /// [`Input::group`] of `members`, of the selection's kind: those
+    /// [`Input::goes_in`] passes, in their order.
+    fn group_of(&mut self, view: &View, members: &[ObjId]) -> Option<Command> {
+        let objects = members
             .iter()
-            .map(|&id| (id.o, uid_of(scene, id)))
+            .filter(|&&id| self.goes_in(view, id))
+            .map(|&id| (id.o, uid_of(view.scene, id)))
             .collect();
         self.sent.add_group(self.player as i8, objects)
+    }
+
+    /// **What `CommandPackage::add_group@0094bb60` writes of a member**
+    /// (item 5694, §60.5, §80.7): a live one, and a unit only as its
+    /// squad's captain (`is_captain`, vslot `+0xe8`). The walk answers where
+    /// the view carries it, for a unit off the map too; the scene's
+    /// [`sim::observe::UnitScene::captain`] where it does not, and a member
+    /// neither holds goes in as it stands (ours).
+    fn goes_in(&self, view: &View, id: ObjId) -> bool {
+        if self.building {
+            return view
+                .sim
+                .and_then(|s| {
+                    let mut all = s.buildings.iter().rev();
+                    all.find(|b| b.owner == id.who && b.index == id.o)
+                })
+                .is_none_or(|b| b.alive);
+        }
+        let walked = view.sim.and_then(|s| {
+            let mut all = s.units.iter().rev();
+            all.find(|u| u.owner == id.who && u.index == id.o)
+        });
+        if let Some(u) = walked {
+            return u.alive() && u.captain;
+        }
+        let mut drawn = view.scene.units.iter();
+        drawn.find(|u| u.id == id).is_none_or(|u| u.captain == id.o)
     }
 
     /// **Each building's [`BuildKey`]** (item 5349, §62.1), from the pieces
@@ -5929,7 +5967,7 @@ impl Input {
             return None;
         }
         let play = i32::from(self.play);
-        Some((frame, play, vec![self.group(view.scene), Command::Recall]))
+        Some((frame, play, vec![self.group(view)?, Command::Recall]))
     }
 
     /// **`Options::set_air_repeat@0071c740`**, option 44's arm (item
@@ -5958,7 +5996,7 @@ impl Input {
             }
         };
         let play = i32::from(self.play);
-        Some((frame, play, vec![self.group(view.scene), cmd]))
+        Some((frame, play, vec![self.group(view)?, cmd]))
     }
 
     /// The arm of the entry [`Self::air_key`] answers.
@@ -6107,22 +6145,7 @@ impl Input {
             self.tell_no_war(view);
             return None;
         }
-        let kept: Vec<(i16, u16)> = self
-            .selection
-            .iter()
-            .filter(|id| {
-                if self.building {
-                    building(id).is_none_or(|b| sim.buildings[b].alive)
-                } else {
-                    unit(id).is_none_or(|u| sim.units[u].alive() && sim.units[u].captain)
-                }
-            })
-            .map(|&id| (id.o, uid_of(view.scene, id)))
-            .collect();
-        if kept.is_empty() {
-            return None;
-        }
-        let group = self.sent.add_group(who as i8, kept);
+        let group = self.group(view)?;
         let cmd = Command::AttackGround {
             to_x: at.x,
             to_y: at.y,
@@ -6251,7 +6274,7 @@ impl Input {
                 },
             }
         };
-        Some((frame, i32::from(who), vec![self.group(view.scene), cmd]))
+        Some((frame, i32::from(who), vec![self.group(view)?, cmd]))
     }
 
     /// Whether the planes sent to `id` move house: an Airbase or a silo of the
@@ -6318,7 +6341,7 @@ impl Input {
                 }
             }
         };
-        let cmds = vec![self.group(view.scene), cmd];
+        let cmds = vec![self.group(view)?, cmd];
         Some((frame, i32::from(self.player), cmds))
     }
 
@@ -6379,18 +6402,12 @@ impl Input {
         }
         let (from, angle) = sim.group_advance_from(&g)?;
         let to = sim::ai::army::step_along(from, angle, if back { ABOUT } else { ADVANCE });
-        let kept: Vec<(i16, u16)> = self
-            .selection
-            .iter()
-            .filter(|id| index(id).is_none_or(|u| !sim.worker_is_gathering(u)))
-            // `add_group`'s write: alive, and a unit only as its captain.
-            .filter(|id| index(id).is_none_or(|u| sim.units[u].alive() && sim.units[u].captain))
-            .map(|&id| (id.o, uid_of(view.scene, id)))
-            .collect();
+        let mut kept = self.selection.clone();
+        kept.retain(|id| index(id).is_none_or(|u| !sim.worker_is_gathering(u)));
         if kept.is_empty() {
             return None;
         }
-        let group = self.sent.add_group(self.player as i8, kept);
+        let group = self.group_of(view, &kept)?;
         let cmd = Command::MoveTo {
             to_x: to.x,
             to_y: to.y,
@@ -6658,8 +6675,9 @@ impl Input {
         let (ox, whom) = (i32::from(id.o), i32::from(id.who));
         let mut out = Vec::new();
         for t in crafts {
-            out.push(self.group(scene));
-            out.push(spell(t, ox, whom, at));
+            if let Some(group) = self.group(view) {
+                out.extend([group, spell(t, ox, whom, at)]);
+            }
         }
         Some(SpyArms {
             spells: out,
@@ -6909,7 +6927,7 @@ impl Input {
             };
             self.garrisoning = false;
             let cmd = garrisons(view, self.player, &self.selection, b);
-            return Some(cmd.map(|cmd| (frame, play, vec![self.group(view.scene), cmd])));
+            return Some(cmd.and_then(|cmd| Some((frame, play, vec![self.group(view)?, cmd]))));
         }
         if let Some(t) = self.casting.take() {
             // `picked_spot`'s `OPTION_SPELL` arm: `reset`, then a ground
@@ -6930,7 +6948,7 @@ impl Input {
                     };
                     spell(t, i32::from(id.o), i32::from(id.who), at)
                 };
-                Some((frame, play, vec![self.group(view.scene), cmd]))
+                Some((frame, play, vec![self.group(view)?, cmd]))
             })();
             return Some(spelled);
         }
@@ -6987,7 +7005,8 @@ impl Input {
             build: ty,
             queued,
         };
-        Some(Some((frame, play, vec![self.group(view.scene), cmd])))
+        // An empty group drops the order, and the press is spent all the same.
+        Some(self.group(view).map(|g| (frame, play, vec![g, cmd])))
     }
 
     /// **The gather cell's spot** (item 4845, `docs/RENDERER.md` §6.28):
@@ -7035,7 +7054,7 @@ impl Input {
                 }
             }
         };
-        Some((frame, play, vec![self.group(view.scene), cmd]))
+        Some((frame, play, vec![self.group(view)?, cmd]))
     }
 
     /// **The pick buttons' spot** (item 4349, `docs/CLIENT_INPUT.md`
@@ -7099,7 +7118,7 @@ impl Input {
             } else {
                 return None;
             };
-            return Some((frame, play, vec![self.group(view.scene), cmd]));
+            return Some((frame, play, vec![self.group(view)?, cmd]));
         }
         if !self.mods.shift {
             self.picking = None;
@@ -7111,7 +7130,7 @@ impl Input {
                 to_y: at.y,
                 queued: self.map_queue() as i8,
             };
-            return Some((frame, play, vec![self.group(view.scene), cmd]));
+            return Some((frame, play, vec![self.group(view)?, cmd]));
         }
         let queued = self.dispatch_queue();
         let cmd = if option == OPTION_MOVE_TO {
@@ -7160,7 +7179,7 @@ impl Input {
                 _ => attack_to(spot.ground(view)?, queued),
             }
         };
-        Some((frame, play, vec![self.group(view.scene), cmd]))
+        Some((frame, play, vec![self.group(view)?, cmd]))
     }
 
     /// One event on `frame` (the recording frame the package is consumed
@@ -7630,7 +7649,7 @@ impl Input {
         }
         let sent = self.sent.clone();
         let order = self.event_own(frame, ev, view);
-        if order.as_ref().is_some_and(|(_, _, cmds)| {
+        if order.as_ref().is_none_or(|(_, _, cmds)| {
             let own = self.player as i8;
             cmds.iter()
                 .any(|c| matches!(c, Command::Group { who, .. } if *who == own))
@@ -7674,7 +7693,7 @@ impl Input {
         }
         let group = self
             .sent
-            .add_group(id.who as i8, vec![(id.o, uid_of(view.scene, id))]);
+            .add_group(id.who as i8, vec![(id.o, uid_of(view.scene, id))])?;
         let eject = Command::EjectAll {
             back_to_work: 0,
             who: i32::from(self.player),
@@ -7849,7 +7868,7 @@ impl Input {
                     y: HOTKEY_NO_CAMERA,
                     zoom: 0,
                 };
-                Some((frame, play, vec![self.group(view.scene), cmd]))
+                Some((frame, play, vec![self.group(view)?, cmd]))
             }
             Event::HotkeyEmpty(key) | Event::HotkeyScreen { key, .. } => {
                 // `CommandManager::issue_hotkey` with no group: `clear` 1,
@@ -7941,7 +7960,7 @@ impl Input {
                     return None;
                 }
                 let cmd = Command::CityGather { t, queued: 2 };
-                Some((frame, play, vec![self.group(view.scene), cmd]))
+                Some((frame, play, vec![self.group(view)?, cmd]))
             }
             Event::Unqueue(slot) => {
                 // `OPTION_QUEUE`: one `unqueue` per finished building of
@@ -7966,7 +7985,7 @@ impl Input {
                     mask: INFINITE_MASK,
                     set: 1,
                 };
-                Some((frame, play, vec![self.group(view.scene), cmd]))
+                Some((frame, play, vec![self.group(view)?, cmd]))
             }
             Event::Stance => {
                 // `do_stance(-1)`: a selection that `can_activate` writes
@@ -7979,7 +7998,7 @@ impl Input {
                 let cmd = Command::Stance {
                     stance: STANCE_CYCLE,
                 };
-                Some((frame, play, vec![self.group(view.scene), cmd]))
+                Some((frame, play, vec![self.group(view)?, cmd]))
             }
             Event::Form(form) => {
                 // `do_formation(form)`: a unit selection that
@@ -7999,7 +8018,7 @@ impl Input {
                     rotate: 0,
                     queued,
                 };
-                Some((frame, play, vec![self.group(view.scene), cmd]))
+                Some((frame, play, vec![self.group(view)?, cmd]))
             }
             Event::StanceTo(stance) => {
                 // `do_stance(option)`: as the cycle, and a non-negative
@@ -8013,7 +8032,7 @@ impl Input {
                     return None;
                 }
                 let cmd = Command::Stance { stance };
-                Some((frame, play, vec![self.group(view.scene), cmd]))
+                Some((frame, play, vec![self.group(view)?, cmd]))
             }
             Event::Disband { all } => {
                 // `do_disband(all)`: a selection that `can_activate`, in a
@@ -8040,7 +8059,7 @@ impl Input {
                     }
                 }
                 let cmd = Command::Disband { all };
-                Some((frame, play, vec![self.group(view.scene), cmd]))
+                Some((frame, play, vec![self.group(view)?, cmd]))
             }
             Event::DisbandSite(o) => {
                 // `GroupOut::issue_disband@0070a470` on a group of the site,
@@ -8059,7 +8078,7 @@ impl Input {
                     o,
                 };
                 let objects = vec![(o, uid_of(view.scene, id))];
-                let group = self.sent.add_group(self.player as i8, objects);
+                let group = self.sent.add_group(self.player as i8, objects)?;
                 Some((
                     frame,
                     play,
@@ -8082,7 +8101,7 @@ impl Input {
                     mask: AUTO_EXPLORE_MASK,
                     set: AUTO_EXPLORE_SET,
                 };
-                Some((frame, play, vec![self.group(view.scene), cmd]))
+                Some((frame, play, vec![self.group(view)?, cmd]))
             }
             Event::Halt => {
                 // `do_halt`: a unit selection (`+0x49` clear) that
@@ -8091,7 +8110,7 @@ impl Input {
                 if self.selection.is_empty() || self.line.is_some() || self.building {
                     return None;
                 }
-                Some((frame, play, vec![self.group(view.scene), Command::Halt]))
+                Some((frame, play, vec![self.group(view)?, Command::Halt]))
             }
             Event::Alarm => {
                 // `do_alarm`: a selection that `can_activate`, in a game
@@ -8100,7 +8119,7 @@ impl Input {
                 if self.selection.is_empty() || self.line.is_some() {
                     return None;
                 }
-                Some((frame, play, vec![self.group(view.scene), Command::Alarm]))
+                Some((frame, play, vec![self.group(view)?, Command::Alarm]))
             }
             Event::BackToWork => {
                 // `do_back_to_work@0071c350`: `can_activate` and a group of
@@ -8114,7 +8133,7 @@ impl Input {
                     eject_o: -1,
                     eject_who: -1,
                 };
-                Some((frame, play, vec![self.group(view.scene), cmd]))
+                Some((frame, play, vec![self.group(view)?, cmd]))
             }
             Event::EjectAll => {
                 // `do_eject_all(who)`: buildings, or a group of units that
@@ -8136,7 +8155,7 @@ impl Input {
                     eject_o: -1,
                     eject_who: -1,
                 };
-                Some((frame, play, vec![self.group(view.scene), cmd]))
+                Some((frame, play, vec![self.group(view)?, cmd]))
             }
             Event::AirRepeat => self.arm_air_repeat(frame, view),
             Event::AirRecall => self.arm_recall(frame, view),
@@ -8145,7 +8164,7 @@ impl Input {
                 if !self.orders_own() {
                     return None;
                 }
-                Some((frame, play, vec![self.group(view.scene), Command::Scramble]))
+                Some((frame, play, vec![self.group(view)?, Command::Scramble]))
             }
             Event::ArmPing => {
                 // `Options::exec@007188c0`'s case 0x56: the common block,
@@ -8196,7 +8215,11 @@ impl Input {
                         continue;
                     }
                     if u.num_queued == 0 {
-                        cmds.extend([self.group(view.scene), Command::StopSpell]);
+                        cmds.extend(
+                            self.group(view)
+                                .into_iter()
+                                .flat_map(|g| [g, Command::StopSpell]),
+                        );
                     } else {
                         cmds.push(Command::Unqueue {
                             who: i32::from(id.who),
@@ -8229,7 +8252,7 @@ impl Input {
                     .collect();
                 let flag = i32::from(!group_can_transport(sim, &members));
                 let cmd = Command::SetTransport { flag };
-                Some((frame, play, vec![self.group(view.scene), cmd]))
+                Some((frame, play, vec![self.group(view)?, cmd]))
             }
             Event::Pick(option) => {
                 // `do_move_to(9 or 10, 0)` and `do_repair(0)`: a unit
@@ -8333,7 +8356,7 @@ impl Input {
                 Some((
                     frame,
                     play,
-                    vec![self.group(view.scene), spell(t, -1, -1, Pos { x: 0, y: 0 })],
+                    vec![self.group(view)?, spell(t, -1, -1, Pos { x: 0, y: 0 })],
                 ))
             }
             Event::Key(k) if self.line.is_some() && self.renaming.is_none() && !self.console => {
@@ -8477,7 +8500,10 @@ impl Input {
                             ignore: 0,
                             queued: self.dispatch_queue(),
                         };
-                        return war.then(|| (frame, play, vec![self.group(view.scene), cmd]));
+                        return war
+                            .then(|| self.group(view))
+                            .flatten()
+                            .map(|g| (frame, play, vec![g, cmd]));
                     }
                     // The building arm (`execute_at_cursor`, items 4249 and
                     // 4301, §11.4): a selection that takes a gather point
@@ -8532,7 +8558,7 @@ impl Input {
                             }
                         }
                     };
-                    return Some((frame, play, vec![self.group(view.scene), cmd]));
+                    return Some((frame, play, vec![self.group(view)?, cmd]));
                 }
                 if self.mods.ctrl {
                     // Ctrl is the dispatch's attack-move, asked before any
@@ -8548,7 +8574,7 @@ impl Input {
                     } else {
                         attack_to(at, queued)
                     };
-                    return Some((frame, play, vec![self.group(view.scene), cmd]));
+                    return Some((frame, play, vec![self.group(view)?, cmd]));
                 }
                 // Alt without shift, and siege among the selection: the
                 // attack's search, and what it names takes `siege_attack`
@@ -8565,7 +8591,7 @@ impl Input {
                         whom: i32::from(id.who),
                         queued: self.dispatch_queue(),
                     };
-                    return Some((frame, play, vec![self.group(view.scene), cmd]));
+                    return Some((frame, play, vec![self.group(view)?, cmd]));
                 }
                 let target = view.target(self.eyes(), x, y);
                 // The gatherers' ground stands ahead of the spy's arms and
@@ -8593,7 +8619,10 @@ impl Input {
                         ox: i32::from(camp.o),
                         queued: self.dispatch_queue(),
                     };
-                    return room.then(|| (frame, play, vec![self.group(view.scene), cmd]));
+                    return room
+                        .then(|| self.group(view))
+                        .flatten()
+                        .map(|g| (frame, play, vec![g, cmd]));
                 }
                 // What the spy arms issue stands ahead of what follows in
                 // the one package, and `ignore` goes on the attack.
@@ -8634,7 +8663,7 @@ impl Input {
                     if let Command::Attack { ignore: kinds, .. } = &mut cmd {
                         *kinds = ignore;
                     }
-                    cmds.extend([self.group(view.scene), cmd]);
+                    cmds.extend([self.group(view)?, cmd]);
                     return Some((frame, play, cmds));
                 }
                 if matches!(hit, Some(Hit::Own { .. } | Hit::Ally { .. })) {
@@ -8647,7 +8676,7 @@ impl Input {
                 // above: `right_click` reads `drag_form`, cycled or not.
                 if let Some(at) = ground_at(view, x, y) {
                     let queued = self.dispatch_queue();
-                    cmds.extend([self.group(view.scene), move_to(at, form, width, queued)]);
+                    cmds.extend([self.group(view)?, move_to(at, form, width, queued)]);
                 }
                 (!cmds.is_empty()).then_some((frame, play, cmds))
             }
@@ -8683,7 +8712,7 @@ impl Input {
                         whose: second.map_or(-1, |b| i32::from(b.who)),
                         queued: self.map_queue(),
                     };
-                    return Some((frame, play, vec![self.group(view.scene), cmd]));
+                    return Some((frame, play, vec![self.group(view)?, cmd]));
                 }
                 // `drag_x`/`drag_y` are the press's ground point
                 // (`Console::down@007cd8f0`), `drag_x2`/`drag_y2` the
@@ -8704,7 +8733,7 @@ impl Input {
                         to_y: at.y,
                         queued: self.map_queue() as i8,
                     };
-                    return Some((frame, play, vec![self.group(view.scene), cmd]));
+                    return Some((frame, play, vec![self.group(view)?, cmd]));
                 }
                 let to = ground_at(view, x1, y1)?;
                 let angle = sim::movement::find_angle(to.x - at.x, to.y - at.y).0;
@@ -8723,7 +8752,7 @@ impl Input {
                     frame,
                     play,
                     vec![
-                        self.group(view.scene),
+                        self.group(view)?,
                         Command::MoveTo {
                             to_x,
                             to_y,
@@ -8793,7 +8822,7 @@ impl Input {
                         action: 0,
                         add_to_end: i32::from(self.mods.shift || self.mods.ctrl),
                     };
-                    return Some((frame, play, vec![self.group(view.scene), cmd]));
+                    return Some((frame, play, vec![self.group(view)?, cmd]));
                 }
                 // The trader arm (item 5410, §77.10), ahead of the plane's:
                 // a leader that is a caravan searches for a city at the
@@ -8816,7 +8845,7 @@ impl Input {
                         whose: found.map_or(-1, |b| i32::from(b.who)),
                         queued: self.map_queue(),
                     };
-                    return Some((frame, play, vec![self.group(view.scene), cmd]));
+                    return Some((frame, play, vec![self.group(view)?, cmd]));
                 }
                 let at = Pos { x, y };
                 // A selection with a plane (`count(COUNT_DOMAIN, 4)`)
@@ -8834,7 +8863,7 @@ impl Input {
                 } else {
                     move_to(at, -1, -1, self.map_queue())
                 };
-                Some((frame, play, vec![self.group(view.scene), cmd]))
+                Some((frame, play, vec![self.group(view)?, cmd]))
             }
             Event::Train(unit) => {
                 if self.selection.is_empty() || !self.building {
@@ -8850,7 +8879,7 @@ impl Input {
                     OPTION_RESEARCH
                 });
                 let cmd = Command::QueueUp { unit, num };
-                Some((frame, play, vec![self.group(view.scene), cmd]))
+                Some((frame, play, vec![self.group(view)?, cmd]))
             }
             Event::Page(option) => {
                 if self.selection.is_empty() || self.building {
@@ -8946,7 +8975,7 @@ impl Input {
                     }
                     let num = self.queue_num(option);
                     let cmd = Command::QueueUp { unit, num };
-                    Some((frame, play, vec![self.group(view.scene), cmd]))
+                    Some((frame, play, vec![self.group(view)?, cmd]))
                 } else {
                     // The build page's keys and the page openers (item
                     // 5351, §63): `lookup` walks mode 1 first while a page
@@ -11157,6 +11186,48 @@ pub(crate) mod tests {
                     .collect(),
             },
             None => Sent::default(),
+        }
+    }
+
+    /// **A list no member goes into** (item 5694, §60.5): nothing the first
+    /// time, and a repeat with its order the second; a squad after its
+    /// captain alone is a repeat of it.
+    #[test]
+    fn an_empty_group_is_not_a_repeat_until_it_is_one() {
+        let group = |objects: &[i16]| {
+            Some(Command::Group {
+                who: 0,
+                objects: objects.to_vec(),
+            })
+        };
+        let mut sent = Sent::default();
+        assert_eq!(sent.add_group(0, vec![(7, 1)]), group(&[7]));
+        assert_eq!(sent.add_group(0, vec![(7, 1)]), group(&[]), "a repeat");
+        assert_eq!(sent.add_group(0, vec![]), None, "no member");
+        assert_eq!(sent.add_group(0, vec![]), group(&[]), "none again");
+        assert_eq!(sent.add_group(0, vec![(7, 1)]), group(&[7]), "in full");
+        // Without the walk, the scene's captain answers; every sender goes
+        // through the one filter: a stored group, a halt, a queued move.
+        let mut units: Vec<_> = [7, 8, 9].map(|o| unit(0, o, 0x3a, 0, 0, 0)).into();
+        units.iter_mut().for_each(|u| u.captain = 7);
+        let scene = Scene {
+            units,
+            ..Scene::default()
+        };
+        let (c, flat) = (crate::pinned_camera(), TerrainScene::default());
+        let v = view(&c, &scene, &flat);
+        for (members, first) in [(&[7, 8, 9][..], Some(&[7][..])), (&[8], None)] {
+            for ev in [Event::Hotkey(3), Event::Halt] {
+                let mut input = Input {
+                    selection: members.iter().map(|&o| ObjId { who: 0, o }).collect(),
+                    ..Input::new(0)
+                };
+                let held = input.selection.clone();
+                let mut press = || input.event(1, ev, &v).map(|o| o.2[0].clone());
+                assert_eq!(press(), first.and_then(group), "{members:?} {ev:?}");
+                assert_eq!(press(), group(&[]), "{members:?} {ev:?} again");
+                assert_eq!(input.selection, held, "the selection stands");
+            }
         }
     }
 
@@ -24017,6 +24088,61 @@ a u88 0 0/2000 hidden 1130,475 000101580005d00700000000000002000000 000101580007
         assert_eq!(agreed, ALT_PRESS_AGREED, "ours parts on: {parted:#?}");
     }
 
+    /// **A selection sends its captains** (item 5694, §60.5), copied from
+    /// `~/ron-data/right-press/run1164-seat1-squads{,-second}.tsv`: the
+    /// squad 19 (its captain), 20, 21; `two` with 22, 23, 24 beside it;
+    /// `mixed` the figure 20 and the captain 22; `figure` 20 alone, and
+    /// `figure2` the same with an empty group the last sent
+    /// (`last_num_sent` 0, `last_who_sent` the seat): `-` nothing at all.
+    const SQUAD_PRESS: &str = "\
+squad 0 0/1 unseen 1084,141 00010113000768100000886e000000000000000000000102003200 00010113000768100000886e000000000000000000000102003200
+squad 0 0/2 unseen 1039,94 000101130007880e0000c86d000000000000000000000102003200 000101130007880e0000c86d000000000000000000000102003200
+squad 0 0/5 seen 1522,566 00010113000405000000000000000000000002000000 00010113000405000000000000000000000002000000
+squad 0 0/8 seen 956,570 00010113000408000000000000000000000002000000 00010113000408000000000000000000000002000000
+squad 0 0/2000 seen 1130,475 000101130004d0070000000000000000000002000000 000101130004d0070000000000000000000002000000
+squad 0 0/2001 seen 1130,146 000101130004d1070000000000000000000002000000 000101130004d1070000000000000000000002000000
+two 0 0/1 unseen 1084,141 000201130016000768100000886e000000000000000000000102003200 000201130016000768100000886e000000000000000000000102003200
+two 0 0/2 unseen 1039,94 0002011300160007880e0000c86d000000000000000000000102003200 0002011300160007880e0000c86d000000000000000000000102003200
+two 0 0/5 seen 1522,566 000201130016000405000000000000000000000002000000 000201130016000405000000000000000000000002000000
+two 0 0/8 seen 956,570 000201130016000408000000000000000000000002000000 000201130016000408000000000000000000000002000000
+two 0 0/2000 seen 1130,475 0002011300160004d0070000000000000000000002000000 0002011300160004d0070000000000000000000002000000
+two 0 0/2001 seen 1130,146 0002011300160004d1070000000000000000000002000000 0002011300160004d1070000000000000000000002000000
+mixed 0 0/1 unseen 1084,141 00010116000768100000886e000000000000000000000102003200 00010116000768100000886e000000000000000000000102003200
+mixed 0 0/2 unseen 1039,94 000101160007880e0000c86d000000000000000000000102003200 000101160007880e0000c86d000000000000000000000102003200
+mixed 0 0/5 seen 1522,566 00010116000405000000000000000000000002000000 00010116000405000000000000000000000002000000
+mixed 0 0/8 seen 956,570 00010116000408000000000000000000000002000000 00010116000408000000000000000000000002000000
+mixed 0 0/2000 seen 1130,475 000101160004d0070000000000000000000002000000 000101160004d0070000000000000000000002000000
+mixed 0 0/2001 seen 1130,146 000101160004d1070000000000000000000002000000 000101160004d1070000000000000000000002000000
+figure 0 0/1 unseen 1084,141 - -
+figure 0 0/2 unseen 1039,94 - -
+figure 0 0/5 seen 1522,566 - -
+figure 0 0/8 seen 956,570 - -
+figure 0 0/2000 seen 1130,475 - -
+figure 0 0/2001 seen 1130,146 - -
+figure2 0 0/1 unseen 1084,141 0000011e010000000000000002000000 -
+figure2 0 0/2 unseen 1039,94 0000011e020000000000000002000000 -
+figure2 0 0/5 seen 1522,566 0000011e050000000000000002000000 0000011e050000000000000002000000
+figure2 0 0/8 seen 956,570 0000011e080000000000000002000000 0000011e080000000000000002000000
+figure2 0 0/2000 seen 1130,475 - -
+figure2 0 0/2001 seen 1130,146 - -";
+
+    /// **`SQUAD_PRESS_AGREED`** of 30, under each sight. The rows that part
+    /// are `figure2`'s on the ground, where ours sends an empty group and
+    /// the move and the original stops ahead of `add_group` (parked 5694a).
+    const SQUAD_PRESS_AGREED: [usize; 3] = [28, 26, 28];
+
+    #[test]
+    fn a_squad_s_right_press_against_the_original_s_packet() {
+        let Some((_, agreed, parted)) = pressed_rows(SQUAD_PRESS) else {
+            return;
+        };
+        assert_eq!(agreed, SQUAD_PRESS_AGREED, "ours parts on: {parted:#?}");
+        assert!(
+            parted.iter().all(|p| p.starts_with(" figure2 ")),
+            "{parted:#?}"
+        );
+    }
+
     /// Each row of [`RIGHT_PRESS`] or [`ALT_PRESS`] pressed on ours' walk:
     /// [`RIGHT_PRESS_ACTS`] that hold, the rows that agree under the reveal,
     /// the fog and with the seat beaten, and those that part. `None` without
@@ -24077,6 +24203,10 @@ a u88 0 0/2000 hidden 1130,475 000101580005d00700000000000002000000 000101580007
                     "u88" => &[88],
                     "general" => &[167],
                     "mix" => &[88, 167],
+                    "squad" => &[19, 20, 21],
+                    "two" => &[19, 20, 21, 22, 23, 24],
+                    "mixed" => &[20, 22],
+                    "figure" | "figure2" => &[20],
                     _ => &[2012],
                 };
                 let mut input = Input {
@@ -24102,6 +24232,9 @@ a u88 0 0/2000 hidden 1130,475 000101580005d00700000000000002000000 000101580007
                 if keys.contains('P') {
                     input.prefs.prefs |= 0x400;
                 }
+                if case == "figure2" {
+                    input.sent.who = 1;
+                }
                 let press = match mode {
                     "0" => Event::RightPress { x, y },
                     _ => Event::Press { x, y },
@@ -24124,7 +24257,7 @@ a u88 0 0/2000 hidden 1130,475 000101580005d00700000000000002000000 000101580007
                     })
                     .map(|b| b.iter().map(|x| format!("{x:02x}")).collect::<String>())
                     .unwrap_or_default();
-                if got == want {
+                if got == want.trim_matches('-') {
                     agreed[i] += 1;
                     continue;
                 }
@@ -27784,29 +27917,11 @@ a u88 0 0/2000 hidden 1130,475 000101580005d00700000000000002000000 000101580007
         assert_eq!((equal, rows), INPUT_TRANSPORT);
     }
 
-    /// **The orders a script's events mint, the attack's group a squad**
-    /// (item 5683, `docs/CLIENT_INPUT.md` §60.5): the attacked script sends
-    /// the Slinger `0/7` alone at `1/0` on [`script::ATTACK_FRAME`], from a
-    /// press that took the one figure. The original's click takes the
-    /// captain and its squad, so the press mints the three. The files the
-    /// original played (run1571 on) hold the script's order, and are held
-    /// to the script and no longer to the press.
-    fn squad_sent(orders: &[Order]) -> Vec<Order> {
-        let mut orders = orders.to_vec();
-        let sent = orders.iter_mut().find(|o| o.0 == script::ATTACK_FRAME);
-        let Some(Command::Group { who: 0, objects }) = sent.and_then(|o| o.2.first_mut()) else {
-            panic!("the attack's group");
-        };
-        assert_eq!(*objects, [script::SLINGER]);
-        *objects = vec![script::SLINGER, script::SLINGER + 1, script::SLINGER + 2];
-        orders
-    }
-
     /// **`INPUT_PICKED_FILE`** (item 4352): the picked script's events,
     /// through the HUD (its views carrying the walk, as the window's do)
     /// and the layer under the opening camera, mint [`script::picked`]
-    /// field for field, of 35, but the attack's group ([`squad_sent`]).
-    const INPUT_PICKED_FILE: usize = 34;
+    /// field for field, of 35.
+    const INPUT_PICKED_FILE: usize = 35;
 
     /// **The picked count**: stage 0 on each pick's frame — the citizen is
     /// slot 0's, alive and where its press lands, the pick button stands
@@ -27880,7 +27995,7 @@ a u88 0 0/2000 hidden 1130,475 000101580005d00700000000000002000000 000101580007
             (picked.len(), INPUT_PICKED_FILE),
             "{ours:?}"
         );
-        assert_eq!(ours, squad_sent(&picked));
+        assert_eq!(ours, picked);
         drop(r);
         let home = std::env::var_os("HOME").unwrap_or_default();
         let (Ok(auto_explored), Ok(file)) = (
@@ -27991,9 +28106,8 @@ a u88 0 0/2000 hidden 1130,475 000101580005d00700000000000002000000 000101580007
 
     /// **`INPUT_ARMS_FILE`** (item 4361): the arms' events, through the HUD
     /// (its views carrying the walk) and the layer under the opening
-    /// camera, mint [`script::picked_arms`] field for field, of 40, but the
-    /// attack's group ([`squad_sent`]).
-    const INPUT_ARMS_FILE: usize = 39;
+    /// camera, mint [`script::picked_arms`] field for field, of 40.
+    const INPUT_ARMS_FILE: usize = 40;
 
     /// **The arms' count**: stage 0 on each arm's frame — the citizen is
     /// slot 0's and where its press lands, the pick button stands where the
@@ -28081,7 +28195,7 @@ a u88 0 0/2000 hidden 1130,475 000101580005d00700000000000002000000 000101580007
             "{:?}",
             &ours[ours.len().saturating_sub(5)..]
         );
-        assert_eq!(ours, squad_sent(&arms));
+        assert_eq!(ours, arms);
         drop(r);
         let home = std::env::var_os("HOME").unwrap_or_default();
         let (Ok(picked), Ok(file)) = (
@@ -28127,9 +28241,8 @@ a u88 0 0/2000 hidden 1130,475 000101580005d00700000000000002000000 000101580007
 
     /// **`INPUT_TRANSPORT_FILE`** (item 4375): the transport file's events,
     /// through the HUD and the layer (`mint_with_sim`), mint
-    /// [`script::picked_transport`] field for field, of 41, but the
-    /// attack's group ([`squad_sent`]).
-    const INPUT_TRANSPORT_FILE: usize = 40;
+    /// [`script::picked_transport`] field for field, of 41.
+    const INPUT_TRANSPORT_FILE: usize = 41;
 
     /// **The transport file's count**: stage 0 on [`script::TRANSPORT_FRAME`]
     /// — the citizen is slot 0's and where the press lands, the standard
@@ -28203,7 +28316,7 @@ a u88 0 0/2000 hidden 1130,475 000101580005d00700000000000002000000 000101580007
             "{:?}",
             &ours[ours.len().saturating_sub(3)..]
         );
-        assert_eq!(ours, squad_sent(&orders));
+        assert_eq!(ours, orders);
         drop(r);
         let home = std::env::var_os("HOME").unwrap_or_default();
         let (Ok(arms), Ok(file)) = (
@@ -28253,9 +28366,8 @@ a u88 0 0/2000 hidden 1130,475 000101580005d00700000000000002000000 000101580007
     /// **`INPUT_REPAIR_FILE`** (item 4383): the repair file's events,
     /// through the HUD and the layer (`mint_with_sim_beside`), mint
     /// [`script::picked_repair`]'s slot-0 orders field for field, of 42;
-    /// the computer's attack is the script's, injected on its frame. All
-    /// but slot 0's attack's group ([`squad_sent`]).
-    const INPUT_REPAIR_FILE: usize = 41;
+    /// the computer's attack is the script's, injected on its frame.
+    const INPUT_REPAIR_FILE: usize = 42;
 
     /// **The repair file's count**: stage 0 on [`script::REPAIR_FRAME`] —
     /// the citizen is slot 0's and where the press lands, REPAIR stands
@@ -28339,7 +28451,7 @@ a u88 0 0/2000 hidden 1130,475 000101580005d00700000000000002000000 000101580007
             "{:?}",
             &ours[ours.len().saturating_sub(3)..]
         );
-        assert_eq!(ours, squad_sent(&orders));
+        assert_eq!(ours, orders);
         drop(r);
         let home = std::env::var_os("HOME").unwrap_or_default();
         let (Ok(transport), Ok(file)) = (
